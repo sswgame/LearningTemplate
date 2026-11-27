@@ -78,6 +78,6 @@ namespace sw::editor
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     private:
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
     };
 } // namespace sw::editor

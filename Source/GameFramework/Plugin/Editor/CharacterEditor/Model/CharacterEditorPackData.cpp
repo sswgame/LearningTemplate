@@ -67,18 +67,18 @@ namespace sw::editor
         return false;
     }
 
-    bool CharacterEditorPackData::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    bool CharacterEditorPackData::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Internal = CharacterEditorPackDataInternal;
         bool bOk       = true;
-        bOk            = root.readProperties( *this, sourceName ) && bOk;
+        bOk            = root.readProperties( *this, context ) && bOk;
         if ( root.getRawNode().findChild().isValid() ) // 손 읽기: 자식이 하나라도 있으면 틀린 파일이다(읽을 원소 표가 없다)
         {
-            SW_LOG_ERROR_ID( "CharacterEditorPackData.TakesAttributesOnly", "%#: <%#> takes attributes only", sourceName, Internal::kRootName );
+            context.addError( "CharacterEditorPackData.TakesAttributesOnly", "<%#> takes attributes only", Internal::kRootName );
             bOk = false;
         }
         if ( _skeletonPath.empty() == false )
-            bOk = Internal::makeRefPosePath( _skeletonPath.path(), _refPosePath, sourceName ) && bOk;
+            bOk = Internal::makeRefPosePath( _skeletonPath.path(), _refPosePath, context.getSourceLabel() ) && bOk;
         return bOk;
     }
 } // namespace sw::editor

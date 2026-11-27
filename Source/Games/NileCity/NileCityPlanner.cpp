@@ -6,6 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -145,7 +146,9 @@ namespace sw
             return false;
         }
         // 한 줄이 한 단계다(적힌 순서). 칸의 이름 · 필수 · 형식은 스키마(NileAutoPlanStepDef)가 정하고 readProperties 가 모르는 속성까지 막는다.
-        bool bValid = true;
+        // 판정은 문맥 하나에 적고 계획을 다 읽은 뒤 낸다.
+        ValidationContext context( planPath );
+        bool              bValid = true;
         for ( XMLNode node = root.findChild(); node.isValid(); node = node.findNextSibling() )
         {
             const string_view kind = node.getName();
@@ -154,19 +157,19 @@ namespace sw
             NileAutoPlanStep step{};
             step._bRoad                = kind == "Road";
             const bool bKnownKind      = step._bRoad || kind == "Building";
-            const bool bPropertiesRead = bKnownKind && XMLFields::readProperties( node, step._def, planPath );
+            const bool bPropertiesRead = bKnownKind && XMLFields::readProperties( node, step._def, context );
             const bool bBlockInPlan    = step._def._block >= 1 && step._def._block <= 3;
             // 도로는 건물 id 가 없고 건물은 있어야 한다.
             const bool bShapeValid = bPropertiesRead && bBlockInPlan && ( step._bRoad == step._def._id.empty() );
             if ( bShapeValid == false )
             {
-                SW_LOG_ERROR_ID( "NileCityPlanner.AutoPlanNeedsX", "[Nile] auto plan '%#': <%#> needs from=\"x,y\" (to), block 1..3 (extra) and Building an id (Road none) - %#", planPath,
-                                 node.getName(), node.toString().c_str() );
+                context.addError( "NileCityPlanner.AutoPlanNeedsX", "<%#> needs from=\"x,y\" (to), block 1..3 (extra) and Building an id (Road none) - %#", node.getName(), node.toString().c_str() );
                 bValid = false;
                 continue;
             }
             outListStep.push_back( step );
         }
+        (void)context.report();
         if ( bValid == false )
             outListStep.clear();
         return bValid;
