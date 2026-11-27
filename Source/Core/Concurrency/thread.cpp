@@ -50,18 +50,16 @@ namespace sw
                 return reinterpret_cast<void*>( ( std::hash<std::thread::id>{}( threadID ) << 1 ) | 1 );
             }
 
-            /** @brief 잠금 관찰자에 사건 하나를 알립니다. 검사 구성에서는 `mutex` 와 같은 재진입 가드 안에서 부른다. */
-            static void notify( void ( ILockObserver::*pRecord )( void* ), void* pKey )
-            {
+            // 합류 사건 셋을 잠금 관찰자에 알린다. 배포에는 관찰자가 없어 빈 함수다.
 #if defined( SW_DO_CHECKS )
-                MutexReentryGuard guard;
-                if ( !guard )
-                    return;
+            static void notifyAttempt( void* pKey ) { mutex::notifyLockObserver( &LockObserver::_pRecordAttempt, pKey ); }
+            static void notifyAcquired( void* pKey ) { mutex::notifyLockObserver( &LockObserver::_pRecordAcquired, pKey ); }
+            static void notifyReleased( void* pKey ) { mutex::notifyLockObserver( &LockObserver::_pRecordReleased, pKey ); }
+#else
+            static void notifyAttempt( void* /*pKey*/ ) {}
+            static void notifyAcquired( void* /*pKey*/ ) {}
+            static void notifyReleased( void* /*pKey*/ ) {}
 #endif
-                ILockObserver* pObserver = mutex::getLockObserver();
-                if ( pObserver != nullptr )
-                    ( pObserver->*pRecord )( pKey );
-            }
         };
     } // namespace
 } // namespace sw
@@ -78,10 +76,10 @@ namespace sw
             return;
         }
         void* const pKey = ThreadInternal::getJoinKey( _thread.get_id() );
-        ThreadInternal::notify( &ILockObserver::recordLockAttempt, pKey );
+        ThreadInternal::notifyAttempt( pKey );
         _thread.join();
-        ThreadInternal::notify( &ILockObserver::recordLockAcquired, pKey );
-        ThreadInternal::notify( &ILockObserver::recordLockReleased, pKey );
+        ThreadInternal::notifyAcquired( pKey );
+        ThreadInternal::notifyReleased( pKey );
     }
 
     uint32 thread::getUsableProcessorCount()
@@ -128,11 +126,11 @@ namespace sw
 
     void thread::notifyStarted()
     {
-        ThreadInternal::notify( &ILockObserver::recordLockAcquired, ThreadInternal::getJoinKey( std::this_thread::get_id() ) );
+        ThreadInternal::notifyAcquired( ThreadInternal::getJoinKey( std::this_thread::get_id() ) );
     }
 
     void thread::notifyExiting()
     {
-        ThreadInternal::notify( &ILockObserver::recordLockReleased, ThreadInternal::getJoinKey( std::this_thread::get_id() ) );
+        ThreadInternal::notifyReleased( ThreadInternal::getJoinKey( std::this_thread::get_id() ) );
     }
 } // namespace sw

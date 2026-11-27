@@ -1007,8 +1007,8 @@ namespace sw::test
         const uint32 baseSeed = Internal::pickSeed( options._seed );
         // 쓰기 폴더는 이 실행만의 이름이다(`<프로세스 id>-<시작 시각 ns>`) — Windows 가 프로세스 id 를 다시 써도 옛 실행의 폴더를 이어 쓰지 않는다.
         // 미리 만들지 않는다: 케이스가 처음 쓸 때 만든다(`makeScratchPath`). 그래서 쓰기 폴더를 안 쓰고 끝나는 실행(일부러 멈추는 자식 프로세스)이 빈 폴더를 남기지 않는다.
-        string baseRoot;
-        if ( FileUtil::makeAbsolutePath( options._scratchRoot.empty() ? ProcessRoots::get()._saved.join( "Test" ).str() : options._scratchRoot, baseRoot ) == false )
+        const optional<AbsolutePath> baseRoot = options._scratchRoot.empty() ? optional<AbsolutePath>{ ProcessRoots::get()._saved.join( "Test" ) } : AbsolutePath::tryMake( options._scratchRoot );
+        if ( baseRoot.has_value() == false )
         {
             Internal::writeLine( "[  ERROR   ] the scratch folder cannot be made absolute - no case runs" );
             Internal::writeResultLine( "FAILED", 0, 0, 0 );
@@ -1016,8 +1016,8 @@ namespace sw::test
         }
         StringBuilder<constant::buffer::kMax64> runName;
         runName.appendFormat( "%#-%#", Process::getCurrentProcessID(), MonotonicClock::nowNanoseconds() );
-        const AbsolutePath                 scratchRoot = FileUtil::toDiskPath( baseRoot ).join( runName.view() ); // 명령줄 글일 수 있어 위에서 절대로 풀었다
-        TestRunnerInternal::ActiveRunState runState;                                                              // 리스너보다 먼저 서고 늦게 사라진다
+        const AbsolutePath                 scratchRoot = baseRoot->join( runName.view() );
+        TestRunnerInternal::ActiveRunState runState; // 리스너보다 먼저 서고 늦게 사라진다
         Subscription                       logListener = Logger::registerGlobalListener( SW_DELEGATE_FUNCTION( LogWrittenDelegate, &Internal::onLogWritten ) );
         thread                             watchThread;
         if ( Process::isDebuggerPresent() == false )

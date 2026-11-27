@@ -115,7 +115,7 @@ namespace sw::editor
         string environmentRoot;
         if ( Process::tryReadEnvironmentNonEmpty( config->_rootEnvironment, environmentRoot ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the source store environment variable is not set", config->_rootEnvironment } );
-        const optional<AbsolutePath> environmentPath = FileUtil::requireAbsolutePath( environmentRoot );
+        const optional<AbsolutePath> environmentPath = AbsolutePath::tryMake( environmentRoot );
         if ( environmentPath.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the source store environment variable is not an absolute path", environmentRoot } );
         return *environmentPath;

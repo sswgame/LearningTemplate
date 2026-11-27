@@ -39,6 +39,9 @@ namespace sw
                 return hash.has_value() ? *hash : 0;
             }
 
+            /** @brief 쓰기 관찰자 함수 표가 부르는 받이입니다. `pUser` 는 캐시 서브시스템이다. */
+            static void recordOwnWrite( void* pUser, const AbsolutePath& filePath ) { static_cast<ContentHashCacheSubsystem*>( pUser )->recordOwnWrite( filePath ); }
+
             /** @brief 로컬 캐시 파일을 싣습니다. 못 읽으면 경고합니다. */
             static void loadLocalCache()
             {
@@ -100,23 +103,13 @@ namespace sw
 
 namespace sw
 {
-    ContentHashCacheSubsystem::WriteObserver::WriteObserver( ContentHashCacheSubsystem& owner )
-        : _owner{ owner }
-    {
-    }
-
-    void ContentHashCacheSubsystem::WriteObserver::recordFileWritten( const AbsolutePath& filePath )
-    {
-        _owner.recordOwnWrite( filePath );
-    }
-
     ContentHashCacheSubsystem::ContentHashCacheSubsystem()
         : _mutex{}
         , _mapEntry{}
         , _writeSerial{ 0 }
         , _cachePath{}
         , _hashedByteCount{ 0 }
-        , _writeObserver{ *this }
+        , _writeObserver{ this, &ContentHashInternal::recordOwnWrite }
         , _writeObserverRegistration{}
     {
     }

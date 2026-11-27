@@ -53,7 +53,7 @@ namespace sw::editor
                 if ( isPlayStoppedForSceneFile() == false ) // 대화상자를 띄운 뒤 Play 를 눌렀다
                     return;
                 EditorNotificationSubsystem& notifications = editor::getSubsystem<EditorNotificationSubsystem>();
-                const optional<AbsolutePath> absPath       = FileUtil::requireAbsolutePath( path ); // 대화상자는 절대 경로를 돌려준다
+                const optional<AbsolutePath> absPath       = AbsolutePath::tryMake( path ); // 대화상자는 절대 경로를 돌려준다
                 if ( absPath.has_value() == false || EditorSceneFileCommands::saveActiveSceneAs( *absPath ) == false )
                 {
                     notifications.push( SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error );

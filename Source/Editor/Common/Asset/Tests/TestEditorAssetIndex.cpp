@@ -286,13 +286,13 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
 namespace
 {
     /** @brief 파일 열기를 세는 관찰자입니다. 테스트는 한 스레드에서 단계마다 센 수를 견준다. */
-    class FileOpenCounter final : public IFileReadObserver
+    struct FileOpenCounter final
     {
-    public:
-        atomic<uint32> _openCount{ 0 };
+        static void ignoreDeviceRead( void* /*pUser*/, size_t /*byteCount*/ ) {}
+        static void countFileOpened( void* pUser, const DiskPath& /*filePath*/, size_t /*byteCount*/ ) { static_cast<FileOpenCounter*>( pUser )->_openCount.fetch_add( 1, std::memory_order_relaxed ); }
 
-        void recordDeviceRead( size_t /*byteCount*/ ) override {}
-        void recordFileOpenedForRead( const DiskPath& /*filePath*/, size_t /*byteCount*/ ) override { _openCount.fetch_add( 1, std::memory_order_relaxed ); }
+        atomic<uint32>         _openCount{ 0 };
+        const FileReadObserver _observer{ this, &ignoreDeviceRead, &countFileOpened };
     };
 
     /** @brief 색인이 아는 파일의 표기 목록과 디스크를 새로 훑은 목록이 같으면 true 입니다. */
@@ -375,7 +375,7 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchOfFiveThousandIsReadOffTheEditorThread 
     {
         const PlatformFileUtil::ReadObserverSuspension   suspension = PlatformFileUtil::suspendReadObserver(); // 호스트의 관찰자는 이 범위 동안 떼어 둔다
         FileOpenCounter                                  counter;
-        const PlatformFileUtil::ReadObserverSubscription subscription = PlatformFileUtil::bindReadObserver( &counter );
+        const PlatformFileUtil::ReadObserverSubscription subscription = PlatformFileUtil::bindReadObserver( &counter._observer );
         index.makeChangeRequests( listChangedID, listRequest );
         const uint32 requestOpenCount = counter._openCount.load();
         EditorAssetIndex::readChanges( root, listRequest, listChange ); // 워커 몫(`EditorAssetIndexChangeJob`) — 테스트는 같은 스레드에서 돌리고 단계마다 센다

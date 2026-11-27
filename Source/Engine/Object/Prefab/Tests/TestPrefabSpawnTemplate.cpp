@@ -239,7 +239,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, CookedFlattenedNodeSpawnsFromTemplate )
     SW_REQUIRE_TRUE( cooker.flattenNestedInstances( source ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, source.getNestedInstances().size() );
     SW_REQUIRE_TRUE( source.getNestedInstances()[0].isResolved() );
-    const optional<AbsolutePath> cookedFile = FileUtil::requireAbsolutePath( domain.makeDiskPath( AssetCookPath::toCookedPath( "cart.prefab.xml" ) ).str() );
+    const optional<AbsolutePath> cookedFile = AbsolutePath::tryMake( domain.makeDiskPath( AssetCookPath::toCookedPath( "cart.prefab.xml" ) ).str() );
     SW_REQUIRE_TRUE( cookedFile.has_value() );
     SW_REQUIRE_TRUE( source.saveToBinaryFile( *cookedFile ) );
 

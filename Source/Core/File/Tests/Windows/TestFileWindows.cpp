@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/File/PlatformFileSystem.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/String/StringBuilder.h"
@@ -192,7 +193,7 @@ SW_TEST_CASE( FileTest, PathQueriesBeyond4096CharactersSucceed )
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
 
     sw::string absolutePath;
-    SW_REQUIRE_TRUE( sw::FileUtil::makeAbsolutePath( dir, absolutePath ) );
+    SW_REQUIRE_TRUE( sw::PlatformFileSystem::makeAbsolute( dir, absolutePath ) );
     SW_EXPECT_EQUAL( dir.size(), absolutePath.size() );
 
     const sw::optional<sw::AbsolutePath> canonicalPath = sw::FileUtil::makeCanonicalPath( sw::FileUtil::toDiskPath( dir ) );

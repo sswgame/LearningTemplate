@@ -44,9 +44,11 @@ namespace sw
         MemoryProfiler* findMemoryProfiler() const { return _memoryProfiler.get(); }
 
     private:
-        unique_ptr<MemoryProfiler>   _memoryProfiler;         ///< 배포본이 아니면 있다
-        unique_ptr<DeadlockDetector> _deadlockDetector;       ///< 진단 구성이나 `-deadlock-detection` 실행에서만 있다
-        uint8                        _bDiagnostics       : 1; ///< 만들 때 받은 진단 구성 여부
-        uint8                        _bDeadlockDetection : 1; ///< 만들 때 받은 `-deadlock-detection` 여부(배포 구성은 늘 거짓)
+        unique_ptr<MemoryProfiler> _memoryProfiler; ///< 배포본이 아니면 있다
+#if defined( SW_DO_CHECKS )
+        unique_ptr<DeadlockDetector> _deadlockDetector; ///< 진단 구성이나 `-deadlock-detection` 실행에서만 있다(배포에는 검출기가 없다)
+#endif
+        uint8 _bDiagnostics       : 1; ///< 만들 때 받은 진단 구성 여부
+        uint8 _bDeadlockDetection : 1; ///< 만들 때 받은 `-deadlock-detection` 여부(배포 구성은 늘 거짓)
     };
 } // namespace sw
