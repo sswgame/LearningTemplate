@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Programs/ReflectionParser/Config/ParserConfigKeys.h"
+#include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Config/ParserOptions.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/Run/ReflectionPipeline.h"

@@ -12,8 +12,6 @@
 
 #include "Engine/Foundation/Foundation.h"
 
-#include "Programs/ReflectionParser/Config/ParserConfigKeys.h"
-
 #include <nlohmann/json.hpp>
 
 namespace sw

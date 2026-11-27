@@ -1,7 +1,7 @@
 /**
  * @file ReflectAnnotationDesc.h
  * @brief ReflectionParser 가 소스에서 읽는 애노테이션 계약입니다 — `ReflectionMacros.h` · 생성 코드와 맞춰야 하는 매크로 철자 · 표식 · 정체 FQN 표.
- * @details clang 인자 · SDK 경로 · 컴포넌트 기반 타입은 Config/Environment/parser_config.defaults.json 에서, 설정 키 · CLI 플래그는 `ParserConfigKeys.h` 에 있습니다.
+ * @details clang 인자 · SDK 경로 · 컴포넌트 기반 타입은 Config/Environment/parser_config.defaults.json 에서, 설정 키 · CLI 플래그는 `ParserConfig.h` 에 있습니다.
  */
 #pragma once
 #include "Core/Foundation/Types.h"
