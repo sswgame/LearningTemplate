@@ -6,7 +6,10 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Config/IConfig.h"
+#include "Engine/Config/NetSendThrottleSettings.h"
+#include "Engine/Config/OcclusionCullingConfig.h"
 #include "Engine/Config/RHIBackend.h"
+#include "Engine/Config/RenderScaleAdjusterConfig.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
@@ -116,7 +119,7 @@ namespace sw
 
         /**
          * @brief 디코드한 클립 캐시(`AudioClipCache`)의 예산(MB)입니다. 넘으면 재생 중이 아닌 클립을 가장 오래 안 쓴 것부터 뺀다.
-         * @details 메모리 태그 예산(`MemoryBudget.json` 의 Audio)보다 작게 둔다 — 그 나머지가 스트리밍 디코더 · 믹서 몫이다. 언리얼 `Max Cache Size` · 유니티 `UnloadUnusedAssets` 자리다.
+         * @details 메모리 태그 예산(`EngineConfig::_memoryBudget` 의 Audio)보다 작게 둔다 — 그 나머지가 스트리밍 디코더 · 믹서 몫이다. 언리얼 `Max Cache Size` · 유니티 `UnloadUnusedAssets` 자리다.
          */
         PROPERTY( Min = 1, Meta = "Units=MB" )
         uint32 _clipCacheMegabytes{};
@@ -239,7 +242,7 @@ namespace sw
      * @struct CharacterMeshCacheConfig
      * @brief 캐릭터 외형이 구운 · 합친 메시 캐시(`AppearanceBakedMeshCache`)의 설정입니다. 넘으면 그리는 쪽이 없는 차림을 가장 오래 안 쓴 것부터 뺀다.
      * @details `EngineConfig` 는 호스트 전용 서비스라 게임 모듈(GameFramework)이 못 본다 — 이 조각만 게임에 보이는 서비스로 따로 건다(`ConfigSubsystem`, 자리는 `EngineConfig::_characterMeshCache`).
-     *          메모리 태그 예산(`MemoryBudget.json` 의 Mesh)보다 작게 둔다. 캐시가 원본 메시도 쥐어 씬을 바꿔도 같은 차림을 다시 짓지 않는다 — 언리얼 Mutable 결과 캐시 · DDC 자리다.
+     *          메모리 태그 예산(`EngineConfig::_memoryBudget` 의 Mesh)보다 작게 둔다. 캐시가 원본 메시도 쥐어 씬을 바꿔도 같은 차림을 다시 짓지 않는다 — 언리얼 Mutable 결과 캐시 · DDC 자리다.
      */
     REFLECT()
     struct SW_API CharacterMeshCacheConfig
@@ -319,7 +322,7 @@ namespace sw
 
         /**
          * @brief 밉 스트리밍이 위쪽 밉으로 올린 텍스처 바이트 합의 상한(MB)입니다(`TextureStreamingPool` · `TextureStreamingPolicy` — 언리얼 `r.Streaming.PoolSize`).
-         * @details 메모리 태그 예산(`MemoryBudget.json` 의 Texture — 모든 텍스처의 경고선)보다 작게 둔다. 그 나머지가 아래쪽 밉 · 렌더 텍스처 · CPU 텍스처 몫이다.
+         * @details 메모리 태그 예산(`EngineConfig::_memoryBudget` 의 Texture — 모든 텍스처의 경고선)보다 작게 둔다. 그 나머지가 아래쪽 밉 · 렌더 텍스처 · CPU 텍스처 몫이다.
          */
         PROPERTY( Min = 1, Meta = "Units=MB" )
         uint32 _poolMegabytes{};
@@ -495,6 +498,37 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 메모리 태그 예산 한 줄입니다(`MemoryBudgetConfig::_listBudget` 의 원소). 같은 태그 두 번 · 0 이하 크기는 `MemoryBudgetConfig::validate` 가 거절한다. */
+    REFLECT()
+    struct SW_API MemoryBudgetEntry
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Memory tag name (MemoryTag: Texture, Mesh, Audio, Animation, Physics, Navigation, Scene, UI, Script ... case-insensitive)" )
+        string _tag;
+        PROPERTY( Min = 0.0, Tooltip = "Budget in MiB, greater than 0. One [MemoryBudget] warning when it is exceeded" )
+        float64 _megabytes{ 0.0 };
+    };
+
+    /**
+     * @struct MemoryBudgetConfig
+     * @brief 메모리 태그 예산 표입니다(`MemoryBudgetMonitor` 가 프로파일러에 건다). 언리얼 LLM 의 태그별 예산(플랫폼 .ini) 자리다.
+     */
+    REFLECT()
+    struct SW_API MemoryBudgetConfig
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "One budget line per tag - tags without a line have no budget (no warning)" )
+        vector<MemoryBudgetEntry> _listBudget;
+
+        /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다. 까닭의 대상은 항목이다. 몸통은 태그 이름 표를 아는 `MemoryBudgetMonitor.cpp` 에 있다. */
+        void validate( ValidationContext& context ) const;
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @struct RenderConfig
      * @brief 렌더러 정책 값입니다(감사 RN-16 — C++ 상수에 흩어졌던 렌더 정책을 이 한 자리로 옮긴다. 언리얼 `r.*` 콘솔 변수의 바탕 층 · 유니티 SRP 에셋 자리).
@@ -600,7 +634,7 @@ namespace sw
 
         /**
          * @brief 씬 메시 정점 풀(`GPUMeshVertexPool`)의 정점 상한입니다. 인덱스 상한은 이 값의 세 배다. 넘친 메시는 자기 버퍼로 그린다(멀티 드로우에 묶이지 않는다).
-         * @details 4M 정점 × 44 바이트(Packed — 위치 12 + 속성 32) = 176MB, 인덱스 12M × 4 바이트 = 48MB 다. 메모리 태그 예산(`MemoryBudget.json`)과 함께 정한다.
+         * @details 4M 정점 × 44 바이트(Packed — 위치 12 + 속성 32) = 176MB, 인덱스 12M × 4 바이트 = 48MB 다. 메모리 태그 예산(`EngineConfig::_memoryBudget`)과 함께 정한다.
          */
         PROPERTY( Required, Min = 65536, Max = 268435456 )
         uint32 _meshPoolMaxVertices{};
@@ -656,6 +690,14 @@ namespace sw
          */
         PROPERTY( Required )
         bool _bRectLightShadows{};
+
+        /** @brief HZB 가림 판정이 켜졌을 때의 모양입니다(2 단계 · 문턱 — `OcclusionCullingConfig`). 렌더러가 기동 때 한 번 받아 사본을 쥔다. */
+        PROPERTY()
+        OcclusionCullingConfig _occlusionCulling{};
+
+        /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `RenderScaleAdjusterConfig`). */
+        PROPERTY()
+        RenderScaleAdjusterConfig _autoRenderScale{};
     };
 } // namespace sw
 
@@ -921,12 +963,30 @@ namespace sw
         PROPERTY()
         RHIConfig _rhi{}; ///< 렌더 장치 정책 값(할당 수 여유 · 파이프라인 캐시 저장 주기 · 검증 스위치)
 
+        PROPERTY()
+        NetSendThrottleSettings _netSendThrottle{}; ///< 연결 송신 속도의 상한 · 하한 · AIMD 계수(게임 세션이 `applyTo` 로 옮긴다)
+
+        PROPERTY()
+        MemoryBudgetConfig _memoryBudget{}; ///< 메모리 태그 예산 표(배포본은 프로파일러가 없어 듣지 않는다)
+
         /**
          * @brief 셰이더로 보내는 시간(머티리얼 시간 · VAT 시계 · 시간 구동 컴퓨트)을 접는 주기(초)입니다(`TimeRolloverUtil::fold`).
          * @details 셰이더 칸이 float32 라 접지 않으면 긴 실행에서 시간이 끊긴다(감사 C-12). 주기마다 한 번 시간이 0 으로 돌아간다 — Godot `time_rollover_secs` 와 같은 값이다.
          */
         PROPERTY( Min = 1, Units = s )
         float64 _shaderTimeRolloverSeconds{};
+
+        /**
+         * @brief 칸 사이 규칙이 있는 섹션을 검사합니다. 읽기 · 다시 읽기 · 층 합치기 뒤에 `ConfigSubsystem::readConfigJSON` 이 부른다.
+         * @details 칸 하나의 범위는 `PROPERTY( Min/Max )` 가 보고, 여기는 칸 사이 규칙과 이름 표 대조다. 틀리면 엔진 설정 읽기가 실패해 기동이 멈춘다.
+         */
+        void validate( ValidationContext& context ) const
+        {
+            _render._occlusionCulling.validate( context );
+            _render._autoRenderScale.validate( context );
+            _netSendThrottle.validate( context );
+            _memoryBudget.validate( context );
+        }
 
         SW_SUBSYSTEM_SLOT_CONST( EngineConfig, Required );
     };

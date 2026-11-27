@@ -13,49 +13,11 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/MemoryTag.h"
-#include "Core/Path/AbsolutePath.h"
-
-#include "Engine/Config/ConfigFileID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
-
-namespace sw
-{
-    class ValidationContext;
-    /** @brief 예산 파일의 한 줄입니다(`_listBudget` 의 원소). 같은 태그 두 번 · 0 이하 크기는 `applyBudgetJSON` 이 오류로 돌립니다. */
-    REFLECT()
-    struct SW_API MemoryBudgetEntry
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Tooltip = "Memory tag name (MemoryTag: Texture, Mesh, Audio, Animation, Physics, Navigation, Scene, UI, Script ... case-insensitive)" )
-        string _tag;
-        PROPERTY( Min = 0.0, Tooltip = "Budget in MiB, greater than 0. One [MemoryBudget] warning when it is exceeded" )
-        float64 _megabytes{ 0.0 };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 예산 파일(`Config/Engine/MemoryBudget.json`)이 담는 내용입니다. 리플렉션으로 읽습니다(`ConfigSubsystem::readConfigJSON` — 모르는 키 · 읽지 못한 값은 오류). */
-    REFLECT()
-    struct SW_API MemoryBudgetFile
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Tooltip = "One budget line per tag - tags without a line have no budget (no warning)" )
-        vector<MemoryBudgetEntry> _listBudget;
-
-        /** @brief 예산 파일입니다(프로젝트 루트 기준, 없어도 된다). */
-        static constexpr ConfigFileID<MemoryBudgetFile> kConfigFile{ "Config/Engine/MemoryBudget.json" };
-
-        /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다(`ConfigSubsystem::readConfig` 가 부른다). 까닭의 대상은 항목이다. */
-        void validate( ValidationContext& context ) const;
-    };
-} // namespace sw
 
 namespace sw
 {
     class MemoryProfiler;
+    struct MemoryBudgetConfig;
 
     /**
      * @class MemoryBudgetMonitor
@@ -70,15 +32,15 @@ namespace sw
         MemoryBudgetMonitor();
 
         /**
-         * @brief 예산 JSON 을 읽어 @p profiler 에 겁니다. 모양: `{ "_listBudget": [ { "_tag": "Texture", "_megabytes": 512 }, … ] }`.
+         * @brief 예산 JSON(엔진 설정의 `_memoryBudget` 섹션 모양)을 읽어 @p profiler 에 겁니다. 모양: `{ "_listBudget": [ { "_tag": "Texture", "_megabytes": 512 }, … ] }`.
          * @details 모르는 키 · 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기는 오류입니다(조용히 넘기지 않는다). 실패하면 아무 예산도 바꾸지 않습니다.
          * @param outError 실패 이유(어느 항목이 왜)
          */
         [[nodiscard]] static expected<void> applyBudgetJSON( string_view jsonText, MemoryProfiler& profiler );
-        /** @brief 예산 파일(`MemoryBudgetFile::kConfigFile`)을 읽어 활성 프로파일러에 겁니다. 파일이 없으면 예산 없이 true 입니다. 형식이 틀리면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool loadBudgetFile();
+        /** @brief 엔진 설정의 예산 표(`EngineConfig::_memoryBudget`, 읽을 때 검사했다)를 활성 프로파일러에 겁니다. 프로파일러가 없으면(배포본) 아무것도 하지 않습니다. */
+        static void applyEngineBudget();
         /** @brief 검사한 예산 표를 @p profiler 에 겁니다. */
-        static void applyBudget( const MemoryBudgetFile& file, MemoryProfiler& profiler );
+        static void applyBudget( const MemoryBudgetConfig& budget, MemoryProfiler& profiler );
 
         /**
          * @brief 프레임 끝에 한 번 부릅니다 — 예산 검사(새로 넘은 태그 경고), FrameProfilerSubsystem 카운터.

@@ -10,7 +10,6 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/OcclusionCullingConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
@@ -122,18 +121,12 @@ namespace sw
             SW_LOG_ERROR_ID( "FrameRenderer.Initialize", "initialize: -gv_viewMode=%# is not a view mode (0 .. %#)", static_cast<int64>( viewMode ), static_cast<int64>( RenderViewMode::Count ) - 1 );
             return SubsystemInitResult::Failed;
         }
-        // 가림 판정 설정은 필수다 — 없거나 틀리면 기본값으로 대신하지 않고 기동을 멈춘다(설정 칸이 문턱의 정본이다).
-        const expected<OcclusionCullingConfig> occlusionConfig = ConfigSubsystem::readConfig( OcclusionCullingConfig::kConfigFile );
-        if ( occlusionConfig.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "FrameRenderer.OcclusionConfigInvalid", "The occlusion culling settings have no default: %# (%#)", occlusionConfig.error().message(), occlusionConfig.error().detail() );
-            return SubsystemInitResult::Failed;
-        }
         // 다시 읽기 횟수는 읽기 앞에 적는다 — 읽는 도중의 다시 읽기를 놓치지 않는다(`AssetReloadWatch::markSeen`).
         _pipelineReload.markSeen();
         const RenderPipelineRequest firstPipeline = FrameRendererSubsystemInternal::loadChosenPipeline();
         _chosenPipelinePath                       = firstPipeline._path;
-        if ( _frameRenderer->initialize( &device, &engine::getSubsystem<TaskSubsystem>(), RenderFrameSettings::capture(), firstPipeline, *occlusionConfig ) == false )
+        if ( _frameRenderer->initialize( &device, &engine::getSubsystem<TaskSubsystem>(), RenderFrameSettings::capture(), firstPipeline,
+                                         engine::getSubsystem<EngineConfig>()._render._occlusionCulling ) // 엔진 설정을 읽을 때 검사했다 == false )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.FailedInitializeFrameRenderer", "Failed to initialize FrameRenderer!" );
             return SubsystemInitResult::Failed;

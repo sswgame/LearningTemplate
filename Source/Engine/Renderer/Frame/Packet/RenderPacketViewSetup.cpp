@@ -6,7 +6,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/EngineConfig.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
@@ -19,7 +20,7 @@
 namespace sw
 {
     SW_GLOBAL_VARIABLE( bool, gv_autoRenderScale, false,
-                        "자동 렌더 배율 — GPU 프레임 시간이 예산을 깨면 주 시점 렌더 배율을 한 단계씩 내리고 여유가 오래 가면 올린다 (gv_renderScale 에 곱해진다, 값은 Config/Engine/RenderScale.json)" );
+                        "자동 렌더 배율 — GPU 프레임 시간이 예산을 깨면 주 시점 렌더 배율을 한 단계씩 내리고 여유가 오래 가면 올린다 (gv_renderScale 에 곱해진다, 값은 EngineConfig _render._autoRenderScale)" );
 } // namespace sw
 
 namespace sw
@@ -90,17 +91,10 @@ namespace sw
         }
         if ( _bAutoRenderScaleActive == false )
         {
-            // 켤 때마다 설정 파일을 새로 읽는다. 없거나 틀린 값은 기본값으로 대신하지 않고 오류로 알린 뒤 끈다(배율 1).
-            const expected<RenderScaleAdjusterConfig> config = ConfigSubsystem::readConfig( RenderScaleAdjusterConfig::kConfigFile );
-            if ( config.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "RenderPacketBuilder.GvAutoRenderScaleButSettings", "gv_autoRenderScale is on but its settings are invalid: %# (%#)", config.error().message(), config.error().detail() );
-                gv_autoRenderScale = false;
-                return 1.0f;
-            }
+            // 켤 때마다 엔진 설정의 지금 값(품질 단계 · 다시 읽기 반영)을 받는다. 값은 엔진 설정을 읽을 때 검사했다.
             if ( _renderScaleAdjuster == nullptr )
                 _renderScaleAdjuster = make_unique<RenderScaleAdjuster>();
-            if ( _renderScaleAdjuster->configure( *config ) == false )
+            if ( _renderScaleAdjuster->configure( engine::getSubsystem<EngineConfig>()._render._autoRenderScale ) == false )
                 return 1.0f; // 읽기가 검사했으니 오지 않는 길
             _bAutoRenderScaleActive = SW_TRUE;
         }

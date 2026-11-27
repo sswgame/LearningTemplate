@@ -74,7 +74,7 @@ namespace sw
     {
         // 읽은 값은 호스트 자리(`getHostEngineConfig` · `getHostGameConfig`)에 담긴다 - 서비스 표가 그 주소를 이미 쥐고 있다.
         // 정적 구성(배포 · 웹 · Android 개발 — 기기에 프로젝트 폴더가 없다)은 디스크의 `Config/` 를 보지 않고 베이크한 JSON(엔진 설정 · 베이크한 게임의 프리셋)만 읽는다.
-        // 그 밖의 설정은 모든 구성에서 디스크 파일이 필수다.
+        // 그래서 배포 실행이 읽는 엔진 쪽 설정은 모두 엔진 설정의 섹션이다(가림 판정 · 자동 렌더 배율 · 송신 조절 · 메모리 예산). 따로 읽는 파일(`readConfig`)은 개발 도구 몫이다.
         if constexpr ( build::kStaticModules )
         {
             EngineConfig probe;
@@ -164,6 +164,13 @@ namespace sw
         ValidationContext context( pSourceLabel );
         pfnValidate( pConfig, context );
         return context.toExpected();
+    }
+
+    bool ConfigSubsystem::reportConfigValidation( const void* const pConfig, void ( *const pfnValidate )( const void*, ValidationContext& ), const utf8* const pSourceLabel )
+    {
+        ValidationContext context( pSourceLabel );
+        pfnValidate( pConfig, context );
+        return context.report();
     }
 
     bool ConfigSubsystem::readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const utf8* pSourceLabel )

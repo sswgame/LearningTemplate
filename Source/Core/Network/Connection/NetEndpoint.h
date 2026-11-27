@@ -129,7 +129,7 @@ namespace sw
         int32   _maxBytesPerSecond{ 100000 }; ///< 연결마다 보내는 바이트 상한(토큰 버킷, 언리얼 `NetSpeed` 기본값과 같다). 다 쓰면 메시지는 기다리고 확인과 연결 유지 패킷만 나간다. 패킷 하나(1200바이트)보다 작은 값은 패킷 하나 크기로 올려 쓴다.
         /**
          * @brief 송신 속도 조절(AIMD, `NetSendThrottle`)의 계수입니다. 비어 있으면 상한 고정 버킷입니다.
-         * @details 게임 세션(`GameNetSessionSubsystem::initialize`)은 `Config/Engine/NetSendThrottle.json` 으로 늘 채운다(없거나 틀리면 세션을 열지 않는다).
+         * @details 게임 세션(`GameNetSessionSubsystem::initialize`)은 엔진 설정 `_netSendThrottle` 로 늘 채운다(틀리면 엔진 설정 읽기가 기동을 멈춘다).
          *          비워 두는 것은 Core 단위 테스트뿐이다 — Core 는 Engine 설정 파일을 읽을 수 없어(층 아래) 테스트가 고정 버킷을 명시적으로 고른다.
          *          채우면 `initialize` 가 `NetSendThrottle::validate` 로 검사하고, 틀리면 false 다.
          */

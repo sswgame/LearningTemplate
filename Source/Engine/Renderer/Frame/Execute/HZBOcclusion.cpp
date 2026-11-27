@@ -6,7 +6,7 @@
  *          예전 가림 타일(16 px 밉 한 단)은 화면에서 타일 8 x 8 을 넘게 덮는 큰 물체를 판정하지 못했다.
  *          주 시점의 16 px 밉은 GPU 컬링 말고 게임 스레드도 쓴다 — `requestReadback` 이 그 밉의 최대 깊이(가림 타일 버퍼)를 `AsyncBufferReadback` 으로 몇 프레임 늦게 되읽어
  *          `OcclusionTileMailbox` 에 올리면 `RenderViewCollector` 가 모니터(보임 오브젝트)의 구를 판정한다(언리얼 `WasRecentlyRendered`).
- * @note 가림 판정은 기본 끔이다(`-gv_occlusionCulling`, 프레임 설정 사본으로 받는다). 켰을 때의 모양(2 단계 · 문턱)은 `Config/Engine/OcclusionCulling.json` 이다.
+ * @note 가림 판정은 기본 끔이다(`-gv_occlusionCulling`, 프레임 설정 사본으로 받는다). 켰을 때의 모양(2 단계 · 문턱)은 엔진 설정 `_render._occlusionCulling` 이다.
  */
 #include "pch.h"
 
