@@ -12,13 +12,14 @@
       "tools": [
         "Grep"
       ],
-      "path": "/(Source|Scripts|IntegrationTests|cmake)(/|$)",
+      "path": "/Source(/|$)",
       "requiresAny": [
+        "graph",
         "codegraph",
         "serena"
       ],
       "windowMinutes": 60,
-      "hint": "Grep 은 마지막 수단이다 — 먼저 Serena(find_symbol · find_referencing_symbols)나 CodeGraph(codegraph_search · codegraph_callers · codegraph_impact)로 찾고, 그 도구로 답이 안 나오면 이유를 한 줄 말한 뒤 Grep 한다."
+      "hint": "Source 의 Grep 은 마지막 수단이다 — 먼저 Serena(find_symbol · find_referencing_symbols) · CodeGraph(codegraph_search · codegraph_callers) · graphify query 로 범위를 좁힌 뒤 Grep 한다. 그래프가 보지 않는 Scripts · cmake · Config · docs 에는 이 검사를 두지 않는다(MCP 가 없는 세션에서 Grep 이 막혀 셸 우회가 늘었다, 2026-11-28)."
     },
     {
       "name": "graph-before-reading-source",
