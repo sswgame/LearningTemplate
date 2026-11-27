@@ -657,9 +657,11 @@ namespace sw
         /** @brief 워커 하나의 슬롯입니다. 고정 크기 lock-free 데크 · 잠드는 워드 · 스레드 핸들을 가집니다. */
         struct WorkerSlot
         {
-            WorkStealingDeque<uintptr_t> _queue{ 4096 }; ///< 항목은 태스크 노드(짝수)이거나 병렬 그룹의 티켓(홀수)이다
-            WaiterSlot                   _park;          ///< 유휴 워커가 잠드는 워드이자, 이 워커가 태스크 안에서 기다릴 때 쓰는 대기 워드
-            sw::thread                   _thread;        ///< 이 슬롯을 도는 워커 스레드. `shutdown` 이 합류한다
+            WorkStealingDeque<uintptr_t> _queue{ 4096 };         ///< 항목은 태스크 노드(짝수)이거나 병렬 그룹의 티켓(홀수)이다
+            WaiterSlot                   _park;                  ///< 유휴 워커가 잠드는 워드이자, 이 워커가 태스크 안에서 기다릴 때 쓰는 대기 워드
+            sw::thread                   _thread;                ///< 이 슬롯을 도는 워커 스레드. `shutdown` 이 합류한다
+            uint32                       _lastStealVictim{ 0 };  ///< 마지막으로 훔치기에 성공한 워커 번호(자기 번호면 없음). 이 워커 스레드만 읽고 쓴다
+            uint32                       _stealRandomState{ 1 }; ///< 훔칠 곳의 시작 자리를 고르는 xorshift32 상태. 이 워커 스레드만 읽고 쓴다(`workerLoop` 가 씨앗을 넣는다)
         };
 
         /** @brief 유휴 비트마스크가 담을 수 있는 워커 수입니다. `initialize` 가 이 수로 제한합니다. */

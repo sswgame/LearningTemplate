@@ -10,6 +10,7 @@
 #include "Core/Delegate/AtomicSlot.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/XorShift32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 #include "Core/String/fixed_string.h"
@@ -107,6 +108,9 @@ namespace sw
          *          상한에 닿은 후속은 평소처럼 데크로 가서 다음 회차에 High 큐 뒤에 선다.
          */
         constexpr uint32 kMaxContinuationCount = 16;
+
+        /** @brief 워커 번호에서 훔치기 난수 씨앗을 만들 때 곱하는 홀수(황금비 2^32)입니다. 홀수라 0 이 아닌 번호의 곱은 0(xorshift 고정점)이 되지 않고, 이웃 번호의 씨앗이 비트마다 흩어진다. */
+        constexpr uint32 kStealSeedMultiplier = 0x9E3779B9u;
 
         /**
          * @brief 병렬 그룹의 본문을 도는 동안 "지금 실행 중인 태스크" 를 비워 두는 RAII 스코프입니다. 끝나면 바깥 값을 되돌립니다.
@@ -1409,25 +1413,42 @@ namespace sw
         if ( _globalHighQueue.dequeue( outItem ) && outItem != 0 )
             return true;
 
-        if ( workerID >= 0 )
-        {
-            WorkerSlot& localSlot = *std::as_const( _listWorkerSlot )[static_cast<uint32>( workerID )];
-            if ( localSlot._queue.pop( outItem ) && outItem != 0 )
-                return true;
-        }
+        WorkerSlot* const pLocalSlot = workerID >= 0 ? std::as_const( _listWorkerSlot )[static_cast<uint32>( workerID )].get() : nullptr;
+        if ( pLocalSlot != nullptr && pLocalSlot->_queue.pop( outItem ) && outItem != 0 )
+            return true;
 
         if ( _globalWorkerQueue.dequeue( outItem ) && outItem != 0 )
             return true;
 
-        // 워커는 자기 다음 워커부터 한 바퀴를 돈다(자기 데크는 방금 비웠다). 바깥 스레드는 모두 돈다.
-        const uint32 firstTarget = workerID >= 0 ? static_cast<uint32>( workerID ) + 1 : 0;
-        const uint32 sweepCount  = workerID >= 0 ? numWorkers - 1 : numWorkers;
-        for ( uint32 step = 0; step < sweepCount; ++step )
+        if ( pLocalSlot != nullptr )
         {
-            const uint32 targetID   = ( firstTarget + step ) % numWorkers;
-            WorkerSlot&  targetSlot = *std::as_const( _listWorkerSlot )[targetID];
-            if ( targetSlot._queue.steal( outItem ) && outItem != 0 )
+            // 마지막으로 훔친 곳부터 본다. 일을 쏟아내는 워커는 한동안 같은 워커다(Taskflow `_explore_task` 의 sticky victim).
+            const uint32 selfID     = static_cast<uint32>( workerID );
+            const uint32 lastVictim = pLocalSlot->_lastStealVictim;
+            if ( lastVictim != selfID && std::as_const( _listWorkerSlot )[lastVictim]->_queue.steal( outItem ) && outItem != 0 )
                 return true;
+            // 실패하면 워커마다 다른 난수 자리에서 한 바퀴를 돈다. 모두 같은 순서로 돌면 깨어난 워커들이 같은 데크의 top 에 CAS 를 겨룬다.
+            // 한 바퀴를 다 도는 것은 그대로다. 잠들기 직전의 재확인이 모든 데크를 봐야 넣은 일이 잠든 워커 뒤에 남지 않는다.
+            pLocalSlot->_stealRandomState = XorShift32::next( pLocalSlot->_stealRandomState );
+            uint32 targetID               = pLocalSlot->_stealRandomState % numWorkers;
+            for ( uint32 step = 0; step < numWorkers; ++step )
+            {
+                if ( targetID != selfID && targetID != lastVictim && std::as_const( _listWorkerSlot )[targetID]->_queue.steal( outItem ) && outItem != 0 )
+                {
+                    pLocalSlot->_lastStealVictim = targetID;
+                    return true;
+                }
+                targetID = targetID + 1 == numWorkers ? 0 : targetID + 1;
+            }
+        }
+        else
+        {
+            // 바깥 스레드(메인 · 렌더 · 로더)는 몇 안 되므로 처음부터 모두 돈다.
+            for ( uint32 targetID = 0; targetID < numWorkers; ++targetID )
+            {
+                if ( std::as_const( _listWorkerSlot )[targetID]->_queue.steal( outItem ) && outItem != 0 )
+                    return true;
+            }
         }
 
         const bool bLowQueueItemTaken = bTakeLowQueue && _globalLowQueue.dequeue( outItem ) && outItem != 0;
@@ -1546,6 +1567,9 @@ namespace sw
 
         WorkerSlot&  slot    = *std::as_const( _listWorkerSlot )[workerID];
         const uint64 idleBit = static_cast<uint64>( 1 ) << workerID;
+        // 훔칠 곳을 고르는 난수의 씨앗은 워커 번호다. 워커마다 수열이 달라 깨어난 워커들이 같은 데크부터 보지 않는다.
+        slot._lastStealVictim  = workerID;
+        slot._stealRandomState = ( static_cast<uint32>( t_currentWorkerIndex ) + 1u ) * kStealSeedMultiplier;
 
         while ( _bStop.load( std::memory_order_relaxed ) == false )
         {

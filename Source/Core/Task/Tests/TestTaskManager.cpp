@@ -2299,3 +2299,43 @@ SW_TEST_CASE( TaskManagerTest, ChainLongerThanContinuationLimitKeepsOrderAndAffi
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
     manager.shutdown();
 }
+
+/**
+ * @brief 한 워커의 데크에 쌓인 일을 그 워커가 돕지 않고 붙들려 있어도 다른 워커가 모두 훔쳐 간다
+ * @details 훔칠 곳은 마지막으로 훔친 워커부터, 그다음은 워커마다 다른 난수 자리부터 한 바퀴를 돈다(`tryTakeItem`). 시작 자리가 달라도 한 바퀴가 모든 데크를
+ *          봐야 한다. 넣은 워커는 돕지 않는 스핀으로 기다려 제 데크를 비우지 않는다.
+ */
+SW_TEST_CASE( TaskManagerTest, OtherWorkersStealEveryItemFromABusyWorkerDeque )
+{
+    sw::TaskManager manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    constexpr int32   kItemCount = 256;
+    sw::atomic<int32> ranCount{ 0 };
+    sw::atomic<int32> ranOnProducerCount{ 0 };
+    sw::TaskHandle    producer = manager.emplaceTask( "StealProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &ranCount, &ranOnProducerCount]()
+       {
+        const uint32 producerSlot = manager.getCurrentThreadScratchSlot();
+        for ( int32 index = 0; index < kItemCount; ++index )
+        {
+            sw::TaskHandle item = manager.emplaceTask( "StealItem", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &ranCount, &ranOnProducerCount, producerSlot]()
+               {
+                if ( manager.getCurrentThreadScratchSlot() == producerSlot )
+                    ranOnProducerCount.fetch_add( 1, std::memory_order_relaxed );
+                ranCount.fetch_add( 1, std::memory_order_release );
+            } ) );
+            item.submit();
+        }
+        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( kWaitTimeoutMs );
+        while ( ranCount.load( std::memory_order_acquire ) < kItemCount && deadline.isExpired() == false )
+        {
+            sw::ThreadUtil::yield();
+        }
+    } ) );
+    producer.submit();
+
+    manager.waitAll( "TaskManagerTest" );
+    SW_EXPECT_EQUAL( kItemCount, ranCount.load() );
+    SW_EXPECT_EQUAL( 0, ranOnProducerCount.load() ); // 붙들린 동안 다 끝났으면 넣은 워커는 하나도 돌지 않았다
+    manager.shutdown();
+}
