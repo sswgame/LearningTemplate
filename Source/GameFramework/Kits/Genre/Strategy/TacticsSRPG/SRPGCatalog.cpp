@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -68,13 +69,14 @@ namespace sw
             }
 
             /** @brief 파일럿 능력치 다섯 칸을 이름으로 읽습니다. 적지 않은 칸은 Def 의 초기값이고, 깨진 값은 오류입니다. */
-            [[nodiscard]] static bool readPilotStats( const XMLNode& node, const utf8* const ( &arrName )[kSRPGPilotStatCount], int32 ( &inoutArrValue )[kSRPGPilotStatCount] )
+            [[nodiscard]] static bool readPilotStats( const XMLNode& node, const utf8* const ( &arrName )[kSRPGPilotStatCount], ValidationContext& context,
+                                                      int32 ( &inoutArrValue )[kSRPGPilotStatCount] )
             {
                 bool bValid = true;
                 for ( int32 stat = 0; stat < kSRPGPilotStatCount; ++stat )
                 {
                     optional<int32> value;
-                    if ( node.readOptionalAttribute( arrName[stat], value ) == false )
+                    if ( node.readOptionalAttribute( arrName[stat], value, context ) == false )
                         bValid = false;
                     else if ( value.has_value() )
                         inoutArrValue[stat] = *value;
@@ -250,12 +252,14 @@ namespace sw
     bool SRPGCatalog::loadPilot( const XMLNode& node, string_view sourceName )
     {
         using Internal = SRPGCatalogInternal;
-        SRPGPilotDef def;
-        bool         bValid = XMLFields::readProperties( node, def, sourceName,
-                                                         { "shooting", "melee", "reaction", "awaken", "defense", "growShooting", "growMelee", "growReaction",
-                                                           "growAwaken", "growDefense" } );
-        bValid              = Internal::readPilotStats( node, Internal::kArrPilotStatName, def._arrStat ) && bValid;
-        bValid              = Internal::readPilotStats( node, Internal::kArrPilotGrowthName, def._arrGrowth ) && bValid;
+        SRPGPilotDef      def;
+        bool              bValid = XMLFields::readProperties( node, def, sourceName,
+                                                              { "shooting", "melee", "reaction", "awaken", "defense", "growShooting", "growMelee", "growReaction",
+                                                                "growAwaken", "growDefense" } );
+        ValidationContext context( sourceName );
+        bValid = Internal::readPilotStats( node, Internal::kArrPilotStatName, context, def._arrStat ) && bValid;
+        bValid = Internal::readPilotStats( node, Internal::kArrPilotGrowthName, context, def._arrGrowth ) && bValid;
+        bValid = context.report() && bValid;
         if ( bValid )
             (void)_pilotCatalog.add( def );
         return bValid;
