@@ -584,7 +584,7 @@ namespace sw
         if ( pRecord == nullptr || _pDevice->isDeviceLost() )
             return RHITransferSubmit::rejected();
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
-        const RHIFormatBlockInfo block = RHIFormatUtil::getBlockInfo( upload.getInfo()._format );
+        const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( upload.getInfo()._format );
         for ( uint32 spanIndex = 0; spanIndex < upload.getMipCount(); ++spanIndex )
         {
             const RHITextureMipSpan& span = upload.getMip( spanIndex );
@@ -667,7 +667,7 @@ namespace sw
         target.layout.bytesPerRow      = paddedRowBytes;
         target.layout.rowsPerImage     = rowCount;
         target.buffer                  = buffer;
-        const RHIFormatBlockInfo block = RHIFormatUtil::getBlockInfo( textureDesc._format );
+        const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( textureDesc._format );
         const WGPUExtent3D       extent{ Internal::toPhysicalExtent( outLayout._width, block._blockWidth ), Internal::toPhysicalExtent( outLayout._height, block._blockHeight ), 1 };
         wgpuCommandEncoderCopyTextureToBuffer( encoder, &source, &target, &extent );
         WGPUCommandBufferDescriptor commandDesc{};

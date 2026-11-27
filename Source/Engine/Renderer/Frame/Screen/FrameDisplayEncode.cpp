@@ -103,7 +103,7 @@ namespace sw
 
         const RHITextureEnsureResult result = target.ensure( *_pDevice, desc, pDebugName );
         if ( result == RHITextureEnsureResult::Failed )
-            reportFatalError( "Failed to create the HDR display target %# (%#x%#, format %#) - the HDR back buffer cannot be presented", pDebugName, width, height, RHIFormatUtil::getName( format ) );
+            reportFatalError( "Failed to create the HDR display target %# (%#x%#, format %#) - the HDR back buffer cannot be presented", pDebugName, width, height, RHIFormatInfo::getName( format ) );
         return result;
     }
 

@@ -44,7 +44,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.TextureUploadRejected", "%#: %# is not a live texture", pCaller, texture.getPacked() );
             return upload;
         }
-        const RHIFormatBlockInfo block = RHIFormatUtil::getBlockInfo( pInfo->_format );
+        const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( pInfo->_format );
         if ( pInfo->_bDepthStencil != SW_FALSE || block._blockBytes == 0 )
         {
             SW_LOG_ERROR_ID( "RHI.TextureUploadRejected", "%#: texture %# has format %# (depth or no texel blocks) - only color formats are uploaded", pCaller, texture.getPacked(),
@@ -94,7 +94,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.RegionUploadRejected", "%#: %# is not a live texture", pCaller, texture.getPacked() );
             return upload;
         }
-        const uint32 bytesPerPixel = pInfo->_bDepthStencil != SW_FALSE ? 0u : RHIFormatUtil::getBytesPerPixel( pInfo->_format );
+        const uint32 bytesPerPixel = pInfo->_bDepthStencil != SW_FALSE ? 0u : RHIFormatInfo::getBytesPerPixel( pInfo->_format );
         if ( bytesPerPixel == 0 )
         {
             SW_LOG_ERROR_ID( "RHI.RegionUploadRejected", "%#: format %# is compressed, depth or unknown", pCaller, static_cast<uint32>( pInfo->_format ) );
@@ -150,7 +150,7 @@ namespace sw
         }
         // 깊이는 백엔드가 고른 네이티브 형식(D24S8 · D32 · typeless)과 상관없이 깊이 성분만 float32 로 낸다.
         const RHIFormat          layoutFormat = pInfo->_bDepthStencil != SW_FALSE ? kRHIDepthReadbackFormat : pInfo->_format;
-        const RHIFormatBlockInfo block        = RHIFormatUtil::getBlockInfo( layoutFormat );
+        const RHIFormatBlockInfo block        = RHIFormatInfo::getBlockInfo( layoutFormat );
         if ( block._blockBytes == 0 || pInfo->_width == 0 || pInfo->_height == 0 ||
              RHICheckedTextureUploadInternal::computeMip( block, pInfo->_width, pInfo->_height, mip, readback._layout ) == false )
         {

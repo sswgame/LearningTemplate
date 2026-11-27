@@ -1,7 +1,7 @@
 /**
  * @file AudioChannelLayout.h
  * @brief 믹서 출력의 스피커 구성(채널 집합)과 채널 수, 그리고 사용자가 고르는 스피커 모드입니다.
- * @details 채널 수는 이 형식에서만 나온다. 믹서 · 엔진 · 장치 경계는 상수 대신 `AudioChannelLayout` 을 받아 `audio::getChannelCount` 로 센다.
+ * @details 채널 수는 이 형식에서만 나온다. 믹서 · 엔진 · 장치 경계는 상수 대신 `AudioChannelLayout` 을 받아 `AudioChannelLayoutInfo::getChannelCount` 로 센다.
  *          채널 순서는 FL FR FC LFE BL BR SL SR 의 앞부분이다(스테레오 FL FR, 5.1 FL FR FC LFE BL BR, 7.1 은 뒤에 SL SR). WAV 의 채널 마스크 순서와 같아서
  *          장치(`WAVEFORMATEXTENSIBLE`)와 덤프 파일에 그대로 넘긴다.
  *          레이아웃은 장치를 닫은 뒤에만 바꾼다. 최대 채널 수(`audio::kMaxChannelCount`)보다 큰 구성(7.1.4, 앰비소닉)은 다루지 않는다.
@@ -63,45 +63,56 @@ namespace sw
         constexpr uint32 kSpeakerSideLeft           = 0x200;
         constexpr uint32 kSpeakerSideRight          = 0x400;
 
-        /** @brief 레이아웃 하나의 채널 수(LFE 포함)와 WAV 채널 마스크(장치 형식과 덤프 파일)입니다. */
-        struct ChannelRow
-        {
-            uint32 _channelCount;
-            uint32 _channelMask;
-        };
-
         inline constexpr uint32 kStereoMask     = kSpeakerFrontLeft | kSpeakerFrontRight;
         inline constexpr uint32 kSurround51Mask = kStereoMask | kSpeakerFrontCenter | kSpeakerLowFrequency | kSpeakerBackLeft | kSpeakerBackRight;
+    } // namespace audio
 
-        inline constexpr auto kArrChannelRow = makeKeyedEnumTable<AudioChannelLayout, ChannelRow>( {
+    /**
+     * @brief 레이아웃 하나의 채널 수(LFE 포함)와 WAV 채널 마스크(장치 형식과 덤프 파일)입니다.
+     * @details 레이아웃 값으로 묻는 채널 수 · 마스크 · LFE 도 이 형식의 정적 함수다. 표가 이 형식 뒤에 있어 몸통은 표 뒤에 둔다.
+     */
+    struct AudioChannelLayoutInfo
+    {
+        uint32 _channelCount;
+        uint32 _channelMask;
+
+        /** @brief 레이아웃의 채널 수입니다(LFE 포함). */
+        [[nodiscard]] static constexpr uint32 getChannelCount( AudioChannelLayout layout );
+        /** @brief 레이아웃의 WAV 채널 마스크입니다(장치 형식과 덤프 파일). */
+        [[nodiscard]] static constexpr uint32 getChannelMask( AudioChannelLayout layout );
+        /** @brief 레이아웃에 LFE 채널이 있는지입니다. 있으면 번호는 `audio::kLfeChannelIndex` 입니다. */
+        [[nodiscard]] static constexpr bool hasLfe( AudioChannelLayout layout );
+        /** @brief 레이아웃에서 LFE 를 뺀 채널 수입니다(패너의 퍼짐과 리버브 입력 정규화). */
+        [[nodiscard]] static constexpr uint32 getFullRangeChannelCount( AudioChannelLayout layout );
+    };
+
+    namespace audio
+    {
+        inline constexpr auto kArrChannelRow = makeKeyedEnumTable<AudioChannelLayout, AudioChannelLayoutInfo>( {
             {    AudioChannelLayout::Stereo,                                         { audio::kStereoChannelCount, kStereoMask }},
             {AudioChannelLayout::Surround51,                                                              { 6, kSurround51Mask }},
             {AudioChannelLayout::Surround71, { audio::kMaxChannelCount, kSurround51Mask | kSpeakerSideLeft | kSpeakerSideRight }},
             {  AudioChannelLayout::Binaural,                                         { audio::kStereoChannelCount, kStereoMask }},
         } );
-
-        /** @brief 레이아웃의 채널 수입니다(LFE 포함). */
-        constexpr uint32 getChannelCount( AudioChannelLayout layout )
-        {
-            return layout < AudioChannelLayout::Count ? kArrChannelRow[layout]._channelCount : 0;
-        }
-
-        /** @brief 레이아웃의 WAV 채널 마스크입니다(장치 형식과 덤프 파일). */
-        constexpr uint32 getChannelMask( AudioChannelLayout layout )
-        {
-            return layout < AudioChannelLayout::Count ? kArrChannelRow[layout]._channelMask : 0;
-        }
-
-        /** @brief 레이아웃에 LFE 채널이 있는지입니다. 있으면 번호는 `audio::kLfeChannelIndex` 입니다. */
-        constexpr bool hasLfe( AudioChannelLayout layout )
-        {
-            return layout == AudioChannelLayout::Surround51 || layout == AudioChannelLayout::Surround71;
-        }
-
-        /** @brief 레이아웃에서 LFE 를 뺀 채널 수입니다(패너의 퍼짐과 리버브 입력 정규화). */
-        constexpr uint32 getFullRangeChannelCount( AudioChannelLayout layout )
-        {
-            return getChannelCount( layout ) - ( hasLfe( layout ) ? 1u : 0u );
-        }
     } // namespace audio
+
+    constexpr uint32 AudioChannelLayoutInfo::getChannelCount( AudioChannelLayout layout )
+    {
+        return layout < AudioChannelLayout::Count ? audio::kArrChannelRow[layout]._channelCount : 0;
+    }
+
+    constexpr uint32 AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout layout )
+    {
+        return layout < AudioChannelLayout::Count ? audio::kArrChannelRow[layout]._channelMask : 0;
+    }
+
+    constexpr bool AudioChannelLayoutInfo::hasLfe( AudioChannelLayout layout )
+    {
+        return layout == AudioChannelLayout::Surround51 || layout == AudioChannelLayout::Surround71;
+    }
+
+    constexpr uint32 AudioChannelLayoutInfo::getFullRangeChannelCount( AudioChannelLayout layout )
+    {
+        return getChannelCount( layout ) - ( hasLfe( layout ) ? 1u : 0u );
+    }
 } // namespace sw

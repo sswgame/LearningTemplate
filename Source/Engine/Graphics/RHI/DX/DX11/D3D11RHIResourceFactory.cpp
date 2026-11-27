@@ -548,7 +548,7 @@ namespace sw
         texDesc.MipLevels = desc._mipLevels;
         texDesc.ArraySize = desc._arraySize;
         // DSV 와 그림자 샘플링용 깊이 SRV 를 둘 다 만들 수 있게 typeless 로 만든다.
-        texDesc.Format             = bDepth ? DXGI_FORMAT_R24G8_TYPELESS : toDXGIFormat( desc._format );
+        texDesc.Format             = bDepth ? DXGI_FORMAT_R24G8_TYPELESS : DXGIFormatRow::toNative( desc._format );
         texDesc.SampleDesc.Count   = 1;
         texDesc.SampleDesc.Quality = 0;
         texDesc.Usage              = D3D11_USAGE_DEFAULT;
@@ -594,7 +594,7 @@ namespace sw
             {
                 const uint32                  slice = viewIndex % desc._arraySize;
                 D3D11_RENDER_TARGET_VIEW_DESC rtvDesc{};
-                rtvDesc.Format                         = toDXGIFormat( desc._format );
+                rtvDesc.Format                         = DXGIFormatRow::toNative( desc._format );
                 rtvDesc.ViewDimension                  = bSliced ? D3D11_RTV_DIMENSION_TEXTURE2DARRAY : D3D11_RTV_DIMENSION_TEXTURE2D;
                 rtvDesc.Texture2DArray.MipSlice        = viewIndex / desc._arraySize; // TEXTURE2D 의 MipSlice 와 같은 자리다
                 rtvDesc.Texture2DArray.FirstArraySlice = slice;
@@ -618,7 +618,7 @@ namespace sw
             {
                 const uint32                  slice = viewIndex % desc._arraySize;
                 D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
-                dsvDesc.Format                         = toDXGIFormat( constant::render::kDepthStencilFormat );
+                dsvDesc.Format                         = DXGIFormatRow::toNative( constant::render::kDepthStencilFormat );
                 dsvDesc.ViewDimension                  = bSliced ? D3D11_DSV_DIMENSION_TEXTURE2DARRAY : D3D11_DSV_DIMENSION_TEXTURE2D;
                 dsvDesc.Texture2DArray.MipSlice        = viewIndex / desc._arraySize; // TEXTURE2D 의 MipSlice 와 같은 자리다
                 dsvDesc.Texture2DArray.FirstArraySlice = slice;
@@ -641,7 +641,7 @@ namespace sw
             // 밉은 텍스처가 가진 전부다(-1). 서술체의 0 은 D3D11 에서 "전체 체인" 이라 숫자로 옮기면 안 된다.
             constexpr UINT                  kAllMips = static_cast<UINT>( -1 );
             D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-            srvDesc.Format = bDepth ? DXGI_FORMAT_R24_UNORM_X8_TYPELESS : toDXGIFormat( desc._format );
+            srvDesc.Format = bDepth ? DXGI_FORMAT_R24_UNORM_X8_TYPELESS : DXGIFormatRow::toNative( desc._format );
             switch ( desc._dimension )
             {
                 case RHITextureDimension::Texture2DArray:
@@ -723,7 +723,7 @@ namespace sw
         D3D11_TEXTURE2D_DESC texDesc{};
         pRecord->_texture->GetDesc( &texDesc );
         // 깊이는 typeless 로 만들어 DXGI 역변환이 Unknown 을 준다. 레코드 깃발로 되돌린다.
-        outInfo._format               = pRecord->_bDepth != SW_FALSE ? constant::render::kDepthStencilFormat : fromDXGIFormat( texDesc.Format );
+        outInfo._format               = pRecord->_bDepth != SW_FALSE ? constant::render::kDepthStencilFormat : DXGIFormatRow::fromNative( texDesc.Format );
         outInfo._width                = pRecord->_width;
         outInfo._height               = pRecord->_height;
         outInfo._mipLevels            = pRecord->_mipLevels;

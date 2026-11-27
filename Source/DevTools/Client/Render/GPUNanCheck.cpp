@@ -49,7 +49,7 @@ namespace sw
 
     bool GPUNanCheck::isScannableFormat( RHIFormat format )
     {
-        return RHIFormatUtil::isFloatTexel( format );
+        return RHIFormatInfo::isFloatTexel( format );
     }
 
     bool GPUNanCheck::initialize( IRHIDevice* pDevice )

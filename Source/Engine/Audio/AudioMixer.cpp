@@ -67,9 +67,9 @@ namespace sw
             bus._layout = resolveAudioMixerBusLayout( busDesc._channels, layout );
             bus._input.allocate( bus._layout );
             // 넓은 버스가 두 채널 버스(부모 · 센드)로 갈 때 쓰는 BS.775 행렬이다. 레이아웃의 마스크는 늘 아는 스피커라 실패하지 않는다.
-            const uint32 busChannelCount = audio::getChannelCount( bus._layout );
+            const uint32 busChannelCount = AudioChannelLayoutInfo::getChannelCount( bus._layout );
             const bool   bWideBus        = busChannelCount > audio::kStereoChannelCount;
-            if ( bWideBus && AudioDownmix::makeForWaveMask( busChannelCount, audio::getChannelMask( bus._layout ), bus._downmix ) == false )
+            if ( bWideBus && AudioDownmix::makeForWaveMask( busChannelCount, AudioChannelLayoutInfo::getChannelMask( bus._layout ), bus._downmix ) == false )
             {
                 SW_LOG_ERROR_ID( "AudioMixer.BusNoDownmixChannels", "Bus '%#' has no downmix for %# channels", busDesc._name.c_str(), busChannelCount );
                 _listBusState.clear();
@@ -237,7 +237,7 @@ namespace sw
 
     void AudioMixer::process( const AudioBlockView& output )
     {
-        SW_ASSERT( output._channelCount == audio::getChannelCount( _layout ) );
+        SW_ASSERT( output._channelCount == AudioChannelLayoutInfo::getChannelCount( _layout ) );
         const uint32  blockFrames = MathUtil::min( output._frameCount, _blockFrameCount );
         const float32 invFrames   = blockFrames > 0 ? 1.0f / static_cast<float32>( blockFrames ) : 0.0f;
         updateDucking( blockFrames );

@@ -27,7 +27,7 @@ namespace sw
             {
                 if ( attachment._name != outName )
                     continue;
-                if ( RHIFormatUtil::isDepth( attachment._format ) == false )
+                if ( RHIFormatInfo::isDepth( attachment._format ) == false )
                 {
                     if ( pOutFormat != nullptr )
                         pOutFormat[colorCount] = attachment._format;

@@ -66,14 +66,8 @@ namespace sw
         BufferDeviceAddress,                       ///< SPIR-V PhysicalStorageBufferAddresses — `bufferDeviceAddress`
     };
 
-    /** @brief 기능 비트의 합입니다(`makeDeviceFeatureBit`). */
+    /** @brief 기능 비트의 합입니다(`RHIDeviceFeatureTable::makeBit`). */
     using RHIDeviceFeatureMask = uint64;
-
-    /** @brief 기능 하나의 비트입니다. */
-    inline constexpr RHIDeviceFeatureMask makeDeviceFeatureBit( RHIDeviceFeature feature )
-    {
-        return RHIDeviceFeatureMask{ 1 } << static_cast<uint64>( feature );
-    }
 
     /** @brief 기능이 없을 때의 처리입니다. */
     enum class RHIDeviceFeatureNeed : uint8
@@ -98,6 +92,9 @@ namespace sw
     class SW_API RHIDeviceFeatureTable
     {
     public:
+        /** @brief 기능 하나의 비트입니다. */
+        [[nodiscard]] static constexpr RHIDeviceFeatureMask makeBit( RHIDeviceFeature feature ) { return RHIDeviceFeatureMask{ 1 } << static_cast<uint64>( feature ); }
+
         static constexpr RHIDeviceFeatureRule kRules[] = {
             {                    RHIDeviceFeature::IndirectFirstInstance, RHIDeviceFeatureNeed::Required,                     "IndirectFirstInstance"},
             {                        RHIDeviceFeature::Float32Filterable, RHIDeviceFeatureNeed::Required,                         "Float32Filterable"},
@@ -164,7 +161,7 @@ namespace sw
                 if ( fnHas( rule._feature ) )
                 {
                     fnEnable( rule._feature );
-                    outEnabled |= makeDeviceFeatureBit( rule._feature );
+                    outEnabled |= RHIDeviceFeatureTable::makeBit( rule._feature );
                     continue;
                 }
                 if ( rule._need == RHIDeviceFeatureNeed::Required )

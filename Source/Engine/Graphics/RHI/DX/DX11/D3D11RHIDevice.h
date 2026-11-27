@@ -243,7 +243,7 @@ namespace sw
         }
 
         /** @brief DXGI 에 대응이 있는 형식은 FL11 이 샘플링을 보장합니다(ASTC · ETC2 는 대응이 없다). */
-        bool supportsTextureFormat( RHIFormat format ) const override { return toDXGIFormat( format ) != DXGI_FORMAT_UNKNOWN; }
+        bool supportsTextureFormat( RHIFormat format ) const override { return DXGIFormatRow::toNative( format ) != DXGI_FORMAT_UNKNOWN; }
 
         /** @brief 백엔드 이름을 반환합니다. */
         const utf8* getBackendName() const override { return "Direct3D 11"; }

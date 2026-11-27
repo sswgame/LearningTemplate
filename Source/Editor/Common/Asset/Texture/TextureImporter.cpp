@@ -667,11 +667,11 @@ namespace sw::editor
                 return false;
         }
         const uint32           width      = static_cast<uint32>( metadata.width );
-        const uint32           rowBytes   = ( width + 3 ) / 4 * RHIFormatUtil::getBlockInfo( format )._blockBytes;
+        const uint32           rowBytes   = ( width + 3 ) / 4 * RHIFormatInfo::getBlockInfo( format )._blockBytes;
         const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format );
         if ( dxgiFormat.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, RHIFormatUtil::getName( format ), sourcePath.str() );
+            SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, RHIFormatInfo::getName( format ), sourcePath.str() );
             return false;
         }
         return ImageFileWriter::writeDDS( outputPath, payload, width, static_cast<uint32>( metadata.height ), static_cast<uint32>( metadata.mipLevels ), *dxgiFormat, rowBytes );

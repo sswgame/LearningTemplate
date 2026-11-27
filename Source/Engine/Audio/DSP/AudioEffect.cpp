@@ -290,7 +290,7 @@ namespace sw
                 static constexpr float32 kFixedGain                       = 0.015f;
                 for ( uint32 channel = 0; channel < _channelCount; ++channel )
                 {
-                    const bool bLfe = audio::hasLfe( layout ) && channel == audio::kLfeChannelIndex;
+                    const bool bLfe = AudioChannelLayoutInfo::hasLfe( layout ) && channel == audio::kLfeChannelIndex;
                     if ( bLfe )
                         continue;
                     _arrWetChannel[_wetChannelCount] = channel;
@@ -605,7 +605,7 @@ namespace sw
                 }
                 for ( uint32 channel = 0; channel < _channelCount; ++channel )
                 {
-                    const bool bLfe = audio::hasLfe( _layout ) && channel == audio::kLfeChannelIndex;
+                    const bool bLfe = AudioChannelLayoutInfo::hasLfe( _layout ) && channel == audio::kLfeChannelIndex;
                     if ( bLfe )
                         continue;
                     WetChannel wet;
@@ -625,7 +625,7 @@ namespace sw
             void process( const AudioBlockView& block ) override
             {
                 SW_ASSERT( block._channelCount == _channelCount );
-                const bool bHasLfe = audio::hasLfe( _layout );
+                const bool bHasLfe = AudioChannelLayoutInfo::hasLfe( _layout );
                 for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
                 {
                     for ( WetChannel& wet : _listWet )
@@ -835,7 +835,7 @@ namespace sw
     AudioEffect::AudioEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout )
         : _pTypeInfo{ &typeInfo }
         , _listParameter{}
-        , _channelCount{ audio::getChannelCount( layout ) }
+        , _channelCount{ AudioChannelLayoutInfo::getChannelCount( layout ) }
         , _layout{ layout }
     {
         _listParameter.reserve( typeInfo._parameterCount );
@@ -885,7 +885,7 @@ namespace sw
         }
         if ( pTypeInfo->supportsLayout( layout ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioEffect.AudioEffectDoesNot", "Audio effect '%#' does not support %# output channels", desc._type.c_str(), audio::getChannelCount( layout ) );
+            SW_LOG_ERROR_ID( "AudioEffect.AudioEffectDoesNot", "Audio effect '%#' does not support %# output channels", desc._type.c_str(), AudioChannelLayoutInfo::getChannelCount( layout ) );
             return nullptr;
         }
         unique_ptr<AudioEffect> pEffect = pTypeInfo->_pCreate( *pTypeInfo, desc, layout );

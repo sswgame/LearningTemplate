@@ -696,7 +696,7 @@ namespace sw
                     return RHIRenderPassBeginResult::NoBackBuffer; // 그릴 백버퍼가 없다(최소화 · 스왑체인 재생성 중) — 이 패스의 드로우는 알리지 않고 버린다
                 swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_RENDER_TARGET );
                 rtv                                     = swapChain.getCurrentRTV();
-                format                                  = toDXGIFormat( swapChain.getFormat() );
+                format                                  = DXGIFormatRow::toNative( swapChain.getFormat() );
                 _pState->_bActiveSwapchainRT            = SW_TRUE;
                 _pState->_arrActiveColorTarget[rtCount] = kRHIBackBufferTexture;
             }

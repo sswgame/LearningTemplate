@@ -50,7 +50,7 @@ namespace sw
                 resourceDesc.Height             = desc._height;
                 resourceDesc.DepthOrArraySize   = static_cast<UINT16>( desc._arraySize );
                 resourceDesc.MipLevels          = static_cast<UINT16>( desc._mipLevels );
-                resourceDesc.Format             = bDepth ? DXGI_FORMAT_R24G8_TYPELESS : toDXGIFormat( desc._format );
+                resourceDesc.Format             = bDepth ? DXGI_FORMAT_R24G8_TYPELESS : DXGIFormatRow::toNative( desc._format );
                 resourceDesc.SampleDesc.Count   = 1;
                 resourceDesc.SampleDesc.Quality = 0;
                 resourceDesc.Layout             = D3D12_TEXTURE_LAYOUT_UNKNOWN;
@@ -874,8 +874,8 @@ namespace sw
     RHITextureHandle D3D12RHIResourceFactory::createTextureResource( const RHITextureDesc& desc, D3D12MA::Allocation* pHeap, uint64 offsetBytes )
     {
         const bool                bDepth       = desc._bIsDepthStencil != SW_FALSE;
-        const DXGI_FORMAT         dsvFmt       = toDXGIFormat( constant::render::kDepthStencilFormat );
-        const DXGI_FORMAT         colorFmt     = toDXGIFormat( desc._format );
+        const DXGI_FORMAT         dsvFmt       = DXGIFormatRow::toNative( constant::render::kDepthStencilFormat );
+        const DXGI_FORMAT         colorFmt     = DXGIFormatRow::toNative( desc._format );
         const D3D12_RESOURCE_DESC resourceDesc = D3D12TextureInternal::makeResourceDesc( desc );
 
         D3D12_CLEAR_VALUE  clearValue{};
@@ -1111,7 +1111,7 @@ namespace sw
             return false;
         // 레코드는 요청 형식을 든다. 깊이는 리소스가 typeless 라 DXGI 로 되돌리지 못한다.
         const D3D12RHIDevice::OffscreenTextureRecord& record = pRecord->_offscreen;
-        outInfo._format                                      = record._bHasDSV != SW_FALSE ? constant::render::kDepthStencilFormat : fromDXGIFormat( record._format );
+        outInfo._format                                      = record._bHasDSV != SW_FALSE ? constant::render::kDepthStencilFormat : DXGIFormatRow::fromNative( record._format );
         outInfo._width                                       = record._width;
         outInfo._height                                      = record._height;
         outInfo._mipLevels                                   = record._mipLevels;
@@ -1465,7 +1465,7 @@ namespace sw
                 auto&                   rtBlend = psoDesc.BlendState.RenderTarget[rtvIndex];
                 const BlendTargetState& source  = renderState._arrBlendTarget[rtvIndex < kMaxColorAttachments ? rtvIndex : 0u];
                 rtBlend.RenderTargetWriteMask   = static_cast<UINT8>( source._colorWriteMask ); // 비트가 같다(ColorWriteMask)
-                psoDesc.RTVFormats[rtvIndex]    = toDXGIFormat( desc._arrRTVFormat[rtvIndex] );
+                psoDesc.RTVFormats[rtvIndex]    = DXGIFormatRow::toNative( desc._arrRTVFormat[rtvIndex] );
                 rtBlend.BlendEnable             = source._bEnableBlend != SW_FALSE ? TRUE : FALSE;
                 rtBlend.SrcBlend                = RHIDxRenderState::toBlend<D3D12_BLEND>( source._srcColor );
                 rtBlend.DestBlend               = RHIDxRenderState::toBlend<D3D12_BLEND>( source._dstColor );
@@ -1481,7 +1481,7 @@ namespace sw
                                                              ? D3D12_DEPTH_WRITE_MASK_ALL
                                                              : D3D12_DEPTH_WRITE_MASK_ZERO;
                 psoDesc.DepthStencilState.DepthFunc      = RHIDxRenderState::toCompare<D3D12_COMPARISON_FUNC>( renderState._depthCompare );
-                psoDesc.DSVFormat                        = toDXGIFormat( desc._depthStencilFormat );
+                psoDesc.DSVFormat                        = DXGIFormatRow::toNative( desc._depthStencilFormat );
                 // 스텐실 참조 값은 PSO 밖의 상태다 — 레코드에 두고 PSO 를 걸 때 함께 건다.
                 psoDesc.DepthStencilState.StencilEnable                = renderState._bEnableStencil != SW_FALSE ? TRUE : FALSE;
                 psoDesc.DepthStencilState.StencilReadMask              = renderState._stencilReadMask;

@@ -100,7 +100,7 @@ namespace sw
          */
         uint8 _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
         /**
-         * @brief 장치가 켠 기능의 비트입니다(`RHIDeviceFeatureTable`, `makeDeviceFeatureBit` 의 합). PSO 공용 입구가 셰이더가 요구하는 기능(`RHICompiledShaderStage::_requiredFeatures`)과 대조한다.
+         * @brief 장치가 켠 기능의 비트입니다(`RHIDeviceFeatureTable`, `RHIDeviceFeatureTable::makeBit` 의 합). PSO 공용 입구가 셰이더가 요구하는 기능(`RHICompiledShaderStage::_requiredFeatures`)과 대조한다.
          * @details Vulkan 은 표로 켠 것이다. 셰이더 요구를 SPIR-V(Vulkan 대상)에서만 읽으므로 다른 백엔드는 모두 켠 것으로 둔다(D3D · GL 은 이 기능들이 코어이고, WebGPU 셰이더 꾸러미는 읽지 않는다).
          */
         RHIDeviceFeatureMask _deviceFeatures{ ~RHIDeviceFeatureMask{ 0 } };

@@ -351,7 +351,7 @@ namespace sw
         {
             if ( availableFormat.colorSpace != VK_COLOR_SPACE_SRGB_NONLINEAR_KHR )
                 continue;
-            const optional<RHIFormat> mapped = RHIFormatUtil::findOfNative( VulkanRHIUtil::kArrTextureFormatRow, &VulkanRHIUtil::TextureFormatRow::_vkFormat, availableFormat.format );
+            const optional<RHIFormat> mapped = RHIFormatInfo::findOfNative( VulkanRHIUtil::kArrTextureFormatRow, &VulkanRHIUtil::TextureFormatRow::_vkFormat, availableFormat.format );
             if ( mapped.has_value() == false )
                 continue;
             listCandidate.push_back( *mapped );
@@ -363,13 +363,13 @@ namespace sw
             listCandidate.clear();
             listCandidateSurface.clear();
             VkSurfaceFormatKHR hdrFormat{};
-            hdrFormat.format     = VulkanRHIUtil::toVulkanTextureFormat( getSwapChainFormat( colorSpace, _requestedFormat ) );
+            hdrFormat.format     = VulkanRHIUtil::toVulkanTextureFormat( RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat ) );
             hdrFormat.colorSpace = VulkanRHISwapChainColorSpace::toVulkan( colorSpace );
-            listCandidate.push_back( getSwapChainFormat( colorSpace, _requestedFormat ) );
+            listCandidate.push_back( RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat ) );
             listCandidateSurface.push_back( hdrFormat );
         }
-        const RHIFormat           requestedRHIFormat = getSwapChainFormat( colorSpace, _requestedFormat );
-        const optional<RHIFormat> picked             = RHIFormatUtil::pickSwapChainFormat( requestedRHIFormat, span<const RHIFormat>{ listCandidate } );
+        const RHIFormat           requestedRHIFormat = RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat );
+        const optional<RHIFormat> picked             = RHIFormatInfo::pickSwapChainFormat( requestedRHIFormat, span<const RHIFormat>{ listCandidate } );
         if ( picked.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Vulkan.SwapChainNoMappedFormat", "The surface offers no sRGB-nonlinear format the RHI can map (%# formats) - swap chain creation fails.", static_cast<uint32>( listFormat.size() ) );

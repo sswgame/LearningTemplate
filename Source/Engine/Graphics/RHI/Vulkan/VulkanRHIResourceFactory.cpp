@@ -47,7 +47,7 @@ namespace sw
          */
         uint64 computeCopyOffsetAlignment( RHIFormat format )
         {
-            const uint32 blockBytes = RHIFormatUtil::getBlockInfo( format )._blockBytes;
+            const uint32 blockBytes = RHIFormatInfo::getBlockInfo( format )._blockBytes;
             return ( blockBytes != 0 && blockBytes % 4 == 0 ) ? blockBytes : 4;
         }
 

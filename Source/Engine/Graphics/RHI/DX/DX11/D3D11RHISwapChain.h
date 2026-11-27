@@ -52,7 +52,7 @@ namespace sw
         bool resize( uint32 width, uint32 height );
 
         /**
-         * @brief 색 공간을 바꿉니다 — 그 색 공간의 포맷(`getSwapChainFormat`)으로 `ResizeBuffers` 한 뒤 `SetColorSpace1` · `SetHDRMetaData` 를 알린다.
+         * @brief 색 공간을 바꿉니다 — 그 색 공간의 포맷(`RHISwapChainDesc::getFormatFor`)으로 `ResizeBuffers` 한 뒤 `SetColorSpace1` · `SetHDRMetaData` 를 알린다.
          * @warning `resize` 와 같다 — RTV 를 놓고 컨텍스트 상태를 비운 뒤 부릅니다. 실패하면 옛 포맷 · 색 공간 그대로입니다.
          */
         [[nodiscard]] bool setColorSpace( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata );
@@ -74,8 +74,8 @@ namespace sw
 
         bool isValid() const { return _swapChain != nullptr; }
 
-        /** @brief 백버퍼 포맷입니다 — 색 공간에서 정한다(`getSwapChainFormat`). */
-        RHIFormat getFormat() const { return getSwapChainFormat( _colorSpace, _sdrFormat ); }
+        /** @brief 백버퍼 포맷입니다 — 색 공간에서 정한다(`RHISwapChainDesc::getFormatFor`). */
+        RHIFormat getFormat() const { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrFormat ); }
         /** @brief 지금 화면에 내는 색 공간입니다. */
         RHIColorSpace getColorSpace() const { return _colorSpace; }
         /** @brief `ResizeBuffers` 에 다시 넘길 서술입니다(버퍼 수 0 = 그대로). */

@@ -184,7 +184,7 @@ namespace sw
             uint32  _transparentTailBase{ 0 }; ///< 순번 테이블의 0번이 가리키는 인스턴스 번호
         };
 
-        static bool isDepthFormat( RHIFormat format ) { return RHIFormatUtil::isDepth( format ); }
+        static bool isDepthFormat( RHIFormat format ) { return RHIFormatInfo::isDepth( format ); }
         /**
          * @brief IEEE half(16비트) 한 채널을 [0,1] 로 자른 8비트 값으로 바꿉니다.
          * @details HDR 첨부를 PPM 으로 덤프할 때만 쓴다. 톤매핑하지 않고 그냥 자른다. 이 덤프는

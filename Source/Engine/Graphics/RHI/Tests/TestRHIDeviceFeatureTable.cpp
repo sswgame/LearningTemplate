@@ -23,7 +23,7 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, MissingRequiredFeatureRejectsDevice )
     { ++enabledCount; }, enabled );
     SW_EXPECT_FALSE( bAccepted );
     SW_EXPECT_EQUAL( static_cast<uint32>( SW_COUNT_OF( RHIDeviceFeatureTable::kRules ) ) - 1u, enabledCount ); // 나머지는 모두 켰다
-    SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & makeDeviceFeatureBit( RHIDeviceFeature::IndirectFirstInstance ) );
+    SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::IndirectFirstInstance ) );
 }
 
 /** @brief [RHIDeviceFeatureTableTest] 선택 기능(IndependentBlend)만 없으면 장치를 받고 그 기능은 켜지 않으며, 켠 비트에도 싣지 않는다 */
@@ -37,8 +37,8 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, MissingOptionalFeatureIsAccepted )
                   { bBlendEnabled = bBlendEnabled || feature == RHIDeviceFeature::IndependentBlend; }, enabled );
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_FALSE( bBlendEnabled );
-    SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & makeDeviceFeatureBit( RHIDeviceFeature::IndependentBlend ) );
-    SW_EXPECT_TRUE( ( enabled & makeDeviceFeatureBit( RHIDeviceFeature::FragmentStores ) ) != 0 );
+    SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::IndependentBlend ) );
+    SW_EXPECT_TRUE( ( enabled & RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::FragmentStores ) ) != 0 );
 }
 
 /**
@@ -47,8 +47,8 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, MissingOptionalFeatureIsAccepted )
  */
 SW_TEST_CASE( RHIDeviceFeatureTableTest, PipelineNeedsEnabledShaderFeatures )
 {
-    const RHIDeviceFeatureMask geometry = makeDeviceFeatureBit( RHIDeviceFeature::ShaderGeometry );
-    const RHIDeviceFeatureMask stores   = makeDeviceFeatureBit( RHIDeviceFeature::FragmentStores );
+    const RHIDeviceFeatureMask geometry = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderGeometry );
+    const RHIDeviceFeatureMask stores   = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::FragmentStores );
     SW_EXPECT_LOG( "RHI.PipelineFeatureMissing" );
     SW_EXPECT_FALSE( RHIDeviceFeatureTable::validateEnabled( geometry | stores, stores, "test", "shaders/Test.hlsl" ) );
     SW_EXPECT_TRUE( RHIDeviceFeatureTable::validateEnabled( stores, geometry | stores, "test", "shaders/Test.hlsl" ) );
@@ -61,7 +61,7 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, PipelineNeedsEnabledShaderFeatures )
  */
 SW_TEST_CASE( RHIDeviceFeatureTableTest, HighFeatureBitsAreChecked )
 {
-    const RHIDeviceFeatureMask address = makeDeviceFeatureBit( RHIDeviceFeature::BufferDeviceAddress );
+    const RHIDeviceFeatureMask address = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::BufferDeviceAddress );
     SW_EXPECT_TRUE( address > ( RHIDeviceFeatureMask{ 1 } << 32 ) );
     SW_EXPECT_LOG( "RHI.PipelineFeatureMissing" );
     SW_EXPECT_FALSE( RHIDeviceFeatureTable::validateEnabled( address, ~address, "test", "shaders/Test.hlsl" ) );
@@ -72,5 +72,5 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, HighFeatureBitsAreChecked )
                                                                    []( RHIDeviceFeature ) {}, enabled );
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_TRUE( ( enabled & address ) != 0 );
-    SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & makeDeviceFeatureBit( RHIDeviceFeature::ShaderDrawParameters ) );
+    SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderDrawParameters ) );
 }

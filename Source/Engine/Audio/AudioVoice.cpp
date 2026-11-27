@@ -148,7 +148,7 @@ namespace sw
 
     void AudioVoice::setTarget( float32 volume, const AudioPanDirection& direction, AudioChannelLayout layout )
     {
-        _gainChannelCount        = audio::getChannelCount( layout );
+        _gainChannelCount        = AudioChannelLayoutInfo::getChannelCount( layout );
         const bool bStereoSource = _pClip != nullptr && _pClip->_channelCount >= audio::kStereoChannelCount;
         const bool bBinaural     = layout == AudioChannelLayout::Binaural && bStereoSource == false && direction._mode == AudioPanMode::Surround;
         if ( bBinaural && _bBinaural == SW_FALSE )

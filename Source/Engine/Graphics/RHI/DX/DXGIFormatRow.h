@@ -19,6 +19,15 @@ namespace sw
     struct DXGIFormatRow
     {
         DXGI_FORMAT _dxgiFormat;
+
+        /** @brief RHIFormat 을 DXGI_FORMAT 으로 변환합니다. 범위 밖 값이면 assert 뒤 DXGI_FORMAT_UNKNOWN 을 반환합니다. */
+        [[nodiscard]] static DXGI_FORMAT toNative( RHIFormat format );
+
+        /**
+         * @brief DXGI_FORMAT 을 RHIFormat 으로 되돌립니다. 대응이 없으면(typeless 등) Unknown 입니다.
+         * @details 같은 표를 거꾸로 훑습니다. 텍스처 업로드 · 되읽기 때만 불러 표 스물몇 줄이면 충분합니다.
+         */
+        [[nodiscard]] static RHIFormat fromNative( DXGI_FORMAT format );
     };
 
     inline constexpr auto kArrDXGIFormatRow = makeKeyedEnumTable<RHIFormat, DXGIFormatRow>( {
@@ -48,8 +57,8 @@ namespace sw
         { RHIFormat::R10G10B10A2_UNORM,  { DXGI_FORMAT_R10G10B10A2_UNORM }},
     } );
 
-    /** @brief RHIFormat 을 DXGI_FORMAT 으로 변환합니다. 범위 밖 값이면 assert 뒤 DXGI_FORMAT_UNKNOWN 을 반환합니다. */
-    inline DXGI_FORMAT toDXGIFormat( RHIFormat format )
+    // 표가 줄 형식 뒤에 있어 정적 함수 몸통은 표 뒤에 둔다.
+    inline DXGI_FORMAT DXGIFormatRow::toNative( RHIFormat format )
     {
         if ( format < RHIFormat::Count )
             return kArrDXGIFormatRow[format]._dxgiFormat;
@@ -102,15 +111,11 @@ namespace sw
         return elementCount;
     }
 
-    /**
-     * @brief DXGI_FORMAT 을 RHIFormat 으로 되돌립니다. 대응이 없으면(typeless 등) Unknown 입니다.
-     * @details 같은 표를 거꾸로 훑습니다. 텍스처 업로드 · 되읽기 때만 불러 표 스물몇 줄이면 충분합니다.
-     */
-    inline RHIFormat fromDXGIFormat( DXGI_FORMAT format )
+    inline RHIFormat DXGIFormatRow::fromNative( DXGI_FORMAT format )
     {
         if ( format == DXGI_FORMAT_UNKNOWN )
             return RHIFormat::Unknown; // D3D 에 없는 형식(ASTC · ETC2 · EAC)의 칸도 UNKNOWN 이다
-        return RHIFormatUtil::findOfNative( kArrDXGIFormatRow, &DXGIFormatRow::_dxgiFormat, format ).value_or( RHIFormat::Unknown );
+        return RHIFormatInfo::findOfNative( kArrDXGIFormatRow, &DXGIFormatRow::_dxgiFormat, format ).value_or( RHIFormat::Unknown );
     }
 } // namespace sw
 
