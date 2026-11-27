@@ -386,6 +386,8 @@ namespace sw
         [[nodiscard]] bool rebuildPipeline( const RenderPipelineRequest& pipeline );
         /** @brief 패스용 상주 GPU 자원을 확보합니다. 패스 CB 링, 컴퓨트 CB 테이블, 엔진 PSO, Present 변형, 머티리얼 폴백이 해당합니다. */
         void ensurePassResources();
+        /** @brief 기능이 서술을 든 PSO(조명 타일)를 짓고 처음 그리는 프레임에 만드는 PSO(쿠키 아틀라스 · 층 굽기 · 입자)의 셰이더를 데웁니다. 패스 PSO 를 만든 뒤에 부른다. */
+        void createFeaturePSOs();
         /**
          * @brief 패스용 상주 GPU 자원을 해제합니다. 디바이스가 없으면 각 자원이 핸들만 잊습니다.
          * @details 트랜지언트 크기를 따르는 자원(첨부, TAA 히스토리, Present 캡처)은 여기서 해제하지 않는다. 그것은 `releaseTransientResources` 의 몫이며,

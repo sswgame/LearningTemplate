@@ -638,7 +638,7 @@ namespace sw
         // 캔버스의 아틀라스 텍스처, 사각형 버퍼, 렌더 텍스처 대상도 기록 전에 갖춘다(Canvas 패스와 대상 그리기는 그리기만 한다).
         _state._canvasRenderer.prepareFrame( *pDevice, _state._canvasFrame, _psoManager.getCache() );
         // 입자 버퍼 · 입자 텍스처 · 입자 PSO 도 같다(투명 패스는 그리기만 한다).
-        _psoManager.ensureParticlePSO();
+        _state._particleRenderer.ensurePSO( _psoManager, _state._gpuScene.getParticleBatches().empty() == false );
         _state._particleRenderer.prepareFrame( *pDevice, _state._gpuScene.getParticleBatches(), vector_reference<const uint32>( _state._gpuScene.getParticleOrder() ),
                                                _state._gpuScene.getVFXMeshEmitters(), vector_reference<const VFXGPUParticleSortJob>( _state._gpuScene.getGPUParticleSortJobs() ),
                                                _state._gpuScene.getGPUParticleOrderCount(), _passExecutor.getFramePassRecorder().makeVFXSimulationInput() );
@@ -826,6 +826,7 @@ namespace sw
             if ( _pDevice->getBackBufferFormat() != _passResourcesBackBufferFormat )
             {
                 _psoManager.createPassPSOs();
+                createFeaturePSOs();
                 _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
             }
             return;
@@ -855,6 +856,7 @@ namespace sw
 
         // 엔진 패스 PSO · 출력 포맷 변형과 그 레이아웃의 머티리얼 폴백 버퍼(셋업에서만 만든다 — 패스는 병렬로 기록된다).
         _psoManager.createPassPSOs();
+        createFeaturePSOs();
         _state._gpuScene.ensureMaterialFallbackBuffers( _pDevice, _psoManager.getCache() );
 
         _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
@@ -873,6 +875,24 @@ namespace sw
         outArrRow[rowIndex++] = { &_state._deform._meshSkinCb, sizeof( FrameRendererUtil::GPUSkinParams ), "mesh skin" };
         SW_LOG_ASSERT( rowIndex == _s_kComputeConstantBufferCount, "compute constant buffer table has %# rows, expected %#", rowIndex,
                        _s_kComputeConstantBufferCount );
+    }
+
+    void FrameRenderer::createFeaturePSOs()
+    {
+        // 기능이 서술을 든 PSO 다 — 패스 PSO 를 만든 뒤에 짓는다(조명 타일은 조명 패스의 서술 위에, 입자는 투명 패스의 서술 위에). 처음 그리는 프레임에 만드는 PSO
+        // (쿠키 아틀라스 · 층 굽기 · 입자)는 여기서 셰이더만 데운다 — 그 프레임에는 드라이버 생성만 남는다.
+        if ( _pDevice == nullptr )
+            return;
+        _state._deferredTilePSOs.create( _psoManager, _pipelineResource, *_pDevice );
+        const EngineDefaultAssets&   engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();
+        vector<RHIPipelineStateDesc> listWarm;
+        // 아틀라스 포맷은 셰이더 바이트코드에 들지 않는다(RT 수만 든다, `RHIShaderRequest::resolveGraphics`). 그래서 아틀라스와 같은 RGBA8 로 데운다.
+        listWarm.push_back( Light2DCookieAtlas::makeCellPSODesc( engineDefaultAssets._shaderFullscreenBlit.get(), RHIFormat::R8G8B8A8_UNORM ) );
+        listWarm.push_back( TextureLayerBakeRequest::makePSODesc( engineDefaultAssets._shaderLayerBake.get(), constant::render::kOffscreenColorFormat ) );
+        RHIPipelineStateDesc transparentDesc{};
+        if ( _psoManager.findDesc( _psoManager.getEnginePSO( RenderPassKind::Transparent ), transparentDesc ) )
+            listWarm.push_back( VFXParticleRenderer::makePSODesc( transparentDesc, engineDefaultAssets._shaderParticle.get() ) );
+        _psoManager.warmGraphicsShaders( listWarm );
     }
 
     void FrameRenderer::releasePassResources()
@@ -992,7 +1012,10 @@ namespace sw
         _state._frameContext.resetBindingCache();
         // 빠진 엔진 · 출력 · 파이프라인 컴퓨트 PSO 와 디퍼드 타일 변형을 채운다(있는 것은 건너뛴다). 머티리얼 변형 · 입자 · 모듈 프로그램은 다음 셋업이 지연 생성한다.
         if ( _bPassResourcesReady != SW_FALSE )
+        {
             _psoManager.createPassPSOs();
+            createFeaturePSOs();
+        }
     }
 
     void FrameRenderer::updateOutputSize( uint32 overrideWidth, uint32 overrideHeight )
@@ -1216,7 +1239,7 @@ namespace sw
         const bool    bParticles = VFXGPUSimulation::usesRainOcclusion( _state._gpuScene.getParticleBatches(), _state._gpuScene.getVFXMeshEmitters() );
         // 그림자 PSO 로 그린다(깊이만 쓰는 같은 셰이더 · 머티리얼 변형) — 깊이 형식도 그 PSO 의 것이다. 그림자 패스가 없는 파이프라인(2D)은 맵이 없다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
-        const RHIPipelineStateHandle shadowPSO   = _psoManager.getDirectionalShadowPSO( pShadowPass );
+        const RHIPipelineStateHandle shadowPSO   = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
         const RHIFormat              depthFormat = shadowPSO != 0 ? _psoManager.findDepthStencilFormat( shadowPSO ) : RHIFormat::Unknown;
         _state._rainOcclusion.beginFrame( _pDevice, packet._rainOcclusion, packet._cameraPos, depthFormat, bWet || bParticles, bParticles );
     }

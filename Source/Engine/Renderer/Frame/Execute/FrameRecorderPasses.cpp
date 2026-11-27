@@ -535,7 +535,7 @@ namespace sw
         bool bReady = view._deferredTileCapacity > 0 && _pDevice->supportsNativeBindlessSampling() && _psoManager.getEnginePSO( RenderPassKind::DeferredTileClassify ) != 0;
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {
-            bReady = bReady && _psoManager.findDeferredTilePSO( tileClass ) != 0;
+            bReady = bReady && _state._deferredTilePSOs.find( _psoManager, tileClass ) != 0;
         }
         return bReady;
     }
@@ -601,7 +601,7 @@ namespace sw
         const RHIBufferHandle   tileArgs    = graphPass.getBuffer( ViewGraphResource::deferredTileArgs() );
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {
-            const RHIPipelineStateHandle tilePSO = _psoManager.findDeferredTilePSO( tileClass );
+            const RHIPipelineStateHandle tilePSO = _state._deferredTilePSOs.find( _psoManager, tileClass );
             context.setPipeline( tilePSO );
             if ( bindForDraw( context, tilePSO, kInvalidDescriptorIndex ) == false )
                 continue;

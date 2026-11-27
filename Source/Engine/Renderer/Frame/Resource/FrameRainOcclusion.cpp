@@ -7,11 +7,19 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
+#include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 
 namespace sw
 {
+    RHIPipelineStateHandle FrameRainOcclusion::findShadowPSO( const FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, const RenderGraphPassDesc*& outPass )
+    {
+        outPass = pipeline.findUniquePassByDepthRole( RenderPassKind::Shadow, static_cast<uint8>( RenderPassInputRole::ShadowMap ) );
+        return outPass != nullptr ? psoManager.getPassPSO( *outPass ) : psoManager.getEnginePSO( RenderPassKind::Shadow );
+    }
+
     FrameRainOcclusion::FrameRainOcclusion()
         : _depth{}
         , _particleDepth{}

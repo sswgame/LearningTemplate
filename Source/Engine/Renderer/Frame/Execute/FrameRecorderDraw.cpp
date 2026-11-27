@@ -440,7 +440,7 @@ namespace sw
         FrameRainOcclusion& rain = _state._rainOcclusion;
         // 그림자 패스 밖의 그리기다 — 방향광 그림자 패스(깊이 역할 ShadowMap)의 PSO 와 그 서술(머티리얼 거르기)로 그린다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
-        const RHIPipelineStateHandle pso         = _psoManager.getDirectionalShadowPSO( pShadowPass );
+        const RHIPipelineStateHandle pso         = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
         if ( rain.isActive() == false || pso == 0 || _pCmd == nullptr )
             return;
         SW_PROFILE_SCOPE( "RT.RainOcclusion" );
@@ -989,7 +989,7 @@ namespace sw
     bool FrameRecorder::drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot )
     {
         const vector<GPUParticleBatch>& listBatch   = _state._gpuScene.getParticleBatches();
-        const RHIPipelineStateHandle    pso         = _psoManager.findParticlePSO();
+        const RHIPipelineStateHandle    pso         = _state._particleRenderer.findPSO( _psoManager );
         const bool                      bCannotDraw = _pDevice == nullptr || context._pCmd == nullptr || listBatch.empty() || listSlot.empty() || pso == 0;
         if ( bCannotDraw )
             return false;

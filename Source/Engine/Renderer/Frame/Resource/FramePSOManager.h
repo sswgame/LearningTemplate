@@ -91,21 +91,11 @@ namespace sw
          */
         RHIPipelineStateHandle getPassPSO( const RenderGraphPassDesc& pass ) const;
         /**
-         * @brief 그림자 패스 밖에서 그림자 PSO 로 그리는 일(비 가림 맵)의 PSO 입니다. 방향광 그림자 패스(깊이 역할 ShadowMap — @p outPass)의 것이고, 그 패스가 없으면 표의 엔진 슬롯이다(@p outPass 는 nullptr).
-         * @details 그림자는 여러 번 둘 수 있는 종류라 종류로 찾지 않는다(`isRepeatablePassType`) — 서술(깊이 역할)로 고른다.
-         */
-        RHIPipelineStateHandle getDirectionalShadowPSO( const RenderGraphPassDesc*& outPass ) const;
-        /**
          * @brief 컴퓨트 패스 타입의 엔진 PSO 와 그 PSO 에서 풀어 둔 매개변수 표입니다(`ComputeShaderParameters::apply` 가 받는다). 없으면 빈 값입니다. 프레임 패스 규칙은 `getEnginePSO` 와 같다.
          */
         ComputePipeline getComputePSO( RenderPassKind passType ) const;
         /** @brief 파이프라인 컴퓨트 패스(`RenderPassKind::Compute` · 풀스크린 패스의 컴퓨트 구현) @p passName 의 PSO 와 매개변수 표입니다. 없으면 빈 값입니다. */
         ComputePipeline findPipelineComputePSO( const hashed_string& passName ) const;
-        /**
-         * @brief 디퍼드 조명 타일 종류 @p tileClass 의 PSO(조명 패스 서술 + 그 종류의 엽만 — deferred_lighting.hlsl VSTile)입니다. 없으면 0 입니다.
-         * @details 조회만 한다. 셋업(`createPassPSOs`)이 분류를 쓸 수 있는 백엔드(네이티브 bindless · 간접 인자)와 조명 패스가 있는 파이프라인에서 만든다.
-         */
-        RHIPipelineStateHandle findDeferredTilePSO( uint32 tileClass ) const;
         /**
          * @brief 주 출력에 그리는 패스(Present, Canvas, RCAS)의 PSO 를 대상 포맷별로 찾습니다.
          * @details 조회만 한다. 패스 실행(태스크 워커) 중에 불리므로 없다고 만들면 안 된다. 셋업에 없는 포맷이면 대신 그리지 않고 멈춘다(`reportFatalError`) —
@@ -119,18 +109,13 @@ namespace sw
         /** @brief PSO 의 깊이 형식만 돌려줍니다(모르는 PSO · 깊이 없는 PSO 는 `Unknown`) — 서술을 복사하지 않는다. */
         RHIFormat findDepthStencilFormat( RHIPipelineStateHandle pso ) const;
 
-        /** @brief 모듈 확장 패스 프로그램 PSO 하나의 요청입니다(키 = 셰이더 · 고정 상태 · 타깃 포맷 · 깊이 테스트). 프로그램은 부르는 쪽 것을 빌린다. */
-        struct ExtensionProgramRequest
-        {
-            const ExtensionProgramDesc* _pProgram{ nullptr };
-            RHIFormat                   _colorFormat{ RHIFormat::Unknown };
-            bool                        _bDepthTest{ false };
-        };
         /**
-         * @brief 아직 PSO 가 없는 확장 프로그램들의 셰이더를 워커가 한 번에 데웁니다(셋업 — PSO 는 뒤의 `getOrCreateGlobalPSO` 가 차례로 만든다).
-         * @details `createPassPSOS` 와 같은 "셰이더 병렬 데우기 → PSO 직렬 생성" 이다 — 처음 보는 프로그램이 여럿인 프레임에 렌더 스레드가 하나씩 컴파일하지 않게.
+         * @brief 서술들의 셰이더를 워커가 한 번에 데웁니다(셋업 — PSO 는 뒤의 `getOrCreateGlobalPSO` 가 차례로 만든다). 이미 PSO 가 있는 서술은 건너뛴다.
+         * @details 기능이 서술을 들고 오는 길이다(조명 타일 · 입자 · 쿠키 아틀라스 · 층 굽기 · 확장 프로그램). `createPassPSOs` 와 같은 "셰이더 병렬 데우기 → PSO 직렬 생성" 이다.
          */
-        void warmExtensionPrograms( const vector<ExtensionProgramRequest>& listRequest ) const;
+        void warmGraphicsShaders( const vector<RHIPipelineStateDesc>& listDesc ) const;
+        /** @brief 서술체 지문 @p descHash(`RHIPipelineStateDesc::computeHash`)의 PSO 입니다(조회만). 없거나 만들지 못했으면 0 입니다. */
+        [[nodiscard]] RHIPipelineStateHandle findGlobalPSO( uint64 descHash ) const;
         /**
          * @brief 서술 @p desc 의 PSO 를 찾거나 만듭니다(키 = 서술체 지문). 서술은 그 기능이 짓는다 — 쿠키 아틀라스(`Light2DCookieAtlas::makeCellPSODesc`) · 층 굽기
          *        (`TextureLayerBakeRequest::makePSODesc`) · 확장 프로그램(`ExtensionProgramDesc::makePSODesc`). 언리얼처럼 기능이 PSO 서술을 들고 저장소는 서술만 받는다.
@@ -156,10 +141,6 @@ namespace sw
         [[nodiscard]] bool usesAsyncMaterialPSOBuilder() const;
         /** @brief 빌더가 끝낸 머티리얼 변형을 저장소에 합치고(스레드를 쓰지 않으면 이 자리에서 만들고), 새로 `Ready` 가 된 것이 있으면 폴백 버퍼를 점검합니다. 셋업 구간에서만 부릅니다. */
         void pollMaterialPSOBuilds();
-        /** @brief 입자 그리기가 있는 프레임에 입자 PSO 를 기록 시작 전에 만들어 둡니다(투명 패스 PSO 의 렌더 상태를 물려받고 셰이더만 바꾼다). */
-        void ensureParticlePSO();
-        /** @brief 입자 PSO 입니다. 투명 패스 PSO 가 없거나 만들지 못했으면 0 입니다. */
-        RHIPipelineStateHandle findParticlePSO() const;
         /** @brief 이번 프레임의 (배치 변형 조건, 패스 PSO, 보기 모드) → PSO 표를 짓습니다. `ensureMaterialPSOs` 와 마지막 `pollMaterialPSOBuilds` 뒤, 기록 전에 한 번 부릅니다. */
         void buildBatchPSOTable( uint32 viewModeMask );
         /**

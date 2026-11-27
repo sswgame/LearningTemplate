@@ -30,7 +30,6 @@
 #include "Engine/Graphics/Shader/Compile/RHIShaderRequest.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCache.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
-#include "Engine/Graphics/Texture/TextureLayerBake.h"
 #include "Engine/Profiling/FrameProfiler.h"
 #include "Engine/Reflection/EnumName.h"
 #include "Engine/Renderer/Extension/RenderExtension.h"
@@ -38,7 +37,6 @@
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Renderer/Frame/RenderPassNames.h"
 #include "Engine/Renderer/Frame/Resource/MaterialPSOVariantSet.h"
-#include "Engine/Renderer/Lighting/Light2DCookieAtlas.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -46,7 +44,6 @@
 #include "Engine/Renderer/Scene/GPUMeshBatchPSO.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
-#include "Engine/Renderer/VFX/VFXParticleRenderer.h"
 
 namespace sw
 {
@@ -180,17 +177,10 @@ namespace sw
         RenderPSOCache _cache;
         /// @brief 찾고 넣는 저장소입니다. 주 렌더러는 자기 `_cache`, 미리보기 씬 렌더러는 주 렌더러의 것입니다(`shareCache`).
         RenderPSOCache* _pCache;
-        /// @brief 입자 PSO 서술을 지은 투명 패스 PSO 입니다(`ensureParticlePSO` — 바뀌면 서술 · 지문을 다시 짓는다). 입자가 없거나 투명 패스가 없으면 0 입니다.
-        RHIPipelineStateHandle _particleSourcePSO{ 0 };
-        /// @brief 입자 PSO 의 서술체 지문(`RHIPipelineStateDesc::computeHash` — 코드가 짓는 PSO 저장소의 키)입니다. 0 이면 그리지 않는다.
-        uint64 _particlePSODescHash{ 0 };
         /// @brief 파이프라인 패스(`getGraphPass` 차례)마다 그 PSO 를 가진 패스의 이름입니다 — 자기 이름이거나, 서술 · 머티리얼 필터가 같은 앞 패스의 이름이다. 비면 PSO 가 없다(`createPassPSOs` 가 정한다).
         vector<hashed_string> _listPassPSOOwner;
         /// @brief 머티리얼 PSO 변형(배치 조건 · 변형 생성 · 비동기 빌더 · 배치 PSO 표)입니다. 위 저장소 · 패스 PSO 주인을 참조로 읽는다.
         MaterialPSOVariantSet _variants;
-        /// @brief 디퍼드 조명 타일 종류마다의 PSO 서술체 지문입니다(`createPassPSOs` 가 정한다 — 0 이면 그 종류의 PSO 가 없다).
-        uint64 _arrDeferredTileDescHash[kDeferredTileClassCount]{};
-
         Impl( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene, const RenderFrameSettings& frameSettings )
             : _pDevice{ pDevice }
             , _pipeline{ pipeline }
@@ -340,49 +330,11 @@ namespace sw
             // 출력 패스(Present · Canvas)의 포맷별 변종도 PSO 등록 단계에서 만든다. 기록 중에는 PSO 를 만들 수 없다(findOutputPSO 주석 참고).
             collectOutputPSOJobs( listJob );
 
-            // 디퍼드 조명 타일 종류 변형 — 조명 패스 서술 그대로에 종류 define 과 타일 정점 진입점(deferred_lighting.hlsl VSTile). 분류 컴퓨트와 같은 조건(네이티브 bindless · 간접 인자)에서만 만든다.
-            // 키는 서술체 지문이다(코드가 짓는 다른 PSO 와 같은 저장소 — 파이프라인마다 조명 서술이 달라도 섞이지 않는다). 종류마다의 지문은 조회(`findDeferredTilePSO`)가 쓴다.
-            struct DeferredTilePSOJob
-            {
-                uint64               _descHash{ 0 };
-                RHIPipelineStateDesc _desc{};
-            };
-            vector<DeferredTilePSOJob> listTileJob;
-            const RenderGraphPassDesc* pLightingDesc = _pipeline.findUniquePass<RenderPassKind::Lighting>();
-            const bool                 bTileCapable  = pLightingDesc != nullptr && _pDevice->supportsNativeBindlessSampling() && caps._bGPUCulling != SW_FALSE;
-            for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
-            {
-                _arrDeferredTileDescHash[tileClass] = 0;
-                DeferredTilePSOJob tileJob;
-                if ( bTileCapable == false || makePassPSODesc( RenderPassKind::Lighting, pLightingDesc, nullptr, tileJob._desc ) == false )
-                    continue;
-                tileJob._desc._listShaderDefine     = selectDeferredTileLightingShader( *pLightingDesc, tileClass, engineDefaultAssets )._listDefine;
-                tileJob._desc._vertexEntryPoint     = kDeferredTileVertexEntryPoint;
-                tileJob._descHash                   = tileJob._desc.computeHash();
-                _arrDeferredTileDescHash[tileClass] = tileJob._descHash;
-                RHIPipelineStateHandle existing{ 0 };
-                if ( _pCache->findGlobalPSO( tileJob._descHash, existing ) == false )
-                    listTileJob.push_back( std::move( tileJob ) );
-            }
-
-            // 2) 셰이더 데우기 — 패스 PSO 셋과, 처음 그리는 프레임에 만드는 PSO(입자 · 쿠키 아틀라스)의 셰이더를 한 번에 나눈다.
-            //    입자 PSO 는 투명 패스의 desc 를 물려받으므로 이번에 만들 투명 패스 desc 가 있을 때만 넣는다(이미 있으면 처음 셋업이 데웠다).
+            // 2) 셰이더 데우기 — 패스 PSO 셋의 셰이더를 한 번에 나눈다. 기능이 서술을 든 PSO(조명 타일 · 입자 · 쿠키 아틀라스 · 층 굽기)는 그 기능이 `warmGraphicsShaders` 로 데운다.
             vector<ShaderCompileDesc> listShader;
-            for ( const DeferredTilePSOJob& tileJob : listTileJob )
-            {
-                RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), tileJob._desc, listShader );
-            }
             for ( const PassPSOJob& job : listJob )
             {
                 RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), job._desc, listShader );
-                if ( job._passType == RenderPassKind::Transparent && job._outputFormat == RHIFormat::Unknown )
-                    RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), VFXParticleRenderer::makePSODesc( job._desc, engineDefaultAssets._shaderParticle.get() ), listShader );
-            }
-            if ( listJob.empty() == false )
-            {
-                // 아틀라스 포맷은 셰이더 바이트코드에 들지 않는다(RT 수만 든다, `RHIShaderRequest::resolveGraphics`). 그래서 아틀라스와 같은 RGBA8 로 데운다.
-                RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), Light2DCookieAtlas::makeCellPSODesc( engineDefaultAssets._shaderFullscreenBlit.get(), RHIFormat::R8G8B8A8_UNORM ), listShader );
-                RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), TextureLayerBakeRequest::makePSODesc( engineDefaultAssets._shaderLayerBake.get(), constant::render::kOffscreenColorFormat ), listShader );
             }
             const ShaderTargetFormat targetFormat = _pDevice->getShaderTargetFormat();
             for ( const ComputePSOJob& computeJob : listComputeJob )
@@ -448,25 +400,6 @@ namespace sw
                 else
                     _pCache->setEnginePSO( _pDevice, job._passType, std::move( pso ) );
             }
-            for ( const DeferredTilePSOJob& tileJob : listTileJob )
-            {
-                // 못 만들면 그 이유를 남기고 조명은 풀스크린 한 장(모든 엽 — 같은 그림)으로 그린다(`FrameRecorder::executeTiledLighting` 이 종류 하나라도 없으면 타일을 쓰지 않는다).
-                RHIPipelineState pso = RenderPSOCache::createPipelineStateTimed( *_pDevice, tileJob._desc );
-                if ( pso.isValid() == false )
-                    SW_LOG_ERROR_ID( "FramePSOManager.DeferredTilePSOCould", "Deferred lighting tile PSO could not be created (shader '%#') - lighting draws one fullscreen triangle with every lobe",
-                                     tileJob._desc._vertexShaderPath.c_str() );
-                else
-                    registerLayout( pso._handle, tileJob._desc );
-                _pCache->setGlobalPSO( _pDevice, tileJob._descHash, std::move( pso ) ); // 실패(0)도 적는다 — 셋업이 다시 부를 때 되풀이하지 않는다
-            }
-            // 폴백 원소는 PSO 를 모두 등록한 뒤에 만든다. 필요한 stride 를 레이아웃에서 읽어야 하고, 기록 중에는 만들 수 없다.
-        }
-
-        RHIPipelineStateHandle findDeferredTilePSO( uint32 tileClass ) const
-        {
-            RHIPipelineStateHandle pso{ 0 };
-            const uint64           descHash = tileClass < kDeferredTileClassCount ? _arrDeferredTileDescHash[tileClass] : 0;
-            return descHash != 0 && _pCache->findGlobalPSO( descHash, pso ) ? pso : RHIPipelineStateHandle{ 0 };
         }
 
         void release()
@@ -475,8 +408,6 @@ namespace sw
             // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다 — 다른 미리보기 창과 주 시점이 아직 그 PSO 로 그린다.
             if ( hasOwnCache() )
                 _pCache->releaseAll( _pDevice );
-            _particleSourcePSO   = 0;
-            _particlePSODescHash = 0;
         }
 
         void onShaderRecompiled( string_view shaderPath )
@@ -507,13 +438,6 @@ namespace sw
             if ( pPass != nullptr && getRenderPassKindInfo( passType ).isComputePass() == false )
                 return getPassPSO( *pPass );
             return _pCache->findEnginePSO( passType );
-        }
-
-        RHIPipelineStateHandle getDirectionalShadowPSO( const RenderGraphPassDesc*& outPass ) const
-        {
-            // 그림자는 여러 번 둘 수 있는 종류다 — "첫 그림자 패스" 가 아니라 깊이 역할로 방향광 패스를 고른다. 없으면(2D) 표의 엔진 슬롯이다.
-            outPass = _pipeline.findUniquePassByDepthRole( RenderPassKind::Shadow, static_cast<uint8>( RenderPassInputRole::ShadowMap ) );
-            return outPass != nullptr ? getPassPSO( *outPass ) : getEnginePSO( RenderPassKind::Shadow );
         }
 
         RHIPipelineStateHandle getPassPSO( const RenderGraphPassDesc& pass ) const
@@ -659,23 +583,25 @@ namespace sw
             return handle;
         }
 
-        void warmExtensionPrograms( const vector<ExtensionProgramRequest>& listRequest ) const
+        void warmGraphicsShaders( const vector<RHIPipelineStateDesc>& listDesc ) const
         {
             if ( _pDevice == nullptr )
                 return;
             vector<ShaderCompileDesc> listShader;
-            for ( const ExtensionProgramRequest& request : listRequest )
+            for ( const RHIPipelineStateDesc& desc : listDesc )
             {
                 RHIPipelineStateHandle existing{ 0 };
-                const bool             bNoProgram = request._pProgram == nullptr || request._pProgram->_shaderPath.empty();
-                if ( bNoProgram )
-                    continue;
-                const RHIPipelineStateDesc desc = request._pProgram->makePSODesc( request._colorFormat, request._bDepthTest );
                 if ( _pCache->findGlobalPSO( desc.computeHash(), existing ) )
-                    continue;
+                    continue; // 이미 PSO 가 있다 — 셰이더도 데워져 있다
                 RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), desc, listShader );
             }
             warmShaders( listShader );
+        }
+
+        RHIPipelineStateHandle findGlobalPSO( uint64 descHash ) const
+        {
+            RHIPipelineStateHandle pso{ 0 };
+            return _pCache->findGlobalPSO( descHash, pso ) ? pso : RHIPipelineStateHandle{ 0 };
         }
 
         bool makePassPSODesc( RenderPassKind passType, const RenderGraphPassDesc* pPassDesc, const RHIFormat* pRTVFormatOverride, RHIPipelineStateDesc& outDesc ) const
@@ -779,41 +705,6 @@ namespace sw
             // 출력 패스는 엔진 PSO 가 없다 — 대상 포맷마다 collectOutputPSOJobs 가 만든다.
             return info.isOutputPass() == false;
         }
-
-        void ensureParticlePSO()
-        {
-            const RHIPipelineStateHandle transparentPSO  = getEnginePSO( RenderPassKind::Transparent );
-            const bool                   bNoParticlePass = _pDevice == nullptr || transparentPSO == 0 || _gpuScene.getParticleBatches().empty();
-            if ( bNoParticlePass )
-            {
-                _particleSourcePSO   = 0;
-                _particlePSODescHash = 0;
-                return;
-            }
-            // 키는 서술체 지문이다(투명 패스의 렌더 상태 + 입자 셰이더). 서술을 다시 짓는 것은 투명 패스 PSO 가 바뀌었거나 저장소가 그 PSO 를 놓았을 때(셰이더 핫 리로드)뿐이다 —
-            // 프레임마다는 지문 조회 하나다. 투명 서술이 없던 투명 PSO 는 지문 0 으로 기억해 오류를 되풀이하지 않는다.
-            RHIPipelineStateHandle existing{ 0 };
-            if ( transparentPSO == _particleSourcePSO && ( _particlePSODescHash == 0 || _pCache->findGlobalPSO( _particlePSODescHash, existing ) ) )
-                return;
-            _particleSourcePSO   = transparentPSO;
-            _particlePSODescHash = 0;
-            RHIPipelineStateDesc transparentDesc{};
-            if ( _pCache->findDesc( transparentPSO, transparentDesc ) == false )
-            {
-                SW_LOG_ERROR_ID( "FramePSOManager.TransparentPassPSONo", "Transparent pass PSO has no recorded desc - particles are not drawn" );
-                return;
-            }
-            // 셰이더는 셋업이 투명 패스와 함께 데웠다(`createPassPSOS`) — 여기는 드라이버 생성만 남는다.
-            const RHIPipelineStateDesc desc = VFXParticleRenderer::makePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() );
-            _particlePSODescHash            = desc.computeHash();
-            (void)getOrCreateGlobalPSO( desc, "particle" ); // 못 만들면 이유를 남기고 0 을 적는다 — 입자를 그리지 않는다
-        }
-
-        RHIPipelineStateHandle findParticlePSO() const
-        {
-            RHIPipelineStateHandle pso{ 0 };
-            return _particlePSODescHash != 0 && _pCache->findGlobalPSO( _particlePSODescHash, pso ) ? pso : RHIPipelineStateHandle{ 0 };
-        }
     };
 
     FramePSOManager::FramePSOManager( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene, const RenderFrameSettings& frameSettings )
@@ -848,11 +739,6 @@ namespace sw
         _impl->createPassPSOs();
     }
 
-    RHIPipelineStateHandle FramePSOManager::findDeferredTilePSO( uint32 tileClass ) const
-    {
-        return _impl->findDeferredTilePSO( tileClass );
-    }
-
     void FramePSOManager::release()
     {
         _impl->release();
@@ -871,11 +757,6 @@ namespace sw
     RHIPipelineStateHandle FramePSOManager::getEnginePSO( RenderPassKind passType ) const
     {
         return _impl->getEnginePSO( passType );
-    }
-
-    RHIPipelineStateHandle FramePSOManager::getDirectionalShadowPSO( const RenderGraphPassDesc*& outPass ) const
-    {
-        return _impl->getDirectionalShadowPSO( outPass );
     }
 
     RHIPipelineStateHandle FramePSOManager::getPassPSO( const RenderGraphPassDesc& pass ) const
@@ -913,9 +794,14 @@ namespace sw
         return _impl->getOrCreateGlobalPSO( desc, pPurpose );
     }
 
-    void FramePSOManager::warmExtensionPrograms( const vector<ExtensionProgramRequest>& listRequest ) const
+    void FramePSOManager::warmGraphicsShaders( const vector<RHIPipelineStateDesc>& listDesc ) const
     {
-        _impl->warmExtensionPrograms( listRequest );
+        _impl->warmGraphicsShaders( listDesc );
+    }
+
+    RHIPipelineStateHandle FramePSOManager::findGlobalPSO( uint64 descHash ) const
+    {
+        return _impl->findGlobalPSO( descHash );
     }
 
     void FramePSOManager::ensureMaterialPSOs( uint32 viewModeMask )
@@ -936,16 +822,6 @@ namespace sw
     void FramePSOManager::pollMaterialPSOBuilds()
     {
         _impl->_variants.pollMaterialPSOBuilds();
-    }
-
-    void FramePSOManager::ensureParticlePSO()
-    {
-        _impl->ensureParticlePSO();
-    }
-
-    RHIPipelineStateHandle FramePSOManager::findParticlePSO() const
-    {
-        return _impl->findParticlePSO();
     }
 
     void FramePSOManager::buildBatchPSOTable( uint32 viewModeMask )

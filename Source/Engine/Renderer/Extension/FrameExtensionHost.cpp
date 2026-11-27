@@ -163,14 +163,14 @@ namespace sw
         }
 
         // 2-2) 처음 보는 프로그램의 셰이더를 워커가 한 번에 데운다 — 렌더 스레드가 하나씩 컴파일하지 않는다(`FramePSOManager::createPassPSOS` 와 같은 모양).
-        vector<FramePSOManager::ExtensionProgramRequest> listProgramRequest;
+        vector<RHIPipelineStateDesc> listProgramDesc;
         for ( const AcceptedPass& accepted : listAccepted )
         {
             const ExtensionPassParams& params = accepted._pass._params;
             if ( params._program._shaderPath.empty() == false )
-                listProgramRequest.push_back( FramePSOManager::ExtensionProgramRequest{ &params._program, accepted._colorFormat, params._depthAttachment.empty() == false } );
+                listProgramDesc.push_back( params._program.makePSODesc( accepted._colorFormat, params._depthAttachment.empty() == false ) );
         }
-        _psoManager.warmExtensionPrograms( listProgramRequest );
+        _psoManager.warmGraphicsShaders( listProgramDesc );
 
         // 2-3) 프로그램 PSO 를 차례로 만들고(드라이버 생성은 직렬이다) 받아들인다.
         uint64 signature{ 0 };
