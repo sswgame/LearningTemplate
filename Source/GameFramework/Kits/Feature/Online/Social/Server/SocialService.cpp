@@ -259,6 +259,7 @@ namespace sw
         _calls.publishPendingCount();
         for ( const AccountID accountID : _listJoinedAccount )
         {
+            _pSocialLogic->attachAccount( accountID );       // 관계를 읽어 둔다 — 차단 조회가 로그인 직후부터 답을 갖는다
             _pGuildLogic->attachAccount( accountID, nowMs ); // 길드 멤버면 MemberAttached 이벤트가 길드 채널에 넣는다
         }
         _listJoinedAccount.clear();

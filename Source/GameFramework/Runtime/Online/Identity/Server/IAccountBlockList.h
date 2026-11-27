@@ -17,6 +17,14 @@ namespace sw
     class IServiceStoreConnection;
     enum class ServiceStoreResult : uint8;
 
+    /** @brief 차단 조회의 답입니다. "모름" 을 막지 않음으로 접지 않으려고 셋으로 둔다. */
+    enum class AccountBlockState : uint8
+    {
+        NotBlocked = 0,
+        Blocked,
+        Unknown ///< 막은 쪽의 관계를 이 서버가 아직 읽지 않았다(로그인 직후 읽는 중이거나 이 서버에 없다). 받는 쪽은 막힌 것처럼 다룬다
+    };
+
     // 계정끼리의 차단 목록을 묻는 포트 — 친구 키트(GF_Server_Social)가 구현하고, 채팅처럼 차단을 지켜야 하는 키트가 서버 조립에서 받는다(키트끼리는 include 하지 못한다).
     /**
      * @class IAccountBlockList
@@ -34,7 +42,7 @@ namespace sw
         IAccountBlockList( const IAccountBlockList& )            = delete;
         IAccountBlockList& operator=( const IAccountBlockList& ) = delete;
 
-        /** @brief @p ownerID 가 @p otherID 를 막았으면 true 입니다. @p ownerID 가 이 서버에 없으면 false 입니다. */
-        virtual bool isBlocked( AccountID ownerID, AccountID otherID ) const = 0;
+        /** @brief @p ownerID 가 @p otherID 를 막았는지입니다. @p ownerID 의 관계를 이 서버가 아직 읽지 않았으면 Unknown 입니다. */
+        virtual AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const = 0;
     };
 } // namespace sw

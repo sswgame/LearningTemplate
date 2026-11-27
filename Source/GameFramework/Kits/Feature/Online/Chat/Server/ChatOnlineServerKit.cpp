@@ -29,7 +29,11 @@ namespace sw
             {
             }
 
-            bool isBlocked( AccountID recipientID, AccountID senderID ) const override { return _pBlockList->isBlocked( recipientID, senderID ); }
+            // 받는 사람의 관계를 아직 읽지 않았으면(Unknown) 막힌 것으로 본다 — 로그인 직후 읽기가 끝나기 전에 막은 사람의 말이 새지 않게(실패해도 닫힌 쪽).
+            bool isBlocked( AccountID recipientID, AccountID senderID ) const override
+            {
+                return _pBlockList->queryBlock( recipientID, senderID ) != AccountBlockState::NotBlocked;
+            }
 
         private:
             const IAccountBlockList* _pBlockList;
