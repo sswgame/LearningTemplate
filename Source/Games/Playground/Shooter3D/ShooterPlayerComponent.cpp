@@ -710,23 +710,11 @@ namespace sw
         for ( const ShooterArenaBox& box : gameMode.getBoxes() )
         {
             float32 distance = 0.0f;
-            if ( Ray::intersectAABB( absoluteRay, box._min, box._max, nearest, distance ) && distance < nearest )
+            float3  normal{};
+            if ( box.intersectRay( absoluteRay, nearest, distance, normal ) && distance < nearest )
             {
-                nearest = distance;
-                // 닿은 면은 가운데에서 반 크기로 나눈 자리가 가장 큰 축이다(축 정렬 상자라 비스듬히 맞아도 면의 법선이다).
-                const float3  center = ( box._min + box._max ) * 0.5f;
-                const float3  half   = ( box._max - box._min ) * 0.5f;
-                const float3  local  = absoluteRay.getPoint( distance ) - center;
-                const float3  ratio{ half._x > 0.0f ? local._x / half._x : 0.0f, half._y > 0.0f ? local._y / half._y : 0.0f, half._z > 0.0f ? local._z / half._z : 0.0f };
-                const float32 sizeX = MathUtil::abs( ratio._x );
-                const float32 sizeY = MathUtil::abs( ratio._y );
-                const float32 sizeZ = MathUtil::abs( ratio._z );
-                if ( sizeX >= sizeY && sizeX >= sizeZ )
-                    outNormal = float3{ ratio._x >= 0.0f ? 1.0f : -1.0f, 0.0f, 0.0f };
-                else if ( sizeY >= sizeZ )
-                    outNormal = float3{ 0.0f, ratio._y >= 0.0f ? 1.0f : -1.0f, 0.0f };
-                else
-                    outNormal = float3{ 0.0f, 0.0f, ratio._z >= 0.0f ? 1.0f : -1.0f };
+                nearest   = distance;
+                outNormal = normal; // 돌린 상자면 돌린 면의 법선이다
             }
         }
         // 바닥
