@@ -29,11 +29,11 @@ namespace sw
         Custom,        ///< 점(거리, dB) 사이를 직선으로 보간하고, 끝 점 밖은 끝 값을 쓴다.
     };
 
-    /** @brief 앰비언트 에미터와 리버브 존의 형태입니다. */
+    /** @brief 앰비언트 에미터의 형태입니다(리버브 존은 값 묶음 볼륨의 `BlendVolumeShape`). */
     ENUM()
     enum class AudioVolumeShape : uint8
     {
-        Point = 0, ///< 점(앰비언트 에미터만)
+        Point = 0, ///< 점
         Box,       ///< 축 정렬 상자(반 크기)
         Sphere,    ///< 구(반지름)
     };
@@ -236,12 +236,6 @@ namespace sw
          * @param halfExtents 상자의 반 크기입니다(축 정렬). @param radius 구의 반지름입니다.
          */
         static float3 computeClosestPoint( AudioVolumeShape shape, const float3& center, const float3& halfExtents, float32 radius, const float3& point );
-        /**
-         * @brief 형태 안으로 들어간 깊이를 0..1 로 측정합니다(리버브 존 블렌드). 경계에서 0 이고, 경계에서 @p fadeDistance 만큼 안쪽부터 1 이며, 밖은 0 입니다.
-         * @details 상자는 가장 가까운 면까지의 거리를, 구는 반지름 - 중심 거리를 쓴다. @p fadeDistance 가 0 이면 안에서 바로 1 이다.
-         */
-        static float32 computeInsideWeight( AudioVolumeShape shape, const float3& center, const float3& halfExtents, float32 radius, float32 fadeDistance,
-                                            const float3& point );
         /** @brief 리스너 공간의 거리를 반환합니다. Screen2D 는 시선 성분을 뺀 화면 평면 거리이며, 옆에서 본 2D 면 XY, 위에서 본 직교면은 XZ 입니다. */
         static float32 computeDistance( const AudioListenerState& listener, const float3& emitterPosition );
     };

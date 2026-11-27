@@ -1599,9 +1599,9 @@
 					                          _attachOwnerID="0"
 					                          _attachComponent="None"
 					                          _snapshot="Cave"
-					                          _halfExtents="5,4,5"
-					                          _radius="5"
-					                          _fadeDistance="1"
+					                          _halfExtents="4,3,4"
+					                          _radius="4"
+					                          _blendRadius="1"
 					                          _shape="Box" />
 				</_listComponent>
 			</GameObject>

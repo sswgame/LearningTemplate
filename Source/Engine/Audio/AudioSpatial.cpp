@@ -148,36 +148,6 @@ namespace sw
         return center;
     }
 
-    float32 AudioSpatializer::computeInsideWeight( AudioVolumeShape shape, const float3& center, const float3& halfExtents, float32 radius, float32 fadeDistance,
-                                                   const float3& point )
-    {
-        float32 depth = -1.0f;
-        switch ( shape )
-        {
-            case AudioVolumeShape::Point:
-            {
-                return 0.0f;
-            }
-            case AudioVolumeShape::Box:
-            {
-                const float3  offset = point - center;
-                const float32 depthX = halfExtents._x - MathUtil::abs( offset._x );
-                const float32 depthY = halfExtents._y - MathUtil::abs( offset._y );
-                const float32 depthZ = halfExtents._z - MathUtil::abs( offset._z );
-                depth                = MathUtil::min( depthX, MathUtil::min( depthY, depthZ ) );
-                break;
-            }
-            case AudioVolumeShape::Sphere:
-            {
-                depth = radius - ( point - center ).getLength();
-                break;
-            }
-        }
-        if ( depth < 0.0f )
-            return 0.0f;
-        return fadeDistance <= 0.0f ? 1.0f : MathUtil::saturate( depth / fadeDistance );
-    }
-
     AudioSpatialResult AudioSpatializer::combineListeners( const AudioSpatialResult* pResult, uint32 count, AudioListenerMixMode mode )
     {
         if ( pResult == nullptr || count == 0 )

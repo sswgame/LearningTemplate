@@ -18,6 +18,7 @@
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
@@ -66,7 +67,6 @@ namespace sw
     SceneAudio::SceneAudio( GameObjectManager& manager )
         : _listener{ "SceneAudio.Listener", SW_DELEGATE_METHOD( RegistrationList<AudioListenerComponent>::ReleaseFunction, &SceneAudio::releaseListener, this ) }
         , _emitter{}
-        , _zone{ "SceneAudio.ReverbZone", SW_DELEGATE_METHOD( RegistrationList<AudioReverbZoneComponent>::ReleaseFunction, &SceneAudio::releaseReverbZone, this ) }
         , _listEmitterSnapshot{}
         , _listEmitterMotion{}
         , _listZoneValue{}
@@ -149,23 +149,10 @@ namespace sw
         return _emitterSubscriptions.issue( pEmitter );
     }
 
-    Subscription SceneAudio::addReverbZone( AudioReverbZoneComponent* pZone )
-    {
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
-        return _zone.addSubscribed( pZone, "Audio reverb zone" );
-    }
-
     void SceneAudio::releaseListener( AudioListenerComponent* pListener )
     {
         ScopedLock<mutex> lock{ _mutex };
         (void)_listener.remove( pListener ); // 구독 하나가 등록 하나라 늘 있다
-    }
-
-    void SceneAudio::releaseReverbZone( AudioReverbZoneComponent* pZone )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        (void)_zone.remove( pZone ); // 구독 하나가 등록 하나라 늘 있다
     }
 
     void SceneAudio::releaseEmitter( AudioEmitterComponent* pEmitter )
@@ -360,25 +347,25 @@ namespace sw
 
     void SceneAudio::updateReverbZones( AudioEngine& audioEngine )
     {
-        // 리버브 존 — 스냅샷마다 가장 큰 세기. 리스너처럼 프레임마다 넣는다(바뀐 것만 넣으면 겹쳐 뜬 앞 씬이 내려가며 0 으로 내린 값이 되살아나지 않는다). 이번에 거는 존이 없는 스냅샷은 0 으로 내린다.
+        // 리버브 존 — 볼륨 규칙(`BlendVolumeComponent::blendAt`)으로 우선순위가 낮은 존부터 섞는다. 존 하나는 세기 목록을 "그 스냅샷 1, 나머지 0" 쪽으로 무게만큼 옮긴다.
+        // 리스너처럼 프레임마다 넣는다(바뀐 것만 넣으면 겹쳐 뜬 앞 씬이 내려가며 0 으로 내린 값이 되살아나지 않는다). 이번에 거는 존이 없는 스냅샷은 0 으로 내린다.
         _listZoneCurrent.clear();
-        for ( AudioReverbZoneComponent* pZone : _zone.getItems() )
+        vector<ZoneValue>& listCurrent = _listZoneCurrent;
+        BlendVolumeComponent::blendAt( _manager.getComponentRegistry().getAll<AudioReverbZoneComponent>(), _primaryListenerPosition,
+                                       [&listCurrent]( const AudioReverbZoneComponent& zone, float32 weight )
         {
-            if ( SceneAudioInternal::isUsable( pZone ) == false || pZone->getSnapshot().empty() )
-                continue;
-            const float32 intensity = pZone->computeIntensity( _primaryListenerPosition );
-            bool          bFound    = false;
-            for ( ZoneValue& value : _listZoneCurrent )
+            if ( zone.getSnapshot().empty() || zone.getOwner() == nullptr )
+                return; // 스냅샷이 없는 존은 아무 칸도 덮지 않는다(후처리 볼륨의 켠 칸 없음과 같다)
+            bool bFound = false;
+            for ( ZoneValue& value : listCurrent )
             {
-                if ( value._snapshot == pZone->getSnapshot() )
-                {
-                    value._intensity = MathUtil::max( value._intensity, intensity );
-                    bFound           = true;
-                }
+                const bool bTarget = value._snapshot == zone.getSnapshot();
+                value._intensity   = MathUtil::lerp( value._intensity, bTarget ? 1.0f : 0.0f, weight );
+                bFound             = bFound || bTarget;
             }
             if ( bFound == false )
-                _listZoneCurrent.push_back( ZoneValue{ pZone->getSnapshot(), intensity } );
-        }
+                listCurrent.push_back( ZoneValue{ zone.getSnapshot(), weight } );
+        } );
         for ( const ZoneValue& current : _listZoneCurrent )
         {
             audioEngine.setSnapshotIntensity( current._snapshot, current._intensity );

@@ -30,7 +30,6 @@ namespace sw
     class AudioEmitterComponent;
     class AudioEngine;
     class AudioListenerComponent;
-    class AudioReverbZoneComponent;
     class CameraComponent;
     class GameObjectManager;
     class IAudioOcclusionQuery;
@@ -89,13 +88,11 @@ namespace sw
         /** @brief 지난 프레임에 리버브 존들이 스냅샷 @p snapshot 에 건 세기(0..1)입니다. 거는 존이 없으면 0 입니다. */
         float32 findZoneIntensity( const hashed_string& snapshot ) const;
 
-        // 세 등록은 구독을 돌려준다. 구독이 사라지면 뺀다. 거절(nullptr · 이미 올라 있음)이면 빈 구독이다.
+        // 두 등록은 구독을 돌려준다. 구독이 사라지면 뺀다. 거절(nullptr · 이미 올라 있음)이면 빈 구독이다. 리버브 존은 컴포넌트 레지스트리에서 찾는다(후처리 볼륨과 같은 볼륨 규칙).
         /** @brief 리스너 컴포넌트를 올립니다. */
         [[nodiscard]] Subscription addListener( AudioListenerComponent* pListener );
         /** @brief 에미터 컴포넌트를 올립니다. 뺄 때 엔진에서 에미터를 지운다 — 소리는 마지막 자리에서 끝까지 간다. */
         [[nodiscard]] Subscription addEmitter( AudioEmitterComponent* pEmitter );
-        /** @brief 리버브 존을 올립니다. */
-        [[nodiscard]] Subscription addReverbZone( AudioReverbZoneComponent* pZone );
 
     private:
         /**
@@ -123,8 +120,6 @@ namespace sw
         void releaseListener( AudioListenerComponent* pListener );
         /** @brief 에미터를 빼고, 빠졌으면 잠금 밖에서 엔진의 에미터를 지웁니다. */
         void releaseEmitter( AudioEmitterComponent* pEmitter );
-        /** @brief 리버브 존을 뺍니다. */
-        void releaseReverbZone( AudioReverbZoneComponent* pZone );
 
         // `update` 의 단계들 — 잠금을 잡은 채로 부른다.
         /** @brief 리스너 — 리스너 컴포넌트가 있으면 그것들, 없으면 게임 카메라(직교면 2D 화면 팬). 지난 프레임에 켰는데 이번에 없는 칸은 끈다. */
@@ -138,13 +133,12 @@ namespace sw
         void updateEmitters( AudioEngine& audioEngine, float32 deltaSeconds, bool bListenerMoved );
         /** @brief 가림 — 프레임마다 몇 개씩 돌아가며 측정한다(엔진이 부드럽게 따라간다). */
         void updateOcclusion( AudioEngine& audioEngine, const IPhysicsQueryScene3D* pScene3D, const IPhysicsQueryScene2D* pScene2D );
-        /** @brief 리버브 존 — 스냅샷마다 가장 큰 세기를 프레임마다 넣고, 이번에 거는 존이 없는 스냅샷은 0 으로 내린다. */
+        /** @brief 리버브 존 — 리스너 자리에서 존들을 우선순위 순으로 섞은 스냅샷 세기를 프레임마다 넣고, 이번에 거는 존이 없는 스냅샷은 0 으로 내린다. */
         void updateReverbZones( AudioEngine& audioEngine ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         RegistrationList<AudioListenerComponent> _listener SW_GUARDED_BY( _mutex );  /**< 리스너 컴포넌트입니다(구독으로 올린다). 화면 분할 칸마다 하나라 많아야 한 자릿수이므로 선형 등록 목록으로 충분하다. */
         unordered_set<AudioEmitterComponent*> _emitter     SW_GUARDED_BY( _mutex );  /**< 에미터 컴포넌트입니다. 수가 많고 씬 중에 자주 오르내려 넣기 · 빼기가 O(1) 이다(순회 순서는 보존되지 않는다 — 가림 측정이 도는 순서만 달라진다). */
-        RegistrationList<AudioReverbZoneComponent> _zone   SW_GUARDED_BY( _mutex );  /**< 리버브 존입니다(구독으로 올린다). 레벨 디자이너가 방 · 구역마다 손으로 놓아 많아야 수십 개이고 씬 중에 오르내리지 않으므로 선형 등록 목록으로 충분하다(수천 개로 자라면 `unordered_set`). */
         vector<AudioEmitterComponent*>                     _listEmitterSnapshot;     /**< 프레임마다 잠금 밖에서 도는 에미터 사본입니다. */
         vector<EmitterMotion>                              _listEmitterMotion;       /**< 사본과 같은 순서의 이번 프레임 자리 · 속도(재사용)입니다. 워커는 자기 칸에만 쓴다. */
         vector<ZoneValue> _listZoneValue                   SW_GUARDED_BY( _mutex );  /**< 지난 프레임의 스냅샷 세기입니다. */
