@@ -133,8 +133,11 @@ namespace sw
         [[nodiscard]] optional<int32> findByAddress( const NetAddress& address ) const;
         /** @brief 데이터 패킷에 실린 연결 값(아래 32 비트)의 슬롯 번호입니다(`bindToken` 한 것만). 없으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findByToken( uint32 connectionToken ) const;
-        /** @brief 슬롯의 연결 값을 맵에 넣습니다(두 솔트가 정해진 뒤). 같은 값이 이미 있으면 앞선 연결을 둡니다. 닫으면 저절로 빠집니다. */
-        void bindToken( int32 slotIndex );
+        /**
+         * @brief 슬롯의 연결 값을 맵에 넣습니다(두 솔트가 정해진 뒤). 닫으면 저절로 빠집니다.
+         * @return 같은 값(아래 32 비트)이 이미 다른 슬롯에 묶여 있으면 false 이고 맵을 바꾸지 않습니다. 부르는 쪽은 그 연결을 열지 않는다(주소가 바뀐 패킷이 옛 슬롯으로 간다).
+         */
+        [[nodiscard]] bool bindToken( int32 slotIndex );
         /** @brief 슬롯의 주소를 정하고 주소 맵에 묶습니다. */
         void bindAddress( int32 slotIndex, const NetAddress& address );
         /** @brief 슬롯의 주소를 주소 맵에서 풉니다. 같은 주소가 다른 슬롯에 묶여 있으면 그대로 둡니다. */

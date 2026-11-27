@@ -44,6 +44,29 @@ SW_TEST_CASE( NetSlotTableTest, UnbindLeavesAnAddressReboundToAnotherSlot )
     SW_EXPECT_FALSE( table.findByAddress( address ).has_value() );
 }
 
+/**
+ * @brief [NetSlotTableTest] 연결 값(아래 32 비트)이 살아 있는 다른 슬롯과 겹치면 묶기가 거절되고 앞선 슬롯을 그대로 가리킨다. 앞선 슬롯을 닫으면 같은 값을 다시 묶을 수 있다
+ */
+SW_TEST_CASE( NetSlotTableTest, CollidingConnectionTokenIsRefused )
+{
+    NetSlotTable table;
+    table.reset( 3 );
+    table.get( 0 )._clientSalt = 0x1111'0000'0000'00ABull;
+    table.get( 0 )._serverSalt = 0x0000'0000'0000'0001ull;
+    table.get( 1 )._clientSalt = 0x2222'0000'0000'00AAull; // 위 32 비트만 다르고 아래 32 비트의 연결 값은 0xAA 로 같다
+    table.get( 1 )._serverSalt = 0x0000'0000'0000'0000ull;
+    SW_REQUIRE_TRUE( table.bindToken( 0 ) );
+    table.open( 0, NetConnectionState::Connected );
+    SW_EXPECT_TRUE( table.bindToken( 0 ) ); // 같은 슬롯을 다시 묶는 것은 겹침이 아니다
+    SW_EXPECT_FALSE( table.bindToken( 1 ) );
+    SW_EXPECT_TRUE( table.findByToken( 0xAAu ) == 0 );
+
+    table.close( 0, false );
+    SW_EXPECT_FALSE( table.findByToken( 0xAAu ).has_value() );
+    SW_EXPECT_TRUE( table.bindToken( 1 ) );
+    SW_EXPECT_TRUE( table.findByToken( 0xAAu ) == 1 );
+}
+
 SW_TEST_CASE( NetSlotTableTest, ConnectedQueriesFollowSlotState )
 {
     NetSlotTable table;

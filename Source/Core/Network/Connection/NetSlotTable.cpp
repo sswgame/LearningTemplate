@@ -161,9 +161,10 @@ namespace sw
         return iter->second;
     }
 
-    void NetSlotTable::bindToken( int32 slotIndex )
+    bool NetSlotTable::bindToken( int32 slotIndex )
     {
-        _mapSlotByToken.emplace( static_cast<uint32>( _listSlot[static_cast<size_t>( slotIndex )].getConnectionToken() ), slotIndex );
+        const auto [iter, bInserted] = _mapSlotByToken.emplace( static_cast<uint32>( _listSlot[static_cast<size_t>( slotIndex )].getConnectionToken() ), slotIndex );
+        return bInserted || iter->second == slotIndex;
     }
 
     void NetSlotTable::bindAddress( int32 slotIndex, const NetAddress& address )
