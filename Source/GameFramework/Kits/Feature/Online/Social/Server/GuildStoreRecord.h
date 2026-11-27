@@ -1,5 +1,5 @@
 /**
- * @file SocialStoreRecords.h
+ * @file GuildStoreRecord.h
  * @brief 소셜 키트(길드 · 친구)의 저장소 레코드 형식입니다(`ServiceRecordTable` — 판은 형식의 `REFLECT( Version )`, 모르는 칸 보존).
  * @details 길드 하나 · 계정 → 길드 · 이름 → 길드 · 맡긴 사람 · 다음 길드 id 는 id 하나라 연결 표(`ServiceLinkTable`)다.
  */

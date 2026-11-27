@@ -1,5 +1,5 @@
 /**
- * @file CustomizationSchema.h
+ * @file CustomizationSchemaDef.h
  * @brief 꾸미기 스키마입니다. 캐릭터와 아이템이 함께 쓰는 매개변수 정의(슬라이더, 색, 고르기, 부착)를 담습니다.
  */
 #pragma once

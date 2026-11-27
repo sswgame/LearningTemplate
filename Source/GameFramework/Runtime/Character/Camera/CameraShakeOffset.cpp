@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Runtime/Character/Camera/CameraShake.h"
+#include "GameFramework/Runtime/Character/Camera/CameraShakeOffset.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/HashUtil.h"

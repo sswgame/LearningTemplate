@@ -1,5 +1,5 @@
 /**
- * @file ChatModeration.h
+ * @file ChatWordFilter.h
  * @brief 채팅 검열입니다. 글 정규화(`ChatTextNormalizer`), 금칙어 거르개(`ChatWordFilter`), 도배 방지기(`ChatSpamGuard`)가 같은 정규화를 씁니다.
  * @details 전각 ASCII(U+FF01~FF5E)를 반각으로, ASCII 대문자를 소문자로 바꾸는 것은 유니코드 규칙이라 코드에 있다. 건너뛸 글자(`b.a.d` 의 `.` · 0 폭 글자)는
  *          운영 정책이라 데이터다(`Config/Server/chat_ignored_characters.txt`, 한 줄에 `U+XXXX` 하나, `#` 은 주석).

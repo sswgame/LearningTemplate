@@ -20,7 +20,7 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchema.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 

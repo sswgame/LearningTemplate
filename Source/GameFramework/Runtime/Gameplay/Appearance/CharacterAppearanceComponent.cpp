@@ -47,7 +47,7 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchema.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 
 namespace sw
 {

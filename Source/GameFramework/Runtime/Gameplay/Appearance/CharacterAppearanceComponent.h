@@ -40,7 +40,7 @@
 
 namespace sw
 {
-    enum class CustomizationKind : uint8; // GameFramework/Runtime/Gameplay/Appearance/CustomizationSchema.h
+    enum class CustomizationKind : uint8; // GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h
 
     struct CharacterAppearanceDef;
     struct CharacterAppearanceMeshBuild;

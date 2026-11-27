@@ -6,8 +6,8 @@
 #include "Core/Serialization/BitStream.h"
 
 #include "GameFramework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
+#include "GameFramework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialCounts.h"
-#include "GameFramework/Kits/Feature/Online/Social/Server/SocialStoreRecords.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"

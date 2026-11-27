@@ -28,8 +28,8 @@
 #include "Core/Foundation/Types.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginAccountRecord.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginStoreRecords.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountNameIndex.h"

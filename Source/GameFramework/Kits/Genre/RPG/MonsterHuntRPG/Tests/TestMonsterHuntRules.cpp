@@ -14,7 +14,7 @@
 #include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntBestiary.h"
 #include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntCatalog.h"
 #include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntCombat.h"
-#include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntContract.h"
+#include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntInvestigation.h"
 #include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntMutagens.h"
 #include "GameFramework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"

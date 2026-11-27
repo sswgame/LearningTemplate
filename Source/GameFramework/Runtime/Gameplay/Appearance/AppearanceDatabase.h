@@ -19,7 +19,7 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceRuleCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchema.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"

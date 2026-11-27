@@ -8,7 +8,7 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
-#include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyStoreRecords.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"

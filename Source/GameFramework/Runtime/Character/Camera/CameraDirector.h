@@ -17,7 +17,7 @@
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPoseBlender.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
-#include "GameFramework/Runtime/Character/Camera/CameraShake.h"
+#include "GameFramework/Runtime/Character/Camera/CameraShakeOffset.h"
 #include "GameFramework/Runtime/Character/Camera/CameraUserSettings.h"
 
 namespace sw

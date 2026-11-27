@@ -39,7 +39,7 @@ namespace sw
     /**
      * @class AIControllerComponent
      * @brief AI 조종자입니다. 판단은 행동 트리 데이터(`_behaviorTree`, `*.bt.xml`)가 정하고, 파생은 감각(`updateBlackboard` — 블랙보드에 대상 · 거리 · 상태를 적는다)만 냅니다.
-     *        트리의 잎은 공통 동작 어휘(`ai.moveTo` · `ai.stop` · `ai.focus` · `ai.press` · `ai.hold` · `ai.state` …, `AIControllerActions.h`)로 목표(이동 목적지, 바라볼 곳, 누를 버튼)를 정하고, 이 클래스가 의도로 옮깁니다.
+     *        트리의 잎은 공통 동작 어휘(`ai.moveTo` · `ai.stop` · `ai.focus` · `ai.press` · `ai.hold` · `ai.state` …, `AIControllerGameActions.h`)로 목표(이동 목적지, 바라볼 곳, 누를 버튼)를 정하고, 이 클래스가 의도로 옮깁니다.
      * @details 언리얼 `AAIController` + `RunBehaviorTree` 에 해당합니다(감각은 BT 서비스 · AIPerception 자리). 새 적 · NPC 는 트리 데이터 한 장과 감각 하나로 더한다 — 판단 `switch` 를 코드에 두지 않는다.
      *          판단을 코드로 짜는 길은 없다 — 판단(`think`)은 덮어쓸 수 없고 파생은 감각만 낸다(자동 조준 · 자동 플레이도 감각 + 트리다). 트리가 없는 조종자는 밖에서 건 목적지 · 초점만 따른다.
      *          움직이는 것은 플레이어와 같은 폰 이동 컴포넌트이고, 이 조종자는 이동 축만 냅니다.

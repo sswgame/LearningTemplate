@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Runtime/Character/Control/Controller/AIControllerActions.h"
+#include "GameFramework/Runtime/Character/Control/Controller/AIControllerGameActions.h"
 
 #include "Core/Math/MathUtil.h"
 
@@ -154,7 +154,7 @@ namespace sw
         };
     } // namespace
 
-    // 행동 트리 데이터(`*.bt.xml`)의 `task` 이름이다. 표는 `AIControllerActions.h` 머리말에 있다.
+    // 행동 트리 데이터(`*.bt.xml`)의 `task` 이름이다. 표는 `AIControllerGameActions.h` 머리말에 있다.
     SW_GAME_ACTION( AIMoveTo, "ai.moveTo", AIMoveToParams, &AIControllerActionsInternal::runMoveTo );
     SW_GAME_ACTION( AIMoveAway, "ai.moveAway", AIMoveAwayParams, &AIControllerActionsInternal::runMoveAway );
     SW_GAME_ACTION( AIArrive, "ai.arrive", AIArriveParams, &AIControllerActionsInternal::runArrive );

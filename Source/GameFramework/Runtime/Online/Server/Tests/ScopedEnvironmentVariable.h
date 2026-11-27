@@ -1,5 +1,5 @@
 /**
- * @file OnlineEndpointTestUtil.h
+ * @file ScopedEnvironmentVariable.h
  * @brief 설정으로 고른 제공자를 로컬 가짜 끝점까지 잇는 끝단 테스트의 공용 부품입니다. 환경 변수 비밀, 제공자 파일 쓰기, 시한까지 돌리기를 한 벌로 둡니다.
  * @details 스위트 파일이 아니다 — 저장소 · 캐시 · 영수증 · 푸시 끝단 테스트(키트 DLL)가 include 한다. 실제 계정 · 키는 쓰지 않고 키는 케이스마다 새로 만든다(`INetSecurityProvider`).
  */

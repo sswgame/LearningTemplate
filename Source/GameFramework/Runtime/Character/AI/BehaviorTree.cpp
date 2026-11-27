@@ -8,7 +8,7 @@
 #include "Engine/Behavior/ConditionRegistry.h"
 #include "Engine/Navigation/INavMover.h"
 
-#include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeParams.h"
+#include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 

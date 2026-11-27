@@ -7,12 +7,12 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCodec.h"
+#include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPParser.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "GameFramework/Runtime/Online/Cache/Server/Tests/CacheStoreTestAccess.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineEndpointTestUtil.h"
 #include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeFixture.h"
+#include "GameFramework/Runtime/Online/Server/Tests/ScopedEnvironmentVariable.h"
 #include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 
 namespace

@@ -20,7 +20,7 @@
 #include "Core/Time/ExponentialBackoff.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCodec.h"
+#include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPParser.h"
 
 namespace sw
 {

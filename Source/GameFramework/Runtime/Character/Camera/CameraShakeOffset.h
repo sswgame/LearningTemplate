@@ -1,5 +1,5 @@
 /**
- * @file CameraShake.h
+ * @file CameraShakeOffset.h
  * @brief 카메라 흔들림을 정의합니다.
  * @details 손떨림 잡음(펄린, `CameraNoiseDef`)과 충격(진폭, 감쇠, 거리 감쇠, `CameraImpulse`)의 순수 계산과, 충격을 모아 듣는 `CameraImpulseListener` 가 있다.
  *          Cinemachine 의 Noise, Impulse 와 언리얼의 CameraShake 에 해당한다.

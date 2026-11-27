@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntContract.h"
+#include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntInvestigation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"

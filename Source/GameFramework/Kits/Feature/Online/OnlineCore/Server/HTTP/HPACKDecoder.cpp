@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HPACK.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HPACKDecoder.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 

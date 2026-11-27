@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Kits/Genre/Action/AbilityArena/ArenaAbilities.h"
+#include "GameFramework/Kits/Genre/Action/AbilityArena/ArenaDashAbility.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

@@ -14,7 +14,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
-#include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeParams.h"
+#include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
 
 namespace sw

@@ -1,5 +1,5 @@
 /**
- * @file ArenaAbilities.h
+ * @file ArenaDashAbility.h
  * @brief 아레나 키트가 코드로 둔 어빌리티 클래스 셋입니다 — 근접 · 투사체 · 대시.
  *
  * @details 셋 다 숫자를 갖지 않습니다. 사거리 · 피해 · 속도 · 걸 이펙트는 데이터(abilities.xml 의 `<Param>`)가 주고, 비용 · 쿨다운 ·
