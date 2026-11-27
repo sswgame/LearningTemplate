@@ -124,12 +124,28 @@ namespace sw
             return readPublished( outValue, []( const FrameRenderer& renderer )
             { return renderer.getPublishedPSOBaseFallbackBatchesTotal().get(); } );
         }
+
+        [[nodiscard]] bool readVisibilitySkippedPasses( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPublishedVisibilitySkippedPasses(); } );
+        }
+
+        [[nodiscard]] bool readUnreadCulledPasses( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPublishedUnreadCulledPasses(); } );
+        }
     } // namespace
 
     SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatches, "Render.PSOBaseFallbackBatches",
                          "Batch groups drawn last frame with the base material variant while their own PSO was still building (0 = every batch drew its own variant)", &readPSOBaseFallbackBatches );
     SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatchesTotal, "Render.PSOBaseFallbackBatchesTotal", "Batch groups drawn with the base material variant since start (cumulative)",
                          &readPSOBaseFallbackBatchesTotal );
+    SW_AUTOMATION_WATCH( renderVisibilitySkippedPasses, "Render.VisibilitySkippedPasses",
+                         "Main view passes left out last frame because the batches they need (refraction, distortion) were not seen on screen within EngineConfig _render._passVisibilityHoldFrames",
+                         &readVisibilitySkippedPasses );
+    SW_AUTOMATION_WATCH( renderUnreadCulledPasses, "Render.UnreadCulledPasses", "Main view passes left out last frame because no running pass read their output", &readUnreadCulledPasses );
     SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
                          &readAutoRenderScale );
     SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame", &readViewRectWidth );

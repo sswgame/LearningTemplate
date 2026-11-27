@@ -403,6 +403,17 @@ namespace sw
         bool hasDistortionBatches() const { return _bDistortionBatches != SW_FALSE; }
         /** @brief 배치 가운데 굴절 머티리얼(`kMaterialRefractionDefine` — 물 · 유리)이 있으면 true 입니다. 없으면 반투명 패스가 장면 색 · 깊이 사본을 필요로 하지 않는다. `hasDistortionBatches` 와 같은 때 정한다. */
         bool hasRefractionBatches() const { return _bRefractionBatches != SW_FALSE; }
+        /**
+         * @brief 굴절 · 왜곡 머티리얼 배치의 번호(`getAllBatches` 순서 = 간접 인자 번호)와 종류입니다. `hasDistortionBatches` 와 같은 때 정한다.
+         * @details 주 시점 컬링이 그 배치를 그렸는지 몇 프레임 늦게 되읽어 보이지 않는 동안 그 패스를 뺀다(`PassVisibilityReadback`).
+         */
+        struct ScreenEffectBatch
+        {
+            uint32 _batchIndex{ 0 };
+            uint8  _bRefraction{ SW_FALSE };
+            uint8  _bDistortion{ SW_FALSE };
+        };
+        const vector<ScreenEffectBatch>& getScreenEffectBatches() const { return _listScreenEffectBatch; }
 
     private:
         /// @brief 그룹에서 (버퍼, SRV, 원소 수)를 찾는 테이블입니다. 배치 루프가 조회 대신 읽습니다. 프레임마다 다시 채웁니다.
@@ -460,7 +471,8 @@ namespace sw
 
     private:
         /** @brief 패킷에서 받은 스냅샷입니다. 이 안의 것만 GT 가 만든 값입니다. */
-        GPUSceneSnapshot _snapshot;
+        GPUSceneSnapshot          _snapshot;
+        vector<ScreenEffectBatch> _listScreenEffectBatch; ///< 굴절 · 왜곡 배치(`getScreenEffectBatches`)
         /**
          * @brief 배치마다의 렌더 쪽 값입니다(`_snapshot` 의 배치와 같은 번호). 스냅샷을 받을 때마다 기본값으로 다시 깔고(`applyCPUSnapshot`) upload 가 채운다.
          * @details 예전에는 받은 배치 사본에 덧썼다 — 프레임마다 새 사본이 왔으므로 다시 까는 것이 같은 수명이다.

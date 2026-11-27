@@ -777,7 +777,21 @@ namespace sw
         _state.getMainView().beginViewHistory();
         // 지난 뷰-투영과 견주므로 applyViewProjection(지난 것을 이번 것으로 바꾼다) 앞이다.
         // 주 시점의 첨부만 렌더 타깃 목록(에디터 패널)에 싣는다 — 가리키는 곳이 바뀌거나 타깃을 만들고 놓았을 때만 다시 싣는다.
-        const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, sceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
+        // 주 시점만 컬링 되읽기로 숨은 배치 종류(굴절 · 왜곡)의 패스를 뺀다 — 추가 뷰는 되읽기가 없어 씬에 있는지만 본다. 컷은 지난 되읽기가 다른 화면이라 모두 보인 것으로 친다.
+        FrameViewResources::ViewPassSceneState mainSceneState = sceneState;
+        if ( _pDevice != nullptr )
+        {
+            const uint64 frameNumber = _pDevice->getFrameNumber();
+            if ( _state.getMainView()._bHistoryReset == SW_TRUE )
+                _state._passVisibility.markAllSeen( frameNumber );
+            const uint8 presentMask =
+                static_cast<uint8>( ( sceneState._bRefractionBatches == SW_TRUE ? 1u << static_cast<uint32>( RenderPassVisibility::Refraction ) : 0u ) |
+                                    ( sceneState._bDistortionBatches == SW_TRUE ? 1u << static_cast<uint32>( RenderPassVisibility::Distortion ) : 0u ) );
+            mainSceneState._hiddenBatchMask = _state._passVisibility.computeHiddenMask( presentMask, frameNumber, engine::getSubsystem<EngineConfig>()._render._passVisibilityHoldFrames );
+        }
+        const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, mainSceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
+        _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
+        _publishedUnreadCulledPasses.store( selection._unreadCulledCount );
         if ( selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE )
             publishRenderTargets();
         if ( selection._bTargetsChanged == SW_TRUE )

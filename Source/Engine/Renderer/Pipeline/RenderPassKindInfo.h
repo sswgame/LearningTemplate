@@ -139,7 +139,7 @@ namespace sw
         static constexpr uint32 kDepthWrite = BitUtil::bit( 1 ); ///< PSO 기본값으로 깊이 쓰기를 한다. 없는 종류는 XML 이 깊이 쓰기를 켤 수 없다(로드 오류 `PassDepthWriteNotWritable`).
         // 비트 2 · 13 은 비워 둔다 — 블렌드는 깃발이 아니라 `RenderPassKindInfo::_blend` 칸 하나다(프리멀티플라이인데 블렌드가 꺼진 줄을 적을 수 없다).
         // 여러 번 둘 수 있는 종류는 깃발이 아니라 표의 범위(`RenderPassScope::RepeatableView`)다 — `isRepeatablePassType` 이 컴파일 때 그것을 본다.
-        // 비트 9 · 23 · 28 도 비어 있다 — 컴퓨트인지는 깃발이 아니라 실행 종류 칸 하나(`RenderPassKindInfo::isComputePass`)가 답한다.
+        // 비트 9 · 28 도 비어 있다 — 컴퓨트인지는 깃발이 아니라 실행 종류 칸 하나(`RenderPassKindInfo::isComputePass`)가 답한다.
         static constexpr uint32 kDepthOnly             = BitUtil::bit( 3 );  ///< 깊이만 쓴다. 출력 선언이 없을 때 컬러 RT 수가 0이 되는 근거다.
         static constexpr uint32 kDrawsSceneMeshes      = BitUtil::bit( 4 );  ///< 씬 메시(GPUScene 배치)를 그린다. 머티리얼 변형 PSO 를 만들 대상이다.
         static constexpr uint32 kDrawsTransparentBatch = BitUtil::bit( 5 );  ///< 씬 메시 중 반투명 배치 목록을 그린다(아니면 불투명 목록을 그린다).
@@ -199,6 +199,11 @@ namespace sw
          * @brief 컴퓨트가 엔진 텍스처를 읽어야 해서 네이티브 bindless 샘플링(DX12 · Vulkan)이 있는 백엔드에서만 PSO 를 만든다. 에뮬 백엔드(DX11 · GL)의 컴퓨트는 샘플 텍스처를 읽지 못한다(binding.hlsli).
          */
         static constexpr uint32 kRequiresNativeBindless = BitUtil::bit( 22 );
+        /**
+         * @brief 컬러 출력 밖에도 남는 일(바깥 UAV 쓰기 · 되읽기 · 캡처)을 하는 패스다. 출력을 읽는 패스가 없어도 뷰 패스 고르기가 빼지 않는다(언리얼 RDG `ERDGPassFlags::NeverCull` 자리).
+         * @details 읽는 쪽 수로 빼는 판정(`FrameViewResources::applyViewPassSelection`)은 출력을 혼자 쓰는 패스 모두에 돈다. 기록 첨부를 쓰는 패스와 깊이를 쓰는 패스는 칸 없이도 빼지 않는다(다음 프레임 · 뒤 패스가 읽는다).
+         */
+        static constexpr uint32 kHasSideEffects = BitUtil::bit( 23 );
         /**
          * @brief 머티리얼이 렌더 타깃과 상관없는 렌더 상태(깊이 · 스텐실 · 채우기)를 덮을 수 있는 색 패스다. 없는 씬 메시 패스(그림자 · 깊이 프리패스 · 외곽선)는 컬 · 앞면 방향만 받는다.
          * @details 그림자 · 프리패스에 머티리얼의 깊이 비교 · 스텐실이 들어가면 깊이의 모양이 색 패스와 어긋난다. 언리얼도 머티리얼의 Two Sided 만 깊이 패스에 넘긴다(기억에 의존한 비교).
@@ -274,6 +279,20 @@ namespace sw
         Internal,       ///< XML 에 적을 수 없다 — 엔진 내부 슬롯 · 다른 패스 안의 디스패치 · Invalid
     };
 
+    /**
+     * @enum RenderPassVisibility
+     * @brief 패스가 할 일이 있으려면 주 시점 화면에 보여야 하는 배치 종류입니다(패스 종류 표의 칸 `_requiredVisibleBatches`). 판정은 GPU 컬링 되읽기다(`PassVisibilityReadback`).
+     * @details 그 종류의 배치가 씬에 있어도 유지 프레임(`RenderConfig::_passVisibilityHoldFrames`) 동안 한 번도 보이지 않았으면 뷰 패스 고르기가 패스를 뺀다.
+     *          Spartan 엔진이 바다 픽셀 되읽기로 바다 · 반사 패스를 끄는 자리이고, 빼는 판정은 언리얼 RDG 처럼 패스 고르기 한 곳에서 한다.
+     */
+    enum class RenderPassVisibility : uint8
+    {
+        None = 0,   ///< 보이는지와 상관없다
+        Refraction, ///< 굴절 머티리얼(`MATERIAL_REFRACTION`: 물 · 유리) 배치. 반투명 패스의 장면 사본 입력이 이것에 달렸다
+        Distortion, ///< 왜곡 머티리얼(`MATERIAL_DISTORTION`) 배치
+        Count
+    };
+
     struct RenderPassKindTable;
 
     /**
@@ -323,6 +342,8 @@ namespace sw
         uint32 _flags{ 0 };
         /** @brief 출력 선언이 없을 때의 컬러 RT 수입니다. */
         uint32 _colorTargetCount{ 1 };
+        /** @brief 이 패스가 할 일이 있으려면 주 시점에 보여야 하는 배치 종류입니다(None 이면 보이는지와 상관없다). 뷰 패스 고르기가 본다(`FrameViewResources::applyViewPassSelection`). */
+        RenderPassVisibility _requiredVisibleBatches{ RenderPassVisibility::None };
 
         /** @brief 이 플래그가 켜져 있는지 확인합니다. */
         constexpr bool hasFlag( uint32 flag ) const { return ( _flags & flag ) != 0; }

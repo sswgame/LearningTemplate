@@ -339,6 +339,8 @@ namespace sw
         uint32 getPublishedUnreadCulledPasses() const { return _publishedUnreadCulledPasses.load(); }
         /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
         const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
+        /** @brief 주 시점 GPU 컬링 통계(그린 · 후보 인스턴스 수, 몇 프레임 늦게 되읽은 값)입니다. 어느 스레드에서 불러도 됩니다(렌더 디버거). */
+        PassVisibilityReadback::CullStats getCullStats() const { return _state._passVisibility.getCullStats(); }
         /** @brief GPU 프레임 시계입니다. 게임 스레드는 `getState` · `getLatest` 만 읽습니다(원자값, 락 없음). 원하는지는 패킷이 렌더 스레드로 나릅니다. */
         const GPUFrameClock& getGPUFrameClock() const { return _state._gpuFrameClock; }
 

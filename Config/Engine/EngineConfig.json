@@ -55,6 +55,7 @@
         "_requestTimeoutMs": 30000
     },
     "_render": {
+        "_passVisibilityHoldFrames": 30,
         "_psoBuildBudgetMicroseconds": 2000,
         "_shadowCascadeSplitLambda": 0.75,
         "_shadowLocalDepthBiasTexels": 1.5,

@@ -34,6 +34,11 @@ namespace sw::editor
         sources._pProfiler                                 = editor::findSubsystem<FrameProfiler>();
         const FrameRendererSubsystem* const pFrameRenderer = editor::findSubsystem<FrameRendererSubsystem>();
         sources._pOcclusion                                = pFrameRenderer != nullptr ? pFrameRenderer->getFrameRenderer().getOcclusionSnapshot() : nullptr;
+        if ( pFrameRenderer != nullptr )
+        {
+            const PassVisibilityReadback::CullStats stats = pFrameRenderer->getFrameRenderer().getCullStats();
+            sources._cull                                 = RenderCullCounters{ stats._visibleInstances, stats._candidateInstances, stats._batchCount, stats._bValid };
+        }
         return sources;
     }
 
@@ -48,6 +53,7 @@ namespace sw::editor
             _state._pOcclusion = _sources._pOcclusion;
             _state._occlusion  = _state._pOcclusion != nullptr ? OcclusionTileStats::make( *_state._pOcclusion ) : OcclusionTileStats{};
         }
+        _state._cull                        = _sources._cull;
         using Internal                      = RenderDebuggerViewModelInternal;
         FrameProfiler* const pProfiler      = _sources._pProfiler;
         _state._streaming._textureCount     = Internal::readCounter( pProfiler, "RT.TextureStreaming.textures" );

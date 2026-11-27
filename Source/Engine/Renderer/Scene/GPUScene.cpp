@@ -76,6 +76,7 @@ namespace sw
         _bObjectMotion               = SW_FALSE;
         _bDistortionBatches          = SW_FALSE;
         _bRefractionBatches          = SW_FALSE;
+        _listScreenEffectBatch.clear();
     }
 
     void GPUScene::setVertexPoolEnabled( bool bEnabled )
@@ -434,15 +435,21 @@ namespace sw
         const string refractionDefine{ kMaterialRefractionDefine };
         _bDistortionBatches = SW_FALSE;
         _bRefractionBatches = SW_FALSE;
-        for ( const GPUMeshBatch& batch : _snapshot.getAllBatches() )
+        _listScreenEffectBatch.clear();
+        const vector<GPUMeshBatch>& listBatch = _snapshot.getAllBatches();
+        for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
         {
+            const GPUMeshBatch&         batch        = listBatch[batchIndex];
             const GPUShaderPermutation* pPermutation = batch._shaderPermutation == kInvalidShaderPermutation ? nullptr : findShaderPermutation( batch._shaderPermutation );
             if ( pPermutation == nullptr )
                 continue;
-            _bDistortionBatches = ( _bDistortionBatches != SW_FALSE || VectorUtil::contains( pPermutation->_listDefine, distortionDefine ) ) ? SW_TRUE : SW_FALSE;
-            _bRefractionBatches = ( _bRefractionBatches != SW_FALSE || VectorUtil::contains( pPermutation->_listDefine, refractionDefine ) ) ? SW_TRUE : SW_FALSE;
-            if ( _bDistortionBatches != SW_FALSE && _bRefractionBatches != SW_FALSE )
-                return;
+            const bool bDistortion = VectorUtil::contains( pPermutation->_listDefine, distortionDefine );
+            const bool bRefraction = VectorUtil::contains( pPermutation->_listDefine, refractionDefine );
+            if ( bDistortion == false && bRefraction == false )
+                continue;
+            _bDistortionBatches = ( _bDistortionBatches != SW_FALSE || bDistortion ) ? SW_TRUE : SW_FALSE;
+            _bRefractionBatches = ( _bRefractionBatches != SW_FALSE || bRefraction ) ? SW_TRUE : SW_FALSE;
+            _listScreenEffectBatch.push_back( ScreenEffectBatch{ batchIndex, bRefraction ? SW_TRUE : SW_FALSE, bDistortion ? SW_TRUE : SW_FALSE } );
         }
     }
 

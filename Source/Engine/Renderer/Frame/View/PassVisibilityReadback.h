@@ -1,0 +1,85 @@
+/**
+ * @file PassVisibilityReadback.h
+ * @brief 주 시점 GPU 컬링 결과(배치마다 그린 인스턴스 수)를 몇 프레임 늦게 되읽어 배치 종류(굴절 · 왜곡)가 화면에 보였는지 붙잡고, 컬링 통계를 냅니다.
+ * @details 간접 인자 버퍼의 앞 구간(컬링이 쓴 배치마다의 인자, gpu_cull.hlsl)을 기존 되읽기 고리(`AsyncBufferReadback`)로 읽는다. 기다리지 않는다.
+ *          종류가 보인 마지막 프레임을 적고, 유지 프레임(`RenderConfig::_passVisibilityHoldFrames`)이 지나도록 안 보였으면 그 종류가 숨었다고 답한다(`computeHiddenMask`).
+ *          되읽기가 늦어 새로 들어오는 물체는 늦게 알므로 숨었다는 판정만 늦추고(유지 프레임), 종류가 씬에 처음 나타난 프레임과 컷은 "보였다" 로 친다.
+ *          Spartan 엔진의 바다 가시 되읽기(30 프레임 유지)와 같은 자리다.
+ */
+#pragma once
+#include "Core/Concurrency/atomic.h"
+#include "Core/Container/vector.h"
+#include "Core/Foundation/Types.h"
+
+#include "Engine/Graphics/RHI/AsyncBufferReadback.h"
+#include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Renderer/Scene/GPUScene.h"
+
+namespace sw
+{
+    class IRHICommandList;
+    class IRHIDevice;
+
+    /**
+     * @class PassVisibilityReadback
+     * @brief 파일 머리말 참고. 요청 · 가져오기 · 판정은 렌더 스레드, 통계 읽기(`getCullStats`)는 어느 스레드든 된다.
+     */
+    class PassVisibilityReadback
+    {
+    public:
+        /** @brief 주 시점 컬링 통계입니다(되읽은 프레임의 값). 렌더 디버거가 띄운다. */
+        struct CullStats
+        {
+            uint32 _visibleInstances{ 0 };   ///< 컬링을 지나 그린 인스턴스 수(배치 인자의 인스턴스 수 합)
+            uint32 _candidateInstances{ 0 }; ///< 컬링에 들어간 인스턴스 수(배치 인스턴스 구간의 합)
+            uint32 _batchCount{ 0 };
+            uint8  _bValid{ SW_FALSE }; ///< 되읽은 값이 있다(컬링이 없는 백엔드 · 첫 프레임들은 없다)
+        };
+
+        PassVisibilityReadback()                                           = default;
+        PassVisibilityReadback( const PassVisibilityReadback& )            = delete;
+        PassVisibilityReadback& operator=( const PassVisibilityReadback& ) = delete;
+
+        /** @brief 도착한 되읽기를 가져와 종류마다 보인 마지막 프레임과 통계를 고칩니다. 프레임 기록 앞에 부릅니다. */
+        void poll();
+        /**
+         * @brief 주 시점 간접 인자의 배치 구간을 읽기 버퍼로 복사하는 명령을 넣습니다. 컬링과 그리기가 끝난 프레임 끝에 부릅니다.
+         * @param bGPUCullingActive 이번 프레임에 컬링이 인자를 썼으면 true 입니다. 아니면 인자는 CPU 가 채운 전체 수라 읽지 않고 판정을 멈춘다(늘 보인다).
+         */
+        void requestReadback( IRHIDevice& device, IRHICommandList& cmd, const GPUScene& gpuScene, bool bGPUCullingActive, uint64 frameNumber );
+        /** @brief 읽기 고리를 놓고 판정을 처음으로 돌립니다. */
+        void release();
+        /** @brief 이번 프레임을 모든 종류가 보인 프레임으로 칩니다(컷 · 카메라 순간 이동 — 지난 되읽기는 다른 화면의 것이다). */
+        void markAllSeen( uint64 frameNumber );
+        /**
+         * @brief 씬에 있는 종류(@p presentMask, 비트 = `RenderPassVisibility`) 가운데 유지 프레임이 지나도록 주 시점에 보이지 않은 종류의 비트입니다.
+         * @details 되읽기가 없으면(컬링 없음 · 아직 도착 전) 0 이다 — 모르면 빼지 않는다. 씬에 처음 나타난 종류는 이 프레임을 보인 프레임으로 적는다.
+         */
+        [[nodiscard]] uint8 computeHiddenMask( uint8 presentMask, uint64 frameNumber, uint32 holdFrames );
+        /** @brief 마지막으로 되읽은 컬링 통계입니다. 어느 스레드에서 불러도 됩니다. */
+        [[nodiscard]] CullStats getCullStats() const;
+
+    private:
+        /** @brief 요청 때의 값입니다(요청 번호 % 개수 로 찾는다). 굴절 · 왜곡 배치 번호는 `GPUScene::getScreenEffectBatches` 의 사본이다. */
+        struct ReadbackMeta
+        {
+            vector<GPUScene::ScreenEffectBatch> _listBatch;
+            uint64                              _frameNumber{ 0 };
+            uint32                              _candidateInstances{ 0 };
+            uint32                              _batchCount{ 0 };
+        };
+        static constexpr uint32 kReadbackMetaCount = 8;
+        static constexpr uint32 kKindCount         = static_cast<uint32>( RenderPassVisibility::Count );
+
+    private:
+        AsyncBufferReadback _readback{};
+        ReadbackMeta        _arrMeta[kReadbackMetaCount]{};
+        uint64              _readbackSerial{ 0 };
+        uint64              _arrLastSeenFrame[kKindCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
+        uint8               _presentMask{ 0 };               ///< 지난 판정의 씬에 있던 종류(처음 나타난 종류를 알아본다)
+        uint8               _bHasResult{ SW_FALSE };         ///< 되읽은 결과가 하나라도 있다
+        atomic<uint64>      _packedStats{ 0 };               ///< 보인 수(하위 32) · 후보 수(상위 32)
+        atomic<uint32>      _statsBatchCount{ 0 };
+        atomic<uint8>       _bStatsValid{ 0 };
+    };
+} // namespace sw

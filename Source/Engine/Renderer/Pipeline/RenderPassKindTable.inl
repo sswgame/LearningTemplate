@@ -326,6 +326,7 @@ namespace sw
                     info._pPassDefine             = kPassDistortionDefine;
                     info._pRequiredMaterialDefine = kMaterialDistortionDefine;
                     info._blend                   = RenderPassBlend::Straight;
+                    info._requiredVisibleBatches  = RenderPassVisibility::Distortion; // 왜곡 배치가 주 시점에 보이지 않으면 빠진다(뒤의 적용 패스도)
                     info._flags                   = Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kUsesMaterialShader | Flag::kDrawsTransparentBatch | Flag::kDrawsDeclaredColor;
                     break;
                 }
@@ -333,9 +334,10 @@ namespace sw
                 {
                     info._scope = Scope::View;
                     // 장면 색 사본을 왜곡 오프셋만큼 비껴 읽어 장면 색에 쓴다. 깊이로 앞의 물체를 끌어오지 않는다. 전용 실행 — 왜곡이 없으면 출력(장면 색)이 이미 맞아 기록하지 않는다.
-                    info._pDefaultShader = &EngineDefaultAssets::_shaderDistortionApply;
-                    info._inputContract  = makeContract( { Role::SceneColorCopy, Role::Distortion, Role::SceneDepth }, {} );
-                    info._flags          = Flag::kHasInputContract | Flag::kDrawsDeclaredColor;
+                    info._pDefaultShader         = &EngineDefaultAssets::_shaderDistortionApply;
+                    info._inputContract          = makeContract( { Role::SceneColorCopy, Role::Distortion, Role::SceneDepth }, {} );
+                    info._requiredVisibleBatches = RenderPassVisibility::Distortion;
+                    info._flags                  = Flag::kHasInputContract | Flag::kDrawsDeclaredColor;
                     break;
                 }
                 case RenderPassKind::ScreenSpaceReflection:
@@ -441,7 +443,7 @@ namespace sw
                     info._scope = Scope::RepeatableView;
                     // 셰이더는 XML 이 고른다 — 표의 기본값이 없고, 첨부를 RW 텍스처로 묶는 전용 실행이다(`FrameRecorder::executeComputePass`).
                     info._execution = Execution::PipelineCompute;
-                    info._flags     = Flag::kDrawsDeclaredColor;
+                    info._flags     = Flag::kDrawsDeclaredColor | Flag::kHasSideEffects; // XML 셰이더가 첨부 밖 UAV 를 쓸 수 있다 — 읽는 쪽이 없어도 빼지 않는다
                     break;
                 }
                 case RenderPassKind::Fullscreen:

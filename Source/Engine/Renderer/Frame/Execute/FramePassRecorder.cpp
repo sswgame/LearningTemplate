@@ -171,6 +171,7 @@ namespace sw
         _bLatePhasePending = 0;
         _state._gpuMessages.shutdown();
         _state._vfxMeshReadback.release( _pDevice );
+        _state._passVisibility.release();
     }
 
     void FramePassRecorder::beginFrame( IRHICommandList& cmd, RenderGraphImportedResourceTable& table )
@@ -178,6 +179,7 @@ namespace sw
         _bGPUCullingActive = 0;
         _state._gpuMessages.poll();
         _state._vfxMeshReadback.poll();
+        _state._passVisibility.poll();
         // 이번 프레임의 출력 선택(`gpu.inspect` · `gpu.thread`)과 로그 예산 — 프레임의 기록보다 먼저 큐에 들어간다.
         const GPUPixelInspector* const pInspector = _state._pPixelInspector;
         _state._gpuMessages.updateControl( pInspector != nullptr ? pInspector->getSelection() : GPUMessageSelection{}, _state._settings._diagnostics._gpuMessageLogBudget );
@@ -351,6 +353,8 @@ namespace sw
             _state._particleRenderer.collectGPUMeshProbeSources( _listScratchMeshProbeSource );
             _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getIndirectArgsBuffer(),
                                                      isGPUCullingActive() );
+            // 주 시점이 배치마다 그린 수 — 다음 프레임들의 패스 고르기가 숨은 굴절 · 왜곡 패스를 뺀다(`FrameRenderer::prepareViewPassSceneState`).
+            _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber() );
         }
     }
 

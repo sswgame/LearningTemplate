@@ -48,13 +48,18 @@ namespace sw
             uint8 _bDistortionBatches{ SW_FALSE }; ///< 왜곡 배치가 있다(`GPUScene::hasDistortionBatches`) — 없으면 왜곡 누적 · 적용이 비활성이다
             uint8 _bVolumetricClouds{ SW_FALSE };  ///< 하늘에 볼륨 구름이 있다(품질이 켠 것, `SkyClouds::applyQuality`). 없으면 볼륨 구름 패스가 빠지고 출력 · 기록이 없다
             uint8 _bDecals{ SW_FALSE };            ///< 이번 프레임에 그릴 데칼이 있다(`FrameRenderState::_listFrameDecalDraw`) — 없으면 데칼 패스가 빠지고 DBuffer 출력이 없다
+            /// @brief 씬에 있지만 이 뷰 화면에 유지 프레임 동안 보이지 않은 배치 종류의 비트(`RenderPassVisibility`)입니다. 주 시점만 채운다(`PassVisibilityReadback::computeHiddenMask`).
+            ///        종류가 표의 칸(`RenderPassKindInfo::_requiredVisibleBatches`)인 패스가 빠지고, 굴절이 숨으면 반투명 패스가 장면 사본을 읽지 않는다.
+            uint8 _hiddenBatchMask{ 0 };
         };
 
         /** @brief `applyViewPassSelection` 이 이번 프레임에 바꾼 것입니다. 렌더 타깃 목록을 다시 싣고 메모리를 다시 보고할지 정할 때 씁니다. */
         struct PassSelectionResult
         {
-            uint8 _bTargetsRebound{ SW_FALSE }; ///< 꺼진 효과의 출력이 가리키는 곳이 바뀌었다(화면에 나가는 첨부 표시가 따라간다)
-            uint8 _bTargetsChanged{ SW_FALSE }; ///< 처음 도는 패스의 타깃을 만들었거나 오래 빠진 패스의 타깃을 놓았다
+            uint8  _bTargetsRebound{ SW_FALSE }; ///< 꺼진 효과의 출력이 가리키는 곳이 바뀌었다(화면에 나가는 첨부 표시가 따라간다)
+            uint8  _bTargetsChanged{ SW_FALSE }; ///< 처음 도는 패스의 타깃을 만들었거나 오래 빠진 패스의 타깃을 놓았다
+            uint32 _visibilitySkippedCount{ 0 }; ///< 숨은 배치 종류(`_hiddenBatchMask`) 때문에 빠진 패스 수 — 종류가 다 보였다면 돌았을 패스다
+            uint32 _unreadCulledCount{ 0 };      ///< 출력을 읽는 도는 패스가 없어 빠진 패스 수(숨은 종류가 없어도 빠졌을 패스)
         };
 
         FrameViewResources( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const RenderFrameSettings& frameSettings, FrameAutoExposure& autoExposure, FrameUpscale& upscale );
@@ -125,6 +130,7 @@ namespace sw
         FrameUpscale&              _upscale;
         TransientTextureLeases     _transientLeases;              ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
         vector<uint8>              _listScratchNeededAttachment;  ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
+        vector<uint8>              _listScratchNeededIfVisible;   ///< 같은 표를 숨은 배치 종류가 없다고 치고 센 것(빠진 패스의 까닭을 가른다)
         vector<hashed_string>      _listScratchWrittenAttachment; ///< 이번 프레임에 도는 패스가 쓰는 첨부 이름(겹치지 않는다, 뷰마다 다시 쓴다)
         vector<hashed_string>      _listScratchAgedAttachment;    ///< 쉰 프레임 수를 이번에 나아가게 한 첨부 이름(`ageAttachments`)
     };
