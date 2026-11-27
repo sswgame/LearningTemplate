@@ -4,7 +4,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Scene/SceneManager.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -19,13 +19,13 @@ namespace sw
 
     GameObjectHandle GameplayDebugTarget::getTarget()
     {
-        const DebugHUDRegistry* const pRegistry = game::findSubsystem<DebugHUDRegistry>();
+        const DebugHUDRegistrySubsystem* const pRegistry = game::findSubsystem<DebugHUDRegistrySubsystem>();
         return pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{}; // 엔진 서비스가 없는 실행(테스트)은 대상이 없다
     }
 
     void GameplayDebugTarget::setTarget( GameObjectHandle target )
     {
-        if ( DebugHUDRegistry* const pRegistry = game::findSubsystem<DebugHUDRegistry>() )
+        if ( DebugHUDRegistrySubsystem* const pRegistry = game::findSubsystem<DebugHUDRegistrySubsystem>() )
             pRegistry->setTarget( target );
     }
 

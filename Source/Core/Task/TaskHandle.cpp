@@ -4,8 +4,8 @@
 
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Task/TaskManager.h"
 #include "Core/Task/TaskNode.h"
+#include "Core/Task/TaskSubsystem.h"
 
 namespace sw
 {
@@ -209,7 +209,7 @@ namespace sw
 
     TaskHandle TaskHandle::then( const TaskDelegate& nextTaskDelegate, TaskThreadAffinity affinity )
     {
-        TaskManager* const pOwner = _pNode != nullptr ? _pNode->_pPool->getOwner() : nullptr;
+        TaskSubsystem* const pOwner = _pNode != nullptr ? _pNode->_pPool->getOwner() : nullptr;
         if ( pOwner == nullptr )
             return TaskHandle{};
 
@@ -244,7 +244,7 @@ namespace sw
 
     void TaskHandle::submit()
     {
-        TaskManager* const pOwner = _pNode != nullptr ? _pNode->_pPool->getOwner() : nullptr;
+        TaskSubsystem* const pOwner = _pNode != nullptr ? _pNode->_pPool->getOwner() : nullptr;
         if ( pOwner == nullptr )
             return;
         pOwner->submit( *this );

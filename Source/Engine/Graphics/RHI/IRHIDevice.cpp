@@ -32,7 +32,7 @@
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/EnumName.h"
 #include "Engine/Window/IRenderSurface.h"
 
@@ -717,7 +717,7 @@ namespace sw
             deviceDesc._bDRED            = switches->_bDRED;
             _bGPUBreadcrumbs             = switches->_bGPUBreadcrumbs ? SW_TRUE : SW_FALSE;
             // 패스 표 쪽(`GPUBreadcrumbs::registerPass`)도 같은 기동 값을 본다. 서비스 범위가 없는 실행은 표가 없어 표지를 남기지 않는다.
-            if ( GPUBreadcrumbLog* const pLog = engine::findSubsystem<GPUBreadcrumbLog>() )
+            if ( GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>() )
                 pLog->setEnabledAtDeviceCreation( switches->_bGPUBreadcrumbs );
             SW_LOG_INFO_ID( "RHI.DiagnosticSwitches",
                             "Graphics API validation layer: %#, DRED: %#, GPU breadcrumbs: %# (EngineConfig _rhi._validationLayer · _dred · _gpuBreadcrumbs, -rhi-validation · -rhi-dred · -rhi-breadcrumbs)",

@@ -28,7 +28,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/MemoryBudgetMonitor.h"
 
 namespace sw
@@ -210,10 +210,10 @@ namespace sw
 
     void FrameProfileSession::begin()
     {
-        _frameTarget            = gv_profileFrames > 0 ? static_cast<uint64>( gv_profileFrames ) : 0;
-        _secondsTarget          = gv_profileSeconds > 0 ? static_cast<int64>( gv_profileSeconds ) : 0;
-        _bActive                = SW_TRUE;
-        FrameProfiler& profiler = engine::getSubsystem<FrameProfiler>();
+        _frameTarget                     = gv_profileFrames > 0 ? static_cast<uint64>( gv_profileFrames ) : 0;
+        _secondsTarget                   = gv_profileSeconds > 0 ? static_cast<int64>( gv_profileSeconds ) : 0;
+        _bActive                         = SW_TRUE;
+        FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
         profiler.setEnabled( true );
         profiler.reset(); // 워밍업을 지금부터 센다
         // 배경 창의 상한(`gv_backgroundFrameRate`)이 측정을 흐리지 않게 한다 — 예전에는 엔진이 "프로파일 실행 중" 을 앱 루프에 따로 알렸다. 실행 인자가 고른 페이싱은 그대로 둔다.
@@ -243,8 +243,8 @@ namespace sw
 
     bool FrameProfileSession::advance()
     {
-        FrameProfiler& profiler = engine::getSubsystem<FrameProfiler>();
-        const uint64   frames   = profiler.getFrameCount();
+        FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+        const uint64            frames   = profiler.getFrameCount();
 
         // 워밍업(셰이더 컴파일·PSO 생성·트랜지언트 할당)이 첫 프레임들을 크게 부풀린다.
         // 그 구간을 통계에 섞으면 평균이 의미를 잃으므로 버리고 다시 센다.
@@ -319,7 +319,7 @@ namespace sw
         (void)_report.saveToFile( gv_profileReportPath.getPath() );
     }
 
-    void FrameProfileSession::fillReport( const FrameProfiler& profiler, uint64 frames, int64 elapsedMicro )
+    void FrameProfileSession::fillReport( const FrameProfilerSubsystem& profiler, uint64 frames, int64 elapsedMicro )
     {
         FrameProfileReport& report = _report;
         report                     = FrameProfileReport{};

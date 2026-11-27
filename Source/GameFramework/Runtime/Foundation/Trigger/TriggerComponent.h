@@ -81,7 +81,7 @@ namespace sw
 
     private:
         uint64 _appearedFrame{ 0 };     ///< 볼륨이 나타난(시작 · 다시 켜짐) 씬 프레임
-        uint64 _appearedStep{ 0 };      ///< 볼륨이 나타날 때의 물리 스텝 번호(`ScenePhysics::getStepCount`)
+        uint64 _appearedStep{ 0 };      ///< 볼륨이 나타날 때의 물리 스텝 번호(`ScenePhysicsSubsystem::getStepCount`)
         uint64 _watermarkFrame{ 0 };    ///< `_watermarkCurrent` 를 적은 씬 프레임(표본 길)
         uint64 _watermarkPrevious{ 0 }; ///< 창 하나 전에 적은 다음 오브젝트 id — 이보다 크거나 같은 id 는 그 뒤에 생겼다
         uint64 _watermarkCurrent{ 0 };  ///< 마지막에 적은 다음 오브젝트 id

@@ -1,6 +1,6 @@
 /**
  * @file UIScreenSwitch.h
- * @brief 개발 스위치(전역 변수)를 따라 화면을 열고 닫는 등록입니다. 화면 .cpp 가 `SW_UI_SCREEN_SWITCH` 한 줄로 스스로 등록하고, `UISystem::update` 는 등록을 순서대로 돌기만 합니다.
+ * @brief 개발 스위치(전역 변수)를 따라 화면을 열고 닫는 등록입니다. 화면 .cpp 가 `SW_UI_SCREEN_SWITCH` 한 줄로 스스로 등록하고, `UISubsystem::update` 는 등록을 순서대로 돌기만 합니다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
@@ -11,18 +11,18 @@
 
 namespace sw
 {
-    class UISystem;
+    class UISubsystem;
 
     /**
      * @brief 스위치 함수입니다. 이 스위치가 전에 연 화면 @p current(없으면 무효)를 받아 스위치 값에 맞게 열고 닫은 뒤, 지금 열려 있는 화면(없으면 무효)을 돌려줍니다.
-     * @details 같으면 아무것도 하지 않고 @p current 를 돌려준다. 게임 스레드의 `UISystem::update` 가 프레임마다 부른다.
+     * @details 같으면 아무것도 하지 않고 @p current 를 돌려준다. 게임 스레드의 `UISubsystem::update` 가 프레임마다 부른다.
      */
-    using UIScreenSwitchFunction = UIScreenHandle ( * )( UISystem& uiSystem, UIScreenHandle current );
+    using UIScreenSwitchFunction = UIScreenHandle ( * )( UISubsystem& uiSystem, UIScreenHandle current );
 
     /** @struct UIScreenSwitchRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct UIScreenSwitchRegistration
     {
-        const utf8*            _pName; ///< 스위치 이름(예: `UIDemo`). `UISystem` 이 연 화면을 이 이름으로 기억합니다.
+        const utf8*            _pName; ///< 스위치 이름(예: `UIDemo`). `UISubsystem` 이 연 화면을 이 이름으로 기억합니다.
         int32                  _order; ///< 도는 순서(작을수록 먼저). 같은 레이어의 화면은 먼저 연 것이 아래에 쌓입니다.
         UIScreenSwitchFunction _pFunction;
     };

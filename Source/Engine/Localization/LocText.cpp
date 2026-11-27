@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/ReflectionEditorMetadata.h"
 
@@ -69,7 +69,7 @@ namespace sw
                 outListField.push_back( body.substr( start ) );
             }
 
-            static void addArgument( const LocalizationManager* pLocalization, TextArgumentList& inoutArguments, string_view name, string_view value )
+            static void addArgument( const LocalizationSubsystem* pLocalization, TextArgumentList& inoutArguments, string_view name, string_view value )
             {
                 if ( value.empty() )
                     return;
@@ -98,7 +98,7 @@ namespace sw
                 inoutArguments.addText( name, kind == kArgumentKey ? LocalizedText::resolve( pLocalization, body ) : string( body ) );
             }
 
-            static string resolveMessage( const LocalizationManager* pLocalization, string_view text )
+            static string resolveMessage( const LocalizationSubsystem* pLocalization, string_view text )
             {
                 const utf8          kind = text[1];
                 vector<string_view> listField;
@@ -142,8 +142,8 @@ namespace sw
     {
         if ( engine::areEngineSubsystemsBound() == false )
             return pSourceText;
-        const LocalizationManager& localization = engine::getSubsystem<LocalizationManager>();
-        const utf8*                pFound       = localization.findStringByText( fullKey );
+        const LocalizationSubsystem& localization = engine::getSubsystem<LocalizationSubsystem>();
+        const utf8*                  pFound       = localization.findStringByText( fullKey );
         if ( pFound != nullptr )
             return pFound;
         localization.reportMissingKey( fullKey );
@@ -159,10 +159,10 @@ namespace sw
             (void)TextFormatter::format( pPattern != nullptr ? string_view( pPattern ) : string_view{}, arguments, CultureInfo{}, text );
             return text;
         }
-        return engine::getSubsystem<LocalizationManager>().formatText( pPattern != nullptr ? string_view( pPattern ) : string_view{}, arguments );
+        return engine::getSubsystem<LocalizationSubsystem>().formatText( pPattern != nullptr ? string_view( pPattern ) : string_view{}, arguments );
     }
 
-    string LocalizedText::resolve( const LocalizationManager* pLocalization, string_view text )
+    string LocalizedText::resolve( const LocalizationSubsystem* pLocalization, string_view text )
     {
         using Internal = LocTextInternal;
         if ( LocalizedMessage::isMessage( text ) )
@@ -173,7 +173,7 @@ namespace sw
 
     string LocalizedText::resolveNow( string_view text )
     {
-        return resolve( engine::areEngineSubsystemsBound() ? &engine::getSubsystem<LocalizationManager>() : nullptr, text );
+        return resolve( engine::areEngineSubsystemsBound() ? &engine::getSubsystem<LocalizationSubsystem>() : nullptr, text );
     }
 
     string LocalizedText::makeEnumKey( string_view enumName, string_view enumeratorName )

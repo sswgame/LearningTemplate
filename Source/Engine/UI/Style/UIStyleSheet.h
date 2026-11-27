@@ -86,7 +86,7 @@ namespace sw
 {
     /**
      * @struct SW_API UIStyleSheetAsset
-     * @brief 스타일 시트 하나입니다(`UIStyleSheetCache` 가 경로별로 나눠 줍니다).
+     * @brief 스타일 시트 하나입니다(`UIStyleSheetCacheSubsystem` 가 경로별로 나눠 줍니다).
      * @details 형식:
      *          ```xml
      *          <UIStyleSheet _schemaVersion="0">

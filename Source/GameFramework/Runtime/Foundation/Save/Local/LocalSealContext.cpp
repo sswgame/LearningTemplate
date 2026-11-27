@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"
 
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Memory/Memory.h"
@@ -47,9 +47,9 @@ namespace sw
                 LittleEndianUtil::writeUint64( pOut + 28, header._keyID );
             }
 
-            static CompressionCodecRegistry* findRegistry( const LocalSealContext& context )
+            static CompressionCodecRegistrySubsystem* findRegistry( const LocalSealContext& context )
             {
-                return context._pCodecRegistry != nullptr ? context._pCodecRegistry : CompressionCodecRegistry::getActive();
+                return context._pCodecRegistry != nullptr ? context._pCodecRegistry : CompressionCodecRegistrySubsystem::getActive();
             }
 
             /** @brief 장치 키에서 봉인 키 · 키 표시를 가릅니다. 보안 제공자나 키 제공자가 없으면 Invalid. */
@@ -85,8 +85,8 @@ namespace sw
                 outBytes.assign( pBody, pBody + bodySize );
                 if ( codec == 0 || bodySize == 0 )
                     return LocalStoreResult::Ok;
-                CompressionCodecRegistry* pRegistry = findRegistry( context );
-                ICompressionCodec*        pCodec    = pRegistry != nullptr ? pRegistry->getCodec( static_cast<CompressionCodecKind>( codec ) ) : nullptr;
+                CompressionCodecRegistrySubsystem* pRegistry = findRegistry( context );
+                ICompressionCodec*                 pCodec    = pRegistry != nullptr ? pRegistry->getCodec( static_cast<CompressionCodecKind>( codec ) ) : nullptr;
                 if ( pCodec == nullptr )
                     return LocalStoreResult::Invalid; // 등록되지 않은 코덱으로 쓰지 않는다(읽을 수 없는 슬롯이 된다)
                 vector<uint8> compressed( pCodec->compressBound( bodySize ) );
@@ -108,8 +108,8 @@ namespace sw
                     outBodyBytes.assign( pBody, pBody + bodySize );
                     return LocalStoreResult::Ok;
                 }
-                CompressionCodecRegistry* pRegistry = findRegistry( context );
-                ICompressionCodec*        pCodec    = pRegistry != nullptr ? pRegistry->getCodec( static_cast<CompressionCodecKind>( header._codec ) ) : nullptr;
+                CompressionCodecRegistrySubsystem* pRegistry = findRegistry( context );
+                ICompressionCodec*                 pCodec    = pRegistry != nullptr ? pRegistry->getCodec( static_cast<CompressionCodecKind>( header._codec ) ) : nullptr;
                 if ( pCodec == nullptr )
                     return LocalStoreResult::Corrupt; // 이 구성에 없는 코덱 — 다른 코덱으로 바꾸지 않는다
                 if ( header._originalSize > pCodec->decompressBound( bodySize ) )

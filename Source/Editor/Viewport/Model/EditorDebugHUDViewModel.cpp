@@ -10,7 +10,7 @@
 #include "Editor/Common/Workspace/Selection/EditorSelection.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw::editor
 {
@@ -36,7 +36,7 @@ namespace sw::editor
 
     void EditorDebugHUDViewModel::update( float32 deltaSeconds )
     {
-        if ( _registryRevision != editor::getSubsystem<DebugHUDRegistry>().getRevision() )
+        if ( _registryRevision != editor::getSubsystem<DebugHUDRegistrySubsystem>().getRevision() )
         {
             rebuildSlots();
             _refreshTimer = 0.0f;
@@ -58,7 +58,7 @@ namespace sw::editor
         // 기록(프레임 시간)은 섹션마다 따로 들므로, 남는 섹션의 쓰개는 그대로 옮긴다.
         vector<SectionSlot> listOld;
         listOld.swap( _listSlot );
-        for ( const DebugHUDSectionRegistration* pSection : editor::getSubsystem<DebugHUDRegistry>().getSections() )
+        for ( const DebugHUDSectionRegistration* pSection : editor::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
         {
             SectionSlot slot{ pSection, nullptr };
             for ( SectionSlot& old : listOld )
@@ -70,7 +70,7 @@ namespace sw::editor
                 slot._pWriter = make_unique<DebugHUDSectionWriter>( editor::EditorSceneIterationAccess::getKey() );
             _listSlot.push_back( std::move( slot ) );
         }
-        _registryRevision = editor::getSubsystem<DebugHUDRegistry>().getRevision();
+        _registryRevision = editor::getSubsystem<DebugHUDRegistrySubsystem>().getRevision();
     }
 
     void EditorDebugHUDViewModel::followSelection()
@@ -81,13 +81,13 @@ namespace sw::editor
         _followedSelectionRevision        = selection.getRevision();
         const GameObject* const pSelected = selection.getPrimaryObject();
         if ( pSelected != nullptr )
-            editor::getSubsystem<DebugHUDRegistry>().setTarget( pSelected->getHandle() );
+            editor::getSubsystem<DebugHUDRegistrySubsystem>().setTarget( pSelected->getHandle() );
     }
 
     void EditorDebugHUDViewModel::refresh()
     {
         followSelection();
-        const bool bProfilerOn       = editor::getSubsystem<FrameProfiler>().isEnabled();
+        const bool bProfilerOn       = editor::getSubsystem<FrameProfilerSubsystem>().isEnabled();
         _skippedProfilerSectionCount = 0;
         for ( SectionSlot& slot : _listSlot )
         {

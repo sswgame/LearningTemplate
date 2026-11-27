@@ -19,7 +19,7 @@
 #include "DevTools/Profiling/ProfilerTraceExport.h"
 
 #include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -29,7 +29,7 @@
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Scene/Scene.h"
@@ -433,7 +433,7 @@ namespace sw
                 inputs._report._cameraRotationDegrees = computeRotationDegrees( pCamera->getCameraForward() );
             }
         }
-        inputs._pFrameProfiler       = &engine::getSubsystem<FrameProfiler>();
+        inputs._pFrameProfiler       = &engine::getSubsystem<FrameProfilerSubsystem>();
         const InputReplay& recording = engine::getSubsystem<InputManager>().getSessionRecording();
         if ( recording.getFrameCount() > 0 )
         {

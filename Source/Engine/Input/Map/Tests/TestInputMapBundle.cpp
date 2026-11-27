@@ -5,7 +5,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -261,10 +261,10 @@ SW_TEST_CASE( InputMapBundleTest, RemovingAnOverrideBecomesARemove )
 SW_TEST_CASE( InputMapBundleTest, ExtensionsAreOrderedByID )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    InputMapExtensionRegistry registry;
-    const InputMapExtension   second{ "b.input", "common/input/kits/b.input.xml" };
-    const InputMapExtension   first{ "a.input", "common/input/kits/a.input.xml" };
-    const InputMapExtension   duplicate{ "a.input", "common/input/kits/other.input.xml" };
+    InputMapExtensionRegistrySubsystem registry;
+    const InputMapExtension            second{ "b.input", "common/input/kits/b.input.xml" };
+    const InputMapExtension            first{ "a.input", "common/input/kits/a.input.xml" };
+    const InputMapExtension            duplicate{ "a.input", "common/input/kits/other.input.xml" };
     SW_EXPECT_TRUE( registry.registerEntry( &second ) );
     SW_EXPECT_TRUE( registry.registerEntry( &first ) );
     SW_EXPECT_FALSE( registry.registerEntry( &duplicate ) );
@@ -316,7 +316,7 @@ SW_TEST_CASE( InputMapBundleTest, EveryGamePackBundleLoads )
     for ( const AbsolutePath& presetPath : listPreset )
     {
         GameConfig preset;
-        SW_REQUIRE_TRUE_MSG( ConfigManager::readConfigFile( preset, presetPath ) == ConfigReadResult::Loaded, presetPath.c_str() );
+        SW_REQUIRE_TRUE_MSG( ConfigSubsystem::readConfigFile( preset, presetPath ) == ConfigReadResult::Loaded, presetPath.c_str() );
         SW_EXPECT_TRUE_MSG( InputMapBundle::validatePack( preset._packRoot.get() ), presetPath.c_str() );
     }
 }

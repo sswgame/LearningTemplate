@@ -5,12 +5,12 @@
 #define SW_TEST_INTERNAL // 세션을 직접 세우느라 엔진 서비스(`AssetComposition`)를 찾는다
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
 #include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
@@ -162,8 +162,8 @@ namespace
 
         static ProcessGameState capture()
         {
-            sw::GameNetSession* const pNetSession = sw::game::findSubsystem<sw::GameNetSession>();
-            sw::InputManager* const   pInput      = sw::game::findSubsystem<sw::InputManager>();
+            sw::GameNetSessionSubsystem* const pNetSession = sw::game::findSubsystem<sw::GameNetSessionSubsystem>();
+            sw::InputManager* const            pInput      = sw::game::findSubsystem<sw::InputManager>();
             return ProcessGameState{ sw::game::findGameScope(), pNetSession != nullptr ? pNetSession->getConnectSecurity().findProvider() : nullptr,
                                      pInput != nullptr ? pInput->getInputMap().getActionNames().size() : 0u };
         }
@@ -302,16 +302,16 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
 {
     SW_EXPECT_LOG( "GameSaveSlots.LoadInNetSession" );
     SW_EXPECT_LOG( "GameSaveSlots.SaveSlotCouldNot2" ); // 세션이 닫힌 뒤의 불러오기는 없는 칸까지 간다
-    GameTimeScale timeScale;
+    GameTimeScaleSubsystem timeScale;
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
-    GameNetSession server{ engine::getSubsystem<AssetComposition>() };
-    GameNetSession session{ engine::getSubsystem<AssetComposition>() };
-    ServerConfig   config;
+    GameNetSessionSubsystem server{ engine::getSubsystem<AssetComposition>() };
+    GameNetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    ServerConfig            config;
     config._listenAddress = "127.0.0.1";
     config._gamePort      = 0; // 운영체제가 고른다
     GameNetSessionParams serverParams;
     SW_REQUIRE_TRUE( server.makeServerParams( config, serverParams ) );
-    SW_EXPECT_LOG( "GameNetSession.WireContentNotSet" );
+    SW_EXPECT_LOG( "GameNetSessionSubsystem.WireContentNotSet" );
     SW_EXPECT_FALSE( server.initialize( serverParams ) ); // 와이어 내용을 정하기 전에는 열리지 않는다
     server.setRunWireContent( GameNetWireContent{} );
     SubsystemScope testScope;
@@ -352,7 +352,7 @@ SW_TEST_CASE( GameInstanceTest, UpdateOrder )
 {
     vector<string>          order;
     RecordingDevPartFactory devFactory{ order };
-    GameTimeScale           timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
+    GameTimeScaleSubsystem  timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
     SubsystemScope testScope;
     SW_REQUIRE_TRUE( testScope.bind<IGameDevPartFactory>( &devFactory ) );

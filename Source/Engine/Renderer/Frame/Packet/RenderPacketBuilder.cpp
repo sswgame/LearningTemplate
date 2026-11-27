@@ -17,8 +17,8 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/GlyphCache.h"
-#include "Engine/UI/Screen/UIOffscreenScreens.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/Screen/UIOffscreenScreensSubsystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
 
@@ -35,7 +35,7 @@ namespace sw
 
     RenderPacketBuilder::~RenderPacketBuilder() = default;
 
-    void RenderPacketBuilder::initialize( IRHIDevice& device, TaskManager* pTaskManager )
+    void RenderPacketBuilder::initialize( IRHIDevice& device, TaskSubsystem* pTaskManager )
     {
         _scene.initialize( device );
         if ( _packetScratch == nullptr )
@@ -123,12 +123,12 @@ namespace sw
         _previews.populate( packet, views, sceneManager, _gpuUploadQueue.get() );
     }
 
-    void RenderPacketBuilder::resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISystem* pUISystem, const Scene* pActiveScene ) const
+    void RenderPacketBuilder::resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISubsystem* pUISystem, const Scene* pActiveScene ) const
     {
         _scene.resolveMarkerInstanceSlots( packet, pUISystem, pActiveScene );
     }
 
-    void RenderPacketBuilder::populateCanvas( RenderFramePacket& packet, bool bSceneMain, UISystem* pUISystem, FontSubsystem* pFontSubsystem, const RHI* pRHI )
+    void RenderPacketBuilder::populateCanvas( RenderFramePacket& packet, bool bSceneMain, UISubsystem* pUISystem, FontSubsystem* pFontSubsystem, const RHI* pRHI )
     {
         // 캔버스(화면 2D) — 런타임 UI 가 칠한 목록(내용 번호가 같으면 렌더러가 사각형을 다시 올리지 않는다), 등록된 겹치기는 그 위에.
         // 글리프 아틀라스의 새 구간은 칠한 것이 없어도 늘 넘긴다(렌더러의 거울이 게임 스레드의 페이지와 어긋나지 않게).
@@ -167,7 +167,7 @@ namespace sw
         if ( bUIReady )
         {
             engine::getSubsystem<UIWidgetComponentSubsystem>().appendWorldCanvases( packet._canvas._listTarget ); // 월드 공간 UI 의 렌더 텍스처
-            engine::getSubsystem<UIOffscreenScreens>().appendCanvases( packet._canvas._listTarget );              // 화면 스택 밖 화면(에디터 UI 미리보기)
+            engine::getSubsystem<UIOffscreenScreensSubsystem>().appendCanvases( packet._canvas._listTarget );     // 화면 스택 밖 화면(에디터 UI 미리보기)
         }
         // 개발 겹치기(디버그 드로우 · 테스트 그림 — 개발 도구가 `SW_CANVAS_OVERLAY` 로 등록한다)를 등록이 밝힌 층(주 출력 UI 위 · 개발 겹치기 층)에 칠한다. 등록이 없으면(배포본) 값도 만들지 않는다.
         // 글리프 캐시의 프레임 시계다(프로파일러 프레임 수는 꺼지면 늘 0 이라 래스터화 예산이 되살아나지 않는다). 캐시가 없으면 글리프를 그리지 않으므로 값이 쓰이지 않는다.

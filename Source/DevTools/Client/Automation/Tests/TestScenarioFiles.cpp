@@ -17,7 +17,7 @@ using namespace sw;
 // 실행 없이 모든 시나리오를 실행기의 읽기 · 단계 검사(`AutomationRunner::prepare` 앞부분)에 넣는다 — 엔진과 활성 게임의 자동화 폴더(하위 폴더 포함).
 SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )
 {
-    const IModuleLoader* const               pModuleLoader = engine::findSubsystem<IModuleLoader>(); // 선택: 호스트 없는 하니스에는 없다 — 모듈을 요구하는 시나리오는 이름 검사를 건너뛴다
+    const IModuleLoaderSubsystem* const      pModuleLoader = engine::findSubsystem<IModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스에는 없다 — 모듈을 요구하는 시나리오는 이름 검사를 건너뛴다
     StringBuilder<constant::buffer::kMax256> gameFolder;
     gameFolder.appendFormat( "game/%#/automation", StringUtil::toLower( GameSelection::getName().c_str() ) );
     SW_EXPECT_TRUE( test::validateScenarioFolder( "engine/automation", pModuleLoader ) );

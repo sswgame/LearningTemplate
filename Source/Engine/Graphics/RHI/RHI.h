@@ -109,7 +109,7 @@ namespace sw
         RHIBackend getCommittedBackend() const { return _committedRHIBackend; }
 
         // ------------------------------------------------------------------------------
-        // 2) 표시 이름, 플랫폼 기본, 셰이더 타깃 — 디바이스 생성은 서비스 `RHIBackendRegistry::createDevice` 가 맡는다(정적 창구를 두지 않는다)
+        // 2) 표시 이름, 플랫폼 기본, 셰이더 타깃 — 디바이스 생성은 서비스 `RHIBackendRegistrySubsystem::createDevice` 가 맡는다(정적 창구를 두지 않는다)
         // ------------------------------------------------------------------------------
 
         /** @brief 백엔드 열거형의 표시용 이름을 반환합니다. */

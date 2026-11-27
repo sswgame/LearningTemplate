@@ -68,12 +68,12 @@ namespace sw
         return FileUtil::readTextFile( FileUtil::toDiskPath( path ), outText );
     }
 
-    AsyncReadHandle DiskContentFileSource::readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle DiskContentFileSource::readFileAsync( AsyncFileIOSubsystem& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
         return io.readFile( path, priority, onComplete ); // 파일 열기는 백엔드 스레드가 한다
     }
 
-    AsyncReadHandle DiskContentFileSource::readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+    AsyncReadHandle DiskContentFileSource::readRangeAsync( AsyncFileIOSubsystem& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                                            const AsyncReadCompleteDelegate& onComplete ) const
     {
         return io.readRange( path, offset, size, priority, onComplete ); // 파일 열기는 백엔드 스레드가 한다
@@ -148,12 +148,12 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle MemoryContentFileSource::readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle MemoryContentFileSource::readFileAsync( AsyncFileIOSubsystem& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
-        return io.readRange( open( path ), 0, AsyncFileIO::kWholeFile, priority, onComplete );
+        return io.readRange( open( path ), 0, AsyncFileIOSubsystem::kWholeFile, priority, onComplete );
     }
 
-    AsyncReadHandle MemoryContentFileSource::readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+    AsyncReadHandle MemoryContentFileSource::readRangeAsync( AsyncFileIOSubsystem& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                                              const AsyncReadCompleteDelegate& onComplete ) const
     {
         return io.readRange( open( path ), offset, size, priority, onComplete ); // 메모리 핸들의 구간 복사

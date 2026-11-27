@@ -3,7 +3,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Combat/Weapon/Ballistics.h"
 
@@ -49,7 +49,7 @@ SW_TEST_CASE( BallisticsTest, SlowerShotCannotCatchAFleeingTarget )
 /** @brief [BallisticsTest] 포물선 해는 둘 다 목표 높이에 닿고, 힘이 모자라면 해가 없다 */
 SW_TEST_CASE( BallisticsTest, LaunchDirectionReachesTheTargetOnBothArcs )
 {
-    const float32 gravity = PhysicsSystem::getConfiguredGravityMagnitude();
+    const float32 gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
     SW_REQUIRE_TRUE( gravity > 0.0f );
     const float3  from{ 0.0f, 0.0f, 0.0f };
     const float3  to{ 0.0f, 2.0f, 30.0f };

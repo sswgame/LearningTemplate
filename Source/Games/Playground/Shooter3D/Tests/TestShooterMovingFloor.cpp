@@ -203,7 +203,7 @@ namespace
             for ( Side& side : _arrSide )
             {
                 side._manager.endPlay();
-                side._manager.getSubsystem<SceneNetLink>().unbind();
+                side._manager.getSubsystem<SceneNetLinkSubsystem>().unbind();
             }
         }
 
@@ -218,7 +218,7 @@ namespace
             link._pPeers  = &_cluster.getEndpoint( sideIndex );
             link._pRouter = &side._router;
             link._role    = sideIndex == 0 ? NetLinkRole::Server : NetLinkRole::Client;
-            SW_REQUIRE_TRUE( side._manager.getSubsystem<SceneNetLink>().bind( link, 0 ) );
+            SW_REQUIRE_TRUE( side._manager.getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) );
             if ( sideIndex != 0 )
             {
                 side._pDriver = RemoteControllerComponent::spawnForConnection( side._manager, hashed_string( "Driver" ), 0, *side._pPlayer->getComponent<PawnComponent>() );

@@ -27,11 +27,11 @@
  *   내려가 있으면 그 오브젝트를 떠서 조각의 떠 둔 상태에 합친다(쿠킹 내용만 든 조각은 들어온 엔티티 `_listArrivedNode` 에 두었다가 다음 짓기에서 같은 배치로 짓는다).
  *   주인 셀이 남고 옮길 셀이 반경 안인데 아직 오르지 않았으면 다음에 본다(사라졌다 나타나지 않게). 옮길 셀이 실패한 조각이면 주인 셀과 함께 떠 둔다.
  * - 어느 셀에도 들지 않은 런타임 스폰(늘 올라 있음 표시 `GameObject::_bAlwaysLoaded` 가 없고 자리가 있는 루트 — 레이어 묶음 · 파생 오브젝트 제외)은 반경 밖이면 그 자리 셀에 든다(유니티 Additive 씬의 "새 오브젝트는 활성 씬에").
- *   네트워크로 복제하는 스폰(`NetObjectTable` 생성 번호 — MMO 엔티티를 세운 오브젝트 등)은 넣지 않는다(존재는 서버가, 보임은 복제기 관심 영역이 정한다). 원점이 하나도 없으면 스폰을 넣지 않는다.
+ *   네트워크로 복제하는 스폰(`NetObjectTableSubsystem` 생성 번호 — MMO 엔티티를 세운 오브젝트 등)은 넣지 않는다(존재는 서버가, 보임은 복제기 관심 영역이 정한다). 원점이 하나도 없으면 스폰을 넣지 않는다.
  * 셀을 넘는 참조는 약한 참조다 — 갈라진 뒤 다시 지으면 빈 핸들로 이어진다(배치 규칙).
  *
  * [바닥 없는 물리] 자리 셀에 있거나 경계가 그 자리를 덮는 문서의 조각(켜진 레이어)이 올라 있지 않으면 바닥이 없다(`isFloorMissing` — 바닥이 될 정적 바디가 그 조각에 있을 수 있다).
- * 물리(`ScenePhysics`, 층이 위)가 프레임마다 이것을 물어 동적 강체 · 캐릭터 컨트롤러를 시뮬레이션에서 빼고, 셀이 오르면 풀어 지금 트랜스폼에서 바디를 다시 만든다.
+ * 물리(`ScenePhysicsSubsystem`, 층이 위)가 프레임마다 이것을 물어 동적 강체 · 캐릭터 컨트롤러를 시뮬레이션에서 빼고, 셀이 오르면 풀어 지금 트랜스폼에서 바디를 다시 만든다.
  * 문서의 조각이 없는 셀(늘 올라 있는 지형만)은 바닥이 있다고 본다.
  *
  * [세이브] 떠 둔 상태는 목적 `Snapshot` 이다(런타임 칸까지 — `Scene::captureCellNodes`). 세이브 봉투(`GameStateSnapshot`)는 셀이 든 오브젝트를 씬 섹션에서 빼고(`isCellObject`)
@@ -69,7 +69,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
@@ -185,12 +185,12 @@ namespace sw
         void releaseObject( uint64 objectID );
         /**
          * @brief 월드 자리 @p position 의 셀에 있거나 경계가 그 자리를 덮는 문서의 조각(켜진 레이어)이 올라 있지 않으면 true 입니다 — 바닥이 없다(읽는 중 · 짓는 중 포함, 실패한 조각 제외).
-         * @details 물리(`ScenePhysics`)가 동적 바디를 쥘지 묻는다. 스트리밍하지 않으면 false 입니다.
+         * @details 물리(`ScenePhysicsSubsystem`)가 동적 바디를 쥘지 묻는다. 스트리밍하지 않으면 false 입니다.
          */
         bool isFloorMissing( const float3& position ) const;
         /**
          * @brief `isFloorMissing` 의 답이 바뀔 수 있을 때마다 바뀌는 번호입니다 — 조각이 오르내리거나 실패하고, 켜진 레이어가 바뀌고, 조각을 다시 짓는다.
-         * @details 번호가 그대로면 움직이지 않은 자리의 답도 그대로다 — 물리(`ScenePhysics`)가 움직인 것만 다시 묻는다. 스트리밍하지 않으면 쓰지 않는다.
+         * @details 번호가 그대로면 움직이지 않은 자리의 답도 그대로다 — 물리(`ScenePhysicsSubsystem`)가 움직인 것만 다시 묻는다. 스트리밍하지 않으면 쓰지 않는다.
          */
         uint64 getFloorSerial() const;
 
@@ -212,7 +212,7 @@ namespace sw
         bool isCellStreamingCompleted( const StreamingCellCoord& cell ) const;
         /** @brief 받은 격자입니다. `isStreaming` 이 false 이면 쓰지 않습니다. */
         const StreamingCellGrid& getGrid() const { return _grid; }
-        /** @brief 지금 원점 목록입니다(바깥 원점 또는 카메라 원점 하나, 절대 좌표). 같은 반경으로 따라 올리는 것(내비메시 타일 — `SceneNavigation`)도 이것을 본다. */
+        /** @brief 지금 원점 목록입니다(바깥 원점 또는 카메라 원점 하나, 절대 좌표). 같은 반경으로 따라 올리는 것(내비메시 타일 — `SceneNavigationSubsystem`)도 이것을 본다. */
         span<const StreamingSource> getActiveSources() const;
         /** @brief 이 거리 안에 닿는 것을 올립니다(월드 설정의 로딩 반경). `isStreaming` 이 false 이면 쓰지 않습니다. */
         float32 getLoadingRadius() const { return _settings._cellGrid._loadingRadius; }
@@ -225,7 +225,7 @@ namespace sw
 
         /**
          * @brief 씬의 로컬 자리 @p position 의 스트리밍 우선순위입니다 — 그 자리 셀을 반경으로 덮는 원점 가운데 가장 급한 것(셀 읽기 차례와 같은 값)이고, 덮는 원점이 없으면 `Lowest` 입니다.
-         * @details 텍스처 밉 스트리밍(`TextureStreamingSystem`)이 메시 자리로 묻는다. 스트리밍하지 않으면 모두 `Normal` 입니다. 읽기만 하므로 원점을 바꾸지 않는 단계의 워커에서 불러도 된다.
+         * @details 텍스처 밉 스트리밍(`TextureStreamingSubsystem`)이 메시 자리로 묻는다. 스트리밍하지 않으면 모두 `Normal` 입니다. 읽기만 하므로 원점을 바꾸지 않는 단계의 워커에서 불러도 된다.
          */
         StreamingSourcePriority computePriorityAt( const float3& position ) const;
 

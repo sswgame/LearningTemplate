@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/string_splitter.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -21,7 +21,7 @@ namespace sw::editor
     {
         /**
          * @brief `PROPERTY( Required )` 칸이 json 최상위 키로 모두 있으면 true 입니다. 빠진 칸마다 키 이름과 함께 오류를 남깁니다.
-         * @details 엄격한 JSON 읽기(`ConfigManager::readConfigJSON`)는 모르는 키만 막고 빠진 키는 멤버 초기값으로 둔다. 이 타입의 필수 칸은 초기값이
+         * @details 엄격한 JSON 읽기(`ConfigSubsystem::readConfigJSON`)는 모르는 키만 막고 빠진 키는 멤버 초기값으로 둔다. 이 타입의 필수 칸은 초기값이
          *          형식일 뿐이라(빈 글꼴 목록 · 0 색) 빠진 채로 서면 조용히 틀린 값으로 돈다.
          */
         [[nodiscard]] bool hasEveryRequiredKey( string_view jsonText, const utf8* pSourceLabel )
@@ -74,7 +74,7 @@ namespace sw::editor
 
         // 따로 읽고 성공할 때만 덮는다 — 틀린 파일의 앞부분 값이 섞이면 무엇이 맞는 값인지 아무도 모른다. 두 검사는 오류를 모두 남기도록 둘 다 돈다.
         EditorToolDefaults loaded{};
-        const bool         bRead     = ConfigManager::readConfigJSON( loaded, jsonText, absPath.c_str() );
+        const bool         bRead     = ConfigSubsystem::readConfigJSON( loaded, jsonText, absPath.c_str() );
         const bool         bComplete = hasEveryRequiredKey( jsonText, absPath.c_str() );
         if ( bRead == false || bComplete == false )
             return false;

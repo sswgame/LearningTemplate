@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    class UISystem;
+    class UISubsystem;
 
     /**
      * @class ShopScreen
@@ -46,7 +46,7 @@ namespace sw
         ~ShopScreen() override;
 
         /** @brief 문서 @p documentPath 로 화면을 열고 공급자 @p provider 를 겁니다. 문서를 열지 못하면 무효 핸들입니다. */
-        [[nodiscard]] static UIScreenHandle open( UISystem& ui, string_view documentPath, IShopPurchaseProvider& provider );
+        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, IShopPurchaseProvider& provider );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         /** @brief 공급자의 갱신 번호가 바뀌었으면 줄과 잔액을 다시 만듭니다. */
@@ -61,9 +61,9 @@ namespace sw
 
     private:
         /** @brief 확인 대화 상자의 답입니다. 확인이면 공급자에 구매를 맡깁니다. */
-        static void onConfirmed( UISystem& ui, UIScreenHandle shop, uint32 offerIndex, ConfirmDialogResult result );
+        static void onConfirmed( UISubsystem& ui, UIScreenHandle shop, uint32 offerIndex, ConfirmDialogResult result );
         /** @brief 공급자의 구매 답입니다. 화면이 남아 있으면 결과를 보입니다. */
-        static void onPurchased( UISystem& ui, UIScreenHandle shop, const ShopPurchaseReceipt& receipt );
+        static void onPurchased( UISubsystem& ui, UIScreenHandle shop, const ShopPurchaseReceipt& receipt );
         /** @brief 공급자가 먼저 사라졌습니다(`IShopPurchaseProvider::bindScreen`) — 공급자를 놓고 화면을 닫습니다. */
         void          onProviderReleased();
         void          applyReceipt( const ShopPurchaseReceipt& receipt );

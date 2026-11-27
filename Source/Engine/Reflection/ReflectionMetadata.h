@@ -20,7 +20,7 @@ namespace sw
     struct PropertyEditorMetadata;
     struct TypeEditorMetadata;
 
-    /// @brief `REFLECT()` 를 붙인 클래스와 구조체의 메타데이터입니다. 에디터 메타데이터를 가리키는 칸과 생성기가 모은 재정의 특성을 담습니다(틱 레인은 생성된 `SW_REGISTER_TICK_TYPE` 줄이 `TickBatchRegistry` 에 싣는다).
+    /// @brief `REFLECT()` 를 붙인 클래스와 구조체의 메타데이터입니다. 에디터 메타데이터를 가리키는 칸과 생성기가 모은 재정의 특성을 담습니다(틱 레인은 생성된 `SW_REGISTER_TICK_TYPE` 줄이 `TickBatchRegistrySubsystem` 에 싣는다).
     struct SW_API TypeMetadata
     {
         /** @brief 에디터 메타데이터(`ReflectionEditorMetadata.h`)입니다. 타입을 등록할 때 `TypeRegistry` 가 붙이고, 없으면(배포 · 적은 것 없음) nullptr 입니다. 읽기는 `getEditor` 로. */

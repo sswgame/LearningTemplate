@@ -10,7 +10,7 @@
 
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw::editor
 {
@@ -45,7 +45,7 @@ namespace sw::editor
     {
     }
 
-    const utf8* ProfilerTimelineViewModel::findSlotName( const FrameProfiler* pProfiler, const vector<string>* pLoadedSlotName, uint32 slot )
+    const utf8* ProfilerTimelineViewModel::findSlotName( const FrameProfilerSubsystem* pProfiler, const vector<string>* pLoadedSlotName, uint32 slot )
     {
         if ( slot >= kLoadedSlotBase )
         {
@@ -61,7 +61,7 @@ namespace sw::editor
         _bTimelineZoomed = SW_FALSE;
     }
 
-    void ProfilerTimelineViewModel::toggleRecording( FrameProfiler& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view )
+    void ProfilerTimelineViewModel::toggleRecording( FrameProfilerSubsystem& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view )
     {
         ProfilerTimeline& timeline   = profiler.getTimeline();
         const bool        bRecording = timeline.isRecording();
@@ -151,7 +151,7 @@ namespace sw::editor
     }
 
 #if !defined( SW_SHIPPING )
-    void ProfilerTimelineViewModel::saveTrace( const FrameProfiler& profiler ) const
+    void ProfilerTimelineViewModel::saveTrace( const FrameProfilerSubsystem& profiler ) const
     {
         AbsolutePath savedPath;
         string       reply;

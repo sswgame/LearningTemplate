@@ -10,7 +10,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Collision/SweepHit.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -70,7 +70,7 @@ namespace sw
             return false;
         // 프리셋이 적은 레이어(보통 세상의 막는 것)만 — 래그돌 뼈 · 파편 · 캐릭터 캡슐에 암이 걸리지 않게 한다. 물리 설정이 없는 씬은 레이어가 없어 모두 본다.
         uint32                 layerMask = MathUtil::kMaxUInt32;
-        const PhysicsSettings* pSettings = _manager.getSubsystem<sw::ScenePhysics>().findSettings();
+        const PhysicsSettings* pSettings = _manager.getSubsystem<sw::ScenePhysicsSubsystem>().findSettings();
         if ( pSettings != nullptr )
         {
             layerMask = 0;

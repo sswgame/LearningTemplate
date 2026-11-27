@@ -8,7 +8,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/PseudoLocalizer.h"
 #include "Engine/Localization/Tests/LocalizationTestUtil.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -92,7 +92,7 @@ SW_TEST_CASE( PseudoLocalizerTest, MirroredModeWrapsWithRightToLeftOverride )
  */
 SW_TEST_CASE( PseudoLocalizerTest, FontFallbackComesFromCultureData )
 {
-    sw::LocalizationManager loc;
+    sw::LocalizationSubsystem loc;
     SW_REQUIRE_TRUE( loc.loadCultureTable( sw::AssetID{ "engine/localization/engine.cultures.xml" } ) );
     const sw::vector<sw::string> listKorean = loc.getFontFallback( "ko-KR" );
     SW_REQUIRE_TRUE( listKorean.empty() == false );
@@ -136,7 +136,7 @@ SW_TEST_CASE( PseudoLocalizerTest, PseudoCultureIsSelectableAtRuntime )
     const sw::AbsolutePath              folder = domain.getFolder();
     LocalizationTestUtil::writeSourceTable( folder, "en", R"("menu.start": { "source": "Start" }, "menu.items": { "source": "{n, plural, one {# item} other {# items}}" })" );
 
-    sw::LocalizationManager loc;
+    sw::LocalizationSubsystem loc;
     SW_REQUIRE_TRUE( LocalizationTestUtil::loadEngineCultures( loc ) );
     SW_REQUIRE_TRUE( loc.mountProject( sw::test::ScopedScratchDomain::toID( LocalizationTestUtil::writeProject( folder, "en", "[]" ) ), sw::LocalizationScope::Game ) );
 

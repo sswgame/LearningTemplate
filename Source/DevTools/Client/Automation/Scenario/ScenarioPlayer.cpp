@@ -8,7 +8,7 @@
 
 #include "Engine/Automation/AutomationRuntime.h"
 #include "Engine/EngineHooks.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputManager.h"
 
@@ -44,7 +44,7 @@ namespace sw
         _options = options;
         _path    = scenarioPath;
         if ( options._bFixedDelta )
-            _previousFixedDelta = engine::getSubsystem<DeterministicRun>().getPolicy()._fixedFrameDelta;
+            _previousFixedDelta = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta;
         startRunner();
         SW_LOG_INFO_ID( "ScenarioPlayer.Playing", "[Scenario] playing %#%#%#", scenarioPath.c_str(), options._bLoop ? " (loop)" : "", options._bStopOnHumanInput ? " (stops on input)" : "" );
         return true;
@@ -61,9 +61,9 @@ namespace sw
 
     void ScenarioPlayer::setFixedFrameDelta( float32 fixedFrameDelta )
     {
-        DeterministicRun&      run    = engine::getSubsystem<DeterministicRun>();
-        DeterministicRunPolicy policy = run.getPolicy();
-        policy._fixedFrameDelta       = fixedFrameDelta;
+        DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
+        DeterministicRunPolicy     policy = run.getPolicy();
+        policy._fixedFrameDelta           = fixedFrameDelta;
         run.setPolicy( policy );
     }
 

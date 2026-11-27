@@ -100,7 +100,7 @@ namespace sw
             static JPH::Factory*  s_pFactory;
             static JoltJobSystem* s_pJobSystem;
             /**
-             * @brief 백엔드가 올라와 있는지입니다. 지연 초기화 플래그가 아니라 수명 상태이고, `initialize` · `shutdown` 은 소유자(`PhysicsSystem`)가 한 스레드에서
+             * @brief 백엔드가 올라와 있는지입니다. 지연 초기화 플래그가 아니라 수명 상태이고, `initialize` · `shutdown` 은 소유자(`PhysicsSubsystem`)가 한 스레드에서
              *        부른다. 읽는 쪽(`createScene3D`)은 다른 스레드일 수 있어 원자 값으로 둔다.
              */
             static atomic<bool> s_bInitialized;
@@ -164,7 +164,7 @@ namespace sw
     {
         if ( JoltPhysicsBackendInternal::s_bInitialized.load() == false )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsBackend.CreateSceneJoltBackendNot", "createScene: the Jolt backend is not initialized (PhysicsSystem::initialize)" );
+            SW_LOG_ERROR_ID( "JoltPhysicsBackend.CreateSceneJoltBackendNot", "createScene: the Jolt backend is not initialized (PhysicsSubsystem::initialize)" );
             return nullptr;
         }
         return make_unique<JoltPhysicsScene>( settings, JoltPhysicsBackendInternal::s_pJobSystem );

@@ -17,7 +17,7 @@ namespace sw
     struct RHITransferTicket
     {
         uint64 _serial{ 0 };           ///< 0 이면 무효
-        uint32 _deviceGeneration{ 0 }; ///< 발급한 장치의 세대(`RHIBackendRegistry::createDevice` 가 붙인다). 장치가 바뀐 뒤의 옛 티켓을 가려낸다.
+        uint32 _deviceGeneration{ 0 }; ///< 발급한 장치의 세대(`RHIBackendRegistrySubsystem::createDevice` 가 붙인다). 장치가 바뀐 뒤의 옛 티켓을 가려낸다.
 
         /** @brief 제출이 받아들여져 발급된 티켓이면 true 입니다. */
         [[nodiscard]] constexpr bool isValid() const noexcept { return _serial != 0; }
@@ -43,7 +43,7 @@ namespace sw
 
         /**
          * @brief 받아들인 제출을 만듭니다. 시리얼 0 은 무효 티켓이라 받아들였다고 할 수 없다 — 백엔드가 0 을 넘기면 Debug 에서 단언이 걸린다.
-         * @param deviceGeneration 발급한 장치의 세대입니다(`RHIBackendRegistry::createDevice` 가 붙인 값, 0 이 아니다).
+         * @param deviceGeneration 발급한 장치의 세대입니다(`RHIBackendRegistrySubsystem::createDevice` 가 붙인 값, 0 이 아니다).
          */
         [[nodiscard]] static RHITransferSubmit accepted( uint64 serial, uint32 deviceGeneration ) noexcept
         {

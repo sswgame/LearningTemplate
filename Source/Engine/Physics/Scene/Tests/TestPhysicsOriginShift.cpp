@@ -10,7 +10,7 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsDesc.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Scene/Scene.h"
 
 using namespace sw;
@@ -19,7 +19,7 @@ using namespace sw;
 SW_TEST_CASE( PhysicsOriginShiftTest, BodiesWithoutComponentsMoveWithTheOrigin )
 {
     Scene            scene{ "Shift" };
-    IPhysicsScene3D* pScene = scene.getObjectManager()->getSubsystem<ScenePhysics>().getScene3D();
+    IPhysicsScene3D* pScene = scene.getObjectManager()->getSubsystem<ScenePhysicsSubsystem>().getScene3D();
     SW_REQUIRE_NOT_NULL( pScene );
     PhysicsShapeDesc3D box;
     box._type        = PhysicsShapeType3D::Box;

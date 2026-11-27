@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/ContentFileSource.h"
 #include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestFramework.h"
@@ -14,7 +14,7 @@ namespace
         static vector<uint8> toBytes( string_view text ) { return vector<uint8>( text.begin(), text.end() ); }
 
         /** @brief @p source 의 @p path 를 통째로 읽은 것과 구간 [@p offset, @p offset + @p size) 를 읽은 것이 같은 바이트인지 봅니다. */
-        static void expectRangeMatchesWholeRead( AsyncFileIO& io, const IContentFileSource& source, string_view path, uint64 offset, uint64 size )
+        static void expectRangeMatchesWholeRead( AsyncFileIOSubsystem& io, const IContentFileSource& source, string_view path, uint64 offset, uint64 size )
         {
             vector<uint8>   whole;
             AsyncReadHandle wholeRead = source.readFileAsync( io, path, AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&whole]( AsyncReadResult& result )
@@ -84,8 +84,8 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
 {
     for ( const AsyncIOBackendKind kind : { AsyncIOBackendKind::Auto, AsyncIOBackendKind::ThreadPool } )
     {
-        AsyncFileIO       io;
-        AsyncFileIOConfig settings;
+        AsyncFileIOSubsystem io;
+        AsyncFileIOConfig    settings;
         settings._backendKind = kind;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
@@ -125,7 +125,7 @@ SW_TEST_CASE( ContentFileSourceTest, BindReplacesTheCurrentSource )
 /** @brief [ContentFileSourceTest] 메모리 · 디스크 소스의 구간 읽기가 통째 읽기의 같은 자리와 바이트까지 같고, 끝을 넘으면 `OutOfRange` 다(밉 범위 읽기 — MR-1). */
 SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
 {
-    AsyncFileIO io;
+    AsyncFileIOSubsystem io;
     SW_REQUIRE_TRUE( io.initialize( AsyncFileIOConfig{} ) );
 
     const MemoryContentFileSource memory = Util::makeSource();

@@ -297,15 +297,15 @@ namespace sw
         float32 weight = 1.0f;
         if ( _easeInFrames > 0 )
         {
-            BlendCurveDef spec{};
-            spec._curve = _easeInCurve;
-            weight *= evaluateBlendWeight( spec, ( frame - static_cast<float32>( _start ) ) / static_cast<float32>( _easeInFrames ) );
+            BlendCurveDef curveDef{};
+            curveDef._curve = _easeInCurve;
+            weight *= evaluateBlendWeight( curveDef, ( frame - static_cast<float32>( _start ) ) / static_cast<float32>( _easeInFrames ) );
         }
         if ( _easeOutFrames > 0 )
         {
-            BlendCurveDef spec{};
-            spec._curve = _easeOutCurve;
-            weight *= evaluateBlendWeight( spec, ( static_cast<float32>( _end ) - frame ) / static_cast<float32>( _easeOutFrames ) );
+            BlendCurveDef curveDef{};
+            curveDef._curve = _easeOutCurve;
+            weight *= evaluateBlendWeight( curveDef, ( static_cast<float32>( _end ) - frame ) / static_cast<float32>( _easeOutFrames ) );
         }
         return weight;
     }

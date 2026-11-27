@@ -10,14 +10,14 @@
 
 namespace sw
 {
-    // `SW_REGISTER_EVENT_ID` 가 `friend class sw::EventDispatcher` 를 적는다. 한정된 이름의 friend 선언은 첫 선언이 될 수
+    // `SW_REGISTER_EVENT_ID` 가 `friend class sw::EventDispatcherSubsystem` 를 적는다. 한정된 이름의 friend 선언은 첫 선언이 될 수
     // 없으므로 여기서 미리 선언해 둔다.
-    class EventDispatcher;
+    class EventDispatcherSubsystem;
 
     // ------------------------------------------------------------------------------
     // 1) EventTypeID — 엔진 예약은 1..255, 게임플레이는 문자열 해시(256 이상)
     // ------------------------------------------------------------------------------
-    /** @brief EventDispatcher 의 키로 쓰는 이벤트 타입 식별자입니다. */
+    /** @brief EventDispatcherSubsystem 의 키로 쓰는 이벤트 타입 식별자입니다. */
     using EventTypeID = uint32;
 
     // 엔진 예약 구간(1..255, 0 은 무효)에는 지금 이벤트가 없다. 창 이벤트 셋은 발행하는 곳이 없어 지웠다 — 창의 최소화 · 포커스는
@@ -44,7 +44,7 @@ namespace sw
  * @warning 이 매크로 뒤는 `private:` 입니다. 멤버를 더하려면 매크로 위에 적으십시오. 아래에 적으면 조용히
  *          private 이 됩니다(`struct` 라서 기본이 public 인 것과 어긋납니다).
  * @details 이름을 모두 `sw::` 로 한정합니다 — `namespace sw` 밖에서도 쓸 수 있게. 한정하지 않으면 `EventTypeID` 를 찾지 못하고,
- *          `friend class EventDispatcher` 는 전역에 새 클래스를 선언해 버려 진짜 디스패처가 `kType` 에 닿지 못합니다.
+ *          `friend class EventDispatcherSubsystem` 는 전역에 새 클래스를 선언해 버려 진짜 디스패처가 `kType` 에 닿지 못합니다.
  */
 #define SW_REGISTER_EVENT_ID( eventTypeID )                   \
     sw::EventTypeID getEventType() const override             \
@@ -54,7 +54,7 @@ namespace sw
                                                               \
 private:                                                      \
     static constexpr sw::EventTypeID kType = ( eventTypeID ); \
-    friend class sw::EventDispatcher
+    friend class sw::EventDispatcherSubsystem
 
 /** @brief 타입 이름 문자열의 해시로 게임플레이 이벤트를 등록합니다. */
 #define SW_DECLARE_GAMEPLAY_EVENT( TypeName ) SW_REGISTER_EVENT_ID( sw::eventTypeIDFromString( #TypeName ) )

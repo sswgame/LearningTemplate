@@ -15,7 +15,7 @@
 #include "Editor/Common/Workspace/View/EditorRenderViews.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include <imgui.h>
 #include <implot.h>

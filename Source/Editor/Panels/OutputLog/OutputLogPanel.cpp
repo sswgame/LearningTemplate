@@ -30,7 +30,7 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Localization/LocText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -518,7 +518,7 @@ namespace sw::editor
         }
         // 줄마다 되풀이되는 머리는 줄인다: 날짜는 빼고 시각만, 수준은 Info 가 아닐 때만 적는다 — 언리얼 Output Log 의 "Category: Warning: …" 처럼
         // 눈이 메시지에 먼저 닿는다. 날짜 · 수준을 포함한 전체 줄은 복사(Copy)와 로그 파일에 그대로 남는다.
-        const string_view timeStamp{ entry._timeStamp };
+        const string_view timeStamp{ entry._timeText };
         const size_t      dateEnd = timeStamp.rfind( ' ' );
         const string      timeOfDay( dateEnd == string_view::npos ? timeStamp : timeStamp.substr( dateEnd + 1 ) );
         ImGui::TextDisabled( "%s", timeOfDay.c_str() );

@@ -12,7 +12,7 @@
 #include "Engine/Physics/Collision/PhysicsQuery.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -241,7 +241,7 @@ SW_TEST_CASE( LightProbeBakerTest, StaticCollidersOccludeTheEnclosedProbeBeforeP
     spawnBox( "WallNorth", sw::float3{ 5.0f, 1.0f, 1.1f }, sw::float3{ 1.2f, 1.2f, 0.1f }, kStatic );
     spawnBox( "Crate", sw::float3{ -5.0f, 3.0f, 0.0f }, sw::float3{ 1.0f, 0.1f, 1.0f }, sw::PhysicsBodyType::Dynamic );
     manager.flushSceneTransforms();
-    sw::ScenePhysics& scenePhysics = manager.getSubsystem<sw::ScenePhysics>();
+    sw::ScenePhysicsSubsystem& scenePhysics = manager.getSubsystem<sw::ScenePhysicsSubsystem>();
     SW_EXPECT_NULL( scenePhysics.findScene3D() ); // 편집 중에는 플레이 물리 씬이 없다
     const sw::unique_ptr<sw::IPhysicsScene3D> pOccluders = scenePhysics.createStaticScene3D();
     SW_REQUIRE_NOT_NULL( pOccluders.get() );

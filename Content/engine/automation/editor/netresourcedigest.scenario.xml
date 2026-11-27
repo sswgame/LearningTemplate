@@ -7,7 +7,7 @@
   1. 붙은 뒤 서버와 클라이언트는 같은 태그로 같은 표를 읽어 해시가 같다. 끊기지 않는다(유예보다 오래 기다린 뒤에도 붙어 있다).
   2. 클라이언트만 데이터 레이어 Night 를 켠다(netplay.command client1). 클라이언트가 표를 다시 읽고 바뀐 해시를 보낸다.
      서버는 유예(gv_netAssetDigestGraceSeconds, 기본 5 초) 뒤에도 다르면 그 연결을 끊고 Net.AssetDigestMismatch 를 남긴다.
-  3. 클라이언트는 서버를 잃었다고 남기고(GameNetSession.NetSessionLostServer) 붙은 수 감시 값이 0 이 된다.
+  3. 클라이언트는 서버를 잃었다고 남기고(GameNetSessionSubsystem.NetSessionLostServer) 붙은 수 감시 값이 0 이 된다.
   자식의 오류 줄은 에디터 로그에 경고로 옮겨진다(EditorNetPlaySession) — 아래 ExpectLog 가 그 줄을 센다.
   실행: App -EnableEditor -scenario=engine/automation/editor/netresourcedigest.scenario.xml -unattended
 -->
@@ -27,7 +27,7 @@
 	<DevCommand line="netplay.command client1 scene.layer Night on"/>
 	<WaitUntil watch="Editor.NetPlayConnectedClients" equals="0" timeoutWallSeconds="30"/>
 	<ExpectLog id="Net.AssetDigestMismatch" contains="composed" atLeast="1"/>
-	<ExpectLog id="GameNetSession.NetSessionLostServer" atLeast="1"/>
+	<ExpectLog id="GameNetSessionSubsystem.NetSessionLostServer" atLeast="1"/>
 	<!-- 끊긴 클라이언트의 게임(Playground 허브 흐름)이 서버를 잃었다고 남긴다 - 서버가 내보낸 것(Remote)이라 다시 붙지 않는다 -->
 	<ExpectLog id="Playground.HubLost" atLeast="1"/>
 	<DevCommand line="netplay.stop"/>

@@ -120,7 +120,7 @@ namespace sw
             _ringFd = LinuxAsyncFileIOBackendInternal::setupRing( entryCount, params );
             if ( _ringFd < 0 )
             {
-                SW_LOG_INFO_ID( "AsyncFileIO.IoUringNotAvailable", "io_uring is not available (errno %#) — using the thread-pool backend", errno );
+                SW_LOG_INFO_ID( "AsyncFileIOSubsystem.IoUringNotAvailable", "io_uring is not available (errno %#) — using the thread-pool backend", errno );
                 _ringFd = -1;
                 return false;
             }
@@ -143,7 +143,7 @@ namespace sw
             if ( _pSqRing == MAP_FAILED )
             {
                 _pSqRing = nullptr;
-                SW_LOG_WARNING_ID( "AsyncFileIO.IoUringRingMmap", "io_uring ring mmap failed (errno %#) — using the thread-pool backend", errno );
+                SW_LOG_WARNING_ID( "AsyncFileIOSubsystem.IoUringRingMmap", "io_uring ring mmap failed (errno %#) — using the thread-pool backend", errno );
                 releaseRing();
                 return false;
             }
@@ -157,7 +157,7 @@ namespace sw
                 if ( _pCqRing == MAP_FAILED )
                 {
                     _pCqRing = nullptr;
-                    SW_LOG_WARNING_ID( "AsyncFileIO.IoUringCompletionRing", "io_uring completion ring mmap failed (errno %#) — using the thread-pool backend", errno );
+                    SW_LOG_WARNING_ID( "AsyncFileIOSubsystem.IoUringCompletionRing", "io_uring completion ring mmap failed (errno %#) — using the thread-pool backend", errno );
                     releaseRing();
                     return false;
                 }
@@ -165,7 +165,7 @@ namespace sw
             void* pSqeMemory = mmap( nullptr, _sqeArrayBytes, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE, _ringFd, IORING_OFF_SQES );
             if ( pSqeMemory == MAP_FAILED )
             {
-                SW_LOG_WARNING_ID( "AsyncFileIO.IoUringSQEMmap", "io_uring SQE mmap failed (errno %#) — using the thread-pool backend", errno );
+                SW_LOG_WARNING_ID( "AsyncFileIOSubsystem.IoUringSQEMmap", "io_uring SQE mmap failed (errno %#) — using the thread-pool backend", errno );
                 releaseRing();
                 return false;
             }
@@ -186,7 +186,7 @@ namespace sw
             _eventFd = eventfd( 0, EFD_CLOEXEC );
             if ( _eventFd < 0 )
             {
-                SW_LOG_WARNING_ID( "AsyncFileIO.EventfdFailedErrnoUsing", "eventfd failed (errno %#) — using the thread-pool backend", errno );
+                SW_LOG_WARNING_ID( "AsyncFileIOSubsystem.EventfdFailedErrnoUsing", "eventfd failed (errno %#) — using the thread-pool backend", errno );
                 releaseRing();
                 return false;
             }
@@ -236,7 +236,7 @@ namespace sw
                     const bool bRetryableError = errno == EINTR || errno == EAGAIN || errno == EBUSY;
                     if ( bRetryableError )
                         continue;
-                    SW_LOG_ERROR_ID( "AsyncFileIO.IoUringEnterFailed", "io_uring_enter failed (errno %#)", errno );
+                    SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IoUringEnterFailed", "io_uring_enter failed (errno %#)", errno );
                     _pQueue->stopForBackendFailure(); // 밀린 요청 · 새 요청이 아무도 꺼내지 않는 큐에서 영영 기다리지 않게
                     return;
                 }
@@ -369,7 +369,7 @@ namespace sw
                 if ( result == -ECANCELED )
                     status = AsyncIOStatus::Canceled;
                 else
-                    SW_LOG_ERROR_ID( "AsyncFileIO.IoUringReadFailed", "io_uring read failed on '%#' (errno %#)", request._pFile != nullptr ? request._pFile->_path.c_str() : "", -result );
+                    SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IoUringReadFailed", "io_uring read failed on '%#' (errno %#)", request._pFile != nullptr ? request._pFile->_path.c_str() : "", -result );
             }
             else
             {

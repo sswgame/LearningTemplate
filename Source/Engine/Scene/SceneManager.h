@@ -18,7 +18,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/Scene/SceneLoadLeakCheck.h"
 
@@ -148,7 +148,7 @@ namespace sw
         TaskFuture<SceneHandle> requestLoadFuture( string_view path, SceneLoadKind kind );
         /** @brief @p handle 의 씬입니다. 내려갔거나 빈 핸들이면 nullptr 입니다. */
         [[nodiscard]] Scene* resolveScene( const SceneHandle& handle ) const;
-        /** @brief 씬 파일의 비동기 로드를 요청합니다(TaskManager 워커). */
+        /** @brief 씬 파일의 비동기 로드를 요청합니다(TaskSubsystem 워커). */
         bool requestLoadAsync( string_view path, SceneLoadKind kind );
         /**
          * @brief 지금 로드하는 씬의 프리로드 진행(0~1)을 @p outProgress 에 채웁니다. 프리로드 세트가 없으면(쿠킹 전 Dev 실행 · 목록이 빈 씬 · 끈 경우) false 입니다.
@@ -254,7 +254,7 @@ namespace sw
         /** @brief 맡긴 롤백 스냅샷을 꺼내고 칸을 비웁니다. 없으면 nullptr 입니다. */
         [[nodiscard]] unique_ptr<ScenePlaySnapshot> takePlaySnapshot();
         /**
-         * @brief 이 매니저가 앞으로 받아들이는 로드 · 활성 씬에 넣을 넷 링크입니다(`SceneNetLink`) — 게임 인스턴스가 전역 세션을 열고 건다. 미리보기 씬에는 넣지 않는다(미리보기 월드는 만드는 쪽이 자기 링크를 올린다).
+         * @brief 이 매니저가 앞으로 받아들이는 로드 · 활성 씬에 넣을 넷 링크입니다(`SceneNetLinkSubsystem`) — 게임 인스턴스가 전역 세션을 열고 건다. 미리보기 씬에는 넣지 않는다(미리보기 월드는 만드는 쪽이 자기 링크를 올린다).
          * @details 이미 활성인 씬에도 바로 올린다. 값이 비어 있으면(세션 없음) 씬의 링크는 비어 있어 혼자 도는 월드다.
          */
         void setNetLink( const NetLinkValue& value );
@@ -342,7 +342,7 @@ namespace sw
         /** @brief 활성 씬만 틱합니다. */
         void update( float32 deltaTime );
         /**
-         * @brief 이번 프레임에 그려질 미리보기 씬(@p listDrawnSceneKey)을 `deltaTime * 시간 배율` 로 틱합니다. 전역 `GameTimeScale` 은 곱하지 않습니다(게임 월드 전용).
+         * @brief 이번 프레임에 그려질 미리보기 씬(@p listDrawnSceneKey)을 `deltaTime * 시간 배율` 로 틱합니다. 전역 `GameTimeScaleSubsystem` 은 곱하지 않습니다(게임 월드 전용).
          * @details 활성 씬 틱과 별개로 프레임마다 한 번 부릅니다(`Engine::updateScenes` 가 호스트의 미리보기 뷰 요청에서 키를 모아 넘긴다).
          *          정책이 `ScenePreviewTick::External` 이거나 키가 목록에 없는 씬은 건너뜁니다. 틱 중에 미리보기 씬을 만들거나 내리지 마십시오.
          */

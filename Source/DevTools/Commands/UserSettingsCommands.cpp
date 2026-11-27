@@ -3,9 +3,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {
@@ -22,10 +22,10 @@ namespace sw
             {
                 if ( listArgument.empty() )
                     return false;
-                UserSettingsManager* pSettings = engine::findSubsystem<UserSettingsManager>();
+                UserSettingsSubsystem* pSettings = engine::findSubsystem<UserSettingsSubsystem>();
                 if ( pSettings == nullptr )
                 {
-                    outReply = "settings: no UserSettingsManager service";
+                    outReply = "settings: no UserSettingsSubsystem service";
                     return true;
                 }
                 for ( const string& argument : listArgument )
@@ -58,7 +58,7 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                UserSettingsManager* pSettings = engine::findSubsystem<UserSettingsManager>();
+                UserSettingsSubsystem* pSettings = engine::findSubsystem<UserSettingsSubsystem>();
                 if ( pSettings == nullptr || pSettings->isAwaitingConfirm() == false )
                 {
                     outReply = "settings: nothing awaits confirmation";

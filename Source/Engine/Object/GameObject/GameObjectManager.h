@@ -79,7 +79,7 @@ namespace sw
     class GameObjectStore;
     class ISceneFrameSystem;
     class ISceneParticleSink;
-    class ObjectIDAllocator;
+    class ObjectIDAllocatorSubsystem;
     class PrimitiveRegistry;
     class SceneComponent;
     class SceneMoveDispatch;
@@ -115,7 +115,7 @@ namespace sw
     public:
         /**
          * @brief 엔진 서비스 묶음 @p services 를 받아 만듭니다(씬이 자기 묶음을 넘깁니다). 오브젝트는 없는 채로 시작합니다.
-         * @details 묶음은 이 매니저가 한 번 들고, 씬 서브시스템(`ScenePhysics` · `SceneAudio` …)이 만들어질 때 `getSceneEngineSubsystems` 로 자기 칸을 읽습니다.
+         * @details 묶음은 이 매니저가 한 번 들고, 씬 서브시스템(`ScenePhysicsSubsystem` · `SceneAudioSubsystem` …)이 만들어질 때 `getSceneEngineSubsystems` 로 자기 칸을 읽습니다.
          *          에셋 매니저는 씬 안의 코드가 `findAssetManager` 로 씁니다. 빈 칸은 그 서비스가 없다는 뜻입니다.
          */
         explicit GameObjectManager( const SceneEngineSubsystems& services );
@@ -247,7 +247,7 @@ namespace sw
         /**
          * @brief 오브젝트 구조 세대입니다. 오브젝트 생성 · 파괴 표시 · 이름 · 부모 · 형제 순서 · 컴포넌트 붙이기와 떼기가 바뀔 때마다 오릅니다.
          * @details 계층 창의 행 모델 · HUD 의 오브젝트 수처럼 구조를 매 프레임 다시 모으던 쪽이 마지막 값과 비교해 바뀔 때만 다시 짓습니다.
-         *          값은 같은 엔진(번호 공간 `ObjectIDAllocator`)의 매니저끼리 겹치지 않는다(`GameObjectStore::getStructureGeneration`). 그래서 지운 매니저와 같은 주소에 새 매니저가 생겨도 캐시가 틀리지 않는다.
+         *          값은 같은 엔진(번호 공간 `ObjectIDAllocatorSubsystem`)의 매니저끼리 겹치지 않는다(`GameObjectStore::getStructureGeneration`). 그래서 지운 매니저와 같은 주소에 새 매니저가 생겨도 캐시가 틀리지 않는다.
          *          읽기는 잠금이 없고 어느 스레드에서나 됩니다. 트랜스폼 · 활성 · 태그는 넣지 않습니다(트랜스폼은 `getTransformGeneration`, 태그는 `TagIndex::getGeneration`).
          */
         uint64 getStructureGeneration() const;
@@ -479,7 +479,7 @@ namespace sw
         /** @brief 틱에 참여하는 오브젝트의 레지스트리입니다. */
         const TickRegistry& getTickRegistry() const;
         /**
-         * @brief 고정 스텝 그룹 @p group 을 돕니다(`SceneTickScheduler::tickFixedStepGroup`) — 물리 프레임(`ScenePhysics::step`)이 게임 스레드에서 부른다.
+         * @brief 고정 스텝 그룹 @p group 을 돕니다(`SceneTickScheduler::tickFixedStepGroup`) — 물리 프레임(`ScenePhysicsSubsystem::step`)이 게임 스레드에서 부른다.
          * @return 부른 구성원 수입니다.
          */
         uint32 tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context );
@@ -534,7 +534,7 @@ namespace sw
         /** @brief 생성자로 받은 엔진 서비스 묶음입니다(빌린 포인터들). 씬 서브시스템이 만들어질 때 자기 칸을 읽습니다. */
         const SceneEngineSubsystems& getSceneEngineSubsystems() const { return _services; }
         /** @brief 오브젝트 · 컴포넌트 id 를 내는 번호 공간입니다(엔진 범위 — 엔진 없는 매니저는 자기 것). 워커에서도 부른다(원자값). */
-        ObjectIDAllocator& getObjectIDAllocator() const { return *_pObjectIDAllocator; }
+        ObjectIDAllocatorSubsystem& getObjectIDAllocator() const { return *_pObjectIDAllocator; }
         /**
          * @brief 생성자로 받은 에셋 매니저입니다(빌림). 없으면 nullptr 입니다.
          * @details 씬 안의 엔진 코드(스프라이트 배치 · 애니메이션 알림)가 전역 조회 대신 씁니다. 게임 모듈은 `game::findSubsystem<AssetManager>()` 를 씁니다.
@@ -548,7 +548,7 @@ namespace sw
         /**
          * @brief 이 씬의 서비스 @p TService 입니다(`ISceneSubsystem.h`). 레지스트리의 서비스는 매니저마다 하나씩 늘 있습니다.
          * @details 언리얼 `UWorld::GetSubsystem<T>()` 와 같은 자리입니다. 코어는 서비스 타입을 모르고, 부르는 쪽이 그 타입의 헤더를 듭니다
-         *          (`manager.getSubsystem<sw::ScenePhysics>()` · `getSubsystem<sw::SceneAudio>()` · `getSubsystem<SceneNavigation>()` · `getSubsystem<AnimationSystem>()`).
+         *          (`manager.getSubsystem<sw::ScenePhysicsSubsystem>()` · `getSubsystem<sw::SceneAudioSubsystem>()` · `getSubsystem<SceneNavigationSubsystem>()` · `getSubsystem<AnimationSubsystem>()`).
          */
         template <typename TService>
         TService& getSubsystem()
@@ -717,9 +717,9 @@ namespace sw
         // 저장소 → 틱 레지스트리 · 틱 중 규칙 · 번호 공간). 오브젝트는 소멸자의 `clear` 가 먼저 지우므로 단위가 사라지는 순서에 기대지 않는다.
 
         /** @brief 엔진 없이 만든 매니저(서비스 묶음에 번호 공간이 없다 — 테스트)만 드는 자기 번호 공간입니다. 엔진 아래면 비어 있다. */
-        unique_ptr<ObjectIDAllocator> _pOwnedObjectIDAllocator;
+        unique_ptr<ObjectIDAllocatorSubsystem> _pOwnedObjectIDAllocator;
         /** @brief 오브젝트 · 컴포넌트 id 를 내는 번호 공간입니다(`getObjectIDAllocator` — 엔진 범위 `SceneEngineSubsystems::_pObjectIDAllocator` 또는 위의 자기 것). */
-        ObjectIDAllocator* _pObjectIDAllocator;
+        ObjectIDAllocatorSubsystem* _pObjectIDAllocator;
 
         /** @brief 틱 중 규칙(동결 플래그 · 구조 변경 큐 · 틱 뒤 큐 · 비우는 순서)입니다. 게임이 부르는 API 는 위의 전달 함수입니다. */
         mutable StructuralChangeBuffer _structuralChangeBuffer; ///< mutable: 명령 버퍼다 — const 매니저도 일을 건다(`executeOrDeferPostTickOnComponent`). 큐는 스레드 안전하다

@@ -14,7 +14,7 @@
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Object/GameObject/Tick/TickInterval.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "GameFramework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -175,7 +175,7 @@ namespace sw
         shot._speed        = _projectileSpeed;
         shot._gravityScale = _projectileGravityScale;
         shot._range        = _range * 2.0f; // 앞을 겨눈 자리는 사거리 밖일 수 있다 — 탄은 대상이 달아난 곳까지 간다
-        (void)_projectiles.spawn( ProjectileState::launch( shot, origin, direction, PhysicsSystem::getConfiguredGravityMagnitude() ) );
+        (void)_projectiles.spawn( ProjectileState::launch( shot, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() ) );
     }
 
     void TurretComponent::onTick( TickContext& context )

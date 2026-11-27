@@ -16,7 +16,7 @@ using namespace sw;
 
 /**
  * @brief [EngineRenderDriverTest] 잃지 않은 장치는 답이 없고, `rhi.removeDevice` 뒤의 장치는 `Quit` 정책이면 끝낸다(종료 코드 `DeviceLost`)
- * @details 드라이버는 이 답을 프레임마다 묻고(`submitFrame`) `Quit` 면 그 프레임에 `QuitRequest( DeviceLost )` 를 건다 — 분실 뒤 다음 게임 스레드 프레임 안에 정해진 코드로 끝나는 근거다.
+ * @details 드라이버는 이 답을 프레임마다 묻고(`submitFrame`) `Quit` 면 그 프레임에 `QuitRequestSubsystem( DeviceLost )` 를 건다 — 분실 뒤 다음 게임 스레드 프레임 안에 정해진 코드로 끝나는 근거다.
  */
 SW_TEST_CASE( EngineRenderDriverTest, LostDeviceQuitsWithDeviceLostCode )
 {

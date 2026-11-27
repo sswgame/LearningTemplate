@@ -11,9 +11,9 @@
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/Document/UIDocumentCache.h"
+#include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
@@ -60,7 +60,7 @@ namespace sw
 
     SubsystemInitResult UINotificationSubsystem::initializeSubsystem()
     {
-        _pUI                = &engine::getSubsystem<UISystem>();
+        _pUI                = &engine::getSubsystem<UISubsystem>();
         _updateSubscription = _pUI->onUpdateAfterScreens().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UINotificationSubsystem::update, this ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -74,7 +74,7 @@ namespace sw
 
     span<const utf8* const> UINotificationSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { UISystem::kSubsystemName, UIDocumentCache::kSubsystemName, UIAccessibilitySubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName, UIDocumentCacheSubsystem::kSubsystemName, UIAccessibilitySubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -241,7 +241,7 @@ namespace sw
             SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationDocumentNoPanel", "[UI] Notification document %# has no '%#' panel", _pUI->getEngineDocuments()._notifications.c_str(), Internal::kStackName );
             return;
         }
-        UIDocumentCache&                                  documents = engine::getSubsystem<UIDocumentCache>();
+        UIDocumentCacheSubsystem&                         documents = engine::getSubsystem<UIDocumentCacheSubsystem>();
         const expected<shared_ptr<const UIDocumentAsset>> document  = documents.acquire( _pUI->getEngineDocuments()._notificationEntry );
         vector<UIBindingDef>                              listBinding;
         expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding ) : unexpected( document.error() );

@@ -1,6 +1,6 @@
 /**
  * @file EditorBackgroundIO.h
- * @brief 에디터의 파일 스캔과 로컬라이즈 로드를 TaskManager 워커에서 실행하는 잡들입니다.
+ * @brief 에디터의 파일 스캔과 로컬라이즈 로드를 TaskSubsystem 워커에서 실행하는 잡들입니다.
  *
  * @details 공통 규약(락, 세대, 완료 플래그)은 EditorBackgroundJob 에 있다. 여기 있는 잡들은 입력 타입과 실제
  *          작업 본문만 가진다.
@@ -22,7 +22,7 @@
 namespace sw
 {
     class TaskArgs;
-    class TaskManager;
+    class TaskSubsystem;
 } // namespace sw
 
 namespace sw::editor

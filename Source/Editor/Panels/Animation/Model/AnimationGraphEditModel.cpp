@@ -23,17 +23,17 @@ namespace sw::editor
 
     vector<hashed_string> AnimationGraphEditModel::getPoseNodeTypeNames()
     {
-        return getSubsystem<AnimationPoseNodeRegistry>().getTypeNames();
+        return getSubsystem<AnimationPoseNodeRegistrySubsystem>().getTypeNames();
     }
 
     bool AnimationGraphEditModel::makeDefaultPoseNode( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef )
     {
-        return getSubsystem<AnimationPoseNodeRegistry>().makeDefaultDef( typeName, outDef );
+        return getSubsystem<AnimationPoseNodeRegistrySubsystem>().makeDefaultDef( typeName, outDef );
     }
 
     const AnimationPoseNodeType* AnimationGraphEditModel::findPoseNodeType( const hashed_string& typeName )
     {
-        return getSubsystem<AnimationPoseNodeRegistry>().findType( typeName );
+        return getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( typeName );
     }
 
     void AnimationGraphEditModel::commitLayerEdit( const EditorGraphEditSession& session, const utf8* pLayerEditLabel )

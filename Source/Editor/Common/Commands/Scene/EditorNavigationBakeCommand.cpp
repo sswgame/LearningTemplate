@@ -17,7 +17,7 @@
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Navigation/INavMeshTileStore.h"
 #include "Engine/Navigation/NavMeshSettings.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -30,8 +30,8 @@ namespace sw::editor
             /** @brief 지금 베이크해 둔 에이전트 종류 수입니다(감시 값 `Editor.NavMeshCount`). */
             static uint32 countBakedMeshes( GameObjectManager& manager )
             {
-                const SceneNavigation& navigation = manager.getSubsystem<SceneNavigation>();
-                vector<hashed_string>  listAgentType;
+                const SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
+                vector<hashed_string>           listAgentType;
                 navigation.collectBakedAgentTypes( listAgentType );
                 uint32 count{ 0 };
                 for ( const hashed_string& agentType : listAgentType )
@@ -44,14 +44,14 @@ namespace sw::editor
             }
 
             /**
-             * @brief 마련한 내비메시를 버리고 다시 베이크합니다(`SceneNavigation::rebakeAllNavMeshes` — 언리얼 Build Paths · 유니티 Navigation > Bake).
+             * @brief 마련한 내비메시를 버리고 다시 베이크합니다(`SceneNavigationSubsystem::rebakeAllNavMeshes` — 언리얼 Build Paths · 유니티 Navigation > Bake).
              * @details 플레이 중에는 부르지 않는다 — 군중이 내비메시를 잃는다. 커맨드는 편집 상태에서만 켜진다. 베이크 자체는 엔진 함수라 헤드리스 단위 테스트가 본다
              *          (`SceneNavigationBakeTest`).
              * @return 폴리곤이 선 에이전트 종류 수입니다. 씬에 기하가 없으면 0 입니다.
              */
             static uint32 bakeAll( GameObjectManager& manager )
             {
-                SceneNavigation& navigation = manager.getSubsystem<SceneNavigation>();
+                SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
                 (void)navigation.rebakeAllNavMeshes();
                 navigation.flushTileBakes();
                 const uint32 bakedCount = countBakedMeshes( manager );

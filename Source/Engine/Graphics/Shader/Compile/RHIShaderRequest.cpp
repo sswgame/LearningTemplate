@@ -9,7 +9,7 @@
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 namespace sw
@@ -111,7 +111,7 @@ namespace sw
 
     ShaderCompileResult RHIShaderRequest::compile( const ShaderCompileDesc& desc )
     {
-        return engine::getSubsystem<ShaderCache>().getOrCompile( desc );
+        return engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( desc );
     }
 
     bool RHIShaderRequest::compileGraphics( const RHIGraphicsShaderRequest& request, ShaderCompileResult& outVertex, ShaderCompileResult& outPixel )
@@ -216,7 +216,7 @@ namespace sw
         }
         // 스레드 그룹 크기는 셰이더가 정본이다 — 공급자(쿠킹 매니페스트 · 실행 중 리플렉션)에서 받고, 못 읽으면 PSO 를 만들지 않는다(그룹 수를 짐작하지 않는다).
         ShaderReflectionData reflection;
-        if ( engine::getSubsystem<ShaderCache>().getReflection( csDesc, reflection ) == false || reflection._groupSize.isValid() == false )
+        if ( engine::getSubsystem<ShaderCacheSubsystem>().getReflection( csDesc, reflection ) == false || reflection._groupSize.isValid() == false )
         {
             SW_LOG_ERROR_ID( "RHI.ComputeReflectionFailed", "createComputePipelineState: compute shader '%#' [%#] has no thread group size in its reflection", shaderPath, csDesc._entryPoint.c_str() );
             return false;

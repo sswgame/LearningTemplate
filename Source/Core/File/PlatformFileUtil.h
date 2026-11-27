@@ -21,7 +21,7 @@
 namespace sw
 {
     /**
-     * @brief OS 파일 핸들(Windows `HANDLE` · POSIX 파일 서술자)을 담는 값입니다. 위치 지정 읽기(`readNativeFileAt`)와 비동기 IO(`AsyncFileIO`)가 씁니다.
+     * @brief OS 파일 핸들(Windows `HANDLE` · POSIX 파일 서술자)을 담는 값입니다. 위치 지정 읽기(`readNativeFileAt`)와 비동기 IO(`AsyncFileIOSubsystem`)가 씁니다.
      * @details `FILE*` 와 달리 공유 파일 위치가 없어 여러 스레드가 같은 핸들을 잠금 없이 동시에 읽습니다.
      */
     using NativeFileHandle = int64;
@@ -53,7 +53,7 @@ namespace sw
     };
 
     /**
-     * @brief 이 프로세스가 파일 내용 · 도장을 바꾼 것을 듣는 쪽입니다 — 파일 내용에서 뽑은 값을 (크기, 쓰기 시각) 도장으로 캐시하는 쪽(`ContentHashCache`)이 붙는다
+     * @brief 이 프로세스가 파일 내용 · 도장을 바꾼 것을 듣는 쪽입니다 — 파일 내용에서 뽑은 값을 (크기, 쓰기 시각) 도장으로 캐시하는 쪽(`ContentHashCacheSubsystem`)이 붙는다
      *        (`PlatformFileUtil::bindWriteObserver`). 파일 계층은 이 인터페이스만 안다.
      * @details 쓰기 시각은 시계 틱(Windows 약 16 ms) 단위라 같은 틱 안에 같은 크기로 다시 쓰면 도장이 같다. 자기 쓰기는 쓰기 경로가 이 알림으로 캐시를 그 자리에서 고치고,
      *          시간 창(막 쓴 파일은 캐시하지 않는다)은 바깥 도구(git · 외부 편집기 · 자식 프로세스)의 쓰기에만 남는다 — 언리얼 `FFileManagerGeneric` 위의 DDC 해시 캐시가

@@ -136,7 +136,7 @@ namespace sw
          * @details 언리얼 `UGameInstance::GetSubsystem<T>()` 자리다. 게임 범위에 있으므로 키트는 인스턴스 없이 `game::findSubsystem<T>()` 로도 찾는다.
          *          화면 전환은 FadeOut → 실행 → FadeIn 을, 로딩 화면은 씬 로드 동안 gamesettings 의 `_loadingScreen` 문서를, 씬 흐름은 첫 씬 · 타이틀 요청과 로드 알림을 맡는다
          *          (파생 초기화 뒤 `startFirstScene` 이 `GameSceneFlow::requestFirstScene` 으로 첫 씬을 연다).
-         *          네트워크 세션(`GameNetSession`)은 엔진 수명이라 여기 없다 — 키트와 게임은 `game::findSubsystem<GameNetSession>()` 의 라우터에 처리기를 단다.
+         *          네트워크 세션(`GameNetSessionSubsystem`)은 엔진 수명이라 여기 없다 — 키트와 게임은 `game::findSubsystem<GameNetSessionSubsystem>()` 의 라우터에 처리기를 단다.
          */
         template <class T>
         T& getSubsystem() const
@@ -166,7 +166,7 @@ namespace sw
         }
         /**
          * @brief 이 게임이 복제하는 타입(`PROPERTY( Replicated )` 칸의 스냅샷 구조체)을 엔티티 타입 번호로 등록하는 파생 훅입니다. 네트워크 세션을 열기 전에 한 번 부릅니다.
-         * @details 등록한 스키마 해시가 와이어 버전에 섞여(`GameNetSession::combineWireContent`) 칸 순서 · 범위가 다른 빌드는 핸드셰이크에서 갈린다. 실패하면 게임을 띄우지 않는다.
+         * @details 등록한 스키마 해시가 와이어 버전에 섞여(`GameNetSessionSubsystem::combineWireContent`) 칸 순서 · 범위가 다른 빌드는 핸드셰이크에서 갈린다. 실패하면 게임을 띄우지 않는다.
          */
         [[nodiscard]] virtual bool onRegisterReplicatedTypes( NetMessageChannel& outChannel )
         {

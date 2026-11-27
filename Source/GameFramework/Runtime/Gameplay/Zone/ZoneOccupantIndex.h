@@ -1,6 +1,6 @@
 /**
  * @file ZoneOccupantIndex.h
- * @brief 지역 볼륨(`ZoneVolumeComponent`)이 "안에 들 수 있는 물리 개체" 를 씬 공간 색인(`SceneSpatialGrid`)에서 고르는 읽기 창구입니다.
+ * @brief 지역 볼륨(`ZoneVolumeComponent`)이 "안에 들 수 있는 물리 개체" 를 씬 공간 색인(`SceneSpatialGridSubsystem`)에서 고르는 읽기 창구입니다.
  * @details 예전에는 이 색인이 프레임마다 씬의 캐릭터 컨트롤러 · 강체를 모두 돌아 자기 격자를 지었다. 이제 3D 캐릭터 · 강체가 등록 동안 엔진 색인의 층
  *          (`PhysicsComponent::getCharacterSpatialLayer` · `getBodySpatialLayer`)에 오르고, 여기는 그 층을 읽기만 한다(언리얼 Mass 가 엔진이 맞춘 청크를 여러 질의가 나눠 읽는 자리).
  *
@@ -8,7 +8,7 @@
  *          - 판정: 격자는 고르기만 하고, 안인지는 볼륨이 지금 자리로 잰다(`sampleAt`). 격자의 자리는 지난 `SpatialIndex` 단계의 것이라 그 뒤 옮긴(순간 이동 · 이번 틱) 개체는 다음 프레임에 든다.
  *          - 거르기: 움직이는 강체인지 · 캐릭터와 한 오브젝트인지는 질의할 때 지금 상태로 본다(바디 종류가 바뀌어도 항목은 그대로다). 시뮬레이션 밖
  *            (`PhysicsComponent::isSimulated`: 시작 전 · 지워지는 중 · 스트리밍 바닥이 없어 쥠)은 후보가 아니다. 물리 트리거가 바디를 놓아 이탈을 내는 것과 같은 규칙.
- *          - 셀: 볼륨의 수평 반 크기(퍼짐 제외)의 두 배 이상 — 볼륨 사각형이 셀 2×2 안팎에 든다. 셀은 커지기만 한다(`SceneSpatialGrid::requireCellSize`).
+ *          - 셀: 볼륨의 수평 반 크기(퍼짐 제외)의 두 배 이상 — 볼륨 사각형이 셀 2×2 안팎에 든다. 셀은 커지기만 한다(`SceneSpatialGridSubsystem::requireCellSize`).
  *          - 사용자: 볼륨의 `onRegister` · `onUnregister` 가 두 층의 사용자를 센다. 볼륨이 없으면 층을 맞추지 않는다.
  */
 #pragma once

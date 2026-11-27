@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Object/Component/SceneTransformStorage.h"
+#include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 
@@ -19,7 +19,7 @@ namespace sw
     {
         _primitiveIndex = index;
         // 틱 뒤 적용 · 플러시는 이 번호로 레지스트리에 바로 찍는다(컴포넌트를 거치지 않는다).
-        setTransformPrimitiveIndex( index == kInvalidPrimitiveIndex ? SceneTransformStorage::kNoPrimitive : index );
+        setTransformPrimitiveIndex( index == kInvalidPrimitiveIndex ? SceneTransformStorageSubsystem::kNoPrimitive : index );
     }
 
     bool PrimitiveComponent::computeObjectRenderBounds( const GameObject& object, float3& outCenter, float32& outRadius )

@@ -2,7 +2,7 @@
  * @file ShooterNetSimGame.cpp
  * @brief 사격장 를 한 프로세스 가상 서버(`NetSimHarness`, 에디터 Multiplayer 창의 In process 탭)에서 돌리는 `INetSimGame` 입니다(ServerDebug S8).
  * @details 월드마다 아레나 씬(미니게임 `shooter3d` 의 맵)을 그 월드의 씬에 풀어 넣는다. 씬 안의 `ShooterNetPawnComponent` 는 전역 세션이 아니라
- *          월드가 올린 넷 링크(`SceneNetLink`)로 서버 · 클라이언트 역할을 받으므로, 서버 월드 하나와 클라이언트 월드 N 이 서로 다른 역할로 같은 컴포넌트를 돌린다.
+ *          월드가 올린 넷 링크(`SceneNetLinkSubsystem`)로 서버 · 클라이언트 역할을 받으므로, 서버 월드 하나와 클라이언트 월드 N 이 서로 다른 역할로 같은 컴포넌트를 돌린다.
  *          - 서버 월드 · 클라이언트 월드 모두 같은 아레나 씬이다. 적은 서버 몫이고 클라이언트 월드의 감독은 넷 링크 역할을 보고 복제 모습만 그린다(`ShooterGameModeComponent`).
  *          - 입력은 입력 초점이 있는 월드의 폰만 읽는다(`NetSimWorld::hasInputFocus`). 나머지 월드의 몸 이동은 멈춤(`suspend` 구독)이라 입력이 0 이다.
  *          - 이 게임의 세션은 가진 메시지가 없다 — 복제는 컴포넌트가 넷 링크의 라우터에 직접 단 키트(`ReplicationServer` · `ReplicationClient`)가 한다.

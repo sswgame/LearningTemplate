@@ -396,7 +396,7 @@ namespace sw
         };
     } // namespace
 
-    AnimationPoseNodeRegistry::AnimationPoseNodeRegistry()
+    AnimationPoseNodeRegistrySubsystem::AnimationPoseNodeRegistrySubsystem()
         : _registry{}
     {
         using Internal = AnimationPoseNodeInternal;
@@ -406,9 +406,9 @@ namespace sw
         (void)registerType( hashed_string( "Montage" ), AnimationPoseNodeType{ 1u, &Internal::createMontage, &Internal::validateMontage, &Internal::fillMontage } );
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AnimationPoseNodeRegistry, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AnimationPoseNodeRegistry ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AnimationPoseNodeRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AnimationPoseNodeRegistrySubsystem ) );
 
-    bool AnimationPoseNodeRegistry::registerType( const hashed_string& typeName, const AnimationPoseNodeType& type )
+    bool AnimationPoseNodeRegistrySubsystem::registerType( const hashed_string& typeName, const AnimationPoseNodeType& type )
     {
         if ( typeName.empty() || type._create == nullptr )
         {
@@ -418,12 +418,12 @@ namespace sw
         return _registry.addLogged( typeName, type, "Animation pose node type" );
     }
 
-    const AnimationPoseNodeType* AnimationPoseNodeRegistry::findType( const hashed_string& typeName ) const
+    const AnimationPoseNodeType* AnimationPoseNodeRegistrySubsystem::findType( const hashed_string& typeName ) const
     {
         return _registry.find( typeName );
     }
 
-    vector<hashed_string> AnimationPoseNodeRegistry::getTypeNames() const
+    vector<hashed_string> AnimationPoseNodeRegistrySubsystem::getTypeNames() const
     {
         vector<hashed_string> listName;
         listName.reserve( _registry.getCount() );
@@ -434,7 +434,7 @@ namespace sw
         return listName;
     }
 
-    bool AnimationPoseNodeRegistry::makeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const
+    bool AnimationPoseNodeRegistrySubsystem::makeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const
     {
         const AnimationPoseNodeType* pType = findType( typeName );
         if ( pType == nullptr )
@@ -455,7 +455,7 @@ namespace sw
         return true;
     }
 
-    bool AnimationPoseNodeRegistry::isSatisfiedBy( const AnimationPoseNodeType& type, const AnimationGraphPoseNodeDef& def, string_view nodeName )
+    bool AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( const AnimationPoseNodeType& type, const AnimationGraphPoseNodeDef& def, string_view nodeName )
     {
         const bool bHasEmptyInput = VectorUtil::contains( def._listInput, hashed_string{} );
         bool       bValid         = true;
@@ -534,14 +534,14 @@ namespace sw
             }
             listInput.push_back( pInput );
         }
-        const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistry>().findType( def._type );
+        const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
         if ( pType == nullptr )
         {
             SW_LOG_ERROR_ID( "AnimationPoseNode.PoseNodeNoPose", "Pose node '%#' has an unknown pose node type '%#'", node._name.c_str(), def._type.c_str() );
             return nullptr;
         }
         // 로드(`AnimationGraphAsset::parsePoseNode`)가 확인하지만, 코드로 만든 그래프도 같은 계약을 지킨다.
-        if ( AnimationPoseNodeRegistry::isSatisfiedBy( *pType, def, node._name ) == false )
+        if ( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, def, node._name ) == false )
             return nullptr;
         return pType->_create( listInput, def, node._name );
     }

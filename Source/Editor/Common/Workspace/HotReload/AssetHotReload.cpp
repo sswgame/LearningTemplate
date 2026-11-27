@@ -10,7 +10,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
@@ -666,7 +666,7 @@ namespace sw::editor
         }
         const size_t sourceCount = listItem.size();
         // 경로 상태 · 작업 시스템은 여기(에디터 스레드)서 찾아 워커에 넘긴다 — 워커는 에디터 서비스 범위를 읽지 않는다.
-        if ( _pImportJob->request( std::move( listItem ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskManager>() ) == false )
+        if ( _pImportJob->request( std::move( listItem ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskSubsystem>() ) == false )
         {
             SW_LOG_ERROR_ID( "AssetHotReload.AssetImportJobStill", "Asset import job is still running - %# source(s) wait for the next frame", sourceCount );
             return;

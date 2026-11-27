@@ -132,8 +132,8 @@ namespace
             def._listSection.push_back( AnimationMontageSection{ hashed_string( "Start" ), 0.0f, hashed_string( "Loop" ), {}, {} } );
             def._listSection.push_back( AnimationMontageSection{ hashed_string( "Loop" ), 0.5f, hashed_string( "Loop" ), hashed_string( "Done" ), hashed_string( "End" ) } );
             def._listSection.push_back( AnimationMontageSection{ hashed_string( "End" ), 1.0f, {}, {}, {} } );
-            const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistry>().findType( def._type );
-            if ( pType == nullptr || AnimationPoseNodeRegistry::isSatisfiedBy( *pType, def, "Reload" ) == false )
+            const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
+            if ( pType == nullptr || AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, def, "Reload" ) == false )
                 return nullptr;
             return pType->_create( vector<const IAnimationPlayable*>{ &input }, def, "Reload" );
         }
@@ -146,7 +146,7 @@ namespace
  */
 SW_TEST_CASE( AnimationPoseNodeTest, EngineNodesAreRegistered )
 {
-    const AnimationPoseNodeRegistry& registry = engine::getSubsystem<AnimationPoseNodeRegistry>();
+    const AnimationPoseNodeRegistrySubsystem& registry = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>();
     for ( const utf8* pName : { "BlendPoses", "Mirror", "Montage" } )
     {
         SW_EXPECT_NOT_NULL( registry.findType( hashed_string( pName ) ) );
@@ -410,13 +410,13 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
  */
 SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
 {
-    const AnimationPoseNodeRegistry& registry = engine::getSubsystem<AnimationPoseNodeRegistry>();
+    const AnimationPoseNodeRegistrySubsystem& registry = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>();
     for ( const hashed_string& typeName : registry.getTypeNames() )
     {
         AnimationGraphPoseNodeDef def;
         SW_REQUIRE_TRUE( registry.makeDefaultDef( typeName, def ) );
         SW_EXPECT_TRUE( def._type == typeName );
-        SW_EXPECT_TRUE( AnimationPoseNodeRegistry::isSatisfiedBy( *registry.findType( typeName ), def, typeName.c_str() ) );
+        SW_EXPECT_TRUE( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *registry.findType( typeName ), def, typeName.c_str() ) );
 
         AnimationGraphAsset graph;
         AnimationGraphNode& node = graph._listNode.emplace_back();

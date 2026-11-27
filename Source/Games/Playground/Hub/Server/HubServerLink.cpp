@@ -100,7 +100,7 @@ namespace sw
         _pPeers  = &peers;
         _pRouter = &router;
         _autosaveTimer.start( rules._autosaveSeconds );
-        // 핫 리로드로 다시 선 링크는 이미 붙은 연결의 열림 사건을 받지 못한다(`GameNetSession` 경고) — 붙어 있는 연결을 들인다.
+        // 핫 리로드로 다시 선 링크는 이미 붙은 연결의 열림 사건을 받지 못한다(`GameNetSessionSubsystem` 경고) — 붙어 있는 연결을 들인다.
         vector<int32> listConnection;
         peers.collectConnected( listConnection );
         for ( const int32 connectionID : listConnection )

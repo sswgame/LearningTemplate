@@ -9,7 +9,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
@@ -22,7 +22,7 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/DeformableModifier.h"
@@ -545,7 +545,7 @@ namespace sw::editor
         evaluation._meshToWorld  = computeMeshToWorld();
         evaluation._pInputs      = &_modifierInputs;
         evaluation._time         = _previewTime;
-        evaluation._pTaskManager = editor::findSubsystem<TaskManager>(); // 변형 적용(미리보기 · 베이크)을 병렬로 돌린다
+        evaluation._pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 변형 적용(미리보기 · 베이크)을 병렬로 돌린다
         // 나눠 걸어도 스택 입력은 원본 위치다(`MeshModifierStack::apply` 가 복사해 넘기는 것과 같은 값)
         if ( _stack.needsStackInputPosition() )
             evaluation._pListStackInputPosition = &_listSourcePosition;
@@ -791,7 +791,7 @@ namespace sw::editor
         evaluation._meshToWorld  = computeMeshToWorld();
         evaluation._pInputs      = &_modifierInputs;
         evaluation._time         = _previewTime;
-        evaluation._pTaskManager = editor::findSubsystem<TaskManager>();
+        evaluation._pTaskManager = editor::findSubsystem<TaskSubsystem>();
         _stack.apply( mesh, evaluation );
 
         MeshAssetData baked{};

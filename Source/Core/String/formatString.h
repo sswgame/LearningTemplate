@@ -440,7 +440,7 @@ namespace sw
         };
 
         /** @brief printf 서식의 플래그(`-` `+` `0`)를 @p cursor 부터 읽어 Format 에 켭니다. 순서는 상관없고 여러 개가 올 수 있습니다. */
-        static constexpr void parseFormatFlags( string_view format, size_t& inoutCursor, Format& outFormat, bool& outHasSpec ) noexcept
+        static constexpr void parseFormatFlags( string_view format, size_t& inoutCursor, Format& outFormat, bool& outHasSpecifier ) noexcept
         {
             bool bDone{ false };
             while ( inoutCursor < format.size() && bDone == false )
@@ -450,21 +450,21 @@ namespace sw
                     case '-':
                     {
                         outFormat.leftAlign();
-                        outHasSpec = true;
+                        outHasSpecifier = true;
                         ++inoutCursor;
                         break;
                     }
                     case '+':
                     {
                         outFormat.showSign();
-                        outHasSpec = true;
+                        outHasSpecifier = true;
                         ++inoutCursor;
                         break;
                     }
                     case '0':
                     {
                         outFormat.zeroPad();
-                        outHasSpec = true;
+                        outHasSpecifier = true;
                         ++inoutCursor;
                         break;
                     }
@@ -480,7 +480,7 @@ namespace sw
         }
 
         /** @brief 너비(숫자)와 정밀도(`.` 숫자)를 읽어 Format 에 옮깁니다. 정밀도는 printf 규약 그대로입니다(`%.f` 는 정밀도 0). */
-        static constexpr void parseFormatWidthAndPrecision( string_view format, size_t& inoutCursor, Format& outFormat, bool& outHasSpec ) noexcept
+        static constexpr void parseFormatWidthAndPrecision( string_view format, size_t& inoutCursor, Format& outFormat, bool& outHasSpecifier ) noexcept
         {
             uint32 widthValue{ 0 };
             bool   bHasWidth{ false };
@@ -493,7 +493,7 @@ namespace sw
             if ( bHasWidth )
             {
                 outFormat.width( static_cast<int32>( widthValue ) );
-                outHasSpec = true;
+                outHasSpecifier = true;
             }
 
             if ( inoutCursor < format.size() && format[inoutCursor] == '.' )
@@ -506,7 +506,7 @@ namespace sw
                     ++inoutCursor;
                 }
                 outFormat.precision( static_cast<int32>( precisionValue ) );
-                outHasSpec = true;
+                outHasSpecifier = true;
             }
         }
 
@@ -524,32 +524,32 @@ namespace sw
          * @brief 변환 문자 하나를 읽습니다. 진법 지정자(x/X/o/p)는 Format 으로 옮기고, 나머지 변환 문자는 타입이 인자에서 오므로 읽고 버립니다.
          * @return 변환 문자가 아니면 false 입니다.
          */
-        [[nodiscard]] static constexpr bool applyFormatConversion( utf8 conversion, Format& outFormat, bool& outHasSpec ) noexcept
+        [[nodiscard]] static constexpr bool applyFormatConversion( utf8 conversion, Format& outFormat, bool& outHasSpecifier ) noexcept
         {
             switch ( conversion )
             {
                 case 'x':
                 {
                     outFormat.hex();
-                    outHasSpec = true;
+                    outHasSpecifier = true;
                     return true;
                 }
                 case 'X':
                 {
                     outFormat.hexUpper();
-                    outHasSpec = true;
+                    outHasSpecifier = true;
                     return true;
                 }
                 case 'p':
                 {
                     outFormat.hex();
-                    outHasSpec = true;
+                    outHasSpecifier = true;
                     return true;
                 }
                 case 'o':
                 {
                     outFormat.octal();
-                    outHasSpec = true;
+                    outHasSpecifier = true;
                     return true;
                 }
                 case 'f':
@@ -568,7 +568,7 @@ namespace sw
                     if ( outFormat.hasPrecision() == false )
                     {
                         outFormat.precision( 6 );
-                        outHasSpec = true;
+                        outHasSpecifier = true;
                     }
                     return true;
                 }
@@ -593,17 +593,17 @@ namespace sw
          *          켜기만 하고, 값을 출력하는 코드는 건드리지 않는다.
          * @param format     `%` 바로 다음부터 남은 문자열
          * @param outFormat  읽어 낸 옵션을 켤 Format
-         * @param outHasSpec 옵션을 하나라도 읽었으면 true
+         * @param outHasSpecifier 옵션을 하나라도 읽었으면 true
          * @return 소비한 길이(`%` 포함). 서식이 아니면 0
          */
-        static constexpr size_t parseFormatSpec( string_view format, Format& outFormat, bool& outHasSpec ) noexcept
+        static constexpr size_t parseFormatSpecifier( string_view format, Format& outFormat, bool& outHasSpecifier ) noexcept
         {
             size_t cursor{ 0 };
-            outHasSpec = false;
-            parseFormatFlags( format, cursor, outFormat, outHasSpec );
-            parseFormatWidthAndPrecision( format, cursor, outFormat, outHasSpec );
+            outHasSpecifier = false;
+            parseFormatFlags( format, cursor, outFormat, outHasSpecifier );
+            parseFormatWidthAndPrecision( format, cursor, outFormat, outHasSpecifier );
             skipFormatLengthModifier( format, cursor );
-            if ( cursor >= format.size() || applyFormatConversion( format[cursor], outFormat, outHasSpec ) == false )
+            if ( cursor >= format.size() || applyFormatConversion( format[cursor], outFormat, outHasSpecifier ) == false )
                 return 0;
             return cursor + 2; // `%` + 여기까지
         }
@@ -635,15 +635,15 @@ namespace sw
                             return match;
                         }
 
-                        Format       specFormat{};
-                        bool         bHasSpec{ false };
-                        const size_t consumed = parseFormatSpec( format.substr( charIndex + 1 ), specFormat, bHasSpec );
+                        Format       specifierFormat{};
+                        bool         bHasSpecifier{ false };
+                        const size_t consumed = parseFormatSpecifier( format.substr( charIndex + 1 ), specifierFormat, bHasSpecifier );
                         if ( consumed > 0 )
                         {
                             match._pos                = charIndex;
                             match._len                = consumed;
-                            match._overrideFormat     = specFormat;
-                            match._bHasOverrideFormat = bHasSpec;
+                            match._overrideFormat     = specifierFormat;
+                            match._bHasOverrideFormat = bHasSpecifier;
                             return match;
                         }
 
@@ -725,14 +725,14 @@ namespace sw
         }
 
         /**
-         * @brief 값 하나를 버퍼에 붙입니다. pSpec 은 서식 문자열(`%5d` 등)이 준 서식이고, 없으면 nullptr 입니다.
-         * @details 값 변환(기수, 정밀도)에는 Fmt 가 있으면 Fmt 의 서식을, 없으면 pSpec 을 쓴다. 너비와 정렬에는 pSpec 이 있으면
-         *          pSpec 을, 없으면 Fmt 를 쓴다. 문자열 종류는 임시 버퍼를 거치지 않는다(거치면 긴 문자열이 거기서 잘린다).
+         * @brief 값 하나를 버퍼에 붙입니다. pSpecifier 은 서식 문자열(`%5d` 등)이 준 서식이고, 없으면 nullptr 입니다.
+         * @details 값 변환(기수, 정밀도)에는 Fmt 가 있으면 Fmt 의 서식을, 없으면 pSpecifier 을 쓴다. 너비와 정렬에는 pSpecifier 이 있으면
+         *          pSpecifier 을, 없으면 Fmt 를 쓴다. 문자열 종류는 임시 버퍼를 거치지 않는다(거치면 긴 문자열이 거기서 잘린다).
          *          널 포인터는 빠른 경로를 타면 안 된다. `string_view{ nullptr }` 는 strlen(nullptr) 이기 때문이다(`nullptr`
          *          리터럴도 C++17 에서는 string_view 로 변환 "가능"하다).
          */
         template <typename T>
-        static uint32 addValue( utf8* SW_RESTRICT pBuffer, const uint32 pos, const uint32 capacity, T&& value, const Format* pSpec ) noexcept
+        static uint32 addValue( utf8* SW_RESTRICT pBuffer, const uint32 pos, const uint32 capacity, T&& value, const Format* pSpecifier ) noexcept
         {
             if constexpr ( is_formatted_value_v<T> == false && std::is_convertible_v<std::decay_t<T>, string_view> &&
                            std::is_null_pointer_v<std::decay_t<T>> == false )
@@ -746,22 +746,22 @@ namespace sw
                 {
                     text = string_view{ value };
                 }
-                return pSpec != nullptr ? addPadding( pBuffer, pos, capacity, text, *pSpec ) : write( pBuffer, pos, capacity, text );
+                return pSpecifier != nullptr ? addPadding( pBuffer, pos, capacity, text, *pSpecifier ) : write( pBuffer, pos, capacity, text );
             }
             else if constexpr ( has_display_text_v<T> )
             {
                 // 이름은 표시 글로 쓴다 — 빈 이름은 "None"(FName 의 ToString). `c_str()` 을 넘기면 빈 글이다.
                 const string_view text = value.toString();
-                return pSpec != nullptr ? addPadding( pBuffer, pos, capacity, text, *pSpec ) : write( pBuffer, pos, capacity, text );
+                return pSpecifier != nullptr ? addPadding( pBuffer, pos, capacity, text, *pSpecifier ) : write( pBuffer, pos, capacity, text );
             }
             else if constexpr ( is_formatted_value_v<T> )
             {
-                const Format& padFormat = pSpec != nullptr ? *pSpec : value.getFormat();
+                const Format& padFormat = pSpecifier != nullptr ? *pSpecifier : value.getFormat();
                 return appendConverted( pBuffer, pos, capacity, value.getValue(), value.getFormat(), padFormat );
             }
             else
             {
-                const Format format = pSpec != nullptr ? *pSpec : Format{};
+                const Format format = pSpecifier != nullptr ? *pSpecifier : Format{};
                 return appendConverted( pBuffer, pos, capacity, std::forward<T>( value ), format, format );
             }
         }

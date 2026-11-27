@@ -11,7 +11,7 @@
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/Document/UIDocumentCache.h"
+#include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Document/UIDocumentWriter.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Screen/UIScreen.h"
@@ -83,9 +83,9 @@ namespace
             body.appendFormat( "<BoxPanel>%#</BoxPanel>", pWidgets );
             UIDocumentAsset asset;
             SW_EXPECT_TRUE( UIDocumentAsset::parse( makeDocument( body.c_str() ), "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
-            UIDocumentCache      cache;
-            vector<UIBindingDef> listBinding;
-            unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
+            UIDocumentCacheSubsystem cache;
+            vector<UIBindingDef>     listBinding;
+            unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
             SW_EXPECT_NOT_NULL( root.get() );
             if ( root != nullptr )
                 _tree.setRoot( std::move( root ) );
@@ -152,8 +152,8 @@ SW_TEST_CASE( UIDocumentTest, WrittenValuesAreLimitedLikeTheSetters )
     {
         UIDocumentAsset outOfRange;
         SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( pWidget ), "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), outOfRange ).has_value() );
-        UIDocumentCache      cache;
-        vector<UIBindingDef> listBinding;
+        UIDocumentCacheSubsystem cache;
+        vector<UIBindingDef>     listBinding;
         SW_EXPECT_TRUE( outOfRange.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr ) == nullptr );
     }
 }
@@ -276,7 +276,7 @@ SW_TEST_CASE( UIDocumentTest, InstantiatesWidgets )
     UIDocumentAsset asset;
     string          error;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
-    UIDocumentCache cache;
+    UIDocumentCacheSubsystem cache;
 
     vector<UIBindingDef> listBinding;
     unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
@@ -300,7 +300,7 @@ SW_TEST_CASE( UIDocumentTest, ImageTakesARenderTexture )
 {
     UIDocumentAsset asset;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<ImageWidget _name=\"Picture\" _imagePath=\"rendertarget/minimap\"/>" ), "engine/ui/picture.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
-    UIDocumentCache          cache;
+    UIDocumentCacheSubsystem cache;
     vector<UIBindingDef>     listBinding;
     const unique_ptr<Widget> root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
@@ -315,8 +315,8 @@ SW_TEST_CASE( UIDocumentTest, BadValueFailsInstantiate )
     UIDocumentAsset asset;
     string          error;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<BoxPanel _name=\"Root\"><TextWidget _text=\"{bind:_a}\"/><BoxPanel _spacing=\"abc\"/></BoxPanel>" ), "engine/ui/bad.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
-    UIDocumentCache      cache;
-    vector<UIBindingDef> listBinding;
+    UIDocumentCacheSubsystem cache;
+    vector<UIBindingDef>     listBinding;
     listBinding.push_back( UIBindingDef{} );
     error = describeFailure( asset.instantiate( cache, AssetTagSet{}, listBinding ) );
     SW_EXPECT_FALSE( error.empty() );
@@ -327,8 +327,8 @@ SW_TEST_CASE( UIDocumentTest, BadValueFailsInstantiate )
 /** @brief [UIDocumentTest] 변형: 문서의 `_when` 은 읽을 때 풀린다. 바꿔 끼운 태그(에디터 미리보기의 기기 견본)로 읽은 변형은 엔진 판과 따로 들고, 엔진 태그는 그대로다 */
 SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
 {
-    UIDocumentCache       cache;
-    constexpr const utf8* kPath = "engine/ui/adaptive.ui.xml";
+    UIDocumentCacheSubsystem cache;
+    constexpr const utf8*    kPath = "engine/ui/adaptive.ui.xml";
     cache.registerMemoryDocument( kPath, makeDocument( "<TextWidget _name=\"Title\" _text=\"Wide\"><_when _if=\"screen.compact\" _text=\"Narrow\"/></TextWidget>" ) );
     AssetTagSet tagOverride;
     tagOverride.add( "screen.compact" );
@@ -360,7 +360,7 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
 /** @brief [UIDocumentTest] 조각: 안의 이름은 `조각.이름` 으로 감싸고, 이름 없는 조각은 바깥 접두를 넘긴다. 자기를 부르면 그 사슬을 알린다 */
 SW_TEST_CASE( UIDocumentTest, FragmentsWrapNamesAndRefuseCycles )
 {
-    UIDocumentCache cache;
+    UIDocumentCacheSubsystem cache;
     cache.registerMemoryDocument( "engine/ui/row.ui.xml", makeDocument( "<BoxPanel _name=\"Box\"><TextWidget _name=\"Label\"/></BoxPanel>" ) );
     cache.registerMemoryDocument( "engine/ui/self.ui.xml", makeDocument( "<UserWidget _document=\"engine/ui/self.ui.xml\"/>" ) );
 
@@ -398,9 +398,9 @@ SW_TEST_CASE( UIDocumentTest, WriteThenReadIsTheSame )
     UIDocumentAsset asset;
     string          error;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
-    UIDocumentCache      cache;
-    vector<UIBindingDef> listBinding;
-    unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
+    UIDocumentCacheSubsystem cache;
+    vector<UIBindingDef>     listBinding;
+    unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
 
     const string text = UIDocumentWriter::write( asset._screenDesc, asset._listStyleSheet, *root, listBinding, asset._listAnimation, AssetFieldWrite::OmitDefaults );

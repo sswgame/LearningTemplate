@@ -6,7 +6,7 @@
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssues.h"
+#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssuesSubsystem.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 
 using namespace sw;
@@ -49,7 +49,7 @@ namespace
         static uint32 countIssues( GameObjectManager& manager )
         {
             vector<ValidationIssue> listIssue;
-            manager.getSubsystem<SceneValidationIssues>().getLog().collectIssues( listIssue );
+            manager.getSubsystem<SceneValidationIssuesSubsystem>().getLog().collectIssues( listIssue );
             uint32 count = 0;
             for ( const ValidationIssue& issue : listIssue )
             {

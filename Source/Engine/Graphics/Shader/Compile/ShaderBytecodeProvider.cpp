@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Shader/Compile/ShaderBytecodeProvider.h"
 
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompileClaims.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
@@ -40,7 +40,7 @@ namespace sw
         const optional<ShaderBinaryLocation> location = ShaderBinaryLocation::make( desc._source, desc._targetFormat );
         if ( location.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ShaderCache.ShaderSourceNotInside", "Shader source is not inside a domain 'shaders' folder: '%#'", desc._source.c_str() );
+            SW_LOG_ERROR_ID( "ShaderCacheSubsystem.ShaderSourceNotInside", "Shader source is not inside a domain 'shaders' folder: '%#'", desc._source.c_str() );
             return Internal::makeFailure( "Shader source is not inside a domain 'shaders' folder" );
         }
         const AssetID precookedID = location->makeFileID( Internal::makeBinaryFileName( desc ) );
@@ -48,10 +48,10 @@ namespace sw
         if ( AssetIO::readBinaryAsset( precookedID, precookedBytes ) == false || precookedBytes.empty() )
         {
             // 빠진 것은 파일이 아니라 (경로, 스테이지, 진입점, 퍼뮤테이션) 조합이다. 찾던 이름(RHI 폴더 포함) 그대로 적는다.
-            SW_LOG_ERROR_ID( "ShaderCache.PrecompiledShaderBinaryNot", "Precompiled shader binary not found in the cooked content: '%#' [%#] — %#", desc._source.c_str(), desc._entryPoint.c_str(), precookedID.c_str() );
+            SW_LOG_ERROR_ID( "ShaderCacheSubsystem.PrecompiledShaderBinaryNot", "Precompiled shader binary not found in the cooked content: '%#' [%#] — %#", desc._source.c_str(), desc._entryPoint.c_str(), precookedID.c_str() );
             return Internal::makeFailure( "Shader binary missing in the cooked content" );
         }
-        SW_LOG_TRACE_ID( "ShaderCache.LoadedCookedShaderBinary", "Loaded cooked shader binary: %# (%# bytes)", precookedID.c_str(), precookedBytes.size() );
+        SW_LOG_TRACE_ID( "ShaderCacheSubsystem.LoadedCookedShaderBinary", "Loaded cooked shader binary: %# (%# bytes)", precookedID.c_str(), precookedBytes.size() );
         ShaderCompileResult result{};
         result._bytecode = std::move( precookedBytes );
         result._bSuccess = true;
@@ -66,7 +66,7 @@ namespace sw
         return true;
     }
 
-    bool CookedShaderBytecodeProvider::getReflection( ShaderCache& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const
+    bool CookedShaderBytecodeProvider::getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const
     {
         (void)cache;
         // 쿠킹 시점에 뽑아 둔 매니페스트만 읽는다. DXIL 리플렉션은 dxcompiler.dll 이 필요해서 실행 중에 하면 컴파일러를 같이 배포해야 한다.
@@ -84,7 +84,7 @@ namespace sw
             defineList += '=';
             defineList += define._value;
         }
-        SW_LOG_ERROR_ID( "ShaderCache.ReflectionManifestNoEntry", "The reflection manifest has no entry for '%#' (%#, define: %#) - the shader must be re-cooked.", desc._source.c_str(), missingKey.c_str(), defineList.c_str() );
+        SW_LOG_ERROR_ID( "ShaderCacheSubsystem.ReflectionManifestNoEntry", "The reflection manifest has no entry for '%#' (%#, define: %#) - the shader must be re-cooked.", desc._source.c_str(), missingKey.c_str(), defineList.c_str() );
         return false;
     }
 
@@ -99,28 +99,28 @@ namespace sw
     ShaderCompileResult LiveShaderBytecodeProvider::load( const ShaderCompileDesc& desc ) const
     {
         // 컴파일러가 셰이더 DDC(`DerivedDataCache` 의 `Shader` 버킷)를 먼저 본다(언리얼 에디터의 DDC). 코드젠은 기동에서 뜬 진단 정책 사본이 정한다(makeLiveCompileDesc).
-        return ShaderCompiler::compileHLSL( ShaderCache::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), _pClaims.get() );
+        return ShaderCompiler::compileHLSL( ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), _pClaims.get() );
     }
 
     bool LiveShaderBytecodeProvider::isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const
     {
-        return ShaderCompiler::isResultCurrent( result, ShaderCache::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ) );
+        return ShaderCompiler::isResultCurrent( result, ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ) );
     }
 
-    bool LiveShaderBytecodeProvider::getReflection( ShaderCache& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const
+    bool LiveShaderBytecodeProvider::getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const
     {
         // 쿠킹된 매니페스트는 읽지 않는다 - 바이트코드를 실행 중에 얻으므로 리플렉션도 그 바이트코드에서 만든다. 쿠킹본과 섞으면 레이아웃과 바이트코드가 어긋난다
         // (바인더가 슬롯을 빼먹어 DX12 가 빈 루트 디스크립터를 읽고 DEVICE_HUNG 으로 죽은 적이 있다).
         const ShaderCompileResult result = cache.getOrCompile( desc );
         if ( result._bSuccess == false || result._bytecode.empty() )
         {
-            SW_LOG_WARNING_ID( "ShaderCache.RuntimeShaderReflectionFailed", "Runtime shader reflection failed: '%#' (%#)", desc._source.c_str(), result._errorMessage.c_str() );
+            SW_LOG_WARNING_ID( "ShaderCacheSubsystem.RuntimeShaderReflectionFailed", "Runtime shader reflection failed: '%#' (%#)", desc._source.c_str(), result._errorMessage.c_str() );
             return false;
         }
         expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, desc._targetFormat );
         if ( reflected.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ShaderCache.RuntimeShaderReflectionUnreadable", "Runtime shader reflection could not read '%#': %# (%#)", desc._source.c_str(), reflected.error().message(), reflected.error().detail() );
+            SW_LOG_ERROR_ID( "ShaderCacheSubsystem.RuntimeShaderReflectionUnreadable", "Runtime shader reflection could not read '%#': %# (%#)", desc._source.c_str(), reflected.error().message(), reflected.error().detail() );
             return false;
         }
         outReflection = std::move( *reflected );

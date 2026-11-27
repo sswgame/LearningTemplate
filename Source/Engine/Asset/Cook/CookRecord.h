@@ -149,7 +149,7 @@ namespace sw
         PROPERTY( Required )
         vector<DerivedDataBucketConfig> _listBucket;
 
-        /** @brief 층이 하나 이상이고, 층마다 자리가 하나이며, 쓰는 층에 정리 나이가 있는지 봅니다(`ConfigManager::readConfig` 가 부른다). */
+        /** @brief 층이 하나 이상이고, 층마다 자리가 하나이며, 쓰는 층에 정리 나이가 있는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         [[nodiscard]] expected<void> validate() const;
     };
 

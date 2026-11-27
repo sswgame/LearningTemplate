@@ -29,19 +29,19 @@
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Config/GameTimeScale.h"
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueue.h"
-#include "Engine/Graphics/View/SimulationOnlyFrameCounter.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Input/RawInputEvent.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Module/HostInterfaces.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -188,12 +188,12 @@ namespace sw
     void AutomationRunner::holdGameTimeUntilStart()
     {
         if ( _startPause.isActive() == false )
-            _startPause = engine::getSubsystem<GameTimeScale>().addPauseRequest( GamePauseReason::Host );
+            _startPause = engine::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Host );
     }
 
     void AutomationRunner::forwardPendingScreenshot()
     {
-        ScreenshotRequestQueue* const pMailbox = engine::findSubsystem<ScreenshotRequestQueue>();
+        ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
         if ( pMailbox == nullptr || pMailbox->isPacketSlotFree() == false )
             return;
         if ( const optional<AbsolutePath> path = _run.takePendingScreenshotPath(); path.has_value() )
@@ -330,7 +330,7 @@ namespace sw
     bool AutomationRunner::skipIfThisBuildCannotRun()
     {
         // 키트 · 에디터 확장에 기대는 시나리오는 그 모듈이 없는 빌드(그 키트를 쓰지 않는 활성 게임)에서 건너뛴다 — 단계 검사가 "없는 감시 값" 으로 읽기 오류를 내기 전에 본다.
-        const IModuleLoader* const pModuleLoader = engine::findSubsystem<IModuleLoader>(); // 선택: 호스트 없는 하니스(단위 테스트)에는 없다 — 그때는 모듈 선언을 건너뜀으로 본다
+        const IModuleLoaderSubsystem* const pModuleLoader = engine::findSubsystem<IModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스(단위 테스트)에는 없다 — 그때는 모듈 선언을 건너뜀으로 본다
         for ( const string& moduleName : _scenario.getTestOptions()._listRequiredModule )
         {
             if ( pModuleLoader != nullptr && pModuleLoader->isModuleActive( moduleName ) )
@@ -620,10 +620,10 @@ namespace sw
         _run._wallStartSeconds    = MonotonicClock::nowSeconds();
         _run._lastFrameEndSeconds = _run._wallStartSeconds;
         // 셰이더 컴파일(빈 캐시의 첫 실행)은 일하는 시간이다 — 시한에 세지 않는다(언리얼 자동화도 셰이더 컴파일을 기다린다). 행 감시도 같은 값을 뺀다.
-        const ShaderCache* const pShaderCache = engine::findSubsystem<ShaderCache>();
-        _run._pCompileBusy                    = pShaderCache != nullptr ? &pShaderCache->getCompileBusyTimeAccumulator() : nullptr;
-        _run._compileBusyAtStartNanoseconds   = _run._pCompileBusy != nullptr ? _run._pCompileBusy->getBusyNanoseconds( MonotonicClock::nowNanoseconds() ) : 0;
-        _startedUnixMs                        = WallClock::nowUnixMilliseconds().count();
+        const ShaderCacheSubsystem* const pShaderCache = engine::findSubsystem<ShaderCacheSubsystem>();
+        _run._pCompileBusy                             = pShaderCache != nullptr ? &pShaderCache->getCompileBusyTimeAccumulator() : nullptr;
+        _run._compileBusyAtStartNanoseconds            = _run._pCompileBusy != nullptr ? _run._pCompileBusy->getBusyNanoseconds( MonotonicClock::nowNanoseconds() ) : 0;
+        _startedUnixMs                                 = WallClock::nowUnixMilliseconds().count();
         LocalCalendarTime calendar{};
         if ( WallClock::toLocalCalendar( _startedUnixMs / 1000, calendar ) == false )
             return; // 달력으로 못 바꾸는 플랫폼이면 지역 시각 글은 비운다(유닉스 밀리초는 남는다)
@@ -637,8 +637,8 @@ namespace sw
         AutomationFrameKind kind = AutomationFrameKind::Start;
         if ( _bStarted == SW_TRUE )
         {
-            const bool                              bStepRan        = _run._nextStepIndex != stepIndexBefore;
-            const SimulationOnlyFrameCounter* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounter>();
+            const bool                                       bStepRan        = _run._nextStepIndex != stepIndexBefore;
+            const SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
             // 그리지 않고 진행한 프레임은 따로 센다 — 고정 대기를 얼마나 줄였는지 보고(`timeline` 의 simulationOnly)에 남는다.
             if ( pSimulationOnly != nullptr && pSimulationOnly->wasLastFrameSimulationOnly() )
                 kind = AutomationFrameKind::SimulationOnly;
@@ -671,8 +671,8 @@ namespace sw
         if ( frameCount <= policy->_advanceDrawnFrames )
             return; // 모두 그린다
         frameCount -= policy->_advanceDrawnFrames;
-        const float32                     fixedFrameDelta = engine::getSubsystem<DeterministicRun>().getPolicy()._fixedFrameDelta;
-        SimulationOnlyFrameCounter* const pQueue          = engine::findSubsystem<SimulationOnlyFrameCounter>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
+        const float32                              fixedFrameDelta = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta;
+        SimulationOnlyFrameCounterSubsystem* const pQueue          = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
         if ( pQueue == nullptr || pQueue->request( frameCount, fixedFrameDelta ) == false )
         {
             finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "<AdvanceSimulation> could not hand its frames to the simulation-only frame queue", {} ) );
@@ -879,9 +879,9 @@ namespace sw
         {
             if ( _run._exitDeadlineSeconds > 0.0 )
             {
-                const float64      nowSeconds   = MonotonicClock::nowSeconds();
-                const QuitRequest* pQuitRequest = engine::findSubsystem<QuitRequest>();
-                const int32        quitExitCode = pQuitRequest != nullptr && pQuitRequest->isRequested() ? static_cast<int32>( pQuitRequest->getExitCode() ) : 0;
+                const float64               nowSeconds   = MonotonicClock::nowSeconds();
+                const QuitRequestSubsystem* pQuitRequest = engine::findSubsystem<QuitRequestSubsystem>();
+                const int32                 quitExitCode = pQuitRequest != nullptr && pQuitRequest->isRequested() ? static_cast<int32>( pQuitRequest->getExitCode() ) : 0;
                 if ( quitExitCode != _run._expectedExitCode )
                 {
                     StringBuilder<constant::buffer::kMax256> failure;
@@ -1036,8 +1036,8 @@ namespace sw
 
     bool AutomationRunner::holdClockForScreenshot( InputManager& input )
     {
-        const ScreenshotRequestQueue* const pMailbox        = engine::findSubsystem<ScreenshotRequestQueue>();
-        const bool                          bWaitsForPacket = _run.hasQueuedScreenshot() || ( pMailbox != nullptr && pMailbox->isPacketSlotFree() == false );
+        const ScreenshotRequestQueueSubsystem* const pMailbox        = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
+        const bool                                   bWaitsForPacket = _run.hasQueuedScreenshot() || ( pMailbox != nullptr && pMailbox->isPacketSlotFree() == false );
         if ( bWaitsForPacket == false || _scenario.hasFrameStartJobAt( _run._nextStepIndex, _run._frameIndex ) == false )
             return false;
         _run._bClockHeld = SW_TRUE; // 다음 프레임의 `holdClockForBackgroundJobs` 가 푼다

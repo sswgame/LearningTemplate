@@ -22,7 +22,7 @@
 
 namespace sw
 {
-    class AnimationSystem;
+    class AnimationSubsystem;
     class Component;
     class Pose;
     class SkeletalMeshComponent;
@@ -79,7 +79,7 @@ namespace sw
 {
     /**
      * @class AnimationRewindRecorder
-     * @brief `AnimationSystem` 하나에 하나입니다. 게임 스레드에서만 씁니다.
+     * @brief `AnimationSubsystem` 하나에 하나입니다. 게임 스레드에서만 씁니다.
      */
     class SW_DEVTOOLS_API AnimationRewindRecorder
     {
@@ -87,8 +87,8 @@ namespace sw
         AnimationRewindRecorder();
 
         /** @brief @p system 에 붙은 기록기입니다. 관찰자 등록이 없으면 nullptr 입니다. */
-        [[nodiscard]] static AnimationRewindRecorder*       find( AnimationSystem& system );
-        [[nodiscard]] static const AnimationRewindRecorder* find( const AnimationSystem& system );
+        [[nodiscard]] static AnimationRewindRecorder*       find( AnimationSubsystem& system );
+        [[nodiscard]] static const AnimationRewindRecorder* find( const AnimationSubsystem& system );
 
         /** @brief 기록을 켜고 끕니다. 끄면 기록을 비웁니다. */
         void setEnabled( bool bEnabled );

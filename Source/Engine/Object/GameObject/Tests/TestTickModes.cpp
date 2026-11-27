@@ -14,7 +14,7 @@
 #include "Engine/Object/GameObject/Tests/TickModeTestComponents.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/Object/GameObject/Tick/StructuralChangeBuffer.h"
-#include "Engine/Object/GameObject/Tick/TickBatchRegistry.h"
+#include "Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 using namespace sw;
@@ -144,10 +144,10 @@ SW_TEST_CASE( TickModesTest, WavePathMatchesObjectEntryPath )
  */
 SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
 {
-    TickBatchRegistry        tickBatchRegistry;
-    TickBatchRegistry::Entry moverEntry{ &TickModeMoverTestComponent::StaticType, &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange,
-                                         TickMode::Batch };
-    TickBatchRegistry::Entry mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
+    TickBatchRegistrySubsystem        tickBatchRegistry;
+    TickBatchRegistrySubsystem::Entry moverEntry{ &TickModeMoverTestComponent::StaticType, &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange,
+                                                  TickMode::Batch };
+    TickBatchRegistrySubsystem::Entry mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
     SW_REQUIRE_TRUE( tickBatchRegistry.registerEntry( moverEntry ) );
     SW_REQUIRE_TRUE( tickBatchRegistry.registerEntry( mainEntry ) );
 
@@ -224,14 +224,14 @@ SW_TEST_CASE( TickModesTest, TickGroupComesFromTheType )
  */
 SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
 {
-    TickBatchRegistry        registry;
-    TickBatchRegistry::Entry declared = makeDeclaredTickEntry<TickModeMoverTestComponent, kMoverBatchScopeName>();
+    TickBatchRegistrySubsystem        registry;
+    TickBatchRegistrySubsystem::Entry declared = makeDeclaredTickEntry<TickModeMoverTestComponent, kMoverBatchScopeName>();
     SW_EXPECT_TRUE( declared._pStaticType == &TickModeMoverTestComponent::StaticType );
     SW_EXPECT_TRUE( ( declared._pFunction == &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange ) );
     SW_EXPECT_TRUE( declared._mode == TickMode::Batch );
     SW_EXPECT_TRUE( registry.registerEntry( declared ) );
 
-    TickBatchRegistry::Entry inherited = makeDeclaredTickEntry<TickModeMainDerivedTestComponent, kMoverBatchScopeName>();
+    TickBatchRegistrySubsystem::Entry inherited = makeDeclaredTickEntry<TickModeMainDerivedTestComponent, kMoverBatchScopeName>();
     SW_EXPECT_TRUE( inherited._pStaticType == nullptr );
     SW_EXPECT_FALSE( registry.registerEntry( inherited ) );
     SW_EXPECT_EQUAL( 1u, registry.getRegisteredCount() );

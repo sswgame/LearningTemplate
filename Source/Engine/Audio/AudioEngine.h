@@ -216,7 +216,7 @@ namespace sw
         void setEmitterPropagation( AudioEmitterID emitterID, const AudioPropagation& propagation );
         /** @brief 에미터를 지웁니다. 그 에미터의 소리는 마지막 위치에 남아 끝까지 재생합니다. */
         void removeEmitter( AudioEmitterID emitterID );
-        /** @brief 엔진이 든 월드 자리(에미터 · 겉보기 자리 · 리스너)를 모두 @p delta 만큼 옮깁니다 — 월드 원점 이동(`SceneAudio::onWorldOriginShifted`). */
+        /** @brief 엔진이 든 월드 자리(에미터 · 겉보기 자리 · 리스너)를 모두 @p delta 만큼 옮깁니다 — 월드 원점 이동(`SceneAudioSubsystem::onWorldOriginShifted`). */
         void shiftWorldOrigin( const float3& delta );
 
         // --- 게임 스레드: 읽기 ------------------------------------------------------------------------------------------

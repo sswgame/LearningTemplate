@@ -19,7 +19,7 @@ namespace sw
 {
     struct UIWidgetPath;
 
-    class UISystem;
+    class UISubsystem;
     class Widget;
     class WidgetTree;
 
@@ -39,8 +39,8 @@ namespace sw
         static constexpr float32 kPointerOffsetX = 16.0f;
         static constexpr float32 kPointerOffsetY = 20.0f;
 
-        // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UITooltipSubsystem>()`, 게임은 `game::getSubsystem<UITooltipSubsystem>()`). 화면 스택(`UISystem`)에 의존하고,
-        // 기동이 UI 갱신 칸(`UISystem::onUpdateBeforeScreens`)에 걸고 종료가 줄을 비우고 푼다.
+        // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UITooltipSubsystem>()`, 게임은 `game::getSubsystem<UITooltipSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
+        // 기동이 UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`)에 걸고 종료가 줄을 비우고 푼다.
         /** @brief 서브시스템 이름입니다. */
         static constexpr const utf8* kSubsystemName = "UITooltips";
 
@@ -84,8 +84,8 @@ namespace sw
         void hide();
 
     private:
-        UISystem*     _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr)
-        Subscription  _updateSubscription; ///< UI 갱신 칸(`UISystem::onUpdateBeforeScreens`) 구독
+        UISubsystem*  _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr)
+        Subscription  _updateSubscription; ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
         UIOwnedScreen _screen;
         WidgetID      _hoverOwner;          ///< 지금 머무는 주인(설명 글을 가진 위젯)
         WidgetID      _shownOwner;          ///< 툴팁을 띄운 주인

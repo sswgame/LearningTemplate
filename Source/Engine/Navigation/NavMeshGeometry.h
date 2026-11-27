@@ -1,7 +1,7 @@
 /**
  * @file NavMeshGeometry.h
  * @brief 내비메시를 베이크하는 입력입니다. 월드 공간 삼각형(영역 번호 하나씩)과, 영역을 덮어쓰는 볼록 부피(장애물, 영역 표시)를 담습니다.
- * @details 씬에서 모으는 일(메시, 물리 셰이프, 파괴 조각)은 상위 계층(`SceneNavigation`)이 하고, 여기는 값만 가진다. 베이크하는 백엔드는 이것만 읽으므로
+ * @details 씬에서 모으는 일(메시, 물리 셰이프, 파괴 조각)은 상위 계층(`SceneNavigationSubsystem`)이 하고, 여기는 값만 가진다. 베이크하는 백엔드는 이것만 읽으므로
  *          워커가 읽는 동안 바꾸지 않는다. 바꿀 일이 있으면 사본을 만들어 바꾸고 교체한다(`shared_ptr<const NavMeshGeometry>`).
  *          타일 하나에 닿는 삼각형은 XZ 셀 색인(`rebuildSpatialIndex`)으로 찾는다. 타일마다 전체를 훑지 않는다.
  */

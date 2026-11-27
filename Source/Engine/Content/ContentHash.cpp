@@ -42,9 +42,9 @@ namespace sw
             /** @brief 로컬 캐시 파일을 싣습니다. 못 읽으면 경고합니다. */
             static void loadLocalCache()
             {
-                const expected<void> loaded = engine::getSubsystem<ContentHashCache>().load( ContentHashCache::makeLocalCachePath() );
+                const expected<void> loaded = engine::getSubsystem<ContentHashCacheSubsystem>().load( ContentHashCacheSubsystem::makeLocalCachePath() );
                 if ( loaded.has_value() == false )
-                    SW_LOG_WARNING_ID( "ContentHashCache.LocalCacheDropped", "Content hash cache dropped - every file is hashed again: %# (%#)", loaded.error().message(), loaded.error().detail() );
+                    SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheDropped", "Content hash cache dropped - every file is hashed again: %# (%#)", loaded.error().message(), loaded.error().detail() );
             }
         };
     } // namespace
@@ -89,28 +89,28 @@ namespace sw
 
     uint64 ContentHash::computeFile( const DiskPath& absPath )
     {
-        return engine::getSubsystem<ContentHashCache>().computeFile( absPath );
+        return engine::getSubsystem<ContentHashCacheSubsystem>().computeFile( absPath );
     }
 
     void ContentHash::clearCache()
     {
-        engine::getSubsystem<ContentHashCache>().clear();
+        engine::getSubsystem<ContentHashCacheSubsystem>().clear();
     }
 } // namespace sw
 
 namespace sw
 {
-    ContentHashCache::WriteObserver::WriteObserver( ContentHashCache& owner )
+    ContentHashCacheSubsystem::WriteObserver::WriteObserver( ContentHashCacheSubsystem& owner )
         : _owner{ owner }
     {
     }
 
-    void ContentHashCache::WriteObserver::recordFileWritten( string_view filePath )
+    void ContentHashCacheSubsystem::WriteObserver::recordFileWritten( string_view filePath )
     {
         _owner.recordOwnWrite( FileUtil::toDiskPath( filePath ) );
     }
 
-    ContentHashCache::ContentHashCache()
+    ContentHashCacheSubsystem::ContentHashCacheSubsystem()
         : _mutex{}
         , _mapEntry{}
         , _writeSerial{ 0 }
@@ -121,29 +121,29 @@ namespace sw
     {
     }
 
-    SubsystemInitResult ContentHashCache::initializeSubsystem()
+    SubsystemInitResult ContentHashCacheSubsystem::initializeSubsystem()
     {
         // 관찰자는 하나다 — 이미 걸려 있으면 다른 서비스 범위가 살아 있는 것이다(같은 프로세스의 두 엔진). 자기 쓰기를 놓치는 캐시로 돌지 않고 멈춘다.
         _writeObserverRegistration = PlatformFileUtil::bindWriteObserver( &_writeObserver );
         if ( _writeObserverRegistration.isActive() == false )
         {
-            SW_LOG_ERROR_ID( "ContentHashCache.WriteObserverTaken", "Another file write observer is registered - the content hash cache would miss this process's writes" );
+            SW_LOG_ERROR_ID( "ContentHashCacheSubsystem.WriteObserverTaken", "Another file write observer is registered - the content hash cache would miss this process's writes" );
             return SubsystemInitResult::Failed;
         }
         return SubsystemInitResult::Succeeded;
     }
 
-    void ContentHashCache::shutdownSubsystem()
+    void ContentHashCacheSubsystem::shutdownSubsystem()
     {
         _writeObserverRegistration.reset();
     }
 
-    string ContentHashCache::makeKey( string_view path )
+    string ContentHashCacheSubsystem::makeKey( string_view path )
     {
         return FileUtil::normalizeSeparators( path );
     }
 
-    uint64 ContentHashCache::computeFile( const DiskPath& absPath )
+    uint64 ContentHashCacheSubsystem::computeFile( const DiskPath& absPath )
     {
         const string key = makeKey( absPath.str() );
         FileStat     fileStat{};
@@ -176,7 +176,7 @@ namespace sw
         return hash;
     }
 
-    void ContentHashCache::recordOwnWrite( const AbsolutePath& filePath )
+    void ContentHashCacheSubsystem::recordOwnWrite( const AbsolutePath& filePath )
     {
         const string      key = makeKey( filePath.str() );
         FileStat          fileStat{};
@@ -189,12 +189,12 @@ namespace sw
             _mapEntry.erase( key ); // 지웠거나 폴더다
     }
 
-    AbsolutePath ContentHashCache::makeLocalCachePath()
+    AbsolutePath ContentHashCacheSubsystem::makeLocalCachePath()
     {
-        return ProcessRoots::get()._derivedData.join( "ContentHashCache.bin" );
+        return ProcessRoots::get()._derivedData.join( "ContentHashCacheSubsystem.bin" );
     }
 
-    expected<void> ContentHashCache::load( const AbsolutePath& cachePath )
+    expected<void> ContentHashCacheSubsystem::load( const AbsolutePath& cachePath )
     {
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -238,7 +238,7 @@ namespace sw
         return {};
     }
 
-    expected<void> ContentHashCache::save() const
+    expected<void> ContentHashCacheSubsystem::save() const
     {
         vector<uint8> bytes;
         AbsolutePath  cachePath;
@@ -270,7 +270,7 @@ namespace sw
         return {};
     }
 
-    void ContentHashCache::clear()
+    void ContentHashCacheSubsystem::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
         _mapEntry = unordered_map<string, Entry>{};
@@ -290,9 +290,9 @@ namespace sw
         if ( _use != LocalContentHashCacheUse::LoadAndSave )
             return;
         ContentHashInternal::loadLocalCache();
-        const expected<void> saved = engine::getSubsystem<ContentHashCache>().save();
+        const expected<void> saved = engine::getSubsystem<ContentHashCacheSubsystem>().save();
         if ( saved.has_value() == false )
-            SW_LOG_WARNING_ID( "ContentHashCache.LocalCacheNotSaved", "Content hash cache not saved - the next run hashes every file again: %# (%#)", saved.error().message(), saved.error().detail() );
+            SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheNotSaved", "Content hash cache not saved - the next run hashes every file again: %# (%#)", saved.error().message(), saved.error().detail() );
     }
 
 } // namespace sw
@@ -300,5 +300,5 @@ namespace sw
 namespace sw
 {
     // 파일 내용 해시 캐시 — 셰이더 컴파일 · 쿠킹이 워커에서 묻는다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( ContentHashCache, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( ContentHashCache ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( ContentHashCacheSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( ContentHashCacheSubsystem ) );
 } // namespace sw

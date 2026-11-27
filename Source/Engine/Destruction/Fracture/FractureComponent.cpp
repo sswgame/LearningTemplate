@@ -34,7 +34,7 @@ namespace sw
     void FractureComponent::onRegister( GameObjectManager& manager )
     {
         FractureBaseComponent::onRegister( manager );
-        _pSceneNavigation        = &manager.getSubsystem<SceneNavigation>();
+        _pSceneNavigation        = &manager.getSubsystem<SceneNavigationSubsystem>();
         _navGeometryRegistration = _pSceneNavigation->registerGeometrySource( &_navGeometrySource );
     }
 

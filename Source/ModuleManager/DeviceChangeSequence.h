@@ -15,7 +15,7 @@
 namespace sw
 {
     class IEngineRenderDriver;
-    class QuitRequest;
+    class QuitRequestSubsystem;
 
     /**
      * @struct DeviceChangeSequence
@@ -32,6 +32,6 @@ namespace sw
          *          `ProcessExitCode::DeviceLost` 를 건다(처음 요청의 코드가 이긴다).
          * @return 예약이 없거나 요청대로 섰으면 true 입니다. 앞 백엔드로 되돌렸거나(`Restored` — 모듈은 다시 섰다) 끝내기를 요청했으면 false 입니다.
          */
-        [[nodiscard]] bool apply( IEngineRenderDriver& renderDriver, QuitRequest& quitRequest ) const;
+        [[nodiscard]] bool apply( IEngineRenderDriver& renderDriver, QuitRequestSubsystem& quitRequest ) const;
     };
 } // namespace sw

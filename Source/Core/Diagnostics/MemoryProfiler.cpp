@@ -390,9 +390,9 @@ namespace sw
         counter._totalAllocationCount.fetch_add( 1, std::memory_order_relaxed );
 
         // 열린 창이면 이 블록에 회차 스탬프를 찍는다. 스탬프는 헤더에 남아 해제 때 돌아온다(`recordFree` 의 `born`).
-        const uint32 windowStamp   = _leakWindow.getAllocationStamp();
-        const bool   bWindowStacks = windowStamp != 0 && _leakWindow.isRecordingStacks();
-        if ( windowStamp != 0 && bWindowStacks == false )
+        const uint32 windowRound   = _leakWindow.getAllocationRound();
+        const bool   bWindowStacks = windowRound != 0 && _leakWindow.isRecordingStacks();
+        if ( windowRound != 0 && bWindowStacks == false )
         {
             counter._windowLiveBytes.fetch_add( static_cast<int64>( size ), std::memory_order_relaxed );
             counter._windowLiveCount.fetch_add( 1, std::memory_order_relaxed );
@@ -426,10 +426,10 @@ namespace sw
             }
 
             if ( bWindowStacks )
-                _leakWindow.addBlock( pPtr, size, tag, windowStamp, stack );
+                _leakWindow.addBlock( pPtr, size, tag, windowRound, stack );
         }
 
-        return AllocationRecord{ outHash, true, windowStamp };
+        return AllocationRecord{ outHash, true, windowRound };
     }
 
     void MemoryProfiler::recordFree( void* pPtr, size_t size, MemoryTag tag, const AllocationRecord& born )
@@ -447,8 +447,8 @@ namespace sw
         counter._liveCount.fetch_sub( 1, std::memory_order_relaxed );
 
         // 창 안에서 태어난 블록이면 창의 값에서 뺀다. 창 밖에서 태어난 블록(스탬프 0)은 창의 값과 무관하다.
-        if ( born._windowStamp != 0 )
-            _leakWindow.releaseBlock( pPtr, size, counter, born._windowStamp );
+        if ( born._windowRound != 0 )
+            _leakWindow.releaseBlock( pPtr, size, counter, born._windowRound );
 
         // 프로파일러 안(해시 맵을 고치는 중)에서는 콜 스택 테이블을 건드리지 않는다 — 재귀로 같은 잠금을 다시 잡는다.
         if ( MemoryProfilerInternal::t_bIsInsideProfiler )
@@ -688,9 +688,9 @@ namespace sw
 
     MemoryLeakWindow::MemoryLeakWindow( ShardArray<MemoryProfilerShard>& tagShard )
         : _tagShard{ tagShard }
-        , _stampCounter{ 0 }
-        , _firstStamp{ 0 }
-        , _currentStamp{ 0 }
+        , _roundCounter{ 0 }
+        , _firstRound{ 0 }
+        , _currentRound{ 0 }
         , _bRecordStacks{ false }
         , _ownerThreadKey{ 0 }
         , _blockShard{}
@@ -709,9 +709,9 @@ namespace sw
         _ownerThreadKey.store( MemoryProfilerInternal::getCurrentThreadKey(), std::memory_order_relaxed );
 
         // 스탬프 0 은 "창 밖" 이라 1 부터 나눈다. 첫 스탬프를 먼저 내보내고 지금 스탬프를 내보낸다(할당이 지금 스탬프를 보면 첫 스탬프도 보인다).
-        const uint32 firstStamp = _stampCounter.fetch_add( 1, std::memory_order_relaxed ) + 1;
-        _firstStamp.store( firstStamp, std::memory_order_release );
-        _currentStamp.store( firstStamp, std::memory_order_release );
+        const uint32 firstRound = _roundCounter.fetch_add( 1, std::memory_order_relaxed ) + 1;
+        _firstRound.store( firstRound, std::memory_order_release );
+        _currentRound.store( firstRound, std::memory_order_release );
     }
 
     void MemoryLeakWindow::beginRound()
@@ -723,29 +723,29 @@ namespace sw
         if ( bOpen == false || bStacks == false )
             return;
 
-        const uint32 stamp = _stampCounter.fetch_add( 1, std::memory_order_relaxed ) + 1;
-        _currentStamp.store( stamp, std::memory_order_release );
+        const uint32 allocationRound = _roundCounter.fetch_add( 1, std::memory_order_relaxed ) + 1;
+        _currentRound.store( allocationRound, std::memory_order_release );
     }
 
     LeakWindowReport MemoryLeakWindow::close()
     {
         LeakWindowReport report;
-        const uint32     firstStamp = _firstStamp.load( std::memory_order_acquire );
-        SW_ASSERT( firstStamp != 0 && "MemoryLeakWindow::close called without an open window" );
-        if ( firstStamp == 0 )
+        const uint32     firstRound = _firstRound.load( std::memory_order_acquire );
+        SW_ASSERT( firstRound != 0 && "MemoryLeakWindow::close called without an open window" );
+        if ( firstRound == 0 )
             return report;
 
         // 먼저 닫는다 — 이 뒤의 할당에는 스탬프가 찍히지 않고, 이 뒤의 해제는 창의 값을 건드리지 않는다. 지금 스탬프를 먼저 0 으로 두어야
         // 해제 쪽이 첫 스탬프만 보고 닫히지 않은 창으로 착각하지 않는다(`releaseBlock`).
-        const uint32 lastStamp = _currentStamp.exchange( 0, std::memory_order_acq_rel );
-        _firstStamp.store( 0, std::memory_order_release );
+        const uint32 lastRound = _currentRound.exchange( 0, std::memory_order_acq_rel );
+        _firstRound.store( 0, std::memory_order_release );
 
         report._bValid     = true;
-        report._roundCount = lastStamp - firstStamp + 1;
+        report._roundCount = lastRound - firstRound + 1;
         if ( _bRecordStacks.load( std::memory_order_relaxed ) )
         {
             report._detail = LeakWindowDetail::FullStacks;
-            collectStacks( firstStamp, report );
+            collectStacks( firstRound, report );
         }
         else
         {
@@ -762,7 +762,7 @@ namespace sw
         return report;
     }
 
-    void MemoryLeakWindow::addBlock( void* pPtr, size_t size, MemoryTag tag, uint32 stamp, const CallStack& stack )
+    void MemoryLeakWindow::addBlock( void* pPtr, size_t size, MemoryTag tag, uint32 allocationRound, const CallStack& stack )
     {
         LeakWindowShard& shard = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPtr ) );
 
@@ -770,19 +770,19 @@ namespace sw
         MemoryProfilerInternal::t_bIsInsideProfiler = true;
         {
             ScopedLock<mutex> lock{ shard._mutex };
-            shard._mapBlock[pPtr] = LeakWindowBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), stamp, tag };
+            shard._mapBlock[pPtr] = LeakWindowBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), allocationRound, tag };
             if ( shard._mapStack.contains( stack._hash ) == false )
                 shard._mapStack.emplace( stack._hash, stack );
         }
         MemoryProfilerInternal::t_bIsInsideProfiler = false;
     }
 
-    void MemoryLeakWindow::releaseBlock( void* pPtr, size_t size, MemoryTagShardCounter& counter, uint32 stamp )
+    void MemoryLeakWindow::releaseBlock( void* pPtr, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound )
     {
         // 열린 창 안에서 태어난 블록만 뺀다. 창 밖의 오래된 블록 · 이미 닫힌 창의 블록은 지금 창의 값과 무관하다.
-        const uint32 firstStamp        = _firstStamp.load( std::memory_order_acquire );
-        const uint32 currentStamp      = _currentStamp.load( std::memory_order_relaxed );
-        const bool   bBornInOpenWindow = firstStamp != 0 && firstStamp <= stamp && stamp <= currentStamp;
+        const uint32 firstRound        = _firstRound.load( std::memory_order_acquire );
+        const uint32 currentRound      = _currentRound.load( std::memory_order_relaxed );
+        const bool   bBornInOpenWindow = firstRound != 0 && firstRound <= allocationRound && allocationRound <= currentRound;
         if ( bBornInOpenWindow == false )
             return;
 
@@ -801,7 +801,7 @@ namespace sw
             ScopedLock<mutex> lock{ shard._mutex };
             auto              it = shard._mapBlock.find( pPtr );
             // 같은 주소를 다른 회차 · 다른 창이 다시 받았을 수 있다 — 스탬프가 같은 블록만 지운다.
-            if ( it != shard._mapBlock.end() && it->second._stamp == stamp )
+            if ( it != shard._mapBlock.end() && it->second._allocationRound == allocationRound )
                 shard._mapBlock.erase( it );
         }
         MemoryProfilerInternal::t_bIsInsideProfiler = bWasInside;
@@ -852,9 +852,9 @@ namespace sw
         }
     }
 
-    void MemoryLeakWindow::collectStacks( uint32 firstStamp, LeakWindowReport& outReport )
+    void MemoryLeakWindow::collectStacks( uint32 firstRound, LeakWindowReport& outReport )
     {
-        const uint32 lastStamp = firstStamp + outReport._roundCount - 1;
+        const uint32 lastRound = firstRound + outReport._roundCount - 1;
         const uint64 ownerKey  = _ownerThreadKey.load( std::memory_order_relaxed );
 
         // 테이블을 도는 동안 모으는 임시 그릇은 세지 않는다(가드). 슬롯마다 잠금을 짧게 잡고 비운다.
@@ -869,9 +869,9 @@ namespace sw
             {
                 const LeakWindowBlock& block = blockPair.second;
                 // 닫히기 전에 늦게 들어온 낡은 스탬프는 이 창의 블록이 아니다.
-                if ( block._stamp < firstStamp || lastStamp < block._stamp )
+                if ( block._allocationRound < firstRound || lastRound < block._allocationRound )
                     continue;
-                listSample.push_back( LeakBlockSample{ block._stackHash, block._size, block._stamp - firstStamp + 1, block._tag } );
+                listSample.push_back( LeakBlockSample{ block._stackHash, block._size, block._allocationRound - firstRound + 1, block._tag } );
                 if ( block._threadKey != ownerKey )
                 {
                     ++outReport._foreignThreadBlockCount;

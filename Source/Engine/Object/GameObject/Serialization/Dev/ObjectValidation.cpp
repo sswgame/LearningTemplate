@@ -1,6 +1,6 @@
 /**
  * @file ObjectValidation.cpp
- * @brief 오브젝트 검증(`ObjectValidation`)의 구현과 월드의 결과 표(`SceneValidationIssues`)입니다. `Dev/` 라 배포 구성은 짓지 않는다(입구는 헤더의 인라인 함수).
+ * @brief 오브젝트 검증(`ObjectValidation`)의 구현과 월드의 결과 표(`SceneValidationIssuesSubsystem`)입니다. `Dev/` 라 배포 구성은 짓지 않는다(입구는 헤더의 인라인 함수).
  */
 #include "pch.h"
 
@@ -12,7 +12,7 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssues.h"
+#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssuesSubsystem.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -82,7 +82,7 @@ namespace sw
         GameObjectManager* const pManager   = object.getMutableManager();
         // 결과는 오브젝트가 사는 월드의 표다. 매니저 밖에서 만든 오브젝트는 둘 월드가 없어 결과 수만 돌려준다(로그는 아래가 남긴다).
         if ( pManager != nullptr )
-            pManager->getSubsystem<SceneValidationIssues>().getLog().replaceIssues( object.getObjectID(), context.getIssues() );
+            pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog().replaceIssues( object.getObjectID(), context.getIssues() );
         if ( bLog )
         {
             for ( const ValidationIssue& issue : context.getIssues() )
@@ -111,23 +111,23 @@ namespace sw
     void ObjectValidation::removeGameObjectIssuesInternal( GameObjectManager* const pManager, const uint64 objectID )
     {
         // 표는 자기 월드의 것이다 — 매니저가 소멸하는 중이어도 서비스는 오브젝트보다 늦게 내려가므로(저장소를 먼저 비운다) 아직 있다.
-        SceneValidationIssues* const pIssues = pManager != nullptr ? pManager->getSceneScope().find<SceneValidationIssues>() : nullptr;
+        SceneValidationIssuesSubsystem* const pIssues = pManager != nullptr ? pManager->getSceneScope().find<SceneValidationIssuesSubsystem>() : nullptr;
         if ( pIssues != nullptr )
             pIssues->getLog().removeSource( objectID );
     }
 
-    SW_SCENE_SUBSYSTEM( SceneValidationIssues, DestroyPost, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
+    SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
 
-    SceneValidationIssues::SceneValidationIssues( GameObjectManager& /*manager*/ )
+    SceneValidationIssuesSubsystem::SceneValidationIssuesSubsystem( GameObjectManager& /*manager*/ )
         : _log{}
     {
     }
 
-    void SceneValidationIssues::update( float32 /*deltaTime*/ )
+    void SceneValidationIssuesSubsystem::update( float32 /*deltaTime*/ )
     {
     }
 
-    void SceneValidationIssues::onSceneCleared()
+    void SceneValidationIssuesSubsystem::onSceneCleared()
     {
         _log.clear();
     }

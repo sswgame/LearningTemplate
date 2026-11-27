@@ -132,7 +132,7 @@ namespace sw
 
         /** @brief 시트의 규칙에서 칸을 모두 채웁니다. 빠진 칸이 있으면 첫 칸의 이름(`ButtonWidget:hover _backgroundColor`)을 적은 오류입니다 — 대신 쓸 값이 없다. */
         [[nodiscard]] static expected<UIWidgetSkin> build( const UIStyleSheetAsset& sheet );
-        /** @brief 지금 엔진 겉모습입니다(`UIWidgetSkinService::getSkin`). 시트를 읽지 못했으면 멈춥니다. */
+        /** @brief 지금 엔진 겉모습입니다(`UIWidgetSkinSubsystem::getSkin`). 시트를 읽지 못했으면 멈춥니다. */
         static const UIWidgetSkin& get();
     };
 } // namespace sw
@@ -140,15 +140,15 @@ namespace sw
 namespace sw
 {
     /**
-     * @class UIWidgetSkinService
+     * @class UIWidgetSkinSubsystem
      * @brief 엔진 기본 스타일 시트를 읽어 `UIWidgetSkin` 으로 드는 엔진 범위 서브시스템입니다. 기동이 읽고, 읽지 못하거나 칸이 빠지면 기동을 멈춥니다.
      * @details 시트는 에셋 캐시로 들어 핫 리로드된다 — 다시 읽기가 실패하면 앞 겉모습을 그대로 쓴다(`UITextAssetCache`). 바뀌면 `onSkinChanged` 를 알리고 문서로 연 화면이 다시 지어진다. 게임 스레드에서만 쓴다.
      */
-    class SW_API UIWidgetSkinService final : public Subsystem
+    class SW_API UIWidgetSkinSubsystem final : public Subsystem
     {
     public:
-        UIWidgetSkinService();
-        ~UIWidgetSkinService() override;
+        UIWidgetSkinSubsystem();
+        ~UIWidgetSkinSubsystem() override;
 
         // Subsystem
         /** @brief 서브시스템 이름입니다. */
@@ -179,6 +179,6 @@ namespace sw
         Subscription                   _sheetReloadedSubscription;
         Subscription                   _assetCacheRegistration; ///< 에셋 캐시 레지스트리 등록 구독(캐시보다 먼저 풀린다, 나중에 선언)
 
-        SW_SUBSYSTEM_SLOT( UIWidgetSkinService, Required );
+        SW_SUBSYSTEM_SLOT( UIWidgetSkinSubsystem, Required );
     };
 } // namespace sw

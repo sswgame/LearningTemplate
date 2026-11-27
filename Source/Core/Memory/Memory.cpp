@@ -22,7 +22,7 @@ namespace sw
         MemoryTag _tag;         ///< 할당 시점 스레드의 용도 태그(`MemoryTag`). 해제는 이 값으로 뺀다
         uint8     _bObserved;   ///< 할당 관찰자(`registerAllocationObserver`)에 알린 블록이면 SW_TRUE — 해제도 그때만 알린다
         uint8     _arrPad[2];   ///< 16바이트 경계 정렬용 패딩
-        uint32    _windowStamp; ///< 기록기가 붙인 스탬프(`AllocationRecord::_windowStamp`). 할당기는 뜻을 모르고 해제 때 돌려준다
+        uint32    _windowRound; ///< 기록기가 붙인 스탬프(`AllocationRecord::_windowRound`). 할당기는 뜻을 모르고 해제 때 돌려준다
         uint64    _hash;        ///< 할당 시점 콜 스택의 해시
         uint64    _magic;       ///< 유효성 검증용 매직 넘버
         void*     _pRawPtr;     ///< OS 가 준 원래 할당 시작 주소(정렬 패딩 이전)
@@ -67,7 +67,7 @@ namespace sw
                 pHeader->_tag         = tag;
                 pHeader->_magic       = kAllocMagic;
                 pHeader->_hash        = 0;
-                pHeader->_windowStamp = 0;
+                pHeader->_windowRound = 0;
                 pHeader->_pRawPtr     = pRawPtr;
                 pHeader->_trackerID   = 0;
                 pHeader->_bObserved   = SW_FALSE;
@@ -82,7 +82,7 @@ namespace sw
                     if ( record._bCounted )
                     {
                         pHeader->_hash        = record._callStackHash;
-                        pHeader->_windowStamp = record._windowStamp;
+                        pHeader->_windowRound = record._windowRound;
                         pHeader->_trackerID   = pTracker->getTrackerID();
                     }
                 }
@@ -123,7 +123,7 @@ namespace sw
                 {
                     AllocationTracker* pTracker = s_allocationTrackerSlot.get();
                     if ( pTracker != nullptr && pTracker->getTrackerID() == pHeader->_trackerID )
-                        pTracker->recordFree( pUserPtr, pHeader->_size, pHeader->_tag, AllocationRecord{ pHeader->_hash, true, pHeader->_windowStamp } );
+                        pTracker->recordFree( pUserPtr, pHeader->_size, pHeader->_tag, AllocationRecord{ pHeader->_hash, true, pHeader->_windowRound } );
                 }
 
                 // 관찰 중에 할당된 블록만 알린다. 관찰자가 그 사이 떨어졌으면 알릴 곳이 없다.

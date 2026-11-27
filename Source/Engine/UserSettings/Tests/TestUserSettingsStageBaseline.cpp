@@ -3,8 +3,8 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Localization/LocalizationManager.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 using namespace sw;
 
@@ -40,7 +40,7 @@ namespace
 /** @brief [UserSettingsStageBaselineTest] 단계 경계는 앞 단계가 바꾼 확정 값을 기준으로 되돌리고 핸들러 대상에도 다시 넣는다 — 바뀐 것이 없으면 아무것도 부르지 않는다 */
 SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTargets )
 {
-    UserSettingsManager      manager;
+    UserSettingsSubsystem    manager;
     UserSettingsHandlerProbe probe;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
                                                                                    SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
@@ -68,7 +68,7 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTarg
 /** @brief [UserSettingsStageBaselineTest] 보류만 한 값(`Immediate` 미리 보기로 이미 대상에 들어간 값)도 되돌린다 */
 SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresPendingPreview )
 {
-    UserSettingsManager      manager;
+    UserSettingsSubsystem    manager;
     UserSettingsHandlerProbe probe;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
                                                                                    SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
@@ -84,15 +84,15 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresPendingPreview )
 /** @brief [UserSettingsStageBaselineTest] 언어 설정의 빈 값은 "게임 기본 언어" 다 — 다른 언어를 골랐다가 빈 값을 고르면 처음 정한 언어로 돌아온다 */
 SW_TEST_CASE( UserSettingsStageBaselineTest, EmptyLanguageReturnsToStartupLanguage )
 {
-    LocalizationManager localization;
-    const hashed_string key( "GREETING" );
+    LocalizationSubsystem localization;
+    const hashed_string   key( "GREETING" );
     localization.setString( "en", key, "Hello" );
     localization.setString( "fr", key, "Bonjour" );
     localization.setStartupLanguage( "en" ); // 기동(`initialize`)이 고른 게임 기본 언어 자리
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "en" ) );
 
-    UserSettingsManager manager;
-    UserSettingsTargets targets;
+    UserSettingsSubsystem manager;
+    UserSettingsTargets   targets;
     targets._pLocalizationManager = &localization;
     manager.initialize( targets );
     SW_REQUIRE_TRUE( manager.loadSchemaFromXMLText( kLanguageSchemaXML, "test" ) );
@@ -112,7 +112,7 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, EmptyLanguageReturnsToStartupLangua
 /** @brief [UserSettingsApplyValueTest] 설정 하나만 확정한다 — 다른 설정의 보류 값은 그대로 보류다(시점 순환 키가 메뉴의 보류를 확정하지 않는다) */
 SW_TEST_CASE( UserSettingsApplyValueTest, AppliesOnlyThatSetting )
 {
-    UserSettingsManager      manager;
+    UserSettingsSubsystem    manager;
     UserSettingsHandlerProbe probe;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
                                                                                    SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );

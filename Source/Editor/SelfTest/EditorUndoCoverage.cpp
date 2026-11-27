@@ -22,7 +22,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

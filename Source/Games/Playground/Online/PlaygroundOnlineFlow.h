@@ -20,7 +20,7 @@
 #include "Core/Network/NetConnectionState.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"

@@ -15,7 +15,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/CrashReportUploader.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -237,7 +237,7 @@ namespace sw
             applyConsentToExisting();
     }
 
-    void CrashReportSubsystem::bindConsentSetting( UserSettingsManager& settings )
+    void CrashReportSubsystem::bindConsentSetting( UserSettingsSubsystem& settings )
     {
         _pSettings           = &settings;
         _settingSubscription = settings.registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &CrashReportSubsystem::onSettingEvent, this ) ); // 앞 구독은 대입이 푼다

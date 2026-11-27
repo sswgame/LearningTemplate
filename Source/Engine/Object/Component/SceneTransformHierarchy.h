@@ -13,7 +13,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Object/Component/SceneTransformStorage.h"
+#include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
 
 namespace sw
 {
@@ -87,7 +87,7 @@ namespace sw
      * @class SceneTransformHierarchy
      * @brief 트랜스폼 계층의 상태와 알고리즘입니다. 더티 루트, 틱 중 쓰기와 그 적용, 배치 쓰기, 플러시를 담당하며, `GameObjectManager` 는 이것을 소유하고 단계 순서만 정합니다.
      * @details 언리얼의 `UpdateComponentToWorld` 계층, 유니티의 `TransformHierarchy` 에 해당한다. 값 자체는 전역
-     *          `SceneTransformStorage` 의 슬롯에 있고, 이 타입은 한 씬에서 "무엇을 언제 다시 합성하나"를 맡는다. 매니저의 tick 은
+     *          `SceneTransformStorageSubsystem` 의 슬롯에 있고, 이 타입은 한 씬에서 "무엇을 언제 다시 합성하나"를 맡는다. 매니저의 tick 은
      *          `beginTickWrites`, `applyTickWrites`, `flush` 를 차례로 부를 뿐 그 안의 알고리즘을 모른다. **"상태를 가진 시스템 타입
      *          하나, `engine::runParallel`, 매니저 tick 의 단계 한 줄"** 이 병렬 시스템 하나의 구조이고, 이 타입이 그 첫 예다.
      *
@@ -267,7 +267,7 @@ namespace sw
          */
         [[nodiscard]] static bool applyLocalChange( SceneTransformPage& page, uint32 pageIndex, PrimitiveRegistry* pRegistry );
         /** @brief 슬롯 하나의 틱 대기 값을 로컬 값으로 옮기고 월드를 맞춥니다. 워커에서 불립니다. 값이 실제로 바뀌었으면 true 입니다. */
-        [[nodiscard]] static bool applyPendingSlot( SceneTransformStorage& storage, uint32 transformSlot, PrimitiveRegistry& registry );
+        [[nodiscard]] static bool applyPendingSlot( SceneTransformStorageSubsystem& storage, uint32 transformSlot, PrimitiveRegistry& registry );
         /**
          * @brief 쓰기 한 건을 컴포넌트에 적용합니다. 워커에서 불립니다. 값이 같으면 아무것도 하지 않고 false 를 반환합니다.
          * @details 뒤처리는 `applyLocalChange` 가 한다. 잎 루트였으면 컴포넌트의 더티도 내린다. 이미 더티 목록에 있던 루트를 플러시가

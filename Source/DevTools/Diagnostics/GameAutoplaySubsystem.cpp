@@ -13,7 +13,7 @@
 
 #include "Engine/Config/GameAutoplay.h"
 #include "Engine/Config/IGameAutoplayQuery.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 

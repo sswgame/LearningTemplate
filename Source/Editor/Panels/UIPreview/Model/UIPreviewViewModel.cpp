@@ -19,20 +19,20 @@
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Input/Key.h"
 #include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Reflection/ReflectionCast.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/Document/UIDocumentCache.h"
+#include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/GridPanel.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
-#include "Engine/UI/Screen/UIOffscreenScreens.h"
-#include "Engine/UI/Style/UIThemeController.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/Screen/UIOffscreenScreensSubsystem.h"
+#include "Engine/UI/Style/UIThemeSubsystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
@@ -196,7 +196,7 @@ namespace sw::editor
     void UIPreviewViewModel::closePreview()
     {
         // 닫힐 때는 오프스크린 화면 서비스가 먼저 내려갔을 수 있다(소멸자 · 종료) — 풀 화면이 이미 사라진 것이라 오류가 아니다.
-        UIOffscreenScreens* pOffscreen = editor::findSubsystem<UIOffscreenScreens>(); // 종료 순서에 따라 이미 없을 수 있다
+        UIOffscreenScreensSubsystem* pOffscreen = editor::findSubsystem<UIOffscreenScreensSubsystem>(); // 종료 순서에 따라 이미 없을 수 있다
         if ( pOffscreen != nullptr && _screen != kInvalidUIScreenHandle )
         {
             UIScreen* pScreen = pOffscreen->findScreen( _screen );
@@ -240,16 +240,16 @@ namespace sw::editor
 
     bool UIPreviewViewModel::isUIRunning()
     {
-        const UISystem* const pUI = findUISystem();
+        const UISubsystem* const pUI = findUISystem();
         return pUI != nullptr && pUI->isInitialized();
     }
 
-    void UIPreviewViewModel::syncPreview( UIOffscreenScreens& offscreen )
+    void UIPreviewViewModel::syncPreview( UIOffscreenScreensSubsystem& offscreen )
     {
-        const UISystem* const pUI = findUISystem();
+        const UISubsystem* const pUI = findUISystem();
         if ( pUI == nullptr )
             return; // 창이 `isUIRunning` 을 먼저 본다
-        const UISystem&           ui          = *pUI;
+        const UISubsystem&        ui          = *pUI;
         const UIResolutionPreset* pResolution = findSelectedResolution();
         if ( pResolution == nullptr )
         {
@@ -324,9 +324,9 @@ namespace sw::editor
         }
     }
 
-    void UIPreviewViewModel::syncLanguage( UIOffscreenScreens& offscreen )
+    void UIPreviewViewModel::syncLanguage( UIOffscreenScreensSubsystem& offscreen )
     {
-        LocalizationManager* pGame = editor::findSubsystem<LocalizationManager>();
+        LocalizationSubsystem* pGame = editor::findSubsystem<LocalizationSubsystem>();
         if ( _listLanguage.empty() )
         {
             UIPreviewLogic::makeLanguageChoices( pGame != nullptr ? pGame->getAvailableLanguages() : vector<string>{}, _listLanguage );
@@ -352,7 +352,7 @@ namespace sw::editor
         if ( bNeedCopy )
         {
             if ( _pLocalization == nullptr )
-                _pLocalization = sw::make_unique<LocalizationManager>();
+                _pLocalization = sw::make_unique<LocalizationSubsystem>();
             _pLocalization->copyStateFrom( *pGame );
             _gameTextRevision   = gameRevision;
             _bApplyLocalization = SW_TRUE;
@@ -379,7 +379,7 @@ namespace sw::editor
 
     UIScreen* UIPreviewViewModel::findPreviewScreen() const
     {
-        UIOffscreenScreens* pOffscreen = editor::findSubsystem<UIOffscreenScreens>();
+        UIOffscreenScreensSubsystem* pOffscreen = editor::findSubsystem<UIOffscreenScreensSubsystem>();
         return pOffscreen != nullptr ? pOffscreen->findScreen( _screen ) : nullptr;
     }
 
@@ -390,9 +390,9 @@ namespace sw::editor
 
     bool UIPreviewViewModel::saveDocument( AssetWriter& writer )
     {
-        UIOffscreenScreens* pOffscreen = editor::findSubsystem<UIOffscreenScreens>();
-        UIDocumentCache*    pDocuments = editor::findSubsystem<UIDocumentCache>();
-        const UIScreen*     pScreen    = pOffscreen != nullptr ? pOffscreen->findScreen( _screen ) : nullptr;
+        UIOffscreenScreensSubsystem* pOffscreen = editor::findSubsystem<UIOffscreenScreensSubsystem>();
+        UIDocumentCacheSubsystem*    pDocuments = editor::findSubsystem<UIDocumentCacheSubsystem>();
+        const UIScreen*              pScreen    = pOffscreen != nullptr ? pOffscreen->findScreen( _screen ) : nullptr;
         if ( pScreen == nullptr || pDocuments == nullptr )
             return false;
         const expected<string> text         = UIPreviewLogic::makeDocumentText( *pDocuments, *pScreen, _openedDocument, AssetFieldWrite::OmitDefaults );
@@ -800,8 +800,8 @@ namespace sw::editor
 
     void UIPreviewViewModel::setNavigationMode( bool bNavigation )
     {
-        _bNavigationMode               = bNavigation;
-        UIOffscreenScreens* pOffscreen = editor::findSubsystem<UIOffscreenScreens>();
+        _bNavigationMode                        = bNavigation;
+        UIOffscreenScreensSubsystem* pOffscreen = editor::findSubsystem<UIOffscreenScreensSubsystem>();
         if ( pOffscreen != nullptr )
             pOffscreen->setNavigationMode( _screen, bNavigation );
     }
@@ -1008,18 +1008,18 @@ namespace sw::editor
         return pTexture != nullptr && pTexture->isRHIValid() ? pTexture->getHandle() : RHITextureHandle{ 0 };
     }
 
-    UISystem* UIPreviewViewModel::findUISystem()
+    UISubsystem* UIPreviewViewModel::findUISystem()
     {
-        return editor::findSubsystem<UISystem>();
+        return editor::findSubsystem<UISubsystem>();
     }
 
-    UIThemeController& UIPreviewViewModel::getThemeController()
+    UIThemeSubsystem& UIPreviewViewModel::getThemeController()
     {
-        return editor::getSubsystem<UIThemeController>();
+        return editor::getSubsystem<UIThemeSubsystem>();
     }
 
-    UIOffscreenScreens& UIPreviewViewModel::getOffscreenScreens()
+    UIOffscreenScreensSubsystem& UIPreviewViewModel::getOffscreenScreens()
     {
-        return editor::getSubsystem<UIOffscreenScreens>();
+        return editor::getSubsystem<UIOffscreenScreensSubsystem>();
     }
 } // namespace sw::editor

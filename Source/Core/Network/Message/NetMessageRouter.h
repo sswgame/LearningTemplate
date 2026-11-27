@@ -95,7 +95,7 @@ namespace sw
         [[nodiscard]] Subscription registerHandler( INetMessageHandler* pHandler );
         /**
          * @brief 이 라우터를 쓰던 세션이 닫혔습니다 — 등록을 모두 풀고(들고 있던 구독은 무효가 된다) 상대마다 들던 판을 잊으며, 세션 번호를 올립니다.
-         * @details 라우터를 여러 세션에 다시 쓰는 주인(`GameNetSession`)이 닫을 때 부른다 — 처리기를 쥔 쪽이 푸는 것을 잊어도 다음 세션의 메시지 · 사건을 받지 않고,
+         * @details 라우터를 여러 세션에 다시 쓰는 주인(`GameNetSessionSubsystem`)이 닫을 때 부른다 — 처리기를 쥔 쪽이 푸는 것을 잊어도 다음 세션의 메시지 · 사건을 받지 않고,
          *          다음 세션의 처리기가 "이미 맡은 종류" 로 거절되지 않는다. 링크(`NetLinkValue`)는 세션 번호로 닫힌 세션을 가려낸다.
          */
         void closeSession();
@@ -104,12 +104,12 @@ namespace sw
         /**
          * @brief 서버가 새 월드(씬)를 열었습니다 — 세대를 하나 올리고 연결된 모두에게 알립니다(뒤에 붙는 연결은 열릴 때 받는다).
          * @details 오브젝트 번호는 씬마다 다시 매겨진다(씬 번호는 이름 해시라 다음 씬의 같은 이름과 겹친다). 번호를 실은 메시지는 이 세대를 함께 싣고 다르면 버린다
-         *          (`SceneNetLink::getWorldGeneration`). 유니티 NGO 처럼 번호를 다시 쓰지 않는 길은 양쪽이 이름으로 따로 내는 씬 번호를 덮지 못해, 언리얼이 레벨 이동마다 NetGUID 를
+         *          (`SceneNetLinkSubsystem::getWorldGeneration`). 유니티 NGO 처럼 번호를 다시 쓰지 않는 길은 양쪽이 이름으로 따로 내는 씬 번호를 덮지 못해, 언리얼이 레벨 이동마다 NetGUID 를
          *          새로 짜는 것처럼 서버가 정하는 세대로 가른다. 양쪽이 따로 세면 클라이언트 혼자 씬을 다시 여는 때 어긋난다.
          */
         void openWorld( INetPeers& peers, uint64 sceneID );
         /**
-         * @brief 클라이언트가 씬 @p sceneID 를 세웠습니다(`SceneNetLink::bind`). 서버가 알린 월드의 씬이면 그 세대가 이쪽 월드의 세대가 되고 서버에 들어왔다고 알립니다.
+         * @brief 클라이언트가 씬 @p sceneID 를 세웠습니다(`SceneNetLinkSubsystem::bind`). 서버가 알린 월드의 씬이면 그 세대가 이쪽 월드의 세대가 되고 서버에 들어왔다고 알립니다.
          * @details 부르기 전에는 어느 월드에도 들지 않는다 — 서버의 월드가 문서 없는 월드(0)여도 같다.
          *          서버가 먼저 새 씬을 열면 그 메시지는 앞 씬의 오브젝트에 닿으면 안 된다 — 이쪽 씬이 다르면 세대는 0 이고, 서버는 들어온 연결에만 월드 범위 메시지를 보낸다.
          *          같은 씬을 다시 여는 것(재대결)은 씬 번호로 가를 수 없어 알림이 온 때 바뀐다.
@@ -122,7 +122,7 @@ namespace sw
         /** @brief 세대 @p generation 이 이쪽 월드보다 뒤(아직 서지 않은 월드)면 true 입니다. 월드를 손으로 싣는 원격 호출만 묻는다(월드 범위 표의 메시지는 같은 월드에만 나간다). */
         bool isLaterWorld( uint8 generation ) const;
         /**
-         * @brief 이쪽 월드의 서버 시계를 프레임에 한 번 흘립니다(`SceneNetLink::update`). 서버면 `kClockSendTicks` 마다 연결된 모두에게 알립니다.
+         * @brief 이쪽 월드의 서버 시계를 프레임에 한 번 흘립니다(`SceneNetLinkSubsystem::update`). 서버면 `kClockSendTicks` 마다 연결된 모두에게 알립니다.
          * @details 시계는 월드 세대와 수명이 같다 — 새 월드 · 새 연결이면 처음부터다.
          */
         void advanceWorldClock( INetPeers& peers, GameSeconds frameTime );

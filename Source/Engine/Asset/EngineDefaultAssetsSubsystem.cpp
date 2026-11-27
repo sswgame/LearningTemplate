@@ -9,7 +9,7 @@
 #include "Engine/Foundation/EngineDefines.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"
 
 namespace sw
@@ -31,7 +31,7 @@ namespace sw
             return SubsystemInitResult::Failed;
         }
         // 문화권 표 · 시간대 표 · 엔진 문자열은 필수 칸이다 — 못 읽으면 숫자 · 날짜 형식과 설정 메뉴 글이 없으므로 기동을 멈춘다(이유는 각 읽기가 남긴다).
-        LocalizationManager& localization = engine::getSubsystem<LocalizationManager>();
+        LocalizationSubsystem& localization = engine::getSubsystem<LocalizationSubsystem>();
         if ( localization.loadCultureTable( AssetID{ defaultAssets._cultureTable.get() } ) == false )
         {
             SW_LOG_ERROR_ID( "EngineDefaultAssets.EngineCultureTableCould", "Engine culture table '%#' could not be read - stopping startup", defaultAssets._cultureTable.c_str() );

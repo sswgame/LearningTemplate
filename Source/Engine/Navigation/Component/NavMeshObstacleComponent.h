@@ -29,7 +29,7 @@ namespace sw
 namespace sw
 {
     class SceneComponent;
-    class SceneNavigation;
+    class SceneNavigationSubsystem;
 
     /** @class NavMeshObstacleComponent @brief 파일 머리말 참고. */
     REFLECT( Category = "Navigation", DisplayName = "NavMesh Obstacle", Tooltip = "Carves a moving hole in the navmesh; only the touched tiles rebake", Meta = "Icon=Navigation, IconColor=Navigation" )
@@ -67,7 +67,7 @@ namespace sw
     private:
         friend class NavDebugView;
         friend class NavTileRebaker;
-        friend class SceneNavigation;
+        friend class SceneNavigationSubsystem;
 
         PROPERTY( Category = "Obstacle", Tooltip = "Footprint shape" )
         NavObstacleShape _shape;
@@ -90,7 +90,7 @@ namespace sw
         SW_TRANSIENT float3          _carvedPosition;
         SW_TRANSIENT float32         _carvedYaw;
         SW_TRANSIENT uint32          _navIndex;
-        Subscription                 _navRegistration;      ///< `SceneNavigation` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
+        Subscription                 _navRegistration;      ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
         SW_TRANSIENT uint32          _seenTransformVersion; ///< `_volume` 을 만든 때의 월드 변경 번호(`SceneComponent::getWorldTransformVersion`)
         SW_TRANSIENT uint8           _bCarved     : 1;      ///< 내비메시가 이 장애물을 품고 있다
         SW_TRANSIENT uint8           _bShapeDirty : 1;      ///< 모양을 바꿨다 — 다음 갱신에 다시 뚫는다

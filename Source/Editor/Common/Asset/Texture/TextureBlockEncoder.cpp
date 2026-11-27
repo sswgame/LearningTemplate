@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 
@@ -142,7 +142,7 @@ namespace sw::editor
         return format == RHIFormat::ASTC_4x4_UNORM || format == RHIFormat::ETC2_RGBA8_UNORM || format == RHIFormat::EAC_R11_UNORM || format == RHIFormat::EAC_RG11_UNORM;
     }
 
-    bool TextureBlockEncoder::encodeMip( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, vector<uint8>& ioBytes, TaskManager* pTaskManager )
+    bool TextureBlockEncoder::encodeMip( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, vector<uint8>& ioBytes, TaskSubsystem* pTaskManager )
     {
         using Internal = TextureBlockEncoderInternal;
         if ( isEncodable( format ) == false )

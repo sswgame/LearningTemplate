@@ -27,7 +27,7 @@ namespace sw
             EnumRegistrar*            _pEnum{ nullptr };
             GlobalVariableRegistrar*  _pVariable{ nullptr };  ///< 타입과 달리 캐시해 두었다 다시 쓰지 않는다 — 같은 이름을 두 번 올리면 매니저가 경고하고 무시하므로, 새로 뗀 것만 올린다.
             ModuleObjectRegistrar*    _pObject{ nullptr };    ///< 변수와 같다 — 새로 뗀 것만 붙이고(`attach`), 모듈을 내리기 전에 뗀다(`detach`).
-            ModuleSubsystemRegistrar* _pSubsystem{ nullptr }; ///< 변수와 같다 — 새로 뗀 것만 모듈 이름의 자식 범위에 세우고(`ModuleRegistrationHost::mountModule`), 모듈을 내리기 전에 걷는다.
+            ModuleSubsystemRegistrar* _pSubsystem{ nullptr }; ///< 변수와 같다 — 새로 뗀 것만 모듈 이름의 자식 범위에 세우고(`ModuleRegistrationHostSubsystem::mountModule`), 모듈을 내리기 전에 걷는다.
         };
 
         /** @brief 전역 머리들을 그대로 읽습니다(비우지 않습니다). */
@@ -67,7 +67,7 @@ namespace sw
 
         /**
          * @brief DLL 언로드 직전: 구독자에게 알리고(`TypeRegistry::subscribeModuleUnloading`), 모듈의 등록자를 떼고(`ModuleObjectRegistrar::detach`),
-         *        해당 모듈 타입의 살아 있는 컴포넌트를 지우고, 모듈 서브시스템의 자식 범위를 걷고(`ModuleRegistrationHost::unmountModule`),
+         *        해당 모듈 타입의 살아 있는 컴포넌트를 지우고, 모듈 서브시스템의 자식 범위를 걷고(`ModuleRegistrationHostSubsystem::unmountModule`),
          *        리플렉션 타입(생성 함수 포함) · 전역 변수를 정리합니다.
          * @details 레지스트리 연산이라 구성과 무관하게 있다(배포도 게임 인스턴스를 내릴 때 같은 길로 부른다 — 정적 링크라 그 이름으로 오른 것이 없으면 할 일이 없다).
          */

@@ -15,7 +15,7 @@ namespace sw
     /**
      * @class ProfilerLaunchSubsystem
      * @brief 기동 단계 서브시스템입니다. 초기화 때 Tracy · 종료 트레이스를 켜고, 종료 때 종료 트레이스 · 에셋 로드 표를 쓰며, 프레임마다 느린 프레임을 잡습니다.
-     * @details 서비스 범위(`FrameProfiler`)가 먼저 서므로 초기화 때 프로파일러가 있고, 종료 때도 아직 있다(기동 단계가 서비스보다 먼저 내려간다).
+     * @details 서비스 범위(`FrameProfilerSubsystem`)가 먼저 서므로 초기화 때 프로파일러가 있고, 종료 때도 아직 있다(기동 단계가 서비스보다 먼저 내려간다).
      *          Tracy 는 기동 단계부터 기록한다 — 서비스 범위의 초기화 구간은 타임라인에 없다.
      */
     class ProfilerLaunchSubsystem final : public Subsystem

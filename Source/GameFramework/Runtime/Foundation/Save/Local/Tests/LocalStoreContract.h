@@ -6,7 +6,7 @@
  *          봉인 케이스는 OpenSSL 암호 제공자를 픽스처가 가진다. 스위트 파일이 아니다 — 저장소마다 `SW_LOCAL_STORE_CONTRACT_SUITE` 한 줄을 둔다.
  */
 #pragma once
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -145,9 +145,9 @@ namespace sw::test
         template <typename FixtureType>
         static void runCompressionRoundTrips( FixtureType& fixture )
         {
-            const CompressionCodecRegistry* pRegistry = CompressionCodecRegistry::getActive();
-            const bool                      bZstd     = pRegistry != nullptr && pRegistry->isCodecRegistered( CompressionCodecKind::Zstd );
-            LocalStoreWriteOptions          options;
+            const CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
+            const bool                               bZstd     = pRegistry != nullptr && pRegistry->isCodecRegistered( CompressionCodecKind::Zstd );
+            LocalStoreWriteOptions                   options;
             options._compressionCodec = static_cast<uint8>( bZstd ? CompressionCodecKind::Zstd : CompressionCodecKind::RLE );
             vector<uint8> repetitiveBytes( 20000, 'x' );
             SW_EXPECT_TRUE( write( fixture.getStore(), "packed", repetitiveBytes, options ) == LocalStoreResult::Ok );

@@ -74,7 +74,7 @@ namespace sw
             if ( StringUtil::isNullOrEmpty( pName ) )
                 continue;
 
-            // 컴포넌트 기본값 — `ComponentDefaults` 가 같은 파일을 읽는다.
+            // 컴포넌트 기본값 — `ComponentDefaultsSubsystem` 가 같은 파일을 읽는다.
             if ( StringUtil::equals( pName, "Defaults" ) )
                 continue;
             // 엔진 칸(창 제목 · 스키마 · UI 규칙) — 엔진의 `PackEngineSettings` 가 같은 파일에서 읽는다. 이 구조체는 읽지 않는다.

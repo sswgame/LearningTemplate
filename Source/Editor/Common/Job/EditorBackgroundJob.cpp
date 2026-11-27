@@ -3,7 +3,7 @@
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 
 #include "Core/String/StringBuilder.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateStore.h"
@@ -20,7 +20,7 @@ namespace sw::editor
             static void submitJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskStageHandle* pJobStage )
             {
                 // 선택 조회(②): 작업 시스템 없이 도는 도구 · 테스트는 호출 스레드에서 바로 실행한다(결과는 같고 비동기만 빠진다).
-                TaskManager* pTaskManager = editor::findSubsystem<TaskManager>();
+                TaskSubsystem* pTaskManager = editor::findSubsystem<TaskSubsystem>();
                 if ( pTaskManager == nullptr )
                 {
                     delegate( args );
@@ -59,7 +59,7 @@ namespace sw::editor
 
     void waitEditorBackgroundJob( const TaskStageHandle& jobStage, string_view owner )
     {
-        TaskManager* pTaskManager = editor::findSubsystem<TaskManager>(); // 선택: 없으면 제출이 같은 자리에서 돌았다(위) — 기다릴 것이 없다
+        TaskSubsystem* pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 제출이 같은 자리에서 돌았다(위) — 기다릴 것이 없다
         if ( pTaskManager != nullptr )
             pTaskManager->waitStage( jobStage, owner );
     }
@@ -87,7 +87,7 @@ namespace sw::editor
     static AutomationReadiness readEditorBackgroundJobs()
     {
         EditorStateStore* pStore       = editor::findSubsystem<EditorStateStore>(); // 선택: 편집기를 켜지 않은 실행에는 없다
-        TaskManager*      pTaskManager = editor::findSubsystem<TaskManager>();
+        TaskSubsystem*    pTaskManager = editor::findSubsystem<TaskSubsystem>();
         if ( pStore == nullptr || pTaskManager == nullptr )
             return AutomationReadiness::notApplicable();
         const TaskStageHandle& stage = pStore->get<EditorBackgroundJobGroup>()._stage;

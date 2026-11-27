@@ -2,14 +2,14 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationStageSnapshot.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Config/GameTimeScale.h"
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/Debug/GPUPixelInspector.h"
+#include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"
@@ -48,19 +48,19 @@ namespace sw
         }
 
         // 프로세스 수명이지만 건 쪽이 게임과 함께 풀어야 하는 것.
-        Internal::addCount( snapshot, "GameTimeScale pause requests", engine::getSubsystem<GameTimeScale>().getPauseRequestCount() );
+        Internal::addCount( snapshot, "GameTimeScaleSubsystem pause requests", engine::getSubsystem<GameTimeScaleSubsystem>().getPauseRequestCount() );
         Internal::addCount( snapshot, "SceneManager loaded scenes", engine::getSubsystem<SceneManager>().getLoadedScenes().size() );
-        if ( engine::getSubsystem<DebugHUDRegistry>().getTarget().isValid() )
-            Internal::addState( snapshot, "DebugHUDRegistry", "a target object" );
+        if ( engine::getSubsystem<DebugHUDRegistrySubsystem>().getTarget().isValid() )
+            Internal::addState( snapshot, "DebugHUDRegistrySubsystem", "a target object" );
         if ( engine::getSubsystem<InputManager>().isVirtualInputAttached() )
             Internal::addState( snapshot, "InputManager", "an attached virtual input" );
-        string                         attachment;
-        const GPUPixelInspector* const pInspector = engine::findSubsystem<GPUPixelInspector>();
+        string                                  attachment;
+        const GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
         if ( pInspector != nullptr && pInspector->findVisualizedAttachment( attachment ) )
-            Internal::addState( snapshot, "GPUPixelInspector", "a visualized attachment" );
+            Internal::addState( snapshot, "GPUPixelInspectorSubsystem", "a visualized attachment" );
         if ( bCountOwned )
         {
-            Internal::addCount( snapshot, "EventDispatcher subscribers", engine::getSubsystem<EventDispatcher>().getSubscriberCount() );
+            Internal::addCount( snapshot, "EventDispatcherSubsystem subscribers", engine::getSubsystem<EventDispatcherSubsystem>().getSubscriberCount() );
             // 플레이 오브젝트의 주인은 씬이다 — 연 씬은 위에서 세었고, 씬 밖의 씬은 미리보기뿐이며 만든 컴포넌트가 내린다. 트랜스폼 칸 수는 세지 않는다(리플렉션 기본 개체 같은
             // 프로세스 수명 캐시가 주인인 칸이 섞인다).
             Internal::addCount( snapshot, "SceneManager preview scenes", engine::getSubsystem<SceneManager>().getPreviewScenes().size() );

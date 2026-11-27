@@ -2,7 +2,7 @@
  * @file PackEngineSettings.h
  * @brief 게임 팩의 `data/gamesettings.xml` 안 `<Engine>` 요소입니다 — 엔진이 읽는 게임별 설정(창 제목 · 렌더 파이프라인 · 사용자 설정과 텔레메트리 스키마 · UI 규칙)입니다.
  * @details 게임 하나의 설정 원본은 팩의 그 파일 하나다. 요소마다 읽는 계층이 하나다 — `<Engine>` 은 이 구조체(엔진), 나머지 표준 칸은 `GameSettings`(GameFramework),
- *          `<Defaults>` 는 `ComponentDefaults` 가 읽는다. 호스트 프리셋(`GameConfig`)은 팩을 찾는 팩 루트만 가진다.
+ *          `<Defaults>` 는 `ComponentDefaultsSubsystem` 가 읽는다. 호스트 프리셋(`GameConfig`)은 팩을 찾는 팩 루트만 가진다.
  *          유니티 Player Settings(제품 이름) · Graphics(렌더 파이프라인 에셋), 언리얼 `DefaultGame.ini` 의 프로젝트 설정 자리다.
  *
  *          쓰는 법:
@@ -28,7 +28,7 @@ namespace sw
      * @struct PackEngineSettings
      * @brief 팩 `gamesettings.xml` 의 `<Engine>` 요소입니다. 경로 칸은 도메인을 포함한 에셋 id(`game/<팩>/data/…`)입니다.
      * @details 경로 칸은 선택이다 — 적지 않으면 `DataPath` 가 "읽지 않음" 으로 남고, 그 뜻은 칸마다 적은 대로(엔진 기본 · 없음)다. 비었는지는 `isSet` 으로 묻는다
-     *          (`get` 은 Debug 에서 어서션이 난다). 창 제목은 필수다. 모르는 속성 · 자식은 로드 오류다(`ConfigManager::readConfigXMLElement`).
+     *          (`get` 은 Debug 에서 어서션이 난다). 창 제목은 필수다. 모르는 속성 · 자식은 로드 오류다(`ConfigSubsystem::readConfigXMLElement`).
      */
     REFLECT()
     struct SW_API PackEngineSettings
@@ -83,7 +83,7 @@ namespace sw
 
         /**
          * @brief 게임마다 다른 사용자 설정 기본값입니다(설정 id → 값). 엔진 스키마의 기본값을 덮어씁니다.
-         * @details 플레이어가 바꾸지 않은 값만 따라갑니다. 모르는 id · 받을 수 없는 값은 기동 오류로 알립니다(`UserSettingsManager::setGameDefault`).
+         * @details 플레이어가 바꾸지 않은 값만 따라갑니다. 모르는 id · 받을 수 없는 값은 기동 오류로 알립니다(`UserSettingsSubsystem::setGameDefault`).
          */
         PROPERTY()
         map<string, string> _mapUserSettingDefault{};

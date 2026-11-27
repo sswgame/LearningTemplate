@@ -8,7 +8,7 @@
  *          - 연결 하나에 쓰는 채널 하나다. 같은 호스트에 그 설정으로 붙은 상대끼리만 본문을 주고받는다.
  *          - 복제 타입(`registerReplicatedType<T>( kind )`)은 `PROPERTY( Replicated )` 칸의 복제 스키마 해시(`ReplicatedLayout`)를 같은 목록에 싣는다 —
  *            칸 순서 · 범위가 다른 빌드는 핸드셰이크에서 `VersionMismatch` 다(Iris 프로토콜 해시 · 유니티 고스트 모음 해시 자리). 메시지 종류와 엔티티 타입은 다른 이름공간이라
- *            같은 번호여도 겹치지 않는다. 전역 세션은 봉인 대신 `computeSchemaHash` 를 `GameNetSession::combineWireContent` 에 넘긴다(섞는 함수는 그 하나다).
+ *            같은 번호여도 겹치지 않는다. 전역 세션은 봉인 대신 `computeSchemaHash` 를 `GameNetSessionSubsystem::combineWireContent` 에 넘긴다(섞는 함수는 그 하나다).
  * @code
  *     NetMessageChannel channel;
  *     if ( channel.registerMessage<MechArenaSnapshot>( kMechSnapshotKind ) == false ) return false;
@@ -69,7 +69,7 @@ namespace sw
 
         /**
          * @brief 등록한 (역할, 번호, 스키마 해시) 를 역할 · 번호 순으로 접은 값입니다. 등록이 없으면 0 입니다(와이어 버전이 바뀌지 않는다).
-         * @details 등록 순서와 무관하다. 전역 세션이 와이어 버전에 섞는다(`GameNetSession::combineWireContent`).
+         * @details 등록 순서와 무관하다. 전역 세션이 와이어 버전에 섞는다(`GameNetSessionSubsystem::combineWireContent`).
          */
         [[nodiscard]] uint64 computeSchemaHash() const;
 

@@ -6,7 +6,7 @@
 #include "Core/Hash/HashUtil.h"
 
 #include "Engine/Asset/AssetFormat.h"
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
@@ -23,7 +23,7 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
@@ -467,11 +467,11 @@ namespace sw
     bool Material::reflectMaterialSchema( const string& shaderPath, ShaderTargetFormat targetFormat, ShaderReflectionData& outReflection )
     {
         ShaderCompileDesc desc{};
-        desc._source             = ShaderSourceID{ shaderPath };
-        desc._entryPoint         = getShaderStageInfo( ShaderStage::Pixel )._pEntryPoint;
-        desc._stage              = ShaderStage::Pixel;
-        desc._targetFormat       = targetFormat;
-        ShaderCache& shaderCache = engine::getSubsystem<ShaderCache>();
+        desc._source                      = ShaderSourceID{ shaderPath };
+        desc._entryPoint                  = getShaderStageInfo( ShaderStage::Pixel )._pEntryPoint;
+        desc._stage                       = ShaderStage::Pixel;
+        desc._targetFormat                = targetFormat;
+        ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
         if ( shaderCache.getReflection( desc, outReflection ) == false )
             return false;
         // 머티리얼을 정점 셰이더만 읽는 셰이더(바람에 흔드는 식생 · 파도를 옮기는 물)는 픽셀 스테이지에 스키마가 없다 — 정점 스테이지에서 찾는다.

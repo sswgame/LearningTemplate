@@ -8,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -123,7 +123,7 @@ namespace
  */
 SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
 {
-    const expected<PackConfig> loadedConfig = ConfigManager::readConfig( PackConfig::kConfigFile );
+    const expected<PackConfig> loadedConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     PackConfig config = *loadedConfig;
     // 쿠커와 같이 모든 게임 프리셋의 규칙을 엔진 규칙 뒤에 합친다 — 게임만 쓰는 칸(`_listVillagerPreset`)은 그 게임 설정에 있다.
@@ -133,7 +133,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     for ( const AbsolutePath& gameConfigPath : listGameConfig )
     {
         GameConfig gameConfig;
-        SW_REQUIRE_TRUE( ConfigManager::readConfigFile( gameConfig, gameConfigPath ) == ConfigReadResult::Loaded );
+        SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( gameConfig, gameConfigPath ) == ConfigReadResult::Loaded );
         config._cookRules.mergeGameRules( gameConfig._packRoot.get(), gameConfig._cookRules );
     }
     const PackCookRules& rules = config._cookRules;

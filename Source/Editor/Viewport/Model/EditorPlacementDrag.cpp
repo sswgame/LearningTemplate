@@ -17,7 +17,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor
@@ -48,7 +48,7 @@ namespace sw::editor
         if ( b2DMode || pManager == nullptr )
             return;
         // 편집 중에는 플레이 물리 씬이 없다 — 정적 바디만 담은 사본을 끌기 동안 하나 둔다(라이트 프로브 베이크와 같은 길). 물리 서비스가 없으면 비어 경계 · 바닥만 본다.
-        _pDragPhysics = pManager->getSubsystem<ScenePhysics>().createStaticScene3D();
+        _pDragPhysics = pManager->getSubsystem<ScenePhysicsSubsystem>().createStaticScene3D();
     }
 
     bool EditorPlacementDrag::query( const string& assetPath, const Ray* pRay, bool b2DMode, float32 snapStep, EditorPlacementGhost& outGhost )

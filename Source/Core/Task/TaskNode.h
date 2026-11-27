@@ -1,8 +1,8 @@
 /**
  * @file TaskNode.h
- * @brief TaskManager 의 내부 노드입니다(태스크 · 스테이지 · 병렬 그룹 · 조인 카운터 · 후속 목록).
+ * @brief TaskSubsystem 의 내부 노드입니다(태스크 · 스테이지 · 병렬 그룹 · 조인 카운터 · 후속 목록).
  * @details 공개 API 가 아닙니다. `Core/Task` 안의 구현 파일만 include 합니다. 바깥에서는 `TaskHandle.h` 의 핸들과
- *          `TaskManager.h` 만 봅니다. 스케줄러(`TaskManager.cpp`) · 풀(`TaskNode.cpp`) · 핸들 구현(`TaskHandle.cpp`)이
+ *          `TaskSubsystem.h` 만 봅니다. 스케줄러(`TaskSubsystem.cpp`) · 풀(`TaskNode.cpp`) · 핸들 구현(`TaskHandle.cpp`)이
  *          같은 노드와 그 풀(`TaskNodePool` — 프레임이 안정되면 힙을 건드리지 않는다)을 다루므로, 셋이 공유하는 정의를 여기 둡니다.
  */
 #pragma once
@@ -31,7 +31,7 @@ namespace sw
     struct ParallelGroup;
     struct TaskNode;
 
-    class TaskManager;
+    class TaskSubsystem;
     class TaskNodePool;
 
     /**
@@ -48,7 +48,7 @@ namespace sw
 {
     /**
      * @brief 병렬 그룹의 부모가 시작 조건(제출 + 선행)을 채웠을 때 띄울 그룹입니다.
-     * @details 부모의 의존 수가 0 이 되는 순간 티켓을 올립니다(`TaskManager::resolveDependency` → `launchParallelGroup`) — README 의
+     * @details 부모의 의존 수가 0 이 되는 순간 티켓을 올립니다(`TaskSubsystem::resolveDependency` → `launchParallelGroup`) — README 의
      *          "만들기 → 의존 연결 → 제출" 순서대로, 부모 태스크에 건 `runAfter` 와 취소를 본문(청크)도 따릅니다. 만드는 순간 올리면
      *          그것들을 무시합니다. 부모의 완료는 그룹이 끝난 뒤 제 실행 스레드에서 합니다.
      */
@@ -383,7 +383,7 @@ namespace sw
         TaskNodePool* _pPool{ nullptr };
         /** @brief 이 태스크를 본문 안에서 만든 태스크. 그쪽이 이 태스크의 완료를 기다린다. 완료 경로가 비우는 동시에 사이클 검사(`runBefore`)가 읽으므로 원자 값이다. */
         atomic<TaskNode*> _pParent{ nullptr };
-        uint32            _clearEpoch{ 0 }; ///< 만들 때의 `TaskManager::_clearEpoch`. `clear()` 가 활성 수를 0 으로 놓은 뒤의 노드를 가린다
+        uint32            _clearEpoch{ 0 }; ///< 만들 때의 `TaskSubsystem::_clearEpoch`. `clear()` 가 활성 수를 0 으로 놓은 뒤의 노드를 가린다
         /**
          * @brief 본문 하나 + 아직 끝나지 않은 자식 수입니다. 0 으로 내리는 쪽(본문이든 마지막 자식이든)이 완료를 처리합니다.
          * @details 주의: "자식 수" 와 "상태 = 자식 대기" 를 따로 두면, 본문이 상태를 적고 자식 수를 읽는 사이에 마지막 자식이 수를 내리고
@@ -448,7 +448,7 @@ namespace sw
     {
     public:
         /** @brief @p pOwner 가 소유하는 풀입니다. 노드는 매니저를 이 풀로 찾습니다(`getOwner`). */
-        explicit TaskNodePool( TaskManager* pOwner );
+        explicit TaskNodePool( TaskSubsystem* pOwner );
         /**
          * @brief 태스크 슬랩을 돌려줍니다. 스테이지는 `_listStageAll` 이 소유하므로 여기서 할 일이 없습니다.
          * @details 슬랩은 `MemoryBlock` 하나에 원소 64개를 한 번에 잡고 placement new 로 만듭니다. 블록은 형식이 풀지만 원소의 소멸자는
@@ -485,7 +485,7 @@ namespace sw
         [[nodiscard]] string describeFirstUnfinished( const StageNode* pStage );
 
         /** @brief 노드를 낸 매니저입니다. 매니저가 사라졌으면(`detachOwner` 뒤) nullptr 입니다. */
-        TaskManager* getOwner() const { return _pOwner; }
+        TaskSubsystem* getOwner() const { return _pOwner; }
         /**
          * @brief 매니저가 사라질 때 부릅니다(`shutdown` 뒤, 아무것도 돌지 않을 때). 매니저를 잊고, 아직 참조가 남은 노드 · 스테이지를 셉니다.
          * @return 남은 것이 없으면 true — 소유자가 지금 지웁니다. false 면 소유자는 풀을 놓고(지우지 않고), 마지막 참조가 풀을 소멸시킵니다.
@@ -509,7 +509,7 @@ namespace sw
         static constexpr uint32 kSlabSize          = 64;
         static constexpr uint32 kFreeQueueCapacity = 4096; ///< 돌아온 노드를 락 없이 받는 큐의 칸 수. 넘치면 `_listOverflowFree`
 
-        TaskManager*                                   _pOwner; ///< 노드를 낸 매니저. `detachOwner` 뒤 nullptr
+        TaskSubsystem*                                 _pOwner; ///< 노드를 낸 매니저. `detachOwner` 뒤 nullptr
         ConcurrentQueue<TaskNode*, kFreeQueueCapacity> _freeQueue;
         vector<TaskNode*> _listOverflowFree            SW_GUARDED_BY( _slabMutex );
         vector<MemoryBlock> _listSlab                  SW_GUARDED_BY( _slabMutex ); ///< 64개 슬랩의 바이트 블록. 소유한다(노드의 소멸은 `~TaskNodePool`)

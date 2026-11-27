@@ -8,7 +8,7 @@
 #include "Core/Foundation/Types.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Backend/EditorDrawDataSnapshot.h"
 #include "Editor/Common/Backend/EditorUICapture.h"
@@ -65,7 +65,7 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -1159,7 +1159,7 @@ namespace sw::editor
         _dockLayout.applyPendingNamedLayout();
         // 플랫폼 백엔드는 io.DeltaTime 에 벽시계 경과를 적는다. 패널이 각자 우회하지 않도록 ImGui 경과를 엔진 경과로 맞춘다.
         // 자동화에서는 엔진 경과가 고정 프레임 시간이라 녹화와 재생이 같은 시간을 읽는다. 벽시계가 필요한 프로파일러 성능 탭은 자기 시계를 읽는다.
-        ImGui::GetIO().DeltaTime = MathUtil::max( editor::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count(), ImGuiEditorInternal::kMinDeltaTime );
+        ImGui::GetIO().DeltaTime = MathUtil::max( editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count(), ImGuiEditorInternal::kMinDeltaTime );
         ImGui::NewFrame();
         // 모니터를 옮기면 ImGui 가 글자 배율(FontScaleDpi)만 새 DPI 로 덮어쓴다(ConfigDpiScaleFonts). 테마의 여백과 둥글기는 이전 배율이 남으므로 따라가게 한다.
         // 그러지 않으면 150 % 모니터에서 글자만 커지고 위젯 크기는 그대로다. 배율을 직접 정했으면(gv_editorUiScale) ImGui 가 덮어쓰지 않으므로 여기서도 건드리지 않는다.

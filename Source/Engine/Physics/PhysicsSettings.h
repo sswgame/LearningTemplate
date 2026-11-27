@@ -119,7 +119,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 물리 설정 하나입니다. `PhysicsSystem` 이 기동할 때 읽어 모든 씬에 나눠 줍니다.
+     * @brief 물리 설정 하나입니다. `PhysicsSubsystem` 이 기동할 때 읽어 모든 씬에 나눠 줍니다.
      * @details 프로필 순서가 바디의 레이어 번호다(0..31). 채널 · 프로필 · 재질은 데이터가 하나 이상 적어야 한다 — 비면 `validate` 가 오류다(코드가 채우지 않는다).
      */
     REFLECT()
@@ -152,7 +152,7 @@ namespace sw
         PROPERTY( Min = 1, Max = kMaxWorkerCount2D, Tooltip = "Threads a 2D scene steps with (1 = single thread; more starts dedicated Box2D workers per scene)" )
         uint32 _workerCount2D{ 1 };
         /**
-         * @brief 3D 씬 하나가 담는 바디 수 · 바디 쌍 수 · 접촉 제약 수의 상한입니다(Jolt `PhysicsSystem::Init`). 데이터가 적어야 한다 — 0 이면 `validate` 가 오류다.
+         * @brief 3D 씬 하나가 담는 바디 수 · 바디 쌍 수 · 접촉 제약 수의 상한입니다(Jolt `PhysicsSubsystem::Init`). 데이터가 적어야 한다 — 0 이면 `validate` 가 오류다.
          * @details 쌍 · 접촉이 넘치면 그 스텝의 접촉 일부를 버리고 경고한다(`JoltPhysicsScene.JoltStepReportedOverflow`). 언리얼 `MaxBodies` · Jolt 샘플 `cMaxBodies` 자리.
          */
         PROPERTY( Min = 1, Tooltip = "Most bodies one 3D scene holds" )
@@ -184,7 +184,7 @@ namespace sw
         uint32 _maxDebrisBodyCount{ 0 };
         /**
          * @brief 월드 스트리밍 셀이 내려간 자리의 동적 바디 · 캐릭터가 받쳐 줄 충돌을 찾으려고 몸 모양을 아래로 쓰는 거리(m, 몸 표면에서)입니다. 0 이면 `validate` 가 오류다(데이터가 적는다).
-         * @details 닿으면(늘 올라 있는 지형 · 정적 바디, 땅 광선 층 `_listGroundQueryLayer`) 쥐지 않는다. 몸 아래 틈보다 길고, 내려간 선반에서 그 아래 땅까지보다 짧게 잡는다(`ScenePhysics::updateStreamingHolds`).
+         * @details 닿으면(늘 올라 있는 지형 · 정적 바디, 땅 광선 층 `_listGroundQueryLayer`) 쥐지 않는다. 몸 아래 틈보다 길고, 내려간 선반에서 그 아래 땅까지보다 짧게 잡는다(`ScenePhysicsSubsystem::updateStreamingHolds`).
          */
         PROPERTY( Min = 0.01, Tooltip = "Downward sweep distance (m) of the body shape that looks for supporting collision while its streaming cell is not loaded; a hit keeps it simulated", Units = m )
         float32 _streamingFloorProbeDistance{ 0.0f };

@@ -65,14 +65,14 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 강체 칸(`PhysicsPoseStore`)을 받습니다. */
+        /** @brief 강체 칸(`PhysicsPoseStoreSubsystem`)을 받습니다. */
         RigidBodyComponent();
         /** @brief 강체 칸을 놓습니다. */
         ~RigidBodyComponent() override;
 
         /** @brief 바디 핸들입니다(시작 전 · 꺼짐이면 무효). 질의 결과 · 이벤트의 바디와 비교합니다. */
         PhysicsBodyHandle getBodyHandle() const;
-        /** @brief 강체 칸 번호입니다(`PhysicsPoseStore`, 컴포넌트 수명 동안 그대로). 씬이 바디 칸 → 강체 칸 표에 적는다(`ScenePhysics::bindBodyOwner`). */
+        /** @brief 강체 칸 번호입니다(`PhysicsPoseStoreSubsystem`, 컴포넌트 수명 동안 그대로). 씬이 바디 칸 → 강체 칸 표에 적는다(`ScenePhysicsSubsystem::bindBodyOwner`). */
         uint32 getPoseSlot() const { return _poseSlot; }
         /** @brief 바디가 사는 3D 씬입니다(없으면 nullptr). */
         IPhysicsBodyScene3D* findScene() const;
@@ -132,7 +132,7 @@ namespace sw
         /** @brief 지난 물리 프레임에 쓴 필드입니다(진단 · 감시 값). */
         const PhysicsFieldSample& getPhysicsField() const { return _frameField; }
         /** @brief 이 바디 재질의 상대 밀도(물 = 1)입니다. 설정에 재질이 없으면 1 입니다(이름 검증이 따로 알린다). */
-        float32 computeRelativeDensity( const ScenePhysics& physics ) const;
+        float32 computeRelativeDensity( const ScenePhysicsSubsystem& physics ) const;
         /** @brief 바디가 잠들었는지입니다. */
         bool isSleeping() const;
         /** @brief 소켓 부착이 물리로 뗄 때 쓰는 얼굴입니다(`SocketBindingComponent` 가 같은 오브젝트의 강체를 찾아 건다). */
@@ -156,13 +156,13 @@ namespace sw
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
-        /** @brief 보간하는 두 자세와 키네마틱 목표를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysics::onWorldOriginShifted`). */
+        /** @brief 보간하는 두 자세와 키네마틱 목표를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
         void onWorldOriginShifted( const float3& delta ) override;
         void onPrePhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
         /** @brief 정적이고 트리거가 아니면 지금 자리의 바디 서술자 하나를 냅니다(`createBody` 와 같은 서술자). */
-        void appendStaticBodies3D( const ScenePhysics& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
+        void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
 
     private:
         /** @brief `_layer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
@@ -174,16 +174,16 @@ namespace sw
         /** @brief 강체 칸의 페이지 안 자리입니다. */
         uint32 getPoseIndex() const;
         /** @brief 지금 속성과 자세 @p position · @p rotation · @p scale 의 바디 서술자입니다. */
-        PhysicsBodyDesc3D makeBodyDesc( const ScenePhysics& physics, const float3& position, const quaternion& rotation, const float3& scale ) const;
+        PhysicsBodyDesc3D makeBodyDesc( const ScenePhysicsSubsystem& physics, const float3& position, const quaternion& rotation, const float3& scale ) const;
         /** @brief 이번 물리 프레임의 필드가 이 스텝에 바디에 줄 힘입니다(중력 배율의 차이 · 가속 · 부력 · 흐름 쪽 저항). */
-        float3 computeFieldForce( const ScenePhysics& physics, IPhysicsBodyScene3D& scene, float32 fixedDeltaTime ) const;
+        float3 computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene, float32 fixedDeltaTime ) const;
         /** @brief 지금 속성 · 자세로 바디를 만듭니다. */
-        void createBody( ScenePhysics& physics, IPhysicsBodyScene3D& scene, const float3& position, const quaternion& rotation, const float3& scale );
+        void createBody( ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene, const float3& position, const quaternion& rotation, const float3& scale );
         /**
          * @brief 바디는 두고 셰이프만 지금 배율(`_worldScale`)로 갑니다(`IPhysicsBodyScene::setBodyShape` — 핸들 · 속도 · 닿아 있는 접촉이 이어진다).
          * @details 셰이프를 짓지 못하면 바디를 놓고 무효 핸들을 돌려준다(다음 물리 프레임이 다시 만든다).
          */
-        PhysicsBodyHandle applyScaledShape( ScenePhysics& physics, IPhysicsBodyScene3D& scene );
+        PhysicsBodyHandle applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene );
 
         PROPERTY( Category = "Body", Tooltip = "Static never moves, Kinematic follows the transform, Dynamic is simulated" )
         PhysicsBodyType _bodyType;
@@ -213,7 +213,7 @@ namespace sw
         bool _bInterpolate;
 
         SW_TRANSIENT RigidBodySocketPhysics  _socketPhysics;
-        PhysicsBodyPage<PhysicsDimension3D>* _pPosePage;    ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStore`)
+        PhysicsBodyPage<PhysicsDimension3D>* _pPosePage;    ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStoreSubsystem`)
         SW_TRANSIENT uint32                  _poseSlot;     ///< 강체 칸 번호
         SW_TRANSIENT PhysicsFieldSample      _pendingField; ///< 이번 게임 프레임에 모인 물리 필드 — 명령과 같은 칸 잠금(`PhysicsBodyPage::_arrCommandLock`) 아래다
         SW_TRANSIENT PhysicsFieldSample      _frameField;   ///< 이번 물리 프레임의 필드(`onPhysicsFrameBegin` 이 옮긴다)

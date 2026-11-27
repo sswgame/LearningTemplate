@@ -301,7 +301,7 @@ namespace sw
 
         Scene&             getScene() { return *_pScene; }
         GameObjectManager& getObjectManager();
-        /** @brief 키트가 보내고 연결을 묻는 창구입니다(게임 세션의 `GameNetSession::getPeers` 와 같은 모양). 호스트 자체(연결 · 진행)는 하니스만 다룬다. */
+        /** @brief 키트가 보내고 연결을 묻는 창구입니다(게임 세션의 `GameNetSessionSubsystem::getPeers` 와 같은 모양). 호스트 자체(연결 · 진행)는 하니스만 다룬다. */
         INetPeers&        getPeers() { return _host; }
         NetMessageRouter& getRouter() { return _router; }
         INetSimSession*   getSession() const { return _pSession.get(); }

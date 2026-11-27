@@ -20,7 +20,7 @@ namespace sw
     struct UIWidgetSkinTestAccess
     {
         explicit UIWidgetSkinTestAccess( UIWidgetSkin skin )
-            : _service{ engine::getSubsystem<UIWidgetSkinService>() }
+            : _service{ engine::getSubsystem<UIWidgetSkinSubsystem>() }
             , _previous{ _service._skin }
         {
             _service._skin = make_shared<UIWidgetSkin>( std::move( skin ) );
@@ -30,7 +30,7 @@ namespace sw
         UIWidgetSkinTestAccess& operator=( const UIWidgetSkinTestAccess& ) = delete;
 
     private:
-        UIWidgetSkinService&           _service;
+        UIWidgetSkinSubsystem&         _service;
         shared_ptr<const UIWidgetSkin> _previous;
     };
 } // namespace sw

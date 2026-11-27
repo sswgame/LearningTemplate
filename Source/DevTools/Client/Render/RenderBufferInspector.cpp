@@ -42,7 +42,7 @@ namespace sw
     } // namespace
 
     void RenderBufferInspector::service( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache,
-                                         RenderDebugRegistry& registry )
+                                         RenderDebugRegistrySubsystem& registry )
     {
         using Internal = RenderBufferInspectorInternal;
         if ( pDevice == nullptr )

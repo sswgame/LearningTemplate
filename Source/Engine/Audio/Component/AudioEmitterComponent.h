@@ -1,7 +1,7 @@
 /**
  * @file AudioEmitterComponent.h
  * @brief 오브젝트 자리에서 사운드 이벤트를 내는 컴포넌트입니다(언리얼 `UAudioComponent` · Wwise `AkGameObj` · 유니티 `AudioSource` 의 자리).
- * @details 에미터 id 는 컴포넌트 id 입니다(프로세스 전체에서 겹치지 않는다). 자리 · 속도(도플러) · 가림은 씬의 `SceneAudio` 가 틱 뒤에 프레임마다 엔진에 넣고,
+ * @details 에미터 id 는 컴포넌트 id 입니다(프로세스 전체에서 겹치지 않는다). 자리 · 속도(도플러) · 가림은 씬의 `SceneAudioSubsystem` 가 틱 뒤에 프레임마다 엔진에 넣고,
  *          이 컴포넌트는 틱하지 않습니다.
  */
 #pragma once
@@ -29,9 +29,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 지난 프레임에 엔진에 넣은 자리입니다(속도 = 차이 / 시간). 아직 넣은 적이 없으면 비어 있습니다. `SceneAudio` 만 씁니다. */
+        /** @brief 지난 프레임에 엔진에 넣은 자리입니다(속도 = 차이 / 시간). 아직 넣은 적이 없으면 비어 있습니다. `SceneAudioSubsystem` 만 씁니다. */
         SW_TRANSIENT optional<float3> _lastAudioPosition;
-        /** @brief `_lastAudioPosition` 을 낸 때의 월드 변경 번호입니다(`getWorldTransformVersion`). `SceneAudio` 만 씁니다. */
+        /** @brief `_lastAudioPosition` 을 낸 때의 월드 변경 번호입니다(`getWorldTransformVersion`). `SceneAudioSubsystem` 만 씁니다. */
         SW_TRANSIENT uint32 _seenTransformVersion;
 
         /** @brief 기본 값으로 만듭니다. */

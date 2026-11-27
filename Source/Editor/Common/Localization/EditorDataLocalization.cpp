@@ -4,7 +4,7 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 
 namespace sw::editor
 {
@@ -12,14 +12,14 @@ namespace sw::editor
     {
         if ( source.empty() )
             return string{};
-        const LocalizationManager* const pLocalization = editor::findSubsystem<LocalizationManager>();
-        const utf8* const                pFound        = pLocalization != nullptr ? pLocalization->findStringByText( source ) : nullptr;
+        const LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>();
+        const utf8* const                  pFound        = pLocalization != nullptr ? pLocalization->findStringByText( source ) : nullptr;
         return pFound != nullptr ? string( pFound ) : string( source );
     }
 
     uint32 EditorDataLocalization::getRevision()
     {
-        const LocalizationManager* const pLocalization = editor::findSubsystem<LocalizationManager>();
+        const LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>();
         return pLocalization != nullptr ? pLocalization->getTextRevision() : 0u;
     }
 } // namespace sw::editor

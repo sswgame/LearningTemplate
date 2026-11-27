@@ -18,9 +18,9 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardScoreSender.h"
@@ -205,7 +205,7 @@ namespace sw
         Component::onBeginPlay();
         _role = Role::None;
         // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다 — 전역 세션을 찾지 않는다. 한 프로세스에 월드가 여럿이어도(가상 서버 하니스) 각자 자기 링크를 본다.
-        const NetLinkValue*           pLink      = SceneNetLink::findBoundFor( *this );
+        const NetLinkValue*           pLink      = SceneNetLinkSubsystem::findBoundFor( *this );
         ShooterBodyMovementComponent* pMovement  = findMovement();
         const bool                    bNoSession = pLink == nullptr || pMovement == nullptr;
         if ( bNoSession )
@@ -371,7 +371,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void ShooterNetPawnComponent::runServerFrame( GameObjectManager& manager )
     {
-        const NetLinkValue*             pLink     = SceneNetLink::findBoundFor( *this );
+        const NetLinkValue*             pLink     = SceneNetLinkSubsystem::findBoundFor( *this );
         const ShooterGameModeComponent* pGameMode = findGameMode();
         if ( _role != Role::Server || pGameMode == nullptr || pLink == nullptr )
             return;
@@ -1242,7 +1242,7 @@ namespace sw
     {
         outListBody.clear();
         const RagdollComponent*    pRagdoll = object.getComponent<RagdollComponent>();
-        const IPhysicsBodyScene3D* pScene   = manager.getSubsystem<ScenePhysics>().findScene3D();
+        const IPhysicsBodyScene3D* pScene   = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
         if ( pRagdoll == nullptr || pScene == nullptr )
             return;
         for ( const PhysicsBodyHandle body : pRagdoll->getRagdoll()._listBody )
@@ -1260,7 +1260,7 @@ namespace sw
     bool ShooterNetPawnComponent::raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask, CharacterRayHit& outHit )
     {
         const RagdollComponent*     pRagdoll = object.getComponent<RagdollComponent>();
-        const IPhysicsQueryScene3D* pScene   = manager.getSubsystem<ScenePhysics>().findScene3D();
+        const IPhysicsQueryScene3D* pScene   = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
         vector<LagBodyPose>         listNow;
         collectBodyPoses( manager, object, listNow );
         // 바디 수가 다르면 그 사이 바디가 다시 만들어졌다 — 짝이 없어 과거 자세로 물을 수 없다.

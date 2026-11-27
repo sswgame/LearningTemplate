@@ -62,7 +62,7 @@ namespace sw
     /**
      * @class SceneComponent
      * @brief 로컬 트랜스폼, 부모-자식 계층, float64 로 누적한 월드 위치(LWC), 카메라 상대 행렬을 제공하는 씬 컴포넌트입니다.
-     * @details 트랜스폼 값은 이 객체 안에 없다. 로컬 TRS, 월드 행렬, LWC 는 전역 `SceneTransformStorage` 의 슬롯에 있고, 이 객체는
+     * @details 트랜스폼 값은 이 객체 안에 없다. 로컬 TRS, 월드 행렬, LWC 는 전역 `SceneTransformStorageSubsystem` 의 슬롯에 있고, 이 객체는
      *          슬롯 번호와 페이지만 가진다. 틱 뒤 적용과 렌더 수집이 값만 연달아 읽게 하려는 구조다(객체에는 값 대신 슬롯 번호만 두어 크기를 줄였다).
      *          리플렉션 이름(`_localPosition`, `_localRotation`, `_localScale`)은 그대로이고 값 접근자가 슬롯을 찾으므로,
      *          씬 파일, 인스펙터, 직렬화는 달라지지 않는다. 계층(부모, 자식)과 더티 표시는 이 객체에 남아 있다.
@@ -226,7 +226,7 @@ namespace sw
          * @brief 부모 캐시가 이미 유효하다고 보고 이 노드의 월드 캐시를 갱신합니다.
          * @details 트랜스폼 계층 플러시(`SceneTransformHierarchy::flushSubtree`)와 지연 합성(`ensureWorldCache`)이 부른다. 틱 뒤 적용과
          *          배치 쓰기의 잎 루트는 이 함수를 거치지 않고 슬롯에서 바로 합성한다(`SceneTransformHierarchy::applyLocalChange`).
-         *          합성과 알림은 어느 쪽이든 `SceneTransformStorage::composeWorld` 와 `SceneTransformHierarchy::notifyWorldUpdated` 가 한다.
+         *          합성과 알림은 어느 쪽이든 `SceneTransformStorageSubsystem::composeWorld` 와 `SceneTransformHierarchy::notifyWorldUpdated` 가 한다.
          */
         void updateWorldTransformFromParent();
 
@@ -290,7 +290,7 @@ namespace sw
          * @details 메시 컴포넌트는 끈다. 슬롯에 적힌 프리미티브 번호로 레지스트리에 바로 더티를 기록하므로, 틱 뒤 적용이 컴포넌트를 일일이 거치지 않는다.
          */
         void setWorldTransformNotify( bool bNotify );
-        /** @brief 슬롯에 렌더 프리미티브 번호를 기록합니다(`PrimitiveRegistry` 가 준 번호이며, 없으면 `SceneTransformStorage::kNoPrimitive`). */
+        /** @brief 슬롯에 렌더 프리미티브 번호를 기록합니다(`PrimitiveRegistry` 가 준 번호이며, 없으면 `SceneTransformStorageSubsystem::kNoPrimitive`). */
         void setTransformPrimitiveIndex( uint32 primitiveIndex );
 
     private:

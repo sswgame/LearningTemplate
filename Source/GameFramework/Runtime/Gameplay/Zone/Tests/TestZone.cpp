@@ -7,7 +7,7 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneSpatialGrid.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/Physics/Collision/PhysicsShape.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
@@ -484,9 +484,9 @@ SW_TEST_CASE( ZoneTest, PlacementOverridesModulesByName )
 /** @brief [ZoneTest] 볼륨은 씬을 돌지 않고 씬 공간 색인의 물리 층을 읽는다 — 첫 볼륨이 층의 사용자가 되면 층을 맞추고, 마지막 볼륨이 떠나면 놓는다 */
 SW_TEST_CASE( ZoneTest, OccupantIndexReadsSceneSpatialGrid )
 {
-    GameObjectManager manager;
-    SceneSpatialGrid& grid   = manager.getSubsystem<SceneSpatialGrid>();
-    GameObject*       pSwamp = manager.createGameObject( hashed_string( "Swamp" ) );
+    GameObjectManager          manager;
+    SceneSpatialGridSubsystem& grid   = manager.getSubsystem<SceneSpatialGridSubsystem>();
+    GameObject*                pSwamp = manager.createGameObject( hashed_string( "Swamp" ) );
     (void)pSwamp->addComponent<SceneComponent>();
     pSwamp->addComponent<ZoneVolumeComponent>()->configure( "", ZoneVolumeShape::Box, float3{ 2.0f, 1.0f, 3.0f } );
     GameObject* pGas = manager.createGameObject( hashed_string( "Gas" ) );

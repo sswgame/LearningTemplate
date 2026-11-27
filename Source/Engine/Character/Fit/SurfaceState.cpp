@@ -133,11 +133,11 @@ namespace sw
                 const float32 weight   = CharacterGeometryUtil::computeFalloff( distance - texelRadius );
                 if ( weight <= 0.0f )
                     continue;
-                float32&      texel   = _listTexel[static_cast<size_t>( texelY ) * _resolution + static_cast<size_t>( texelX )];
-                const float32 stamped = value * weight;
-                if ( stamped <= texel )
+                float32&      texel    = _listTexel[static_cast<size_t>( texelY ) * _resolution + static_cast<size_t>( texelX )];
+                const float32 weighted = value * weight;
+                if ( weighted <= texel )
                     continue;
-                texel = stamped;
+                texel = weighted;
                 ++changedCount;
             }
         }

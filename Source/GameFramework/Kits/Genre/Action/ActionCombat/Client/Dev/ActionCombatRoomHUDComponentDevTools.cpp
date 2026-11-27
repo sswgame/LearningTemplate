@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
 #include "Engine/Object/Component/SceneComponent.h"

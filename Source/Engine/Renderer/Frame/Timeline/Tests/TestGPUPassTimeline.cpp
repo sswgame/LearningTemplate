@@ -4,7 +4,7 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/GPUTimestampSlotMask.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/Timeline/GPUPassTimeline.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimelineExporter.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
@@ -49,7 +49,7 @@ SW_TEST_CASE( GPUPassTimelineTest, SlotMaskCrossesWords )
 /** @brief [GPUPassTimelineTest] 프레임 패스의 칸 쌍이 `GPU.<프레임 패스>` 구간이 된다(gpu.timings · 감시 값 GPU.PassMs 가 읽는다). 기록되지 않은 칸 쌍은 구간이 없다. */
 SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
 {
-    unique_ptr<FrameProfiler> pProfiler = make_unique<FrameProfiler>();
+    unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     pProfiler->setEnabled( true );
     GPUPassTimeline timeline;
     timeline.bindProfiler( pProfiler.get() );

@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
 
 using namespace sw;
@@ -12,7 +12,7 @@ using namespace sw;
  */
 SW_TEST_CASE( GPUTimingRowTest, CollectsGPUScopesSlowestFirst )
 {
-    unique_ptr<FrameProfiler> pProfiler = make_unique<FrameProfiler>();
+    unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     pProfiler->setEnabled( true );
     const uint32 slotLighting = pProfiler->registerScope( "GPU.Lighting" );
     const uint32 slotFrame    = pProfiler->registerScope( "GPU.Frame" );

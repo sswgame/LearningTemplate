@@ -9,7 +9,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -56,7 +56,7 @@ namespace sw
             const string              onlinePath = OnlineServerConfig::makeConfigPath( serverConfigPath );
             ServerConfig              serverConfig;
             OnlineServerRuntimeConfig settings;
-            if ( ConfigManager::readConfigFileInto( serverPath, serverConfig ) != ConfigReadResult::Loaded || ConfigManager::readConfigFileInto( onlinePath, settings._config ) != ConfigReadResult::Loaded )
+            if ( ConfigSubsystem::readConfigFileInto( serverPath, serverConfig ) != ConfigReadResult::Loaded || ConfigSubsystem::readConfigFileInto( onlinePath, settings._config ) != ConfigReadResult::Loaded )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the server config or its online config could not be read", serverPath } );
             if ( expected<void> stores = OnlineServerRuntime::resolveStores( serverConfig, settings._config, settings ); stores.has_value() == false )
                 return unexpected( stores.error() );

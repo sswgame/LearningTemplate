@@ -10,7 +10,7 @@
 #include "Engine/Automation/Scenario/ScenarioPlayback.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -285,8 +285,8 @@ namespace sw
         if ( _cutsceneLayer.isActive() == false )
             return false;
         // 게임이 멈춘 동안(일시정지 메뉴 — 게임 시간과 같은 원천)은 컷씬 입력도 쉰다. 재생도 멈춘 시간으로 서 있다가 재개하면 그 자리부터 이어 간다.
-        const GameTimeScale* pTimeScale = engine::findSubsystem<GameTimeScale>();
-        InputManager*        pInput     = engine::findSubsystem<InputManager>();
+        const GameTimeScaleSubsystem* pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
+        InputManager*                 pInput     = engine::findSubsystem<InputManager>();
         if ( pInput == nullptr || ( pTimeScale != nullptr && pTimeScale->get() <= 0.0f ) )
             return false;
         // 한 화면의 누구나 넘기고 빨리 감는다(막기도 모두에게 걸린다).

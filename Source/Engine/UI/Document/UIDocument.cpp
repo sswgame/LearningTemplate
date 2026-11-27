@@ -19,7 +19,7 @@
 #include "Engine/Serialization/Format/SchemaMigrate.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/UI/Document/UIDocumentCache.h"
+#include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/Widgets/UserWidget.h"
@@ -258,11 +258,11 @@ namespace sw
             /** @brief 생성 한 번의 컨텍스트입니다. 조각 캐시, 지금 지나는 조각 연쇄(자기를 다시 부르는지 판정), 바인딩, 오류를 가집니다. */
             struct InstantiateContext
             {
-                UIDocumentCache*      _pCache;
-                const AssetTagSet*    _pTagOverride; ///< 조각을 찾을 변형의 태그(문서와 같은 것)
-                vector<string>        _listFragmentStack;
-                vector<UIBindingDef>* _pOutListBinding;
-                string*               _pError;
+                UIDocumentCacheSubsystem* _pCache;
+                const AssetTagSet*        _pTagOverride; ///< 조각을 찾을 변형의 태그(문서와 같은 것)
+                vector<string>            _listFragmentStack;
+                vector<UIBindingDef>*     _pOutListBinding;
+                string*                   _pError;
 
                 unique_ptr<Widget> failInstantiate( const UIDocumentAsset& document, const UIDocumentNode& node, string_view message )
                 {
@@ -573,7 +573,7 @@ namespace sw
         return unique_ptr<Widget>( static_cast<Widget*>( block.release() ) );
     }
 
-    expected<unique_ptr<Widget>> UIDocumentAsset::instantiate( UIDocumentCache& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outListBinding ) const
+    expected<unique_ptr<Widget>> UIDocumentAsset::instantiate( UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outListBinding ) const
     {
         if ( _listNode.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document cannot be built", XMLDocument::makeSourceError( _path, 0, "document has no root widget" ) } );

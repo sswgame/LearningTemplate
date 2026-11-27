@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -21,7 +21,7 @@ namespace sw
     void NavMeshSurfaceComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _navRegistration = manager.getSubsystem<SceneNavigation>().registerSurface( this );
+        _navRegistration = manager.getSubsystem<SceneNavigationSubsystem>().registerSurface( this );
     }
 
     void NavMeshSurfaceComponent::onUnregister( GameObjectManager& manager )

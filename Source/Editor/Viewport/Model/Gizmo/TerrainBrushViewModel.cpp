@@ -16,8 +16,8 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Config/GameTimeScale.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"
@@ -301,7 +301,7 @@ namespace sw::editor
             {
                 // 칠하는 양은 세기 × 경과 시간입니다. 경과는 엔진 프레임의 실제 경과를 씁니다(씬 뷰 카메라와 같은 시계). ImGui 의 경과는 벽시계라
                 // 고정 프레임 시간으로 도는 시나리오에서도 프레임 비용을 따라 바뀌고, 프레임이 빠른 Release 에서는 같은 드래그가 덜 칠합니다.
-                const float32 deltaTime = editor::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count();
+                const float32 deltaTime = editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
                 for ( const TerrainBrushCommand& command : listCommand )
                 {
                     switch ( command._kind )

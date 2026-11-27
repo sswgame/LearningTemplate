@@ -5,7 +5,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 
@@ -40,7 +40,7 @@ namespace sw
         _jobs.Init( maxJobCount, maxJobCount );
         if ( engine::areEngineSubsystemsBound() )
         {
-            _pTaskManager = &engine::getSubsystem<TaskManager>();
+            _pTaskManager = &engine::getSubsystem<TaskSubsystem>();
             // 스테이지는 만들 때 한 번만 쓴다 — 이후 `addTask` 는 원자 연산이라 여러 스레드가 동시에 `QueueJob` 해도 된다.
             _jobTaskStage   = _pTaskManager->createStage( "JoltJobs" );
             _maxConcurrency = _pTaskManager->getWorkerCount() + 1;
@@ -115,7 +115,7 @@ namespace sw
             return;
         }
         // 모두 넣은 뒤 한 번만 깨운다(Jolt `JobSystemThreadPool::QueueJobs` 가 세마포어를 한 번 올리는 자리) — 잡마다 깨우면 작은 잡 묶음에서 깨우기가 일보다 크다.
-        TaskManager::SubmitBatch batch{ *_pTaskManager };
+        TaskSubsystem::SubmitBatch batch{ *_pTaskManager };
         for ( JPH::uint jobIndex = 0; jobIndex < jobCount; ++jobIndex )
         {
             enqueueJob( ppJob[jobIndex] );

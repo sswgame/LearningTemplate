@@ -13,7 +13,7 @@
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -112,9 +112,9 @@ namespace sw
 
     void BoatComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
-        ScenePhysics& physics        = context.getPhysics();
-        const float32 fixedDeltaTime = context.getFixedDeltaTime().count();
-        _state                       = BoatState{};
+        ScenePhysicsSubsystem& physics        = context.getPhysics();
+        const float32          fixedDeltaTime = context.getFixedDeltaTime().count();
+        _state                                = BoatState{};
         if ( isSimulated() == false )
             return;
         IPhysicsBodyScene3D*      pScene    = physics.findScene3D();
@@ -194,7 +194,7 @@ namespace sw
         pScene->addTorque( body, float3{ 0.0f, -_yawDrag * angularVelocity._y * submergedRatio, 0.0f } );
     }
 
-    void BoatComponent::releasePhysics( ScenePhysics& physics )
+    void BoatComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         (void)physics;
         _state = BoatState{};

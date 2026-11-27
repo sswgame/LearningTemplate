@@ -33,7 +33,7 @@
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Renderer/Frame/OffscreenSceneRenderers.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -103,7 +103,7 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 디버그 대상(`DebugHUDRegistry::getTarget`)이 메인 씬의 첫 선택과 같은 오브젝트면 1, 다르면 0, 선택이 없으면 -1 입니다(씬 뷰 HUD 가 선택을 따르는지). */
+        /** @brief 디버그 대상(`DebugHUDRegistrySubsystem::getTarget`)이 메인 씬의 첫 선택과 같은 오브젝트면 1, 다르면 0, 선택이 없으면 -1 입니다(씬 뷰 HUD 가 선택을 따르는지). */
         [[nodiscard]] bool readDebugTargetFollowsSelection( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             EditorContext* pContext = getWatchContext( __func__ );
@@ -115,7 +115,7 @@ namespace sw::editor
                 outValue = -1.0;
                 return true;
             }
-            outValue = editor::getSubsystem<DebugHUDRegistry>().getTarget().objectID() == selectedID ? 1.0 : 0.0;
+            outValue = editor::getSubsystem<DebugHUDRegistrySubsystem>().getTarget().objectID() == selectedID ? 1.0 : 0.0;
             return true;
         }
 
@@ -296,7 +296,7 @@ namespace sw::editor
 
         [[nodiscard]] bool readLoadingScreenShown( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = editor::getSubsystem<UISystem>().isLoadingScreenShown() ? 1.0 : 0.0;
+            outValue = editor::getSubsystem<UISubsystem>().isLoadingScreenShown() ? 1.0 : 0.0;
             return true;
         }
 

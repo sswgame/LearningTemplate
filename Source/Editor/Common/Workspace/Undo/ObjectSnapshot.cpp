@@ -6,7 +6,7 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -186,7 +186,7 @@ namespace sw
                 target._pScene->setEntityPrefabPath( pCreated->getObjectID(), prefabPath );
                 // 중첩 프리팹 부품이었으면 표시도 같은 id 로 복원한다 — 레지스트리는 놓인 오브젝트의 표시를 거두므로 명령이 값으로 들고 있다.
                 if ( bNestedPart )
-                    target._pManager->getSubsystem<PrefabInstanceRegistry>().restoreNestedPart( pCreated->getObjectID(), nestedPart );
+                    target._pManager->getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pCreated->getObjectID(), nestedPart );
                 notify( context, pCreated->getObjectID(), ObjectEditKind::Recreated );
             }
         };
@@ -248,7 +248,7 @@ namespace sw
         const Scene*         pScene   = ObjectSnapshotInternal::findActiveTarget( &sceneManager, sceneKey )._pScene;
         const string         prefabPath{ ( pScene != nullptr ) ? pScene->getEntityPrefabPath( objectID ) : string_view{} };
         // 중첩 프리팹 부품 표시는 값으로 든다 — 레지스트리는 놓인 오브젝트의 표시를 거둔다.
-        const PrefabNestedPart* pFoundPart  = ( pObj->getMutableManager() != nullptr ) ? pObj->getMutableManager()->getSubsystem<PrefabInstanceRegistry>().findNestedPart( objectID ) : nullptr;
+        const PrefabNestedPart* pFoundPart  = ( pObj->getMutableManager() != nullptr ) ? pObj->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( objectID ) : nullptr;
         const bool              bNestedPart = pFoundPart != nullptr;
         const PrefabNestedPart  nestedPart  = bNestedPart ? *pFoundPart : PrefabNestedPart{};
 

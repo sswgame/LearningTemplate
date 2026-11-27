@@ -28,7 +28,7 @@ namespace sw
 
     /**
      * @brief 텍스처가 밉 스트리밍(아래쪽 밉 먼저 · 예산 내리기)을 받는가입니다 — 언리얼 `TextureGroup` · `NeverStream`, 유니티 `streamingMipmaps` 자리. 요청하는 쪽이 정한다(기본값 없음).
-     * @details 화면 크기를 알리는 길(`TextureStreamingSystem` — 메시 머티리얼)이 있는 텍스처만 `Streamable` 이다. 그 밖(UI · 스프라이트 · 폰트 · 렌더 타깃 소비자 · 굽기 · 도구)은 화면 크기를 몰라
+     * @details 화면 크기를 알리는 길(`TextureStreamingSubsystem` — 메시 머티리얼)이 있는 텍스처만 `Streamable` 이다. 그 밖(UI · 스프라이트 · 폰트 · 렌더 타깃 소비자 · 굽기 · 도구)은 화면 크기를 몰라
      *          늘 "안 보임" 으로 잡히므로 `NeverStream` 으로 밉 전부를 올리고 내리지 않는다. 같은 텍스처를 둘이 요청하면 `NeverStream` 이 이긴다(누군가 밉 전부가 필요하다).
      */
     enum class TextureStreamingGroup : uint8
@@ -60,7 +60,7 @@ namespace sw
      */
     struct TextureStreamingDemand
     {
-        float32                 _screenSize{ 0.0f };                          ///< 가장 큰 뷰의 화면 크기 × UV 밀도(`TextureStreamingSystem`) — 클수록 위쪽 밉을 먼저
+        float32                 _screenSize{ 0.0f };                          ///< 가장 큰 뷰의 화면 크기 × UV 밀도(`TextureStreamingSubsystem`) — 클수록 위쪽 밉을 먼저
         StreamingSourcePriority _priority{ StreamingSourcePriority::Lowest }; ///< 그 메시 자리를 덮는 스트리밍 소스 중 가장 급한 것(`SceneStreamingSubsystem::computePriorityAt`)
 
         /** @brief 같은 텍스처를 여럿이 알리면 큰 화면 크기와 급한 우선순위를 남깁니다. */

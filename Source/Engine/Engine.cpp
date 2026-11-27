@@ -3,12 +3,12 @@
 #include "Engine/Engine.h"
 
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Diagnostics/SubsystemTimingReport.h"
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/BuildInfo.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -18,20 +18,20 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Animation/Scene/AnimationCrowd.h"
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/AssetStreamingQueue.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Asset/AssetStreamingQueueSubsystem.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/GameSelection.h"
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/Pack/PackManager.h"
@@ -44,36 +44,36 @@
 #include "Engine/CoreSubsystems/NamePoolSubsystem.h"
 #include "Engine/CoreSubsystems/StaticStorageSubsystem.h"
 #include "Engine/Foundation/Commandlet.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/Debug/IVisualLogger.h"
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
-#include "Engine/Graphics/Debug/RenderTargetRegistry.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Graphics/RHI/RHIBackendRegistry.h"
+#include "Engine/Graphics/RHI/RHIBackendRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Graphics/View/FrameViewports.h"
-#include "Engine/Graphics/View/SimulationOnlyFrameCounter.h"
+#include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/HeadlessSubsystem.h"
-#include "Engine/Input/DebugKeyActions.h"
+#include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/StringTable.h"
-#include "Engine/Module/ModuleRegistrationHost.h"
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Module/ModuleTypeRegistry.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -81,7 +81,7 @@
 #include "Engine/Presentation/IEngineAudioDriver.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
 #include "Engine/Presentation/IEngineUIDriver.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfilerBackend.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -91,7 +91,7 @@
 #include "Engine/Telemetry/TelemetrySubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
@@ -215,11 +215,11 @@ namespace sw
             // 무엇을 만드는지와 만드는 법 · 먼저 만들 것은 서브시스템마다 제 .cpp 의 등록 줄이다(중앙 목록이 없다). 호스트가 직접 쓰는 것은 범위에서 타입으로 찾는다.
             engine::EngineSubsystemBuild serviceBuild;
             engine::EngineRegistrationList::getGlobal().buildSubsystems( engine::EngineSubsystemStage::Shared, _sharedScope, serviceBuild );
-            _pEventDispatcher = _sharedScope.find<EventDispatcher>();
-            _pDebugKeyActions = _sharedScope.find<DebugKeyActions>(); // 셸 디버그 키 맵 — 엔진 종료가 입력 매니저보다 먼저 맵을 놓는다
+            _pEventDispatcher = _sharedScope.find<EventDispatcherSubsystem>();
+            _pDebugKeyActions = _sharedScope.find<DebugKeyActionsSubsystem>(); // 셸 디버그 키 맵 — 엔진 종료가 입력 매니저보다 먼저 맵을 놓는다
             // 모듈 서브시스템의 자식 범위를 매다는 자리 — 기동 단계(모듈을 올리고 내리는 단계)보다 오래 살아야 해 공용 범위에 둔다. 프로세스 범위는 범위 사슬의
             // 뿌리다: 호스트가 범위를 넘겼으면 그것, 넘기지 않은 실행(테스트 하네스)은 코어 범위가 뿌리다.
-            _sharedScope.emplaceSubsystem<ModuleRegistrationHost>( pHostScope != nullptr ? *pHostScope : _coreScope, _startup, hostMask );
+            _sharedScope.emplaceSubsystem<ModuleRegistrationHostSubsystem>( pHostScope != nullptr ? *pHostScope : _coreScope, _startup, hostMask );
             SubsystemTimingReport::enableTiming( _sharedScope.getCollection() ); // 시동 요약 로그의 서브시스템별 시간
             if ( _sharedScope.getCollection().initializeAll( hostMask ) == false )
             {
@@ -243,7 +243,7 @@ namespace sw
                 _startupExtension( _startup );
             // 엔진 루프가 프레임마다 쓰는 것은 범위에서 타입으로 한 번 찾아 둔다. 서지 않는 것(전용 서버의 렌더러 · 오디오 · UI 창구)은 nullptr 다.
             // 다시 읽기 알림은 엔진 루프가 받는다.
-            _pConfigManager             = &_startup.get<ConfigManager>();
+            _pConfigManager             = &_startup.get<ConfigSubsystem>();
             _configReloadedSubscription = _pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &Engine::onConfigReloaded, this ) );
             _pInputManager              = _startup.find<InputManager>();
             _pAudioDriver               = _startup.find<IEngineAudioDriver>();
@@ -265,7 +265,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Engine.RequiredEngineServiceNot", "Required engine service '%#' is not in any subsystem scope", bindResult._pTypeName );
             return false;
         }
-        _pQuitRequest                        = &engine::getSubsystem<QuitRequest>();
+        _pQuitRequest                        = &engine::getSubsystem<QuitRequestSubsystem>();
         TelemetrySubsystem& telemetryService = _startup.get<TelemetrySubsystem>();
 
         // 초기화의 순서는 손으로 적지 않는다. 서브시스템마다 먼저 서야 하는 것을 적고, 여기서는 위상 순서로 부른다. 종료와 해제는 그 역순이다(`shutdown`).
@@ -286,7 +286,7 @@ namespace sw
         }
         // 디버그 키(콘솔 여는 키 …)를 플레이어가 바꾼 것도 사용자 설정과 같은 폴더에 둔다. 디버그 키 맵은 처음 돌 때 만들므로 그 전에 경로를 알려 준다.
         if ( bDedicatedServer == false && _headlessState.isHeadless() == false )
-            _pDebugKeyActions->setUserBindingsPath( DebugKeyActions::makeUserBindingsPath( engine::getSubsystem<UserSettingsManager>().getUserFilePath() ) );
+            _pDebugKeyActions->setUserBindingsPath( DebugKeyActionsSubsystem::makeUserBindingsPath( engine::getSubsystem<UserSettingsSubsystem>().getUserFilePath() ) );
         // 장면별 프레임 시간 · flush 는 프레임 훅으로 돈다(씬 틱 뒤 — `TelemetrySubsystem::onAfterSceneTick` 훅). 텔레메트리가 섰을 때만 붙인다.
         // 떼는 것은 `shutdown` 이 단계 종료 전에 구독을 모두 끊는 것으로 끝난다.
         if ( telemetryService.isInitialized() )
@@ -318,7 +318,7 @@ namespace sw
         // 클라이언트 호스트의 넷 세션 일(리슨 호스트의 로그 꼬리표, 서버 틱 번호로 남기는 상태 해시)은 세션이 프레임 훅으로 한다. 전용 서버는 자기 틱 루프가 같은 일을 한다(`ServerApp::run`).
         // 언리얼도 넷 드라이버 틱은 런처가 아니라 월드 틱이 돌린다(기억).
         if ( bDedicatedServer == false )
-            _netFrameSubscription = _frameHooks.add( engine::getSubsystem<GameNetSession>().makeClientHostFrameHooks() );
+            _netFrameSubscription = _frameHooks.add( engine::getSubsystem<GameNetSessionSubsystem>().makeClientHostFrameHooks() );
 
         MemoryProfiler::captureMemoryLeakBaseline();
 
@@ -439,7 +439,7 @@ namespace sw
     {
         _frameDeltaSeconds = deltaTime.count();
         // 실제 경과는 호스트가 따로 적는 단계가 아니라 프레임 시작의 인자다 — 적지 않은 호스트가 생길 수 없다.
-        engine::getSubsystem<GameTimeScale>().setUnscaledDeltaTime( unscaledDeltaTime );
+        engine::getSubsystem<GameTimeScaleSubsystem>().setUnscaledDeltaTime( unscaledDeltaTime );
         // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
         if ( _frameHooks.isBound() )
             _frameHooks.notifyFrameBegin( makeFrameContext() );
@@ -447,20 +447,20 @@ namespace sw
             _pInputManager->beginFrame( unscaledDeltaTime ); // 장치는 게임 시간과 무관하다 — 배율을 곱하면 정지 동안 진동이 꺼지지 않고 가상 커서가 서며, 슬로 모션에서 길게 누르기 · 누른 순간이 늘어난다
         // UI 는 게임 틱보다 먼저 입력을 받는다 — UI 가 먹은 행동 · 마우스 버튼은 이번 프레임 폰의 의도에 들지 않는다(플레이어 조종자가 본다).
         if ( _pUIDriver != nullptr )
-            _pUIDriver->processFrameInput( engine::getSubsystem<GameTimeScale>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
+            _pUIDriver->processFrameInput( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
     }
 
     void Engine::updateFrameSubsystems()
     {
         // 다른 스레드가 읽는 개발 변수의 사본을 게임 스레드에서 다시 뜬다(콘솔이 바꾼 값이 이번 프레임의 로드 기록부터 든다).
-        if ( AssetLoadProfiler* const pLoadProfiler = engine::findSubsystem<AssetLoadProfiler>() )
+        if ( AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>() )
             pLoadProfiler->refreshEnabled();
         // 글리프 캐시의 프레임 시계 — 래스터화 예산이 프레임마다 되살아나는 유일한 길이다(프로파일러 프레임 수는 꺼지면 늘 0 이다).
         if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
             _pFontSubsystem->getGlyphCache().beginFrame();
         // 결정적 실행: 에셋 도착을 프레임에 묶는다. 렌더 스레드가 받은 프레임을 다 끝낸 뒤(그 프레임의 업로드가 이 대기 중 도착한 로드를 집지 않게)
         // 걸린 에셋 일을 모두 끝낸다 — 그러면 지난 프레임에 요청한 에셋은 늘 이번 프레임의 렌더가 올린다.
-        const bool bFinishAssetJobs = engine::getSubsystem<DeterministicRun>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
+        const bool bFinishAssetJobs = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
         if ( bFinishAssetJobs )
         {
             SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
@@ -479,7 +479,7 @@ namespace sw
             // 결정적 실행이면 끝난 스트리밍 완료를 상한 없이 이번 프레임에 모두 부른다(상한이면 몇 개가 넘어갈지가 도착 순서에 달린다).
             {
                 SW_PROFILE_SCOPE( "GT.Asset.streamingQueue" );
-                engine::getSubsystem<AssetStreamingQueue>().update( bFinishAssetJobs ? SIZE_MAX : 32 );
+                engine::getSubsystem<AssetStreamingQueueSubsystem>().update( bFinishAssetJobs ? SIZE_MAX : 32 );
             }
             if ( _pSceneManager != nullptr )
             {
@@ -495,7 +495,7 @@ namespace sw
             {
                 SW_PROFILE_SCOPE( "GT.Audio.update" );
                 _pAudioDriver->setGamePaused( _bGamePaused != SW_FALSE );
-                _pAudioDriver->update( engine::getSubsystem<GameTimeScale>().getUnscaledDeltaTime() ); // 장치는 게임이 멈춰도 돈다 — 장치 없는 렌더도 같아야 정지 · 에디터에서 오디오 상태가 움직인다
+                _pAudioDriver->update( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 장치는 게임이 멈춰도 돈다 — 장치 없는 렌더도 같아야 정지 · 에디터에서 오디오 상태가 움직인다
             }
         }
     }
@@ -520,7 +520,7 @@ namespace sw
                 } );
             if ( _pSceneManager != nullptr && bTickScene )
             {
-                AssetLoadProfiler* const pLoadProfiler = engine::findSubsystem<AssetLoadProfiler>();
+                AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>();
                 if ( pLoadProfiler != nullptr )
                     pLoadProfiler->setSceneUpdateActive( true );
                 _pSceneManager->update( deltaTime );
@@ -542,7 +542,7 @@ namespace sw
                 }
                 // 시간은 실제 경과다 — 게임 시간 배율 · 정지(멈춘 편집기에서는 게임의 로딩 화면이 정지를 쥐어 0)를 곱하면 미리보기가 멈췄다(VFX 미리보기의 입자 0).
                 // 미리보기마다의 배율은 정책(`ScenePreviewPolicy::_timeScale`)이 곱한다.
-                _pSceneManager->updatePreviewScenes( engine::getSubsystem<GameTimeScale>().getUnscaledDeltaTime(), vector_reference<const uint32>( arrDrawnSceneKey, drawnSceneCount ) );
+                _pSceneManager->updatePreviewScenes( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), vector_reference<const uint32>( arrDrawnSceneKey, drawnSceneCount ) );
             }
         }
     }
@@ -560,7 +560,7 @@ namespace sw
         // 플랫폼 안전 여백(노치 · 시스템 바)은 창 전체에 그릴 때만 맞다 — 에디터 게임 뷰(창 안의 이미지)는 창의 여백과 무관하다.
         const bool bWholeWindow  = pMainWindow != nullptr && pMainWindow->getWidth() == vpWidth && pMainWindow->getHeight() == vpHeight;
         frame._safeInsets        = bWholeWindow ? pMainWindow->getSafeAreaInsets() : float4{};
-        frame._unscaledDeltaTime = engine::getSubsystem<GameTimeScale>().getUnscaledDeltaTime();
+        frame._unscaledDeltaTime = engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime();
         frame._bGamePaused       = _bGamePaused != SW_FALSE;
         _pUIDriver->updateFrame( frame );
     }
@@ -577,13 +577,13 @@ namespace sw
         const uint32               vpWidth     = bHasOutput ? mainOutput._width : ( bHasDevice ? _pRHI->getDevice().getBackBufferWidth() : ( pMainWindow != nullptr ? pMainWindow->getWidth() : 0 ) );
         const uint32               vpHeight    = bHasOutput ? mainOutput._height : ( bHasDevice ? _pRHI->getDevice().getBackBufferHeight() : ( pMainWindow != nullptr ? pMainWindow->getHeight() : 0 ) );
         _frameDeltaSeconds                     = deltaTime;
-        // 게임 시간이 선 동안(정지 메뉴 · 포토 모드, `GameTimeScale`, 함께 쓰는 시간은 서지 않는다) 게임 소리와 자막도 선다. 에디터가 씬을 틱하지 않는 동안은 일시정지가 아니다. 패널의 소리 미리듣기가 난다.
-        _bGamePaused = sceneTick == SceneTick::Run && engine::getSubsystem<GameTimeScale>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
+        // 게임 시간이 선 동안(정지 메뉴 · 포토 모드, `GameTimeScaleSubsystem`, 함께 쓰는 시간은 서지 않는다) 게임 소리와 자막도 선다. 에디터가 씬을 틱하지 않는 동안은 일시정지가 아니다. 패널의 소리 미리듣기가 난다.
+        _bGamePaused = sceneTick == SceneTick::Run && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
 
         if ( _headlessState.isHeadless() )
             return;
 
-        FrameProfiler& profiler = engine::getSubsystem<FrameProfiler>();
+        FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
         profiler.beginFrame();
 
         // 게임 스레드 전체를 한 구간으로 잡는다. 보고서가 RT 구간만 보여 주면 "프레임의 몇 % 를 측정했나" 에
@@ -604,9 +604,9 @@ namespace sw
         updateRuntimeUI( mainOutput, vpWidth, vpHeight );
         if ( _pRenderDriver != nullptr )
         {
-            // 그리지 않고 진행하는 고정 걸음(`SimulationOnlyFrameCounter` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
-            SimulationOnlyFrameCounter* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounter>();
-            const FrameDrawMode               drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( engine::getSubsystem<DeterministicRun>().getPolicy()._fixedFrameDelta ) : FrameDrawMode::Draw;
+            // 그리지 않고 진행하는 고정 걸음(`SimulationOnlyFrameCounterSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
+            SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
+            const FrameDrawMode                        drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta ) : FrameDrawMode::Draw;
             _pRenderDriver->submitFrame( deltaTime, views, sceneViewCameraProvider, drawMode );
         }
     }
@@ -620,13 +620,13 @@ namespace sw
     {
         {
             // 작업 시스템 대기 계기 — 이 프레임의 합류 대기 · 잠들기 몫(측정 먼저: 묶음 제출 · 우선순위 레인을 정하기 전의 근거). 카운터 창을 닫기 전에 더한다.
-            const TaskManager::WaitStats taskWait = engine::getSubsystem<TaskManager>().takeWaitStats();
+            const TaskSubsystem::WaitStats taskWait = engine::getSubsystem<TaskSubsystem>().takeWaitStats();
             SW_PROFILE_COUNT( "Task.Join.waits", taskWait._joinWaitCount );
             SW_PROFILE_COUNT( "Task.Join.waitMicros", taskWait._joinWaitNanos / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
             SW_PROFILE_COUNT( "Task.Join.parks", taskWait._joinParkCount );
             SW_PROFILE_COUNT( "Task.Idle.parks", taskWait._idleParkCount );
         }
-        engine::getSubsystem<FrameProfiler>().endFrame();
+        engine::getSubsystem<FrameProfilerSubsystem>().endFrame();
         // 외부 프로파일러(Tracy)의 주 프레임 경계 — 게임 스레드 프레임이다.
         IProfilerBackend* pProfilerBackend = ProfilerBackend::getActiveBackend();
         if ( pProfilerBackend != nullptr )

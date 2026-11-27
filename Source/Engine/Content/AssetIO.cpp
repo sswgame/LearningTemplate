@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/pair.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/ContentFileSource.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
@@ -219,9 +219,9 @@ namespace sw
 
     AsyncReadHandle AssetIO::readBinaryAssetAsync( const AssetID& id, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete )
     {
-        const string_view relativePath = id.view();
-        AsyncFileIO&      io           = engine::getSubsystem<AsyncFileIO>();
-        AsyncReadHandle   handle;
+        const string_view     relativePath = id.view();
+        AsyncFileIOSubsystem& io           = engine::getSubsystem<AsyncFileIOSubsystem>();
+        AsyncReadHandle       handle;
         // 완료가 다른 스레드에서 오므로 쿠킹 작업의 입력으로 기록할 수 없다 — 쿠킹 중이면 걸지 않는다.
         if ( CookJob::allowAsyncRead( id ) == false )
             return handle;
@@ -268,9 +268,9 @@ namespace sw
 
     AsyncReadHandle AssetIO::readBinaryAssetRangeAsync( const AssetID& id, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete )
     {
-        const string_view relativePath = id.view();
-        AsyncFileIO&      io           = engine::getSubsystem<AsyncFileIO>();
-        AsyncReadHandle   handle;
+        const string_view     relativePath = id.view();
+        AsyncFileIOSubsystem& io           = engine::getSubsystem<AsyncFileIOSubsystem>();
+        AsyncReadHandle       handle;
         if ( CookJob::allowAsyncRead( id ) == false )
             return handle; // 쿠킹 작업의 입력으로 기록할 수 없다(`readBinaryAssetAsync` 와 같다)
         // 찾는 순서는 전체 읽기와 같은 함수 하나다 — 구간 읽기만 다른 파일을 읽는 길이 없다.

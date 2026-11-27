@@ -16,7 +16,7 @@
  *          - 건너뛰기는 서버가 검증한다. 클라이언트의 로컬 건너뛰기(`Cutscene.Skip`)는 그 클라이언트에서 바로 끝나고, `Activator` 재생이면 요청(재생 번호)을 서버에 보낸다.
  *            서버는 그 재생이 살아 있고 대상이 `Activator` 이며 요청한 연결이 그 폰을 가진 연결일 때만 서버의 재생을 끝낸다 — 다른 연결 · 모르는 번호 · `Everyone` 재생의 요청은
  *            셈만 하고 버린다(클라이언트가 보낸 값을 믿지 않는다). 클라이언트가 재생을 시작하게 하는 메시지는 없다.
- *          - 오브젝트 번호. 씬의 번호표(`NetObjectTable`)다 — 디렉터 · 활성자에 번호가 없으면 서버가 오류를 남기고 보내지 않는다(다른 오브젝트에 조용히 묶지 않는다).
+ *          - 오브젝트 번호. 씬의 번호표(`NetObjectTableSubsystem`)다 — 디렉터 · 활성자에 번호가 없으면 서버가 오류를 남기고 보내지 않는다(다른 오브젝트에 조용히 묶지 않는다).
  *          - 진행 플래그. 서버만 적는다(트리거의 `_audience` 가 판 상태 · 플레이어 상태를 고른다). 클라이언트 월드는 틀기만 하고 플래그를 적지 않는다.
  */
 #pragma once
@@ -58,7 +58,7 @@ namespace sw
         PROPERTY()
         uint32 _frame{ 0 }; ///< 서버의 지금 프레임 — 늦은 참가는 여기부터 튼다
         PROPERTY()
-        uint32 _serverTick{ 0 }; ///< `_frame` 이던 서버 틱(`SceneNetLink::getServerTick`) — 받는 쪽이 그 뒤 흐른 만큼 따라잡는다
+        uint32 _serverTick{ 0 }; ///< `_frame` 이던 서버 틱(`SceneNetLinkSubsystem::getServerTick`) — 받는 쪽이 그 뒤 흐른 만큼 따라잡는다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _audience{ 0 }; ///< `SequenceTriggerAudience`
     };
@@ -192,7 +192,7 @@ namespace sw
     /**
      * @class SequenceReplicationClient
      * @brief 클라이언트 쪽 — 시작을 받아 그 프레임부터 틀고, 끝에 끝으로 건너뛰며, 로컬에서 먼저 끝난 `Activator` 재생(건너뛰기)을 서버에 요청합니다.
-     * @details 메시지는 게임 프레임 앞(`GameNetSession::update`, 게임 스레드 · 틱 밖)에서 받는다. `update` 는 세션 컴포넌트의 틱 뒤 작업이 부른다.
+     * @details 메시지는 게임 프레임 앞(`GameNetSessionSubsystem::update`, 게임 스레드 · 틱 밖)에서 받는다. `update` 는 세션 컴포넌트의 틱 뒤 작업이 부른다.
      */
     class SW_KIT_API SequenceReplicationClient : public NetTableHandler<SequenceReplicationClient, NetSequenceMessage::Table, NetSequenceMessage::Start, NetSequenceMessage::End>
     {

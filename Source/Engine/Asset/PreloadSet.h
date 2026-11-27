@@ -11,7 +11,7 @@
 #include "Core/Foundation/Types.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/AssetStreamingQueue.h"
+#include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 
 // 미리 읽은 에셋을 붙드는 고정 세트입니다. 메모리 예산을 넘으면 오래 안 쓴 것부터 놓습니다(LRU).
@@ -105,12 +105,12 @@ namespace sw
         void enablePinning( AssetManager& manager, uint64 budgetBytes );
 
         /** @brief 빈 자리만큼 다음 경로를 요청합니다. 큐의 `update` 와 같은 스레드에서 프레임마다 부릅니다. */
-        void update( AssetStreamingQueue& queue );
+        void update( AssetStreamingQueueSubsystem& queue );
         /**
          * @brief 이 세트가 걸어 둔 요청을 거두고 붙든 에셋을 놓습니다(전환이 취소됐을 때). 끝난 것은 그대로 셉니다.
          *        같은 경로를 다른 쪽도 기다리면 그 요청은 그대로 받는다(큐가 요청자 단위로 취소한다).
          */
-        void cancel( AssetStreamingQueue& queue );
+        void cancel( AssetStreamingQueueSubsystem& queue );
 
         /** @brief 붙든 경로를 지금 썼다고 알립니다(예산을 넘을 때 늦게 놓인다). */
         void touch( string_view path );

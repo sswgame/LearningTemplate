@@ -7,7 +7,7 @@
 
 #include "DevTools/Console/DevConsole.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
 using namespace sw;
@@ -22,9 +22,9 @@ namespace
             : _registration{ "test.secretlogin", "test.secretlogin <account> <password>", "help", &ScopedSecretCommand::run, nullptr }
             , _bRegistered{ SW_FALSE }
         {
-            _bRegistered = engine::getSubsystem<DevCommandRegistry>().registerEntry( &_registration ) ? SW_TRUE : SW_FALSE;
+            _bRegistered = engine::getSubsystem<DevCommandRegistrySubsystem>().registerEntry( &_registration ) ? SW_TRUE : SW_FALSE;
         }
-        ~ScopedSecretCommand() { engine::getSubsystem<DevCommandRegistry>().unregisterEntry( &_registration ); }
+        ~ScopedSecretCommand() { engine::getSubsystem<DevCommandRegistrySubsystem>().unregisterEntry( &_registration ); }
         ScopedSecretCommand( const ScopedSecretCommand& )            = delete;
         ScopedSecretCommand& operator=( const ScopedSecretCommand& ) = delete;
 

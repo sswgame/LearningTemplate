@@ -7,7 +7,7 @@
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifier.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 namespace sw::editor
 {
@@ -16,7 +16,7 @@ namespace sw::editor
         struct MeshModifierInternal
         {
             /** @brief [0, count) 를 작업 관리자로 나눠 돌립니다. 관리자가 없으면 현재 스레드가 한 번에 돕니다(`engine::runParallel` 과 같은 규칙). */
-            static void runBlocks( TaskManager* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
+            static void runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
             {
                 if ( pTaskManager != nullptr )
                 {
@@ -27,9 +27,9 @@ namespace sw::editor
                     body( 0, count );
             }
 
-            /** @brief 정점 [0, count) 를 구간으로 나눠 돌리고 출력 스트림의 제 구간 조각만 건넵니다(`TaskManager::runParallelRangeInto`). 관리자가 없으면 현재 스레드가 한 번에 돕니다. */
+            /** @brief 정점 [0, count) 를 구간으로 나눠 돌리고 출력 스트림의 제 구간 조각만 건넵니다(`TaskSubsystem::runParallelRangeInto`). 관리자가 없으면 현재 스레드가 한 번에 돕니다. */
             template <typename Body, typename... Ts>
-            static void runRanges( TaskManager* pTaskManager, uint32 count, uint32 serialThreshold, const Body& body, span<Ts>... outputs )
+            static void runRanges( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const Body& body, span<Ts>... outputs )
             {
                 if ( pTaskManager != nullptr )
                 {
@@ -146,7 +146,7 @@ namespace sw::editor
                 }
             };
 
-            static void transformMesh( TaskManager* pTaskManager, MeshModifierMesh& inoutMesh, const float4x4& pointMatrix, const float4x4& normalMatrix )
+            static void transformMesh( TaskSubsystem* pTaskManager, MeshModifierMesh& inoutMesh, const float4x4& pointMatrix, const float4x4& normalMatrix )
             {
                 const TransformJob job{ pointMatrix, normalMatrix };
                 // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다.
@@ -634,7 +634,7 @@ namespace sw::editor
         return static_cast<uint32>( ( vertexCount + kChunkVertexCount - 1 ) / kChunkVertexCount );
     }
 
-    void MeshModifierUtil::runBlocks( TaskManager* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
+    void MeshModifierUtil::runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
     {
         MeshModifierInternal::runBlocks( pTaskManager, count, serialThreshold, body );
     }

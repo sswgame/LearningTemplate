@@ -23,15 +23,15 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Retarget/RetargetProfile.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -56,7 +56,7 @@ namespace sw
             {
                 if ( pManager == nullptr )
                     return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSystem>().getCrowdModeCount( mode ) );
+                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getCrowdModeCount( mode ) );
                 return true;
             }
 
@@ -79,7 +79,7 @@ namespace sw
             {
                 if ( pManager == nullptr )
                     return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSystem>().getActiveMeshCount() );
+                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getActiveMeshCount() );
                 return true;
             }
 
@@ -87,7 +87,7 @@ namespace sw
             {
                 if ( pManager == nullptr )
                     return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSystem>().getPoseEvaluatedMeshCount() );
+                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getPoseEvaluatedMeshCount() );
                 return true;
             }
 
@@ -108,7 +108,7 @@ namespace sw
             {
                 if ( pManager == nullptr )
                     return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSystem>().getSkeletalMeshCount() );
+                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getSkeletalMeshCount() );
                 return true;
             }
 
@@ -116,7 +116,7 @@ namespace sw
             {
                 if ( pManager == nullptr )
                     return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSystem>().getPoseEvaluatedBoneCount() );
+                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getPoseEvaluatedBoneCount() );
                 return true;
             }
 
@@ -235,8 +235,8 @@ namespace sw
                     writer.addLine( "animation", "no active scene" );
                     return;
                 }
-                const AnimationSystem& animation = pManager->getSubsystem<AnimationSystem>();
-                uint32                 visibleMemberCount{ 0 };
+                const AnimationSubsystem& animation = pManager->getSubsystem<AnimationSubsystem>();
+                uint32                    visibleMemberCount{ 0 };
                 for ( const unique_ptr<AnimationCrowdBucket>& pBucket : animation.getCrowd().getBuckets() )
                 {
                     visibleMemberCount += pBucket->getVisibleMemberCount();

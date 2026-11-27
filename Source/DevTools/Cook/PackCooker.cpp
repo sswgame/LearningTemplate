@@ -21,7 +21,7 @@
 #include "Engine/Asset/AssetFormat.h"
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetIO.h"
@@ -727,7 +727,7 @@ namespace sw
                 for ( const AbsolutePath& configPath : listConfigPath )
                 {
                     GameConfig gameConfig;
-                    if ( ConfigManager::readConfigFile( gameConfig, configPath ) != ConfigReadResult::Loaded )
+                    if ( ConfigSubsystem::readConfigFile( gameConfig, configPath ) != ConfigReadResult::Loaded )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.GameConfigUnreadable", "Pack cook: the game preset %# could not be read (reasons above)", configPath.str() );
                         return false;

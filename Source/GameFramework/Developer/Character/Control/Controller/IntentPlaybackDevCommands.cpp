@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
@@ -72,7 +72,7 @@ namespace sw
                     return true;
                 }
                 AbsolutePath path;
-                if ( DevCommandRegistry::readDiskPathArgument( listArgument[0], path, outReply ) == false )
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
                     return true;
                 pControl->setRecording( false );
                 if ( pControl->getHistory().saveToFile( path ) == false )
@@ -99,7 +99,7 @@ namespace sw
                     return true;
                 }
                 AbsolutePath path;
-                if ( DevCommandRegistry::readDiskPathArgument( listArgument[0], path, outReply ) == false )
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
                     return true;
                 const expected<uint32> startedCount = IntentPlayback::startFromFile( *pManager, path, true );
                 if ( startedCount.has_value() == false )

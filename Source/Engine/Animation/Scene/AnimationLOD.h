@@ -1,8 +1,8 @@
 /**
  * @file AnimationLOD.h
  * @brief 애니메이션 LOD — 뷰(카메라 절두체) 가시성 · 화면 크기별 갱신 주기(URO) · 본 LOD · 중요도 예산(언리얼 Animation Budget Allocator)의 데이터와 식입니다.
- * @details 판정은 `AnimationSystem::updateLOD` 가 게임 스레드에서 프레임마다 한 번 합니다. 뷰는 엔진 루프가 주 시점 + 추가 뷰(화면 사각형 · 렌더 텍스처)로
- *          넣습니다(`AnimationSystem::setLODViews`). 표(단계 · 예산)는 데이터(`engine/animation/animationlod.xml`)입니다.
+ * @details 판정은 `AnimationSubsystem::updateLOD` 가 게임 스레드에서 프레임마다 한 번 합니다. 뷰는 엔진 루프가 주 시점 + 추가 뷰(화면 사각형 · 렌더 텍스처)로
+ *          넣습니다(`AnimationSubsystem::setLODViews`). 표(단계 · 예산)는 데이터(`engine/animation/animationlod.xml`)입니다.
  *          등급(`AnimationLODState::_lodGrade`)은 한 축이다 — 주기 단계와 예산이 정하고, 그래프 레이어 · 블렌드 스페이스 · 리그 노드(IK · 룩앳 · 스프링 본)가
  *          데이터의 `max_lod` 로 그 등급에서 꺼진다(`AnimationLODFade` 로 잇는다).
  */
@@ -49,7 +49,7 @@ namespace sw
 
     /**
      * @struct AnimationLODState
-     * @brief LOD 판정의 결과 한 벌입니다. `AnimationSystem` 이 게임 스레드에서 쓰고, 클라이언트(유닛 · 스프라이트 애니메이터)가 다음 평가에서 읽습니다.
+     * @brief LOD 판정의 결과 한 벌입니다. `AnimationSubsystem` 이 게임 스레드에서 쓰고, 클라이언트(유닛 · 스프라이트 애니메이터)가 다음 평가에서 읽습니다.
      */
     struct SW_API AnimationLODState
     {
@@ -141,7 +141,7 @@ namespace sw
      *          예산 배분의 입력은 결정적 비용 모형(유닛 수 × `_meshCostMicroseconds`)이다 — 벽시계 측정값으로 배분하면 같은 입력이 기계 · 부하마다 다른 갱신 주기
      *          (그래서 다른 포즈 프레임)가 된다. 예산을 켜면 단가가 필수다(`validate`).
      *          `_vertexAnimationScreenSize` 보다 작은 군중 유닛은 정점 애니메이션(VAT)으로 그립니다(0 이면 쓰지 않음).
-     *          파일은 리플렉션 구조체로 읽는다(`ConfigManager::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값 · 범위 밖 숫자는 오류). 칸 표는 PROPERTY 가 기준이다.
+     *          파일은 리플렉션 구조체로 읽는다(`ConfigSubsystem::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값 · 범위 밖 숫자는 오류). 칸 표는 PROPERTY 가 기준이다.
      */
     REFLECT()
     struct SW_API AnimationLODSettings

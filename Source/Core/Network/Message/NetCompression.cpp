@@ -2,7 +2,7 @@
 
 #include "Core/Network/Message/NetCompression.h"
 
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Serialization/VarIntUtil.h"
 
 namespace sw
@@ -11,9 +11,9 @@ namespace sw
     {
         struct NetCompressionInternal
         {
-            static CompressionCodecRegistry* resolveRegistry( CompressionCodecRegistry* pRegistry )
+            static CompressionCodecRegistrySubsystem* resolveRegistry( CompressionCodecRegistrySubsystem* pRegistry )
             {
-                return pRegistry != nullptr ? pRegistry : CompressionCodecRegistry::getActive();
+                return pRegistry != nullptr ? pRegistry : CompressionCodecRegistrySubsystem::getActive();
             }
         };
     } // namespace
@@ -22,14 +22,14 @@ namespace sw
 namespace sw
 {
     bool NetCompressionConfig::compressEnvelope( const NetCompressionConfig& settings, const uint8* pData, int32 size, vector<uint8>& outBytes,
-                                                 CompressionCodecRegistry* pRegistry )
+                                                 CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.clear();
         const bool bCompressionSkipped = settings._codec == CompressionCodecKind::None || size < settings._minInputBytes || size <= 0;
         if ( bCompressionSkipped )
             return false;
-        CompressionCodecRegistry* pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
-        ICompressionCodec*        pCodec    = pResolved != nullptr ? pResolved->getCodec( settings._codec ) : nullptr;
+        CompressionCodecRegistrySubsystem* pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
+        ICompressionCodec*                 pCodec    = pResolved != nullptr ? pResolved->getCodec( settings._codec ) : nullptr;
         if ( pCodec == nullptr )
             return false;
         outBytes.clear();
@@ -48,7 +48,7 @@ namespace sw
         return true;
     }
 
-    bool NetCompressionConfig::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, vector<uint8>& outBytes, CompressionCodecRegistry* pRegistry )
+    bool NetCompressionConfig::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, vector<uint8>& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.clear();
         if ( pData == nullptr || size < 2 )
@@ -63,8 +63,8 @@ namespace sw
             return false; // 폭탄 · 깨진 크기 — 코덱을 부르기 전에 끊는다
         if ( pData[0] == static_cast<uint8>( CompressionCodecKind::None ) )
             return false;
-        CompressionCodecRegistry* pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
-        ICompressionCodec*        pCodec    = pResolved != nullptr ? pResolved->getCodec( static_cast<CompressionCodecKind>( pData[0] ) ) : nullptr;
+        CompressionCodecRegistrySubsystem* pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
+        ICompressionCodec*                 pCodec    = pResolved != nullptr ? pResolved->getCodec( static_cast<CompressionCodecKind>( pData[0] ) ) : nullptr;
         if ( pCodec == nullptr )
             return false;
         if ( rawSize > pCodec->decompressBound( static_cast<size_t>( size - 1 - sizeBytes ) ) )

@@ -1,6 +1,6 @@
 /**
  * @file ProjectSettingsEntry.h
- * @brief 프로젝트 설정 창이 고칠 수 있는 설정 파일의 목록입니다. 설정 테이블(`ConfigManager`)이 파일에서 읽은 설정에서 만듭니다(ImGui 없음).
+ * @brief 프로젝트 설정 창이 고칠 수 있는 설정 파일의 목록입니다. 설정 테이블(`ConfigSubsystem`)이 파일에서 읽은 설정에서 만듭니다(ImGui 없음).
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    class ConfigManager;
+    class ConfigSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -34,7 +34,7 @@ namespace sw::editor
          *          게임별 프리셋 폴더(`config::kDirRuntimeGamePreset` · `kDirRuntimeServerPreset`)는 고른 게임의 파일만 읽혀 있다 — 같은 폴더의 다른 게임 파일도
          *          같은 형식 페이지로 더한다(범용 표로 열리면 형식 검사 · 기본값 차이 쓰기를 잃는다).
          */
-        static void collectLoaded( const ConfigManager& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outListEntry );
+        static void collectLoaded( const ConfigSubsystem& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outListEntry );
 
         /** @brief 표 페이지를 훑는 폴더(프로젝트 루트 기준)입니다. */
         static constexpr const utf8* kTableFolder = "Config";

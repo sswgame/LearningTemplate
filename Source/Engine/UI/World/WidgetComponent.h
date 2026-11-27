@@ -297,7 +297,7 @@ namespace sw
         bool _bClampToScreenEdge;
         PROPERTY( DisplayName = "Scale With Distance" )
         bool _bScaleWithDistance;
-        PROPERTY( DisplayName = "Accepts Input", Tooltip = "World: pointer rays (mouse, or code through UISystem) reach the widgets; they are not drawn differently" )
+        PROPERTY( DisplayName = "Accepts Input", Tooltip = "World: pointer rays (mouse, or code through UISubsystem) reach the widgets; they are not drawn differently" )
         bool _bAcceptsInput;
         PROPERTY( DisplayName = "Occluded By Physics", Tooltip = "World input: a physics body in front of the quad blocks the ray. Screen: hide the marker while a body is between the camera and the marker point" )
         bool _bOccludedByPhysics;

@@ -9,7 +9,7 @@
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepParams.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 
 using namespace sw;
 
@@ -36,7 +36,7 @@ namespace
 SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableReadsOnlyWellFormedVariants )
 {
     const auto parse = []( string_view text )
-    { return ConfigManager::parseConfig<ModuleRebuildVariantTable>( text, "table.json" ); };
+    { return ConfigSubsystem::parseConfig<ModuleRebuildVariantTable>( text, "table.json" ); };
     const expected<ModuleRebuildVariantTable> table = parse( R"({ "_mapVariant": { "next": { "_header": "sw/dev/Probe.h", "_text": "#define STEP 1\n" } } })" );
     SW_REQUIRE_TRUE( table.has_value() );
     const expected<ModuleRebuildVariant> next = table->find( "next" );
@@ -54,7 +54,7 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableReadsOnlyWellFormedVaria
 /** @brief [AutomationHotReloadStepsTest] 저장소의 판 표(Config/Dev/ModuleRebuildVariants.json)는 시나리오가 쓰는 두 판을 읽힌다 — 데이터가 틀리면 시나리오 전에 여기서 진다 */
 SW_TEST_CASE( AutomationHotReloadStepsTest, ShippedVariantTableHasTheScenarioVariants )
 {
-    const expected<ModuleRebuildVariantTable> table = ConfigManager::readConfig( ModuleRebuildVariantTable::kConfigFile );
+    const expected<ModuleRebuildVariantTable> table = ConfigSubsystem::readConfig( ModuleRebuildVariantTable::kConfigFile );
     SW_REQUIRE_TRUE( table.has_value() );
     const expected<ModuleRebuildVariant> next   = table->find( "probe-next" );
     const expected<ModuleRebuildVariant> broken = table->find( "probe-broken" );

@@ -23,7 +23,7 @@
 #include "Editor/Common/Workspace/Selection/EditorSelection.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Localization/LocText.h"
 #include "Engine/Scene/Scene.h"
 
@@ -183,7 +183,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistry`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
+    // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     // 콘솔은 게임 스레드에서 돈다 — 플레이 세션 열쇠(`EditorPlaySessionWriteKey`)를 만드는 입구라 이름 있는 형식이다(열쇠가 친구로 부른다).
     /** @struct EditorPlayConsoleCommands @brief 플레이 콘솔 명령(play · simulate · pause · stop · step)의 본문입니다. */
     struct EditorPlayConsoleCommands
@@ -227,7 +227,7 @@ namespace sw::editor
         static bool runStep( const vector<string>& listArgument, string& outReply )
         {
             uint32     frameCount            = 1;
-            const bool bInvalidStepArguments = listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistry::readCountArgument( listArgument[0], frameCount ) == false ) || frameCount == 0;
+            const bool bInvalidStepArguments = listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readCountArgument( listArgument[0], frameCount ) == false ) || frameCount == 0;
             if ( bInvalidStepArguments )
                 return false;
             EditorPlaySession::stepFrames( EditorPlaySessionWriteKey{}, frameCount );

@@ -16,9 +16,9 @@ namespace sw
 
     /**
      * @struct UIActionGlyphSource
-     * @brief 텍스트 위젯이 측정과 칠하기 컨텍스트로 받는 글리프 출처입니다(UISystem 이 하나 가지며 컨텍스트에 포인터를 싣습니다).
+     * @brief 텍스트 위젯이 측정과 칠하기 컨텍스트로 받는 글리프 출처입니다(UISubsystem 이 하나 가지며 컨텍스트에 포인터를 싣습니다).
      * @details 게임 입력 맵(`InputManager::getInputMap`)에 그 액션이 있으면 그것을, 없으면 UI 액션 맵(`UI.Accept` 등)에서 찾는다. 장치 종류는
-     *          `InputManager::getActiveGlyphStyle`(마지막으로 쓴 장치)이며, 바뀌면 `UISystem` 이 위젯마다 `onInputGlyphsChanged` 를 부른다.
+     *          `InputManager::getActiveGlyphStyle`(마지막으로 쓴 장치)이며, 바뀌면 `UISubsystem` 이 위젯마다 `onInputGlyphsChanged` 를 부른다.
      */
     struct SW_API UIActionGlyphSource
     {

@@ -51,7 +51,7 @@ namespace sw
          */
         [[nodiscard]] static bool loadInto( NetEndpointConfig& inoutSettings );
 
-        /** @brief 상한 · 계수의 규칙을 봅니다(`NetSendThrottle::validate` — `ConfigManager::readConfig` 가 부른다). */
+        /** @brief 상한 · 계수의 규칙을 봅니다(`NetSendThrottle::validate` — `ConfigSubsystem::readConfig` 가 부른다). */
         [[nodiscard]] expected<void> validate() const;
 
         /** @brief Core 계수로 옮깁니다(상한은 `_maxBytesPerSecond` 로 따로 쓴다). */

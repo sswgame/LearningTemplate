@@ -70,7 +70,7 @@ namespace sw
             PROPERTY( Required )
             vector<RetentionRule> _listRule;
 
-            /** @brief 폴더 이름이 비지 않았는지 봅니다(`ConfigManager::readConfig` 가 부른다). */
+            /** @brief 폴더 이름이 비지 않았는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
             [[nodiscard]] expected<void> validate() const;
         };
 

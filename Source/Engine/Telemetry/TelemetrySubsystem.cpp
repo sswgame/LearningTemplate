@@ -25,7 +25,7 @@
 #include "Engine/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
 #include "Engine/Telemetry/TelemetryUploader.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -302,7 +302,7 @@ namespace sw
 
     span<const utf8* const> TelemetrySubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, UserSettingsManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -310,7 +310,7 @@ namespace sw
     {
         // 문맥은 파일마다 첫 줄 — 크래시 보고 · 로그와 같은 세션 id, 심볼과 짝지을 빌드 id.
         const PackEngineSettings& packSettings = engine::getSubsystem<PackEngineSettings>();
-        UserSettingsManager&      userSettings = engine::getSubsystem<UserSettingsManager>();
+        UserSettingsSubsystem&    userSettings = engine::getSubsystem<UserSettingsSubsystem>();
         const string&             engineSchema = engine::getSubsystem<EngineDefaultAssets>()._telemetrySchema.get();
         TelemetryContext          context;
         context._sessionID   = Process::getSessionID();
@@ -404,7 +404,7 @@ namespace sw
         return _bConsent == SW_TRUE;
     }
 
-    void TelemetrySubsystem::bindConsentSetting( UserSettingsManager& settings )
+    void TelemetrySubsystem::bindConsentSetting( UserSettingsSubsystem& settings )
     {
         _pSettings           = &settings;
         _settingSubscription = settings.registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &TelemetrySubsystem::onSettingEvent, this ) ); // 앞 구독은 대입이 푼다

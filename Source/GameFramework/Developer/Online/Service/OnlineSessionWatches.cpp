@@ -12,7 +12,7 @@
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Reflection/EnumName.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"

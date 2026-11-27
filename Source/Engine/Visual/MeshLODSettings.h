@@ -1,7 +1,7 @@
 /**
  * @file MeshLODSettings.h
  * @brief 메시 LOD · 경계의 엔진 정책 값입니다(데이터 `engine/render/meshlod.xml`, 엔진 기본 에셋 `_meshLODSettings`).
- * @details 단계 바꾸기의 여유(`MeshLODSystem`)와 스킨드 메시의 경계 여유(`SkeletalMeshComponent`)를 C++ 상수가 아니라 데이터로 둔다 — 언리얼은 같은 값을
+ * @details 단계 바꾸기의 여유(`MeshLODSubsystem`)와 스킨드 메시의 경계 여유(`SkeletalMeshComponent`)를 C++ 상수가 아니라 데이터로 둔다 — 언리얼은 같은 값을
  *          콘솔 변수 · 에셋 설정(스켈레탈 메시 LOD Hysteresis · 컴포넌트 Bounds Scale)으로 둔다.
  */
 #pragma once

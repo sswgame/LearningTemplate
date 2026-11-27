@@ -35,7 +35,7 @@ namespace sw
      * @details 줄은 `<형식 폴더>\t<스테이지 태그>\t<소스>\t<진입점>[\t<NAME=VALUE>…]`(형식 폴더는 `ShaderCooker::getSubfolderForFormat`, 태그는 `ShaderStageInfo::_pTag`)이고
      *          줄 글 자체가 중복 판정의 키다. define 순서는 그대로 둔다 — 셰이더 DDC 키가 define 을 적힌 순서로 섞는다. 파일은 머리 줄 하나 뒤에 줄을 정렬해 적는다(같은 요청 집합이면 같은 글).
      *          엔진 설정 사본 · 디버그 코드젠은 적지 않는다 — 데우는 쪽이 자기 사본과 최적화 코드젠(쿠킹 · 실시간 기본과 같은 바이트)으로 컴파일한다.
-     *          잠금이 없다 — 여러 스레드가 쓰면 주인(`ShaderCache`)이 자기 잠금으로 지킨다.
+     *          잠금이 없다 — 여러 스레드가 쓰면 주인(`ShaderCacheSubsystem`)이 자기 잠금으로 지킨다.
      */
     class SW_API ShaderRequestLog
     {

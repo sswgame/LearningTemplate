@@ -30,7 +30,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/DebugKeyActions.h"
+#include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -46,11 +46,11 @@
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenTypes.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UI/Widgets/UIBrush.h"
-#include "Engine/Visual/MeshLODSystem.h"
+#include "Engine/Visual/MeshLODSubsystem.h"
 #include "Engine/Window/SplashSubsystem.h"
 #include "Engine/Window/SplashWindow.h"
 
@@ -64,7 +64,7 @@ namespace sw
     class DevConsoleOverlay final : public IDevConsoleView
     {
     public:
-        explicit DevConsoleOverlay( UISystem& ui );
+        explicit DevConsoleOverlay( UISubsystem& ui );
         ~DevConsoleOverlay() override;
         DevConsoleOverlay( const DevConsoleOverlay& )            = delete;
         DevConsoleOverlay& operator=( const DevConsoleOverlay& ) = delete;
@@ -75,7 +75,7 @@ namespace sw
         void present( const vector<string>& listLine, const vector<uint8>& listErrorFlag ) override;
 
     private:
-        UISystem*     _pUI;
+        UISubsystem*  _pUI;
         UIOwnedScreen _screen; ///< 오버레이 화면입니다(닫혀 있으면 무효).
     };
 
@@ -170,7 +170,7 @@ namespace sw
         };
     } // namespace
 
-    DevConsoleOverlay::DevConsoleOverlay( UISystem& ui )
+    DevConsoleOverlay::DevConsoleOverlay( UISubsystem& ui )
         : _pUI{ &ui }
         , _screen{}
     {
@@ -200,7 +200,7 @@ namespace sw
     }
 
     /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 크기와 상관없이 단계 N 으로 그립니다(-1 이면 화면 크기로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSystem::kPickByScreenSize, "Draw every LOD mesh of the active scene at this LOD level regardless of screen size (-1 = pick by screen size)" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenSize, "Draw every LOD mesh of the active scene at this LOD level regardless of screen size (-1 = pick by screen size)" );
     /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 game/playground/automation/renderscalestep 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
     SW_TEST_GLOBAL_VARIABLE( float32, gv_autoRenderScaleForce, 0.0f,
                              "Pin the auto render scale of the main view to this value (0..1] regardless of GPU time - deterministic scale steps for scenarios and measurement, 0 = off" );
@@ -305,7 +305,7 @@ namespace sw
         struct DevToolsClientInternal
         {
             /**
-             * @brief `-gv_meshLodForce` 를 활성 씬의 LOD 시스템에 맞춥니다 — 런타임 고정 창구(`MeshLODSystem::setForcedLOD`, 메시 미리보기 창이 쓰는 길)를 부른다.
+             * @brief `-gv_meshLodForce` 를 활성 씬의 LOD 시스템에 맞춥니다 — 런타임 고정 창구(`MeshLODSubsystem::setForcedLOD`, 메시 미리보기 창이 쓰는 길)를 부른다.
              * @details 건 고정은 활성 씬의 LOD 시스템이 든다 — 그 칸을 거는 곳은 이 스위치뿐이라 "지난 프레임에 걸었나" 를 따로 두지 않고 -1 로 돌아오면 풀기만 한다(씬이 바뀌면 새 씬에 다시 건다).
              */
             static void applyMeshLODForce()
@@ -316,8 +316,8 @@ namespace sw
                 GameObjectManager* const pManager      = pActiveScene != nullptr ? pActiveScene->getObjectManager() : nullptr;
                 if ( pManager == nullptr )
                     return;
-                MeshLODSystem& lodSystem = pManager->getSubsystem<MeshLODSystem>();
-                const int32    wantedLOD = forcedLOD < 0 ? MeshLODSystem::kPickByScreenSize : forcedLOD;
+                MeshLODSubsystem& lodSystem = pManager->getSubsystem<MeshLODSubsystem>();
+                const int32       wantedLOD = forcedLOD < 0 ? MeshLODSubsystem::kPickByScreenSize : forcedLOD;
                 if ( lodSystem.getForcedLOD() != wantedLOD )
                     lodSystem.setForcedLOD( wantedLOD );
             }
@@ -361,8 +361,8 @@ namespace sw
                     (void)startup.emplaceSubsystem<StartupCaptureSubsystem>(); // `-gv_screenshot` · `-gv_screenshotQuit` — 렌더 스레드의 실행 중 요청 창구로 찍는다
                 }
                 // 디버그 HUD 는 런타임 UI 위에 그린다 — UI 가 있는 실행만.
-                if ( UISystem* const pUISystem = startup.find<UISystem>() )
-                    (void)startup.emplaceSubsystem<DebugHUD>( *pUISystem, startup.find<UserSettingsManager>() );
+                if ( UISubsystem* const pUISystem = startup.find<UISubsystem>() )
+                    (void)startup.emplaceSubsystem<DebugHUD>( *pUISystem, startup.find<UserSettingsSubsystem>() );
             }
 
             void onAfterSceneTick( InputMap* pShellMap ) override
@@ -390,7 +390,7 @@ namespace sw
                 if ( ShaderRecompiler* const pRecompiler = pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr )
                 {
                     pRecompiler->update();
-                    if ( engine::getSubsystem<DebugKeyActions>().wasActionTriggered( hashed_string( InputMapDefaults::kReloadShadersAction ) ) )
+                    if ( engine::getSubsystem<DebugKeyActionsSubsystem>().wasActionTriggered( hashed_string( InputMapDefaults::kReloadShadersAction ) ) )
                     {
                         pRecompiler->triggerReloadAll();
                         SW_LOG_INFO_ID( "DevTools.ForceShaderReload", "%#: force shader reload", InputMapDefaults::kReloadShadersAction );
@@ -403,7 +403,7 @@ namespace sw
 
             unique_ptr<IDevConsoleView> createConsoleView() override
             {
-                UISystem* const pUI = engine::findSubsystem<UISystem>();
+                UISubsystem* const pUI = engine::findSubsystem<UISubsystem>();
                 return pUI != nullptr ? make_unique<DevConsoleOverlay>( *pUI ) : nullptr;
             }
 

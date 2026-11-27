@@ -6,7 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -40,7 +40,7 @@ namespace sw
     {
         fixed_string<constant::buffer::kMax256> label;
         formatstring( label.data(), label.capacity(), "kit '%#' settings", _name );
-        if ( ConfigManager::readConfigJSON( pSettings, typeInfo, _settings.empty() ? string_view( "{}" ) : string_view( _settings ), label.c_str() ) )
+        if ( ConfigSubsystem::readConfigJSON( pSettings, typeInfo, _settings.empty() ? string_view( "{}" ) : string_view( _settings ), label.c_str() ) )
             return {};
         return unexpected( Error{ ErrorKind::InvalidArgument, "the kit settings are invalid (see the errors above)", _name } );
     }

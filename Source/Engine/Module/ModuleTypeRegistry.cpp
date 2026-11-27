@@ -15,12 +15,12 @@
 #include "Engine/Foundation/EngineScope.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Module/ModuleObjectRegistrar.h"
-#include "Engine/Module/ModuleRegistrationHost.h"
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistrar.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -31,17 +31,17 @@ namespace sw
 {
     namespace
     {
-        using ModuleHeadRecord = ModuleRegistrationHost::HeadRecord;
+        using ModuleHeadRecord = ModuleRegistrationHostSubsystem::HeadRecord;
 
         /**
          * @brief 모듈마다의 등록 상태를 가진 서브시스템입니다(엔진 서비스 범위). 모듈 등록 · 해제는 엔진 서비스가 선 동안에만 일어난다(아래가 서비스를 부른다).
          * @details 없으면 엔진을 세우지 않은 실행의 잘못이라 모든 구성에서 멈춘다 — 예전에는 소유자 없는 엔진 수명 맵 둘이 이 상태를 들었다.
          */
-        ModuleRegistrationHost& getRegistrationHost()
+        ModuleRegistrationHostSubsystem& getRegistrationHost()
         {
-            ModuleRegistrationHost* const pHost = engine::findSubsystem<ModuleRegistrationHost>();
+            ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
             if ( pHost == nullptr )
-                ::sw::internal::reportMissingRequiredSubsystem( "ModuleRegistrationHost" );
+                ::sw::internal::reportMissingRequiredSubsystem( "ModuleRegistrationHostSubsystem" );
             return *pHost;
         }
 
@@ -243,7 +243,7 @@ namespace sw
             {
                 if ( pScene->getObjectManager() != nullptr )
                 {
-                    // 살아 있는 컴포넌트에 기본값을 다시 찍지 않는다 — 기본값은 만들 때 한 번이다(`ComponentDefaults`). 여기서 덮어쓰면
+                    // 살아 있는 컴포넌트에 기본값을 다시 찍지 않는다 — 기본값은 만들 때 한 번이다(`ComponentDefaultsSubsystem`). 여기서 덮어쓰면
                     // 게임이 바꾼 값이 모듈 로드마다 기본값으로 돌아간다.
                     // 다시 등록된 타입은 새 TypeInfo 지만 포인터를 든 쪽은 세대(`TypeLookupCache`)로 다시 찾는다 — 다시 묶을 것은 없고 틱 항목만 다시 짓게 한다.
                     pScene->getObjectManager()->markTickStagesDirty();

@@ -50,7 +50,7 @@ namespace sw
 
         /**
          * @brief 창의 중심을 @p centerX · @p centerZ 가까이(칸 단위)로 옮깁니다. 겹치는 칸의 내용을 밀고 새로 들어온 칸은 평평하다. 옮겼으면 true 입니다.
-         * @details 창이 움직이면 텍스처 전부를 다시 보내므로 부르는 쪽이 문턱을 둔다(`SurfaceDeformSystem` — 창 너비의 일부만큼 벗어났을 때).
+         * @details 창이 움직이면 텍스처 전부를 다시 보내므로 부르는 쪽이 문턱을 둔다(`SurfaceDeformSubsystem` — 창 너비의 일부만큼 벗어났을 때).
          */
         bool recenter( float32 centerX, float32 centerZ );
         /** @brief 칸의 내용은 그대로 두고 칸의 월드 자리만 옮깁니다(월드 원점 이동). 칸 단위로 옮겨 자국이 반 칸까지 어긋난다. */

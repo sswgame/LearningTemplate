@@ -28,7 +28,7 @@ namespace sw
      *          편집. 커서(`getCaretByte`)와 선택 기준점(`getSelectionAnchorByte`)은 원문 UTF-8 바이트 위치이고 항상 코드 포인트 경계입니다. 둘이 다르면 그 사이가 선택입니다.
      *          액션은 `UI.TextBackspace` · `UI.TextDelete` · `UI.TextCaretLeft/Right` · `UI.TextHome/End` · `UI.TextSelectLeft/Right/Home/End` · `UI.TextSelectAll` ·
      *          `UI.TextCopy/Cut/Paste` 이고, 왼쪽과 오른쪽은 화면 기준이라 오른쪽에서 왼쪽 위젯에서는 논리 순서가 뒤집힙니다. 포인터를 누르면 가장 가까운 글자 사이로 커서가 가고,
-     *          두 번 누르면 전체를 선택합니다. 복사와 붙여넣기는 `UISystem::getClipboard` 를 거칩니다(붙이는 글에서 줄 바꿈과 제어 문자는 뺍니다 — 한 줄 필드).
+     *          두 번 누르면 전체를 선택합니다. 복사와 붙여넣기는 `UISubsystem::getClipboard` 를 거칩니다(붙이는 글에서 줄 바꿈과 제어 문자는 뺍니다 — 한 줄 필드).
      *          글자 단위는 코드 포인트라서 결합 문자 묶음(자소 클러스터)은 낱낱으로 움직입니다. 필드보다 긴 글을 커서 쪽으로 스크롤하는 것과 끌어서 선택은 없습니다.
      */
     REFLECT( Category = "UI", DisplayName = "Text Input", Tooltip = "Single-line editable text field" )

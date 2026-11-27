@@ -17,7 +17,7 @@
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueue.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
 
 #include <condition_variable>
@@ -152,7 +152,7 @@ namespace sw
          * @details @p sourceTexture 가 0이면 화면에 나간 이미지(Present 결과이며, 에디터면 주 출력으로 게임 뷰가 보이면 게임 뷰, 아니면 씬 뷰)를 읽고,
          *          아니면 그 렌더 타깃(포맷 @p sourceFormat)을 읽습니다. 주 출력이 아닌 에디터 씬 뷰가 그 경우입니다.
          *          Present 캡처는 켠 프레임에 아직 비어 있을 수 있어서, 캡처를 켜고 한 프레임을 더 그린 뒤 `endFrame` 다음에 읽습니다.
-         *          요청은 렌더 스레드 하나가 받은 차례로 처리합니다(엔진 범위의 우편함 서비스 `ScreenshotRequestQueue` — 우편함이 없는 호스트에서는 오류로 알리고 버립니다).
+         *          요청은 렌더 스레드 하나가 받은 차례로 처리합니다(엔진 범위의 우편함 서비스 `ScreenshotRequestQueueSubsystem` — 우편함이 없는 호스트에서는 오류로 알리고 버립니다).
          * @return 이 요청의 표입니다 — 결과는 `findScreenshotResult` 로 읽는다(다른 쪽의 요청과 섞이지 않는다). 우편함이 없으면 0(`Unknown`)입니다.
          */
         static uint32 requestScreenshot( const AbsolutePath& filePath, RHITextureHandle sourceTexture = 0, RHIFormat sourceFormat = RHIFormat::R8G8B8A8_UNORM );

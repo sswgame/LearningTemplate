@@ -2,7 +2,7 @@
 
 #include "Engine/Asset/StreamingSourcePriority.h"
 
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

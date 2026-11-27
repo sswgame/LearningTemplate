@@ -33,10 +33,10 @@ namespace sw
     };
 
     /**
-     * @class AnimationSkinSlotRegistry
+     * @class AnimationSkinSlotRegistrySubsystem
      * @brief 칸 번호 목록입니다(엔진 서비스 범위가 소유한다 — 컴포넌트 기본값 객체보다 오래 산다). 놓은 번호를 먼저 다시 준다.
      */
-    class SW_API AnimationSkinSlotRegistry final : public Subsystem
+    class SW_API AnimationSkinSlotRegistrySubsystem final : public Subsystem
     {
     public:
         SpinLock                       _spinLock;
@@ -45,13 +45,13 @@ namespace sw
         uint32 _nextSlot               SW_GUARDED_BY( _spinLock ){ 0 };
 
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "AnimationSkinSlotRegistry";
+        static constexpr const utf8* kSubsystemName      = "AnimationSkinSlotRegistrySubsystem";
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
-        SW_SUBSYSTEM_SLOT( AnimationSkinSlotRegistry, Required );
+        SW_SUBSYSTEM_SLOT( AnimationSkinSlotRegistrySubsystem, Required );
     };
 
     /**

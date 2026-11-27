@@ -19,7 +19,7 @@
 #include "Engine/Input/InputGlyphStyle.h"
 #include "Engine/Localization/LocText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include <imgui.h>
 
@@ -36,7 +36,7 @@ namespace sw::editor
             /** @brief 적용 · 되돌리기를 기다리는 보류 값이 있으면 1 입니다(감시 값 `Editor.UserSettingsPending`). 설정 매니저가 없으면 값을 내지 않는다. */
             [[nodiscard]] static bool readPending( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const UserSettingsManager* pSettings = UserSettingsViewModel::findSettings();
+                const UserSettingsSubsystem* pSettings = UserSettingsViewModel::findSettings();
                 if ( pSettings == nullptr )
                     return false;
                 outValue = pSettings->hasPendingChanges() ? 1.0 : 0.0;
@@ -61,7 +61,7 @@ namespace sw::editor
 
     void UserSettingsPanel::drawContent()
     {
-        UserSettingsManager& settings = UserSettingsViewModel::getSettings();
+        UserSettingsSubsystem& settings = UserSettingsViewModel::getSettings();
         if ( settings.getCategories().empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSettings", "UserSettingsNotLoaded" ) );
@@ -102,7 +102,7 @@ namespace sw::editor
         ImGui::EndTabBar();
     }
 
-    void UserSettingsPanel::drawToolbar( UserSettingsManager& settings )
+    void UserSettingsPanel::drawToolbar( UserSettingsSubsystem& settings )
     {
         if ( EditorChrome::beginToolbar( "##UserSettingsToolbar" ) )
         {
@@ -158,7 +158,7 @@ namespace sw::editor
         return UserSettingsPanelInternal::resolveText( category._textKey, category._id );
     }
 
-    void UserSettingsPanel::drawSettingRow( UserSettingsManager& settings, const UserSettingDef& def )
+    void UserSettingsPanel::drawSettingRow( UserSettingsSubsystem& settings, const UserSettingDef& def )
     {
         ImGui::TableNextRow();
         ImGui::TableNextColumn();

@@ -8,7 +8,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneSpatialGrid.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 
 #include "GameFramework/Runtime/Character/AI/AIPerception.h"
 #include "GameFramework/Runtime/Character/Combat/TargetFilter.h"
@@ -54,7 +54,7 @@ namespace sw
                              static_cast<int32>( _team ), static_cast<int32>( kTeamCount ) );
             return;
         }
-        SceneSpatialGrid& grid = manager.getSubsystem<SceneSpatialGrid>();
+        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         if ( _bVisible )
         {
             const SpatialGridLayerDesc& sightLayer = getLayer( _team, AIStimulusKind::Sight );
@@ -68,7 +68,7 @@ namespace sw
 
     void AIStimulusSourceComponent::onUnregister( GameObjectManager& manager )
     {
-        SceneSpatialGrid& grid = manager.getSubsystem<SceneSpatialGrid>();
+        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         for ( SlotHandle& entry : _arrEntry )
         {
             grid.remove( entry );
@@ -89,14 +89,14 @@ namespace sw
             GameObjectManager* pTarget = component.getOwner() != nullptr ? component.getOwner()->getMutableManager() : nullptr;
             const SlotHandle   entry   = component._arrEntry[static_cast<size_t>( AIStimulusKind::Hearing )];
             if ( pTarget != nullptr && entry.isValid() )
-                pTarget->getSubsystem<SceneSpatialGrid>().setExtent( entry, component._noiseRadius );
+                pTarget->getSubsystem<SceneSpatialGridSubsystem>().setExtent( entry, component._noiseRadius );
         } );
     }
 
     void AIStimulusSourceComponent::gatherStimuli( const GameObjectManager& manager, uint8 ownTeam, const float3& eye, float32 range, float32 hearingScale, vector<AIStimulus>& outListStimulus, vector<Component*>& inoutListKey )
     {
         outListStimulus.clear();
-        const SceneSpatialGrid& grid = manager.getSubsystem<SceneSpatialGrid>();
+        const SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         for ( uint8 team = 0; team < kTeamCount; ++team )
         {
             if ( team == ownTeam )
@@ -108,7 +108,7 @@ namespace sw
                     continue;
                 float32 planeX{ 0.0f };
                 float32 planeY{ 0.0f };
-                SceneSpatialGrid::projectToPlane( layer, eye, planeX, planeY );
+                SceneSpatialGridSubsystem::projectToPlane( layer, eye, planeX, planeY );
                 // 소리 층은 항목 반 크기가 소리 반경이라 같은 상자로 "상자 + 반경 안" 이 걸린다. 밝은 귀는 반경 × 배율까지 들으므로 넘는 몫만큼 상자를 넓힌다.
                 const bool    bHearing = kindIndex == static_cast<size_t>( AIStimulusKind::Hearing );
                 const float32 half     = bHearing && hearingScale > 1.0f ? range + ( hearingScale - 1.0f ) * grid.getMaxExtent( layer ) : range;

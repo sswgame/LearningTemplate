@@ -18,7 +18,7 @@ namespace sw
     struct WidgetGeometry;
 
     class GlyphCache;
-    class LocalizationManager;
+    class LocalizationSubsystem;
     class TextLayoutEngine;
     class Widget;
     class WidgetTree;
@@ -28,7 +28,7 @@ namespace sw
 {
     /**
      * @struct UIPaintScratch
-     * @brief 그리기 순회가 다시 쓰는 임시 목록입니다. 칠하는 쪽(`UISystem`)이 소유하고 칠하기 문맥(`UIPaintContext::_pScratch`)으로 넘깁니다.
+     * @brief 그리기 순회가 다시 쓰는 임시 목록입니다. 칠하는 쪽(`UISubsystem`)이 소유하고 칠하기 문맥(`UIPaintContext::_pScratch`)으로 넘깁니다.
      * @details z 순서 패널의 그리기 순서 목록을 깊이마다 하나씩 둔다 — 자식이 z 순서 패널이면 `paintWidget` 이 재귀하므로 목록 하나를 나눠 쓸 수 없다.
      *          소유자가 사라질 때 함께 사라지므로, 스레드 지역으로 두었을 때처럼 종료 때 따로 비울 일이 없다(스레드 소멸은 종료 누수 보고 뒤다).
      */
@@ -48,16 +48,16 @@ namespace sw
      */
     struct UIPaintContext
     {
-        UIPaintScratch*            _pScratch{ nullptr };      ///< 순회 스크래치입니다. 필수 — 없으면 `UIPaintContext::paint` 가 오류로 멈춥니다.
-        TextLayoutEngine*          _pTextLayout{ nullptr };   ///< 텍스트 배치입니다(없으면 텍스트 위젯은 칠하지 않습니다).
-        GlyphCache*                _pGlyphCache{ nullptr };   ///< 글리프 아틀라스입니다(없으면 텍스트 위젯은 칠하지 않습니다).
-        uint64                     _frameIndex{ 0 };          ///< 글리프 캐시의 최근 사용 프레임입니다.
-        float32                    _uiScale{ 1.0f };          ///< UI 단위에서 물리 픽셀로의 배율입니다.
-        float32                    _textScale{ 1.0f };        ///< 글자 배율(gv_uiTextScale)입니다. 레이아웃 컨텍스트와 같은 값입니다.
-        uint32                     _atlasGeneration{ 0 };     ///< 글리프 아틀라스 세대입니다. 바뀌면 텍스트 위젯을 다시 칠합니다.
-        const LocalizationManager* _pLocalization{ nullptr }; ///< 텍스트 위젯이 키를 해석하는 문화권입니다(레이아웃 컨텍스트와 같은 값).
-        uint32                     _textRevision{ 0 };        ///< 그 문화권의 텍스트 버전입니다.
-        const UIActionGlyphSource* _pActionGlyphs{ nullptr }; ///< `[action=이름]` 태그의 글리프 출처입니다(레이아웃 컨텍스트와 같은 값).
+        UIPaintScratch*              _pScratch{ nullptr };      ///< 순회 스크래치입니다. 필수 — 없으면 `UIPaintContext::paint` 가 오류로 멈춥니다.
+        TextLayoutEngine*            _pTextLayout{ nullptr };   ///< 텍스트 배치입니다(없으면 텍스트 위젯은 칠하지 않습니다).
+        GlyphCache*                  _pGlyphCache{ nullptr };   ///< 글리프 아틀라스입니다(없으면 텍스트 위젯은 칠하지 않습니다).
+        uint64                       _frameIndex{ 0 };          ///< 글리프 캐시의 최근 사용 프레임입니다.
+        float32                      _uiScale{ 1.0f };          ///< UI 단위에서 물리 픽셀로의 배율입니다.
+        float32                      _textScale{ 1.0f };        ///< 글자 배율(gv_uiTextScale)입니다. 레이아웃 컨텍스트와 같은 값입니다.
+        uint32                       _atlasGeneration{ 0 };     ///< 글리프 아틀라스 세대입니다. 바뀌면 텍스트 위젯을 다시 칠합니다.
+        const LocalizationSubsystem* _pLocalization{ nullptr }; ///< 텍스트 위젯이 키를 해석하는 문화권입니다(레이아웃 컨텍스트와 같은 값).
+        uint32                       _textRevision{ 0 };        ///< 그 문화권의 텍스트 버전입니다.
+        const UIActionGlyphSource*   _pActionGlyphs{ nullptr }; ///< `[action=이름]` 태그의 글리프 출처입니다(레이아웃 컨텍스트와 같은 값).
 
         // 트리 하나를 그리기 목록으로 냅니다(언리얼 Slate 의 캐시된 요소 목록과 전역 무효화, 유니티 UIR 의 더티 요소 다시 칠하기에 해당).
         // 그리기 순서(자식 순서이며, z 순서 패널은 `collectPaintOrder`)로 트리를 순회하면서 위젯마다 두 가지를 한다.
@@ -68,7 +68,7 @@ namespace sw
         static uint32 paint( WidgetTree& tree, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas );
         /** @brief @p tree 가 순회 없이 지난 출력을 그대로 낼 수 있으면 true 입니다(무효화가 없고 배율 · 아틀라스 세대 · 대상 크기 @p targetSize 가 같다). */
         static bool canReuseOutput( const WidgetTree& tree, const UIPaintContext& context, const float2& targetSize );
-        /** @brief 포커스 테두리를 @p widget 둘레에 칠합니다(캐시하지 않고 지금 목록에 바로 칠합니다). 탐색 입력 방식일 때 `UISystem` 이 부릅니다. */
+        /** @brief 포커스 테두리를 @p widget 둘레에 칠합니다(캐시하지 않고 지금 목록에 바로 칠합니다). 탐색 입력 방식일 때 `UISubsystem` 이 부릅니다. */
         static void paintFocusRing( const Widget& widget, CanvasPainter& painter );
         /** @brief 위젯 기하(로컬에서 화면 UI 단위)를 칠하기 변환으로 바꿉니다. */
         static CanvasTransform makeWidgetTransform( const WidgetGeometry& geometry );

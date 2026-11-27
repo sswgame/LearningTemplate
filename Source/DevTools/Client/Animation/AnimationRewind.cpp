@@ -11,16 +11,16 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationFrameObserver.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Console/DebugHUDRegistry.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneManager.h"
 
 namespace sw
@@ -74,7 +74,7 @@ namespace sw
 
             const utf8* getObserverName() const override { return kObserverName; }
 
-            bool replaceEvaluation( AnimationSystem& system ) override
+            bool replaceEvaluation( AnimationSubsystem& system ) override
             {
                 // 요청(콘솔 · 패널 · -gv_animationRewind)을 따르고, 되감는 동안에는 평가 대신 기록된 포즈를 건다.
                 _recorder.syncWithRequest();
@@ -95,7 +95,7 @@ namespace sw
                 return false;
             }
 
-            void onEvaluated( AnimationSystem& system, float32 deltaSeconds ) override
+            void onEvaluated( AnimationSubsystem& system, float32 deltaSeconds ) override
             {
                 record( system );
                 _recorder.endFrame( deltaSeconds );
@@ -107,7 +107,7 @@ namespace sw
 
         private:
             /** @brief 이번 프레임을 기록합니다. 일한 유닛(포즈와 상태)과, 상태만 남기는 LOD 클라이언트를 기록합니다. */
-            void record( AnimationSystem& system )
+            void record( AnimationSubsystem& system )
             {
                 if ( _recorder.isEnabled() == false )
                     return;
@@ -131,7 +131,7 @@ namespace sw
             }
 
             /** @brief 되감는 동안 기록된 포즈를 유닛마다, 기록된 상태를 스프라이트 애니메이터마다 적용합니다(평가하지 않습니다). */
-            void applyScrub( AnimationSystem& system )
+            void applyScrub( AnimationSubsystem& system )
             {
                 const float64 scrubTime = _recorder.getScrubTime();
                 for ( SkeletalMeshComponent* pSkeletalMesh : system.getSkeletalMeshes() )
@@ -172,10 +172,10 @@ namespace sw
             static constexpr int32 kSectionOrder = 295;
 
             /** @brief 활성 씬의 애니메이션 시스템입니다(없으면 nullptr). */
-            static AnimationSystem* findActiveAnimationSystem()
+            static AnimationSubsystem* findActiveAnimationSystem()
             {
                 GameObjectManager* pManager = engine::findActiveObjectManager();
-                return pManager != nullptr ? &pManager->getSubsystem<AnimationSystem>() : nullptr;
+                return pManager != nullptr ? &pManager->getSubsystem<AnimationSubsystem>() : nullptr;
             }
 
             /** @brief 되감기 상태 한 줄입니다. */
@@ -203,7 +203,7 @@ namespace sw
                         return false;
                     AnimationRewindRecorder::setRecordingRequested( bOn );
                 }
-                const AnimationSystem*         pSystem = findActiveAnimationSystem();
+                const AnimationSubsystem*      pSystem = findActiveAnimationSystem();
                 const AnimationRewindRecorder* pRewind = pSystem != nullptr ? AnimationRewindRecorder::find( *pSystem ) : nullptr;
                 if ( pRewind != nullptr )
                     outReply = describeRewind( *pRewind );
@@ -218,7 +218,7 @@ namespace sw
              */
             static void writeSection( DebugHUDSectionWriter& writer )
             {
-                const AnimationSystem*         pSystem = findActiveAnimationSystem();
+                const AnimationSubsystem*      pSystem = findActiveAnimationSystem();
                 const AnimationRewindRecorder* pRewind = pSystem != nullptr ? AnimationRewindRecorder::find( *pSystem ) : nullptr;
                 if ( pRewind == nullptr )
                 {
@@ -229,9 +229,9 @@ namespace sw
                 const vector<AnimationRewindTrack>& listTrack = pRewind->getTracks();
                 if ( listTrack.empty() )
                     return;
-                const DebugHUDRegistry* const pRegistry = engine::findSubsystem<DebugHUDRegistry>();
-                const GameObjectHandle        target    = pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{};
-                const AnimationRewindTrack*   pTrack    = &listTrack[0];
+                const DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+                const GameObjectHandle                 target    = pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{};
+                const AnimationRewindTrack*            pTrack    = &listTrack[0];
                 for ( const AnimationRewindTrack& track : listTrack )
                 {
                     if ( target.isValid() && track._target.objectID() == target.objectID() )
@@ -261,7 +261,7 @@ namespace sw
 
             static bool runAnimationRewindScrub( const vector<string>& listArgument, string& outReply )
             {
-                AnimationSystem* pSystem = findActiveAnimationSystem();
+                AnimationSubsystem* pSystem = findActiveAnimationSystem();
                 if ( pSystem == nullptr )
                 {
                     outReply = "no active scene";
@@ -316,13 +316,13 @@ namespace sw
 
     SW_ANIMATION_FRAME_OBSERVER( AnimationRewind, AnimationRewindObserver::kObserverName, &createRewindObserver );
 
-    AnimationRewindRecorder* AnimationRewindRecorder::find( AnimationSystem& system )
+    AnimationRewindRecorder* AnimationRewindRecorder::find( AnimationSubsystem& system )
     {
         IAnimationFrameObserver* const pObserver = system.findFrameObserver( AnimationRewindObserver::kObserverName );
         return pObserver != nullptr ? &static_cast<AnimationRewindObserver*>( pObserver )->getRecorder() : nullptr; // 이 이름은 이 파일의 등록만 쓴다
     }
 
-    const AnimationRewindRecorder* AnimationRewindRecorder::find( const AnimationSystem& system )
+    const AnimationRewindRecorder* AnimationRewindRecorder::find( const AnimationSubsystem& system )
     {
         IAnimationFrameObserver* const pObserver = system.findFrameObserver( AnimationRewindObserver::kObserverName );
         return pObserver != nullptr ? &static_cast<AnimationRewindObserver*>( pObserver )->getRecorder() : nullptr;

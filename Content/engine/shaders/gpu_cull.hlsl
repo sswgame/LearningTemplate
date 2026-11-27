@@ -85,7 +85,7 @@ static const uint kCullPhaseLate  = 2u;
 static const float kMinOcclusionClipW = 1.0e-4f;
 /// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(화면 크기를 1 로 본다 — CPU 의 `LODViewUtil::computeScreenSize` 의 `kEpsilon`).
 static const float kMinLODClipW = 1.0e-5f;
-/// 더 고운 단계로 돌아갈 때 화면 크기가 임계값보다 이만큼(비율) 커야 한다 — C++ `MeshLODSystem::kRefineHysteresis` 와 같다.
+/// 더 고운 단계로 돌아갈 때 화면 크기가 임계값보다 이만큼(비율) 커야 한다 — C++ `MeshLODSubsystem::kRefineHysteresis` 와 같다.
 static const float kLODRefineHysteresis = 0.1f;
 /// 크로스페이드 코드(가시 항목의 위쪽 5비트, instance_data.hlsli) = (직전 단계면 kLODFadeOutgoing) | 진행 L(1 ~ 15).
 static const uint kLODFadeOutgoing = 16u;

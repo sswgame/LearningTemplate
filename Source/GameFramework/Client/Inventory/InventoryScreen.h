@@ -23,7 +23,7 @@ namespace sw
 {
     class CharacterEquipmentComponent;
     class InventorySlotWidget;
-    class UISystem;
+    class UISubsystem;
 
     /**
      * @class InventoryScreen
@@ -51,7 +51,7 @@ namespace sw
         ~InventoryScreen() override;
 
         /** @brief 문서 @p documentPath 로 화면을 열고 장비 컴포넌트 @p character 를 겁니다. 문서를 열지 못하거나 컴포넌트가 시작 전이면 무효 핸들입니다. */
-        [[nodiscard]] static UIScreenHandle open( UISystem& ui, string_view documentPath, CharacterEquipmentComponent& character );
+        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, CharacterEquipmentComponent& character );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         /** @brief 동작 메뉴가 열려 있으면 닫고, 집은 것이 있으면 놓고, 아니면 화면을 닫습니다. */
@@ -87,7 +87,7 @@ namespace sw
         /** @brief @p position 아래의 칸 번호입니다. 없으면 `kNoSlot` 입니다. */
         int32 findSlotAt( const float2& position ) const;
         /** @brief 수량 대화 상자의 답(나누기 · 버리기)입니다. 화면이 남아 있으면 명령을 냅니다. */
-        static void onQuantityChosen( UISystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result, int32 count );
+        static void onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result, int32 count );
 
     private:
         vector<InventorySlotWidget*>         _listSlotWidget; ///< 가방 칸 순서(트리가 소유)

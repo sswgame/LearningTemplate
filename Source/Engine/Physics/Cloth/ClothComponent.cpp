@@ -9,7 +9,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 namespace sw
@@ -121,7 +121,7 @@ namespace sw
         }
     }
 
-    void ClothComponent::applyLODIterationCount( ScenePhysics& physics, uint8 lodGrade )
+    void ClothComponent::applyLODIterationCount( ScenePhysicsSubsystem& physics, uint8 lodGrade )
     {
         IPhysicsScene3D* const pScene = physics.getScene3D();
         const uint32           count  = computeLODIterationCount( lodGrade );
@@ -318,7 +318,7 @@ namespace sw
 
     void ClothComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         if ( isSimulated() == false )
         {
             releasePhysics( physics );
@@ -388,7 +388,7 @@ namespace sw
         pScene->applySoftBodyWind( _softBody, wind.computeVelocity( getWorldPosition(), _windTime ), WindSettings::kAirDensity * _windDrag, context.getFixedDeltaTime().count() );
     }
 
-    void ClothComponent::applySkinningPose( ScenePhysics& physics, bool bHardSkinAll )
+    void ClothComponent::applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll )
     {
         IPhysicsScene3D* const pScene = physics.getScene3D();
         if ( pScene == nullptr || findPinBoneWorlds( _listPinBoneWorld ) == false )
@@ -465,7 +465,7 @@ namespace sw
 
     void ClothComponent::onPhysicsFrameEnd( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         if ( _bLODSuspended == SW_TRUE )
         {
             updateRenderMesh(); // LOD 로 내린 동안의 쉬는 격자(`onPhysicsFrameBegin` 이 채웠다)
@@ -506,7 +506,7 @@ namespace sw
         pMesh->setMesh( std::move( mesh ) );
     }
 
-    void ClothComponent::releasePhysics( ScenePhysics& physics )
+    void ClothComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         if ( _softBody.isValid() )
         {

@@ -3,7 +3,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
 
 #include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuit.h"

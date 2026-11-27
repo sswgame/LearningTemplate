@@ -241,7 +241,7 @@ namespace sw
 
     const UIWidgetSkin& UIWidgetSkin::get()
     {
-        UIWidgetSkinService& service = engine::getSubsystem<UIWidgetSkinService>();
+        UIWidgetSkinSubsystem& service = engine::getSubsystem<UIWidgetSkinSubsystem>();
         // 기동 단계보다 먼저 위젯을 만드는 길(헤드리스 작업 — 단위 테스트 · UI 문서 도구는 `Headless` 단계 안에서 돈다)은 같은 시트를 그 자리에서 읽는다.
         // 읽지 못하면 아래 `getSkin` 이 멈춘다 — 대신 쓸 값은 없다.
         if ( service._skin == nullptr )
@@ -252,7 +252,7 @@ namespace sw
 
 namespace sw
 {
-    UIWidgetSkinService::UIWidgetSkinService()
+    UIWidgetSkinSubsystem::UIWidgetSkinSubsystem()
         : _cache{ "UIWidgetSkin", "UI widget skin", &UIWidgetSkinInternal::parseSkin }
         , _skin{}
         , _onSkinChanged{}
@@ -261,17 +261,17 @@ namespace sw
     {
     }
 
-    UIWidgetSkinService::~UIWidgetSkinService() = default;
+    UIWidgetSkinSubsystem::~UIWidgetSkinSubsystem() = default;
 
-    SubsystemInitResult UIWidgetSkinService::initializeSubsystem()
+    SubsystemInitResult UIWidgetSkinSubsystem::initializeSubsystem()
     {
         _assetCacheRegistration    = engine::getSubsystem<AssetManager>().registerAssetCache( &_cache, getAssetCacheReloadFunction<UITextAssetCache>() );
-        _sheetReloadedSubscription = _cache.onReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIWidgetSkinService::onSheetReloaded, this ) );
+        _sheetReloadedSubscription = _cache.onReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIWidgetSkinSubsystem::onSheetReloaded, this ) );
         // 위젯은 겉모습 수치를 들지 않는다 — 시트가 없거나 칸이 빠지면 대신 쓸 값이 없으므로 기동을 멈춘다.
         return applySheet() ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
     }
 
-    void UIWidgetSkinService::shutdownSubsystem()
+    void UIWidgetSkinSubsystem::shutdownSubsystem()
     {
         _sheetReloadedSubscription.reset();
         _assetCacheRegistration.reset();
@@ -279,26 +279,26 @@ namespace sw
         _skin.reset();
     }
 
-    span<const utf8* const> UIWidgetSkinService::getSubsystemDependencies() const
+    span<const utf8* const> UIWidgetSkinSubsystem::getSubsystemDependencies() const
     {
         static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
-    const UIWidgetSkin& UIWidgetSkinService::getSkin() const
+    const UIWidgetSkin& UIWidgetSkinSubsystem::getSkin() const
     {
         if ( _skin == nullptr )
             reportFatalError( "UIWidgetSkin: a widget was created before the engine widget skin was loaded (or on a host without UI)" );
         return *_skin;
     }
 
-    void UIWidgetSkinService::onSheetReloaded( string_view /*sheetPath*/ )
+    void UIWidgetSkinSubsystem::onSheetReloaded( string_view /*sheetPath*/ )
     {
         if ( applySheet() )
             _onSkinChanged.broadcast();
     }
 
-    bool UIWidgetSkinService::applySheet()
+    bool UIWidgetSkinSubsystem::applySheet()
     {
         const string_view                sheetPath = engine::getSubsystem<EngineDefaultAssets>()._uiWidgetSkin.get();
         expected<shared_ptr<const void>> skin      = _cache.acquireAsset( sheetPath, AssetTagSet{} );
@@ -314,5 +314,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( UIWidgetSkinService, HostOnly, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( UIWidgetSkinService ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( UIWidgetSkinSubsystem, HostOnly, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( UIWidgetSkinSubsystem ) );
 } // namespace sw

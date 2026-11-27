@@ -82,7 +82,7 @@ namespace sw
 
             // 블록이 가득 찼다. 이미 가지고 있는 다음 블록부터 본다. reset() 은 오프셋만 되돌리므로 그 뒤의 블록들은 빈
             // 채로 남아 있다. 여기서 곧바로 새 블록을 잡으면 그 빈 블록들은 다음 clear() 까지 놀고, reset 할 때마다 표가 한 칸씩
-            // 늘면서 블록 용량은 두 배로 커진다(EventDispatcher 는 프레임마다 reset 하므로, 거기서 프레임마다 메모리가 불어난다).
+            // 늘면서 블록 용량은 두 배로 커진다(EventDispatcherSubsystem 는 프레임마다 reset 하므로, 거기서 프레임마다 메모리가 불어난다).
             ScopedLock<mutex> lock{ _mutex };
             if ( _currentBlockIndex.load( std::memory_order_acquire ) == blockIndex )
             {

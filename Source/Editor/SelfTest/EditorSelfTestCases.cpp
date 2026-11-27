@@ -42,7 +42,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -989,9 +989,9 @@ namespace sw::editor
 
             static EditorSelfTestStep runUserSettingsPanelDrawsEveryTab( EditorSelfTestContext& context )
             {
-                constexpr const utf8* kPanelID      = UserSettingsPanel::kPanelID;
-                EditorContext&        editorContext = editor::getSubsystem<EditorContext>();
-                UserSettingsManager&  settings      = editor::getSubsystem<UserSettingsManager>();
+                constexpr const utf8*  kPanelID      = UserSettingsPanel::kPanelID;
+                EditorContext&         editorContext = editor::getSubsystem<EditorContext>();
+                UserSettingsSubsystem& settings      = editor::getSubsystem<UserSettingsSubsystem>();
                 if ( context.expect( settings.getCategories().empty() == false, "no user settings categories" ) == false )
                     return EditorSelfTestStep::Done;
 

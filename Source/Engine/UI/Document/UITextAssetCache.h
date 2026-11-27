@@ -24,7 +24,7 @@ namespace sw
 
     /** @brief UI 에셋(문서, 스타일 시트)을 다시 읽어 바꿨다는 알림입니다(인자는 정규화한 경로). 화면 스택 · 오프스크린 화면 · 테마가 받아 화면을 다시 만들거나 맞춥니다. */
     using UIAssetReloadedDelegate = Delegate<void( string_view )>;
-    /** @brief 다시 읽기 알림의 칸입니다(받는 쪽이 여럿이다 — 화면 스택 `UISystem` 과 오프스크린 화면 `UIOffscreenScreens`). */
+    /** @brief 다시 읽기 알림의 칸입니다(받는 쪽이 여럿이다 — 화면 스택 `UISubsystem` 과 오프스크린 화면 `UIOffscreenScreensSubsystem`). */
     using UIAssetReloadedEvent = MulticastDelegate<void( string_view )>;
 
     /**
@@ -39,7 +39,7 @@ namespace sw
 {
     /**
      * @class UITextAssetCache
-     * @brief 경로에서 파싱한 에셋을 찾아 나눠 주는 공통 구현입니다(서브시스템 `UIDocumentCache` 와 `UIStyleSheetCache` 가 값 멤버로 가집니다).
+     * @brief 경로에서 파싱한 에셋을 찾아 나눠 주는 공통 구현입니다(서브시스템 `UIDocumentCacheSubsystem` 와 `UIStyleSheetCacheSubsystem` 가 값 멤버로 가집니다).
      * @details 텍스트는 메모리 텍스트(`registerMemoryText`, 테스트와 도구), 리소스(팩, `Content/`), 절대 경로 순서로 찾는다.
      *          실패는 캐시에 남기지 않는다(고치면 다음 요청이 다시 읽는다). 다시 읽기(`reload`)가 실패하면 기존 에셋을 그대로 두고 오류를 남긴다
      *          (실패가 화면을 지우지 않으며, 현지화 `reloadChangedFile` 과 같은 규칙이다). 게임 스레드에서만 쓴다.

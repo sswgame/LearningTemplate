@@ -2,7 +2,7 @@
 
 #include "Core/Task/TaskNode.h"
 
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 namespace sw
 {
@@ -34,7 +34,7 @@ namespace sw
 
     void TaskNode::resolveOneDependency()
     {
-        TaskManager* const pOwner = _pPool->getOwner();
+        TaskSubsystem* const pOwner = _pPool->getOwner();
         if ( pOwner != nullptr )
             pOwner->resolveDependency( this, true );
         else
@@ -46,7 +46,7 @@ namespace sw
         if ( _refCount.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
             return;
         // 매니저가 살아 있으면 완료 처리(만들기만 한 태스크)를 거쳐 돌려준다. 이미 없으면 풀로 바로 돌려준다 — 풀은 마지막 참조까지 산다.
-        TaskManager* const pOwner = _pPool->getOwner();
+        TaskSubsystem* const pOwner = _pPool->getOwner();
         if ( pOwner != nullptr )
             pOwner->deallocateNode( this );
         else
@@ -64,7 +64,7 @@ namespace sw
 
 namespace sw
 {
-    TaskNodePool::TaskNodePool( TaskManager* pOwner )
+    TaskNodePool::TaskNodePool( TaskSubsystem* pOwner )
         : _pOwner{ pOwner }
         , _freeQueue{}
         , _listOverflowFree{}
@@ -196,7 +196,7 @@ namespace sw
                         continue;
                     if ( node.tryRetain() == false )
                         continue;
-                    // 스테이지를 주면 그 스테이지에 든 태스크만 본다(주인의 기한 대기 진단 — `TaskManager::waitStage`).
+                    // 스테이지를 주면 그 스테이지에 든 태스크만 본다(주인의 기한 대기 진단 — `TaskSubsystem::waitStage`).
                     const bool bInStage         = pStage == nullptr || node._parentStage == pStage;
                     const bool bStillUnfinished = bInStage && node._bScheduled.load( std::memory_order_acquire ) && node._pendingChildren.load( std::memory_order_acquire ) > 0;
                     if ( bStillUnfinished && node._arrName[0] != '\0' )

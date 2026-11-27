@@ -4,7 +4,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
@@ -31,7 +31,7 @@ namespace
 /** @brief [ServerPickerRowTest] 줄 하나를 두 서버에 차례로 이으면 글과 켜짐이 그 서버의 것이다. 줄은 키와 인자를 들므로 보이는 글은 표로 푼 글이다 */
 SW_TEST_CASE( ServerPickerRowTest, ReusedRowShowsTheServerItIsBoundTo )
 {
-    LocalizationManager localization; // 엔진 표(engine.strings.xml)와 같은 원문 서식
+    LocalizationSubsystem localization; // 엔진 표(engine.strings.xml)와 같은 원문 서식
     localization.setString( "en", hashed_string( "ServerPicker.Row" ), "{region}  {fill}%  {state}" );
     localization.setString( "en", hashed_string( "Enum.ServerState.Open" ), "open" );
     localization.setString( "en", hashed_string( "Enum.ServerState.Maintenance" ), "maintenance" );

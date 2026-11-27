@@ -20,12 +20,12 @@ namespace sw
         struct AnimationNotifyTableInternal
         {
             /** @brief 공유 캐시의 로더 — 엔진 기본 처리기 레지스트리로 읽습니다. */
-            [[nodiscard]] static bool loadNotifyTable( const AssetID& assetID, AnimationNotifyTable& outTable ) { return outTable.loadFromAsset( assetID, sw::engine::getSubsystem<AnimationNotifyHandlerRegistry>() ); }
+            [[nodiscard]] static bool loadNotifyTable( const AssetID& assetID, AnimationNotifyTable& outTable ) { return outTable.loadFromAsset( assetID, sw::engine::getSubsystem<AnimationNotifyHandlerRegistrySubsystem>() ); }
 
             /** @brief 처리기 인자 선언에서 이름의 것을 찾습니다. */
-            static const AnimationNotifyParamDef* findParamDef( vector_reference<const AnimationNotifyParamDef> listDef, const utf8* pName )
+            static const AnimationNotifyParamDesc* findParamDef( vector_reference<const AnimationNotifyParamDesc> listDef, const utf8* pName )
             {
-                for ( const AnimationNotifyParamDef& def : listDef )
+                for ( const AnimationNotifyParamDesc& def : listDef )
                 {
                     if ( StringUtil::equals( def._pName, pName ) )
                         return &def;
@@ -34,7 +34,7 @@ namespace sw
             }
 
             /** @brief 적지 않은 선택 인자 하나를 선언의 "적지 않음" 값으로 만듭니다. */
-            static AnimationNotifyParam makeAbsentParam( const AnimationNotifyParamDef& def )
+            static AnimationNotifyParam makeAbsentParam( const AnimationNotifyParamDesc& def )
             {
                 AnimationNotifyParam param;
                 param._name   = hashed_string( def._pName );
@@ -45,7 +45,7 @@ namespace sw
             }
 
             /** @brief 인자 하나를 선언된 종류로 읽습니다. 값이 틀리면 리더에 오류가 쌓이고 로드가 실패합니다. */
-            static AnimationNotifyParam readParam( const XMLNode& node, const AnimationNotifyParamDef& def, CharacterDataReader& reader )
+            static AnimationNotifyParam readParam( const XMLNode& node, const AnimationNotifyParamDesc& def, CharacterDataReader& reader )
             {
                 AnimationNotifyParam param;
                 param._name = hashed_string( def._pName );
@@ -137,7 +137,7 @@ namespace sw
 
 namespace sw
 {
-    bool AnimationNotifyTable::loadFromXMLText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistry& registry )
+    bool AnimationNotifyTable::loadFromXMLText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
         _listEntry.clear();
         _listFootContact.clear();
@@ -149,7 +149,7 @@ namespace sw
         return reader.finish();
     }
 
-    bool AnimationNotifyTable::loadFromAsset( const AssetID& assetID, const AnimationNotifyHandlerRegistry& registry )
+    bool AnimationNotifyTable::loadFromAsset( const AssetID& assetID, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
         const string_view path = assetID.view();
         _listEntry.clear();
@@ -167,7 +167,7 @@ namespace sw
         return VectorUtil::findBy<&AnimationNotifyEntry::_notify>( _listEntry, notify );
     }
 
-    void AnimationNotifyTable::readRoot( const XMLNode& root, const AnimationNotifyHandlerRegistry& registry, CharacterDataReader& reader )
+    void AnimationNotifyTable::readRoot( const XMLNode& root, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader )
     {
         reader.reportUnexpectedAttributes( root );
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
@@ -213,7 +213,7 @@ namespace sw
         _listFootContact.push_back( def );
     }
 
-    void AnimationNotifyTable::readEntry( const XMLNode& node, const AnimationNotifyHandlerRegistry& registry, CharacterDataReader& reader )
+    void AnimationNotifyTable::readEntry( const XMLNode& node, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader )
     {
         AnimationNotifyEntry entry;
         entry._notify      = reader.readName( node, "name", true );
@@ -228,7 +228,7 @@ namespace sw
             reader.addError( "Character.NotifyHandlerUnknown", node, message );
             return;
         }
-        const vector_reference<const AnimationNotifyParamDef> listDef = entry._pHandler->getParams();
+        const vector_reference<const AnimationNotifyParamDesc> listDef = entry._pHandler->getParams();
         // 테이블 항목은 처리기가 선언한 인자만 쓸 수 있다. 모르는 필드는 오타이므로 오류다.
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
@@ -242,7 +242,7 @@ namespace sw
             }
         }
         // 선언한 인자는 모두 채운다 — 적지 않은 선택 인자는 선언의 "적지 않음" 값이고, 처리기는 대신할 값을 따로 들지 않는다.
-        for ( const AnimationNotifyParamDef& def : listDef )
+        for ( const AnimationNotifyParamDesc& def : listDef )
         {
             if ( node.hasAttribute( def._pName ) )
                 entry._listParam.push_back( AnimationNotifyTableInternal::readParam( node, def, reader ) );
@@ -268,23 +268,23 @@ namespace sw
 
 namespace sw
 {
-    AnimationNotifyHandlerRegistry::AnimationNotifyHandlerRegistry()
+    AnimationNotifyHandlerRegistrySubsystem::AnimationNotifyHandlerRegistrySubsystem()
         : _registry{}
     {
-        (void)AnimationNotifyHandlerRegistry::registerBuiltInHandlers( *this ); // 빈 표의 내장 이름이다 — 겹치면 레지스트리가 오류로 알린다
+        (void)AnimationNotifyHandlerRegistrySubsystem::registerBuiltInHandlers( *this ); // 빈 표의 내장 이름이다 — 겹치면 레지스트리가 오류로 알린다
     }
 
-    AnimationNotifyHandlerRegistry::~AnimationNotifyHandlerRegistry() = default;
+    AnimationNotifyHandlerRegistrySubsystem::~AnimationNotifyHandlerRegistrySubsystem() = default;
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AnimationNotifyHandlerRegistry, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AnimationNotifyHandlerRegistry ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AnimationNotifyHandlerRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AnimationNotifyHandlerRegistrySubsystem ) );
 
-    bool AnimationNotifyHandlerRegistry::registerHandler( const hashed_string& name, unique_ptr<IAnimationNotifyHandler> handler )
+    bool AnimationNotifyHandlerRegistrySubsystem::registerHandler( const hashed_string& name, unique_ptr<IAnimationNotifyHandler> handler )
     {
         SW_ASSERT( handler != nullptr );
         return _registry.addLogged( name, std::move( handler ), "Animation notify handler" );
     }
 
-    const IAnimationNotifyHandler* AnimationNotifyHandlerRegistry::findHandler( const hashed_string& name ) const
+    const IAnimationNotifyHandler* AnimationNotifyHandlerRegistrySubsystem::findHandler( const hashed_string& name ) const
     {
         const unique_ptr<IAnimationNotifyHandler>* pHandler = _registry.find( name );
         return pHandler == nullptr ? nullptr : pHandler->get();

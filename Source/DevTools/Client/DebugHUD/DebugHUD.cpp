@@ -20,25 +20,25 @@
 
 #include "Engine/Automation/AutomationRuntime.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DebugHUDRegistry.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/CheckBoxWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UI/Widgets/UIBrush.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
 SW_GLOBAL_VARIABLE( bool, gv_debugHUD, false, "디버그 HUD 표시 — 개발 도구, 단축키 Ctrl+F3 · 명령 hud (사용자 설정 debug.hud)" );
@@ -155,7 +155,7 @@ namespace sw
 
             static void appendSectionList( string& outReply )
             {
-                for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistry>().getSections() )
+                for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
                 {
                     if ( pRegistration->isUserSection() == false )
                         continue; // 실행이 켜는 섹션 — 사용자가 켜고 끄지 않는다
@@ -168,7 +168,7 @@ namespace sw
 
             static bool runSectionCommand( DebugHUD& hud, const vector<string>& listArgument, string& outReply )
             {
-                const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistry>().findSection( listArgument[0] );
+                const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( listArgument[0] );
                 if ( pRegistration == nullptr || pRegistration->isUserSection() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
@@ -387,7 +387,7 @@ namespace sw
                 return sw::make_unique<DebugHUDScreen>( desc, std::move( root ), panelID, columnID );
             }
 
-            /** @brief 개발 겹치기 층이다 — 사진 · 골든 · 에디터 UI 캡처가 읽는 목록 밖에서 그린다(`UISystem` 이 따로 칠하고 렌더러가 캡처 뒤에 합친다). */
+            /** @brief 개발 겹치기 층이다 — 사진 · 골든 · 에디터 UI 캡처가 읽는 목록 밖에서 그린다(`UISubsystem` 이 따로 칠하고 렌더러가 캡처 뒤에 합친다). */
             bool isDevOverlay() const override { return true; }
 
             void onTick( float32 deltaSeconds ) override
@@ -395,10 +395,10 @@ namespace sw
                 _writer.recordFrameSeconds( deltaSeconds );
                 applyPlacement();
                 _secondsSinceRefresh += deltaSeconds;
-                const DebugHUDRegistry& registry     = engine::getSubsystem<DebugHUDRegistry>();
-                const uint8             drawMode     = readDrawMode();
-                string                  sectionState = gv_debugHUDSections.get();
-                const bool              bListChanged = registry.getRevision() != _seenRevision || sectionState != _seenState || drawMode != _seenDrawMode;
+                const DebugHUDRegistrySubsystem& registry     = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+                const uint8                      drawMode     = readDrawMode();
+                string                           sectionState = gv_debugHUDSections.get();
+                const bool                       bListChanged = registry.getRevision() != _seenRevision || sectionState != _seenState || drawMode != _seenDrawMode;
                 if ( bListChanged == false && _secondsSinceRefresh < DebugHUDInternal::kRefreshSeconds )
                     return;
                 _secondsSinceRefresh = 0.0f;
@@ -465,7 +465,7 @@ namespace sw
                 SW_PROFILE_SCOPE( "GT.DebugHUD.Sections" );
                 _listShownScratch.clear();
                 const DebugHUD* pHUD = DebugHUDInternal::findEngineHUD();
-                for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistry>().getSections() )
+                for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
                 {
                     if ( pHUD != nullptr && pHUD->shouldDrawSection( *pRegistration ) )
                         _listShownScratch.push_back( pRegistration );
@@ -604,7 +604,7 @@ namespace sw
             void onTick( float32 deltaSeconds ) override
             {
                 (void)deltaSeconds;
-                const DebugHUDRegistry& registry = engine::getSubsystem<DebugHUDRegistry>();
+                const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
                 if ( registry.getRevision() != _seenRevision )
                     rebuildCheckBoxes();
                 DebugHUD* pHUD = DebugHUDInternal::findEngineHUD();
@@ -638,8 +638,8 @@ namespace sw
         private:
             void rebuildCheckBoxes()
             {
-                const DebugHUDRegistry& registry = engine::getSubsystem<DebugHUDRegistry>();
-                _seenRevision                    = registry.getRevision();
+                const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+                _seenRevision                             = registry.getRevision();
                 _listSectionName.clear();
                 _listCheckBox.clear();
                 _listLastChecked.clear();
@@ -690,7 +690,7 @@ namespace sw
 
 namespace sw
 {
-    DebugHUD::DebugHUD( UISystem& ui, UserSettingsManager* pSettings )
+    DebugHUD::DebugHUD( UISubsystem& ui, UserSettingsSubsystem* pSettings )
         : _pUI{ &ui }
         , _pSettings{ pSettings }
         , _toggleAction{ kToggleActionName }
@@ -717,7 +717,7 @@ namespace sw
     span<const utf8* const> DebugHUD::getSubsystemDependencies() const
     {
         // UI 화면을 열고 설정을 쓴다 — 둘보다 먼저 내려가야 화면을 닫을 수 있다.
-        static constexpr const utf8* kArrDependency[] = { UISystem::kSubsystemName, UserSettingsManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -726,7 +726,7 @@ namespace sw
         _screen.reset();
         _window.reset();
         if ( _bProfilerEnabledByHUD == SW_TRUE && engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<FrameProfiler>().setEnabled( false );
+            engine::getSubsystem<FrameProfilerSubsystem>().setEnabled( false );
         _bProfilerEnabledByHUD = SW_FALSE;
         _pUI                   = nullptr;
         _pSettings             = nullptr;
@@ -798,7 +798,7 @@ namespace sw
 
     bool DebugHUD::setSectionShown( string_view name, bool bShown )
     {
-        const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistry>().findSection( name );
+        const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( name );
         if ( pRegistration == nullptr || pRegistration->isUserSection() == false )
             return false;
         const bool   bDefaultShown = ( pRegistration->_flags & DebugHUDSectionFlag::kDefaultOn ) != 0;
@@ -810,7 +810,7 @@ namespace sw
     uint32 DebugHUD::getShownSectionCount()
     {
         uint32 count = 0;
-        for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistry>().getSections() )
+        for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
         {
             if ( pRegistration->isUserSection() && isSectionShown( *pRegistration ) )
                 ++count;
@@ -943,9 +943,9 @@ namespace sw
     {
         // HUD 가 떠 있으면 프레임마다 온다. 섹션 목록 복사(할당)는 레지스트리 판 번호나 켜짐 글이 바뀐 프레임에만 한다.
         // 잠금 안에서 콜백을 부르는 순회는 섹션 쪽이 레지스트리를 다시 부르면 교착하므로 쓰지 않는다.
-        const DebugHUDRegistry& registry     = engine::getSubsystem<DebugHUDRegistry>();
-        const uint64            revision     = registry.getRevision();
-        string                  sectionState = gv_debugHUDSections.get();
+        const DebugHUDRegistrySubsystem& registry     = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+        const uint64                     revision     = registry.getRevision();
+        string                           sectionState = gv_debugHUDSections.get();
         if ( revision == _seenSectionRevision && sectionState == _seenSectionState )
             return;
         _listShownSection.clear();
@@ -1001,8 +1001,8 @@ namespace sw
         if ( _screen.isHeld() )
             refreshSectionCache();
         // 실행 상태만으로 띄운 화면(사용자 HUD 꺼짐)은 프로파일러를 켜지 않는다 — 보이는 실행과 숨김 실행의 프로파일러 상태가 같다.
-        const bool     bNeedsProfiler = _screen.isHeld() && isShown() && _bSectionsNeedProfiler == SW_TRUE;
-        FrameProfiler& profiler       = engine::getSubsystem<FrameProfiler>();
+        const bool              bNeedsProfiler = _screen.isHeld() && isShown() && _bSectionsNeedProfiler == SW_TRUE;
+        FrameProfilerSubsystem& profiler       = engine::getSubsystem<FrameProfilerSubsystem>();
         if ( bNeedsProfiler && profiler.isEnabled() == false )
         {
             profiler.setEnabled( true );

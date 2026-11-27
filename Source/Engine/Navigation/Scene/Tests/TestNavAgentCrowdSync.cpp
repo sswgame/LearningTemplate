@@ -1,5 +1,5 @@
 // 군중 결과 쓰기(`NavAgentCrowdSync::writeAgentResult`)의 일괄 길(부모 없는 에이전트 → `applyTransformBatch` 한 번)이 예전 세터 길(`setWorldPosition` · `setLocalRotation`)과
-// 같은 트랜스폼을 낸다. 쓰는 쪽: 게임 스레드(`SceneNavigation::completeFrameJob` — 군중 일을 기다린 뒤). 읽는 쪽: 군중 상태는 워커의 군중 진행이 썼고 게임 스레드가 읽는다.
+// 같은 트랜스폼을 낸다. 쓰는 쪽: 게임 스레드(`SceneNavigationSubsystem::completeFrameJob` — 군중 일을 기다린 뒤). 읽는 쪽: 군중 상태는 워커의 군중 진행이 썼고 게임 스레드가 읽는다.
 #include "pch.h"
 
 #include "Core/Container/vector.h"
@@ -95,7 +95,7 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, BatchedWriteMatchesSetterWrite )
     NavMeshAgentComponent* pChildAgent = pChild->addComponent<NavMeshAgentComponent>();
     SW_REQUIRE_NOT_NULL( pChildAgent );
 
-    // `SceneNavigation::completeFrameJob` 과 같은 차례: 쓰기 → 일괄 적용 → 펼치기 → 쓴 번호 적기.
+    // `SceneNavigationSubsystem::completeFrameJob` 과 같은 차례: 쓰기 → 일괄 적용 → 펼치기 → 쓴 번호 적기.
     constexpr float32           kDeltaTime = 0.1f;
     vector<SceneTransformWrite> listWrite;
     SW_REQUIRE_TRUE( NavAgentCrowdSync::writeAgentResult( *pLooseAgent, runtime, kDeltaTime, listWrite ) );

@@ -1,9 +1,9 @@
 /**
  * @file ObjectValidation.h
- * @brief GameObject 의 컴포넌트마다 리플렉션 검증 함수(`Validate = fn`)를 돌려 결과를 그 오브젝트가 사는 월드의 표(`SceneValidationIssues`)에 둡니다.
+ * @brief GameObject 의 컴포넌트마다 리플렉션 검증 함수(`Validate = fn`)를 돌려 결과를 그 오브젝트가 사는 월드의 표(`SceneValidationIssuesSubsystem`)에 둡니다.
  * @details 플레이를 시작할 때는 빈 필수 칸만 본다(`reportEmptyRequired`). 오브젝트 상태를 읽은 뒤(`ObjectStateBatch::finish`) · 저장하기 전(`ObjectStateSerializer`) · 인스펙터가 값을 고친 뒤 부릅니다.
  *          검증 함수가 없는 타입은 건너뜁니다(`ReflectionValidation::hasValidator` — 등록 때 한 번 구해 둔 답).
- *          에디터 데이터 검증이라 배포에는 없다(언리얼 `UObject::IsDataValid` · Map Check 가 `WITH_EDITOR` 인 것과 같다). 구현과 결과 표(`Dev/SceneValidationIssues.h`)는
+ *          에디터 데이터 검증이라 배포에는 없다(언리얼 `UObject::IsDataValid` · Map Check 가 `WITH_EDITOR` 인 것과 같다). 구현과 결과 표(`Dev/SceneValidationIssuesSubsystem.h`)는
  *          개발 전용 소스(`Serialization/Dev/`)에 있고 배포 구성은 짓지 않는다. 입구는 인라인 함수라 배포에서는 빈 함수다 — 버린 `if constexpr` 갈래가 쓰는 함수는
  *          정의가 없어도 된다(C++17 [basic.def.odr]). 배포에서도 도는 읽기 검사는 `REFLECT( ReadValidate )`(`ReflectionValidation::validateRead`)다.
  */
@@ -38,7 +38,7 @@ namespace sw
                 return 0;
         }
         /**
-         * @brief 검증해 그 오브젝트의 결과를 그 월드의 표(`SceneValidationIssues`)에서 바꿉니다(결과가 없으면 지운다).
+         * @brief 검증해 그 오브젝트의 결과를 그 월드의 표(`SceneValidationIssuesSubsystem`)에서 바꿉니다(결과가 없으면 지운다).
          * @param bLog 결과마다 경고 로그를 남길지 — 로드 · 저장은 남기고, 프레임마다 오는 인스펙터 편집은 남기지 않는다.
          * @return 적힌 결과 수
          */

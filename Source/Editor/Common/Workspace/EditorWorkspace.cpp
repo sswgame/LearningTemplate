@@ -17,7 +17,7 @@
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"
@@ -312,14 +312,14 @@ namespace sw::editor
         if ( pObject == nullptr )
             return {};
         if ( isNestedPrefabPart( pObject ) )
-            return pObject->getMutableManager()->getSubsystem<PrefabInstanceRegistry>().findNestedPart( pObject->getObjectID() )->_prefabPath; // 붙은 부품이면 기록이 있다
+            return pObject->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( pObject->getObjectID() )->_prefabPath; // 붙은 부품이면 기록이 있다
         return getPlacedPrefabPath( *pObject );
     }
 
     bool EditorWorkspace::isNestedPrefabPart( const GameObject* pObject ) const
     {
         GameObjectManager* pManager = pObject != nullptr ? pObject->getMutableManager() : nullptr;
-        return pManager != nullptr && pManager->getSubsystem<PrefabInstanceRegistry>().isAttachedNestedPart( pObject );
+        return pManager != nullptr && pManager->getSubsystem<PrefabInstanceRegistrySubsystem>().isAttachedNestedPart( pObject );
     }
 
     void EditorWorkspace::setCameraBookmark( uint32 slot, const CameraBookmark& bookmark )

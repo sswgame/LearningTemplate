@@ -40,8 +40,8 @@
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationScratch.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DebugOverlayState.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DebugOverlaySubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/Component/CameraComponent.h"
@@ -53,7 +53,7 @@
 
 namespace sw::editor
 {
-    // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistry`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
+    // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     namespace
     {
         struct EditorAutomationAssetCommandsInternal
@@ -83,7 +83,7 @@ namespace sw::editor
             [[nodiscard]] static bool resolveTempAssetPath( const string& path, AbsolutePath& outAbsolutePath, string& outReply )
             {
                 AbsolutePath absolutePath;
-                if ( DevCommandRegistry::readDiskPathArgument( path, absolutePath, outReply ) == false )
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( path, absolutePath, outReply ) == false )
                     return false;
                 const string automationFolder = makeAutomationOutputFolderPath().str();
                 if ( FileUtil::isPathAtOrUnderRoot( automationFolder, absolutePath.str() ) == false )

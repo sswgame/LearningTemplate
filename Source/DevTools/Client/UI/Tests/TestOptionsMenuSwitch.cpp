@@ -7,7 +7,7 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/UI/Screen/UIScreenSwitch.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 
 using namespace sw;
 
@@ -20,6 +20,6 @@ SW_TEST_CASE( OptionsMenuSwitchTest, OffSwitchOpensNothing )
     SW_REQUIRE_NOT_NULL( pVariable );
     const test::ScopedGlobalVariableValue off{ *pVariable, "0" };
     SW_REQUIRE_TRUE( off.isApplied() );
-    UISystem uiSystem;
+    UISubsystem uiSystem;
     SW_EXPECT_TRUE( pSwitch->_pFunction( uiSystem, kInvalidUIScreenHandle ) == kInvalidUIScreenHandle );
 }

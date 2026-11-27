@@ -14,7 +14,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/EngineHooks.h"
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/HeadlessSubsystem.h"
 #include "Engine/Presentation/ViewCameraProvider.h"
@@ -28,16 +28,16 @@ namespace sw
     struct ViewportTarget;
 
     class AssetManager;
-    class AssetStreamingQueue;
+    class AssetStreamingQueueSubsystem;
     class CameraComponent;
     class CommandLine;
     class CommandLineSubsystem;
-    class CompressionCodecRegistry;
-    class ConfigManager;
-    class DebugKeyActions;
-    class EventDispatcher;
+    class CompressionCodecRegistrySubsystem;
+    class ConfigSubsystem;
+    class DebugKeyActionsSubsystem;
+    class EventDispatcherSubsystem;
     class FontSubsystem;
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
     class GlobalVariableManager;
     class IEngineAudioDriver;
     class IEngineRenderDriver;
@@ -45,12 +45,12 @@ namespace sw
     class InputMap;
     class IRHIDevice;
     class MemoryBudgetSubsystem;
-    class RenderTargetRegistry;
+    class RenderTargetRegistrySubsystem;
     class RenderThread;
     class RHI;
-    class RHIBackendRegistry;
+    class RHIBackendRegistrySubsystem;
     class SceneManager;
-    class TaskManager;
+    class TaskSubsystem;
     class TypeRegistry;
     class IEngineUIDriver;
 
@@ -85,7 +85,7 @@ namespace sw
          * @brief 서브시스템(창, RHI 포함)을 초기화합니다.
          * @details @p role 이 `DedicatedServer` 면 기동 표의 `Client` 단계(창 · RHI · 렌더러 · 플레이어 설정)를 돌리지 않고 장치 없는 오디오를 씁니다.
          *          이 빌드에 없는 역할이면(Client 빌드의 전용 서버, Server 빌드의 클라이언트) 실패합니다.
-         * @param pHostScope 호스트 범위입니다 — 코어 범위의 부모이고, 엔진의 `ModuleLoadStage` · `ModuleUnloadStage` 단계가 여기서 `IModuleLoader` 를 찾습니다.
+         * @param pHostScope 호스트 범위입니다 — 코어 범위의 부모이고, 엔진의 `ModuleLoadStage` · `ModuleUnloadStage` 단계가 여기서 `IModuleLoaderSubsystem` 를 찾습니다.
          *                   범위 객체는 엔진보다 오래 살아야 합니다. 그 안의 서브시스템은 `shutdown` 이 내립니다. nullptr 이면 호스트가 내준 것이 없습니다(테스트 하네스).
          *                   이 범위가 프로세스 범위(범위 사슬의 뿌리)라, 모듈 서브시스템(`SW_MODULE_SUBSYSTEM( Process, Process, … )`)이 여기에 모듈 이름의 자식 범위로 선다 —
          *                   그래서 쓰기 가능한 범위로 받는다. 없으면 코어 범위가 뿌리다.
@@ -103,8 +103,8 @@ namespace sw
         /**
          * @brief 입력 등을 시작하는 프레임의 첫 단계입니다.
          * @param deltaTime 이번 프레임의 게임 시간(배율 · 정지가 곱해진 값) — 씬 · 게임 업데이트가 흐른다.
-         * @param unscaledDeltaTime 이번 프레임의 실제 경과(입력 장치의 진동 · 재연결 타이머도 이 값으로 흐른다 — 고정값이면 0.3 초 진동이 144 fps 에서 0.13 초로 끝난다)(배율 · 정지와 무관). `GameTimeScale::setUnscaledDeltaTime` 으로 적어
-         *                             정지 메뉴 · 페이드 · 에디터 도구가 읽습니다(`GameTimeScale::getUnscaledDeltaTime`).
+         * @param unscaledDeltaTime 이번 프레임의 실제 경과(입력 장치의 진동 · 재연결 타이머도 이 값으로 흐른다 — 고정값이면 0.3 초 진동이 144 fps 에서 0.13 초로 끝난다)(배율 · 정지와 무관). `GameTimeScaleSubsystem::setUnscaledDeltaTime` 으로 적어
+         *                             정지 메뉴 · 페이드 · 에디터 도구가 읽습니다(`GameTimeScaleSubsystem::getUnscaledDeltaTime`).
          */
         void beginFrame( GameSeconds deltaTime, RealSeconds unscaledDeltaTime );
         /**
@@ -136,7 +136,7 @@ namespace sw
          * @details 창 수명은 App 이 쥐고 있으므로 여기서는 의사만 알립니다.
          */
         bool isQuitRequested() const { return _bQuitRequested || ( _pQuitRequest != nullptr && _pQuitRequest->isRequested() ); }
-        /** @brief 이번 프레임이 끝나면 루프를 끝내라고 요청합니다(호스트). 모듈은 서브시스템 `QuitRequest` 에 직접 건다 — 이것도 그리로 간다. 여럿이면 처음 것의 코드를 씁니다. */
+        /** @brief 이번 프레임이 끝나면 루프를 끝내라고 요청합니다(호스트). 모듈은 서브시스템 `QuitRequestSubsystem` 에 직접 건다 — 이것도 그리로 간다. 여럿이면 처음 것의 코드를 씁니다. */
         void requestQuit( ProcessExitCode exitCode );
         /** @brief App 이 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). */
         ProcessExitCode getExitCode() const { return _bQuitRequested == false && _pQuitRequest != nullptr && _pQuitRequest->isRequested() ? _pQuitRequest->getExitCode() : _exitCode; }
@@ -145,12 +145,12 @@ namespace sw
          *        (관찰자의 결과가 프로파일 세션의 종료보다 이긴다).
          */
         void onWindowClosed();
-        // 셸 디버그 키 맵은 공용 범위의 서브시스템이다(`engine::getSubsystem<DebugKeyActions>()`) — 호스트 루프가 돌리고 리로드 단축키 · 개발 도구가 읽는다.
+        // 셸 디버그 키 맵은 공용 범위의 서브시스템이다(`engine::getSubsystem<DebugKeyActionsSubsystem>()`) — 호스트 루프가 돌리고 리로드 단축키 · 개발 도구가 읽는다.
 
         // ----------------------------------------------------------------------
         // Getter (App 이 GameModuleManager 등과 연동하는 데 필요)
         // ----------------------------------------------------------------------
-        ConfigManager* getConfigManager() const { return _pConfigManager; }
+        ConfigSubsystem* getConfigManager() const { return _pConfigManager; }
         /** @brief 코어 범위의 명령줄입니다. 기동 전 · 종료 뒤에는 nullptr 입니다. */
         CommandLine* getCommandLine() const;
         RHI*         getRHI() const { return _pRHI; }
@@ -174,7 +174,7 @@ namespace sw
         RHIInitResult getRHIInitResult() const { return _rhiInitResult; }
 
     private:
-        /** @brief 설정 파일을 다시 읽었습니다(`ConfigManager::onConfigReloaded`). 게임 설정 활성본 · 선호 수직 동기화를 다시 맞춥니다. */
+        /** @brief 설정 파일을 다시 읽었습니다(`ConfigSubsystem::onConfigReloaded`). 게임 설정 활성본 · 선호 수직 동기화를 다시 맞춥니다. */
         void onConfigReloaded( const hashed_string& configTypeName );
         /** @brief 프레임 관찰자에게 넘길 이번 프레임의 문맥(입력 · 렌더 스레드가 쓴 스크린샷 수 · 프레임 시간 · 활성 씬)을 만듭니다. */
         EngineFrameContext makeFrameContext() const;
@@ -199,13 +199,13 @@ namespace sw
         /** @brief 코어 범위의 명령줄 서브시스템입니다(`_coreScope` 소유 — 빌려 쓴다). */
         CommandLineSubsystem* _pCommandLineSubsystem;
         /** @brief 공용 범위의 이벤트 디스패처입니다(`_sharedScope` 소유 — 빌려 쓴다). 프레임마다 큐를 비운다. */
-        EventDispatcher* _pEventDispatcher;
+        EventDispatcherSubsystem* _pEventDispatcher;
         /** @brief 서브시스템 `Config` 의 설정 표입니다(`_startup` 소유 — 빌려 쓴다). App · 서버가 `getConfigManager` 로 읽는다. */
-        ConfigManager* _pConfigManager;
-        /** @brief 설정 다시 읽기 알림(`ConfigManager::onConfigReloaded`)의 구독입니다. 설정 표가 먼저 사라지면 무효가 된다. */
+        ConfigSubsystem* _pConfigManager;
+        /** @brief 설정 다시 읽기 알림(`ConfigSubsystem::onConfigReloaded`)의 구독입니다. 설정 표가 먼저 사라지면 무효가 된다. */
         Subscription _configReloadedSubscription;
         /** @brief 공용 범위의 디버그 키 맵입니다(`_sharedScope` 소유 — 빌려 쓴다). `shutdown` 이 단계 종료 뒤 · 해제 전에(입력 매니저가 소멸하기 전에) 맵을 놓는다. */
-        DebugKeyActions* _pDebugKeyActions;
+        DebugKeyActionsSubsystem* _pDebugKeyActions;
         /**
          * @brief 프레임 관찰자 목록입니다(대상은 소유하지 않는다). 부르는 시점은 루프가 정한다(`beginFrame` · `update` · `endFrame` · `onWindowClosed`) —
          *        종료 코드를 내면 `requestQuit` 입니다. 텔레메트리(기동 단계 `Telemetry` 가 붙인다)와 App 의 진단 · 자동화도 여기로 붙습니다.
@@ -214,7 +214,7 @@ namespace sw
         EngineStartupExtensionDelegate _startupExtension; ///< 호스트가 건 기동 확장(`setStartupExtension`, 없으면 비었다)
         /** @brief 기동 단계 `Telemetry` 가 붙인 텔레메트리 관찰자의 구독입니다. 목록보다 뒤에 선언해 먼저 사라진다. */
         Subscription _telemetryFrameSubscription;
-        /** @brief 클라이언트 호스트의 넷 세션 훅 구독입니다(`GameNetSession::makeClientHostFrameHooks`). 텔레메트리 구독처럼 `shutdown` 이 목록을 비울 때 끝난다. */
+        /** @brief 클라이언트 호스트의 넷 세션 훅 구독입니다(`GameNetSessionSubsystem::makeClientHostFrameHooks`). 텔레메트리 구독처럼 `shutdown` 이 목록을 비울 때 끝난다. */
         Subscription _netFrameSubscription;
 
         /** @brief 이 엔진을 띄운 호스트의 역할입니다. 공용 서브시스템을 만들기 전에 정한다(오디오 장치 · 기동 표 대상). */
@@ -232,7 +232,7 @@ namespace sw
         /** @brief `requestQuit` 이 정한 종료 코드입니다. */
         ProcessExitCode _exitCode;
         /** @brief 공용 범위의 종료 요청입니다(`_sharedScope` 소유 — 빌려 쓴다). 공용 서브시스템이 내려가기 전에 `shutdown` 이 코드를 위 칸으로 옮기고 비운다. */
-        QuitRequest* _pQuitRequest;
+        QuitRequestSubsystem* _pQuitRequest;
 
         /** @brief 코어 범위의 메모리 태그 예산 감시입니다(`_coreScope` 소유 — 프레임 끝마다 부른다. 배포본에서는 아무 일도 하지 않는다). */
         MemoryBudgetSubsystem* _pMemoryBudget;

@@ -16,7 +16,7 @@
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/UI/Menu/QuantityDialogScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/UIEvents.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
@@ -102,7 +102,7 @@ namespace sw
         setViewModel( nullptr );
     }
 
-    UIScreenHandle InventoryScreen::open( UISystem& ui, string_view documentPath, CharacterEquipmentComponent& character )
+    UIScreenHandle InventoryScreen::open( UISubsystem& ui, string_view documentPath, CharacterEquipmentComponent& character )
     {
         if ( character.isStarted() == false )
         {
@@ -217,7 +217,7 @@ namespace sw
 
     void InventoryScreen::refreshDetails()
     {
-        UISystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr )
             return;
         const UIFocusManager& focus    = pUI->getInputRouter().getFocusManager();
@@ -342,8 +342,8 @@ namespace sw
         Widget* pSplit = getTree().findWidgetByName( hashed_string( "ActSplit" ) );
         if ( pSplit != nullptr )
             pSplit->setEnabled( pCharacter->getBag().getSlot( bagSlot )._count > 1 );
-        Widget*   pFirst = getTree().findWidgetByName( hashed_string( "ActUse" ) );
-        UISystem* pUI    = getUISystem();
+        Widget*      pFirst = getTree().findWidgetByName( hashed_string( "ActUse" ) );
+        UISubsystem* pUI    = getUISystem();
         if ( pFirst != nullptr && pUI != nullptr )
             (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), pFirst->getID() );
         refresh();
@@ -354,7 +354,7 @@ namespace sw
         Widget* pActions = getTree().findWidgetByName( hashed_string( kActionsName ) );
         if ( pActions != nullptr )
             pActions->setVisibility( WidgetVisibility::Collapsed );
-        UISystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISystem();
         if ( _menuSlot != kNoSlot && _menuSlot < static_cast<int32>( _listSlotWidget.size() ) && pUI != nullptr )
             (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), _listSlotWidget[static_cast<size_t>( _menuSlot )]->getID() ); // 메뉴를 연 칸으로 돌아간다
         _menuSlot = kNoSlot;
@@ -446,10 +446,10 @@ namespace sw
             action._kind = InventoryCommandKind::Equip;
         else
         {
-            action._kind         = command == hashed_string( "ActSplit" ) ? InventoryCommandKind::Split : InventoryCommandKind::Drop;
-            action._count        = 1;
-            const int32 maxCount = action._kind == InventoryCommandKind::Split ? count - 1 : count;
-            UISystem*   pUI      = getUISystem();
+            action._kind          = command == hashed_string( "ActSplit" ) ? InventoryCommandKind::Split : InventoryCommandKind::Drop;
+            action._count         = 1;
+            const int32  maxCount = action._kind == InventoryCommandKind::Split ? count - 1 : count;
+            UISubsystem* pUI      = getUISystem();
             if ( maxCount > 1 && pUI != nullptr )
             {
                 // 수량은 대화 상자로 고른다 — 답은 화면 핸들로 찾아, 그 사이 화면이 닫혔으면 버린다.
@@ -464,7 +464,7 @@ namespace sw
         return true;
     }
 
-    void InventoryScreen::onQuantityChosen( UISystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result, int32 count )
+    void InventoryScreen::onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result, int32 count )
     {
         UIScreen* pScreen = ui.findScreen( screen );
         if ( result != ConfirmDialogResult::Accepted || pScreen == nullptr || pScreen->isClosing() )
@@ -495,7 +495,7 @@ namespace sw
     {
         if ( action != hashed_string( UIActionName::kContextMenu ) )
             return UIScreen::onUnhandledAction( action );
-        UISystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr )
             return false;
         const UIFocusManager&      focus    = pUI->getInputRouter().getFocusManager();
@@ -522,7 +522,7 @@ namespace sw
             refresh();
         refreshDetails();
         // 길게 누르기(터치 · 마우스): 입력 맵의 hold 문턱을 넘도록 누르고 있으면 동작 메뉴를 연다.
-        UISystem*       pUI  = getUISystem();
+        UISubsystem*    pUI  = getUISystem();
         const InputMap* pMap = pUI != nullptr ? pUI->getInputRouter().getUIInputMap() : nullptr;
         if ( _pressedSlot == kNoSlot || _bLongPressFired == SW_TRUE || pMap == nullptr )
             return;

@@ -121,19 +121,19 @@ namespace sw
                     RigSpringColliderParams colliderParams;
                     bOk = colliderReader.readProperties( colliderParams );
                     bOk = colliderReader.finish() && bOk;
-                    ColliderSpec spec{};
-                    spec._boneName         = colliderParams._bone;
-                    spec._targetName       = colliderParams._target;
-                    spec._collider._shape  = colliderParams._shape;
-                    spec._collider._pointA = colliderParams._a;
-                    spec._collider._pointB = colliderParams._b;
-                    spec._collider._radius = colliderParams._radius;
-                    if ( bOk && spec._boneName.empty() == spec._targetName.empty() )
+                    ColliderDesc colliderDesc{};
+                    colliderDesc._boneName         = colliderParams._bone;
+                    colliderDesc._targetName       = colliderParams._target;
+                    colliderDesc._collider._shape  = colliderParams._shape;
+                    colliderDesc._collider._pointA = colliderParams._a;
+                    colliderDesc._collider._pointB = colliderParams._b;
+                    colliderDesc._collider._radius = colliderParams._radius;
+                    if ( bOk && colliderDesc._boneName.empty() == colliderDesc._targetName.empty() )
                     {
                         reader.fail( "a spring collider needs exactly one of 'bone' or 'target'" );
                         return false;
                     }
-                    _listColliderSpec.push_back( spec );
+                    _listColliderDesc.push_back( colliderDesc );
                 }
                 // 입자마다의 물성(VRM 관절마다 값) — 적지 않은 키는 사슬 값이다. 길이는 본 수 − 1 이어야 한다(입자 하나에 하나).
                 const RigXMLList joints = reader.readArray( "joints", false );
@@ -171,18 +171,18 @@ namespace sw
                     return false;
                 _listCollider.clear();
                 _listTargetCollider.clear();
-                for ( const ColliderSpec& spec : _listColliderSpec )
+                for ( const ColliderDesc& colliderDesc : _listColliderDesc )
                 {
-                    if ( spec._targetName.empty() == false )
+                    if ( colliderDesc._targetName.empty() == false )
                     {
-                        TargetCollider targetCollider{ spec._collider, 0 };
-                        if ( context.findTarget( spec._targetName, targetCollider._target ) == false )
+                        TargetCollider targetCollider{ colliderDesc._collider, 0 };
+                        if ( context.findTarget( colliderDesc._targetName, targetCollider._target ) == false )
                             return false;
                         _listTargetCollider.push_back( targetCollider );
                         continue;
                     }
-                    RigSpringCollider collider = spec._collider;
-                    if ( context.findBone( spec._boneName, collider._bone ) == false )
+                    RigSpringCollider collider = colliderDesc._collider;
+                    if ( context.findBone( colliderDesc._boneName, collider._bone ) == false )
                         return false;
                     _listCollider.push_back( collider );
                 }
@@ -267,7 +267,7 @@ namespace sw
 
         private:
             RigSpringChainParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            struct ColliderSpec
+            struct ColliderDesc
             {
                 RigSpringCollider _collider{};
                 hashed_string     _boneName{};
@@ -282,7 +282,7 @@ namespace sw
 
             vector<hashed_string>     _listBoneName{};
             vector<uint32>            _listBone{};
-            vector<ColliderSpec>      _listColliderSpec{};
+            vector<ColliderDesc>      _listColliderDesc{};
             vector<RigSpringCollider> _listCollider{};
             vector<TargetCollider>    _listTargetCollider{}; ///< 리그 목표(다른 유닛의 본)에 붙은 충돌체
             vector<RigSpringCollider> _listScratchCollider{};
@@ -476,7 +476,7 @@ namespace sw
 
 namespace sw
 {
-    bool RigSecondaryNodes::registerNodes( RigNodeRegistry& registry )
+    bool RigSecondaryNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         return registry.registerNode( "SpringChain", &RigSecondaryNodesFactory::createSpringChain ) &&
                registry.registerNode( "PoseDriver", &RigSecondaryNodesFactory::createPoseDriver );

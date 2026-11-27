@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/Scene/AnimationLOD.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Input/Map/GameInputView.h"
@@ -17,7 +17,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Scene/SceneManager.h"
-#include "Engine/Visual/MeshLODSystem.h"
+#include "Engine/Visual/MeshLODSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 #include "GameFramework/Runtime/Character/Camera/CameraSystem.h"
@@ -262,8 +262,8 @@ namespace sw
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager == nullptr )
             return;
-        AnimationSystem&       animation      = pManager->getSubsystem<AnimationSystem>();
-        MeshLODSystem&         meshLOD        = pManager->getSubsystem<MeshLODSystem>();
+        AnimationSubsystem&    animation      = pManager->getSubsystem<AnimationSubsystem>();
+        MeshLODSubsystem&      meshLOD        = pManager->getSubsystem<MeshLODSubsystem>();
         const CameraComponent* pPendingCamera = hasPendingView() ? findTargetCamera( _pendingView._camera ) : nullptr;
         // 대기 뷰는 컷 뒤 이 매니저의 카메라가 그린다 — 그 카메라가 실제로 그린 뷰의 비로 투영한다(분할 화면 칸 · 세로 화면). 아직 그린 적이 없으면 비를 모르므로 미리 보지 않는다.
         const CameraComponent* pOwnCamera  = pOwner->getComponent<CameraComponent>();

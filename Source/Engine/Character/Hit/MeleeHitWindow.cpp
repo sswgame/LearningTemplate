@@ -7,7 +7,7 @@
 #include "Engine/Character/Hit/CharacterHit.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -47,7 +47,7 @@ namespace sw
 {
     MeleeHitAuthority MeleeHit::getProcessAuthority()
     {
-        const GameNetSession* pSession = engine::findSubsystem<GameNetSession>();
+        const GameNetSessionSubsystem* pSession = engine::findSubsystem<GameNetSessionSubsystem>();
         return pSession != nullptr && pSession->getRole() == GameNetRole::Client ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority;
     }
 

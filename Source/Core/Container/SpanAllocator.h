@@ -60,10 +60,10 @@ namespace sw
         [[nodiscard]] uint32 allocate( uint32 count );
         /** @brief 구간을 곧바로 돌려받습니다. 앞뒤 빈 구간과 합칩니다. */
         void free( uint32 offset, uint32 count );
-        /** @brief 구간을 `stamp` 번호와 함께 대기열에 둡니다. `retireDeferred( stamp 이상 )` 이 불릴 때까지 다시 내주지 않습니다. */
-        void freeDeferred( uint32 offset, uint32 count, uint64 stamp );
-        /** @brief 번호가 `stamp` 이하인 대기 구간을 모두 빈 목록으로 옮깁니다. */
-        void retireDeferred( uint64 stamp );
+        /** @brief 구간을 `fenceValue` 번호와 함께 대기열에 둡니다. `retireDeferred( fenceValue 이상 )` 이 불릴 때까지 다시 내주지 않습니다. */
+        void freeDeferred( uint32 offset, uint32 count, uint64 fenceValue );
+        /** @brief 번호가 `fenceValue` 이하인 대기 구간을 모두 빈 목록으로 옮깁니다. */
+        void retireDeferred( uint64 fenceValue );
 
         /** @brief 용량(단위 수)을 반환합니다. */
         uint32 getCapacity() const { return _capacity; }
@@ -83,7 +83,7 @@ namespace sw
         struct DeferredSpan
         {
             Span   _span{};
-            uint64 _stamp{ 0 };
+            uint64 _fenceValue{ 0 };
         };
 
         /** @brief 빈 목록에 구간을 끼워 넣고 이웃과 합칩니다. 겹치면 단언하고 거절합니다. */

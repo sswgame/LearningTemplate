@@ -6,7 +6,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/EngineScope.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"
@@ -88,7 +88,7 @@ namespace sw
         if ( pSceneManager != nullptr && pSceneManager->tryGetLoadProgress( progressValue ) )
             loadProgress = progressValue;
         // 페이드와 로딩 화면은 실제 시간으로 돌린다. 게임 시간으로 돌리면 정지 메뉴(게임 시간 0)가 뜬 동안 페이드가 반쯤 검은 채로 멈춘다.
-        const float32 realDeltaTime = game::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count();
+        const float32 realDeltaTime = game::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
         _screenTransition.update( realDeltaTime );
         if ( _pLoadingScreen != nullptr )
             _pLoadingScreen->update( realDeltaTime, bLoading, loadProgress, _screenTransition );

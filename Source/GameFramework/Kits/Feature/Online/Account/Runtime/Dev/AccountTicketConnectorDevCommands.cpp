@@ -13,9 +13,9 @@
 #include "Core/Time/Clock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Scene/SceneManager.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTicketConnector.h"
@@ -34,7 +34,7 @@ namespace sw
             {
                 if ( listArgument.size() < 5 || listArgument.size() > 7 )
                     return false;
-                GameNetSession* pSession = game::findSubsystem<GameNetSession>();
+                GameNetSessionSubsystem* pSession = game::findSubsystem<GameNetSessionSubsystem>();
                 if ( pSession == nullptr )
                 {
                     outReply = "ticketconnect: no game net session service";

@@ -4,7 +4,7 @@
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
 #include "Engine/UI/Input/UIActionGlyphSource.h"
@@ -152,7 +152,7 @@ namespace sw
             invalidateText();
     }
 
-    void TextWidget::resolveDisplayText( const LocalizationManager* pLocalization, uint32 textRevision, const UIActionGlyphSource* pActionGlyphs ) const
+    void TextWidget::resolveDisplayText( const LocalizationSubsystem* pLocalization, uint32 textRevision, const UIActionGlyphSource* pActionGlyphs ) const
     {
         if ( _bDisplayValid && _displayRevision == textRevision )
             return;

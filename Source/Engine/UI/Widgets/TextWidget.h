@@ -18,7 +18,7 @@ namespace sw
 {
     struct UIActionGlyphSource;
 
-    class LocalizationManager;
+    class LocalizationSubsystem;
 } // namespace sw
 
 namespace sw
@@ -31,7 +31,7 @@ namespace sw
      *          문단 방향은 이 위젯의 흐름 방향(`isRightToLeft`)이다. `_bRichText` 면 `[b]`, `[i]`, `[color=]`, `[size=]` 표기를 읽는다(`RichTextParser`).
      *          글리프 아틀라스를 쓰므로 페이지가 비워지면(세대가 오르면) 다시 칠한다.
      *          `_text` 는 현지화 키이거나 텍스트 그대로이고, 보이는 텍스트는 측정과 칠하기 때 컨텍스트의 문화권으로 해석해 텍스트 버전과 함께 캐시한다.
-     *          언어가 바뀌면 `UISystem` 이 `onTextRevisionChanged` 로 알려 다시 해석하고 다시 측정한다(언리얼 FText 의 TextRevision 에 해당).
+     *          언어가 바뀌면 `UISubsystem` 이 `onTextRevisionChanged` 로 알려 다시 해석하고 다시 측정한다(언리얼 FText 의 TextRevision 에 해당).
      */
     REFLECT( Category = "UI", DisplayName = "Text", Tooltip = "Draws a line or paragraph of text" )
     class SW_API TextWidget : public Widget
@@ -103,7 +103,7 @@ namespace sw
          * @brief 보이는 텍스트를 문화권 @p pLocalization 의 버전 @p textRevision 으로 해석하고, 액션 태그(`[action=이름]`)를 @p pActionGlyphs 의 글리프로 바꿉니다.
          *        같은 버전이면 캐시를 쓰고, 바뀌면 배치와 리치 텍스트 캐시를 버립니다.
          */
-        void resolveDisplayText( const LocalizationManager* pLocalization, uint32 textRevision, const UIActionGlyphSource* pActionGlyphs ) const;
+        void resolveDisplayText( const LocalizationSubsystem* pLocalization, uint32 textRevision, const UIActionGlyphSource* pActionGlyphs ) const;
 
     private:
         PROPERTY( DisplayName = "Text", Meta = "Localizable, LocalizableIf=_bLocalized", Tooltip = "Localization key, or the text itself when the tables have no such key" )

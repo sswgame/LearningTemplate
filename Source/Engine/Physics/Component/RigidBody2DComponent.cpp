@@ -10,8 +10,8 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/PhysicsPoseStore.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
@@ -50,7 +50,7 @@ namespace sw
         , _bLockRotation{ false }
         , _bInterpolate{ true }
         , _pPosePage{ nullptr }
-        , _poseSlot{ PhysicsPoseStore::kInvalidSlot }
+        , _poseSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
         , _kinematicStartPosition{}
         , _kinematicTargetPosition{}
         , _worldPosition{}
@@ -61,12 +61,12 @@ namespace sw
         , _appliedBodyType{ PhysicsBodyType::Dynamic }
         , _bRestPoseWritten{ false }
     {
-        _poseSlot = engine::getSubsystem<PhysicsPoseStore>().getStore<PhysicsDimension2D>().allocateSlot( this, _pPosePage );
+        _poseSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getStore<PhysicsDimension2D>().allocateSlot( this, _pPosePage );
     }
 
     RigidBody2DComponent::~RigidBody2DComponent()
     {
-        engine::getSubsystem<PhysicsPoseStore>().getStore<PhysicsDimension2D>().freeSlot( _poseSlot );
+        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getStore<PhysicsDimension2D>().freeSlot( _poseSlot );
     }
 
     PhysicsBodyHandle RigidBody2DComponent::getBodyHandle() const
@@ -244,7 +244,7 @@ namespace sw
         inoutBuilder.addFloat( getAngularVelocity() );
     }
 
-    void RigidBody2DComponent::createBody( ScenePhysics& physics, IPhysicsBodyScene2D& scene, const float2& position, float32 angle, const float3& scale )
+    void RigidBody2DComponent::createBody( ScenePhysicsSubsystem& physics, IPhysicsBodyScene2D& scene, const float2& position, float32 angle, const float3& scale )
     {
         PhysicsBodyDesc2D desc;
         desc._listShape.reserve( _listShape.size() );
@@ -281,7 +281,7 @@ namespace sw
         physics.bindBodyOwner( *this );
     }
 
-    PhysicsBodyHandle RigidBody2DComponent::applyScaledShape( ScenePhysics& physics, IPhysicsBodyScene2D& scene )
+    PhysicsBodyHandle RigidBody2DComponent::applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsBodyScene2D& scene )
     {
         // 셰이프는 지을 때 배율을 굽는다 — 바디를 다시 지으면 핸들이 바뀌어 닿아 있던 쌍마다 끝 → 시작이 나므로 셰이프만 간다(감사 S-4).
         const PhysicsBodyHandle    body = _pPosePage->_arrBody[getPoseIndex()];
@@ -319,7 +319,7 @@ namespace sw
 
     void RigidBody2DComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         if ( isSimulated() == false )
         {
             releasePhysics( physics );
@@ -338,7 +338,7 @@ namespace sw
         PhysicsBodyHandle      body   = page._arrBody[index];
         float2                 position{};
         float32                angle = 0.0f;
-        // 바디는 이 컴포넌트만 지운다(씬을 내릴 때는 `ScenePhysics::onSceneCleared` 가 먼저 놓게 한다) — 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
+        // 바디는 이 컴포넌트만 지운다(씬을 내릴 때는 `ScenePhysicsSubsystem::onSceneCleared` 가 먼저 놓게 한다) — 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
         SW_ASSERT( body.isValid() == false || pScene->isBodyValid( body ) );
         if ( body.isValid() == false )
         {
@@ -419,7 +419,7 @@ namespace sw
 
     void RigidBody2DComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
-        ScenePhysics&           physics        = context.getPhysics();
+        ScenePhysicsSubsystem&  physics        = context.getPhysics();
         const float32           fixedDeltaTime = context.getFixedDeltaTime().count();
         const uint32            stepIndex      = context.getStepIndex();
         const uint32            stepCount      = context.getStepCount();
@@ -458,10 +458,10 @@ namespace sw
 
     void RigidBody2DComponent::onPhysicsFrameEnd( const FixedStepContext& context )
     {
-        ScenePhysics&      physics = context.getPhysics();
-        const float32      alpha   = context.getAlpha();
-        PhysicsBodyPage2D& page    = *_pPosePage;
-        const uint32       index   = getPoseIndex();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
+        const float32          alpha   = context.getAlpha();
+        PhysicsBodyPage2D&     page    = *_pPosePage;
+        const uint32           index   = getPoseIndex();
         page.editCommand( index, []( PhysicsBodyCommand<PhysicsDimension2D>& command )
         {
             command._force  = float2{};
@@ -484,11 +484,11 @@ namespace sw
         const float3     worldPosition{ position._x, position._y, _worldPosition._z };
         const quaternion worldRotation = replaceRigidBody2DAngle( _worldRotation, angle );
         _bRestPoseWritten              = bMovedLastStep == false;
-        // 모아 한 번에 쓴다(3D 강체와 같다) — 적용 · 변경 번호 맞추기는 `ScenePhysics::queuePoseWrite` 가 한다.
+        // 모아 한 번에 쓴다(3D 강체와 같다) — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
         physics.queuePoseWrite( *this, worldPosition, worldRotation, _worldScale );
     }
 
-    void RigidBody2DComponent::releasePhysics( ScenePhysics& physics )
+    void RigidBody2DComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         PhysicsBodyHandle& body = _pPosePage->_arrBody[getPoseIndex()];
         if ( body.isValid() == false )

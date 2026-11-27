@@ -17,7 +17,7 @@
 namespace sw
 {
     class NavMeshAgentComponent;
-    class SceneNavigation;
+    class SceneNavigationSubsystem;
 
     /**
      * @class NavWanderComponent
@@ -65,7 +65,7 @@ namespace sw
         uint32 _probeInterval;
 
         SW_TRANSIENT DeterministicRandom32 _random;
-        SceneNavigation*                   _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
+        SceneNavigationSubsystem*          _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
         SW_TRANSIENT NavPathTicket         _probe;            ///< 결과를 기다리는 질의
         SW_TRANSIENT NavPathTicket         _cancelPending;    ///< 다음 프레임에 버릴 질의(그 사이 워커에 넘어간다)
         SW_TRANSIENT uint32                _retargetCount;

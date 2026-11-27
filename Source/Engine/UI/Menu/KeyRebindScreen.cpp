@@ -6,9 +6,9 @@
 
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputManager.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/TextWidget.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {
@@ -27,7 +27,7 @@ namespace sw
 
     KeyRebindScreen::~KeyRebindScreen() = default;
 
-    UIScreenHandle KeyRebindScreen::open( UISystem& ui, UserSettingsManager& settings, const hashed_string& settingID, string_view documentPath )
+    UIScreenHandle KeyRebindScreen::open( UISubsystem& ui, UserSettingsSubsystem& settings, const hashed_string& settingID, string_view documentPath )
     {
         const UIScreenHandle handle  = ui.openScreen<KeyRebindScreen>( documentPath );
         UIScreen*            pScreen = ui.findScreen( handle );
@@ -65,7 +65,7 @@ namespace sw
 
     void KeyRebindScreen::onTick( float32 deltaSeconds )
     {
-        UISystem*     pUI           = getUISystem();
+        UISubsystem*  pUI           = getUISystem();
         InputManager* pInput        = pUI != nullptr ? pUI->getInputManager() : nullptr;
         const bool    bNotListening = _bListening == false || pInput == nullptr || _pSettings == nullptr;
         if ( bNotListening )
@@ -106,7 +106,7 @@ namespace sw
 
     void KeyRebindScreen::capture( const InputSlot& slot )
     {
-        UISystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISystem();
         if ( pUI != nullptr )
             pUI->getInputRouter().getConsumption().consumeSlot( slot );
         _capturedSlotText = InputSlot::toText( slot );
@@ -140,7 +140,7 @@ namespace sw
         Widget* pSwap = tree.findWidgetByName( "Swap" );
         if ( pSwap != nullptr && pOther == nullptr )
             pSwap->setVisibility( WidgetVisibility::Collapsed );
-        UISystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr )
             return;
         Widget* pFocus = pOther != nullptr ? pSwap : tree.findWidgetByName( "Cancel" );

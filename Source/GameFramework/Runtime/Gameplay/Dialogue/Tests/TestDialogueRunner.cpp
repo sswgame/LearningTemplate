@@ -6,7 +6,7 @@
 
 #include "Engine/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/ISubtitleSink.h"
@@ -418,7 +418,7 @@ SW_TEST_CASE( DialogueRunnerTest, CurrentLineStaysAKey )
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
 
-    LocalizationManager localization;
+    LocalizationSubsystem localization;
     localization.setString( "en", hashed_string( "Talk.Where" ), "Where?" );
     localization.setString( "ko", hashed_string( "Talk.Where" ), "어디로?" );
     localization.setString( "ko", hashed_string( "Talk.Left" ), "왼쪽" );

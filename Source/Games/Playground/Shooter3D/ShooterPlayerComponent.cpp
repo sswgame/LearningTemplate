@@ -19,7 +19,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
@@ -129,7 +129,7 @@ namespace sw
             /** @brief 물리 설정 표에서 레이어 이름의 질의 비트입니다. 표가 없거나 이름이 없으면 false 입니다. */
             [[nodiscard]] static bool findLayerMask( const GameObjectManager& manager, const hashed_string& layer, uint32& outMask )
             {
-                const PhysicsSettings* pSettings  = manager.getSubsystem<ScenePhysics>().findSettings();
+                const PhysicsSettings* pSettings  = manager.getSubsystem<ScenePhysicsSubsystem>().findSettings();
                 const optional<uint8>  layerIndex = pSettings != nullptr ? pSettings->findLayerIndex( layer ) : optional<uint8>{};
                 if ( layerIndex.has_value() == false )
                     return false;

@@ -55,7 +55,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         uint32 _allocationSiteLimit{ 0 }; ///< 할당 사이트 시트의 줄 상한(1 이상 — 기호 풀기 비용)
 
-        /** @brief 내보내기 폴더가 폴더 이름 하나인지 봅니다(`ConfigManager::readConfig` 가 부른다). */
+        /** @brief 내보내기 폴더가 폴더 이름 하나인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         [[nodiscard]] expected<void> validate() const;
     };
 

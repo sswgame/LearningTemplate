@@ -44,7 +44,7 @@ namespace sw
         [[nodiscard]] static bool findCodecType( PackCompressionKind packType, CompressionCodecKind& outCodecType );
 
         /**
-         * @brief 팩 종류의 코덱을 활성 레지스트리(`CompressionCodecRegistry::getActive`)에서 찾습니다. 표에 없거나 레지스트리에 없으면 nullptr 입니다.
+         * @brief 팩 종류의 코덱을 활성 레지스트리(`CompressionCodecRegistrySubsystem::getActive`)에서 찾습니다. 표에 없거나 레지스트리에 없으면 nullptr 입니다.
          * @details 엔진 코덱(LZ4 · Zstd · Zlib)은 레지스트리를 세우는 슬롯 공장이 함께 올린다 — 엔진 · 테스트 하네스가 같은 길이다. 코덱은 상태가 없어 여러 스레드가 같이 쓴다.
          */
         static ICompressionCodec* findCodec( PackCompressionKind packType );

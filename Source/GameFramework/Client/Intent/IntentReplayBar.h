@@ -20,7 +20,7 @@
 namespace sw
 {
     class IntentRewindSession;
-    class UISystem;
+    class UISubsystem;
     class Widget;
 
     /**
@@ -41,7 +41,7 @@ namespace sw
          * @param seekTicksPerFrame 되감는 동안 프레임마다 돌 틱 수(1 이상)
          * @return 문서를 열지 못했거나 필요한 위젯 · 인자가 없으면 false 이고 오류를 남깁니다(막대는 닫힌 채).
          */
-        [[nodiscard]] bool open( UISystem& ui, string_view documentPath, IntentRewindSession& session, float32 tickSeconds, uint32 seekTicksPerFrame );
+        [[nodiscard]] bool open( UISubsystem& ui, string_view documentPath, IntentRewindSession& session, float32 tickSeconds, uint32 seekTicksPerFrame );
         /** @brief 막대를 닫습니다. 열려 있지 않으면 아무 일도 없습니다. */
         void close();
         /**

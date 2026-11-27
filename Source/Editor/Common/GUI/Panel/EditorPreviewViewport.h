@@ -14,7 +14,7 @@
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Graphics/View/ScreenshotRequestQueue.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 
 namespace sw

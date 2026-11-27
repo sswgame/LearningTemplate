@@ -27,7 +27,7 @@ namespace sw
 
     /**
      * @brief 레이어의 집합입니다. 열거자는 `UILayer` 와 같은 이름이며 비트 번호가 `UILayer` 의 값입니다(`UILayerUtil::toMask`).
-     * @details 레이어 가시성 요청(`UISystem::addLayerHideRequest`)이 어느 레이어를 숨길지 데이터(포토 모드 속성 등)로 받을 때 씁니다.
+     * @details 레이어 가시성 요청(`UISubsystem::addLayerHideRequest`)이 어느 레이어를 숨길지 데이터(포토 모드 속성 등)로 받을 때 씁니다.
      *          엔진은 "층을 숨기는 기능" 만 주고, 어느 층을 숨길지는 게임 데이터가 정합니다(Godot `CanvasLayer.visible`, 언리얼 `AHUD::bShowHUD`, 유니티 `Canvas.enabled`).
      */
     ENUM( Flags )

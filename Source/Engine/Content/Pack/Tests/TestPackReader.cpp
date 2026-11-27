@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/TestFramework/TestFramework.h"
@@ -590,7 +590,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
     const PackTestFile file;
     PackReader         reader;
     SW_REQUIRE_TRUE( file.open( Util::makeValidImage(), reader ) );
-    AsyncFileIO io;
+    AsyncFileIOSubsystem io;
     SW_REQUIRE_TRUE( io.initialize( AsyncFileIOConfig{} ) );
 
     vector<uint8>   range;

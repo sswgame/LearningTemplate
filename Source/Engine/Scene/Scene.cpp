@@ -24,10 +24,10 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Object/GameObject/Subsystem/NetObjectTable.h"
+#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
@@ -105,7 +105,7 @@ namespace sw
             }
 
             /**
-             * @brief 중첩 프리팹 부품(`PrefabInstanceRegistry`)을 저장 방법으로 나눕니다.
+             * @brief 중첩 프리팹 부품(`PrefabInstanceRegistrySubsystem`)을 저장 방법으로 나눕니다.
              * @details 바깥 인스턴스가 로드할 때 다시 스폰하는 부품은 @p outUniqueRespawned 에 담고 적지 않는다. 바깥 인스턴스는 씬의 프리팹 엔티티이거나
              *          그 자신이 부품이다(부품은 다시 스폰되거나 자기 프리팹의 엔티티로 적히므로 어느 쪽이든 자기 부품을 다시 스폰한다). 인스턴스 밖으로 옮긴 부품과
              *          다시 스폰할 인스턴스가 없는 부품(연결을 끊은 인스턴스의 부품)은 @p outMapDetachedPrefab 에 원본 경로와 함께 담고, 그 프리팹의 인스턴스로 적는다.
@@ -115,7 +115,7 @@ namespace sw
             {
                 outUniqueRespawned.clear();
                 outMapDetachedPrefab.clear();
-                const PrefabInstanceRegistry& registry = objects.getSubsystem<PrefabInstanceRegistry>();
+                const PrefabInstanceRegistrySubsystem& registry = objects.getSubsystem<PrefabInstanceRegistrySubsystem>();
                 if ( registry.getNestedPartCount() == 0 )
                     return;
                 vector<GameObject*> listObject;
@@ -142,7 +142,7 @@ namespace sw
             static void collectInstancePartOverrides( const GameObjectManager& objects, PrefabCache& prefabs, const unordered_map<uint64, string>& mapInstancePrefab, const ObjectSavedIDMap& mapSavedID,
                                                       const unordered_map<uint64, uint64>& mapIDScope, unordered_map<uint64, vector<PrefabPartOverride>>& inoutMapPartOverride )
             {
-                if ( objects.getSubsystem<PrefabInstanceRegistry>().getNestedPartCount() == 0 )
+                if ( objects.getSubsystem<PrefabInstanceRegistrySubsystem>().getNestedPartCount() == 0 )
                     return;
                 vector<PrefabPartOverride>              listPartOverride;
                 unordered_map<uint64, ObjectSavedIDMap> mapScopedID; // 범위마다 한 번만 만든다
@@ -597,11 +597,11 @@ namespace sw
             if ( uniqueObjectID.insert( objectID ).second )
                 outListObjectID.push_back( objectID );
         }
-        if ( _objectManager->getSubsystem<PrefabInstanceRegistry>().getNestedPartCount() > 0 )
-            _objectManager->getSubsystem<PrefabInstanceRegistry>().collectAttachedPartsOf( uniqueObjectID, outListObjectID );
+        if ( _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>().getNestedPartCount() > 0 )
+            _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>().collectAttachedPartsOf( uniqueObjectID, outListObjectID );
 
         // 계층의 자손 — 부모와 함께 지워지는 것 전부다(플레이 중 붙인 것까지). 부모가 지워져도 남는 것, 세운 쪽이 다시 세우는 파생, 서버가 번호를 준 복제 스폰, 제 묶음이 따로 뜨는 것은 뺀다.
-        const NetObjectTable&          netObjects = _objectManager->getSubsystem<NetObjectTable>();
+        const NetObjectTableSubsystem& netObjects = _objectManager->getSubsystem<NetObjectTableSubsystem>();
         const SceneStreamingSubsystem& streaming  = _objectManager->getSubsystem<SceneStreamingSubsystem>();
         const SceneDataLayerSubsystem& dataLayers = _objectManager->getSubsystem<SceneDataLayerSubsystem>();
         const SceneSubLevelSubsystem&  subLevels  = _objectManager->getSubsystem<SceneSubLevelSubsystem>();
@@ -616,7 +616,7 @@ namespace sw
             {
                 const uint64 childID   = pChild->getObjectID();
                 const bool   bSeparate = pChild->isPendingDestroy() || pChild->isTransient() || pChild->isKeptWhenParentDestroyed() || streaming.isListedObject( childID ) ||
-                                       dataLayers.isListedObject( childID ) || subLevels.isListedObject( childID ) || ( netObjects.findID( *pChild ) & NetObjectTable::kSpawnedBit ) != 0;
+                                       dataLayers.isListedObject( childID ) || subLevels.isListedObject( childID ) || ( netObjects.findID( *pChild ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
                 if ( bSeparate == false && uniqueObjectID.insert( childID ).second )
                     outListObjectID.push_back( childID );
             }
@@ -696,7 +696,7 @@ namespace sw
         ObjectSaveOptions saveOptions{ SerializePurpose::Snapshot };
         saveOptions._pSavedIDMap = &_fileIDTable.getFileIDs();
 
-        const PrefabInstanceRegistry& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistry>();
+        const PrefabInstanceRegistrySubsystem& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
         outListNode.reserve( listGroup.size() );
         for ( const uint64 objectID : listGroup )
         {
@@ -918,7 +918,7 @@ namespace sw
             SceneInternal::spawnNestedInstances( *_services._pAssetManager, batch, listPrefabEntity );
         }
         // 떠 둔 부품의 기록을 다시 세운다 — 인스턴스가 사라진 부품은 제 엔티티로 남는다.
-        PrefabInstanceRegistry& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistry>();
+        PrefabInstanceRegistrySubsystem& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
         for ( const SceneDocument::SceneObjectNode& entity : listNode )
         {
             const GameObject* pOwner = entity._nestedOwnerFileID != 0 ? batch.findBySavedID( entity._nestedOwnerFileID ) : nullptr;
@@ -1207,7 +1207,7 @@ namespace sw
         vector<GameObject*> listObject;
         _objectManager->getAllGameObjects( SceneIterationKey{}, listObject );
         outMap.reserve( listObject.size() );
-        const PrefabInstanceRegistry& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistry>();
+        const PrefabInstanceRegistrySubsystem& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
         for ( const GameObject* pGo : listObject )
         {
             if ( pGo == nullptr )
@@ -1237,7 +1237,7 @@ namespace sw
             return 0;
         // 인스턴스가 다시 스폰하는 중첩 부품은 씬이 엔티티로 저장하지 않는다(`classifyNestedParts`) — 파일 id 를 줘도 다음 로드에 대상이 없다.
         // 프리팹 쪽에서 오브젝트가 씬 파일 밖으로 옮겨진 모양이라 참조를 만들 수 없게 막는다.
-        if ( _objectManager->getSubsystem<PrefabInstanceRegistry>().isAttachedNestedPart( pObject ) )
+        if ( _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>().isAttachedNestedPart( pObject ) )
             return 0;
         const uint64 knownFileID = _fileIDTable.findFileID( objectID );
         if ( knownFileID != 0 )

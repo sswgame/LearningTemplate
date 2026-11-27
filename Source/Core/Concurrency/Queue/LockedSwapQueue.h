@@ -39,14 +39,14 @@ namespace sw
             _listPending.push_back( std::move( item ) );
         }
         /**
-         * @brief 잠금 안에서 @p stamp( item ) 을 부르고 쌓은 뒤 그 반환값을 돌려줍니다.
+         * @brief 잠금 안에서 @p fill( item ) 을 부르고 쌓은 뒤 그 반환값을 돌려줍니다.
          * @details 순번처럼 큐 순서와 같아야 하는 값을 매길 때 쓴다 — 잠금 밖에서 매기면 두 스레드의 순번과 큐 순서가 엇갈린다.
          */
-        template <typename TStamp>
-        auto pushStamped( T&& item, TStamp&& stamp )
+        template <typename TFill>
+        auto pushFilled( T&& item, TFill&& fill )
         {
             ScopedLock<TLock> lock{ _lock };
-            auto              result = stamp( item );
+            auto              result = fill( item );
             _listPending.push_back( std::move( item ) );
             return result;
         }

@@ -8,7 +8,7 @@
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -17,8 +17,8 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
-#include "Engine/Physics/PhysicsSystem.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 
 namespace sw
@@ -263,7 +263,7 @@ namespace sw
     void WaterBodyComponent::onTick( TickContext& context )
     {
         SceneComponent::onTick( context );
-        if ( engine::getSubsystem<DeterministicRun>().getPolicy()._bFreezeEnvironmentTime == SW_FALSE ) // 결정적 사진은 바람 · 파도 시간을 0 에 멈춘다
+        if ( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFreezeEnvironmentTime == SW_FALSE ) // 결정적 사진은 바람 · 파도 시간을 0 에 멈춘다
             _waveTime += context.getDeltaTime().count();
         // 다시 만들기는 배치를 레지스트리에서 빼고 넣는 구조 변경이다. 틱 뒤로 미룬다(줄 선 것과 합치는 규칙은 `queueRebuild` 와 같다).
         if ( _bOriginDirty.exchange( false, std::memory_order_relaxed ) && _bRebuildQueued == false )
@@ -375,7 +375,7 @@ namespace sw
         _material.setVector( names._deepColor, _deepColor );
         _material.setVector( names._skyColor, _skyColor );
         // 파도 분산의 중력이다. CPU 수면 질의(WaterWaveMath)와 같은, 설정된 물리 중력 하나를 쓴다.
-        _material.setVector( names._waveParams, float4{ PhysicsSystem::getConfiguredGravityMagnitude(), 0.0f, 0.0f, 0.0f } );
+        _material.setVector( names._waveParams, float4{ PhysicsSubsystem::getConfiguredGravityMagnitude(), 0.0f, 0.0f, 0.0f } );
     }
 
     void WaterBodyComponent::queueRebuild( GameObjectManager& manager )
@@ -555,7 +555,7 @@ namespace sw
             return false;
         float4 arrWave[shaderslot::kGerstnerWaveCount];
         getWaveVectors( arrWave );
-        outHeight = baseHeight + WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSystem::getConfiguredGravityMagnitude(), arrWave );
+        outHeight = baseHeight + WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSubsystem::getConfiguredGravityMagnitude(), arrWave );
         return true;
     }
 
@@ -568,7 +568,7 @@ namespace sw
         getWaveVectors( arrWave );
         const float32 waveTime = time < 0.0f ? _waveTime : time;
         float2        origin{};
-        const float32 gravity = PhysicsSystem::getConfiguredGravityMagnitude();
+        const float32 gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
         (void)WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, waveTime, gravity, arrWave, 4u, &origin );
         outNormal = WaterWaveMath::computeNormal( origin, waveTime, gravity, arrWave );
         return true;

@@ -10,7 +10,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Graphics/RHI/RHIBackendRegistry.h"
+#include "Engine/Graphics/RHI/RHIBackendRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
@@ -354,7 +354,7 @@ namespace sw
         gv_rhiBackend = currentBackend;
         SW_LOG_INFO_ID( "RHI.InitializingRHIBackend", "Initializing RHI with backend: %#", getBackendTypeName( currentBackend ) );
 
-        _device = engine::getSubsystem<RHIBackendRegistry>().createDevice( currentBackend );
+        _device = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( currentBackend );
         if ( _device == nullptr )
         {
             SW_LOG_ERROR_ID( "RHI.FailedCreateRHIDevice", "Failed to create RHI Device!" );
@@ -387,7 +387,7 @@ namespace sw
             _device.reset();
         }
         // 디바이스가 모두 사라진 뒤에 MODULE DLL 을 내린다. 그래야 FreeLibrary 가 안전하다.
-        engine::getSubsystem<RHIBackendRegistry>().unloadModules();
+        engine::getSubsystem<RHIBackendRegistrySubsystem>().unloadModules();
     }
 
     bool RHI::recreateSurfaceForSwap( IRenderSurface* pSurface, const RHIBackend previousBackend, const RHIBackend nextBackend )
@@ -424,7 +424,7 @@ namespace sw
         }
 
         gv_rhiBackend = backend;
-        _device       = engine::getSubsystem<RHIBackendRegistry>().createDevice( backend );
+        _device       = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( backend );
         if ( _device == nullptr )
             return false;
 

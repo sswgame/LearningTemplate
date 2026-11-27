@@ -474,7 +474,7 @@ namespace sw
 
 namespace sw
 {
-    bool RigConstraintNodes::registerNodes( RigNodeRegistry& registry )
+    bool RigConstraintNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         return registry.registerNode( "CopyTransform", &RigConstraintNodesFactory::createCopyTransform ) &&
                registry.registerNode( "Position", &RigConstraintNodesFactory::createPosition ) &&

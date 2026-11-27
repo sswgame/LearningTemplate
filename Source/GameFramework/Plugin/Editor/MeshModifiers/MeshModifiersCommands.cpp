@@ -9,7 +9,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelManager.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.h"
 

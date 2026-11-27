@@ -9,9 +9,9 @@
 #include "DevTools/Profiling/ProfilerTraceExport.h"
 #include "DevTools/Profiling/Tracy/TracyProfilerBackend.h"
 
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -35,7 +35,7 @@ namespace sw
      * @details 에디터의 멀티 프로세스 재생이 서버 · 클라이언트마다 경로를 주고 Stop 뒤에 합친다(`EditorNetPlaySession`).
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_traceSaveOnExit, "", "종료할 때 최근 프레임의 타임라인을 이 경로에 트레이스로 저장 (비면 끄기)" );
-    /** @brief `-gv_assetLoadReport=1` — 엔진을 끌 때 에셋 로드 표(종류별 · 가장 느린 로드, `AssetLoadProfiler::report`)를 로그에 남깁니다. */
+    /** @brief `-gv_assetLoadReport=1` — 엔진을 끌 때 에셋 로드 표(종류별 · 가장 느린 로드, `AssetLoadProfilerSubsystem::report`)를 로그에 남깁니다. */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_assetLoadReport, 0, "엔진 종료 때 에셋 로드 표를 로그로 (1=켜기)" );
 
     ProfilerLaunchSubsystem::ProfilerLaunchSubsystem()
@@ -49,7 +49,7 @@ namespace sw
         if ( gv_tracy )
             (void)TracyProfilerBackend::start( gv_tracyMemory );
         if ( gv_traceSaveOnExit.get().empty() == false )
-            ProfilerTraceExport::startExitCapture( engine::getSubsystem<FrameProfiler>(), gv_traceSaveOnExit.getPath() );
+            ProfilerTraceExport::startExitCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSaveOnExit.getPath() );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -58,8 +58,8 @@ namespace sw
         // 서비스 · 프로파일러가 아직 있다(기동 단계가 서비스보다 먼저 내려간다). 외부 출력은 프로세스 끝까지 켜져 있다 — 여기서는 요약 줄만 남긴다.
         TracyProfilerBackend::logSummary();
         if ( gv_traceSaveOnExit.get().empty() == false )
-            ProfilerTraceExport::finishExitCapture( engine::getSubsystem<FrameProfiler>(), gv_traceSaveOnExit.getPath(), getProcessName() );
-        const AssetLoadProfiler* const pAssetLoadProfiler = gv_assetLoadReport != 0 ? engine::findSubsystem<AssetLoadProfiler>() : nullptr;
+            ProfilerTraceExport::finishExitCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSaveOnExit.getPath(), getProcessName() );
+        const AssetLoadProfilerSubsystem* const pAssetLoadProfiler = gv_assetLoadReport != 0 ? engine::findSubsystem<AssetLoadProfilerSubsystem>() : nullptr;
         if ( pAssetLoadProfiler != nullptr )
             pAssetLoadProfiler->report( "session" );
     }
@@ -73,7 +73,7 @@ namespace sw
     {
         if ( _frameBeginNanos == 0 )
             return;
-        ProfilerTraceExport::updateSlowFrameCapture( engine::getSubsystem<FrameProfiler>(), gv_traceSlowTickMs, _frameBeginNanos, static_cast<uint64>( MonotonicClock::nowNanoseconds() ),
+        ProfilerTraceExport::updateSlowFrameCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSlowTickMs, _frameBeginNanos, static_cast<uint64>( MonotonicClock::nowNanoseconds() ),
                                                      getProcessName() );
     }
 

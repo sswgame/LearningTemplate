@@ -72,7 +72,7 @@ namespace sw
     enum class SubsystemModuleVisibility : uint8
     {
         ScopeOnly,   ///< 제 범위(와 그 아래 범위)의 조회에만 보인다(기본)
-        HostModules, ///< 호스트 모듈(에디터)의 서브시스템 범위에도 보인다 — 게임 모듈은 찾지 못한다(`ModuleRegistrationHost::getHostModuleLocator`)
+        HostModules, ///< 호스트 모듈(에디터)의 서브시스템 범위에도 보인다 — 게임 모듈은 찾지 못한다(`ModuleRegistrationHostSubsystem::getHostModuleLocator`)
     };
 
     /** @brief 형식 @p T 가 선언한 노출입니다(`T::kModuleVisibility`). 선언하지 않았으면 `ScopeOnly` 다. */

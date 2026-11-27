@@ -117,7 +117,7 @@ namespace sw
         void requestViewOverride( const CameraViewOverride& view );
         bool isViewOverridden() const { return _bViewOverride; }
         /**
-         * @brief 포토 모드를 켭니다. 게임 시간을 멈추고(`GameTimeScale::addPauseRequest`), UI 레이어를 숨기고(`_photoHiddenUILayers` 속성이 정한 레이어에 `IUILayerVisibility::addLayerHideRequest`),
+         * @brief 포토 모드를 켭니다. 게임 시간을 멈추고(`GameTimeScaleSubsystem::addPauseRequest`), UI 레이어를 숨기고(`_photoHiddenUILayers` 속성이 정한 레이어에 `IUILayerVisibility::addLayerHideRequest`),
          *        지금 포즈에서 시작하는 자유 카메라를 디렉터 포즈 위에 덮습니다.
          * @details 디렉터 상태(프리셋, 블렌드, 덮어쓴 시점)는 건드리지 않고 마지막 쓰기만 바꾼다. 그래서 끌 때 되돌릴 것은 정지 요청과 UI 숨김 요청뿐이다.
          *          카메라 컴포넌트는 UI 를 모르고, 이 디렉터가 레이어 숨김 창구(`IUILayerVisibility`)에 "이 레이어를 숨겨 달라" 는 요청만 건다 — 어느 레이어인지는 게임 데이터(속성)가 정한다.

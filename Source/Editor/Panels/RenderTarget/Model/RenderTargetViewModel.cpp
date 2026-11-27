@@ -85,19 +85,19 @@ namespace sw::editor
             outState._listTarget = _listTarget;
             outState._listSerial = _listSerial;
         }
-        outState._selectedName                  = _selectedName;
-        outState._viewSettings                  = _viewSettings;
-        outState._pLiveTextureID                = _pPreviewTextureID;
-        outState._pSnapshotTextureID            = _pSnapshotTextureID;
-        outState._snapshotDepthRange            = _snapshotDepthRange;
-        outState._probedPixel                   = _probedPixel;
-        outState._probedTexel                   = _probedTexel;
-        outState._mip                           = _mip;
-        const RenderDebugRegistry* const pDebug = editor::findSubsystem<RenderDebugRegistry>();
-        outState._frameDebugger                 = pDebug != nullptr ? pDebug->getFrameDebugger() : FrameDebuggerSettings{};
-        outState._bHasSnapshot                  = hasSnapshot() ? SW_TRUE : SW_FALSE;
-        outState._bAutoRefresh                  = _bAutoRefresh;
-        outState._bProbedPixel                  = _bProbedPixel;
+        outState._selectedName                           = _selectedName;
+        outState._viewSettings                           = _viewSettings;
+        outState._pLiveTextureID                         = _pPreviewTextureID;
+        outState._pSnapshotTextureID                     = _pSnapshotTextureID;
+        outState._snapshotDepthRange                     = _snapshotDepthRange;
+        outState._probedPixel                            = _probedPixel;
+        outState._probedTexel                            = _probedTexel;
+        outState._mip                                    = _mip;
+        const RenderDebugRegistrySubsystem* const pDebug = editor::findSubsystem<RenderDebugRegistrySubsystem>();
+        outState._frameDebugger                          = pDebug != nullptr ? pDebug->getFrameDebugger() : FrameDebuggerSettings{};
+        outState._bHasSnapshot                           = hasSnapshot() ? SW_TRUE : SW_FALSE;
+        outState._bAutoRefresh                           = _bAutoRefresh;
+        outState._bProbedPixel                           = _bProbedPixel;
     }
 
     void RenderTargetViewModel::shutdown()
@@ -144,7 +144,7 @@ namespace sw::editor
 
     void RenderTargetViewModel::setStopAfterPass( const string& passName )
     {
-        RenderDebugRegistry* const pDebug = editor::findSubsystem<RenderDebugRegistry>();
+        RenderDebugRegistrySubsystem* const pDebug = editor::findSubsystem<RenderDebugRegistrySubsystem>();
         if ( pDebug == nullptr )
             return;
         FrameDebuggerSettings settings{};
@@ -218,7 +218,7 @@ namespace sw::editor
     void RenderTargetViewModel::refreshTargetsIfStale()
     {
         // 엔진 서비스는 에디터 로케이터로 받는다. `EngineServices.h` 는 Engine/App/Test 전용이다.
-        RenderTargetRegistry& registry = editor::getSubsystem<RenderTargetRegistry>();
+        RenderTargetRegistrySubsystem& registry = editor::getSubsystem<RenderTargetRegistrySubsystem>();
 
         const uint64 generation = registry.getGeneration();
         if ( generation == _lastGeneration && _listTarget.empty() == false )
@@ -332,9 +332,9 @@ namespace sw::editor
 
     void RenderTargetViewModel::syncSnapshot()
     {
-        RenderTargetRegistry&   registry           = editor::getSubsystem<RenderTargetRegistry>();
-        const RenderTargetInfo* pSelected          = findByName( _listTarget, _selectedName );
-        const bool              bTargetNotReadable = pSelected == nullptr || RenderTargetReadback::isDecodableFormat( pSelected->_format, pSelected->_bDepth != SW_FALSE ) == false;
+        RenderTargetRegistrySubsystem& registry           = editor::getSubsystem<RenderTargetRegistrySubsystem>();
+        const RenderTargetInfo*        pSelected          = findByName( _listTarget, _selectedName );
+        const bool                     bTargetNotReadable = pSelected == nullptr || RenderTargetReadback::isDecodableFormat( pSelected->_format, pSelected->_bDepth != SW_FALSE ) == false;
         if ( bTargetNotReadable )
             return;
 

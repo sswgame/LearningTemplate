@@ -11,7 +11,7 @@
 
 namespace sw
 {
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
 
     /**
      * @struct GPUTimingRow
@@ -26,8 +26,8 @@ namespace sw
         float64 _milliseconds{ 0 }; ///< 마지막으로 접힌 프레임의 GPU 시간
 
         /** @brief @p profiler 의 GPU 구간을 시간이 큰 순서로 모읍니다. 계측이 꺼져 있으면(타임스탬프를 쓰지 않는다) 모두 0 이다. */
-        [[nodiscard]] static vector<GPUTimingRow> collect( const FrameProfiler& profiler );
+        [[nodiscard]] static vector<GPUTimingRow> collect( const FrameProfilerSubsystem& profiler );
         /** @brief 패스 @p passName(앞머리 없이)의 지난 프레임 GPU 시간입니다. 그 구간이 없으면 false 입니다. */
-        [[nodiscard]] static bool findMilliseconds( const FrameProfiler& profiler, string_view passName, float64& outMilliseconds );
+        [[nodiscard]] static bool findMilliseconds( const FrameProfilerSubsystem& profiler, string_view passName, float64& outMilliseconds );
     };
 } // namespace sw

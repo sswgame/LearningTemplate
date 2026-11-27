@@ -261,7 +261,7 @@ namespace sw
         struct MorphEntry
         {
             const Mesh* _pMesh{ nullptr };     ///< 이번 `update` 에서 본 메시(그 호출 동안만 따라간다 — 쓸기가 못 본 항목을 지운다)
-            uint64      _seenStamp{ 0 };       ///< 이 메시를 마지막으로 본 `update` 의 번호
+            uint64      _seenUpdate{ 0 };      ///< 이 메시를 마지막으로 본 `update` 의 번호
             uint32      _base{ kInvalidBase }; ///< 구간 시작. 못 들어갔으면 kInvalidBase
             uint32      _count{ 0 };
             uint32      _slot{ kInvalidBase }; ///< 칸 번호(`_listPoolMorph` 의 자리). 레스트 노멀의 w 가 이 번호 + 1 이다
@@ -271,7 +271,7 @@ namespace sw
         struct SkinSource
         {
             const Mesh* _pMesh{ nullptr };         ///< 이번 update 에서 본 대표 메시(그 호출 동안만 유효합니다)
-            uint64      _seenStamp{ 0 };           ///< 이 원본을 마지막으로 본 `update` 의 번호
+            uint64      _seenUpdate{ 0 };          ///< 이 원본을 마지막으로 본 `update` 의 번호
             uint32      _refCount{ 0 };            ///< 이번 update 에서 이 원본을 쓰는 스킨 메시 수
             uint32      _restBase{ kInvalidBase }; ///< 레스트 구간 시작(레스트 버퍼의 정점). 못 들어갔으면 kInvalidBase
             uint32      _restCount{ 0 };           ///< 레스트 구간 길이 = 그릴 정점 수(LOD 0 + 낮은 단계)
@@ -307,13 +307,13 @@ namespace sw
         /** @brief 목록의 메시를 이번 갱신 번호로 표시하고, 처음 보는 내용 토큰을 `_listScratchAdded` 에 모읍니다. @return 무엇이든 바뀌었으면 true 입니다. */
         bool markListedMorphMeshes( const vector<Mesh*>& listMorphMesh );
         /** @brief 이번 목록에 없는 메시의 구간과 칸을 돌려줍니다. @return 하나라도 지웠으면 true 입니다. */
-        bool sweepUnlistedMorphMeshes( uint64 retireStamp );
+        bool sweepUnlistedMorphMeshes( uint64 retireFenceValue );
         /** @brief 들어온 메시에 구간과 칸을 주고 레스트를 올립니다. @return 자리가 모자라면 false 입니다(호출자가 다시 채웁니다). */
         [[nodiscard]] bool placeAddedMorphMeshes( IRHIDevice* pDevice );
         /** @brief 모프 구간을 더 큰 새 레스트 버퍼로 다시 채웁니다. 살아 있는 모프 메시를 앞에서부터 다시 잇습니다. */
         void repackMorph( IRHIDevice* pDevice );
-        /** @brief 메시의 모프 구간과 칸을 돌려줍니다(구간은 `retireStamp` 뒤에 다시 나갑니다). */
-        void releaseMorphEntry( MorphEntry& inoutEntry, uint64 retireStamp );
+        /** @brief 메시의 모프 구간과 칸을 돌려줍니다(구간은 `retireFenceValue` 뒤에 다시 나갑니다). */
+        void releaseMorphEntry( MorphEntry& inoutEntry, uint64 retireFenceValue );
         /** @brief 메시의 레스트 정점을 칸 번호를 실어 `_listScratchRest` 에 덧붙입니다. */
         void appendRestVertices( const Mesh& mesh, uint32 slot );
 
@@ -374,7 +374,7 @@ namespace sw
         uint32         _skinBoneCount{ 0 };
         uint32         _skinSourceVertexCount{ 0 };
         uint32         _skinFrameValueCount{ 0 };                ///< 인스턴스 프레임 값(머리 + 모프 가중치)의 합(팔레트 뒤에 float4 로 싣는다)
-        uint64         _updateCount{ 0 };                        ///< update 를 부른 수 — 이번 목록에서 본 메시 · 원본의 표시(`_seenStamp`)다
+        uint64         _updateCount{ 0 };                        ///< update 를 부른 수 — 이번 목록에서 본 메시 · 원본의 표시(`_seenUpdate`)다
         RHIFence       _gpuFence;                                ///< 돌려받은 구간의 대기 키(펜스 값)를 내고 GPU 가 끝낸 값을 안다
         uint32         _skinParity{ 0 };                         ///< 이번 프레임에 스키닝이 쓰는 벌(0 앞 · 1 뒤, `advanceSkinHistory` 가 바꾼다)
         uint8          _bSkinLayoutChanged{ SW_TRUE };           ///< 지난 `advanceSkinHistory` 뒤에 스킨 결과 배치가 바뀌었다

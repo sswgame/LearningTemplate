@@ -44,7 +44,7 @@ namespace sw
         PROPERTY( Required )
         map<string, ModuleRebuildVariant> _mapVariant;
 
-        /** @brief 판마다 글이 비지 않았고 머리가 빌드 트리 `generated/` 아래 상대 경로인지 봅니다(`ConfigManager::readConfig` 가 부른다). */
+        /** @brief 판마다 글이 비지 않았고 머리가 빌드 트리 `generated/` 아래 상대 경로인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         [[nodiscard]] expected<void> validate() const;
         /** @brief 이름이 @p variantName 인 판입니다. 없으면 까닭입니다. */
         [[nodiscard]] expected<ModuleRebuildVariant> find( string_view variantName ) const;

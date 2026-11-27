@@ -6,7 +6,7 @@
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/array.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/ContentFileSource.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
@@ -533,17 +533,17 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle PackReader::readFileAsync( AsyncFileIO& io, uint64 pathHash, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle PackReader::readFileAsync( AsyncFileIOSubsystem& io, uint64 pathHash, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
         return readPlannedAsync( io, pathHash, 0, kToEntryEnd, priority, onComplete );
     }
 
-    AsyncReadHandle PackReader::readRangeAsync( AsyncFileIO& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle PackReader::readRangeAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
         return readPlannedAsync( io, pathHash, offset, size, priority, onComplete );
     }
 
-    AsyncReadHandle PackReader::readPlannedAsync( AsyncFileIO& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle PackReader::readPlannedAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
         PackReadPlan         plan{};
         AsyncFileHandle      file;
@@ -562,7 +562,7 @@ namespace sw
             if ( result.isSucceeded() )
                 bSuccess = decodeStoredBytes( plan, file.getPath(), result._bytes, bytes );
             else if ( result._status != AsyncIOStatus::Canceled )
-                SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", file.getPath(), AsyncFileIO::getStatusName( result._status ), plan._storedOffset );
+                SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", file.getPath(), AsyncFileIOSubsystem::getStatusName( result._status ), plan._storedOffset );
             if ( onComplete.isBound() )
                 onComplete( bSuccess, bytes );
         } ) );

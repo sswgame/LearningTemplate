@@ -99,7 +99,7 @@ namespace sw
          * @return 체인이 끝났으면 프로세스 종료 코드, 아니면 `kEngineFrameRunning` 입니다(입력이 없어도 `kEngineFrameRunning`).
          */
         [[nodiscard]] EngineFrameExit onFrameEnd( const EngineFrameContext& context );
-        /** @brief 씬 틱 뒤 — `<Screenshot>` 이 요청한 경로를 이번 프레임의 패킷에 맡깁니다(`ScreenshotRequestQueue::putForNextPacket`, 앞 것이 남았으면 다음 프레임). */
+        /** @brief 씬 틱 뒤 — `<Screenshot>` 이 요청한 경로를 이번 프레임의 패킷에 맡깁니다(`ScreenshotRequestQueueSubsystem::putForNextPacket`, 앞 것이 남았으면 다음 프레임). */
         void onAfterSceneTick( const EngineFrameContext& context );
         /**
          * @brief 창이 닫혀 루프가 끝났습니다. 지금 단계를 그 결과로 끝맺고, 돌릴 단계가 남았으면 실패로 봅니다(`CloseWindow` 는 마지막 단계에만 둔다).

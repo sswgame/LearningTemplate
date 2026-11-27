@@ -9,7 +9,7 @@
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Tests/AnimationTestUtil.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 
@@ -22,13 +22,13 @@ namespace
     {
     public:
         explicit ScopedFinishAssetJobs( bool bFinish )
-            : _previous{ engine::getSubsystem<DeterministicRun>().getPolicy() }
+            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
             DeterministicRunPolicy policy     = _previous;
             policy._bFinishAssetJobsEachFrame = bFinish ? SW_TRUE : SW_FALSE;
-            engine::getSubsystem<DeterministicRun>().setPolicy( policy );
+            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
-        ~ScopedFinishAssetJobs() { engine::getSubsystem<DeterministicRun>().setPolicy( _previous ); }
+        ~ScopedFinishAssetJobs() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
         ScopedFinishAssetJobs( const ScopedFinishAssetJobs& )            = delete;
         ScopedFinishAssetJobs& operator=( const ScopedFinishAssetJobs& ) = delete;
 

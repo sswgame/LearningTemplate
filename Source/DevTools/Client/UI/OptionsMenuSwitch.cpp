@@ -5,7 +5,7 @@
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Menu/OptionsMenuScreen.h"
 #include "Engine/UI/Screen/UIScreenSwitch.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 
 namespace sw
 {
@@ -21,7 +21,7 @@ namespace sw
         struct OptionsMenuSwitchInternal
         {
             /** @brief 화면 스위치: `gv_uiOptionsMenu` 를 따라 옵션 메뉴를 열고 닫습니다. 열 수 없으면(설정 서비스 없음) 스위치를 내려 프레임마다 다시 시도하지 않는다. */
-            static UIScreenHandle syncSwitch( UISystem& uiSystem, UIScreenHandle current )
+            static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
             {
                 UIScreen* const pCurrent = uiSystem.findScreen( current );
                 const bool      bOpen    = pCurrent != nullptr;

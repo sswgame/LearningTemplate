@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -76,13 +76,13 @@ namespace
     struct ScopedActiveRegistry
     {
 
-        CompressionCodecRegistry* _pPrevious;
-        explicit ScopedActiveRegistry( CompressionCodecRegistry* pRegistry )
-            : _pPrevious{ CompressionCodecRegistry::getActive() }
+        CompressionCodecRegistrySubsystem* _pPrevious;
+        explicit ScopedActiveRegistry( CompressionCodecRegistrySubsystem* pRegistry )
+            : _pPrevious{ CompressionCodecRegistrySubsystem::getActive() }
         {
-            CompressionCodecRegistry::setActive( pRegistry );
+            CompressionCodecRegistrySubsystem::setActive( pRegistry );
         }
-        ~ScopedActiveRegistry() { CompressionCodecRegistry::setActive( _pPrevious ); }
+        ~ScopedActiveRegistry() { CompressionCodecRegistrySubsystem::setActive( _pPrevious ); }
 
         ScopedActiveRegistry( const ScopedActiveRegistry& )            = delete;
         ScopedActiveRegistry& operator=( const ScopedActiveRegistry& ) = delete;
@@ -98,9 +98,9 @@ namespace
 
 SW_TEST_CASE( NetCompressionTest, EnvelopeRoundTripsAndKeepsRawWhenNotSmaller )
 {
-    CompressionCodecRegistry registry;
-    const vector<uint8>      repeatedBytes( 4000, 0x41 );
-    vector<uint8>            envelopeBytes;
+    CompressionCodecRegistrySubsystem registry;
+    const vector<uint8>               repeatedBytes( 4000, 0x41 );
+    vector<uint8>                     envelopeBytes;
     SW_REQUIRE_TRUE( NetCompressionConfig::compressEnvelope( makeRLESettings(), repeatedBytes.data(), 4000, envelopeBytes, &registry ) );
     SW_EXPECT_TRUE( envelopeBytes.size() < 200 );
     SW_EXPECT_EQUAL( static_cast<int32>( CompressionCodecKind::RLE ), static_cast<int32>( envelopeBytes[0] ) );
@@ -125,11 +125,11 @@ SW_TEST_CASE( NetCompressionTest, EnvelopeRoundTripsAndKeepsRawWhenNotSmaller )
 
 SW_TEST_CASE( NetCompressionTest, BombAndUnknownCodecAreRejectedBeforeInflating )
 {
-    CompressionCodecRegistry  registry;
-    int32                     decompressCount = 0;
-    unique_ptr<CountingCodec> codec           = make_unique<CountingCodec>();
-    codec->_pDecompressCount                  = &decompressCount;
-    const Subscription codecSubscription      = registry.registerCodec( std::move( codec ) );
+    CompressionCodecRegistrySubsystem registry;
+    int32                             decompressCount = 0;
+    unique_ptr<CountingCodec>         codec           = make_unique<CountingCodec>();
+    codec->_pDecompressCount                          = &decompressCount;
+    const Subscription codecSubscription              = registry.registerCodec( std::move( codec ) );
     vector<uint8>      restoredBytes;
 
     // 바르면 푼다 — 코덱이 한 번 불린다. [Custom][varuint 4][4 바이트]
@@ -163,9 +163,9 @@ SW_TEST_CASE( NetCompressionTest, BombAndUnknownCodecAreRejectedBeforeInflating 
 
 SW_TEST_CASE( NetCompressionTest, StreamEndpointInflatesCompressedFrames )
 {
-    CompressionCodecRegistry registry;
-    ScopedActiveRegistry     scopedRegistry( &registry );
-    const vector<uint8>      messageBytes( 4000, 0x5A );
+    CompressionCodecRegistrySubsystem registry;
+    ScopedActiveRegistry              scopedRegistry( &registry );
+    const vector<uint8>               messageBytes( 4000, 0x5A );
 
     StreamEndpointConfig clientSettings;
     clientSettings._compression = makeRLESettings();

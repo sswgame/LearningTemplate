@@ -23,7 +23,7 @@
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Automation/AutomationRuntime.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
@@ -236,7 +236,7 @@ namespace sw
                         return false;
                     }
                 }
-                const expected<PackConfig> packConfig = ConfigManager::readConfig( PackConfig::kConfigFile );
+                const expected<PackConfig> packConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
                 if ( packConfig.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %# (%#)", packConfig.error().message(), packConfig.error().detail() );
@@ -351,9 +351,9 @@ namespace sw
                 // 쿠킹 시작에 한 번 — 언리얼 파일 DDC 가 시작할 때 오래 안 쓴 항목을 지우는 자리다. 지운 수는 DDC.EntriesEvicted 로그가 남긴다.
                 DerivedDataCache::evictAllBuckets();
                 // 앞 쿠킹이 남긴 내용 해시를 싣는다 — 도장이 같은 입력은 읽지 않는다. 캐시라 못 읽어도 빈 채로 계속한다(다음 저장이 새로 쓴다).
-                const LocalContentHashCacheScope         hashCacheScope{ LocalContentHashCacheUse::LoadAndSave };
-                [[maybe_unused]] const ContentHashCache& hashCache         = engine::getSubsystem<ContentHashCache>();
-                [[maybe_unused]] const uint64            hashedBytesBefore = hashCache.getHashedByteCount(); // 로그로만 쓴다(Shipping 은 빠진다)
+                const LocalContentHashCacheScope                  hashCacheScope{ LocalContentHashCacheUse::LoadAndSave };
+                [[maybe_unused]] const ContentHashCacheSubsystem& hashCache         = engine::getSubsystem<ContentHashCacheSubsystem>();
+                [[maybe_unused]] const uint64                     hashedBytesBefore = hashCache.getHashedByteCount(); // 로그로만 쓴다(Shipping 은 빠진다)
                 // 입력 맵 묶음은 게임 시작의 검사와 같은 길로 먼저 본다 — 겹친 묶음은 배포본이 뜨지 않으므로 구울 까닭이 없다. 쿠킹 세션 밖이다(출력의 입력이 아니다).
                 if ( InputMapBundle::validatePack( engine::getSubsystem<GameConfig>()._packRoot.get() ) == false )
                 {
@@ -366,7 +366,7 @@ namespace sw
                 PackCookParams packParams;
                 if ( bCooksPacks )
                 {
-                    expected<PackConfig> readConfig = ConfigManager::readConfig( PackConfig::kConfigFile );
+                    expected<PackConfig> readConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
                     if ( readConfig.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %# (%#)", readConfig.error().message(), readConfig.error().detail() );

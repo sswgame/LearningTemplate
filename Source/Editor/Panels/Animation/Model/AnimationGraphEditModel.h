@@ -53,7 +53,7 @@ namespace sw::editor
         /** @brief 애니메이션 그래프 문서를 @p path 에 씁니다. 실패하면 커맨드가 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool saveGraph( AssetWriter& writer, const AnimationGraphAsset& graph, string_view path );
 
-        // 포즈 노드 종류 표(`AnimationPoseNodeRegistry` — 엔진 서비스)를 읽는 창구다. 패널 뷰는 서비스를 찾지 않는다(EditorLayers.toml).
+        // 포즈 노드 종류 표(`AnimationPoseNodeRegistrySubsystem` — 엔진 서비스)를 읽는 창구다. 패널 뷰는 서비스를 찾지 않는다(EditorLayers.toml).
         /** @brief 등록된 포즈 노드 종류 이름들입니다. 게임 · 플러그인이 더할 수 있어 메뉴를 열 때마다 다시 읽는다. */
         [[nodiscard]] static vector<hashed_string> getPoseNodeTypeNames();
         /** @brief 종류 @p typeName 의 기본 정의를 @p outDef 에 채웁니다. 모르는 종류면 표가 오류를 남기고 false 입니다. */

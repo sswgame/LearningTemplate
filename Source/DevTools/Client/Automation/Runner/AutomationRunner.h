@@ -48,9 +48,9 @@ namespace sw
         string                     _clockHolderName;               ///< 시계를 붙잡은 조건의 이름(로그)
         string                     _waitingFor;                    ///< 지금 붙잡은 단계가 기다리는 것(`holdUntilReady` 의 까닭). 놓이면 비운다
         float64                    _exitDeadlineSeconds;           ///< `ExpectExitWithin` 이 정한 벽시계 시한입니다(단조 시계 초). 0 이면 기다리지 않습니다.
-        int32                      _expectedExitCode;              ///< `ExpectExitWithin exitCode` — 엔진이 끝낼 때 요청했어야 할 종료 코드입니다(`QuitRequest`, 창 닫기는 0)
+        int32                      _expectedExitCode;              ///< `ExpectExitWithin exitCode` — 엔진이 끝낼 때 요청했어야 할 종료 코드입니다(`QuitRequestSubsystem`, 창 닫기는 0)
         float64                    _wallStartSeconds;              ///< 시나리오를 읽기 시작한 단조 시계 초(벽시계 감시의 기준)
-        const BusyTimeAccumulator* _pCompileBusy;                  ///< 셰이더 공급자의 바쁜 시간(`ShaderCache::getCompileBusyTimeAccumulator`: 셰이더 로드 · PSO 생성). 그 시간은 벽시계 시한에 세지 않는다. 셰이더 캐시가 없는 호스트는 nullptr
+        const BusyTimeAccumulator* _pCompileBusy;                  ///< 셰이더 공급자의 바쁜 시간(`ShaderCacheSubsystem::getCompileBusyTimeAccumulator`: 셰이더 로드 · PSO 생성). 그 시간은 벽시계 시한에 세지 않는다. 셰이더 캐시가 없는 호스트는 nullptr
         int64                      _compileBusyAtStartNanoseconds; ///< 시작 때 `_pCompileBusy` 의 값
         float64                    _wallEndSeconds;                ///< 끝맺은 단조 시계 초(끝나기 전에는 0)
         float64                    _lastFrameEndSeconds;           ///< 앞 프레임의 `onFrameEnd` 가 닿은 단조 시계 초(프레임 시간을 더하는 기준 — 처음엔 `_wallStartSeconds`)
@@ -338,7 +338,7 @@ namespace sw
         void recordTimelineFrame( size_t stepIndexBefore );
         /**
          * @brief `<AdvanceSimulation>` 진행 구간(@p frameCount 프레임)이 시작하는 프레임에 한 번 부릅니다 — 그 단계의 실행부는 여기 한 곳이다.
-         * @details 엔진의 그리지 않는 진행 줄(`SimulationOnlyFrameCounter`)에 그 프레임 수를 고정 프레임 시간으로 맡긴다 — 시뮬레이션 결과는 같고 렌더만 건너뛴다.
+         * @details 엔진의 그리지 않는 진행 줄(`SimulationOnlyFrameCounterSubsystem`)에 그 프레임 수를 고정 프레임 시간으로 맡긴다 — 시뮬레이션 결과는 같고 렌더만 건너뛴다.
          *          마지막 `AutomationGoldenPolicy::_advanceDrawnFrames` 프레임은 맡기지 않고 그린다(구간이 그보다 짧으면 모두 그린다). `render="true"` 진행은 구간이 없어 여기 오지 않는다.
          *          맡기지 못하면(줄이 거절) 시나리오 실패다. 실행기는 그대로 그 프레임 수를 흘린다.
          */
@@ -371,7 +371,7 @@ namespace sw
         /** @brief 쥔 쓰기 입구 게이트를 놓습니다. 쥐지 않았으면 아무것도 하지 않습니다. */
         void releaseWriteFilter();
         /**
-         * @brief 시작 전 기다리는 동안 게임 시간을 멈춥니다(`GameTimeScale` 정지 요청). 시작 · 끝 · 소멸이 구독(`_startPause`)을 풉니다.
+         * @brief 시작 전 기다리는 동안 게임 시간을 멈춥니다(`GameTimeScaleSubsystem` 정지 요청). 시작 · 끝 · 소멸이 구독(`_startPause`)을 풉니다.
          * @details 시작 조건(씬 플레이 · 차단 조건 · 앞 단계의 백그라운드 작업)을 기다리는 프레임 수는 로드 속도 · 백엔드 · 체인의 앞 단계에 달린다. 그동안 게임이 돌면
          *          물리 · 애니메이션이 그 수만큼 앞서 같은 시나리오가 혼자와 체인에서 다른 상태로 시작했다(boat 가 dx11 체인에서만 다른 사진). 언리얼 기능 테스트도
          *          월드 시간은 BeginPlay 뒤 테스트가 시작될 때부터 센다.

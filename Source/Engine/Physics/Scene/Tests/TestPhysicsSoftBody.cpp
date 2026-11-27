@@ -10,7 +10,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 
 using namespace sw;
 
@@ -26,7 +26,7 @@ namespace
 
         static unique_ptr<IPhysicsScene3D> createScene()
         {
-            const PhysicsSystem& system = engine::getSubsystem<PhysicsSystem>();
+            const PhysicsSubsystem& system = engine::getSubsystem<PhysicsSubsystem>();
             return system.createScene3D( system.getSettings() );
         }
 

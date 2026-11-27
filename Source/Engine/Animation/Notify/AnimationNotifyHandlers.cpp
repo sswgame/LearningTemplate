@@ -12,7 +12,7 @@
 #include "Engine/Character/Hit/CharacterHit.h"
 #include "Engine/Character/Hit/MeleeHitWindow.h"
 #include "Engine/Environment/Foliage/FoliageComponent.h"
-#include "Engine/Environment/Surface/SurfaceFootprintSystem.h"
+#include "Engine/Environment/Surface/SurfaceFootprintSubsystem.h"
 #include "Engine/Environment/Surface/SurfaceKind.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Object/Component/Component.h"
@@ -26,7 +26,7 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/VFX/VFXEffectPool.h"
+#include "Engine/VFX/VFXEffectPoolSubsystem.h"
 
 namespace sw
 {
@@ -74,8 +74,8 @@ namespace sw
             class PlaySoundHandler final : public IAnimationNotifyHandler
             {
             public:
-                vector_reference<const AnimationNotifyParamDef> getParams() const override { return vector_reference<const AnimationNotifyParamDef>{ kArrParam }; }
-                void                                            onNotify( AnimationNotifyContext& context ) const override
+                vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
+                void                                             onNotify( AnimationNotifyContext& context ) const override
                 {
                     static const hashed_string s_sound( "sound" );
                     static const hashed_string s_socket( "socket" );
@@ -88,7 +88,7 @@ namespace sw
                 }
 
             private:
-                static constexpr AnimationNotifyParamDef kArrParam[] = {
+                static constexpr AnimationNotifyParamDesc kArrParam[] = {
                     { "sound", AnimationNotifyParamKind::Text,  true},
                     {"socket", AnimationNotifyParamKind::Name, false},
                 };
@@ -98,8 +98,8 @@ namespace sw
             class SpawnPrefabHandler final : public IAnimationNotifyHandler
             {
             public:
-                vector_reference<const AnimationNotifyParamDef> getParams() const override { return vector_reference<const AnimationNotifyParamDef>{ kArrParam }; }
-                void                                            onNotify( AnimationNotifyContext& context ) const override
+                vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
+                void                                             onNotify( AnimationNotifyContext& context ) const override
                 {
                     static const hashed_string s_prefab( "prefab" );
                     static const hashed_string s_socket( "socket" );
@@ -132,7 +132,7 @@ namespace sw
                 }
 
             private:
-                static constexpr AnimationNotifyParamDef kArrParam[] = {
+                static constexpr AnimationNotifyParamDesc kArrParam[] = {
                     {"prefab",   AnimationNotifyParamKind::Text,  true},
                     {"socket",   AnimationNotifyParamKind::Name, false},
                     {"offset", AnimationNotifyParamKind::Vector, false},
@@ -142,16 +142,16 @@ namespace sw
 
             /**
              * @class FootstepHandler
-             * @brief 발 소켓 아래를 공통 표면 질의(`SurfaceSample` — 종류 · 땅의 젖음)로 읽어 씬의 발걸음 반응(`SurfaceFootprintSystem`)에 알립니다.
+             * @brief 발 소켓 아래를 공통 표면 질의(`SurfaceSample` — 종류 · 땅의 젖음)로 읽어 씬의 발걸음 반응(`SurfaceFootprintSubsystem`)에 알립니다.
              * @details 소리 · 튀는 효과 · 발자국 · 젖은 자국은 모두 밟은 표면의 반응 데이터다(`SurfaceKindDef::_step` · `_wetStep`) — 알림은 발 소켓과 광선 길이만 적는다.
-             *          효과는 고른 반응의 `_effect` 를 씬의 효과 풀(`VFXEffectPool`)로 발 자리에서 튼다.
+             *          효과는 고른 반응의 `_effect` 를 씬의 효과 풀(`VFXEffectPoolSubsystem`)로 발 자리에서 튼다.
              *          높이장 · 충돌은 고치지 않습니다.
              */
             class FootstepHandler final : public IAnimationNotifyHandler
             {
             public:
-                vector_reference<const AnimationNotifyParamDef> getParams() const override { return vector_reference<const AnimationNotifyParamDef>{ kArrParam }; }
-                void                                            onNotify( AnimationNotifyContext& context ) const override
+                vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
+                void                                             onNotify( AnimationNotifyContext& context ) const override
                 {
                     static const hashed_string s_socket( "socket" );
                     static const hashed_string s_distance( "distance" );
@@ -173,15 +173,15 @@ namespace sw
                     // 발자국 방향은 몸의 앞(루트의 +Z)이다 — 발 뼈의 축은 리그마다 다르다.
                     float4x4 root;
                     (void)context._component.findSocketWorldTransform( hashed_string{}, root ); // 빈 이름은 루트 변환을 담고 false 다(선언 설명)
-                    const SurfaceStepResponse* pStep = pManager->getSubsystem<SurfaceFootprintSystem>().addFootstep( sample, OrientationUtil::computeYawFromWorld( root ), context._owner.getObjectID() );
+                    const SurfaceStepResponse* pStep = pManager->getSubsystem<SurfaceFootprintSubsystem>().addFootstep( sample, OrientationUtil::computeYawFromWorld( root ), context._owner.getObjectID() );
                     // 튀는 효과는 이 층(표면과 VFX 를 함께 본다)이 튼다 — 표면 층은 VFX 를 include 하지 않는다. 효과마다 동시에 트는 수는 표의 데이터다.
                     if ( pStep != nullptr && pStep->_effect.isSet() )
-                        (void)pManager->getSubsystem<VFXEffectPool>().play( hashed_string( pStep->_effect.get() ), sample._point, pTable->_stepEffectPoolSize );
+                        (void)pManager->getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( pStep->_effect.get() ), sample._point, pTable->_stepEffectPoolSize );
                     record( context, sample._pKind->_name, sample._point, sample._objectID, AnimationNotifyPhase::Instant );
                 }
 
             private:
-                static constexpr AnimationNotifyParamDef kArrParam[] = {
+                static constexpr AnimationNotifyParamDesc kArrParam[] = {
                     { "socket", AnimationNotifyParamKind::Name, true },
                     { "distance", AnimationNotifyParamKind::Float, false, 0.5f },
                 };
@@ -195,10 +195,10 @@ namespace sw
             class HitWindowHandler final : public IAnimationNotifyHandler
             {
             public:
-                vector_reference<const AnimationNotifyParamDef> getParams() const override { return vector_reference<const AnimationNotifyParamDef>{ kArrParam }; }
-                bool                                            supportsState() const override { return true; }
-                bool                                            usesBonesForHitDetection() const override { return true; }
-                void                                            onNotify( AnimationNotifyContext& context ) const override
+                vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
+                bool                                             supportsState() const override { return true; }
+                bool                                             usesBonesForHitDetection() const override { return true; }
+                void                                             onNotify( AnimationNotifyContext& context ) const override
                 {
                     // 길이 없는 판정이면 현재 칼날 하나만 측정한다(지난 칼날이 없다).
                     AnimationNotifyStateData data{};
@@ -277,7 +277,7 @@ namespace sw
                     }
                 }
 
-                static constexpr AnimationNotifyParamDef kArrParam[] = {
+                static constexpr AnimationNotifyParamDesc kArrParam[] = {
                     { "socketA", AnimationNotifyParamKind::Name, true },
                     { "socketB", AnimationNotifyParamKind::Name, true },
                     { "radius", AnimationNotifyParamKind::Float, false },
@@ -292,8 +292,8 @@ namespace sw
             class CameraShakeHandler final : public IAnimationNotifyHandler
             {
             public:
-                vector_reference<const AnimationNotifyParamDef> getParams() const override { return vector_reference<const AnimationNotifyParamDef>{ kArrParam }; }
-                void                                            onNotify( AnimationNotifyContext& context ) const override
+                vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
+                void                                             onNotify( AnimationNotifyContext& context ) const override
                 {
                     static const hashed_string s_amplitude( "amplitude" );
                     static const hashed_string s_duration( "duration" );
@@ -314,7 +314,7 @@ namespace sw
                 }
 
             private:
-                static constexpr AnimationNotifyParamDef kArrParam[] = {
+                static constexpr AnimationNotifyParamDesc kArrParam[] = {
                     { "amplitude", AnimationNotifyParamKind::Float, false, 0.1f },
                     { "duration", AnimationNotifyParamKind::Float, false, 0.3f },
                     { "frequency", AnimationNotifyParamKind::Float, false, 30.0f },
@@ -327,11 +327,11 @@ namespace sw
             class AbilityEventHandler final : public IAnimationNotifyHandler
             {
             public:
-                vector_reference<const AnimationNotifyParamDef> getParams() const override { return vector_reference<const AnimationNotifyParamDef>{ kArrParam }; }
-                bool                                            supportsState() const override { return true; }
-                void                                            onNotify( AnimationNotifyContext& context ) const override { deliver( context, AnimationNotifyPhase::Instant ); }
-                void                                            onNotifyBegin( AnimationNotifyContext& context ) const override { deliver( context, AnimationNotifyPhase::Begin ); }
-                void                                            onNotifyEnd( AnimationNotifyContext& context ) const override { deliver( context, AnimationNotifyPhase::End ); }
+                vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
+                bool                                             supportsState() const override { return true; }
+                void                                             onNotify( AnimationNotifyContext& context ) const override { deliver( context, AnimationNotifyPhase::Instant ); }
+                void                                             onNotifyBegin( AnimationNotifyContext& context ) const override { deliver( context, AnimationNotifyPhase::Begin ); }
+                void                                             onNotifyEnd( AnimationNotifyContext& context ) const override { deliver( context, AnimationNotifyPhase::End ); }
 
             private:
                 static void deliver( AnimationNotifyContext& context, AnimationNotifyPhase phase )
@@ -346,7 +346,7 @@ namespace sw
                     GameObjectEvents::broadcast( context._owner, &GameObjectEvents::_animationNotify, info );
                 }
 
-                static constexpr AnimationNotifyParamDef kArrParam[] = {
+                static constexpr AnimationNotifyParamDesc kArrParam[] = {
                     { "event", AnimationNotifyParamKind::Name, true },
                 };
             };
@@ -358,9 +358,9 @@ namespace sw
             class MotionWarpHandler final : public IAnimationNotifyHandler
             {
             public:
-                vector_reference<const AnimationNotifyParamDef> getParams() const override { return vector_reference<const AnimationNotifyParamDef>{ kArrParam }; }
-                bool                                            supportsState() const override { return true; }
-                void                                            onNotifyBegin( AnimationNotifyContext& context ) const override
+                vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
+                bool                                             supportsState() const override { return true; }
+                void                                             onNotifyBegin( AnimationNotifyContext& context ) const override
                 {
                     static const hashed_string s_target( "target" );
                     static const hashed_string s_translation( "translation" );
@@ -388,7 +388,7 @@ namespace sw
                 }
 
             private:
-                static constexpr AnimationNotifyParamDef kArrParam[] = {
+                static constexpr AnimationNotifyParamDesc kArrParam[] = {
                     { "target", AnimationNotifyParamKind::Name, true },
                     { "translation", AnimationNotifyParamKind::Bool, false, 0.0f, true },
                     { "rotation", AnimationNotifyParamKind::Bool, false, 0.0f, true },
@@ -401,7 +401,7 @@ namespace sw
 
 namespace sw
 {
-    bool AnimationNotifyHandlerRegistry::registerBuiltInHandlers( AnimationNotifyHandlerRegistry& registry )
+    bool AnimationNotifyHandlerRegistrySubsystem::registerBuiltInHandlers( AnimationNotifyHandlerRegistrySubsystem& registry )
     {
         return registry.registerHandler( hashed_string( "PlaySound" ), make_unique<AnimationNotifyHandlersInternal::PlaySoundHandler>() ) &&
                registry.registerHandler( hashed_string( "SpawnPrefab" ), make_unique<AnimationNotifyHandlersInternal::SpawnPrefabHandler>() ) &&

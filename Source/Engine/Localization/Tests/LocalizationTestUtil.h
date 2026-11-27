@@ -16,7 +16,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Localization/LocalizationDocuments.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -138,7 +138,7 @@ namespace sw::test
         }
 
         /** @brief 엔진 문화권 표를 읽은 매니저를 준비합니다. */
-        [[nodiscard]] static bool loadEngineCultures( LocalizationManager& localization ) { return localization.loadCultureTable( AssetID{ kCultureTable } ); }
+        [[nodiscard]] static bool loadEngineCultures( LocalizationSubsystem& localization ) { return localization.loadCultureTable( AssetID{ kCultureTable } ); }
 
     private:
         template <typename TTable>

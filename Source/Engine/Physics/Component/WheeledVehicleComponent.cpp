@@ -7,8 +7,8 @@
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/PhysicsPoseStore.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -31,17 +31,17 @@ namespace sw
         , _engineMaxRpm{ 6000.0f }
         , _drive{ WheelDrive::Rear }
         , _pInputPage{ nullptr }
-        , _inputSlot{ PhysicsPoseStore::kInvalidSlot }
+        , _inputSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
         , _state{}
         , _vehicle{}
         , _vehicleChassis{}
     {
-        _inputSlot = engine::getSubsystem<PhysicsPoseStore>().getCommandStore<VehicleDriverInput>().allocateSlot( this, _pInputPage );
+        _inputSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<VehicleDriverInput>().allocateSlot( this, _pInputPage );
     }
 
     WheeledVehicleComponent::~WheeledVehicleComponent()
     {
-        engine::getSubsystem<PhysicsPoseStore>().getCommandStore<VehicleDriverInput>().freeSlot( _inputSlot );
+        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<VehicleDriverInput>().freeSlot( _inputSlot );
     }
 
     template <typename TFunction>
@@ -111,7 +111,7 @@ namespace sw
 
     void WheeledVehicleComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         if ( isSimulated() == false )
         {
             releasePhysics( physics );
@@ -147,13 +147,13 @@ namespace sw
 
     void WheeledVehicleComponent::onPhysicsFrameEnd( const FixedStepContext& context )
     {
-        ScenePhysics&          physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         const IPhysicsScene3D* pScene  = physics.findScene3D();
         if ( pScene != nullptr && _vehicle.isValid() )
             (void)pScene->getVehicleState( _vehicle, _state );
     }
 
-    void WheeledVehicleComponent::releasePhysics( ScenePhysics& physics )
+    void WheeledVehicleComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         if ( _vehicle.isValid() )
         {

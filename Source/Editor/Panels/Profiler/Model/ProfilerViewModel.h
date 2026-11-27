@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
     class IRHIDevice;
     class MemoryProfiler;
 } // namespace sw
@@ -66,7 +66,7 @@ namespace sw::editor
         ProfilerViewModel();
 
         /** @brief 에디터의 프레임 프로파일러입니다(필수 서비스 — 없으면 멈춘다). */
-        [[nodiscard]] static FrameProfiler& getFrameProfiler();
+        [[nodiscard]] static FrameProfilerSubsystem& getFrameProfiler();
         /** @brief 메모리 프로파일러입니다. 이 빌드에 없으면 nullptr 입니다. */
         [[nodiscard]] static MemoryProfiler* findMemoryProfiler();
         /** @brief 에디터가 그리는 RHI 장치의 메모리 추적 값을 @p outState 에 채웁니다(벡터는 재사용한다). 장치가 아직 없으면 false 입니다. */

@@ -4,7 +4,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -98,7 +98,7 @@ SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )
  */
 SW_TEST_CASE( GameSettingsTest, CookRequiredDataPathsMatchTheKindRegistry )
 {
-    const sw::expected<sw::PackConfig> loadedConfig = sw::ConfigManager::readConfig( sw::PackConfig::kConfigFile );
+    const sw::expected<sw::PackConfig> loadedConfig = sw::ConfigSubsystem::readConfig( sw::PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     const sw::PackConfig& config = *loadedConfig;
     SW_REQUIRE_TRUE( config._cookRules._listRequiredData.empty() == false );

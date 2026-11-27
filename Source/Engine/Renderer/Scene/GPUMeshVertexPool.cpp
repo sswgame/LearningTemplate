@@ -123,12 +123,12 @@ namespace sw
 
         // 돌려받은 구간의 키는 펜스 값이다 — 이번에 나간 메시를 읽던 앞 프레임은 모두 이 펜스 앞에 냈다. GPU 가 그 값을 끝냈다고 알린 구간만 다시 나간다.
         ++_updateCount;
-        const uint64 retireStamp = _gpuFence.signal( *pDevice );
+        const uint64 retireFenceValue = _gpuFence.signal( *pDevice );
         _allocator.retireDeferred( _gpuFence.getCompletedValue() );
         _indexAllocator.retireDeferred( _gpuFence.getCompletedValue() );
 
         const bool bMarkedChange = markListedMeshes( listMesh );
-        const bool bChanged      = sweepUnlistedMeshes( retireStamp ) || bMarkedChange;
+        const bool bChanged      = sweepUnlistedMeshes( retireFenceValue ) || bMarkedChange;
         if ( _mapEntry.empty() )
         {
             // 풀을 끄거나(gv_vertexPool=false) 씬이 비었다 — 버퍼를 놓는다. 배치는 자기 정점 · 인덱스 버퍼로 돌아간다.
@@ -148,15 +148,15 @@ namespace sw
         return true;
     }
 
-    void GPUMeshVertexPool::retireEntry( Entry& inoutEntry, uint64 retireStamp )
+    void GPUMeshVertexPool::retireEntry( Entry& inoutEntry, uint64 retireFenceValue )
     {
         if ( inoutEntry._base == kInvalidBase )
             return;
         // 살아 있는 구간은 겹치지 않으므로 지금 풀의 시작 정점 하나가 구간 하나다. 옛 풀(다시 꾸린 앞)을 채우는 복사는 새 풀 복사의 원본이라 남긴다.
         (void)VectorUtil::removeIf( _listPendingCopy, [this, &inoutEntry]( const PendingCopy& copy )
         { return copy._destination == _vertexBuffer._buffer && copy._base == inoutEntry._base; } );
-        _allocator.freeDeferred( inoutEntry._base, inoutEntry._count, retireStamp );
-        _indexAllocator.freeDeferred( inoutEntry._indexBase, inoutEntry._indexCount, retireStamp );
+        _allocator.freeDeferred( inoutEntry._base, inoutEntry._count, retireFenceValue );
+        _indexAllocator.freeDeferred( inoutEntry._indexBase, inoutEntry._indexCount, retireFenceValue );
         _liveVertexCount -= inoutEntry._count;
         inoutEntry._base      = kInvalidBase;
         inoutEntry._indexBase = kInvalidBase;
@@ -184,28 +184,28 @@ namespace sw
                 continue;
             }
             Entry& entry = it->second;
-            if ( entry._seenStamp == _updateCount )
+            if ( entry._seenUpdate == _updateCount )
                 continue; // 같은 메시가 목록에 또 있다(배치 여럿)
-            entry._seenStamp = _updateCount;
-            entry._pMesh     = pMesh;
+            entry._seenUpdate = _updateCount;
+            entry._pMesh      = pMesh;
             if ( entry._base == kInvalidBase )
                 _listScratchRetry.push_back( contentID ); // 예산 때문에 못 들어간 메시
         }
         return bChanged;
     }
 
-    bool GPUMeshVertexPool::sweepUnlistedMeshes( uint64 retireStamp )
+    bool GPUMeshVertexPool::sweepUnlistedMeshes( uint64 retireFenceValue )
     {
         // 2) 쓸기: 이번 목록에 없는 메시의 구간을 돌려준다. 메시는 따라가지 않는다(이미 지워졌을 수 있다).
         _listScratchRemoved.clear();
         for ( const auto& [contentID, entry] : _mapEntry )
         {
-            if ( entry._seenStamp != _updateCount )
+            if ( entry._seenUpdate != _updateCount )
                 _listScratchRemoved.push_back( contentID );
         }
         for ( const IdentityToken& contentID : _listScratchRemoved )
         {
-            retireEntry( _mapEntry.find( contentID )->second, retireStamp );
+            retireEntry( _mapEntry.find( contentID )->second, retireFenceValue );
             _mapEntry.erase( contentID );
         }
         return _listScratchRemoved.empty() == false;

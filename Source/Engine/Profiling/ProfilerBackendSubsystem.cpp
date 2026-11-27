@@ -10,7 +10,7 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfilerBackend.h"
 
 namespace sw
@@ -41,7 +41,7 @@ namespace sw
 
     span<const utf8* const> ProfilerBackendSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { FrameProfiler::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { FrameProfilerSubsystem::kSubsystemName };
         return kArrDependency;
     }
 } // namespace sw
@@ -49,7 +49,7 @@ namespace sw
 namespace sw
 {
     // 외부 프로파일러 출력을 엔진 범위가 사라진 뒤에 내린다. 프레임 프로파일러보다 먼저 내려간다(켜는 쪽 `ProfilerBackend::startBackend` 가 그것을 켰다).
-    SW_ENGINE_SUBSYSTEM( ProfilerBackendSubsystem, Process, Shared, ( FrameProfiler ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( ProfilerBackendSubsystem, Process, Shared, ( FrameProfilerSubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         (void)scope.emplaceSubsystem<ProfilerBackendSubsystem>();

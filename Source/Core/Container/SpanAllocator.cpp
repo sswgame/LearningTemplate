@@ -89,7 +89,7 @@ namespace sw
             _allocatedCount -= count;
     }
 
-    void SpanAllocator::freeDeferred( uint32 offset, uint32 count, uint64 stamp )
+    void SpanAllocator::freeDeferred( uint32 offset, uint32 count, uint64 fenceValue )
     {
         if ( count == 0 )
             return;
@@ -101,18 +101,18 @@ namespace sw
         }
         _listDeferredSpan.push_back( DeferredSpan{
             Span{ offset, count },
-            stamp
+            fenceValue
         } );
     }
 
-    void SpanAllocator::retireDeferred( uint64 stamp )
+    void SpanAllocator::retireDeferred( uint64 fenceValue )
     {
         // 순서를 지키며 앞으로 당긴다 — 남는 것은 그대로 대기열에 둔다.
         size_t keepCount = 0;
         for ( size_t index = 0; index < _listDeferredSpan.size(); ++index )
         {
             const DeferredSpan deferred = _listDeferredSpan[index];
-            if ( deferred._stamp <= stamp )
+            if ( deferred._stamp <= fenceValue )
             {
                 free( deferred._span._offset, deferred._span._count );
                 continue;

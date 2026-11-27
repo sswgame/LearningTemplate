@@ -5,23 +5,23 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Diagnostics/ScopedTimer.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetFormat.h"
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/AssetStreamingQueue.h"
+#include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Asset/PreloadSet.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetWriteAccess.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputManager.h"
@@ -30,7 +30,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/ISceneRenderBinding.h"
 #include "Engine/Scene/Scene.h"
@@ -437,7 +437,7 @@ namespace sw
 
     void SceneManager::updateScenePreload()
     {
-        AssetStreamingQueue* const pQueue = engine::findSubsystem<AssetStreamingQueue>();
+        AssetStreamingQueueSubsystem* const pQueue = engine::findSubsystem<AssetStreamingQueueSubsystem>();
         if ( _pAheadPreload != nullptr )
         {
             if ( pQueue != nullptr )
@@ -833,7 +833,7 @@ namespace sw
     bool SceneManager::processPendingSceneRegistration()
     {
         // 결정적 실행은 한 프레임에 모두 부른다 — 시나리오의 첫 프레임이 벽시계 아닌 값에 달리지 않게(언리얼 FlushAsyncLoading 자리).
-        const bool bAllAtOnce = gv_sceneRegisterComponentsPerFrame <= 0 || engine::getSubsystem<DeterministicRun>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
+        const bool bAllAtOnce = gv_sceneRegisterComponentsPerFrame <= 0 || engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
         // 어차피 버릴 결과(다른 경로가 대기 · 타입 표가 바뀜)는 훅을 부르지 않는다 — 내릴 모듈의 훅을 돌리지 않는다.
         const bool bTypeTableChanged = _services._pTypeRegistry != nullptr && _asyncLoad->_typeTableGeneration != _services._pTypeRegistry->getGeneration();
         Scene*     pScene{ nullptr };
@@ -1165,8 +1165,8 @@ namespace sw
                     ComponentStateCodec::restoreObject( *carried._pTarget, carried._componentStateBytes );
             }
             // 중첩 프리팹 부품 표시도 같은 id 로 옮긴다 — 없으면 들어온 씬을 저장할 때 부품이 따로 엔티티로 적혀 다음 로드에서 두 벌이 된다.
-            const PrefabInstanceRegistry& sourceParts = pSource->getSubsystem<PrefabInstanceRegistry>();
-            PrefabInstanceRegistry&       targetParts = pTarget->getSubsystem<PrefabInstanceRegistry>();
+            const PrefabInstanceRegistrySubsystem& sourceParts = pSource->getSubsystem<PrefabInstanceRegistrySubsystem>();
+            PrefabInstanceRegistrySubsystem&       targetParts = pTarget->getSubsystem<PrefabInstanceRegistrySubsystem>();
             for ( const CarriedObject& carried : listCarried )
             {
                 const PrefabNestedPart* pPart = ( carried._pTarget != nullptr ) ? sourceParts.findNestedPart( carried._identity._objectID ) : nullptr;
@@ -1196,7 +1196,7 @@ namespace sw
         // 미리보기 씬은 만드는 쪽(가상 서버 하니스)이 자기 링크를 올린다.
         GameObjectManager* const pNewManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         if ( _netLink.isComplete() && pNewManager != nullptr )
-            (void)pNewManager->getSubsystem<SceneNetLink>().bind( _netLink, SceneNetLink::computeSceneID( pScene->getSourcePath() ) );
+            (void)pNewManager->getSubsystem<SceneNetLinkSubsystem>().bind( _netLink, SceneNetLinkSubsystem::computeSceneID( pScene->getSourcePath() ) );
         const bool bBeginIncomingPlay = _bWorldPlaying && pScene != nullptr && pScene->getObjectManager() != nullptr;
         if ( bBeginIncomingPlay )
             pScene->getObjectManager()->beginPlay();
@@ -1208,9 +1208,9 @@ namespace sw
         GameObjectManager* const pActive = findActiveObjectManager();
         if ( pActive == nullptr )
             return;
-        SceneNetLink& link = pActive->getSubsystem<SceneNetLink>();
+        SceneNetLinkSubsystem& link = pActive->getSubsystem<SceneNetLinkSubsystem>();
         if ( value.isComplete() )
-            (void)link.bind( value, SceneNetLink::computeSceneID( _pActiveScene->getSourcePath() ) );
+            (void)link.bind( value, SceneNetLinkSubsystem::computeSceneID( _pActiveScene->getSourcePath() ) );
         else
             link.unbind();
     }
@@ -1275,8 +1275,8 @@ namespace sw
     {
         // 오디오 · 물리는 그쪽이 `getSubsystemDependents` 로 씬 매니저를 자기 뒤에 둔다(씬은 기능 이름을 모른다).
         // 엔진 기본 에셋: 초기화가 씬 서브시스템 묶음(`SceneEngineSubsystems::makeFromBoundEngine`)에 그 표를 담는다.
-        static constexpr const utf8* kArrDependency[] = { AssetStreamingQueue::kSubsystemName, AsyncFileIO::kSubsystemName, InputManager::kSubsystemName,
-                                                          AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName, TaskManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { AssetStreamingQueueSubsystem::kSubsystemName, AsyncFileIOSubsystem::kSubsystemName, InputManager::kSubsystemName,
+                                                          AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
         return kArrDependency;
     }
 } // namespace sw

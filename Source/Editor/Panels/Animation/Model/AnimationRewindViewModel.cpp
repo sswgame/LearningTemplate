@@ -12,7 +12,7 @@
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -34,7 +34,7 @@ namespace sw::editor
             [[nodiscard]] static AnimationRewindRecorder* findActiveRewind()
             {
                 Scene* pScene = editor::getActiveScene();
-                return pScene != nullptr && pScene->getObjectManager() != nullptr ? AnimationRewindRecorder::find( pScene->getObjectManager()->getSubsystem<AnimationSystem>() ) : nullptr;
+                return pScene != nullptr && pScene->getObjectManager() != nullptr ? AnimationRewindRecorder::find( pScene->getObjectManager()->getSubsystem<AnimationSubsystem>() ) : nullptr;
             }
 
             /** @brief 고른 오브젝트의 스켈레탈 유닛 트랙입니다(없으면 nullptr). */

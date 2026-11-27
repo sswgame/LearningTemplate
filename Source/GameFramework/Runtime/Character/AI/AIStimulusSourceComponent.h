@@ -1,6 +1,6 @@
 /**
  * @file AIStimulusSourceComponent.h
- * @brief AI 감각에 닿는 자극 원천입니다. 등록하면 팀 · 자극 종류로 나눈 씬 공간 색인(`SceneSpatialGrid` 층)에 오르고, 감각(`AIPerception::sense` 씬 판)이 그 색인을 직접 묻습니다.
+ * @brief AI 감각에 닿는 자극 원천입니다. 등록하면 팀 · 자극 종류로 나눈 씬 공간 색인(`SceneSpatialGridSubsystem` 층)에 오르고, 감각(`AIPerception::sense` 씬 판)이 그 색인을 직접 묻습니다.
  */
 #pragma once
 #include "Core/Container/SlotHandle.h"
@@ -23,7 +23,7 @@ namespace sw
     /**
      * @class AIStimulusSourceComponent
      * @brief 언리얼 `UAIPerceptionStimuliSourceComponent` 에 해당합니다. 게임이 후보 목록을 골라 넘기지 않고, 원천이 등록 · 해제할 때만 색인에 오르내립니다.
-     * @details 자리는 색인이 월드 변경 번호로 따라간다(`SceneSpatialGrid` — 원천은 틱하지 않는다). 감각은 자기 팀이 아닌 층만 묻는다.
+     * @details 자리는 색인이 월드 변경 번호로 따라간다(`SceneSpatialGridSubsystem` — 원천은 틱하지 않는다). 감각은 자기 팀이 아닌 층만 묻는다.
      *          소리는 `reportNoise` 가 반경을 걸고 `clearNoise` 가 거둔다(틱 안이면 색인 고치기를 틱 뒤로 미룬다).
      */
     REFLECT( Category = "AI", DisplayName = "AI Stimulus Source", Tooltip = "Registers this object in the AI perception index (by team and stimulus kind) so AI senses find it without a candidate list" )

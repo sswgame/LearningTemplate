@@ -4,7 +4,7 @@
  *        (`IPhysicsScene3D`, `IPhysicsScene2D`).
  * @details 엔진 코드는 이 인터페이스들만 본다. 구현(Jolt, Box2D)은 백엔드 폴더(`Physics/Jolt`, `Physics/Box2D`) 안에 있고, 라이브러리 헤더는 거기서만
  *          include 한다. 백엔드를 바꾸려면 이 인터페이스를 구현한 씬 하나를 만들고 `PhysicsBackend` 를 정의하는 .cpp 를 그 백엔드 것으로 바꾼다
- *          (`PhysicsSystem` 은 백엔드 이름을 모른다 — `NavMeshBackend` 와 같은 모양).
+ *          (`PhysicsSubsystem` 은 백엔드 이름을 모른다 — `NavMeshBackend` 와 같은 모양).
  *          Godot 의 PhysicsServer3D 에 해당한다.
  *
  *          역할 나눔. 씬 하나가 역할을 함께 구현하지만, 한 역할만 쓰는 코드는 그 역할의 인터페이스만 받는다(따로 받는 곳이 없는 관절은 이 인터페이스에 둔다). 언리얼 Chaos 가 월드(`FPhysScene`),
@@ -19,10 +19,10 @@
  *          | 바퀴 차(3D 만) | `IPhysicsVehicleScene` | 바퀴 차 컴포넌트 |
  *          | 소프트 바디(3D 만) | `IPhysicsSoftBodyScene` | 천 컴포넌트 |
  *          | 부력(3D 만) | `IPhysicsBuoyancyScene` | 부력 부피 컴포넌트 |
- *          | 월드 · 관절 | `IPhysicsScene` | `ScenePhysics`(스텝, 이벤트), 디버그 그리기, 관절 컴포넌트, 래그돌 빌더 |
+ *          | 월드 · 관절 | `IPhysicsScene` | `ScenePhysicsSubsystem`(스텝, 이벤트), 디버그 그리기, 관절 컴포넌트, 래그돌 빌더 |
  *
  *          스레드. 씬 하나는 한 스레드(게임 스레드)에서 다룬다. `step` 안에서만 백엔드가 작업을 나눠 돌린다. step 중에 다른 스레드가 바디를
- *          만들거나 지우면 안 된다. 스텝 밖에서 워커가 질의만 함께 할 때는 `ScenePhysics::openReadScope` 의 질의 창을 쓰고, 닫아 받은 증표(`WorkerReadFence`)가 스텝을 연다.
+ *          만들거나 지우면 안 된다. 스텝 밖에서 워커가 질의만 함께 할 때는 `ScenePhysicsSubsystem::openReadScope` 의 질의 창을 쓰고, 닫아 받은 증표(`WorkerReadFence`)가 스텝을 연다.
  *
  *          핸들. 무효 핸들이나 지워진 핸들을 받은 함수는 아무것도 하지 않고 false, 0, 기본값을 반환한다(세대가 다르면 지워진 핸들이다).
  *
@@ -138,7 +138,7 @@ namespace sw
     /**
      * @struct PhysicsBackend
      * @brief 쓰는 물리 백엔드를 고르는 곳입니다. 3D 는 Jolt(`Physics/Jolt/JoltPhysicsBackend.cpp`), 2D 는 Box2D(`Physics/Box2D/Box2DPhysicsScene.cpp`)가 정의합니다.
-     * @details `PhysicsSystem` 만 부른다. 바꾸려면 이 선언을 정의하는 .cpp 를 바꾼다 — 언리얼이 Chaos 를 `FPhysicsInterface` 뒤에, Godot 가 서버를 `PhysicsServer3D` 뒤에 두는 자리.
+     * @details `PhysicsSubsystem` 만 부른다. 바꾸려면 이 선언을 정의하는 .cpp 를 바꾼다 — 언리얼이 Chaos 를 `FPhysicsInterface` 뒤에, Godot 가 서버를 `PhysicsServer3D` 뒤에 두는 자리.
      */
     struct SW_API PhysicsBackend
     {

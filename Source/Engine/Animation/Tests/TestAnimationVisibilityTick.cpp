@@ -6,7 +6,7 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationLOD.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -134,7 +134,7 @@ namespace AnimationVisibilityTickTestInternal
         return skeleton;
     }
 
-    /** @brief 유닛 하나를 프레임 하나 돌립니다(`AnimationSystem::evaluate` 가 유닛마다 하는 순서 — 시작 · 다섯 단계 · 끝). */
+    /** @brief 유닛 하나를 프레임 하나 돌립니다(`AnimationSubsystem::evaluate` 가 유닛마다 하는 순서 — 시작 · 다섯 단계 · 끝). */
     void runFrame( SkeletalMeshComponent& mesh, float32 deltaSeconds, uint64 frameIndex )
     {
         if ( mesh.beginAnimationFrame( deltaSeconds, frameIndex ) == false )

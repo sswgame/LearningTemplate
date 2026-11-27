@@ -1,6 +1,6 @@
 /**
  * @file UIInputRouter.h
- * @brief 입력을 UI 이벤트로 보내는 쪽입니다. 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식을 가집니다(`UISystem` 의 값 멤버).
+ * @brief 입력을 UI 이벤트로 보내는 쪽입니다. 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식을 가집니다(`UISubsystem` 의 값 멤버).
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -49,8 +49,8 @@ namespace sw
 {
     /**
      * @class UIInputRouter
-     * @brief 입력 라우팅 규칙입니다(CommonUI 의 `UCommonUIActionRouter` 에 해당). 화면 스택은 갖지 않고, 부르는 쪽(`UISystem`)이 활성 화면과 화면 목록을 넘깁니다.
-     * @details 프레임 순서는 `UISystem::processInput` 이 정한다(장치 갱신, 입력 방식, 포인터, 액션, 키보드 포커스).
+     * @brief 입력 라우팅 규칙입니다(CommonUI 의 `UCommonUIActionRouter` 에 해당). 화면 스택은 갖지 않고, 부르는 쪽(`UISubsystem`)이 활성 화면과 화면 목록을 넘깁니다.
+     * @details 프레임 순서는 `UISubsystem::processInput` 이 정한다(장치 갱신, 입력 방식, 포인터, 액션, 키보드 포커스).
      *          UI 가 사용한 액션의 물리 입력은 뗄 때까지 소비된 입력이다. 텍스트 입력 위젯이 포커스를 가지면 키보드 포커스 `UI` 를 잡고, 그동안 UI 액션은 Back 과 Tab 만 받는다.
      *          글자 콜백을 자기 주소로 등록하므로 옮기거나 복사하지 않는다.
      */
@@ -73,7 +73,7 @@ namespace sw
         /** @brief 이번 프레임의 소비 기록과 UI 액션 맵을 갱신하고 프레임 시간을 기억합니다(액션 이벤트에 싣습니다). */
         void update( float32 deltaSeconds );
         /**
-         * @brief 이번 프레임의 탐색 입력이 포커스를 옮기지 않게 합니다 — 입력 방식이 탐색으로 바뀌며 기본 포커스를 잡은 프레임(`UISystem::setInputMode`).
+         * @brief 이번 프레임의 탐색 입력이 포커스를 옮기지 않게 합니다 — 입력 방식이 탐색으로 바뀌며 기본 포커스를 잡은 프레임(`UISubsystem::setInputMode`).
          * @details 첫 탐색 입력은 기본 포커스를 보이는 데만 쓴다(`handleNavigation` 규칙). 방식 전환이 먼저 포커스를 잡으면 같은 프레임의 그 입력이 한 칸 더 옮겼다. 다음 `update` 가 푼다.
          */
         void holdNavigationThisFrame() { _bFocusOnlyThisFrame = SW_TRUE; }

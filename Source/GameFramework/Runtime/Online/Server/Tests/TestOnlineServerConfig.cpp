@@ -5,7 +5,7 @@
 #include "Core/Process/Process.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
 
@@ -39,7 +39,7 @@ namespace
  */
 SW_TEST_CASE( OnlineServerConfigTest, SettingsObjectFillsTheKitConfig )
 {
-    sw::ConfigManager manager;
+    sw::ConfigSubsystem manager;
     SW_REQUIRE_TRUE( manager.loadConfigFromJSON<sw::OnlineServerConfig>( R"({ "_topology": "MultiServer", "_serverID": 7, "_ttlSweepMinuteOfDay": 300, "_ttlBackfillRolloutHours": 24, "_maxPendingCallsPerService": 1024, "_listTrustedProxy": [], "_seatReservationSeconds": 30, "_serverKind": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_storeWorkerCount": 4, "_requestBurstPerRemote": 10, "_requestBurstPerAccount": 30, "_maxConnectionsPerRemote": 64,
 "_auditRetention": { "_expireAfterDays": 365, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
 "_ledgerRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
@@ -80,7 +80,7 @@ SW_TEST_CASE( OnlineServerConfigTest, TopologyServerIDAndLimitsAreRequired )
         const size_t position = text.find( fieldText );
         SW_EXPECT_TRUE( position != sw::string::npos );
         text.erase( position, fieldText.size() );
-        sw::ConfigManager manager;
+        sw::ConfigSubsystem manager;
         return manager.loadConfigFromJSON<sw::OnlineServerConfig>( text, "inline" );
     };
     SW_EXPECT_TRUE( loadsWithout( "" ) );
@@ -221,7 +221,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
         sw::string onlineText;
         SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, serverText ) );
         SW_REQUIRE_TRUE_MSG( sw::FileUtil::readTextFile( sw::FileUtil::toDiskPath( sw::OnlineServerConfig::makeConfigPath( filePath.str() ) ), onlineText ), filePath.c_str() );
-        sw::ConfigManager manager;
+        sw::ConfigSubsystem manager;
         SW_REQUIRE_TRUE_MSG( manager.loadConfigFromJSON<sw::ServerConfig>( serverText, filePath.c_str() ), filePath.c_str() );
         SW_REQUIRE_TRUE_MSG( manager.loadConfigFromJSON<sw::OnlineServerConfig>( onlineText, filePath.c_str() ), filePath.c_str() );
         // 비밀값은 환경 변수로만 온다 — 값이 아니라 설정의 짝이 맞는지 보는 테스트라 빈칸을 가짜 값으로 채운다.

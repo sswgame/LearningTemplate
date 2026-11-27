@@ -6,21 +6,21 @@
 
 #include "Engine/Foundation/WorkerReadFence.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
     /** @brief 안을 보는 테스트 창구입니다(`friend`). */
     struct PhysicsReadScopeTestAccess
     {
-        static uint32 getOpenReadScopeCount( const ScenePhysics& physics ) { return physics._openReadScopeCount; }
+        static uint32 getOpenReadScopeCount( const ScenePhysicsSubsystem& physics ) { return physics._openReadScopeCount; }
     };
 } // namespace sw
 
 using namespace sw;
 
 // 증표는 주인만 만든다 — 아무나 만들 수 있으면 워커를 기다리지 않고 씬을 고치는 길이 컴파일된다.
-static_assert( std::is_default_constructible_v<WorkerReadFence<ScenePhysics>> == false, "only ScenePhysics makes its write fence" );
+static_assert( std::is_default_constructible_v<WorkerReadFence<ScenePhysicsSubsystem>> == false, "only ScenePhysicsSubsystem makes its write fence" );
 static_assert( std::is_copy_constructible_v<PhysicsReadScope> == false, "a read scope is closed exactly once" );
 
 /**
@@ -29,8 +29,8 @@ static_assert( std::is_copy_constructible_v<PhysicsReadScope> == false, "a read 
  */
 SW_TEST_CASE( PhysicsReadScopeTest, ScopesAreCountedUntilClosed )
 {
-    GameObjectManager manager;
-    ScenePhysics&     physics = manager.getSubsystem<ScenePhysics>();
+    GameObjectManager      manager;
+    ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     SW_EXPECT_EQUAL( 0u, PhysicsReadScopeTestAccess::getOpenReadScopeCount( physics ) );
 
     PhysicsReadScope first  = physics.openReadScope();

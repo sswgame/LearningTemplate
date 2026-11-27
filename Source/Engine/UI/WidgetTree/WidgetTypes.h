@@ -32,7 +32,7 @@ namespace sw
 {
     /**
      * @brief 위젯의 흐름 방향입니다(UMG 의 FlowDirection, Godot 의 layout_direction). 오른쪽에서 왼쪽이면 패널이 자식 배치를 거울로 놓고 텍스트의 문단 방향이 RTL 이 됩니다.
-     * @details 루트의 Inherit 은 문화권(`LocalizationManager::isRightToLeft` → `UILayoutContext::_bRightToLeft`)을 따른다. 숫자 입력 필드나 시계처럼
+     * @details 루트의 Inherit 은 문화권(`LocalizationSubsystem::isRightToLeft` → `UILayoutContext::_bRightToLeft`)을 따른다. 숫자 입력 필드나 시계처럼
      *          문화권과 상관없이 왼쪽에서 오른쪽이어야 하는 위젯은 LeftToRight 로 고정한다.
      */
     ENUM()

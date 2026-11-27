@@ -10,7 +10,7 @@
 namespace sw
 {
     class UIScreen;
-    class UISystem;
+    class UISubsystem;
 
     /**
      * @class UIOwnedScreen
@@ -24,7 +24,7 @@ namespace sw
         /** @brief 아무것도 소유하지 않습니다. */
         UIOwnedScreen() noexcept;
         /** @brief @p ui 가 연 화면 @p handle 을 소유합니다. 열지 못한 핸들이면 빈 값입니다. */
-        UIOwnedScreen( UISystem& ui, UIScreenHandle handle );
+        UIOwnedScreen( UISubsystem& ui, UIScreenHandle handle );
         ~UIOwnedScreen();
 
         UIOwnedScreen( const UIOwnedScreen& )            = delete;
@@ -42,8 +42,8 @@ namespace sw
         UIScreen* find() const;
 
     private:
-        Subscription   _closeSubscription; ///< 풀리면 UI 시스템이 화면을 닫는다(`UISystem::ownScreen`)
-        UISystem*      _pUISystem;         ///< 화면을 연 UI 시스템. `_closeSubscription` 이 살아 있는 동안만 본다
+        Subscription   _closeSubscription; ///< 풀리면 UI 시스템이 화면을 닫는다(`UISubsystem::ownScreen`)
+        UISubsystem*   _pUISystem;         ///< 화면을 연 UI 시스템. `_closeSubscription` 이 살아 있는 동안만 본다
         UIScreenHandle _handle;
     };
 } // namespace sw

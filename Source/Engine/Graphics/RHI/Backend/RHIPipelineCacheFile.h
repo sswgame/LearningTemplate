@@ -26,7 +26,7 @@ namespace sw
     class SW_API RHIPipelineCacheFile
     {
     public:
-        /** @brief `Saved` 아래의 상대 경로입니다(`ShaderCache/<prefix>_<vendor>_<device>_<driver>.bin`, 16 진). 드라이버 판은 64 비트다(D3D12 UMD 판). */
+        /** @brief `Saved` 아래의 상대 경로입니다(`ShaderCacheSubsystem/<prefix>_<vendor>_<device>_<driver>.bin`, 16 진). 드라이버 판은 64 비트다(D3D12 UMD 판). */
         static string makeRelativePath( string_view prefix, uint32 vendorID, uint32 deviceID, uint64 driverVersion );
 
         /**

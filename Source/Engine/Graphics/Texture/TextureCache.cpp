@@ -9,7 +9,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CacheStats.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
@@ -17,9 +17,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/BuiltInAssetCache.h"
 #include "Engine/Asset/Image/DDSLoader.h"
@@ -39,7 +39,7 @@
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 #include "Engine/Graphics/Texture/TextureStreamingPolicy.h"
 #include "Engine/Graphics/Texture/TextureStreamingPool.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 
 #include <condition_variable>
@@ -425,7 +425,7 @@ namespace sw
     {
         // 로드 워커 · 렌더 스레드는 변수를 직접 읽지 않는다 — 게임 스레드가 여기서 뜬 사본만 본다(언리얼 콘솔 변수의 렌더 스레드 사본과 같은 생각).
         if ( engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<TaskManager>().ensureMainThread();
+            engine::getSubsystem<TaskSubsystem>().ensureMainThread();
         _impl->_qualityMipDrop.store( gv_textureMipDrop, std::memory_order_relaxed );
     }
 
@@ -988,7 +988,7 @@ namespace sw
     void TextureCache::collectStreamingDecisions( const unordered_map<string, TextureStreamingDemand>& mapFrameDemand, const TextureStreamingBudget& budget,
                                                   unordered_map<string, uint8>& outMapDemotionKey )
     {
-        // 화면 크기 값은 (화면 크기 × UV 밀도 / 반지름) — 화면에서 UV 한 단위가 덮는 높이 비율의 두 배다(`TextureStreamingSystem`). 텍스처 가로 한 벌이 UV 한 단위이므로
+        // 화면 크기 값은 (화면 크기 × UV 밀도 / 반지름) — 화면에서 UV 한 단위가 덮는 높이 비율의 두 배다(`TextureStreamingSubsystem`). 텍스처 가로 한 벌이 UV 한 단위이므로
         // 그 비율 × 뷰 높이가 텍스처 가로에 필요한 텍셀 수다(언리얼 wanted mip 의 화면 텍셀 크기).
         constexpr float32                 kScreenSizeToUVHeightFraction = 0.5f;
         const float32                     viewHeight                    = static_cast<float32>( budget._viewHeightPixels );

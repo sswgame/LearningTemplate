@@ -180,7 +180,7 @@ namespace sw
 
         /**
          * @brief 이번 프레임의 디스패치를 다 돌고도 남는 단계 수의 최댓값입니다(방출기 하나가 디스패치 상한 `SW_VFX_MAX_STEPS_PER_DISPATCH` 보다 밀렸다).
-         * @details 그리지 않고 진행한 프레임(`SimulationOnlyFrameCounter`) 뒤에 따라잡는 중이면 0 이 아니다 — 캡처 준비가 이것이 0 이 될 때까지 기다린다.
+         * @details 그리지 않고 진행한 프레임(`SimulationOnlyFrameCounterSubsystem`) 뒤에 따라잡는 중이면 0 이 아니다 — 캡처 준비가 이것이 0 이 될 때까지 기다린다.
          */
         uint64 getPendingStepCount() const { return _pendingStepCount; }
         /** @brief 이번 프레임에 인스턴스 칸을 쓰는 GPU 메시 방출기마다 되읽기 출처를 @p outListSource 에 채웁니다(앞의 내용은 지운다). 실린 칸이 없는 방출기는 넣지 않는다. */

@@ -107,7 +107,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 입력 칸(`PhysicsPoseStore` 의 캐릭터 저장소)을 받습니다. */
+        /** @brief 입력 칸(`PhysicsPoseStoreSubsystem` 의 캐릭터 저장소)을 받습니다. */
         CharacterControllerComponent();
         /** @brief 입력 칸을 놓습니다. */
         ~CharacterControllerComponent() override;
@@ -285,12 +285,12 @@ namespace sw
         void onPhysicsFrameBegin( const FixedStepContext& context );
         /** @brief 보간하는 두 자리와 백엔드 캐릭터를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
-        /** @brief 이번 스텝의 속도를 정해 씬에 이동을 넣습니다(`ScenePhysics::queueCharacterMove` — 씬이 모든 캐릭터를 한 번에 옮긴다, 감사 S-8). */
+        /** @brief 이번 스텝의 속도를 정해 씬에 이동을 넣습니다(`ScenePhysicsSubsystem::queueCharacterMove` — 씬이 모든 캐릭터를 한 번에 옮긴다, 감사 S-8). */
         void onPrePhysicsStep( const FixedStepContext& context );
         /** @brief 옮긴 결과(`getCharacterState`)를 읽어 수직 속도 · 공중 관성 · 이동 방식 · 바닥 회전을 잇습니다. */
         void onPostPhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
         /** @brief `_layer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
@@ -343,7 +343,7 @@ namespace sw
 
         SW_TRANSIENT PhysicsCharacterHandle          _character;
         SW_TRANSIENT PhysicsCharacterState3D         _state;
-        PhysicsCommandPage<CharacterCommand3D>*      _pCommandPage;                 ///< 입력 칸이 든 페이지 — 이동 요청 · 대기(`PhysicsPoseStore::getCommandStore`)
+        PhysicsCommandPage<CharacterCommand3D>*      _pCommandPage;                 ///< 입력 칸이 든 페이지 — 이동 요청 · 대기(`PhysicsPoseStoreSubsystem::getCommandStore`)
         SW_TRANSIENT uint32                          _commandSlot;                  ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)
         ThreadRole                                   _physicsStep;                  ///< 물리 스텝 역할 — 이번 프레임 속도 · 공중 속도는 onPrePhysicsStep 만 만진다(잠금이 아니라 분석용 능력)
         SW_TRANSIENT float3 _frameRootMotionVelocity SW_GUARDED_BY( _physicsStep ); ///< 이번 물리 프레임의 스텝마다 더할 루트 모션 속도

@@ -10,7 +10,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -42,7 +42,7 @@ namespace sw
 
     SubsystemInitResult UITooltipSubsystem::initializeSubsystem()
     {
-        _pUI                = &engine::getSubsystem<UISystem>();
+        _pUI                = &engine::getSubsystem<UISubsystem>();
         _updateSubscription = _pUI->onUpdateBeforeScreens().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UITooltipSubsystem::update, this ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -56,7 +56,7 @@ namespace sw
 
     span<const utf8* const> UITooltipSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { UISystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName };
         return kArrDependency;
     }
 

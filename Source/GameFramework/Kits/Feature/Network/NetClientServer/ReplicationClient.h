@@ -73,7 +73,7 @@ namespace sw
         ReplicationClient();
 
         /**
-         * @brief 호스트와 월드의 서버 시계(`SceneNetLink::getServerClock`)와 설정을 받아 시작합니다. 설정이 범위 밖이거나 틱 간격이 서버 틱의 정수 배수가 아니면 오류를 남기고 false 를 반환합니다.
+         * @brief 호스트와 월드의 서버 시계(`SceneNetLinkSubsystem::getServerClock`)와 설정을 받아 시작합니다. 설정이 범위 밖이거나 틱 간격이 서버 틱의 정수 배수가 아니면 오류를 남기고 false 를 반환합니다.
          * @details 거절된 클라이언트는 호스트가 없는 클라이언트와 같다. 입력을 보내지 않는다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientConfig& settings );

@@ -27,7 +27,7 @@
     #include "DevTools/Diagnostics/UnitTestRun.h"
 
     #include "Engine/Module/ModuleCatalog.h"
-    #include "Engine/Module/ModuleRegistrationHost.h"
+    #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 
     #include "ModuleAPI/Service/IModuleStateStore.h"
 
@@ -199,7 +199,7 @@ namespace sw
         // 에디터 모듈이 보는 범위는 보통 실행(`GameModuleManager::fillModuleSubsystemScope`)과 같다 — 엔진 서비스, 모듈이 드러낸 서브시스템, 맡김 칸.
         SubsystemScope services;
         engine::bindModuleSubsystems( services, false );
-        if ( const ModuleRegistrationHost* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHost>() )
+        if ( const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>() )
             services.setParentScope( &pRegistrationHost->getHostModuleLocator() );
         if ( IModuleStateStore* const pStateStore = engine::findSubsystem<IModuleStateStore>() )
             (void)services.bind( pStateStore ); // 새 범위라 겹치지 않는다

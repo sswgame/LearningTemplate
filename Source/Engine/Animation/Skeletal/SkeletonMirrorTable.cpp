@@ -8,7 +8,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
 #include "Engine/Asset/Cook/AssetCompanion.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 
@@ -18,7 +18,7 @@ namespace sw
     {
         _listPair.clear();
         const string label{ sourceLabel };
-        if ( ConfigManager::readConfigXMLDocument( this, *StaticType(), xml, label.c_str() ) )
+        if ( ConfigSubsystem::readConfigXMLDocument( this, *StaticType(), xml, label.c_str() ) )
         {
             _revision = IdentityToken::make(); // 짝 번호 표를 만든 쪽이 들고 비교한다(`SkeletonMirrorBoneMap`)
             return true;

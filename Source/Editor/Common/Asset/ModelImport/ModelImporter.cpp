@@ -20,7 +20,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Asset/AssetImportDigest.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
@@ -255,7 +255,7 @@ namespace sw::editor
              * @param listSectionMaterialName 구간을 나누는 glTF 머티리얼마다의 이름입니다(VRM · 머티리얼이 여럿인 텍스처 glTF). 본 메시를 머티리얼 구간으로도 나눕니다.
              */
             [[nodiscard]] static bool readSkinnedModel( const cgltf_data& data, const vector<const cgltf_node*>& listRoot, const ModelImportRule& rule, const AbsolutePath& sourcePath,
-                                                        const vector<string>& listSectionMaterialName, TaskManager* pTaskManager, ModelImportResult& outResult )
+                                                        const vector<string>& listSectionMaterialName, TaskSubsystem* pTaskManager, ModelImportResult& outResult )
             {
                 unordered_map<const cgltf_node*, int32> mapJointBone;
                 vector<float4x4>                        listParentOffset;
@@ -367,7 +367,7 @@ namespace sw::editor
 
             /** @brief 애니메이션마다 클립 하나를 만들어 규칙의 코덱으로 압축합니다(@p pTaskManager 가 있으면 클립끼리 나눠 돈다 — 결과는 같다). 규칙의 클립 목록에 원본에 없는 이름이 있으면 false 입니다. */
             [[nodiscard]] static bool readClips( const cgltf_data& data, const unordered_map<const cgltf_node*, int32>& mapJointBone, const vector<float4x4>& listParentOffset,
-                                                 const ModelImportRule& rule, const AbsolutePath& sourcePath, TaskManager* pTaskManager, ModelImportResult& inoutResult )
+                                                 const ModelImportRule& rule, const AbsolutePath& sourcePath, TaskSubsystem* pTaskManager, ModelImportResult& inoutResult )
             {
                 if ( rule._bImportAnimations == SW_FALSE )
                     return true;
@@ -563,7 +563,7 @@ namespace sw::editor
 
             /** @brief 스킨이 있는 모델을 읽습니다. 규칙의 이동 · 재중심이나 LOD 는 스킨드 모델에 맞지 않아 거절합니다. 읽었으면 아바타에 없는 본을 경고합니다. */
             [[nodiscard]] static bool readSkinnedAsset( const cgltf_data& data, const vector<const cgltf_node*>& listRoot, const vector<string>& listSectionMaterialName, const ModelImportRule& rule,
-                                                        const AbsolutePath& sourcePath, TaskManager* pTaskManager, ModelImportResult& outResult )
+                                                        const AbsolutePath& sourcePath, TaskSubsystem* pTaskManager, ModelImportResult& outResult )
             {
                 const bool bMoves = rule._recenter != ModelRecenter::None || rule._arrTranslation[0] != 0.0f || rule._arrTranslation[1] != 0.0f || rule._arrTranslation[2] != 0.0f;
                 if ( bMoves )
@@ -826,7 +826,7 @@ namespace sw::editor
         {
         public:
             /** @brief @p assetPaths 는 부른 스레드가 찾아 넘긴 경로 상태다 — `importSource` 가 워커에서 돌아 서비스를 찾지 않는다. */
-            ModelRawImporter( const AssetPaths& assetPaths, const ModelImportConfig& config, const TextureImportConfig& textureConfig, TaskManager* pTaskManager )
+            ModelRawImporter( const AssetPaths& assetPaths, const ModelImportConfig& config, const TextureImportConfig& textureConfig, TaskSubsystem* pTaskManager )
                 : _assetPaths{ assetPaths }
                 , _config{ config }
                 , _hashInput{ ModelImportHashInput::collect( textureConfig ) }
@@ -897,14 +897,14 @@ namespace sw::editor
             const AssetPaths&        _assetPaths;
             const ModelImportConfig& _config;
             ModelImportHashInput     _hashInput;
-            TaskManager* const       _pTaskManager; ///< 원본 하나의 클립을 나눠 돌 작업 시스템(빌림). nullptr 이면 부른 스레드가 차례로 돈다
+            TaskSubsystem* const     _pTaskManager; ///< 원본 하나의 클립을 나눠 돌 작업 시스템(빌림). nullptr 이면 부른 스레드가 차례로 돈다
         };
     } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
 {
-    bool ModelImporter::readModelAsset( const AbsolutePath& sourcePath, const ModelImportRule& rule, ModelImportResult& outResult, TaskManager* pTaskManager )
+    bool ModelImporter::readModelAsset( const AbsolutePath& sourcePath, const ModelImportRule& rule, ModelImportResult& outResult, TaskSubsystem* pTaskManager )
     {
         using Internal = ModelImporterInternal;
         outResult      = ModelImportResult{};
@@ -972,7 +972,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImporter::importModel( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, TaskManager* pTaskManager )
+    bool ModelImporter::importModel( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager )
     {
         using Internal = ModelImporterInternal;
         ModelImportResult result{};
@@ -1070,7 +1070,7 @@ namespace sw::editor
         TextureImportConfig textureConfig{};
         if ( textureConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
             return AssetImportSummary::makeFailed( "ModelImporter: the texture import rules could not be read (see the log)" );
-        TaskManager* const               pTaskManager = editor::findSubsystem<TaskManager>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        TaskSubsystem* const             pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
         const ModelRawImporter           importer{ assetPaths, config, textureConfig, pTaskManager };
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )

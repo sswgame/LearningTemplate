@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"
 
@@ -44,7 +44,7 @@ namespace sw
              */
             static bool isRestoreRefused( string_view slot )
             {
-                const GameNetSession* const pNetSession = game::findSubsystem<GameNetSession>();
+                const GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
                 if ( pNetSession == nullptr || pNetSession->isActive() == false )
                     return false;
                 SW_LOG_WARNING_ID( "GameSaveSlots.LoadInNetSession", "Save slot '%#' is not loaded - a net session is open and a local restore would split this peer from the session", slot );

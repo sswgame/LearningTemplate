@@ -31,10 +31,10 @@
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Engine.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueue.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/HeadlessSubsystem.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Module/HostInterfaces.h"
@@ -45,8 +45,8 @@
 #include "Engine/Reflection/EnumName.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"
-#include "Engine/UI/UISystem.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UI/UISubsystem.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -300,11 +300,11 @@ namespace sw
             restoreStartVariables();
             // 사람(무인 실행에서는 앞 단계)이 정한 프로세스 수명 값도 시작 값으로 — 사용자 설정, 마지막 입력 장치(글리프 · UI 입력 방식). 게임을 다시 시작하는 것만으로는 바뀌지 않아야 한다
             // (패드를 쥔 사람의 타이틀 복귀가 키보드 글리프로 바뀌지 않게).
-            if ( UserSettingsManager* const pSettings = engine::findSubsystem<UserSettingsManager>() )
+            if ( UserSettingsSubsystem* const pSettings = engine::findSubsystem<UserSettingsSubsystem>() )
                 (void)pSettings->restoreStageBaseline();
             if ( InputManager* const pInput = engine::findSubsystem<InputManager>() )
                 pInput->setActiveGlyphStyle( InputGlyphStyle::KeyboardMouse );
-            if ( UISystem* const pUISystem = engine::findSubsystem<UISystem>() )
+            if ( UISubsystem* const pUISystem = engine::findSubsystem<UISubsystem>() )
                 pUISystem->setInputMode( UIInputMode::Pointer );
             // 창 크기도 시작 때로 — 앞 단계가 바꾼 크기에서 편집기의 기본 배치를 세우면 도크 칸이 새 프로세스와 화소 몇 개 달라 골든이 어긋났다(씬 뷰 160x64 대 62).
             restoreStartWindowSize();
@@ -361,14 +361,14 @@ namespace sw
             }
             // 결정적 실행 정책: 애니메이터가 시작 클립을 기다리고(첫 포즈가 디스크 지연에 달리지 않게), 에셋 도착을 프레임에 묶는다(끄면 셰이더 캐시가 빈 첫 실행의
             // 느린 프레임이 다른 그림을 낸다). 게임이 서기 전에 건다(첫 단계는 게임이 이 뒤에 서고, 다음 단계는 아래에서 다시 선다). 환경 시간 멈춤은 시나리오가 고른다.
-            DeterministicRunPolicy policy      = engine::getSubsystem<DeterministicRun>().getPolicy();
+            DeterministicRunPolicy policy      = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
             policy._bWaitForAnimationClips     = SW_TRUE;
             policy._bFinishAssetJobsEachFrame  = SW_TRUE;
             policy._bSkipLoadingScreenMinimum  = SW_TRUE; // 로딩 화면 최소 0.5 초는 사람에게 보이는 몫이다 — 시나리오 시작 시간의 15 % 였다(2026-11-17 측정)
             const AutomationScenario& scenario = _pRunner->getScenario();
             policy._fixedFrameDelta            = scenario.isRealTime() ? 0.0f : scenario.getFixedDelta(); // 시나리오 프레임 시간 — App 이 벽시계 대신 흘린다
             policy._realTimeFrameRate          = scenario.isRealTime() ? static_cast<int32>( MathUtil::round( 1.0f / scenario.getFixedDelta() ) ) : 0;
-            engine::getSubsystem<DeterministicRun>().setPolicy( policy );
+            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
             // 둘째 단계부터는 게임을 처음부터 다시 세운다 — 새 게임 인스턴스가 기동 때처럼 첫 씬(`gv_firstScene` > 타이틀 > 시작 맵)을 열거나 벤치를 세운다.
             // 그래서 단계는 첫 단계와 같은 길로 선다(첫 씬을 선언하지 않은 단계도 체인에 든다). 재시작할 호스트가 없으면 앞 단계의 상태로 돌지 않고 멈춘다.
             if ( bLaterStage )
@@ -528,7 +528,7 @@ namespace sw
 
     uint32 AutomationSession::findCompletedScreenshotCount()
     {
-        const ScreenshotRequestQueue* const pMailbox = engine::findSubsystem<ScreenshotRequestQueue>();
+        const ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
         return pMailbox != nullptr ? pMailbox->getCompletedPacketSerial() : 0u;
     }
 

@@ -7361,8 +7361,8 @@ msgstr "아직 받은 메시지가 없습니다"
 
 #: Source/Editor/Panels/Multiplayer/MultiplayerProfilerTab.cpp
 msgctxt "EditorMultiplayer.ProfilerNoReplicas"
-msgid "The process reports no replication counters (a replication kit raises them with GameNetSession::setReplicaStats)"
-msgstr "프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 GameNetSession::setReplicaStats 로 올립니다)"
+msgid "The process reports no replication counters (a replication kit raises them with GameNetSessionSubsystem::setReplicaStats)"
+msgstr "프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 GameNetSessionSubsystem::setReplicaStats 로 올립니다)"
 
 #: Source/Editor/Panels/Multiplayer/MultiplayerProfilerTab.cpp
 msgctxt "EditorMultiplayer.ProfilerNoSession"

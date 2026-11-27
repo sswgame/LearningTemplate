@@ -271,19 +271,19 @@ namespace sw
     };
 
     /**
-     * @class AnimationPoseNodeRegistry
+     * @class AnimationPoseNodeRegistrySubsystem
      * @brief 포즈 노드 종류 이름(XML `<pose_node type="…">`)에서 계약 · 생성 함수로 가는 표입니다. 모르는 이름은 로드 오류입니다.
-     * @details 리그 노드(`RigNodeRegistry`)와 같은 틀 — 새 블렌드(모션 매칭 등)를 더할 때 열거 · 로더 · 생성 switch 를 고치지 않고 등록 한 줄을 더한다.
+     * @details 리그 노드(`RigNodeRegistrySubsystem`)와 같은 틀 — 새 블렌드(모션 매칭 등)를 더할 때 열거 · 로더 · 생성 switch 를 고치지 않고 등록 한 줄을 더한다.
      *          엔진 노드(BlendPoses · Mirror · Montage)는 만들 때 등록되고, 게임 · 키트는 `registerType` 으로 더한다(언리얼 애님 노드가 형식 등록으로 모이는 것, 유니티 Playable 형식과 같은 자리).
      */
-    class SW_API AnimationPoseNodeRegistry final : public Subsystem
+    class SW_API AnimationPoseNodeRegistrySubsystem final : public Subsystem
     {
     public:
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "AnimationPoseNodeRegistry";
+        static constexpr const utf8* kSubsystemName      = "AnimationPoseNodeRegistrySubsystem";
 
         /** @brief 엔진 노드가 든 표를 만듭니다. */
-        AnimationPoseNodeRegistry();
+        AnimationPoseNodeRegistrySubsystem();
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}
@@ -306,7 +306,7 @@ namespace sw
     private:
         NameRegistry<AnimationPoseNodeType> _registry; ///< 종류 이름 → 계약(등록 순서)
 
-        SW_SUBSYSTEM_SLOT( AnimationPoseNodeRegistry, Required );
+        SW_SUBSYSTEM_SLOT( AnimationPoseNodeRegistrySubsystem, Required );
     };
 } // namespace sw
 

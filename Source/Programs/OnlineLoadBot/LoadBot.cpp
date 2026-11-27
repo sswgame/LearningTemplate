@@ -21,10 +21,10 @@ namespace sw
     bool LoadBotGameSession::start( const NetAddress& serverAddress )
     {
         stop();
-        NetEndpointConfig settings; // 게임 번호 · 선로 버전은 서버의 기본 설정(`GameNetSession::makeServerParams`)과 같다 — 맞아야 붙는다
+        NetEndpointConfig settings; // 게임 번호 · 선로 버전은 서버의 기본 설정(`GameNetSessionSubsystem::makeServerParams`)과 같다 — 맞아야 붙는다
         if ( NetSendThrottleSettings::loadInto( settings ) == false )
             return false; // 게임 클라이언트와 같은 송신 속도 조절 — 없으면 열지 않는다
-        // 서버가 루프백이면 루프백 소켓, 아니면 모든 인터페이스(`GameNetSession::createShard` 와 같은 규칙).
+        // 서버가 루프백이면 루프백 소켓, 아니면 모든 인터페이스(`GameNetSessionSubsystem::createShard` 와 같은 규칙).
         const bool bLoopbackOnly = serverAddress.isLoopback();
         if ( _transport.open( 0, bLoopbackOnly ) == false )
             return false;

@@ -20,7 +20,7 @@
 
 namespace sw
 {
-    class UISystem;
+    class UISubsystem;
 
     /**
      * @class ServerPickerScreen
@@ -42,7 +42,7 @@ namespace sw
         /**
          * @brief 문서 @p documentPath 로 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. 모델이 한 번도 묻지 않았으면(`Idle`) @p kind 로 목록을 묻습니다.
          */
-        [[nodiscard]] static UIScreenHandle open( UISystem& ui, string_view documentPath, ServerList& model, string_view kind, const ServerPickedDelegate& onPicked );
+        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view kind, const ServerPickedDelegate& onPicked );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         /** @brief 모델의 목록이 바뀌었으면 줄과 상태 글을 다시 만듭니다. */

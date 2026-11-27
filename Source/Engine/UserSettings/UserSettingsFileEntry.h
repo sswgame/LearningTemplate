@@ -33,7 +33,7 @@ namespace sw
         string _value;
         string _rawJSON; ///< 파일에 적힌 값의 JSON 원문입니다. 올림 단계가 값을 바꾸면 비운다(그때는 `_value` 가 정본).
 
-        // 사용자 파일의 글을 읽고 씁니다. 값의 검사 · 기본값과의 비교는 `UserSettingsManager` 가 합니다.
+        // 사용자 파일의 글을 읽고 씁니다. 값의 검사 · 기본값과의 비교는 `UserSettingsSubsystem` 가 합니다.
         // 형식은 `{ "versions": { "<주인>": N }, "values": { "<설정 id>": 값 } }` 입니다. 사용자 파일은 배포된 플레이어 데이터라 이전 판을 읽어야 합니다.
         static constexpr utf8 kFileName[] = "usersettings.json";
 

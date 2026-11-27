@@ -2,7 +2,7 @@
 
 #include "DevTools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -13,7 +13,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
@@ -971,7 +971,7 @@ namespace sw
         // 그 모듈의 구독자는 인스턴스와 함께 이미 풀렸으므로 남은 구독자(엔진 · 다른 모듈)만 받는다.
         if ( engine::areEngineSubsystemsBound() )
         {
-            if ( EventDispatcher* const pEventDispatcher = engine::findSubsystem<EventDispatcher>() )
+            if ( EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>() )
                 pEventDispatcher->processEvents();
         }
         return bFlushed;
@@ -989,7 +989,7 @@ namespace sw
         if ( engine::areEngineSubsystemsBound() )
             engine::getSubsystem<SceneManager>().suspendPendingLoad();
 
-        // 렌더 스레드는 TaskManager 밖에서 돈다. Present 훅이 모듈 코드를 실행 중일 수 있으므로 먼저 비운다.
+        // 렌더 스레드는 TaskSubsystem 밖에서 돈다. Present 훅이 모듈 코드를 실행 중일 수 있으므로 먼저 비운다.
         if ( _flushWorkers.isBound() )
         {
             _flushWorkers();
@@ -1001,7 +1001,7 @@ namespace sw
         // 엔진 전체 대기가 맞다 — 모듈 코드는 어떤 태스크든 가상 함수 · 델리게이트로 들어올 수 있어 낸 쪽으로 가를 수 없다(`GameModuleManager::flushRenderWorkers` 의 같은 주석).
         if ( engine::areEngineSubsystemsBound() )
         {
-            engine::getSubsystem<TaskManager>().waitAll( "ModuleHotReloadManager::pollBeforeUnload" );
+            engine::getSubsystem<TaskSubsystem>().waitAll( "ModuleHotReloadManager::pollBeforeUnload" );
         }
         return _bReloadGraphBroken == SW_FALSE;
     }

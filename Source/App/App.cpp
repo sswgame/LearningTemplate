@@ -27,21 +27,21 @@
 
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Automation/AutomationRuntime.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Engine.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Module/HostInterfaces.h"
 #include "Engine/Module/ModuleCatalog.h"
-#include "Engine/Network/GameNetSession.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneManager.h"
@@ -147,7 +147,7 @@ namespace sw
         /** @brief 이번 프레임의 페이싱 입력을 모읍니다. 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤에 부릅니다. */
         [[nodiscard]] FramePacingInputs makeFramePacingInputs() const;
         /**
-         * @brief 메인 루프 한 바퀴입니다. 넷 세션의 일(리슨 호스트의 `[frame=N]` · 클라이언트 상태 해시)은 여기 없다 — 세션이 엔진 프레임 훅으로 한다(`GameNetSession::makeClientHostFrameHooks`).
+         * @brief 메인 루프 한 바퀴입니다. 넷 세션의 일(리슨 호스트의 `[frame=N]` · 클라이언트 상태 해시)은 여기 없다 — 세션이 엔진 프레임 훅으로 한다(`GameNetSessionSubsystem::makeClientHostFrameHooks`).
          * @return 종료 요청을 봐서 프레임을 돌지 않았으면 false 입니다.
          */
         [[nodiscard]] bool runFrame( FramePacer& framePacer );
@@ -178,7 +178,7 @@ namespace sw
         // 프레임마다 다시 만들 이유가 없는 델리게이트다. bindHostCallbacks 에서 한 번 묶는다.
         /** @brief 에디터 모드에서만 연결됩니다(모듈 관리자의 `getSceneViewCamera`). 비어 있으면 Engine 가 씬 카메라를 씁니다. */
         ViewCameraProviderDelegate _sceneViewCameraProvider;
-        /** @brief 설정 다시 읽기 알림(`ConfigManager::onConfigReloaded`)의 구독입니다. 엔진이 설정 표를 내리면 무효가 된다. */
+        /** @brief 설정 다시 읽기 알림(`ConfigSubsystem::onConfigReloaded`)의 구독입니다. 엔진이 설정 표를 내리면 무효가 된다. */
         Subscription _configReloadedSubscription;
         /** @brief 주 창의 메시지 처리기 칸 구독입니다(`bindHostCallbacks`). 창이 엔진 종료 때 파괴되면 무효가 된다. 크기 칸은 엔진이 쥔다(스왑체인). */
         Subscription _windowMessageSubscription;
@@ -429,7 +429,7 @@ namespace sw
 
         splash.updateStatus( "Loading Configuration & Display...", 0.40f );
 
-        ConfigManager*     pConfigManager = _launch.getEngine().getConfigManager();
+        ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigManager();
         const CommandLine* pCommandLine   = _launch.getEngine().getCommandLine();
         if ( pConfigManager == nullptr || pCommandLine == nullptr )
         {
@@ -453,7 +453,7 @@ namespace sw
         }
 
         _frameClock.configure( AppInternal::makeFrameClockParams( *pEngineConfig ) );
-        // 에디터가 Config/ 를 감시해 다시 읽으면(ConfigManager::reloadConfigFile) 프레임 시간 정책도 따라간다.
+        // 에디터가 Config/ 를 감시해 다시 읽으면(ConfigSubsystem::reloadConfigFile) 프레임 시간 정책도 따라간다.
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &App::onConfigReloaded, this ) );
 
         // 2. 창 소유권을 가져온다(초기화 중에는 숨긴 상태로 시작한다).
@@ -637,12 +637,12 @@ namespace sw
 
     FramePacingInputs App::makeFramePacingInputs() const
     {
-        const GameNetSession*      pNetSession = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSession>() : nullptr;
-        FramePacingInputs          inputs;
-        const IHostDevLayer* const pDevLayer = _launch.getDevLayer();
-        inputs._bAutomationRun               = pDevLayer != nullptr && pDevLayer->isAutomationBusy();
+        const GameNetSessionSubsystem* pNetSession = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
+        FramePacingInputs              inputs;
+        const IHostDevLayer* const     pDevLayer = _launch.getDevLayer();
+        inputs._bAutomationRun                   = pDevLayer != nullptr && pDevLayer->isAutomationBusy();
         if ( inputs._bAutomationRun )
-            inputs._automationFrameRate = engine::getSubsystem<DeterministicRun>().getPolicy()._realTimeFrameRate;
+            inputs._automationFrameRate = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._realTimeFrameRate;
         inputs._bListenHost  = pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server;
         inputs._bMinimized   = _pWindow->isMinimized();
         inputs._bFocused     = _pWindow->hasFocus();
@@ -662,8 +662,8 @@ namespace sw
         }
 
         // 결정적 실행의 프레임 고정 시간(0 이면 벽시계) — 채우는 쪽(자동화 · 개발 스위치)이 없는 배포본은 늘 0 이다.
-        const float32   fixedFrameDelta = engine::getSubsystem<DeterministicRun>().getPolicy()._fixedFrameDelta;
-        const FrameTime frameTime       = _frameClock.advance( engine::getSubsystem<GameTimeScale>().get(), fixedFrameDelta );
+        const float32   fixedFrameDelta = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta;
+        const FrameTime frameTime       = _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), fixedFrameDelta );
 
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
         _userSettingsHost.update( frameTime._deltaTime );
@@ -705,7 +705,7 @@ namespace sw
         // 창 모달 루프 안의 프레임은 건너뛴다 — 교체가 창을 다시 만들면 아직 그 창에서 도는 모달 루프의 HWND 가 사라진다. 예약은 남아 루프가 끝난 뒤 첫 프레임이 한다.
         // 실패는 반환값으로 따로 다루지 않는다 — 장치나 모듈 인스턴스가 없으면 모듈 관리자가 종료(DeviceLost)를 이미 요청했고, 되돌린 교체는 렌더러가 센다(`RHI.SwapFailedCount`).
         if ( _pWindow->isInModalLoopUpdate() == false )
-            (void)getModuleManager()->applyPendingDeviceChange( engine::getSubsystem<QuitRequest>() );
+            (void)getModuleManager()->applyPendingDeviceChange( engine::getSubsystem<QuitRequestSubsystem>() );
 
         _launch.getEngine().endFrame();
         onStartupFrameEnded();
@@ -806,8 +806,8 @@ namespace sw
     {
         if ( configTypeName != EngineConfig::StaticType()->_fullyQualifiedName )
             return;
-        const ConfigManager* pConfigManager = _launch.getEngine().getConfigManager();
-        const EngineConfig*  pEngineConfig  = pConfigManager != nullptr ? pConfigManager->getConfig<EngineConfig>() : nullptr;
+        const ConfigSubsystem* pConfigManager = _launch.getEngine().getConfigManager();
+        const EngineConfig*    pEngineConfig  = pConfigManager != nullptr ? pConfigManager->getConfig<EngineConfig>() : nullptr;
         if ( pEngineConfig != nullptr )
             _frameClock.configure( AppInternal::makeFrameClockParams( *pEngineConfig ) );
     }

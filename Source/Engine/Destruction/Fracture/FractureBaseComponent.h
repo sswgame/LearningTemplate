@@ -56,7 +56,7 @@ namespace sw
     struct DestructionRandom;
     struct FractureAsset;
 
-    class FractureLeafShapeTable;
+    class FractureLeafShapeTableSubsystem;
     class GameObjectManager;
     class IFracturePhysics;
     class Material;
@@ -275,7 +275,7 @@ namespace sw
         void onPrePhysicsStep( const FixedStepContext& context );
         void onPostPhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
         /** @brief 데이터, 테이블, 앵커로 상태를 시작합니다. */
@@ -283,20 +283,20 @@ namespace sw
         /** @brief 앵커 잎을 오브젝트 자세(@p position · @p rotation · @p scale)로 정합니다(모드와 볼륨). */
         void computeAnchors( const float3& position, const quaternion& rotation, float32 scale, vector<uint8>& outListAnchor ) const;
         /** @brief 쌓인 사건을 적용하고, 바뀐 그룹의 바디와 렌더링을 고칩니다. */
-        void processPendingEvents( ScenePhysics& physics );
+        void processPendingEvents( ScenePhysicsSubsystem& physics );
         /** @brief 오브젝트의 지금 자세(월드)를 읽습니다. 크기는 축 배율 절댓값의 평균입니다. 배율 축이 0 이면 false 입니다(`PhysicsComponent::readWorldPose`). */
         [[nodiscard]] bool readObjectPose( float3& outPosition, quaternion& outRotation, float32& outScale ) const;
         /**
-         * @brief 배율 @p scale 의 잎 충돌 셰이프(볼록 껍질) 묶음을 나눠 받습니다(`FractureLeafShapeTable` — 같은 에셋 · 배율 · 프로필 값이면 한 벌). 같은 배율로 이미 받았으면 아무것도 하지 않습니다.
+         * @brief 배율 @p scale 의 잎 충돌 셰이프(볼록 껍질) 묶음을 나눠 받습니다(`FractureLeafShapeTableSubsystem` — 같은 에셋 · 배율 · 프로필 값이면 한 벌). 같은 배율로 이미 받았으면 아무것도 하지 않습니다.
          * @details 껍질 셰이프 생성이 깨지는 프레임 비용의 대부분이고(200 조각 벽 약 11 ms) 상태를 시작할 때 모두 지으면 플레이 첫 프레임이
          *          파괴물 수에 비례해 길어진다. 그래서 온전한 프레임마다 예산(`gv_fractureShapeWarmMicroseconds`)만큼 나눠 짓고, 그 전에 깨지면 남은 잎을
          *          바디를 만들며 짓는다. 깨질 때는 정적 바디와 떨어진 덩어리(`createCompoundShape`)가 만들어 둔 잎 셰이프를 나눠 쓴다.
          */
         void prepareLeafShapes( float32 scale );
         /** @brief 처음 떨어진 조각이 생겼을 때 호출합니다. 오브젝트의 메시와 강체를 넘겨받고 조각 렌더링과 바디를 만듭니다. */
-        void activate( ScenePhysics& physics );
+        void activate( ScenePhysicsSubsystem& physics );
         /** @brief 사건 하나의 결과로 그룹 바디를 고칩니다. */
-        void applyGroupChange( ScenePhysics& physics, const DestructionChange& change, const DestructionDamageEvent* pEvent, uint32 eventIndex );
+        void applyGroupChange( ScenePhysicsSubsystem& physics, const DestructionChange& change, const DestructionDamageEvent* pEvent, uint32 eventIndex );
         /** @brief 사라진 그룹의 런타임을 지웁니다. 지운 런타임의 사본은 @p outListRemoved 에, 파괴할 바디는 @p outListDestroy 에 담습니다. */
         void removeGroupRuntimes( const DestructionChange& change, vector<PhysicsBodyHandle>& outListDestroy, vector<FractureGroupRuntime>& outListRemoved );
         /** @brief 새 그룹의 런타임을 만듭니다. 부모 바디의 운동을 이어받고, 떨어진 그룹이면 사건의 충격을 더해 동적 바디를 지습니다. */
@@ -310,7 +310,7 @@ namespace sw
         /** @brief 이 씬의 월드 원점입니다(네트워크로 주고받는 절대 자리를 옮긴다). 매니저가 없으면 0 입니다. */
         WorldOrigin getManagerWorldOrigin() const;
         /** @brief 메시 공간 사건 하나를 상태에 적용하고, 기록과 그룹 바디를 고칩니다. */
-        void applyMeshEvent( ScenePhysics& physics, const DestructionDamageEvent& event, const FractureGroupPose* pGroupPose = nullptr );
+        void applyMeshEvent( ScenePhysicsSubsystem& physics, const DestructionDamageEvent& event, const FractureGroupPose* pGroupPose = nullptr );
         /** @brief 월드 요청 하나를 현재 자세로 메시 공간 사건들로 바꿉니다. */
         void convertWorldDamage( const FracturePendingDamage& pending, vector<DestructionDamageEvent>& outListEvent ) const;
         /** @brief 잎에서 런타임 슬롯으로 가는 테이블을 다시 만듭니다. */
@@ -335,7 +335,7 @@ namespace sw
         /** @brief 바디가 하나도 남지 않게 해제하고 셰이프를 지웁니다. */
         void releaseAllBodies();
         /** @brief 쌓인 스냅샷 하나를 지금 적용합니다. 상태를 바꾸고 그룹 바디와 렌더링을 다시 만듭니다. */
-        void applySnapshotNow( ScenePhysics& physics, const vector<uint8>& bytes );
+        void applySnapshotNow( ScenePhysicsSubsystem& physics, const vector<uint8>& bytes );
         /** @brief 쌓인 자세 목표(`FractureNetworkSync`)를 그룹에 반영합니다. 처음 받은 그룹은 바디를 키네마틱으로 바꿉니다. */
         void applyDriveTargets();
         /** @brief 그룹 @p groupID 의 떨어진 바디를 씬의 파편 장부(`DebrisBudget`)에 올립니다. @p bLarge 면 충돌을 남기는 큰 덩어리다(작은 것을 먼저 지운다). */
@@ -380,7 +380,7 @@ namespace sw
 
         shared_ptr<const FractureAsset> _asset;
         SW_TRANSIENT unique_ptr<IFracturePhysics> _physics;
-        FractureLeafShapeTable*                   _pLeafShapeTable; ///< 등록된 씬의 잎 셰이프 표(등록되지 않았으면 nullptr)
+        FractureLeafShapeTableSubsystem*          _pLeafShapeTable; ///< 등록된 씬의 잎 셰이프 표(등록되지 않았으면 nullptr)
         SharedAssetRef<DestructionProfile>        _pProfile;        ///< 상태를 시작할 때 받은 프로필(공유 캐시의 한 벌). 구조 상태는 그때의 값을 따로 든다
         SW_CODEC_STATE DestructionState           _state;
         SW_TRANSIENT DestructionEventLog          _eventLog;

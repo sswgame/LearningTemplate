@@ -16,7 +16,7 @@ namespace sw
     enum class InputKeyboardFocus : uint8
     {
         Game = 0,   ///< 게임 코드와 통합 InputMap 이 받습니다.
-        UI,         ///< 런타임 UI 의 글자 입력 필드가 포커스를 가진 동안 받습니다(`UISystem` 이 잡고 놓습니다).
+        UI,         ///< 런타임 UI 의 글자 입력 필드가 포커스를 가진 동안 받습니다(`UISubsystem` 이 잡고 놓습니다).
         DevConsole, ///< 게임 창의 개발 콘솔이 열려 있는 동안 받습니다.
         /**
          * @brief 게임 화면 밖의 도구 창(에디터 패널 · 떼어 낸 OS 창)이 키보드를 가진 동안 받습니다. 도구는 자기 맵을 `InputMap::setKeyboardFocusIgnored` 로 읽습니다.

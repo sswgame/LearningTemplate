@@ -4,20 +4,20 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Compression/CompressionCodecRegistry.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/AssetPackIndex.h"
-#include "Engine/Asset/AssetStreamingQueue.h"
+#include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Asset/Cache/BuiltInAssetCache.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
@@ -61,13 +61,13 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _loadStageMutex };
-        engine::getSubsystem<TaskManager>().addToStage( _loadStage, task, "AssetLoad" );
+        engine::getSubsystem<TaskSubsystem>().addToStage( _loadStage, task, "AssetLoad" );
     }
 
     void AssetManager::launchLoadJob( string_view name, const TaskDelegate& job )
     {
-        TaskHandle handle = engine::getSubsystem<TaskManager>().emplaceTask( name, job );
-        handle.setPriority( TaskPriority::Low ); // 백그라운드 IO 큐에서 돌아 프레임 작업을 막지 않는다(AssetStreamingQueue 와 같다)
+        TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask( name, job );
+        handle.setPriority( TaskPriority::Low ); // 백그라운드 IO 큐에서 돌아 프레임 작업을 막지 않는다(AssetStreamingQueueSubsystem 와 같다)
         addLoadTask( handle );                   // 제출 전에 — 결정적 실행의 프레임 경계 대기가 놓치지 않는다
         handle.submit();
     }
@@ -80,15 +80,15 @@ namespace sw
             loadStage = _loadStage;
         }
         if ( loadStage.isValid() )
-            engine::getSubsystem<TaskManager>().waitStage( loadStage, pOwner );
+            engine::getSubsystem<TaskSubsystem>().waitStage( loadStage, pOwner );
     }
 
     void AssetManager::finishPendingAssetJobs()
     {
-        constexpr string_view kOwner      = "AssetManager::finishPendingAssetJobs";
-        TaskManager&          taskManager = engine::getSubsystem<TaskManager>();
-        AssetStreamingQueue&  streaming   = engine::getSubsystem<AssetStreamingQueue>();
-        AsyncFileIO&          asyncIO     = engine::getSubsystem<AsyncFileIO>();
+        constexpr string_view         kOwner      = "AssetManager::finishPendingAssetJobs";
+        TaskSubsystem&                taskManager = engine::getSubsystem<TaskSubsystem>();
+        AssetStreamingQueueSubsystem& streaming   = engine::getSubsystem<AssetStreamingQueueSubsystem>();
+        AsyncFileIOSubsystem&         asyncIO     = engine::getSubsystem<AsyncFileIOSubsystem>();
         for ( ;; )
         {
             TaskStageHandle loadStage;
@@ -214,7 +214,7 @@ namespace sw
 
     void AssetManager::garbageCollectUnusedAssets()
     {
-        engine::getSubsystem<AssetStreamingQueue>().clearCompletionRecord();
+        engine::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
         // 캐시 자체는 참조가 0 이 되는 자리에서 스스로 지운다(`MaterialCache::release`).
         // 여기서는 아직 할 일이 없다. 있게 되면 레지스트리를 훑는다.
     }
@@ -405,7 +405,7 @@ namespace sw
         // 쿠킹한 콘텐츠는 팩만 읽는다(낱개 파일을 읽지 않는다) — 마운트가 지면(패치 서명 · 사슬 분기 · 신뢰 키) 팩 0 개로 이어 가면 그 뒤 읽기가 모두 "없음" 이 된다.
         // 기동 실패로 멈춘다(감사 A-4, 언리얼의 필수 pak 마운트 · 서명 실패 치명 오류). 소스 콘텐츠는 느슨한 트리만 있어도 기동한다.
         // 읽기가 싣는 설정 사본은 여기(기동 스레드)와 다시 읽기 알림(게임 스레드)에서만 뜬다 — 로드 워커는 `EngineConfig` 를 직접 읽지 않는다.
-        ConfigManager* const pConfigManager = engine::findSubsystem<ConfigManager>();
+        ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>();
         if ( pConfigManager == nullptr )
         {
             SW_LOG_ERROR_ID( "AssetManager.NoConfigManager", "AssetManager needs the Config subsystem - the load policy copy is taken from it" );
@@ -542,7 +542,7 @@ namespace sw
 
     span<const utf8* const> AssetManager::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistry::kSubsystemName, ConfigManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ConfigSubsystem::kSubsystemName };
         return kArrDependency;
     }
 } // namespace sw

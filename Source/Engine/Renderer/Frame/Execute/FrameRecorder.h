@@ -563,7 +563,7 @@ namespace sw
          *          파이프라인을 바꾸기 전까지만 유효하므로 프레임을 넘겨 보관하지 않는다.
          */
         hashed_string resolvePresentSource() const;
-        /** @brief 개발 보기 `gpu.show <첨부>`(GPUPixelInspector)가 켜져 있으면 주 시점 Present 의 SourceColor 를 그 첨부로 다시 등록합니다. 선언한 입력 등록 뒤에 부릅니다. */
+        /** @brief 개발 보기 `gpu.show <첨부>`(GPUPixelInspectorSubsystem)가 켜져 있으면 주 시점 Present 의 SourceColor 를 그 첨부로 다시 등록합니다. 선언한 입력 등록 뒤에 부릅니다. */
         void registerVisualizedAttachment( FramePassContext& context );
         /**
          * @brief 개발 보기 `gpu.show <첨부>` 가 켜져 있으면 그 첨부를 @p cmd(주 시점 Present 패스의 리스트)에서 셰이더 읽기로 옮깁니다 — Present 가 선언하지 않은 첨부를 읽는 유일한 길이다.

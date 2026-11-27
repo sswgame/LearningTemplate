@@ -1,7 +1,7 @@
 /**
  * @file JoltSoftBodySet.h
  * @brief Jolt 씬의 소프트 바디(천 · 헤어 카드) 묶음입니다. `SoftBodySharedSettings` 에 정점 · 면을 넣고 늘어남 · 비틀림 · 굽힘 구속을 만듭니다.
- * @details 정점은 씬 스텝(`PhysicsSystem::Update`)이 강체와 함께 푼다. 고정 정점은 역질량 0 이라 구속이 움직이지 않고, `setPinnedTransform`
+ * @details 정점은 씬 스텝(`PhysicsSubsystem::Update`)이 강체와 함께 푼다. 고정 정점은 역질량 0 이라 구속이 움직이지 않고, `setPinnedTransform`
  *          이 위치를 직접 쓴다(Jolt 의 키네마틱 정점 방식). 몸 자리는 만든 때 그대로 둔다(`mUpdatePosition` 끔) — 정점이 질량 중심 기준이라
  *          몸이 정점을 따라 옮겨 다니면 고정 정점의 로컬 위치를 매번 다시 맞춰야 한다. 천이 멀리 가지 않는 쓰임(옷 · 깃발 · 커튼)이라 넓은 단계 상자가
  *          커지는 값은 작다. 소프트 바디는 접촉 이벤트 · 질의 결과의 바디 표에 들지 않는다(강체 이벤트를 내지 않는다).
@@ -20,7 +20,7 @@
 #include <Jolt/Jolt.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyID.h>
-#include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/PhysicsSubsystem.h>
 
 namespace sw
 {
@@ -33,7 +33,7 @@ namespace sw
     class JoltSoftBodySet
     {
     public:
-        JoltSoftBodySet( JPH::PhysicsSystem& system, JPH::TempAllocator& tempAllocator )
+        JoltSoftBodySet( JPH::PhysicsSubsystem& system, JPH::TempAllocator& tempAllocator )
             : _system{ system }
             , _tempAllocator{ tempAllocator }
         {
@@ -76,7 +76,7 @@ namespace sw
         void remove( const Record& record );
 
     private:
-        JPH::PhysicsSystem&     _system;
+        JPH::PhysicsSubsystem&  _system;
         JPH::TempAllocator&     _tempAllocator;
         SlotHandleTable<Record> _softBodies;
         vector<float3>          _listWindForce; ///< `applyWind` 가 정점마다 모으는 힘(몸 로컬 — 할당을 재사용한다)

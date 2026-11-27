@@ -17,26 +17,26 @@
 
 namespace sw
 {
-    InputMapExtensionRegistry::InputMapExtensionRegistry()
+    InputMapExtensionRegistrySubsystem::InputMapExtensionRegistrySubsystem()
         : _mutex{}
-        , _registration{ "InputMapExtensionRegistry", RegistrationOrder::ByOrderThenName, true }
+        , _registration{ "InputMapExtensionRegistrySubsystem", RegistrationOrder::ByOrderThenName, true }
     {
     }
 
-    bool InputMapExtensionRegistry::registerEntry( const InputMapExtension* pExtension )
+    bool InputMapExtensionRegistrySubsystem::registerEntry( const InputMapExtension* pExtension )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         return _registration.addLogged( pExtension, "Input map extension", pExtension != nullptr ? string_view{ pExtension->_pID } : string_view{} ) == RegistrationResult::Added;
     }
 
-    void InputMapExtensionRegistry::unregisterEntry( const InputMapExtension* pExtension )
+    void InputMapExtensionRegistrySubsystem::unregisterEntry( const InputMapExtension* pExtension )
     {
         ScopedLock<mutex> lock{ _mutex };
         (void)_registration.remove( pExtension ); // 없으면 뺄 것이 없다
     }
 
-    void InputMapExtensionRegistry::appendAssets( vector<AssetID>& inoutListAsset ) const
+    void InputMapExtensionRegistrySubsystem::appendAssets( vector<AssetID>& inoutListAsset ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         for ( const InputMapExtension* pExtension : _registration.getItems() )
@@ -45,7 +45,7 @@ namespace sw
         }
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( InputMapExtensionRegistry, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( InputMapExtensionRegistry ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( InputMapExtensionRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( InputMapExtensionRegistrySubsystem ) );
 } // namespace sw
 
 namespace sw
@@ -80,7 +80,7 @@ namespace sw
         }
 
         vector<AssetID> listKit;
-        engine::getSubsystem<InputMapExtensionRegistry>().appendAssets( listKit );
+        engine::getSubsystem<InputMapExtensionRegistrySubsystem>().appendAssets( listKit );
         if ( listListed.empty() )
         {
             if ( listKit.empty() )

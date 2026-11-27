@@ -1,6 +1,6 @@
 /**
  * @file Engine/Module/HostInterfaces.h
- * @brief 호스트(App · Server)가 엔진에 내주는 창구의 인터페이스입니다 — 모듈 라이브러리 창구(`IModuleLoader`)와 게임 재시작 창구(`IGameRestarter`).
+ * @brief 호스트(App · Server)가 엔진에 내주는 창구의 인터페이스입니다 — 모듈 라이브러리 창구(`IModuleLoaderSubsystem`)와 게임 재시작 창구(`IGameRestarter`).
  * @details 호스트는 엔진 범위의 부모인 호스트 범위에 이 인터페이스를 구현한 객체를 걸어 둡니다(`ModuleLoaderSubsystem` · `GameModuleManager`).
  *          엔진은 모듈 DLL 을 어떻게 올리고 내리는지, 게임 인스턴스를 어떻게 만들고 내리는지 모르고, 호스트가 있으면 부르고 없으면(테스트 하네스 · 정적 링크 구성) 건너뜁니다.
  *          언리얼이 `IModuleInterface` · `FModuleManager` 를 엔진 쪽 창구 하나로 두는 것과 같은 자리다 — 호스트 창구를 파일마다 흩지 않는다.
@@ -13,14 +13,14 @@
 namespace sw
 {
     /**
-     * @class IModuleLoader
+     * @class IModuleLoaderSubsystem
      * @brief 타입 공급자 모듈을 올리고, 씬이 사라진 뒤 모듈 DLL 을 내리는 호스트의 창구입니다.
-     * @details 엔진의 `ModuleLoadStage` · `ModuleUnloadStage` 기동 단계가 `findSubsystemFrom<IModuleLoader>` 로 호스트 범위에서 찾아 부릅니다(읽기 전용 조회).
+     * @details 엔진의 `ModuleLoadStage` · `ModuleUnloadStage` 기동 단계가 `findSubsystemFrom<IModuleLoaderSubsystem>` 로 호스트 범위에서 찾아 부릅니다(읽기 전용 조회).
      */
-    class IModuleLoader : public Subsystem
+    class IModuleLoaderSubsystem : public Subsystem
     {
     public:
-        ~IModuleLoader() override = default;
+        ~IModuleLoaderSubsystem() override = default;
 
         /**
          * @brief 타입 공급자 모듈(GameFramework · 키트 · 게임 모듈)을 올려 그 타입을 등록합니다. 실패하면 false 입니다.

@@ -7,11 +7,11 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
-    vector<GPUTimingRow> GPUTimingRow::collect( const FrameProfiler& profiler )
+    vector<GPUTimingRow> GPUTimingRow::collect( const FrameProfilerSubsystem& profiler )
     {
         vector<GPUTimingRow> listRow;
         const string_view    prefix     = kScopePrefix;
@@ -29,7 +29,7 @@ namespace sw
         return listRow;
     }
 
-    bool GPUTimingRow::findMilliseconds( const FrameProfiler& profiler, string_view passName, float64& outMilliseconds )
+    bool GPUTimingRow::findMilliseconds( const FrameProfilerSubsystem& profiler, string_view passName, float64& outMilliseconds )
     {
         const string_view prefix     = kScopePrefix;
         const uint32      scopeCount = profiler.getScopeCount();

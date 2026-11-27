@@ -15,7 +15,7 @@
 #include "Engine/Physics/Collision/PhysicsShape.h"
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -177,7 +177,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnInsideAndDestroyInside3D )
     Internal::run( manager, 3 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 0u, pRecorder->_endCount );
-    const ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
+    const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     SW_EXPECT_EQUAL( 1u, physics.getOverlapTracker().getOverlapCount( pHero->getObjectID() ) );
 
     manager.destroyGameObject( pHero ); // 안에서 파괴(로그아웃 · 죽음)
@@ -200,10 +200,10 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnedInsideMarkSurvivesFramesWithout
     manager.beginPlay();
     Internal::run( manager, 3 );
 
-    GameObject*         pHero      = Internal::addVisitor3D( manager, "Hero", float3{ 0.0f, 0.0f, 0.0f } );
-    const ScenePhysics& physics    = manager.getSubsystem<ScenePhysics>();
-    const uint64        stepStart  = physics.getStepCount();
-    uint32              frameCount = 0;
+    GameObject*                  pHero      = Internal::addVisitor3D( manager, "Hero", float3{ 0.0f, 0.0f, 0.0f } );
+    const ScenePhysicsSubsystem& physics    = manager.getSubsystem<ScenePhysicsSubsystem>();
+    const uint64                 stepStart  = physics.getStepCount();
+    uint32                       frameCount = 0;
     // 프레임이 고정 스텝보다 훨씬 짧다 — 첫 스텝까지 수십 프레임이 지난다(예전 8 프레임 창은 여기서 걸어 든 것으로 쳤다).
     while ( physics.getStepCount() == stepStart && frameCount < 1000 )
     {
@@ -307,7 +307,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, TwoBodiesCountOnce3D )
     SW_REQUIRE_NOT_NULL( pBack );
     manager.beginPlay();
     Internal::run( manager, 3 );
-    const ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
+    const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     SW_EXPECT_EQUAL( 2u, physics.getOverlapTracker().getBodyPairCount( pCart->getObjectID(), pRecorder->getOwner()->getObjectID() ) );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
 
@@ -355,7 +355,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, DestroyInsideCallback3D )
     Internal::run( manager, 5 );
     SW_EXPECT_EQUAL( 2u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 2u, pRecorder->_endCount );
-    SW_EXPECT_EQUAL( 0u, manager.getSubsystem<ScenePhysics>().getOverlapTracker().getOverlapCount( pRecorder->getOwner()->getObjectID() ) );
+    SW_EXPECT_EQUAL( 0u, manager.getSubsystem<ScenePhysicsSubsystem>().getOverlapTracker().getOverlapCount( pRecorder->getOwner()->getObjectID() ) );
 }
 
 /** @brief [TriggerOverlapContractTest] 2D(Box2D 센서): 안에서 생성 → 진입 한 번, 몸 둘 → 한 번, 끄면 이탈, 파괴 → 이탈 한 번 */

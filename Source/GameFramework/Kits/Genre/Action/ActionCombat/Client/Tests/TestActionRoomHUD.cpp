@@ -1,7 +1,7 @@
 // ActionCombatRoomHUDTest — 룸 이벤트(문 잠김 · 방 비움 · 쓰러짐)가 HUD 뷰모델의 보임과 카메라 흔들림 요청이 되는지 본다(nogpu, 화면 없음).
 #include "pch.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Subsystem/SubsystemScope.h"
 #include "Core/TestFramework/TestFramework.h"
 
@@ -23,9 +23,9 @@ using namespace sw;
 /** @brief [ActionCombatRoomHUDTest] 문이 잠긴 동안 잠김 표시가, 방을 비우면 알림과 카메라 흔들림(보스는 두 배)이 나고 알림은 시간이 지나면 사라진다 */
 SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
 {
-    EventDispatcher dispatcher;
-    SubsystemScope  scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcher>( &dispatcher ) );
+    EventDispatcherSubsystem dispatcher;
+    SubsystemScope           scope;
+    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope         scopedScope( scope );
     GameObjectManager             manager;
     ActionCombatRoomHUDComponent* pHUD = manager.createGameObject( hashed_string( "RoomHUD" ) )->addComponent<ActionCombatRoomHUDComponent>();
@@ -71,9 +71,9 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
 /** @brief [ActionCombatRoomHUDTest] 이 씬의 유닛이 맞으면 맞은 자리에서 거리로 약해지는 흔들림이 나고, 이 씬에 없는 대상의 피해는 아무 일도 없다 */
 SW_TEST_CASE( ActionCombatRoomHUDTest, DamageShakesTheCameraAtTheTarget )
 {
-    EventDispatcher dispatcher;
-    SubsystemScope  scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcher>( &dispatcher ) );
+    EventDispatcherSubsystem dispatcher;
+    SubsystemScope           scope;
+    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope      scopedScope( scope );
     GameObjectManager          manager;
     vector<CameraShakeRequest> listShake;

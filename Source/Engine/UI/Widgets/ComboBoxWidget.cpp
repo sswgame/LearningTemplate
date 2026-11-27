@@ -16,7 +16,7 @@
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
@@ -55,10 +55,10 @@ namespace sw
 
             void choose( uint32 index )
             {
-                UISystem* const pUI    = getUISystem();
-                UIScreen* const pOwner = pUI != nullptr ? pUI->findScreen( _ownerScreen ) : nullptr;
-                Widget* const   pFound = pOwner != nullptr ? pOwner->getTree().findWidgetByID( _combo ) : nullptr;
-                ComboBoxWidget* pCombo = pFound != nullptr ? castTo<ComboBoxWidget>( pFound ) : nullptr;
+                UISubsystem* const pUI    = getUISystem();
+                UIScreen* const    pOwner = pUI != nullptr ? pUI->findScreen( _ownerScreen ) : nullptr;
+                Widget* const      pFound = pOwner != nullptr ? pOwner->getTree().findWidgetByID( _combo ) : nullptr;
+                ComboBoxWidget*    pCombo = pFound != nullptr ? castTo<ComboBoxWidget>( pFound ) : nullptr;
                 if ( pCombo != nullptr )
                     pCombo->choosePopupOption( index );
                 close();
@@ -173,9 +173,9 @@ namespace sw
 
     void ComboBoxWidget::openPopup()
     {
-        WidgetTree* const pTree   = getTree();
-        UIScreen* const   pScreen = pTree != nullptr ? pTree->getScreen() : nullptr;
-        UISystem* const   pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
+        WidgetTree* const  pTree   = getTree();
+        UIScreen* const    pScreen = pTree != nullptr ? pTree->getScreen() : nullptr;
+        UISubsystem* const pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
         if ( pUI == nullptr || _listOption.empty() )
             return;
         if ( _popupScreen != kInvalidUIScreenHandle && pUI->findScreen( _popupScreen ) != nullptr )

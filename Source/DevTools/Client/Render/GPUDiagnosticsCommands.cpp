@@ -1,9 +1,9 @@
 /**
  * @file DevTools/Client/Render/GPUDiagnosticsCommands.cpp
  * @brief GPU 진단 개발 명령입니다. `gpu.inspect x y [첨부] | off`(픽셀 검사 · 셰이더 출력 선택), `gpu.thread n`(컴퓨트 스레드 선택), `gpu.rhicontract`(RHI 계약 검사, `RHIContractCheck`), `gpu.timings [on|off]`(패스별 GPU 시간 줄).
- * @details 언리얼 `r.ShaderPrint` 커서 · `stat gpu`, RenderDoc 픽셀 기록과 같은 자리다. 상태는 엔진 서브시스템(`GPUPixelInspector` · `FrameProfiler`)이 들고, 이 파일은 명령 줄만 푼다.
+ * @details 언리얼 `r.ShaderPrint` 커서 · `stat gpu`, RenderDoc 픽셀 기록과 같은 자리다. 상태는 엔진 서브시스템(`GPUPixelInspectorSubsystem` · `FrameProfilerSubsystem`)이 들고, 이 파일은 명령 줄만 푼다.
  *          셰이더 출력(`SW_GPU_PRINT`)은 `-gv_gpuMessages=1` 로 띄운 실행에서만 줄이 나온다(메시지 변형 PSO). 첨부 값 줄(`GPUInspect.Pixel`)은 늘 나온다.
- *          우편함(`RenderDebugRegistry`) 요청을 렌더 스레드에서 처리하는 검사 셋(정점 대조 · RHI 계약 · 버퍼 보기)도 여기서 주 렌더러의 실행기에 건다(`IRenderDebugChecks`).
+ *          우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리하는 검사 셋(정점 대조 · RHI 계약 · 버퍼 보기)도 여기서 주 렌더러의 실행기에 건다(`IRenderDebugChecks`).
  */
 #include "pch.h"
 
@@ -21,18 +21,18 @@
 #include "DevTools/Client/Render/RHIContractCheck.h"
 #include "DevTools/Client/Render/RenderBufferInspector.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/Debug/GPUPixelInspector.h"
-#include "Engine/Graphics/Debug/RenderTargetRegistry.h"
+#include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Graphics/Shader/Binding/ComputeShaderParameters.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
@@ -55,7 +55,7 @@ namespace sw
 
             static bool runInspect( const vector<string>& listArgument, string& outReply )
             {
-                GPUPixelInspector* const pInspector = engine::findSubsystem<GPUPixelInspector>();
+                GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
                 {
                     outReply = "no GPU pixel inspector in this process";
@@ -82,8 +82,8 @@ namespace sw
 
             static bool runThread( const vector<string>& listArgument, string& outReply )
             {
-                GPUPixelInspector* const pInspector = engine::findSubsystem<GPUPixelInspector>();
-                uint32                   thread     = 0;
+                GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
+                uint32                            thread     = 0;
                 if ( pInspector == nullptr || listArgument.size() != 1 || parseCoordinate( listArgument[0], thread ) == false )
                     return false;
                 pInspector->selectThread( thread );
@@ -95,7 +95,7 @@ namespace sw
 
             static bool runShow( const vector<string>& listArgument, string& outReply )
             {
-                GPUPixelInspector* const pInspector = engine::findSubsystem<GPUPixelInspector>();
+                GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr || listArgument.size() != 1 )
                     return false;
                 const bool bOff = listArgument[0] == "off";
@@ -111,7 +111,7 @@ namespace sw
 
             static bool runRHIContract( const vector<string>& listArgument, string& outReply )
             {
-                RenderDebugRegistry* const pRegistry = engine::findSubsystem<RenderDebugRegistry>();
+                RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr || listArgument.empty() == false )
                     return false;
                 pRegistry->requestRHIContractCheck();
@@ -121,7 +121,7 @@ namespace sw
 
             static bool runTimings( const vector<string>& listArgument, string& outReply )
             {
-                FrameProfiler* const pProfiler = engine::findSubsystem<FrameProfiler>();
+                FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr || listArgument.size() > 1 )
                     return false;
                 if ( listArgument.size() == 1 )
@@ -156,13 +156,13 @@ namespace sw
         public:
             static unique_ptr<IRenderDebugChecks> create() { return make_unique<RenderDebugChecks>(); }
 
-            void recordAfterFrameUploads( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistry& registry ) override
+            void recordAfterFrameUploads( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry ) override
             {
                 _meshVertexCheck.service( cmd, device, scene, registry );
                 _rhiContractCheck.service( cmd, device, registry );
             }
             void recordAfterFrameGraph( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache,
-                                        RenderDebugRegistry& registry ) override
+                                        RenderDebugRegistrySubsystem& registry ) override
             {
                 _bufferInspector.service( cmd, pDevice, table, context, psoCache, registry );
             }
@@ -207,7 +207,7 @@ namespace sw
                 device.executeCommandList( pCmd->closeCommandList() );
             }
 
-            void publishRenderTargets( RenderTargetRegistry& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, hashed_string presented,
+            void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, hashed_string presented,
                                        vector<RenderTargetInfo> listExtraTarget ) override
             {
                 vector<RenderTargetInfo> listTarget;
@@ -286,11 +286,11 @@ namespace sw
 
             void serviceAfterFrameEnd( IRHIResourceFactory& factory ) override
             {
-                RenderTargetRegistry* const pRegistry = engine::findSubsystem<RenderTargetRegistry>();
+                RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return;
                 serviceRenderTargetRead( factory, *pRegistry );
-                if ( GPUPixelInspector* const pInspector = engine::findSubsystem<GPUPixelInspector>() )
+                if ( GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>() )
                     dumpPixelAttachments( factory, *pInspector, *pRegistry );
             }
 
@@ -328,7 +328,7 @@ namespace sw
             };
 
             /** @brief 렌더 타깃 창의 CPU 읽기 요청을 처리합니다 — 기다리지 않는 전송이라 끝남은 이후 프레임이 폴링한다. 읽는 중이면 새 요청은 우편함에 둔 채 이 읽기부터 끝낸다. */
-            void serviceRenderTargetRead( IRHIResourceFactory& factory, RenderTargetRegistry& registry )
+            void serviceRenderTargetRead( IRHIResourceFactory& factory, RenderTargetRegistrySubsystem& registry )
             {
                 if ( _pPendingTargetRead == nullptr )
                 {
@@ -402,7 +402,7 @@ namespace sw
              * @brief `gpu.inspect` 의 첨부 값 읽기 요청이 있으면 공개된 첨부(이름이 맞는 것, 비면 모두)를 읽어 그 픽셀 값을 `GPUInspect.Pixel` 줄로 냅니다.
              * @details GPU 를 기다리는 읽기다(`RHITransferUtil::readbackTexture2DAndWait`) — 개발 명령 한 번에 한 번이라 프레임 경로의 멈춤을 감수한다(RenderDoc 픽셀 기록과 같은 일회성 조회).
              */
-            static void dumpPixelAttachments( IRHIResourceFactory& factory, GPUPixelInspector& inspector, const RenderTargetRegistry& registry )
+            static void dumpPixelAttachments( IRHIResourceFactory& factory, GPUPixelInspectorSubsystem& inspector, const RenderTargetRegistrySubsystem& registry )
             {
                 uint32 x = 0;
                 uint32 y = 0;

@@ -6,9 +6,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Reflection/EnumName.h"
 
 namespace sw
@@ -25,9 +25,9 @@ namespace sw
             static constexpr const utf8* kNoSessionReply = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
 
             /** @brief 명령을 받을 세션입니다 — 없거나 꺼져 있으면 nullptr 이고 부르는 쪽이 `kNoSessionReply` 로 답한다. */
-            static GameNetSession* findCommandSession()
+            static GameNetSessionSubsystem* findCommandSession()
             {
-                GameNetSession* pSession = engine::findSubsystem<GameNetSession>();
+                GameNetSessionSubsystem* pSession = engine::findSubsystem<GameNetSessionSubsystem>();
                 return pSession != nullptr && pSession->isActive() ? pSession : nullptr;
             }
 
@@ -35,7 +35,7 @@ namespace sw
             static bool runDisconnect( const vector<string>& listArgument, string& outReply )
             {
                 (void)listArgument;
-                GameNetSession* pSession = findCommandSession();
+                GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                 {
                     outReply = kNoSessionReply;
@@ -50,7 +50,7 @@ namespace sw
             static bool runReconnect( const vector<string>& listArgument, string& outReply )
             {
                 (void)listArgument;
-                GameNetSession* pSession = findCommandSession();
+                GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                 {
                     outReply = kNoSessionReply;
@@ -72,7 +72,7 @@ namespace sw
                                     ( listArgument.size() == 1 || StringUtil::parseInt( listArgument[1], messageBytes ) );
                 if ( bValid == false || messageBytes < 1 )
                     return false;
-                GameNetSession* pSession = findCommandSession();
+                GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                 {
                     outReply = kNoSessionReply;
@@ -106,7 +106,7 @@ namespace sw
             static bool runStats( const vector<string>& listArgument, string& outReply )
             {
                 (void)listArgument;
-                GameNetSession* pSession = findCommandSession();
+                GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                 {
                     outReply = kNoSessionReply;
@@ -120,7 +120,7 @@ namespace sw
             static bool runStatus( const vector<string>& listArgument, string& outReply )
             {
                 (void)listArgument;
-                const GameNetSession* pSession = engine::findSubsystem<GameNetSession>();
+                const GameNetSessionSubsystem* pSession = engine::findSubsystem<GameNetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )
                 {
                     outReply = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";

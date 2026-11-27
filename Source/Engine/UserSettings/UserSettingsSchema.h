@@ -58,7 +58,7 @@ namespace sw
     /** @brief 값을 받는 대상의 종류입니다. */
     enum class UserSettingTargetKind : uint8
     {
-        None,           ///< 대상이 없습니다. 게임 코드가 `UserSettingsManager::getValue` 와 변경 통보로 읽습니다(난이도 등).
+        None,           ///< 대상이 없습니다. 게임 코드가 `UserSettingsSubsystem::getValue` 와 변경 통보로 읽습니다(난이도 등).
         GlobalVariable, ///< 전역 변수(`gv:gv_name`)입니다. `GlobalVariableInfo::setValueFromString` 으로 넣습니다.
         Handler,        ///< 이름 붙은 핸들러(`handler:name`)입니다. `UserSettingsHandlerRegistry` 에서 찾습니다.
     };
@@ -383,7 +383,7 @@ namespace sw
 
         /**
          * @brief @p text 를 @p def 의 정규화한 텍스트로 바꿉니다. 숫자는 범위와 눈금에 맞춰 고칩니다(Clamped).
-         * @details 선택지를 공급자에서 받는 열거형은 여기서 선택지를 보지 않는다(`UserSettingsManager` 가 공급자로 확인한다). 키 바인딩의 빈 텍스트는
+         * @details 선택지를 공급자에서 받는 열거형은 여기서 선택지를 보지 않는다(`UserSettingsSubsystem` 가 공급자로 확인한다). 키 바인딩의 빈 텍스트는
          *          "기본 바인딩" 으로 받는다.
          */
         static UserSettingValueResult normalizeValue( const UserSettingDef& def, string_view text, string& outValue );

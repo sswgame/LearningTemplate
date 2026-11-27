@@ -31,7 +31,7 @@
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
@@ -888,7 +888,7 @@ namespace sw::editor
     bool EditorAssetFileCommands::readSourceFileArgument( const string& argument, AbsolutePath& outAbsolutePath, string& outReply )
     {
         if ( AbsolutePath::isStrictAbsolute( argument ) )
-            return DevCommandRegistry::readDiskPathArgument( argument, outAbsolutePath, outReply );
+            return DevCommandRegistrySubsystem::readDiskPathArgument( argument, outAbsolutePath, outReply );
         const optional<AbsolutePath> diskPath = findOperationPath( argument );
         if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
         {

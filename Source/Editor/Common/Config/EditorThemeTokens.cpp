@@ -11,7 +11,7 @@
 #include "Editor/Common/Config/EditorThemeKey.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/EngineDefines.h"
@@ -64,7 +64,7 @@ namespace sw::editor
                         return unexpected( Error{ ErrorKind::Cycle, "the _base chain is a cycle or too deep", path.str() } );
                     listPath.push_back( path );
                     EditorThemeDef&        layer  = listLayer.emplace_back();
-                    const ConfigReadResult result = ConfigManager::readConfigFile( layer, path );
+                    const ConfigReadResult result = ConfigSubsystem::readConfigFile( layer, path );
                     if ( result == ConfigReadResult::Missing )
                         return unexpected( Error{ ErrorKind::NotFound, "theme token file not found", path.str() } );
                     if ( result != ConfigReadResult::Loaded )

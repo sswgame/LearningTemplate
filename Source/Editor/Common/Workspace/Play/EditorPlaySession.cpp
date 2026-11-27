@@ -80,7 +80,7 @@ namespace sw::editor
                     entry._identity               = ObjectStateSerializer::captureIdentity( pObj );
                     entry._name                   = pObj->getName().c_str();
                     entry._prefabPath             = pScene->getEntityPrefabPath( entry._identity._objectID );
-                    const PrefabNestedPart* pPart = pObj->getMutableManager()->getSubsystem<PrefabInstanceRegistry>().findNestedPart( entry._identity._objectID );
+                    const PrefabNestedPart* pPart = pObj->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( entry._identity._objectID );
                     if ( pPart != nullptr )
                     {
                         entry._nestedPart  = *pPart;
@@ -152,7 +152,7 @@ namespace sw::editor
                     if ( snap._prefabPath.empty() == false && pScene != nullptr )
                         pScene->setEntityPrefabPath( pObj->getObjectID(), snap._prefabPath );
                     if ( snap._bNestedPart )
-                        objects.getSubsystem<PrefabInstanceRegistry>().restoreNestedPart( pObj->getObjectID(), snap._nestedPart );
+                        objects.getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pObj->getObjectID(), snap._nestedPart );
 
                     ObjectLoadContext context{ SerializePurpose::Snapshot };
                     context._pIdentity = &snap._identity;

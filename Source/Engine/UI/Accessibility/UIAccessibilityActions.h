@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    class UISystem;
+    class UISubsystem;
 
     /**
      * @struct UIAccessibilityActions
@@ -24,10 +24,10 @@ namespace sw
          * @brief 위젯을 "누른다" — `UI.Accept` 액션을 그 위젯까지의 경로로 보냅니다(단추 클릭, 체크 상자 켜고 끄기).
          * @return 위젯이 없거나 꺼졌거나 아무도 처리하지 않으면 false 입니다.
          */
-        [[nodiscard]] static bool invoke( UISystem& ui, uint32 screen, WidgetID widget );
+        [[nodiscard]] static bool invoke( UISubsystem& ui, uint32 screen, WidgetID widget );
         /** @brief 위젯으로 포커스를 옮깁니다. 받을 수 없는 위젯이거나 없으면 false 입니다. */
-        [[nodiscard]] static bool focus( UISystem& ui, uint32 screen, WidgetID widget );
+        [[nodiscard]] static bool focus( UISubsystem& ui, uint32 screen, WidgetID widget );
         /** @brief 슬라이더 값을 사용자 입력처럼 바꿉니다(범위로 제한된다). 슬라이더가 아니거나 꺼졌거나 없으면 false 입니다. */
-        [[nodiscard]] static bool setRangeValue( UISystem& ui, uint32 screen, WidgetID widget, float32 value );
+        [[nodiscard]] static bool setRangeValue( UISubsystem& ui, uint32 screen, WidgetID widget, float32 value );
     };
 } // namespace sw

@@ -6,7 +6,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
@@ -86,13 +86,13 @@ namespace sw
             {
                 if ( listArgument.size() > 1 )
                     return false;
-                const DevCommandRegistration* pScreenshot = game::getSubsystem<DevCommandRegistry>().findCommand( "screenshot" );
+                const DevCommandRegistration* pScreenshot = game::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "screenshot" );
                 if ( pScreenshot == nullptr )
                 {
                     outReply = "photo mode: the screenshot command is not registered";
                     return true;
                 }
-                return DevCommandRegistry::run( *pScreenshot, listArgument, outReply );
+                return DevCommandRegistrySubsystem::run( *pScreenshot, listArgument, outReply );
             }
         };
     } // namespace

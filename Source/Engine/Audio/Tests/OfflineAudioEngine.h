@@ -2,7 +2,7 @@
  * @file OfflineAudioEngine.h
  * @brief 장치 없이 테스트 스레드가 렌더하는 오디오 엔진 픽스처입니다 — 가짜 클립(`AudioClipCache::addClip`)과 이벤트 하나짜리 라이브러리를 올려 둡니다.
  * @details 오디오 서비스(장치 백엔드)를 거치지 않고 엔진을 직접 세운다. 엔진은 `render` 를 부르는 스레드를 오디오 스레드로 받으므로 테스트 스레드가 블록을 돌린다
- *          (언리얼 오디오 믹서의 Null 장치 · 유니티 `AudioSettings` 의 Disabled 출력처럼 렌더만 하고 소리를 내지 않는다). 씬 오디오에 붙일 때는 `SceneAudio::setAudioEngine`.
+ *          (언리얼 오디오 믹서의 Null 장치 · 유니티 `AudioSettings` 의 Disabled 출력처럼 렌더만 하고 소리를 내지 않는다). 씬 오디오에 붙일 때는 `SceneAudioSubsystem::setAudioEngine`.
  */
 #pragma once
 #include "Core/Container/vector.h"

@@ -66,7 +66,7 @@ namespace sw
 
         /**
          * @brief 한 프레임을 넘깁니다 — 화면 전환(페이드)을 진행하고, 로딩 화면을 갱신하고, 끝난 씬 로드마다 `SceneLoadCompletedEvent` 를 냅니다(요청 순서).
-         * @details 맡긴 씬 로드가 남았거나 씬 매니저가 전환 중이면 로딩 중으로 본다. 페이드와 로딩 화면은 실제 시간(`GameTimeScale::getUnscaledDeltaTime`)으로 돈다 —
+         * @details 맡긴 씬 로드가 남았거나 씬 매니저가 전환 중이면 로딩 중으로 본다. 페이드와 로딩 화면은 실제 시간(`GameTimeScaleSubsystem::getUnscaledDeltaTime`)으로 돈다 —
          *          게임 시간으로 돌리면 정지 메뉴(게임 시간 0)가 뜬 동안 페이드가 반쯤 검은 채로 멈춘다.
          */
         void update();

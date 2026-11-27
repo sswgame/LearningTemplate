@@ -97,7 +97,7 @@ patterns = [
     "^Engine/Input/InputManager[.]h", # 입력 상태 · 주입은 모델이 쥔다 — View 는 값 묶음(`InputMapDeviceState` · 입력 오버레이 값)과 명령만 쓴다. 열거는 잎 헤더(`InputGlyphStyle.h` · `InputKeyboardFocus.h`)
     "^Engine/Audio/AudioSubsystem[.]h", # 오디오 서브시스템 · 엔진은 ViewModel 이 찾는다(`AudioMixerViewModel::refresh` · `AudioEventBrowserUtil::readStats`)
     "^Engine/Audio/AudioEngine[.]h",
-    "^Engine/UI/UISystem[.]h",          # UI 시스템은 ViewModel 이 찾는다(`UIPreviewViewModel::isUIRunning`)
+    "^Engine/UI/UISubsystem[.]h",          # UI 시스템은 ViewModel 이 찾는다(`UIPreviewViewModel::isUIRunning`)
     "^Engine/Graphics/RHI/IRHIDevice[.]h", # 장치는 ViewModel 이 값으로 모은다(`ProfilerViewModel::gatherGPUMemory`)
 ]
 # 기본 금지 폴더 — 여기 맞는 헤더는 `[panelViewAllowedFolders]` 의 폴더 접두나 `[panelViewAllowed]` 에 없으면 View 가 include 하지 못한다(차단 목록이 아니라 허용 목록 — 검토 A 1 · B 대안 ③④).
@@ -180,7 +180,7 @@ defaultGuard = [
 "Engine/Serialization/" = "직렬화 형식 값(XML · 아카이브)"
 "Engine/Text/" = "글꼴 · 글 배치 값"
 "Engine/TileMap/" = "타일맵 정의 값"
-"Engine/UI/" = "UI 위젯 정의 · 테마 값 — UI 시스템(UISystem)은 위 patterns 가 막는다"
+"Engine/UI/" = "UI 위젯 정의 · 테마 값 — UI 시스템(UISubsystem)은 위 patterns 가 막는다"
 "Engine/UserSettings/" = "사용자 설정 값"
 "Engine/VFX/" = "파티클 정의 값"
 "Engine/Window/" = "창 · DPI 값"

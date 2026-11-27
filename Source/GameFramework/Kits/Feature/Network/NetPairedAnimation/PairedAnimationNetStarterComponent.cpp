@@ -4,11 +4,11 @@
 #include "Core/Foundation/Types.h"
 
 #include "Engine/Character/PairedAnimation/PairedAnimationComponent.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -57,7 +57,7 @@ namespace sw
         _endedSeconds = 0.0f;
 
         GameObject*         pOwner  = getOwner();
-        const NetLinkValue* pLink   = SceneNetLink::findBoundFor( *this ); // 이 컴포넌트의 월드의 넷 링크(전역 세션을 찾지 않는다)
+        const NetLinkValue* pLink   = SceneNetLinkSubsystem::findBoundFor( *this ); // 이 컴포넌트의 월드의 넷 링크(전역 세션을 찾지 않는다)
         const bool          bClient = pLink != nullptr && pLink->_role == NetLinkRole::Client;
         if ( bClient )
         {

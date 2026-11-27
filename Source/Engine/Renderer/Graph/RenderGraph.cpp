@@ -7,14 +7,14 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Graph/RenderGraphImportedResourceTable.h"
 
 #include <algorithm>
@@ -1038,7 +1038,7 @@ namespace sw
         return true;
     }
 
-    bool RenderGraph::executeParallel( RenderGraphExecutionContext& context, TaskManager& taskManager, IRHIDevice& device )
+    bool RenderGraph::executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device )
     {
         SW_PROFILE_SCOPE( "RT.Graph.executeParallel" );
 
@@ -1208,7 +1208,7 @@ namespace sw
         }
     }
 
-    void RenderGraph::recordAndSubmitParallelLevel( TaskManager& taskManager, IRHIDevice& device )
+    void RenderGraph::recordAndSubmitParallelLevel( TaskSubsystem& taskManager, IRHIDevice& device )
     {
         vector<ParallelPassEntry>& listPassEntry = _pParallelScratch->_listPassEntry;
 
@@ -1229,11 +1229,11 @@ namespace sw
         // 읽는 쪽이 dangling 을 잡는다. 디바이스가 규칙 위반을 감시할 수 있게 알려 준다.
         device.setParallelRecording( true );
 
-        // `runParallel` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 스테이지는 이미 TaskManager 의 것이다.
+        // `runParallel` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 스테이지는 이미 TaskSubsystem 의 것이다.
         TaskStageHandle stage = taskManager.createStage( "RenderGraphLevel" );
         BLOCK( "Submit pass record tasks" )
         {
-            TaskManager::SubmitBatch batch{ taskManager }; // 레벨의 패스를 모두 넣은 뒤 한 번만 깨운다. 패스마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
+            TaskSubsystem::SubmitBatch batch{ taskManager }; // 레벨의 패스를 모두 넣은 뒤 한 번만 깨운다. 패스마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
             for ( ParallelPassEntry& entry : listPassEntry )
             {
                 TaskHandle handle = taskManager.emplaceTask( "RenderPassRecord", SW_DELEGATE_METHOD( TaskDelegate, &ParallelPassEntry::record, &entry ) );

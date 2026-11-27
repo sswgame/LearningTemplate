@@ -5,7 +5,7 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationExitCode.h"
 
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
 
@@ -26,7 +26,7 @@ SW_TEST_CASE( ProcessExitCodeTest, InitializationAndCaptureFailuresHaveNames )
 /** @brief [ProcessExitCodeTest] 종료 요청은 처음 것의 코드를 둔다. 도는 시나리오는 종료 코드가 없고(빈 값), 끝난 결과는 표의 코드다 */
 SW_TEST_CASE( ProcessExitCodeTest, QuitRequestKeepsTheFirstTableCode )
 {
-    QuitRequest quit;
+    QuitRequestSubsystem quit;
     SW_EXPECT_FALSE( quit.isRequested() );
     SW_EXPECT_TRUE( quit.getExitCode() == ProcessExitCode::Passed );
     quit.request( ProcessExitCode::Failed );

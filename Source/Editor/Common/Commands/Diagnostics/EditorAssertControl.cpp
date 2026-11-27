@@ -13,7 +13,7 @@
 #include "Editor/Common/Config/EditorPreferencesRegistry.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw::editor
 {

@@ -10,7 +10,7 @@
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/Document/UIDocumentCache.h"
+#include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/TextWidget.h"
@@ -42,7 +42,7 @@ SW_TEST_CASE( MarkerDocumentTest, ObjectiveMarkerFillsTheEngineDocument )
     SW_REQUIRE_NOT_NULL( pMarker );
     pMarker->setLabel( "Reach the mill" );
 
-    UIDocumentCache                                   cache;
+    UIDocumentCacheSubsystem                          cache;
     const expected<shared_ptr<const UIDocumentAsset>> document = cache.acquire( game::getSubsystem<EngineDefaultAssets>()._uiObjectiveMarker.get() );
     SW_REQUIRE_TRUE( document.has_value() );
     vector<UIBindingDef>     listBinding;

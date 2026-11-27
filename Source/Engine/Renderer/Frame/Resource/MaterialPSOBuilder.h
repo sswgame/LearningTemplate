@@ -7,7 +7,7 @@
  *          스레드를 쓸 수 없는 백엔드(GL, `RHICapabilities::_bThreadSafeResourceCreation` 이 거짓)나 `-gv_psoAsync=0` 은 렌더 스레드가 같은 줄을 시간 예산 안에서 직접 만듭니다
  *          (`buildOnCaller`) — 폴백이 아니라 같은 `Building` 상태 규칙을 다른 방식으로 채웁니다.
  *          언리얼의 PSO 비동기 컴파일 스레드와 같은 모양입니다. 스레드는 집의 전용 스레드 큐(`DedicatedWorker`)이고, 줄(급한 줄 · 미리 만들기 줄)은
- *          `buildOnCaller` 와 나눠 쓰므로 여기 둔다 — 전용 스레드에는 "하나 꺼내 만들어라" 신호만 넣는다. TaskManager 워커에 두지 않는 이유: 드라이버가
+ *          `buildOnCaller` 와 나눠 쓰므로 여기 둔다 — 전용 스레드에는 "하나 꺼내 만들어라" 신호만 넣는다. TaskSubsystem 워커에 두지 않는 이유: 드라이버가
  *          직렬이라 생성 하나가 워커를 수 ms 막는다.
  */
 #pragma once

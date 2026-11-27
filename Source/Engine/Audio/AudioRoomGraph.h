@@ -7,7 +7,7 @@
  *          회절: 포털은 위치(문 가운데)를 가집니다. 고른 길이 벽 누설보다 많이 통하면 소리는 리스너 쪽 첫 문에서 오는 것으로 봅니다 — 겉보기 위치는 리스너에서
  *          그 문 방향으로 길 전체 길이(리스너 → 문들 → 에미터)만큼 떨어진 점이고, 회절은 문마다 꺾인 각의 합 / 180° 입니다(Wwise 의 Diffraction).
  *
- *          게임 스레드에서만 부릅니다(`SceneAudio::setOcclusionQuery` 로 물립니다). 길 찾기는 작은 그래프를 O(방²) 로 훑고, 작업 버퍼는 멤버를 재사용해 할당하지 않습니다.
+ *          게임 스레드에서만 부릅니다(`SceneAudioSubsystem::setOcclusionQuery` 로 물립니다). 길 찾기는 작은 그래프를 O(방²) 로 훑고, 작업 버퍼는 멤버를 재사용해 할당하지 않습니다.
  */
 #pragma once
 #include "Core/Container/vector.h"

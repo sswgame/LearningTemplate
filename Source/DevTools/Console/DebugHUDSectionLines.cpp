@@ -6,9 +6,9 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Scene/SceneManager.h"
 
@@ -47,7 +47,7 @@ namespace sw
             {
                 if ( listArgument.size() != 1 || engine::areEngineSubsystemsBound() == false )
                     return false;
-                const DebugHUDSectionRegistration* const pSection = engine::getSubsystem<DebugHUDRegistry>().findSection( listArgument[0] );
+                const DebugHUDSectionRegistration* const pSection = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( listArgument[0] );
                 if ( pSection == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;

@@ -7,7 +7,7 @@
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -72,7 +72,7 @@ namespace sw
     void NavWanderComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _pSceneNavigation = &manager.getSubsystem<SceneNavigation>();
+        _pSceneNavigation = &manager.getSubsystem<SceneNavigationSubsystem>();
     }
 
     void NavWanderComponent::onUnregister( GameObjectManager& manager )

@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -20,7 +20,7 @@ namespace sw::editor
         return ( bUnderConfig || bUnderResource ) && StringUtil::endsWith( relativePath, ".json" );
     }
 
-    void ProjectSettingsEntry::collectLoaded( const ConfigManager& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outListEntry )
+    void ProjectSettingsEntry::collectLoaded( const ConfigSubsystem& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outListEntry )
     {
         outListEntry.clear();
         configManager.forEachFileSource( [projectRoot, &outListEntry]( const hashed_string& typeName, string_view resolvedPath )

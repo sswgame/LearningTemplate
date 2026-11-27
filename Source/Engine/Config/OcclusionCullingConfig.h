@@ -37,7 +37,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "NDC depth bias, >= 0 - an instance is occluded only when its nearest depth is farther than the HZB max depth plus this" )
         float32 _depthBias{ -1.0f };
 
-        /** @brief 칸의 범위를 봅니다(`ConfigManager::readConfig` 가 부른다). */
+        /** @brief 칸의 범위를 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         [[nodiscard]] expected<void> validate() const
         {
             if ( _footprintTexels < 1u || _footprintTexels > kMaxFootprintTexels )

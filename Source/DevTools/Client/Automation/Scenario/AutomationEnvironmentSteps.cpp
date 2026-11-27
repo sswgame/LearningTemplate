@@ -16,7 +16,7 @@
 #include "Engine/Automation/Scenario/AutomationStepParams.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
@@ -39,7 +39,7 @@ namespace sw
                 if ( listToken.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "line is empty" } );
                 // 단계 종류 검사와 같은 때(시작 조건이 참인 프레임)라 게임과 에디터 모듈의 명령이 이미 등록되어 있다.
-                if ( engine::getSubsystem<DevCommandRegistry>().findCommand( listToken[0] ) == nullptr )
+                if ( engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] ) == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "unknown dev command", listToken[0] } );
                 return {};
 #else
@@ -57,7 +57,7 @@ namespace sw
                     return true;
                 }
                 const vector<string>          listToken = StringUtil::splitQuotedTokens( *line );
-                const DevCommandRegistration* pCommand  = listToken.empty() ? nullptr : engine::getSubsystem<DevCommandRegistry>().findCommand( listToken[0] );
+                const DevCommandRegistration* pCommand  = listToken.empty() ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] );
                 if ( pCommand == nullptr )
                 {
                     // 검사 뒤에 모듈이 언로드됐다(핫 리로드). 실패로 적고 이어 간다.
@@ -66,7 +66,7 @@ namespace sw
                 }
                 const vector<string> listArgument( listToken.begin() + 1, listToken.end() );
                 string               reply;
-                if ( DevCommandRegistry::run( *pCommand, listArgument, reply ) == false )
+                if ( DevCommandRegistrySubsystem::run( *pCommand, listArgument, reply ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> text;
                     text.appendFormat( "dev command failed: %#", reply.empty() ? string_view{ pCommand->_pUsage } : string_view{ reply } );

@@ -6,7 +6,7 @@
 #include "Engine/Character/Fit/CharacterGeometry.h"
 #include "Engine/Character/Socket/ResolvedSocketTable.h"
 #include "Engine/Character/Socket/SocketBindingComponent.h"
-#include "Engine/Character/Socket/SocketPartPool.h"
+#include "Engine/Character/Socket/SocketPartPoolSubsystem.h"
 #include "Engine/Character/Socket/SocketSet.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -18,7 +18,7 @@ namespace sw
     /** @brief 안을 보는 테스트 창구입니다(`friend`). */
     struct SocketPartPoolTestAccess
     {
-        static uint32 getRestingCount( const SocketPartPool& pool, const hashed_string& assetPath )
+        static uint32 getRestingCount( const SocketPartPoolSubsystem& pool, const hashed_string& assetPath )
         {
             const auto found = pool._mapResting.find( assetPath );
             uint32     count = 0;
@@ -197,9 +197,9 @@ SW_TEST_CASE( SocketBindingTest, PhysicsReleaseStartsBodyAtBoundTransform )
 SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOnes )
 {
     using Internal = SocketBindingTestInternal;
-    Internal::Rig       rig;
-    SocketPartPool&     pool = rig._manager.getSubsystem<SocketPartPool>();
-    const hashed_string sword( "p/sword.prefab.xml" );
+    Internal::Rig            rig;
+    SocketPartPoolSubsystem& pool = rig._manager.getSubsystem<SocketPartPoolSubsystem>();
+    const hashed_string      sword( "p/sword.prefab.xml" );
     SW_REQUIRE_TRUE( rig._pBinding->bindToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     const GameObjectHandle unit = rig._pUnit->getHandle();
 
@@ -231,7 +231,7 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     dropRig._pBinding->setPhysicsBody( dropRig._pUnitScene, &body );
     SW_REQUIRE_TRUE( dropRig._pBinding->bindToSocket( dropRig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     SW_REQUIRE_TRUE( dropRig._pBinding->release( SocketReleaseMode::Physics ) );
-    SocketPartPool& dropPool = dropRig._manager.getSubsystem<SocketPartPool>();
+    SocketPartPoolSubsystem& dropPool = dropRig._manager.getSubsystem<SocketPartPoolSubsystem>();
     SW_EXPECT_FALSE( dropPool.storePart( *dropRig._pUnit, sword ) );
     SW_EXPECT_TRUE( dropRig._pUnit->isActive() );
 

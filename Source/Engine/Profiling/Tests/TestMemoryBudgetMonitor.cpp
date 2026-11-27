@@ -6,7 +6,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Profiling/MemoryBudgetMonitor.h"
 
 using namespace sw;
@@ -66,7 +66,7 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsUnknownKey )
  */
 SW_TEST_CASE( MemoryBudgetMonitorTest, RepositoryBudgetFileIsValid )
 {
-    const expected<MemoryBudgetFile> file = ConfigManager::readConfig( MemoryBudgetFile::kConfigFile );
+    const expected<MemoryBudgetFile> file = ConfigSubsystem::readConfig( MemoryBudgetFile::kConfigFile );
     SW_REQUIRE_TRUE( file.has_value() );
     MemoryProfiler profiler;
     MemoryBudgetMonitor::applyBudget( *file, profiler );

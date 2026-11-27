@@ -203,7 +203,7 @@ namespace sw
         size_t countAssetWaiters() const { return _listAssetWaiter.size(); }
 
         /**
-         * @brief LOD 단계가 여럿인 메시를 그리는 프리미티브를 겁니다(게임 스레드). 이미 걸려 있으면 무시합니다. 메시 LOD 고르기(`MeshLODSystem`)가 이 목록만 돈다.
+         * @brief LOD 단계가 여럿인 메시를 그리는 프리미티브를 겁니다(게임 스레드). 이미 걸려 있으면 무시합니다. 메시 LOD 고르기(`MeshLODSubsystem`)가 이 목록만 돈다.
          * @details 씬의 모든 프리미티브를 프레임마다 훑지 않으려고 따로 둔다. 메시가 바뀔 때 컴포넌트가 걸고 떼며, `remove` 가 같이 뺀다.
          */
         void addLODPrimitive( PrimitiveComponent* pPrimitive );

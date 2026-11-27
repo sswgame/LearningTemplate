@@ -14,7 +14,7 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/SelfTest/EditorStabilityWait.h"
 
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
 
@@ -173,7 +173,7 @@ namespace sw::editor
                 }
 
                 // 실패가 하나라도 있으면 프로세스가 실패 코드로 끝난다(CTest 가 읽는다) — 창만 닫으면 코드가 0 이었다.
-                editor::getSubsystem<QuitRequest>().request( _failedCount > 0 ? ProcessExitCode::Failed : ProcessExitCode::Passed );
+                editor::getSubsystem<QuitRequestSubsystem>().request( _failedCount > 0 ? ProcessExitCode::Failed : ProcessExitCode::Passed );
             }
 
             /** @brief 결과 한 줄을 로그와 보고서에 남깁니다. 실패는 오류 로그라 `[Error]` 를 세는 쪽도 봅니다. */

@@ -6,7 +6,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetFormat.h"
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -16,7 +16,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Object/Prefab/PrefabPathStack.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
@@ -392,7 +392,7 @@ namespace sw
             };
 
             /**
-             * @brief @p root 가 스폰한 부품(`PrefabInstanceRegistry`)을 중첩 인스턴스 노드로 만듭니다 — 원본 프리팹과 다른 점이 오버라이드가 됩니다.
+             * @brief @p root 가 스폰한 부품(`PrefabInstanceRegistrySubsystem`)을 중첩 인스턴스 노드로 만듭니다 — 원본 프리팹과 다른 점이 오버라이드가 됩니다.
              * @details 부모 노드가 자식 노드보다 앞에 오도록 레지스트리의 기록 순서(스폰 순서)로 돈다. 사용자가 옮긴 부품 · 원본을 읽지 못한 부품은 싣지 않는다.
              */
             static void captureNestedParts( const GameObject& root, PrefabCache* pPrefabs, vector<PrefabInstanceNode>& outListNode )
@@ -401,8 +401,8 @@ namespace sw
                 const GameObjectManager* pManager = root.getManager();
                 if ( pManager == nullptr )
                     return;
-                const PrefabInstanceRegistry& registry = pManager->getSubsystem<PrefabInstanceRegistry>();
-                vector<uint64>                listPartID;
+                const PrefabInstanceRegistrySubsystem& registry = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+                vector<uint64>                         listPartID;
                 registry.collectNestedPartsOf( root.getObjectID(), listPartID );
                 if ( listPartID.empty() )
                     return;

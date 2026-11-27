@@ -328,7 +328,7 @@ namespace sw::engine
     }
 
 /**
- * @brief 서브시스템을 만드는 법을 목록에 답니다. @p after 는 괄호로 싼 타입 목록(`()` · `( TaskManager )`)이고, @p Function 은 `void( EngineSubsystemFactoryScope&, EngineSubsystemBuild& )` 다.
+ * @brief 서브시스템을 만드는 법을 목록에 답니다. @p after 는 괄호로 싼 타입 목록(`()` · `( TaskSubsystem )`)이고, @p Function 은 `void( EngineSubsystemFactoryScope&, EngineSubsystemBuild& )` 다.
  * @code
  *     SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Process, Startup, ( RHISubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build ) { ... } );
  * @endcode

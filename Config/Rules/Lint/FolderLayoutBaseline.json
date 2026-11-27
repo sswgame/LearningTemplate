@@ -233,7 +233,6 @@
     "Source/Engine/Character/Hit/CharacterHit.h": {"main-type": 1},
     "Source/Engine/Character/Hit/MeleeHitWindow.h": {"main-type": 1},
     "Source/Engine/Character/PairedAnimation/PairedAnimationSnapshot.h": {"main-type": 1},
-    "Source/Engine/Compression/EngineCompressionCodecs.h": {"main-type": 1},
     "Source/Engine/Config/ConfigOverride.h": {"main-type": 1},
     "Source/Engine/Config/PackCookRuleTypes.h": {"stem:Types": 1, "main-type": 1},
     "Source/Engine/Config/RHIBackendType.h": {"main-type": 1},

@@ -7,7 +7,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Environment/Surface/SurfaceKind.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 
 using namespace sw;
 
@@ -19,7 +19,7 @@ SW_TEST_CASE( SurfaceKindTest, ShippedTableCoversPhysicsMaterials )
     const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     PhysicsSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromAsset( AssetID{ PhysicsSystem::kSettingsPath } ) );
+    SW_REQUIRE_TRUE( settings.loadFromAsset( AssetID{ PhysicsSubsystem::kSettingsPath } ) );
     for ( const PhysicsMaterialDef& material : settings._listMaterial )
     {
         SW_EXPECT_TRUE_MSG( pTable->findKind( material._name ) != nullptr, material._name.c_str() );

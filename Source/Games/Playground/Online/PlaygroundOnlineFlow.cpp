@@ -7,7 +7,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/EnumName.h"
@@ -120,7 +120,7 @@ namespace sw
             SW_LOG_WARNING_ID( "Playground.MatchBusy", "[Playground] match '%#' is refused - another match is queued or running (step %#)", definition._name.c_str(), static_cast<int32>( _matchState ) );
             return false;
         }
-        const GameNetSession& netSession = game::getSubsystem<GameNetSession>();
+        const GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
         if ( netSession.getRole() == GameNetRole::Server )
         {
             SW_LOG_WARNING_ID( "Playground.MatchHostCannotLeave", "[Playground] match '%#' is refused - this process hosts the session its players are in", definition._name.c_str() );
@@ -238,11 +238,11 @@ namespace sw
 
     void PlaygroundOnlineFlow::beginMatch( OnlineSession& session )
     {
-        const GameNetSession& netSession = game::getSubsystem<GameNetSession>();
-        const bool            bInHub     = netSession.getRole() == GameNetRole::Client;
-        _hubAddress                      = bInHub ? netSession.getServerAddress() : NetAddress{}; // 혼자 하는 허브면 돌아갈 세션이 없다
-        _bHubTicket                      = bInHub && netSession.isTicketBound() ? SW_TRUE : SW_FALSE;
-        _matchState                      = PlaygroundMatchState::MatchTicket;
+        const GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
+        const bool                     bInHub     = netSession.getRole() == GameNetRole::Client;
+        _hubAddress                               = bInHub ? netSession.getServerAddress() : NetAddress{}; // 혼자 하는 허브면 돌아갈 세션이 없다
+        _bHubTicket                               = bInHub && netSession.isTicketBound() ? SW_TRUE : SW_FALSE;
+        _matchState                               = PlaygroundMatchState::MatchTicket;
         (void)session.get<AccountClient>().issueGameTicket( ServiceKeyUtil::makeHex64( _assignment._serverID ) ); // 답은 `update` 가 받는다
     }
 
@@ -286,10 +286,10 @@ namespace sw
             reconnectHub( session );
             return;
         }
-        GameNetSession&       netSession   = game::getSubsystem<GameNetSession>();
-        SceneManager&         sceneManager = game::getSubsystem<SceneManager>();
-        NetConnectCredentials credentials;
-        GameNetSessionParams  params;
+        GameNetSessionSubsystem& netSession   = game::getSubsystem<GameNetSessionSubsystem>();
+        SceneManager&            sceneManager = game::getSubsystem<SceneManager>();
+        NetConnectCredentials    credentials;
+        GameNetSessionParams     params;
         AccountClient::makeConnectCredentials( ticket, credentials );
         const bool bOpened = netSession.makeTicketClientParams( address, credentials, params ) && netSession.initialize( params );
         if ( bOpened == false )
@@ -327,7 +327,7 @@ namespace sw
     {
         if ( _matchState != PlaygroundMatchState::MatchConnect )
             return;
-        GameNetSession& netSession = game::getSubsystem<GameNetSession>();
+        GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
         if ( netSession.getConnectedCount() == 0 )
         {
             if ( netSession.hasConnectFailed() == false )
@@ -350,7 +350,7 @@ namespace sw
         const bool    bPlaying  = _matchState == PlaygroundMatchState::Playing;
         // 판 도중 서버를 잃었다(서버가 내려감 · 시간 초과) — 남은 화면에 세워 두지 않고 나온다. 들어가는 · 나오는 중이면 끝난 뒤에 본다.
         const bool bLost = bPlaying && minigames.getStack().findMatchID() != 0 && minigames.isEntering() == false && minigames.isLeaving() == false &&
-                           game::getSubsystem<GameNetSession>().getConnectedCount() == 0;
+                           game::getSubsystem<GameNetSessionSubsystem>().getConnectedCount() == 0;
         if ( bLost )
             (void)minigames.leave( hashed_string( kResultDisconnected ) ); // 실패는 leave 가 알렸다
         if ( bPlaying && minigames.getStack().findMatchID() == 0 )
@@ -387,7 +387,7 @@ namespace sw
 
     void PlaygroundOnlineFlow::updateHubLoss( OnlineSession& session, GameInstance& instance )
     {
-        GameNetSession& netSession = game::getSubsystem<GameNetSession>();
+        GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
         if ( _matchState == PlaygroundMatchState::HubLost )
         {
             if ( _bReconnectHub == SW_TRUE )
@@ -432,7 +432,7 @@ namespace sw
 
     void PlaygroundOnlineFlow::reconnectHub( OnlineSession& session )
     {
-        GameNetSession& netSession = game::getSubsystem<GameNetSession>();
+        GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
         game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} );
         netSession.shutdown();
         if ( _hubAddress.isValid() == false )

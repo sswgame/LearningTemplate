@@ -7,19 +7,19 @@
 #include "Core/Foundation/DynamicModules.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Module/ModuleCatalog.h"
-#include "Engine/Module/ModuleRegistrationHost.h"
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Module/ModuleTypeRegistry.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
 #include "Engine/Presentation/IEngineUIDriver.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"
 
@@ -296,7 +296,7 @@ namespace sw
         // 주기 진단이 도는 태스크 이름과 함께 드러낸다.
         if ( engine::areEngineSubsystemsBound() )
         {
-            engine::getSubsystem<TaskManager>().waitAll( "GameModuleManager::flushRenderWorkers" );
+            engine::getSubsystem<TaskSubsystem>().waitAll( "GameModuleManager::flushRenderWorkers" );
         }
     }
 
@@ -440,7 +440,7 @@ namespace sw
         }
     }
 
-    bool GameModuleManager::applyPendingDeviceChange( QuitRequest& quitRequest )
+    bool GameModuleManager::applyPendingDeviceChange( QuitRequestSubsystem& quitRequest )
     {
         if ( _pRenderDriver == nullptr )
             return true; // 렌더러가 없는 호스트(전용 서버)는 장치가 없다
@@ -485,7 +485,7 @@ namespace sw
         // 모듈이 공개한 서브시스템(`SW_MODULE_SUBSYSTEM` — GameFramework 의 암호 제공자 …)은 목록의 행이 아니다. 모듈 범위의 부모를 그 창구로 두어 타입으로 찾게 한다 —
         // 호스트 범위 자체를 부모로 두면 게임 모듈이 호스트 전용 서비스까지 본다. 에디터 모듈의 창구는 호스트 모듈에 보인다고 스스로 선언한 서브시스템
         // (`SubsystemModuleVisibility::HostModules`: 설정 테이블, 개발 도구의 HUD · 리로드 집계 …)도 보므로 손 목록이 없다.
-        const ModuleRegistrationHost* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHost>();
+        const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
         if ( pRegistrationHost == nullptr )
             outScope.setParentScope( nullptr );
         else

@@ -15,7 +15,7 @@ namespace sw
 {
     struct InputSlot;
 
-    class UserSettingsManager;
+    class UserSettingsSubsystem;
 
     /**
      * @class KeyRebindScreen
@@ -40,7 +40,7 @@ namespace sw
         ~KeyRebindScreen() override;
 
         /** @brief 문서 @p documentPath 로 창을 열어 설정 @p settingID 의 키를 받습니다. 열지 못하면 무효 핸들을 반환합니다. */
-        static UIScreenHandle open( UISystem& ui, UserSettingsManager& settings, const hashed_string& settingID, string_view documentPath );
+        static UIScreenHandle open( UISubsystem& ui, UserSettingsSubsystem& settings, const hashed_string& settingID, string_view documentPath );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         bool onBack() override;
@@ -59,13 +59,13 @@ namespace sw
         void showConflict( const hashed_string& otherSettingID, const hashed_string& otherAction );
 
     private:
-        string               _capturedSlotText; ///< 받은 슬롯의 텍스트입니다(겹침을 물을 때 바꾸기에 씁니다).
-        hashed_string        _settingID;
-        UserSettingsManager* _pSettings;         ///< 보류 값을 넣을 설정입니다(창보다 오래 사는 엔진 서비스).
-        uint32               _openFrame;         ///< 연 프레임의 입력 번호입니다(`InputManager::getBeginFrameCount`). 창을 연 입력을 받지 않게 하기 위한 값입니다.
-        float32              _escapeHeldSeconds; ///< Esc 를 누르고 있는 시간입니다(0 이면 누르지 않음).
-        float32              _listenSeconds;     ///< 키를 기다린 시간입니다(`kListenTimeoutSeconds` 에 닿으면 취소).
-        uint8                _bListening  : 1;
-        uint8                _bEscapeHeld : 1;
+        string                 _capturedSlotText; ///< 받은 슬롯의 텍스트입니다(겹침을 물을 때 바꾸기에 씁니다).
+        hashed_string          _settingID;
+        UserSettingsSubsystem* _pSettings;         ///< 보류 값을 넣을 설정입니다(창보다 오래 사는 엔진 서비스).
+        uint32                 _openFrame;         ///< 연 프레임의 입력 번호입니다(`InputManager::getBeginFrameCount`). 창을 연 입력을 받지 않게 하기 위한 값입니다.
+        float32                _escapeHeldSeconds; ///< Esc 를 누르고 있는 시간입니다(0 이면 누르지 않음).
+        float32                _listenSeconds;     ///< 키를 기다린 시간입니다(`kListenTimeoutSeconds` 에 닿으면 취소).
+        uint8                  _bListening  : 1;
+        uint8                  _bEscapeHeld : 1;
     };
 } // namespace sw

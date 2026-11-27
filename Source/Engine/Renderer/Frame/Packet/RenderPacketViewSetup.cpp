@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
@@ -91,7 +91,7 @@ namespace sw
         if ( _bAutoRenderScaleActive == false )
         {
             // 켤 때마다 설정 파일을 새로 읽는다. 없거나 틀린 값은 기본값으로 대신하지 않고 오류로 알린 뒤 끈다(배율 1).
-            const expected<RenderScaleAdjusterConfig> config = ConfigManager::readConfig( RenderScaleAdjusterConfig::kConfigFile );
+            const expected<RenderScaleAdjusterConfig> config = ConfigSubsystem::readConfig( RenderScaleAdjusterConfig::kConfigFile );
             if ( config.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "RenderPacketBuilder.GvAutoRenderScaleButSettings", "gv_autoRenderScale is on but its settings are invalid: %# (%#)", config.error().message(), config.error().detail() );

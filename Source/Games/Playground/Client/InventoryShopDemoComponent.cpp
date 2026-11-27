@@ -10,7 +10,7 @@
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 
 #include "GameFramework/Client/Inventory/InventoryScreen.h"
 #include "GameFramework/Client/Shop/ShopScreen.h"
@@ -149,7 +149,7 @@ namespace sw
 
     bool InventoryShopDemoComponent::openInventory()
     {
-        UISystem*                    pUI        = game::findSubsystem<UISystem>();
+        UISubsystem*                 pUI        = game::findSubsystem<UISubsystem>();
         CharacterEquipmentComponent* pCharacter = findCharacter();
         if ( pUI == nullptr || pCharacter == nullptr || _inventoryScreen.find() != nullptr )
             return false;
@@ -159,7 +159,7 @@ namespace sw
 
     bool InventoryShopDemoComponent::openShop()
     {
-        UISystem*                    pUI        = game::findSubsystem<UISystem>();
+        UISubsystem*                 pUI        = game::findSubsystem<UISubsystem>();
         CharacterEquipmentComponent* pCharacter = findCharacter();
         if ( pUI == nullptr || pCharacter == nullptr || isStarted() == false || _shopScreen.find() != nullptr )
             return false;

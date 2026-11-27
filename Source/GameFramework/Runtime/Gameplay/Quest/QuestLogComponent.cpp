@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Foundation/BuildInfo.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -77,7 +77,7 @@ namespace sw
     {
         Component::onRegister( manager );
         // 퀘스트 진행은 선택적 일대다 알림이라 이벤트 버스로 받는다(docs/agents/Gameplay.md "시스템 사이 알림") — 일지 주인이 구독해야 플레이어마다 따로 센다.
-        EventDispatcher* const pDispatcher = game::findSubsystem<EventDispatcher>();
+        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return;
         _ownerDiedSubscription            = pDispatcher->subscribe<AbilityOwnerDiedEvent>( gameEventChannel(),

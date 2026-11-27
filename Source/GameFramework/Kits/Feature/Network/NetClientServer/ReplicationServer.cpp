@@ -149,7 +149,7 @@ namespace sw
         _world._listEntity.swap( _listPendingEntity );
     }
 
-    void ReplicationServer::setTaskManager( TaskManager* pTaskManager, uint32 serialThreshold )
+    void ReplicationServer::setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold )
     {
         _parallel.setTaskManager( pTaskManager, serialThreshold );
     }

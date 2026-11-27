@@ -30,12 +30,12 @@ namespace sw
 
     class CommandStack;
     class DataPath;
-    class LocalizationManager;
+    class LocalizationSubsystem;
     class UIAnimationPlayer;
     class UIScreen;
-    class UIOffscreenScreens;
-    class UISystem;
-    class UIThemeController;
+    class UIOffscreenScreensSubsystem;
+    class UISubsystem;
+    class UIThemeSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -77,7 +77,7 @@ namespace sw::editor
 {
     /**
      * @class UIPreviewViewModel
-     * @brief UI 미리보기의 상태와 명령입니다. 문서를 오프스크린 화면(`UIOffscreenScreens::open`)으로 짓고, 보기 설정을 걸고, 고친 값을 되돌리기 항목으로 남기고, 문서로 씁니다.
+     * @brief UI 미리보기의 상태와 명령입니다. 문서를 오프스크린 화면(`UIOffscreenScreensSubsystem::open`)으로 짓고, 보기 설정을 걸고, 고친 값을 되돌리기 항목으로 남기고, 문서로 씁니다.
      * @details 문서 dirty 는 패널(`EditorPanel`)이 가진 하나다 — 모델은 바뀔 때마다 `setDirtyListener` 로 받은 함수로 알린다(값을 따로 두지 않는다).
      *          되돌리기 항목은 모델을 가리키는 길(`EditSession`)을 쥐고, 모델이 사라지면 그 길이 끊겨 옛 항목은 아무것도 하지 않는다.
      *          트리가 새로 지어질 때마다 세대(`_generation`)가 올라 옛 항목이 새 트리에 값을 쓰지 않는다. 판단(뷰포트 · 끼우기 · 슬롯 끌기 …)은 `UIPreviewLogic` 이다.
@@ -107,11 +107,11 @@ namespace sw::editor
          */
         void openDocument( string_view assetPath );
         /** @brief 문서 · 뷰포트가 바뀌었으면 오프스크린 화면을 다시 열고(크기가 바뀌면 렌더 텍스처 경로도), 이번 프레임의 보기를 겁니다. 렌더 텍스처를 바꾸기 전에 `setTargetReleaseListener` 의 함수를 부릅니다. */
-        void syncPreview( UIOffscreenScreens& offscreen );
+        void syncPreview( UIOffscreenScreensSubsystem& offscreen );
         /** @brief 에디터 범위의 UI 시스템이 서 있으면 true 입니다. UI 시스템은 Model 안에서만 찾는다 — View 는 이 값만 본다(MVVM 계약). */
         [[nodiscard]] static bool isUIRunning();
         /** @brief 고른 언어에 맞는 문화권 관리자 사본을 만들고(게임 텍스트가 바뀌면 다시) 화면에 겁니다. */
-        void syncLanguage( UIOffscreenScreens& offscreen );
+        void syncLanguage( UIOffscreenScreensSubsystem& offscreen );
         /** @brief 화면 트리가 새로 지어졌으면(핫 리로드) 고른 위젯 · 포인터 · 포커스를 새 트리로 이어 갑니다. 고친 값이 있었으면(@p bDirty) 버렸다고 알립니다. */
         void syncTree( UIScreen& screen, bool bDirty );
         /** @brief 미리보기 화면을 닫습니다(포인터 · 포커스를 놓고 되돌리기 세대를 올린다). */
@@ -125,9 +125,9 @@ namespace sw::editor
         /** @brief 미리보기 렌더 텍스처(`getTargetPath`)의 RHI 핸들입니다. 아직 없거나 GPU 에 올라가지 않았으면 0 입니다. */
         RHITextureHandle findTargetTexture() const;
         /** @brief UI 테마 고르기(툴바의 테마 콤보)입니다. 없으면 멈춘다. */
-        static UIThemeController& getThemeController();
+        static UIThemeSubsystem& getThemeController();
         /** @brief 화면 밖 UI 화면(미리보기가 그리는 자리)입니다. 없으면 멈춘다. */
-        static UIOffscreenScreens& getOffscreenScreens();
+        static UIOffscreenScreensSubsystem& getOffscreenScreens();
         /** @brief 마지막으로 열지 못한 까닭입니다. 비면 오류가 없다. */
         const string& getError() const { return _error; }
 
@@ -249,7 +249,7 @@ namespace sw::editor
 
     private:
         /** @brief 에디터 범위의 UI 시스템입니다. 없으면 nullptr 입니다. Model 안에서만 쓴다. */
-        static UISystem* findUISystem();
+        static UISubsystem* findUISystem();
 
     private:
         /** @brief 되돌리기 항목이 모델을 가리키는 길입니다. 모델이 사라지면 끊어, 옛 항목이 사라진 모델에 값을 쓰지 않게 합니다. */
@@ -295,57 +295,57 @@ namespace sw::editor
         bool applyMove( uint32 generation, uint32 parentOrdinal, uint32 fromIndex, uint32 toIndex );
 
     private:
-        CommandStack*                   _pDocumentStack;      ///< 되돌리기가 갈 패널 문서의 스택(빌림 — 패널이 모델과 함께 든다)
-        unique_ptr<UndoStepOwner>       _pUndoOwner;          ///< 이 미리보기가 남긴 코드 되돌리기 단계의 주인(모델이 사라지면 그 명령이 빠진다). 포인터라 헤더가 되돌리기 배관(`UndoStep.h`)을 끌지 않는다(MVVM View include 계약)
-        Delegate<void( bool )>          _onDirtyChanged;      ///< 문서 dirty 를 패널에 알린다
-        Delegate<void()>                _onTargetReleasing;   ///< 렌더 텍스처를 놓기 직전에 뷰에 알린다
-        vector<UIPreviewWidgetRow>      _listRow;             ///< 위젯 목록 행. 트리나 그 구조 세대가 바뀔 때만 다시 짓는다
-        const WidgetTree*               _pRowTree;            ///< `_listRow` 를 지은 트리
-        uint64                          _rowTreeGeneration;   ///< `_listRow` 를 지은 때의 `WidgetTree::getStructureGeneration`(세대는 1 부터)
-        vector<string>                  _listLanguage;        ///< 언어 콤보의 코드(첫 줄 = 게임 언어)
-        vector<BaselineValue>           _listBaseline;        ///< 고른 위젯의 프로퍼티 기준 값
-        optional<PendingPropertyEdit>   _pendingPropertyEdit; ///< 쥔 상호작용 구간(그리드 끌기 · 글 칸). 끝나면 되돌리기 항목 하나가 된다
-        vector<const TypeInfo*>         _listPaletteType;     ///< 팔레트의 위젯 타입(이름순)
-        hashed_string                   _paletteType;         ///< 팔레트에서 고른 타입(Add 가 붙인다)
-        EditableAssetPath               _documentPath;        ///< 미리보는 문서. 경로 칸은 확정할 때만 바꾼다(글자마다 다시 짓지 않는다)
-        string                          _openedDocument;      ///< 지금 미리보기 화면의 문서
-        string                          _targetPath;          ///< 지금 렌더 텍스처 경로
-        string                          _error;               ///< 마지막으로 열지 못한 까닭
-        string                          _language;            ///< 고른 언어 코드. 빈 값 = 게임 언어 그대로
-        hashed_string                   _theme;               ///< 빈 이름 = 게임의 지금 테마
-        hashed_string                   _animation;           ///< 고른 애니메이션(빈 이름 = 없음)
-        UIViewport                      _viewport;
-        UIPointerState                  _pointer;        ///< 입력 흉내의 포인터 상태(미리보기 트리 하나만 본다)
-        UIPreviewPointerTracker         _pointerTracker; ///< 입력 흉내의 포인터 판단(누른 버튼 · 안에 있음 · 마지막 위치)
-        UIFocusManager                  _focus;          ///< 입력 흉내의 포커스(탐색 방향)
-        unique_ptr<LocalizationManager> _pLocalization;  ///< 이 미리보기의 문화권 관리자 사본(언어를 골랐을 때만)
-        shared_ptr<EditSession>         _pSession;       ///< 되돌리기 항목이 모델을 가리키는 길
-        UIPreviewWatchValues            _watchValues;
-        UIScreenHandle                  _screen;
-        WidgetID                        _selected;
-        WidgetID                        _seenRootID;       ///< 마지막으로 본 트리 루트(바뀌면 문서를 다시 읽은 것)
-        WidgetID                        _baselineWidget;   ///< 기준 값을 잡은 위젯
-        optional<uint32>                _selectedOrdinal;  ///< 고른 위젯의 문서 순서 번호(트리를 새로 지어도 이어 간다). 고르지 않았으면 비어 있다.
-        uint32                          _generation;       ///< 트리가 새로 지어질 때마다 오른다(옛 되돌리기 항목을 끊는다)
-        uint32                          _gameTextRevision; ///< 사본을 만들 때 본 게임 텍스트 버전
-        uint32                          _languageIndex;
-        uint32                          _paletteGeneration; ///< 팔레트를 모은 때의 타입 표 세대(`TypeRegistry::getGeneration`)
-        uint32                          _slotEditCount;     ///< 적용된 슬롯 편집 수(감시 값)
-        UIResolutionPresetTable         _resolutionTable;   ///< 해상도 견본 — 처음 쓸 때 한 번 읽는다
-        uint32                          _resolutionIndex;
-        uint8                           _bResolutionTableAttempted : 1; ///< 테이블을 읽어 봤다(실패도 한 번만 알린다)
-        uint8                           _bInteract                 : 1; ///< 입력 흉내를 켰는지(이미지 위 클릭이 선택 대신 UI 로 간다)
-        uint8                           _bNavigationMode           : 1; ///< 탐색 방식으로 보이는지(포커스 테두리)
-        uint8                           _bMutated                  : 1; ///< 입력 흉내나 애니메이션이 트리 값을 바꿨는지
-        uint8                           _bAnimationPaused          : 1;
-        uint8                           _bApplyLocalization        : 1; ///< 화면에 문화권 관리자를 다시 등록해야 하는지(화면을 새로 열었거나 언어를 바꿨다)
-        uint8                           _bAwaitReload              : 1; ///< 저장했고 핫 리로드가 트리를 다시 만들기를 기다리는지
-        float32                         _uiScale;
-        float32                         _textScale;
-        float32                         _safeZone;
-        bool                            _bRotated;           ///< NOLINT(sw-bool-flag): ImGui 체크 상자가 `bool&` 로 고친다
-        float32                         _animationScrub;     ///< 시간 막대 값(초)
-        bool                            _bAnimationLoop;     ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
-        bool                            _bReloadedAfterSave; ///< 그 뒤 트리가 새로 지어졌는지(감시 값) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
+        CommandStack*                     _pDocumentStack;      ///< 되돌리기가 갈 패널 문서의 스택(빌림 — 패널이 모델과 함께 든다)
+        unique_ptr<UndoStepOwner>         _pUndoOwner;          ///< 이 미리보기가 남긴 코드 되돌리기 단계의 주인(모델이 사라지면 그 명령이 빠진다). 포인터라 헤더가 되돌리기 배관(`UndoStep.h`)을 끌지 않는다(MVVM View include 계약)
+        Delegate<void( bool )>            _onDirtyChanged;      ///< 문서 dirty 를 패널에 알린다
+        Delegate<void()>                  _onTargetReleasing;   ///< 렌더 텍스처를 놓기 직전에 뷰에 알린다
+        vector<UIPreviewWidgetRow>        _listRow;             ///< 위젯 목록 행. 트리나 그 구조 세대가 바뀔 때만 다시 짓는다
+        const WidgetTree*                 _pRowTree;            ///< `_listRow` 를 지은 트리
+        uint64                            _rowTreeGeneration;   ///< `_listRow` 를 지은 때의 `WidgetTree::getStructureGeneration`(세대는 1 부터)
+        vector<string>                    _listLanguage;        ///< 언어 콤보의 코드(첫 줄 = 게임 언어)
+        vector<BaselineValue>             _listBaseline;        ///< 고른 위젯의 프로퍼티 기준 값
+        optional<PendingPropertyEdit>     _pendingPropertyEdit; ///< 쥔 상호작용 구간(그리드 끌기 · 글 칸). 끝나면 되돌리기 항목 하나가 된다
+        vector<const TypeInfo*>           _listPaletteType;     ///< 팔레트의 위젯 타입(이름순)
+        hashed_string                     _paletteType;         ///< 팔레트에서 고른 타입(Add 가 붙인다)
+        EditableAssetPath                 _documentPath;        ///< 미리보는 문서. 경로 칸은 확정할 때만 바꾼다(글자마다 다시 짓지 않는다)
+        string                            _openedDocument;      ///< 지금 미리보기 화면의 문서
+        string                            _targetPath;          ///< 지금 렌더 텍스처 경로
+        string                            _error;               ///< 마지막으로 열지 못한 까닭
+        string                            _language;            ///< 고른 언어 코드. 빈 값 = 게임 언어 그대로
+        hashed_string                     _theme;               ///< 빈 이름 = 게임의 지금 테마
+        hashed_string                     _animation;           ///< 고른 애니메이션(빈 이름 = 없음)
+        UIViewport                        _viewport;
+        UIPointerState                    _pointer;        ///< 입력 흉내의 포인터 상태(미리보기 트리 하나만 본다)
+        UIPreviewPointerTracker           _pointerTracker; ///< 입력 흉내의 포인터 판단(누른 버튼 · 안에 있음 · 마지막 위치)
+        UIFocusManager                    _focus;          ///< 입력 흉내의 포커스(탐색 방향)
+        unique_ptr<LocalizationSubsystem> _pLocalization;  ///< 이 미리보기의 문화권 관리자 사본(언어를 골랐을 때만)
+        shared_ptr<EditSession>           _pSession;       ///< 되돌리기 항목이 모델을 가리키는 길
+        UIPreviewWatchValues              _watchValues;
+        UIScreenHandle                    _screen;
+        WidgetID                          _selected;
+        WidgetID                          _seenRootID;       ///< 마지막으로 본 트리 루트(바뀌면 문서를 다시 읽은 것)
+        WidgetID                          _baselineWidget;   ///< 기준 값을 잡은 위젯
+        optional<uint32>                  _selectedOrdinal;  ///< 고른 위젯의 문서 순서 번호(트리를 새로 지어도 이어 간다). 고르지 않았으면 비어 있다.
+        uint32                            _generation;       ///< 트리가 새로 지어질 때마다 오른다(옛 되돌리기 항목을 끊는다)
+        uint32                            _gameTextRevision; ///< 사본을 만들 때 본 게임 텍스트 버전
+        uint32                            _languageIndex;
+        uint32                            _paletteGeneration; ///< 팔레트를 모은 때의 타입 표 세대(`TypeRegistry::getGeneration`)
+        uint32                            _slotEditCount;     ///< 적용된 슬롯 편집 수(감시 값)
+        UIResolutionPresetTable           _resolutionTable;   ///< 해상도 견본 — 처음 쓸 때 한 번 읽는다
+        uint32                            _resolutionIndex;
+        uint8                             _bResolutionTableAttempted : 1; ///< 테이블을 읽어 봤다(실패도 한 번만 알린다)
+        uint8                             _bInteract                 : 1; ///< 입력 흉내를 켰는지(이미지 위 클릭이 선택 대신 UI 로 간다)
+        uint8                             _bNavigationMode           : 1; ///< 탐색 방식으로 보이는지(포커스 테두리)
+        uint8                             _bMutated                  : 1; ///< 입력 흉내나 애니메이션이 트리 값을 바꿨는지
+        uint8                             _bAnimationPaused          : 1;
+        uint8                             _bApplyLocalization        : 1; ///< 화면에 문화권 관리자를 다시 등록해야 하는지(화면을 새로 열었거나 언어를 바꿨다)
+        uint8                             _bAwaitReload              : 1; ///< 저장했고 핫 리로드가 트리를 다시 만들기를 기다리는지
+        float32                           _uiScale;
+        float32                           _textScale;
+        float32                           _safeZone;
+        bool                              _bRotated;           ///< NOLINT(sw-bool-flag): ImGui 체크 상자가 `bool&` 로 고친다
+        float32                           _animationScrub;     ///< 시간 막대 값(초)
+        bool                              _bAnimationLoop;     ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        bool                              _bReloadedAfterSave; ///< 그 뒤 트리가 새로 지어졌는지(감시 값) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
     };
 } // namespace sw::editor

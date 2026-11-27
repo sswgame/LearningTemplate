@@ -2,7 +2,7 @@
 
 #include "Engine/Audio/Component/AudioListenerComponent.h"
 
-#include "Engine/Audio/Scene/SceneAudio.h"
+#include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -22,7 +22,7 @@ namespace sw
     void AudioListenerComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        _sceneAudioSubscription = manager.getSubsystem<sw::SceneAudio>().addListener( this );
+        _sceneAudioSubscription = manager.getSubsystem<sw::SceneAudioSubsystem>().addListener( this );
     }
 
     void AudioListenerComponent::onUnregister( GameObjectManager& manager )

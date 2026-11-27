@@ -68,7 +68,7 @@ namespace sw
         TextArgumentList& addDateTime( string_view name, const TextDateTime& value );
         /**
          * @brief UTC 유닉스 시각(밀리초)을 @p zone 시간대의 날짜 · 시각 인자로 넣습니다(`WallClock::nowUnixMilliseconds()` 를 그대로 받는다).
-         * @details 시간대는 부르는 쪽이 표에서 찾는다(`LocalizationManager::findTimeZone`) — 없는 이름을 UTC 로 바꿔 쓰지 않는다.
+         * @details 시간대는 부르는 쪽이 표에서 찾는다(`LocalizationSubsystem::findTimeZone`) — 없는 이름을 UTC 로 바꿔 쓰지 않는다.
          */
         TextArgumentList& addUnixTime( string_view name, int64 unixMilliseconds, const TimeZoneInfo& zone );
 

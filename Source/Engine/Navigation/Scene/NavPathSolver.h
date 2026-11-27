@@ -1,6 +1,6 @@
 /**
  * @file NavPathSolver.h
- * @brief 비동기 내비메시 경로 요청(`SceneNavigation::requestPath`)의 일(`NavPathJob`)과 그 풀이(`NavPathSolver`)입니다 — `PathRequestQueue<NavPathSolver>` 의 변형 부분.
+ * @brief 비동기 내비메시 경로 요청(`SceneNavigationSubsystem::requestPath`)의 일(`NavPathJob`)과 그 풀이(`NavPathSolver`)입니다 — `PathRequestQueue<NavPathSolver>` 의 변형 부분.
  * @details 풀이는 게임 스레드에서 에이전트 종류를 내비메시 · 찾는 범위 · 거름으로 풀어 일에 적고(`prepareBatch`), 워커는 그 내비메시에 질의만 합니다(`solve` — 스레드마다 질의 객체).
  *          일은 거름을 사본으로 들어, 워커가 도는 동안 게임 스레드가 종류의 거름을 바꿔도(`setAgentAreaCost`) 이 질의는 넘길 때의 값으로 끝난다.
  */
@@ -17,7 +17,7 @@ namespace sw
 {
     struct NavMeshRuntime;
 
-    class SceneNavigation;
+    class SceneNavigationSubsystem;
 
     /** @brief 경로 요청 하나 — 질의(종류 · 시작 · 끝 · 거름)와 결과(`_path`)입니다. 요청자는 질의 칸만 채우고, 풀이가 나머지를 채웁니다. */
     struct NavPathJob
@@ -32,13 +32,13 @@ namespace sw
         bool                  _bCustomFilter{ false };
     };
 
-    /** @class NavPathSolver @brief `PathRequestQueue` 의 풀이 — 파일 머리말 참고. `SceneNavigation` 의 값 멤버이고 그 내비메시 표를 읽습니다. */
+    /** @class NavPathSolver @brief `PathRequestQueue` 의 풀이 — 파일 머리말 참고. `SceneNavigationSubsystem` 의 값 멤버이고 그 내비메시 표를 읽습니다. */
     class NavPathSolver
     {
     public:
         using Job = NavPathJob;
 
-        explicit NavPathSolver( const SceneNavigation& navigation )
+        explicit NavPathSolver( const SceneNavigationSubsystem& navigation )
             : _pNavigation{ &navigation }
         {
         }
@@ -49,9 +49,9 @@ namespace sw
         void solve( NavPathJob& inoutJob, uint32 chunkIndex ) const;
 
     private:
-        const SceneNavigation* _pNavigation;
+        const SceneNavigationSubsystem* _pNavigation;
     };
 
-    /** @brief 비동기 내비메시 경로 요청 하나를 쥔 이동 전용 표입니다(`SceneNavigation::requestPath`). 놓으면 요청이 버려진다. */
+    /** @brief 비동기 내비메시 경로 요청 하나를 쥔 이동 전용 표입니다(`SceneNavigationSubsystem::requestPath`). 놓으면 요청이 버려진다. */
     using NavPathTicket = PathRequestQueue<NavPathSolver>::Ticket;
 } // namespace sw

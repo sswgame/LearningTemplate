@@ -27,7 +27,7 @@
 
 namespace sw
 {
-    class LocalizationManager;
+    class LocalizationSubsystem;
     class TextArgumentList;
 
     /**
@@ -44,7 +44,7 @@ namespace sw
          * @brief 화면에 넣은 글 @p text 를 @p pLocalization 의 문화권으로 풉니다 — 현지화 메시지(`LocalizedMessage`)면 인자까지 넣어 포맷하고, 키면 그 글, 둘 다 아니면 글 그대로입니다.
          * @details 그리는 쪽(글 위젯 · 자막 · 스크린 리더)이 그릴 때 부른다. 푼 글을 값으로 들면 언어를 바꿔도 그대로다. @p pLocalization 이 nullptr 이면 키 그대로 포맷한다.
          */
-        static string resolve( const LocalizationManager* pLocalization, string_view text );
+        static string resolve( const LocalizationSubsystem* pLocalization, string_view text );
         /** @brief 지금 문화권(엔진 서비스)으로 풉니다. 서비스가 없으면 키 그대로입니다. 진단 · 시나리오 감시처럼 글을 그 자리에서 쓰고 버리는 곳이 씁니다. */
         static string resolveNow( string_view text );
 

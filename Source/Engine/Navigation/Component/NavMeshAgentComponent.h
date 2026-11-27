@@ -34,7 +34,7 @@ namespace sw
     struct WorldOrigin;
 
     class NavMeshAgentComponent;
-    class SceneNavigation;
+    class SceneNavigationSubsystem;
 
     /** @brief 에이전트를 공통 이동 창구(`INavMover`)로 보이는 묶음입니다. 컴포넌트가 하나 들고 `getMover` 로 내줍니다. */
     class SW_API NavMeshAgentMover final : public INavMover
@@ -60,7 +60,7 @@ namespace sw
 {
     /**
      * @class NavMeshAgentComponent
-     * @brief 유니티 `NavMeshAgent` · 언리얼 `UCrowdFollowingComponent` 의 자리입니다. 씬의 내비게이션(`SceneNavigation`)에 등록되고, 그것이 틱마다
+     * @brief 유니티 `NavMeshAgent` · 언리얼 `UCrowdFollowingComponent` 의 자리입니다. 씬의 내비게이션(`SceneNavigationSubsystem`)에 등록되고, 그것이 틱마다
      *        에이전트 종류의 군중(DetourCrowd)을 한 번에 진행합니다 — 이 컴포넌트는 스스로 틱하지 않습니다.
      * @details 요청(`setDestination` · `stop` · `warp`)은 이 오브젝트의 틱(병렬 워커)에서 불러도 됩니다 — 적어 두었다가 다음 내비게이션 갱신
      *          (그 프레임의 PrePhysics · DuringPhysics 틱 뒤, 애니메이션 · 물리 앞)에 군중에 넣습니다. 경로 찾기 · 조향(군중 진행)은 워커에서 애니메이션과 겹쳐 돌고,
@@ -160,7 +160,7 @@ namespace sw
         friend class NavAgentCrowdSync;
         friend class NavDebugView;
         friend class NavStreamRoute;
-        friend class SceneNavigation;
+        friend class SceneNavigationSubsystem;
 
         /** @brief 이 에이전트의 자리(로컬)가 기준한 월드 원점입니다 — 군중 · 내비메시(절대)와 주고받을 때 쓴다(`NavAgentCrowdSync` · `NavStreamRoute`). */
         const WorldOrigin& getWorldOrigin() const;
@@ -189,7 +189,7 @@ namespace sw
         bool _bUpdateRotation;
 
         SW_TRANSIENT NavMeshAgentMover _mover;
-        SceneNavigation*               _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
+        SceneNavigationSubsystem*      _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
         SW_CODEC_STATE float3          _destination;
         SW_TRANSIENT float3            _pendingWarp;
         SW_TRANSIENT float3            _velocity;
@@ -202,8 +202,8 @@ namespace sw
         SW_TRANSIENT vector<float3>      _listRoutePoint; ///< 먼 경로 — 중간 목표 너머의 대략 점(`NavStreamRoute`)
         SW_TRANSIENT float3              _routeTarget;    ///< 먼 경로 — 군중에 건 중간 목표
         SW_TRANSIENT NavCrowdAgentID     _crowdAgentID;
-        SW_TRANSIENT uint32              _navIndex;                ///< `SceneNavigation` 의 목록 자리
-        Subscription                     _navRegistration;         ///< `SceneNavigation` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
+        SW_TRANSIENT uint32              _navIndex;                ///< `SceneNavigationSubsystem` 의 목록 자리
+        Subscription                     _navRegistration;         ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
         SW_TRANSIENT uint32              _crowdIndex;              ///< 든 군중(에이전트 종류) 자리
         SW_TRANSIENT SceneTeleportCursor _teleport;                ///< 바깥이 순간이동시켰는지 읽는 자리(`Transform`)
         SW_TRANSIENT uint32              _writtenTransformVersion; ///< 마지막으로 오브젝트에 쓴 뒤의 월드 변경 번호 — 같으면 바깥이 옮기지 않았다(거리 판정을 건너뜀)

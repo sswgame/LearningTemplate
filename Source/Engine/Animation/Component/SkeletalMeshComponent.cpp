@@ -10,7 +10,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
@@ -229,7 +229,7 @@ namespace sw
     void SkeletalMeshComponent::onRegister( GameObjectManager& manager )
     {
         MeshComponent::onRegister( manager );
-        _pAnimationSystem = &manager.getSubsystem<AnimationSystem>();
+        _pAnimationSystem = &manager.getSubsystem<AnimationSubsystem>();
         _pAnimationSystem->registerMesh( this );
         _lodRegistration = _pAnimationSystem->registerLODClient( &_lodClient );
         _updatePhase     = _pAnimationSystem->takeUpdatePhase();
@@ -237,9 +237,9 @@ namespace sw
 
     void SkeletalMeshComponent::onUnregister( GameObjectManager& manager )
     {
-        leaveCrowd( &manager.getSubsystem<AnimationSystem>().getCrowd() );
+        leaveCrowd( &manager.getSubsystem<AnimationSubsystem>().getCrowd() );
         _lodRegistration.reset();
-        manager.getSubsystem<AnimationSystem>().unregisterMesh( this );
+        manager.getSubsystem<AnimationSubsystem>().unregisterMesh( this );
         _pAnimationSystem = nullptr;
         MeshComponent::onUnregister( manager );
     }

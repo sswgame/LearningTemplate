@@ -220,9 +220,9 @@ namespace sw
 
     float32 evaluateUICurve( BlendCurve curve, float32 normalizedTime )
     {
-        BlendCurveDef spec{};
-        spec._curve    = curve;
-        spec._duration = 1.0f;
-        return evaluateBlendWeight( spec, normalizedTime );
+        BlendCurveDef curveDef{};
+        curveDef._curve    = curve;
+        curveDef._duration = 1.0f;
+        return evaluateBlendWeight( curveDef, normalizedTime );
     }
 } // namespace sw

@@ -9,7 +9,7 @@
  *            `createTexture` 로 요청하면 엔진이 뷰의 트랜지언트 풀에 만듭니다.
  *          - 기하: 게임 스레드의 컴포넌트와 렌더 스레드의 `IExtensionSceneProxy` 가 갈립니다. 게임 스레드는 값을 담은 갱신 함수를 올리고(`ExtensionSceneProxyRegistration::update`),
  *            렌더 스레드가 프레임 시작에 그것을 프록시에 적용합니다. 프록시는 `collectDrawElements` 로 메시 배치(`ExtensionDrawElement`)를 내고, 그리는 것은 렌더러입니다.
- *          - 핫 리로드: 등록을 푸는 함수는 먼저 렌더 스레드의 모듈 구간(`RenderExtensionRegistry::RenderScope`)이 끝나기를 기다린다(flush). 그 뒤에는 렌더 스레드가 모듈 코드를
+ *          - 핫 리로드: 등록을 푸는 함수는 먼저 렌더 스레드의 모듈 구간(`RenderExtensionRegistrySubsystem::RenderScope`)이 끝나기를 기다린다(flush). 그 뒤에는 렌더 스레드가 모듈 코드를
  *            다시 부르지 않는다. 프레임이 끝나면 엔진이 모듈이 넣은 콜백을 모두 버린다(람다의 소멸 코드도 모듈에 있다).
  *
  *          다른 상용 엔진과의 차이 — 유니티 SRP `ScriptableRendererFeature` · 고도 `CompositorEffect` 도 같은 방향(렌더 스레드 훅 + 선언 + 실행 콜백)이다. 이 엔진의 패스 목록은 XML 이
@@ -143,7 +143,7 @@ namespace sw
             return stored._name;
         }
 
-        /** @brief 다른 확장의 선언을 그 순서대로 뒤에 붙입니다(등록된 모든 확장을 한 목록으로 — `RenderExtensionRegistry::copyDeclarations`). */
+        /** @brief 다른 확장의 선언을 그 순서대로 뒤에 붙입니다(등록된 모든 확장을 한 목록으로 — `RenderExtensionRegistrySubsystem::copyDeclarations`). */
         void append( const ExtensionPassBuilder& other )
         {
             _listEntry.insert( _listEntry.end(), other._listEntry.begin(), other._listEntry.end() );
@@ -234,7 +234,7 @@ namespace sw
     public:
         virtual ~IRenderExtension() = default;
         /**
-         * @brief 이 확장이 넣을 패스와 임시 텍스처를 선언합니다. 등록할 때(`RenderExtensionRegistry::registerExtension`) 등록한 스레드에서 한 번 불립니다.
+         * @brief 이 확장이 넣을 패스와 임시 텍스처를 선언합니다. 등록할 때(`RenderExtensionRegistrySubsystem::registerExtension`) 등록한 스레드에서 한 번 불립니다.
          * @details 패스 목록은 등록이 사는 동안 그대로다 — 그래프가 프레임마다 바뀔 수 없다(언리얼 `IRendererModule::RegisterPostOpaqueRenderDelegate` 처럼 등록이 곧 자리다).
          *          프레임마다 달라지는 값은 실행 콜백이 정하고, 그릴 것이 없으면 콜백이 그리지 않는다.
          */

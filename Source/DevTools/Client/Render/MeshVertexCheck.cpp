@@ -12,7 +12,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 
 namespace sw
@@ -207,7 +207,7 @@ namespace sw
         SW_LOG_INFO_ID( "MeshVertexCheck.Done", "Mesh vertex check: %# of %# meshes differ from their CPU vertices", differingMeshCount, static_cast<uint32>( _listMesh.size() ) );
     }
 
-    void MeshVertexCheck::service( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistry& registry )
+    void MeshVertexCheck::service( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry )
     {
         if ( _bPending != SW_FALSE )
         {

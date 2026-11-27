@@ -4,9 +4,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/DebugKeyActions.h"
+#include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 
 namespace sw
@@ -17,9 +17,9 @@ namespace sw
         struct DebugKeyCommandsInternal
         {
             /** @brief 디버그 키 맵이 선 엔진의 디버그 키 액션입니다(서비스 범위의 서브시스템이다). 없으면 답에 까닭을 적고 nullptr 입니다. */
-            static DebugKeyActions* findDebugKeyActions( string& outReply )
+            static DebugKeyActionsSubsystem* findDebugKeyActions( string& outReply )
             {
-                DebugKeyActions* pDebugKeys = engine::findSubsystem<DebugKeyActions>();
+                DebugKeyActionsSubsystem* pDebugKeys = engine::findSubsystem<DebugKeyActionsSubsystem>();
                 if ( pDebugKeys == nullptr || pDebugKeys->getInputMap() == nullptr )
                     outReply = "the debug key map is not running";
                 return pDebugKeys != nullptr && pDebugKeys->getInputMap() != nullptr ? pDebugKeys : nullptr;
@@ -29,7 +29,7 @@ namespace sw
             {
                 if ( listArgument.size() < 2 || listArgument.size() > 3 )
                     return false;
-                DebugKeyActions* pDebugKeys = findDebugKeyActions( outReply );
+                DebugKeyActionsSubsystem* pDebugKeys = findDebugKeyActions( outReply );
                 if ( pDebugKeys == nullptr )
                     return false;
                 InputSlot slot{};
@@ -64,7 +64,7 @@ namespace sw
             {
                 if ( listArgument.size() > 1 )
                     return false;
-                DebugKeyActions* pDebugKeys = findDebugKeyActions( outReply );
+                DebugKeyActionsSubsystem* pDebugKeys = findDebugKeyActions( outReply );
                 if ( pDebugKeys == nullptr )
                     return false;
                 InputMap& map = *pDebugKeys->getInputMap();

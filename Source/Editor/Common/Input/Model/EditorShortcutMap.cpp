@@ -16,7 +16,7 @@
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Input/DebugKeyActions.h"
+#include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
@@ -91,7 +91,7 @@ namespace sw::editor
         if ( bValid == false )
             return false;
         // 사용자 재배치(옛 `Shortcuts.json` 은 읽지 않는다). 낡은 줄은 경고하고 건너뛴다.
-        if ( DebugKeyActions::loadUserBindings( _map, getUserBindingsPath() ) == false )
+        if ( DebugKeyActionsSubsystem::loadUserBindings( _map, getUserBindingsPath() ) == false )
             SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould", "EditorInputActions: the user bindings '%#' could not be read - the default shortcuts are used", getUserBindingsPath().c_str() );
         return true;
     }
@@ -308,7 +308,7 @@ namespace sw::editor
 
     void EditorShortcutMap::saveUserBindings() const
     {
-        if ( DebugKeyActions::saveUserBindings( _map, getUserBindingsPath() ) == false )
+        if ( DebugKeyActionsSubsystem::saveUserBindings( _map, getUserBindingsPath() ) == false )
             SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould2", "EditorInputActions: the user bindings '%#' could not be written", getUserBindingsPath().c_str() );
     }
 

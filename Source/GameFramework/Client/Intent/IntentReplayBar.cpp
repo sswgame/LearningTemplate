@@ -8,7 +8,7 @@
 
 #include "Engine/Localization/LocText.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/SliderWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
@@ -50,7 +50,7 @@ namespace sw
         close();
     }
 
-    bool IntentReplayBar::open( UISystem& ui, string_view documentPath, IntentRewindSession& session, float32 tickSeconds, uint32 seekTicksPerFrame )
+    bool IntentReplayBar::open( UISubsystem& ui, string_view documentPath, IntentRewindSession& session, float32 tickSeconds, uint32 seekTicksPerFrame )
     {
         close();
         if ( tickSeconds <= 0.0f || seekTicksPerFrame == 0 )

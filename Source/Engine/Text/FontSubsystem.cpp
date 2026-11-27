@@ -12,7 +12,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/SystemFontLocator.h"
 #include "Engine/Text/TextItemizer.h"
 
@@ -106,7 +106,7 @@ namespace sw
     {
     }
 
-    FontSubsystem::FontSubsystem( unique_ptr<IFontRasterizer> rasterizer, const LocalizationManager* pLocalization )
+    FontSubsystem::FontSubsystem( unique_ptr<IFontRasterizer> rasterizer, const LocalizationSubsystem* pLocalization )
         : _rasterizer{ rasterizer != nullptr ? std::move( rasterizer ) : IFontRasterizer::createDefault() }
         , _glyphCache{}
         , _catalog{}
@@ -164,7 +164,7 @@ namespace sw
     SubsystemInitResult FontSubsystem::initializeSubsystem()
     {
         // 의존 서비스는 시작할 때 한 번 받는다(언리얼 `InitializeDependency`) — 연쇄를 고를 때마다 전역 표를 찾지 않는다. 문화권 표는 서비스 범위에 먼저 묶인다.
-        _pLocalization = engine::findSubsystem<LocalizationManager>();
+        _pLocalization = engine::findSubsystem<LocalizationSubsystem>();
         return initialize( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
     }
 

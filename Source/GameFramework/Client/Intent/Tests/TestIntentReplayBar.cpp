@@ -3,7 +3,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 
 #include "GameFramework/Client/Intent/IntentReplayBar.h"
 #include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
@@ -27,7 +27,7 @@ SW_TEST_CASE( IntentReplayBarTest, ClosedBarLeavesTheHostRunning )
 SW_TEST_CASE( IntentReplayBarTest, RefusesToOpenWithoutPositiveSteps )
 {
     SW_EXPECT_LOG( "IntentReplayBar.IntentReplayBarRefusedOpenTick" );
-    UISystem            uiSystem;
+    UISubsystem         uiSystem;
     IntentRewindSession session;
     IntentReplayBar     bar;
     SW_EXPECT_FALSE( bar.open( uiSystem, "common/ui/replaybar.ui.xml", session, 0.0f, 4 ) );

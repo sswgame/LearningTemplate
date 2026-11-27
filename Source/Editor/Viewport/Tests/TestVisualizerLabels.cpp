@@ -8,7 +8,7 @@
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 
 /**
  * @brief [VisualizerLabelTest] 엔진 · 에디터 프로젝트와 올라온 모듈의 현지화 프로젝트를 맞추면 등록된 모든 시각화의 라벨과 툴팁이 풀린다
@@ -16,7 +16,7 @@
  */
 SW_TEST_CASE( VisualizerLabelTest, EveryRegisteredLabelResolvesAfterModuleProjectsSync )
 {
-    sw::LocalizationManager loc;
+    sw::LocalizationSubsystem loc;
     SW_REQUIRE_TRUE( loc.mountProject( sw::AssetID{ "engine/localization/engine.locproject.xml" }, sw::LocalizationScope::Engine ) );
     SW_REQUIRE_TRUE( loc.mountProject( sw::AssetID{ "editor/localization/editor.locproject.xml" }, sw::LocalizationScope::Editor ) );
     SW_REQUIRE_TRUE( loc.syncModuleProjects() );

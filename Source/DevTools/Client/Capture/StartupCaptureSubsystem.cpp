@@ -10,8 +10,8 @@
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/Debug/RenderTargetRegistry.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueue.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Renderer/RenderThreadSubsystem.h"
@@ -36,7 +36,7 @@ namespace sw
             /** @brief 렌더 타깃 목록에서 @p name 인 첨부를 찾습니다. 없으면 false 입니다. */
             static bool findAttachment( string_view name, RenderTargetInfo& outInfo )
             {
-                const RenderTargetRegistry* const pRegistry = engine::findSubsystem<RenderTargetRegistry>();
+                const RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return false;
                 vector<RenderTargetInfo> listTarget;
@@ -60,7 +60,7 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_screenshot, "", "화면에 나간 그림(Present 결과)을 덤프할 경로 (비면 사용 안 함)" );
 
-    /** @brief `-gv_screenshotAttachment=<이름>` 입니다. Present 결과 대신 이 렌더 타깃(파이프라인 XML 의 첨부 이름, `RenderTargetRegistry`)을 씁니다. */
+    /** @brief `-gv_screenshotAttachment=<이름>` 입니다. Present 결과 대신 이 렌더 타깃(파이프라인 XML 의 첨부 이름, `RenderTargetRegistrySubsystem`)을 씁니다. */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_screenshotAttachment, "", "Present 결과 대신 덤프할 렌더 타깃(첨부) 이름 (비면 Present 결과)" );
 
     /**

@@ -22,7 +22,7 @@
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/Character/Socket/ResolvedSocketTable.h"
 #include "Engine/Character/Socket/SocketBindingComponent.h"
-#include "Engine/Character/Socket/SocketPartPool.h"
+#include "Engine/Character/Socket/SocketPartPoolSubsystem.h"
 #include "Engine/Character/Socket/SocketSet.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -33,7 +33,7 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/2D/SpriteComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
@@ -768,7 +768,7 @@ namespace sw
             // 염색은 이 외형이 만든 런타임 인스턴스다(`applyParameter`) — 버려서 프리팹 그대로 쉬게 한다. 꺼낸 쪽의 외형이 자기 값을 다시 입힌다.
             Internal::forEachMesh( object, []( MeshComponent& mesh )
             { mesh.setMaterialInstance( nullptr ); } );
-            if ( manager.getSubsystem<SocketPartPool>().storePart( object, Internal::makePoolKey( spawned._asset, spawned._material ) ) )
+            if ( manager.getSubsystem<SocketPartPoolSubsystem>().storePart( object, Internal::makePoolKey( spawned._asset, spawned._material ) ) )
                 return;
         }
         manager.destroyGameObject( &object );
@@ -1324,7 +1324,7 @@ namespace sw
             }
             if ( part._kind == AppearancePartKind::SocketPrefab )
             {
-                pObject = manager.getSubsystem<SocketPartPool>().takePart( Internal::makePoolKey( part._asset, part._material ) );
+                pObject = manager.getSubsystem<SocketPartPoolSubsystem>().takePart( Internal::makePoolKey( part._asset, part._material ) );
                 if ( pObject == nullptr && pAssetManager != nullptr )
                 {
                     pObject = pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, part._asset.view(), SpawnLifetime::Derived, part._partName.c_str() );

@@ -15,7 +15,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/SceneSpatialGrid.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Combat/TargetFilter.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -153,7 +153,7 @@ namespace sw
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
         {
-            pManager->getSubsystem<SceneSpatialGrid>().addLayerReader( InteractableComponent::getSpatialLayer( _space ) );
+            pManager->getSubsystem<SceneSpatialGridSubsystem>().addLayerReader( InteractableComponent::getSpatialLayer( _space ) );
             _bSpatialIndexUser = SW_TRUE;
         }
         if ( pOwner == nullptr || _interactButton.empty() )
@@ -172,7 +172,7 @@ namespace sw
         if ( pManager != nullptr )
             syncHighlight( *pManager );
         if ( pManager != nullptr && _bSpatialIndexUser == SW_TRUE )
-            pManager->getSubsystem<SceneSpatialGrid>().removeLayerReader( InteractableComponent::getSpatialLayer( _space ) );
+            pManager->getSubsystem<SceneSpatialGridSubsystem>().removeLayerReader( InteractableComponent::getSpatialLayer( _space ) );
         _bSpatialIndexUser = SW_FALSE;
         Component::onEndPlay();
     }
@@ -186,7 +186,7 @@ namespace sw
         // 세어진 공간과 `_space` 가 어긋나면 뗄 때 다른 공간의 수를 줄인다. 사용자를 함께 옮긴다.
         if ( pManager != nullptr && _bSpatialIndexUser == SW_TRUE )
         {
-            SceneSpatialGrid& grid = pManager->getSubsystem<SceneSpatialGrid>();
+            SceneSpatialGridSubsystem& grid = pManager->getSubsystem<SceneSpatialGridSubsystem>();
             grid.addLayerReader( InteractableComponent::getSpatialLayer( space ) );
             grid.removeLayerReader( InteractableComponent::getSpatialLayer( _space ) );
         }
@@ -222,15 +222,15 @@ namespace sw
     {
         _listCandidate.clear();
         _listCandidateComponent.clear();
-        // 하는 쪽이 여럿이면 씬 공간 색인(`SceneSpatialGrid` — 대상마다 반 크기 = 도달 거리 상자)에서 눈이 든 상자만 받는다. 아니면 등록된 대상 목록(`ComponentRegistry`)을
+        // 하는 쪽이 여럿이면 씬 공간 색인(`SceneSpatialGridSubsystem` — 대상마다 반 크기 = 도달 거리 상자)에서 눈이 든 상자만 받는다. 아니면 등록된 대상 목록(`ComponentRegistry`)을
         // 한 번 돈다. 둘 다 씬 전체는 돌지 않고, 닿는지 · 쓸 수 있는지는 `considerCandidate` 한 곳이 현재 위치로 판정한다. 색인의 자리는 지난 `SpatialIndex` 단계의 것이다.
-        const SceneSpatialGrid&     grid  = manager.getSubsystem<SceneSpatialGrid>();
-        const SpatialGridLayerDesc& layer = InteractableComponent::getSpatialLayer( viewer._space );
+        const SceneSpatialGridSubsystem& grid  = manager.getSubsystem<SceneSpatialGridSubsystem>();
+        const SpatialGridLayerDesc&      layer = InteractableComponent::getSpatialLayer( viewer._space );
         if ( grid.isActive( layer ) )
         {
             float32 planeX{ 0.0f };
             float32 planeY{ 0.0f };
-            SceneSpatialGrid::projectToPlane( layer, viewer._position, planeX, planeY );
+            SceneSpatialGridSubsystem::projectToPlane( layer, viewer._position, planeX, planeY );
             grid.query( layer, planeX, planeY, planeX, planeY, _listGridTarget );
             for ( Component* pTarget : _listGridTarget )
             {

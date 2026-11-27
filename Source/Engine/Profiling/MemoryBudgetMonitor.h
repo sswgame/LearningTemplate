@@ -1,6 +1,6 @@
 /**
  * @file MemoryBudgetMonitor.h
- * @brief 메모리 태그 예산(데이터) · 프레임마다의 예산 검사 · 보고(개발 명령 `memory.report`) · FrameProfiler 카운터입니다.
+ * @brief 메모리 태그 예산(데이터) · 프레임마다의 예산 검사 · 보고(개발 명령 `memory.report`) · FrameProfilerSubsystem 카운터입니다.
  * @details 상용 엔진의 같은 자리는 언리얼 LLM 의 태그별 예산(`LLM` 트래커 + 플랫폼 .ini 예산)과 `stat llm`, 유니티 Memory Profiler 의 카테고리 표입니다.
  *          태그 · 계수는 Core 의 `MemoryProfiler` 가 들고, 이 타입은 엔진 쪽 일(데이터 읽기 · 프레임 경계 · 로그 · 프로파일러 카운터)만 합니다.
  *          배포본에는 프로파일러가 없어 아무 일도 하지 않습니다.
@@ -35,7 +35,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 예산 파일(`Config/Engine/MemoryBudget.json`)이 담는 내용입니다. 리플렉션으로 읽습니다(`ConfigManager::readConfigJSON` — 모르는 키 · 읽지 못한 값은 오류). */
+    /** @brief 예산 파일(`Config/Engine/MemoryBudget.json`)이 담는 내용입니다. 리플렉션으로 읽습니다(`ConfigSubsystem::readConfigJSON` — 모르는 키 · 읽지 못한 값은 오류). */
     REFLECT()
     struct SW_API MemoryBudgetFile
     {
@@ -47,7 +47,7 @@ namespace sw
         /** @brief 예산 파일입니다(프로젝트 루트 기준, 없어도 된다). */
         static constexpr ConfigFileID<MemoryBudgetFile> kConfigFile{ "Config/Engine/MemoryBudget.json" };
 
-        /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다(`ConfigManager::readConfig` 가 부른다). 까닭의 대상은 항목이다. */
+        /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다(`ConfigSubsystem::readConfig` 가 부른다). 까닭의 대상은 항목이다. */
         [[nodiscard]] expected<void> validate() const;
     };
 } // namespace sw
@@ -80,7 +80,7 @@ namespace sw
         static void applyBudget( const MemoryBudgetFile& file, MemoryProfiler& profiler );
 
         /**
-         * @brief 프레임 끝에 한 번 부릅니다 — 예산 검사(새로 넘은 태그 경고), FrameProfiler 카운터.
+         * @brief 프레임 끝에 한 번 부릅니다 — 예산 검사(새로 넘은 태그 경고), FrameProfilerSubsystem 카운터.
          * @details 프로파일러가 없으면(배포본) 바로 돌아옵니다. 추적이 꺼져 있으면 예산 검사도 하지 않습니다(값이 움직이지 않는다).
          */
         void onFrameEnd();
@@ -92,11 +92,11 @@ namespace sw
         static void logMemoryReport( const MemoryProfiler& profiler, const utf8* pTitle );
 
     private:
-        /** @brief 이번 프레임의 살아 있는 KB 를 FrameProfiler 카운터로 더합니다(전체 한 줄 + 예산이 있는 태그마다 한 줄). */
+        /** @brief 이번 프레임의 살아 있는 KB 를 FrameProfilerSubsystem 카운터로 더합니다(전체 한 줄 + 예산이 있는 태그마다 한 줄). */
         void addFrameProfilerCounters( const MemoryProfiler& profiler );
 
     private:
-        /** @brief 태그마다 FrameProfiler 슬롯입니다(처음 쓸 때 등록). 예산 없는 태그는 쓰지 않는다 — 슬롯은 64 개뿐이다. */
+        /** @brief 태그마다 FrameProfilerSubsystem 슬롯입니다(처음 쓸 때 등록). 예산 없는 태그는 쓰지 않는다 — 슬롯은 64 개뿐이다. */
         array<uint32, kMemoryTagCount> _arrTagCounterSlot;
         uint32                         _liveCounterSlot;
     };

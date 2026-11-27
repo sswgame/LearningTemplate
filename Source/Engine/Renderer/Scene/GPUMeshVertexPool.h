@@ -115,7 +115,7 @@ namespace sw
         struct Entry
         {
             const Mesh* _pMesh{ nullptr };          ///< 이번 `update` 에서 본 메시(그 호출 동안만 따라간다 — 쓸기가 못 본 항목을 지운다)
-            uint64      _seenStamp{ 0 };            ///< 이 메시를 마지막으로 본 `update` 의 번호
+            uint64      _seenUpdate{ 0 };           ///< 이 메시를 마지막으로 본 `update` 의 번호
             uint32      _base{ kInvalidBase };      ///< 정점 구간 시작. 못 들어갔으면 kInvalidBase(인덱스 구간도 없다)
             uint32      _count{ 0 };                ///< 정점 수(`Mesh::getDrawVertexCount`)
             uint32      _indexBase{ kInvalidBase }; ///< 인덱스 구간 시작
@@ -132,7 +132,7 @@ namespace sw
          * @details 그리지 않는 프레임(`FrameRenderer::executePacketWithoutDrawing`)과 시작하지 못한 프레임은 복사를 기록하지 않는다 — 그 사이 구간이 다른 메시에 다시 나가면
          *          뒤늦은 옛 복사가 새 내용(동적 메시의 곧바로 올린 정점)을 덮는다. 남은 복사의 원본 메시는 늘 풀에 든 살아 있는 메시다.
          */
-        void retireEntry( Entry& inoutEntry, uint64 retireStamp );
+        void retireEntry( Entry& inoutEntry, uint64 retireFenceValue );
         /** @brief 더 큰 새 버퍼를 만들고 살아 있는 메시를 모두 앞에서부터 다시 이어 붙입니다. */
         void repack( IRHIDevice* pDevice, uint32 maxVertexCount );
         /** @brief 메시의 그릴 인덱스 흐름(LOD 0 뒤에 낮은 단계, `Mesh::getDrawIndexCount`)을 올릴 목록 끝에 붙입니다. */
@@ -140,7 +140,7 @@ namespace sw
         /** @brief 이번 목록의 메시를 표시합니다. 처음 보는 내용 토큰은 들어올 목록에, 예산 때문에 못 들어간 메시는 다시 시도할 목록에 넣습니다. 바뀐 것이 있으면 true 입니다. */
         [[nodiscard]] bool markListedMeshes( const vector<Mesh*>& listMesh );
         /** @brief 이번 목록에 없는 메시의 구간을 늦게 돌려주고 항목을 지웁니다(포인터는 따라가지 않는다). 지운 것이 있으면 true 입니다. */
-        [[nodiscard]] bool sweepUnlistedMeshes( uint64 retireStamp );
+        [[nodiscard]] bool sweepUnlistedMeshes( uint64 retireFenceValue );
         /** @brief 들어온 메시에 구간을 주고 그 정점만 한 번에 올립니다. 자리가 없는 메시가 있으면 false 이고, 부르는 쪽이 다시 채운다(`repack`). */
         [[nodiscard]] bool placeAddedMeshes( IRHIDevice* pDevice );
 
@@ -181,7 +181,7 @@ namespace sw
         vector<uint32>              _listScratchIndex;
         vector<RHIBufferCopyRegion> _listScratchRegion;
         vector<RHIBufferCopyRegion> _listScratchIndexRegion;
-        uint64                      _updateCount; ///< `update` 를 부른 수 — 이번 목록에서 본 메시의 표시(`Entry::_seenStamp`)다
+        uint64                      _updateCount; ///< `update` 를 부른 수 — 이번 목록에서 본 메시의 표시(`Entry::_seenUpdate`)다
         RHIFence                    _gpuFence;    ///< 돌려받은 구간의 대기 키(펜스 값)를 내고 GPU 가 끝낸 값을 안다
         uint32                      _liveVertexCount;
         vector<PendingCopy>         _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)

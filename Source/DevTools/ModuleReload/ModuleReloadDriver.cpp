@@ -10,10 +10,10 @@
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/Commandlet.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/DebugKeyActions.h"
+#include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Module/ModuleCatalog.h"
@@ -197,7 +197,7 @@ namespace sw
             _pState->_moduleHotReloadManager->triggerReload( pModuleName );
     }
 
-    void ModuleReloadDriver::pollReloadActions( const DebugKeyActions& debugKeys, bool bEnableEditor )
+    void ModuleReloadDriver::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, bool bEnableEditor )
     {
         // 디버그 키는 개발 계층(`HostDevLayer::pollShellActions`)이 이번 프레임 것으로 갱신했다. 모듈을 다시 로드하는 장치는 호스트에 있다. 디버그 키 맵에는 "이 액션이 눌렸나"만 묻는다.
         if ( debugKeys.wasActionTriggered( hashed_string( InputMapDefaults::kReloadGameAction ) ) )

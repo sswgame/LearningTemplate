@@ -15,7 +15,7 @@ namespace sw
     /**
      * @struct Ballistics
      * @brief 겨누기 계산입니다(+Y 가 위).
-     * @details 중력은 설정된 물리 중력의 크기(`PhysicsSystem::getConfiguredGravityMagnitude`) × 투사체의 중력 배율입니다.
+     * @details 중력은 설정된 물리 중력의 크기(`PhysicsSubsystem::getConfiguredGravityMagnitude`) × 투사체의 중력 배율입니다.
      */
     struct SW_GF_API Ballistics
     {

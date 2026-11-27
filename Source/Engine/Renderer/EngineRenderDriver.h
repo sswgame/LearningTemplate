@@ -35,7 +35,7 @@ namespace sw
     class RHISubsystem;
     class SceneManager;
     class SubsystemScope;
-    class UISystem;
+    class UISubsystem;
 
     /**
      * @class EngineRenderDriver
@@ -112,7 +112,7 @@ namespace sw
         FrameRenderer*          _pFrameRenderer;               ///< 프레임 패킷을 채울 때 빌려 쓴다
         RenderPacketBuilder*    _pPacketBuilder;               ///< 프레임 패킷을 채우는 GT 쪽 상태(씬 스냅샷 빌더 · 패킷 · 업로드 큐 · 추가 뷰 스케줄러)
         SceneManager*           _pSceneManager;                ///< 활성 씬 · 미리보기 씬을 패킷에 싣는다
-        UISystem*               _pUISystem;                    ///< 캔버스를 패킷에 싣는다
+        UISubsystem*            _pUISystem;                    ///< 캔버스를 패킷에 싣는다
         FontSubsystem*          _pFontSubsystem;               ///< 캔버스가 글리프 캐시를 싣는다
         Subscription            _mainWindowResizeSubscription; ///< 주 창 크기 칸의 구독입니다(RHI 가 선 클라이언트만). `onShutdownBegin` 이 창보다 먼저 놓는다
         Subscription            _mainWindowLifecycleSubscription;

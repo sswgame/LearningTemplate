@@ -20,7 +20,7 @@
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/InputManager.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -60,7 +60,7 @@ namespace sw
             /** @brief 넷 세션이 열렸으면 true 입니다(엔진 서비스가 없는 범위는 혼자 하는 게임으로 본다). */
             static bool isNetSessionActive()
             {
-                const GameNetSession* const pNetSession = game::findSubsystem<GameNetSession>();
+                const GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
                 return pNetSession != nullptr && pNetSession->isActive();
             }
 
@@ -74,7 +74,7 @@ namespace sw
             /** @brief 이 프로세스가 첫 씬을 매치로 띄우는 서버인지입니다 — 매치를 여는 쪽이라 줄을 서지 않는다(`Server -gv_firstMinigame=<매치형>`). */
             static bool isOpeningMatchServer()
             {
-                const GameNetSession* const pNetSession = game::findSubsystem<GameNetSession>();
+                const GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
                 return pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server && MinigameFlow::findActivePlayScene() == nullptr;
             }
         };
@@ -311,7 +311,7 @@ namespace sw
             (void)pAutosave->saveNow( AutosaveTrigger::AreaChanged, definition._name ); // 맡기지 못했으면(쓰는 중 · 막힘 — 쌓인 진입) 마지막 저장이 그대로 남는다
         MinigameSuspendedScene suspended;
         suspended._scenePath    = pScene->getSourcePath();
-        suspended._bServerWorld = pScene->getObjectManager()->getSubsystem<SceneNetLink>().isServerWorld() ? SW_TRUE : SW_FALSE;
+        suspended._bServerWorld = pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>().isServerWorld() ? SW_TRUE : SW_FALSE;
         if ( _owner.captureSnapshot( SerializePurpose::Snapshot, suspended._snapshot ) == false )
         {
             SW_LOG_ERROR_ID( "MinigameFlow.SceneNotCaptured", "Minigame '%#': the active scene could not be captured before switching scenes - nothing is entered", pName );
@@ -382,10 +382,10 @@ namespace sw
 
     bool MinigameFlow::enterDefinition( MinigameDefinition definition, const optional<SubLevelPlacement>& placement )
     {
-        const string              name{ definition._name.view() }; // 정의를 칸으로 옮긴 뒤에도 쓴다
-        Scene* const              pScene      = MinigameFlow::findActivePlayScene();
-        const SceneNetLink* const pLink       = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLink>() : nullptr;
-        const bool                bReplicated = definition._entry == MinigameEntry::SubLevel && pLink != nullptr && pLink->isBound();
+        const string                       name{ definition._name.view() }; // 정의를 칸으로 옮긴 뒤에도 쓴다
+        Scene* const                       pScene      = MinigameFlow::findActivePlayScene();
+        const SceneNetLinkSubsystem* const pLink       = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
+        const bool                         bReplicated = definition._entry == MinigameEntry::SubLevel && pLink != nullptr && pLink->isBound();
         if ( bReplicated && game::getSubsystem<const MinigameConfig>()._subLevelReadySeconds <= 0.0f )
         {
             SW_LOG_ERROR_ID( "MinigameFlow.ReadyLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._subLevelReadySeconds must be > 0 (Config/Engine/EngineConfig.json)", name );
@@ -941,7 +941,7 @@ namespace sw
                 return;
             }
             if ( pSuspended->_bServerWorld == SW_TRUE )
-                pScene->getObjectManager()->getSubsystem<SceneNetLink>().markServerWorld();
+                pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>().markServerWorld();
             ++_restoreCount;
             SW_LOG_INFO_ID( "MinigameFlow.Restored", "Returned to '%#' - the captured scene is restored", pSuspended->_scenePath.c_str() );
             // 복원은 오브젝트를 되살리고 상태 적용 · 시작은 그 뒤 단계다 — 지금 알리면 보상이 복원 값에 덮인다(언리얼 레벨 전환 뒤 BeginPlay 이후의 결과 전달과 같은 자리).
@@ -980,8 +980,8 @@ namespace sw
 
     void MinigameFlow::updateReplication()
     {
-        Scene* const              pScene = MinigameFlow::findActivePlayScene();
-        const SceneNetLink* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLink>() : nullptr;
+        Scene* const                       pScene = MinigameFlow::findActivePlayScene();
+        const SceneNetLinkSubsystem* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
         if ( pLink == nullptr || pLink->isBound() == false )
         {
             stopReplication();
@@ -1169,8 +1169,8 @@ namespace sw
 
     bool MinigameFlow::isServerWorldReady() const
     {
-        const Scene* const        pScene = MinigameFlow::findActivePlayScene();
-        const SceneNetLink* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLink>() : nullptr;
+        const Scene* const                 pScene = MinigameFlow::findActivePlayScene();
+        const SceneNetLinkSubsystem* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
         if ( pLink == nullptr || pLink->hasAuthority() )
             return true;
         if ( _replicationHandler.isActive() == false || _replicationClient.isKnown() == false )

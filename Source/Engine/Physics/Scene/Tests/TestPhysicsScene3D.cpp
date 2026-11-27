@@ -15,8 +15,8 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/PhysicsSystem.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 using namespace sw;
 
@@ -90,13 +90,13 @@ namespace
          */
         static bool runCrowd( uint32 chunkCount, vector<float3>& outListPosition, float3& outCratePosition )
         {
-            constexpr uint32     kCharacterCount     = 8; // 24 명은 반지름 2.4 m 에서 서로 막혀 고리가 되고 상자에 닿지 못한다 — 8 명이면 약 0.8 m 까지 좁혀 상자(x 0 ~ 1)를 민다
-            constexpr float32    kRingRadius         = 4.0f;
-            constexpr float32    kWalkSpeed          = 2.0f;
-            constexpr float32    kFallSpeed          = -2.0f; // 바닥에 붙어 있게 아래로도 민다
-            constexpr uint32     kStepCount          = 180;   // 3 초 — 둘레(4 m)에서 상자까지 걸어 닿고 민다
-            const PhysicsSystem& system              = engine::getSubsystem<PhysicsSystem>();
-            PhysicsSettings      settings            = system.getSettings();
+            constexpr uint32        kCharacterCount  = 8; // 24 명은 반지름 2.4 m 에서 서로 막혀 고리가 되고 상자에 닿지 못한다 — 8 명이면 약 0.8 m 까지 좁혀 상자(x 0 ~ 1)를 민다
+            constexpr float32       kRingRadius      = 4.0f;
+            constexpr float32       kWalkSpeed       = 2.0f;
+            constexpr float32       kFallSpeed       = -2.0f; // 바닥에 붙어 있게 아래로도 민다
+            constexpr uint32        kStepCount       = 180;   // 3 초 — 둘레(4 m)에서 상자까지 걸어 닿고 민다
+            const PhysicsSubsystem& system           = engine::getSubsystem<PhysicsSubsystem>();
+            PhysicsSettings         settings         = system.getSettings();
             settings._characterChunkCount            = chunkCount;
             const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( settings );
             if ( pScene == nullptr )
@@ -179,8 +179,8 @@ SW_TEST_CASE( PhysicsScene3DTest, MissingCapacityIsLoadError )
 SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
 {
     SW_EXPECT_LOG( "JoltPhysicsScene.TempAllocatorFallback" );
-    const PhysicsSystem& system              = engine::getSubsystem<PhysicsSystem>();
-    PhysicsSettings      settings            = system.getSettings();
+    const PhysicsSubsystem& system           = engine::getSubsystem<PhysicsSubsystem>();
+    PhysicsSettings         settings         = system.getSettings();
     settings._tempAllocatorBytes             = 16 * 1024;
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
@@ -248,7 +248,7 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
     }
 
     // 서로 닿지 않는 둘은 하나씩 옮긴 것과 같다.
-    const PhysicsSystem&              system  = engine::getSubsystem<PhysicsSystem>();
+    const PhysicsSubsystem&           system  = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSingle = system.createScene3D();
     const unique_ptr<IPhysicsScene3D> pBatch  = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pSingle.get() );
@@ -288,7 +288,7 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
  */
 SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy )
 {
-    const PhysicsSystem&              system = engine::getSubsystem<PhysicsSystem>();
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsCharacterDesc3D       desc;
@@ -377,7 +377,7 @@ SW_TEST_CASE( PhysicsScene3DTest, CharacterTriggersBeginAndEnd )
     pTrigger->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } );
     CharacterControllerComponent* pWalker = Internal::addWalker( manager, "Walker", float3{ -3.0f, 0.05f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pWalker );
-    const ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
+    const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     manager.beginPlay();
     pWalker->setMoveVelocity( float3{ 3.0f, 0.0f, 0.0f } );
     uint32 begin = 0;
@@ -399,7 +399,7 @@ SW_TEST_CASE( PhysicsScene3DTest, CharacterTriggersBeginAndEnd )
  */
 SW_TEST_CASE( PhysicsCharacterTest, CharactersOnNonCollidingLayersPassThrough )
 {
-    const PhysicsSystem&              system = engine::getSubsystem<PhysicsSystem>();
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     CollisionLayers layers;

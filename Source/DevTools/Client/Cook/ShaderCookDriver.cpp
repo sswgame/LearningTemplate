@@ -34,7 +34,7 @@
 
 #include "DevTools/Client/Cook/ShaderCookRequestCollector.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/EngineParallel.h"
@@ -566,7 +566,7 @@ namespace sw
         {
             vector<AbsolutePath> listExisting;
             (void)FileUtil::collectFiles( cookedDir, "", listExisting, true ); // 폴더가 없으면 빈 목록이다
-            const expected<ShaderCookSampleRule> rule = ConfigManager::readConfig( ShaderCookSampleRule::kConfigFile );
+            const expected<ShaderCookSampleRule> rule = ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile );
             if ( cookedDir.empty() || listExisting.empty() == false || rule.has_value() == false )
             {
                 if ( rule.has_value() == false )

@@ -23,7 +23,7 @@
 namespace sw
 {
     class UIScreen;
-    class UISystem;
+    class UISubsystem;
 } // namespace sw
 
 namespace sw
@@ -53,7 +53,7 @@ namespace sw
 {
     /**
      * @class UINotificationSubsystem
-     * @brief `UISystem` 의 알림과 토스트입니다(`엔진 범위 서브시스템 `UINotifications``, 언리얼 Lyra 의 CommonUI 메시지 스택과 유니티 토스트에 해당).
+     * @brief `UISubsystem` 의 알림과 토스트입니다(`엔진 범위 서브시스템 `UINotifications``, 언리얼 Lyra 의 CommonUI 메시지 스택과 유니티 토스트에 해당).
      * @details 보이는 알림은 `kMaxVisible` 개까지이고(오래된 것이 위), 나머지는 대기열(우선순위, 온 순서)에 둔다. 화면은 오버레이 레이어 문서 `engine/ui/notifications.ui.xml` 이며,
      *          입력과 포커스를 받지 않으므로 게임과 메뉴를 막지 않는다. 보일 것이 없으면 화면을 닫는다. 항목은 조각 `engine/ui/parts/notification.ui.xml`
      *          (`Message`, `Count`, 루트의 스타일 클래스 `notification <종류>`)로 만든다. 게임 스레드에서만 쓴다.
@@ -66,14 +66,14 @@ namespace sw
     class SW_API UINotificationSubsystem final : public Subsystem
     {
     public:
-        // 화면 · 항목 문서는 엔진 기본 에셋 표가 기준이다(`UISystem::getEngineDocuments` 의 `_notifications` · `_notificationEntry`).
+        // 화면 · 항목 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDocuments` 의 `_notifications` · `_notificationEntry`).
         static constexpr uint32  kMaxVisible  = 3;
         static constexpr float32 kFadeSeconds = 0.2f; ///< 들어올 때와 나갈 때 불투명도가 변하는 시간입니다.
 
         UINotificationSubsystem();
 
-        // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UINotificationSubsystem>()`, 게임은 `game::getSubsystem<UINotificationSubsystem>()`). 화면 스택(`UISystem`)에 의존하고,
-        // 기동이 UI 갱신 칸(`UISystem::onUpdateAfterScreens`)에 걸고 종료가 줄을 비우고 푼다.
+        // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UINotificationSubsystem>()`, 게임은 `game::getSubsystem<UINotificationSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
+        // 기동이 UI 갱신 칸(`UISubsystem::onUpdateAfterScreens`)에 걸고 종료가 줄을 비우고 푼다.
         /** @brief 서브시스템 이름입니다. */
         static constexpr const utf8* kSubsystemName = "UINotifications";
         SubsystemInitResult          initializeSubsystem() override;
@@ -162,8 +162,8 @@ namespace sw
         vector<Entry>       _listVisible;        ///< 보이는 알림입니다(위부터).
         vector<Entry>       _listQueued;         ///< 기다리는 알림입니다.
         vector<FadingEntry> _listFading;         ///< 사라지는 중인 항목의 위젯입니다.
-        UISystem*           _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
-        Subscription        _updateSubscription; ///< UI 갱신 칸(`UISystem::onUpdateAfterScreens`) 구독
+        UISubsystem*        _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
+        Subscription        _updateSubscription; ///< UI 갱신 칸(`UISubsystem::onUpdateAfterScreens`) 구독
         uint64              _nextOrder;
         UIOwnedScreen       _screen;
 

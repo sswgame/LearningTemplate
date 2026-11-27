@@ -10,7 +10,7 @@
 #include "Engine/Object/Component/ComponentAssetPathUtil.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Scene/Scene.h"
 
@@ -39,8 +39,8 @@ namespace sw::editor
         GameObjectManager* const pObjects = scene.getObjectManager();
         if ( pObjects == nullptr || mapOldToNew.empty() )
             return 0;
-        PrefabInstanceRegistry& prefabs      = pObjects->getSubsystem<PrefabInstanceRegistry>();
-        uint32                  changedCount = scene.remapAssetPaths( mapOldToNew ); // 조립 기록(부모 씬 · 인스턴스 씬 · 엔티티 프리팹) — 다음 저장이 새 id 를 쓴다
+        PrefabInstanceRegistrySubsystem& prefabs      = pObjects->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        uint32                           changedCount = scene.remapAssetPaths( mapOldToNew ); // 조립 기록(부모 씬 · 인스턴스 씬 · 엔티티 프리팹) — 다음 저장이 새 id 를 쓴다
         pObjects->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&mapOldToNew, &prefabs, &changedCount]( GameObject* pObject )
         {
             const uint64                  objectID = pObject->getObjectID();

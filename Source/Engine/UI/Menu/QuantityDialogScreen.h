@@ -60,7 +60,7 @@ namespace sw
          * @brief 엔진 수량 대화 상자 문서로 창을 엽니다. 제목 @p title(현지화 키이거나 원문), 범위 1 ~ @p maxCount, 처음 값 @p initialCount 입니다.
          * @details 최대가 1 보다 작거나, 제목이 비었거나, 답을 받을 쪽이 없으면 오류를 남기고 무효 핸들입니다(고를 것이 없는 창을 띄우지 않는다).
          */
-        [[nodiscard]] static UIScreenHandle open( UISystem& ui, const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult );
+        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult );
 
         /** @brief 글 · 범위 · 답을 받을 쪽을 겁니다(`open` 이 문서 화면을 만든 뒤 부른다). 이미 답했으면 아무것도 하지 않습니다. */
         void present( const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult );

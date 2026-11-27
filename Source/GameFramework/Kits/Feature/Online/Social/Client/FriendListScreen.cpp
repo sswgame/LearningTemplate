@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Localization/LocText.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
@@ -49,7 +49,7 @@ namespace sw
         setViewModel( nullptr );
     }
 
-    UIScreenHandle FriendListScreen::open( UISystem& ui, string_view documentPath, FriendList& model )
+    UIScreenHandle FriendListScreen::open( UISubsystem& ui, string_view documentPath, FriendList& model )
     {
         const UIScreenHandle handle  = ui.openScreen<FriendListScreen>( documentPath );
         UIScreen*            pScreen = ui.findScreen( handle );

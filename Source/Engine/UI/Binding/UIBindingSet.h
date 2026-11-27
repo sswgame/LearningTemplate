@@ -12,7 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Presentation/UIViewModel.h"
-#include "Engine/UI/Binding/UIBindingConverterRegistry.h"
+#include "Engine/UI/Binding/UIBindingConverterRegistrySubsystem.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/WidgetTree/WidgetTypes.h"
@@ -25,7 +25,7 @@ namespace sw
     {
         ViewModel, ///< `{bind:필드}` 입니다. 화면 뷰모델의 필드이며, 바뀐 필드 알림으로만 갱신합니다(UE5 MVVM).
         Poll,      ///< `{poll:필드}` 입니다. 화면 뷰모델의 필드를 매 프레임 비교합니다(개발 편의용이며 비용 카운터는 UI.PollBindings).
-        Setting    ///< `{setting:설정 id}` 입니다. 사용자 설정(`UserSettingsManager`)의 값, 범위, 선택지, 사용 가능 여부입니다.
+        Setting    ///< `{setting:설정 id}` 입니다. 사용자 설정(`UserSettingsSubsystem`)의 값, 범위, 선택지, 사용 가능 여부입니다.
     };
 
     /** @brief 값이 흐르는 방향입니다. */
@@ -41,7 +41,7 @@ namespace sw
     /**
      * @struct UIBindingExpression
      * @brief 바인딩 식 하나를 해석한 결과입니다. 형식은 `{종류:경로[, 키=값]*}` 이고, 종류는 `bind`, `poll`, `setting`, 키는 `mode`(OneWay, TwoWay),
-     *        `format`(현지화 키이며 그 메시지 패턴에 `{value}` 로 넣습니다), `converter`(변환기 이름이며 `UIBindingConverterRegistry` 에서 찾습니다)입니다.
+     *        `format`(현지화 키이며 그 메시지 패턴에 `{value}` 로 넣습니다), `converter`(변환기 이름이며 `UIBindingConverterRegistrySubsystem` 에서 찾습니다)입니다.
      * @details 설정 바인딩은 양방향이 기본이다(옵션 메뉴의 줄은 값을 바꾸는 것이 일이기 때문이다). 공백은 무시한다.
      */
     struct SW_API UIBindingExpression
@@ -64,19 +64,19 @@ namespace sw
 {
     struct UserSettingEvent;
 
-    class LocalizationManager;
+    class LocalizationSubsystem;
     class UIScreen;
     class UIViewModel;
-    class UserSettingsManager;
+    class UserSettingsSubsystem;
     class Widget;
 
     /** @struct UIBindingContext @brief 바인딩 단계가 필요로 하는 것입니다. 현지화(형식 바인딩), 변환기 레지스트리, 사용자 설정(설정 바인딩)이 있습니다. */
     struct UIBindingContext
     {
-        const LocalizationManager*        _pLocalization{ nullptr };      ///< 형식 바인딩의 메시지 패턴입니다(없으면 값 텍스트를 그대로 씁니다).
-        const UIBindingConverterRegistry* _pConverters{ nullptr };        ///< 변환기 레지스트리입니다(없으면 변환기를 쓴 바인딩은 오류입니다).
-        UserSettingsManager*              _pSettings{ nullptr };          ///< 설정 바인딩의 소스입니다(없으면 설정 바인딩은 오류입니다).
-        bool                              _bTextRevisionChanged{ false }; ///< 이번 프레임에 텍스트 버전이 바뀌었는지 나타냅니다. 바뀌었으면 형식 바인딩을 다시 씁니다.
+        const LocalizationSubsystem*               _pLocalization{ nullptr };      ///< 형식 바인딩의 메시지 패턴입니다(없으면 값 텍스트를 그대로 씁니다).
+        const UIBindingConverterRegistrySubsystem* _pConverters{ nullptr };        ///< 변환기 레지스트리입니다(없으면 변환기를 쓴 바인딩은 오류입니다).
+        UserSettingsSubsystem*                     _pSettings{ nullptr };          ///< 설정 바인딩의 소스입니다(없으면 설정 바인딩은 오류입니다).
+        bool                                       _bTextRevisionChanged{ false }; ///< 이번 프레임에 텍스트 버전이 바뀌었는지 나타냅니다. 바뀌었으면 형식 바인딩을 다시 씁니다.
     };
 } // namespace sw
 
@@ -163,7 +163,7 @@ namespace sw
         /** @brief 사용자 입력을 설정의 보류 값으로 넣습니다. */
         void writeSetting( ActiveBinding& binding, const Widget& widget );
         /** @brief 사용자 설정 변경 통보를 등록합니다(다른 서비스면 기존 구독을 풉니다). */
-        void registerSettingsListener( UserSettingsManager* pSettings );
+        void registerSettingsListener( UserSettingsSubsystem* pSettings );
         /** @brief 바인딩 하나의 소스 값을 읽어(변환기와 형식 적용) 위젯 필드에 씁니다. 필드가 바뀌었으면 true 입니다. */
         [[nodiscard]] bool apply( ActiveBinding& binding, const UIBindingContext& context );
         /** @brief 소스 값에 변환기와 형식을 적용합니다. 변환기가 실패하면 false 입니다. */
@@ -172,17 +172,17 @@ namespace sw
         void releaseViewModel();
 
     private:
-        vector<ActiveBinding> _listBinding;
-        vector<string>        _listError;
-        UIScreen*             _pScreen;
-        UIViewModel*          _pViewModel;
-        Subscription          _viewModelSubscription; ///< 뷰모델의 관찰자 등록입니다. 뷰모델이 지워지면 알림(`onViewModelDestroyed`)이 풉니다
-        UserSettingsManager*  _pSettings;             ///< 변경 통보를 등록한 설정 서비스입니다(설정 바인딩이 없으면 nullptr).
-        Subscription          _settingsSubscription;  ///< 그 통보의 구독입니다.
-        uint64                _seenSerial;            ///< 마지막 `update` 가 본 뷰모델 알림 번호입니다.
-        uint32                _polledCount;
-        uint8                 _bBound           : 1; ///< 식을 해석해 연결했는지 나타냅니다(뷰모델이나 식이 바뀌면 다시 연결합니다).
-        uint8                 _bApplying        : 1; ///< 위젯 필드에 쓰는 중인지 나타냅니다. 그 사이의 사용자 입력 알림은 되쓰지 않습니다.
-        uint8                 _bSettingsChanged : 1; ///< 설정 변경 통보를 받았는지 나타냅니다. 받았으면 설정 바인딩을 모두 다시 읽습니다.
+        vector<ActiveBinding>  _listBinding;
+        vector<string>         _listError;
+        UIScreen*              _pScreen;
+        UIViewModel*           _pViewModel;
+        Subscription           _viewModelSubscription; ///< 뷰모델의 관찰자 등록입니다. 뷰모델이 지워지면 알림(`onViewModelDestroyed`)이 풉니다
+        UserSettingsSubsystem* _pSettings;             ///< 변경 통보를 등록한 설정 서비스입니다(설정 바인딩이 없으면 nullptr).
+        Subscription           _settingsSubscription;  ///< 그 통보의 구독입니다.
+        uint64                 _seenSerial;            ///< 마지막 `update` 가 본 뷰모델 알림 번호입니다.
+        uint32                 _polledCount;
+        uint8                  _bBound           : 1; ///< 식을 해석해 연결했는지 나타냅니다(뷰모델이나 식이 바뀌면 다시 연결합니다).
+        uint8                  _bApplying        : 1; ///< 위젯 필드에 쓰는 중인지 나타냅니다. 그 사이의 사용자 입력 알림은 되쓰지 않습니다.
+        uint8                  _bSettingsChanged : 1; ///< 설정 변경 통보를 받았는지 나타냅니다. 받았으면 설정 바인딩을 모두 다시 읽습니다.
     };
 } // namespace sw

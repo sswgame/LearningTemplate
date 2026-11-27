@@ -2,7 +2,7 @@
  * @file CollisionResponsePanel.cpp
  * @brief 충돌 응답 창(물리 설정 `physicssettings.xml`)입니다 — 프로필 × 채널 응답 격자를 보고 칸을 눌러 막음 · 겹침 · 무시를 돌리며, 그 결과인 프로필 쌍 응답 표를 봅니다.
  * @details 언리얼 Project Settings > Collision(프리셋 · 채널 표) 자리다. 상태와 명령은 `CollisionResponseEditModel`(ImGui 없음)이 들고, 되돌리기는 문서 패널의 원문 단계다.
- *          연 문서가 없으면 프로젝트의 물리 설정(`PhysicsSystem::kSettingsPath`)을 연다 — 이 표는 프로젝트에 하나다. 채널 · 프로필을 더하고 지우는 일은 카탈로그 편집기다.
+ *          연 문서가 없으면 프로젝트의 물리 설정(`PhysicsSubsystem::kSettingsPath`)을 연다 — 이 표는 프로젝트에 하나다. 채널 · 프로필을 더하고 지우는 일은 카탈로그 편집기다.
  */
 #include "pch.h"
 
@@ -21,7 +21,7 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocText.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 
 #include <imgui.h>
 
@@ -106,7 +106,7 @@ namespace sw::editor
         if ( getLoadedAssetPath().empty() && getMatchingFocusedPath().empty() && _bOpenRequested == SW_FALSE )
         {
             _bOpenRequested = SW_TRUE;
-            requestOpenDocument( PhysicsSystem::kSettingsPath );
+            requestOpenDocument( PhysicsSubsystem::kSettingsPath );
         }
         ensureDocumentLoaded();
         drawDocumentOpenBar( "collisionResponses" );

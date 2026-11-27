@@ -5,7 +5,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestFramework.h"
 
@@ -55,11 +55,11 @@ SW_TEST_CASE( DiskIOScopeTest, FileAccessInsideTheSectionAsserts )
 
 /**
  * @brief [DiskIOScopeTest] 금지한 스레드가 기다리며 도와 돌린 태스크 안에서는 금지가 꺼져 있다
- * @details 워커가 먼저 집어도 워커에는 금지가 없다 — 어느 쪽이 돌려도 같은 답이다. 변이: `TaskManager::executeTask` 의 풀기를 빼면 도와 돌린 경우에 진다.
+ * @details 워커가 먼저 집어도 워커에는 금지가 없다 — 어느 쪽이 돌려도 같은 답이다. 변이: `TaskSubsystem::executeTask` 의 풀기를 빼면 도와 돌린 경우에 진다.
  */
 SW_TEST_CASE( DiskIOScopeTest, HelpedTasksMayUseTheDisk )
 {
-    TaskManager taskManager;
+    TaskSubsystem taskManager;
     SW_REQUIRE_TRUE( taskManager.initialize( 1 ) );
     TaskStageHandle            stage = taskManager.createStage();
     atomic<uint32>             forbiddenCount{ 0 };

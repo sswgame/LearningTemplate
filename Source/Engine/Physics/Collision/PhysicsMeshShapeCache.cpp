@@ -60,13 +60,13 @@ namespace sw
         if ( path.empty() )
             return nullptr;
         // 칸이 비면 셰이프를 만들 엔진이 없다(엔진 없는 도구 · 테스트, 엔진이 내려간 뒤).
-        PhysicsMeshShapeTable* const pTable = engine::findSubsystem<PhysicsMeshShapeTable>();
+        PhysicsMeshShapeTableSubsystem* const pTable = engine::findSubsystem<PhysicsMeshShapeTableSubsystem>();
         if ( pTable == nullptr )
             return nullptr;
         return pTable->acquire( path );
     }
 
-    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeTable::acquire( string_view path )
+    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeTableSubsystem::acquire( string_view path )
     {
         shared_ptr<const PhysicsMeshShapeData> result;
         const string                           key = PhysicsMeshShapeCacheInternal::makeKey( path );
@@ -178,7 +178,7 @@ namespace sw
 
 namespace sw
 {
-    PhysicsMeshShapeTable::~PhysicsMeshShapeTable()
+    PhysicsMeshShapeTableSubsystem::~PhysicsMeshShapeTableSubsystem()
     {
         // 표가 사라지면(서비스 범위가 닫힘) 계측의 항목 수에서 자기 몫을 뺀다 — 칸은 프로세스 끝까지 산다.
         const CacheStatsHandle& stats = PhysicsMeshShapeCacheInternal::getStats();
@@ -186,7 +186,7 @@ namespace sw
         stats.addItemCount( -static_cast<int64>( _mapPathToData.size() ) );
     }
 
-    void PhysicsMeshShapeTable::clear()
+    void PhysicsMeshShapeTableSubsystem::clear()
     {
         // 메시가 다시 읽히면 기하를 버린다.
         const CacheStatsHandle& stats = PhysicsMeshShapeCacheInternal::getStats();
@@ -197,7 +197,7 @@ namespace sw
         stats.recordClear();
     }
 
-    size_t PhysicsMeshShapeTable::getCachedCount()
+    size_t PhysicsMeshShapeTableSubsystem::getCachedCount()
     {
         ScopedLock<mutex> lock{ _mutex };
         return _mapPathToData.size();
@@ -207,11 +207,11 @@ namespace sw
 namespace sw
 {
     // 메시 셰이프 기하 표 — 메시 캐시(기동 단계의 에셋 매니저)가 비울 때 부르므로 그보다 오래 산다. 표의 멤버를 메시 캐시가 찾는 타입(`IMeshDerivedCache`)으로도 건다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( PhysicsMeshShapeTable, HostOnly, Process, Shared, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( PhysicsMeshShapeTableSubsystem, HostOnly, Process, Shared, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
-        PhysicsMeshShapeTable& meshShapeTable = scope.emplaceSubsystem<PhysicsMeshShapeTable>();
-        const bool             bExposed       = scope.exposeMember<IMeshDerivedCache>( meshShapeTable, meshShapeTable.getMeshDerivedCache() );
+        PhysicsMeshShapeTableSubsystem& meshShapeTable = scope.emplaceSubsystem<PhysicsMeshShapeTableSubsystem>();
+        const bool                      bExposed       = scope.exposeMember<IMeshDerivedCache>( meshShapeTable, meshShapeTable.getMeshDerivedCache() );
         SW_ASSERT( bExposed ); // 받는 쪽이 둘이면 등록의 잘못이다(`IMeshDerivedCache`)
         (void)bExposed;
     } );

@@ -24,7 +24,7 @@
 
 namespace sw
 {
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
 
     /** @brief 트레이스에 전역 인스턴트 이벤트로 찍는 표식입니다(느린 틱 · 잘림 같은 "여기를 보라"). */
     struct ProfilerTraceMarker
@@ -113,17 +113,17 @@ namespace sw
          * @details 시간이 다 된 것은 `updateRecording` 이 알아챕니다(`Engine::endFrame` 이 프레임마다 부른다). 이미 진행 중이면 거절합니다.
          * @return 시작했으면 true
          */
-        [[nodiscard]] static bool startRecording( FrameProfiler& profiler, float64 seconds, const AbsolutePath& path, string_view processName, uint32 budget,
+        [[nodiscard]] static bool startRecording( FrameProfilerSubsystem& profiler, float64 seconds, const AbsolutePath& path, string_view processName, uint32 budget,
                                                   string& outReply );
         /** @brief @p profiler 의 긴 캡처가 진행 중이면 true 입니다(상태는 프로파일러의 `ProfilerTraceSession` — 아무 스레드나 읽어도 된다). */
-        static bool isRecording( const FrameProfiler& profiler );
+        static bool isRecording( const FrameProfilerSubsystem& profiler );
         /** @brief 긴 캡처의 시간이 다 됐으면 멈추고 저장합니다. 진행 중이 아니면 atomic 하나 읽고 돌아옵니다. 게임 스레드가 부릅니다. */
-        static void updateRecording( FrameProfiler& profiler );
+        static void updateRecording( FrameProfilerSubsystem& profiler );
         /**
          * @brief 진행 중인 긴 캡처를 지금 멈추고 저장합니다. 게임 스레드가 부릅니다.
          * @return 파일을 썼으면 true(진행 중이 아니었거나 사건이 없거나 쓰기에 실패하면 false — 이유는 로그에)
          */
-        [[nodiscard]] static bool finishRecording( FrameProfiler& profiler );
+        [[nodiscard]] static bool finishRecording( FrameProfilerSubsystem& profiler );
 
         /** @brief 느린 틱을 넘긴 뒤 몇 프레임을 더 모아 저장하는가입니다 — 원인이 틱 뒤에 이어지는 것(밀린 일)도 보이게. */
         static constexpr uint32 kSlowFrameFramesAfter = 3;
@@ -140,7 +140,7 @@ namespace sw
          * @details 게임 스레드가 틱(프레임)을 마친 뒤 한 번 부릅니다(개발 도구 `ProfilerLaunchSubsystem` 가 `-gv_traceSlowTickMs` 로). 꺼져 있으면 정수 하나 비교하고 돌아옵니다.
          *          Shipping 에는 없습니다 — 운영에서 쓰려면 Dev 구성 서버(`Ninja-Release`)를 씁니다.
          */
-        static void updateSlowFrameCapture( FrameProfiler& profiler, int32 budgetMilliseconds, uint64 frameBeginNanos, uint64 frameEndNanos, string_view processName );
+        static void updateSlowFrameCapture( FrameProfilerSubsystem& profiler, int32 budgetMilliseconds, uint64 frameBeginNanos, uint64 frameEndNanos, string_view processName );
 
         /**
          * @brief 프로세스마다 저장한 트레이스 여럿을 한 타임라인으로 합칩니다(순수 함수).
@@ -174,7 +174,7 @@ namespace sw
          * @param outReply 실패 이유 또는 사건 · 스레드 수 요약
          * @return 쓰기에 성공하면 true. 기록된 프레임이 둘 미만이면 false(타임라인 기록이 꺼져 있었다).
          */
-        [[nodiscard]] static bool saveRecentFrames( const FrameProfiler& profiler, uint32 frameCount, const AbsolutePath& path, string_view processName,
+        [[nodiscard]] static bool saveRecentFrames( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path, string_view processName,
                                                     AbsolutePath& outSavedPath, string& outReply );
 
         /**
@@ -182,13 +182,13 @@ namespace sw
          * @details 개발 도구가 `-gv_traceSaveOnExit=<경로>` 로 기동 단계에 부릅니다(`ProfilerLaunchSubsystem`). 여러 프로세스를 띄운 부모(에디터의 멀티 프로세스 재생)가
          *          프로세스마다 경로를 주고, 모두 끝난 뒤 그 파일들을 `mergeTraceJSON` 으로 합칩니다.
          */
-        static void startExitCapture( FrameProfiler& profiler, const AbsolutePath& path );
+        static void startExitCapture( FrameProfilerSubsystem& profiler, const AbsolutePath& path );
         /**
          * @brief 지금을 마지막 구간의 끝으로 표시하고 링 버퍼의 최근 프레임을 @p path 에 저장합니다. 결과는 로그에 남깁니다(`Exit trace saved <경로>`).
          * @details 기동 단계가 내려갈 때 부릅니다(서비스가 아직 있다). @p processName 은 머리말의 프로세스 이름입니다.
          *          `startExitCapture` 의 기동 표시와 이 끝 표시로 구간이 늘 있다 — 프레임을 돌기 전에 멈춘 프로세스도 기동 사건을 저장한다.
          */
-        static void finishExitCapture( FrameProfiler& profiler, const AbsolutePath& path, string_view processName );
+        static void finishExitCapture( FrameProfilerSubsystem& profiler, const AbsolutePath& path, string_view processName );
 
         /** @brief 개발 명령 `profile.trace` 의 첫 낱말이 가리키는 하위 명령입니다. */
         enum class CommandWord : uint8

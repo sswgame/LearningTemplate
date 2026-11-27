@@ -12,7 +12,7 @@
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Object/GameObject/Subsystem/NetObjectTable.h"
+#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
@@ -118,8 +118,8 @@ SW_TEST_CASE( SceneAssemblyTest, InstancesDoNotShareIdsAndLinkInsideThemselves )
     SW_EXPECT_TRUE( pLid->getParent() == pBox ); // 내부 id 1 이 바깥 엔티티 1(Left)이나 오른쪽 Box 로 잘못 가지 않는다
     SW_EXPECT_TRUE( pRLid->getParent() != pBox );
 
-    // 네트워크 씬 번호는 이름의 해시다 — 인스턴스마다 달라야 한다(`NetObjectTable`).
-    SW_EXPECT_NOT_EQUAL( NetObjectTable::computeSceneID( *pLid ), NetObjectTable::computeSceneID( *pRLid ) );
+    // 네트워크 씬 번호는 이름의 해시다 — 인스턴스마다 달라야 한다(`NetObjectTableSubsystem`).
+    SW_EXPECT_NOT_EQUAL( NetObjectTableSubsystem::computeSceneID( *pLid ), NetObjectTableSubsystem::computeSceneID( *pRLid ) );
 }
 
 /** @brief [SceneAssemblyTest] 앵커의 `<Part path>` 가 멤버의 값을 덮어쓰고, 저장은 앵커와 차이만 적으며 다시 읽으면 같다 */

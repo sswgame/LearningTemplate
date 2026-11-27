@@ -13,7 +13,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocText.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
@@ -64,7 +64,7 @@ namespace sw
         // 표시 규칙은 엔진 설정이 정한다 — 없으면(설정 파일에 `_subtitles` 가 없다) 코드 값으로 대신하지 않고 기동을 멈춘다.
         if ( configure( engine::getSubsystem<EngineConfig>()._subtitles ) == false )
             return SubsystemInitResult::Failed;
-        _pUI                = &engine::getSubsystem<UISystem>();
+        _pUI                = &engine::getSubsystem<UISubsystem>();
         _updateSubscription = _pUI->onUpdateBeforeScreens().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UISubtitleSubsystem::update, this ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -78,7 +78,7 @@ namespace sw
 
     span<const utf8* const> UISubtitleSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { UISystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName };
         return kArrDependency;
     }
 

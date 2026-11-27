@@ -15,11 +15,11 @@
 namespace sw
 {
     class Component;
-    class ScenePhysics;
+    class ScenePhysicsSubsystem;
 
     /**
      * @enum FixedStepGroup
-     * @brief 물리 프레임 안의 훅 그룹입니다. 값의 차례가 부르는 차례입니다(`ScenePhysics::step`).
+     * @brief 물리 프레임 안의 훅 그룹입니다. 값의 차례가 부르는 차례입니다(`ScenePhysicsSubsystem::step`).
      * @details `FrameBegin` · `FrameEnd` 는 물리 프레임마다 한 번, `PreStep` · `PostStep` 은 고정 스텝마다(한 프레임 0..N 번) 돈다.
      */
     enum class FixedStepGroup : uint8
@@ -39,7 +39,7 @@ namespace sw
     class FixedStepContext final
     {
     public:
-        FixedStepContext( ScenePhysics& physics, float32 frameDeltaTime, float32 fixedDeltaTime, uint32 stepIndex, uint32 stepCount, float32 alpha )
+        FixedStepContext( ScenePhysicsSubsystem& physics, float32 frameDeltaTime, float32 fixedDeltaTime, uint32 stepIndex, uint32 stepCount, float32 alpha )
             : _pPhysics{ &physics }
             , _frameDeltaTime{ frameDeltaTime }
             , _fixedDeltaTime{ fixedDeltaTime }
@@ -50,7 +50,7 @@ namespace sw
         }
 
         /** @brief 이 물리 프레임을 도는 씬 물리입니다. */
-        ScenePhysics& getPhysics() const { return *_pPhysics; }
+        ScenePhysicsSubsystem& getPhysics() const { return *_pPhysics; }
         /** @brief 이 물리 프레임의 게임 시간(초)입니다 — 시간이 서면 0. */
         GameSeconds getFrameDeltaTime() const { return GameSeconds{ _frameDeltaTime }; }
         /** @brief 고정 스텝 길이(초)입니다. */
@@ -63,12 +63,12 @@ namespace sw
         float32 getAlpha() const { return _alpha; }
 
     private:
-        ScenePhysics* _pPhysics;
-        float32       _frameDeltaTime;
-        float32       _fixedDeltaTime;
-        uint32        _stepIndex;
-        uint32        _stepCount;
-        float32       _alpha;
+        ScenePhysicsSubsystem* _pPhysics;
+        float32                _frameDeltaTime;
+        float32                _fixedDeltaTime;
+        uint32                 _stepIndex;
+        uint32                 _stepCount;
+        float32                _alpha;
     };
 
     /**

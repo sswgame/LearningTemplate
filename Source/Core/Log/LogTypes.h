@@ -115,7 +115,7 @@ namespace sw
         string      _tag;
         string      _message;
         string      _file;
-        string      _timeStamp;      ///< `_metadata._time` 의 지역 시각 글
+        string      _timeText;       ///< `_metadata._time` 의 지역 시각 글
         LogMetadata _metadata{};     ///< 줄을 남긴 순간(시각 · 순번 · 시계 · 스레드 · 문맥) — 리스너가 줄을 거르고 순서를 견준다
         const utf8* _pID{ nullptr }; ///< 줄의 종류 id(`SW_LOG_ERROR_ID`)의 정적 글자. id 없이 남긴 줄은 nullptr — 문구가 바뀌어도 같은 사건을 가리킨다
         int32       _line{ 0 };

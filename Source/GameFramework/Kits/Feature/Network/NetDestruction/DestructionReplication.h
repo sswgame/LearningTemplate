@@ -318,7 +318,7 @@ namespace sw
     public:
         DestructionReplicationClient();
 
-        /** @brief @p worldClock 은 월드의 서버 시계입니다(`SceneNetLink::getServerClock`) — 사건 · 자세의 틱을 알리고 덩어리를 그리는 시각이 따라간다. */
+        /** @brief @p worldClock 은 월드의 서버 시계입니다(`SceneNetLinkSubsystem::getServerClock`) — 사건 · 자세의 틱을 알리고 덩어리를 그리는 시각이 따라간다. */
         void initialize( INetPeers* pHost, GameObjectManager* pManager, NetClock& worldClock, const DestructionReplicationConfig& settings );
         /** @brief 파괴 오브젝트를 번호로 등록합니다. 권한을 끄므로 충돌이 이벤트를 만들지 않습니다. */
         void registerObject( NetObjectID netID, FractureBaseComponent& component );

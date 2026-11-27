@@ -28,8 +28,8 @@
     #include "Engine/Graphics/RHI/DX/DXGIAdapter.h"
     #include "Engine/Graphics/RHI/DX/DXGIFormat.h"
     #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-    #include "Engine/Graphics/Shader/Compile/ShaderCache.h"
-    #include "Engine/Profiling/FrameProfiler.h"
+    #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+    #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
     #include <D3D12MemAlloc.h> // Windows SDK 의 d3d12.h 뒤다(ThirdParty/d3d12-memory-allocator — HEADERS_ALREADY_INCLUDED)
 
@@ -2172,7 +2172,7 @@ namespace sw
         // Present 의 300 us 가 어디로 가는지 측정하려고 닫기 · 제출 / DXGI Present / 펜스 신호 · 다음 이미지로 나눠 측정한다.
         {
             SW_PROFILE_SCOPE( "RT.Present.submit" );
-            static const uint32 s_slotSubmitListCount = engine::getSubsystem<FrameProfiler>().registerScope( "RT.Present.submit.listCount" );
+            static const uint32 s_slotSubmitListCount = engine::getSubsystem<FrameProfilerSubsystem>().registerScope( "RT.Present.submit.listCount" );
             if ( _frameStreamState._bRecording != SW_FALSE && _pActiveFrameList != nullptr )
             {
                 SW_PROFILE_SCOPE( "RT.Present.submit.close" );
@@ -2228,7 +2228,7 @@ namespace sw
                 if ( _listPendingSubmit.empty() == false && _commandQueue != nullptr )
                 {
                     SW_PROFILE_SCOPE( "RT.Present.submit.execute" );
-                    engine::getSubsystem<FrameProfiler>().addCount( s_slotSubmitListCount, _listPendingSubmit.size() );
+                    engine::getSubsystem<FrameProfilerSubsystem>().addCount( s_slotSubmitListCount, _listPendingSubmit.size() );
                     _commandQueue->ExecuteCommandLists( static_cast<UINT>( _listPendingSubmit.size() ),
                                                         _listPendingSubmit.data() );
                 }
@@ -2426,14 +2426,14 @@ namespace sw
 
         // 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4, 언리얼의 정적 샘플러와 같은 자리). 셰이더는 g_SwSamplers[SW_SAMPLER_*].
         D3D12_STATIC_SAMPLER_DESC staticSamplers[shaderslot::kStaticSamplerCount]{};
-        struct StaticSamplerSpec
+        struct StaticSamplerDesc
         {
             D3D12_FILTER               _filter;
             D3D12_TEXTURE_ADDRESS_MODE _address;
             D3D12_COMPARISON_FUNC      _comparison;
             uint32                     _anisotropy;
         };
-        const StaticSamplerSpec arrSpec[shaderslot::kStaticSamplerCount] = {
+        const StaticSamplerDesc arrStaticSamplerDesc[shaderslot::kStaticSamplerCount] = {
             {                 D3D12_FILTER_MIN_MAG_MIP_LINEAR,   D3D12_TEXTURE_ADDRESS_MODE_WRAP,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // LINEAR_WRAP
             {                 D3D12_FILTER_MIN_MAG_MIP_LINEAR,  D3D12_TEXTURE_ADDRESS_MODE_CLAMP,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // LINEAR_CLAMP
             {                  D3D12_FILTER_MIN_MAG_MIP_POINT,   D3D12_TEXTURE_ADDRESS_MODE_WRAP,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // POINT_WRAP
@@ -2446,13 +2446,13 @@ namespace sw
         for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerCount; ++samplerIndex )
         {
             D3D12_STATIC_SAMPLER_DESC& sampler = staticSamplers[samplerIndex];
-            sampler.Filter                     = arrSpec[samplerIndex]._filter;
-            sampler.AddressU                   = arrSpec[samplerIndex]._address;
-            sampler.AddressV                   = arrSpec[samplerIndex]._address;
-            sampler.AddressW                   = arrSpec[samplerIndex]._address;
+            sampler.Filter                     = arrStaticSamplerDesc[samplerIndex]._filter;
+            sampler.AddressU                   = arrStaticSamplerDesc[samplerIndex]._address;
+            sampler.AddressV                   = arrStaticSamplerDesc[samplerIndex]._address;
+            sampler.AddressW                   = arrStaticSamplerDesc[samplerIndex]._address;
             sampler.MipLODBias                 = 0.0f;
-            sampler.MaxAnisotropy              = arrSpec[samplerIndex]._anisotropy;
-            sampler.ComparisonFunc             = arrSpec[samplerIndex]._comparison;
+            sampler.MaxAnisotropy              = arrStaticSamplerDesc[samplerIndex]._anisotropy;
+            sampler.ComparisonFunc             = arrStaticSamplerDesc[samplerIndex]._comparison;
             sampler.BorderColor                = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
             sampler.MinLOD                     = 0.0f;
             sampler.MaxLOD                     = D3D12_FLOAT32_MAX;

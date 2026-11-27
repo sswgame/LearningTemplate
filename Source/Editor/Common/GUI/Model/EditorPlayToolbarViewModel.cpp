@@ -12,7 +12,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySession.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
 
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 
 namespace sw::editor
 {
@@ -42,7 +42,7 @@ namespace sw::editor
         outState._bPlaying                        = playState == PlaySessionState::Playing && bSimulating == false ? SW_TRUE : SW_FALSE;
         outState._bSimulating                     = playState == PlaySessionState::Playing && bSimulating ? SW_TRUE : SW_FALSE;
         outState._bPaused                         = playState == PlaySessionState::Paused ? SW_TRUE : SW_FALSE;
-        outState._timeScale                       = editor::getSubsystem<GameTimeScale>().getSetting(); // 정지(0)가 아니라 정한 배율 — 정지 메뉴가 뜬 채 끌면 0 부터 적혀 재개해도 멈춘다
+        outState._timeScale                       = editor::getSubsystem<GameTimeScaleSubsystem>().getSetting(); // 정지(0)가 아니라 정한 배율 — 정지 메뉴가 뜬 채 끌면 0 부터 적혀 재개해도 멈춘다
     }
 
     void EditorPlayToolbarViewModel::requestSession( EditorPlaySessionKind session )
@@ -90,7 +90,7 @@ namespace sw::editor
 
     void EditorPlayToolbarViewModel::setTimeScale( float32 timeScale )
     {
-        editor::getSubsystem<GameTimeScale>().set( timeScale );
+        editor::getSubsystem<GameTimeScaleSubsystem>().set( timeScale );
     }
 
     void EditorPlayToolbarViewModel::setNetSettings( const EditorNetPlaySettings& settings )

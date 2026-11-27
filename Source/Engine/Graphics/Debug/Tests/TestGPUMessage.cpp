@@ -7,7 +7,7 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Graphics/Debug/GPUMessage.h"
-#include "Engine/Graphics/Debug/RenderTargetRegistry.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 
 using namespace sw;
 

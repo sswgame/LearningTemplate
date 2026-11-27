@@ -4,17 +4,17 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw::editor
 {
-    UserSettingsManager& UserSettingsViewModel::getSettings()
+    UserSettingsSubsystem& UserSettingsViewModel::getSettings()
     {
-        return editor::getSubsystem<UserSettingsManager>();
+        return editor::getSubsystem<UserSettingsSubsystem>();
     }
 
-    const UserSettingsManager* UserSettingsViewModel::findSettings()
+    const UserSettingsSubsystem* UserSettingsViewModel::findSettings()
     {
-        return editor::findSubsystem<UserSettingsManager>();
+        return editor::findSubsystem<UserSettingsSubsystem>();
     }
 } // namespace sw::editor

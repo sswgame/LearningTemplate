@@ -28,7 +28,7 @@ namespace sw
     class AudioEngine;
 
     class UIScreen;
-    class UISystem;
+    class UISubsystem;
 
     /** @brief 자막 한 줄입니다. */
     struct SW_API UISubtitleLine
@@ -69,11 +69,11 @@ namespace sw
     class SW_API UISubtitleSubsystem final : public Subsystem
     {
     public:
-        // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UISubtitleSubsystem>()`, 게임은 `game::getSubsystem<UISubtitleSubsystem>()`). 화면 스택(`UISystem`)에 의존하고,
-        // 기동이 UI 갱신 칸(`UISystem::onUpdateBeforeScreens`)에 걸고 종료가 줄을 비우고 푼다.
+        // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UISubtitleSubsystem>()`, 게임은 `game::getSubsystem<UISubtitleSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
+        // 기동이 UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`)에 걸고 종료가 줄을 비우고 푼다.
         /** @brief 서브시스템 이름입니다. */
         static constexpr const utf8* kSubsystemName = "UISubtitles";
-        // 자막 화면 문서는 엔진 기본 에셋 표가 기준이다(`UISystem::getEngineDocuments()._subtitles`). 줄 위젯 이름은 `Line<n>`(바탕), `Speaker<n>`, `Text<n>`(텍스트)입니다.
+        // 자막 화면 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDocuments()._subtitles`). 줄 위젯 이름은 `Line<n>`(바탕), `Speaker<n>`, `Text<n>`(텍스트)입니다.
 
         UISubtitleSubsystem();
         ~UISubtitleSubsystem() override;
@@ -162,8 +162,8 @@ namespace sw
     private:
         SubtitleSink           _subtitleSink;
         SubtitleConfig         _config;                  ///< 표시 규칙(`configure` — 기동은 엔진 설정에서)
-        UISystem*              _pUI;                     ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
-        Subscription           _updateSubscription;      ///< UI 갱신 칸(`UISystem::onUpdateBeforeScreens`) 구독
+        UISubsystem*           _pUI;                     ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
+        Subscription           _updateSubscription;      ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
         vector<UISubtitleLine> _listActive;              ///< 보이는 줄입니다(오래된 것이 앞).
         vector<UISubtitleLine> _listQueued;              ///< 자리를 기다리는 줄입니다(먼저 온 것이 앞).
         UIBrush                _authoredBackground;      ///< 문서에 적힌 줄 바탕입니다(알파는 설정이 바꿉니다).

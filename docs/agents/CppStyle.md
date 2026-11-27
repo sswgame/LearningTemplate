@@ -48,7 +48,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 | One module | The owning type (`MeshAssetFormat::kExtension`) or the module namespace in its types header. No per-folder `*Constants.h` |
 | A contract between modules or backends | `sw::constant::<category>` in its layer's file (`Constants.h`, `EngineDefines.h`, `RHIConstants.h`, `ReflectionConstants.h`); shader ↔ C++ in `binding_slots.hlsli`. A per-side copy is the bug |
 
-- One home: math constants `MathUtil`; gravity `PhysicsSystem::getConfiguredGravity`; hashes `HashUtil`; FourCC `FourCCUtil::make`; units `constant::time::` · `constant::memory::` (never `1e9`, `1024 * 1024`); buffer sizes `constant::buffer::kMax*`, `constant::file::kMaxPathSize`.
+- One home: math constants `MathUtil`; gravity `PhysicsSubsystem::getConfiguredGravity`; hashes `HashUtil`; FourCC `FourCCUtil::make`; units `constant::time::` · `constant::memory::` (never `1e9`, `1024 * 1024`); buffer sizes `constant::buffer::kMax*`, `constant::file::kMaxPathSize`.
 - **Sentinels:** "none" follows [Errors](#errors); a stored or wire "none" is `constant::invalid_index::*` or a domain name from it; "unlimited / default" is a named constant plus a predicate on the owning type. Naming a sentinel never changes saved or replicated bytes.
 - No aliases of another constant; a local name only when it adds meaning.
 - **Tuning values are data** (`PROPERTY` defaulted in the constructor, or the kit's settings · catalog); performance thresholds are named constants next to their use (`gv_*` if they must change without a rebuild); asset paths are data. Format, protocol and math tables stay in code.
@@ -136,14 +136,14 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 - Log `SW_LOG_*_ID` (`"Area.Event"`, once `*_ONCE_ID`), command-line output `Process::writeStandardOutput`; assert `SW_ASSERT`. Never `printf` · `assert`.
 - Time `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`; random `MathUtil::getRandom*`, deterministic `XorShift32` · `GameRandom`. Never `std::chrono` clocks · `rand`.
-- Files only through `FileUtil` (`[[nodiscard]]`, writes pass `isWriteAllowed`) and `AsyncFileIO`; disk I/O takes `const AbsolutePath&` (string overloads are private). Path rules: [AssetLoading](AssetLoading.md) "경로 · 리소스 신원".
+- Files only through `FileUtil` (`[[nodiscard]]`, writes pass `isWriteAllowed`) and `AsyncFileIOSubsystem`; disk I/O takes `const AbsolutePath&` (string overloads are private). Path rules: [AssetLoading](AssetLoading.md) "경로 · 리소스 신원".
 - Environment `Process::tryReadEnvironment`, child process `Process::execute`, shared library `ModuleLibraryUtil::loadLibraryAt`. Never `getenv` · `system` · `dlopen` · Python `subprocess`.
 - Text `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`; never `atoi` · `sscanf` · hand split loops.
 - Binary `ByteReader` · `Archive` · `BitReader` return values, no output parameter (the old overloads do not exist); a target outside the function gets a local moved in only after the failure check. Never a hand cursor or `.resize( countFromFile )`.
 - Diagnostics: `SW_PROFILE_*` per frame, `DevCounter` cumulative — never a counter field + getter on a runtime class.
-- Callbacks `Delegate` · `MulticastDelegate`, events `EventDispatcher`, background work `TaskManager`, threads `sw::thread`. Never `std::function` · `std::async`.
+- Callbacks `Delegate` · `MulticastDelegate`, events `EventDispatcherSubsystem`, background work `TaskSubsystem`, threads `sw::thread`. Never `std::function` · `std::async`.
 - Containers `Core/Container/`; handles `SlotHandleTable` · `GameObjectHandle`; identity `IdentityToken::make`; memory `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. Never `std::` containers · `malloc` · raw `new`.
-- Settings `ConfigManager::getConfig<T>`, console variables `SW_GLOBAL_VARIABLE`, user text `LocalizationManager`. Player input through `InputManager` actions.
+- Settings `ConfigSubsystem::getConfig<T>`, console variables `SW_GLOBAL_VARIABLE`, user text `LocalizationSubsystem`. Player input through `InputManager` actions.
 - GPU: `SW_GPU_PRINT` · `SW_GPU_ASSERT`, `GPUPassScope`, `dispatchThreads`, `RHIMeshVertexStreams`, `VertexInput`.
 - Lint exceptions through `rule_tables.py` `ExceptionTable` · `Baseline`; App arguments from scripts through `app_arguments.py`.
 
@@ -160,7 +160,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 ## Parallel and async
 
-Pick by the shape of the work (N 비례 독립 · 사슬 · N²), not today's count. APIs: `TaskManager.h`, `EngineParallel.h`. Never a new thread pool. Anything that may run in parallel shares no mutable place.
+Pick by the shape of the work (N 비례 독립 · 사슬 · N²), not today's count. APIs: `TaskSubsystem.h`, `EngineParallel.h`. Never a new thread pool. Anything that may run in parallel shares no mutable place.
 
 | Work | Tool |
 | --- | --- |

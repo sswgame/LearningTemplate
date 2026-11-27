@@ -11,7 +11,7 @@
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"

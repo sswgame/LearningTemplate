@@ -25,19 +25,19 @@
 // RigNodeLibrary — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
 namespace sw
 {
-    class RigNodeRegistry;
+    class RigNodeRegistrySubsystem;
 
-    /** @brief 엔진 노드 등록 함수 모음입니다(`RigNodeRegistry` 의 생성자가 부릅니다). */
+    /** @brief 엔진 노드 등록 함수 모음입니다(`RigNodeRegistrySubsystem` 의 생성자가 부릅니다). */
     struct RigNodeLibrary
     {
         /** @brief 엔진 노드 종류를 모두 등록합니다. 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
-        [[nodiscard]] static bool registerEngineNodes( RigNodeRegistry& registry );
+        [[nodiscard]] static bool registerEngineNodes( RigNodeRegistrySubsystem& registry );
     };
 } // namespace sw
 
 namespace sw
 {
-    bool RigNodeLibrary::registerEngineNodes( RigNodeRegistry& registry )
+    bool RigNodeLibrary::registerEngineNodes( RigNodeRegistrySubsystem& registry )
     {
         return RigIKNodes::registerNodes( registry ) && RigConstraintNodes::registerNodes( registry ) && RigSecondaryNodes::registerNodes( registry ) && RigJiggleNode::registerNodes( registry );
     }
@@ -64,20 +64,20 @@ namespace sw
         SW_DATA_INHERITANCE_SCHEMA( RigAsset, &RigAssetInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
 
-    RigNodeRegistry::RigNodeRegistry()
+    RigNodeRegistrySubsystem::RigNodeRegistrySubsystem()
         : _registry{}
     {
         (void)RigNodeLibrary::registerEngineNodes( *this ); // 빈 표의 엔진 이름이다 — 겹치면 레지스트리가 오류로 알린다
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( RigNodeRegistry, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RigNodeRegistry ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( RigNodeRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RigNodeRegistrySubsystem ) );
 
-    bool RigNodeRegistry::registerNode( const hashed_string& typeName, RigNodeFactory factory )
+    bool RigNodeRegistrySubsystem::registerNode( const hashed_string& typeName, RigNodeFactory factory )
     {
         return _registry.addLogged( typeName, factory, "Rig node type" );
     }
 
-    unique_ptr<RigNode> RigNodeRegistry::createNode( const hashed_string& typeName ) const
+    unique_ptr<RigNode> RigNodeRegistrySubsystem::createNode( const hashed_string& typeName ) const
     {
         for ( uint32 index = 0; index < _registry.getCount(); ++index )
         {
@@ -92,7 +92,7 @@ namespace sw
         return nullptr;
     }
 
-    vector<hashed_string> RigNodeRegistry::getTypeNames() const
+    vector<hashed_string> RigNodeRegistrySubsystem::getTypeNames() const
     {
         vector<hashed_string> listName;
         listName.reserve( _registry.getCount() );
@@ -279,7 +279,7 @@ namespace sw
         hashed_string typeName{};
         if ( reader.readName( "type", typeName, true ) == false )
             return false;
-        unique_ptr<RigNode> node = engine::getSubsystem<RigNodeRegistry>().createNode( typeName );
+        unique_ptr<RigNode> node = engine::getSubsystem<RigNodeRegistrySubsystem>().createNode( typeName );
         if ( node == nullptr )
         {
             SW_LOG_ERROR_ID( "RigAsset.RigUnknownNodeType", "Rig '%#': unknown node type '%#'", sourceLabel, typeName.c_str() );

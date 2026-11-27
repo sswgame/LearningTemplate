@@ -342,7 +342,7 @@ namespace sw
         (void)bAccepted;
     }
 
-    void MMOReplicator::setTaskManager( TaskManager* pTaskManager, uint32 serialThreshold )
+    void MMOReplicator::setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold )
     {
         _parallel.setTaskManager( pTaskManager, serialThreshold );
     }

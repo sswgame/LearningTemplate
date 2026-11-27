@@ -32,7 +32,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssues.h"
+#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssuesSubsystem.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
@@ -323,7 +323,7 @@ namespace sw::editor
             };
 
             // ------------------------------------------------------------------------------
-            // mapCheck.selectsIssueObject: 결과 행을 누르면 그 오브젝트가 선택된다. 검증 결과는 SceneValidationIssues 의 표에 replaceIssues 로 넣는다
+            // mapCheck.selectsIssueObject: 결과 행을 누르면 그 오브젝트가 선택된다. 검증 결과는 SceneValidationIssuesSubsystem 의 표에 replaceIssues 로 넣는다
             // ------------------------------------------------------------------------------
             struct MapCheckTestState
             {
@@ -352,7 +352,7 @@ namespace sw::editor
                         issue._sourceLabel = kObjectName;
                         issue._typeName    = hashed_string( "sw::PointLightComponent" );
                         issue._severity    = ValidationSeverity::Error;
-                        pManager->getSubsystem<SceneValidationIssues>().getLog().replaceIssues( probe._objectID, { issue } );
+                        pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog().replaceIssues( probe._objectID, { issue } );
                         editor::getMainSceneSelection().clearObjectSelection();
                         (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen( MapCheckPanel::kPanelID, true );
                         editorContext.getSubsystem<EditorWorkspace>().requestOpenPanel<MapCheckPanel>();
@@ -370,7 +370,7 @@ namespace sw::editor
                     }
                     (void)context.expect( bSelected, "clicking the issue row did not select its object" );
 
-                    pManager->getSubsystem<SceneValidationIssues>().getLog().removeSource( probe._objectID );
+                    pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog().removeSource( probe._objectID );
                     editor::getMainSceneSelection().clearObjectSelection();
                     GameObject* pObject = pManager->findGameObjectByID( probe._objectID );
                     if ( pObject != nullptr )

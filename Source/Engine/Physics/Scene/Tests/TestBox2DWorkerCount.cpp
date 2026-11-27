@@ -9,7 +9,7 @@
 #include "Engine/Physics/Collision/PhysicsShape.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 
 using namespace sw;
 
@@ -55,7 +55,7 @@ namespace
                 return {};
             settings._workerCount2D                  = workerCount;
             const uint8                       layer  = settings.findLayerIndex( hashed_string( "Solid" ) ).value_or( uint8{ 0 } );
-            const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSystem>().createScene2D( settings );
+            const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D( settings );
             if ( pScene == nullptr )
             {
                 SW_EXPECT_NOT_NULL( pScene.get() );

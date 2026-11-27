@@ -10,7 +10,7 @@
         "77 은 automake · CTest 의 건너뜀 관례다(이 기계 · 빌드가 그 RHI 백엔드를 못 돌린다).",
         "16 은 -gv_screenshotQuit 의 사진을 쓰지 못한 끝, 17 은 App 초기화 실패다(크래시와 가른다 — 언리얼도 초기화 실패 코드를 따로 낸다).",
         "18 은 렌더 장치를 잃어 끝낸 것이다(EngineConfig _deviceLostPolicy = Quit — 언리얼 GPU 크래시 종료와 같은 자리).",
-        "엔진 · 모듈의 종료 요청(Engine::requestQuit · QuitRequest)은 이 열거형만 받는다. 표에 없는 코드(예외 코드 · 시그널)는 \"crashed\" 로 센다."
+        "엔진 · 모듈의 종료 요청(Engine::requestQuit · QuitRequestSubsystem)은 이 열거형만 받는다. 표에 없는 코드(예외 코드 · 시그널)는 \"crashed\" 로 센다."
     ],
 
     "reserved_codes": [

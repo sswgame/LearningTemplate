@@ -96,7 +96,7 @@ namespace sw
         /**
          * @brief @p asset 의 중첩 인스턴스를 @p pRoot(그 프리팹의 인스턴스 루트) 아래에 스폰합니다. 원본의 중첩 인스턴스까지 재귀로 스폰합니다.
          * @details `spawn` 과 씬 로드(`Scene::instantiate`)가 루트 상태를 읽은 뒤 부른다. 노드마다 원본 프리팹에 오버라이드를 얹은 상태로 오브젝트를 만들고
-         *          부모 오브젝트의 `_attachKey` 컴포넌트(없으면 primary)에 붙이며, 만든 오브젝트를 `PrefabInstanceRegistry` 에 부품으로 기록한다.
+         *          부모 오브젝트의 `_attachKey` 컴포넌트(없으면 primary)에 붙이며, 만든 오브젝트를 `PrefabInstanceRegistrySubsystem` 에 부품으로 기록한다.
          *          원본을 읽지 못한 노드와 그 아래 노드는 건너뛰고 경고한다(유니티의 Missing Prefab 처럼 바깥 인스턴스는 남는다).
          *          스폰이 같은 프리팹을 다시 펼치면(로드 뒤 원본을 고쳐 생긴 순환) 그 노드에서 멈추고 오류를 알린다.
          *          구조 변경이 막힌 틱 안에서는 부르지 않는다(`spawn` 은 틱 뒤로 미룬 자리에서 부른다).

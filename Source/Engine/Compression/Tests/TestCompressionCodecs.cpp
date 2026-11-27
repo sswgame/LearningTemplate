@@ -2,13 +2,13 @@
 // 실패로 알리고, 등록한 코덱을 압축 스트림이 집어 쓴다(nogpu). 코덱은 Engine 이 링크한다(Core 는 압축 라이브러리에 기대지 않는다). 측정은 벤치라 옮기지 않았다.
 #include "pch.h"
 
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Compression/EngineCompressionCodecs.h"
+#include "Engine/Compression/EngineCompressionCodecUtil.h"
 
 namespace
 {
@@ -66,8 +66,8 @@ namespace
     struct EngineCodecRegistryFixture
     {
 
-        sw::CompressionCodecRegistry _registry;
-        sw::vector<sw::Subscription> _listCodecSubscription; ///< 레지스트리 뒤에 선언해 먼저 사라진다
+        sw::CompressionCodecRegistrySubsystem _registry;
+        sw::vector<sw::Subscription>          _listCodecSubscription; ///< 레지스트리 뒤에 선언해 먼저 사라진다
         EngineCodecRegistryFixture()
         {
             _registry.initialize();

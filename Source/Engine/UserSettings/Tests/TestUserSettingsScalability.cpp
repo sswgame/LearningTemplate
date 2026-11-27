@@ -1,4 +1,4 @@
-// UserSettingsManager 품질 번들 — 옛 사용자 파일에 없는(판이 오른 뒤 번들에 새로 묶인) 설정이 저장된 프리셋을 따르는지, 렌더 품질 옵션 이름이 단계 이름과 한 벌인지(nogpu).
+// UserSettingsSubsystem 품질 번들 — 옛 사용자 파일에 없는(판이 오른 뒤 번들에 새로 묶인) 설정이 저장된 프리셋을 따르는지, 렌더 품질 옵션 이름이 단계 이름과 한 벌인지(nogpu).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -7,8 +7,8 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
 #include "Engine/UserSettings/UserSettingsSchema.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include "sw/config/ShippingHostDefaults.h"
 
@@ -36,7 +36,7 @@ namespace
 SW_TEST_CASE( UserSettingsScalabilityTest, MissingBundledSettingFollowsSavedPreset )
 {
     {
-        sw::UserSettingsManager manager;
+        sw::UserSettingsSubsystem manager;
         SW_REQUIRE_TRUE( manager.loadSchemaFromXMLText( kSchemaXML, "test" ) );
         SW_REQUIRE_TRUE( manager.loadUserJSON( R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "low", "graphics.shadowQuality": "low" } })", "old" ) ==
                          sw::UserSettingsFileReadResult::Read );
@@ -44,7 +44,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, MissingBundledSettingFollowsSavedPres
         SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.quality" ) ) == "low" );
     }
     {
-        sw::UserSettingsManager manager;
+        sw::UserSettingsSubsystem manager;
         SW_REQUIRE_TRUE( manager.loadSchemaFromXMLText( kSchemaXML, "test" ) );
         SW_REQUIRE_TRUE( manager.loadUserJSON( R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "custom", "graphics.shadowQuality": "low" } })", "custom" ) ==
                          sw::UserSettingsFileReadResult::Read );

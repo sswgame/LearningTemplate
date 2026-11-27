@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeTestUtil.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
 
@@ -40,7 +40,7 @@ namespace sw::test
 
     expected<void> OnlineRuntimeFixture::fromConfig( string_view serverJSON, string_view onlineJSON, int64 nowMs )
     {
-        ConfigManager manager;
+        ConfigSubsystem manager;
         if ( manager.loadConfigFromJSON<ServerConfig>( string( serverJSON ), "OnlineRuntimeFixture.server" ) == false || manager.loadConfigFromJSON<OnlineServerConfig>( string( onlineJSON ), "OnlineRuntimeFixture.online" ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the server or online config text could not be read" } );
         OnlineServerRuntimeConfig settings;

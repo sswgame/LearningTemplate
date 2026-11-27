@@ -17,7 +17,7 @@
 #include "Engine/Destruction/DestructionDamage.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 #include "Engine/Foundation/EngineDefines.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 #include <algorithm>
@@ -454,7 +454,7 @@ namespace sw
         const FractureGraph& fractureGraph = *_pGraph;
         vector<float32>      listIncoming( listNode.size(), 0.0f );
         bool                 bBroke  = false;
-        const float32        gravity = PhysicsSystem::getConfiguredGravityMagnitude(); // 설정된 물리 중력이다. 서버와 클라이언트가 같은 설정을 읽는다.
+        const float32        gravity = PhysicsSubsystem::getConfiguredGravityMagnitude(); // 설정된 물리 중력이다. 서버와 클라이언트가 같은 설정을 읽는다.
         for ( size_t order = listQueue.size(); order > 0; --order )
         {
             const uint32 current = listQueue[order - 1];

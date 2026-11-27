@@ -12,7 +12,7 @@ using namespace sw::editor;
 SW_TEST_CASE( OutputLogLineTest, SourceIsAppendedOnlyWhenKnown )
 {
     LogEntry entry;
-    entry._timeStamp   = "t";
+    entry._timeText    = "t";
     entry._tag         = "Tag";
     entry._message     = "hello";
     const string plain = OutputLogRows::formatEntryLine( entry );

@@ -12,7 +12,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Scene/SceneManager.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"

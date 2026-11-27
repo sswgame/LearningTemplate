@@ -2,7 +2,7 @@
  * @file SurfaceStamp.h
  * @brief 표면 변형 층의 도장 하나입니다 — 발자국 · 끌린 자국 · 바퀴 자국 · 파묻힘 테두리 · 회전하는 깔때기가 모양 셋(`SurfaceStampShape`)과 칸 몇 개로 갈린다.
  * @details 도장은 데이터다. 표면 종류 표의 발자국(`SurfaceKindDef::_footprint`), 도장 컴포넌트(`SurfaceStampComponent`), 지역 프로필의 반응 모듈이 같은 형식을 품고
- *          씬의 변형 층(`SurfaceDeformSystem`)에 찍는다. 모양 · 크기 · 깊이 · 테두리 · 메워지는 속도 · 회전은 모두 칸이다(눈은 깊고 느리게, 모래는 얕고 빠르게) —
+ *          씬의 변형 층(`SurfaceDeformSubsystem`)에 찍는다. 모양 · 크기 · 깊이 · 테두리 · 메워지는 속도 · 회전은 모두 칸이다(눈은 깊고 느리게, 모래는 얕고 빠르게) —
  *          코드에 지형 이름이 없다. 높이는 지면 기준 미터(음수 = 꺼짐, 양수 = 솟음)이고 충돌 · 내비는 고치지 않는다(보이는 것만).
  *          언리얼 런타임 가상 텍스처 · 렌더 타깃에 브러시를 그리는 눈 자국, 유니티 CustomRenderTexture 도장의 자리다.
  *
@@ -77,7 +77,7 @@ namespace sw
     };
 
     /**
-     * @brief 붙잡은 도장(`SurfaceDeformSystem::addPersistentStamp`) 하나를 가리킵니다. 기본값은 아무것도 가리키지 않는다(`isValid`).
+     * @brief 붙잡은 도장(`SurfaceDeformSubsystem::addPersistentStamp`) 하나를 가리킵니다. 기본값은 아무것도 가리키지 않는다(`isValid`).
      * @details 번호와 세대(`SlotHandle` 한 벌)를 함께 들어, 놓은 칸을 다른 도장이 다시 쓴 뒤 옛 핸들로 옮기거나 놓아도 새 도장에 닿지 않는다.
      */
     using SurfaceStampHandle = SlotHandle;

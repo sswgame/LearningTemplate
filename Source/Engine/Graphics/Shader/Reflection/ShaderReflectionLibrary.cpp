@@ -15,7 +15,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
@@ -348,7 +348,7 @@ namespace sw
                                                                             desc._entryPoint, permutationHash, ext );
 
         // 매니페스트는 셰이더 서브시스템이 든다 — 엔진 서비스가 없으면 멈춘다(쿠킹본 정책은 엔진 안에서만 돈다).
-        ShaderReflectionManifestCache&                            manifests = engine::getSubsystem<ShaderCache>().getReflectionManifests();
+        ShaderReflectionManifestCache&                            manifests = engine::getSubsystem<ShaderCacheSubsystem>().getReflectionManifests();
         const ScopedDeferredLog                                   deferredLog;
         ScopedLock<mutex>                                         lock{ manifests._mutex };
         unordered_map<string, ShaderReflectionLibrary::EntryMap>& mapManifest = manifests._mapManifest;
@@ -376,12 +376,12 @@ namespace sw
     void ShaderReflectionLibrary::clearCache()
     {
         // 재컴파일 · 쿠킹이 낡은 매니페스트를 버린다. 종료 때의 반납은 캐시를 든 셰이더 서브시스템이 한다.
-        engine::getSubsystem<ShaderCache>().getReflectionManifests().clear();
+        engine::getSubsystem<ShaderCacheSubsystem>().getReflectionManifests().clear();
     }
 
     uint32 ShaderReflectionLibrary::getCacheGeneration()
     {
-        return engine::getSubsystem<ShaderCache>().getReflectionManifests().getGeneration();
+        return engine::getSubsystem<ShaderCacheSubsystem>().getReflectionManifests().getGeneration();
     }
 } // namespace sw
 

@@ -13,7 +13,7 @@
 #include "Engine/Character/PairedAnimation/PairedAnimationSystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Subsystem/NetObjectTable.h"
+#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include <algorithm>
@@ -22,18 +22,18 @@ namespace sw
 {
     namespace
     {
-        /** @brief 애니메이터를 가진 오브젝트의 번호(`NetObjectTable`)입니다. 핸들이 풀리지 않거나 번호가 없으면 0 입니다. */
+        /** @brief 애니메이터를 가진 오브젝트의 번호(`NetObjectTableSubsystem`)입니다. 핸들이 풀리지 않거나 번호가 없으면 0 입니다. */
         NetObjectID findAnimatorNetID( GameObjectManager& manager, const TComponentHandle<SkeletalAnimatorComponent>& animator )
         {
             const SkeletalAnimatorComponent* pAnimator = manager.resolveComponent( animator );
             const GameObject*                pOwner    = pAnimator != nullptr ? pAnimator->getOwner() : nullptr;
-            return pOwner != nullptr ? manager.getSubsystem<NetObjectTable>().findID( *pOwner ) : NetObjectID{ 0 };
+            return pOwner != nullptr ? manager.getSubsystem<NetObjectTableSubsystem>().findID( *pOwner ) : NetObjectID{ 0 };
         }
 
         /** @brief 번호의 오브젝트에 있는 애니메이터입니다. 오브젝트나 애니메이터가 없으면 무효 핸들입니다. */
         TComponentHandle<SkeletalAnimatorComponent> findNetAnimator( GameObjectManager& manager, NetObjectID netID )
         {
-            GameObject*                      pObject   = manager.getSubsystem<NetObjectTable>().findObject( netID );
+            GameObject*                      pObject   = manager.getSubsystem<NetObjectTableSubsystem>().findObject( netID );
             const SkeletalAnimatorComponent* pAnimator = pObject != nullptr ? pObject->getComponent<SkeletalAnimatorComponent>() : nullptr;
             return pAnimator != nullptr ? TComponentHandle<SkeletalAnimatorComponent>( pAnimator ) : TComponentHandle<SkeletalAnimatorComponent>{};
         }
@@ -105,7 +105,7 @@ namespace sw
         _listJoiningConnection.clear();
         _stats = PairedAnimationReplicationStats{};
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTable>().captureSceneObjects( SceneIterationKey{} );
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationKey{} );
     }
 
     void PairedAnimationReplicationServer::onMessageDeliveryFailed( int32 connectionID, uint8 kind, uint64 key, NetDeliveryFailure reason )
@@ -291,7 +291,7 @@ namespace sw
         _pManager = pManager;
         _stats    = PairedAnimationReplicationStats{};
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTable>().captureSceneObjects( SceneIterationKey{} );
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationKey{} );
     }
 
     PairedAnimationStartResult PairedAnimationReplicationClient::applyState( const PairedAnimationNetState& state )

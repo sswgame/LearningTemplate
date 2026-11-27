@@ -10,10 +10,10 @@
 
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
@@ -209,7 +209,7 @@ namespace sw
              */
             [[nodiscard]] static bool readAttackReady( const HubSimulationComponent& hub, float64& outValue )
             {
-                const NetLinkValue* const pLink = SceneNetLink::findBoundFor( hub );
+                const NetLinkValue* const pLink = SceneNetLinkSubsystem::findBoundFor( hub );
                 if ( hub.getClient().isActive() == false || pLink == nullptr )
                     return false;
                 const HubAvatarAgent& agent     = hub.getClient().getAgent();

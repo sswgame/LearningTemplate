@@ -1,23 +1,23 @@
 /**
  * @file NetParallel.h
  * @brief 서버 키트가 연결(관찰자)마다의 일을 작업 스레드에 나눠 돌리는 도구 — `NetParallelFor`(나누기) · `NetParallelScratch<T>`(스레드마다 하나씩 쓰는 작업 슬롯)입니다.
- * @details 권위 서버의 스냅샷 만들기 · MMO 관심 영역 계산은 연결 수에 비례하고 연결끼리 서로 건드리지 않습니다. 그 몸을 `TaskManager::runParallel`
+ * @details 권위 서버의 스냅샷 만들기 · MMO 관심 영역 계산은 연결 수에 비례하고 연결끼리 서로 건드리지 않습니다. 그 몸을 `TaskSubsystem::runParallel`
  *          로 나누면 코어 수만큼 빨라집니다. 보내기는 `NetEndpoint` 가 잠금으로 지키므로 여러 스레드가 동시에 `sendMessage` 해도 된다.
- *          `TaskManager` 를 주지 않으면(테스트 · 도구 · 작은 서버) 지금 스레드가 한 번에 돈다 — 결과는 같다(연결마다 독립이라 순서가 바뀌어도 같다).
- *          게임은 `setTaskManager( &engine::getSubsystem<TaskManager>() )` 를 넘깁니다.
+ *          `TaskSubsystem` 를 주지 않으면(테스트 · 도구 · 작은 서버) 지금 스레드가 한 번에 돈다 — 결과는 같다(연결마다 독립이라 순서가 바뀌어도 같다).
+ *          게임은 `setTaskManager( &engine::getSubsystem<TaskSubsystem>() )` 를 넘깁니다.
  */
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Task/TaskDelegate.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 namespace sw
 {
     /**
      * @class NetParallelFor
-     * @brief [0, count) 를 `TaskManager` 워커에 나눠 돌리고 끝날 때까지 기다립니다. 매니저가 없거나 일이 임계값보다 적으면 지금 스레드가 돈다.
+     * @brief [0, count) 를 `TaskSubsystem` 워커에 나눠 돌리고 끝날 때까지 기다립니다. 매니저가 없거나 일이 임계값보다 적으면 지금 스레드가 돈다.
      */
     class NetParallelFor
     {
@@ -30,7 +30,7 @@ namespace sw
         {
         }
 
-        void setTaskManager( TaskManager* pTaskManager, uint32 serialThreshold = kDefaultSerialThreshold )
+        void setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold = kDefaultSerialThreshold )
         {
             _pTaskManager    = pTaskManager;
             _serialThreshold = serialThreshold > 0 ? serialThreshold : 1;
@@ -56,8 +56,8 @@ namespace sw
         bool   isParallel() const { return _pTaskManager != nullptr && _pTaskManager->getWorkerCount() > 0; }
 
     private:
-        TaskManager* _pTaskManager;
-        uint32       _serialThreshold;
+        TaskSubsystem* _pTaskManager;
+        uint32         _serialThreshold;
     };
 } // namespace sw
 

@@ -12,7 +12,7 @@
 #include "Editor/SelfTest/EditorWatchState.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw::editor
 {
@@ -102,11 +102,11 @@ namespace sw::editor
         /** @brief 프로파일러 타임라인이 최근 4프레임에 이벤트를 남긴 스레드 수입니다. 녹화를 켜지 않았으면 0 입니다. */
         [[nodiscard]] bool readProfilerTimelineThreadCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            constexpr uint32     kRecentFrameCount = 4;
-            const FrameProfiler* pProfiler         = ProfilerCaptureViewModel::findProfiler();
+            constexpr uint32              kRecentFrameCount = 4;
+            const FrameProfilerSubsystem* pProfiler         = ProfilerCaptureViewModel::findProfiler();
             if ( pProfiler == nullptr ) // 필수 서비스: 없으면 버그
             {
-                SW_LOG_ERROR_ID( "ProfilerWatches.WatchProfilerTimelineThreadCountFrameProfilerMissing", "[Scenario] watch ProfilerTimelineThreadCount: FrameProfiler is missing" );
+                SW_LOG_ERROR_ID( "ProfilerWatches.WatchProfilerTimelineThreadCountFrameProfilerMissing", "[Scenario] watch ProfilerTimelineThreadCount: FrameProfilerSubsystem is missing" );
                 return false;
             }
             outValue = static_cast<float64>( pProfiler->getTimeline().countActiveThreads( kRecentFrameCount ) );

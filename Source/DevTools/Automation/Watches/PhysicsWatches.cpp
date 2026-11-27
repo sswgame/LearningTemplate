@@ -17,7 +17,7 @@
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Environment/Wind/WindComponent.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -35,8 +35,8 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/PhysicsNameValidation.h"
-#include "Engine/Physics/Scene/PhysicsPoseStore.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
@@ -128,14 +128,14 @@ namespace sw
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr || pTarget->getManager() == nullptr )
                     return false;
-                const ScenePhysics& physics = pTarget->getManager()->getSubsystem<ScenePhysics>();
+                const ScenePhysicsSubsystem& physics = pTarget->getManager()->getSubsystem<ScenePhysicsSubsystem>();
                 outValue.setNumber( static_cast<float64>( physics.getOverlapTracker().getOverlapCount( pTarget->getObjectID() ) ) );
                 return true;
             }
 
             /**
              * @brief 질의 감시 값 `Physics.TraceDistance` 입니다. 대상의 자리에서 대상의 로컬 +X 쪽으로 트레이스 채널(키) 광선을 쏴 처음 맞은 거리(m)입니다. 안 맞으면 0 입니다.
-             * @details 대상 자신의 바디는 보지 않는다. 시나리오가 "카메라 채널은 캐릭터를 무시하고 벽에 맞는다" 를 본다(`ScenePhysics::makeTraceFilter`).
+             * @details 대상 자신의 바디는 보지 않는다. 시나리오가 "카메라 채널은 캐릭터를 무시하고 벽에 맞는다" 를 본다(`ScenePhysicsSubsystem::makeTraceFilter`).
              */
             [[nodiscard]] static bool readTraceDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -143,7 +143,7 @@ namespace sw
                 const GameObject* pTarget      = query.findTargetObject( outValue );
                 if ( pTarget == nullptr || pTarget->getManager() == nullptr || pTarget->getPrimarySceneComponent() == nullptr )
                     return false;
-                const ScenePhysics&          physics = pTarget->getManager()->getSubsystem<ScenePhysics>();
+                const ScenePhysicsSubsystem& physics = pTarget->getManager()->getSubsystem<ScenePhysicsSubsystem>();
                 const IPhysicsScene3D* const pScene  = physics.findScene3D();
                 optional<PhysicsQueryFilter> filter  = physics.makeTraceFilter( hashed_string( query._key ) );
                 if ( pScene == nullptr || filter.has_value() == false )

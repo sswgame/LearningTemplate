@@ -18,7 +18,7 @@
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/UI/Menu/QuantityDialogScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/UIEvents.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
@@ -44,7 +44,7 @@ namespace sw
         {
             static const InventoryScreen* findTopInventory( AutomationWatchValue& outValue )
             {
-                const UISystem* pUI = game::findSubsystem<UISystem>();
+                const UISubsystem* pUI = game::findSubsystem<UISubsystem>();
                 if ( pUI != nullptr )
                 {
                     const vector<unique_ptr<UIScreen>>& listScreen = pUI->getScreens();

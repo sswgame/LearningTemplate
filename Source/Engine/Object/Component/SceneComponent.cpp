@@ -11,7 +11,7 @@
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
-#include "Engine/Object/Component/SceneTransformStorage.h"
+#include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -41,7 +41,7 @@ namespace sw
         , _attachOwnerID{ 0 }
         , _attachComponent{}
         , _pTransformPage{ nullptr }
-        , _transformSlot{ SceneTransformStorage::kInvalidSlot }
+        , _transformSlot{ SceneTransformStorageSubsystem::kInvalidSlot }
         , _dirtyRootIndex{ kNotInList }
         , _pManager{ nullptr }
         , _pParent{ nullptr }
@@ -55,7 +55,7 @@ namespace sw
         , _originShiftSerial{ 0 }
     {
         // 값(로컬 TRS · 월드 행렬 · LWC)은 저장소의 칸에 있다. 칸은 항등 로컬 · 항등 월드로 채워져 나온다.
-        _transformSlot     = engine::getSubsystem<SceneTransformStorage>().allocateSlot( this, _pTransformPage );
+        _transformSlot     = engine::getSubsystem<SceneTransformStorageSubsystem>().allocateSlot( this, _pTransformPage );
         _bIsSceneComponent = SW_TRUE;
     }
 
@@ -92,9 +92,9 @@ namespace sw
                 _listChild.pop_back();
         }
         detachFromParentImmediate();
-        engine::getSubsystem<SceneTransformStorage>().freeSlot( _transformSlot );
+        engine::getSubsystem<SceneTransformStorageSubsystem>().freeSlot( _transformSlot );
         _pTransformPage = nullptr;
-        _transformSlot  = SceneTransformStorage::kInvalidSlot;
+        _transformSlot  = SceneTransformStorageSubsystem::kInvalidSlot;
     }
 
     void SceneComponent::onBeginPlay()
@@ -372,11 +372,11 @@ namespace sw
         {
             const SceneTransformPage& parentPage      = *_pParent->_pTransformPage;
             const uint32              parentPageIndex = _pParent->getPageIndex();
-            SceneTransformStorage::composeWorld( *_pTransformPage, getPageIndex(), &parentPage._arrWorldMatrix[parentPageIndex],
-                                                 &parentPage._arrWorldPositionLwc[parentPageIndex] );
+            SceneTransformStorageSubsystem::composeWorld( *_pTransformPage, getPageIndex(), &parentPage._arrWorldMatrix[parentPageIndex],
+                                                          &parentPage._arrWorldPositionLwc[parentPageIndex] );
         }
         else
-            SceneTransformStorage::composeWorld( *_pTransformPage, getPageIndex(), nullptr, nullptr );
+            SceneTransformStorageSubsystem::composeWorld( *_pTransformPage, getPageIndex(), nullptr, nullptr );
         _bIsTransformDirty.store( SW_FALSE, std::memory_order_relaxed );
         notifyWorldTransformUpdated();
     }

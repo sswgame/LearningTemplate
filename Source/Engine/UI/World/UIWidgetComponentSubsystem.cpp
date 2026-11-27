@@ -11,15 +11,15 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/ReflectionCast.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/Document/UIDocumentCache.h"
+#include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/World/WidgetComponent.h"
@@ -41,7 +41,7 @@ namespace sw
 
     SubsystemInitResult UIWidgetComponentSubsystem::initializeSubsystem()
     {
-        _pUI                      = &engine::getSubsystem<UISystem>();
+        _pUI                      = &engine::getSubsystem<UISubsystem>();
         _pointerSubscription      = _pUI->onPointerProcessed().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::processWorldPointer, this ) );
         _beforeLayoutSubscription = _pUI->onUpdateBeforeLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::updateScreenMarkers, this ) );
         _afterPaintSubscription   = _pUI->onUpdateAfterPaint().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::updateAfterPaint, this ) );
@@ -67,7 +67,7 @@ namespace sw
 
     span<const utf8* const> UIWidgetComponentSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { UISystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -79,7 +79,7 @@ namespace sw
 
     unique_ptr<Widget> UIWidgetComponentSubsystem::instantiateDocument( string_view documentPath )
     {
-        UIDocumentCache&                                  documents = engine::getSubsystem<UIDocumentCache>();
+        UIDocumentCacheSubsystem&                         documents = engine::getSubsystem<UIDocumentCacheSubsystem>();
         const expected<shared_ptr<const UIDocumentAsset>> document  = documents.acquire( documentPath );
         vector<UIBindingDef>                              listBinding;
         expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding ) : unexpected( document.error() );
@@ -245,7 +245,7 @@ namespace sw
 
     void UIWidgetComponentSubsystem::updateAfterPaint( [[maybe_unused]] RealSeconds unscaledDeltaTime )
     {
-        // 앵커는 사각형과 따로 프레임마다 낸다(움직인 마커가 그리기 목록 번호를 올리지 않는다). 배율은 그리기와 같은 값이다(`UISystem::makePaintContext`).
+        // 앵커는 사각형과 따로 프레임마다 낸다(움직인 마커가 그리기 목록 번호를 올리지 않는다). 배율은 그리기와 같은 값이다(`UISubsystem::makePaintContext`).
         const float32 uiScale = _pUI->getViewport()._uiScale;
         _markers.publishCanvasAnchors( uiScale > 0.0f ? uiScale : 1.0f );
         // 월드 공간 위젯: 컴포넌트마다 자기 트리를 렌더 텍스처 크기(배율 1)로 배치하고 칠한다.

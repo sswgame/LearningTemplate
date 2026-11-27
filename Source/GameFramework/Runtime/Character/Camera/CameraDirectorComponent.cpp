@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputManager.h"
@@ -286,7 +286,7 @@ namespace sw
         }
         _photoInputMap = std::move( photoInputMap );
         _photoMode.begin( _director.getPose() );
-        _photoPause = game::getSubsystem<GameTimeScale>().addPauseRequest( GamePauseReason::Player );
+        _photoPause = game::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Player );
         // UI 는 이 컴포넌트가 모른다 — 숨길 레이어는 속성(데이터)이 정하고, 숨기는 일은 레이어 숨김 창구(`IUILayerVisibility`, 구현은 UI 시스템)가 한다. 창구가 없으면(전용 서버) 가릴 화면도 없다.
         IUILayerVisibility* pLayerVisibility = game::findSubsystem<IUILayerVisibility>();
         if ( pLayerVisibility != nullptr )
@@ -528,7 +528,7 @@ namespace sw
             return;
         // 포토 모드는 게임이 멈춰도 움직이므로 실제 경과로 돌고, 게임 카메라에는 입력을 주지 않는다.
         if ( _photoMode.isActive() )
-            gatherPhotoModeInput( game::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count() );
+            gatherPhotoModeInput( game::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
         else
         {
             gatherContextInput();

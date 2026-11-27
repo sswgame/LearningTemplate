@@ -1,7 +1,7 @@
 // TextureStreamingDemandTest — 씬 스트리밍 (라) 우선순위 공유: 텍스처 요구는 큰 화면 크기와 급한 스트리밍 우선순위를 남기고, 우선순위는 셀 읽기와 같은 IO 우선순위로 바뀐다.
 #include "pch.h"
 
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Asset/StreamingSourcePriority.h"

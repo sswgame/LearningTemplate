@@ -12,10 +12,10 @@ set(stage_argument_cook -cook-shaders-sample)
 set(stage_argument_verify "")
 foreach(stage cook verify)
 	execute_process(
-		COMMAND "${APP}" --${stage}-shaders ${stage_argument_${stage}} -dx12 "--cooked-dir=${COOKED_DIR}" "-ddc-dir=${DDC_DIR}" -unattended "-log-file=${LOG_DIR}/ShaderCache.${stage}.log"
+		COMMAND "${APP}" --${stage}-shaders ${stage_argument_${stage}} -dx12 "--cooked-dir=${COOKED_DIR}" "-ddc-dir=${DDC_DIR}" -unattended "-log-file=${LOG_DIR}/ShaderCacheSubsystem.${stage}.log"
 		RESULT_VARIABLE exit_code)
 	if(NOT exit_code EQUAL 0)
-		message(FATAL_ERROR "--${stage}-shaders exited ${exit_code} after both shader caches were removed - see ${LOG_DIR}/ShaderCache.${stage}.log")
+		message(FATAL_ERROR "--${stage}-shaders exited ${exit_code} after both shader caches were removed - see ${LOG_DIR}/ShaderCacheSubsystem.${stage}.log")
 	endif()
 endforeach()
 foreach(folder "${DDC_DIR}" "${COOKED_DIR}")

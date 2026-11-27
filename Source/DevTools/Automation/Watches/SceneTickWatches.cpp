@@ -6,10 +6,10 @@
 #include "Core/Foundation/Constants.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -23,7 +23,7 @@ namespace sw
             /** @brief 마지막으로 접힌 프레임의 컴포넌트 틱 시간(초, 두 단계의 그룹 디스패치 합)입니다. 프로파일러가 없거나 꺼져 있으면 false 입니다. */
             [[nodiscard]] static bool readTickSeconds( float64& outSeconds )
             {
-                FrameProfiler* const pProfiler = engine::findSubsystem<FrameProfiler>();
+                FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr || pProfiler->isEnabled() == false )
                     return false;
                 const uint64 nanos = pProfiler->getLastFrameNanos( pProfiler->registerScope( SceneTickScheduler::kComponentTickScopeName ) );
@@ -49,7 +49,7 @@ namespace sw
             [[nodiscard]] static bool readComponentTickShare( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
-                const GameTimeScale* pTimeScale = engine::findSubsystem<GameTimeScale>();
+                const GameTimeScaleSubsystem* pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
                 if ( pTimeScale == nullptr )
                     return false;
                 const float64 frameSeconds = static_cast<float64>( pTimeScale->getUnscaledDeltaTime().count() );

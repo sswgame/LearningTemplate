@@ -1,7 +1,7 @@
 /**
  * @file UserSettingsVariables.h
  * @brief 사용자 설정이 값을 넣는 전역 변수(`target="gv:…"`)입니다. 소비자(렌더러, 카메라, UI, 자막)는 이 변수를 읽습니다.
- * @details 값은 `UserSettingsManager` 가 넣는다. 에디터의 전역 변수 패널이나 `-gv_*` 로 바꿔 볼 수도 있지만 그 값은 사용자 파일에 남지 않는다.
+ * @details 값은 `UserSettingsSubsystem` 가 넣는다. 에디터의 전역 변수 패널이나 `-gv_*` 로 바꿔 볼 수도 있지만 그 값은 사용자 파일에 남지 않는다.
  *          "읽는 곳" 이 아직 없는 변수는 각 줄의 설명에 적었다. 그 기능을 만드는 쪽이 이 변수를 읽으면 메뉴가 바로 반영된다.
  * @note 이 `extern` 은 Engine.dll 안의 코드만 링크됩니다. 게임 · 키트 모듈은 `game::getSubsystem<GlobalVariableManager>().findVariable( "gv_…" )` 로 읽습니다.
  */
@@ -24,7 +24,7 @@ SW_EXTERN_GLOBAL_VARIABLE( sw::GlobalString, gv_cameraPreset ); ///< 플레이�
 // 접근성, UI, 자막
 SW_EXTERN_GLOBAL_VARIABLE( int32, gv_colorVisionMode );             ///< 색각 보정입니다(0 끔, 1 적색약, 2 녹색약, 3 청색약). 캔버스(UI)가 겁니다. 렌더러는 화면 출력 뷰의 `g_CameraFrame.z` 에 방식을 싣고, 톤맵 쪽 셰이더(`post_grade.hlsli`)는 쿠킹과 함께 들어온다(UserSettingsConsumers U3).
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiScale );                   ///< 게임 UI 배율.
-SW_EXTERN_GLOBAL_VARIABLE( sw::GlobalString, gv_uiTheme );          ///< 게임 UI 테마 이름입니다(UISystem 이 테마 목록에서 고르며, 목록에 없으면 목록의 기본 테마를 씁니다).
+SW_EXTERN_GLOBAL_VARIABLE( sw::GlobalString, gv_uiTheme );          ///< 게임 UI 테마 이름입니다(UISubsystem 이 테마 목록에서 고르며, 목록에 없으면 목록의 기본 테마를 씁니다).
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiTextScale );               ///< 게임 UI 글자 크기 배율입니다(줄여도 글은 12 UI 단위 밑으로 가지 않습니다. UIScaleSettings).
 SW_EXTERN_GLOBAL_VARIABLE( bool, gv_uiReduceMotion );               ///< UI 움직임 줄이기입니다. UI 애니메이션, 트윈, 스타일 전환의 길이를 0 으로 만듭니다.
 SW_EXTERN_GLOBAL_VARIABLE( bool, gv_subtitles );                    ///< 자막 표시입니다(UISubtitleSubsystem 가 읽으며, 끄면 줄은 받되 화면을 닫습니다).

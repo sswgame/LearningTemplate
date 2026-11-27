@@ -59,7 +59,7 @@ namespace sw
     class Component;
     class GameObject;
     class GameObjectManager;
-    class TickBatchRegistry;
+    class TickBatchRegistrySubsystem;
 
     /**
      * @enum TickMode
@@ -75,7 +75,7 @@ namespace sw
 
     /**
      * @struct TickBatchElement
-     * @brief 일괄 틱 목록의 원소 하나입니다 — 틱할 컴포넌트와 그 오브젝트(틱 주인)입니다(`TickBatchRegistry`).
+     * @brief 일괄 틱 목록의 원소 하나입니다 — 틱할 컴포넌트와 그 오브젝트(틱 주인)입니다(`TickBatchRegistrySubsystem`).
      */
     struct TickBatchElement
     {
@@ -89,7 +89,7 @@ namespace sw
      */
     using TickBatchFunction = void ( * )( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call );
 
-    /** @struct TickTypeDispatch @brief 컴포넌트 타입 하나의 모드과 일괄 함수입니다(`TickBatchRegistry::findDispatch`). 함수가 비면 그 타입의 등록이 없다(Batch 모드는 가상 호출 함수로 돈다). */
+    /** @struct TickTypeDispatch @brief 컴포넌트 타입 하나의 모드과 일괄 함수입니다(`TickBatchRegistrySubsystem::findDispatch`). 함수가 비면 그 타입의 등록이 없다(Batch 모드는 가상 호출 함수로 돈다). */
     struct TickTypeDispatch
     {
         TickBatchFunction _pFunction{ nullptr };
@@ -149,7 +149,7 @@ namespace sw
 {
     /**
      * @struct TickBatchList
-     * @brief 한 파도에서 같은 (타입 함수, 서브틱 id, 주기) 의 일괄 틱 원소 목록입니다(`TickBatchRegistry`). 디스패치는 구간 하나를 그 함수에 넘깁니다.
+     * @brief 한 파도에서 같은 (타입 함수, 서브틱 id, 주기) 의 일괄 틱 원소 목록입니다(`TickBatchRegistrySubsystem`). 디스패치는 구간 하나를 그 함수에 넘깁니다.
      */
     struct TickBatchList
     {
@@ -335,7 +335,7 @@ namespace sw
         /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`_listTickItem`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
         void removeMembership( GameObject* pObj );
         /** @brief 오브젝트의 이 그룹 항목 [@p begin, @p end) 를 그 모드(파도 · Task 칸 · Main 칸)에 넣습니다. 계층에서 켜진 오브젝트만 부릅니다. */
-        void addMembership( TickBatchRegistry* pBatchRegistry, GameObject* pObj, uint32 group, uint32 begin, uint32 end );
+        void addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObj, uint32 group, uint32 begin, uint32 end );
         /** @brief 칸 목록에서 오브젝트 칸을 뺍니다(끝 칸을 그 자리로 옮기고 옮긴 오브젝트의 위치를 고친다). */
         static void removeEntry( vector<TickObjectEntry>& listEntry, uint32 group, uint32 index );
         /** @brief 파도 원소 하나를 뺍니다(끝 원소를 그 자리로 옮기고 옮긴 오브젝트 항목의 위치를 고친다). */
@@ -347,13 +347,13 @@ namespace sw
          *        간선이 있는 스테이지는 항목마다 목록 하나다(태스크 하나가 항목 하나를 돈다).
          * @details 자리 키가 같은 타입 · 서브틱을 붙여 두므로 목록은 대개 (순서 키, 타입) 마다 하나다. 원소의 오브젝트는 이때의 주인이다(틱 중 구조 변경은 미뤄진다).
          */
-        void refreshStageBatches( TickBatchRegistry* pBatchRegistry );
+        void refreshStageBatches( TickBatchRegistrySubsystem* pBatchRegistry );
         /** @brief 항목의 스테이지 자리 키입니다. 일괄 경로를 끈 기준 길은 타입 키 · 서브틱 id 를 0 으로 둔다(옛 순서 — `TickStageOrder`). */
         TickStageOrder makeStageOrder( const TickItem& item, uint64 objectID ) const;
         /** @brief 빈 일괄 목록 · 빈 파도를 걷습니다(모듈이 내려간 타입의 함수를 들고 있지 않게). 목록 안의 위치는 바뀌지 않는다. */
         void removeEmptyBatchLists();
         /** @brief 컴포넌트 타입의 모드 · 일괄 함수입니다. 타입마다 한 번 표에 묻고 기억합니다(표 세대가 바뀌면 `refresh` 가 비운다). */
-        TickTypeDispatch resolveTypeDispatch( TickBatchRegistry* pBatchRegistry, const Component* pComp );
+        TickTypeDispatch resolveTypeDispatch( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp );
 
     private:
         vector<TickObjectEntry>                          _arrListEntry[kGroupCount];     ///< 그룹마다 Task 모드 오브젝트 칸이다(일괄 경로를 끄면 모든 오브젝트). 오브젝트를 소유하지 않는다
@@ -361,7 +361,7 @@ namespace sw
         vector<TickWave>                                 _arrListWave[kGroupCount];      ///< 그룹마다 Batch 모드의 파도다(키 순). 오브젝트는 그룹마다 세 모드 중 한 곳에만 있다
         unordered_map<const TypeInfo*, TickTypeDispatch> _mapTypeDispatch;               ///< 타입 → 모드 · 함수 기억(`resolveTypeDispatch`)
         uint8                                            _bBatchPathEnabled;             ///< 일괄 경로를 쓰는지(`setBatchPathEnabled`)
-        uint32                                           _batchGeneration;               ///< 마지막으로 본 `TickBatchRegistry::getGeneration`(표가 없으면 0) — 바뀌면 모두 다시 훑는다
+        uint32                                           _batchGeneration;               ///< 마지막으로 본 `TickBatchRegistrySubsystem::getGeneration`(표가 없으면 0) — 바뀌면 모두 다시 훑는다
         vector<uint64> _listDirtyObjectID                SW_GUARDED_BY( _dirtyLock );    ///< 다시 훑을 오브젝트 id 다. 사라졌으면 해석 결과가 비어 건너뛴다
         vector<uint64>                                   _listProcessingObjectID;        ///< `refresh` 가 위 목록과 바꿔 쓰는 버퍼(할당 재사용)
         SpinLock                                         _dirtyLock;                     ///< `_listDirtyObjectID` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`NavTileRebaker::_dirtyLock` 과 같은 모양)

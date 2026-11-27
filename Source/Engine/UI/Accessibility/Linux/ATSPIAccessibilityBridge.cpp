@@ -27,7 +27,7 @@
     #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
     #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
     #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
-    #include "Engine/UI/UISystem.h"
+    #include "Engine/UI/UISubsystem.h"
     #include "Engine/Window/GenericWindow.h"
 
     #include <X11/Xlib.h>
@@ -47,7 +47,7 @@ namespace sw
          * @brief 접근성 버스에 붙어 앱을 등록한 브리지를 만듭니다. 세션 버스 · 접근성 버스 · 레지스트리가 없으면(헤드리스, 스크린 리더 환경이 아님) 이유를 로그로 남기고 nullptr 입니다.
          * @details nullptr 은 이 기계에 스크린 리더 연결이 없다는 뜻이다 — 호스트는 그대로 진행한다(Windows 브리지와 같다).
          */
-        [[nodiscard]] static unique_ptr<IUIAccessibilityBridge> createBridge( UISystem& ui, GenericWindow& window );
+        [[nodiscard]] static unique_ptr<IUIAccessibilityBridge> createBridge( UISubsystem& ui, GenericWindow& window );
     };
 
     namespace
@@ -190,7 +190,7 @@ namespace sw
         class Bridge final : public IUIAccessibilityBridge
         {
         public:
-            Bridge( UISystem& ui, GenericWindow& window )
+            Bridge( UISubsystem& ui, GenericWindow& window )
                 : _ui{ ui }
                 , _window{ window }
                 , _bReaderOn{ SW_FALSE }
@@ -868,7 +868,7 @@ namespace sw
             }
 
         private:
-            UISystem&               _ui;
+            UISubsystem&            _ui;
             GenericWindow&          _window;
             DBusConnection*         _pSession{ nullptr }; ///< 세션 버스(접근성 버스 주소와 스크린 리더 켜짐 신호를 받는다)
             DBusConnection*         _pBus{ nullptr };     ///< 접근성 버스(객체를 내보내는 연결)
@@ -879,7 +879,7 @@ namespace sw
         };
     } // namespace
 
-    unique_ptr<IUIAccessibilityBridge> ATSPIAccessibility::createBridge( UISystem& ui, GenericWindow& window )
+    unique_ptr<IUIAccessibilityBridge> ATSPIAccessibility::createBridge( UISubsystem& ui, GenericWindow& window )
     {
         unique_ptr<Bridge> pBridge = make_unique<Bridge>( ui, window );
         if ( pBridge->connect() == false )

@@ -1,5 +1,5 @@
-// 표면 변형 층 — 도장 모양(SurfaceStampDef), 높이 격자(SurfaceDeformGrid: 찍기 · 겹침 · 메우기 · 창 옮기기 · 텍스처 인코딩 · 젖은 자국), 씬 서브시스템(SurfaceDeformSystem: 붙잡기 · 놓기 · 띠),
-// 발걸음 반응(SurfaceFootprintSystem: 발자국 · 젖은 발)(nogpu).
+// 표면 변형 층 — 도장 모양(SurfaceStampDef), 높이 격자(SurfaceDeformGrid: 찍기 · 겹침 · 메우기 · 창 옮기기 · 텍스처 인코딩 · 젖은 자국), 씬 서브시스템(SurfaceDeformSubsystem: 붙잡기 · 놓기 · 띠),
+// 발걸음 반응(SurfaceFootprintSubsystem: 발자국 · 젖은 발)(nogpu).
 #include "pch.h"
 
 #include "Core/Foundation/BuildInfo.h"
@@ -7,8 +7,8 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Environment/Surface/SurfaceDeformGrid.h"
-#include "Engine/Environment/Surface/SurfaceDeformSystem.h"
-#include "Engine/Environment/Surface/SurfaceFootprintSystem.h"
+#include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"
+#include "Engine/Environment/Surface/SurfaceFootprintSubsystem.h"
 #include "Engine/Environment/Surface/SurfaceKind.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Environment/Surface/SurfaceStamp.h"
@@ -187,12 +187,12 @@ SW_TEST_CASE( SurfaceDeformGridTest, TexelsEncodeSinkInRedAndFlatAsWhite )
  */
 SW_TEST_CASE( SurfaceDeformSystemTest, HeldStampStaysUntilReleased )
 {
-    GameObjectManager     manager;
-    SurfaceDeformSystem&  deform = manager.getSubsystem<SurfaceDeformSystem>();
-    const SurfaceStampDef funnel = SurfaceDeformTestUtil::makeFunnel();
+    GameObjectManager       manager;
+    SurfaceDeformSubsystem& deform = manager.getSubsystem<SurfaceDeformSubsystem>();
+    const SurfaceStampDef   funnel = SurfaceDeformTestUtil::makeFunnel();
     if constexpr ( build::kWithClientCode == false )
     {
-        // 변형은 보이는 것만이다 — 전용 서버는 격자를 두지 않아 도장을 받지 않는다(SurfaceDeformSystem::ensureGrid).
+        // 변형은 보이는 것만이다 — 전용 서버는 격자를 두지 않아 도장을 받지 않는다(SurfaceDeformSubsystem::ensureGrid).
         SW_EXPECT_FALSE( deform.addPersistentStamp( funnel, float3{ 3.0f, 0.0f, -2.0f }, 0.0f ).isValid() );
         SW_EXPECT_EQUAL( 0u, deform.getPersistentStampCount() );
         return;
@@ -228,11 +228,11 @@ SW_TEST_CASE( SurfaceDeformSystemTest, HeldStampStaysUntilReleased )
  */
 SW_TEST_CASE( SurfaceDeformSystemTest, SegmentAndFootstepsStampTheLayer )
 {
-    GameObjectManager    manager;
-    SurfaceDeformSystem& deform = manager.getSubsystem<SurfaceDeformSystem>();
+    GameObjectManager       manager;
+    SurfaceDeformSubsystem& deform = manager.getSubsystem<SurfaceDeformSubsystem>();
     if constexpr ( build::kWithClientCode == false )
     {
-        // 전용 서버는 변형 격자를 두지 않는다 — 찍어도 쌓이지 않는다(SurfaceDeformSystem::ensureGrid)
+        // 전용 서버는 변형 격자를 두지 않는다 — 찍어도 쌓이지 않는다(SurfaceDeformSubsystem::ensureGrid)
         SW_EXPECT_EQUAL( 0u, deform.getPersistentStampCount() );
         return;
     }
@@ -253,7 +253,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, SegmentAndFootstepsStampTheLayer )
     const SurfaceKindDef* pStone = pTable->findKind( "Stone" );
     SW_REQUIRE_NOT_NULL( pSnow );
     SW_REQUIRE_NOT_NULL( pStone );
-    SurfaceFootprintSystem& footprints = manager.getSubsystem<SurfaceFootprintSystem>();
+    SurfaceFootprintSubsystem& footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( *pStone, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), 0.0f, 0 );
     SW_EXPECT_EQUAL( 0u, footprints.getPlacedCount() );
     SW_EXPECT_NEAR( 0.0f, deform.findHeightAt( 0.0f, 2.0f ), 1.0e-6f );
@@ -269,8 +269,8 @@ SW_TEST_CASE( SurfaceDeformSystemTest, SegmentAndFootstepsStampTheLayer )
 SW_TEST_CASE( SurfaceDeformSystemTest, WetFeetLeaveFadingWetPrintsThatDry )
 {
     GameObjectManager                        manager;
-    SurfaceDeformSystem&                     deform     = manager.getSubsystem<SurfaceDeformSystem>();
-    SurfaceFootprintSystem&                  footprints = manager.getSubsystem<SurfaceFootprintSystem>();
+    SurfaceDeformSubsystem&                  deform     = manager.getSubsystem<SurfaceDeformSubsystem>();
+    SurfaceFootprintSubsystem&               footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
     const shared_ptr<const SurfaceKindTable> pTable     = SurfaceKindTable::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     const SurfaceKindDef* pStone = pTable->findKind( "Stone" );

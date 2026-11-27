@@ -74,7 +74,7 @@ namespace sw
          */
         void onRegister( GameObjectManager& manager ) override;
         void onPrePhysicsStep( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
         PROPERTY( Category = "Buoyancy", DisplayName = "Pontoons", Tooltip = "Spheres that sample the water surface (body local)" )

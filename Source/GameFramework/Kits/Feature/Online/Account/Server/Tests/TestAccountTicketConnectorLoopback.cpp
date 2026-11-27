@@ -166,7 +166,7 @@ SW_TEST_CASE( AccountTicketConnectorLoopbackTest, TicketArrivesFromLoopbackServe
 }
 
 /**
- * @brief [AccountTicketConnectorLoopbackTest] 게임이 끝나도(타이틀 복귀 · 게임 다시 시작) 로그인 연결은 남는다 — 끝나는 것은 월드 연결(`GameNetSession`)까지다
+ * @brief [AccountTicketConnectorLoopbackTest] 게임이 끝나도(타이틀 복귀 · 게임 다시 시작) 로그인 연결은 남는다 — 끝나는 것은 월드 연결(`GameNetSessionSubsystem`)까지다
  * @details 결함이면 타이틀로 나올 때마다 로그인 · 파티 · 채팅이 끊긴다(온라인 프로토콜 클라이언트가 이 연결 하나를 나눠 쓴다). 언리얼이 온라인 세션과 NetDriver 의 수명을 가르는 자리다.
  */
 SW_TEST_CASE( AccountTicketConnectorLoopbackTest, LoginSurvivesTheEndOfTheGame )

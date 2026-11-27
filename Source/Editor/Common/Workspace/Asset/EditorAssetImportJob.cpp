@@ -3,7 +3,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetImportJob.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Asset/AssetImportDigest.h"
 
@@ -36,7 +36,7 @@ namespace sw::editor
         return listBatch;
     }
 
-    bool EditorAssetImportJob::request( vector<EditorAssetImportItem> listItem, const AssetPaths& assetPaths, TaskManager* pTaskManager )
+    bool EditorAssetImportJob::request( vector<EditorAssetImportItem> listItem, const AssetPaths& assetPaths, TaskSubsystem* pTaskManager )
     {
         if ( isPending() )
             return false;

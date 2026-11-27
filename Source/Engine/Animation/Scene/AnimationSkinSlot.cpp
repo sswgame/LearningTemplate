@@ -13,8 +13,8 @@ namespace sw
 {
     AnimationSkinSlot::AnimationSkinSlot()
     {
-        AnimationSkinSlotRegistry& registry = engine::getSubsystem<AnimationSkinSlotRegistry>();
-        ScopedLock<SpinLock>       lock{ registry._spinLock };
+        AnimationSkinSlotRegistrySubsystem& registry = engine::getSubsystem<AnimationSkinSlotRegistrySubsystem>();
+        ScopedLock<SpinLock>                lock{ registry._spinLock };
         if ( registry._listFree.empty() )
         {
             _slot = registry._nextSlot++;
@@ -30,11 +30,11 @@ namespace sw
 
     AnimationSkinSlot::~AnimationSkinSlot()
     {
-        AnimationSkinSlotRegistry& registry = engine::getSubsystem<AnimationSkinSlotRegistry>();
-        ScopedLock<SpinLock>       lock{ registry._spinLock };
+        AnimationSkinSlotRegistrySubsystem& registry = engine::getSubsystem<AnimationSkinSlotRegistrySubsystem>();
+        ScopedLock<SpinLock>                lock{ registry._spinLock };
         ++registry._listGeneration[_slot]; // 다음 주인은 새 세대다
         registry._listFree.push_back( _slot );
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AnimationSkinSlotRegistry, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AnimationSkinSlotRegistry ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AnimationSkinSlotRegistrySubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AnimationSkinSlotRegistrySubsystem ) );
 } // namespace sw

@@ -15,7 +15,7 @@
 #include "Engine/Physics/Collision/PhysicsQuery.h"
 #include "Engine/Physics/Collision/PhysicsShape.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/TileMap/TileMapComponent.h"
 #include "Engine/TileMap/TileMapXML.h"
@@ -69,7 +69,7 @@ namespace
                     return;
                 _pTiles->setTileMapData( map, std::move( pTileSet ) );
                 _manager.beginPlay();
-                _pScene = _manager.getSubsystem<ScenePhysics>().findScene2D();
+                _pScene = _manager.getSubsystem<ScenePhysicsSubsystem>().findScene2D();
             }
 
             /** @brief 맵 원점 기준 자리(칸 단위, y 는 위가 +)를 지금 오너 월드 행렬로 옮긴다. */
@@ -210,7 +210,7 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
     for ( uint32 frame = 0; frame < 120 && bResting == false; ++frame )
     {
         rig.update( 1 );
-        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysics>().getFrameEvents2D() )
+        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
         {
             bResting = bResting || ( Internal::isBetween( event, crate, chunk1 ) && event._phase == PhysicsContactPhase::Stay );
         }
@@ -223,7 +223,7 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
         rig.update( 1 );
-        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysics>().getFrameEvents2D() )
+        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
         {
             if ( Internal::isBetween( event, crate, chunk1 ) == false )
                 continue;
@@ -264,7 +264,7 @@ SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
     for ( uint32 frame = 0; frame < 120 && bResting == false; ++frame )
     {
         rig.update( 1 );
-        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysics>().getFrameEvents2D() )
+        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
         {
             bResting = bResting || ( Internal::isBetween( event, crate, chunk ) && event._phase == PhysicsContactPhase::Stay );
         }
@@ -276,7 +276,7 @@ SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
         rig.update( 1 );
-        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysics>().getFrameEvents2D() )
+        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
         {
             bFalseEdge = bFalseEdge || ( Internal::isBetween( event, crate, chunk ) && event._phase != PhysicsContactPhase::Stay );
         }

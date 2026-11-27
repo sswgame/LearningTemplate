@@ -10,7 +10,7 @@
  *          - 늦은 참가. 연결이 열리면 다음 갱신에서 재생 중인 세션마다 그때의 상태를 그 연결에만 보낸다(같은 메시지).
  *          - 끝. 서버에서 세션이 끝나거나(`Finished` · `Aborted`) 목록에서 빠지면 끝 메시지(`kSessionEnd`)를 보내고, 클라이언트는 아직 재생 중이면 중단한다
  *            (남은 역할은 각자 `exitState` 로 블렌드 — 클립이 끝난 세션과 같은 규칙이다).
- *          - 오브젝트 번호. 씬의 번호표(`NetObjectTable` — 파괴 복제와 같은 표)의 번호다. 씬 오브젝트는 이름 해시, 플레이 중에 생긴 오브젝트(투사체)는
+ *          - 오브젝트 번호. 씬의 번호표(`NetObjectTableSubsystem` — 파괴 복제와 같은 표)의 번호다. 씬 오브젝트는 이름 해시, 플레이 중에 생긴 오브젝트(투사체)는
  *            서버가 매기고 게임의 스폰 복제가 클라이언트에 묶은 생성 번호다. 번호가 없는 오브젝트(묶지 않은 생성 오브젝트, 이름이 겹친 씬 오브젝트)가 참가한 세션은
  *            복제할 수 없어 서버가 오류를 남기고 보내지 않는다 — 다른 오브젝트에 조용히 묶지 않는다.
  *          - 롤백. 소유 상태(`ReplicationServer::setOwnerState`)에 세션을 실으려면 게임이 `PairedAnimationNetState::write` 의 바이트를 싣고, 되감은 뒤
@@ -153,7 +153,7 @@ namespace sw
     public:
         PairedAnimationReplicationServer();
 
-        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTable::captureSceneObjects`)에 잡고 시작합니다. 보낸 기록은 비웁니다. */
+        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureSceneObjects`)에 잡고 시작합니다. 보낸 기록은 비웁니다. */
         void initialize( INetPeers* pHost, GameObjectManager* pManager );
         /** @brief 끝난 세션의 끝, 새 세션의 상태, 들어온 연결의 상태 순서로 보냅니다(게임 스레드). */
         void update();
@@ -170,7 +170,7 @@ namespace sw
 
         /**
          * @brief 재생 중인 세션의 복제 상태를 만듭니다. 메시지와 롤백 소유 상태(`ReplicationServer::setOwnerState` 에 `PairedAnimationNetState::write` 의 바이트)가 함께 씁니다.
-         * @details 에셋을 에셋 경로에서 읽지 않았거나, 참가자에게 번호(`NetObjectTable`)가 없거나, 재생 중이 아니면 false 이고 앞의 둘은 오류를 남깁니다.
+         * @details 에셋을 에셋 경로에서 읽지 않았거나, 참가자에게 번호(`NetObjectTableSubsystem`)가 없거나, 재생 중이 아니면 false 이고 앞의 둘은 오류를 남깁니다.
          */
         [[nodiscard]] bool makeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const;
 
@@ -202,7 +202,7 @@ namespace sw
 {
     /**
      * @class PairedAnimationReplicationClient
-     * @brief 클라이언트 쪽 — 받은 상태로 세션을 복원하고, 끝 메시지에 중단합니다. 메시지는 게임 프레임 앞(`GameNetSession::update`, 게임 스레드 · 틱 밖)에서 받습니다.
+     * @brief 클라이언트 쪽 — 받은 상태로 세션을 복원하고, 끝 메시지에 중단합니다. 메시지는 게임 프레임 앞(`GameNetSessionSubsystem::update`, 게임 스레드 · 틱 밖)에서 받습니다.
      * @code
      *     client.initialize( &manager );
      *     _subscription = router.registerHandler( &client );
@@ -213,7 +213,7 @@ namespace sw
     public:
         PairedAnimationReplicationClient();
 
-        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTable::captureSceneObjects`)에 잡고 시작합니다. */
+        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureSceneObjects`)에 잡고 시작합니다. */
         void initialize( GameObjectManager* pManager );
         /**
          * @brief 복제 상태로 세션을 복원합니다(게임 스레드, 틱 밖). 받은 메시지와 롤백(되감은 뒤 소유 상태)이 함께 씁니다.

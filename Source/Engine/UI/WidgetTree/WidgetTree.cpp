@@ -56,7 +56,7 @@ namespace sw
 
     WidgetTree::~WidgetTree()
     {
-        SW_ASSERT( _dispatchDepth == 0 ); // 전달 중에 트리(화면)를 지우면 돌아온 핸들러가 지운 트리를 읽는다 — 화면 닫기는 `UISystem::applyPendingCloses` 로 미룬다
+        SW_ASSERT( _dispatchDepth == 0 ); // 전달 중에 트리(화면)를 지우면 돌아온 핸들러가 지운 트리를 읽는다 — 화면 닫기는 `UISubsystem::applyPendingCloses` 로 미룬다
         if ( _pFocusManager != nullptr )
             _pFocusManager->removeTree( *this );
         setRoot( nullptr );

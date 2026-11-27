@@ -1,6 +1,6 @@
 /**
  * @file TestSceneNavigationBake.cpp
- * @brief 바닥이 있는 씬에서 다시 베이크(`SceneNavigation::rebakeAllNavMeshes`, 에디터 `navigation.bake` 가 부른다)가 내비메시를 세우는지 봅니다. 장치 없이 돈다.
+ * @brief 바닥이 있는 씬에서 다시 베이크(`SceneNavigationSubsystem::rebakeAllNavMeshes`, 에디터 `navigation.bake` 가 부른다)가 내비메시를 세우는지 봅니다. 장치 없이 돈다.
  */
 #include "pch.h"
 
@@ -11,7 +11,7 @@
 #include "Engine/Navigation/INavMeshTileStore.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavMeshSettings.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
@@ -76,10 +76,10 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
 
     Scene scene{ "NavBake" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
-    GameObjectManager&  objects    = *scene.getObjectManager();
-    SceneNavigation&    navigation = objects.getSubsystem<SceneNavigation>();
-    FloorGeometrySource floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-    const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
     navigation.setSettings( settings );
 
     const INavMeshTileStore* pFirst = navigation.ensureNavMesh( agentName );

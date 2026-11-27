@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="881867590ab73fd56016d7d7d335229a"?>
 <!--
-  발걸음 → 표면 반응(Footstep 알림 → SurfaceQuery → SurfaceFootprintSystem → 표면 변형 층 SurfaceDeformSystem) — 무대 maps/surfaceinteraction. Walker 는 제자리 걷기(Walking_A)라 object.place 로 옮긴다.
+  발걸음 → 표면 반응(Footstep 알림 → SurfaceQuery → SurfaceFootprintSubsystem → 표면 변형 층 SurfaceDeformSubsystem) — 무대 maps/surfaceinteraction. Walker 는 제자리 걷기(Walking_A)라 object.place 로 옮긴다.
   ① 돌 위(-3,0): 발걸음은 Stone 으로 세고 발자국은 없다. ② 눈 위: Snow 로 세고 양발이 눈 종류의 발자국 도장(default.surfacekinds.xml Snow <_footprint> 깊이 0.07 m)을 찍는다.
   눈 패드의 서른두 자리를 돌며 자국을 쌓는다. ③ 겹쳐 찍어도 더 깊어지지 않는다(꺼짐은 깊은 쪽 하나 — 눈 패드 둘레의 가장 깊은 자국이 0.07 m 를 넘지 않는다).
   ④ 메워짐: 눈 도장은 0.003 m/s 라 23 초 남짓이면 눈 패드 둘레가 평평하다(모래 패드의 깔때기 Whirl 은 붙잡혀 있어 둘레를 눈 패드로 좁혀 본다). ⑤ 디딘 표면의 이동 계수: 눈 0.8(Surface.MoveScale).

@@ -11,7 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Asset/AssetImportDigest.h"
@@ -117,7 +117,7 @@ namespace sw::editor
              * @param pTaskManager 띠를 나눠 돌릴 작업 시스템입니다. nullptr 이면(테스트 하니스 · 서비스 연결 전) 현재 스레드가 띠를 차례로 압축합니다.
              *                     워커에서도 불리므로 이 안에서 에디터 서비스를 찾지 않고 부른 쪽이 제출 시점에 찾은 것을 받습니다.
              */
-            [[nodiscard]] static HRESULT compress( const DirectX::ScratchImage& mipChain, DXGI_FORMAT format, DirectX::TEX_COMPRESS_FLAGS flags, TaskManager* pTaskManager,
+            [[nodiscard]] static HRESULT compress( const DirectX::ScratchImage& mipChain, DXGI_FORMAT format, DirectX::TEX_COMPRESS_FLAGS flags, TaskSubsystem* pTaskManager,
                                                    DirectX::ScratchImage& outImage )
             {
                 const DirectX::TexMetadata& metadata           = mipChain.GetMetadata();
@@ -236,7 +236,7 @@ namespace sw::editor
          *          스탬프에 기록하므로, 어디서 임포트하든 같은 바이트가 나오는 DirectXTex 자체 필터만 씁니다. 실패하면 단계와 HRESULT 를 남기고 false 입니다.
          */
         [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, bool bGenerateMips, DXGI_FORMAT targetFormat, DirectX::TEX_COMPRESS_FLAGS compressFlags,
-                                                      string_view sourcePath, TaskManager* pTaskManager, DirectX::ScratchImage& outFinalImage );
+                                                      string_view sourcePath, TaskSubsystem* pTaskManager, DirectX::ScratchImage& outFinalImage );
 
         /** @brief 임포트 · 쿠킹의 필터입니다 — WIC 를 쓰지 않아 어디서나 같은 바이트입니다(`encodeTextureMipsInternal`). */
         constexpr DirectX::TEX_FILTER_FLAGS kMipFilterFlags = DirectX::TEX_FILTER_DEFAULT | DirectX::TEX_FILTER_FORCE_NON_WIC;
@@ -277,7 +277,7 @@ namespace sw::editor
         }
 
         [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, bool bGenerateMips, DXGI_FORMAT targetFormat, DirectX::TEX_COMPRESS_FLAGS compressFlags,
-                                                      string_view sourcePath, TaskManager* pTaskManager, DirectX::ScratchImage& outFinalImage )
+                                                      string_view sourcePath, TaskSubsystem* pTaskManager, DirectX::ScratchImage& outFinalImage )
         {
             constexpr DirectX::TEX_FILTER_FLAGS kFilterFlags = kMipFilterFlags;
             DirectX::ScratchImage               mipChain;
@@ -318,7 +318,7 @@ namespace sw::editor
          * @brief `.hdr`(Radiance RGBE)을 부동소수점으로 읽어 BC6H_UF16 또는 R16G16B16A16_FLOAT 로 임포트합니다.
          * @details 규칙의 포맷이 다른 것(8비트)이면 실패로 알린다. 1 을 넘는 값을 자르지 않기 위해서다. 밉은 선형 값 그대로 섞으며 sRGB 가 아니다.
          */
-        [[nodiscard]] bool importHDRTextureInternal( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TaskManager* pTaskManager,
+        [[nodiscard]] bool importHDRTextureInternal( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TaskSubsystem* pTaskManager,
                                                      TextureImportResult* pOutResult )
         {
             const DXGI_FORMAT targetFormat = resolveFormatInternal( rule._format, false );
@@ -424,7 +424,7 @@ namespace sw::editor
         class TextureRawImporter : public IRawAssetImporter
         {
         public:
-            TextureRawImporter( const TextureImportConfig& config, TaskManager* pTaskManager )
+            TextureRawImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager )
                 : _config{ config }
                 , _pTaskManager{ pTaskManager }
             {
@@ -478,7 +478,7 @@ namespace sw::editor
 
         protected:
             const TextureImportConfig& _config;
-            TaskManager* const         _pTaskManager; ///< 밴드 압축을 나눠 돌릴 작업 시스템(빌림). nullptr 이면 호출한 스레드가 차례로 압축한다
+            TaskSubsystem* const       _pTaskManager; ///< 밴드 압축을 나눠 돌릴 작업 시스템(빌림). nullptr 이면 호출한 스레드가 차례로 압축한다
         };
 
         /**
@@ -488,7 +488,7 @@ namespace sw::editor
         class TextureVariantRawImporter final : public TextureRawImporter
         {
         public:
-            TextureVariantRawImporter( const TextureImportConfig& config, TaskManager* pTaskManager, const TextureFormatFamily& family )
+            TextureVariantRawImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager, const TextureFormatFamily& family )
                 : TextureRawImporter{ config, pTaskManager }
                 , _family{ family }
                 , _stampFileName{ makeStampFileName( family ) }
@@ -546,7 +546,7 @@ namespace sw::editor
         }
     } // namespace
 
-    bool TextureImporter::cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskManager* pTaskManager )
+    bool TextureImporter::cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskSubsystem* pTaskManager )
     {
         const TextureFormatUsage usage = TextureImportFormatUtil::getUsage( rule._format );
         if ( usage == TextureFormatUsage::Raw )
@@ -607,7 +607,7 @@ namespace sw::editor
 
     AssetImportSummary TextureImporter::cookTextureVariants( const AbsolutePath& resourceRoot, const TextureImportConfig& config, const TextureFormatFamily& family, AssetImportMode mode )
     {
-        TaskManager* const               pTaskManager = editor::findSubsystem<TaskManager>(); // 선택: 없으면 이 스레드가 직렬로 굽는다(`importAllTextures` 와 같다)
+        TaskSubsystem* const             pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 굽는다(`importAllTextures` 와 같다)
         const TextureVariantRawImporter  importer{ config, pTaskManager, family };
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
@@ -619,7 +619,7 @@ namespace sw::editor
         return AssetImportDigestUtil::importAll( resourceRoot, importer, mode, pTaskManager, *derivedDataCache );
     }
 
-    bool TextureImporter::importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TextureImportResult* pOutResult, TaskManager* pTaskManager )
+    bool TextureImporter::importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TextureImportResult* pOutResult, TaskSubsystem* pTaskManager )
     {
         if ( pOutResult != nullptr )
         {
@@ -731,7 +731,7 @@ namespace sw::editor
     AssetImportSummary TextureImporter::importAllTextures( const AbsolutePath& resourceRoot, const TextureImportConfig& config, AssetImportMode mode )
     {
         // 작업 시스템은 여기(호출 스레드)서 한 번 찾아 값으로 넘긴다 — 임포트는 워커에서 도는데 워커는 에디터 서비스 범위를 읽지 않는다(`findEditorScope`).
-        TaskManager* const               pTaskManager = editor::findSubsystem<TaskManager>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        TaskSubsystem* const             pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
         const TextureRawImporter         importer{ config, pTaskManager };
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )

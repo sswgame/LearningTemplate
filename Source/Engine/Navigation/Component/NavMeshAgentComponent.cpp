@@ -4,7 +4,7 @@
 
 #include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -76,8 +76,8 @@ namespace sw
         , _listRoutePoint{}
         , _routeTarget{}
         , _crowdAgentID{ NavigationConstant::kInvalidAgentID }
-        , _navIndex{ SceneNavigation::kNotRegistered }
-        , _crowdIndex{ SceneNavigation::kNotRegistered }
+        , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
+        , _crowdIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _teleport{}
         , _writtenTransformVersion{ 0 }
         , _routeRevision{ 0 }
@@ -100,7 +100,7 @@ namespace sw
     void NavMeshAgentComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _pSceneNavigation = &manager.getSubsystem<SceneNavigation>();
+        _pSceneNavigation = &manager.getSubsystem<SceneNavigationSubsystem>();
         _navRegistration  = _pSceneNavigation->registerAgent( this );
     }
 

@@ -15,7 +15,7 @@
 #include "Core/Time/WallClock.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -427,8 +427,8 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, ExternalSampleConfigReads )
 {
     ServerConfig       serverConfig;
     OnlineServerConfig onlineConfig;
-    SW_REQUIRE_TRUE( ConfigManager::readConfigFileInto( "Config/Server/Online/Playground.external.json", serverConfig ) == ConfigReadResult::Loaded );
-    SW_REQUIRE_TRUE( ConfigManager::readConfigFileInto( "Config/Server/Online/Playground.external.online.json", onlineConfig ) == ConfigReadResult::Loaded );
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFileInto( "Config/Server/Online/Playground.external.json", serverConfig ) == ConfigReadResult::Loaded );
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFileInto( "Config/Server/Online/Playground.external.online.json", onlineConfig ) == ConfigReadResult::Loaded );
     SW_REQUIRE_EQUAL( size_t( 1 ), serverConfig._listStore.size() );
     SW_EXPECT_EQUAL( string( "postgres" ), serverConfig._listStore[0]._driver );
     SW_REQUIRE_EQUAL( size_t( 1 ), serverConfig._listCache.size() );

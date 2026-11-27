@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    class UISystem;
+    class UISubsystem;
 
     /**
      * @class FriendListScreen
@@ -36,7 +36,7 @@ namespace sw
         ~FriendListScreen() override;
 
         /** @brief 문서 @p documentPath 로 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. 모델이 한 번도 묻지 않았으면(`Idle`) 목록을 묻습니다. */
-        [[nodiscard]] static UIScreenHandle open( UISystem& ui, string_view documentPath, FriendList& model );
+        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, FriendList& model );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         /** @brief 알림을 모델에 반영하고, 목록이 바뀌었으면 줄과 상태 글을 다시 만듭니다. */

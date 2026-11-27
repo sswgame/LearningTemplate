@@ -75,5 +75,5 @@ namespace sw
      * @details `Spring` 은 초 단위 시간(진행 × 길이)으로 스프링을 풀고, 끝(길이)의 값으로 나눠 1 에서 1 이 되게 한다. 감쇠비는 1 이상으로 제한해
      *          넘치지 않게 한다. `Custom` 의 키가 없으면 `Linear` 와 같다.
      */
-    SW_API float32 evaluateBlendWeight( const BlendCurveDef& spec, float32 normalizedTime );
+    SW_API float32 evaluateBlendWeight( const BlendCurveDef& curveDef, float32 normalizedTime );
 } // namespace sw

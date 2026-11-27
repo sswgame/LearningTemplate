@@ -29,7 +29,7 @@ namespace sw::editor
         const string&                            channel = compare.getHashChannel();
         StringBuilder<constant::buffer::kMax256> commandBuilder;
         commandBuilder.appendFormat( "state.hashline %#", kClientHistoryTicks );
-        if ( channel != StateHashHistory::kSceneChannelName )
+        if ( channel != StateHashHistorySubsystem::kSceneChannelName )
             commandBuilder.appendFormat( " %#", channel );
         const string command{ commandBuilder.view() };
         if ( processes.sendProcessCommand( processIndex, command ) == false )
@@ -72,7 +72,7 @@ namespace sw::editor
             }
             _arrPendingProcess[sourceIndex] = -1;
             string report;
-            StateHashHistory::writeReport( status._listStateHash, report );
+            StateHashHistorySubsystem::writeReport( status._listStateHash, report );
             if ( compare.loadFromReport( sourceIndex, status._label, report ) == false )
                 SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotTake", "Sync could not take %#'s history: %#", status._label, compare.getLastError() );
             else

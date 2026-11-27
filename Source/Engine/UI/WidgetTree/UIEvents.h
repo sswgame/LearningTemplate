@@ -68,7 +68,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief UI 액션 맵(`engine/input/ui.input.xml`)의 액션 이름입니다. `UISystem` 과 위젯(버튼, 슬라이더, 스크롤)이 같은 이름을 씁니다. */
+    /** @brief UI 액션 맵(`engine/input/ui.input.xml`)의 액션 이름입니다. `UISubsystem` 과 위젯(버튼, 슬라이더, 스크롤)이 같은 이름을 씁니다. */
     struct UIActionName
     {
         static constexpr utf8 kNavigateUp[]    = "UI.NavigateUp";

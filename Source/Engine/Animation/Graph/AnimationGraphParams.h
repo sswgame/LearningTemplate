@@ -84,7 +84,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _type{}; ///< 포즈 노드 종류 이름(`AnimationPoseNodeRegistry`)
+        hashed_string _type{}; ///< 포즈 노드 종류 이름(`AnimationPoseNodeRegistrySubsystem`)
         PROPERTY()
         hashed_string _weight{};
         PROPERTY( Name = "mirror_axis" )

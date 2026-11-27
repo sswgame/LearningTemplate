@@ -16,16 +16,16 @@
 namespace sw
 {
     /**
-     * @class RenderConvergenceStatusHolder
-     * @brief 주 렌더러의 마지막 정착 값(렌더 스레드가 쓰고 게임 스레드가 읽는다)을 엔진 범위에서 듭니다 — 엔진을 다시 세우면 새로 선다(`FrameFogVolumeStatus` 와 같은 모양).
+     * @class RenderConvergenceStatusSubsystem
+     * @brief 주 렌더러의 마지막 정착 값(렌더 스레드가 쓰고 게임 스레드가 읽는다)을 엔진 범위에서 듭니다 — 엔진을 다시 세우면 새로 선다(`FrameFogVolumeSubsystem` 와 같은 모양).
      * @details 렌더 정착 조건의 문턱(`ScenarioRun.json` 의 `_mapConditionThreshold`)도 여기 든다 — 게임 스레드가 시나리오 시작 때 쓰고(`configure*`) 조건이 읽는다. 읽기 전이면 없다(기본값이 없다).
      */
-    class RenderConvergenceStatusHolder final : public Subsystem
+    class RenderConvergenceStatusSubsystem final : public Subsystem
     {
     public:
         static constexpr const utf8* kSubsystemName = "RenderConvergenceStatus";
 
-        RenderConvergenceStatusHolder()
+        RenderConvergenceStatusSubsystem()
             : _stillFrameCount{ 0 }
             , _exposureErrorBits{ 0 }
             , _presentedFrameCount{ 0 }
@@ -111,7 +111,7 @@ namespace sw
         optional<float32> _maxExposureErrorEv; ///< 노출 조건의 문턱(`_mapConditionThreshold.RenderAutoExposure`)
         atomic<uint32>    _maxGIErrorBits;     ///< 실시간 GI 조건의 문턱(`_mapConditionThreshold.RenderRealtimeGI`)의 `float32` 비트. 싣지 않았으면 0
 
-        SW_SUBSYSTEM_SLOT( RenderConvergenceStatusHolder, Required );
+        SW_SUBSYSTEM_SLOT( RenderConvergenceStatusSubsystem, Required );
     };
 
     uint32 RenderConvergenceUtil::advanceStillFrames( uint32 previous, bool bTAAHistoryReset, bool bCameraStill, bool bObjectMotion )
@@ -165,53 +165,53 @@ namespace sw
 
     void RenderConvergenceSample::publish( const RenderConvergenceSample& sample )
     {
-        engine::getSubsystem<RenderConvergenceStatusHolder>().store( sample );
+        engine::getSubsystem<RenderConvergenceStatusSubsystem>().store( sample );
     }
 
     RenderConvergenceSample RenderConvergenceSample::readPublished()
     {
-        return engine::getSubsystem<RenderConvergenceStatusHolder>().load();
+        return engine::getSubsystem<RenderConvergenceStatusSubsystem>().load();
     }
 
     float32 RenderConvergenceSample::readMaxGIError()
     {
-        return engine::getSubsystem<RenderConvergenceStatusHolder>().getMaxGIError();
+        return engine::getSubsystem<RenderConvergenceStatusSubsystem>().getMaxGIError();
     }
 
     void RenderConvergenceSample::setMinStillFramesThreshold( uint32 minStillFrames )
     {
-        engine::getSubsystem<RenderConvergenceStatusHolder>().setMinStillFrames( minStillFrames );
+        engine::getSubsystem<RenderConvergenceStatusSubsystem>().setMinStillFrames( minStillFrames );
     }
 
     void RenderConvergenceSample::setMaxExposureErrorThreshold( float32 maxErrorEv )
     {
-        engine::getSubsystem<RenderConvergenceStatusHolder>().setMaxExposureErrorEv( maxErrorEv );
+        engine::getSubsystem<RenderConvergenceStatusSubsystem>().setMaxExposureErrorEv( maxErrorEv );
     }
 
     void RenderConvergenceSample::setMaxGIErrorThreshold( float32 maxError )
     {
-        engine::getSubsystem<RenderConvergenceStatusHolder>().setMaxGIError( maxError );
+        engine::getSubsystem<RenderConvergenceStatusSubsystem>().setMaxGIError( maxError );
     }
 
     optional<uint32> RenderConvergenceSample::getMinStillFramesThreshold()
     {
-        return engine::getSubsystem<RenderConvergenceStatusHolder>().getMinStillFrames();
+        return engine::getSubsystem<RenderConvergenceStatusSubsystem>().getMinStillFrames();
     }
 
     optional<float32> RenderConvergenceSample::getMaxExposureErrorThreshold()
     {
-        return engine::getSubsystem<RenderConvergenceStatusHolder>().getMaxExposureErrorEv();
+        return engine::getSubsystem<RenderConvergenceStatusSubsystem>().getMaxExposureErrorEv();
     }
 
     void RenderPresentCounter::addOne()
     {
-        engine::getSubsystem<RenderConvergenceStatusHolder>().addPresentedFrame();
+        engine::getSubsystem<RenderConvergenceStatusSubsystem>().addPresentedFrame();
     }
 
     uint64 RenderPresentCounter::read()
     {
-        return engine::getSubsystem<RenderConvergenceStatusHolder>().loadPresentedFrames();
+        return engine::getSubsystem<RenderConvergenceStatusSubsystem>().loadPresentedFrames();
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( RenderConvergenceStatusHolder, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RenderConvergenceStatusHolder ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( RenderConvergenceStatusSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RenderConvergenceStatusSubsystem ) );
 } // namespace sw

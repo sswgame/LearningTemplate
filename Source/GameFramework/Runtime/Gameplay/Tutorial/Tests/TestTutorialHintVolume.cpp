@@ -8,7 +8,7 @@
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/IPlayerNotificationSink.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -52,7 +52,7 @@ namespace
         /** @brief @p walkerX 는 활성자가 처음 놓이는 자리입니다. */
         explicit HintVolumeRig( float32 walkerX )
         {
-            const bool bSchemaLoaded = _scope.emplaceSubsystem<UserSettingsManager>().loadSchemaFromXMLText(
+            const bool bSchemaLoaded = _scope.emplaceSubsystem<UserSettingsSubsystem>().loadSchemaFromXMLText(
                 "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"gameplay\"/><Setting id=\"gameplay.showTutorials\" category=\"gameplay\" type=\"Bool\" default=\"true\"/></UserSettingsSchema>", "test" );
             SW_EXPECT_TRUE( bSchemaLoaded );
             _pVolumeObject = _manager.createGameObject( hashed_string( "HintVolume" ) );
@@ -163,7 +163,7 @@ SW_TEST_CASE( TutorialHintVolumeTest, SuppressedHintIsNotSpent )
     HintVolumeRig         rig( 50.0f );
     game::ScopedGameScope scopedScope( rig._scope );
     rig._pVolume->setOnce( true );
-    UserSettingsManager* const pSettings = rig._scope.find<UserSettingsManager>();
+    UserSettingsSubsystem* const pSettings = rig._scope.find<UserSettingsSubsystem>();
     SW_REQUIRE_NOT_NULL( pSettings );
     const hashed_string showTutorials( "gameplay.showTutorials" );
     SW_REQUIRE_TRUE( pSettings->setPendingValue( showTutorials, "false" ) == UserSettingSetResult::Accepted );

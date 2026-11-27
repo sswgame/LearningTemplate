@@ -61,7 +61,7 @@ namespace sw
         string _settings{};
 
         /**
-         * @brief `_settings` 를 키트의 설정 구조체 @p outSettings 로 읽습니다. 키트의 설정 읽기는 이 호출 하나입니다(`ConfigManager::readConfigJSON`).
+         * @brief `_settings` 를 키트의 설정 구조체 @p outSettings 로 읽습니다. 키트의 설정 읽기는 이 호출 하나입니다(`ConfigSubsystem::readConfigJSON`).
          * @details 모르는 키, 읽지 못한 값, 빠진 필수 칸(`PROPERTY( Required )`), 범위 밖 값은 키 이름과 함께 오류 로그를 남기고 대상이 키트 이름인 오류입니다. 설정을 적지 않은 키트는 빈 객체로 읽습니다.
          *          언리얼 `UDeveloperSettings` · Unity ScriptableObject 설정의 자리입니다(기억에 의존).
          */

@@ -6,8 +6,8 @@
  */
 #include "pch.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/UI/UISubsystem.h"
 
 #include "GameFramework/Client/Shop/ShopScreen.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h"
@@ -30,7 +30,7 @@ namespace sw
                     return false;
                 OnlineSession*        pSession = game::findSubsystem<OnlineSession>();
                 PlaygroundOnlineFlow* pFlow    = game::findSubsystem<PlaygroundOnlineFlow>();
-                UISystem*             pUI      = game::findSubsystem<UISystem>();
+                UISubsystem*          pUI      = game::findSubsystem<UISubsystem>();
                 if ( pSession == nullptr || pFlow == nullptr || pUI == nullptr )
                 {
                     outReply = "playground.online.shop: no Playground game instance with UI";

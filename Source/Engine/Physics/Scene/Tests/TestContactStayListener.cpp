@@ -10,14 +10,14 @@
 #include "Engine/Physics/Collision/PhysicsShape.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
     /** @brief 안을 보는 테스트 창구입니다(`friend`). */
     struct ScenePhysicsTestAccess
     {
-        static uint32 getContactStayListenerCount( const ScenePhysics& physics, uint64 objectID )
+        static uint32 getContactStayListenerCount( const ScenePhysicsSubsystem& physics, uint64 objectID )
         {
             const auto found = physics._mapStayListener.find( objectID );
             return found != physics._mapStayListener.end() ? static_cast<uint32>( found->second.size() ) : 0u;
@@ -62,7 +62,7 @@ namespace
         }
 
         /** @brief 이번 프레임 3D 이벤트 가운데 바디 @p body 가 낀 유지 수입니다. */
-        static uint32 countStay( const ScenePhysics& physics, PhysicsBodyHandle body )
+        static uint32 countStay( const ScenePhysicsSubsystem& physics, PhysicsBodyHandle body )
         {
             uint32 count = 0;
             for ( const PhysicsContactEvent3D& event : physics.getFrameEvents3D() )
@@ -94,8 +94,8 @@ SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
     SW_REQUIRE_NOT_NULL( pFloorB );
     SW_REQUIRE_NOT_NULL( pHeard );
     SW_REQUIRE_NOT_NULL( pQuiet );
-    ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
-    Subscription  stay    = physics.registerContactStayListener( *pHeard, ContactStayListener{ &Internal::countCollisionStay, nullptr } ); // 씬을 만들기 전에 올려도 씬이 받는다
+    ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
+    Subscription           stay    = physics.registerContactStayListener( *pHeard, ContactStayListener{ &Internal::countCollisionStay, nullptr } ); // 씬을 만들기 전에 올려도 씬이 받는다
     SW_EXPECT_EQUAL( 1u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, pHeard->getOwner()->getObjectID() ) );
     manager.beginPlay();
 
@@ -137,7 +137,7 @@ SW_TEST_CASE( ContactStayListenerTest, SleepingBodyKeepsContact )
     RigidBodyComponent* pCrate = Internal::addBox( manager, "Crate", float3{ 0.0f, 0.99f, 0.0f }, PhysicsBodyType::Dynamic );
     SW_REQUIRE_NOT_NULL( pFloor );
     SW_REQUIRE_NOT_NULL( pCrate );
-    const ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
+    const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     manager.beginPlay();
     uint32 begin = 0;
     uint32 end   = 0;

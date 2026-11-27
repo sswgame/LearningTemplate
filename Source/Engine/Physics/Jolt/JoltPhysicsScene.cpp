@@ -11,7 +11,7 @@
 #include "Engine/Physics/Jolt/JoltJobSystem.h"
 #include "Engine/Physics/Jolt/JoltUtil.h"
 #include "Engine/Physics/PhysicsDebugDraw.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Geometry/RayAABox.h>
@@ -364,7 +364,7 @@ namespace sw
         , _listCharacterMoveJob{}
         , _characterMoveDeltaTime{ 0.0f }
         , _characterMoveChunkCount{ 0 }
-        , _characterMoveStamp{ 0 }
+        , _characterMoveSequence{ 0 }
         , _vehicles{ _system }
         , _softBodies{ _system, _tempAllocator }
         , _shapes{}
@@ -2042,21 +2042,21 @@ namespace sw
     {
         // 결정(감사 S-8, 유니티 DOTS Character Controller 잡 · Jolt CharacterVirtual 병렬 갱신의 모양): 청크로 나눠 Jolt 이동(질의 · 제 상태만 쓴다)을 돌리고,
         // 바디 쓰기(미는 · 누르는 충격량)와 사본 옮기기는 모두 끝난 뒤 게임 스레드가 목록 차례로 한다. 캐릭터는 단계 앞 사본만 보므로 결과는 청크 수와 관계없다.
-        if ( ++_characterMoveStamp == 0 )
-            ++_characterMoveStamp;
+        if ( ++_characterMoveSequence == 0 )
+            ++_characterMoveSequence;
         _listCharacterMoveJob.clear();
         for ( const PhysicsCharacterMove3D& move : listMove )
         {
             CharacterRecord* pRecord = _characters.get( move._character.getSlot() );
             if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
                 continue;
-            if ( pRecord->_moveStamp == _characterMoveStamp )
+            if ( pRecord->_moveSequence == _characterMoveSequence )
             {
                 // 두 청크가 한 캐릭터를 함께 옮기면 경합이다 — 두 번째 칸은 버린다.
                 SW_LOG_ERROR_ID( "JoltPhysicsScene.MoveCharactersDuplicate", "moveCharacters: the same character is listed twice in one batch - the later entry is skipped" );
                 continue;
             }
-            pRecord->_moveStamp = _characterMoveStamp;
+            pRecord->_moveSequence = _characterMoveSequence;
             _listCharacterMoveJob.push_back( CharacterMoveJob{ pRecord, move._velocity } );
         }
         const uint32 count = static_cast<uint32>( _listCharacterMoveJob.size() );

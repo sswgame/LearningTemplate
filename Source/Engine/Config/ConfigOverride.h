@@ -4,7 +4,7 @@
  * @details 플랫폼 층
  *          호스트 엔진 설정의 플랫폼 덮어쓰기 층입니다 — `Config/Platform/<플랫폼>/EngineConfig.json` 이 `Config/Engine/EngineConfig.json` 위에 섭니다.
  *          언리얼의 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini` 가 `DefaultEngine.ini` 를 덮는다)과 같은 자리다. 덮어쓰기 파일은 바뀌는 키만 적는다
- *          (빈 객체도 된다). 없으면 덮어쓰기가 없다 — 선택 층이다. 합친 결과는 바탕 층과 같은 엄격 읽기(`ConfigManager::readConfigJSON`)를 지나므로
+ *          (빈 객체도 된다). 없으면 덮어쓰기가 없다 — 선택 층이다. 합친 결과는 바탕 층과 같은 엄격 읽기(`ConfigSubsystem::readConfigJSON`)를 지나므로
  *          덮어쓰기의 모르는 키 · 범위 밖 값도 오류다. 디스크 구성은 실행할 때 파일을, 정적 구성(배포 · 웹 · Android)은 configure 가 구운 글
  *          (`shipping_host::kEngineConfigPlatformOverrideJSON`)을 같은 합치기(`apply`) 하나로 덮는다.
  *          게임 프리셋은 팩 루트 한 칸뿐이라 이 층이 없다 — 게임의 쿠킹 규칙 층(`GameConfig::_cookRules`)과 같은 "바탕 뒤에 합친다" 모양이다.
@@ -15,7 +15,7 @@
  *          표는 단계 이름 → `RenderConfig` 덮어쓰기 객체이고, 단계는 `_render` 안쪽만 적는다 — 층이 `{ "_render": <단계> }` 로 감싸므로 다른 칸은 형식상 건드릴 수 없다.
  *          합치기는 플랫폼 층과 같은 `PlatformConfigOverride::apply` 하나이고, 합친 글은 엄격 읽기를 지나 단계의 모르는 키 · 범위 밖 값도 로드 오류다.
  *          단계 이름(low · medium · high · ultra)은 사용자 옵션 `graphics.renderQuality` · 품질 프리셋 이름과 같다 — 옵션이 `gv_renderQuality` 를 넣고
- *          (명령줄 `-gv_renderQuality=low` 가 이긴다) 바뀌면 `ConfigManager::applyRenderQuality` 가 제자리에서 다시 읽는다. 빈 이름이면 층이 없다(바탕 그대로).
+ *          (명령줄 `-gv_renderQuality=low` 가 이긴다) 바뀌면 `ConfigSubsystem::applyRenderQuality` 가 제자리에서 다시 읽는다. 빈 이름이면 층이 없다(바탕 그대로).
  */
 #pragma once
 #include "Core/Container/string.h"

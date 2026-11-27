@@ -269,7 +269,7 @@ namespace sw
         def._type                          = params._type;
         def._weightParameter               = params._weight;
         def._mirrorAxis                    = params._mirrorAxis;
-        const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistry>().findType( def._type );
+        const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
         if ( pType == nullptr )
         {
             SW_LOG_ERROR_ID( "AnimationGraphAsset.AnimationGraphNodeUnknown", "Animation graph node '%#' has an unknown pose_node type '%#'", inoutNode._name.c_str(), def._type.c_str() );
@@ -288,7 +288,7 @@ namespace sw
         }
 
         // 종류마다 요구하는 값은 그 종류의 계약이다(입력 수 · weight · 축 · 섹션 — 표가 정하고 어긴 까닭은 계약이 남긴다).
-        return AnimationPoseNodeRegistry::isSatisfiedBy( *pType, def, inoutNode._name );
+        return AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, def, inoutNode._name );
     }
 
     bool AnimationGraphAsset::parseRoot( const XMLNode& root, string_view sourceLabel )

@@ -24,7 +24,7 @@ namespace sw
     class IRHIDevice;
     class IRHIPassCommandList;
     class FrameRecorder;
-    class TaskManager;
+    class TaskSubsystem;
 
     /**
      * @enum RenderGraphResourceKind
@@ -564,13 +564,13 @@ namespace sw
         [[nodiscard]] bool execute( RenderGraphExecutionContext& context, IRHICommandList* pCmdList = nullptr );
 
         /**
-         * @brief TaskManager 워커 스레드로 렌더 패스 명령을 병렬로 기록하고 제출합니다.
+         * @brief TaskSubsystem 워커 스레드로 렌더 패스 명령을 병렬로 기록하고 제출합니다.
          * @param context 실행 중 자원 상태를 관리하는 임시 메모리 컨텍스트입니다.
          * @param taskManager 백그라운드 태스크 매니저입니다.
          * @param device RHI 디바이스입니다(커맨드 리스트 생성과 제출에 씁니다). 병렬 기록을 못 하는 디바이스면 모든 레벨을 리스트 하나에 이어 기록해 냅니다.
          * @return 실행에 성공하면 true 입니다.
          */
-        [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskManager& taskManager, IRHIDevice& device );
+        [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device );
 
         /**
          * @brief 패스 상태 @p listPassState(패스 번호 `addPass` 의 payload 마다 하나, 0 이 아니면 이번 실행에서 빠진다)의 실행 계획이 이미 있으면 고르고 true 입니다.
@@ -678,7 +678,7 @@ namespace sw
         /** @brief 레벨 하나의 배리어를 `_listLevelBarrier` 에, 기록할 패스를 병렬 스크래치의 엔트리 목록에 모읍니다. */
         void collectLevelPasses( RenderGraphExecutionContext& context, const vector<PlanPass>& listLevelPass );
         /** @brief 모은 레벨(패스 둘 이상)의 배리어를 첫 리스트 앞머리에 발행하고, 패스들을 병렬로 기록한 뒤 큐 순서대로 제출합니다. */
-        void recordAndSubmitParallelLevel( TaskManager& taskManager, IRHIDevice& device );
+        void recordAndSubmitParallelLevel( TaskSubsystem& taskManager, IRHIDevice& device );
 
     private:
         vector<RenderGraphNode> _listNode;

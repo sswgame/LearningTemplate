@@ -97,9 +97,9 @@ SW_TEST_CASE( BufferViewLayoutTest, ShaderMembersNameAndTypeTheColumns )
 
 SW_TEST_CASE( RenderDebuggerViewModelTest, FrameDebuggerStepsThroughRecordedDraws )
 {
-    RenderDebugRegistry     registry;
-    RenderDebuggerViewModel viewModel;
-    RenderDebuggerSources   sources{};
+    RenderDebugRegistrySubsystem registry;
+    RenderDebuggerViewModel      viewModel;
+    RenderDebuggerSources        sources{};
     sources._pRegistry = &registry;
     (void)viewModel.gather( sources );
 
@@ -141,9 +141,9 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, FrameDebuggerStepsThroughRecordedDraw
 
 SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabReadsTheSelectedBuffer )
 {
-    RenderDebugRegistry     registry;
-    RenderDebuggerViewModel viewModel;
-    RenderDebuggerSources   sources{};
+    RenderDebugRegistrySubsystem registry;
+    RenderDebuggerViewModel      viewModel;
+    RenderDebuggerSources        sources{};
     sources._pRegistry = &registry;
     (void)viewModel.gather( sources );
 

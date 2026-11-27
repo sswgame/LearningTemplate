@@ -52,7 +52,7 @@ namespace sw
     class ServiceStore;
     class LoginSecretVault;
     class RemoteConfig;
-    class TaskManager;
+    class TaskSubsystem;
 
     /** @brief 로그인 서비스의 작업 종류입니다. */
     enum class LoginOperation : uint8
@@ -109,7 +109,7 @@ namespace sw
          * @details 비밀번호 해시는 저장소 워커가 아니라 @p pTaskManager 위의 상한 있는 줄(`PasswordHashQueue`, `_maxConcurrentPasswordHashes` · `_maxQueuedPasswordHashes`)에서 돈다.
          *          작업 풀이 없거나 상한이 1 미만이면 오류입니다(기동 실패 — 저장소 워커로 대신하지 않는다).
          */
-        [[nodiscard]] expected<void> initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskManager& taskManager, const LoginLogicConfig& settings,
+        [[nodiscard]] expected<void> initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicConfig& settings,
                                                  const uint8 ( &arrTicketMasterKey )[LoginTicketAuthority::kMasterKeySize] );
         void                         shutdown();
 

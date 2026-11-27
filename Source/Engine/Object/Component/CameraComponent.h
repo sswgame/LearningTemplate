@@ -282,8 +282,8 @@ namespace sw
         PROPERTY( Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
         bool                _bOrthographic;
         SW_TRANSIENT uint64 _cutFrame;                                       ///< 마지막 `markCut` 의 씬 프레임 번호입니다(저장하지 않는다)
-        SW_TRANSIENT uint32 _cutStamp;                                       ///< `markCut` 을 부를 때마다 오르는 차례입니다(0 은 컷 없음)
-        SW_TRANSIENT EnumArray<CameraCutReader, uint32> _arrCutSeenStamp;    ///< 읽는 쪽마다 마지막으로 본 차례입니다
+        SW_TRANSIENT uint32 _cutSequence;                                    ///< `markCut` 을 부를 때마다 오르는 차례입니다(0 은 컷 없음)
+        SW_TRANSIENT EnumArray<CameraCutReader, uint32> _arrCutSeenSequence; ///< 읽는 쪽마다 마지막으로 본 차례입니다
         Subscription                                    _cameraRegistration; ///< 카메라 레지스트리 등록 구독입니다(`onRegister` 가 받고 `onUnregister` 가 놓는다)
     };
 } // namespace sw

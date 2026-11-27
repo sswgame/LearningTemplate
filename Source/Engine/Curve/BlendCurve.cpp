@@ -25,15 +25,15 @@ namespace sw
                 return 1.0f - decay;
             }
 
-            static float32 evaluateSpring( const BlendCurveDef& spec, float32 normalizedTime )
+            static float32 evaluateSpring( const BlendCurveDef& curveDef, float32 normalizedTime )
             {
-                const float32 angularFrequency = MathUtil::max( 0.01f, spec._springFrequency ) * MathUtil::kTwoPi;
-                const float32 dampingRatio     = MathUtil::max( 1.0f, spec._springDamping );
-                const float32 endPosition      = computeSpringPosition( spec._duration, angularFrequency, dampingRatio );
+                const float32 angularFrequency = MathUtil::max( 0.01f, curveDef._springFrequency ) * MathUtil::kTwoPi;
+                const float32 dampingRatio     = MathUtil::max( 1.0f, curveDef._springDamping );
+                const float32 endPosition      = computeSpringPosition( curveDef._duration, angularFrequency, dampingRatio );
                 if ( endPosition < MathUtil::kEpsilon )
                     return normalizedTime;
                 // 끝 값으로 나눠 1 에서 1 이 되게 한다. 스프링이 다 붙기 전에 블렌드가 끝나도 튀지 않는다.
-                return computeSpringPosition( normalizedTime * spec._duration, angularFrequency, dampingRatio ) / endPosition;
+                return computeSpringPosition( normalizedTime * curveDef._duration, angularFrequency, dampingRatio ) / endPosition;
             }
 
             static float32 evaluateCustom( const vector<BlendCurveKey>& listKey, float32 normalizedTime )
@@ -61,11 +61,11 @@ namespace sw
 
 namespace sw
 {
-    float32 evaluateBlendWeight( const BlendCurveDef& spec, float32 normalizedTime )
+    float32 evaluateBlendWeight( const BlendCurveDef& curveDef, float32 normalizedTime )
     {
         const float32 time     = MathUtil::saturate( normalizedTime );
-        const float32 exponent = MathUtil::max( 0.01f, spec._exponent );
-        switch ( spec._curve )
+        const float32 exponent = MathUtil::max( 0.01f, curveDef._exponent );
+        switch ( curveDef._curve )
         {
             case BlendCurve::Cut:
             {
@@ -106,11 +106,11 @@ namespace sw
             }
             case BlendCurve::Spring:
             {
-                return BlendCurveInternal::evaluateSpring( spec, time );
+                return BlendCurveInternal::evaluateSpring( curveDef, time );
             }
             case BlendCurve::Custom:
             {
-                return BlendCurveInternal::evaluateCustom( spec._listCustomKey, time );
+                return BlendCurveInternal::evaluateCustom( curveDef._listCustomKey, time );
             }
         }
         return time;

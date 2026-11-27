@@ -76,7 +76,7 @@ namespace sw
         void dumpFrameHistory( const utf8* pReason, uint64 tickCount );
 
     private:
-        const ServerConfig*               _pServerConfig; ///< ConfigManager 가 소유한다
+        const ServerConfig*               _pServerConfig; ///< ConfigSubsystem 가 소유한다
         unique_ptr<MetricRegistry>        _metricRegistry;
         unique_ptr<ServiceHealthRegistry> _healthRegistry;
         unique_ptr<IStreamTransport>      _opsTransport; ///< 운영 HTTP 의 스트림 전송(엔드포인트가 빌려 쓰므로 엔드포인트를 종료한 뒤 지운다).

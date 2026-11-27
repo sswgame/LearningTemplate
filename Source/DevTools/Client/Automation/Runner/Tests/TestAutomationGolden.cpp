@@ -7,7 +7,7 @@
 #include "DevTools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 using namespace sw;
@@ -119,7 +119,7 @@ SW_TEST_CASE( AutomationGoldenTest, RecordMissingWritesOnlyMissing )
 /** @brief [AutomationGoldenTest] 정책은 칸 일곱이 모두 있어야 하고 범위 안이어야 한다 — 기본값으로 떨어지지 않는다 */
 SW_TEST_CASE( AutomationGoldenTest, PolicyNeedsEveryField )
 {
-    const expected<AutomationGoldenPolicy> policy = ConfigManager::parseConfig<AutomationGoldenPolicy>( Util::kPolicyText, "test" );
+    const expected<AutomationGoldenPolicy> policy = ConfigSubsystem::parseConfig<AutomationGoldenPolicy>( Util::kPolicyText, "test" );
     SW_REQUIRE_TRUE( policy.has_value() );
     SW_EXPECT_EQUAL( 96u, policy->_measure._deepMinDistance );
     SW_EXPECT_EQUAL( 16u, policy->_limits._maxDeepRegionPixels );
@@ -129,18 +129,18 @@ SW_TEST_CASE( AutomationGoldenTest, PolicyNeedsEveryField )
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" ); // 빠진 칸은 초기값 0 으로 남아 범위 검사에도 걸린다
     SW_EXPECT_LOG( "Serialization.OrphanValue" );     // 안의 칸을 읽지 못하면 `_measure` 자체도 모르는 키로 알린다
-    SW_EXPECT_FALSE( ConfigManager::parseConfig<AutomationGoldenPolicy>( R"({ "_measure": { "_differingMinDistance": 12 } })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<AutomationGoldenPolicy>( R"({ "_measure": { "_differingMinDistance": 12 } })", "test" ).has_value() );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_FALSE( ConfigManager::parseConfig<AutomationGoldenPolicy>( R"({ "_nearLimitRato": 0.5 })", "test" ).has_value() ); // 오타가 조용히 지나가지 않는다
+    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<AutomationGoldenPolicy>( R"({ "_nearLimitRato": 0.5 })", "test" ).has_value() ); // 오타가 조용히 지나가지 않는다
     const string outOfRange =
         R"({ "_measure": { "_differingMinDistance": 12, "_deepMinDistance": 8 }, "_limits": { "_maxDifferingFraction": 0.01, "_maxMeanDistance": 0.005, "_maxDeepRegionPixels": 16 }, "_nearLimitRatio": 0.5, "_advanceDrawnFrames": 16 })";
-    SW_EXPECT_FALSE( ConfigManager::parseConfig<AutomationGoldenPolicy>( outOfRange, "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<AutomationGoldenPolicy>( outOfRange, "test" ).has_value() );
 }
 
 /** @brief [AutomationGoldenTest] 저장소의 정책 파일이 읽힌다(시나리오의 이미지 단언이 모두 이것을 읽는다) */
 SW_TEST_CASE( AutomationGoldenTest, ProjectPolicyLoads )
 {
-    const expected<AutomationGoldenPolicy> policy = ConfigManager::readConfig( AutomationGoldenPolicy::kConfigFile );
+    const expected<AutomationGoldenPolicy> policy = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile );
     SW_EXPECT_TRUE_MSG( policy.has_value(), policy.has_value() ? "" : string( policy.error().message() ).c_str() );
 }
 

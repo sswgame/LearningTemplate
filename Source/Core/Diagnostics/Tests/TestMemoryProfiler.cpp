@@ -424,7 +424,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowTagTotalsIgnoreFreesOfOlderBlocks )
 
     void* const            pOld     = reinterpret_cast<void*>( 0x6000 );
     const AllocationRecord oldBlock = profiler.recordAllocation( pOld, 100, MemoryTag::Scene ); // 창 밖에서 태어난 블록
-    SW_EXPECT_EQUAL( 0u, oldBlock._windowStamp );
+    SW_EXPECT_EQUAL( 0u, oldBlock._windowRound );
 
     profiler.getLeakWindow().open( LeakWindowDetail::TagTotals );
     SW_EXPECT_TRUE( profiler.getLeakWindow().isOpen() );
@@ -437,7 +437,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowTagTotalsIgnoreFreesOfOlderBlocks )
     const AllocationRecord largeBlock = profiler.recordAllocation( pLarge, 640, MemoryTag::Script );
     const AllocationRecord sceneBlock = profiler.recordAllocation( pNewScene, 50, MemoryTag::Scene );
     const AllocationRecord tempBlock  = profiler.recordAllocation( pTemporary, 32, MemoryTag::UI );
-    SW_EXPECT_TRUE( smallBlock._windowStamp != 0 );
+    SW_EXPECT_TRUE( smallBlock._windowRound != 0 );
     profiler.recordFree( pTemporary, 32, MemoryTag::UI, tempBlock ); // 창 안에서 태어나 창 안에서 풀린 블록은 남지 않는다
     profiler.recordFree( pOld, 100, MemoryTag::Scene, oldBlock );    // 창 밖에서 태어난 블록의 해제는 창의 값을 줄이지 않는다
 
@@ -492,7 +492,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowFullStacksGroupByStackAndRound )
     void* const            pTemporary   = reinterpret_cast<void*>( 0xE000 );
     const AllocationRecord secondBlock  = profiler.recordAllocation( pSecondRound, 256, MemoryTag::Scene );
     const AllocationRecord tempBlock    = profiler.recordAllocation( pTemporary, 64, MemoryTag::Scene );
-    SW_EXPECT_TRUE( secondBlock._windowStamp != firstBlock._windowStamp ); // 회차마다 스탬프가 다르다
+    SW_EXPECT_TRUE( secondBlock._windowRound != firstBlock._windowRound ); // 회차마다 스탬프가 다르다
     profiler.recordFree( pTemporary, 64, MemoryTag::Scene, tempBlock );
     profiler.recordFree( pOld, 100, MemoryTag::Scene, oldBlock ); // 창 밖 블록의 해제는 상쇄하지 않는다
 

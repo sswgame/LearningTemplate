@@ -9,7 +9,7 @@
 #include "Core/Serialization/ByteStream.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Asset/EditorContentScan.h"
@@ -415,7 +415,7 @@ namespace sw::editor
         insertEntry( inoutData, displayPath, fileStat, makeContent( nullptr, bMeta ? &text : nullptr ) );
     }
 
-    void EditorAssetIndex::scan( const AbsolutePath& resourceRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskManager* pTaskManager, const StopToken& stopToken, AssetScanCache* pCache )
+    void EditorAssetIndex::scan( const AbsolutePath& resourceRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskSubsystem* pTaskManager, const StopToken& stopToken, AssetScanCache* pCache )
     {
         using Internal = EditorAssetIndexInternal;
         const Stopwatch stopwatch;
@@ -656,7 +656,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    void EditorAssetIndexScanJob::request( const AbsolutePath& resourceRoot, TaskManager* pTaskManager )
+    void EditorAssetIndexScanJob::request( const AbsolutePath& resourceRoot, TaskSubsystem* pTaskManager )
     {
         const uint32 generation = beginRequest( resourceRoot );
         submitJob( "EditorAssetIndexScan", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorAssetIndexScanJob::runJob ), MakeTaskArgs( _pState, generation, pTaskManager ) );
@@ -666,7 +666,7 @@ namespace sw::editor
     {
         const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
         const uint32            generation = args.get<uint32>( 1 );
-        TaskManager* const      pTasks     = args.get<TaskManager*>( 2 );
+        TaskSubsystem* const    pTasks     = args.get<TaskSubsystem*>( 2 );
 
         AbsolutePath resourceRoot;
         if ( readInput( pState, generation, resourceRoot ) == false )

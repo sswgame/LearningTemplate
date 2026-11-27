@@ -18,7 +18,7 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"
@@ -94,7 +94,7 @@ namespace sw
 namespace sw
 {
     // 샘플 하나는 가장 길 때 `<20자리 틱>:<16자리 해시>,` = 38 바이트다.
-    static_assert( 38u * StateHashHistory::kMaxReportLineSamples + 32u <= DebugReplyLine::kMaxBytes, "kMaxReportLineSamples 가 한 줄 상한 안에 들어야 한다" );
+    static_assert( 38u * StateHashHistorySubsystem::kMaxReportLineSamples + 32u <= DebugReplyLine::kMaxBytes, "kMaxReportLineSamples 가 한 줄 상한 안에 들어야 한다" );
 
     uint64 SceneObjectHash::compute( SceneIterationKey key, const GameObjectManager& manager )
     {
@@ -310,7 +310,7 @@ namespace sw
         return outListName.empty() == false;
     }
 
-    void StateHashHistory::recordActiveScene( uint64 tick )
+    void StateHashHistorySubsystem::recordActiveScene( uint64 tick )
     {
         if ( isRecording() == false || engine::areEngineSubsystemsBound() == false )
             return;
@@ -324,7 +324,7 @@ namespace sw
         recordChannels( tick );
     }
 
-    void StateHashHistory::recordChannels( uint64 hostTick )
+    void StateHashHistorySubsystem::recordChannels( uint64 hostTick )
     {
         if ( isRecording() == false )
             return;
@@ -341,7 +341,7 @@ namespace sw
         }
     }
 
-    void StateHashHistory::Ring::reset( uint32 capacity )
+    void StateHashHistorySubsystem::Ring::reset( uint32 capacity )
     {
         _listSample.clear();
         _head = 0;
@@ -349,7 +349,7 @@ namespace sw
             _listSample.reserve( capacity );
     }
 
-    void StateHashHistory::Ring::record( uint32 capacity, const StateHashSample& sample )
+    void StateHashHistorySubsystem::Ring::record( uint32 capacity, const StateHashSample& sample )
     {
         if ( capacity == 0 )
             return;
@@ -362,7 +362,7 @@ namespace sw
         _head              = ( _head + 1 ) % capacity;
     }
 
-    bool StateHashHistory::Ring::tryGetLatest( uint32 capacity, StateHashSample& outSample ) const
+    bool StateHashHistorySubsystem::Ring::tryGetLatest( uint32 capacity, StateHashSample& outSample ) const
     {
         if ( _listSample.empty() )
             return false;
@@ -371,7 +371,7 @@ namespace sw
         return true;
     }
 
-    void StateHashHistory::Ring::collect( uint32 capacity, uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const
+    void StateHashHistorySubsystem::Ring::collect( uint32 capacity, uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const
     {
         outListSample.clear();
         const size_t size  = _listSample.size();
@@ -384,19 +384,19 @@ namespace sw
         }
     }
 
-    void StateHashHistory::resetGameInstanceState( GameInstanceBoundary boundary )
+    void StateHashHistorySubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
     {
         if ( boundary == GameInstanceBoundary::Starting )
             setCapacity( _capacity ); // 줄을 비운다 — 기록은 게임이 끝난 뒤에 읽는다
     }
 
-    const utf8* StateHashHistory::findGameInstanceState() const
+    const utf8* StateHashHistorySubsystem::findGameInstanceState() const
     {
         StateHashSample latest{};
         return tryGetLatest( latest ) ? "state hash samples" : nullptr;
     }
 
-    void StateHashHistory::setCapacity( uint32 capacity )
+    void StateHashHistorySubsystem::setCapacity( uint32 capacity )
     {
         _capacity = capacity;
         _scene.reset( capacity );
@@ -406,22 +406,22 @@ namespace sw
         }
     }
 
-    void StateHashHistory::record( uint64 tick, uint64 hash )
+    void StateHashHistorySubsystem::record( uint64 tick, uint64 hash )
     {
         _scene.record( _capacity, StateHashSample{ tick, hash } );
     }
 
-    bool StateHashHistory::tryGetLatest( StateHashSample& outSample ) const
+    bool StateHashHistorySubsystem::tryGetLatest( StateHashSample& outSample ) const
     {
         return _scene.tryGetLatest( _capacity, outSample );
     }
 
-    void StateHashHistory::collect( uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const
+    void StateHashHistorySubsystem::collect( uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const
     {
         _scene.collect( _capacity, fromTick, count, outListSample );
     }
 
-    bool StateHashHistory::isValidChannelName( string_view name )
+    bool StateHashHistorySubsystem::isValidChannelName( string_view name )
     {
         constexpr size_t kMaxNameLength = 32;
         if ( name.empty() || name.size() > kMaxNameLength || name == kSceneChannelName )
@@ -435,7 +435,7 @@ namespace sw
         return true;
     }
 
-    const StateHashHistory::Channel* StateHashHistory::findChannel( string_view name ) const
+    const StateHashHistorySubsystem::Channel* StateHashHistorySubsystem::findChannel( string_view name ) const
     {
         for ( const Channel& channel : _listChannel )
         {
@@ -445,11 +445,11 @@ namespace sw
         return nullptr;
     }
 
-    Subscription StateHashHistory::registerChannel( string_view name, const IStateHashProvider* pProvider )
+    Subscription StateHashHistorySubsystem::registerChannel( string_view name, const IStateHashProvider* pProvider )
     {
         if ( pProvider == nullptr || isValidChannelName( name ) == false )
         {
-            SW_LOG_ERROR_ID( "State.ChannelInvalid", "StateHashHistory: channel '%#' not registered - the name must be [a-z0-9_.-] (1-32, not 'scene') and the provider must exist", name );
+            SW_LOG_ERROR_ID( "State.ChannelInvalid", "StateHashHistorySubsystem: channel '%#' not registered - the name must be [a-z0-9_.-] (1-32, not 'scene') and the provider must exist", name );
             return Subscription{};
         }
         Channel* pChannel = nullptr;
@@ -459,14 +459,14 @@ namespace sw
         }
         if ( pChannel != nullptr && pChannel->_pProvider != nullptr )
         {
-            SW_LOG_ERROR_ID( "State.ChannelTaken", "StateHashHistory: channel '%#' is already provided by another owner - not registered", name );
+            SW_LOG_ERROR_ID( "State.ChannelTaken", "StateHashHistorySubsystem: channel '%#' is already provided by another owner - not registered", name );
             return Subscription{};
         }
         if ( pChannel == nullptr )
         {
             if ( _listChannel.size() >= kMaxChannels )
             {
-                SW_LOG_ERROR_ID( "State.ChannelLimit", "StateHashHistory: more than %# channels - '%#' not registered", static_cast<int32>( kMaxChannels ), name );
+                SW_LOG_ERROR_ID( "State.ChannelLimit", "StateHashHistorySubsystem: more than %# channels - '%#' not registered", static_cast<int32>( kMaxChannels ), name );
                 return Subscription{};
             }
             Channel& added = _listChannel.emplace_back();
@@ -478,7 +478,7 @@ namespace sw
         return _subscriptions.issue( pProvider );
     }
 
-    void StateHashHistory::releaseProvider( const IStateHashProvider* pProvider )
+    void StateHashHistorySubsystem::releaseProvider( const IStateHashProvider* pProvider )
     {
         for ( Channel& channel : _listChannel )
         {
@@ -486,7 +486,7 @@ namespace sw
         }
     }
 
-    void StateHashHistory::collectChannelNames( vector<string>& outListName ) const
+    void StateHashHistorySubsystem::collectChannelNames( vector<string>& outListName ) const
     {
         outListName.clear();
         for ( const Channel& channel : _listChannel )
@@ -495,12 +495,12 @@ namespace sw
         }
     }
 
-    bool StateHashHistory::hasChannel( string_view name ) const
+    bool StateHashHistorySubsystem::hasChannel( string_view name ) const
     {
         return name == kSceneChannelName || findChannel( name ) != nullptr;
     }
 
-    bool StateHashHistory::tryGetLatestChannel( string_view name, StateHashSample& outSample ) const
+    bool StateHashHistorySubsystem::tryGetLatestChannel( string_view name, StateHashSample& outSample ) const
     {
         if ( name == kSceneChannelName )
             return tryGetLatest( outSample );
@@ -508,7 +508,7 @@ namespace sw
         return pChannel != nullptr && pChannel->_ring.tryGetLatest( _capacity, outSample );
     }
 
-    void StateHashHistory::collectChannel( string_view name, uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const
+    void StateHashHistorySubsystem::collectChannel( string_view name, uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const
     {
         outListSample.clear();
         if ( name == kSceneChannelName )
@@ -521,7 +521,7 @@ namespace sw
             pChannel->_ring.collect( _capacity, fromTick, count, outListSample );
     }
 
-    void StateHashHistory::writeReport( const vector<StateHashSample>& listSample, string& outText )
+    void StateHashHistorySubsystem::writeReport( const vector<StateHashSample>& listSample, string& outText )
     {
         for ( const StateHashSample& sample : listSample )
         {
@@ -534,7 +534,7 @@ namespace sw
         }
     }
 
-    bool StateHashHistory::writeReportLine( const vector<StateHashSample>& listSample, string& outText )
+    bool StateHashHistorySubsystem::writeReportLine( const vector<StateHashSample>& listSample, string& outText )
     {
         outText = kReportLinePrefix;
         outText += ' ';
@@ -556,7 +556,7 @@ namespace sw
         outText += block;
         if ( DebugReplyLine::canFit( outText.size() ) == false )
         {
-            SW_LOG_ERROR_ID( "State.ReportLineTooLong", "StateHashHistory: the hash line is %# bytes for %# samples, over the %# byte line limit - not written", outText.size(), listSample.size(),
+            SW_LOG_ERROR_ID( "State.ReportLineTooLong", "StateHashHistorySubsystem: the hash line is %# bytes for %# samples, over the %# byte line limit - not written", outText.size(), listSample.size(),
                              DebugReplyLine::kMaxBytes );
             outText.clear();
             return false;
@@ -564,7 +564,7 @@ namespace sw
         return true;
     }
 
-    bool StateHashHistory::tryParseReportLine( string_view line, vector<StateHashSample>& outListSample )
+    bool StateHashHistorySubsystem::tryParseReportLine( string_view line, vector<StateHashSample>& outListSample )
     {
         const size_t prefixAt = line.find( kReportLinePrefix );
         if ( prefixAt == string_view::npos )
@@ -592,7 +592,7 @@ namespace sw
         return true;
     }
 
-    bool StateHashHistory::parseReport( string_view text, vector<StateHashSample>& outListSample )
+    bool StateHashHistorySubsystem::parseReport( string_view text, vector<StateHashSample>& outListSample )
     {
         outListSample.clear();
         size_t lineStart = 0;
@@ -620,7 +620,7 @@ namespace sw
         return true;
     }
 
-    bool StateHashHistory::findFirstDivergence( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight, uint64& outTick )
+    bool StateHashHistorySubsystem::findFirstDivergence( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight, uint64& outTick )
     {
         bool bFound = false;
         for ( const StateHashSample& left : listLeft )
@@ -643,5 +643,5 @@ namespace sw
 namespace sw
 {
     // 게임 모듈에도 보인다 — 키트가 이름 붙은 해시 줄을 단다(`DestructionNetSessionComponent` 의 `destruction` 줄, 언리얼 게임 코드도 네트워크 예측 · 리플레이 디버그 해시를 직접 남긴다).
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( StateHashHistory, GameVisible, GameInstance, Shared, (), SW_ENGINE_DEFAULT_FACTORY( StateHashHistory ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( StateHashHistorySubsystem, GameVisible, GameInstance, Shared, (), SW_ENGINE_DEFAULT_FACTORY( StateHashHistorySubsystem ) );
 } // namespace sw

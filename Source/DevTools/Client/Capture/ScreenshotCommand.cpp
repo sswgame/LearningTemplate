@@ -3,7 +3,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
 #include "Engine/Renderer/RenderThread.h"
 
@@ -22,7 +22,7 @@ namespace sw
                 AbsolutePath path;
                 if ( listArgument.empty() )
                     path = ScreenshotLocalTime::makeDefaultPathNow();
-                else if ( DevCommandRegistry::readDiskPathArgument( listArgument[0], path, outReply ) == false )
+                else if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
                     return true;
                 if ( path.empty() )
                 {

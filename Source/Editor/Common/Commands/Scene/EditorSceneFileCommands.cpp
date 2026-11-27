@@ -24,7 +24,7 @@
 #include "Editor/Common/Workspace/View/EditorFrameStep.h"
 
 #include "Engine/Config/GameConfig.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineDefines.h"
 #include "Engine/Localization/LocText.h"
@@ -321,7 +321,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistry`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
+    // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     namespace
     {
         struct EditorSceneFileConsoleInternal
@@ -329,7 +329,7 @@ namespace sw::editor
             static bool runSaveSceneAs( const vector<string>& listArgument, string& outReply )
             {
                 AbsolutePath absolutePath;
-                if ( listArgument.size() != 1 || DevCommandRegistry::readDiskPathArgument( listArgument[0], absolutePath, outReply ) == false )
+                if ( listArgument.size() != 1 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], absolutePath, outReply ) == false )
                     return false;
                 if ( EditorSceneFileCommands::saveActiveSceneAs( absolutePath ) == false )
                 {

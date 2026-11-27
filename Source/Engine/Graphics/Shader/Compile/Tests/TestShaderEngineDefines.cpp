@@ -5,7 +5,7 @@
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
 // 셰이더가 읽는 렌더 정책 값(RN-16) — 설정 파일(EngineConfig `_render`)이 정본이고, 엔진이 모든 컴파일에 넣는 define 한 경로로만 셰이더에 간다.
@@ -93,7 +93,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, ProbeVisibilityComesFromEngineConfig )
 
 /**
  * @brief [ShaderEngineDefinesTest] 엔진 설정 사본을 싣지 않은 요청은 컴파일하지 않고 진다 — 컴파일 워커가 설정을 직접 읽어 채우지 않는다
- * @details 설정 다시 읽기는 제자리 덮기이고 그 울타리는 렌더 스레드만 기다린다. 요청을 만드는 쪽(`ShaderCache` · 쿠킹 시작)이 사본을 싣는다.
+ * @details 설정 다시 읽기는 제자리 덮기이고 그 울타리는 렌더 스레드만 기다린다. 요청을 만드는 쪽(`ShaderCacheSubsystem` · 쿠킹 시작)이 사본을 싣는다.
  */
 SW_TEST_CASE( ShaderEngineDefinesTest, CompileWithoutEnginePolicyFails )
 {
@@ -139,10 +139,10 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LiveCodegenComesFromTheCarriedFlag )
     ShaderCompileDesc desc{};
     desc._entryPoint = "PSMain";
     desc._stage      = ShaderStage::Pixel;
-    SW_EXPECT_EQUAL( static_cast<uint8>( SW_FALSE ), ShaderCache::makeLiveCompileDesc( desc, false )._bDebugCodegen );
-    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), ShaderCache::makeLiveCompileDesc( desc, true )._bDebugCodegen );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_FALSE ), ShaderCacheSubsystem::makeLiveCompileDesc( desc, false )._bDebugCodegen );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), ShaderCacheSubsystem::makeLiveCompileDesc( desc, true )._bDebugCodegen );
     desc._bDebugCodegen = SW_TRUE;
-    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), ShaderCache::makeLiveCompileDesc( desc, false )._bDebugCodegen );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), ShaderCacheSubsystem::makeLiveCompileDesc( desc, false )._bDebugCodegen );
 }
 
 /**

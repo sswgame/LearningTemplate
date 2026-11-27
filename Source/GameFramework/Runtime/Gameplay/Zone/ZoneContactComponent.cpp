@@ -19,7 +19,7 @@
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -43,7 +43,7 @@ namespace sw
             {
                 if ( material.empty() == false )
                     return material;
-                const PhysicsSettings* pSettings = manager.getSubsystem<sw::ScenePhysics>().findSettings();
+                const PhysicsSettings* pSettings = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findSettings();
                 return pSettings != nullptr && pSettings->_listMaterial.empty() == false ? pSettings->_listMaterial.front()._name : hashed_string{};
             }
         };
@@ -64,7 +64,7 @@ namespace sw
         Component::onRegister( manager );
         ZoneOccupantIndex::addLayerReader( manager ); // 표면 지역의 근처 역할이 물리 층을 질의한다(`ZoneTracker::resolveRoleTargets`)
         (void)ZoneSystem::getOrCreate( manager );
-        _staySubscription      = manager.getSubsystem<ScenePhysics>().registerContactStayListener( *this, ContactStayListener{ &ZoneContactComponent::receiveCollisionStay, nullptr } );
+        _staySubscription      = manager.getSubsystem<ScenePhysicsSubsystem>().registerContactStayListener( *this, ContactStayListener{ &ZoneContactComponent::receiveCollisionStay, nullptr } );
         _collisionSubscription = GameObjectEvents::listen<&ZoneContactComponent::recordCollision>( *this, &GameObjectEvents::_collisionBegin );
     }
 

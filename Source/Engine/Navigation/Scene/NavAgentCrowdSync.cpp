@@ -11,7 +11,7 @@
 #include "Engine/Navigation/NavMeshSettings.h"
 #include "Engine/Navigation/Scene/NavMeshRuntime.h"
 #include "Engine/Navigation/Scene/NavStreamRoute.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -53,7 +53,7 @@ namespace sw
         if ( agent._crowdAgentID == NavigationConstant::kInvalidAgentID )
         {
             if ( agent._driveMode == NavAgentDriveMode::CharacterController && pController == nullptr )
-                SW_LOG_WARNING_ID( "SceneNavigation.NavMeshAgentDrivesCharacter", "NavMesh agent '%#' drives a character controller but the object has none - it does not move", pOwner->getName().c_str() );
+                SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavMeshAgentDrivesCharacter", "NavMesh agent '%#' drives a character controller but the object has none - it does not move", pOwner->getName().c_str() );
             NavCrowdAgentParams    params = agent.makeCrowdParams();
             const NavAgentTypeDef& type   = runtime._pNavMesh->getAgentType();
             if ( params._radius <= 0.0f )
@@ -66,7 +66,7 @@ namespace sw
             agent._crowdAgentID = crowd.addAgent( origin.toAbsolute( currentPosition ), params );
             if ( agent._crowdAgentID == NavigationConstant::kInvalidAgentID )
             {
-                SW_LOG_WARNING_ID( "SceneNavigation.NavmeshCrowdFullAgents", "Navmesh '%#' crowd is full (%# agents) - '%#' does not move", runtime._agentType.c_str(), crowd.getMaxAgentCount(),
+                SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshCrowdFullAgents", "Navmesh '%#' crowd is full (%# agents) - '%#' does not move", runtime._agentType.c_str(), crowd.getMaxAgentCount(),
                                    pOwner->getName().c_str() );
                 agent._moveStatus = NavMoveStatus::Failed;
                 return;

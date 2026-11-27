@@ -395,7 +395,7 @@ SW_TEST_CASE( VulkanAPIVersionTest, DeviceBelowTheShaderTargetIsRejected )
 SW_TEST_CASE( RHIPipelineCacheFileTest, FileIsPerDeviceAndDriver )
 {
     const string hardware = RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", 0x10DEu, 0x2684u, 0x8A3C0000u );
-    SW_EXPECT_TRUE( hardware == "ShaderCache/vk_pipeline_cache_000010de_00002684_000000008a3c0000.bin" );
+    SW_EXPECT_TRUE( hardware == "ShaderCacheSubsystem/vk_pipeline_cache_000010de_00002684_000000008a3c0000.bin" );
     SW_EXPECT_FALSE( hardware == RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", 0x10005u, 0u, 1u ) );              // software(lavapipe)
     SW_EXPECT_FALSE( hardware == RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", 0x10DEu, 0x2684u, 0x8A3C0001u ) ); // 드라이버 갱신
 }

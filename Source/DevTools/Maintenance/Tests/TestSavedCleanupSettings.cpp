@@ -7,7 +7,7 @@
 
 #include "DevTools/Maintenance/SavedCleanupSubsystem.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 
 using namespace sw;
@@ -25,7 +25,7 @@ namespace sw
 SW_TEST_CASE( SavedCleanupSettingsTest, ProjectFileReadsAndRoundTrips )
 {
     using Settings                  = SavedCleanupTestAccess::Settings;
-    const expected<Settings> loaded = ConfigManager::readConfig( Settings::kConfigFile );
+    const expected<Settings> loaded = ConfigSubsystem::readConfig( Settings::kConfigFile );
     SW_REQUIRE_TRUE( loaded.has_value() );
     const Settings& settings = *loaded;
     SW_EXPECT_TRUE( settings._minAgeSeconds > 0 );
@@ -47,5 +47,5 @@ SW_TEST_CASE( SavedCleanupSettingsTest, MissingRequiredFieldFails )
 {
     using Settings = SavedCleanupTestAccess::Settings;
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    SW_EXPECT_FALSE( ConfigManager::parseConfig<Settings>( R"({ "_minAgeSeconds": 1, "_trashFolder": ".Trash", "_listRule": [ { "_folder": "Logs", "_keepCount": 3, "_bPerChild": false } ] })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<Settings>( R"({ "_minAgeSeconds": 1, "_trashFolder": ".Trash", "_listRule": [ { "_folder": "Logs", "_keepCount": 3, "_bPerChild": false } ] })", "test" ).has_value() );
 }

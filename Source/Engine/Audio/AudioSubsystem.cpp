@@ -12,7 +12,7 @@
 #include "Core/String/NamedValue.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Audio/AudioEngine.h"
@@ -22,7 +22,7 @@
 #include "Engine/Audio/AudioRenderListener.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
@@ -30,7 +30,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Scene/SceneManager.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {
@@ -638,13 +638,13 @@ namespace sw
     span<const utf8* const> AudioSubsystem::getSubsystemDependencies() const
     {
         // 다시 열기 간격을 엔진 설정에서 읽고, 믹서 그래프를 에셋으로 읽는다(팩 매니저 — 에셋 매니저가 마운트한 뒤라야 한다).
-        static constexpr const utf8* kArrDependency[] = { TaskManager::kSubsystemName, ConfigManager::kSubsystemName, AssetManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { TaskSubsystem::kSubsystemName, ConfigSubsystem::kSubsystemName, AssetManager::kSubsystemName };
         return kArrDependency;
     }
 
     span<const utf8* const> AudioSubsystem::getSubsystemDependents() const
     {
-        static constexpr const utf8* kArrDependent[] = { SceneManager::kSubsystemName, UserSettingsManager::kSubsystemName };
+        static constexpr const utf8* kArrDependent[] = { SceneManager::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
         return kArrDependent;
     }
 

@@ -29,7 +29,7 @@ namespace sw
     class GPUUploadQueue;
     class IRHIDevice;
     class Scene;
-    class UISystem;
+    class UISubsystem;
 
     /** @brief 씬 패킷 하나가 보는 시점과 출력입니다(미리보기 · 화면 밖 캡처 — `RenderPacketSceneCollector::fillSceneView`). */
     struct RenderSceneViewDesc
@@ -116,7 +116,7 @@ namespace sw
          * @brief 패킷의 GPU 투영 마커(`CanvasFrameData::_listMarker`) 중 활성 씬의 메시에 붙은 것에 GPUScene 인스턴스 칸을 풉니다(스냅샷 · 캔버스를 채운 뒤).
          * @details 마커가 속한 관리자가 활성 씬의 것이 아니거나 칸을 못 찾으면 기록은 월드 점을 쓴다(`_instanceSlot` 이 비어 있다).
          */
-        void resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISystem* pUISystem, const Scene* pActiveScene ) const;
+        void resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISubsystem* pUISystem, const Scene* pActiveScene ) const;
 
     private:
         /** @brief 스냅샷을 짓고(추가 뷰의 투명 순서 포함) 업로드를 요청한 뒤 패킷에 내보냅니다. 인스턴스 LOD 설정은 부르는 쪽이 먼저 정한다. */

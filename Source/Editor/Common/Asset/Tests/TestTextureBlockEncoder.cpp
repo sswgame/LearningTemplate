@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Editor/Common/Asset/Texture/TextureBlockEncoder.h"
@@ -196,7 +196,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, BandsDoNotChangeTheBytes )
         vector<uint8> listSerial;
         vector<uint8> listParallel;
         SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data(), kWidth, kHeight, listSerial ) );
-        SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data(), kWidth, kHeight, listParallel, editor::findSubsystem<TaskManager>() ) );
+        SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data(), kWidth, kHeight, listParallel, editor::findSubsystem<TaskSubsystem>() ) );
         SW_EXPECT_TRUE( listSerial == listRow );
         SW_EXPECT_TRUE( listParallel == listRow );
     }

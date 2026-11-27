@@ -6,7 +6,7 @@
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
@@ -76,7 +76,7 @@ namespace
             NetConnectionStats stats;
             if ( pWorld == nullptr )
                 return false;
-            const SceneNetLink& link = pWorld->getObjectManager().getSubsystem<SceneNetLink>();
+            const SceneNetLinkSubsystem& link = pWorld->getObjectManager().getSubsystem<SceneNetLinkSubsystem>();
             return link.isBound() && link.get()._pPeers->getConnectionStats( 0, stats ) && stats._rtt >= query._minRtt;
         }
 

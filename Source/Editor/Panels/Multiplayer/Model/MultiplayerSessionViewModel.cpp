@@ -11,7 +11,7 @@
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw::editor
 {

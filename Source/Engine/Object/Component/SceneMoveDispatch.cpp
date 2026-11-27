@@ -9,7 +9,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTransformPage.h"
-#include "Engine/Object/Component/SceneTransformStorage.h"
+#include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 namespace sw
@@ -99,24 +99,24 @@ namespace sw
             return; // 칸이 비었거나 다른 컴포넌트의 것이다 — 비트는 칸을 놓을 때 이미 내려갔다
         const uint8         keep     = static_cast<uint8>( ~( 1u << _index ) );
         const uint32        index    = slot & SceneTransformPage::kSlotMask;
-        SceneTransformPage& page     = *engine::getSubsystem<SceneTransformStorage>().findPage( slot );
+        SceneTransformPage& page     = *engine::getSubsystem<SceneTransformStorageSubsystem>().findPage( slot );
         page._arrMoveInterest[index] = static_cast<uint8>( page._arrMoveInterest[index] & keep );
         page._arrMoveQueued[index]   = static_cast<uint8>( page._arrMoveQueued[index] & keep ); // 줄에 남은 칸 번호는 꺼낼 때 건너뛴다
     }
 
     bool SceneMoveConsumer::isAlive( uint32 slot, const SceneComponent* pComponent )
     {
-        const SceneTransformPage* pPage = engine::getSubsystem<SceneTransformStorage>().findPage( slot );
+        const SceneTransformPage* pPage = engine::getSubsystem<SceneTransformStorageSubsystem>().findPage( slot );
         return pPage != nullptr && pComponent != nullptr && pPage->_arrOwner[slot & SceneTransformPage::kSlotMask] == pComponent;
     }
 
     void SceneMoveConsumer::takeMoved( vector<SceneComponent*>& outListMoved )
     {
         outListMoved.clear();
-        const uint8                  bit       = static_cast<uint8>( 1u << _index );
-        const SceneTransformStorage& storage   = engine::getSubsystem<SceneTransformStorage>();
-        const uint8                  keep      = static_cast<uint8>( ~bit );
-        const auto                   takeSlots = [&]( vector<uint32>& listSlot )
+        const uint8                           bit       = static_cast<uint8>( 1u << _index );
+        const SceneTransformStorageSubsystem& storage   = engine::getSubsystem<SceneTransformStorageSubsystem>();
+        const uint8                           keep      = static_cast<uint8>( ~bit );
+        const auto                            takeSlots = [&]( vector<uint32>& listSlot )
         {
             for ( const uint32 slot : listSlot )
             {

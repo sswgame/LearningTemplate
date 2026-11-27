@@ -7,7 +7,7 @@
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -96,7 +96,7 @@ namespace sw
 
     void JointComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         if ( isSimulated() == false )
         {
             releasePhysics( physics );
@@ -152,7 +152,7 @@ namespace sw
         _jointBodyB                   = bodyB;
     }
 
-    void JointComponent::releasePhysics( ScenePhysics& physics )
+    void JointComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         if ( _joint.isValid() )
         {
