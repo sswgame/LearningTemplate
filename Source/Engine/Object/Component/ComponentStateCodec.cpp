@@ -83,6 +83,13 @@ namespace sw
             outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
     }
 
+    void ComponentStateCodec::warnUnreadableState( const Component& component )
+    {
+        const GameObject* const pOwner = component.getOwner();
+        SW_LOG_WARNING_ID( "ComponentStateCodec.SavedStateUnreadable", "%# on '%#': the saved state did not read - it keeps its current state", component.getTypeName().c_str(),
+                           pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+    }
+
     void ComponentStateCodec::restoreObject( GameObject& object, const vector<uint8>& bytes )
     {
         Archive arch( bytes.data(), bytes.size() );

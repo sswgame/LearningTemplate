@@ -5,6 +5,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -625,7 +626,7 @@ SW_TEST_CASE( ControlSystemTest, RestoredPawnKeepsTheControlRotation )
 
     PawnComponent* pRebuilt = rig._manager.createGameObject( hashed_string( "Rebuilt" ) )->addComponent<PawnComponent>();
     SW_REQUIRE_NOT_NULL( pRebuilt );
-    pRebuilt->restoreState( std::move( bytes ) );
+    ComponentStateCodec::restoreComponent( *pRebuilt, std::move( bytes ) );
     rig._pFirst->possess( *pRebuilt );
     SW_EXPECT_NEAR( 1.25f, rig._pFirst->getControlYaw(), 1.0e-3f );
     SW_EXPECT_NEAR( -0.5f, rig._pFirst->getControlPitch(), 1.0e-3f );
@@ -650,7 +651,7 @@ SW_TEST_CASE( ControlSystemTest, AIStateSurvivesRestore )
     AIControllerComponent* pRestored = restoredManager.createGameObject( hashed_string( "AI" ) )->addComponent<AIControllerComponent>();
     restoredManager.setWorldOrigin( double3{ 1000.0, 0.0, 0.0 } );
     pRestored->getBlackboard().setFloat( "Stale", 1.0f );
-    pRestored->restoreState( std::move( bytes ) );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
     SW_EXPECT_TRUE( pRestored->hasDestination() );
     SW_EXPECT_NEAR( 10.0f, pRestored->getDestination()._x, 1.0e-3f );
     SW_EXPECT_TRUE( pRestored->getStateName() == hashed_string( "Chase" ) );

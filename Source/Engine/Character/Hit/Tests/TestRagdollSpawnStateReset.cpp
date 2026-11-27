@@ -4,6 +4,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Character/Hit/RagdollComponent.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -55,7 +56,7 @@ SW_TEST_CASE( RagdollSpawnStateResetTest, CollapsedStateTravelsThroughTheCodec )
     vector<uint8> bytes;
     collapsed.writeData( bytes );
     SW_REQUIRE_FALSE( bytes.empty() );
-    pRebuilt->restoreState( std::move( bytes ) );
+    ComponentStateCodec::restoreComponent( *pRebuilt, std::move( bytes ) );
     SW_EXPECT_TRUE( pRebuilt->getState() == RagdollState::Ragdoll );
 }
 

@@ -151,13 +151,6 @@ namespace sw
             setDestination( getWorldOrigin().toLocal( destination ) );
     }
 
-    void NavMeshAgentComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "NavMeshAgent.SavedDestinationUnreadable", "'%#': the saved navmesh destination did not read - the agent stands still", getOwner()->getName().c_str() );
-    }
-
     void NavMeshAgentComponent::onBeginPlay()
     {
         Component::onBeginPlay();

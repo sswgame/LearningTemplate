@@ -432,13 +432,6 @@ namespace sw
         }
     }
 
-    void TileMapComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "TileMap.SavedPaintUnreadable", "'%#': the saved painted tiles do not fit tile map '%#' - keeping the map as read", getOwner() != nullptr ? getOwner()->getName().c_str() : "?", _map._name );
-    }
-
     optional<int32> TileMapComponent::getDisplayedCell( int32 x, int32 y ) const
     {
         const TileVisual* pVisual = getTileSet().resolveVisual( _listBrushIndex, _map._width, _map._height, x, y );

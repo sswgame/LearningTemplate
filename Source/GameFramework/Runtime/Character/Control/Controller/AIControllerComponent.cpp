@@ -319,13 +319,6 @@ namespace sw
         _thinkSchedule = ControlFrameInterval{};
     }
 
-    void AIControllerComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "AIControllerComponent.SavedStateUnreadable", "'%#': the saved AI state did not read - it decides afresh", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-    }
-
     void AIControllerComponent::onWorldOriginShifted( const float3& delta )
     {
         _destination = _destination + delta;

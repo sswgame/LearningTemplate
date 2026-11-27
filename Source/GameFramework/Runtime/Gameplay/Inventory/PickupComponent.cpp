@@ -79,13 +79,6 @@ namespace sw
             setItem( item );
     }
 
-    void PickupComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "Pickup.SavedItemUnreadable", "The saved item of '%#' did not read - it keeps %# x%# from the scene data", getOwner() != nullptr ? getOwner()->getName().c_str() : "?", _itemID.c_str(), _count );
-    }
-
     void PickupComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );

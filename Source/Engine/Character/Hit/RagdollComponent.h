@@ -102,8 +102,6 @@ namespace sw
          * @details 누운 자세는 싣지 않는다 — 되돌린 몸은 그 자리에서 다시 쓰러진다. 부분 래그돌 · 반응 · 기상은 잠깐의 섞임이라 애니메이션으로 시작한다.
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief `serializeState` 의 바이트를 되돌립니다. */
-        void restoreState( vector<uint8>&& bytes );
 
         /** @brief 물리 에셋 경로를 바꿉니다(바디를 다시 만듭니다). */
         void          setPhysicsAssetPath( string_view path );

@@ -8,7 +8,8 @@
  *
  *          컴포넌트 쪽 약속(템플릿이 이름으로 부른다):
  *          - `void serializeState( StateIO& io )`: 지금 상태를 쓴다(`SW_DECLARE_STATE_IO` 가 낸다). 첫 값은 그 컴포넌트의 형식 버전으로 둔다.
- *          - `void restoreState( vector<uint8>&& bytes )`: 다시 만든 컴포넌트가 받는다. 아직 `onBeginPlay` 전이면 보관했다가 시작할 때 적용한다. 읽지 못하면 알리고 새 판으로 시작한다.
+ *          - `[[nodiscard]] bool readState( Archive& archive )`: 받은 바이트를 바로 읽는다(`SW_DECLARE_STATE_IO` 가 낸다). 읽지 못하면 코덱이 경고하고 지금 값을 둔다.
+ *          - `void restoreState( vector<uint8>&& bytes )`: 바로 읽지 않는 컴포넌트만 둔다(아직 `onBeginPlay` 전이면 보관했다가 시작할 때 적용, 읽은 뒤 더 할 일). 있으면 코덱은 `readState` 대신 이것을 부른다.
  *          - `const vector<uint8>& getPendingStateBytes() const`: 시작 전에 보관한 바이트다(보관하는 컴포넌트만 둔다 — `DeferredStateRestore` 를 쓰면 그 틀이 대신한다).
  */
 #pragma once
@@ -41,6 +42,27 @@ namespace sw
         struct HasPendingState<T, std::void_t<decltype( std::declval<const T&>().getPendingStateBytes() )>> : std::true_type
         {
         };
+        /** @brief @p T 가 받은 바이트를 스스로 다루는 `restoreState( vector<uint8>&& )` 를 가졌는지 봅니다. */
+        template <typename T, typename = void>
+        struct HasRestoreState : std::false_type
+        {
+        };
+        template <typename T>
+        struct HasRestoreState<T, std::void_t<decltype( std::declval<T&>().restoreState( std::declval<vector<uint8>&&>() ) )>> : std::true_type
+        {
+        };
+        /** @brief @p T 가 바로 읽는 `readState( Archive& )` 를 가졌는지 봅니다(`SW_DECLARE_STATE_IO` 가 낸다). */
+        template <typename T, typename = void>
+        struct HasReadState : std::false_type
+        {
+        };
+        template <typename T>
+        struct HasReadState<T, std::void_t<decltype( std::declval<T&>().readState( std::declval<Archive&>() ) )>> : std::true_type
+        {
+        };
+        /** @brief 코덱을 만들 수 있는 형식인지 봅니다(`restoreState` 나 `readState` 하나). */
+        template <typename T>
+        inline constexpr bool kHasStateCodec = HasRestoreState<T>::value || HasReadState<T>::value;
     } // namespace ComponentStateCodecTraits
 
     /**
@@ -54,11 +76,31 @@ namespace sw
         void ( *_pWrite )( Component& component, vector<uint8>& outBytes );
         void ( *_pRestore )( Component& component, vector<uint8>&& bytes );
 
-        /** @brief @p TComponent(`serializeState( StateIO& )` · `restoreState( vector<uint8>&& )`)의 코덱을 만듭니다. */
+        /** @brief @p TComponent(`serializeState( StateIO& )` 와 `readState( Archive& )` 또는 `restoreState( vector<uint8>&& )`)의 코덱을 만듭니다. */
         template <typename TComponent>
         static ComponentStateCodec make( const utf8* pTypeName )
         {
+            static_assert( ComponentStateCodecTraits::kHasStateCodec<TComponent>, "ComponentStateCodec needs readState or restoreState" );
             return ComponentStateCodec{ pTypeName, &TComponent::StaticType, &ComponentStateCodec::writeState<TComponent>, &ComponentStateCodec::readState<TComponent> };
+        }
+
+        /**
+         * @brief 받은 상태를 @p component 에 돌려줍니다. `restoreState` 가 있으면 그것에 넘기고, 없으면 바로 읽고 읽지 못하면 경고합니다(지금 값을 둔다).
+         * @details 바로 읽는 컴포넌트마다 같은 읽기 · 경고를 두지 않으려고 코덱이 맡는다. 테스트도 이 입구로 되돌린다.
+         */
+        template <typename TComponent>
+        static void restoreComponent( TComponent& component, vector<uint8>&& bytes )
+        {
+            if constexpr ( ComponentStateCodecTraits::HasRestoreState<TComponent>::value )
+            {
+                component.restoreState( std::move( bytes ) );
+            }
+            else
+            {
+                Archive archive( bytes.data(), bytes.size() );
+                if ( component.readState( archive ) == false )
+                    warnUnreadableState( component );
+            }
         }
 
         /** @brief 코덱을 더합니다. 같은 코덱을 두 번 등록하면 무시합니다(true). 빈 코덱은 거절하고 false 입니다. 같은 형식의 다른 코덱(인스턴스가 둘인 테스트)은 먼저 것을 쓴다. */
@@ -99,8 +141,10 @@ namespace sw
         template <typename TComponent>
         static void readState( Component& component, vector<uint8>&& bytes )
         {
-            static_cast<TComponent&>( component ).restoreState( std::move( bytes ) );
+            restoreComponent( static_cast<TComponent&>( component ), std::move( bytes ) );
         }
+        /** @brief 바로 읽지 못한 상태를 경고합니다(형식 · 오브젝트 이름). */
+        static void warnUnreadableState( const Component& component );
     };
 
     /** @brief `SW_COMPONENT_STATE_CODEC` 이 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 모듈이 내려가면 뺀다). */

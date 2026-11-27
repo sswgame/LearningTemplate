@@ -269,8 +269,6 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 마지막 `reloadTerrain` 뒤에 높이나 스플랫을 썼으면 true 입니다(`writeState` 가 싣는 것이 있다). 저장해도 다시 읽기 전까지는 true 로 남는다. */
         bool hasWrittenEdits() const { return _bHeightsWritten || _bHolesWritten || _splatRevision > 0; }
-        /** @brief 상태 스냅샷 계약 — 다시 읽은 지형에 `writeState` 의 편집을 되돌려 씁니다. 크기가 맞지 않거나 읽지 못하면 알리고 디스크 값으로 둡니다. */
-        void restoreState( vector<uint8>&& bytes );
 
         /** @brief 청크 배치입니다. */
         const TerrainChunkLayout& getChunkLayout() const { return _layout; }

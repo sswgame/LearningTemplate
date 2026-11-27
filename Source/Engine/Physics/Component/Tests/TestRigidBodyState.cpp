@@ -4,6 +4,7 @@
 #include "Core/Encoding/FourCCUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
@@ -28,7 +29,7 @@ SW_TEST_CASE( RigidBodyStateTest, RestoredVelocityIsWrittenAgainBeforeTheBodyExi
     vector<uint8> bytes;
     moving.writeData( bytes );
     const vector<uint8> expected = bytes;
-    pBody->restoreState( std::move( bytes ) );
+    ComponentStateCodec::restoreComponent( *pBody, std::move( bytes ) );
     SW_EXPECT_NEAR( 2.0f, pBody->getLinearVelocity()._y, 1.0e-6f );
     SW_EXPECT_NEAR( 4.0f, pBody->getAngularVelocity()._y, 1.0e-6f );
     Archive again;
