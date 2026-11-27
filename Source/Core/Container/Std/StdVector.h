@@ -6,6 +6,9 @@
  *          인라인 할당자는 std::vector 가 옮길 수 없어(버퍼가 할당자 안에 있다) 자체 구현을 저장으로 쓴다.
  */
 #pragma once
+#if !defined( SW_ENABLE_STL_CONTAINER )
+    #error "Core/Container/Std/ is the SW_ENABLE_STL_CONTAINER storage: include the public container header (Core/Container/vector.h ...) instead"
+#endif
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/BitwiseRelocatable.h"
 #include "Core/Container/Native/NativeVector.h"

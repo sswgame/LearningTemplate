@@ -17,6 +17,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
 

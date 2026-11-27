@@ -19,6 +19,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"

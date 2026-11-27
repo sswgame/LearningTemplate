@@ -16,6 +16,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class JSONDocument;
 
     struct AssetImportOverride;

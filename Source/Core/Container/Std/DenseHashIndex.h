@@ -4,6 +4,9 @@
  *        쓰는 쪽은 `Core/Container/DenseHashTable.h` 를 include 합니다.
  */
 #pragma once
+#if !defined( SW_ENABLE_STL_CONTAINER )
+    #error "Core/Container/Std/ is the SW_ENABLE_STL_CONTAINER storage: include the public container header (Core/Container/vector.h ...) instead"
+#endif
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/StdHeaders.h"

@@ -49,6 +49,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class MaterialParameterCollection;
 
     /**

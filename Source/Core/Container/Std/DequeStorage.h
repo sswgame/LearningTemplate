@@ -4,6 +4,9 @@
  * @details 번호 검사 · 레이스 검사는 부르는 쪽(`sw::deque`)이 한다. std::deque 는 용량을 알리지 않아 `reserve` 는 아무것도 하지 않고 `capacity` 는 원소 수다.
  */
 #pragma once
+#if !defined( SW_ENABLE_STL_CONTAINER )
+    #error "Core/Container/Std/ is the SW_ENABLE_STL_CONTAINER storage: include the public container header (Core/Container/vector.h ...) instead"
+#endif
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Memory/Memory.h"
 

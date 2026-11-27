@@ -19,6 +19,7 @@ namespace sw
 {
     class FrameRenderer;
     class IRHIDevice;
+    struct float4;
     struct RenderFramePacket;
     struct RenderPipelineRequest;
 
