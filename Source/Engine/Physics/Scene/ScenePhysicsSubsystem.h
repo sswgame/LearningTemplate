@@ -56,7 +56,8 @@ namespace sw
     class RigidBodyComponent;
     class SceneStreamingSubsystem;
     class Subscription;
-    class SubscriptionList<>;
+    template <typename TKey>
+    class SubscriptionList;
 
     /**
      * @struct ContactStayListener
@@ -446,7 +447,7 @@ namespace sw
         uint8                                                   _bFrameEventsPending : 1;   ///< 마지막 `step` 의 이벤트를 아직 나눠 주지 않았다(`deliverFrameEvents`)
         uint8                                                   _bStreamingHolds     : 1;   ///< 스트리밍하는 씬이라 바닥을 묻는 중이다(`updateStreamingHolds` — 스트리밍이 끝나면 한 번 모두 푼다)
         uint64                                                  _lastStayListenerID;        ///< 마지막으로 준 유지 듣는 쪽 번호(0 은 없음)
-        unique_ptr<SubscriptionList<>>                          _stayListenerSubscriptions; ///< 유지 듣는 쪽의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        unique_ptr<SubscriptionList<uint64>>                    _stayListenerSubscriptions; ///< 유지 듣는 쪽의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 
     /**

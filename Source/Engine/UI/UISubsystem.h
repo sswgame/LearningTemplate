@@ -45,7 +45,8 @@ namespace sw
     class UIStyleSheetCacheSubsystem;
     class UIScreen;
     class UIThemeSubsystem;
-    class SubscriptionList<>;
+    template <typename TKey>
+    class SubscriptionList;
     class UserSettingsSubsystem;
     struct EngineDefaultAssets;
 } // namespace sw
@@ -515,55 +516,55 @@ namespace sw
             UIScreenHandle _screen{ kInvalidUIScreenHandle };
         };
 
-        InputCaptureQuery              _inputCaptureQuery;              ///< 공개 창구(`getInputCaptureQuery`)
-        LayerVisibility                _layerVisibility;                ///< 공개 창구(`getUILayerVisibility`)
-        EngineUIDriver                 _engineUIDriver;                 ///< 공개 창구(`getEngineUIDriver`)
-        vector<unique_ptr<UIScreen>>   _listScreen;                     ///< 그리기 순서(레이어, 쌓인 순서)로 정렬한 목록입니다. 입력은 역순으로 처리합니다.
-        UIDocumentCacheSubsystem*      _pDocumentCache;                 ///< 문서 캐시(서브시스템 `UIDocuments` — 기동이 찾는다)
-        UIStyleSheetCacheSubsystem*    _pStyleSheetCache;               ///< 스타일 시트 캐시(서브시스템 `UIStyleSheets` — 기동이 찾는다)
-        Subscription                   _uiKeyBindingRegistration;       ///< UI 행동 맵의 키 바인딩 대상 구독(`UserSettingsSubsystem::addKeyBindingInputMap`)
-        Subscription                   _documentReloadedSubscription;   ///< 문서 캐시의 다시 읽기 알림 칸 구독(`initialize` 가 걸고 `shutdown` 이 놓는다)
-        Subscription                   _styleSheetReloadedSubscription; ///< 스타일 시트 캐시의 다시 읽기 알림 칸 구독
-        Subscription                   _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독
-        Subscription                   _moduleUnloadingSubscription;    ///< 모듈 내림 알림 구독(`initializeSubsystem` 이 걸고 `shutdownSubsystem` 이 놓는다)
-        UIThemeSubsystem*              _pThemes;                        ///< 테마(서브시스템 `UIThemes` — 기동이 찾는다)
-        Subscription                   _themeChangedSubscription;       ///< 테마가 바뀐 알림 구독(`initialize` 가 걸고 `shutdown` 이 놓는다)
-        vector<string>                 _listReopenDocument;             ///< 모듈 다시 로드로 닫은 문서 화면입니다(다음 update 가 다시 엽니다).
-        UIUpdateDelegate               _onUpdateBeforeScreens;          ///< 화면 틱 앞의 UI 서비스(자막 · 툴팁)
-        UIUpdateDelegate               _onUpdateAfterScreens;           ///< 화면 틱 뒤의 UI 서비스(알림)
-        UIUpdateDelegate               _onUpdateBeforeLayout;           ///< 레이아웃 앞의 UI 서비스(화면 마커)
-        UIUpdateDelegate               _onUpdateAfterPaint;             ///< 화면 그리기 뒤의 UI 서비스(화면 마커 앵커 · World 위젯 · 오프스크린 화면)
-        UIUpdateDelegate               _onPointerProcessed;             ///< 포인터 처리 뒤의 UI 서비스(World 위젯 광선)
-        UIActionGlyphSource            _actionGlyphs;                   ///< 입력 관리자와 UI 맵에서 가져오는 글리프 출처입니다(초기화 때 채웁니다).
-        UIInputRouter                  _input;                          ///< 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식입니다.
-        FontSubsystem*                 _pFontSubsystem;
-        const LocalizationSubsystem*   _pLocalization; ///< 문화권 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
-        UserSettingsSubsystem*         _pUserSettings; ///< 설정 바인딩 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
-        unique_ptr<TextLayoutEngine>   _textLayout;
-        UIScaleSettings                _scaleSettings;
-        UIViewport                     _viewport;
-        AssetTagSet                    _screenTags; ///< 마지막으로 올린 화면 태그(`syncScreenTags`). 아직 없으면 빈 집합
-        UICanvasPaintState             _paintState; ///< 그리기 목록, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
-        UIScreenHandle                 _activeScreen;
-        vector<UIScreenHandle>         _listTickScratch;     ///< `tickScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
-        vector<SwitchScreen>           _listSwitchScreen;    ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
-        UIEngineDocuments              _engineDocuments;     ///< 엔진 UI 문서 경로입니다(`setEngineDocuments`).
-        string                         _optionsMenuDocument; ///< 옵션 메뉴 문서입니다.
-        string                         _pauseMenuDocument;   ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
-        uint32                         _nextScreenHandle;
-        uint32                         _nextPushOrder;
-        uint32                         _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.
-        uint32                         _converterRevision;        ///< 마지막 바인딩 단계가 본 변환기 표 번호입니다(`UIBindingConverterRegistrySubsystem::getRevision`).
-        uint32                         _glyphRevision;            ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
-        uint32                         _glyphBindingRevision;     ///< 마지막으로 본 게임 · UI 입력 맵의 바인딩 번호 합입니다.
-        InputGlyphStyle                _glyphStyle;               ///< 마지막으로 본 입력 장치 종류입니다(`refreshInputGlyphs`).
-        uint8                          _bPendingClose       : 1;  ///< 닫기를 요청한 화면이 있는지 나타냅니다.
-        uint8                          _bTextRevisionKnown  : 1;  ///< `_textRevision` 을 한 번 읽었는지 나타냅니다.
-        uint8                          _bGlyphStyleKnown    : 1;  ///< `_glyphStyle` 을 한 번 읽었는지 나타냅니다.
-        uint8                          _bOnScreenSuppressed : 1;  ///< 화면 그리기와 포인터 입력을 막는지 나타냅니다(`setOnScreenSuppressed`).
-        Subscription                   _pauseRequest;             ///< 정지 화면이 하나라도 있는 동안 건 게임 시간 정지 요청입니다(`syncPauseRequest`).
-        unique_ptr<SubscriptionList<>> _screenCloseSubscriptions; ///< 소유한 쪽이 닫을 화면의 구독입니다(`ownScreen`).
-        unique_ptr<SubscriptionList<>> _layerHideSubscriptions;   ///< 레이어 숨김 요청의 구독입니다(`addLayerHideRequest`).
+        InputCaptureQuery                    _inputCaptureQuery;              ///< 공개 창구(`getInputCaptureQuery`)
+        LayerVisibility                      _layerVisibility;                ///< 공개 창구(`getUILayerVisibility`)
+        EngineUIDriver                       _engineUIDriver;                 ///< 공개 창구(`getEngineUIDriver`)
+        vector<unique_ptr<UIScreen>>         _listScreen;                     ///< 그리기 순서(레이어, 쌓인 순서)로 정렬한 목록입니다. 입력은 역순으로 처리합니다.
+        UIDocumentCacheSubsystem*            _pDocumentCache;                 ///< 문서 캐시(서브시스템 `UIDocuments` — 기동이 찾는다)
+        UIStyleSheetCacheSubsystem*          _pStyleSheetCache;               ///< 스타일 시트 캐시(서브시스템 `UIStyleSheets` — 기동이 찾는다)
+        Subscription                         _uiKeyBindingRegistration;       ///< UI 행동 맵의 키 바인딩 대상 구독(`UserSettingsSubsystem::addKeyBindingInputMap`)
+        Subscription                         _documentReloadedSubscription;   ///< 문서 캐시의 다시 읽기 알림 칸 구독(`initialize` 가 걸고 `shutdown` 이 놓는다)
+        Subscription                         _styleSheetReloadedSubscription; ///< 스타일 시트 캐시의 다시 읽기 알림 칸 구독
+        Subscription                         _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독
+        Subscription                         _moduleUnloadingSubscription;    ///< 모듈 내림 알림 구독(`initializeSubsystem` 이 걸고 `shutdownSubsystem` 이 놓는다)
+        UIThemeSubsystem*                    _pThemes;                        ///< 테마(서브시스템 `UIThemes` — 기동이 찾는다)
+        Subscription                         _themeChangedSubscription;       ///< 테마가 바뀐 알림 구독(`initialize` 가 걸고 `shutdown` 이 놓는다)
+        vector<string>                       _listReopenDocument;             ///< 모듈 다시 로드로 닫은 문서 화면입니다(다음 update 가 다시 엽니다).
+        UIUpdateDelegate                     _onUpdateBeforeScreens;          ///< 화면 틱 앞의 UI 서비스(자막 · 툴팁)
+        UIUpdateDelegate                     _onUpdateAfterScreens;           ///< 화면 틱 뒤의 UI 서비스(알림)
+        UIUpdateDelegate                     _onUpdateBeforeLayout;           ///< 레이아웃 앞의 UI 서비스(화면 마커)
+        UIUpdateDelegate                     _onUpdateAfterPaint;             ///< 화면 그리기 뒤의 UI 서비스(화면 마커 앵커 · World 위젯 · 오프스크린 화면)
+        UIUpdateDelegate                     _onPointerProcessed;             ///< 포인터 처리 뒤의 UI 서비스(World 위젯 광선)
+        UIActionGlyphSource                  _actionGlyphs;                   ///< 입력 관리자와 UI 맵에서 가져오는 글리프 출처입니다(초기화 때 채웁니다).
+        UIInputRouter                        _input;                          ///< 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식입니다.
+        FontSubsystem*                       _pFontSubsystem;
+        const LocalizationSubsystem*         _pLocalization; ///< 문화권 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
+        UserSettingsSubsystem*               _pUserSettings; ///< 설정 바인딩 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
+        unique_ptr<TextLayoutEngine>         _textLayout;
+        UIScaleSettings                      _scaleSettings;
+        UIViewport                           _viewport;
+        AssetTagSet                          _screenTags; ///< 마지막으로 올린 화면 태그(`syncScreenTags`). 아직 없으면 빈 집합
+        UICanvasPaintState                   _paintState; ///< 그리기 목록, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
+        UIScreenHandle                       _activeScreen;
+        vector<UIScreenHandle>               _listTickScratch;     ///< `tickScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
+        vector<SwitchScreen>                 _listSwitchScreen;    ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
+        UIEngineDocuments                    _engineDocuments;     ///< 엔진 UI 문서 경로입니다(`setEngineDocuments`).
+        string                               _optionsMenuDocument; ///< 옵션 메뉴 문서입니다.
+        string                               _pauseMenuDocument;   ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
+        uint32                               _nextScreenHandle;
+        uint32                               _nextPushOrder;
+        uint32                               _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.
+        uint32                               _converterRevision;        ///< 마지막 바인딩 단계가 본 변환기 표 번호입니다(`UIBindingConverterRegistrySubsystem::getRevision`).
+        uint32                               _glyphRevision;            ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
+        uint32                               _glyphBindingRevision;     ///< 마지막으로 본 게임 · UI 입력 맵의 바인딩 번호 합입니다.
+        InputGlyphStyle                      _glyphStyle;               ///< 마지막으로 본 입력 장치 종류입니다(`refreshInputGlyphs`).
+        uint8                                _bPendingClose       : 1;  ///< 닫기를 요청한 화면이 있는지 나타냅니다.
+        uint8                                _bTextRevisionKnown  : 1;  ///< `_textRevision` 을 한 번 읽었는지 나타냅니다.
+        uint8                                _bGlyphStyleKnown    : 1;  ///< `_glyphStyle` 을 한 번 읽었는지 나타냅니다.
+        uint8                                _bOnScreenSuppressed : 1;  ///< 화면 그리기와 포인터 입력을 막는지 나타냅니다(`setOnScreenSuppressed`).
+        Subscription                         _pauseRequest;             ///< 정지 화면이 하나라도 있는 동안 건 게임 시간 정지 요청입니다(`syncPauseRequest`).
+        unique_ptr<SubscriptionList<uint64>> _screenCloseSubscriptions; ///< 소유한 쪽이 닫을 화면의 구독입니다(`ownScreen`).
+        unique_ptr<SubscriptionList<uint64>> _layerHideSubscriptions;   ///< 레이어 숨김 요청의 구독입니다(`addLayerHideRequest`).
 
         SW_SUBSYSTEM_SLOT( UISubsystem, Required );
     };
