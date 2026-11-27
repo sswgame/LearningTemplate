@@ -49,7 +49,6 @@ namespace sw
         [[nodiscard]] uint64            findAllocationBytesNative( RHIBufferHandle buffer ) const override;
         [[nodiscard]] uint64            findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
         [[nodiscard]] bool              describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
-        [[nodiscard]] uint32            findConstantPageBytesNative( RHIBufferHandle buffer ) override;
         [[nodiscard]] bool              unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
         RHIBufferSRVIndex               registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
         RHIBufferSRVIndex               registerBindlessBufferSRVNative( const RHIBufferSlice& slice ) override;

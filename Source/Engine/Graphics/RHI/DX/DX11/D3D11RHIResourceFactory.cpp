@@ -737,17 +737,6 @@ namespace sw
         return true;
     }
 
-    uint32 D3D11RHIResourceFactory::findConstantPageBytesNative( RHIBufferHandle buffer )
-    {
-        // `*SetConstantBuffers1`(D3D11.1)이 없는 장치는 구간을 걸 수 없다.
-        ID3D11Buffer* const pResource = _pDevice->_bConstantBufferSlices != SW_FALSE ? _pDevice->resolveBuffer( buffer ) : nullptr;
-        if ( pResource == nullptr )
-            return 0;
-        D3D11_BUFFER_DESC bufferDesc{};
-        pResource->GetDesc( &bufferDesc );
-        return ( bufferDesc.BindFlags & D3D11_BIND_CONSTANT_BUFFER ) != 0 ? bufferDesc.ByteWidth : 0u;
-    }
-
     RHITextureSRVIndex D3D11RHIResourceFactory::registerBindlessTextureNative( RHITextureHandle texture )
     {
         UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };

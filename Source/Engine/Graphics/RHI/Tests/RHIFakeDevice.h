@@ -310,17 +310,18 @@ namespace sw::test
     class FakeRHICommandContext final : public IRHICommandContext
     {
     public:
-        uint32                   _beginNativeCount{ 0 };  /**< `beginRenderPassNative` 횟수 */
-        uint32                   _endNativeCount{ 0 };    /**< `endRenderPassNative` 횟수 — 기반이 열린 패스가 있을 때만 부른다 */
-        uint32                   _drawNativeCount{ 0 };   /**< 나간 드로우 수(패스가 없어 버린 드로우는 세지 않는다) */
-        uint32                   _blitNativeCount{ 0 };   /**< 백엔드에 닿은 블릿 수 */
-        uint32                   _copyRegionCount{ 0 };   /**< 백엔드에 닿은 버퍼 구간 복사 수 */
-        uint32                   _readbackCopyBytes{ 0 }; /**< 백엔드에 닿은 되읽기 복사 바이트의 합 */
-        uint64                   _bufferBytes{ 256 };     /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
-        RHIRenderPassExtent      _targetExtent{ 64, 32 }; /**< 패스 타깃의 크기 */
-        RHIViewport              _viewport{};             /**< 백엔드에 닿은 마지막 뷰포트 */
-        RHIScissorRect           _scissor{};              /**< 백엔드에 닿은 마지막 가위 */
-        vector<RHITextureHandle> _listTransitionTexture;  /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
+        uint32                   _beginNativeCount{ 0 };   /**< `beginRenderPassNative` 횟수 */
+        uint32                   _endNativeCount{ 0 };     /**< `endRenderPassNative` 횟수 — 기반이 열린 패스가 있을 때만 부른다 */
+        uint32                   _drawNativeCount{ 0 };    /**< 나간 드로우 수(패스가 없어 버린 드로우는 세지 않는다) */
+        uint32                   _blitNativeCount{ 0 };    /**< 백엔드에 닿은 블릿 수 */
+        uint32                   _copyRegionCount{ 0 };    /**< 백엔드에 닿은 버퍼 구간 복사 수 */
+        uint32                   _readbackCopyBytes{ 0 };  /**< 백엔드에 닿은 되읽기 복사 바이트의 합 */
+        uint32                   _constantWriteCount{ 0 }; /**< 백엔드에 닿은 상수 버퍼 쓰기 수 */
+        uint64                   _bufferBytes{ 256 };      /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
+        RHIRenderPassExtent      _targetExtent{ 64, 32 };  /**< 패스 타깃의 크기 */
+        RHIViewport              _viewport{};              /**< 백엔드에 닿은 마지막 뷰포트 */
+        RHIScissorRect           _scissor{};               /**< 백엔드에 닿은 마지막 가위 */
+        vector<RHITextureHandle> _listTransitionTexture;   /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
 
         /** @brief 진단을 낼 디바이스와 함께 만듭니다. */
         explicit FakeRHICommandContext( FakeRHIDevice& device )
@@ -364,7 +365,7 @@ namespace sw::test
         void   copyBufferRegionNative( RHIBufferHandle, uint64, RHIBufferHandle, uint64, uint64 ) override { ++_copyRegionCount; }
         void   uavBarrierNative( RHIBufferHandle ) override {}
         void   uavBarrierTextureNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
-        void   updateConstantBufferNative( const RHICheckedBufferWrite& ) override {}
+        void   updateConstantBufferNative( const RHICheckedBufferWrite& ) override { ++_constantWriteCount; }
 
     private:
         FakeRHIDevice* _pDevice; ///< 진단을 든 디바이스
@@ -397,7 +398,6 @@ namespace sw::test
         bool                _bFailTextureUAV{ false };                  /**< 텍스처 UAV 등록이 실패한다 */
         uint32              _nextBufferView{ 1 };                       /**< 다음에 낼 버퍼 뷰 번호 */
         RHIBufferSRVIndex   _releasedIndex{ kInvalidDescriptorIndex };  /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
-        uint32              _constantPageBytes{ 0 };                    /**< 상수 버퍼 페이지의 바이트(0 이면 구간으로 나눌 수 없다) */
         RHITextureInfo      _textureInfo{ makeTextureInfo() };          /**< 산 텍스처가 답할 등록 조건 */
         uint64              _allocationBytes{ kRHIMemoryUnknownBytes }; /**< 만든 자원마다 답할 할당 바이트 */
         uint64              _textureTransferSerial{ 0 };                /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
@@ -479,8 +479,7 @@ namespace sw::test
             outInfo = _textureInfo;
             return texture != 0;
         }
-        uint32 findConstantPageBytesNative( RHIBufferHandle ) override { return _constantPageBytes; }
-        bool   unregisterBindlessTextureNative( RHITextureSRVIndex ) override
+        bool unregisterBindlessTextureNative( RHITextureSRVIndex ) override
         {
             _listReleaseStep.push_back( "srv" );
             return true;

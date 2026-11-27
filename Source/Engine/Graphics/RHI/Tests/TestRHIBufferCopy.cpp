@@ -85,6 +85,12 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesCopyIndirectAndReadback )
     SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
     context.endRenderPass();
 
+    const uint8 arrConstant[16]{};
+    context.updateConstantBuffer( structured, arrConstant, sizeof( arrConstant ) ); // 상수 버퍼가 아니다
+    SW_EXPECT_EQUAL( 0u, context._constantWriteCount );
+    context.updateConstantBuffer( constant, arrConstant, sizeof( arrConstant ) );
+    SW_EXPECT_EQUAL( 1u, context._constantWriteCount );
+
     device.releaseHandle( released );
     context.copyBufferRegion( structured, 0, released, 0, 16 );
     SW_EXPECT_EQUAL( 1u, context._copyRegionCount );

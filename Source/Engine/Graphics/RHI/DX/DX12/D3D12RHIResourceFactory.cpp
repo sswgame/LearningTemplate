@@ -1125,13 +1125,6 @@ namespace sw
         return true;
     }
 
-    uint32 D3D12RHIResourceFactory::findConstantPageBytesNative( RHIBufferHandle buffer )
-    {
-        // 루트 CBV 는 링 칸 주소 + 구간 오프셋이다(`resolveBufferAddress` 가 프레임 칸을 더한다) — 링 페이지만 구간으로 나눈다.
-        const D3D12RHIDevice::BufferRecord* const pRecord = _pDevice->findBufferRecord( buffer );
-        return pRecord != nullptr ? static_cast<uint32>( pRecord->_constantAlignedSize ) : 0u;
-    }
-
     D3D12_SHADER_RESOURCE_VIEW_DESC D3D12RHIResourceFactory::makeBindlessTextureDesc( ID3D12Resource* pResource )
     {
         const D3D12_RESOURCE_DESC       resourceDesc = pResource->GetDesc();

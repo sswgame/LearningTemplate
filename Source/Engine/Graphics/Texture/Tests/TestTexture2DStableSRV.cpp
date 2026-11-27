@@ -160,7 +160,6 @@ namespace
             outInfo._bFirstUploadComplete = SW_TRUE;
             return true;
         }
-        uint32                  findConstantPageBytesNative( RHIBufferHandle ) override { return 0; }
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle ) override { return kInvalidDescriptorIndex; }
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( const RHIBufferSlice& ) override { return kInvalidDescriptorIndex; }
         bool                    unregisterBindlessResourceNative( RHIBufferSRVIndex ) override { return true; }

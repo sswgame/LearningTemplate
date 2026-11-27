@@ -804,13 +804,6 @@ namespace sw
         return true;
     }
 
-    uint32 WebGPURHIResourceFactory::findConstantPageBytesNative( RHIBufferHandle buffer )
-    {
-        const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( buffer );
-        const bool                      bPage   = pRecord != nullptr && pRecord->_kind == RHIBufferKind::Constant;
-        return bPage ? static_cast<uint32>( pRecord->_sizeBytes ) : 0u;
-    }
-
     RHITextureSRVIndex WebGPURHIResourceFactory::registerBindlessTextureNative( RHITextureHandle texture )
     {
         UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };

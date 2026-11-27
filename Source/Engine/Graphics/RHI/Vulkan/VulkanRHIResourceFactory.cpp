@@ -1049,12 +1049,6 @@ namespace sw
         return true;
     }
 
-    uint32 VulkanRHIResourceFactory::findConstantPageBytesNative( RHIBufferHandle buffer )
-    {
-        const VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( buffer );
-        return pRecord != nullptr ? static_cast<uint32>( pRecord->_cbSlotSize ) : 0u;
-    }
-
     RHITextureSRVIndex VulkanRHIResourceFactory::registerBindlessTextureNative( RHITextureHandle texture )
     {
         // 깊이 텍스처는 DEPTH|STENCIL 두 aspect 뷰로는 샘플 디스크립터를 못 만든다 — `findBindlessSampleView` 가 DEPTH 단일 aspect 뷰와 샘플 시점 레이아웃

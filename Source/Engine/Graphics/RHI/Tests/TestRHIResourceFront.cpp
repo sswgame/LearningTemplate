@@ -132,9 +132,10 @@ SW_TEST_CASE( RHIResourceFrontTest, ConstantSliceMustLieInsideThePage )
 {
     SW_EXPECT_LOG( "RHI.BadConstantBufferSlice" );
     test::FakeRHIBufferFactory factory;
+    factory._bufferAccessBytes = kPageBytes;
+    factory.recordBufferKind( kPage, RHIBufferKind::Structured );
+    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, 256 } ) == kInvalidDescriptorIndex ); // 상수 버퍼가 아니면 페이지가 아니다
     factory.recordBufferKind( kPage, RHIBufferKind::Constant );
-    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, 256 } ) == kInvalidDescriptorIndex ); // 페이지가 아니다
-    factory._constantPageBytes = kPageBytes;
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 256, 768 } ) != kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 128, 256 } ) == kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 512, 768 } ) == kInvalidDescriptorIndex );

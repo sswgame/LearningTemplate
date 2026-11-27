@@ -262,8 +262,10 @@ namespace sw
         IRHIDevice& device = getContextDevice();
         device.getContractValidator().recordConstantBufferWrite( buffer, 0, device.getDrawDiagnostics() );
         // 쓰기 칸(프레임 칸 하나)을 넘는 쓰기를 다섯 백엔드가 같이 거절한다. 백엔드마다 보면 DX12 · Vulkan 은 잘리고 DX11 은 매핑 뒤 메모리를 덮었다.
-        IRHIResourceFactory* const  pFactory = device.getResourceFactory();
-        const RHICheckedBufferWrite write    = RHICheckedBufferWrite::check( buffer, pFactory != nullptr ? pFactory->findBufferAccessBytes( buffer ) : 0, 0, pData, size, "updateConstantBuffer" );
+        IRHIResourceFactory* const pFactory = device.getResourceFactory();
+        if ( pFactory == nullptr || pFactory->requireBufferKind( buffer, { RHIBufferKind::Constant }, "updateConstantBuffer" ) == false )
+            return;
+        const RHICheckedBufferWrite write = RHICheckedBufferWrite::check( buffer, pFactory->findBufferAccessBytes( buffer ), 0, pData, size, "updateConstantBuffer" );
         if ( write.isEmpty() == false )
             updateConstantBufferNative( write );
     }

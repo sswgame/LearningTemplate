@@ -823,12 +823,6 @@ namespace sw
         return true;
     }
 
-    uint32 OpenGLRHIResourceFactory::findConstantPageBytesNative( RHIBufferHandle buffer )
-    {
-        // 구간 오프셋 정렬(GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT)이 256 의 약수인 것은 초기화가 확인했다.
-        return _pDevice->resolveGlBufferSize( buffer );
-    }
-
     // bindless 등록표는 번호 → 핸들이고 텍스처 · 버퍼 이름은 기록 때 푼다 — 등록 · 해제에는 GL 컨텍스트가 필요 없다.
     RHITextureSRVIndex OpenGLRHIResourceFactory::registerBindlessTextureNative( RHITextureHandle texture )
     {

@@ -115,7 +115,6 @@ namespace
             outInfo._bFirstUploadComplete = SW_TRUE;
             return texture != 0;
         }
-        uint32                  findConstantPageBytesNative( RHIBufferHandle ) override { return 0; }
         bool                    unregisterBindlessTextureNative( RHITextureSRVIndex ) override { return true; }
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle ) override { return kInvalidDescriptorIndex; }
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( const RHIBufferSlice& ) override { return kInvalidDescriptorIndex; }

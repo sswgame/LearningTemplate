@@ -506,9 +506,7 @@ namespace sw
         // bindless — 백엔드 구현. 부르는 쪽은 공통 입구이고, 감시 · 핸들 · 형태 검사는 거기서 했다. 무효 번호 · false 는 "표가 찼거나 뷰를 만들지 못했다"(등록) · "산 번호가 아니다"(해제 · 다시 묶기)다
         // ------------------------------------------------------------------------------
         /** @brief `describeTexture` 의 백엔드 몸통입니다. 모르는 핸들이면 false 입니다(로그는 입구가 남긴다). 상태를 바꾸지 않는다(기록 중에도 불린다). */
-        [[nodiscard]] virtual bool describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const = 0;
-        /** @brief 상수 버퍼 페이지 @p buffer 의 구간이 들어갈 바이트(프레임 칸 하나)입니다. 모르는 핸들이거나 구간으로 나눌 수 없는 버퍼면 0 입니다. */
-        [[nodiscard]] virtual uint32                  findConstantPageBytesNative( RHIBufferHandle buffer )                                       = 0;
+        [[nodiscard]] virtual bool                    describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const            = 0;
         [[nodiscard]] virtual RHITextureSRVIndex      registerBindlessTextureNative( RHITextureHandle texture )                                   = 0;
         [[nodiscard]] virtual bool                    rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )           = 0;
         [[nodiscard]] virtual RHITextureSRVIndex      reserveBindlessTextureIndexNative()                                                         = 0;
@@ -582,6 +580,14 @@ namespace sw
         [[nodiscard]] bool validateTextureDesc( const RHITextureDesc& desc, const utf8* pCaller ) const;
         /** @brief SRV 로 등록할 수 있는 텍스처인지 봅니다(산 Texture2D · 셰이더 리소스 · 첫 업로드 끝). 아니면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller );
+        /**
+         * @brief 상수 버퍼 @p buffer 의 구간이 들어갈 바이트(프레임 칸 하나 = `findBufferAccessBytes`)입니다. 상수 버퍼가 아니거나 모르는 핸들이면 0 입니다. 로그를 남기지 않는다.
+         * @details 다섯 백엔드 모두 상수 버퍼 · 페이지가 구간을 받는다. DX11 은 D3D11.1 상수 버퍼 오프셋이 없으면 기동하지 않고, GL 은 GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT 가
+         *          256 의 약수인지 초기화가 확인한다. 그래서 백엔드에 묻지 않는다.
+         */
+        [[nodiscard]] uint32 findConstantPageBytes( RHIBufferHandle buffer ) const;
+        /** @brief 버퍼를 만든 입구의 종류입니다. 모르는(놓은) 핸들이면 false 입니다. */
+        [[nodiscard]] bool findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const;
 
         /** @brief 버퍼 갱신의 순서를 봅니다(`IRHIDevice::beginBufferUpload`). 장치를 묶기 전이면 프레임이 없다. */
         void beginBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );

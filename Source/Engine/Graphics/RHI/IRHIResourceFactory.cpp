@@ -182,19 +182,31 @@ namespace sw
     bool IRHIResourceFactory::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const
     {
         constexpr uint32 kUnknownKind = 0xFF;
-        uint32           kind         = kUnknownKind;
-        {
-            ScopedSharedLock<shared_mutex> lock{ _bufferKindMutex };
-            const auto                     it = _mapBufferKind.find( buffer.getPacked() );
-            if ( it != _mapBufferKind.end() )
-            {
-                if ( allowed.contains( it->second ) )
-                    return true;
-                kind = static_cast<uint32>( it->second );
-            }
-        }
-        SW_LOG_ERROR_ID( "RHI.BufferKindRejected", "%#: buffer %# (kind %#, %# = unknown or released) is not a kind this call takes; skipped", pCaller, buffer.getPacked(), kind, kUnknownKind );
+        RHIBufferKind    kind         = RHIBufferKind::Constant;
+        const bool       bKnown       = findBufferKind( buffer, kind );
+        if ( bKnown && allowed.contains( kind ) )
+            return true;
+        SW_LOG_ERROR_ID( "RHI.BufferKindRejected", "%#: buffer %# (kind %#, %# = unknown or released) is not a kind this call takes; skipped", pCaller, buffer.getPacked(),
+                         bKnown ? static_cast<uint32>( kind ) : kUnknownKind, kUnknownKind );
         return false;
+    }
+
+    bool IRHIResourceFactory::findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const
+    {
+        ScopedSharedLock<shared_mutex> lock{ _bufferKindMutex };
+        const auto                     it = _mapBufferKind.find( buffer.getPacked() );
+        if ( it == _mapBufferKind.end() )
+            return false;
+        outKind = it->second;
+        return true;
+    }
+
+    uint32 IRHIResourceFactory::findConstantPageBytes( RHIBufferHandle buffer ) const
+    {
+        RHIBufferKind kind = RHIBufferKind::Structured;
+        if ( findBufferKind( buffer, kind ) == false || kind != RHIBufferKind::Constant )
+            return 0;
+        return static_cast<uint32>( findBufferAccessBytesNative( buffer ) ); // 상수 버퍼는 32 비트 크기로 만든다(createConstantBuffer)
     }
 
     void IRHIResourceFactory::recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind )
@@ -371,7 +383,8 @@ namespace sw
     {
         requireRegistryMutable( "registerBindlessBufferSRV(slice)" );
         // 구간은 256 B 배수에서 시작하고 페이지(프레임 칸 하나) 안이다: DX12 CBV 주소 · Vulkan minUniformBufferOffsetAlignment 상한 · DX11 16 상수 · GL · WebGPU 균일 버퍼 오프셋이 모두 256 을 받는다.
-        const uint32 pageBytes = findConstantPageBytesNative( slice._buffer );
+        // 상수 버퍼가 아니면 페이지 바이트가 0 이라 여기서 함께 거절한다.
+        const uint32 pageBytes = findConstantPageBytes( slice._buffer );
         const bool   bInside   = static_cast<uint64>( slice._offset ) + slice._size <= pageBytes;
         const bool   bValid    = pageBytes != 0 && bInside && slice._size != 0 && slice._offset % constant::render::kConstantBufferAlignment == 0;
         if ( bValid == false )
@@ -380,8 +393,6 @@ namespace sw
                              constant::render::kConstantBufferAlignment, pageBytes );
             return kInvalidDescriptorIndex;
         }
-        if ( requireBufferKind( slice._buffer, { RHIBufferKind::Constant }, "registerBindlessBufferSRV(slice)" ) == false )
-            return kInvalidDescriptorIndex;
         return RHIResourceFactoryInternal::validateIndex( registerBindlessBufferSRVNative( slice ), "registerBindlessBufferSRV(slice)", slice._buffer.getPacked() );
     }
 
@@ -446,7 +457,9 @@ namespace sw
     void IRHIResourceFactory::writeConstantBufferSlice( RHIResourceCreateKey, const RHIBufferSlice& slice, const void* pData, uint32 size )
     {
         // 쓰기 칸은 구간이다. 구간이 페이지 밖이면 쓰기 칸이 없다(등록 검사 `registerBindlessBufferSRV(slice)` 와 같은 조건).
-        const uint64 pageBytes = findBufferAccessBytesNative( slice._buffer );
+        if ( requireBufferKind( slice._buffer, { RHIBufferKind::Constant }, "writeConstantBufferSlice" ) == false )
+            return;
+        const uint64 pageBytes = findConstantPageBytes( slice._buffer );
         const uint64 sliceEnd  = static_cast<uint64>( slice._offset ) + slice._size;
         if ( pageBytes != 0 && sliceEnd > pageBytes )
         {
