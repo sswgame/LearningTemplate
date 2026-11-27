@@ -75,25 +75,12 @@ namespace sw
                     SW_LOG_WARNING_ID( "Shooter.BackfillPlayerLeftFailed", "[Shooter] backfill for the player who left %# was refused (error %#)", accountID, result._errorCode );
             }
 
-            /** @brief 한 프레임에 따라잡는 고정 틱 상한입니다. 멈춘 뒤의 긴 프레임이 틱을 몰아 돌리지 않게 한다(남은 시간은 버린다). */
-            static constexpr int32 kMaxTicksPerFrame = 4;
-
             /** @brief 같은 오브젝트 몸 이동 하나의 한 틱입니다 — 서버 시뮬레이션과 클라이언트 재시뮬레이션이 같은 이 함수를 쓴다. */
             static ShooterMoveState simulateTick( const ShooterBodyMovementComponent& movement, const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, const ShooterMoveState& state,
                                                   const ControlIntent& intent, float32 tickInterval )
             {
                 bool bLanded = false;
                 return movement.simulate( listBox, listFloor, state, movement.makeInput( intent ), tickInterval, bLanded );
-            }
-
-            /** @brief 움직임 없이 시선만 남긴 의도입니다 — 쓰러진 몸 · 멈춘 몸이 쓴다. */
-            static ControlIntent makeStillIntent( const ControlIntent& intent )
-            {
-                ControlIntent still;
-                still._controlYaw   = intent._controlYaw;
-                still._controlPitch = intent._controlPitch;
-                still._viewTick     = intent._viewTick;
-                return still;
             }
 
             /** @brief 칸 선언대로 상태 하나를 바이트로 씁니다. 칸이 범위 밖이면 false 입니다. */
@@ -162,8 +149,7 @@ namespace sw
         , _client{}
         , _interest{}
         , _routerSubscription{}
-        , _prediction{}
-        , _smoother{}
+        , _predictedPawn{}
         , _bytesScratch{}
         , _listClaim{}
         , _listServerPawn{}
@@ -174,12 +160,9 @@ namespace sw
         , _listEnemyEntityID{}
         , _listEntityScratch{}
         , _lagHistory{ ReplicationServerConfig{}._maxViewLagTicks + 1 } // 보던 시각의 되감기 한도(서버 클램프)까지 기억한다
-        , _accumulator{ 0.0f }
-        , _listPendingTrigger{}
         , _stride{ 1 }
         , _tick{ 0 }
         , _pawnEntityID{ 0 }
-        , _reconciledTick{ 0 }
         , _rewoundShotCount{ 0 }
         , _rewoundHitCount{ 0 }
         , _lastRewindTicks{ 0.0 }
@@ -222,7 +205,7 @@ namespace sw
         PredictionSmootherSettings smoothing;
         smoothing._halfLifeSeconds = _smoothingHalfLife;
         smoothing._snapDistance    = _smoothingSnapDistance;
-        if ( _smoother.initialize( smoothing ) == false )
+        if ( _predictedPawn.initialize( _tickInterval, smoothing ) == false )
         {
             SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnSmoothing", "Shooter net pawn: smoothing half life %# s is not usable - the networked movement stays off", _smoothingHalfLife );
             return;
@@ -268,10 +251,9 @@ namespace sw
             }
             _role = Role::Client;
         }
-        _accumulator      = 0.0f;
+        _predictedPawn.restart();
         _tick             = _role == Role::Server ? link._pRouter->getWorldClock().getWholeTick( _stride ) : 0u;
         _pawnEntityID     = 0;
-        _reconciledTick   = 0;
         _pendingStepCount = 0;
         _bFloorTickKnown  = SW_FALSE;
         _bSeatsReported   = SW_FALSE;
@@ -319,7 +301,7 @@ namespace sw
         }
         _listServerPawn.clear();
         _listClaim.clear();
-        _listPendingTrigger.clear();
+        _predictedPawn.clearTriggers();
         if ( pControl != nullptr )
             pControl->publishViewTick( ControlViewTick::makePresent() );
         _role = Role::None;
@@ -351,17 +333,8 @@ namespace sw
             { netPawn.runServerFrame( manager ); } );
             return;
         }
-        _accumulator += context.getDeltaTime().count();
-        int32 tickCount = 0;
-        while ( _accumulator >= _tickInterval && tickCount < ShooterNetPawnComponentInternal::kMaxTicksPerFrame )
-        {
-            _accumulator -= _tickInterval;
-            ++tickCount;
-        }
-        if ( _accumulator >= _tickInterval )
-            _accumulator = 0.0f; // 따라잡지 못한 시간은 버린다 — 몰아 돌린 틱이 다음 프레임을 또 밀지 않게
-        _pendingStepCount += tickCount;
-        _smoother.update( context.getDeltaTime().count() );
+        _pendingStepCount += _predictedPawn.consumeTicks( context.getDeltaTime().count() );
+        _predictedPawn.updateSmoothing( context.getDeltaTime().count() );
         context.deferPostTickOnComponent( *this, []( ShooterNetPawnComponent& netPawn, GameObjectManager& manager )
         { netPawn.runClientFrame( manager ); } );
     }
@@ -502,7 +475,7 @@ namespace sw
             const bool bDown = pPlayer != nullptr && pPlayer->isAlive() == false;                         // 쓰러진 몸은 걷지 않는다 — 같은 프레임의 앞 걸음에서 쓰러졌을 수 있다
             TickedFloorOffset::update( _tick, *inputTick, pawn._floorTickOffset, pawn._bFloorTickKnown ); // 명령마다 바닥은 그 명령의 틱이다
             pawn._floorTick = TickedFloorOffset::findTick( pawn._floorTickOffset, pawn._bFloorTickKnown, *inputTick ).value_or( static_cast<int64>( _tick ) );
-            stepMovement( *pMovement, gameMode, pawn._floorTick, bDown ? Internal::makeStillIntent( intent ) : intent );
+            stepMovement( *pMovement, gameMode, pawn._floorTick, bDown ? intent.makeLookOnly() : intent );
             if ( pPlayer != nullptr )
                 pPlayer->stepNetCommand( manager, intent, StepSeconds{ _tickInterval }, *inputTick ); // 이동한 자리에서 바로 쏜다 — 명령 하나가 한 걸음이다
             inputTick = _server.popNextIntent( pawn._connectionID, intent, pawnEntityID, _listClaim );
@@ -766,7 +739,7 @@ namespace sw
         {
             stepClient( manager, *pMovement, *pGameMode );
         }
-        pMovement->setDisplayOffset( _smoother.getOffset() );
+        pMovement->setDisplayOffset( _predictedPawn.getDisplayOffset() );
         syncRemotePawnList( manager );
         // 이번 프레임에 그린 시각이다 — 다음 프레임의 입력은 이 화면을 보고 낸 것이라 발동에 이 값이 실린다.
         ControlSystem* const pControl = ControlSystem::find( manager );
@@ -791,16 +764,15 @@ namespace sw
         _listClaim.erase( _listClaim.begin(), _listClaim.begin() + static_cast<std::ptrdiff_t>( claimCount ) );
         const ShooterMoveState before  = movement.getState();
         ShooterMoveState       current = ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, before, intent, _tickInterval );
-        if ( _prediction.record( _tick, intent, current ) == false )
-            SW_LOG_WARNING_ID( "ShooterNetPawn.ShooterNetPawnPrediction", "Shooter net pawn: prediction tick %# does not follow %# - not recorded", _tick, _prediction.getLatestTick() );
+        if ( _predictedPawn.record( _tick, intent, current ) == false )
+            SW_LOG_WARNING_ID( "ShooterNetPawn.ShooterNetPawnPrediction", "Shooter net pawn: prediction tick %# does not follow %# - not recorded", _tick, _predictedPawn.getLatestTick() );
 
         // 서버가 새 소유자 상태(그 입력 틱까지 처리한 내 몸)를 보냈으면 예측을 맞춘다.
         const NetOwnerState* pOwner = _client.findOwnerState();
         ShooterOwnerNetState serverOwner;
-        const bool           bNewOwnerState = pOwner != nullptr && pOwner->_bPresent == SW_TRUE && pOwner->_inputTick > _reconciledTick && readOwnerState( pOwner->_buffer, serverOwner );
+        const bool           bNewOwnerState = _predictedPawn.isNewOwnerState( pOwner ) && readOwnerState( pOwner->_buffer, serverOwner );
         if ( bNewOwnerState )
         {
-            _reconciledTick                     = pOwner->_inputTick;
             _pawnEntityID                       = serverOwner._pawnEntityID;
             _floorTickOffset                    = serverOwner._floorTickOffset;
             _bFloorTickKnown                    = serverOwner._bFloorTickKnown;
@@ -808,10 +780,10 @@ namespace sw
             ShooterPlayerComponent* pPlayer     = getOwner()->getComponent<ShooterPlayerComponent>();
             if ( pPlayer != nullptr )
                 pPlayer->applyServerReport( serverOwner._confirmedHitCount, serverOwner._killCount, serverOwner._health, serverOwner._bOut == SW_TRUE );
-            const float3                    shown      = current._position;
-            uint32                          replayTick = pOwner->_inputTick; // 다시 돌리는 명령은 서버 틱 다음부터 하나씩 차례다
-            const PredictionReconcileResult result     = _prediction.reconcile(
-                pOwner->_inputTick, serverState, current,
+            uint32 replayTick = pOwner->_inputTick; // 다시 돌리는 명령은 서버 틱 다음부터 하나씩 차례다
+            (void)_predictedPawn.reconcile(
+                pOwner->_inputTick, serverState, current, []( const ShooterMoveState& state )
+            { return state._position; },
                 [&movement, &gameMode, &replayTick, this]( const ShooterMoveState& state, const ControlIntent& tickIntent )
             {
                 ++replayTick;
@@ -820,26 +792,6 @@ namespace sw
             },
                 [this]( const ShooterMoveState& left, const ShooterMoveState& right )
             { return isClose( left, right ); } );
-            switch ( result )
-            {
-                case PredictionReconcileResult::Corrected:
-                {
-                    _smoother.addCorrection( shown, current._position ); // 보정한 만큼 화면에서 녹인다
-                    break;
-                }
-                case PredictionReconcileResult::TickOverwritten:
-                {
-                    // 예측이 기록보다 앞서 있다 — 서버 상태로 바로 맞춘다(남은 입력은 기록에 없다).
-                    _smoother.addCorrection( shown, serverState._position );
-                    current = serverState;
-                    break;
-                }
-                case PredictionReconcileResult::Matched:
-                case PredictionReconcileResult::TickAhead:
-                {
-                    break;
-                }
-            }
         }
         movement.setState( current, float3{ current._position._x - before._position._x, 0.0f, current._position._z - before._position._z } * ( 1.0f / _tickInterval ) );
         float3  floorPosition;
@@ -883,14 +835,7 @@ namespace sw
         const PawnComponent* pPawn = findPawn();
         if ( pPawn == nullptr || movement.isSuspended() )
             return;
-        // 줄에는 상한이 있다 — 입력 틱이 오래 멈춘 동안(끊김)의 누름을 끝없이 쌓지 않는다.
-        constexpr size_t              kMaxPendingTrigger = static_cast<size_t>( ControlIntent::kMaxTriggers ) * 4u;
-        const vector<ControlTrigger>& listTrigger        = pPawn->getIntent()._listTrigger;
-        for ( const ControlTrigger& trigger : listTrigger )
-        {
-            if ( _listPendingTrigger.size() < kMaxPendingTrigger )
-                _listPendingTrigger.push_back( trigger );
-        }
+        _predictedPawn.collectTriggers( pPawn->getIntent()._listTrigger );
     }
 
     ControlIntent ShooterNetPawnComponent::takeNetIntent( const ShooterBodyMovementComponent& movement )
@@ -901,12 +846,9 @@ namespace sw
         {
             const ShooterPlayerComponent* pPlayer = findPlayer();
             const bool                    bStill  = movement.isSuspended() || ( pPlayer != nullptr && pPlayer->isServerDown() ); // 서버가 쓰러뜨린 몸은 서버에서도 걷지 않는다
-            intent                                = bStill ? ShooterNetPawnComponentInternal::makeStillIntent( pPawn->getIntent() ) : pPawn->getIntent();
+            intent                                = bStill ? pPawn->getIntent().makeLookOnly() : pPawn->getIntent();
         }
-        // 선에 싣는 상한을 넘는 사건은 다음 입력 틱이 싣는다(사건마다 보던 시각을 들어 늦어도 판정이 같다).
-        const size_t triggerCount = MathUtil::min( _listPendingTrigger.size(), static_cast<size_t>( ControlIntent::kMaxTriggers ) );
-        intent._listTrigger.assign( _listPendingTrigger.begin(), _listPendingTrigger.begin() + static_cast<std::ptrdiff_t>( triggerCount ) );
-        _listPendingTrigger.erase( _listPendingTrigger.begin(), _listPendingTrigger.begin() + static_cast<std::ptrdiff_t>( triggerCount ) );
+        _predictedPawn.takeTriggers( intent ); // 사건마다 보던 시각을 들어 늦어도 판정이 같다
         return intent;
     }
 

@@ -30,8 +30,8 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
-#include "GameFramework/Kits/Feature/Network/NetClientServer/ClientPrediction.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -143,7 +143,7 @@ namespace sw
         /** @brief 클라이언트가 자기 폰을 예측하고 있으면 1 입니다. */
         int32 getPredictedValue() const { return _localAvatarID != 0 ? 1 : 0; }
         /** @brief 예측이 서버와 달라 되감아 다시 돌린 횟수입니다. */
-        uint32 getCorrectionCount() const { return _prediction.getCorrectionCount(); }
+        uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
 
         /** @brief 소유자 상태를 바이트로 씁니다. 칸이 선언 범위 밖(NaN 포함)이면 false 입니다. */
         [[nodiscard]] static bool writeState( const HubPawnState& state, vector<uint8>& outBytes );
@@ -211,8 +211,6 @@ namespace sw
         void stopRole( GameObjectManager& manager );
         /** @brief 지난 프레임 뒤 흐른 실제 시간(초)입니다. */
         float32 consumeRealSeconds();
-        /** @brief 쌓인 시간에서 이번 프레임에 돌 고정 틱 수를 냅니다. 따라잡지 못할 만큼 밀린 시간은 버린다. */
-        int32 consumeTicks( float32 seconds );
 
         // 서버
         void runServerFrame( GameObjectManager& manager, const HubSimulationComponent& hub, const NetLinkValue& link, float32 seconds );
@@ -288,10 +286,9 @@ namespace sw
         SW_TRANSIENT ReplicationServer         _server;
         SW_TRANSIENT ReplicationClient         _client;
         SW_TRANSIENT InterestReplicationPolicy _interest;
-        Subscription                           _routerSubscription;  ///< 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
-        Subscription                           _localBodySuspension; ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
-        SW_TRANSIENT ClientPrediction<HubPawnState, HubPawnInput> _prediction;
-        SW_TRANSIENT PredictionSmoother                           _smoother;
+        Subscription                           _routerSubscription;                      ///< 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
+        Subscription                           _localBodySuspension;                     ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
+        SW_TRANSIENT PredictedPawnReplicator<HubPawnState, HubPawnInput> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
         SW_TRANSIENT vector<ServerPawn> _listServerPawn;
         SW_TRANSIENT vector<RemotePawn> _listRemotePawn;
         SW_TRANSIENT vector<HubAvatarSession> _listSession;   ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
@@ -304,17 +301,14 @@ namespace sw
         SW_TRANSIENT int32            _floorTickOffset;      ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         SW_TRANSIENT AbsolutePosition _previousPosition;     ///< 클라이언트 — 자기 폰의 지난 틱 자리(절대, 그리기 보간)
         SW_TRANSIENT int64            _lastFrameNanoseconds; ///< 지난 넷 걸음 프레임의 실제 시각(0 이면 아직 없다)
-        SW_TRANSIENT float32          _accumulator;
-        SW_TRANSIENT vector<ControlTrigger> _listPendingTrigger;  ///< 클라이언트 — 다음 입력 틱에 실을 발동 사건
-        SW_TRANSIENT uint32                 _pendingPawnEntityID; ///< 클라이언트 — 모은 발동을 낸 폰(폰이 바뀌면 모은 것을 버린다)
-        SW_TRANSIENT uint32                 _stride;              ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
-        SW_TRANSIENT uint32                 _tick;                ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
-        SW_TRANSIENT uint32                 _reconciledTick;      ///< 클라이언트 — 마지막으로 맞춘 소유자 상태의 입력 틱
-        SW_TRANSIENT uint32                 _localAvatarID;       ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
-        SW_TRANSIENT Role                   _role;
-        SW_TRANSIENT uint8                  _floorNumber;     ///< 클라이언트 — 디딘 바닥(밀림 감시)
-        SW_TRANSIENT uint8                  _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다
-        SW_TRANSIENT uint8                  _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)
-        [[maybe_unused]] uint8              _reserved    : 7;
+        SW_TRANSIENT uint32           _pendingPawnEntityID;  ///< 클라이언트 — 모은 발동을 낸 폰(폰이 바뀌면 모은 것을 버린다)
+        SW_TRANSIENT uint32           _stride;               ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
+        SW_TRANSIENT uint32           _tick;                 ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
+        SW_TRANSIENT uint32           _localAvatarID;        ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
+        SW_TRANSIENT Role             _role;
+        SW_TRANSIENT uint8            _floorNumber;     ///< 클라이언트 — 디딘 바닥(밀림 감시)
+        SW_TRANSIENT uint8            _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다
+        SW_TRANSIENT uint8            _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)
+        [[maybe_unused]] uint8        _reserved    : 7;
     };
 } // namespace sw

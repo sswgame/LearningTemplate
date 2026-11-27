@@ -47,21 +47,9 @@ namespace sw
 
         struct HubPawnReplicationComponentInternal
         {
-            /** @brief 한 프레임에 따라잡는 고정 틱 상한입니다. 멈춘 뒤의 긴 프레임이 틱을 몰아 돌리지 않게 한다(남은 시간은 버린다). */
-            static constexpr int32 kMaxTicksPerFrame = 4;
             /** @brief 남의 폰 모습 오브젝트의 이름입니다(시나리오가 이 이름으로 자리를 읽는다). */
             static constexpr const utf8* kRemotePawnName = "HubRemotePawn";
             static constexpr const utf8* kServerPawnName = "HubPawn";
-
-            /** @brief 다른 폰의 의도이거나 낡은 의도일 때 쓰는 입력 — 시선만 남기고 움직임 · 버튼을 지운다. */
-            static ControlIntent makeNeutralIntent( const ControlIntent& intent )
-            {
-                ControlIntent neutral;
-                neutral._controlYaw   = intent._controlYaw;
-                neutral._controlPitch = intent._controlPitch;
-                neutral._viewTick     = intent._viewTick;
-                return neutral;
-            }
 
             static AbsolutePosition getPosition( const HubPawnState& state ) { return AbsolutePosition{ state._mountNumber != 0 ? state._ride._position : state._walk._motion._position }; }
 
@@ -103,8 +91,7 @@ namespace sw
         , _client{}
         , _interest{}
         , _routerSubscription{}
-        , _prediction{}
-        , _smoother{}
+        , _predictedPawn{}
         , _listServerPawn{}
         , _listRemotePawn{}
         , _listSession{}
@@ -117,12 +104,9 @@ namespace sw
         , _floorTickOffset{ 0 }
         , _previousPosition{}
         , _lastFrameNanoseconds{ 0 }
-        , _accumulator{ 0.0f }
-        , _listPendingTrigger{}
         , _pendingPawnEntityID{ 0 }
         , _stride{ 1 }
         , _tick{ 0 }
-        , _reconciledTick{ 0 }
         , _localAvatarID{ 0 }
         , _role{ Role::None }
         , _floorNumber{ 0 }
@@ -196,7 +180,7 @@ namespace sw
         PredictionSmootherSettings smoothing;
         smoothing._halfLifeSeconds = _smoothingHalfLife;
         smoothing._snapDistance    = _smoothingSnapDistance;
-        if ( _listMount.size() > kMaxMount || _listFloor.size() > kMaxFloor || _smoother.initialize( smoothing ) == false )
+        if ( _listMount.size() > kMaxMount || _listFloor.size() > kMaxFloor || _predictedPawn.initialize( _tickInterval, smoothing ) == false )
         {
             SW_LOG_ERROR_ID( "Hub.PawnReplicationSettings", "[Hub] pawn replication settings are not usable (%# mounts of at most %#, smoothing half life %# s, snap %# m) - pawns stay local",
                              static_cast<uint32>( _listMount.size() ), kMaxMount, _smoothingHalfLife, _smoothingSnapDistance );
@@ -221,8 +205,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Hub.PawnReplicationNotStarted", "[Hub] the pawn replication did not start (reason above) - pawns stay local" );
             return;
         }
-        _accumulator = 0.0f;
-        _role        = bServer ? Role::Server : Role::Client;
+        _role = bServer ? Role::Server : Role::Client;
         if ( bServer == false )
             return;
         _tick = link._pRouter->getWorldClock().getWholeTick( _stride );
@@ -277,14 +260,6 @@ namespace sw
         const float32 seconds = _lastFrameNanoseconds != 0 ? static_cast<float32>( static_cast<float64>( now - _lastFrameNanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ) ) : 0.0f;
         _lastFrameNanoseconds = now;
         return seconds;
-    }
-
-    int32 HubPawnReplicationComponent::consumeTicks( float32 seconds )
-    {
-        _accumulator += seconds;
-        const int32 elapsedTicks = static_cast<int32>( _accumulator / _tickInterval );
-        _accumulator             = elapsedTicks > HubPawnReplicationComponentInternal::kMaxTicksPerFrame ? 0.0f : _accumulator - static_cast<float32>( elapsedTicks ) * _tickInterval;
-        return MathUtil::min( elapsedTicks, HubPawnReplicationComponentInternal::kMaxTicksPerFrame );
     }
 
     // ------------------------------------------------------------------------------
@@ -434,7 +409,7 @@ namespace sw
             pawn._floorTick       = TickedFloorOffset::findTick( state._floorTickOffset, state._bFloorTickKnown, *inputTick ).value_or( 0 );
             const bool bOwnPawn   = input._pawnEntityID == makePawnEntityID( pawn._avatarID, state._mountNumber );
             if ( pRemote != nullptr )
-                pRemote->receiveIntent( *inputTick, bOwnPawn ? input._intent : Internal::makeNeutralIntent( input._intent ) ); // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
+                pRemote->receiveIntent( *inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() ); // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
             state = simulateTick( manager, hub, *pObject, state, input, pawn._avatarID, CharacterMotionPass::Live );
             if ( hub.findServer()->moveAvatar( pawn._avatarID, Internal::getPosition( state ), StepSeconds{ _tickInterval }, state._mountNumber != 0 ) == HubActionResult::Ok )
                 pawn._acceptedPosition = Internal::getPosition( state );
@@ -526,12 +501,12 @@ namespace sw
         const PawnComponent* pPawn       = pControlled != nullptr ? pControlled->getComponent<PawnComponent>() : nullptr;
         if ( pPawn != nullptr )
             collectPendingTriggers( *pPawn, makePawnEntityID( _localAvatarID, mountNumber ) );
-        const int32 tickCount = consumeTicks( seconds );
+        const int32 tickCount = _predictedPawn.consumeTicks( seconds );
         for ( int32 tickIndex = 0; tickIndex < tickCount; ++tickIndex )
         {
             stepClient( manager, hub, *pPawnObject );
         }
-        _smoother.update( seconds );
+        _predictedPawn.updateSmoothing( seconds );
         applyDisplay( manager, *pPawnObject );
         updateRemotePawnList( manager );
         // 이번 프레임에 그린 시각이다 — 다음 프레임의 입력은 이 화면을 보고 낸 것이다.
@@ -564,7 +539,7 @@ namespace sw
             if ( pMount != nullptr )
                 (void)pMount->setNetDriven( true ); // 켤 수 없는 탈것이면 오류를 남기고 틱이 그대로 몬다
         }
-        _prediction       = ClientPrediction<HubPawnState, HubPawnInput>{};
+        _predictedPawn.resetPrediction();
         _previousPosition = AbsolutePosition{ manager.getWorldOrigin().toAbsolute( pController->getMotionState()._position ) };
         _localAvatarID    = avatarID; // 입력 틱은 이어 센다 — 줄이면 서버의 입력 창이 낡은 틱으로 본다
         SW_LOG_INFO_ID( "Hub.PawnPredicted", "[Hub] this client predicts the pawn of avatar %# (%# Hz)", avatarID, static_cast<int32>( MathUtil::round( 1.0f / _tickInterval ) ) );
@@ -592,33 +567,27 @@ namespace sw
             SW_LOG_WARNING_ID( "Hub.PawnInputNotSent", "[Hub] the intent of tick %# was not sent", _tick );
         _previousPosition    = Internal::getPosition( before );
         HubPawnState current = simulateTick( manager, hub, pawnObject, before, input, _localAvatarID, CharacterMotionPass::Live );
-        if ( _prediction.record( _tick, input, current ) == false )
-            SW_LOG_WARNING_ID( "Hub.PawnPredictionGap", "[Hub] prediction tick %# does not follow %# - not recorded", _tick, _prediction.getLatestTick() );
+        if ( _predictedPawn.record( _tick, input, current ) == false )
+            SW_LOG_WARNING_ID( "Hub.PawnPredictionGap", "[Hub] prediction tick %# does not follow %# - not recorded", _tick, _predictedPawn.getLatestTick() );
 
         // 서버가 새 소유자 상태(그 입력 틱까지 처리한 내 폰)를 보냈으면 예측을 맞춘다.
         const NetOwnerState* pOwner = _client.findOwnerState();
         HubPawnState         serverState;
-        const bool           bNewOwnerState = pOwner != nullptr && pOwner->_bPresent == SW_TRUE && pOwner->_inputTick > _reconciledTick && readState( pOwner->_buffer, serverState );
+        const bool           bNewOwnerState = _predictedPawn.isNewOwnerState( pOwner ) && readState( pOwner->_buffer, serverState );
         if ( bNewOwnerState )
         {
-            _reconciledTick                        = pOwner->_inputTick;
             _floorTickOffset                       = serverState._floorTickOffset;
             _bFloorTickKnown                       = serverState._bFloorTickKnown;
             const float3                    shown  = Internal::getPosition( current )._value;
-            const PredictionReconcileResult result = _prediction.reconcile(
-                pOwner->_inputTick, serverState, current,
+            const PredictionReconcileResult result = _predictedPawn.reconcile(
+                pOwner->_inputTick, serverState, current, []( const HubPawnState& state )
+            { return Internal::getPosition( state )._value; },
                 [this, &manager, &hub, &pawnObject]( const HubPawnState& state, const HubPawnInput& tickInput )
             { return simulateTick( manager, hub, pawnObject, state, tickInput, _localAvatarID, CharacterMotionPass::Replay ); },
                 [this]( const HubPawnState& left, const HubPawnState& right )
             { return isClose( left, right, _reconcileTolerance ); } );
-            if ( result == PredictionReconcileResult::TickOverwritten )
-                current = serverState; // 예측이 기록보다 앞서 있다 — 서버 상태로 바로 맞춘다(남은 입력은 기록에 없다)
-            const bool bCorrected = result == PredictionReconcileResult::Corrected || result == PredictionReconcileResult::TickOverwritten;
-            if ( bCorrected )
-            {
-                _smoother.addCorrection( shown, Internal::getPosition( current )._value ); // 보정한 만큼 화면에서 녹인다
-                _previousPosition = _previousPosition + ( Internal::getPosition( current )._value - shown );
-            }
+            if ( result == PredictionReconcileResult::Corrected || result == PredictionReconcileResult::TickOverwritten )
+                _previousPosition = _previousPosition + ( Internal::getPosition( current )._value - shown ); // 그리기 보간의 앞 자리도 보정한 만큼 옮긴다
         }
         syncLocalMount( manager, pawnObject, current._mountNumber );
         applyState( manager, pawnObject, current );
@@ -655,15 +624,9 @@ namespace sw
         {
             // 폰이 바뀌었다 — 앞 폰 스키마의 발동을 새 폰의 버튼으로 보내지 않는다.
             _pendingPawnEntityID = pawnEntityID;
-            _listPendingTrigger.clear();
+            _predictedPawn.clearTriggers();
         }
-        // 줄에는 상한이 있다 — 입력 틱이 오래 멈춘 동안(끊김)의 누름을 끝없이 쌓지 않는다.
-        constexpr size_t kMaxPendingTrigger = static_cast<size_t>( ControlIntent::kMaxTriggers ) * 4u;
-        for ( const ControlTrigger& trigger : controlledPawn.getIntent()._listTrigger )
-        {
-            if ( _listPendingTrigger.size() < kMaxPendingTrigger )
-                _listPendingTrigger.push_back( trigger );
-        }
+        _predictedPawn.collectTriggers( controlledPawn.getIntent()._listTrigger );
     }
 
     HubPawnInput HubPawnReplicationComponent::takeInput( const PawnComponent& controlledPawn, uint32 pawnEntityID )
@@ -675,10 +638,7 @@ namespace sw
         input._intent._listTrigger.clear();
         if ( bSamePawn == false )
             return input;
-        // 선에 싣는 상한을 넘는 사건은 다음 입력 틱이 싣는다(사건마다 보던 시각을 든다).
-        const size_t triggerCount = MathUtil::min( _listPendingTrigger.size(), static_cast<size_t>( ControlIntent::kMaxTriggers ) );
-        input._intent._listTrigger.assign( _listPendingTrigger.begin(), _listPendingTrigger.begin() + static_cast<std::ptrdiff_t>( triggerCount ) );
-        _listPendingTrigger.erase( _listPendingTrigger.begin(), _listPendingTrigger.begin() + static_cast<std::ptrdiff_t>( triggerCount ) );
+        _predictedPawn.takeTriggers( input._intent ); // 사건마다 보던 시각을 든다
         return input;
     }
 
@@ -691,7 +651,7 @@ namespace sw
             if ( pFloor != nullptr )
                 pFloor->applySeconds( computeDisplayFloorTick() * static_cast<float64>( _tickInterval ) ); // 위에 선 자기 폰과 같은 시각에 그린다
         }
-        const float32 alpha       = MathUtil::saturate( _accumulator / _tickInterval );
+        const float32 alpha       = _predictedPawn.computeTickAlpha();
         const float3  previous    = manager.getWorldOrigin().toLocal( _previousPosition ); // 틱 사이에 원점이 옮겨져도 지금 씬의 자리다
         const uint8   mountNumber = findMountNumber( manager, pawnObject );
         if ( mountNumber != 0 )
@@ -700,12 +660,12 @@ namespace sw
             if ( pMount == nullptr )
                 return;
             const MountMoveState state = pMount->getState();
-            pMount->setState( state, float3::lerp( previous, state._position, alpha ) + _smoother.getOffset() );
+            pMount->setState( state, float3::lerp( previous, state._position, alpha ) + _predictedPawn.getDisplayOffset() );
             return;
         }
         CharacterControllerComponent* const pController = pawnObject.getComponent<CharacterControllerComponent>();
         if ( pController != nullptr )
-            pController->setMotionDisplay( previous, alpha, _smoother.getOffset() );
+            pController->setMotionDisplay( previous, alpha, _predictedPawn.getDisplayOffset() );
     }
 
     void HubPawnReplicationComponent::updateRemotePawnList( GameObjectManager& manager )
@@ -814,7 +774,7 @@ namespace sw
         const HubPawnState  local    = toLocalState( origin, state );
         HubPawnState        next     = local;
         const bool          bOwnPawn = input._pawnEntityID == makePawnEntityID( avatarID, state._mountNumber );
-        const ControlIntent intent   = bOwnPawn ? input._intent : HubPawnReplicationComponentInternal::makeNeutralIntent( input._intent );
+        const ControlIntent intent   = bOwnPawn ? input._intent : input._intent.makeLookOnly();
         if ( state._mountNumber != 0 )
         {
             const MountMovementComponent* const pMount = findMount( manager, state._mountNumber );
@@ -844,7 +804,7 @@ namespace sw
     float64 HubPawnReplicationComponent::computeDisplayFloorTick() const
     {
         // 자기 폰은 지난 틱과 이 틱 사이를 그린다(`applyDisplay`) — 바닥도 같은 사이에 둔다.
-        return static_cast<float64>( static_cast<int64>( _tick ) + _floorTickOffset ) - 1.0 + static_cast<float64>( MathUtil::saturate( _accumulator / _tickInterval ) );
+        return static_cast<float64>( static_cast<int64>( _tick ) + _floorTickOffset ) - 1.0 + static_cast<float64>( _predictedPawn.computeTickAlpha() );
     }
 
     uint8 HubPawnReplicationComponent::findFloorNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const

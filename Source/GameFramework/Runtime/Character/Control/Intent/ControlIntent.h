@@ -127,6 +127,15 @@ namespace sw
         void appendTriggers( const ControlIntent& other );
         /** @brief 의도와 사건의 보던 시각을 모두 @p viewTick 으로 바꿉니다 — 기록을 다시 낼 때 기록 때의 시각은 이 월드의 것이 아니다. */
         void setViewTick( ControlViewTick viewTick );
+        /** @brief 시선(조종 회전 · 보던 시각)만 남긴 의도입니다. 움직임 · 버튼 · 발동을 지운다 — 쓰러진 몸, 다른 폰에서 온 입력이 쓴다. */
+        ControlIntent makeLookOnly() const
+        {
+            ControlIntent look;
+            look._controlYaw   = _controlYaw;
+            look._controlPitch = _controlPitch;
+            look._viewTick     = _viewTick;
+            return look;
+        }
         /**
          * @brief 받은 보던 시각을 서버가 인정하는 범위로 자릅니다. 의도의 시각은 [@p lowestTick, @p presentTick], 사건의 시각은 [@p lowestTick, 의도의 시각] 이 된다.
          * @details 지어낸 시각으로 범위 밖을 되감지 못하게 한다. @p lowestTick 은 되감기 상한과 이 연결이 앞서 본 시각 중 늦은 쪽이다 — 화면 시각은 되돌아가지 않는다.
