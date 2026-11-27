@@ -91,12 +91,12 @@ namespace sw::editor
         Scene* const pScene = editor::getActiveScene();
         if ( pScene == nullptr )
             return;
-        SceneSettings settings = pScene->getSceneSettings();
-        for ( SceneDataLayerDef& layer : settings._listDataLayer )
+        SceneSettings sceneSettings = pScene->getSceneSettings();
+        for ( SceneDataLayerDef& layer : sceneSettings._listDataLayer )
         {
             if ( layer._name == name )
                 layer._bInitiallyActive = bInitiallyActive;
         }
-        (void)EditorSceneSettingsCommands::apply( *pScene, settings, "Set Data Layer On At Load" );
+        (void)EditorSceneSettingsCommands::apply( *pScene, sceneSettings, "Set Data Layer On At Load" );
     }
 } // namespace sw::editor

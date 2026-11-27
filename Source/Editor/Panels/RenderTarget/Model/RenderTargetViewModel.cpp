@@ -147,11 +147,11 @@ namespace sw::editor
         RenderDebugRegistry* const pDebug = editor::findSubsystem<RenderDebugRegistry>();
         if ( pDebug == nullptr )
             return;
-        FrameDebuggerSettings settings{};
-        settings._stopPass = passName;
-        settings._stopDraw = MathUtil::kMaxUInt32; // 그 패스의 드로우는 모두 — 패스 끝이 경계다
-        settings._bEnabled = passName.empty() ? SW_FALSE : SW_TRUE;
-        pDebug->setFrameDebugger( settings );
+        FrameDebuggerSettings frameDebuggerSettings{};
+        frameDebuggerSettings._stopPass = passName;
+        frameDebuggerSettings._stopDraw = MathUtil::kMaxUInt32; // 그 패스의 드로우는 모두 — 패스 끝이 경계다
+        frameDebuggerSettings._bEnabled = passName.empty() ? SW_FALSE : SW_TRUE;
+        pDebug->setFrameDebugger( frameDebuggerSettings );
         // 그림이 바뀐다 — 스냅샷을 다시 읽는다(멈춤은 다음 프레임부터 듣는다).
         _bRefreshRequested = SW_TRUE;
     }

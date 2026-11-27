@@ -3565,6 +3565,8 @@
     "drawLayoutSettings": "drawLayoutOptions — 디버그 HUD 배치 선택 — 에디터에서 settings 는 ProjectSettings · UserSettings 만(2026-11-27)",
     "rewriteSettings": "rewriteRigXML — 리그 파일 XML 의 노드 값을 되써 넣는다(2026-11-27)",
     "sw_apply_editor_core_settings": "sw_configure_editor_core_target — 코어 부분 타깃에 정의 · include · 링크 · 속성을 건다 — 에디터에서 settings 는 ProjectSettings · UserSettings 만(2026-11-27)",
-    "SpringChainSpec": "SpringChainDesc — 스프링 뼈대 사슬 하나를 만들 서술 — 만들기 서술은 Desc(2026-11-27)"
+    "SpringChainSpec": "SpringChainDesc — 스프링 뼈대 사슬 하나를 만들 서술 — 만들기 서술은 Desc(2026-11-27)",
+    "writeSettingsXML": "writeSceneSettingsXML — 엔진 설정 형식(SceneSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만(2026-11-27)",
+    "restoreSettingsXML": "restoreSceneSettingsXML — 엔진 설정 형식(SceneSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만(2026-11-27)"
   }
 }

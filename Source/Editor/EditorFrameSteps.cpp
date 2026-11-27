@@ -68,9 +68,9 @@ namespace sw::editor
                 GenericWindow*       pWindow     = pWindowHost != nullptr ? pWindowHost->getWindow() : nullptr;
                 if ( pWindow == nullptr )
                     return;
-                const PackEngineSettings& packSettings = editor::getSubsystem<const PackEngineSettings>(); // 필수 - 창이 있으면 팩 설정도 있다
-                const bool                bDirty       = context.getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() || context.getSubsystem<EditorPanelRegistrySubsystem>().countDirtyDocuments() > 0;
-                if ( rebuildIfChanged( packSettings._windowTitle, findScenePath(), bDirty, findPlayState(), pWindowHost->getBaseTitle() ) )
+                const PackEngineSettings& packEngineSettings = editor::getSubsystem<const PackEngineSettings>(); // 필수 - 창이 있으면 팩 설정도 있다
+                const bool                bDirty             = context.getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() || context.getSubsystem<EditorPanelRegistrySubsystem>().countDirtyDocuments() > 0;
+                if ( rebuildIfChanged( packEngineSettings._windowTitle, findScenePath(), bDirty, findPlayState(), pWindowHost->getBaseTitle() ) )
                     pWindowHost->setBaseTitle( _title );
             }
 

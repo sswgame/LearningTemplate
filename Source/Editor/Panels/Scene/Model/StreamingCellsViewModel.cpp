@@ -40,12 +40,12 @@ namespace sw::editor
         SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
         if ( pScene == nullptr || pSceneManager == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        const SceneSettings& settings  = pScene->getSceneSettings();
-        outState._cellSize             = settings._cellGrid._cellSize;
-        outState._loadingRadius        = settings._cellGrid._loadingRadius;
-        outState._unloadMargin         = settings._unloadMargin;
-        outState._maxCellLoadsPerFrame = static_cast<uint32>( settings._maxCellLoadsPerFrame );
-        if ( settings._bStreaming == false )
+        const SceneSettings& sceneSettings = pScene->getSceneSettings();
+        outState._cellSize                 = sceneSettings._cellGrid._cellSize;
+        outState._loadingRadius            = sceneSettings._cellGrid._loadingRadius;
+        outState._unloadMargin             = sceneSettings._unloadMargin;
+        outState._maxCellLoadsPerFrame     = static_cast<uint32>( sceneSettings._maxCellLoadsPerFrame );
+        if ( sceneSettings._bStreaming == false )
         {
             outState._content = StreamingCellsContent::NotStreaming;
             return;
@@ -82,7 +82,7 @@ namespace sw::editor
         }
 
         StreamingCellGrid grid;
-        if ( StreamingCellGrid::tryCreate( settings._cellGrid, grid ) == false )
+        if ( StreamingCellGrid::tryCreate( sceneSettings._cellGrid, grid ) == false )
         {
             outState._content = StreamingCellsContent::GridInvalid; // 미리보기가 섰다면 격자는 쓸 수 있다 — 그 사이 설정을 고쳤다(오류는 로그에)
             return;
@@ -94,7 +94,7 @@ namespace sw::editor
         outState._listCell.reserve( preview._listCell.size() );
         for ( const StreamingCellPreviewCell& cell : preview._listCell )
             outState._listCell.push_back( StreamingCellRow{ cell._cell._x, cell._cell._z, static_cast<uint32>( cell._listObjectID.size() ),
-                                                            computeState( grid, settings, cell._cell, pCamera ) } );
+                                                            computeState( grid, sceneSettings, cell._cell, pCamera ) } );
     }
 
     bool StreamingCellsViewModel::refreshPreview()
@@ -136,13 +136,13 @@ namespace sw::editor
         selectObjects( _pPreview->_listAlwaysLoadedID );
     }
 
-    StreamingCellPreviewState StreamingCellsViewModel::computeState( const StreamingCellGrid& grid, const SceneSettings& settings, const StreamingCellCoord& cell, const CameraComponent* pCamera )
+    StreamingCellPreviewState StreamingCellsViewModel::computeState( const StreamingCellGrid& grid, const SceneSettings& sceneSettings, const StreamingCellCoord& cell, const CameraComponent* pCamera )
     {
         if ( pCamera == nullptr )
             return StreamingCellPreviewState::NoCamera;
         const float32 distanceSquared = grid.computeCellDistanceSquared( cell, pCamera->getWorldPosition() );
         const float32 loadRadius      = grid.getLoadingRadius();
-        const float32 keepRadius      = loadRadius + settings._unloadMargin;
+        const float32 keepRadius      = loadRadius + sceneSettings._unloadMargin;
         if ( distanceSquared <= loadRadius * loadRadius )
             return StreamingCellPreviewState::Load;
         return distanceSquared <= keepRadius * keepRadius ? StreamingCellPreviewState::Keep : StreamingCellPreviewState::Unload;

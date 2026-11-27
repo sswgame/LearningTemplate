@@ -9,6 +9,7 @@
 - `--reapply` 는 새 이름이 이미 있어도 남은 옛 이름을 마저 바꾼다(병합 뒤 다시 돌리기).
 - `keep-old-name` 표지가 있는 줄은 그대로 둔다.
 - 쌍의 `paths` 범위는 그 접두 아래만 바꾸고, 흔한 이름도 받고, 옛 이름을 막지 않는다.
+- 뒤에 `/` 가 오는 낱말(경로의 폴더 이름)은 바꾸지 않는다.
 
 실행: python -X utf8 Scripts/refactor/tests/test_rename_symbol.py (CTest `Scripts.RenameSymbol`). 저장소를 읽지 않는다(임시 git 저장소를 테스트가 만든다).
 """
@@ -57,6 +58,9 @@ class RenameRuleTest(unittest.TestCase):
         rewritten, skipped = rename_symbol.rename_in_text(Path("a.py"), "a.py", python, "Ogg", "OGG", False)
         assert rewritten == "def runOgg():  # Ogg\n    return f\"Ogg {OGG}\" + 'Ogg' + OGG + \"\"\"\nOgg\n\"\"\"\n", rewritten   # 이름 토큰만 — 여러 줄 문자열 · 주석은 지킨다
         assert skipped == 4, skipped
+        # 폴더 이름과 같은 형식 이름: 경로의 폴더 낱말은 두고 파일 낱말 · 코드만 바꾼다
+        rewritten, _ = rename_symbol.rename_in_text(Path("a.cpp"), "a.cpp", '#include "A/DebugHUD/DebugHUD.h"\nDebugHUD* p; x = a / DebugHUD::k;\n', "DebugHUD", "DebugHUDSubsystem", True)
+        assert rewritten == '#include "A/DebugHUD/DebugHUDSubsystem.h"\nDebugHUDSubsystem* p; x = a / DebugHUDSubsystem::k;\n', rewritten
         assert rename_symbol.is_cmake_file(Path("cmake/A.cmake")) and rename_symbol.is_cmake_file(Path("Source/CMakeLists.txt")) and not rename_symbol.is_cmake_file(Path("Source/A.cpp"))
 
     def test_marked_lines_stay(self) -> None:

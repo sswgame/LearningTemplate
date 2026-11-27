@@ -236,7 +236,7 @@ namespace sw::editor
         , _traceDirectory{}
         , _mergedTracePath{}
         , _debugChannelToken{}
-        , _settings{}
+        , _activePlayOptions{}
         , _pendingPlayOptions{}
         , _presetStore{}
         , _stopDeadline{ Deadline::afterMilliseconds( 0 ) }
@@ -446,7 +446,7 @@ namespace sw::editor
         }
         if ( EditorNetPlaySessionSubsystemInternal::isWindowLayoutValid( playOptions ) == false )
             return false;
-        _settings = playOptions;
+        _activePlayOptions = playOptions;
         _listLogLine.clear();
         _mergedTracePath      = {};
         _bMergedTraceUnopened = SW_FALSE;
@@ -732,7 +732,7 @@ namespace sw::editor
         _listProcess.clear();
         _debugChannelPort = 0;
         _debugChannelToken.clear();
-        _stopDeadline = Deadline::afterMilliseconds( static_cast<int64>( _settings._stopTimeoutSeconds * constant::time::kMillisecondsPerSecond ) );
+        _stopDeadline = Deadline::afterMilliseconds( static_cast<int64>( _activePlayOptions._stopTimeoutSeconds * constant::time::kMillisecondsPerSecond ) );
         _stopPhase    = StopPhase::WaitingForExit;
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _listStoppingProcess.size() );
     }
@@ -757,7 +757,7 @@ namespace sw::editor
                 {
                     if ( pChild->_exited.load() == 0 )
                     {
-                        SW_LOG_WARNING_ID( "NetPlay.DidNotExitWithin", "%# did not exit within %# s - terminating it (its trace is lost)", pChild->_label, _settings._stopTimeoutSeconds );
+                        SW_LOG_WARNING_ID( "NetPlay.DidNotExitWithin", "%# did not exit within %# s - terminating it (its trace is lost)", pChild->_label, _activePlayOptions._stopTimeoutSeconds );
                         (void)pChild->_process.terminate( 1 ); // 죽으면 파이프가 닫혀 읽기 스레드가 끝난다
                     }
                     input._listReader.push_back( &pChild->_reader );

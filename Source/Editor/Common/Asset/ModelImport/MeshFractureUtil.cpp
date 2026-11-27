@@ -283,7 +283,7 @@ namespace sw::editor
              * @brief 자른 곳의 선분으로 단면을 막는 삼각형을 만들어 더합니다. 남는 면의 경계는 나가는 점에서 들어오는 점 방향이므로, 캡은 그 반대로 감습니다(메시 앞면 규약과 같아진다).
              * @return 닫히지 않은 고리 수입니다.
              */
-            static uint32 appendCap( const vector<Segment>& listSegment, const float3& normal, int32 tag, const FractureSettings& settings, vector<Triangle>& inoutListOutput )
+            static uint32 appendCap( const vector<Segment>& listSegment, const float3& normal, int32 tag, const FractureSettings& fractureSettings, vector<Triangle>& inoutListOutput )
             {
                 vector<vector<float3>> listLoop;
                 const uint32           openCount = linkSegments( listSegment, listLoop );
@@ -323,12 +323,12 @@ namespace sw::editor
                         vertex._arrNormal[0]     = normal._x;
                         vertex._arrNormal[1]     = normal._y;
                         vertex._arrNormal[2]     = normal._z;
-                        vertex._arrUV[0]         = listPoint2[pointIndex]._x * settings._interiorUvScale;
-                        vertex._arrUV[1]         = listPoint2[pointIndex]._y * settings._interiorUvScale;
-                        vertex._arrColor[0]      = settings._interiorColor._x;
-                        vertex._arrColor[1]      = settings._interiorColor._y;
-                        vertex._arrColor[2]      = settings._interiorColor._z;
-                        vertex._arrColor[3]      = settings._interiorColor._w;
+                        vertex._arrUV[0]         = listPoint2[pointIndex]._x * fractureSettings._interiorUvScale;
+                        vertex._arrUV[1]         = listPoint2[pointIndex]._y * fractureSettings._interiorUvScale;
+                        vertex._arrColor[0]      = fractureSettings._interiorColor._x;
+                        vertex._arrColor[1]      = fractureSettings._interiorColor._y;
+                        vertex._arrColor[2]      = fractureSettings._interiorColor._z;
+                        vertex._arrColor[3]      = fractureSettings._interiorColor._w;
                     }
                     // 넓이가 0 에 가까워도 남긴다. 일직선 세 점의 삼각형이 빠지면 옆면과의 이음이 끊긴다. 같은 점이 겹친 것만 뺀다.
                     if ( hasDistinctCorners( cap ) )
@@ -359,7 +359,7 @@ namespace sw::editor
              * @brief 조각을 평면 n·x ≤ c 쪽만 남기고 자릅니다. 자른 단면은 안쪽 면(태그 @p tag)으로 막습니다.
              * @return 닫히지 않은 고리 수입니다(입력이 닫혔으면 0).
              */
-            static uint32 clipPiece( const vector<Triangle>& listInput, const float3& normal, float32 offset, int32 tag, const FractureSettings& settings,
+            static uint32 clipPiece( const vector<Triangle>& listInput, const float3& normal, float32 offset, int32 tag, const FractureSettings& fractureSettings,
                                      vector<Triangle>& outListOutput, bool& outbNearDuplicate, bool bCap = true )
             {
                 outbNearDuplicate = false;
@@ -369,7 +369,7 @@ namespace sw::editor
                 if ( bNoCapNeeded )
                     return 0;
                 outbNearDuplicate = hasNearDuplicate( listSegment );
-                return appendCap( listSegment, normal, tag, settings, outListOutput );
+                return appendCap( listSegment, normal, tag, fractureSettings, outListOutput );
             }
 
             static void collectBounds( vector_reference<const MeshVertex> listVertex, float3& outMin, float3& outMax )
@@ -384,24 +384,24 @@ namespace sw::editor
             }
 
             /** @brief 시드 점을 놓습니다(메시 안의 점만). */
-            static void placeSites( vector_reference<const MeshVertex> listVertex, const FractureSettings& settings, vector<float3>& outListSite )
+            static void placeSites( vector_reference<const MeshVertex> listVertex, const FractureSettings& fractureSettings, vector<float3>& outListSite )
             {
                 float3 boundsMin{};
                 float3 boundsMax{};
                 collectBounds( listVertex, boundsMin, boundsMax );
                 const float3      extent = boundsMax - boundsMin;
-                DestructionRandom random{ settings._seed };
+                DestructionRandom random{ fractureSettings._seed };
                 const auto        isInsideMesh = [&listVertex]( const float3& point )
                 { return MeshFractureUtil::isPointInside( listVertex, point ); };
 
-                if ( settings._pattern == FracturePattern::Slices )
+                if ( fractureSettings._pattern == FracturePattern::Slices )
                 {
                     uint32 arrCount[3];
                     for ( uint32 axis = 0; axis < 3; ++axis )
                     {
-                        arrCount[axis] = MathUtil::max( settings._arrSliceCount[axis], 1u );
+                        arrCount[axis] = MathUtil::max( fractureSettings._arrSliceCount[axis], 1u );
                     }
-                    const float32 jitter = MathUtil::clamp( settings._sliceJitter, 0.0f, 0.5f );
+                    const float32 jitter = MathUtil::clamp( fractureSettings._sliceJitter, 0.0f, 0.5f );
                     for ( uint32 cellZ = 0; cellZ < arrCount[2]; ++cellZ )
                     {
                         for ( uint32 cellY = 0; cellY < arrCount[1]; ++cellY )
@@ -425,15 +425,15 @@ namespace sw::editor
                     return;
                 }
 
-                const uint32 target     = MathUtil::max( settings._pieceCount, 1u );
+                const uint32 target     = MathUtil::max( fractureSettings._pieceCount, 1u );
                 uint32       nearTarget = 0;
-                if ( settings._pattern == FracturePattern::Clustered )
-                    nearTarget = static_cast<uint32>( MathUtil::round( static_cast<float32>( target ) * MathUtil::saturate( settings._clusterFraction ) ) );
+                if ( fractureSettings._pattern == FracturePattern::Clustered )
+                    nearTarget = static_cast<uint32>( MathUtil::round( static_cast<float32>( target ) * MathUtil::saturate( fractureSettings._clusterFraction ) ) );
                 uint32 attempt = 0;
                 while ( static_cast<uint32>( outListSite.size() ) < nearTarget && attempt < nearTarget * FractureSiteUtil::kAttemptFactor )
                 {
                     ++attempt;
-                    const float3 point = settings._impactPoint + random.nextPointInUnitSphere() * settings._clusterRadius;
+                    const float3 point = fractureSettings._impactPoint + random.nextPointInUnitSphere() * fractureSettings._clusterRadius;
                     FractureSiteUtil::addIfInside( outListSite, point, isInsideMesh );
                 }
                 attempt = 0;
@@ -823,7 +823,7 @@ namespace sw::editor
              * @brief 그룹 하나를 다시 만듭니다. 고리에서 뺄 점을 빼고 평면 기준 축으로 귀 자르기를 합니다.
              * @return 귀 자르기가 막히면 그 그룹의 점을 모두 남길 점으로 돌리고 false 입니다(호출한 쪽이 처음부터 다시 합니다).
              */
-            static bool rebuildGroup( const vector<Triangle>& listTriangle, size_t group, const FractureSettings& settings, CapState& inoutState, vector<uint8>& inoutListDrop,
+            static bool rebuildGroup( const vector<Triangle>& listTriangle, size_t group, const FractureSettings& fractureSettings, CapState& inoutState, vector<uint8>& inoutListDrop,
                                       vector<Triangle>& inoutListNew )
             {
                 const Triangle& sample = listTriangle[inoutState._listGroupTriangle[group][0]];
@@ -875,8 +875,8 @@ namespace sw::editor
                         MeshVertex&  vertex     = cap._arrVertex[corner];
                         vertex                  = sample._arrVertex[0];
                         setPosition( vertex, listPoint3[pointIndex] );
-                        vertex._arrUV[0] = listPoint2[pointIndex]._x * settings._interiorUvScale;
-                        vertex._arrUV[1] = listPoint2[pointIndex]._y * settings._interiorUvScale;
+                        vertex._arrUV[0] = listPoint2[pointIndex]._x * fractureSettings._interiorUvScale;
+                        vertex._arrUV[1] = listPoint2[pointIndex]._y * fractureSettings._interiorUvScale;
                     }
                     if ( hasDistinctCorners( cap ) )
                         inoutListNew.push_back( cap );
@@ -891,7 +891,7 @@ namespace sw::editor
              *          점은 그 점을 쓰는 모든 면이 안쪽 면이고 그 모든 그룹의 고리에서 일직선일 때만 함께 뺀다.
              *          한쪽만 빼면 이웃과 T 자 이음이 생긴다. 겉면이 쓰는 점은 그대로 둔다.
              */
-            static void simplifyCaps( vector<Triangle>& inoutListTriangle, const FractureSettings& settings )
+            static void simplifyCaps( vector<Triangle>& inoutListTriangle, const FractureSettings& fractureSettings )
             {
                 CapState state;
                 groupCapTriangles( inoutListTriangle, state );
@@ -922,7 +922,7 @@ namespace sw::editor
                     {
                         if ( state._listRebuild[group] == SW_FALSE )
                             continue;
-                        bFailed = rebuildGroup( inoutListTriangle, group, settings, state, listDrop, listNew ) == false;
+                        bFailed = rebuildGroup( inoutListTriangle, group, fractureSettings, state, listDrop, listNew ) == false;
                     }
                     if ( bFailed == false )
                         break;
@@ -1149,7 +1149,7 @@ namespace sw::editor
                 }
 
                 /** @brief 잎 조각마다 정점 · 경계 · 껍질 점을 에셋에 채웁니다. 잎 순서는 계층 구성(`populateHierarchy`)이 정합니다. */
-                void fillPieces( const PieceSet& pieces, const vector<uint32>& listLeafOrder, const FractureSettings& settings, bool bProxy, FractureAsset& inoutAsset ) const
+                void fillPieces( const PieceSet& pieces, const vector<uint32>& listLeafOrder, const FractureSettings& fractureSettings, bool bProxy, FractureAsset& inoutAsset ) const
                 {
                     const uint32 pieceCount = static_cast<uint32>( pieces._listSiteOfPiece.size() );
                     for ( uint32 leaf = 0; leaf < pieceCount; ++leaf )
@@ -1163,7 +1163,7 @@ namespace sw::editor
                         MeshFractureInternal::collectBounds( vector_reference<const MeshVertex>{ inoutAsset._listVertex.data() + piece._firstVertex, piece._vertexCount }, piece._boundsMin,
                                                              piece._boundsMax );
                         vector<float3> listHull;
-                        MeshFractureInternal::makeHull( listTriangle, inoutAsset._graph._listNode[leaf]._centroid, MathUtil::max( settings._maxHullPoint, 8u ), listHull );
+                        MeshFractureInternal::makeHull( listTriangle, inoutAsset._graph._listNode[leaf]._centroid, MathUtil::max( fractureSettings._maxHullPoint, 8u ), listHull );
                         piece._firstHullPoint = static_cast<uint32>( inoutAsset._listHullPoint.size() );
                         piece._hullPointCount = static_cast<uint32>( listHull.size() );
                         inoutAsset._listHullPoint.insert( inoutAsset._listHullPoint.end(), listHull.begin(), listHull.end() );
@@ -1204,18 +1204,18 @@ namespace sw::editor
              * @brief 쪼갤 부피를 고릅니다. 메시 자체이거나 닫힌 대리(경계 상자, 볼록 껍질)입니다.
              * @details 대리면 원래 겉면은 따로 막지 않고 자른다.
              */
-            static void pickVolume( const vector<MeshVertex>& listWelded, const FractureSettings& settings, bool bProxy, vector<MeshVertex>& outListVolume )
+            static void pickVolume( const vector<MeshVertex>& listWelded, const FractureSettings& fractureSettings, bool bProxy, vector<MeshVertex>& outListVolume )
             {
-                if ( settings._volume == FractureVolume::Hull )
+                if ( fractureSettings._volume == FractureVolume::Hull )
                     MeshFractureUtil::makeConvexHull( listWelded, outListVolume );
-                if ( settings._volume == FractureVolume::Bounds || ( settings._volume == FractureVolume::Hull && outListVolume.empty() ) )
+                if ( fractureSettings._volume == FractureVolume::Bounds || ( fractureSettings._volume == FractureVolume::Hull && outListVolume.empty() ) )
                     MeshFractureInternal::makeBoundsVolume( listWelded, outListVolume );
                 if ( bProxy == false )
                     outListVolume = listWelded;
             }
 
             /** @brief 시드 하나의 셀을 가까운 이웃부터 이등분 평면으로 자릅니다. 자른 조각과 겉면 조각을 @p outCut 에 넣습니다. */
-            static void cutSite( uint32 site, const vector<float3>& listSite, const vector<Triangle>& listSource, const vector<Triangle>& listSurfaceSource, const FractureSettings& settings,
+            static void cutSite( uint32 site, const vector<float3>& listSite, const vector<Triangle>& listSource, const vector<Triangle>& listSurfaceSource, const FractureSettings& fractureSettings,
                                  vector<Triangle>& inoutListScratch, vector<pair<float32, uint32>>& inoutListOrder, SiteCut& inoutCut )
             {
                 const uint32     siteCount           = static_cast<uint32>( listSite.size() );
@@ -1250,13 +1250,13 @@ namespace sw::editor
                         if ( maxDistance <= 0.0f )
                             continue;
                         bool bNearDuplicate = false;
-                        inoutCut._openLoopCount += MeshFractureInternal::clipPiece( listPieceTriangle, normal, offset, static_cast<int32>( entry.second ), settings, inoutListScratch, bNearDuplicate );
+                        inoutCut._openLoopCount += MeshFractureInternal::clipPiece( listPieceTriangle, normal, offset, static_cast<int32>( entry.second ), fractureSettings, inoutListScratch, bNearDuplicate );
                         if ( bNearDuplicate )
                             MeshFractureInternal::cleanPiece( inoutListScratch );
                         listPieceTriangle.swap( inoutListScratch );
                         if ( listSurfaceTriangle.empty() == false )
                         {
-                            (void)MeshFractureInternal::clipPiece( listSurfaceTriangle, normal, offset, MeshFractureInternal::kSurfaceTag, settings, inoutListScratch, bNearDuplicate,
+                            (void)MeshFractureInternal::clipPiece( listSurfaceTriangle, normal, offset, MeshFractureInternal::kSurfaceTag, fractureSettings, inoutListScratch, bNearDuplicate,
                                                                    false ); // 겉면은 막지 않고 자르므로 열린 고리 수는 셀 필요가 없다
                             listSurfaceTriangle.swap( inoutListScratch );
                         }
@@ -1265,7 +1265,7 @@ namespace sw::editor
                         radiusSquared = computeRadiusSquared( listPieceTriangle, listSite[site] );
                     }
                 }
-                MeshFractureInternal::simplifyCaps( listPieceTriangle, settings );
+                MeshFractureInternal::simplifyCaps( listPieceTriangle, fractureSettings );
                 inoutCut._listSitePiece[site]   = std::move( listPieceTriangle );
                 inoutCut._listSiteSurface[site] = std::move( listSurfaceTriangle );
             }
@@ -1446,7 +1446,7 @@ namespace sw::editor
         return MathUtil::abs( winding ) > 0.5;
     }
 
-    expected<FractureAsset> MeshFractureUtil::fracture( vector_reference<const MeshVertex> listMeshVertex, vector_reference<const uint32> listMeshIndex, const FractureSettings& settings )
+    expected<FractureAsset> MeshFractureUtil::fracture( vector_reference<const MeshVertex> listMeshVertex, vector_reference<const uint32> listMeshIndex, const FractureSettings& fractureSettings )
     {
         using Triangle = MeshFractureInternal::Triangle;
         using Build    = MeshFractureInternal;
@@ -1466,7 +1466,7 @@ namespace sw::editor
             }
             listVertex.push_back( listMeshVertex[index] );
         }
-        const bool bProxy = settings._volume != FractureVolume::Mesh;
+        const bool bProxy = fractureSettings._volume != FractureVolume::Mesh;
         if ( bProxy == false && isClosedWithinTolerance( listVertex ) == false )
         {
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh is not closed (every edge must be shared by exactly two triangles) - use \"volume\": \"bounds\" or \"hull\"" } );
@@ -1476,7 +1476,7 @@ namespace sw::editor
         vector<MeshVertex> listWelded( listVertex.begin(), listVertex.end() );
         MeshFractureInternal::weldPositions( listWelded );
         vector<MeshVertex> listVolume;
-        Build::pickVolume( listWelded, settings, bProxy, listVolume );
+        Build::pickVolume( listWelded, fractureSettings, bProxy, listVolume );
         float3 volumeCentroid{};
         if ( computeVolume( listVolume, volumeCentroid ) <= 0.0f )
         {
@@ -1489,7 +1489,7 @@ namespace sw::editor
             Build::makeTriangles( listWelded, MeshFractureInternal::kSurfaceTag, listSurfaceSource );
 
         vector<float3> listSite;
-        MeshFractureInternal::placeSites( listVolume, settings, listSite );
+        MeshFractureInternal::placeSites( listVolume, fractureSettings, listSite );
         if ( listSite.empty() )
             listSite.push_back( float3{} );
         const uint32 siteCount = static_cast<uint32>( listSite.size() );
@@ -1501,7 +1501,7 @@ namespace sw::editor
         vector<pair<float32, uint32>> listOrder;
         for ( uint32 site = 0; site < siteCount; ++site )
         {
-            Build::cutSite( site, listSite, listSource, listSurfaceSource, settings, listScratch, listOrder, cut );
+            Build::cutSite( site, listSite, listSource, listSurfaceSource, fractureSettings, listScratch, listOrder, cut );
         }
         if ( cut._openLoopCount > 0 )
             SW_LOG_WARNING_ID( "MeshFracture.FractureLeftCutLoops", "Fracture left %# cut loops open (non-manifold input) - those pieces may have holes", cut._openLoopCount );
@@ -1515,12 +1515,12 @@ namespace sw::editor
         cut.linkPieces( pieces );
 
         vector<uint32> listLeafOrder;
-        FractureGraph::populateHierarchy( pieces._graph, settings._listLevelCount, listLeafOrder );
+        FractureGraph::populateHierarchy( pieces._graph, fractureSettings._listLevelCount, listLeafOrder );
 
         asset._graph = std::move( pieces._graph );
-        asset._seed  = settings._seed;
+        asset._seed  = fractureSettings._seed;
         MeshFractureInternal::collectBounds( listWelded, asset._boundsMin, asset._boundsMax );
-        cut.fillPieces( pieces, listLeafOrder, settings, bProxy, asset );
+        cut.fillPieces( pieces, listLeafOrder, fractureSettings, bProxy, asset );
         if ( const expected<void> valid = asset.validate(); valid.has_value() == false )
         {
             return unexpected( Error{ ErrorKind::InvalidArgument, "fracture produced an invalid asset", valid.error().message() } );

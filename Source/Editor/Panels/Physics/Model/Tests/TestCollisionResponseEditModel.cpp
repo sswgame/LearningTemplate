@@ -68,7 +68,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, CellEditWritesOnlyNonDefaultLines 
     SW_REQUIRE_TRUE( model.setResponse( 0, 0, CollisionResponse::Overlap ) ); // Wall · Solid
     SW_EXPECT_TRUE( model.getResponse( 0, 0 ) == CollisionResponse::Overlap );
     SW_EXPECT_FALSE( model.isDefaultResponse( 0, 0 ) );
-    SW_EXPECT_TRUE( model.getSettings().makeCollisionLayers().getResponse( 0, 1 ) == CollisionResponse::Overlap ); // Wall 이 Solid 에 겹침 — Glass 와의 쌍도 약한 쪽
+    SW_EXPECT_TRUE( model.getPhysicsSettings().makeCollisionLayers().getResponse( 0, 1 ) == CollisionResponse::Overlap ); // Wall 이 Solid 에 겹침 — Glass 와의 쌍도 약한 쪽
     SW_EXPECT_TRUE( model.getText().find( "<!-- 시험 표 -->" ) != string::npos );
     SW_EXPECT_TRUE( model.getText().find( "<?asset guid=" ) == 0 );
 

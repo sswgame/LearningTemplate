@@ -299,7 +299,7 @@ namespace sw::editor
         AbsolutePath                     _traceDirectory;
         AbsolutePath                     _mergedTracePath;
         string                           _debugChannelToken;  ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
-        EditorNetPlayOptions             _settings;           ///< 실행 중인 세션의 구성
+        EditorNetPlayOptions             _activePlayOptions;  ///< 실행 중인 세션의 구성
         EditorNetPlayOptions             _pendingPlayOptions; ///< 다음 세션의 구성(`getPlayOptions`)
         EditorNetPlayPresetStore         _presetStore;
         Deadline                         _stopDeadline; ///< `WaitingForExit` 의 시한(넘으면 남은 프로세스를 강제 종료한다)

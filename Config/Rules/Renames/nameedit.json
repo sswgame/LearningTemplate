@@ -126,5 +126,20 @@
   {"old": "sw_apply_editor_core_settings", "new": "sw_configure_editor_core_target", "why": "코어 부분 타깃에 정의 · include · 링크 · 속성을 건다 — 에디터에서 settings 는 ProjectSettings · UserSettings 만"},
   {"old": "spec", "new": "checkpointText", "why": "체크포인트 글(watch@target@key) — spec 은 GAS 실행 값만", "paths": ["Source/DevTools/Client/Automation/Runner/AutomationSessionSubsystem.cpp", "Source/DevTools/Client/Automation/Scenario/ScenarioRecorder."]},
   {"old": "spec", "new": "enumeratorText", "why": "열거자 철자(범위 붙은 이름도 받는다) — spec 은 GAS 실행 값만", "paths": ["Source/Programs/ReflectionParser/Emit/CodeGenerator.cpp"]},
-  {"old": "SpringChainSpec", "new": "SpringChainDesc", "why": "스프링 뼈대 사슬 하나를 만들 서술 — 만들기 서술은 Desc"}
+  {"old": "SpringChainSpec", "new": "SpringChainDesc", "why": "스프링 뼈대 사슬 하나를 만들 서술 — 만들기 서술은 Desc"},
+  {"old": "settingsXML", "new": "sceneSettingsXML", "why": "엔진 설정 형식(SceneSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/Common/Commands/Scene/EditorSceneSettingsCommands.", "Source/Editor/Common/Commands/Scene/Tests/TestEditorSceneSettingsCommands.cpp", "Source/Editor/Panels/Scene/Model/DataLayersViewModel.cpp", "Source/Editor/Panels/Scene/Model/StreamingCellsViewModel."]},
+  {"old": "writeSettingsXML", "new": "writeSceneSettingsXML", "why": "엔진 설정 형식(SceneSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만"},
+  {"old": "restoreSettingsXML", "new": "restoreSceneSettingsXML", "why": "엔진 설정 형식(SceneSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만"},
+  {"old": "settings", "new": "sceneSettings", "why": "엔진 설정 형식(SceneSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/Common/Commands/Scene/EditorSceneSettingsCommands.", "Source/Editor/Common/Commands/Scene/Tests/TestEditorSceneSettingsCommands.cpp", "Source/Editor/Panels/Scene/Model/DataLayersViewModel.cpp", "Source/Editor/Panels/Scene/Model/StreamingCellsViewModel."]},
+  {"old": "getSettings", "new": "getPhysicsSettings", "why": "엔진 설정 형식(PhysicsSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/Panels/Physics/"]},
+  {"old": "_settings", "new": "_physicsSettings", "why": "엔진 설정 형식(PhysicsSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/Panels/Physics/"]},
+  {"old": "settings", "new": "physicsSettings", "why": "엔진 설정 형식(PhysicsSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/Panels/Physics/"]},
+  {"old": "settings", "new": "frameDebuggerSettings", "why": "엔진 설정 형식(FrameDebuggerSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/Panels/RenderDebugger/Model/RenderDebuggerViewModel.cpp", "Source/Editor/Panels/RenderTarget/Model/RenderTargetViewModel.cpp"]},
+  {"old": "settings", "new": "uiScaleSettings", "why": "엔진 설정 형식(UIScaleSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/Panels/UIPreview/Model/"]},
+  {"old": "settings", "new": "fractureSettings", "why": "엔진 설정 형식(FractureSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.", "Source/Editor/Common/Asset/Tests/TestMeshFracture.cpp"]},
+  {"old": "settings", "new": "textureFormatSettings", "why": "엔진 설정 형식(TextureFormatSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/Common/Asset/AssetImportEntry.cpp"]},
+  {"old": "settings", "new": "animationCodecSettings", "why": "엔진 설정 형식(AnimationCodecSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/Common/Asset/ModelImport/ModelImporter.cpp"]},
+  {"old": "packSettings", "new": "packEngineSettings", "why": "엔진 설정 형식(PackEngineSettings)을 담는 이름은 그 형식 이름 꼴로 — 에디터의 settings 는 엔진 · 게임 설정 형식에만", "paths": ["Source/Editor/EditorFrameSteps.cpp"]},
+  {"old": "_settings", "new": "_activePlayOptions", "why": "실행 중인 세션의 멀티 프로세스 재생 구성 — 다음 세션 구성 _pendingPlayOptions 와 짝", "paths": ["Source/Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem."]},
+  {"old": "setting", "new": "decl", "why": "머티리얼 그래프 노드 종류의 설정 칸 선언(MaterialGraphSettingDecl)", "paths": ["Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp"]}
 ]

@@ -15,42 +15,42 @@
 
 namespace sw::editor
 {
-    bool EditorSceneSettingsCommands::apply( Scene& scene, const SceneSettings& settings, const string_view undoLabel )
+    bool EditorSceneSettingsCommands::apply( Scene& scene, const SceneSettings& sceneSettings, const string_view undoLabel )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        const string      beforeXML = writeSettingsXML( scene.getSceneSettings() );
-        const string      afterXML  = writeSettingsXML( settings );
+        const string      beforeXML = writeSceneSettingsXML( scene.getSceneSettings() );
+        const string      afterXML  = writeSceneSettingsXML( sceneSettings );
         if ( beforeXML == afterXML )
             return false;
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Scene settings" ) )
             return false;
-        if ( settings.validate( scene.getName() ) == false )
+        if ( sceneSettings.validate( scene.getName() ) == false )
             return false;
-        scene.setSceneSettings( settings );
+        scene.setSceneSettings( sceneSettings );
         transaction.push( SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, beforeXML ),
                           SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, afterXML ), undoLabel );
         EditorTransaction::markActiveSceneDirty();
         return true;
     }
 
-    string EditorSceneSettingsCommands::writeSettingsXML( const SceneSettings& settings )
+    string EditorSceneSettingsCommands::writeSceneSettingsXML( const SceneSettings& sceneSettings )
     {
-        return XMLSerializer::serialize( &settings, *SceneSettings::StaticType() );
+        return XMLSerializer::serialize( &sceneSettings, *SceneSettings::StaticType() );
     }
 
-    bool EditorSceneSettingsCommands::restoreSettingsXML( Scene& scene, const string_view settingsXML )
+    bool EditorSceneSettingsCommands::restoreSceneSettingsXML( Scene& scene, const string_view sceneSettingsXML )
     {
-        SceneSettings settings{};
-        if ( XMLSerializer::deserialize( &settings, *SceneSettings::StaticType(), settingsXML ) == false || settings.validate( scene.getName() ) == false )
+        SceneSettings sceneSettings{};
+        if ( XMLSerializer::deserialize( &sceneSettings, *SceneSettings::StaticType(), sceneSettingsXML ) == false || sceneSettings.validate( scene.getName() ) == false )
         {
             SW_LOG_ERROR_ID( "EditorSceneSettingsCommands.CouldNotRestore", "Scene settings of '%#' could not be read back from the undo record - the settings are left as they are", scene.getName().c_str() );
             return false;
         }
-        scene.setSceneSettings( settings );
+        scene.setSceneSettings( sceneSettings );
         return true;
     }
 
-    void EditorSceneSettingsCommands::restoreActiveSceneSettings( string settingsXML )
+    void EditorSceneSettingsCommands::restoreActiveSceneSettings( string sceneSettingsXML )
     {
         Scene* const pScene = editor::getActiveScene();
         if ( pScene == nullptr )
@@ -59,7 +59,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorSceneSettingsCommands.NoActiveScene", "No active scene - the scene settings undo step is skipped" );
             return;
         }
-        if ( restoreSettingsXML( *pScene, settingsXML ) )
+        if ( restoreSceneSettingsXML( *pScene, sceneSettingsXML ) )
             EditorTransaction::markActiveSceneDirty();
     }
 } // namespace sw::editor

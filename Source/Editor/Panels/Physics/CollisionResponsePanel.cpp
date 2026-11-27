@@ -132,9 +132,9 @@ namespace sw::editor
 
     void CollisionResponsePanel::drawResponseGrid()
     {
-        using Internal                     = CollisionResponsePanelInternal;
-        const PhysicsSettings& settings    = _model.getSettings();
-        const int32            columnCount = static_cast<int32>( settings._listChannel.size() ) + Internal::kNameColumnCount;
+        using Internal                         = CollisionResponsePanelInternal;
+        const PhysicsSettings& physicsSettings = _model.getPhysicsSettings();
+        const int32            columnCount     = static_cast<int32>( physicsSettings._listChannel.size() ) + Internal::kNameColumnCount;
         ImGui::TextUnformatted( SW_LOCTEXT( "EditorCollision", "ResponsesTitle", "Responses by profile and channel" ) );
         EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorCollision", "ResponsesTip",
                                                 "Click a cell to cycle Block, Overlap and Ignore. Two bodies use the weaker of the responses they give each other. Dim cells use the channel default." ) );
@@ -142,18 +142,18 @@ namespace sw::editor
         if ( columnCount > Internal::kMaxTableColumn || ImGui::BeginTable( "##CollisionResponses", columnCount, kFlags ) == false )
             return;
         ImGui::TableSetupColumn( SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) );
-        for ( const CollisionChannelDef& channel : settings._listChannel )
+        for ( const CollisionChannelDef& channel : physicsSettings._listChannel )
         {
             ImGui::TableSetupColumn( channel._name.c_str() );
         }
         ImGui::TableHeadersRow();
         const ImVec4 mutedColor = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) );
-        for ( uint32 profileIndex = 0; profileIndex < settings._listProfile.size(); ++profileIndex )
+        for ( uint32 profileIndex = 0; profileIndex < physicsSettings._listProfile.size(); ++profileIndex )
         {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted( settings._listProfile[profileIndex]._name.c_str() );
-            for ( uint32 channelIndex = 0; channelIndex < settings._listChannel.size(); ++channelIndex )
+            ImGui::TextUnformatted( physicsSettings._listProfile[profileIndex]._name.c_str() );
+            for ( uint32 channelIndex = 0; channelIndex < physicsSettings._listChannel.size(); ++channelIndex )
             {
                 ImGui::TableNextColumn();
                 ImGui::PushID( static_cast<int32>( profileIndex * static_cast<uint32>( Internal::kMaxTableColumn ) + channelIndex ) );
@@ -186,17 +186,17 @@ namespace sw::editor
 
     void CollisionResponsePanel::drawPairTable()
     {
-        using Internal                  = CollisionResponsePanelInternal;
-        const PhysicsSettings& settings = _model.getSettings();
-        const CollisionLayers  layers   = settings.makeCollisionLayers();
-        const int32            count    = static_cast<int32>( settings._listProfile.size() );
-        const int32            columns  = count + Internal::kNameColumnCount;
+        using Internal                         = CollisionResponsePanelInternal;
+        const PhysicsSettings& physicsSettings = _model.getPhysicsSettings();
+        const CollisionLayers  layers          = physicsSettings.makeCollisionLayers();
+        const int32            count           = static_cast<int32>( physicsSettings._listProfile.size() );
+        const int32            columns         = count + Internal::kNameColumnCount;
         ImGui::TextUnformatted( SW_LOCTEXT( "EditorCollision", "PairsTitle", "Resulting response between profiles" ) );
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollX | ImGuiTableFlags_BordersInnerH;
-        if ( settings._listProfile.empty() || columns > Internal::kMaxTableColumn || ImGui::BeginTable( "##CollisionPairs", columns, kFlags ) == false )
+        if ( physicsSettings._listProfile.empty() || columns > Internal::kMaxTableColumn || ImGui::BeginTable( "##CollisionPairs", columns, kFlags ) == false )
             return;
         ImGui::TableSetupColumn( SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) );
-        for ( const CollisionProfileDef& profile : settings._listProfile )
+        for ( const CollisionProfileDef& profile : physicsSettings._listProfile )
         {
             ImGui::TableSetupColumn( profile._name.c_str() );
         }
@@ -205,7 +205,7 @@ namespace sw::editor
         {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted( settings._listProfile[static_cast<size_t>( row )]._name.c_str() );
+            ImGui::TextUnformatted( physicsSettings._listProfile[static_cast<size_t>( row )]._name.c_str() );
             for ( int32 column = 0; column < count; ++column )
             {
                 ImGui::TableNextColumn();

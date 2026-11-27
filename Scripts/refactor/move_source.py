@@ -9,7 +9,8 @@ move-source: 경로는 `Source/` 기준(폴더면 안의 파일 전부, 하위 �
   2. 추적 중인 텍스트 파일(Source · Tools · cmake · Scripts · docs · 스킬 · 최상위 CMake)에서 옮긴 파일의 전체 경로(`Engine/X/Y.h`)와
      폴더 접두어(`Engine/X/` — CMake 정규식 · 주석)를 새 경로로
   3. 같은 폴더 짧은 include(`#include "Y.h"`)가 옮긴 뒤 다른 폴더를 가리키게 되면 전체 경로로
-  4. 고친 C++ 파일을 clang-format 으로(include 순서 · 묶음 · 정렬 칸)
+  4. CMake 파일이 제 폴더 기준으로 적은 상대 경로(`${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc` · `Resources/App.rc`)를 새 자리로(`rewrite_cmake_relative`)
+  5. 고친 C++ 파일을 clang-format 으로(include 순서 · 묶음 · 정렬 칸)
 """
 
 from __future__ import annotations
@@ -125,6 +126,22 @@ def make_path_rule(map_file: dict[str, str], list_folder_prefix: list[tuple[str,
     return pattern, lambda match: map_new[match.group(0)]
 
 
+def rewrite_cmake_relative(text: str, cmake_folder: str, map_file: dict[str, str]) -> str:
+    """
+    CMake 파일(@p cmake_folder 는 기준 폴더에서 본 그 파일의 폴더, 뿌리면 빈 글)이 제 폴더 기준으로 적은 상대 경로를 옮긴 자리로 고친다.
+    `${CMAKE_CURRENT_SOURCE_DIR}/` 뒤이거나 따옴표 · 공백 · 여는 괄호 뒤에서 시작해 따옴표 · 공백 · 닫는 괄호로 끝나는 글만 바꾼다(전체 경로는 경로 규칙이 맡는다).
+    새 자리가 그 폴더 밖이면 `../` 를 쓰지 않고 그대로 둔다 — 그런 이동은 CMake 소스 목록을 옮긴 폴더 쪽으로 손으로 옮겨야 한다.
+    """
+    head = cmake_folder.rstrip("/") + "/" if cmake_folder else ""
+    for old, new in map_file.items():
+        if not old.startswith(head) or not new.startswith(head):
+            continue
+        relative_old, relative_new = old[len(head):], new[len(head):]
+        pattern = re.compile(r"(\$\{CMAKE_CURRENT_SOURCE_DIR\}/|(?<=[\s\"(]))" + re.escape(relative_old) + r"(?=[\s\")]|$)", re.M)
+        text = pattern.sub(lambda match, relative_new=relative_new: match.group(1) + relative_new, text)
+    return text
+
+
 def rewrite_own_file_tag(text: str, old_name: str, new_name: str) -> str:
     """옮긴 파일 자신의 머리 `@file <이름>`(폴더 없이 적은 것)을 새 이름으로 — 다른 파일의 같은 이름은 보지 않는다."""
     return re.sub(r"(@file\s+)" + re.escape(old_name) + r"(?![\w.])", lambda match: match.group(1) + new_name, text)
@@ -214,6 +231,9 @@ class MoveSourceCommand(Command):
                 return part
 
             rewritten = rewrite_unmarked_lines(text, rewrite_paths)
+            if (path.suffix.lower() == ".cmake" or path.name == "CMakeLists.txt") and path.is_relative_to(source):
+                cmake_folder = path.parent.relative_to(source).as_posix()
+                rewritten = rewrite_cmake_relative(rewritten, "" if cmake_folder == "." else cmake_folder, map_file)
             if rewritten != text:
                 write_text(path, rewritten)
                 if path.suffix.lower() in CPP_SUFFIX:

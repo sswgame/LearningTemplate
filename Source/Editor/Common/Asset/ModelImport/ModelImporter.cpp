@@ -402,9 +402,9 @@ namespace sw::editor
 
                 vector<uint8>                 listRequestedFound( rule._listClipName.size(), SW_FALSE );
                 unordered_map<string, uint32> mapStemUse;
-                AnimationCodecSettings        settings{};
-                settings._precision     = rule._animationPrecision;
-                settings._shellDistance = rule._animationShellDistance;
+                AnimationCodecSettings        animationCodecSettings{};
+                animationCodecSettings._precision     = rule._animationPrecision;
+                animationCodecSettings._shellDistance = rule._animationShellDistance;
                 vector<ClipTask> listTask;
                 for ( cgltf_size animationIndex = 0; animationIndex < data.animations_count; ++animationIndex )
                 {
@@ -455,7 +455,7 @@ namespace sw::editor
                         task._imported._clip.addCurve( curve );
                     }
                     applyClipExtra( task._extra, task._imported );
-                    task._bCompressed = task._imported._clip.compressFrom( rawClip, *pCodec, settings, &task._imported._stats );
+                    task._bCompressed = task._imported._clip.compressFrom( rawClip, *pCodec, animationCodecSettings, &task._imported._stats );
                 };
                 if ( pTaskManager != nullptr )
                     pTaskManager->runParallelInto<ClipTask>( listTask, 2, importClip );
