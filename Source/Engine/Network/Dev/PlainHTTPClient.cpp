@@ -50,11 +50,6 @@ namespace sw
             }
 
             /** @brief RFC 9110 tchar(헤더 이름 글자)인지입니다. */
-            static bool isTokenChar( char character )
-            {
-                return CharUtil::isDigit( character ) || ( character >= 'a' && character <= 'z' ) || ( character >= 'A' && character <= 'Z' ) ||
-                       string_view{ "!#$%&'*+-.^_`|~" }.find( character ) != string_view::npos;
-            }
 
             static string_view trimSpaces( string_view text )
             {
@@ -229,7 +224,7 @@ namespace sw
             const string_view name = line.substr( 0, colon );
             for ( const char character : name )
             {
-                if ( Internal::isTokenChar( character ) == false )
+                if ( CharUtil::isHTTPTokenChar( character ) == false )
                     return Internal::reject( outResponse, "malformed header name" );
             }
             const string_view value = Internal::trimSpaces( line.substr( colon + 1 ) );

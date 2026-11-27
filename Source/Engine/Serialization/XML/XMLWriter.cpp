@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/XML/XMLWriter.h"
 
+#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include <charconv>
@@ -17,25 +18,13 @@ namespace sw
             /** @brief 정수 하나의 최대 글자 수입니다. */
             static constexpr uint32 kNumberBufferSize = 24;
 
-            static bool isNameStart( uint8 byte )
-            {
-                const bool bLetter = ( 'a' <= byte && byte <= 'z' ) || ( 'A' <= byte && byte <= 'Z' );
-                return bLetter || byte == '_' || byte == ':' || byte >= 0x80;
-            }
-
-            static bool isNameChar( uint8 byte )
-            {
-                const bool bDigit = '0' <= byte && byte <= '9';
-                return isNameStart( byte ) || bDigit || byte == '-' || byte == '.';
-            }
-
             /** @brief 원소 · 속성 이름으로 쓸 수 있는 글이면 true 입니다(`"` · 공백이 든 이름으로 속성을 끼워 넣지 못한다). */
             static bool isValidName( string_view name )
             {
-                bool bValid = name.empty() == false && isNameStart( static_cast<uint8>( name[0] ) );
+                bool bValid = name.empty() == false && CharUtil::isXMLNameStartByte( name[0] );
                 for ( size_t index = 1; bValid && index < name.size(); ++index )
                 {
-                    bValid = isNameChar( static_cast<uint8>( name[index] ) );
+                    bValid = CharUtil::isXMLNameByte( name[index] );
                 }
                 return bValid;
             }

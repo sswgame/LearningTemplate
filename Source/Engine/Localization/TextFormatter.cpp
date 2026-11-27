@@ -94,8 +94,7 @@ namespace sw
 
             static bool isNameCharacter( utf8 character )
             {
-                return ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ) ||
-                       character == '_' || character == '-' || character == ':' || character == '.';
+                return CharUtil::isIdentifierChar( character ) || CharUtil::isAnyOf( character, "-:." );
             }
 
             void skipSpace()

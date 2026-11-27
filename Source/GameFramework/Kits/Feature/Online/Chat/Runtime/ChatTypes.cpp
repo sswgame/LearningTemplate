@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"
 
+#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"
@@ -20,7 +21,7 @@ namespace sw
     {
         struct ChatTypesInternal
         {
-            static bool isIDCharacter( utf8 ch ) { return ( 'a' <= ch && ch <= 'z' ) || ( '0' <= ch && ch <= '9' ) || ch == '_' || ch == '.'; }
+            static bool isIDCharacter( utf8 ch ) { return CharUtil::isLower( ch ) || CharUtil::isDigit( ch ) || CharUtil::isAnyOf( ch, "_." ); }
 
             /** @brief 접두어 뒤에 이름이 한 글자 이상 있으면 true 입니다. */
             static bool hasPrefixWithName( string_view text, string_view prefix ) { return text.size() > prefix.size() && StringUtil::startsWith( text, prefix ); }

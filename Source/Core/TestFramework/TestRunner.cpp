@@ -11,6 +11,7 @@
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/LogOnce.h"
@@ -231,8 +232,7 @@ namespace sw::test
             /** @brief 케이스 이름 패턴에 올 수 있는 글자인지입니다 — 이름 글자 · `.` · `*` · `?` · `/`. */
             static bool isNamePatternCharacter( utf8 character )
             {
-                return ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ) || character == '_' ||
-                       character == '.' || character == '*' || character == '?' || character == '/';
+                return CharUtil::isIdentifierChar( character ) || CharUtil::isAnyOf( character, ".*?/" );
             }
 
             /**

@@ -3,6 +3,7 @@
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -244,7 +245,7 @@ namespace sw
                 }
             };
 
-            static bool isIdentifierChar( utf8 ch ) { return std::isalnum( static_cast<uint8>( ch ) ) != 0 || ch == '_' || ch == '-'; }
+            static bool isIdentifierChar( utf8 ch ) { return CharUtil::isIdentifierChar( ch ) || ch == '-'; }
 
             /** @brief @p text 의 @p inoutPos 부터 이름 글자를 읽습니다. 하나도 없으면 빈 글입니다. */
             static string_view readIdentifier( string_view text, size_t& inoutPos )

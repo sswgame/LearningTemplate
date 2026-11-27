@@ -3,6 +3,7 @@
 #include "Engine/Observability/MetricRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/BitUtil.h"
@@ -29,9 +30,8 @@ namespace sw
 
             static bool isNameChar( utf8 character, bool bFirst, bool bAllowColon )
             {
-                const bool bLetter = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || character == '_' ||
-                                     ( bAllowColon && character == ':' );
-                return bLetter || ( bFirst == false && '0' <= character && character <= '9' );
+                const bool bStart = CharUtil::isIdentifierStart( character ) || ( bAllowColon && character == ':' );
+                return bStart || ( bFirst == false && CharUtil::isDigit( character ) );
             }
 
             static bool isValidName( string_view name, bool bAllowColon )

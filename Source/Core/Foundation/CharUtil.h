@@ -32,6 +32,9 @@ namespace sw
         /** @brief 십진 숫자 글자 수(`0`~`9`)입니다. 16진 글자 `a` 의 값이기도 하다. */
         static constexpr uint32 kDecimalDigitCount = 10;
 
+        /** @brief ASCII 의 마지막 글자 값입니다. 이보다 큰 바이트는 UTF-8 다중 바이트 글자의 한 조각이다. */
+        static constexpr uint8 kMaxASCII = 0x7F;
+
         // 판정은 모두 ASCII 만 본다(로캘을 타는 `std::isalpha` 류를 쓰지 않는다). `utf8` · `utf16` · 코드 포인트 모두 받는다.
         template <typename CharT>
         [[nodiscard]] static constexpr bool isDigit( const CharT ch ) noexcept
@@ -82,6 +85,22 @@ namespace sw
         {
             return isAlphaNumeric( ch ) || ch == CharT( '_' );
         }
+
+        // 이름 글자 집합. 문법마다 식별자 글자에 문장 부호 몇 개를 더한 꼴이라, 표준이 있는 집합은 이름을 붙이고 나머지는 `isAnyOf` 로 더한다.
+        /** @brief @p set 에 든 글자인지입니다(식별자 글자에 문법의 문장 부호를 더할 때 — `isIdentifierChar( ch ) || isAnyOf( ch, ".:" )`). */
+        [[nodiscard]] static constexpr bool isAnyOf( const utf8 ch, const string_view set ) noexcept { return set.find( ch ) != string_view::npos; }
+        /**
+         * @brief XML 1.0 이름의 첫 바이트(NameStartChar)인지입니다 — ASCII 영문자 · `_` · `:` 과 UTF-8 의 비 ASCII 바이트.
+         * @details 비 ASCII 이름 글자는 바이트 단위로 받는다(글자마다 유니코드 범위를 가리지 않는다 — pugixml 과 같은 근사).
+         */
+        [[nodiscard]] static constexpr bool isXMLNameStartByte( const utf8 ch ) noexcept
+        {
+            return isAlpha( ch ) || ch == '_' || ch == ':' || static_cast<uint8>( ch ) > kMaxASCII;
+        }
+        /** @brief XML 1.0 이름의 바이트(NameChar)인지입니다 — 첫 바이트 집합에 숫자 · `-` · `.` 을 더한다. */
+        [[nodiscard]] static constexpr bool isXMLNameByte( const utf8 ch ) noexcept { return isXMLNameStartByte( ch ) || isDigit( ch ) || ch == '-' || ch == '.'; }
+        /** @brief HTTP 토큰 글자(RFC 9110 `tchar` — 영숫자와 ``!#$%&'*+-.^_`|~``)인지입니다. 헤더 이름 · 메서드가 이 집합이다. */
+        [[nodiscard]] static constexpr bool isHTTPTokenChar( const utf8 ch ) noexcept { return isAlphaNumeric( ch ) || isAnyOf( ch, "!#$%&'*+-.^_`|~" ); }
 
         /** @brief ASCII 대문자를 소문자로 바꿉니다. 그 밖의 글자는 그대로입니다. */
         template <typename CharT>

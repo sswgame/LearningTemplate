@@ -9,6 +9,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
@@ -111,7 +112,7 @@ namespace sw::editor
             /** @brief `_2` 부터 세다 멈추는 상한입니다. */
             static constexpr uint32 kMaxUniqueSuffix = 10000;
 
-            static bool isNameChar( utf8 ch ) { return ( 'a' <= ch && ch <= 'z' ) || ( '0' <= ch && ch <= '9' ) || ch == '_' || ch == '-' || ch == '.'; }
+            static bool isNameChar( utf8 ch ) { return CharUtil::isLower( ch ) || CharUtil::isDigit( ch ) || CharUtil::isAnyOf( ch, "_-." ); }
 
             static bool isPathChar( utf8 ch )
             {

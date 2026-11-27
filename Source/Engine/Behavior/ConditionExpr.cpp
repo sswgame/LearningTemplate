@@ -2,6 +2,7 @@
 
 #include "Engine/Behavior/ConditionExpr.h"
 
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
@@ -29,9 +30,7 @@ namespace sw
 
         static bool isNameChar( utf8 value )
         {
-            const bool bLetter = ( 'a' <= value && value <= 'z' ) || ( 'A' <= value && value <= 'Z' );
-            const bool bDigit  = '0' <= value && value <= '9';
-            return bLetter || bDigit || value == '_' || value == '.' || value == ':';
+            return CharUtil::isIdentifierChar( value ) || CharUtil::isAnyOf( value, ".:" );
         }
 
         bool hasError() const { return _error.empty() == false; }
