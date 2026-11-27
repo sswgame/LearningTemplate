@@ -11,6 +11,7 @@
 #include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -247,14 +248,14 @@ namespace sw
         if ( _element.isValid() == false )
             return false;
         // 모르는 키는 `finish` 가 손으로 읽은 키(이름 목록 등)와 함께 낸다 — 칸 읽기는 그 밖의 오류만 이 리더의 오류로 옮긴다.
-        const XMLFieldsIssueSink sink{ []( void* pContext, const utf8* pID, string_view text )
-        {
-            if ( StringUtil::equals( pID, "XMLFields.UnknownField" ) == false )
-                static_cast<RigXMLReader*>( pContext )->fail( text );
-        },
-                                       this };
+        ValidationContext issues;
         // 판정은 리더 상태로 한다 — `XMLFields::readProperties` 의 반환은 모르는 키에도 거짓이지만, 모르는 키는 아직 다른 칸 읽기가 맡을 수 있다.
-        (void)XMLFields::readProperties( _element, pInstance, typeInfo, _context, {}, nullptr, sink );
+        (void)XMLFields::readProperties( _element, pInstance, typeInfo, _context, {}, nullptr, &issues );
+        for ( const ValidationIssue& issue : issues.getIssues() )
+        {
+            if ( StringUtil::equals( issue._pLogID, "XMLFields.UnknownField" ) == false )
+                fail( issue._message );
+        }
         return isOk();
     }
 

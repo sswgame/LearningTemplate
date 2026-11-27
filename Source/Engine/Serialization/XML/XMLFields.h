@@ -19,17 +19,8 @@ namespace sw
 {
     struct PropertyInfo;
     struct TypeInfo;
+    class ValidationContext;
     class XMLNode;
-
-    /**
-     * @brief 칸 오류 하나를 받는 곳입니다(@p pID 는 `"영역.사건"` 글자 상수). 주지 않으면 오류는 곧바로 로그에 쓰인다.
-     * @details 오류를 모았다가 파일 끝에 한꺼번에 내는 읽기(`CharacterDataReader`)가 넘긴다 — 같은 오류가 로그와 목록에 두 번 나지 않는다.
-     */
-    struct XMLFieldsIssueSink
-    {
-        void ( *_pfnAdd )( void* pContext, const utf8* pID, string_view text ){ nullptr };
-        void* _pContext{ nullptr };
-    };
 
     /**
      * @struct XMLFields
@@ -48,10 +39,11 @@ namespace sw
          *          읽는 코드가 리터럴로 기본값을 채우거나 범위를 조용히 자르지 않게 하는 창구다(언리얼 DataTable 행 구조체 · Godot Resource 의 export 칸 자리).
          *          @p listHandRead 의 속성은 부르는 쪽이 따로 읽으므로 모르는 이름으로 보지 않는다(색 · 이름 목록처럼 칸 하나로 담지 않는 값).
          *          @p pfnHandRead 는 열린 이름 묶음(일정 조건 속성처럼 다른 읽기가 맡는 이름)을 답한다.
+         *          @p pIssues 를 주면 오류(id 와 글)를 로그 대신 거기에 적는다 — 모았다가 끝에 한꺼번에 내는 읽기(`CharacterDataReader`)가 넘긴다.
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */
         [[nodiscard]] static bool readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName,
-                                                  std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr, const XMLFieldsIssueSink& sink = {} );
+                                                  std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr, ValidationContext* pIssues = nullptr );
         /** @brief `readProperties` 의 타입 지정 버전입니다(`TDef::StaticType()`). */
         template <typename TDef>
         [[nodiscard]] static bool readProperties( const XMLNode& node, TDef& outDef, string_view sourceName, std::initializer_list<string_view> listHandRead = {},

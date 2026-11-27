@@ -204,18 +204,11 @@ namespace sw
             node.appendAttribute( attribute._name.c_str(), string_view{ attribute._value } );
         }
         // 칸 읽기의 글은 앞머리(출처 이름)를 붙인다 — 단계 위치는 `describeError` 가 붙이므로 출처는 짧은 이름만 준다.
-        string             firstIssue;
-        XMLFieldsIssueSink sink;
-        sink._pContext = &firstIssue;
-        sink._pfnAdd   = []( void* pContext, const utf8* /*pID*/, string_view text )
-        {
-            string& issue = *static_cast<string*>( pContext );
-            if ( issue.empty() ) // 첫 오류만 — 뒤 오류는 대개 첫 오류의 결과다
-                issue = string( text );
-        };
-        if ( XMLFields::readProperties( node, pParams, typeInfo, "attributes", listHandRead, nullptr, sink ) )
+        ValidationContext issues;
+        if ( XMLFields::readProperties( node, pParams, typeInfo, "attributes", listHandRead, nullptr, &issues ) )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "attributes do not fit the step", firstIssue } );
+        // 첫 오류만 — 뒤 오류는 대개 첫 오류의 결과다.
+        return unexpected( Error{ ErrorKind::InvalidArgument, "attributes do not fit the step", issues.getIssues().empty() ? string_view{} : string_view( issues.getIssues().front()._message ) } );
     }
 
     expected<void> AutomationStep::hasOnlyAttributes( std::initializer_list<string_view> listAllowed ) const

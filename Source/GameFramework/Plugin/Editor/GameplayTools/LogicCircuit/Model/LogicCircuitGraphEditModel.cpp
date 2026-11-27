@@ -7,6 +7,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Widgets/EditorNodeGraphRules.h"
+
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuit.h"
@@ -19,6 +22,13 @@ namespace sw::editor
     {
         struct LogicCircuitGraphEditModelInternal
         {
+            /** @brief 노드 @p nodeID(0 은 회로 전체)의 문제 하나를 적습니다. */
+            static void addIssue( ValidationContext& context, const int32 nodeID, const string_view message )
+            {
+                context.setSource( static_cast<uint64>( nodeID ), context.getSourceLabel() );
+                context.addError( "LogicCircuitEdit.Issue", "%#", message );
+            }
+
             static constexpr float32 kColumnWidth = 260.0f; ///< 층 사이 가로 간격(96 DPI 기준 캔버스 좌표)
             static constexpr float32 kRowHeight   = 150.0f;
 
@@ -510,36 +520,47 @@ namespace sw::editor
         }
     }
 
-    void LogicCircuitGraphEditModel::collectIssues( vector<LogicCircuitGraphIssue>& outListIssue ) const
+    void LogicCircuitGraphEditModel::validate( ValidationContext& context ) const
     {
-        outListIssue.clear();
         LogicCircuitDef def;
         vector<string>  listError;
         exportDef( def, listError );
         (void)LogicCircuit::validate( def, *_pRegistry, listError ); // 문제는 listError 에 모인다
         for ( const string& error : listError )
         {
-            LogicCircuitGraphIssue issue;
-            issue._message = error;
+            // 글이 이름(`'id'`)을 담은 노드의 문제로 본다 — 없으면 회로 전체의 문제다.
+            int32 nodeGraphID = kNoGraphID;
             for ( const LogicCircuitGraphNode& node : _listNode )
             {
                 fixed_string<constant::buffer::kMax128> quoted;
                 formatstring( quoted.data(), quoted.capacity(), "'%#'", node._id.c_str() );
                 if ( error.find( quoted.view() ) != string::npos )
                 {
-                    issue._nodeGraphID = node._graphID;
+                    nodeGraphID = node._graphID;
                     break;
                 }
             }
-            outListIssue.push_back( std::move( issue ) );
+            LogicCircuitGraphEditModelInternal::addIssue( context, nodeGraphID, error );
         }
         for ( const LogicCircuitWireDesc& orphan : _listOrphanWire )
         {
-            LogicCircuitGraphIssue                   issue;
             StringBuilder<constant::buffer::kMax256> message;
             message.appendFormat( "wire '%#' -> '%#' points at a node that does not exist", orphan._from, orphan._to );
-            issue._message = string( message.view() );
-            outListIssue.push_back( std::move( issue ) );
+            LogicCircuitGraphEditModelInternal::addIssue( context, kNoGraphID, message.view() );
+        }
+    }
+
+    void LogicCircuitGraphEditModel::collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const
+    {
+        ValidationContext context;
+        validate( context );
+        outListIssue.clear();
+        for ( const ValidationIssue& issue : context.getIssues() )
+        {
+            EditorGraphNodeIssue nodeIssue;
+            nodeIssue._nodeID  = static_cast<int32>( issue._sourceID );
+            nodeIssue._message = issue._message;
+            outListIssue.push_back( std::move( nodeIssue ) );
         }
     }
 

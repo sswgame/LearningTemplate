@@ -67,11 +67,7 @@ namespace sw
 
     bool CharacterDataReader::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead )
     {
-        XMLFieldsIssueSink sink;
-        sink._pContext = this;
-        sink._pfnAdd   = []( void* pContext, const utf8* pID, string_view text )
-        { static_cast<CharacterDataReader*>( pContext )->_issues.addError( pID, "%#", text ); };
-        return XMLFields::readProperties( node, pInstance, typeInfo, _sourceName, listHandRead, nullptr, sink );
+        return XMLFields::readProperties( node, pInstance, typeInfo, _sourceName, listHandRead, nullptr, &_issues );
     }
 
     void CharacterDataReader::addError( const utf8* pID, string_view message )
