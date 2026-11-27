@@ -31,6 +31,8 @@ namespace sw
                 case SurvivalHorrorSpotKind::SavePoint:
                 case SurvivalHorrorSpotKind::ItemBox:
                     return true;
+                case SurvivalHorrorSpotKind::Count:
+                    return false;
             }
             return false; // 열거자는 여덟뿐이다(covered-switch) — 닿지 않는다
         }

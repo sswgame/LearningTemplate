@@ -66,7 +66,7 @@ namespace sw
         float4 _colorPerLevel;
         PROPERTY( Category = "Highlight", DisplayName = "Outline Prefab", Required, Tooltip = "1 m cube stretched into the outline edges" )
         AssetRef<PrefabAsset> _outlinePrefab;
-        PROPERTY( Category = "Highlight", DisplayName = "Outline Color" )
+        PROPERTY( Required, Category = "Highlight", DisplayName = "Outline Color" )
         float4 _outlineColor;
         PROPERTY( Category = "Highlight", DisplayName = "Outline Half Extent", Tooltip = "Half size of the outline box; above 0.5 keeps it outside the block", Min = 0.01, Units = m )
         float32 _outlineHalfExtent;
@@ -86,7 +86,7 @@ namespace sw
         , _color{ 1.0f, 1.0f, 1.0f, 0.18f }
         , _colorPerLevel{ 0.0f, -0.2f, -0.2f, 0.15f }
         , _outlinePrefab{}
-        , _outlineColor{ 0.05f, 0.05f, 0.05f, 1.0f }
+        , _outlineColor{}
         , _outlineHalfExtent{ 0.505f }
         , _outlineWidth{ 0.015f }
         , _arrLevelLook{}

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -62,21 +63,15 @@ namespace sw
         void syncProjectiles( GameObjectManager& manager, const ArenaGameModeComponent& director );
         /** @brief 탄 하나의 모습을 풀에서 꺼냅니다. 모습이 없어도 탄은 난다. */
         void showProjectile( GameObjectManager& manager, const ArenaGameModeComponent& director, const ProjectileState& projectile );
-        /** @brief 유닛 종류의 색(PROPERTY)입니다. */
-        const float4& findTint( ArenaUnitKind kind ) const;
 
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Prefab", Tooltip = "View of one projectile (a mesh and an ArenaProjectileComponent)" )
         AssetRef<PrefabAsset> _projectilePrefab;
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Pool Size", Tooltip = "Finished projectile views kept switched off for reuse instead of being destroyed", Min = 1 )
         uint32 _projectilePoolSize;
-        PROPERTY( Category = "Look", DisplayName = "Player Tint", Meta = "Color", Tooltip = "Multiplies the palette texture of the player model" )
-        float4 _playerTint;
-        PROPERTY( Category = "Look", DisplayName = "Grunt Tint", Meta = "Color", Tooltip = "Multiplies the palette texture of the grunt model" )
-        float4 _gruntTint;
-        PROPERTY( Category = "Look", DisplayName = "Caster Tint", Meta = "Color", Tooltip = "Multiplies the palette texture of the caster model" )
-        float4 _casterTint;
-        PROPERTY( Category = "Look", DisplayName = "Projectile Color", Meta = "Color", Tooltip = "Colour of the projectile sphere" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Unit Tints", Tooltip = "Multiplies the palette texture of each unit kind's model (every key must be written)" )
+        EnumArray<ArenaUnitKind, float4> _arrUnitTint;
+        PROPERTY( Required, Category = "Look", DisplayName = "Projectile Color", Meta = "Color", Tooltip = "Colour of the projectile sphere" )
         float4 _projectileTint;
 
         SW_TRANSIENT MaterialTintCache _tintCache;
@@ -88,10 +83,8 @@ namespace sw
         : GameModeViewComponent( GameModeViewBinding::of<&ArenaViewComponent::updateViews>() )
         , _projectilePrefab{}
         , _projectilePoolSize{ 0 }
-        , _playerTint{ 0.55f, 0.75f, 1.0f, 1.0f }
-        , _gruntTint{ 1.0f, 0.5f, 0.45f, 1.0f }
-        , _casterTint{ 0.8f, 0.55f, 1.0f, 1.0f }
-        , _projectileTint{ 1.0f, 0.6f, 0.1f, 1.0f }
+        , _arrUnitTint{}
+        , _projectileTint{}
         , _tintCache{}
         , _projectilePool{ string{}, 0, SpawnLifetime::Derived }
         , _nextProjectileID{ 0 }
@@ -135,7 +128,7 @@ namespace sw
             GameObject* const    pBody = manager.resolveGameObject( unit._object );
             MeshComponent* const pMesh = pBody != nullptr ? pBody->getComponent<MeshComponent>() : nullptr;
             if ( pMesh != nullptr )
-                (void)_tintCache.apply( *pMesh, findTint( unit._kind ) ); // 아직 머티리얼이 없으면 다음 프레임에 다시 건다
+                (void)_tintCache.apply( *pMesh, _arrUnitTint[unit._kind] ); // 아직 머티리얼이 없으면 다음 프레임에 다시 건다
         }
     }
 
@@ -176,20 +169,6 @@ namespace sw
             if ( _tintCache.apply( *pMesh, _projectileTint ) == false )
                 SW_LOG_ERROR_ONCE_ID( "ArenaView.ProjectileWithoutMaterial", "[Arena]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _projectilePrefab.c_str() );
         pView->bind( director.getOwner()->getHandle(), projectile._id, projectile._position );
-    }
-
-    const float4& ArenaViewComponent::findTint( ArenaUnitKind kind ) const
-    {
-        switch ( kind )
-        {
-            case ArenaUnitKind::Player:
-                return _playerTint;
-            case ArenaUnitKind::Grunt:
-                return _gruntTint;
-            case ArenaUnitKind::Caster:
-                return _casterTint;
-        }
-        return _playerTint; // 열거자는 셋뿐이다(covered-switch) — 닿지 않는다
     }
 } // namespace sw
 

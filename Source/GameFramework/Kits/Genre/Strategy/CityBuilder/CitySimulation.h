@@ -48,11 +48,13 @@ namespace sw
     };
 
     /** @brief 일꾼의 종류입니다. */
+    ENUM()
     enum class CityWalkerKind : uint8
     {
         Service = 0, ///< 서비스 일꾼과 세리이다. 도로를 돌아다니다 돌아간다
         Trader,      ///< 시장 상인이다. 지나는 집에 물자를 판다
-        Cart         ///< 생산한 물자를 창고로 나른다
+        Cart,        ///< 생산한 물자를 창고로 나른다
+        Count
     };
 
     /** @brief 타일 하나입니다. */

@@ -153,7 +153,20 @@
 					                                 _bActive="true"
 					                                 _moveAction="Move"
 					                                 _useAction="AsymmetricHorror.Use"
-					                                 _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" />
+					                                 _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                                 _idleGeneratorColor="0.55,0.35,0.15,1"
+					                                 _doneGeneratorColor="1,0.85,0.35,1"
+					                                 _closedGateColor="0.3,0.3,0.35,1"
+					                                 _poweredGateColor="0.85,0.3,0.2,1"
+					                                 _openGateColor="0.3,0.9,0.4,1"
+					                                 _hookColor="0.6,0.1,0.1,1"
+					                                 _propColor="0.4,0.3,0.2,1"
+					                                 _openHatchColor="0.7,0.95,1,1"
+					                                 _healthyColor="0.2,0.6,1,1"
+					                                 _injuredColor="1,0.6,0.2,1"
+					                                 _downColor="0.9,0.15,0.15,1"
+					                                 _killerColor="0.1,0.05,0.08,1"
+					                                 _abilityColor="0.8,0.05,0.4,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:b8153e942740444980bc3a2e1d31d107" />

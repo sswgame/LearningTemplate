@@ -101,7 +101,11 @@
 					<FarmPlotViewComponent _localID="3017754986120443581" _componentName="FarmPlotViewComponent"
 					                       _bActive="true"
 					                       _fastForwardAction="FastForward"
-					                       _tilePrefab="guid:e1fc9e35fb10cd3a915ed804653347f7" />
+					                       _tilePrefab="guid:e1fc9e35fb10cd3a915ed804653347f7"
+					                       _readyColor="1.6,1.35,0.55,1"
+					                       _wateredColor="0.6,0.58,0.62,1"
+					                       _tilledColor="1,1,1,1"
+					                       _grassColor="0.8,1.3,0.6,1" />
 					<CreatureTownGameModeComponent _localID="5244519647496677059" _componentName="CreatureTownGameModeComponent"
 					                               _bActive="true"
 					                               _playerState="9"

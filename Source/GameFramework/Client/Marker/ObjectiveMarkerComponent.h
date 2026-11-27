@@ -47,7 +47,7 @@ namespace sw
     private:
         PROPERTY( Category = "Objective", DisplayName = "Label", Meta = "Localizable", Tooltip = "Objective name or localization key shown above the distance" )
         string _label;
-        PROPERTY( Category = "Style", DisplayName = "Arrow Color", Meta = "Color", Tooltip = "Color of the arrow under the label" )
+        PROPERTY( Required, Category = "Style", DisplayName = "Arrow Color", Meta = "Color", Tooltip = "Color of the arrow under the label" )
         float4 _arrowColor;
         PROPERTY( Category = "Style", DisplayName = "Arrow Size", Tooltip = "Width and length of the arrow in UI units", Min = 0.0 )
         float2 _arrowSize;

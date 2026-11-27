@@ -178,7 +178,11 @@
 					                          _pauseAction="Pause"
 					                          _statusAction="Status"
 					                          _playerPanAction="Skirmish.PlayerPan"
-					                          _spectatorPanAction="Camera.Pan">
+					                          _spectatorPanAction="Camera.Pan"
+					                          _selectSound="RTSSelect"
+					                          _builtSound="RTSBuilt"
+					                          _blockedSound="RTSBlocked"
+					                          _unitDiedSound="RTSUnitDied">
 						<_listTrainAction>
 							<item>Skirmish.Command1</item>
 							<item>Skirmish.Command2</item>
@@ -218,7 +222,12 @@
 					<RTSBattlefieldViewComponent _localID="14406087344678571906" _componentName="RTSBattlefieldViewComponent"
 					                             _bActive="true"
 					                             _unitModelPath="guid:2d72ab58db40cc1124f6e8c649d5a84a"
-					                             _unitPrefab="guid:d0d09e1d9a299bbd2113797b98e0be4a">
+					                             _unitPrefab="guid:d0d09e1d9a299bbd2113797b98e0be4a"
+					                             _playerZeroColor="0.25,0.45,0.95,1"
+					                             _playerOneColor="0.9,0.25,0.2,1"
+					                             _neutralColor="0.7,0.7,0.7,1"
+					                             _mineralColor="0.35,0.85,1,1"
+					                             _gasColor="0.3,0.8,0.4,1">
 						<_listCliffPrefab>
 							<item>guid:100b57001482478b413659bf444cf6f2</item>
 							<item>guid:8a422d9b48de45b045eaa505dec644b2</item>

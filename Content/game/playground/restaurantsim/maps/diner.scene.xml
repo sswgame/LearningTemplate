@@ -95,7 +95,12 @@
 					                            _seatOrigin="0,0"
 					                            _seatSpacing="1.6"
 					                            _bodyPrefab="guid:56ef54f8e64fa9dfc3af2e669052ff87"
-					                            _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" />
+					                            _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                            _seatColor="0.5,0.35,0.2,1"
+					                            _waitingColor="1,0.75,0.2,1"
+					                            _eatingColor="0.35,0.85,0.4,1"
+					                            _queueColor="0.6,0.6,0.65,1"
+					                            _orderColor="0.9,0.4,0.2,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:ce34c2a6849a59377c1ba4a0f44c74f3" />
 				</_listComponent>
 			</GameObject>

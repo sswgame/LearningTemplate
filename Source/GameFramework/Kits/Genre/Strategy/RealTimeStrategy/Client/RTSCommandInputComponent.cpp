@@ -34,12 +34,6 @@ namespace sw
         {
             static constexpr int32   kGeyserSearchRadius = 8;     ///< 정제소를 놓을 간헐천을 커서 둘레에서 찾는 반경(칸)
             static constexpr float32 kDragBoxThickness   = 0.05f; ///< 끌기 상자의 두께 · 가장 얇은 폭(m)
-
-            // 사운드 이벤트 이름입니다. 클립, 범위, 동시 재생 상한은 게임의 사운드 이벤트 라이브러리가 정합니다.
-            static constexpr const utf8* kSoundSelect   = "RTSSelect";
-            static constexpr const utf8* kSoundBuilt    = "RTSBuilt";
-            static constexpr const utf8* kSoundBlocked  = "RTSBlocked";
-            static constexpr const utf8* kSoundUnitDied = "RTSUnitDied";
         };
     } // namespace
 } // namespace sw
@@ -72,6 +66,10 @@ namespace sw
         , _listBuildAction{}
         , _listBuildUnitID{}
         , _selection{}
+        , _selectSound{}
+        , _builtSound{}
+        , _blockedSound{}
+        , _unitDiedSound{}
         , _dragStart{}
         , _dragPoint{}
         , _appliedMatchID{ 0 }
@@ -337,7 +335,7 @@ namespace sw
         if ( pPrimary != nullptr )
         {
             SW_LOG_INFO_ID( "RTSCommandInput.SelectedUnits", "[Skirmish] selected %# (%# units)", pPrimary->_pDef->_name.c_str(), static_cast<int32>( _selection.getSelected().size() ) );
-            (void)GameSound::postEvent( hashed_string( RTSCommandInputComponentInternal::kSoundSelect ) ); // 소리가 없는 구성이면 내지 않는다
+            (void)GameSound::postEvent( _selectSound ); // 소리가 없는 구성이면 내지 않는다
         }
     }
 
@@ -459,7 +457,7 @@ namespace sw
         {
             if ( event._kind == RTSEvent::Kind::UnitDied )
             {
-                (void)GameSound::postEventAt( hashed_string( Internal::kSoundUnitDied ), manager.getWorldOrigin().toLocal( event._position ) ); // 소리가 없는 구성이면 내지 않는다
+                (void)GameSound::postEventAt( _unitDiedSound, manager.getWorldOrigin().toLocal( event._position ) ); // 소리가 없는 구성이면 내지 않는다
                 break;
             }
         }
@@ -477,7 +475,7 @@ namespace sw
                 case RTSEvent::Kind::ConstructionComplete:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.Complete", "[Skirmish] %# complete", pName );
-                    (void)GameSound::postEvent( hashed_string( Internal::kSoundBuilt ) ); // 소리가 없는 구성이면 내지 않는다
+                    (void)GameSound::postEvent( _builtSound ); // 소리가 없는 구성이면 내지 않는다
                     break;
                 }
                 case RTSEvent::Kind::ProductionComplete:
@@ -488,7 +486,7 @@ namespace sw
                 case RTSEvent::Kind::SupplyBlocked:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.NotEnoughSupplyBuild", "[Skirmish] not enough supply - build a Supply Depot (B)" );
-                    (void)GameSound::postEvent( hashed_string( Internal::kSoundBlocked ) ); // 소리가 없는 구성이면 내지 않는다
+                    (void)GameSound::postEvent( _blockedSound ); // 소리가 없는 구성이면 내지 않는다
                     break;
                 }
                 case RTSEvent::Kind::UnderAttack:

@@ -27,15 +27,6 @@ namespace sw
     {
         /** @brief 고른 도구를 모든 게임의 상태 스냅샷에 올립니다. */
         const StatefulComponentRegistrar<CityBuildInputComponent> s_cityBuildInputComponentStateRegistration{ "CityBuildInputComponent" };
-
-        struct CityBuildInputComponentInternal
-        {
-            // 사운드 이벤트 이름입니다. 클립, 범위, 동시 재생 상한은 게임의 사운드 이벤트 라이브러리가 정합니다.
-            static constexpr const utf8* kSoundSelect  = "CitySelect";
-            static constexpr const utf8* kSoundBuilt   = "CityBuilt";
-            static constexpr const utf8* kSoundBlocked = "CityBlocked";
-            static constexpr const utf8* kSoundEvolved = "CityEvolved";
-        };
     } // namespace
 } // namespace sw
 
@@ -54,6 +45,10 @@ namespace sw
         , _fasterAction{}
         , _slowerAction{}
         , _statusAction{}
+        , _selectSound{}
+        , _builtSound{}
+        , _blockedSound{}
+        , _evolvedSound{}
         , _cursorTile{}
         , _cursorSize{ 1 }
         , _selectedTool{ 0 }
@@ -132,13 +127,13 @@ namespace sw
             SW_LOG_INFO_ID( "City.Demolished", "[City] demolished (%#, %#)", _cursorTile._x, _cursorTile._y );
     }
 
-    void CityBuildInputComponent::playStepEvents( const CityBuilderGameModeComponent& director )
+    void CityBuildInputComponent::playStepEvents( const CityBuilderGameModeComponent& director ) const
     {
         for ( const CityEvent& event : director.getStepEvents() )
         {
             if ( event._kind != CityEvent::Kind::HouseEvolved )
                 continue;
-            (void)GameSound::postEvent( hashed_string( CityBuildInputComponentInternal::kSoundEvolved ) );
+            (void)GameSound::postEvent( _evolvedSound );
             return; // 한 걸음에 여럿이 올라도 소리는 한 번
         }
     }
@@ -162,7 +157,7 @@ namespace sw
             return;
         [[maybe_unused]] const CityBuildingDef* const pDef = findSelectedBuilding( director );
         SW_LOG_INFO_ID( "City.ToolSelected", "[City] tool: %# ($%#)", pDef != nullptr ? pDef->_name.c_str() : "Road", pDef != nullptr ? pDef->_cost : director.findCatalog()->getRoadCost() );
-        (void)GameSound::postEvent( hashed_string( CityBuildInputComponentInternal::kSoundSelect ) );
+        (void)GameSound::postEvent( _selectSound );
     }
 
     void CityBuildInputComponent::updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const InputSubsystem& input )
@@ -198,11 +193,11 @@ namespace sw
             [[maybe_unused]] const Wallet* const pCityWallet = director.findCityWallet();
             SW_LOG_INFO_ID( "City.Built", "[City] built %# at (%#, %#) - $%# left", pDef->_name.c_str(), _cursorTile._x, _cursorTile._y,
                             pCityWallet != nullptr ? pCityWallet->getBalance( director.getCity().getCurrency() ) : 0 );
-            (void)GameSound::postEvent( hashed_string( CityBuildInputComponentInternal::kSoundBuilt ) );
+            (void)GameSound::postEvent( _builtSound );
             return;
         }
         SW_LOG_INFO_ID( "City.CannotBuild", "[City] cannot build %# at (%#, %#): %#", pDef->_name.c_str(), _cursorTile._x, _cursorTile._y, getEnumName( result ) );
-        (void)GameSound::postEvent( hashed_string( CityBuildInputComponentInternal::kSoundBlocked ) );
+        (void)GameSound::postEvent( _blockedSound );
     }
 
     const CityBuildingDef* CityBuildInputComponent::findSelectedBuilding( const CityBuilderGameModeComponent& director ) const

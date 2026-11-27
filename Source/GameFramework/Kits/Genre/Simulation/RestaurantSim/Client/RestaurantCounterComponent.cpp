@@ -79,6 +79,16 @@ namespace sw
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
         AssetRef<PrefabAsset> _markerPrefab;
+        PROPERTY( Required, Category = "Look", DisplayName = "Seat Color", Meta = "Color" )
+        float4 _seatColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Waiting Color", Meta = "Color" )
+        float4 _waitingColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Eating Color", Meta = "Color" )
+        float4 _eatingColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Queue Color", Meta = "Color" )
+        float4 _queueColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Order Color", Meta = "Color" )
+        float4 _orderColor;
 
         SW_TRANSIENT PrefabViewBatch _bodies;
         SW_TRANSIENT PrefabViewBatch _markers;
@@ -89,14 +99,9 @@ namespace sw
 
     namespace
     {
-        /** @brief 모습의 색 · 크기(m)와 입력 문턱입니다. */
+        /** @brief 모습의 크기(m)와 입력 문턱입니다. */
         struct RestaurantCounterComponentInternal
         {
-            static constexpr float4  kSeatColor      = float4( 0.5f, 0.35f, 0.2f, 1.0f );
-            static constexpr float4  kWaitingColor   = float4( 1.0f, 0.75f, 0.2f, 1.0f );
-            static constexpr float4  kEatingColor    = float4( 0.35f, 0.85f, 0.4f, 1.0f );
-            static constexpr float4  kQueueColor     = float4( 0.6f, 0.6f, 0.65f, 1.0f );
-            static constexpr float4  kOrderColor     = float4( 0.9f, 0.4f, 0.2f, 1.0f );
             static constexpr float3  kSeatSize       = float3( 0.7f, 0.4f, 0.7f );
             static constexpr float3  kBodyScale      = float3( 1.0f, 1.0f, 1.0f );
             static constexpr float3  kOrderSize      = float3( 0.3f, 1.1f, 0.3f ); ///< 주방 선반 위로 솟는 높이
@@ -128,6 +133,11 @@ namespace sw
         , _seatSpacing{ 1.5f }
         , _bodyPrefab{}
         , _markerPrefab{}
+        , _seatColor{}
+        , _waitingColor{}
+        , _eatingColor{}
+        , _queueColor{}
+        , _orderColor{}
         , _bodies{}
         , _markers{}
         , _hudViewModel{}
@@ -221,7 +231,7 @@ namespace sw
         };
         for ( int32 seat = 0; seat < director.getSettings()._seatCount; ++seat )
         {
-            _markers.showStanding( manager, _markerPrefab, first + float3( static_cast<float32>( seat ) * _seatSpacing, 0.0f, 0.0f ), Internal::kSeatSize, Internal::kSeatColor );
+            _markers.showStanding( manager, _markerPrefab, first + float3( static_cast<float32>( seat ) * _seatSpacing, 0.0f, 0.0f ), Internal::kSeatSize, _seatColor );
         }
         float32 queueX = 0.0f;
         for ( const RestaurantCustomer& customer : director.getSimulation().getCustomers() )
@@ -229,11 +239,11 @@ namespace sw
             if ( customer._seat >= 0 )
             {
                 const float3 offset( static_cast<float32>( customer._seat ) * _seatSpacing, Internal::kSeatSize._y, 0.0f ); // 의자에 앉는다
-                (void)_bodies.show( manager, _bodyPrefab, first + offset, Internal::kBodyScale, 0.0f, customer._state == CustomerState::Eating ? Internal::kEatingColor : Internal::kWaitingColor );
+                (void)_bodies.show( manager, _bodyPrefab, first + offset, Internal::kBodyScale, 0.0f, customer._state == CustomerState::Eating ? _eatingColor : _waitingColor );
             }
             else if ( customer._state == CustomerState::Queued )
             {
-                (void)_bodies.show( manager, _bodyPrefab, first + float3( queueX, 0.0f, -Internal::kRowOffset ), Internal::kBodyScale, 0.0f, Internal::kQueueColor ); // 실패는 배치가 한 번 알린다
+                (void)_bodies.show( manager, _bodyPrefab, first + float3( queueX, 0.0f, -Internal::kRowOffset ), Internal::kBodyScale, 0.0f, _queueColor ); // 실패는 배치가 한 번 알린다
                 queueX += _seatSpacing;
             }
         }
@@ -241,7 +251,7 @@ namespace sw
         for ( const KitchenOrder& order : director.getSimulation().getOrders() )
         {
             const float3 size = order._bReady == SW_TRUE ? Internal::kReadySize : Internal::kOrderSize; // 다 된 요리는 크게
-            _markers.showStanding( manager, _markerPrefab, first + float3( orderX, 0.0f, Internal::kRowOffset ), size, Internal::kOrderColor );
+            _markers.showStanding( manager, _markerPrefab, first + float3( orderX, 0.0f, Internal::kRowOffset ), size, _orderColor );
             orderX += _seatSpacing;
         }
     }

@@ -131,7 +131,11 @@
 					                                 _runAction="MonsterCollector.Run"
 					                                 _restAction="MonsterCollector.Rest"
 					                                 _bodyPrefab="guid:56ef54f8e64fa9dfc3af2e669052ff87"
-					                                 _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" />
+					                                 _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                                 _playerColor="0.2,0.6,1,1"
+					                                 _leadColor="0.35,0.85,0.4,1"
+					                                 _foeColor="1,0.5,0.2,1"
+					                                 _restColor="0.95,0.6,0.15,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:af5b51be6fb8e4fc09855060dfdf8027" />
 				</_listComponent>
 			</GameObject>

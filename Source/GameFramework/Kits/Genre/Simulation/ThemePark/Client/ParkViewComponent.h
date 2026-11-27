@@ -103,11 +103,11 @@ namespace sw
         AssetRef<PrefabAsset> _pathPrefab;
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _flatRidePrefab;
-        PROPERTY( Category = "Look", DisplayName = "Happy Guest", Tooltip = "Guest colour at happiness 0.6 and above" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Happy Guest", Tooltip = "Guest colour at happiness 0.6 and above" )
         float4 _happyColor;
-        PROPERTY( Category = "Look", DisplayName = "Content Guest", Tooltip = "Guest colour at happiness 0.35 to 0.6" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Content Guest", Tooltip = "Guest colour at happiness 0.35 to 0.6" )
         float4 _contentColor;
-        PROPERTY( Category = "Look", DisplayName = "Unhappy Guest", Tooltip = "Guest colour below happiness 0.35" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Unhappy Guest", Tooltip = "Guest colour below happiness 0.35" )
         float4 _unhappyColor;
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the coaster ride view overrides" )
         GameObjectHandle _cameraRig;
@@ -162,6 +162,8 @@ namespace sw
         float32 _railBottomDepth;
         PROPERTY( RuntimeState )
         int32 _selectedPlacement;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Select Sound" )
+        hashed_string _selectSound;
 
         SW_TRANSIENT vector<GameObjectHandle> _listViewObject; ///< 세운 모습(걷을 목록)
         SW_TRANSIENT vector<uint8>     _listRideShown;         ///< 배치 번호 → 모습을 세웠으면 SW_TRUE

@@ -6373,9 +6373,6 @@
 					<ArenaGameModeComponent _localID="2358713137147008199" _componentName="ArenaGameModeComponent"
 					                        _bActive="true"
 					                        _hostileSearchRadius="100"
-					                        _playerAbilitySet="ArenaPlayer"
-					                        _gruntAbilitySet="ArenaGrunt"
-					                        _casterAbilitySet="ArenaCaster"
 					                        _playerPrefab="guid:854851d5eb244fbfa021730c14beb584"
 					                        _gruntPrefab="guid:4759a2882e81053d64aca317ee85513a"
 					                        _casterPrefab="guid:c048b0fd611c93d2f4700e0d0851f8eb"
@@ -6386,13 +6383,25 @@
 					                        _waveRadius="11"
 					                        _playerRespawnDelay="2.5"
 					                        _bAutoPlay="false">
+						<_arrAbilitySet>
+							<entry key="Player">ArenaPlayer</entry>
+							<entry key="Grunt">ArenaGrunt</entry>
+							<entry key="Caster">ArenaCaster</entry>
+						</_arrAbilitySet>
 						<_enemyPool _maxIdleCount="12" />
 						<_enemyAIPool _maxIdleCount="12" />
 					</ArenaGameModeComponent>
 					<ArenaViewComponent _localID="14493084274326530191" _componentName="ArenaViewComponent"
 					                    _bActive="true"
 					                    _projectilePrefab="guid:f4a5b41a07c0573adc8d89767e9fb7ed"
-					                    _projectilePoolSize="16" />
+					                    _projectilePoolSize="16"
+					                    _projectileTint="1,0.6,0.1,1">
+						<_arrUnitTint>
+							<entry key="Player">0.55,0.75,1,1</entry>
+							<entry key="Grunt">1,0.5,0.45,1</entry>
+							<entry key="Caster">0.8,0.55,1,1</entry>
+						</_arrUnitTint>
+					</ArenaViewComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

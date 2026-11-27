@@ -65,13 +65,13 @@ namespace sw
         AssetRef<PrefabAsset> _tilePrefab;
         PROPERTY( Required, Category = "Input", DisplayName = "Fast Forward Action", Tooltip = "InputMap action held to fast-forward the clock (required)" )
         hashed_string _fastForwardAction;
-        PROPERTY( Category = "Look", DisplayName = "Ready Color", Tooltip = "Tile tint when the crop is fully grown" )
-        float4 _readyColor;
-        PROPERTY( Category = "Look", DisplayName = "Watered Color" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Ready Color", Tooltip = "Tile tint when the crop is fully grown" )
+        float4 _readyColor; ///< 메시 정점 색이 이미 흙색이라 상태 색은 그 위에 곱하는 틴트다
+        PROPERTY( Required, Category = "Look", DisplayName = "Watered Color" )
         float4 _wateredColor;
-        PROPERTY( Category = "Look", DisplayName = "Tilled Color" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Tilled Color" )
         float4 _tilledColor;
-        PROPERTY( Category = "Look", DisplayName = "Grass Color", Tooltip = "Tile tint before it is tilled" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Grass Color", Tooltip = "Tile tint before it is tilled" )
         float4 _grassColor;
         PROPERTY( Category = "Look", DisplayName = "Tile Spacing", Tooltip = "Distance between field tiles", Min = 0.01, Units = m )
         float32 _tileSpacing;
@@ -120,10 +120,10 @@ namespace sw
         : GameModeViewComponent( GameModeViewBinding::of<&FarmPlotViewComponent::updateView, &FarmPlotViewComponent::submitInput>() )
         , _tilePrefab{}
         , _fastForwardAction{}
-        , _readyColor{ 1.60f, 1.35f, 0.55f, 1.0f } // 메시 정점 색이 이미 흙색이라 상태 색은 그 위에 곱하는 틴트다
-        , _wateredColor{ 0.60f, 0.58f, 0.62f, 1.0f }
-        , _tilledColor{ 1.0f, 1.0f, 1.0f, 1.0f }
-        , _grassColor{ 0.80f, 1.30f, 0.60f, 1.0f }
+        , _readyColor{}
+        , _wateredColor{}
+        , _tilledColor{}
+        , _grassColor{}
         , _tileSpacing{ 1.0f }
         , _tintCache{}
         , _tileViews{}

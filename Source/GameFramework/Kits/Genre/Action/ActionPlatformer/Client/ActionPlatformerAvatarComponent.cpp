@@ -58,21 +58,21 @@ namespace sw
         AssetRef<PrefabAsset> _cubePrefab;
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a secret" )
         AssetRef<PrefabAsset> _spherePrefab;
-        PROPERTY( Category = "View", DisplayName = "Tile Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Tile Color" )
         float4 _tileColor;
         PROPERTY( Category = "View", DisplayName = "Secret Radius", Min = 0.01, Units = m )
         float32 _secretRadius;
-        PROPERTY( Category = "View", DisplayName = "Secret Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Secret Color" )
         float4 _secretColor;
         PROPERTY( Category = "View", DisplayName = "Player Half Extent", Units = m )
         float3 _playerHalfExtent;
-        PROPERTY( Category = "View", DisplayName = "Player Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         float4 _playerColor;
         PROPERTY( Category = "View", DisplayName = "Goal Height", Min = 0.01, Units = m )
         float32 _goalHeight;
         PROPERTY( Category = "View", DisplayName = "Goal Width", Min = 0.01, Units = m )
         float32 _goalWidth;
-        PROPERTY( Category = "View", DisplayName = "Goal Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Goal Color" )
         float4 _goalColor;
 
         SW_TRANSIENT PrefabViewBatch _cubeViews;
@@ -85,14 +85,14 @@ namespace sw
         , _jumpAction{}
         , _cubePrefab{}
         , _spherePrefab{}
-        , _tileColor{ 0.45f, 0.4f, 0.35f, 1.0f }
+        , _tileColor{}
         , _secretRadius{ 0.25f }
-        , _secretColor{ 1.0f, 0.85f, 0.2f, 1.0f }
+        , _secretColor{}
         , _playerHalfExtent{ 0.35f, 0.45f, 0.35f }
-        , _playerColor{ 0.2f, 0.6f, 1.0f, 1.0f }
+        , _playerColor{}
         , _goalHeight{ 4.0f }
         , _goalWidth{ 0.1f }
-        , _goalColor{ 0.3f, 1.0f, 0.4f, 1.0f }
+        , _goalColor{}
         , _cubeViews{}
         , _secretViews{}
     {

@@ -72,9 +72,7 @@ namespace sw
 namespace sw
 {
     ArenaGameModeComponent::ArenaGameModeComponent()
-        : _playerAbilitySet{}
-        , _gruntAbilitySet{}
-        , _casterAbilitySet{}
+        : _arrAbilitySet{}
         , _playerPrefab{}
         , _gruntPrefab{}
         , _casterPrefab{}
@@ -130,31 +128,17 @@ namespace sw
             return false;
         }
         bool bSetsKnown = true;
-        for ( const CatalogKey<AbilitySetDef>* pSetID : { &_playerAbilitySet, &_gruntAbilitySet, &_casterAbilitySet } )
+        for ( const CatalogKey<AbilitySetDef>& setID : _arrAbilitySet )
         {
-            if ( pCatalog->findAbilitySet( pSetID->key() ) != nullptr )
+            if ( pCatalog->findAbilitySet( setID.key() ) != nullptr )
                 continue;
-            SW_LOG_ERROR_ID( "ArenaGameMode.DirectorAbilitySetNot", "[Arena] the game mode's ability set '%#' is not in the ability catalog - the arena cannot start", pSetID->c_str() );
+            SW_LOG_ERROR_ID( "ArenaGameMode.DirectorAbilitySetNot", "[Arena] the game mode's ability set '%#' is not in the ability catalog - the arena cannot start", setID.c_str() );
             bSetsKnown = false;
         }
         if ( bSetsKnown == false )
             return false;
         startStatusLog( _statusLogInterval );
         return true;
-    }
-
-    const hashed_string& ArenaGameModeComponent::findAbilitySetID( ArenaUnitKind kind ) const
-    {
-        switch ( kind )
-        {
-            case ArenaUnitKind::Player:
-                return _playerAbilitySet.key();
-            case ArenaUnitKind::Grunt:
-                return _gruntAbilitySet.key();
-            case ArenaUnitKind::Caster:
-                return _casterAbilitySet.key();
-        }
-        return _playerAbilitySet.key(); // 열거자는 셋뿐이다(covered-switch) — 닿지 않는다
     }
 
     void ArenaGameModeComponent::onGameStarted()
@@ -404,7 +388,7 @@ namespace sw
         }
 
         // 카탈로그는 이 컴포넌트가 정하지 않는다. 게임 서비스(`AbilityCatalog`)를 쓴다. 포인터를 박아 두면 모듈이 다시 로드된 뒤 옛 카탈로그를 가리킨다.
-        const hashed_string& setID = findAbilitySetID( request._kind );
+        const hashed_string& setID = _arrAbilitySet[request._kind].key();
         if ( pAbilitySystem->grantAbilitySet( setID ) == false )
         {
             SW_LOG_WARNING_ID( "ArenaGameMode.AbilitySetMissingAbilities", "[Arena] ability set '%#' is missing - is abilities.xml loaded?", setID.c_str() );

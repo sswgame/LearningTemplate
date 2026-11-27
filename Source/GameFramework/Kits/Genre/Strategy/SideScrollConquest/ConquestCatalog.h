@@ -29,7 +29,8 @@ namespace sw
     {
         Neutral = 0,
         Player,
-        Enemy
+        Enemy,
+        Count
     };
 
     /** @brief 거점 종류입니다. */

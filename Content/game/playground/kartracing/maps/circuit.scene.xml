@@ -94,7 +94,12 @@
 					                       _itemAction="Kart.Item"
 					                       _trackPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                       _kartPrefab="guid:ee5df9761e9e8b5cb7a2e648025636ea"
-					                       _itemPrefab="guid:17f143aaafa52a5087125a89f2ac27c8" />
+					                       _itemPrefab="guid:17f143aaafa52a5087125a89f2ac27c8"
+					                       _playerColor="0.25,0.55,1,1"
+					                       _opponentColor="1,0.35,0.25,1"
+					                       _trackColor="0.35,0.35,0.38,1"
+					                       _finishColor="0.95,0.95,0.95,1"
+					                       _itemColor="1,0.85,0.2,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:a69e2414bc417532acfd9a97b27406be" />
 				</_listComponent>

@@ -34,7 +34,7 @@ namespace sw
     ObjectiveMarkerComponent::ObjectiveMarkerComponent()
         : WidgetComponent{}
         , _label{}
-        , _arrowColor{ 1.0f, 0.82f, 0.25f, 1.0f }
+        , _arrowColor{}
         , _arrowSize{ 6.0f, 20.0f }
         , _fontSize{ 16.0f }
         , _arrowWidget{ kInvalidWidgetID }

@@ -45,11 +45,11 @@ namespace sw
         , _endTurnAction{}
         , _cardPrefab{}
         , _enemyPrefab{}
-        , _playableColor{ 0.95f, 0.95f, 0.85f, 1.0f }
-        , _disabledColor{ 0.4f, 0.4f, 0.42f, 1.0f }
-        , _pickedColor{ 1.0f, 0.85f, 0.25f, 1.0f }
-        , _pileColor{ 0.25f, 0.35f, 0.75f, 1.0f }
-        , _enemyColor{ 0.85f, 0.25f, 0.3f, 1.0f }
+        , _playableColor{}
+        , _disabledColor{}
+        , _pickedColor{}
+        , _pileColor{}
+        , _enemyColor{}
         , _cardViews{}
         , _enemyViews{}
         , _hudViewModel{ nullptr }
