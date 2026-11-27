@@ -3,6 +3,7 @@
 #include "Engine/Reflection/ReflectionValidation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
@@ -195,6 +196,17 @@ namespace sw
     bool ValidationContext::hasError() const noexcept
     {
         return VectorUtil::containsBy<&ValidationIssue::_severity>( _listIssue, ValidationSeverity::Error );
+    }
+
+    uint32 ValidationContext::countWithLogID( const utf8* const pLogID ) const
+    {
+        uint32 count = 0;
+        for ( const ValidationIssue& issue : _listIssue )
+        {
+            if ( issue._pLogID != nullptr && StringUtil::equals( issue._pLogID, pLogID ) )
+                ++count;
+        }
+        return count;
     }
 
     void ValidationContext::setSource( const uint64 sourceID, const string_view sourceLabel )

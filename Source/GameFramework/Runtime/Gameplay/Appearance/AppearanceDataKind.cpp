@@ -5,6 +5,7 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -23,7 +24,10 @@ namespace sw
             const shared_ptr<const ItemCatalog> pItems = SharedAssetCache<ItemCatalog>::acquire( itemsPath ).snapshot();
             if ( pItems == nullptr )
                 return false;
-            return outDatabase.loadFromFolder( folder, pItems.get() );
+            if ( outDatabase.loadFromFolder( folder, pItems.get() ) )
+                return true;
+            (void)outDatabase.getLoadIssues().report();
+            return false;
         }
     } // namespace
 

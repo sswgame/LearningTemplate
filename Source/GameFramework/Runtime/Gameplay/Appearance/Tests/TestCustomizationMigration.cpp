@@ -4,9 +4,9 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchema.h"
 
 #include <algorithm>
@@ -40,8 +40,10 @@ namespace
         XMLDocument document;
         if ( document.parse( pText ) == false )
             return false;
-        AppearanceLoadReport report;
-        return outCatalog.loadFromXML( document.getRoot( "CustomizationSchemaCatalog" ), report, "test" );
+        ValidationContext context;
+        const bool        bLoaded = outCatalog.loadFromXML( document.getRoot( "CustomizationSchemaCatalog" ), context, "test" );
+        (void)context.report(); // 케이스가 결과의 로그 id 를 기대한다
+        return bLoaded;
     }
 
     /** @brief 공유 코드가 모르는 해시를 두는 자리 이름(`#` + 32 비트 해시 16 진 8 자리)입니다. */

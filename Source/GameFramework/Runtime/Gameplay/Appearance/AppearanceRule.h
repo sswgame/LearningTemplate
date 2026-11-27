@@ -14,9 +14,9 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
 
 namespace sw
@@ -185,7 +185,7 @@ namespace sw
     class SW_GF_API AppearanceRuleCatalog
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName );
+        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear() { _listRule.clear(); }
 
         const vector<AppearanceRuleDef>& getRules() const { return _listRule; }
@@ -194,7 +194,7 @@ namespace sw
         static bool areExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs );
 
     private:
-        void reportConflicts( AppearanceLoadReport& report, string_view sourceName ) const;
+        void reportConflicts( ValidationContext& context, string_view sourceName ) const;
 
     private:
         vector<AppearanceRuleDef> _listRule{};

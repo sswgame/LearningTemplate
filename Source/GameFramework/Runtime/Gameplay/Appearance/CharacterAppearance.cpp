@@ -38,8 +38,8 @@ namespace sw
             static constexpr uint64 kKeyBody      = 0xe7a90c4b6612f3d5ull;
             static constexpr uint64 kKeySlot      = 0x9d3b5c7e1f2a4068ull;
 
-            /** @brief ";" 로 나뉜 "r g b a" 색 목록을 읽습니다. 정확히 네 실수가 아닌 색은 @p report 에 오류를 더하고 목록에 넣지 않습니다. */
-            static void readColors( string_view text, vector<float4>& outListColor, AppearanceLoadReport& report, string_view sourceName )
+            /** @brief ";" 로 나뉜 "r g b a" 색 목록을 읽습니다. 정확히 네 실수가 아닌 색은 @p context 에 오류를 더하고 목록에 넣지 않습니다. */
+            static void readColors( string_view text, vector<float4>& outListColor, ValidationContext& context, string_view sourceName )
             {
                 StringUtil::forEachToken( text, ";", [&]( string_view token )
                 {
@@ -47,19 +47,19 @@ namespace sw
                     if ( XMLReadUtil::parseFloat4( token, color ) )
                         outListColor.push_back( color );
                     else
-                        report.addErrorWithID( "Appearance.ColorShape", "%#: color '%#' must be four numbers \"r g b a\"", sourceName, token );
+                        context.addError( "Appearance.ColorShape", "%#: color '%#' must be four numbers \"r g b a\"", sourceName, token );
                 } );
             }
 
-            static void readValue( const XMLNode& node, CharacterAppearanceDef& inoutDef, AppearanceLoadReport& report, string_view sourceName )
+            static void readValue( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, string_view sourceName )
             {
-                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrValueAttribute, report, sourceName );
+                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrValueAttribute, context, sourceName );
                 CharacterAppearanceValueDef value;
-                value._parameter = AppearanceXMLUtil::readRequiredName( node, "name", report, sourceName );
-                AppearanceXMLUtil::readNameList( node, "option", value._listOption );
-                AppearanceXMLUtil::readNameList( node, "options", value._listOption );
-                readColors( node.getAttributeText( "color" ), value._listColor, report, sourceName );
-                readColors( node.getAttributeText( "colors" ), value._listColor, report, sourceName );
+                value._parameter = AppearanceXMLUtil::readRequiredName( node, "name", context, sourceName );
+                AppearanceXMLUtil::readNameList( node, "option", value._listOption, context );
+                AppearanceXMLUtil::readNameList( node, "options", value._listOption, context );
+                readColors( node.getAttributeText( "color" ), value._listColor, context, sourceName );
+                readColors( node.getAttributeText( "colors" ), value._listColor, context, sourceName );
                 const bool bFixed = node.findAttribute( "value" ) != nullptr;
                 const bool bRange = node.findAttribute( "min" ) != nullptr && node.findAttribute( "max" ) != nullptr;
                 value._bHasNumber = bFixed || bRange ? SW_TRUE : SW_FALSE;
@@ -67,133 +67,133 @@ namespace sw
                 constexpr float32 kAnyFloat = MathUtil::kMaxFloat;
                 if ( bFixed )
                 {
-                    AppearanceXMLUtil::readOptionalFloat( node, "value", -kAnyFloat, kAnyFloat, value._min, report, sourceName );
+                    AppearanceXMLUtil::readOptionalFloat( node, "value", -kAnyFloat, kAnyFloat, value._min, context, sourceName );
                     value._max = value._min;
                 }
                 else if ( bRange )
                 {
-                    AppearanceXMLUtil::readOptionalFloat( node, "min", -kAnyFloat, kAnyFloat, value._min, report, sourceName );
-                    AppearanceXMLUtil::readOptionalFloat( node, "max", -kAnyFloat, kAnyFloat, value._max, report, sourceName );
+                    AppearanceXMLUtil::readOptionalFloat( node, "min", -kAnyFloat, kAnyFloat, value._min, context, sourceName );
+                    AppearanceXMLUtil::readOptionalFloat( node, "max", -kAnyFloat, kAnyFloat, value._max, context, sourceName );
                 }
                 const int32 shapeCount         = ( value._bHasNumber == SW_TRUE ? 1 : 0 ) + ( value._listOption.empty() ? 0 : 1 ) + ( value._listColor.empty() ? 0 : 1 );
                 const bool  bInvalidValueShape = value._parameter.empty() || shapeCount != 1 || value._max < value._min;
                 if ( bInvalidValueShape )
                 {
-                    report.addErrorWithID( "Appearance.PresetValueShape", "%#: preset '%#' <Value name='%#'> needs exactly one of value / min+max / option(s) / color(s)", sourceName, inoutDef._id.c_str(), value._parameter.c_str() );
+                    context.addError( "Appearance.PresetValueShape", "%#: preset '%#' <Value name='%#'> needs exactly one of value / min+max / option(s) / color(s)", sourceName, inoutDef._id.c_str(), value._parameter.c_str() );
                     return;
                 }
                 for ( CharacterAppearanceValueDef& existing : inoutDef._listValue )
                 {
                     if ( existing._parameter == value._parameter )
                     {
-                        report.addErrorWithID( "Appearance.PresetValueRepeated", "%#: preset '%#' sets '%#' twice", sourceName, inoutDef._id.c_str(), value._parameter.c_str() );
+                        context.addError( "Appearance.PresetValueRepeated", "%#: preset '%#' sets '%#' twice", sourceName, inoutDef._id.c_str(), value._parameter.c_str() );
                         return;
                     }
                 }
                 inoutDef._listValue.push_back( value );
             }
 
-            static void readItemValue( const XMLNode& node, CharacterAppearanceSlotDef& inoutSlot, AppearanceLoadReport& report, string_view sourceName, const hashed_string& presetID )
+            static void readItemValue( const XMLNode& node, CharacterAppearanceSlotDef& inoutSlot, ValidationContext& context, string_view sourceName, const hashed_string& presetID )
             {
-                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrItemValueAttribute, report, sourceName );
-                const hashed_string parameter = AppearanceXMLUtil::readRequiredName( node, "name", report, sourceName );
+                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrItemValueAttribute, context, sourceName );
+                const hashed_string parameter = AppearanceXMLUtil::readRequiredName( node, "name", context, sourceName );
                 if ( node.findAttribute( "option" ) != nullptr )
-                    inoutSlot._customization.setOption( parameter, AppearanceXMLUtil::readRequiredName( node, "option", report, sourceName ) );
+                    inoutSlot._customization.setOption( parameter, AppearanceXMLUtil::readRequiredName( node, "option", context, sourceName ) );
                 else if ( node.findAttribute( "color" ) != nullptr )
                 {
                     float4 color{};
-                    AppearanceXMLUtil::readRequiredFloat4( node, "color", color, report, sourceName );
+                    AppearanceXMLUtil::readRequiredFloat4( node, "color", color, context, sourceName );
                     inoutSlot._customization.setColor( parameter, color );
                 }
                 else if ( node.findAttribute( "value" ) != nullptr )
                 {
-                    const auto number = node.readRequiredAttribute<float32>( "value" );
+                    const auto number = node.readRequiredAttribute<float32>( "value", context );
                     if ( number.has_value() )
                         inoutSlot._customization.setNumber( parameter, *number );
                     else
-                        report.addErrorWithID( "Appearance.ValueInvalid", "%#: preset '%#' slot '%#' item value '%#' has an invalid value", sourceName, presetID.c_str(), inoutSlot._slot.c_str(), parameter.c_str() );
+                        context.addError( "Appearance.ValueInvalid", "%#: preset '%#' slot '%#' item value '%#' has an invalid value", sourceName, presetID.c_str(), inoutSlot._slot.c_str(), parameter.c_str() );
                 }
                 else
-                    report.addErrorWithID( "Appearance.PresetItemValueShape", "%#: preset '%#' slot '%#' item value '%#' needs value / color / option", sourceName, presetID.c_str(), inoutSlot._slot.c_str(), parameter.c_str() );
+                    context.addError( "Appearance.PresetItemValueShape", "%#: preset '%#' slot '%#' item value '%#' needs value / color / option", sourceName, presetID.c_str(), inoutSlot._slot.c_str(), parameter.c_str() );
             }
 
-            static void readEquip( const XMLNode& node, CharacterAppearanceDef& inoutDef, AppearanceLoadReport& report, string_view sourceName )
+            static void readEquip( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, string_view sourceName )
             {
-                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrEquipAttribute, report, sourceName );
-                const hashed_string setID = XMLReadUtil::readOptionalName( node, "set" ); // 세트 또는 슬롯 중 하나라 아래에서 확인한다
+                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrEquipAttribute, context, sourceName );
+                const hashed_string setID = XMLReadUtil::readOptionalName( node, "set", context ); // 세트 또는 슬롯 중 하나라 아래에서 확인한다
                 if ( setID.empty() == false )
                 {
                     if ( node.findAttribute( "slot" ) != nullptr )
-                        report.addErrorWithID( "Appearance.EquipmentSetAndSlot", "%#: preset '%#' <Equip> names both a set and a slot", sourceName, inoutDef._id.c_str() );
+                        context.addError( "Appearance.EquipmentSetAndSlot", "%#: preset '%#' <Equip> names both a set and a slot", sourceName, inoutDef._id.c_str() );
                     inoutDef._listSet.push_back( setID );
                     return;
                 }
                 CharacterAppearanceSlotDef slot;
-                slot._slot = XMLReadUtil::readOptionalName( node, "slot" ); // 세트가 없으면 필수 — 아래에서 확인한다
-                AppearanceXMLUtil::readNameList( node, "item", slot._listItem );
-                AppearanceXMLUtil::readNameList( node, "items", slot._listItem );
+                slot._slot = XMLReadUtil::readOptionalName( node, "slot", context ); // 세트가 없으면 필수 — 아래에서 확인한다
+                AppearanceXMLUtil::readNameList( node, "item", slot._listItem, context );
+                AppearanceXMLUtil::readNameList( node, "items", slot._listItem, context );
                 slot._bClear        = node.findAttribute( "item" ) != nullptr && slot._listItem.empty() ? SW_TRUE : SW_FALSE;
-                slot._visibleVisual = XMLReadUtil::readOptionalName( node, "visible" );
-                slot._state         = XMLReadUtil::readOptionalName( node, "state" );
-                AppearanceXMLUtil::readOptionalFloat( node, "damage", 0.0f, 1.0f, slot._damage, report, sourceName );
+                slot._visibleVisual = XMLReadUtil::readOptionalName( node, "visible", context );
+                slot._state         = XMLReadUtil::readOptionalName( node, "state", context );
+                AppearanceXMLUtil::readOptionalFloat( node, "damage", 0.0f, 1.0f, slot._damage, context, sourceName );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     if ( StringUtil::equals( child.getName(), "Value" ) )
-                        readItemValue( child, slot, report, sourceName, inoutDef._id );
+                        readItemValue( child, slot, context, sourceName, inoutDef._id );
                     else
-                        AppearanceXMLUtil::reportUnknownChild( node, child, report, sourceName );
+                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
                 }
                 if ( slot._slot.empty() )
                 {
-                    report.addErrorWithID( "Appearance.EquipNeedsSetOrSlot", "%#: preset '%#' <Equip> needs a set or a slot", sourceName, inoutDef._id.c_str() );
+                    context.addError( "Appearance.EquipNeedsSetOrSlot", "%#: preset '%#' <Equip> needs a set or a slot", sourceName, inoutDef._id.c_str() );
                     return;
                 }
                 for ( const CharacterAppearanceSlotDef& existing : inoutDef._listSlot )
                 {
                     if ( existing._slot == slot._slot )
                     {
-                        report.addErrorWithID( "Appearance.EquipmentSlotRepeated", "%#: preset '%#' equips slot '%#' twice", sourceName, inoutDef._id.c_str(), slot._slot.c_str() );
+                        context.addError( "Appearance.EquipmentSlotRepeated", "%#: preset '%#' equips slot '%#' twice", sourceName, inoutDef._id.c_str(), slot._slot.c_str() );
                         return;
                     }
                 }
                 inoutDef._listSlot.push_back( slot );
             }
 
-            static void readPreset( const XMLNode& node, CharacterAppearanceDef& outDef, AppearanceLoadReport& report, string_view sourceName )
+            static void readPreset( const XMLNode& node, CharacterAppearanceDef& outDef, ValidationContext& context, string_view sourceName )
             {
-                (void)AppearanceXMLUtil::readProperties( node, outDef, report, sourceName, { "id", "tags" } ); // 적지 않은 칸은 부모에서 이어받는다
+                (void)AppearanceXMLUtil::readProperties( node, outDef, context, sourceName, { "id", "tags" } ); // 적지 않은 칸은 부모에서 이어받는다
                 AppearanceXMLUtil::readTags( node, "tags", outDef._tags );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     const utf8* pName = child.getName();
                     if ( StringUtil::equals( pName, "Value" ) )
                     {
-                        readValue( child, outDef, report, sourceName );
+                        readValue( child, outDef, context, sourceName );
                     }
                     else if ( StringUtil::equals( pName, "Equip" ) )
                     {
-                        readEquip( child, outDef, report, sourceName );
+                        readEquip( child, outDef, context, sourceName );
                     }
                     else if ( StringUtil::equals( pName, "SkinLayer" ) )
                     {
                         SkinLayerValue layer;
-                        if ( layer.readFromXML( child, report, sourceName ) )
+                        if ( layer.readFromXML( child, context, sourceName ) )
                             outDef._listSkinLayer.push_back( layer );
                     }
                     else if ( StringUtil::equals( pName, "SocketOverride" ) )
                     {
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrSocketAttribute, report, sourceName );
+                        (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrSocketAttribute, context, sourceName );
                         AppearanceSocketOverride socketOverride;
-                        socketOverride._name = AppearanceXMLUtil::readRequiredName( child, "name", report, sourceName );
-                        AppearanceXMLUtil::readPlacement( child, "parent", socketOverride._placement, report, sourceName );
+                        socketOverride._name = AppearanceXMLUtil::readRequiredName( child, "name", context, sourceName );
+                        AppearanceXMLUtil::readPlacement( child, "parent", socketOverride._placement, context, sourceName );
                         if ( socketOverride._name.empty() || socketOverride._placement.isEmpty() )
-                            report.addErrorWithID( "Appearance.SocketOverrideInvalid", "%#: preset '%#' <SocketOverride> needs a name and a parent", sourceName, outDef._id.c_str() );
+                            context.addError( "Appearance.SocketOverrideInvalid", "%#: preset '%#' <SocketOverride> needs a name and a parent", sourceName, outDef._id.c_str() );
                         else
                             outDef._listSocketOverride.push_back( socketOverride );
                     }
                     else
                     {
-                        AppearanceXMLUtil::reportUnknownChild( node, child, report, sourceName );
+                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
                     }
                 }
             }
@@ -467,47 +467,47 @@ namespace sw
         }
     }
 
-    bool CharacterAppearanceCatalog::loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName )
+    bool CharacterAppearanceCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
-        const size_t errorCountBefore = report.getErrors().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, report, sourceName );
+        const size_t errorCountBefore = context.getIssues().size();
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
         {
             if ( StringUtil::equals( node.getName(), "CharacterAppearance" ) == false )
             {
-                AppearanceXMLUtil::reportUnknownChild( root, node, report, sourceName );
+                AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
                 continue;
             }
             CharacterAppearanceDef def;
-            def._id = AppearanceXMLUtil::readRequiredName( node, "id", report, sourceName );
+            def._id = AppearanceXMLUtil::readRequiredName( node, "id", context, sourceName );
             if ( def._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findPreset( def._id ) != nullptr )
             {
-                report.addErrorWithID( "Appearance.IDDuplicate", "%#: <CharacterAppearance> has a duplicate id '%#'", sourceName, def._id.c_str() );
+                context.addError( "Appearance.IDDuplicate", "%#: <CharacterAppearance> has a duplicate id '%#'", sourceName, def._id.c_str() );
                 continue;
             }
-            CharacterAppearanceInternal::readPreset( node, def, report, sourceName );
+            CharacterAppearanceInternal::readPreset( node, def, context, sourceName );
             _listPreset.push_back( def );
         }
-        return report.getErrors().size() == errorCountBefore;
+        return context.getIssues().size() == errorCountBefore;
     }
 
-    bool CharacterAppearanceCatalog::loadPresetFromNode( const XMLNode& presetNode, AppearanceLoadReport& report, string_view sourceName )
+    bool CharacterAppearanceCatalog::loadPresetFromNode( const XMLNode& presetNode, ValidationContext& context, string_view sourceName )
     {
-        const size_t errorCountBefore = report.getErrors().size();
+        const size_t errorCountBefore = context.getIssues().size();
         if ( StringUtil::equals( presetNode.getName(), "CharacterAppearance" ) == false )
         {
-            report.addErrorWithID( "Appearance.RootUnknown", "%#: a preset asset needs a <CharacterAppearance> root, got <%#>", sourceName, presetNode.getName() );
+            context.addError( "Appearance.RootUnknown", "%#: a preset asset needs a <CharacterAppearance> root, got <%#>", sourceName, presetNode.getName() );
             return false;
         }
         CharacterAppearanceDef def;
-        def._id = AppearanceXMLUtil::readRequiredName( presetNode, "id", report, sourceName );
+        def._id = AppearanceXMLUtil::readRequiredName( presetNode, "id", context, sourceName );
         if ( def._id.empty() )
             return false; // 빠진 id 는 위 읽기가 보고서에 남겼다
-        CharacterAppearanceInternal::readPreset( presetNode, def, report, sourceName );
-        if ( report.getErrors().size() != errorCountBefore )
+        CharacterAppearanceInternal::readPreset( presetNode, def, context, sourceName );
+        if ( context.getIssues().size() != errorCountBefore )
             return false;
         for ( CharacterAppearanceDef& existing : _listPreset )
         {

@@ -148,7 +148,8 @@ namespace sw::editor
         void collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const;
 
     private:
-        void   exportDef( LogicCircuitDef& outDef, vector<string>& outListError ) const;
+        /** @brief 정의로 옮깁니다. 매개변수 글이 깨진 노드는 @p context 에 그 노드 번호로 적는다. */
+        void   exportDef( LogicCircuitDef& outDef, ValidationContext& context ) const;
         string makeUniqueID( const hashed_string& kind ) const;
         string makePortReference( const LogicCircuitGraphNode& node, string_view port ) const;
 

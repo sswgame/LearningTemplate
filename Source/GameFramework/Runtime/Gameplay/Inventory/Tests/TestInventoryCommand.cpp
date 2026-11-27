@@ -3,10 +3,10 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -172,11 +172,11 @@ SW_TEST_CASE( InventoryCommandTest, SetConditionUsesTheLookupGivenAtInitialize )
   <Item id="cape" category="Armor" slot="Back" maxStack="1"><Requires set="Knight" pieces="1"/></Item>
 </ItemCatalog>)",
                                                  "InventoryCommandTest" ) );
-    sw::AppearanceLoadReport report;
-    sw::XMLDocument          doc;
+    sw::ValidationContext context;
+    sw::XMLDocument       doc;
     SW_REQUIRE_TRUE( doc.parseData( R"(<EquipmentSetCatalog><Set id="Knight"><Piece slot="Head" items="helm"/></Set></EquipmentSetCatalog>)", "InventoryCommandTest" ) );
     sw::EquipmentSetCatalog sets;
-    SW_REQUIRE_TRUE( sets.loadFromXML( doc.getRoot(), report, "InventoryCommandTest" ) );
+    SW_REQUIRE_TRUE( sets.loadFromXML( doc.getRoot(), context, "InventoryCommandTest" ) );
     sw::Equipment equipment;
     equipment.initialize( items, "Head,Back", &sets, nullptr );
     SW_EXPECT_TRUE( equipment.evaluateEquip( sw::hashed_string( "Back" ), sw::hashed_string( "cape" ) ) == sw::EquipResult::ConditionNotMet );

@@ -36,7 +36,7 @@
 
 namespace sw
 {
-    class AppearanceLoadReport;
+    class ValidationContext;
     class TagContainer;
     class XMLNode;
     struct VFXEffectDef;
@@ -177,7 +177,7 @@ namespace sw
     class SW_GF_API CharacterBodyProfileCatalog
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName );
+        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear() { _listProfile.clear(); }
 
         const CharacterBodyProfileDef*         findProfile( const hashed_string& id ) const;
