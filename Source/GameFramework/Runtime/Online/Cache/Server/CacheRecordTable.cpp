@@ -36,6 +36,6 @@ namespace sw
     {
         if ( reply._result != CacheResult::Ok )
             return false;
-        return StringUtil::parseInt64( string_view( reinterpret_cast<const utf8*>( reply._value.data() ), reply._value.size() ), outValue );
+        return StringUtil::parseInt64( reply._value.view(), outValue );
     }
 } // namespace sw

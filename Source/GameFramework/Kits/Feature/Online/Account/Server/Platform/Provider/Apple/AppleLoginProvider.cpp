@@ -134,19 +134,19 @@ namespace sw
         return _pAppleHTTPClient->submitRequest( request );
     }
 
-    uint64 AppleLoginProvider::submitVerification( const vector<uint8>& ticketBytes, UnixMilliseconds nowMs )
+    uint64 AppleLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs )
     {
         string idToken;
         string nonce;
         string code;
-        splitTicket( string_view( reinterpret_cast<const utf8*>( ticketBytes.data() ), ticketBytes.size() ), idToken, nonce, code );
+        splitTicket( ticketBytes.revealText(), idToken, nonce, code );
         // 안쪽 OIDC 구현은 `ID 토큰|nonce` 를 읽는다. 인가 코드는 이 제공자가 들고 있다.
         StringBuilder<constant::buffer::kMax2048> innerTicket;
         innerTicket.appendFormat( "%#", idToken );
         if ( nonce.empty() == false )
             innerTicket.appendFormat( "|%#", nonce );
         const uint64 outerID = _verificationIDAllocator.allocate();
-        const uint64 innerID = _oidc.submitVerification( StringUtil::toBytes( innerTicket.view() ), nowMs );
+        const uint64 innerID = _oidc.submitVerification( SecretBytes( innerTicket.view().data(), innerTicket.view().size() ), nowMs );
         (void)_innerVerifications.track( innerID, 0, [this, outerID, code = std::move( code )]( const PlatformLoginVerification& inner )
         {
             PlatformLoginVerification verified = inner;

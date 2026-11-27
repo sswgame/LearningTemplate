@@ -49,7 +49,7 @@ namespace sw
         ~ProfileAPILoginProvider() override;
 
         const utf8* getName() const override { return _settings._name.c_str(); }
-        uint64      submitVerification( const vector<uint8>& ticketBytes, UnixMilliseconds nowMs ) override;
+        uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs ) override;
         int32       pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
         void        update( UnixMilliseconds nowMs ) override;
 

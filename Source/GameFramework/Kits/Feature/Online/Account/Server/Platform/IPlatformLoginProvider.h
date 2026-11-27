@@ -63,8 +63,8 @@ namespace sw
         IPlatformLoginProvider& operator=( const IPlatformLoginProvider& ) = delete;
 
         virtual const utf8* getName() const = 0;
-        /** @brief 티켓 확인을 맡깁니다. 0이 아닌 확인 id 를 반환하며 `pollVerifications` 의 결과와 짝이 됩니다. */
-        virtual uint64 submitVerification( const vector<uint8>& ticketBytes, UnixMilliseconds nowMs ) = 0;
+        /** @brief 티켓 확인을 맡깁니다. 0이 아닌 확인 id 를 반환하며 `pollVerifications` 의 결과와 짝이 됩니다. 티켓은 지우는 형식(`SecretBytes`)으로만 받습니다. */
+        virtual uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs ) = 0;
         /** @brief 끝난 확인을 @p outListVerification 뒤에 붙이고 붙인 개수를 반환합니다. */
         virtual int32 pollVerifications( vector<PlatformLoginVerification>& outListVerification ) = 0;
         /** @brief 진행 중인 작업(네트워크 I/O, 시한)을 처리합니다. 서비스 `tick` 이 부릅니다. */
@@ -75,7 +75,7 @@ namespace sw
          * @details true 면 로그인 서비스가 확인을 맡기기 전에 휘발 저장소에서 그 nonce 를 한 번 지운다 — 없으면(쓴 적 있거나 서버가 낸 적 없다) 거절한다.
          *          제공자는 토큰의 `nonce` 주장이 꺼낸 값과 같은지 본다. 둘이 함께 토큰 재사용을 막는다(감사 O-13).
          */
-        virtual bool findServerNonce( const vector<uint8>& ticketBytes, string& outNonce ) const
+        virtual bool findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const
         {
             (void)ticketBytes;
             (void)outNonce;
