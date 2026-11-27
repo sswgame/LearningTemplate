@@ -104,16 +104,8 @@ namespace sw
     };
 
     /**
-     * @brief 영역 업로드를 검사하고 행 바이트를 구합니다. 네 백엔드가 같은 규칙을 쓰는 유일한 지점입니다.
-     * @param mipLevels 텍스처가 가진 밉 수와 면 수(`arraySize`)입니다.
-     * @return 압축, 깊이, Unknown 포맷이거나, 범위 밖의 밉, 면, 사각형이거나, 빈 구간이거나, 데이터가 모자라면 false 입니다(이유는 로그에 남깁니다).
-     */
-    [[nodiscard]] SW_API bool validateTextureRegionUpload( RHIFormat format, uint32 textureWidth, uint32 textureHeight, uint32 mipLevels, uint32 arraySize,
-                                                           const RHITextureRegionUploadDesc& desc, uint32& outRowBytes );
-
-    /**
      * @struct RHITextureMipSpan
-     * @brief resolveTextureUploadMips 가 풀어낸 밉 하나의 위치와 크기입니다.
+     * @brief 밉 하나의 위치와 크기입니다(업로드 `RHICheckedTextureUpload` · 되읽기 배치 `computeRHITextureMipLayout`).
      */
     struct RHITextureMipSpan
     {

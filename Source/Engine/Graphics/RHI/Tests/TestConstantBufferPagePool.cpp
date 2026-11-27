@@ -73,8 +73,8 @@ namespace
         RHIBufferHandle        createIndexBufferNative( const void*, uint32 ) override { return 0; }
         void                   updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
         void                   updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
-        RHITransferSubmit      submitTextureUploadNative( RHITextureHandle, const RHITextureUploadDesc& ) override { return RHITransferSubmit::rejected(); }
-        RHITransferSubmit      submitTextureRegionUploadNative( RHITextureHandle, const RHITextureRegionUploadDesc& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureReadbackNative( RHITextureHandle, uint32, uint32, RHITextureMipSpan& ) override { return RHITransferSubmit::rejected(); }
         RHITransferStatus      pollTransfer( RHITransferTicket ) override { return RHITransferStatus::Failed; }
         bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }

@@ -20,6 +20,8 @@ namespace sw
     class CanvasGlyphAtlasTexture;
     class RHICheckedBufferRegions;
     class RHICheckedBufferWrite;
+    class RHICheckedTextureRegionUpload;
+    class RHICheckedTextureUpload;
     class ConstantBufferPagePool;
     class IRHIDevice;
     class MeshRenderData;
@@ -317,7 +319,7 @@ namespace sw
         /**
          * @brief 2D 텍스처에 픽셀을 올리도록 제출합니다. 밉 0 부터 차례로, 행은 빈틈없이(DDS 배치) 받습니다.
          * @details createTexture2D 가 _bIsShaderResource 로 만든 컬러 포맷(비압축, BC)만 받고, 깊이와 Unknown 은
-         *          받지 않는다(RHIFormatUtil::getBlockInfo 참고). 밉 크기와 오프셋 규칙은 resolveTextureUploadMips 한 곳이 정한다.
+         *          받지 않는다(RHIFormatUtil::getBlockInfo 참고). 밉 크기와 오프셋 규칙은 이 입구의 `RHICheckedTextureUpload` 한 곳이 정한다.
          *          매 프레임 갱신하는 용도가 아니다.
          * @return `Accepted` 면 티켓으로 `pollTransfer` 한다. 포맷이 업로드할 수 없는 것이거나 데이터가 모자라면 `Rejected` 다.
          */
@@ -326,7 +328,7 @@ namespace sw
         /**
          * @brief 2D 텍스처의 밉 하나, 면 하나의 사각형 구간에 픽셀을 올리도록 제출합니다(비압축 컬러 포맷만). 나머지 픽셀은 그대로 둡니다.
          * @details 글리프 아틀라스처럼 가끔, 작게 바뀌는 텍스처용이고, 매 프레임 큰 구간을 올리는 용도가 아니다.
-         *          검사(포맷, 범위, 데이터 크기)는 validateTextureRegionUpload 한 곳이 한다.
+         *          검사(포맷, 범위, 데이터 크기)는 이 입구의 `RHICheckedTextureRegionUpload` 한 곳이 한다.
          * @return 검사에 걸리면 `Rejected` 입니다(이유는 로그에 남깁니다).
          */
         [[nodiscard]] RHITransferSubmit submitTextureRegionUpload( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc );
@@ -524,10 +526,11 @@ namespace sw
         virtual void                 updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )   = 0;
 
         // ------------------------------------------------------------------------------
-        // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다
+        // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다.
+        // 업로드 인자는 바이트 검사(형식 · 면 · 밉 · 행 · 데이터 크기)를 지나야만 생기는 형식이라 백엔드는 그것을 다시 보지 않는다
         // ------------------------------------------------------------------------------
-        [[nodiscard]] virtual RHITransferSubmit submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc )                              = 0;
-        [[nodiscard]] virtual RHITransferSubmit submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )                  = 0;
+        [[nodiscard]] virtual RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload )                                                   = 0;
+        [[nodiscard]] virtual RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )                                       = 0;
         [[nodiscard]] virtual RHITransferSubmit submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout ) = 0;
 
         // ------------------------------------------------------------------------------

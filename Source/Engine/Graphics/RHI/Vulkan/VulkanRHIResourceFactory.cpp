@@ -11,6 +11,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
@@ -652,8 +653,9 @@ namespace sw
 
     // 전송(RHIAsyncUploads U6): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
     // 길이 유지(긴 함수 정리 기준): 검사 · 링 복사 · 기록 · 제출 · 레코드 갱신의 순서가 곧 의미라 나누지 않는다.
-    RHITransferSubmit VulkanRHIResourceFactory::submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    RHITransferSubmit VulkanRHIResourceFactory::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
+        const RHITextureHandle                texture                   = upload.getTexture();
         VulkanRHIDevice::VulkanTextureRecord* pRecord                   = _pDevice->resolveTexture( texture );
         const bool                            bTextureUploadUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE ||
                                                _pDevice->_graphicsQueue == VK_NULL_HANDLE || _pDevice->_transferCommandPool == VK_NULL_HANDLE || _pDevice->isDeviceLost();
@@ -663,33 +665,16 @@ namespace sw
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureUploadTextureDeviceNot", "submitTextureUpload: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
             return RHITransferSubmit::rejected();
         }
-        if ( pRecord->_bDepthStencil != SW_FALSE )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureUploadTextureDepthTexture", "submitTextureUpload: texture %# is a depth texture", texture.getPacked() );
-            return RHITransferSubmit::rejected();
-        }
-        if ( desc._arraySlice >= pRecord->_arrayLayers )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureUploadSliceOutRange", "submitTextureUpload: slice %# is out of range (%# slices)", desc._arraySlice, pRecord->_arrayLayers );
-            return RHITransferSubmit::rejected();
-        }
-
-        RHITextureMipSpan arrMip[constant::render::kMaxTextureMipCount]{};
-        const RHIFormat   format   = static_cast<RHIFormat>( pRecord->_rhiFormat );
-        const uint32      mipCount = resolveTextureUploadMips( desc, format, pRecord->_width, pRecord->_height, pRecord->_mipLevels, arrMip, constant::render::kMaxTextureMipCount );
-        if ( mipCount == 0 )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureUploadUnsupportedFormatNot", "submitTextureUpload: unsupported format or not enough data (%# bytes for %#×%#, %# mips)",
-                             desc._sizeBytes, pRecord->_width, pRecord->_height, pRecord->_mipLevels );
-            return RHITransferSubmit::rejected();
-        }
+        // 형식(깊이 거절) · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
+        const RHIFormat format   = upload.getInfo()._format;
+        const uint32    mipCount = upload.getMipCount();
 
         // 밉마다 복사 오프셋 정렬에 맞춰 링에 놓는다. 소스는 밉을 빈틈없이 잇기 때문에 R8 의 작은 밉은 4 의 배수가 아닌 곳에서 시작할 수 있다 — 링에서 다시 맞춘다.
         const uint64 copyAlignment = computeCopyOffsetAlignment( format );
         uint64       ringBytes{ 0 };
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            ringBytes += arrMip[mip]._sizeBytes + copyAlignment; // 정렬로 밀리는 몫까지 넉넉히
+            ringBytes += upload.getMip( mip )._sizeBytes + copyAlignment; // 정렬로 밀리는 몫까지 넉넉히
         }
         VulkanRHIDevice::VulkanStagingRing& ring = _pDevice->_uploadRing;
         RHIStagingSpan                      span{};
@@ -702,7 +687,7 @@ namespace sw
         uint64            ringOffset = span.getOffsetBytes();
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            const RHITextureMipSpan& mipSpan = arrMip[mip];
+            const RHITextureMipSpan& mipSpan = upload.getMip( mip );
             ringOffset                       = MathUtil::align( ringOffset, copyAlignment );
             Memory::copy( ring.getSpanBuffer( span )._memory._pMapped + ringOffset, mipSpan._pData, mipSpan._sizeBytes );
             _pDevice->_memoryAllocator.flush( ring.getSpanBuffer( span )._memory, ringOffset, mipSpan._sizeBytes );
@@ -713,7 +698,7 @@ namespace sw
             region.bufferImageHeight               = 0;
             region.imageSubresource.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
             region.imageSubresource.mipLevel       = mipSpan._mip;
-            region.imageSubresource.baseArrayLayer = desc._arraySlice;
+            region.imageSubresource.baseArrayLayer = upload.getArraySlice();
             region.imageSubresource.layerCount     = 1;
             region.imageExtent                     = { mipSpan._width, mipSpan._height, 1 };
             ringOffset += mipSpan._sizeBytes;
@@ -753,21 +738,21 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 전체 업로드와 같은 순서(검사 · 링 복사 · 기록 · 제출 · 레코드 갱신)라 나누지 않는다.
-    RHITransferSubmit VulkanRHIResourceFactory::submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
+    RHITransferSubmit VulkanRHIResourceFactory::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
+        const RHITextureHandle                texture                         = upload.getTexture();
+        const RHITextureRegionUploadDesc&     desc                            = upload.getRegion();
         VulkanRHIDevice::VulkanTextureRecord* pRecord                         = _pDevice->resolveTexture( texture );
         const bool                            bTextureRegionUploadUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE ||
-                                                     _pDevice->_graphicsQueue == VK_NULL_HANDLE || _pDevice->_transferCommandPool == VK_NULL_HANDLE ||
-                                                     pRecord->_bDepthStencil != SW_FALSE || _pDevice->isDeviceLost();
+                                                     _pDevice->_graphicsQueue == VK_NULL_HANDLE || _pDevice->_transferCommandPool == VK_NULL_HANDLE || _pDevice->isDeviceLost();
         if ( bTextureRegionUploadUnavailable )
         {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing, a depth texture, or the device is not usable (uninitialized or lost)", texture.getPacked() );
+            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing, or the device is not usable (uninitialized or lost)", texture.getPacked() );
             return RHITransferSubmit::rejected();
         }
-        const RHIFormat format = static_cast<RHIFormat>( pRecord->_rhiFormat );
-        uint32          rowBytes{ 0 };
-        if ( validateTextureRegionUpload( format, pRecord->_width, pRecord->_height, pRecord->_mipLevels, pRecord->_arrayLayers, desc, rowBytes ) == false )
-            return RHITransferSubmit::rejected();
+        // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
+        const RHIFormat format   = upload.getInfo()._format;
+        const uint32    rowBytes = upload.getRowBytes();
 
         // 빈틈없는 행 그대로 업로드 링에 놓는다(가끔 · 작게 바뀌는 텍스처 — 글리프 아틀라스).
         const uint64                        usedBytes     = static_cast<uint64>( rowBytes ) * desc._height;

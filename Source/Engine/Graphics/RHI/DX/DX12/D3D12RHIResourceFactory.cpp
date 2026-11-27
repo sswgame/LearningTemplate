@@ -17,6 +17,7 @@
 #include "Engine/Graphics/RHI/DX/DXGIFormat.h"
 #include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
@@ -407,10 +408,11 @@ namespace sw
     }
 
     // 길이를 나누지 않는다: 서브리소스 · 풋프린트 · 스테이징 복사 · 상태 전이의 순서가 곧 뜻이다.
-    RHITransferSubmit D3D12RHIResourceFactory::submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    RHITransferSubmit D3D12RHIResourceFactory::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
-        ID3D12Resource* pTexture                  = _pDevice->resolveTexture( texture );
-        const bool      bTextureUploadUnavailable = pTexture == nullptr || _pDevice->_device == nullptr || _pDevice->_commandQueue == nullptr || _pDevice->pollDeviceLost();
+        const RHITextureHandle texture                   = upload.getTexture();
+        ID3D12Resource*        pTexture                  = _pDevice->resolveTexture( texture );
+        const bool             bTextureUploadUnavailable = pTexture == nullptr || _pDevice->_device == nullptr || _pDevice->_commandQueue == nullptr || _pDevice->pollDeviceLost();
         if ( bTextureUploadUnavailable )
         {
             // 장치를 잃었으면 진입에서 Rejected 다(계약 2) — Accepted 를 주고 폴링에서야 Failed 가 되면 호출자가 잃은 장치에 올린 줄 알고 기다린다.
@@ -419,23 +421,10 @@ namespace sw
         }
 
         // 프레임 제출 락(`_uploadSlotMutex`)은 잡지 않는다 — 풋프린트 계산, 소스 복사, 리스트 기록은 호출 스레드의 일이고 큐에 내는 순간만 전송 제출 락이 직렬화한다.
-        const D3D12_RESOURCE_DESC resourceDesc = pTexture->GetDesc();
-        if ( desc._arraySlice >= resourceDesc.DepthOrArraySize )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.SubmitTextureUploadSliceOutRange", "submitTextureUpload: slice %# is out of range (%# slices)", desc._arraySlice, static_cast<uint32>( resourceDesc.DepthOrArraySize ) );
-            return RHITransferSubmit::rejected();
-        }
-        // 서브리소스 번호 = 밉 + 면 × 밉 수(D3D12CalcSubresource 와 같은 순서).
-        const UINT        firstSubresource = desc._arraySlice * resourceDesc.MipLevels;
-        RHITextureMipSpan arrMip[constant::render::kMaxTextureMipCount]{};
-        const uint32      mipCount = resolveTextureUploadMips( desc, fromDXGIFormat( resourceDesc.Format ), static_cast<uint32>( resourceDesc.Width ),
-                                                               resourceDesc.Height, resourceDesc.MipLevels, arrMip, constant::render::kMaxTextureMipCount );
-        if ( mipCount == 0 )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.SubmitTextureUploadUnsupportedFormatNot", "submitTextureUpload: unsupported format or not enough data (%# bytes for %#×%#, %# mips)",
-                             desc._sizeBytes, static_cast<uint32>( resourceDesc.Width ), resourceDesc.Height, static_cast<uint32>( resourceDesc.MipLevels ) );
-            return RHITransferSubmit::rejected();
-        }
+        // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload). 서브리소스 번호 = 밉 + 면 × 밉 수(D3D12CalcSubresource 와 같은 순서).
+        const D3D12_RESOURCE_DESC resourceDesc     = pTexture->GetDesc();
+        const UINT                firstSubresource = upload.getArraySlice() * resourceDesc.MipLevels;
+        const uint32              mipCount         = upload.getMipCount();
 
         // 텍스처 복사는 행 피치 256 · 서브리소스 512 정렬 풋프린트를 요구한다. 빈틈없는 입력을 풋프린트대로 다시 깐다.
         D3D12_PLACED_SUBRESOURCE_FOOTPRINT arrFootprint[constant::render::kMaxTextureMipCount]{};
@@ -456,7 +445,7 @@ namespace sw
         uint8* const pRingBase = ring.getSpanBuffer( span )._pMapped;
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            const RHITextureMipSpan&                  mipSpan   = arrMip[mip];
+            const RHITextureMipSpan&                  mipSpan   = upload.getMip( mip );
             const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint = arrFootprint[mip];
             uint8*                                    pDstBase  = pRingBase + footprint.Offset;
             const uint32                              rowBytes  = MathUtil::min( mipSpan._rowBytes, static_cast<uint32>( arrRowSize[mip] ) );
@@ -481,7 +470,7 @@ namespace sw
                 D3D12_TEXTURE_COPY_LOCATION dst{};
                 dst.pResource        = pTexture;
                 dst.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-                dst.SubresourceIndex = firstSubresource + arrMip[mip]._mip;
+                dst.SubresourceIndex = firstSubresource + upload.getMip( mip )._mip;
 
                 D3D12_TEXTURE_COPY_LOCATION src{};
                 src.pResource       = ring.getSpanBuffer( span )._resource.Get();
@@ -501,10 +490,12 @@ namespace sw
         } );
     }
 
-    RHITransferSubmit D3D12RHIResourceFactory::submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
+    RHITransferSubmit D3D12RHIResourceFactory::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        ID3D12Resource* pTexture                        = _pDevice->resolveTexture( texture );
-        const bool      bTextureRegionUploadUnavailable = pTexture == nullptr || _pDevice->_device == nullptr || _pDevice->_commandQueue == nullptr || _pDevice->pollDeviceLost();
+        const RHITextureHandle            texture                         = upload.getTexture();
+        const RHITextureRegionUploadDesc& desc                            = upload.getRegion();
+        ID3D12Resource*                   pTexture                        = _pDevice->resolveTexture( texture );
+        const bool                        bTextureRegionUploadUnavailable = pTexture == nullptr || _pDevice->_device == nullptr || _pDevice->_commandQueue == nullptr || _pDevice->pollDeviceLost();
         if ( bTextureRegionUploadUnavailable )
         {
             SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.SubmitTextureRegionUploadTextureDeviceNot", "submitTextureRegionUpload: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
@@ -512,10 +503,7 @@ namespace sw
         }
 
         const D3D12_RESOURCE_DESC resourceDesc = pTexture->GetDesc();
-        uint32                    rowBytes{ 0 };
-        if ( validateTextureRegionUpload( fromDXGIFormat( resourceDesc.Format ), static_cast<uint32>( resourceDesc.Width ), resourceDesc.Height,
-                                          resourceDesc.MipLevels, resourceDesc.DepthOrArraySize, desc, rowBytes ) == false )
-            return RHITransferSubmit::rejected();
+        const uint32              rowBytes     = upload.getRowBytes(); // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload)
 
         // 복사 원본은 행 피치 256 정렬 풋프린트여야 한다 — 구간 크기로 손수 짓는다(GetCopyableFootprints 는 서브리소스 전체를 준다).
         const uint32                      rowPitch = MathUtil::align( rowBytes, static_cast<uint32>( D3D12_TEXTURE_DATA_PITCH_ALIGNMENT ) );

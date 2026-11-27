@@ -12,6 +12,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
@@ -425,14 +426,18 @@ namespace sw
     {
         if ( _pUploadDevice != nullptr )
             _pUploadDevice->beginTextureUpload( texture, "submitTextureUpload" );
-        return submitTextureUploadNative( texture, desc );
+        RHITextureInfo                info{};
+        const RHICheckedTextureUpload upload = RHICheckedTextureUpload::check( texture, describeTexture( texture, info ) ? &info : nullptr, desc, "submitTextureUpload" );
+        return upload.isEmpty() ? RHITransferSubmit::rejected() : submitTextureUploadNative( upload );
     }
 
     RHITransferSubmit IRHIResourceFactory::submitTextureRegionUpload( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
         if ( _pUploadDevice != nullptr )
             _pUploadDevice->beginTextureUpload( texture, "submitTextureRegionUpload" );
-        return submitTextureRegionUploadNative( texture, desc );
+        RHITextureInfo                      info{};
+        const RHICheckedTextureRegionUpload upload = RHICheckedTextureRegionUpload::check( texture, describeTexture( texture, info ) ? &info : nullptr, desc, "submitTextureRegionUpload" );
+        return upload.isEmpty() ? RHITransferSubmit::rejected() : submitTextureRegionUploadNative( upload );
     }
 
     RHITransferSubmit IRHIResourceFactory::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )

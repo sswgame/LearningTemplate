@@ -10,6 +10,7 @@
 
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
@@ -53,8 +54,8 @@ namespace
             return RHITransferSubmit::accepted( _submitCount, kFakeDeviceGeneration );
         }
 
-        RHITransferSubmit submitTextureUploadNative( RHITextureHandle, const RHITextureUploadDesc& ) override { return submit(); }
-        RHITransferSubmit submitTextureRegionUploadNative( RHITextureHandle, const RHITextureRegionUploadDesc& ) override { return submit(); }
+        RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submit(); }
+        RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submit(); }
         RHITransferSubmit submitTextureReadbackNative( RHITextureHandle, uint32, uint32, RHITextureMipSpan& ) override { return submit(); }
         RHITransferStatus pollTransfer( RHITransferTicket ) override
         {
@@ -131,38 +132,88 @@ SW_TEST_CASE( RHITextureRegionUploadTest, ValidationAcceptsInsideAndRejectsTheRe
     good._mip        = 1;
     good._arraySlice = 1;
 
-    uint32 rowBytes{ 0 };
-    SW_EXPECT_TRUE( validateTextureRegionUpload( RHIFormat::R8_UNORM, 64, 32, 2, 2, good, rowBytes ) );
-    SW_EXPECT_EQUAL( 16u, rowBytes );
+    RHITextureInfo info{};
+    info._width      = 64;
+    info._height     = 32;
+    info._mipLevels  = 2;
+    info._arraySize  = 2;
+    info._dimension  = RHITextureDimension::Texture2DArray;
+    const auto check = [&info]( RHIFormat format, const RHITextureRegionUploadDesc& desc )
+    {
+        info._format = format;
+        return RHICheckedTextureRegionUpload::check( RHITextureHandle{ 1 }, &info, desc, "test" );
+    };
+
+    SW_EXPECT_EQUAL( 16u, check( RHIFormat::R8_UNORM, good ).getRowBytes() );
     RHITextureRegionUploadDesc rgba = good;
     rgba._sizeBytes                 = 16 * 8 * 4;
-    SW_EXPECT_TRUE( validateTextureRegionUpload( RHIFormat::R8G8B8A8_UNORM, 64, 32, 2, 2, rgba, rowBytes ) );
-    SW_EXPECT_EQUAL( 64u, rowBytes );
+    SW_EXPECT_EQUAL( 64u, check( RHIFormat::R8G8B8A8_UNORM, rgba ).getRowBytes() );
+    SW_EXPECT_EQUAL( 16u * 8u * 4u, check( RHIFormat::R8G8B8A8_UNORM, rgba ).getSizeBytes() );
 
     RHITextureRegionUploadDesc bad = good;
     bad._x                         = 17; // 밉 1 은 32 폭 — 17 + 16 > 32
-    SW_EXPECT_FALSE( validateTextureRegionUpload( RHIFormat::R8_UNORM, 64, 32, 2, 2, bad, rowBytes ) );
+    SW_EXPECT_TRUE( check( RHIFormat::R8_UNORM, bad ).isEmpty() );
     bad        = good;
     bad._x     = 1;
     bad._width = constant::invalid_index::kUint32; // x + width 가 넘친다
-    SW_EXPECT_FALSE( validateTextureRegionUpload( RHIFormat::R8_UNORM, 64, 32, 2, 2, bad, rowBytes ) );
+    SW_EXPECT_TRUE( check( RHIFormat::R8_UNORM, bad ).isEmpty() );
     bad      = good;
     bad._mip = 2;
-    SW_EXPECT_FALSE( validateTextureRegionUpload( RHIFormat::R8_UNORM, 64, 32, 2, 2, bad, rowBytes ) );
+    SW_EXPECT_TRUE( check( RHIFormat::R8_UNORM, bad ).isEmpty() );
     bad             = good;
     bad._arraySlice = 2;
-    SW_EXPECT_FALSE( validateTextureRegionUpload( RHIFormat::R8_UNORM, 64, 32, 2, 2, bad, rowBytes ) );
+    SW_EXPECT_TRUE( check( RHIFormat::R8_UNORM, bad ).isEmpty() );
     bad         = good;
     bad._height = 0;
-    SW_EXPECT_FALSE( validateTextureRegionUpload( RHIFormat::R8_UNORM, 64, 32, 2, 2, bad, rowBytes ) );
+    SW_EXPECT_TRUE( check( RHIFormat::R8_UNORM, bad ).isEmpty() );
     bad            = good;
     bad._sizeBytes = 16 * 8 - 1;
-    SW_EXPECT_FALSE( validateTextureRegionUpload( RHIFormat::R8_UNORM, 64, 32, 2, 2, bad, rowBytes ) );
+    SW_EXPECT_TRUE( check( RHIFormat::R8_UNORM, bad ).isEmpty() );
     bad        = good;
     bad._pData = nullptr;
-    SW_EXPECT_FALSE( validateTextureRegionUpload( RHIFormat::R8_UNORM, 64, 32, 2, 2, bad, rowBytes ) );
-    SW_EXPECT_FALSE( validateTextureRegionUpload( RHIFormat::BC4_UNORM, 64, 32, 2, 2, good, rowBytes ) );
-    SW_EXPECT_FALSE( validateTextureRegionUpload( RHIFormat::D24_UNORM_S8_UINT, 64, 32, 2, 2, good, rowBytes ) );
+    SW_EXPECT_TRUE( check( RHIFormat::R8_UNORM, bad ).isEmpty() );
+    SW_EXPECT_TRUE( check( RHIFormat::BC4_UNORM, good ).isEmpty() );
+    info._bDepthStencil = SW_TRUE;
+    SW_EXPECT_TRUE( check( RHIFormat::D24_UNORM_S8_UINT, good ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedTextureRegionUpload::check( RHITextureHandle{ 1 }, nullptr, good, "test" ).isEmpty() );
+}
+
+/**
+ * @brief [RHITextureRegionUploadTest] 전체 업로드: 밉마다 블록 행으로 배치하고(BC 의 4 미만 밉도 블록 하나), 마지막 밉 끝까지 바이트가 있어야 한다
+ * @details 16×8 BC1(8 B 블록) 밉 3 = 4×2 블록 64 B + 2×1 블록 16 B + 1×1 블록 8 B = 88 B. 변이: 블록 대신 텍셀로 세면 첫째 밉 크기가, 끝 검사를 빼면 87 B 단언이 진다.
+ */
+SW_TEST_CASE( RHITextureRegionUploadTest, FullUploadLaysOutBlockRows )
+{
+    SW_EXPECT_LOG( "RHI.TextureUploadRejected" );
+    uint8          arrByte[88]{};
+    RHITextureInfo info{};
+    info._format    = RHIFormat::BC1_UNORM;
+    info._width     = 16;
+    info._height    = 8;
+    info._mipLevels = 3;
+    info._arraySize = 1;
+    RHITextureUploadDesc desc{};
+    desc._pData     = arrByte;
+    desc._sizeBytes = sizeof( arrByte );
+
+    const RHICheckedTextureUpload upload = RHICheckedTextureUpload::check( RHITextureHandle{ 1 }, &info, desc, "test" );
+    SW_REQUIRE_EQUAL( 3u, upload.getMipCount() );
+    SW_EXPECT_EQUAL( 32u, upload.getMip( 0 )._rowBytes );
+    SW_EXPECT_EQUAL( 64u, upload.getMip( 0 )._sizeBytes );
+    SW_EXPECT_EQUAL( 80u, upload.getMip( 2 )._offsetBytes );
+    SW_EXPECT_EQUAL( uint64{ 88 }, upload.getTotalBytes() );
+
+    desc._sizeBytes = 87;
+    SW_EXPECT_TRUE( RHICheckedTextureUpload::check( RHITextureHandle{ 1 }, &info, desc, "test" ).isEmpty() );
+    desc._sizeBytes = sizeof( arrByte );
+    desc._mipLevels = 4; // 텍스처보다 많은 밉
+    SW_EXPECT_TRUE( RHICheckedTextureUpload::check( RHITextureHandle{ 1 }, &info, desc, "test" ).isEmpty() );
+    desc._mipLevels  = 0;
+    desc._arraySlice = 1; // 면 하나뿐
+    SW_EXPECT_TRUE( RHICheckedTextureUpload::check( RHITextureHandle{ 1 }, &info, desc, "test" ).isEmpty() );
+    desc._arraySlice    = 0;
+    info._bDepthStencil = SW_TRUE;
+    SW_EXPECT_TRUE( RHICheckedTextureUpload::check( RHITextureHandle{ 1 }, &info, desc, "test" ).isEmpty() );
 }
 
 /**

@@ -1,6 +1,6 @@
 /**
  * @file RHITextureMipLayout.h
- * @brief 텍스처 밉 배치 계산입니다: 밉 하나의 크기 · 행 바이트(`computeRHITextureMipLayout`)와 업로드 서술체를 밉 배열로 풀기(`resolveTextureUploadMips`).
+ * @brief 텍스처 밉 배치 계산입니다: 밉 하나의 크기 · 행 바이트(`computeRHITextureMipLayout`, 되읽기 배치). 업로드의 밉 배치는 공용 입구가 푼다(`RHICheckedTextureUpload`).
  * @details 포맷 블록 표(`RHIFormatInfo.h`)를 읽으므로 서술체 묶음(`RHITypes.h`)에서 떼었다 — 업로드 · 되읽기를 하는 곳만 포함한다.
  */
 #pragma once
@@ -36,37 +36,5 @@ namespace sw
         outSpan._height        = mipHeight;
         outSpan._mip           = mip;
         return true;
-    }
-
-    /**
-     * @brief 업로드 서술체를 밉 배열로 풀어냅니다. 네 백엔드가 같은 규칙으로 밉 크기와 오프셋을 계산해야 하므로 여기 한 곳에 둡니다.
-     * @return 채운 밉 수입니다. 포맷이 업로드할 수 없거나, 요청한 밉이 텍스처의 밉보다 많거나, 데이터가 모자라면 0 입니다.
-     */
-    inline uint32 resolveTextureUploadMips( const RHITextureUploadDesc& desc, RHIFormat format, uint32 width, uint32 height,
-                                            uint32 textureMipCount, RHITextureMipSpan* pOutSpan, uint32 outCapacity )
-    {
-        const bool bNoUploadData = desc._pData == nullptr || desc._sizeBytes == 0 || pOutSpan == nullptr;
-        if ( bNoUploadData )
-            return 0;
-
-        const uint32 mipCount         = ( desc._mipLevels == 0 ) ? textureMipCount : desc._mipLevels;
-        const bool   bInvalidMipCount = mipCount == 0 || mipCount > textureMipCount || mipCount > outCapacity;
-        if ( bInvalidMipCount )
-            return 0;
-
-        const uint8* pBase  = static_cast<const uint8*>( desc._pData );
-        uint32       offset = 0;
-        for ( uint32 mip = 0; mip < mipCount; ++mip )
-        {
-            RHITextureMipSpan& span = pOutSpan[mip];
-            if ( computeRHITextureMipLayout( format, width, height, mip, span ) == false )
-                return 0;
-            if ( offset + span._sizeBytes > desc._sizeBytes )
-                return 0;
-            span._pData       = pBase + offset;
-            span._offsetBytes = offset;
-            offset += span._sizeBytes;
-        }
-        return mipCount;
     }
 } // namespace sw

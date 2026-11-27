@@ -11,6 +11,7 @@
 #include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
@@ -319,8 +320,9 @@ namespace sw
         return true;
     }
 
-    RHITransferSubmit D3D11RHIResourceFactory::submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    RHITransferSubmit D3D11RHIResourceFactory::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
+        const RHITextureHandle         texture               = upload.getTexture();
         D3D11RHIDevice::TextureRecord* pRecord               = _pDevice->resolveTexture( texture );
         const bool                     bTextureNotUploadable = pRecord == nullptr || pRecord->_texture == nullptr || _pDevice->_immediateContext.isValid() == false;
         if ( bTextureNotUploadable )
@@ -334,47 +336,22 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadDeviceLost", "submitTextureUpload: the device was lost" );
             return RHITransferSubmit::rejected();
         }
-        if ( pRecord->_bDepth != SW_FALSE )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadTextureDepthTexture", "submitTextureUpload: texture %# is a depth texture", texture.getPacked() );
-            return RHITransferSubmit::rejected();
-        }
 
-        D3D11_TEXTURE2D_DESC texDesc{};
-        pRecord->_texture->GetDesc( &texDesc );
-        if ( desc._arraySlice >= texDesc.ArraySize )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadSliceOutRange", "submitTextureUpload: slice %# is out of range (%# slices)", desc._arraySlice, texDesc.ArraySize );
-            return RHITransferSubmit::rejected();
-        }
-
-        RHITextureMipSpan arrMip[constant::render::kMaxTextureMipCount]{};
-        const uint32      mipCount = resolveTextureUploadMips( desc, fromDXGIFormat( texDesc.Format ), texDesc.Width, texDesc.Height,
-                                                               texDesc.MipLevels, arrMip, constant::render::kMaxTextureMipCount );
-        if ( mipCount == 0 )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadUnsupportedFormatNot", "submitTextureUpload: unsupported format or not enough data (%# bytes for %#×%#, %# mips)",
-                             desc._sizeBytes, texDesc.Width, texDesc.Height, texDesc.MipLevels );
-            return RHITransferSubmit::rejected();
-        }
-
-        uint64 uploadBytes{ 0 };
-        for ( uint32 mip = 0; mip < mipCount; ++mip )
-        {
-            uploadBytes += arrMip[mip]._sizeBytes;
-        }
-        if ( uploadBytes > _pDevice->_directUploadMaxBytes )
+        // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
+        const RHITextureInfo& info     = upload.getInfo();
+        const uint32          mipCount = upload.getMipCount();
+        if ( upload.getTotalBytes() > _pDevice->_directUploadMaxBytes )
         {
             // 큰 업로드는 소스 복사를 즉시 컨텍스트 잠금 밖(스테이징 생성)으로 뺀다. 렌더 스레드의 ExecuteCommandList · Present 가 그 복사를 기다리지 않는다.
             D3D11_SUBRESOURCE_DATA arrInitialData[constant::render::kMaxTextureMipCount]{};
             for ( uint32 mip = 0; mip < mipCount; ++mip )
             {
-                arrInitialData[mip].pSysMem          = arrMip[mip]._pData;
-                arrInitialData[mip].SysMemPitch      = arrMip[mip]._rowBytes;
-                arrInitialData[mip].SysMemSlicePitch = arrMip[mip]._sizeBytes;
+                arrInitialData[mip].pSysMem          = upload.getMip( mip )._pData;
+                arrInitialData[mip].SysMemPitch      = upload.getMip( mip )._rowBytes;
+                arrInitialData[mip].SysMemSlicePitch = upload.getMip( mip )._sizeBytes;
             }
-            return _pDevice->submitStagedUpload( "submitTextureUpload", *pRecord, texDesc.Width, texDesc.Height, mipCount, arrInitialData,
-                                                 D3D11CalcSubresource( 0, desc._arraySlice, texDesc.MipLevels ), 0, 0 );
+            return _pDevice->submitStagedUpload( "submitTextureUpload", *pRecord, info._width, info._height, mipCount, arrInitialData,
+                                                 D3D11CalcSubresource( 0, upload.getArraySlice(), info._mipLevels ), 0, 0 );
         }
 
         // 작은 업로드(`_directUploadMaxBytes` 이하)는 UpdateSubresource 가 소스를 그 자리에서 복사한다(계약 1). 잠금 안의 복사가 짧아 스테이징 생성보다 싸다.
@@ -386,8 +363,8 @@ namespace sw
             return RHITransferSubmit::rejected();
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            const RHITextureMipSpan& span        = arrMip[mip];
-            const UINT               subresource = D3D11CalcSubresource( span._mip, desc._arraySlice, texDesc.MipLevels );
+            const RHITextureMipSpan& span        = upload.getMip( mip );
+            const UINT               subresource = D3D11CalcSubresource( span._mip, upload.getArraySlice(), info._mipLevels );
             context->UpdateSubresource( pRecord->_texture.Get(), subresource, nullptr, span._pData, span._rowBytes, span._sizeBytes );
         }
         const uint64 serial = _pDevice->endTransfer( context, std::move( query ) );
@@ -395,13 +372,14 @@ namespace sw
         return _pDevice->_transferSerials.makeAccepted( serial );
     }
 
-    RHITransferSubmit D3D11RHIResourceFactory::submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
+    RHITransferSubmit D3D11RHIResourceFactory::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
+        const RHITextureHandle         texture                     = upload.getTexture();
         D3D11RHIDevice::TextureRecord* pRecord                     = _pDevice->resolveTexture( texture );
-        const bool                     bTextureRegionNotUploadable = pRecord == nullptr || pRecord->_texture == nullptr || _pDevice->_immediateContext.isValid() == false || pRecord->_bDepth != SW_FALSE;
+        const bool                     bTextureRegionNotUploadable = pRecord == nullptr || pRecord->_texture == nullptr || _pDevice->_immediateContext.isValid() == false;
         if ( bTextureRegionNotUploadable )
         {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing, a depth texture, or the device context is not usable", texture.getPacked() );
+            SW_LOG_ERROR_ID( "D3D11.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing or the device context is not usable", texture.getPacked() );
             return RHITransferSubmit::rejected();
         }
         // 장치를 잃은 뒤에는 전송이 끝나지 않아 스테이징 예산도 돌아오지 않는다 — Busy 를 영원히 되풀이하지 않게 진입에서 거절한다(계약 2).
@@ -411,14 +389,10 @@ namespace sw
             return RHITransferSubmit::rejected();
         }
 
-        D3D11_TEXTURE2D_DESC texDesc{};
-        pRecord->_texture->GetDesc( &texDesc );
-        uint32 rowBytes{ 0 };
-        if ( validateTextureRegionUpload( fromDXGIFormat( texDesc.Format ), texDesc.Width, texDesc.Height, texDesc.MipLevels, texDesc.ArraySize, desc, rowBytes ) == false )
-            return RHITransferSubmit::rejected();
-
-        const UINT   subresource = D3D11CalcSubresource( desc._mip, desc._arraySlice, texDesc.MipLevels );
-        const uint32 uploadBytes = rowBytes * desc._height;
+        const RHITextureRegionUploadDesc& desc        = upload.getRegion();
+        const uint32                      rowBytes    = upload.getRowBytes();
+        const uint32                      uploadBytes = upload.getSizeBytes();
+        const UINT                        subresource = D3D11CalcSubresource( desc._mip, desc._arraySlice, upload.getInfo()._mipLevels );
         if ( uploadBytes > _pDevice->_directUploadMaxBytes )
         {
             // 큰 구간은 소스 복사를 즉시 컨텍스트 잠금 밖(스테이징 생성)으로 뺀다. 스테이징은 구간 크기 한 장이고 (x, y) 에 복사한다.

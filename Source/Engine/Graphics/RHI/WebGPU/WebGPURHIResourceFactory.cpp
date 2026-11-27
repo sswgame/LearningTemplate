@@ -9,6 +9,7 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
@@ -589,28 +590,20 @@ namespace sw
         return serial;
     }
 
-    RHITransferSubmit WebGPURHIResourceFactory::submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    RHITransferSubmit WebGPURHIResourceFactory::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
-        WebGPUTextureRecord* const pRecord = _pDevice->findTexture( texture );
+        WebGPUTextureRecord* const pRecord = _pDevice->findTexture( upload.getTexture() );
         if ( pRecord == nullptr || _pDevice->isDeviceLost() )
             return RHITransferSubmit::rejected();
-        const RHITextureDesc& textureDesc = pRecord->_desc;
-        RHITextureMipSpan     arrSpan[constant::render::kMaxTextureMipCount]{};
-        const uint32          spanCount = resolveTextureUploadMips( desc, textureDesc._format, textureDesc._width, textureDesc._height, MathUtil::max( textureDesc._mipLevels, 1u ),
-                                                                    arrSpan, constant::render::kMaxTextureMipCount );
-        if ( spanCount == 0 || desc._arraySlice >= MathUtil::max( textureDesc._arraySize, 1u ) )
+        // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
+        const RHIFormatBlockInfo block = RHIFormatUtil::getBlockInfo( upload.getInfo()._format );
+        for ( uint32 spanIndex = 0; spanIndex < upload.getMipCount(); ++spanIndex )
         {
-            SW_LOG_ERROR_ID( "WebGPU.UploadRejected", "WebGPU: submitTextureUpload rejected (format %#, %# bytes, slice %#)", static_cast<uint32>( textureDesc._format ), desc._sizeBytes, desc._arraySlice );
-            return RHITransferSubmit::rejected();
-        }
-        const RHIFormatBlockInfo block = RHIFormatUtil::getBlockInfo( textureDesc._format );
-        for ( uint32 spanIndex = 0; spanIndex < spanCount; ++spanIndex )
-        {
-            const RHITextureMipSpan& span = arrSpan[spanIndex];
+            const RHITextureMipSpan& span = upload.getMip( spanIndex );
             WGPUTexelCopyTextureInfo target{};
             target.texture  = pRecord->_texture;
             target.mipLevel = span._mip;
-            target.origin   = WGPUOrigin3D{ 0, 0, desc._arraySlice };
+            target.origin   = WGPUOrigin3D{ 0, 0, upload.getArraySlice() };
             target.aspect   = WGPUTextureAspect_All;
             WGPUTexelCopyBufferLayout layout{};
             layout.bytesPerRow  = span._rowBytes;
@@ -625,26 +618,23 @@ namespace sw
         return _pDevice->_transferSerials.makeAccepted( serial );
     }
 
-    RHITransferSubmit WebGPURHIResourceFactory::submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
+    RHITransferSubmit WebGPURHIResourceFactory::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        WebGPUTextureRecord* const pRecord = _pDevice->findTexture( texture );
+        WebGPUTextureRecord* const pRecord = _pDevice->findTexture( upload.getTexture() );
         if ( pRecord == nullptr || _pDevice->isDeviceLost() )
             return RHITransferSubmit::rejected();
-        const RHITextureDesc& textureDesc = pRecord->_desc;
-        uint32                rowBytes    = 0;
-        if ( validateTextureRegionUpload( textureDesc._format, textureDesc._width, textureDesc._height, MathUtil::max( textureDesc._mipLevels, 1u ), MathUtil::max( textureDesc._arraySize, 1u ),
-                                          desc, rowBytes ) == false )
-            return RHITransferSubmit::rejected();
-        WGPUTexelCopyTextureInfo target{};
+        // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
+        const RHITextureRegionUploadDesc& desc = upload.getRegion();
+        WGPUTexelCopyTextureInfo          target{};
         target.texture  = pRecord->_texture;
         target.mipLevel = desc._mip;
         target.origin   = WGPUOrigin3D{ desc._x, desc._y, desc._arraySlice };
         target.aspect   = WGPUTextureAspect_All;
         WGPUTexelCopyBufferLayout layout{};
-        layout.bytesPerRow  = rowBytes;
+        layout.bytesPerRow  = upload.getRowBytes();
         layout.rowsPerImage = desc._height;
         const WGPUExtent3D extent{ desc._width, desc._height, 1 };
-        wgpuQueueWriteTexture( _pDevice->_queue, &target, desc._pData, desc._sizeBytes, &layout, &extent );
+        wgpuQueueWriteTexture( _pDevice->_queue, &target, desc._pData, upload.getSizeBytes(), &layout, &extent );
         const uint64 serial = enqueueQueueFence();
         pRecord->_pUploadSerials->recordWrite( serial );
         return _pDevice->_transferSerials.makeAccepted( serial );

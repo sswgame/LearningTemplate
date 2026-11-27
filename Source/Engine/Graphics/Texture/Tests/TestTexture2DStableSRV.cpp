@@ -52,6 +52,7 @@ namespace
         uint64                     _nextTexture{ 1 }; ///< 다음에 낼 텍스처 핸들의 packed 값
         uint64                     _nextSerial{ 1 };
         RHITransferStatus          _finalStatus{ RHITransferStatus::Complete }; ///< 모든 전송의 결과
+        vector<RHITextureDesc>     _listDesc;                                   ///< 만든 텍스처의 서술(칸 = packed 핸들 - 1) — 업로드 검사가 이 모양을 본다
         uint32                     _unregisterCount{ 0 };
 
         /** @brief 번호 @p index 가 가리키는 텍스처입니다(산 칸이 아니면 0). */
@@ -65,8 +66,12 @@ namespace
             return 0;
         }
 
-        RHITextureHandle  createTexture2DNative( const RHITextureDesc& ) override { return RHITextureHandle{ _nextTexture++ }; }
-        RHITransferSubmit submitTextureUploadNative( RHITextureHandle, const RHITextureUploadDesc& ) override { return RHITransferSubmit::accepted( _nextSerial++, kFakeDeviceGeneration ); }
+        RHITextureHandle createTexture2DNative( const RHITextureDesc& desc ) override
+        {
+            _listDesc.push_back( desc );
+            return RHITextureHandle{ _nextTexture++ };
+        }
+        RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::accepted( _nextSerial++, kFakeDeviceGeneration ); }
         RHITransferStatus pollTransfer( RHITransferTicket ) override { return _finalStatus; }
 
         RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle texture ) override
@@ -117,7 +122,7 @@ namespace
             return false;
         }
 
-        RHITransferSubmit      submitTextureRegionUploadNative( RHITextureHandle, const RHITextureRegionUploadDesc& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureReadbackNative( RHITextureHandle, uint32, uint32, RHITextureMipSpan& ) override { return RHITransferSubmit::rejected(); }
         bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
         void                   discardTextureReadback( RHITransferTicket ) override {}
@@ -139,10 +144,21 @@ namespace
         uint64                 findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& ) const override { return kRHIMemoryUnknownBytes; }
         bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
+            const uint64 slot = texture.getPacked() - 1;
+            if ( texture == 0 || slot >= _listDesc.size() )
+                return false;
+            const RHITextureDesc& desc    = _listDesc[static_cast<size_t>( slot )];
+            outInfo._format               = desc._format;
+            outInfo._width                = desc._width;
+            outInfo._height               = desc._height;
+            outInfo._mipLevels            = desc._mipLevels;
+            outInfo._arraySize            = desc._arraySize;
+            outInfo._dimension            = desc._dimension;
+            outInfo._bRenderTarget        = desc._bIsRenderTarget;
             outInfo._bShaderResource      = SW_TRUE;
             outInfo._bUnorderedAccess     = SW_TRUE;
             outInfo._bFirstUploadComplete = SW_TRUE;
-            return texture != 0;
+            return true;
         }
         uint32                  findConstantPageBytesNative( RHIBufferHandle ) override { return 0; }
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle ) override { return kInvalidDescriptorIndex; }
