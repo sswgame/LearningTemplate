@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -28,14 +29,16 @@ namespace sw
     {
         // 적지 않은 칸은 TimingWindow 의 초기값이다. `width` 는 앞뒤 폭을 함께 정하고, `early` · `late` 가 각자 덮는다.
         // 깨진 값 · 음수 폭은 오류이고 창 표를 바꾸지 않는다(자르지 않는다).
-        const auto readWindow = [&]( const XMLNode& child, TimingWindow& outWindow )
+        ValidationContext context( sourceName );
+        const auto        readWindow = [&]( const XMLNode& child, TimingWindow& outWindow )
         {
-            const bool bWidth    = XMLReadUtil::readOptionalNumber( child, "width", sourceName, 0.0f, MathUtil::kMaxFloat, outWindow._earlyWidth );
+            const bool bWidth    = XMLReadUtil::readOptionalNumber( child, "width", context, 0.0f, MathUtil::kMaxFloat, outWindow._earlyWidth );
             outWindow._lateWidth = outWindow._earlyWidth;
             return XMLFields::readProperties( child, outWindow, sourceName, { "width" }, pfnHandRead ) && bWidth;
         };
         vector<TimingWindow> listWindow;
-        const bool           bValid = GameDataXML::readChildrenInto( node, "Window", listWindow, readWindow );
+        const bool           bRead  = GameDataXML::readChildrenInto( node, "Window", listWindow, readWindow );
+        const bool           bValid = context.report() && bRead;
         if ( bValid )
             setWindows( listWindow );
         return bValid;
@@ -43,10 +46,14 @@ namespace sw
 
     bool TimingJudge::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument doc;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, sourceName, "TimingWindows", root ) == false )
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context( sourceName );
+        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "TimingWindows", root ) == false )
+        {
+            (void)context.report();
             return false;
+        }
         return loadFromXML( root, sourceName ) && _listWindow.empty() == false;
     }
 
