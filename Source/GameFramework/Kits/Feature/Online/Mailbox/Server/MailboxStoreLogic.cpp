@@ -64,14 +64,23 @@ namespace sw
             static MailboxServiceResult toResult( LedgerResult result )
             {
                 // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = makeEnumTable<LedgerResult, MailboxServiceResult>( MailboxResult::Ok,                                            // Ok
-                                                                                                      MailboxServiceResult::fail( OnlineError::kUnavailable ),      // InsufficientFunds
-                                                                                                      MailboxResult::CapExceeded,                                   // CapExceeded
-                                                                                                      MailboxServiceResult::fail( OnlineError::kUnavailable ),      // JournalKeyReused
-                                                                                                      MailboxServiceResult::fail( OnlineError::kBusy ),             // Conflict
-                                                                                                      MailboxServiceResult::fail( OnlineError::kUnavailable ),      // Invalid
-                                                                                                      MailboxServiceResult::fail( OnlineError::kUnavailable ),      // Unavailable
-                                                                                                      MailboxServiceResult::fail( OnlineError::kInvalidRequest ) ); // AccountDeleted: 탈퇴한 계정에는 다시 해도 갈 수 없다
+                static constexpr auto kArrResult = makeKeyedEnumTable<LedgerResult, MailboxServiceResult>( {
+                    {               LedgerResult::Ok,                                          MailboxResult::Ok},
+                    // Ok
+                    {LedgerResult::InsufficientFunds,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
+                    // InsufficientFunds
+                    {      LedgerResult::CapExceeded,                                 MailboxResult::CapExceeded},
+                    // CapExceeded
+                    { LedgerResult::JournalKeyReused,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
+                    // JournalKeyReused
+                    {         LedgerResult::Conflict,           MailboxServiceResult::fail( OnlineError::kBusy )},
+                    // Conflict
+                    {          LedgerResult::Invalid,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
+                    // Invalid
+                    {      LedgerResult::Unavailable,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
+                    // Unavailable
+                    {   LedgerResult::AccountDeleted, MailboxServiceResult::fail( OnlineError::kInvalidRequest )},
+                } ); // AccountDeleted: 탈퇴한 계정에는 다시 해도 갈 수 없다
                 return kArrResult[result];
             }
 

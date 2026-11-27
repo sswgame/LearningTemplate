@@ -44,25 +44,25 @@ namespace sw
     }
 
             /** @brief 필드마다 한 줄입니다. `UIStyleField` 순서(`WidgetStyle` PROPERTY 선언 순서)이며 아래 static_assert 가 줄마다 번호를 대어 봅니다. */
-            static constexpr auto kArrRow = makeEnumTable<UIStyleField, FieldRow>( {
-                SW_UI_STYLE_FIELD_ROW( BackgroundColor, 0 ),
-                SW_UI_STYLE_FIELD_ROW( CornerRadius, 0 ),
-                SW_UI_STYLE_FIELD_ROW( BorderWidth, 0 ),
-                SW_UI_STYLE_FIELD_ROW( BorderColor, 0 ),
-                SW_UI_STYLE_FIELD_ROW( ShadowColor, 0 ),
-                SW_UI_STYLE_FIELD_ROW( ShadowOffset, 0 ),
-                SW_UI_STYLE_FIELD_ROW( ShadowBlur, 0 ),
-                SW_UI_STYLE_FIELD_ROW( Padding, Table::kAffectsLayout ),
-                SW_UI_STYLE_FIELD_ROW( Font, Table::kAffectsLayout | Table::kInherited ),
-                SW_UI_STYLE_FIELD_ROW( FontSize, Table::kAffectsLayout | Table::kInherited ),
-                SW_UI_STYLE_FIELD_ROW( TextColor, Table::kInherited ),
-                SW_UI_STYLE_FIELD_ROW( TextOutlineColor, Table::kInherited ),
-                SW_UI_STYLE_FIELD_ROW( TextOutlineWidth, Table::kInherited ),
-                SW_UI_STYLE_FIELD_ROW( FocusRingColor, 0 ),
-                SW_UI_STYLE_FIELD_ROW( Opacity, Table::kAffectsSubtree ),
-                SW_UI_STYLE_FIELD_ROW( Transition, 0 ),
-                SW_UI_STYLE_FIELD_ROW( Size, Table::kAffectsLayout ),
-            } ); // UIStyleField 와 줄 수가 다르면 makeEnumTable 이 컴파일을 멈춘다
+            static constexpr auto kArrRow = makeKeyedEnumTable<UIStyleField, FieldRow>( {
+                { UIStyleField::BackgroundColor,  SW_UI_STYLE_FIELD_ROW( BackgroundColor,                                         0 )},
+                {    UIStyleField::CornerRadius,     SW_UI_STYLE_FIELD_ROW( CornerRadius,                                         0 )},
+                {     UIStyleField::BorderWidth,      SW_UI_STYLE_FIELD_ROW( BorderWidth,                                         0 )},
+                {     UIStyleField::BorderColor,      SW_UI_STYLE_FIELD_ROW( BorderColor,                                         0 )},
+                {     UIStyleField::ShadowColor,      SW_UI_STYLE_FIELD_ROW( ShadowColor,                                         0 )},
+                {    UIStyleField::ShadowOffset,     SW_UI_STYLE_FIELD_ROW( ShadowOffset,                                         0 )},
+                {      UIStyleField::ShadowBlur,       SW_UI_STYLE_FIELD_ROW( ShadowBlur,                                         0 )},
+                {         UIStyleField::Padding,          SW_UI_STYLE_FIELD_ROW( Padding,                     Table::kAffectsLayout )},
+                {            UIStyleField::Font,             SW_UI_STYLE_FIELD_ROW( Font, Table::kAffectsLayout | Table::kInherited )},
+                {        UIStyleField::FontSize,         SW_UI_STYLE_FIELD_ROW( FontSize, Table::kAffectsLayout | Table::kInherited )},
+                {       UIStyleField::TextColor,        SW_UI_STYLE_FIELD_ROW( TextColor,                         Table::kInherited )},
+                {UIStyleField::TextOutlineColor, SW_UI_STYLE_FIELD_ROW( TextOutlineColor,                         Table::kInherited )},
+                {UIStyleField::TextOutlineWidth, SW_UI_STYLE_FIELD_ROW( TextOutlineWidth,                         Table::kInherited )},
+                {  UIStyleField::FocusRingColor,   SW_UI_STYLE_FIELD_ROW( FocusRingColor,                                         0 )},
+                {         UIStyleField::Opacity,          SW_UI_STYLE_FIELD_ROW( Opacity,                    Table::kAffectsSubtree )},
+                {      UIStyleField::Transition,       SW_UI_STYLE_FIELD_ROW( Transition,                                         0 )},
+                {            UIStyleField::Size,             SW_UI_STYLE_FIELD_ROW( Size,                     Table::kAffectsLayout )},
+            } ); // UIStyleField 와 줄 수 · 순서가 다르면 makeKeyedEnumTable 이 컴파일을 멈춘다
 #undef SW_UI_STYLE_FIELD_ROW
 
             /** @brief 수치가 아닌 줄 수입니다. `isSameValue` 가 따로 견주는 필드(Font · Transition)와 같은 수여야 합니다(아래 static_assert). */

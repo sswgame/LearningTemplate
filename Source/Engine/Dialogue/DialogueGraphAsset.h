@@ -89,14 +89,14 @@ namespace sw
      * @brief 노드 종류 테이블입니다. 종류마다 항목이 하나이고, 순서는 `DialogueAssetNodeKind` 값 순서입니다.
      * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
      */
-    inline constexpr auto kArrDialogueNodeInfo = makeEnumTable<DialogueAssetNodeKind, DialogueNodeInfo>( {
-        {   "Start",                       "", float4( 0.2f, 0.9f, 0.3f, 1.0f ),    DialogueAssetNodeKind::Start, DialogueNodeFlow::PassThrough,   DialogueNodeOutput::Next,      DialogueNodeBody::None, false, false, false, 0},
-        {"Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueAssetNodeKind::Dialogue, DialogueNodeFlow::WaitAdvance,   DialogueNodeOutput::Next,      DialogueNodeBody::Text,  true,  true,  true, 0},
-        {  "Choice",         "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ),   DialogueAssetNodeKind::Choice,  DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice,      DialogueNodeBody::Text,  true, false,  true, 2},
-        {  "Branch",           "visited == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ),   DialogueAssetNodeKind::Branch,   DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition,  true, false,  true, 0},
-        {  "Action",           "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ),   DialogueAssetNodeKind::Action, DialogueNodeFlow::PassThrough,   DialogueNodeOutput::Next,    DialogueNodeBody::Action,  true, false,  true, 0},
-        {     "End",                       "", float4( 0.9f, 0.3f, 0.3f, 1.0f ),      DialogueAssetNodeKind::End,      DialogueNodeFlow::Finish,   DialogueNodeOutput::None,      DialogueNodeBody::None,  true, false,  true, 0},
-    } ); // DialogueAssetNodeKind 을 늘리고 줄을 잊으면 makeEnumTable 이 컴파일을 멈춘다
+    inline constexpr auto kArrDialogueNodeInfo = makeKeyedEnumTable<DialogueAssetNodeKind, DialogueNodeInfo>( {
+        {   DialogueAssetNodeKind::Start,                          { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueAssetNodeKind::Start, DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
+        {DialogueAssetNodeKind::Dialogue, { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueAssetNodeKind::Dialogue, DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
+        {  DialogueAssetNodeKind::Choice,           { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueAssetNodeKind::Choice, DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, false, true, 2 }},
+        {  DialogueAssetNodeKind::Branch,         { "Branch", "visited == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueAssetNodeKind::Branch, DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
+        {  DialogueAssetNodeKind::Action,            { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueAssetNodeKind::Action, DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::Action, true, false, true, 0 }},
+        {     DialogueAssetNodeKind::End,                                     { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueAssetNodeKind::End, DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
+    } ); // DialogueAssetNodeKind 을 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
     /** @brief 노드의 화자 칸이 이 값이면 화자가 없습니다. */
     inline constexpr uint32 kDialogueNoSpeaker = 0;

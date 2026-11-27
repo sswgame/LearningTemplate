@@ -33,12 +33,19 @@ namespace sw
             static ServiceStoreResult toStoreResult( SQLResult result )
             {
                 // 줄 순서는 `SQLResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = makeEnumTable<SQLResult, ServiceStoreResult>( ServiceStoreResult::Ok,            // Ok
-                                                                                                 ServiceStoreResult::Conflict,      // Constraint
-                                                                                                 ServiceStoreResult::Conflict,      // SerializationFailure
-                                                                                                 ServiceStoreResult::Unavailable,   // Busy
-                                                                                                 ServiceStoreResult::Unavailable,   // ConnectionLost
-                                                                                                 ServiceStoreResult::Unavailable ); // Error
+                static constexpr auto kArrResult = makeKeyedEnumTable<SQLResult, ServiceStoreResult>( {
+                    {                  SQLResult::Ok,          ServiceStoreResult::Ok},
+                    // Ok
+                    {          SQLResult::Constraint,    ServiceStoreResult::Conflict},
+                    // Constraint
+                    {SQLResult::SerializationFailure,    ServiceStoreResult::Conflict},
+                    // SerializationFailure
+                    {                SQLResult::Busy, ServiceStoreResult::Unavailable},
+                    // Busy
+                    {      SQLResult::ConnectionLost, ServiceStoreResult::Unavailable},
+                    // ConnectionLost
+                    {               SQLResult::Error, ServiceStoreResult::Unavailable},
+                } ); // Error
                 return kArrResult[result];
             }
 

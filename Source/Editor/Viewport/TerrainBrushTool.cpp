@@ -118,7 +118,16 @@ namespace sw::editor
                 ImGui::SetNextWindowPos( ImVec2{ args._canvasPos._x + 12.0f, args._canvasPos._y + 48.0f }, ImGuiCond_FirstUseEver );
                 if ( ImGui::Begin( "Terrain Brush###TerrainBrushTool", nullptr, ImGuiWindowFlags_AlwaysAutoResize ) )
                 {
-                    static constexpr auto kArrModeName = makeEnumTable<TerrainBrushMode, const utf8*>( "Raise", "Lower", "Flatten", "Paint Layer", "Smooth", "Cut Hole", "Fill Hole", "Erase Layer" );
+                    static constexpr auto kArrModeName = makeKeyedEnumTable<TerrainBrushMode, const utf8*>( {
+                        {     TerrainBrushMode::Raise,       "Raise"},
+                        {     TerrainBrushMode::Lower,       "Lower"},
+                        {   TerrainBrushMode::Flatten,     "Flatten"},
+                        {TerrainBrushMode::PaintLayer, "Paint Layer"},
+                        {    TerrainBrushMode::Smooth,      "Smooth"},
+                        {   TerrainBrushMode::CutHole,    "Cut Hole"},
+                        {  TerrainBrushMode::FillHole,   "Fill Hole"},
+                        {TerrainBrushMode::EraseLayer, "Erase Layer"},
+                    } );
                     int32                 mode         = static_cast<int32>( settings._mode );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Mode" ) );
                     if ( EditorWidgets::combo( SW_WIDGET_ID( "##Mode" ), &mode, kArrModeName.data(), static_cast<int32>( kArrModeName.size() ) ) )

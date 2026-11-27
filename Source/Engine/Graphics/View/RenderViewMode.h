@@ -86,24 +86,24 @@ namespace sw
     };
 
     /** @brief 보기 모드 테이블입니다. 쿠커, PSO 변형, 툴바, 로그가 모두 이것을 읽습니다. 항목 순서가 열거값입니다. */
-    inline constexpr auto kArrRenderViewModeInfo = makeEnumTable<RenderViewMode, RenderViewModeInfo>( {
-        {            "Lit",                         nullptr, false, false, false, false},
-        {          "Unlit",           "SW_VIEWMODE_UNLIT=1", false, false, false, false},
-        {      "Wireframe",                         nullptr,  true, false, false, false},
-        {        "Normals",         "SW_VIEWMODE_NORMALS=1", false, false,  true, false},
-        {          "Depth",           "SW_VIEWMODE_DEPTH=1", false, false,  true, false},
-        {       "Overdraw",        "SW_VIEWMODE_OVERDRAW=1", false,  true,  true, false},
-        {   "LightingOnly",    "SW_VIEWMODE_LIGHTINGONLY=1", false, false, false, false},
-        {      "Roughness",       "SW_VIEWMODE_ROUGHNESS=1", false, false,  true, false},
-        {       "Metallic",        "SW_VIEWMODE_METALLIC=1", false, false,  true, false},
-        {        "Mipmaps",         "SW_VIEWMODE_MIPMAPS=1", false, false,  true, false},
-        {"LightComplexity", "SW_VIEWMODE_LIGHTCOMPLEXITY=1", false, false,  true, false},
-        {"ShadedWireframe",     "SW_VIEWMODE_WIREOVERLAY=1",  true, false, false,  true},
-        {       "LODLevel",        "SW_VIEWMODE_LODLEVEL=1", false, false,  true, false},
-        {    "LODFadeCode",         "SW_VIEWMODE_LODFADE=1", false, false,  true, false},
-        {    "MarkerSlots",                         nullptr, false, false, false, false},
-        {    "ShadingPath",     "SW_VIEWMODE_SHADINGPATH=1", false, false,  true, false},
-    } ); // 보기 모드를 늘리고 줄을 잊으면 makeEnumTable 이 컴파일을 멈춘다
+    inline constexpr auto kArrRenderViewModeInfo = makeKeyedEnumTable<RenderViewMode, RenderViewModeInfo>( {
+        {            RenderViewMode::Lit,                                    { "Lit", nullptr, false, false, false, false }},
+        {          RenderViewMode::Unlit,                    { "Unlit", "SW_VIEWMODE_UNLIT=1", false, false, false, false }},
+        {      RenderViewMode::Wireframe,                               { "Wireframe", nullptr, true, false, false, false }},
+        {        RenderViewMode::Normals,                 { "Normals", "SW_VIEWMODE_NORMALS=1", false, false, true, false }},
+        {          RenderViewMode::Depth,                     { "Depth", "SW_VIEWMODE_DEPTH=1", false, false, true, false }},
+        {       RenderViewMode::Overdraw,                { "Overdraw", "SW_VIEWMODE_OVERDRAW=1", false, true, true, false }},
+        {   RenderViewMode::LightingOnly,      { "LightingOnly", "SW_VIEWMODE_LIGHTINGONLY=1", false, false, false, false }},
+        {      RenderViewMode::Roughness,             { "Roughness", "SW_VIEWMODE_ROUGHNESS=1", false, false, true, false }},
+        {       RenderViewMode::Metallic,               { "Metallic", "SW_VIEWMODE_METALLIC=1", false, false, true, false }},
+        {        RenderViewMode::Mipmaps,                 { "Mipmaps", "SW_VIEWMODE_MIPMAPS=1", false, false, true, false }},
+        {RenderViewMode::LightComplexity, { "LightComplexity", "SW_VIEWMODE_LIGHTCOMPLEXITY=1", false, false, true, false }},
+        {RenderViewMode::ShadedWireframe,      { "ShadedWireframe", "SW_VIEWMODE_WIREOVERLAY=1", true, false, false, true }},
+        {       RenderViewMode::LODLevel,               { "LODLevel", "SW_VIEWMODE_LODLEVEL=1", false, false, true, false }},
+        {    RenderViewMode::LODFadeCode,             { "LODFadeCode", "SW_VIEWMODE_LODFADE=1", false, false, true, false }},
+        {    RenderViewMode::MarkerSlots,                            { "MarkerSlots", nullptr, false, false, false, false }},
+        {    RenderViewMode::ShadingPath,         { "ShadingPath", "SW_VIEWMODE_SHADINGPATH=1", false, false, true, false }},
+    } ); // 보기 모드를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
     /**
      * @struct RenderViewModeUtil

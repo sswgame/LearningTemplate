@@ -27,8 +27,18 @@ namespace sw
         struct CrashReportSubsystemInternal
         {
             // 열거자 순서의 이름 표 — 항목 수가 열거자 수와 다르면 컴파일이 멈춘다.
-            static constexpr auto kArrConsentName = makeEnumTable<CrashReportConsent, const utf8*>( "local", "ask", "send" );
-            static constexpr auto kArrStateName   = makeEnumTable<CrashReportState, const utf8*>( "local", "awaitingDecision", "queued", "sent", "declined" );
+            static constexpr auto kArrConsentName = makeKeyedEnumTable<CrashReportConsent, const utf8*>( {
+                {CrashReportConsent::Local, "local"},
+                {  CrashReportConsent::Ask,   "ask"},
+                { CrashReportConsent::Send,  "send"},
+            } );
+            static constexpr auto kArrStateName   = makeKeyedEnumTable<CrashReportState, const utf8*>( {
+                {           CrashReportState::Local,            "local"},
+                {CrashReportState::AwaitingDecision, "awaitingDecision"},
+                {          CrashReportState::Queued,           "queued"},
+                {            CrashReportState::Sent,             "sent"},
+                {        CrashReportState::Declined,         "declined"},
+            } );
 
             /** @brief 크래시 파일(`crash_<세션>.<확장자>`)과 묶음 안 이름입니다. 컨텍스트 파일이 있어야 크래시로 친다. */
             struct CrashFileKind

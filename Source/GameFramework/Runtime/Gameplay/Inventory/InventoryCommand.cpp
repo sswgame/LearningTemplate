@@ -29,14 +29,23 @@ namespace sw
             static InventoryCommandResult toResult( EquipResult result )
             {
                 // 줄 순서는 `EquipResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = makeEnumTable<EquipResult, InventoryCommandResult>( InventoryCommandResult::Ok,          // Ok
-                                                                                                       InventoryCommandResult::InvalidSlot, // UnknownSlot
-                                                                                                       InventoryCommandResult::Refused,     // UnknownItem
-                                                                                                       InventoryCommandResult::Refused,     // WrongSlot
-                                                                                                       InventoryCommandResult::NoRoom,      // InventoryFull
-                                                                                                       InventoryCommandResult::Refused,     // ConditionNotMet
-                                                                                                       InventoryCommandResult::Refused,     // RefusedByDependent
-                                                                                                       InventoryCommandResult::EmptySlot ); // EmptySlot
+                static constexpr auto kArrResult = makeKeyedEnumTable<EquipResult, InventoryCommandResult>( {
+                    {                EquipResult::Ok,          InventoryCommandResult::Ok},
+                    // Ok
+                    {       EquipResult::UnknownSlot, InventoryCommandResult::InvalidSlot},
+                    // UnknownSlot
+                    {       EquipResult::UnknownItem,     InventoryCommandResult::Refused},
+                    // UnknownItem
+                    {         EquipResult::WrongSlot,     InventoryCommandResult::Refused},
+                    // WrongSlot
+                    {     EquipResult::InventoryFull,      InventoryCommandResult::NoRoom},
+                    // InventoryFull
+                    {   EquipResult::ConditionNotMet,     InventoryCommandResult::Refused},
+                    // ConditionNotMet
+                    {EquipResult::RefusedByDependent,     InventoryCommandResult::Refused},
+                    // RefusedByDependent
+                    {         EquipResult::EmptySlot,   InventoryCommandResult::EmptySlot},
+                } ); // EmptySlot
                 return kArrResult[result];
             }
         };

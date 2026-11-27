@@ -21,7 +21,10 @@ namespace sw
             /** @brief 등록된 코덱 표입니다. 번호 순서입니다. */
             static const EnumArray<AnimationCodecID, const IAnimationCodec*>& getCodecTable()
             {
-                static const auto s_arrCodec = makeEnumTable<AnimationCodecID, const IAnimationCodec*>( &RawAnimationCodec::getInstance(), &ACLAnimationCodec::getInstance() );
+                static const auto s_arrCodec = makeKeyedEnumTable<AnimationCodecID, const IAnimationCodec*>( {
+                    {AnimationCodecID::Raw, &RawAnimationCodec::getInstance()},
+                    {AnimationCodecID::ACL, &ACLAnimationCodec::getInstance()},
+                } );
                 return s_arrCodec;
             }
 

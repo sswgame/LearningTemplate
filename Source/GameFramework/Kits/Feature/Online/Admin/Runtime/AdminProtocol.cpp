@@ -8,7 +8,13 @@ namespace sw
 {
     const utf8* toString( AdminRole role )
     {
-        static constexpr auto kArrName = makeEnumTable<AdminRole, const utf8*>( "none", "viewer", "support", "operator", "super" );
+        static constexpr auto kArrName = makeKeyedEnumTable<AdminRole, const utf8*>( {
+            {    AdminRole::None,     "none"},
+            {  AdminRole::Viewer,   "viewer"},
+            { AdminRole::Support,  "support"},
+            {AdminRole::Operator, "operator"},
+            {   AdminRole::Super,    "super"},
+        } );
         return role < AdminRole::Count ? kArrName[role] : "unknown";
     }
 

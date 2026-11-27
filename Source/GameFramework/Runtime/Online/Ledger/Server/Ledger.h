@@ -206,14 +206,23 @@ namespace sw
         {
             using ServiceResult = OnlineServiceResult<TResult>;
             // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-            static constexpr auto kArrResult = makeEnumTable<LedgerResult, ServiceResult>( TResult::Ok,                                           // Ok
-                                                                                           TResult::InsufficientFunds,                            // InsufficientFunds
-                                                                                           TResult::CapExceeded,                                  // CapExceeded
-                                                                                           ServiceResult::fail( OnlineError::kInvalidRequest ),   // JournalKeyReused
-                                                                                           ServiceResult::fail( OnlineError::kBusy ),             // Conflict
-                                                                                           ServiceResult::fail( OnlineError::kInvalidRequest ),   // Invalid
-                                                                                           ServiceResult::fail( OnlineError::kUnavailable ),      // Unavailable
-                                                                                           ServiceResult::fail( OnlineError::kInvalidRequest ) ); // AccountDeleted
+            static constexpr auto kArrResult = makeKeyedEnumTable<LedgerResult, ServiceResult>( {
+                {               LedgerResult::Ok,                                         TResult::Ok},
+                // Ok
+                {LedgerResult::InsufficientFunds,                          TResult::InsufficientFunds},
+                // InsufficientFunds
+                {      LedgerResult::CapExceeded,                                TResult::CapExceeded},
+                // CapExceeded
+                { LedgerResult::JournalKeyReused, ServiceResult::fail( OnlineError::kInvalidRequest )},
+                // JournalKeyReused
+                {         LedgerResult::Conflict,           ServiceResult::fail( OnlineError::kBusy )},
+                // Conflict
+                {          LedgerResult::Invalid, ServiceResult::fail( OnlineError::kInvalidRequest )},
+                // Invalid
+                {      LedgerResult::Unavailable,    ServiceResult::fail( OnlineError::kUnavailable )},
+                // Unavailable
+                {   LedgerResult::AccountDeleted, ServiceResult::fail( OnlineError::kInvalidRequest )},
+            } ); // AccountDeleted
             return kArrResult[result];
         }
 

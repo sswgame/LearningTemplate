@@ -13,7 +13,12 @@ namespace sw
     {
         struct JSONLinesInternal
         {
-            static constexpr auto kArrLevelName = makeEnumTable<LogLevel, const utf8*>( "error", "warning", "info", "trace" );
+            static constexpr auto kArrLevelName = makeKeyedEnumTable<LogLevel, const utf8*>( {
+                {  LogLevel::Error,   "error"},
+                {LogLevel::Warning, "warning"},
+                {   LogLevel::Info,    "info"},
+                {  LogLevel::Trace,   "trace"},
+            } );
 
             /** @brief `"name":"escaped"` 칸을 쉼표와 함께 붙입니다. */
             static void appendTextField( string& outLine, const utf8* pName, string_view value )

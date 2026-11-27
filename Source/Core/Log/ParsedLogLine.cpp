@@ -12,7 +12,12 @@ namespace sw
     {
         struct LogLineFormatInternal
         {
-            static constexpr auto kArrLevelLabel = makeEnumTable<LogLevel, const utf8*>( "Error", "Warning", "Info", "Trace" );
+            static constexpr auto kArrLevelLabel = makeKeyedEnumTable<LogLevel, const utf8*>( {
+                {  LogLevel::Error,   "Error"},
+                {LogLevel::Warning, "Warning"},
+                {   LogLevel::Info,    "Info"},
+                {  LogLevel::Trace,   "Trace"},
+            } );
             /** @brief 머리와 본문을 가르는 글입니다(`AsyncLogBackend` 의 `- `). */
             static constexpr string_view kMessageSeparator = "- ";
         };

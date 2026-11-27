@@ -27,7 +27,14 @@ namespace sw
             /** @brief 통화 패턴에서 통화 기호 자리를 가리키는 `¤`(U+00A4) 의 UTF-8 입니다. */
             static constexpr const utf8* kCurrencySign = "\xC2\xA4";
 
-            static constexpr auto kArrCategoryName = makeEnumTable<PluralCategory, const utf8*>( "zero", "one", "two", "few", "many", "other" );
+            static constexpr auto kArrCategoryName = makeKeyedEnumTable<PluralCategory, const utf8*>( {
+                { PluralCategory::Zero,  "zero"},
+                {  PluralCategory::One,   "one"},
+                {  PluralCategory::Two,   "two"},
+                {  PluralCategory::Few,   "few"},
+                { PluralCategory::Many,  "many"},
+                {PluralCategory::Other, "other"},
+            } );
 
             /** @brief 표 루트의 자식 요소 이름입니다(숫자 체계 · 통화는 없어도 된다 — 앞서 읽은 파일의 것을 쓴다). 문화권은 `CultureInfo` 원소다. */
             static constexpr string_view kArrTablePart[] = { "numberingSystems", "currencies", "CultureInfo" };

@@ -434,8 +434,7 @@ namespace sw
             /** @brief 대상 형식 하나의 DXC 쪽 일입니다. 행 순서는 `ShaderTargetFormat` 과 같습니다. 새 대상은 이 표와 `ShaderTargetFormatInfo` 에 한 줄씩이고, 후처리(GL 패치 · 앞으로의 Tint)도 여기에 적습니다. */
             struct DxcTargetRow
             {
-                ShaderTargetFormat _format;
-                LPCWSTR            _pBackendDefine;                                  ///< 셰이더가 백엔드를 가르는 매크로
+                LPCWSTR _pBackendDefine;                                             ///< 셰이더가 백엔드를 가르는 매크로
                 void ( *_pfnAppendArguments )( vector<LPCWSTR>& listArgument );      ///< 형식별 인자. 없으면 nullptr
                 expected<void> ( *_pfnPostProcess )( vector<uint8>& inoutBytecode ); ///< 나온 바이트코드 후처리. 없으면 nullptr. 실패하면 그 이유
                 const utf8* _pLogName;                                               ///< 로그 이름
@@ -444,14 +443,14 @@ namespace sw
 
             static const DxcTargetRow& getDxcTargetRow( ShaderTargetFormat format )
             {
-                static const auto kArrDxcTargetRow = makeEnumTable<ShaderTargetFormat, DxcTargetRow>( {
-                    {  ShaderTargetFormat::DXBC_D3D11,   L"DX11=1",                     nullptr,             nullptr,                       "D3D11 (DXBC)", 0},
-                    {  ShaderTargetFormat::DXIL_D3D12,   L"DX12=1",                     nullptr,             nullptr,             "D3D12 (DXIL Row-Major)", 1},
-                    {ShaderTargetFormat::SPIRV_Vulkan, L"VULKAN=1", &appendSpirvVulkanArguments,             nullptr, "Vulkan (SPIR-V, Vulkan API target)", 1},
-                    {ShaderTargetFormat::SPIRV_OpenGL, L"OPENGL=1", &appendSpirvOpenGLArguments,   &applyOpenGLPatch,          "OpenGL (SPIR-V vulkan1.1)", 0},
-                    { ShaderTargetFormat::WGSL_WebGPU, L"WEBGPU=1", &appendSpirvWebGPUArguments, &convertSpirvToWgsl,      "WebGPU (SPIR-V -> WGSL, Tint)", 0},
+                static const auto kArrDxcTargetRow = makeKeyedEnumTable<ShaderTargetFormat, DxcTargetRow>( {
+                    {  ShaderTargetFormat::DXBC_D3D11,                                                    { L"DX11=1", nullptr, nullptr, "D3D11 (DXBC)", 0 }},
+                    {  ShaderTargetFormat::DXIL_D3D12,                                          { L"DX12=1", nullptr, nullptr, "D3D12 (DXIL Row-Major)", 1 }},
+                    {ShaderTargetFormat::SPIRV_Vulkan,        { L"VULKAN=1", &appendSpirvVulkanArguments, nullptr, "Vulkan (SPIR-V, Vulkan API target)", 1 }},
+                    {ShaderTargetFormat::SPIRV_OpenGL,       { L"OPENGL=1", &appendSpirvOpenGLArguments, &applyOpenGLPatch, "OpenGL (SPIR-V vulkan1.1)", 0 }},
+                    { ShaderTargetFormat::WGSL_WebGPU, { L"WEBGPU=1", &appendSpirvWebGPUArguments, &convertSpirvToWgsl, "WebGPU (SPIR-V -> WGSL, Tint)", 0 }},
                 } );
-                SW_ASSERT( format < ShaderTargetFormat::Count && kArrDxcTargetRow[format]._format == format );
+                SW_ASSERT( format < ShaderTargetFormat::Count );
                 return kArrDxcTargetRow[format];
             }
 

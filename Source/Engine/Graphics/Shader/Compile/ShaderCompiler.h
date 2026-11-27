@@ -83,15 +83,23 @@ namespace sw
     /** @brief 스테이지의 테이블 항목입니다. `Count` 이상이면 버텍스 항목을 반환합니다(폴백). */
     inline const ShaderStageInfo& getShaderStageInfo( ShaderStage stage ) noexcept
     {
-        static constexpr auto kArrInfo = makeEnumTable<ShaderStage, ShaderStageInfo>( {
-            {"vs", "VSMain", "vs_5_0", "vs_6_6",        "SW_SHADER_STAGE_VERTEX"}, // Vertex
-            {"ps", "PSMain", "ps_5_0", "ps_6_6",         "SW_SHADER_STAGE_PIXEL"}, // Pixel
-            {"cs", "CSMain", "cs_5_0", "cs_6_6",       "SW_SHADER_STAGE_COMPUTE"}, // Compute
-            {"gs", "GSMain", "gs_5_0", "gs_6_6",      "SW_SHADER_STAGE_GEOMETRY"}, // Geometry
-            {"hs", "HSMain", "hs_5_0", "hs_6_6",          "SW_SHADER_STAGE_HULL"}, // Hull
-            {"ds", "DSMain", "ds_5_0", "ds_6_6",        "SW_SHADER_STAGE_DOMAIN"}, // Domain
-            {"ms", "MSMain",  nullptr, "ms_6_6",          "SW_SHADER_STAGE_MESH"}, // Mesh. SM5 에는 없다
-            {"as", "ASMain",  nullptr, "as_6_6", "SW_SHADER_STAGE_AMPLIFICATION"}, // Amplification. SM5 에는 없다
+        static constexpr auto kArrInfo = makeKeyedEnumTable<ShaderStage, ShaderStageInfo>( {
+            {       ShaderStage::Vertex,       { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
+            // Vertex
+            {        ShaderStage::Pixel,        { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" }},
+            // Pixel
+            {      ShaderStage::Compute,      { "cs", "CSMain", "cs_5_0", "cs_6_6", "SW_SHADER_STAGE_COMPUTE" }},
+            // Compute
+            {     ShaderStage::Geometry,     { "gs", "GSMain", "gs_5_0", "gs_6_6", "SW_SHADER_STAGE_GEOMETRY" }},
+            // Geometry
+            {         ShaderStage::Hull,         { "hs", "HSMain", "hs_5_0", "hs_6_6", "SW_SHADER_STAGE_HULL" }},
+            // Hull
+            {       ShaderStage::Domain,       { "ds", "DSMain", "ds_5_0", "ds_6_6", "SW_SHADER_STAGE_DOMAIN" }},
+            // Domain
+            {         ShaderStage::Mesh,          { "ms", "MSMain", nullptr, "ms_6_6", "SW_SHADER_STAGE_MESH" }},
+            // Mesh. SM5 에는 없다
+            {ShaderStage::Amplification, { "as", "ASMain", nullptr, "as_6_6", "SW_SHADER_STAGE_AMPLIFICATION" }},
+            // Amplification. SM5 에는 없다
         } );
         return kArrInfo[( stage < ShaderStage::Count ) ? stage : ShaderStage::Vertex];
     }

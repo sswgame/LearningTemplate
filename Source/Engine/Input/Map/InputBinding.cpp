@@ -28,7 +28,6 @@ namespace sw
          */
         struct BindingKindInfo
         {
-            BindingKind _kind;              ///< 테이블 위치와 열거자가 어긋나지 않는지 확인하려고 가진 자기 값입니다.
             const utf8* _pXMLName;          ///< XML `kind` 특성에 적는 이름입니다.
             uint32      _conflictSlotCount; ///< 키 충돌 검사가 훑을 슬롯 수입니다(0 이면 특정 키를 점유하지 않음).
             uint32      _rebindSlotIndex;   ///< 키 하나로 다시 잡을 때 바뀌는 슬롯입니다(`kNoRebind` 이면 키 하나로는 못 바꿈).
@@ -37,29 +36,24 @@ namespace sw
 
         constexpr uint32 kNoRebind = constant::invalid_index::kUint32; // 표 칸의 없음 — 밖으로는 `BindingKinds::findRebindSlotIndex` 가 optional 로 낸다
 
-        // 종류를 추가하면 이 테이블에 한 줄을 더한다. 빠뜨리면 makeEnumTable 이 컴파일을 막는다(이름과 충돌 슬롯 수가 여기서 온다).
-        constexpr auto kArrBindingKindInfo = makeEnumTable<BindingKind, BindingKindInfo>( {
-            {       BindingKind::SingleSlot,          "single", 1,         0, false},
-            {  BindingKind::Axis1DComposite,          "axis1d", 2, kNoRebind, false},
-            {BindingKind::Vector2DComposite,        "vector2d", 4, kNoRebind, false},
-            {   BindingKind::GamepadStick2D,           "stick", 0, kNoRebind, false},
-            {            BindingKind::Chord,           "chord", 2,         1, false},
-            {     BindingKind::MouseDelta2D,      "mouseDelta", 0, kNoRebind,  true},
-            {         BindingKind::Shortcut,        "shortcut", 1,         0, false},
-            {           BindingKind::AnyKey,          "anyKey", 0, kNoRebind, false},
-            {BindingKind::VirtualJoystick2D, "virtualJoystick", 1, kNoRebind, false},
-            {     BindingKind::MouseWheel1D,      "mouseWheel", 0, kNoRebind,  true},
+        // 종류를 추가하면 이 테이블에 한 줄을 더한다. 빠뜨리거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 막는다(이름과 충돌 슬롯 수가 여기서 온다).
+        constexpr auto kArrBindingKindInfo = makeKeyedEnumTable<BindingKind, BindingKindInfo>( {
+            {       BindingKind::SingleSlot,                  { "single", 1, 0, false }},
+            {  BindingKind::Axis1DComposite,          { "axis1d", 2, kNoRebind, false }},
+            {BindingKind::Vector2DComposite,        { "vector2d", 4, kNoRebind, false }},
+            {   BindingKind::GamepadStick2D,           { "stick", 0, kNoRebind, false }},
+            {            BindingKind::Chord,                   { "chord", 2, 1, false }},
+            {     BindingKind::MouseDelta2D,       { "mouseDelta", 0, kNoRebind, true }},
+            {         BindingKind::Shortcut,                { "shortcut", 1, 0, false }},
+            {           BindingKind::AnyKey,          { "anyKey", 0, kNoRebind, false }},
+            {BindingKind::VirtualJoystick2D, { "virtualJoystick", 1, kNoRebind, false }},
+            {     BindingKind::MouseWheel1D,       { "mouseWheel", 0, kNoRebind, true }},
         } );
 
         /** @brief 테이블에서 종류에 해당하는 줄을 찾습니다. 범위 밖이면 nullptr 입니다. */
         const BindingKindInfo* findBindingKindInfo( BindingKind kind )
         {
-            for ( const BindingKindInfo& info : kArrBindingKindInfo )
-            {
-                if ( info._kind == kind )
-                    return &info;
-            }
-            return nullptr;
+            return kind < BindingKind::Count ? &kArrBindingKindInfo[kind] : nullptr;
         }
     } // namespace
 
@@ -72,11 +66,11 @@ namespace sw
 
     BindingKind BindingKinds::fromName( string_view name )
     {
-        for ( const BindingKindInfo& info : kArrBindingKindInfo )
+        for ( const BindingKind kind : EnumRange<BindingKind>{} )
         {
             // string_view 오버로드를 쓴다. `name.data()` 는 널 종료가 보장되지 않는다.
-            if ( StringUtil::equals( name, string_view{ info._pXMLName } ) )
-                return info._kind;
+            if ( StringUtil::equals( name, string_view{ kArrBindingKindInfo[kind]._pXMLName } ) )
+                return kind;
         }
         return BindingKind::Count;
     }

@@ -119,11 +119,12 @@ namespace sw
 
         static ServerBusReadResult toBusResult( const MixedBuildReadResult result )
         {
-            // 줄 순서는 `MixedBuildReadResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-            static constexpr auto kArrResult = makeEnumTable<MixedBuildReadResult, ServerBusReadResult>( ServerBusReadResult::Read,            // Read
-                                                                                                         ServerBusReadResult::VersionMismatch, // VersionMismatch
-                                                                                                         ServerBusReadResult::Unreadable,      // Unreadable
-                                                                                                         ServerBusReadResult::OutOfRange );    // OutOfRange
+            static constexpr auto kArrResult = makeKeyedEnumTable<MixedBuildReadResult, ServerBusReadResult>( {
+                {           MixedBuildReadResult::Read,            ServerBusReadResult::Read},
+                {MixedBuildReadResult::VersionMismatch, ServerBusReadResult::VersionMismatch},
+                {     MixedBuildReadResult::Unreadable,      ServerBusReadResult::Unreadable},
+                {     MixedBuildReadResult::OutOfRange,      ServerBusReadResult::OutOfRange},
+            } );
             return kArrResult[result];
         }
 
