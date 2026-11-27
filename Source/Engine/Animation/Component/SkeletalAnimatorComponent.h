@@ -648,7 +648,7 @@ namespace sw
         SW_TRANSIENT vector<AnimationFiredNotify> _listFiredNotify;
         SW_TRANSIENT vector<const IAnimationPlayable*> _listActivePlayable; ///< 받는 쪽에 넘길 재생 중인 항목이다(재사용)
         SW_TRANSIENT vector<IRootMotionModifier*> _listRootMotionModifier;
-        ItemSubscriptionList<IRootMotionModifier> _rootMotionModifierSubscriptions; ///< `_listRootMotionModifier` 의 등록 구독을 내준다(풀리면 `releaseRootMotionModifier`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        SubscriptionList<IRootMotionModifier*>    _rootMotionModifierSubscriptions; ///< `_listRootMotionModifier` 의 등록 구독을 내준다(풀리면 `releaseRootMotionModifier`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
         SW_TRANSIENT CurveAccumulator             _curves;                          ///< 이번 프레임 커브(이름 → 값)
         SW_TRANSIENT Pose                         _scratchPose;
         SW_TRANSIENT Pose                         _scratchTrackPose;
@@ -661,7 +661,7 @@ namespace sw
         SW_TRANSIENT Pose             _carryOverPose;                           ///< 끊긴 순간의 포즈다. 새 페이드 길이 동안 현재 포즈로 섞이며 사라진다
         SW_TRANSIENT PoseInertializer _inertializer;                            ///< inertialization 전이의 남은 차이다(기본 포즈에 더한다)
         SW_TRANSIENT vector<SequencerOverride> _listSequencerOverride;          ///< 열린 시퀀서 덮어쓰기(연 순서)
-        SubscriptionList                       _sequencerOverrideSubscriptions; ///< `openSequencerOverride` 가 낸 구독
+        SubscriptionList<>                     _sequencerOverrideSubscriptions; ///< `openSequencerOverride` 가 낸 구독
         SW_TRANSIENT uint64                    _nextSequencerOverrideID;
         SW_TRANSIENT BoneTransform             _rootMotionDelta;
         SkeletalMeshComponent*                 _pSkeletalMesh;

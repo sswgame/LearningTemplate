@@ -42,6 +42,6 @@ namespace sw
         FileWatchService&         _fileWatch;
         vector<unique_ptr<Watch>> _listWatch;
         IDAllocator<uint64>       _watchIDAllocator;
-        SubscriptionList          _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &ContentFolderWatchService::releaseWatch, this ) }; ///< 맨 끝 — 먼저 사라져 남은 구독을 끊는다
+        SubscriptionList<>        _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ContentFolderWatchService::releaseWatch, this ) }; ///< 맨 끝 — 먼저 사라져 남은 구독을 끊는다
     };
 } // namespace sw

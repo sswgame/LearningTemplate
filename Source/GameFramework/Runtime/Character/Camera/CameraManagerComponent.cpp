@@ -36,7 +36,7 @@ namespace sw
         , _pendingView{}
         , _pendingViewMulticast{}
         , _pendingViewID{ 0 }
-        , _pendingViewSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &CameraManagerComponent::releasePendingView, this ) }
+        , _pendingViewSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CameraManagerComponent::releasePendingView, this ) }
         , _blender{}
         , _impulseListener{}
         , _shakeSubscription{}

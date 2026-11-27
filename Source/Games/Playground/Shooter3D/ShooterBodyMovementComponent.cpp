@@ -32,7 +32,7 @@ namespace sw
         , _reserved{ 0 }
         , _suspendCount{ 0 }
         , _nextSuspensionID{ 1 }
-        , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &ShooterBodyMovementComponent::releaseSuspension, this ) }
+        , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ShooterBodyMovementComponent::releaseSuspension, this ) }
     {
     }
 

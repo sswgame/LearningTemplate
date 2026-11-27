@@ -78,11 +78,11 @@ namespace sw
         void releaseWorldTimeShare( uint64 unusedID );
 
     private:
-        atomic<uint32>   _arrPauseRequestCount[kGamePauseReasonCount]; ///< 까닭마다 걸린 정지 요청 수(`addPauseRequest`)
-        atomic<uint32>   _worldTimeShareCount;                         ///< 시간을 함께 쓰는 쪽의 수(`shareWorldTime`)
-        float32          _unscaledDeltaSeconds;                        ///< 이번 프레임의 실제 경과(-1 = 아직 적지 않았다)
-        SubscriptionList _pauseSubscriptions;
-        SubscriptionList _worldTimeShareSubscriptions;
+        atomic<uint32>     _arrPauseRequestCount[kGamePauseReasonCount]; ///< 까닭마다 걸린 정지 요청 수(`addPauseRequest`)
+        atomic<uint32>     _worldTimeShareCount;                         ///< 시간을 함께 쓰는 쪽의 수(`shareWorldTime`)
+        float32            _unscaledDeltaSeconds;                        ///< 이번 프레임의 실제 경과(-1 = 아직 적지 않았다)
+        SubscriptionList<> _pauseSubscriptions;
+        SubscriptionList<> _worldTimeShareSubscriptions;
 
         SW_SUBSYSTEM_SLOT( GameTimeScaleSubsystem, Required );
     };

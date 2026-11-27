@@ -189,7 +189,7 @@ namespace sw
         , _bFrameEventsPending{ SW_FALSE }
         , _bStreamingHolds{ SW_FALSE }
         , _lastStayListenerID{ 0 }
-        , _stayListenerSubscriptions{ make_unique<SubscriptionList>( SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &ScenePhysicsSubsystem::releaseContactStayListener, this ) ) }
+        , _stayListenerSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ScenePhysicsSubsystem::releaseContactStayListener, this ) ) }
     {
     }
 

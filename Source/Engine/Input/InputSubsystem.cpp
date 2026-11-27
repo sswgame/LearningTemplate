@@ -124,10 +124,10 @@ namespace sw
         , _bNativeWindowFocused{ SW_FALSE }
         , _bAccessibilityShortcutsDisabled{ SW_FALSE }
         , _bBackgroundGamepadInput{ SW_TRUE }
-        , _mouseLockSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputSubsystem::releaseMouseLock, this ) }
-        , _sharedLayerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputSubsystem::releaseSharedLayer, this ) }
-        , _keyboardFocusSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputSubsystem::releaseKeyboardFocus, this ) }
-        , _virtualInputSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputSubsystem::releaseVirtualInput, this ) }
+        , _mouseLockSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseMouseLock, this ) }
+        , _sharedLayerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseSharedLayer, this ) }
+        , _keyboardFocusSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseKeyboardFocus, this ) }
+        , _virtualInputSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseVirtualInput, this ) }
     {
     }
 

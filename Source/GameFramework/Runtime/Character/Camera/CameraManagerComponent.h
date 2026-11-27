@@ -141,7 +141,7 @@ namespace sw
         SW_TRANSIENT CameraPendingView                      _pendingView;
         MulticastDelegate<void( const CameraPendingView& )> _pendingViewMulticast;
         SW_TRANSIENT uint64                                 _pendingViewID; ///< 지금 대기 뷰의 구독 id
-        SubscriptionList                                    _pendingViewSubscriptions;
+        SubscriptionList<>                                  _pendingViewSubscriptions;
         SW_TRANSIENT CameraPoseBlender                      _blender;
         SW_TRANSIENT CameraImpulseListener                  _impulseListener;
         Subscription                                        _shakeSubscription; ///< 알림의 카메라 흔들림 요청 구독(플레이 동안)

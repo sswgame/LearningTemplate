@@ -365,7 +365,7 @@ namespace sw
         SW_TRANSIENT vector<float4x4> _listSkinPalette;
         SW_TRANSIENT vector<TComponentHandle<SkeletalMeshComponent>> _listDependency;
         SW_TRANSIENT vector<IAnimationPhaseTask*> _listTask;
-        ItemSubscriptionList<IAnimationPhaseTask> _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `detachAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        SubscriptionList<IAnimationPhaseTask*>    _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `detachAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
         SW_TRANSIENT vector<optional<uint32>> _listLeaderBone;             ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
         SW_TRANSIENT TComponentHandle<SkeletalMeshComponent> _leader;
         const Skeleton*                                      _pLeaderSkeletonForMap; ///< `_listLeaderBone` 을 만든 리더 스켈레톤이다(동일성만 확인한다)
@@ -384,7 +384,7 @@ namespace sw
         SW_TRANSIENT vector<uint32> _listBoneLODMaskCount;         ///< 마스크마다 남는 본 수(`getEvaluatedBoneCount`)
         SW_TRANSIENT vector<BoneRequirement> _listBoneRequirement; ///< 사용처가 알린 핵심 본(`requireBones`)
         SW_TRANSIENT SkeletonMirrorBoneMap   _mirrorBoneMap;       ///< 스켈레톤 옆 미러 표와 그 짝 번호 표(`findMirroredBones`)
-        SubscriptionList                     _boneRequirementSubscriptions;
+        SubscriptionList<>                   _boneRequirementSubscriptions;
         SW_TRANSIENT uint64                  _nextBoneRequirementID;
         SW_TRANSIENT Pose                    _interpolationFrom;   ///< 마지막 평가 때 표시하던 포즈
         SW_TRANSIENT Pose                    _interpolationTarget; ///< 마지막으로 평가한 포즈

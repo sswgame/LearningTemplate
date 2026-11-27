@@ -85,7 +85,7 @@ namespace sw
         , _bReadsToolKeyboard{ SW_FALSE }
         , _bReadsToolShortcut{ SW_FALSE }
         , _reservedFlags{ 0 }
-        , _layerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputMap::releaseLayer, this ) }
+        , _layerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputMap::releaseLayer, this ) }
     {
     }
 

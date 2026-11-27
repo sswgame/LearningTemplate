@@ -20,8 +20,8 @@ namespace sw
         : _arrPauseRequestCount{}
         , _worldTimeShareCount{ 0 }
         , _unscaledDeltaSeconds{ -1.0f }
-        , _pauseSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &GameTimeScaleSubsystem::releasePauseRequest, this ) }
-        , _worldTimeShareSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &GameTimeScaleSubsystem::releaseWorldTimeShare, this ) }
+        , _pauseSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &GameTimeScaleSubsystem::releasePauseRequest, this ) }
+        , _worldTimeShareSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &GameTimeScaleSubsystem::releaseWorldTimeShare, this ) }
     {
     }
 
