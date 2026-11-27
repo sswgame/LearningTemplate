@@ -5,10 +5,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Process/Process.h"
 #include "Core/Process/ShutdownSignal.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Observability/DebugChannel.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
@@ -31,20 +31,18 @@ namespace sw
         if ( config._adminChannelPort <= 0 )
             return true;
         // 토큰은 환경에서만 읽는다(설정 파일 · 명령줄에 두지 않는다). 없거나 비면 채널을 토큰 없이 여는 대신 기동을 멈춘다.
-        string token;
-        if ( Process::tryReadEnvironmentNonEmpty( config._adminChannelTokenEnvironment, token ) == false )
+        DebugChannelConfig settings;
+        if ( ServerSecret::tryReadNonEmpty( config._adminChannelTokenEnvironment, settings._token ) == false )
         {
             SW_LOG_ERROR_ID( "Server.AdminChannelEnabledAdminChannelPort", "The admin channel is enabled (_adminChannelPort=%#) but the token environment variable '%#' is not set or empty - the server does not start without a token",
                              config._adminChannelPort, config._adminChannelTokenEnvironment.c_str() );
             return false;
         }
-        _pHealthRegistry = &healthRegistry;
-        _status          = status;
-        _transport       = StreamTransportFactory::createPlatformTransport();
-        _channel         = make_unique<DebugChannel>();
-        DebugChannelConfig settings;
+        _pHealthRegistry      = &healthRegistry;
+        _status               = status;
+        _transport            = StreamTransportFactory::createPlatformTransport();
+        _channel              = make_unique<DebugChannel>();
         settings._bindAddress = NetAddress::makeLoopback( static_cast<uint16>( config._adminChannelPort ) );
-        settings._token       = std::move( token );
         StreamTransportConfig transportSettings;
         transportSettings._idleTimeoutSeconds = static_cast<float64>( config._admin._idleTimeoutSeconds ); // 열어 두고 잊은 연결을 닫는다
         const bool bStarted                   = _channel->initialize( _transport.get(), transportSettings, settings,

@@ -20,6 +20,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Serialization/Serializer/SecretValue.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProvider.h"
@@ -50,7 +52,7 @@ namespace sw
         static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pSecurity, HTTPClient* pOidcHTTPClient,
                                                           HTTPClient* pAppleHTTPClient );
         /** @brief 서명 키를 이미 가진 쪽(테스트)이 만듭니다. */
-        AppleLoginProvider( const PlatformLoginProviderConfig& settings, string signingKeyPem, INetSecurityProvider* pSecurity, HTTPClient* pOidcHTTPClient,
+        AppleLoginProvider( const PlatformLoginProviderConfig& settings, const SecretText& signingKeyPem, INetSecurityProvider* pSecurity, HTTPClient* pOidcHTTPClient,
                             HTTPClient* pAppleHTTPClient );
         ~AppleLoginProvider() override;
 
@@ -78,8 +80,8 @@ namespace sw
     private:
         PlatformLoginProviderConfig                            _settings;
         OidcLoginProvider                                      _oidc;
-        string                                                 _signingKeyPem;
-        string                                                 _clientSecret;
+        SecretText                                             _signingKeyPem; ///< 사라질 때 지운다
+        SecretText                                             _clientSecret;  ///< 서명한 JWT 다(수명 24 시간). 사라질 때 지운다
         string                                                 _tokenURL;
         string                                                 _revokeURL;
         PendingRequestTable<uint64, PlatformLoginVerification> _innerVerifications; ///< 안쪽 OIDC 확인을 기다리는 티켓(안쪽 번호 → 인가 코드)이다

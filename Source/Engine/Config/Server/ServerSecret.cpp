@@ -26,4 +26,15 @@ namespace sw
         }
         return true;
     }
+
+    bool ServerSecret::tryReadNonEmpty( string_view environmentName, SecretText& outSecret )
+    {
+        outSecret.wipe();
+        string     value;
+        const bool bSet = environmentName.empty() == false && Process::tryReadEnvironmentNonEmpty( environmentName, value );
+        if ( bSet )
+            outSecret = SecretText( value );
+        StringUtil::wipeSecret( value );
+        return bSet;
+    }
 } // namespace sw

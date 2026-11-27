@@ -16,6 +16,8 @@
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 
+#include "Engine/Serialization/Serializer/SecretValue.h"
+
 namespace sw
 {
     class MetricRegistry;
@@ -33,7 +35,7 @@ namespace sw
          * @brief 요청마다 요구하는 `Authorization: Bearer <토큰>` 의 토큰입니다. 비면 인증하지 않는다 — 그때 바인드는 루프백 · 사설 주소만 받는다(`initialize` 가 거절).
          * @details 모든 인터페이스(0.0.0.0) · 공용 주소에 열려면 토큰이 있어야 한다(Prometheus `authorization.credentials_file` 자리). 토큰은 설정 파일이 아니라 환경에서 읽는다(`ServerConfig::_opsTokenEnvironment`).
          */
-        string _bearerToken{};
+        SecretText _bearerToken{};
     };
 } // namespace sw
 
@@ -64,7 +66,7 @@ namespace sw
          * @return HTTP 상태 코드
          */
         static int32 makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, int64 monotonicMs,
-                                   string_view bearerToken, string& outResponse );
+                                   const SecretText& bearerToken, string& outResponse );
         /** @brief 토큰 없이 열어도 되는 바인드(루프백 · 사설)면 true 입니다. 모든 인터페이스 · 공용 주소는 토큰이 있어야 한다. */
         [[nodiscard]] static bool isBindAllowedWithoutToken( const NetAddress& bindAddress ) { return bindAddress.isLoopbackOrPrivate(); }
 

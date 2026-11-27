@@ -34,14 +34,14 @@ namespace sw
             SW_LOG_ERROR_ID( "AppleLoginProvider.LoginProviderSigningKey", "Login provider '%#': the signing key environment variable '%#' is not set", settings._name, settings._keySecretEnvironment );
             return nullptr;
         }
-        return make_unique<AppleLoginProvider>( settings, string( signingKeyPem.reveal() ), pSecurity, pOidcHTTPClient, pAppleHTTPClient );
+        return make_unique<AppleLoginProvider>( settings, signingKeyPem, pSecurity, pOidcHTTPClient, pAppleHTTPClient );
     }
 
-    AppleLoginProvider::AppleLoginProvider( const PlatformLoginProviderConfig& settings, string signingKeyPem, INetSecurityProvider* pSecurity, HTTPClient* pOidcHTTPClient,
-                                            HTTPClient* pAppleHTTPClient )
+    AppleLoginProvider::AppleLoginProvider( const PlatformLoginProviderConfig& settings, const SecretText& signingKeyPem, INetSecurityProvider* pSecurity,
+                                            HTTPClient* pOidcHTTPClient, HTTPClient* pAppleHTTPClient )
         : _settings{ settings }
         , _oidc{ settings, pSecurity, pOidcHTTPClient }
-        , _signingKeyPem{ std::move( signingKeyPem ) }
+        , _signingKeyPem{ signingKeyPem }
         , _clientSecret{}
         , _tokenURL{ settings._tokenURL.empty() ? string( kDefaultTokenURL ) : settings._tokenURL }
         , _revokeURL{ settings._revokeURL.empty() ? string( kDefaultRevokeURL ) : settings._revokeURL }
@@ -59,11 +59,7 @@ namespace sw
     {
     }
 
-    AppleLoginProvider::~AppleLoginProvider()
-    {
-        Memory::wipe( _signingKeyPem.data(), _signingKeyPem.size() ); // 서명 키를 메모리에 남기지 않는다
-        Memory::wipe( _clientSecret.data(), _clientSecret.size() );
-    }
+    AppleLoginProvider::~AppleLoginProvider() = default;
 
     void AppleLoginProvider::splitTicket( string_view ticket, string& outIDToken, string& outNonce, string& outCode )
     {
@@ -85,7 +81,7 @@ namespace sw
     {
         using Internal = AppleLoginProviderInternal;
         if ( _clientSecret.empty() == false && now.count() + Internal::kSecretRefreshMarginMs < _secretExpiresMs )
-            return _clientSecret;
+            return string( _clientSecret.reveal() );
         const int64  issuedAtSec = now.toSeconds();
         const int64  expiresAtMs = now.count() + Internal::kSecretLifetimeMs;
         const string clientID    = _settings._listClientID.empty() ? string() : _settings._listClientID.front();
@@ -105,15 +101,15 @@ namespace sw
         const auto payload = writer.finish();
         string     secret;
         const bool bSigned =
-            payload.has_value() && JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._signingKeyID, *payload, _signingKeyPem, secret );
+            payload.has_value() && JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._signingKeyID, *payload, _signingKeyPem.reveal(), secret );
         if ( bSigned == false )
         {
             SW_LOG_ERROR_ID( "AppleLoginProvider.CouldNotSignClient", "Could not sign the client secret of login provider '%#' with its key", _settings._name.c_str() );
             return {};
         }
-        _clientSecret    = std::move( secret );
+        _clientSecret    = SecretText( secret );
         _secretExpiresMs = expiresAtMs;
-        return _clientSecret;
+        return secret;
     }
 
     uint64 AppleLoginProvider::submitForm( const string& url, const vector<HTTPHeader>& listForm, UnixMilliseconds /*nowMs*/ )

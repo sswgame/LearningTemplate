@@ -145,7 +145,7 @@ namespace sw
                 const string_view line  = StringUtil::trim( string_view( pConnection->_buffer ).substr( 0, lineEnd ) );
                 const size_t      space = line.find( ' ' );
                 const string_view token = space == string_view::npos ? line : line.substr( 0, space );
-                if ( SecureUtil::equalsConstantTime( token, _settings->_token ) == false )
+                if ( SecureUtil::equalsConstantTime( token, _settings->_token.reveal() ) == false )
                     bReject = true;
                 else if ( static_cast<int32>( _listRequest.size() ) >= _settings->_maxQueuedLines )
                     bTooBusy = true;
@@ -208,7 +208,7 @@ namespace sw
     bool DebugChannelClient::connect( const NetAddress& remote, string_view token, int32 timeoutMilli )
     {
         disconnect();
-        _token     = string( token ); // 상태 깃발은 위 disconnect 가 잠금 아래에서 내렸다
+        _token     = SecretText( token ); // 상태 깃발은 위 disconnect 가 잠금 아래에서 내렸다
         _transport = StreamTransportFactory::createPlatformTransport();
         StreamTransportConfig settings;
         settings._idleTimeoutSeconds = 0.0;
@@ -266,11 +266,12 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             _received.clear();
         }
-        string line = _token;
+        string line( _token.reveal() );
         line += ' ';
         line += commandLine;
         line += '\n';
         (void)_transport->send( _handle, reinterpret_cast<const uint8*>( line.data() ), static_cast<int32>( line.size() ) );
+        StringUtil::wipeSecret( line ); // 토큰을 실은 줄 — 보낸 뒤 지운다
         const int64 deadline = DebugChannelInternal::nowMilli() + timeoutMilli;
         while ( DebugChannelInternal::nowMilli() < deadline )
         {

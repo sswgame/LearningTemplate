@@ -27,12 +27,12 @@ namespace sw
             SW_LOG_ERROR_ID( "ProfileAPILoginProvider.LoginProviderKeyCharacters", "Login provider '%#': the key has characters that cannot go into a query", settings._name );
             return nullptr;
         }
-        return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient, string( key.reveal() ) ); // 제공자의 사본은 소멸자가 지운다
+        return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient, key );
     }
 
-    ProfileAPILoginProvider::ProfileAPILoginProvider( const PlatformLoginProviderConfig& settings, HTTPClient* pHTTPClient, string key )
+    ProfileAPILoginProvider::ProfileAPILoginProvider( const PlatformLoginProviderConfig& settings, HTTPClient* pHTTPClient, const SecretText& key )
         : _settings{ settings }
-        , _key{ std::move( key ) }
+        , _key{ key }
         , _mapRequestToVerification{}
         , _verificationBuffer{}
         , _pHTTPClient{ pHTTPClient }
@@ -40,10 +40,7 @@ namespace sw
     {
     }
 
-    ProfileAPILoginProvider::~ProfileAPILoginProvider()
-    {
-        Memory::wipe( _key.data(), _key.size() ); // 비밀 키를 메모리에 남기지 않는다
-    }
+    ProfileAPILoginProvider::~ProfileAPILoginProvider() = default;
 
     bool ProfileAPILoginProvider::isQuerySafe( string_view text )
     {
@@ -53,7 +50,7 @@ namespace sw
     string ProfileAPILoginProvider::makeRequestURL( string_view ticket ) const
     {
         StringBuilder<constant::buffer::kMax2048> url;
-        url.appendFormat( "%#%#%#=%#&%#=%#&%#=%#", _settings._profileURL, _settings._profileURL.find( '?' ) == string::npos ? "?" : "&", _settings._keyParam, _key,
+        url.appendFormat( "%#%#%#=%#&%#=%#&%#=%#", _settings._profileURL, _settings._profileURL.find( '?' ) == string::npos ? "?" : "&", _settings._keyParam, _key.reveal(),
                           _settings._ticketParam, ticket, _settings._identityParam, _settings._identity );
         return string( url.view() );
     }

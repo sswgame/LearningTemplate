@@ -42,6 +42,7 @@
 
 #include "Engine/Config/ConfigManager.h"
 #include "Engine/Config/GameSelection.h"
+#include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Console/DevCommandRegistry.h"
 #include "Engine/Console/StandardInputCommands.h"
@@ -638,8 +639,8 @@ namespace sw
         if ( config._opsPort > 0 )
         {
             NetAddress opsAddress;
-            string     opsToken;
-            (void)Process::tryReadEnvironmentNonEmpty( config._opsTokenEnvironment, opsToken ); // 없으면 인증 없이 — 그때는 루프백 · 사설 바인드만
+            SecretText opsToken;
+            (void)ServerSecret::tryReadNonEmpty( config._opsTokenEnvironment, opsToken ); // 없으면 인증 없이 — 그때는 루프백 · 사설 바인드만
             if ( NetAddress::parse( config._opsListenAddress, static_cast<uint16>( config._opsPort ), opsAddress ) == false )
             {
                 SW_LOG_ERROR_ID( "Server.CheckOpsListenAddress", "Server config _opsListenAddress '%#' is not an IP address", config._opsListenAddress.c_str() );
@@ -661,8 +662,8 @@ namespace sw
                 bValid = false;
             }
         }
-        string adminToken;
-        if ( config._adminChannelPort > 0 && Process::tryReadEnvironmentNonEmpty( config._adminChannelTokenEnvironment, adminToken ) == false )
+        SecretText adminToken;
+        if ( config._adminChannelPort > 0 && ServerSecret::tryReadNonEmpty( config._adminChannelTokenEnvironment, adminToken ) == false )
         {
             SW_LOG_ERROR_ID( "Server.CheckAdminChannelToken", "Server config enables the admin channel (_adminChannelPort=%#) but the token environment variable '%#' is not set",
                              config._adminChannelPort, config._adminChannelTokenEnvironment.c_str() );

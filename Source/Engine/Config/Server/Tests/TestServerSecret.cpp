@@ -36,3 +36,20 @@ SW_TEST_CASE( ServerConfigTest, SecretIsReadIntoASecretText )
     SW_EXPECT_FALSE( sw::ServerSecret::read( kName, secret ) );
     SW_EXPECT_TRUE( secret.empty() );
 }
+
+/**
+ * @brief [ServerConfigTest] 켜고 끄는 운영 토큰: 있으면 `SecretText` 에 담고, 없으면 앞 값을 지운 채 false 이며 로그를 남기지 않는다
+ */
+SW_TEST_CASE( ServerConfigTest, OptionalTokenIsReadIntoASecretText )
+{
+    constexpr const utf8* kName = "SW_TEST_SERVER_TOKEN_VALUE_7F3C";
+    SW_REQUIRE_TRUE( sw::Process::trySetEnvironment( kName, "ops-token-abc" ) );
+    sw::SecretText token;
+    SW_EXPECT_TRUE( sw::ServerSecret::tryReadNonEmpty( kName, token ) );
+    SW_EXPECT_TRUE( token.reveal() == "ops-token-abc" );
+
+    SW_EXPECT_TRUE( sw::Process::tryUnsetEnvironment( kName ) );
+    SW_EXPECT_FALSE( sw::ServerSecret::tryReadNonEmpty( kName, token ) );
+    SW_EXPECT_TRUE( token.empty() );
+    SW_EXPECT_FALSE( sw::ServerSecret::tryReadNonEmpty( "", token ) );
+}
