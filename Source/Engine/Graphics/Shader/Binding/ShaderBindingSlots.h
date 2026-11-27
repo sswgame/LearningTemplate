@@ -11,6 +11,7 @@
  *          DX11 과 GL 은 슬롯이다. 텍스처만 DX12 와 Vulkan 이 무제한 배열(`bindless::`)이고 DX11 과 GL 은 고정 슬롯이다.
  */
 #pragma once
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
 
 #include "binding_slots.hlsli"
@@ -571,13 +572,16 @@ namespace sw
                 return false;
             }
 
-            /** @brief 상수 문맥이 아닌 함수 — `getSlot` 이 표에 없는 이름을 받으면 이것을 불러 constexpr 초기화가 컴파일에서 멈춘다. */
-            inline uint32 unknownEngineTextureName()
+            /**
+             * @brief 상수 문맥이 아닌 함수 — `getSlot` 이 표에 없는 이름을 받으면 이것을 불러 constexpr 초기화가 컴파일에서 멈춘다.
+             * @details 실행 식으로 부른 자리(`bindSampledTexture( srv, getSlot( "…" ) )`)는 컴파일이 막지 못한다. 그때는 칸 `~0u` 로 걸어 셰이더가 입력을 조용히 못 읽는 대신 멈춘다.
+             */
+            [[noreturn]] inline uint32 unknownEngineTextureName()
             {
-                return ~0u;
+                ::sw::internal::reportFatal( __FILE__, __LINE__, "shaderslot::emulated::getSlot: the name is not in kEngineTextureNames" );
             }
 
-            /** @brief 이름의 HLSL 레지스터(t#)입니다. `constexpr` 변수로 받으면 표에 없는 이름은 컴파일에서 멈춘다 — 부르는 쪽은 표의 이름 리터럴을 넘긴다. */
+            /** @brief 이름의 HLSL 레지스터(t#)입니다. `constexpr` 변수로 받으면 표에 없는 이름은 컴파일에서, 실행 식이면 실행에서 멈춘다 — 부르는 쪽은 표의 이름 리터럴을 넘긴다. */
             [[nodiscard]] constexpr uint32 getSlot( const utf8* pName )
             {
                 uint32 ordinal = 0;
