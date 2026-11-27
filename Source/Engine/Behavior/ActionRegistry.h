@@ -86,7 +86,7 @@ namespace sw
  * @brief 동작을 그 함수의 .cpp 에서 등록합니다(`namespace sw` 안, 파일 범위).
  * @param varName   파일 안에서 유일한 이름 조각(변수 이름용)
  * @param pName     데이터가 적는 이름(리터럴, `<영역>.<동작>`)
- * @param TParams   칸 구조체. 없으면 `VocabularyNoParams`
+ * @param TParams   칸 구조체. 없으면 `EmptyParams`
  * @param pFunction `ActionResult( ActionContext&, const TParams& )` 함수의 주소
  */
 #define SW_GAME_ACTION( varName, pName, TParams, pFunction ) \

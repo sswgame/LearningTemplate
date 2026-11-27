@@ -70,5 +70,14 @@
   {"old": "CityBuildInputComponentDevInternal", "new": "CityBuildInputComponentWatchesInternal", "why": "CityBuildInputComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
   {"old": "CityBuilderGameModeComponentDevInternal", "new": "CityBuilderGameModeComponentWatchesInternal", "why": "CityBuilderGameModeComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
   {"old": "RTSCommandInputComponentDevInternal", "new": "RTSCommandInputComponentWatchesInternal", "why": "RTSCommandInputComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
-  {"old": "FriendListCommandDevInternal", "new": "FriendListScreenDevCommandsInternal", "why": "FriendListScreenDevCommands.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"}
+  {"old": "FriendListCommandDevInternal", "new": "FriendListScreenDevCommandsInternal", "why": "FriendListScreenDevCommands.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게"},
+  {"old": "VocabularyNoParams", "new": "EmptyParams", "why": "인자 없는 조건 · 동작의 빈 칸 구조체 — 어휘(Vocabulary)는 업계 용어가 아니다. 기전(칸 없음)으로 짓는다"},
+  {"old": "VocabularyCheckResult", "new": "SharedConditionsRunResult", "why": "행동 트리 · 스케줄 · 대화를 한 플래그 표 위에서 돌린 결과(모듈 부분) — 어휘 대신 공통 조건 · 동작, check 는 금지 동사"},
+  {"old": "VocabularyCheckInternal", "new": "SharedConditionsRunResultInternal", "why": "SharedConditionsRunResult.cpp 의 이름 없는 이름공간 struct"},
+  {"old": "VocabularyCheck", "new": "SharedConditionsRun", "why": "개발 명령 sharedconditions.run 의 등록 기호"},
+  {"old": "vocabularyFlag", "new": "sharedConditionsFlag", "why": "감시 값 SharedConditions.Flag 의 등록 기호"},
+  {"old": "_vocabulary", "new": "_conditionSchema", "why": "스케줄 조건이 쓰는 요일 · 계절 · 날씨 이름 표(ScheduleConditionSchema) 칸 — 형식 이름대로"},
+  {"old": "getVocabulary", "new": "getConditionSchema", "why": "ScheduleCatalog 의 ScheduleConditionSchema 읽기"},
+  {"old": "ShorthandCompilesToSharedVocabulary", "new": "ShorthandCompilesToSharedConditions", "why": "테스트 이름 — 어휘 대신 공통 조건 · 동작"},
+  {"old": "LeavesUseSharedVocabulary", "new": "LeavesUseSharedConditions", "why": "테스트 이름 — 어휘 대신 공통 조건 · 동작"}
 ]

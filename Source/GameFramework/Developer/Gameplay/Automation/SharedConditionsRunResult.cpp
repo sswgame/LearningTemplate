@@ -1,8 +1,8 @@
 /**
- * @file VocabularyCheck.cpp
- * @brief 공통 어휘의 개발 명령 `vocabulary.check <폴더>` 와 감시 값 `Vocabulary.Flag` 입니다. 행동 트리 · 스케줄 · 대화를 한 플래그 표 위에서 차례로 돌립니다.
+ * @file SharedConditionsRunResult.cpp
+ * @brief 공통 조건 · 동작의 개발 명령 `sharedconditions.run <폴더>` 와 감시 값 `SharedConditions.Flag` 입니다. 행동 트리 · 스케줄 · 대화를 한 플래그 표 위에서 차례로 돌립니다.
  * @details 폴더에는 `guard.bt.xml` · `watch.schedules.xml` · `report.dialogue.xml` 이 있다. 실행기는 합치지 않으므로 셋을 각자의 실행기로 돌리고, 문맥(플래그 칸)만 같이 넘긴다.
- *          시나리오 `game.playground.vocabulary` 가 쓴다 — 어휘가 실행기마다 따로면 앞 실행기가 쓴 값을 뒤 실행기가 읽지 못한다.
+ *          시나리오 `game.playground.sharedconditions` 가 쓴다 — 조건 · 동작이 실행기마다 따로면 앞 실행기가 쓴 값을 뒤 실행기가 읽지 못한다.
  */
 #include "pch.h"
 
@@ -30,22 +30,22 @@
 namespace sw
 {
     /**
-     * @struct VocabularyCheckResult
-     * @brief 마지막 `vocabulary.check` 의 플래그 표입니다. 감시 값이 읽는다(게임 스레드만).
+     * @struct SharedConditionsRunResult
+     * @brief 마지막 `sharedconditions.run` 의 플래그 표입니다. 감시 값이 읽는다(게임 스레드만).
      * @details GameFramework 의 모듈 부분(`SW_MODULE_PART( Engine, … )`)이라 엔진 범위와 함께 생기고 사라진다 — 정적 칸이면 엔진을 다시 세워도 지난 점검이 남는다.
      */
-    struct VocabularyCheckResult
+    struct SharedConditionsRunResult
     {
-        static constexpr const utf8* kModulePartName = "VocabularyCheckResult";
+        static constexpr const utf8* kModulePartName = "SharedConditionsRunResult";
 
         GameFlags _flags;
     };
 
-    SW_MODULE_PART( Engine, VocabularyCheckResult, VocabularyCheckResult );
+    SW_MODULE_PART( Engine, SharedConditionsRunResult, SharedConditionsRunResult );
 
     namespace
     {
-        struct VocabularyCheckInternal
+        struct SharedConditionsRunResultInternal
         {
             static constexpr int32 kMinutesPerHour = 60;
 
@@ -53,7 +53,7 @@ namespace sw
             {
                 if ( listArgument.size() != 1 )
                     return false;
-                VocabularyCheckResult* const pResult = game::findSubsystem<VocabularyCheckResult>();
+                SharedConditionsRunResult* const pResult = game::findSubsystem<SharedConditionsRunResult>();
                 if ( pResult == nullptr )
                 {
                     outReply = "no game services in this process";
@@ -118,17 +118,17 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Vocabulary.Flag` 입니다. 마지막 `vocabulary.check` 의 플래그 `key` 값입니다(없으면 0). */
+            /** @brief 감시 값 `SharedConditions.Flag` 입니다. 마지막 `sharedconditions.run` 의 플래그 `key` 값입니다(없으면 0). */
             [[nodiscard]] static bool readFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const VocabularyCheckResult* const pResult = game::findSubsystem<VocabularyCheckResult>();
+                const SharedConditionsRunResult* const pResult = game::findSubsystem<SharedConditionsRunResult>();
                 outValue.setNumber( pResult != nullptr ? static_cast<float64>( pResult->_flags.getFlag( hashed_string( query._key ) ) ) : 0.0 );
                 return true;
             }
         };
     } // namespace
 
-    SW_DEV_COMMAND( VocabularyCheck, "vocabulary.check", "vocabulary.check <folder>", "Run a behavior tree, a schedule and a dialogue from the folder on one flag table (shared condition and action vocabulary)",
-                    &VocabularyCheckInternal::run );
-    SW_AUTOMATION_QUERY_WATCH( vocabularyFlag, "Vocabulary.Flag", "Flag key after the last vocabulary.check", &VocabularyCheckInternal::readFlag, false, true );
+    SW_DEV_COMMAND( SharedConditionsRun, "sharedconditions.run", "sharedconditions.run <folder>", "Run a behavior tree, a schedule and a dialogue from the folder on one flag table (shared conditions and actions)",
+                    &SharedConditionsRunResultInternal::run );
+    SW_AUTOMATION_QUERY_WATCH( sharedConditionsFlag, "SharedConditions.Flag", "Flag key after the last sharedconditions.run", &SharedConditionsRunResultInternal::readFlag, false, true );
 } // namespace sw

@@ -69,7 +69,7 @@ namespace
 } // namespace
 
 /** @brief [BehaviorTreeVariantTest] 데이터 트리의 조건 잎과 작업 잎은 공통 어휘다 — 같은 플래그 표를 읽고 쓴다 */
-SW_TEST_CASE( BehaviorTreeVariantTest, LeavesUseSharedVocabulary )
+SW_TEST_CASE( BehaviorTreeVariantTest, LeavesUseSharedConditions )
 {
     XTestSource       source;
     BehaviorTreeAsset asset;

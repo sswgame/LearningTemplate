@@ -155,15 +155,15 @@ namespace sw
 
     bool AbilityActions::validateReferences( const GameActionCall& call, const AbilityCatalog* pCatalog, string_view sourceName )
     {
-        using Internal                       = AbilityActionsInternal;
-        const ActionEntry* const pEntry      = call.getEntry();
-        const void* const        pParams     = call.getParams();
-        const bool               bEffect     = pEntry != nullptr && pEntry->_pParamsOps == &InstancedStructOps::of<AbilityEffectActionParams>();
-        const bool               bRemove     = pEntry != nullptr && pEntry->_pParamsOps == &InstancedStructOps::of<AbilityEffectRemoveParams>();
-        const bool               bStacks     = pEntry != nullptr && pEntry->_pParamsOps == &InstancedStructOps::of<AbilityStackRemoveParams>();
-        const bool               bAbility    = pEntry != nullptr && pEntry->_pParamsOps == &InstancedStructOps::of<AbilityGrantParams>();
-        const bool               bVocabulary = bEffect || bRemove || bStacks || bAbility;
-        if ( bVocabulary == false || pParams == nullptr )
+        using Internal                        = AbilityActionsInternal;
+        const ActionEntry* const pEntry       = call.getEntry();
+        const void* const        pParams      = call.getParams();
+        const bool               bEffect      = pEntry != nullptr && pEntry->_pParamsOps == &InstancedStructOps::of<AbilityEffectActionParams>();
+        const bool               bRemove      = pEntry != nullptr && pEntry->_pParamsOps == &InstancedStructOps::of<AbilityEffectRemoveParams>();
+        const bool               bStacks      = pEntry != nullptr && pEntry->_pParamsOps == &InstancedStructOps::of<AbilityStackRemoveParams>();
+        const bool               bAbility     = pEntry != nullptr && pEntry->_pParamsOps == &InstancedStructOps::of<AbilityGrantParams>();
+        const bool               bKnownAction = bEffect || bRemove || bStacks || bAbility;
+        if ( bKnownAction == false || pParams == nullptr )
             return true;
         if ( pCatalog == nullptr )
         {

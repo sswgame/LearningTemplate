@@ -184,7 +184,7 @@ namespace sw
                 return pSchedule != nullptr && VectorUtil::contains( args._listValue, ( pSchedule->_dayOfSeason - 1 ) / kDaysPerWeek + 1 );
             }
 
-            static float64 readAffinity( const GameplayContext& context, const VocabularyNoParams& /*args*/ )
+            static float64 readAffinity( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
                 return pSchedule != nullptr ? static_cast<float64>( pSchedule->_affinity ) : 0.0;
@@ -291,7 +291,7 @@ namespace sw
         return mask;
     }
 
-    bool ScheduleCondition::loadFromXML( const XMLNode& node, const ScheduleConditionSchema& vocabulary, string_view sourceName, string_view ownerName )
+    bool ScheduleCondition::loadFromXML( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, string_view sourceName, string_view ownerName )
     {
         using Internal = ScheduleConditionInternal;
         _listClause.clear();
@@ -301,9 +301,9 @@ namespace sw
         parseNameList( node.getAttributeText( "days" ), listWeekday );
         parseNameList( node.getAttributeText( "seasons" ), listSeason );
         parseNameList( node.getAttributeText( "weathers" ), listWeather );
-        Internal::warnUnknownNames( listWeekday, vocabulary._listWeekday, "day", "Schedule.DayUnknown", sourceName, ownerName );
-        Internal::warnUnknownNames( listSeason, vocabulary._listSeason, "season", "Schedule.SeasonUnknown", sourceName, ownerName );
-        Internal::warnUnknownNames( listWeather, vocabulary._listWeather, "weather", "Schedule.WeatherUnknown", sourceName, ownerName );
+        Internal::warnUnknownNames( listWeekday, conditionSchema._listWeekday, "day", "Schedule.DayUnknown", sourceName, ownerName );
+        Internal::warnUnknownNames( listSeason, conditionSchema._listSeason, "season", "Schedule.SeasonUnknown", sourceName, ownerName );
+        Internal::warnUnknownNames( listWeather, conditionSchema._listWeather, "weather", "Schedule.WeatherUnknown", sourceName, ownerName );
 
         // 계절의 날은 1 부터 366 까지(`a-b` 범위 가능). 주는 1 부터 53 까지.
         vector<int32> listDayOfSeason;
@@ -316,9 +316,9 @@ namespace sw
         hashed_string toSeason;
         int32         fromDay = 0;
         int32         toDay   = 0;
-        if ( Internal::parseDate( node.getAttributeText( "from" ), vocabulary._listSeason, fromSeason, fromDay, sourceName, ownerName, "from" ) == false )
+        if ( Internal::parseDate( node.getAttributeText( "from" ), conditionSchema._listSeason, fromSeason, fromDay, sourceName, ownerName, "from" ) == false )
             fromDay = 0;
-        if ( Internal::parseDate( node.getAttributeText( "to" ), vocabulary._listSeason, toSeason, toDay, sourceName, ownerName, "to" ) == false )
+        if ( Internal::parseDate( node.getAttributeText( "to" ), conditionSchema._listSeason, toSeason, toDay, sourceName, ownerName, "to" ) == false )
             toDay = 0;
 
         // 호감도(관계 단계) 범위 — 한쪽만 적어도 된다. 적지 않은 쪽은 제한이 없다.
@@ -439,5 +439,5 @@ namespace sw
     SW_CONDITION( dayOfSeason, ScheduleNumberListArgs, &ScheduleConditionInternal::readDayOfSeason );
     SW_CONDITION( week, ScheduleNumberListArgs, &ScheduleConditionInternal::readWeek );
     SW_CONDITION( date, ScheduleDateArgs, &ScheduleConditionInternal::readDate );
-    SW_CONDITION( affinity, VocabularyNoParams, &ScheduleConditionInternal::readAffinity );
+    SW_CONDITION( affinity, EmptyParams, &ScheduleConditionInternal::readAffinity );
 } // namespace sw

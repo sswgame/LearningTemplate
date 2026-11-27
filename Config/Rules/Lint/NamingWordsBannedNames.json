@@ -3520,6 +3520,15 @@
     "CityBuildInputComponentDevInternal": "CityBuildInputComponentWatchesInternal — CityBuildInputComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
     "CityBuilderGameModeComponentDevInternal": "CityBuilderGameModeComponentWatchesInternal — CityBuilderGameModeComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
     "RTSCommandInputComponentDevInternal": "RTSCommandInputComponentWatchesInternal — RTSCommandInputComponentWatches.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
-    "FriendListCommandDevInternal": "FriendListScreenDevCommandsInternal — FriendListScreenDevCommands.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)"
+    "FriendListCommandDevInternal": "FriendListScreenDevCommandsInternal — FriendListScreenDevCommands.cpp 의 이름 없는 이름공간 struct — 파일 줄기로 지어 유니티 빌드에서 겹치지 않게(2026-11-27)",
+    "VocabularyNoParams": "EmptyParams — 인자 없는 조건 · 동작의 빈 칸 구조체 — 어휘(Vocabulary)는 업계 용어가 아니다. 기전(칸 없음)으로 짓는다(2026-11-27)",
+    "VocabularyCheckResult": "SharedConditionsRunResult — 행동 트리 · 스케줄 · 대화를 한 플래그 표 위에서 돌린 결과(모듈 부분) — 어휘 대신 공통 조건 · 동작, check 는 금지 동사(2026-11-27)",
+    "VocabularyCheckInternal": "SharedConditionsRunResultInternal — SharedConditionsRunResult.cpp 의 이름 없는 이름공간 struct(2026-11-27)",
+    "VocabularyCheck": "SharedConditionsRun — 개발 명령 sharedconditions.run 의 등록 기호(2026-11-27)",
+    "vocabularyFlag": "sharedConditionsFlag — 감시 값 SharedConditions.Flag 의 등록 기호(2026-11-27)",
+    "_vocabulary": "_conditionSchema — 스케줄 조건이 쓰는 요일 · 계절 · 날씨 이름 표(ScheduleConditionSchema) 칸 — 형식 이름대로(2026-11-27)",
+    "getVocabulary": "getConditionSchema — ScheduleCatalog 의 ScheduleConditionSchema 읽기(2026-11-27)",
+    "ShorthandCompilesToSharedVocabulary": "ShorthandCompilesToSharedConditions — 테스트 이름 — 어휘 대신 공통 조건 · 동작(2026-11-27)",
+    "LeavesUseSharedVocabulary": "LeavesUseSharedConditions — 테스트 이름 — 어휘 대신 공통 조건 · 동작(2026-11-27)"
   }
 }
