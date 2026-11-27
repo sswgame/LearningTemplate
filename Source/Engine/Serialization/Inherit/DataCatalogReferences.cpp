@@ -11,6 +11,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -516,7 +517,7 @@ namespace sw
         return false;
     }
 
-    bool DataCatalogReferenceRules::validateDocument( const XMLNode& root, string_view sourceName ) const
+    bool DataCatalogReferenceRules::validateDocument( const XMLNode& root, ValidationContext& issues ) const
     {
         using Internal             = DataCatalogReferencesInternal;
         const string_view rootName = root.getName();
@@ -527,7 +528,7 @@ namespace sw
                 continue;
             if ( rule._bUnique )
             {
-                bValid = validateUnique( root, rule, sourceName ) && bValid;
+                bValid = validateUnique( root, rule, issues ) && bValid;
                 continue;
             }
             // 가리킬 수 있는 id — 정렬해 두고 이진 검색한다(항목 수십 · 수백). 항목 안 참조(`inEntry`)는 항목마다 다시 모은다.
@@ -544,7 +545,7 @@ namespace sw
                 const expected<AssetReferenceTarget> target = AssetRegistry::readReferenceText( targetFile );
                 if ( target.has_value() == false || targetDoc.loadAsset( AssetID{ target->_path } ) == false || targetDoc.getRoot().isValid() == false )
                 {
-                    SW_LOG_ERROR_ID( "XMLCatalog.ReferenceFileUnreadable", "%#: %#=\"%#\" could not be read - <%#> references cannot be checked and the catalog does not load", sourceName,
+                    issues.addError( "XMLCatalog.ReferenceFileUnreadable", "%#=\"%#\" could not be read - <%#> references cannot be checked and the catalog does not load",
                                      rule._fileAttribute.c_str(), targetFile, rule._target.c_str() );
                     bValid = false;
                     continue;
@@ -571,7 +572,7 @@ namespace sw
                         {
                             if ( bFound == false )
                                 return; // 지운 id 다 — 그래야 한다
-                            SW_LOG_ERROR_ID( "XMLCatalog.RemovedIDStillPresent", "%#: <%#> '%#' %#=\"%#\" must name a removed <%#>, but this catalog still has it - the catalog does not load", sourceName,
+                            issues.addError( "XMLCatalog.RemovedIDStillPresent", "<%#> '%#' %#=\"%#\" must name a removed <%#>, but this catalog still has it - the catalog does not load",
                                              owner.getName(), ownerName, rule._attribute.c_str(), id, rule._target.c_str() );
                             bValid = false;
                             return;
@@ -580,11 +581,11 @@ namespace sw
                             return;
                         if ( rule._bOptional )
                         {
-                            SW_LOG_WARNING_ID( "XMLCatalog.UnknownOptionalReference", "%#: <%#> '%#' %#=\"%#\" names no <%#> in this file - the optional link is left out", sourceName,
-                                               owner.getName(), ownerName, rule._attribute.c_str(), id, rule._target.c_str() );
+                            issues.addWarning( "XMLCatalog.UnknownOptionalReference", "<%#> '%#' %#=\"%#\" names no <%#> in this file - the optional link is left out", owner.getName(),
+                                               ownerName, rule._attribute.c_str(), id, rule._target.c_str() );
                             return;
                         }
-                        SW_LOG_ERROR_ID( "XMLCatalog.UnknownReference", "%#: <%#> '%#' %#=\"%#\" names an unknown <%#>%#%# - the catalog does not load", sourceName, owner.getName(), ownerName,
+                        issues.addError( "XMLCatalog.UnknownReference", "<%#> '%#' %#=\"%#\" names an unknown <%#>%#%# - the catalog does not load", owner.getName(), ownerName,
                                          rule._attribute.c_str(), id, rule._target.c_str(), targetFile.empty() ? "" : " in ", targetFile );
                         bValid = false;
                     } );
@@ -598,7 +599,7 @@ namespace sw
         return bValid;
     }
 
-    bool DataCatalogReferenceRules::validateUnique( const XMLNode& root, const DataCatalogReferenceRule& rule, string_view sourceName )
+    bool DataCatalogReferenceRules::validateUnique( const XMLNode& root, const DataCatalogReferenceRule& rule, ValidationContext& issues )
     {
         unordered_set<string_view> uniqueSeen; // 줄마다 본 값 목록을 훑지 않는다(카탈로그 줄 수의 제곱). 값은 문서가 든 글이다
         bool                       bValid       = true;
@@ -609,7 +610,7 @@ namespace sw
                 return; // 빈 값은 그 원소의 읽기가 오류로 알린다
             if ( uniqueSeen.insert( value ).second == false )
             {
-                SW_LOG_ERROR_ID( "XMLCatalog.DuplicateID", "%#: <%#> %#=\"%#\" is written twice in one file - the catalog does not load", sourceName, owner.getName(), rule._attribute.c_str(), value );
+                issues.addError( "XMLCatalog.DuplicateID", "<%#> %#=\"%#\" is written twice in one file - the catalog does not load", owner.getName(), rule._attribute.c_str(), value );
                 bValid = false;
             }
         };
@@ -623,10 +624,18 @@ namespace sw
         return bValid;
     }
 
-    bool DataCatalogReferenceRules::validateWithTable( const XMLNode& root, string_view sourceName )
+    bool DataCatalogReferenceRules::validateDocumentAndReport( const XMLNode& root, string_view sourceName ) const
+    {
+        ValidationContext issues( sourceName );
+        const bool        bValid = validateDocument( root, issues );
+        (void)issues.report();
+        return bValid;
+    }
+
+    bool DataCatalogReferenceRules::validateWithTable( const XMLNode& root, ValidationContext& issues )
     {
         DataCatalogReferenceRules rules;
-        return rules.loadFromAsset() && rules.validateDocument( root, sourceName );
+        return rules.loadFromAsset() && rules.validateDocument( root, issues );
     }
 
     // ------------------------------------------------------------------------------

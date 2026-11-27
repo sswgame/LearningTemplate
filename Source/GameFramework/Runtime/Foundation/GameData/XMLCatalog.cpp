@@ -58,9 +58,9 @@ namespace sw
         // 쿠킹 표 오류는 읽기를 막지 않는다 — 루트 읽기의 결과와 함께 낸다.
         if ( rules.isCookedRoot( pRootName ) == false )
             context.addError( "XMLCatalog.RootNotCooked", "catalog root <%#> has no <Cooked> row in '%#' - packs would ship it as text", pRootName, DataCatalogReferenceRules::kTableAssetID );
-        const bool bRead = pReadRoot( pCatalog, XMLCatalogRoot{ root }, context );
+        const bool bRead       = pReadRoot( pCatalog, XMLCatalogRoot{ root }, context );
+        const bool bReferenced = rules.validateDocument( root, context ); // 쿠커와 같은 표다
         (void)context.report();
-        const bool bReferenced = rules.validateDocument( root, context.getSourceLabel() ); // 참조 규칙은 따로 알린다(쿠커와 같은 표)
         return bRead && bReferenced;
     }
 
@@ -68,7 +68,7 @@ namespace sw
     {
         // 둘 다 돈다 — 형식 오류와 참조 오류를 한 번에 모두 알린다. 참조 규칙은 쿠커와 같은 데이터 표다(`DataCatalogReferenceRules`).
         const bool bRead       = pReadRoot( pCatalog, XMLCatalogRoot{ root }, context );
-        const bool bReferenced = DataCatalogReferenceRules::validateWithTable( root, context.getSourceLabel() );
+        const bool bReferenced = DataCatalogReferenceRules::validateWithTable( root, context );
         return bRead && bReferenced;
     }
 

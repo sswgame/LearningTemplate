@@ -42,7 +42,7 @@ namespace
     {
         XMLDocument doc;
         SW_EXPECT_TRUE( doc.parse( xmlText, "test" ) );
-        return rules.validateDocument( doc.getRoot(), "test" );
+        return rules.validateDocumentAndReport( doc.getRoot(), "test" );
     }
 
     constexpr const utf8* kKeyTable = R"(<DataCatalogReferenceTable>
