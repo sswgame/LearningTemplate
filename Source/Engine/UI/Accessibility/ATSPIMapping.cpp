@@ -2,6 +2,8 @@
 
 #include "Engine/UI/Accessibility/ATSPIMapping.h"
 
+#include "Core/Container/EnumArray.h"
+
 namespace sw
 {
     namespace
@@ -28,68 +30,40 @@ namespace sw
         }
     } // namespace
 
+    namespace
+    {
+        /** @brief 역할 하나의 AT-SPI 값입니다. */
+        struct ATSPIRoleRow
+        {
+            uint32      _role;       ///< `AtspiRole` 번호(atspi-constants.h)
+            const utf8* _pName;      ///< `GetRoleName` 이 내는 글
+            uint32      _interfaces; ///< Component 말고 더 노출하는 인터페이스(`ATSPIInterface` 비트)
+        };
+
+        constexpr auto kArrRoleRow = makeKeyedEnumTable<AccessibleRole, ATSPIRoleRow>( {
+            {       AccessibleRole::None,                            { 0, "invalid", 0 }}, // ATSPI_ROLE_INVALID
+            {      AccessibleRole::Group,                             { 39, "panel", 0 }}, // PANEL
+            {       AccessibleRole::Text,                             { 29, "label", 0 }}, // LABEL
+            {      AccessibleRole::Image,                             { 27, "image", 0 }}, // IMAGE
+            {     AccessibleRole::Button, { 43, "push button", ATSPIInterface::kAction }}, // PUSH_BUTTON
+            {   AccessibleRole::CheckBox,    { 7, "check box", ATSPIInterface::kAction }}, // CHECK_BOX
+            {     AccessibleRole::Slider,       { 51, "slider", ATSPIInterface::kValue }}, // SLIDER
+            {AccessibleRole::ProgressBar, { 42, "progress bar", ATSPIInterface::kValue }}, // PROGRESS_BAR
+            {   AccessibleRole::ComboBox,   { 11, "combo box", ATSPIInterface::kAction }}, // COMBO_BOX
+            { AccessibleRole::SpinButton, { 52, "spin button", ATSPIInterface::kAction }}, // SPIN_BUTTON
+            {  AccessibleRole::TextInput,                              { 61, "text", 0 }}, // TEXT
+            {       AccessibleRole::List,                              { 31, "list", 0 }}, // LIST
+        } );
+    } // namespace
+
     uint32 ATSPIMapping::getRole( AccessibleRole role )
     {
-        switch ( role )
-        {
-            case AccessibleRole::None:
-                return 0; // ATSPI_ROLE_INVALID
-            case AccessibleRole::Group:
-                return 39; // PANEL
-            case AccessibleRole::Text:
-                return 29; // LABEL
-            case AccessibleRole::Image:
-                return 27; // IMAGE
-            case AccessibleRole::Button:
-                return 43; // PUSH_BUTTON
-            case AccessibleRole::CheckBox:
-                return 7; // CHECK_BOX
-            case AccessibleRole::Slider:
-                return 51; // SLIDER
-            case AccessibleRole::ProgressBar:
-                return 42; // PROGRESS_BAR
-            case AccessibleRole::ComboBox:
-                return 11; // COMBO_BOX
-            case AccessibleRole::SpinButton:
-                return 52; // SPIN_BUTTON
-            case AccessibleRole::TextInput:
-                return 61; // TEXT
-            case AccessibleRole::List:
-                return 31; // LIST
-        }
-        return 0;
+        return kArrRoleRow[role]._role;
     }
 
     const utf8* ATSPIMapping::getRoleName( AccessibleRole role )
     {
-        switch ( role )
-        {
-            case AccessibleRole::None:
-                return "invalid";
-            case AccessibleRole::Group:
-                return "panel";
-            case AccessibleRole::Text:
-                return "label";
-            case AccessibleRole::Image:
-                return "image";
-            case AccessibleRole::Button:
-                return "push button";
-            case AccessibleRole::CheckBox:
-                return "check box";
-            case AccessibleRole::Slider:
-                return "slider";
-            case AccessibleRole::ProgressBar:
-                return "progress bar";
-            case AccessibleRole::ComboBox:
-                return "combo box";
-            case AccessibleRole::SpinButton:
-                return "spin button";
-            case AccessibleRole::TextInput:
-                return "text";
-            case AccessibleRole::List:
-                return "list";
-        }
-        return "invalid";
+        return kArrRoleRow[role]._pName;
     }
 
     ATSPIStateSet ATSPIMapping::makeStateSet( AccessibleRole role, uint32 states )
@@ -121,28 +95,6 @@ namespace sw
 
     uint32 ATSPIMapping::getInterfaces( AccessibleRole role )
     {
-        uint32 interfaces = ATSPIInterface::kComponent;
-        switch ( role )
-        {
-            case AccessibleRole::Button:
-            case AccessibleRole::CheckBox:
-            case AccessibleRole::ComboBox:
-            case AccessibleRole::SpinButton:
-            {
-                interfaces |= ATSPIInterface::kAction;
-                break;
-            }
-            case AccessibleRole::Slider:
-            case AccessibleRole::ProgressBar:
-            {
-                interfaces |= ATSPIInterface::kValue;
-                break;
-            }
-            default:
-            {
-                break;
-            }
-        }
-        return interfaces;
+        return ATSPIInterface::kComponent | kArrRoleRow[role]._interfaces;
     }
 } // namespace sw

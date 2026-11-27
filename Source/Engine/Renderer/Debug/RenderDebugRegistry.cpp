@@ -36,6 +36,7 @@ namespace sw
                     case ShaderBindingKind::Sampler:
                         return "s";
                     case ShaderBindingKind::Unknown:
+                    case ShaderBindingKind::Count:
                         break;
                 }
                 return "?";

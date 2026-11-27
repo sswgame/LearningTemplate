@@ -563,7 +563,7 @@
     "Source/Engine/Text/TextTypes.h": {"integer": 7},
     "Source/Engine/TileMap/TileMapXML.cpp": {"integer": 9},
     "Source/Engine/TileMap/TileSetAsset.cpp": {"integer": 2},
-    "Source/Engine/UI/Accessibility/ATSPIMapping.cpp": {"integer": 12},
+    "Source/Engine/UI/Accessibility/ATSPIMapping.cpp": {"integer": 2},
     "Source/Engine/UI/Binding/UIBindingConverterRegistry.cpp": {"integer": 1},
     "Source/Engine/UI/Layout/ScrollPanel.cpp": {"float": 2},
     "Source/Engine/UI/Menu/OptionsMenuScreen.cpp": {"float": 1},
