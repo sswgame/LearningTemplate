@@ -19,7 +19,7 @@ namespace sw
         /** @brief 새 기록 스트림입니다(프레임 시작 · 리스트 시작) — 건 것이 없다. GL 상태는 하나라 앞 스트림이 남긴 것은 다음 드로우 · 디스패치가 뗍니다. */
         void beginRecording();
 
-        void blitTextureNative( RHITextureHandle src, RHITextureHandle dst ) override;
+        void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
         /** @brief OpenGL 은 리소스 상태를 추적하지 않습니다. 의도적으로 아무것도 하지 않습니다. */
         void prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { (void)texture; }

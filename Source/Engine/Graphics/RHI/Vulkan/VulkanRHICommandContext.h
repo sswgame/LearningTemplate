@@ -33,7 +33,7 @@ namespace sw
         void setBreadcrumbSlotBase( uint32 slotBase ) { _breadcrumbSlotBase = slotBase; }
         ~VulkanRHICommandContext() override = default;
 
-        void blitTextureNative( RHITextureHandle src, RHITextureHandle dst ) override;
+        void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
         void prepareTextureForRenderTargetNative( RHITextureHandle texture ) override;
         void prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override;

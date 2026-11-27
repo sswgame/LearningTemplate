@@ -28,7 +28,7 @@ namespace sw
         D3D11RHICommandContext( D3D11RHIDevice* pDevice, ID3D11DeviceContext* pContext, D3D11RecordingState* pState );
         ~D3D11RHICommandContext() override = default;
 
-        void blitTextureNative( RHITextureHandle src, RHITextureHandle dst ) override;
+        void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
         /**
          * @brief D3D11 에 상태 전이는 없지만 바인딩 해저드는 있습니다. 이 텍스처가 바인딩된 PS SRV 슬롯을 해제합니다.

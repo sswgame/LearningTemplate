@@ -965,9 +965,7 @@ namespace sw
             D3D12_GPU_VIRTUAL_ADDRESS              _address{ 0 };
             const volatile uint32*                 _pMapped{ nullptr };
         };
-        BreadcrumbTrack _arrBreadcrumb[kBreadcrumbQueueCount];
-        /// @brief blitTexture 포맷이나 크기 불일치 경고를 한 번만 남기기 위한 래치입니다. 병렬 기록 워커가 함께 쓰므로 atomic 입니다.
-        atomic<uint8>                     _bBlitMismatchLogged;
+        BreadcrumbTrack                   _arrBreadcrumb[kBreadcrumbQueueCount];
         uint8 _bOnlineHeapExhaustedLogged SW_GUARDED_BY( _onlineBlockMutex ); ///< 온라인 힙이 바닥났다는 경고를 한 번만 남기기 위한 래치입니다.
         /// @brief 엔진이 켜기 전에는 힙도 만들지 않습니다. 계측에는 비용이 듭니다. `setTimestampEnabled` 는 어느 스레드에서나 부를 수 있어 atomic 입니다.
         atomic<uint8>  _bTimestampEnabled;

@@ -354,7 +354,7 @@ namespace sw::test
         void   prepareTextureForShaderReadNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
         void   prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
         void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
-        void   blitTextureNative( RHITextureHandle, RHITextureHandle ) override { ++_blitNativeCount; }
+        void   blitTextureNative( const RHICheckedTextureBlit& ) override { ++_blitNativeCount; }
         void   transitionBufferNative( RHIBufferHandle, RHIBufferState ) override {}
         void   copyBufferToReadbackNative( RHIBufferHandle, RHIBufferHandle, uint32 ) override {}
         uint64 findBufferBytes( RHIBufferHandle ) const override { return _bufferBytes; }

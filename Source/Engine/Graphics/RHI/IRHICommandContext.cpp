@@ -10,6 +10,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHITransition.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
@@ -436,10 +437,26 @@ namespace sw
     {
         if ( isTextureHandleValid( src, "blitTexture(src)" ) == false || isTextureHandleValid( dst, "blitTexture(dst)" ) == false )
             return;
+        // 허용 조합은 여기 한 곳이 정한다(RHICheckedTextureBlit). 백버퍼는 장치가 채택한 형식 · 논리 크기이고, 미리 돌린 서피스(Android)의 이미지는 논리 크기와 달라 받지 않는다.
+        IRHIDevice&                device   = getContextDevice();
+        const IRHIResourceFactory* pFactory = device.getResourceFactory();
+        const bool                 bBackOk  = device.getSurfaceTransform() == RHISurfaceTransform::Identity;
+        const RHITextureInfo       backInfo = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), device.getBackBufferWidth(), device.getBackBufferHeight() );
+        RHITextureInfo             srcInfo{};
+        RHITextureInfo             dstInfo{};
+        const auto                 describe = [&]( RHITextureHandle texture, RHITextureInfo& outInfo ) -> const RHITextureInfo*
+        {
+            if ( texture == kRHIBackBufferTexture )
+                return bBackOk ? &backInfo : nullptr;
+            return pFactory != nullptr && pFactory->describeTexture( texture, outInfo ) ? &outInfo : nullptr;
+        };
+        const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, srcInfo ), dst, describe( dst, dstInfo ), "blitTexture" );
+        if ( blit.isEmpty() )
+            return;
         endRenderPassBefore( "blitTexture" );
         recordTextureUse( src );
         recordTextureUse( dst );
-        blitTextureNative( src, dst );
+        blitTextureNative( blit );
     }
 
     void IRHICommandContext::recordBufferUse( RHIBufferHandle buffer )

@@ -85,7 +85,7 @@ namespace sw
         void   prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
         void   prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { (void)texture; }
         void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { (void)texture; }
-        void   blitTextureNative( RHITextureHandle src, RHITextureHandle dst ) override;
+        void   blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void   transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
         void   copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes ) override;
         uint64 findBufferBytes( RHIBufferHandle buffer ) const override;

@@ -8,6 +8,7 @@
 #include "Engine/Graphics/RHI/GL/OpenGLRHIDevice.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -237,62 +238,35 @@ namespace sw
     {
     }
 
-    void OpenGLRHICommandContext::blitTextureNative( RHITextureHandle src, RHITextureHandle dst )
+    void OpenGLRHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE || ( src == kRHIBackBufferTexture && dst == kRHIBackBufferTexture ) )
+        if ( _pDevice->_bInitialized == SW_FALSE )
             return;
-
-        // 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다 — 앞 패스가 다른 창을 걸어 두었으면 메인 창으로 돌아온 뒤 옮긴다.
-        const bool bUsesBackBuffer = src == kRHIBackBufferTexture || dst == kRHIBackBufferTexture;
-        if ( bUsesBackBuffer && _pDevice->useSwapChain( nullptr ) == nullptr )
+        const bool bSrcBack = blit.getSource() == kRHIBackBufferTexture;
+        const bool bDstBack = blit.getDestination() == kRHIBackBufferTexture;
+        // 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다. 앞 패스가 다른 창을 걸어 두었으면 메인 창으로 돌아온 뒤 옮긴다.
+        if ( ( bSrcBack || bDstBack ) && _pDevice->useSwapChain( nullptr ) == nullptr )
             return;
-        const ScopedScissorTestOff scissorOff{ _pDevice->_recordingState };
-        if ( src == kRHIBackBufferTexture )
+        // 공용 입구가 둘 다 컬러 렌더 타깃임을 봤으므로 텍스처마다 복사용 FBO 가 있다(createTexture2DNative).
+        const auto findFbo = [this]( RHITextureHandle texture ) -> GLuint
         {
-            // 창(기본 프레임버퍼) → 텍스처. 창의 0 행은 아래라 원본 y 를 뒤집어 읽는다 — 결과 텍스처의 0 행이 화면 위(D3D 와 같은 뜻)다.
-            const OpenGLRHIDevice::OpenGLTextureRecord* pDstRecord                = _pDevice->resolveTexture( dst );
-            const bool                                  bInvalidDestinationTarget = pDstRecord == nullptr || pDstRecord->_fbo == 0 || pDstRecord->_bDepthStencil != SW_FALSE;
-            if ( bInvalidDestinationTarget )
-                return;
-            const GLint backWidth  = static_cast<GLint>( _pDevice->_width );
-            const GLint backHeight = static_cast<GLint>( _pDevice->_height );
-            glBindFramebuffer( GL_READ_FRAMEBUFFER, 0 );
-            glBindFramebuffer( GL_DRAW_FRAMEBUFFER, pDstRecord->_fbo );
-            glBlitFramebuffer( 0, backHeight, backWidth, 0, 0, 0, static_cast<GLint>( pDstRecord->_width ), static_cast<GLint>( pDstRecord->_height ),
-                               GL_COLOR_BUFFER_BIT, GL_NEAREST );
-            glBindFramebuffer( GL_FRAMEBUFFER, 0 );
-            return;
-        }
-
-        const OpenGLRHIDevice::OpenGLTextureRecord* pSrcRecord            = _pDevice->resolveTexture( src );
-        const bool                                  bInvalidSourceTexture = pSrcRecord == nullptr || pSrcRecord->_fbo == 0 || pSrcRecord->_bDepthStencil != SW_FALSE;
-        if ( bInvalidSourceTexture )
+            const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = _pDevice->resolveTexture( texture );
+            return pRecord != nullptr ? pRecord->_fbo : 0;
+        };
+        const GLuint srcFbo = bSrcBack ? 0 : findFbo( blit.getSource() );
+        const GLuint dstFbo = bDstBack ? 0 : findFbo( blit.getDestination() );
+        if ( ( bSrcBack == false && srcFbo == 0 ) || ( bDstBack == false && dstFbo == 0 ) )
             return;
 
-        GLuint dstFbo{ 0 };
-        uint32 dstW = _pDevice->_width;
-        uint32 dstH = _pDevice->_height;
-        if ( dst != kRHIBackBufferTexture )
-        {
-            const OpenGLRHIDevice::OpenGLTextureRecord* pDstRecord                = _pDevice->resolveTexture( dst );
-            const bool                                  bInvalidDestinationRecord = pDstRecord == nullptr || pDstRecord->_fbo == 0 || pDstRecord->_bDepthStencil != SW_FALSE;
-            if ( bInvalidDestinationRecord )
-                return;
-            dstFbo = pDstRecord->_fbo;
-            dstW   = pDstRecord->_width;
-            dstH   = pDstRecord->_height;
-        }
-
-        // 행 순서: FBO 는 UPPER_LEFT 로 그려 0 행이 화면 위다(beginRenderPass). 창(기본 프레임버퍼)은 0 행이 아래라,
-        // 창으로 옮길 때는 대상 y 를 뒤집어야 화면에 바로 선다. 텍스처끼리는 행 순서가 같아 그대로 옮긴다.
+        // 행 순서: FBO 는 UPPER_LEFT 로 그려 0 행이 화면 위다(beginRenderPass). 창(기본 프레임버퍼)은 0 행이 아래라 창 쪽의 y 를 뒤집는다 — 결과 텍스처의 0 행은 늘 화면 위다.
         // 창 쪽 반전은 오프스크린을 읽는 스크린샷으로는 보이지 않는다 — RenderPassGPUTest.PresentedBackBufferMatchesTheCapture 가 창을 읽어 본다.
-        const GLint dstY0 = dstFbo == 0 ? static_cast<GLint>( dstH ) : 0;
-        const GLint dstY1 = dstFbo == 0 ? 0 : static_cast<GLint>( dstH );
-        glBindFramebuffer( GL_READ_FRAMEBUFFER, pSrcRecord->_fbo );
+        // 크기가 같아 필터는 결과를 바꾸지 않는다. NEAREST 는 정수 형식도 받는다(GL_LINEAR 는 정수 읽기 버퍼에서 GL_INVALID_OPERATION).
+        const GLint                width  = static_cast<GLint>( blit.getWidth() );
+        const GLint                height = static_cast<GLint>( blit.getHeight() );
+        const ScopedScissorTestOff scissorOff{ _pDevice->_recordingState };
+        glBindFramebuffer( GL_READ_FRAMEBUFFER, srcFbo );
         glBindFramebuffer( GL_DRAW_FRAMEBUFFER, dstFbo );
-        glBlitFramebuffer( 0, 0, static_cast<GLint>( pSrcRecord->_width ), static_cast<GLint>( pSrcRecord->_height ),
-                           0, dstY0, static_cast<GLint>( dstW ), dstY1,
-                           GL_COLOR_BUFFER_BIT, GL_LINEAR );
+        glBlitFramebuffer( 0, bSrcBack ? height : 0, width, bSrcBack ? 0 : height, 0, bDstBack ? height : 0, width, bDstBack ? 0 : height, GL_COLOR_BUFFER_BIT, GL_NEAREST );
         glBindFramebuffer( GL_FRAMEBUFFER, 0 );
     }
 

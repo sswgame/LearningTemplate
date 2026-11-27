@@ -11,6 +11,7 @@ namespace sw
 {
     class IRHIDevice;
     class RHICheckedBufferWrite;
+    class RHICheckedTextureBlit;
 
     /** @brief 렌더 패스를 시작하려고 한 결과입니다(`IRHICommandContext::beginRenderPassNative`). */
     enum class RHIRenderPassBeginResult : uint8
@@ -141,7 +142,8 @@ namespace sw
         virtual void prepareTextureForUnorderedAccessNative( RHITextureHandle texture )                                                                                         = 0;
         /** @brief 여러 텍스처 전이를 냅니다. 기본은 텍스처마다 `prepareTextureFor*Native` 다 — 네이티브 배리어를 묶을 수 있는 백엔드(DX12 · Vulkan)가 덮어 한 번에 낸다. */
         virtual void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count );
-        virtual void blitTextureNative( RHITextureHandle src, RHITextureHandle dst )           = 0;
+        /** @brief 허용 조합을 지난 블릿입니다(같은 형식 · 같은 크기의 컬러 렌더 타깃 Texture2D 둘, 밉 0 · 면 0). 렌더 패스는 닫혀 있다. 백엔드는 모양을 다시 보지 않는다. */
+        virtual void blitTextureNative( const RHICheckedTextureBlit& blit )                    = 0;
         virtual void transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) = 0;
         /** @brief 여러 전이를 냅니다. 기본은 버퍼마다 `transitionBufferNative` 다 — 네이티브 배리어를 묶을 수 있는 백엔드(DX12 · Vulkan)가 덮어 한 번에 낸다. */
         virtual void transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count );

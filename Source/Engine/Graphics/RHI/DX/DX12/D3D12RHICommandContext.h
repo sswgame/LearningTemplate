@@ -48,7 +48,7 @@ namespace sw
          */
         ID3D12GraphicsCommandList* commandListForRecord();
 
-        void blitTextureNative( RHITextureHandle src, RHITextureHandle dst ) override;
+        void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
         void prepareTextureForRenderTargetNative( RHITextureHandle texture ) override;
         /** @brief 앨리어싱 배리어(앞 리소스를 특정하지 않는다)를 기록합니다 — 힙에 겹쳐 놓은 텍스처의 프레임 첫 쓰기 앞. */

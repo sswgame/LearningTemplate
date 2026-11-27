@@ -8,6 +8,7 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIIndirectCommand.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 
@@ -542,44 +543,31 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 패스 밖의 일
     // ------------------------------------------------------------------------------
-    void WebGPURHICommandContext::blitTextureNative( RHITextureHandle src, RHITextureHandle dst )
+    void WebGPURHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
         endComputePass();
         const WGPUCommandEncoder encoder = getEncoder();
-        if ( encoder == nullptr || ( src == kRHIBackBufferTexture && dst == kRHIBackBufferTexture ) )
+        if ( encoder == nullptr )
             return;
-        // `kRHIBackBufferTexture` 는 백버퍼다. 표면 텍스처는 CopySrc | CopyDst 로 구성한다(`WebGPURHISwapChain::configure`). 모양(형식 · 크기)이 같아야 한다 — 다르면 검증 오류로 드러난다.
-        const auto resolve = [this]( RHITextureHandle handle, uint32& outWidth, uint32& outHeight ) -> WGPUTexture
+        // `kRHIBackBufferTexture` 는 백버퍼다. 표면 텍스처는 CopySrc | CopyDst 로 구성한다(`WebGPURHISwapChain::configure`).
+        const auto resolve = [this]( RHITextureHandle handle ) -> WGPUTexture
         {
             if ( handle == kRHIBackBufferTexture )
-            {
-                outWidth  = _pDevice->_swapChain.getWidth();
-                outHeight = _pDevice->_swapChain.getHeight();
                 return _pDevice->_swapChain.getCurrentTexture();
-            }
-            const WebGPUTextureRecord* pRecord = _pDevice->findTexture( handle );
-            if ( pRecord == nullptr )
-                return nullptr;
-            outWidth  = pRecord->_desc._width;
-            outHeight = pRecord->_desc._height;
-            return pRecord->_texture;
+            const WebGPUTextureRecord* const pRecord = _pDevice->findTexture( handle );
+            return pRecord != nullptr ? pRecord->_texture : nullptr;
         };
-        uint32            width      = 0;
-        uint32            height     = 0;
-        uint32            dstWidth   = 0;
-        uint32            dstHeight  = 0;
-        const WGPUTexture srcTexture = resolve( src, width, height );
-        const WGPUTexture dstTexture = resolve( dst, dstWidth, dstHeight );
+        const WGPUTexture srcTexture = resolve( blit.getSource() );
+        const WGPUTexture dstTexture = resolve( blit.getDestination() );
         if ( srcTexture == nullptr || dstTexture == nullptr )
             return;
-        WebGPUTextureRecord* const pDstRecord = dst != kRHIBackBufferTexture ? _pDevice->findTexture( dst ) : nullptr;
-        if ( pDstRecord != nullptr )
-            ++pDstRecord->_depthWriteCount; // 깊이로 복사하면 그 R32 사본이 낡는다
+        // 형식 · 크기가 같은 밉 0 · 면 0 전체다(공용 입구가 맞췄다). 겹치는 부분만 자르지 않는다.
+        // https://www.w3.org/TR/webgpu/#dom-gpucommandencoder-copytexturetotexture
         WGPUTexelCopyTextureInfo source{};
         source.texture = srcTexture;
         WGPUTexelCopyTextureInfo target{};
         target.texture = dstTexture;
-        const WGPUExtent3D extent{ MathUtil::min( width, dstWidth ), MathUtil::min( height, dstHeight ), 1 };
+        const WGPUExtent3D extent{ blit.getWidth(), blit.getHeight(), 1 };
         wgpuCommandEncoderCopyTextureToTexture( encoder, &source, &target, &extent );
     }
 

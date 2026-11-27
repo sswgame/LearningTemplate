@@ -10,6 +10,7 @@
 #include "Engine/Graphics/RHI/DX/DXGIFormat.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -461,108 +462,52 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 같은 포맷 복사와 셰이더 블릿의 상태 전이 순서가 곧 의미라 나누지 않는다.
-    void D3D12RHICommandContext::blitTextureNative( RHITextureHandle src, RHITextureHandle dst )
+    void D3D12RHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
-        if ( _pCmdList == nullptr || ( src == kRHIBackBufferTexture && dst == kRHIBackBufferTexture ) )
+        if ( _pCmdList == nullptr )
+            return;
+        const RHITextureHandle src      = blit.getSource();
+        const RHITextureHandle dst      = blit.getDestination();
+        const bool             bSrcBack = src == kRHIBackBufferTexture;
+        const bool             bDstBack = dst == kRHIBackBufferTexture;
+        ID3D12Resource* const  pSrc     = bSrcBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( src );
+        ID3D12Resource* const  pDst     = bDstBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( dst );
+        if ( pSrc == nullptr || pDst == nullptr )
             return;
 
-        if ( src == kRHIBackBufferTexture )
-        {
-            // 백버퍼 → 텍스처(창에 나갈 그림을 읽는다). 스왑체인 상태는 스왑체인 객체만 바꾼다.
-            ID3D12Resource* pBack = _pDevice->_swapChain.getCurrentBackBuffer();
-            ID3D12Resource* pDst  = _pDevice->resolveTexture( dst );
-            if ( pBack == nullptr || pDst == nullptr )
-                return;
-            const D3D12_RESOURCE_DESC backDesc   = pBack->GetDesc();
-            const D3D12_RESOURCE_DESC dstDesc    = pDst->GetDesc();
-            const bool                bSameShape = backDesc.Format == dstDesc.Format && backDesc.Width == dstDesc.Width && backDesc.Height == dstDesc.Height;
-            if ( bSameShape == false )
-            {
-                SW_LOG_ERROR_ID( "D3D12RHICommandContext.BlitTextureBackbufferTargetMust", "blitTexture(backbuffer): the target must match the back buffer (fmt %# %#x%# vs %# %#x%#)", static_cast<uint32>( backDesc.Format ),
-                                 static_cast<uint32>( backDesc.Width ), backDesc.Height, static_cast<uint32>( dstDesc.Format ), static_cast<uint32>( dstDesc.Width ),
-                                 dstDesc.Height );
-                return;
-            }
-            _pDevice->reportBarrierDuringRecording( "blitTexture(backbuffer)" );
-            const D3D12_RESOURCE_STATES backStateBefore = _pDevice->_swapChain.getState();
+        // 스왑체인 백버퍼의 상태는 스왑체인 객체만 바꾼다. 오프스크린은 추적 상태가 서브리소스마다 옮긴다(R-10).
+        _pDevice->reportBarrierDuringRecording( "blitTexture" );
+        const D3D12_RESOURCE_STATES backStateBefore = _pDevice->_swapChain.getState();
+        if ( bSrcBack )
             _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_COPY_SOURCE );
+        else
+            transitionTexture( src, D3D12_RESOURCE_STATE_COPY_SOURCE );
+        if ( bDstBack )
+            _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_COPY_DEST );
+        else
             transitionTexture( dst, D3D12_RESOURCE_STATE_COPY_DEST );
-            commandListForRecord()->CopyResource( pDst, pBack );
+
+        // 밉 0 · 면 0 만 옮긴다(형식 · 크기는 공용 입구가 맞췄다). CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
+        // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion
+        D3D12_TEXTURE_COPY_LOCATION srcLocation{};
+        srcLocation.pResource        = pSrc;
+        srcLocation.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        srcLocation.SubresourceIndex = 0;
+        D3D12_TEXTURE_COPY_LOCATION dstLocation{};
+        dstLocation.pResource        = pDst;
+        dstLocation.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        dstLocation.SubresourceIndex = 0;
+        commandListForRecord()->CopyTextureRegion( &dstLocation, 0, 0, 0, &srcLocation, nullptr );
+
+        // 계약: 원본은 셰이더 읽기(백버퍼는 앞 상태), 대상은 렌더 타깃(백버퍼는 PRESENT)으로 남는다(`IRHIPassCommandList::blitTexture`).
+        if ( bSrcBack )
             _pDevice->_swapChain.transitionTo( commandListForRecord(), backStateBefore );
-            return;
-        }
-
-        ID3D12Resource* pSrcResource = _pDevice->resolveTexture( src );
-        if ( pSrcResource == nullptr )
-            return;
-
-        D3D12RHIDevice::OffscreenTargetView srcView{};
-        if ( _pDevice->findOffscreenTargetView( src, 0, 0, srcView ) == false || srcView._bHasDSV != SW_FALSE )
-            return;
-
-        _pDevice->reportBarrierDuringRecording( "blitTexture(src)" );
-        transitionTexture( src, D3D12_RESOURCE_STATE_COPY_SOURCE );
-
-        ID3D12Resource*       pDstResource   = nullptr;
-        D3D12_RESOURCE_STATES dstStateBefore = D3D12_RESOURCE_STATE_COMMON;
-        D3D12_RESOURCE_STATES dstStateAfter  = D3D12_RESOURCE_STATE_RENDER_TARGET;
-
-        if ( dst == kRHIBackBufferTexture )
-        {
-            pDstResource = _pDevice->_swapChain.getCurrentBackBuffer();
-            if ( pDstResource == nullptr )
-                return;
-            dstStateBefore = _pDevice->_swapChain.getState();
-            dstStateAfter  = D3D12_RESOURCE_STATE_PRESENT;
-        }
         else
-        {
-            pDstResource = _pDevice->resolveTexture( dst );
-            if ( pDstResource == nullptr )
-                return;
-            D3D12RHIDevice::OffscreenTargetView dstView{};
-            if ( _pDevice->findOffscreenTargetView( dst, 0, 0, dstView ) == false || dstView._bHasDSV != SW_FALSE )
-                return;
-        }
-
-        // CopyResource 는 포맷과 크기가 완전히 같아야 한다. 검증 없이 발행하면 포맷이나 해상도가 다른 조합
-        // (예: R16G16B16A16_FLOAT 트랜지언트 → R8G8B8A8 백버퍼, 1280 → 320)이 정의되지 않은 동작이 된다.
-        // 검증 레이어는 오류를 내고 드라이버는 DXGI_ERROR_DRIVER_INTERNAL_ERROR 로 디바이스를 날린다.
-        {
-            const D3D12_RESOURCE_DESC srcDesc             = pSrcResource->GetDesc();
-            const D3D12_RESOURCE_DESC dstDesc             = pDstResource->GetDesc();
-            const bool                bBlitFormatMismatch = srcDesc.Format != dstDesc.Format || srcDesc.Width != dstDesc.Width ||
-                                             srcDesc.Height != dstDesc.Height || srcDesc.DepthOrArraySize != dstDesc.DepthOrArraySize ||
-                                             srcDesc.MipLevels != dstDesc.MipLevels;
-            if ( bBlitFormatMismatch )
-            {
-                // 병렬 기록 워커가 함께 오므로 확인과 표시를 한 번의 교환으로 한다.
-                if ( _pDevice->_bBlitMismatchLogged.exchange( SW_TRUE, std::memory_order_relaxed ) == SW_FALSE )
-                {
-                    SW_LOG_ERROR_ID( "D3D12RHICommandContext.BlitTextureCopyResourceNotPossible", "blitTexture: CopyResource not possible - src(fmt=%# %#x%#) dst(fmt=%# %#x%#). Skipping the copy.",
-                                     static_cast<uint32>( srcDesc.Format ), static_cast<uint32>( srcDesc.Width ), static_cast<uint32>( srcDesc.Height ),
-                                     static_cast<uint32>( dstDesc.Format ), static_cast<uint32>( dstDesc.Width ), static_cast<uint32>( dstDesc.Height ) );
-                }
-                return;
-            }
-        }
-
-        // 스왑체인 백버퍼(`dst == kRHIBackBufferTexture`)의 상태는 스왑체인 객체만 바꾼다. 오프스크린은 추적 상태가 서브리소스마다 옮긴다(R-10 — 예전엔 한 값을 읽고 덮어썼다).
-        if ( dst == kRHIBackBufferTexture )
-        {
-            if ( dstStateBefore != D3D12_RESOURCE_STATE_COPY_DEST )
-                _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_COPY_DEST );
-        }
+            transitionTexture( src, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE );
+        if ( bDstBack )
+            _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_PRESENT );
         else
-            transitionTexture( dst, D3D12_RESOURCE_STATE_COPY_DEST );
-
-        commandListForRecord()->CopyResource( pDstResource, pSrcResource );
-        transitionTexture( src, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE ); // 계약: 원본은 셰이더 읽기로 남는다(`IRHIPassCommandList::blitTexture`)
-
-        if ( dst == kRHIBackBufferTexture )
-            _pDevice->_swapChain.transitionTo( commandListForRecord(), dstStateAfter );
-        else
-            transitionTexture( dst, dstStateAfter );
+            transitionTexture( dst, D3D12_RESOURCE_STATE_RENDER_TARGET );
     }
 
     // 단일 전이도 묶음과 같은 길(원소 하나)을 지난다 — 상태 표 · 건너뛰기 규칙이 한 벌이다(버퍼의 `transitionBufferNative` 와 같다).

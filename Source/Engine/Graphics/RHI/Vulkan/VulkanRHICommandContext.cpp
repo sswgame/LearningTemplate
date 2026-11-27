@@ -8,6 +8,7 @@
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIIndirectCommand.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIResourceFactory.h"
@@ -119,99 +120,52 @@ namespace sw
         return _pDevice != nullptr ? _pDevice->currentCommandBuffer() : nullptr;
     }
 
-    void VulkanRHICommandContext::blitTextureNative( RHITextureHandle src, RHITextureHandle dst )
+    void VulkanRHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE || ( src == kRHIBackBufferTexture && dst == kRHIBackBufferTexture ) )
+        if ( cmd == VK_NULL_HANDLE )
+            return;
+        const bool                            bSrcBack  = blit.getSource() == kRHIBackBufferTexture;
+        const bool                            bDstBack  = blit.getDestination() == kRHIBackBufferTexture;
+        VulkanRHIDevice::VulkanTextureRecord* pSrc      = bSrcBack ? nullptr : _pDevice->resolveTexture( blit.getSource() );
+        VulkanRHIDevice::VulkanTextureRecord* pDst      = bDstBack ? nullptr : _pDevice->resolveTexture( blit.getDestination() );
+        const VkImage                         backImage = _pDevice->_swapChain.getCurrentImage();
+        const VkImage                         srcImage  = bSrcBack ? backImage : ( pSrc != nullptr ? pSrc->_image : VK_NULL_HANDLE );
+        const VkImage                         dstImage  = bDstBack ? backImage : ( pDst != nullptr ? pDst->_image : VK_NULL_HANDLE );
+        if ( srcImage == VK_NULL_HANDLE || dstImage == VK_NULL_HANDLE )
             return;
 
-        if ( src == kRHIBackBufferTexture )
-        {
-            // 백버퍼 → 텍스처. 스왑체인 이미지는 PRESENT_SRC 로 끝나 있다(Present 패스 · 캡처 블릿). 블릿이라 포맷(BGRA ↔ RGBA)을 바꿔 준다.
-            const VkImage                         backImage              = _pDevice->_swapChain.getCurrentImage();
-            VulkanRHIDevice::VulkanTextureRecord* pDstResolved           = _pDevice->resolveTexture( dst );
-            const bool                            bInvalidBackBufferBlit = backImage == VK_NULL_HANDLE || pDstResolved == nullptr || pDstResolved->_image == VK_NULL_HANDLE;
-            if ( bInvalidBackBufferBlit )
-                return;
+        // 스왑체인 이미지는 PRESENT_SRC 로 끝나 있다(Present 패스 · 캡처 블릿).
+        if ( bSrcBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
-            _pDevice->transitionTextureLayout( cmd, *pDstResolved, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
-            VkImageBlit backBlit{};
-            backBlit.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-            backBlit.srcSubresource.layerCount = 1;
-            backBlit.srcOffsets[1]             = { static_cast<int32>( _pDevice->_swapChain.getExtentWidth() ), static_cast<int32>( _pDevice->_swapChain.getExtentHeight() ), 1 };
-            backBlit.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-            backBlit.dstSubresource.layerCount = 1;
-            backBlit.dstOffsets[1]             = { static_cast<int32>( pDstResolved->_width ), static_cast<int32>( pDstResolved->_height ), 1 };
-            vkCmdBlitImage( cmd, backImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, pDstResolved->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &backBlit,
-                            VK_FILTER_NEAREST );
+        else
+            _pDevice->transitionTextureLayout( cmd, *pSrc, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+        // 대상 백버퍼의 앞 레이아웃은 UNDEFINED 로 둔다. 복사가 전체를 덮어 내용을 버려도 되고, 아직 한 번도 present 하지 않은 이미지(실제로 UNDEFINED)에도 맞다.
+        // PRESENT_SRC 로 못박으면 첫 프레임에 검증 레이어가 "PRESENT_SRC 를 기대했는데 UNDEFINED" 를 찍는다(RenderPassGPUTest.FusedPostChainMatchesStaged).
+        if ( bDstBack )
+            _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+        else
+            _pDevice->transitionTextureLayout( cmd, *pDst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+
+        // 형식 · 크기가 같은 밉 0 · 면 0 의 복사다(공용 입구가 맞췄다). 블릿(vkCmdBlitImage)은 크기 · 형식을 바꾸고 정수 형식에 LINEAR 를 받지 않아 쓰지 않는다.
+        // https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdCopyImage.html
+        VkImageCopy region{};
+        region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        region.srcSubresource.layerCount = 1;
+        region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        region.dstSubresource.layerCount = 1;
+        region.extent                    = { blit.getWidth(), blit.getHeight(), 1 };
+        vkCmdCopyImage( cmd, srcImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region );
+
+        // 계약: 원본은 셰이더 읽기(백버퍼는 PRESENT_SRC), 대상은 렌더 타깃(백버퍼는 PRESENT_SRC)으로 남는다(`IRHIPassCommandList::blitTexture`).
+        if ( bSrcBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
-            _pDevice->transitionTextureLayout( cmd, *pDstResolved, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
-            return;
-        }
-
-        VulkanRHIDevice::VulkanTextureRecord* pSrcResolved          = _pDevice->resolveTexture( src );
-        const bool                            bInvalidSourceTexture = pSrcResolved == nullptr || pSrcResolved->_image == VK_NULL_HANDLE || pSrcResolved->_bDepthStencil != SW_FALSE;
-        if ( bInvalidSourceTexture )
-            return;
-
-        VulkanRHIDevice::VulkanTextureRecord& srcRecord = *pSrcResolved;
-        _pDevice->transitionTextureLayout( cmd, srcRecord, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                                           VK_IMAGE_ASPECT_COLOR_BIT );
-
-        VkImage dstImage = VK_NULL_HANDLE;
-        uint32  dstW     = _pDevice->_swapChain.getExtentWidth();
-        uint32  dstH     = _pDevice->_swapChain.getExtentHeight();
-
-        if ( dst == kRHIBackBufferTexture )
-        {
-            if ( _pDevice->_swapChain.getCurrentImage() == VK_NULL_HANDLE )
-                return;
-            dstImage = _pDevice->_swapChain.getCurrentImage();
-            // 이전 레이아웃은 UNDEFINED 로 둔다. 블릿이 백버퍼 전체를 덮어쓰므로 내용을 버려도 되고, 갓 만든 스왑체인 이미지
-            // (아직 한 번도 present 되지 않아 실제로 UNDEFINED)에도 맞다. PRESENT_SRC 로 못박으면 첫 프레임에 검증 레이어가
-            // "PRESENT_SRC 를 기대했는데 UNDEFINED" 를 찍는다(RenderPassGPUTest.FusedPostChainMatchesStaged).
-            _pDevice->transitionImageLayout( cmd, dstImage, VK_IMAGE_LAYOUT_UNDEFINED,
-                                             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                             VK_IMAGE_ASPECT_COLOR_BIT );
-        }
         else
-        {
-            VulkanRHIDevice::VulkanTextureRecord* pDstResolved = _pDevice->resolveTexture( dst );
-            if ( pDstResolved == nullptr || pDstResolved->_image == VK_NULL_HANDLE )
-                return;
-            dstImage = pDstResolved->_image;
-            dstW     = pDstResolved->_width;
-            dstH     = pDstResolved->_height;
-            _pDevice->transitionTextureLayout( cmd, *pDstResolved, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                               VK_IMAGE_ASPECT_COLOR_BIT );
-        }
-
-        VkImageBlit blit{};
-        blit.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        blit.srcSubresource.layerCount = 1;
-        blit.srcOffsets[1]             = { static_cast<int32>( srcRecord._width ), static_cast<int32>( srcRecord._height ), 1 };
-        blit.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        blit.dstSubresource.layerCount = 1;
-        blit.dstOffsets[1]             = { static_cast<int32>( dstW ), static_cast<int32>( dstH ), 1 };
-
-        vkCmdBlitImage( cmd, srcRecord._image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                        dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR );
-        // 계약: 원본은 셰이더 읽기로 남는다(`IRHIPassCommandList::blitTexture`).
-        _pDevice->transitionTextureLayout( cmd, srcRecord, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
-
-        if ( dst == kRHIBackBufferTexture )
-        {
-            _pDevice->transitionImageLayout( cmd, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                             VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-                                             VK_IMAGE_ASPECT_COLOR_BIT );
-        }
+            _pDevice->transitionTextureLayout( cmd, *pSrc, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+        if ( bDstBack )
+            _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
         else
-        {
-            VulkanRHIDevice::VulkanTextureRecord* pDstResolved = _pDevice->resolveTexture( dst );
-            if ( pDstResolved != nullptr )
-                _pDevice->transitionTextureLayout( cmd, *pDstResolved, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                                                   VK_IMAGE_ASPECT_COLOR_BIT );
-        }
+            _pDevice->transitionTextureLayout( cmd, *pDst, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
     }
 
     // 단일 전이도 묶음과 같은 길(원소 하나)을 지난다 — 상태 표 · 건너뛰기 규칙이 한 벌이다(버퍼의 `transitionBufferNative` 와 같다).
