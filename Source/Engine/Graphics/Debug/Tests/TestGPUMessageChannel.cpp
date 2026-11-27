@@ -87,7 +87,7 @@ SW_TEST_CASE( GPUMessageTest, FormatFillsTypedArgs )
 {
     const GPUMessageFormat format{
         90001u,
-        GPUMessageSeverity::Info,
+        LogLevel::Info,
         "u %# i %# f %# h %#",
         { GPUMessageArg::Uint, GPUMessageArg::Int, GPUMessageArg::Float, GPUMessageArg::Hex },
         "test.hlsl"
@@ -107,7 +107,7 @@ SW_TEST_CASE( GPUMessageTest, FormatFillsTypedArgs )
     // 쓰지 않는 칸을 건너뛴다.
     const GPUMessageFormat sparse{
         90002u,
-        GPUMessageSeverity::Info,
+        LogLevel::Info,
         "only %#",
         { GPUMessageArg::None, GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None },
         "test.hlsl"
@@ -124,7 +124,7 @@ SW_TEST_CASE( GPUMessageTest, FormatFillsTypedArgs )
     SW_EXPECT_LOG( "GPUMessage.FormatArgMismatch" );
     const GPUMessageFormat mismatched{
         90003u,
-        GPUMessageSeverity::Error,
+        LogLevel::Error,
         "two %# %#",
         { GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None },
         "test.hlsl"
@@ -145,7 +145,7 @@ SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
 
     const GPUMessageFormat added{
         90010u,
-        GPUMessageSeverity::Warning,
+        LogLevel::Warning,
         "value %#",
         { GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None },
         "test.hlsl"
@@ -157,7 +157,7 @@ SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
     SW_EXPECT_LOG( "GPUMessage.DuplicateID" );
     const GPUMessageFormat duplicate{
         90010u,
-        GPUMessageSeverity::Error,
+        LogLevel::Error,
         "other %#",
         { GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None },
         "test.hlsl"

@@ -13,12 +13,12 @@ namespace sw
 {
     void ValidationContext::addErrorWithFix( const string_view message, const ValidationPropertyEdit& fix )
     {
-        add( ValidationSeverity::Error, nullptr, message, fix );
+        add( LogLevel::Error, nullptr, message, fix );
     }
 
     void ValidationContext::addWarningWithFix( const string_view message, const ValidationPropertyEdit& fix )
     {
-        add( ValidationSeverity::Warning, nullptr, message, fix );
+        add( LogLevel::Warning, nullptr, message, fix );
     }
 
     void ValidationIssueLog::replaceIssues( const uint64 sourceID, const vector<ValidationIssue>& listIssue )

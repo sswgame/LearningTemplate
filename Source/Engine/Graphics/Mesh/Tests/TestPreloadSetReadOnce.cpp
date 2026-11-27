@@ -128,7 +128,7 @@ SW_TEST_CASE( PreloadSetTest, PinnedAssetIsReadOnce )
     AssetStreamingQueueSubsystem queue;
     queue.initialize();
     {
-        PreloadSet preload{ vector<string>{ path }, StreamingPriority::Normal, 4 };
+        PreloadSet preload{ vector<string>{ path }, AsyncIOPriority::Normal, 4 };
         preload.enablePinning( engine::getSubsystem<AssetManager>(), uint64{ 1 } << 20 );
         SW_REQUIRE_TRUE( test::waitUntil( [&]()
         {

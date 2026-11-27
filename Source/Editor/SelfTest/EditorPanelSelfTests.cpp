@@ -351,7 +351,7 @@ namespace sw::editor
                         issue._message     = "self test issue";
                         issue._sourceLabel = kObjectName;
                         issue._typeName    = hashed_string( "sw::PointLightComponent" );
-                        issue._severity    = ValidationSeverity::Error;
+                        issue._severity    = LogLevel::Error;
                         pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog().replaceIssues( probe._objectID, { issue } );
                         editor::getMainSceneSelection().clearObjectSelection();
                         (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );

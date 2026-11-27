@@ -92,7 +92,7 @@ namespace sw
         /**
          * @param maxInFlight 한 번에 걸어 둘 요청의 상한(1 이상)입니다 — 한 프레임에 IO 를 몰지 않는 예산이다.
          */
-        PreloadSet( vector<string> listAssetPath, StreamingPriority priority, uint32 maxInFlight );
+        PreloadSet( vector<string> listAssetPath, AsyncIOPriority priority, uint32 maxInFlight );
         /** @brief 붙든 에셋을 놓습니다. 늦게 온 콜백은 더 붙들지 않습니다. */
         ~PreloadSet();
         PreloadSet( const PreloadSet& )            = delete;
@@ -160,6 +160,6 @@ namespace sw
         shared_ptr<State>        _state;
         size_t                   _nextIndex;
         uint32                   _maxInFlight;
-        StreamingPriority        _priority;
+        AsyncIOPriority          _priority;
     };
 } // namespace sw

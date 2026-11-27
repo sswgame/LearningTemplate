@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    PreloadSet::PreloadSet( vector<string> listAssetPath, StreamingPriority priority, uint32 maxInFlight )
+    PreloadSet::PreloadSet( vector<string> listAssetPath, AsyncIOPriority priority, uint32 maxInFlight )
         : _listAssetPath{ std::move( listAssetPath ) }
         , _listRequest{}
         , _listPendingPin{}

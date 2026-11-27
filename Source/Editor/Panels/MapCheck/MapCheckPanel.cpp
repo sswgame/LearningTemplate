@@ -191,7 +191,7 @@ namespace sw::editor
                 ImGui::PushID( static_cast<int32>( rowIndex ) );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
-                const bool  bError = issue._severity == ValidationSeverity::Error;
+                const bool  bError = issue._severity == LogLevel::Error;
                 const Color color  = bError ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Signal", "Warning" );
                 ImGui::TextColored( EditorColorUtil::toImVec4( color ), "%s", bError ? SW_EDITOR_ICON( "Error" ) : SW_EDITOR_ICON( "Warning" ) );
 

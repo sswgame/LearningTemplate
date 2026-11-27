@@ -32,7 +32,7 @@ namespace sw::editor
         explicit EditorMapCheckReport( const vector<string>& listPackAsset );
 
         /** @brief 결과 한 줄을 적습니다. @p label 은 무엇의 문제인지(에셋 id 면 줄을 두 번 눌러 콘텐츠 브라우저에서 찾는다). */
-        void                           add( ValidationSeverity severity, string_view label, string_view message );
+        void                           add( LogLevel severity, string_view label, string_view message );
         const vector<string>&          getPackAssets() const { return *_pListPackAsset; }
         const vector<ValidationIssue>& getIssues() const { return _listIssue; }
 
