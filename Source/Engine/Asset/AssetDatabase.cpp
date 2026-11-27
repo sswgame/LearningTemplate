@@ -538,7 +538,7 @@ namespace sw
                     break;
                 case AssetIdentityKind::Header:
                 {
-                    if ( AssetRedirect::isTable( assetID ) && AssetRedirect::makeTableID( assetID ) == assetID )
+                    if ( AssetRedirect::isTable( assetID ) && AssetRedirect::makeTableID( assetID, rules._listPackDomain ) == assetID )
                     {
                         const expected<vector<AssetIdentityRedirect>> rows = AssetRedirect::parseIdentityRows( pFile->_text, assetID );
                         if ( rows.has_value() )

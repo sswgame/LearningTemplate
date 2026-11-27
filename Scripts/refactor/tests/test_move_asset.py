@@ -47,9 +47,9 @@ class MoveAssetPackRenameTest(unittest.TestCase):
         self.assertEqual(get_pack_rename("game/oldpack", "game/newpack"), RENAME)
         self.assertIsNone(get_pack_rename("game/oldpack/maps", "game/oldpack/levels"))
         self.assertIsNone(get_pack_rename("common/data", "common/tables"))
-        self.assertTrue(is_domain_root("game/oldpack"))
-        self.assertTrue(is_domain_root("common"))
-        self.assertFalse(is_domain_root("game/oldpack/maps"))
+        self.assertTrue(is_domain_root("game/oldpack", ("game", "dlc")))
+        self.assertTrue(is_domain_root("common", ("game", "dlc")))
+        self.assertFalse(is_domain_root("game/oldpack/maps", ("game", "dlc")))
 
     def test_golden_files_get_the_new_scenario_prefix(self) -> None:
         list_index = ["Content/game/oldpack/automation/golden/game.oldpack.boat.storm.dx11.ppm",

@@ -1,5 +1,5 @@
 {
-    "_comment": "에셋 참조 칸 추출의 공통 사례 — C++ AssetReferenceFields::extract(Source/Engine/Asset/Reference/Tests/TestAssetReferenceFields.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 extract_references(Scripts/lint/tests/test_asset_reference_cases.py)가 같은 파일을 읽어 같은 참조를 내는지 본다. 칸 이름은 리플렉션이 낸 표(Config/Dev/AssetReferenceFields.generated.json), 규칙은 Config/Dev/AssetReferenceFields.json 이다. _offset · _length 는 글자 자리라 글은 ASCII 로만 쓴다. GUID 참조(guid:)는 경로 칸이 아니라 색인의 일이라 파이썬은 내지 않고 C++ 테스트는 견주지 않는다.",
+    "_comment": "에셋 참조 칸 추출의 공통 사례 — C++ AssetReferenceFields::extract(Source/Engine/Asset/Reference/Tests/TestAssetReferenceFields.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 extract_references(Scripts/lint/tests/test_asset_reference_cases.py)가 같은 파일을 읽어 같은 참조를 내는지 본다. 칸 이름은 리플렉션이 낸 표(Config/Dev/AssetReferenceFields.generated.json), 규칙은 Config/Dev/AssetReferenceFields.json 이다. _offset · _length 는 글자 자리라 글은 ASCII 로만 쓴다. GUID 참조(guid:)는 경로 칸이 아니라 색인의 일이라 파이썬은 내지 않고 C++ 테스트는 견주지 않는다. CMake 인자 값을 따옴표로 감싼 꼴(--render-portraits=\"…\")은 두 쪽 모두 뽑지 않는다 — CMake 는 따옴표 없는 인자 안의 따옴표를 글자 그대로 넘겨 App 이 받는 값이 에셋 id 가 아니고, 실제 테스트 CMake 도 따옴표 없이 적는다(IntegrationTests/CMakeLists.txt).",
     "_listCase": [
         {
             "_syntax": "XML",

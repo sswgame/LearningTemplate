@@ -24,6 +24,7 @@ namespace
             rules._listHeaderSuffix   = { ".xml", ".material" };
             rules._listSkipPattern    = { "*/golden/*", "*.md" };
             rules._listKeptDerived    = { "*/models/*.mirrortable.xml" };
+            rules._listPackDomain     = { "game", "dlc" };
             rules._listImportedFolder = {
                 AssetImportedFolder{  "models",   "models_raw", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true},
                 AssetImportedFolder{"textures", "textures_raw",         { ".png" },                                { ".dds" }, false},
@@ -577,6 +578,8 @@ SW_TEST_CASE( AssetDatabaseTest, SharedCasesMatchThePythonTool )
 /** @brief [AssetDatabaseTest] 리다이렉트 표 자리(`AssetRedirect::makeTableID`)가 공통 사례 파일의 `_listRedirectTableCase` 와 같다 — 파이썬 `make_redirect_table_id` 도 같은 사례를 읽는다 */
 SW_TEST_CASE( AssetDatabaseTest, RedirectTableIDMatchesThePythonTool )
 {
+    AssetIdentityRules rules;
+    SW_REQUIRE_TRUE( rules.load( ProcessRoots::get()._project ) );
     JSONDocument document;
     SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Source/Engine/Asset/Tests/AssetIdentityCases.json" ) ) );
     const JSONValue listCase = document.getRoot().get( "_listRedirectTableCase" );
@@ -584,6 +587,6 @@ SW_TEST_CASE( AssetDatabaseTest, RedirectTableIDMatchesThePythonTool )
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
     {
         const string assetID = listCase.at( caseIndex ).get( "_assetID" ).asString();
-        SW_EXPECT_TRUE_MSG( AssetRedirect::makeTableID( assetID ) == listCase.at( caseIndex ).get( "_tableID" ).asString(), assetID );
+        SW_EXPECT_TRUE_MSG( AssetRedirect::makeTableID( assetID, rules._listPackDomain ) == listCase.at( caseIndex ).get( "_tableID" ).asString(), assetID );
     }
 }

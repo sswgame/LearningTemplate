@@ -9,6 +9,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Cook/AssetCompanion.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Content/AssetRegistry.h"
@@ -292,7 +293,7 @@ namespace sw
                     // 정상으로 본다(설계 2026-11-17 X1). 그 표는 쿠킹 오류다.
                     for ( const string& assetID : _graph.getFiles()._setExisting )
                     {
-                        if ( AssetRedirect::isTable( assetID ) == false || AssetRedirect::makeTableID( assetID ) != assetID )
+                        if ( AssetRedirect::isTable( assetID ) == false || AssetRedirect::makeTableID( assetID, AssetIdentityRules::getProjectRules()._listPackDomain ) != assetID )
                             continue;
                         if ( _graph.getFiles()._setPackable.contains( assetID ) == false )
                         {

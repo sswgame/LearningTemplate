@@ -66,6 +66,7 @@ class Rules:
     list_header_suffix: tuple[str, ...]
     list_skip_pattern: tuple[str, ...]
     list_kept_derived: tuple[str, ...]
+    list_pack_domain: tuple[str, ...]   # 도메인이 두 마디인 뿌리(`game/<팩>` · `dlc/<묶음>`) — 리다이렉트 표 자리(`make_redirect_table_id`)
     list_imported: tuple[ImportedFolder, ...]
 
 
@@ -97,7 +98,7 @@ class Issue:
 def load_rules(project_root: Path) -> Rules:
     document = json.loads((project_root / RULES_PATH).read_text(encoding="utf-8"))
     list_value = []
-    for key in ("listHeaderSuffix", "listSkipPattern", "listKeptDerived"):
+    for key in ("listHeaderSuffix", "listSkipPattern", "listKeptDerived", "listPackDomain"):
         value = document.get(key)
         if not isinstance(value, list) or not value or not all(isinstance(item, str) and item for item in value):
             raise ValueError(f"{RULES_PATH}: '{key}' 는 빈 글이 없는 목록이어야 한다")
@@ -215,10 +216,10 @@ def is_misplaced_in_derived(asset_id: str, rules: Rules) -> bool:
     return not any(fnmatch.fnmatchcase(asset_id.lower(), pattern) for pattern in rules.list_kept_derived)
 
 
-def make_redirect_table_id(asset_id: str) -> str:
-    """에셋 id 가 속한 도메인의 리다이렉트 표 id(`<도메인>/redirects.xml`) — `game/<팩>` · `dlc/<묶음>` 은 두 마디(C++ `AssetRedirect::makeTableID`)."""
+def make_redirect_table_id(asset_id: str, list_pack_domain: tuple[str, ...]) -> str:
+    """에셋 id 가 속한 도메인의 리다이렉트 표 id(`<도메인>/redirects.xml`) — 첫 마디가 팩 · 묶음 뿌리(`listPackDomain` — `game/<팩>` · `dlc/<묶음>`)면 두 마디(C++ `AssetRedirect::makeTableID`)."""
     parts = asset_id.split("/")
-    return "/".join(parts[:2] if parts[0] in ("game", "dlc") and len(parts) > 1 else parts[:1]) + "/" + REDIRECT_FILE_NAME
+    return "/".join(parts[:2] if parts[0] in list_pack_domain and len(parts) > 1 else parts[:1]) + "/" + REDIRECT_FILE_NAME
 
 
 def is_valid_redirect_table(text: str) -> bool:
@@ -417,7 +418,7 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
         if kind in (HEADER, SIDECAR) and text is None:
             list_issue.append(Issue("unreadable", asset_id))
         elif kind == HEADER:
-            if asset_id.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME and make_redirect_table_id(asset_id) == asset_id and not is_valid_redirect_table(text):
+            if asset_id.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME and make_redirect_table_id(asset_id, rules.list_pack_domain) == asset_id and not is_valid_redirect_table(text):
                 list_issue.append(Issue("invalid-redirect", asset_id))
             state, guid = read_header(text)
             if state == FOUND:
@@ -766,7 +767,7 @@ def redirect_identity(project_root: Path, from_id: str, to_id: str) -> str:
     for asset_id in (from_id, to_id):
         if asset_id.lower() not in map_path_to_guid:
             raise ValueError(f"'{asset_id}' 는 정체성 색인에 없다")
-    table_id = make_redirect_table_id(from_id)
+    table_id = make_redirect_table_id(from_id, rules.list_pack_domain)
     table_path = project_root / CONTENT_FOLDER / table_id
     text = table_path.read_text(encoding="utf-8") if table_path.is_file() else write_header("<Redirects>\n</Redirects>\n", create_guid())
     _write(table_path, add_identity_redirect(text, map_path_to_guid[from_id.lower()], map_path_to_guid[to_id.lower()]))

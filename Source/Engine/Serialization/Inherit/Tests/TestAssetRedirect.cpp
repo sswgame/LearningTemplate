@@ -40,8 +40,8 @@ SW_TEST_CASE( AssetRedirectTest, IdentityRowsAreParsedAndChecked )
  */
 SW_TEST_CASE( AssetRedirectTest, TableIDIsTheDomainRoot )
 {
-    SW_EXPECT_EQUAL( string( "game/oldpack/redirects.xml" ), AssetRedirect::makeTableID( "game/oldpack/maps/a.scene.xml" ) );
-    SW_EXPECT_EQUAL( string( "common/redirects.xml" ), AssetRedirect::makeTableID( "common/data/a.xml" ) );
+    SW_EXPECT_EQUAL( string( "game/oldpack/redirects.xml" ), AssetRedirect::makeTableID( "game/oldpack/maps/a.scene.xml", { "game", "dlc" } ) );
+    SW_EXPECT_EQUAL( string( "common/redirects.xml" ), AssetRedirect::makeTableID( "common/data/a.xml", { "game", "dlc" } ) );
     SW_EXPECT_TRUE( AssetRedirect::isTable( "game/oldpack/redirects.xml" ) );
     SW_EXPECT_FALSE( AssetRedirect::isTable( "game/oldpack/maps/a.scene.xml" ) );
 }

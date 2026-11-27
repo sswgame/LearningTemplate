@@ -80,6 +80,8 @@ namespace sw
         vector<string> _listSkipPattern; ///< 정체성이 없는 파일의 에셋 id 패턴
         PROPERTY( Required )
         vector<string> _listKeptDerived; ///< 산출물 폴더에 손으로 두는 것을 허락한 파일의 에셋 id 패턴
+        PROPERTY( Required )
+        vector<string> _listPackDomain; ///< 도메인이 두 마디인 뿌리(팩 `game/<팩>` · 묶음 `dlc/<묶음>`) — 리다이렉트 표 자리(`AssetRedirect::makeTableID`)가 읽는다
 
         vector<AssetImportedFolder> _listImportedFolder; ///< 임포트 산출물 폴더 — 그 안의 정체성 없는 파일(머리 · `.meta` 없음)은 산출물(캐시)이다
 

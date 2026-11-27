@@ -45,6 +45,7 @@ class FieldConfig:
     list_imported: tuple[ImportedFolder, ...]
     list_cmake_file: tuple[str, ...]
     list_cmake_argument: tuple[str, ...]
+    list_pack_domain: tuple[str, ...]   # `Config/Dev/AssetIdentity.json` 의 listPackDomain — 리다이렉트 표 자리
 
 
 @dataclass(frozen=True)
@@ -71,10 +72,10 @@ def load_config(project_root: Path) -> FieldConfig:
     set_field: set[str] = set()
     for owner in _require(generated, "listOwner", list):
         set_field.update(_require(owner, "listField", list))
-    list_imported = load_rules(project_root).list_imported
+    rules = load_rules(project_root)
     return FieldConfig(tuple(_require(document, "listDomain", list)), tuple(_require(document, "listUncheckedDomain", list)),
-                       tuple(_require(document, "listTextExtension", list)), frozenset(set_field), list_imported,
-                       tuple(_require(document, "listCMakeFile", list)), tuple(_require(document, "listCMakeArgument", list)))
+                       tuple(_require(document, "listTextExtension", list)), frozenset(set_field), rules.list_imported,
+                       tuple(_require(document, "listCMakeFile", list)), tuple(_require(document, "listCMakeArgument", list)), rules.list_pack_domain)
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------

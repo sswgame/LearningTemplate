@@ -39,7 +39,7 @@ class AssetIdentityCasesTest(unittest.TestCase):
         document = json.loads((get_project_root() / CASES_PATH).read_text(encoding="utf-8"))
         self.assertTrue(document["_listRedirectTableCase"])
         for case in document["_listRedirectTableCase"]:
-            self.assertEqual(make_redirect_table_id(case["_assetID"]), case["_tableID"], case["_assetID"])
+            self.assertEqual(make_redirect_table_id(case["_assetID"], load_rules(get_project_root()).list_pack_domain), case["_tableID"], case["_assetID"])
 
 
 if __name__ == "__main__":
