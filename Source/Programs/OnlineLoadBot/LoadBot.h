@@ -20,7 +20,7 @@
 #include "Core/Network/NetConnectionState.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/Network/Transport/UDPNetTransport.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "GameFramework/Kits/Feature/Online/Chat/Runtime/ChatClient.h"

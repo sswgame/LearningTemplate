@@ -16,7 +16,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/ExponentialBackoff.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

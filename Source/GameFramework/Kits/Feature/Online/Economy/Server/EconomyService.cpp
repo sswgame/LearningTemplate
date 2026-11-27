@@ -4,7 +4,7 @@
 
 #include "Core/Network/DevOnlineExtension.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Time/UnixMilliseconds.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Observability/MetricRegistry.h"
 
