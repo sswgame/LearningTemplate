@@ -1,6 +1,6 @@
 /**
  * @file TestObserverSlot.cpp
- * @brief ObserverSlot — 빈 칸에만 걸기, 이중 등록 단언(덮어쓰지 않음), tryBind 의 말없는 빈 토큰, 토큰 이동 · 해제, 늦게 풀린 옛 토큰이 새 값을 지우지 않음.
+ * @brief ObserverSlot — 빈 칸에만 걸기, 이중 등록 단언(덮어쓰지 않음), tryBind 의 말없는 빈 토큰, 토큰 이동 · 해제, 늦게 풀린 옛 토큰이 새 값을 지우지 않음, rebind 의 갈아 끼우기.
  *        할당 계수기(`ScopedAllocationCount`)가 할당 관찰자를 건드리지 않는지도 본다.
  */
 #include "pch.h"
@@ -122,4 +122,21 @@ SW_TEST_CASE( ObserverSlotTest, AllocationCounterLeavesObserverBound )
 
     if ( sw::test::ScopedAllocationCount::kCountsAreActive )
         SW_EXPECT_TRUE( Counter::s_allocateCount.load() >= 2u ); // 다른 스레드의 할당도 알림을 받으므로 하한만 본다
+}
+
+/**
+ * @brief [ObserverSlotTest] rebind 는 앞 값을 갈아 끼우고, 옛 토큰이 늦게 풀려도 새 값을 지우지 않는다(핫 리로드 순서)
+ */
+SW_TEST_CASE( ObserverSlotTest, RebindReplacesAndLateReleaseKeepsTheNewerValue )
+{
+    static int32                          s_first  = 1;
+    static int32                          s_second = 2;
+    sw::ObserverSlot<int32>               slot;
+    sw::ObserverSlot<int32>::Subscription oldBinding = slot.rebind( &s_first );
+    sw::ObserverSlot<int32>::Subscription newBinding = slot.rebind( &s_second );
+    oldBinding.reset();
+    SW_EXPECT_TRUE( slot.get() == &s_second );
+    newBinding.reset();
+    SW_EXPECT_TRUE( slot.get() == nullptr );
+    SW_EXPECT_FALSE( slot.rebind( nullptr ).isActive() );
 }

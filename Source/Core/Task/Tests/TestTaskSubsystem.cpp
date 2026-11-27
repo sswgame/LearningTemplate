@@ -848,7 +848,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskWakesParkedMainThread )
     sw::TaskStageHandle stage = manager.createStage( "ParkedMainStage" ); // 이름이 있어야 대기 구간 훅이 불린다
 
     s_startedZoneKindMask.store( 0, std::memory_order_relaxed );
-    const sw::Subscription probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
+    const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
 
     sw::TaskHandle worker = manager.emplaceTask( "LateMainSpawner", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &stage, &bMainTaskRan, &bMainTaskRanOnMain]()
     {
@@ -944,9 +944,9 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( 2 ) );
 
-    sw::atomic<uint32>     lowOnJoiningThreadCount{ 0 };
-    sw::atomic<bool>       bJoining{ false };
-    const sw::Subscription probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
+    sw::atomic<uint32>                 lowOnJoiningThreadCount{ 0 };
+    sw::atomic<bool>                   bJoining{ false };
+    const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
     for ( uint32 round = 0; round < kRoundCount; ++round )
     {
         sw::atomic<bool> bLowSubmitted{ false };
@@ -2150,7 +2150,7 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
     (void)manager.takeWaitStats();
 
     s_startedZoneKindMask.store( 0, std::memory_order_relaxed );
-    const sw::Subscription probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
+    const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
 
     sw::atomic<int32>     workerChunkCount{ 0 };
     const std::thread::id callerID = std::this_thread::get_id();

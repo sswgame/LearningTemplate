@@ -149,7 +149,7 @@ namespace sw
 
             static constexpr TaskProfileHook kTaskProfileHook{ &beginTaskZone, &endTaskZone };
             /** @brief 외부 출력이 켜진 동안 태스크 훅을 쥡니다(`shutdown` 이 풉니다). */
-            static inline Subscription s_taskProfileHookBinding{};
+            static inline TaskProfileHook::Binding s_taskProfileHookBinding{};
             /** @brief 외부 출력이 할당을 관찰하는 동안 쥔 관찰자 등록입니다(`shutdown` 이 풉니다). */
             static inline Memory::AllocationObserverSubscription s_allocationObserverRegistration{};
             /** @brief 외부 출력이 켜진 동안 쥔 활성 출력 등록입니다(`shutdown` 이 풉니다). */

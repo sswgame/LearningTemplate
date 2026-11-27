@@ -213,7 +213,7 @@ namespace sw
         SW_LOW_LEVEL_ASSERT( pControl != getClosedControl(), "issueSubscription on a closed SubscriptionSource" );
         if ( pControl == nullptr )
         {
-            // 여러 스레드 출처(`AtomicSlot` · 로그 리스너)는 첫 구독을 동시에 낼 수 있다 — 먼저 건 블록이 이기고 진 쪽은 제 블록을 지운다.
+            // 여러 스레드 출처(로그 리스너)는 첫 구독을 동시에 낼 수 있다 — 먼저 건 블록이 이기고 진 쪽은 제 블록을 지운다.
             unique_ptr<SubscriptionControl> pCreated = make_unique<SubscriptionControl>();
             pCreated->_pSource                       = this;
             if ( _pControl.compare_exchange_strong( pControl, pCreated.get(), std::memory_order_acq_rel, std::memory_order_acquire ) )

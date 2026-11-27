@@ -7,7 +7,6 @@
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Delegate/AtomicSlot.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -62,7 +61,7 @@ namespace sw
         thread_local TaskNode* t_pCurrentRunningTask = nullptr; ///< 현재 스레드에서 실행 중인 태스크 노드
 #if !defined( SW_SHIPPING )
         /// @brief 태스크 · 스테이지 대기 구간을 내보낼 곳입니다(`TaskProfileHook::bind`). 없으면 nullptr.
-        AtomicSlot<const TaskProfileHook*> s_profileHookSlot;
+        ObserverSlot<const TaskProfileHook> s_profileHookSlot; // 상수 초기화라 정적 초기화 순서를 타지 않는다
 #endif
 
         /// @brief 대기 함수(waitStage/waitAll/runParallel)가 잠들기 전에 도는 `cpuPause` 횟수(약 2 us)입니다. 기다리는 동안에는 다른 일을 돕습니다.
@@ -1044,9 +1043,9 @@ namespace sw
     // 5) 스테이지
     // ------------------------------------------------------------------------------
 #if !defined( SW_SHIPPING )
-    Subscription TaskProfileHook::bind( const TaskProfileHook* pHook )
+    TaskProfileHook::Binding TaskProfileHook::bind( const TaskProfileHook* pHook )
     {
-        return s_profileHookSlot.bind( pHook );
+        return s_profileHookSlot.rebind( pHook );
     }
 
     TaskProfileZone TaskProfileHook::beginZone( const utf8* pName, TaskProfileZoneKind kind )
