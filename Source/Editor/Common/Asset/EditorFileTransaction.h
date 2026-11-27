@@ -63,6 +63,11 @@ namespace sw::editor
         [[nodiscard]] bool move( const AbsolutePath& from, const AbsolutePath& to );
         /** @brief 곧 @p path 를 덮어쓰거나 만든다고 적고, 있던 파일이면 백업합니다. 쓰기는 부르는 쪽이 한다(쓰기 문 `AssetWriter` · 임포터). */
         [[nodiscard]] bool prepareOverwrite( const AbsolutePath& path );
+        /**
+         * @brief 부르는 쪽이 @p path 를 처음부터 새로 쓴다고 적습니다. 있던 파일은 복사하지 않고 백업 자리로 옮긴다(큰 산출물 · 임포트 결과). 없던 자리면 만든다고 적는다.
+         * @details 쓰기 문이 있던 파일을 보는 자리(`AssetWriter` 의 읽기 전용 · 바뀜 확인)에는 `prepareOverwrite` 를 쓴다 — 여기서는 쓰기 전까지 파일이 없다.
+         */
+        [[nodiscard]] bool setAside( const AbsolutePath& path );
         /** @brief @p path 를 백업 자리로 옮겨 지웁니다. 없는 파일이면 할 일이 없고 true 입니다. */
         [[nodiscard]] bool remove( const AbsolutePath& path );
         /** @brief 저널을 지워 커밋하고 백업을 지웁니다. 저널을 지우지 못하면 되돌리고 false 입니다. */

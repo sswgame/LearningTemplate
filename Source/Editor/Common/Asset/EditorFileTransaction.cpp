@@ -379,6 +379,13 @@ namespace sw::editor
         return EditorFileTransactionInternal::relocate( path, step._backup );
     }
 
+    bool EditorFileTransaction::setAside( const AbsolutePath& path )
+    {
+        if ( FileUtil::exists( path ) )
+            return remove( path );       // 되돌리기는 새로 쓴 파일을 지우고 백업을 돌려놓는다
+        return prepareOverwrite( path ); // 없던 자리 — 되돌리기가 새로 쓴 파일을 지운다
+    }
+
     bool EditorFileTransaction::commit()
     {
         SW_ASSERT( _bOpen == SW_TRUE );
