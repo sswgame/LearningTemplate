@@ -115,14 +115,51 @@ namespace sw
         return _pendingPacketPath.empty();
     }
 
-    bool ScreenshotRequestQueue::takeForPacket( AbsolutePath& outPath )
+    PacketScreenshotClaim ScreenshotRequestQueue::takeForPacket()
     {
         const ScopedLock<mutex> lock{ _mutex };
         if ( _pendingPacketPath.empty() )
-            return false;
-        outPath            = std::move( _pendingPacketPath );
+            return PacketScreenshotClaim{};
+        AbsolutePath path  = std::move( _pendingPacketPath );
         _pendingPacketPath = {};
-        return true;
+        return PacketScreenshotClaim{ std::move( path ), *this };
+    }
+
+    PacketScreenshotClaim::PacketScreenshotClaim( AbsolutePath path, ScreenshotRequestQueue& mailbox )
+        : _path{ std::move( path ) }
+        , _pMailbox{ &mailbox }
+    {
+    }
+
+    PacketScreenshotClaim::PacketScreenshotClaim( PacketScreenshotClaim&& other ) noexcept
+        : _path{ std::move( other._path ) }
+        , _pMailbox{ other._pMailbox }
+    {
+        other._path     = {};
+        other._pMailbox = nullptr;
+    }
+
+    PacketScreenshotClaim& PacketScreenshotClaim::operator=( PacketScreenshotClaim&& other ) noexcept
+    {
+        if ( this == &other )
+            return *this;
+        complete( false ); // 덮이는 사진은 이 프레임에 쓰지 못했다
+        _path           = std::move( other._path );
+        _pMailbox       = other._pMailbox;
+        other._path     = {};
+        other._pMailbox = nullptr;
+        return *this;
+    }
+
+    void PacketScreenshotClaim::complete( bool bWritten )
+    {
+        if ( _pMailbox == nullptr )
+            return;
+        if ( bWritten == false )
+            SW_LOG_WARNING_ID( "PacketScreenshotClaim.NotWritten", "Packet screenshot was not written: %#", _path.c_str() );
+        _pMailbox->reportPacketCaptureCompleted();
+        _pMailbox = nullptr;
+        _path     = {};
     }
 } // namespace sw
 

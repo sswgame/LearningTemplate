@@ -58,6 +58,41 @@ namespace sw
         uint32           _ticket{ 0 };                         ///< `put` · `putForPNGBytes` 가 돌려준 표 — 끝 알림(`reportCompleted` · `reportCompletedPNGBytes`)이 이 표로 결과를 남긴다
         ScreenshotOutput _output{ ScreenshotOutput::File };
     };
+
+    class ScreenshotRequestQueue;
+
+    /**
+     * @class PacketScreenshotClaim
+     * @brief 패킷이 실은 사진 하나(`ScreenshotRequestQueue::takeForPacket`)와 그 끝 알림 의무입니다. 옮기기만 됩니다.
+     * @details 기다리는 쪽(시나리오 `<Screenshot>`)은 처리 수로 끝을 안다. 그래서 그리지 않고 끝나는 길(컨텍스트 실패 · 프레임 스트림 없음 · 장치 없는 제출 · 렌더 스레드 없음)
+     *          모두가 알려야 한다. 출구마다 알림을 부르는 대신 `complete` 없이 사라지거나 덮이면 "쓰지 못함" 으로 알린다(`std::promise` 가 값 없이 사라지면 `broken_promise` 를 남기는 것과 같다).
+     */
+    class SW_API PacketScreenshotClaim
+    {
+    public:
+        PacketScreenshotClaim() = default;
+        ~PacketScreenshotClaim() { complete( false ); }
+        PacketScreenshotClaim( const PacketScreenshotClaim& )            = delete;
+        PacketScreenshotClaim& operator=( const PacketScreenshotClaim& ) = delete;
+        PacketScreenshotClaim( PacketScreenshotClaim&& other ) noexcept;
+        /** @brief 들고 있던 사진은 "쓰지 못함" 으로 알린 뒤 @p other 의 것을 받습니다. */
+        PacketScreenshotClaim& operator=( PacketScreenshotClaim&& other ) noexcept;
+
+        /** @brief 실은 사진이 없으면 true 입니다. */
+        [[nodiscard]] bool empty() const { return _pMailbox == nullptr; }
+        /** @brief 쓸 파일입니다(`empty` 면 빈 경로). */
+        const AbsolutePath& getPath() const { return _path; }
+        /** @brief 처리했음을 우편함에 알리고 빕니다(@p bWritten 이 false 면 경고도 남긴다). 비었으면 아무것도 하지 않는다. */
+        void complete( bool bWritten );
+
+    private:
+        friend class ScreenshotRequestQueue;
+        PacketScreenshotClaim( AbsolutePath path, ScreenshotRequestQueue& mailbox );
+
+    private:
+        AbsolutePath            _path;
+        ScreenshotRequestQueue* _pMailbox{ nullptr }; ///< 우편함은 공유 단계(Shared) 서비스라 패킷을 든 렌더러 서비스(Startup)보다 오래 산다
+    };
 } // namespace sw
 
 namespace sw
@@ -120,16 +155,17 @@ namespace sw
          * @details `put` 은 렌더 스레드가 다음에 처리하는 프레임을 찍어 어느 게임 프레임인지 정해지지 않는다 — 이 칸은 그 프레임을 정해야 하는 쪽(자동화 `<Screenshot>` · 사진 모드)이 쓴다.
          */
         [[nodiscard]] bool putForNextPacket( const AbsolutePath& filePath );
-        /** @brief 패킷을 지을 때(엔진 게임 스레드) 맡긴 경로를 꺼내 @p outPath 에 담습니다. 맡긴 것이 없으면 false 이고 @p outPath 는 그대로입니다. */
-        bool takeForPacket( AbsolutePath& outPath );
+        /** @brief 패킷을 지을 때(엔진 게임 스레드) 맡긴 사진을 꺼냅니다. 맡긴 것이 없으면 빈 의무입니다. 처리 수는 받은 의무가 끝나거나 사라질 때 오른다. */
+        [[nodiscard]] PacketScreenshotClaim takeForPacket();
         /** @brief 맡긴 패킷 사진이 없으면(다음 것을 받을 수 있으면) true 입니다. */
         [[nodiscard]] bool isPacketSlotFree() const;
-        /** @brief 패킷이 실은 사진 하나를 처리했음을 알립니다(쓰지 못했어도 센다 — 기다리는 쪽이 끝을 안다). 렌더 스레드가 부릅니다. */
-        void reportPacketCaptureCompleted() { (void)_completedPacketSerial.fetch_add( 1, std::memory_order_acq_rel ); }
         /** @brief 처리한 패킷 사진 수입니다(이 우편함이 선 뒤 누적). */
         uint32 getCompletedPacketSerial() const { return _completedPacketSerial.load( std::memory_order_acquire ); }
 
     private:
+        friend class PacketScreenshotClaim;
+        /** @brief 패킷 사진 하나를 처리했다고 셉니다(쓰지 못했어도 센다). 의무(`PacketScreenshotClaim::complete`)만 부른다. */
+        void reportPacketCaptureCompleted() { (void)_completedPacketSerial.fetch_add( 1, std::memory_order_acq_rel ); }
         /** @brief 요청 @p request 를 줄 끝에 넣고 표를 매겨 돌려줍니다(`put` · `putForPNGBytes` 공통). */
         uint32 enqueue( ScreenshotRequest request ) SW_REQUIRES_LOCK( _mutex );
 
