@@ -100,17 +100,20 @@ SW_TEST_CASE( DataRaceDetectorTest, ReadWriteReentryOnSameThreadIsNotARace )
     context.exitWrite();
     context.exitRead();
 
-    const auto readMany = [&context]()
+    atomic<uint32> finishedCount{ 0 };
+    const auto     readMany = [&context, &finishedCount]()
     {
         for ( int32 iteration = 0; iteration < 1000; ++iteration )
         {
             const ScopedRaceRead read( context );
         }
+        finishedCount.fetch_add( 1 );
     };
     thread first( ThreadTestAccess::getKey(), readMany );
     thread second( ThreadTestAccess::getKey(), readMany );
     first.join();
     second.join();
+    SW_EXPECT_EQUAL( 2u, finishedCount.load() );
 
     context.enterRead();
     context.enterWrite();
