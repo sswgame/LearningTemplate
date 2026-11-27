@@ -70,10 +70,10 @@ namespace
 /** @brief [PhysicsSoftBodyTest] 정점이 없거나, 삼각형이 온전하지 않거나, 없는 정점을 가리키거나, 질량 · 반복 수가 0 이면 오류와 함께 무효 핸들이다 — 반쯤 만든 바디를 남기지 않는다 */
 SW_TEST_CASE( PhysicsSoftBodyTest, InvalidDescriptionsAreRefused )
 {
-    SW_EXPECT_LOG( "JoltPhysicsScene.SoftBodyNeedsVertices" );
-    SW_EXPECT_LOG( "JoltPhysicsScene.SoftBodyNamesVertex" );
-    SW_EXPECT_LOG( "JoltPhysicsScene.SoftBodyTriangleRepeats" );
-    SW_EXPECT_LOG( "JoltPhysicsScene.SoftBodyNeedsIterations" );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodyNeedsVertices" );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodyNamesVertex" );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodyTriangleRepeats" );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodyNeedsIterations" );
     const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
     SW_REQUIRE_NOT_NULL( pScene.get() );
 
@@ -178,7 +178,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, FreeSheetRestsOnTheFloor )
 /** @brief [PhysicsSoftBodyTest] 뼈 스킨 구속 정점(최대 거리 0)은 준 뼈 자세를 따르고, 뼈 수가 다른 자세는 오류와 함께 무시한다 */
 SW_TEST_CASE( PhysicsSoftBodyTest, SkinnedVerticesFollowTheJoint )
 {
-    SW_EXPECT_LOG( "JoltPhysicsScene.SoftBodySkinningPose" );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodySkinningPose" );
     const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsSoftBodyDesc desc = Internal::makeSheet( float3{ 0.0f, 5.0f, 0.0f }, false );
@@ -213,7 +213,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SkinnedVerticesFollowTheJoint )
 /** @brief [PhysicsSoftBodyTest] 지운 핸들은 무효이고 정점을 주지 않는다. 다시 만든 바디가 같은 칸을 써도 옛 핸들은 살아나지 않는다. 반복 수는 1 이상이다 */
 SW_TEST_CASE( PhysicsSoftBodyTest, DestroyedHandleStaysDead )
 {
-    SW_EXPECT_LOG( "JoltPhysicsScene.SoftBodyIterationCount" );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodyIterationCount" );
     const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     const PhysicsSoftBodyHandle first = pScene->createSoftBody( Internal::makeSheet( float3{ 0.0f, 5.0f, 0.0f }, true ) );

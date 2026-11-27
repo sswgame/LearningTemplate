@@ -144,7 +144,7 @@ namespace sw
 {
     /**
      * @brief 캐릭터 컨트롤러 하나를 만드는 값입니다. 캡슐은 위(+Y)로 섭니다. `_position` 은 캡슐 바닥(발)입니다.
-     * @details 3D 는 Jolt `CharacterVirtual`(계단 오르기, 바닥 붙기)을, 2D 는 Box2D 무버(`b2World_CastMover`, `b2SolvePlanes`)를 쓴다.
+     * @details 3D 는 계단을 오르고 바닥에 붙는 가상 캐릭터를, 2D 는 캡슐을 쓸어 닿은 평면을 푸는 무버를 쓴다.
      *          둘 다 시뮬레이션 바디가 아니라 질의로 움직이는 키네마틱 컨트롤러이며, 유니티의 CharacterController 에 해당한다.
      */
     template <typename TDimension>
@@ -273,12 +273,12 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 스킨 구속 정점 하나입니다(헤어 카드 · 옷 — Jolt `SoftBodySharedSettings::Skinned`).
+     * @brief 스킨 구속 정점 하나입니다(헤어 카드 · 옷).
      * @details 매 스텝 그 정점의 스킨 위치(뼈 가중 합)에서 `_maxDistance` 안으로 끌어당긴다. 0 이면 스킨 위치에 붙는다(고정 정점과 같지만 여러 뼈를 따른다).
      */
     struct PhysicsSoftBodySkinnedVertex
     {
-        static constexpr uint32 kMaxWeightCount = 4; ///< 정점 하나의 뼈 수 상한(Jolt `Skinned::cMaxSkinWeights`)
+        static constexpr uint32 kMaxWeightCount = 4; ///< 정점 하나의 뼈 수 상한(백엔드가 static_assert 로 맞춘다)
 
         uint32                    _vertex{ 0 };
         PhysicsSoftBodySkinWeight _arrWeight[kMaxWeightCount]{};
@@ -290,11 +290,11 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 소프트 바디 하나입니다(천 · 헤어 카드). 정점과 삼각형으로 주고, 변마다 늘어남 · 비틀림 · 굽힘 구속을 만듭니다(Jolt `SoftBodySharedSettings`). 3D 만 지원합니다.
+     * @brief 소프트 바디 하나입니다(천 · 헤어 카드). 정점과 삼각형으로 주고, 변마다 늘어남 · 비틀림 · 굽힘 구속을 만듭니다(언리얼 Chaos Cloth). 3D 만 지원합니다.
      * @details 고정 정점(`_listPinnedVertex`)은 질량이 없어 시뮬레이션이 움직이지 않고, `setSoftBodyPinnedTransform` 이 준 자세를 따른다(유니티 Cloth 의
      *          max distance 0 정점 · 언리얼 Chaos Cloth 의 고정 가중치에 해당한다). 컴플라이언스는 강성의 역수(m/N)이고 0 이면 늘어나지 않는다.
      */
-    struct PhysicsSoftBodyDesc
+    struct SW_API PhysicsSoftBodyDesc
     {
         vector<float3> _listVertex;        ///< 정점(바디 기준 자세의 로컬)
         vector<uint32> _listTriangleIndex; ///< 삼각형마다 정점 인덱스 셋
@@ -315,5 +315,11 @@ namespace sw
         float32          _vertexRadius{ 0.01f }; ///< 정점의 충돌 반지름(m). 다른 바디 표면에서 이만큼 떨어진다
         uint32           _iterationCount{ 5 };   ///< 스텝마다 구속을 푸는 횟수
         uint8            _layer{ 0 };
+
+        /**
+         * @brief 백엔드와 관계없이 서술이 맞는지 봅니다 — 1 이상의 반복 수, 정점 · 온전한 삼각형 · 양의 질량, 인덱스 범위, 스킨 구속, 정점을 되풀이하는 삼각형.
+         *        틀리면 오류(`PhysicsScene.SoftBody*`)를 남기고 false 입니다. `IPhysicsSoftBodyScene::createSoftBody` 가 백엔드에 넘기기 전에 부른다.
+         */
+        [[nodiscard]] bool validate() const;
     };
 } // namespace sw

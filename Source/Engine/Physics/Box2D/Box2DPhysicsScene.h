@@ -13,6 +13,7 @@
  *  - 스레드. `PhysicsSettings::_workerCount2D` 가 2 이상이면 씬마다 전용 워커(`Box2DWorkerPool`)를 붙인다. 소유 규칙 · 잠금 순서 · 결정성은 그 헤더에 있다.
  */
 #pragma once
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/map.h"
 #include "Core/Container/pair.h"
@@ -38,7 +39,8 @@ namespace sw
     class Box2DPhysicsScene final : public IPhysicsScene2D
     {
     public:
-        explicit Box2DPhysicsScene( const PhysicsSettings& settings );
+        /** @brief @p threadKey 는 워커(`_workerCount2D` 가 2 이상)를 띄울 때 쓴다 — `PhysicsBackend::createScene2D` 만 만든다. */
+        Box2DPhysicsScene( const PhysicsSettings& settings, ThreadCreationKey threadKey );
         ~Box2DPhysicsScene() override;
 
         Box2DPhysicsScene( const Box2DPhysicsScene& )            = delete;

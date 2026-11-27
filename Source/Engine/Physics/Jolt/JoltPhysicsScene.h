@@ -386,14 +386,13 @@ namespace sw
         void                 setVehicleInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake ) override;
         bool                 getVehicleState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const override;
 
-        PhysicsSoftBodyHandle createSoftBody( const PhysicsSoftBodyDesc& desc ) override;
-        void                  destroySoftBody( PhysicsSoftBodyHandle softBody ) override;
-        bool                  isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const override;
-        bool                  getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const override;
-        void                  setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation ) override;
-        void                  setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll ) override;
-        void                  setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) override;
-        void                  applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds ) override;
+        void destroySoftBody( PhysicsSoftBodyHandle softBody ) override;
+        bool isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const override;
+        bool getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const override;
+        void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation ) override;
+        void setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll ) override;
+        void setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) override;
+        void applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds ) override;
 
         [[nodiscard]] bool applyBuoyancy( PhysicsBodyHandle body, const PhysicsBuoyancyDesc& desc, float32 deltaSeconds ) override;
 
@@ -408,6 +407,8 @@ namespace sw
                              vector<PhysicsBodyHandle>& outListBody ) const override;
 
     private:
+        PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) override;
+
         using ShapeDescList = vector<PhysicsShapeDesc3D>;
 
         struct BodyRecord

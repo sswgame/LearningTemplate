@@ -13,7 +13,7 @@
 namespace sw
 {
     /**
-     * @brief 바디가 움직이는 방식입니다(유니티 `RigidbodyType2D`, Jolt `EMotionType`, Box2D `b2BodyType`).
+     * @brief 바디가 움직이는 방식입니다(유니티 `RigidbodyType2D` 와 같은 셋).
      * @details Static 은 움직이지 않는다(바닥, 벽). Kinematic 은 코드가 움직이고(문, 엘리베이터, 애니메이션을 따르는 히트박스) 힘을 받지
      *          않는다. Dynamic 은 힘, 중력, 접촉으로 움직인다.
      */

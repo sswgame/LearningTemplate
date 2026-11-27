@@ -178,7 +178,7 @@ SW_TEST_CASE( PhysicsScene3DTest, MissingCapacityIsLoadError )
  */
 SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
 {
-    SW_EXPECT_LOG( "JoltPhysicsScene.TempAllocatorFallback" );
+    SW_EXPECT_LOG( "PhysicsScene.TempAllocatorFallback" );
     const PhysicsSystem& system              = engine::getSubsystem<PhysicsSystem>();
     PhysicsSettings      settings            = system.getSettings();
     settings._tempAllocatorBytes             = 16 * 1024;
@@ -284,7 +284,7 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
 
 /**
  * @brief [PhysicsCharacterTest] 캐릭터끼리 막기의 격자는 순간이동 · 크기 바꾸기 · 지우기를 따라간다 — 옮긴 자리에서 막고 떠난 자리에서 막지 않는다
- * @details 상대는 격자에서 먼저 거른다(`JoltCharacterSnapshotCollision`). 격자가 사본을 따라가지 못하면 옛 셀에만 남아 새 자리의 캐릭터를 뚫고 지나간다.
+ * @details 상대는 격자에서 먼저 거른다. 격자가 사본을 따라가지 못하면 옛 셀에만 남아 새 자리의 캐릭터를 뚫고 지나간다.
  */
 SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy )
 {
