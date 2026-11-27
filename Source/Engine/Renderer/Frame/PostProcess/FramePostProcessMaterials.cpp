@@ -121,7 +121,7 @@ namespace sw
         desc._format            = pOutput->_format;
         desc._bIsRenderTarget   = SW_TRUE; // 블릿 대상이다
         desc._bIsShaderResource = SW_TRUE;
-        if ( chain.ensure( *_pDevice, desc, "PostProcessChain" ) == false )
+        if ( chain.ensure( *_pDevice, desc, "PostProcessChain" ) == RHITextureEnsureResult::Failed )
         {
             SW_LOG_ERROR_ONCE_ID( "FramePostProcessMaterials.FailedCreateChain", "Failed to create the post process chain copy (%#x%#) - later materials at the same location read the original", desc._width,
                                   desc._height );

@@ -26,7 +26,7 @@ namespace sw
         }
         Entry created;
         created._desc = desc;
-        if ( created._texture.ensure( device, desc, pDebugName ) == false )
+        if ( created._texture.ensure( device, desc, pDebugName ) == RHITextureEnsureResult::Failed )
             return constant::invalid_index::kUint32;
         created._listHolder.push_back( pHolder );
         if ( freeIndex == constant::invalid_index::kUint32 )

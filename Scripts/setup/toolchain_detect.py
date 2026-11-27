@@ -24,7 +24,7 @@ from common.tool_search import find_first_valid_root, platform_search_roots, sel
 from common.host_platform import platform_key
 from common.paths import normalize_path
 from common.host_platform import is_windows_host
-from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_TOOLS_SUBDIR
+from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR
 from common.run_process import run_process
 from common.tool_download import ensure_cached_download, extract_zip_safe, resolve_tools_subdir, tools_cache_dir
 from common.toolchain_config import load_search_paths, record_engine_path
@@ -203,7 +203,8 @@ def _setup_build_tool(tool_name: str,
                            exe_name: str,
                            subdir_key: str,
                            search_roots_key: str,
-                           download_urls_key: str) -> str:
+                           download_urls_key: str,
+                           sha256_key: str) -> str:
     """도구 탐색 및 다운로드(zip 으로 받아 `Tools/<이름>` 에 푼다)."""
     import logging
     logger = logging.getLogger("Environment")
@@ -233,7 +234,7 @@ def _setup_build_tool(tool_name: str,
     logger.info(f"[{tool_name}] Downloading into {tools_dir}")
     tools_dir.mkdir(parents=True, exist_ok=True)
     archive_name = url.rsplit("/", 1)[-1]
-    archive_path = ensure_cached_download(url, tools_cache_dir() / archive_name, min_size=50_000, label=tool_name)
+    archive_path = ensure_cached_download(url, tools_cache_dir() / archive_name, search[sha256_key][platform_key()], label=tool_name)
 
     # 받은 압축을 풀다 실패하면 "도구 없음" 이 아니라 오류다 — 예외 그대로 멈춘다.
     extract_zip_safe(archive_path, tools_dir)
@@ -249,4 +250,4 @@ def setup_ninja() -> str:
     """시스템 PATH 또는 search_paths.json에서 Ninja 빌드 도구를 탐색하며, 없을 경우 다운로드하여 Tools/Ninja에 설치합니다."""
     exe_name = "ninja.exe" if is_windows_host() else "ninja"
 
-    return _setup_build_tool("SetupNinja", exe_name, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_DOWNLOAD_URLS)
+    return _setup_build_tool("SetupNinja", exe_name, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SHA256)

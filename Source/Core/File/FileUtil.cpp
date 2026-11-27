@@ -1148,17 +1148,16 @@ namespace sw
         if ( const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path ); allowed.has_value() == false )
             return allowed;
 
+        // 링크(정션 포함)는 링크만 지운다. 끊어진 링크는 질의가 없는 것으로 답하므로 그때도 항목 하나 지우기를 해 본다(없으면 조용히 실패한다).
         PlatformFileSystem::FileStatus status;
-        if ( PlatformFileSystem::queryStatus( path.str(), status ) )
+        const bool                     bFound         = PlatformFileSystem::queryStatus( path.str(), status );
+        const string                   directory      = PathText::trimTrailingSlashes( path.str() );
+        const bool                     bRealDirectory = bFound && status._kind == PlatformFileSystem::FileKind::Directory && status._bLink == false;
+        const size_t                   removedCount   = bRealDirectory ? FileUtilInternal::removeTree( directory ) : ( PlatformFileSystem::removeEntry( directory ) ? 1 : 0 );
+        if ( removedCount > 0 )
         {
-            const string directory      = PathText::trimTrailingSlashes( path.str() );
-            const bool   bRealDirectory = status._kind == PlatformFileSystem::FileKind::Directory && status._bLink == false;
-            const size_t removedCount   = bRealDirectory ? FileUtilInternal::removeTree( directory ) : ( PlatformFileSystem::removeEntry( directory ) ? 1 : 0 );
-            if ( removedCount > 0 )
-            {
-                FileUtilInternal::bumpRemovalEpoch(); // 일부만 지웠어도 지운 항목의 옛 경로는 낡았다
-                PlatformFileUtil::recordFileWritten( path );
-            }
+            FileUtilInternal::bumpRemovalEpoch(); // 일부만 지웠어도 지운 항목의 옛 경로는 낡았다
+            PlatformFileUtil::recordFileWritten( path );
         }
         if ( isDirectory( path ) == false )
             return {};

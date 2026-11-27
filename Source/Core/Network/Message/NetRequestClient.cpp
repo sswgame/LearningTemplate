@@ -433,7 +433,7 @@ namespace sw
             {
                 admission._action      = RequestAdmission::Action::Reply; // 이미 끝난 키 — 처리하지 않고 기억한 응답
                 admission._replyStatus = entry._status;
-                admission._replyBytes  = entry._body;
+                admission._replyBytes.assign( entry._body.data(), entry._body.size() );
                 return admission;
             }
             // 같은 키 대기자는 진행 수에 들지 않는다 — 상한 없이 쌓으면 같은 키 재시도를 몰아 보내 메모리를 늘릴 수 있었다(감사 N-12). 진행 상한과 같은 수까지만.
@@ -533,7 +533,7 @@ namespace sw
                 IdempotencyEntry& entry = _mapIdempotency[inFlight._scope];
                 entry._status           = status;
                 _idempotencyBodyBytes -= static_cast<int64>( entry._body.size() );
-                entry._body.assign( pBody, pBody + bodySize );
+                entry._body.assign( pBody, static_cast<size_t>( bodySize ) );
                 _idempotencyBodyBytes += static_cast<int64>( entry._body.size() );
                 entry._bInProgress       = SW_FALSE;
                 entry._bDone             = SW_TRUE;

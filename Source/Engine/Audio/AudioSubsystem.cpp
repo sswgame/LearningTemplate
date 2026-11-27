@@ -213,12 +213,11 @@ namespace sw
 
     bool AudioSubsystem::resolveLayout( AudioSpeakerMode mode, const AudioOutputDevice& device, AudioChannelLayout& outLayout )
     {
-        using Util                   = AudioChannelLayoutUtil;
         const bool       bHasDevice  = device._channelCount > 0;
-        constexpr uint32 k71Mask     = Util::getChannelMask( AudioChannelLayout::Surround71 );
-        constexpr uint32 k51BackMask = Util::getChannelMask( AudioChannelLayout::Surround51 );
-        constexpr uint32 k51SideMask = Util::kSpeakerFrontLeft | Util::kSpeakerFrontRight | Util::kSpeakerFrontCenter | Util::kSpeakerLowFrequency | Util::kSpeakerSideLeft |
-                                       Util::kSpeakerSideRight;
+        constexpr uint32 k71Mask     = audio::getChannelMask( AudioChannelLayout::Surround71 );
+        constexpr uint32 k51BackMask = audio::getChannelMask( AudioChannelLayout::Surround51 );
+        constexpr uint32 k51SideMask = audio::kSpeakerFrontLeft | audio::kSpeakerFrontRight | audio::kSpeakerFrontCenter | audio::kSpeakerLowFrequency | audio::kSpeakerSideLeft |
+                                       audio::kSpeakerSideRight;
         AudioChannelLayout requested{ AudioChannelLayout::Stereo };
         switch ( mode )
         {
@@ -258,7 +257,7 @@ namespace sw
             }
         }
         // 명시값: 장치가 없으면 그대로(오프라인 렌더), 있으면 채널이 모자랄 때 거절한다. 몰래 낮추지 않는다.
-        if ( bHasDevice && device._channelCount < Util::getChannelCount( requested ) )
+        if ( bHasDevice && device._channelCount < audio::getChannelCount( requested ) )
             return false;
         outLayout = requested;
         return true;

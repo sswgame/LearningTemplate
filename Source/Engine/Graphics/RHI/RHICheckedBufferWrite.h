@@ -48,7 +48,7 @@ namespace sw
      *          https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copybufferregion ·
      *          https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdCopyBuffer.html (VUID-vkCmdCopyBuffer-size-00116)
      */
-    class RHICheckedBufferRegions
+    class SW_API RHICheckedBufferRegions
     {
     public:
         /**

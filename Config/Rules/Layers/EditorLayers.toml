@@ -119,6 +119,7 @@ defaultGuard = [
 "Editor/Common/Commands/EditorCommandTarget.h" = "명령이 받는 대상 값(종류 · 선택 스냅숏 · id) — 포인터가 없다"
 "Editor/Common/Workspace/Notification/NotificationItem.h" = "토스트 알림 하나의 값(글 · 종류 · 남은 시간) — 목록의 주인은 EditorNotificationSubsystem 다"
 "Editor/Common/Workspace/Layout/EditorPanelID.h" = "패널 id 형식과 상수 — 값"
+"Editor/Common/Workspace/GizmoOperation.h" = "기즈모 조작 열거(이동 · 회전 · 크기) — Core 와 리플렉션 매크로만 include 하는 값. 툴바 · 기즈모 View 가 워크스페이스 값을 읽는다"
 "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h" = "패널 열기 요청 값(id · 문서 종류 · 띄우기) — 메뉴 막대 View 가 꺼내 연다"
 "Editor/Common/Workspace/Layout/EditorPanelVisibility.h" = "패널 보임 표(리플렉션 설정 값) — 도킹 레이아웃(EditorDockLayout)이 값으로 든다"
 "Editor/Common/Workspace/Play/EditorSessionPolicy.h" = "미저장 · 플레이 중 편집 판정 값(EditorPanel 이 쓴다)"

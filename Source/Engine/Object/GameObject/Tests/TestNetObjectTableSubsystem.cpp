@@ -32,6 +32,37 @@ SW_TEST_CASE( NetObjectTableTest, SceneIDsUseTheWideHashAndKeepTheSpawnedBitClea
     SW_EXPECT_TRUE( table.findObject( crateID ) == pCrate );
 }
 
+// 잡은 오브젝트가 지워진 뒤 같은 이름으로 다시 서면(하위 레벨 재입장) 다시 잡을 때 같은 씬 번호를 받는다. 겹침 오류가 나지 않는다.
+SW_TEST_CASE( NetObjectTableTest, RecreatedSceneObjectTakesBackItsSceneID )
+{
+    GameObjectManager       manager;
+    NetObjectTableSubsystem table{ manager };
+    GameObject*             pDoor = manager.createGameObject( hashed_string( "Level/Door" ) );
+    SW_REQUIRE_NOT_NULL( pDoor );
+    manager.mergePendingAdds();
+    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
+    const NetObjectID doorID = table.findID( *pDoor );
+    SW_REQUIRE_TRUE( doorID != 0 );
+
+    manager.destroyGameObject( pDoor ); // 지연 삭제 큐에만 든다 — 같은 프레임에 다시 서도 겹침이 아니다
+
+    GameObject* pNewDoor = manager.createGameObject( hashed_string( "Level/Door" ) );
+    SW_REQUIRE_NOT_NULL( pNewDoor );
+    manager.mergePendingAdds();
+    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
+    SW_EXPECT_EQUAL( table.findID( *pNewDoor ), doorID );
+    SW_EXPECT_TRUE( table.findObject( doorID ) == pNewDoor );
+
+    manager.processDeferredDestruction();
+    manager.destroyGameObject( pNewDoor );
+    manager.processDeferredDestruction(); // 다 지운 뒤에도 같다
+    GameObject* pThirdDoor = manager.createGameObject( hashed_string( "Level/Door" ) );
+    SW_REQUIRE_NOT_NULL( pThirdDoor );
+    manager.mergePendingAdds();
+    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
+    SW_EXPECT_TRUE( table.findObject( doorID ) == pThirdDoor );
+}
+
 // 생성 번호는 맨 아래 비트가 켜진 작은 수다 — 서버가 매긴 번호에 클라이언트가 묶고, 씬 번호나 일련번호 0 은 묶지 않는다.
 SW_TEST_CASE( NetObjectTableTest, SpawnedIDsAreSmallOddNumbersAndBindOnTheClient )
 {

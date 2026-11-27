@@ -47,7 +47,7 @@ namespace
             if ( listReply.empty() )
                 return sw::CacheReply{};
             SW_EXPECT_EQUAL( requestID, listReply.back()._requestID );
-            return listReply.back();
+            return std::move( listReply.back() );
         }
 
         sw::CacheResult result( const sw::CacheRequest& request ) { return run( request )._result; }
@@ -308,6 +308,26 @@ SW_TEST_CASE( CacheStoreTest, ValueAndScoreSetKindsDoNotMix )
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board2", "m", 1 ) ) == sw::CacheResult::Ok );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeErase( "board2" ) ) == sw::CacheResult::Ok );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board2", "m" ) ) == sw::CacheResult::NotFound );
+}
+
+/**
+ * @brief [CacheStoreTest] 답 · 메시지의 값은 지우는 버퍼라 복사할 수 없고 옮기면 원본이 빈다. 값 형식은 옮긴 답을 그대로 읽는다
+ * @details 캐시 값에는 세션 자료가 실린다. 복사가 열려 있으면 답을 모으는 쪽마다 지우지 않는 사본이 남는다.
+ */
+SW_TEST_CASE( CacheStoreTest, RepliesAndMessagesMoveButDoNotCopy )
+{
+    static_assert( std::is_copy_constructible_v<sw::CacheReply> == false, "a reply copy would keep the cached value without wiping it" );
+    static_assert( std::is_copy_constructible_v<sw::CacheMessage> == false, "a message copy would keep the bus bytes without wiping it" );
+    static_assert( std::is_nothrow_move_constructible_v<sw::CacheReply>, "replies move through vectors" );
+    static_assert( std::is_nothrow_move_constructible_v<sw::CacheMessage>, "messages move through vectors" );
+
+    CacheFixture rig;
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "session:1", makeValue( "token-bytes" ), 0 ) ) == sw::CacheResult::Ok );
+    sw::CacheReply       found = rig.run( sw::CacheRequest::makeGet( "session:1" ) );
+    const sw::CacheReply moved{ std::move( found ) };
+    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getText( found ).empty() );
+    SW_EXPECT_EQUAL( sw::string( "token-bytes" ), sw::string( sw::CacheStoreTestAccess::getText( moved ) ) );
+    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( sw::CacheValue::of( moved ) ) == makeBytes( "token-bytes" ) );
 }
 
 /**

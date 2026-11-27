@@ -156,6 +156,11 @@ namespace sw::editor
          * @details 연 경로(`getLoadedAssetPath`) 말고 저장 · 다시 읽기 자리를 따로 든 패널(타일맵 · 캐릭터의 경로 칸, 프리팹의 격리 단계)이 그것을 고친다.
          */
         virtual void onAssetMoved( string_view /*oldPath*/, string_view /*newPath*/ ) {}
+        /**
+         * @brief 연 문서가 아닌 @p assetPath 에 쓰는 저장(다른 이름 저장)이 그 자리의 파일을 덮게 되면 알리고 false 입니다(`AssetWriter::validateCreate`). 연 문서 자신이나 빈 자리면 true 입니다.
+         * @details 저장할 때 연 파일과 다른 파일을 쓰는 패널(스프라이트 클립 · 타일맵의 경로 칸)이 쓰기 전에 부른다.
+         */
+        [[nodiscard]] bool validateSaveAsTarget( string_view assetPath ) const;
         /** @brief @p path(에셋 id 또는 절대 경로)의 쓸 자리를 @p outListPath 에 더합니다 — 쓰기와 같은 해석(`AssetPaths::toDiskPath`)이다. 비었거나 풀지 못하면 더하지 않는다. */
         static void appendFileToSave( string_view path, vector<DiskPath>& outListPath ); /**
                                                                                           * @brief 이 문서의 되돌리기 스택입니다 — 문서 패널마다 하나(감사 E-3). 문서 글 편집 · 미리보기 씬 편집 · 패널 모델의 명령이 모두 여기 간다.
@@ -172,7 +177,7 @@ namespace sw::editor
         const DocumentEditRecorder& getDocumentEditRecorder() const { return *_pEditRecorder; }
         /**
          * @brief 이 문서의 되돌리기 기록을 비웁니다. 문서를 (다시) 읽으면 부른다 — 쥔 단계는 앞 글의 구간이라 새 글에 붙이면 문서가 깨진다.
-         * @details 기록 길이로 dirty 를 읽는 파생(미리보기)은 재정의해 그 기준도 함께 돌리고 이 함수를 꼭 부른다.
+         * @details 비운 자리가 스택의 저장 지점이다(`CommandStack::clear`). 스택으로 dirty 를 읽는 파생(미리보기)이 비운 기록을 미저장으로 읽지 않는다.
          */
         virtual void resetDocumentHistory();
         /** @brief 쥐고 있는 상호작용 구간이 끝났으면(활성 위젯이 없다) 그 구간을 한 단계로 기록합니다. */

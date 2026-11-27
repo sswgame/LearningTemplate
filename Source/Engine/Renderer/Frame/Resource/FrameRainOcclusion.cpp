@@ -51,8 +51,6 @@ namespace sw
         if ( bNeeded == false || depthFormat == RHIFormat::Unknown )
             return;
 
-        if ( _depth._width != settings._resolution || _depth._format != depthFormat )
-            _bContentValid = SW_FALSE; // 새 텍스처에는 아직 맵이 없다
         RHITextureDesc depthDesc{};
         depthDesc._width             = settings._resolution;
         depthDesc._height            = settings._resolution;
@@ -60,9 +58,12 @@ namespace sw
         depthDesc._bIsDepthStencil   = SW_TRUE;
         depthDesc._bIsShaderResource = SW_TRUE;
         depthDesc._clearDepth        = 1.0f;
-        const bool bDepthReady       = _depth.ensure( *pDevice, depthDesc, "RainOcclusion" );
-        const bool bCullReady        = _cullInput._cullCb.isValid() || _cullInput._cullCb.create( pDevice, sizeof( FrameRendererUtil::GPUCullParams ) );
-        if ( bDepthReady == false || bCullReady == false )
+
+        const RHITextureEnsureResult depthResult = _depth.ensure( *pDevice, depthDesc, "RainOcclusion" );
+        if ( depthResult != RHITextureEnsureResult::Kept )
+            _bContentValid = SW_FALSE; // 새 텍스처에는 아직 맵이 없다
+        const bool bCullReady = _cullInput._cullCb.isValid() || _cullInput._cullCb.create( pDevice, sizeof( FrameRendererUtil::GPUCullParams ) );
+        if ( depthResult == RHITextureEnsureResult::Failed || bCullReady == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameRainOcclusion.FailedCreate", "Failed to create the rain occlusion map (%#x%#) - covered surfaces get wet and GPU rain is not occluded", settings._resolution, settings._resolution );
             return;
@@ -76,7 +77,7 @@ namespace sw
             particleDesc._bIsRenderTarget    = SW_TRUE;
             particleDesc._bIsShaderResource  = SW_TRUE;
             particleDesc._bIsUnorderedAccess = SW_TRUE;
-            if ( _particleDepth.ensure( *pDevice, particleDesc, "RainOcclusionParticles" ) == false )
+            if ( _particleDepth.ensure( *pDevice, particleDesc, "RainOcclusionParticles" ) == RHITextureEnsureResult::Failed )
                 SW_LOG_ERROR_ONCE_ID( "FrameRainOcclusion.FailedCreateParticleDepth", "Failed to create the rain occlusion copy (R32 float RT + UAV) - GPU rain is not occluded" );
         }
         else

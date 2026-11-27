@@ -597,8 +597,9 @@ namespace sw::editor
     bool SpriteClipPanel::saveDocument( AssetWriter& writer )
     {
         // 포커스한 이미지로 연 클립은 이미지 옆의 새 클립 파일로 저장하고 그 파일을 연다 - 이미지를 덮어쓰면 안 된다.
+        // 이미지 옆에 이미 클립이 있으면 덮지 않는다. 이미지로 연 클립은 빈 새 클립이라 그 파일의 프레임 · 애니메이션을 지운다.
         const string clipPath = SpriteClipViewModel::computeClipPath( getLoadedAssetPath() );
-        if ( _model.saveDocument( writer, clipPath ) == false )
+        if ( validateSaveAsTarget( clipPath ) == false || _model.saveDocument( writer, clipPath ) == false )
             return false;
         if ( clipPath != getLoadedAssetPath() )
             requestOpenDocument( clipPath );

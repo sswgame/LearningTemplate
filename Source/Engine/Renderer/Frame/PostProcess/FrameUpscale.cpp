@@ -96,7 +96,7 @@ namespace sw
         desc._format            = getRenderPassKindInfo( RenderPassKind::UpscaleEasu ).getColorFormats()[0]; // EASU PSO 와 같은 포맷 한 곳
         desc._bIsRenderTarget   = SW_TRUE;
         desc._bIsShaderResource = SW_TRUE;
-        if ( view._upscaleIntermediate.ensure( *_pDevice, desc, "UpscaleIntermediate" ) == false )
+        if ( view._upscaleIntermediate.ensure( *_pDevice, desc, "UpscaleIntermediate" ) == RHITextureEnsureResult::Failed )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameUpscale.FailedCreateFSRIntermediate", "Failed to create the FSR 1 intermediate (%#x%#, RGBA8 RT) - this view is upscaled linearly", viewportWidth, viewportHeight );
             return;

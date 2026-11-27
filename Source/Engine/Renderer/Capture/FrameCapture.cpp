@@ -65,7 +65,7 @@ namespace sw
         captureDesc._format            = _format;
         captureDesc._bIsRenderTarget   = SW_TRUE;
         captureDesc._bIsShaderResource = SW_TRUE;
-        if ( _texture.ensure( *_pDevice, captureDesc, "PresentCapture" ) == false )
+        if ( _texture.ensure( *_pDevice, captureDesc, "PresentCapture" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ID( "FrameRenderer.PresentCaptureTexture", "Present capture texture (%#x%#) could not be created - the present is not captured", width, height );
     }
 

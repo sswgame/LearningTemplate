@@ -19,7 +19,7 @@
         "Signal.Warning": "#B27300",
         "Signal.Error": "#CC291F",
         "Signal.Info": "#0D73B2",
-        "Graph.Sensor": "#2E9E4A",
+        "Graph.Trigger": "#2E9E4A",
         "Graph.Operator": "#2F6FD0",
         "Graph.Actuator": "#C26A12",
         "Graph.TransitionPin": "#2E9E4A",

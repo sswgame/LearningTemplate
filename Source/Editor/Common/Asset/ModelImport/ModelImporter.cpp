@@ -1124,7 +1124,7 @@ namespace sw::editor
 
         // 임포스터는 메시를 쓰기 전에 굽는다 — 서술이 `.mesh` 에 든다(LOD 사슬의 마지막 단계).
         MeshImpostorAtlas impostorAtlas{};
-        if ( Internal::bakeImpostor( rule, sourcePath.str(), result, impostorAtlas ) == false )
+        if ( ModelImporterInternal::bakeImpostor( rule, sourcePath.str(), result, impostorAtlas ) == false )
             return false;
 
         // 옆 폴더는 임포트할 때마다 새로 쓴다. 규칙에서 빠진 클립과 사라진 부착 메시가 이전 파일로 남지 않게 하기 위해서다. 앞 판은 저널의 백업으로 옮겨 두고, 도중에 지면

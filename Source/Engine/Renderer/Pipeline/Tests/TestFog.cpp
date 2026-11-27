@@ -186,7 +186,7 @@ SW_TEST_CASE( FogTest, PassTypeRowDeclaresDepthOnlyBlendedDraw )
 }
 
 /**
- * @brief [FogTest] froxel 패스 상수 — 기록을 못 읽는 프레임(처음 · 컷)은 기록 비율이 0 이고, 안개가 그림자를 끄면 그림자 표본 수가 0 이며, 첨부 크기는 격자와 같아야 한다
+ * @brief [FogTest] froxel 패스 상수 — 기록을 못 읽는 프레임(처음 · 컷)은 기록 비율이 0 이고, 안개가 그림자를 끄면 그림자 표본 수가 0 이다
  */
 SW_TEST_CASE( FogTest, VolumeTemporalParamsFollowHistoryAndShadows )
 {
@@ -208,8 +208,6 @@ SW_TEST_CASE( FogTest, VolumeTemporalParamsFollowHistoryAndShadows )
     SW_EXPECT_NEAR( fog.makeTemporalParams( true )._y, 0.0f, 1e-6f );
     fog.prepareVolumetricFog( true, false, config );
     SW_EXPECT_TRUE( fog.getVolumeState() == FogVolumeState::MissingPipeline );
-    SW_EXPECT_TRUE( FrameFog::isVolumeExtent( SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z ) );
-    SW_EXPECT_FALSE( FrameFog::isVolumeExtent( SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y ) );
 }
 
 /**

@@ -59,7 +59,7 @@ namespace sw
         template <typename TMessages, typename TClient, typename TMessage, typename TOptions, typename TOnResponse>
         uint64 sendMessage( TClient& client, uint16 method, const TMessage& message, const TOptions& options, const TOnResponse& onResponse, const TDelegate& onDone )
         {
-            BitWriter body;
+            BitWriter body = BitWriter::makeSecret(); // 요청에 비밀번호 · 티켓이 실린다
             if ( TMessages::write( body, message ) )
                 return send( client, method, body, options, onResponse, onDone );
             return reject( client, OnlineError::kInvalidRequest, onResponse, onDone );

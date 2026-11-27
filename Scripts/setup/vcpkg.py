@@ -30,7 +30,7 @@ from common.project_constants import (
     KEY_VCPKG_SEARCH_ROOTS,
     KEY_VCPKG_TOOLS_SUBDIR,
 )
-from common.git import ensure_git_on_path, get_main_working_tree, run_git
+from common.git import checkout_pin_commit, ensure_git_on_path, get_main_working_tree, require_commit_sha, run_git
 from common.host_platform import platform_key, platform_script_command
 from common.paths import get_project_root
 from common.run_process import run_process
@@ -50,53 +50,16 @@ VCPKG_TOOL_DESC = ToolDesc(
 
 def _resolve_vcpkg_commit(search: dict) -> str:
     """
-    Tools/vcpkg 를 고정할 커밋을 정합니다. `search_paths.json` 의 `vcpkg_git_commit` 이 있으면 그것이고, 비어 있으면
-    저장소 루트 `vcpkg.json` 의 `builtin-baseline` 입니다 — 기준선보다 오래된 체크아웃은 configure 가 "no version database entry" 로 진다.
+    Tools/vcpkg 를 고정할 커밋입니다. `vcpkg_git_commit` 이 비었거나 커밋 sha 가 아니면 멈춥니다(폴백 없음).
+    저장소 루트 `vcpkg.json` 의 `builtin-baseline` 과 다르면 멈춥니다. 기준선보다 오래된 체크아웃은 configure 가 "no version database entry" 로 지고,
+    새 체크아웃은 PC 마다 다른 포트 판을 쓰게 되므로 둘을 함께 올립니다.
     """
-    explicit = str(search.get(KEY_VCPKG_GIT_COMMIT, "")).strip()
-    if explicit:
-        return explicit
-    # 고정본의 정본은 vcpkg.json 의 builtin-baseline 이다 — 못 읽거나 없으면 멈춘다(빈 값이면 최신 vcpkg 로 조용히 간다).
+    commit = require_commit_sha(search.get(KEY_VCPKG_GIT_COMMIT), "Vcpkg")
     manifest_path = Path(__file__).resolve().parents[2] / "vcpkg.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    return str(manifest["builtin-baseline"]).strip()
-
-
-def _pin_vcpkg_commit(vcpkg_root: Path, commit: str) -> None:
-    """
-    Tools/vcpkg 디렉터리가 Git 워크트리인 경우, search_paths.json에 지정된 특정 커밋(vcpkg_git_commit)으로 체크아웃합니다.
-    (단, 시스템 환경변수 VCPKG_ROOT나 PATH로 탐색된 외부 트리는 수정하지 않습니다.)
-    """
-    commit = (commit or "").strip()
-    if not commit:
-        return
-    git_probe = run_git(["-C", str(vcpkg_root), "rev-parse", "--is-inside-work-tree"])
-    if git_probe.return_code != 0 or git_probe.stdout.strip() != "true":
-        print(f"[Vcpkg] Skip pin (not a git work tree): {vcpkg_root}", file=sys.stderr)
-        return
-
-    head = run_git(["-C", str(vcpkg_root), "rev-parse", "HEAD"])
-    resolved = run_git(["-C", str(vcpkg_root), "rev-parse", commit])
-    if (
-        head.return_code == 0
-        and resolved.return_code == 0
-        and head.stdout.strip() == resolved.stdout.strip()
-    ):
-        return
-
-    print(f"[Vcpkg] Pinning {vcpkg_root} to {commit}", file=sys.stderr)
-    checkout = run_git(["-C", str(vcpkg_root), "checkout", "--detach", commit])
-    if checkout.return_code == 0:
-        return
-    fetch = run_git(["-C", str(vcpkg_root), "fetch", "--depth", "1", "origin", commit])
-    if fetch.return_code != 0:
-        sys.stderr.write(
-            f"[Vcpkg] Could not fetch {commit} ({fetch.stderr.strip() or checkout.stderr.strip()})\n"
-        )
-        return
-    checkout = run_git(["-C", str(vcpkg_root), "checkout", "--detach", commit])
-    if checkout.return_code != 0:
-        sys.stderr.write(f"[Vcpkg] checkout {commit} failed: {checkout.stderr.strip()}\n")
+    baseline = str(json.loads(manifest_path.read_text(encoding="utf-8"))["builtin-baseline"]).strip().lower()
+    if commit != baseline:
+        raise RuntimeError(f"[Vcpkg] {KEY_VCPKG_GIT_COMMIT} ({commit}) differs from vcpkg.json builtin-baseline ({baseline}) — bump both together")
+    return commit
 
 
 def _remove_incomplete_vcpkg_tree(tools_dir: Path) -> None:
@@ -171,14 +134,12 @@ def _bootstrap_vcpkg(tools_dir: Path, git_url: str, git_commit: str, git_exe: st
         _remove_incomplete_vcpkg_tree(tools_dir)
         return False
 
-    if git_commit:
-        checkout = run_git(["-C", str(tools_dir), "checkout", "--detach", git_commit])
-        if checkout.return_code != 0:
-            sys.stderr.write(
-                f"[Vcpkg Error] checkout {git_commit} failed:\n{checkout.stderr.strip()}\n"
-            )
-            _remove_incomplete_vcpkg_tree(tools_dir)
-            return False
+    try:
+        checkout_pin_commit(tools_dir, git_commit, shallow=False)   # 판 데이터베이스가 git 이력을 읽으므로 얕게 받지 않는다
+    except RuntimeError as error:
+        sys.stderr.write(f"[Vcpkg Error] {error}\n")
+        _remove_incomplete_vcpkg_tree(tools_dir)
+        return False
 
     bootstrap_name = "bootstrap-vcpkg.bat" if platform_key() == "windows" else "bootstrap-vcpkg.sh"
     bootstrap = tools_dir / bootstrap_name
@@ -222,8 +183,9 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
     if found_root := find_tool_root(VCPKG_TOOL_DESC, search):
         if found_root == tools_dir:
             git_commit = _resolve_vcpkg_commit(search)
-            if ensure_git_on_path() is not None and git_commit:
-                _pin_vcpkg_commit(tools_dir, git_commit)
+            if ensure_git_on_path() is None:
+                raise RuntimeError(f"[Vcpkg] git not found — cannot check that {tools_dir} is at {git_commit}")
+            checkout_pin_commit(tools_dir, git_commit, shallow=False)
             print(f"[Vcpkg] Using project kit: {tools_dir}", file=sys.stderr)
         # 다른 OS 에서 부트스트랩한 트리면 이 OS 의 실행 파일이 없다. 설치를 요청받았으면 그 자리에서 부트스트랩하고, 아니면 알리기만 한다
         # (CMake 툴체인이 configure 때 스스로 부트스트랩한다).

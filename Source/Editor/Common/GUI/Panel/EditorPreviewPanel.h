@@ -103,10 +103,8 @@ namespace sw::editor
 
         /** @brief 그리기 앞부분에서 부릅니다(View — 창 포커스만 읽는다). 씬 만들기와 초점은 Model `preparePreviewFrame` 이 한다. */
         void beginPreviewFrame();
-        /** @brief 창 Undo 스택의 지금 길이까지를 "저장했거나 버린 편집"으로 삼습니다. 파생 창이 저장에 성공한 직후 부르며, 그 뒤의 편집만 다시 dirty 로 만듭니다. */
+        /** @brief 창 Undo 스택의 지금 상태를 저장 지점으로 삼습니다(`CommandStack::markSavePoint`). 저장 경로(`saveDocumentAndClearDirty`) 밖에서 문서를 쓴 파생 창(프리팹 격리 나가기)이 부른다. */
         void acknowledgePreviewEdits();
-        /** @brief 창 Undo 스택을 비우고 편집 기록을 처음으로 돌립니다. 문서를 읽을 때 기반이 부르고, 파생 창이 문서를 다시 만들 때도 부릅니다. */
-        void resetDocumentHistory() override;
         /**
          * @brief 뷰포트를 @p size 로 그립니다. 창이 포커스이거나 마우스가 올라가 있으면 카메라 입력을 받습니다.
          * @param bOrbitBlocked 기즈모가 마우스를 가졌으면 true 입니다(`EditorPreviewGizmo::hasMouse`). 기즈모를 쓰지 않는 창은 false 입니다.
@@ -119,7 +117,7 @@ namespace sw::editor
          */
         float2 computeViewportFillSize( float32 minHeight ) const;
         /**
-         * @brief 창 Undo 스택이 늘었거나 줄었으면 문서를 dirty 로 표시합니다. 미리보기 씬의 편집은 모두 이 스택을 거치므로 파생 창이 따로 알릴 필요가 없습니다.
+         * @brief 창 Undo 스택이 저장 지점에 있지 않으면(`CommandStack::isAtSavePoint`) 문서를 dirty 로 표시합니다. 미리보기 씬의 편집은 모두 이 스택을 거치므로 파생 창이 따로 알릴 필요가 없습니다.
          * @details 편집 기록을 스택 밖(편집 모델)에도 두는 파생 창은 재정의해 그 상태를 더하고, 이 함수를 꼭 부른다(스택의 편집을 놓치지 않는다).
          */
         void syncDocumentDirty() override;
@@ -179,7 +177,6 @@ namespace sw::editor
         uint8                                _bFloorShown    : 1;          ///< 바닥을 보인다
         uint8                                _bAxesShown     : 1;          ///< 축 방향 표시를 그린다
         uint8                                _bFloorChanged  : 1;          ///< 막대가 바닥 보임을 바꿨다 — `applyPreviewBar` 가 씬에 걸고 지운다
-        size_t                               _seenCommandCount;            ///< 지난 그리기의 창 Undo 스택 길이. 달라지면 문서를 고친 것이다
         float2                               _previewBarSize;              ///< 앞 프레임 재생 막대 크기
         uint32                               _speedIndex;                  ///< 재생 속도 칸(`kArrPreviewSpeed` 의 번호)
         uint32                               _stepFramesLeft;              ///< 멈춘 채 한 프레임 나아가기 — 남은 프레임만큼 속도로 돈다

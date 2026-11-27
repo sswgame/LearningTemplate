@@ -76,6 +76,16 @@ namespace sw::editor
         return true;
     }
 
+    bool AssetWriter::validateCreate( const DiskPath& path )
+    {
+        if ( FileUtil::isRegularFile( path ) == false )
+            return true;
+        SW_LOG_WARNING_ID( "AssetWriter.TargetExists", "Not saved - '%#' already exists and is not the open document, open it to edit it or save to a new path", path.str() );
+        AssetWriterInternal::notifyRefused( SW_LOCKEY( "EdCommon", "SaveRefusedTitle" ),
+                                            SW_LOCKEYFORMAT( "EdCommon", "SaveAsTargetExists", TextArgumentList().addText( "path", path.str() ) ) );
+        return false;
+    }
+
     const AssetWriter::Entry* AssetWriter::find( string_view path ) const
     {
         for ( const Entry& entry : _listEntry )

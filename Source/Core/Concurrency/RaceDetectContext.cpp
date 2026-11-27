@@ -19,16 +19,17 @@ namespace sw
         static constexpr uint32 kWriterBitShift = 16;
         static constexpr uint32 kCountMask      = 0xFFFF;
         static constexpr uint32 kWriterUnit     = 1u << kWriterBitShift;
+        /** @brief 둘 이상의 스레드가 읽고 있다는 표시입니다. `currentThreadID()` 는 이 값을 내지 않습니다. */
+        static constexpr uint64 kSharedReaders = ~uint64( 0 );
 
         /**
-         * @brief 현재 스레드를 가리키는 0 이 아닌 값입니다.
-         * @details 0 은 "주인 없음" 을 뜻하므로 쓸 수 없습니다. 해시가 0 으로 나오는 드문 경우에는 1 로 바꿉니다. 어떤 값이든
-         *          스레드마다 다르기만 하면 되기 때문입니다.
+         * @brief 현재 스레드를 가리키는 값입니다. 0(주인 없음)과 kSharedReaders 는 아닙니다.
+         * @details 해시가 그 둘로 나오는 드문 경우에는 1 로 바꿉니다. 스레드마다 다르기만 하면 되기 때문입니다.
          */
         uint64 currentThreadID()
         {
             const uint64 id = static_cast<uint64>( std::hash<std::thread::id>{}( std::this_thread::get_id() ) );
-            return ( id != 0 ) ? id : 1;
+            return ( id != 0 && id != kSharedReaders ) ? id : 1;
         }
 #endif
     } // namespace
@@ -52,32 +53,25 @@ namespace sw
     }
 
 #if defined( SW_DO_CHECKS )
-    bool RaceDetectContext::isOwnedByCurrentThread() const
-    {
-        const uint64 ownerID = _ownerThreadID.load( std::memory_order_relaxed );
-        return ownerID != 0 && ownerID == currentThreadID();
-    }
-
     /**
      * @brief 읽기 구간에 들어갑니다.
      */
     void RaceDetectContext::enterRead()
     {
         // 하위 16비트(읽기 수)를 원자적으로 1 올린다
-        uint32 oldState = _state.fetch_add( 1, std::memory_order_acquire );
-        uint32 writers  = oldState >> kWriterBitShift;
-        uint32 readers  = oldState & kCountMask;
+        const uint32 oldState = _state.fetch_add( 1, std::memory_order_acquire );
+        const uint32 writers  = oldState >> kWriterBitShift;
+        const uint32 readers  = oldState & kCountMask;
+        const uint64 threadID = currentThreadID();
 
-        if ( writers == 0 )
-        {
-            // 처음 들어온 스레드가 주인이 된다. 읽기끼리는 서로 보고하지 않으므로 누가 주인이어도 상관없다.
-            if ( readers == 0 )
-                _ownerThreadID.store( currentThreadID(), std::memory_order_relaxed );
-            return;
-        }
+        // 읽기 주인은 읽기가 모두 한 스레드일 때만 그 스레드다. 다른 스레드가 섞이면 kSharedReaders 로 두어, 그 뒤 쓰기가 재진입으로 넘어가지 않게 한다.
+        if ( readers == 0 )
+            _readerThreadID.store( threadID, std::memory_order_relaxed );
+        else if ( _readerThreadID.load( std::memory_order_relaxed ) != threadID )
+            _readerThreadID.store( kSharedReaders, std::memory_order_relaxed );
 
-        // 쓰는 스레드가 있다. 그 스레드가 현재 스레드 자신이면 레이스가 아니다(같은 스레드의 재진입).
-        if ( isOwnedByCurrentThread() )
+        // 쓰는 스레드가 현재 스레드 자신이면 레이스가 아니다(같은 스레드의 재진입).
+        if ( writers == 0 || _writerThreadID.load( std::memory_order_relaxed ) == threadID )
             return;
 
         triggerDataRace( "Concurrent read/write access detected! (Reader entered while Writer is active)" );
@@ -88,9 +82,9 @@ namespace sw
      */
     void RaceDetectContext::exitRead()
     {
-        // 마지막 하나가 나가면 주인 자리를 비운다.
-        if ( _state.fetch_sub( 1, std::memory_order_release ) == 1 )
-            _ownerThreadID.store( 0, std::memory_order_relaxed );
+        // 마지막 읽기가 나가면 읽기 주인 자리를 비운다(쓰기 수는 보지 않는다).
+        if ( ( _state.fetch_sub( 1, std::memory_order_release ) & kCountMask ) == 1 )
+            _readerThreadID.store( 0, std::memory_order_relaxed );
     }
 
     /**
@@ -99,25 +93,23 @@ namespace sw
     void RaceDetectContext::enterWrite()
     {
         // 상위 16비트(쓰기 수)를 원자적으로 1 올린다
-        uint32 oldState = _state.fetch_add( kWriterUnit, std::memory_order_acquire );
-        uint32 readers  = oldState & kCountMask;
-        uint32 writers  = oldState >> kWriterBitShift;
+        const uint32 oldState = _state.fetch_add( kWriterUnit, std::memory_order_acquire );
+        const uint32 readers  = oldState & kCountMask;
+        const uint32 writers  = oldState >> kWriterBitShift;
+        const uint64 threadID = currentThreadID();
 
-        if ( writers == 0 && readers == 0 )
-        {
-            _ownerThreadID.store( currentThreadID(), std::memory_order_relaxed );
-            return;
-        }
+        if ( writers == 0 )
+            _writerThreadID.store( threadID, std::memory_order_relaxed );
 
-        // 이미 누가 들어와 있다. 그게 현재 스레드 자신이면 레이스가 아니다(같은 스레드의 재진입).
+        // 들어와 있는 읽기 · 쓰기가 모두 현재 스레드 자신이면 레이스가 아니다(같은 스레드의 재진입).
         // 쓰기 가드를 잡은 채 같은 객체의 다른 가드 메서드를 부르는 경우가 그렇다.
-        if ( isOwnedByCurrentThread() )
+        const bool bWritersAreMine = writers == 0 || _writerThreadID.load( std::memory_order_relaxed ) == threadID;
+        const bool bReadersAreMine = readers == 0 || _readerThreadID.load( std::memory_order_relaxed ) == threadID;
+        if ( bWritersAreMine && bReadersAreMine )
             return;
 
-        // 다른 쓰기가 이미 진행 중이면 쓰기/쓰기 충돌
-        if ( writers > 0 )
+        if ( !bWritersAreMine )
             triggerDataRace( "Concurrent write/write access detected! (Writer entered while another Writer is active)" );
-        // 읽기가 진행 중이면 읽기/쓰기 충돌
         else
             triggerDataRace( "Concurrent read/write access detected! (Writer entered while Reader is active)" );
     }
@@ -127,8 +119,9 @@ namespace sw
      */
     void RaceDetectContext::exitWrite()
     {
-        if ( _state.fetch_sub( kWriterUnit, std::memory_order_release ) == kWriterUnit )
-            _ownerThreadID.store( 0, std::memory_order_relaxed );
+        // 마지막 쓰기가 나가면 쓰기 주인 자리를 비운다(읽기 수는 보지 않는다).
+        if ( ( _state.fetch_sub( kWriterUnit, std::memory_order_release ) >> kWriterBitShift ) == 1 )
+            _writerThreadID.store( 0, std::memory_order_relaxed );
     }
 
     /**
@@ -140,11 +133,12 @@ namespace sw
         const uint32                 readers = state & kCountMask;
         const uint32                 writers = ( state >> kWriterBitShift ) & kCountMask;
         const DataRaceReportFunction pReport = s_reportFunctionSlot.get();
-        // 보고 스택은 지금(늦게 들어온) 스레드 것뿐이다 — 먼저 들어와 있던 스레드(주인)를 id 로 함께 적어 상대를 찾을 수 있게 한다.
+        // 보고 스택은 지금(늦게 들어온) 스레드 것뿐이다 — 먼저 들어와 있던 스레드(쓰기 · 읽기 주인)를 id 로 함께 적어 상대를 찾을 수 있게 한다.
         // id 는 GL 컨텍스트 로그 · 크래시 보고와 같은 `std::hash<std::thread::id>` 값이라 렌더 스레드 등과 맞춰 볼 수 있다.
         char arrMessage[256]{};
-        (void)std::snprintf( arrMessage, sizeof( arrMessage ), "%s (this thread %llu, already inside: thread %llu)", pMessage,
-                             static_cast<unsigned long long>( currentThreadID() ), static_cast<unsigned long long>( _ownerThreadID.load( std::memory_order_relaxed ) ) );
+        (void)std::snprintf( arrMessage, sizeof( arrMessage ), "%s (this thread %llu, already inside: writer %llu, reader %llu)", pMessage,
+                             static_cast<unsigned long long>( currentThreadID() ), static_cast<unsigned long long>( _writerThreadID.load( std::memory_order_relaxed ) ),
+                             static_cast<unsigned long long>( _readerThreadID.load( std::memory_order_relaxed ) ) );
         if ( pReport != nullptr )
             pReport( arrMessage, this, readers, writers );
 

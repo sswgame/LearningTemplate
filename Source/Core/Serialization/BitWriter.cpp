@@ -5,6 +5,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 
 #include <cstring>
 #include <limits>
@@ -56,6 +57,7 @@ namespace sw
         : _buffer{}
         , _bitCount{ 0 }
         , _bFailed{ SW_FALSE }
+        , _bSecret{ SW_FALSE }
     {
     }
 
@@ -63,12 +65,74 @@ namespace sw
         : _buffer{ std::move( reuseBuffer ) }
         , _bitCount{ 0 }
         , _bFailed{ SW_FALSE }
+        , _bSecret{ SW_FALSE }
     {
         _buffer.clear();
     }
 
+    BitWriter BitWriter::makeSecret()
+    {
+        BitWriter writer;
+        writer._bSecret = SW_TRUE;
+        return writer;
+    }
+
+    BitWriter::~BitWriter()
+    {
+        wipeIfSecret();
+    }
+
+    BitWriter& BitWriter::operator=( const BitWriter& other )
+    {
+        if ( this != &other )
+        {
+            wipeIfSecret(); // 블록이 모자라면 vector 는 옛 블록을 지우지 않고 놓는다
+            _buffer   = other._buffer;
+            _bitCount = other._bitCount;
+            _bFailed  = other._bFailed;
+            _bSecret  = ( _bSecret != 0 || other._bSecret != 0 ) ? SW_TRUE : SW_FALSE;
+        }
+        return *this;
+    }
+
+    BitWriter& BitWriter::operator=( BitWriter&& other ) noexcept
+    {
+        if ( this != &other )
+        {
+            wipeIfSecret();
+            _buffer = std::move( other._buffer );
+            other._buffer.clear();
+            _bitCount       = other._bitCount;
+            _bFailed        = other._bFailed;
+            _bSecret        = ( _bSecret != 0 || other._bSecret != 0 ) ? SW_TRUE : SW_FALSE;
+            other._bitCount = 0;
+            other._bFailed  = SW_FALSE;
+        }
+        return *this;
+    }
+
+    void BitWriter::wipeIfSecret()
+    {
+        if ( _bSecret != 0 && _buffer.empty() == false )
+            Memory::wipe( _buffer.data(), _buffer.size() );
+    }
+
+    void BitWriter::ensureCapacity( size_t byteCount )
+    {
+        // 보통 쓰개는 `resize` 의 늘리기(배수)에 맡긴다. 비밀 쓰개만 `SecretBuffer::append` 처럼 옛 블록을 지우고 놓는다.
+        if ( _bSecret == 0 || byteCount <= _buffer.capacity() )
+            return;
+        const size_t  doubled = _buffer.capacity() * 2;
+        vector<uint8> grown;
+        grown.reserve( doubled > byteCount ? doubled : byteCount );
+        grown.assign( _buffer.begin(), _buffer.end() );
+        wipeIfSecret();
+        _buffer.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
+    }
+
     vector<uint8> BitWriter::releaseBytes()
     {
+        SW_ASSERT( _bSecret == 0 && "a secret BitWriter must not hand its bytes to a plain vector" );
         vector<uint8> bytes = std::move( _buffer );
         _buffer.clear();
         _bitCount = 0;
@@ -92,8 +156,10 @@ namespace sw
         // 낮은 비트부터 — 바이트 안에서도 낮은 비트부터 채운다. 지금 끝 바이트부터 닿는 바이트(32 비트에 비트 위치 7 이면 5 개)를 64 비트 워드 하나로
         // 모아 바이트로 내보낸다(바이트마다 자르고 옮기던 반복이 없다). 와이어 바이트는 같다(`BitStreamWireTest`). 끝 바이트 위쪽과 새로 늘린 바이트는
         // 0 이라(값을 잘라 쓰고, `resize` 가 0 으로 늘린다) 워드에 끝 바이트만 합치면 된다.
-        const int32 newBitCount = _bitCount + bitCount;
-        _buffer.resize( static_cast<size_t>( ( newBitCount + 7 ) >> 3 ), 0 );
+        const int32  newBitCount  = _bitCount + bitCount;
+        const size_t newByteCount = static_cast<size_t>( ( newBitCount + 7 ) >> 3 );
+        ensureCapacity( newByteCount );
+        _buffer.resize( newByteCount, 0 );
         const int32  bitOffset    = _bitCount & 7;
         const int32  touchedBytes = ( bitOffset + bitCount + 7 ) >> 3;
         uint8*       pBytes       = _buffer.data() + ( _bitCount >> 3 );
@@ -170,6 +236,7 @@ namespace sw
         {
             // 바이트 경계 — 통째로 복사한다.
             const size_t offset = static_cast<size_t>( _bitCount >> 3 );
+            ensureCapacity( offset + static_cast<size_t>( byteCount ) );
             _buffer.resize( offset + static_cast<size_t>( byteCount ) );
             std::memcpy( _buffer.data() + offset, pData, static_cast<size_t>( byteCount ) );
             _bitCount += byteCount * 8;
@@ -190,7 +257,11 @@ namespace sw
 
     void BitWriter::reserve( int32 byteCount )
     {
-        if ( byteCount > 0 )
+        if ( byteCount <= 0 )
+            return;
+        if ( _bSecret != 0 )
+            ensureCapacity( static_cast<size_t>( byteCount ) );
+        else
             _buffer.reserve( static_cast<size_t>( byteCount ) );
     }
 
@@ -203,6 +274,7 @@ namespace sw
 
     void BitWriter::clear()
     {
+        wipeIfSecret();
         _buffer.clear();
         _bitCount = 0;
         _bFailed  = SW_FALSE;
@@ -213,7 +285,10 @@ namespace sw
         SW_CHECK_INDEX_OR_END( bitCount, _bitCount );
         if ( bitCount < 0 || bitCount > _bitCount )
             return;
-        _buffer.resize( static_cast<size_t>( ( bitCount + 7 ) >> 3 ) );
+        const size_t keptByteCount = static_cast<size_t>( ( bitCount + 7 ) >> 3 );
+        if ( _bSecret != 0 && keptByteCount < _buffer.size() )
+            Memory::wipe( _buffer.data() + keptByteCount, _buffer.size() - keptByteCount ); // 용량 안에 남는 꼬리도 지운 채로 둔다
+        _buffer.resize( keptByteCount );
         const int32 remainder = bitCount & 7;
         if ( remainder != 0 )
             _buffer.back() = static_cast<uint8>( _buffer.back() & ( ( 1u << remainder ) - 1u ) ); // 끝 바이트의 남은 비트는 0 이다(`getBytes`)

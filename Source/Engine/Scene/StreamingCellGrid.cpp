@@ -44,6 +44,22 @@ namespace sw
         return true;
     }
 
+    bool StreamingSource::validate() const
+    {
+        // NaN · 무한 반경은 모든 셀을 덮거나 아무 셀도 덮지 않는다. 맞춰 넣지 않고 거절한다.
+        if ( MathUtil::isFinite( _loadingRadius ) == false || _loadingRadius < 0.0f )
+        {
+            SW_LOG_ERROR_ID( "SceneStreaming.SourceRadiusInvalid", "Scene streaming: refused source - a source radius must be finite and not negative (got %#)", _loadingRadius );
+            return false;
+        }
+        if ( MathUtil::isFinite( _position._x ) == false || MathUtil::isFinite( _position._z ) == false )
+        {
+            SW_LOG_ERROR_ID( "SceneStreaming.SourcePositionInvalid", "Scene streaming: refused source - a source position must be finite (got %#, %#)", _position._x, _position._z );
+            return false;
+        }
+        return true;
+    }
+
     StreamingCellCoord StreamingCellGrid::computeCell( const float3& position ) const
     {
         StreamingCellCoord cell{};

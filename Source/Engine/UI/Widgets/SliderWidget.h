@@ -37,7 +37,7 @@ namespace sw
 
         bool supportsFocus() const override { return true; }
 
-        /** @brief 범위와 단계를 정합니다(값은 범위로 제한합니다). */
+        /** @brief 범위와 단계를 정합니다(값은 범위로 제한합니다). 셋 중 하나라도 NaN · 무한대면 단언하고 바꾸지 않습니다. */
         void setRange( float32 minValue, float32 maxValue, float32 step );
         /** @brief 값을 바꿉니다(범위로 제한). 바뀌면 알림을 보내고 kPaint 로 무효화합니다. */
         void    setValue( float32 value );

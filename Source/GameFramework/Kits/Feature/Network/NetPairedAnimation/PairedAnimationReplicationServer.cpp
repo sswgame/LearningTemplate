@@ -30,23 +30,18 @@ namespace sw
             return pOwner != nullptr ? manager.getSubsystem<NetObjectTableSubsystem>().findID( *pOwner ) : NetObjectID{ 0 };
         }
 
-        /**
-         * @brief 두 프로세스 확인이 로그를 맞대는 사건 줄입니다: `[PairedAnimationNet] side=<server|client> event=<start|join|end|restore> session=<번호> anchor=<앵커 시각 초>`.
-         * @details 줄 형식의 정본은 이 함수다. `start` 는 서버가 새 세션을 모두에게 보냈고, `join` 은 늦게 붙은 연결에 재생 중인 세션을
-         *          보냈고, `end` 는 끝 메시지(서버가 보냈다 · 클라이언트가 받았다), `restore` 는 클라이언트가 상태를 이어 받았다. 끝 줄의 앵커 시각은 뜻이 없어 0 이다.
-         */
-        // 배포본은 Info 줄을 버려(SW_LOG_DISCARDED — 인자는 평가되지 않는 sizeof 안) 이 함수를 부르는 곳이 없다.
-        [[maybe_unused]] string formatEventLine( const utf8* pSide, const utf8* pEvent, uint32 sessionID, float32 anchorTime )
-        {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "[PairedAnimationNet] side=%# event=%# session=%# anchor=%#", pSide, pEvent, sessionID, anchorTime );
-            return string( text.c_str(), text.size() );
-        }
     } // namespace
 } // namespace sw
 
 namespace sw
 {
+    string NetPairedAnimationMessage::formatEventLine( const utf8* pSide, const utf8* pEvent, uint32 sessionID, float32 anchorTime )
+    {
+        StringBuilder<constant::buffer::kMax256> text;
+        text.appendFormat( "[PairedAnimationNet] side=%# event=%# session=%# anchor=%#", pSide, pEvent, sessionID, anchorTime );
+        return string( text.c_str(), text.size() );
+    }
+
     bool PairedAnimationNetState::write( BitWriter& writer ) const
     {
         if ( _assetPath.empty() )
@@ -198,7 +193,7 @@ namespace sw
             if ( _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionEnd>( body ) )
                 (void)_writer.broadcastMessage( *_pHost ); // 연결이 없으면 보낼 곳이 없다 — 늦게 들어온 쪽은 재생 중인 세션만 받는다
             ++_stats._endSentCount;
-            SW_LOG_INFO_ID( "PairedAnimationReplication.ServerEnd", "%#", formatEventLine( "server", "end", sessionID, 0.0f ).c_str() );
+            SW_LOG_INFO_ID( "PairedAnimationReplication.ServerEnd", "%#", NetPairedAnimationMessage::formatEventLine( "server", "end", sessionID, 0.0f ).c_str() );
             _listAnnouncedID.erase( _listAnnouncedID.begin() + static_cast<ptrdiff_t>( index - 1 ) );
         }
         // 복제하지 못한 세션은 끝나면 잊는다.
@@ -229,7 +224,7 @@ namespace sw
             }
             (void)_writer.broadcastMessage( *_pHost ); // 연결이 없어도 기록한다 — 나중에 들어온 쪽은 늦은 참가로 받는다
             ++_stats._stateSentCount;
-            SW_LOG_INFO_ID( "PairedAnimationReplication.ServerStart", "%#", formatEventLine( "server", "start", session.getID(), state._snapshot._anchorTime ).c_str() );
+            SW_LOG_INFO_ID( "PairedAnimationReplication.ServerStart", "%#", NetPairedAnimationMessage::formatEventLine( "server", "start", session.getID(), state._snapshot._anchorTime ).c_str() );
             _listAnnouncedID.push_back( session.getID() );
         }
     }
@@ -251,7 +246,7 @@ namespace sw
                 if ( _writer.sendMessage( *_pHost, connectionID ) )
                 {
                     ++_stats._stateSentCount;
-                    SW_LOG_INFO_ID( "PairedAnimationReplication.ServerJoin", "%#", formatEventLine( "server", "join", sessionID, state._snapshot._anchorTime ).c_str() );
+                    SW_LOG_INFO_ID( "PairedAnimationReplication.ServerJoin", "%#", NetPairedAnimationMessage::formatEventLine( "server", "join", sessionID, state._snapshot._anchorTime ).c_str() );
                 }
                 else
                     ++_stats._sendRejectedCount;

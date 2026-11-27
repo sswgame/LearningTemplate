@@ -103,7 +103,8 @@ namespace sw
             string                            _label;
             editor::UndoStep                  _undo;
             editor::UndoStep                  _redo;
-            shared_ptr<const vector<Command>> _listChild; ///< 트랜잭션의 안쪽 명령이다(앞에서 뒤로 redo, 뒤에서 앞으로 undo). 묶음이 아니면 nullptr
+            shared_ptr<const vector<Command>> _listChild;    ///< 트랜잭션의 안쪽 명령이다(앞에서 뒤로 redo, 뒤에서 앞으로 undo). 묶음이 아니면 nullptr
+            uint64                            _version{ 0 }; ///< 스택에 올릴 때 매긴 판 번호(`getVersion`). 다른 명령과 겹치지 않는다
         };
 
         /**
@@ -154,7 +155,7 @@ namespace sw
         bool redo();
         /** @brief 지금 위치 뒤의 명령(다시 하기)을 버립니다 — 편집을 거절해 되돌린 단계를 없던 일로 한다(`SnapshotUndoRecorder::cancelLast`). 실행 중이면 아무것도 하지 않는다. */
         void discardRedo();
-        /** @brief 스택을 비웁니다. 알림 처리기는 그대로 둡니다. 보관해 둔 내역(`suspendHistory`)도 그대로입니다. */
+        /** @brief 스택을 비웁니다. 비운 자리가 저장 지점이다(문서를 새로 읽거나 다시 만든 자리). 알림 처리기와 보관해 둔 내역(`suspendHistory`)은 그대로입니다. */
         void clear();
         /**
          * @brief 현재 내역(명령과 위치)을 보관해 두고 스택을 비웁니다. 이미 보관한 것이 있으면 버리고 새로 보관합니다.
@@ -170,6 +171,17 @@ namespace sw
         const string& peekUndoLabel() const;
         /** @brief 다시 실행할 명령의 레이블을 반환합니다. */
         const string& peekRedoLabel() const;
+
+        /**
+         * @brief 지금 상태의 판 번호입니다. 되돌리지 않은 맨 위 명령의 번호이고, 그런 명령이 없으면 기록 시작의 번호입니다.
+         * @details 편집 · 되돌리기 · 다시 하기마다 바뀌고, 번호가 같으면 상태도 같다. 명령 수로는 알 수 없다(저장 → 되돌리기 → 새 편집을 거쳐도 수는 그대로다).
+         *          언리얼 패키지 dirty · Godot `UndoRedo::get_version` 과 같은 자리다.
+         */
+        uint64 getVersion() const { return _index > 0 ? _listCommand[_index - 1]._version : _baseVersion; }
+        /** @brief 지금 상태를 저장 지점으로 삼습니다. 문서를 저장한 직후에 부른다. */
+        void markSavePoint() { _savedVersion = getVersion(); }
+        /** @brief 지금 상태가 저장 지점이면 true 입니다(미저장 = 판 번호가 저장 지점과 다르다). 비운 기록(`clear`)의 시작은 저장 지점이다. */
+        bool isAtSavePoint() const { return getVersion() == _savedVersion; }
 
         /** @brief 스택에 기록된 총 명령 수를 반환합니다. */
         size_t getCommandCount() const { return _listCommand.size(); }
@@ -192,7 +204,7 @@ namespace sw
         /**
          * @brief 주인이 @p ownerID 인 코드 단계를 가진 명령을 빼고 뺀 수를 반환합니다. 트랜잭션 묶음은 안쪽에 하나라도 있으면 통째로 뺀다.
          * @details 남은 명령의 순서와 현재 위치(되돌린 것과 아직 되돌리지 않은 것의 경계)는 그대로다. 데이터 명령은 대상 오브젝트의 상태 전체를 가지고 있어,
-         *          사이의 명령이 빠져도 그 오브젝트는 같은 상태로 돌아간다.
+         *          사이의 명령이 빠져도 그 오브젝트는 같은 상태로 돌아간다. 빼기는 상태를 바꾸지 않으므로 저장 지점에 있었는지도 그대로 둔다.
          */
         uint32 removeOwnedBy( uint64 ownerID );
 
@@ -237,7 +249,12 @@ namespace sw
         string                           _transactionLabel;
         string                           _empty;
         size_t                           _index;
-        size_t                           _suspendedIndex; ///< 보관한 내역의 위치
+        size_t                           _suspendedIndex;        ///< 보관한 내역의 위치
+        uint64                           _nextVersion;           ///< 다음에 매길 판 번호(1 부터 늘기만 한다)
+        uint64                           _baseVersion;           ///< 맨 앞 명령 앞 상태의 판 번호. 비우면 새로 매기고, 한도로 밀리면 밀린 마지막 명령의 번호다
+        uint64                           _savedVersion;          ///< 저장 지점의 판 번호(`markSavePoint`)
+        uint64                           _suspendedBaseVersion;  ///< 보관한 내역의 `_baseVersion`
+        uint64                           _suspendedSavedVersion; ///< 보관한 내역의 `_savedVersion`
         /** @brief 중첩 트랜잭션 깊이입니다. 가장 바깥(0 으로 돌아올 때)에서만 하나의 복합 커맨드로 커밋합니다. */
         uint32 _transactionDepth;
         uint32 _interactionDepth; ///< 열린 상호작용 수(`beginInteraction`)

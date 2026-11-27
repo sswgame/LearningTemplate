@@ -69,8 +69,9 @@ namespace sw
 
     void SceneCapture::shutdown()
     {
-        // 출력 타깃의 GPU 자원은 렌더 스레드가 놓는다. 명령을 실행하지 못했으면(렌더 스레드가 멈췄다) 디바이스 통보가 자원을 거둔다.
-        if ( _pRenderThread != nullptr && _outputTarget != nullptr )
+        // 씬 렌더러와 출력 타깃의 GPU 자원은 렌더 스레드가 놓는다. 명령을 실행하지 못했으면(렌더 스레드가 멈췄다) 디바이스 통보가 자원을 거둔다.
+        // 출력 타깃이 없어도 부른다. 크기를 바꾸다 타깃을 못 만든 캡처도 앞 장에서 씬 렌더러를 세웠다.
+        if ( _pRenderThread != nullptr )
             (void)_pRenderThread->executeAndWait( SW_DELEGATE_METHOD( RenderCommandDelegate, &SceneCapture::releaseOnRenderThread, this ) );
         _outputTarget.reset();
         _pRenderThread = nullptr;
@@ -120,7 +121,8 @@ namespace sw
     {
         if ( OffscreenSceneRenderers* const pOffscreen = _pRenderThread->getOffscreenRenderers() )
             pOffscreen->retire( _sceneKey ); // 캡처가 끝났다 — 이 캡처의 씬 렌더러를 내린다(씬 키는 캡처마다 새것이다)
-        _outputTarget->releaseRHI( &device );
+        if ( _outputTarget != nullptr )
+            _outputTarget->releaseRHI( &device );
         _outputTarget.reset();
     }
 

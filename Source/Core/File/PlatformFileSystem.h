@@ -59,7 +59,7 @@ namespace sw
         [[nodiscard]] static bool copyFileOverwrite( string_view source, string_view destination );
         /** @brief 쓰기 권한을 켜거나 끕니다(Windows 읽기 전용 속성, POSIX 쓰기 비트 셋). */
         [[nodiscard]] static bool setWritable( string_view path, bool bWritable );
-        /** @brief 파일 수정 시각을 1601 기원 100 ns 눈금으로 정합니다. */
+        /** @brief 파일 수정 시각을 1601 기원 100 ns 눈금으로 정합니다(링크는 따라가 대상의 시각을 바꾼다). */
         [[nodiscard]] static bool setWriteTicks( string_view path, int64 ticks );
         /** @brief 지금의 파일 시각입니다(`FileStatus::_writeTicks` 와 같은 눈금). */
         [[nodiscard]] static int64 getNowTicks();

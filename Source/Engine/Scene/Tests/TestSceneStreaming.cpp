@@ -23,6 +23,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
+#include "Engine/Scene/SceneSubLevelSubsystem.h"
 
 using namespace sw;
 
@@ -657,4 +658,93 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
     SW_EXPECT_EQUAL( 13.0f, Util::findPosition( scene, 3 )._x ); // 올라 있던 셀은 저장 때 뜬 상태(뒤에 바꾼 18 이 아니다)
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Crate1" ) );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Crate3" ) );
+}
+
+/**
+ * @brief [SceneStreamingTest] 짓는 중인 조각으로 걸어 들어온 오브젝트는 그 조각이 다 지어질 때 함께 선다 — 들어온 엔티티만 남아 다음 재입장까지 사라지지 않는다
+ * @details 문서: 셀 (0,0) · (1,0) · (2,0) 에 엔티티 넷씩(파일 id 1 ~ 12), 프레임마다 엔티티 하나. 짓는 차례는 원점 거리 0 인 (0,0) → (2,0) 이다.
+ */
+SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
+{
+    constexpr uint32              kEntitiesPerCell = 4;
+    const ScopedFreeRunningPolicy policy;
+    Scene                         scene{ "Arriving" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, Util::kCellCount, kEntitiesPerCell ) ) ); // 엔티티 하나가 1 us 보다 오래 걸린다
+    SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
+    const StreamingSource    arrSource[] = {
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal},
+        StreamingSource{float3{ 25.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal}
+    };
+    const StreamingCellCoord startCell{ 0, 0 };
+    const StreamingCellCoord buildingCell{ 2, 0 };
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
+    uint32 frameCount = 0;
+    while ( streaming.isCellLoaded( startCell ) == false && frameCount < kEntitiesPerCell * 4 )
+    {
+        streaming.update( 0.0f );
+        frameCount += 1;
+    }
+    SW_REQUIRE_TRUE( streaming.isCellLoaded( startCell ) );
+    streaming.update( 0.0f ); // (2,0) 이 짓기를 시작한다 — 엔티티 하나만 지었다
+    SW_REQUIRE_FALSE( streaming.isCellLoaded( buildingCell ) );
+
+    // (0,0) 의 Crate1 이 짓는 중인 (2,0) 자리로 가고 (0,0) 이 내려간다. Crate1 을 떠서 (2,0) 에 넘긴다.
+    GameObject* pMover = Util::findByFileID( scene, 1 );
+    SW_REQUIRE_TRUE( pMover != nullptr && pMover->getPrimarySceneComponent() != nullptr );
+    pMover->getPrimarySceneComponent()->setLocalPosition( float3{ 24.0f, 0.0f, 5.0f } );
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &arrSource[1], 1 ) ) );
+    frameCount = 0;
+    while ( streaming.isCellLoaded( buildingCell ) == false && frameCount < kEntitiesPerCell * 4 )
+    {
+        streaming.update( 0.0f );
+        frameCount += 1;
+    }
+    SW_REQUIRE_TRUE( streaming.isCellLoaded( buildingCell ) );
+    SW_EXPECT_FALSE( streaming.isCellLoaded( startCell ) );
+    SW_REQUIRE_TRUE( Util::findByFileID( scene, 1 ) != nullptr );
+    SW_EXPECT_EQUAL( 24.0f, Util::findPosition( scene, 1 )._x );
+    for ( uint64 fileID = 9; fileID <= 12; ++fileID )
+    {
+        SW_EXPECT_TRUE( Util::findByFileID( scene, fileID ) != nullptr ); // 되돌린 짓기의 엔티티가 빠지지 않았다
+    }
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( *scene.getObjectManager(), "Crate9" ) ); // 되돌린 짓기의 오브젝트가 겹쳐 남지 않았다
+}
+
+/** @brief [SceneStreamingTest] 앵커에서 뗀 하위 레벨 멤버는 자리가 있는 루트여도 셀에 들지 않는다 — 셀과 함께 지워지지 않고 하위 레벨 몫으로 남는다 */
+SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
+{
+    constexpr const utf8* kShopScene =
+        "<Scene formatVersion=\"0\" name=\"Shop\"><SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\"><_cellGrid _cellSize=\"0\" "
+        "_loadingRadius=\"0\" /></SceneSettings><entities><entity id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" "
+        "_localPosition=\"0,1,0\" /></_listComponent></GameObject></entity></entities></Scene>";
+    const ScopedFreeRunningPolicy   policy;
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "streamshop.scene.xml" ), kShopScene ).has_value() );
+    Scene scene{ "Hosted" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
+    GameObjectManager&       objects   = *scene.getObjectManager();
+    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    SceneSubLevelSubsystem&  subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
+    streaming.update( 0.0f );
+
+    SceneSubLevelSubsystem::Placement placement;
+    placement._position = float3{ 15.0f, 0.0f, 5.0f }; // 셀 (1,0) 자리
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", test::ScopedScratchDomain::makeID( "streamshop.scene.xml" ).str(), placement ) );
+    SW_REQUIRE_TRUE( test::waitUntil( [&subLevels]()
+    {
+        subLevels.update( 0.0f );
+        return subLevels.getLoadedSubLevelCount() == 1u;
+    } ) );
+    objects.mergePendingAdds();
+    GameObject* pBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
+    SW_REQUIRE_TRUE( pBox != nullptr );
+    pBox->detachFromParent( AttachRule::KeepWorld ); // 게임이 멤버를 앵커에서 뗐다. 늘 올라 있음 표시가 없는 루트다
+    const uint64 boxID = pBox->getObjectID();
+
+    Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } ); // (1,0) 을 내린다
+    streaming.update( 0.0f );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
+    SW_EXPECT_FALSE( streaming.isCellObject( boxID ) );
+    SW_EXPECT_TRUE( subLevels.isSubLevelObject( boxID ) );
 }

@@ -234,22 +234,16 @@ namespace sw
             }
 
             /**
-             * @brief Jolt 구속이 받는 관절 값인지 봅니다. 아니면 오류를 남기고 false 입니다.
-             * @details Jolt 는 이 조건을 Debug 단언으로만 본다 — Release 에서는 퇴화한 기준 회전 · 뒤집힌 한계로 구속을 지어 NaN 이나 엉뚱한 구속이 된다.
-             *          Cone 은 `SwingTwistConstraint`(비틀림 · 기준 축이 수직인 단위 축, 비틀림 아래 ≤ 위, 스윙 반각 [0, π])의 조건이다. Hinge · Slider · Distance 는 Box2D 와 같은
-             *          `PhysicsJointDesc::isHingeUsable` · `isSliderUsable` · `isDistanceUsable` 이다(`DistanceConstraint::SetDistance` 가 아래 ≤ 위를 단언하고, 음수 한계는 지금 거리로 바꿔 읽는다).
+             * @brief Jolt 구속이 받는 Cone 관절 값인지 봅니다. 아니면 오류를 남기고 false 입니다.
+             * @details Jolt 는 이 조건을 Debug 단언으로만 본다. Release 에서는 퇴화한 기준 회전 · 뒤집힌 한계로 구속을 지어 NaN 이나 엉뚱한 구속이 된다.
+             *          `SwingTwistConstraint`(비틀림 · 기준 축이 수직인 단위 축, 비틀림 아래 ≤ 위, 스윙 반각 [0, π])의 조건이다. Hinge · Slider · Distance 는 두 백엔드 공통이라
+             *          씬 입구의 `PhysicsJointDesc::validate` 가 먼저 본다.
              */
             [[nodiscard]] static bool validateJointDesc( const PhysicsJointDesc3D& desc )
             {
                 constexpr float32 kPi            = MathUtil::kPi;
                 constexpr float32 kUnitTolerance = 1.0e-3f;
                 const bool        bFiniteLimits  = MathUtil::isFinite( desc._minLimit ) && MathUtil::isFinite( desc._maxLimit );
-                if ( desc.isHingeUsable() == false )
-                {
-                    SW_LOG_ERROR_ID( "JoltPhysicsScene.HingeLimitsInvalid", "createJoint: hinge limits [%#, %#] are not usable - lower in [-0.99 pi, 0], upper in [0, 0.99 pi] and above the lower",
-                                     desc._minLimit, desc._maxLimit );
-                    return false;
-                }
                 if ( desc._type == PhysicsJointType::Cone )
                 {
                     const bool bUnitAxes = MathUtil::abs( desc._axis.getLength() - 1.0f ) <= kUnitTolerance && MathUtil::abs( desc._normalAxis.getLength() - 1.0f ) <= kUnitTolerance;
@@ -267,19 +261,6 @@ namespace sw
                                          desc._minLimit, desc._maxLimit, desc._swingLimitNormal, desc._swingLimitPlane );
                         return false;
                     }
-                }
-                if ( desc.isSliderUsable() == false )
-                {
-                    SW_LOG_ERROR_ID( "JoltPhysicsScene.SliderInvalid", "createJoint: slider axis (%#, %#, %#) with limits [%#, %#] - the axis needs a direction and limits lower <= 0 <= upper with lower < upper",
-                                     desc._axis._x, desc._axis._y, desc._axis._z, desc._minLimit, desc._maxLimit );
-                    return false;
-                }
-                // Jolt 는 0 길이를 받지만(점 구속이 된다) Box2D 와 같은 규칙으로 거절한다 — 백엔드마다 Distance 의 뜻이 갈리지 않게 한다.
-                if ( desc.isDistanceUsable() == false )
-                {
-                    SW_LOG_ERROR_ID( "JoltPhysicsScene.DistanceInvalid", "createJoint: distance joint anchors are %# apart with limits [%#, %#] - anchors must be a finite distance apart and limits 0 <= lower <= upper",
-                                     ( desc._anchorB - desc._anchor ).getLength(), desc._minLimit, desc._maxLimit );
-                    return false;
                 }
                 return true;
             }

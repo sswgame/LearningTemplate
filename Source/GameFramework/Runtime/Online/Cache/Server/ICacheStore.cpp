@@ -35,7 +35,8 @@ namespace sw
 
     CacheValue CacheValue::of( const CacheReply& reply )
     {
-        return CacheValue{ reply._value };
+        // shortcut: 요청 쪽 값(`CacheValue` · `CacheRequest`)은 아직 평문 vector 다. 요청이 옮기기 전용이 되면 SecretBuffer 로 바꾼다
+        return CacheValue{ vector<uint8>( reply._value.data(), reply._value.data() + reply._value.size() ) };
     }
 
     CacheRequest CacheRequest::makeSet( string_view key, CacheValue value, int64 ttlMs, CacheCondition condition )

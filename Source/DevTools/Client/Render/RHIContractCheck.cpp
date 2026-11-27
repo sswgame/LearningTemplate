@@ -117,7 +117,7 @@ namespace sw
     bool RHIContractCheck::ensureResources( IRHIDevice& device )
     {
         using Internal = RHIContractCheckInternal;
-        return _target.ensure( device, Internal::makeTargetDesc(), "RHIContractCheck" ) && Internal::createValues( device, float4{ 0.0f, 0.0f, Internal::kPart, Internal::kFull }, _firstValues ) &&
+        return _target.ensure( device, Internal::makeTargetDesc(), "RHIContractCheck" ) != RHITextureEnsureResult::Failed && Internal::createValues( device, float4{ 0.0f, 0.0f, Internal::kPart, Internal::kFull }, _firstValues ) &&
                Internal::createValues( device, float4{ 0.0f, 0.0f, Internal::kFull, Internal::kFull }, _secondValues ) && Internal::createPipeline( device, _firstPipeline ) &&
                Internal::createPipeline( device, _secondPipeline );
     }
@@ -130,14 +130,14 @@ namespace sw
         RHITextureSlot rejected;
         RHITextureDesc withoutMips = Internal::makeTargetDesc();
         withoutMips._mipLevels     = 0;
-        expect( rejected.ensure( device, withoutMips, "RHIContractCheck" ) == false, "a texture with zero mips was created (RHI.TextureShapeInvalid)" );
+        expect( rejected.ensure( device, withoutMips, "RHIContractCheck" ) == RHITextureEnsureResult::Failed, "a texture with zero mips was created (RHI.TextureShapeInvalid)" );
         rejected.release( &device );
 
         RHITextureDesc sliced   = Internal::makeTargetDesc();
         sliced._bIsRenderTarget = SW_FALSE;
         sliced._arraySize       = 2;
         sliced._dimension       = RHITextureDimension::Texture2DArray;
-        expect( rejected.ensure( device, sliced, "RHIContractCheck" ) == false, "an array texture was registered as a Texture2D (RHI.BindlessTextureNotTexture2D)" );
+        expect( rejected.ensure( device, sliced, "RHIContractCheck" ) == RHITextureEnsureResult::Failed, "an array texture was registered as a Texture2D (RHI.BindlessTextureNotTexture2D)" );
         rejected.release( &device );
 
         expect( factory.registerBindlessTextureUAV( _target._texture ) == kInvalidDescriptorIndex, "a texture without unordered access was registered as a UAV (RHI.BindlessTextureNotUnorderedAccess)" );

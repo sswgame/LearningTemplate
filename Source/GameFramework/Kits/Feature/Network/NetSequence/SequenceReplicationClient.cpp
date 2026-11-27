@@ -18,16 +18,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief @p director 오브젝트의 시퀀스 플레이어입니다. 오브젝트나 플레이어가 없으면 nullptr 입니다. */
-        SequencePlayerComponent* findDirectorPlayer( GameObjectManager& manager, const GameObjectHandle& director )
-        {
-            GameObject* pDirector = manager.resolveGameObject( director );
-            return pDirector != nullptr ? pDirector->getComponent<SequencePlayerComponent>() : nullptr;
-        }
-    } // namespace
-
     SequenceReplicationClient::SequenceReplicationClient()
         : _listPlay{}
         , _stats{}
@@ -55,7 +45,7 @@ namespace sw
         {
             if ( play._audience != SequenceTriggerAudience::Activator || play._bSkipRequested == SW_TRUE )
                 continue;
-            const SequencePlayerComponent* pPlayer = findDirectorPlayer( *_pManager, play._director );
+            const SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, play._director );
             if ( pPlayer != nullptr && pPlayer->isPlaying() )
                 continue;
             // 서버의 끝보다 먼저 끝났다 — 로컬 건너뛰기(`Cutscene.Skip`)다(제 속도로 끝났으면 서버도 곧 끝나 요청은 무해하다). 서버가 소유 연결로 검증한다.
@@ -126,7 +116,7 @@ namespace sw
         {
             if ( _listPlay[index]._playID != body._playID )
                 continue;
-            SequencePlayerComponent* pPlayer = findDirectorPlayer( *_pManager, _listPlay[index]._director );
+            SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, _listPlay[index]._director );
             if ( pPlayer != nullptr && pPlayer->skipToEnd() )
                 ++_stats._endAppliedCount; // 서버가 먼저 끝냈다(건너뛰기 · 멈춤) — 끝 상태로 점프한다
             _listPlay.erase( _listPlay.begin() + static_cast<ptrdiff_t>( index ) );

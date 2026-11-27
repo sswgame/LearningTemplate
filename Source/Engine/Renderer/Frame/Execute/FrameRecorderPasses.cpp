@@ -1086,17 +1086,9 @@ namespace sw
 
     void FrameRecorder::executeVolumetricFogPass( const PassExecuteInput& input )
     {
-        // froxel 주입 · 누적이다. 첨부 크기가 셰이더의 격자와 다르면 다른 칸을 읽으므로 그리지 않는다(안개 패스는 이번 프레임에 쓰이지 않은 누적을 읽지 않는다 — executeFogPass).
-        FramePassContext&                         context = input._context;
-        const hashed_string&                      target  = input._declaredColor[0]._attachment;
-        const TransientAttachmentPool::Attachment volume  = findTransientAttachment( target );
-        if ( FrameFog::isVolumeExtent( volume._width, volume._height ) == false )
-        {
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.VolumetricFogExtent", "Pass '%#' writes '%#' at %# x %# - the froxel grid needs %# x %# (binding_slots.hlsli SW_FOG_VOLUME_DIM_*), so the volume is not drawn",
-                                  input._passDesc._name, target, volume._width, volume._height, SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );
-            _fog.reportVolumeExtentMismatch();
-            return;
-        }
+        // froxel 주입 · 누적이다. 첨부가 격자 크기인지는 파이프라인 로드가 거절했다(`RenderPipelineAsset` validateFogVolumeExtents).
+        FramePassContext&    context = input._context;
+        const hashed_string& target  = input._declaredColor[0]._attachment;
         registerDeclaredInputs( context, input._passDesc );
         if ( input._passType == RenderPassKind::VolumetricFog )
         {
@@ -1184,7 +1176,7 @@ namespace sw
         // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
         const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = FrameRecorderInternal::findInputByRole( input._passDesc, RenderPassInputRole::FogVolume );
         const TransientAttachmentPool::Attachment      volume       = pVolumeInput != nullptr ? findTransientAttachment( pVolumeInput->_attachment ) : TransientAttachmentPool::Attachment{};
-        const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && FrameFog::isVolumeExtent( volume._width, volume._height );
+        const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && volume._texture != 0;
         float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
         volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
         context._passValues.setFloat4( passConstantNames()._fogVolumeParams, volumeParams );
