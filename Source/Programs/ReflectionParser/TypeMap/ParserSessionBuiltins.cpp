@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Programs/ReflectionParser/TypeMap/ReflectBuiltinsLoader.h"
-
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Log/Logger.h"
@@ -14,6 +12,7 @@
 #include "Programs/ReflectionParser/Emit/EmitTemplateStore.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
+#include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -339,14 +338,14 @@ namespace sw
 
 namespace sw
 {
-    bool loadReflectBuiltins( const AbsolutePath& absPath, ParserSession& outSession )
+    bool ParserSession::loadReflectBuiltins( const AbsolutePath& absPath )
     {
         vector<ReflectBuiltinsLoaderInternal::BuiltinRow> listRow;
         if ( ReflectBuiltinsLoaderInternal::readRows( absPath, listRow ) == false )
             return false;
 
-        outSession._typeNameMap.clear();
-        outSession._containerTypeMap.clear();
+        _typeNameMap.clear();
+        _containerTypeMap.clear();
 
         uint32 typeCount      = 0;
         uint32 containerCount = 0;
@@ -358,7 +357,7 @@ namespace sw
                 ContainerTypeRule rule;
                 if ( ReflectBuiltinsLoaderInternal::readContainerRule( absPath.str(), listArgument, rule ) == false )
                     return false;
-                if ( outSession._containerTypeMap.registerRule( rule ) == false )
+                if ( _containerTypeMap.registerRule( rule ) == false )
                 {
                     SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.BadCONTAINERRow", "%#: bad CONTAINER row '%#'", absPath.str(), listArgument[0] );
                     return false;
@@ -370,15 +369,15 @@ namespace sw
                 BuiltinTypeTraits traits;
                 if ( ReflectBuiltinsLoaderInternal::readTraits( absPath.str(), listArgument, traits ) == false )
                     return false;
-                outSession._typeNameMap.registerEntry( listArgument[0], string( ReflectBuiltinsLoaderInternal::getNamespace( listArgument ) ),
-                                                       ReflectBuiltinsLoaderInternal::getAliases( listArgument ) );
-                outSession._typeNameMap.registerTraits( listArgument[0], traits );
+                _typeNameMap.registerEntry( listArgument[0], string( ReflectBuiltinsLoaderInternal::getNamespace( listArgument ) ),
+                                            ReflectBuiltinsLoaderInternal::getAliases( listArgument ) );
+                _typeNameMap.registerTraits( listArgument[0], traits );
                 ++typeCount;
             }
         }
 
         // C 고정 배열(`T _arr[N]`)은 표의 `array` 줄을 탄다(`ContainerTreeBuilder`) — 그 줄이 고정 시퀀스가 아니면 C 배열이 다른 래퍼로 실린다.
-        const ContainerTypeRule* pFixedArray    = outSession._containerTypeMap.findByMatch( annotation::kFixedArrayTypeName );
+        const ContainerTypeRule* pFixedArray    = _containerTypeMap.findByMatch( annotation::kFixedArrayTypeName );
         const bool               bFixedArrayRow = pFixedArray != nullptr && pFixedArray->_kind == ContainerKind::Sequence && pFixedArray->_bFixed == SW_TRUE;
         if ( bFixedArrayRow == false )
         {
@@ -387,20 +386,20 @@ namespace sw
             return false;
         }
 
-        outSession._typeNameMap.setLoaded( true );
-        outSession._containerTypeMap.setLoaded( true );
+        _typeNameMap.setLoaded( true );
+        _containerTypeMap.setLoaded( true );
         SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.TypesContainers", "types=%# containers=%# (%#)", typeCount, containerCount, absPath.str() );
         return typeCount > 0 || containerCount > 0;
     }
 
-    bool emitReflectBuiltinsGen( const AbsolutePath& builtinsAbsPath, const AbsolutePath& outCppAbsPath, const string_view moduleName, const ParserSession& session )
+    bool ParserSession::emitReflectBuiltinsGen( const AbsolutePath& builtinsAbsPath, const AbsolutePath& outCppAbsPath, const string_view moduleName ) const
     {
         vector<ReflectBuiltinsLoaderInternal::BuiltinRow> listRow;
         if ( ReflectBuiltinsLoaderInternal::readRows( builtinsAbsPath, listRow ) == false )
             return false;
 
         // 골격은 시작할 때 모두 읽었다(`EmitTemplateStore::loadDirectory` 가 하나라도 없으면 멈춘다).
-        const EmitTemplateStore& tpls = session._emitTemplateStore;
+        const EmitTemplateStore& tpls = _emitTemplateStore;
 
         string out       = tpls.render( EmitTemplate::BuiltinFileHeader, {
                                                                        {templatekey::kSourcePath,             builtinsAbsPath.str()},

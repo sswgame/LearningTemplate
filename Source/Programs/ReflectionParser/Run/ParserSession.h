@@ -27,5 +27,14 @@ namespace sw
         ContainerTypeMap  _containerTypeMap;      ///< 컨테이너 판별 규칙
         EmitTemplateStore _emitTemplateStore;     ///< 코드 방출 템플릿
         bool              _bModuleLocal{ false }; ///< `--module-local`: 대상의 타입이 모듈 경계를 넘지 않아 버스 본문 타입의 내보내기 검사를 하지 않는다(`DeclarationValidator`)
+
+        /** @brief 이름 · 컨테이너 표를 비운 뒤 builtins 헤더(`ReflectBuiltins.xxx`)의 등록으로 채웁니다(정의는 `TypeMap/ParserSessionBuiltins.cpp`). */
+        [[nodiscard]] bool loadReflectBuiltins( const AbsolutePath& absPath );
+        /**
+         * @brief builtins 헤더를 훑어 primitive TypeRegistrar .gen.cpp 를 씁니다.
+         * @details EmitTemplateStore 의 Builtin*.tpl 을 쓴다(--emit-templates 를 먼저 읽는다).
+         * @param moduleName 내장 타입이 오르는 런타임 모듈 이름(`--module`)입니다.
+         */
+        bool emitReflectBuiltinsGen( const AbsolutePath& builtinsAbsPath, const AbsolutePath& outCppAbsPath, const string_view moduleName ) const;
     };
 } // namespace sw
