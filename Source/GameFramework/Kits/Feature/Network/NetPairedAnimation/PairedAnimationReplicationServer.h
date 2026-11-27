@@ -1,5 +1,5 @@
 /**
- * @file PairedAnimationReplication.h
+ * @file PairedAnimationReplicationServer.h
  * @brief 권위 서버가 시작한 페어드 애니메이션 세션(`PairedAnimationSystem`)을 클라이언트에 복제합니다.
  * @details 이 기능은 키트 `GF_NetPairedAnimation` 이 제공하며 자기 메시지 영역(`NetKitMessageRange::kPairedAnimation`)을 쓴다. 권위 방식과 상관없이 `NetEndpoint` 위에 얹는다.
  *
@@ -194,46 +194,6 @@ namespace sw
         PairedAnimationReplicationStats _stats;
         NetMessageWriter                _writer;
         INetPeers*                      _pHost;
-        GameObjectManager*              _pManager;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @class PairedAnimationReplicationClient
-     * @brief 클라이언트 쪽 — 받은 상태로 세션을 복원하고, 끝 메시지에 중단합니다. 메시지는 게임 프레임 앞(`GameNetSession::update`, 게임 스레드 · 틱 밖)에서 받습니다.
-     * @code
-     *     client.initialize( &manager );
-     *     _subscription = router.registerHandler( &client );
-     * @endcode
-     */
-    class SW_KIT_API PairedAnimationReplicationClient : public NetTableHandler<PairedAnimationReplicationClient, NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionState, NetPairedAnimationMessage::SessionEnd>
-    {
-    public:
-        PairedAnimationReplicationClient();
-
-        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTable::captureSceneObjects`)에 잡고 시작합니다. */
-        void initialize( GameObjectManager* pManager );
-        /**
-         * @brief 복제 상태로 세션을 복원합니다(게임 스레드, 틱 밖). 받은 메시지와 롤백(되감은 뒤 소유 상태)이 함께 씁니다.
-         * @details 같은 id 가 재생 중이면 먼저 중단하고 복원한다(서버 상태가 기준). 에셋을 읽지 못하면 `AssetNotLoaded`, 역할 수가 에셋과 다르면 `InvalidSnapshot`,
-         *          번호의 오브젝트가 없으면 `ParticipantMissing` 이고 모두 오류를 남긴다. 그 밖은 `PairedAnimationSystem::restoreSession` 의 결과다.
-         *          참가자가 클립을 아직 읽는 중이면 오류 없이 `ParticipantNotReady` 다 — 메시지는 라우터가 보류했다가 다시 준다(`NetHeldMessageDesc`).
-         */
-        [[nodiscard]] PairedAnimationStartResult applyState( const PairedAnimationNetState& state );
-
-        // 표의 메시지
-        NetHandleResult receive( NetPairedAnimationMessage::SessionState, const NetMessageContext& context, BitReader& body );
-        NetHandleResult receive( NetPairedAnimationMessage::SessionEnd, const NetMessageContext& context, const PairedAnimationSessionEndBody& body );
-        /** @brief 보류의 열쇠는 세션 번호다 — 같은 세션의 상태 · 끝끼리 순서를 지킨다. */
-        uint64 readHoldKey( NetPairedAnimationMessage::SessionState, BitReader& body ) const;
-        uint64 readHoldKey( NetPairedAnimationMessage::SessionEnd, BitReader& body ) const;
-
-        const PairedAnimationReplicationStats& getStats() const { return _stats; }
-
-    private:
-        PairedAnimationReplicationStats _stats;
         GameObjectManager*              _pManager;
     };
 } // namespace sw

@@ -5,7 +5,7 @@
 #include "Core/Serialization/BitStream.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplication.h"
+#include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"
 
 using namespace sw;
 
