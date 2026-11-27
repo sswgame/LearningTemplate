@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
 from generate.generator_output import BUILD_ROOT_NAME, GeneratorError, require_build_output_dir  # noqa: E402
-from generate.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, RULE_FILE, collect_dev_allow_headers, collect_guards, generate_target_guards, write_guard_files  # noqa: E402
+from generate.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, RULE_FILE, collect_dev_allow_headers, collect_guards, generate_target_guards, read_guard_rules, write_guard_files  # noqa: E402
 
 DEBUG_DRAW_HEADER = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 
@@ -44,10 +44,11 @@ class GeneratorOutputDirTest(unittest.TestCase):
 class TargetGuardsDebugDrawTest(unittest.TestCase):
     def test_gameplay_targets_deny_debug_draw(self) -> None:
         table = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
-        map_guard = collect_guards(get_project_root() / "Source", table["guard"], table["allow"], table["guardfolder"])
+        map_rule = read_guard_rules(table)
+        map_guard = collect_guards(get_project_root() / "Source", map_rule, table["allow"], table["guardfolder"])
         for guard_name in ("gameframework", "kit", "game"):
             self.assertIn(DEBUG_DRAW_HEADER, map_guard[guard_name][0])
-        map_allow_dev = collect_dev_allow_headers(table["guard"], table["devallow"], map_guard)
+        map_allow_dev = collect_dev_allow_headers(map_rule, table["devallow"], map_guard)
         self.assertEqual(["game"], list(map_allow_dev))
         self.assertIn(DEBUG_DRAW_HEADER, map_allow_dev["game"])
 

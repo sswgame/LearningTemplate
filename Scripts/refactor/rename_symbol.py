@@ -43,8 +43,8 @@ from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file
 from refactor.rename_files import (
-    BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text,
-    rewrite_rename_target, write_text,
+    BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
+    write_naming_table, write_text,
 )
 from refactor.serialized_rename import collect_reflected_properties, plan_serialized_rename, replace_serialized_name
 from lint.cpp_code import is_reflection_input
@@ -283,7 +283,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
         naming_path = root / BANNED_NAMES_PATH
         table = require_config(naming_path)
         table["_bannedNames"][old] = f"{new} — {pair.get('why', '')}({stamp})"
-        naming_path.write_text(dump_naming_table(table), encoding="utf-8", newline="\n")
+        write_naming_table(naming_path, table)
         map_text[naming_path] = naming_path.read_text(encoding="utf-8")
     if list_skipped:
         print(f"{TAG} 문자열 안은 건너뛰었다 — 데이터 · 바깥 이름이면 그대로 두고, 우리 이름이면 손으로 고치거나 --include-strings: "
