@@ -163,8 +163,8 @@ namespace sw
                 const expected<DerivedDataCache>& cache = getDerivedDataCache();
                 if ( cache.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ShaderCompiler.DerivedDataUnavailable", "The shader DDC could not be opened (Config/Dev/DerivedData.json): %# (%#)", cache.error().message(), cache.error().detail() );
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "The shader DDC could not be opened (Config/Dev/DerivedData.json)", cache.error().detail() } );
+                    SW_LOG_ERROR_ID( "ShaderCompiler.DerivedDataUnavailable", "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData): %# (%#)", cache.error().message(), cache.error().detail() );
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData)", cache.error().detail() } );
                 }
                 const uint64  sourceHash = ContentHash::computeFile( input->_source );
                 CompileAction action     = makeCompileAction( desc, sourceHash );

@@ -1,6 +1,6 @@
 /**
  * @file AutomationRunPolicy.h
- * @brief 시나리오 실행의 대기 정책(`Config/Dev/ScenarioRun.json`)입니다 — 정지 시한(`_stallFrames` · `_stallWallSeconds`) · 반복 실패 차단(`_repeatedFailureLimit`) · 정착 조건의 문턱(`_conditions`).
+ * @brief 시나리오 실행의 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)입니다 — 정지 시한(`_stallFrames` · `_stallWallSeconds`) · 반복 실패 차단(`_repeatedFailureLimit`) · 정착 조건의 문턱(`_conditions`).
  * @details 정착 조건의 문턱은 조건을 등록한 기능이 제 문턱을 받는다(`_mapConditionThreshold` → `AutomationStepRegistry::configureConditions`) — 이 구조체에 칸을 더하지 않는다.
  *          칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). 상용 엔진 비교: Gauntlet 의 하트비트 간격 · 테스트 설정 파일 자리.
  */
@@ -17,13 +17,13 @@
 
 namespace sw
 {
-    /** @struct AutomationRunPolicy @brief `Config/Dev/ScenarioRun.json` 의 실행기 칸입니다. */
+    /** @struct AutomationRunPolicy @brief `Config/Dev/DevConfig.json:_scenarioRun` 의 실행기 칸입니다. */
     REFLECT()
     struct SW_DEVTOOLS_API AutomationRunPolicy
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<AutomationRunPolicy> kConfigFile{ "Config/Dev/ScenarioRun.json" };
+        static constexpr ConfigFileID<AutomationRunPolicy> kConfigFile{ kDevConfigFile, "_scenarioRun" };
 
         /**
          * @brief 진행 중인 정착 조건의 진척이 이만큼의 그린 프레임 동안 그대로면 그 단계는 `WaitStalled` 로 진다(1 이상).

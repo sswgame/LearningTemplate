@@ -131,7 +131,7 @@ namespace sw::editor
         /** @brief 창이 그릴 값을 채웁니다. 끝난 내보내기 잡의 결과를 꺼냅니다. */
         void gather( MemoryViewState& outState );
 
-        /** @brief 이 프로세스의 스냅숏을 찍어 보는 스냅숏으로 둡니다. 설정(`Config/Dev/MemorySnapshot.json`)이 없으면 이유가 상태 줄에 보인다. */
+        /** @brief 이 프로세스의 스냅숏을 찍어 보는 스냅숏으로 둡니다. 설정(`Config/Dev/DevConfig.json:_memorySnapshot`)이 없으면 이유가 상태 줄에 보인다. */
         void captureLocal();
         /** @brief 원격 서버(Multiplayer 창 Inspector 가 붙은 채널)의 스냅숏을 받아 보는 스냅숏으로 둡니다. */
         void captureRemote();

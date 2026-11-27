@@ -47,7 +47,7 @@ namespace sw
         FramePassRecorder( const FramePassRecorder& )            = delete;
         FramePassRecorder& operator=( const FramePassRecorder& ) = delete;
 
-        /** @brief 상주 자원(GPU assert 링 · 정렬 · 컬링 자리표 · 뒤 단계 컬링 상수)과 가림 판정 설정(`Config/Engine/OcclusionCulling.json`)을 준비합니다. assert 링을 만들지 못하거나 설정이 없거나 틀리면 멈춥니다. */
+        /** @brief 상주 자원(GPU assert 링 · 정렬 · 컬링 자리표 · 뒤 단계 컬링 상수)과 가림 판정 설정(엔진 설정 `_render._occlusionCulling`)을 준비합니다. assert 링을 만들지 못하거나 설정이 틀리면 멈춥니다. */
         void ensureResources();
         /** @brief 상주 자원과 가림 되읽기 · 우편함을 놓습니다. */
         void releaseResources();

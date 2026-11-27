@@ -481,7 +481,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SharedLayerGetsSeparateProperties )
     SW_EXPECT_TRUE( result._hlsl.find( "// Red (Layer" ) < result._hlsl.find( "// Blue (Layer" ) );
 }
 
-/** @brief [MaterialGraphCompilerTest] 층 문제: 하위 그래프 안의 층, 상한(`Config/Dev/MaterialLayers.json`)보다 많은 층, 상한 밖 채널, 표면 칸이 아닌 층 출력 */
+/** @brief [MaterialGraphCompilerTest] 층 문제: 하위 그래프 안의 층, 상한(`Config/Dev/DevConfig.json:_materialLayers`)보다 많은 층, 상한 밖 채널, 표면 칸이 아닌 층 출력 */
 SW_TEST_CASE( MaterialGraphCompilerTest, LayerProblemsAreReported )
 {
     const test::ScopedScratchDomain domain;

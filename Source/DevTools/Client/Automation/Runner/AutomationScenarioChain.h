@@ -37,7 +37,7 @@ namespace sw
 
         /**
          * @brief 목록으로 시작합니다. 빈 목록이면 끝난 것으로 봅니다. @p bKeepGoing 이면 실패한 단계 뒤에도 다음 단계를 돌립니다.
-         * @param repeatedFailureLimit 같은 대기 실패가 이만큼 나오면 체인을 멈춘다(`ScenarioRun.json` 의 `_repeatedFailureLimit`, 1 이상)
+         * @param repeatedFailureLimit 같은 대기 실패가 이만큼 나오면 체인을 멈춘다(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_repeatedFailureLimit`, 1 이상)
          */
         void begin( vector<string> listPath, bool bKeepGoing, uint32 repeatedFailureLimit );
 

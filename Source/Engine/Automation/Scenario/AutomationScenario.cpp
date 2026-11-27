@@ -85,7 +85,7 @@ namespace sw
              * @brief `<AdvanceSimulation frames="N" [render="true"]/>` 를 읽습니다. 시뮬레이션을 고정 프레임 N 개 진행합니다 — 시간 자체가 테스트 내용인 구간(누른 채인 구간 · 이동 거리 ·
              *        "다음 프레임에" 단언 · 프레임 경계 맞추기 · 사진 앞 진행 · "아무 일도 안 일어난다" 를 본 뒤의 `<Expect>`)에만 쓴다. 무엇이 끝나기를 기다리는 것은 `<WaitUntil>`(시한은 넘으면 실패)이다.
              * @details 고정 프레임 시간이 있는 시나리오(루트 `fixedDelta`)만 받는다 — 벽시계로 도는 시나리오에서 N 프레임은 몇 초인지 정해지지 않는다.
-             *          기본은 그리지 않고 진행하고 마지막 몇 프레임만 그린다(수는 `Config/Dev/GoldenImage.json` 의 `_advanceDrawnFrames` — 실행기가 정한다, TAA 기록 · 노출 적응 · GPU 입자가 사진 전에 자리 잡게).
+             *          기본은 그리지 않고 진행하고 마지막 몇 프레임만 그린다(수는 `Config/Dev/DevConfig.json:_goldenImage` 의 `_advanceDrawnFrames` — 실행기가 정한다, TAA 기록 · 노출 적응 · GPU 입자가 사진 전에 자리 잡게).
              *          `render="true"` 는 모든 프레임을 그린다 — 그린 프레임 자체가 내용인 구간(프레임 시간 측정 · 부하 측정 창 · 그리지 않는 진행과 견줄 기준 · 에디터 UI 가 그려야 도는 입력).
              *          언리얼 기능 테스트의 `FWaitForFrames` 잠복 명령 · 유니티 테스트의 `yield return new WaitForFixedUpdate()` 반복 · Godot GUT 의 `simulate( obj, N, delta )` 와 같은 자리다.
              *          예전의 `<Wait frames>` 는 그리며 흘리는 진행이었다 — 이제 `render="true"` 가 그 자리다(V3 `render=false` 결정을 기본값으로 뒤집었다).

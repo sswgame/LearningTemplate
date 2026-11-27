@@ -18,7 +18,7 @@ namespace sw
     /**
      * @class RenderConvergenceStatusSubsystem
      * @brief 주 렌더러의 마지막 정착 값(렌더 스레드가 쓰고 게임 스레드가 읽는다)을 엔진 범위에서 듭니다 — 엔진을 다시 세우면 새로 선다(`FrameFogVolumeSubsystem` 와 같은 모양).
-     * @details 렌더 정착 조건의 문턱(`ScenarioRun.json` 의 `_mapConditionThreshold`)도 여기 든다 — 게임 스레드가 시나리오 시작 때 쓰고(`configure*`) 조건이 읽는다. 읽기 전이면 없다(기본값이 없다).
+     * @details 렌더 정착 조건의 문턱(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold`)도 여기 든다 — 게임 스레드가 시나리오 시작 때 쓰고(`configure*`) 조건이 읽는다. 읽기 전이면 없다(기본값이 없다).
      */
     class RenderConvergenceStatusSubsystem final : public Subsystem
     {
@@ -85,7 +85,7 @@ namespace sw
         void   addPresentedFrame() { _presentedFrameCount.fetch_add( 1, std::memory_order_relaxed ); }
         uint64 loadPresentedFrames() const { return _presentedFrameCount.load( std::memory_order_relaxed ); }
 
-        // 게임 스레드만 쓰고 읽는다(시나리오 시작 때 `ScenarioRun.json` 에서).
+        // 게임 스레드만 쓰고 읽는다(시나리오 시작 때 `Config/Dev/DevConfig.json:_scenarioRun` 에서).
         void                     setMinStillFrames( uint32 minStillFrames ) { _minStillFrames = minStillFrames; }
         void                     setMaxExposureErrorEv( float32 maxErrorEv ) { _maxExposureErrorEv = maxErrorEv; }
         void                     setMaxGIError( float32 maxError ) { _maxGIErrorBits.store( BitUtil::floatToBits( maxError ), std::memory_order_relaxed ); }

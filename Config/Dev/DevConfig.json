@@ -1,0 +1,81 @@
+{
+    "_derivedData": {
+        "_listLayer": [
+            { "_name": "Local", "_root": "DDC", "_rootEnvironment": "", "_access": "ReadWrite", "_unusedFileAgeDays": 14 },
+            { "_name": "Shared", "_root": "", "_rootEnvironment": "SW_SHARED_DDC", "_access": "ReadOnly" }
+        ],
+        "_listBucket": [
+            { "_name": "Cook", "_maxSizeGB": 30 },
+            { "_name": "Import", "_maxSizeGB": 10 },
+            { "_name": "Shader", "_maxSizeGB": 10 }
+        ]
+    },
+    "_fileWatch": {
+        "_quietMilliseconds": 200,
+        "_maxHoldMilliseconds": 2000
+    },
+    "_goldenImage": {
+        "_measure": {
+            "_differingMinDistance": 12,
+            "_deepMinDistance": 96
+        },
+        "_limits": {
+            "_maxDifferingFraction": 0.01,
+            "_maxMeanDistance": 0.005,
+            "_maxDeepRegionPixels": 16
+        },
+        "_nearLimitRatio": 0.5,
+        "_advanceDrawnFrames": 16
+    },
+    "_materialLayers": {
+        "_maxLayerCount": 4,
+        "_maxMaskChannelCount": 4
+    },
+    "_memorySnapshot": {
+        "_exportFolder": "MemorySnapshots",
+        "_allocationSiteLimit": 64
+    },
+    "_moduleRebuildVariants": {
+        "_mapVariant": {
+            "probe-next": {
+                "_header": "sw/dev/HotReloadProbeVariant.h",
+                "_text": "#pragma once\n#define SW_HOTRELOAD_PROBE_STEP 1\n"
+            },
+            "probe-broken": {
+                "_header": "sw/dev/HotReloadProbeVariant.h",
+                "_text": "#pragma once\n#error \"probe-broken: deliberate compile error from the RebuildModule scenario step\"\n"
+            }
+        }
+    },
+    "_savedCleanup": {
+        "_minAgeSeconds": 3600,
+        "_trashFolder": ".Trash",
+        "_listRule": [
+            { "_folder": "Automation", "_keepCount": 3, "_bPerChild": true, "_listSkipChild": [ "UserSettings" ] },
+            { "_folder": "Logs", "_keepCount": 30, "_bPerChild": false, "_listSkipChild": [] },
+            { "_folder": "Screenshots", "_keepCount": 50, "_bPerChild": false, "_listSkipChild": [] },
+            { "_folder": "Traces", "_keepCount": 20, "_bPerChild": false, "_listSkipChild": [] },
+            { "_folder": "BugReports", "_keepCount": 20, "_bPerChild": false, "_listSkipChild": [] },
+            { "_folder": "MemorySnapshots", "_keepCount": 20, "_bPerChild": false, "_listSkipChild": [] },
+            { "_folder": "CrashReports", "_keepCount": 20, "_bPerChild": false, "_listSkipChild": [] },
+            { "_folder": "Test", "_keepCount": 10, "_bPerChild": false, "_listSkipChild": [] }
+        ]
+    },
+    "_scenarioRun": {
+        "_stallFrames": 600,
+        "_stallWallSeconds": 60,
+        "_repeatedFailureLimit": 3,
+        "_mapConditionThreshold": {
+            "RenderTemporalAccumulation": 16,
+            "RenderAutoExposure": 0.05,
+            "RenderRealtimeGI": 0.0002
+        }
+    },
+    "_shaderCookSample": {
+        "_listCoverAxis": [ "Source", "EntryPoint", "Stage", "PermutationDefine" ]
+    },
+    "_sourceStore": {
+        "_root": "SourceStore",
+        "_rootEnvironment": ""
+    }
+}

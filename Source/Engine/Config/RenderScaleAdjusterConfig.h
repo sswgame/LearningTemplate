@@ -1,15 +1,12 @@
 /**
  * @file RenderScaleAdjusterConfig.h
- * @brief 자동 렌더 배율 조정기(`RenderScaleAdjuster`)의 설정입니다. 값은 `Config/Engine/RenderScale.json` 에 있고 이 헤더는 모양만 둡니다.
- * @details 설정 층(1)에 두어 설정 파일 검사(`ConfigFileSchemaTest`)가 렌더러 층 없이 읽는다.
+ * @brief 자동 렌더 배율 조정기(`RenderScaleAdjuster`)의 설정입니다. 값은 엔진 설정(`Config/Engine/EngineConfig.json` 의 `_render._autoRenderScale`)에 있고 이 헤더는 모양만 둡니다.
+ * @details 렌더러 헤더(`RenderScaleAdjuster.h`)가 엔진 설정 전체를 끌어오지 않게 섹션 형식만 따로 둔다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
-#include "Engine/Config/ConfigFileID.h"
-#include "Engine/Config/IConfig.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
@@ -17,15 +14,12 @@ namespace sw
 {
     /**
      * @struct RenderScaleAdjusterConfig
-     * @brief 조정기의 설정입니다(`Config/Engine/RenderScale.json` — 모든 칸이 필수). 맞지 않으면 `RenderScaleAdjuster::configure` 가 false 를 돌려줍니다(기본값으로 대신하지 않는다).
+     * @brief 조정기의 설정입니다(모든 칸이 필수). 맞지 않으면 엔진 설정 읽기가 실패한다(기본값으로 대신하지 않는다).
      */
     REFLECT()
-    struct SW_API RenderScaleAdjusterConfig : IConfig
+    struct SW_API RenderScaleAdjusterConfig
     {
         REFLECT_BODY();
-
-        /** @brief 설정 파일의 위치입니다(프로젝트 폴더 기준). */
-        static constexpr ConfigFileID<RenderScaleAdjusterConfig> kConfigFile{ "Config/Engine/RenderScale.json" };
 
         PROPERTY( Required, Tooltip = "GPU frame time budget in ms (> 0)" )
         float32 _budgetMs{ 0.0f };
@@ -46,7 +40,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Samples ignored after a step - they were drawn at the old scale (readback ring + 1)" )
         uint32 _discardSamples{ 0 };
 
-        /** @brief 칸의 범위와 칸 사이의 규칙을 봅니다(`ConfigSubsystem::readConfig` · `RenderScaleAdjuster::configure` 가 부른다). */
+        /** @brief 칸의 범위와 칸 사이의 규칙을 봅니다(`EngineConfig::validate` · `RenderScaleAdjuster::configure` 가 부른다). */
         void validate( ValidationContext& context ) const
         {
             if ( _budgetMs <= 0.0f )

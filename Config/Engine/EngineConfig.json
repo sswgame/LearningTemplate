@@ -123,7 +123,45 @@
             "_chebyshevExponent": 3.0
         },
         "_reflectionProbeFilterMipCount": 8,
-        "_bRectLightShadows": false
+        "_bRectLightShadows": false,
+        "_occlusionCulling": {
+            "_bTwoPhase": true,
+            "_footprintTexels": 2,
+            "_depthBias": 0.0
+        },
+        "_autoRenderScale": {
+            "_budgetMs": 16.7,
+            "_minScale": 0.5,
+            "_stepDown": 0.1,
+            "_stepUp": 0.05,
+            "_overRatio": 1.05,
+            "_headroomRatio": 0.8,
+            "_downFrames": 6,
+            "_upFrames": 120,
+            "_discardSamples": 4
+        }
+    },
+    "_netSendThrottle": {
+        "_maxBytesPerSecond": 100000,
+        "_minBytesPerSecond": 16000,
+        "_increaseBytesPerSecond": 4000,
+        "_decreaseFactor": 0.7,
+        "_lossThreshold": 0.05,
+        "_maxQueueDelaySeconds": 0.1,
+        "_adjustIntervalSeconds": 0.25
+    },
+    "_memoryBudget": {
+        "_listBudget": [
+            { "_tag": "Texture", "_megabytes": 1024 },
+            { "_tag": "Mesh", "_megabytes": 512 },
+            { "_tag": "Audio", "_megabytes": 256 },
+            { "_tag": "Animation", "_megabytes": 256 },
+            { "_tag": "Physics", "_megabytes": 128 },
+            { "_tag": "Navigation", "_megabytes": 64 },
+            { "_tag": "Scene", "_megabytes": 512 },
+            { "_tag": "UI", "_megabytes": 64 },
+            { "_tag": "Script", "_megabytes": 64 }
+        ]
     },
     "_bBackgroundGamepadInput": false,
     "_deviceLostPolicy": "Quit",

@@ -33,7 +33,7 @@ namespace
             return listByte;
         }
 
-        /** @brief 테스트의 측정 문턱 — 정책 데이터의 기본(`Config/Dev/GoldenImage.json`)과 같은 값이다. */
+        /** @brief 테스트의 측정 문턱 — 정책 데이터의 기본(`Config/Dev/DevConfig.json:_goldenImage`)과 같은 값이다. */
         static constexpr AutomationImageThreshold kMeasure{ 12, 96 };
 
         static uint8* getPixel( AutomationImage& image, uint32 x, uint32 y ) { return &image._listRGB[( static_cast<size_t>( y ) * image._width + x ) * 3u]; }

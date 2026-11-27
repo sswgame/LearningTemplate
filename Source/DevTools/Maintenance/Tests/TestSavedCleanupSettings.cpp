@@ -1,4 +1,4 @@
-// 보존 규칙 파일(`Config/Dev/SavedCleanup.json`)을 리플렉션 스키마로 읽는다 — 손으로 읽던 키 이름 · 필수 칸이 그대로인지.
+// 보존 규칙 파일(`Config/Dev/DevConfig.json:_savedCleanup`)을 리플렉션 스키마로 읽는다 — 손으로 읽던 키 이름 · 필수 칸이 그대로인지.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"

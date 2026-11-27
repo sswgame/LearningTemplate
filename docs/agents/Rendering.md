@@ -121,7 +121,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 - 하위 그래프는 `GraphInput` · `GraphOutput` 을 가진 그래프, `Subgraph` 노드의 `_assetPath` 로 가리킨다. 스스로를 부르면 오류.
 - 층 파일의 `GraphOutput` `Name` 은 `BaseColor` · `Metallic` · `Roughness` · `Normal` · `Emissive` 가운데 하나. **층은 알파를 바꾸지 않는다** — 렌더 상태라 패스가 달라진다.
-- `Layer` 노드는 머티리얼 그래프에만, 노드 이름은 칸 머리(글자 · 숫자 · `_`). 상한은 `Config/Dev/MaterialLayers.json`(`_maxLayerCount` · `_maxMaskChannelCount`).
+- `Layer` 노드는 머티리얼 그래프에만, 노드 이름은 칸 머리(글자 · 숫자 · `_`). 상한은 `Config/Dev/DevConfig.json:_materialLayers`(`_maxLayerCount` · `_maxMaskChannelCount`).
 - 층을 끄는 변형은 자식 `.material` 의 `_<층>Weight=0`(같은 셰이더). 층 파일을 바꾸거나 더하는 변형만 그래프 `_base`.
 
 ### 후처리 영역

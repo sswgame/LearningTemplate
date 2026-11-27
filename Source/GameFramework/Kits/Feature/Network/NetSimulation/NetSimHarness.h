@@ -102,7 +102,7 @@ namespace sw
     /** @brief 하니스 설정입니다. */
     struct NetSimConfig
     {
-        NetEndpointConfig _hostSettings{};             ///< 월드마다 쓰는 호스트 설정. 챌린지 솔트 시드는 `_seed` 로, 송신 상한 · 속도 조절은 `Config/Engine/NetSendThrottle.json` 으로 다시 정한다(게임과 같은 회선 동작)
+        NetEndpointConfig _hostSettings{};             ///< 월드마다 쓰는 호스트 설정. 챌린지 솔트 시드는 `_seed` 로, 송신 상한 · 속도 조절은 엔진 설정 `_netSendThrottle` 로 다시 정한다(게임과 같은 회선 동작)
         float64           _tickInterval{ 1.0 / 60.0 }; ///< 고정 스텝(초). 오브젝트 틱과 망 시각이 모두 이 간격으로 진행한다
         uint32            _seed{ 1u };                 ///< 망, 연결별 흉내, 챌린지 솔트의 시드
         uint16            _serverPort{ 7000 };         ///< 서버 엔드포인트 포트. 클라이언트는 그다음 번호부터 차례로 받고 다시 쓰지 않는다

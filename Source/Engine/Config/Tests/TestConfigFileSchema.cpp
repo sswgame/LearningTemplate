@@ -2,7 +2,6 @@
 // 바탕 층의 빠진 키). 기동은 틀린 설정에서 멈추는데(`ConfigSubsystem::loadHostConfig`), 이 테스트는 그것을 모든 게임 프리셋에 대해 실행 없이 본다(nogpu).
 #include "pch.h"
 
-#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
@@ -11,12 +10,8 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/GameConfig.h"
-#include "Engine/Config/NetSendThrottleSettings.h"
-#include "Engine/Config/OcclusionCullingConfig.h"
-#include "Engine/Config/RenderScaleAdjusterConfig.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Profiling/MemoryBudgetMonitor.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -115,18 +110,6 @@ namespace
             return listMissingKey.empty();
         }
 
-        /** @brief 예산 파일을 실제 적용 함수로 읽습니다. 프로파일러는 켜지 않는다 — 켜면 전역 활성 프로파일러가 바뀐다(예산 칸만 쓴다). */
-        [[nodiscard]] static bool loadMemoryBudget( const sw::AbsolutePath& absolutePath )
-        {
-            sw::string text;
-            if ( sw::FileUtil::readTextFile( absolutePath, text ).has_value() == false )
-                return false;
-            sw::MemoryProfiler profiler;
-            const bool         bApplied = sw::MemoryBudgetMonitor::applyBudgetJSON( text, profiler ).has_value();
-            SW_EXPECT_TRUE_MSG( bApplied, absolutePath.c_str() );
-            return bApplied;
-        }
-
         /**
          * @brief 렌더 품질 단계 표를 실제 로드 길로 읽습니다 — 단계마다 커밋된 엔진 설정(같은 폴더의 `EngineConfig.json`) 위에 덮어(`ConfigSource::withRenderQuality`) 엄격하게 읽는다.
          * @details 단계는 `_render` 안쪽만 적으므로 단계 하나만으로는 형식이 서지 않는다 — 바탕 위에 덮은 글이 읽히는지가 이 파일의 검사다.
@@ -162,28 +145,24 @@ namespace
 
         /** @brief 앞의 줄이 먼저 맞습니다. */
         static constexpr ConfigKind kArrKind[] = {
-            {                     "Config/Engine/EngineConfig.json",                                                                                     "",              &loadBaseLayer<sw::EngineConfig>},
-            {                     "Config/Engine/MemoryBudget.json",                                                                                     "",                             &loadMemoryBudget},
-            {                       "Config/Engine/PackConfig.json",                                                                                     "",                &loadBaseLayer<sw::PackConfig>},
-            {                      "Config/Engine/RenderScale.json",                                                                                     "", &loadBaseLayer<sw::RenderScaleAdjusterConfig>},
-            {                 "Config/Engine/OcclusionCulling.json",                                                                                     "",    &loadBaseLayer<sw::OcclusionCullingConfig>},
-            {                  "Config/Engine/NetSendThrottle.json",                                                                                     "",   &loadBaseLayer<sw::NetSendThrottleSettings>},
-            {                    "Config/Engine/RenderQuality.json",                                                                                     "",                            &loadRenderQuality},
-            {                     "Config/Engine/CookContract.json",                                       "Scripts/generate/run_generators.py (configure)",                                       nullptr},
-            {                 "Config/Engine/ProcessExitCodes.json",                                       "Scripts/generate/app_exit_codes.py (configure)",                                       nullptr},
-            {                                    "Config/Platform/",                                                                                     "",                         &loadPlatformOverride},
-            {                                        "Config/Game/",                                                                                     "",                   &loadStrict<sw::GameConfig>},
-            {                 "Config/Server/chat_banned_words.txt",                                               "chat word filter (word list, not keys)",                                       nullptr},
-            {           "Config/Server/chat_ignored_characters.txt",           "chat text normalizer (U+XXXX list, not keys - ChatModerationTest reads it)",                                       nullptr},
-            {         "Config/Server/Online/Playground.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                                       nullptr},
-            {"Config/Server/Online/Playground.external.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                                       nullptr},
-            {                     "Config/Server/Online/Providers/", "provider lists: the kits read them (GameFramework types are not in the Engine image)",                                       nullptr},
-            {                                      "Config/Server/",                                                                                     "",                 &loadStrict<sw::ServerConfig>},
-            {                                 "Config/Environment/",                                   "Scripts/setup/setup_environment.py - machine-local",                                       nullptr},
-            {                                      "Config/Editor/",                                             "editor types are not in the Engine image",                                       nullptr},
-            {                                         "Config/Dev/",          "DevTools types are not in the Engine image (DevTools reads them at startup)",                                       nullptr},
-            {                                       "Config/Rules/",      "code rule tables: the build (layers) and Scripts/lint read them, not the engine",                                       nullptr},
-            {                                       "Config/Build/",         "build policy data: CMake and the sanitizer runtime read them, not the engine",                                       nullptr},
+            {                     "Config/Engine/EngineConfig.json",                                                                                     "", &loadBaseLayer<sw::EngineConfig>},
+            {                       "Config/Engine/PackConfig.json",                                                                                     "",   &loadBaseLayer<sw::PackConfig>},
+            {                    "Config/Engine/RenderQuality.json",                                                                                     "",               &loadRenderQuality},
+            {                     "Config/Engine/CookContract.json",                                       "Scripts/generate/run_generators.py (configure)",                          nullptr},
+            {                 "Config/Engine/ProcessExitCodes.json",                                       "Scripts/generate/app_exit_codes.py (configure)",                          nullptr},
+            {                                    "Config/Platform/",                                                                                     "",            &loadPlatformOverride},
+            {                                        "Config/Game/",                                                                                     "",      &loadStrict<sw::GameConfig>},
+            {                 "Config/Server/chat_banned_words.txt",                                               "chat word filter (word list, not keys)",                          nullptr},
+            {           "Config/Server/chat_ignored_characters.txt",           "chat text normalizer (U+XXXX list, not keys - ChatModerationTest reads it)",                          nullptr},
+            {         "Config/Server/Online/Playground.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
+            {"Config/Server/Online/Playground.external.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
+            {                     "Config/Server/Online/Providers/", "provider lists: the kits read them (GameFramework types are not in the Engine image)",                          nullptr},
+            {                                      "Config/Server/",                                                                                     "",    &loadStrict<sw::ServerConfig>},
+            {                                 "Config/Environment/",                                   "Scripts/setup/setup_environment.py - machine-local",                          nullptr},
+            {                                      "Config/Editor/",                "EditorConfigFileSchemaTest (editor types are not in the Engine image)",                          nullptr},
+            {                                         "Config/Dev/",              "EditorConfigFileSchemaTest (DevTools types are not in the Engine image)",                          nullptr},
+            {                                       "Config/Rules/",      "code rule tables: the build (layers) and Scripts/lint read them, not the engine",                          nullptr},
+            {                                       "Config/Build/",         "build policy data: CMake and the sanitizer runtime read them, not the engine",                          nullptr},
         };
 
         static const ConfigKind* findKind( sw::string_view relativePath )
@@ -233,8 +212,8 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
         SW_EXPECT_TRUE_MSG( pKind->_pLoad( filePath ), loadMessage );
         ++loadedCount;
     }
-    // 엔진 설정 + 메모리 예산 + 팩 설정 + 게임 프리셋 — 경로를 못 찾아 0 이면 이 테스트는 아무것도 보지 않은 것이다.
+    // 엔진 설정 + 팩 설정 + 품질 단계 + 플랫폼 층 + 게임 프리셋 + 서버 설정 — 경로를 못 찾아 0 이면 이 테스트는 아무것도 보지 않은 것이다.
     sw::fixed_string<sw::constant::buffer::kMax128> countMessage;
     sw::formatstring( countMessage.data(), countMessage.capacity(), "only %# config files were read", loadedCount );
-    SW_EXPECT_TRUE_MSG( loadedCount >= 10u, countMessage );
+    SW_EXPECT_TRUE_MSG( loadedCount >= 8u, countMessage );
 }
