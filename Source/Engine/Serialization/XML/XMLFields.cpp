@@ -165,6 +165,15 @@ namespace sw
         return bOk;
     }
 
+    bool XMLFields::readPropertiesAndReport( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, std::initializer_list<string_view> listHandRead,
+                                             AcceptAttributeFunction pfnHandRead )
+    {
+        ValidationContext context( sourceName );
+        const bool        bRead = readProperties( node, pInstance, typeInfo, context, listHandRead, pfnHandRead );
+        (void)context.report();
+        return bRead;
+    }
+
     expected<void> XMLFields::tryReadProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName )
     {
         ValidationContext issues( sourceName );

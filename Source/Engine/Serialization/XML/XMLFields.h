@@ -51,6 +51,20 @@ namespace sw
         {
             return readProperties( node, &outDef, *TDef::StaticType(), context, listHandRead, pfnHandRead );
         }
+        /**
+         * @brief `readProperties` 를 문맥 하나(출처 이름 @p sourceName)로 돌리고 바로 report 합니다.
+         * @details 칸 읽기 하나가 곧 문서 읽기인 입구(설정 원소 하나 · 패치 줄 하나)가 쓴다 — `ValidationContext::validateAndReport` 와 같은 자리다.
+         *          다른 판정과 함께 읽는 자리는 문맥을 만들어 `readProperties` 에 넘기고 읽기를 끝낸 자리에서 report 한다.
+         */
+        [[nodiscard]] static bool readPropertiesAndReport( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName,
+                                                           std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr );
+        /** @brief `readPropertiesAndReport` 의 타입 지정 버전입니다. */
+        template <typename TDef>
+        [[nodiscard]] static bool readPropertiesAndReport( const XMLNode& node, TDef& outDef, string_view sourceName, std::initializer_list<string_view> listHandRead = {},
+                                                           AcceptAttributeFunction pfnHandRead = nullptr )
+        {
+            return readPropertiesAndReport( node, &outDef, *TDef::StaticType(), sourceName, listHandRead, pfnHandRead );
+        }
         /** @brief `readProperties` 와 같고, 로그 대신 첫 문제를 오류 값으로 돌려줍니다(대상 글이 그 문제다) — 까닭을 돌려주는 표 읽기(현지화 · 문화권)가 쓴다. */
         [[nodiscard]] static expected<void> tryReadProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName );
         /** @brief `tryReadProperties` 의 타입 지정 버전입니다. */
