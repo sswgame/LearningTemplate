@@ -29,10 +29,10 @@ namespace sw
             for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
             {
                 const RenderPassKindInfo& info = kRenderPassKindTable._arrRow[typeIndex];
-                if ( info._pRequiredMaterialDefine != nullptr )
-                    listFilter[typeIndex]._requiredDefine = info._pRequiredMaterialDefine;
-                if ( info._pExcludedMaterialDefine != nullptr )
-                    listFilter[typeIndex]._excludedDefine = info._pExcludedMaterialDefine;
+                if ( info.getRequiredMaterialDefine() != nullptr )
+                    listFilter[typeIndex]._requiredDefine = info.getRequiredMaterialDefine();
+                if ( info.getExcludedMaterialDefine() != nullptr )
+                    listFilter[typeIndex]._excludedDefine = info.getExcludedMaterialDefine();
             }
             return listFilter;
         }();
@@ -55,14 +55,14 @@ namespace sw
         RenderPassShaderSelection selection;
         if ( pPassDesc != nullptr && pPassDesc->_shaderPath.empty() == false )
             selection._shaderPath = pPassDesc->_shaderPath.path();
-        else if ( info._pDefaultShader != nullptr )
-            selection._shaderPath = ( engineDefaultAssets.*info._pDefaultShader ).get();
+        else if ( info.getDefaultShader() != nullptr )
+            selection._shaderPath = ( engineDefaultAssets.*info.getDefaultShader() ).get();
 
         if ( pPassDesc != nullptr )
             selection._listDefine = pPassDesc->_listPermutation;
-        if ( info._pPassDefine != nullptr )
+        if ( info.getPassDefine() != nullptr )
         {
-            const string passDefine{ info._pPassDefine };
+            const string passDefine{ info.getPassDefine() };
             VectorUtil::addUnique( selection._listDefine, passDefine );
         }
         // 씬 메시를 그리는 패스 PSO 는 머티리얼 없는 배치를 그린다 — 머티리얼 칸 0 을 적는다(웹은 칸 수가 없으면 머티리얼 칸 읽기가 정의되지 않는다).
@@ -106,8 +106,8 @@ namespace sw
         }
         add( ShaderStage::Vertex, resolvePassEntryPoint( &RenderGraphPassDesc::_vertexEntryPoint, ShaderStage::Vertex ) );
         // 컬러 출력이 없는 패스(그림자 · 깊이 프리패스)는 픽셀 스테이지가 없다 — 그 위에 머티리얼 define 을 얹은 변형도 같은 판정을 물려받는다. 그림자 캐시 복원(kWritesPixelDepth)만 컬러 없이 픽셀 깊이를 쓴다.
-        const bool   bDeclaredColor = info._pColorFormat == nullptr && pTargetDesc != nullptr;
-        const uint32 colorCount     = bDeclaredColor ? pTargetDesc->collectColorOutputFormats( listAttachment, nullptr, kMaxColorAttachments, info._colorTargetCount ) : info._colorTargetCount;
+        const bool   bDeclaredColor = info.getColorFormats() == nullptr && pTargetDesc != nullptr;
+        const uint32 colorCount     = bDeclaredColor ? pTargetDesc->collectColorOutputFormats( listAttachment, nullptr, kMaxColorAttachments, info.getColorTargetCount() ) : info.getColorTargetCount();
         if ( colorCount > 0 || info.writesPixelDepth() )
             add( ShaderStage::Pixel, resolvePassEntryPoint( &RenderGraphPassDesc::_pixelEntryPoint, ShaderStage::Pixel ) );
         if ( pPassDesc == nullptr )

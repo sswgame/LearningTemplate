@@ -58,7 +58,7 @@ namespace sw
             state                    = RenderState{};
             state._bEnableDepthTest  = info.usesDepthTest() ? SW_TRUE : SW_FALSE;
             state._bEnableDepthWrite = ( info.usesDepthTest() && info.writesDepth() ) ? SW_TRUE : SW_FALSE;
-            switch ( info._blend )
+            switch ( info.getBlend() )
             {
                 case RenderPassBlend::None:
                     break;
@@ -290,7 +290,7 @@ namespace sw
             {
                 const RenderPassKind      passType = static_cast<RenderPassKind>( typeIndex );
                 const RenderPassKindInfo& info     = getRenderPassKindInfo( passType );
-                const bool                bMissing = info._pDefaultShader != nullptr && _pCache->findEnginePSO( passType ) == 0;
+                const bool                bMissing = info.getDefaultShader() != nullptr && _pCache->findEnginePSO( passType ) == 0;
                 if ( bMissing == false || shouldCreatePassPSO( passType, caps ) == false )
                     continue;
                 const bool bGraphics = info.isComputePass() == false;
@@ -305,7 +305,7 @@ namespace sw
                 if ( isFramePassType( passType ) && _pipeline.hasFramePass( passType ) == false )
                     continue;
                 // 컬러 포맷을 정할 근거(표의 고정 포맷 · 대신 그리는 패스의 출력 선언)가 없는 그래픽스 슬롯은 이 파이프라인에서 실행되지 않는다. RGBA8 로 짐작해 만들지 않는다.
-                const RenderGraphPassDesc* pTargetDesc = info._targetSourceType != RenderPassKind::Invalid ? _pipeline.findUniquePass( info._targetSourceType ) : nullptr;
+                const RenderGraphPassDesc* pTargetDesc = info.getTargetSourceType() != RenderPassKind::Invalid ? _pipeline.findUniquePass( info.getTargetSourceType() ) : nullptr;
                 if ( bGraphics && hasRenderTargetFormatSource( info, pTargetDesc ) == false )
                     continue;
 
@@ -318,7 +318,7 @@ namespace sw
                         listJob.push_back( std::move( job ) );
                     else
                         SW_LOG_ERROR_ID( "FramePSOManager.EnginePSOPassCould", "Engine PSO for pass %# could not be created (shader '%#') - the pass draws nothing", passType,
-                                         ( engineDefaultAssets.*info._pDefaultShader ).c_str() );
+                                         ( engineDefaultAssets.*info.getDefaultShader() ).c_str() );
                     continue;
                 }
                 // 컬링 · 정렬은 간접 인자 버퍼 능력(_bGPUCulling)을, 애니메이션 · 모프는 구조버퍼 UAV(_bCompute)만 요구한다.
@@ -335,7 +335,7 @@ namespace sw
                 computeJob._entryPoint    = std::move( stages._listStage.front()._entryPoint );
                 computeJob._listDefine    = std::move( stages._listStage.front()._listDefine );
                 computeJob._passType      = passType;
-                computeJob._parameters    = ComputeShaderParameterTable{ info._pComputeParameters, info._computeParameterCount };
+                computeJob._parameters    = ComputeShaderParameterTable{ info.getComputeParameters(), info.getComputeParameterCount() };
             }
 
             // 파이프라인 그래픽스 패스는 패스마다 제 서술로 PSO 를 만든다(열쇠 = 패스 이름). 서술이 앞 패스와 같은 같은 종류의 패스(방향광 · 점광 그림자)는
@@ -348,7 +348,7 @@ namespace sw
                 const RenderGraphPassDesc& pass = listGraphPass[passIndex];
                 const RenderPassKindInfo&  info = getRenderPassKindInfo( pass._type );
                 // 표에 기본 셰이더가 없는 종류(Fullscreen)는 패스가 고른 셰이더로 만든다 — 둘 다 없으면 검증이 로드 오류로 알렸다.
-                const bool bHasShader = info._pDefaultShader != nullptr || pass._shaderPath.empty() == false;
+                const bool bHasShader = info.getDefaultShader() != nullptr || pass._shaderPath.empty() == false;
                 const bool bSkipped   = bHasShader == false || info.isComputePass() || shouldCreatePassPSO( pass._type, caps ) == false ||
                                       hasRenderTargetFormatSource( info, &pass ) == false;
                 if ( bSkipped )
@@ -776,7 +776,7 @@ namespace sw
             const RenderPassKindInfo& info = getRenderPassKindInfo( passType );
             // 내부 슬롯은 대신 그리는 파이프라인 패스의 출력 선언으로 포맷 · 화면 속도 쓰기를 정한다(`_targetSourceType`).
             const RenderGraphPassDesc* pTargetDesc =
-                ( pPassDesc == nullptr && info._targetSourceType != RenderPassKind::Invalid ) ? _pipeline.findUniquePass( info._targetSourceType ) : pPassDesc;
+                ( pPassDesc == nullptr && info.getTargetSourceType() != RenderPassKind::Invalid ) ? _pipeline.findUniquePass( info.getTargetSourceType() ) : pPassDesc;
             // 스테이지(경로 · 진입점 · define)는 쿠커와 같은 함수(`enumeratePassShaderStages`)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
             const RenderPassShaderStages stages = enumeratePassShaderStages( passType, pPassDesc, pTargetDesc, _pipeline.getDesc()._listAttachment, engine::getSubsystem<EngineDefaultAssets>() );
 
@@ -810,7 +810,7 @@ namespace sw
                     desc._domainEntryPoint = stage._entryPoint;
                 }
             }
-            if ( fillPassRenderTargetFormats( desc, pTargetDesc, pRTVFormatOverride != nullptr ? pRTVFormatOverride : info._pColorFormat, info._colorTargetCount ) == false )
+            if ( fillPassRenderTargetFormats( desc, pTargetDesc, pRTVFormatOverride != nullptr ? pRTVFormatOverride : info.getColorFormats(), info.getColorTargetCount() ) == false )
             {
                 SW_LOG_ERROR_ID( "FramePSOManager.PassNoRenderTarget", "Pass %# has no render target format (no fixed format, and no color output declaration with a known format) - no PSO is created", passType );
                 return false;
@@ -853,7 +853,7 @@ namespace sw
         static bool hasRenderTargetFormatSource( const RenderPassKindInfo& info, const RenderGraphPassDesc* pTargetDesc )
         {
             const bool bDeclared = pTargetDesc != nullptr && pTargetDesc->_listOutput.empty() == false;
-            return info._pColorFormat != nullptr || info._colorTargetCount == 0 || bDeclared;
+            return info.getColorFormats() != nullptr || info.getColorTargetCount() == 0 || bDeclared;
         }
 
         bool shouldCreatePassPSO( RenderPassKind passType, const RHICapabilities& caps ) const

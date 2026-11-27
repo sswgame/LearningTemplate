@@ -431,7 +431,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassRenderStateInvalid", "[%#] pass '%#': %#", sourcePath, pass._name, pStateReason );
                         ++issueCount;
                     }
-                    if ( pass._resolvedRenderState.isAnyBlendEnabled() == false && info._blend != RenderPassBlend::None )
+                    if ( pass._resolvedRenderState.isAnyBlendEnabled() == false && info.getBlend() != RenderPassBlend::None )
                         SW_LOG_WARNING_ID( "RenderPipelineAsset.PassBlendOff", "[%#] pass '%#': blending is off on a %# pass - its colors overwrite the scene", sourcePath, pass._name, getEnumName( pass._type ) );
                 }
                 return issueCount;
@@ -902,7 +902,7 @@ namespace sw
                     value._resolvedConstant = hashed_string( string( constantName.view() ).c_str() );
                 }
                 // 기록 칸은 서술이 적은 역할이 표의 기본값을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validateAttachmentHistories`)이 알린다.
-                RenderPassInputRole historyRole = getRenderPassKindInfo( pass._type )._defaultHistoryRole;
+                RenderPassInputRole historyRole = getRenderPassKindInfo( pass._type ).getDefaultHistoryRole();
                 if ( pass._historyRole.empty() == false && tryParseRenderPassInputRole( pass._historyRole, historyRole ) == false )
                     historyRole = RenderPassInputRole::Invalid;
                 pass._resolvedHistoryRole = static_cast<uint8>( historyRole );
@@ -1175,7 +1175,7 @@ namespace sw
             static uint32 validateGeometryColorOutputs( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32       issueCount{ 0 };
-                const uint32 expectedGBufferColorCount = getRenderPassKindInfo( RenderPassKind::GBuffer )._colorTargetCount;
+                const uint32 expectedGBufferColorCount = getRenderPassKindInfo( RenderPassKind::GBuffer ).getColorTargetCount();
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     // 컬러를 그리는 패스(표의 kDrawsDeclaredColor — 지오메트리 · 하늘 · 외곽선 껍질 · TAA · 일반 풀스크린)는 선언한 컬러 출력에 그린다.

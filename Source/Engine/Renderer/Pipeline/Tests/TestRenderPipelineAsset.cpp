@@ -1408,7 +1408,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
 {
     SW_EXPECT_TRUE( isViewPassType( RenderPassKind::VolumetricClouds ) );
     SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::VolumetricClouds ).shouldCullWhenUnconsumed() ); // 구름이 없는 뷰는 출력이 없다
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Sky )._inputContract.hasRole( RenderPassInputRole::SkyClouds ) );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Sky ).getInputContract().hasRole( RenderPassInputRole::SkyClouds ) );
     for ( const string_view path : { string_view( "engine/pipeline/deferredpipeline.xml" ), string_view( "engine/pipeline/forwardpipeline.xml" ), string_view( "engine/pipeline/forwardprepasspipeline.xml" ) } )
     {
         RenderPipelineAsset engine;
