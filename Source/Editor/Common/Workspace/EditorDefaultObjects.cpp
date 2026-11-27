@@ -62,6 +62,13 @@ namespace sw::editor
 
     const Component* EditorDefaultObjects::findPrefabDefault( const Component& component, string_view prefabPath )
     {
+        const GameObject* pRoot  = findPrefabDefaultObject( prefabPath );
+        const Component*  pMatch = pRoot != nullptr ? ComponentStableKey::findComponent( pRoot, ComponentStableKey::makeKey( &component ) ) : nullptr;
+        return pMatch != nullptr && pMatch->getTypeInfo() == component.getTypeInfo() ? pMatch : nullptr;
+    }
+
+    const GameObject* EditorDefaultObjects::findPrefabDefaultObject( string_view prefabPath )
+    {
         if ( prefabPath.empty() )
             return nullptr;
         const shared_ptr<const PrefabAsset> pAsset = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( prefabPath );
@@ -88,10 +95,7 @@ namespace sw::editor
             if ( pEntry->_pRoot != nullptr && pAsset->applyStateTo( pEntry->_pRoot ) == false )
                 pEntry->_pRoot = nullptr;
         }
-        if ( pEntry->_pRoot == nullptr )
-            return nullptr;
-        const Component* pMatch = ComponentStableKey::findComponent( pEntry->_pRoot, ComponentStableKey::makeKey( &component ) );
-        return pMatch != nullptr && pMatch->getTypeInfo() == component.getTypeInfo() ? pMatch : nullptr;
+        return pEntry->_pRoot;
     }
 
     void EditorDefaultObjects::clear()

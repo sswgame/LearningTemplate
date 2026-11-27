@@ -19,6 +19,7 @@ namespace sw
     struct TypeInfo;
 
     class Component;
+    class GameObject;
     class GameObjectManager;
 } // namespace sw
 
@@ -47,9 +48,12 @@ namespace sw::editor
         /** @brief @p type 의 기본 인스턴스입니다. 만들 수 없는 타입(추상 · 컴포넌트가 아님)이면 nullptr 입니다. */
         const Component* findDefault( const TypeInfo& type );
         /**
-         * @brief 프리팹 @p prefabPath 를 씬 밖에 펼친 원형에서 @p component 와 같은 자리(`ComponentStableKey`) · 같은 타입의 컴포넌트입니다. 프리팹을 읽지 못하거나 짝이 없으면 nullptr 입니다.
-         * @details 원형은 프리팹마다 하나를 두고, 프리팹을 다시 읽어 에셋이 바뀌면 새로 펼친다. 프리팹 오버라이드 창(`EditorToolAssetCommands::collectPrefabOverrides`)과 같은 짝 찾기다.
+         * @brief 프리팹 @p prefabPath 를 씬 밖 매니저에 펼친 원형 루트입니다. 프리팹을 읽지 못했거나 펼치지 못하면 nullptr 입니다.
+         * @details 원형은 프리팹마다 하나를 두고, 캐시가 프리팹을 다시 읽어 에셋이 바뀌면(`PrefabCache::reload`, 중첩 · 변형의 원본을 고친 것도) 새로 펼친다. 펼치기는 루트 상태만이다(`PrefabAsset::applyStateTo`).
+         *          속성 격자의 기본값(`findPrefabDefault`)과 프리팹 오버라이드 창(`EditorToolAssetCommands`)이 이 원형 하나를 읽는다. 원형은 읽기만 한다.
          */
+        const GameObject* findPrefabDefaultObject( string_view prefabPath );
+        /** @brief 프리팹 원형(`findPrefabDefaultObject`)에서 @p component 와 같은 자리(`ComponentStableKey`) · 같은 타입의 컴포넌트입니다. 원형이 없거나 짝이 없으면 nullptr 입니다. */
         const Component* findPrefabDefault( const Component& component, string_view prefabPath );
         /** @brief 만들어 둔 기본 인스턴스와 프리팹 원형을 모두 지웁니다. */
         void clear();

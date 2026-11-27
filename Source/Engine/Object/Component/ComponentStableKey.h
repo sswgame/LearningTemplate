@@ -71,6 +71,8 @@ namespace sw
 
         /** @brief 지역 id 키가 가리키는 컴포넌트입니다. 지역 id 키가 아니거나(옛 키 `이름#n` 포함) 없으면 nullptr 입니다. */
         static Component* findComponent( GameObject* pOwner, string_view key );
+        /** @brief 읽기만 하는 쪽(프리팹 원형과 견주기)의 판입니다. 찾기는 소유자를 바꾸지 않는다. */
+        static const Component* findComponent( const GameObject* pOwner, string_view key ) { return findComponent( const_cast<GameObject*>( pOwner ), key ); }
 
         /** @brief 키의 이름 부분입니다. 컴포넌트 이름, 비어 있으면 타입 이름(짧은 것 → 정규화된 것 → "Component")입니다. */
         static string_view getBaseName( const Component* pComp );
