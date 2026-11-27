@@ -63,7 +63,7 @@ namespace sw
                     outReply = "no AppearanceDatabase game service";
                     return false;
                 }
-                if ( FileUtil::writeTextFile( path, AppearanceSelection::encode( selection, *pDatabase ) ) == false )
+                if ( FileUtil::writeTextFile( path, AppearanceSelection::encode( selection, *pDatabase ) ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not write %#", path.str() );
@@ -87,7 +87,7 @@ namespace sw
                 string                        code;
                 if ( pAppearance == nullptr )
                     return false;
-                if ( pDatabase == nullptr || FileUtil::readTextFile( path, code ) == false )
+                if ( pDatabase == nullptr || FileUtil::readTextFile( path, code ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     if ( pDatabase == nullptr )

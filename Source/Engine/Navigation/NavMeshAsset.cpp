@@ -259,7 +259,7 @@ namespace sw
     {
         vector<uint8> bytes;
         writeBytes( bytes );
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() );
+        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 
     const NavMeshAssetEntry* NavMeshAsset::findEntry( const hashed_string& agentType ) const

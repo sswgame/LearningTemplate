@@ -38,12 +38,12 @@ namespace sw::editor
         if ( _documentPath.empty() )
             return false;
         const AbsolutePath textPath = Internal::makePath( sessionFolder, _documentPath, Internal::kTextSuffix );
-        if ( FileUtil::writeTextFile( textPath, _text ) == false )
+        if ( FileUtil::writeTextFile( textPath, _text ).has_value() == false )
             return false;
         StringBuilder<constant::buffer::kMax512> metaBuilder;
         metaBuilder.appendFormat( "document=%#\npanel=%#\nproject=%#\nsourceHash=%#\nsaved=%#\n", AssetRegistry::makeIndexedReferenceText( _documentPath ), _panelID, _projectRoot, _sourceContentHash,
                                   FileUtil::getCurrentFileWriteTime() );
-        if ( FileUtil::writeTextFile( Internal::makePath( sessionFolder, _documentPath, Internal::kMetaSuffix ), metaBuilder.view() ) == false )
+        if ( FileUtil::writeTextFile( Internal::makePath( sessionFolder, _documentPath, Internal::kMetaSuffix ), metaBuilder.view() ).has_value() == false )
         {
             (void)FileUtil::tryRemoveFile( textPath ); // 메타 없는 사본은 어디 것인지 모른다
             return false;
@@ -79,7 +79,7 @@ namespace sw::editor
                 if ( StringUtil::endsWith( file.str(), Internal::kMetaSuffix ) == false )
                     continue;
                 string metaText;
-                if ( FileUtil::readTextFile( file, metaText ) == false )
+                if ( FileUtil::readTextFile( file, metaText ).has_value() == false )
                     continue;
                 EditorDocumentAutosaveEntry entry{};
                 entry._documentReference                      = EditorAutosaveCommands::findMetaValue( metaText, "document" );
@@ -122,7 +122,7 @@ namespace sw::editor
 
     bool EditorDocumentAutosaveEntry::readText( string& outText ) const
     {
-        return FileUtil::readTextFile( _textAbs, outText );
+        return FileUtil::readTextFile( _textAbs, outText ).has_value();
     }
 
     void EditorDocumentAutosaveWriteJob::request( EditorDocumentAutosaveBatch batch )

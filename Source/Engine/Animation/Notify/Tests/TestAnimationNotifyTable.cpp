@@ -75,7 +75,8 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildTableMergesByKeys )
         <Notify name="FootL" handler="Footstep" socket="foot_l"/>
         <Notify name="FootR" handler="Footstep" socket="foot_r"/>
         <FootContact notify="FootL" bone="foot.l" contact_height="0.05" release_height="0.12" max_vertical_speed="0.6"/>
-    </AnimationNotifies>)" ) );
+    </AnimationNotifies>)" )
+                         .has_value() );
     const string                             baseID = test::ScopedScratchDomain::makeID( "base.notifies.xml" ).str();
     AnimationNotifyTable                     table;
     StringBuilder<constant::buffer::kMax256> xml;
@@ -96,7 +97,8 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetMergesByName )
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "base.sockets.xml" ), R"(<SocketSet>
         <Socket name="Eyes" parent="head" translation="0 1 0" kind="Attach"/>
         <Socket name="Chest" parent="spine" kind="Attach"/>
-    </SocketSet>)" ) );
+    </SocketSet>)" )
+                         .has_value() );
     const string    baseID = test::ScopedScratchDomain::makeID( "base.sockets.xml" ).str();
     SocketKindTable kinds;
     kinds.addKind( hashed_string( "Attach" ) );
@@ -120,7 +122,8 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "base.sockets.xml" ), R"(<SocketSet>
         <Socket name="Eyes" parent="head" translation="0 1 0" kind="Attach"/>
         <Socket name="Chest" parent="spine" kind="Attach"/>
-    </SocketSet>)" ) );
+    </SocketSet>)" )
+                         .has_value() );
     const string    baseID = test::ScopedScratchDomain::makeID( "base.sockets.xml" ).str();
     SocketKindTable kinds;
     kinds.addKind( hashed_string( "Attach" ) );
@@ -137,7 +140,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
     SW_REQUIRE_TRUE( childPath.has_value() );
     SW_REQUIRE_TRUE( sockets.saveToFile( *childPath, kinds ) );
     string saved;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( *childPath, saved ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( *childPath, saved ).has_value() );
     SW_EXPECT_TRUE( saved.find( baseID ) != string::npos );
     SW_EXPECT_TRUE( saved.find( "Remove" ) != string::npos ); // 부모의 Chest 를 지운 것도 차이다
     SW_EXPECT_TRUE( saved.find( "Attach" ) == string::npos ); // 물려받은 종류는 적지 않는다

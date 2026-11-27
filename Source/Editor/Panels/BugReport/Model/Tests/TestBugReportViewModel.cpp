@@ -18,7 +18,7 @@ namespace
         static void writeReport( const AbsolutePath& root, string_view name, string_view note )
         {
             const AbsolutePath directory = root.join( name );
-            SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( directory ) );
+            SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( directory ).has_value() );
             BugReport report;
             report._note = string( note );
             SW_EXPECT_TRUE( report.writeInfo( directory ) );
@@ -32,7 +32,7 @@ SW_TEST_CASE( BugReportViewModelTest, RowsAreNewestFirst )
     const AbsolutePath root = sw::test::makeScratchPath( "BugReports" );
     BugReportViewModelTestUtil::writeReport( root, "20260101-100000", "old" );
     BugReportViewModelTestUtil::writeReport( root, "20260301-090000", "new" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "20260201-120000" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "20260201-120000" ) ).has_value() );
 
     BugReportViewModel model{ root };
     BugReportViewState state;
@@ -57,7 +57,7 @@ SW_TEST_CASE( BugReportViewModelTest, RowsAreNewestFirst )
 SW_TEST_CASE( BugReportViewModelTest, EmptyRootHasNoRows )
 {
     const AbsolutePath root = sw::test::makeScratchPath( "NoBugReports" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ).has_value() );
     BugReportViewModel model{ root };
     BugReportViewState state;
     state._listRow.emplace_back(); // 지난 값은 비운다

@@ -41,7 +41,7 @@ namespace
     {
         vector<uint8> bytes;
         MeshAssetFormat::makeBytes( data, bytes );
-        SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes.data(), bytes.size() ) );
+        SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes.data(), bytes.size() ).has_value() );
         return test::ScopedScratchDomain::makeID( pFileName ).str();
     }
 } // namespace

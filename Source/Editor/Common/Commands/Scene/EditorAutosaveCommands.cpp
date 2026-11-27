@@ -167,7 +167,7 @@ namespace sw::editor
                         continue;
                     const uint32 newest = listGeneration.back();
                     string       metaText;
-                    if ( FileUtil::readTextFile( makeMetaPath( slotFolder, newest ), metaText ) == false )
+                    if ( FileUtil::readTextFile( makeMetaPath( slotFolder, newest ), metaText ).has_value() == false )
                         continue; // 메타 없는 사본은 어디 것인지 모른다 — 복구하지 않는다
                     EditorAutosaveEntry entry{};
                     entry._snapshotAbs = makeSnapshotPath( slotFolder, newest );
@@ -209,7 +209,7 @@ namespace sw::editor
                 State& state              = getState();
                 state._bSessionBegun      = true;
                 const AbsolutePath folder = getFolder();
-                if ( folder.empty() || FileUtil::ensureDirectoryExists( folder ) == false )
+                if ( folder.empty() || FileUtil::ensureDirectoryExists( folder ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "EditorAutosaveCommands.NoFolder", "Autosave: the editor state folder is unknown or cannot be created - autosave is off for this session" );
                     return;
@@ -278,7 +278,7 @@ namespace sw::editor
                 const string       slotName   = bUntitled ? makeUntitledSlotName( editor::getSubsystem<SceneManager>().getSceneGeneration() ) : EditorAutosaveCommands::makeSlotName( sourceID );
                 const AbsolutePath slotFolder = state._sessionFolder.join( slotName );
                 const uint64       sourceHash = bUntitled ? 0 : EditorAutosaveCommands::computeSourceHash( sourceID ); // 새 씬은 견줄 원본이 없다(메타 sourceHash=0)
-                if ( ( bUntitled == false && sourceHash == 0 ) || FileUtil::ensureDirectoryExists( slotFolder ) == false )
+                if ( ( bUntitled == false && sourceHash == 0 ) || FileUtil::ensureDirectoryExists( slotFolder ).has_value() == false )
                     return false;
                 vector<uint32> listGeneration;
                 collectGenerations( slotFolder, listGeneration );
@@ -292,7 +292,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> metaBuilder;
                 metaBuilder.appendFormat( "source=%#\nproject=%#\nsaved=%#\nsourceHash=%#\n", AssetRegistry::makeIndexedReferenceText( sourceID ), ProcessRoots::get()._project.str(), FileUtil::getCurrentFileWriteTime(), sourceHash );
                 const string meta{ metaBuilder.view() };
-                if ( FileUtil::writeTextFile( makeMetaPath( slotFolder, generation ), meta ) == false )
+                if ( FileUtil::writeTextFile( makeMetaPath( slotFolder, generation ), meta ).has_value() == false )
                 {
                     (void)FileUtil::tryRemoveFile( *snapshotPath ); // 메타 없는 사본은 복구할 수 없다
                     return false;
@@ -723,7 +723,7 @@ namespace sw::editor
     bool EditorAutosaveSession::readLock( const AbsolutePath& sessionFolder, EditorAutosaveSession& outSession )
     {
         string lockText;
-        if ( FileUtil::readTextFile( sessionFolder.join( kLockFileName ), lockText ) == false )
+        if ( FileUtil::readTextFile( sessionFolder.join( kLockFileName ), lockText ).has_value() == false )
             return false;
         return StringUtil::parseInt( EditorAutosaveCommands::findMetaValue( lockText, "pid" ), outSession._processID ) &&
                StringUtil::parseInt64( EditorAutosaveCommands::findMetaValue( lockText, "start" ), outSession._startTicks );
@@ -745,12 +745,12 @@ namespace sw::editor
             const bool bSelf = owner._processID == _processID && owner._startTicks == _startTicks;
             // 같은 pid 의 다른 시각은 이 프로세스의 세션이 아니다(OS 가 pid 를 다시 썼다, 또는 맡김 칸 없이 리로드했다) — 죽은 세션으로 본다
             const bool bDead = bSelf == false && ( owner._processID == _processID || Process::isProcessAlive( owner._processID ) == false );
-            if ( bDead && FileUtil::writeTextFile( sessionFolder.join( kLockFileName ), lockBuilder.view() ) == false )
+            if ( bDead && FileUtil::writeTextFile( sessionFolder.join( kLockFileName ), lockBuilder.view() ).has_value() == false )
                 continue; // 넘겨받지 못하면 다음 기동이 다시 묻는다
             if ( bSelf || bDead )
                 outListRecoveredFolder.push_back( sessionFolder );
         }
-        return FileUtil::writeTextFile( ownFolder.join( kLockFileName ), lockBuilder.view() );
+        return FileUtil::writeTextFile( ownFolder.join( kLockFileName ), lockBuilder.view() ).has_value();
     }
 
     void EditorAutosaveSession::removeOwned( const AbsolutePath& root, const int32 processID )

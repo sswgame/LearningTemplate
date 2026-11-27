@@ -124,10 +124,10 @@ SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
     ShaderRequestLog vkChild;
     (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_Vulkan ) );
     (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::DXBC_D3D11 ) ); // 백엔드를 바꾼 자식 — 다른 자식과 겹친다
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "Scenario.playground.dx11.shaderrequests" ), dx11Child.makeText() ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "Scenario.playground.vk.shaderrequests" ), vkChild.makeText() ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "notes.txt" ), "not a request log" ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "Scenario.playground.dx11.shaderrequests" ), dx11Child.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "Scenario.playground.vk.shaderrequests" ), vkChild.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "notes.txt" ), "not a request log" ).has_value() );
 
     const expected<ShaderRequestLog> merged = ShaderRequestLog::readFolder( folder );
     SW_REQUIRE_TRUE( merged.has_value() );

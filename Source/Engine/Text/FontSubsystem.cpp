@@ -374,7 +374,7 @@ namespace sw
         }
         else
         {
-            bRead = FileUtil::readFile( FileUtil::toDiskPath( path ), bytes );
+            bRead = FileUtil::readFile( FileUtil::toDiskPath( path ), bytes ).has_value();
         }
         FontFaceID face = kInvalidFontFaceID;
         if ( bRead )

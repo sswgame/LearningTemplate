@@ -238,7 +238,7 @@ namespace sw::editor
             return false;
 
         string xmlData;
-        if ( FileUtil::readTextFile( presetFilePath, xmlData ) == false )
+        if ( FileUtil::readTextFile( presetFilePath, xmlData ).has_value() == false )
             return false;
 
         return EditorTransformCommandsInternal::applyComponentXML( pComp, xmlData, "Apply Component Preset" );

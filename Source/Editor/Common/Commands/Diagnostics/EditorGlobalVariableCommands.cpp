@@ -103,7 +103,7 @@ namespace sw::editor
     bool EditorGlobalVariableCommands::loadPreset( const DiskPath& filePath )
     {
         string presetText;
-        return FileUtil::readTextFile( filePath, presetText ) && applyPresetText( presetText );
+        return FileUtil::readTextFile( filePath, presetText ).has_value() && applyPresetText( presetText );
     }
 
     bool EditorGlobalVariableCommands::applyPresetText( string_view presetText )

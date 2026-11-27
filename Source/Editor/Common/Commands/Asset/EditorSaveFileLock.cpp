@@ -67,20 +67,20 @@ namespace sw::editor
         for ( const DiskPath& path : listSavePath )
             ledger.appendFormat( "%#\n", path.str() );
         const AbsolutePath ledgerPath = Internal::getLedgerPath();
-        if ( FileUtil::writeTextFile( ledgerPath, ledger.view() ) == false )
+        if ( FileUtil::writeTextFile( ledgerPath, ledger.view() ).has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the lock ledger", ledgerPath.str() } );
         for ( const DiskPath& savePath : listSavePath )
         {
             const AbsolutePath path = FileUtil::toDiskPath( savePath.str() ); // 버전 관리의 잠금 흉내다 — 내용은 쓰지 않고 속성만 바꾼다
             string             text;
             const bool         bExists = FileUtil::isRegularFile( path );
-            if ( bExists && FileUtil::readTextFile( path, text ) == false )
+            if ( bExists && FileUtil::readTextFile( path, text ).has_value() == false )
             {
                 Internal::releaseAll( state );
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a file to lock", path.str() } );
             }
             state._listLockedText.emplace_back( path, bExists ? optional<string>{ std::move( text ) } : nullopt );
-            if ( bExists && FileUtil::setWritable( path, false ) == false )
+            if ( bExists && FileUtil::setWritable( path, false ).has_value() == false )
             {
                 Internal::releaseAll( state );
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not make a file read-only", path.str() } );
@@ -100,7 +100,7 @@ namespace sw::editor
             if ( bExists )
                 (void)FileUtil::setWritable( path, true ); // 견주기보다 먼저 푼다
             string     text;
-            const bool bSame = savedText.has_value() ? ( bExists && FileUtil::readTextFile( path, text ) && text == *savedText ) : bExists == false;
+            const bool bSame = savedText.has_value() ? ( bExists && FileUtil::readTextFile( path, text ).has_value() && text == *savedText ) : bExists == false;
             if ( bSame == false && changedPath.has_value() == false )
                 changedPath = path;
         }

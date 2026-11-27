@@ -18,7 +18,7 @@ namespace
         /** @brief @p folder 에 도메인 팩 하나를 씁니다. */
         static bool writePack( const AbsolutePath& folder, string_view fileName, string_view domain, const vector<std::pair<string, string>>& listEntry )
         {
-            if ( FileUtil::ensureDirectoryExists( folder ) == false )
+            if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false )
                 return false;
             return PackTestUtil::writeTextPack( folder.join( fileName ), domain, listEntry );
         }
@@ -104,7 +104,7 @@ SW_TEST_CASE( PackPatchBuilderTest, RefusesFoldersThatAreNotABaseBuild )
     SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
                                                                        { "a.txt", "1" }
     } ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( PackPatchBuilder::makeManifestFileName( "2" ) ), "<x/>" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( PackPatchBuilder::makeManifestFileName( "2" ) ), "<x/>" ).has_value() );
     SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
 }
 
@@ -131,7 +131,7 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     SW_REQUIRE_TRUE( PackPatchBuilder::makePatch( Util::makeParams( newFolder, recordPath, output, "2" ) ) );
 
     string manifestText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( output.join( PackPatchBuilder::makeManifestFileName( "2" ) ), manifestText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( output.join( PackPatchBuilder::makeManifestFileName( "2" ) ), manifestText ).has_value() );
     PackPatchManifest manifest;
     SW_REQUIRE_TRUE( PackPatchManifest::parse( manifestText, "manifest", manifest ) );
     SW_EXPECT_EQUAL( string( "1" ), manifest._fromBuild );
@@ -150,7 +150,7 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
 
     // 함께 쓴 새 내용 목록은 다음 패치의 이전 기록이다
     string recordText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( output.join( "2.packbuild.xml" ), recordText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( output.join( "2.packbuild.xml" ), recordText ).has_value() );
     PackBuildRecord record;
     SW_REQUIRE_TRUE( PackBuildRecord::parse( recordText, "record", record ) );
     SW_EXPECT_EQUAL( string( "2" ), record._build );

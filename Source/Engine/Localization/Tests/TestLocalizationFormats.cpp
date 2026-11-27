@@ -352,7 +352,7 @@ SW_TEST_CASE( TimeZoneTest, TableRejectsBadRowsAndUnknownNamesAreNotFound )
         const sw::AbsolutePath                            path = folder.join( pFileName );
         sw::StringBuilder<sw::constant::buffer::kMax1024> text;
         text.appendFormat( "<TimeZoneTable><_listZone>%#</_listZone></TimeZoneTable>", rows );
-        SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( path, text.view() ) );
+        SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( path, text.view() ).has_value() );
         return sw::test::ScopedScratchDomain::toID( path );
     };
     const sw::string utcRow = R"(<TimeZoneInfo _name="UTC" _standardOffsetMinutes="0" _daylightRule="None" />)";
@@ -638,13 +638,13 @@ SW_TEST_CASE( LocalizationBinaryTableTest, CookedProjectReadsOnlyTheLookupChain 
         sw::LocalizationManager cookManager; // 쿠커(DevTools `LocalizationCooker::cookCulture`)와 같은 길 — 프로젝트 하나만 올린 새 관리자
         SW_REQUIRE_TRUE( cookManager.mountProject( projectID, sw::LocalizationScope::Game ) );
         SW_REQUIRE_TRUE( cookManager.cookBinaryTable( culture, bytes ) );
-        SW_REQUIRE_TRUE( sw::FileUtil::writeFile( project.getParent().join( sw::PathText::getFileNamePart( projectDoc.makeCookedTablePath( "engine/test.locproject.xml", culture ) ) ), bytes.data(), bytes.size() ) );
+        SW_REQUIRE_TRUE( sw::FileUtil::writeFile( project.getParent().join( sw::PathText::getFileNamePart( projectDoc.makeCookedTablePath( "engine/test.locproject.xml", culture ) ) ), bytes.data(), bytes.size() ).has_value() );
     }
 
     // 배포본에는 저작 표가 없다 — 지워도 읽힌다.
-    SW_REQUIRE_TRUE( sw::FileUtil::removeFile( folder.join( "test.strings.xml" ) ) );
-    SW_REQUIRE_TRUE( sw::FileUtil::removeFile( folder.join( "ko.translation.xml" ) ) );
-    SW_REQUIRE_TRUE( sw::FileUtil::removeFile( folder.join( "ja.translation.xml" ) ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::removeFile( folder.join( "test.strings.xml" ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::removeFile( folder.join( "ko.translation.xml" ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::removeFile( folder.join( "ja.translation.xml" ) ).has_value() );
 
     sw::LocalizationManager runtime;
     SW_REQUIRE_TRUE( sw::LocalizationManagerTestAccess::mountCooked( runtime, projectID ) );

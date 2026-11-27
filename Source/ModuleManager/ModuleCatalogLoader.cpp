@@ -25,7 +25,7 @@ namespace sw
             [[nodiscard]] static bool readManifest( const AbsolutePath& manifestPath, ModuleManifest& outManifest )
             {
                 string text;
-                if ( FileUtil::readTextFile( manifestPath, text ) == false )
+                if ( FileUtil::readTextFile( manifestPath, text ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogCannotRead", "Module catalog: cannot read %#", manifestPath.c_str() );
                     return false;

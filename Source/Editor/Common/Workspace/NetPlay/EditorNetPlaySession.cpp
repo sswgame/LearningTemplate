@@ -208,7 +208,7 @@ namespace sw::editor
                 return mergedPath;
             }
             mergedPath = input._traceDirectory.join( EditorNetPlaySession::kMergedTraceFileName );
-            if ( FileUtil::writeTextFile( mergedPath, json ) == false )
+            if ( FileUtil::writeTextFile( mergedPath, json ).has_value() == false )
             {
                 SW_LOG_WARNING_ID( "NetPlay.MergedTraceCouldNot", "Merged trace could not be written to %#", mergedPath.str() );
                 mergedPath = {};
@@ -468,7 +468,7 @@ namespace sw::editor
             }
             else
                 _traceDirectory = FileUtil::toDiskPath( settings._traceDirectory );
-            if ( FileUtil::ensureDirectoryExists( _traceDirectory ) == false )
+            if ( FileUtil::ensureDirectoryExists( _traceDirectory ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "NetPlay.TraceFolderCouldNot", "Trace folder %# could not be created - the multiplayer session was not started", _traceDirectory.str() );
                 _traceDirectory = {};

@@ -236,7 +236,7 @@ namespace sw
                     const string fileName = PathText::getFileNamePart( filePath.str() );
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() || manifest.find( fileName ) != manifest.end() )
                         continue;
-                    if ( FileUtil::removeFile( filePath ) )
+                    if ( FileUtil::removeFile( filePath ).has_value() )
                     {
                         ++ioRemovedCount;
                         SW_LOG_INFO_ID( "ShaderCooker.RemovedShaderBinaryNo", "Removed a shader binary no cook request makes: %#", filePath.str() );

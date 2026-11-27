@@ -28,7 +28,7 @@ namespace
             fixed_string<constant::buffer::kMax256> fileName;
             formatstring( fileName.data(), fileName.capacity(), "%#%#", name, EditorThemeTokens::kExtension );
             const AbsolutePath path = test::makeScratchPath( fileName );
-            return FileUtil::writeTextFile( path, text ) ? path : AbsolutePath{};
+            return FileUtil::writeTextFile( path, text ).has_value() ? path : AbsolutePath{};
         }
     };
     using Util = EditorThemeTokenBaseTestUtil;

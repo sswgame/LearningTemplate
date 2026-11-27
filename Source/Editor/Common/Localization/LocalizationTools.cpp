@@ -460,7 +460,7 @@ namespace sw
                             bNested = bNested || isUnderRoot( relative, nestedRoot );
                         }
                         string text;
-                        if ( bNested || FileUtil::readTextFile( filePath, text ) == false )
+                        if ( bNested || FileUtil::readTextFile( filePath, text ).has_value() == false )
                             continue;
                         gatherer.gatherCodeText( text, relative );
                         gatherer.countFile();
@@ -488,7 +488,7 @@ namespace sw
                     for ( const DiskPath& filePath : listFile )
                     {
                         string text; // 대화 그래프(`.dialogue.xml`)도 XML 이다
-                        if ( FileUtil::readTextFile( filePath, text ) == false )
+                        if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
                             continue;
                         LocalizationTools::gatherAssetFile( project, gatherer, StringUtil::skipUTF8Bom( text ), editor::getSubsystem<AssetPaths>().toAssetID( filePath ) );
                         gatherer.countFile();
@@ -844,7 +844,7 @@ namespace sw
 
         string             text;
         PortableObjectFile file;
-        if ( FileUtil::readTextFile( poPath, text ) == false )
+        if ( FileUtil::readTextFile( poPath, text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "LocalizationTools.CannotReadFileCould", "[ImportPo] '%#' cannot be read: the file could not be opened", poPath.str() );
             return false;
@@ -957,7 +957,7 @@ namespace sw
             // PO 헤더의 프로젝트 이름으로 기본 대상 중에서 고른다.
             string             text;
             PortableObjectFile file;
-            if ( FileUtil::readTextFile( poPath, text ) == false )
+            if ( FileUtil::readTextFile( poPath, text ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationTools.CannotReadFileCould", "[ImportPo] '%#' cannot be read: the file could not be opened", poPath.str() );
                 return false;

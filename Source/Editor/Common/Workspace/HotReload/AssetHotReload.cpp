@@ -258,7 +258,7 @@ namespace sw::editor
         _contentWatch = fileWatch.watch( rootFolder, FileWatchDepth::Tree, {}, treeWatchDelegate );
         // 작업 도메인(시나리오 사본 · 가져오기 · 미리보기)은 콘텐츠 루트 밖, 실행 뿌리 아래라 따로 건다. 못 걸면 작업 도메인의 바깥 변경만 다시 읽지 않는다.
         const AbsolutePath& scratchFolder = AssetPaths::getScratchFolderPath();
-        if ( FileUtil::ensureDirectoryExists( scratchFolder ) )
+        if ( FileUtil::ensureDirectoryExists( scratchFolder ).has_value() )
         {
             _scratchResourceWatch = fileWatch.watch( scratchFolder, FileWatchDepth::Tree, listExtension, fileWatchDelegate );
             _scratchContentWatch  = fileWatch.watch( scratchFolder, FileWatchDepth::Tree, {}, treeWatchDelegate );
@@ -447,7 +447,7 @@ namespace sw::editor
             // 사본을 새로 만들었다 — 감시 트리에 표지를 쓰고 그 사건이 오기를 기다린다.
             _fenceArmedCount = prepareCount;
             _bFenceSeen      = SW_FALSE;
-            if ( FileUtil::writeTextFile( markerPath, "fence" ) == false )
+            if ( FileUtil::writeTextFile( markerPath, "fence" ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AssetHotReload.CouldNotWriteFence", "[ContentWatchFence] could not write the fence marker %# - the content index may be read before the file watch reports the scratch copy", markerPath.str() );
                 _fencePrepareCount = prepareCount;

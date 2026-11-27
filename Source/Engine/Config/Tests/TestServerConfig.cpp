@@ -22,7 +22,7 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
     for ( const sw::AbsolutePath& filePath : listFile )
     {
         sw::string text;
-        SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ) );
+        SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
         sw::ConfigManager manager;
         SW_EXPECT_TRUE_MSG( manager.loadConfigFromJSON<sw::ServerConfig>( text, filePath.c_str() ), filePath.c_str() );
         const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();

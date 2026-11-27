@@ -662,7 +662,7 @@ namespace sw::editor
         const AbsolutePath slotPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
         string             text;
         XMLDocument        document;
-        if ( FileUtil::readTextFile( slotPath, text ) == false || document.parse( text ) == false )
+        if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )
             return {};
         return string( document.getRoot( "MaterialDef" ).getAttributeText( "_base" ) );
     }

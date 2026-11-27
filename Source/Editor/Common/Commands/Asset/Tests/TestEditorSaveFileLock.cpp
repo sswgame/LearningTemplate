@@ -52,8 +52,8 @@ SW_TEST_CASE( EditorSaveFileLockTest, UnlockReportsAChangedFile )
     const AbsolutePath kept    = makeLockTarget( "kept.xml", "kept" );
     const AbsolutePath changed = makeLockTarget( "changed.xml", "before" );
     SW_REQUIRE_TRUE( EditorSaveFileLock::lock( { kept, changed } ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::setWritable( changed, true ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( changed, "after" ) );
+    SW_REQUIRE_TRUE( FileUtil::setWritable( changed, true ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( changed, "after" ).has_value() );
 
     const optional<AbsolutePath> changedPath = EditorSaveFileLock::unlock();
     SW_REQUIRE_TRUE( changedPath.has_value() );

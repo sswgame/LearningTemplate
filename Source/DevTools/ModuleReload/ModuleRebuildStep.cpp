@@ -50,10 +50,10 @@ namespace sw
                 // 판 머리는 CMake 가 기본 글로 만든다(추적 소스를 고치지 않으려고 빌드 트리에 둔다) — 없으면 판을 받는 소스가 없는 빌드다. 지어낸 자리에 쓰지 않는다.
                 const AbsolutePath headerPath = buildDir.join( "generated" ).join( variant->_header );
                 string             original;
-                if ( FileUtil::isRegularFile( headerPath ) == false || FileUtil::readTextFile( headerPath, original ) == false )
+                if ( FileUtil::isRegularFile( headerPath ) == false || FileUtil::readTextFile( headerPath, original ).has_value() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the variant header is not in the build tree (does CMake generate it for this module?)", headerPath.str() } );
                 context.restoreFileAtEnd( headerPath, std::move( original ) );
-                if ( FileUtil::writeTextFile( headerPath, variant->_text ) == false )
+                if ( FileUtil::writeTextFile( headerPath, variant->_text ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the variant header", headerPath.str() } );
                 return {};
             }

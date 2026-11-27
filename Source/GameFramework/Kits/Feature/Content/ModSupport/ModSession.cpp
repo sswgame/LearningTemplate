@@ -220,9 +220,9 @@ namespace sw
         const AbsolutePath  packPath     = exportFolder.join( ModPackBuilder::kPackFileName );
         const AbsolutePath  manifestPath = exportFolder.join( ModManifest::kFileName );
         PackStorageSettings storage; // 쿠커와 같은 저장 방식(엔진 데이터 — 배포본에도 있다)
-        const bool          bExported = FileUtil::ensureDirectoryExists( exportFolder ) && storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) &&
+        const bool          bExported = FileUtil::ensureDirectoryExists( exportFolder ).has_value() && storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) &&
                                ModPackBuilder::buildFromFolder( sourceFolder, packPath, settings, storage ) &&
-                               FileUtil::copyFile( modFolder.join( ModManifest::kFileName ), manifestPath );
+                               FileUtil::copyFile( modFolder.join( ModManifest::kFileName ), manifestPath ).has_value();
         if ( bExported == false )
         {
             (void)FileUtil::removeFile( packPath ); // 반쯤 쓴 배포 형태를 남기지 않는다(패키지가 베끼지 않게)
@@ -416,7 +416,7 @@ namespace sw
         _listLayerPath.clear();
         for ( const AbsolutePath& builtPath : _listBuiltPackPath )
         {
-            if ( FileUtil::removeFile( builtPath ) == false )
+            if ( FileUtil::removeFile( builtPath ).has_value() == false )
                 SW_LOG_WARNING_ID( "ModSession.BuiltPackKept", "The mod pack built for this session could not be removed: %#", builtPath.str() );
         }
         _listBuiltPackPath.clear();
@@ -451,7 +451,7 @@ namespace sw
                 return false;
             }
             string text;
-            if ( FileUtil::readTextFile( manifestPath, text ) == false )
+            if ( FileUtil::readTextFile( manifestPath, text ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.CannotReadManifest", "Mod manifest '%#' could not be read", manifestPath.str() );
                 return false;
@@ -494,7 +494,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.SourceModInShipping", "Mod '%#' is a source folder - a packaged game loads only packed mods (%#)", manifest._id, ModPackBuilder::kPackFileName );
             return false;
         }
-        if ( FileUtil::ensureDirectoryExists( request._buildFolder ) == false )
+        if ( FileUtil::ensureDirectoryExists( request._buildFolder ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModSession.NoBuildFolder", "The mod build folder '%#' could not be created", request._buildFolder.str() );
             return false;

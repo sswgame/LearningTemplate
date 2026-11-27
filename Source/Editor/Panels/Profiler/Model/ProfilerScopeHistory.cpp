@@ -215,13 +215,13 @@ namespace sw::editor
             }
             text += "\n";
         }
-        return FileUtil::writeTextFile( filePath, text );
+        return FileUtil::writeTextFile( filePath, text ).has_value();
     }
 
     bool ProfilerScopeHistory::loadFromFile( const AbsolutePath& filePath )
     {
         string text;
-        if ( FileUtil::readTextFile( filePath, text ) == false )
+        if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
             return false;
         const string_splitter listLine( text, '\n' );
         if ( listLine.getCount() < 3 || StringUtil::trim( listLine[0] ) != ProfilerScopeHistoryInternal::kCaptureHeader )

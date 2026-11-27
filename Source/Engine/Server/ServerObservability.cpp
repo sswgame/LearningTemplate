@@ -185,7 +185,7 @@ namespace sw
         string fileName{ "frames_" };
         fileName.append( Process::getSessionID() ).append( "_tick" ).append( to_string( tickCount ) ).append( "_" ).append( pReason ).append( ".txt" );
         const AbsolutePath path = reportsFolder.join( fileName );
-        if ( FileUtil::writeTextFile( path, text ) == false )
+        if ( FileUtil::writeTextFile( path, text ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "Server.FrameHistoryCouldNot", "Frame history could not be written to '%#'", path.c_str() );
             return;

@@ -139,7 +139,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     const PackCookRules& rules = config._cookRules;
 
     string exemptionText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( Util::kExemptionPath ), exemptionText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( Util::kExemptionPath ), exemptionText ).has_value() );
     JSONDocument exemptionDoc;
     SW_REQUIRE_TRUE( exemptionDoc.parse( exemptionText, Util::kExemptionPath ) );
     const JSONValue listExempt = exemptionDoc.getRoot().get( "listExempt" );
@@ -163,7 +163,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
                 continue;
             string      text;
             XMLDocument doc;
-            SW_REQUIRE_TRUE( FileUtil::readTextFile( normalized, text ) );
+            SW_REQUIRE_TRUE( FileUtil::readTextFile( normalized, text ).has_value() );
             SW_REQUIRE_TRUE( doc.parse( text, normalized.str() ) );
             for ( XMLNode entry = doc.getRoot().findChild( rule._entryElement.c_str() ); entry.isValid(); entry = entry.findNextSibling( rule._entryElement.c_str() ) )
             {
@@ -213,7 +213,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             continue;
         string      text;
         XMLDocument doc;
-        if ( FileUtil::readTextFile( normalized, text ) == false || doc.parse( text, normalized.str() ) == false || doc.getRoot().isValid() == false )
+        if ( FileUtil::readTextFile( normalized, text ).has_value() == false || doc.parse( text, normalized.str() ) == false || doc.getRoot().isValid() == false )
             continue; // 읽지 못하는 글은 런타임 검증의 몫이다
         scan._relativePath = string( relativePath );
         scan._pRule        = Util::findRule( rules, relativePath );

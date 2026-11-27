@@ -177,7 +177,7 @@ namespace sw::editor
     expected<void> ProjectSettingsJSONDocument::open( const DiskPath& absolutePath )
     {
         string text;
-        if ( FileUtil::readTextFile( absolutePath, text ) == false )
+        if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
         {
             _listNode.clear();
             return unexpected( Error{ ErrorKind::NotFound, "the settings file could not be read", absolutePath.str() } );

@@ -156,12 +156,12 @@ SW_TEST_CASE( AutomationUserDataRootTest, FolderStampChangesWhenAFileIsAdded )
     const sw::UserDataFolderStat missing = sw::UserDataFolderStat::take( folder );
     SW_EXPECT_FALSE( missing._bExists );
 
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( folder ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( folder ).has_value() );
     const sw::UserDataFolderStat empty = sw::UserDataFolderStat::take( folder );
     SW_EXPECT_TRUE( empty != missing );
     SW_EXPECT_TRUE( sw::UserDataFolderStat::take( folder ) == empty );
 
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( folder.join( "save.dat" ), "x" ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( folder.join( "save.dat" ), "x" ).has_value() );
     SW_EXPECT_TRUE( sw::UserDataFolderStat::take( folder ) != empty );
     (void)sw::FileUtil::removeDirectory( folder );
 }

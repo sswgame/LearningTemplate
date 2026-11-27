@@ -52,9 +52,9 @@ SW_TEST_CASE( ViewRectConstantsTest, PassBufferDeclaresViewRectConstants )
     const AbsolutePath projectRoot = ProcessRoots::get()._project;
     SW_REQUIRE_FALSE( projectRoot.empty() );
     string bindingText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/binding.hlsli" ), bindingText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/binding.hlsli" ), bindingText ).has_value() );
     string textureText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/binding_texture.hlsli" ), textureText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/binding_texture.hlsli" ), textureText ).has_value() );
 
     const PassConstantNames&                names = passConstantNames();
     fixed_string<constant::buffer::kMax128> declaration;

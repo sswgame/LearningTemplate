@@ -22,8 +22,8 @@ namespace
         {
             const sw::AbsolutePath slotFolder = session.makeFolder( root ).join( "maps_test.scene.xml" );
             const sw::AbsolutePath copyPath   = slotFolder.join( "1.scene.xml" );
-            SW_EXPECT_TRUE( sw::FileUtil::ensureDirectoryExists( slotFolder ) );
-            SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( copyPath, "<Scene/>" ) );
+            SW_EXPECT_TRUE( sw::FileUtil::ensureDirectoryExists( slotFolder ).has_value() );
+            SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( copyPath, "<Scene/>" ).has_value() );
             return copyPath;
         }
     };

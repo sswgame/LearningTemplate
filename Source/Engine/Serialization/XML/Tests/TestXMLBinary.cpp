@@ -123,7 +123,7 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
         return bytes;
     };
     const vector<uint8> baseBytes = makeCooked( R"(<ItemCatalog><Item id="a" name="n" category="C"/><Item id="b" name="m" category="D"/></ItemCatalog>)" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/items.xml" ), baseBytes.data(), baseBytes.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/items.xml" ), baseBytes.data(), baseBytes.size() ).has_value() );
 
     const AbsolutePath    layerPath  = domain.makeDiskPath( "layers/mod/testproject/data/items.xml" );
     constexpr const utf8* kLayerText = R"(<ItemCatalog><Item id="b" name="changed"/><Item id="c" _base="a" name="added"/></ItemCatalog>)";
@@ -142,10 +142,10 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
         }
         SW_EXPECT_EQUAL( 3u, rowCount );
     };
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( layerPath, kLayerText ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( layerPath, kLayerText ).has_value() );
     const XMLBinaryTestLayers layers( root );
     expectRows();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, layerBytes.data(), layerBytes.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, layerBytes.data(), layerBytes.size() ).has_value() );
     expectRows();
 }
 

@@ -1033,7 +1033,7 @@ namespace sw
                                  variantText.error().detail(), absPath.str() );
                 return false;
             }
-            if ( FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( variantText->data() ), variantText->size() ) == false )
+            if ( FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( variantText->data() ), variantText->size() ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.FailedWritePrefabJSON2", "Failed to write prefab JSON: %#", absPath.str() );
                 return false;
@@ -1068,7 +1068,7 @@ namespace sw
             jsonStr = *nestedText;
         }
 
-        const bool writeOk = FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( jsonStr.data() ), jsonStr.size() );
+        const bool writeOk = FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( jsonStr.data() ), jsonStr.size() ).has_value();
         if ( writeOk == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.FailedWritePrefabJSON", "Failed to write prefab JSON: %#", absPath.str() );

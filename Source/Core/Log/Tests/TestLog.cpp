@@ -819,12 +819,12 @@ SW_TEST_CASE_F( FileLogOutputTest, WritesTheFileOfItsHourAndSession )
     // Error 는 줄마다 비운다 — 쓰는 중인 파일을 닫기 전에 다른 쪽이 열어 읽을 수 있어야 한다(크래시 직전의 Error 가 버퍼에 남지 않게,
     // 실행 중인 로그를 편집기 · tail 이 열 수 있게).
     sw::string secondText;
-    SW_EXPECT_TRUE_MSG( sw::FileUtil::readTextFile( secondPath, secondText ), "could not open the log file being written (opened exclusively?)" );
+    SW_EXPECT_TRUE_MSG( sw::FileUtil::readTextFile( secondPath, secondText ).has_value(), "could not open the log file being written (opened exclusively?)" );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( secondText, "probe error in hour 4" ), secondText );
 
     output.close();
     sw::string firstText;
-    SW_EXPECT_TRUE( sw::FileUtil::readTextFile( firstPath, firstText ) );
+    SW_EXPECT_TRUE( sw::FileUtil::readTextFile( firstPath, firstText ).has_value() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( firstText, "probe line in hour 3" ), firstText );
     SW_EXPECT_FALSE_MSG( sw::StringUtil::contains( firstText, "probe error in hour 4" ), "a line of another hour leaked into the file" );
 }
@@ -856,7 +856,7 @@ namespace
 
         [[nodiscard]] bool open() override
         {
-            _bFolderReady = sw::FileUtil::ensureDirectoryExists( _blockedFolder );
+            _bFolderReady = sw::FileUtil::ensureDirectoryExists( _blockedFolder ).has_value();
             return _bFolderReady;
         }
         void close() override {}
@@ -934,7 +934,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
     {
         // 길을 파일이 막은 폴더를 여는 장치 — 열다가 `FileUtil` 이 오류 로그를 남긴다. 장치를 락 안에서 열면 그 로그가 `initialize` 를 멈춘다.
         const sw::AbsolutePath blocker = sw::test::makeScratchPath( "blocker" );
-        SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( blocker, "a file, not a folder" ) );
+        SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( blocker, "a file, not a folder" ).has_value() );
 
         sw::unique_ptr<BlockedFolderLogOutput> output   = sw::make_unique<BlockedFolderLogOutput>( blocker.join( "Logs" ) );
         BlockedFolderLogOutput*                pBlocked = output.get();

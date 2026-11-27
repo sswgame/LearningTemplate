@@ -639,7 +639,7 @@ namespace sw::editor
                 const AbsolutePath fracturePath = FileUtil::toDiskPath( FractureAsset::makePathForMesh( outputPath.str() ) );
                 if ( rule._bFracture != SW_TRUE )
                 {
-                    if ( FileUtil::exists( fracturePath ) && FileUtil::removeFile( fracturePath ) == false )
+                    if ( FileUtil::exists( fracturePath ) && FileUtil::removeFile( fracturePath ).has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.FailedRemoveStaleFracture", "Failed to remove stale fracture asset %#", fracturePath.c_str() );
                         return false;
@@ -758,9 +758,9 @@ namespace sw::editor
 
                 // 잠그지 않는다: 이름이 내용 지문이라 워커 둘이 같은 파일을 써도 같은 글이고, `writeTextFile` 은 저마다의 임시 파일에 쓴 뒤 바꿔 끼운다.
                 string existing;
-                if ( FileUtil::exists( outSharedPath ) && FileUtil::readTextFile( outSharedPath, existing ) && existing == body )
+                if ( FileUtil::exists( outSharedPath ) && FileUtil::readTextFile( outSharedPath, existing ).has_value() && existing == body )
                     return true;
-                if ( FileUtil::writeTextFile( outSharedPath, body ) == false )
+                if ( FileUtil::writeTextFile( outSharedPath, body ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSkeleton", "Failed to write skeleton %#", outSharedPath.c_str() );
                     return false;
@@ -1185,7 +1185,7 @@ namespace sw::editor
         collectSideFiles( importedMeshPath, listFile );
         for ( const AbsolutePath& path : listFile )
         {
-            if ( FileUtil::removeFile( path ) )
+            if ( FileUtil::removeFile( path ).has_value() )
                 continue;
             SW_LOG_ERROR_ID( "ModelImporter.FailedClearImportedModel", "Failed to clear the imported model file %#", path.c_str() );
             return false;
@@ -1268,7 +1268,7 @@ namespace sw::editor
         // 부가 데이터(클립 반복, 알림, 커브)를 고쳐도 다시 임포트해야 한다.
         vector<uint8>      clipDataBytes;
         const AbsolutePath clipDataPath = makeClipDataPath( sourcePath );
-        const bool         bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ) && clipDataBytes.empty() == false;
+        const bool         bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ).has_value() && clipDataBytes.empty() == false;
         if ( bHasClipData )
             hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( clipDataBytes.data() ), clipDataBytes.size(), false, hash );
 
@@ -1291,7 +1291,7 @@ namespace sw::editor
         {
             outListPath.push_back( file );
             string text;
-            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ) )
+            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() )
             {
                 vector<AbsolutePath> listShared;
                 ImportedAssetStore::collectReferencedFiles( importedMeshPath, text, listShared );
@@ -1330,7 +1330,7 @@ namespace sw::editor
             hash                  = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &fileHash ), sizeof( fileHash ), false, hash );
             // 옆 폴더 파일이 가리키는 공유 파일도 결과다 — 지우거나 손대면 어긋남이다.
             string text;
-            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ) )
+            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() )
                 hash = ImportedAssetStore::mixReferencedFiles( importedMeshPath, text, hash );
         }
         return hash;

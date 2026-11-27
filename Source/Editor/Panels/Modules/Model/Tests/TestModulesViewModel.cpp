@@ -32,7 +32,7 @@ namespace
             : _folder{ test::makeScratchPath( "Modules" ) }
             , _model{}
         {
-            SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( _folder ) );
+            SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( _folder ).has_value() );
             fixed_string<constant::buffer::kMax128> excludeHere;
             formatstring( excludeHere.data(), excludeHere.capacity(), R"(, "_listExcludedPlatform": [ "%#" ])", build::kPlatformName );
             writeManifest( config::kTargetGameModule, "Game", "" );
@@ -57,7 +57,7 @@ namespace
             fixed_string<constant::buffer::kMax256> fileName;
             formatstring( fileName.data(), fileName.capacity(), "%#%#", pName, ModuleCatalog::kManifestExtension );
             const AbsolutePath path = _folder.join( fileName );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, makeManifestText( pName, pKind, pExtra ) ) );
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, makeManifestText( pName, pKind, pExtra ) ).has_value() );
         }
     };
 } // namespace
@@ -148,7 +148,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, ToggleThatBreaksTheGraphDoesNotAsk )
 SW_TEST_CASE_F( ModulesViewModelTest, ApplyWritesOnlyNonDefaultOverrides )
 {
     const AbsolutePath path = test::makeScratchPath( "Project.module.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, makeManifestText( "Project", "Game", "" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, makeManifestText( "Project", "Game", "" ) ).has_value() );
 
     SW_REQUIRE_TRUE( _model.requestToggle( "GF_Child", false ) );
     _model.applyPendingTo( path );
@@ -157,7 +157,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, ApplyWritesOnlyNonDefaultOverrides )
 
     string         text;
     ModuleManifest manifest;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_REQUIRE_TRUE( ModuleCatalog::parseManifest( text, {}, manifest ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, manifest._listModuleOverride.size() );
     SW_EXPECT_TRUE( manifest._listModuleOverride[0]._name == "GF_Child" );
@@ -165,7 +165,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, ApplyWritesOnlyNonDefaultOverrides )
 
     SW_REQUIRE_TRUE( _model.requestToggle( "GF_Child", true ) ); // 기본과 같아지면 줄을 지운다
     _model.applyPendingTo( path );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_REQUIRE_TRUE( ModuleCatalog::parseManifest( text, {}, manifest ).has_value() );
     SW_EXPECT_TRUE( manifest._listModuleOverride.empty() );
 }
@@ -198,7 +198,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, FailedReloadDropsTheOldResolution )
 SW_TEST_CASE( ModulesViewModelLoadTest, EmptyFolderCountsAsRead )
 {
     const AbsolutePath folder = test::makeScratchPath( "Empty" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
     ModulesViewModel model;
     SW_EXPECT_FALSE( model.isReady() );
     model.reloadFrom( folder );

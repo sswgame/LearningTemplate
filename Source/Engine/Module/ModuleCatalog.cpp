@@ -485,7 +485,7 @@ namespace sw
             if ( StringUtil::endsWith( filePath.str(), kManifestExtension, true ) == false )
                 continue;
             string text;
-            if ( FileUtil::readTextFile( filePath, text ) == false )
+            if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "a module manifest cannot be read", filePath.str() } );
             ModuleManifest manifest;
             if ( expected<void> parsed = parseManifest( text, filePath.str(), manifest ); parsed.has_value() == false )

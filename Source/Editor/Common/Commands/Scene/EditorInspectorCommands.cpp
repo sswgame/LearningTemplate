@@ -171,7 +171,7 @@ namespace sw::editor
         }
         // 다시 실행이 쓸 글이다. 방금 쓴 파일을 못 읽으면 파일 단계를 기록하지 않는다 — 빈 글로 기록하면 다시 실행이 프리팹 파일을 비운다.
         string     newFileText;
-        const bool bCanRedo = FileUtil::readTextFile( *filePath, newFileText ) && newFileText.empty() == false;
+        const bool bCanRedo = FileUtil::readTextFile( *filePath, newFileText ).has_value() && newFileText.empty() == false;
 
         SW_LOG_INFO_ID( "Prefab.Saved", "Saved prefab changes to %#", string{ prefabPath }.c_str() );
         if ( pPrefabCache == nullptr || pContext == nullptr )

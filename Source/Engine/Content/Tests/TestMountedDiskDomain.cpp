@@ -49,7 +49,7 @@ SW_TEST_CASE( MountedDiskDomainTest, WritePathKeepsTheDiskSpellingOfExistingFold
     const AbsolutePath                       directory = domain.getFolder();
     StringBuilder<constant::buffer::kMax512> automationFolder;
     automationFolder.appendFormat( "%#/Saved/Automation", directory.str() );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( FileUtil::toDiskPath( automationFolder.view() ) ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( FileUtil::toDiskPath( automationFolder.view() ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> diskFileBuilder;
     diskFileBuilder.appendFormat( "%#/Saved/Automation/Out.txt", directory.str() );
     const AbsolutePath diskFile = FileUtil::toDiskPath( diskFileBuilder.view() );
@@ -73,7 +73,7 @@ SW_TEST_CASE( MountedDiskDomainTest, WritePathKeepsTheDiskSpellingOfExistingFold
     SW_EXPECT_TRUE( PathText::isSameDiskPath( expectedFreshPath.view(), freshPath->str() ) );
 
     // 쓴 뒤에는 같은 id 를 대소문자만 다르게 물어도 같은 파일이다(둘째 쓰기가 옆 폴더를 만들지 않는다).
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( writePath->str() ), "first" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( writePath->str() ), "first" ).has_value() );
     const optional<DiskPath> again = paths.toDiskPath( diskID );
     SW_REQUIRE_TRUE( again.has_value() );
     SW_EXPECT_TRUE( PathText::isSameDiskPath( writePath->str(), again->str() ) );
@@ -93,13 +93,13 @@ SW_TEST_CASE( MountedDiskDomainTest, PathCacheDropsAnswersWhenThisProcessCreates
 
     SW_EXPECT_FALSE( findLoose( fileID ).has_value() ); // "없음" 을 기억한다
     SW_EXPECT_FALSE( findLoose( folderID ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( filePath, "late" ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folderPath ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( filePath, "late" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folderPath ).has_value() );
     SW_EXPECT_TRUE( findLoose( fileID ).has_value() );
     SW_EXPECT_TRUE( findLoose( folderID ).has_value() );
 
-    SW_REQUIRE_TRUE( FileUtil::removeFile( filePath ) ); // "있음" 을 기억한 칸이 낡는다
-    SW_REQUIRE_TRUE( FileUtil::removeDirectory( folderPath ) );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( filePath ).has_value() ); // "있음" 을 기억한 칸이 낡는다
+    SW_REQUIRE_TRUE( FileUtil::removeDirectory( folderPath ).has_value() );
     SW_EXPECT_FALSE( findLoose( fileID ).has_value() );
     SW_EXPECT_FALSE( findLoose( folderID ).has_value() );
 }
@@ -120,7 +120,7 @@ SW_TEST_CASE( MountedDiskDomainTest, ResourceEntryRefusesOSPathsInEveryContentSo
     const AbsolutePath insideRoot  = paths.getRootFolderPath().join( "game/playground/maps/editortest.scene.xml" );
     const AbsolutePath outsideRoot = domain.makeDiskPath( "outside.txt" );
     SW_REQUIRE_TRUE( FileUtil::exists( insideRoot ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( outsideRoot, "OUTSIDE" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( outsideRoot, "OUTSIDE" ).has_value() );
     const AssetID outsideID = ScopedScratchDomain::makeID( "outside.txt" );
 
     SW_EXPECT_LOG( "AssetIO.OSPathRejected" );
@@ -155,8 +155,8 @@ SW_TEST_CASE( MountedDiskDomainTest, UnmountedDomainNoLongerResolves )
     AssetPaths&        paths  = engine::getSubsystem<AssetPaths>();
     const AbsolutePath first  = sw::test::makeScratchPath( "first" );
     const AbsolutePath second = sw::test::makeScratchPath( "second" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( first ) && FileUtil::ensureDirectoryExists( second ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( first.join( "a.txt" ), "A" ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( first ).has_value() && FileUtil::ensureDirectoryExists( second ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( first.join( "a.txt" ), "A" ).has_value() );
 
     SW_REQUIRE_TRUE( paths.mountDiskDomain( "unmounttest", first ) );
     SW_EXPECT_TRUE( findLoose( "unmounttest/a.txt" ).has_value() );

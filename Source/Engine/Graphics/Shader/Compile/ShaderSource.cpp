@@ -196,7 +196,7 @@ namespace sw
         {
             pFile->_input = CookJob::makeDiskInput( candidate, 0 );
         }
-        else if ( FileUtil::readFile( candidate, pFile->_bytes ) ) // 실패 로그는 readFile 이 남긴다
+        else if ( FileUtil::readFile( candidate, pFile->_bytes ).has_value() ) // 실패 로그는 readFile 이 남긴다
         {
             pFile->_input     = CookJob::makeDiskInput( candidate, ContentHash::computeBytes( pFile->_bytes ) );
             pFile->_bReadable = pFile->_input.has_value() ? SW_TRUE : SW_FALSE;
@@ -244,7 +244,7 @@ namespace sw
             return nullopt;
         }
         // 실패 로그는 readFile 이, 입력으로 적지 못한 까닭은 작업이 남긴다.
-        if ( FileUtil::readFile( candidate, outBytes ) == false || CookJob::allowDiskRead( candidate, outBytes.data(), outBytes.size() ) == false )
+        if ( FileUtil::readFile( candidate, outBytes ).has_value() == false || CookJob::allowDiskRead( candidate, outBytes.data(), outBytes.size() ) == false )
             return nullopt;
         return candidate;
     }

@@ -73,7 +73,7 @@ namespace sw::editor
     bool AssetSourceLocator::readBytes( const DiskPath& sourcePath, vector<uint8>& outBytes )
     {
         const optional<DiskPath> contentPath = AssetSourceLocatorInternal::resolveOrReport( sourcePath );
-        return contentPath.has_value() && FileUtil::readFile( *contentPath, outBytes ) && outBytes.empty() == false;
+        return contentPath.has_value() && FileUtil::readFile( *contentPath, outBytes ).has_value() && outBytes.empty() == false;
     }
 
     uint64 AssetSourceLocator::computeHash( const DiskPath& sourcePath )

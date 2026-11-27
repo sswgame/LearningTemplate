@@ -49,7 +49,7 @@ namespace sw
                     return true;
 
                 string text;
-                if ( FileUtil::readTextFile( path, text ) == false )
+                if ( FileUtil::readTextFile( path, text ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ParserConfig.ParserSettingFileExists", "Parser setting file '%#' exists but cannot be read", path.str() );
                     return false;

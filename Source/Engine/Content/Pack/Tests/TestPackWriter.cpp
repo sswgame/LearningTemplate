@@ -70,7 +70,7 @@ SW_TEST_CASE( PackWriterTest, StreamedPackReadsBackEveryEntry )
         SW_EXPECT_TRUE( bytes == entry.second );
     }
     reader.close();
-    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ) );
+    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
 
 // 저장 바이트가 같은 항목은 한 자리를 함께 쓴다 — 같은 내용을 여럿 담아도 팩이 그만큼 커지지 않고, 읽으면 저마다 제 내용이다.
@@ -115,7 +115,7 @@ SW_TEST_CASE( PackWriterTest, EqualPayloadsShareOnePlace )
     }
     SW_EXPECT_EQUAL( size_t( 2 ), uniqueOffset.size() );
     reader.close();
-    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ) );
+    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
 
 // 순서가 틀리거나 같은 경로(대소문자 무시 해시)를 두 번 담으면 오류이고, 그 쓰기는 끝난다 — 대상 파일은 생기지 않는다.
@@ -170,12 +170,12 @@ SW_TEST_CASE( PackWriterTest, WriteResultHashEqualsHashOfTheFile )
     SW_REQUIRE_TRUE( result.has_value() );
 
     vector<uint8> fileBytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ).has_value() );
     SW_EXPECT_EQUAL( ContentHash::computeBytes( fileBytes ), result->_contentHash );
     SW_EXPECT_EQUAL( static_cast<uint64>( fileBytes.size() ), result->_fileSize );
     SW_EXPECT_TRUE( result->_indexOffset < result->_fileSize );
     SW_EXPECT_EQUAL( static_cast<uint32>( listEntry.size() ), result->_stats._entryCount );
-    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ) );
+    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
 
 // 슬롯 배치는 앞 빌드의 자리를 지키고, 이번 빌드의 빈 자리가 한도를 넘으면 그 빌드에서 바로 촘촘히 다시 놓는다(한 빌드 늦게 걸러지지 않는다).
@@ -227,7 +227,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     SW_REQUIRE_TRUE( readOffset( keptPath, keptOffset ) );
     SW_EXPECT_EQUAL( firstOffset, keptOffset );
     vector<uint8> fileBytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ).has_value() );
     SW_EXPECT_EQUAL( ContentHash::computeBytes( fileBytes ), kept->_contentHash );
 
     // 셋을 지우면 이번 빌드의 빈 자리가 한도를 넘는다 — 그 자리에서 촘촘히 다시 놓아 남은 항목이 맨 앞(0)에 온다.
@@ -236,7 +236,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     uint64 denseOffset = 1;
     SW_REQUIRE_TRUE( readOffset( keptPath, denseOffset ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, denseOffset );
-    SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ).has_value() );
     SW_EXPECT_EQUAL( ContentHash::computeBytes( fileBytes ), dense->_contentHash );
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
@@ -244,5 +244,5 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     SW_REQUIRE_TRUE( reader.readFile( keptPath, bytes ) );
     SW_EXPECT_TRUE( bytes == vector<uint8>( 3 * kPackSectorAlignment, uint8{ 3 } ) );
     reader.close();
-    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ) );
+    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }

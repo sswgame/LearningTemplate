@@ -55,7 +55,7 @@ namespace sw::test
     [[nodiscard]] inline string writeScratchText( string_view name, string_view text )
     {
         AbsolutePath path = makeScratchPath( name );
-        SW_EXPECT_TRUE( FileUtil::writeTextFile( path, text ) );
+        SW_EXPECT_TRUE( FileUtil::writeTextFile( path, text ).has_value() );
         return path.str();
     }
 

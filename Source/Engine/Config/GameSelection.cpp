@@ -33,7 +33,7 @@ namespace sw
 
                 string             text;
                 const AbsolutePath path = ModuleLibraryUtil::getModuleDirectory().join( config::kFileActiveGame );
-                if ( FileUtil::readTextFile( path, text ) == false )
+                if ( FileUtil::readTextFile( path, text ).has_value() == false )
                     return {};
                 return string{ StringUtil::trim( text ) };
             }

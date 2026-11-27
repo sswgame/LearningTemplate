@@ -119,9 +119,9 @@ namespace sw::editor
             /** @brief 파일 하나를 옮깁니다(복사한 뒤 원본을 지운다). 실패하면 대상을 지워 원본만 남긴다. */
             [[nodiscard]] static bool moveFile( const AbsolutePath& sourceAbs, const AbsolutePath& destinationAbs )
             {
-                if ( FileUtil::copyFile( sourceAbs, destinationAbs ) == false )
+                if ( FileUtil::copyFile( sourceAbs, destinationAbs ).has_value() == false )
                     return false;
-                if ( FileUtil::removeFile( sourceAbs ) )
+                if ( FileUtil::removeFile( sourceAbs ).has_value() )
                     return true;
                 (void)FileUtil::tryRemoveFile( destinationAbs ); // 원본이 남았으니 사본을 회수한다 — 실패해도 원본은 그대로다
                 return false;
@@ -186,7 +186,7 @@ namespace sw::editor
                         continue;                                                                                           // 리다이렉트 표의 옛 경로 줄은 고칠 참조가 아니다
                     const optional<DiskPath> referrerFile = editor::getSubsystem<AssetPaths>().findLooseFile( referrerID ); // 해석 하나(붙인 도메인 · 대소문자 규칙)
                     PreparedRewrite          rewrite{};
-                    if ( referrerFile.has_value() == false || FileUtil::readTextFile( *referrerFile, rewrite._originalText ) == false )
+                    if ( referrerFile.has_value() == false || FileUtil::readTextFile( *referrerFile, rewrite._originalText ).has_value() == false )
                     {
                         StringBuilder<constant::buffer::kMax256> failureBuilder;
                         failureBuilder.appendFormat( "could not read the referencing file '%#'", referrerID );
@@ -272,7 +272,7 @@ namespace sw::editor
                     PreparedRewrite     rewrite{};
                     AssetMeta           meta;
                     optional<AssetGUID> guid;
-                    if ( FileUtil::readTextFile( move._sourceAbs, rewrite._originalText ) )
+                    if ( FileUtil::readTextFile( move._sourceAbs, rewrite._originalText ).has_value() )
                         guid = meta.parseXML( rewrite._originalText, inoutPlan._listOldID[moveIndex] );
                     if ( guid.has_value() == false )
                     {
@@ -440,7 +440,7 @@ namespace sw::editor
     bool EditorAssetFileCommands::createFolder( const AbsolutePath& parentAbs, AbsolutePath& outFolderAbs )
     {
         outFolderAbs = makeUniquePath( parentAbs, "new_folder", "" );
-        if ( FileUtil::ensureDirectoryExists( outFolderAbs ) )
+        if ( FileUtil::ensureDirectoryExists( outFolderAbs ).has_value() )
             return true;
         SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotCreateFolder", "Could not create the folder '%#'", outFolderAbs.str() );
         return false;
@@ -502,7 +502,7 @@ namespace sw::editor
             return false;
         outAssetAbs = makeUniquePath( sourceAbs.getParent(), stem, suffix );
         // 복제는 새 에셋이다 — 베낀 머리 GUID 는 새 것으로 바꾸고, 원본이면 곁의 .meta 를 베끼지 않고 새로 쓴다(겹친 GUID 는 참조를 엉뚱한 쪽으로 푼다).
-        return FileUtil::copyFile( sourceAbs, outAssetAbs ) && EditorAssetFileCommandsInternal::assignNewIdentity( outAssetAbs );
+        return FileUtil::copyFile( sourceAbs, outAssetAbs ).has_value() && EditorAssetFileCommandsInternal::assignNewIdentity( outAssetAbs );
     }
 
     bool EditorAssetFileCommands::planAssetMoves( const vector<EditorAssetMove>& listMove, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan )
@@ -698,7 +698,7 @@ namespace sw::editor
         for ( ; movedCount < outPlan._listMove.size(); ++movedCount )
         {
             const EditorAssetMove& move = outPlan._listMove[movedCount];
-            if ( FileUtil::ensureParentDirectoryExists( move._destinationAbs ) == false || EditorAssetFileCommandsInternal::moveFile( move._sourceAbs, move._destinationAbs ) == false )
+            if ( FileUtil::ensureParentDirectoryExists( move._destinationAbs ).has_value() == false || EditorAssetFileCommandsInternal::moveFile( move._sourceAbs, move._destinationAbs ) == false )
                 break;
         }
         bool bFailed = movedCount < outPlan._listMove.size();
@@ -844,7 +844,7 @@ namespace sw::editor
         vector<AbsolutePath> listPath{ assetPath };
         if ( FileUtil::isRegularFile( metaPath ) )
             listPath.push_back( metaPath );
-        if ( FileUtil::moveToRecycleBin( listPath ) )
+        if ( FileUtil::moveToRecycleBin( listPath ).has_value() )
         {
             SW_LOG_INFO_ID( "Asset.Recycled", "Moved '%#' to the recycle bin", editor::getSubsystem<AssetPaths>().toAssetID( assetPath ) );
             return true;
@@ -858,14 +858,14 @@ namespace sw::editor
         if ( absolutePath.empty() || EditorAssetFileCommandsInternal::refuseDelete( absolutePath ) )
             return false;
         const AbsolutePath abs{ absolutePath };
-        if ( FileUtil::removeFile( abs ) == false )
+        if ( FileUtil::removeFile( abs ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotDelete", "Could not delete '%#' - it is kept", abs.str() );
             return false;
         }
         // .meta 는 에셋이 실제로 지워진 뒤에만 지운다 — 남은 에셋에서 정체성을 떼면 다음에 새 GUID 를 받아 가리키던 참조가 끊긴다.
         const AbsolutePath metaPath = AssetMeta::makePath( abs );
-        if ( FileUtil::isRegularFile( metaPath ) && FileUtil::removeFile( metaPath ) == false )
+        if ( FileUtil::isRegularFile( metaPath ) && FileUtil::removeFile( metaPath ).has_value() == false )
             SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeletedButMetaKept", "Deleted '%#' but its .meta could not be removed - delete it too (asset-ids reports it)", abs.str() );
         return true;
     }
@@ -930,7 +930,7 @@ namespace sw::editor
             // 이미 있는 애셋을 덮어쓰지 않는다. 같은 이름의 파일을 드롭해 폴더에 있던 것을 덮으면 아무 말 없이 사라지고,
             // 에디터의 임포트에는 되돌리기가 없으므로 그대로 잃는다. 빈 이름은 원자적으로 잡는다(`reserveUniquePath` - 고유 이름의 입구 하나).
             const AbsolutePath destPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathText::getExtension( fileName ), false, 10000, "_" );
-            if ( destPath.empty() || FileUtil::copyFile( sourcePath, destPath ) == false )
+            if ( destPath.empty() || FileUtil::copyFile( sourcePath, destPath ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.FailedImport", "Failed to import: %#", sourcePath.c_str() );
                 continue;

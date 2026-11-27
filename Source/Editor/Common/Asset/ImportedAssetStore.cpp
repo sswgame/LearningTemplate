@@ -52,7 +52,7 @@ namespace sw::editor
 
     bool ImportedAssetStore::writeResultText( const AbsolutePath& diskPath, string_view text )
     {
-        return FileUtil::writeTextFile( diskPath, text );
+        return FileUtil::writeTextFile( diskPath, text ).has_value();
     }
 
     AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& sourcePath )
@@ -77,12 +77,12 @@ namespace sw::editor
         if ( FileUtil::exists( path ) )
         {
             vector<uint8> existing;
-            const bool    bSame = FileUtil::readFile( path, existing ) && existing.size() == byteCount && ( byteCount == 0 || Memory::compare( existing.data(), pBytes, byteCount ) == 0 );
+            const bool    bSame = FileUtil::readFile( path, existing ).has_value() && existing.size() == byteCount && ( byteCount == 0 || Memory::compare( existing.data(), pBytes, byteCount ) == 0 );
             if ( bSame == false )
                 SW_LOG_ERROR_ID( "ImportedAssetStore.ContentMismatch", "Shared import result '%#' exists with other bytes (a hash collision or a hand edit) - delete it and import again", path.c_str() );
             return bSame;
         }
-        if ( FileUtil::writeFile( path, static_cast<const uint8*>( pBytes ), byteCount ) == false )
+        if ( FileUtil::writeFile( path, static_cast<const uint8*>( pBytes ), byteCount ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ImportedAssetStore.WriteFailed", "Failed to write shared import result '%#'", path.c_str() );
             return false;
@@ -192,7 +192,7 @@ namespace sw::editor
                 if ( isReferrer( result.str() ) == false )
                     continue;
                 string text;
-                if ( FileUtil::readTextFile( result, text ) == false )
+                if ( FileUtil::readTextFile( result, text ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: could not read it to find its shared results - nothing is removed from %#", result.str(), store.str() );
@@ -212,7 +212,7 @@ namespace sw::editor
                 if ( setReferenced.find( fileName ) != setReferenced.end() )
                     continue;
                 // 키가 내용 해시라 파일 이름만으로 가른다. 저장소 안 파일끼리는 가리키지 않는다.
-                if ( FileUtil::removeFile( stored ) )
+                if ( FileUtil::removeFile( stored ).has_value() )
                     ++removedCount;
                 else
                 {

@@ -254,7 +254,7 @@ namespace sw
         text.appendFormat( "%# = %#\n", Internal::kKeyConfigHash, _configHash );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputFrames, _inputFrameCount );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputSeconds, Internal::formatFloat( _inputSeconds ) );
-        return FileUtil::writeTextFile( directory.join( kInfoFileName ), text.view() );
+        return FileUtil::writeTextFile( directory.join( kInfoFileName ), text.view() ).has_value();
     }
 
     bool BugReport::readInfo( const AbsolutePath& directory, BugReport& outReport )
@@ -364,7 +364,7 @@ namespace sw
             // 상대 경로를 같이 접는다 — 같은 바이트의 파일이 이름만 바뀌어도 다른 설정이다.
             const string_view relative = string_view( filePath.str() ).substr( MathUtil::min( filePath.str().size(), directory.str().size() ) );
             hash                       = HashUtil::appendBytes64( hash, relative.data(), relative.size() );
-            if ( FileUtil::readFile( filePath, bytes ) == false )
+            if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
                 return false;
             hash = HashUtil::appendBytes64( hash, bytes.data(), bytes.size() );
         }
@@ -464,7 +464,7 @@ namespace sw
 
         if ( inputs._bRequestScreenshot )
             RenderThread::requestScreenshot( directory.join( kScreenshotFileName ) );
-        if ( inputs._logFilePath.empty() == false && FileUtil::copyFile( inputs._logFilePath, directory.join( kLogFileName ) ) == false )
+        if ( inputs._logFilePath.empty() == false && FileUtil::copyFile( inputs._logFilePath, directory.join( kLogFileName ) ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportLogFileCould", "bugreport: the log file could not be copied" );
 #if !defined( SW_SHIPPING )
         if ( inputs._pFrameProfiler != nullptr )
@@ -497,7 +497,7 @@ namespace sw
         if ( inputs._bEditor )
             repro.append( " -EnableEditor" );
         repro.appendFormat( " -gv_devConsoleExec=\"bugreport.goto %#\"\n", directory.str() );
-        if ( FileUtil::writeTextFile( directory.join( kReproFileName ), repro.view() ) == false )
+        if ( FileUtil::writeTextFile( directory.join( kReproFileName ), repro.view() ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotWrite2", "bugreport: could not write the repro command" );
 
         SW_LOG_INFO_ID( "BugReport.Saved", "Bug report saved to %# (note: %#)", directory.str(), report._note );

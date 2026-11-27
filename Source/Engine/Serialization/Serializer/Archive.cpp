@@ -99,7 +99,7 @@ namespace sw
     bool Archive::saveToFile( const AbsolutePath& fileName ) const
     {
         if ( _bytes.empty() == false )
-            return FileUtil::writeFile( fileName, _bytes.data(), _bytes.size() );
+            return FileUtil::writeFile( fileName, _bytes.data(), _bytes.size() ).has_value();
         return false;
     }
 

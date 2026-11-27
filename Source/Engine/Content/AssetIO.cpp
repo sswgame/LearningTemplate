@@ -182,7 +182,7 @@ namespace sw
 
     bool AssetIO::readTextFile( const DiskPath& filePath, string& outText )
     {
-        if ( FileUtil::readTextFile( filePath, outText ) == false )
+        if ( FileUtil::readTextFile( filePath, outText ).has_value() == false )
         {
             CookJob::allowMissingDiskRead( filePath );
             return false;
@@ -192,7 +192,7 @@ namespace sw
 
     bool AssetIO::readBinaryFile( const AbsolutePath& filePath, vector<uint8>& outBytes )
     {
-        if ( FileUtil::readFile( filePath, outBytes ) == false )
+        if ( FileUtil::readFile( filePath, outBytes ).has_value() == false )
         {
             CookJob::allowMissingDiskRead( filePath );
             return false;

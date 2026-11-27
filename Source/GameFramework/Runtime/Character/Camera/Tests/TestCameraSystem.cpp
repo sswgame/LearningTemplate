@@ -130,7 +130,8 @@ SW_TEST_CASE( CameraSystemTest, SelectedPresetSurvivesRestoreInsideAContext )
     <Context name="Aim" priority="10" action="Aim"><Map from="orbit" to="orbit_aim"/></Context>
     <Preset id="orbit"><View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/></Preset>
     <Preset id="orbit_aim"><View mode="Orbit" pitch="10.000004" yaw="0" distance="4" offset="0,1.5,0"/></Preset>
-</CameraPresetCatalog>)" ) );
+</CameraPresetCatalog>)" )
+                         .has_value() );
     StringBuilder<constant::buffer::kMax512> text;
     text.appendFormat( "<CameraDirectorComponent _catalogPath=\"%#\" _initialPreset=\"orbit\"/>", test::ScopedScratchDomain::makeID( "aim.cameras.xml" ).str() );
     const auto addDirector = [&text]( GameObjectManager& manager )

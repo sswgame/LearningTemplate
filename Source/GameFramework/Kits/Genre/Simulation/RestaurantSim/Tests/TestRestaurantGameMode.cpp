@@ -52,7 +52,7 @@ namespace
         [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain, int32 dayCount, int32 targetProfit )
         {
             (void)domain.makeDiskFolder( "diner" ); // 폴더만 만든다
-            if ( FileUtil::writeTextFile( domain.makeDiskPath( "diner/market.shops.xml" ), kRestaurantShopXML ) == false )
+            if ( FileUtil::writeTextFile( domain.makeDiskPath( "diner/market.shops.xml" ), kRestaurantShopXML ).has_value() == false )
                 return false;
             const bool bCatalogs = _catalog.loadFromXMLText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && _recipes.loadFromXMLText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) &&
                                    _items.loadFromXMLText( kRestaurantItemXML, "RestaurantGameModeTest" );

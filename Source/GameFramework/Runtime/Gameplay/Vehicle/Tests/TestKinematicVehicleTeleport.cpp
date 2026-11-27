@@ -22,7 +22,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, TeleportMovesTheMotor )
 {
     constexpr float32               kFrame = 1.0f / 60.0f;
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "cart.vehicle.xml" ), R"(<KinematicVehicleSettings _maxSpeed="30" _maxDriveForce="3600"/>)" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "cart.vehicle.xml" ), R"(<KinematicVehicleSettings _maxSpeed="30" _maxDriveForce="3600"/>)" ).has_value() );
     StringBuilder<constant::buffer::kMax512> text;
     text.appendFormat( "<KinematicVehicleComponent _tuning=\"%#\" _driftButton=\"Drift\" _boostButton=\"Boost\" _jumpButton=\"Jump\" _bUsePhysicsGround=\"false\"/>",
                        test::ScopedScratchDomain::makeID( "cart.vehicle.xml" ).str() );
@@ -54,7 +54,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, MotorStateSurvivesRestore )
 {
     constexpr float32               kFrame = 1.0f / 60.0f;
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "cart.vehicle.xml" ), R"(<KinematicVehicleSettings _maxSpeed="30" _maxDriveForce="3600"/>)" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "cart.vehicle.xml" ), R"(<KinematicVehicleSettings _maxSpeed="30" _maxDriveForce="3600"/>)" ).has_value() );
     StringBuilder<constant::buffer::kMax512> text;
     text.appendFormat( "<KinematicVehicleComponent _tuning=\"%#\" _driftButton=\"Drift\" _boostButton=\"Boost\" _jumpButton=\"Jump\" _bUsePhysicsGround=\"false\"/>",
                        test::ScopedScratchDomain::makeID( "cart.vehicle.xml" ).str() );

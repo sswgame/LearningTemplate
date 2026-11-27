@@ -245,7 +245,7 @@ namespace sw
     expected<LoadBotScenario> LoadBotScenario::loadFromFile( const AbsolutePath& path )
     {
         string text;
-        if ( FileUtil::readTextFile( path, text ) == false )
+        if ( FileUtil::readTextFile( path, text ).has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "cannot read the scenario", path.str() } );
         expected<LoadBotScenario> scenario = loadFromXMLText( text );
         if ( scenario.has_value() )

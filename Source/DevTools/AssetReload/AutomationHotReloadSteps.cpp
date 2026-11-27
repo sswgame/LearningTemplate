@@ -51,7 +51,7 @@ namespace sw
                 const AutomationOverwriteConfigParams params     = step.readValidatedProperties<AutomationOverwriteConfigParams>();
                 const AbsolutePath                    configPath = ProcessRoots::get()._project.join( "Config" ).join( params._configFile );
                 string                                original;
-                if ( FileUtil::readTextFile( configPath, original ) == false )
+                if ( FileUtil::readTextFile( configPath, original ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax2048> message;
                     formatstring( message.data(), message.capacity(), "no config file '%#' to overwrite", configPath.str() );
@@ -62,7 +62,7 @@ namespace sw
                 if ( params._from.isSet() )
                 {
                     const optional<DiskPath> sourcePath = engine::getSubsystem<AssetPaths>().findLooseFile( params._from.get() );
-                    if ( sourcePath.has_value() == false || FileUtil::readTextFile( *sourcePath, text ) == false )
+                    if ( sourcePath.has_value() == false || FileUtil::readTextFile( *sourcePath, text ).has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax2048> message;
                         formatstring( message.data(), message.capacity(), "no resource '%#' to copy over the config", params._from.get() );
@@ -72,7 +72,7 @@ namespace sw
                 }
                 context.restoreFileAtEnd( configPath, std::move( original ) );
                 // 쓰기 게이트가 허락한 폴더(`Config/Editor`)만 써진다 — 그 밖은 게이트가 까닭을 남기고 쓰기가 진다.
-                if ( FileUtil::writeTextFile( configPath, text ) == false )
+                if ( FileUtil::writeTextFile( configPath, text ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax2048> message;
                     formatstring( message.data(), message.capacity(), "could not write '%#' (the automation write gate opens only Config/Editor)", configPath.str() );

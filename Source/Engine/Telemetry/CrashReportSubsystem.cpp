@@ -290,7 +290,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax128> bundleName;
         bundleName.appendFormat( "%#%#", kBundlePrefix, sessionID );
         const AbsolutePath bundleFolder = _reportsFolder.join( bundleName.view() );
-        if ( FileUtil::isDirectory( bundleFolder ) || FileUtil::ensureDirectoryExists( bundleFolder ) == false )
+        if ( FileUtil::isDirectory( bundleFolder ) || FileUtil::ensureDirectoryExists( bundleFolder ).has_value() == false )
             return false;
 
         JSONDocument    manifest;
@@ -338,7 +338,7 @@ namespace sw
             if ( FileUtil::exists( source ) == false )
                 continue;
             const AbsolutePath target = bundleFolder.join( kind._pBundleName );
-            if ( FileUtil::copyFile( source, target ) == false )
+            if ( FileUtil::copyFile( source, target ).has_value() == false )
             {
                 SW_LOG_WARNING_ID( "CrashReport.CrashReportCouldNot", "Crash report: '%#' could not be copied into the bundle", source.c_str() );
                 continue;
@@ -355,7 +355,7 @@ namespace sw
             entry.set( "bytes" ).setUint( byteCount );
         }
         const string log = Internal::collectSessionLog( _crashFolder, sessionID, fixedLogPath, kMaxLogBytes );
-        if ( log.empty() == false && FileUtil::writeTextFile( bundleFolder.join( "last.log" ), log ) )
+        if ( log.empty() == false && FileUtil::writeTextFile( bundleFolder.join( "last.log" ), log ).has_value() )
         {
             const JSONValue entry = files.pushBack();
             entry.setObject();
@@ -430,7 +430,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> claimedName;
             claimedName.appendFormat( "removing_%#", bundleName );
             const AbsolutePath claimed = bundle.getParent().join( claimedName.view() );
-            if ( FileUtil::renamePath( bundle, claimed ) )
+            if ( FileUtil::renamePath( bundle, claimed ).has_value() )
                 (void)FileUtil::removeDirectory( claimed ); // 실패는 removeDirectory 가 경고로 남긴다
         }
     }

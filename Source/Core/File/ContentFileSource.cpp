@@ -60,12 +60,12 @@ namespace sw
 
     bool DiskContentFileSource::readFile( string_view path, vector<uint8>& outBytes ) const
     {
-        return FileUtil::readFile( FileUtil::toDiskPath( path ), outBytes );
+        return FileUtil::readFile( FileUtil::toDiskPath( path ), outBytes ).has_value();
     }
 
     bool DiskContentFileSource::readTextFile( string_view path, string& outText ) const
     {
-        return FileUtil::readTextFile( FileUtil::toDiskPath( path ), outText );
+        return FileUtil::readTextFile( FileUtil::toDiskPath( path ), outText ).has_value();
     }
 
     AsyncReadHandle DiskContentFileSource::readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const

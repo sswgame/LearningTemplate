@@ -305,7 +305,8 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheResource )
     SW_REQUIRE_EQUAL( ScopedScratchDomain::makeID( "layers/night/testproject/data/doc.xml" ).str(), AssetLayers::makeLayerAssetID( root, id.view() ) );
     (void)domain.makeDiskFolder( "layers/night/testproject/data" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "layers/night/testproject/data/doc.xml" ),
-                                              R"(<Doc a="layer"><_when _if="quality.low" b="low" /><Items><Item name="added" v="9" /></Items></Doc>)" ) );
+                                              R"(<Doc a="layer"><_when _if="quality.low" b="low" /><Items><Item name="added" v="9" /></Items></Doc>)" )
+                         .has_value() );
     constexpr const utf8* kText = R"(<Doc a="base" b="base"><Items><Item name="x" v="1" /></Items></Doc>)";
 
     SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( { root } ) );
@@ -372,8 +373,8 @@ SW_TEST_CASE( AssetRemapTest, ReadsTheFirstMatchingTarget )
     const AssetID             logo   = ScopedScratchDomain::makeID( "ui/logo.txt" );
     const AssetID             logoKo = ScopedScratchDomain::makeID( "ui/logo_ko.txt" );
     (void)domain.makeDiskFolder( "ui" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "ui/logo.txt" ), "base" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "ui/logo_ko.txt" ), "korean" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "ui/logo.txt" ), "base" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "ui/logo_ko.txt" ), "korean" ).has_value() );
     StringBuilder<constant::buffer::kMax512> table;
     table.appendFormat( "<AssetRemap>"
                         "<Remap id=\"%#\" when=\"locale.ja\" to=\"%#.ja\" />"

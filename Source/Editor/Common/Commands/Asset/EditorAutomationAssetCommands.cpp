@@ -111,7 +111,7 @@ namespace sw::editor
                 AbsolutePath absolutePath;
                 if ( listArgument.size() != 1 || resolveTempAssetPath( listArgument[0], absolutePath, outReply ) == false )
                     return false;
-                if ( FileUtil::exists( absolutePath ) && FileUtil::removeFile( absolutePath ) == false )
+                if ( FileUtil::exists( absolutePath ) && FileUtil::removeFile( absolutePath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not remove the old temp asset '%#'", absolutePath.str() );
@@ -194,7 +194,7 @@ namespace sw::editor
                 const optional<DiskPath> sourcePath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
                 const optional<DiskPath> targetPath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[1] ).str() );
                 string                   text;
-                if ( sourcePath.has_value() == false || targetPath.has_value() == false || FileUtil::readTextFile( *sourcePath, text ) == false )
+                if ( sourcePath.has_value() == false || targetPath.has_value() == false || FileUtil::readTextFile( *sourcePath, text ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no scratch asset '%#' or '%#' (does the scenario declare <Scratch>?)", listArgument[0], listArgument[1] );
@@ -233,7 +233,7 @@ namespace sw::editor
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one resource id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( scratchPrefix ) );
                 const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
                 string                   text;
-                if ( scratchPath.has_value() == false || FileUtil::readTextFile( *scratchPath, text ) == false )
+                if ( scratchPath.has_value() == false || FileUtil::readTextFile( *scratchPath, text ).has_value() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
                 return text;
             }
@@ -470,7 +470,7 @@ namespace sw::editor
                 AbsolutePath folderPath;
                 if ( listArgument.size() != 1 || resolveTempAssetPath( listArgument[0], folderPath, outReply ) == false )
                     return false;
-                if ( FileUtil::ensureDirectoryExists( folderPath ) == false )
+                if ( FileUtil::ensureDirectoryExists( folderPath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not create '%#'", folderPath.str() );
@@ -489,7 +489,7 @@ namespace sw::editor
                 AbsolutePath absolutePath;
                 if ( listArgument.size() != 1 || resolveTempAssetPath( listArgument[0], absolutePath, outReply ) == false )
                     return false;
-                if ( FileUtil::exists( absolutePath ) && FileUtil::removeFile( absolutePath ) == false )
+                if ( FileUtil::exists( absolutePath ) && FileUtil::removeFile( absolutePath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not remove '%#'", absolutePath.str() );
@@ -617,7 +617,7 @@ namespace sw::editor
                     outReply = AutomationStep::describeReason( folderPath.error() );
                     return false;
                 }
-                if ( FileUtil::removeDirectory( *folderPath ) == false )
+                if ( FileUtil::removeDirectory( *folderPath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not remove '%#'", folderPath->str() );

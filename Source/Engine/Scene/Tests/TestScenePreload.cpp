@@ -63,7 +63,7 @@ SW_TEST_CASE( SceneManagerTest, AllScenesIncludePreviewScenes )
 SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "used.txt" ), "x" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "used.txt" ), "x" ).has_value() );
     const string scene = test::ScopedScratchDomain::makeID( "a.scene.xml" ).str();
     const string empty = test::ScopedScratchDomain::makeID( "empty.scene.xml" ).str();
     SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "a.preload.json" ), vector<string>{ test::ScopedScratchDomain::makeID( "used.txt" ).str() } ) );

@@ -154,7 +154,8 @@ SW_TEST_CASE( RigAssetTest, ChildMergesNodesByName )
         <item type="TwoBoneIK" name="Arm" weight="0.5" root="upperarm.l" mid="lowerarm.l" end="hand.l" target="Grip" />
         <item type="Position" name="Follow" bone="weapon" target="Grip" />
         <item type="Position" name="Extra" bone="extra" target="Grip" />
-    </nodes></RigAsset>)" ) );
+    </nodes></RigAsset>)" )
+                         .has_value() );
     const string                             baseID = test::ScopedScratchDomain::makeID( "base.rig.xml" ).str();
     RigAsset                                 asset;
     StringBuilder<constant::buffer::kMax256> xml;
@@ -181,7 +182,8 @@ SW_TEST_CASE( RigAssetTest, RetargetChildMergesByKeys )
             <item name="RightArm"><source><item>c</item></source><target><item>d</item></target></item>
         </chains>
         <bone_map><item source="head" target="head" /></bone_map>
-    </RetargetProfile>)" ) );
+    </RetargetProfile>)" )
+                         .has_value() );
     const string                             baseID = test::ScopedScratchDomain::makeID( "base.retarget.xml" ).str();
     RetargetProfile                          profile;
     StringBuilder<constant::buffer::kMax256> xml;
@@ -208,7 +210,8 @@ SW_TEST_CASE( RigAssetTest, RetargetChildSavesOnlyItsDifference )
             <item name="LeftArm"><source><item>a</item></source><target><item>b</item></target></item>
             <item name="RightArm"><source><item>c</item></source><target><item>d</item></target></item>
         </chains>
-    </RetargetProfile>)" ) );
+    </RetargetProfile>)" )
+                         .has_value() );
     const string                             baseID = test::ScopedScratchDomain::makeID( "base.retarget.xml" ).str();
     RetargetProfile                          profile;
     StringBuilder<constant::buffer::kMax256> xml;
@@ -221,7 +224,7 @@ SW_TEST_CASE( RigAssetTest, RetargetChildSavesOnlyItsDifference )
     SW_REQUIRE_TRUE( childPath.has_value() );
     SW_REQUIRE_TRUE( profile.saveToFile( *childPath ) );
     string saved;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( *childPath, saved ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( *childPath, saved ).has_value() );
     SW_EXPECT_TRUE( saved.find( baseID ) != string::npos );
     SW_EXPECT_TRUE( saved.find( "head_b" ) != string::npos );
     SW_EXPECT_TRUE( saved.find( "LeftArm" ) == string::npos ); // 물려받은 사슬은 적지 않는다

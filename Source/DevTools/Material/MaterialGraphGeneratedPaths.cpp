@@ -53,12 +53,12 @@ namespace sw
                     return false;
                 }
                 string     current;
-                const bool bHasCurrent = FileUtil::exists( *diskPath ) && FileUtil::readTextFile( *diskPath, current );
+                const bool bHasCurrent = FileUtil::exists( *diskPath ) && FileUtil::readTextFile( *diskPath, current ).has_value();
                 // 산출물 머티리얼도 정체성(머리 GUID)을 든다 — 다시 지을 때 있던 머리를 옮겨 쓴다(지으면 GUID 가 바뀌는 일이 없게).
                 const string desired = bHasCurrent ? AssetGUIDHeader::carryOver( normalizeLineEndings( current ), text ) : string( text );
                 if ( bHasCurrent && normalizeLineEndings( current ) == desired )
                     return true;
-                if ( FileUtil::writeTextFile( *diskPath, desired ) == false )
+                if ( FileUtil::writeTextFile( *diskPath, desired ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "MaterialGraph.GeneratedWriteFailed", "Could not write generated material graph file '%#'", assetID );
                     return false;
@@ -97,14 +97,14 @@ namespace sw
                 {
                     string                    metaText;
                     AssetMeta                 meta;
-                    const optional<AssetGUID> guid = FileUtil::readTextFile( staleMetaPath, metaText ) ? meta.parseXML( metaText, staleMetaPath.str() ) : nullopt;
+                    const optional<AssetGUID> guid = FileUtil::readTextFile( staleMetaPath, metaText ).has_value() ? meta.parseXML( metaText, staleMetaPath.str() ) : nullopt;
                     if ( guid.has_value() == false || AssetMeta::saveBeside( currentShaderPath, *guid, meta._listImportOverride ) == false )
                     {
                         SW_LOG_WARNING_ID( "MaterialGraph.ShaderMetaNotCarried", "Could not carry '%#' to the new generated shader '%#' - it keeps a new identity", staleMetaPath.str(), currentShaderPath.str() );
                         return; // 옛 서술을 남겨 손으로 옮길 수 있게 한다
                     }
                 }
-                if ( FileUtil::removeFile( staleMetaPath ) == false )
+                if ( FileUtil::removeFile( staleMetaPath ).has_value() == false )
                     SW_LOG_WARNING_ID( "MaterialGraph.StaleShaderNotRemoved", "Could not remove old generated shader '%#'", staleMetaPath.str() );
             }
 
@@ -146,7 +146,7 @@ namespace sw
                 const AbsolutePath metaPath = AssetMeta::makePath( *diskPath );
                 if ( FileUtil::exists( metaPath ) )
                 {
-                    const optional<AssetGUID> guid = FileUtil::readTextFile( metaPath, metaText ) ? meta.parseXML( metaText, metaPath.str() ) : nullopt;
+                    const optional<AssetGUID> guid = FileUtil::readTextFile( metaPath, metaText ).has_value() ? meta.parseXML( metaText, metaPath.str() ) : nullopt;
                     if ( guid.has_value() == false )
                         return false; // 서술이 까닭을 남겼다
                     AssetRegistry::record( *guid, shaderPath );
@@ -165,7 +165,7 @@ namespace sw
                 for ( const AbsolutePath& filePath : listStale )
                 {
                     carryStaleMeta( filePath, filePath.getParent().join( currentName ) );
-                    if ( FileUtil::removeFile( filePath ) == false )
+                    if ( FileUtil::removeFile( filePath ).has_value() == false )
                         SW_LOG_WARNING_ID( "MaterialGraph.StaleShaderNotRemoved", "Could not remove old generated shader '%#'", filePath.str() );
                 }
             }

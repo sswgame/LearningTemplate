@@ -297,7 +297,7 @@ namespace sw
             return false;
 
         const AbsolutePath outPath = absDirectory.join( getManifestFileName() );
-        if ( FileUtil::writeFile( outPath, bytes.data(), bytes.size() ) == false )
+        if ( FileUtil::writeFile( outPath, bytes.data(), bytes.size() ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderReflectionLibrary.FailedWriteReflectionManifest", "Failed to write the reflection manifest: %#", outPath.c_str() );
             return false;
@@ -324,7 +324,7 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         outMapEntry.clear();
         vector<uint8> bytes;
-        if ( FileUtil::readFile( absManifestPath, bytes ) == false )
+        if ( FileUtil::readFile( absManifestPath, bytes ).has_value() == false )
             return false;
         return parseManifestInternal( bytes, absManifestPath.str(), outMapEntry );
     }

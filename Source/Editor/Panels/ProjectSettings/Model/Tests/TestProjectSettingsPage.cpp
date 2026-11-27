@@ -37,7 +37,7 @@ SW_TEST_CASE( ProjectSettingsPageTest, OpeningAnUnknownTypeClearsTypeFound )
 SW_TEST_CASE( ProjectSettingsPageTest, FirstSaveRefusesAFileChangedOnDisk )
 {
     const AbsolutePath file = test::makeScratchPath( "ProjectSettingsPage" ).join( "probe.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "{\n  \"value\": 1\n}\n" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "{\n  \"value\": 1\n}\n" ).has_value() );
     AssetWriter         writer;
     ProjectSettingsPage page;
     page._entry._page  = "Probe/probe.json"; // 형식 이름이 없으면 표 페이지다
@@ -45,14 +45,14 @@ SW_TEST_CASE( ProjectSettingsPageTest, FirstSaveRefusesAFileChangedOnDisk )
     page.open( writer );
     SW_REQUIRE_TRUE( page._bTypeFound );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "{\n  \"value\": 2\n}\n" ) ); // 다른 도구가 고쳤다
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "{\n  \"value\": 2\n}\n" ).has_value() ); // 다른 도구가 고쳤다
     bool   bApplied = false;
     string text;
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     SW_EXPECT_FALSE( page.saveDocument( writer, bApplied ) );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( file, text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( file, text ).has_value() );
     SW_EXPECT_TRUE( text.find( "2" ) != string::npos );
     SW_EXPECT_TRUE( page.saveDocument( writer, bApplied ) );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( file, text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( file, text ).has_value() );
     SW_EXPECT_TRUE( text.find( "1" ) != string::npos );
 }

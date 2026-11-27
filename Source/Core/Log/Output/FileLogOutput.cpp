@@ -74,7 +74,7 @@ namespace sw
                 return false;
             }
         }
-        const bool bFolderReady = FileUtil::ensureDirectoryExists( logFolderPath );
+        const bool bFolderReady = FileUtil::ensureDirectoryExists( logFolderPath ).has_value();
 
         ScopedLock<mutex> lock{ _mutex };
         if ( _bOpened )

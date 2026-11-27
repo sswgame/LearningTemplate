@@ -1120,7 +1120,7 @@ namespace sw
                 if ( FileUtil::isRegularFile( ledgerPath ) == false )
                     return true;
                 string text;
-                if ( FileUtil::readTextFile( ledgerPath, text ) == false )
+                if ( FileUtil::readTextFile( ledgerPath, text ).has_value() == false )
                     return false;
                 size_t lineStart = 0;
                 while ( lineStart < text.size() )
@@ -1174,7 +1174,7 @@ namespace sw
                 {
                     text.append( name ).append( "\n" );
                 }
-                return FileUtil::writeTextFile( packOutputDir.join( kCookedPackLedgerName ), text );
+                return FileUtil::writeTextFile( packOutputDir.join( kCookedPackLedgerName ), text ).has_value();
             }
 
             /**
@@ -1209,7 +1209,7 @@ namespace sw
                                            packPath.str(), domain, kCookedPackLedgerName );
                         continue;
                     }
-                    if ( FileUtil::removeFile( packPath ) )
+                    if ( FileUtil::removeFile( packPath ).has_value() )
                     {
                         inoutSetLedger.erase( name );
                         SW_LOG_INFO_ID( "PackCooker.PackCookRemovedSibling", "Pack cook: removed %# - %# is split into fewer packs now", packPath.str(), domain );
@@ -1337,14 +1337,14 @@ namespace sw
         for ( const string& name : listOrphan )
         {
             const AbsolutePath packPath = packOutputDir.join( name );
-            if ( FileUtil::exists( packPath ) && FileUtil::removeFile( packPath ) == false )
+            if ( FileUtil::exists( packPath ) && FileUtil::removeFile( packPath ).has_value() == false )
             {
                 bAllGone = false;
                 continue;
             }
             inoutSetLedger.erase( name );
             const AbsolutePath manifestPath = packOutputDir.join( PackChunkManifest::makeFileName( string_view( name ).substr( 0, name.find( '.' ) ) ) );
-            if ( FileUtil::exists( manifestPath ) && FileUtil::removeFile( manifestPath ) == false )
+            if ( FileUtil::exists( manifestPath ) && FileUtil::removeFile( manifestPath ).has_value() == false )
                 bAllGone = false;
             SW_LOG_INFO_ID( "PackCooker.PackCookRemovedOrphan", "Pack cook: removed %# - its domain is no longer in the content", packPath.str() );
         }
@@ -1572,7 +1572,7 @@ namespace sw
 
     bool PackCooker::writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest )
     {
-        if ( FileUtil::ensureDirectoryExists( packOutputDir ) == false )
+        if ( FileUtil::ensureDirectoryExists( packOutputDir ).has_value() == false )
             return false;
         for ( const string& domain : listDomain )
         {
@@ -1593,7 +1593,7 @@ namespace sw
             }
             // 미룬 청크가 없는 도메인도 쓴다 — 지난 쿠킹의 목록이 남아 이번에 쓰지 않은 팩을 가리키지 않게.
             const AbsolutePath path = packOutputDir.join( PackChunkManifest::makeFileName( domain ) );
-            if ( FileUtil::writeTextFile( path, PackChunkManifest::makeText( domainManifest ) ) == false )
+            if ( FileUtil::writeTextFile( path, PackChunkManifest::makeText( domainManifest ) ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnwritable", "Pack cook: the chunk manifest %# could not be written", path.str() );
                 return false;

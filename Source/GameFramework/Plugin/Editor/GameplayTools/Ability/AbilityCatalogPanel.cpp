@@ -274,7 +274,7 @@ namespace sw::editor
         const optional<DiskPath> absolutePath = getDocumentDiskPath();
         string                   text;
         // 읽지 못하면 저장을 막는다(`Malformed`) — 앞 파일의 글을 이 경로에 저장하지 않는다.
-        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ) == false )
+        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ).has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;
             statusBuilder.appendFormat( "Could not read '%#'", path );

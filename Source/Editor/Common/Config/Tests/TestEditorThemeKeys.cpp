@@ -91,7 +91,7 @@ namespace
         {
             const bool bCode = PathText::hasExtension( filePath.str(), ".cpp" ) || PathText::hasExtension( filePath.str(), ".h" ) || PathText::hasExtension( filePath.str(), ".inl" );
             string     text;
-            if ( bCode == false || StringUtil::contains( filePath.str(), "graphify-out" ) || FileUtil::readTextFile( filePath, text ) == false )
+            if ( bCode == false || StringUtil::contains( filePath.str(), "graphify-out" ) || FileUtil::readTextFile( filePath, text ).has_value() == false )
                 continue;
             collectMacroKeys( text, "SW_THEME_COLOR_KEY", scan._setColorKey );
             collectMacroKeys( text, "SW_THEME_COLOR", scan._setColorKey );

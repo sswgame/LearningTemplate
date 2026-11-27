@@ -314,7 +314,7 @@ namespace sw::editor
         // 편집 사본 — 읽지 못하면 공유 캐시가 이미 거절했다.
         string text;
         _pDocument->clear();
-        if ( _loadedDiskPath.empty() == false && FileUtil::readTextFile( _loadedDiskPath, text ) )
+        if ( _loadedDiskPath.empty() == false && FileUtil::readTextFile( _loadedDiskPath, text ).has_value() )
         {
             const expected<void> opened = _pDocument->load( *VFXEffectDef::StaticType(), text, assetPath );
             if ( opened.has_value() == false )

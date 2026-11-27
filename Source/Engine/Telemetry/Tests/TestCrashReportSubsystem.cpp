@@ -95,7 +95,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, CollectMovesCrashFilesAndSkipsTheCurre
     SW_EXPECT_TRUE( FileUtil::exists( _crashFolder.join( "App_old.txt" ) ) ); // 로그는 복사다 - 로그 폴더의 것은 로그 정리가 맡는다
     SW_EXPECT_TRUE( FileUtil::exists( makeBundleFile( "old", "crash.dmp" ) ) );
     string log;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( makeBundleFile( "old", "last.log" ), log ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( makeBundleFile( "old", "last.log" ), log ).has_value() );
     SW_EXPECT_EQUAL( log, string( "session log" ) );
 
     const CrashReportSummary report = readOnlyReport();
@@ -203,7 +203,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportCapRemovesTheExtraBundles )
 // 다른 프로세스의 보관 개수 정리가 목록을 읽은 뒤에 묶음을 지울 수 있다. 사라진 묶음은 오류 로그 없이 "없음" 이다(로그가 나면 이 테스트가 진다).
 SW_TEST_CASE_F( CrashReportSubsystemTest, BundleThatVanishedIsNotAnError )
 {
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( _reportsFolder.join( "crash_gone" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( _reportsFolder.join( "crash_gone" ) ).has_value() );
 
     vector<CrashReportSummary> listReport;
     _service.collectReports( listReport );

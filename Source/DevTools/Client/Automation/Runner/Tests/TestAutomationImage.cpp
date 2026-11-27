@@ -154,7 +154,7 @@ SW_TEST_CASE( AutomationImageMetricTest, LoadPpmFromFile )
     vector<uint8> listByte;
     AutomationImage::encodePpm( Util::makeImage( 1, 1, 9 ), listByte );
     const AbsolutePath path = test::makeScratchPath( "image.ppm" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, listByte.data(), listByte.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, listByte.data(), listByte.size() ).has_value() );
 
     const expected<AutomationImage> image = AutomationImage::loadPpm( path );
     SW_REQUIRE_TRUE( image.has_value() );

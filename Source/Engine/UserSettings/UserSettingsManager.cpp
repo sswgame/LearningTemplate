@@ -210,12 +210,12 @@ namespace sw
         // 오류를 남긴다 — 다음 저장이 새 파일을 만들고, 사용자는 치운 파일로 무엇이 있었는지 볼 수 있다.
         // 새 빌드가 쓴 파일(어느 주인의 판이 이 빌드보다 큼)도 `.newer` 로 옮긴다 — 읽은 값을 옛 판 번호로 다시 쓰면 새 빌드가 멱등이 아닌 올림(`Scale`)을 또 돌린다.
         string                           text;
-        const UserSettingsFileReadResult result = FileUtil::readTextFile( filePath, text ) ? loadUserJSON( text, filePath.str() ) : UserSettingsFileReadResult::Unreadable;
+        const UserSettingsFileReadResult result = FileUtil::readTextFile( filePath, text ).has_value() ? loadUserJSON( text, filePath.str() ) : UserSettingsFileReadResult::Unreadable;
         if ( result == UserSettingsFileReadResult::Read )
             return true;
         const bool                               bNewer      = result == UserSettingsFileReadResult::NewerThanBuild;
         const AbsolutePath                       asidePath   = filePath.appendSuffix( bNewer ? ".newer" : ".corrupt" );
-        const bool                               bMovedAside = FileUtil::copyFile( filePath, asidePath ) && FileUtil::removeFile( filePath );
+        const bool                               bMovedAside = FileUtil::copyFile( filePath, asidePath ).has_value() && FileUtil::removeFile( filePath ).has_value();
         StringBuilder<constant::buffer::kMax512> movedText;
         if ( bMovedAside )
             movedText.appendFormat( "moved to '%#'", asidePath.str() );
@@ -313,9 +313,9 @@ namespace sw
         const bool bWritten = [&]()
         {
             if ( engine::areEngineSubsystemsBound() == false )
-                return FileUtil::writeTextFileDurable( filePath, *text );
+                return FileUtil::writeTextFileDurable( filePath, *text ).has_value();
             SW_PROFILE_SCOPE( "GT.Settings.save" );
-            return FileUtil::writeTextFileDurable( filePath, *text );
+            return FileUtil::writeTextFileDurable( filePath, *text ).has_value();
         }();
         if ( bWritten == false )
         {

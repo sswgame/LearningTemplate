@@ -38,7 +38,7 @@ namespace sw
         _serialize               = std::move( serialize );
         _saveIntervalNanoseconds = MonotonicClock::secondsToNanoseconds( saveIntervalSeconds );
         outBytes.clear();
-        if ( FileUtil::exists( _path ) && FileUtil::readFile( _path, outBytes ) == false )
+        if ( FileUtil::exists( _path ) && FileUtil::readFile( _path, outBytes ).has_value() == false )
             outBytes.clear(); // 못 읽으면 빈 캐시로 시작한다(이유는 readFile 이 남겼다)
         _lastSaveNanoseconds = MonotonicClock::nowNanoseconds();
         _lastSavedBytes      = static_cast<uint64>( outBytes.size() );
@@ -85,11 +85,11 @@ namespace sw
             return;
         // 새 파이프라인이 없던 실행은 같은 바이트다 — 다시 쓰지 않는다. 드라이버가 같은 내용에 다른 바이트를 내면 쓴다.
         vector<uint8> listSavedData;
-        const bool    bUnchanged = FileUtil::exists( _path ) && FileUtil::readFile( _path, listSavedData ) && listSavedData.size() == listCacheData.size() &&
+        const bool    bUnchanged = FileUtil::exists( _path ) && FileUtil::readFile( _path, listSavedData ).has_value() && listSavedData.size() == listCacheData.size() &&
                                 Memory::compare( listSavedData.data(), listCacheData.data(), listCacheData.size() ) == 0;
         if ( bUnchanged )
             SW_LOG_INFO_ID( "RHI.PipelineCacheUnchanged", "Pipeline cache unchanged (%# bytes) - not saved.", listCacheData.size() );
-        else if ( FileUtil::writeFile( _path, listCacheData.data(), static_cast<uint64>( listCacheData.size() ) ) )
+        else if ( FileUtil::writeFile( _path, listCacheData.data(), static_cast<uint64>( listCacheData.size() ) ).has_value() )
             SW_LOG_INFO_ID( "RHI.SavedPipelineCacheBytes", "Saved pipeline cache (%# bytes).", listCacheData.size() );
         else
             SW_LOG_WARNING_ID( "RHI.CouldNotSavePipelineCache", "Could not save the pipeline cache - the next run builds pipelines from scratch" );

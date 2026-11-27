@@ -143,7 +143,7 @@ namespace sw
 
             [[nodiscard]] static expected<void> readTextFile( const DiskPath& absolutePath, string& outText )
             {
-                if ( FileUtil::readTextFile( absolutePath, outText ) )
+                if ( FileUtil::readTextFile( absolutePath, outText ).has_value() )
                     return {};
                 return unexpected( Error{ ErrorKind::NotFound, "cannot read the file", absolutePath.str() } );
             }
@@ -156,7 +156,7 @@ namespace sw
                 const string textToWrite = bExisting ? AssetGUIDHeader::carryOver( existing, text ) : text;
                 if ( bExisting && existing == textToWrite )
                     return true;
-                return FileUtil::writeTextFile( absolutePath, textToWrite );
+                return FileUtil::writeTextFile( absolutePath, textToWrite ).has_value();
             }
         };
     } // namespace

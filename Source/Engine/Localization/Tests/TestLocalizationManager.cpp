@@ -241,7 +241,7 @@ SW_TEST_CASE( LocalizationManagerTest, ReloadChangedFilePicksUpNewTextAndKeepsOl
     SW_EXPECT_EQUAL( uint32( 1 ), notifiedCount );
 
     // 깨진 파일 — 다시 읽지 않고 예전 글을 지킨다.
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( folder.join( "ko.translation.xml" ), "<TranslationTable culture=\"ko\"><entries>" ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( folder.join( "ko.translation.xml" ), "<TranslationTable culture=\"ko\"><entries>" ).has_value() );
     SW_EXPECT_LOG( "Xml.ParseError" );
     SW_EXPECT_LOG( "Localization.TranslationNotLoaded" );
     SW_EXPECT_LOG( "Localization.ReloadFailed" );
@@ -261,9 +261,9 @@ SW_TEST_CASE( LocalizationManagerTest, UnmountingGameProjectsKeepsEngineStrings 
     const sw::AbsolutePath    engineFolder = domain.makeDiskPath( "engine" );
     const sw::AbsolutePath    gameFolder   = domain.makeDiskPath( "game" );
     const sw::AbsolutePath    enginePath   = engineFolder.join( "engine.locproject.xml" );
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( engineFolder ) );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( enginePath, R"(<LocalizationProject name="engineTest" sourceCulture="en"><stringTables><item>e.strings.xml</item></stringTables></LocalizationProject>)" ) );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( engineFolder.join( "e.strings.xml" ), R"(<SourceStringTable culture="en"><entries><entry key="e.key" source="Engine" /></entries></SourceStringTable>)" ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( engineFolder ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( enginePath, R"(<LocalizationProject name="engineTest" sourceCulture="en"><stringTables><item>e.strings.xml</item></stringTables></LocalizationProject>)" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( engineFolder.join( "e.strings.xml" ), R"(<SourceStringTable culture="en"><entries><entry key="e.key" source="Engine" /></entries></SourceStringTable>)" ).has_value() );
     LocalizationTestUtil::writeSourceTable( gameFolder, "en", R"("g.key": { "source": "Game" })" );
 
     sw::LocalizationManager loc;

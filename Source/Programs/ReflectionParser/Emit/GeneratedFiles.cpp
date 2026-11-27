@@ -176,7 +176,7 @@ namespace sw
         if ( bContentUnchanged )
             return true;
 
-        if ( FileUtil::writeTextFile( path, content ) == false )
+        if ( FileUtil::writeTextFile( path, content ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "GeneratedFiles.FailedWrite", "Failed to write %#", path.str() );
             return false;
@@ -208,7 +208,7 @@ namespace sw
         {
             stampText.appendFormat( "%# %# %#\n", GeneratedFilesInternal::kStampDependencyKey, dependency._writeTime, dependency._path.str() );
         }
-        if ( FileUtil::writeTextFile( stampPath, stampText.view() ) == false )
+        if ( FileUtil::writeTextFile( stampPath, stampText.view() ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "GeneratedFiles.FailedWrite", "Failed to write %#", stampPath.str() );
             return false;
@@ -237,7 +237,7 @@ namespace sw
     uint64 GeneratedFileUtil::markRunStart( const AbsolutePath& outputDir )
     {
         const AbsolutePath markerPath = outputDir.join( GeneratedFilesInternal::kRunMarkerName );
-        if ( FileUtil::writeTextFile( markerPath, "ReflectionParser run marker - its write time is the start of the last run\n" ) == false )
+        if ( FileUtil::writeTextFile( markerPath, "ReflectionParser run marker - its write time is the start of the last run\n" ).has_value() == false )
             return 0;
         return GeneratedFileUtil::getWriteTime( markerPath );
     }

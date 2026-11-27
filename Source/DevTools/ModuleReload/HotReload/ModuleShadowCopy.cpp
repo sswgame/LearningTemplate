@@ -35,7 +35,7 @@ namespace sw
                 if ( originalDebugPath.empty() )
                     return;
 
-                if ( FileUtil::copyFile( originalDebugPath, shadowDebugPath ) == false )
+                if ( FileUtil::copyFile( originalDebugPath, shadowDebugPath ).has_value() == false )
                     SW_LOG_WARNING_ID( "ModuleHotReloadManager.FailedCopyDebugSymbols", "Failed to copy debug symbols: %#", shadowDebugPath.c_str() );
             }
 
@@ -133,7 +133,7 @@ namespace sw
     {
         for ( int32 retryIndex = 0; retryIndex < 10; ++retryIndex )
         {
-            if ( FileUtil::readFile( path, outBytes ) )
+            if ( FileUtil::readFile( path, outBytes ).has_value() )
                 return true;
             ThreadUtil::sleepForMilliseconds( 100 );
         }
@@ -201,10 +201,10 @@ namespace sw
         // 로더는 import 를 파일 이름으로 맞춘다 — 복사본 파일 이름이 곧 세대 이름이다. 같은 모듈의 앞 세대와 겹치지 않게 복사본마다 제 폴더에 둔다.
         const AbsolutePath shadowDirectory = shadowDir.join( tempName );
         const AbsolutePath shadowPath      = shadowDirectory.join( inoutLibraryName._current );
-        const bool         bWritten        = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() );
+        const bool         bWritten        = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
 #else
         const AbsolutePath shadowPath = shadowDir.join( ModuleLibraryUtil::formatSharedLibraryName( tempName ) );
-        const bool         bWritten   = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() );
+        const bool         bWritten   = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
 #endif
         if ( bWritten == false )
         {
@@ -308,7 +308,7 @@ namespace sw
                 if ( FileUtil::tryRemoveFile( copyFilePath ) == false )
                     bEmptied = false;
             }
-            if ( bEmptied && FileUtil::removeDirectory( folderPath ) )
+            if ( bEmptied && FileUtil::removeDirectory( folderPath ).has_value() )
                 ++removedCount;
         }
         return removedCount;

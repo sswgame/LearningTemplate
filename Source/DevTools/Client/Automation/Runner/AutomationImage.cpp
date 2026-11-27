@@ -61,7 +61,7 @@ namespace sw
     expected<AutomationImage> AutomationImage::loadPpm( const AbsolutePath& path )
     {
         vector<uint8> bytes;
-        if ( FileUtil::readFile( path, bytes ) == false )
+        if ( FileUtil::readFile( path, bytes ).has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "could not read the image file", path.str() } );
         return parsePpm( bytes.data(), bytes.size() );
     }

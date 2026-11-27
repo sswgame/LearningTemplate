@@ -42,16 +42,16 @@ namespace sw
         const AbsolutePath path = makeSlotPath( slot );
         if ( FileUtil::isRegularFile( path ) == false )
             return LocalStoreResult::NotFound;
-        return FileUtil::readFile( path, outEnvelopeBytes ) ? LocalStoreResult::Ok : LocalStoreResult::IOError;
+        return FileUtil::readFile( path, outEnvelopeBytes ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
     }
 
     LocalStoreResult FileLocalStoreBackend::writeSlot( const string& slot, const vector<uint8>& envelopeBytes )
     {
         const AbsolutePath path = makeSlotPath( slot );
         // 지금 파일을 한 세대 남긴다(언리얼 SaveGame 백업 슬롯 자리). 못 남기면 쓰지 않는다 — 다음 쓰기가 덮어 둘 다 잃는 일을 막는다.
-        if ( FileUtil::isRegularFile( path ) && FileUtil::copyFile( path, path.appendSuffix( kPreviousGenerationSuffix ) ) == false )
+        if ( FileUtil::isRegularFile( path ) && FileUtil::copyFile( path, path.appendSuffix( kPreviousGenerationSuffix ) ).has_value() == false )
             return LocalStoreResult::IOError;
-        return FileUtil::writeFileDurable( path, envelopeBytes.data(), envelopeBytes.size() ) ? LocalStoreResult::Ok : LocalStoreResult::IOError;
+        return FileUtil::writeFileDurable( path, envelopeBytes.data(), envelopeBytes.size() ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
     }
 
     LocalStoreResult FileLocalStoreBackend::readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
@@ -59,7 +59,7 @@ namespace sw
         const AbsolutePath path = makeSlotPath( slot ).appendSuffix( kPreviousGenerationSuffix );
         if ( FileUtil::isRegularFile( path ) == false )
             return LocalStoreResult::NotFound;
-        return FileUtil::readFile( path, outEnvelopeBytes ) ? LocalStoreResult::Ok : LocalStoreResult::IOError;
+        return FileUtil::readFile( path, outEnvelopeBytes ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
     }
 
     LocalStoreResult FileLocalStoreBackend::eraseSlot( const string& slot )
@@ -69,9 +69,9 @@ namespace sw
             return LocalStoreResult::NotFound;
         // 직전 세대도 지운다 — 남기면 지운 슬롯이 다음 쓰기의 깨진 읽기에서 되살아난다
         const AbsolutePath previousPath = path.appendSuffix( kPreviousGenerationSuffix );
-        if ( FileUtil::isRegularFile( previousPath ) && FileUtil::removeFile( previousPath ) == false )
+        if ( FileUtil::isRegularFile( previousPath ) && FileUtil::removeFile( previousPath ).has_value() == false )
             return LocalStoreResult::IOError;
-        return FileUtil::removeFile( path ) ? LocalStoreResult::Ok : LocalStoreResult::IOError;
+        return FileUtil::removeFile( path ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
     }
 
     LocalStoreResult FileLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotInfo>& outListSlotInfo )

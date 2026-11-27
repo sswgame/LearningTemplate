@@ -131,7 +131,7 @@ namespace sw::editor
             string                                  text;
             fixed_string<constant::buffer::kMax256> quotedRoot;
             formatstring( quotedRoot.data(), quotedRoot.capacity(), "\"%#\"", packRoot );
-            const bool bGameUsesPackRoot = FileUtil::readTextFile( filePath, text ) && packRoot.empty() == false && StringUtil::contains( text, quotedRoot, true );
+            const bool bGameUsesPackRoot = FileUtil::readTextFile( filePath, text ).has_value() && packRoot.empty() == false && StringUtil::contains( text, quotedRoot, true );
             if ( bGameUsesPackRoot )
                 _gameIndex = static_cast<uint32>( _listGame.size() );
             _listGame.push_back( PathText::removeExtension( PathText::getFileNamePart( filePath.str() ) ) );

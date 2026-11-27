@@ -116,7 +116,7 @@ namespace sw::editor
 
     bool AssetWriter::readText( const DiskPath& path, string& outText )
     {
-        if ( FileUtil::readTextFile( path, outText ) == false )
+        if ( FileUtil::readTextFile( path, outText ).has_value() == false )
             return false;
         capture( path );
         return true;
@@ -177,18 +177,18 @@ namespace sw::editor
         if ( validateSave( path ) == false )
             return AssetWriteResult::Refused;
         outWritable = AssetWriteAccess::toWritablePath( path );
-        return FileUtil::ensureParentDirectoryExists( outWritable ) ? AssetWriteResult::Written : AssetWriteResult::Failed;
+        return FileUtil::ensureParentDirectoryExists( outWritable ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 
     AssetWriteResult AssetWriter::writeText( const DiskPath& path, string_view text )
     {
         return save( path, [text]( const AbsolutePath& writable )
-        { return FileUtil::writeTextFile( writable, text ); } );
+        { return FileUtil::writeTextFile( writable, text ).has_value(); } );
     }
 
     AssetWriteResult AssetWriter::writeBytes( const DiskPath& path, span<const uint8> bytes )
     {
         return save( path, [bytes]( const AbsolutePath& writable )
-        { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ); } );
+        { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ).has_value(); } );
     }
 } // namespace sw::editor

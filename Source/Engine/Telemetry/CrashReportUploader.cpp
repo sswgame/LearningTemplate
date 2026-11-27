@@ -74,7 +74,7 @@ namespace sw
         for ( const AbsolutePath& path : bundle._listFilePath )
         {
             vector<uint8> bytes;
-            if ( FileUtil::readFile( path, bytes ) == false )
+            if ( FileUtil::readFile( path, bytes ).has_value() == false )
                 continue;
             const string fileName = PathText::getFileNamePart( path.str() );
             Internal::appendPartHeader( request._body, Internal::makeFieldName( fileName ), fileName, "application/octet-stream" );

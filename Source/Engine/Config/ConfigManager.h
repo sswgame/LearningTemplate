@@ -437,7 +437,7 @@ namespace sw
             if ( FileUtil::isRegularFile( absolutePath ) == false )
                 return ConfigReadResult::Missing;
             string jsonStr;
-            if ( FileUtil::readTextFile( absolutePath, jsonStr ) == false )
+            if ( FileUtil::readTextFile( absolutePath, jsonStr ).has_value() == false )
                 return ConfigReadResult::Invalid;
             return readConfigJSON( outConfig, jsonStr, absolutePath.c_str() ) ? ConfigReadResult::Loaded : ConfigReadResult::Invalid;
         }

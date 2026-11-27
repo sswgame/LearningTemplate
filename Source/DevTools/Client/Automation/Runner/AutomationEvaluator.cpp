@@ -732,8 +732,8 @@ namespace sw
         if ( bWritten )
         {
             const AbsolutePath writableImage = AssetWriteAccess::toWritablePath( *imagePath );
-            bWritten                         = FileUtil::writeFile( writableImage, listEncoded.data(), listEncoded.size() ) &&
-                       FileUtil::writeTextFile( AssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) );
+            bWritten                         = FileUtil::writeFile( writableImage, listEncoded.data(), listEncoded.size() ).has_value() &&
+                       FileUtil::writeTextFile( AssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
         }
         if ( bWritten == false )
         {

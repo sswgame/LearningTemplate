@@ -147,14 +147,14 @@ namespace sw::editor
                     return;
                 const string stampText = makeStampText( header, mapCurrent );
                 string       existingText;
-                if ( bStampExists && FileUtil::readTextFile( stampPath, existingText ) )
+                if ( bStampExists && FileUtil::readTextFile( stampPath, existingText ).has_value() )
                 {
                     // 체크아웃이 줄 끝을 CRLF 로 바꿔 둘 수 있으므로 CR 은 빼고 비교한다.
                     VectorUtil::removeValue( existingText, '\r' );
                     if ( existingText == stampText )
                         return;
                 }
-                if ( FileUtil::writeTextFile( stampPath, stampText ) == false )
+                if ( FileUtil::writeTextFile( stampPath, stampText ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "스탬프를 쓰지 못했습니다: %#", stampPath.str() );
@@ -270,7 +270,7 @@ namespace sw::editor
                 for ( const AbsolutePath& path : listPath )
                 {
                     vector<uint8> bytes;
-                    if ( FileUtil::readFile( path, bytes ) == false )
+                    if ( FileUtil::readFile( path, bytes ).has_value() == false )
                         return false;
                     string head( string_view( path.str() ).substr( base.size() ) );
                     if ( replaceStem( head, stem ) == false )
@@ -324,7 +324,7 @@ namespace sw::editor
                 importer.collectImportedFiles( file._importedPath, listOld );
                 for ( const AbsolutePath& oldPath : listOld )
                 {
-                    if ( isSharedStorePath( oldPath.str() ) == false && FileUtil::removeFile( oldPath ) == false )
+                    if ( isSharedStorePath( oldPath.str() ) == false && FileUtil::removeFile( oldPath ).has_value() == false )
                         return false;
                 }
                 const string base = makeCacheNameBase( importer, file );
@@ -343,7 +343,7 @@ namespace sw::editor
                     const uint8*       pBytes = payload.data() + entry._offset;
                     const bool         bWritten =
                         isSharedStorePath( path.str() ) ? ImportedAssetStore::writeIfAbsent( path, pBytes, entry._size )
-                                                                : FileUtil::writeFile( path, pBytes, entry._size );
+                                                                : FileUtil::writeFile( path, pBytes, entry._size ).has_value();
                     if ( bWritten == false )
                         return false;
                 }
@@ -736,7 +736,7 @@ namespace sw::editor
                     return string( problemBuilder.view() );
                 }
                 meta._listOutput = std::move( listOutput );
-                if ( FileUtil::writeTextFile( metaPath, meta.toXML() ) )
+                if ( FileUtil::writeTextFile( metaPath, meta.toXML() ).has_value() )
                     return {};
                 problemBuilder.appendFormat( "%#: 원본 .meta 에 산출물 표를 쓰지 못했습니다", file._assetPath );
                 return string( problemBuilder.view() );
@@ -858,7 +858,7 @@ namespace sw::editor
                 for ( const AbsolutePath& result : listResult )
                 {
                     const bool bInSideFolder = PathText::isPathAtOrUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ) );
-                    if ( isSharedStorePath( result.str() ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ) )
+                    if ( isSharedStorePath( result.str() ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ).has_value() )
                         continue;
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: 원본이 사라진 결과를 지우지 못했습니다", result.str() );
@@ -868,7 +868,7 @@ namespace sw::editor
                 vector<AbsolutePath> listRemaining;
                 const bool           bSideFolder = FileUtil::isDirectory( sideFolder );
                 const bool           bSideEmpty  = bSideFolder && EditorContentScan::collectFiles( sideFolder, "", listRemaining, true ) && listRemaining.empty();
-                if ( bSideEmpty && FileUtil::removeDirectory( sideFolder ) == false )
+                if ( bSideEmpty && FileUtil::removeDirectory( sideFolder ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: 원본이 사라진 결과의 옆 폴더를 지우지 못했습니다", sideFolder.str() );

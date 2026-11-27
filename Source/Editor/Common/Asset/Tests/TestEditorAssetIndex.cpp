@@ -24,10 +24,10 @@ namespace
         static void write( const AbsolutePath& root, string_view assetID, string_view text )
         {
             const AbsolutePath absPath = root.join( assetID );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( absPath, text ) ); // 도우미라 REQUIRE(케이스 본문 전용)를 쓰지 않는다
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( absPath, text ).has_value() ); // 도우미라 REQUIRE(케이스 본문 전용)를 쓰지 않는다
         }
 
-        static void remove( const AbsolutePath& root, string_view assetID ) { SW_EXPECT_TRUE( FileUtil::removeFile( root.join( assetID ) ) ); }
+        static void remove( const AbsolutePath& root, string_view assetID ) { SW_EXPECT_TRUE( FileUtil::removeFile( root.join( assetID ) ).has_value() ); }
 
         static EditorAssetIndex scan( const AbsolutePath& root )
         {
@@ -114,7 +114,7 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
     index.findDependencies( "game/a/referrer.prefab.xml", listDependency );
     SW_EXPECT_TRUE( listDependency.empty() );
 
-    SW_REQUIRE_TRUE( FileUtil::removeDirectory( root.join( "game/b" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::removeDirectory( root.join( "game/b" ) ).has_value() );
     index.applyChanges( root, { "game/b" } );
     SW_EXPECT_FALSE( index.containsFile( "game/b/one.png" ) );
     SW_EXPECT_FALSE( index.containsFile( "game/b/two.png" ) );
@@ -249,7 +249,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     const auto         write     = [&root]( string_view assetID, string_view text, int64 ticks )
     {
         Internal::write( root, assetID, text );
-        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( root.join( assetID ), ticks ) );
+        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( root.join( assetID ), ticks ).has_value() );
     };
     const auto scan = [&root, &cachePath]()
     {

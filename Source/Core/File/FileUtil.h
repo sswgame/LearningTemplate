@@ -90,7 +90,7 @@ namespace sw
 {
     // ------------------------------------------------------------------------------
     // 2) FileUtil — 디스크 I/O 와 현재 폴더 · 실행 파일에 묶인 경로 풀기(언리얼 `IFileManager` 자리, 경로 글은 `PathText` — `FPaths` 자리)
-    //    전부 static. 맵 키에는 `PathText::normalizePath`, 파일 열기에는 `PathText::normalizeSeparators` 를 쓴다
+    //    전부 static. 성공/실패만 있는 입구는 `expected<void>`(실패 = `ExternalFailure` · 연산 이름 · 대상 경로, 까닭 로그는 입구가 남긴다)를 돌려준다
     // ------------------------------------------------------------------------------
     /** @brief 디스크 I/O 를 하는 정적 함수 묶음입니다. */
     struct SW_API FileUtil
@@ -120,15 +120,15 @@ namespace sw
         /**
          * @brief 대상 파일이 들어갈 상위 디렉터리가 있게 합니다(없으면 재귀적으로 만듭니다). 폴더 부분이 없는 이름이면 할 일이 없어 true 입니다.
          * @details `FileUtil` 의 쓰기는 스스로 부른다. 경로를 스스로 여는 쓰기(SQLite · stdio)와 폴더만 필요한 곳(파일 옮기기)이 쓴다.
-         * @return 디렉터리가 있으면 true. 만들지 못했으면 경로와 이유를 알리고 false 입니다.
+         * @return 디렉터리가 있으면 값. 만들지 못했으면 경로와 이유를 로그로 알리고 실패(연산 · 경로)입니다.
          */
-        [[nodiscard]] static bool ensureParentDirectoryExists( const AbsolutePath& filePath );
+        [[nodiscard]] static expected<void> ensureParentDirectoryExists( const AbsolutePath& filePath );
         /**
          * @brief 디렉터리가 있게 합니다(필요하면 상위 디렉터리도).
          * @details 만들지 못하면 여기서 알린다 — 말없이 넘어가면 뒤따르는 쓰기가 "열 수 없다" 로만 실패해 어느 폴더가 왜 막혔는지 모른다.
-         * @return 디렉터리가 있으면 true. 만들지 못했으면 경로와 이유를 알리고 false 입니다.
+         * @return 디렉터리가 있으면 값. 만들지 못했으면 경로와 이유를 로그로 알리고 실패(연산 · 경로)입니다.
          */
-        [[nodiscard]] static bool ensureDirectoryExists( const AbsolutePath& directoryPath );
+        [[nodiscard]] static expected<void> ensureDirectoryExists( const AbsolutePath& directoryPath );
         /**
          * @brief `<basePath><extension>` 이 없으면 그것을, 있으면 `<basePath><numberSeparator>2<extension>` · `3` … 가운데 처음 빈 이름을 원자적으로 만들어 자리를 잡고 그 경로를 돌려줍니다.
          * @details @p bDirectory 면 빈 폴더를, 아니면 빈 파일을 만든다(파일은 부른 쪽이 나중에 내용을 덮어쓴다 — `writeFile` 의 바꿔치기).
@@ -153,13 +153,13 @@ namespace sw
         static bool isReadOnlyFile( const DiskPath& fileName );
         /**
          * @brief 쓰기 권한을 바꿉니다. false 면 모든 쓰기 권한을 제거하고(Windows 는 읽기 전용 속성), true 면 소유자 쓰기를 더합니다. 디렉터리에도 됩니다.
-         * @return 바꾸지 못했으면 경로와 이유를 알리고 false 입니다.
+         * @return 바꾸지 못했으면 경로와 이유를 로그로 알리고 실패(연산 · 경로)입니다.
          */
-        [[nodiscard]] static bool setWritable( const AbsolutePath& path, bool bWritable );
+        [[nodiscard]] static expected<void> setWritable( const AbsolutePath& path, bool bWritable );
         /** @brief 현재 작업 디렉터리를 반환합니다. 읽지 못하면 경고를 남기고 빈 경로입니다. */
         static AbsolutePath getCurrentPath();
         /** @brief 현재 작업 디렉터리를 바꿉니다. 바꾸지 못하면 false 입니다(경고를 남긴다). 프로세스 전체에 걸리므로 시나리오 체인처럼 "처음 폴더로 되돌린다" 가 필요한 곳에서만 씁니다. */
-        [[nodiscard]] static bool setCurrentPath( const DiskPath& path );
+        [[nodiscard]] static expected<void> setCurrentPath( const DiskPath& path );
         /** @brief 실행 파일의 경로를 반환합니다. */
         static AbsolutePath getExecutablePath();
 
@@ -176,7 +176,7 @@ namespace sw
         /** @brief 마지막 쓰기 시각을 파일 시계의 100 ns 눈금으로 얻습니다. 없거나 읽지 못하면 false 입니다. 같은 기계 · 같은 플랫폼 안에서만 비교합니다. */
         [[nodiscard]] static bool getFileWriteTime( const DiskPath& path, int64& outTicks );
         /** @brief 마지막 쓰기 시각을 바꿉니다(`getFileWriteTime` 과 같은 눈금). 바꾸지 못했으면 경로와 이유를 알리고 false 입니다. */
-        [[nodiscard]] static bool setFileWriteTime( const AbsolutePath& path, int64 ticks );
+        [[nodiscard]] static expected<void> setFileWriteTime( const AbsolutePath& path, int64 ticks );
         /** @brief 지금 시각을 `getFileWriteTime` 과 같은 시계 · 눈금으로 반환합니다. */
         static int64 getCurrentFileWriteTime();
         /** @brief 파일 크기를 @p outSize 에 담습니다. 없거나 파일이 아니면(폴더) false 입니다(0 을 크기로 돌려주지 않는다 - 빈 파일과 구별된다). */
@@ -205,9 +205,9 @@ namespace sw
          */
         static void recordExternalChanges();
         /** @brief 파일을 복사합니다(대상이 있으면 덮어씁니다). 실패하면 로그를 남기고 false 입니다. */
-        [[nodiscard]] static bool copyFile( const DiskPath& source, const AbsolutePath& destination );
+        [[nodiscard]] static expected<void> copyFile( const DiskPath& source, const AbsolutePath& destination );
         /** @brief 파일을 삭제합니다. 없었거나 삭제했으면 true 이고, 지우지 못했으면 경로와 이유를 알리고 false 입니다. */
-        [[nodiscard]] static bool removeFile( const AbsolutePath& path );
+        [[nodiscard]] static expected<void> removeFile( const AbsolutePath& path );
         /**
          * @brief @p path 가 원자적 쓰기(`writeFile`)의 임시 파일이고 그것을 쓴 프로세스가 죽었으면 true 입니다(중단된 쓰기의 잔재 — 지워도 된다).
          * @details 이름 규칙(`<원본>.tmp<pid>_<번호>`)의 주인이 여기라 판정도 여기서 한다. 쓴 프로세스가 살아 있으면(다른 인스턴스가 같은 폴더에 쓰는 중) false —
@@ -218,26 +218,26 @@ namespace sw
         static AbsolutePath makeWriteTempPath( const AbsolutePath& targetPath );
         /**
          * @brief 다 쓴 임시 파일 @p tempPath(`makeWriteTempPath`)를 @p targetPath 와 원자적으로 바꿔 끼웁니다 — `writeFile` 의 뒤 절반(쓰기 게이트 · 읽기 전용 거절 · 재시도 · 쓰기 기록)과 같다.
-         * @return 바꾸지 못하면 임시 파일을 지우고 false 입니다. 대상은 그대로다.
+         * @return 바꾸지 못하면 임시 파일을 지우고 실패(연산 · 경로)입니다. 대상은 그대로다.
          */
-        [[nodiscard]] static bool replaceFile( const AbsolutePath& tempPath, const AbsolutePath& targetPath );
+        [[nodiscard]] static expected<void> replaceFile( const AbsolutePath& tempPath, const AbsolutePath& targetPath );
         /**
          * @brief 파일 삭제를 시도만 합니다 — 지우지 못해도 알리지 않습니다. 없었거나 삭제했으면 true 입니다.
          * @details 실패가 예상된 정리에만 씁니다(아직 매핑된 모듈 DLL 의 그림자 사본 — 다음 시작 · 종료의 정리가 지운다). 그 밖은 `removeFile`.
          */
         [[nodiscard]] static bool tryRemoveFile( const AbsolutePath& path );
         /** @brief 디렉터리를 재귀적으로 삭제합니다. 없었거나 삭제했으면 true 입니다. */
-        [[nodiscard]] static bool removeDirectory( const AbsolutePath& path );
+        [[nodiscard]] static expected<void> removeDirectory( const AbsolutePath& path );
         /**
          * @brief 파일이나 폴더를 @p to 로 옮깁니다(같은 볼륨이면 이름만 바꿔 곧바로 끝난다). @p to 가 이미 있으면 실패입니다.
          * @details 큰 폴더를 지울 때 먼저 버릴 자리로 옮기고 지우기는 뒤에서 하는 데 쓴다 — 옮기기는 원자적이라 반쯤 지운 폴더를 다른 쪽이 보지 않는다.
          */
-        [[nodiscard]] static bool renamePath( const AbsolutePath& from, const AbsolutePath& to );
+        [[nodiscard]] static expected<void> renamePath( const AbsolutePath& from, const AbsolutePath& to );
         /**
          * @brief 파일 · 폴더들을 OS 휴지통으로 한 번에 옮깁니다(사용자가 복원할 수 있는 삭제). 쓰기 게이트가 거절하는 경로가 하나라도 있으면 아무것도 옮기지 않고 false 입니다.
          * @details 휴지통을 쓸 수 없는 곳(Linux 에서 홈을 모를 때)은 아무것도 건드리지 않고 false 입니다(`PlatformFileUtil::hasRecycleBin` 으로 먼저 묻는다). 일부만 옮겼어도 `getRemovalEpoch` 이 오릅니다.
          */
-        [[nodiscard]] static bool moveToRecycleBin( const vector<AbsolutePath>& listPath );
+        [[nodiscard]] static expected<void> moveToRecycleBin( const vector<AbsolutePath>& listPath );
         /** @brief 시스템 임시 디렉터리 경로를 반환합니다. 읽지 못하면 빈 경로입니다. */
         static AbsolutePath getTempDirectory();
         /**
@@ -245,7 +245,7 @@ namespace sw
          * @details 실패하면(디스크 가득 · 잠김 · 도중 종료) false 이고 원본은 그대로 남습니다. 반쯤 쓴 파일이 남지 않습니다.
          *          없는 부모 폴더는 만듭니다(쓰기 입구 모두 — `AtomicFileWriter` · `appendTextFile` 도). 부르는 쪽이 먼저 만들지 않는다.
          */
-        [[nodiscard]] static bool writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size );
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size );
         /**
          * @brief `writeFile` 과 같은 원자적 쓰기인데 실패를 로그 없이 결과로 돌려줍니다(쓰기 게이트의 거절만 그쪽이 남긴다).
          * @details 같은 자리를 여러 쓰는 쪽이 다투는 것이 정상인 캐시(DDC — 같은 내용의 항목)가 쓴다. 교체에 진 것은 오류가 아니라 그 자리를 다시 볼 일이다.
@@ -255,14 +255,14 @@ namespace sw
          * @brief `writeFile` 과 같고, 바꿔 끼우기 전에 내용을 · 뒤에 폴더 항목을 저장 장치까지 내립니다(`FileSyncMode::Durable`).
          * @details 다시 만들 수 없는 사용자 데이터(세이브 슬롯 · 장치 키 · 사용자 설정)만 이것으로 쓴다 — 파일마다 fsync 비용(수 ms)이 든다.
          */
-        [[nodiscard]] static bool writeFileDurable( const AbsolutePath& fileName, const uint8* pData, uint64 size );
+        [[nodiscard]] static expected<void> writeFileDurable( const AbsolutePath& fileName, const uint8* pData, uint64 size );
         /**
          * @brief 파일의 [offset, offset + maxReadCount) 를 outBytes 에 담습니다.
          * @details 측정한 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) false 입니다. 인자는 64비트라 4 GB 이상의 파일도 다룹니다.
          */
-        [[nodiscard]] static bool readFile( const DiskPath& fileName, vector<uint8>& outBytes, uint64 offset = 0, uint64 maxReadCount = MathUtil::kMaxUInt64 );
+        [[nodiscard]] static expected<void> readFile( const DiskPath& fileName, vector<uint8>& outBytes, uint64 offset = 0, uint64 maxReadCount = MathUtil::kMaxUInt64 );
         /** @brief 파일 전체를 UTF-8 텍스트로 읽습니다(UTF-8 BOM 은 자동으로 뗍니다). 잘린 읽기는 false 입니다. 없는 파일은 오류 로그를 남긴다 - 없을 수 있는 파일은 `readOptionalTextFile`. */
-        [[nodiscard]] static bool readTextFile( const DiskPath& fileName, string& outText );
+        [[nodiscard]] static expected<void> readTextFile( const DiskPath& fileName, string& outText );
         /**
          * @brief 없을 수 있는 파일(캐시 옆 기록 · 지난 실행의 산출물)을 UTF-8 텍스트로 읽습니다. 없으면 `Missing` 이고 로그를 남기지 않습니다. 있는데 못 읽으면 `Failed`(로그)입니다.
          * @details "있는지 묻고 읽기" 는 둘 사이에 지워지면(다시 쓰기 전에 지우는 캐시) 오류 로그가 난다 - 읽기 한 번이 답한다(R7 확인과 실행은 같은 해석).
@@ -272,18 +272,18 @@ namespace sw
          * @brief 크기를 알리지 않는 파일(리눅스 `/proc` · `/sys` 의 의사 파일)을 끝까지 읽습니다. @p maxBytes 를 넘으면 false 입니다.
          * @details `readTextFile` 은 먼저 잰 크기만큼 읽으므로 크기를 0 으로 알리는 의사 파일은 빈 글이 됩니다. 의사 파일은 이것으로 읽고 `fopen` 을 직접 부르지 않습니다.
          */
-        [[nodiscard]] static bool readStreamTextFile( const DiskPath& fileName, string& outText, uint64 maxBytes );
+        [[nodiscard]] static expected<void> readStreamTextFile( const DiskPath& fileName, string& outText, uint64 maxBytes );
         /** @brief UTF-8 텍스트를 파일로 씁니다. `writeFile` 과 같이 원자적이고, 쓰기 · 닫기 결과를 확인합니다. */
-        [[nodiscard]] static bool writeTextFile( const AbsolutePath& fileName, string_view text );
+        [[nodiscard]] static expected<void> writeTextFile( const AbsolutePath& fileName, string_view text );
         /** @brief `writeTextFile` 의 `FileSyncMode::Durable` 판입니다(`writeFileDurable` 의 설명). */
-        [[nodiscard]] static bool writeTextFileDurable( const AbsolutePath& fileName, string_view text );
+        [[nodiscard]] static expected<void> writeTextFileDurable( const AbsolutePath& fileName, string_view text );
         /**
          * @brief 크래시 보고 파일(@p pPath)을 통째로 씁니다. 할당 · 로그 · stdio · 쓰기 문이 없습니다 - 힙이 깨진 크래시 지점(시그널 처리기 포함)에서도 부를 수 있다.
          * @details 원자적이지 않다(임시 파일이 없다). 크래시 경로 밖에서는 `writeFile` 을 쓴다.
          */
         [[nodiscard]] static bool writeCrashFile( const utf8* pPath, const void* pData, size_t size );
         /** @brief UTF-8 텍스트를 파일 끝에 덧붙입니다(없으면 만듭니다). 쓰기 · 닫기 결과를 확인합니다. 원자적이지 않아(덧붙이다 끊기면 마지막 줄이 잘릴 수 있다) 스풀 · 기록 파일에만 씁니다. */
-        [[nodiscard]] static bool appendTextFile( const AbsolutePath& fileName, string_view text );
+        [[nodiscard]] static expected<void> appendTextFile( const AbsolutePath& fileName, string_view text );
 
         /**
          * @brief 디렉터리를 훑으며 항목마다 @p visit 를 부릅니다. 들어갈 수 없는 하위 폴더는 건너뜁니다. 예외를 던지지 않습니다.

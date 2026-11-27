@@ -14,13 +14,13 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteRefusesAReadOnlyFile )
 {
     SW_EXPECT_LOG( "AssetWriter.ReadOnly" );
     const AbsolutePath path = test::makeScratchPath( "locked.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<Scene/>" ) );
-    SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<Scene/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
 
     SW_EXPECT_FALSE( EditorAssetFileCommands::deleteAsset( path ) );
     SW_EXPECT_TRUE( FileUtil::exists( path ) );
 
-    SW_REQUIRE_TRUE( FileUtil::setWritable( path, true ) );
+    SW_REQUIRE_TRUE( FileUtil::setWritable( path, true ).has_value() );
     SW_EXPECT_TRUE( EditorAssetFileCommands::deleteAsset( path ) );
     SW_EXPECT_FALSE( FileUtil::exists( path ) );
 }

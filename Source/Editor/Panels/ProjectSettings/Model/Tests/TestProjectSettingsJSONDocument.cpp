@@ -26,7 +26,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EveryConfigFileRoundTrips )
     for ( const AbsolutePath& path : listPath )
     {
         string text;
-        SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ) );
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
         ProjectSettingsJSONDocument document;
         SW_EXPECT_TRUE_MSG( document.openText( path, text ).has_value(), path.c_str() );
         fixed_string<constant::buffer::kMax512> message;

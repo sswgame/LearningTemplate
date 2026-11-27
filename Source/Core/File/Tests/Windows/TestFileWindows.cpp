@@ -27,13 +27,13 @@ SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
     sw::string dir = sw::test::makeScratchPath( "SwLongPathRoot" ).str();
     while ( dir.size() < 300 )
         dir += "/segment_padding_for_long_path";
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
     sw::StringBuilder<sw::constant::buffer::kMax1024> filePathBuilder;
     filePathBuilder.appendFormat( "%#/long.txt", dir );
     const sw::AbsolutePath filePath( sw::FileUtil::toDiskPath( filePathBuilder.view() ) );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( filePath, "long path" ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( filePath, "long path" ).has_value() );
     sw::string text;
-    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "long path" ), text );
 
     SW_EXPECT_TRUE( sw::PlatformFileUtil::toWindowsFilePath( filePath.str() ).compare( 0, 4, L"\\\\?\\" ) == 0 );
@@ -55,7 +55,7 @@ SW_TEST_CASE( FileTest, PathQueriesBeyond4096CharactersSucceed )
     sw::string dir = sw::test::makeScratchPath( "SwVeryLongPathRoot" ).str();
     while ( dir.size() < 4300 )
         dir += "/segment_padding_for_a_path_longer_than_the_old_fixed_buffer";
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
 
     sw::string absolutePath;
     SW_REQUIRE_TRUE( sw::FileUtil::makeAbsolutePath( dir, absolutePath ) );

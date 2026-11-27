@@ -437,7 +437,7 @@ SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
 SW_TEST_CASE( ChatLogicTest, SpamAndFilterApplyToSends )
 {
     const AbsolutePath bannedPath = test::makeScratchPath( "banned.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( bannedPath, "badword\n" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( bannedPath, "badword\n" ).has_value() );
 
     MemoryServiceDatabase database;
     ChatLogicConfig       settings   = makeChatSettings();

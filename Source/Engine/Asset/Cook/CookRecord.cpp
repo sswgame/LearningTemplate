@@ -57,7 +57,7 @@ namespace sw
                 } ); // 도중에 멈추면 남은 폴더는 다음 정리가 지운다
                 uint32 removed = 0;
                 for ( const AbsolutePath& folder : listForeign )
-                    removed += FileUtil::removeDirectory( folder ) ? 1u : 0u;
+                    removed += FileUtil::removeDirectory( folder ).has_value() ? 1u : 0u;
                 if ( removed > 0 )
                     SW_LOG_INFO_ID( "DDC.ForeignFoldersRemoved", "DDC '%#': removed %# folders that belong to no bucket", root.str(), removed );
                 return removed;
@@ -89,7 +89,7 @@ namespace sw
                     return DerivedDataEntryState::Missing;
                 const size_t  headSize = kEntryHeaderSize + keyDescription.size();
                 vector<uint8> chunk;
-                if ( FileUtil::readFile( path, chunk, 0, headSize ) == false )
+                if ( FileUtil::readFile( path, chunk, 0, headSize ).has_value() == false )
                     return DerivedDataEntryState::Unreadable;
                 const string_view text{ reinterpret_cast<const char*>( chunk.data() ), chunk.size() };
                 const string_view header          = DerivedDataCache::kEntryHeader;
@@ -108,7 +108,7 @@ namespace sw
                 uint64 state = ContentHash::kInitialState;
                 for ( uint64 offset = headSize;; )
                 {
-                    if ( FileUtil::readFile( path, chunk, offset, ContentHash::kStreamChunkBytes ) == false )
+                    if ( FileUtil::readFile( path, chunk, offset, ContentHash::kStreamChunkBytes ).has_value() == false )
                         return DerivedDataEntryState::Unreadable;
                     state = ContentHash::appendBytes( state, chunk.data(), chunk.size() );
                     if ( chunk.empty() == false && sink( chunk.data(), chunk.size() ) == false )
@@ -162,7 +162,7 @@ namespace sw
                 vector<uint8> chunk;
                 for ( uint64 offset = 0;; )
                 {
-                    if ( FileUtil::readFile( sourcePath, chunk, offset, ContentHash::kStreamChunkBytes ) == false || writer.append( chunk.data(), chunk.size() ).has_value() == false )
+                    if ( FileUtil::readFile( sourcePath, chunk, offset, ContentHash::kStreamChunkBytes ).has_value() == false || writer.append( chunk.data(), chunk.size() ).has_value() == false )
                         return false;
                     offset += chunk.size();
                     if ( chunk.size() < ContentHash::kStreamChunkBytes )
@@ -236,7 +236,7 @@ namespace sw
             text.append( input._source );
         }
         text.append( "\n" );
-        return FileUtil::writeTextFile( absPath, text );
+        return FileUtil::writeTextFile( absPath, text ).has_value();
     }
 
     bool CookRecord::read( const AbsolutePath& absPath, CookRecord& outRecord )

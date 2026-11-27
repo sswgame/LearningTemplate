@@ -112,7 +112,7 @@ namespace sw
                 formatstring( fileName.data(), fileName.capacity(), "%#.csv", sheetName );
                 const AbsolutePath path = folder.join( fileName.view() );
                 vector<uint8>      listByte;
-                if ( folder.empty() || FileUtil::readFile( path, listByte ) == false )
+                if ( folder.empty() || FileUtil::readFile( path, listByte ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
                     reply.appendFormat( "memory.exportinfo: no file '%#'", path.str() );

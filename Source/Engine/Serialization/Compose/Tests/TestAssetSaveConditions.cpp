@@ -181,8 +181,8 @@ SW_TEST_CASE( AssetSaveConditionTest, LayeredResourceIsNotSavedOverTheOriginal )
     const XSaveTagScope       scope;
     const vector<string>      listPreviousLayer = engine::getSubsystem<AssetComposition>().getLayers();
     (void)domain.makeDiskFolder( "layers/night/testproject" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "layers/night/testproject/doc.xml" ), R"(<Doc a="layer" />)" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "doc.xml" ), R"(<Doc a="base" />)" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "layers/night/testproject/doc.xml" ), R"(<Doc a="layer" />)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "doc.xml" ), R"(<Doc a="base" />)" ).has_value() );
     SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( { ScopedScratchDomain::makeID( "layers/night" ).str() } ) );
 
     const AssetID id = ScopedScratchDomain::makeID( "doc.xml" );
@@ -194,7 +194,7 @@ SW_TEST_CASE( AssetSaveConditionTest, LayeredResourceIsNotSavedOverTheOriginal )
     SW_EXPECT_LOG( "AssetLayer.SaveWouldBake" );
     SW_EXPECT_FALSE( AssetComposer::saveText( domain.makeDiskPath( "doc.xml" ), AssetSaveText::makeComplete( flatText ) ) );
     string onDisk;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( domain.makeDiskPath( "doc.xml" ), onDisk ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( domain.makeDiskPath( "doc.xml" ), onDisk ).has_value() );
     SW_EXPECT_TRUE( onDisk.find( "base" ) != string::npos );
 
     SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( listPreviousLayer ) );
@@ -214,7 +214,7 @@ SW_TEST_CASE( AssetSaveDeltaTest, WritesTheDeltaOnlyWhenItReadsBack )
     SW_REQUIRE_TRUE( AssetComposer::saveDelta( path, kFull, kParent, schema, "parent.xml", [kFull]( const string& )
     { return string{ kFull }; } ) );
     string written;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, written ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, written ).has_value() );
     SW_EXPECT_TRUE( written.find( "_base" ) != string::npos );
     SW_EXPECT_TRUE( written.find( "a=" ) == string::npos ); // 부모와 같은 칸은 적지 않는다
 
@@ -222,7 +222,7 @@ SW_TEST_CASE( AssetSaveDeltaTest, WritesTheDeltaOnlyWhenItReadsBack )
     SW_EXPECT_FALSE( AssetComposer::saveDelta( path, R"(<Doc a="1" />)", kParent, schema, "parent.xml", []( const string& )
     { return string{ "different" }; } ) );
     string kept;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, kept ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, kept ).has_value() );
     SW_EXPECT_EQUAL( written, kept );
 }
 

@@ -39,18 +39,18 @@ SW_TEST_CASE( DiskIOScopeTest, NestsAndSuspends )
 SW_TEST_CASE( DiskIOScopeTest, FileAccessInsideTheSectionAsserts )
 {
     const AbsolutePath path = test::makeScratchPath( "disk_io_scope.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "outside" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "outside" ).has_value() );
     {
         SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
         const test::ScopedAssertCapture capture;
         const DiskIOForbiddenScope      forbidden;
         string                          text;
-        SW_EXPECT_TRUE( FileUtil::readTextFile( path, text ) ); // 단언은 알리기만 한다 — 길은 이어진다
-        SW_EXPECT_TRUE( FileUtil::writeTextFile( path, "inside" ) );
+        SW_EXPECT_TRUE( FileUtil::readTextFile( path, text ).has_value() ); // 단언은 알리기만 한다 — 길은 이어진다
+        SW_EXPECT_TRUE( FileUtil::writeTextFile( path, "inside" ).has_value() );
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 2u, capture.getCount() );
     }
-    SW_EXPECT_TRUE( FileUtil::removeFile( path ) );
+    SW_EXPECT_TRUE( FileUtil::removeFile( path ).has_value() );
 }
 
 /**

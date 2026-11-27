@@ -79,7 +79,7 @@ namespace sw::editor
 
     bool EditorLayoutStore::save( const AbsolutePath& folder, string_view name, string_view imguiINIText, const EditorPanelVisibility& panelVisibility )
     {
-        if ( FileUtil::writeTextFile( makeImguiINIPath( folder, name ), string( imguiINIText ) ) == false )
+        if ( FileUtil::writeTextFile( makeImguiINIPath( folder, name ), string( imguiINIText ) ).has_value() == false )
             return false;
         return panelVisibility.saveToFile( makeVisibilityPath( folder, name ) );
     }
@@ -101,8 +101,8 @@ namespace sw::editor
 
     bool EditorLayoutStore::remove( const AbsolutePath& folder, string_view name )
     {
-        const bool bImguiRemoved      = FileUtil::removeFile( makeImguiINIPath( folder, name ) );
-        const bool bVisibilityRemoved = FileUtil::removeFile( makeVisibilityPath( folder, name ) );
+        const bool bImguiRemoved      = FileUtil::removeFile( makeImguiINIPath( folder, name ) ).has_value();
+        const bool bVisibilityRemoved = FileUtil::removeFile( makeVisibilityPath( folder, name ) ).has_value();
         return bImguiRemoved && bVisibilityRemoved;
     }
 } // namespace sw::editor

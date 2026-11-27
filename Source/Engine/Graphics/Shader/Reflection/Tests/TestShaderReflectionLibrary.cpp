@@ -41,7 +41,7 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, EqualReflectionsAreWrittenOnce )
     SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( mapEntry, folder ) );
     const AbsolutePath path = folder.join( ShaderReflectionLibrary::getManifestFileName() );
     vector<uint8>      firstBytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( path, firstBytes ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( path, firstBytes ).has_value() );
 
     ShaderReflectionLibrary::EntryMap mapLoaded;
     SW_REQUIRE_TRUE( ShaderReflectionLibrary::loadManifestFile( path, mapLoaded ) );
@@ -53,7 +53,7 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, EqualReflectionsAreWrittenOnce )
 
     SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( mapLoaded, folder ) );
     vector<uint8> secondBytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( path, secondBytes ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( path, secondBytes ).has_value() );
     SW_EXPECT_TRUE( firstBytes == secondBytes );
 }
 
@@ -67,8 +67,8 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, TruncatedManifestIsRejected )
     SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( mapEntry, folder ) );
     const AbsolutePath path = folder.join( ShaderReflectionLibrary::getManifestFileName() );
     vector<uint8>      bytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() - 1 ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() - 1 ).has_value() );
     SW_EXPECT_LOG( "ShaderReflectionLibrary.ReflectionManifestCorrupt" );
     SW_EXPECT_FALSE( ShaderReflectionLibrary::loadManifestFile( path, mapEntry ) );
     SW_EXPECT_TRUE( mapEntry.empty() );

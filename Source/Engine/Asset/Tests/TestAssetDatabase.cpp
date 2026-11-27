@@ -213,8 +213,9 @@ SW_TEST_CASE( AssetDatabaseTest, OutputOnDiskReadsTheIdentityOfItsSource )
     const AbsolutePath       mesh       = sw::test::makeScratchPath( "common/models/rock.mesh" );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( sourceMeta, AssetMeta::makeText( "common/models_raw/rock.glb", source, {
     },
-                                                                               { { ".mesh", meshGUID.toString() } } ) ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( mesh, "mesh" ) );
+                                                                               { { ".mesh", meshGUID.toString() } } ) )
+                         .has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( mesh, "mesh" ).has_value() );
     const optional<AssetGUID> guid = rules.readIdentity( mesh, "common/models/rock.mesh" );
     SW_REQUIRE_TRUE( guid.has_value() );
     SW_EXPECT_TRUE( *guid == meshGUID );
@@ -255,16 +256,16 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
     const AbsolutePath       newTextAbs = sw::test::makeScratchPath( "incoming.xml" );
     const AbsolutePath       newBytes   = sw::test::makeScratchPath( "incoming.ogg" );
     const AssetGUID          original   = AssetGUID::create();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( prefabAbs, AssetDatabaseTestUtil::makeHeaderText( original ) ) ); // 베낀 글 — 원본의 머리를 든다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( soundAbs, "ogg" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( prefabAbs, AssetDatabaseTestUtil::makeHeaderText( original ) ).has_value() ); // 베낀 글 — 원본의 머리를 든다
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( soundAbs, "ogg" ).has_value() );
 
     // 복사본은 새 에셋이다 — 머리는 새 GUID, 원본에는 새 .meta
     SW_REQUIRE_TRUE( rules.assignNewIdentity( prefabAbs, "a/copy.prefab.xml" ) );
     SW_REQUIRE_TRUE( rules.assignNewIdentity( soundAbs, "a/copy.ogg" ) );
     string prefabText;
     string metaText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ) );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaText ).has_value() );
     const AssetGUIDHeader copied = AssetGUIDHeader::read( prefabText );
     SW_REQUIRE_TRUE( copied._state == AssetGUIDHeaderState::Found );
     SW_EXPECT_TRUE( *copied._guid != original );
@@ -273,18 +274,18 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
     SW_REQUIRE_TRUE( soundGUID.has_value() );
 
     // 내용 바꾸기는 GUID 를 지킨다 — 새 글에 머리가 없어도, 원본은 .meta 를 건드리지 않는다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newTextAbs, "<Prefab formatVersion=\"0\" name=\"New\"/>\n" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newBytes, "new ogg" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newTextAbs, "<Prefab formatVersion=\"0\" name=\"New\"/>\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newBytes, "new ogg" ).has_value() );
     SW_REQUIRE_TRUE( rules.replaceContentKeepingIdentity( prefabAbs, "a/copy.prefab.xml", newTextAbs ) );
     SW_REQUIRE_TRUE( rules.replaceContentKeepingIdentity( soundAbs, "a/copy.ogg", newBytes ) );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ).has_value() );
     SW_EXPECT_TRUE( *AssetGUIDHeader::read( prefabText )._guid == *copied._guid );
     SW_EXPECT_TRUE( StringUtil::contains( prefabText, "name=\"New\"" ) );
     string soundText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( soundAbs, soundText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( soundAbs, soundText ).has_value() );
     SW_EXPECT_EQUAL( string( "new ogg" ), soundText );
     string metaAfter;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaAfter ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaAfter ).has_value() );
     SW_EXPECT_EQUAL( metaText, metaAfter );
 }
 
@@ -420,8 +421,8 @@ SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
     const int64              stable     = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
     const auto               write      = []( const AbsolutePath& path, const AssetGUID& guid, int64 ticks )
     {
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, AssetDatabaseTestUtil::makeHeaderText( guid ) ) );
-        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, ticks ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, AssetDatabaseTestUtil::makeHeaderText( guid ) ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, ticks ).has_value() );
     };
     const auto scan = [&rules, &root, &cachePath]()
     {
@@ -438,7 +439,7 @@ SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
     SW_EXPECT_EQUAL( size_t{ 2 }, scan().getCount() );
 
     write( prefabPath, second, stable ); // 크기 · 시각이 같다 — 열지 않았으니 앞 정체성이 보인다
-    SW_REQUIRE_TRUE( FileUtil::removeFile( gonePath ) );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( gonePath ).has_value() );
     const AssetDatabase cached = scan();
     SW_EXPECT_EQUAL( size_t{ 1 }, cached.getCount() );
     SW_EXPECT_TRUE( cached.findPath( first ).has_value() );
@@ -472,9 +473,9 @@ SW_TEST_CASE( AssetScanCacheTest, KeepsStableRowsOfItsOwnVersion )
     SW_EXPECT_TRUE( otherVersion.find( "a.xml", stable ) == nullptr );
 
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
     bytes.back() ^= uint8{ 0xFF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
     SW_EXPECT_FALSE( sameVersion.load( path ).has_value() );
     SW_EXPECT_TRUE( sameVersion.find( "a.xml", stable ) == nullptr );
 }

@@ -139,7 +139,7 @@ namespace sw
     {
         vector<uint8> bytes;
         makeBytes( bytes );
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() );
+        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 
     expected<void> LightProbeGrid::loadFromAsset( const AssetID& assetID )

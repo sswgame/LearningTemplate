@@ -74,7 +74,7 @@ namespace sw
                     // 원본이면 그 `.meta` 의 산출물 표 줄도 — 사본 `.meta` 를 다시 쓰는 표에 든다(산출물 사본은 디스크에서 이 줄을 읽는다).
                     string    metaText;
                     AssetMeta meta;
-                    if ( rules.classify( sourceID ) == AssetIdentityKind::Source && FileUtil::readTextFile( AssetMeta::makePath( sourceFile ), metaText ) &&
+                    if ( rules.classify( sourceID ) == AssetIdentityKind::Source && FileUtil::readTextFile( AssetMeta::makePath( sourceFile ), metaText ).has_value() &&
                          meta.parseXML( metaText, AssetMeta::makePath( sourceID ) ).has_value() )
                     {
                         for ( const AssetImportOutput& output : meta._listOutput )
@@ -144,7 +144,7 @@ namespace sw
     bool AutomationScratchWorkspace::discard( const AutomationScratchFolder& folder )
     {
         const AbsolutePath scratchDir = AutomationScratchWorkspaceInternal::makeScratchPath( folder );
-        return scratchDir.empty() == false && FileUtil::removeDirectory( scratchDir ); // 못 지우면 FileUtil 이 경로와 이유를 남긴다
+        return scratchDir.empty() == false && FileUtil::removeDirectory( scratchDir ).has_value(); // 못 지우면 FileUtil 이 경로와 이유를 남긴다
     }
 
     expected<void> AutomationScratchWorkspace::prepare( const AutomationScratchFolder& folder )
@@ -161,7 +161,7 @@ namespace sw
         if ( scratchDir.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch as> does not resolve to a disk folder", folder._scratchID } );
         // 지난 실행(중단된 것 포함)이 남긴 사본을 통째로 지운다 — 잔여 파일이 다음 실행의 이름을 바꾸지 않게 한다.
-        if ( FileUtil::removeDirectory( scratchDir ) == false || FileUtil::ensureDirectoryExists( scratchDir ) == false )
+        if ( FileUtil::removeDirectory( scratchDir ).has_value() == false || FileUtil::ensureDirectoryExists( scratchDir ).has_value() == false )
         {
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not reset the scratch folder", scratchDir.str() } );
         }
@@ -185,7 +185,7 @@ namespace sw
             }
             const AbsolutePath targetFile = scratchDir.join( relative );
             vector<uint8>      bytes;
-            if ( FileUtil::readFile( sourceFile, bytes ) == false )
+            if ( FileUtil::readFile( sourceFile, bytes ).has_value() == false )
             {
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a scratch source file", sourceFile.str() } );
             }
@@ -193,7 +193,7 @@ namespace sw
             const bool bBinary = std::find( bytes.begin(), bytes.end(), uint8{ 0 } ) != bytes.end();
             if ( bBinary )
             {
-                if ( FileUtil::writeFile( targetFile, bytes.data(), bytes.size() ) == false )
+                if ( FileUtil::writeFile( targetFile, bytes.data(), bytes.size() ).has_value() == false )
                 {
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
                 }
@@ -202,7 +202,7 @@ namespace sw
             const string_view sourceText( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             // 픽스처가 시나리오의 별칭(`as=` — `scratch/tilesetedit/…`)으로 서로를 가리키면 그 id 는 사본 id 그대로라 바꿀 것이 없다(tilesetedit · uiaudit).
             const string text = rebaseIdentities( AutomationScratch::rebaseText( sourceText, folder._sourceID, folder._scratchID ), mapGUID );
-            if ( FileUtil::writeTextFile( targetFile, text ) == false )
+            if ( FileUtil::writeTextFile( targetFile, text ).has_value() == false )
             {
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
             }
