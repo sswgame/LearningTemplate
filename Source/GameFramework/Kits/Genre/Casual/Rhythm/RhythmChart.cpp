@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
@@ -62,17 +63,19 @@ namespace sw
              */
             [[nodiscard]] static bool readNote( const XMLNode& node, string_view sourceName, int32 laneCount, vector<RhythmNote>& outListNote )
             {
+                // 노트 하나의 판정은 문맥에 적고 바로 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
+                ValidationContext context( sourceName );
                 RhythmNoteDef     noteDef;
                 optional<float32> endBeat;
                 const bool        bProperties = XMLFields::readProperties( node, noteDef, sourceName, { "endBeat" } );
-                const bool        bEnd        = node.readOptionalAttribute( "endBeat", endBeat );
+                const bool        bEnd        = node.readOptionalAttribute( "endBeat", endBeat, context );
                 const bool        bLane       = noteDef._lane < laneCount;
                 const bool        bOrder      = endBeat.has_value() == false || *endBeat >= noteDef._beat;
                 if ( bLane == false )
-                    SW_LOG_ERROR_ID( "RhythmChart.InvalidNote", "%#: note at beat %# is on lane %# outside 0..%#", sourceName, noteDef._beat, noteDef._lane, laneCount - 1 );
+                    context.addError( "RhythmChart.InvalidNote", "note at beat %# is on lane %# outside 0..%#", noteDef._beat, noteDef._lane, laneCount - 1 );
                 if ( bOrder == false )
-                    SW_LOG_ERROR_ID( "RhythmChart.InvalidNote", "%#: note at beat %# ends at %# before it starts", sourceName, noteDef._beat, *endBeat );
-                const bool bNote = bProperties && bEnd && bLane && bOrder;
+                    context.addError( "RhythmChart.InvalidNote", "note at beat %# ends at %# before it starts", noteDef._beat, *endBeat );
+                const bool bNote = context.report() && bProperties && bEnd && bLane && bOrder;
                 if ( bNote == false )
                     return false;
                 RhythmNote note;
@@ -225,13 +228,15 @@ namespace sw
         }
         makeTimingPoints( listBpmChange, listStop );
         // 스크롤 기준 BPM 은 적지 않으면 0 박의 BPM 이다(곡의 첫 빠르기를 기준으로 흐른다).
+        ValidationContext context( sourceName );
         optional<float32> baseBpm;
-        const bool        bBaseBpm = root.readOptionalAttribute( "baseBpm", baseBpm ) && ( baseBpm.has_value() == false || *baseBpm >= 1.0f );
+        const bool        bBaseBpm = root.readOptionalAttribute( "baseBpm", baseBpm, context ) && ( baseBpm.has_value() == false || *baseBpm >= 1.0f );
         if ( bBaseBpm == false )
         {
-            SW_LOG_ERROR_ID( "RhythmChart.InvalidBaseBpm", "%#: <Chart baseBpm=\"%#\"> needs a number of 1 or more", sourceName, root.getAttributeText( "baseBpm" ) );
+            context.addError( "RhythmChart.InvalidBaseBpm", "<Chart baseBpm=\"%#\"> needs a number of 1 or more", root.getAttributeText( "baseBpm" ) );
             bValid = false;
         }
+        (void)context.report(); // 아래 노트 겹침 검사는 아직 출처 이름으로 바로 로그한다 — 기준 BPM 판정을 그 앞에서 낸다
         _baseBpm = baseBpm.has_value() ? *baseBpm : findBpmAt( 0.0f );
         VectorUtil::stableSort( _listMeasureChange, &RhythmChartInternal::isMeasureChangeBefore );
 
