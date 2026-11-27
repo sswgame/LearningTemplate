@@ -1555,12 +1555,9 @@ namespace sw
     void D3D12RHIDevice::openNextFrameSegment()
     {
         ID3D12GraphicsCommandList* pNextSegment = beginNextFrameSegment();
-        _pActiveFrameList                       = pNextSegment;
-        if ( pNextSegment == nullptr )
-        {
-            _frameStreamState._bRecording = SW_FALSE;
-            return;
-        }
+        // 못 열면 멈춘다 — 프레임 스트림 컨텍스트가 닫은 앞 세그먼트를 계속 가리켜 다음 기록이 그 리스트를 Reset 하거나 닫힌 리스트에 쓰고, 백버퍼를 PRESENT 로 옮기지 못한다.
+        requireFrameSegment( pNextSegment != nullptr, "D3D12" );
+        _pActiveFrameList = pNextSegment;
 
         // 새 리스트라 바인딩 캐시가 무효다. 뷰포트/시저도 다시 깔아준다.
         _frameStreamState.resetForRecording();

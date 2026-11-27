@@ -2740,8 +2740,8 @@ namespace sw
             allocInfo.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
             allocInfo.commandBufferCount = 1;
             VkCommandBuffer created{ VK_NULL_HANDLE };
-            if ( vkAllocateCommandBuffers( _device, &allocInfo, &created ) != VK_SUCCESS )
-                return VK_NULL_HANDLE;
+            // 프레임 도중이라 버릴 수 없다(`IRHIDevice::requireFrameSegment`) — 슬롯 디스크립터 풀과 같이 멈춘다.
+            requireVk( vkAllocateCommandBuffers( _device, &allocInfo, &created ), "frame segment: vkAllocateCommandBuffers" );
             listSegment.push_back( created );
         }
 
@@ -3182,12 +3182,7 @@ namespace sw
     {
         // 이어서 기록할 새 세그먼트를 연다. 새 버퍼이므로 바인딩 캐시는 무효다.
         VkCommandBuffer nextSegment = beginNextFrameSegment();
-        if ( nextSegment == VK_NULL_HANDLE )
-        {
-            _activeFrameBuffer = VK_NULL_HANDLE;
-            _bFrameStarted     = SW_FALSE;
-            return;
-        }
+        requireFrameSegment( nextSegment != VK_NULL_HANDLE, "Vulkan" );
         _activeFrameBuffer = nextSegment;
         _recordingState    = VulkanRecordingState{};
         _frameStreamContext->beginRecording();

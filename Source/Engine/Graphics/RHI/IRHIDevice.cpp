@@ -285,6 +285,12 @@ namespace sw
         _pContractValidator->assertTextureReadbackOrder( texture, pWhat );
     }
 
+    void IRHIDevice::requireFrameSegment( bool bOpened, const utf8* pBackend )
+    {
+        if ( bOpened == false )
+            reportFatalError( "%#: could not open the next frame segment (out of memory or device lost) - a frame is never dropped halfway", pBackend );
+    }
+
     void IRHIDevice::requireUploadOutsidePass( const utf8* pWhat )
     {
         if ( std::this_thread::get_id() != _renderThreadID.load( std::memory_order_relaxed ) )

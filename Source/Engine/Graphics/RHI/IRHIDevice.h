@@ -816,6 +816,13 @@ namespace sw
          */
         void markInitPhase( const utf8* pPhaseName ) { _initPhaseTimings.mark( pPhaseName ); }
 
+        /**
+         * @brief 프레임 도중 새 세그먼트(`executeCommandList` · 즉시 제출 뒤 이어 기록할 리스트)를 열었는지 봅니다. 못 열었으면 @p pBackend 이름으로 치명 오류로 멈춘다.
+         * @details 프레임을 반쯤 버리는 길은 두지 않는다. 버리면 이미 꺼낸 acquire 대기를 아무도 기다리지 않고(Vulkan), 닫은 리스트에 이어 기록하거나 백버퍼를 PRESENT 로 옮기지 못하며(DX12),
+         *          버린 세그먼트가 바꾼 상태 추적도 되돌릴 수 없다. Vulkan · DX12 가 같은 규칙으로 이 함수를 부른다.
+         */
+        static void requireFrameSegment( bool bOpened, const utf8* pBackend );
+
     private:
         friend class IRHIResourceFactory;  ///< 자원 표 감시(`requireRegistryMutableNow`)는 팩토리의 공통 입구만 부른다 — 백엔드는 따로 감시하지 않는다
         friend struct RHIDeviceTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
