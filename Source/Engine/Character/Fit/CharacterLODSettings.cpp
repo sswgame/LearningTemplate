@@ -14,6 +14,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -71,8 +72,10 @@ namespace sw
 
     bool CharacterLODSettings::parseRoot( const XMLNode& root, string_view sourceLabel )
     {
-        if ( XMLReadUtil::hasOnlyKnownNames( root, {}, { "Level" }, sourceLabel ) == false )
-            return false;
+        // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
+        ValidationContext context( sourceLabel );
+        if ( XMLReadUtil::hasOnlyKnownNames( root, {}, { "Level" }, context ) == false )
+            return context.report();
         float32 previousRatio  = 1.0f;
         float32 previousScreen = 1.0f;
         for ( XMLNode level = root.findChild( "Level" ); level.isValid(); level = level.findNextSibling( "Level" ) )
@@ -84,9 +87,8 @@ namespace sw
             const bool bValid = 0.0f < rule._triangleRatio && rule._triangleRatio < previousRatio && 0.0f < rule._screenSize && rule._screenSize < previousScreen;
             if ( bValid == false )
             {
-                SW_LOG_ERROR_ID( "CharacterMeshLOD.SettingsLevelInvalid", "Character LOD settings '%#': level %# needs triangle_ratio and screen_size in (0, previous level)", sourceLabel,
-                                 static_cast<uint32>( _listLevel.size() ) + 1u );
-                return false;
+                context.addError( "CharacterMeshLOD.SettingsLevelInvalid", "level %# needs triangle_ratio and screen_size in (0, previous level)", static_cast<uint32>( _listLevel.size() ) + 1u );
+                return context.report();
             }
             _listLevel.push_back( rule );
             previousRatio  = rule._triangleRatio;
