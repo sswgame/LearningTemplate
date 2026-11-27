@@ -114,7 +114,7 @@ namespace sw
     const RenderGraphPassDesc* RenderPipelineAsset::findTonemapPass() const
     {
         return findSinglePass( _desc._listPass, []( const RenderGraphPassDesc& pass )
-        { return passAppliesTonemap( pass ); }, "tonemapping pass" );
+        { return pass.usesTonemap(); }, "tonemapping pass" );
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findTemporalJitterPass() const
@@ -217,7 +217,7 @@ namespace sw
                 for ( uint32 attachmentIndex = 0; attachmentIndex < desc._listAttachment.size(); ++attachmentIndex )
                 {
                     const RenderPassAttachment& attachment = desc._listAttachment[attachmentIndex];
-                    if ( RHIFormatUtil::isRenderable( attachment._format ) == false )
+                    if ( RHIFormatInfo::isRenderable( attachment._format ) == false )
                     {
                         // 이름은 맞지만 첨부가 될 수 없는 포맷(Unknown · 블록 압축 · R32G32B32_FLOAT) — 트랜지언트를 만들 때 백엔드가 실패한다.
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentFormatCannotRender", "[%#] attachment '%#': format '%#' cannot be a render target", sourcePath, attachment._name, getEnumName( attachment._format ) );
@@ -665,11 +665,11 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                    if ( passAppliesTonemap( pass ) )
+                    if ( pass.usesTonemap() )
                     {
                         for ( size_t earlierIndex = 0; earlierIndex < passIndex; ++earlierIndex )
                         {
-                            if ( passAppliesTonemap( desc._listPass[earlierIndex] ) == false )
+                            if ( desc._listPass[earlierIndex].usesTonemap() == false )
                                 continue;
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTonemapsTwice", "[%#] pass '%#' tonemaps, and so does pass '%#' - one pass applies the tonemap (auto exposure reads it)", sourcePath, pass._name,
                                              desc._listPass[earlierIndex]._name );

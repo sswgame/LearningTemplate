@@ -90,7 +90,7 @@ namespace sw
         /** @brief VSync 요청값만 바꿉니다. 다음 `create` 가 present 모드를 다시 고릅니다. */
         void setRequestedVSync( bool bVSync ) { _bRequestedVSync = bVSync; }
         /**
-         * @brief 색 공간 요청값을 바꿉니다. 다음 `create` 가 그 색 공간의 표면 포맷(`getSwapChainFormat` 의 포맷과 짝)을 고른다.
+         * @brief 색 공간 요청값을 바꿉니다. 다음 `create` 가 그 색 공간의 표면 포맷(`RHISwapChainDesc::getFormatFor` 의 포맷과 짝)을 고른다.
          * @param bColorSpaceExtension 인스턴스에 `VK_EXT_swapchain_colorspace` 를 켰는가 — 끈 인스턴스는 HDR 색 공간을 쓸 수 없어 SDR 만 받는다.
          */
         void setRequestedColorSpace( RHIColorSpace colorSpace, bool bColorSpaceExtension )

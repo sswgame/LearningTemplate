@@ -32,6 +32,14 @@ namespace sw
         static constexpr uint32 kMaxCount = 4;
 
         float32 _arrValue[kMaxCount]{};
+
+        /**
+         * @brief 앞쪽 `kComponentCount` 개 성분이 모두 `T` 의 범위 안(경계 포함)인지입니다. NaN 과 무한대는 범위 밖입니다.
+         * @details 읽는 쪽(글 · 인자 변환)이 `fromFloats` 에 넘기기 전에 부릅니다. `fromFloats` 는 범위 밖을 자르거나(`unorm`) 무한대로 보내므로(`half`),
+         *          그대로 두면 "5" 를 받은 `unorm8` 이 말없이 1 이 됩니다. 몸통은 성분 규칙(`PackedValueTraits`) 뒤에 둔다.
+         */
+        template <typename T>
+        [[nodiscard]] constexpr bool isInRange() const noexcept;
     };
 } // namespace sw
 
@@ -321,7 +329,7 @@ namespace sw
 
     /**
      * @brief 정수 좌표 `int2` 의 성분은 정수 둘입니다(언리얼 `FIntPoint` 의 X · Y). 범위는 float32 가 정수를 정확히 나타내는 ±(2^24 - 1) 라 왕복이 비트까지 같고,
-     *        `kIntegerComponents` 가 소수 성분(`2.5`)을 범위 밖처럼 거절하게 한다(`isPackedFloatsInRange`) — 말없이 반올림하지 않는다.
+     *        `kIntegerComponents` 가 소수 성분(`2.5`)을 범위 밖처럼 거절하게 한다(`PackedFloats::isInRange`) — 말없이 반올림하지 않는다.
      */
     template <>
     struct PackedValueTraits<int2>
@@ -360,18 +368,13 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @brief 앞쪽 `kComponentCount` 개 성분이 모두 `T` 의 범위 안(경계 포함)인지입니다. NaN 과 무한대는 범위 밖입니다.
-     * @details 읽는 쪽(글 · 인자 변환)이 `fromFloats` 에 넘기기 전에 부릅니다 — `fromFloats` 는 범위 밖을 자르거나(`unorm`) 무한대로 보내므로(`half`),
-     *          그대로 두면 "5" 를 받은 `unorm8` 이 말없이 1 이 됩니다.
-     */
     template <typename T>
-    [[nodiscard]] constexpr bool isPackedFloatsInRange( const PackedFloats& floats ) noexcept
+    constexpr bool PackedFloats::isInRange() const noexcept
     {
         using Traits = PackedValueTraits<T>;
         for ( uint32 index = 0; index < Traits::kComponentCount; ++index )
         {
-            const float32 value = floats._arrValue[index];
+            const float32 value = _arrValue[index];
             if ( ( Traits::kRangeMin <= value && value <= Traits::kRangeMax ) == false )
                 return false;
             if constexpr ( HasIntegerPackedComponents<T>::value )

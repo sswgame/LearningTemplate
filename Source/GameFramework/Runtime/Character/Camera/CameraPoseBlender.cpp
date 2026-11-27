@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    CameraPose blendPoses( const CameraPose& from, const CameraPose& to, float32 weight )
+    CameraPose CameraPose::blend( const CameraPose& from, const CameraPose& to, float32 weight )
     {
         CameraPose pose;
         pose._position      = float3::lerp( from._position, to._position, weight );
@@ -89,7 +89,7 @@ namespace sw
             _elapsed += MathUtil::max( 0.0f, deltaTime );
             const float32 normalizedTime = _blend._duration > 0.0f ? MathUtil::saturate( _elapsed / _blend._duration ) : 1.0f;
             _weight                      = _blend.evaluateWeight( normalizedTime );
-            _outputPose                  = blendPoses( _fromPose, incoming, _weight );
+            _outputPose                  = CameraPose::blend( _fromPose, incoming, _weight );
             if ( normalizedTime >= 1.0f )
             {
                 _bBlending  = SW_FALSE;

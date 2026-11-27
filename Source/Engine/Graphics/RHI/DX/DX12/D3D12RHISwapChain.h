@@ -66,7 +66,7 @@ namespace sw
         bool resize( uint32 width, uint32 height );
 
         /**
-         * @brief 색 공간을 바꿉니다 — 그 색 공간의 포맷(`getSwapChainFormat`)으로 `ResizeBuffers` 한 뒤 `SetColorSpace1` · `SetHDRMetaData` 를 알린다.
+         * @brief 색 공간을 바꿉니다 — 그 색 공간의 포맷(`RHISwapChainDesc::getFormatFor`)으로 `ResizeBuffers` 한 뒤 `SetColorSpace1` · `SetHDRMetaData` 를 알린다.
          * @warning `resize` 와 같다 — GPU 가 이전 프레임을 다 썼고 백버퍼가 놓여 있어야 합니다.
          * @return 실패하면 false 이고 백버퍼가 비워진 채로 남습니다(부르는 쪽이 다시 만든다). 색 공간은 성공했을 때만 바뀐다.
          */
@@ -122,8 +122,8 @@ namespace sw
             return _backBufferIndex < _listBackBuffer.size();
         }
         uint32 getBufferCount() const { return _bufferCount; }
-        /** @brief 백버퍼 포맷입니다 — 색 공간에서 정한다(`getSwapChainFormat`). DXGI 는 요청 포맷을 그대로 만듭니다(Vulkan 처럼 협상하지 않습니다). */
-        RHIFormat getFormat() const { return getSwapChainFormat( _colorSpace, _sdrFormat ); }
+        /** @brief 백버퍼 포맷입니다 — 색 공간에서 정한다(`RHISwapChainDesc::getFormatFor`). DXGI 는 요청 포맷을 그대로 만듭니다(Vulkan 처럼 협상하지 않습니다). */
+        RHIFormat getFormat() const { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrFormat ); }
         /** @brief SDR 일 때의 백버퍼 포맷입니다(다른 창은 늘 이 포맷의 SDR 로 만든다). */
         RHIFormat getSDRFormat() const { return _sdrFormat; }
         /** @brief 지금 화면에 내는 색 공간입니다. */

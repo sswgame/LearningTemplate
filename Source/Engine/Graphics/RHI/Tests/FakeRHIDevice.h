@@ -206,7 +206,7 @@ namespace sw::test
         const utf8*          getBackendName() const override { return "Fake"; }
         IRHIResourceFactory* getResourceFactory() override { return _pResourceFactory; }
         bool                 supportsInstancedSceneDraw() const override { return false; }
-        RHIFormat            getBackBufferFormat() const override { return getSwapChainFormat( _colorSpace, _sdrBackBufferFormatForTest ); }
+        RHIFormat            getBackBufferFormat() const override { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrBackBufferFormatForTest ); }
         RHIColorSpace        getBackBufferColorSpace() const override { return _colorSpace; }
         [[nodiscard]] bool   setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& ) override
         {

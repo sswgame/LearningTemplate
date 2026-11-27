@@ -156,7 +156,7 @@ namespace sw
          */
         const RenderGraphPassDesc* findUniquePassByDepthRole( RenderPassKind type, uint8 depthRole ) const;
         /**
-         * @brief 톤맵하는 뷰 패스(`passAppliesTonemap` — Tonemap 또는 후처리 체인 Present) 하나입니다. 없으면 nullptr 이다. 둘이면 로드 오류(`PassTonemapsTwice`)이고 여기서도 nullptr 이다.
+         * @brief 톤맵하는 뷰 패스(`RenderGraphPassDesc::usesTonemap` — Tonemap 또는 후처리 체인 Present) 하나입니다. 없으면 nullptr 이다. 둘이면 로드 오류(`PassTonemapsTwice`)이고 여기서도 nullptr 이다.
          * @details 자동 노출 기록을 읽고 쓰는 패스 · 업스케일 자리가 이 답 하나를 본다.
          */
         const RenderGraphPassDesc* findTonemapPass() const;

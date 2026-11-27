@@ -246,7 +246,7 @@ namespace sw
         const CameraPose& blended = _blender.step( deltaTime, incoming, pLiveFrom );
         _impulseListener.step( deltaTime );
         const float32    shakeScale = CameraUserSettings::makeFromGlobalVariables()._shakeScale;
-        const CameraPose output     = _impulseListener.isActive() ? applyCameraShake( blended, _impulseListener.computeOffset( blended._position ) * shakeScale ) : blended;
+        const CameraPose output     = _impulseListener.isActive() ? CameraPose::applyShake( blended, _impulseListener.computeOffset( blended._position ) * shakeScale ) : blended;
         CameraPose::applyToCamera( *pCamera, output );
         // 블렌드 없는 전환, 또는 타깃 카메라 자신의 컷(디렉터의 컷 전환)은 이 카메라의 화면도 끊는다.
         const bool bTargetCut = pTargetCamera != nullptr && pTargetCamera->consumeCut( CameraCutReader::Follow ); // 타깃 카메라가 자기 뷰로도 그려지면 렌더 쪽 표시는 그대로 남는다

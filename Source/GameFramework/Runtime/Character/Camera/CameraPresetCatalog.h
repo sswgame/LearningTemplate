@@ -326,6 +326,9 @@ namespace sw
         float32 _frequency{ 0.5f };
         PROPERTY( Tooltip = "Noise seed; the same seed gives the same shake" )
         uint32 _seed{ 0 };
+
+        /** @brief 시간 @p time(초)에서 평가해 오프셋을 냅니다. 채널(위치 셋, 회전 셋)마다 다른 시드 스트림의 1D 펄린(`ValueNoise::samplePerlin1D`)을 씁니다. 몸통은 `CameraShakeOffset.cpp` 다. */
+        [[nodiscard]] CameraShakeOffset computeOffset( float32 time ) const;
     };
 } // namespace sw
 
@@ -492,7 +495,7 @@ namespace sw
     /**
      * @brief 카메라가 따라가는 대상과 그 카메라가 그리는 화면의 비율입니다.
      * @details 월드 초점, 대상이 보는 요와 피치(라디안, 피치는 +가 아래), 대상 그룹의 반지름을 담는다.
-     *          여러 대상을 담을 때는 `makeGroupCameraTarget` 이 초점을 그룹의 가운데로, 반지름을 그룹을 감싸는 구의 반지름으로 채운다.
+     *          여러 대상을 담을 때는 `makeGroup` 이 초점을 그룹의 가운데로, 반지름을 그룹을 감싸는 구의 반지름으로 채운다.
      *          화면 비율은 프레이밍의 가로 위치와 존을 각으로 바꿀 때 쓴다. 디렉터가 카메라의 출력(렌더 텍스처, 창, 화면 사각형)에서 채운다.
      */
     struct CameraTarget
@@ -506,13 +509,11 @@ namespace sw
         float32     _groupRadius{ 0.0f };                ///< 0 이면 대상 하나
         float32     _aspectRatio{ kDefaultAspectRatio }; ///< 카메라 화면의 가로/세로
         WorldOrigin _worldOrigin{};                      ///< 프리셋이 적은 월드 자리(고정 자리 · 보는 점 · 경계 · 레일 — 절대)를 지금 씬 자리로 옮긴다
+
+        /** @brief 점 여럿을 담는 대상을 만듭니다. 초점은 점들을 감싸는 상자의 가운데이고, 반지름은 그 가운데에서 가장 먼 점까지입니다. 점이 없으면 기본값입니다. 몸통은 `CameraModeState.cpp` 다. */
+        [[nodiscard]] SW_GF_API static CameraTarget makeGroup( const float3* pPoint, uint32 pointCount );
     };
 
-    /**
-     * @brief @p current 를 @p target 쪽으로 @p deltaTime 만큼 지수 감쇠합니다.
-     * @details 곡선은 1 - e^(-dt/시간 상수)이라서 프레임 수와 상관없이 같다. 위치와 회전만 감쇠하고 렌즈는 @p target 의 것을 쓴다.
-     */
-    SW_GF_API CameraPose dampPose( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime );
     /** @brief 지수 감쇠의 이번 스텝 비율(1 - e^(-dt/τ))입니다. 시간 상수가 0 이하면 1(바로 따라붙음)이고, 시간이 0 이하면 0 입니다. */
     SW_GF_API float32 computeDampingAlpha( float32 timeConstant, float32 deltaTime );
 } // namespace sw

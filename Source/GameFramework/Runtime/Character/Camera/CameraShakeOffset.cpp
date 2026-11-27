@@ -27,9 +27,10 @@ namespace sw
 
 namespace sw
 {
-    CameraShakeOffset computeCameraNoise( const CameraNoiseDef& noise, float32 time )
+    CameraShakeOffset CameraNoiseDef::computeOffset( float32 time ) const
     {
-        CameraShakeOffset offset{};
+        const CameraNoiseDef& noise = *this;
+        CameraShakeOffset     offset{};
         if ( noise._frequency <= 0.0f )
             return offset;
         const float32 position = time * noise._frequency;
@@ -46,7 +47,7 @@ namespace sw
         return offset;
     }
 
-    CameraPose applyCameraShake( const CameraPose& pose, const CameraShakeOffset& offset )
+    CameraPose CameraPose::applyShake( const CameraPose& pose, const CameraShakeOffset& offset )
     {
         CameraPose   shaken  = pose;
         const float3 right   = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, pose._rotation );

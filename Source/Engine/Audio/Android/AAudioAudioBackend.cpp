@@ -106,13 +106,13 @@ namespace sw
     {
         // AAudio 는 스트림을 열기 전에 장치를 따로 잡지 않는다. 스피커 배치를 알려 주지 않으므로 스테레오로 알린다(휴대 기기의 기본 출력).
         outDevice._channelCount = audio::kStereoChannelCount;
-        outDevice._channelMask  = audio::getChannelMask( AudioChannelLayout::Stereo );
+        outDevice._channelMask  = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Stereo );
         return true;
     }
 
     bool AAudioAudioBackend::startOutput( AudioChannelLayout layout )
     {
-        const uint32         channelCount = audio::getChannelCount( layout );
+        const uint32         channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
         AAudioStreamBuilder* pBuilder     = nullptr;
         aaudio_result_t      result       = AAudio_createStreamBuilder( &pBuilder );
         if ( result != AAUDIO_OK || pBuilder == nullptr )

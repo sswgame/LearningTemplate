@@ -30,7 +30,7 @@ namespace sw
         vector<RHIPipelineStateDesc> listDesc( kDeferredTileClassCount, lightingDesc );
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {
-            listDesc[tileClass]._listShaderDefine = selectDeferredTileLightingShader( *pLighting, tileClass, engineDefaultAssets )._listDefine;
+            listDesc[tileClass]._listShaderDefine = pLighting->selectDeferredTileShader( tileClass, engineDefaultAssets )._listDefine;
             listDesc[tileClass]._vertexEntryPoint = kDeferredTileVertexEntryPoint;
         }
         psoManager.warmGraphicsShaders( listDesc );

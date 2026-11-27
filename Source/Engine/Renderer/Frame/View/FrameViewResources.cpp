@@ -506,7 +506,7 @@ namespace sw
                 const bool   bSkyClouds = role == RenderPassInputRole::SkyClouds;
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
-                const bool bCompute = isUnorderedAccessAttachment( _pipeline.getGraphPass(), attachment._name, _pDevice->supportsNativeBindlessSampling() );
+                const bool bCompute = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getGraphPass(), attachment._name, _pDevice->supportsNativeBindlessSampling() );
                 const bool bLeased  = name != attachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
                 bool       bMade    = false;
                 if ( bShadowAtlas )

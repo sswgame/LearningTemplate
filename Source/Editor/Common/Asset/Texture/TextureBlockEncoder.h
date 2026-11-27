@@ -3,7 +3,7 @@
  * @brief RGBA8 밉 하나를 모바일 압축 형식(ASTC 4x4 · ETC2 RGBA8 · EAC R11 · RG11)으로 인코딩합니다. BC 는 DirectXTex 가 한다(`TextureImporter`).
  * @details ASTC 는 Arm astc-encoder(`-medium` 품질, 언리얼 · 유니티와 같은 인코더), ETC2 · EAC 는 etcpak 이 한다(둘 다 ThirdParty 오버레이 포트, 에디터 전용).
  *          두 라이브러리 모두 -march 없이 지어 빌드 기계와 상관없이 같은 블록을 낸다(astcenc 부동 소수 불변 · etcpak 스칼라 길) — 결과가 DDC 키로 쓰인다.
- *          행은 빈틈없이 이어져야 하고, 4 로 나누어떨어지지 않는 가장자리 블록은 마지막 화소를 되풀이해 채운다(`computeRHITextureMipLayout` 과 같은 블록 수).
+ *          행은 빈틈없이 이어져야 하고, 4 로 나누어떨어지지 않는 가장자리 블록은 마지막 화소를 되풀이해 채운다(`RHITextureMipSpan::computeLayout` 과 같은 블록 수).
  */
 #pragma once
 #include "Core/Container/vector.h"

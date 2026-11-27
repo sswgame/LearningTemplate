@@ -854,7 +854,7 @@ namespace sw
                              getEnumName( getBackBufferColorSpace() ) );
             return false;
         }
-        SW_LOG_INFO_ID( "RHI.BackBufferColorSpace", "Back buffer color space: %# (format %#)", getEnumName( getBackBufferColorSpace() ), RHIFormatUtil::getName( getBackBufferFormat() ) );
+        SW_LOG_INFO_ID( "RHI.BackBufferColorSpace", "Back buffer color space: %# (format %#)", getEnumName( getBackBufferColorSpace() ), RHIFormatInfo::getName( getBackBufferFormat() ) );
         return true;
     }
 

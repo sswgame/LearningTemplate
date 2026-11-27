@@ -66,7 +66,7 @@ namespace sw
          */
         void blendFromPose( const CameraPose& from, const BlendCurveDef& blend );
 
-        /** @brief 이번 프레임의 입력을 켠 프리셋의 모드 상태에 넣습니다(`applyCameraInput`). */
+        /** @brief 이번 프레임의 입력을 켠 프리셋의 모드 상태에 넣습니다(`CameraModeState::applyInput`). */
         void applyInput( const CameraModeInput& input, float32 deltaTime );
         /** @brief 암 충돌 질의를 정합니다. 수명은 부르는 쪽이 쥐며, nullptr 이면 쓸어 보지 않습니다. */
         void setCollisionProbe( const ICameraCollisionProbe* pProbe ) { _pProbe = pProbe; }

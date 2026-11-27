@@ -37,7 +37,7 @@ namespace sw
         desc.OutputWindow      = hWnd;
         desc.BufferDesc.Width  = width;
         desc.BufferDesc.Height = height;
-        desc.BufferDesc.Format = toDXGIFormat( source._sdrFormat ); // 주 창이 HDR 이어도 다른 창(에디터 도구 창)은 SDR 이다 — 그 창의 UI PSO 는 SDR 포맷 하나다
+        desc.BufferDesc.Format = DXGIFormatRow::toNative( source._sdrFormat ); // 주 창이 HDR 이어도 다른 창(에디터 도구 창)은 SDR 이다 — 그 창의 UI PSO 는 SDR 포맷 하나다
 
         // 디바이스를 만든 팩터리에 만든다 — 다른 팩터리의 스왑체인은 이 디바이스와 짝이 아니다.
         Microsoft::WRL::ComPtr<IDXGIDevice>    dxgiDevice;
@@ -78,8 +78,8 @@ namespace sw
         }
         _width                = width;
         _height               = height;
-        _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );                     // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
-        _colorSpace           = reapplyDXGIColorSpace( makeBuffers(), _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
+        _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );                // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
+        _colorSpace           = makeBuffers().reapplyColorSpace( _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
         return true;
     }
 
@@ -88,7 +88,7 @@ namespace sw
         if ( _swapChain == nullptr )
             return false;
         // 포맷만 바꿔 다시 만든다. 실패하면 옛 포맷 · 색 공간(못 하면 SDR)으로 되돌린 값이 온다 — 버퍼 포맷과 기록한 색 공간이 늘 짝이다.
-        const RHIColorSpace result   = changeDXGIColorSpace( makeBuffers(), _colorSpace, _displayMetadata, colorSpace, metadata );
+        const RHIColorSpace result   = makeBuffers().changeColorSpace( _colorSpace, _displayMetadata, colorSpace, metadata );
         const bool          bChanged = result == colorSpace;
         if ( bChanged )
             _displayMetadata = metadata;

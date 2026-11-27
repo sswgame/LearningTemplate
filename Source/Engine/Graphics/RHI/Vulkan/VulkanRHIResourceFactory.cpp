@@ -16,7 +16,7 @@
 #include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
-#include "Engine/Graphics/RHI/RHITextureMipLayout.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingPlacement.h"
 #include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
@@ -47,7 +47,7 @@ namespace sw
          */
         uint64 computeCopyOffsetAlignment( RHIFormat format )
         {
-            const uint32 blockBytes = RHIFormatUtil::getBlockInfo( format )._blockBytes;
+            const uint32 blockBytes = RHIFormatInfo::getBlockInfo( format )._blockBytes;
             return ( blockBytes != 0 && blockBytes % 4 == 0 ) ? blockBytes : 4;
         }
 

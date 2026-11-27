@@ -70,7 +70,7 @@ namespace sw
         scDesc.BufferCount      = _bufferCount;
         scDesc.Width            = _width;
         scDesc.Height           = _height;
-        scDesc.Format           = toDXGIFormat( desc.getFormat() );
+        scDesc.Format           = DXGIFormatRow::toNative( desc.getFormat() );
         scDesc.BufferUsage      = DXGI_USAGE_RENDER_TARGET_OUTPUT;
         scDesc.SwapEffect       = DXGI_SWAP_EFFECT_FLIP_DISCARD;
         scDesc.SampleDesc.Count = 1;
@@ -168,8 +168,8 @@ namespace sw
         }
         _width                = width;
         _height               = height;
-        _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );                     // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
-        _colorSpace           = reapplyDXGIColorSpace( makeBuffers(), _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
+        _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );                // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
+        _colorSpace           = makeBuffers().reapplyColorSpace( _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
         // 새 백버퍼는 PRESENT(COMMON) 상태로 생긴다 — 추적 상태도 그 값으로 맞춘다. present 하지 않고 끝난 프레임(무인 시나리오 · bPresent=false)의 RENDER_TARGET 을
         // 들고 가면 다음 프레임이 배리어 없이 Clear 해 디버그 레이어가 막았다(id 538).
         markPresented();
@@ -182,7 +182,7 @@ namespace sw
             return false;
         // 포맷은 색 공간에서 정한다 — 버퍼 수 · 크기 · 플래그는 그대로 두고 포맷만 바꿔 다시 만든다(언리얼 `FD3D12Viewport::Resize` 의 픽셀 포맷 바꿈과 같은 길).
         // 실패하면 옛 포맷 · 색 공간(못 하면 SDR)으로 되돌린 값이 온다 — 버퍼 포맷과 기록한 색 공간이 늘 짝이다.
-        const RHIColorSpace result = changeDXGIColorSpace( makeBuffers(), _colorSpace, _displayMetadata, colorSpace, metadata );
+        const RHIColorSpace result = makeBuffers().changeColorSpace( _colorSpace, _displayMetadata, colorSpace, metadata );
         markPresented();
         const bool bChanged = result == colorSpace;
         if ( bChanged )

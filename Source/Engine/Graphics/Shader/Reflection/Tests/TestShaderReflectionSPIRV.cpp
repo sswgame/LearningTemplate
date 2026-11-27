@@ -201,8 +201,8 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, CapabilitiesBecomeDeviceFeatures )
     module.add( spirv::kOpCapability, { spirv::kCapabilitySampledCubeArray } );
     module.add( spirv::kOpCapability, { spirv::kCapabilityStorageImageWriteWithoutFormat } );
     const RHIDeviceFeatureMask features = ShaderReflectionUtil::findSPIRVDeviceFeatures( module.toBytes() );
-    SW_EXPECT_EQUAL( makeDeviceFeatureBit( RHIDeviceFeature::ShaderGeometry ) | makeDeviceFeatureBit( RHIDeviceFeature::ShaderImageCubeArray ) |
-                         makeDeviceFeatureBit( RHIDeviceFeature::ShaderStorageImageWriteNoFormat ),
+    SW_EXPECT_EQUAL( RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderGeometry ) | RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderImageCubeArray ) |
+                         RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderStorageImageWriteNoFormat ),
                      features );
     SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, ShaderReflectionUtil::findSPIRVDeviceFeatures( vector<uint8>( 18, 0 ) ) );
 }
@@ -221,9 +221,9 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, Vulkan1xCapabilitiesBecomeDeviceFeature
     module.add( spirv::kOpCapability, { spirv::kCapabilitySampledImageArrayNonUniformIndexing } );
     module.add( spirv::kOpCapability, { spirv::kCapabilityInt64Atomics } );
     module.add( spirv::kOpCapability, { kCapabilityShaderNonUniform } );
-    const RHIDeviceFeatureMask expected = makeDeviceFeatureBit( RHIDeviceFeature::ShaderDrawParameters ) | makeDeviceFeatureBit( RHIDeviceFeature::ShaderFloat16 ) |
-                                          makeDeviceFeatureBit( RHIDeviceFeature::RuntimeDescriptorArray ) | makeDeviceFeatureBit( RHIDeviceFeature::SampledImageArrayNonUniformIndexing ) |
-                                          makeDeviceFeatureBit( RHIDeviceFeature::ShaderInt64Atomics );
+    const RHIDeviceFeatureMask expected = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderDrawParameters ) | RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderFloat16 ) |
+                                          RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::RuntimeDescriptorArray ) | RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::SampledImageArrayNonUniformIndexing ) |
+                                          RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderInt64Atomics );
     SW_EXPECT_EQUAL( expected, ShaderReflectionUtil::findSPIRVDeviceFeatures( module.toBytes() ) );
 }
 
@@ -235,8 +235,8 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, StorageWritesNeedStageStoreFeature )
 {
     constexpr uint32           kFragment             = spirv::kExecutionModelFragment;
     constexpr uint32           kStorageClassFunction = 7u;
-    const RHIDeviceFeatureMask fragmentStores        = makeDeviceFeatureBit( RHIDeviceFeature::FragmentStores );
-    const RHIDeviceFeatureMask vertexStores          = makeDeviceFeatureBit( RHIDeviceFeature::VertexPipelineStores );
+    const RHIDeviceFeatureMask fragmentStores        = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::FragmentStores );
+    const RHIDeviceFeatureMask vertexStores          = RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::VertexPipelineStores );
     SW_EXPECT_EQUAL( fragmentStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );
     SW_EXPECT_EQUAL( vertexStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( spirv::kExecutionModelVertex, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );
     SW_EXPECT_EQUAL( fragmentStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassUniform, true ).toBytes() ) );

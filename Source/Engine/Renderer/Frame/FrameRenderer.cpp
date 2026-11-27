@@ -1184,14 +1184,14 @@ namespace sw
         uint64 totalBytes = 0;
         for ( const auto& [name, attachment] : _state.getMainView()._transientPool.getAll() )
         {
-            totalBytes += static_cast<uint64>( attachment._width ) * attachment._height * RHIFormatUtil::getBytesPerPixel( attachment._format );
+            totalBytes += static_cast<uint64>( attachment._width ) * attachment._height * RHIFormatInfo::getBytesPerPixel( attachment._format );
         }
         const uint64 totalKilobytes = totalBytes / 1024u;
         SW_LOG_INFO_ID( "FrameRenderer.MainViewXKB", "[RenderTargets] main view %#x%#: %# KB in %# attachments", _state.getMainView()._transientPool.getWidth(), _state.getMainView()._transientPool.getHeight(),
                         totalKilobytes, _state.getMainView()._transientPool.getAll().size() );
         for ( const auto& [name, attachment] : _state.getMainView()._transientPool.getAll() )
         {
-            const uint64 kilobytes = static_cast<uint64>( attachment._width ) * attachment._height * RHIFormatUtil::getBytesPerPixel( attachment._format ) / 1024u;
+            const uint64 kilobytes = static_cast<uint64>( attachment._width ) * attachment._height * RHIFormatInfo::getBytesPerPixel( attachment._format ) / 1024u;
             SW_LOG_INFO_ID( "FrameRenderer.XKB", "[RenderTargets]   %#  %#x%#  %# KB", name.c_str(), attachment._width, attachment._height, kilobytes );
         }
 #endif

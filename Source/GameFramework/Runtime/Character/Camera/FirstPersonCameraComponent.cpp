@@ -139,9 +139,9 @@ namespace sw
             target._yaw                       = _look.getYaw();
             target._pitch                     = -_look.getPitch();
             const CameraUserSettings settings = CameraUserSettings::makeFromGlobalVariables();
-            CameraPose               pose     = settings.applyFieldOfView( def._view._mode, evaluatePreset( def, target ) );
+            CameraPose               pose     = settings.applyFieldOfView( def._view._mode, CameraModeState::evaluatePreset( def, target ) );
             if ( settings._bHeadBob )
-                pose = applyCameraShake( pose, computeCameraHeadBob( _headBob, _eyePosition, _pendingDeltaTime, _modeState ) );
+                pose = CameraPose::applyShake( pose, CameraModeState::computeHeadBob( _headBob, _eyePosition, _pendingDeltaTime, _modeState ) );
             _pendingDeltaTime = 0.0f;
             CameraPose::applyToCameraLocal( *pCamera, pose );
         }

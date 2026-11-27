@@ -14,7 +14,7 @@ namespace sw
         const RHIDeviceFeatureMask missing = required & ~enabled;
         for ( const RHIDeviceFeatureRule& rule : kRules )
         {
-            if ( ( missing & makeDeviceFeatureBit( rule._feature ) ) != 0 )
+            if ( ( missing & RHIDeviceFeatureTable::makeBit( rule._feature ) ) != 0 )
                 SW_LOG_ERROR_ID( "RHI.PipelineFeatureMissing", "%#: the shaders of '%#' need the device feature %#, which this device did not enable - the PSO is not created", pCaller, pWhat, rule._pName );
         }
         return missing == 0;

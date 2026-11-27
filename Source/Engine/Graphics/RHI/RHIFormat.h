@@ -59,7 +59,7 @@ namespace sw
 
     /**
      * @enum RHIColorSpace
-     * @brief 스왑체인이 화면에 내는 색 공간입니다. 백버퍼 포맷은 이 값에서 정한다(`getSwapChainFormat` — 둘을 따로 받지 않아 맞지 않는 짝을 만들 수 없다).
+     * @brief 스왑체인이 화면에 내는 색 공간입니다. 백버퍼 포맷은 이 값에서 정한다(`RHISwapChainDesc::getFormatFor` — 둘을 따로 받지 않아 맞지 않는 짝을 만들 수 없다).
      * @details 순서는 `DisplayOutputKind`(SDR · HDR10 · ScRGB)와 같다 — 능력 비트(`makeColorSpaceBit`)가 같은 값이다(DisplayOutput.cpp 가 static_assert 로 맞춘다).
      *          DXGI `DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709` · `G2084_NONE_P2020` · `G10_NONE_P709`, Vulkan `VK_COLOR_SPACE_SRGB_NONLINEAR_KHR` · `HDR10_ST2084_EXT` · `EXTENDED_SRGB_LINEAR_EXT` 자리다.
      */

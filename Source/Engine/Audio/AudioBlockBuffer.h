@@ -49,7 +49,7 @@ namespace sw
         /** @brief 레이아웃의 채널 수만큼 0 으로 채워 잡습니다. 초기화 때만 부릅니다(렌더 중 할당 없음). */
         void allocate( AudioChannelLayout layout )
         {
-            _channelCount = audio::getChannelCount( layout );
+            _channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
             _listSample.assign( static_cast<size_t>( _channelCount ) * audio::kBlockFrameCount, 0.0f );
         }
 

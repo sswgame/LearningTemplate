@@ -11,8 +11,9 @@
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
-#include "Engine/Graphics/RHI/RHITextureMipLayout.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 #include "Engine/Graphics/Shader/Compile/WebGPUShaderContainer.h"
@@ -584,7 +585,7 @@ namespace sw
         if ( pRecord == nullptr || _pDevice->isDeviceLost() )
             return RHITransferSubmit::rejected();
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
-        const RHIFormatBlockInfo block = RHIFormatUtil::getBlockInfo( upload.getInfo()._format );
+        const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( upload.getInfo()._format );
         for ( uint32 spanIndex = 0; spanIndex < upload.getMipCount(); ++spanIndex )
         {
             const RHITextureMipSpan& span = upload.getMip( spanIndex );
@@ -667,7 +668,7 @@ namespace sw
         target.layout.bytesPerRow      = paddedRowBytes;
         target.layout.rowsPerImage     = rowCount;
         target.buffer                  = buffer;
-        const RHIFormatBlockInfo block = RHIFormatUtil::getBlockInfo( textureDesc._format );
+        const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( textureDesc._format );
         const WGPUExtent3D       extent{ Internal::toPhysicalExtent( outLayout._width, block._blockWidth ), Internal::toPhysicalExtent( outLayout._height, block._blockHeight ), 1 };
         wgpuCommandEncoderCopyTextureToBuffer( encoder, &source, &target, &extent );
         WGPUCommandBufferDescriptor commandDesc{};

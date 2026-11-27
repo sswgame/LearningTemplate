@@ -17,12 +17,12 @@ SW_TEST_CASE( DisplayOutputTest, ResolveFallsBackToSDROutsideCapabilities )
     requested._paperWhiteNits   = 250.0f;
     requested._maxLuminanceNits = 1500.0f;
 
-    const uint8             hdr10Only = makeDisplayOutputBit( DisplayOutputKind::HDR10 );
+    const uint8             hdr10Only = DisplayOutputDesc::makeKindBit( DisplayOutputKind::HDR10 );
     const DisplayOutputDesc kept      = DisplayOutputDesc::resolve( requested, hdr10Only );
     SW_EXPECT_TRUE( kept._kind == DisplayOutputKind::HDR10 );
 
     SW_EXPECT_LOG( "Display.OutputUnsupported" );
-    const DisplayOutputDesc fallen = DisplayOutputDesc::resolve( requested, makeDisplayOutputBit( DisplayOutputKind::ScRGB ) );
+    const DisplayOutputDesc fallen = DisplayOutputDesc::resolve( requested, DisplayOutputDesc::makeKindBit( DisplayOutputKind::ScRGB ) );
     SW_EXPECT_TRUE( fallen._kind == DisplayOutputKind::SDR );
     SW_EXPECT_EQUAL( 250.0f, fallen._paperWhiteNits );
     SW_EXPECT_EQUAL( 1500.0f, fallen._maxLuminanceNits );
@@ -39,15 +39,15 @@ SW_TEST_CASE( DisplayOutputTest, ColorSpaceDecidesSwapChainFormat )
     DisplayOutputDesc desc;
     desc._kind = DisplayOutputKind::SDR;
     SW_EXPECT_TRUE( desc.getColorSpace() == RHIColorSpace::SRGBNonLinear );
-    SW_EXPECT_TRUE( getSwapChainFormat( desc.getColorSpace(), RHIFormat::B8G8R8A8_UNORM ) == RHIFormat::B8G8R8A8_UNORM );
+    SW_EXPECT_TRUE( RHISwapChainDesc::getFormatFor( desc.getColorSpace(), RHIFormat::B8G8R8A8_UNORM ) == RHIFormat::B8G8R8A8_UNORM );
 
     desc._kind = DisplayOutputKind::HDR10;
     SW_EXPECT_TRUE( desc.getColorSpace() == RHIColorSpace::HDR10ST2084 );
-    SW_EXPECT_TRUE( getSwapChainFormat( desc.getColorSpace(), RHIFormat::R8G8B8A8_UNORM ) == RHIFormat::R10G10B10A2_UNORM );
+    SW_EXPECT_TRUE( RHISwapChainDesc::getFormatFor( desc.getColorSpace(), RHIFormat::R8G8B8A8_UNORM ) == RHIFormat::R10G10B10A2_UNORM );
 
     desc._kind = DisplayOutputKind::ScRGB;
     SW_EXPECT_TRUE( desc.getColorSpace() == RHIColorSpace::ExtendedSRGBLinear );
-    SW_EXPECT_TRUE( getSwapChainFormat( desc.getColorSpace(), RHIFormat::R8G8B8A8_UNORM ) == RHIFormat::R16G16B16A16_FLOAT );
+    SW_EXPECT_TRUE( RHISwapChainDesc::getFormatFor( desc.getColorSpace(), RHIFormat::R8G8B8A8_UNORM ) == RHIFormat::R16G16B16A16_FLOAT );
 
     // 스왑체인 서술도 같은 함수로 포맷을 낸다 — 색 공간과 포맷을 따로 적을 칸이 없다.
     RHISwapChainDesc swapChainDesc{};
@@ -79,7 +79,7 @@ SW_TEST_CASE( DisplayOutputTest, PaperWhiteNeverExceedsPeakAndKindFollowsColorSp
     requested._kind                  = DisplayOutputKind::HDR10;
     requested._paperWhiteNits        = 400.0f;
     requested._maxLuminanceNits      = 300.0f;
-    const DisplayOutputDesc resolved = DisplayOutputDesc::resolve( requested, makeDisplayOutputBit( DisplayOutputKind::HDR10 ) );
+    const DisplayOutputDesc resolved = DisplayOutputDesc::resolve( requested, DisplayOutputDesc::makeKindBit( DisplayOutputKind::HDR10 ) );
     SW_EXPECT_EQUAL( 300.0f, resolved._paperWhiteNits );
 
     for ( const DisplayOutputKind kind : { DisplayOutputKind::SDR, DisplayOutputKind::HDR10, DisplayOutputKind::ScRGB } )

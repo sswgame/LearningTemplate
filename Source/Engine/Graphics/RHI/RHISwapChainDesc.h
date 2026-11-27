@@ -10,26 +10,6 @@
 namespace sw
 {
     /**
-     * @brief 색 공간 @p colorSpace 의 스왑체인 백버퍼 포맷입니다. SDR 은 @p sdrFormat(EngineConfig `_rhi._backBufferFormat` 이 고른 RGBA8 · BGRA8) 그대로다.
-     * @details 포맷을 색 공간에서만 정해 맞지 않는 짝(HDR10 + RGBA8 등)을 만들 길이 없다. 언리얼 `GetDefaultBackBufferPixelFormat`(HDR 출력이면 A2B10G10R10 · FloatRGBA)과 같은 자리다.
-     */
-    constexpr RHIFormat getSwapChainFormat( RHIColorSpace colorSpace, RHIFormat sdrFormat )
-    {
-        switch ( colorSpace )
-        {
-            case RHIColorSpace::SRGBNonLinear:
-                return sdrFormat;
-            case RHIColorSpace::HDR10ST2084:
-                return RHIFormat::R10G10B10A2_UNORM;
-            case RHIColorSpace::ExtendedSRGBLinear:
-                return RHIFormat::R16G16B16A16_FLOAT;
-            case RHIColorSpace::Count:
-                break;
-        }
-        return RHIFormat::Unknown;
-    }
-
-    /**
      * @struct RHIDisplayMetadata
      * @brief HDR10 스왑체인에 알리는 마스터링 정보입니다(DXGI `SetHDRMetaData` · Vulkan `vkSetHdrMetadataEXT`). 원색은 BT.2020 · 흰점 D65 로 백엔드가 채운다.
      * @details 언리얼 `HDRSetMetaData` 와 같이 최대 휘도는 출력 장치 값(`DisplayOutputDesc::_maxLuminanceNits`), 프레임 평균은 종이 흰색이다.
@@ -90,8 +70,28 @@ namespace sw
         PROPERTY()
         bool _bFullscreen{ false }; ///< 전체 화면
 
-        /** @brief 백버퍼 포맷입니다 — 색 공간에서 정한다(`getSwapChainFormat`). */
-        [[nodiscard]] RHIFormat getFormat() const { return getSwapChainFormat( _colorSpace, _sdrFormat ); }
+        /**
+         * @brief 색 공간 @p colorSpace 의 스왑체인 백버퍼 포맷입니다. SDR 은 @p sdrFormat(EngineConfig `_rhi._backBufferFormat` 이 고른 RGBA8 · BGRA8) 그대로다.
+         * @details 포맷을 색 공간에서만 정해 맞지 않는 짝(HDR10 + RGBA8 등)을 만들 길이 없다. 언리얼 `GetDefaultBackBufferPixelFormat`(HDR 출력이면 A2B10G10R10 · FloatRGBA)과 같은 자리다.
+         */
+        [[nodiscard]] static constexpr RHIFormat getFormatFor( RHIColorSpace colorSpace, RHIFormat sdrFormat )
+        {
+            switch ( colorSpace )
+            {
+                case RHIColorSpace::SRGBNonLinear:
+                    return sdrFormat;
+                case RHIColorSpace::HDR10ST2084:
+                    return RHIFormat::R10G10B10A2_UNORM;
+                case RHIColorSpace::ExtendedSRGBLinear:
+                    return RHIFormat::R16G16B16A16_FLOAT;
+                case RHIColorSpace::Count:
+                    break;
+            }
+            return RHIFormat::Unknown;
+        }
+
+        /** @brief 백버퍼 포맷입니다. 색 공간에서 정한다(`getFormatFor`). */
+        [[nodiscard]] RHIFormat getFormat() const { return getFormatFor( _colorSpace, _sdrFormat ); }
 
         /**
          * @brief Win32 표면의 `HWND` 를 @p outHandle 에 `void*` 로 담고 true 입니다. 창이 없으면(핸들이 nullptr, 오프스크린) @p outHandle 이 nullptr 이고 true 입니다.

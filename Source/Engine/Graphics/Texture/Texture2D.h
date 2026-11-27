@@ -98,7 +98,7 @@ namespace sw
         [[nodiscard]] static string findReadPath( const AssetID& assetID );
         /**
          * @brief 읽은 이미지의 밉마다 파일 구간입니다(`DDSImageData::_dataOffset` 부터 큰 밉 순. DDS 는 큰 밉부터 이어진다). 픽셀은 쥐지 않는다(MR-2, 올리기 줄이 범위로 다시 읽는다).
-         * @details 머리를 다시 풀지 않고 업로드와 같은 밉 배치(`computeRHITextureMipLayout`)로 센다 — 업로드가 읽는 구간과 어긋날 수 없다.
+         * @details 머리를 다시 풀지 않고 업로드와 같은 밉 배치(`RHITextureMipSpan::computeLayout`)로 센다 — 업로드가 읽는 구간과 어긋날 수 없다.
          */
         [[nodiscard]] static TextureMipLayout makeMipLayout( const DDSImageData& image );
         /** @brief 위쪽 밉 올리기가 읽기 시작할 밉입니다 — 텍스처 품질 @p qualityMipDrop(`TextureCache::getQualityMipDrop`)이 버리는 밉 수다(`beginUploadFromImage` 의 품질 버리기와 같은 식). */

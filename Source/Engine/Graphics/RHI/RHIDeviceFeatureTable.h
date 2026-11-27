@@ -67,14 +67,8 @@ namespace sw
         BufferDeviceAddress,                       ///< SPIR-V PhysicalStorageBufferAddresses — `bufferDeviceAddress`
     };
 
-    /** @brief 기능 비트의 합입니다(`makeDeviceFeatureBit`). */
+    /** @brief 기능 비트의 합입니다(`RHIDeviceFeatureTable::makeBit`). */
     using RHIDeviceFeatureMask = uint64;
-
-    /** @brief 기능 하나의 비트입니다. */
-    inline constexpr RHIDeviceFeatureMask makeDeviceFeatureBit( RHIDeviceFeature feature )
-    {
-        return RHIDeviceFeatureMask{ 1 } << static_cast<uint64>( feature );
-    }
 
     /** @brief 표의 한 줄입니다. 필수(`Required`) 기능이 없으면 장치를 만들지 않고(대체 길 없음), 선택(`Optional`) 기능은 있으면 켜고 없으면 그 기능을 요구하는 자원 생성이 거절한다. */
     struct RHIDeviceFeatureRule
@@ -92,6 +86,9 @@ namespace sw
     class SW_API RHIDeviceFeatureTable
     {
     public:
+        /** @brief 기능 하나의 비트입니다. */
+        [[nodiscard]] static constexpr RHIDeviceFeatureMask makeBit( RHIDeviceFeature feature ) { return RHIDeviceFeatureMask{ 1 } << static_cast<uint64>( feature ); }
+
         static constexpr RHIDeviceFeatureRule kRules[] = {
             {                    RHIDeviceFeature::IndirectFirstInstance, Requirement::Required,                     "IndirectFirstInstance"},
             {                        RHIDeviceFeature::Float32Filterable, Requirement::Required,                         "Float32Filterable"},
@@ -158,7 +155,7 @@ namespace sw
                 if ( fnHas( rule._feature ) )
                 {
                     fnEnable( rule._feature );
-                    outEnabled |= makeDeviceFeatureBit( rule._feature );
+                    outEnabled |= RHIDeviceFeatureTable::makeBit( rule._feature );
                     continue;
                 }
                 if ( rule._need == Requirement::Required )

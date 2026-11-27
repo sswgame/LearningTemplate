@@ -42,7 +42,7 @@ namespace sw
 {
     bool RenderTargetImageFile::unpackRGBA8( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, vector<uint8>& outRGBABytes )
     {
-        const uint32 bytesPerPixel = RHIFormatUtil::getBytesPerPixel( format );
+        const uint32 bytesPerPixel = RHIFormatInfo::getBytesPerPixel( format );
         // 단일 채널(깊이 읽기 레이아웃 R32_FLOAT, 마스크 R8)은 회색으로 푼다. 세 채널에 같은 값이다.
         const bool bGrayFloat = ( format == RHIFormat::R32_FLOAT );
         const bool bGrayByte  = ( format == RHIFormat::R8_UNORM );

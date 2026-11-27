@@ -263,7 +263,7 @@ namespace sw
         bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
 
         /** @brief DXGI 에 대응이 있는 형식은 FL11 이 샘플링을 보장합니다(ASTC · ETC2 는 대응이 없다). */
-        bool supportsTextureFormat( RHIFormat format ) const override { return toDXGIFormat( format ) != DXGI_FORMAT_UNKNOWN; }
+        bool supportsTextureFormat( RHIFormat format ) const override { return DXGIFormatRow::toNative( format ) != DXGI_FORMAT_UNKNOWN; }
 
         /** @brief 정적 테이블에 런타임 값(네이티브 bindless)을 반영해 반환합니다. */
         RHICapabilities getCapabilities() const override

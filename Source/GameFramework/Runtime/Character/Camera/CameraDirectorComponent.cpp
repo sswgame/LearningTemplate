@@ -348,7 +348,7 @@ namespace sw
         const CameraComponent* pCamera     = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
         const float32          aspectRatio = pCamera != nullptr ? CameraPose::computeAspectRatio( *pCamera ) : CameraTarget::kDefaultAspectRatio;
         const CameraPose&      pose        = _director.getPose();
-        const Ray              ray         = computeCameraScreenRay( pose, aspectRatio, mouseNormalized );
+        const Ray              ray         = CameraPose::computeScreenRay( pose, aspectRatio, mouseNormalized );
         float32                distance    = 0.0f;
         if ( Ray::intersectHorizontalPlane( ray, groundHeight, pose._farPlane * CameraDirectorComponentInternal::kGroundRayFarPlaneScale, distance ) == false )
             return false;
@@ -673,7 +673,7 @@ namespace sw
         _channelImpulse.step( deltaTime );
         const bool bManagerView = pManager != nullptr && CameraManagerComponent::isViewTarget( *pManager, pOwner->getHandle() );
         if ( _channelImpulse.isActive() && bManagerView == false )
-            pose = applyCameraShake( pose, _channelImpulse.computeOffset( pose._position ) * CameraUserSettings::makeFromGlobalVariables()._shakeScale );
+            pose = CameraPose::applyShake( pose, _channelImpulse.computeOffset( pose._position ) * CameraUserSettings::makeFromGlobalVariables()._shakeScale );
         // 시퀀서 값 트랙(프로퍼티 트랙 `CameraDirectorComponent._fieldOfViewOverride` 등)이 키로 모는 값을 프리셋 포즈 위에 적용한다.
         // 시퀀서는 PostUpdate 틱에서 쓰고 이 계산은 틱 뒤라 같은 프레임에 보인다.
         if ( _fieldOfViewOverride > Radians{} )
@@ -743,7 +743,7 @@ namespace sw
             }
             if ( listPoint.empty() == false )
             {
-                target              = makeGroupCameraTarget( listPoint.data(), static_cast<uint32>( listPoint.size() ) );
+                target              = CameraTarget::makeGroup( listPoint.data(), static_cast<uint32>( listPoint.size() ) );
                 target._worldOrigin = pManager->getWorldOrigin();
                 return target;
             }

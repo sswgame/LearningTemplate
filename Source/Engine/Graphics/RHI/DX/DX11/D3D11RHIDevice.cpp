@@ -512,7 +512,7 @@ namespace sw
         swapChainDesc.BufferCount                        = ( desc._bufferCount < 2 ) ? 2 : desc._bufferCount;
         swapChainDesc.BufferDesc.Width                   = desc._width;
         swapChainDesc.BufferDesc.Height                  = desc._height;
-        swapChainDesc.BufferDesc.Format                  = toDXGIFormat( desc.getFormat() );
+        swapChainDesc.BufferDesc.Format                  = DXGIFormatRow::toNative( desc.getFormat() );
         swapChainDesc.BufferDesc.RefreshRate.Numerator   = kDefaultNumerator;
         swapChainDesc.BufferDesc.RefreshRate.Denominator = kDefaultDenominator;
         swapChainDesc.BufferUsage                        = DXGI_USAGE_RENDER_TARGET_OUTPUT;

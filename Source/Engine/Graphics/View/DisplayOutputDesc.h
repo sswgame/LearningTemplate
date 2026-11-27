@@ -22,12 +22,6 @@ namespace sw
         ScRGB, ///< 선형 Rec.709 원색, 1.0 = 80 nits, R16G16B16A16_FLOAT
     };
 
-    /** @brief 출력 종류 @p kind 의 능력 비트입니다(`DisplayOutputDesc::resolve` 의 능력 마스크). */
-    constexpr uint8 makeDisplayOutputBit( DisplayOutputKind kind )
-    {
-        return static_cast<uint8>( 1u << static_cast<uint32>( kind ) );
-    }
-
     /**
      * @struct DisplayOutputDesc
      * @brief 화면 출력 장치 한 값입니다. 파일 머리말 참고.
@@ -44,8 +38,11 @@ namespace sw
         PROPERTY( Min = 100.0, Max = 10000.0, Tooltip = "Peak luminance (nits) the tone curve maps to in HDR" )
         float32 _maxLuminanceNits{ 1000.0f };
 
+        /** @brief 출력 종류 @p kind 의 능력 비트입니다(`resolve` 의 능력 마스크). */
+        [[nodiscard]] static constexpr uint8 makeKindBit( DisplayOutputKind kind ) { return static_cast<uint8>( 1u << static_cast<uint32>( kind ) ); }
+
         /**
-         * @brief 요청 @p requested 를 능력 마스크 @p supportedMask(`makeDisplayOutputBit` 들의 합 — 백엔드 · 모니터가 받는 종류)에 맞춥니다.
+         * @brief 요청 @p requested 를 능력 마스크 @p supportedMask(`makeKindBit` 들의 합 — 백엔드 · 모니터가 받는 종류)에 맞춥니다.
          * @details 받지 않는 종류면 정보 로그(`Display.OutputUnsupported`) 한 줄과 SDR 이다(휘도 값은 그대로 둔다 — 다시 HDR 을 켤 때 쓴다). SDR 은 늘 받는다.
          *          종이 흰색은 최대 휘도로 자른다.
          */
@@ -53,7 +50,7 @@ namespace sw
 
         /** @brief 스왑체인 색 공간 @p colorSpace 가 내는 출력 종류입니다(`getColorSpace` 의 거꾸로 — 장치가 실제로 낸 색 공간에서 적용 값을 다시 정할 때). */
         [[nodiscard]] static DisplayOutputKind getKind( RHIColorSpace colorSpace );
-        /** @brief 이 출력의 스왑체인 색 공간입니다(SDR → sRGB 비선형, HDR10 → ST 2084, scRGB → 확장 선형 sRGB). 백버퍼 포맷은 이것에서 정한다(`getSwapChainFormat`). */
+        /** @brief 이 출력의 스왑체인 색 공간입니다(SDR → sRGB 비선형, HDR10 → ST 2084, scRGB → 확장 선형 sRGB). 백버퍼 포맷은 이것에서 정한다(`RHISwapChainDesc::getFormatFor`). */
         [[nodiscard]] RHIColorSpace getColorSpace() const;
         /** @brief HDR10 스왑체인에 알릴 마스터링 값입니다 — 최대 휘도는 이 출력의 최대 휘도, 프레임 평균은 종이 흰색이다(언리얼 `HDRSetMetaData` 와 같은 고르기). */
         [[nodiscard]] RHIDisplayMetadata makeDisplayMetadata() const;

@@ -251,7 +251,7 @@ namespace sw
             return false;
         }
         // 이 장치가 샘플링하지 못하는 압축 형식(데스크톱의 ASTC · ETC2)은 드라이버에 넘기지 않는다 — 넘기면 D3D12 는 실패, Vulkan 드라이버는 0 나누기로 죽었다.
-        const bool bUnsupported = RHIFormatUtil::isBlockCompressed( desc._format ) && _pUploadDevice != nullptr && _pUploadDevice->supportsTextureFormat( desc._format ) == false;
+        const bool bUnsupported = RHIFormatInfo::isBlockCompressed( desc._format ) && _pUploadDevice != nullptr && _pUploadDevice->supportsTextureFormat( desc._format ) == false;
         if ( bUnsupported )
         {
             SW_LOG_ERROR_ID( "RHI.TextureFormatUnsupported", "%#: this device cannot sample format %# (%#x%#) - the texture is not created", pCaller, static_cast<uint32>( desc._format ), desc._width, desc._height );

@@ -29,13 +29,52 @@ namespace sw
 
 namespace sw
 {
-    /** @brief RHIFormat 하나의 공통 사실입니다. `RHIFormatInfoTable` 이 유일한 원본입니다. */
+    /**
+     * @brief RHIFormat 하나의 공통 사실입니다. `RHIFormatInfoTable` 이 유일한 원본입니다.
+     * @details 포맷 값으로 묻는 조회 · 판정(블록 · 렌더 가능 · 깊이 · 실수 · 이름)도 이 형식의 정적 함수다. 언리얼 `GPixelFormats` 조회 · `IsBlockCompressedFormat` 자리다.
+     *          표가 이 형식 뒤에 있어 몸통은 표 뒤에 둔다.
+     */
     struct RHIFormatInfo
     {
         RHIFormatBlockInfo _block;
         uint8              _bRenderable : 1; ///< 렌더 타깃 · 깊이 첨부로 만들 수 있다. 네 백엔드가 모두 보장하는 포맷만이다(블록 압축 · Unknown 은 안 된다. R32G32B32_FLOAT 는 D3D11 · D3D12 · Vulkan 모두 선택 사항이라 뺀다)
         uint8              _bDepth      : 1; ///< 깊이 포맷이다
         uint8              _bFloatTexel : 1; ///< 텍셀이 비압축 실수다(NaN 검사가 훑을 수 있다)
+
+        /** @brief 포맷의 이름입니다. 파이프라인 XML 이 쓰는 이름(리플렉션된 열거자 이름)이고, 모르는 값은 `(unknown)` 입니다. 렌더 타깃 목록 · 진단 표시가 읽습니다. */
+        [[nodiscard]] SW_API static const utf8* getName( RHIFormat format );
+
+        /** @brief 포맷의 블록 정보를 반환합니다. 네 백엔드가 밉 크기와 행 바이트를 같은 규칙으로 계산하게 하는 유일한 원본입니다. */
+        [[nodiscard]] static constexpr RHIFormatBlockInfo getBlockInfo( RHIFormat format );
+
+        /** @brief 블록 압축 포맷인지 확인합니다. */
+        [[nodiscard]] static constexpr bool isBlockCompressed( RHIFormat format );
+
+        /** @brief 렌더 타깃(컬러 첨부) 또는 깊이 첨부로 만들 수 있는 포맷인지 확인합니다. 네 백엔드가 모두 보장하는 포맷만 true 입니다. */
+        [[nodiscard]] static constexpr bool isRenderable( RHIFormat format );
+
+        /** @brief 깊이 포맷인지 확인합니다. */
+        [[nodiscard]] static constexpr bool isDepth( RHIFormat format );
+
+        /** @brief 텍셀이 비압축 실수인 포맷인지 확인합니다. */
+        [[nodiscard]] static constexpr bool isFloatTexel( RHIFormat format );
+
+        /** @brief 비압축 컬러 포맷의 픽셀당 바이트를 반환합니다. 압축, 깊이, Unknown 은 0 입니다. */
+        [[nodiscard]] static constexpr uint32 getBytesPerPixel( RHIFormat format );
+
+        /**
+         * @brief 백엔드 형식 표 @p table 에서 네이티브 값 @p nativeValue 의 RHIFormat 을 찾습니다(역매핑). 없으면 `nullopt` 입니다.
+         * @details 정방향 표 하나를 거꾸로 훑는다. 역방향 표를 따로 두면 형식을 더할 때 한쪽만 고친다. `Unknown` 행은 찾지 않는다(첨부 없음).
+         */
+        template <typename TRow, typename TNative>
+        [[nodiscard]] static optional<RHIFormat> findOfNative( const EnumArray<RHIFormat, TRow>& table, TNative TRow::* pNativeField, TNative nativeValue );
+
+        /**
+         * @brief 표면이 줄 수 있는 형식 @p listAvailable 에서 스왑체인 형식을 고릅니다. 요청 → BGRA8 → RGBA8 → 표면의 첫 형식 순이고, 고를 것이 없으면 `nullopt`(생성 실패)입니다.
+         * @details 고른 값이 곧 `getBackBufferFormat` 이 보고하는 값이다. 선호 형식이 없을 때 표면의 첫 형식을 쓰면서 RGBA8 이라고 보고하면 안 된다(R-8).
+         *          @p listAvailable 은 백엔드가 RHIFormat 으로 역매핑한 것만 담는다(대응이 없는 표면 형식은 고를 수 없다). 언리얼 `FVulkanSwapChain` 과 같은 순서다.
+         */
+        [[nodiscard]] static optional<RHIFormat> pickSwapChainFormat( RHIFormat requested, span<const RHIFormat> listAvailable );
     };
 } // namespace sw
 
@@ -81,75 +120,64 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @struct RHIFormatUtil
-     * @brief `RHIFormat` 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수 · 이름)을 읽는 static 함수 묶음입니다. 열거라 멤버를 둘 수 없어 `TextureImportFormatTable` 과 같은 꼴로 둔다.
-     * @details 예전에는 자유 함수 열 개가 이름공간에 흩어져 있었다. 언리얼 `GPixelFormats` 조회 · `IsBlockCompressedFormat` 자리다.
-     */
-    struct SW_API RHIFormatUtil
+    constexpr RHIFormatBlockInfo RHIFormatInfo::getBlockInfo( RHIFormat format )
     {
-        /** @brief 포맷의 이름입니다 — 파이프라인 XML 이 쓰는 이름(리플렉션된 열거자 이름)이고, 모르는 값은 `(unknown)` 입니다. 렌더 타깃 목록 · 진단 표시가 읽습니다. */
-        [[nodiscard]] static const utf8* getName( RHIFormat format );
+        return RHIFormatInfoTable::find( format )._block;
+    }
 
-        /** @brief 포맷의 블록 정보를 반환합니다. 네 백엔드가 밉 크기와 행 바이트를 같은 규칙으로 계산하게 하는 유일한 원본입니다. */
-        [[nodiscard]] static constexpr RHIFormatBlockInfo getBlockInfo( RHIFormat format ) { return RHIFormatInfoTable::find( format )._block; }
+    constexpr bool RHIFormatInfo::isBlockCompressed( RHIFormat format )
+    {
+        return getBlockInfo( format )._blockWidth > 1;
+    }
 
-        /** @brief 블록 압축 포맷인지 확인합니다. */
-        [[nodiscard]] static constexpr bool isBlockCompressed( RHIFormat format ) { return getBlockInfo( format )._blockWidth > 1; }
+    constexpr bool RHIFormatInfo::isRenderable( RHIFormat format )
+    {
+        return RHIFormatInfoTable::find( format )._bRenderable != 0;
+    }
 
-        /** @brief 렌더 타깃(컬러 첨부) 또는 깊이 첨부로 만들 수 있는 포맷인지 확인합니다. 네 백엔드가 모두 보장하는 포맷만 true 입니다. */
-        [[nodiscard]] static constexpr bool isRenderable( RHIFormat format ) { return RHIFormatInfoTable::find( format )._bRenderable != 0; }
+    constexpr bool RHIFormatInfo::isDepth( RHIFormat format )
+    {
+        return RHIFormatInfoTable::find( format )._bDepth != 0;
+    }
 
-        /** @brief 깊이 포맷인지 확인합니다. */
-        [[nodiscard]] static constexpr bool isDepth( RHIFormat format ) { return RHIFormatInfoTable::find( format )._bDepth != 0; }
+    constexpr bool RHIFormatInfo::isFloatTexel( RHIFormat format )
+    {
+        return RHIFormatInfoTable::find( format )._bFloatTexel != 0;
+    }
 
-        /** @brief 텍셀이 비압축 실수인 포맷인지 확인합니다. */
-        [[nodiscard]] static constexpr bool isFloatTexel( RHIFormat format ) { return RHIFormatInfoTable::find( format )._bFloatTexel != 0; }
+    constexpr uint32 RHIFormatInfo::getBytesPerPixel( RHIFormat format )
+    {
+        const RHIFormatBlockInfo info = getBlockInfo( format );
+        return info._blockWidth == 1 ? info._blockBytes : 0;
+    }
 
-        /** @brief 비압축 컬러 포맷의 픽셀당 바이트를 반환합니다. 압축, 깊이, Unknown 은 0 입니다. */
-        [[nodiscard]] static constexpr uint32 getBytesPerPixel( RHIFormat format )
+    template <typename TRow, typename TNative>
+    optional<RHIFormat> RHIFormatInfo::findOfNative( const EnumArray<RHIFormat, TRow>& table, TNative TRow::* pNativeField, TNative nativeValue )
+    {
+        for ( const RHIFormat format : EnumRange<RHIFormat>{} )
         {
-            const RHIFormatBlockInfo info = getBlockInfo( format );
-            return info._blockWidth == 1 ? info._blockBytes : 0;
+            if ( format != RHIFormat::Unknown && table[format].*pNativeField == nativeValue )
+                return format;
         }
+        return nullopt;
+    }
 
-        /**
-         * @brief 백엔드 형식 표 @p arrRow 에서 네이티브 값 @p nativeValue 의 RHIFormat 을 찾습니다(역매핑). 없으면 `nullopt` 입니다.
-         * @details 정방향 표 하나를 거꾸로 훑는다 — 역방향 표를 따로 두면 형식을 더할 때 한쪽만 고친다. `Unknown` 행은 찾지 않는다(첨부 없음).
-         */
-        template <typename TRow, typename TNative>
-        [[nodiscard]] static optional<RHIFormat> findOfNative( const EnumArray<RHIFormat, TRow>& table, TNative TRow::* pNativeField, TNative nativeValue )
+    inline optional<RHIFormat> RHIFormatInfo::pickSwapChainFormat( RHIFormat requested, span<const RHIFormat> listAvailable )
+    {
+        const RHIFormat arrPreferred[] = { requested, RHIFormat::B8G8R8A8_UNORM, RHIFormat::R8G8B8A8_UNORM };
+        for ( const RHIFormat preferred : arrPreferred )
         {
-            for ( const RHIFormat format : EnumRange<RHIFormat>{} )
-            {
-                if ( format != RHIFormat::Unknown && table[format].*pNativeField == nativeValue )
-                    return format;
-            }
-            return nullopt;
-        }
-
-        /**
-         * @brief 표면이 줄 수 있는 형식 @p listAvailable 에서 스왑체인 형식을 고릅니다. 요청 → BGRA8 → RGBA8 → 표면의 첫 형식 순이고, 고를 것이 없으면 `nullopt`(생성 실패)입니다.
-         * @details 고른 값이 곧 `getBackBufferFormat` 이 보고하는 값이다 — 예전 Vulkan 은 선호 형식이 없을 때 표면의 첫 형식을 쓰면서 RGBA8 이라고 보고했다(R-8).
-         *          @p listAvailable 은 백엔드가 RHIFormat 으로 역매핑한 것만 담는다(대응이 없는 표면 형식은 고를 수 없다). 언리얼 `FVulkanSwapChain` 과 같은 순서다.
-         */
-        [[nodiscard]] static optional<RHIFormat> pickSwapChainFormat( RHIFormat requested, span<const RHIFormat> listAvailable )
-        {
-            const RHIFormat arrPreferred[] = { requested, RHIFormat::B8G8R8A8_UNORM, RHIFormat::R8G8B8A8_UNORM };
-            for ( const RHIFormat preferred : arrPreferred )
-            {
-                for ( const RHIFormat available : listAvailable )
-                {
-                    if ( available == preferred )
-                        return available;
-                }
-            }
             for ( const RHIFormat available : listAvailable )
             {
-                if ( isRenderable( available ) && isDepth( available ) == false )
+                if ( available == preferred )
                     return available;
             }
-            return nullopt;
         }
-    };
+        for ( const RHIFormat available : listAvailable )
+        {
+            if ( isRenderable( available ) && isDepth( available ) == false )
+                return available;
+        }
+        return nullopt;
+    }
 } // namespace sw

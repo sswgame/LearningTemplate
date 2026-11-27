@@ -16,6 +16,9 @@
 namespace sw
 {
     class CameraComponent;
+    struct CameraDampingDef;
+    struct CameraShakeOffset;
+    struct Ray;
 
 } // namespace sw
 
@@ -63,5 +66,26 @@ namespace sw
          *          뷰포트를 모르면(씬 밖 카메라, 엔진 루프 없는 테스트 · 서버) `CameraTarget::kDefaultAspectRatio` 이다.
          */
         static float32 computeAspectRatio( const CameraComponent& camera );
+
+        /**
+         * @brief 두 포즈를 @p weight(0 = @p from, 1 = @p to)로 섞습니다. 몸통은 `CameraPoseBlender.cpp` 다.
+         * @details 위치, 시야각, 직교 높이, 근평면과 원평면은 선형 보간이고, 회전은 짧은 쪽 구면 보간입니다. 직교와 원근은 섞지 않고 가중치 0.5 에서 바꿉니다.
+         *          Cinemachine 도 투영을 섞지 않습니다. 두 투영 사이의 행렬은 어느 쪽 화면과도 닮지 않기 때문입니다.
+         */
+        [[nodiscard]] static CameraPose blend( const CameraPose& from, const CameraPose& to, float32 weight );
+        /**
+         * @brief @p current 를 @p target 쪽으로 @p deltaTime 만큼 지수 감쇠합니다.
+         * @details 곡선은 1 - e^(-dt/시간 상수)이라서 프레임 수와 상관없이 같다. 위치와 회전만 감쇠하고 렌즈는 @p target 의 것을 쓴다. 몸통은 `CameraPresetCatalog.cpp` 다.
+         */
+        [[nodiscard]] static CameraPose damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime );
+        /** @brief 포즈에 흔들림을 더합니다. 위치는 포즈의 축으로 더하고, 회전은 포즈 회전 뒤에(카메라 로컬) 곱합니다. 몸통은 `CameraShakeOffset.cpp` 다. */
+        [[nodiscard]] static CameraPose applyShake( const CameraPose& pose, const CameraShakeOffset& offset );
+        /**
+         * @brief 포즈의 화면 점을 지나는 광선입니다. 화면 점 @p mouseNormalized 는 왼쪽 위가 (0, 0), 오른쪽 아래가 (1, 1) 입니다.
+         * @details 직교 포즈는 광선이 모두 카메라 앞 방향과 나란하고 시작점이 화면 평면 위에서 옮겨진다. 원근 포즈는 카메라 위치에서 시야각만큼 벌어진다.
+         *          마우스 고르기(땅 점 찾기)에 쓴다. 디렉터가 지금 낸 포즈를 넘기면 블렌드 중에도 화면에 보이는 그대로 고른다. 몸통은 `CameraModeState.cpp` 다.
+         * @param aspectRatio 화면의 가로/세로이다(`computeAspectRatio`).
+         */
+        [[nodiscard]] static Ray computeScreenRay( const CameraPose& pose, float32 aspectRatio, const float2& mouseNormalized );
     };
 } // namespace sw

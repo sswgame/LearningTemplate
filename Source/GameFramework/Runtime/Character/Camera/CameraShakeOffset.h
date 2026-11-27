@@ -4,7 +4,7 @@
  * @details 손떨림 잡음(펄린, `CameraNoiseDef`)과 충격(진폭, 감쇠, 거리 감쇠, `CameraImpulse`)의 순수 계산과, 충격을 모아 듣는 `CameraImpulseListener` 가 있다.
  *          Cinemachine 의 Noise, Impulse 와 언리얼의 CameraShake 에 해당한다.
  *          흔들림은 포즈 위에 더하는 오프셋(`CameraShakeOffset`: 카메라 축 기준 위치, 피치, 요, 롤)이라서 블렌드와 감쇠가 흔들림을 섞지 않는다.
- *          `applyCameraShake` 가 마지막에 더한다. 같은 시드와 같은 시간이면 같은 값이 나온다.
+ *          `CameraPose::applyShake` 가 마지막에 더한다. 같은 시드와 같은 시간이면 같은 값이 나온다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -40,11 +40,6 @@ namespace sw
         /** @brief 위치와 회전에 @p scale 을 곱한 흔들림입니다(사용자 설정의 흔들림 배율). */
         CameraShakeOffset operator*( float32 scale ) const { return CameraShakeOffset{ _position * scale, _rotation * scale }; }
     };
-
-    /** @brief 손떨림 섹션을 시간 @p time(초)에서 평가해 오프셋을 냅니다. 채널(위치 셋, 회전 셋)마다 다른 시드 스트림의 1D 펄린(`ValueNoise::samplePerlin1D`)을 씁니다. */
-    SW_GF_API CameraShakeOffset computeCameraNoise( const CameraNoiseDef& noise, float32 time );
-    /** @brief 포즈에 흔들림을 더합니다. 위치는 포즈의 축으로 더하고, 회전은 포즈 회전 뒤에(카메라 로컬) 곱합니다. */
-    SW_GF_API CameraPose applyCameraShake( const CameraPose& pose, const CameraShakeOffset& offset );
 } // namespace sw
 
 namespace sw

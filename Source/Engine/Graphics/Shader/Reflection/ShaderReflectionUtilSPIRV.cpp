@@ -686,7 +686,7 @@ namespace sw
 
             RHIDeviceFeature feature{};
             if ( op == spirv::kOpCapability && count >= 2 && ShaderReflectionSPIRVInternal::findCapabilityFeature( pInst[1], feature ) )
-                features |= makeDeviceFeatureBit( feature );
+                features |= RHIDeviceFeatureTable::makeBit( feature );
             else if ( op == spirv::kOpEntryPoint && count >= 3 )
                 listExecutionModel.push_back( pInst[1] );
             else if ( op == spirv::kOpDecorate && count >= 3 && pInst[2] == spirv::kDecorationBufferBlock )
@@ -737,9 +737,9 @@ namespace sw
             for ( const uint32 model : listExecutionModel )
             {
                 if ( model <= spirv::kExecutionModelGeometry ) // 정점(0) · 테셀레이션 제어(1) · 평가(2) · 지오메트리(3)
-                    features |= makeDeviceFeatureBit( RHIDeviceFeature::VertexPipelineStores );
+                    features |= RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::VertexPipelineStores );
                 else if ( model == spirv::kExecutionModelFragment )
-                    features |= makeDeviceFeatureBit( RHIDeviceFeature::FragmentStores );
+                    features |= RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::FragmentStores );
             }
         }
         return features;

@@ -223,7 +223,7 @@ namespace sw
                     info._width      = attachment._width;
                     info._height     = attachment._height;
                     info._format     = attachment._format;
-                    info._bDepth     = RHIFormatUtil::isDepth( info._format ) ? SW_TRUE : SW_FALSE;
+                    info._bDepth     = RHIFormatInfo::isDepth( info._format ) ? SW_TRUE : SW_FALSE;
                     listTarget.push_back( std::move( info ) );
                 }
 

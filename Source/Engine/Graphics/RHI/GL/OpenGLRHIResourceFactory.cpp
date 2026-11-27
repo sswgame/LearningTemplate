@@ -15,7 +15,7 @@
 #include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
-#include "Engine/Graphics/RHI/RHITextureMipLayout.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -48,7 +48,7 @@ namespace sw
             {    RHIFormat::R8G8B8A8_UNORM,                         { GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE }},
             {    RHIFormat::B8G8R8A8_UNORM,                         { GL_RGBA8, GL_BGRA, GL_UNSIGNED_BYTE }},
             // half 는 GL_HALF_FLOAT 다. GL_FLOAT 로 두면 GL 이 픽셀당 16 바이트를 읽고 쓰는데 엔진이 잡아 둔 버퍼는
-            // 8 바이트/픽셀이다(`RHIFormatUtil::getBlockInfo` 가 기준). HDR 첨부를 CPU 로 되읽는 경로(스크린샷 · 렌더 타깃 패널)가
+            // 8 바이트/픽셀이다(`RHIFormatInfo::getBlockInfo` 가 기준). HDR 첨부를 CPU 로 되읽는 경로(스크린샷 · 렌더 타깃 패널)가
             // 버퍼를 두 배로 넘겨 써서 그냥 죽는다.
             {RHIFormat::R16G16B16A16_FLOAT,                          { GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT }},
             { RHIFormat::D24_UNORM_S8_UINT, { GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8 }},
@@ -441,7 +441,7 @@ namespace sw
             SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.SubmitTextureUploadGLContextCould", "submitTextureUpload: the GL context could not be acquired; submit again later" );
             return RHITransferSubmit::busy();
         }
-        const bool   bCompressed = RHIFormatUtil::isBlockCompressed( pRecord->_format );
+        const bool   bCompressed = RHIFormatInfo::isBlockCompressed( pRecord->_format );
         const GLenum glInternal  = toGlInternalFormat( pRecord->_format );
         const GLenum glFormat    = toGlFormat( pRecord->_format );
         const GLenum glType      = toGlType( pRecord->_format );
@@ -629,7 +629,7 @@ namespace sw
             const ScopedStagingPack pack( _pDevice->getReadbackBuffer( readback ) );
             void*                   pPixels     = ScopedStagingPack::toPixelOffset( readback.getOffsetBytes() );
             const GLsizei           bufferBytes = static_cast<GLsizei>( readback.getSizeBytes() );
-            if ( RHIFormatUtil::isBlockCompressed( pRecord->_format ) )
+            if ( RHIFormatInfo::isBlockCompressed( pRecord->_format ) )
             {
                 glGetCompressedTextureSubImage( pRecord->_texture, static_cast<GLint>( mip ), 0, 0, static_cast<GLint>( arraySlice ),
                                                 static_cast<GLsizei>( outLayout._width ), static_cast<GLsizei>( outLayout._height ), 1, bufferBytes, pPixels );
