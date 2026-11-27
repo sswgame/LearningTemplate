@@ -7,7 +7,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Text/GlyphAtlas.h"
 
 namespace sw
@@ -18,28 +18,15 @@ namespace sw
 {
     bool FontCatalogDef::loadFromAsset( const AssetID& assetID )
     {
-        const string_view assetPath = assetID.view();
-        *this                       = FontCatalogDef{};
-        if ( XMLSerializer::loadFromAsset( assetID, this, *StaticType() ) == false )
-        {
-            SW_LOG_ERROR_ID( "FontCatalog.FontCatalogCouldNot", "[Text] Font catalog could not be read or holds unknown keys: %#", assetPath );
-            return false;
-        }
-        return validate();
+        return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool FontCatalogDef::loadFromXMLText( string_view xmlText )
+    bool FontCatalogDef::loadFromXMLText( string_view xmlText, string_view sourceName )
     {
-        *this = FontCatalogDef{};
-        if ( XMLSerializer::deserialize( this, *StaticType(), xmlText ) == false )
-        {
-            SW_LOG_ERROR_ID( "FontCatalog.FontCatalogTextCould", "[Text] Font catalog text could not be read or holds unknown keys" );
-            return false;
-        }
-        return validate();
+        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this );
     }
 
-    bool FontCatalogDef::validate() const
+    bool FontCatalogDef::validate( string_view sourceLabel ) const
     {
         bool           bValid = true;
         vector<string> listName;
@@ -55,7 +42,7 @@ namespace sw
         {
             if ( listName[index].empty() )
             {
-                SW_LOG_ERROR_ID( "FontCatalog.FontCatalogFamilyWithout", "[Text] Font catalog has a family without a name" );
+                SW_LOG_ERROR_ID( "FontCatalog.FontCatalogFamilyWithout", "%#: [Text] Font catalog has a family without a name", sourceLabel );
                 bValid = false;
                 continue;
             }
@@ -63,7 +50,7 @@ namespace sw
             {
                 if ( StringUtil::equals( listName[index], listName[other], true ) )
                 {
-                    SW_LOG_ERROR_ID( "FontCatalog.FontCatalogNamesFamily", "[Text] Font catalog names family '%#' twice", listName[index].c_str() );
+                    SW_LOG_ERROR_ID( "FontCatalog.FontCatalogNamesFamily", "%#: [Text] Font catalog names family '%#' twice", sourceLabel, listName[index].c_str() );
                     bValid = false;
                 }
             }
@@ -72,28 +59,28 @@ namespace sw
         {
             if ( family._listFace.empty() )
             {
-                SW_LOG_ERROR_ID( "FontCatalog.FontFamilyNoFaces", "[Text] Font family '%#' has no faces", family._name.c_str() );
+                SW_LOG_ERROR_ID( "FontCatalog.FontFamilyNoFaces", "%#: [Text] Font family '%#' has no faces", sourceLabel, family._name.c_str() );
                 bValid = false;
             }
             for ( const FontFaceDef& face : family._listFace )
             {
                 if ( face._path.empty() )
                 {
-                    SW_LOG_ERROR_ID( "FontCatalog.FontFamilyFaceWithout", "[Text] Font family '%#' has a face without a path", family._name.c_str() );
+                    SW_LOG_ERROR_ID( "FontCatalog.FontFamilyFaceWithout", "%#: [Text] Font family '%#' has a face without a path", sourceLabel, family._name.c_str() );
                     bValid = false;
                 }
             }
         }
         if ( findFamily( _defaultFamily ) == nullptr )
         {
-            SW_LOG_ERROR_ID( "FontCatalog.FontCatalogDefaultFamily", "[Text] Font catalog default family '%#' is not a shipped family", _defaultFamily.c_str() );
+            SW_LOG_ERROR_ID( "FontCatalog.FontCatalogDefaultFamily", "%#: [Text] Font catalog default family '%#' is not a shipped family", sourceLabel, _defaultFamily.c_str() );
             bValid = false;
         }
         // 폴백 없음 — 빠진 값은 0 이라 여기서 걸린다(1024² × 8 상수였던 자리, 감사 RN-14).
         if ( GlyphAtlasLayout{ _glyphAtlasPageSize, _glyphAtlasMaxPageCount, _glyphRetainFrameCount }.isValid() == false )
         {
             SW_LOG_ERROR_ID( "FontCatalog.GlyphAtlasLayoutOutOfRange",
-                             "[Text] Font catalog glyph atlas page size %# (%#..%#), max page count %# (1..%#) or retain frame count %# (1..%#) is missing or out of range", _glyphAtlasPageSize,
+                             "%#: [Text] Font catalog glyph atlas page size %# (%#..%#), max page count %# (1..%#) or retain frame count %# (1..%#) is missing or out of range", sourceLabel, _glyphAtlasPageSize,
                              GlyphAtlasLayout::kMinPageSize, GlyphAtlasLayout::kMaxPageSize, _glyphAtlasMaxPageCount, GlyphAtlasLayout::kMaxPageCount, _glyphRetainFrameCount,
                              GlyphAtlasLayout::kMaxRetainFrameCount );
             bValid = false;

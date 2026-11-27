@@ -8,7 +8,6 @@
 
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
@@ -103,36 +102,12 @@ namespace sw
 
     bool AudioGraphDef::loadFromAsset( const AssetID& assetID )
     {
-        const string_view assetPath = assetID.view();
-        string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "AudioGraphDef.AudioGraphNotFound", "Audio graph not found: %#", assetPath );
-            return false;
-        }
-        return loadComposed( text, assetPath, AssetComposeContext::forType( *StaticType() ).withAsset( assetID ) );
+        return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
     }
 
     bool AudioGraphDef::loadFromXMLText( string_view xmlText, string_view sourceName )
     {
-        return loadComposed( xmlText, sourceName, AssetComposeContext::forType( *StaticType() ) );
-    }
-
-    bool AudioGraphDef::loadComposed( string_view xmlText, string_view sourceName, const AssetComposeContext& context )
-    {
-        *this = AudioGraphDef{};
-        // 변형(`_base`)은 부모를 펼친 뒤 읽는다 — 노드 · 노드 값은 이름이 열쇠다(규칙은 문서 표 `<Document>`).
-        string flatText;
-        bool   bComposed = false;
-        if ( AssetComposer::compose( xmlText, sourceName, context, flatText, bComposed ) == false )
-            return false;
-        if ( XMLSerializer::deserialize( this, *StaticType(), bComposed ? string_view{ flatText } : xmlText ) == false )
-        {
-            SW_LOG_ERROR_ID( "AudioGraphDef.AudioGraphCouldNot", "%#: audio graph could not be read or holds unknown keys / values", sourceName );
-            return false;
-        }
-        _baseID = DataInheritance::findBasePath( xmlText ); // 저장이 부모와의 차이로 쓰려고 든다
-        return validate( sourceName );
+        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
     }
 
     bool AudioGraphDef::validate( string_view sourceName ) const

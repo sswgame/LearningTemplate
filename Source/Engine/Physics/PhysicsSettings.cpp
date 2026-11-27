@@ -6,7 +6,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -16,70 +16,57 @@ namespace sw
 {
     bool PhysicsSettings::loadFromAsset( const AssetID& assetID )
     {
-        const string_view assetPath = assetID.view();
-        *this                       = PhysicsSettings{};
-        if ( XMLSerializer::loadFromAsset( assetID, this, *StaticType() ) == false )
-        {
-            SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsCouldNot", "Physics settings could not be read or hold unknown keys: %#", assetPath );
-            return false;
-        }
-        return validate();
+        return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool PhysicsSettings::loadFromXMLText( string_view xmlText )
+    bool PhysicsSettings::loadFromXMLText( string_view xmlText, string_view sourceName )
     {
-        *this = PhysicsSettings{};
-        if ( XMLSerializer::deserialize( this, *StaticType(), xmlText ) == false )
-        {
-            SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsTextCould", "Physics settings text could not be read or holds unknown keys" );
-            return false;
-        }
-        return validate();
+        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this );
     }
 
-    bool PhysicsSettings::validate() const
+    bool PhysicsSettings::validate( string_view sourceLabel ) const
     {
         bool bValid = true;
         // 채널 · 프로필 · 재질 표는 데이터가 정한다. 비었다고 코드가 `Default` 를 채우지 않는다 — 빈 표는 데이터 오류다.
         if ( _listChannel.empty() || _listProfile.empty() || _listMaterial.empty() )
         {
-            SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsDeclareLayers", "Physics settings declare %# collision channels, %# collision profiles and %# materials - at least one of each is required",
+            SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsDeclareLayers", "%#: Physics settings declare %# collision channels, %# collision profiles and %# materials - at least one of each is required", sourceLabel,
                              _listChannel.size(), _listProfile.size(), _listMaterial.size() );
             bValid = false;
         }
         if ( _listProfile.size() > kMaxLayerCount || _listChannel.size() > kMaxChannelCount )
         {
-            SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsDeclareLayers2", "Physics settings declare %# collision profiles and %# channels - at most %# of each are supported",
+            SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsDeclareLayers2", "%#: Physics settings declare %# collision profiles and %# channels - at most %# of each are supported", sourceLabel,
                              _listProfile.size(), _listChannel.size(), kMaxLayerCount );
             bValid = false;
         }
         if ( _subStepCount == 0 || _subStepCount2D == 0 )
         {
-            SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsNeedPositive", "Physics settings need a positive fixed step, at least one step per frame and one 2D sub-step" );
+            SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsNeedPositive", "%#: Physics settings need a positive fixed step, at least one step per frame and one 2D sub-step", sourceLabel );
             bValid = false;
         }
         if ( _workerCount2D == 0 || _workerCount2D > kMaxWorkerCount2D )
         {
-            SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsAskD", "Physics settings ask for %# 2D workers - use 1 to %#", _workerCount2D, kMaxWorkerCount2D );
+            SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsAskD", "%#: Physics settings ask for %# 2D workers - use 1 to %#", sourceLabel, _workerCount2D, kMaxWorkerCount2D );
             bValid = false;
         }
         if ( _characterChunkCount == 0 || _characterChunkCount > kMaxCharacterChunkCount || _characterChunkTempBytes == 0 )
         {
-            SW_LOG_ERROR_ID( "PhysicsSettings.CharacterChunks", "Physics settings ask for %# character chunks of %# bytes - use 1 to %# chunks and a positive size",
+            SW_LOG_ERROR_ID( "PhysicsSettings.CharacterChunks", "%#: Physics settings ask for %# character chunks of %# bytes - use 1 to %# chunks and a positive size", sourceLabel,
                              _characterChunkCount, _characterChunkTempBytes, kMaxCharacterChunkCount );
             bValid = false;
         }
         // 3D 씬 용량은 데이터가 정한다 — 코드 기본값으로 채우지 않는다(감사 S-2).
         if ( _streamingFloorProbeDistance <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "PhysicsSettings.StreamingFloorProbeMissing", "Physics settings need a positive _streamingFloorProbeDistance (%#) - the sweep that finds support under bodies over unloaded streaming cells",
+            SW_LOG_ERROR_ID( "PhysicsSettings.StreamingFloorProbeMissing", "%#: Physics settings need a positive _streamingFloorProbeDistance (%#) - the sweep that finds support under bodies over unloaded streaming cells", sourceLabel,
                              _streamingFloorProbeDistance );
             bValid = false;
         }
         if ( _maxBodyCount == 0 || _maxBodyPairCount == 0 || _maxContactCount == 0 || _tempAllocatorBytes == 0 || _maxDebrisBodyCount == 0 )
         {
             SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsSettingsNeedCapacity",
-                             "Physics settings need positive _maxBodyCount (%#), _maxBodyPairCount (%#), _maxContactCount (%#), _tempAllocatorBytes (%#) and _maxDebrisBodyCount (%#)",
+                             "%#: Physics settings need positive _maxBodyCount (%#), _maxBodyPairCount (%#), _maxContactCount (%#), _tempAllocatorBytes (%#) and _maxDebrisBodyCount (%#)", sourceLabel,
                              _maxBodyCount, _maxBodyPairCount, _maxContactCount, _tempAllocatorBytes, _maxDebrisBodyCount );
             bValid = false;
         }
@@ -88,14 +75,14 @@ namespace sw
             const CollisionChannelDef& channel = _listChannel[channelIndex];
             if ( channel._name.empty() )
             {
-                SW_LOG_ERROR_ID( "PhysicsSettings.CollisionChannelNoName", "Collision channel %# has no name", channelIndex );
+                SW_LOG_ERROR_ID( "PhysicsSettings.CollisionChannelNoName", "%#: Collision channel %# has no name", sourceLabel, channelIndex );
                 bValid = false;
             }
             for ( size_t otherIndex = channelIndex + 1; otherIndex < _listChannel.size(); ++otherIndex )
             {
                 if ( _listChannel[otherIndex]._name == channel._name )
                 {
-                    SW_LOG_ERROR_ID( "PhysicsSettings.CollisionChannelDeclaredTwice", "Collision channel '%#' is declared twice", channel._name.c_str() );
+                    SW_LOG_ERROR_ID( "PhysicsSettings.CollisionChannelDeclaredTwice", "%#: Collision channel '%#' is declared twice", sourceLabel, channel._name.c_str() );
                     bValid = false;
                 }
             }
@@ -105,21 +92,21 @@ namespace sw
             const CollisionProfileDef& profile = _listProfile[profileIndex];
             if ( profile._name.empty() )
             {
-                SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsLayerNoName", "Collision profile %# has no name", profileIndex );
+                SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsLayerNoName", "%#: Collision profile %# has no name", sourceLabel, profileIndex );
                 bValid = false;
             }
             for ( size_t otherIndex = profileIndex + 1; otherIndex < _listProfile.size(); ++otherIndex )
             {
                 if ( _listProfile[otherIndex]._name == profile._name )
                 {
-                    SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsLayerDeclaredTwice", "Collision profile '%#' is declared twice", profile._name.c_str() );
+                    SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsLayerDeclaredTwice", "%#: Collision profile '%#' is declared twice", sourceLabel, profile._name.c_str() );
                     bValid = false;
                 }
             }
             const CollisionChannelDef* pObjectChannel = findChannel( profile._objectChannel );
             if ( pObjectChannel == nullptr || pObjectChannel->_kind != CollisionChannelKind::Object )
             {
-                SW_LOG_ERROR_ID( "PhysicsSettings.ProfileObjectChannel", "Collision profile '%#' names '%#' as its object channel - it must be a declared object channel", profile._name.c_str(),
+                SW_LOG_ERROR_ID( "PhysicsSettings.ProfileObjectChannel", "%#: Collision profile '%#' names '%#' as its object channel - it must be a declared object channel", sourceLabel, profile._name.c_str(),
                                  profile._objectChannel.c_str() );
                 bValid = false;
             }
@@ -127,7 +114,7 @@ namespace sw
             {
                 if ( findChannel( response._channel ) == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsLayerCollidesUnknown", "Collision profile '%#' gives a response to unknown channel '%#'", profile._name.c_str(),
+                    SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsLayerCollidesUnknown", "%#: Collision profile '%#' gives a response to unknown channel '%#'", sourceLabel, profile._name.c_str(),
                                      response._channel.c_str() );
                     bValid = false;
                 }
@@ -135,14 +122,14 @@ namespace sw
         }
         if ( _listGroundQueryLayer.empty() )
         {
-            SW_LOG_ERROR_ID( "PhysicsSettings.GroundQueryLayersMissing", "PhysicsSettings _listGroundQueryLayer is empty - name the layers foot IK stands on (Default, Static)" );
+            SW_LOG_ERROR_ID( "PhysicsSettings.GroundQueryLayersMissing", "%#: PhysicsSettings _listGroundQueryLayer is empty - name the layers foot IK stands on (Default, Static)", sourceLabel );
             bValid = false;
         }
         for ( const hashed_string& groundName : _listGroundQueryLayer )
         {
             if ( findLayerIndex( groundName ).has_value() == false )
             {
-                SW_LOG_ERROR_ID( "PhysicsSettings.GroundQueryLayerUnknown", "PhysicsSettings _listGroundQueryLayer names unknown layer '%#'", groundName.c_str() );
+                SW_LOG_ERROR_ID( "PhysicsSettings.GroundQueryLayerUnknown", "%#: PhysicsSettings _listGroundQueryLayer names unknown layer '%#'", sourceLabel, groundName.c_str() );
                 bValid = false;
             }
         }
@@ -151,14 +138,14 @@ namespace sw
             const PhysicsMaterialDef& material = _listMaterial[materialIndex];
             if ( material._name.empty() )
             {
-                SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsMaterialNoName", "Physics material %# has no name", materialIndex );
+                SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsMaterialNoName", "%#: Physics material %# has no name", sourceLabel, materialIndex );
                 bValid = false;
             }
             for ( size_t otherIndex = materialIndex + 1; otherIndex < _listMaterial.size(); ++otherIndex )
             {
                 if ( _listMaterial[otherIndex]._name == material._name )
                 {
-                    SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsMaterialDeclaredTwice", "Physics material '%#' is declared twice", material._name.c_str() );
+                    SW_LOG_ERROR_ID( "PhysicsSettings.PhysicsMaterialDeclaredTwice", "%#: Physics material '%#' is declared twice", sourceLabel, material._name.c_str() );
                     bValid = false;
                 }
             }

@@ -69,7 +69,7 @@ namespace sw
         /** @brief 이름의 시간대입니다(대소문자 구분, 없으면 nullptr). */
         const TimeZoneInfo* findZone( string_view zoneName ) const;
 
-    private:
-        [[nodiscard]] bool validate() const;
+        /** @brief 이름이 비지 않고 겹치지 않는지, UTC 가 있는지 봅니다. 어긋나면 오류를 남기고 false 입니다(로더의 검사). */
+        [[nodiscard]] bool validate( string_view sourceLabel ) const;
     };
 } // namespace sw

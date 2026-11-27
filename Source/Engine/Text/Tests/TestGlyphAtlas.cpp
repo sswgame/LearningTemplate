@@ -313,18 +313,18 @@ SW_TEST_CASE( GlyphAtlasTest, CatalogRejectsMissingAtlasLayout )
 {
     sw::FontCatalogDef catalog = sw::test::FakeFontSubsystemFixture::makeCatalog( "Latin" );
     sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Latin", "test/fonts/latin.ttf" );
-    SW_EXPECT_TRUE( catalog.validate() );
+    SW_EXPECT_TRUE( catalog.validate( "test" ) );
     SW_EXPECT_LOG( "FontCatalog.GlyphAtlasLayoutOutOfRange" ); // 아래 세 거절마다 한 줄
     catalog._glyphAtlasPageSize = 0;
-    SW_EXPECT_FALSE( catalog.validate() );
+    SW_EXPECT_FALSE( catalog.validate( "test" ) );
     catalog._glyphAtlasPageSize = sw::GlyphAtlasLayout::kMaxPageSize + 1;
-    SW_EXPECT_FALSE( catalog.validate() );
+    SW_EXPECT_FALSE( catalog.validate( "test" ) );
     catalog._glyphAtlasPageSize     = 1024;
     catalog._glyphAtlasMaxPageCount = 0;
-    SW_EXPECT_FALSE( catalog.validate() );
+    SW_EXPECT_FALSE( catalog.validate( "test" ) );
     catalog._glyphAtlasMaxPageCount = 8;
     catalog._glyphRetainFrameCount  = 0;
-    SW_EXPECT_FALSE( catalog.validate() );
+    SW_EXPECT_FALSE( catalog.validate( "test" ) );
 }
 
 namespace

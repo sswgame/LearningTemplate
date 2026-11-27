@@ -139,7 +139,7 @@ namespace sw
     bool FontSubsystem::initializeFromCatalog( FontCatalogDef catalog )
     {
         shutdown();
-        if ( catalog.validate() == false )
+        if ( catalog.validate( "font catalog" ) == false )
             return false;
         _catalog                     = std::move( catalog );
         _glyphCache                  = make_unique<GlyphCache>( *_rasterizer, _catalog._glyphField, GlyphAtlasLayout{ _catalog._glyphAtlasPageSize, _catalog._glyphAtlasMaxPageCount, _catalog._glyphRetainFrameCount } );

@@ -8,7 +8,6 @@
 
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -16,6 +15,7 @@
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
@@ -206,39 +206,12 @@ namespace sw
 
     bool AudioEventLibrary::loadFromAsset( const AssetID& assetID )
     {
-        const string_view assetPath = assetID.view();
-        string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "AudioEventLibrary.AudioEventLibraryNot", "Audio event library not found: %#", assetPath );
-            return false;
-        }
-        return loadComposed( text, assetPath, AssetComposeContext::forType( *StaticType() ).withAsset( assetID ) );
+        return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadOptions{ nullptr, &AudioEventLibraryInternal::flattenPresets } );
     }
 
     bool AudioEventLibrary::loadFromXMLText( string_view xmlText, string_view sourceName )
     {
-        return loadComposed( xmlText, sourceName, AssetComposeContext::forType( *StaticType() ) );
-    }
-
-    bool AudioEventLibrary::loadComposed( string_view xmlText, string_view sourceName, const AssetComposeContext& context )
-    {
-        *this = AudioEventLibrary{};
-        // 파일 상속을 먼저 합친다 — 프리셋의 부모는 합친 결과에서 찾는다(자식 파일이 부모 파일의 이벤트를 고치고 부모로 삼는다).
-        string fileText;
-        bool   bComposed = false; // 펼치지 않으면 fileText 는 빈 채로 남는다
-        if ( AssetComposer::compose( xmlText, sourceName, context, fileText, bComposed ) == false )
-            return false;
-        const string_view mergedFile = fileText.empty() ? xmlText : string_view( fileText );
-        string            presetText;
-        if ( AudioEventLibraryInternal::flattenPresets( mergedFile, sourceName, presetText ) == false )
-            return false;
-        if ( XMLSerializer::deserialize( this, *StaticType(), presetText.empty() ? mergedFile : string_view( presetText ) ) == false )
-        {
-            SW_LOG_ERROR_ID( "AudioEventLibrary.AudioEventLibraryCould", "%#: audio event library could not be read or holds unknown keys / values", sourceName );
-            return false;
-        }
-        return validate( sourceName );
+        return ReflectedXMLFile::loadAssetFromText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ nullptr, &AudioEventLibraryInternal::flattenPresets } );
     }
 
     bool AudioEventLibrary::validate( string_view sourceName ) const

@@ -80,7 +80,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsSystem.CreateScene3DPhysicsSystemNot", "createScene3D: the physics system is not initialized" );
             return nullptr;
         }
-        if ( settings.validate() == false )
+        if ( settings.validate( "createScene3D settings" ) == false )
             return nullptr;
         return PhysicsBackend::createScene3D( settings );
     }
@@ -98,7 +98,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsSystem.CreateScene2DPhysicsSystemNot", "createScene2D: the physics system is not initialized" );
             return nullptr;
         }
-        if ( settings.validate() == false )
+        if ( settings.validate( "createScene2D settings" ) == false )
             return nullptr;
         return PhysicsBackend::createScene2D( settings );
     }
@@ -124,7 +124,7 @@ namespace sw
 
     bool PhysicsSystem::setSettings( const PhysicsSettings& settings )
     {
-        if ( settings.validate() == false )
+        if ( settings.validate( "setSettings" ) == false )
             return false;
         _settings = settings;
         return true;
