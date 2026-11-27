@@ -413,4 +413,4 @@ namespace sw
     }
 } // namespace sw
 
-#include "AnimationNotifyHandlers.cpp.gen.inl"
+#include "AnimationNotifyHandlerRegistrySubsystemBuiltIn.cpp.gen.inl"

@@ -10,12 +10,13 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Graphics/Shader/Binding/GPULight.h" // LightKind 와 종류마다의 처리 표(LightKindTable)
+#include "Engine/Graphics/Lighting/LightKind.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct GPULight;
     struct LensFlareAsset;
 
     /**

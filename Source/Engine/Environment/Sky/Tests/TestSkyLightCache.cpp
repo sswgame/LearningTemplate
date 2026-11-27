@@ -194,8 +194,8 @@ SW_TEST_CASE( SkyLightTest, ChangingSkyIsRecapturedOncePerInterval )
 /** @brief [SkyLightTest] 해만 문턱 각보다 덜 움직인 하늘은 간격이 차도 다시 거르지 않고, 문턱을 넘으면 거른다 — 대기 하늘의 캡처 비용을 해의 작은 움직임에 쓰지 않는다 */
 SW_TEST_CASE( SkyLightTest, SmallSunMovesStayUnderTheRecaptureAngle )
 {
-    SkyLightConfig config          = Util::makeConfig();
-    config._captureSunAngleDegrees = 2.0f;
+    SkyLightConfig config   = Util::makeConfig();
+    config._captureSunAngle = Radians::fromDegrees( 2.0f );
     SkyLightCache cache;
     SkyGradient   sky = Util::makeSky( 1.0f, 1 );
     sky.setSun( float3{ 0.0f, -1.0f, 0.0f }, float3{ 1.0f, 1.0f, 1.0f } );

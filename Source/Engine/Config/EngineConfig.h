@@ -387,12 +387,12 @@ namespace sw
         uint32 _captureIntervalFrames{};
 
         /**
-         * @brief 해 방향만 바뀐 하늘을 다시 거르는 각(도)입니다 — 지난 캡처의 해와 이보다 덜 벌어졌으면 같은 하늘로 본다(나머지 값이 바뀌면 이 값과 상관없이 다시 거른다).
+         * @brief 해 방향만 바뀐 하늘을 다시 거르는 각입니다(글은 도) — 지난 캡처의 해와 이보다 덜 벌어졌으면 같은 하늘로 본다(나머지 값이 바뀌면 이 값과 상관없이 다시 거른다).
          * @details 대기 하늘의 캡처는 하늘 보기 LUT 와 같은 식의 CPU 거울(`SkyAtmosphere::evaluateScattering`)이라 비용이 해 방향마다 든다. 언리얼 Sky Light Real Time Capture 가 해가
          *          조금 움직인 프레임을 다시 캡처하지 않는 자리다. 0 이면 간격마다 해가 움직인 만큼 다시 거른다.
          */
-        PROPERTY( Min = 0.0, Max = 45.0, Meta = "Units=deg" )
-        float32 _captureSunAngleDegrees{};
+        PROPERTY( Min = 0.0, Max = 45.0 )
+        Radians _captureSunAngle;
     };
 } // namespace sw
 

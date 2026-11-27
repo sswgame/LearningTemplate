@@ -55,6 +55,18 @@ namespace sw
                 return prop._bIsContainer == SW_TRUE && prop._containerKind == ContainerKind::Sequence && prop._keyTypeName.empty() && bFlat && pTree->_bInPlaceElementWrite == SW_TRUE;
             }
 
+            /**
+             * @brief 한 겹 키 표(`map` · `EnumArray` — 중첩 없음)면 값 형식을, 아니면 무효 형식을 냅니다.
+             * @details 카탈로그 키만 받는다. 쿠킹 대조(`DataCatalogKeyCheck`)는 `<entry>` 값을 읽지만, 핸들 · 참조 칸은 도구가 표의 값을 다시 쓰지 못한다.
+             */
+            static CXType getFlatKeyedValueType( const ParsedPropertyInfo& prop, const CXType valueType )
+            {
+                const ParsedContainerNode* pTree = prop._containerTree.get();
+                if ( prop._bIsContainer == SW_FALSE || prop._containerKind != ContainerKind::Map || pTree == nullptr || pTree->_elementNested != nullptr )
+                    return CXType{};
+                return clang_Type_getTemplateArgumentAsType( valueType, 1 );
+            }
+
             /** @brief 값(또는 원소)의 형식 이름을 내장 형식 이름 @p canonical 로 바꿉니다. */
             static void normalizeTypedValue( ParsedPropertyInfo& prop, const bool bSingleValue, const string& canonical )
             {
@@ -372,11 +384,13 @@ namespace sw
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kCatalogKey ) == false )
             return true;
         const bool   bSingleValue = prop._bIsContainer == SW_FALSE;
-        const CXType keyType      = bSingleValue ? valueType : ( PropertyResolverInternal::isFlatOrderedSequence( prop ) ? PropertyResolverInternal::getSequenceElementType( valueType ) : CXType{} );
+        const CXType keyType      = bSingleValue                                            ? valueType
+                                  : PropertyResolverInternal::isFlatOrderedSequence( prop ) ? PropertyResolverInternal::getSequenceElementType( valueType )
+                                                                                            : PropertyResolverInternal::getFlatKeyedValueType( prop, valueType );
         const string target       = keyType.kind == CXType_Invalid ? string{} : PropertyResolverInternal::readTypedTarget( keyType, typeidentity::kCatalogKey, session );
         if ( target.empty() )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYHoldsCatalogKey", "ERROR: PROPERTY() '%#' holds a catalog key (%#) in a shape the cook cannot check. Use one CatalogKey<T>, or a vector of CatalogKey<T>.",
+            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYHoldsCatalogKey", "ERROR: PROPERTY() '%#' holds a catalog key (%#) in a shape the cook cannot check. Use one CatalogKey<T>, or a vector, map or EnumArray of CatalogKey<T>.",
                              owner, prop._typeName );
             return false;
         }

@@ -55,7 +55,7 @@ namespace sw
             {
 #if defined( SW_DO_CHECKS )
                 MutexReentryGuard guard;
-                if ( guard._bEntered == false )
+                if ( !guard )
                     return;
 #endif
                 ILockObserver* pObserver = mutex::getLockObserver();

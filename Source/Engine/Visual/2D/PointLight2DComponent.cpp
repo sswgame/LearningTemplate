@@ -403,4 +403,4 @@ namespace sw
     }
 } // namespace sw
 
-#include "Light2DComponent.cpp.gen.inl"
+#include "PointLight2DComponent.cpp.gen.inl"

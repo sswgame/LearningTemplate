@@ -85,7 +85,7 @@ namespace sw
     bool SkyLightCache::hasRadianceChanged( const SkyGradient& sky, const SkyLightConfig& config ) const
     {
         // 문턱 안의 해는 지난 해로 바꿔 견준다 — 문턱 밖이면 해 방향 차이가 그대로 `hasSameRadiance` 에 든다(문턱 0 은 그 함수의 허용 오차만 남는다).
-        const float32 cosThreshold = MathUtil::cos( MathUtil::toRadian( config._captureSunAngleDegrees ) );
+        const float32 cosThreshold = MathUtil::cos( config._captureSunAngle.radians() );
         SkyGradient   compared     = sky;
         if ( _source._toSunDirection.dot( sky._toSunDirection ) >= cosThreshold )
             compared._toSunDirection = _source._toSunDirection;
