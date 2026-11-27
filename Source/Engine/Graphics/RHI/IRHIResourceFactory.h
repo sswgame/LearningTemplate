@@ -180,7 +180,8 @@ namespace sw
          *          다음 제출의 맨 앞에 실행된다. 패스를 기록하는 동안은 부르지 않는다. 다른 스레드는
          *          그 프레임이 쓰는 버퍼를 갱신하지 않는다(둘 다 `IRHIDevice::beginBufferUpload`).
          *
-         *          범위는 이 입구가 본다. 한 조각이라도 버퍼를 넘으면 다섯 백엔드 모두 아무것도 쓰지 않고 `RHI.BufferWriteOutside` 를 남긴다(`RHICheckedBufferRegions`).
+         *          범위 · 정렬은 이 입구가 본다. 한 조각이라도 버퍼를 넘거나 오프셋 · 크기가 4 의 배수가 아니면 다섯 백엔드 모두 아무것도 쓰지 않고
+         *          `RHI.BufferWriteOutside` · `RHI.BufferRegionUnaligned` 를 남긴다(`RHICheckedBufferRegions`).
          */
         void updateStructuredBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 
@@ -201,7 +202,7 @@ namespace sw
         [[nodiscard]] RHIBufferHandle createVertexBuffer( RHIResourceCreateKey, const void* pData, uint32 sizeBytes );
         /**
          * @brief 내용 없이 GPU 쪽에만 있는 정점 버퍼를 만듭니다. GPU 복사(`IRHICommandList::copyBufferRegion`)의 도착이 되는 버퍼다(감사 R-15, 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
-         * @details `createVertexBuffer` 의 버퍼는 DX12 업로드 힙이라 복사 도착이 될 수 없다. 이 버퍼는 CPU 가 쓰지 않는다(`updateGeometryBufferRegions` 를 받지 않는다) — 내용은 복사로만 들어온다.
+         * @details 이 버퍼는 `updateGeometryBufferRegions` 를 받지 않는다. 내용은 GPU 복사로, 동적 메시는 `updateStructuredBufferRegions` 의 스테이징 복사로 들어온다(`GPUMeshVertexPool::queueMeshFill`).
          *          백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) · Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리 — 엔진의 모든 Vulkan 버퍼와 같다) · DX11 DEFAULT ·
          *          GL 빈 `glBufferData` · WebGPU CopyDst · CopySrc. 처음 내용은 0 이다(DX12 · Vulkan 은 정해지지 않아 복사 전에는 읽지 않는다).
          */
@@ -212,9 +213,9 @@ namespace sw
          * @param pBaseSource 조각들의 `_srcOffset` 이 가리키는 원본 블롭입니다.
          * @details 정점 · 인덱스 버퍼는 같은 메모리에 살고 그 메모리는 백엔드마다 다르다. DX12 와 Vulkan 은 기기 로컬이라 스테이징
          *          복사로 쓰고, DX11 과 GL 은 즉시 컨텍스트의 갱신(UpdateSubresource, glBufferSubData), WebGPU 는 큐 쓰기다. 순서는 `updateStructuredBufferRegions` 와 같다.
-         * @warning 아직 끝나지 않은 프레임이 읽는 조각을 쓰면 안 된다. 직접 쓰는 백엔드는 GPU 와 순서를 맞추지 않는다. 그래서 부르는 쪽이
-         *          돌려받은 구간을 그 구간을 읽던 프레임의 GPU 펜스가 끝난 뒤에야 다시 쓴다(`RHIFence` 값을 키로 `SpanAllocator::freeDeferred`).
-         *          범위는 `updateStructuredBufferRegions` 와 같이 이 입구가 본다.
+         * @warning 쓰기는 그래픽스 큐 순서(DX12 · Vulkan 은 복사 + 버퍼 전체 배리어, DX11 · GL 은 드라이버, WebGPU 는 큐 쓰기)로만 앞 프레임의 읽기 뒤에 온다.
+         *          다른 큐(비동기 컴퓨트)의 읽기와는 순서가 없고 버퍼 배리어에 범위도 없어서, 메시 풀은 돌려받은 구간을 그 구간을 읽던 프레임의 GPU 펜스가 끝난 뒤에야
+         *          다시 쓴다(`RHIFence` 값을 키로 `SpanAllocator::freeDeferred`). 범위 · 정렬은 `updateStructuredBufferRegions` 와 같이 이 입구가 본다.
          */
         void updateGeometryBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 

@@ -3294,7 +3294,7 @@ namespace sw
         if ( _asyncComputeQueue == VK_NULL_HANDLE )
             return IRHIDevice::submitAsyncComputeInternal( pCmdList );
         VulkanRHICommandList* pList = static_cast<VulkanRHICommandList*>( pCmdList );
-        if ( pList == nullptr || pList->nativeCommandBuffer() == VK_NULL_HANDLE || _bFrameStarted == SW_FALSE )
+        if ( pList == nullptr || pList->nativeCommandBuffer() == VK_NULL_HANDLE ) // 프레임 시작 여부는 공용 입구(`submitAsyncCompute`)가 봤다
             return RHIQueueSyncPoint{};
         // 포크: 지금까지의 그래픽스 일을 내며 신호하고, 두 번째 큐가 그 신호를 기다린 뒤 이 리스트를 실행하고 다른 세마포어를 신호한다.
         // 이 신호는 프레임 첫 버퍼의 타임스탬프 리셋(`vkCmdResetQueryPool`, beginFrame)까지 덮는다 — 컴퓨트 리스트의 `vkCmdWriteTimestamp` 는 리셋된(미가용) 쿼리에만 쓴다

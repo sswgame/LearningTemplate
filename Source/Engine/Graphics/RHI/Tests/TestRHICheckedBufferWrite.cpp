@@ -56,6 +56,27 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsOutsideRejectWholeUpdate )
 }
 
 /**
+ * @brief [RHICheckedBufferWriteTest] 오프셋이나 크기가 4 의 배수가 아닌 조각이 하나라도 있으면 갱신 전체가 빈 값이고, 받은 갱신은 조각 크기의 합을 센다
+ * @details WebGPU 큐 쓰기 규칙을 입구가 다섯 백엔드에 같이 본다. 변이: 정렬 검사를 빼면 둘째 · 셋째 검사가 만들어져 지고, 합을 빼먹으면 첫 검사의 128 이 틀린다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsMustBeFourByteAligned )
+{
+    const uint8               arrData[128]{};
+    const RHIBufferCopyRegion arrAligned[2]{
+        { 0,  0, 64},
+        {64, 64, 64}
+    };
+    const RHIBufferCopyRegion     unalignedSize{ 0, 0, 6 };
+    const RHIBufferCopyRegion     unalignedOffset{ 0, 2, 8 };
+    const RHICheckedBufferRegions aligned = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, arrAligned, 2, "test" );
+    SW_REQUIRE_FALSE( aligned.isEmpty() );
+    SW_EXPECT_EQUAL( uint64{ 128 }, aligned.getTotalBytes() );
+    SW_EXPECT_LOG( "RHI.BufferRegionUnaligned" );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, &unalignedSize, 1, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, &unalignedOffset, 1, "test" ).isEmpty() );
+}
+
+/**
  * @brief [RHICheckedBufferWriteTest] 팩토리 입구는 범위 밖 구조 · 기하 버퍼 갱신과 페이지 밖 구간 쓰기를 백엔드에 넘기지 않는다
  * @details 변이: 입구가 검사를 건너뛰고 `…Native` 를 바로 부르면 백엔드 수가 올라 진다.
  */

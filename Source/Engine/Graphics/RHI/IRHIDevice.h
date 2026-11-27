@@ -610,8 +610,9 @@ namespace sw
          * @brief 닫은 비동기 컴퓨트 리스트를 컴퓨트 큐에 냅니다(포크). 지금까지 `executeCommandList` 로 넘긴 그래픽스 일이 끝난 뒤에 시작한다.
          * @details 그래픽스 대기열과 프레임 스트림을 먼저 큐에 내고 그래픽스 큐가 신호한 값을 컴퓨트 큐가 기다린다. 돌려준 값은 `waitForAsyncCompute` 에 넘긴다.
          *          프레임 끝(`endFrame`)은 기다리지 않은 값을 모두 기다린 뒤 프레임 펜스를 신호한다 — 리스트 얼로케이터 · 지연 해제가 프레임 펜스 하나로 충분하다.
+         *          프레임이 시작되지 않았으면(장치 손실로 beginFrame 이 프레임을 못 열었다) 내지 않고 빈 지점이다. 프레임 펜스가 덮지 않는 컴퓨트 일이 생기지 않게 백엔드마다가 아니라 여기서 본다.
          */
-        RHIQueueSyncPoint submitAsyncCompute( RHIClosedCommandList list ) { return submitAsyncComputeInternal( list.get() ); }
+        RHIQueueSyncPoint submitAsyncCompute( RHIClosedCommandList list ) { return isFrameStarted() ? submitAsyncComputeInternal( list.get() ) : RHIQueueSyncPoint{}; }
         /**
          * @brief 그래픽스 큐가 @p point 까지의 비동기 컴퓨트 일을 기다리게 합니다(조인). 이 뒤에 넘기는 그래픽스 리스트부터 기다린다.
          * @details 그 전까지 넘긴 그래픽스 리스트는 기다리지 않도록 먼저 큐에 낸다 — 포크와 조인 사이의 그래픽스 일이 컴퓨트와 겹치는 자리다.

@@ -14,7 +14,7 @@ namespace sw
     /**
      * @brief 버퍼를 만든 공용 생성 입구입니다. 입구가 만들 때 적고(`IRHIResourceFactory::trackCreated`), 복사 · 간접 인자 · 되읽기 입구가 백엔드를 묻지 않고 이 값으로 거절한다.
      * @details 받는 종류는 다섯 백엔드의 생성 용도가 모두 허락하는 것만이다. 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없어 복사 원본이 될 수 없다.
-     *          정점 버퍼(`createVertexBuffer`, DX12 업로드 힙) · 상수 · 인덱스 버퍼는 복사 도착이 될 수 없다. 간접 인자 용도(Vulkan INDIRECT_BUFFER · WebGPU Indirect)는 구조 버퍼에만 있다.
+     *          정점 버퍼(`createVertexBuffer`, 내용을 담아 만든 정적 버퍼) · 상수 · 인덱스 버퍼는 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `createGPUVertexBuffer`). 간접 인자 용도(Vulkan INDIRECT_BUFFER · WebGPU Indirect)는 구조 버퍼에만 있다.
      */
     enum class RHIBufferKind : uint8
     {
