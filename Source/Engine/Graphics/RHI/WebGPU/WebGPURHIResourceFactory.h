@@ -12,6 +12,7 @@
 namespace sw
 {
     class WebGPURHIDevice;
+    enum class WebGPUBufferKind : uint8;
 
     /**
      * @class WebGPURHIResourceFactory
@@ -67,8 +68,8 @@ namespace sw
         [[nodiscard]] bool      unregisterBindlessUAVNative( RHIUnorderedAccessIndex index ) override;
 
     private:
-        /** @brief 용도 @p usage 의 버퍼를 만들고 @p pData 가 있으면 담습니다(크기는 4 의 배수로 올린다 — 명세의 쓰기 정렬). */
-        RHIBufferHandle createBufferWithUsage( uint64 sizeBytes, uint32 elementSize, WGPUBufferUsage usage, const void* pData, const utf8* pLabel );
+        /** @brief 종류 @p kind 의 버퍼(용도는 `WebGPUBufferRecord::findUsage`)를 만들고 @p pData 가 있으면 담습니다. 크기는 4 의 배수로 올린다(명세의 쓰기 정렬). */
+        RHIBufferHandle createBufferOfKind( uint64 sizeBytes, uint32 elementSize, WebGPUBufferKind kind, const void* pData, const utf8* pLabel );
         /** @brief 검사한 버퍼 구간들을 큐 쓰기로 올립니다. 4 바이트 정렬이 아닌 구간은 알리고 뺀다(큐 쓰기 명세). */
         void writeBufferRegions( const RHICheckedBufferRegions& regions );
         /** @brief 셰이더 꾸러미로 셰이더 모듈을 만들고 그 WGSL 의 바인딩 번호를 @p ioListBinding 에 더합니다. 꾸러미가 아니면 오류를 남기고 nullptr 입니다. */

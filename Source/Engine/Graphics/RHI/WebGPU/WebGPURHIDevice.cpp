@@ -82,15 +82,33 @@ namespace sw
         : _buffer{ nullptr }
         , _sizeBytes{ 0 }
         , _elementSize{ 0 }
-        , _usage{ WGPUBufferUsage_None }
+        , _kind{ WebGPUBufferKind::Constant }
         , _overrideSerial{ 0 }
         , _overrideBuffer{ nullptr }
         , _overrideOffset{ 0 }
-        , _bReadback{ SW_FALSE }
         , _bReadbackReady{ SW_FALSE }
         , _bReadbackQueued{ SW_FALSE }
         , _reserved{ 0 }
     {
+    }
+
+    WGPUBufferUsage WebGPUBufferRecord::findUsage( WebGPUBufferKind kind )
+    {
+        // 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 간접 그리기로 읽는다(Storage | Indirect). 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc, R-15).
+        switch ( kind )
+        {
+            case WebGPUBufferKind::Constant:
+                return WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            case WebGPUBufferKind::Structured:
+                return WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc | WGPUBufferUsage_Indirect;
+            case WebGPUBufferKind::Vertex:
+                return WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
+            case WebGPUBufferKind::Index:
+                return WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst;
+            case WebGPUBufferKind::Readback:
+                return WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst;
+        }
+        return WGPUBufferUsage_None;
     }
 
     // ------------------------------------------------------------------------------

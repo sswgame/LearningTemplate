@@ -47,22 +47,40 @@ namespace sw
     class WebGPURHIDevice;
     class WebGPURHIResourceFactory;
 
+    /**
+     * @brief 버퍼를 만든 RHI 입구의 종류입니다. WebGPU 용도 비트는 이 값에서만 나온다(`WebGPUBufferRecord::findUsage`).
+     * @details 생성 · 복사 · 간접 인자 · 되읽기 검사가 같은 표를 본다. 용도 비트가 없는 버퍼를 명령에 넣으면 인코더가 무효가 되어 그 프레임 기록이 통째로 버려진다(명세).
+     *          짝은 Vulkan 의 용도 비트(VulkanRHIResourceFactory)와 같고, 정점 버퍼만 Storage 를 더 가진다.
+     */
+    enum class WebGPUBufferKind : uint8
+    {
+        Constant,   ///< Uniform | CopyDst
+        Structured, ///< Storage | CopyDst | CopySrc | Indirect
+        Vertex,     ///< Vertex | Storage | CopyDst | CopySrc
+        Index,      ///< Index | CopyDst
+        Readback,   ///< MapRead | CopyDst. MapRead 는 CopyDst 하고만 묶인다(https://gpuweb.github.io/gpuweb/#dom-gpubufferusage-map_read)
+    };
+
     /** @brief 버퍼 하나입니다. 상수 버퍼는 기록 중 갱신이 상수 링의 칸으로 이름을 바꾼다(`_overrideSerial` 이 지금 프레임이면 그 칸을 건다). */
     struct WebGPUBufferRecord
     {
         WGPUBuffer             _buffer;
         uint64                 _sizeBytes;
         uint32                 _elementSize;
-        WGPUBufferUsage        _usage;
+        WebGPUBufferKind       _kind;
         uint64                 _overrideSerial;      ///< 상수 링 칸이 유효한 프레임 시리얼(0 이면 없음)
         WGPUBuffer             _overrideBuffer;      ///< 그 칸의 링 버퍼
         uint64                 _overrideOffset;      ///< 그 칸의 오프셋
-        uint8                  _bReadback       : 1; ///< MapRead | CopyDst 읽기 버퍼다(`createReadbackBuffer`)
         uint8                  _bReadbackReady  : 1; ///< 복사한 프레임의 매핑이 끝나 `readReadbackBuffer` 가 읽을 수 있다
         uint8                  _bReadbackQueued : 1; ///< 이번 프레임에 복사 도착지가 됐다 — 제출 뒤 매핑한다
-        [[maybe_unused]] uint8 _reserved        : 5;
+        [[maybe_unused]] uint8 _reserved        : 6;
 
         WebGPUBufferRecord();
+
+        /** @brief 종류 @p kind 의 WebGPU 용도 비트입니다. */
+        [[nodiscard]] static WGPUBufferUsage findUsage( WebGPUBufferKind kind );
+        /** @brief 이 버퍼가 @p usage 비트를 모두 가졌는지입니다. */
+        [[nodiscard]] bool hasUsage( WGPUBufferUsage usage ) const { return ( findUsage( _kind ) & usage ) == usage; }
     };
 
     /**

@@ -49,6 +49,20 @@ namespace sw
                 entry.sampler = sampler;
                 return entry;
             }
+
+            /**
+             * @brief 명령 @p pCommand 가 요구하는 용도 비트를 버퍼가 가졌는지 봅니다. 없으면 알리고 false 입니다.
+             * @details 용도가 없는 버퍼를 넣으면 인코더가 무효가 되어 그 프레임 기록 전체가 버려진다(D3D11 · GL 은 그 명령도 돈다).
+             *          https://gpuweb.github.io/gpuweb/#dom-gpucommandencoder-copybuffertobuffer · #dom-gpurendercommandsmixin-drawindirect
+             */
+            static bool hasUsageFor( const WebGPUBufferRecord& buffer, WGPUBufferUsage usage, const utf8* pCommand )
+            {
+                if ( buffer.hasUsage( usage ) )
+                    return true;
+                SW_LOG_ERROR_ONCE_ID( "WebGPU.BufferUsageMissing", "WebGPU: %# got a buffer of kind %# without usage %# - skipped", pCommand, static_cast<uint32>( buffer._kind ),
+                                      static_cast<uint64>( usage ) );
+                return false;
+            }
         };
     } // namespace
 
@@ -484,7 +498,8 @@ namespace sw
         if ( countBuffer != 0 )
             reportFatalError( "WebGPU drawIndirect with a count buffer - the backend reports no multi-draw-indirect" );
         const WebGPUBufferRecord* pArgs = _pDevice->findBuffer( argumentBuffer );
-        if ( _state._renderPass == nullptr || pArgs == nullptr || prepareDraw() == false )
+        if ( _state._renderPass == nullptr || pArgs == nullptr || WebGPURHICommandContextInternal::hasUsageFor( *pArgs, WGPUBufferUsage_Indirect, "drawIndirect" ) == false ||
+             prepareDraw() == false )
             return;
         for ( uint32 drawIndex = 0; drawIndex < drawCount; ++drawIndex )
         {
@@ -499,7 +514,8 @@ namespace sw
         if ( countBuffer != 0 )
             reportFatalError( "WebGPU drawIndexedIndirect with a count buffer - the backend reports no multi-draw-indirect" );
         const WebGPUBufferRecord* pArgs = _pDevice->findBuffer( argumentBuffer );
-        if ( _state._renderPass == nullptr || pArgs == nullptr || prepareDraw() == false || prepareIndexBuffer() == false )
+        if ( _state._renderPass == nullptr || pArgs == nullptr || WebGPURHICommandContextInternal::hasUsageFor( *pArgs, WGPUBufferUsage_Indirect, "drawIndexedIndirect" ) == false ||
+             prepareDraw() == false || prepareIndexBuffer() == false )
             return;
         for ( uint32 drawIndex = 0; drawIndex < drawCount; ++drawIndex )
         {
@@ -535,7 +551,8 @@ namespace sw
     void WebGPURHICommandContext::dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
         const WebGPUBufferRecord*    pArgs = _pDevice->findBuffer( argumentBuffer );
-        const WGPUComputePassEncoder pass  = pArgs != nullptr ? prepareDispatch() : nullptr;
+        const bool                   bArgs = pArgs != nullptr && WebGPURHICommandContextInternal::hasUsageFor( *pArgs, WGPUBufferUsage_Indirect, "dispatchIndirect" );
+        const WGPUComputePassEncoder pass  = bArgs ? prepareDispatch() : nullptr;
         if ( pass != nullptr )
             wgpuComputePassEncoderDispatchWorkgroupsIndirect( pass, pArgs->_buffer, argumentBufferOffset );
     }
@@ -616,9 +633,14 @@ namespace sw
         const WGPUCommandEncoder  encoder        = getEncoder();
         const WebGPUBufferRecord* pSource        = _pDevice->findBuffer( copy.getSource() );
         WebGPUBufferRecord*       pTarget        = _pDevice->findBuffer( readback );
-        const bool                bNothingToCopy = encoder == nullptr || pSource == nullptr || pTarget == nullptr || pTarget->_bReadback == SW_FALSE;
-        if ( bNothingToCopy )
+        const bool                bNothingToCopy = encoder == nullptr || pSource == nullptr || pTarget == nullptr;
+        if ( bNothingToCopy || WebGPURHICommandContextInternal::hasUsageFor( *pSource, WGPUBufferUsage_CopySrc, "copyBufferToReadback" ) == false )
             return;
+        if ( pTarget->_kind != WebGPUBufferKind::Readback )
+        {
+            SW_LOG_ERROR_ONCE_ID( "WebGPU.CopyToNotReadbackBuffer", "WebGPU: copyBufferToReadback target %# is not a readback buffer - skipped", readback.getPacked() );
+            return;
+        }
         // 매핑된 채로는 복사 도착지가 될 수 없다 — 지난 읽기를 놓는다(그 결과는 이미 `readReadbackBuffer` 가 읽었다).
         if ( pTarget->_bReadbackReady != SW_FALSE )
         {
@@ -647,6 +669,9 @@ namespace sw
         const WebGPUBufferRecord* pSource = _pDevice->findBuffer( source );
         const WebGPUBufferRecord* pTarget = _pDevice->findBuffer( destination );
         if ( encoder == nullptr || pSource == nullptr || pTarget == nullptr )
+            return;
+        using Internal = WebGPURHICommandContextInternal;
+        if ( Internal::hasUsageFor( *pSource, WGPUBufferUsage_CopySrc, "copyBufferRegion" ) == false || Internal::hasUsageFor( *pTarget, WGPUBufferUsage_CopyDst, "copyBufferRegion" ) == false )
             return;
         // 명세: 오프셋 · 크기는 4 의 배수다. 정점 흐름(12 B 위치 · 4 의 배수 속성)은 늘 맞는다 — 어긋나면 기록하지 않고 알린다(검증 오류로 장치를 잃지 않게).
         constexpr uint64 kCopyAlignment = 4;
