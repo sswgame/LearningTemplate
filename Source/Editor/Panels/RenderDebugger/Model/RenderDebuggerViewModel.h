@@ -133,7 +133,10 @@ namespace sw::editor
         uint32 _visibleInstances{ 0 };   ///< 컬링을 지나 그린 인스턴스
         uint32 _candidateInstances{ 0 }; ///< 컬링에 들어간 인스턴스(그린 것과의 차이가 절두체 밖 · 가림 · LOD 로 빠진 수)
         uint32 _batchCount{ 0 };
+        uint32 _frustumCulled{ 0 }; ///< 절두체 밖이라 빠진 인스턴스(`_bCullReasonsValid` 일 때만)
+        uint32 _occluded{ 0 };      ///< 가려서 빠진 인스턴스
         uint8  _bValid{ SW_FALSE };
+        uint8  _bCullReasonsValid{ SW_FALSE };
     };
 
     /** @brief ViewModel 이 읽는 원천입니다. 없는 것은 nullptr(그 탭은 빈 상태로 보인다). */

@@ -137,6 +137,44 @@ namespace sw
             { return renderer.getPublishedUnreadCulledPasses(); } );
         }
 
+        /** @brief 주 시점 컬링 통계 하나를 읽습니다. 읽을 때마다 빠진 수 나누기를 요청한다(렌더 디버거와 같은 길 — 요청한 동안만 컬링이 센다). 아직 값이 없으면 false 다. */
+        template <typename TRead>
+        [[nodiscard]] bool readCullStats( float64& outValue, TRead read )
+        {
+            const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
+            if ( pSubsystem == nullptr )
+                return false;
+            FrameRenderer& renderer = pSubsystem->getFrameRenderer();
+            renderer.requestCullReasons();
+            const PassVisibilityReadback::CullStats stats = renderer.getCullStats();
+            if ( stats._bValid == SW_FALSE || stats._bCullReasonsValid == SW_FALSE )
+                return false;
+            outValue = static_cast<float64>( read( stats ) );
+            return true;
+        }
+
+        [[nodiscard]] bool readCullFrustumCulled( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+            { return stats._frustumCulled; } );
+        }
+
+        [[nodiscard]] bool readCullOccluded( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+            { return stats._occluded; } );
+        }
+
+        [[nodiscard]] bool readCullReasonGap( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            // 후보 - 그린 수 - (절두체 밖 + 가림). LOD 크로스페이드 · GPU 메시 입자 빈 칸이 없으면 0 이다.
+            return readCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+            {
+                return static_cast<int64>( stats._candidateInstances ) - static_cast<int64>( stats._visibleInstances ) - static_cast<int64>( stats._frustumCulled ) -
+                       static_cast<int64>( stats._occluded );
+            } );
+        }
+
         [[nodiscard]] bool readVisibilityFrustumOverrides( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             return readPublished( outValue, []( const FrameRenderer& renderer )
@@ -158,6 +196,12 @@ namespace sw
                          "Main view passes left out last frame because the batches they need (refraction, distortion) were not seen on screen within EngineConfig _render._passVisibilityHoldFrames",
                          &readVisibilitySkippedPasses );
     SW_AUTOMATION_WATCH( renderUnreadCulledPasses, "Render.UnreadCulledPasses", "Main view passes left out last frame because no running pass read their output", &readUnreadCulledPasses );
+    SW_AUTOMATION_WATCH( renderCullFrustumCulled, "Render.CullFrustumCulled", "Main view instances the GPU cull dropped as outside the frustum (read back a few frames late; reading asks the cull to count)",
+                         &readCullFrustumCulled );
+    SW_AUTOMATION_WATCH( renderCullOccluded, "Render.CullOccluded", "Main view instances the GPU cull dropped as occluded by the HZB (final test of two-phase occlusion)", &readCullOccluded );
+    SW_AUTOMATION_WATCH( renderCullReasonGap, "Render.CullReasonGap",
+                         "Candidates minus drawn minus (frustum + occluded) for the main view cull - 0 when no LOD crossfade or empty GPU mesh particle slot is in the scene",
+                         &readCullReasonGap );
     SW_AUTOMATION_WATCH( renderVisibilityFrustumOverrides, "Render.VisibilityFrustumOverrides",
                          "Frames since start where the readback still called a batch kind hidden but a batch of it overlapped the main view frustum, so its passes ran (cumulative)",
                          &readVisibilityFrustumOverrides );

@@ -1112,6 +1112,12 @@ namespace sw
         // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(주 시점 · 추가 뷰). 그림자 슬롯은 빛에서 본 것이라 카메라 깊이로 거르면 그림자가 빠진다.
         if ( pView != nullptr )
             HZBOcclusion::fillCullParams( *pView, _state._occlusionConfig, outParams );
+        // 빠진 수 나누기는 주 시점만, 읽는 쪽이 요청한 동안만 센다(원자 연산 — `PassVisibilityReadback::requestCullReasons`). 통계는 그 뷰 인자 버퍼의 끝 원소에 쌓인다.
+        if ( pView == &_state.getMainView() && _state._passVisibility.isCountingCullReasons() )
+        {
+            outParams._arrCullStats[0] = 1u;
+            outParams._arrCullStats[1] = _state._gpuScene.getCullStatsArgIndex();
+        }
     }
 
     bool FramePassRecorder::isTwoPhaseOcclusionEnabled() const

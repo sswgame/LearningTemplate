@@ -37,7 +37,10 @@ namespace sw
             uint32 _visibleInstances{ 0 };   ///< 컬링을 지나 그린 인스턴스 수(배치 인자의 인스턴스 수 합)
             uint32 _candidateInstances{ 0 }; ///< 컬링에 들어간 인스턴스 수(배치 인스턴스 구간의 합)
             uint32 _batchCount{ 0 };
-            uint8  _bValid{ SW_FALSE }; ///< 되읽은 값이 있다(컬링이 없는 백엔드 · 첫 프레임들은 없다)
+            uint32 _frustumCulled{ 0 };            ///< 절두체 밖이라 빠진 인스턴스 수(`_bCullReasonsValid` 일 때만)
+            uint32 _occluded{ 0 };                 ///< 가려서 빠진 인스턴스 수(2 단계 가림은 뒤 단계의 마지막 판정)
+            uint8  _bValid{ SW_FALSE };            ///< 되읽은 값이 있다(컬링이 없는 백엔드 · 첫 프레임들은 없다)
+            uint8  _bCullReasonsValid{ SW_FALSE }; ///< 나눈 수가 있다(`requestCullReasons` 뒤 몇 프레임). LOD 크로스페이드 · GPU 메시 입자 빈 칸이 없으면 둘의 합이 후보 - 그린 수다
         };
 
         PassVisibilityReadback()                                           = default;
@@ -61,6 +64,10 @@ namespace sw
         [[nodiscard]] uint8 computeHiddenMask( const GPUScene& gpuScene, const Frustum& frustum, uint64 frameNumber, uint32 holdFrames );
         /** @brief 마지막으로 되읽은 컬링 통계입니다. 어느 스레드에서 불러도 됩니다. */
         [[nodiscard]] CullStats getCullStats() const;
+        /** @brief 빠진 수를 절두체 밖 · 가림으로 나눠 세 달라고 합니다(렌더 디버거 · 감시 값이 읽을 때마다). 어느 스레드에서 불러도 되고, 마지막 요청 뒤 `kCullReasonHoldFrames` 동안 센다. */
+        void requestCullReasons() { _bCullReasonsRequested.store( 1 ); }
+        /** @brief 이번 프레임 주 시점 컬링이 빠진 수를 세는지입니다(렌더 스레드 — `FramePassRecorder::fillCullParams`). */
+        [[nodiscard]] bool isCountingCullReasons() const { return _cullReasonFramesLeft > 0; }
         /** @brief 되읽기가 숨었다고 했는데 절두체 판정으로 켠 프레임의 누적 수입니다(감시 값 `Render.VisibilityFrustumOverrides`). */
         const DevCounter& getFrustumOverrideFrames() const { return _frustumOverrideFrames; }
         /** @brief 뺀 종류의 배치를 GPU 가 그 프레임에 그린 프레임의 누적 수입니다(감시 값 `Render.VisibilityHiddenDrawnFrames`, 0 이어야 한다). */
@@ -74,10 +81,13 @@ namespace sw
             uint64                              _frameNumber{ 0 };
             uint32                              _candidateInstances{ 0 };
             uint32                              _batchCount{ 0 };
-            uint8                               _hiddenMask{ 0 }; ///< 그 프레임에 뺀 종류(`computeHiddenMask` 가 낸 값)
+            uint32                              _statsArgIndex{ 0 };       ///< 통계 원소 번호(`GPUScene::getCullStatsArgIndex`)
+            uint8                               _hiddenMask{ 0 };          ///< 그 프레임에 뺀 종류(`computeHiddenMask` 가 낸 값)
+            uint8                               _bCullReasons{ SW_FALSE }; ///< 그 프레임 컬링이 빠진 수를 셌다
         };
-        static constexpr uint32 kReadbackMetaCount = 8;
-        static constexpr uint32 kKindCount         = static_cast<uint32>( RenderPassVisibility::Count );
+        static constexpr uint32 kReadbackMetaCount    = 8;
+        static constexpr uint32 kCullReasonHoldFrames = 60; ///< 요청이 끊긴 뒤에도 세는 프레임(읽는 쪽이 매 프레임 묻지 않아도 수가 끊기지 않는다)
+        static constexpr uint32 kKindCount            = static_cast<uint32>( RenderPassVisibility::Count );
 
     private:
         AsyncBufferReadback _readback{};
@@ -92,5 +102,9 @@ namespace sw
         atomic<uint64>      _packedStats{ 0 }; ///< 보인 수(하위 32) · 후보 수(상위 32)
         atomic<uint32>      _statsBatchCount{ 0 };
         atomic<uint8>       _bStatsValid{ 0 };
+        atomic<uint64>      _packedCullReasons{ 0 }; ///< 절두체 밖(하위 32) · 가림(상위 32)
+        atomic<uint8>       _bCullReasonsValid{ 0 };
+        atomic<uint8>       _bCullReasonsRequested{ 0 };
+        uint32              _cullReasonFramesLeft{ 0 }; ///< 렌더 스레드만 — 0 이 아니면 세는 중
     };
 } // namespace sw

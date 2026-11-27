@@ -421,6 +421,9 @@ namespace sw::editor
         if ( cull._bValid != SW_FALSE )
             ImGui::TextDisabled( "GPU cull  drawn %u / %u instances  culled %u  batches %u", cull._visibleInstances, cull._candidateInstances,
                                  cull._candidateInstances > cull._visibleInstances ? cull._candidateInstances - cull._visibleInstances : 0u, cull._batchCount );
+        // 빠진 수를 가른 값 — 창이 그려지는 동안만 컬링이 센다(RenderDebuggerViewModel::findEditorSources 가 요청한다).
+        if ( cull._bValid != SW_FALSE && cull._bCullReasonsValid != SW_FALSE )
+            ImGui::TextDisabled( "Culled by frustum %u  by occlusion %u", cull._frustumCulled, cull._occluded );
         const shared_ptr<const OcclusionTileSnapshot>& pSnapshot = state._pOcclusion;
         if ( pSnapshot == nullptr || pSnapshot->isValid() == false )
         {

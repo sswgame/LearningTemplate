@@ -26,6 +26,11 @@
 
 	<DevCommand line="object.place GameCamera 0 5 -400"/> <!-- 물 · 유리가 먼 평면 밖이다 -->
 	<WaitUntil watch="Render.VisibilitySkippedPasses" atLeast="1" timeoutFrames="180"/>
+	<!-- 컬링 통계 나누기: 절두체 밖 + 가림 = 후보 - 그린 수(읽으면 컬링이 센다 — 몇 프레임 늦게 값이 선다) -->
+	<WaitUntil watch="Render.CullReasonGap" equals="0" timeoutFrames="120"/>
+	<Expect watch="Render.CullFrustumCulled" atLeast="1"/>
+	<Expect watch="Render.CullOccluded" equals="0"/> <!-- 절두체 안에 남은 것이 없어 가린 것도 없다 -->
+
 
 	<DevCommand line="object.place GameCamera 0 5 -7"/>
 	<DevCommand line="camera.cut"/>

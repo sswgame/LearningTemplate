@@ -421,6 +421,16 @@ namespace sw
          *          CPU 가 경계를 모르는 배치(LOD 낮은 단계, GPU 메시 입자가 칸을 쓰는 불투명 배치, GPU 가 돌리는 인스턴스)는 true 다.
          */
         [[nodiscard]] bool mayDrawInFrustum( uint32 batchIndex, const Frustum& frustum ) const;
+        /**
+         * @brief 뷰마다 간접 인자 버퍼에서 컬링 통계를 적는 원소의 번호입니다 — 배치 구간(압축 구간이 있으면 세 구간) 바로 뒤 하나다.
+         * @details 렌더 디버거가 켤 때만 컬링이 센다(gpu_cull.hlsl `g_CullStats` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림). 컴퓨트 쓰기 칸(u0..u3)이 모두 차서
+         *          따로 버퍼를 걸 수 없어 이미 걸린 인자 버퍼 끝에 둔다.
+         */
+        uint32 getCullStatsArgIndex() const
+        {
+            const uint32 batchCount = static_cast<uint32>( _snapshot.getAllBatches().size() );
+            return _bHasCompactSegments != SW_FALSE ? 3u * batchCount : batchCount;
+        }
 
     private:
         /// @brief 그룹에서 (버퍼, SRV, 원소 수)를 찾는 테이블입니다. 배치 루프가 조회 대신 읽습니다. 프레임마다 다시 채웁니다.

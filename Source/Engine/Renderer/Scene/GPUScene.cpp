@@ -664,7 +664,8 @@ namespace sw
     void GPUScene::populateIndirectCommands( uint32 argsCount )
     {
         // 압축 구간이 있으면 [배치 수, 3 × 배치 수)에 모은 인자 · 개수 자리가 이어진다 — 0 으로 올려 컬링이 돌지 않은 슬롯이 앞 표의 인자를 그리지 않게 한다.
-        _listScratchIndirectCmd.assign( _bHasCompactSegments != SW_FALSE ? 3u * argsCount : argsCount, RHIDrawIndexedIndirectCommand{} );
+        // 끝의 원소 하나는 컬링 통계 자리다(`getCullStatsArgIndex` — 그리기는 읽지 않는다).
+        _listScratchIndirectCmd.assign( getCullStatsArgIndex() + 1u, RHIDrawIndexedIndirectCommand{} );
         for ( uint32 argIndex = 0; argIndex < argsCount; ++argIndex )
         {
             RHIDrawIndexedIndirectCommand& cmd = _listScratchIndirectCmd[argIndex];
