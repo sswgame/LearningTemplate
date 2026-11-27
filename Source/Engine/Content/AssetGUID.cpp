@@ -2,6 +2,7 @@
 
 #include "Engine/Content/AssetGUID.h"
 
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Hash/HashUtil.h"
 
 namespace sw
@@ -25,11 +26,9 @@ namespace sw
                 bool   _bBrokenDeclaration{ false };
             };
 
-            static bool isSpace( utf8 ch ) { return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'; }
-
             static size_t skipSpace( string_view text, size_t pos )
             {
-                while ( pos < text.size() && isSpace( text[pos] ) )
+                while ( pos < text.size() && CharUtil::isSpace( text[pos] ) )
                     ++pos;
                 return pos;
             }
@@ -40,7 +39,7 @@ namespace sw
                 if ( text.substr( pos, opening.size() ) != opening )
                     return false;
                 const size_t after = pos + opening.size();
-                return after < text.size() && ( isSpace( text[after] ) || text[after] == '?' );
+                return after < text.size() && ( CharUtil::isSpace( text[after] ) || text[after] == '?' );
             }
 
             static HeadSpan findHead( string_view text )

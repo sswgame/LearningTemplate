@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
+#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -15,9 +16,7 @@ namespace sw::editor
         {
             static constexpr string_view kCrLf = "\r\n";
 
-            static bool isSpace( utf8 ch ) { return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'; }
-
-            static bool isNameChar( utf8 ch ) { return isSpace( ch ) == false && ch != '/' && ch != '>' && ch != '=' && ch != '<' && ch != '"' && ch != '\''; }
+            static bool isNameChar( utf8 ch ) { return CharUtil::isSpace( ch ) == false && ch != '/' && ch != '>' && ch != '=' && ch != '<' && ch != '"' && ch != '\''; }
 
             static bool startsWithAt( string_view text, size_t position, string_view literal ) { return text.compare( position, literal.size(), literal ) == 0; }
 
@@ -119,7 +118,7 @@ namespace sw::editor
                 if ( greaterThan == string_view::npos )
                     return unexpected( fail( text, lessThan, "unterminated closing tag" ) );
                 size_t nameEnd = greaterThan;
-                while ( nameEnd > lessThan + 2 && isSpace( text[nameEnd - 1] ) )
+                while ( nameEnd > lessThan + 2 && CharUtil::isSpace( text[nameEnd - 1] ) )
                 {
                     --nameEnd;
                 }
@@ -138,7 +137,7 @@ namespace sw::editor
 
             static void skipSpaces( string_view text, size_t& inoutCursor )
             {
-                while ( inoutCursor < text.size() && isSpace( text[inoutCursor] ) )
+                while ( inoutCursor < text.size() && CharUtil::isSpace( text[inoutCursor] ) )
                 {
                     ++inoutCursor;
                 }
@@ -338,7 +337,7 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::NotFound, "the element has no such attribute", name } );
         const CatalogXMLAttribute& attribute = element._listAttribute[*attributeIndex];
         size_t                     begin     = attribute._nameBegin;
-        while ( begin > 0 && CatalogXMLTextInternal::isSpace( text[begin - 1] ) )
+        while ( begin > 0 && CharUtil::isSpace( text[begin - 1] ) )
         {
             --begin;
         }
@@ -373,7 +372,7 @@ namespace sw::editor
         if ( parent._bSelfClosing )
         {
             size_t tagTail = static_cast<size_t>( parent._startTagEnd ) - 2; // `/>` 의 `/`
-            while ( tagTail > 0 && CatalogXMLTextInternal::isSpace( text[tagTail - 1] ) )
+            while ( tagTail > 0 && CharUtil::isSpace( text[tagTail - 1] ) )
             {
                 --tagTail;
             }

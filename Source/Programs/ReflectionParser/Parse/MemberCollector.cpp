@@ -720,11 +720,11 @@ namespace sw
 
     void MemberCollector::collectInterfaceExport( const CXCursor cursor )
     {
-        const string      text  = AnnotationLookup::findAnnotateAttr( cursor, annotation::kReflectInterfacePrefix );
-        const string_view view  = text;
-        const size_t      head  = view.find( ';' );
-        const size_t      comma = view.find( ',' );
-        if ( head == string_view::npos || comma == string_view::npos || comma < head )
+        const string              text         = AnnotationLookup::findAnnotateAttr( cursor, annotation::kReflectInterfacePrefix );
+        const string_view         view         = text;
+        const size_t              head         = view.find( ';' );
+        const vector<string_view> listArgument = head == string_view::npos ? vector<string_view>{} : StringUtil::split( view.substr( head + 1 ), "," );
+        if ( listArgument.size() != 2 )
         {
             SW_LOG_ERROR_ID( "AstVisitor.ERRORInterfaceExportShape", "ERROR: REFLECT_INTERFACE in '%#' needs two arguments - REFLECT_INTERFACE( IInterface, _portMember ).",
                              _pType->_fullyQualifiedName );
@@ -733,8 +733,8 @@ namespace sw
         }
         // 매크로가 `#InterfaceType "," #PortMember` 로 붙여 공백이 없다.
         ParsedInterfaceExport entry;
-        entry._interfaceSpelling = string( view.substr( head + 1, comma - head - 1 ) );
-        entry._portMember        = string( view.substr( comma + 1 ) );
+        entry._interfaceSpelling = string( listArgument[0] );
+        entry._portMember        = string( listArgument[1] );
         _pType->_listInterfaceExport.push_back( std::move( entry ) );
     }
 

@@ -3,6 +3,7 @@
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -90,11 +91,9 @@ namespace sw::editor
                 return false;
             }
 
-            static bool isSpace( utf8 character ) { return character == ' ' || character == '\t' || character == '\n' || character == '\r'; }
-
             static size_t skipSpace( string_view text, size_t pos )
             {
-                while ( pos < text.size() && isSpace( text[pos] ) )
+                while ( pos < text.size() && CharUtil::isSpace( text[pos] ) )
                     ++pos;
                 return pos;
             }
@@ -115,7 +114,7 @@ namespace sw::editor
             /** @brief 수 · 참거짓 · null 글의 끝입니다. */
             static size_t skipScalar( string_view text, size_t pos )
             {
-                while ( pos < text.size() && isSpace( text[pos] ) == false && text[pos] != ',' && text[pos] != ']' && text[pos] != '}' )
+                while ( pos < text.size() && CharUtil::isSpace( text[pos] ) == false && text[pos] != ',' && text[pos] != ']' && text[pos] != '}' )
                     ++pos;
                 return pos;
             }

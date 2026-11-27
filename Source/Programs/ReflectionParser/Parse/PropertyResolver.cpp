@@ -245,12 +245,8 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> resolved;
                     bool                                     bChanged = false;
-                    string_view                              rest     = side._pExpr->_text;
-                    for ( size_t comma = 0; comma != string_view::npos; )
+                    for ( const string_view term : StringUtil::split( side._pExpr->_text, ",", { ._bTrim = true } ) )
                     {
-                        comma                       = rest.find( ',' );
-                        const string_view term      = StringUtil::trim( rest.substr( 0, comma ) );
-                        rest                        = comma == string_view::npos ? string_view() : rest.substr( comma + 1 );
                         const bool        bNegative = term.empty() == false && term.front() == '-';
                         const string_view name      = bNegative ? StringUtil::trim( term.substr( 1 ) ) : term;
                         float32           number{ 0.0f };

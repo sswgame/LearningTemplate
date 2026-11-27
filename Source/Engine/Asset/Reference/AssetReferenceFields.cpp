@@ -9,6 +9,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
@@ -42,8 +43,6 @@ namespace sw
             {
                 return isNameStart( character ) || ( '0' <= character && character <= '9' ) || character == '.' || character == ':' || character == '-';
             }
-
-            static bool isSpace( utf8 character ) { return character == ' ' || character == '\t' || character == '\r' || character == '\n'; }
 
             static bool startsWithDomain( string_view path, const vector<string>& listDomain )
             {
@@ -325,7 +324,7 @@ namespace sw
             const size_t tagEnd   = AssetReferenceFieldsInternal::findTagEnd( text, tagStart );
             const bool   bClosing = tagStart + 1 < text.size() && text[tagStart + 1] == '/';
             size_t       position = tagStart + ( bClosing ? 2 : 1 );
-            while ( position < tagEnd && AssetReferenceFieldsInternal::isSpace( text[position] ) )
+            while ( position < tagEnd && CharUtil::isSpace( text[position] ) )
             {
                 ++position;
             }
@@ -363,14 +362,14 @@ namespace sw
                 }
                 const string_view attribute = text.substr( attributeStart, position - attributeStart );
                 size_t            equals    = position;
-                while ( equals < tagEnd && AssetReferenceFieldsInternal::isSpace( text[equals] ) )
+                while ( equals < tagEnd && CharUtil::isSpace( text[equals] ) )
                 {
                     ++equals;
                 }
                 if ( equals >= tagEnd || text[equals] != '=' )
                     continue;
                 size_t quote = equals + 1;
-                while ( quote < tagEnd && AssetReferenceFieldsInternal::isSpace( text[quote] ) )
+                while ( quote < tagEnd && CharUtil::isSpace( text[quote] ) )
                 {
                     ++quote;
                 }
@@ -388,7 +387,7 @@ namespace sw
             }
 
             size_t last = tagEnd - 1; // `>` 자리
-            while ( last > tagStart && ( text[last] == '>' || AssetReferenceFieldsInternal::isSpace( text[last] ) ) )
+            while ( last > tagStart && ( text[last] == '>' || CharUtil::isSpace( text[last] ) ) )
             {
                 --last;
             }
@@ -422,7 +421,7 @@ namespace sw
                 ++keyEnd;
             }
             size_t colon = keyEnd + 1;
-            while ( colon < text.size() && AssetReferenceFieldsInternal::isSpace( text[colon] ) )
+            while ( colon < text.size() && CharUtil::isSpace( text[colon] ) )
             {
                 ++colon;
             }
@@ -432,7 +431,7 @@ namespace sw
                 continue;
             }
             size_t valueStart = colon + 1;
-            while ( valueStart < text.size() && AssetReferenceFieldsInternal::isSpace( text[valueStart] ) )
+            while ( valueStart < text.size() && CharUtil::isSpace( text[valueStart] ) )
             {
                 ++valueStart;
             }

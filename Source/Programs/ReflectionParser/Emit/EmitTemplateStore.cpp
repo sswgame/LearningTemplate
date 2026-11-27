@@ -3,6 +3,7 @@
 #include "Programs/ReflectionParser/Emit/EmitTemplateStore.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Log/Logger.h"
 
 namespace sw
@@ -11,18 +12,6 @@ namespace sw
     {
         struct EmitTemplateStoreInternal
         {
-            /** @brief 식별자 시작 문자인지 판별합니다. */
-            static bool isIdentStart( const utf8 character )
-            {
-                return ( 'A' <= character && character <= 'Z' ) || ( 'a' <= character && character <= 'z' ) || character == '_';
-            }
-
-            /** @brief 식별자 중간 문자인지 판별합니다. */
-            static bool isIdentChar( const utf8 character )
-            {
-                return isIdentStart( character ) || ( '0' <= character && character <= '9' );
-            }
-
             /** @brief 변수 목록에서 키를 찾습니다. 없으면 빈 뷰입니다. */
             static string_view findVar( const EmitTemplateStore::TemplateVars vars, const string_view key )
             {
@@ -148,11 +137,11 @@ namespace sw
                 key    = tpl.substr( keyEnd, close - keyEnd );
                 keyEnd = close + 1;
             }
-            else if ( keyEnd < tpl.size() && EmitTemplateStoreInternal::isIdentStart( tpl[keyEnd] ) )
+            else if ( keyEnd < tpl.size() && CharUtil::isIdentifierStart( tpl[keyEnd] ) )
             {
                 const size_t start = keyEnd;
                 ++keyEnd;
-                while ( keyEnd < tpl.size() && EmitTemplateStoreInternal::isIdentChar( tpl[keyEnd] ) )
+                while ( keyEnd < tpl.size() && CharUtil::isIdentifierChar( tpl[keyEnd] ) )
                 {
                     ++keyEnd;
                 }

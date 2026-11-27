@@ -112,10 +112,10 @@ namespace sw
                         (void)readLiteral( ignored ); // 건너뛰는 리터럴이다. 닫히지 않았으면 그 줄 끝에서 멈추고 훑기를 이어 간다
                         continue;
                     }
-                    if ( isIdentifierStart( character ) )
+                    if ( CharUtil::isIdentifierStart( character ) )
                     {
                         const size_t start = _position;
-                        while ( _position < _text.size() && isIdentifierCharacter( _text[_position] ) )
+                        while ( _position < _text.size() && CharUtil::isIdentifierChar( _text[_position] ) )
                         {
                             ++_position;
                         }
@@ -138,9 +138,6 @@ namespace sw
             static constexpr string_view kEnumMacro       = "ENUM";
             static constexpr string_view kEnumKeyword     = "enum";
             static constexpr string_view kEnumeratorMacro = "ENUMERATOR";
-
-            static bool isIdentifierStart( utf8 character ) { return ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || character == '_'; }
-            static bool isIdentifierCharacter( utf8 character ) { return isIdentifierStart( character ) || ( '0' <= character && character <= '9' ); }
 
             static bool isCodeMacro( string_view identifier )
             {
@@ -418,7 +415,7 @@ namespace sw
             string_view readIdentifier()
             {
                 const size_t start = _position;
-                while ( _position < _text.size() && isIdentifierCharacter( _text[_position] ) )
+                while ( _position < _text.size() && CharUtil::isIdentifierChar( _text[_position] ) )
                 {
                     ++_position;
                 }
@@ -465,7 +462,7 @@ namespace sw
                     const bool bNotDefinition = character == ';' || character == ')' || character == ',' || character == '>' || character == '=';
                     if ( bNotDefinition )
                         return;
-                    if ( isIdentifierStart( character ) )
+                    if ( CharUtil::isIdentifierStart( character ) )
                     {
                         const string_view word = readIdentifier();
                         if ( bAfterColon == false && enumName.empty() && word != "class" && word != "struct" )
@@ -500,7 +497,7 @@ namespace sw
                         skipPreprocessorLine();
                         continue;
                     }
-                    if ( isIdentifierStart( character ) == false )
+                    if ( CharUtil::isIdentifierStart( character ) == false )
                     {
                         ++_position; // 쉼표
                         continue;
@@ -536,7 +533,7 @@ namespace sw
                         ++_position;
                         return;
                     }
-                    if ( isIdentifierStart( character ) == false )
+                    if ( CharUtil::isIdentifierStart( character ) == false )
                     {
                         ++_position; // 쉼표
                         continue;

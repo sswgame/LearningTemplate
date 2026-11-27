@@ -4,6 +4,7 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 
 namespace sw
@@ -51,9 +52,6 @@ namespace sw
                 uint8  _bClosed{ SW_FALSE };     ///< 문장 끝을 찾았다
             };
 
-            static bool isIdentifierStart( utf8 character ) { return ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || character == '_'; }
-            static bool isDigit( utf8 character ) { return '0' <= character && character <= '9'; }
-            static bool isIdentifierPart( utf8 character ) { return isIdentifierStart( character ) || isDigit( character ); }
             static bool isConstantBufferWord( string_view text ) { return text == "cbuffer" || text == "tbuffer"; }
             static bool isStructWord( string_view text ) { return text == "struct" || text == "class"; }
 
@@ -130,16 +128,16 @@ namespace sw
                 {
                     const size_t begin     = inoutIndex;
                     const utf8   character = _text[inoutIndex];
-                    const bool   bFraction = character == '.' && inoutIndex + 1 < _text.size() && isDigit( _text[inoutIndex + 1] );
-                    if ( isIdentifierStart( character ) )
+                    const bool   bFraction = character == '.' && inoutIndex + 1 < _text.size() && CharUtil::isDigit( _text[inoutIndex + 1] );
+                    if ( CharUtil::isIdentifierStart( character ) )
                     {
-                        while ( inoutIndex < _text.size() && isIdentifierPart( _text[inoutIndex] ) )
+                        while ( inoutIndex < _text.size() && CharUtil::isIdentifierChar( _text[inoutIndex] ) )
                             ++inoutIndex;
                         return TokenKind::Identifier;
                     }
-                    if ( isDigit( character ) || bFraction )
+                    if ( CharUtil::isDigit( character ) || bFraction )
                     {
-                        while ( inoutIndex < _text.size() && ( isIdentifierPart( _text[inoutIndex] ) || _text[inoutIndex] == '.' || isExponentSign( begin, inoutIndex ) ) )
+                        while ( inoutIndex < _text.size() && ( CharUtil::isIdentifierChar( _text[inoutIndex] ) || _text[inoutIndex] == '.' || isExponentSign( begin, inoutIndex ) ) )
                             ++inoutIndex;
                         return TokenKind::Number;
                     }
@@ -433,7 +431,7 @@ namespace sw
                     while ( index < text.size() )
                     {
                         const size_t begin = index;
-                        while ( index < text.size() && isIdentifierPart( text[index] ) )
+                        while ( index < text.size() && CharUtil::isIdentifierChar( text[index] ) )
                             ++index;
                         if ( index > begin )
                             useName( text.substr( begin, index - begin ) );

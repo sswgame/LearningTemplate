@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/OutputLog/Model/EditorSourceLocation.h"
 
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
@@ -18,10 +19,6 @@ namespace sw::editor
     {
         struct EditorLogCommandsInternal
         {
-            static bool isDigit( utf8 ch ) { return '0' <= ch && ch <= '9'; }
-
-            static bool isAlphaNumeric( utf8 ch ) { return isDigit( ch ) || ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' ); }
-
             /** @brief 경로를 끝내는 문자입니다(공백 · 따옴표 · 괄호 · 꺾쇠 · 대괄호). */
             static bool isPathBoundary( utf8 ch )
             {
@@ -36,7 +33,7 @@ namespace sw::editor
                 size_t index = position;
                 while ( true )
                 {
-                    const bool bReadingDigit = index < text.size() && isDigit( text[index] ) && index - position < 9;
+                    const bool bReadingDigit = index < text.size() && CharUtil::isDigit( text[index] ) && index - position < 9;
                     if ( bReadingDigit == false )
                         break;
                     value = value * 10 + static_cast<uint64>( text[index] - '0' );
@@ -70,7 +67,7 @@ namespace sw::editor
                     return result;
                 for ( size_t index = dot + 1; index < path.size(); ++index )
                 {
-                    if ( isAlphaNumeric( path[index] ) == false )
+                    if ( CharUtil::isAlphaNumeric( path[index] ) == false )
                         return result;
                 }
                 // 확장자 앞에 이름이 있어야 한다(`.cpp` 하나만으로는 경로가 아니다).

@@ -2,19 +2,8 @@
 
 #include "Core/String/MarkupToken.h"
 
+#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringBuilder.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct MarkupTokenInternal
-        {
-            static bool isASCIILetter( utf8 character ) { return ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ); }
-            static bool isNameCharacter( utf8 character ) { return isASCIILetter( character ) || ( '0' <= character && character <= '9' ) || character == '_'; }
-        };
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -25,9 +14,9 @@ namespace sw
         if ( bClose )
             ++cursor;
         const size_t nameStart = cursor;
-        if ( cursor >= markup.size() || MarkupTokenInternal::isASCIILetter( markup[cursor] ) == false )
+        if ( cursor >= markup.size() || CharUtil::isAlpha( markup[cursor] ) == false )
             return false;
-        while ( cursor < markup.size() && MarkupTokenInternal::isNameCharacter( markup[cursor] ) )
+        while ( cursor < markup.size() && CharUtil::isIdentifierChar( markup[cursor] ) )
         {
             ++cursor;
         }

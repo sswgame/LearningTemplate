@@ -32,6 +32,57 @@ namespace sw
         /** @brief 십진 숫자 글자 수(`0`~`9`)입니다. 16진 글자 `a` 의 값이기도 하다. */
         static constexpr uint32 kDecimalDigitCount = 10;
 
+        // 판정은 모두 ASCII 만 본다(로캘을 타는 `std::isalpha` 류를 쓰지 않는다). `utf8` · `utf16` · 코드 포인트 모두 받는다.
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isDigit( const CharT ch ) noexcept
+        {
+            return CharT( '0' ) <= ch && ch <= CharT( '9' );
+        }
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isUpper( const CharT ch ) noexcept
+        {
+            return CharT( 'A' ) <= ch && ch <= CharT( 'Z' );
+        }
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isLower( const CharT ch ) noexcept
+        {
+            return CharT( 'a' ) <= ch && ch <= CharT( 'z' );
+        }
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isAlpha( const CharT ch ) noexcept
+        {
+            return isUpper( ch ) || isLower( ch );
+        }
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isAlphaNumeric( const CharT ch ) noexcept
+        {
+            return isAlpha( ch ) || isDigit( ch );
+        }
+        /** @brief 16진 글자(`0`~`9` · `a`~`f` · `A`~`F`)인지입니다. 값이 필요하면 `tryParseHexDigit` 입니다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isHexDigit( const CharT ch ) noexcept
+        {
+            return isDigit( ch ) || ( CharT( 'a' ) <= ch && ch <= CharT( 'f' ) ) || ( CharT( 'A' ) <= ch && ch <= CharT( 'F' ) );
+        }
+        /** @brief 공백 · 탭 · 줄 바꿈(`\r` · `\n`)인지입니다. JSON · XML 이 공백으로 보는 네 글자다(`\f` · `\v` 는 넣지 않는다). */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isSpace( const CharT ch ) noexcept
+        {
+            return ch == CharT( ' ' ) || ch == CharT( '\t' ) || ch == CharT( '\r' ) || ch == CharT( '\n' );
+        }
+        /** @brief C 식별자의 첫 글자(영문자 · `_`)인지입니다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isIdentifierStart( const CharT ch ) noexcept
+        {
+            return isAlpha( ch ) || ch == CharT( '_' );
+        }
+        /** @brief C 식별자의 글자(영문자 · 숫자 · `_`)인지입니다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isIdentifierChar( const CharT ch ) noexcept
+        {
+            return isAlphaNumeric( ch ) || ch == CharT( '_' );
+        }
+
         /** @brief ASCII 대문자를 소문자로 바꿉니다. 그 밖의 글자는 그대로입니다. */
         template <typename CharT>
         [[nodiscard]] static constexpr CharT toLower( const CharT ch ) noexcept

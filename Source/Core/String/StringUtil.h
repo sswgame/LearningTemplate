@@ -207,7 +207,7 @@ namespace sw
         static size_t findUTF16CompleteLength( const utf16* pUnits, size_t count );
 
         /** @brief ASCII 숫자('0'~'9')인지 봅니다. */
-        static constexpr bool isDigitChar( const utf8 ch ) { return '0' <= ch && ch <= '9'; }
+        static constexpr bool isDigitChar( const utf8 ch ) { return CharUtil::isDigit( ch ); }
 
         /** @brief UTF-8 문자 하나를 소문자로 바꿉니다(ASCII 만). */
         static constexpr utf8 toLowerChar( const utf8 ch ) { return CharUtil::toLower( ch ); }
