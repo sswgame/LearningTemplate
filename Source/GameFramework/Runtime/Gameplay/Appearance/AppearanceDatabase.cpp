@@ -58,9 +58,15 @@ namespace sw
 
     expected<void, AppearanceLoadReport> AppearanceDatabase::reloadFromFolder( string_view folder, const ItemCatalog* pItemCatalog )
     {
-        // 깨진 파일이 돌고 있는 외형을 지우지 않도록 임시로 읽어 검사하고, 통과한 바로 그 데이터를 옮겨 받는다(다시 읽으면 그 사이 파일이 또 바뀔 수 있다).
         AppearanceDatabase fresh;
-        if ( fresh.loadFromFolder( folder, pItemCatalog ) == false )
+        const bool         bRead = fresh.readFolder( folder );
+        return applyReloaded( fresh, bRead, pItemCatalog );
+    }
+
+    expected<void, AppearanceLoadReport> AppearanceDatabase::applyReloaded( AppearanceDatabase& fresh, bool bRead, const ItemCatalog* pItemCatalog )
+    {
+        // 깨진 파일이 돌고 있는 외형을 지우지 않도록 임시로 읽어 검사하고, 통과한 바로 그 데이터를 옮겨 받는다(다시 읽으면 그 사이 파일이 또 바뀔 수 있다).
+        if ( fresh.finishFolderLoad( pItemCatalog ) == false || bRead == false )
             return unexpected( fresh.getReport() );
         _content = std::move( fresh._content );
         ++_revision;
@@ -92,6 +98,20 @@ namespace sw
     bool AppearanceDatabase::loadFromFolder( string_view folder, const ItemCatalog* pItemCatalog )
     {
         clear();
+        const bool bRead = readFolder( folder );
+        return finishFolderLoad( pItemCatalog ) && bRead;
+    }
+
+    bool AppearanceDatabase::finishFolderLoad( const ItemCatalog* pItemCatalog )
+    {
+        // 몸 부품이 피팅 표를 가리키면 그 표들의 영역이 숨김 영역 이름의 기준이다 — 표가 하나도 없으면 영역을 대조할 근거가 없다(숨김 영역은 피팅 표 없이는 쓰이지 않는다).
+        vector<hashed_string> listBodyRegion;
+        const bool            bHasFitTables = collectBodyRegions( listBodyRegion );
+        return finishLoad( pItemCatalog, bHasFitTables ? &listBodyRegion : nullptr );
+    }
+
+    bool AppearanceDatabase::readFolder( string_view folder )
+    {
         for ( const AppearanceDatabaseInternal::DataFile& file : AppearanceDatabaseInternal::kArrDataFile )
         {
             const string path = FileUtil::joinPath( folder, file._pFileName );
@@ -119,12 +139,9 @@ namespace sw
         }
         for ( const AssetID& presetFile : listPresetFile )
         {
-            bPresetsRead = readPresetFile( presetFile ) && bPresetsRead; // 검사는 아래 finishLoad 가 한 번 한다
+            bPresetsRead = readPresetFile( presetFile ) && bPresetsRead; // 검사는 `finishFolderLoad` 가 한 번 한다
         }
-        // 몸 부품이 피팅 표를 가리키면 그 표들의 영역이 숨김 영역 이름의 기준이다 — 표가 하나도 없으면 영역을 대조할 근거가 없다(숨김 영역은 피팅 표 없이는 쓰이지 않는다).
-        vector<hashed_string> listBodyRegion;
-        const bool            bHasFitTables = collectBodyRegions( listBodyRegion );
-        return finishLoad( pItemCatalog, bHasFitTables ? &listBodyRegion : nullptr ) && bPresetsRead;
+        return bPresetsRead;
     }
 
     bool AppearanceDatabase::collectBodyRegions( vector<hashed_string>& outListRegion )

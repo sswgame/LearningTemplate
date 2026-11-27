@@ -9,6 +9,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskHandle.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
@@ -19,8 +20,9 @@ namespace sw
 
     /**
      * @class AppearanceDataWatcher
-     * @brief 게임 인스턴스가 하나 들고 `onUpdate` 에서 `update` 를 부릅니다. 바뀐 `.xml` 이 있으면 프레임에 한 번 `AppearanceDatabase::reloadFromFolder` 를 부릅니다.
-     * @details 다시 읽은 데이터는 구독한 외형 컴포넌트가 다시 조립한다(`CharacterAppearanceComponent`). 검사를 통과하지 못한 다시 읽기는 오류로 알리고 지금 데이터를 둔다.
+     * @brief 게임 인스턴스가 하나 들고 `onUpdate` 에서 `update` 를 부릅니다. 바뀐 `.xml` 이 있으면 워커가 폴더를 읽고(`AppearanceDatabase::readFolder`) 다음 `update` 가 검사 · 적용한다(`applyReloaded`).
+     * @details 감시 묶음 하나에 파일이 몇이든 읽기는 한 번이다. 읽는 동안 또 바뀌면 그 읽기가 끝난 뒤 한 번 더 읽는다. 파일 읽기는 게임 스레드에서 돌지 않는다(언리얼 에셋 레지스트리의 배경 수집과 같은 나눔).
+     *          다시 읽은 데이터는 구독한 외형 컴포넌트가 다시 조립한다(`CharacterAppearanceComponent`). 검사를 통과하지 못한 다시 읽기는 오류로 알리고 지금 데이터를 둔다.
      *          팩 빌드처럼 폴더가 디스크에 없으면 감시할 것이 없다 — `initialize` 가 false 를 돌려주고 그 까닭을 정보로 남긴다(오류가 아니다).
      *          감시는 범위의 콘텐츠 폴더 감시 창구(`IContentFolderWatch` — 개발 도구가 건다)로 한다. 창구가 없으면(배포) 감시하지 않는다(`initialize` 가 false).
      */
@@ -44,11 +46,18 @@ namespace sw
         bool isWatching() const { return _watch.isActive(); }
 
     private:
+        /** @brief 워커 읽기 하나입니다(.cpp). 잡이 함께 들어 감시자가 먼저 사라져도 유효하다. */
+        struct FolderRead;
+
         void onFolderChanged();
+        /** @brief 폴더 읽기를 워커에 냅니다(작업 시스템이 없는 호스트는 이 스레드에서 읽는다). */
+        void startRead();
 
     private:
-        Subscription _watch;        ///< 콘텐츠 폴더 감시 구독(창구가 없으면 비었다)
-        string       _folder;       ///< 다시 읽을 에셋 경로
-        uint8        _bChanged : 1; ///< 지난 update 뒤로 .xml 이 바뀌었다
+        Subscription           _watch;        ///< 콘텐츠 폴더 감시 구독(창구가 없으면 비었다)
+        string                 _folder;       ///< 다시 읽을 에셋 경로
+        shared_ptr<FolderRead> _pRead;        ///< 도는 읽기(없으면 비었다)
+        TaskStageHandle        _readStage;    ///< 낸 읽기 잡 — 종료가 기다린다
+        uint8                  _bChanged : 1; ///< 지난 읽기 시작 뒤로 .xml 이 바뀌었다
     };
 } // namespace sw

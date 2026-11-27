@@ -79,6 +79,16 @@ namespace sw
          *          통과하지 못하면 그 보고가 오류이며 지금 데이터는 그대로다.
          */
         [[nodiscard]] expected<void, AppearanceLoadReport> reloadFromFolder( string_view folder, const ItemCatalog* pItemCatalog );
+        /**
+         * @brief `loadFromFolder` 의 읽기 몫 — 폴더의 데이터 · 프리셋 파일을 읽어 담습니다(검사 없음). 이 객체만 만지므로 새로 만든 객체라면 워커에서 부른다(합성 읽기는 로드 워커가 부르는 길이다).
+         * @return 프리셋을 모두 읽었으면 true 입니다. 데이터 파일의 오류는 보고에 모인다.
+         */
+        [[nodiscard]] bool readFolder( string_view folder );
+        /**
+         * @brief `readFolder` 로 채운 @p fresh 를 검사하고(게임 스레드 — 피팅 표 캐시 · 아이템 카탈로그를 본다) 통과하면 통째로 옮겨 받고 구독자에게 알립니다. `reloadFromFolder` 의 뒤 절반이다.
+         * @param bRead @p fresh 의 `readFolder` 결과입니다.
+         */
+        [[nodiscard]] expected<void, AppearanceLoadReport> applyReloaded( AppearanceDatabase& fresh, bool bRead, const ItemCatalog* pItemCatalog );
         /** @brief 다시 읽은 뒤(`reloadFromFolder` 성공) 부를 델리게이트를 겁니다. 외형 컴포넌트가 다시 조립합니다. 돌려준 구독이 사라지면 뗍니다. */
         [[nodiscard]] Subscription registerReloaded( const Delegate<void()>& delegate );
 
@@ -113,6 +123,8 @@ namespace sw
          * @return 피팅 표를 가리키는 부품이 하나라도 있으면 true 입니다(그때만 숨김 영역 이름을 대조한다).
          */
         [[nodiscard]] bool collectBodyRegions( vector<hashed_string>& outListRegion );
+        /** @brief `readFolder` 뒤의 검사입니다(피팅 표의 몸 영역 · `finishLoad`). 오류가 없으면 true 입니다. */
+        [[nodiscard]] bool finishFolderLoad( const ItemCatalog* pItemCatalog );
         /** @brief 공유 코드와 네트워크가 32 비트 해시로 싣는 이름들(@p pKind — 로그에 적는다)에 해시가 겹치는 두 이름이 있으면 오류로 남깁니다. */
         void reportHashClashes( const utf8* pKind, const vector<hashed_string>& listName );
         /** @brief 공유 코드 · 네트워크가 해시로 싣는 이름 목록마다 겹침을 봅니다. */
