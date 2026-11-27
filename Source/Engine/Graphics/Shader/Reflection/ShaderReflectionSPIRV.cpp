@@ -14,6 +14,7 @@ namespace sw
     {
         struct ShaderReflectionSPIRVInternal
         {
+            static constexpr size_t kHeaderBytes = 20; ///< 모듈 머리 다섯 낱말(매직 · 판 · 생성기 · 번호 상한 · 예약)
 
             struct SPIRVType
             {
@@ -524,6 +525,66 @@ namespace sw
                 }
             }
 
+            /** @brief capability 를 장치 기능으로 옮깁니다. Vulkan 명세 부록 "SPIR-V Capabilities" 표다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html). */
+            static bool findCapabilityFeature( uint32 capability, RHIDeviceFeature& outFeature )
+            {
+                switch ( capability )
+                {
+                    case spirv::kCapabilityGeometry:
+                        outFeature = RHIDeviceFeature::ShaderGeometry;
+                        return true;
+                    case spirv::kCapabilityTessellation:
+                        outFeature = RHIDeviceFeature::ShaderTessellation;
+                        return true;
+                    case spirv::kCapabilityGeometryPointSize:
+                    case spirv::kCapabilityTessellationPointSize:
+                        outFeature = RHIDeviceFeature::ShaderPointSize;
+                        return true;
+                    case spirv::kCapabilityFloat64:
+                        outFeature = RHIDeviceFeature::ShaderFloat64;
+                        return true;
+                    case spirv::kCapabilityInt64:
+                        outFeature = RHIDeviceFeature::ShaderInt64;
+                        return true;
+                    case spirv::kCapabilityInt16:
+                        outFeature = RHIDeviceFeature::ShaderInt16;
+                        return true;
+                    case spirv::kCapabilityClipDistance:
+                        outFeature = RHIDeviceFeature::ShaderClipDistance;
+                        return true;
+                    case spirv::kCapabilityCullDistance:
+                        outFeature = RHIDeviceFeature::ShaderCullDistance;
+                        return true;
+                    case spirv::kCapabilitySampleRateShading:
+                        outFeature = RHIDeviceFeature::ShaderSampleRate;
+                        return true;
+                    case spirv::kCapabilityImageCubeArray:
+                    case spirv::kCapabilitySampledCubeArray:
+                        outFeature = RHIDeviceFeature::ShaderImageCubeArray;
+                        return true;
+                    case spirv::kCapabilityImageGatherExtended:
+                        outFeature = RHIDeviceFeature::ShaderImageGatherExtended;
+                        return true;
+                    case spirv::kCapabilityMinLOD:
+                        outFeature = RHIDeviceFeature::ShaderResourceMinLOD;
+                        return true;
+                    case spirv::kCapabilityStorageImageMultisample:
+                        outFeature = RHIDeviceFeature::ShaderStorageImageMultisample;
+                        return true;
+                    case spirv::kCapabilityStorageImageReadWithoutFormat:
+                        outFeature = RHIDeviceFeature::ShaderStorageImageReadNoFormat;
+                        return true;
+                    case spirv::kCapabilityStorageImageWriteWithoutFormat:
+                        outFeature = RHIDeviceFeature::ShaderStorageImageWriteNoFormat;
+                        return true;
+                    case spirv::kCapabilityMultiViewport:
+                        outFeature = RHIDeviceFeature::ShaderMultiViewport;
+                        return true;
+                    default:
+                        return false; // 장치 기능이 없는 capability(코어) 또는 1.1 · 1.2 기능 구조체의 것(남은 몫 — rhifix 보고)
+                }
+            }
+
             /** @brief 헤더(5 워드) 뒤의 명령어를 모두 훑어 표를 채웁니다. 길이가 깨진 명령어에서 멈춥니다. */
             static void parseModule( const uint32* pWords, size_t wordCount, SPIRVModule& outModule )
             {
@@ -558,7 +619,7 @@ namespace sw
     expected<ShaderReflectionData> ShaderReflectionUtil::reflectSPIRV( const vector<uint8>& bytecode )
     {
         using Internal = ShaderReflectionSPIRVInternal;
-        if ( bytecode.size() < 20 || ( bytecode.size() % 4 ) != 0 )
+        if ( bytecode.size() < ShaderReflectionSPIRVInternal::kHeaderBytes || ( bytecode.size() % 4 ) != 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "SPIR-V bytecode size invalid" } );
 
         const uint32* pWords    = reinterpret_cast<const uint32*>( bytecode.data() );
@@ -584,6 +645,96 @@ namespace sw
         SW_LOG_TRACE_ID( "ShaderReflection.ConstantBuffersBoundResourcesVertexInputs", "ConstantBuffers: %# BoundResources: %# VertexInputs: %#",
                          data._listConstantBuffer.size(), data._listResource.size(), data._listVertexInput.size() );
         return data;
+    }
+
+    RHIDeviceFeatureMask ShaderReflectionUtil::findSPIRVDeviceFeatures( const vector<uint8>& bytecode )
+    {
+        if ( bytecode.size() < ShaderReflectionSPIRVInternal::kHeaderBytes || ( bytecode.size() % 4 ) != 0 )
+            return 0;
+        const uint32* pWords    = reinterpret_cast<const uint32*>( bytecode.data() );
+        const size_t  wordCount = bytecode.size() / 4;
+        if ( pWords[0] != spirv::kMagic )
+            return 0;
+
+        RHIDeviceFeatureMask          features = 0;
+        bool                          bStores  = false;
+        vector<uint32>                listExecutionModel;
+        unordered_set<uint32>         uniqueBufferBlock;    ///< BufferBlock 장식이 붙은 구조체(SPIR-V 1.3 이하의 SSBO)
+        unordered_map<uint32, uint32> mapUniformPointee;    ///< Uniform 저장 클래스 포인터 타입 → 가리키는 타입
+        unordered_map<uint32, uint32> mapArrayElement;      ///< 배열 타입 → 원소 타입
+        unordered_set<uint32>         uniqueStoragePointer; ///< 저장 자원(StorageBuffer · BufferBlock · 이미지 텍셀)을 가리키는 값 id
+        const auto                    isStorage = [&uniqueStoragePointer]( uint32 id )
+        { return uniqueStoragePointer.find( id ) != uniqueStoragePointer.end(); };
+
+        size_t offset = 5;
+        while ( offset < wordCount )
+        {
+            const uint32* const pInst = pWords + offset;
+            const uint32        count = pInst[0] >> 16; // 명령어 첫 낱말: 상위 16 비트 = 낱말 수, 하위 16 비트 = 연산(명세 2.3 "Physical Layout")
+            const uint32        op    = pInst[0] & 0xFFFFu;
+            if ( count == 0 || offset + count > wordCount )
+                break;
+            offset += count;
+
+            RHIDeviceFeature feature{};
+            if ( op == spirv::kOpCapability && count >= 2 && ShaderReflectionSPIRVInternal::findCapabilityFeature( pInst[1], feature ) )
+                features |= makeDeviceFeatureBit( feature );
+            else if ( op == spirv::kOpEntryPoint && count >= 3 )
+                listExecutionModel.push_back( pInst[1] );
+            else if ( op == spirv::kOpDecorate && count >= 3 && pInst[2] == spirv::kDecorationBufferBlock )
+                uniqueBufferBlock.insert( pInst[1] );
+            else if ( op == spirv::kOpTypePointer && count >= 4 && pInst[2] == spirv::kStorageClassUniform )
+                mapUniformPointee[pInst[1]] = pInst[3];
+            else if ( ( op == spirv::kOpTypeArray && count >= 4 ) || ( op == spirv::kOpTypeRuntimeArray && count >= 3 ) )
+                mapArrayElement[pInst[1]] = pInst[2];
+            else if ( op == spirv::kOpVariable && count >= 4 )
+            {
+                // (결과 타입, 결과, 저장 클래스). Uniform 은 배열(bindless)을 벗긴 블록이 BufferBlock 이면 SSBO 다.
+                bool bStorage = pInst[3] == spirv::kStorageClassStorageBuffer;
+                if ( bStorage == false && pInst[3] == spirv::kStorageClassUniform )
+                {
+                    const auto pointeeIt = mapUniformPointee.find( pInst[1] );
+                    uint32     typeID    = pointeeIt != mapUniformPointee.end() ? pointeeIt->second : 0u;
+                    for ( auto arrayIt = mapArrayElement.find( typeID ); arrayIt != mapArrayElement.end(); arrayIt = mapArrayElement.find( typeID ) )
+                    {
+                        typeID = arrayIt->second;
+                    }
+                    bStorage = uniqueBufferBlock.find( typeID ) != uniqueBufferBlock.end();
+                }
+                if ( bStorage )
+                    uniqueStoragePointer.insert( pInst[2] );
+            }
+            else if ( ( op == spirv::kOpAccessChain || op == spirv::kOpInBoundsAccessChain || op == spirv::kOpPtrAccessChain || op == spirv::kOpCopyObject ) && count >= 4 )
+            {
+                if ( isStorage( pInst[3] ) ) // (결과 타입, 결과, 바탕, …) — 저장 자원 안을 가리키는 포인터도 저장 자원이다
+                    uniqueStoragePointer.insert( pInst[2] );
+            }
+            else if ( op == spirv::kOpImageTexelPointer && count >= 3 )
+                uniqueStoragePointer.insert( pInst[2] ); // 스토리지 이미지 텍셀 — 원자 연산만 받는다
+            else if ( op == spirv::kOpImageWrite )
+                bStores = true;
+            else if ( ( op == spirv::kOpStore || op == spirv::kOpAtomicStore || op == spirv::kOpAtomicFlagClear ) && count >= 2 )
+                bStores = bStores || isStorage( pInst[1] ); // (포인터, …)
+            else
+            {
+                const bool bAtomic = op == spirv::kOpAtomicLoad || ( op >= spirv::kOpAtomicExchange && op <= spirv::kOpAtomicXor ) || op == spirv::kOpAtomicFlagTestAndSet ||
+                                     op == spirv::kOpAtomicFMinEXT || op == spirv::kOpAtomicFMaxEXT || op == spirv::kOpAtomicFAddEXT;
+                if ( bAtomic && count >= 4 )
+                    bStores = bStores || isStorage( pInst[3] ); // (결과 타입, 결과, 포인터, …)
+            }
+        }
+
+        if ( bStores )
+        {
+            for ( const uint32 model : listExecutionModel )
+            {
+                if ( model <= spirv::kExecutionModelGeometry ) // 정점(0) · 테셀레이션 제어(1) · 평가(2) · 지오메트리(3)
+                    features |= makeDeviceFeatureBit( RHIDeviceFeature::VertexPipelineStores );
+                else if ( model == spirv::kExecutionModelFragment )
+                    features |= makeDeviceFeatureBit( RHIDeviceFeature::FragmentStores );
+            }
+        }
+        return features;
     }
 
 } // namespace sw

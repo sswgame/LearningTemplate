@@ -1397,6 +1397,43 @@ namespace sw
                     return &VkPhysicalDeviceFeatures::independentBlend;
                 case RHIDeviceFeature::Float32Filterable:
                     return nullptr;
+                // 셰이더 기능 — 명세 부록 "SPIR-V Capabilities" 표의 짝이다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html). PSO 공용 입구가 셰이더와 대조한다.
+                case RHIDeviceFeature::ShaderGeometry:
+                    return &VkPhysicalDeviceFeatures::geometryShader;
+                case RHIDeviceFeature::ShaderTessellation:
+                    return &VkPhysicalDeviceFeatures::tessellationShader;
+                case RHIDeviceFeature::ShaderPointSize:
+                    return &VkPhysicalDeviceFeatures::shaderTessellationAndGeometryPointSize;
+                case RHIDeviceFeature::ShaderFloat64:
+                    return &VkPhysicalDeviceFeatures::shaderFloat64;
+                case RHIDeviceFeature::ShaderInt64:
+                    return &VkPhysicalDeviceFeatures::shaderInt64;
+                case RHIDeviceFeature::ShaderInt16:
+                    return &VkPhysicalDeviceFeatures::shaderInt16;
+                case RHIDeviceFeature::ShaderClipDistance:
+                    return &VkPhysicalDeviceFeatures::shaderClipDistance;
+                case RHIDeviceFeature::ShaderCullDistance:
+                    return &VkPhysicalDeviceFeatures::shaderCullDistance;
+                case RHIDeviceFeature::ShaderSampleRate:
+                    return &VkPhysicalDeviceFeatures::sampleRateShading;
+                case RHIDeviceFeature::ShaderImageCubeArray:
+                    return &VkPhysicalDeviceFeatures::imageCubeArray;
+                case RHIDeviceFeature::ShaderImageGatherExtended:
+                    return &VkPhysicalDeviceFeatures::shaderImageGatherExtended;
+                case RHIDeviceFeature::ShaderResourceMinLOD:
+                    return &VkPhysicalDeviceFeatures::shaderResourceMinLod;
+                case RHIDeviceFeature::ShaderStorageImageMultisample:
+                    return &VkPhysicalDeviceFeatures::shaderStorageImageMultisample;
+                case RHIDeviceFeature::ShaderStorageImageReadNoFormat:
+                    return &VkPhysicalDeviceFeatures::shaderStorageImageReadWithoutFormat;
+                case RHIDeviceFeature::ShaderStorageImageWriteNoFormat:
+                    return &VkPhysicalDeviceFeatures::shaderStorageImageWriteWithoutFormat;
+                case RHIDeviceFeature::ShaderMultiViewport:
+                    return &VkPhysicalDeviceFeatures::multiViewport;
+                case RHIDeviceFeature::VertexPipelineStores:
+                    return &VkPhysicalDeviceFeatures::vertexPipelineStoresAndAtomics;
+                case RHIDeviceFeature::FragmentStores:
+                    return &VkPhysicalDeviceFeatures::fragmentStoresAndAtomics;
             }
             return nullptr;
         };
@@ -1409,21 +1446,14 @@ namespace sw
         {
             if ( VkBool32 VkPhysicalDeviceFeatures::* const pMember = findVulkanFeature( feature ) )
                 deviceFeatures.*pMember = VK_TRUE;
-        } );
+        }, _deviceFeatures );
         if ( bRequiredFeatures == false )
             return false;
         _bIndependentBlend = deviceFeatures.independentBlend ? 1 : 0;
-        // 프래그먼트 셰이더의 스토리지 버퍼 쓰기 · 원자 연산 — 셰이더 메시지 채널(`SW_GPU_PRINT`)이 픽셀 셰이더에서 쓴다. 없으면 능력이 거짓이고 메시지를 요구한 실행이 멈춘다.
-        // https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceFeatures.html — 꺼져 있으면 프래그먼트 단계의 스토리지 자원은 읽기 전용이어야 한다.
-        deviceFeatures.fragmentStoresAndAtomics = availableFeatures.fragmentStoresAndAtomics;
-        // 파이프라인 XML 이 고르는 선택 스테이지다. 없는 장치에서 그런 패스의 PSO 는 오류로 만들어지지 않는다.
-        deviceFeatures.geometryShader     = availableFeatures.geometryShader;
-        deviceFeatures.tessellationShader = availableFeatures.tessellationShader;
-        _bGeometryShader                  = availableFeatures.geometryShader;
-        _bTessellationShader              = availableFeatures.tessellationShader;
-        // RW 텍스처 배열(RWTexture2D<float4>[], 포맷 미지정 스토리지 이미지)의 읽기 · 쓰기.
-        deviceFeatures.shaderStorageImageWriteWithoutFormat   = availableFeatures.shaderStorageImageWriteWithoutFormat;
-        deviceFeatures.shaderStorageImageReadWithoutFormat    = availableFeatures.shaderStorageImageReadWithoutFormat;
+        // 선택 스테이지(파이프라인 XML)와 픽셀 단계 쓰기(셰이더 메시지 채널 `SW_GPU_PRINT`)는 표가 켰다. 없는 장치에서 그런 PSO 는 오류로 만들어지지 않는다.
+        _bGeometryShader     = deviceFeatures.geometryShader;
+        _bTessellationShader = deviceFeatures.tessellationShader;
+        // RW 텍스처 배열(RWTexture2D<float4>[])의 동적 인덱싱.
         deviceFeatures.shaderStorageImageArrayDynamicIndexing = availableFeatures.shaderStorageImageArrayDynamicIndexing;
         // 네이티브 bindless: 배열을 푸시 상수 · CB 값으로 인덱싱한다(동적 인덱싱 코어 기능).
         deviceFeatures.shaderUniformBufferArrayDynamicIndexing = availableFeatures.shaderUniformBufferArrayDynamicIndexing;

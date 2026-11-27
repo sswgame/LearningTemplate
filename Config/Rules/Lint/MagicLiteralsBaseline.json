@@ -442,7 +442,7 @@
     "Source/Engine/Graphics/Shader/Compile/SPIRVOpenGLPatch.cpp": {"integer": 1},
     "Source/Engine/Graphics/Shader/Compile/WebGPUShaderContainer.cpp": {"integer": 1},
     "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionDx.cpp": {"integer": 3},
-    "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionSPIRV.cpp": {"integer": 12},
+    "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionSPIRV.cpp": {"integer": 11},
     "Source/Engine/Graphics/Texture/Texture2D.cpp": {"integer": 20},
     "Source/Engine/Input/Devices/GamepadDevice.cpp": {"integer": 12},
     "Source/Engine/Input/Devices/KeyboardDevice.cpp": {"integer": 8},

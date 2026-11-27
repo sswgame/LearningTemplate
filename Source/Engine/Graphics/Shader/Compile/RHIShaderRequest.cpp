@@ -11,9 +11,23 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCache.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
+#include "Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct RHIShaderRequestInternal
+        {
+            /** @brief 스테이지가 요구하는 장치 기능을 싣습니다. 기능 대조는 Vulkan 의 것이라 SPIR-V Vulkan 대상만 읽는다(GL 의 SPIR-V 는 GL 4.6 코어 기능이다). */
+            static void recordRequiredFeatures( RHICompiledShaderStage& inoutStage, ShaderTargetFormat targetFormat )
+            {
+                if ( targetFormat == ShaderTargetFormat::SPIRV_Vulkan )
+                    inoutStage._requiredFeatures = ShaderReflectionUtil::findSPIRVDeviceFeatures( inoutStage._bytecode );
+            }
+        };
+    } // namespace
+
     RHIGraphicsShaderRequest::RHIGraphicsShaderRequest() noexcept
         : _vertex{}
         , _pixel{}
@@ -195,6 +209,10 @@ namespace sw
                 outStages._hull   = RHICompiledShaderStage{ std::move( hsResult._bytecode ), request._hull._entryPoint };
                 outStages._domain = RHICompiledShaderStage{ std::move( dsResult._bytecode ), request._domain._entryPoint };
             }
+            for ( RHICompiledShaderStage* pStage : { &outStages._vertex, &outStages._pixel, &outStages._geometry, &outStages._hull, &outStages._domain } )
+            {
+                RHIShaderRequestInternal::recordRequiredFeatures( *pStage, targetFormat );
+            }
         }
         if ( desc._computeShaderPath.empty() == false )
         {
@@ -222,6 +240,7 @@ namespace sw
             return false;
         }
         outStage = RHICompiledShaderStage{ std::move( csResult._bytecode ), csDesc._entryPoint, reflection._groupSize };
+        RHIShaderRequestInternal::recordRequiredFeatures( outStage, targetFormat );
         return true;
     }
 

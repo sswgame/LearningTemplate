@@ -98,6 +98,11 @@ namespace sw
          *          언리얼 `GRHISupportsHDROutput` · 유니티 `HDROutputSettings.available` 자리다. 렌더러는 `DisplayOutputDesc::resolve` 로 요청을 이 비트에 맞춘다.
          */
         uint8 _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
+        /**
+         * @brief 장치가 켠 기능의 비트입니다(`RHIDeviceFeatureTable`, `makeDeviceFeatureBit` 의 합). PSO 공용 입구가 셰이더가 요구하는 기능(`RHICompiledShaderStage::_requiredFeatures`)과 대조한다.
+         * @details Vulkan 은 표로 켠 것이다. 셰이더 요구를 SPIR-V(Vulkan 대상)에서만 읽으므로 다른 백엔드는 모두 켠 것으로 둔다(D3D · GL 은 이 기능들이 코어이고, WebGPU 셰이더 꾸러미는 읽지 않는다).
+         */
+        uint32 _deviceFeatures{ ~uint32{ 0 } };
         /** @brief 모니터가 알린 최대 휘도(nits)입니다. 모르면(SDR 만 내는 백엔드 · 표면 정보 없음) 0 입니다. 옵션 메뉴의 최대 휘도 기본을 고를 때 본다. */
         float32 _displayMaxLuminanceNits{ 0.0f };
 

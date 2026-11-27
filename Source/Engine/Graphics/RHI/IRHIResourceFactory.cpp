@@ -467,6 +467,11 @@ namespace sw
         RHICompiledGraphicsStages stages;
         if ( RHIShaderRequest::buildGraphicsStages( desc, _shaderTargetFormat, *_pStartupCapabilities, stages ) == false )
             return 0;
+        // 셰이더가 요구하는 장치 기능(SPIR-V capability · 단계의 저장 자원 쓰기)은 켠 기능 안이어야 한다 — 백엔드마다 따로 보지 않는다.
+        const RHIDeviceFeatureMask required = stages._vertex._requiredFeatures | stages._pixel._requiredFeatures | stages._geometry._requiredFeatures | stages._hull._requiredFeatures |
+                                              stages._domain._requiredFeatures | stages._compute._requiredFeatures;
+        if ( RHIDeviceFeatureTable::validateEnabled( required, _pStartupCapabilities->_deviceFeatures, "createPipelineState", desc._vertexShaderPath.c_str() ) == false )
+            return 0;
         const RHIPipelineStateHandle pso = createPipelineStateNative( desc, stages );
         if ( stages._bHasComputeShader != SW_FALSE )
             recordThreadGroupSize( pso, stages._compute._groupSize );
@@ -485,6 +490,8 @@ namespace sw
         BusyScope              busy{ engine::getSubsystem<ShaderCache>().getCompileBusyTimeAccumulator() };
         RHICompiledShaderStage computeStage;
         if ( RHIShaderRequest::buildComputeStage( shaderPath, entryPoint, listDefine, _shaderTargetFormat, computeStage ) == false )
+            return 0;
+        if ( RHIDeviceFeatureTable::validateEnabled( computeStage._requiredFeatures, _pStartupCapabilities->_deviceFeatures, "createComputePipelineState", string( shaderPath ).c_str() ) == false )
             return 0;
         const RHIPipelineStateHandle pso = createComputePipelineStateNative( computeStage, shaderPath );
         recordThreadGroupSize( pso, computeStage._groupSize );

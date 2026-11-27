@@ -275,6 +275,7 @@ namespace sw
             caps._bAsyncCompute         = _asyncComputeQueue != nullptr ? SW_TRUE : SW_FALSE;
             caps._bGraphicsShaderWrites = _bFragmentStores;
             caps._bPlacedTextures       = SW_TRUE; // 메모리 하나에 이미지를 겹쳐 묶고 해제 큐가 힙 참조를 펜스까지 든다(`VulkanHeapMemory`)
+            caps._deviceFeatures        = _deviceFeatures;
 #if defined( SW_PLATFORM_ANDROID )
             caps._bSurfacePreRotation = SW_TRUE; // 휴대 기기 화면만 회전한다 — 데스크톱 서피스의 currentTransform 은 늘 IDENTITY 다
 #endif
@@ -1015,8 +1016,9 @@ namespace sw
         VulkanWsiKind     _wsiKind;     ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
         uint32            _width;
         uint32            _height;
-        uint32            _depthFormat;      ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
-        uint32            _surfaceLostCount; ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
+        uint32            _depthFormat;         ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
+        uint32            _surfaceLostCount;    ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
+        uint32            _deviceFeatures{ 0 }; ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
         uint16            _bFrameStarted                       : 1;
         uint16            _bEnableValidationLayers             : 1;
         uint16            _bMultiDrawIndirect                  : 1;

@@ -12,6 +12,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
 
+#include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
 
 namespace sw
@@ -22,6 +23,8 @@ namespace sw
         vector<uint8>      _bytecode;    ///< 백엔드 형식의 바이트코드(DXBC · DXIL · SPIR-V · WebGPU 꾸러미)
         string             _entryPoint;  ///< 컴파일에 쓴 진입점(GL `glSpecializeShader` · Vulkan `pName` · WebGPU `entryPoint` 가 같은 이름을 쓴다)
         RHIThreadGroupSize _groupSize{}; ///< 컴퓨트 스테이지의 스레드 그룹 크기(리플렉션)
+        /** @brief 이 바이트코드가 요구하는 장치 기능입니다(SPIR-V Vulkan 대상만 읽는다 — `ShaderReflectionUtil::findSPIRVDeviceFeatures`). PSO 공용 입구가 켠 기능과 대조한다. */
+        RHIDeviceFeatureMask _requiredFeatures{ 0 };
 
         [[nodiscard]] bool isPresent() const { return _bytecode.empty() == false; }
     };

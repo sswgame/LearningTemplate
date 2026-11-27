@@ -153,3 +153,74 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsComputeThreadGroupSize )
     SW_REQUIRE_TRUE( reflectedPixel.has_value() );
     SW_EXPECT_FALSE( reflectedPixel->_groupSize.isValid() );
 }
+
+namespace
+{
+    /** @brief 진입점 하나(@p executionModel)와 저장 클래스 @p storageClass 의 uint 변수 하나에 쓰는 모듈입니다. @p bBufferBlock 이면 Uniform + BufferBlock 구조체 배열(옛 SSBO)이다. */
+    SPIRVBuilder makeStoreModule( uint32 executionModel, uint32 storageClass, bool bBufferBlock )
+    {
+        enum : uint32
+        {
+            kUint = 1,
+            kStruct,
+            kArray,
+            kPointer,
+            kElementPointer,
+            kVariable,
+            kChain,
+            kZero,
+            kEntry
+        };
+        SPIRVBuilder module;
+        module.add( spirv::kOpCapability, { 1u } ); // Shader — 장치 기능이 없다
+        module.add( spirv::kOpEntryPoint, { executionModel, kEntry } );
+        if ( bBufferBlock )
+            module.add( spirv::kOpDecorate, { kStruct, spirv::kDecorationBufferBlock } );
+        module.add( spirv::kOpTypeInt, { kUint, 32u, 0u } );
+        module.add( spirv::kOpTypeStruct, { kStruct, kUint } );
+        module.add( spirv::kOpTypeRuntimeArray, { kArray, kStruct } );
+        module.add( spirv::kOpTypePointer, { kPointer, storageClass, bBufferBlock ? kArray : kStruct } );
+        module.add( spirv::kOpTypePointer, { kElementPointer, storageClass, kUint } );
+        module.add( spirv::kOpConstant, { kUint, kZero, 0u } );
+        module.add( spirv::kOpVariable, { kPointer, kVariable, storageClass } );
+        module.add( spirv::kOpAccessChain, { kElementPointer, kChain, kVariable, kZero } );
+        module.add( spirv::kOpStore, { kChain, kZero } );
+        return module;
+    }
+} // namespace
+
+/**
+ * @brief [ShaderReflectionSPIRVTest] OpCapability 는 Vulkan 장치 기능 비트로 옮기고, 장치 기능이 없는 capability(Shader)는 비트가 없다. 모듈이 아니면 0 이다
+ * @details 변이: capability 표에서 Geometry 줄을 빼면 첫 단언이, 큐브 배열 두 capability 를 다른 기능으로 짝지으면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( ShaderReflectionSPIRVTest, CapabilitiesBecomeDeviceFeatures )
+{
+    SPIRVBuilder module;
+    module.add( spirv::kOpCapability, { 1u } );
+    module.add( spirv::kOpCapability, { spirv::kCapabilityGeometry } );
+    module.add( spirv::kOpCapability, { spirv::kCapabilitySampledCubeArray } );
+    module.add( spirv::kOpCapability, { spirv::kCapabilityStorageImageWriteWithoutFormat } );
+    const RHIDeviceFeatureMask features = ShaderReflectionUtil::findSPIRVDeviceFeatures( module.toBytes() );
+    SW_EXPECT_EQUAL( makeDeviceFeatureBit( RHIDeviceFeature::ShaderGeometry ) | makeDeviceFeatureBit( RHIDeviceFeature::ShaderImageCubeArray ) |
+                         makeDeviceFeatureBit( RHIDeviceFeature::ShaderStorageImageWriteNoFormat ),
+                     features );
+    SW_EXPECT_EQUAL( 0u, ShaderReflectionUtil::findSPIRVDeviceFeatures( vector<uint8>( 18, 0 ) ) );
+}
+
+/**
+ * @brief [ShaderReflectionSPIRVTest] 저장 버퍼(StorageBuffer · Uniform + BufferBlock)에 쓰는 단계는 그 실행 모델의 쓰기 기능을 요구하고, 함수 지역 변수 쓰기는 아니다
+ * @details 변이: 접근 사슬을 따라가지 않으면 모든 쓰기를 놓쳐 첫 단언이, BufferBlock 을 보지 않으면 셋째 단언이, 저장 클래스를 보지 않으면 넷째 단언이 진다.
+ */
+SW_TEST_CASE( ShaderReflectionSPIRVTest, StorageWritesNeedStageStoreFeature )
+{
+    constexpr uint32           kFragment             = spirv::kExecutionModelFragment;
+    constexpr uint32           kStorageClassFunction = 7u;
+    const RHIDeviceFeatureMask fragmentStores        = makeDeviceFeatureBit( RHIDeviceFeature::FragmentStores );
+    const RHIDeviceFeatureMask vertexStores          = makeDeviceFeatureBit( RHIDeviceFeature::VertexPipelineStores );
+    SW_EXPECT_EQUAL( fragmentStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );
+    SW_EXPECT_EQUAL( vertexStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( spirv::kExecutionModelVertex, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );
+    SW_EXPECT_EQUAL( fragmentStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassUniform, true ).toBytes() ) );
+    SW_EXPECT_EQUAL( 0u, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, kStorageClassFunction, false ).toBytes() ) );
+    SW_EXPECT_EQUAL( 0u, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassUniform, false ).toBytes() ) ); // 상수 버퍼는 쓸 수 없다
+    SW_EXPECT_EQUAL( 0u, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( 5u, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );  // 컴퓨트는 기능이 없다
+}
