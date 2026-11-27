@@ -10,7 +10,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Games/NileCity/NileGameModeComponent.h"
+#include "Games/Playground/NileCity/NileGameModeComponent.h"
 
 namespace sw
 {

@@ -2453,6 +2453,8 @@
     "SkirmishDragComponent": "RTSDragBoxComponent — 끌어 고르기 상자는 키트 클라이언트(GF_Client_RealTimeStrategy)의 것이다 — 게임 접두를 뗀다(2026-11-24)",
     "StarSkirmishGame": "PlaygroundGame — 게임 StarSkirmish 를 Playground 미니게임 starskirmish 로 흡수했다(NEXT 7 절 13 단계)(2026-11-24)",
     "gv_skirmishAutoPlay": "gv_playgroundAutoPlay — 게임 StarSkirmish 를 Playground 미니게임 starskirmish 로 흡수했다(NEXT 7 절 13 단계)(2026-11-24)",
+    "NileCityGame": "PlaygroundGame — 게임 NileCity(Source/Games/NileCity · Config/Game/NileCity.json · game/nilecity)를 Playground 미니게임 nilecity(Games/Playground/NileCity · game/playground/nilecity)로 흡수했다(NEXT 7 절 허브 흡수)(2026-11-28)",
+    "gv_nileAutoPlay": "gv_playgroundAutoPlay — 게임 NileCity 를 Playground 미니게임 nilecity 로 흡수했다(NEXT 7 절 허브 흡수)(2026-11-28)",
     "ValeActionResult": "HubActionResult — 게임 LanternVale 을 Playground 허브 서버(Games/Playground/Hub)로 흡수했다(NEXT 7 절 14 단계)(2026-11-24)",
     "ValeWorld": "HubSimulation — 게임 LanternVale 을 Playground 허브 서버(Games/Playground/Hub)로 흡수했다(NEXT 7 절 14 단계)(2026-11-24)",
     "ValeWorldComponent": "HubSimulationComponent — 게임 LanternVale 을 Playground 허브 서버(Games/Playground/Hub)로 흡수했다(NEXT 7 절 14 단계)(2026-11-24)",

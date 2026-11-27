@@ -1,6 +1,6 @@
 /**
  * @file NileGameModeComponent.h
- * @brief NileCity 의 규칙을 돌리는 컴포넌트입니다 — 나일 강 땅(`NileCityPlanner`), 자동 계획, 열두 달 나일 달력(해가 바뀌면 범람), 도시 금고와 월별 로그를 맡습니다.
+ * @brief 나일 도시 미니게임(nilecity)의 규칙을 돌리는 컴포넌트입니다 — 나일 강 땅(`NileCityPlanner`), 자동 계획, 열두 달 나일 달력(해가 바뀌면 범람), 도시 금고와 월별 로그를 맡습니다.
  * @details 도시 규칙(노동, 순회 일꾼, 물자 사슬, 집 진화, 범람)은 키트의 `CitySimulation` 이, 짓기 · 시간 명령과 알림은 키트 디렉터 바탕(`CityBuilderGameModeComponent`)이 맡는다.
  *          입력 · 커서 · 모습은 키트 클라이언트(`CityBuildInputComponent` · `CityViewComponent`)가 같은 오브젝트에서 이 디렉터를 읽고 명령해 처리한다 — 이 게임 코드는 그것을 모른다.
  */
@@ -21,7 +21,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
-#include "Games/NileCity/NileCityPlanner.h"
+#include "Games/Playground/NileCity/NileCityPlanner.h"
 
 namespace sw
 {
@@ -97,7 +97,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _evolvedCount; ///< 이번 달 올라간 집 수(월말 로그).
         PROPERTY( RuntimeState )
-        uint8                  _bAutoPlanToggle : 1; ///< P 로 켠 자동 계획(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다).
+        uint8                  _bAutoPlanToggle : 1; ///< T 로 켠 자동 계획(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다).
         [[maybe_unused]] uint8 _reserved        : 7;
     };
 } // namespace sw

@@ -23,7 +23,7 @@ namespace sw
      */
     struct PackRuleScope
     {
-        string         _packRoot{};             ///< 비면 모든 팩, 아니면 이 팩(`game/nilecity`) 아래 파일에만
+        string         _packRoot{};             ///< 비면 모든 팩, 아니면 이 팩(`game/playground/nilecity`) 아래 파일에만
         vector<string> _listExcludedPackRoot{}; ///< 이 팩들 아래 파일에는 닿지 않는다(그 게임이 같은 이름으로 덮었다)
 
         /** @brief 에셋 id @p assetID 의 파일에 이 규칙이 닿으면 true 입니다. */

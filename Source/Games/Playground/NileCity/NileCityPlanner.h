@@ -1,6 +1,6 @@
 /**
  * @file NileCityPlanner.h
- * @brief NileCity 의 땅과 자동 도시 계획 — 타일맵 에셋의 땅 칠하기와 `-gv_nileAutoPlay=1` 이 따라 짓는 순서표입니다.
+ * @brief 나일 도시 미니게임(nilecity)의 땅과 자동 도시 계획 — 타일맵 에셋의 땅 칠하기와 `-gv_playgroundAutoPlay=1` 이 따라 짓는 순서표입니다.
  *
  * @details 화면 · 입력을 모르는 순수 규칙이라 엔진 밖 하네스에서 그대로 돌려 볼 수 있습니다(키트 `CitySimulation` 만 씁니다).
  *          순서표는 도로 고리 → 우물 → 범람원 농장 → 곡물 창고 → 바자 → 집 → 순회 서비스 → 다음 구역 순서이고, 단계마다 돈 · 인구 임계값이 있습니다.

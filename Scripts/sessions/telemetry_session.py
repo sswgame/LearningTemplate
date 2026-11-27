@@ -1,8 +1,7 @@
 """
 텔레메트리 · 크래시 업로드 로컬 실행(ctest `Net.telemetry.run`) — 루프백 HTTP 수신기를 띄우고 게임을 두 번 띄워, 동의한 텔레메트리 스풀 파일과 보낼 줄의 크래시 묶음이 실제 HTTP 로 오는지 본다(H1).
 
-  py -3 -m Scripts telemetry-session run                 # 기본: Playground, Ninja-Release
-  py -3 -m Scripts telemetry-session run --game NileCity
+  py -3 -m Scripts telemetry-session run                 # 게임은 활성 게임(Playground), 프리셋 Ninja-Release
 
 끝점은 gamesettings 칸(`_telemetryUploadEndpoint` · `_crashUploadEndpoint`)이고 저장소의 팩은 적지 않는다 - 이 스크립트는 `-gv_telemetryUploadEndpoint` ·
 `-gv_crashUploadEndpoint` 로 수신기를 가리킨다. 사용자 설정은 `-gv_userSettingsFile` 로 출력 폴더에 따로 두어 사람의 동의 설정을 바꾸지 않는다.
@@ -118,7 +117,6 @@ def _write_fake_bundle(reports_folder: Path) -> Path:
 def _run_once(argument: argparse.Namespace, group: MultiProcessSession, app_exe: Path, port: int, index: int, consent: bool, environment: dict[str, str]) -> Path:
     client = group.start(f"run{index}", [
         app_exe,
-        app_arguments.option("game", argument.game),
         app_arguments.flag("unattended"),
         app_arguments.variable("gv_standardInputCommands", "1"),
         app_arguments.variable("gv_userSettingsFile", group.out_dir / "usersettings.json"),
@@ -176,7 +174,6 @@ class TelemetrySessionCommand(Command):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run",), help="수신기를 띄우고 게임을 두 번 띄워 텔레메트리 · 크래시 업로드를 본다")
-        parser.add_argument("--game", default="Playground", help="게임 이름")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 App 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:

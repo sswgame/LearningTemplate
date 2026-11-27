@@ -7,7 +7,7 @@
  *
  *          쓰는 법:
  *            <GameSettings>
- *              <Engine _windowTitle="Nile City" _bUIPauseMenu="true" _userSettingsSchema="game/nilecity/data/nile.settings.xml" />
+ *              <Engine _windowTitle="SWEngine" _bUIPauseMenu="true" _userSettingsSchema="game/playground/data/playground.settings.xml" />
  *              <startMap>…</startMap>
  *            </GameSettings>
  */

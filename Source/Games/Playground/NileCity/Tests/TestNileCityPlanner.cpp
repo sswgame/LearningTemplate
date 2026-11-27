@@ -1,4 +1,4 @@
-// NileCityPlannerTest — NileCity 의 땅과 자동 계획 진행(nogpu): 타일맵의 땅 칠하기와 모자란 데이터의 거절, 빈 순서표의 진행,
+// NileCityPlannerTest — 나일 도시 미니게임(nilecity)의 땅과 자동 계획 진행(nogpu): 타일맵의 땅 칠하기와 모자란 데이터의 거절, 빈 순서표의 진행,
 // 진행 상태 바이트의 왕복과 순서표 밖 단계 거절. 순서표 파일(`reset`)은 에셋을 읽어 여기서 다루지 않는다.
 #include "pch.h"
 
@@ -12,7 +12,7 @@
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 
-#include "Games/NileCity/NileCityPlanner.h"
+#include "Games/Playground/NileCity/NileCityPlanner.h"
 
 using namespace sw;
 
