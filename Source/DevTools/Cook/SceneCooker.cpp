@@ -89,16 +89,6 @@ namespace sw
             }
 
             /**
-             * @brief @p relativePath(리소스 기준)가 에디터만 여는 씬이면 true 입니다 — 에디터 팩(`editor/`)과 에디터 시나리오 픽스처(`…/automation/editor/`).
-             * @details 에디터는 Dev 에만 있고 Dev 런타임은 쿠킹 폴더를 마운트하지 않으므로 쓰일 곳이 없다(언리얼 `DirectoriesToNeverCook`).
-             *          에디터 시나리오 픽스처에는 일부러 틀린 씬(`mapcheck_expect_error`)이 있어 쿠킹하면 검증 경고가 빌드 로그에 남는다.
-             */
-            static bool isEditorOnlyScene( string_view relativePath )
-            {
-                return StringUtil::startsWith( relativePath, "editor/", true ) || relativePath.find( "/automation/editor/" ) != string_view::npos;
-            }
-
-            /**
              * @brief 문서의 엔티티 상태에 지금 등록되지 않은 컴포넌트 타입이 있으면 true 입니다(짓지 않고 원소 이름만 본다).
              * @details 다른 게임의 팩은 그 게임 모듈의 컴포넌트를 쓴다 — 이 빌드에는 없는 모듈이다. 그런 씬을 지으면 모르는 타입마다 오류가 난다.
              */
@@ -539,7 +529,7 @@ namespace sw
             if ( StringUtil::endsWith( scenePath.str(), ".scene.xml", true ) == false )
                 continue;
             const string relativeScene = FileUtil::normalizeSeparators( scenePath.str() ).substr( MathUtil::min( normalizedRoot.size() + 1, scenePath.str().size() ) );
-            if ( SceneCookerInternal::isEditorOnlyScene( relativeScene ) )
+            if ( isEditorOnlyScene( relativeScene ) )
                 continue;
 
             // 출력은 `<cookedDir>/<Resource 기준 상대 경로>` 에 같은 이름으로, 확장자만 .bin 이다.
@@ -812,6 +802,11 @@ namespace sw
         desc._target       = "Any";
         desc._settingsHash = reflectionDigest; // 대리를 짓는 씬의 값이 타입 표에서 온다(씬 쿠킹과 같다)
         return desc;
+    }
+
+    bool SceneCooker::isEditorOnlyScene( string_view relativePath )
+    {
+        return StringUtil::startsWith( relativePath, "editor/", true ) || relativePath.find( "/automation/editor/" ) != string_view::npos;
     }
 
     CookJobDesc SceneCooker::makeCookJobDesc( const uint64 reflectionDigest )
