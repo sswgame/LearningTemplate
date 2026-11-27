@@ -57,7 +57,7 @@ namespace sw
         [[nodiscard]] ReloadResult reloadChangedFile( string_view fullPath );
 
     private:
-        void onConfigFileChanged( const FileChangeEvent& changeEvent );
+        void onConfigFileChanged( const vector<FileChangeEvent>& listEvent );
 
     private:
         ConfigSubsystem&  _configManager;

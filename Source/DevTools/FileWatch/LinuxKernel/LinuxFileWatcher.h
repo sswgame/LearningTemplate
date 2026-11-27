@@ -49,12 +49,24 @@ namespace sw
         [[nodiscard]] bool readInotifyEvents( uint8* pBuffer, uint32 bufferSize );
         /** @brief inotify 이벤트 하나(감시 wd, 마스크, wd 기준 이름)를 변경으로 바꿔 큐에 넣습니다. 루트를 잃으면 알리고 false 를 반환합니다. */
         [[nodiscard]] bool handleWatchEvent( int32 watchDescriptor, uint32 mask, string_view name );
-        /** @brief 디렉터리를(재귀면 하위 디렉터리까지) inotify 에 등록합니다. */
-        bool addWatchRecursive( const DiskPath& directoryPath );
+        /** @brief watch 를 건 결과입니다. */
+        enum class WatchAddResult : uint8
+        {
+            Added,
+            Failed,       ///< 그 폴더만 못 걸었다(그 사이 지워짐 등)
+            LimitReached, ///< ENOSPC — watch 수 한도(max_user_watches)라 이 뒤로는 모두 실패한다
+        };
+
+        /** @brief 디렉터리와 하위 디렉터리를 inotify 에 등록합니다. 건 wd 를 @p pOutListWatchDescriptor 에 더합니다(있으면). 하위 폴더 하나의 `Failed` 는 넘어가고, 한도에 닿으면 멈춘다. */
+        WatchAddResult addWatchRecursive( const DiskPath& directoryPath, vector<int32>* pOutListWatchDescriptor );
         /** @brief 디렉터리 하나만 inotify 에 등록하고 wd 맵에 넣습니다. */
-        bool addWatchDirectory( const DiskPath& directoryPath );
+        WatchAddResult addWatchDirectory( const DiskPath& directoryPath, vector<int32>* pOutListWatchDescriptor );
         /** @brief wd 를 해제하고 맵에서 지웁니다. */
         void removeWatch( int32 watchDescriptor );
+        /** @brief @p directoryPath 와 그 아래 폴더의 watch 를 모두 뗍니다(폴더가 옮겨 갔다). */
+        void removeWatchTree( const DiskPath& directoryPath );
+        /** @brief 사건을 잃은 뒤 watch 집합을 디스크에 맞춥니다 — 못 건 폴더를 걸고, 다시 보지 못한 watch 를 뗀다. 한도에 닿으면 감시를 잃은 것으로 알리고 false 입니다. */
+        [[nodiscard]] bool resyncWatches();
         /** @brief 절대 경로를 감시 루트 기준 상대 경로로 바꿔 큐에 넣습니다. */
         void pushRelativeChange( FileWatcherAction action, const DiskPath& absoluteDirectory, string_view name );
 

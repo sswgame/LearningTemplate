@@ -71,7 +71,11 @@ namespace sw
         FileWatcherKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };
 
-    SW_DECLARE_DELEGATE( void, FileChangeDelegate, const FileChangeEvent& );
+    /**
+     * @brief 감시 하나가 받는 변경 묶음입니다. 한 루트가 잠잠해진 뒤 넘긴 사건 가운데 그 감시의 폴더 · 깊이 · 확장자에 맞는 것이다(차례 그대로, 비지 않는다).
+     * @details 사건마다 부르면 받는 쪽이 파일마다 읽기 · 해시를 메인 스레드에서 돈다(브랜치 전환 수천 건). 묶음으로 받아 워커에 한 번에 넘긴다.
+     */
+    SW_DECLARE_DELEGATE( void, FileChangeDelegate, const vector<FileChangeEvent>& );
 
     // ------------------------------------------------------------------------------
     // 2) FileWatcher — startWatching → pollEvents(메인) → stopWatching

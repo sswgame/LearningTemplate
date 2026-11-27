@@ -2,7 +2,9 @@
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDataWatcher.h"
 
+#include "Core/Concurrency/atomic.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Content/IContentFolderWatch.h"
 
@@ -11,9 +13,25 @@
 
 namespace sw
 {
+    /** @struct AppearanceDataWatcher::FolderRead @brief 워커가 채우는 새 데이터와 그 읽기 결과입니다. 메인은 `_bDone` 이 오른 뒤에만 읽는다. */
+    struct AppearanceDataWatcher::FolderRead
+    {
+        AppearanceDatabase _fresh;
+        bool               _bRead{ false }; ///< NOLINT(sw-bool-flag): 워커만 쓰고 `_bDone` 뒤에 메인이 읽는다 — 프리셋을 모두 읽었다
+        atomic<bool>       _bDone{ false };
+
+        void run( string_view folder )
+        {
+            _bRead = _fresh.readFolder( folder );
+            _bDone.store( true, std::memory_order_release );
+        }
+    };
+
     AppearanceDataWatcher::AppearanceDataWatcher()
         : _watch{}
         , _folder{}
+        , _pRead{}
+        , _readStage{}
         , _bChanged{ SW_FALSE }
     {
     }
@@ -40,6 +58,11 @@ namespace sw
     void AppearanceDataWatcher::shutdown()
     {
         _watch.reset();
+        // 도는 읽기는 기다리고 버린다 — 모듈이 내려가기 전에 워커가 이 코드를 떠나게 한다(결과는 다음 감시가 다시 읽는다).
+        TaskSubsystem* const pTaskManager = _readStage.isValid() ? game::findSubsystem<TaskSubsystem>() : nullptr;
+        if ( pTaskManager != nullptr )
+            pTaskManager->waitStage( _readStage, "AppearanceDataWatcher::shutdown" );
+        _pRead.reset();
     }
 
     void AppearanceDataWatcher::onFolderChanged()
@@ -47,18 +70,42 @@ namespace sw
         _bChanged = SW_TRUE;
     }
 
+    void AppearanceDataWatcher::startRead()
+    {
+        const shared_ptr<FolderRead> pRead  = make_shared<FolderRead>();
+        const string                 folder = _folder;
+        _pRead                              = pRead;
+        TaskSubsystem* const pTaskManager   = game::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 이 스레드에서 읽는다
+        if ( pTaskManager == nullptr )
+        {
+            pRead->run( folder );
+            return;
+        }
+        TaskHandle handle = pTaskManager->emplaceTask( "AppearanceDataRead", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead, folder]()
+        { pRead->run( folder ); } ) );
+        pTaskManager->addToStage( _readStage, handle, "AppearanceDataRead" ); // 제출 전에 넣는다
+        handle.submit();
+    }
+
     void AppearanceDataWatcher::update( AppearanceDatabase& database, const ItemCatalog* pItemCatalog )
     {
+        if ( _pRead != nullptr )
+        {
+            if ( _pRead->_bDone.load( std::memory_order_acquire ) == false )
+                return; // 읽는 동안 바뀐 것은 `_bChanged` 에 남아 끝난 뒤 한 번 더 읽는다
+            const shared_ptr<FolderRead>            pRead    = std::move( _pRead );
+            const expected<void, ValidationContext> reloaded = database.applyReloaded( pRead->_fresh, pRead->_bRead, pItemCatalog );
+            if ( reloaded.has_value() )
+                SW_LOG_INFO_ID( "AppearanceDataWatcher.AppearanceDataReloaded", "Appearance data reloaded from '%#'", _folder.c_str() );
+            else
+            {
+                (void)reloaded.error().report();
+                SW_LOG_ERROR_ID( "AppearanceDataWatcher.AppearanceDataDidNot", "Appearance data in '%#' did not pass validation - kept the running data", _folder.c_str() );
+            }
+        }
         if ( _bChanged == false )
             return;
-        _bChanged                                        = SW_FALSE;
-        const expected<void, ValidationContext> reloaded = database.reloadFromFolder( string_view( _folder ), pItemCatalog );
-        if ( reloaded.has_value() )
-            SW_LOG_INFO_ID( "AppearanceDataWatcher.AppearanceDataReloaded", "Appearance data reloaded from '%#'", _folder.c_str() );
-        else
-        {
-            (void)reloaded.error().report();
-            SW_LOG_ERROR_ID( "AppearanceDataWatcher.AppearanceDataDidNot", "Appearance data in '%#' did not pass validation - kept the running data", _folder.c_str() );
-        }
+        _bChanged = SW_FALSE;
+        startRead();
     }
 } // namespace sw
