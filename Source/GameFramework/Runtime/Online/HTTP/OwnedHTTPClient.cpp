@@ -36,19 +36,15 @@ namespace sw
         _listHost.clear();
     }
 
-    expected<void> OwnedHTTPClient::registerHostTLS( string_view url, string_view trustFile, string_view trustOption )
+    expected<void> OwnedHTTPClient::registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption )
     {
-        if ( url.empty() )
-            return {};
-        HTTPAddress address;
-        if ( HTTPAddress::parse( url, address ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed URL", url } );
+        const HTTPAddress& address = url.getAddress();
         if ( address._bSecure == SW_FALSE || VectorUtil::contains( _listHost, address._host ) )
-            return {};
+            return {}; // 평문은 개발 빌드의 루프백 주소뿐이다(`SecureURL::parseDevelopmentLoopback`)
         if ( trustFile.empty() )
         {
             Error error{ ErrorKind::InvalidArgument, "an https URL needs a CA bundle PEM that verifies the provider", trustOption };
-            error.appendDetail( " for " ).appendDetail( url );
+            error.appendDetail( " for " ).appendDetail( url.str() );
             return unexpected( error );
         }
         expected<unique_ptr<ITLSContext>> context = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), trustFile, address._host );
@@ -58,5 +54,15 @@ namespace sw
         _listTLSContext.push_back( std::move( *context ) );
         _listHost.push_back( address._host );
         return {};
+    }
+
+    expected<void> OwnedHTTPClient::registerConfiguredHost( string_view url, string_view trustFile, string_view trustOption )
+    {
+        if ( url.empty() )
+            return {};
+        const expected<SecureURL> secureURL = SecureURL::parseFromConfig( url );
+        if ( secureURL.has_value() == false )
+            return unexpected( secureURL.error() );
+        return registerHostTLS( *secureURL, trustFile, trustOption );
     }
 } // namespace sw

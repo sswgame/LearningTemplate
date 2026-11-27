@@ -94,7 +94,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "the API key environment variable (telemetryUploadKeyEnvironment) is empty", _settings._telemetryUploadKeyEnvironment } );
         if ( _telemetryClient.initialize() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the HTTP client could not start" } );
-        if ( expected<void> tls = _telemetryClient.registerHostTLS( endpoint, _settings._telemetryUploadTrustFile, TelemetryUploadAdapterInternal::kTrustOption ); tls.has_value() == false )
+        if ( expected<void> tls = _telemetryClient.registerConfiguredHost( endpoint, _settings._telemetryUploadTrustFile, TelemetryUploadAdapterInternal::kTrustOption ); tls.has_value() == false )
             return tls;
         _pTelemetryUploader = make_unique<HTTPTelemetryUploader>( _telemetryClient, endpoint, apiKey );
         pTelemetry->setUploader( *_pTelemetryUploader );
@@ -115,7 +115,7 @@ namespace sw
         }
         if ( _crashClient.initialize() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the HTTP client could not start" } );
-        if ( expected<void> tls = _crashClient.registerHostTLS( endpoint, _settings._telemetryUploadTrustFile, TelemetryUploadAdapterInternal::kTrustOption ); tls.has_value() == false )
+        if ( expected<void> tls = _crashClient.registerConfiguredHost( endpoint, _settings._telemetryUploadTrustFile, TelemetryUploadAdapterInternal::kTrustOption ); tls.has_value() == false )
             return tls;
         _pCrashUploader = make_unique<HTTPCrashReportUploader>( _crashClient, endpoint );
         _crashWorker.start( ThreadCreationKey{}, "CrashUpload", SW_DELEGATE_METHOD( DedicatedWorker<CrashUploadJob>::ProcessDelegate, &TelemetryUploadAdapter::uploadCrashReports, this ) );

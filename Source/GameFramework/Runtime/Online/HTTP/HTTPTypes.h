@@ -202,6 +202,36 @@ namespace sw
         /** @brief `Host` · `:authority` 머리의 글입니다 — IPv6 는 대괄호로 감싸고, 그 방식의 기본 포트면 포트를 뺍니다. */
         [[nodiscard]] string makeAuthority() const;
     };
+
+    /**
+     * @class SecureURL
+     * @brief 외부 제공자(영수증 · 푸시 · 텔레메트리)에 닿는 주소입니다. `parse` 는 `https://` 만 받습니다.
+     * @details 비밀(서명 어서션 · 액세스 토큰 · 출판사 키)을 싣는 요청의 주소라, 설정 글 하나가 `http://` 여도 평문으로 나가지 않게 형식으로 막는다.
+     *          평문은 개발 빌드가 설정 글을 읽을 때(`parseFromConfig`) 루프백 호스트만 받는다. 그 길은 `SW_DEV_ONLY_FUNCTION` 을 거치므로 배포 빌드에는 없다.
+     */
+    class SW_GF_API SecureURL
+    {
+    public:
+        /** @brief `https://` 주소면 그 값입니다. `http://` 와 틀린 주소는 오류입니다(대상은 @p url). */
+        [[nodiscard]] static expected<SecureURL> parse( string_view url );
+        /**
+         * @brief 설정 · 서비스 계정 파일의 주소 글을 읽습니다. 배포 빌드는 `parse` 와 같습니다.
+         * @details 개발 빌드는 루프백 호스트(`127.0.0.1` · `::1` · `localhost`)의 `http://` 도 받는다(테스트 · 자동화 세션의 평문 가짜 서버). 같은 기계 밖으로 나가지 않는 주소라 길목에서 엿볼 수 없다.
+         */
+        [[nodiscard]] static expected<SecureURL> parseFromConfig( string_view url );
+
+        const string&      str() const { return _text; }
+        const HTTPAddress& getAddress() const { return _address; }
+
+    private:
+        SecureURL() = default;
+
+        [[nodiscard]] static expected<SecureURL> parseDevelopmentLoopback( string_view url );
+
+    private:
+        string      _text{};
+        HTTPAddress _address{};
+    };
 } // namespace sw
 
 namespace sw

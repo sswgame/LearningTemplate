@@ -41,11 +41,10 @@ namespace sw
     {
         if ( url.empty() )
             return {};
-        HTTPAddress address;
-        if ( HTTPAddress::parse( url, address ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed URL", url } );
-        if ( address._bSecure == SW_FALSE )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "HTTP/2 needs an https URL", url } );
+        const expected<SecureURL> secureURL = SecureURL::parse( url ); // HTTP/2 는 ALPN 이 있어야 하므로 개발 빌드의 평문 루프백도 받지 않는다
+        if ( secureURL.has_value() == false )
+            return unexpected( secureURL.error() );
+        const HTTPAddress& address = secureURL->getAddress();
         if ( _uniqueSetHost.find( address._host ) != _uniqueSetHost.end() )
             return {};
         if ( trustFile.empty() )

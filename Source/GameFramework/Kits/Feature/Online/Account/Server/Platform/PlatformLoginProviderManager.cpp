@@ -32,9 +32,9 @@ namespace sw
                 shutdown();
                 return unexpected( Error{ ErrorKind::ExternalFailure, "cannot start the HTTP client of the platform login provider", settings._name } );
             }
-            const expected<void> tlsReady = entry._httpClient->registerHostTLS( settings._jwksURL, trustFile, "platformTrustFile" ).and_then( [&]
+            const expected<void> tlsReady = entry._httpClient->registerConfiguredHost( settings._jwksURL, trustFile, "platformTrustFile" ).and_then( [&]
             {
-                return entry._httpClient->registerHostTLS( settings._profileURL, trustFile, "platformTrustFile" );
+                return entry._httpClient->registerConfiguredHost( settings._profileURL, trustFile, "platformTrustFile" );
             } );
             if ( tlsReady.has_value() == false )
             {
@@ -50,9 +50,9 @@ namespace sw
                 const string         revokeURL = settings._revokeURL.empty() ? string( AppleLoginProvider::kDefaultRevokeURL ) : settings._revokeURL;
                 const expected<void> secondReady =
                     entry._secondHTTPClient->initialize()
-                        ? entry._secondHTTPClient->registerHostTLS( tokenURL, trustFile, "platformTrustFile" ).and_then( [&]
+                        ? entry._secondHTTPClient->registerConfiguredHost( tokenURL, trustFile, "platformTrustFile" ).and_then( [&]
                 {
-                    return entry._secondHTTPClient->registerHostTLS( revokeURL, trustFile, "platformTrustFile" );
+                    return entry._secondHTTPClient->registerConfiguredHost( revokeURL, trustFile, "platformTrustFile" );
                 } )
                         : expected<void>{ unexpected( Error{ ErrorKind::ExternalFailure, "cannot start the HTTP client" } ) };
                 if ( secondReady.has_value() == false )

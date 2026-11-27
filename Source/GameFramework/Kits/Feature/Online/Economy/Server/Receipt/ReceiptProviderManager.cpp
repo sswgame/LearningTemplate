@@ -56,7 +56,7 @@ namespace sw
                     settings._baseURL = config._baseURL;
                 settings._bSandbox             = config._bSandbox;
                 settings._reportPollIntervalMs = config._pollSeconds * constant::time::kMillisecondsPerSecond;
-                if ( expected<void> tls = httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); tls.has_value() == false )
+                if ( expected<void> tls = httpClient.registerConfiguredHost( settings._baseURL, trustFile, "receiptTrustFile" ); tls.has_value() == false )
                     return unexpected( tls.error() );
                 return ValidatorResult( make_unique<SteamReceiptValidator>( std::move( settings ), &httpClient.get() ) );
             }
@@ -84,7 +84,7 @@ namespace sw
                     settings._baseURL = config._baseURL;
                 settings._bSandboxServer        = config._bSandbox;
                 settings._historyPollIntervalMs = config._pollSeconds * constant::time::kMillisecondsPerSecond;
-                if ( expected<void> tls = httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); tls.has_value() == false )
+                if ( expected<void> tls = httpClient.registerConfiguredHost( settings._baseURL, trustFile, "receiptTrustFile" ); tls.has_value() == false )
                     return unexpected( tls.error() );
                 return ValidatorResult( make_unique<AppleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
             }
@@ -105,9 +105,9 @@ namespace sw
                 if ( config._baseURL.empty() == false )
                     settings._baseURL = config._baseURL;
                 settings._voidedPollIntervalMs = config._pollSeconds * constant::time::kMillisecondsPerSecond;
-                if ( expected<void> tls = httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, "receiptTrustFile" ).and_then( [&]
+                if ( expected<void> tls = httpClient.registerConfiguredHost( settings._credentials._tokenURL, trustFile, "receiptTrustFile" ).and_then( [&]
                 {
-                    return httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" );
+                    return httpClient.registerConfiguredHost( settings._baseURL, trustFile, "receiptTrustFile" );
                 } );
                      tls.has_value() == false )
                     return unexpected( tls.error() );

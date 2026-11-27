@@ -271,6 +271,37 @@ namespace sw
         return true;
     }
 
+    expected<SecureURL> SecureURL::parse( string_view url )
+    {
+        SecureURL result;
+        if ( HTTPAddress::parse( url, result._address ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed URL", url } );
+        if ( result._address._bSecure == SW_FALSE )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a provider URL must be https - secrets and tokens would go out in plain text", url } );
+        result._text = string( url );
+        return result;
+    }
+
+    expected<SecureURL> SecureURL::parseFromConfig( string_view url )
+    {
+        using ParseFunction                       = expected<SecureURL> ( * )( string_view );
+        static const ParseFunction s_pDevelopment = SW_DEV_ONLY_FUNCTION( &SecureURL::parseDevelopmentLoopback ); // 배포에는 평문 길이 없다
+        return s_pDevelopment != nullptr ? s_pDevelopment( url ) : parse( url );
+    }
+
+    expected<SecureURL> SecureURL::parseDevelopmentLoopback( string_view url )
+    {
+        SecureURL result;
+        if ( HTTPAddress::parse( url, result._address ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed URL", url } );
+        const string& host      = result._address._host;
+        const bool    bLoopback = host == "127.0.0.1" || host == "::1" || host == "localhost";
+        if ( result._address._bSecure == SW_FALSE && bLoopback == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a plain http URL is only taken for a loopback host in a development build", url } );
+        result._text = string( url );
+        return result;
+    }
+
     string HTTPAddress::makeAuthority() const
     {
         const bool                               bIpv6 = _host.find( ':' ) != string::npos;

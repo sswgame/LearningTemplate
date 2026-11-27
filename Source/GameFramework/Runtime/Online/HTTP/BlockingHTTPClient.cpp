@@ -45,11 +45,11 @@ namespace sw
         _client.shutdown();
     }
 
-    expected<void> BlockingHTTPClient::registerHostTLS( string_view url, string_view trustFile, string_view trustOption )
+    expected<void> BlockingHTTPClient::registerConfiguredHost( string_view url, string_view trustFile, string_view trustOption )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _sendMutex };
-        return _client.registerHostTLS( url, trustFile, trustOption );
+        return _client.registerConfiguredHost( url, trustFile, trustOption );
     }
 
     bool BlockingHTTPClient::makeClientRequest( const HTTPRequest& request, HTTPClientRequest& outRequest )

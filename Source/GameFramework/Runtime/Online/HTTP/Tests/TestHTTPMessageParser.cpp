@@ -136,6 +136,28 @@ SW_TEST_CASE( HTTPMessageParserTest, Ipv6Addresses )
 }
 
 /**
+ * @brief [HTTPMessageParserTest] 제공자 주소 형식은 `https://` 만 받는다. 설정 읽기는 개발 빌드(테스트)에서 루프백의 `http://` 만 더 받고, 다른 호스트의 평문은 거절한다
+ * @details 변이: `registerHostTLS` 가 `http://` 를 성공으로 넘기던 결함이다. 평문 주소 하나로 서명 어서션 · 액세스 토큰이 평문으로 나갔다.
+ */
+SW_TEST_CASE( HTTPMessageParserTest, ProviderURLIsHTTPSOnly )
+{
+    SW_EXPECT_TRUE( sw::SecureURL::parse( "https://oauth2.googleapis.com/token" ).has_value() );
+    SW_EXPECT_FALSE( sw::SecureURL::parse( "http://oauth2.googleapis.com/token" ).has_value() );
+    SW_EXPECT_FALSE( sw::SecureURL::parse( "http://127.0.0.1:8080/token" ).has_value() );
+    SW_EXPECT_FALSE( sw::SecureURL::parse( "not a url" ).has_value() );
+    const sw::expected<sw::SecureURL> secure = sw::SecureURL::parse( "https://api.test:8443/v1" );
+    SW_REQUIRE_TRUE( secure.has_value() );
+    SW_EXPECT_EQUAL( sw::string( "https://api.test:8443/v1" ), secure->str() );
+    SW_EXPECT_EQUAL( sw::string( "api.test" ), secure->getAddress()._host );
+
+    SW_EXPECT_TRUE( sw::SecureURL::parseFromConfig( "https://api.test/v1" ).has_value() );
+    for ( const utf8* pLoopback : { "http://127.0.0.1:8080/token", "http://[::1]:8080/", "http://localhost:9000" } )
+        SW_EXPECT_TRUE_MSG( sw::SecureURL::parseFromConfig( pLoopback ).has_value(), pLoopback );
+    for ( const utf8* pRemote : { "http://api.test/v1", "http://10.0.0.5/", "http://127.0.0.1.example/" } )
+        SW_EXPECT_TRUE_MSG( sw::SecureURL::parseFromConfig( pRemote ).has_value() == false, pRemote );
+}
+
+/**
  * @brief [HTTPMessageParserTest] URL 나누기는 사용자 정보 · 조각 · 빈 호스트 · 틀린 포트를 거절하고, 퍼센트 풀기는 틀린 `%` 를 거절한다
  */
 SW_TEST_CASE( HTTPMessageParserTest, AddressAndPercentRules )

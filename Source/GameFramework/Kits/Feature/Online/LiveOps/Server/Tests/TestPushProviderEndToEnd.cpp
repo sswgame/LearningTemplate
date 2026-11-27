@@ -231,7 +231,7 @@ namespace
         string                                  _trustFile{};
     };
 
-    /** @brief 가짜 FCM(토큰 주소와 보내기 주소)입니다. 평문 HTTP 입니다 - TLS 길은 APNs 와 영수증 끝단이 지난다. */
+    /** @brief 가짜 FCM(토큰 주소와 보내기 주소)입니다. 평문 루프백이라 개발 빌드의 설정 읽기(`SecureURL::parseFromConfig`)만 받는다 - TLS 길은 APNs 와 영수증 끝단이 지난다. */
     struct FakeFCMEndpoint
     {
         HTTPServer     _server{};

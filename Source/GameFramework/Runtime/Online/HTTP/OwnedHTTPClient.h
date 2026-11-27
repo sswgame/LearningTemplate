@@ -2,7 +2,7 @@
  * @file OwnedHTTPClient.h
  * @brief 외부 서비스 제공자 하나가 쓰는 HTTP 클라이언트 묶음입니다 — 플랫폼 전송을 띄운 `HTTPClient` 와, 그 클라이언트가 빌려 쓰는 호스트별 클라이언트 TLS 컨텍스트를 함께 소유합니다.
  * @details 제공자(외부 로그인, 푸시, 영수증)는 응답을 자기만 회수하므로 제공자마다 하나를 둡니다. TLS 컨텍스트는 클라이언트보다 오래 살아야 해서 한 객체에 담고 선언 순서로 소멸을 맞춥니다.
- *          `https://` 주소가 있는데 신뢰 파일이 없으면 오류입니다 — 개발용 인증서로 조용히 바꾸면 실제 제공자에 닿지 못한 채 기동이 끝나기 때문입니다.
+ *          신뢰 파일이 없으면 오류입니다 — 개발용 인증서로 조용히 바꾸면 실제 제공자에 닿지 못한 채 기동이 끝나기 때문입니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -37,10 +37,12 @@ namespace sw
         void shutdown();
 
         /**
-         * @brief @p url 이 `https://` 면 그 호스트의 클라이언트 TLS 컨텍스트를 @p trustFile(CA 번들 PEM)로 만들어 등록합니다. `http://` 와 이미 등록한 호스트는 건너뜁니다.
-         * @details 빈 @p url 은 건너뜁니다. 주소가 틀렸거나 `https://` 인데 신뢰 파일이 비었으면 오류입니다(@p trustOption 은 그 파일을 정하는 설정 이름으로, 오류 대상에 적는다).
+         * @brief @p url 호스트의 클라이언트 TLS 컨텍스트를 @p trustFile(CA 번들 PEM)로 만들어 등록합니다. 이미 등록한 호스트는 건너뜁니다.
+         * @details 주소는 `SecureURL` 로만 받는다(평문 주소는 개발 빌드의 루프백뿐이고 그때는 TLS 를 만들지 않는다). 신뢰 파일이 비었으면 오류입니다(@p trustOption 은 그 파일을 정하는 설정 이름으로, 오류 대상에 적는다).
          */
-        [[nodiscard]] expected<void> registerHostTLS( string_view url, string_view trustFile, string_view trustOption );
+        [[nodiscard]] expected<void> registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption );
+        /** @brief 설정 · 서비스 계정 파일의 주소 글 @p url 을 `SecureURL::parseFromConfig` 로 읽어 `registerHostTLS` 합니다. 빈 글은 그 제공자가 쓰지 않는 주소라 건너뜁니다. */
+        [[nodiscard]] expected<void> registerConfiguredHost( string_view url, string_view trustFile, string_view trustOption );
 
         HTTPClient& get() { return _client; }
 

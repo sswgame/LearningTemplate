@@ -50,9 +50,9 @@ namespace sw
                     settings._credentials._tokenURL = config._tokenURL;
                 if ( config._sendBaseURL.empty() == false )
                     settings._sendBaseURL = config._sendBaseURL;
-                if ( expected<void> tls = httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, "pushTrustFile" ).and_then( [&]
+                if ( expected<void> tls = httpClient.registerConfiguredHost( settings._credentials._tokenURL, trustFile, "pushTrustFile" ).and_then( [&]
                 {
-                    return httpClient.registerHostTLS( settings._sendBaseURL, trustFile, "pushTrustFile" );
+                    return httpClient.registerConfiguredHost( settings._sendBaseURL, trustFile, "pushTrustFile" );
                 } );
                      tls.has_value() == false )
                     return unexpected( tls.error() );
