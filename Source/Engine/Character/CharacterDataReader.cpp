@@ -233,7 +233,7 @@ namespace sw
 
     hashed_string CharacterDataReader::readName( const XMLNode& node, const utf8* pName, bool bRequired )
     {
-        const hashed_string name = XMLReadUtil::readOptionalName( node, pName );
+        const hashed_string name = XMLReadUtil::readOptionalName( node, pName, _issues );
         if ( name.empty() && bRequired )
         {
             fixed_string<constant::buffer::kMax256> message;
