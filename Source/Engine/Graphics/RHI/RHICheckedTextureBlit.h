@@ -36,8 +36,10 @@ namespace sw
         /** @brief @p source → @p destination 블릿을 형식이 받는가입니다(같은 형식, 또는 @p bChannelSwizzle 이면 채널 순서 쌍). */
         [[nodiscard]] static bool isFormatPairAllowed( RHIFormat source, RHIFormat destination, bool bChannelSwizzle );
         /**
-         * @brief @p destination 으로 블릿할 텍스처를 만들 형식입니다. @p preferred 가 블릿되면 그것, 아니면 @p destination 형식입니다.
-         * @details Present 캡처가 쓴다(`FrameCapture::ensurePresent`) — 캡처는 계약 형식을 바라지만 그 형식을 백버퍼로 옮길 수 없는 장치에서는 백버퍼 형식으로 만들어 블릿이 거절되지 않게 한다.
+         * @brief @p destination 과 블릿을 주고받을 텍스처를 만들 형식입니다. @p preferred 가 블릿되면 그것, 채널 순서만 달라 못 옮기면 @p destination, 그 밖에는 @p preferred 입니다.
+         * @details Present 캡처가 쓴다(`FrameCapture::ensurePresent`). 캡처는 계약 형식을 바라지만 그 형식을 화면 · 출력 RT 와 옮길 수 없는 장치에서는 상대 형식으로 만들어
+         *          블릿이 거절되지 않게 한다. 채널 순서 쌍이 아닌 상대(HDR 형식 등)는 따르지 않는다. 읽는 쪽이 아는 배치는 RGBA8 · BGRA8 둘이고, 그 블릿은 입구가 거절해 로그로 드러난다.
+         *          허용 조합은 방향과 무관해서(`isFormatPairAllowed` 는 대칭) 캡처가 원본이든 대상이든 이 형식 하나로 된다.
          */
         [[nodiscard]] static RHIFormat findCopyableFormat( RHIFormat preferred, RHIFormat destination, bool bChannelSwizzle );
 

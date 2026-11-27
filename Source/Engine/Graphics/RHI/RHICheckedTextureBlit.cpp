@@ -55,7 +55,9 @@ namespace sw
 
     RHIFormat RHICheckedTextureBlit::findCopyableFormat( RHIFormat preferred, RHIFormat destination, bool bChannelSwizzle )
     {
-        return isFormatPairAllowed( preferred, destination, bChannelSwizzle ) ? preferred : destination;
+        if ( isFormatPairAllowed( preferred, destination, bChannelSwizzle ) || isChannelSwizzlePair( preferred, destination ) == false )
+            return preferred;
+        return destination;
     }
 
     RHICheckedTextureBlit RHICheckedTextureBlit::check( RHITextureHandle src, const RHITextureInfo* pSrcInfo, RHITextureHandle dst, const RHITextureInfo* pDstInfo, bool bChannelSwizzle,

@@ -120,9 +120,12 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, ChannelSwizzleNeedsTheDeviceCapability 
 }
 
 /**
- * @brief [RHICheckedTextureBlitTest] Present 캡처는 다섯 백엔드의 화면 형식 · 능력 조합 모두에서 화면으로 블릿된다(`FrameCapture::ensurePresent` 의 형식 고르기)
+ * @brief [RHICheckedTextureBlitTest] Present 캡처는 다섯 백엔드의 화면 형식 · 능력 조합 모두에서 화면 대상으로 블릿되고, 출력 RT 에서도 받는다(`FrameCapture::ensurePresent` 의 형식 고르기)
  * @details 조합: D3D11 · D3D12(RGBA8 화면, 복사만 — EngineConfig BGRA8 이면 BGRA8 화면), GL(늘 바꿔 옮긴다), Vulkan(BGRA8 표면, BLIT 기능 있음 · 없음), WebGPU(BGRA8 선호 표면, 복사만).
- *          변이: 형식 고르기가 늘 계약 형식을 돌려주면 복사만 하는 BGRA8 조합(D3D BGRA8 · Vulkan 기능 없음 · WebGPU)에서 블릿이 거절되어 진다.
+ *          화면 대상은 백버퍼만이 아니다. 회전한 화면의 대기 텍스처(`FrameScreenRotation`)와 HDR 의 UI RT(`FrameDisplayEncode`)도 UI 대상 형식(SDR 화면 형식)의 텍스처다.
+ *          에디터 게임 뷰 RT(`kOffscreenColorFormat`)가 주 출력이면 캡처는 그 RT 에서 블릿되어 들어온다.
+ *          변이: 형식 고르기가 늘 계약 형식을 돌려주면 복사만 하는 BGRA8 조합(D3D BGRA8 · Vulkan 기능 없음 · WebGPU)에서 화면 블릿이, 상대를 늘 화면 형식으로 두면 같은 조합의
+ *          출력 RT 블릿이 거절되어 진다.
  */
 SW_TEST_CASE( RHICheckedTextureBlitTest, PresentCaptureIsNeverRejected )
 {
@@ -147,7 +150,25 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, PresentCaptureIsNeverRejected )
         const RHITextureInfo capture = makeTarget( format, 320, 180 );
         const RHITextureInfo screen  = RHICheckedTextureBlit::makeBackBufferInfo( profile._screenFormat, 320, 180 );
         SW_EXPECT_FALSE( RHICheckedTextureBlit::check( kSource, &capture, kRHIBackBufferTexture, &screen, profile._bChannelSwizzle, profile._pName ).isEmpty() );
+        const RHITextureInfo pendingScreen = makeTarget( profile._screenFormat, 320, 180 ); // 회전 대기 텍스처 · HDR 의 UI RT
+        SW_EXPECT_FALSE( RHICheckedTextureBlit::check( kSource, &capture, kTarget, &pendingScreen, profile._bChannelSwizzle, profile._pName ).isEmpty() );
         if ( profile._bChannelSwizzle )
             SW_EXPECT_TRUE( format == constant::render::kBackBufferFormat ); // 바꿔 옮기는 장치는 계약 형식 그대로 캡처한다
+
+        const RHITextureInfo gameView      = makeTarget( constant::render::kOffscreenColorFormat, 320, 180 );
+        const RHIFormat      fromRTFormat  = RHICheckedTextureBlit::findCopyableFormat( constant::render::kBackBufferFormat, gameView._format, profile._bChannelSwizzle );
+        const RHITextureInfo captureFromRT = makeTarget( fromRTFormat, 320, 180 );
+        SW_EXPECT_FALSE( RHICheckedTextureBlit::check( kTarget, &gameView, kSource, &captureFromRT, profile._bChannelSwizzle, profile._pName ).isEmpty() );
     }
+}
+
+/**
+ * @brief [RHICheckedTextureBlitTest] 캡처 형식은 채널 순서 쌍인 상대만 따르고, 다른 상대(HDR 형식)에는 계약 형식으로 남는다
+ * @details 읽는 쪽은 RGBA8 · BGRA8 배치만 안다(`FrameCapture::readbackPresent`). 변이: 못 옮기는 상대를 모두 따르면 FP16 상대에서 캡처가 FP16 이 되어 진다.
+ */
+SW_TEST_CASE( RHICheckedTextureBlitTest, CopyableFormatFollowsOnlyAChannelSwizzlePartner )
+{
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::findCopyableFormat( RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM, false ) == RHIFormat::B8G8R8A8_UNORM );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::findCopyableFormat( RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM, true ) == RHIFormat::R8G8B8A8_UNORM );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::findCopyableFormat( RHIFormat::R8G8B8A8_UNORM, RHIFormat::R16G16B16A16_FLOAT, false ) == RHIFormat::R8G8B8A8_UNORM );
 }

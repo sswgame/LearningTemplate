@@ -22,6 +22,7 @@ namespace sw
         , _texture{}
         , _outputWidth{ 0 }
         , _outputHeight{ 0 }
+        , _exchangeFormat{ RHIFormat::Unknown }
         , _format{ constant::render::kBackBufferFormat }
         , _bEnabled{ SW_FALSE }
         , _bChannelSwizzle{ SW_FALSE }
@@ -34,28 +35,30 @@ namespace sw
         _bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
         if ( bEnabled )
         {
-            ensurePresent( _outputWidth, _outputHeight );
+            ensurePresent( _outputWidth, _outputHeight, _exchangeFormat );
             return;
         }
         releasePresent();
     }
 
-    void FrameCapture::ensurePresent( uint32 outputWidth, uint32 outputHeight )
+    void FrameCapture::ensurePresent( uint32 outputWidth, uint32 outputHeight, RHIFormat exchangeFormat )
     {
-        _outputWidth  = outputWidth;
-        _outputHeight = outputHeight;
+        _outputWidth    = outputWidth;
+        _outputHeight   = outputHeight;
+        _exchangeFormat = exchangeFormat;
         if ( _pDevice == nullptr || _bEnabled == SW_FALSE )
             return;
         // 캡처는 주 출력과 크기가 같아야 한다(주 시점과 화면 사각형 뷰가 그 안에 그린다). 출력 크기가 바뀌었으면 다시 만든다.
         const uint32 width  = outputWidth != 0 ? outputWidth : FrameRendererUtil::kDefaultTransientSize;
         const uint32 height = outputHeight != 0 ? outputHeight : FrameRendererUtil::kDefaultTransientSize;
 
-        // 형식은 계약값(kBackBufferFormat)을 바란다 — 읽는 쪽(PPM · 골든)이 한 배치만 알면 된다. 캡처는 화면 대상으로 블릿되므로, 장치가 계약 형식을 화면 형식으로
-        // 옮기지 못하면(D3D · WebGPU 의 BGRA8 표면 — 복사 API 가 채널 순서를 바꾸지 않는다) 화면 형식으로 만들고 읽을 때 계약 배치로 되돌린다(`readbackPresent`).
+        // 형식은 계약값(kBackBufferFormat)을 바란다. 읽는 쪽(PPM · 골든)이 한 배치만 알면 된다. 캡처는 화면 대상으로 나가거나 출력 RT 에서 들어오므로, 장치가 계약 형식을
+        // 그 상대와 옮기지 못하면(D3D · WebGPU 의 BGRA8 표면, 복사 API 가 채널 순서를 바꾸지 않는다) 상대 형식으로 만들고 읽을 때 계약 배치로 되돌린다(`readbackPresent`).
         // 화면 형식의 Present PSO 변종은 캡처 없이 화면에 그리는 길에도 있다.
-        const bool bChannelSwizzle = _pDevice->getCapabilities()._bBlitChannelSwizzle != SW_FALSE;
-        _format                    = RHICheckedTextureBlit::findCopyableFormat( constant::render::kBackBufferFormat, _pDevice->getUITargetFormat(), bChannelSwizzle );
-        _bChannelSwizzle           = bChannelSwizzle ? SW_TRUE : SW_FALSE;
+        const bool      bChannelSwizzle = _pDevice->getCapabilities()._bBlitChannelSwizzle != SW_FALSE;
+        const RHIFormat partnerFormat   = exchangeFormat != RHIFormat::Unknown ? exchangeFormat : constant::render::kBackBufferFormat;
+        _format                         = RHICheckedTextureBlit::findCopyableFormat( constant::render::kBackBufferFormat, partnerFormat, bChannelSwizzle );
+        _bChannelSwizzle                = bChannelSwizzle ? SW_TRUE : SW_FALSE;
         RHITextureDesc captureDesc{};
         captureDesc._width             = width;
         captureDesc._height            = height;
@@ -73,7 +76,7 @@ namespace sw
 
     bool FrameCapture::matchesOutput( uint32 width, uint32 height, RHIFormat format )
     {
-        // 캡처는 출력 크기와 `ensurePresent` 가 고른 형식이다. 게임 뷰 RT(계약 형식)는 같은 형식이거나, 장치가 채널 순서를 바꿔 옮긴다.
+        // 캡처는 출력 크기와 `ensurePresent` 가 출력 RT 형식에 맞춰 고른 형식이다. 같은 형식이거나, 장치가 채널 순서를 바꿔 옮긴다.
         const bool bSameSize   = _texture._width == width && _texture._height == height;
         const bool bSameFormat = RHICheckedTextureBlit::isFormatPairAllowed( format, _format, _bChannelSwizzle != SW_FALSE );
         if ( bSameSize && bSameFormat )
