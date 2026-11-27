@@ -83,6 +83,7 @@ namespace sw
          * @param folder 절대 경로입니다(사건의 경로와 그대로 맞춰 본다). 비었으면 경고하고 빈 구독이다(팩만 실린 실행 — 콘텐츠 폴더가 없다).
          * @param listExtension 점을 포함한 접미사(`.prefab.xml` 같은 복합 접미사도). 비면 모든 파일이다. 대소문자를 가리지 않는다.
          * @return OS 감시를 걸지 못했거나 정책을 읽지 못하면 빈 구독입니다(이유를 로그에 남긴다).
+         * @details 작업 시스템을 쓰지 않는다(첫 스냅숏은 다음 `update` 가 낸다) — 서브시스템 초기화에서 불러도 Task 의존이 생기지 않는다.
          */
         [[nodiscard]] Subscription watch( const DiskPath& folder, FileWatchDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch );
 
@@ -123,6 +124,7 @@ namespace sw
             int64                   _lastEventNanoseconds{ 0 };    ///< 마지막으로 사건을 받은 시각
             bool                    _bRescanPending{ false };      ///< NOLINT(sw-bool-flag): 집합체다 — 알림을 잃었다(다음 묶음이 디스크 전체와 견준다)
             bool                    _bScanRunning{ false };        ///< NOLINT(sw-bool-flag): 집합체다 — 워커가 `_pScan` 을 들고 있다
+            bool                    _bBuildPending{ false };       ///< NOLINT(sw-bool-flag): 집합체다 — 첫 스냅숏을 다음 `update` 가 낸다(`watch` 는 작업 시스템을 쓰지 않는다)
         };
         /** @brief 감시 하나입니다. */
         struct WatchEntry
@@ -136,7 +138,7 @@ namespace sw
             FileChangeDelegate _onMatch;
         };
 
-        /** @brief @p folder 를 이미 보는 루트의 번호입니다. 없으면 감시자를 띄워 새 루트를 만들고 첫 스냅숏을 워커에서 짓는다. 못 만들면 빈 값입니다. */
+        /** @brief @p folder 를 이미 보는 루트의 번호입니다. 없으면 감시자를 띄워 새 루트를 만들고, 첫 스냅숏은 다음 `update` 가 워커에서 짓는다. 못 만들면 빈 값입니다. */
         [[nodiscard]] optional<uint64> acquireRoot( const DiskPath& folder, FileWatchDepth depth );
         /** @brief 정책을 처음 한 번 읽습니다. 못 읽으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool ensurePolicy();

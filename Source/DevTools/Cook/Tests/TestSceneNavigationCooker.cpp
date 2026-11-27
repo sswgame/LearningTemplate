@@ -30,7 +30,8 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "surface.prefab.xml" ), prefab.view() ).has_value() );
 
     StringBuilder<constant::buffer::kMax4096> scene;
-    scene.appendFormat( "<Scene formatVersion=\"0\" name=\"NavPrefab\"><entities>"
+    scene.appendFormat( "<Scene formatVersion=\"0\" name=\"NavPrefab\"><SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\">"
+                        "<_cellGrid _cellSize=\"0\" _loadingRadius=\"0\" /></SceneSettings><entities>"
                         "<entity id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent>"
                         "<RigidBodyComponent _localPosition=\"0,-0.5,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bodyType=\"Static\" "
                         "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_listShape><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "

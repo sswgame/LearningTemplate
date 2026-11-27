@@ -28,7 +28,7 @@ namespace sw
         : _logins{}
         , _mapAccountToSession{}
         , _mapAccountToReasonCode{}
-        , _uniqueSetLoginConnection{}
+        , _mapLoginConnectionToCall{}
         , _listCompletionScratch{}
         , _listEventScratch{}
         , _listBusSubscription{}
@@ -68,7 +68,7 @@ namespace sw
         setReady( false );
         _mapAccountToSession.clear();
         _mapAccountToReasonCode.clear();
-        _uniqueSetLoginConnection.clear();
+        _mapLoginConnectionToCall.clear();
         _listBusSubscription.clear();
         _presence.shutdown();
         _pLoginLogic = nullptr;
@@ -94,13 +94,13 @@ namespace sw
     bool AccountService::beginLogin( OnlineServerCall<TMethod> call, const OnlineCallContext& context )
     {
         // 한 연결에는 계정 하나만 쓴다. 겹쳐 보낸 로그인은 둘째 완료에서 묶지 못한 채 Ok 를 답해 응답의 세션과 연결의 주체가 갈린다.
-        if ( context._accountID != kInvalidAccountID || _uniqueSetLoginConnection.count( context._connection.packed() ) != 0 )
+        if ( context._accountID != kInvalidAccountID || _mapLoginConnectionToCall.count( context._connection.packed() ) != 0 )
         {
             (void)fail( call, OnlineError::kInvalidRequest );
             return false;
         }
         trackLogin( call._callID, PendingCall{ context._connection, SW_TRUE } );
-        _uniqueSetLoginConnection.insert( context._connection.packed() );
+        _mapLoginConnectionToCall.emplace( context._connection.packed(), call._callID );
         return true;
     }
 
@@ -257,6 +257,14 @@ namespace sw
         _pLoginLogic->markDisconnected( sessionID, _nowMs ); // 클라이언트가 끊겼으므로 재접속 유예를 시작한다
     }
 
+    void AccountService::onConnectionClosed( OnlineServiceHost& host, StreamConnectionHandle connection )
+    {
+        (void)host;
+        const auto loginIt = _mapLoginConnectionToCall.find( connection.packed() );
+        if ( loginIt != _mapLoginConnectionToCall.end() && _pLoginLogic != nullptr )
+            _pLoginLogic->abandonRequest( loginIt->second ); // 완료는 그대로 와서 이 표를 비운다(`handleCompletion`)
+    }
+
     void AccountService::onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
     {
         if ( AccountBus::kRevokeTopic.matches( message ) == false )
@@ -299,7 +307,7 @@ namespace sw
     {
         const uint64 callID = completion._requestTag;
         if ( call._bLogin == SW_TRUE )
-            _uniqueSetLoginConnection.erase( call._connection.packed() );
+            _mapLoginConnectionToCall.erase( call._connection.packed() );
         if ( respondCommonError( callID, completion._result, completion._grant ) )
             return;
 

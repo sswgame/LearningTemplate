@@ -17,6 +17,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Event/EventBuffer.h"
@@ -172,6 +173,12 @@ namespace sw
         void purgeDueDeletions( UnixMilliseconds nowMs, int32 maxCount );
         /** @brief 세션의 연결이 끊겼을 때 부릅니다. 재접속 유예를 시작하며 완료는 없고 `Disconnected` 이벤트만 발생합니다. */
         void markDisconnected( uint64 sessionID, UnixMilliseconds nowMs );
+        /**
+         * @brief 요청 @p requestTag 를 보낸 연결이 닫혔을 때 부릅니다. 저장소 커밋을 아직 맡기지 않았으면(시도 창 · 읽기 · 해시 · 외부 확인 단계) 커밋하지 않고 `kUnavailable` 로 끝낸다.
+         * @details 로그인 커밋은 앞 세션 철회와 새 세션을 한 트랜잭션에 쓴다(`LoginStoreLogic::stageSessionOpen`). 커밋을 맡긴 뒤에 닫힌 연결은 그 트랜잭션이 그대로 끝나고,
+         *          새 세션은 재접속 유예로 남는다(`AccountService::handleCompletion`).
+         */
+        void abandonRequest( uint64 requestTag );
         /** @brief 접속해 있는 세션 @p maxCount 개를 돌아가며 다시 읽습니다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아냅니다. */
         void refreshOnlineSessions( UnixMilliseconds nowMs, int32 maxCount );
 
@@ -245,6 +252,8 @@ namespace sw
         /** @brief 철회할 제공자가 있으면 주기마다 철회 대기열을 읽고, 끝난 철회의 항목을 지웁니다. `update` 가 부릅니다. */
         void updateRevocations( UnixMilliseconds nowMs );
         void pushImmediate( LoginOperation operation, uint64 requestTag, LoginServiceResult result, const LoginGrant& grant );
+        /** @brief 연결이 닫혀 커밋하지 않을 요청인지입니다(`abandonRequest`). */
+        [[nodiscard]] bool isAbandoned( uint64 requestTag ) const { return _uniqueSetAbandonedTag.count( requestTag ) != 0; }
         /** @brief 빌드 버전을 확인합니다. 최소 버전 미만이면 `UpdateRequired` 이고 @p outGrant 에 상점 주소를 채웁니다. 권장 버전 미만이면 Ok 와 `_bUpdateRecommended` 를 반환합니다. */
         LoginServiceResult evaluateClientBuild( const AccountClientInfo& clientInfo, LoginGrant& outGrant ) const;
         void               beginVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
@@ -302,6 +311,7 @@ namespace sw
         unordered_map<uint64, unique_ptr<LoginPasswordCall>>               _mapPasswordCall;        ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
         unordered_map<uint64, uint64>                                      _mapHashJobToCall;       ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
         vector<PasswordHashCompletion>                                     _listHashCompletionScratch;
+        unordered_set<uint64>                                              _uniqueSetAbandonedTag; ///< 연결이 닫혀 커밋하지 않을 요청 태그(완료를 쌓을 때 뺀다)
         uint64                                                             _nextPasswordCallID;
     };
 } // namespace sw

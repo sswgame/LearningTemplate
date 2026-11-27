@@ -196,6 +196,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, MatchWithoutTheCatalogDoesNotOpen )
     GameObjectManager              manager;
     BattleRoyaleGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<BattleRoyaleGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *BattleRoyaleGameModeComponent::StaticType(), kBattleRoyaleGameModeXML ) ); // 카탈로그만 빠진 디렉터
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();

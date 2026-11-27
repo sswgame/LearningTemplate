@@ -102,6 +102,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, GameWithoutTheCatalogDoesNotOpen )
     GameObjectManager              manager;
     MetroidvaniaGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MetroidvaniaGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *MetroidvaniaGameModeComponent::StaticType(), kMetroidvaniaDirectorXML ) ); // 카탈로그만 빠진 디렉터
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();

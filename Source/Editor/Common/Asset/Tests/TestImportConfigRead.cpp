@@ -86,7 +86,7 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties 
         "importMaterials": false,
         "recenter": "BottomCenter",
         "fracture": { "pattern": "Slices", "volume": "Bounds", "pieces": 24, "levels": [4, 8], "slices": [2, 3, 4], "interiorColor": "0.5, 0.25, 0.75, 1", "impactPoint": "1, 2, 3" },
-        "lods": [ { "triangleRatio": 0.5, "screenSize": 0.3 }, { "triangleRatio": 0.25, "screenSize": 0.1, "maxError": 0.05 } ]
+        "lods": [ { "triangleRatio": 0.5 }, { "triangleRatio": 0.25, "maxError": 0.05 } ]
     } ] })" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, config.getRules().size() );
     const sw::editor::ModelImportRule& rule = config.getRules()[0];
@@ -136,10 +136,10 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
     sw::editor::ModelImportConfig config;
     SW_REQUIRE_TRUE( config.loadFromJSONString( R"({ "rules": [ {
         "name": "Kit", "filter": { "includePatterns": ["kit/**"] }, "importMaterials": false, "animationSampleRate": 24,
-        "lods": [ { "triangleRatio": 0.5, "screenSize": 0.3 } ]
+        "lods": [ { "triangleRatio": 0.5 } ]
     } ] })" ) );
 
-    const sw::vector<sw::AssetImportOverride> listOverride = { makeOverride( "animationSampleRate", "60" ), makeOverride( "lods", R"([{"triangleRatio": 0.25, "screenSize": 0.12}])" ),
+    const sw::vector<sw::AssetImportOverride> listOverride = { makeOverride( "animationSampleRate", "60" ), makeOverride( "lods", R"([{"triangleRatio": 0.25}])" ),
                                                                makeOverride( "fracture", R"({"pieces": 20, "levels": [3]})" ) };
     const sw::editor::ModelImportRuleMatch    match        = config.resolveRule( "kit/skeleton_minion.glb", listOverride );
     SW_REQUIRE_FALSE( match.hasError() );

@@ -404,10 +404,10 @@ namespace sw
         root._pScan->_rootFolder = folder;
         root._pScan->_rootPath   = folder.str();
         root._pScan->_bRecursive = depth == FileWatchDepth::Tree;
-        const uint64 id          = root._id;
+        // 첫 스냅숏은 다음 `update` 가 워커에 낸다. 감시는 서브시스템 초기화에서도 걸려, 여기서 작업 시스템을 찾으면 그 서브시스템마다 Task 의존이 숨은 규칙이 된다.
+        root._bBuildPending = true;
+        const uint64 id     = root._id;
         _listRoot.push_back( std::move( root ) );
-        // 감시를 건 뒤에 짓는다 — 짓는 동안의 변경은 사건으로 와서 스냅숏을 지금 상태로 고친다.
-        startScan( _listRoot.back(), true );
         return id;
     }
 
@@ -417,6 +417,12 @@ namespace sw
         vector<pair<uint64, vector<FileChangeEvent>>> listBatch;
         for ( Root& root : _listRoot )
         {
+            if ( root._bBuildPending )
+            {
+                // 감시를 건 뒤에 짓는다 — 짓는 동안의 변경은 사건으로 와서 스냅숏을 지금 상태로 고친다. 사건을 모으기 전에 내야 첫 사건이 짓기 일감에 섞이지 않는다.
+                root._bBuildPending = false;
+                startScan( root, true );
+            }
             collectEvents( root, nowNanoseconds );
             if ( root._bScanRunning )
             {

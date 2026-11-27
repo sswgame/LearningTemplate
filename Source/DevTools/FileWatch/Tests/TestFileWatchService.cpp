@@ -313,8 +313,8 @@ SW_TEST_CASE( FileWatchServiceTest, BatchesUntilQuiet )
     Receiver           receiver;
     const Subscription watch   = fixture._service.watch( makeFolder( "Settle" ), FileWatchDepth::Tree, {}, receiver.makeDelegate() );
     FakeWatcher&       watcher = *fixture._listOpen[0];
+    fixture._service.update( 0 ); // 첫 스냅숏 짓기를 낸다
     fixture._service.waitForScan();
-    fixture._service.update( 0 ); // 첫 스냅숏을 거둔다
 
     watcher.push( FileWatcherAction::Modified, "a.txt" );
     fixture._service.update( 10 * kMs );

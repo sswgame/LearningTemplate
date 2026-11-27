@@ -6,6 +6,8 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Reflection/PropertyInfo.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
@@ -167,6 +169,25 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
     GameObjectManager      manager;
     JRPGGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<JRPGGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
+    // 영웅 · 보스 · 지역만 빠진 디렉터다. 필수 소리 칸은 kJRPGSceneXML 과 같은 값이다.
+    constexpr const utf8* kArrSoundProperty[][2] = {
+        {       "_hurtSound",        "JRPGHurt"},
+        {  "_encounterSound",   "JRPGEncounter"},
+        {       "_healSound",        "JRPGHeal"},
+        {    "_levelUpSound",     "JRPGLevelUp"},
+        {      "_equipSound",       "JRPGEquip"},
+        {    "_learnedSound",     "JRPGLearned"},
+        {       "_restSound",        "JRPGRest"},
+        {"_classChangeSound", "JRPGClassChange"},
+        {        "_wonSound",         "JRPGWon"},
+        {       "_lostSound",        "JRPGLost"}
+    };
+    for ( const auto& soundProperty : kArrSoundProperty )
+    {
+        const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findProperty( hashed_string( soundProperty[0] ) );
+        SW_REQUIRE_NOT_NULL( pProperty );
+        *pProperty->getValuePtr<hashed_string>( pGameMode ) = hashed_string( soundProperty[1] );
+    }
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();

@@ -50,6 +50,10 @@ namespace
             set( "_trainUnit", "spear" );
             set( "_resultHoldSeconds", "0.5" );
             set( "_winReward", "60" );
+            set( "_orderSound", "ConquestOrder" );
+            set( "_refusedSound", "ConquestRefused" );
+            set( "_siteTakenSound", "ConquestSiteTaken" );
+            set( "_siteLostSound", "ConquestSiteLost" );
         }
 
         void set( const utf8* pProperty, string_view text )

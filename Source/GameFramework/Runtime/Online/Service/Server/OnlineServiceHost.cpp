@@ -597,6 +597,10 @@ namespace sw
     {
         (void)reason;
         _requestServer.onConnectionClosed( handle );
+        for ( IOnlineServerService* pService : _listService )
+        {
+            pService->onConnectionClosed( *this, handle );
+        }
         const auto connectionIt = _mapConnection.find( handle.packed() );
         if ( connectionIt == _mapConnection.end() )
             return;

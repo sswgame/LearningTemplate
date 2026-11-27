@@ -243,25 +243,53 @@ namespace sw::editor
 
         /**
          * @brief 밉마다 알파가 문턱 이상인 칸의 비율을 맨 위 밉과 같게 알파를 키웁니다(Castaño, "Computing Alpha Mipmaps"). 맨 위 밉은 그대로입니다.
-         * @details DirectXTex 의 `ScaleMipMapsAlphaForCoverage` 가 그 기법이다. 결과 체인의 맨 위 밉은 채우지 않으므로 texconv 처럼 먼저 복사한다.
+         * @details 비율은 칸마다 잰다. 밉마다 (맨 위 비율 × 칸 수) 번째로 큰 알파가 문턱에 닿는 배율을 알파에 곱한다.
+         *          DirectXTex `ScaleMipMapsAlphaForCoverage` 는 쌍선형 부분 표본으로 비율을 재고 배율을 10 번만 이분 탐색(상한 4)해, 잡음 알파에서 칸 비율이 0.07 넘게 어긋났다.
          */
         [[nodiscard]] bool preserveMipCoverageInternal( float32 alphaRef, string_view sourcePath, DirectX::ScratchImage& inoutMipChain )
         {
-            const DirectX::TexMetadata& metadata = inoutMipChain.GetMetadata();
-            DirectX::ScratchImage       scaled;
-            HRESULT                     hr = scaled.Initialize( metadata );
-            if ( SUCCEEDED( hr ) )
+            const auto collectAlpha = []( const DirectX::Image& image, vector<float32>& outAlpha )
             {
-                const DirectX::Image& top = *inoutMipChain.GetImage( 0, 0, 0 );
-                std::memcpy( scaled.GetImage( 0, 0, 0 )->pixels, top.pixels, top.slicePitch );
-                hr = DirectX::ScaleMipMapsAlphaForCoverage( inoutMipChain.GetImages(), inoutMipChain.GetImageCount(), metadata, 0, alphaRef, scaled );
+                outAlpha.clear();
+                return DirectX::EvaluateImage( image, [&outAlpha]( const DirectX::XMVECTOR* pPixels, size_t width, size_t )
+                {
+                    for ( size_t x = 0; x < width; ++x )
+                        outAlpha.push_back( DirectX::XMVectorGetW( pPixels[x] ) );
+                } );
+            };
+            vector<float32> listAlpha;
+            HRESULT         hr           = collectAlpha( *inoutMipChain.GetImage( 0, 0, 0 ), listAlpha );
+            size_t          coveredCount = 0;
+            for ( const float32 alpha : listAlpha )
+                coveredCount += alpha >= alphaRef ? 1 : 0;
+            const float64 targetCoverage = listAlpha.empty() ? 0.0 : static_cast<float64>( coveredCount ) / static_cast<float64>( listAlpha.size() );
+            for ( size_t level = 1; SUCCEEDED( hr ) && level < inoutMipChain.GetMetadata().mipLevels; ++level )
+            {
+                const DirectX::Image& mip = *inoutMipChain.GetImage( level, 0, 0 );
+                hr                        = collectAlpha( mip, listAlpha );
+                const size_t wantedCount  = static_cast<size_t>( targetCoverage * static_cast<float64>( listAlpha.size() ) + 0.5 );
+                if ( FAILED( hr ) || wantedCount == 0 )
+                    continue;
+                std::nth_element( listAlpha.begin(), listAlpha.begin() + static_cast<ptrdiff_t>( wantedCount - 1 ), listAlpha.end(), std::greater<float32>() );
+                const float32 thresholdAlpha = listAlpha[wantedCount - 1];
+                if ( thresholdAlpha <= 0.0f )
+                    continue;                                   // 알파 0 칸은 배율로 덮지 못한다
+                constexpr float32     kRoundingMargin = 1.001f; // 8 비트로 되쓸 때 문턱 바로 아래로 반올림되지 않게 조금 더 키운다
+                const float32         scale           = alphaRef / thresholdAlpha * kRoundingMargin;
+                DirectX::ScratchImage scaled;
+                hr = DirectX::TransformImage( mip, [scale]( DirectX::XMVECTOR* pOut, const DirectX::XMVECTOR* pIn, size_t width, size_t )
+                {
+                    for ( size_t x = 0; x < width; ++x )
+                        pOut[x] = DirectX::XMVectorSetW( pIn[x], std::min( DirectX::XMVectorGetW( pIn[x] ) * scale, 1.0f ) );
+                }, scaled );
+                if ( SUCCEEDED( hr ) )
+                    std::memcpy( mip.pixels, scaled.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
             }
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.MipCoverageFailed", "DirectX::ScaleMipMapsAlphaForCoverage failed (hr=0x%#) for %#", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath );
+                SW_LOG_ERROR_ID( "TextureImporter.MipCoverageFailed", "Mip coverage scaling failed (hr=0x%#) for %#", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath );
                 return false;
             }
-            inoutMipChain = std::move( scaled );
             return true;
         }
 
