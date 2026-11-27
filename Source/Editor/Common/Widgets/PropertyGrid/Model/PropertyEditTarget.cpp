@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridEditRecorder.h"
+#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditTarget.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"

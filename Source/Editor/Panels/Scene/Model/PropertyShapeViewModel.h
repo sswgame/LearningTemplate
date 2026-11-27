@@ -30,7 +30,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Panels/Scene/Model/PropertyShape.h"
+#include "Editor/Panels/Scene/Model/PropertyShapeValue.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"

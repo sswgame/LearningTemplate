@@ -9,7 +9,7 @@
 
 #include "Editor/Common/Commands/EditorDragPayload.h"
 #include "Editor/Common/Config/EditorPreferences.h"
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/EditorInputGUI.h"

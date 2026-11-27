@@ -1,5 +1,5 @@
 /**
- * @file EditorPreferencesRegistry.h
+ * @file EditorPreferencesStore.h
  * @brief 에디터 환경설정 섹션 등록(`SW_EDITOR_PREFERENCES`)과 저장 파일 `Saved/Editor/EditorPreferences.json` 의 읽기와 쓰기를 담당합니다. ImGui 에 의존하지 않습니다.
  */
 #pragma once

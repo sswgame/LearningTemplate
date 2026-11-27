@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Preferences/Model/PreferencesViewModel.h"
 

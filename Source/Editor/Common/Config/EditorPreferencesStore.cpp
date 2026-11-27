@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Programs/ReflectionParser/Emit/GeneratedFiles.h"
+#include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/HashUtil.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Panels/Scene/Model/PropertyShape.h"
+#include "Editor/Panels/Scene/Model/PropertyShapeValue.h"
 
 #include "Core/Math/MathUtil.h"
 

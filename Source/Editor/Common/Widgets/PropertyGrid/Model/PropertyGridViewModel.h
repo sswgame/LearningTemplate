@@ -21,7 +21,7 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridEditRecorder.h"
+#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditTarget.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayoutCache.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 

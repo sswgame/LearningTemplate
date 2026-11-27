@@ -12,7 +12,7 @@
 #include "Engine/Reflection/ReflectionEnumNames.h"
 
 #include "Programs/ReflectionParser/Emit/EmitTemplateStore.h"
-#include "Programs/ReflectionParser/Emit/GeneratedFiles.h"
+#include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"

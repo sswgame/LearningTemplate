@@ -10,7 +10,7 @@
 #include "Engine/EngineMinimal.h"
 
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
-#include "Programs/ReflectionParser/Emit/GeneratedFiles.h"
+#include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 namespace sw

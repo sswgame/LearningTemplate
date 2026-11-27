@@ -1,5 +1,5 @@
 /**
- * @file PropertyGridEditRecorder.h
+ * @file PropertyEditTarget.h
  * @brief 인스펙터 프로퍼티 편집 구간입니다 — 모델의 첫 쓰기 직전에 (대상, 프로퍼티, 값 글)을 찍어 구간을 열고, 위젯이 풀리면 바뀐 대상만 되돌리기 한 단계로 올립니다.
  *        ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약). 행이 활성인지 읽어 넘기는 일은 View(`PropertyGridUndo`)가 한다.
  * @details 단위는 `PropertyEditStep`(오브젝트 id, 컴포넌트 지역 id, 프로퍼티 경로, 값 글)이다(감사 E-7). 예전에는 위젯이 활성화되면 선택 전체를 직렬화했고, 누르기만 하고 나오면
