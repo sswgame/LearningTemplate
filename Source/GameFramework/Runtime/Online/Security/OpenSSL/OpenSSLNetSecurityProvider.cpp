@@ -379,6 +379,9 @@ namespace sw
                     return;
                 }
                 SSL_set_bio( _pSSL, _pReadBio, _pWriteBio ); // BIO 는 SSL 이 소유한다
+                // 받은 평문의 레코드 버퍼 사본을 읽어 간 뒤 · SSL_free 때 OPENSSL_cleanse 로 지운다(OpenSSL 3.0+, 기본은 다음 레코드가 덮을 때까지 남긴다).
+                // 보내기 평문은 TLS 가 버퍼에 두지 않고, 두 메모리 BIO 에는 암호문만 지난다. https://docs.openssl.org/3.6/man3/SSL_CTX_set_options/
+                (void)SSL_set_options( _pSSL, SSL_OP_CLEANSE_PLAINTEXT );
                 if ( role == TLSRole::Server )
                 {
                     SSL_set_accept_state( _pSSL );
