@@ -34,10 +34,15 @@ namespace sw
         /**
          * @brief 셋업(프레임마다)에서 두 RT 를 맞춥니다. 주 스왑체인이 SDR 이거나 화면이 없으면(@p width · @p height 가 0) 놓습니다.
          * @param output 이번 프레임의 출력 장치 값(패킷이 실은 — 능력에 맞춘 값)입니다. 종이 흰색 · 최대 휘도를 쓴다. HDR 인지는 장치의 색 공간이 정한다.
-         * @details 만들지 못하면 멈춘다. RT 없이 HDR 백버퍼에 SDR 신호를 그대로 쓰면 그림이 깨진다. 새로 만든 프레임부터 써서 스왑체인에 SDR PSO(에디터 UI)로 그리는 프레임이 없게 한다
-         *          (막 만든 UI RT 의 첫 내용은 정해지지 않았다 — HDR 을 켠 그 한 프레임만이고, 끝의 비우기부터 투명하다).
+         * @details 만들지 못하면 멈춘다. RT 없이 HDR 백버퍼에 SDR 신호를 그대로 쓰면 그림이 깨진다. 새로 만든 프레임부터 써서 스왑체인에 SDR PSO(에디터 UI)로 그리는 프레임이 없게 한다.
+         *          새로 만든 RT 는 내용이 정해지지 않아 `recordPendingClear` 가 그 프레임의 첫 쓰기 앞에 비운다.
          */
         void prepare( uint32 width, uint32 height, const DisplayOutputDesc& output );
+        /**
+         * @brief `prepare` 가 새로 만든 두 RT 를 비웁니다(장면은 불투명한 검정, UI 는 투명). 프레임의 첫 명령 목록 맨 앞(화면 쓰기보다 먼저)에서 부릅니다. 새로 만든 것이 없으면 아무것도 하지 않습니다.
+         * @details UI RT 는 화면 쓰기(Canvas · 렌더 스레드 UI)가 Load 로 열고, 장면 RT 는 Present 가 없는 프레임에도 합성이 읽는다. 비우지 않으면 막 만든 메모리를 화면에 낸다.
+         */
+        void recordPendingClear( IRHICommandList& cmd );
         /** @brief 두 RT 를 놓습니다. 디바이스가 없으면 핸들만 잊습니다. */
         void release();
 
@@ -65,8 +70,8 @@ namespace sw
         void recordToSwapchain( IRHICommandList& cmd );
 
     private:
-        /** @brief RT 하나를 갖춥니다. 실패하면 멈춘다(prepare 머리말). */
-        void ensureTarget( RHITextureSlot& target, RHIFormat format, uint32 width, uint32 height, const utf8* pDebugName ) const;
+        /** @brief RT 하나를 갖춥니다. 실패하면 멈추므로 Kept 이거나 Created 다(prepare 머리말). */
+        [[nodiscard]] RHITextureEnsureResult ensureTarget( RHITextureSlot& target, RHIFormat format, uint32 width, uint32 height, const utf8* pDebugName ) const;
         /** @brief 원본 @p srv 를 읽는 풀스크린 한 장을 @p pso 로 그립니다(열린 렌더 패스 안). */
         void drawFullscreen( IRHICommandList& cmd, RHIPipelineStateHandle pso, RHITextureSRVIndex srv, float32 scale ) const;
 
@@ -75,7 +80,8 @@ namespace sw
         const FramePSOManager& _psoManager;
         RHITextureSlot         _sceneTarget;
         RHITextureSlot         _uiTarget;
-        RHIColorSpace          _colorSpace; ///< 만들 때의 백버퍼 색 공간 — 인코딩 패스를 고른다
-        DisplayOutputDesc      _output;     ///< 이번 프레임의 종이 흰색 · 최대 휘도
+        RHIColorSpace          _colorSpace;        ///< 만들 때의 백버퍼 색 공간 — 인코딩 패스를 고른다
+        DisplayOutputDesc      _output;            ///< 이번 프레임의 종이 흰색 · 최대 휘도
+        uint8                  _bClearPending : 1; ///< `prepare` 가 RT 를 새로 만들어 `recordPendingClear` 가 비울 차례다
     };
 } // namespace sw

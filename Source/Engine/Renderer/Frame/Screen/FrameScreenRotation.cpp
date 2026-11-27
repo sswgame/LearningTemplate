@@ -40,12 +40,14 @@ namespace sw
         : _pDevice{ pDevice }
         , _psoManager{ psoManager }
         , _target{}
+        , _bClearPending{ SW_FALSE }
     {
     }
 
     void FrameScreenRotation::release()
     {
         _target.release( _pDevice );
+        _bClearPending = SW_FALSE;
     }
 
     void FrameScreenRotation::prepare( uint32 logicalWidth, uint32 logicalHeight )
@@ -65,8 +67,21 @@ namespace sw
         desc._format            = format;
         desc._bIsRenderTarget   = SW_TRUE;
         desc._bIsShaderResource = SW_TRUE;
-        if ( _target.ensure( *_pDevice, desc, "ScreenRotationTarget" ) == false )
+
+        const RHITextureEnsureResult result = _target.ensure( *_pDevice, desc, "ScreenRotationTarget" );
+        if ( result == RHITextureEnsureResult::Failed )
             reportFatalError( "Failed to create the screen rotation target (%#x%#, format %#) - the rotated screen cannot be presented", logicalWidth, logicalHeight, static_cast<uint32>( format ) );
+        if ( result == RHITextureEnsureResult::Created )
+            _bClearPending = SW_TRUE;
+    }
+
+    void FrameScreenRotation::recordPendingClear( IRHICommandList& cmd )
+    {
+        if ( _bClearPending == SW_FALSE )
+            return;
+        _bClearPending = SW_FALSE;
+        cmd.prepareTextureForRenderTarget( _target._texture );
+        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _target._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ).setExtent( _target._width, _target._height ) );
     }
 
     void FrameScreenRotation::recordToSwapchain( IRHICommandList& cmd ) const

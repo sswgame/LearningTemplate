@@ -145,6 +145,19 @@ namespace sw
                 return card->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) ? card : nullptr;
             }
 
+            /** @brief 로드 @p load 가 받은 메시의 임포스터 서술입니다. 아직 없거나(읽는 중 · 실패 · 내장 도형) 임포스터가 없으면 빈 값이다. */
+            static MeshImpostor findLoadedImpostor( const MeshHandle& load )
+            {
+                const shared_ptr<Mesh> mesh = load.isValid() ? load.get() : shared_ptr<Mesh>{};
+                return mesh != nullptr ? mesh->getImpostor() : MeshImpostor{};
+            }
+
+            static bool isSameImpostor( const MeshImpostor& left, const MeshImpostor& right )
+            {
+                return left._framesPerAxis == right._framesPerAxis && left._frameResolution == right._frameResolution && left._radius == right._radius &&
+                       left._center._x == right._center._x && left._center._y == right._center._y && left._center._z == right._center._z;
+            }
+
             /** @brief 메시 @p meshPath 의 임포스터 머티리얼입니다 — 엔진 기본 임포스터 머티리얼에 아틀라스 · 경계 구 · 프레임 격자 · 레이어 색을 싣는다. */
             static unique_ptr<EnvironmentMaterial> makeImpostorMaterial( const FoliageLayer& layer, const MeshImpostor& impostor, string_view meshPath )
             {
@@ -645,10 +658,15 @@ namespace sw
             materials._listMeshSection.resize( layer._listMesh.size() );
             materials._listMeshImpostor.resize( layer._listMesh.size() ); // 메시가 와야 임포스터 유무를 안다 — 칸은 `applyLayerInstances` 가 채운다
             materials._listImpostorCard.resize( layer._listMesh.size() );
+            materials._listBuiltImpostor.resize( layer._listMesh.size() );
+            const size_t layerIndex = _listLayerMaterial.size();
             for ( size_t meshIndex = 0; meshIndex < layer._listMesh.size(); ++meshIndex )
             {
                 for ( const FoliageSection& section : layer._listMesh[meshIndex]._listSection )
                     materials._listMeshSection[meshIndex].push_back( FoliageComponentInternal::makeLayerMaterial( section._materialPath, layer._tint ) );
+                // 카드 · 머티리얼은 `applyLayerInstances` 가 같은 로드의 메시로 만든다 — 견줄 값도 같은 로드에서 읽는다.
+                if ( meshIndex < _listLayerMeshLoad[layerIndex].size() )
+                    materials._listBuiltImpostor[meshIndex] = FoliageComponentInternal::findLoadedImpostor( _listLayerMeshLoad[layerIndex][meshIndex] );
             }
             _listLayerMaterial.push_back( std::move( materials ) );
         }
@@ -660,6 +678,27 @@ namespace sw
         }
         SW_LOG_INFO_ID( "FoliageComponent.FoliageInstancesCellBatches", "Foliage: %# instances in %# cell batches across %# layers (%# us, %#)", _instanceCount, static_cast<uint32>( _listCell.size() ),
                         static_cast<uint32>( _listLayer.size() ), stopwatch.getElapsedMicroseconds(), _bBuiltOnTerrain == SW_TRUE ? "on terrain" : "flat" );
+    }
+
+    bool FoliageComponent::hasStaleImpostor() const
+    {
+        using Internal = FoliageComponentInternal;
+        if ( _bWaitingForMeshes == SW_TRUE )
+            return false;
+        const size_t layerCount = MathUtil::min( _listLayer.size(), MathUtil::min( _listLayerMaterial.size(), _listLayerMeshLoad.size() ) );
+        for ( size_t layerIndex = 0; layerIndex < layerCount; ++layerIndex )
+        {
+            if ( _listLayer[layerIndex]._impostorStart <= 0.0f )
+                continue;
+            const vector<MeshHandle>&   listLoad  = _listLayerMeshLoad[layerIndex];
+            const vector<MeshImpostor>& listBuilt = _listLayerMaterial[layerIndex]._listBuiltImpostor;
+            for ( size_t meshIndex = 0; meshIndex < listLoad.size() && meshIndex < listBuilt.size(); ++meshIndex )
+            {
+                if ( Internal::isSameImpostor( Internal::findLoadedImpostor( listLoad[meshIndex] ), listBuilt[meshIndex] ) == false )
+                    return true;
+            }
+        }
+        return false;
     }
 
     vector<PlacementExclusion> FoliageComponent::makeLocalExclusions() const

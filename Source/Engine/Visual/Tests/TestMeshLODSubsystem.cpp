@@ -139,7 +139,11 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
     // 기대값은 고르기 전에 같은 입력(허용 오차 · 지금 단계)으로 하나씩 구한다.
     vector<uint32> listExpected;
     for ( const MeshComponent* pMesh : listComponent )
-        listExpected.push_back( MeshLODSubsystem::selectNextLOD( *mesh, lodSystem.computeAllowedError( *pMesh ), pMesh->getLODIndex() ) );
+    {
+        const optional<float32> allowedError = lodSystem.computeAllowedError( *pMesh );
+        SW_REQUIRE_TRUE( allowedError.has_value() );
+        listExpected.push_back( MeshLODSubsystem::selectNextLOD( *mesh, *allowedError, pMesh->getLODIndex() ) );
+    }
 
     lodSystem.update( 0.0f );
 
@@ -177,6 +181,7 @@ SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
 
     lodSystem.setViews( vector<LODView>{} );
     SW_EXPECT_FALSE( lodSystem.hasViews() );
+    SW_EXPECT_FALSE( lodSystem.computeAllowedError( *pMesh ).has_value() ); // 무한이 아니라 값 없음 — 무한이면 고르는 쪽이 가장 거친 단계로 간다
     SW_EXPECT_TRUE( lodSystem.needsCPUSelection() );
     lodSystem.update( 0.0f );
     SW_EXPECT_EQUAL( picked, pMesh->getLODIndex() );

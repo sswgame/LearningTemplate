@@ -41,7 +41,7 @@ namespace sw
         void setRadius( float32 radius );
 
         /** @brief 그림자를 드리우면 true 입니다. */
-        bool castsShadow() const { return _bCastShadow == SW_TRUE; }
+        bool castsShadow() const override { return _bCastShadow == SW_TRUE; }
         /** @brief 그림자 사용 여부를 설정합니다. */
         void setCastShadow( bool bCastShadow );
 

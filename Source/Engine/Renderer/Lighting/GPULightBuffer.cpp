@@ -46,16 +46,6 @@ namespace sw
             /// @brief 빛 고르기(`cullLightsToLimit`)의 카메라 깊이 하한 — 반경의 이 비율이다. 카메라가 빛 구 안이면 값이 끝없이 커지지 않는다(그림자 칸 우선순위와 같은 식).
             static constexpr float32 kCullMinDepthFraction = 0.1f;
 
-            /** @brief 그림자를 켠 점광과 스폿이면 true 입니다(방향광은 씬이 하나 고릅니다). */
-            static bool castsLocalShadow( const LightComponent& light )
-            {
-                if ( light.getLightType() == shaderslot::kLightTypePoint )
-                    return static_cast<const PointLightComponent&>( light ).castsShadow();
-                if ( light.getLightType() == shaderslot::kLightTypeSpot )
-                    return static_cast<const SpotLightComponent&>( light ).castsShadow();
-                return false;
-            }
-
             /**
              * @brief 프로브 볼륨 하나를 라이트 원소(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_PROBE_VOLUME 배치)로 만들고, 그 프로브들의 SH9 원소 자리를 잡습니다.
              * @details 경계 구는 상자의 외접구다 — 라이트 그리드가 점광과 같은 식으로 클러스터에 넣는다. 수와 번호는 실수로 싣는다(2^24 안이면 정확하다).
@@ -358,11 +348,11 @@ namespace sw
                 pLight->writeGPULight( light );
                 if ( pLight == pShadowLight )
                     light._params._x = 1.0f;
-                // 면광원은 LTC 표를 프로브 버퍼에서 읽는다. 표는 면광원이 있는 수집에만 붙고, 프로브 원소를 모으지 않는 경로(베이크)는 자리가 없어 그 빛이 0 이다.
-                if ( pLight->getLightType() == shaderslot::kLightTypeRect && pOutProbeElement != nullptr )
+                // LTC 표를 읽는 종류(면광원)는 표 자리를 `_params.w` 에 받는다. 표는 그런 빛이 있는 수집에만 붙고, 프로브 원소를 모으지 않는 경로(베이크)는 자리가 없어 그 빛이 0 이다.
+                if ( LightKindTable::hasAbility( lightType, LightAbility::AreaLTC ) && pOutProbeElement != nullptr )
                     light._params._w = static_cast<float32>( pOutProbeElement->appendLTCTable() );
-                // 그림자를 드리우는 점광과 스폿은 번호와 정체만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
-                if ( pOutListShadowLight != nullptr && GPULightBufferInternal::castsLocalShadow( *pLight ) )
+                // 아틀라스 그림자를 받는 종류(방향광은 씬이 하나 고른다)이고 그림자를 켠 빛은 번호와 정체만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
+                if ( pOutListShadowLight != nullptr && LightKindTable::hasAbility( lightType, LightAbility::LocalShadow ) && pLight->castsShadow() )
                     pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID() } );
                 const hashed_string cookiePath = pLight->getCookieTexturePath();
                 if ( pOutListCookie != nullptr && cookiePath.empty() == false )
