@@ -42,25 +42,27 @@ namespace sw
     expected<void> ServiceAccountCredentials::read( string_view json, ServiceAccountCredentials& outCredentials )
     {
         using Internal = ServiceAccountTokenSourceInternal;
-        JSONDocument document;
-        if ( document.tryParse( json ) == false || document.getRoot().isObject() == false )
+        JSONDocument    document;
+        const bool      bParsed   = document.tryParse( json ) && document.getRoot().isObject();
+        const JSONValue root      = document.getRoot();
+        const bool      bComplete = bParsed && Internal::readText( root, "project_id", outCredentials._projectID ) && Internal::readText( root, "client_email", outCredentials._clientEmail ) &&
+                               root.readSecret( "private_key", outCredentials._privateKeyPem );
+        if ( bComplete )
+        {
+            Internal::readOptionalText( root, "private_key_id", outCredentials._keyID ); // 없어도 서명은 된다
+            Internal::readOptionalText( root, "token_uri", outCredentials._tokenURL );   // 없으면 구글의 기본 주소를 쓴다
+        }
+        document.wipe(); // DOM 에 남은 키 글을 지운다(성공 · 실패 모두)
+        if ( bParsed == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the service account is not a JSON object" } );
-        const JSONValue root        = document.getRoot();
-        const bool      bHasProject = Internal::readText( root, "project_id", outCredentials._projectID );
-        const bool      bHasEmail   = Internal::readText( root, "client_email", outCredentials._clientEmail );
-        const bool      bHasKey     = Internal::readText( root, "private_key", outCredentials._privateKeyPem );
-        const bool      bComplete   = bHasProject && bHasEmail && bHasKey;
         if ( bComplete == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the service account needs project_id, client_email and private_key" } );
-        Internal::readOptionalText( root, "private_key_id", outCredentials._keyID ); // 없어도 서명은 된다
-        Internal::readOptionalText( root, "token_uri", outCredentials._tokenURL );   // 없으면 구글의 기본 주소를 쓴다
         return {};
     }
 
     void ServiceAccountCredentials::wipe()
     {
-        Memory::wipe( _privateKeyPem.data(), _privateKeyPem.size() );
-        _privateKeyPem.clear();
+        _privateKeyPem.wipe();
     }
 
     ServiceAccountCredentials::~ServiceAccountCredentials()
@@ -109,7 +111,7 @@ namespace sw
         const auto payload = writer.finish();
         string     assertion;
         const bool bSigned = payload.has_value() &&
-                             JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::RsaPkcs1SHA256, _credentials._keyID, *payload, _credentials._privateKeyPem, assertion );
+                             JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::RsaPkcs1SHA256, _credentials._keyID, *payload, _credentials._privateKeyPem.reveal(), assertion );
         if ( bSigned == false )
         {
             SW_LOG_ERROR_ID( "ServiceAccountTokenSource.CouldNotSignToken", "Could not sign the token request of service account '%#' with its key", _credentials._clientEmail.c_str() );
@@ -118,7 +120,7 @@ namespace sw
         vector<HTTPHeader> listForm;
         listForm.push_back( HTTPHeader{ "grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer" } );
         listForm.push_back( HTTPHeader{ "assertion", assertion } );
-        const string      body = HTTPUtil::encodeForm( listForm );
+        string            body = HTTPUtil::encodeForm( listForm );
         HTTPClientRequest httpRequest;
         httpRequest._method    = HTTPMethod::Post;
         httpRequest._url       = _credentials._tokenURL;
@@ -126,6 +128,11 @@ namespace sw
         httpRequest._bodyBytes.assign( reinterpret_cast<const uint8*>( body.data() ), reinterpret_cast<const uint8*>( body.data() ) + body.size() );
         httpRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         _requestID = _pHTTPClient->submitRequest( httpRequest );
+        // 한 시간 유효한 서명 어서션의 사본을 지운다(클라이언트가 보낼 바이트는 따로 가진다)
+        Memory::wipe( assertion.data(), assertion.size() );
+        Memory::wipe( listForm.back()._value.data(), listForm.back()._value.size() );
+        Memory::wipe( body.data(), body.size() );
+        Memory::wipe( httpRequest._bodyBytes.data(), httpRequest._bodyBytes.size() );
         return true;
     }
 
@@ -140,6 +147,7 @@ namespace sw
         int64        expiresInSec = 0;
         const bool   bGranted     = response.isSuccess() && document.tryParse( response.getBodyText() ) && Internal::readText( document.getRoot(), "access_token", token ) &&
                               document.getRoot().readOptionalInto( "expires_in", expiresInSec ) && expiresInSec > 0;
+        document.wipe(); // 응답 DOM 의 액세스 토큰 사본을 지운다
         if ( bGranted )
         {
             Memory::wipe( _accessToken.data(), _accessToken.size() );

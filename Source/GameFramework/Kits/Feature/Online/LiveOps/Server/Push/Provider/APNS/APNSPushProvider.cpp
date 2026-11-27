@@ -46,12 +46,7 @@ namespace sw
         _deviceURLPrefix = string( prefix.view() );
     }
 
-    APNSPushSettings::~APNSPushSettings()
-    {
-        Memory::wipe( _privateKeyPem.data(), _privateKeyPem.size() );
-    }
-
-    APNSPushProvider::~APNSPushProvider() = default; // 키는 _settings 의 소멸자가 지운다
+    APNSPushProvider::~APNSPushProvider() = default; // 키는 _settings 의 SecretText 가 지운다
 
     bool APNSPushProvider::isValidDeviceToken( string_view token )
     {
@@ -125,7 +120,7 @@ namespace sw
         const auto payload = writer.finish();
         string     token;
         const bool bSigned = payload.has_value() &&
-                             JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, *payload, _settings._privateKeyPem, token );
+                             JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, *payload, _settings._privateKeyPem.reveal(), token );
         if ( bSigned == false )
         {
             SW_LOG_ERROR_ID( "ApnsPushProvider.CouldNotSignAPNs", "Could not sign the APNs provider token with the key '%#' - check the authentication key", _settings._keyID.c_str() );

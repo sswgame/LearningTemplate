@@ -12,6 +12,8 @@
 #include "Core/Foundation/Types.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Serialization/Serializer/SecretValue.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
 
@@ -25,18 +27,18 @@ namespace sw
     {
         static constexpr const utf8* kDefaultTokenURL = "https://oauth2.googleapis.com/token";
 
-        string _projectID{};
-        string _clientEmail{};
-        string _keyID{};
-        string _privateKeyPem{};
-        string _tokenURL{ kDefaultTokenURL };
+        string     _projectID{};
+        string     _clientEmail{};
+        string     _keyID{};
+        SecretText _privateKeyPem{}; ///< 사라질 때 지워진다. JSON 에서 읽을 때도 중간 사본을 남기지 않는다(`JSONValue::readSecret`)
+        string     _tokenURL{ kDefaultTokenURL };
 
-        /** @brief 서비스 계정 JSON 을 읽습니다. `project_id` · `client_email` · `private_key` 가 빠졌거나 JSON 이 아니면 그 까닭입니다. */
+        /** @brief 서비스 계정 JSON 을 읽습니다. `project_id` · `client_email` · `private_key` 가 빠졌거나 JSON 이 아니면 그 까닭입니다. 읽은 문서는 지운 뒤 놓습니다. */
         [[nodiscard]] static expected<void> read( string_view json, ServiceAccountCredentials& outCredentials );
         /** @brief 서명 키를 메모리에서 지웁니다. */
         void wipe();
 
-        /** @brief 서명 키를 지웁니다(`Memory::wipe`) — 만든 함수가 중간에 돌아가도 · 제공자가 옮겨 가진 사본이 풀려도 비밀이 남지 않는다. */
+        /** @brief 서명 키를 지웁니다. 만든 함수가 중간에 돌아가도, 제공자가 옮겨 가진 사본이 풀려도 비밀이 남지 않는다. */
         ~ServiceAccountCredentials();
         ServiceAccountCredentials()                                                  = default;
         ServiceAccountCredentials( const ServiceAccountCredentials& )                = default;

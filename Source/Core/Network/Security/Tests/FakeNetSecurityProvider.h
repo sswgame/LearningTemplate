@@ -201,7 +201,7 @@ namespace sw::test
             (void)outPublicKey;
             return false;
         }
-        bool signData( NetSignatureAlgorithm algorithm, const string& privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) override
+        bool signData( NetSignatureAlgorithm algorithm, string_view privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) override
         {
             (void)algorithm;
             (void)privateKeyPem;

@@ -49,7 +49,7 @@ namespace sw
                 if ( key.reveal().find_first_of( "&=?# %+/" ) != string_view::npos )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the steam publisher key has characters that cannot go into a query" } );
                 SteamReceiptSettings settings;
-                settings._key       = string( key.reveal() ); // 검증기가 요청마다 쓰는 사본 하나만 남긴다
+                settings._key       = key; // 검증기가 요청마다 쓰는 사본 하나만 남긴다(지우는 형식)
                 settings._appID     = config._appID;
                 settings._buyerRule = config._buyerRule;
                 if ( config._baseURL.empty() == false )
@@ -69,7 +69,7 @@ namespace sw
                 if ( bSecretRead == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the apple signing key environment variable is not set", config._signingKeySecretEnvironment } );
                 AppleReceiptSettings settings;
-                settings._privateKeyPem               = string( privateKeyPem.reveal() );
+                settings._privateKeyPem               = privateKeyPem;
                 const expected<AbsolutePath> rootPath = NetSecurity::resolveProjectPath( config._rootCertificateFile );
                 if ( rootPath.has_value() == false )
                     return unexpected( rootPath.error() );

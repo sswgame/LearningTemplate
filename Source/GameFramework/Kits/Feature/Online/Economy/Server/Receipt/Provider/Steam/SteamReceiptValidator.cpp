@@ -45,12 +45,7 @@ namespace sw
     {
     }
 
-    SteamReceiptSettings::~SteamReceiptSettings()
-    {
-        Memory::wipe( _key.data(), _key.size() );
-    }
-
-    SteamReceiptValidator::~SteamReceiptValidator() = default; // 키는 _settings 의 소멸자가 지운다
+    SteamReceiptValidator::~SteamReceiptValidator() = default; // 키는 _settings 의 SecretText 가 지운다
 
     bool SteamReceiptValidator::isOrderID( string_view text )
     {
@@ -125,7 +120,7 @@ namespace sw
     {
         const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/%#/QueryTxn/v3/?key=%#&appid=%#&orderid=%#", _settings._baseURL, pInterface, _settings._key, _settings._appID, orderID );
+        url.appendFormat( "%#/%#/QueryTxn/v3/?key=%#&appid=%#&orderid=%#", _settings._baseURL, pInterface, _settings._key.reveal(), _settings._appID, orderID );
         return string( url.view() );
     }
 
@@ -133,7 +128,7 @@ namespace sw
     {
         const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/%#/GetReport/v4/?key=%#&appid=%#&type=STANDARD&time=%#&maxresults=%#", _settings._baseURL, pInterface, _settings._key, _settings._appID,
+        url.appendFormat( "%#/%#/GetReport/v4/?key=%#&appid=%#&type=STANDARD&time=%#&maxresults=%#", _settings._baseURL, pInterface, _settings._key.reveal(), _settings._appID,
                           formatTime( sinceUnixMs ), kReportMaxResults );
         return string( url.view() );
     }

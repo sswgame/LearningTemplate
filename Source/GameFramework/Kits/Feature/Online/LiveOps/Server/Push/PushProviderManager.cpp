@@ -68,7 +68,7 @@ namespace sw
                 if ( bSecretRead == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the APNs authentication key environment variable is not set", config._keyEnvironment } );
                 APNSPushSettings settings;
-                settings._privateKeyPem     = string( privateKeyPem.reveal() );
+                settings._privateKeyPem     = privateKeyPem;
                 settings._keyID             = config._keyID;
                 settings._teamID            = config._teamID;
                 settings._topic             = config._topic;
@@ -77,7 +77,7 @@ namespace sw
                     settings._baseURL = config._sendBaseURL;
                 vector<uint8>        probeSignature;
                 const uint8          probe      = 0;
-                const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPem, &probe, 1, probeSignature );
+                const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPem.reveal(), &probe, 1, probeSignature );
                 const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL, trustFile, "pushTrustFile" ) // 실패 이유는 등록이 채운다
                                                              : expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
                                                                                              config._keyEnvironment } ) };

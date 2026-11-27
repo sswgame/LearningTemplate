@@ -15,6 +15,8 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Types.h"
 
+#include "Engine/Serialization/Serializer/SecretValue.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
@@ -31,21 +33,13 @@ namespace sw
         static constexpr const utf8* kDefaultBaseURL = "https://partner.steam-api.com";
 
         string           _appID{}; ///< 십진 숫자 글
-        string           _key{};   ///< 퍼블리셔 웹 API 키(쿼리에 실을 수 있는 글)
+        SecretText       _key{};   ///< 퍼블리셔 웹 API 키(쿼리에 실을 수 있는 글). 사라질 때 지워진다
         string           _baseURL{ kDefaultBaseURL };
         ReceiptBuyerRule _buyerRule{}; ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 스팀은 `LinkedLogin` 이나 명시적 `None` 이다
         int64            _requestTimeoutMs{ HTTPConstant::kDefaultTimeoutMs };
         int64            _reportPollIntervalMs{ 3600000 };
         int64            _reportLookbackMs{ 172800000 }; ///< 보고서를 지난 조회 시각보다 이만큼 앞에서부터 읽는다(2 일)
         uint8            _bSandbox{ SW_FALSE };
-
-        /** @brief 퍼블리셔 키를 지웁니다(`Memory::wipe`) — 만든 함수가 중간에 돌아가도 · 제공자가 옮겨 가진 사본이 풀려도 비밀이 남지 않는다. */
-        ~SteamReceiptSettings();
-        SteamReceiptSettings()                                             = default;
-        SteamReceiptSettings( const SteamReceiptSettings& )                = default;
-        SteamReceiptSettings( SteamReceiptSettings&& ) noexcept            = default;
-        SteamReceiptSettings& operator=( const SteamReceiptSettings& )     = default;
-        SteamReceiptSettings& operator=( SteamReceiptSettings&& ) noexcept = default;
     };
 } // namespace sw
 

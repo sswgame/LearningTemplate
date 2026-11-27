@@ -20,6 +20,8 @@
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Types.h"
 
+#include "Engine/Serialization/Serializer/SecretValue.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/JSONWebToken.h"
@@ -45,7 +47,7 @@ namespace sw
 
         string           _issuerID{};
         string           _keyID{};
-        string           _privateKeyPem{}; ///< 서명 키(.p8)
+        SecretText       _privateKeyPem{}; ///< 서명 키(.p8). 사라질 때 지워진다
         string           _bundleID{};
         string           _baseURL{ kProductionBaseURL };
         string           _trustedRootsPem{}; ///< 애플 루트 인증서(Apple Root CA - G3) PEM
@@ -58,14 +60,6 @@ namespace sw
 
         /** @brief 이 환경에서 알림 이력의 시작점으로 쓸 수 있는 가장 오랜 나이입니다. 칸으로 두지 않는다 — 서버(`_bSandboxServer`)와 어긋난 한계는 조회를 영원히 거절당하게 한다. */
         int64 getHistoryMaxAgeMs() const { return _bSandboxServer == SW_TRUE ? kSandboxHistoryMaxAgeMs : kProductionHistoryMaxAgeMs; }
-
-        /** @brief 서명 키를 지웁니다(`Memory::wipe`) — 만든 함수가 중간에 돌아가도 · 제공자가 옮겨 가진 사본이 풀려도 비밀이 남지 않는다. */
-        ~AppleReceiptSettings();
-        AppleReceiptSettings()                                             = default;
-        AppleReceiptSettings( const AppleReceiptSettings& )                = default;
-        AppleReceiptSettings( AppleReceiptSettings&& ) noexcept            = default;
-        AppleReceiptSettings& operator=( const AppleReceiptSettings& )     = default;
-        AppleReceiptSettings& operator=( AppleReceiptSettings&& ) noexcept = default;
     };
 } // namespace sw
 

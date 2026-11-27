@@ -16,6 +16,7 @@
 namespace sw
 {
     struct float3;
+    class SecretText;
 
     /**
      * @enum JSONType
@@ -72,6 +73,11 @@ namespace sw
 
         /** @brief 문자열 내용을 반환합니다. 문자열이 아니면 스칼라를 dump 한 값(따옴표 없음)을 반환합니다. */
         string asString() const;
+        /**
+         * @brief 멤버 @p key 의 글을 중간 사본 없이 @p outSecret 에 옮깁니다. 비어 있지 않은 글이면 true 입니다.
+         * @details 비밀(서비스 계정 키)을 `asString` 으로 꺼내면 지우지 않는 `string` 사본이 남는다. 문서 쪽 원본은 `JSONDocument::wipe` 로 지운다.
+         */
+        [[nodiscard]] bool readSecret( string_view key, SecretText& outSecret ) const;
         /**
          * @brief 이 값 자체(배열 원소처럼 키가 없는 값)를 타입 T 로 읽습니다. 무효 · null 이면 nullopt, 타입이 다르면(정수 칸의 실수 · 범위 밖 포함)
          *        값을 적어 오류를 남기고 nullopt 입니다.
@@ -285,6 +291,8 @@ namespace sw
 
         /** @brief 문서를 null 로 비웁니다. */
         void clear();
+        /** @brief 모든 키 · 글 값의 바이트를 지운 뒤 null 로 비웁니다. 비밀이 든 문서(서비스 계정 JSON)를 놓기 전에 부른다. */
+        void wipe();
 
         // ------------------------------------------------------------------------------
         // 4) 파싱과 로드

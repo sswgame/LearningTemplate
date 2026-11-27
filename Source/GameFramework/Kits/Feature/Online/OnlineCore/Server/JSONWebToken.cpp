@@ -229,7 +229,7 @@ namespace sw
     }
 
     bool JWTUtil::makeSigned( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, const JSONText& payload,
-                              const string& privateKeyPem, string& outCompact )
+                              string_view privateKeyPem, string& outCompact )
     {
         using Internal = JSONWebTokenInternal;
         string     header;

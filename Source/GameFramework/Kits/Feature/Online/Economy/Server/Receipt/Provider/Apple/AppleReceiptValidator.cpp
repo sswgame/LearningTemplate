@@ -42,14 +42,9 @@ namespace sw
     {
     }
 
-    AppleReceiptSettings::~AppleReceiptSettings()
-    {
-        Memory::wipe( _privateKeyPem.data(), _privateKeyPem.size() );
-    }
-
     AppleReceiptValidator::~AppleReceiptValidator()
     {
-        Memory::wipe( _authorization.data(), _authorization.size() ); // 서명 키는 _settings 의 소멸자가 지운다
+        Memory::wipe( _authorization.data(), _authorization.size() ); // 서명 키는 _settings 의 SecretText 가 지운다
     }
 
     bool AppleReceiptValidator::isTransactionID( string_view text )
@@ -119,7 +114,7 @@ namespace sw
         const auto payload = writer.finish();
         string     token;
         const bool bSigned =
-            payload.has_value() && JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, *payload, _settings._privateKeyPem, token );
+            payload.has_value() && JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, *payload, _settings._privateKeyPem.reveal(), token );
         if ( bSigned == false )
         {
             SW_LOG_ERROR_ID( "AppleReceiptValidator.CouldNotSignApp", "Could not sign the App Store Server API token with the key '%#'", _settings._keyID.c_str() );
