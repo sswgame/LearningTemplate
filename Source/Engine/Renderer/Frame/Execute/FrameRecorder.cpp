@@ -770,9 +770,9 @@ namespace sw
         for ( size_t anchorIndex = 0; anchorIndex < listPass.size(); ++anchorIndex )
         {
             const RenderPassKindInfo& anchorInfo = getRenderPassKindInfo( listPass[anchorIndex]._type );
-            if ( anchorPost == listPass.size() && ( anchorInfo.hasFlag( RenderPassTraitFlag::kSkipsWithoutPostProcess ) || anchorInfo.hasFlag( RenderPassTraitFlag::kOutputPass ) ) )
+            if ( anchorPost == listPass.size() && ( anchorInfo.shouldSkipWithoutPostProcess() || anchorInfo.isOutputPass() ) )
                 anchorPost = anchorIndex;
-            if ( anchorOutput == listPass.size() && anchorInfo.hasFlag( RenderPassTraitFlag::kOutputPass ) )
+            if ( anchorOutput == listPass.size() && anchorInfo.isOutputPass() )
                 anchorOutput = anchorIndex;
         }
         auto addExtensionPasses = [this, passCount]( ExtensionHookStage stage )
@@ -971,7 +971,7 @@ namespace sw
                 const auto outputIt = mapCandidateIndex.find( output._attachment );
                 if ( outputIt == mapCandidateIndex.end() )
                     continue;
-                if ( info.hasFlag( RenderPassTraitFlag::kBypassesToSource ) == false )
+                if ( info.shouldBypassToSource() == false )
                     continue;
                 if ( output._historyResource.empty() == false )
                     listExcluded[outputIt->second] = 1;

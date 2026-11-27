@@ -364,7 +364,7 @@ namespace sw
                     const RenderPassKind      passType = static_cast<RenderPassKind>( typeIndex );
                     const RenderPassKindInfo& info     = getRenderPassKindInfo( passType );
                     // 파이프라인 퍼뮤테이션을 요구하는 패스는 1) 의 파이프라인 패스로만 쿠킹한다(런타임도 서술 없이는 만들지 않는다).
-                    if ( info._pDefaultShader == nullptr || info.hasFlag( RenderPassTraitFlag::kRequiresPassDesc ) )
+                    if ( info._pDefaultShader == nullptr || info.requiresPassDesc() )
                         continue;
                     // 스테이지 · define 은 런타임이 서술 없이 만드는 엔진 PSO 와 같은 함수다(표의 패스 define 포함 — 간접 인자 되돌리기 같은 같은 파일의 다른 커널, FSR 의 RCAS).
                     // 빈 목록으로 쿠킹하면 패스 define 이 있는 종류는 런타임이 찾는 해시를 아무도 쿠킹하지 않아 Shipping 에서 PSO 가 없다.

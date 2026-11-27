@@ -740,8 +740,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
     const string_view kShader = "_shaderPath=\"game/playground/shaders/fullscreen_trail.hlsl\"";
     SW_EXPECT_TRUE( isViewPassType( RenderPassKind::Fullscreen ) );
     SW_EXPECT_TRUE( isRepeatablePassType( RenderPassKind::Fullscreen ) );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Fullscreen ).hasFlag( RenderPassTraitFlag::kRequiresNativeBindless ) );
-    SW_EXPECT_FALSE( getRenderPassKindInfo( RenderPassKind::Fullscreen ).hasFlag( RenderPassTraitFlag::kGenericFullscreen ) ); // 역할 계약이 없다
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Fullscreen ).requiresNativeBindless() );
+    SW_EXPECT_FALSE( getRenderPassKindInfo( RenderPassKind::Fullscreen ).isGenericFullscreen() ); // 역할 계약이 없다
 
     RenderPipelineAsset named;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( named, makeXML( "Name", kShader, "<item>A</item><item>D</item>", 2 ) ) );
@@ -889,7 +889,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheKindTable )
     SW_EXPECT_FALSE( getRenderPassKindInfo( RenderPassKind::BloomDownsample ).isComputePass() );
     static_assert( isViewPassType( RenderPassKind::Fullscreen ) && isRepeatablePassType( RenderPassKind::Shadow ), "표의 범위 칸은 컴파일 때 답한다" );
     static_assert( isFramePassType( RenderPassKind::GPUCull ) && isPipelinePassType( RenderPassKind::InstanceSort ) == false, "컬링 안의 정렬 디스패치는 XML 에 적지 않는다" );
-    static_assert( getRenderPassKindInfo( RenderPassKind::Present ).hasFlag( RenderPassTraitFlag::kOutputPass ) && getRenderPassKindInfo( RenderPassKind::Present ).shouldDrawSceneMeshes() == false,
+    static_assert( getRenderPassKindInfo( RenderPassKind::Present ).isOutputPass() && getRenderPassKindInfo( RenderPassKind::Present ).shouldDrawSceneMeshes() == false,
                    "Present 는 출력 패스이고 씬 메시를 그리지 않는다(빠진 break 로 MeshOutline 줄이 되면 진다)" );
 
     vector<RenderGraphPassDesc> listPass( 1 );
@@ -1200,8 +1200,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
     SW_EXPECT_TRUE( isPipelinePassType( RenderPassKind::Distortion ) );
     SW_EXPECT_TRUE( isPipelinePassType( RenderPassKind::DistortionApply ) );
     const RenderPassKindInfo& accumulate = getRenderPassKindInfo( RenderPassKind::Distortion );
-    SW_EXPECT_TRUE( accumulate.hasFlag( RenderPassTraitFlag::kDrawsTransparentBatch ) );
-    SW_EXPECT_FALSE( accumulate.hasFlag( RenderPassTraitFlag::kDepthWrite ) );
+    SW_EXPECT_TRUE( accumulate.usesTransparentBatch() );
+    SW_EXPECT_FALSE( accumulate.writesDepth() );
     const vector<string> listDistortion{ string( kMaterialDistortionDefine ), string( "MATERIAL_BLEND_TRANSLUCENT" ) };
     const vector<string> listPlain{ string( "MATERIAL_BLEND_TRANSLUCENT" ) };
     SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Distortion ).getDefaultMaterialFilter().shouldDraw( &listDistortion ) );
@@ -1381,7 +1381,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
 SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
 {
     SW_EXPECT_TRUE( isViewPassType( RenderPassKind::VolumetricClouds ) );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::VolumetricClouds ).hasFlag( RenderPassTraitFlag::kCullWhenUnconsumed ) ); // 구름이 없는 뷰는 출력이 없다
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::VolumetricClouds ).shouldCullWhenUnconsumed() ); // 구름이 없는 뷰는 출력이 없다
     SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Sky )._inputContract.hasRole( RenderPassInputRole::SkyClouds ) );
     for ( const string_view path : { string_view( "engine/pipeline/deferredpipeline.xml" ), string_view( "engine/pipeline/forwardpipeline.xml" ), string_view( "engine/pipeline/forwardprepasspipeline.xml" ) } )
     {
@@ -1686,8 +1686,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DeferredTileVariantsAddTheClassDefine )
     SW_EXPECT_TRUE( VectorUtil::contains( simple._listDefine, string( "SW_DEFERRED_TILE_CLASS=1" ) ) );
     SW_EXPECT_TRUE( VectorUtil::contains( complex._listDefine, string( "SW_DEFERRED_TILE_CLASS=0" ) ) );
     const RenderPassKindInfo& classify = getRenderPassKindInfo( RenderPassKind::DeferredTileClassify );
-    SW_EXPECT_TRUE( classify.isComputePass() && classify.hasFlag( RenderPassTraitFlag::kRequiresNativeBindless ) &&
-                    classify.hasFlag( RenderPassTraitFlag::kRequiresGPUCulling ) );
+    SW_EXPECT_TRUE( classify.isComputePass() && classify.requiresNativeBindless() &&
+                    classify.requiresGPUCulling() );
 }
 
 /**

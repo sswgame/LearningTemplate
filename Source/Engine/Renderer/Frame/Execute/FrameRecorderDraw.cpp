@@ -693,7 +693,7 @@ namespace sw
         context._lastCbLayoutHash      = cbLayoutHash;
 
         // 셰이더 메시지 변형 패스(표의 kGPUMessageTarget — Present 의 fullscreen_blit)는 드로우마다 링을 u4 에 건다. 링이 없으면(-gv_gpuMessages 꺼짐) 아무것도 하지 않는다.
-        if ( getRenderPassKindInfo( context._passType ).hasFlag( RenderPassTraitFlag::kGPUMessageTarget ) )
+        if ( getRenderPassKindInfo( context._passType ).isGPUMessageTarget() )
             _state._gpuMessages.bindGraphics( *context._pCmd );
         return true;
     }

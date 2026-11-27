@@ -385,17 +385,17 @@ namespace sw
                     const RenderPassKindInfo& info   = getRenderPassKindInfo( pass._type );
                     const bool                bDepth = pass._depthAttachment.empty() == false;
                     issueCount += resolvePassRenderState( pass, sourcePath );
-                    if ( info.hasFlag( RenderPassTraitFlag::kDrawsBoxVolume ) && pass._cullMode != CullMode::Front )
+                    if ( info.usesBoxVolume() && pass._cullMode != CullMode::Front )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBoxVolumeCull", "[%#] pass '%#' draws box volumes - _cullMode must be Front (back faces only), not '%#'", sourcePath, pass._name, getEnumName( pass._cullMode ) );
                         ++issueCount;
                     }
-                    if ( info.hasFlag( RenderPassTraitFlag::kDrawsSceneMeshes | RenderPassTraitFlag::kDrawsBoxVolume ) == false && pass._cullMode != CullMode::None )
+                    if ( info.shouldDrawSceneMeshes() == false && info.usesBoxVolume() == false && pass._cullMode != CullMode::None )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFullscreenCull", "[%#] pass '%#' draws a fullscreen triangle - _cullMode must be None, not '%#'", sourcePath, pass._name, getEnumName( pass._cullMode ) );
                         ++issueCount;
                     }
-                    if ( pass._bEnableDepthTest && ( bDepth == false || info.hasFlag( RenderPassTraitFlag::kDepthTest ) == false ) )
+                    if ( pass._bEnableDepthTest && ( bDepth == false || info.usesDepthTest() == false ) )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDepthTestNoDepth", "[%#] pass '%#': _bEnableDepthTest needs a _depthAttachment and a pass type that binds depth (%#)", sourcePath, pass._name, getEnumName( pass._type ) );
                         ++issueCount;
@@ -411,14 +411,14 @@ namespace sw
                         ++issueCount;
                     }
                     // 표가 "XML 은 끌 수만 있다" 고 적은 칸은 켤 수 없다 — 실행이 그 값을 받지 않는다. 깊이를 쓰지 않는 패스(반투명 · 하늘 · 강조)는 장면 깊이를 입력으로 읽거나 테스트만 하는 첨부로 쥔다.
-                    else if ( pass._bEnableDepthWrite && info.hasFlag( RenderPassTraitFlag::kDepthWrite ) == false )
+                    else if ( pass._bEnableDepthWrite && info.writesDepth() == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDepthWriteNotWritable", "[%#] pass '%#': a %# pass does not write depth - set _bEnableDepthWrite=\"false\"", sourcePath, pass._name,
                                          getEnumName( pass._type ) );
                         ++issueCount;
                     }
                     // 앞면 컬링 종류(인버티드 헐 외곽선 · 강조)는 None 으로만 바꿀 수 있다 — Back 이면 부풀린 껍질의 앞면이 물체를 덮는다.
-                    if ( info.hasFlag( RenderPassTraitFlag::kCullFront ) && pass._cullMode == CullMode::Back )
+                    if ( info.usesFrontCulling() && pass._cullMode == CullMode::Back )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassCullFrontKind", "[%#] pass '%#': a %# pass culls front faces (inverted hull) - _cullMode must be Front or None, not Back", sourcePath, pass._name,
                                          getEnumName( pass._type ) );
@@ -965,7 +965,7 @@ namespace sw
                     // 출력 패스(kOutputPass)만 쓸 수 있다 — 다른 패스가 쓰면 PSO 의 렌더 타깃 포맷을 정할 근거가 없다(짐작하지 않는다).
                     if ( outputName == kSwapchainOutputName )
                     {
-                        if ( getRenderPassKindInfo( pass._type ).hasFlag( RenderPassTraitFlag::kOutputPass ) == false )
+                        if ( getRenderPassKindInfo( pass._type ).isOutputPass() == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOnlyOutputPasses", "[%#] pass '%#': only output passes (Present, Canvas) can write the Swapchain (type '%#')", sourcePath, pass._name, getEnumName( pass._type ) );
                             ++issueCount;
@@ -1181,7 +1181,7 @@ namespace sw
                     // 컬러를 그리는 패스(표의 kDrawsDeclaredColor — 지오메트리 · 하늘 · 외곽선 껍질 · TAA · 일반 풀스크린)는 선언한 컬러 출력에 그린다.
                     // 실행은 이름으로 타깃을 짐작하지 않으므로 선언이 없으면 그릴 곳이 없다(짐작하면 없는 첨부의 핸들 0, 곧 백버퍼를 연다).
                     const bool bDrawsColor = isViewPassType( pass._type ) &&
-                                             getRenderPassKindInfo( pass._type ).hasFlag( RenderPassTraitFlag::kDrawsDeclaredColor );
+                                             getRenderPassKindInfo( pass._type ).usesDeclaredColor();
                     if ( bDrawsColor && pass._listResolvedColorOutput.empty() )
                     {
                         SW_LOG_ERROR_ID( "Renderer.PassNoColorOutput", "[%#] pass '%#' (%#): no color output - this pass draws to the color attachments declared in _listOutput",
@@ -1250,7 +1250,7 @@ namespace sw
                         if ( static_cast<RenderPassInputRole>( listColor[outputIndex]._role ) != RenderPassInputRole::Velocity )
                             continue;
                         const hashed_string& outputName = listColor[outputIndex]._attachment;
-                        if ( getRenderPassKindInfo( pass._type ).hasFlag( RenderPassTraitFlag::kWritesVelocity ) == false )
+                        if ( getRenderPassKindInfo( pass._type ).writesVelocity() == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityWriterType", "[%#] pass '%#' (%#) writes velocity '%#' - only opaque geometry passes that write depth (GBuffer, ForwardOpaque, ForwardOnlyOpaque) do",
                                              sourcePath, pass._name, getEnumName( pass._type ), outputName.c_str() );
@@ -1371,7 +1371,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const bool bSkippable = getRenderPassKindInfo( pass._type ).hasFlag( RenderPassTraitFlag::kSkipsWithoutPostProcess );
+                    const bool bSkippable = getRenderPassKindInfo( pass._type ).shouldSkipWithoutPostProcess();
                     if ( pass._minPostQuality < 0 )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMinPostQualityMustGreater", "[%#] pass '%#': _minPostQuality %# - must be 0 or greater", sourcePath, pass._name, pass._minPostQuality );
@@ -1398,7 +1398,7 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                    if ( getRenderPassKindInfo( pass._type ).hasFlag( RenderPassTraitFlag::kBypassesToSource ) == false )
+                    if ( getRenderPassKindInfo( pass._type ).shouldBypassToSource() == false )
                         continue;
                     // 톤맵 대신 자리는 원본을 가리키는 끄기가 없다 — 톤맵 출력 위에 그리므로 꺼지면 아무것도 하지 않는다(validatePostProcessMaterialPasses 가 본다).
                     if ( pass._blendableLocation == PostProcessBlendableLocation::ReplacingTonemap )
@@ -1538,7 +1538,7 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                    if ( getRenderPassKindInfo( pass._type ).hasFlag( RenderPassTraitFlag::kOmittedWhenOff ) == false )
+                    if ( getRenderPassKindInfo( pass._type ).isOmittedWhenOff() == false )
                         continue;
                     if ( pass._listResolvedColorOutput.size() != 1 )
                     {

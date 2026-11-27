@@ -41,7 +41,7 @@ namespace sw
 
     bool passWritesVelocity( RenderPassKind type, const RenderGraphPassDesc* pTargetDesc )
     {
-        if ( pTargetDesc == nullptr || getRenderPassKindInfo( type ).hasFlag( RenderPassTraitFlag::kWritesVelocity ) == false )
+        if ( pTargetDesc == nullptr || getRenderPassKindInfo( type ).writesVelocity() == false )
             return false;
         return VectorUtil::containsIf( pTargetDesc->_listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
         { return static_cast<RenderPassInputRole>( output._role ) == RenderPassInputRole::Velocity; } );
@@ -67,13 +67,13 @@ namespace sw
         }
         // 씬 메시를 그리는 패스 PSO 는 머티리얼 없는 배치를 그린다 — 머티리얼 칸 0 을 적는다(웹은 칸 수가 없으면 머티리얼 칸 읽기가 정의되지 않는다).
         // 머티리얼 변형은 같은 이름을 머티리얼 칸 수로 바꾼다(MaterialPermutation::mergeDefine).
-        if ( info.hasFlag( RenderPassTraitFlag::kDrawsSceneMeshes ) )
+        if ( info.shouldDrawSceneMeshes() )
             selection._listDefine.push_back( MaterialPermutation::makeTextureCountDefine( 0 ) );
         // 화면 속도 — 출력 선언(데이터)이 정한다. 내부 슬롯은 대신 그리는 패스의 선언을 본다(컬러 포맷과 같은 근거).
         if ( passWritesVelocity( type, pTargetDesc ) )
             selection._listDefine.push_back( kPassVelocityDefine );
         // 셰이더 메시지 변형 — 요구되지 않으면(Shipping 은 늘) define 도 PSO 변형도 없다.
-        if ( info.hasFlag( RenderPassTraitFlag::kGPUMessageTarget ) && GPUMessageChannel::isRequested() )
+        if ( info.isGPUMessageTarget() && GPUMessageChannel::isRequested() )
             selection._listDefine.push_back( kGPUMessagesDefine );
         return selection;
     }
@@ -108,7 +108,7 @@ namespace sw
         // 컬러 출력이 없는 패스(그림자 · 깊이 프리패스)는 픽셀 스테이지가 없다 — 그 위에 머티리얼 define 을 얹은 변형도 같은 판정을 물려받는다. 그림자 캐시 복원(kWritesPixelDepth)만 컬러 없이 픽셀 깊이를 쓴다.
         const bool   bDeclaredColor = info._pColorFormat == nullptr && pTargetDesc != nullptr;
         const uint32 colorCount     = bDeclaredColor ? pTargetDesc->collectColorOutputFormats( listAttachment, nullptr, kMaxColorAttachments, info._colorTargetCount ) : info._colorTargetCount;
-        if ( colorCount > 0 || info.hasFlag( RenderPassTraitFlag::kWritesPixelDepth ) )
+        if ( colorCount > 0 || info.writesPixelDepth() )
             add( ShaderStage::Pixel, resolvePassEntryPoint( &RenderGraphPassDesc::_pixelEntryPoint, ShaderStage::Pixel ) );
         if ( pPassDesc == nullptr )
             return stages;
@@ -142,7 +142,7 @@ namespace sw
     bool isDiagnosticPassRequested( RenderPassKind type )
     {
         const RenderPassKindInfo& info = getRenderPassKindInfo( type );
-        if ( info.hasFlag( RenderPassTraitFlag::kDiagnostic ) == false )
+        if ( info.isDiagnostic() == false )
             return false;
         switch ( type )
         {

@@ -18,8 +18,8 @@ SW_TEST_CASE( ScreenSpaceReflectionTest, PassTypeRowDeclaresBlendedDrawOverScene
     const RenderPassKindInfo& info = getRenderPassKindInfo( RenderPassKind::ScreenSpaceReflection );
     SW_EXPECT_TRUE( isPipelinePassType( RenderPassKind::ScreenSpaceReflection ) );
     SW_EXPECT_TRUE( info._blend == RenderPassBlend::Premultiplied );
-    SW_EXPECT_FALSE( info.hasFlag( RenderPassTraitFlag::kGenericFullscreen ) );
-    SW_EXPECT_FALSE( info.hasFlag( RenderPassTraitFlag::kBypassesToSource ) );
+    SW_EXPECT_FALSE( info.isGenericFullscreen() );
+    SW_EXPECT_FALSE( info.shouldBypassToSource() );
     SW_EXPECT_TRUE( info._inputContract.hasRole( RenderPassInputRole::SceneColorCopy ) );
     SW_EXPECT_TRUE( info._inputContract.hasRole( RenderPassInputRole::SceneDepth ) );
     SW_EXPECT_TRUE( info._inputContract.hasRole( RenderPassInputRole::GBufferNormal ) );

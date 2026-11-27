@@ -127,8 +127,8 @@ namespace sw
         {
             RenderState& state       = desc._renderState;
             state                    = RenderState{};
-            state._bEnableDepthTest  = info.hasFlag( RenderPassTraitFlag::kDepthTest ) ? SW_TRUE : SW_FALSE;
-            state._bEnableDepthWrite = ( info.hasFlag( RenderPassTraitFlag::kDepthTest ) && info.hasFlag( RenderPassTraitFlag::kDepthWrite ) ) ? SW_TRUE : SW_FALSE;
+            state._bEnableDepthTest  = info.usesDepthTest() ? SW_TRUE : SW_FALSE;
+            state._bEnableDepthWrite = ( info.usesDepthTest() && info.writesDepth() ) ? SW_TRUE : SW_FALSE;
             switch ( info._blend )
             {
                 case RenderPassBlend::None:
@@ -144,7 +144,7 @@ namespace sw
             if ( getRenderPassKindInfo( passType ).shouldDrawSceneMeshes() == false )
                 state._cullMode = CullMode::None;
             else
-                state._cullMode = info.hasFlag( RenderPassTraitFlag::kCullFront ) ? CullMode::Front : CullMode::Back;
+                state._cullMode = info.usesFrontCulling() ? CullMode::Front : CullMode::Back;
         }
 
         /**
@@ -414,7 +414,7 @@ namespace sw
                 // 셰이더가 파이프라인의 퍼뮤테이션을 요구하는 패스(kRequiresPassDesc)는 그래서 이 단계에서 늘 빠진다(서술이 없으면 실행도 없다).
                 if ( bGraphics && _pipeline.hasPass( passType ) )
                     continue;
-                if ( info.hasFlag( RenderPassTraitFlag::kRequiresPassDesc ) && _pipeline.hasPass( passType ) == false )
+                if ( info.requiresPassDesc() && _pipeline.hasPass( passType ) == false )
                     continue;
                 // 프레임 패스(컬링 · 그리드 · 스키닝 등)는 파이프라인이 `_listFramePass` 에 선언할 때만 돈다 — 선언이 없으면 PSO 도 만들지 않는다.
                 // 실행 쪽은 PSO 가 아니라 선언으로 가른다(`RenderPipelineAsset::hasFramePass`) — 미리보기 렌더러는 주 렌더러의 저장소를 함께 써 PSO 가 있어도 선언이 없을 수 있다.
@@ -439,7 +439,7 @@ namespace sw
                 }
                 // 컬링 · 정렬은 간접 인자 버퍼 능력(_bGPUCulling)을, 애니메이션 · 모프는 구조버퍼 UAV(_bCompute)만 요구한다.
                 // DX11 은 한 버퍼에 STRUCTURED 와 DRAWINDIRECT_ARGS 를 같이 못 걸어 _bGPUCulling 이 0 이지만 _bCompute 는 1 이다.
-                const bool bCapable = info.hasFlag( RenderPassTraitFlag::kRequiresGPUCulling ) ? caps._bGPUCulling != SW_FALSE : caps._bCompute != SW_FALSE;
+                const bool bCapable = info.requiresGPUCulling() ? caps._bGPUCulling != SW_FALSE : caps._bCompute != SW_FALSE;
                 if ( bCapable == false )
                     continue; // 능력이 없는 백엔드는 이 디스패치를 쓰지 않는다(능력 질의로 가린 것이지 실패가 아니다)
                 // 셰이더 경로 · 진입점 · define 은 쿠커와 같은 함수가 정한다(셰이더 assert 변형이 define 으로 온다). 컴퓨트 종류는 CS 하나다.
@@ -890,9 +890,9 @@ namespace sw
             {
                 const RenderPassKind      passType = static_cast<RenderPassKind>( typeIndex );
                 const RenderPassKindInfo& info     = getRenderPassKindInfo( passType );
-                if ( info.hasFlag( RenderPassTraitFlag::kOutputPass ) == false )
+                if ( info.isOutputPass() == false )
                     continue;
-                const bool bSurfaceRotation = info.hasFlag( RenderPassTraitFlag::kSurfaceRotation );
+                const bool bSurfaceRotation = info.isSurfaceRotation();
                 if ( bSurfaceRotation && bSurfacePreRotation == false )
                     continue;
                 // 화면 회전 출력은 스왑체인 이미지(백버퍼 포맷) 하나에만 그린다.
@@ -1030,7 +1030,7 @@ namespace sw
                 return false;
             }
             // 픽셀 스테이지는 스테이지 목록이 컬러 RT 수로 정했다 — 여기서 센 RT 수와 같은 답이어야 이 desc 를 물려받는 머티리얼 변형(createMaterialPSOVariant)도 쿠커가 구운 조합이다.
-            SW_ASSERT( desc._pixelEntryPoint.empty() == ( desc._numRenderTargets == 0 && info.hasFlag( RenderPassTraitFlag::kWritesPixelDepth ) == false ) );
+            SW_ASSERT( desc._pixelEntryPoint.empty() == ( desc._numRenderTargets == 0 && info.writesPixelDepth() == false ) );
             return true;
         }
 
@@ -1074,15 +1074,15 @@ namespace sw
         {
             const RenderPassKindInfo& info = getRenderPassKindInfo( passType );
             // 진단 패스는 요청한 실행에서만 만든다. 네이티브 bindless 가 필요한 패스는 에뮬 백엔드에서 쓰지 않는다(능력 질의로 가린 것이지 실패가 아니다).
-            if ( info.hasFlag( RenderPassTraitFlag::kDiagnostic ) && isDiagnosticPassRequested( passType ) == false )
+            if ( info.isDiagnostic() && isDiagnosticPassRequested( passType ) == false )
                 return false;
-            if ( info.hasFlag( RenderPassTraitFlag::kRequiresNativeBindless ) && _pDevice->supportsNativeBindlessSampling() == false )
+            if ( info.requiresNativeBindless() && _pDevice->supportsNativeBindlessSampling() == false )
                 return false;
             // HDR 화면 출력 패스는 모니터가 HDR 을 받을 때만 만든다(능력 표가 정한 길 — HDR 이 없는 기계는 PSO 도 패스도 없다). 실행 중 HDR 을 켜도 셋업의 이 PSO 를 쓴다.
             if ( isDisplayOutputPassType( passType ) && caps.hasHDRDisplayOutput() == false )
                 return false;
             // 출력 패스는 엔진 PSO 가 없다 — 대상 포맷마다 collectOutputPSOJobs 가 만든다.
-            return info.hasFlag( RenderPassTraitFlag::kOutputPass ) == false;
+            return info.isOutputPass() == false;
         }
 
         template <typename TFunction>
@@ -1238,7 +1238,7 @@ namespace sw
 
             forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
             {
-                const bool                        bTransparentPass = getRenderPassKindInfo( passType ).hasFlag( RenderPassTraitFlag::kDrawsTransparentBatch );
+                const bool                        bTransparentPass = getRenderPassKindInfo( passType ).usesTransparentBatch();
                 const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? listTransparentRequest : listOpaqueRequest;
                 for ( const MaterialPSORequest& request : listRequest )
                 {
@@ -1269,7 +1269,7 @@ namespace sw
                     const GPUShaderPermutation permutation = GPUMaterialRegistry::makeShaderPermutation( entry, bAppearanceDither );
                     forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
                     {
-                        const bool bTransparentPass = getRenderPassKindInfo( passType ).hasFlag( RenderPassTraitFlag::kDrawsTransparentBatch );
+                        const bool bTransparentPass = getRenderPassKindInfo( passType ).usesTransparentBatch();
                         if ( bTransparentPass != bTransparentMaterial || filter.shouldDraw( &permutation._listDefine ) == false )
                             return;
                         const uint32 passModeMask = getPassViewModeMask( getRenderPassKindInfo( passType ), viewModeMask );
@@ -1460,7 +1460,7 @@ namespace sw
             forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& )
             {
                 const RenderPassKindInfo&         passInfo         = getRenderPassKindInfo( passType );
-                const bool                        bTransparentPass = passInfo.hasFlag( RenderPassTraitFlag::kDrawsTransparentBatch );
+                const bool                        bTransparentPass = passInfo.usesTransparentBatch();
                 const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? _listTransparentPSORequestScratch : _listOpaquePSORequestScratch;
                 const uint32                      passModeMask     = getPassViewModeMask( passInfo, viewModeMask );
                 for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
