@@ -603,12 +603,8 @@ namespace sw
     bool FrameRenderer::uploadSceneAndSubmit( IRHIDevice* pDevice, const utf8* pCallerName )
     {
         uploadGPUScene( pDevice );
-        // 라이트 버퍼는 뷰가 정해진 뒤에 올린다 — 뷰마다 라이트 그리드가 붙는다(주 시점과 이번 프레임에 그리는 추가 뷰).
-        updateLightBuffer( pDevice );
-        // 볼륨 안개의 버퍼와 입력은 라이트 그리드(주 시점의 그리드 번호)가 정해진 뒤, 기록 전에 갖춘다.
-        _fog.prepareVolumetricFog( pDevice, _state.getMainView()._cullInput, _state._frameLight._dirIntensity, _state._frameLight._colorAmbient, _state._lightBuffer, _state.getMainView()._lightGridIndex );
-        // 실시간 라이트 프로브 갱신도 라이트 버퍼(프로브 버퍼의 UAV)가 올라간 뒤, 기록 전에 갖춘다.
-        prepareRealtimeProbes( pDevice );
+        // 라이트 버퍼 · 볼륨 안개 · 실시간 프로브를 뷰가 정해진 뒤, 기록 전에 갖춘다(기능 표의 차례 — FrameFeatureTable.cpp).
+        runFeaturePhase( FrameFeaturePhase::BeginRenderFrame, pDevice );
         // 추가 뷰의 투명 순서(스냅샷)를 뷰 자원에 옮긴다. 컬링과 정렬 디스패치, 기록보다 먼저 한다.
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
         {
@@ -635,13 +631,8 @@ namespace sw
         // 이번 프레임의 PSO 가 정해졌다 — 드로우가 잠금 없이 읽을 표로 푼다.
         _psoManager.buildBatchPSOTable( viewModeMask );
 
-        // 캔버스의 아틀라스 텍스처, 사각형 버퍼, 렌더 텍스처 대상도 기록 전에 갖춘다(Canvas 패스와 대상 그리기는 그리기만 한다).
-        _state._canvasRenderer.prepareFrame( *pDevice, _state._canvasFrame, _psoManager.getCache() );
-        // 입자 버퍼 · 입자 텍스처 · 입자 PSO 도 같다(투명 패스는 그리기만 한다).
-        _state._particleRenderer.ensurePSO( _psoManager, _state._gpuScene.getParticleBatches().empty() == false );
-        _state._particleRenderer.prepareFrame( *pDevice, _state._gpuScene.getParticleBatches(), vector_reference<const uint32>( _state._gpuScene.getParticleOrder() ),
-                                               _state._gpuScene.getVFXMeshEmitters(), vector_reference<const VFXGPUParticleSortJob>( _state._gpuScene.getGPUParticleSortJobs() ),
-                                               _state._gpuScene.getGPUParticleOrderCount(), _passExecutor.getFramePassRecorder().makeVFXSimulationInput() );
+        // 캔버스 · 입자처럼 이번 프레임의 PSO 위에 서는 기능의 자원을 기록 전에 갖춘다(패스는 그리기만 한다).
+        runFeaturePhase( FrameFeaturePhase::PreRenderFrame, pDevice );
 
         if ( _passExecutor.prepareCommandList( pDevice, pCallerName ) == false )
             return false;
@@ -879,20 +870,9 @@ namespace sw
 
     void FrameRenderer::createFeaturePSOs()
     {
-        // 기능이 서술을 든 PSO 다 — 패스 PSO 를 만든 뒤에 짓는다(조명 타일은 조명 패스의 서술 위에, 입자는 투명 패스의 서술 위에). 처음 그리는 프레임에 만드는 PSO
-        // (쿠키 아틀라스 · 층 굽기 · 입자)는 여기서 셰이더만 데운다 — 그 프레임에는 드라이버 생성만 남는다.
-        if ( _pDevice == nullptr )
-            return;
-        _state._deferredTilePSOs.create( _psoManager, _pipelineResource, *_pDevice );
-        const EngineDefaultAssets&   engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();
-        vector<RHIPipelineStateDesc> listWarm;
-        // 아틀라스 포맷은 셰이더 바이트코드에 들지 않는다(RT 수만 든다, `RHIShaderRequest::resolveGraphics`). 그래서 아틀라스와 같은 RGBA8 로 데운다.
-        listWarm.push_back( Light2DCookieAtlas::makeCellPSODesc( engineDefaultAssets._shaderFullscreenBlit.get(), RHIFormat::R8G8B8A8_UNORM ) );
-        listWarm.push_back( TextureLayerBakeRequest::makePSODesc( engineDefaultAssets._shaderLayerBake.get(), constant::render::kOffscreenColorFormat ) );
-        RHIPipelineStateDesc transparentDesc{};
-        if ( _psoManager.findDesc( _psoManager.getEnginePSO( RenderPassKind::Transparent ), transparentDesc ) )
-            listWarm.push_back( VFXParticleRenderer::makePSODesc( transparentDesc, engineDefaultAssets._shaderParticle.get() ) );
-        _psoManager.warmGraphicsShaders( listWarm );
+        // 기능이 서술을 든 PSO 다 — 패스 PSO 를 만든 뒤에 짓고(조명 타일은 조명 패스의 서술 위에), 처음 그리는 프레임에 만드는 PSO 는 셰이더만 데운다.
+        runFeaturePhase( FrameFeaturePhase::CreateDeviceResources, _pDevice );
+        runFeaturePhase( FrameFeaturePhase::CollectWarmPSODescs, _pDevice );
     }
 
     void FrameRenderer::releasePassResources()
@@ -913,10 +893,6 @@ namespace sw
         _psoManager.release();
 
         _state._gpuScene.releaseGPU( _pDevice );
-        // 캔버스의 아틀라스 텍스처 · 사각형 버퍼도 이 디바이스의 것이다(거울은 남아 다음 프레임에 다시 올린다).
-        _state._canvasRenderer.release( _pDevice );
-        // 입자 버퍼와 빌린 입자 텍스처도 같다(다음 프레임의 prepareFrame 이 다시 만들고 빌린다).
-        _state._particleRenderer.release( _pDevice );
 
         _state._passCbRing.release( _pDevice );
         _state._frameContext._passCb      = 0;
@@ -948,16 +924,8 @@ namespace sw
         _passExecutor.releaseResources();
         _state._deform._meshMorphPool.release( _pDevice );
         _state._deform._vertexAnimationPool.release( _pDevice );
-        _state._lightBuffer.release( _pDevice );
-        _state._rainOcclusion.release( _pDevice );
-        _fog.release();
-        _state._probeUpdater.release( _pDevice );
-        _state._lensFlare.release( _pDevice );
-        _state._decalBuffer.release( _pDevice );
-        _state._cookieAtlas.release( _pDevice );
-        _state._pathTextures.release();
-        _postProcessMaterials.release();
-        _state._shadowCache.releaseLayer( _pDevice );
+        // 기능이 쥔 디바이스 자원(라이트 버퍼 · 안개 · 프로브 · 캔버스 · 입자 …)은 기능 표가 놓는다. 다음 프레임의 준비 단계가 다시 만든다.
+        runFeaturePhase( FrameFeaturePhase::ReleaseDeviceResources, _pDevice );
         // HDRI 텍스처의 참조를 놓는다 — 다음 프레임의 하늘이 새 디바이스에 다시 청한다(경로를 비워 다르게 본다).
         _state._skyHdriLoad   = TextureHandle{};
         _state._skyHdriPath   = hashed_string{};
