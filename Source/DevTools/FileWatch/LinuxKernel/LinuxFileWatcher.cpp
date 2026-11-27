@@ -83,11 +83,17 @@ namespace sw
         _directoryPath = directoryPath;
         _bRecursive    = bRecursive;
 
-        const bool bAdded = _bRecursive ? addWatchRecursive( _directoryPath ) : addWatchDirectory( _directoryPath );
-        if ( bAdded == false )
+        const WatchAddResult addResult = _bRecursive ? addWatchRecursive( _directoryPath, nullptr ) : addWatchDirectory( _directoryPath, nullptr );
+        if ( addResult == WatchAddResult::LimitReached )
         {
-            // 하위 디렉터리의 실패는 addWatchRecursive 가 모아서 경고하고 넘어간다. 여기에 오는 것은 루트조차 걸지 못한
-            // 경우뿐이라, 감시 자체가 성립하지 않는다.
+            // 일부만 보는 감시는 그 아래 변경을 조용히 놓친다. 감시를 걸지 않고 이유를 알린다(감시 창구는 mtime 폴링으로 바꾸지 않는다).
+            SW_LOG_ERROR_ID( "LinuxFileWatcher.WatchLimitReached", "inotify watch limit reached while watching %# - raise /proc/sys/fs/inotify/max_user_watches", _directoryPath.c_str() );
+            stopWatching();
+            return false;
+        }
+        if ( addResult == WatchAddResult::Failed )
+        {
+            // 하위 폴더의 실패(그 사이 지워짐)는 넘어간다. 여기에 오는 것은 루트조차 걸지 못한 경우뿐이라 감시 자체가 성립하지 않는다.
             SW_LOG_ERROR_ID( "LinuxFileWatcher.InotifyAddWatchFailed", "inotify_add_watch failed for root (%#): %#", _directoryPath.c_str(), strerror( errno ) );
             stopWatching();
             return false;
@@ -218,7 +224,10 @@ namespace sw
     {
         if ( mask & IN_Q_OVERFLOW )
         {
+            // 잃은 사건에는 폴더를 만들고 옮긴 것도 있다 — watch 집합부터 디스크에 맞추고, 파일은 감시 창구가 스냅숏과 견줘 되찾는다(inotify(7): 캐시를 다시 지어라).
             SW_LOG_WARNING_ID( "LinuxFileWatcher.InotifyQueueOverflowEmitting", "inotify queue overflow — emitting synthetic rescan event." );
+            if ( resyncWatches() == false )
+                return false;
             pushRelativeChange( FileWatcherAction::Modified, _directoryPath, {} );
             return true;
         }
@@ -247,14 +256,19 @@ namespace sw
         if ( name.empty() )
             return true;
 
-        const bool bNewRecursiveDirectory = ( mask & IN_CREATE ) && ( mask & IN_ISDIR ) && _bRecursive;
-        if ( bNewRecursiveDirectory )
+        // 옮겨 온 폴더도 새 폴더다(IN_MOVED_TO 는 안의 하위 폴더를 알리지 않는다). 옮겨 간 폴더의 watch 는 inode 를 따라가 옛 경로로 사건을 내므로 뗀다 —
+        // 트리 안의 다른 자리로 옮겼으면 IN_MOVED_TO 가 새 경로로 다시 건다.
+        const bool bDirectory = ( mask & IN_ISDIR ) != 0 && _bRecursive;
+        if ( bDirectory && ( mask & IN_MOVED_FROM ) )
+            removeWatchTree( watchedDir.join( name ) );
+        if ( bDirectory && ( mask & ( IN_CREATE | IN_MOVED_TO ) ) )
         {
             const DiskPath childDir = watchedDir.join( name );
-            if ( addWatchDirectory( childDir ) == false )
-                SW_LOG_WARNING_ID( "LinuxFileWatcher.FailedWatchNewDirectory", "Failed to watch new directory: %#", childDir.c_str() );
-            pushRelativeChange( FileWatcherAction::Added, watchedDir, name );
-            return true;
+            if ( addWatchRecursive( childDir, nullptr ) == WatchAddResult::LimitReached )
+            {
+                reportWatchLost( "the inotify watch limit was reached (/proc/sys/fs/inotify/max_user_watches) - folders below it would not be watched" );
+                return false;
+            }
         }
 
         if ( mask & IN_CREATE )
@@ -270,41 +284,81 @@ namespace sw
         return true;
     }
 
-    bool LinuxFileWatcher::addWatchRecursive( const DiskPath& directoryPath )
+    LinuxFileWatcher::WatchAddResult LinuxFileWatcher::addWatchRecursive( const DiskPath& directoryPath, vector<int32>* pOutListWatchDescriptor )
     {
-        if ( addWatchDirectory( directoryPath ) == false )
-            return false;
+        const WatchAddResult rootResult = addWatchDirectory( directoryPath, pOutListWatchDescriptor );
+        if ( rootResult != WatchAddResult::Added )
+            return rootResult;
 
-        uint32 failedCount{ 0 };
-        (void)FileUtil::forEachDirectoryEntry( directoryPath, true, [this, &failedCount]( const DirectoryEntry& entry )
+        bool bLimitReached = false;
+        (void)FileUtil::forEachDirectoryEntry( directoryPath, true, [this, &bLimitReached, pOutListWatchDescriptor]( const DirectoryEntry& entry )
         {
-            if ( entry._bDirectory && addWatchDirectory( entry.makePath() ) == false )
-                ++failedCount;
-            return true;
+            if ( entry._bDirectory && addWatchDirectory( entry.makePath(), pOutListWatchDescriptor ) == WatchAddResult::LimitReached )
+                bLimitReached = true;
+            return bLimitReached == false; // 한도를 넘긴 순간부터 전부 실패한다 — 더 걸지 않는다
         } );
-
-        // 실패는 보통 디렉터리마다 따로 나는 것이 아니라 한도(max_user_watches)를 넘긴 순간부터 전부 난다.
-        // 디렉터리마다 로그를 찍으면 묻히므로 한 줄로 모으고, 흔한 원인을 함께 적는다.
-        if ( failedCount > 0 )
-        {
-            SW_LOG_WARNING_ID( "LinuxFileWatcher.FailedWatchSubdirectoriesChanges", "Failed to watch %# subdirectories - changes below them will not be detected. "
-                                                                                    "This may be the inotify limit (/proc/sys/fs/inotify/max_user_watches).",
-                               failedCount );
-        }
-        return true;
+        // 한도를 넘기면 그 아래 폴더의 변경이 조용히 빠진다. Windows 의 감시 실패와 같게 감시를 잃은 것으로 다룬다(부른 쪽이 알린다).
+        return bLimitReached ? WatchAddResult::LimitReached : WatchAddResult::Added;
     }
 
-    bool LinuxFileWatcher::addWatchDirectory( const DiskPath& directoryPath )
+    LinuxFileWatcher::WatchAddResult LinuxFileWatcher::addWatchDirectory( const DiskPath& directoryPath, vector<int32>* pOutListWatchDescriptor )
     {
+        // 이미 보는 inode 면 그 wd 가 돌아온다(inotify_add_watch(2)) — 옮겨진 폴더의 경로를 여기서 지금 것으로 고친다.
         const int32 wd = inotify_add_watch( _inotifyFd, directoryPath.c_str(), kInotifyMask );
         if ( wd < 0 )
         {
+            if ( errno == ENOSPC )
+                return WatchAddResult::LimitReached;
+            // 걸기 전에 지워진 폴더(ENOENT)는 평범하다 — 그 지움은 부모 watch 가 알린다.
             SW_LOG_TRACE_ID( "LinuxFileWatcher.InotifyAddWatchFailed2", "inotify_add_watch failed (%#): %#", directoryPath.c_str(), strerror( errno ) );
-            return false;
+            return WatchAddResult::Failed;
         }
 
         ScopedLock<mutex> lock{ _watchMutex };
         _mapWatchDescriptorToPath[wd] = directoryPath;
+        if ( pOutListWatchDescriptor != nullptr )
+            pOutListWatchDescriptor->push_back( wd );
+        return WatchAddResult::Added;
+    }
+
+    void LinuxFileWatcher::removeWatchTree( const DiskPath& directoryPath )
+    {
+        ScopedLock<mutex> lock{ _watchMutex };
+        for ( auto it = _mapWatchDescriptorToPath.begin(); it != _mapWatchDescriptorToPath.end(); )
+        {
+            if ( FileUtil::isPathAtOrUnderRoot( directoryPath.str(), it->second.str() ) == false )
+            {
+                ++it;
+                continue;
+            }
+            inotify_rm_watch( _inotifyFd, it->first );
+            it = _mapWatchDescriptorToPath.erase( it );
+        }
+    }
+
+    bool LinuxFileWatcher::resyncWatches()
+    {
+        if ( _bRecursive == false )
+            return true;
+        vector<int32> listLiveWatchDescriptor;
+        if ( addWatchRecursive( _directoryPath, &listLiveWatchDescriptor ) == WatchAddResult::LimitReached )
+        {
+            reportWatchLost( "the inotify watch limit was reached (/proc/sys/fs/inotify/max_user_watches) - folders below it would not be watched" );
+            return false;
+        }
+        // 디스크에서 다시 보지 못한 watch 는 트리 밖으로 옮겨졌거나 지워진 폴더다 — 옛 경로로 사건을 내지 않게 뗀다.
+        std::sort( listLiveWatchDescriptor.begin(), listLiveWatchDescriptor.end() );
+        ScopedLock<mutex> lock{ _watchMutex };
+        for ( auto it = _mapWatchDescriptorToPath.begin(); it != _mapWatchDescriptorToPath.end(); )
+        {
+            if ( std::binary_search( listLiveWatchDescriptor.begin(), listLiveWatchDescriptor.end(), it->first ) )
+            {
+                ++it;
+                continue;
+            }
+            inotify_rm_watch( _inotifyFd, it->first );
+            it = _mapWatchDescriptorToPath.erase( it );
+        }
         return true;
     }
 
