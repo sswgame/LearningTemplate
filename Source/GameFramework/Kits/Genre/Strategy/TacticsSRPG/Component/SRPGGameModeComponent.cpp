@@ -40,7 +40,7 @@ namespace sw
         , _eventLease{}
         , _listEvent{}
         , _selectedUnit{ SRPGGameModeComponentInternal::kNoSelection }
-        , _result{ SRPGBattleResult::Ongoing }
+        , _result{ MatchResult::Ongoing }
         , _growthLog{}
     {
     }
@@ -97,7 +97,7 @@ namespace sw
 
     bool SRPGGameModeComponent::isAwaitingCommand() const
     {
-        return isStarted() && _result == SRPGBattleResult::Ongoing && _field.getPhaseTeam() == SRPGTeam::Player;
+        return isStarted() && _result == MatchResult::Ongoing && _field.getPhaseTeam() == SRPGTeam::Player;
     }
 
     bool SRPGGameModeComponent::attackCell( int2 cell, int32 targetIndex )
@@ -203,17 +203,17 @@ namespace sw
                 _growthLog.record( GrowthEventKind::LevelUp, subject.view(), event._kind == SRPGEvent::Kind::PilotLevelUp ? "pilot" : "unit", event._value, cause.view() );
             }
         }
-        if ( _result != SRPGBattleResult::Ongoing )
+        if ( _result != MatchResult::Ongoing )
             return;
         if ( _field.countAlive( SRPGTeam::Enemy ) == 0 )
         {
-            _result = SRPGBattleResult::Victory;
+            _result = MatchResult::Win;
             SW_LOG_INFO_ID( "SRPG.Victory", "[SRPG] victory on turn %#", _field.getTurn() );
             return;
         }
         if ( _field.countAlive( SRPGTeam::Player ) == 0 )
         {
-            _result = SRPGBattleResult::Defeat;
+            _result = MatchResult::Lose;
             SW_LOG_INFO_ID( "SRPG.Defeat", "[SRPG] defeat on turn %#", _field.getTurn() );
         }
     }
@@ -222,7 +222,7 @@ namespace sw
     {
         const float32 deltaTime = frameTime.count();
         // 아군 페이즈는 명령(`confirmCell` · `endPlayerPhase`)이 진행한다 — 디렉터는 적 · 제3세력 페이즈만 스스로 돈다.
-        if ( deltaTime <= 0.0f || _result != SRPGBattleResult::Ongoing || _field.getPhaseTeam() == SRPGTeam::Player )
+        if ( deltaTime <= 0.0f || _result != MatchResult::Ongoing || _field.getPhaseTeam() == SRPGTeam::Player )
             return;
         runAIPhase();
         settle();

@@ -600,7 +600,7 @@ namespace sw
             context.recordFailure( step, text.view() );
             return;
         }
-        const GoldenWriteMode                     recording = bOwnsGolden ? *_goldenWriteMode : GoldenWriteMode::Off;
+        const test::BaselineWriteMode             recording = bOwnsGolden ? *_goldenWriteMode : test::BaselineWriteMode::Off;
         vector<uint8>                             listBytes;
         const bool                                bReadGolden = AssetIO::hasAsset( AssetID{ goldenID } ) && AssetIO::readBinaryAsset( AssetID{ goldenID }, listBytes );
         const expected<AutomationImage>           golden      = bReadGolden ? AutomationImage::parsePpm( listBytes.data(), listBytes.size() )
@@ -640,7 +640,7 @@ namespace sw
             SW_LOG_INFO_ID( "Automation.Image", "[Scenario] image %#", line.c_str() );
             _listMetricLine.push_back( line );
             // 모두 쓰는 기록 실행은 앞 골든과의 차이라 같은 골든의 실행 사이 흔들림이 아니다 — 있는 골든을 덮지 않는 실행만 모은다.
-            if ( *_goldenWriteMode != GoldenWriteMode::All )
+            if ( *_goldenWriteMode != test::BaselineWriteMode::All )
                 _listGoldenSample.push_back( AutomationGoldenSample{ goldenID, difference, limits } );
         }
         switch ( AutomationGoldenUtil::decide( bHasGolden, bCompared, evaluation, recording ) )

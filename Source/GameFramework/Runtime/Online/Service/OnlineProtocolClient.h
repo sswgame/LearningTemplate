@@ -14,6 +14,7 @@
 #pragma once
 #include "Core/Container/IDAllocator.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Serialization/BitWriter.h"
@@ -30,6 +31,7 @@ namespace sw
     /** @brief 메서드 @p TMethod 의 응답을 받는 델리게이트입니다. */
     template <typename TMethod>
     using OnlineReplyDelegate = Delegate<void( const OnlineResult<typename TMethod::Reply>& )>;
+
 } // namespace sw
 
 namespace sw

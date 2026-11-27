@@ -161,7 +161,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     for ( const AbsolutePath& gameConfigPath : listGameConfig )
     {
         GameConfig gameConfig;
-        SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( gameConfig, gameConfigPath ) == ConfigReadResult::Loaded );
+        SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( gameConfig, gameConfigPath ) == ReadResult::Read );
         config._cookRules.mergeGameRules( gameConfig._packRoot.get(), gameConfig._cookRules );
     }
     const PackCookRules& rules = config._cookRules;

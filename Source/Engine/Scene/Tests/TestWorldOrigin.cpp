@@ -231,7 +231,7 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
  */
 SW_TEST_CASE( WorldOriginTest, ShiftRefreshesTheSceneSpatialGrid )
 {
-    static const SpatialGridLayerDesc kLayer{ "WorldOriginTest", SpatialGridPlane::XZ, 1 };
+    static const SpatialGridLayerDesc kLayer{ "WorldOriginTest", WorldPlane::XZ, 1 };
     Scene                             scene{ "Origin" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
     GameObjectManager& objects = *scene.getObjectManager();

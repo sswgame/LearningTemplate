@@ -121,14 +121,14 @@ SW_TEST_CASE( TriggerComponentTest, AutosaveJudgesOnlyOnTheServer )
     AutosaveVolumeRig     rig;
     game::ScopedGameScope scopedScope( rig._scope );
     {
-        SceneNetLinkTestBinding client( rig._manager, NetLinkRole::Client );
+        SceneNetLinkTestBinding client( rig._manager, NetPeerRole::Client );
         SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
         rig._pVolume->setProximity( rig._pWalker->getHandle(), 2.0f );
         rig.moveWalkerAndTick( 1.0f ); // 거리로 들어와도 같다
         SW_EXPECT_FALSE( rig._pVolume->hasFired() );
         SW_EXPECT_FALSE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
     }
-    SceneNetLinkTestBinding server( rig._manager, NetLinkRole::Server );
+    SceneNetLinkTestBinding server( rig._manager, NetPeerRole::Server );
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_TRUE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
 }

@@ -23,19 +23,11 @@
 
 namespace sw
 {
-    /** @brief 베이크하는 함수가 알리는 결과입니다. */
-    enum class CookStep : uint8
-    {
-        Written, ///< 출력 파일을 썼다
-        Skipped, ///< 이 출력은 만들지 않는다(쿠킹 대상이 아님). 기록을 남기지 않는다
-        Failed,  ///< 베이크하지 못했다(이유는 함수가 오류로 남긴다)
-    };
-
     /** @brief 출력을 쓰면서 그 내용 해시를 함께 센 쿠커(팩 스트림 쓰기)가 `cookStreamedFile` 에 알리는 결과입니다. */
     struct CookStreamedStep
     {
-        CookStep _step{ CookStep::Failed };
-        uint64   _outputHash{ 0 }; ///< `Written` 일 때 쓴 파일의 `ContentHash::computeBytes` 값
+        CookOutputResult _step{ CookOutputResult::Failed };
+        uint64           _outputHash{ 0 }; ///< `Written` 일 때 쓴 파일의 `ContentHash::computeBytes` 값
     };
 
     /** @brief `cookFile` 의 결과입니다. */
@@ -85,7 +77,7 @@ namespace sw
          * @param desc 작업 키의 쿠커 쪽 값입니다(출력 이름은 이 함수가 채운다).
          * @param outputID 쿠킹 폴더 기준 출력 경로입니다(예: `game/playground/maps/x.scene.bin`). 기록 파일 이름이자 작업 키의 출력 이름입니다 — 같은 입력의 출력이 여럿이어도 열쇠가 갈린다.
          * @param outputPath 출력 파일의 경로입니다.
-         * @param cook 출력 파일을 @p outputPath 에 쓰고 `CookStep` 을 돌려주는 함수입니다. 빈 에셋 캐시와 작업 범위 안에서 부릅니다.
+         * @param cook 출력 파일을 @p outputPath 에 쓰고 `CookOutputResult` 을 돌려주는 함수입니다. 빈 에셋 캐시와 작업 범위 안에서 부릅니다.
          */
         template <typename CookFunction>
         [[nodiscard]] CookResult cookFile( const CookJobDesc& desc, string_view outputID, const AbsolutePath& outputPath, CookFunction&& cook ) const
@@ -94,8 +86,8 @@ namespace sw
             if ( reuseFreshOutput( jobDesc, outputID, outputPath ) )
                 return record( outputID, CookResult::Reused );
             clearAssetCachesForJob();
-            CookJob        job( jobDesc );
-            const CookStep step = cook();
+            CookJob                job( jobDesc );
+            const CookOutputResult step = cook();
             return record( outputID, finishCook( job, step, outputID, outputPath ) );
         }
 
@@ -148,11 +140,11 @@ namespace sw
         /** @brief 기록이 새것이고 DDC 에 그 출력이 있으면 출력 파일에 쓰고 true 입니다. */
         [[nodiscard]] bool reuseFreshOutput( const CookJobDesc& desc, string_view outputID, const AbsolutePath& outputPath ) const;
         /** @brief 작업이 쓴 출력으로 기록과 DDC 를 씁니다. */
-        [[nodiscard]] CookResult finishCook( const CookJob& job, CookStep step, string_view outputID, const AbsolutePath& outputPath ) const;
+        [[nodiscard]] CookResult finishCook( const CookJob& job, CookOutputResult step, string_view outputID, const AbsolutePath& outputPath ) const;
         /** @brief 작업이 쓰면서 센 출력 해시로 기록을 쓰고 출력 파일을 DDC 로 복사합니다. */
         [[nodiscard]] CookResult finishStreamedCook( const CookJob& job, const CookStreamedStep& step, string_view outputID, const AbsolutePath& outputPath ) const;
         /** @brief 끝난 작업이 기록할 수 있는지 봅니다 — `Skipped` · `Failed` 는 그 결과를, 입력이 없는 작업은 `Failed` 를, 기록할 것이면 nullopt 입니다. */
-        [[nodiscard]] static optional<CookResult> validateFinishedJob( const CookJob& job, CookStep step, string_view outputID );
+        [[nodiscard]] static optional<CookResult> validateFinishedJob( const CookJob& job, CookOutputResult step, string_view outputID );
         /** @brief 에셋 캐시를 모두 비웁니다(작업의 시작 조건 — 파일 머리말). */
         static void clearAssetCachesForJob();
         /** @brief 결과 하나를 세고, 요청받은 출력 id 로 적어 둡니다(`Skipped` 는 요청이 아니다). `cookFile` 의 모든 반환이 이것을 지난다 — 한 갈래가 빠지면 멀쩡한 출력이 지워진다. */

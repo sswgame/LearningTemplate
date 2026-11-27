@@ -715,7 +715,7 @@ namespace sw
          *          퍼뮤테이션(불투명, 반투명)을 가른다. 메시가 값을 뒤집을 수 있게 두면 불투명으로 컴파일된 머티리얼을 블렌딩으로
          *          그리는 어긋난 상태가 만들어진다. 그래서 메시 컴포넌트에는 블렌드 칸이 없고, 머티리얼(자기 · 인스턴스 부모 · 씬 기본)이 없는 후보는 싣지 않는다.
          */
-        /** @return 후보의 머티리얼이 초기화되지 않았으면(`MaterialInitState` 가 `Ready` 가 아님) `MaterialPending` — 그 후보는 싣지 않습니다. 워커에서 불립니다. */
+        /** @return 후보의 머티리얼이 초기화되지 않았으면(`AsyncLoadState` 가 `Ready` 가 아님) `MaterialPending` — 그 후보는 싣지 않습니다. 워커에서 불립니다. */
         [[nodiscard]] CandidateFillResult fillCandidateMaterial( DrawCandidate& candidate, Material* pMaterial, Scene* pScene );
         /** @brief 후보를 GPU 인스턴스 LOD 그룹으로 그릴 수 있으면 그 단계 구간을 LOD 0 으로 되돌리고 `_lodContentID` 를 기록합니다(아니면 빈 토큰). 블렌드가 정해진 뒤에 부른다. */
         void applyGPULODGroup( DrawCandidate& candidate ) const;
@@ -864,7 +864,7 @@ namespace sw
         /** @brief 후보 배열에서 실린 칸 수입니다. 전체 수집이 세고 부분 수집이 들고 남에 따라 더하고 뺀다. 0 이면 스냅샷을 비운다. */
         size_t _includedCount{ 0 };
         /**
-         * @brief 이번 수집에서 초기화가 안 된(`MaterialInitState` 가 `Ready` 가 아닌) 머티리얼 때문에 싣지 않은 칸입니다(부분 수집이 바로, 전체 수집은 압축이 적는다).
+         * @brief 이번 수집에서 초기화가 안 된(`AsyncLoadState` 가 `Ready` 가 아닌) 머티리얼 때문에 싣지 않은 칸입니다(부분 수집이 바로, 전체 수집은 압축이 적는다).
          * @details 다음 빌드가 `_listMaterialRetrySlot` 으로 넘겨 그 칸만 더티로 다시 본다 — 머티리얼 초기화는 씬에 신호를 남기지 않는다.
          */
         vector<uint32> _listMaterialPendingSlot;

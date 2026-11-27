@@ -34,6 +34,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Object/Component/TagContainer.h"
+#include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -52,15 +53,6 @@ namespace sw
         Hold,      ///< 누르고 있는 동안 차오른다. 떼면 처음부터 다시 시작한다(`InteractionProgress`)
         Mash,      ///< 누를 때마다 차오르고, 쉬면 줄어든다
         Reaction   ///< 정해지지 않은 때(`_delayMin` ~ `_delayMax`)를 기다렸다가 열린 동안(`_window`) 누른다 — 먼저 누르거나 놓치면 취소(낚시의 입질, 제때 누르기)
-    };
-
-    /** @brief 고른 대상을 렌더러가 어떻게 강조할지 나타냅니다. 렌더러가 나중에 읽는 플래그입니다. */
-    ENUM()
-    enum class InteractionHighlight : uint8
-    {
-        None = 0,
-        Outline, ///< 외곽선
-        Sense    ///< 투시 감각 모드(벽 너머도 보인다)
     };
 
     /** @brief 누가 결과를 정하는지 나타냅니다. `Server` 는 게임이 등록한 권한 훅(`IInteractionAuthority`)이 시작을 허락해야 합니다. */
@@ -132,7 +124,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = s )
         float32 _cooldown;
         PROPERTY()
-        InteractionHighlight _highlight;
+        InstanceHighlightStyle _highlight;
         PROPERTY()
         float3 _highlightColor; ///< 강조 외곽선 색(RGB, 0..1). XML `highlightColor="r,g,b"`
         PROPERTY()

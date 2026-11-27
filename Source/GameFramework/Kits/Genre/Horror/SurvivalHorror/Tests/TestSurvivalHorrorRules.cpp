@@ -205,7 +205,7 @@ namespace
         }
 
         /** @brief 전투의 상태 바이트를 손으로 씁니다. 차례는 @p order 를 그대로 싣습니다. */
-        static bool readFixture( SurvivalHorrorEncounter& inoutEncounter, const hashed_string& monsterID, const SurvivalHorrorInvestigator& investigator, const TurnOrder& order, int32 toughness, SurvivalHorrorEncounterState state )
+        static bool readFixture( SurvivalHorrorEncounter& inoutEncounter, const hashed_string& monsterID, const SurvivalHorrorInvestigator& investigator, const TurnOrder& order, int32 toughness, MatchResult state )
         {
             Archive written;
             Archive encounterBytes; // 리플렉션 머리는 정상 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다
@@ -1179,7 +1179,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterVictory )
 {
     SurvivalHorrorEncounter encounter;
     SW_REQUIRE_TRUE( encounter.initialize( _monster, { makeInvestigator( 1 ) }, 7u, 1 ) );
-    SW_EXPECT_TRUE( encounter.getState() == SurvivalHorrorEncounterState::Ongoing );
+    SW_EXPECT_TRUE( encounter.getState() == MatchResult::Ongoing );
 
     const SurvivalHorrorTurnResult first = encounter.playNextTurn();
     SW_EXPECT_EQUAL( 1, first._actorID );
@@ -1194,7 +1194,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterVictory )
     SW_EXPECT_EQUAL( 4, encounter.getInvestigators().front()._health );
 
     (void)encounter.playNextTurn();
-    SW_EXPECT_TRUE( encounter.getState() == SurvivalHorrorEncounterState::Victory );
+    SW_EXPECT_TRUE( encounter.getState() == MatchResult::Win );
     SW_EXPECT_EQUAL( 0, encounter.getMonsterToughness() );
     SW_EXPECT_EQUAL( 3, encounter.getTurnCount() );
 
@@ -1221,12 +1221,12 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterMonsterTargetsWeakestUntilDefeat )
     SW_EXPECT_EQUAL( 2, first._healthLoss );
 
     int32 turnGuard = 0;
-    while ( encounter.getState() == SurvivalHorrorEncounterState::Ongoing && turnGuard < 32 )
+    while ( encounter.getState() == MatchResult::Ongoing && turnGuard < 32 )
     {
         (void)encounter.playNextTurn();
         ++turnGuard;
     }
-    SW_EXPECT_TRUE( encounter.getState() == SurvivalHorrorEncounterState::Defeat );
+    SW_EXPECT_TRUE( encounter.getState() == MatchResult::Lose );
     for ( const SurvivalHorrorInvestigator& investigator : encounter.getInvestigators() )
     {
         SW_EXPECT_EQUAL( SW_TRUE, investigator._bDefeated );
@@ -1251,7 +1251,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterHorrorBreaksInvestigator )
     SW_EXPECT_EQUAL( 1, result._sanityLoss );
     SW_EXPECT_EQUAL( 0, result._combatSuccesses );
     SW_EXPECT_EQUAL( 3, encounter.getMonsterToughness() );
-    SW_EXPECT_TRUE( encounter.getState() == SurvivalHorrorEncounterState::Defeat );
+    SW_EXPECT_TRUE( encounter.getState() == MatchResult::Lose );
 }
 
 /**
@@ -1261,12 +1261,12 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterStartsWithBrokenInvestigators )
 {
     SurvivalHorrorEncounter encounter;
     SW_REQUIRE_TRUE( encounter.initialize( _monster, { makeInvestigator( 1, 0 ) }, 7u ) );
-    SW_EXPECT_TRUE( encounter.getState() == SurvivalHorrorEncounterState::Defeat );
+    SW_EXPECT_TRUE( encounter.getState() == MatchResult::Lose );
     SW_EXPECT_EQUAL( SW_TRUE, encounter.getInvestigators().front()._bDefeated );
     SW_EXPECT_EQUAL( -1, encounter.playNextTurn()._actorID );
 
     SW_REQUIRE_TRUE( encounter.initialize( _monster, {}, 7u ) );
-    SW_EXPECT_TRUE( encounter.getState() == SurvivalHorrorEncounterState::Defeat );
+    SW_EXPECT_TRUE( encounter.getState() == MatchResult::Lose );
 }
 
 /**
@@ -1316,55 +1316,55 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterReadRefusesCraftedBytes )
     SW_REQUIRE_TRUE( encounter.initialize( _monster, { makeInvestigator( 1 ) }, 7u ) );
     const SurvivalHorrorInvestigator good  = makeInvestigator( 1 );
     const TurnOrder                  order = makeOrder( 1 );
-    SW_REQUIRE_TRUE( readFixture( encounter, "ghoul", good, order, 3, SurvivalHorrorEncounterState::Ongoing ) ); // 형식은 맞다
+    SW_REQUIRE_TRUE( readFixture( encounter, "ghoul", good, order, 3, MatchResult::Ongoing ) ); // 형식은 맞다
 
-    SW_EXPECT_FALSE( readFixture( encounter, "other", good, order, 3, SurvivalHorrorEncounterState::Ongoing ) );
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, order, 4, SurvivalHorrorEncounterState::Ongoing ) );
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, order, -1, SurvivalHorrorEncounterState::Ongoing ) );
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, order, 3, SurvivalHorrorEncounterState::Victory ) );
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, order, 0, SurvivalHorrorEncounterState::Ongoing ) );
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, order, 3, SurvivalHorrorEncounterState::Defeat ) );
-    SW_EXPECT_TRUE( readFixture( encounter, "ghoul", good, order, 0, SurvivalHorrorEncounterState::Victory ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "other", good, order, 3, MatchResult::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, order, 4, MatchResult::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, order, -1, MatchResult::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, order, 3, MatchResult::Win ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, order, 0, MatchResult::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, order, 3, MatchResult::Lose ) );
+    SW_EXPECT_TRUE( readFixture( encounter, "ghoul", good, order, 0, MatchResult::Win ) );
 
     SurvivalHorrorInvestigator fixture = good;
     fixture._health                    = -1;
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, MatchResult::Ongoing ) );
     fixture         = good;
     fixture._sanity = -1;
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, MatchResult::Ongoing ) );
     fixture       = good;
     fixture._will = -1;
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, MatchResult::Ongoing ) );
     fixture           = good;
     fixture._strength = -1;
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, MatchResult::Ongoing ) );
     fixture        = good;
     fixture._speed = 0.0f;
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, MatchResult::Ongoing ) );
     fixture            = good;
     fixture._bDefeated = 2;
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, MatchResult::Ongoing ) );
     fixture            = good;
     fixture._bDefeated = SW_TRUE; // 체력이 남았는데 빠졌다
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, SurvivalHorrorEncounterState::Defeat ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, MatchResult::Lose ) );
     fixture         = good;
     fixture._health = 0; // 체력이 없는데 남았다
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, MatchResult::Ongoing ) );
     fixture          = good;
     fixture._actorID = SurvivalHorrorEncounter::kMonsterActorID;
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, makeOrder( fixture._actorID ), 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, makeOrder( fixture._actorID ), 3, MatchResult::Ongoing ) );
     fixture          = good;
     fixture._actorID = -1;
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, makeOrder( -1 ), 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, makeOrder( -1 ), 3, MatchResult::Ongoing ) );
 
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, makeOrder( 2 ), 3, SurvivalHorrorEncounterState::Ongoing ) ); // 차례의 사람이 다르다
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, makeOrder( 2 ), 3, MatchResult::Ongoing ) ); // 차례의 사람이 다르다
     TurnOrder noMonster;
     noMonster.initialize( TurnOrderMode::Rounds, 7u );
     noMonster.addActor( 1, 2.0f );
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, noMonster, 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, noMonster, 3, MatchResult::Ongoing ) );
     TurnOrder extra = order;
     extra.addActor( 2, 1.0f );
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, extra, 3, SurvivalHorrorEncounterState::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, extra, 3, MatchResult::Ongoing ) );
 }
 
 /**

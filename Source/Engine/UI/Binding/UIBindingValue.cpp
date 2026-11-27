@@ -92,7 +92,7 @@ namespace sw
             /** @brief 종류 하나의 경로 필드 읽기 · 쓰기입니다(종류 이름은 `getEnumName`). @p owner 는 잎 프로퍼티를 가진 객체, @p value 는 잎 필드 주소, @p builtinIndex 는 잎의 내장 타입 자리입니다. */
             struct KindOps
             {
-                UIBindingValueKind kind; ///< 이 줄의 종류입니다. 줄 위치가 이 값과 같은지 static_assert 로 본다
+                ReflectBuiltinClass kind; ///< 이 줄의 종류입니다. 줄 위치가 이 값과 같은지 static_assert 로 본다
                 UIBindingValue ( *pRead )( const PropertyInfo& leaf, ObjectAddress owner, ValueAddress value, ReflectBuiltinIndex builtinIndex );
                 bool ( *pWrite )( const PropertyInfo& leaf, MutableObjectAddress owner, MutableValueAddress value, ReflectBuiltinIndex builtinIndex, const UIBindingValue& newValue ); ///< 바뀌었으면 true 입니다.
             };
@@ -106,7 +106,7 @@ namespace sw
             }
             [[nodiscard]] static bool writeBool( const PropertyInfo&, MutableObjectAddress, const MutableValueAddress target, ReflectBuiltinIndex, const UIBindingValue& value )
             {
-                if ( value._kind != UIBindingValueKind::Bool && value._kind != UIBindingValueKind::Number )
+                if ( value._kind != ReflectBuiltinClass::Bool && value._kind != ReflectBuiltinClass::Number )
                     return false;
                 bool&      field  = *static_cast<bool*>( target.get() );
                 const bool bValue = value.toBool();
@@ -126,7 +126,7 @@ namespace sw
             }
             [[nodiscard]] static bool writeNumberKind( const PropertyInfo&, MutableObjectAddress, const MutableValueAddress target, ReflectBuiltinIndex builtinIndex, const UIBindingValue& value )
             {
-                if ( value._kind != UIBindingValueKind::Bool && value._kind != UIBindingValueKind::Number )
+                if ( value._kind != ReflectBuiltinClass::Bool && value._kind != ReflectBuiltinClass::Number )
                     return false;
                 const NumberOps* pOps = findNumberOps( builtinIndex );
                 return pOps != nullptr && pOps->pWrite( target.get(), value.toNumber() );
@@ -159,12 +159,12 @@ namespace sw
             static UIBindingValue readOther( const PropertyInfo& leaf, const ObjectAddress owner, ValueAddress, ReflectBuiltinIndex )
             {
                 UIBindingValue value = UIBindingValue::makeText( PropertySerializer::formatPropertyText( leaf, owner, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
-                value._kind          = UIBindingValueKind::Other;
+                value._kind          = ReflectBuiltinClass::Other;
                 return value;
             }
             [[nodiscard]] static bool writeOther( const PropertyInfo& leaf, const MutableObjectAddress owner, MutableValueAddress, ReflectBuiltinIndex, const UIBindingValue& value )
             {
-                if ( value._kind != UIBindingValueKind::Other && value._kind != UIBindingValueKind::Text )
+                if ( value._kind != ReflectBuiltinClass::Other && value._kind != ReflectBuiltinClass::Text )
                     return false;
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 if ( PropertySerializer::formatPropertyText( leaf, owner, context ) == value._text )
@@ -172,14 +172,17 @@ namespace sw
                 return PropertySerializer::applyPropertyText( leaf, owner, value._text, context );
             }
 
-            /** @brief 종류 표입니다. 줄 순서는 `UIBindingValueKind` 의 값 순서와 같다. 종류를 더하면 여기에 한 줄을 더한다. */
+            /** @brief 종류(`ReflectBuiltinClass`)의 수입니다. 종류는 맨 끝에 더하고 여기의 마지막 종류를 바꾼다. 값 변환(`toBool` · `toNumber` · `toText`)은 switch 라 새 종류가 빠지면 -Werror=switch 가 알린다. */
+            static constexpr uint32 kKindCount = static_cast<uint32>( ReflectBuiltinClass::Other ) + 1;
+
+            /** @brief 종류 표입니다. 줄 순서는 `ReflectBuiltinClass` 의 값 순서와 같다. 종류를 더하면 여기에 한 줄을 더한다. */
             static const KindOps kArrKindOps[];
 
             /** @brief 종류의 줄입니다. 범위 밖 값(깨진 메모리 · 캐스트)은 'none' 줄로 떨어진다(이름 "none", 읽기 {}, 쓰기 false). */
-            [[nodiscard]] static const KindOps& getKindOps( UIBindingValueKind kind )
+            [[nodiscard]] static const KindOps& getKindOps( ReflectBuiltinClass kind )
             {
                 const uint32 index = static_cast<uint32>( kind );
-                return index < kUIBindingValueKindCount ? kArrKindOps[index] : kArrKindOps[static_cast<uint32>( UIBindingValueKind::None )];
+                return index < UIBindingValueInternal::kKindCount ? kArrKindOps[index] : kArrKindOps[static_cast<uint32>( ReflectBuiltinClass::None )];
             }
 
             /** @brief 종류 표의 줄마다 줄 위치가 그 줄의 종류 값과 같으면 true 입니다. 열거 순서가 바뀌어도 개수가 같으면 크기 검사만으로는 못 잡는다. */
@@ -207,24 +210,24 @@ namespace sw
         static_assert( SW_COUNT_OF( UIBindingValueInternal::kArrNumberOps ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "number table must have one row per ReflectBuiltins.xxx type" );
 
         constexpr UIBindingValueInternal::KindOps UIBindingValueInternal::kArrKindOps[] = {
-            {  UIBindingValueKind::None,       &UIBindingValueInternal::readNone,       &UIBindingValueInternal::writeNone},
-            {  UIBindingValueKind::Bool,       &UIBindingValueInternal::readBool,       &UIBindingValueInternal::writeBool},
-            {UIBindingValueKind::Number, &UIBindingValueInternal::readNumberKind, &UIBindingValueInternal::writeNumberKind},
-            {  UIBindingValueKind::Text,       &UIBindingValueInternal::readText,       &UIBindingValueInternal::writeText},
-            { UIBindingValueKind::Other,      &UIBindingValueInternal::readOther,      &UIBindingValueInternal::writeOther},
+            {  ReflectBuiltinClass::None,       &UIBindingValueInternal::readNone,       &UIBindingValueInternal::writeNone},
+            {  ReflectBuiltinClass::Bool,       &UIBindingValueInternal::readBool,       &UIBindingValueInternal::writeBool},
+            {ReflectBuiltinClass::Number, &UIBindingValueInternal::readNumberKind, &UIBindingValueInternal::writeNumberKind},
+            {  ReflectBuiltinClass::Text,       &UIBindingValueInternal::readText,       &UIBindingValueInternal::writeText},
+            { ReflectBuiltinClass::Other,      &UIBindingValueInternal::readOther,      &UIBindingValueInternal::writeOther},
         };
-        static_assert( SW_COUNT_OF( UIBindingValueInternal::kArrKindOps ) == kUIBindingValueKindCount, "kind table must have one row per UIBindingValueKind" );
+        static_assert( SW_COUNT_OF( UIBindingValueInternal::kArrKindOps ) == UIBindingValueInternal::kKindCount, "kind table must have one row per ReflectBuiltinClass" );
 
         constexpr bool UIBindingValueInternal::areKindRowsInOrder()
         {
-            for ( uint32 index = 0; index < kUIBindingValueKindCount; ++index )
+            for ( uint32 index = 0; index < UIBindingValueInternal::kKindCount; ++index )
             {
                 if ( static_cast<uint32>( kArrKindOps[index].kind ) != index )
                     return false;
             }
             return true;
         }
-        static_assert( UIBindingValueInternal::areKindRowsInOrder(), "kind table rows must follow the UIBindingValueKind value order" );
+        static_assert( UIBindingValueInternal::areKindRowsInOrder(), "kind table rows must follow the ReflectBuiltinClass value order" );
     } // namespace
 } // namespace sw
 
@@ -233,7 +236,7 @@ namespace sw
     UIBindingValue UIBindingValue::makeBool( bool bValue )
     {
         UIBindingValue value{};
-        value._kind   = UIBindingValueKind::Bool;
+        value._kind   = ReflectBuiltinClass::Bool;
         value._bValue = bValue;
         return value;
     }
@@ -241,7 +244,7 @@ namespace sw
     UIBindingValue UIBindingValue::makeNumber( float64 number, bool bInteger )
     {
         UIBindingValue value{};
-        value._kind     = UIBindingValueKind::Number;
+        value._kind     = ReflectBuiltinClass::Number;
         value._number   = number;
         value._bInteger = bInteger;
         return value;
@@ -250,7 +253,7 @@ namespace sw
     UIBindingValue UIBindingValue::makeText( string_view text )
     {
         UIBindingValue value{};
-        value._kind = UIBindingValueKind::Text;
+        value._kind = ReflectBuiltinClass::Text;
         value._text = string( text );
         return value;
     }
@@ -259,14 +262,14 @@ namespace sw
     {
         switch ( _kind )
         {
-            case UIBindingValueKind::Bool:
+            case ReflectBuiltinClass::Bool:
                 return _bValue;
-            case UIBindingValueKind::Number:
+            case ReflectBuiltinClass::Number:
                 return _number != 0.0;
-            case UIBindingValueKind::Text:
-            case UIBindingValueKind::Other:
+            case ReflectBuiltinClass::Text:
+            case ReflectBuiltinClass::Other:
                 return _text.empty() == false;
-            case UIBindingValueKind::None:
+            case ReflectBuiltinClass::None:
                 return false;
         }
         return false;
@@ -276,13 +279,13 @@ namespace sw
     {
         switch ( _kind )
         {
-            case UIBindingValueKind::Bool:
+            case ReflectBuiltinClass::Bool:
                 return _bValue ? 1.0 : 0.0;
-            case UIBindingValueKind::Number:
+            case ReflectBuiltinClass::Number:
                 return _number;
-            case UIBindingValueKind::Text:
-            case UIBindingValueKind::Other:
-            case UIBindingValueKind::None:
+            case ReflectBuiltinClass::Text:
+            case ReflectBuiltinClass::Other:
+            case ReflectBuiltinClass::None:
                 return 0.0;
         }
         return 0.0;
@@ -294,14 +297,14 @@ namespace sw
             return false;
         switch ( _kind )
         {
-            case UIBindingValueKind::Bool:
+            case ReflectBuiltinClass::Bool:
                 return _bValue == other._bValue;
-            case UIBindingValueKind::Number:
+            case ReflectBuiltinClass::Number:
                 return _bInteger == other._bInteger && Memory::compare( &_number, &other._number, sizeof( _number ) ) == 0;
-            case UIBindingValueKind::Text:
-            case UIBindingValueKind::Other:
+            case ReflectBuiltinClass::Text:
+            case ReflectBuiltinClass::Other:
                 return _text == other._text;
-            case UIBindingValueKind::None:
+            case ReflectBuiltinClass::None:
                 return true;
         }
         return false;
@@ -311,11 +314,11 @@ namespace sw
     {
         switch ( _kind )
         {
-            case UIBindingValueKind::Bool:
+            case ReflectBuiltinClass::Bool:
             {
                 return _bValue ? "true" : "false";
             }
-            case UIBindingValueKind::Number:
+            case ReflectBuiltinClass::Number:
             {
                 utf8 arrBuffer[constant::buffer::kMax64];
                 if ( _bInteger )
@@ -324,12 +327,12 @@ namespace sw
                     StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), _number );
                 return arrBuffer;
             }
-            case UIBindingValueKind::Text:
-            case UIBindingValueKind::Other:
+            case ReflectBuiltinClass::Text:
+            case ReflectBuiltinClass::Other:
             {
                 return _text;
             }
-            case UIBindingValueKind::None:
+            case ReflectBuiltinClass::None:
             {
                 return {};
             }
@@ -375,31 +378,20 @@ namespace sw
 
 namespace sw
 {
-    UIBindingValueKind UIBindingValue::classifyType( const ReflectBuiltinIndex builtinIndex )
+    ReflectBuiltinClass UIBindingValue::classifyType( const ReflectBuiltinIndex builtinIndex )
     {
-        // 갈래는 내장 타입 표가 정한다(`ReflectBuiltinClass`) — 숫자 읽기 · 쓰기 표(`kArrNumberOps`)도 같은 갈래로 채워지므로 Number 인데 줄이 없는 타입은 없다.
-        switch ( reflect::getBuiltinClass( builtinIndex ) )
-        {
-            case ReflectBuiltinClass::Bool:
-                return UIBindingValueKind::Bool;
-            case ReflectBuiltinClass::Number:
-                return UIBindingValueKind::Number;
-            case ReflectBuiltinClass::Text:
-                return UIBindingValueKind::Text;
-            case ReflectBuiltinClass::Other:
-                return UIBindingValueKind::Other;
-        }
-        return UIBindingValueKind::Other;
+        // 갈래는 내장 타입 표가 정한다 — 숫자 읽기 · 쓰기 표(`kArrNumberOps`)도 같은 갈래로 채워지므로 Number 인데 줄이 없는 타입은 없다.
+        return reflect::getBuiltinClass( builtinIndex );
     }
 
-    bool UIBindingValue::canConvert( UIBindingValueKind from, UIBindingValueKind to )
+    bool UIBindingValue::canConvert( ReflectBuiltinClass from, ReflectBuiltinClass to )
     {
-        if ( from == UIBindingValueKind::None || to == UIBindingValueKind::None )
+        if ( from == ReflectBuiltinClass::None || to == ReflectBuiltinClass::None )
             return false;
-        if ( to == UIBindingValueKind::Text )
+        if ( to == ReflectBuiltinClass::Text )
             return true;
-        const bool bFromScalar = from == UIBindingValueKind::Bool || from == UIBindingValueKind::Number;
-        const bool bToScalar   = to == UIBindingValueKind::Bool || to == UIBindingValueKind::Number;
+        const bool bFromScalar = from == ReflectBuiltinClass::Bool || from == ReflectBuiltinClass::Number;
+        const bool bToScalar   = to == ReflectBuiltinClass::Bool || to == ReflectBuiltinClass::Number;
         return bFromScalar && bToScalar;
     }
 
@@ -438,7 +430,7 @@ namespace sw
             }
         }
         const PropertyInfo& leaf = outPath.getLeafProperty();
-        outPath._kind            = leaf._bIsContainer == SW_TRUE ? UIBindingValueKind::Other : classifyType( leaf.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex );
+        outPath._kind            = leaf._bIsContainer == SW_TRUE ? ReflectBuiltinClass::Other : classifyType( leaf.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex );
         return {};
     }
 
@@ -472,7 +464,7 @@ namespace sw
     bool UIBindingValue::writeValue( const UIPropertyPath& path, void* pRoot, const UIBindingValue& value )
     {
         void* pOwner = path.isValid() ? path.findLeafOwner( pRoot ) : nullptr;
-        if ( pOwner == nullptr || value._kind == UIBindingValueKind::None )
+        if ( pOwner == nullptr || value._kind == ReflectBuiltinClass::None )
             return false;
         const PropertyInfo& leaf = path.getLeafProperty();
         if ( leaf._bIsContainer == SW_TRUE )
@@ -493,8 +485,8 @@ namespace sw
     bool UIBindingValue::copyValue( const UIPropertyPath& sourcePath, const void* pSourceRoot, const UIPropertyPath& targetPath, void* pTargetRoot )
     {
         UIBindingValue value = readValue( sourcePath, pSourceRoot );
-        if ( value._kind == UIBindingValueKind::Other && targetPath._kind == UIBindingValueKind::Text )
-            value._kind = UIBindingValueKind::Text;
+        if ( value._kind == ReflectBuiltinClass::Other && targetPath._kind == ReflectBuiltinClass::Text )
+            value._kind = ReflectBuiltinClass::Text;
         return writeValue( targetPath, pTargetRoot, value );
     }
 } // namespace sw

@@ -236,7 +236,7 @@ namespace
         int32        _playerBlock{ 0 };
         int32        _energy{ 3 };
         int32        _turn{ 1 };
-        uint8        _phase{ static_cast<uint8>( sw::CardBattlePhase::PlayerTurn ) };
+        uint8        _phase{ static_cast<uint8>( sw::MatchResult::Ongoing ) };
 
         CardBattleFixture()
         {
@@ -712,11 +712,11 @@ SW_TEST_CASE( CardGameReadStateTest, DeckBattleRefusesImpossibleBattles )
     SW_EXPECT_FALSE( energyNegative.readInto( restored ) );
 
     CardBattleFixture fakeWin = valid;
-    fakeWin._phase            = static_cast<uint8>( sw::CardBattlePhase::Won );
+    fakeWin._phase            = static_cast<uint8>( sw::MatchResult::Win );
     SW_EXPECT_FALSE( fakeWin.readInto( restored ) );
 
     CardBattleFixture fakeLoss = valid;
-    fakeLoss._phase            = static_cast<uint8>( sw::CardBattlePhase::Lost );
+    fakeLoss._phase            = static_cast<uint8>( sw::MatchResult::Lose );
     SW_EXPECT_FALSE( fakeLoss.readInto( restored ) );
 
     SW_EXPECT_EQUAL( 10, restored.getEnemy()._hp );

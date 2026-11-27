@@ -106,7 +106,7 @@ namespace sw
         /** @brief 강조를 요청하거나 취소합니다. 아무 스레드에서 불러도 됩니다. */
         void setHighlightRequested( bool bRequested ) { _bHighlightRequested.store( bRequested ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
         /** @brief 요청이 있으면 정의의 강조 방식이고, 없으면 None 입니다. 렌더러와 UI 가 읽습니다. */
-        InteractionHighlight getHighlightRequest() const;
+        InstanceHighlightStyle getHighlightRequest() const;
 
         /** @brief 상호작용이 끝났을 때 부릅니다. 쿨다운, 완료 수, 이벤트, 권한 훅을 처리합니다. 게임 스레드에서 부릅니다. */
         void completeInteraction( const GameObject& interactor );

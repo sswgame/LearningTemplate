@@ -143,9 +143,9 @@ namespace
 SW_TEST_CASE( ServerListTest, NoClientFailsAsUnavailable )
 {
     ServerList model;
-    SW_EXPECT_TRUE( model.getState() == ServerListState::Idle );
+    SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Idle );
     SW_EXPECT_FALSE( model.refresh( "dedicated" ) );
-    SW_EXPECT_TRUE( model.getState() == ServerListState::Failed );
+    SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Failed );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, model.getErrorCode() );
     SW_EXPECT_EQUAL( uint64{ 1 }, model.getRevision() );
     SW_EXPECT_TRUE( model.getEntries().empty() );
@@ -161,7 +161,7 @@ SW_TEST_CASE( ServerListTest, UnconnectedClientFailsInsideTheCall )
     model.initialize( &directoryClient );
 
     SW_EXPECT_FALSE( model.refresh( "dedicated" ) );
-    SW_EXPECT_TRUE( model.getState() == ServerListState::Failed );
+    SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Failed );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, model.getErrorCode() );
     SW_EXPECT_EQUAL( uint64{ 2 }, model.getRevision() ); // 로딩 표시 한 번 + 응답 한 번
 
@@ -181,7 +181,7 @@ SW_TEST_CASE( ServerListTest, OversizedKindIsRejected )
     SW_EXPECT_LOG( "OnlineProtocol.MessageOutOfRange" ); // 쓰지 못한 메시지는 오류 로그를 남긴다
     const string longKind( static_cast<size_t>( ServerRecord::kMaxNameSize ) + 1, 'k' );
     SW_EXPECT_FALSE( model.refresh( longKind ) );
-    SW_EXPECT_TRUE( model.getState() == ServerListState::Failed );
+    SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Failed );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, model.getErrorCode() );
     SW_EXPECT_TRUE( model.getEntries().empty() );
 }
@@ -193,11 +193,11 @@ SW_TEST_CASE( ServerListTest, AnsweredListIsLoaded )
     SW_REQUIRE_TRUE( rig._bReady );
 
     SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownKind ) );
-    SW_EXPECT_TRUE( rig._model.getState() == ServerListState::Loading );
+    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Pending );
     SW_EXPECT_EQUAL( uint64{ 1 }, rig._model.getRevision() );
     rig.poll();
 
-    SW_EXPECT_TRUE( rig._model.getState() == ServerListState::Loaded );
+    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( OnlineError::kOk, rig._model.getErrorCode() );
     SW_EXPECT_EQUAL( uint64{ 2 }, rig._model.getRevision() );
     const vector<ServerListEntry> listExpected = FakeServerDirectoryLogic::makeKnownList();
@@ -218,7 +218,7 @@ SW_TEST_CASE( ServerListTest, OverlappingRefreshIsRejectedWhileLoading )
     SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownKind ) );
     rig.poll(); // 서버가 받고 답을 붙잡는다
     SW_EXPECT_EQUAL( 1, rig._service._requestCount );
-    SW_EXPECT_TRUE( rig._model.getState() == ServerListState::Loading );
+    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Pending );
 
     SW_EXPECT_FALSE( rig._model.refresh( FakeServerDirectoryLogic::kKnownKind ) );
     SW_EXPECT_EQUAL( uint64{ 1 }, rig._model.getRevision() ); // 거절은 상태를 건드리지 않는다
@@ -227,13 +227,13 @@ SW_TEST_CASE( ServerListTest, OverlappingRefreshIsRejectedWhileLoading )
 
     rig._service._bHoldAnswers = SW_FALSE;
     rig.poll();
-    SW_EXPECT_TRUE( rig._model.getState() == ServerListState::Loaded );
+    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( uint64{ 2 }, rig._model.getRevision() );
 
     SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownKind ) ); // Loaded 뒤에는 다시 묻는다
     rig.poll();
     SW_EXPECT_EQUAL( 2, rig._service._requestCount );
-    SW_EXPECT_TRUE( rig._model.getState() == ServerListState::Loaded );
+    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Ready );
 }
 
 /** @brief [ServerListTest] 받은 목록이 있어도 서버가 오류(모르는 종류)로 답하면 Failed 이고 낡은 목록을 비운다 */
@@ -243,12 +243,12 @@ SW_TEST_CASE( ServerListTest, ServerErrorClearsTheLoadedList )
     SW_REQUIRE_TRUE( rig._bReady );
     SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownKind ) );
     rig.poll();
-    SW_REQUIRE_TRUE( rig._model.getState() == ServerListState::Loaded );
+    SW_REQUIRE_TRUE( rig._model.getState() == AsyncLoadState::Ready );
     SW_EXPECT_FALSE( rig._model.getEntries().empty() );
 
     SW_EXPECT_TRUE( rig._model.refresh( "lobby" ) );
     rig.poll();
-    SW_EXPECT_TRUE( rig._model.getState() == ServerListState::Failed );
+    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Failed );
     SW_EXPECT_EQUAL( ServerDirectoryError::kUnknownKind, rig._model.getErrorCode() );
     SW_EXPECT_TRUE( rig._model.getEntries().empty() );
     SW_EXPECT_EQUAL( uint64{ 4 }, rig._model.getRevision() );

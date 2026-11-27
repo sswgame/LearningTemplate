@@ -120,7 +120,7 @@ namespace sw
             {
                 // 묶음 · 로그는 다른 프로세스의 보관 개수 정리(`SavedCleanup`)가 목록을 읽은 뒤에도 지울 수 있다 - 없는 것은 오류가 아니라 빈 내용이다.
                 string text;
-                if ( FileUtil::readOptionalTextFile( path, text ) != OptionalFileRead::Read )
+                if ( FileUtil::readOptionalTextFile( path, text ) != ReadResult::Read )
                     text.clear();
                 return text;
             }
@@ -542,10 +542,10 @@ namespace sw
             {
                 bundle._listFilePath.push_back( folder.join( files.at( index ).get( "name" ).asString() ) );
             }
-            const CrashReportUploadResult result = uploader.upload( bundle );
-            if ( result == CrashReportUploadResult::Kept )
+            const TelemetryUploadResult result = uploader.upload( bundle );
+            if ( result == TelemetryUploadResult::Kept )
                 continue; // 보내지 않은 업로더(기본)는 시도가 아니다 — 시도 수를 쓰면 끝점을 나중에 정해도 묶음이 상한에 걸려 영영 못 간다. 매니페스트도 쓰지 않아 같은 묶음을 올리는 다른 프로세스와 겹쳐 쓰지 않는다
-            if ( result == CrashReportUploadResult::Sent )
+            if ( result == TelemetryUploadResult::Sent )
             {
                 Internal::setState( manifest, CrashReportState::Sent );
                 // 받는 쪽이 덤프를 가졌다 — 큰 파일만 지우고 매니페스트 · 글 파일은 "무엇을 보냈나" 로 남긴다.

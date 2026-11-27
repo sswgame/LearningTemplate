@@ -245,11 +245,11 @@ namespace sw
         }
         if ( _step == Step::Reading )
         {
-            const RHITransferStatus status = _readback.poll();
-            if ( status == RHITransferStatus::Pending )
+            const AsyncLoadState status = _readback.poll();
+            if ( status == AsyncLoadState::Pending )
                 return;
             vector<uint8> listByte;
-            if ( status == RHITransferStatus::Complete && _readback.take( listByte ) )
+            if ( status == AsyncLoadState::Ready && _readback.take( listByte ) )
                 comparePixels( listByte );
             else
                 expect( false, "the target readback failed" );

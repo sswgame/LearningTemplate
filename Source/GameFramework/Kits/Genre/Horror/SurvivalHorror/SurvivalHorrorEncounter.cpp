@@ -21,7 +21,7 @@ namespace sw
         , _monsterToughness{ 0 }
         , _successFace{ 5 }
         , _turnCount{ 0 }
-        , _state{ SurvivalHorrorEncounterState::Ongoing }
+        , _state{ MatchResult::Ongoing }
     {
     }
 
@@ -55,7 +55,7 @@ namespace sw
         _monsterToughness = monster._toughness;
         _successFace      = successFace;
         _turnCount        = 0;
-        _state            = SurvivalHorrorEncounterState::Ongoing;
+        _state            = MatchResult::Ongoing;
         _random.setSeed( seed );
         _turnOrder.initialize( TurnOrderMode::Rounds, GameRandom::deriveSeed( seed, 0x5bd1e995u ) );
         for ( SurvivalHorrorInvestigator& investigator : _listInvestigator )
@@ -72,7 +72,7 @@ namespace sw
     SurvivalHorrorTurnResult SurvivalHorrorEncounter::playNextTurn()
     {
         SurvivalHorrorTurnResult result;
-        if ( _state != SurvivalHorrorEncounterState::Ongoing )
+        if ( _state != MatchResult::Ongoing )
             return result;
         const optional<int32> actor = _turnOrder.next();
         if ( actor.has_value() == false )
@@ -146,7 +146,7 @@ namespace sw
     {
         if ( _monsterToughness <= 0 )
         {
-            _state = SurvivalHorrorEncounterState::Victory;
+            _state = MatchResult::Win;
             return;
         }
         for ( const SurvivalHorrorInvestigator& investigator : _listInvestigator )
@@ -154,7 +154,7 @@ namespace sw
             if ( investigator._bDefeated == SW_FALSE )
                 return;
         }
-        _state = SurvivalHorrorEncounterState::Defeat;
+        _state = MatchResult::Lose;
     }
 
     bool SurvivalHorrorEncounter::hasValidActorIDs( const vector<SurvivalHorrorInvestigator>& listInvestigator )
@@ -187,7 +187,7 @@ namespace sw
             return false;
         if ( _monsterToughness < 0 || _monsterToughness > _monster._toughness || _turnCount < 0 )
             return false;
-        const SurvivalHorrorEncounterState expected = _monsterToughness == 0 ? SurvivalHorrorEncounterState::Victory : ( standingCount == 0 ? SurvivalHorrorEncounterState::Defeat : SurvivalHorrorEncounterState::Ongoing );
+        const MatchResult expected = _monsterToughness == 0 ? MatchResult::Win : ( standingCount == 0 ? MatchResult::Lose : MatchResult::Ongoing );
         return _state == expected;
     }
 

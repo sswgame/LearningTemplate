@@ -22,14 +22,14 @@ namespace sw
         , _bStatsKept{ SW_TRUE }
         , _reserved{ 0 }
     {
-        string                 text;
-        const OptionalFileRead achievementsRead = FileUtil::readOptionalTextFile( _folder.join( kAchievementsFileName ), text );
-        if ( achievementsRead == OptionalFileRead::Failed )
+        string           text;
+        const ReadResult achievementsRead = FileUtil::readOptionalTextFile( _folder.join( kAchievementsFileName ), text );
+        if ( achievementsRead == ReadResult::Invalid )
         {
             _bAchievementsKept = SW_FALSE;
             reportUnreadable( kAchievementsFileName );
         }
-        if ( achievementsRead == OptionalFileRead::Read )
+        if ( achievementsRead == ReadResult::Read )
         {
             StringUtil::forEachLine( text, [this]( string_view line )
             {
@@ -168,10 +168,10 @@ namespace sw
 
     bool LocalPlatformServices::readKeyValueFile( const utf8* pFileName, map<string, string>& outMapValue ) const
     {
-        string                 text;
-        const OptionalFileRead read = FileUtil::readOptionalTextFile( _folder.join( pFileName ), text );
-        if ( read != OptionalFileRead::Read )
-            return read == OptionalFileRead::Missing; // 없으면 처음 실행이다
+        string           text;
+        const ReadResult read = FileUtil::readOptionalTextFile( _folder.join( pFileName ), text );
+        if ( read != ReadResult::Read )
+            return read == ReadResult::Missing; // 없으면 처음 실행이다
         StringUtil::forEachLine( text, [&outMapValue]( string_view line )
         {
             const size_t equals = line.find( '=' );

@@ -345,19 +345,14 @@ namespace sw
             sendRejected( context._connectionID, call._sequence, RemoteCallError::RateLimited );
             return NetHandleResult::Handled;
         }
-        vector<ReflectedValue> listArgument; // 함수 몸이 다시 부르거나 보내도(`callSession`) 이 호출의 인자는 그대로다
-        switch ( RemoteCallWire::readArguments( body, call, *pFunction, listArgument ) )
+        if ( RemoteCallWire::hasExtraArguments( call, *pFunction ) )
         {
-            case RemoteCallWire::ReadResult::Malformed:
-                return NetHandleResult::Malformed;
-            case RemoteCallWire::ReadResult::Mismatch:
-            {
-                sendRejected( context._connectionID, call._sequence, RemoteCallError::ArgumentMismatch );
-                return NetHandleResult::Handled;
-            }
-            case RemoteCallWire::ReadResult::Ok:
-                break;
+            sendRejected( context._connectionID, call._sequence, RemoteCallError::ArgumentMismatch );
+            return NetHandleResult::Handled;
         }
+        vector<ReflectedValue> listArgument; // 함수 몸이 다시 부르거나 보내도(`callSession`) 이 호출의 인자는 그대로다
+        if ( RemoteCallWire::readArguments( body, call, *pFunction, listArgument ) != ReadResult::Read )
+            return NetHandleResult::Malformed;
         if ( pFunction->_metadata->_bValidate != SW_FALSE )
         {
             // 짝은 등록이 확인했다(`validateRemoteCallContract`) — 여기서 없으면 등록 뒤 모듈이 바뀐 것이라 부르지 않는다.

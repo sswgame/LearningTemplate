@@ -941,7 +941,7 @@ namespace sw
             }
             shared_ptr<Mesh> placeholder = Mesh::create( MeshCPUAccess::Keep );
             placeholder->setVertexFormat( MeshVertexFormat::HighPrecision ); // 청크 메시와 같은 형식(아래 setMesh)
-            chunk._batch = sw::make_unique<MeshInstanceBatch>( std::move( placeholder ), _material.getMaterial(), _material.getInstance(), 1u, MeshInstanceWriter::CPU );
+            chunk._batch = sw::make_unique<MeshInstanceBatch>( std::move( placeholder ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorKind::CPU );
             chunk._batch->setOwnerComponent( this );
             chunk._batch->setWorld( 0, float4x4::makeTranslation( _layout.computeChunkTranslation( _heightfield, chunkX, chunkZ ) ) );
             chunk._batch->setBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );

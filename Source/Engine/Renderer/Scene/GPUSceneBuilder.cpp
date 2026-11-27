@@ -755,7 +755,7 @@ namespace sw
         pMaterial = Material::resolveDrawMaterial( pMaterial, candidate._instance.get(), pScene->getMaterial() ); // 복셀러와 같은 한 벌
         // 초기화가 끝나지 않은 머티리얼(줄에 있음 · 실패)은 그리지 않는다. `Failed` 의 오류는 초기화한 쪽(`MaterialCache::initializePending`)이 한 번 남겼다.
         // 그 칸은 다음 빌드에 그 칸만 다시 본다(`_listMaterialPendingSlot`) — 초기화는 씬에 신호를 남기지 않는다.
-        if ( pMaterial != nullptr && pMaterial->getInitState() != MaterialInitState::Ready )
+        if ( pMaterial != nullptr && pMaterial->getInitState() != AsyncLoadState::Ready )
             return CandidateFillResult::MaterialPending;
         // 원시 포인터로 먼저 비교하고, 다르면 소유권을 싣는다. 같으면 참조 카운트를 건드리지 않는다.
         if ( candidate._material.get() != pMaterial )
@@ -1676,9 +1676,9 @@ namespace sw
     {
         if ( batch.isRegistered() == false )
             return;
-        SW_ASSERT( batch.getInstanceWriter() == MeshInstanceWriter::GPU );
+        SW_ASSERT( batch.getInstanceWriter() == ProcessorKind::GPU );
         // 프리미티브 번호 → 후보 → 인스턴스 칸. 두 표는 마지막 메시 수집(이번 프레임이거나, 바뀐 것이 없어 건너뛴 프레임이면 지난 것 — 발행된 인스턴스와 같다)의 것이다.
-        // 투명 꼬리의 칸은 뷰마다 다시 놓이므로 받지 않는다(GPU 메시는 불투명 머티리얼만 — `MeshInstanceWriter`).
+        // 투명 꼬리의 칸은 뷰마다 다시 놓이므로 받지 않는다(GPU 메시는 불투명 머티리얼만 — `ProcessorKind`).
         const uint32               meshCount   = static_cast<uint32>( primitives.getAll().size() );
         const uint32               opaqueCount = _snapshot.getOpaqueInstanceCount();
         const uint32               firstSlot   = meshCount + batch.getFirstEntrySlot();

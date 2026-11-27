@@ -202,8 +202,8 @@ namespace sw
         outViewModel.setDarkShown( director.isAcceptingInput() && director.isInDarkness() && director.isFlashlightOn() == false );
         outViewModel.setHallucinationShown( director.getSession().isHallucinating() );
         outViewModel.setFightShown( director.isFighting() );
-        outViewModel.setWinShown( director.getGameResult() == SurvivalHorrorResult::Win );
-        outViewModel.setLoseShown( director.getGameResult() == SurvivalHorrorResult::Lose );
+        outViewModel.setWinShown( director.getGameResult() == MatchResult::Win );
+        outViewModel.setLoseShown( director.getGameResult() == MatchResult::Lose );
     }
 } // namespace sw
 

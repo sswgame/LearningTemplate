@@ -16,6 +16,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
+#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 
 namespace sw
 {
@@ -93,15 +94,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 한 판의 상태입니다. */
-    ENUM()
-    enum class RhythmPlayState : uint8
-    {
-        Playing = 0,
-        Cleared, ///< 모든 판정이 끝났고 라이프가 남았다
-        Failed   ///< 라이프가 0 이 되었다. 더 판정하지 않는다
-    };
-
     /** @brief 게임에 알리는 이벤트입니다(판정 표시, 효과음, 결과 화면에 씁니다). */
     struct RhythmEvent
     {
@@ -192,8 +184,9 @@ namespace sw
         /** @brief 등급의 판정 수를 반환합니다. */
         int32 findGradeCount( const hashed_string& grade ) const;
 
-        RhythmPlayState                  getState() const { return _state; }
-        bool                             isFinished() const { return _state != RhythmPlayState::Playing; }
+        /** @brief 판의 결과입니다. `Win` 은 모든 판정이 끝났고 라이프가 남았다, `Lose` 는 라이프가 0 이 되어 더 판정하지 않는다. */
+        MatchResult                      getState() const { return _state; }
+        bool                             isFinished() const { return _state != MatchResult::Ongoing; }
         int64                            getScore() const { return _score; }
         int32                            getCombo() const { return _combo; }
         int32                            getMaxCombo() const { return _maxCombo; }
@@ -247,7 +240,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _judgedCount;
         PROPERTY( RuntimeState )
-        RhythmPlayState    _state;
+        MatchResult        _state;
         SW_TRANSIENT uint8 _bAutoPlay; ///< 판정 시각에 정확히 누르고 롱노트는 끝까지 누른다(자동 플레이)
     };
 } // namespace sw

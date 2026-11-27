@@ -526,12 +526,12 @@ namespace sw
         reportPartyEvents();
         switch ( _battle.getResult() )
         {
-            case JRPGBattleResult::Ongoing:
+            case MatchResult::Ongoing:
             {
                 _commandMember = findLivingMember( 0 ).value(); // 모두 쓰러졌으면 패배다
                 return;
             }
-            case JRPGBattleResult::Victory:
+            case MatchResult::Win:
             {
                 if ( _bBossBattle == SW_TRUE )
                 {
@@ -542,12 +542,13 @@ namespace sw
                 _phase = JRPGGamePhase::Explore;
                 return;
             }
-            case JRPGBattleResult::Defeat:
+            case MatchResult::Lose:
             {
                 finishGame( JRPGGamePhase::Defeat );
                 return;
             }
-            case JRPGBattleResult::Fled:
+            case MatchResult::Fled:
+            case MatchResult::Draw: // JRPG 전투는 비기지 않는다. 승패 없이 끝난 전투는 도망과 같이 탐험으로 돌아간다
             {
                 _phase = JRPGGamePhase::Explore;
                 return;
@@ -671,7 +672,7 @@ namespace sw
             return;
         _battle.bindParty( _party );
         const bool bCommandValid = _commandMember < _party.getMemberCount() && _party.getMember( _commandMember ).isAlive();
-        const bool bBattleValid  = _battle.getResult() == JRPGBattleResult::Ongoing && _battle.getEnemies().empty() == false && bCommandValid;
+        const bool bBattleValid  = _battle.getResult() == MatchResult::Ongoing && _battle.getEnemies().empty() == false && bCommandValid;
         if ( io.check( _party.getMemberCount() > 0 && ( bInBattle == false || bBattleValid ) ) == false )
             return;
         const size_t stepCount    = static_cast<size_t>( _party.getMemberCount() ) + 1;

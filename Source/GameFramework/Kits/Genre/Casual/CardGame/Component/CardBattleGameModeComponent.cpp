@@ -79,7 +79,7 @@ namespace sw
 
     bool CardBattleGameModeComponent::isAwaitingCommand() const
     {
-        return isStarted() && _battle.getPhase() == CardBattlePhase::PlayerTurn && isAutoPlayOn() == false;
+        return isStarted() && _battle.getPhase() == MatchResult::Ongoing && isAutoPlayOn() == false;
     }
 
     bool CardBattleGameModeComponent::isPlayable( int32 handIndex ) const
@@ -87,7 +87,7 @@ namespace sw
         if ( isStarted() == false || handIndex < 0 || handIndex >= _battle.getHand().getCount() )
             return false;
         const CardBattleCardDef* const pCard = _battle.getCardDef( _battle.getHand().getAt( handIndex ) );
-        return _battle.getPhase() == CardBattlePhase::PlayerTurn && pCard != nullptr && pCard->_cost <= _battle.getEnergy();
+        return _battle.getPhase() == MatchResult::Ongoing && pCard != nullptr && pCard->_cost <= _battle.getEnergy();
     }
 
     const CardBattleEffect* CardBattleGameModeComponent::findEnemyIntent() const
@@ -158,11 +158,11 @@ namespace sw
     void CardBattleGameModeComponent::settle()
     {
         // 부르는 곳은 모두 플레이어 차례에 한 수를 둔 바로 뒤다(`isAwaitingCommand` · `updateGame` 의 차례 갈래) — 차례가 끝난 수에서 한 번만 여기를 지난다.
-        if ( _battle.getPhase() == CardBattlePhase::PlayerTurn )
+        if ( _battle.getPhase() == MatchResult::Ongoing )
             return;
-        endMatch( hashed_string( _battle.getPhase() == CardBattlePhase::Won ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( _battle.getPhase() == CardBattlePhase::Won ? CardBattleGameModeComponentInternal::kEventWon : CardBattleGameModeComponentInternal::kEventLost );
-        SW_LOG_INFO_ID( "CardBattle.Finished", "[CardBattle] %# on turn %# with %# HP left", _battle.getPhase() == CardBattlePhase::Won ? "victory" : "defeat", _battle.getTurn(), _battle.getPlayerHP() );
+        endMatch( hashed_string( _battle.getPhase() == MatchResult::Win ? kWinResult : kLoseResult ) );
+        getSoundQueue().queueEvent( _battle.getPhase() == MatchResult::Win ? CardBattleGameModeComponentInternal::kEventWon : CardBattleGameModeComponentInternal::kEventLost );
+        SW_LOG_INFO_ID( "CardBattle.Finished", "[CardBattle] %# on turn %# with %# HP left", _battle.getPhase() == MatchResult::Win ? "victory" : "defeat", _battle.getTurn(), _battle.getPlayerHP() );
     }
 
     void CardBattleGameModeComponent::updateMatch( GameSeconds frameTime )
@@ -178,7 +178,7 @@ namespace sw
 
     void CardBattleGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _battle.getPhase() == CardBattlePhase::Won )
+        if ( _battle.getPhase() == MatchResult::Win )
             addMoneyResult( outListValue, _winReward );
     }
 

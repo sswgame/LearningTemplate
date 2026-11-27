@@ -4,7 +4,7 @@
   비대칭 공포 미니게임 한 판 — 수리 → 전원 → 탈출구 열기 → 탈출 → 결과 `win`. 생존자 0 은 플레이어와 같은 입력(Move · AsymmetricHorror.Use)으로만 움직이고, 생존자 1 은 봇이다.
   씬: 생존자 0 (-16,0) 곁에 발전기 (-16,1.5), 봇 (-16,-10) 곁에 발전기 (-16,-11.5). 둘이 고치면 전원이 든다. 탈출구 (-22,0) 은 서쪽으로 1.25 초(5 m). 살인마는 15 초 뒤에 (20,0) 에서 풀려난다.
   스킬 체크는 플레이어가 응답하지 않는다(놓치면 진행이 조금 깎인다 — 그래도 12 초 안에 끝난다).
-  감시 값: AsymmetricHorror.Result(0 진행, 1 이김, 2 비김, 3 짐) · .Generators · .GatesPowered · .OpenGates · .Escaped · .Sacrificed · .PlayerX · .PlayerActivity.
+  감시 값: AsymmetricHorror.Result(MatchResult 이름: Ongoing · Win · Lose · Draw) · .Generators · .GatesPowered · .OpenGates · .Escaped · .Sacrificed · .PlayerX · .PlayerActivity.
   실행: App -scenario=game/playground/automation/asymmetrichorror_slice.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.asymmetrichorror_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

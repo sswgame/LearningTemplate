@@ -123,10 +123,10 @@ namespace sw
         switch ( _method )
         {
             case VFXCollisionMethod::PhysicsRaycast:
-                return VFXSimulationTargetSet::makeOnly( VFXSimulationTarget::CPU );
+                return VFXSimulationTargetSet::makeOnly( ProcessorKind::CPU );
             case VFXCollisionMethod::SceneDepth:
             case VFXCollisionMethod::RainOcclusion:
-                return VFXSimulationTargetSet::makeOnly( VFXSimulationTarget::GPU );
+                return VFXSimulationTargetSet::makeOnly( ProcessorKind::GPU );
         }
         return VFXSimulationTargetSet{}; // 읽기가 모르는 값을 거절한다 — 여기 오면 빈 집합이라 검증이 막는다
     }
@@ -141,7 +141,7 @@ namespace sw
         return supported;
     }
 
-    const utf8* VFXEmitterDef::findModuleExcluding( VFXSimulationTarget target ) const
+    const utf8* VFXEmitterDef::findModuleExcluding( ProcessorKind target ) const
     {
         for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kArrModuleRow )
         {
@@ -195,7 +195,7 @@ namespace sw
             Check::expect( _renderMode == VFXRenderMode::Billboard, context, _name, "_sortMode is only for the Billboard render mode (a ribbon's shape is its birth order)" );
             // GPU 정렬은 정렬 모드와 상관없이 워크그룹 하나의 바이토닉 정렬(vfx_particle_sort.hlsl)이다 — 나이 순서도 같은 한도가 걸린다(RN-15 결정 5 를 나이 순서까지 넓혔다).
             // 넘으면 정렬을 건너뛰지 않고 로드를 멈춘다(CPU 정렬은 한도가 없다).
-            const bool bGPUSorted = computeSupportedTargets().has( VFXSimulationTarget::GPU );
+            const bool bGPUSorted = computeSupportedTargets().has( ProcessorKind::GPU );
             if ( bGPUSorted )
                 Check::expect( _maxParticles <= kMaxGPUSortedParticles, context, _name, "_sortMode on a GPU emitter sorts at most 512 particles - lower _maxParticles or use a CPU-only module" );
         }
@@ -244,7 +244,7 @@ namespace sw
         // 시뮬레이션 대상은 모듈 대상의 교집합이다. 비면 어느 곳에서도 돌 수 없다 — 한쪽 모듈을 조용히 끄지 않고 로드를 멈춘다.
         if ( computeSupportedTargets().isEmpty() )
         {
-            context.addError( "VFX.NoSimulationTargetForEmitter", "emitter '%#' uses %# (no CPU simulation) and %# (no GPU simulation) - no simulation target runs both", _name, findModuleExcluding( VFXSimulationTarget::CPU ), findModuleExcluding( VFXSimulationTarget::GPU ) );
+            context.addError( "VFX.NoSimulationTargetForEmitter", "emitter '%#' uses %# (no CPU simulation) and %# (no GPU simulation) - no simulation target runs both", _name, findModuleExcluding( ProcessorKind::CPU ), findModuleExcluding( ProcessorKind::GPU ) );
         }
     }
 } // namespace sw
@@ -289,10 +289,10 @@ namespace sw
         {
             // 시뮬레이션 대상은 데이터가 정한다 — 한 곳에서만 도는 방출기는 그 까닭(모듈 칸)을 남긴다(둘 다 되면 `VFXComponent` 가 고른다).
             const VFXSimulationTargetSet supported = emitter.computeSupportedTargets();
-            if ( supported.has( VFXSimulationTarget::GPU ) == false )
-                SW_LOG_INFO_ID( "VFXEffectDef.VFXEmitterUsesSimulates", "VFX '%#': emitter '%#' uses %# - it simulates on the CPU in every build", sourceLabel, emitter._name, emitter.findModuleExcluding( VFXSimulationTarget::GPU ) );
-            if ( supported.has( VFXSimulationTarget::CPU ) == false )
-                SW_LOG_INFO_ID( "VFXEffectDef.VFXEmitterUsesSimulates2", "VFX '%#': emitter '%#' uses %# - it simulates on the GPU in every build", sourceLabel, emitter._name, emitter.findModuleExcluding( VFXSimulationTarget::CPU ) );
+            if ( supported.has( ProcessorKind::GPU ) == false )
+                SW_LOG_INFO_ID( "VFXEffectDef.VFXEmitterUsesSimulates", "VFX '%#': emitter '%#' uses %# - it simulates on the CPU in every build", sourceLabel, emitter._name, emitter.findModuleExcluding( ProcessorKind::GPU ) );
+            if ( supported.has( ProcessorKind::CPU ) == false )
+                SW_LOG_INFO_ID( "VFXEffectDef.VFXEmitterUsesSimulates2", "VFX '%#': emitter '%#' uses %# - it simulates on the GPU in every build", sourceLabel, emitter._name, emitter.findModuleExcluding( ProcessorKind::CPU ) );
             // 풀이 찰 수 있는 데이터는 읽을 때 알린다 — 일정만으로 정해지는 상한(생성률 × 가장 긴 수명 + 버스트 전부)이다. CPU 는 차는 순간에도 경고하고,
             // GPU 는 버린 수를 간접 인자 버퍼에 센다(SW_VFX_ARGS_WORD_DROPPED — 읽어 오는 길은 아직 없다).
             float32 worstAlive = emitter._spawnRate * emitter._lifetimeMax;

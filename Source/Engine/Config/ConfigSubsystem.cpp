@@ -146,11 +146,11 @@ namespace sw
 
     expected<string> ConfigSubsystem::readProjectText( const utf8* pPath, const utf8* pSection )
     {
-        string                 text;
-        const OptionalFileRead read = FileUtil::readOptionalTextFile( ProcessRoots::get()._project.join( pPath ), text );
-        if ( read == OptionalFileRead::Missing )
+        string           text;
+        const ReadResult read = FileUtil::readOptionalTextFile( ProcessRoots::get()._project.join( pPath ), text );
+        if ( read == ReadResult::Missing )
             return unexpected( Error{ ErrorKind::NotFound, "the config file is missing", pPath } );
-        if ( read != OptionalFileRead::Read )
+        if ( read != ReadResult::Read )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read", pPath } );
         if ( pSection == nullptr )
             return text;
@@ -256,46 +256,46 @@ namespace sw
         return ReloadResult::NotTracked;
     }
 
-    OptionalFileRead ConfigSubsystem::readLayeredFile( const AbsolutePath& resolvedPath, const AbsolutePath& resolvedOverridePath, const AbsolutePath& resolvedQualityPath,
-                                                       const string& qualityTier, string& outJSON, string& outLabel )
+    ReadResult ConfigSubsystem::readLayeredFile( const AbsolutePath& resolvedPath, const AbsolutePath& resolvedOverridePath, const AbsolutePath& resolvedQualityPath,
+                                                 const string& qualityTier, string& outJSON, string& outLabel )
     {
-        outLabel                    = resolvedPath.str();
-        const OptionalFileRead read = FileUtil::readOptionalTextFile( resolvedPath, outJSON );
-        if ( read != OptionalFileRead::Read )
+        outLabel              = resolvedPath.str();
+        const ReadResult read = FileUtil::readOptionalTextFile( resolvedPath, outJSON );
+        if ( read != ReadResult::Read )
             return read;
         if ( resolvedOverridePath.empty() == false )
         {
-            string                 overrideJSON;
-            const OptionalFileRead overrideRead = FileUtil::readOptionalTextFile( resolvedOverridePath, overrideJSON );
-            if ( overrideRead == OptionalFileRead::Failed )
-                return OptionalFileRead::Failed;          // 이유는 읽기가 오류로 남겼다
-            if ( overrideRead == OptionalFileRead::Read ) // 덮어쓰기 층은 선택이다 — 없으면 바탕만
+            string           overrideJSON;
+            const ReadResult overrideRead = FileUtil::readOptionalTextFile( resolvedOverridePath, overrideJSON );
+            if ( overrideRead == ReadResult::Invalid )
+                return ReadResult::Invalid;         // 이유는 읽기가 오류로 남겼다
+            if ( overrideRead == ReadResult::Read ) // 덮어쓰기 층은 선택이다 — 없으면 바탕만
             {
                 const string base = std::move( outJSON );
                 if ( applyOverride( base, overrideJSON.c_str(), resolvedOverridePath.c_str(), outJSON ) == false )
-                    return OptionalFileRead::Failed;
+                    return ReadResult::Invalid;
                 // 합친 글의 모르는 키 · 범위 밖 값은 어느 층에서 왔는지 모른다 — 출처에 층을 모두 적는다.
                 outLabel += " + ";
                 outLabel += resolvedOverridePath.str();
             }
         }
         if ( qualityTier.empty() )
-            return OptionalFileRead::Read;
+            return ReadResult::Read;
         // 단계를 골랐으면 표는 필수다 — 없는 표를 "단계 없음" 으로 읽으면 고른 단계가 조용히 무시된다.
-        string                 tiersJSON;
-        const OptionalFileRead tiersRead = FileUtil::readOptionalTextFile( resolvedQualityPath, tiersJSON );
-        if ( tiersRead == OptionalFileRead::Missing )
+        string           tiersJSON;
+        const ReadResult tiersRead = FileUtil::readOptionalTextFile( resolvedQualityPath, tiersJSON );
+        if ( tiersRead == ReadResult::Missing )
             SW_LOG_ERROR_ID( "Config.RenderQualityMissing", "Render quality tier '%#' was chosen but the tier table %# is missing", qualityTier.c_str(), resolvedQualityPath.c_str() );
-        if ( tiersRead != OptionalFileRead::Read )
-            return OptionalFileRead::Failed;
+        if ( tiersRead != ReadResult::Read )
+            return ReadResult::Invalid;
         StringBuilder<constant::buffer::kMax512> qualityLabel;
         qualityLabel.appendFormat( "%#[%#]", resolvedQualityPath.str(), qualityTier );
         const string base = std::move( outJSON );
         if ( applyQualityTier( base, tiersJSON, qualityTier, qualityLabel.c_str(), outJSON ) == false )
-            return OptionalFileRead::Failed;
+            return ReadResult::Invalid;
         outLabel += " + ";
         outLabel += qualityLabel.view();
-        return OptionalFileRead::Read;
+        return ReadResult::Read;
     }
 
     bool ConfigSubsystem::applyOverride( const string& baseJSON, const utf8* pOverrideJSON, const utf8* pOverrideLabel, string& outJSON )

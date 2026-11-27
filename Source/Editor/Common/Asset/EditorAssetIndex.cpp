@@ -151,7 +151,7 @@ namespace sw::editor
             static string makeKey( string_view displayPath ) { return PathText::normalizePath( displayPath ).str(); }
 
             /** @brief 원본 @p absPath 곁의 `.meta` 를 읽습니다. 없거나 읽지 못하면 false 입니다(정체성 없음 — 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다). */
-            static bool readMetaText( const AbsolutePath& absPath, string& outText ) { return FileUtil::readOptionalTextFile( AssetMeta::makePath( absPath ), outText ) == OptionalFileRead::Read; }
+            static bool readMetaText( const AbsolutePath& absPath, string& outText ) { return FileUtil::readOptionalTextFile( AssetMeta::makePath( absPath ), outText ) == ReadResult::Read; }
 
             static bool lessByReferrerLine( const EditorAssetReference& left, const EditorAssetReference& right )
             {
@@ -202,7 +202,7 @@ namespace sw::editor
                     string             text;
                     // 목록을 모은 뒤 지워진 파일(에디터가 옮기는 중)은 읽지 않는다 — readTextFile 은 없는 파일을 오류로 남긴다.
                     const bool bText = outRead._bTextAsset == SW_TRUE;
-                    const bool bRead = bText ? FileUtil::readOptionalTextFile( absPath, text ) == OptionalFileRead::Read : readMetaText( absPath, text );
+                    const bool bRead = bText ? FileUtil::readOptionalTextFile( absPath, text ) == ReadResult::Read : readMetaText( absPath, text );
                     if ( bRead )
                         outRead._content = EditorAssetIndex::makeContent( bText ? &text : nullptr, bText ? nullptr : &text );
                     outRead._bRead = bRead || bText == false ? SW_TRUE : SW_FALSE; // 원본은 `.meta` 가 없어도 정체성이 없는 파일로 안다
@@ -407,7 +407,7 @@ namespace sw::editor
         string text;
         if ( isTextAsset( EditorAssetIndexInternal::makeKey( displayPath ) ) )
         {
-            const bool bRead = FileUtil::readOptionalTextFile( absPath, text ) == OptionalFileRead::Read;
+            const bool bRead = FileUtil::readOptionalTextFile( absPath, text ) == ReadResult::Read;
             change._content  = makeContent( bRead ? &text : nullptr, nullptr ); // 읽지 못한 글은 참조가 없는 것과 같다
         }
         else

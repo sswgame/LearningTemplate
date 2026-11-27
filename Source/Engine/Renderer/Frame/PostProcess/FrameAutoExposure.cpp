@@ -185,11 +185,11 @@ namespace sw
             return;
         if ( view._exposureReadbackTicket.isValid() )
         {
-            const RHITransferStatus status = pFactory->pollTransfer( view._exposureReadbackTicket );
-            if ( status == RHITransferStatus::Pending )
+            const AsyncLoadState status = pFactory->pollTransfer( view._exposureReadbackTicket );
+            if ( status == AsyncLoadState::Pending )
                 return;
             vector<uint8> listByte;
-            const bool    bTaken = status == RHITransferStatus::Complete && pFactory->takeTextureReadback( view._exposureReadbackTicket, listByte );
+            const bool    bTaken = status == AsyncLoadState::Ready && pFactory->takeTextureReadback( view._exposureReadbackTicket, listByte );
             if ( bTaken == false )
                 pFactory->discardTextureReadback( view._exposureReadbackTicket );
             float32 arrEv[2]{};

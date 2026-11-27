@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
@@ -90,7 +91,7 @@ namespace sw
         [[nodiscard]] optional<T> read() const
         {
             T value{};
-            return parseSelf( value ) == JSONValueRead::Read ? optional<T>{ value } : nullopt;
+            return parseSelf( value ) == ReadResult::Read ? optional<T>{ value } : nullopt;
         }
 
         /** @brief 객체 멤버 수 또는 배열 원소 수를 반환합니다. */
@@ -137,20 +138,20 @@ namespace sw
         template <typename T>
         [[nodiscard]] optional<T> readRequired( string_view key ) const
         {
-            T                   value{};
-            const JSONValueRead read = parseMember( key, value );
-            if ( read == JSONValueRead::Absent )
+            T                value{};
+            const ReadResult read = parseMember( key, value );
+            if ( read == ReadResult::Missing )
                 reportMissing( key );
-            return read == JSONValueRead::Read ? optional<T>{ value } : nullopt;
+            return read == ReadResult::Read ? optional<T>{ value } : nullopt;
         }
         /** @brief 없어도 되는 객체 멤버 @p key 를 읽습니다. 없으면(또는 null) @p outValue 를 비우고 true, 타입이 다르면 오류와 false 입니다. */
         template <typename T>
         [[nodiscard]] bool readOptional( string_view key, optional<T>& outValue ) const
         {
-            T                   value{};
-            const JSONValueRead read = parseMember( key, value );
-            outValue                 = read == JSONValueRead::Read ? optional<T>{ value } : nullopt;
-            return read != JSONValueRead::Invalid;
+            T                value{};
+            const ReadResult read = parseMember( key, value );
+            outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
+            return read != ReadResult::Invalid;
         }
         /**
          * @brief 없어도 되는 객체 멤버 @p key 를 읽어 @p inoutValue 에 넣습니다. 없으면(또는 null) 그대로 두고 true, 타입이 다르면 오류와 false 입니다.
@@ -159,11 +160,11 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool readOptionalInto( string_view key, T& inoutValue ) const
         {
-            T                   value{};
-            const JSONValueRead read = parseMember( key, value );
-            if ( read == JSONValueRead::Read )
+            T                value{};
+            const ReadResult read = parseMember( key, value );
+            if ( read == ReadResult::Read )
                 inoutValue = value;
-            return read != JSONValueRead::Invalid;
+            return read != ReadResult::Invalid;
         }
 
         /**
@@ -208,34 +209,26 @@ namespace sw
         JSONValue pushBack() const;
 
     private:
-        /** @brief 멤버 하나를 읽은 결과입니다. 타입이 다르면 읽는 함수가 키와 함께 오류로 남깁니다. */
-        enum class JSONValueRead : uint8
-        {
-            Read,
-            Absent,
-            Invalid,
-        };
-
         friend class JSONDocument;
-        JSONValueRead parseMember( string_view key, int32& outValue ) const;
-        JSONValueRead parseMember( string_view key, uint32& outValue ) const;
-        JSONValueRead parseMember( string_view key, int64& outValue ) const;
-        JSONValueRead parseMember( string_view key, uint64& outValue ) const;
-        JSONValueRead parseMember( string_view key, float32& outValue ) const;
-        JSONValueRead parseMember( string_view key, float64& outValue ) const;
-        JSONValueRead parseMember( string_view key, bool& outValue ) const;
-        JSONValueRead parseMember( string_view key, string& outValue ) const;
-        JSONValueRead parseSelf( int32& outValue ) const;
-        JSONValueRead parseSelf( uint32& outValue ) const;
-        JSONValueRead parseSelf( int64& outValue ) const;
-        JSONValueRead parseSelf( uint64& outValue ) const;
-        JSONValueRead parseSelf( float32& outValue ) const;
-        JSONValueRead parseSelf( float64& outValue ) const;
-        JSONValueRead parseSelf( bool& outValue ) const;
-        JSONValueRead parseSelf( string& outValue ) const;
+        ReadResult parseMember( string_view key, int32& outValue ) const;
+        ReadResult parseMember( string_view key, uint32& outValue ) const;
+        ReadResult parseMember( string_view key, int64& outValue ) const;
+        ReadResult parseMember( string_view key, uint64& outValue ) const;
+        ReadResult parseMember( string_view key, float32& outValue ) const;
+        ReadResult parseMember( string_view key, float64& outValue ) const;
+        ReadResult parseMember( string_view key, bool& outValue ) const;
+        ReadResult parseMember( string_view key, string& outValue ) const;
+        ReadResult parseSelf( int32& outValue ) const;
+        ReadResult parseSelf( uint32& outValue ) const;
+        ReadResult parseSelf( int64& outValue ) const;
+        ReadResult parseSelf( uint64& outValue ) const;
+        ReadResult parseSelf( float32& outValue ) const;
+        ReadResult parseSelf( float64& outValue ) const;
+        ReadResult parseSelf( bool& outValue ) const;
+        ReadResult parseSelf( string& outValue ) const;
         /** @brief 이 노드를 @p outValue 형식으로 읽습니다(`parseMember` · `parseSelf` 의 몸통). @p key 는 오류 글에만 씁니다(자기 자신이면 빈 글). */
         template <typename T>
-        JSONValueRead readNode( string_view key, T& outValue ) const;
+        ReadResult readNode( string_view key, T& outValue ) const;
         /** @brief 필수 멤버가 없다고 오류로 남깁니다. */
         void reportMissing( string_view key ) const;
         /** @brief 내부 JSON 노드 포인터로 핸들을 만듭니다. */

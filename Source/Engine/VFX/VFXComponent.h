@@ -60,9 +60,9 @@ namespace sw
      * @class VFXComponent
      * @brief 효과의 방출기마다 시뮬레이션 하나를 돌립니다. CPU 방출기(`VFXCPUSimulation`)는 틱마다 살아 있는 입자(`GPUParticle`)를 새 배열로 내고,
      *        GPU 방출기(`VFXGPUEmitter`)는 누적 단계 수의 요청(`VFXGPUEmitterRequest`)을 내며 입자는 렌더 스레드의 컴퓨트가 만든다.
-     * @details 방출기마다 시뮬레이션 대상(`VFXSimulationTarget`)을 효과를 읽을 때 정한다(언리얼 Niagara 의 방출기별 Sim Target). 대상은 모듈이 허락한
+     * @details 방출기마다 시뮬레이션 대상(`ProcessorKind`)을 효과를 읽을 때 정한다(언리얼 Niagara 의 방출기별 Sim Target). 대상은 모듈이 허락한
      *          곳(`VFXEmitterDef::computeSupportedTargets` — 물리 충돌은 CPU, 깊이 충돌은 GPU)이고, 둘 다 되면 GPU 다.
-     *          GPU 메시 방출기는 인스턴스 배치를 `MeshInstanceWriter::GPU` 로 만들고 항목을 쓰지 않는다 — 컴퓨트가 인스턴스 칸에 쓴다(불투명 머티리얼만).
+     *          GPU 메시 방출기는 인스턴스 배치를 `ProcessorKind::GPU` 로 만들고 항목을 쓰지 않는다 — 컴퓨트가 인스턴스 칸에 쓴다(불투명 머티리얼만).
      *          렌더러는 씬의 컴포넌트 목록(`ComponentRegistry`)에서 이 컴포넌트를 찾아 빌보드 · 띠 방출기마다 투명 그리기 하나를 만든다(`GPUSceneBuilder::populateParticleBatches`).
      *          낸 배열은 고쳐 쓰지 않는다 — 렌더 스레드가 몇 프레임 뒤까지 읽으므로 다음 틱은 새 배열을 만든다.
      *
@@ -142,7 +142,7 @@ namespace sw
         /** @brief 방출기 @p emitterIndex 의 텍스처 경로입니다. 효과를 읽을 때 한 번 intern 한다(수집이 방출기마다 프레임마다 묻는다). */
         const hashed_string& getEmitterTexturePath( uint32 emitterIndex ) const { return _listEmitterTexturePath[emitterIndex]; }
         /** @brief 방출기 @p emitterIndex 를 시뮬레이션하는 곳입니다(효과를 읽을 때 정했다). 번호는 `getEmitterCount` 보다 작아야 합니다. */
-        VFXSimulationTarget getEmitterSimulationTarget( uint32 emitterIndex ) const;
+        ProcessorKind getEmitterSimulationTarget( uint32 emitterIndex ) const;
         /**
          * @brief CPU 방출기 @p emitterIndex 가 마지막 틱에 낸 입자입니다. 입자가 없거나 GPU 방출기면 nullptr 입니다. 번호는 `getEmitterCount` 보다 작아야 합니다.
          */
@@ -167,7 +167,7 @@ namespace sw
         void appendGPULights( vector<GPULight>& outList ) const;
 
     private:
-        /** @brief 방출기 하나의 시뮬레이션입니다. 대상(`VFXSimulationTarget`)마다 하나뿐이다 — 둘을 함께 들 수 없다. */
+        /** @brief 방출기 하나의 시뮬레이션입니다. 대상(`ProcessorKind`)마다 하나뿐이다 — 둘을 함께 들 수 없다. */
         using EmitterSimulation = std::variant<VFXCPUSimulation, VFXGPUEmitter>;
 
         /** @brief 덮은 값(`_listUserParameter`)과 효과의 기본값으로 방출기마다 사용자 값을 풀어 시뮬레이션에 넘깁니다. 효과에 없는 덮기는 오류를 남기고 무시합니다. */

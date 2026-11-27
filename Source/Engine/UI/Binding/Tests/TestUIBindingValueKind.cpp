@@ -1,4 +1,4 @@
-// UIBindingValueKind — UI 바인딩의 값 종류는 내장 타입 표의 갈래에서 나온다. 성분이 하나인 압축 타입은 숫자 바인딩이고 여럿이면 그 밖이다(nogpu).
+// ReflectBuiltinClass — UI 바인딩의 값 종류는 내장 타입 표의 갈래에서 나온다. 성분이 하나인 압축 타입은 숫자 바인딩이고 여럿이면 그 밖이다(nogpu).
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
@@ -30,12 +30,12 @@ SW_TEST_CASE( UIBindingValueKindTest, SameValueMatchesTextComparison )
  */
 SW_TEST_CASE( UIBindingValueKindTest, KindFollowsTheBuiltinClass )
 {
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kunorm8 ) == UIBindingValueKind::Number );
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::khalf ) == UIBindingValueKind::Number );
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::khalf2 ) == UIBindingValueKind::Other );
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kfloat32 ) == UIBindingValueKind::Number );
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kbool ) == UIBindingValueKind::Bool );
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kstring ) == UIBindingValueKind::Text );
+    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kunorm8 ) == ReflectBuiltinClass::Number );
+    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::khalf ) == ReflectBuiltinClass::Number );
+    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::khalf2 ) == ReflectBuiltinClass::Other );
+    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kfloat32 ) == ReflectBuiltinClass::Number );
+    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kbool ) == ReflectBuiltinClass::Bool );
+    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kstring ) == ReflectBuiltinClass::Text );
 }
 
 /**
@@ -48,13 +48,13 @@ SW_TEST_CASE( UIBindingValueKindTest, EveryRowKindComesFromItsOwnClass )
     {
         const ReflectBuiltinIndex builtinIndex = static_cast<ReflectBuiltinIndex>( index );
         const hashed_string&      typeName     = reflect::getBuiltinTypeName( builtinIndex );
-        const UIBindingValueKind  kind         = UIBindingValue::classifyType( builtinIndex );
+        const ReflectBuiltinClass kind         = UIBindingValue::classifyType( builtinIndex );
         const ReflectBuiltinClass builtinClass = reflect::getBuiltinClass( builtinIndex );
-        const bool                bSameKind    = ( builtinClass == ReflectBuiltinClass::Number ) == ( kind == UIBindingValueKind::Number ) &&
-                               ( builtinClass == ReflectBuiltinClass::Bool ) == ( kind == UIBindingValueKind::Bool ) &&
-                               ( builtinClass == ReflectBuiltinClass::Text ) == ( kind == UIBindingValueKind::Text );
+        const bool                bSameKind    = ( builtinClass == ReflectBuiltinClass::Number ) == ( kind == ReflectBuiltinClass::Number ) &&
+                               ( builtinClass == ReflectBuiltinClass::Bool ) == ( kind == ReflectBuiltinClass::Bool ) &&
+                               ( builtinClass == ReflectBuiltinClass::Text ) == ( kind == ReflectBuiltinClass::Text );
         SW_EXPECT_TRUE_MSG( bSameKind, typeName.c_str() );
         if ( ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Number )
-            SW_EXPECT_TRUE_MSG( kind == UIBindingValueKind::Number, typeName.c_str() );
+            SW_EXPECT_TRUE_MSG( kind == ReflectBuiltinClass::Number, typeName.c_str() );
     }
 }

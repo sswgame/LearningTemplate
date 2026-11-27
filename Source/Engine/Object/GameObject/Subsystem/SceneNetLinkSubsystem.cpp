@@ -39,7 +39,7 @@ namespace sw
             return false;
         }
         _value = value;
-        if ( value._role == NetLinkRole::Server )
+        if ( value._role == NetPeerRole::Server )
             value._pRouter->openWorld( *value._pPeers, sceneID );
         else
         {
@@ -85,7 +85,7 @@ namespace sw
             return 0.0f;
         const NetClock&    clock = _value._pRouter->getWorldClock();
         NetConnectionStats stats;
-        const bool         bClient = _value._role == NetLinkRole::Client && _value._pPeers->getConnectionStats( 0, stats );
+        const bool         bClient = _value._role == NetPeerRole::Client && _value._pPeers->getConnectionStats( 0, stats );
         const float64      elapsed = ( clock.getReceivedTick() - static_cast<float64>( serverTick ) ) * static_cast<float64>( NetClock::kTickSeconds );
         return MathUtil::max( 0.0f, static_cast<float32>( elapsed ) + ( bClient ? stats._rtt * 0.5f : 0.0f ) );
     }

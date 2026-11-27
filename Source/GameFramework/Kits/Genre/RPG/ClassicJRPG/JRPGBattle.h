@@ -19,6 +19,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 #include "GameFramework/Runtime/Gameplay/Match/TurnOrder.h"
 #include "GameFramework/Runtime/World/Encounter/StepEncounterCounter.h"
 
@@ -198,16 +199,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 전투의 끝입니다. */
-    ENUM()
-    enum class JRPGBattleResult : uint8
-    {
-        Ongoing = 0,
-        Victory,
-        Defeat,
-        Fled
-    };
-
     /** @brief `JRPGBattleEvent` 의 종류입니다(`JRPGBattleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class JRPGBattleEventKind : uint8
@@ -299,7 +290,7 @@ namespace sw
         /** @brief 지금 도망칠 확률을 반환합니다(0.05..0.95이며, 보스가 있으면 0입니다). */
         float32 computeFleeChance() const;
 
-        JRPGBattleResult              getResult() const { return _result; }
+        MatchResult                   getResult() const { return _result; }
         const vector<JRPGEnemyState>& getEnemies() const { return _listEnemy; }
         /** @brief 멤버 인덱스마다의 이번 라운드 명령입니다. */
         const vector<JRPGCommand>& getCommands() const { return _listCommand; }
@@ -358,6 +349,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _fleeAttempts;
         PROPERTY( RuntimeState )
-        JRPGBattleResult _result;
+        MatchResult _result;
     };
 } // namespace sw

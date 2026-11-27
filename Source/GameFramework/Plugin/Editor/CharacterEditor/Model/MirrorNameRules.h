@@ -12,19 +12,8 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Foundation/CoordinateAxis.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-
-namespace sw::editor
-{
-    /** @brief 대칭 평면의 법선 축입니다. 캐릭터는 보통 X 축(왼쪽 · 오른쪽)입니다. 파일에는 이름(`X` · `Y` · `Z`)으로 적는다. */
-    ENUM()
-    enum class MirrorAxis : uint8
-    {
-        X = 0,
-        Y,
-        Z,
-    };
-} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -79,10 +68,10 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    // 주인이 열거형(`MirrorAxis`)이라 멤버를 둘 수 없어 그 옆 자유 함수로 둔다(CppStyle Helpers 1).
+    // 주인이 열거형(`CoordinateAxis`)이라 멤버를 둘 수 없어 그 옆 자유 함수로 둔다(CppStyle Helpers 1).
 
     /** @brief 위치를 평면 @p axis 법선 성분만 부호를 뒤집어 반환합니다. */
-    [[nodiscard]] float3 mirrorTranslation( const float3& translation, MirrorAxis axis );
+    [[nodiscard]] float3 mirrorTranslation( const float3& translation, CoordinateAxis axis );
     /** @brief 회전을 평면 기준으로 뒤집습니다. 반사는 회전축을 의사벡터로 바꾸므로, 법선 축 성분만 두고 나머지 허수부 성분의 부호를 뒤집습니다. */
-    [[nodiscard]] quaternion mirrorRotation( const quaternion& rotation, MirrorAxis axis );
+    [[nodiscard]] quaternion mirrorRotation( const quaternion& rotation, CoordinateAxis axis );
 } // namespace sw::editor

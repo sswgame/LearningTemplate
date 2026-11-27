@@ -5,6 +5,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Path/DiskPath.h"
@@ -173,14 +174,6 @@ namespace sw
             uint32 getStoredSize() const { return _listBlock.empty() ? 0 : _listBlock.back()._compressedEnd - _storedBegin; }
         };
 
-        /** @brief `makeReadPlan` 의 결과입니다(잠금 안에서는 로그를 쓰지 않는다 — 범위 밖은 부른 쪽이 알린다). */
-        enum class ReadPlanResult : uint8
-        {
-            Ready,
-            Missing,      ///< 항목이 없거나 닫혔다
-            OutsideEntry, ///< 범위가 항목 밖이다
-        };
-
         /** @brief `makeReadPlan` 의 크기로 주면 @p offset 부터 항목 끝까지입니다. */
         static constexpr uint64 kToEntryEnd = ~uint64{ 0 };
 
@@ -188,8 +181,11 @@ namespace sw
         optional<EntryIndex> findEntryIndex( uint64 pathHash ) const SW_REQUIRES_LOCK( _fileMutex );
         /** @brief 항목 @p entryIndex 의 경로(스트링 풀 안)입니다. 열 때 풀 안의 종결자를 확인했다. */
         string_view getEntryPath( EntryIndex entryIndex ) const SW_REQUIRES_LOCK( _fileMutex );
-        /** @brief @p pathHash 항목의 원본 [@p offset, @p offset + @p size) 읽기 계획과 파일 핸들 사본을 잠금 안에서 찍습니다. */
-        ReadPlanResult makeReadPlan( uint64 pathHash, uint64 offset, uint64 size, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const;
+        /**
+         * @brief @p pathHash 항목의 원본 [@p offset, @p offset + @p size) 읽기 계획과 파일 핸들 사본을 잠금 안에서 찍습니다.
+         * @return 항목이 없거나 닫혔으면 `Missing`, 범위가 항목 밖이면 `Invalid` 입니다. 잠금 안이라 로그는 부른 쪽이 남긴다.
+         */
+        ReadResult makeReadPlan( uint64 pathHash, uint64 offset, uint64 size, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const;
         /** @brief 계획대로 동기로 읽어 풉니다(`readFile` · `readRange` 의 본문). */
         [[nodiscard]] bool readPlanned( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const;
         /** @brief 계획대로 비동기 읽기를 겁니다(`readFileAsync` · `readRangeAsync` 의 본문). */

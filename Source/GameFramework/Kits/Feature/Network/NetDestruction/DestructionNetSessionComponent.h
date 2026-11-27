@@ -44,12 +44,6 @@ namespace sw
     class INetPeers;
     class NetMessageRouter;
 
-    /** @brief 세션의 이쪽 역할입니다. */
-    enum class DestructionNetSide : uint8
-    {
-        Server = 0,
-        Client
-    };
 } // namespace sw
 
 namespace sw
@@ -69,7 +63,7 @@ namespace sw
      * @class DestructionNetSession
      * @brief 한 씬의 파괴 복제(서버 또는 클라이언트 한쪽)와 해시 기록입니다. 자세한 계약은 파일 머리말을 보세요.
      * @code
-     *     session.initialize( host, router, manager, DestructionNetSide::Server, settings );
+     *     session.initialize( host, router, manager, NetPeerRole::Server, settings );
      *     session.update(); // 서버는 월드 틱 뒤, 클라이언트는 받은 메시지를 나눈 뒤
      *     session.shutdown();
      * @endcode
@@ -88,7 +82,7 @@ namespace sw
          * @details 이미 시작했으면 먼저 `shutdown` 한다. @p host 는 `shutdown` 까지 살아 있어야 한다. 처리기 등록은 구독이 소유한다 — @p router 가 먼저 사라지면
          *          등록이 무효가 되어 세션이 멈춘다(`isActive` 가 false). 라우터가 처리기를 받지 않아도(겹치는 영역, 오류가 남는다) 멈춘 채로 둔다.
          */
-        void initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, DestructionNetSide side, const DestructionReplicationConfig& settings );
+        void initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, NetPeerRole side, const DestructionReplicationConfig& settings );
         /** @brief 처리기를 떼고 클라이언트면 해시 대조 요약 한 줄을 남깁니다. 두 번 불러도 됩니다. */
         void shutdown();
         /**
@@ -99,9 +93,9 @@ namespace sw
 
         bool isActive() const { return _routerSubscription.isActive(); }
         /** @brief 서버가 마지막으로 보낸 서버 틱입니다. 클라이언트는 0 입니다. */
-        uint32             getServerTick() const { return _serverTick; }
-        DestructionNetSide getSide() const { return _side; }
-        uint32             getObjectCount() const { return static_cast<uint32>( _listEntry.size() ); }
+        uint32      getServerTick() const { return _serverTick; }
+        NetPeerRole getSide() const { return _side; }
+        uint32      getObjectCount() const { return static_cast<uint32>( _listEntry.size() ); }
         /** @brief 등록한 오브젝트의 번호입니다(등록 순서). */
         void                                 collectObjectIDs( vector<NetObjectID>& outListNetID ) const;
         const vector<DestructionHashRecord>& getHashRecords() const { return _listRecord; }
@@ -116,7 +110,7 @@ namespace sw
         DestructionReplicationClient& getClientReplication() { return _client; }
 
         /** @brief 해시 로그 한 줄의 JSON 본문을 만듭니다(`{"side":…,"id":…,"events":…,"hash":…,"name":…}`). 비교 스크립트가 읽습니다. */
-        static string formatHashLine( DestructionNetSide side, const DestructionHashRecord& record, string_view objectName );
+        static string formatHashLine( NetPeerRole side, const DestructionHashRecord& record, string_view objectName );
 
     private:
         /** @brief 사건 수가 바뀐 오브젝트를 기록하고 로그에 남깁니다. */
@@ -144,7 +138,7 @@ namespace sw
         const NetClock*                    _pWorldClock;        ///< 월드의 서버 시계(라우터가 든다)
         uint32                             _serverTick;
         uint32                             _seenSpawnedRevision; ///< 마지막으로 훑은 번호표의 생성 번호 판
-        DestructionNetSide                 _side;
+        NetPeerRole                        _side;
     };
 } // namespace sw
 

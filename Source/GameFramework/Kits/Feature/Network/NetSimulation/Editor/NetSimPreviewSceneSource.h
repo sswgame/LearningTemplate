@@ -28,7 +28,7 @@ namespace sw
         explicit NetSimPreviewSceneSource( SceneSubsystem& sceneManager );
         ~NetSimPreviewSceneSource() override;
 
-        Scene* acquireScene( NetSimRole role, int32 worldIndex ) override;
+        Scene* acquireScene( NetPeerRole role, int32 worldIndex ) override;
         void   releaseScene( Scene& scene ) override;
 
         /** @brief @p worldIndex 월드에 빌려 준 씬의 키입니다(`SceneSubsystem::getPreviewSceneKey`). 빌려 준 씬이 없으면 비어 있습니다. */

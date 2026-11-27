@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Encoding/FourCCUtil.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -53,16 +54,6 @@ namespace sw
          */
         static constexpr float32 kRotationNormTolerance = 1.0e-3f;
 
-        /** @brief 스냅샷 바이트를 읽은 결과입니다. 앞의 것부터 확인하며, 하나라도 실패면 상태를 바꾸지 않습니다. */
-        enum class SnapshotReadResult : uint8
-        {
-            Success = 0,
-            WrongMagic,      ///< 매직이 다르다.
-            StateTruncated,  ///< 구조 상태 바이트가 없거나 잘렸다.
-            PoseTruncated,   ///< 그룹 자세가 잘렸다.
-            PoseNotUnitQuat, ///< 그룹 회전이 단위 사원수가 아니다(`kRotationNormTolerance`).
-        };
-
         FractureNetworkSync();
 
         /** @brief 사건 수 @p eventCount 에 이르렀을 때의 상태 해시를 기록합니다. 처음 기록할 때 `kRecentHashCount` 슬롯을 잡습니다. */
@@ -77,8 +68,12 @@ namespace sw
 
         /** @brief 구조 상태 바이트(`DestructionState::writeSnapshot`)와 떨어진 그룹 자세를 스냅샷 바이트로 씁니다. 사라진 그룹은 번호와 사라짐 비트만 씁니다. */
         static void writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& listPose, vector<uint8>& outBytes );
-        /** @brief `writeSnapshot` 이 쓴 바이트를 읽습니다. 구조 상태 바이트는 해석하지 않고 그대로 돌려줍니다(그래프에 맞는지는 부르는 쪽이 봅니다). */
-        [[nodiscard]] static SnapshotReadResult readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose );
+        /**
+         * @brief `writeSnapshot` 이 쓴 바이트를 읽습니다. 구조 상태 바이트는 해석하지 않고 그대로 돌려줍니다(그래프에 맞는지는 부르는 쪽이 봅니다).
+         * @return 매직이 다르거나 · 구조 상태 바이트가 없거나 잘렸거나 · 그룹 자세가 잘렸거나 · 그룹 회전이 단위 사원수가 아니면(`kRotationNormTolerance`) `Invalid` 입니다.
+         *         어느 부분에서 졌는지는 @p outStateBytes 가 말한다: 비었으면 머리 · 상태 바이트, 남았으면 자세다(그때 @p outListPose 는 비운다).
+         */
+        [[nodiscard]] static ReadResult readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose );
 
     private:
         mutex                                       _driveMutex;

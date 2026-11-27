@@ -154,27 +154,27 @@ SW_TEST_CASE( WebSocketProtocolTest, DecoderRejectsMalformedFrames )
         WebSocketFrameDecoder decoder;
         const uint8           arrUnmasked[] = { 0x82, 0x01, 0x41 };
         decoder.append( arrUnmasked, 3 );
-        SW_EXPECT_TRUE( decoder.next( frame ) == WebSocketDecodeResult::Malformed );
+        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
     }
     {
         WebSocketFrameDecoder decoder;
         const uint8           arrFragmentedPing[] = { 0x09, 0x80, 0, 0, 0, 0 };
         decoder.append( arrFragmentedPing, 6 );
-        SW_EXPECT_TRUE( decoder.next( frame ) == WebSocketDecodeResult::Malformed );
+        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
     }
     {
         WebSocketFrameDecoder decoder{ 100 };
         const uint8           arrLong[] = { 0x82, 0xFE, 0x01, 0x00 }; // 256 바이트 — 상한 100
         decoder.append( arrLong, 4 );
-        SW_EXPECT_TRUE( decoder.next( frame ) == WebSocketDecodeResult::Malformed );
+        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
     }
     {
         WebSocketFrameDecoder decoder;
         const uint8           arrMasked[] = { 0x82, 0x82, 1, 2, 3, 4, static_cast<uint8>( 'h' ^ 1 ), static_cast<uint8>( 'i' ^ 2 ) };
         decoder.append( arrMasked, 5 );
-        SW_EXPECT_TRUE( decoder.next( frame ) == WebSocketDecodeResult::NeedMore );
+        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
         decoder.append( arrMasked + 5, 3 );
-        SW_REQUIRE_TRUE( decoder.next( frame ) == WebSocketDecodeResult::Frame );
+        SW_REQUIRE_TRUE( decoder.next( frame ) == FrameDecodeResult::Frame );
         SW_EXPECT_EQUAL( 2, frame._payloadSize );
         SW_EXPECT_TRUE( frame._pPayload[0] == 'h' && frame._pPayload[1] == 'i' );
     }

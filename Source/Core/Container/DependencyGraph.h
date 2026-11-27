@@ -15,6 +15,14 @@
 
 namespace sw
 {
+    /** @brief 깊이 우선 탐색의 세 색(안 봄 · 경로 위 · 끝남)입니다. 경로 위 노드로 돌아오는 간선이 순환이다. 이 그래프와 같은 탐색을 손으로 하는 곳(대화 그래프의 고리 찾기)도 쓴다. */
+    enum class DepthFirstMark : uint8
+    {
+        Unvisited,
+        OnPath,
+        Done,
+    };
+
     /** @brief 정렬 결과입니다. 성공하면 `_listOrder`, 실패하면 `_listCycle`(과 Kahn 이면 `_listUnsorted`)이 찹니다. */
     struct DependencyOrder
     {

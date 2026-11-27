@@ -155,7 +155,7 @@ namespace sw::editor
             return false; // 이유는 toDiskPath 가 남겼다
         string                              oldFileText;
         string                              oldBaseState;
-        const bool                          bHadFile   = FileUtil::readOptionalTextFile( *filePath, oldFileText ) == OptionalFileRead::Read;
+        const bool                          bHadFile   = FileUtil::readOptionalTextFile( *filePath, oldFileText ) == ReadResult::Read;
         const shared_ptr<const PrefabAsset> pOldPrefab = ( bHadFile && pPrefabCache != nullptr ) ? pPrefabCache->loadPrefab( prefabPath ) : nullptr;
         if ( pOldPrefab == nullptr || pOldPrefab->makeBaseState( oldBaseState ) == false )
             oldBaseState.clear();

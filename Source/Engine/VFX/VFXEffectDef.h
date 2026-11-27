@@ -20,6 +20,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
+#include "Engine/Foundation/ProcessorKind.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -45,19 +46,6 @@ namespace sw
         Billboard, ///< 카메라를 보는 사각형 하나(`particle.hlsl`)
         Ribbon,    ///< 태어난 순서로 이웃 입자를 잇는 띠: 꼬리 · 칼 궤적(`particle.hlsl` 의 띠 경로). 텍스처 u 는 길이(수명 비율), v 는 폭이다(언리얼 · 유니티 띠와 같다). 세로로 그린 줄 텍스처(Kenney `trace_*`)는 한 열만 읽혀 보이지 않는다
         Mesh,      ///< 입자마다 메시 하나(`_mesh` — 메시 인스턴스 배치로 메시 경로를 그대로 탄다)
-    };
-
-    /**
-     * @brief 방출기 하나를 시뮬레이션하는 곳입니다(언리얼 Niagara 방출기의 Sim Target).
-     * @details 데이터가 정한다 — 모듈마다 돌 수 있는 곳(`VFXSimulationTargetSet`)을 선언하고, 방출기의 대상은 그 교집합이다
-     *          (`VFXEmitterDef::computeSupportedTargets`). 둘 다 되는 방출기는 GPU 다(`VFXComponent`).
-     *          두 곳은 같은 형식(`GPUParticle`)을 낸다. 방출기 데이터의 칸이 아니다 — 고를 수 있는 것은 모듈이 정하므로 칸을 두면 틀린 조합만 하나 더 생긴다.
-     */
-    ENUM()
-    enum class VFXSimulationTarget : uint8
-    {
-        CPU, ///< `VFXCPUSimulation` — 게임 스레드가 입자 배열을 낸다
-        GPU, ///< vfx_simulate.hlsl — 렌더 스레드가 컴퓨트로 돌리고 간접 인자로 그린다(`VFXGPUSimulation`)
     };
 
     /** @brief 입자가 사는 공간입니다(유니티 Simulation Space · 언리얼 Niagara Local Space). */
@@ -93,26 +81,28 @@ namespace sw
 {
     /**
      * @struct VFXSimulationTargetSet
-     * @brief 시뮬레이션 대상의 집합입니다. 모듈마다 자기가 돌 수 있는 곳을 이 값으로 선언하고, 방출기는 교집합을 씁니다.
+     * @brief 방출기를 시뮬레이션하는 곳(`ProcessorKind`, 언리얼 Niagara 방출기의 Sim Target)의 집합입니다. 모듈마다 자기가 돌 수 있는 곳을 이 값으로 선언하고, 방출기는 교집합을 씁니다.
+     * @details 방출기 데이터의 칸이 아니다. 고를 수 있는 것은 모듈이 정하므로 칸을 두면 틀린 조합만 하나 더 생긴다. 둘 다 되는 방출기는 GPU 다(`VFXComponent`).
+     *          `CPU` 는 `VFXCPUSimulation`(게임 스레드가 입자 배열을 낸다), `GPU` 는 vfx_simulate.hlsl(렌더 스레드가 컴퓨트로 돌리고 간접 인자로 그린다, `VFXGPUSimulation`)이다. 두 곳은 같은 형식(`GPUParticle`)을 낸다.
      */
     struct VFXSimulationTargetSet
     {
         uint8 _bits{ 0 };
 
         /** @brief CPU 와 GPU 둘 다입니다. */
-        static constexpr VFXSimulationTargetSet makeAll() { return VFXSimulationTargetSet{ static_cast<uint8>( makeBit( VFXSimulationTarget::CPU ) | makeBit( VFXSimulationTarget::GPU ) ) }; }
+        static constexpr VFXSimulationTargetSet makeAll() { return VFXSimulationTargetSet{ static_cast<uint8>( makeBit( ProcessorKind::CPU ) | makeBit( ProcessorKind::GPU ) ) }; }
         /** @brief @p target 하나뿐입니다. */
-        static constexpr VFXSimulationTargetSet makeOnly( VFXSimulationTarget target ) { return VFXSimulationTargetSet{ makeBit( target ) }; }
+        static constexpr VFXSimulationTargetSet makeOnly( ProcessorKind target ) { return VFXSimulationTargetSet{ makeBit( target ) }; }
 
         /** @brief @p target 이 들어 있으면 true 입니다. */
-        constexpr bool has( VFXSimulationTarget target ) const { return ( _bits & makeBit( target ) ) != 0; }
+        constexpr bool has( ProcessorKind target ) const { return ( _bits & makeBit( target ) ) != 0; }
         /** @brief 비었으면(어느 곳에서도 돌 수 없으면) true 입니다. */
         constexpr bool isEmpty() const { return _bits == 0; }
         /** @brief 두 집합의 교집합입니다. */
         constexpr VFXSimulationTargetSet intersect( VFXSimulationTargetSet other ) const { return VFXSimulationTargetSet{ static_cast<uint8>( _bits & other._bits ) }; }
 
     private:
-        static constexpr uint8 makeBit( VFXSimulationTarget target ) { return static_cast<uint8>( 1u << static_cast<uint32>( target ) ); }
+        static constexpr uint8 makeBit( ProcessorKind target ) { return static_cast<uint8>( 1u << static_cast<uint32>( target ) ); }
     };
 } // namespace sw
 
@@ -346,7 +336,7 @@ namespace sw
          */
         [[nodiscard]] VFXSimulationTargetSet computeSupportedTargets() const;
         /** @brief @p target 을 지원하지 않는 첫 모듈 칸의 이름입니다(로그용). 모두 지원하면 nullptr 입니다. */
-        [[nodiscard]] const utf8* findModuleExcluding( VFXSimulationTarget target ) const;
+        [[nodiscard]] const utf8* findModuleExcluding( ProcessorKind target ) const;
         /**
          * @brief 모든 모듈이 입자의 수명을 `_lifetimeMax` 보다 늘리지 않으면 true 입니다(충돌의 없애기처럼 줄이는 것은 된다).
          * @details GPU 방출기가 입자 수를 모른 채 "끝났다" 를 일정에서 구하는 근거다(`VFXGPUEmitter::isFinished`). 모듈 표의 줄이 선언한다.

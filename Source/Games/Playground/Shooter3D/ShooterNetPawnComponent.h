@@ -33,6 +33,7 @@
 
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -188,9 +189,9 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        bool   isActive() const { return _role != Role::None; }
-        bool   isServer() const { return _role == Role::Server; }
-        bool   isClient() const { return _role == Role::Client; }
+        bool   isActive() const { return _role != GameNetRole::None; }
+        bool   isServer() const { return _role == GameNetRole::Server; }
+        bool   isClient() const { return _role == GameNetRole::Client; }
         uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
 
         /**
@@ -252,13 +253,6 @@ namespace sw
         [[nodiscard]] static bool readOwnerState( const vector<uint8>& bytes, ShooterOwnerNetState& outState );
 
     private:
-        enum class Role : uint8
-        {
-            None = 0,
-            Server,
-            Client
-        };
-
         /** @brief 한 자리가 확인을 기다리는 맞음 주장의 상한입니다. 넘는 주장은 거절한다(보내는 쪽이 줄을 늘릴 수 없다). */
         static constexpr size_t kMaxPendingClaim = 64;
 
@@ -397,7 +391,7 @@ namespace sw
         SW_TRANSIENT float3                 _floorLocalPosition;  ///< 클라이언트 — 디딘 바닥 기준의 자리
         SW_TRANSIENT int32                  _floorTickOffset;     ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         SW_TRANSIENT int32                  _pendingStepCount;    ///< 클라이언트 — 이번 프레임 틱 뒤에 돌 입력 틱 수
-        SW_TRANSIENT Role                   _role;
+        SW_TRANSIENT GameNetRole            _role;
         SW_TRANSIENT uint8                  _bFloorTickKnown;
         SW_TRANSIENT uint8                  _floorNumber;        ///< 클라이언트 — 디딘 바닥의 번호
         SW_TRANSIENT uint8                  _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다

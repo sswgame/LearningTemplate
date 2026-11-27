@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -31,13 +32,7 @@ namespace sw
     /** @brief 워커가 채우는 읽기 결과입니다. 워커는 `_listNode` 를 채운 뒤 `_state` 를 release 로 올리고, 게임 스레드는 acquire 로 본 뒤에만 `_listNode` 를 가져간다. */
     struct SceneStreamingSubsystem::CellContentRead
     {
-        enum class State : uint8
-        {
-            Reading,
-            Read,
-            Failed,
-        };
-        atomic<uint8>                          _state{ static_cast<uint8>( State::Reading ) };
+        atomic<uint8>                          _state{ static_cast<uint8>( AsyncLoadState::Pending ) };
         vector<SceneDocument::SceneObjectNode> _listNode;
     };
 
@@ -883,8 +878,8 @@ namespace sw
         slot._readHandle        = AssetIO::readBinaryAssetRangeAsync( AssetID{ _contentPath }, slot._contentOffset, slot._contentSize, toAsyncIOPriority( computeBoundsPriority( slot._bounds ) ),
                                                                       SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead, sourcePath]( bool bSuccess, vector<uint8>& bytes )
                {
-            const bool                   bParsed = bSuccess && SceneDocument::readStreamingCellContent( bytes.data(), bytes.size(), pRead->_listNode, sourcePath );
-            const CellContentRead::State state   = bParsed ? CellContentRead::State::Read : CellContentRead::State::Failed;
+            const bool           bParsed = bSuccess && SceneDocument::readStreamingCellContent( bytes.data(), bytes.size(), pRead->_listNode, sourcePath );
+            const AsyncLoadState state   = bParsed ? AsyncLoadState::Ready : AsyncLoadState::Failed;
             pRead->_state.store( static_cast<uint8>( state ), std::memory_order_release );
         } ) );
         if ( slot._readHandle.isValid() == false )
@@ -900,10 +895,10 @@ namespace sw
 
     void SceneStreamingSubsystem::collectCellContent( CellSlot& slot )
     {
-        const CellContentRead::State state = static_cast<CellContentRead::State>( slot._pRead->_state.load( std::memory_order_acquire ) );
-        if ( state == CellContentRead::State::Reading )
+        const AsyncLoadState state = static_cast<AsyncLoadState>( slot._pRead->_state.load( std::memory_order_acquire ) );
+        if ( state == AsyncLoadState::Pending )
             return;
-        if ( state == CellContentRead::State::Read )
+        if ( state == AsyncLoadState::Ready )
         {
             slot._listNode = std::move( slot._pRead->_listNode );
             setSlotState( slot, CellState::Ready );

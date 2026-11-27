@@ -319,15 +319,15 @@ namespace sw::editor
                 } ) );
             }
 
-            // 씬 표가 `void( EditorTransaction& )` 를 요구하므로 인자를 고정하는 함수는 필요하지만, 축마다 함수를 만들 이유는 없다. 축을 템플릿 인자로 받으면 표는 `&commandAlign<AlignAxis::X>` 로 가리킨다.
+            // 씬 표가 `void( EditorTransaction& )` 를 요구하므로 인자를 고정하는 함수는 필요하지만, 축마다 함수를 만들 이유는 없다. 축을 템플릿 인자로 받으면 표는 `&commandAlign<CoordinateAxis::X>` 로 가리킨다.
             // 축이 늘어나도 여기서 고칠 것은 없다.
-            template <AlignAxis TAxis>
+            template <CoordinateAxis TAxis>
             static void commandAlign( EditorTransaction& /*transaction*/ )
             {
                 EditorTransformCommands::alignSelectedObjects( TAxis, AlignKind::Center );
             }
 
-            template <AlignAxis TAxis>
+            template <CoordinateAxis TAxis>
             static void commandDistribute( EditorTransaction& /*transaction*/ )
             {
                 EditorTransformCommands::distributeSelectedObjects( TAxis );
@@ -456,16 +456,16 @@ namespace sw::editor
 
             /** @brief 씬을 바꾸는 명령의 표입니다. 한 번 실행이 되돌리기 한 단계다(`EditorCommandSubsystem::executeDesc` 가 거래를 연다). */
             inline static const SceneCommandRow _s_arrSceneCommandRow[] = {
-                {"clipboard.pasteComponentValues",     &commandPasteComponentValues,                    nullptr},
-                { "clipboard.pasteComponentAsNew",      &commandPasteComponentAsNew,                    nullptr},
-                {        "transform.snapToGround",             &commandSnapToGround,              &hasSelection},
-                {              "transform.alignX",      &commandAlign<AlignAxis::X>,         &hasMultiSelection},
-                {              "transform.alignY",      &commandAlign<AlignAxis::Y>,         &hasMultiSelection},
-                {              "transform.alignZ",      &commandAlign<AlignAxis::Z>,         &hasMultiSelection},
-                {         "transform.distributeX", &commandDistribute<AlignAxis::X>,         &hasMultiSelection},
-                {         "transform.distributeY", &commandDistribute<AlignAxis::Y>,         &hasMultiSelection},
-                {         "transform.distributeZ", &commandDistribute<AlignAxis::Z>,         &hasMultiSelection},
-                {         "prefab.applyOverrides",     &commandApplyPrefabOverrides, &hasPrefabInstanceSelected}, // 프리팹 파일을 쓰고 놓인 인스턴스를 갱신 · 기록한다
+                {"clipboard.pasteComponentValues",          &commandPasteComponentValues,                    nullptr},
+                { "clipboard.pasteComponentAsNew",           &commandPasteComponentAsNew,                    nullptr},
+                {        "transform.snapToGround",                  &commandSnapToGround,              &hasSelection},
+                {              "transform.alignX",      &commandAlign<CoordinateAxis::X>,         &hasMultiSelection},
+                {              "transform.alignY",      &commandAlign<CoordinateAxis::Y>,         &hasMultiSelection},
+                {              "transform.alignZ",      &commandAlign<CoordinateAxis::Z>,         &hasMultiSelection},
+                {         "transform.distributeX", &commandDistribute<CoordinateAxis::X>,         &hasMultiSelection},
+                {         "transform.distributeY", &commandDistribute<CoordinateAxis::Y>,         &hasMultiSelection},
+                {         "transform.distributeZ", &commandDistribute<CoordinateAxis::Z>,         &hasMultiSelection},
+                {         "prefab.applyOverrides",          &commandApplyPrefabOverrides, &hasPrefabInstanceSelected}, // 프리팹 파일을 쓰고 놓인 인스턴스를 갱신 · 기록한다
             };
         };
     } // namespace

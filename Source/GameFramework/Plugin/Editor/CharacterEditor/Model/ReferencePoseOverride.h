@@ -43,7 +43,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        editor::MirrorAxis _mirrorAxis{ editor::MirrorAxis::X };
+        CoordinateAxis _mirrorAxis{ CoordinateAxis::X };
     };
 
     /** @brief `<Bone>` 의 칸입니다. 덮어쓰기 층이라 적은 칸만 표시한다(`BoneOverride::_fieldMask`). 회전은 오일러(글은 도)이고 읽은 뒤 쿼터니언으로 옮긴다. */
@@ -135,9 +135,9 @@ namespace sw
         /** @brief 덮어쓰기들입니다. */
         const vector<BoneOverride>& getOverrides() const { return _listOverride; }
         /** @brief 대칭 축(0 = X, 1 = Y, 2 = Z)입니다. */
-        editor::MirrorAxis getMirrorAxis() const { return _mirrorAxis; }
+        CoordinateAxis getMirrorAxis() const { return _mirrorAxis; }
         /** @brief 대칭 축을 정합니다. */
-        void setMirrorAxis( editor::MirrorAxis axis ) { _mirrorAxis = axis; }
+        void setMirrorAxis( CoordinateAxis axis ) { _mirrorAxis = axis; }
 
     private:
         void readRoot( const XMLNode& root, CharacterDataReader& reader );
@@ -145,6 +145,6 @@ namespace sw
     private:
         vector<BoneOverride>   _listOverride;
         vector<BoneMirrorPair> _listMirrorPair;
-        editor::MirrorAxis     _mirrorAxis{ editor::MirrorAxis::X };
+        CoordinateAxis         _mirrorAxis{ CoordinateAxis::X };
     };
 } // namespace sw

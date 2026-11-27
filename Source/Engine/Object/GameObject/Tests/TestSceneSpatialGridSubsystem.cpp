@@ -12,7 +12,7 @@ using namespace sw;
 
 namespace
 {
-    const SpatialGridLayerDesc kTestLayer{ "SpatialGridTest", SpatialGridPlane::XZ, 1 };
+    const SpatialGridLayerDesc kTestLayer{ "SpatialGridTest", WorldPlane::XZ, 1 };
 
     /** @brief 한 프레임의 색인 몫(넘기기 → 마치기)을 돌리고 그동안 고쳐 넣은 항목 수를 돌려줍니다. */
     uint64 runGridFrame( SceneSpatialGridSubsystem& grid )
@@ -84,7 +84,7 @@ SW_TEST_CASE( SceneSpatialGridTest, IncrementalUpdateTouchesOnlyMovedEntries )
  */
 SW_TEST_CASE( SceneSpatialGridTest, EntriesOfOneSourceMoveTogether )
 {
-    const SpatialGridLayerDesc secondLayer{ "SpatialGridTestSecond", SpatialGridPlane::XZ, 1 };
+    const SpatialGridLayerDesc secondLayer{ "SpatialGridTestSecond", WorldPlane::XZ, 1 };
     GameObjectManager          manager;
     SceneSpatialGridSubsystem  grid{ manager };
     SceneComponent*            pSource = makePoint( manager, "Source", float3{ 0.0f, 0.0f, 0.0f } );

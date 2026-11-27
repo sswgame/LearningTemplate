@@ -243,11 +243,11 @@ namespace sw
     bool CookRecord::read( const AbsolutePath& absPath, CookRecord& outRecord )
     {
         outRecord = CookRecord{};
-        string                 text;
-        const OptionalFileRead read = FileUtil::readOptionalTextFile( absPath, text );
-        if ( read == OptionalFileRead::Missing )
+        string           text;
+        const ReadResult read = FileUtil::readOptionalTextFile( absPath, text );
+        if ( read == ReadResult::Missing )
             return false;
-        if ( read == OptionalFileRead::Failed )
+        if ( read == ReadResult::Invalid )
         {
             SW_LOG_WARNING_ID( "CookRecord.CookRecordCannotRead", "Cook record '%#' cannot be read - the job is cooked again", absPath.str() );
             return false;

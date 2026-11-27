@@ -50,8 +50,8 @@ namespace sw
         [[nodiscard]] static bool appendPart( const HLODMeshPart& part, const Mesh& mesh, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex );
 
     protected:
-        [[nodiscard]] MeshArrival acquireMesh( shared_ptr<Mesh>& outMesh ) override;
-        bool                      isMeshPending() const override;
+        [[nodiscard]] AsyncLoadState acquireMesh( shared_ptr<Mesh>& outMesh ) override;
+        bool                         isMeshPending() const override;
 
     private:
         PROPERTY( Category = "Rendering", DisplayName = "Parts", Tooltip = "Meshes merged into the one this component draws" )

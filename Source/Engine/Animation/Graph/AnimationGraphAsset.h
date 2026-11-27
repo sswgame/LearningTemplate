@@ -109,7 +109,7 @@ namespace sw
     /**
      * @enum AnimationMirrorAxis
      * @brief `Mirror` 포즈 노드가 모델 공간에서 뒤집는 축입니다(XML "mirror_axis" — 그 축에 수직인 면으로 비춘다). `None` 은 적지 않음이고 `Mirror` 에는 로드 오류입니다.
-     * @details 언리얼 `UMirrorDataTable::MirrorAxis` 자리다. 축은 스켈레톤의 좌우가 모델 공간의 어느 축인지(임포트 규약)에 달렸다.
+     * @details 언리얼 `UMirrorDataTable::CoordinateAxis` 자리다. 축은 스켈레톤의 좌우가 모델 공간의 어느 축인지(임포트 규약)에 달렸다.
      */
     ENUM()
     enum class AnimationMirrorAxis : uint8

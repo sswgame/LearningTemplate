@@ -51,7 +51,7 @@ namespace sw
         if ( pLink == nullptr )
             return;
         const NetLinkValue& link = *pLink;
-        _bServer                 = link._role == NetLinkRole::Server ? SW_TRUE : SW_FALSE;
+        _bServer                 = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         if ( _bServer == SW_TRUE )
         {
             HousingServerConfig config;

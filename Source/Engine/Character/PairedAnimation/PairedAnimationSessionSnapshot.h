@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Encoding/FourCCUtil.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -62,14 +63,6 @@ namespace sw
         static constexpr uint32 kMagic        = FourCCUtil::make( "SWPA" );
         static constexpr int32  kMaxRoleCount = 64; ///< 역할 수 상한(`_listRole` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
 
-        /** @brief 바이트를 읽은 결과입니다. `Success` 밖은 출력 스냅샷을 비웁니다. */
-        enum class ReadResult : uint8
-        {
-            Success = 0,
-            WrongMagic, ///< 매직이 다릅니다.
-            Truncated,  ///< 바이트가 모자라거나, 역할 수가 남은 바이트보다 크거나, 값이 깨졌습니다(유한하지 않은 시간 · uint32 를 넘는 번호).
-        };
-
         PROPERTY( Replicated )
         uint32 _sessionID{ 0 };
         PROPERTY( Replicated, Min = -1000000, Max = 1000000 )
@@ -93,7 +86,10 @@ namespace sw
          * @return 시각이 유한하지 않거나 역할 수가 `kMaxRoleCount` 를 넘으면 false 이고 @p outBytes 는 비웁니다.
          */
         [[nodiscard]] bool writeBytes( vector<uint8>& outBytes ) const;
-        /** @brief `writeBytes` 가 쓴 바이트를 읽습니다. 값이 에셋에 맞는지는 읽지 않고, 복원(`restoreSession`)이 에셋과 함께 검사합니다. */
+        /**
+         * @brief `writeBytes` 가 쓴 바이트를 읽습니다. 값이 에셋에 맞는지는 읽지 않고, 복원(`restoreSession`)이 에셋과 함께 검사합니다.
+         * @return 매직이 다르거나, 바이트가 모자라거나, 역할 수가 남은 바이트보다 크거나, 값이 깨졌으면(유한하지 않은 시간 · uint32 를 넘는 번호) `Invalid` 이고 @p outSnapshot 을 비웁니다.
+         */
         [[nodiscard]] static ReadResult readBytes( const vector<uint8>& bytes, PairedAnimationSessionSnapshot& outSnapshot );
     };
 } // namespace sw

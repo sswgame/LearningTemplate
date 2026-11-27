@@ -116,7 +116,7 @@ namespace sw::test
                 uint32                      _declaredErrorLineCount{ 0 }; ///< 실행 전체에서 선언과 맞은 Error 줄 수(`kDeclaredErrorLinesPrefix` 줄로 알린다)
                 bool                        _bIsolatedRun{ false };       ///< 격리 케이스의 자식 프로세스로 띄워졌다(`--test-isolated-case`)
                 uint32                      _assertionCount{ 0 };
-                SnapshotWriteMode           _snapshotWriteMode{ SnapshotWriteMode::Off };
+                BaselineWriteMode           _snapshotWriteMode{ BaselineWriteMode::Off };
                 bool                        _bActive{ SW_FALSE };
             };
 
@@ -507,7 +507,7 @@ namespace sw::test
         countAssertion();
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         string                         caseName;
-        SnapshotWriteMode              recording = SnapshotWriteMode::Off;
+        BaselineWriteMode              recording = BaselineWriteMode::Off;
         {
             ScopedLock<mutex> lock{ state._mutex };
             caseName  = state._pCase != nullptr ? state._pCase->_pName : "";
@@ -519,12 +519,12 @@ namespace sw::test
         string             normalized( actual );
         normalized.erase( std::remove( normalized.begin(), normalized.end(), '\r' ), normalized.end() );
         string     expected;
-        const bool bHasSnapshot = FileUtil::readOptionalTextFile( path, expected ) == OptionalFileRead::Read;
+        const bool bHasSnapshot = FileUtil::readOptionalTextFile( path, expected ) == ReadResult::Read;
         expected.erase( std::remove( expected.begin(), expected.end(), '\r' ), expected.end() );
         if ( bHasSnapshot && expected == normalized )
             return true;
         // 없는 것만 쓰는 실행(`Missing`)은 있는 스냅숏을 덮지 않는다 — 다르면 아래에서 진다.
-        const bool bWrite = recording == SnapshotWriteMode::All || ( recording == SnapshotWriteMode::Missing && bHasSnapshot == false );
+        const bool bWrite = recording == BaselineWriteMode::All || ( recording == BaselineWriteMode::Missing && bHasSnapshot == false );
         if ( bWrite )
         {
             const bool bWritten = FileUtil::writeTextFile( path, normalized ).has_value();
@@ -539,7 +539,7 @@ namespace sw::test
                 ScopedLock<mutex> lock{ state._mutex };
                 state._listUpdatedSnapshot.push_back( path.str() );
             }
-            if ( recording == SnapshotWriteMode::All )
+            if ( recording == BaselineWriteMode::All )
                 return true;
             // 처음 쓴 스냅숏은 아직 사람이 보지 않았다 — 지고 목록에 남아, 보고 커밋한 뒤 기록 없이 다시 돌려 통과해야 한다.
             StringBuilder<constant::buffer::kMax1024> message;
@@ -689,15 +689,15 @@ namespace sw::test
         logFileArgument.appendFormat( "-log-file=%#", makeScratchPath( logFileName.view() ).str() );
         vector<string> listArgument{ "-test", string( caseArgument.view() ), "-unattended", string( logFileArgument.view() ), makeChildModuleArgument( testCase ) };
         // 스냅숏 기록 범위를 자식에 넘긴다 — 넘기지 않으면 격리 케이스의 스냅숏은 기록 실행에서도 쓰이지 않고 진다.
-        SnapshotWriteMode recording = SnapshotWriteMode::Off;
+        BaselineWriteMode recording = BaselineWriteMode::Off;
         {
             CaseState&        state = getState();
             ScopedLock<mutex> lock{ state._mutex };
             recording = state._snapshotWriteMode;
         }
-        if ( recording == SnapshotWriteMode::Missing )
+        if ( recording == BaselineWriteMode::Missing )
             listArgument.push_back( "-record-missing-snapshots" );
-        else if ( recording == SnapshotWriteMode::All )
+        else if ( recording == BaselineWriteMode::All )
             listArgument.push_back( "-update-snapshots" );
         ChildRunResult child;
         launchSelf( std::move( listArgument ), timeoutSeconds, child );

@@ -32,7 +32,7 @@ namespace sw
 
     float3 ISchedulePathing::offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const
     {
-        return ISchedulePathing::offsetInPlane( SchedulePlane::XZ, center, offsetU, offsetV );
+        return ISchedulePathing::offsetInPlane( WorldPlane::XZ, center, offsetU, offsetV );
     }
 
     float32 ISchedulePathing::computeLength( const vector<float3>& listPoint )
@@ -65,19 +65,19 @@ namespace sw
         return listPoint.back();
     }
 
-    float3 ISchedulePathing::offsetInPlane( SchedulePlane plane, const float3& center, float32 offsetU, float32 offsetV )
+    float3 ISchedulePathing::offsetInPlane( WorldPlane plane, const float3& center, float32 offsetU, float32 offsetV )
     {
         switch ( plane )
         {
-            case SchedulePlane::XZ:
+            case WorldPlane::XZ:
                 return float3{ center._x + offsetU, center._y, center._z + offsetV };
-            case SchedulePlane::XY:
+            case WorldPlane::XY:
                 return float3{ center._x + offsetU, center._y + offsetV, center._z };
         }
         return center;
     }
 
-    StraightSchedulePathing::StraightSchedulePathing( SchedulePlane plane )
+    StraightSchedulePathing::StraightSchedulePathing( WorldPlane plane )
         : _plane{ plane }
     {
     }
@@ -99,7 +99,7 @@ namespace sw
         return ISchedulePathing::offsetInPlane( _plane, center, offsetU, offsetV );
     }
 
-    NavGridSchedulePathing::NavGridSchedulePathing( const NavGrid* pGrid, GridPathfinder* pPathfinder, SchedulePlane plane )
+    NavGridSchedulePathing::NavGridSchedulePathing( const NavGrid* pGrid, GridPathfinder* pPathfinder, WorldPlane plane )
         : _pGrid{ pGrid }
         , _pPathfinder{ pPathfinder }
         , _plane{ plane }
@@ -123,14 +123,14 @@ namespace sw
 
     float3 NavGridSchedulePathing::toGrid( const float3& position ) const
     {
-        if ( _plane == SchedulePlane::XZ || _pGrid == nullptr )
+        if ( _plane == WorldPlane::XZ || _pGrid == nullptr )
             return position;
         return float3{ position._x, _pGrid->getOrigin()._y, position._y };
     }
 
     float3 NavGridSchedulePathing::fromGrid( const float3& position ) const
     {
-        if ( _plane == SchedulePlane::XZ )
+        if ( _plane == WorldPlane::XZ )
             return position;
         return float3{ position._x, position._z, 0.0f };
     }
@@ -178,7 +178,7 @@ namespace sw
         return length;
     }
 
-    AreaGraphSchedulePathing::AreaGraphSchedulePathing( const AreaGraph* pGraph, const GameFlags* pFlags, SchedulePlane plane )
+    AreaGraphSchedulePathing::AreaGraphSchedulePathing( const AreaGraph* pGraph, const GameFlags* pFlags, WorldPlane plane )
         : _pGraph{ pGraph }
         , _pFlags{ pFlags }
         , _plane{ plane }

@@ -72,7 +72,7 @@ namespace sw
             return; // 혼자 하는 게임 - 복제할 상대가 없다
         const NetLinkValue& link = *pLink;
 
-        _bServer                     = link._role == NetLinkRole::Server ? SW_TRUE : SW_FALSE;
+        _bServer                     = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         INetMessageHandler* pHandler = nullptr;
         if ( _bServer == SW_TRUE )
         {

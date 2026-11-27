@@ -303,10 +303,10 @@ namespace sw
         StreamFrameView frame;
         for ( ;; )
         {
-            const StreamFrameDecodeResult result = connection._decoder.next( frame );
-            if ( result == StreamFrameDecodeResult::NeedMore )
+            const FrameDecodeResult result = connection._decoder.next( frame );
+            if ( result == FrameDecodeResult::NeedMore )
                 return true;
-            if ( result == StreamFrameDecodeResult::Malformed )
+            if ( result == FrameDecodeResult::Malformed )
             {
                 closeForError( connection, StreamCloseReason::ProtocolError );
                 return false;

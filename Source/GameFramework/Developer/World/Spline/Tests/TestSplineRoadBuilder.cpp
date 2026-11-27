@@ -306,7 +306,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
     SW_REQUIRE_EQUAL( size_t{ 3 }, listObject.size() );
 
     // 곁 출력: 길 둘의 메시가 파일 하나에 든다(길마다 전체 구간 + 슬롯 구간).
-    SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "road.scene.road.mesh" ) ) == SceneCookOutputResult::Written );
+    SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "road.scene.road.mesh" ) ) == CookOutputResult::Written );
     MeshAssetData baked{};
     SW_REQUIRE_TRUE( MeshAssetFormat::loadFromAsset( AssetID{ outputID }, baked ) );
     const hashed_string sectionA = SplineRoadBuilder::makeBakedSectionName( 3 );
@@ -387,7 +387,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;
     SceneCookTransform::collectSceneObjects( built, doc, listObject );
-    SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "flatten.scene.cooked.heightfield" ) ) == SceneCookOutputResult::Written );
+    SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "flatten.scene.cooked.heightfield" ) ) == CookOutputResult::Written );
 
     SW_REQUIRE_TRUE( SceneCookTransform::applyToObjects( listObject, cookedScene ) );
     GameObject* const pGround = built.getObjectManager()->findGameObjectByName( hashed_string( "Ground" ) );
@@ -432,8 +432,8 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
     const SceneCookTransform* const pRoadCook    = SceneCookTransform::findTransform( SplineRoadBuilder::kCookTransformName );
     const SceneCookTransform* const pTerrainCook = SceneCookTransform::findTransform( SplineRoadBuilder::kTerrainCookTransformName );
     SW_REQUIRE_TRUE( pRoadCook != nullptr && pTerrainCook != nullptr );
-    SW_REQUIRE_TRUE( pRoadCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.road.mesh" ) ) == SceneCookOutputResult::Written );
-    SW_REQUIRE_TRUE( pTerrainCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.cooked.heightfield" ) ) == SceneCookOutputResult::Written );
+    SW_REQUIRE_TRUE( pRoadCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.road.mesh" ) ) == CookOutputResult::Written );
+    SW_REQUIRE_TRUE( pTerrainCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.cooked.heightfield" ) ) == CookOutputResult::Written );
 
     // 길 메시: 디렉터(파일 id 3)의 구간이 미리보기와 같은 정점 · 차례다.
     MeshAssetData baked{};
@@ -555,7 +555,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabNestedPartIsTransformed )
     SW_REQUIRE_TRUE( source.loadFromDiskFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
     PrefabCache sourcePrefabs;
     SW_REQUIRE_TRUE( sourcePrefabs.flattenNestedInstances( source ) );
-    SW_REQUIRE_TRUE( pTransform->writePrefabOutput( source, domain.makeDiskPath( "track.prefab.road.mesh" ) ) == SceneCookOutputResult::Written );
+    SW_REQUIRE_TRUE( pTransform->writePrefabOutput( source, domain.makeDiskPath( "track.prefab.road.mesh" ) ) == CookOutputResult::Written );
     MeshAssetData baked{};
     SW_REQUIRE_TRUE( MeshAssetFormat::loadFromAsset( AssetID{ outputID }, baked ) );
     Util::expectBakedMatchesPreview( baked, section, *pPart );
@@ -610,7 +610,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
     PrefabCache sourcePrefabs;
     SW_REQUIRE_TRUE( sourcePrefabs.flattenNestedInstances( source ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, source.getNestedInstances().size() );
-    SW_REQUIRE_TRUE( pTransform->writePrefabOutput( source, domain.makeDiskPath( "track.prefab.cooked.heightfield" ) ) == SceneCookOutputResult::Written );
+    SW_REQUIRE_TRUE( pTransform->writePrefabOutput( source, domain.makeDiskPath( "track.prefab.cooked.heightfield" ) ) == CookOutputResult::Written );
     HeightfieldAsset cooked;
     SW_REQUIRE_TRUE( cooked.loadFromAsset( AssetID{ outputID } ) );
     TerrainHeightfield readBack;

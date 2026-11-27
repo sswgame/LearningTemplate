@@ -34,19 +34,8 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 #include "GameFramework/Runtime/World/Environment/WeatherState.h"
-
-namespace sw
-{
-    /** @brief 원정의 결과입니다(감시 값 `Scavenger.Result` 의 수). */
-    ENUM()
-    enum class ScavengerResult : uint8
-    {
-        Ongoing = 0,
-        Win, ///< 정한 주기 수의 할당량을 채웠다
-        Lose ///< 할당량을 못 채웠다
-    };
-} // namespace sw
 
 namespace sw
 {
@@ -127,14 +116,14 @@ namespace sw
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const ScavengerCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
-        bool isAcceptingInput() const override { return isStarted() && _result == ScavengerResult::Ongoing; }
+        bool isAcceptingInput() const override { return isStarted() && _result == MatchResult::Ongoing; }
         bool isHuman( int32 player ) const;
         /** @brief 승무원 @p player 가 있는 곳에서 @p direction(x 오른쪽 · y 앞) 쪽의 이웃입니다. 그쪽에 이웃이 없으면 빈 이름입니다(잠긴 문의 이웃도 답한다). */
         hashed_string findNeighborToward( int32 player, const float2& direction ) const;
         /** @brief 곳 @p areaID 의 절대 자리입니다(지도 칸 × 간격). 지도에 없는 곳(착륙 전의 우주선)은 원점입니다. */
         AbsolutePosition computeAreaPosition( const hashed_string& areaID ) const;
-        ScavengerResult  getExpeditionResult() const { return _result; }
-        ScavengerResult  getResult() const { return _result; }
+        MatchResult      getExpeditionResult() const { return _result; }
+        MatchResult      getResult() const { return _result; }
         ScavengerPhase   getPhase() const { return _expedition.getPhase(); }
         int32            getQuota() const { return _expedition.getQuota().getQuota(); }
         int32            getFulfilled() const { return _expedition.getQuota().getFulfilled(); }
@@ -256,6 +245,6 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32 _humanMask; ///< 사람이 잡은 승무원의 비트(승무원 0 은 늘 사람이라 넣지 않는다)
         PROPERTY( RuntimeState )
-        ScavengerResult _result;
+        MatchResult _result;
     };
 } // namespace sw

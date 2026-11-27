@@ -97,11 +97,11 @@ namespace sw
         return hash;
     }
 
-    optional<CookResult> CookStore::validateFinishedJob( const CookJob& job, CookStep step, string_view outputID )
+    optional<CookResult> CookStore::validateFinishedJob( const CookJob& job, CookOutputResult step, string_view outputID )
     {
-        if ( step == CookStep::Skipped )
+        if ( step == CookOutputResult::Skipped )
             return CookResult::Skipped;
-        if ( step == CookStep::Failed )
+        if ( step == CookOutputResult::Failed )
             return CookResult::Failed;
         // 입력이 없는 기록은 무엇이 바뀌어도 새것이다 — 쿠커가 `AssetIO` 를 거치지 않고 읽었다는 뜻이므로 실패로 멈춘다.
         if ( job.getInputs().empty() )
@@ -126,7 +126,7 @@ namespace sw
         return CookResult::Cooked;
     }
 
-    CookResult CookStore::finishCook( const CookJob& job, CookStep step, string_view outputID, const AbsolutePath& outputPath ) const
+    CookResult CookStore::finishCook( const CookJob& job, CookOutputResult step, string_view outputID, const AbsolutePath& outputPath ) const
     {
         const optional<CookResult> finished = validateFinishedJob( job, step, outputID );
         if ( finished.has_value() )

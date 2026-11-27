@@ -149,10 +149,10 @@ namespace sw
     {
         const AbsolutePath         path = projectRoot.join( kConfigFile );
         AssetReferenceFieldsConfig config;
-        const ConfigReadResult     read = ConfigSubsystem::readConfigFile( config, path );
-        if ( read == ConfigReadResult::Missing )
+        const ReadResult           read = ConfigSubsystem::readConfigFile( config, path );
+        if ( read == ReadResult::Missing )
             SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigMissing", "Asset reference fields %# are missing", path.str() );
-        const bool bValid = _identityRules.load( projectRoot ) && read == ConfigReadResult::Loaded; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
+        const bool bValid = _identityRules.load( projectRoot ) && read == ReadResult::Read; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
         if ( bValid == false )
             return false;
         _listDomain          = std::move( config._listDomain );

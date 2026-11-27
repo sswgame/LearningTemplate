@@ -3,6 +3,7 @@
 #include "Engine/Dialogue/DialogueGraphAsset.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/DependencyGraph.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
@@ -54,29 +55,23 @@ namespace sw
 
             /**
              * @brief 기다림 없는 노드만으로 된 고리가 있으면 그 고리의 한 노드 id 를 돌려줍니다.
-             * @details 깊이 우선 탐색의 세 색(안 봄 · 경로 위 · 끝남)이다. 경로 위 노드로 돌아오는 간선이 고리다.
+             * @details 깊이 우선 탐색의 세 색(`DepthFirstMark`)이다. 경로 위 노드로 돌아오는 간선이 고리다.
              */
             [[nodiscard]] static optional<int32> findInfiniteLoop( const DialogueGraphAsset& asset )
             {
-                enum class Mark : uint8
-                {
-                    Unvisited,
-                    OnPath,
-                    Done,
-                };
                 struct Frame
                 {
                     size_t _nodeIndex;
                     size_t _nextLinkIndex;
                 };
-                const size_t  nodeCount = asset._listNode.size();
-                vector<Mark>  listMark( nodeCount, Mark::Unvisited );
-                vector<Frame> listStack;
+                const size_t           nodeCount = asset._listNode.size();
+                vector<DepthFirstMark> listMark( nodeCount, DepthFirstMark::Unvisited );
+                vector<Frame>          listStack;
                 for ( size_t rootIndex = 0; rootIndex < nodeCount; ++rootIndex )
                 {
-                    if ( listMark[rootIndex] != Mark::Unvisited || isImmediateNode( asset._listNode[rootIndex] ) == false )
+                    if ( listMark[rootIndex] != DepthFirstMark::Unvisited || isImmediateNode( asset._listNode[rootIndex] ) == false )
                         continue;
-                    listMark[rootIndex] = Mark::OnPath;
+                    listMark[rootIndex] = DepthFirstMark::OnPath;
                     listStack.push_back( { rootIndex, 0 } );
                     while ( listStack.empty() == false )
                     {
@@ -92,17 +87,17 @@ namespace sw
                             if ( pTo == nullptr || isImmediateNode( *pTo ) == false )
                                 continue;
                             const size_t toIndex = static_cast<size_t>( pTo - asset._listNode.data() );
-                            if ( listMark[toIndex] == Mark::OnPath )
+                            if ( listMark[toIndex] == DepthFirstMark::OnPath )
                                 return pTo->_id;
-                            if ( listMark[toIndex] == Mark::Done )
+                            if ( listMark[toIndex] == DepthFirstMark::Done )
                                 continue;
-                            listMark[toIndex] = Mark::OnPath;
+                            listMark[toIndex] = DepthFirstMark::OnPath;
                             listStack.push_back( { toIndex, 0 } );
                             bPushed = true;
                         }
                         if ( bPushed )
                             continue;
-                        listMark[listStack.back()._nodeIndex] = Mark::Done;
+                        listMark[listStack.back()._nodeIndex] = DepthFirstMark::Done;
                         listStack.pop_back();
                     }
                 }

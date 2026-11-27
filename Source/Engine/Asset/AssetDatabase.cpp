@@ -70,12 +70,12 @@ namespace sw
 
     bool AssetIdentityRules::load( const AbsolutePath& projectRoot )
     {
-        const AbsolutePath     path = projectRoot.join( kConfigFile );
-        AssetIdentityRules     loaded;
-        const ConfigReadResult read = ConfigSubsystem::readConfigFile( loaded, path );
-        if ( read == ConfigReadResult::Missing )
+        const AbsolutePath path = projectRoot.join( kConfigFile );
+        AssetIdentityRules loaded;
+        const ReadResult   read = ConfigSubsystem::readConfigFile( loaded, path );
+        if ( read == ReadResult::Missing )
             SW_LOG_ERROR_ID( "AssetIdentityRules.ConfigMissing", "Asset identity rules %# are missing", path.str() );
-        if ( read != ConfigReadResult::Loaded )
+        if ( read != ReadResult::Read )
             return false; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
         *this = std::move( loaded );
         return true;

@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
@@ -132,13 +133,7 @@ namespace sw
         /** @brief 범위 읽기 하나의 결과입니다 — IO 완료(다른 스레드)가 바이트를 넣고 상태를 올린다. 렌더 스레드는 상태가 `Reading` 이 아닐 때만 바이트를 만진다. */
         struct StreamingReadResult
         {
-            enum class State : uint8
-            {
-                Reading,
-                Read,
-                Failed
-            };
-            atomic<uint8> _state{ static_cast<uint8>( State::Reading ) };
+            atomic<uint8> _state{ static_cast<uint8>( AsyncLoadState::Pending ) };
             vector<uint8> _bytes;
         };
         /** @brief 읽는 중이거나 읽었고 제출을 기다리는 밉 요청입니다(`updateStreaming`). 바이트는 결과가 쥐고, 제출하거나 버릴 때 놓는다. */
@@ -664,7 +659,7 @@ namespace sw
         // 폴링이 끝낸 수는 로드 작업이 `Done` 이 된 것을 센다(아직 `Loading` 인 것은 목록에 남아 있다).
         for ( const shared_ptr<TextureLoadOperation>& pOperation : listUploading )
         {
-            if ( pOperation->getState() != AssetLoadState::Loading )
+            if ( pOperation->getState() != AsyncLoadState::Pending )
                 ++completedCount;
         }
 
@@ -754,14 +749,14 @@ namespace sw
                     continue;
                 pTexture = it->second._texture.get(); // 올리는 중 표시가 항목을 지킨다
             }
-            Texture2DRetiredResource    retired{};
-            const Texture2DUploadStatus status = pTexture->finishUpgradeResidency( pDevice, budget._bFinishEachFrame, retired );
-            if ( status == Texture2DUploadStatus::Pending )
+            Texture2DRetiredResource retired{};
+            const AsyncLoadState     status = pTexture->finishUpgradeResidency( pDevice, budget._bFinishEachFrame, retired );
+            if ( status == AsyncLoadState::Pending )
             {
                 listStillPending.push_back( key );
                 continue;
             }
-            completeUpgrade( key, status == Texture2DUploadStatus::Ready, retired );
+            completeUpgrade( key, status == AsyncLoadState::Ready, retired );
         }
         if ( listStillPending.empty() == false )
         {
@@ -804,7 +799,7 @@ namespace sw
             SW_PROFILE_COUNT( "RT.TextureStreaming.bytesInFlight", _impl->_bytesInFlight );
             for ( size_t index = 0; index < _impl->_listReading.size(); )
             {
-                if ( _impl->_listReading[index]._pResult->_state.load( std::memory_order_acquire ) == static_cast<uint8>( Impl::StreamingReadResult::State::Reading ) )
+                if ( _impl->_listReading[index]._pResult->_state.load( std::memory_order_acquire ) == static_cast<uint8>( AsyncLoadState::Pending ) )
                 {
                     ++index;
                     continue;
@@ -837,7 +832,7 @@ namespace sw
                 pTexture = it->second._texture.get();
                 pLayout  = &it->second._mipLayout;
             }
-            const bool bReadFailed = read._pResult->_state.load( std::memory_order_acquire ) == static_cast<uint8>( Impl::StreamingReadResult::State::Failed );
+            const bool bReadFailed = read._pResult->_state.load( std::memory_order_acquire ) == static_cast<uint8>( AsyncLoadState::Failed );
             if ( bReadFailed || bDropped )
             {
                 if ( bReadFailed )
@@ -968,7 +963,7 @@ namespace sw
                                    {
                 if ( bSuccess )
                     pResult->_bytes.swap( bytes );
-                const Impl::StreamingReadResult::State state = bSuccess ? Impl::StreamingReadResult::State::Read : Impl::StreamingReadResult::State::Failed;
+                const AsyncLoadState state = bSuccess ? AsyncLoadState::Ready : AsyncLoadState::Failed;
                 pResult->_state.store( static_cast<uint8>( state ), std::memory_order_release );
             } ) );
             if ( handle.isValid() == false )
@@ -1655,7 +1650,7 @@ namespace sw
 
     uint64 TextureLoadOperation::getResidentIdentity() const
     {
-        return getState() == AssetLoadState::Ready && _pTexture != nullptr && _pTexture->isRHIValid() ? _pTexture->getResidencySerial() : 0u;
+        return getState() == AsyncLoadState::Ready && _pTexture != nullptr && _pTexture->isRHIValid() ? _pTexture->getResidencySerial() : 0u;
     }
 
     expected<void> TextureLoadOperation::runLoad()
@@ -1891,10 +1886,10 @@ namespace sw
         // 올리는 사이 장치가 바뀌었으면 낸 업로드는 옛 장치와 함께 갔다. 장치 통보(`Texture2D::initRHI`)가 이미 되살렸으면 끝난 것이고, 아니면 이 장치에 다시 낸다.
         if ( _pTexture->hasUploadInFlight() == false )
             return _pTexture->isRHIValid() ? concludeCompletion( *pCache, true ) : beginCompletion( bBlocking );
-        const Texture2DUploadStatus status = _pTexture->finishUpload( pDevice, bBlocking );
-        if ( status == Texture2DUploadStatus::Pending )
+        const AsyncLoadState status = _pTexture->finishUpload( pDevice, bBlocking );
+        if ( status == AsyncLoadState::Pending )
             return AssetCompletionStep::Submitted;
-        return concludeCompletion( *pCache, status == Texture2DUploadStatus::Ready );
+        return concludeCompletion( *pCache, status == AsyncLoadState::Ready );
     }
 } // namespace sw
 

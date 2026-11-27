@@ -49,9 +49,9 @@ namespace sw
         const NetLinkValue& link = *pLink;
 
         DestructionReplicationConfig settings;
-        settings._hashInterval        = _hashInterval;
-        settings._interpolationDelay  = _interpolationDelay;
-        const DestructionNetSide side = link._role == NetLinkRole::Server ? DestructionNetSide::Server : DestructionNetSide::Client;
+        settings._hashInterval       = _hashInterval;
+        settings._interpolationDelay = _interpolationDelay;
+        const NetPeerRole side       = link._role;
         _session.initialize( *link._pPeers, *link._pRouter, *pManager, side, settings );
         // 해시 이력(`-gv_stateHashHistory`)이 켜져 있으면 파괴 구조 해시를 `destruction` 줄로 같은 틱에 남긴다 — 씬 해시가 같아도 구조가 갈린 틱을 찾는다.
         StateHashHistorySubsystem* pHistory       = game::findSubsystem<StateHashHistorySubsystem>();
@@ -114,7 +114,7 @@ namespace sw
         , _pWorldClock{ nullptr }
         , _serverTick{ 0 }
         , _seenSpawnedRevision{ 0 }
-        , _side{ DestructionNetSide::Server }
+        , _side{ NetPeerRole::Server }
     {
     }
 
@@ -123,7 +123,7 @@ namespace sw
         shutdown();
     }
 
-    void DestructionNetSession::initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, DestructionNetSide side,
+    void DestructionNetSession::initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, NetPeerRole side,
                                             const DestructionReplicationConfig& settings )
     {
         shutdown();
@@ -135,7 +135,7 @@ namespace sw
         _pManager    = &manager;
         _pWorldClock = &router.getWorldClock();
 
-        if ( side == DestructionNetSide::Client )
+        if ( side == NetPeerRole::Client )
         {
             // 피해를 내는 장치는 서버의 게임플레이다 — 클라이언트는 사건만 받는다.
             // 끄기가 등록을 바꿀 수 있어 먼저 모은다.
@@ -150,7 +150,7 @@ namespace sw
             }
         }
 
-        if ( side == DestructionNetSide::Server )
+        if ( side == NetPeerRole::Server )
             _server.initialize( &host, &manager, settings );
         else
             _client.initialize( &host, &manager, router.getWorldClock(), settings );
@@ -158,9 +158,9 @@ namespace sw
         table.captureSceneObjects( SceneIterationKey{} );
         _seenSpawnedRevision = table.getSpawnedRevision();
         registerNumberedObjects();
-        INetMessageHandler* pHandler = side == DestructionNetSide::Server ? static_cast<INetMessageHandler*>( &_server ) : static_cast<INetMessageHandler*>( &_client );
+        INetMessageHandler* pHandler = side == NetPeerRole::Server ? static_cast<INetMessageHandler*>( &_server ) : static_cast<INetMessageHandler*>( &_client );
         _routerSubscription          = router.registerHandler( pHandler ); // 앞의 `shutdown` 이 이전 등록을 풀었다 — 다시 시작해도 겹치지 않는다
-        SW_LOG_INFO_ID( "DestructionNetSession.DestructionNetSessionStarted", "Destruction net session started as %# with %# objects", side == DestructionNetSide::Server ? "server" : "client", static_cast<uint32>( _listEntry.size() ) );
+        SW_LOG_INFO_ID( "DestructionNetSession.DestructionNetSessionStarted", "Destruction net session started as %# with %# objects", side == NetPeerRole::Server ? "server" : "client", static_cast<uint32>( _listEntry.size() ) );
     }
 
     void DestructionNetSession::registerNumberedObjects()
@@ -185,7 +185,7 @@ namespace sw
             entry._name      = string{ pObject->getName().c_str() };
             entry._netID     = netID;
             _listEntry.push_back( entry );
-            if ( _side == DestructionNetSide::Server )
+            if ( _side == NetPeerRole::Server )
                 _server.registerObject( netID, *pFracture );
             else
                 _client.registerObject( netID, *pFracture );
@@ -206,7 +206,7 @@ namespace sw
         if ( _routerSubscription.isActive() == false )
             return;
         _routerSubscription.reset();
-        if ( _side == DestructionNetSide::Client )
+        if ( _side == NetPeerRole::Client )
         {
             [[maybe_unused]] const DestructionReplicationStats& stats = _client.getStats();
             SW_LOG_INFO_ID( "DestructionNetSession.ClientHashChecksMatched", "[DestructionNetSession] client hash checks matched %# mismatched %# snapshots applied %#", stats._hashMatchCount, stats._hashMismatchCount,
@@ -225,7 +225,7 @@ namespace sw
             _seenSpawnedRevision = spawnedRevision;
             registerNumberedObjects();
         }
-        if ( _side == DestructionNetSide::Server )
+        if ( _side == NetPeerRole::Server )
         {
             _serverTick = _pWorldClock->getWholeTick();
             _server.update( _serverTick );
@@ -239,7 +239,7 @@ namespace sw
 
     const DestructionReplicationStats& DestructionNetSession::getStats() const
     {
-        return _side == DestructionNetSide::Server ? _server.getStats() : _client.getStats();
+        return _side == NetPeerRole::Server ? _server.getStats() : _client.getStats();
     }
 
     uint64 DestructionNetSession::computeStateHash() const
@@ -276,13 +276,13 @@ namespace sw
         return it != _mapEntryIndex.end() ? string_view{ _listEntry[it->second]._name } : string_view{};
     }
 
-    string DestructionNetSession::formatHashLine( DestructionNetSide side, const DestructionHashRecord& record, string_view objectName )
+    string DestructionNetSession::formatHashLine( NetPeerRole side, const DestructionHashRecord& record, string_view objectName )
     {
         constexpr int32                          kHashHexDigits = static_cast<int32>( sizeof( record._hash ) * 2 ); ///< 64 비트 해시의 16 진수 자리 수
         StringBuilder<constant::buffer::kMax256> text;
         string                                   escapedName;
         StringUtil::appendJSONEscaped( escapedName, objectName );
-        text.appendFormat( "{\"side\":\"%#\",\"id\":%#,\"events\":%#,\"hash\":\"%#\",\"name\":\"%#\"}", side == DestructionNetSide::Server ? "server" : "client", record._netID, record._eventCount,
+        text.appendFormat( "{\"side\":\"%#\",\"id\":%#,\"events\":%#,\"hash\":\"%#\",\"name\":\"%#\"}", side == NetPeerRole::Server ? "server" : "client", record._netID, record._eventCount,
                            Fmt( record._hash, Format( kHashHexDigits, Format::Padding::Zero ).hex() ), escapedName );
         return string( text.c_str(), text.size() );
     }

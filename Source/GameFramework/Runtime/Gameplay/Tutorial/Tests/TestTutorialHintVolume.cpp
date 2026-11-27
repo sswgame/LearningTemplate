@@ -150,7 +150,7 @@ SW_TEST_CASE( TutorialHintVolumeTest, ClientWorldShowsHintsOnlyForItsLocalPlayer
     (void)pRemotePlayer->addComponent<PawnComponent>();        // 쥔 로컬 조종자가 없다 — 복제된 원격 플레이어 폰 자리
     SW_EXPECT_TRUE( rig._pVolume->activate( pRemotePlayer ) ); // 넷 링크 없는 월드(혼자 하는 게임)는 거르지 않는다
     {
-        SceneNetLinkTestBinding client( rig._manager, NetLinkRole::Client );
+        SceneNetLinkTestBinding client( rig._manager, NetPeerRole::Client );
         SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) ); // 폰이 아닌 활성자 — 거를 원격 플레이어가 아니다
         SW_EXPECT_FALSE( rig._pVolume->activate( pRemotePlayer ) );
     }

@@ -164,7 +164,7 @@ SW_TEST_CASE( AssetHandleTest, FreshRequestIsLoading )
     SW_EXPECT_TRUE( handle.isValid() );
     SW_EXPECT_TRUE( handle.isLoading() );
     SW_EXPECT_FALSE( handle.isReady() );
-    SW_EXPECT_EQUAL( AssetLoadState::Loading, handle.getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Pending, handle.getState() );
     SW_EXPECT_NULL( handle.get() ); // 준비되기 전에는 값이 있어도 내주지 않는다
     SW_EXPECT_TRUE( handle.getError().empty() );
     SW_EXPECT_TRUE( handle.getPath() == "game/mesh.mesh" );
@@ -199,7 +199,7 @@ SW_TEST_CASE( AssetHandleTest, LoadFailureCarriesTheReason )
     const FakeHandle handle{ pOperation };
     SW_EXPECT_NULL( handle.wait() );
     SW_EXPECT_TRUE( handle.hasFailed() );
-    SW_EXPECT_EQUAL( AssetLoadState::Failed, handle.getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Failed, handle.getState() );
     SW_EXPECT_TRUE( handle.getError() == "fake load failed (disk read failed)" );
     SW_EXPECT_NULL( handle.get() );
     SW_EXPECT_EQUAL( 0u, pOperation->_beginCount );
@@ -216,14 +216,14 @@ SW_TEST_CASE( AssetHandleTest, MarkedOperationsNeverRunTheLoad )
     pReady->runLoadIfUnclaimed();
     pReady->wait();
     SW_EXPECT_EQUAL( 0u, pReady->_loadCount );
-    SW_EXPECT_EQUAL( AssetLoadState::Ready, pReady->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Ready, pReady->getState() );
     SW_EXPECT_TRUE( pReady->getError().empty() );
 
     shared_ptr<FakeAssetLoadOperation> pFailed = Util::makeFailed( "", "empty path" );
     AssetLoadOperation::startLoad( pFailed, AssetLoadStart::OnCallingThread );
     pFailed->wait();
     SW_EXPECT_EQUAL( 0u, pFailed->_loadCount );
-    SW_EXPECT_EQUAL( AssetLoadState::Failed, pFailed->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Failed, pFailed->getState() );
     SW_EXPECT_TRUE( pFailed->getError() == "empty path" );
 }
 
@@ -233,7 +233,7 @@ SW_TEST_CASE( AssetHandleTest, StartOnCallingThreadFinishesInPlace )
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
     AssetLoadOperation::startLoad( pOperation, AssetLoadStart::OnCallingThread );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
-    SW_EXPECT_EQUAL( AssetLoadState::Ready, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
 }
 
 /** @brief [AssetHandleTest] 비동기 시작도 같은 로드 작업이다 — 기다리면 끝나 있고, 본문은 한 번이다(워커와 기다리는 쪽 중 먼저 집은 하나) */
@@ -242,7 +242,7 @@ SW_TEST_CASE( AssetHandleTest, AsyncStartRunsTheLoadOnce )
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
     AssetLoadOperation::startLoad( pOperation, AssetLoadStart::Async );
     pOperation->wait();
-    SW_EXPECT_EQUAL( AssetLoadState::Ready, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
 }
 
@@ -254,13 +254,13 @@ SW_TEST_CASE( AssetHandleTest, CompletionRunsInThePoll )
     SW_EXPECT_FALSE( pOperation->runCompletionIfPending() ); // 로드 전에는 없다
 
     pOperation->runLoadIfUnclaimed();
-    SW_EXPECT_EQUAL( AssetLoadState::Loading, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Pending, pOperation->getState() );
     SW_EXPECT_TRUE( pOperation->exposeIsAwaitingCompletion() );
     SW_EXPECT_EQUAL( 1u, pOperation->_awaitingCount );
 
     SW_EXPECT_TRUE( pOperation->runCompletionIfPending() );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( pOperation->_bLastBeginBlocking ) );
-    SW_EXPECT_EQUAL( AssetLoadState::Ready, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
     SW_EXPECT_FALSE( pOperation->exposeIsAwaitingCompletion() );
 
     SW_EXPECT_FALSE( pOperation->runCompletionIfPending() );
@@ -273,7 +273,7 @@ SW_TEST_CASE( AssetHandleTest, WaitRunsTheCompletionBlocking )
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
     pOperation->_bHasCompletion                   = SW_TRUE;
     pOperation->wait();
-    SW_EXPECT_EQUAL( AssetLoadState::Ready, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
     SW_EXPECT_EQUAL( 1u, pOperation->_beginCount );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( pOperation->_bLastBeginBlocking ) );
@@ -285,7 +285,7 @@ SW_TEST_CASE( AssetHandleTest, CompletionFailureCarriesTheReason )
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeLoadedWithCompletion();
     pOperation->_listBeginStep.push_back( sw::unexpected( Error{ ErrorKind::ExternalFailure, "upload failed" } ) );
     SW_EXPECT_TRUE( pOperation->runCompletionIfPending() );
-    SW_EXPECT_EQUAL( AssetLoadState::Failed, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Failed, pOperation->getState() );
     SW_EXPECT_TRUE( pOperation->getError() == "upload failed" );
 }
 
@@ -296,7 +296,7 @@ SW_TEST_CASE( AssetHandleTest, MissingCompletionBodyFails )
     pOperation->_bHasCompletion                   = SW_TRUE;
     pOperation->_bUseBaseCompletion               = SW_TRUE;
     pOperation->wait();
-    SW_EXPECT_EQUAL( AssetLoadState::Failed, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Failed, pOperation->getState() );
     SW_EXPECT_TRUE( pOperation->getError().find( "Fake" ) != string::npos );
     SW_EXPECT_TRUE( pOperation->getError().find( "game/x" ) != string::npos );
 }
@@ -307,13 +307,13 @@ SW_TEST_CASE( AssetHandleTest, BusyReturnsToAwaitingCompletion )
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeLoadedWithCompletion();
     pOperation->_listBeginStep.push_back( AssetCompletionStep::Busy );
     SW_EXPECT_TRUE( pOperation->runCompletionIfPending() );
-    SW_EXPECT_EQUAL( AssetLoadState::Loading, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Pending, pOperation->getState() );
     SW_EXPECT_TRUE( pOperation->exposeIsAwaitingCompletion() );
     SW_EXPECT_EQUAL( 2u, pOperation->_awaitingCount );
 
     SW_EXPECT_TRUE( pOperation->runCompletionIfPending() );
     SW_EXPECT_EQUAL( 2u, pOperation->_beginCount );
-    SW_EXPECT_EQUAL( AssetLoadState::Ready, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
 }
 
 /** @brief [AssetHandleTest] 일을 내면(Submitted) 업로드 중이고, 끝남 확인은 펌프가 한 걸음씩 본다. 아직이면 업로드 중으로 남아 다시 알린다 */
@@ -325,7 +325,7 @@ SW_TEST_CASE( AssetHandleTest, SubmittedIsPolledUntilDone )
     SW_EXPECT_FALSE( pOperation->runUploadPollIfPending() ); // 내기 전에는 볼 것이 없다
 
     SW_EXPECT_TRUE( pOperation->runCompletionIfPending() );
-    SW_EXPECT_EQUAL( AssetLoadState::Loading, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Pending, pOperation->getState() );
     SW_EXPECT_TRUE( pOperation->exposeIsUploading() );
     SW_EXPECT_EQUAL( 1u, pOperation->_submittedCount );
     SW_EXPECT_FALSE( pOperation->runCompletionIfPending() ); // 완료 대기가 아니다
@@ -336,7 +336,7 @@ SW_TEST_CASE( AssetHandleTest, SubmittedIsPolledUntilDone )
     SW_EXPECT_EQUAL( 2u, pOperation->_submittedCount );
 
     SW_EXPECT_TRUE( pOperation->runUploadPollIfPending() );
-    SW_EXPECT_EQUAL( AssetLoadState::Ready, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
     SW_EXPECT_FALSE( pOperation->exposeIsUploading() );
     SW_EXPECT_FALSE( pOperation->runUploadPollIfPending() );
     SW_EXPECT_EQUAL( 2u, pOperation->_pollCount );
@@ -349,7 +349,7 @@ SW_TEST_CASE( AssetHandleTest, WaitPicksUpAnUploadInProgress )
     pDone->_listBeginStep.push_back( AssetCompletionStep::Submitted );
     SW_REQUIRE_TRUE( pDone->runCompletionIfPending() );
     pDone->wait();
-    SW_EXPECT_EQUAL( AssetLoadState::Ready, pDone->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Ready, pDone->getState() );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( pDone->_bLastPollBlocking ) );
 
     shared_ptr<FakeAssetLoadOperation> pFailed = Util::makeLoadedWithCompletion();
@@ -357,7 +357,7 @@ SW_TEST_CASE( AssetHandleTest, WaitPicksUpAnUploadInProgress )
     pFailed->_listPollStep.push_back( sw::unexpected( Error{ ErrorKind::ExternalFailure, "device lost" } ) );
     SW_REQUIRE_TRUE( pFailed->runCompletionIfPending() );
     pFailed->wait();
-    SW_EXPECT_EQUAL( AssetLoadState::Failed, pFailed->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Failed, pFailed->getState() );
     SW_EXPECT_TRUE( pFailed->getError() == "device lost" );
 }
 
@@ -391,7 +391,7 @@ SW_TEST_CASE( AssetHandleTest, WaitSleepsWhileAnotherThreadLoads )
     waiter.join();
 
     SW_EXPECT_TRUE( bWaited.load() );
-    SW_EXPECT_EQUAL( AssetLoadState::Ready, pOperation->getState() );
+    SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
 }
 

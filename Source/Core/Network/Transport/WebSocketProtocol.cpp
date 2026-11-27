@@ -253,18 +253,18 @@ namespace sw
         _buffer.insert( _buffer.end(), pData, pData + size );
     }
 
-    WebSocketDecodeResult WebSocketFrameDecoder::next( WebSocketFrameView& outFrame )
+    FrameDecodeResult WebSocketFrameDecoder::next( WebSocketFrameView& outFrame )
     {
         using Internal         = WebSocketProtocolInternal;
         const size_t available = _buffer.size() - _readOffset;
         if ( available < Internal::kShortHeader )
-            return WebSocketDecodeResult::NeedMore;
+            return FrameDecodeResult::NeedMore;
         const uint8* pHead   = _buffer.data() + _readOffset;
         const bool   bFinal  = ( pHead[0] & Internal::kFinBit ) != 0;
         const uint8  kind    = pHead[0] & Internal::kKindBits;
         const bool   bMasked = ( pHead[1] & Internal::kMaskedBit ) != 0;
         if ( ( pHead[0] & Internal::kReservedBits ) != 0 || bMasked == false || Internal::isKnownKind( kind ) == false )
-            return WebSocketDecodeResult::Malformed;
+            return FrameDecodeResult::Malformed;
         const bool bControl = ( kind & Internal::kControlKindBit ) != 0;
         uint64     length   = pHead[1] & Internal::kLengthBits;
         size_t     header   = Internal::kShortHeader;
@@ -272,16 +272,16 @@ namespace sw
         {
             const size_t extended = length == Internal::kLength16 ? sizeof( uint16 ) : sizeof( uint64 );
             if ( available < header + extended )
-                return WebSocketDecodeResult::NeedMore;
+                return FrameDecodeResult::NeedMore;
             length = Internal::readBigEndian( pHead + header, extended );
             header += extended;
         }
         if ( bControl && ( bFinal == false || length > static_cast<uint64>( WebSocketProtocol::kMaxControlPayload ) ) )
-            return WebSocketDecodeResult::Malformed;
+            return FrameDecodeResult::Malformed;
         if ( length > static_cast<uint64>( _maxPayloadBytes ) )
-            return WebSocketDecodeResult::Malformed; // 몸을 받기 전에 본다 — 머리만 와도 큰 버퍼를 잡지 않는다
+            return FrameDecodeResult::Malformed; // 몸을 받기 전에 본다 — 머리만 와도 큰 버퍼를 잡지 않는다
         if ( available < header + Internal::kMaskSize + length )
-            return WebSocketDecodeResult::NeedMore;
+            return FrameDecodeResult::NeedMore;
         const uint8* pMask    = pHead + header;
         uint8*       pPayload = _buffer.data() + _readOffset + header + Internal::kMaskSize;
         for ( size_t index = 0; index < length; ++index )
@@ -292,6 +292,6 @@ namespace sw
         outFrame._payloadSize = static_cast<int32>( length );
         outFrame._kind        = static_cast<WebSocketFrameKind>( kind );
         _readOffset += header + Internal::kMaskSize + length;
-        return WebSocketDecodeResult::Frame;
+        return FrameDecodeResult::Frame;
     }
 } // namespace sw

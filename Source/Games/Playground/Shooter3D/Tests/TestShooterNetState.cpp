@@ -104,7 +104,7 @@ SW_TEST_CASE( ShooterNetStateTest, OwnerStateRoundTripsAsOneDeclaration )
 SW_TEST_CASE( ShooterNetPawnTest, ClosedSessionReturnsTheBodyToLocalMovement )
 {
     GameObjectManager                   manager;
-    SceneNetLinkTestBinding             link( manager, NetLinkRole::Client );
+    SceneNetLinkTestBinding             link( manager, NetPeerRole::Client );
     GameObject* const                   pPlayer   = manager.createGameObject( hashed_string( "Player" ) );
     ShooterBodyMovementComponent* const pMovement = pPlayer->addComponent<ShooterBodyMovementComponent>();
     ShooterNetPawnComponent* const      pNetPawn  = pPlayer->addComponent<ShooterNetPawnComponent>();

@@ -108,7 +108,7 @@ namespace sw
         , _stride{ 1 }
         , _tick{ 0 }
         , _localAvatarID{ 0 }
-        , _role{ Role::None }
+        , _role{ GameNetRole::None }
         , _floorNumber{ 0 }
         , _bFloorTickKnown{ SW_FALSE }
         , _bStartTried{ SW_FALSE }
@@ -126,7 +126,7 @@ namespace sw
         _listServerPawn.clear();
         _remotePawnTable.clear( []( const RemotePawn& ) {} );
         _localAvatarID = 0;
-        _role          = Role::None;
+        _role          = GameNetRole::None;
         _bStartTried   = SW_FALSE;
         Component::onEndPlay();
     }
@@ -149,23 +149,23 @@ namespace sw
             stopRole( manager );
             return;
         }
-        if ( _role != Role::None && _routerSubscription.isActive() == false )
+        if ( _role != GameNetRole::None && _routerSubscription.isActive() == false )
             stopRole( manager ); // 틱 사이에 세션이 닫히고 새로 열렸다 — 새 세션에 다시 건다
-        if ( _role == Role::None )
+        if ( _role == GameNetRole::None )
             startRole( *pLink, *pHub );
         // 명령마다 바닥을 그 명령의 틱 자세에 둔다 — 프레임이 끝나면 물리 바디를 되돌린다.
         TickedFloorStep floorStep{ manager, _tickInterval };
         _pFloorStep = &floorStep;
-        if ( _role == Role::Server )
+        if ( _role == GameNetRole::Server )
             runServerFrame( manager, *pHub, *pLink, seconds );
-        else if ( _role == Role::Client )
+        else if ( _role == GameNetRole::Client )
             runClientFrame( manager, *pHub, seconds );
         _pFloorStep = nullptr;
     }
 
     void HubPawnReplicationComponent::startRole( const NetLinkValue& link, const HubSimulationComponent& hub )
     {
-        const bool bServer   = link._role == NetLinkRole::Server;
+        const bool bServer   = link._role == NetPeerRole::Server;
         const bool bHubReady = bServer ? hub.findServer() != nullptr : hub.getClient().isActive();
         if ( _bStartTried == SW_TRUE || bHubReady == false )
             return; // 티켓 없는 서버 세션에는 허브 서버가 없다 — 폰도 세우지 않는다
@@ -205,7 +205,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Hub.PawnReplicationNotStarted", "[Hub] the pawn replication did not start (reason above) - pawns stay local" );
             return;
         }
-        _role = bServer ? Role::Server : Role::Client;
+        _role = bServer ? GameNetRole::Server : GameNetRole::Client;
         if ( bServer == false )
             return;
         _tick = link._pRouter->getWorldClock().getWholeTick( _stride );
@@ -221,7 +221,7 @@ namespace sw
     void HubPawnReplicationComponent::stopRole( GameObjectManager& manager )
     {
         _bStartTried = SW_FALSE;
-        if ( _role == Role::None )
+        if ( _role == GameNetRole::None )
             return;
         _routerSubscription.reset();
         for ( const ServerPawn& pawn : _listServerPawn )
@@ -250,7 +250,7 @@ namespace sw
                 (void)pMount->setNetDriven( false ); // 끄기는 실패하지 않는다
         }
         _localAvatarID = 0;
-        _role          = Role::None;
+        _role          = GameNetRole::None;
     }
 
     float32 HubPawnReplicationComponent::consumeRealSeconds()

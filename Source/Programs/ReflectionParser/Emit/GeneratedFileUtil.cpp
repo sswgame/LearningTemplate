@@ -172,7 +172,7 @@ namespace sw
     {
         string     existingContent;
         const bool bContentUnchanged =
-            FileUtil::readOptionalTextFile( path, existingContent ) == OptionalFileRead::Read && existingContent.empty() == false && string_view( existingContent ) == content;
+            FileUtil::readOptionalTextFile( path, existingContent ) == ReadResult::Read && existingContent.empty() == false && string_view( existingContent ) == content;
         if ( bContentUnchanged )
             return true;
 
@@ -229,7 +229,7 @@ namespace sw
     {
         outManifest = GeneratedManifest{};
         string manifestText;
-        if ( FileUtil::readOptionalTextFile( manifestPath, manifestText ) != OptionalFileRead::Read )
+        if ( FileUtil::readOptionalTextFile( manifestPath, manifestText ) != ReadResult::Read )
             return false;
         return GeneratedFilesInternal::parseManifest( manifestText, outManifest );
     }

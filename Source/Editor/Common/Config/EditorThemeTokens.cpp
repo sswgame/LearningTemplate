@@ -63,11 +63,11 @@ namespace sw::editor
                     if ( VectorUtil::contains( listPath, path ) || listPath.size() >= *maxDepth )
                         return unexpected( Error{ ErrorKind::Cycle, "the _base chain is a cycle or too deep", path.str() } );
                     listPath.push_back( path );
-                    EditorThemeDef&        layer  = listLayer.emplace_back();
-                    const ConfigReadResult result = ConfigSubsystem::readConfigFile( layer, path );
-                    if ( result == ConfigReadResult::Missing )
+                    EditorThemeDef&  layer  = listLayer.emplace_back();
+                    const ReadResult result = ConfigSubsystem::readConfigFile( layer, path );
+                    if ( result == ReadResult::Missing )
                         return unexpected( Error{ ErrorKind::NotFound, "theme token file not found", path.str() } );
-                    if ( result != ConfigReadResult::Loaded )
+                    if ( result != ReadResult::Read )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "not a valid theme token file", path.str() } );
                     if ( layer._base.empty() )
                         break;

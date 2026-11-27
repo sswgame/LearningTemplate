@@ -73,7 +73,7 @@ namespace sw::engine
     } // namespace
 
     EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnBind )( SubsystemScope&, void* ),
-                                                                      SubsystemRequirement requirement, EngineSubsystemVisibility visibility )
+                                                                      Requirement requirement, EngineSubsystemVisibility visibility )
         : _pTypeName{ pTypeName }
         , _typeHash{ typeHash }
         , _pSlot{ &slot }
@@ -180,7 +180,7 @@ namespace sw::engine
         const utf8* pMissing = nullptr;
         for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
         {
-            const bool bMissing = pRecord->_requirement == SubsystemRequirement::Required && pRecord->_pSlot->_pBound == nullptr;
+            const bool bMissing = pRecord->_requirement == Requirement::Required && pRecord->_pSlot->_pBound == nullptr;
             if ( bMissing && ( pMissing == nullptr || EngineRegistrationListInternal::isNameBefore( pRecord->_pTypeName, pMissing ) ) )
                 pMissing = pRecord->_pTypeName;
         }

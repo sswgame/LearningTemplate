@@ -254,10 +254,10 @@ namespace sw
         // 등록한 프레임에 이어서 올린다(등록 전에 구간을 내면 마지막 전송이 늘 새것이라 등록이 계속 밀린다).
         if ( page._srv != kInvalidDescriptorIndex || page._registerTicket.isValid() == false )
             return true;
-        const RHITransferStatus status = factory.pollTransfer( page._registerTicket );
-        if ( status == RHITransferStatus::Pending )
+        const AsyncLoadState status = factory.pollTransfer( page._registerTicket );
+        if ( status == AsyncLoadState::Pending )
             return false;
-        if ( status == RHITransferStatus::Failed )
+        if ( status == AsyncLoadState::Failed )
         {
             failPage( page, "first upload failed on the GPU" );
             return false;

@@ -67,7 +67,7 @@ namespace sw
             static bool isTileLoaded( const NavMeshRuntime& runtime, int32 tileX, int32 tileZ )
             {
                 const NavStreamTile* pTile = runtime.findStreamTile( tileX, tileZ );
-                return pTile != nullptr && pTile->_state == NavStreamTile::State::Loaded;
+                return pTile != nullptr && pTile->_state == AsyncLoadState::Ready;
             }
 
             static float32 computeArrivalRadius( const NavMeshAgentComponent& agent ) { return MathUtil::max( agent.getStoppingDistance(), kMinIntermediateReach ); }

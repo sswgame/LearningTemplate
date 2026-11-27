@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -29,13 +30,7 @@ namespace sw
     /** @brief 워커가 채우는 읽기 결과입니다. 워커는 `_listNode` 를 채운 뒤 `_state` 를 release 로 올리고, 게임 스레드는 acquire 로 본 뒤에만 `_listNode` 를 가져간다. */
     struct SceneSubLevelSubsystem::DocumentRead
     {
-        enum class State : uint8
-        {
-            Reading,
-            Read,
-            Failed,
-        };
-        atomic<uint8>                          _state{ static_cast<uint8>( State::Reading ) };
+        atomic<uint8>                          _state{ static_cast<uint8>( AsyncLoadState::Pending ) };
         vector<SceneDocument::SceneObjectNode> _listNode;
     };
 
@@ -262,16 +257,16 @@ namespace sw
         }
         if ( bUsable )
             makeMemberNodes( doc, name, anchorFileID, pRead->_listNode );
-        pRead->_state.store( static_cast<uint8>( bUsable ? DocumentRead::State::Read : DocumentRead::State::Failed ), std::memory_order_release );
+        pRead->_state.store( static_cast<uint8>( bUsable ? AsyncLoadState::Ready : AsyncLoadState::Failed ), std::memory_order_release );
     }
 
     void SceneSubLevelSubsystem::collectDocument( SubLevel& subLevel )
     {
-        const DocumentRead::State state = static_cast<DocumentRead::State>( subLevel._pRead->_state.load( std::memory_order_acquire ) );
-        if ( state == DocumentRead::State::Reading )
+        const AsyncLoadState state = static_cast<AsyncLoadState>( subLevel._pRead->_state.load( std::memory_order_acquire ) );
+        if ( state == AsyncLoadState::Pending )
             return;
         subLevel._listNode = std::move( subLevel._pRead->_listNode );
-        subLevel._state    = state == DocumentRead::State::Read ? SubLevelState::Queued : SubLevelState::Failed; // 까닭은 읽은 쪽이 남겼다
+        subLevel._state    = state == AsyncLoadState::Ready ? SubLevelState::Queued : SubLevelState::Failed; // 까닭은 읽은 쪽이 남겼다
         subLevel._pRead.reset();
     }
 

@@ -176,73 +176,58 @@ namespace sw
                 return bValid;
             }
 
-            /** @brief 곁 출력 쓰기 결과를 쿠킹 단계로 옮깁니다. */
-            static CookStep toCookStep( SceneCookOutputResult result )
-            {
-                switch ( result )
-                {
-                    case SceneCookOutputResult::Written:
-                        return CookStep::Written;
-                    case SceneCookOutputResult::Skipped:
-                        return CookStep::Skipped;
-                    case SceneCookOutputResult::Failed:
-                        break;
-                }
-                return CookStep::Failed;
-            }
-
             /**
              * @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다. 씬 쿠킹과 같은 길(읽기 → 묶기 → 짓기 → 엔티티 오브젝트 모으기)로 같은 오브젝트를 넘긴다.
              * @details 작업 안에서 원본 씬과 그 프리팹을 읽으므로 씬 글 · 프리팹이 바뀌면 다시 굽는다.
              */
-            static CookStep cookTransformOutput( const SceneEngineSubsystems& services, const TypeRegistry& registry, const SceneCookTransform& transform, const AbsolutePath& scenePath,
-                                                 string_view relativeScene, string_view activePackRoot, const AbsolutePath& outputPath )
+            static CookOutputResult cookTransformOutput( const SceneEngineSubsystems& services, const TypeRegistry& registry, const SceneCookTransform& transform, const AbsolutePath& scenePath,
+                                                         string_view relativeScene, string_view activePackRoot, const AbsolutePath& outputPath )
             {
                 SceneDocument doc{};
                 if ( doc.loadXMLFromDiskFile( scenePath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.TransformOutputFailedRead", "Scene cook transform '%#' failed to read '%#'.", transform._name, scenePath.str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
                 // 씬 쿠킹이 건너뛰는 씬(다른 게임 모듈의 컴포넌트)은 짓지 않는다. 씬 작업보다 먼저 돌아 씬 작업의 판정을 볼 수 없어 같은 판정을 한다.
                 if ( AssetCookPath::isInInactiveGamePack( relativeScene, activePackRoot ) && usesUnregisteredComponentTypes( registry, doc ) )
-                    return CookStep::Skipped;
+                    return CookOutputResult::Skipped;
                 if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 Scene source{ "SceneCooker.TransformOutput", services };
                 source.setBuildAllDataLayers();
                 if ( source.instantiate( doc ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.TransformOutputNotBuilt", "Scene cook transform '%#' could not build '%#'.", transform._name, scenePath.str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
                 vector<SceneCookObject> listObject;
                 SceneCookTransform::collectSceneObjects( source, doc, listObject );
-                return toCookStep( transform._pWrite( listObject, outputPath ) );
+                return transform._pWrite( listObject, outputPath );
             }
 
             /** @brief 씬 하나를 쿠킹해 @p outputPath 에 씁니다. 작업 범위 안에서 부릅니다 — 씬 · 프리팹 · 그 밖의 읽기가 모두 입력이 된다. */
-            static CookStep cookScene( const SceneEngineSubsystems& services, const TypeRegistry& registry, const AbsolutePath& scenePath, string_view relativeScene,
-                                       string_view activePackRoot, const AbsolutePath& outputPath )
+            static CookOutputResult cookScene( const SceneEngineSubsystems& services, const TypeRegistry& registry, const AbsolutePath& scenePath, string_view relativeScene,
+                                               string_view activePackRoot, const AbsolutePath& outputPath )
             {
                 SceneDocument doc{};
                 // 디스크로 훑은 원본이다 — 디스크 입구로 읽는다(에셋 id 입구는 팩 전용 구성에서 콘텐츠 루트 안 절대 경로를 거절한다).
                 if ( doc.loadXMLFromDiskFile( scenePath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneCookFailedRead", "Scene cook failed to read '%#'.", scenePath.str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
                 // 다른 게임의 씬이 그 게임 모듈의 컴포넌트를 쓰면 건너뛴다 — 이 빌드에 없는 모듈이고, 배포본은 활성 게임의 팩만 연다.
                 // 엔진 · 공용 타입만 쓰는 씬은 그대로 쿠킹한다(활성 팩의 모르는 타입은 아래에서 실패로 센다).
                 if ( AssetCookPath::isInInactiveGamePack( relativeScene, activePackRoot ) && usesUnregisteredComponentTypes( registry, doc ) )
                 {
                     SW_LOG_INFO_ID( "SceneCooker.SceneCookUsesComponents", "Scene cook: '%#' uses components of another game's module - skipped", relativeScene );
-                    return CookStep::Skipped;
+                    return CookOutputResult::Skipped;
                 }
 
                 // Packed Level: 묶는 씬을 넣은 앵커의 정적 메시를 인스턴스 메시로 바꾼다(에디터는 원본을 편집한다). 바뀐 엔티티도 아래에서 바이너리 상태로 쿠킹된다.
                 if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 // 쿠킹 전에 "상태가 있는 엔티티" 수를 세 둔다. 쿠킹하고 나면 XML 이 비워져 셀 수 없다.
                 uint32 statefulCount{ 0 };
                 for ( const SceneDocument::SceneObjectNode& entity : doc._listSceneObjectNode )
@@ -255,13 +240,13 @@ namespace sw
                 const optional<uint32> cookedResult = SceneCooker::cookEntityState( services, doc, AssetCookPath::toCookedPath( relativeScene ), &missingComponentCount );
                 // 쿠킹 변환이 실패하면(까닭은 변환이 남겼다) 씬을 쓰지 않는다. 쓰면 배포가 굽지 않은 길을 싣는다.
                 if ( cookedResult.has_value() == false )
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 const uint32 cookedCount = *cookedResult;
                 // 모르는 타입의 컴포넌트는 원문 그대로 쿠킹돼 배포본에서도 동작하지 않는다. 그 씬은 쓰지 않고 실패로 센다 — 빌드가 선다.
                 if ( missingComponentCount > 0 )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneCookComponentsUnknown", "Scene cook: '%#' has %# components of unknown type - not cooked", scenePath.str(), missingComponentCount );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
                 // 이 비교는 모든 빌드에서 돌아야 한다. 아래 요약은 `SW_LOG_INFO` 라 Shipping 에서
                 // 통째로 사라지는데, "쿠킹했다고 했지만 실은 XML 그대로" 는 그때도 알아야 할 일이다.
@@ -272,84 +257,84 @@ namespace sw
                 }
                 // 레이어를 넘는 참조도 쿠킹 실패다 — 레이어를 끈 채 오른 쪽의 참조가 조용히 끊긴다.
                 if ( validateDataLayerReferences( services, doc, scenePath.str() ) == false )
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 // 스트리밍하는 씬은 엔티티를 셀로 나눈다. 셀을 넘는 참조가 있으면 쿠킹 실패다 — 런타임에 조용히 끊기는 참조를 싣지 않는다.
                 if ( SceneCellSplitter::split( services, doc, scenePath.str() ) == false )
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 // 합친 HLOD 대리는 옆에 굽는 메시(`cookHLODMesh`)의 구간을 그린다 — 실행 때 합치지 않는다.
                 if ( SceneHLODMeshCooker::replaceMergedProxies( doc, SceneHLODMeshCooker::makeMeshPath( AssetCookPath::toCookedPath( relativeScene ) ) ).has_value() == false )
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 // 쿠킹본은 펼친 결과만 싣는다 — 런타임의 짓는 길이 하나다.
                 doc.stripAuthoringInstanceData();
                 if ( doc.saveBinary( outputPath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneCookFailedWrite", "Scene cook failed to write '%#'.", outputPath.str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
                 SW_LOG_INFO_ID( "SceneCooker.CookedEntitiesBinaryState", "Cooked '%#' -> '%#' (%# entities, %# as binary state)", scenePath.str(), outputPath.str(), static_cast<uint32>( doc.computeTotalEntityCount() ),
                                 cookedCount );
-                return CookStep::Written;
+                return CookOutputResult::Written;
             }
 
             /**
              * @brief 씬 하나의 합친 HLOD 대리를 메시 하나로 구워 @p outputPath 에 씁니다(`SceneHLODMeshCooker`). 합칠 대리가 없는 씬은 건너뜁니다.
              * @details 대리를 만드는 길은 씬 쿠킹과 같다(묶기 → 셀 나누기) — 입력은 씬이 지어지며 읽은 것과 부품 메시다. 부품 메시를 고치면 이 파일만 다시 굽는다.
              */
-            static CookStep cookHLODMesh( const SceneEngineSubsystems& services, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
+            static CookOutputResult cookHLODMesh( const SceneEngineSubsystems& services, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
             {
                 // 합치기를 켜지 않은 씬은 세우지 않는다 — 글에 설정 칸이 없으면 넘긴다. 작업 안에서 읽어 씬이 이 작업의 입력이 된다.
                 string text;
                 if ( AssetIO::readTextFile( scenePath, text ) == false || text.find( SceneHLODMeshCooker::kSettingMarker.data() ) == string::npos )
-                    return CookStep::Skipped;
+                    return CookOutputResult::Skipped;
                 SceneDocument doc{};
                 if ( doc.loadXMLFromDiskFile( scenePath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneHLODMeshCookFailedRead", "Scene HLOD mesh cook failed to read '%#'.", scenePath.str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
                 MeshAssetData data{};
                 if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false || SceneCellSplitter::split( services, doc, scenePath.str() ) == false ||
                      SceneHLODMeshCooker::buildMesh( services, doc, scenePath.str(), data ) == false )
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 if ( data._listSection.empty() )
-                    return CookStep::Skipped;
+                    return CookOutputResult::Skipped;
                 if ( MeshAssetFormat::saveToFile( outputPath, data ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneHLODMeshCookFailedWrite", "Scene HLOD mesh cook failed to write '%#'.", outputPath.str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
                 SW_LOG_INFO_ID( "SceneCooker.CookedHLODMesh", "Cooked HLOD mesh '%#' (%# merged proxies, %# triangles)", outputPath.str(), static_cast<uint32>( data._listSection.size() ),
                                 static_cast<uint32>( data._listIndex.size() / 3 ) );
-                return CookStep::Written;
+                return CookOutputResult::Written;
             }
 
             /**
              * @brief 씬 하나의 프리로드 목록(`ScenePreloadList`)을 만들어 @p outputPath 에 씁니다. 씬을 런타임과 같은 길로 지어 컴포넌트의 에셋 경로 프로퍼티를 모은다.
              * @details 씬 쿠킹과 따로 도는 작업이다(쿠킹 기록은 작업 하나에 출력 하나). 입력은 씬이 지어지며 읽은 모든 것이라, 프리팹을 고치면 목록도 다시 구워진다.
              */
-            static CookStep cookPreloadList( SceneIterationKey key, const SceneEngineSubsystems& services, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
+            static CookOutputResult cookPreloadList( SceneIterationKey key, const SceneEngineSubsystems& services, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
             {
                 SceneDocument doc{};
                 if ( doc.loadXMLFromDiskFile( scenePath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.ScenePreloadCookFailed", "Scene preload cook failed to read '%#'.", scenePath.str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
                 Scene source{ "ScenePreload.Source", services };
                 source.setBuildAllDataLayers(); // 끈 레이어의 에셋도 쿠킹본이 켜면 쓴다
                 if ( source.instantiate( doc ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.ScenePreloadCookCould", "Scene preload cook could not build '%#'.", scenePath.str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
                 vector<string> listPath;
                 ScenePreloadList::collect( key, *source.getObjectManager(), listPath );
                 if ( ScenePreloadList::write( outputPath, listPath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.ScenePreloadCookFailed2", "Scene preload cook failed to write '%#'.", outputPath.str() );
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 }
-                return CookStep::Written;
+                return CookOutputResult::Written;
             }
         };
     } // namespace

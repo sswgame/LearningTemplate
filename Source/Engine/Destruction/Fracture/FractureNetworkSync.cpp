@@ -74,16 +74,19 @@ namespace sw
         outBytes = writer.releaseBytes();
     }
 
-    FractureNetworkSync::SnapshotReadResult FractureNetworkSync::readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose )
+    ReadResult FractureNetworkSync::readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose )
     {
         outStateBytes.clear();
         outListPose.clear();
         BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
         if ( reader.readUint32() != kMagic )
-            return SnapshotReadResult::WrongMagic;
+            return ReadResult::Invalid;
         // 상태 바이트의 상한은 남은 바이트다. 받은 스냅샷 자체가 길이를 정한다(조각은 이미 모아 왔다).
         if ( reader.readBlob( outStateBytes, reader.getBitsRemaining() / 8 ) == false || outStateBytes.empty() )
-            return SnapshotReadResult::StateTruncated;
+        {
+            outStateBytes.clear();
+            return ReadResult::Invalid;
+        }
         const uint64 poseCount = reader.readVarUint();
         for ( uint64 index = 0; index < poseCount && reader.hasOverflowed() == false; ++index )
         {
@@ -92,7 +95,7 @@ namespace sw
             pose._bGone   = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
             if ( pose._bGone == SW_FALSE )
             {
-                // 유한하지 않은 값은 읽기가 넘침으로 표시한다 — 아래에서 PoseTruncated 로 거절된다.
+                // 유한하지 않은 값은 읽기가 넘침으로 표시한다 — 아래에서 자세가 잘린 것으로 거절된다.
                 pose._position._x  = reader.readFiniteFloat();
                 pose._position._y  = reader.readFiniteFloat();
                 pose._position._z  = reader.readFiniteFloat();
@@ -106,13 +109,16 @@ namespace sw
                 if ( pose._rotation.isNormalized( kRotationNormTolerance ) == false )
                 {
                     outListPose.clear();
-                    return SnapshotReadResult::PoseNotUnitQuat;
+                    return ReadResult::Invalid;
                 }
             }
             outListPose.push_back( pose );
         }
         if ( reader.hasOverflowed() )
-            return SnapshotReadResult::PoseTruncated;
-        return SnapshotReadResult::Success;
+        {
+            outListPose.clear();
+            return ReadResult::Invalid;
+        }
+        return ReadResult::Read;
     }
 } // namespace sw

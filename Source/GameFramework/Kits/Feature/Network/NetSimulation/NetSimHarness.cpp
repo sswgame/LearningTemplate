@@ -102,12 +102,12 @@ namespace sw
 
 namespace sw
 {
-    NetSimWorld::NetSimWorld( const SceneEngineSubsystems& services, NetSimRole role, int32 worldIndex, INetTransport* pTransport, INetSimSceneSource* pSceneSource,
+    NetSimWorld::NetSimWorld( const SceneEngineSubsystems& services, NetPeerRole role, int32 worldIndex, INetTransport* pTransport, INetSimSceneSource* pSceneSource,
                               Scene* pBorrowedScene )
         : _counter{ pTransport }
         , _host{}
         , _router{}
-        , _pOwnedScene{ pBorrowedScene == nullptr ? make_unique<Scene>( role == NetSimRole::Server ? "NetSimServer" : "NetSimClient", services ) : unique_ptr<Scene>{} }
+        , _pOwnedScene{ pBorrowedScene == nullptr ? make_unique<Scene>( role == NetPeerRole::Server ? "NetSimServer" : "NetSimClient", services ) : unique_ptr<Scene>{} }
         , _pSceneSource{ pBorrowedScene != nullptr ? pSceneSource : nullptr }
         , _pScene{ pBorrowedScene != nullptr ? pBorrowedScene : _pOwnedScene.get() }
         , _pSession{}
@@ -141,7 +141,7 @@ namespace sw
         NetLinkValue link;
         link._pPeers  = &_host;
         link._pRouter = &_router;
-        link._role    = isServer() ? NetLinkRole::Server : NetLinkRole::Client;
+        link._role    = isServer() ? NetPeerRole::Server : NetPeerRole::Client;
         if ( getObjectManager().getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) == false )
             SW_LOG_ERROR_ID( "NetSimHarness.NetSimWorldCould", "Net sim world %# could not bind its net link", _worldIndex );
         if ( pGame != nullptr )
@@ -233,7 +233,7 @@ namespace sw
         Link* pLink     = createLink( 0 );
         if ( pLink == nullptr )
             return false;
-        _pServer = createWorld( NetSimRole::Server, 0, *pLink );
+        _pServer = createWorld( NetPeerRole::Server, 0, *pLink );
         if ( _pServer == nullptr )
         {
             shutdown();
@@ -287,7 +287,7 @@ namespace sw
         return nullptr;
     }
 
-    unique_ptr<NetSimWorld> NetSimHarness::createWorld( NetSimRole role, int32 worldIndex, Link& link )
+    unique_ptr<NetSimWorld> NetSimHarness::createWorld( NetPeerRole role, int32 worldIndex, Link& link )
     {
         NetEndpointConfig hostSettings = _settings._hostSettings;
         hostSettings._saltSeed         = mixNetSimSeed( _settings._seed, 0x10000u + static_cast<uint64>( worldIndex ) ) | 1u;
@@ -320,7 +320,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not create the client link" } );
         ++_nextWorldIndex;
         applyLinkConditions( worldIndex, conditions );
-        unique_ptr<NetSimWorld> pWorld = createWorld( NetSimRole::Client, worldIndex, *pLink );
+        unique_ptr<NetSimWorld> pWorld = createWorld( NetPeerRole::Client, worldIndex, *pLink );
         if ( pWorld == nullptr )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not borrow a scene for the client world (see the log)" } ); // createWorld 가 알렸다
         if ( pWorld->_host.connect( _pServer->getAddress() ) == false )

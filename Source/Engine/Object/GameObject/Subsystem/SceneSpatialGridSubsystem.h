@@ -28,6 +28,7 @@
 #include "Core/Spatial/SpatialHashGrid2D.h"
 #include "Core/Task/TaskHandle.h"
 
+#include "Engine/Foundation/CoordinateAxis.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
@@ -37,19 +38,12 @@ namespace sw
     class GameObjectManager;
     class SceneComponent;
 
-    /** @brief 층이 월드 자리를 내리는 평면입니다. 3D 는 XZ(위 = Y), 2D 는 XY 입니다. */
-    enum class SpatialGridPlane : uint8
-    {
-        XZ,
-        XY,
-    };
-
     /** @brief 층 하나의 서술자입니다. 항목을 올리는 쪽이 정적 상수로 두고, 주소가 층의 열쇠입니다. */
     struct SpatialGridLayerDesc
     {
-        const utf8*      _pName;        ///< 진단용 이름
-        SpatialGridPlane _plane;        ///< 자리를 내리는 평면
-        uint32           _minUserCount; ///< 격자를 맞추기 시작하는 사용자 수(이보다 적으면 읽는 쪽이 자기 목록을 돈다)
+        const utf8* _pName;        ///< 진단용 이름
+        WorldPlane  _plane;        ///< 자리를 내리는 평면
+        uint32      _minUserCount; ///< 격자를 맞추기 시작하는 사용자 수(이보다 적으면 읽는 쪽이 자기 목록을 돈다)
     };
 
     /**

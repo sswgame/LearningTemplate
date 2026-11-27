@@ -16,6 +16,7 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -108,10 +109,10 @@ namespace sw
         /** @brief 내 손의 낼 수 있는 첫 패를 내거나, 없거나 @p bDrawOnly 면 뽑습니다. 내 차례가 아니어도 보낸다 — 거절은 서버가 한다. 판이 없으면 false 입니다. */
         [[nodiscard]] bool requestPlay( bool bDrawOnly );
 
-        bool isClient() const { return _role == Role::Client; }
+        bool isClient() const { return _role == GameNetRole::Client; }
         /** @brief 앉은 자리입니다(0 · 1). 앉지 않았으면 -1 입니다. */
-        int32 getSeat() const { return _role == Role::Client ? _client.getSeat() : constant::invalid_index::kInt32; }
-        int32 getStartedValue() const { return _role == Role::Client && _client.isStarted() ? 1 : 0; }
+        int32 getSeat() const { return _role == GameNetRole::Client ? _client.getSeat() : constant::invalid_index::kInt32; }
+        int32 getStartedValue() const { return _role == GameNetRole::Client && _client.isStarted() ? 1 : 0; }
         int32 getMyTurnValue() const;
         int32 getHandCount() const { return static_cast<int32>( _view._listHandCardID.size() ); }
         int32 getOpponentCardCount() const { return _view._opponentCardCount; }
@@ -122,13 +123,6 @@ namespace sw
         int32                  getRejectedCount() const { return _rejectedCount; }
 
     private:
-        enum class Role : uint8
-        {
-            None = 0,
-            Server,
-            Client
-        };
-
         void startRole( const NetLinkValue& link );
         void stopRole();
         void pollClientEvents();
@@ -147,7 +141,7 @@ namespace sw
         SW_TRANSIENT unique_ptr<HubCardHUDViewModel> _hudViewModel;
         SW_TRANSIENT uint32                          _roomID;
         SW_TRANSIENT int32                           _rejectedCount;
-        SW_TRANSIENT Role                            _role;
+        SW_TRANSIENT GameNetRole                     _role;
         SW_TRANSIENT uint8                           _bStartTried; ///< 걸린 링크로 세워 봤다(실패해도 다시 하지 않는다)
         SW_TRANSIENT uint8                           _bHUDShown;   ///< HUD 에 뷰모델이 걸렸고 탁자가 보인다
     };

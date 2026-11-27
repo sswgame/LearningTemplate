@@ -377,11 +377,11 @@ namespace sw
                     return; // 끝남은 이후 프레임이 폴링한다(요청한 프레임에는 기다리지 않는다)
                 }
 
-                const RHITransferStatus status = factory.pollTransfer( pending._ticket );
-                if ( status == RHITransferStatus::Pending )
+                const AsyncLoadState status = factory.pollTransfer( pending._ticket );
+                if ( status == AsyncLoadState::Pending )
                     return;
                 bool bTaken = false;
-                if ( status == RHITransferStatus::Complete )
+                if ( status == AsyncLoadState::Ready )
                 {
                     bTaken = factory.takeTextureReadback( pending._ticket, pending._readback._byte );
                     if ( bTaken )

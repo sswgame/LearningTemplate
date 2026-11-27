@@ -910,15 +910,15 @@ namespace sw
         string sourceText;
         switch ( FileUtil::readOptionalTextFile( absPath, sourceText ) )
         {
-            case OptionalFileRead::Read:
+            case ReadResult::Read:
             {
                 break;
             }
-            case OptionalFileRead::Missing:
+            case ReadResult::Missing:
             {
                 return FileUtil::writeTextFile( absPath, text.getText() ).has_value();
             }
-            case OptionalFileRead::Failed:
+            case ReadResult::Invalid:
             {
                 // 있는 파일을 읽지 못했다(잠김 · 디스크). 없는 파일처럼 쓰면 그 파일의 조건과 정체성(GUID)이 사라진다.
                 SW_LOG_ERROR_ID( "AssetSave.SourceNotRead", "'%#' could not be read - not saved, its conditions and asset guid would be lost", string{ absPath.str() }.c_str() );

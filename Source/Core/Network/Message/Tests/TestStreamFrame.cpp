@@ -22,7 +22,7 @@ SW_TEST_CASE( StreamFrameTest, FramesSurviveByteByByteDelivery )
     for ( const uint8 byte : wire )
     {
         decoder.append( &byte, 1 );
-        while ( decoder.next( frame ) == StreamFrameDecodeResult::Frame )
+        while ( decoder.next( frame ) == FrameDecodeResult::Frame )
         {
             if ( frameCount == 0 )
                 SW_EXPECT_TRUE( frame._kind == StreamFrameKind::Message && frame._bodySize == 3 && frame._pBody[2] == 9 );
@@ -41,12 +41,12 @@ SW_TEST_CASE( StreamFrameTest, OversizeLengthIsRejectedBeforeTheBodyArrives )
     const uint8        arrHeader[4] = { 0x03, 0x04, 0x00, 0x00 }; // 길이 1027 = 몸 1025 > 1024 — 몸은 한 바이트도 오지 않았다
     decoder.append( arrHeader, 4 );
     StreamFrameView frame;
-    SW_EXPECT_TRUE( decoder.next( frame ) == StreamFrameDecodeResult::Malformed );
+    SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
 
     StreamFrameDecoder exact( 1024 );
     const uint8        arrExact[4] = { 0x02, 0x04, 0x00, 0x00 }; // 몸 1024 — 상한과 같으면 기다린다
     exact.append( arrExact, 4 );
-    SW_EXPECT_TRUE( exact.next( frame ) == StreamFrameDecodeResult::NeedMore );
+    SW_EXPECT_TRUE( exact.next( frame ) == FrameDecodeResult::NeedMore );
 
     vector<uint8> wire;
     SW_EXPECT_FALSE( StreamFrameEncoder::appendFrame( wire, StreamFrameKind::Message, 0, wire.data(), 1025, 1024 ) ); // 쓰는 쪽도 같은 상한
@@ -63,6 +63,6 @@ SW_TEST_CASE( StreamFrameTest, UnknownKindFlagOrShortLengthIsMalformed )
         StreamFrameDecoder decoder( 1024 );
         decoder.append( pWire, 6 );
         StreamFrameView frame;
-        SW_EXPECT_TRUE( decoder.next( frame ) == StreamFrameDecodeResult::Malformed );
+        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
     }
 }

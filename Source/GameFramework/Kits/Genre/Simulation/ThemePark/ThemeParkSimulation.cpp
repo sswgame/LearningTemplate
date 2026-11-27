@@ -580,7 +580,7 @@ namespace sw
         if ( bInside && grid.hasLineOfSight( fromCell, toCell ) == false )
         {
             // 일정의 격자 길과 같은 길이다 — 점 목록의 첫 점은 시작이라 뺀다.
-            NavGridSchedulePathing( &grid, &inoutPathfinder, SchedulePlane::XZ ).makeRoute( ScheduleLocation{ from }, ScheduleLocation{ to }, outListPoint );
+            NavGridSchedulePathing( &grid, &inoutPathfinder, WorldPlane::XZ ).makeRoute( ScheduleLocation{ from }, ScheduleLocation{ to }, outListPoint );
             outListPoint.erase( outListPoint.begin() );
         }
         if ( outListPoint.empty() )

@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/PropertyHandle.h"
+#include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
@@ -21,31 +22,11 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @brief 바인딩 값의 종류입니다. 종류가 같거나 바꿀 수 있으면 타입이 달라도 연결합니다(`UIBindingValue::canConvert`).
-     * @details 불리언과 숫자는 서로 바꾸고(0 이 아니면 true), 무엇이든 텍스트로는 바꾼다(리플렉션 텍스트 표기). 텍스트에서 숫자나 불리언으로는 바꾸지 않는다(변환기를 쓴다).
-     *          그 밖의 타입(색, 벡터, 열거형, 구조체)은 같은 타입끼리, 또는 텍스트로만 연결한다.
+    /*
+     * 바인딩 값의 종류는 내장 타입 갈래(`ReflectBuiltinClass`)다. 종류가 같거나 바꿀 수 있으면 타입이 달라도 연결한다(`UIBindingValue::canConvert`).
+     * 불리언과 숫자는 서로 바꾸고(0 이 아니면 true), 무엇이든 텍스트로는 바꾼다(리플렉션 텍스트 표기). 텍스트에서 숫자나 불리언으로는 바꾸지 않는다(변환기를 쓴다).
+     * 그 밖의 타입(색, 벡터, 열거형, 구조체)은 같은 타입끼리, 또는 텍스트로만 연결한다.
      */
-    ENUM()
-    enum class UIBindingValueKind : uint8
-    {
-        None,   ///< 값이 없습니다.
-        Bool,   ///< bool
-        Number, ///< 정수와 실수입니다.
-        Text,   ///< string 과 hashed_string 입니다.
-        Other   ///< 그 밖의 리플렉션 타입입니다(같은 타입끼리, 또는 텍스트로만 연결).
-    };
-
-    /**
-     * @brief `UIBindingValueKind` 의 개수입니다. 종류는 맨 끝에 더하고 여기의 마지막 종류를 바꾼다.
-     * @details 종류별 이름 · 경로 읽기 · 쓰기는 UIBindingValue.cpp 의 종류 표 한 줄이고, 표 크기를 이 값과 static_assert 로 맞춘다.
-     *          값 변환(`toBool` · `toNumber` · `toText`)은 switch 로 두어 새 종류가 빠지면 -Werror=switch 가 알린다.
-     */
-    inline constexpr uint32 kUIBindingValueKindCount = static_cast<uint32>( UIBindingValueKind::Other ) + 1;
-} // namespace sw
-
-namespace sw
-{
     enum class ReflectBuiltinIndex : uint8; // 정의는 ReflectedValue.h
 
     struct UIPropertyPath;
@@ -53,11 +34,11 @@ namespace sw
     /** @struct UIBindingValue @brief 바인딩이 나르는 값 하나입니다(종류와 그 값). */
     struct SW_API UIBindingValue
     {
-        string             _text{}; ///< Text 의 값입니다(Other 를 텍스트로 바꾼 것도 여기에 담습니다).
-        float64            _number{ 0.0 };
-        UIBindingValueKind _kind{ UIBindingValueKind::None };
-        bool               _bValue{ false };
-        bool               _bInteger{ false }; ///< Number 가 정수 타입에서 왔는지 나타냅니다(형식 인자와 텍스트 표기에서 소수점을 쓰지 않습니다).
+        string              _text{}; ///< Text 의 값입니다(Other 를 텍스트로 바꾼 것도 여기에 담습니다).
+        float64             _number{ 0.0 };
+        ReflectBuiltinClass _kind{ ReflectBuiltinClass::None };
+        bool                _bValue{ false };
+        bool                _bInteger{ false }; ///< Number 가 정수 타입에서 왔는지 나타냅니다(형식 인자와 텍스트 표기에서 소수점을 쓰지 않습니다).
 
         static UIBindingValue makeBool( bool bValue );
         static UIBindingValue makeNumber( float64 number, bool bInteger );
@@ -74,9 +55,9 @@ namespace sw
 
         // 바인딩 값과 프로퍼티 경로 도우미입니다.
         /** @brief 내장 타입 자리의 종류를 반환합니다(`kNone` 은 Other). */
-        static UIBindingValueKind classifyType( ReflectBuiltinIndex builtinIndex );
+        static ReflectBuiltinClass classifyType( ReflectBuiltinIndex builtinIndex );
         /** @brief @p from 종류의 값을 @p to 종류의 필드에 쓸 수 있는지 반환합니다(같은 Other 타입끼리는 `canBindPaths` 가 따로 확인합니다). */
-        static bool canConvert( UIBindingValueKind from, UIBindingValueKind to );
+        static bool canConvert( ReflectBuiltinClass from, ReflectBuiltinClass to );
 
         /**
          * @brief @p type(기반 타입 포함) 기준으로 경로 @p path 를 해석합니다. 중간은 리플렉션 구조체여야 하고 컨테이너는 받지 않습니다(잎의 `vector<string>` 은 받습니다).
@@ -115,7 +96,7 @@ namespace sw
     struct SW_API UIPropertyPath
     {
         vector<PropertyHandle> _listProperty{}; ///< 루트 쪽부터 나열합니다(마지막이 잎). 바인딩 수명 동안 들므로 포인터가 아니라 (타입, 색인, 세대)다
-        UIBindingValueKind     _kind{ UIBindingValueKind::None };
+        ReflectBuiltinClass    _kind{ ReflectBuiltinClass::None };
 
         /** @brief 해석된 경로이고 사슬의 모든 타입이 그때 그대로면(다시 등록 · 해제되지 않았으면) true 입니다. 낡은 경로는 읽고 쓰지 않는다. */
         bool                isValid() const;

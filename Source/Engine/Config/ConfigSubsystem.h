@@ -15,6 +15,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Log/Logger.h"
@@ -47,14 +48,6 @@ namespace sw
     using ConfigReloadedDelegate = MulticastDelegate<void( const hashed_string& configTypeName )>;
     /** @brief 이미 읽은 설정 객체를 제자리에서 덮기 직전에 부르는 울타리입니다 — 그 값을 읽는 다른 스레드(렌더 스레드)가 받은 일을 끝낼 때까지 기다린다. */
     using ConfigWriteFenceDelegate = Delegate<void()>;
-
-    /** @brief 설정 파일 하나를 읽은 결과입니다. 없는 파일을 기본값으로 대신하지 않습니다. 필수 설정이면 오류이고, 없어도 되는 설정만 부르는 쪽이 없음으로 다룹니다. */
-    enum class ConfigReadResult : uint8
-    {
-        Loaded = 0, ///< 읽었다
-        Missing,    ///< 파일이 없다. 필수 설정(`loadHostConfig`)이면 오류이고, 선택 설정(`loadOptionalConfig`)만 없음으로 다룬다
-        Invalid,    ///< 파일이 있는데 틀렸다. 키 이름과 함께 오류를 남겼다
-    };
 
     /** @brief 설정 형식이 칸 사이의 규칙을 스스로 검사하는지입니다(`void validate( ValidationContext& ) const`). 칸 하나의 범위는 `PROPERTY( Min/Max )` 다. */
     template <typename T, typename = void>
@@ -173,26 +166,24 @@ namespace sw
          * @note 없는 파일은 정상 상태라 `readOptionalTextFile` 한 번으로 읽는다(있는지 묻고 읽지 않는다 - R7).
          */
         template <typename T>
-        [[nodiscard]] ConfigReadResult loadConfigFile( const string& filePath, const string& overridePath = string(), const string& qualityPath = string(),
-                                                       const string& qualityTier = string() )
+        [[nodiscard]] ReadResult loadConfigFile( const string& filePath, const string& overridePath = string(), const string& qualityPath = string(),
+                                                 const string& qualityTier = string() )
         {
             static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
 
-            const AbsolutePath     resolvedPath         = resolveConfigPath( filePath );
-            const AbsolutePath     resolvedOverridePath = overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath );
-            const AbsolutePath     resolvedQualityPath  = qualityTier.empty() ? AbsolutePath{} : resolveConfigPath( qualityPath );
-            string                 jsonStr;
-            string                 label;
-            const OptionalFileRead read = readLayeredFile( resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, jsonStr, label );
-            if ( read == OptionalFileRead::Missing )
-                return ConfigReadResult::Missing;
-            if ( read == OptionalFileRead::Failed )
-                return ConfigReadResult::Invalid; // 이유는 읽기 · 합치기가 오류로 남겼다
+            const AbsolutePath resolvedPath         = resolveConfigPath( filePath );
+            const AbsolutePath resolvedOverridePath = overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath );
+            const AbsolutePath resolvedQualityPath  = qualityTier.empty() ? AbsolutePath{} : resolveConfigPath( qualityPath );
+            string             jsonStr;
+            string             label;
+            const ReadResult   read = readLayeredFile( resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, jsonStr, label );
+            if ( read != ReadResult::Read )
+                return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기 · 합치기가 오류로 남겼다)
             if ( loadConfigFromJSON<T>( jsonStr, label.c_str() ) == false )
-                return ConfigReadResult::Invalid;
+                return ReadResult::Invalid;
             _mapSource[getConfigKey<T>()] = HotReloadKind{ resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, T::StaticType()->_name,
                                                            SW_DEV_ONLY_FUNCTION( &ConfigSubsystem::reloadFromSource<T> ) }; // 배포는 다시 읽지 않는다
-            return ConfigReadResult::Loaded;
+            return ReadResult::Read;
         }
 
         /**
@@ -211,7 +202,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool loadConfig( const string& filePath )
         {
-            return loadConfigFile<T>( filePath ) == ConfigReadResult::Loaded;
+            return loadConfigFile<T>( filePath ) == ReadResult::Read;
         }
 
         /**
@@ -287,17 +278,17 @@ namespace sw
          *          없어도 되는 설정만 쓴다 — 없을 때 무엇을 할지는 부르는 쪽이 정하되 `T{}` 를 대신 만들어 쓰지 않는다.
          */
         template <typename T>
-        [[nodiscard]] ConfigReadResult loadOptionalConfig( const ConfigSource& source )
+        [[nodiscard]] ReadResult loadOptionalConfig( const ConfigSource& source )
         {
             if ( source.isBaked() == false )
                 return loadConfigFile<T>( source.getPath(), source.getOverridePath(), source.getQualityTiers(), source.getQualityTier() );
             string jsonStr = source.getBakedJSON();
             if ( source.getBakedOverrideJSON() != nullptr && applyOverride( string( jsonStr ), source.getBakedOverrideJSON(), "baked_config override", jsonStr ) == false )
-                return ConfigReadResult::Invalid;
+                return ReadResult::Invalid;
             if ( source.getQualityTier().empty() == false &&
                  applyQualityTier( string( jsonStr ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", jsonStr ) == false )
-                return ConfigReadResult::Invalid;
-            return loadConfigFromJSON<T>( jsonStr, "baked_config" ) ? ConfigReadResult::Loaded : ConfigReadResult::Invalid;
+                return ReadResult::Invalid;
+            return loadConfigFromJSON<T>( jsonStr, "baked_config" ) ? ReadResult::Read : ReadResult::Invalid;
         }
 
         /**
@@ -310,14 +301,14 @@ namespace sw
         {
             static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
 
-            const utf8* const      pTypeName = T::StaticType()->_fullyQualifiedName.c_str();
-            const ConfigReadResult result    = loadOptionalConfig<T>( source );
-            if ( result == ConfigReadResult::Missing )
+            const utf8* const pTypeName = T::StaticType()->_fullyQualifiedName.c_str();
+            const ReadResult  result    = loadOptionalConfig<T>( source );
+            if ( result == ReadResult::Missing )
             {
                 SW_LOG_ERROR_ID( "Config.RequiredMissing", "Required config %# was not found at '%#' (relative paths are under the project root)", pTypeName, source.getPath().c_str() );
                 return nullptr;
             }
-            if ( result == ConfigReadResult::Invalid )
+            if ( result == ReadResult::Invalid )
                 return nullptr;
             SW_LOG_TRACE_ID( "ConfigSubsystem.Source", "%# source=%#", pTypeName, source.isBaked() ? "baked" : source.getPath().c_str() );
             return getConfig<T>();
@@ -343,21 +334,19 @@ namespace sw
          * @return 없으면 `Missing`(로그 없음), 틀렸으면 `Invalid`(키 이름과 함께 오류를 남겼다). `loadConfigFile` 과 같은 경로 규칙이다.
          */
         template <typename T>
-        [[nodiscard]] static ConfigReadResult readConfigFileInto( const string& filePath, T& outConfig )
+        [[nodiscard]] static ReadResult readConfigFileInto( const string& filePath, T& outConfig )
         {
             static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
 
-            const AbsolutePath     resolvedPath = resolveConfigPath( filePath );
-            string                 jsonStr;
-            const OptionalFileRead read = FileUtil::readOptionalTextFile( resolvedPath, jsonStr );
-            if ( read == OptionalFileRead::Missing )
-                return ConfigReadResult::Missing;
-            if ( read == OptionalFileRead::Failed )
-                return ConfigReadResult::Invalid; // 이유는 읽기가 오류로 남겼다
+            const AbsolutePath resolvedPath = resolveConfigPath( filePath );
+            string             jsonStr;
+            const ReadResult   read = FileUtil::readOptionalTextFile( resolvedPath, jsonStr );
+            if ( read != ReadResult::Read )
+                return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기가 오류로 남겼다)
             if ( readConfigJSON( outConfig, jsonStr, resolvedPath.c_str() ) == false )
-                return ConfigReadResult::Invalid;
+                return ReadResult::Invalid;
             SW_LOG_INFO_ID( "ConfigSubsystem.ConfigLoadedSuccessfully", "Config loaded successfully from %#", resolvedPath.c_str() );
-            return ConfigReadResult::Loaded;
+            return ReadResult::Read;
         }
 
         /**
@@ -449,14 +438,14 @@ namespace sw
 
         /** @brief 파일을 `readConfigJSON` 으로 읽습니다. 없으면 `Missing`(로그 없음)입니다. @p absolutePath 는 그대로 씁니다. */
         template <typename T>
-        [[nodiscard]] static ConfigReadResult readConfigFile( T& outConfig, const DiskPath& absolutePath )
+        [[nodiscard]] static ReadResult readConfigFile( T& outConfig, const DiskPath& absolutePath )
         {
             if ( FileUtil::isRegularFile( absolutePath ) == false )
-                return ConfigReadResult::Missing;
+                return ReadResult::Missing;
             string jsonStr;
             if ( FileUtil::readTextFile( absolutePath, jsonStr ).has_value() == false )
-                return ConfigReadResult::Invalid;
-            return readConfigJSON( outConfig, jsonStr, absolutePath.c_str() ) ? ConfigReadResult::Loaded : ConfigReadResult::Invalid;
+                return ReadResult::Invalid;
+            return readConfigJSON( outConfig, jsonStr, absolutePath.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
         }
 
     private:
@@ -491,8 +480,8 @@ namespace sw
          *        @p outLabel 은 오류 표시용 출처입니다.
          * @return 바탕이 없으면 `Missing`(로그 없음), 어느 쪽이든 읽지 못했거나 합치지 못했거나 단계를 골랐는데 표가 없으면 `Failed`(오류를 남겼다)입니다.
          */
-        [[nodiscard]] static OptionalFileRead readLayeredFile( const AbsolutePath& resolvedPath, const AbsolutePath& resolvedOverridePath, const AbsolutePath& resolvedQualityPath,
-                                                               const string& qualityTier, string& outJSON, string& outLabel );
+        [[nodiscard]] static ReadResult readLayeredFile( const AbsolutePath& resolvedPath, const AbsolutePath& resolvedOverridePath, const AbsolutePath& resolvedQualityPath,
+                                                         const string& qualityTier, string& outJSON, string& outLabel );
         /** @brief `PlatformConfigOverride::apply` 를 부릅니다(헤더가 그 형식을 모르게 둔다). */
         [[nodiscard]] static bool applyOverride( const string& baseJSON, const utf8* pOverrideJSON, const utf8* pOverrideLabel, string& outJSON );
         /** @brief `RenderQualityOverride::apply` 를 부릅니다(헤더가 그 형식을 모르게 둔다). */
@@ -507,7 +496,7 @@ namespace sw
                 return false;
             string jsonStr;
             string label;
-            if ( readLayeredFile( source._resolvedPath, source._resolvedOverridePath, source._resolvedQualityPath, source._qualityTier, jsonStr, label ) != OptionalFileRead::Read )
+            if ( readLayeredFile( source._resolvedPath, source._resolvedOverridePath, source._resolvedQualityPath, source._qualityTier, jsonStr, label ) != ReadResult::Read )
             {
                 SW_LOG_WARNING_ID( "ConfigSubsystem.ConfigReloadCouldNot", "Config reload: could not read %#", source._resolvedPath.c_str() );
                 return false;

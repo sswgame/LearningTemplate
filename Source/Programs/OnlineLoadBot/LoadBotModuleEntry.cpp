@@ -202,19 +202,19 @@ namespace sw
                 {
                     LoadBotLocalServerSettings serverSettings;
                     // 전용 서버의 `<이름>.online.json` 과 같은 로더로 읽는다(모르는 키 · 범위 밖 값은 오류).
-                    const ConfigReadResult configRead = ConfigSubsystem::readConfigFileInto( options._onlineConfigPath.str(), serverSettings._config );
-                    if ( configRead != ConfigReadResult::Loaded )
+                    const ReadResult configRead = ConfigSubsystem::readConfigFileInto( options._onlineConfigPath.str(), serverSettings._config );
+                    if ( configRead != ReadResult::Read )
                     {
-                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotOnlineConfig", "OnlineLoadBot: online config '%#' is %#", options._onlineConfigPath.str(), configRead == ConfigReadResult::Missing ? "missing" : "invalid" );
+                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotOnlineConfig", "OnlineLoadBot: online config '%#' is %#", options._onlineConfigPath.str(), configRead == ReadResult::Missing ? "missing" : "invalid" );
                         return Exit::kExitUsage;
                     }
                     if ( options._storeConfigPath.empty() == false )
                     {
                         // 전용 서버의 `<이름>.json` 과 같은 로더로 읽는다 — 저장소 · 캐시 항목과 비밀 환경 변수 이름만 쓴다
-                        const ConfigReadResult storeRead = ConfigSubsystem::readConfigFileInto( options._storeConfigPath.str(), storeConfig );
-                        if ( storeRead != ConfigReadResult::Loaded )
+                        const ReadResult storeRead = ConfigSubsystem::readConfigFileInto( options._storeConfigPath.str(), storeConfig );
+                        if ( storeRead != ReadResult::Read )
                         {
-                            SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotStoreConfig", "OnlineLoadBot: store config '%#' is %#", options._storeConfigPath.str(), storeRead == ConfigReadResult::Missing ? "missing" : "invalid" );
+                            SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotStoreConfig", "OnlineLoadBot: store config '%#' is %#", options._storeConfigPath.str(), storeRead == ReadResult::Missing ? "missing" : "invalid" );
                             return Exit::kExitUsage;
                         }
                         serverSettings._pStoreConfig = &storeConfig;

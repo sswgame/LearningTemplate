@@ -179,9 +179,9 @@ namespace sw
             {
                 if ( text == builtinmacro::kLayoutNone || text == builtinmacro::kLayoutNumber || text == builtinmacro::kLayoutAngle )
                 {
-                    outTraits._layout = text == builtinmacro::kLayoutNone   ? BuiltinLayoutKind::None
-                                      : text == builtinmacro::kLayoutNumber ? BuiltinLayoutKind::Number
-                                                                            : BuiltinLayoutKind::Angle;
+                    outTraits._layout = text == builtinmacro::kLayoutNone   ? ReflectBuiltinLayout::None
+                                      : text == builtinmacro::kLayoutNumber ? ReflectBuiltinLayout::Number
+                                                                            : ReflectBuiltinLayout::Angle;
                     return true;
                 }
                 const size_t open  = text.find( '(' );
@@ -190,9 +190,9 @@ namespace sw
                     return false;
                 const string_view head = StringUtil::trim( text.substr( 0, open ) );
                 if ( head == builtinmacro::kLayoutF32 )
-                    outTraits._layout = BuiltinLayoutKind::Float32;
+                    outTraits._layout = ReflectBuiltinLayout::Float32;
                 else if ( head == builtinmacro::kLayoutI32 )
-                    outTraits._layout = BuiltinLayoutKind::Int32;
+                    outTraits._layout = ReflectBuiltinLayout::Int32;
                 else
                     return false;
                 const string_splitter members( text.substr( open + 1, text.size() - open - 2 ), { "," } );
@@ -246,7 +246,7 @@ namespace sw
                                      listArgument[kRolesColumn] );
                     return false;
                 }
-                const bool bInterpLayout = outTraits._layout == BuiltinLayoutKind::Number || outTraits._layout == BuiltinLayoutKind::Float32 || outTraits._layout == BuiltinLayoutKind::Angle;
+                const bool bInterpLayout = outTraits._layout == ReflectBuiltinLayout::Number || outTraits._layout == ReflectBuiltinLayout::Float32 || outTraits._layout == ReflectBuiltinLayout::Angle;
                 if ( outTraits._bInterp == SW_TRUE && bInterpLayout == false )
                 {
                     SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.InterpNeedsLayout", "%#: '%#' has the Interp role but layout '%#' - Interp needs num, f32 or angle", absPath, canonical,

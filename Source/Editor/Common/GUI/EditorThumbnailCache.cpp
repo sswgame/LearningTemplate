@@ -158,14 +158,14 @@ namespace sw::editor
         {
             const TextureLoadOperation& operation = *_listLoading[loadingIndex]._pOperation;
             // 올리기는 렌더 쪽 로드 펌프가 한다 — 여기서는 끝났는지만 본다.
-            const AssetLoadState state = operation.getState();
-            if ( state == AssetLoadState::Loading )
+            const AsyncLoadState state = operation.getState();
+            if ( state == AsyncLoadState::Pending )
             {
                 ++loadingIndex;
                 continue;
             }
             const string assetID = _listLoading[loadingIndex]._assetID;
-            if ( state == AssetLoadState::Failed || applyReady( assetID, _listLoading[loadingIndex]._pOperation ) == false )
+            if ( state == AsyncLoadState::Failed || applyReady( assetID, _listLoading[loadingIndex]._pOperation ) == false )
                 recordFailure( assetID );
             else
                 _uniqueKnownID.erase( assetID ); // 항목이 생겼다 — 이후엔 항목 목록이 답한다. 쫓겨나면 다시 예약할 수 있게 비운다

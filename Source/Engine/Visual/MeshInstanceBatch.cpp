@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    MeshInstanceBatch::MeshInstanceBatch( shared_ptr<Mesh> mesh, Material* pMaterial, shared_ptr<MaterialInstance> instance, uint32 count, MeshInstanceWriter writer )
+    MeshInstanceBatch::MeshInstanceBatch( shared_ptr<Mesh> mesh, Material* pMaterial, shared_ptr<MaterialInstance> instance, uint32 count, ProcessorKind writer )
         : PrimitiveBatch{ count }
         , _listEntry{ count }
         , _mesh{ std::move( mesh ) }
@@ -22,7 +22,7 @@ namespace sw
         , _writer{ writer }
         , _bVisible{ SW_TRUE }
     {
-        if ( _writer == MeshInstanceWriter::GPU )
+        if ( _writer == ProcessorKind::GPU )
         {
             // 자리표 — 컴퓨트가 쓰기 전(첫 프레임 · 디스패치를 못 한 프레임)에 그려도 넓이 0 이다.
             for ( Entry& entry : _listEntry )
@@ -41,8 +41,8 @@ namespace sw
 
     bool MeshInstanceBatch::canAcceptCPUWrite() const
     {
-        SW_LOG_ASSERT( _writer == MeshInstanceWriter::CPU, "MeshInstanceBatch: entry values of a GPU-written batch live in the GPU instance buffer" );
-        return _writer == MeshInstanceWriter::CPU;
+        SW_LOG_ASSERT( _writer == ProcessorKind::CPU, "MeshInstanceBatch: entry values of a GPU-written batch live in the GPU instance buffer" );
+        return _writer == ProcessorKind::CPU;
     }
 
     void MeshInstanceBatch::setWorld( uint32 index, const float4x4& world )

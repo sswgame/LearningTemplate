@@ -88,10 +88,10 @@ namespace sw::editor
     {
         outPanelVisibility._mapOpen.clear();
         const AbsolutePath imguiPath = makeImguiINIPath( folder, name );
-        if ( FileUtil::readOptionalTextFile( imguiPath, outImguiINIText ) != OptionalFileRead::Read )
+        if ( FileUtil::readOptionalTextFile( imguiPath, outImguiINIText ) != ReadResult::Read )
             return false;
         const AbsolutePath visibilityPath = makeVisibilityPath( folder, name );
-        if ( outPanelVisibility.loadFromFile( visibilityPath ) == ConfigReadResult::Invalid )
+        if ( outPanelVisibility.loadFromFile( visibilityPath ) == ReadResult::Invalid )
         {
             outPanelVisibility._mapOpen.clear();
             SW_LOG_WARNING_ID( "EditorLayoutStore.LayoutCouldNotRead", "Layout '%#': could not read %# - panel visibility is left as it is", string( name ).c_str(), visibilityPath.c_str() );

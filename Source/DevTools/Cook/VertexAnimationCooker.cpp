@@ -112,7 +112,7 @@ namespace sw
                       {
                     VertexAnimationCookList jobList;
                     const bool              bCooked = jobList.loadFromAsset( AssetID{ relativePath } ) && cookClip( jobList, clipName, outputPath, framesPerSecond );
-                    return bCooked ? CookStep::Written : CookStep::Failed;
+                    return bCooked ? CookOutputResult::Written : CookOutputResult::Failed;
                 } );
                 outFailedCount += result == CookResult::Failed ? 1u : 0u;
                 stats.add( result );

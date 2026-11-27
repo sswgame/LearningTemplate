@@ -172,7 +172,7 @@ namespace sw
         , _floorLocalPosition{}
         , _floorTickOffset{ 0 }
         , _pendingStepCount{ 0 }
-        , _role{ Role::None }
+        , _role{ GameNetRole::None }
         , _bFloorTickKnown{ SW_FALSE }
         , _floorNumber{ 0 }
         , _bSeatsReported{ SW_FALSE }
@@ -186,7 +186,7 @@ namespace sw
     void ShooterNetPawnComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _role = Role::None;
+        _role = GameNetRole::None;
         // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다 — 전역 세션을 찾지 않는다. 한 프로세스에 월드가 여럿이어도(가상 서버 하니스) 각자 자기 링크를 본다.
         const NetLinkValue*           pLink      = SceneNetLinkSubsystem::findBoundFor( *this );
         ShooterBodyMovementComponent* pMovement  = findMovement();
@@ -210,7 +210,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnSmoothing", "Shooter net pawn: smoothing half life %# s is not usable - the networked movement stays off", _smoothingHalfLife );
             return;
         }
-        if ( link._role == NetLinkRole::Server )
+        if ( link._role == NetPeerRole::Server )
         {
             if ( _listGuestSpawn.size() >= kMaxSeat )
             {
@@ -228,7 +228,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnReplication", "Shooter net pawn: the replication server did not start (reason above) - the networked movement stays off" );
                 return;
             }
-            _role = Role::Server;
+            _role = GameNetRole::Server;
             (void)MeleeSweepHistory::getOrCreate( *getOwner()->getMutableManager() ); // 서버만 켠다 — 권위 있는 스윕이 여기에 적힌다
             _listServerPawn.clear();
             _listServerPawn.resize( _listGuestSpawn.size() + 1u );
@@ -249,20 +249,20 @@ namespace sw
                 SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnReplication2", "Shooter net pawn: the replication client did not start (reason above) - the networked movement stays off" );
                 return;
             }
-            _role = Role::Client;
+            _role = GameNetRole::Client;
         }
         _predictedPawn.restart();
-        _tick             = _role == Role::Server ? link._pRouter->getWorldClock().getWholeTick( _stride ) : 0u;
+        _tick             = _role == GameNetRole::Server ? link._pRouter->getWorldClock().getWholeTick( _stride ) : 0u;
         _pawnEntityID     = 0;
         _pendingStepCount = 0;
         _bFloorTickKnown  = SW_FALSE;
         _bSeatsReported   = SW_FALSE;
         pMovement->setNetDriven( true );
         // 클라이언트가 알리는 서버 틱을 읽는 바닥이 이 틱 뒤에 돌게 한다(바닥 서브틱의 선행 조건).
-        ControlSystem* pControl = _role == Role::Client ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
+        ControlSystem* pControl = _role == GameNetRole::Client ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
         if ( pControl != nullptr )
             pControl->setServerTickSource( getTickHandle() );
-        SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _role == Role::Server ? "server-authoritative" : "predicted", static_cast<int32>( MathUtil::round( 1.0f / _tickInterval ) ) );
+        SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _role == GameNetRole::Server ? "server-authoritative" : "predicted", static_cast<int32>( MathUtil::round( 1.0f / _tickInterval ) ) );
     }
 
     void ShooterNetPawnComponent::onEndPlay()
@@ -274,7 +274,7 @@ namespace sw
     void ShooterNetPawnComponent::stopRole()
     {
         _routerSubscription.reset();
-        if ( _role == Role::Server && getOwner() != nullptr && getOwner()->getManager() != nullptr )
+        if ( _role == GameNetRole::Server && getOwner() != nullptr && getOwner()->getManager() != nullptr )
             MeleeSweepHistory::release( *getOwner()->getMutableManager() );
         ControlSystem* pControl = getOwner() != nullptr && getOwner()->getManager() != nullptr ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
         if ( pControl != nullptr && pControl->getServerTickSource() == getTickHandle() )
@@ -299,13 +299,13 @@ namespace sw
         _predictedPawn.clearTriggers();
         if ( pControl != nullptr )
             pControl->publishViewTick( ControlViewTick::makePresent() );
-        _role = Role::None;
+        _role = GameNetRole::None;
     }
 
     void ShooterNetPawnComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _role != Role::None && _routerSubscription.isActive() == false )
+        if ( _role != GameNetRole::None && _routerSubscription.isActive() == false )
         {
             // 플레이 중에 세션이 닫혔다 — 닫힌 창구로 입력을 보내지 않고, 아무도 옮기지 않는 몸(netDriven)도 남기지 않는다. 조종 시스템을 쓰므로 틱 뒤에 놓는다.
             context.deferPostTickOnComponent( *this, []( ShooterNetPawnComponent& netPawn )
@@ -313,14 +313,14 @@ namespace sw
             return;
         }
         ShooterBodyMovementComponent* pMovement = findMovement();
-        const bool                    bIdle     = _role == Role::None || pMovement == nullptr || findGameMode() == nullptr || context.getDeltaTime().count() <= 0.0f;
+        const bool                    bIdle     = _role == GameNetRole::None || pMovement == nullptr || findGameMode() == nullptr || context.getDeltaTime().count() <= 0.0f;
         if ( bIdle )
             return;
         // 발동은 한 프레임만 참이다 — 입력 틱(30 Hz)이 없던 프레임의 발동이 사라지지 않게 매 프레임 모은다.
-        if ( _role == Role::Client )
+        if ( _role == GameNetRole::Client )
             collectPendingTriggers( *pMovement );
         // 걸음은 여러 몸을 옮기고 바로 판정한다(물리 질의 · 남의 체력) — 서버 · 클라이언트 모두 틱 뒤(게임 스레드)의 한 자리에서 돈다.
-        if ( _role == Role::Server )
+        if ( _role == GameNetRole::Server )
         {
             // 입력 몫도 틱과 같은 시계(게임 시간)로 채운다 — 클라이언트의 입력 틱이 이 시계로 돌고, 고정 간격으로 되풀이하는 넷 재생에서도 같은 몫이 된다.
             _server.accumulateInputBudget( context.getDeltaTime().count() );
@@ -341,7 +341,7 @@ namespace sw
     {
         const NetLinkValue*             pLink     = SceneNetLinkSubsystem::findBoundFor( *this );
         const ShooterGameModeComponent* pGameMode = findGameMode();
-        if ( _role != Role::Server || pGameMode == nullptr || pLink == nullptr )
+        if ( _role != GameNetRole::Server || pGameMode == nullptr || pLink == nullptr )
             return;
         if ( _bSeatsReported == SW_FALSE )
         {
@@ -722,7 +722,7 @@ namespace sw
         _pendingStepCount                         = 0;
         ShooterBodyMovementComponent*   pMovement = findMovement();
         const ShooterGameModeComponent* pGameMode = findGameMode();
-        if ( _role != Role::Client || pMovement == nullptr || pGameMode == nullptr )
+        if ( _role != GameNetRole::Client || pMovement == nullptr || pGameMode == nullptr )
             return;
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
@@ -960,14 +960,14 @@ namespace sw
     {
         ServerPawn* const             pPawn   = VectorUtil::findBy<&ServerPawn::_object>( _listServerPawn, pawnObject.getHandle() );
         const ShooterPlayerComponent* pPlayer = pawnObject.getComponent<ShooterPlayerComponent>();
-        if ( _role == Role::Server && pPawn != nullptr && pPlayer != nullptr )
+        if ( _role == GameNetRole::Server && pPawn != nullptr && pPlayer != nullptr )
             reportMatchScore( *pPawn, *pPlayer, pPawn->_accountID );
     }
 
     bool ShooterNetPawnComponent::isMatchServer() const
     {
         const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-        return _role == Role::Server && pFlow != nullptr && pFlow->findMatchScore().has_value();
+        return _role == GameNetRole::Server && pFlow != nullptr && pFlow->findMatchScore().has_value();
     }
 
     void ShooterNetPawnComponent::reportSeatCapacity()
@@ -1053,7 +1053,7 @@ namespace sw
     void ShooterNetPawnComponent::syncRemotePawnList( GameObjectManager& manager )
     {
         const ShooterPlayerComponent* pSelf = findPlayer();
-        if ( _role != Role::Client || pSelf == nullptr )
+        if ( _role != GameNetRole::Client || pSelf == nullptr )
             return;
         _remotePawnTable.beginFrame();
         _listEntityScratch.clear();

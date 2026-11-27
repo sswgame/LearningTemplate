@@ -295,7 +295,7 @@ namespace sw
         // 전송: 제출 → 티켓 → 폴링
         // ------------------------------------------------------------------------------
         // 규칙: 이 인터페이스에는 GPU 완료를 기다리는 가상 함수를 새로 만들지 않는다. 기다리는 변형은 Engine 의 `RHITransferUtil::...AndWait` 헬퍼이고
-        //       vtable 밖에 있다. 소비자는 `pollTransfer` 가 `Complete` 를 돌려준 뒤에야 텍스처를 bindless 에 등록한다 — 백엔드가 레코드의 첫 업로드 시리얼로
+        //       vtable 밖에 있다. 소비자는 `pollTransfer` 가 `Ready` 를 돌려준 뒤에야 텍스처를 bindless 에 등록한다 — 백엔드가 레코드의 첫 업로드 시리얼로
         //       이를 확인하고, 첫 업로드가 끝나지 않은 텍스처의 등록은 오류를 남기고 `kInvalidDescriptorIndex` 를 돌려준다(주석이 아니라 코드가 막는다). 그 뒤의 구간 갱신은
         //       아래 3(b) 가 순서를 지키므로 등록을 막지 않는다(`RHITextureTransferSerials`).
         // 계약 (제출 함수 공통):
@@ -319,7 +319,7 @@ namespace sw
         //   5. 시리얼은 큐에 낸 순서대로 같은 락 안에서 매긴다(`RHITransferSerials::issue`). 락 밖에서 매기면 시리얼 순서가 큐 실행 순서와 어긋나 워터마크가 끝나지 않은 제출을 덮는다.
         //      티켓에는 장치 세대가 실려 있어, 백엔드를 바꾼 뒤의 옛 티켓은 새 장치에서 `Failed` 다.
         //   6. 전송 중인 텍스처를 해제(`IRHIDevice::releaseHandle`)하면 백엔드가 GPU 자원 해제를 전송이 끝난 뒤로 미룬다(해제 큐). 호출자는 전송 중에도 안전하게 파괴할 수 있지만 그 티켓의 결과는 쓸 수 없다.
-        //   7. 진행: 프레임을 돌리지 않아도 `pollTransfer` 를 되풀이하면 결국 `Complete` 나 `Failed` 가 된다. 아직 GPU 에 내보내지 않은 일(DX12 의 열린 복사 리스트, GL 의 flush 안 된 명령)은
+        //   7. 진행: 프레임을 돌리지 않아도 `pollTransfer` 를 되풀이하면 결국 `Ready` 나 `Failed` 가 된다. 아직 GPU 에 내보내지 않은 일(DX12 의 열린 복사 리스트, GL 의 flush 안 된 명령)은
         //      제출이나 폴링이 내보낸다. 단 GL 은 컨텍스트를 기다리지 않으므로(`pollTransfer` 참고) 컨텍스트를 가진 스레드의 폴링 · 제출 · `endFrame` 이 워터마크를 올린다.
 
         /**
@@ -351,19 +351,19 @@ namespace sw
 
         /**
          * @brief 제출한 전송의 진행 상태를 값싸게 묻습니다. 기다리지 않습니다.
-         * @details `Complete` 는 완료 워터마크 이상으로 판정하므로 `Complete` 를 본 뒤 같은 티켓을 다시 물어도 `Complete` 이고, 티켓을 해제하는 함수는 없다.
+         * @details `Ready` 는 완료 워터마크 이상으로 판정하므로 `Ready` 를 본 뒤 같은 티켓을 다시 물어도 `Ready` 이고, 티켓을 해제하는 함수는 없다.
          *          무효 티켓, 다른 장치 세대의 티켓, 발급한 적 없는 시리얼은 오류를 남기고 `Failed` 다. 어느 스레드에서나 부를 수 있고, 프레임을 돌리지 않아도 되풀이하면 결국
-         *          `Complete` 나 `Failed` 가 된다(계약 7).
+         *          `Ready` 나 `Failed` 가 된다(계약 7).
          *          GL 은 컨텍스트를 기다리며 빌리지 않는다: 원자 워터마크를 읽고, 이 스레드가 이미 컨텍스트를 가졌을 때만 GL 에 물어 워터마크를 올린다.
          *          컨텍스트가 없는 스레드의 폴링은 컨텍스트를 가진 쪽(RT 의 `endFrame`, 제출 스레드)이 올려 둔 워터마크만 본다.
          */
-        [[nodiscard]] virtual RHITransferStatus pollTransfer( RHITransferTicket ticket ) = 0;
+        [[nodiscard]] virtual AsyncLoadState pollTransfer( RHITransferTicket ticket ) = 0;
 
         /**
          * @brief 완료된 읽기 결과를 한 번 가져갑니다.
-         * @param ticket `submitTextureReadback` 이 돌려준 티켓입니다. `pollTransfer` 가 `Complete` 를 돌려준 뒤에 부릅니다.
+         * @param ticket `submitTextureReadback` 이 돌려준 티켓입니다. `pollTransfer` 가 `Ready` 를 돌려준 뒤에 부릅니다.
          * @param outBytes 결과 바이트입니다(제출 때 받은 `outLayout` 의 배치).
-         * @return 읽기 티켓이 아니거나(업로드 티켓), 아직 `Complete` 가 아니거나, 이미 가져갔거나 버렸으면 false 입니다(이유는 로그).
+         * @return 읽기 티켓이 아니거나(업로드 티켓), 아직 `Ready` 가 아니거나, 이미 가져갔거나 버렸으면 false 입니다(이유는 로그).
          */
         [[nodiscard]] virtual bool takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) = 0;
 
@@ -386,7 +386,7 @@ namespace sw
          *          힙을 공유하고, DX11/OpenGL/Vulkan 은 텍스처 테이블과 버퍼 테이블을 따로 둔다. 같은 정수가
          *          양쪽에서 각각 다른 리소스를 가리킬 수 있다. 그래서 해제도 종류별로 나뉜다.
          *          첫 업로드가 끝나지 않은 텍스처는 등록하지 않는다. 공통 입구가 레코드의 첫 업로드 시리얼이 완료 워터마크 아래인지 확인하고, 아니면 오류를 남기고
-         *          `kInvalidDescriptorIndex` 를 돌려준다(소비자는 `pollTransfer` 가 `Complete` 를 돌려준 뒤에 등록한다). 뒤의 구간 갱신이 남아도 막지 않는다 — 이미 내보낸
+         *          `kInvalidDescriptorIndex` 를 돌려준다(소비자는 `pollTransfer` 가 `Ready` 를 돌려준 뒤에 등록한다). 뒤의 구간 갱신이 남아도 막지 않는다 — 이미 내보낸
          *          텍스처를 다른 쪽(에디터 UI)이 등록할 수 있다(`RHITextureTransferSerials`).
          *          등록마다 새 번호다(네 백엔드가 같다). 같은 텍스처를 여러 쪽(엔진 · 에디터 UI)이 등록해도 각자의 번호를 각자 해제한다 — 번호를 나눠 주면 한쪽의 해제가
          *          다른 쪽이 쓰는 번호를 놓는다(Vulkan 이 그랬다, 2026-11-02 에디터 RHI 렌더러). 텍스처 해제(`IRHIDevice::releaseHandle`)는 그 텍스처의 번호를 모두 놓는다(네 백엔드가 같다 —

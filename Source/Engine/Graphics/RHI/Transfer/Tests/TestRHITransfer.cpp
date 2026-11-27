@@ -42,14 +42,14 @@ namespace
     class FakeTransferFactory final : public IRHIResourceFactory
     {
     public:
-        uint32            _busyCountBeforeAccept{ 0 };
-        uint32            _pendingCountBeforeFinal{ 0 };
-        RHITransferStatus _finalStatus{ RHITransferStatus::Complete };
-        uint8             _bRejectSubmit : 1;
-        uint32            _submitCount{ 0 };
-        uint32            _pollCount{ 0 };
-        uint32            _takeCount{ 0 };
-        uint32            _discardCount{ 0 };
+        uint32         _busyCountBeforeAccept{ 0 };
+        uint32         _pendingCountBeforeFinal{ 0 };
+        AsyncLoadState _finalStatus{ AsyncLoadState::Ready };
+        uint8          _bRejectSubmit : 1;
+        uint32         _submitCount{ 0 };
+        uint32         _pollCount{ 0 };
+        uint32         _takeCount{ 0 };
+        uint32         _discardCount{ 0 };
 
         FakeTransferFactory()
             : _bRejectSubmit{ SW_FALSE }
@@ -68,10 +68,10 @@ namespace
         RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submit(); }
         RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submit(); }
         RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return submit(); }
-        RHITransferStatus pollTransfer( RHITransferTicket ) override
+        AsyncLoadState    pollTransfer( RHITransferTicket ) override
         {
             ++_pollCount;
-            return _pollCount <= _pendingCountBeforeFinal ? RHITransferStatus::Pending : _finalStatus;
+            return _pollCount <= _pendingCountBeforeFinal ? AsyncLoadState::Pending : _finalStatus;
         }
         bool takeTextureReadback( RHITransferTicket, vector<uint8>& outBytes ) override
         {
@@ -347,19 +347,19 @@ SW_TEST_CASE( RHITransferTest, WaitWhilePendingStopsOnCompleteFailedAndTimeout )
     SW_EXPECT_LOG( "RHI.TransferTimedOut" );
     int32 pollCount{ 0 };
     SW_EXPECT_TRUE( RHITransferUtil::waitWhilePending( [&pollCount]()
-    { return ++pollCount >= 3 ? RHITransferStatus::Complete : RHITransferStatus::Pending; } ) == RHITransferWaitResult::Complete );
+    { return ++pollCount >= 3 ? AsyncLoadState::Ready : AsyncLoadState::Pending; } ) == RHITransferWaitResult::Complete );
     SW_EXPECT_EQUAL( 3, pollCount );
 
     pollCount = 0;
     SW_EXPECT_TRUE( RHITransferUtil::waitWhilePending( [&pollCount]()
     {
         ++pollCount;
-        return RHITransferStatus::Failed;
+        return AsyncLoadState::Failed;
     } ) == RHITransferWaitResult::Failed );
     SW_EXPECT_EQUAL( 1, pollCount );
 
     SW_EXPECT_TRUE( RHITransferUtil::waitWhilePending( []()
-    { return RHITransferStatus::Pending; }, 0 ) == RHITransferWaitResult::TimedOut );
+    { return AsyncLoadState::Pending; }, 0 ) == RHITransferWaitResult::TimedOut );
 }
 
 /**
@@ -405,12 +405,12 @@ SW_TEST_CASE( RHITransferTest, SerialsClassifyTicketsByWatermarkAndGeneration )
 
     const RHITransferTicket firstTicket{ first, serials.getGeneration() };
     const RHITransferTicket secondTicket{ second, serials.getGeneration() };
-    SW_EXPECT_TRUE( serials.classify( firstTicket ) == RHITransferStatus::Pending );
+    SW_EXPECT_TRUE( serials.classify( firstTicket ) == AsyncLoadState::Pending );
 
     serials.advanceWatermark( first );
-    SW_EXPECT_TRUE( serials.classify( firstTicket ) == RHITransferStatus::Complete );
-    SW_EXPECT_TRUE( serials.classify( firstTicket ) == RHITransferStatus::Complete ); // 다시 물어도 Complete 다
-    SW_EXPECT_TRUE( serials.classify( secondTicket ) == RHITransferStatus::Pending );
+    SW_EXPECT_TRUE( serials.classify( firstTicket ) == AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( serials.classify( firstTicket ) == AsyncLoadState::Ready ); // 다시 물어도 Complete 다
+    SW_EXPECT_TRUE( serials.classify( secondTicket ) == AsyncLoadState::Pending );
 
     serials.advanceWatermark( 0 ); // 워터마크는 내려가지 않는다
     SW_EXPECT_EQUAL( first, serials.getWatermark() );
@@ -430,13 +430,13 @@ SW_TEST_CASE( RHITransferTest, SerialsClassifyTicketsByWatermarkAndGeneration )
     SW_EXPECT_FALSE( serials.isFirstUploadComplete( firstPending ) );
 
     serials.markLost();
-    SW_EXPECT_TRUE( serials.classify( firstTicket ) == RHITransferStatus::Complete ); // 이미 끝난 일은 그대로다
-    SW_EXPECT_TRUE( serials.classify( secondTicket ) == RHITransferStatus::Failed );
+    SW_EXPECT_TRUE( serials.classify( firstTicket ) == AsyncLoadState::Ready ); // 이미 끝난 일은 그대로다
+    SW_EXPECT_TRUE( serials.classify( secondTicket ) == AsyncLoadState::Failed );
 
     RHITransferSerials other{ 2 };
-    SW_EXPECT_TRUE( other.classify( RHITransferTicket{} ) == RHITransferStatus::Failed );
-    SW_EXPECT_TRUE( other.classify( RHITransferTicket{ 1, serials.getGeneration() } ) == RHITransferStatus::Failed ); // 다른 장치(세대)의 티켓
-    SW_EXPECT_TRUE( other.classify( RHITransferTicket{ 1, other.getGeneration() } ) == RHITransferStatus::Failed );   // 발급한 적 없는 시리얼
+    SW_EXPECT_TRUE( other.classify( RHITransferTicket{} ) == AsyncLoadState::Failed );
+    SW_EXPECT_TRUE( other.classify( RHITransferTicket{ 1, serials.getGeneration() } ) == AsyncLoadState::Failed ); // 다른 장치(세대)의 티켓
+    SW_EXPECT_TRUE( other.classify( RHITransferTicket{ 1, other.getGeneration() } ) == AsyncLoadState::Failed );   // 발급한 적 없는 시리얼
 }
 
 /**
@@ -537,7 +537,7 @@ SW_TEST_CASE( RHITransferTest, AndWaitHelpersRetryBusyAndPairTakeOrDiscard )
     SW_EXPECT_EQUAL( size_t( 4 ), bytes.size() );
 
     FakeTransferFactory failFactory;
-    failFactory._finalStatus = RHITransferStatus::Failed;
+    failFactory._finalStatus = AsyncLoadState::Failed;
     SW_EXPECT_FALSE( RHITransferUtil::readbackTexture2DAndWait( failFactory, RHITextureHandle{ 1 }, 0, 0, bytes, layout ) );
     SW_EXPECT_EQUAL( 0u, failFactory._takeCount );
     SW_EXPECT_EQUAL( 1u, failFactory._discardCount ); // 실패한 읽기는 결과를 버린다

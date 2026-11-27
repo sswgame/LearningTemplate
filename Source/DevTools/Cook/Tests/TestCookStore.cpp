@@ -47,10 +47,10 @@ namespace
                 ++_bakeCount;
                 vector<uint8> bytes;
                 if ( AssetIO::readBinaryFile( _inputPath, bytes ) == false )
-                    return CookStep::Failed;
+                    return CookOutputResult::Failed;
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( "baked:%#", string_view( reinterpret_cast<const char*>( bytes.data() ), bytes.size() ) );
-                return FileUtil::writeTextFile( outputPath, text.view() ).has_value() ? CookStep::Written : CookStep::Failed;
+                return FileUtil::writeTextFile( outputPath, text.view() ).has_value() ? CookOutputResult::Written : CookOutputResult::Failed;
             } );
         }
 
@@ -103,8 +103,8 @@ SW_TEST_CASE( CookStoreTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
             ++bakeCount;
             vector<uint8> bytes;
             if ( AssetIO::readBinaryFile( fixture._inputPath, bytes ) == false )
-                return CookStep::Failed;
-            return FileUtil::writeTextFile( outputPath, outputID ).has_value() ? CookStep::Written : CookStep::Failed;
+                return CookOutputResult::Failed;
+            return FileUtil::writeTextFile( outputPath, outputID ).has_value() ? CookOutputResult::Written : CookOutputResult::Failed;
         } );
     };
     for ( const string_view outputID : { string_view( "text.ko.locres" ), string_view( "text.en.locres" ) } )
@@ -150,12 +150,12 @@ SW_TEST_CASE( CookStoreTest, RejectsJobsWithoutInputs )
     const AbsolutePath outputPath = fixture.makeOutputPath( "none.bin" );
     SW_EXPECT_LOG( "Cook.NoInputRecorded" );
     const CookResult result = fixture._store.cookFile( kDesc, "none.bin", outputPath, [&]
-    { return FileUtil::writeTextFile( outputPath, "x" ).has_value() ? CookStep::Written : CookStep::Failed; } );
+    { return FileUtil::writeTextFile( outputPath, "x" ).has_value() ? CookOutputResult::Written : CookOutputResult::Failed; } );
     SW_EXPECT_EQUAL( CookResult::Failed, result );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._store.makeRecordPath( "none.bin" ) ) );
 
     SW_EXPECT_EQUAL( CookResult::Skipped, fixture._store.cookFile( kDesc, "skip.bin", fixture.makeOutputPath( "skip.bin" ), []
-    { return CookStep::Skipped; } ) );
+    { return CookOutputResult::Skipped; } ) );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._store.makeRecordPath( "skip.bin" ) ) );
     SW_EXPECT_EQUAL( 1u, fixture._store.getStats()._failedCount );
 }
@@ -177,7 +177,7 @@ SW_TEST_CASE( CookStoreTest, RemovesOnlyUnrequestedRecordedOutputs )
     CookJobDesc noLongerCooked   = kDesc; // 설정이 바뀌어 기록이 낡아야 쿠커가 건너뛸 기회를 얻는다 — 입력 · 설정이 그대로면 기록이 이긴다
     noLongerCooked._settingsHash = 1;
     SW_EXPECT_EQUAL( CookResult::Skipped, nextRun.cookFile( noLongerCooked, "skipped.bin", fixture.makeOutputPath( "skipped.bin" ), []
-    { return CookStep::Skipped; } ) );
+    { return CookOutputResult::Skipped; } ) );
 
     uint32 failedCount = 0;
     SW_EXPECT_EQUAL( 2u, nextRun.removeUnrequestedOutputs( fixture._cookedDir, failedCount ) );

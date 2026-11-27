@@ -152,11 +152,11 @@ namespace sw::editor
             return;
 
         // 처음 실행이면 파일이 없다(등록한 기본 가시성 그대로). 깨진 파일은 키와 함께 오류를 남기고 지금 상태로 둔다.
-        EditorPanelVisibility  visibility;
-        const ConfigReadResult visibilityResult = visibility.loadFromFile( _panelVisibilityPath );
-        if ( visibilityResult != ConfigReadResult::Loaded )
+        EditorPanelVisibility visibility;
+        const ReadResult      visibilityResult = visibility.loadFromFile( _panelVisibilityPath );
+        if ( visibilityResult != ReadResult::Read )
         {
-            if ( visibilityResult == ConfigReadResult::Invalid )
+            if ( visibilityResult == ReadResult::Invalid )
                 SW_LOG_WARNING_ID( "EditorDockLayout.PanelVisibilityFileNot", "Panel visibility file is not valid - panels keep their registered visibility: %#", _panelVisibilityPath.c_str() );
             return;
         }

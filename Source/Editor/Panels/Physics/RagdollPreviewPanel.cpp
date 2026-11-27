@@ -277,7 +277,7 @@ namespace sw::editor
         (void)_handleTracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, _listHandleCommand ); // 이어지는지는 isDragging 이 답한다
         for ( const EditorHandleDragCommand<PropertyShapeHandle>& command : _listHandleCommand )
         {
-            if ( command._kind == EditorHandleDragCommandKind::Drag )
+            if ( command._kind == EditorDragCommandKind::Drag )
                 _model.dragShapeHandle( command._handle, command._ray );
         }
         if ( bWasDragging && _handleTracker.isDragging() == false )

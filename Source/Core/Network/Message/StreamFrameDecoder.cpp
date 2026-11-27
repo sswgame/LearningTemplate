@@ -24,28 +24,28 @@ namespace sw
         _bytes.append( pData, static_cast<size_t>( size ) );
     }
 
-    StreamFrameDecodeResult StreamFrameDecoder::next( StreamFrameView& outFrame )
+    FrameDecodeResult StreamFrameDecoder::next( StreamFrameView& outFrame )
     {
         const int32 available = static_cast<int32>( _bytes.size() ) - _readOffset;
         if ( available < 4 )
-            return StreamFrameDecodeResult::NeedMore;
+            return FrameDecodeResult::NeedMore;
         const uint8* pHeader = _bytes.data() + _readOffset;
         const uint32 length  = ByteReader( pHeader, static_cast<size_t>( available ) ).readUint32();
         // 길이는 종류 · 깃발 2 바이트 + 몸 — 몸이 오기 전에 상한을 본다.
         if ( length < 2 || static_cast<uint64>( length ) - 2 > static_cast<uint64>( _maxBodySize ) )
-            return StreamFrameDecodeResult::Malformed;
+            return FrameDecodeResult::Malformed;
         if ( available < 4 + static_cast<int32>( length ) )
-            return StreamFrameDecodeResult::NeedMore;
+            return FrameDecodeResult::NeedMore;
         const uint8 kind  = pHeader[4];
         const uint8 flags = pHeader[5];
         if ( kind >= static_cast<uint8>( StreamFrameKind::Count ) || ( flags & static_cast<uint8>( ~StreamFrameFlag::kKnownMask ) ) != 0 )
-            return StreamFrameDecodeResult::Malformed;
+            return FrameDecodeResult::Malformed;
         outFrame._pBody    = pHeader + StreamFrameConstant::kHeaderSize;
         outFrame._bodySize = static_cast<int32>( length ) - 2;
         outFrame._kind     = static_cast<StreamFrameKind>( kind );
         outFrame._flags    = flags;
         _readOffset += 4 + static_cast<int32>( length );
-        return StreamFrameDecodeResult::Frame;
+        return FrameDecodeResult::Frame;
     }
 
     int32 StreamFrameDecoder::getBufferedBytes() const

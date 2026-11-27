@@ -71,7 +71,7 @@ namespace sw
         , _pChart{ nullptr }
         , _weatherTurns{ 0 }
         , _escapeAttempts{ 0 }
-        , _result{ MonsterBattleResult::Ongoing }
+        , _result{ MatchResult::Ongoing }
         , _bWild{ SW_FALSE }
     {
     }
@@ -91,7 +91,7 @@ namespace sw
         _arrSide[kPlayerSide]._listMonster = listPlayer;
         _arrSide[kFoeSide]._listMonster    = listFoe;
         _bWild                             = bWild;
-        _result                            = MonsterBattleResult::Ongoing;
+        _result                            = MatchResult::Ongoing;
         _escapeAttempts                    = 0;
         _captured                          = MonsterInstance{};
         _weatherID                         = hashed_string{};
@@ -106,7 +106,7 @@ namespace sw
             const optional<int32> first = findFirstUsable( side );
             if ( first.has_value() == false )
             {
-                setResult( side == kPlayerSide ? MonsterBattleResult::Lost : MonsterBattleResult::Won );
+                setResult( side == kPlayerSide ? MatchResult::Lose : MatchResult::Win );
                 return;
             }
             _arrSide[side]._activeIndex = *first;
@@ -151,7 +151,7 @@ namespace sw
 
     bool MonsterBattle::isInProgress() const
     {
-        return _result == MonsterBattleResult::Ongoing && _pCatalog != nullptr && _arrSide[kPlayerSide]._listMonster.empty() == false && _arrSide[kFoeSide]._listMonster.empty() == false;
+        return _result == MatchResult::Ongoing && _pCatalog != nullptr && _arrSide[kPlayerSide]._listMonster.empty() == false && _arrSide[kFoeSide]._listMonster.empty() == false;
     }
 
     bool MonsterBattle::setAction( int32 side, const MonsterAction& action )
@@ -210,7 +210,7 @@ namespace sw
             return entry._activeIndex == 0 && entry._bNeedsSwitch == false && entry._action._kind == MonsterActionKind::None;
         if ( entry._activeIndex < 0 || entry._activeIndex >= static_cast<int32>( entry._listMonster.size() ) || canUseAction( side, entry._action ) == false )
             return false;
-        if ( _result != MonsterBattleResult::Ongoing )
+        if ( _result != MatchResult::Ongoing )
             return true;
         // 진행 중에는 나선 개체가 살아 있거나, 쓰러졌으면 대신 나설 개체가 있어 교체를 기다린다.
         if ( entry._bNeedsSwitch == false )
@@ -239,7 +239,7 @@ namespace sw
         }
         _turnOrder.restartRound();
 
-        for ( int32 turn = 0; turn < kSideCount && _result == MonsterBattleResult::Ongoing; ++turn )
+        for ( int32 turn = 0; turn < kSideCount && _result == MatchResult::Ongoing; ++turn )
         {
             const optional<int32> side = _turnOrder.next();
             if ( side.has_value() == false || *side >= kSideCount )
@@ -247,7 +247,7 @@ namespace sw
             executeAction( *side );
         }
 
-        if ( _result == MonsterBattleResult::Ongoing )
+        if ( _result == MatchResult::Ongoing )
             applyEndOfRound();
         for ( Side& entry : _arrSide )
         {
@@ -419,7 +419,7 @@ namespace sw
         }
         _captured = target;
         pushEvent( MonsterBattleEvent::Kind::Captured, kFoeSide, 0, target._speciesID );
-        setResult( MonsterBattleResult::Captured );
+        setResult( MatchResult::Win );
     }
 
     void MonsterBattle::executeRun()
@@ -441,7 +441,7 @@ namespace sw
             return;
         }
         pushEvent( MonsterBattleEvent::Kind::Escaped, kPlayerSide, _escapeAttempts );
-        setResult( MonsterBattleResult::Escaped );
+        setResult( MatchResult::Fled );
     }
 
     void MonsterBattle::switchTo( int32 side, int32 partyIndex )
@@ -525,7 +525,7 @@ namespace sw
         }
         if ( bHasOther == false )
         {
-            setResult( side == kPlayerSide ? MonsterBattleResult::Lost : MonsterBattleResult::Won );
+            setResult( side == kPlayerSide ? MatchResult::Lose : MatchResult::Win );
             return;
         }
         _arrSide[side]._bNeedsSwitch = true;
@@ -561,7 +561,7 @@ namespace sw
     {
         const MonsterBattleRules& rules    = getRules();
         const MonsterWeatherDef*  pWeather = _weatherID.empty() ? nullptr : _pCatalog->findWeather( _weatherID );
-        for ( int32 side = 0; side < kSideCount && _result == MonsterBattleResult::Ongoing; ++side )
+        for ( int32 side = 0; side < kSideCount && _result == MatchResult::Ongoing; ++side )
         {
             if ( _arrSide[side]._bNeedsSwitch || getActive( side ).isFainted() )
                 continue;
@@ -757,7 +757,7 @@ namespace sw
         return nullopt;
     }
 
-    void MonsterBattle::setResult( MonsterBattleResult serviceResult )
+    void MonsterBattle::setResult( MatchResult serviceResult )
     {
         _result = serviceResult;
     }
@@ -818,7 +818,7 @@ namespace sw
             return;
         // 날씨가 없으면 턴도 0 이고, 있으면 남은 턴이거나 끝없음(-1)이다.
         io.check( _weatherID.empty() ? _weatherTurns == 0 : ( _pCatalog->findWeather( _weatherID ) != nullptr && ( _weatherTurns == kEndlessWeather || _weatherTurns > 0 ) ) );
-        io.check( _captured._speciesID.empty() ? _result != MonsterBattleResult::Captured : _captured.isKnownTo( *_pCatalog ) );
+        io.check( isCaptured() == false || ( _result == MatchResult::Win && _captured.isKnownTo( *_pCatalog ) ) );
         for ( int32 side = 0; side < kSideCount; ++side )
         {
             io.check( isSideStateValid( side ) );

@@ -336,7 +336,7 @@ namespace sw::editor
     {
         using Internal = EditorFileTransactionInternal;
         string text;
-        if ( FileUtil::readOptionalTextFile( journalPath, text ) == OptionalFileRead::Failed )
+        if ( FileUtil::readOptionalTextFile( journalPath, text ) == ReadResult::Invalid )
             return false; // 읽기가 이유를 남겼다
         vector<Step> listStep;
         if ( Internal::parseJournal( text, listStep ) == false )

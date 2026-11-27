@@ -41,9 +41,9 @@ namespace sw
             SW_LOG_ERROR_ID( "Headless.SnapshotFlagsConflict", "--update-snapshots rewrites every snapshot and --record-missing-snapshots only the missing ones - pick one" );
             return false;
         }
-        options._snapshotWriteMode = bUpdateSnapshots        ? test::SnapshotWriteMode::All
-                                   : bRecordMissingSnapshots ? test::SnapshotWriteMode::Missing
-                                                             : test::SnapshotWriteMode::Off;
+        options._snapshotWriteMode = bUpdateSnapshots        ? test::BaselineWriteMode::All
+                                   : bRecordMissingSnapshots ? test::BaselineWriteMode::Missing
+                                                             : test::BaselineWriteMode::Off;
         (void)commandLine.getArgument( CommandLineArgument::TEST_RUN_DISABLED, options._bRunDisabled );
         (void)commandLine.getArgument( CommandLineArgument::TEST_CHILD_ROLE, options._childRole );
         (void)commandLine.getArgument( CommandLineArgument::TEST_CHILD_ARG, options._childArgument );

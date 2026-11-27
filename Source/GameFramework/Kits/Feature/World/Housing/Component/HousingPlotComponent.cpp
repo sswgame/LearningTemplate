@@ -90,7 +90,7 @@ namespace sw
                                  _settings._plotID.c_str() );
                 return false;
             }
-            _netRole = pLink->_role == NetLinkRole::Server ? HousingNetRole::Server : HousingNetRole::Client;
+            _netRole = pLink->_role == NetPeerRole::Server ? HousingNetRole::Server : HousingNetRole::Client;
         }
         _outgoingEditBuffer.clear();
         _pendingRequestCount = 0;

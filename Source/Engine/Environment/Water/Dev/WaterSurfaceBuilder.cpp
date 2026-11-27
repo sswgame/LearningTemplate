@@ -248,7 +248,7 @@ namespace sw
         return result;
     }
 
-    SceneCookOutputResult WaterSurfaceBuilder::writeBakedSurface( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
+    CookOutputResult WaterSurfaceBuilder::writeBakedSurface( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
     {
         using Internal = WaterSurfaceBuilderInternal;
         MeshAssetData baked{};
@@ -283,17 +283,17 @@ namespace sw
                 }
             } );
             if ( bFailed )
-                return SceneCookOutputResult::Failed;
+                return CookOutputResult::Failed;
         }
         if ( baked._listSection.empty() )
-            return SceneCookOutputResult::Skipped;
+            return CookOutputResult::Skipped;
         if ( MeshAssetFormat::saveToFile( outputPath, baked ) == false )
         {
             SW_LOG_ERROR_ID( "WaterSurfaceBuilder.MeshNotWritten", "Water surface cook failed to write '%#'", outputPath.str() );
-            return SceneCookOutputResult::Failed;
+            return CookOutputResult::Failed;
         }
         SW_LOG_INFO_ID( "WaterSurfaceBuilder.Baked", "Cooked water surfaces '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._listSection.size() ),
                         static_cast<uint32>( baked._listIndex.size() / 3 ) );
-        return SceneCookOutputResult::Written;
+        return CookOutputResult::Written;
     }
 } // namespace sw

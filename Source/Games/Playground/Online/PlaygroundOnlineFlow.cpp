@@ -604,7 +604,7 @@ namespace sw
             _bFriendsBound = _friends.initialize( pSocial ) ? SW_TRUE : SW_FALSE;
         if ( _bFriendsBound == SW_TRUE )
             _friends.update();
-        if ( _friends.getState() == FriendListState::Loaded && _friends.getRevision() != _shownFriendRevision )
+        if ( _friends.getState() == AsyncLoadState::Ready && _friends.getRevision() != _shownFriendRevision )
         {
             _shownFriendRevision = _friends.getRevision();
             SW_LOG_INFO_ID( "Playground.FriendList", "[Playground] friend list: %# friends, %# pending requests", static_cast<uint32>( _friends.getEntries().size() ), _friends.getPendingRequestCount() );

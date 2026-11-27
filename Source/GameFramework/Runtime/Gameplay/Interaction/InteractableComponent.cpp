@@ -44,8 +44,8 @@ namespace sw
     namespace
     {
         // 3D 는 XZ(위 = Y), 2D 는 XY 다(Z 는 그리기 순서). 평면에 내린 거리는 그 공간의 거리보다 길지 않아 반 크기 = 도달 거리 상자가 닿는 하는 쪽을 빠뜨리지 않는다.
-        const SpatialGridLayerDesc kSpatialLayer3D{ "Interactable3D", SpatialGridPlane::XZ, InteractableComponent::kMinInteractorCountForGrid };
-        const SpatialGridLayerDesc kSpatialLayer2D{ "Interactable2D", SpatialGridPlane::XY, InteractableComponent::kMinInteractorCountForGrid };
+        const SpatialGridLayerDesc kSpatialLayer3D{ "Interactable3D", WorldPlane::XZ, InteractableComponent::kMinInteractorCountForGrid };
+        const SpatialGridLayerDesc kSpatialLayer2D{ "Interactable2D", WorldPlane::XY, InteractableComponent::kMinInteractorCountForGrid };
     } // namespace
 
     const SpatialGridLayerDesc& InteractableComponent::getSpatialLayer( InteractionSpace space )
@@ -163,12 +163,9 @@ namespace sw
 
     void InteractableComponent::applyHighlightToMeshes()
     {
-        const InteractionHighlight   request = getHighlightRequest();
-        const InteractionDef*        pDef    = getDefinition();
-        const InstanceHighlightStyle style   = request == InteractionHighlight::Outline ? InstanceHighlightStyle::Outline
-                                             : request == InteractionHighlight::Sense   ? InstanceHighlightStyle::Sense
-                                                                                        : InstanceHighlightStyle::None;
-        const float3                 color   = pDef != nullptr ? pDef->_highlightColor : float3{};
+        const InstanceHighlightStyle style = getHighlightRequest();
+        const InteractionDef*        pDef  = getDefinition();
+        const float3                 color = pDef != nullptr ? pDef->_highlightColor : float3{};
         const InstanceHighlight      applied{ style, color };
         // 강조가 없었고 지금도 없으면 할 일이 없다. 강조하는 동안은 매번 옮긴다 — 외형 조립이 뒤늦게 붙인 메시도 받고, 같은 값은 메시가 거른다(`MeshComponent::setHighlight`).
         if ( applied == InstanceHighlight{} && _appliedHighlight == InstanceHighlight{} )
@@ -253,11 +250,11 @@ namespace sw
         return bMarker;
     }
 
-    InteractionHighlight InteractableComponent::getHighlightRequest() const
+    InstanceHighlightStyle InteractableComponent::getHighlightRequest() const
     {
         const InteractionDef* pDef = getDefinition();
         if ( pDef == nullptr || _bHighlightRequested.load( std::memory_order_relaxed ) == SW_FALSE )
-            return InteractionHighlight::None;
+            return InstanceHighlightStyle::None;
         return pDef->_highlight;
     }
 

@@ -20,6 +20,7 @@
 #include "GameFramework/Kits/Genre/Casual/CardGame/CardPile.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 
 namespace sw
 {
@@ -184,15 +185,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 전투 단계입니다. */
-    ENUM()
-    enum class CardBattlePhase : uint8
-    {
-        PlayerTurn = 0,
-        Won,
-        Lost
-    };
-
     /**
      * @class CardBattle
      * @brief 한 전투를 진행합니다. 카드 한 장은 `Card` 이고 번호는 이 전투 안에서의 카드 index 입니다. 정의는 `getCardDef` 로 찾습니다. 시드를 쓰므로 결과가 결정적입니다.
@@ -232,7 +224,7 @@ namespace sw
         int32                    getPlayerBlock() const { return _playerBlock; }
         int32                    getEnergy() const { return _energy; }
         int32                    getTurn() const { return _turn; }
-        CardBattlePhase          getPhase() const { return _phase; }
+        MatchResult              getPhase() const { return _phase; }
 
     private:
         void startTurn();
@@ -259,6 +251,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _turn;
         PROPERTY( RuntimeState )
-        CardBattlePhase _phase;
+        MatchResult _phase;
     };
 } // namespace sw

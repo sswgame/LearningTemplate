@@ -137,12 +137,12 @@ namespace sw
             return false;
 
         // 결과가 정해지기 전에는 그릴 수 없다. 어느 실패 경로로 나가든 마지막 값은 아래 `finishInitState` 가 정한다.
-        setInitState( MaterialInitState::Pending );
+        setInitState( AsyncLoadState::Pending );
         struct InitStateFinish
         {
             Material& _material;
             bool      _bSucceeded{ false };
-            ~InitStateFinish() { _material.setInitState( _bSucceeded ? MaterialInitState::Ready : MaterialInitState::Failed ); }
+            ~InitStateFinish() { _material.setInitState( _bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); }
         } finishInitState{ *this };
 
         _pRHIDevice = pRHI;
@@ -311,7 +311,7 @@ namespace sw
     bool Material::initRHI( IRHIDevice* pDevice )
     {
         // 통보 순서는 정해져 있지 않다. 이미 초기화되어 있으면 그대로 둔다.
-        if ( getInitState() == MaterialInitState::Ready )
+        if ( getInitState() == AsyncLoadState::Ready )
             return true;
         // 한 번도 initialize 되지 않은 머티리얼이다. 복원할 내용 자체가 없다.
         if ( pDevice == nullptr || _assetPath.empty() )
@@ -333,7 +333,7 @@ namespace sw
         releaseTextureAssets();
         // 상수 버퍼는 프록시의 것이다 — 프록시가 같은 통보를 받는다.
         _pRHIDevice = nullptr;
-        setInitState( MaterialInitState::NotRequested );
+        setInitState( AsyncLoadState::Idle );
     }
 
     void Material::releaseRHI( IRHIDevice* pRHI )
@@ -346,13 +346,13 @@ namespace sw
         releaseTextureAssets();
         // 상수 버퍼는 프록시의 것이다 — 프록시가 같은 통보를 받는다.
         _pRHIDevice = nullptr;
-        setInitState( MaterialInitState::NotRequested );
+        setInitState( AsyncLoadState::Idle );
     }
 
     void Material::syncRenderState( const MaterialRenderInputs& inputs )
     {
         // 레이아웃을 셰이더에 맞춘다 — 다시 로드(`loadFromXML`, 에디터 미리보기)는 XML 순서로 다시 쌓고, 셰이더 리플렉션 캐시가 비면(핫 리로드)
-        // 맞춘 값이 낡는다. 맞춰져 있으면 비교만 한다. 디바이스가 없는(초기화 전) 머티리얼은 그리지 않으므로(`MaterialInitState`) 맞출 백엔드가 없다.
+        // 맞춘 값이 낡는다. 맞춰져 있으면 비교만 한다. 디바이스가 없는(초기화 전) 머티리얼은 그리지 않으므로(`AsyncLoadState`) 맞출 백엔드가 없다.
         if ( _pRHIDevice != nullptr )
             (void)ensureShaderLayout( _pRHIDevice->getBackendType(), inputs ); // 실패 오류는 맞추는 쪽이 남겼고, 바이트가 비어 렌더 스레드가 건너뛴다
         syncParameterCollections();                                            // 묶음의 값이 바뀌었으면 프로퍼티를 다시 패킹한다(묶은 칸이 없으면 빈 순회)

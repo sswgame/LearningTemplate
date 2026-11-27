@@ -15,6 +15,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -227,6 +228,7 @@ namespace sw
         Complete,
         Failed
     };
+
 } // namespace sw
 
 namespace sw

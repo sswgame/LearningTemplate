@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Log/LogRecord.h"
@@ -169,39 +170,39 @@ namespace sw
         template <typename T>
         [[nodiscard]] optional<T> readRequiredAttribute( const utf8* pName, ValidationContext& context ) const
         {
-            T                  value{};
-            const XMLValueRead read = parseAttributeValue( pName, value, context );
-            if ( read == XMLValueRead::Absent )
+            T                value{};
+            const ReadResult read = parseAttributeValue( pName, value, context );
+            if ( read == ReadResult::Missing )
                 reportMissing( "attribute", pName, context );
-            return read == XMLValueRead::Read ? optional<T>{ value } : nullopt;
+            return read == ReadResult::Read ? optional<T>{ value } : nullopt;
         }
         /** @brief 없어도 되는 속성을 읽습니다. 없으면 @p outValue 를 비우고 true, 깨졌으면 false 입니다. */
         template <typename T>
         [[nodiscard]] bool readOptionalAttribute( const utf8* pName, optional<T>& outValue, ValidationContext& context ) const
         {
-            T                  value{};
-            const XMLValueRead read = parseAttributeValue( pName, value, context );
-            outValue                = read == XMLValueRead::Read ? optional<T>{ value } : nullopt;
-            return read != XMLValueRead::Invalid;
+            T                value{};
+            const ReadResult read = parseAttributeValue( pName, value, context );
+            outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
+            return read != ReadResult::Invalid;
         }
         /** @brief 반드시 있어야 하는 자식 원소의 글을 읽습니다. */
         template <typename T>
         [[nodiscard]] optional<T> readRequiredChild( const utf8* pName, ValidationContext& context ) const
         {
-            T                  value{};
-            const XMLValueRead read = parseChildValue( pName, value, context );
-            if ( read == XMLValueRead::Absent )
+            T                value{};
+            const ReadResult read = parseChildValue( pName, value, context );
+            if ( read == ReadResult::Missing )
                 reportMissing( "child", pName, context );
-            return read == XMLValueRead::Read ? optional<T>{ value } : nullopt;
+            return read == ReadResult::Read ? optional<T>{ value } : nullopt;
         }
         /** @brief 없어도 되는 자식 원소의 글을 읽습니다. 없으면 @p outValue 를 비우고 true, 깨졌으면 false 입니다. */
         template <typename T>
         [[nodiscard]] bool readOptionalChild( const utf8* pName, optional<T>& outValue, ValidationContext& context ) const
         {
-            T                  value{};
-            const XMLValueRead read = parseChildValue( pName, value, context );
-            outValue                = read == XMLValueRead::Read ? optional<T>{ value } : nullopt;
-            return read != XMLValueRead::Invalid;
+            T                value{};
+            const ReadResult read = parseChildValue( pName, value, context );
+            outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
+            return read != ReadResult::Invalid;
         }
         /**
          * @brief 없어도 되는 숫자 속성을 [@p minValue, @p maxValue] 안에서 읽습니다(스키마 구조체 없이 손으로 읽는 곳).
@@ -211,11 +212,11 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool readOptionalAttributeInRange( const utf8* pName, T minValue, T maxValue, T& inoutValue, ValidationContext& context ) const
         {
-            T                  value{};
-            const XMLValueRead read = parseAttributeValue( pName, value, context );
-            if ( read == XMLValueRead::Absent )
+            T                value{};
+            const ReadResult read = parseAttributeValue( pName, value, context );
+            if ( read == ReadResult::Missing )
                 return true;
-            if ( read == XMLValueRead::Invalid )
+            if ( read == ReadResult::Invalid )
                 return false;
             const bool bInRange = minValue <= value && value <= maxValue;
             if ( bInRange == false )
@@ -295,14 +296,6 @@ namespace sw
         bool removeChild( XMLNode child ) const;
 
     private:
-        /** @brief 값 글 하나를 읽은 결과입니다. 깨진 값은 읽는 함수가 원소 · 이름과 함께 오류로 남깁니다. */
-        enum class XMLValueRead : uint8
-        {
-            Read,
-            Absent,
-            Invalid,
-        };
-
         friend class XMLDocument;
         /**
          * @brief 숫자를 XML 텍스트로 바꿉니다. 받는 타입을 세 가지로 고정합니다. 암묵 변환을 허용하면 int64 를 int32 로 잘라
@@ -317,16 +310,16 @@ namespace sw
             sb.append( value );
             return sb;
         }
-        XMLValueRead parseAttributeValue( const utf8* pName, int32& outValue, ValidationContext& context ) const;
-        XMLValueRead parseAttributeValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const;
-        XMLValueRead parseAttributeValue( const utf8* pName, float32& outValue, ValidationContext& context ) const;
-        XMLValueRead parseAttributeValue( const utf8* pName, bool& outValue, ValidationContext& context ) const;
-        XMLValueRead parseAttributeValue( const utf8* pName, string& outValue, ValidationContext& context ) const;
-        XMLValueRead parseChildValue( const utf8* pName, int32& outValue, ValidationContext& context ) const;
-        XMLValueRead parseChildValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const;
-        XMLValueRead parseChildValue( const utf8* pName, float32& outValue, ValidationContext& context ) const;
-        XMLValueRead parseChildValue( const utf8* pName, bool& outValue, ValidationContext& context ) const;
-        XMLValueRead parseChildValue( const utf8* pName, string& outValue, ValidationContext& context ) const;
+        ReadResult parseAttributeValue( const utf8* pName, int32& outValue, ValidationContext& context ) const;
+        ReadResult parseAttributeValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const;
+        ReadResult parseAttributeValue( const utf8* pName, float32& outValue, ValidationContext& context ) const;
+        ReadResult parseAttributeValue( const utf8* pName, bool& outValue, ValidationContext& context ) const;
+        ReadResult parseAttributeValue( const utf8* pName, string& outValue, ValidationContext& context ) const;
+        ReadResult parseChildValue( const utf8* pName, int32& outValue, ValidationContext& context ) const;
+        ReadResult parseChildValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const;
+        ReadResult parseChildValue( const utf8* pName, float32& outValue, ValidationContext& context ) const;
+        ReadResult parseChildValue( const utf8* pName, bool& outValue, ValidationContext& context ) const;
+        ReadResult parseChildValue( const utf8* pName, string& outValue, ValidationContext& context ) const;
         /** @brief 필수 속성 · 자식이 없다고 원소 이름과 함께 오류로 남깁니다. */
         void reportMissing( const utf8* pKind, const utf8* pName, ValidationContext& context ) const;
         /** @brief 속성 값이 범위 밖이라고 원소 이름과 함께 오류로 남깁니다. */

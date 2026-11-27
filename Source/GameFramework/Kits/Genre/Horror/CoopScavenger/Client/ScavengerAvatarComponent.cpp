@@ -265,8 +265,8 @@ namespace sw
         const ItemDef* const pItem     = director.findItem( itemID );
         outViewModel.setTerminalItem( pItem != nullptr ? string_view( pItem->_name ) : string_view{}, director.computeTerminalPrice( itemID ) );
         outViewModel.setOrbitShown( director.isAcceptingInput() && director.getExpedition().getPhase() == ScavengerPhase::InOrbit );
-        outViewModel.setWinShown( director.getExpeditionResult() == ScavengerResult::Win );
-        outViewModel.setLoseShown( director.getExpeditionResult() == ScavengerResult::Lose );
+        outViewModel.setWinShown( director.getExpeditionResult() == MatchResult::Win );
+        outViewModel.setLoseShown( director.getExpeditionResult() == MatchResult::Lose );
     }
 } // namespace sw
 

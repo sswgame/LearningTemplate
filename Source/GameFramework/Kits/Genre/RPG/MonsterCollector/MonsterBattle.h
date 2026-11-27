@@ -18,6 +18,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 #include "GameFramework/Runtime/Gameplay/Match/TurnOrder.h"
 
 namespace sw
@@ -51,17 +52,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 전투의 끝입니다. */
-    ENUM()
-    enum class MonsterBattleResult : uint8
-    {
-        Ongoing = 0,
-        Won,
-        Lost,
-        Captured,
-        Escaped
-    };
-
     /** @brief 피해 공식의 입력 하나입니다(능력 변화와 성격은 이미 반영한 실수치입니다). */
     struct MonsterDamageInput
     {
@@ -205,7 +195,7 @@ namespace sw
         /** @brief 지금 나선 개체의 실효 스피드입니다(능력 변화와 마비 반영). */
         float32 computeEffectiveSpeed( int32 side ) const;
 
-        MonsterBattleResult            getResult() const { return _result; }
+        MatchResult                    getResult() const { return _result; }
         bool                           isWild() const { return _bWild; }
         int32                          getRound() const { return _turnOrder.getRound(); }
         int32                          getActiveIndex( int32 side ) const { return _arrSide[side]._activeIndex; }
@@ -216,6 +206,8 @@ namespace sw
         const hashed_string&           getWeather() const { return _weatherID; }
         int32                          getWeatherTurns() const { return _weatherTurns; }
         const MonsterInstance&         getCaptured() const { return _captured; }
+        /** @brief 잡아서 끝난 전투이면 true 입니다(결과는 Win). */
+        bool                           isCaptured() const { return _captured._speciesID.empty() == false; }
         const MonsterCollectorCatalog* getCatalog() const { return _pCatalog; }
         const ElementChart*            getChart() const { return _pChart; }
 
@@ -255,7 +247,7 @@ namespace sw
         int32              computeStatWithStage( int32 side, const MonsterInstance& monster, MonsterStat stat, bool bCritical, bool bAttacker ) const;
         float32            computeWeatherMultiplier( const hashed_string& moveType ) const;
         optional<int32>    findFirstUsable( int32 side ) const;
-        void               setResult( MonsterBattleResult result );
+        void               setResult( MatchResult result );
 
     private:
         SW_CODEC_STATE Side _arrSide[kSideCount];
@@ -272,7 +264,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _escapeAttempts;
         PROPERTY( RuntimeState )
-        MonsterBattleResult _result;
+        MatchResult _result;
         PROPERTY( RuntimeState )
         bool _bWild; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
     };

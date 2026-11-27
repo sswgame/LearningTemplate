@@ -40,11 +40,11 @@ namespace sw::editor
         /** @brief 부모로 쓸 수 있는 본 이름을 정합니다. 비어 있으면 부모 이름을 검증하지 않습니다. 가상 본은 따로 인정합니다. */
         void setBoneNames( const vector<hashed_string>& listBoneName ) { _listBoneName = listBoneName; }
         void setMirrorRules( const MirrorNameRules& rules ) { _mirrorRules = rules; }
-        void setMirrorAxis( MirrorAxis axis ) { _mirrorAxis = axis; }
+        void setMirrorAxis( CoordinateAxis axis ) { _mirrorAxis = axis; }
 
         const SocketKindTable& getKindTable() const { return _kinds; }
         const MirrorNameRules& getMirrorRules() const { return _mirrorRules; }
-        MirrorAxis             getMirrorAxis() const { return _mirrorAxis; }
+        CoordinateAxis         getMirrorAxis() const { return _mirrorAxis; }
 
         // --- 읽기 · 쓰기 ---------------------------------------------------------------------------------------------
 
@@ -135,6 +135,6 @@ namespace sw::editor
         MirrorNameRules                _mirrorRules;
         vector<hashed_string>          _listBoneName;
         EditorDocumentState<SocketSet> _state; ///< 저장한 글 · 되돌리기
-        MirrorAxis                     _mirrorAxis;
+        CoordinateAxis                 _mirrorAxis;
     };
 } // namespace sw::editor

@@ -598,54 +598,54 @@ namespace sw
         return ( pValue != nullptr ) ? string_view( pValue ) : string_view{};
     }
 
-    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, int32& outValue, ValidationContext& context ) const
+    ReadResult XMLNode::parseAttributeValue( const utf8* pName, int32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
+        return static_cast<ReadResult>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const
+    ReadResult XMLNode::parseAttributeValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
+        return static_cast<ReadResult>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, float32& outValue, ValidationContext& context ) const
+    ReadResult XMLNode::parseAttributeValue( const utf8* pName, float32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
+        return static_cast<ReadResult>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, bool& outValue, ValidationContext& context ) const
+    ReadResult XMLNode::parseAttributeValue( const utf8* pName, bool& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
+        return static_cast<ReadResult>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, string& outValue, ValidationContext& context ) const
+    ReadResult XMLNode::parseAttributeValue( const utf8* pName, string& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
+        return static_cast<ReadResult>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, int32& outValue, ValidationContext& context ) const
+    ReadResult XMLNode::parseChildValue( const utf8* pName, int32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
+        return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const
+    ReadResult XMLNode::parseChildValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
+        return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, float32& outValue, ValidationContext& context ) const
+    ReadResult XMLNode::parseChildValue( const utf8* pName, float32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
+        return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, bool& outValue, ValidationContext& context ) const
+    ReadResult XMLNode::parseChildValue( const utf8* pName, bool& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
+        return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, string& outValue, ValidationContext& context ) const
+    ReadResult XMLNode::parseChildValue( const utf8* pName, string& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
+        return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
     bool XMLNode::isKnownName( const utf8* pName, const utf8* const* ppKnown, uint32 knownCount )

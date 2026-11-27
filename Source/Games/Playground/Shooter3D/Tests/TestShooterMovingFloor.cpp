@@ -217,7 +217,7 @@ namespace
             NetLinkValue link;
             link._pPeers  = &_cluster.getEndpoint( sideIndex );
             link._pRouter = &side._router;
-            link._role    = sideIndex == 0 ? NetLinkRole::Server : NetLinkRole::Client;
+            link._role    = sideIndex == 0 ? NetPeerRole::Server : NetPeerRole::Client;
             SW_REQUIRE_TRUE( side._manager.getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) );
             if ( sideIndex != 0 )
             {

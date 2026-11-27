@@ -427,8 +427,8 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, ExternalSampleConfigReads )
 {
     ServerConfig       serverConfig;
     OnlineServerConfig onlineConfig;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFileInto( "Config/Server/Online/Playground.external.json", serverConfig ) == ConfigReadResult::Loaded );
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFileInto( "Config/Server/Online/Playground.external.online.json", onlineConfig ) == ConfigReadResult::Loaded );
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFileInto( "Config/Server/Online/Playground.external.json", serverConfig ) == ReadResult::Read );
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFileInto( "Config/Server/Online/Playground.external.online.json", onlineConfig ) == ReadResult::Read );
     SW_REQUIRE_EQUAL( size_t( 1 ), serverConfig._listStore.size() );
     SW_EXPECT_EQUAL( string( "postgres" ), serverConfig._listStore[0]._driver );
     SW_REQUIRE_EQUAL( size_t( 1 ), serverConfig._listCache.size() );

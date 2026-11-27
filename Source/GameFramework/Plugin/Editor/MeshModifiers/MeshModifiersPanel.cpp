@@ -1113,7 +1113,7 @@ namespace sw::editor
             ImGui::SameLine();
             int32 axis = static_cast<int32>( session.getMirrorAxis() );
             EditorChrome::setNextItemWidthColumns( 8.0f );
-            if ( EditorWidgets::combo( SW_WIDGET_ID( "##MirrorAxis" ), &axis, MeshModifiersPanelInternal::kAxisNames ) )
+            if ( EditorWidgets::combo( SW_WIDGET_ID( "##CoordinateAxis" ), &axis, MeshModifiersPanelInternal::kAxisNames ) )
                 session.setMirrorAxis( static_cast<uint32>( MathUtil::clamp( axis, 0, 2 ) ) );
         }
 

@@ -119,7 +119,7 @@ namespace sw
         // 이름이다 — 해석 스레드에 맡기고 `update` 가 연결을 건다. 여기서 풀면 DNS 왕복만큼 주인 스레드와 I/O 콜백이 잠금에 막힌다.
         call->_resolveHost  = url._host;
         call->_address      = NetAddress::makeAnyInterface( url._port );
-        call->_resolveState = ResolveState::Pending;
+        call->_resolveState = AsyncLoadState::Pending;
         _listResolvingCall.push_back( std::move( call ) );
         if ( _resolver.isRunning() == false )
             _resolver.start( ThreadCreationKey{}, "HTTPResolve", SW_DELEGATE_METHOD( DedicatedWorker<uint64>::ProcessDelegate, &HTTPClient::resolveRequest, this ) );
@@ -152,14 +152,14 @@ namespace sw
         {
             unique_ptr<Call>& call     = _listResolvingCall[index];
             const bool        bExpired = now >= call->_deadline;
-            if ( call->_resolveState == ResolveState::Pending && bExpired == false )
+            if ( call->_resolveState == AsyncLoadState::Pending && bExpired == false )
             {
                 ++index;
                 continue;
             }
             unique_ptr<Call> finished = std::move( call );
             _listResolvingCall.erase( _listResolvingCall.begin() + static_cast<ptrdiff_t>( index ) );
-            if ( finished->_resolveState == ResolveState::Resolved && bExpired == false )
+            if ( finished->_resolveState == AsyncLoadState::Ready && bExpired == false )
                 connectLocked( std::move( finished ) );
             else
                 finishLocked( *finished, bExpired ? "timed out" : "could not resolve host" );
@@ -192,7 +192,7 @@ namespace sw
             if ( call->_requestID != requestID )
                 continue;
             call->_address      = address;
-            call->_resolveState = bResolved ? ResolveState::Resolved : ResolveState::Failed;
+            call->_resolveState = bResolved ? AsyncLoadState::Ready : AsyncLoadState::Failed;
         }
     }
 

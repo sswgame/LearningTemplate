@@ -19,12 +19,12 @@ namespace sw
     class SceneNetLinkTestBinding
     {
     public:
-        SceneNetLinkTestBinding( GameObjectManager& manager, NetLinkRole role, bool bTicketRequired = false )
-            : _peers{ role == NetLinkRole::Server }
+        SceneNetLinkTestBinding( GameObjectManager& manager, NetPeerRole role, bool bTicketRequired = false )
+            : _peers{ role == NetPeerRole::Server }
             , _router{}
             , _manager{ manager }
         {
-            if ( role == NetLinkRole::Client )
+            if ( role == NetPeerRole::Client )
                 _peers._clientIndex = 0;
             NetLinkValue link;
             link._pPeers          = &_peers;

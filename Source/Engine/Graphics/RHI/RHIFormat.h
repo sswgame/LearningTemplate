@@ -3,6 +3,7 @@
  * @brief RHI 열거형입니다: 픽셀 포맷, 버퍼 용도와 상태, 파이프라인 상태, 텍스처 형태, 전송 결과.
  */
 #pragma once
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
@@ -203,14 +204,4 @@ namespace sw
         Busy = 2,
     };
 
-    /**
-     * @enum RHITransferStatus
-     * @brief 제출한 전송의 진행 상태입니다(`IRHIResourceFactory::pollTransfer`).
-     */
-    enum class RHITransferStatus : uint8
-    {
-        Pending  = 0, ///< GPU 가 아직 끝내지 않았다. 프레임을 돌리지 않아도 `pollTransfer` 를 되풀이하면 결국 `Complete` 나 `Failed` 가 된다.
-        Complete = 1, ///< 끝났다. 같은 티켓을 다시 물어도 Complete 다(완료 워터마크 이상으로 판정한다).
-        Failed   = 2, ///< 장치 손실처럼 끝나지 않을 일이다. 오류는 이미 로그에 남았고 대기하지 않는다. 무효 티켓, 다른 장치 세대의 티켓, 발급한 적 없는 시리얼도 Failed 다.
-    };
 } // namespace sw

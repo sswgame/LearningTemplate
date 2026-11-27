@@ -432,7 +432,7 @@ SW_TEST_CASE_F( JRPGRulesTest, FailedStartDoesNotProgress )
     SW_EXPECT_FALSE( startBattle( "nope" ) );
     SW_EXPECT_FALSE( _battle.setCommand( 0, sw::JRPGCommand::makeDefend() ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( sw::JRPGBattleResult::Ongoing, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _battle.getResult() );
     SW_EXPECT_EQUAL( 0, _battle.getRound() );
     SW_EXPECT_FALSE( _battle.tryFlee() );
 
@@ -544,7 +544,7 @@ SW_TEST_CASE_F( JRPGRulesTest, Flee )
     SW_EXPECT_FALSE( _battle.tryFlee() );
     SW_EXPECT_EQUAL( 1, _battle.getRound() );
     SW_EXPECT_EQUAL( 1000, _battle.getEnemies()[0]._hp ); // 공격 명령은 버렸다
-    SW_EXPECT_EQUAL( sw::JRPGBattleResult::Ongoing, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _battle.getResult() );
 
     _settings._fleeBase = 100.0f;
     SW_REQUIRE_TRUE( startBattle( "slime" ) );
@@ -554,7 +554,7 @@ SW_TEST_CASE_F( JRPGRulesTest, Flee )
     {
         ++tries;
     }
-    SW_EXPECT_EQUAL( sw::JRPGBattleResult::Fled, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Fled, _battle.getResult() );
     SW_EXPECT_FALSE( _battle.tryFlee() ); // 끝난 전투
 }
 
@@ -569,7 +569,7 @@ SW_TEST_CASE_F( JRPGRulesTest, VictoryDistributesRewards )
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeAttack( 0 ) ) );
     _battle.resolveRound();
 
-    SW_EXPECT_EQUAL( sw::JRPGBattleResult::Victory, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _battle.getResult() );
     SW_EXPECT_EQUAL( 31, _battle.getRewardExp() );
     SW_EXPECT_EQUAL( 7, _battle.getRewardGold() );
     SW_EXPECT_EQUAL( 7, _wallet.getBalance( sw::Wallet::getDefaultCurrency() ) );
@@ -591,7 +591,7 @@ SW_TEST_CASE_F( JRPGRulesTest, DefeatWhenEveryMemberFalls )
     SW_REQUIRE_TRUE( startBattle( "giant" ) );
     _party.getMember( 0 )._hp = 1;
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( sw::JRPGBattleResult::Defeat, _battle.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, _battle.getResult() );
     SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Defeated ) );
 }
 
@@ -1385,5 +1385,5 @@ SW_TEST_CASE( JRPGTest, SurvivesSeedEqualToMixConstant )
     const sw::TimingJudge judge{};
     sw::JRPGBattle        battle;
     battle.initialize( catalog, judge, sw::JRPGBattleSettings{}, 0x27d4eb2fu );
-    SW_EXPECT_TRUE( battle.getResult() == sw::JRPGBattleResult::Ongoing );
+    SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
 }

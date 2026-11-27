@@ -145,22 +145,22 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    float3 mirrorTranslation( const float3& translation, MirrorAxis axis )
+    float3 mirrorTranslation( const float3& translation, CoordinateAxis axis )
     {
         float3 mirrored = translation;
         switch ( axis )
         {
-            case MirrorAxis::X:
+            case CoordinateAxis::X:
             {
                 mirrored._x = -mirrored._x;
                 break;
             }
-            case MirrorAxis::Y:
+            case CoordinateAxis::Y:
             {
                 mirrored._y = -mirrored._y;
                 break;
             }
-            case MirrorAxis::Z:
+            case CoordinateAxis::Z:
             {
                 mirrored._z = -mirrored._z;
                 break;
@@ -169,15 +169,15 @@ namespace sw::editor
         return mirrored;
     }
 
-    quaternion mirrorRotation( const quaternion& rotation, MirrorAxis axis )
+    quaternion mirrorRotation( const quaternion& rotation, CoordinateAxis axis )
     {
         switch ( axis )
         {
-            case MirrorAxis::X:
+            case CoordinateAxis::X:
                 return quaternion( rotation._x, -rotation._y, -rotation._z, rotation._w );
-            case MirrorAxis::Y:
+            case CoordinateAxis::Y:
                 return quaternion( -rotation._x, rotation._y, -rotation._z, rotation._w );
-            case MirrorAxis::Z:
+            case CoordinateAxis::Z:
                 return quaternion( -rotation._x, -rotation._y, rotation._z, rotation._w );
         }
         return rotation;

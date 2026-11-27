@@ -10,5 +10,7 @@
 // Win32 · POSIX API 를 쓰는 `.cpp` 가 `Core/Foundation/PlatformOSHeaders.h` 를 직접 include 한다.
 #include "Core/CoreMinimal.h"
 
+#include "Engine/Foundation/CoordinateAxis.h" // 축 · 평면 · 처리기 갈래는 층마다 쓰는 열거 하나씩이다(include 는 TypeAliases · 열거형 표식뿐)
 #include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Foundation/ProcessorKind.h"
 #include "Engine/Reflection/ReflectionEnumMacros.h" // 열거형 표식은 어느 헤더에서나 쓴다(잎 헤더, include 없음)

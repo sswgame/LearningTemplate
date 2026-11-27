@@ -92,13 +92,13 @@ namespace sw
 
     const SpatialGridLayerDesc& PhysicsComponent::getCharacterSpatialLayer()
     {
-        static const SpatialGridLayerDesc kLayer{ "PhysicsCharacter3D", SpatialGridPlane::XZ, 1 };
+        static const SpatialGridLayerDesc kLayer{ "PhysicsCharacter3D", WorldPlane::XZ, 1 };
         return kLayer;
     }
 
     const SpatialGridLayerDesc& PhysicsComponent::getBodySpatialLayer()
     {
-        static const SpatialGridLayerDesc kLayer{ "PhysicsBody3D", SpatialGridPlane::XZ, 1 };
+        static const SpatialGridLayerDesc kLayer{ "PhysicsBody3D", WorldPlane::XZ, 1 };
         return kLayer;
     }
 

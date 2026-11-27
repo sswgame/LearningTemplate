@@ -25,19 +25,7 @@
 #include "GameFramework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorRules.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
-
-namespace sw
-{
-    /** @brief 판의 결과입니다(감시 값 `AsymmetricHorror.Result` 의 수). 생존자 쪽에서 본다. */
-    ENUM()
-    enum class AsymmetricHorrorResult : uint8
-    {
-        Ongoing = 0,
-        Win,
-        Draw,
-        Lose
-    };
-} // namespace sw
+#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 
 namespace sw
 {
@@ -71,13 +59,13 @@ namespace sw
         const AsymmetricHorrorMatch& getMatch() const { return _match; }
         const AsymmetricHorrorStage& getStage() const { return _stage; }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
-        bool isAcceptingInput() const override { return isStarted() && _result == AsymmetricHorrorResult::Ongoing; }
+        bool isAcceptingInput() const override { return isStarted() && _result == MatchResult::Ongoing; }
         /** @brief 사람이 잡은 생존자이면 true 입니다. */
         bool isHuman( int32 survivor ) const;
         /** @brief 무대의 자리(절대)를 형식으로 감쌉니다. */
         static AbsolutePosition toAbsolute( const float3& stagePosition ) { return AbsolutePosition{ stagePosition }; }
-        AsymmetricHorrorResult  getMatchResult() const { return _result; }
-        AsymmetricHorrorResult  getResult() const { return _result; }
+        MatchResult             getMatchResult() const { return _result; }
+        MatchResult             getResult() const { return _result; }
         int32                   getCompletedGenerators() const { return _match.getCompletedGeneratorCount(); }
         /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔거나 판이 열리지 않았으면 0). */
         int32   countRemainingGenerators() const;
@@ -141,6 +129,6 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32 _humanMask; ///< 사람이 잡은 생존자의 비트(생존자 0 은 늘 사람이라 넣지 않는다)
         PROPERTY( RuntimeState )
-        AsymmetricHorrorResult _result;
+        MatchResult _result;
     };
 } // namespace sw

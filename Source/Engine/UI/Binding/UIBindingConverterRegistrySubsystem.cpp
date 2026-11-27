@@ -77,11 +77,11 @@ namespace sw
     {
         using Internal                                = UIBindingConverterRegistryInternal;
         const UIBindingConverter arrEngineConverter[] = {
-            UIBindingConverter{ "Percent",  &Internal::convertPercent, UIBindingValueKind::Number, UIBindingValueKind::Text},
-            UIBindingConverter{  "Invert",   &Internal::convertInvert,   UIBindingValueKind::Bool, UIBindingValueKind::Bool},
-            UIBindingConverter{"NotEmpty", &Internal::convertNotEmpty,   UIBindingValueKind::Text, UIBindingValueKind::Bool},
-            UIBindingConverter{  "IsZero",   &Internal::convertIsZero, UIBindingValueKind::Number, UIBindingValueKind::Bool},
-            UIBindingConverter{ "Seconds",  &Internal::convertSeconds, UIBindingValueKind::Number, UIBindingValueKind::Text},
+            UIBindingConverter{ "Percent",  &Internal::convertPercent, ReflectBuiltinClass::Number, ReflectBuiltinClass::Text},
+            UIBindingConverter{  "Invert",   &Internal::convertInvert,   ReflectBuiltinClass::Bool, ReflectBuiltinClass::Bool},
+            UIBindingConverter{"NotEmpty", &Internal::convertNotEmpty,   ReflectBuiltinClass::Text, ReflectBuiltinClass::Bool},
+            UIBindingConverter{  "IsZero",   &Internal::convertIsZero, ReflectBuiltinClass::Number, ReflectBuiltinClass::Bool},
+            UIBindingConverter{ "Seconds",  &Internal::convertSeconds, ReflectBuiltinClass::Number, ReflectBuiltinClass::Text},
         };
         for ( const UIBindingConverter& converter : arrEngineConverter )
         {

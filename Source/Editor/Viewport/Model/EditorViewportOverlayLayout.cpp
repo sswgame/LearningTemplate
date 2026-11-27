@@ -120,11 +120,11 @@ namespace sw::editor
         return JSONSerializer::saveToFile( absPath, &file, *EditorViewportOverlayFile::StaticType() );
     }
 
-    ConfigReadResult EditorViewportOverlayLayout::loadFromFile( const AbsolutePath& absPath )
+    ReadResult EditorViewportOverlayLayout::loadFromFile( const AbsolutePath& absPath )
     {
         EditorViewportOverlayFile file;
-        const ConfigReadResult    result = ConfigSubsystem::readConfigFile( file, absPath );
-        if ( result != ConfigReadResult::Loaded )
+        const ReadResult          result = ConfigSubsystem::readConfigFile( file, absPath );
+        if ( result != ReadResult::Read )
             return result;
         for ( EditorOverlayBarState& loaded : file._listBar )
         {

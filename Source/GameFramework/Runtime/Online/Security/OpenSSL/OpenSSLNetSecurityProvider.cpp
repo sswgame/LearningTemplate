@@ -363,7 +363,7 @@ namespace sw
         class OpenSSLSession final : public ITLSSession
         {
         public:
-            OpenSSLSession( SSL_CTX* pContext, TLSRole role, const string& serverName, const string& pinnedSHA256Hex )
+            OpenSSLSession( SSL_CTX* pContext, NetPeerRole role, const string& serverName, const string& pinnedSHA256Hex )
                 : _pendingBytes{}
                 , _pinnedSHA256Hex{ pinnedSHA256Hex }
                 , _failureText{}
@@ -382,7 +382,7 @@ namespace sw
                 // 받은 평문의 레코드 버퍼 사본을 읽어 간 뒤 · SSL_free 때 OPENSSL_cleanse 로 지운다(OpenSSL 3.0+, 기본은 다음 레코드가 덮을 때까지 남긴다).
                 // 보내기 평문은 TLS 가 버퍼에 두지 않고, 두 메모리 BIO 에는 암호문만 지난다. https://docs.openssl.org/3.6/man3/SSL_CTX_set_options/
                 (void)SSL_set_options( _pSSL, SSL_OP_CLEANSE_PLAINTEXT );
-                if ( role == TLSRole::Server )
+                if ( role == NetPeerRole::Server )
                 {
                     SSL_set_accept_state( _pSSL );
                     return;
@@ -580,7 +580,7 @@ namespace sw
                 , _role{ settings._role }
             {
                 // 콜백 인자가 이 객체의 멤버라 객체가 선 뒤에 건다(복사 · 이동이 막혀 주소가 바뀌지 않는다)
-                if ( _role == TLSRole::Server && _alpnWire.empty() == false )
+                if ( _role == NetPeerRole::Server && _alpnWire.empty() == false )
                     SSL_CTX_set_alpn_select_cb( _pContext, &selectALPN, &_alpnWire );
             }
 
@@ -599,7 +599,7 @@ namespace sw
             OpenSSLContext& operator=( const OpenSSLContext& ) = delete;
 
             unique_ptr<ITLSSession> createSession() override { return sw::make_unique<OpenSSLSession>( _pContext, _role, _serverName, _pinnedSHA256Hex ); }
-            TLSRole                 getRole() const override { return _role; }
+            NetPeerRole             getRole() const override { return _role; }
 
         private:
             /** @brief 서버의 ALPN 선택 — 클라이언트가 제시한 목록에 설정한 이름이 있으면 고르고 없으면 ALPN 없이 진행한다(거절은 부르는 쪽이 협상 결과를 보고 정한다). */
@@ -616,11 +616,11 @@ namespace sw
                 return SSL_TLSEXT_ERR_OK;
             }
 
-            string   _serverName;
-            string   _pinnedSHA256Hex;
-            string   _alpnWire;
-            SSL_CTX* _pContext;
-            TLSRole  _role;
+            string      _serverName;
+            string      _pinnedSHA256Hex;
+            string      _alpnWire;
+            SSL_CTX*    _pContext;
+            NetPeerRole _role;
         };
     } // namespace
 } // namespace sw
@@ -741,7 +741,7 @@ namespace sw
     {
         using Internal = OpenSSLNetSecurityInternal;
         ERR_clear_error();
-        const bool bServer  = settings._role == TLSRole::Server;
+        const bool bServer  = settings._role == NetPeerRole::Server;
         SSL_CTX*   pContext = SSL_CTX_new( bServer ? TLS_server_method() : TLS_client_method() );
         bool       bReady   = pContext != nullptr && SSL_CTX_set_min_proto_version( pContext, Internal::toOpenSSLVersion( settings._minVersion ) ) == 1 &&
                       SSL_CTX_set_max_proto_version( pContext, Internal::toOpenSSLVersion( settings._maxVersion ) ) == 1;

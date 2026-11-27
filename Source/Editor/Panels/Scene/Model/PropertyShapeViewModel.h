@@ -126,7 +126,7 @@ namespace sw::editor
     };
 
     /** @brief 모양 손잡이 명령 · 순서 — 공통 틀(`EditorHandleDragTracker.h`)에 손잡이 값 `PropertyShapeHandle` 을 넣은 것이다. */
-    using PropertyShapeHandleCommandKind = EditorHandleDragCommandKind;
+    using PropertyShapeHandleCommandKind = EditorDragCommandKind;
     using PropertyShapeHandleCommand     = EditorHandleDragCommand<PropertyShapeHandle>;
     using PropertyShapeHandleDragTracker = EditorHandleDragTracker<PropertyShapeHandle>;
 

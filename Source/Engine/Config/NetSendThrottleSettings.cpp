@@ -22,11 +22,11 @@ namespace sw
 
     bool NetSendThrottleSettings::loadFromEngineConfigFile( NetEndpointConfig& inoutSettings )
     {
-        EngineConfig           engineConfig;
-        const ConfigReadResult read = ConfigSubsystem::readConfigFileInto( config::kFileRuntimeEngineConfig, engineConfig );
-        if ( read == ConfigReadResult::Missing )
+        EngineConfig     engineConfig;
+        const ReadResult read = ConfigSubsystem::readConfigFileInto( config::kFileRuntimeEngineConfig, engineConfig );
+        if ( read == ReadResult::Missing )
             SW_LOG_ERROR_ID( "NetSendThrottleSettings.EngineConfigMissing", "%# is missing - the net endpoint stays closed", config::kFileRuntimeEngineConfig );
-        if ( read != ConfigReadResult::Loaded )
+        if ( read != ReadResult::Read )
             return false; // 틀린 칸은 읽기가 이름과 함께 남겼다
         engineConfig._netSendThrottle.applyTo( inoutSettings );
         return true;

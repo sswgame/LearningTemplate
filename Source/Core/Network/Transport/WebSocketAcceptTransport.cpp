@@ -194,10 +194,10 @@ namespace sw
         WebSocketFrameView frame;
         while ( true )
         {
-            const WebSocketDecodeResult result = connection._decoder.next( frame );
-            if ( result == WebSocketDecodeResult::NeedMore )
+            const FrameDecodeResult result = connection._decoder.next( frame );
+            if ( result == FrameDecodeResult::NeedMore )
                 return;
-            if ( result == WebSocketDecodeResult::Malformed )
+            if ( result == FrameDecodeResult::Malformed )
             {
                 _pInner->close( handle, StreamCloseMode::Abort ); // 위 층은 onStreamClosed 로 안다
                 return;

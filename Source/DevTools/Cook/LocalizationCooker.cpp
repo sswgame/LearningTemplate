@@ -60,14 +60,14 @@ namespace sw
                       {
                     vector<uint8> bytes;
                     if ( cookCulture( AssetID{ projectID }, culture, bytes ) == false )
-                        return CookStep::Failed;
+                        return CookOutputResult::Failed;
                     const bool bWritten = FileUtil::writeFile( outputPath, bytes.data(), bytes.size() ).has_value();
                     if ( bWritten == false )
                     {
                         SW_LOG_ERROR_ID( "LocalizationCooker.CouldNotWrite", "Localization cook could not write '%#'", outputPath.str() );
-                        return CookStep::Failed;
+                        return CookOutputResult::Failed;
                     }
-                    return CookStep::Written;
+                    return CookOutputResult::Written;
                 } );
                 outFailedCount += result == CookResult::Failed ? 1u : 0u;
                 stats.add( result );

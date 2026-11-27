@@ -8,23 +8,15 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Reflection/ReflectedValue.h"
+
 namespace sw
 {
-    /** @brief 내장 타입의 메모리 모양입니다 — `ReflectBuiltins.xxx` 의 Layout 칸(엔진 `ReflectBuiltinLayout` 과 같은 철자 집합). */
-    enum class BuiltinLayoutKind : uint8
-    {
-        None,    ///< none
-        Number,  ///< num — 산술 스칼라 하나
-        Float32, ///< f32(멤버, …)
-        Int32,   ///< i32(멤버, …)
-        Angle,   ///< angle — 라디안 float32 하나
-    };
-
     /** @brief `ReflectBuiltins.xxx` 의 TYPE 줄 하나가 파서에 알리는 모양 · 역할입니다. 손 표(고정 배치 수학 표 · Interp 허용 목록)를 대신하는 정본입니다. */
     struct BuiltinTypeTraits
     {
         vector<string>         _listMember; ///< f32 · i32 의 멤버 이름(선언 순서). 레이아웃 스키마가 `offsetof` 로 쓴다
-        BuiltinLayoutKind      _layout;
+        ReflectBuiltinLayout   _layout;
         uint8                  _bPacked  : 1; ///< 글 처리기가 `packed` 다
         uint8                  _bInterp  : 1; ///< Roles 에 Interp — `PROPERTY( Interp )` 를 받는다
         uint8                  _bState   : 1; ///< Roles 에 State — `PROPERTY( RuntimeState )` 칸이 될 수 있다
@@ -32,7 +24,7 @@ namespace sw
 
         BuiltinTypeTraits()
             : _listMember{}
-            , _layout{ BuiltinLayoutKind::None }
+            , _layout{ ReflectBuiltinLayout::None }
             , _bPacked{ SW_FALSE }
             , _bInterp{ SW_FALSE }
             , _bState{ SW_FALSE }

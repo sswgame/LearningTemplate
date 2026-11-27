@@ -224,11 +224,11 @@ namespace sw
         bool bReceived = false;
         while ( true )
         {
-            StreamFrameView               frame;
-            const StreamFrameDecodeResult result = peer->_decoder.next( frame );
-            if ( result == StreamFrameDecodeResult::NeedMore )
+            StreamFrameView         frame;
+            const FrameDecodeResult result = peer->_decoder.next( frame );
+            if ( result == FrameDecodeResult::NeedMore )
                 break;
-            const bool bDatagram = result == StreamFrameDecodeResult::Frame && frame._kind == StreamFrameKind::Message && frame._flags == 0 && frame._bodySize > 0;
+            const bool bDatagram = result == FrameDecodeResult::Frame && frame._kind == StreamFrameKind::Message && frame._flags == 0 && frame._bodySize > 0;
             if ( bDatagram == false )
             {
                 peer->_bRejected = SW_TRUE;

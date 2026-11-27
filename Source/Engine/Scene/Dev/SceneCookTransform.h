@@ -25,14 +25,6 @@ namespace sw
 
     struct SceneDocument;
 
-    /** @brief 곁 출력 쓰기의 결과입니다. */
-    enum class SceneCookOutputResult : uint8
-    {
-        Written, ///< 출력 파일을 썼다
-        Skipped, ///< 이 쿠킹본에는 바꿀 것이 없다(출력이 없다)
-        Failed,  ///< 쓰지 못했다(이유는 쓰는 쪽이 오류로 남긴다)
-    };
-
     /** @brief 오브젝트 고치기의 결과입니다. */
     enum class SceneCookTransformResult : uint8
     {
@@ -57,7 +49,7 @@ namespace sw
         /** @brief 오브젝트 @p object(키 @p key)를 고칩니다. 곁 출력을 가리킬 때는 @p outputID(쿠킹 폴더 기준)를 적는다. */
         using TransformFunction = SceneCookTransformResult ( * )( GameObject& object, uint64 key, string_view outputID );
         /** @brief 쿠킹본 하나의 대상 오브젝트 @p listObject 로 곁 출력을 @p outputPath 에 씁니다. 바꿀 것이 없으면 `Skipped` 다. */
-        using WriteFunction = SceneCookOutputResult ( * )( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
+        using WriteFunction = CookOutputResult ( * )( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
 
         string            _name;              ///< 쿠킹 작업 이름이자 코드 지문 입력 목록(`Config/Dev/CookCodeInputs.json`)의 키
         string            _outputSuffix;      ///< 쿠킹본(`<x>.scene.bin` · `<x>.prefab.bin`) 옆 곁 출력의 꼬리. `.bin` 을 이것으로 바꾼다(예: `.road.mesh`)
@@ -87,7 +79,7 @@ namespace sw
          */
         [[nodiscard]] static bool applyToPrefab( PrefabAsset& inoutAsset, string_view cookedPrefabPath );
         /** @brief 펼친 프리팹 @p asset 을 `collectPrefabObjects` 로 지어 이 변환의 곁 출력을 @p outputPath 에 씁니다. 대상 타입이 어느 부품에도 없으면 `Skipped` 다. */
-        [[nodiscard]] SceneCookOutputResult writePrefabOutput( const PrefabAsset& asset, const AbsolutePath& outputPath ) const;
+        [[nodiscard]] CookOutputResult writePrefabOutput( const PrefabAsset& asset, const AbsolutePath& outputPath ) const;
 
         /** @brief 변환을 올립니다. 이름 · 꼬리 · 타입 이름 · 함수가 비었거나 같은 이름의 다른 항목이 있으면 오류를 남기고 false 입니다. 목록은 @p transform 의 주소를 쥔다. */
         [[nodiscard]] static bool registerTransform( const SceneCookTransform& transform );

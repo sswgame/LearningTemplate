@@ -26,7 +26,7 @@ namespace sw::editor
                 const DiskPath metaPath = AssetMeta::makePath( sourcePath );
                 string         text;
                 AssetMeta      meta;
-                if ( FileUtil::readOptionalTextFile( metaPath, text ) != OptionalFileRead::Read || meta.parseXML( text, metaPath.str() ).has_value() == false )
+                if ( FileUtil::readOptionalTextFile( metaPath, text ) != ReadResult::Read || meta.parseXML( text, metaPath.str() ).has_value() == false )
                     return nullopt;
                 const optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( meta._source );
                 return address.has_value() && address->isStored() ? address : nullopt;

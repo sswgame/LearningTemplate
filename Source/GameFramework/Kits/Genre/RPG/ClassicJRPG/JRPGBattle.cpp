@@ -51,7 +51,7 @@ namespace sw
         , _comboPoints{ 0 }
         , _round{ 0 }
         , _fleeAttempts{ 0 }
-        , _result{ JRPGBattleResult::Ongoing }
+        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -75,7 +75,7 @@ namespace sw
         _fleeAttempts                 = 0;
         _rewardExp                    = 0;
         _rewardGold                   = 0;
-        _result                       = JRPGBattleResult::Ongoing;
+        _result                       = MatchResult::Ongoing;
         const bool bCannotStartBattle = _pCatalog == nullptr || party.countAlive() == 0;
         if ( bCannotStartBattle )
             return false;
@@ -142,7 +142,7 @@ namespace sw
 
     bool JRPGBattle::isInProgress() const
     {
-        return _result == JRPGBattleResult::Ongoing && _pParty != nullptr && _pCatalog != nullptr && _listEnemy.empty() == false &&
+        return _result == MatchResult::Ongoing && _pParty != nullptr && _pCatalog != nullptr && _listEnemy.empty() == false &&
                static_cast<int32>( _listCommand.size() ) == _pParty->getMemberCount();
     }
 
@@ -175,7 +175,7 @@ namespace sw
         syncActors();
         _turnOrder.restartRound();
         const int32 roundBefore = _turnOrder.getRound();
-        while ( _result == JRPGBattleResult::Ongoing )
+        while ( _result == MatchResult::Ongoing )
         {
             const optional<int32> actor = _turnOrder.next();
             if ( actor.has_value() == false || _turnOrder.getRound() != roundBefore + 1 )
@@ -202,7 +202,7 @@ namespace sw
         if ( _random.nextFloat() < chance )
         {
             pushEvent( JRPGBattleEvent::Kind::Fled, false, nullopt, nullopt, _fleeAttempts );
-            _result = JRPGBattleResult::Fled;
+            _result = MatchResult::Fled;
             return true;
         }
         pushEvent( JRPGBattleEvent::Kind::FleeFailed, false, nullopt, nullopt, _fleeAttempts );
@@ -632,11 +632,11 @@ namespace sw
 
     void JRPGBattle::finishIfDecided()
     {
-        if ( _result != JRPGBattleResult::Ongoing )
+        if ( _result != MatchResult::Ongoing )
             return;
         if ( _pParty->countAlive() == 0 )
         {
-            _result = JRPGBattleResult::Defeat;
+            _result = MatchResult::Lose;
             return;
         }
         if ( findLivingEnemy( 0 ).has_value() )
@@ -649,7 +649,7 @@ namespace sw
             _rewardExp += pEnemy->_exp;
             _rewardGold += pEnemy->_gold;
         }
-        _result = JRPGBattleResult::Victory;
+        _result = MatchResult::Win;
         (void)_pParty->distributeRewards( _rewardExp, _rewardGold ); // 멤버의 몫은 파티가 알린다(`ExpGained`)
     }
 

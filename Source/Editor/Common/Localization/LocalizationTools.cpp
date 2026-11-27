@@ -663,7 +663,7 @@ namespace sw
         outResult._report    = gatherer.mergeInto( gatherTable, listOtherTable );
         const string newText = gatherTable.saveToXMLText();
         string       diskText;
-        const bool   bSameOnDisk = FileUtil::readOptionalTextFile( outResult._gatherTablePath, diskText ) == OptionalFileRead::Read && diskText == AssetGUIDHeader::carryOver( diskText, newText ); // 머리는 글 수집의 것이 아니다
+        const bool   bSameOnDisk = FileUtil::readOptionalTextFile( outResult._gatherTablePath, diskText ) == ReadResult::Read && diskText == AssetGUIDHeader::carryOver( diskText, newText ); // 머리는 글 수집의 것이 아니다
         if ( bSameOnDisk == false )
         {
             if ( bWrite )
@@ -819,7 +819,7 @@ namespace sw
             const PortableObjectFile file = LocalizationToolsInternal::makePortableObject( project, culture, mapSource, translation, memory, result );
             const string             text = file.toText();
             string                   existing;
-            const bool               bSame = FileUtil::readOptionalTextFile( result._path, existing ) == OptionalFileRead::Read && existing == text;
+            const bool               bSame = FileUtil::readOptionalTextFile( result._path, existing ) == ReadResult::Read && existing == text;
             editor::AssetWriter      writer;
             if ( bSame )
                 continue;

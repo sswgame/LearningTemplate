@@ -12,7 +12,7 @@ namespace sw::editor
         return JSONSerializer::saveToFile( absPath, this, *StaticType() );
     }
 
-    ConfigReadResult EditorPanelVisibility::loadFromFile( const AbsolutePath& absPath )
+    ReadResult EditorPanelVisibility::loadFromFile( const AbsolutePath& absPath )
     {
         _mapOpen.clear();
         return ConfigSubsystem::readConfigFile( *this, absPath );

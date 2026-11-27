@@ -220,16 +220,16 @@ SW_TEST_CASE( VFXEffectDefTest, EveryEmitterFieldDeclaresItsTargets )
 SW_TEST_CASE( VFXEffectDefTest, TargetSetOperations )
 {
     const VFXSimulationTargetSet all = VFXSimulationTargetSet::makeAll();
-    SW_EXPECT_TRUE( all.has( VFXSimulationTarget::CPU ) );
-    SW_EXPECT_TRUE( all.has( VFXSimulationTarget::GPU ) );
+    SW_EXPECT_TRUE( all.has( ProcessorKind::CPU ) );
+    SW_EXPECT_TRUE( all.has( ProcessorKind::GPU ) );
     SW_EXPECT_FALSE( all.isEmpty() );
 
-    const VFXSimulationTargetSet cpu = VFXSimulationTargetSet::makeOnly( VFXSimulationTarget::CPU );
-    const VFXSimulationTargetSet gpu = VFXSimulationTargetSet::makeOnly( VFXSimulationTarget::GPU );
-    SW_EXPECT_TRUE( cpu.has( VFXSimulationTarget::CPU ) );
-    SW_EXPECT_FALSE( cpu.has( VFXSimulationTarget::GPU ) );
-    SW_EXPECT_TRUE( all.intersect( gpu ).has( VFXSimulationTarget::GPU ) );
-    SW_EXPECT_FALSE( all.intersect( gpu ).has( VFXSimulationTarget::CPU ) );
+    const VFXSimulationTargetSet cpu = VFXSimulationTargetSet::makeOnly( ProcessorKind::CPU );
+    const VFXSimulationTargetSet gpu = VFXSimulationTargetSet::makeOnly( ProcessorKind::GPU );
+    SW_EXPECT_TRUE( cpu.has( ProcessorKind::CPU ) );
+    SW_EXPECT_FALSE( cpu.has( ProcessorKind::GPU ) );
+    SW_EXPECT_TRUE( all.intersect( gpu ).has( ProcessorKind::GPU ) );
+    SW_EXPECT_FALSE( all.intersect( gpu ).has( ProcessorKind::CPU ) );
     SW_EXPECT_TRUE( cpu.intersect( gpu ).isEmpty() );
     SW_EXPECT_TRUE( VFXSimulationTargetSet{}.isEmpty() );
 }
@@ -240,22 +240,22 @@ SW_TEST_CASE( VFXEffectDefTest, CollisionMethodChoosesTheTarget )
     VFXCollisionDef collision;
     collision._mode   = VFXCollisionMode::None;
     collision._method = VFXCollisionMethod::SceneDepth;
-    SW_EXPECT_TRUE( collision.getSupportedTargets().has( VFXSimulationTarget::CPU ) );
-    SW_EXPECT_TRUE( collision.getSupportedTargets().has( VFXSimulationTarget::GPU ) );
+    SW_EXPECT_TRUE( collision.getSupportedTargets().has( ProcessorKind::CPU ) );
+    SW_EXPECT_TRUE( collision.getSupportedTargets().has( ProcessorKind::GPU ) );
 
     collision._mode   = VFXCollisionMode::Bounce;
     collision._method = VFXCollisionMethod::PhysicsRaycast;
-    SW_EXPECT_TRUE( collision.getSupportedTargets().has( VFXSimulationTarget::CPU ) );
-    SW_EXPECT_FALSE( collision.getSupportedTargets().has( VFXSimulationTarget::GPU ) );
+    SW_EXPECT_TRUE( collision.getSupportedTargets().has( ProcessorKind::CPU ) );
+    SW_EXPECT_FALSE( collision.getSupportedTargets().has( ProcessorKind::GPU ) );
 
     collision._mode   = VFXCollisionMode::Kill;
     collision._method = VFXCollisionMethod::SceneDepth;
-    SW_EXPECT_FALSE( collision.getSupportedTargets().has( VFXSimulationTarget::CPU ) );
-    SW_EXPECT_TRUE( collision.getSupportedTargets().has( VFXSimulationTarget::GPU ) );
+    SW_EXPECT_FALSE( collision.getSupportedTargets().has( ProcessorKind::CPU ) );
+    SW_EXPECT_TRUE( collision.getSupportedTargets().has( ProcessorKind::GPU ) );
 
     collision._method = VFXCollisionMethod::RainOcclusion;
-    SW_EXPECT_FALSE( collision.getSupportedTargets().has( VFXSimulationTarget::CPU ) );
-    SW_EXPECT_TRUE( collision.getSupportedTargets().has( VFXSimulationTarget::GPU ) );
+    SW_EXPECT_FALSE( collision.getSupportedTargets().has( ProcessorKind::CPU ) );
+    SW_EXPECT_TRUE( collision.getSupportedTargets().has( ProcessorKind::GPU ) );
 }
 
 /** @brief [VFXEffectDefTest] 비 가림 맵 방법은 없애기만 받는다 — 맵은 덮였는지만 알고 튈 면을 모른다 */
@@ -274,19 +274,19 @@ SW_TEST_CASE( VFXEffectDefTest, RainOcclusionNeedsKill )
 SW_TEST_CASE( VFXEffectDefTest, EmitterTargetsAreTheIntersection )
 {
     VFXEmitterDef emitter = Util::makeEmitter();
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( VFXSimulationTarget::CPU ) );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( VFXSimulationTarget::GPU ) );
-    SW_EXPECT_NULL( emitter.findModuleExcluding( VFXSimulationTarget::CPU ) );
-    SW_EXPECT_NULL( emitter.findModuleExcluding( VFXSimulationTarget::GPU ) );
+    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorKind::CPU ) );
+    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorKind::GPU ) );
+    SW_EXPECT_NULL( emitter.findModuleExcluding( ProcessorKind::CPU ) );
+    SW_EXPECT_NULL( emitter.findModuleExcluding( ProcessorKind::GPU ) );
     SW_EXPECT_TRUE( emitter.isLifetimeBoundedByMax() );
 
     emitter._collision._mode   = VFXCollisionMode::Bounce;
     emitter._collision._method = VFXCollisionMethod::PhysicsRaycast;
-    SW_EXPECT_FALSE( emitter.computeSupportedTargets().has( VFXSimulationTarget::GPU ) );
-    const utf8* pModule = emitter.findModuleExcluding( VFXSimulationTarget::GPU );
+    SW_EXPECT_FALSE( emitter.computeSupportedTargets().has( ProcessorKind::GPU ) );
+    const utf8* pModule = emitter.findModuleExcluding( ProcessorKind::GPU );
     SW_REQUIRE_NOT_NULL( pModule );
     SW_EXPECT_TRUE( string_view( pModule ) == "_collision" );
-    SW_EXPECT_NULL( emitter.findModuleExcluding( VFXSimulationTarget::CPU ) );
+    SW_EXPECT_NULL( emitter.findModuleExcluding( ProcessorKind::CPU ) );
 }
 
 /** @brief [VFXEffectDefTest] 어느 곳에서도 돌 수 없는 방출기는 로드를 멈춘다(읽기가 거절하는 값이 코드로 들어온 경우 — 빈 집합이 그 안전망이다) */
@@ -473,7 +473,7 @@ SW_TEST_CASE( VFXEffectDefTest, GPUViewDepthOverSortLimitIsLoadError )
     VFXEmitterDef gpu = Util::makeEmitter();
     gpu._sortMode     = VFXSortMode::ViewDepth;
     gpu._maxParticles = VFXEmitterDef::kMaxGPUSortedParticles;
-    SW_EXPECT_TRUE( gpu.computeSupportedTargets().has( VFXSimulationTarget::GPU ) );
+    SW_EXPECT_TRUE( gpu.computeSupportedTargets().has( ProcessorKind::GPU ) );
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( gpu, "test" ) );
     gpu._maxParticles = VFXEmitterDef::kMaxGPUSortedParticles + 1u;
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( gpu, "test" ) );
@@ -489,7 +489,7 @@ SW_TEST_CASE( VFXEffectDefTest, GPUViewDepthOverSortLimitIsLoadError )
     cpuOnly._maxParticles      = 4096;
     cpuOnly._collision._mode   = VFXCollisionMode::Bounce;
     cpuOnly._collision._method = VFXCollisionMethod::PhysicsRaycast; // CPU 전용 모듈
-    SW_EXPECT_FALSE( cpuOnly.computeSupportedTargets().has( VFXSimulationTarget::GPU ) );
+    SW_EXPECT_FALSE( cpuOnly.computeSupportedTargets().has( ProcessorKind::GPU ) );
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( cpuOnly, "test" ) );
 }
 

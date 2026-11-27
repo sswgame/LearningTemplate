@@ -48,7 +48,7 @@ namespace sw
         , _maxCombo{ 0 }
         , _missCount{ 0 }
         , _judgedCount{ 0 }
-        , _state{ RhythmPlayState::Playing }
+        , _state{ MatchResult::Ongoing }
         , _bAutoPlay{ SW_FALSE }
     {
     }
@@ -87,7 +87,7 @@ namespace sw
         _maxCombo          = 0;
         _missCount         = 0;
         _judgedCount       = 0;
-        _state             = RhythmPlayState::Playing;
+        _state             = MatchResult::Ongoing;
         _eventBuffer.clear();
         _listInputRecord.clear();
         _listGradeCount.clear();
@@ -106,11 +106,11 @@ namespace sw
 
     void RhythmPlaySession::update( float32 now )
     {
-        if ( _pChart == nullptr || _state != RhythmPlayState::Playing )
+        if ( _pChart == nullptr || _state != MatchResult::Ongoing )
             return;
         _now                               = MathUtil::max( _now, now );
         const vector<RhythmNote>& listNote = _pChart->getNotes();
-        while ( _state == RhythmPlayState::Playing )
+        while ( _state == MatchResult::Ongoing )
         {
             // 레인마다 다음 일 하나를 보고 가장 이른 것부터 처리해, 콤보 순서가 시각 순이 되게 한다.
             RhythmPlaySessionInternal::DueKind dueKind = RhythmPlaySessionInternal::DueKind::None;
@@ -163,7 +163,7 @@ namespace sw
                     const int32 noteIndex = lane._listNoteIndex[lane._cursor];
                     ++lane._cursor;
                     applyJudgment( noteIndex, nullptr, 0.0f, false );
-                    if ( listNote[static_cast<size_t>( noteIndex )]._bLong == SW_TRUE && _state == RhythmPlayState::Playing )
+                    if ( listNote[static_cast<size_t>( noteIndex )]._bLong == SW_TRUE && _state == MatchResult::Ongoing )
                         applyJudgment( noteIndex, nullptr, 0.0f, true ); // 머리를 놓친 롱노트는 끝도 놓친다
                     break;
                 }
@@ -187,7 +187,7 @@ namespace sw
     void RhythmPlaySession::press( int32 lane, float32 time )
     {
         const bool bValidLane    = 0 <= lane && lane < static_cast<int32>( _listLane.size() );
-        const bool bInputIgnored = _state != RhythmPlayState::Playing || bValidLane == false || _bAutoPlay == SW_TRUE;
+        const bool bInputIgnored = _state != MatchResult::Ongoing || bValidLane == false || _bAutoPlay == SW_TRUE;
         if ( bInputIgnored )
             return;
         RhythmInputRecord record;
@@ -196,7 +196,7 @@ namespace sw
         record._bPress = SW_TRUE;
         _listInputRecord.push_back( record );
         update( time );
-        if ( _state != RhythmPlayState::Playing )
+        if ( _state != MatchResult::Ongoing )
             return;
         pressInternal( lane, time );
         finishIfDone();
@@ -205,7 +205,7 @@ namespace sw
     void RhythmPlaySession::release( int32 lane, float32 time )
     {
         const bool bValidLane    = 0 <= lane && lane < static_cast<int32>( _listLane.size() );
-        const bool bInputIgnored = _state != RhythmPlayState::Playing || bValidLane == false || _bAutoPlay == SW_TRUE;
+        const bool bInputIgnored = _state != MatchResult::Ongoing || bValidLane == false || _bAutoPlay == SW_TRUE;
         if ( bInputIgnored )
             return;
         RhythmInputRecord record;
@@ -214,7 +214,7 @@ namespace sw
         record._bPress = SW_FALSE;
         _listInputRecord.push_back( record );
         update( time );
-        if ( _state != RhythmPlayState::Playing )
+        if ( _state != MatchResult::Ongoing )
             return;
         LaneQueue& queue = _listLane[static_cast<size_t>( lane )];
         if ( queue._holdingNote < 0 )
@@ -277,7 +277,7 @@ namespace sw
         // 정확도 합은 판정마다 0..1 을 더한 값이고 라이프는 `applyJudgment` 가 0..최대로 자른다.
         io.check( _accuracyWeightSum <= static_cast<float64>( _judgedCount ) && _life <= _settings._maxLife );
         // 끝난 판은 끝난 이유가 값에 남는다.
-        io.check( ( _state != RhythmPlayState::Cleared || _judgedCount == _pChart->getJudgmentCount() ) && ( _state != RhythmPlayState::Failed || _life == 0.0f ) );
+        io.check( ( _state != MatchResult::Win || _judgedCount == _pChart->getJudgmentCount() ) && ( _state != MatchResult::Lose || _life == 0.0f ) );
         // 깎는 창이 없으면 점수는 음수가 되지 못한다.
         bool bHasPenaltyWindow = false;
         for ( const TimingWindow& window : _pJudge->getWindows() )
@@ -297,7 +297,7 @@ namespace sw
 
     hashed_string RhythmPlaySession::computeRank() const
     {
-        if ( _state == RhythmPlayState::Failed )
+        if ( _state == MatchResult::Lose )
             return _settings._failedRank;
         const float32 accuracy = computeAccuracy();
         hashed_string rank     = _settings._failedRank;
@@ -420,7 +420,7 @@ namespace sw
 
         if ( _life <= 0.0f )
         {
-            _state = RhythmPlayState::Failed;
+            _state = MatchResult::Lose;
             RhythmEvent failed;
             failed._kind  = RhythmEvent::Kind::Failed;
             failed._combo = _combo;
@@ -435,10 +435,10 @@ namespace sw
 
     void RhythmPlaySession::finishIfDone()
     {
-        const bool bNotFinished = _pChart == nullptr || _state != RhythmPlayState::Playing || _judgedCount < _pChart->getJudgmentCount();
+        const bool bNotFinished = _pChart == nullptr || _state != MatchResult::Ongoing || _judgedCount < _pChart->getJudgmentCount();
         if ( bNotFinished )
             return;
-        _state = RhythmPlayState::Cleared;
+        _state = MatchResult::Win;
         RhythmEvent cleared;
         cleared._kind  = RhythmEvent::Kind::Cleared;
         cleared._combo = _combo;

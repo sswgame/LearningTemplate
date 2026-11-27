@@ -212,7 +212,7 @@ namespace sw::editor
         , _path{}
         , _elementName{}
         , _state{}
-        , _readResult{ ConfigReadResult::Missing }
+        , _readResult{ ReadResult::Missing }
     {
     }
 
@@ -221,7 +221,7 @@ namespace sw::editor
         shutdown();
     }
 
-    ConfigReadResult ProjectSettingsDocument::open( const TypeInfo& type, const DiskPath& absolutePath, string_view elementName )
+    ReadResult ProjectSettingsDocument::open( const TypeInfo& type, const DiskPath& absolutePath, string_view elementName )
     {
         shutdown();
         _pType       = &type;
@@ -233,7 +233,7 @@ namespace sw::editor
         {
             SW_LOG_ERROR_ID( "ProjectSettings.ProjectSettingsNoDefault", "Project settings: %# has no default constructor in the reflection table", type._name.c_str() );
             shutdown();
-            _readResult = ConfigReadResult::Invalid;
+            _readResult = ReadResult::Invalid;
             return _readResult;
         }
         return revert();
@@ -244,64 +244,64 @@ namespace sw::editor
         _current.reset();
         _default.reset();
         _pType      = nullptr;
-        _readResult = ConfigReadResult::Missing;
+        _readResult = ReadResult::Missing;
         _path       = {};
         _elementName.clear();
         _state.reset( string{} );
     }
 
-    ConfigReadResult ProjectSettingsDocument::readInto( void* pInstance, string_view fileText ) const
+    ReadResult ProjectSettingsDocument::readInto( void* pInstance, string_view fileText ) const
     {
         if ( isElementMode() == false )
-            return ConfigSubsystem::readConfigJSON( pInstance, *_pType, fileText, _path.c_str() ) ? ConfigReadResult::Loaded : ConfigReadResult::Invalid;
+            return ConfigSubsystem::readConfigJSON( pInstance, *_pType, fileText, _path.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
         XMLDocument document;
         if ( document.parse( fileText, _path.str() ) == false || document.getRoot().isValid() == false )
         {
             SW_LOG_ERROR_ID( "ProjectSettings.ProjectSettingsNotXML", "Project settings: %# is not XML - %#", _path.c_str(), document.getLastError().c_str() );
-            return ConfigReadResult::Invalid;
+            return ReadResult::Invalid;
         }
         const XMLNode element = document.getRoot().findChild( _elementName.c_str() );
         if ( element.isValid() == false )
-            return ConfigReadResult::Missing;
-        return ConfigSubsystem::readConfigXMLElement( pInstance, *_pType, element, _path.c_str() ) ? ConfigReadResult::Loaded : ConfigReadResult::Invalid;
+            return ReadResult::Missing;
+        return ConfigSubsystem::readConfigXMLElement( pInstance, *_pType, element, _path.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
     }
 
-    ConfigReadResult ProjectSettingsDocument::revert()
+    ReadResult ProjectSettingsDocument::revert()
     {
         if ( _pType == nullptr || _current.isValid() == false )
-            return ConfigReadResult::Invalid;
+            return ReadResult::Invalid;
         if ( FileUtil::isRegularFile( _path ) == false )
         {
             resetToDefault();
-            _readResult = ConfigReadResult::Missing;
+            _readResult = ReadResult::Missing;
             _state.markSaved( makeDifferenceText() );
             return _readResult;
         }
         string fileText;
         if ( FileUtil::readTextFile( _path, fileText ).has_value() == false )
         {
-            _readResult = ConfigReadResult::Invalid;
+            _readResult = ReadResult::Invalid;
             return _readResult;
         }
         // 새 인스턴스에 읽어 성공했을 때만 바꾼다 — 틀린 파일이 현재 편집을 반쯤 덮지 않게.
         ReflectedInstance fresh = ReflectedInstance::create( *_pType );
         if ( fresh.isValid() == false )
         {
-            _readResult = ConfigReadResult::Invalid;
+            _readResult = ReadResult::Invalid;
             return _readResult;
         }
-        const ConfigReadResult result = readInto( fresh.get(), fileText );
-        if ( result != ConfigReadResult::Loaded )
+        const ReadResult result = readInto( fresh.get(), fileText );
+        if ( result != ReadResult::Read )
         {
             // 요소 모드에서 요소가 없으면 기본값으로 시작한다 — 저장하면 그 요소를 넣는다.
-            if ( result == ConfigReadResult::Missing )
+            if ( result == ReadResult::Missing )
                 resetToDefault();
             _readResult = result;
             _state.markSaved( makeDifferenceText() );
             return _readResult;
         }
         _current    = std::move( fresh );
-        _readResult = ConfigReadResult::Loaded;
+        _readResult = ReadResult::Read;
         _state.markSaved( makeDifferenceText() );
         return _readResult;
     }
@@ -327,8 +327,8 @@ namespace sw::editor
             return;
         _current = std::move( fresh );
         // 읽지 못한 파일은 기본값으로 덮어 고치라는 뜻이다 — 저장을 막던 상태를 해제한다.
-        if ( _readResult == ConfigReadResult::Invalid )
-            _readResult = ConfigReadResult::Missing;
+        if ( _readResult == ReadResult::Invalid )
+            _readResult = ReadResult::Missing;
     }
 
     string ProjectSettingsDocument::captureText() const
@@ -466,7 +466,7 @@ namespace sw::editor
     {
         // 요소는 남의 파일(팩 gamesettings.xml) 안에 산다 — 파일을 만들지 않는다.
         string fileText;
-        if ( FileUtil::readOptionalTextFile( _path, fileText ) != OptionalFileRead::Read )
+        if ( FileUtil::readOptionalTextFile( _path, fileText ) != ReadResult::Read )
         {
             SW_LOG_WARNING_ID( "ProjectSettings.ProjectSettingsMissingElement", "Project settings: %# is missing - the <%#> element lives in that file", _path.c_str(), _elementName.c_str() );
             return AssetWriteResult::Failed;
@@ -493,7 +493,7 @@ namespace sw::editor
         const ReflectedInstance reread = ReflectedInstance::create( *_pType );
         if ( reread.isValid() == false )
             return AssetWriteResult::Failed;
-        const bool bSame = readInto( reread.get(), newText ) == ConfigReadResult::Loaded && XMLSerializer::serialize( reread.get(), *_pType ) == XMLSerializer::serialize( _current.get(), *_pType );
+        const bool bSame = readInto( reread.get(), newText ) == ReadResult::Read && XMLSerializer::serialize( reread.get(), *_pType ) == XMLSerializer::serialize( _current.get(), *_pType );
         if ( bSame == false )
         {
             SW_LOG_WARNING_ID( "ProjectSettings.ProjectSettingsRewritingDid", "Project settings: rewriting <%#> in %# did not round-trip - not saved", _elementName.c_str(), _path.c_str() );
@@ -523,7 +523,7 @@ namespace sw::editor
             return false;
         }
         _state.markSaved( text );
-        _readResult = ConfigReadResult::Loaded;
+        _readResult = ReadResult::Read;
         SW_LOG_INFO_ID( "ProjectSettings.ProjectSettingsSavedKey", "Project settings saved: %# key(s) -> %#", countNonDefaultKeys(), _path.c_str() );
         return true;
     }
