@@ -3,6 +3,7 @@
 #include "Engine/Physics/Jolt/JoltPhysicsScene.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
@@ -51,19 +52,13 @@ namespace sw
             /** @brief 일괄 이동을 나누는 가장 작은 청크 수입니다 — 청크가 하나면 호출 스레드가 바로 돈다. */
             static constexpr uint32 kCharacterChunkSerialThreshold = 2;
 
-            static JPH::EMotionType toMotionType( PhysicsBodyType type )
-            {
-                switch ( type )
-                {
-                    case PhysicsBodyType::Static:
-                        return JPH::EMotionType::Static;
-                    case PhysicsBodyType::Kinematic:
-                        return JPH::EMotionType::Kinematic;
-                    case PhysicsBodyType::Dynamic:
-                        return JPH::EMotionType::Dynamic;
-                }
-                return JPH::EMotionType::Dynamic;
-            }
+            static constexpr auto kArrMotionType = makeKeyedEnumTable<PhysicsBodyType, JPH::EMotionType>( {
+                {   PhysicsBodyType::Static,    JPH::EMotionType::Static},
+                {PhysicsBodyType::Kinematic, JPH::EMotionType::Kinematic},
+                {  PhysicsBodyType::Dynamic,   JPH::EMotionType::Dynamic},
+            } );
+
+            static JPH::EMotionType toMotionType( PhysicsBodyType type ) { return kArrMotionType[type]; }
 
             static bool isIdentityLocal( const PhysicsShapeDesc3D& shape )
             {

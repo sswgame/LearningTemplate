@@ -3,6 +3,7 @@
 #include "Engine/Physics/Box2D/Box2DPhysicsScene.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
@@ -51,19 +52,13 @@ namespace sw
                 b2Body_SetMassData( bodyID, massData );
             }
 
-            static b2BodyType toBodyType( PhysicsBodyType type )
-            {
-                switch ( type )
-                {
-                    case PhysicsBodyType::Static:
-                        return b2_staticBody;
-                    case PhysicsBodyType::Kinematic:
-                        return b2_kinematicBody;
-                    case PhysicsBodyType::Dynamic:
-                        return b2_dynamicBody;
-                }
-                return b2_dynamicBody;
-            }
+            static constexpr auto kArrBodyType = makeKeyedEnumTable<PhysicsBodyType, b2BodyType>( {
+                {   PhysicsBodyType::Static,    b2_staticBody},
+                {PhysicsBodyType::Kinematic, b2_kinematicBody},
+                {  PhysicsBodyType::Dynamic,   b2_dynamicBody},
+            } );
+
+            static b2BodyType toBodyType( PhysicsBodyType type ) { return kArrBodyType[type]; }
 
             static pair<uint64, uint64> makePairKey( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
             {

@@ -69,6 +69,7 @@ namespace sw
         IndirectArgs,        ///< 간접 그리기 · 디스패치 인자
         CopySource,          ///< 복사 원본
         CopyDest,            ///< 복사 대상
+        Count,               ///< 접근 수(상태 표 크기)
     };
 
     /** @brief @p access 가 내용을 바꾸면 true 입니다(UAV · 렌더 타깃 · 깊이 쓰기 · 복사 대상). */
