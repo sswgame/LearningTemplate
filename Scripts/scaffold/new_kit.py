@@ -2,6 +2,7 @@
 키트 뼈대를 만든다 — 새 키트 하나를 붙이는 자리(매니페스트 · CMake · 카탈로그 · 컴포넌트 · 에디터 확장의 맵 검사 · 테스트)를 한 번에 놓는다.
 
   py -3 -m Scripts new-kit Fishing --group Feature/World [--dry-run]
+  py -3 -m Scripts new-kit Inventory --group Feature/Online [--dry-run]   # 온라인 키트(Runtime · Server, `new_online_kit.py`)
 
 폴더 틀(`docs/agents/FolderLayout.md` 의 키트 줄): `Source/GameFramework/Kits/<묶음>/<이름>/`
   `<이름>Catalog`              데이터 카탈로그(`<팩>/data/<이름 소문자>.xml`) — 카탈로그 창이 등록 줄만으로 열고 검증한다
@@ -10,7 +11,7 @@
   Editor/                      에디터 확장 `GF_EditorPlugin_<이름>`(Dev) — 씬이 쓰는 항목이 팩에 있는지 보는 맵 검사
   Tests/                       카탈로그 읽기 테스트
 중앙 표 한 곳에 세 줄을 더한다: 카탈로그 키(`engine/settings/datacatalogreferences.xml` 의 `<CatalogKey>` · `<Field>`)와 이진 쿠킹 줄(`<Cooked>`) — 쿠커와 인스펙터 콤보가 같은 줄을 본다.
-온라인 키트는 `new-online-kit` 이다(Runtime · Server 로 나뉜다).
+온라인 키트(`--group Feature/Online`)는 Runtime · Server 로 나뉘고 중앙 표 두 곳(메서드 영역 · 서버 키트 이름)에 한 줄씩 더한다.
 """
 
 from __future__ import annotations
@@ -18,10 +19,13 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
+from common.project_constants import GAME_NAME
+from scaffold import new_online_kit as online_kit
 
 KIT_ROOT = "Source/GameFramework/Kits"
 REFERENCE_TABLE = "Content/engine/settings/datacatalogreferences.xml"
@@ -361,7 +365,7 @@ def describe_invalid_request(root: Path, name: str, group: str) -> str | None:
     if re.fullmatch(r"(Feature|Genre)/[A-Z][A-Za-z0-9]+", group) is None or not (root / KIT_ROOT / group).is_dir():
         return f"'{group}' is not a kit group folder under {KIT_ROOT} (for example Feature/World or Genre/Simulation)"
     if group == ONLINE_GROUP:
-        return "online kits are split into Runtime and Server - use new-online-kit"
+        return online_kit.describe_invalid_request(root, name)
     list_manifest = sorted((root / KIT_ROOT).rglob(f"GF_{name}.module.json"))
     if list_manifest:
         return f"GF_{name} already exists: {list_manifest[0].relative_to(root).as_posix()}"
@@ -370,13 +374,38 @@ def describe_invalid_request(root: Path, name: str, group: str) -> str | None:
     return None
 
 
+@dataclass(frozen=True)
+class KitPlan:
+    """만들 키트 하나 — 쓸 파일(저장소 기준 경로 → 글), 줄을 더할 중앙 표(저장소 기준 경로, 지금 글, 새 글), 놓은 뒤 사람이 할 일."""
+
+    map_file: dict[str, str]
+    list_table: list[tuple[str, str, str]]
+    next_step: str
+
+
+def make_plan(root: Path, name: str, group: str) -> KitPlan:
+    """키트 @p name 의 계획입니다. 온라인 묶음(`Feature/Online`)은 Runtime · Server 로 나뉜 온라인 뼈대다. 중앙 표의 자리가 없으면 RuntimeError(파일을 쓰기 전)."""
+    if group == ONLINE_GROUP:
+        kit_path, map_relative, list_table = f"{online_kit.KIT_ROOT}/{name}", online_kit.make_files(name), online_kit.LIST_TABLE
+        next_step = online_kit.NEXT_STEP
+    else:
+        kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group), ((REFERENCE_TABLE, add_reference_rows),)
+        next_step = (f"add GF_{name} to `_listDependency` of Source/Games/{GAME_NAME}/SWGame.module.json "
+                     f"and '{name}' to gamesettings gameFeatures or a minigame's features")
+    list_changed: list[tuple[str, str, str]] = []
+    for relative, add_row in list_table:
+        text = (root / relative).read_bytes().decode("utf-8")
+        list_changed.append((relative, text, add_row(text, name)))
+    return KitPlan({f"{kit_path}/{relative}": content for relative, content in map_relative.items()}, list_changed, next_step)
+
+
 class NewKitCommand(Command):
     name = "new-kit"
-    help = "키트 뼈대(카탈로그 · 컴포넌트 · 에디터 확장의 맵 검사 · 테스트)를 만들고 카탈로그 키 표에 세 줄을 더한다(--group <묶음 폴더>)"
+    help = "키트 뼈대를 만들고 중앙 표에 줄을 더한다(--group <묶음 폴더>). Feature/Online 은 Runtime · Server 로 나뉜 온라인 키트다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("name", help="키트 이름(PascalCase, 예: Fishing)")
-        parser.add_argument("--group", required=True, help="키트 묶음 폴더(예: Feature/World · Genre/Simulation)")
+        parser.add_argument("--group", required=True, help="키트 묶음 폴더(예: Feature/World · Genre/Simulation · Feature/Online)")
         parser.add_argument("--dry-run", action="store_true", help="만들 파일만 보인다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
@@ -385,22 +414,19 @@ class NewKitCommand(Command):
         if reason is not None:
             print(f"[new-kit] {reason}", file=sys.stderr)
             return ExitCode.USAGE_ERROR
-        table_path = root / REFERENCE_TABLE
-        table_text = table_path.read_bytes().decode("utf-8")
-        new_table_text = add_reference_rows(table_text, args.name)  # 파일을 하나라도 쓰기 전에 표의 자리를 확인한다
-        kit_directory = root / KIT_ROOT / args.group / args.name
-        for relative, content in make_files(args.name, args.group).items():
-            path = kit_directory / relative
-            print(f"[new-kit] {'would write' if args.dry_run else 'write'} {path.relative_to(root).as_posix()}")
+        plan = make_plan(root, args.name, args.group)   # 표가 옮겨졌으면 여기서 멈춘다. 반쯤 만든 키트를 남기지 않는다
+        for relative, content in plan.map_file.items():
+            print(f"[new-kit] {'would write' if args.dry_run else 'write'} {relative}")
             if args.dry_run is False:
+                path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8", newline="")
-        if new_table_text != table_text:
-            print(f"[new-kit] {'would add rows to' if args.dry_run else 'added rows to'} {REFERENCE_TABLE}")
+        for relative, text, new_text in plan.list_table:
+            if new_text == text:
+                continue
+            print(f"[new-kit] {'would add rows to' if args.dry_run else 'added rows to'} {relative}")
             if args.dry_run is False:
-                table_path.write_bytes(new_table_text.encode("utf-8"))
+                (root / relative).write_bytes(new_text.encode("utf-8"))
         if args.dry_run is False:
-            print(f"[new-kit] next: py -3 -m Scripts format, "
-                  f"then add GF_{args.name} to `_listDependency` of Source/Games/<game>/SWGame.module.json "
-                  f"and '{args.name}' to gamesettings gameFeatures or a minigame's features")
+            print(f"[new-kit] next: py -3 -m Scripts format, then {plan.next_step}")
         return ExitCode.PASSED

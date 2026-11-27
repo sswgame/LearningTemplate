@@ -34,7 +34,7 @@ namespace sw
         /**
          * @brief 파이프를 게임 스레드 ALooper(`pApp->looper`)에 걸고, Java 클래스를 찾아 네이티브 메서드를 잇고, 뷰를 내용 뷰 위에 붙입니다.
          * @param onReady 파이프가 깨면 ALooper 를 비우는 쪽이 부를 함수(`android_poll_source::process`)입니다 — 그 안에서 `takePendingActions` 를 부른다.
-         * @return 하나라도 못 하면 오류 로그와 false 입니다(APK 에 dex 가 없으면 클래스를 못 찾는다 — `android-apk` 의 dex 단계).
+         * @return 하나라도 못 하면 오류 로그와 false 입니다(APK 에 dex 가 없으면 클래스를 못 찾는다 — Android 패키징의 dex 단계).
          */
         [[nodiscard]] bool attach( android_app* pApp, void ( *onReady )( android_app*, android_poll_source* ) );
         /** @brief Java 뷰를 떼고(돌아온 뒤 JNI 가 이 객체를 부르지 않는다) 파이프를 닫습니다. 여러 번 불러도 됩니다. */

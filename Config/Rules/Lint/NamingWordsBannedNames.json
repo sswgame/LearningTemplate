@@ -3930,7 +3930,7 @@
     "SW_BUILD_GAME": "옵션 없음 — GameFramework · 게임은 늘 짓는다(2026-11-28)",
     "SW_BUILD_GAMEFRAMEWORK": "옵션 없음 — GameFramework · 게임은 늘 짓는다(2026-11-28)",
     "SW_CPP_STANDARD": "옵션 없음 — C++17 하나(cmake/Toolchain/CppStandard.cmake)(2026-11-28)",
-    "LogicCircuit":"Gimmick — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
+    "LogicCircuit": "Gimmick — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "AsymmetricHorrorResult": "MatchResult — 장르 키트의 판 결과 enum 을 하나로(Ongoing · Win · Lose · Draw · Fled, 몬스터 잡기는 Win + MonsterBattle::isCaptured)(2026-11-28)",
     "FightingMatchResult": "MatchResult — 장르 키트의 판 결과 enum 을 하나로(Ongoing · Win · Lose · Draw · Fled, 몬스터 잡기는 Win + MonsterBattle::isCaptured)(2026-11-28)",
     "GhostHuntResult": "MatchResult — 장르 키트의 판 결과 enum 을 하나로(Ongoing · Win · Lose · Draw · Fled, 몬스터 잡기는 Win + MonsterBattle::isCaptured)(2026-11-28)",
@@ -3961,7 +3961,6 @@
     "FriendListState": "AsyncLoadState — 서버 목록 · 친구 목록 받기 단계를 하나로(2026-11-28)",
     "StreamFrameDecodeResult": "FrameDecodeResult — 길이 접두 프레임 · WebSocket 프레임 읽기 결과를 하나로(2026-11-28)",
     "WebSocketDecodeResult": "FrameDecodeResult — 길이 접두 프레임 · WebSocket 프레임 읽기 결과를 하나로(2026-11-28)",
-    "LogicCircuit": "Gimmick — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitCanvasRegion": "GimmickCanvasRegion — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitChunk": "GimmickChunk — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitComponent": "GimmickComponent — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
@@ -4091,6 +4090,17 @@
     "mutable-statics": "code-patterns — 같은 기전(같은 입력 · 같은 표)의 린트 규칙을 하나로 합쳤다(2026-11-28)",
     "thread-owners": "code-patterns — 같은 기전(같은 입력 · 같은 표)의 린트 규칙을 하나로 합쳤다(2026-11-28)",
     "platform-chains": "code-patterns — 같은 기전(같은 입력 · 같은 표)의 린트 규칙을 하나로 합쳤다(2026-11-28)",
-    "feature_references": "lint/rules/feature_refs.py — 규칙 id(feature-refs)와 파일 줄기를 맞췄다(2026-11-28)"
+    "feature_references": "lint/rules/feature_refs.py — 규칙 id(feature-refs)와 파일 줄기를 맞췄다(2026-11-28)",
+    "web-package": "package --platform Web [--serve] — 플랫폼 묶기 명령을 패키지 입구 하나로 합쳤다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "android-apk": "package --platform Android — 플랫폼 묶기 명령을 패키지 입구 하나로 합쳤다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "WebPackageCommand": "PackageCommand(package --platform Web)(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "AndroidApkCommand": "PackageCommand(package --platform Android)(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "new-online-kit": "new-kit <이름> --group Feature/Online — 키트 뼈대 명령 둘을 하나로 합쳤다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "NewOnlineKitCommand": "NewKitCommand(--group Feature/Online)(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "LIST_PRESET_NAME": "android_apk_builder 의 프리셋 고르기 — package 가 Android-Shipping 프리셋을 준다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "DEFAULT_PRESET_NAME": "android_apk_builder 의 프리셋 고르기 — package 가 Android-Shipping 프리셋을 준다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "refreshGames": "패키징 창의 게임 고르기를 지웠다 — 게임은 GAME_NAME 하나다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "_bGamesLoaded": "패키징 창의 게임 고르기를 지웠다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "editGameIndex": "패키징 창의 게임 고르기를 지웠다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)"
   }
 }

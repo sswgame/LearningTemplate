@@ -1,5 +1,5 @@
 """
-Android APK 패키징 값 검사 — 매니페스트 틀의 자리가 모두 채워지고, 게임 덮기 · 프리셋 최소 API 를 읽고, 틀린 방향 · 판 순서 · 모르는 자리는 멈춘다.
+Android APK 패키징 값 검사 — 매니페스트 틀의 자리가 모두 채워지고, 프리셋 최소 API 를 읽고, 틀린 방향 · 판 순서 · 모르는 자리는 멈춘다.
 dex 단계: 엔진 창이 찾는 Java 클래스의 소스가 있고, Java 소스가 없으면 멈추며, javac · d8 명령이 android.jar · 최소 API 를 쓴다.
 도구(javac · d8 · aapt2 · zipalign · apksigner)는 부르지 않는다 — 값 계산만 본다.
 
@@ -32,7 +32,6 @@ CONFIG = {
     "vulkan_version": "0x402000",
     "page_size_kb": 16,
     "debug_keystore": "build/AndroidDebug/debug.keystore",
-    "games": {"Puzzle": {"screen_orientation": "portrait", "label": "Puzzle"}},
 }
 
 
@@ -46,12 +45,6 @@ class AndroidApkTest(unittest.TestCase):
         self.assertIn('android:value="App"', text)
         self.assertIn('android:version="0x402000"', text)
         self.assertIn('android:hasCode="true"', text)   # classes.dex 의 입력 뷰를 런타임이 연다
-
-    def test_game_override_wins(self) -> None:
-        settings = resolve_settings(CONFIG, "Puzzle", 29, 36, "arm64-v8a", PROJECT_ROOT)
-        self.assertEqual("portrait", settings.screen_orientation)
-        self.assertEqual("Puzzle", settings.label)
-        self.assertEqual("App", settings.lib_name)
 
     def test_invalid_values_stop(self) -> None:
         with self.assertRaises(ApkError):

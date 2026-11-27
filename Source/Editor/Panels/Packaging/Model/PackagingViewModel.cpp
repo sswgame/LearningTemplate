@@ -6,15 +6,11 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Job/EditorExternalToolJob.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
 
 #include "sw/config/CookContract.gen.h"
@@ -25,7 +21,7 @@ namespace sw::editor
     {
         /** @brief 진입점 스크립트 명령입니다(`py -3 -m Scripts package`). */
         constexpr const utf8* kScriptsCommand = "package";
-        /** @brief 진입점이 받는 플랫폼 이름입니다(`--platform`, `pack.py` 의 `MAP_PLATFORM_PRESET`). 맨 앞이 이 호스트다. */
+        /** @brief 진입점이 받는 플랫폼 이름입니다(`--platform`, `package.py` 의 `MAP_PLATFORM_PRESET`). 맨 앞이 이 호스트다. */
         constexpr const utf8* kArrPlatform[] = { "Desktop", "Web", "Android" };
         /** @brief 진입점이 받는 타깃 이름입니다(`--target`). */
         constexpr const utf8* kArrTarget[] = { "Client", "Server" };
@@ -37,17 +33,14 @@ namespace sw::editor
 
     PackagingViewModel::PackagingViewModel()
         : _pJob{ make_unique<EditorExternalToolJob>() }
-        , _listGame{}
         , _listLine{}
-        , _outputFolder{} // 비면 진입점의 기본 산출 폴더(`pack.py --output` 의 기본값이 원본이다)
+        , _outputFolder{} // 비면 진입점의 기본 산출 폴더(`package.py --output` 의 기본값이 원본이다)
         , _progress{}
-        , _gameIndex{ 0 }
         , _platformIndex{ 0 }
         , _targetIndex{ 0 }
         , _rhiIndex{ 0 }
         , _bSkipBuild{ false }
         , _bSkipCook{ false }
-        , _bGamesLoaded{ SW_FALSE }
     {
     }
 
@@ -64,8 +57,6 @@ namespace sw::editor
 
     void PackagingViewModel::update()
     {
-        if ( _bGamesLoaded == false )
-            refreshGames();
         collectResult();
     }
 
@@ -117,28 +108,6 @@ namespace sw::editor
         return StringUtil::contains( line, ": error ", false ) || StringUtil::contains( line, ": error:", false ) || StringUtil::contains( line, ": fatal error", false );
     }
 
-    void PackagingViewModel::refreshGames()
-    {
-        _listGame.clear();
-        _gameIndex = 0;
-        vector<AbsolutePath> listFile;
-        (void)FileUtil::collectFiles( ProcessRoots::get()._project.join( "Config/Game" ), "", listFile, false ); // 폴더가 없으면 게임이 없다
-        const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
-        for ( const AbsolutePath& filePath : listFile )
-        {
-            if ( StringUtil::endsWith( filePath.str(), ".json", true ) == false )
-                continue;
-            string                                  text;
-            fixed_string<constant::buffer::kMax256> quotedRoot;
-            formatstring( quotedRoot.data(), quotedRoot.capacity(), "\"%#\"", packRoot );
-            const bool bGameUsesPackRoot = FileUtil::readTextFile( filePath, text ).has_value() && packRoot.empty() == false && StringUtil::contains( text, quotedRoot, true );
-            if ( bGameUsesPackRoot )
-                _gameIndex = static_cast<uint32>( _listGame.size() );
-            _listGame.push_back( PathText::removeExtension( PathText::getFileNamePart( filePath.str() ) ) );
-        }
-        _bGamesLoaded = SW_TRUE;
-    }
-
     ProcessCommand PackagingViewModel::makeCommand() const
     {
         ProcessCommand  command      = EditorExternalToolJob::makeScriptsCommand( kScriptsCommand );
@@ -146,8 +115,6 @@ namespace sw::editor
         listArgument.insert( listArgument.end(), { "--platform", kArrPlatform[_platformIndex] } );
         if ( isDesktopPlatform() )
             listArgument.insert( listArgument.end(), { "--target", kArrTarget[_targetIndex] } );
-        if ( _gameIndex < _listGame.size() )
-            listArgument.insert( listArgument.end(), { "--game", _listGame[_gameIndex] } );
         if ( isDesktopPlatform() && _rhiIndex > 0 )
             listArgument.insert( listArgument.end(), { "--rhi", kArrBackend[_rhiIndex] } );
         // 더 큰 실행의 일부(백엔드별 체인)면 실행 뿌리 아래에 둔다 — 동시에 도는 형제가 한 산출 폴더의 팩을 함께 쓰다 WinError 32 로 졌다(버그 리포트와 같은 규칙).

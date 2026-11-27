@@ -8,7 +8,7 @@
  *
  * 스레드: attach · showSoftInput · detach 는 게임 스레드가 부르고 뷰 조작은 runOnUiThread 로 옮긴다. JNI 호출은 UI 스레드에서 이 객체의 잠금 안에서 하고,
  * detach 는 같은 잠금 안에서 핸들을 0 으로 만든다 — detach 가 돌아온 뒤에는 C++ 객체를 부르지 않는다(C++ 가 그 뒤에 객체를 지운다).
- * 묶기: py -3 -m Scripts android-apk 가 javac + d8 로 classes.dex 에 담는다(Scripts/package/android_apk.py). native 메서드는 C++ 가 RegisterNatives 로 잇는다.
+ * 묶기: py -3 -m Scripts package --platform Android 가 javac + d8 로 classes.dex 에 담는다(Scripts/package/android_apk_builder.py). native 메서드는 C++ 가 RegisterNatives 로 잇는다.
  */
 package com.swengine.engine;
 

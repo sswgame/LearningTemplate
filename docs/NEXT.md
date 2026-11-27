@@ -8,7 +8,7 @@
 
 ## 0. 인계(2026-11-28 — 다음 세션은 여기부터)
 
-- 다음 차례: ① 통합 검증 · push(0.1) → ② 결함 수정(0.2, 에디터 줄만 남음) → ③ 단일화(0.3, 이름 결정 0.4 와 함께) → ④ 리플레이(0.5) → ⑤ 컨테이너 최적화(0.6) → ⑥ Linux 검증(`linux-verify`) → ⑦ 에셋 GUID 데이터 이전(8 절).
+- 다음 차례: ① 통합 검증 · push(0.1) → ② 결함 수정(0.2 끝) → ③ 단일화(0.3, 이름 결정 0.4 와 함께) → ④ 리플레이(0.5) → ⑤ 컨테이너 최적화(0.6) → ⑥ Linux 검증(`linux-verify`) → ⑦ 에셋 GUID 데이터 이전(8 절).
 - 리팩토링의 기본값은 "합친다"(사용자 결정 2026-11-28). 따로 둘 근거는 (a) 합치면 성능 · 시간이 숫자로 떨어진다, (b) 형식이 막던 결함이 다시 생기고 그 검사를 테스트 · static_assert · 로드 검증으로 옮길 수 없다, 둘뿐이다. "의미 · 계약이 다르다" · "이미 겉틀" · "층 규칙뿐" · 배포 전 데이터 호환은 근거가 아니다. 계약 차이는 정책 템플릿 인자 · 데이터 · 표로 받고, 판정은 입구가 여럿이어도 함수 하나를 지나게 한다. 차례는 합치기 → 이름 → 최적화.
 - 조사 보고서(묶음마다 파일:줄 · 옮길 곳 수 · 위험)는 세션 스크래치에 있어 사라질 수 있다. 아래 줄이 정본이고, 착수할 때 그 묶음을 코드로 다시 센다.
 - `[코드]` 는 빌드 없이 지금 짤 수 있는 일, 나머지는 실행 · 실기기 · 계정이 있어야 한다. 맡긴 갈래는 "맡긴 일" 표에 있는 동안 다른 작업자에게 다시 주지 않는다.
@@ -24,7 +24,6 @@
 
 ### 0.2 결함 수정(통합 끝 커밋에서, 위부터)
 
-- **[코드] 에디터:** 미리보기 창 미저장 판정이 명령 수만 봐서 저장 → Ctrl+Z → 새 편집이 닫을 때 확인 없이 사라짐(EditorPreviewPanelScene.cpp:217) → CommandStack 판 번호 + 저장 지점. 스프라이트 클립 빈 클립 저장이 옆 `<이름>.spriteclip.xml` 을 덮음(SpriteClipPanel.cpp:597), 타일맵 Path 칸 다른 맵 덮음(TileMapPanel.cpp:479) → 다른 이름 저장은 새로 만들기 전용, 기준은 읽은 파일만. 콘텐츠 브라우저 컬렉션 경로 참조 · 공유 컬렉션 통째 쓰기 · 데이터 테이블 매 저장 다시 쓰기(낮음). 같은 꼴이 MeshModifierEditorSubsystem · CharacterEditorViewModel 에 있을 수 있다 — 0.3 E-B1 에서 함께.
 
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
 
@@ -80,7 +79,6 @@
 | w-gpuupload | GPU 업로드 시점 형식 · 재사용 키 하나 · 버퍼 갱신 `[[nodiscard]]` 결과(조사 scratchpad reports/gpu-upload.md) |
 | w-gpubudget | 프레임당 업로드 바이트 예산 · 스테이징 하나 · 주석 결함 셋 |
 | w-domains | 자산 도메인 목록 정본 하나 |
-| w-fixeditor | 0.2 에디터(이미 고쳐졌는지 먼저 확인) |
 | w-fixsec | 압축 풀기 입구를 `extract_archive_safe` 하나로(보안 줄 자체는 a2b339e00e 가 끝냈다) |
 
 ### 이름 바로잡기에서 남긴 몫
@@ -124,7 +122,7 @@
 
 - **웹 실행:** Web-Shipping → `py -3 -m Scripts web-check --game Playground`(WebGPU · 오류 0 · IDBFS · `[WebAudio] output started`), 입력 시나리오 `playground/web/dominput`.
 - **웹 온라인:** `wss://` · WebSocket 게임 세션을 실제 브라우저 · 서버로 한 번.
-- **Android 실기기:** `CookAssets` → `py -3 -m Scripts package --platform Android` → 기동 · 회전 · APK 팩 읽기 · 터치 · 클립보드 · AAudio 다시 열기 · IME 조합(P-4 [14]).
+- **Android 실기기:** `CookAssets` → `py -3 -m Scripts package --platform Android --skip-build` → 기동 · 회전 · APK 팩 읽기 · 터치 · 클립보드 · AAudio 다시 열기 · IME 조합(P-4 [14]).
 - **Fileserve 실기기:** `adb reverse` + `-fileserve` 기동.
 - **실장치:** Vulkan AMD 브레드크럼 · 128 타임스탬프 슬롯.
 
