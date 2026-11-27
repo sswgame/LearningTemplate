@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/fixed_string.h"
@@ -82,26 +83,25 @@ namespace sw
 
             static ShopPurchaseStatus toStatus( EconomyResult result )
             {
-                switch ( result )
-                {
-                    case EconomyResult::Ok:
-                    {
-                        return ShopPurchaseStatus::Succeeded;
-                    }
-                    case EconomyResult::InsufficientFunds:
-                    {
-                        return ShopPurchaseStatus::NotEnoughMoney;
-                    }
-                    case EconomyResult::LimitReached:
-                    {
-                        return ShopPurchaseStatus::LimitReached;
-                    }
-                    default:
-                    {
-                        break;
-                    }
-                }
-                return ShopPurchaseStatus::Rejected;
+                // 줄 순서는 `EconomyResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
+                static constexpr auto kArrStatus = makeEnumTable<EconomyResult, ShopPurchaseStatus>( ShopPurchaseStatus::Succeeded,      // Ok
+                                                                                                     ShopPurchaseStatus::Rejected,       // UnknownOffer
+                                                                                                     ShopPurchaseStatus::Rejected,       // NotOnSale
+                                                                                                     ShopPurchaseStatus::Rejected,       // NotPurchasable
+                                                                                                     ShopPurchaseStatus::LimitReached,   // LimitReached
+                                                                                                     ShopPurchaseStatus::NotEnoughMoney, // InsufficientFunds
+                                                                                                     ShopPurchaseStatus::Rejected,       // CapExceeded
+                                                                                                     ShopPurchaseStatus::Rejected,       // UnknownProduct
+                                                                                                     ShopPurchaseStatus::Rejected,       // ReceiptInvalid
+                                                                                                     ShopPurchaseStatus::Rejected,       // ReceiptRefunded
+                                                                                                     ShopPurchaseStatus::Rejected,       // ReceiptPending
+                                                                                                     ShopPurchaseStatus::Rejected,       // AlreadyRedeemed
+                                                                                                     ShopPurchaseStatus::Rejected,       // AlreadyRefunded
+                                                                                                     ShopPurchaseStatus::Rejected,       // WithdrawalExpired
+                                                                                                     ShopPurchaseStatus::Rejected,       // NotPurchaser
+                                                                                                     ShopPurchaseStatus::Rejected,       // NothingToWithdraw
+                                                                                                     ShopPurchaseStatus::Rejected );     // BuyerTokenMissing
+                return kArrStatus[result];
             }
 
             static string makeReceiptID( const NetIdempotencyKey& key )

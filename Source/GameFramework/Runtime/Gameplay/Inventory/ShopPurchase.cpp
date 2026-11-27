@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -19,35 +20,18 @@ namespace sw
             /** @brief 가게 결과를 구매 상태로 옮깁니다. */
             static ShopPurchaseStatus toStatus( ShopResult result )
             {
-                switch ( result )
-                {
-                    case ShopResult::Ok:
-                    {
-                        return ShopPurchaseStatus::Succeeded;
-                    }
-                    case ShopResult::NotEnoughMoney:
-                    {
-                        return ShopPurchaseStatus::NotEnoughMoney;
-                    }
-                    case ShopResult::OutOfStock:
-                    {
-                        return ShopPurchaseStatus::OutOfStock;
-                    }
-                    case ShopResult::NoRoom:
-                    {
-                        return ShopPurchaseStatus::NoRoom;
-                    }
-                    case ShopResult::UnknownShop:
-                    case ShopResult::UnknownItem:
-                    case ShopResult::InvalidCount:
-                    case ShopResult::Locked:
-                    case ShopResult::Refused:
-                    case ShopResult::NotOwned:
-                    {
-                        break;
-                    }
-                }
-                return ShopPurchaseStatus::Rejected;
+                // 줄 순서는 `ShopResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
+                static constexpr auto kArrStatus = makeEnumTable<ShopResult, ShopPurchaseStatus>( ShopPurchaseStatus::Succeeded,      // Ok
+                                                                                                  ShopPurchaseStatus::Rejected,       // UnknownShop
+                                                                                                  ShopPurchaseStatus::Rejected,       // UnknownItem
+                                                                                                  ShopPurchaseStatus::Rejected,       // InvalidCount
+                                                                                                  ShopPurchaseStatus::Rejected,       // Locked
+                                                                                                  ShopPurchaseStatus::OutOfStock,     // OutOfStock
+                                                                                                  ShopPurchaseStatus::NotEnoughMoney, // NotEnoughMoney
+                                                                                                  ShopPurchaseStatus::NoRoom,         // NoRoom
+                                                                                                  ShopPurchaseStatus::Rejected,       // Refused
+                                                                                                  ShopPurchaseStatus::Rejected );     // NotOwned
+                return kArrStatus[result];
             }
         };
     } // namespace

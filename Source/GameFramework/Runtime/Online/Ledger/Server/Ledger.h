@@ -21,6 +21,7 @@
  *          - 잔액은 버전 조건으로 쓴다. 읽은 뒤 다른 이동이 끼면 커밋이 `Conflict` 이고, `executeTransfer` 가 다시 읽어 다시 한다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -29,6 +30,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
@@ -193,6 +195,27 @@ namespace sw
          * @details 커밋이 `Unavailable` 이고 분개가 없으면 `Unavailable` 이다. 적용 여부를 모르는 상태이며, 같은 키로 나중에 다시 하면 가려진다.
          */
         [[nodiscard]] static LedgerResult executeTransfer( IServiceStoreConnection& connection, const LedgerTransferRequest& request, LedgerTransferResult& outResult );
+
+        /**
+         * @brief 요청이 다리를 정한 이동(GM 지급 · 구매 · 길드 창고)의 원장 결과를 키트 결과로 옮깁니다. @p TResult 는 `Ok` · `InsufficientFunds` · `CapExceeded` 를 가진다.
+         * @details 잔액 부족 · 상한은 업무 결과, 충돌은 `kBusy`, 저장소 장애는 `kUnavailable`, 나머지(규칙 위반 · 다른 내용에 다시 쓴 멱등 키 · 탈퇴 계정)는 `kInvalidRequest` 다.
+         *          우편 수령처럼 서버가 다리를 정하는 이동은 잔액 부족 · 규칙 위반을 요청 탓으로 돌리지 않아 자기 표를 둔다(`MailboxStoreLogic`).
+         */
+        template <typename TResult>
+        [[nodiscard]] static OnlineServiceResult<TResult> toRequestResult( LedgerResult result )
+        {
+            using ServiceResult = OnlineServiceResult<TResult>;
+            // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
+            static constexpr auto kArrResult = makeEnumTable<LedgerResult, ServiceResult>( TResult::Ok,                                           // Ok
+                                                                                           TResult::InsufficientFunds,                            // InsufficientFunds
+                                                                                           TResult::CapExceeded,                                  // CapExceeded
+                                                                                           ServiceResult::fail( OnlineError::kInvalidRequest ),   // JournalKeyReused
+                                                                                           ServiceResult::fail( OnlineError::kBusy ),             // Conflict
+                                                                                           ServiceResult::fail( OnlineError::kInvalidRequest ),   // Invalid
+                                                                                           ServiceResult::fail( OnlineError::kUnavailable ),      // Unavailable
+                                                                                           ServiceResult::fail( OnlineError::kInvalidRequest ) ); // AccountDeleted
+            return kArrResult[result];
+        }
 
         /** @brief 계정이나 맡김의 모든 잔액을 자산 id 순으로 @p outListBalance 뒤에 붙입니다. 시스템 보유자와 무효 보유자는 `Invalid` 입니다. */
         [[nodiscard]] static ServiceStoreResult listBalances( IServiceStoreConnection& connection, const LedgerHolder& holder, vector<LedgerBalance>& outListBalance );

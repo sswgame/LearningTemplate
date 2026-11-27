@@ -45,7 +45,8 @@ namespace sw
         InventoryFull,      ///< 벗은 것을 둘 인벤토리 공간이 없다
         ConditionNotMet,    ///< 아이템의 장착 조건(`<Requires>`)이 맞지 않는다
         RefusedByDependent, ///< 이 변화가 다른 장비의 조건을 깨는데 그 장비가 벗기를 거부한다(`EquipBreakPolicy::RefuseUnequip`)
-        EmptySlot           ///< 벗을 것이 없다
+        EmptySlot,          ///< 벗을 것이 없다
+        Count
     };
 
     /**

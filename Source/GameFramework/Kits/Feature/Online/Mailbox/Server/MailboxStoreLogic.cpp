@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Mailbox/Server/MailboxStoreLogic.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -62,23 +63,16 @@ namespace sw
 
             static MailboxServiceResult toResult( LedgerResult result )
             {
-                switch ( result )
-                {
-                    case LedgerResult::Ok:
-                        return MailboxResult::Ok;
-                    case LedgerResult::CapExceeded:
-                        return MailboxResult::CapExceeded;
-                    case LedgerResult::Conflict:
-                        return MailboxServiceResult::fail( OnlineError::kBusy );
-                    case LedgerResult::AccountDeleted:
-                        return MailboxServiceResult::fail( OnlineError::kInvalidRequest ); // 탈퇴한 계정에는 다시 해도 갈 수 없다
-                    case LedgerResult::InsufficientFunds:
-                    case LedgerResult::JournalKeyReused:
-                    case LedgerResult::Invalid:
-                    case LedgerResult::Unavailable:
-                        return MailboxServiceResult::fail( OnlineError::kUnavailable );
-                }
-                return MailboxServiceResult::fail( OnlineError::kUnavailable );
+                // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
+                static constexpr auto kArrResult = makeEnumTable<LedgerResult, MailboxServiceResult>( MailboxResult::Ok,                                            // Ok
+                                                                                                      MailboxServiceResult::fail( OnlineError::kUnavailable ),      // InsufficientFunds
+                                                                                                      MailboxResult::CapExceeded,                                   // CapExceeded
+                                                                                                      MailboxServiceResult::fail( OnlineError::kUnavailable ),      // JournalKeyReused
+                                                                                                      MailboxServiceResult::fail( OnlineError::kBusy ),             // Conflict
+                                                                                                      MailboxServiceResult::fail( OnlineError::kUnavailable ),      // Invalid
+                                                                                                      MailboxServiceResult::fail( OnlineError::kUnavailable ),      // Unavailable
+                                                                                                      MailboxServiceResult::fail( OnlineError::kInvalidRequest ) ); // AccountDeleted: 탈퇴한 계정에는 다시 해도 갈 수 없다
+                return kArrResult[result];
             }
 
             static void collectAccountBalances( const LedgerTransferResult& serviceResult, uint64 accountID, vector<LedgerBalance>& inoutListBalance )
