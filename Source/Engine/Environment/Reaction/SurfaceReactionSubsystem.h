@@ -13,12 +13,14 @@
  */
 #pragma once
 #include "Core/Container/span.h"
+#include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Config/EngineConfig.h"
@@ -30,6 +32,7 @@
 
 namespace sw
 {
+    class GameObject;
     class GameObjectManager;
 
     /** @brief 해석기가 내는 일의 종류입니다. */
@@ -120,8 +123,20 @@ namespace sw
         /** @brief 잡은 반복 소리를 놓고 기억 · 데칼 목록을 비웁니다. */
         void onSceneCleared() override;
 
-        /** @brief 반응 줄 @p reaction 의 데칼을 @p point 의 면(밖 법선 @p normal)에 세웁니다. 줄에 데칼이 없으면 아무것도 하지 않는다. 상한을 넘으면 가장 오래된 것부터 지운다. */
+        /** @brief 반응 줄 @p reaction 의 데칼을 @p point 의 면(밖 법선 @p normal)에 세웁니다(아래 `spawnDecal`). 줄에 데칼이 없으면 아무것도 하지 않는다. */
         void spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal );
+        /**
+         * @brief 데칼 프리팹 @p prefabPath 를 @p world 에 세워 이 씬의 반응 데칼로 쥡니다. 탄흔 · 충돌 자국 · 맞음 피(`HitDecalComponent`)가 모두 여기로 온다.
+         * @details 동시에 남는 수는 씬 하나에 하나 — `EngineConfig::_rigidBodyReaction._maxDecals` 이고, 넘으면 가장 오래된 것부터 지운다(`keepDecal`).
+         *          엔진 설정이 없는 씬이면 오류를 한 번 남기고 세우지 않는다(폴백 상한 없음). 전용 서버는 그리지 않으므로 세우지 않는다.
+         * @return 세운 데칼입니다. 세우지 않았으면 nullptr 입니다.
+         */
+        GameObject* spawnDecal( const string& prefabPath, const float4x4& world );
+        /**
+         * @brief 데칼 @p decal 을 @p inoutListDecal(오래된 것부터) 끝에 넣습니다. 스스로 사라진(수명 · 비) 핸들을 먼저 빼고, @p maxCount 에 닿아 있으면 가장 오래된 것부터 지운다.
+         * @details 상한 규칙의 한 곳이다. 씬 상태 없이 목록과 상한만 받아 테스트가 바로 본다.
+         */
+        static void keepDecal( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount );
         /** @brief 지금 잡은 반복 소리 수입니다(감시 값 · 테스트). */
         uint32 getLoopCount() const { return _pResolver != nullptr ? _pResolver->getLoopCount() : 0; }
         /** @brief 이 씬에서 세운 반응 데칼(탄흔 · 충돌 자국) 수입니다(누적 — 감시 값 `Decal.HitSpawned`). */

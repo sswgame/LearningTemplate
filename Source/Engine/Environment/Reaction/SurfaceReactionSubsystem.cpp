@@ -312,27 +312,44 @@ namespace sw
 
     void SurfaceReactionSubsystem::spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal )
     {
-        if ( build::kWithClientCode == false || reaction._decal.empty() || _pResolver == nullptr )
+        if ( build::kWithClientCode == false || reaction._decal.empty() )
             return;
-        const RigidBodyReactionConfig& config = _pResolver->getConfig();
-        GameObject* const              pDecal = DecalComponent::spawnOnSurface( _manager, reaction._decal.path(), DecalComponent::computeSurfaceWorld( point, normal, 0.0f, reaction._decalSize, config._decalDepth ) );
+        const float32 depth = _pResolver != nullptr ? _pResolver->getConfig()._decalDepth : 0.0f; // 설정이 없으면 아래 spawnDecal 이 오류로 멈춘다
+        (void)spawnDecal( reaction._decal.path(), DecalComponent::computeSurfaceWorld( point, normal, 0.0f, reaction._decalSize, depth ) );
+    }
+
+    GameObject* SurfaceReactionSubsystem::spawnDecal( const string& prefabPath, const float4x4& world )
+    {
+        if ( build::kWithClientCode == false )
+            return nullptr;
+        if ( _pResolver == nullptr )
+        {
+            SW_LOG_ERROR_ONCE_ID( "SurfaceReaction.DecalNoEngineConfig", "Decal '%#' is not spawned - the scene has no EngineConfig for the decal cap (_rigidBodyReaction._maxDecals)", prefabPath.c_str() );
+            return nullptr;
+        }
+        GameObject* const pDecal = DecalComponent::spawnOnSurface( _manager, prefabPath, world );
         if ( pDecal == nullptr )
-            return; // 까닭은 spawnOnSurface 가 남겼다
-        // 스스로 사라진(수명 · 비) 것을 빼고, 넘으면 가장 오래된 것부터 지운다(맞음 데칼 `HitDecalComponent` 와 같은 규칙).
-        size_t keptCount = 0;
-        for ( const GameObjectHandle& handle : _listDecal )
-        {
-            if ( _manager.resolveGameObject( handle ) != nullptr )
-                _listDecal[keptCount++] = handle;
-        }
-        _listDecal.resize( keptCount );
-        while ( _listDecal.size() >= config._maxDecals )
-        {
-            if ( GameObject* const pOldest = _manager.resolveGameObject( _listDecal.front() ); pOldest != nullptr )
-                _manager.destroyGameObject( pOldest );
-            _listDecal.erase( _listDecal.begin() );
-        }
-        _listDecal.push_back( pDecal->getHandle() );
+            return nullptr; // 까닭은 spawnOnSurface 가 남겼다
+        keepDecal( _manager, _listDecal, pDecal->getHandle(), _pResolver->getConfig()._maxDecals );
         ++_decalSpawnedCount;
+        return pDecal;
+    }
+
+    void SurfaceReactionSubsystem::keepDecal( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount )
+    {
+        size_t keptCount = 0;
+        for ( const GameObjectHandle& handle : inoutListDecal )
+        {
+            if ( manager.resolveGameObject( handle ) != nullptr )
+                inoutListDecal[keptCount++] = handle;
+        }
+        inoutListDecal.resize( keptCount );
+        while ( inoutListDecal.empty() == false && inoutListDecal.size() >= maxCount )
+        {
+            if ( GameObject* const pOldest = manager.resolveGameObject( inoutListDecal.front() ); pOldest != nullptr )
+                manager.destroyGameObject( pOldest );
+            inoutListDecal.erase( inoutListDecal.begin() );
+        }
+        inoutListDecal.push_back( decal );
     }
 } // namespace sw

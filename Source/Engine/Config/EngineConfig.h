@@ -158,7 +158,7 @@ namespace sw
         float32 _loopFadeSeconds{};
         PROPERTY( Required, Tooltip = "Sound parameter the loop events map to volume and pitch (contact speed in m/s)" )
         hashed_string _speedParameter{};
-        PROPERTY( Required, Min = 1, Max = 1024, Tooltip = "Reaction decals kept at once; the oldest is removed beyond this" )
+        PROPERTY( Required, Min = 1, Max = 1024, Tooltip = "Decals spawned at runtime (bullet holes, impact scuffs, hit blood) kept at once in a scene; the oldest is removed beyond this" )
         uint32 _maxDecals{};
         PROPERTY( Required, Min = 0.01, Units = m, Tooltip = "Projection depth of a reaction decal" )
         float32 _decalDepth{};

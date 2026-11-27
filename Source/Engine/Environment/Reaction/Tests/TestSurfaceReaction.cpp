@@ -1,4 +1,4 @@
-// SurfaceReactionTest — 강체 접촉 사건이 반응 표의 충돌 · 끌림 · 구름 줄로 바뀌는 판정(문턱 · 반복 억제 · 미끄러짐과 구름 · 반복 소리 상한). 소리 · 물리 없음(nogpu).
+// SurfaceReactionTest — 강체 접촉 사건이 반응 표의 충돌 · 끌림 · 구름 줄로 바뀌는 판정(문턱 · 반복 억제 · 미끄러짐과 구름 · 반복 소리 상한)과 씬 데칼 상한. 소리 · 물리 없음(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -6,6 +6,9 @@
 
 #include "Engine/Environment/Reaction/SurfaceReactionSubsystem.h"
 #include "Engine/Environment/Surface/SurfaceKind.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 
 using namespace sw;
 
@@ -146,4 +149,41 @@ SW_TEST_CASE( SurfaceReactionTest, LoopVoicesStopAtTheCap )
     const vector<SurfaceReactionRequest> listLate = Util::resolve( resolver, table, Util::makeEvent( 5, 6, PhysicsContactPhase::Stay, 0.0f, slide, slide ), 0.1 );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listLate.size() );
     SW_EXPECT_TRUE( listLate[0]._action == SurfaceReactionAction::LoopStart );
+}
+
+/**
+ * @brief [SurfaceReactionTest] 씬의 데칼 상한은 한 목록이다(탄흔 · 충돌 자국 · 맞음 피). 스스로 사라진 것(수명 · 비)을 먼저 빼고, 상한에 닿아 있으면 가장 오래된 것부터 지운다.
+ *        사라진 것을 빼지 않으면 살아 있는 데칼이 대신 지워져 진다.
+ */
+SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
+{
+    constexpr uint32         kCap = 2;
+    GameObjectManager        manager;
+    vector<GameObjectHandle> listHandle;
+    for ( const utf8* pName : { "Decal0", "Decal1", "Decal2", "Decal3" } )
+    {
+        GameObject* const pDecal = manager.createGameObject( hashed_string( pName ) );
+        SW_REQUIRE_NOT_NULL( pDecal );
+        listHandle.push_back( pDecal->getHandle() );
+    }
+    manager.beginPlay();
+
+    vector<GameObjectHandle> listDecal;
+    SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[0], kCap );
+    SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[1], kCap );
+    SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[2], kCap ); // 상한에 닿아 가장 오래된 0 을 지운다
+    manager.update( 1.0f / 60.0f );
+    SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[0] ) == nullptr );
+    SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[1] ) != nullptr );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecal.size() );
+
+    // 2 가 스스로 사라졌다 — 3 을 넣으면 빈자리가 생겨 1 은 남는다.
+    manager.destroyGameObject( manager.resolveGameObject( listHandle[2] ) );
+    manager.update( 1.0f / 60.0f );
+    SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[3], kCap );
+    manager.update( 1.0f / 60.0f );
+    SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[1] ) != nullptr );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecal.size() );
+    SW_EXPECT_TRUE( listDecal.front() == listHandle[1] );
+    SW_EXPECT_TRUE( listDecal.back() == listHandle[3] );
 }

@@ -8,6 +8,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Environment/Reaction/SurfaceReactionSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
@@ -66,10 +67,8 @@ namespace sw
         , _sizeMax{ 1.0f }
         , _depth{ 0.4f }
         , _minDamage{ 1.0f }
-        , _maxDecals{ 16 }
         , _seed{ DeterministicRandom32::kDefaultSeed }
         , _random{}
-        , _listDecal{}
         , _spawnedCount{ 0 }
         , _hitSubscription{}
     {
@@ -104,27 +103,12 @@ namespace sw
         CharacterRayHit          surface;
         if ( pManager == nullptr || findSurface( *pManager, hit, _reach, pOwner->getObjectID(), surface ) == false )
             return; // 튈 면이 닿지 않는다(허공 · 움직이는 것)
-        const float32     angle  = _random.nextRange( 0.0f, MathUtil::kTwoPi );
-        const float32     size   = _random.nextRange( _sizeMin, MathUtil::max( _sizeMin, _sizeMax ) );
-        GameObject* const pDecal = DecalComponent::spawnOnSurface( *pManager, _decalPrefab.path(), DecalComponent::computeSurfaceWorld( surface._point, surface._normal, angle, size, _depth ) );
-        if ( pDecal == nullptr )
-            return; // 까닭은 spawnOnSurface 가 남겼다
+        const float32 angle = _random.nextRange( 0.0f, MathUtil::kTwoPi );
+        const float32 size  = _random.nextRange( _sizeMin, MathUtil::max( _sizeMin, _sizeMax ) );
+        // 상한 · 오래된 것 지우기는 씬의 반응 데칼과 한 목록이다(탄흔 · 충돌 자국과 같은 상한 — `SurfaceReactionSubsystem::spawnDecal`).
+        const float4x4 world = DecalComponent::computeSurfaceWorld( surface._point, surface._normal, angle, size, _depth );
+        if ( pManager->getSubsystem<SurfaceReactionSubsystem>().spawnDecal( _decalPrefab.path(), world ) == nullptr )
+            return; // 까닭은 spawnDecal 이 남겼다
         ++_spawnedCount;
-
-        // 스스로 사라진(수명 · 비) 것을 빼고, 넘으면 가장 오래된 것부터 지운다.
-        size_t keptCount = 0;
-        for ( const GameObjectHandle& handle : _listDecal )
-        {
-            if ( pManager->resolveGameObject( handle ) != nullptr )
-                _listDecal[keptCount++] = handle;
-        }
-        _listDecal.resize( keptCount );
-        while ( _listDecal.size() >= _maxDecals )
-        {
-            if ( GameObject* const pOldest = pManager->resolveGameObject( _listDecal.front() ); pOldest != nullptr )
-                pManager->destroyGameObject( pOldest );
-            _listDecal.erase( _listDecal.begin() );
-        }
-        _listDecal.push_back( pDecal->getHandle() );
     }
 } // namespace sw

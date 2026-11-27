@@ -144,7 +144,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<HitDecalComponent _localID="11640283945177203361" _decalPrefab="guid:3b9e6f0d82c14a57b6d1f2908e4c7a15" _reach="2.5" _sizeMin="0.6" _sizeMax="1.1" _depth="0.4" _minDamage="1" _maxDecals="8" _seed="5" />
+					<HitDecalComponent _localID="11640283945177203361" _decalPrefab="guid:3b9e6f0d82c14a57b6d1f2908e4c7a15" _reach="2.5" _sizeMin="0.6" _sizeMax="1.1" _depth="0.4" _minDamage="1" _seed="5" />
 				</_listComponent>
 			</GameObject>
 		</entity>
