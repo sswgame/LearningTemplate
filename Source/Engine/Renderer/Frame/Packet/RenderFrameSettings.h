@@ -48,6 +48,7 @@ namespace sw
         uint8                   _bShadowCascadeCulling{ SW_FALSE };               ///< 방향광 그림자의 캐스케이드마다 컬링(`-gv_shadowCascadeCulling`)
         uint8                   _bPSOAsync{ SW_TRUE };                            ///< 머티리얼 변형 PSO 를 빌더 스레드가 만든다(`-gv_psoAsync`)
         uint8                   _bMotionBlur{ SW_TRUE };                          ///< 모션 블러(사용자 설정 graphics.motionBlur)
+        uint8                   _bCloudShadows{ SW_TRUE };                        ///< 볼륨 구름의 그림자 맵(`-gv_cloudShadows`) — 끄면 CloudShadow 패스가 빠지고 지면이 구름 그늘을 받지 않는다
         uint8                   _bRHIImmediateSubmit{ SW_FALSE };                 ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-gv_rhiImmediateSubmit`, 디버깅용)
 
         /**

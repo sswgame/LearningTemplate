@@ -48,6 +48,7 @@ namespace sw
             uint8 _bDistortionBatches{ SW_FALSE }; ///< 왜곡 배치가 있다(`GPUScene::hasDistortionBatches`) — 없으면 왜곡 누적 · 적용이 비활성이다
             uint8 _bVolumetricClouds{ SW_FALSE };  ///< 하늘에 볼륨 구름이 있다(품질이 켠 것, `SkyClouds::applyQuality`). 없으면 볼륨 구름 패스가 빠지고 출력 · 기록이 없다
             uint8 _bDecals{ SW_FALSE };            ///< 이번 프레임에 그릴 데칼이 있다(`FrameRenderState::_listFrameDecalDraw`) — 없으면 데칼 패스가 빠지고 DBuffer 출력이 없다
+            uint8 _bSkyAtmosphere{ SW_FALSE };     ///< 하늘이 대기 모드다(`SkyMode::Atmosphere`). 아니면 대기 LUT 패스 넷이 빠지고 출력이 없다
         };
 
         /** @brief `applyViewPassSelection` 이 이번 프레임에 바꾼 것입니다. 렌더 타깃 목록을 다시 싣고 메모리를 다시 보고할지 정할 때 씁니다. */
@@ -73,6 +74,11 @@ namespace sw
          * @details 값이 없거나 범위 밖이면 멈춘다(폴백 없음). @p width · @p height(출력 공간)에 곱해 렌더 공간 크기가 된다(`TransientAttachmentPool::computeRenderExtent`).
          */
         [[nodiscard]] float32 getTemporalUpscaleRenderScale() const;
+        /**
+         * @brief 볼륨 구름 첨부(역할 SkyClouds)의 해상도 나눗수를 정합니다(`SkyClouds::_resolutionDivisor` — 품질 값). 볼륨 구름이 있는 프레임에만 부른다.
+         * @details 바뀌면 다음 `updateViewTransients` 가 뷰 풀을 다시 만든다(그림자 맵 크기가 바뀐 때와 같다). 낮은 해상도는 구름 기록 · 스카이 패스의 쌍선형이 되살린다.
+         */
+        void setSkyCloudResolutionDivisor( uint32 divisor ) { _skyCloudResolutionDivisor = divisor; }
         /** @brief 뷰 하나의 트랜지언트 · 히스토리 · 가림 타일 · 후처리 기록을 놓습니다. 디바이스가 없으면 핸들만 잊습니다. */
         void releaseViewTransients( FrameViewTarget& view );
         /**
@@ -123,9 +129,10 @@ namespace sw
         const RenderFrameSettings& _frameSettings; ///< 렌더러의 프레임 설정 사본(`FrameRenderState::_settings`) — 후처리 품질 · 모션 블러 · 그림자 맵 크기
         FrameAutoExposure&         _autoExposure;
         FrameUpscale&              _upscale;
-        TransientTextureLeases     _transientLeases;              ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
-        vector<uint8>              _listScratchNeededAttachment;  ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
-        vector<hashed_string>      _listScratchWrittenAttachment; ///< 이번 프레임에 도는 패스가 쓰는 첨부 이름(겹치지 않는다, 뷰마다 다시 쓴다)
-        vector<hashed_string>      _listScratchAgedAttachment;    ///< 쉰 프레임 수를 이번에 나아가게 한 첨부 이름(`ageAttachments`)
+        TransientTextureLeases     _transientLeases;                ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
+        vector<uint8>              _listScratchNeededAttachment;    ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
+        vector<hashed_string>      _listScratchWrittenAttachment;   ///< 이번 프레임에 도는 패스가 쓰는 첨부 이름(겹치지 않는다, 뷰마다 다시 쓴다)
+        vector<hashed_string>      _listScratchAgedAttachment;      ///< 쉰 프레임 수를 이번에 나아가게 한 첨부 이름(`ageAttachments`)
+        uint32                     _skyCloudResolutionDivisor{ 0 }; ///< 볼륨 구름 첨부의 나눗수(`setSkyCloudResolutionDivisor`). 볼륨 구름이 있는 프레임의 하늘 적용이 정한 뒤에만 첨부를 만든다
     };
 } // namespace sw

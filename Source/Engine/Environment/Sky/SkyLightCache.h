@@ -70,6 +70,8 @@ namespace sw
          * @details 반사 프로브 데이터(`ReflectionProbeComponent`)도 경로가 정해질 때 동기로 읽는다 — 같은 크기의 일이다.
          */
         const OctahedralRadianceMap* findHdriRadiance( const SkyGradient& sky );
+        /** @brief 지난 캡처(`_source`)와 견주어 @p sky 의 하늘빛이 바뀌었으면 true 입니다 — 해 방향은 `SkyLightConfig::_captureSunAngleDegrees` 보다 벌어졌을 때만 바뀜으로 센다. */
+        [[nodiscard]] bool hasRadianceChanged( const SkyGradient& sky, const SkyLightConfig& config ) const;
 
     private:
         SkyLightData          _data;                    ///< 지금 쓰는 스카이 라이트(`_bCaptured` 일 때만 뜻이 있다)

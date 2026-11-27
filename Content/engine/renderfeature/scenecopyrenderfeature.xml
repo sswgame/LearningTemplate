@@ -6,7 +6,17 @@
 		<RenderPassAttachment _name="SceneDepthCopy" _format="R32_FLOAT" _clearColor="1,0,0,0" _loadOp="DontCare" />
 		<!-- 화면 왜곡 오프셋(화면 UV, R16G16 실수) — 왜곡 누적 패스가 지운 뒤 가산으로 쌓고 적용 패스가 장면 색 사본을 그만큼 비껴 읽는다. 왜곡 배치가 없으면 둘 다 돌지 않는다. -->
 		<RenderPassAttachment _name="SceneDistortion" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
-		<!-- 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a) — 1/4 해상도에 걷고 뷰의 기록과 섞는다(volumetric_clouds.hlsl). 볼륨 구름이 없는 뷰는 만들지 않는다. 나눗수는 셰이더가 상수로 받는다. -->
-		<RenderPassAttachment _name="SkyCloudColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _resolutionDivisor="4" _bHistory="true" />
+		<!-- 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a) — 낮춘 해상도에 걷고 뷰의 기록과 섞는다(volumetric_clouds.hlsl). 볼륨 구름이 없는 뷰는 만들지 않는다.
+		     나눗수는 여기가 아니라 품질 값 EngineConfig _render._skyClouds._resolutionDivisor(1 · 2 · 4)가 정한다(FrameViewResources). 셰이더는 첨부 크기에서 나눗수를 받는다. -->
+		<RenderPassAttachment _name="SkyCloudColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _bHistory="true" />
+		<!-- 대기 LUT 넷(sky.hlsl 의 LUT 패스 — Hillaire 2020, 언리얼 SkyAtmosphere 와 같은 크기). 패스가 텍셀을 모두 쓰므로 지우지 않는다. 대기 모드가 아닌 뷰는 만들지 않는다.
+		     전달률 · 다중 산란 크기는 C++ SkyAtmosphereTables 의 상수와 같아야 한다(CPU 거울이 같은 텍셀을 굽는다 — 테스트가 대조한다). 공중 원근은 3D 텍스처 대신 깊이 조각 32 개를
+		     가로로 이은 2D 다(32x32 칸 × 32 조각): 2D 배열은 조각마다 렌더 타깃 뷰 · 그리기가 따로라 GL · WebGPU 에서 한 번에 못 쓰고, 이어 붙인 2D 는 다섯 백엔드 · 웹이 같은 풀스크린 한 번이다. -->
+		<RenderPassAttachment _name="SkyTransmittanceLUT" _format="R16G16B16A16_FLOAT" _clearColor="1,1,1,1" _loadOp="DontCare" _width="256" _height="64" />
+		<RenderPassAttachment _name="SkyMultiScatteringLUT" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _width="32" _height="32" />
+		<RenderPassAttachment _name="SkyViewLUT" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _width="192" _height="108" />
+		<RenderPassAttachment _name="SkyAerialPerspectiveLUT" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="DontCare" _width="1024" _height="32" />
+		<!-- 구름 그림자 맵(volumetric_clouds.hlsl 의 굽기) — r 이 해 쪽 전달률이다(g 는 비운다 — R16G16 실수는 네 백엔드 · 웹이 모두 렌더 타깃으로 받는 형식이다). 눈을 가운데 둔 16 km 정사각형(텍셀 약 62 m). -->
+		<RenderPassAttachment _name="CloudShadowMap" _format="R16G16_FLOAT" _clearColor="1,1,0,0" _loadOp="DontCare" _width="256" _height="256" />
 	</_listAttachment>
 </RenderFeatureDesc>

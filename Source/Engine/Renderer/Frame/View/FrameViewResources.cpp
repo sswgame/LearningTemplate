@@ -200,6 +200,13 @@ namespace sw
                         return viewModeInfo._bWireframe == false || viewModeInfo._bOverlay;
                     case RenderPassKind::VolumetricClouds:
                         return bShowsScene && sceneState._bVolumetricClouds == SW_TRUE; // 하늘 패스와 같은 판정 — 값 보기는 하늘을 그리지 않는다
+                    case RenderPassKind::SkyTransmittanceLUT:
+                    case RenderPassKind::SkyMultiScatteringLUT:
+                    case RenderPassKind::SkyViewLUT:
+                    case RenderPassKind::SkyAerialPerspective:
+                        return bShowsScene && sceneState._bSkyAtmosphere == SW_TRUE; // 대기 모드가 아니면 읽는 쪽(하늘 · 안개)이 LUT 를 보지 않는다
+                    case RenderPassKind::CloudShadow:
+                        return bShowsScene && sceneState._bVolumetricClouds == SW_TRUE && frameSettings._bCloudShadows != SW_FALSE;
                     case RenderPassKind::Decal:
                         return bShowsScene && sceneState._bDecals == SW_TRUE; // 값 보기는 데칼을 덮지 않는다 — 출력이 없어 베이스 패스가 DBuffer 를 걸지 않는다
                     default:
@@ -232,15 +239,17 @@ namespace sw
         const uint32  renderWidth    = TransientAttachmentPool::computeRenderExtent( width, renderScale );
         const uint32  renderHeight   = TransientAttachmentPool::computeRenderExtent( height, renderScale );
         const bool    bPoolUnchanged = renderWidth == pool.getWidth() && renderHeight == pool.getHeight() && width == pool.getOutputWidth() && height == pool.getOutputHeight() &&
-                                    view._shadowMapResolution == shadowResolution && view._transientAliasGeneration == aliasGeneration;
+                                    view._shadowMapResolution == shadowResolution && view._transientAliasGeneration == aliasGeneration &&
+                                    view._skyCloudResolutionDivisor == _skyCloudResolutionDivisor;
         if ( bPoolUnchanged )
             return false;
 
         releaseViewTransients( view );
         pool.setLeases( bMainView ? nullptr : &_transientLeases );
         pool.setSize( renderWidth, renderHeight, width, height );
-        view._shadowMapResolution      = shadowResolution;
-        view._transientAliasGeneration = aliasGeneration;
+        view._shadowMapResolution       = shadowResolution;
+        view._transientAliasGeneration  = aliasGeneration;
+        view._skyCloudResolutionDivisor = _skyCloudResolutionDivisor;
         // 첨부는 여기서 만들지 않는다 — 크기만 정하고, 도는 패스가 쓰는 첨부를 고르기가 처음 쓰일 때 만든다(`applyViewPassSelection` → `makeAttachments`, 언리얼 RDG 트랜지언트 할당기와 같다).
         _autoExposure.ensureAutoExposureHistory( view );
         // 새 풀의 장면 깊이에는 아직 아무것도 없다 — 이 뷰를 한 번 그릴 때까지 깊이 충돌은 보지 않는다. 시간 누적 기록(TAA · 지난 뷰-투영 · 노출)도 새것이라 첫 프레임은 버린다.
@@ -483,15 +492,19 @@ namespace sw
                 const RenderPassInputRole role   = resolveRenderPassInputRole( attachment._name, bDepth, attachment._role );
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
                 const bool bShadowAtlas = role == RenderPassInputRole::ShadowMap || role == RenderPassInputRole::LocalShadowMap;
-                const bool bCompute     = isUnorderedAccessAttachment( _pipeline.getGraphPass(), attachment._name, _pDevice->supportsNativeBindlessSampling() );
-                const bool bLeased      = name != attachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
-                bool       bMade        = false;
+                // 볼륨 구름 첨부의 나눗수는 품질 값이다(SkyCloudConfig::_resolutionDivisor — 풀을 만들 때 고정). 하늘 적용이 정하기 전에는 이 첨부를 쓰는 패스가 돌지 않는다.
+                const bool   bSkyClouds = role == RenderPassInputRole::SkyClouds;
+                const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
+                SW_ASSERT( divisor > 0 );
+                const bool bCompute = isUnorderedAccessAttachment( _pipeline.getGraphPass(), attachment._name, _pDevice->supportsNativeBindlessSampling() );
+                const bool bLeased  = name != attachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
+                bool       bMade    = false;
                 if ( bShadowAtlas )
                     bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), view._shadowMapResolution, view._shadowMapResolution, false, true );
                 else if ( attachment.isFixedSize() ) // XML 이 정한 픽셀 크기(로드가 둘 다 적었는지 봤다) — 렌더 배율이 바꾸지 않는다
                     bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._width, attachment._height, bCompute, bLeased );
                 else
-                    bMade = pool.allocate( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, attachment._resolutionDivisor, bCompute, bLeased );
+                    bMade = pool.allocate( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor, bCompute, bLeased );
                 bAllocated = bMade || bAllocated;
             }
         }

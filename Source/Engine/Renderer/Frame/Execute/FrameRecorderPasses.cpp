@@ -371,6 +371,11 @@ namespace sw
                 case RenderPassKind::MotionBlurNeighborMax:
                 case RenderPassKind::SceneDepthCopy:
                 case RenderPassKind::VolumetricClouds:
+                case RenderPassKind::SkyTransmittanceLUT:
+                case RenderPassKind::SkyMultiScatteringLUT:
+                case RenderPassKind::SkyViewLUT:
+                case RenderPassKind::SkyAerialPerspective:
+                case RenderPassKind::CloudShadow:
                 case RenderPassKind::ForwardOpaqueNoDepthWrite:
                 case RenderPassKind::GPUCull:
                 case RenderPassKind::InstanceAnimation:
@@ -859,11 +864,12 @@ namespace sw
         if ( pContactInput != nullptr )
             registerPassTexture( context, attachmentNames()._contactShadow, pContactInput->_attachment );
         // DBuffer 셋도 같다. 데칼 패스가 이 뷰에서 돌았을 때만 건다(데칼이 없으면 출력이 없고 셰이더는 "덮지 않음").
-        for ( const RenderPassInputRole dbufferRole : { RenderPassInputRole::DBufferA, RenderPassInputRole::DBufferB, RenderPassInputRole::DBufferC } )
+        // 구름 그림자 맵도 같다(볼륨 구름 · gv_cloudShadows 가 없으면 출력이 없고 셰이더는 1).
+        for ( const RenderPassInputRole optionalRole : { RenderPassInputRole::DBufferA, RenderPassInputRole::DBufferB, RenderPassInputRole::DBufferC, RenderPassInputRole::CloudShadow } )
         {
-            const RenderGraphPassDesc::ResolvedAttachment* pDBufferInput = Internal::findInputByRole( input._passDesc, dbufferRole );
-            if ( pDBufferInput != nullptr )
-                registerPassTexture( context, inputRoleName( dbufferRole ), pDBufferInput->_attachment );
+            const RenderGraphPassDesc::ResolvedAttachment* pOptionalInput = Internal::findInputByRole( input._passDesc, optionalRole );
+            if ( pOptionalInput != nullptr )
+                registerPassTexture( context, inputRoleName( optionalRole ), pOptionalInput->_attachment );
         }
         // 선언한 컬러 출력을 모두 연다 — 화면 속도를 선언했으면 [색, 속도] 두 타깃이다(검증 3-3, 셰이더 SV_TARGET0 · 1).
         const vector<RenderGraphPassDesc::ResolvedAttachment>& declaredColor = input._declaredColor;
@@ -1043,9 +1049,13 @@ namespace sw
         if ( pHdri != nullptr && pHdri->isRHIValid() )
             context._resourceRegistry.registerTexture( attachmentNames()._sourceColor, pHdri->getHandle(), pHdri->getSRV() );
         // 볼륨 구름은 그 패스가 이 뷰에서 돌았을 때만 건다(없으면 셰이더는 구름을 얹지 않는다). 나머지 선언 입력(장면 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
-        const RenderGraphPassDesc::ResolvedAttachment* pCloudInput = FrameRecorderInternal::findInputByRole( input._passDesc, RenderPassInputRole::SkyClouds );
-        if ( pCloudInput != nullptr )
-            registerPassTexture( context, attachmentNames()._skyClouds, pCloudInput->_attachment );
+        // 대기 LUT(하늘 보기 · 전달률)도 그 패스가 돈 뷰에서만 걸린다 — 대기 모드인데 LUT 가 없으면 셰이더는 하늘을 검게 칠한다(폴백 식이 없다).
+        for ( const RenderPassInputRole optionalRole : { RenderPassInputRole::SkyClouds, RenderPassInputRole::SkyTransmittance, RenderPassInputRole::SkyView } )
+        {
+            const RenderGraphPassDesc::ResolvedAttachment* pOptionalInput = FrameRecorderInternal::findInputByRole( input._passDesc, optionalRole );
+            if ( pOptionalInput != nullptr )
+                registerPassTexture( context, inputRoleName( optionalRole ), pOptionalInput->_attachment );
+        }
         if ( beginColorPass( context, colorTarget, input._passDepth, _state._clearColor, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
             return;
         drawFullscreen( context, skyPSO );
@@ -1122,10 +1132,13 @@ namespace sw
         // 안개다. 장면 깊이로 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(fog.hlsl).
         // 씬에 안개가 없거나 표면 값 보기(Normals, Depth, Overdraw)와 와이어프레임에서는 그리지 않는다 — 값 위를 덮는다. 후처리를 끈 뷰(CCTV)도 안개는 그린다(장면의 일이다).
         // 출력이 곧 입력의 위(블렌드)라 "그리지 않음" 은 아무것도 하지 않는 것이다 — 일반 풀스크린 패스의 복사 · 지우기 길을 타면 장면이 지워진다.
-        const RenderViewModeInfo&    viewModeInfo = getViewModeInfo( _pActiveView->_settings._viewMode );
-        const RHIPipelineStateHandle pso          = _psoManager.getPassPSO( input._passDesc );
-        const bool                   bShowsScene  = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
-        const bool                   bDraws       = _fog.hasFrameFog() && pso != 0 && bShowsScene;
+        // 공중 원근(대기 LUT)만 있는 뷰도 그린다 — 안개 상수가 0 이면 안개 몫은 0 이고 공중 원근만 덮는다(fog.hlsl).
+        const RenderViewModeInfo&                      viewModeInfo = getViewModeInfo( _pActiveView->_settings._viewMode );
+        const RHIPipelineStateHandle                   pso          = _psoManager.getPassPSO( input._passDesc );
+        const bool                                     bShowsScene  = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
+        const RenderGraphPassDesc::ResolvedAttachment* pAerialInput = FrameRecorderInternal::findInputByRole( input._passDesc, RenderPassInputRole::SkyAerialPerspective );
+        const bool                                     bAerial      = pAerialInput != nullptr && findTransient( pAerialInput->_attachment ) != 0;
+        const bool                                     bDraws       = ( _fog.hasFrameFog() || bAerial ) && pso != 0 && bShowsScene;
         if ( bDraws == false )
             return;
 

@@ -16,7 +16,10 @@
  * 진단 보기(g_FogDebugParams.x, C++ FrameFog::makeDebugParams — 볼륨이 켜진 주 시점에서만 0 이 아니다): 1 비교는 화면 uv.x 가 경계(z) 오른쪽인 픽셀을 평범한 안개로 그려
  * 같은 프레임 · 같은 설정의 두 결과를 나란히 보인다. 2 · 3 은 froxel 단면 — y 번째 거리 조각까지 누적한 산란(rgb, x/(1+x) 로 눌러 보인다) 또는 투과율을 화면 칸 그대로 불투명하게 낸다.
  *
- * 바인딩 계약: 패스 상수 g_FogColorDensity · g_FogHeightParams · g_FogInscatter · g_FogVolumeParams · g_FogDebugParams, 장면 깊이(역할 SceneDepth), 볼륨 버퍼 t11(SW_SLOT_PASS_SRV, 볼륨이 켜진 때만 걸린다).
+ * 공중 원근(하늘이 대기 모드인 뷰 — 대기 LUT 의 SkyAerialPerspective): 안개 뒤에 겹친다(applyAerialPerspective). 안개가 없는 뷰도 이 패스가 공중 원근만 그린다(C++ FrameRecorder::executeFogPass).
+ *
+ * 바인딩 계약: 패스 상수 g_FogColorDensity · g_FogHeightParams · g_FogInscatter · g_FogVolumeParams · g_FogDebugParams, 장면 깊이(역할 SceneDepth), 공중 원근 LUT(역할 SkyAerialPerspective, 선택),
+ * 볼륨 버퍼 t11(SW_SLOT_PASS_SRV, 볼륨이 켜진 때만 걸린다).
  */
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
@@ -55,6 +58,19 @@ float4 sampleFogVolume( float2 uv, float distance, float farDistance )
     const float ratio    = boundary - (float)lower;
     const int   upper    = min( lower + 1, (int)SW_FOG_VOLUME_DIM_Z );
     return lerp( sampleFogVolumeColumn( uv, lower - 1 ), sampleFogVolumeColumn( uv, upper - 1 ), ratio );
+}
+
+/**
+ * @brief 안개 결과 @p fog(프리멀티플라이 — 산란 rgb, 불투명도 a) 뒤에 공중 원근(대기 LUT, sky.hlsl)을 겹친다. 대기 모드가 아닌 뷰는 LUT 가 없어 @p fog 그대로다.
+ * @details 장면 → 공중 원근 → 안개 차례로 덮는다: 결과 = 안개 + (1 − 안개 a) × (공중 원근 산란 + 장면 × 공중 원근 전달률). 블렌드가 스칼라 알파 하나라 전달률은 rgb 평균이다(Hillaire 2020 의 공중 원근 LUT 와 같다).
+ *          산란은 해 복사휘도 1 당이라 하늘과 같은 해 복사휘도(키 라이트 색 × 해 배율 × 세기)를 곱한다.
+ */
+float4 applyAerialPerspective( float4 fog, float2 uv, float distanceMeters )
+{
+    const float4 aerial      = PassTexture::sampleSkyAerialPerspective( uv, distanceMeters * kWorldMetersToKm );
+    const float3 sunRadiance = g_KeyLightColor.rgb * ( g_SkyAtmosphereMie.w * g_SkyGround.w );
+    const float  remaining   = 1.0f - fog.a;
+    return float4( fog.rgb + remaining * aerial.rgb * sunRadiance, 1.0f - remaining * aerial.a );
 }
 
 /** @brief 진단 보기 번호입니다(`FogDebugView` 순서). */
@@ -112,8 +128,11 @@ float4 PSMain( PSInput input ) : SV_TARGET
     const float  opacity        = 1.0f - transmittance;
     const float  clampedOpacity = min( g_FogHeightParams.w, opacity );
     const float  inscatterScale = opacity > 1.0e-6f ? clampedOpacity / opacity : 1.0f;
+    // 안개가 없는 뷰(공중 원근만 그린다)는 안개 상수가 0 이다 — 안개 몫은 0 이다.
+    const bool   bHeightFog = g_FogHeightParams.w > 0.0f;
+    const float4 fog        = bHeightFog ? float4( inscatter * inscatterScale, clampedOpacity ) : float4( 0.0f, 0.0f, 0.0f, 0.0f );
 
-    // 하늘(깊이 1)은 건드리지 않는다 — 블렌드가 (0, 0, 0, 0) 이면 장면 색 그대로다.
+    // 하늘(깊이 1)은 건드리지 않는다 — 블렌드가 (0, 0, 0, 0) 이면 장면 색 그대로다(하늘 보기 LUT 가 자기 공중 원근을 이미 담았다).
     const bool bSky = deviceDepth >= 1.0f;
-    return bSky ? float4( 0.0f, 0.0f, 0.0f, 0.0f ) : float4( inscatter * inscatterScale, clampedOpacity );
+    return bSky ? float4( 0.0f, 0.0f, 0.0f, 0.0f ) : applyAerialPerspective( fog, input._uv, distanceToSurface );
 }

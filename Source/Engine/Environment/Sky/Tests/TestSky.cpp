@@ -40,6 +40,7 @@ namespace
             sky._intensity   = 1.0f;
             sky._groundColor = float3{ groundAlbedo, groundAlbedo, groundAlbedo };
             sky.setSun( toSun * -1.0f, float3{ 1.0f, 1.0f, 1.0f } ); // setSun 은 빛이 나아가는 방향을 받는다
+            sky.prepareAtmosphereTables();
             return sky;
         }
     };
@@ -153,7 +154,8 @@ SW_TEST_CASE( SkyTest, NightAndMissingSunAreDark )
     SkyGradient clear                = noon;
     clear._atmosphere._rayleighScale = 0.0f;
     clear._atmosphere._mieScale      = 0.0f;
-    const float3 empty               = clear.evaluateRadiance( float3{ 0.0f, 1.0f, 0.0f } );
+    clear.prepareAtmosphereTables();
+    const float3 empty = clear.evaluateRadiance( float3{ 0.0f, 1.0f, 0.0f } );
     SW_EXPECT_NEAR( 0.0f, empty._x + empty._y + empty._z, 1.0e-7f );
 }
 
@@ -206,12 +208,14 @@ SW_TEST_CASE( SkyTest, CloudQualityTurnsVolumetricIntoLayer )
     config._viewStepCount      = 32;
     config._scatterOctaveCount = 4;
     config._historyWeight      = 0.9f;
+    config._resolutionDivisor  = 2;
 
     SkyClouds clouds;
     clouds._mode = SkyCloudMode::Volumetric;
     clouds.applyQuality( config );
     SW_EXPECT_TRUE( clouds._mode == SkyCloudMode::Volumetric );
     SW_EXPECT_EQUAL( 32u, clouds._viewStepCount );
+    SW_EXPECT_EQUAL( 2u, clouds._resolutionDivisor );
     SW_EXPECT_EQUAL( 4u, clouds._scatterOctaveCount );
     SW_EXPECT_NEAR( 0.9f, clouds._historyWeight, 1.0e-6f );
 
@@ -244,6 +248,7 @@ SW_TEST_CASE( SkyTest, CloudLightingComesFromSkyAndGround )
     sky._mode                     = SkyMode::Atmosphere;
     sky._atmosphere._sunIntensity = 20.0f;
     sky.setSun( float3{ 0.0f, -1.0f, 0.0f }, float3{ 1.0f, 1.0f, 1.0f } );
+    sky.prepareAtmosphereTables();
     light = sky.computeCloudLighting();
     SW_EXPECT_TRUE( light._sky._z > light._sky._x ); // 파란 하늘
     SW_EXPECT_TRUE( light._ground._x > 0.0f );
@@ -255,13 +260,74 @@ SW_TEST_CASE( SkyTest, CloudLightingComesFromSkyAndGround )
 SW_TEST_CASE( SkyTest, SunTransmittanceReddensTowardTheHorizon )
 {
     const SkyAtmosphere atmosphere;
-    const float3        noon = atmosphere.computeSunTransmittance( float3{ 0.0f, 1.0f, 0.0f } );
+    const float3        noon = atmosphere.computeSunTransmittance( float3{ 0.0f, 1.0f, 0.0f }, 0.0f );
     SW_EXPECT_TRUE( noon._x > noon._z && noon._z > 0.0f && noon._x < 1.0f );
     const float3 low{ 1.0f, 0.1f, 0.0f };
-    const float3 dusk = atmosphere.computeSunTransmittance( low * ( 1.0f / low.getLength() ) );
+    const float3 dusk = atmosphere.computeSunTransmittance( low * ( 1.0f / low.getLength() ), 0.0f );
     SW_EXPECT_TRUE( dusk._z / dusk._x < noon._z / noon._x );
-    const float3 below = atmosphere.computeSunTransmittance( float3{ 0.0f, -1.0f, 0.0f } );
+    const float3 below = atmosphere.computeSunTransmittance( float3{ 0.0f, -1.0f, 0.0f }, 0.0f );
     SW_EXPECT_NEAR( 0.0f, below._x + below._y + below._z, 1.0e-7f );
+    // 구름 층 높이에서는 지나는 대기가 짧아 덜 붉다.
+    const float3 duskHigh = atmosphere.computeSunTransmittance( low * ( 1.0f / low.getLength() ), 3.0f );
+    SW_EXPECT_TRUE( duskHigh._z > dusk._z );
+}
+
+/** @brief [SkyTest] CPU 전달률 LUT 의 읽기는 같은 자리의 바로 적분과 맞는다 — LUT 매개화(Bruneton)와 그 역이 짝이다. 행성에 닿는 방향은 0 이다 */
+SW_TEST_CASE( SkyTest, TransmittanceTableMatchesDirectIntegral )
+{
+    const SkyAtmosphere                         atmosphere;
+    const shared_ptr<const SkyAtmosphereTables> pTables = atmosphere.makeTables( float3{ 0.3f, 0.3f, 0.3f } );
+    SW_REQUIRE_NOT_NULL( pTables.get() );
+    const float32 arrCosZenith[] = { 1.0f, 0.5f, 0.1f, 0.02f };
+    for ( const float32 cosZenith : arrCosZenith )
+    {
+        const float3 up{ MathUtil::sqrt( 1.0f - cosZenith * cosZenith ), cosZenith, 0.0f };
+        const float3 direct = atmosphere.computeSunTransmittance( up, 2.0f );
+        const float3 table  = pTables->sampleTransmittance( atmosphere._planetRadiusKm + 2.0f, cosZenith );
+        SW_EXPECT_NEAR( direct._x, table._x, 1.0e-2f ); // 남는 차이는 LUT 쌍선형 보간뿐이다
+        SW_EXPECT_NEAR( direct._z, table._z, 1.0e-2f );
+    }
+    const float3 blocked = pTables->sampleTransmittance( atmosphere._planetRadiusKm + 1.0f, -0.5f );
+    SW_EXPECT_NEAR( 0.0f, blocked._x + blocked._y + blocked._z, 1.0e-7f );
+    SW_EXPECT_TRUE( pTables->matches( atmosphere, float3{ 0.3f, 0.3f, 0.3f } ) );
+    SW_EXPECT_FALSE( pTables->matches( atmosphere, float3{ 0.5f, 0.3f, 0.3f } ) );
+}
+
+/** @brief [SkyTest] 다중 산란은 해 질 녘 하늘을 단일 산란보다 밝힌다(Hillaire 2020 이 다중 산란을 넣은 까닭) — Ψ 를 0 으로 둔 LUT 와 견준다 */
+SW_TEST_CASE( SkyTest, MultiScatteringBrightensTheSunsetSky )
+{
+    const float3      low{ 1.0f, 0.05f, 0.0f };
+    const float3      toSun = low * ( 1.0f / low.getLength() );
+    const SkyGradient sky   = AtmosphereTestUtil::makeAtmosphere( toSun, 0.3f );
+    SW_REQUIRE_NOT_NULL( sky._pAtmosphereTables.get() );
+    SkyAtmosphereTables singleOnly = *sky._pAtmosphereTables;
+    for ( float3& texel : singleOnly._listMultiScattering )
+        texel = float3{};
+    const float3 arrDirection[] = {
+        float3{ 0.0f, 1.0f, 0.0f},
+        float3{-0.9f, 0.3f, 0.3f}
+        * ( 1.0f / float3{-0.9f, 0.3f, 0.3f}
+                                                   .getLength() )
+    };
+    for ( const float3& direction : arrDirection )
+    {
+        const float3 multiple = sky._atmosphere.evaluateScattering( direction, toSun, sky._groundColor, *sky._pAtmosphereTables );
+        const float3 single   = sky._atmosphere.evaluateScattering( direction, toSun, sky._groundColor, singleOnly );
+        SW_EXPECT_TRUE( multiple._x + multiple._y + multiple._z > ( single._x + single._y + single._z ) * 1.05f );
+    }
+}
+
+/** @brief [SkyTest] 대기 값을 바꾼 뒤 LUT 를 다시 준비하면 새 LUT 이고, 같은 값이면 지난 LUT 를 그대로 쓴다 */
+SW_TEST_CASE( SkyTest, PrepareAtmosphereTablesRebuildsOnlyOnChange )
+{
+    SkyGradient                                 sky    = AtmosphereTestUtil::makeAtmosphere( float3{ 0.0f, 1.0f, 0.0f }, 0.3f );
+    const shared_ptr<const SkyAtmosphereTables> pFirst = sky._pAtmosphereTables;
+    sky.prepareAtmosphereTables();
+    SW_EXPECT_TRUE( sky._pAtmosphereTables == pFirst );
+    sky._atmosphere._mieScale = 2.0f;
+    sky.prepareAtmosphereTables();
+    SW_EXPECT_TRUE( sky._pAtmosphereTables != pFirst );
+    SW_EXPECT_TRUE( sky._pAtmosphereTables->matches( sky._atmosphere, sky._groundColor ) );
 }
 
 /** @brief [SkyTest] HDRI 모드의 CPU 식은 SH9 계수를 세기 · 회전과 함께 평가하고, 음수 링잉은 0 으로 자른다 */

@@ -191,6 +191,28 @@ SW_TEST_CASE( SkyLightTest, ChangingSkyIsRecapturedOncePerInterval )
     SW_EXPECT_TRUE( pAfter->_reflection.sampleLevel( 0, float3{ 0.0f, 1.0f, 0.0f } )._x > 2.5f );
 }
 
+/** @brief [SkyLightTest] 해만 문턱 각보다 덜 움직인 하늘은 간격이 차도 다시 거르지 않고, 문턱을 넘으면 거른다 — 대기 하늘의 캡처 비용을 해의 작은 움직임에 쓰지 않는다 */
+SW_TEST_CASE( SkyLightTest, SmallSunMovesStayUnderTheRecaptureAngle )
+{
+    SkyLightConfig config          = Util::makeConfig();
+    config._captureSunAngleDegrees = 2.0f;
+    SkyLightCache cache;
+    SkyGradient   sky = Util::makeSky( 1.0f, 1 );
+    sky.setSun( float3{ 0.0f, -1.0f, 0.0f }, float3{ 1.0f, 1.0f, 1.0f } );
+    SW_REQUIRE_NOT_NULL( cache.update( &sky, config ) );
+    // 1° 기울인 해 — 간격을 두 번 채워도 그대로다.
+    const float32 small = MathUtil::toRadian( 1.0f );
+    sky.setSun( float3{ MathUtil::sin( small ), -MathUtil::cos( small ), 0.0f }, float3{ 1.0f, 1.0f, 1.0f } );
+    for ( uint32 frame = 0; frame < Util::kIntervalFrames * 2u; ++frame )
+        SW_EXPECT_NOT_NULL( cache.update( &sky, config ) );
+    SW_EXPECT_EQUAL( 1u, cache.getRevision() );
+    // 5° — 간격이 찬 프레임에 거른다.
+    const float32 large = MathUtil::toRadian( 5.0f );
+    sky.setSun( float3{ MathUtil::sin( large ), -MathUtil::cos( large ), 0.0f }, float3{ 1.0f, 1.0f, 1.0f } );
+    SW_EXPECT_NOT_NULL( cache.update( &sky, config ) );
+    SW_EXPECT_EQUAL( 2u, cache.getRevision() );
+}
+
 /** @brief [SkyLightTest] 다른 하늘(다른 컴포넌트: 장면 전환 · 레이어 교체)과 거르기 설정의 변화는 간격을 기다리지 않는다. 지난 하늘의 빛을 한 프레임도 쓰지 않는다 */
 SW_TEST_CASE( SkyLightTest, ADifferentSkyOrConfigIsCapturedAtOnce )
 {

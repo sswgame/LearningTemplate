@@ -39,7 +39,7 @@
  *   ├────────┼──────────────────┼─────────────────────────────────────────┼──────────────────────────────────────────┤
  *   │ DX12   │ 네이티브 bindless│ t0 space1 무제한 배열(힙 전체 테이블)   │ 배열 원소 번호                           │
  *   │ Vulkan │ 네이티브 bindless│ set 1 binding 0 무제한 배열             │ 배열 원소 번호                           │
- *   │ DX11   │ 슬롯 에뮬        │ 엔진 t32..t58 · 머티리얼 t16..t31       │ 엔진: PassCB 인덱스와 값 비교로 슬롯 선택│
+ *   │ DX11   │ 슬롯 에뮬        │ 엔진 t32..t62 · 머티리얼 t16..t31       │ 엔진: PassCB 인덱스와 값 비교로 슬롯 선택│
  *   │ OpenGL │ 슬롯 에뮬        │ 텍스처 유닛 16..49(결합)        │ 머티리얼: 서수 0..15 (DX11 과 같다)      │
  *   └────────┴──────────────────┴─────────────────────────────────────────┴──────────────────────────────────────────┘
  *   네이티브인지는 common.hlsli 의 `SW_NATIVE_BINDLESS` 가 정한다(ShaderCompiler 가 DX12 · Vulkan 에만 SW_BINDLESS=1 을 준다).
@@ -184,19 +184,21 @@ struct PassTexture
     static float2 sampleVelocityPoint( float2 uv );   // 화면 속도(이번 UV - 지난 UV) — 불투명 지오메트리 패스의 출력(SceneVelocity)
     static float2 sampleDistortionPoint( float2 uv ); // 화면 왜곡 오프셋(화면 UV) — 왜곡 누적 패스의 출력(SceneDistortion)
     static float4 sampleLight2dCookieAtlas( float2 uv );
-    static float4 sampleSkyClouds( float2 uv );                 // 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a). 패스가 걸지 않았으면 0(구름 없음)
-    static float4 sampleContactShadow( float2 uv );             // 접촉 그림자 마스크(채널 = 빛). 패스가 걸지 않았으면 1
-    static float4 loadDBufferA( float2 pixelPosition );         // DBuffer 데칼 색(rgb 덮인 색, a 남은 비율) — SV_POSITION.xy 의 텍셀. 걸지 않았으면 (0, 0, 0, 1) = 덮지 않음
-    static float4 loadDBufferB( float2 pixelPosition );         // DBuffer 데칼 노멀(rgb 덮인 노멀 × 0.5 + 0.5, a 남은 비율)
-    static float4 loadDBufferC( float2 pixelPosition );         // DBuffer 데칼 거칠기 · 금속도(r · g, a 남은 비율)
-    static float4 sampleAlbedoPrevious( float2 uv );            // 지난 프레임 첨부를 알베도 역할로 건 패스(TAA 히스토리) — 지난 프레임의 사각형 배율로 읽는다
-    static float4 sampleNamed( uint index, float2 uv );         // 풀스크린 패스(`_type="Fullscreen"`)가 이름으로 건 입력 — 셰이더가 PassCB 끝에 적은 g_<입력>Index 를 넘긴다
-    static float4 sampleNamedPrevious( uint index, float2 uv ); // 그 패스 출력의 지난 프레임(g_<출력>HistoryIndex) — 지난 프레임의 사각형 배율로 읽는다. 버린 프레임은 kInvalidIndex 라 (0, 0, 0, 1)
-    static float2 toViewRectUV( float2 uv );                    // 화면 UV(0..1) → 풀 UV(사각형 안, 가장자리는 반 텍셀 안쪽). 그림자 · 쿠키 아틀라스처럼 뷰 크기가 아닌 텍스처에는 쓰지 않는다
-    static float2 toPreviousViewRectUV( float2 uv );            // 같은 변환을 지난 프레임 사각형으로
-    static uint2 getViewRectSize();                             // 텍셀 번호로 읽는 쪽의 크기 — 풀(텍스처)이 아니라 사각형
-    static float4 getPassRectSize();                            // 이 패스가 그리는 해상도 공간의 (사각형 픽셀 xy, 1 / 풀 픽셀 zw) — 픽셀 거리는 이 값으로 잰다
-    static float2 toSourceViewRectUV( float2 uv );              // 원본 역할(반해상도일 수 있다)의 변환 — 반 텍셀을 원본의 실제 텍셀로 잰다
+    static float4 sampleSkyClouds( float2 uv );                              // 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a). 패스가 걸지 않았으면 0(구름 없음)
+    static float4 sampleContactShadow( float2 uv );                          // 접촉 그림자 마스크(채널 = 빛). 패스가 걸지 않았으면 1
+    static float4 sampleSkyAerialPerspective( float2 uv, float distanceKm ); // 공중 원근(산란 rgb — 해 복사휘도 1 당, 평균 전달률 a). 뷰포트 UV · 시선 거리(km). 걸지 않았으면 (0, 0, 0, 1)
+    static float sampleCloudShadow( float3 worldPosition, float3 toSun );    // 구름 그림자(해 쪽 전달률). 맵 밖 · 해가 낮음 · 걸지 않음 · 웹이면 1
+    static float4 loadDBufferA( float2 pixelPosition );                      // DBuffer 데칼 색(rgb 덮인 색, a 남은 비율) — SV_POSITION.xy 의 텍셀. 걸지 않았으면 (0, 0, 0, 1) = 덮지 않음
+    static float4 loadDBufferB( float2 pixelPosition );                      // DBuffer 데칼 노멀(rgb 덮인 노멀 × 0.5 + 0.5, a 남은 비율)
+    static float4 loadDBufferC( float2 pixelPosition );                      // DBuffer 데칼 거칠기 · 금속도(r · g, a 남은 비율)
+    static float4 sampleAlbedoPrevious( float2 uv );                         // 지난 프레임 첨부를 알베도 역할로 건 패스(TAA 히스토리) — 지난 프레임의 사각형 배율로 읽는다
+    static float4 sampleNamed( uint index, float2 uv );                      // 풀스크린 패스(`_type="Fullscreen"`)가 이름으로 건 입력 — 셰이더가 PassCB 끝에 적은 g_<입력>Index 를 넘긴다
+    static float4 sampleNamedPrevious( uint index, float2 uv );              // 그 패스 출력의 지난 프레임(g_<출력>HistoryIndex) — 지난 프레임의 사각형 배율로 읽는다. 버린 프레임은 kInvalidIndex 라 (0, 0, 0, 1)
+    static float2 toViewRectUV( float2 uv );                                 // 화면 UV(0..1) → 풀 UV(사각형 안, 가장자리는 반 텍셀 안쪽). 그림자 · 쿠키 아틀라스처럼 뷰 크기가 아닌 텍스처에는 쓰지 않는다
+    static float2 toPreviousViewRectUV( float2 uv );                         // 같은 변환을 지난 프레임 사각형으로
+    static uint2 getViewRectSize();                                          // 텍셀 번호로 읽는 쪽의 크기 — 풀(텍스처)이 아니라 사각형
+    static float4 getPassRectSize();                                         // 이 패스가 그리는 해상도 공간의 (사각형 픽셀 xy, 1 / 풀 픽셀 zw) — 픽셀 거리는 이 값으로 잰다
+    static float2 toSourceViewRectUV( float2 uv );                           // 원본 역할(반해상도일 수 있다)의 변환 — 반 텍셀을 원본의 실제 텍셀로 잰다
     static float2 scaleToViewRect( float2 uv, float2 scale, float2 texel );
 };
 
@@ -357,9 +359,9 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4   g_RainOcclusionParams;
     // 엔진 텍스처 인덱스 g_<이름>Index — 이름은 C++ 표 shaderslot::emulated::kEngineTextureNames 하나가 정하고 컴파일러가 SW_ENGINE_TEXTURE_INDEX_<칸> 으로 넣는다.
     // 손으로 적지 않는다: 표에 없는 엔진 텍스처 인덱스가 생기면 에뮬 백엔드(DX11 · GL)가 칸을 몰라 자홍을 낸다(뜻은 표의 주석). 걸려 있지 않은 역할은 kInvalidIndex 다.
-    // 아래 27 줄은 SW_ENGINE_TEXTURE_COUNT 와 같은 수다.
-#if !defined( SW_ENGINE_TEXTURE_INDEX_0 ) || !defined( SW_ENGINE_TEXTURE_INDEX_26 ) || defined( SW_ENGINE_TEXTURE_INDEX_27 ) || SW_ENGINE_TEXTURE_COUNT != 27
-    #error "SW_ENGINE_TEXTURE_INDEX_* missing or count changed - ShaderCompiler::appendEngineDefines injects them from shaderslot::emulated::kEngineTextureNames; match the 27 fields below"
+    // 아래 31 줄은 SW_ENGINE_TEXTURE_COUNT 와 같은 수다.
+#if !defined( SW_ENGINE_TEXTURE_INDEX_0 ) || !defined( SW_ENGINE_TEXTURE_INDEX_30 ) || defined( SW_ENGINE_TEXTURE_INDEX_31 ) || SW_ENGINE_TEXTURE_COUNT != 31
+    #error "SW_ENGINE_TEXTURE_INDEX_* missing or count changed - ShaderCompiler::appendEngineDefines injects them from shaderslot::emulated::kEngineTextureNames; match the 31 fields below"
 #endif
     uint  SW_ENGINE_TEXTURE_INDEX_0;
     uint  SW_ENGINE_TEXTURE_INDEX_1;
@@ -388,6 +390,10 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint  SW_ENGINE_TEXTURE_INDEX_24;
     uint  SW_ENGINE_TEXTURE_INDEX_25;
     uint  SW_ENGINE_TEXTURE_INDEX_26;
+    uint  SW_ENGINE_TEXTURE_INDEX_27;
+    uint  SW_ENGINE_TEXTURE_INDEX_28;
+    uint  SW_ENGINE_TEXTURE_INDEX_29;
+    uint  SW_ENGINE_TEXTURE_INDEX_30;
     uint  g_Flags;
     uint  g_SwInstancesIndex;          // 인스턴스 구조버퍼가 걸려 있으면 유효, kInvalidIndex 면 g_World 폴백 (풀스크린·픽스처)
     uint  g_SwInstanceCount;           // 인스턴스 버퍼 원소 수 — 범위 밖 인덱스를 막는다 (DX12 루트 SRV 는 경계 검사가 없다)

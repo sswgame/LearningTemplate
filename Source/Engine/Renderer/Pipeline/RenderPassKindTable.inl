@@ -184,12 +184,12 @@ namespace sw
                     .passDefine( kPassDepthPrepassDefine )
                     .colorTargets( 0 )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes ),
-                // 입력은 그림자 맵 둘(방향광 · 점광 스폿) · 접촉 그림자(깊이 프리패스 뒤의 ContactShadow 패스) · DBuffer 셋(깊이 프리패스 뒤의 Decal 패스)이고 모두 선택이다
-                // — 접촉 그림자 · DBuffer 는 꺼지면 출력이 없다.
+                // 입력은 그림자 맵 둘(방향광 · 점광 스폿) · 접촉 그림자(깊이 프리패스 뒤의 ContactShadow 패스) · DBuffer 셋(깊이 프리패스 뒤의 Decal 패스) · 구름 그림자 맵이고 모두 선택이다
+                // — 접촉 그림자 · DBuffer · 구름 그림자는 꺼지면 출력이 없다.
                 Row( RenderPassKind::ForwardOpaque )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
-                    .contract( makeContract( {}, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::DBufferA, Role::DBufferB, Role::DBufferC } ) )
+                    .contract( makeContract( {}, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::DBufferA, Role::DBufferB, Role::DBufferC, Role::CloudShadow } ) )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kMaterialFixedState | Flag::kMaterialBlend | Flag::kWritesVelocity | Flag::kHasInputContract | kSceneColorPassFlags ),
                 // define 은 이 PSO 를 물려받는 머티리얼 변형까지 MRT 서명으로 컴파일되게 한다. 입력은 DBuffer 셋(Decal 패스 — 데칼이 없는 뷰는 출력이 없다)뿐이고 선택이다.
                 Row( RenderPassKind::GBuffer )
@@ -205,7 +205,7 @@ namespace sw
                 Row( RenderPassKind::Lighting )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderDeferredLighting )
-                    .contract( makeContract( { Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData, Role::SceneDepth }, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::AmbientOcclusion } ) )
+                    .contract( makeContract( { Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData, Role::SceneDepth }, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::AmbientOcclusion, Role::CloudShadow } ) )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract )
                     .engineResources( { RenderPassEngineResource::DeferredTileArgs, RenderPassEngineResource::DeferredTileList } ),
                 // 블렌드를 켜고 깊이 쓰기를 끄는 것까지가 패스의 몫이다. 어떤 퍼뮤테이션으로 그릴지는 머티리얼이 정한다.
@@ -282,11 +282,11 @@ namespace sw
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDrawsSceneMeshes | Flag::kUsesMaterialShader | Flag::kCullFront | Flag::kDrawsDeclaredColor ),
                 // 하늘 — 깊이 1 의 풀스크린 삼각형을 깊이 테스트(LessEqual)로 그려 빈 곳만 칠한다. 깊이는 쓰지 않는다(전용 실행: 하늘이 없거나 표면 값 보기면 건너뛴다).
                 // 하늘 값은 패스 상수(g_Sky*)로 받는다. 입력은 그려 둔 장면 색 · 깊이 뒤에 서게 하는 순서 선언이라 둘 다 선택이다(셰이더는 읽지 않는다).
-                // 볼륨 구름(VolumetricClouds 출력)만 읽는다 — 그 패스가 돌지 않은 뷰는 걸지 않는다.
+                // 볼륨 구름(VolumetricClouds 출력)과 대기 LUT 둘(하늘 보기 · 전달률)만 읽는다 — 그 패스가 돌지 않은 뷰는 걸지 않는다.
                 Row( RenderPassKind::Sky )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderSky )
-                    .contract( makeContract( {}, { Role::SourceColor, Role::SceneDepth, Role::SkyClouds } ) )
+                    .contract( makeContract( {}, { Role::SourceColor, Role::SceneDepth, Role::SkyClouds, Role::SkyTransmittance, Role::SkyView } ) )
                     .flags( Flag::kDepthTest | Flag::kHasInputContract | Flag::kDrawsDeclaredColor ),
                 // 화면 2D — 사각형 구조버퍼(t11)를 인스턴스로 그린다(전용 실행: CanvasRenderer). 깊이 없음 · 프리멀티플라이 블렌드.
                 // 입력 계약은 비어 있다 — 첨부를 읽지 않으므로 선언한 입력은 검증 오류다.
@@ -322,11 +322,11 @@ namespace sw
                     .passDefine( kPassHighlightSenseDefine )
                     .flags( Flag::kDrawsSceneMeshes | Flag::kCullFront | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
                 // 안개 — 장면 깊이로 시선 위 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(색 = 안개색 × 불투명도, 알파 = 불투명도).
-                // 색 첨부를 읽지 않으므로 입력은 장면 깊이뿐이다 — 읽으면서 쓰는 첨부가 없다. 전용 실행(안개가 없거나 후처리를 끈 뷰는 그리지 않는다).
+                // 색 첨부를 읽지 않으므로 입력은 장면 깊이와 공중 원근 LUT 다 — 읽으면서 쓰는 첨부가 없다. 전용 실행(안개도 공중 원근도 없는 뷰 · 표면 값 보기는 그리지 않는다).
                 Row( RenderPassKind::Fog )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderFog )
-                    .contract( makeContract( { Role::SceneDepth }, {} ) )
+                    .contract( makeContract( { Role::SceneDepth }, { Role::SkyAerialPerspective } ) )
                     .blend( RenderPassBlend::Premultiplied )
                     .flags( Flag::kHasInputContract | Flag::kDrawsDeclaredColor ),
                 // 셰이더 · PSO 없이 원본을 선언한 출력으로 복사한다(전용 실행 executeSceneColorCopyPass). 입력은 원본 색 하나, 출력은 같은 형식의 첨부다.
@@ -422,6 +422,41 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
                     .contract( makeContract( { Role::SceneDepth }, {} ) )
                     .historyRole( Role::GBufferAlbedo )
+                    .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
+                // 대기 LUT 넷은 하늘 셰이더의 퍼뮤테이션이고 고정 크기 첨부에 쓰는 일반 풀스크린 패스다. 컴퓨트가 아닌 까닭: 텍셀마다 따로 적분해 그룹 공유가 얻을 것이 없고,
+                // 에뮬 백엔드(DX11 · GL)의 컴퓨트는 샘플 텍스처를 읽지 못해 앞 LUT 를 읽는 셋이 돌 수 없다. 픽셀 패스는 다섯 백엔드 · 웹에서 같은 길이다.
+                // 대기 모드가 아닌 뷰 · 표면 값 보기는 기록하지 않고 출력이 없다(kCullWhenUnconsumed 고르기 — FrameViewResources 의 isPassEnabledInView).
+                Row( RenderPassKind::SkyTransmittanceLUT )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderSky )
+                    .passDefine( kPassSkyTransmittanceLUTDefine )
+                    .contract( makeContract( {}, {} ) )
+                    .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
+                Row( RenderPassKind::SkyMultiScatteringLUT )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderSky )
+                    .passDefine( kPassSkyMultiScatteringLUTDefine )
+                    .contract( makeContract( { Role::SkyTransmittance }, {} ) )
+                    .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
+                // 다중 산란 LUT 는 원본(SourceColor) 역할로 읽는다. LUT 패스끼리만 읽어 엔진 칸을 따로 두지 않는다.
+                Row( RenderPassKind::SkyViewLUT )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderSky )
+                    .passDefine( kPassSkyViewLUTDefine )
+                    .contract( makeContract( { Role::SkyTransmittance, Role::SourceColor }, {} ) )
+                    .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
+                Row( RenderPassKind::SkyAerialPerspective )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderSky )
+                    .passDefine( kPassSkyAerialPerspectiveDefine )
+                    .contract( makeContract( { Role::SkyTransmittance, Role::SourceColor }, {} ) )
+                    .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
+                // 볼륨 구름 셰이더의 퍼뮤테이션이다. 입력 없이 구름 상수(g_SkyCloud*)로 굽는다. 볼륨 구름이 없거나 gv_cloudShadows 가 끈 뷰는 기록하지 않고 출력이 없다(읽는 조명은 1).
+                Row( RenderPassKind::CloudShadow )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
+                    .passDefine( kPassCloudShadowDefine )
+                    .contract( makeContract( {}, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
                 // 셰이더 없이 엔진 PSO(HZB 짓기 · 컬링)로 도는 전용 실행이다(`FramePassRecorder::recordLateOcclusion`). 입력 · 출력 선언은 종류가 한다(`ViewGraphResource`).
                 Row( RenderPassKind::LateOcclusion )

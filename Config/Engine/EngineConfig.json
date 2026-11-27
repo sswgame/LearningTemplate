@@ -86,7 +86,8 @@
             "_levelCount": 6,
             "_filterSampleCount": 32,
             "_filterMipCount": 6,
-            "_captureIntervalFrames": 30
+            "_captureIntervalFrames": 30,
+            "_captureSunAngleDegrees": 0.5
         },
         "_rainOcclusionResolution": 512,
         "_renderPipeline": "engine/pipeline/forwardpipeline.xml",
@@ -94,7 +95,8 @@
             "_bVolumetric": true,
             "_viewStepCount": 48,
             "_scatterOctaveCount": 6,
-            "_historyWeight": 0.93
+            "_historyWeight": 0.93,
+            "_resolutionDivisor": 4
         },
         "_probeVisibility": {
             "_normalBias": 0.1,

@@ -69,6 +69,7 @@
 				<item>DBufferA</item>
 				<item>DBufferB</item>
 				<item>DBufferC</item>
+				<item>CloudShadowMap</item>
 			</_listInput>
 		</RenderGraphPassDesc>
 	</_listPass>

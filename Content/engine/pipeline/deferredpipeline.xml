@@ -77,6 +77,83 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
+		<!-- 대기 LUT(sky.hlsl 의 LUT 퍼뮤테이션 — Hillaire 2020, 언리얼 SkyAtmosphere 자리) — 전달률 → 다중 산란 → 하늘 보기 · 공중 원근 차례다. 하늘 패스 · 안개 패스가 읽는다.
+		     하늘이 대기 모드가 아닌 뷰 · 표면 값 보기는 돌지 않고 출력도 없다. 다중 산란 LUT 는 LUT 패스끼리만 읽어 원본 역할로 걸린다. -->
+		<RenderGraphPassDesc _name="SkyTransmittanceLUT"
+		                     _type="SkyTransmittanceLUT"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput />
+			<_listOutput>
+				<item>SkyTransmittanceLUT</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="SkyMultiScatteringLUT"
+		                     _type="SkyMultiScatteringLUT"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>SkyTransmittanceLUT</item>
+			</_listInput>
+			<_listOutput>
+				<item>SkyMultiScatteringLUT</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="SkyViewLUT"
+		                     _type="SkyViewLUT"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>SkyTransmittanceLUT</item>
+				<item>SkyMultiScatteringLUT</item>
+			</_listInput>
+			<_listOutput>
+				<item>SkyViewLUT</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="SkyAerialPerspective"
+		                     _type="SkyAerialPerspective"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>SkyTransmittanceLUT</item>
+				<item>SkyMultiScatteringLUT</item>
+			</_listInput>
+			<_listOutput>
+				<item>SkyAerialPerspectiveLUT</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<!-- 구름 그림자 맵(volumetric_clouds.hlsl 의 굽기 — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리) — 볼륨 구름의 밀도로 해 쪽 전달률을 굽는다. 조명이 방향광에 곱한다.
+		     볼륨 구름이 없거나 gv_cloudShadows 가 끄면 돌지 않고 출력도 없다(조명은 1). -->
+		<RenderGraphPassDesc _name="CloudShadow"
+		                     _type="CloudShadow"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput />
+			<_listOutput>
+				<item>CloudShadowMap</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
 		<!-- 깊이 프리패스(언리얼 EarlyZ — DBuffer 데칼이 요구한다) — 불투명 깊이를 먼저 써 데칼 패스가 G버퍼 앞에 위치를 복원한다. G버퍼는 같은 위치 함수로 같은 깊이를 내
 		     LessEqual 을 통과하고(forwardprepasspipeline.xml 과 같은 맞물림), 가려진 면의 G버퍼 셰이딩을 건너뛴다. -->
 		<RenderGraphPassDesc _name="DepthPrepass"
@@ -200,6 +277,7 @@
 				<item>LocalShadowMap</item>
 				<item>ContactShadowMask</item>
 				<item>AOColor</item>
+				<item>CloudShadowMap</item>
 			</_listInput>
 			<_listOutput>
 				<item>LitColor</item>
@@ -298,6 +376,8 @@
 				<item>LitColor</item>
 				<item>SceneDepth</item>
 				<item>SkyCloudColor</item>
+				<item>SkyTransmittanceLUT</item>
+				<item>SkyViewLUT</item>
 			</_listInput>
 			<_listOutput>
 				<item>LitColor</item>
@@ -444,6 +524,7 @@
 		                     _blendPreset="Premultiplied">
 			<_listInput>
 				<item>SceneDepth</item>
+				<item>SkyAerialPerspectiveLUT</item>
 			</_listInput>
 			<_listOutput>
 				<item>LitColor</item>
