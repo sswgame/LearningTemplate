@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
@@ -28,7 +28,7 @@ namespace
         unique_ptr<LocalStoreSubsystem> _pStore;
         SaveLock                        _saveLock;
         AutosaveController              _autosave;
-        SubsystemScope                  _scope;
+        SubsystemCollection             _scope;
         GameObjectManager               _manager;
         GameObject*                     _pWalker{ nullptr };
         SceneComponent*                 _pWalkerRoot{ nullptr };
@@ -88,8 +88,8 @@ SW_TEST_CASE( TriggerComponentTest, OnceFiresOnlyTheFirstTime )
 /** @brief [TriggerComponentTest] 일을 못 하면(관리자가 없는 게임) 발동한 것으로 치지 않는다 */
 SW_TEST_CASE( TriggerComponentTest, RefusedJobDoesNotCountAsFired )
 {
-    AutosaveVolumeRig rig;
-    SubsystemScope    emptyScope;
+    AutosaveVolumeRig   rig;
+    SubsystemCollection emptyScope;
     {
         game::ScopedGameScope scopedScope( emptyScope );
         SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );

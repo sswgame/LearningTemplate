@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -53,7 +53,7 @@ namespace sw
         };
     } // namespace
 
-    EngineRenderDriver::EngineRenderDriver( SubsystemScope& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
+    EngineRenderDriver::EngineRenderDriver( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
         : _startupScope{ startupScope }
         , _rhiSubsystem{ rhiSubsystem }
         , _frameRendererSubsystem{ frameRendererSubsystem }
@@ -79,7 +79,7 @@ namespace sw
     {
     }
 
-    EngineRenderDriverSubsystem::EngineRenderDriverSubsystem( SubsystemScope& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
+    EngineRenderDriverSubsystem::EngineRenderDriverSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
         : _driver{ startupScope, rhiSubsystem, frameRendererSubsystem, renderThreadSubsystem }
     {
     }
@@ -223,7 +223,7 @@ namespace sw
 
         // 내렸던 단계를 기동과 같은 본문으로 다시 세운다: 렌더러(업로드 큐 · 배치 합치기 설정을 새 디바이스로) → 렌더 스레드 → 라이브 셰이더 →
         // 씬의 디바이스. 본문은 이미 있는 객체를 다시 쓰므로 렌더 스레드에 걸린 훅과 그것을 가리키는 포인터가 그대로다.
-        const bool bRestarted = _startupScope.getCollection().restartStopped();
+        const bool bRestarted = _startupScope.restartStopped();
         if ( pOutTiming != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> outTimingBuilder;
@@ -231,7 +231,7 @@ namespace sw
             *pOutTiming = string( outTimingBuilder.view() );
         }
         if ( bRestarted == false )
-            SW_LOG_ERROR_ID( "Engine.BackendChange", "Backend change: %#", _startupScope.getCollection().getError().c_str() );
+            SW_LOG_ERROR_ID( "Engine.BackendChange", "Backend change: %#", _startupScope.getError().c_str() );
 
         Scene* pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr )
@@ -401,7 +401,7 @@ namespace sw
         {
             // RHI 에 (간접으로라도) 의존하는 단계(씬의 디바이스 · 라이브 셰이더 · 렌더 스레드 · 렌더러)를 기동 표의 역순으로, 기동과 같은
             // 본문으로 내린다. 씬 스냅샷 빌더가 든 머티리얼 · 인스턴스도 FrameRenderer 단계의 종료가 옛 디바이스가 살아 있을 때 놓는다.
-            _startupScope.getCollection().shutdownDependents( _rhiSubsystem );
+            _startupScope.shutdownDependents( _rhiSubsystem );
 
             // 옛 디바이스의 GPU 자원은 recreateDevice 안의 shutdown 이 레지스트리에 통보하며 거둔다.
             _pRHI->getDevice().waitIdle( RHIWaitIdleReason::BackendSwap );

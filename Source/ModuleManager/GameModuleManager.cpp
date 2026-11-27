@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -478,7 +478,7 @@ namespace sw
     // 인스턴스 생성과 파괴. 리로드 경로와 RHI 핫스왑 경로가 같은 코드를 쓴다.
     // ======================================================================
 
-    void GameModuleManager::fillModuleSubsystemScope( SubsystemScope& outScope, bool bGameModule ) const
+    void GameModuleManager::fillModuleSubsystemScope( SubsystemCollection& outScope, bool bGameModule ) const
     {
         engine::bindModuleSubsystems( outScope, bGameModule );
         // 모듈이 공개한 서브시스템(`SW_MODULE_SUBSYSTEM` — GameFramework 의 암호 제공자 …)은 목록의 행이 아니다. 모듈 범위의 부모를 그 창구로 두어 타입으로 찾게 한다 —
@@ -507,13 +507,13 @@ namespace sw
         }
     }
 
-    void GameModuleManager::rebindModuleSubsystems( void ( *bindService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemScope>& inoutServices, bool bGameModule ) const
+    void GameModuleManager::rebindModuleSubsystems( void ( *bindService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const
     {
         if ( bindService == nullptr )
             return;
 
         // 새 범위를 채워 넘긴 뒤에 앞 범위를 놓는다 — 모듈이 앞 범위를 들고 있는 동안 사라지지 않게.
-        unique_ptr<SubsystemScope> services = make_unique<SubsystemScope>();
+        unique_ptr<SubsystemCollection> services = make_unique<SubsystemCollection>();
         fillModuleSubsystemScope( *services, bGameModule );
         bindService( services.get() );
         inoutServices = std::move( services );

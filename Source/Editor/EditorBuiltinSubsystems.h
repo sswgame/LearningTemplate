@@ -3,7 +3,7 @@
  * @brief 에디터 범위에 들어가는 내장 하위 객체를 정하는 조립점입니다(셸이 `EditorContext::initialize` 에 넘긴다).
  */
 #pragma once
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Common/EditorExports.h"
 
@@ -19,7 +19,7 @@ namespace sw::editor
     struct SW_EDITOR_API EditorBuiltinSubsystems
     {
         /** @brief @p scope 에 내장 하위 객체를 모두 넣습니다. 넣는 순서는 뜻이 없고 초기화 순서는 각자 선언한 의존이 정한다. */
-        static void install( SubsystemScope& scope, EditorContext& context );
+        static void install( SubsystemCollection& scope, EditorContext& context );
 
         /**
          * @brief 패널, 팝업, 인스펙터 매니저를 등록 목록과 맞춥니다. 에디터 프레임 앞에서 호출합니다.

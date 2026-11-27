@@ -17,7 +17,7 @@
 #include "Core/Network/Transport/StreamNetTransport.h"
 #include "Core/Network/Transport/UDPNetTransport.h"
 #include "Core/Network/Transport/WebSocketAcceptTransport.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Config/EngineConfig.h"

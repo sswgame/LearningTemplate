@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"

@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    GameFeatureScope::GameFeatureScope( SubsystemScope& gameScope, GlobalVariableManager& variables, const GamePackConfig& packConfig, InputMap* pInputMap, const hashed_string& name,
+    GameFeatureScope::GameFeatureScope( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePackConfig& packConfig, InputMap* pInputMap, const hashed_string& name,
                                         CatalogRule catalogRule, vector<hashed_string> listDeclaredCatalog )
         : _gameScope( gameScope )
         , _variables( variables )

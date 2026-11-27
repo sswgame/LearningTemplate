@@ -25,7 +25,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 - `auto` only for iterators, structured bindings or similarly complex types. Lambdas only when they buy performance. `const` wherever free.
 - **Strings**: `formatstring` and `%#` (no `operator+` — 컴파일 강제). Text used once: `fixed_string<constant::buffer::kMaxN>`; text kept or never cut (path, key, serialized): `StringBuilder::appendFormat`. No helper returns a formatted `string`. Booleans in text: `StringUtil::tryParseBool`.
 - No wrapper with one caller; change the existing function's shape.
-- **Inheritance: one base** (린트 `cpp-style` 강제). Expose an interface by holding the implementation as a member and registering it (`SubsystemScope::exposeMember`, `SW_MODULE_PART`); a capability is a separate object holding a reference; a per-build choice is a CMake file choice.
+- **Inheritance: one base** (린트 `cpp-style` 강제). Expose an interface by holding the implementation as a member and registering it (`SubsystemCollection::exposeMember`, `SW_MODULE_PART`); a capability is a separate object holding a reference; a per-build choice is a CMake file choice.
 - Split a class only into bundles with their own state and rules; never split a file for size alone.
 - Vectors: no erase-in-loop (mark, then `VectorUtil::removeIf` · `removeAtSwap`); dedupe with a set or `VectorUtil::sortUnique`, not `contains` before `push_back`.
 

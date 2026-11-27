@@ -39,7 +39,7 @@ namespace sw
 
 namespace sw
 {
-    class SubsystemScope;
+    class SubsystemCollection;
 
     /** @brief 호스트의 타입 공급자 로더입니다. 라이브러리를 올리고 타입을 등록하면 true 입니다. */
     SW_DECLARE_DELEGATE( bool, ModuleTypeLoaderDelegate, void );
@@ -67,7 +67,7 @@ namespace sw
          *          로거가 서기 전이라 실패는 표준 오류에 @p pHostName 을 붙여 남깁니다.
          * @return 세운 창구(범위 소유 — 빌려 쓴다)입니다. 초기화에 실패하면 nullptr 입니다.
          */
-        [[nodiscard]] static ModuleLoaderSubsystem* initializeHostScope( SubsystemScope& hostScope, ModuleTypeLoaderDelegate moduleTypeLoader, const utf8* pHostName );
+        [[nodiscard]] static ModuleLoaderSubsystem* initializeHostScope( SubsystemCollection& hostScope, ModuleTypeLoaderDelegate moduleTypeLoader, const utf8* pHostName );
 
         /** @brief 씬이 사라진 뒤 불릴 훅(모듈 DLL 내리기)을 겁니다. 엔진 범위가 종료하기 전에 겁니다. 주인은 하나다(이미 걸려 있으면 단언). */
         [[nodiscard]] Subscription bindScenesReleasedHook( Delegate<void()> hook );

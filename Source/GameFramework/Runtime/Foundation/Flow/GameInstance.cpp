@@ -115,11 +115,11 @@ namespace sw
 
     void GameInstance::detachGameScope()
     {
-        SubsystemScope* pCurrent = game::findGameScope();
+        SubsystemCollection* pCurrent = game::findGameScope();
         if ( pCurrent == &_gameScope )
         {
-            // 이어 둔 앞 범위로 되돌린다(테스트가 건 범위). 게임 범위만 상위로 잇므로 그 범위는 SubsystemScope 다.
-            game::setGameScope( static_cast<SubsystemScope*>( const_cast<ISubsystemLocator*>( _gameScope.getParentScope() ) ) );
+            // 이어 둔 앞 범위로 되돌린다(테스트가 건 범위). 게임 범위만 상위로 잇므로 그 범위는 SubsystemCollection 이다.
+            game::setGameScope( static_cast<SubsystemCollection*>( const_cast<ISubsystemLocator*>( _gameScope.getParentScope() ) ) );
         }
         else if ( pCurrent != nullptr && pCurrent->getParentScope() == &_gameScope )
         {
@@ -211,9 +211,9 @@ namespace sw
             return false;
         // 인스턴스 서브시스템을 onInitialize 앞에 세운다(의존 순서: 화면 전환 · 로딩 화면 → 씬 흐름) — 씬 흐름이 씬 로드 받아들임 알림을 걸어 첫 씬 요청(`startFirstScene`)이
         // 로딩 화면을 띄우고, 파생이 네트워크 역할을 보고 키트 처리기를 단다. 하나라도 서지 않으면(로딩 팁 파일을 못 읽었다) 게임을 띄우지 않는다 — 파생 초기화도 부르지 않는다.
-        if ( _gameScope.getCollection().initializeAll( SubsystemHostMask::All ) == false )
+        if ( _gameScope.initializeAll( SubsystemHostMask::All ) == false )
         {
-            SW_LOG_ERROR_ID( "GameInstance.GameInstanceSubsystemsDid", "Game instance subsystems did not all initialize: %#", _gameScope.getCollection().getError().c_str() );
+            SW_LOG_ERROR_ID( "GameInstance.GameInstanceSubsystemsDid", "Game instance subsystems did not all initialize: %#", _gameScope.getError().c_str() );
             return false;
         }
         // 네트워크 세션은 엔진 수명이다 — 처음이면 실행 인자로 열고, 리로드로 다시 선 인스턴스는 열린 세션을 이어받는다(클라이언트가 끊기지 않는다).
@@ -298,7 +298,7 @@ namespace sw
         }
         // 인스턴스 서브시스템(씬 흐름 → 로딩 화면 · 전환)을 onShutdown 뒤에 내린다 — 씬 흐름이 받아들임 알림을 풀고 맡긴 로드를 잊는다.
         // 네트워크 세션은 엔진 수명이라 닫지 않는다(리로드를 넘어 연결을 지킨다).
-        _gameScope.getCollection().shutdownAll();
+        _gameScope.shutdownAll();
         // 게임 범위 기능은 미니게임 흐름(서브시스템)이 미니게임을 끈 뒤에 끈다 — 미니게임의 해제 검사는 이것이 켜진 채로 찍었다.
         if ( _pGameFeatureScope != nullptr )
             (void)_pGameFeatureScope->deactivate(); // 남은 것은 해제 검사가 오류로 알렸다

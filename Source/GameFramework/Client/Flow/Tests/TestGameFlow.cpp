@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Event/EventDispatcherSubsystem.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
@@ -72,7 +72,7 @@ SW_TEST_CASE( GameFlowTest, LoadingScreenWithoutUISystem )
 SW_TEST_CASE( GameFlowTest, FailedSceneLoadWithoutUISystem )
 {
     EventDispatcherSubsystem dispatcher;
-    SubsystemScope           scope;
+    SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope  scopedScope( scope );
     LoadingScreenSubsystem controller;
@@ -90,7 +90,7 @@ SW_TEST_CASE( GameFlowTest, FailedSceneLoadWithoutUISystem )
 SW_TEST_CASE( GameFlowTest, FailedSaveWithoutUISystem )
 {
     EventDispatcherSubsystem dispatcher;
-    SubsystemScope           scope;
+    SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope  scopedScope( scope );
     LoadingScreenSubsystem controller;
@@ -119,7 +119,7 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
 
     GameTimeScaleSubsystem timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
-    SubsystemScope              scope;
+    SubsystemCollection         scope;
     const game::ScopedGameScope scopedGame{ scope };
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     SW_REQUIRE_TRUE( scope.bind( &timeScale ) );
@@ -197,7 +197,7 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
     SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Title" ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "title.scene.xml" ) ) );
 
-    SubsystemScope              scope;
+    SubsystemCollection         scope;
     const game::ScopedGameScope scopedGame{ scope };
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     GameSettings                             settings;

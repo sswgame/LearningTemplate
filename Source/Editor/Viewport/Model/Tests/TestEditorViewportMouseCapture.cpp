@@ -1,7 +1,7 @@
 // 씬 뷰 마우스 소유 — 소유자는 하나이고 새로 가져가면 앞 소유자는 잃으며, 소유자만 풀 수 있고, 한 프레임 동안 다시 잡지 않으면 다음 프레임이 거둔다(nogpu).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -17,7 +17,7 @@ using namespace sw::editor;
 SW_TEST_CASE( EditorViewportMouseCaptureTest, IsCapturedByFollowsTheCurrentOwner )
 {
     EditorStateSubsystem store;
-    SubsystemScope       scope;
+    SubsystemCollection  scope;
     SW_REQUIRE_TRUE( scope.bind( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 

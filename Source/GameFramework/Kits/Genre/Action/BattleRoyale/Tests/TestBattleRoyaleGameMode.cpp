@@ -1,7 +1,7 @@
 // BattleRoyaleGameModeTest — 배틀로얄 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없으면 열지 않으며, 낙하 → 전투 → 구역이 점이 되어 판이 끝나는 한 바퀴를 돌고 도중 상태 바이트를 왕복한다. 표에 없는 총은 거절하고, 바닥의 더 나은 총과 탄을 주워 바꿔 든다(nogpu).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
@@ -117,7 +117,7 @@ namespace
         ProjectileCatalog              _projectiles{};
         ItemCatalog                    _items{};
         RecordingSoundPlayer           _soundPlayer{};
-        SubsystemScope                 _scope{};
+        SubsystemCollection            _scope{};
         GameObjectManager              _manager{};
         BattleRoyaleGameModeComponent* _pGameMode{ nullptr };
 

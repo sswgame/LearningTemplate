@@ -4,7 +4,7 @@
 // 옛 테스트는 `pushCoalesce` 를 직접 불러 그 길을 보지 못했다. 미리보기 창의 문서 편집은 전역 스택으로 가 그 창의 Ctrl+Z 가 비어 있었다(P0-2).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -67,7 +67,7 @@ SW_TEST_CASE( DocumentCoalesceTest, TransactionScopedEditsCoalesce )
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::SubsystemScope scope;
+    sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
@@ -96,7 +96,7 @@ SW_TEST_CASE( DocumentCoalesceTest, SpanReturningToStartRecordsNothing )
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::SubsystemScope scope;
+    sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
@@ -120,7 +120,7 @@ SW_TEST_CASE( DocumentCoalesceTest, RecordGoesToTheDocumentStack )
     sw::CommandStack workspaceStack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::SubsystemScope scope;
+    sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind( &workspaceStack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
@@ -146,7 +146,7 @@ SW_TEST_CASE( DocumentCoalesceTest, HeldSpanCapturesOnlyAtStart )
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::SubsystemScope scope;
+    sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 

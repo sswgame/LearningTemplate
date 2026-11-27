@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 세션을 직접 세우느라 엔진 서비스(`AssetComposition`)를 찾는다
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/ServerConfig.h"
@@ -28,7 +28,7 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, PeerLeavingTheWorldReleasesTheLockste
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_REQUIRE_TRUE( session.startListening() ); // 연결 자리는 받기 시작할 때 선다
-    SubsystemScope scope;
+    SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind<GameNetSessionSubsystem>( &session ) );
     game::ScopedGameScope scopedScope( scope );
 
@@ -55,7 +55,7 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, ClosedSessionReleasesTheLockstep )
     GameNetSessionParams params;
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
-    SubsystemScope scope;
+    SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind<GameNetSessionSubsystem>( &session ) );
     game::ScopedGameScope scopedScope( scope );
 

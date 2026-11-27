@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneSettingsCommands.h"
@@ -62,7 +62,7 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, InvalidSettingsAreRejectedWithout
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::SubsystemScope scope;
+    sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 

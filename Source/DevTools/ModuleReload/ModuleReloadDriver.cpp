@@ -4,7 +4,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/String/formatString.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "DevTools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
@@ -133,7 +133,7 @@ namespace sw
     {
         unique_ptr<ModuleHotReloadManager> _moduleHotReloadManager;
         /** @brief 자신을 건 호스트 범위입니다(소유하지 않는다). 씬 뒤 훅이 여기서 자신을 풉니다. */
-        SubsystemScope* _pHostScope = nullptr;
+        SubsystemCollection* _pHostScope = nullptr;
         /** @brief `queueReload` 가 예약한 리로드가 끝났다고 볼 완료 수입니다(예약 때의 완료 수 + 1). 0 이면 예약한 적이 없다. */
         uint32 _reloadTargetCount = 0;
         /** @brief 모듈 라이브러리 창구에 건 "씬이 사라졌다" 훅의 구독입니다(창구가 먼저 사라지면 무효가 된다). */
@@ -151,7 +151,7 @@ namespace sw
 
     ModuleReloadDriver::~ModuleReloadDriver() = default;
 
-    bool ModuleReloadDriver::initialize( uint8 targetMask, SubsystemScope& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileWatchService& fileWatch, ModuleCatalog& outCatalog,
+    bool ModuleReloadDriver::initialize( uint8 targetMask, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileWatchService& fileWatch, ModuleCatalog& outCatalog,
                                          ModuleResolution& outResolution )
     {
         // 무엇을 로드할지는 모듈 매니페스트가 정한다(App 은 빌드가 담은 모든 대상, 전용 서버는 Server 대상).

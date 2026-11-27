@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Server/ServerKitDirectory.h"
@@ -14,8 +14,8 @@ SW_TEST_CASE( ServerKitDirectoryTest, PublishedScopeIsVisibleUntilWithdrawn )
 {
     ServerKitDirectory directory;
     SW_EXPECT_TRUE( directory.findKitScope() == nullptr ); // 온라인 조립이 서기 전
-    SubsystemScope kits;
-    SubsystemScope other;
+    SubsystemCollection kits;
+    SubsystemCollection other;
     directory.publish( &kits );
     SW_EXPECT_TRUE( directory.findKitScope() == &kits );
     directory.withdraw( &other );
@@ -30,8 +30,8 @@ SW_TEST_CASE( ServerKitDirectoryTest, PublishedScopeIsVisibleUntilWithdrawn )
 SW_TEST_CASE( ServerKitDirectoryTest, WithdrawIsAnnouncedWhileTheScopeIsVisible )
 {
     ServerKitDirectory       directory;
-    SubsystemScope           kits;
-    SubsystemScope           other;
+    SubsystemCollection      kits;
+    SubsystemCollection      other;
     uint32                   announcedCount = 0;
     const ISubsystemLocator* pSeen          = nullptr;
     const Subscription       beforeWithdraw = directory.subscribeBeforeWithdraw( SW_DELEGATE_LAMBDA( Delegate<void()>, [&announcedCount, &pSeen, &directory]()

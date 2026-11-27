@@ -1,7 +1,7 @@
 // ServerKitDependenciesTest — 게임 모듈이 받을 서버 키트 인터페이스를 형식 목록 하나로 적는 묶음(nogpu): 의존 이름은 목록에서 나오고, 필수 누락은 기동 오류, 선택 누락은 null.
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "ModuleAPI/Service/IServerKitLocator.h"
@@ -70,8 +70,8 @@ SW_TEST_CASE( ServerKitDependenciesTest, MissingRequiredInterfaceFailsStartup )
     SW_EXPECT_FALSE( TestServerKits::resolve( &locator ).has_value() );
     SW_EXPECT_TRUE( TestServerKits::verify( nullptr ).has_value() ); // 클라이언트 — 창구가 없다
 
-    SubsystemScope kits;
-    TestBackfill   backfill;
+    SubsystemCollection kits;
+    TestBackfill        backfill;
     SW_REQUIRE_TRUE( kits.bind<ITestBackfill>( &backfill ) );
     locator._pScope               = &kits;
     const expected<void> verified = TestServerKits::verify( &locator );
@@ -84,8 +84,8 @@ SW_TEST_CASE( ServerKitDependenciesTest, MissingRequiredInterfaceFailsStartup )
 /** @brief [ServerKitDependenciesTest] 필수가 있으면 묶음이 서고, 선택 인터페이스가 없으면 null 로 받는다 */
 SW_TEST_CASE( ServerKitDependenciesTest, MissingOptionalInterfaceIsNull )
 {
-    SubsystemScope kits;
-    TestStore      store;
+    SubsystemCollection kits;
+    TestStore           store;
     SW_REQUIRE_TRUE( kits.bind<ITestStore>( &store ) );
     TestKitLocator locator;
     locator._pScope = &kits;

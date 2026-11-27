@@ -232,7 +232,7 @@ namespace sw
         /** @brief 오브젝트 저장소(생성 · 이름 · id 표 · 조회 · 지연 파괴 · 컴포넌트 풀 · 시작 줄)입니다. 게임이 부르는 API 는 매니저의 전달 함수입니다. */
         GameObjectStore _store;
         /** @brief 씬 범위입니다 — 레지스트리(`SceneSubsystemRegistry`)에서 만든 기능 서비스(물리 · 오디오 · 내비게이션 …)를 소유한다. 부모는 엔진 범위. */
-        SubsystemScope _sceneScope;
+        SubsystemCollection _sceneScope;
         /** @brief 씬 서브시스템을 범위의 초기화 순서로 든 목록입니다. 코어는 타입을 모르고 단계마다 `update` 만 부른다. */
         vector<SceneSubsystemEntry> _listSceneSubsystem;
 
@@ -300,7 +300,7 @@ namespace sw
             const ProfileScopeID completeScopeID = pRegistration->hasFrameJob() ? FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.serviceJob.", pName, __func__, __FILE__, __LINE__ ) : ProfileScopeID{};
             listCreated.push_back( SceneSubsystemEntry{ pRegistration, &service, updateScopeID, completeScopeID } );
         }
-        SubsystemCollection& collection = _pState->_sceneScope.getCollection();
+        SubsystemCollection& collection = _pState->_sceneScope;
         if ( collection.initializeAll( SubsystemHostMask::All ) == false )
             SW_LOG_ERROR_ID( "GameObjectManager.SceneSubsystemsFailedStart", "Scene subsystems failed to start: %#", collection.getError().c_str() );
         // 갱신도 초기화 순서다 — 같은 단계의 서비스가 서로 기대면 의존으로 적는다.
@@ -519,7 +519,7 @@ namespace sw
         return _pState->_store.resolveGameObject( handle );
     }
 
-    const SubsystemScope& GameObjectManager::getSceneScope() const
+    const SubsystemCollection& GameObjectManager::getSceneScope() const
     {
         return _pState->_sceneScope;
     }

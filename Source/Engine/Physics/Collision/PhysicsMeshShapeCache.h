@@ -99,7 +99,7 @@ namespace sw
         void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
-        /** @brief 메시 캐시가 찾는 자리(`IMeshDerivedCache`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemScope::exposeMember`). */
+        /** @brief 메시 캐시가 찾는 자리(`IMeshDerivedCache`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
         IMeshDerivedCache& getMeshDerivedCache() { return _meshDerivedCache; }
 
         /** @brief `PhysicsMeshShapeCache::acquire` 의 본문입니다. */

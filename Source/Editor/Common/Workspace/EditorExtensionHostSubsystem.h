@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistry.h"
@@ -30,8 +30,8 @@ namespace sw::editor
         static constexpr uint32 kDetachPass = 1;
 
         unique_ptr<EditorSubsystem> ( *_pCreate )();
-        bool ( *_pBind )( SubsystemScope& scope, EditorSubsystem& subsystem );
-        void ( *_pUnbind )( SubsystemScope& scope );
+        bool ( *_pBind )( SubsystemCollection& scope, EditorSubsystem& subsystem );
+        void ( *_pUnbind )( SubsystemCollection& scope );
 
         /** @brief 등록 줄이 가리키는 함수들입니다(`SW_EDITOR_SUBSYSTEM` 이 채운다). */
         template <typename TSubsystem>
@@ -40,12 +40,12 @@ namespace sw::editor
             return make_unique<TSubsystem>();
         }
         template <typename TSubsystem>
-        [[nodiscard]] static bool bind( SubsystemScope& scope, EditorSubsystem& subsystem )
+        [[nodiscard]] static bool bind( SubsystemCollection& scope, EditorSubsystem& subsystem )
         {
             return scope.bind( static_cast<TSubsystem*>( &subsystem ) );
         }
         template <typename TSubsystem>
-        static void unbind( SubsystemScope& scope )
+        static void unbind( SubsystemCollection& scope )
         {
             scope.unbind<TSubsystem>();
         }
@@ -64,7 +64,7 @@ namespace sw::editor
         static constexpr const utf8* kSubsystemName = "EditorExtensionHostSubsystem";
 
         /** @brief 기여받은 서브시스템을 @p scope(에디터 범위)에 겁니다. 범위는 이 객체보다 오래 삽니다. */
-        explicit EditorExtensionHostSubsystem( SubsystemScope& scope );
+        explicit EditorExtensionHostSubsystem( SubsystemCollection& scope );
         ~EditorExtensionHostSubsystem() override;
         EditorExtensionHostSubsystem( const EditorExtensionHostSubsystem& )            = delete;
         EditorExtensionHostSubsystem& operator=( const EditorExtensionHostSubsystem& ) = delete;
@@ -93,9 +93,9 @@ namespace sw::editor
         void releaseAt( size_t index );
 
     private:
-        SubsystemScope& _scope;
-        vector<Entry>   _listEntry;
-        uint32          _syncedGeneration;
+        SubsystemCollection& _scope;
+        vector<Entry>        _listEntry;
+        uint32               _syncedGeneration;
     };
 } // namespace sw::editor
 

@@ -296,8 +296,8 @@
     "runFloorStatus": "지움 — 바닥 위 자리는 감시 값 Hub.PawnFloorX/Z · Shooter.FloorX/Z 를 시나리오 <Record> 가 보고에 남긴다(2026-11-25)",
     "runLockstepStatus": "지움 — 감시 값 Skirmish.Lockstep*(LockstepSkirmishGameModeComponent.cpp, 2026-11-25)",
     "EngineSubsystemSet": "지움 — 코어 범위는 Engine::initialize 가 직접 채우고 서비스 · 기동 단계는 등록 줄이 채운다(2026-11-25)",
-    "StartupParts": "지움 — 엔진이 넣은 서브시스템은 범위에서 타입으로 찾는다(SubsystemScope::find, 2026-11-25)",
-    "ServiceParts": "지움 — SubsystemScope::find(2026-11-25)",
+    "StartupParts": "지움 — 엔진이 넣은 서브시스템은 범위에서 타입으로 찾는다(SubsystemCollection::find, 2026-11-25)",
+    "ServiceParts": "지움 — SubsystemCollection::find(2026-11-25)",
     "CoreParts": "지움 — Engine::initialize 의 지역값(2026-11-25)",
     "CoreSetup": "지움 — 두 깃발이 늘 같은 값이었다(2026-11-25)",
     "kArrEditorTextToolArgument": "EditorModuleCommandlet 표의 줄 — 인자 · 호스트 · 실행이 한 줄이다(DevTools/Host/EditorModuleHeadlessSession.cpp, 2026-11-25)",
@@ -4118,6 +4118,9 @@
     "DEFAULT_PRESET_NAME": "android_apk_builder 의 프리셋 고르기 — package 가 Android-Shipping 프리셋을 준다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
     "refreshGames": "패키징 창의 게임 고르기를 지웠다 — 게임은 GAME_NAME 하나다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
     "_bGamesLoaded": "패키징 창의 게임 고르기를 지웠다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
-    "editGameIndex": "패키징 창의 게임 고르기를 지웠다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)"
+    "editGameIndex": "패키징 창의 게임 고르기를 지웠다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
+    "SubsystemScopeTest": "SubsystemCollectionLookupTest(SubsystemScope 를 SubsystemCollection 에 합쳤다, 2026-11-28)",
+    "SubsystemScope": "SubsystemCollection — 소유 목록과 조회 범위를 한 형식으로 합쳤다(언리얼 FSubsystemCollection 자리, 2026-11-28)",
+    "getCollection": "지움 — 컬렉션이 곧 범위라 꺼낼 목록이 따로 없다(SubsystemCollection, 2026-11-28)"
   }
 }

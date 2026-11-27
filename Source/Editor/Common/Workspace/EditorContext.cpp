@@ -76,9 +76,9 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorContext.ModuleLocalizationProjectsNot", "Localization projects of the loaded editor modules are not all loaded - their text shows its keys" );
 
         // 종료 시간을 서브시스템마다 잰다 — 백엔드 교체 · 리로드가 에디터를 내리고 다시 세우므로 그 몫이 어디서 드는지 줄 하나로 보인다.
-        SubsystemTimingReport::enableTiming( _scope.getCollection() );
-        if ( _scope.getCollection().initializeAll( EngineSubsystemHost::kClient ) == false )
-            SW_LOG_ERROR_ID( "EditorContext.EditorSubsystemsDidNot", "Editor subsystems did not all initialize: %#", _scope.getCollection().getError().c_str() );
+        SubsystemTimingReport::enableTiming( _scope );
+        if ( _scope.initializeAll( EngineSubsystemHost::kClient ) == false )
+            SW_LOG_ERROR_ID( "EditorContext.EditorSubsystemsDidNot", "Editor subsystems did not all initialize: %#", _scope.getError().c_str() );
     }
 
     void EditorContext::shutdown()
@@ -106,7 +106,7 @@ namespace sw::editor
             pExtensions->releaseAll();
         _scope.shutdownAll();
         SW_LOG_INFO_ID( "EditorContext.ShutdownMs", "Editor context shutdown (ms): background work %#, subsystems: %#", waitMicroseconds / 1000,
-                        SubsystemTimingReport::describe( _scope.getCollection().getShutdownTimings() ).c_str() );
+                        SubsystemTimingReport::describe( _scope.getShutdownTimings() ).c_str() );
         _listSubsystem.clear();
         _scope.destroyAll();                 // 뷰 렌더 타깃은 EditorRenderViewSubsystem 의 종료가 놓는다
         _scope.unbind<EditorToolDefaults>(); // 셸이 소유한 값 — 다음 `initialize` 가 다시 건다

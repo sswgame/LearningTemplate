@@ -4,7 +4,7 @@
 
 namespace sw::editor
 {
-    EditorExtensionHostSubsystem::EditorExtensionHostSubsystem( SubsystemScope& scope )
+    EditorExtensionHostSubsystem::EditorExtensionHostSubsystem( SubsystemCollection& scope )
         : _scope{ scope }
         , _listEntry{}
         , _syncedGeneration{ 0 }

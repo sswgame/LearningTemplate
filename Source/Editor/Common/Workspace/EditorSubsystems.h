@@ -1,6 +1,6 @@
 /**
  * @file EditorSubsystems.h
- * @brief 에디터 모듈 안에서 서비스를 찾는 함수와 활성 씬 바로가기입니다. 에디터 범위(`SubsystemScope`)에서 먼저 찾고, 없으면 호스트(엔진) 서비스 테이블을 봅니다.
+ * @brief 에디터 모듈 안에서 서비스를 찾는 함수와 활성 씬 바로가기입니다. 에디터 범위(`SubsystemCollection`)에서 먼저 찾고, 없으면 호스트(엔진) 서비스 테이블을 봅니다.
  * @details 에디터 범위는 에디터 컨텍스트(`EditorContext`)가 소유하고, 컨텍스트가 활성이 될 때 "지금 범위" 로 등록한다.
  *          언리얼에서 에디터가 `UEditorSubsystem` 을 보관하는 방식에 해당한다. 에디터 컨텍스트 없이 도는 테스트는 자기 범위를 만들어
  *          `ScopedEditorScope` 로 잠시 등록한다. 게임 쪽에서 같은 일을 하는 파일은 `GameService.h` 다.
@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Common/EditorExports.h"
 
@@ -68,9 +68,17 @@ namespace sw::editor
      *          그래서 `findSubsystem<T>()` · `getSubsystem<T>()`(에디터 컨텍스트를 찾는 `getSubsystem<EditorContext>()` 포함)도 워커 본문에서 부르지 않는다. 일을 낼 때(호출 스레드) 필요한 서비스를 찾아 값(포인터 · 인자)으로 넘긴다
      *          (`TextureImporter::importTexture` 의 작업 시스템 인자). 다른 스레드의 호출은 모든 구성에서 오류 로그를 남기고 멈춘다.
      */
-    SW_EDITOR_API SubsystemScope* findEditorScope();
+    SW_EDITOR_API SubsystemCollection* findEditorScope();
     /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 에디터 컨텍스트가 활성이 될 때(`EditorContext::setActive`) 부릅니다. */
-    SW_EDITOR_API void setEditorScope( SubsystemScope* pScope );
+    SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
+
+    /** @brief 에디터 수명의 찾기입니다. 지금 에디터 범위(그 상위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다(`SubsystemLookup`). */
+    struct EditorSubsystemLookup : SubsystemLookup<EditorSubsystemLookup>
+    {
+        static SubsystemCollection*     findCurrent() { return findEditorScope(); }
+        static void                     setCurrent( SubsystemCollection* pCollection ) { setEditorScope( pCollection ); }
+        static const ISubsystemLocator* findHost() { return internal::findHostSubsystems(); }
+    };
 
     /**
      * @brief 에디터 서비스를 찾습니다. 없으면 nullptr 이므로 받는 쪽이 확인해야 합니다.
@@ -83,10 +91,7 @@ namespace sw::editor
     [[nodiscard]] T* findSubsystem()
     {
         static_assert( kIsAccessorOnlySubsystem<T> == false, "this subsystem has several instances - use its named accessor (e.g. getMainSceneSelection / getFocusedSelection)" );
-        T* pScoped = findSubsystemFrom<T>( findEditorScope() );
-        if ( pScoped != nullptr )
-            return pScoped;
-        return findSubsystemFrom<T>( internal::findHostSubsystems() );
+        return EditorSubsystemLookup::find<T>();
     }
 
     /**
@@ -97,34 +102,12 @@ namespace sw::editor
     template <typename T>
     T& getSubsystem()
     {
-        T* pFound = findSubsystem<T>();
-        if ( pFound == nullptr )
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE ); // Core 의 공용 보고 — 모든 구성에서 오류 로그 후 멈춘다(Debug 가로채기 테스트만 세고 반환)
-        return *pFound;
+        static_assert( kIsAccessorOnlySubsystem<T> == false, "this subsystem has several instances - use its named accessor (e.g. getMainSceneSelection / getFocusedSelection)" );
+        return EditorSubsystemLookup::get<T>();
     }
 
-    /**
-     * @class ScopedEditorScope
-     * @brief 이 객체가 사는 동안 범위 @p scope 를 "지금 에디터 범위" 로 등록합니다. 앞 범위를 상위로 연결하므로 이 범위에 없는 것은 앞 범위에서 찾습니다.
-     * @details 에디터 컨텍스트 없이 도는 테스트가 서비스를 잠시 등록할 때 쓴다. 객체가 사라지면 앞 범위를 복원한다. 중첩해도 된다.
-     */
-    class ScopedEditorScope
-    {
-    public:
-        explicit ScopedEditorScope( SubsystemScope& scope )
-            : _pPrevious{ findEditorScope() }
-        {
-            scope.setParentScope( _pPrevious );
-            setEditorScope( &scope );
-        }
-        ~ScopedEditorScope() { setEditorScope( _pPrevious ); }
-
-        ScopedEditorScope( const ScopedEditorScope& )            = delete;
-        ScopedEditorScope& operator=( const ScopedEditorScope& ) = delete;
-
-    private:
-        SubsystemScope* _pPrevious; ///< 등록하기 전의 지금 범위
-    };
+    /** @brief 이 객체가 사는 동안 범위를 "지금 에디터 범위" 로 등록합니다. 에디터 컨텍스트 없이 도는 테스트가 쓴다(`ScopedSubsystemCollection`). */
+    using ScopedEditorScope = ScopedSubsystemCollection<EditorSubsystemLookup>;
 
     /**
      * @brief 에디터 도구 시드(`editortooldefaults.json`)입니다 — 에디터 컨텍스트가 자기 범위에 빌려 건 값(`EditorContext::initialize`)을 찾는다.

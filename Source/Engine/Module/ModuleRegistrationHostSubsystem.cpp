@@ -14,7 +14,7 @@ namespace sw
         constexpr uint8 kScopeCount = static_cast<uint8>( ModuleSubsystemScope::Engine ) + 1; ///< 범위 열거자 수
     } // namespace
 
-    ModuleRegistrationHostSubsystem::ModuleRegistrationHostSubsystem( SubsystemScope& processScope, SubsystemScope& engineScope, SubsystemHostMask hostMask )
+    ModuleRegistrationHostSubsystem::ModuleRegistrationHostSubsystem( SubsystemCollection& processScope, SubsystemCollection& engineScope, SubsystemHostMask hostMask )
         : _pProcessScope{ &processScope }
         , _pEngineScope{ &engineScope }
         , _hostMask{ hostMask }
@@ -25,7 +25,7 @@ namespace sw
     {
     }
 
-    SubsystemScope& ModuleRegistrationHostSubsystem::resolveScope( uint8 scope ) const
+    SubsystemCollection& ModuleRegistrationHostSubsystem::resolveScope( uint8 scope ) const
     {
         return scope == static_cast<uint8>( ModuleSubsystemScope::Process ) ? *_pProcessScope : *_pEngineScope;
     }
@@ -41,8 +41,8 @@ namespace sw
         bool bMounted = true;
         for ( uint8 scope = 0; scope < kScopeCount; ++scope )
         {
-            SubsystemScope& target        = resolveScope( scope );
-            bool            bHasRegistrar = false;
+            SubsystemCollection& target        = resolveScope( scope );
+            bool                 bHasRegistrar = false;
             for ( const ModuleSubsystemRegistrar* pRegistrar : listRegistrar )
             {
                 bHasRegistrar = bHasRegistrar || static_cast<uint8>( pRegistrar->getTargetScope() ) == scope;
@@ -56,15 +56,15 @@ namespace sw
                 bMounted = false;
                 continue;
             }
-            SubsystemScope& moduleScope = target.mountChildScope( moduleName );
+            SubsystemCollection& moduleScope = target.mountChildScope( moduleName );
             for ( size_t index = listRegistrar.size(); index > 0; --index )
             {
                 if ( static_cast<uint8>( listRegistrar[index - 1]->getTargetScope() ) == scope )
                     listRegistrar[index - 1]->addTo( moduleScope );
             }
-            if ( moduleScope.getCollection().initializeAll( _hostMask ) == false )
+            if ( moduleScope.initializeAll( _hostMask ) == false )
             {
-                SW_LOG_ERROR_ID( "ModuleRegistrationHostSubsystem.ModuleSubsystemsFailed", "Module '%#' subsystems failed: %#", moduleName, moduleScope.getCollection().getError().c_str() );
+                SW_LOG_ERROR_ID( "ModuleRegistrationHostSubsystem.ModuleSubsystemsFailed", "Module '%#' subsystems failed: %#", moduleName, moduleScope.getError().c_str() );
                 target.unmountChildScope( moduleName );
                 bMounted = false;
             }

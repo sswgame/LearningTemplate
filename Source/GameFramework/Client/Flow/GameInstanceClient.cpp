@@ -4,7 +4,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
@@ -39,7 +39,7 @@ namespace sw
         class GameInstanceClient final : public IGameInstanceClientHook
         {
         public:
-            ILoadingScreen* emplaceLoadingScreen( SubsystemScope& gameScope ) override { return &gameScope.emplaceSubsystem<LoadingScreenSubsystem>().getLoadingScreen(); }
+            ILoadingScreen* emplaceLoadingScreen( SubsystemCollection& gameScope ) override { return &gameScope.emplaceSubsystem<LoadingScreenSubsystem>().getLoadingScreen(); }
 
             void bindSessionCommands( GameSceneSubsystem& flow ) override
             {

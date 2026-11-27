@@ -17,7 +17,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -141,7 +141,7 @@ namespace sw
     // 길이를 나누지 않는다: 기동 순서(코어 → 역할 → 공용 범위 → 기동 단계 구성 → 서브시스템 칸 표 → 기동 → 관찰자)가 곧 뜻인 기동 열이다. 단계 사이를 지역값
     // (`hostMask` · `startupParts` · `bDedicatedServer`)이 이어 주고 단계마다 실패하면 바로 나가므로, 함수로 가르면 같은 값을 넘기는 매개변수 묶음만 늘고
     // 순서가 호출자 한 곳에서 안 보인다. 공용 · 기동 단계에 무엇이 서는지는 서브시스템마다 제 .cpp 의 등록 줄이 말한다(`EngineSubsystemRegistration.h`).
-    bool Engine::initialize( int32 argc, utf8* pArgv[], EngineHostRole role, SubsystemScope* pHostScope )
+    bool Engine::initialize( int32 argc, utf8* pArgv[], EngineHostRole role, SubsystemCollection* pHostScope )
     {
         // 범위는 호스트 아래 셋이다. 호스트(엔진을 띄운 쪽이 들고, 엔진보다 먼저 서서 나중에 사라진다 — 모듈 라이브러리 창구 · 자동화 구동기) 아래로
         // 코어(진단 도구 · 이름 풀 · 로거 · 명령줄 · 크래시 핸들러 · 정적 저장소) → 공용(엔진 범위의 모든 것보다 오래 사는
@@ -169,10 +169,10 @@ namespace sw
         (void)_coreScope.exposeMember( contentRoot, contentRoot.getAssetTags() );        // 에셋 조건 태그 — 같은 주인
         (void)_coreScope.exposeMember( contentRoot, contentRoot.getAssetComposition() ); // 합성 기록 · 덮어쓰기 층 — 같은 주인
         (void)_coreScope.exposeMember( crashHandler, crashHandler.getHandler() );        // 크래시 처리기 — 주인은 크래시 서브시스템 하나다
-        if ( _coreScope.getCollection().initializeAll( SubsystemHostMask::All ) == false )
+        if ( _coreScope.initializeAll( SubsystemHostMask::All ) == false )
         {
             // 정렬 오류(선언 오타 · 순환)는 로거가 서기 전일 수 있다 — 낮은 층 보고는 stderr 에 동기로 쓰고 로거가 있으면 로그에도 남긴다.
-            SW_LOW_LEVEL_ERROR( "Engine core scope failed: %s", _coreScope.getCollection().getError().c_str() );
+            SW_LOW_LEVEL_ERROR( "Engine core scope failed: %s", _coreScope.getError().c_str() );
             return false;
         }
         (void)_coreScope.bind( diagnostics.findMemoryProfiler() ); // 진단 도구를 껐으면(배포본) 없어(nullptr) 걸지 않는다 — 선택 칸이다
@@ -220,10 +220,10 @@ namespace sw
             // 모듈 서브시스템의 자식 범위를 매다는 자리 — 기동 단계(모듈을 올리고 내리는 단계)보다 오래 살아야 해 공용 범위에 둔다. 프로세스 범위는 범위 사슬의
             // 뿌리다: 호스트가 범위를 넘겼으면 그것, 넘기지 않은 실행(테스트 하네스)은 코어 범위가 뿌리다.
             _sharedScope.emplaceSubsystem<ModuleRegistrationHostSubsystem>( pHostScope != nullptr ? *pHostScope : _coreScope, _startup, hostMask );
-            SubsystemTimingReport::enableTiming( _sharedScope.getCollection() ); // 시동 요약 로그의 서브시스템별 시간
-            if ( _sharedScope.getCollection().initializeAll( hostMask ) == false )
+            SubsystemTimingReport::enableTiming( _sharedScope ); // 시동 요약 로그의 서브시스템별 시간
+            if ( _sharedScope.initializeAll( hostMask ) == false )
             {
-                SW_LOG_ERROR_ID( "Engine.EngineServicesFailed", "Engine services failed: %#", _sharedScope.getCollection().getError().c_str() );
+                SW_LOG_ERROR_ID( "Engine.EngineServicesFailed", "Engine services failed: %#", _sharedScope.getError().c_str() );
                 return false;
             }
         }
@@ -269,8 +269,8 @@ namespace sw
         TelemetrySubsystem& telemetryService = _startup.get<TelemetrySubsystem>();
 
         // 초기화의 순서는 손으로 적지 않는다. 서브시스템마다 먼저 서야 하는 것을 적고, 여기서는 위상 순서로 부른다. 종료와 해제는 그 역순이다(`shutdown`).
-        SubsystemTimingReport::enableTiming( _startup.getCollection() );
-        const bool bStarted = _startup.getCollection().initializeAll( hostMask );
+        SubsystemTimingReport::enableTiming( _startup );
+        const bool bStarted = _startup.initializeAll( hostMask );
         // 서지 않은 것(전용 서버 · 헤드리스 · 실패)은 nullptr 다. 실패의 이유는 App 이 종료 코드를 고를 때 읽는다.
         // Server 타깃 — 렌더러 창구가 없다. RHI 는 nullptr 로 남고, 아래 루프는 그것을 보고 건너뛴다.
         if ( _pRenderDriver != nullptr )
@@ -281,7 +281,7 @@ namespace sw
         }
         if ( bStarted == false )
         {
-            SW_LOG_ERROR_ID( "Engine.EngineStartupFailed", "Engine startup failed: %#", _startup.getCollection().getError().c_str() );
+            SW_LOG_ERROR_ID( "Engine.EngineStartupFailed", "Engine startup failed: %#", _startup.getError().c_str() );
             return false;
         }
         // 디버그 키(콘솔 여는 키 …)를 플레이어가 바꾼 것도 사용자 설정과 같은 폴더에 둔다. 디버그 키 맵은 처음 돌 때 만들므로 그 전에 경로를 알려 준다.
@@ -298,7 +298,7 @@ namespace sw
         if ( bDedicatedServer )
         {
             // 실제 바이너리에서 단계가 빠졌는지 테스트(ServerBootTest)가 이 줄로 본다. 초기화 순서대로 적는다.
-            const SubsystemCollection& subsystems = _startup.getCollection();
+            const SubsystemCollection& subsystems = _startup;
             string                     skipped;
             for ( const uint32 index : subsystems.getInitializeOrder() )
             {
@@ -327,13 +327,13 @@ namespace sw
 
     string Engine::describeSubsystemInitTimings() const
     {
-        vector<SubsystemCollection::SubsystemTiming>        listTiming  = _sharedScope.getCollection().getInitTimings();
-        const vector<SubsystemCollection::SubsystemTiming>& listStartup = _startup.getCollection().getInitTimings();
+        vector<SubsystemCollection::SubsystemTiming>        listTiming  = _sharedScope.getInitTimings();
+        const vector<SubsystemCollection::SubsystemTiming>& listStartup = _startup.getInitTimings();
         listTiming.insert( listTiming.end(), listStartup.begin(), listStartup.end() );
         return SubsystemTimingReport::describe( std::move( listTiming ) );
     }
 
-    void Engine::shutdown( SubsystemScope& hostScope )
+    void Engine::shutdown( SubsystemCollection& hostScope )
     {
         // 프레임 관찰자는 붙인 쪽이 서브시스템보다 먼저 내린다(로그 리스너 · 입력을 빌려 쓴다). 남은 것은 더 부르지 않는다.
         // 목록의 용량은 기동 뒤에 잡았으므로 누수 보고 전에 해제한다.
@@ -344,7 +344,7 @@ namespace sw
         // 범위째 내린다 — 모듈 서브시스템의 자식 범위(배포는 정적 링크한 모듈이 여기 남아 있다)가 기동 단계보다 먼저 내려간다.
         _startup.shutdownAll();
         // 서브시스템마다의 종료 시간 — 로그 없이 오래 걸린 종료가 어느 것인지 보인다(시동 줄 `App.StartupPhasesHostScopeMs` 의 짝). 공용 범위는 아래 소멸이 내린다.
-        SW_LOG_INFO_ID( "Engine.ShutdownSubsystemsMs", "Shutdown subsystems (ms): %#", SubsystemTimingReport::describe( _startup.getCollection().getShutdownTimings() ).c_str() );
+        SW_LOG_INFO_ID( "Engine.ShutdownSubsystemsMs", "Shutdown subsystems (ms): %#", SubsystemTimingReport::describe( _startup.getShutdownTimings() ).c_str() );
         // 디버그 키 액션 맵은 입력 매니저를 가리킨다 — 매니저가 소멸하기(Input 의 해제 자리) 전에 놓는다(호스트 루프가 처음 돌릴 때 만든다).
         // 기동이 공용 범위 전에 멈췄으면(크래시 보고 프로세스 · 코어 실패) 맵이 없다.
         if ( _pDebugKeyActions != nullptr )

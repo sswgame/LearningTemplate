@@ -5,7 +5,7 @@
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Object/GameObject/GameObject.h"

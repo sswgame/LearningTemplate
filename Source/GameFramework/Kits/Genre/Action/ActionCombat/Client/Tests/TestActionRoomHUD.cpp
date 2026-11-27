@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Event/EventDispatcherSubsystem.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
@@ -24,7 +24,7 @@ using namespace sw;
 SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
 {
     EventDispatcherSubsystem dispatcher;
-    SubsystemScope           scope;
+    SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope         scopedScope( scope );
     GameObjectManager             manager;
@@ -72,7 +72,7 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
 SW_TEST_CASE( ActionCombatRoomHUDTest, DamageShakesTheCameraAtTheTarget )
 {
     EventDispatcherSubsystem dispatcher;
-    SubsystemScope           scope;
+    SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope      scopedScope( scope );
     GameObjectManager          manager;

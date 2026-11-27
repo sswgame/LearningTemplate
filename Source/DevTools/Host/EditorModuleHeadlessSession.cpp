@@ -5,7 +5,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/CommandletRegistration.h"
@@ -144,7 +144,7 @@ namespace sw
                 const TEntryFn pfnEntry = reinterpret_cast<TEntryFn>( session.findEntry( pSymbol, pPurpose ) );
                 if ( pfnEntry == nullptr )
                     return false;
-                SubsystemScope service;
+                SubsystemCollection service;
                 engine::bindModuleSubsystems( service, false );
                 return call( pfnEntry, static_cast<const ISubsystemLocator&>( service ) );
             }
@@ -196,7 +196,7 @@ namespace sw
         if ( pfnExport == nullptr || pfnExport( &api ) == false || loadExtensions() == false )
             return false;
         // 에디터 모듈이 보는 범위는 보통 실행(`GameModuleManager::fillModuleSubsystemScope`)과 같다 — 엔진 서비스, 모듈이 드러낸 서브시스템, 맡김 칸.
-        SubsystemScope services;
+        SubsystemCollection services;
         engine::bindModuleSubsystems( services, false );
         if ( const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>() )
             services.setParentScope( &pRegistrationHost->getHostModuleLocator() );

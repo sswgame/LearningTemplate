@@ -4,7 +4,7 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/TagID.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -41,7 +41,7 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다 — 이 테스트는 퀘스트 세기만 본다
     EventDispatcherSubsystem dispatcher;
-    SubsystemScope           scope;
+    SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
@@ -113,7 +113,7 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
     SW_REQUIRE_TRUE( catalog != nullptr );
 
     EventDispatcherSubsystem dispatcher;
-    SubsystemScope           scope;
+    SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;

@@ -4,7 +4,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -43,7 +43,7 @@ namespace
         SurvivalHorrorCatalog     _catalog{};
         ItemCatalog               _items{};
         RecordingSoundPlayer      _soundPlayer{};
-        SubsystemScope            _scope{};
+        SubsystemCollection       _scope{};
 
         [[nodiscard]] bool setUp()
         {

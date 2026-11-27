@@ -15,7 +15,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include <tuple>
 #include <type_traits>

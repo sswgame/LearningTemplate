@@ -11,7 +11,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Object/GameObject/Tick/SceneFrameAccess.h"
@@ -20,7 +20,7 @@
 namespace sw
 {
     /** @brief 매니저 하나에 붙을 서브시스템을 만들어 씬 범위 @p scope 에 그 타입으로 넣습니다. */
-    using CreateSceneSubsystemFunction = ISceneSubsystem& (*)( GameObjectManager & manager, SubsystemScope& scope );
+    using CreateSceneSubsystemFunction = ISceneSubsystem& (*)( GameObjectManager & manager, SubsystemCollection& scope );
 
     /** @struct SceneSubsystemRegistration @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있고, 그 주소가 서브시스템을 찾는 키입니다. */
     struct SceneSubsystemRegistration
@@ -64,7 +64,7 @@ namespace sw
      * @details 범위는 넣은 타입으로 찾고 그 타입으로 지운다(정렬 할당 타입도 된다).
      */
     template <typename TService>
-    ISceneSubsystem& createSceneSubsystem( GameObjectManager& manager, SubsystemScope& scope )
+    ISceneSubsystem& createSceneSubsystem( GameObjectManager& manager, SubsystemCollection& scope )
     {
         return scope.emplaceSubsystem<TService>( manager ); // 만드는 동안 그 형식의 `kSubsystemMemoryTag` 가 걸린다
     }

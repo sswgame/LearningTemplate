@@ -63,10 +63,10 @@ namespace sw
     };
 
     /**
-     * @brief 서브시스템이 제 범위 밖의 모듈 서브시스템 범위에 보이는지입니다. 형식 상수 `kModuleVisibility` 로 서브시스템이 스스로 선언한다(`SubsystemScope::addSubsystem` 이 칸에 옮긴다).
+     * @brief 서브시스템이 제 범위 밖의 모듈 서브시스템 범위에 보이는지입니다. 형식 상수 `kModuleVisibility` 로 서브시스템이 스스로 선언한다(`SubsystemCollection::addSubsystem` 이 칸에 옮긴다).
      * @details 호스트가 모듈에 넘기는 범위가 손 목록으로 빌려 걸던 자리다 — 목록에서 빠지면 모듈이 조용히 못 찾았다. 이 길로는 게임 모듈에 닿을 수 없다:
      *          게임 모듈에 보이는 것은 엔진 서브시스템 칸(`GameVisible`)과 모듈이 공개한 서브시스템(`SW_MODULE_SUBSYSTEM`)뿐이다 — 호스트 전용의 경계가 형식으로 선다.
-     *          언리얼 `UEditorSubsystem`(에디터만 찾는 서브시스템)과 같은 자리다. 서브시스템이 드러낸 멤버(`SubsystemScope::exposeMember`)도 그 멤버의 형식이 같은 상수로 선언한다
+     *          언리얼 `UEditorSubsystem`(에디터만 찾는 서브시스템)과 같은 자리다. 서브시스템이 드러낸 멤버(`SubsystemCollection::exposeMember`)도 그 멤버의 형식이 같은 상수로 선언한다
      *          (`kModuleVisibilityOf`) — 파일 감시 창구(`FileWatchService`)가 드러낸 칸에 선언이 닿지 않아 에디터가 조용히 못 찾았다(에셋 핫 리로드 전체가 꺼졌다).
      */
     enum class SubsystemModuleVisibility : uint8
@@ -136,7 +136,7 @@ namespace sw
         /** @brief 이 서브시스템이 도는 호스트 종류입니다. 호스트마다 그 의존도 돌아야 합니다(정렬이 검사). */
         virtual SubsystemHostMask getSubsystemHost() const { return SubsystemHostMask::All; }
         /**
-         * @brief 이 서브시스템이 할당하는 메모리의 용도입니다. 만드는 동안(`SubsystemScope::emplaceSubsystem`) · 초기화 · 재시작을 부르는 동안 이 태그가 걸립니다.
+         * @brief 이 서브시스템이 할당하는 메모리의 용도입니다. 만드는 동안(`SubsystemCollection::emplaceSubsystem`) · 초기화 · 재시작을 부르는 동안 이 태그가 걸립니다.
          * @details 값은 형식 상수 `kSubsystemMemoryTag` 하나다(파생이 같은 이름으로 가린다) — 컬렉션에 넣을 때 그 형식의 값을 붙인다(`SubsystemCollection::add`).
          *          예전에는 가상 함수와 별개로 만드는 쪽이 `SW_MEMORY_SCOPE` 를 손으로 다시 걸었다(같은 값을 두 곳에 적었다).
          */

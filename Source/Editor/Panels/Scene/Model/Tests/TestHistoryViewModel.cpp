@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -41,7 +41,7 @@ SW_TEST_CASE( HistoryViewModelTest, GatherAndJumpFollowTheStack )
     stack.push( Internal::makeCommand( owner, "Move" ) );
     stack.push( Internal::makeCommand( owner, "" ) );
 
-    sw::SubsystemScope scope;
+    sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
@@ -79,7 +79,7 @@ SW_TEST_CASE( HistoryViewModelTest, RefusedWhileEditOpen )
     };
     stack.push( Internal::makeCommand( owner, "Move" ) );
 
-    sw::SubsystemScope scope;
+    sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 

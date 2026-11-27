@@ -1,7 +1,7 @@
 // AsymmetricHorrorGameModeTest — 비대칭 공포 디렉터: 명령은 판이 열린 동안만 받고, 생존자 명령으로 수리 → 탈출구 → 탈출까지 이기며, 살인마 봇은 서 있는 생존자를 쓰러뜨려 갈고리에 걸고, 상태는 왕복한다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -35,7 +35,7 @@ namespace
     {
         AsymmetricHorrorRulesCatalog _catalog{};
         RecordingSoundPlayer         _soundPlayer{};
-        SubsystemScope               _scope{};
+        SubsystemCollection          _scope{};
 
         [[nodiscard]] bool setUp() { return _catalog.loadFromDetachedText( kAsymmetricGameModeXML, "AsymmetricHorrorGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<AsymmetricHorrorRulesCatalog>( &_catalog ); }
 

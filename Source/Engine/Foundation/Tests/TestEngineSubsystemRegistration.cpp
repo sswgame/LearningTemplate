@@ -7,7 +7,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -191,14 +191,14 @@ namespace
         }
 
         /** @brief 범위의 컬렉션에 더해진 순서(만든 순서)의 이름을 공백으로 잇습니다. */
-        static string joinAddedNames( const SubsystemScope& scope )
+        static string joinAddedNames( const SubsystemCollection& scope )
         {
             string joined;
-            for ( uint32 index = 0; index < scope.getCollection().getSubsystemCount(); ++index )
+            for ( uint32 index = 0; index < scope.getSubsystemCount(); ++index )
             {
                 if ( joined.empty() == false )
                     joined += ' ';
-                joined += scope.getCollection().getSubsystem( index ).getSubsystemName();
+                joined += scope.getSubsystem( index ).getSubsystemName();
             }
             return joined;
         }
@@ -214,8 +214,8 @@ SW_TEST_CASE( EngineRegistrationTest, BindFillsSlotAndAccessReadsIt )
     const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ list, engine::EngineSubsystemVisibility::HostOnly };
     RequiredValue                                      required{ 7 };
     OptionalValue                                      optional{ 9 };
-    SubsystemScope                                     parentScope;
-    SubsystemScope                                     scope{ &parentScope };
+    SubsystemCollection                                parentScope;
+    SubsystemCollection                                scope{ &parentScope };
     SW_REQUIRE_TRUE( parentScope.bind( &required ) ); // 부모 범위까지 찾는다
     SW_REQUIRE_TRUE( scope.bind( &optional ) );
 
@@ -238,13 +238,13 @@ SW_TEST_CASE( EngineRegistrationTest, UndeclaredSlotLookupDuringInitializeFailsS
 {
     engine::EngineRegistrationList                          list;
     const TestSubsystemSlotRegistration<SlotProbeSubsystem> probeRecord{ list, engine::EngineSubsystemVisibility::GameVisible };
-    SubsystemScope                                          scope;
+    SubsystemCollection                                     scope;
     (void)scope.emplaceSubsystem<SlotProbeSubsystem>();
     (void)scope.emplaceSubsystem<SlotLookupSubsystem<0>>( "ZLookup", vector<const utf8*>{} );
     SW_REQUIRE_TRUE( list.bindSubsystemSlots( scope ).isBound() );
 
-    const bool    bInitialized = scope.getCollection().initializeAll( SubsystemHostMask::All );
-    const string& error        = scope.getCollection().getError();
+    const bool    bInitialized = scope.initializeAll( SubsystemHostMask::All );
+    const string& error        = scope.getError();
     SW_EXPECT_FALSE( bInitialized );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( error, "'ZLookup' failed to initialize" ), error.c_str() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( error, "looked up 'SlotProbe' without declaring it as a dependency" ), error.c_str() );
@@ -256,12 +256,12 @@ SW_TEST_CASE( EngineRegistrationTest, DeclaredSlotLookupDuringInitializeIsAllowe
 {
     engine::EngineRegistrationList                          list;
     const TestSubsystemSlotRegistration<SlotProbeSubsystem> probeRecord{ list, engine::EngineSubsystemVisibility::GameVisible };
-    SubsystemScope                                          scope;
+    SubsystemCollection                                     scope;
     (void)scope.emplaceSubsystem<SlotProbeSubsystem>();
     (void)scope.emplaceSubsystem<SlotLookupSubsystem<0>>( "ZLookup", vector<const utf8*>{ "SlotProbe" } );
     SW_REQUIRE_TRUE( list.bindSubsystemSlots( scope ).isBound() );
 
-    SW_EXPECT_TRUE_MSG( scope.getCollection().initializeAll( SubsystemHostMask::All ), scope.getCollection().getError().c_str() );
+    SW_EXPECT_TRUE_MSG( scope.initializeAll( SubsystemHostMask::All ), scope.getError().c_str() );
     list.unbindSubsystemSlots( scope );
 }
 
@@ -271,7 +271,7 @@ SW_TEST_CASE( EngineRegistrationTest, MissingRequiredSlotIsReportedByName )
     engine::EngineRegistrationList                     list;
     const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ list, engine::EngineSubsystemVisibility::GameVisible };
     const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ list, engine::EngineSubsystemVisibility::HostOnly };
-    SubsystemScope                                     emptyScope;
+    SubsystemCollection                                emptyScope;
     const engine::EngineSubsystemBindResult            missing = list.bindSubsystemSlots( emptyScope );
     SW_REQUIRE_TRUE( missing._kind == engine::EngineSubsystemBindKind::MissingRequired );
     SW_REQUIRE_NOT_NULL( missing._pTypeName );
@@ -279,8 +279,8 @@ SW_TEST_CASE( EngineRegistrationTest, MissingRequiredSlotIsReportedByName )
     SW_EXPECT_NULL( engine::findSubsystem<RequiredValue>() );
     list.unbindSubsystemSlots( emptyScope ); // 서지 못한 호스트도 끊는다 — 다음 바인딩이 거절되지 않게
 
-    RequiredValue  required{ 1 };
-    SubsystemScope scope;
+    RequiredValue       required{ 1 };
+    SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind( &required ) );
     SW_EXPECT_TRUE( list.bindSubsystemSlots( scope ).isBound() ); // 선택 칸(OptionalValue)은 비었다
     SW_EXPECT_NULL( list.findMissingRequiredSubsystem() );
@@ -296,31 +296,31 @@ SW_TEST_CASE( EngineRegistrationTest, ModuleScopeFiltersByVisibility )
     const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ list, engine::EngineSubsystemVisibility::HostOnly };
     RequiredValue                                      required{ 1 };
     OptionalValue                                      optional{ 2 };
-    SubsystemScope                                     scope;
+    SubsystemCollection                                scope;
     SW_REQUIRE_TRUE( scope.bind( &required ) );
     SW_REQUIRE_TRUE( scope.bind( &optional ) );
     SW_REQUIRE_TRUE( list.bindSubsystemSlots( scope ).isBound() );
 
-    SubsystemScope gameScope;
+    SubsystemCollection gameScope;
     list.bindModuleSubsystems( gameScope, true, false );
     SW_EXPECT_TRUE( gameScope.find<RequiredValue>() == &required );
     SW_EXPECT_NULL( gameScope.find<OptionalValue>() );
 
-    SubsystemScope hostScope;
+    SubsystemCollection hostScope;
     list.bindModuleSubsystems( hostScope, false, false );
     SW_EXPECT_TRUE( hostScope.find<RequiredValue>() == &required );
     SW_EXPECT_TRUE( hostScope.find<OptionalValue>() == &optional );
 
     // 이미 걸린 타입을 건너뛰는 채우기 — 테스트가 자기 값을 먼저 걸고 나머지를 채운다.
-    RequiredValue  own{ 3 };
-    SubsystemScope prefilledScope;
+    RequiredValue       own{ 3 };
+    SubsystemCollection prefilledScope;
     SW_REQUIRE_TRUE( prefilledScope.bind( &own ) );
     list.bindModuleSubsystems( prefilledScope, false, true );
     SW_EXPECT_TRUE( prefilledScope.find<RequiredValue>() == &own );
     SW_EXPECT_TRUE( prefilledScope.find<OptionalValue>() == &optional );
 
     list.unbindSubsystemSlots( scope );
-    SubsystemScope unboundScope;
+    SubsystemCollection unboundScope;
     list.bindModuleSubsystems( unboundScope, false, false );
     SW_EXPECT_NULL( unboundScope.find<RequiredValue>() );
 }
@@ -341,7 +341,7 @@ SW_TEST_CASE( EngineRegistrationTest, BuildOrderFollowsDeclaredDependenciesThenN
     SW_EXPECT_EQUAL( string( "Bravo" ), Util::joinNames( listOrder ) );
 
     // 공장이 그 순서로 불려 범위에 더해진다.
-    SubsystemScope               scope;
+    SubsystemCollection          scope;
     engine::EngineSubsystemBuild build{};
     list.buildSubsystems( Util::kStartup, scope, build );
     SW_EXPECT_EQUAL( string( "Alpha Charlie Delta Echo" ), Util::joinAddedNames( scope ) );
@@ -390,8 +390,8 @@ SW_TEST_CASE( EngineRegistrationTest, SecondBindIsRejectedAndKeepsTheFirst )
     const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ list, engine::EngineSubsystemVisibility::GameVisible };
     RequiredValue                                      first{ 1 };
     RequiredValue                                      second{ 2 };
-    SubsystemScope                                     firstScope;
-    SubsystemScope                                     secondScope;
+    SubsystemCollection                                firstScope;
+    SubsystemCollection                                secondScope;
     SW_REQUIRE_TRUE( firstScope.bind( &first ) );
     SW_REQUIRE_TRUE( secondScope.bind( &second ) );
 
@@ -417,7 +417,7 @@ SW_TEST_CASE( EngineRegistrationTest, RunningEngineRejectsASecondEngineBinding )
 {
     SW_REQUIRE_TRUE( engine::areEngineSubsystemsBound() );
     QuitRequestSubsystem* const             pBefore = &engine::getSubsystem<QuitRequestSubsystem>();
-    SubsystemScope                          otherScope;
+    SubsystemCollection                     otherScope;
     const engine::EngineSubsystemBindResult result = engine::bindEngineSubsystems( otherScope );
     SW_EXPECT_TRUE( result._kind == engine::EngineSubsystemBindKind::AlreadyBound );
     engine::unbindEngineSubsystems( otherScope ); // 두 번째 엔진의 종료 길 — 지금 엔진의 칸을 비우지 않는다
@@ -431,7 +431,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryScopeDeclaresOnlyTheAfterList )
 {
     engine::EngineRegistrationList                list;
     const TestSubsystemRegistration<Delta, Alpha> deltaRecord{ list, Util::kStartup };
-    SubsystemScope                                scope;
+    SubsystemCollection                           scope;
     (void)scope.emplaceSubsystem<Alpha>();
     (void)scope.emplaceSubsystem<Bravo>(); // 먼저 서 있지만 적지 않았다
     engine::EngineSubsystemFactoryScope factoryScope{ scope, deltaRecord };
@@ -449,7 +449,7 @@ SW_TEST_CASE( EngineRegistrationTest, LifetimeDependencyMustFollowTheAfterList )
     const TestSubsystemRegistration<Delta, Alpha>   deltaRecord{ list, Util::kStartup };   // Delta 는 Alpha 에 기댄다
     const TestSubsystemRegistration<Echo, Alpha>    echoRecord{ list, Util::kStartup };    // Echo 는 Delta 를 거쳐 Alpha 에 닿는다
     const TestSubsystemRegistration<Foxtrot, Alpha> foxtrotRecord{ list, Util::kStartup }; // Foxtrot 은 Alpha 를 받았는데 기대지 않는다
-    SubsystemScope                                  scope;
+    SubsystemCollection                             scope;
     (void)scope.emplaceSubsystem<Alpha>();
     (void)scope.emplaceSubsystem<Delta>();
     (void)scope.emplaceSubsystem<Echo>();
@@ -457,18 +457,18 @@ SW_TEST_CASE( EngineRegistrationTest, LifetimeDependencyMustFollowTheAfterList )
 
     const vector<const engine::EngineSubsystemRegistration*> listGood{ &alphaRecord, &deltaRecord, &echoRecord };
     const vector<vector<uint32>>                             listGoodBuilt{ { 0 }, { 1 }, { 2 } };
-    SW_EXPECT_TRUE( engine::EngineRegistrationList::findLifetimeMismatch( listGood, listGoodBuilt, scope.getCollection() ).has_value() );
+    SW_EXPECT_TRUE( engine::EngineRegistrationList::findLifetimeMismatch( listGood, listGoodBuilt, scope ).has_value() );
 
     const vector<const engine::EngineSubsystemRegistration*> listBad{ &alphaRecord, &foxtrotRecord };
     const vector<vector<uint32>>                             listBadBuilt{ { 0 }, { 3 } };
-    const expected<void>                                     mismatch = engine::EngineRegistrationList::findLifetimeMismatch( listBad, listBadBuilt, scope.getCollection() );
+    const expected<void>                                     mismatch = engine::EngineRegistrationList::findLifetimeMismatch( listBad, listBadBuilt, scope );
     SW_REQUIRE_FALSE( mismatch.has_value() );
     const string error = Util::describe( mismatch.error() );
     SW_EXPECT_TRUE_MSG( error.find( "Foxtrot" ) != string::npos && error.find( "Alpha" ) != string::npos && error.find( "does not depend" ) != string::npos, error );
 
     // 서브시스템이 아닌 것만 건 공장(인터페이스 줄)은 대조할 것이 없다.
     const vector<vector<uint32>> listNothingBuilt{ { 0 }, {} };
-    SW_EXPECT_TRUE( engine::EngineRegistrationList::findLifetimeMismatch( listBad, listNothingBuilt, scope.getCollection() ).has_value() );
+    SW_EXPECT_TRUE( engine::EngineRegistrationList::findLifetimeMismatch( listBad, listNothingBuilt, scope ).has_value() );
 }
 
 /**

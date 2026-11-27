@@ -10,7 +10,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Module/ModuleLibraryUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
@@ -94,7 +94,7 @@ namespace sw
             }
 
         private:
-            SubsystemScope      _host;
+            SubsystemCollection      _host;
             Engine              _engine;
             vector<const utf8*> _listLoadedModule;
             Subscription        _unloadSubscription;

@@ -11,7 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationExitCode.h"
@@ -634,7 +634,7 @@ namespace sw
     // 실행기는 스스로 엔진 범위에 선다 — 개발 도구 이미지의 등록도 호스트 라이브러리 걷기(`engine::registerHostLibraryTypes`)가 "Engine" 이름으로 걷는다. 이 폴더를 짓지 않는 구성(배포 · 전용 서버)은 등록이 없어 호스트가 찾지 못한다(`IAutomationRuntime`).
     SW_MODULE_SUBSYSTEM( Engine, Process, AutomationSessionSubsystem, IAutomationRuntime );
 
-    bool AutomationSessionSubsystem::Runtime::start( Engine& engine, SubsystemScope& host, const CommandLine& commandLine )
+    bool AutomationSessionSubsystem::Runtime::start( Engine& engine, SubsystemCollection& host, const CommandLine& commandLine )
     {
         string recordPath;
         string recordProbes;

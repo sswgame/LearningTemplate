@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Event/EventDispatcherSubsystem.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -58,9 +58,9 @@ namespace
     /** @brief 카탈로그를 건 게임 범위입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */
     struct RoomBench
     {
-        sw::MonsterCatalog    _catalog;
-        sw::ProjectileCatalog _projectiles;
-        sw::SubsystemScope    _scope;
+        sw::MonsterCatalog      _catalog;
+        sw::ProjectileCatalog   _projectiles;
+        sw::SubsystemCollection _scope;
 
         [[nodiscard]] bool setUp()
         {
@@ -455,7 +455,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ShotsResolveFromTheProjectileCatalog )
 
     sw::MonsterCatalog monsters;
     SW_REQUIRE_TRUE( monsters.loadFromDetachedText( kRoomMonsterXML, "ActionCombatRoomTest" ) );
-    sw::SubsystemScope scope;
+    sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.bind<sw::MonsterCatalog>( &monsters ) );
     sw::game::ScopedGameScope scopedScope( scope );
     sw::ActionCombatRoom      room;

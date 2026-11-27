@@ -3,7 +3,7 @@
 #include "DevTools/Host/DevToolsHostBinding.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "DevTools/AssetReload/ContentFolderWatchService.h"
 #include "DevTools/DevToolsHostSubsystem.h"
@@ -14,7 +14,7 @@
 // 개발 구성에만 있다(`DevTools/Host/` — 배포는 폴더째 짓지 않는다). 호스트는 개발 계층(`IHostDevLayer`)으로만 닿는다.
 namespace sw
 {
-    void DevToolsHostBinding::addToHostScope( SubsystemScope& host, Engine& engine, FileWatchService& fileWatch )
+    void DevToolsHostBinding::addToHostScope( SubsystemCollection& host, Engine& engine, FileWatchService& fileWatch )
     {
         // 개발 도구 — 엔진 기동 확장(델리게이트)으로 걸어, 엔진이 기동 단계 범위를 채울 때 자기 서브시스템을 더한다(엔진은 무엇인지 모른다).
         _pDevTools = &host.emplaceSubsystem<DevToolsHostSubsystem>( fileWatch );

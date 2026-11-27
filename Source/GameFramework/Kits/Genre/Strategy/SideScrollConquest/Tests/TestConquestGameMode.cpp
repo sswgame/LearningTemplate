@@ -1,7 +1,7 @@
 // ConquestGameModeTest — 횡스크롤 정복 디렉터: 열기 전 명령 거절, 짝이 맞지 않는 시작 배치 거절, 지휘 명령과 상태 왕복, 자동 플레이로 이긴 판의 상금 · 끝내기(nogpu).
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemScope.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -33,7 +33,7 @@ namespace
     {
         ConquestCatalog                   _catalog{};
         RecordingSoundPlayer              _soundPlayer{};
-        SubsystemScope                    _scope{};
+        SubsystemCollection               _scope{};
         unique_ptr<game::ScopedGameScope> _pScopeBinding{};
         GameObjectManager                 _manager{};
         ConquestGameModeComponent*        _pGameMode{ nullptr };

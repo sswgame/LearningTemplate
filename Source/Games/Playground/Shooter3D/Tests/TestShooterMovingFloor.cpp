@@ -292,7 +292,7 @@ namespace
         ShooterAutoPlayOptions            _options;
         WeaponCatalog                     _weapons;
         ProjectileCatalog                 _projectiles;
-        SubsystemScope                    _scope;
+        SubsystemCollection               _scope;
         unique_ptr<game::ScopedGameScope> _gameScope;
         Side                              _arrSide[kClientCount + 1];
         int32                             _enemiesOff;
