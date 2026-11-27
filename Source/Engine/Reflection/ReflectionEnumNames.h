@@ -3,6 +3,7 @@
  * @brief ContainerKind / FunctionNetRole 과 식별자 문자열 사이의 변환입니다(원본은 Predefined*.xxx).
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Types.h"
 
@@ -38,6 +39,8 @@ namespace sw
 #include "Core/Predefined/PredefinedContainerKind.xxx"
 
 #undef REGISTER_CONTAINER_KIND
+            case ContainerKind::Count:
+                break;
         }
         return constant::reflection::kNone;
     }
@@ -53,6 +56,8 @@ namespace sw
 #include "Core/Predefined/PredefinedContainerKind.xxx"
 
 #undef REGISTER_CONTAINER_KIND
+            case ContainerKind::Count:
+                break;
         }
         return "sw::ContainerKind::None";
     }
@@ -60,16 +65,12 @@ namespace sw
     /** @brief ContainerKind의 기본 래퍼 stem (Map / Vector). */
     inline const utf8* defaultContainerWrapperStem( const ContainerKind kind ) noexcept
     {
-        switch ( kind )
-        {
-            case ContainerKind::None:
-                return "";
-            case ContainerKind::Map:
-                return "Map";
-            case ContainerKind::Sequence:
-                return "Vector";
-        }
-        return "Vector";
+        static constexpr auto kArrWrapperStem = makeKeyedEnumTable<ContainerKind, const utf8*>( {
+            {    ContainerKind::None,       ""},
+            {ContainerKind::Sequence, "Vector"},
+            {     ContainerKind::Map,    "Map"},
+        } );
+        return kind < ContainerKind::Count ? kArrWrapperStem[kind] : "Vector";
     }
 
     /** @brief 바깥 컨테이너에서 한 겹 벗길 멤버 이름 (mapped_type / value_type). */
