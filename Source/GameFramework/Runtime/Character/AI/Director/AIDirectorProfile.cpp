@@ -8,6 +8,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
@@ -25,14 +26,19 @@ namespace sw
             template <size_t Count>
             static bool validateAttributes( const XMLNode& node, const utf8* const ( &arrKnown )[Count], bool bCondition, string_view sourceName )
             {
-                return node.reportUnknownAttributes( arrKnown, sourceName, LogLevel::Error, bCondition ? &ScheduleCondition::isConditionAttribute : nullptr );
+                // 원소 읽기가 출처 이름을 받는 동안(카탈로그 표) 문맥은 이 검사 하나의 것이다.
+                ValidationContext context( sourceName );
+                const bool        bKnown = node.reportUnknownAttributes( arrKnown, context, bCondition ? &ScheduleCondition::isConditionAttribute : nullptr );
+                return context.report() && bKnown;
             }
 
             /** @brief @p node 의 자식 중 @p arrKnown 에 없는 원소마다 오류를 남깁니다. 모르는 것이 있으면 false 입니다. */
             template <size_t Count>
             static bool validateChildren( const XMLNode& node, const utf8* const ( &arrKnown )[Count], string_view sourceName )
             {
-                return node.reportUnknownChildren( arrKnown, sourceName, LogLevel::Error );
+                ValidationContext context( sourceName );
+                const bool        bKnown = node.reportUnknownChildren( arrKnown, context );
+                return context.report() && bKnown;
             }
         };
     } // namespace
@@ -51,17 +57,28 @@ namespace sw
 
     bool AIDirectorProfile::loadFromAsset( const AssetID& assetID )
     {
-        XMLDocument doc;
-        XMLNode     root;
-        string      sourceName;
-        return XMLReadUtil::loadRootOrWarn( doc, assetID, "AIDirector", root, sourceName ) && loadRoot( XMLCatalogRoot{ root }, sourceName );
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context;
+        if ( XMLReadUtil::loadRootOrWarn( doc, assetID, "AIDirector", root, context ) == false )
+        {
+            (void)context.report();
+            return false;
+        }
+        return loadRoot( XMLCatalogRoot{ root }, context.getSourceLabel() );
     }
 
     bool AIDirectorProfile::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument doc;
-        XMLNode     root;
-        return XMLReadUtil::parseRootOrWarn( doc, xmlText, sourceName, "AIDirector", root ) && loadRoot( XMLCatalogRoot{ root }, sourceName );
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context( sourceName );
+        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "AIDirector", root ) == false )
+        {
+            (void)context.report();
+            return false;
+        }
+        return loadRoot( XMLCatalogRoot{ root }, sourceName );
     }
 
     void AIDirectorProfile::clear()
