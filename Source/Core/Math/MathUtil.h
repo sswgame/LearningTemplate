@@ -139,8 +139,8 @@ namespace sw
         /** @brief 라디안 단위 각도를 도(degree)로 바꿉니다. */
         [[nodiscard]] static SW_INLINE constexpr float32 toDegree( const float32 radian ) noexcept { return radian * kRadianToDegree; }
 
-        /** @brief 값을 0.0 ~ 1.0 범위로 자릅니다. */
-        [[nodiscard]] static SW_INLINE constexpr float32 saturate( const float32 value ) noexcept { return clamp( value, 0.f, 1.f ); }
+        /** @brief 값을 0.0 ~ 1.0 범위로 자릅니다. NaN 은 0 입니다(HLSL `saturate` 와 같다. `clamp` 는 NaN 을 그대로 넘긴다). */
+        [[nodiscard]] static SW_INLINE constexpr float32 saturate( const float32 value ) noexcept { return ( value > 0.f ) ? ( ( value < 1.f ) ? value : 1.f ) : 0.f; }
 
         /** @brief 거의 같은지 비교합니다. */
         [[nodiscard]] static SW_INLINE bool nearEqual( const float32 a, const float32 b, const float32 epsilon = kEpsilon ) noexcept { return abs( a - b ) < epsilon; }

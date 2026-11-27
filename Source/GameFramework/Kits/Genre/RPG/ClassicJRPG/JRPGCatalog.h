@@ -32,7 +32,7 @@ namespace sw
         MaxMP,
         Strength,
         Agility,
-        HealthStateMachine,
+        Vitality,
         Intellect,
         Luck,
         Count

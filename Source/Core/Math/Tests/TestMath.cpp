@@ -13,6 +13,8 @@
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include <limits>
+
 using namespace sw;
 
 /** @brief [MathTest] wrapAngle 은 범위 안은 그대로, 큰 값은 [−π, π] 로, 유한하지 않은 값은 NaN 으로 곧바로 돌려준다(예전에는 무한대 · 1e10 에서 반복이 끝나지 않았다) */
@@ -338,6 +340,8 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
 
     float32 saturated = sw::MathUtil::saturate( 1.5f );
     SW_EXPECT_NEAR( 1.0f, saturated, 1e-4f );
+    SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::saturate( std::numeric_limits<float32>::quiet_NaN() ) ); // 레이어 가중치 같은 0..1 값이 NaN 으로 남지 않는다
+    SW_EXPECT_EQUAL( 0.25f, sw::MathUtil::saturate( 0.25f ) );
 
     float32 lerped = sw::MathUtil::lerp( 0.0f, 100.0f, 0.5f );
     SW_EXPECT_NEAR( 50.0f, lerped, 1e-4f );

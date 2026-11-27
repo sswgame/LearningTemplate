@@ -15,9 +15,9 @@ using namespace sw;
  */
 SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
 {
-    SW_EXPECT_LOG( "Box2DPhysicsScene.HingeLimitsInvalid" );
-    SW_EXPECT_LOG( "Box2DPhysicsScene.SliderInvalid" );
-    SW_EXPECT_LOG( "Box2DPhysicsScene.DistanceInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.JointHingeLimitsInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.JointSliderInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.JointDistanceInvalid" );
     const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc2D box;
