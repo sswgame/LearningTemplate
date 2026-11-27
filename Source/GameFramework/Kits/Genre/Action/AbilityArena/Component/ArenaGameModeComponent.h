@@ -18,6 +18,7 @@
  *          투사체 자체를 예측하지 않는다(기억에 의존한 비교) — 복제가 생기면 시뮬레이션은 결정적이라 서버 권위 그대로 두고 짐(스펙)만 서버에 남기면 된다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -210,16 +211,10 @@ namespace sw
         /** @brief 탄 @p projectileID 의 짐을 지웁니다. */
         void dropCargo( uint32 projectileID );
         bool hasPendingUnit( ArenaUnitKind kind ) const;
-        /** @brief 종류별 어빌리티 세트 id(PROPERTY — 씬 데이터)입니다. */
-        const hashed_string& findAbilitySetID( ArenaUnitKind kind ) const;
 
     private:
-        PROPERTY( Category = "Abilities", DisplayName = "Player Ability Set", Tooltip = "Ability set id in abilities.xml granted to the player" )
-        CatalogKey<AbilitySetDef> _playerAbilitySet;
-        PROPERTY( Category = "Abilities", DisplayName = "Grunt Ability Set" )
-        CatalogKey<AbilitySetDef> _gruntAbilitySet;
-        PROPERTY( Category = "Abilities", DisplayName = "Caster Ability Set" )
-        CatalogKey<AbilitySetDef> _casterAbilitySet;
+        PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in abilities.xml granted to each unit kind (every key must be written)" )
+        EnumArray<ArenaUnitKind, CatalogKey<AbilitySetDef>> _arrAbilitySet;
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _playerPrefab;
         PROPERTY( Category = "Prefabs" )

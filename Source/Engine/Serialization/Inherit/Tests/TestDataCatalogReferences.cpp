@@ -291,7 +291,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyValuesFindInheritedAndOtherPackEntri
     SW_EXPECT_TRUE( otherPack.validate() );
 }
 
-/** @brief [DataCatalogReferencesTest] 어느 카탈로그에도 없는 항목을 가리키는 칸 값은 값 하나 · 목록 원소 어디에 있든 하나마다 알리고 false 다(쿠킹 실패). "None" 은 빈 키다 */
+/** @brief [DataCatalogReferencesTest] 어느 카탈로그에도 없는 항목을 가리키는 칸 값은 값 하나 · 목록 원소 · 열거자 표 값 어디에 있든 하나마다 알리고 false 다(쿠킹 실패). "None" 은 빈 키다 */
 SW_TEST_CASE( DataCatalogReferencesTest, BrokenKeyValuesFail )
 {
     DataCatalogReferenceRules rules;
@@ -303,6 +303,14 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenKeyValuesFail )
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_FALSE( check.validate() );
+
+    // 열거자 표(`EnumArray<E, CatalogKey<T>>`)의 `<entry>` 값도 본다. 빈 값은 명시적 없음이다.
+    DataCatalogKeyCheck mapCheck( rules );
+    addDataText( mapCheck, R"(<ItemCatalog><Item id="my_extra"/></ItemCatalog>)", "game/test/data/items.xml" );
+    addDataText( mapCheck, R"(<Prefab><GameObject><LootComponent><_listItem><entry key="A">my_extra</entry><entry key="B"></entry><entry key="C">gone</entry></_listItem></LootComponent></GameObject></Prefab>)",
+                 "game/test/prefabs/lootmap.prefab.xml" );
+    SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
+    SW_EXPECT_FALSE( mapCheck.validate() );
 }
 
 /** @brief [DataCatalogReferencesTest] 물려받은 형식(`<Derived>`)의 원소는 바탕 · 바탕의 바탕이 가진 키 칸을 대조한다 — 예전에는 원소 이름이 바탕 이름이 아니라 놓쳤다. 자기에게 돌아오는 줄은 표 오류다 */
