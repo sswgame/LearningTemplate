@@ -18,7 +18,7 @@
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
-#include "GameFramework/Runtime/Gameplay/Mechanism/Movement/TickedFloorStep.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
 
 namespace sw
 {
