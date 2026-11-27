@@ -296,6 +296,18 @@ namespace sw
         settle();
     }
 
+    FightingMatchResult FightingGameModeComponent::getMatchResult() const
+    {
+        const int32 winner = getMatchWinner();
+        if ( winner == kPlayer )
+            return FightingMatchResult::PlayerWon;
+        if ( winner == kOpponent )
+            return FightingMatchResult::OpponentWon;
+        if ( winner == FightingMatch::kDraw )
+            return FightingMatchResult::Draw;
+        return FightingMatchResult::Ongoing;
+    }
+
     void FightingGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         if ( getMatchWinner() == kPlayer )

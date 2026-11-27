@@ -103,19 +103,17 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 디버그 대상(`DebugHUDRegistry::getTarget`)이 메인 씬의 첫 선택과 같은 오브젝트면 1, 다르면 0, 선택이 없으면 -1 입니다(씬 뷰 HUD 가 선택을 따르는지). */
-        [[nodiscard]] bool readDebugTargetFollowsSelection( const GameObjectManager* /*pManager*/, float64& outValue )
+        /** @brief 디버그 대상(`DebugHUDRegistry::getTarget`)을 메인 씬의 첫 선택과 견줍니다(씬 뷰 HUD 가 선택을 따르는지). 선택이 없으면 `None` 입니다. */
+        [[nodiscard]] bool readDebugTargetFollowsSelection( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             EditorContext* pContext = getWatchContext( __func__ );
             if ( pContext == nullptr )
                 return false;
             const uint64 selectedID = editor::getMainSceneSelection().getPrimaryObjectID();
             if ( selectedID == 0 )
-            {
-                outValue = -1.0;
-                return true;
-            }
-            outValue = editor::getSubsystem<DebugHUDRegistry>().getTarget().objectID() == selectedID ? 1.0 : 0.0;
+                outValue.setEnum( AutomationObjectMatch::None );
+            else
+                outValue.setEnum( editor::getSubsystem<DebugHUDRegistry>().getTarget().objectID() == selectedID ? AutomationObjectMatch::Same : AutomationObjectMatch::Other );
             return true;
         }
 
@@ -420,7 +418,7 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorObjectCount, "Editor.ObjectCount", "Objects in the active scene", &readObjectCount );
     SW_AUTOMATION_WATCH( editorSelectionCount, "Editor.SelectionCount", "Selected objects", &readSelectionCount );
     SW_AUTOMATION_WATCH( editorDebugTargetFollowsSelection, "Editor.DebugTargetFollowsSelection",
-                         "1 when the debug target (debug.target) is the main scene's primary selection, 0 when another object, -1 without a selection",
+                         "AutomationObjectMatch name of the debug target (debug.target) against the main scene's primary selection (None without a selection)",
                          &readDebugTargetFollowsSelection );
     SW_AUTOMATION_WATCH( editorSelectedIsEditorCamera, "Editor.SelectedIsEditorCamera", "1 when the primary selection is the viewport's editor camera",
                          &readSelectedIsEditorCamera );

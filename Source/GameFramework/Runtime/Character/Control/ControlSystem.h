@@ -13,6 +13,7 @@
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
+#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
@@ -25,6 +26,16 @@ namespace sw
     class InputManager;
     class PawnComponent;
     class PlayerControllerComponent;
+
+    /** @brief 폰을 쥔 조종자의 종류입니다(언리얼 `APawn::IsPlayerControlled` · `IsBotControlled`). 감시 값 `*.ControllerKind` 가 이름을 읽는다. */
+    ENUM()
+    enum class PawnControllerKind : uint8
+    {
+        None = 0, ///< 아무도 쥐지 않았다
+        Player,   ///< 플레이어 조종자(`PlayerControllerComponent`)
+        AI,       ///< AI 조종자(`AIControllerComponent`, 자동 플레이 포함)
+        Other     ///< 그 밖의 조종자(컷신 · 재생 등)
+    };
 
     /**
      * @class ControlSystem
@@ -57,6 +68,8 @@ namespace sw
         static PlayerControllerComponent* getOrCreatePlayerController( GameObjectManager& manager, uint32 playerIndex );
         /** @brief @p pawn 을 지금 @p controllerObject 위의 조종자가 쥐고 있으면 true 입니다. 디렉터가 자동 플레이 AI 가 폰을 가졌는지 묻는다. */
         static bool isPawnControlledBy( const GameObjectManager& manager, const PawnComponent& pawn, GameObjectHandle controllerObject );
+        /** @brief @p pawn 을 지금 쥔 조종자의 종류입니다. */
+        [[nodiscard]] static PawnControllerKind findControllerKind( const GameObjectManager& manager, const PawnComponent& pawn );
         /**
          * @brief @p pawn 을 이 월드의 로컬 플레이어가 조종하면 true 입니다 — 쥔 조종자가 플레이어 조종자이고 입력 피어가 로컬(0)이다.
          * @details 언리얼 `APawn::IsLocallyControlled`(`APlayerController::IsLocalController`), Godot `is_multiplayer_authority` 자리의 정본 창구다. 클라이언트 월드의 복제 폰 ·

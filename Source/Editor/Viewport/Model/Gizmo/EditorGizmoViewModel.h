@@ -11,6 +11,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Workspace/GizmoOperation.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 
@@ -30,8 +31,8 @@ namespace sw::editor
     /** @brief 기즈모가 이번 프레임에 그릴 값입니다(`EditorGizmoViewModel::gather`). */
     struct EditorGizmoViewState
     {
-        vector<EditorGizmoTarget> _listTarget;     ///< 선택의 최상위 집합 가운데 씬 컴포넌트가 있는 것(자식은 부모를 따라 움직인다 — 유니티 `SelectionMode.TopLevel`)
-        int32                     _operation{ 0 }; ///< 워크스페이스 조작 번호(0 이동 · 1 회전 · 2 크기)
+        vector<EditorGizmoTarget> _listTarget;                             ///< 선택의 최상위 집합 가운데 씬 컴포넌트가 있는 것(자식은 부모를 따라 움직인다 — 유니티 `SelectionMode.TopLevel`)
+        GizmoOperation            _operation{ GizmoOperation::Translate }; ///< 워크스페이스 조작
         bool                      _bLocalSpace{ false };
         bool                      _bEditsAllowed{ false };
         bool                      _bPreviewScope{ false };

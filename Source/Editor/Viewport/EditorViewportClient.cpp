@@ -143,13 +143,16 @@ namespace sw::editor
         // 기즈모 모드는 유니티, 언리얼, Godot 모두 W, E, R 이다. Q 와 Space 는 다음 모드로 순환한다(Space 는 언리얼). Shift+Space 는 씬 뷰 최대화다.
         // 키는 `Editor.Panel.scene_view` 레이어가 정한다 — 수정 키는 정확히 맞아야 발화하므로 Ctrl+R 이 R 이 되지 않는다.
         if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoTranslate ) )
-            EditorViewportClientScene::setGizmoOperation( 0 );
+            EditorViewportClientScene::setGizmoOperation( GizmoOperation::Translate );
         if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoRotate ) )
-            EditorViewportClientScene::setGizmoOperation( 1 );
+            EditorViewportClientScene::setGizmoOperation( GizmoOperation::Rotate );
         if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoScale ) )
-            EditorViewportClientScene::setGizmoOperation( 2 );
+            EditorViewportClientScene::setGizmoOperation( GizmoOperation::Scale );
         if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoCycle ) )
-            EditorViewportClientScene::setGizmoOperation( ( EditorViewportClientScene::getGizmoOperation() + 1 ) % 3 );
+        {
+            const int32 next = ( static_cast<int32>( EditorViewportClientScene::getGizmoOperation() ) + 1 ) % static_cast<int32>( GizmoOperation::Count );
+            EditorViewportClientScene::setGizmoOperation( static_cast<GizmoOperation>( next ) );
+        }
         if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportToggleMaximize ) )
             toggleMaximize();
         // 직교 보기(Blender, Godot 키패드). 7 은 위, 1 은 앞, 3 은 오른쪽이고, 5 는 직교와 원근을 전환한다.

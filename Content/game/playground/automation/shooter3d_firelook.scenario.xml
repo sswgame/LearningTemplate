@@ -9,7 +9,7 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<Expect watch="Shooter.ShotCount" equals="0"/>
-	<WaitUntil watch="Shooter.PlayerControllerKind" equals="0" timeoutFrames="30"/> <!-- 자동 플레이를 끄고 플레이어 조종자가 쥐었다 -->
+	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/> <!-- 자동 플레이를 끄고 플레이어 조종자가 쥐었다 -->
 	<Tap slot="Mouse.Left" hold="1"/>
 	<WaitUntil watch="Shooter.ShotCount" equals="1" timeoutFrames="10"/>
 	<!-- 한 프레임 누름은 한 발이다 — 더 쏘지 않는지 보려면 프레임이 흘러야 한다 -->

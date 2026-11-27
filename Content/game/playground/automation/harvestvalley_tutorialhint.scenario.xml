@@ -7,7 +7,7 @@
 <Scenario name="game.playground.harvestvalley_tutorialhint" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
-	<WaitUntil watch="Farm.FarmerControllerKind" equals="0" timeoutFrames="60"/>
+	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>
 	<Expect watch="Object.Property" target="FirstFieldHint" key="TutorialHintTriggerComponent._fireCount" equals="0"/>
 	<!-- D 를 1 초 — 걷는 빠르기 4 m/s 라 4 m 오른쪽, 힌트 자리(X 10) 반지름 2 안이다 -->
 	<Press slot="Key.D"/>

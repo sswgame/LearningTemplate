@@ -86,12 +86,12 @@ namespace sw::editor
         editor::setFocusedSelection( nullptr );
     }
 
-    int32 EditorViewportClientScene::getGizmoOperation()
+    GizmoOperation EditorViewportClientScene::getGizmoOperation()
     {
         return EditorViewportClientSceneInternal::getWorkspace().getGizmoOperation();
     }
 
-    void EditorViewportClientScene::setGizmoOperation( int32 operation )
+    void EditorViewportClientScene::setGizmoOperation( GizmoOperation operation )
     {
         EditorViewportClientSceneInternal::getWorkspace().setGizmoOperation( operation );
     }

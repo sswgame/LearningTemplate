@@ -54,6 +54,13 @@ namespace sw
                 outValue = static_cast<float64>( position._z );
                 return true;
             }
+
+            /** @brief 감시 값 `Arena.PlayerControllerKind` 입니다. 자동 전투 AI 가 쥐었으면 `AI`, 아니면 `Player` 입니다. */
+            [[nodiscard]] static bool readPlayerControllerKind( const ArenaGameModeComponent& gameMode, AutomationWatchValue& outValue )
+            {
+                outValue.setEnum( gameMode.isPlayerDrivenByAI() ? PawnControllerKind::AI : PawnControllerKind::Player );
+                return true;
+            }
         };
     } // namespace
 
@@ -61,5 +68,6 @@ namespace sw
     SW_AUTOMATION_COMPONENT_WATCH( arenaPlayerZ, "Arena.PlayerZ", "World Z of the arena player", ArenaGameModeComponent, &ArenaGameModeComponentDevInternal::readPlayerZ );
     SW_AUTOMATION_GETTER_WATCH( arenaPlayerShotCount, "Arena.PlayerShotCount", "Projectiles the player team fired this game", ArenaGameModeComponent, &ArenaGameModeComponent::getPlayerShotCount );
     SW_AUTOMATION_GETTER_WATCH( arenaKillCount, "Arena.KillCount", "Enemies felled this game", ArenaGameModeComponent, &ArenaGameModeComponent::getKillCount );
-    SW_AUTOMATION_GETTER_WATCH( arenaPlayerControllerKind, "Arena.PlayerControllerKind", "0 = the player controller holds the player, 1 = the auto battle AI", ArenaGameModeComponent, &ArenaGameModeComponent::isPlayerDrivenByAI );
+    SW_AUTOMATION_COMPONENT_WATCH( arenaPlayerControllerKind, "Arena.PlayerControllerKind", "PawnControllerKind name of who holds the player (AI is the auto battle AI)", ArenaGameModeComponent,
+                                   &ArenaGameModeComponentDevInternal::readPlayerControllerKind );
 } // namespace sw

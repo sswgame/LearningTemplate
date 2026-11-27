@@ -319,15 +319,13 @@ namespace sw::editor
         }
 
         /** @brief 씬 뷰의 호버 오브젝트를 구분합니다. `-gv_editorWatchObject` 오브젝트이면 1, 없으면 0, 다른 오브젝트이면 -1 입니다. */
-        [[nodiscard]] bool readHoveredObject( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool readHoveredObject( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             const uint64 hoveredID = SelectionBoundsVisualizer::getHoveredObjectID();
             if ( hoveredID == 0 )
-            {
-                outValue = 0.0;
-                return true;
-            }
-            outValue = findWatchedObjectID() == hoveredID ? 1.0 : -1.0;
+                outValue.setEnum( AutomationObjectMatch::None );
+            else
+                outValue.setEnum( findWatchedObjectID() == hoveredID ? AutomationObjectMatch::Same : AutomationObjectMatch::Other );
             return true;
         }
 
@@ -407,11 +405,11 @@ namespace sw::editor
         }
 
         /** @brief 기즈모 조작 모드입니다. 0 은 이동, 1 은 회전, 2 는 크기입니다. */
-        [[nodiscard]] bool readGizmoOperation( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool readGizmoOperation( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             if ( getWatchPanelManager( __func__ ) == nullptr )
                 return false;
-            outValue = static_cast<float64>( SceneViewModel::getGizmoOperation() );
+            outValue.setEnum( SceneViewModel::getGizmoOperation() );
             return true;
         }
 
@@ -475,7 +473,7 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorSceneViewHUDSections, "Editor.SceneViewHUDSections", "Debug HUD sections the scene view HUD box drew (0 when the box is off)",
                          &readSceneViewHUDSections );
     SW_AUTOMATION_WATCH( editorHoveredObject, "Editor.HoveredObject",
-                         "Scene view hover: 1 when it is the object named by gv_editorWatchObject, 0 when nothing, -1 when another object",
+                         "AutomationObjectMatch name of the scene view hover against the object named by gv_editorWatchObject (None when nothing is hovered)",
                          &readHoveredObject );
     SW_AUTOMATION_WATCH( editorSelectionOutlineBoxes, "Editor.SelectionOutlineBoxes", "Selection boxes the scene view drew in the last frame",
                          &readSelectionOutlineBoxes );
@@ -487,7 +485,7 @@ namespace sw::editor
                          &readOverlayVertical );
     SW_AUTOMATION_WATCH( editorOverlayFlags, "Editor.OverlayFlags", "Overlay bar gv_editorWatchOverlay: 1 when visible, plus 10 when collapsed",
                          &readOverlayFlags );
-    SW_AUTOMATION_WATCH( editorGizmoOperation, "Editor.GizmoOperation", "Gizmo operation: 0 translate, 1 rotate, 2 scale", &readGizmoOperation );
+    SW_AUTOMATION_WATCH( editorGizmoOperation, "Editor.GizmoOperation", "GizmoOperation name of the scene view gizmo", &readGizmoOperation );
     SW_AUTOMATION_WATCH( editorSceneViewMode, "Editor.SceneViewMode", "RenderViewMode name of the scene view",
                          &readSceneViewMode );
     SW_AUTOMATION_WATCH( editorGameViewMode, "Editor.GameViewMode", "RenderViewMode name of the main output (game view) - stays Lit while the scene view changes",

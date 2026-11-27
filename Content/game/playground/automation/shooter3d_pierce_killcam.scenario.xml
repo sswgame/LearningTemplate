@@ -11,14 +11,14 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
-	<WaitUntil watch="Shooter.PlayerControllerKind" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>
 	<DevCommand line="cheat.shooter.projectile piercing_round"/>
 	<WaitUntil watch="Shooter.ShotDamage" equals="60" timeoutFrames="10"/>
 	<Expect watch="Killcam.ShotCount" equals="0"/>
 	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeoutSeconds="30"/>
 	<Expect watch="Killcam.LastHitCount" atLeast="1"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
-	<WaitUntil watch="Shooter.PlayerControllerKind" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="10"/>
 	<DevCommand line="killcam.play"/>
 	<WaitUntil watch="Killcam.Playing" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="Camera.FrameObject" is="Killcam" timeoutFrames="10"/>

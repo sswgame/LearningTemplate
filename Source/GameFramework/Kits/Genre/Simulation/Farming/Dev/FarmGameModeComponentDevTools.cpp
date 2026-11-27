@@ -65,6 +65,13 @@ namespace sw
             outValue = gameMode.getField().getCropCount();
             return true;
         }
+
+        /** @brief 감시 값 `Farm.FarmerControllerKind` 입니다. 자동 농부 AI 가 쥐었으면 `AI`, 아니면 `Player` 입니다. */
+        [[nodiscard]] bool readFarmerControllerKind( const FarmGameModeComponent& gameMode, AutomationWatchValue& outValue )
+        {
+            outValue.setEnum( gameMode.isFarmerDrivenByAI() ? PawnControllerKind::AI : PawnControllerKind::Player );
+            return true;
+        }
     } // namespace
 
     SW_AUTOMATION_COMPONENT_WATCH( farmFarmerX, "Farm.FarmerX", "World X of the farmer", FarmGameModeComponent, &readFarmerX );
@@ -73,5 +80,6 @@ namespace sw
     SW_AUTOMATION_COMPONENT_WATCH( farmTilledCount, "Farm.TilledCount", "Tilled field tiles", FarmGameModeComponent, &readTilledCount );
     SW_AUTOMATION_COMPONENT_WATCH( farmCropCount, "Farm.CropCount", "Field tiles with a crop", FarmGameModeComponent, &readCropCount );
     SW_AUTOMATION_GETTER_WATCH( farmRaining, "Farm.Raining", "1 while the shared session weather is rain (its wetness is half or more)", FarmGameModeComponent, &FarmGameModeComponent::isRaining );
-    SW_AUTOMATION_GETTER_WATCH( farmFarmerControllerKind, "Farm.FarmerControllerKind", "0 = the player controller holds the farmer, 1 = the auto farmer AI", FarmGameModeComponent, &FarmGameModeComponent::isFarmerDrivenByAI );
+    SW_AUTOMATION_COMPONENT_WATCH( farmFarmerControllerKind, "Farm.FarmerControllerKind", "PawnControllerKind name of who holds the farmer (AI is the auto farmer AI)", FarmGameModeComponent,
+                                   &readFarmerControllerKind );
 } // namespace sw

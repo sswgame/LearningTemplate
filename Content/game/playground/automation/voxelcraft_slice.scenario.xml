@@ -9,7 +9,7 @@
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 몸이 땅에 내려앉을 때까지(걷기 거리를 그 뒤부터 잰다). -->
 	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
-	<Expect watch="Voxel.ControllerKind" equals="0"/>
+	<Expect watch="Voxel.ControllerKind" is="Player"/>
 
 	<!-- 걷기: W 를 1 초 — 몸이 1 m 넘게 간다. -->
 	<Press slot="Key.W"/>
@@ -35,10 +35,10 @@
 
 	<!-- 자동 플레이 = AI 조종자의 빙의. 얼마 동안 AI 가 몸을 움직이게 둔 뒤 끄면 플레이어 조종자가 다시 쥐고 키가 먹는다. -->
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
-	<WaitUntil watch="Voxel.ControllerKind" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Voxel.ControllerKind" is="AI" timeoutFrames="30"/>
 	<WaitUntil watch="AI.State" target="VoxelAutoPlay" is="Break" timeoutSeconds="12"/> <!-- AI 가 몸을 움직여 부수기에 들어갔다 -->
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
-	<WaitUntil watch="Voxel.ControllerKind" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Voxel.ControllerKind" is="Player" timeoutFrames="30"/>
 	<Tap slot="Key.Digit5" hold="1"/>
 	<WaitUntil watch="Voxel.HotbarSlot" equals="4" timeoutFrames="30"/>
 	<!-- 저장 → 세계를 더 돌림 → 두 번 복원: 같은 슬롯을 두 번 불러온 직후의 씬 상태 해시가 같아야 한다(복원이 세계를 다 되살린다 — 저장 순간의 해시와 견주면 명령이 도는 프레임만큼 흔들린다) -->
