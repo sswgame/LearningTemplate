@@ -101,6 +101,13 @@ namespace sw::editor
         static void importChangedSources( AssetSourceBatch& batch );
 
         /**
+         * @brief 바뀐 파일 @p relativePath(콘텐츠 루트 기준, 디스크 경로 @p changedPath)가 다시 대조하게 하는 원본들입니다. 그 파일 자신과, 같은 폴더에서 채널 팩 입력(`channelSources`)으로 이 파일을 적은 원본입니다.
+         * @details 감시 임포트의 의존 목록이다(`AssetSourceBatchEntry`, 높이장의 곁 파일과 같은 꼴). 원본 해시가 입력 바이트를 섞으므로 입력만 바뀐 원본은 대조에서 어긋남이 된다.
+         *          같은 폴더 원본의 규칙(설정과 서술의 예외)을 그때 풀어 본다. 입력은 원본 폴더 밖을 가리킬 수 없어 폴더 하나만 본다.
+         */
+        [[nodiscard]] static vector<string> findAffectedSources( const TextureImportConfig& config, const AbsolutePath& changedPath, string_view relativePath );
+
+        /**
          * @brief 콘텐츠 루트 아래 모든 `textures_raw/` 의 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 ImportStale 이면 어긋난 것을 임포트합니다.
          * @details 절차는 `AssetImportDigestUtil::importAll` 을 따른다. 스탬프 한 줄은 `<원본 해시> <DDS 해시> <textures_raw 기준 상대 경로>` 형식이다. 원본 해시는 원본 바이트와 적용한 규칙
          *          (`computeSourceHash`)으로 계산하므로 규칙만 바꿔도 어긋남이 된다. DDS 해시는 임포트된 결과 그대로이므로 손으로 바꾼 DDS 도 잡힌다.

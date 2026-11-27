@@ -297,3 +297,31 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
 
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
 }
+
+/**
+ * @brief [EditorTexturePipelineTest] 채널 팩 입력 파일만 바뀌면 감시 임포트의 의존 목록에 그 입력을 쓰는 원본이 오른다
+ * @details 입력을 적지 않은 같은 폴더의 원본은 오르지 않는다. 원본 해시가 입력 바이트를 섞으므로(위 케이스) 목록에 오른 원본은 대조에서 어긋남이 되어 다시 임포트된다.
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackInputChangeQueuesItsUser )
+{
+    const AbsolutePath  root      = test::makeScratchPath( "TextureChannelPackWatch" );
+    const AbsolutePath  rawFolder = root.join( "pack/textures_raw" );
+    const vector<uint8> gray( 4, 7 );
+    for ( const utf8* pName : { "packed.tga", "rough.tga", "other.tga" } )
+    {
+        SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( pName ), 2, 2, gray, 1 ) );
+    }
+    TextureImportConfig config;
+    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({ "rules": [ { "name": "Pack", "filter": { "includePatterns": ["**/textures_raw/packed*"] }, "channelSources": ["rough.tga"] } ] })" ) );
+
+    const vector<string> listAffected = TextureImporter::findAffectedSources( config, rawFolder.join( "rough.tga" ), "pack/textures_raw/rough.tga" );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listAffected.size() );
+    SW_EXPECT_TRUE( listAffected[0] == "pack/textures_raw/rough.tga" );
+    SW_EXPECT_TRUE( listAffected[1] == "pack/textures_raw/packed.tga" );
+
+    // 아무도 입력으로 적지 않은 파일은 자기 자신만이다
+    const vector<string> listOther = TextureImporter::findAffectedSources( config, rawFolder.join( "other.tga" ), "pack/textures_raw/other.tga" );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listOther.size() );
+
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+}
