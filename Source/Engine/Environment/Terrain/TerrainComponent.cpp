@@ -344,7 +344,7 @@ namespace sw
 
     bool TerrainComponent::reloadTerrainKeepingEdits()
     {
-        // 같은 에셋을 다시 읽으면 저장하지 않은 편집을 넘긴다(헤더 설명). 다시 읽은 크기가 맞지 않으면 restoreState 가 알리고 디스크 값으로 둔다.
+        // 같은 에셋을 다시 읽으면 저장하지 않은 편집을 넘긴다(헤더 설명). 다시 읽은 크기가 맞지 않으면 상태 코덱이 알리고 디스크 값으로 둔다.
         vector<uint8> listCarriedEdit;
         const bool    bCarryEdits = hasWrittenEdits() && _heightfieldPath == _loadedHeightfieldPath;
         if ( bCarryEdits )
@@ -355,7 +355,7 @@ namespace sw
         }
         const bool bLoaded = reloadTerrain();
         if ( bLoaded && listCarriedEdit.empty() == false )
-            restoreState( std::move( listCarriedEdit ) );
+            ComponentStateCodec::restoreComponent( *this, std::move( listCarriedEdit ) );
         return bLoaded;
     }
 
