@@ -76,6 +76,7 @@ namespace sw
                 _pContractValidator->removeBuffer( RHIBufferHandle{ packed } );
                 RHIReleasedResource released;
                 bLive = factory.destroyBufferNative( RHIBufferHandle{ packed }, released );
+                factory.removeBufferKind( RHIBufferHandle{ packed } );
                 if ( bLive )
                     retireResource( released, RHIMemoryKey::makeBuffer( RHIBufferHandle{ packed } ) );
                 break;
@@ -283,6 +284,12 @@ namespace sw
     void IRHIDevice::beginTextureReadback( RHITextureHandle texture, const utf8* pWhat )
     {
         _pContractValidator->assertTextureReadbackOrder( texture, pWhat );
+    }
+
+    void IRHIDevice::requireFrameSegment( bool bOpened, const utf8* pBackend )
+    {
+        if ( bOpened == false )
+            reportFatalError( "%#: could not open the next frame segment (out of memory or device lost) - a frame is never dropped halfway", pBackend );
     }
 
     void IRHIDevice::requireUploadOutsidePass( const utf8* pWhat )

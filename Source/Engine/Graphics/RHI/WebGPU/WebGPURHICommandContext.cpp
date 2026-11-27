@@ -7,6 +7,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 
@@ -271,17 +273,17 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 슬롯
     // ------------------------------------------------------------------------------
-    void WebGPURHICommandContext::updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void WebGPURHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
     {
         // 기록 중 갱신은 상수 링의 새 칸으로 이름을 바꾼다 — 같은 버퍼를 한 프레임에 여러 번 갱신해도 앞서 기록한 그리기는 제 칸을 읽는다(DX11 WRITE_DISCARD 와 같은 뜻).
-        WebGPUBufferRecord* const pRecord   = _pDevice != nullptr ? _pDevice->findBuffer( buffer ) : nullptr;
-        const bool                bNoUpdate = pRecord == nullptr || pData == nullptr || size == 0;
-        if ( bNoUpdate )
+        WebGPUBufferRecord* const pRecord = _pDevice != nullptr ? _pDevice->findBuffer( write.getBuffer() ) : nullptr;
+        if ( pRecord == nullptr )
             return;
         WGPUBuffer ringBuffer = nullptr;
         uint64     ringOffset = 0;
         // 묶음은 버퍼 크기만큼 건다(`findBindGroup`) — 일부만 갱신해도 칸은 버퍼 크기를 잡는다. 작게 잡으면 다음 칸을 읽고, 링 끝에서는 범위를 넘어 묶음 생성이 검증 오류다.
-        _pDevice->allocateConstantSlice( pData, size, MathUtil::max( static_cast<uint64>( size ), pRecord->_sizeBytes ), ringBuffer, ringOffset );
+        // 크기는 입구가 버퍼 크기 안으로 봤다.
+        _pDevice->allocateConstantSlice( write.getData(), write.getSize(), pRecord->_sizeBytes, ringBuffer, ringOffset );
         pRecord->_overrideSerial = _pDevice->getFrameSerial();
         pRecord->_overrideBuffer = ringBuffer;
         pRecord->_overrideOffset = ringOffset;
@@ -368,6 +370,14 @@ namespace sw
                 const WebGPUBufferRecord* pBuffer = entry._buffer != 0 ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr && index != kInvalidDescriptorIndex )
                     diagnostics.reportDescriptorNotRegistered( "t", slot, index );
+                // 읽기 버퍼 자리는 버퍼 전체를 storage 로 건다. 구간 등록(상수 페이지)이나 Storage 용도가 없는 버퍼를 그대로 걸면 묶음 생성이 검증 오류다
+                // (https://gpuweb.github.io/gpuweb/#bind-group-creation — storage 는 STORAGE 용도). 알리고 빈 버퍼를 건다.
+                const bool bStorage = pBuffer != nullptr && entry._sliceSize == 0 && ( WebGPUBufferRecord::findUsage( pBuffer->_kind ) & WGPUBufferUsage_Storage ) != 0;
+                if ( pBuffer != nullptr && bStorage == false )
+                {
+                    SW_LOG_ERROR_ONCE_ID( "WebGPU.ShaderResourceNotStorage", "WebGPU: t%# holds a constant buffer slice or a buffer without storage usage (index %#) - bound an empty buffer", slot, static_cast<uint32>( index ) );
+                    pBuffer = nullptr;
+                }
                 // 안 걸린 읽기 버퍼는 빈 버퍼다 — 셰이더는 PassCB 의 인덱스가 무효면 읽지 않는다(DX11 · GL 의 빈 SRV 와 같다).
                 listEntry.push_back( pBuffer != nullptr ? Internal::makeBufferEntry( binding, pBuffer->_buffer, 0, pBuffer->_sizeBytes )
                                                         : Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer, 0, WGPU_WHOLE_SIZE ) );
@@ -541,44 +551,31 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 패스 밖의 일
     // ------------------------------------------------------------------------------
-    void WebGPURHICommandContext::blitTextureNative( RHITextureHandle src, RHITextureHandle dst )
+    void WebGPURHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
         endComputePass();
         const WGPUCommandEncoder encoder = getEncoder();
-        if ( encoder == nullptr || ( src == kRHIBackBufferTexture && dst == kRHIBackBufferTexture ) )
+        if ( encoder == nullptr )
             return;
-        // `kRHIBackBufferTexture` 는 백버퍼다. 표면 텍스처는 CopySrc | CopyDst 로 구성한다(`WebGPURHISwapChain::configure`). 모양(형식 · 크기)이 같아야 한다 — 다르면 검증 오류로 드러난다.
-        const auto resolve = [this]( RHITextureHandle handle, uint32& outWidth, uint32& outHeight ) -> WGPUTexture
+        // `kRHIBackBufferTexture` 는 백버퍼다. 표면 텍스처는 CopySrc | CopyDst 로 구성한다(`WebGPURHISwapChain::configure`).
+        const auto resolve = [this]( RHITextureHandle handle ) -> WGPUTexture
         {
             if ( handle == kRHIBackBufferTexture )
-            {
-                outWidth  = _pDevice->_swapChain.getWidth();
-                outHeight = _pDevice->_swapChain.getHeight();
                 return _pDevice->_swapChain.getCurrentTexture();
-            }
-            const WebGPUTextureRecord* pRecord = _pDevice->findTexture( handle );
-            if ( pRecord == nullptr )
-                return nullptr;
-            outWidth  = pRecord->_desc._width;
-            outHeight = pRecord->_desc._height;
-            return pRecord->_texture;
+            const WebGPUTextureRecord* const pRecord = _pDevice->findTexture( handle );
+            return pRecord != nullptr ? pRecord->_texture : nullptr;
         };
-        uint32            width      = 0;
-        uint32            height     = 0;
-        uint32            dstWidth   = 0;
-        uint32            dstHeight  = 0;
-        const WGPUTexture srcTexture = resolve( src, width, height );
-        const WGPUTexture dstTexture = resolve( dst, dstWidth, dstHeight );
+        const WGPUTexture srcTexture = resolve( blit.getSource() );
+        const WGPUTexture dstTexture = resolve( blit.getDestination() );
         if ( srcTexture == nullptr || dstTexture == nullptr )
             return;
-        WebGPUTextureRecord* const pDstRecord = dst != kRHIBackBufferTexture ? _pDevice->findTexture( dst ) : nullptr;
-        if ( pDstRecord != nullptr )
-            ++pDstRecord->_depthWriteCount; // 깊이로 복사하면 그 R32 사본이 낡는다
+        // 형식 · 크기가 같은 밉 0 · 면 0 전체다(공용 입구가 맞췄다). 겹치는 부분만 자르지 않는다.
+        // https://www.w3.org/TR/webgpu/#dom-gpucommandencoder-copytexturetotexture
         WGPUTexelCopyTextureInfo source{};
         source.texture = srcTexture;
         WGPUTexelCopyTextureInfo target{};
         target.texture = dstTexture;
-        const WGPUExtent3D extent{ MathUtil::min( width, dstWidth ), MathUtil::min( height, dstHeight ), 1 };
+        const WGPUExtent3D extent{ blit.getWidth(), blit.getHeight(), 1 };
         wgpuCommandEncoderCopyTextureToTexture( encoder, &source, &target, &extent );
     }
 
@@ -620,23 +617,24 @@ namespace sw
             endComputePass();
     }
 
-    void WebGPURHICommandContext::copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
+    void WebGPURHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
     {
         endComputePass();
+        const RHIBufferHandle     readback       = copy.getReadback();
         const WGPUCommandEncoder  encoder        = getEncoder();
-        const WebGPUBufferRecord* pSource        = _pDevice->findBuffer( source );
+        const WebGPUBufferRecord* pSource        = _pDevice->findBuffer( copy.getSource() );
         WebGPUBufferRecord*       pTarget        = _pDevice->findBuffer( readback );
-        const bool                bNothingToCopy = encoder == nullptr || pSource == nullptr || pTarget == nullptr || pTarget->_bReadback == SW_FALSE || sizeBytes == 0;
+        const bool                bNothingToCopy = encoder == nullptr || pSource == nullptr || pTarget == nullptr;
         if ( bNothingToCopy )
             return;
-        // 매핑된 채로는 복사 도착지가 될 수 없다 — 지난 읽기를 놓는다(그 결과는 이미 `readReadbackBuffer` 가 읽었다).
+        // 원본 · 도착의 종류(CopySrc · MapRead 읽기 버퍼)는 입구가 봤다(`IRHICommandContext::copyBufferToReadback`). 매핑된 채로는 복사 도착지가 될 수 없다 — 지난 읽기를 놓는다(그 결과는 이미 `readReadbackBuffer` 가 읽었다).
         if ( pTarget->_bReadbackReady != SW_FALSE )
         {
             wgpuBufferUnmap( pTarget->_buffer );
             pTarget->_bReadbackReady = SW_FALSE;
         }
-        const uint64 alignedSize = MathUtil::align( static_cast<uint64>( sizeBytes ), uint64{ 4 } ); // 복사 크기는 4 의 배수여야 한다(명세)
-        wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer, 0, pTarget->_buffer, 0, MathUtil::min( alignedSize, pTarget->_sizeBytes ) );
+        // 크기는 입구가 4 의 배수로 올려 두 버퍼 안에 맞췄다(명세 copyBufferToBuffer).
+        wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer, 0, pTarget->_buffer, 0, copy.getCopyBytes() );
         if ( pTarget->_bReadbackQueued == SW_FALSE )
         {
             pTarget->_bReadbackQueued = SW_TRUE;

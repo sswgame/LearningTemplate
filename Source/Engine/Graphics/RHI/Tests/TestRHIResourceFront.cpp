@@ -109,6 +109,22 @@ SW_TEST_CASE( RHIResourceFrontTest, UnregistrableTextureIsRejectedTheSameWay )
 }
 
 /**
+ * @brief [RHIResourceFrontTest] 텍스처 형식은 백엔드 서술(`describeTextureNative`) 하나에서 나오고, 백버퍼 · 모르는 핸들은 서술이 없다
+ * @details 변이: `getTextureFormat` 을 다시 백엔드 가상으로 두면 가짜가 Unknown 을 내 첫 단언이 진다. 백버퍼 거름을 지우면 가짜가 산 텍스처로 답해 둘째가 진다.
+ */
+SW_TEST_CASE( RHIResourceFrontTest, TextureInfoComesFromOneBackendDescription )
+{
+    test::FakeRHIBufferFactory factory;
+    SW_EXPECT_TRUE( factory.getTextureFormat( kTexture ) == RHIFormat::R8G8B8A8_UNORM );
+    RHITextureInfo info{};
+    SW_EXPECT_FALSE( factory.describeTexture( kRHIBackBufferTexture, info ) );
+    SW_EXPECT_TRUE( factory.getTextureFormat( RHITextureHandle{ 0 } ) == RHIFormat::Unknown );
+    SW_EXPECT_TRUE( factory.describeTexture( kTexture, info ) );
+    SW_EXPECT_EQUAL( 64u, info._width );
+    SW_EXPECT_TRUE( info._bRenderTarget != SW_FALSE );
+}
+
+/**
  * @brief [RHIResourceFrontTest] 상수 버퍼 구간은 256 B 배수에서 시작하고 페이지 안이어야 한다 — 다섯 백엔드가 같은 규칙이다
  * @details 예전에는 DX11 이 끝을 보지 않았고 GL 은 장치의 정렬만 봤다. 변이: 끝 검사를 지우면 넘는 구간 단언이 진다.
  */
@@ -116,8 +132,10 @@ SW_TEST_CASE( RHIResourceFrontTest, ConstantSliceMustLieInsideThePage )
 {
     SW_EXPECT_LOG( "RHI.BadConstantBufferSlice" );
     test::FakeRHIBufferFactory factory;
-    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, 256 } ) == kInvalidDescriptorIndex ); // 페이지가 아니다
-    factory._constantPageBytes = kPageBytes;
+    factory._bufferAccessBytes = kPageBytes;
+    factory.recordBufferKind( kPage, RHIBufferKind::Structured );
+    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, 256 } ) == kInvalidDescriptorIndex ); // 상수 버퍼가 아니면 페이지가 아니다
+    factory.recordBufferKind( kPage, RHIBufferKind::Constant );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 256, 768 } ) != kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 128, 256 } ) == kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 512, 768 } ) == kInvalidDescriptorIndex );

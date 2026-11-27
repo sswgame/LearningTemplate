@@ -1137,7 +1137,11 @@ namespace sw
         const uint32 viewportHeight = static_cast<uint32>( static_cast<float32>( height ) * settings._screenRect._w + 0.5f );
         _upscale.prepareUpscale( _state.getMainView(), viewportWidth, viewportHeight );
         _postProcessMaterials.prepareView( _state.getMainView() );
-        _capture.ensurePresent( _state._outputWidth, _state._outputHeight );
+        // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · 회전 대기 텍스처 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).
+        const RHIFormat captureExchangeFormat = _pDevice == nullptr             ? RHIFormat::Unknown
+                                              : _state._outputRenderTarget != 0 ? _pDevice->getResourceFactory()->getTextureFormat( _state._outputRenderTarget )
+                                                                                : _pDevice->getUITargetFormat();
+        _capture.ensurePresent( _state._outputWidth, _state._outputHeight, captureExchangeFormat );
         // 회전 대기 텍스처는 화면의 논리 크기다(돌리지 않는 장치는 놓기만 한다). 주 출력이 화면이면 출력 크기, 호스트 타깃(회전한 기기의 에디터 게임 뷰)이면
         // 주 출력은 그 타깃에 가지만 렌더 스레드 UI · 개발 겹치기는 여전히 화면에 쓰므로 스왑체인의 논리 크기로 둔다 — 화면에 쓰는 모든 것이 한 번에 돈다.
         // 스왑체인이 없는 화면 밖 렌더러는 백버퍼 크기 0 · 회전 없음이라 대기 텍스처가 없다.

@@ -8,6 +8,7 @@
 
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHITextureAllocationInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
@@ -17,6 +18,11 @@ namespace sw
 {
     class AsyncBufferReadback;
     class CanvasGlyphAtlasTexture;
+    class RHICheckedBufferRegions;
+    class RHICheckedBufferWrite;
+    class RHICheckedTextureReadback;
+    class RHICheckedTextureRegionUpload;
+    class RHICheckedTextureUpload;
     class ConstantBufferPagePool;
     class IRHIDevice;
     class MeshRenderData;
@@ -61,17 +67,29 @@ namespace sw
         friend struct RHITextureSlot;
     };
 
-    /** @brief 백엔드의 텍스처 기록 가운데 bindless 등록이 보는 것입니다(`IRHIResourceFactory::describeTextureNative`). */
-    struct RHITextureBindingInfo
+    /**
+     * @brief 산 텍스처의 모양과 용도입니다(`IRHIResourceFactory::describeTexture`). 공용 입구(bindless 등록 · 블릿 · 업로드 검사)는 백엔드를 묻지 않고 이 값으로 판정한다.
+     * @details 값은 만들 때의 서술(`RHITextureDesc`)과 같다. 깊이 형식은 백엔드가 고른 네이티브 형식과 상관없이 `constant::render::kDepthStencilFormat` 이다.
+     */
+    struct RHITextureInfo
     {
+        RHIFormat              _format{ RHIFormat::Unknown };
+        uint32                 _width{ 0 };
+        uint32                 _height{ 0 };
+        uint32                 _mipLevels{ 0 };
+        uint32                 _arraySize{ 0 }; ///< 면 수(배열 원소 · 큐브 면)
         RHITextureDimension    _dimension{ RHITextureDimension::Texture2D };
+        uint8                  _bRenderTarget        : 1; ///< 컬러 렌더 타깃으로 만들었다(`RHITextureDesc::_bIsRenderTarget`, 깊이는 넣지 않는다)
+        uint8                  _bDepthStencil        : 1; ///< 깊이 · 스텐실로 만들었다(`RHITextureDesc::_bIsDepthStencil`)
         uint8                  _bShaderResource      : 1; ///< SRV 로 만들었다(`RHITextureDesc::_bIsShaderResource`)
         uint8                  _bUnorderedAccess     : 1; ///< UAV 로 만들었다(`RHITextureDesc::_bIsUnorderedAccess`)
         uint8                  _bFirstUploadComplete : 1; ///< 첫 쓰기 전송이 끝났거나 전송한 적이 없다(`RHITransferSerials::isFirstUploadComplete`)
-        [[maybe_unused]] uint8 _reserved             : 5;
+        [[maybe_unused]] uint8 _reserved             : 3;
 
-        RHITextureBindingInfo()
-            : _bShaderResource{ SW_FALSE }
+        RHITextureInfo()
+            : _bRenderTarget{ SW_FALSE }
+            , _bDepthStencil{ SW_FALSE }
+            , _bShaderResource{ SW_FALSE }
             , _bUnorderedAccess{ SW_FALSE }
             , _bFirstUploadComplete{ SW_FALSE }
             , _reserved{ 0 }
@@ -131,9 +149,21 @@ namespace sw
          * @brief 새로 받은 페이지 구간 @p slice 에 내용을 씁니다(이번 프레임 칸 — 나머지 칸은 링이 그 칸으로 돌아올 때 같은 오프셋에 채운다, `RHIConstantBufferMirror`).
          * @details 쓴 구간은 놓을 때까지 고치지 않는다 — 값이 바뀌면 새 구간을 받아 쓴다(`ConstantBufferPagePool::write`, 키를 받는 곳이 그 풀이다). 그래서 이미 기록한 드로우 · GPU 가 읽는 중인
          *          구간을 덮지 않고, 쓰기는 기록과 순서를 맞추지 않아도 된다(WebGPU 큐 쓰기 · DX11 `D3D11_COPY_NO_OVERWRITE` 가 이 규칙에 기댄다).
-         * @param size `slice._size` 이하여야 합니다 — 풀이 크기로 구간을 고른다.
+         * @param size `slice._size` 이하여야 합니다(풀이 크기로 구간을 고른다). 넘거나 구간이 페이지 밖이면 쓰지 않고 오류다(`RHICheckedBufferWrite`).
          */
-        void writeConstantBufferSlice( RHIResourceCreateKey, const RHIBufferSlice& slice, const void* pData, uint32 size ) { writeConstantBufferSliceNative( slice, pData, size ); }
+        void writeConstantBufferSlice( RHIResourceCreateKey, const RHIBufferSlice& slice, const void* pData, uint32 size );
+
+        /**
+         * @brief CPU 접근(구간 갱신 · 상수 버퍼 쓰기 · 되읽기 버퍼 읽기)이 닿을 수 있는 바이트입니다. 상수 버퍼(페이지 포함)는 프레임 칸 하나이고 그 밖은 버퍼 크기다. 모르는(놓은) 핸들이면 0 입니다.
+         * @details 범위 검사가 백엔드마다 갈리지 않게 공용 입구(`updateStructuredBufferRegions` · `readReadbackBuffer` · `IRHICommandContext::updateConstantBuffer` …)가 이 값으로 본다.
+         */
+        [[nodiscard]] uint64 findBufferAccessBytes( RHIBufferHandle buffer ) const { return findBufferAccessBytesNative( buffer ); }
+
+        /**
+         * @brief 버퍼 @p buffer 를 만든 입구의 종류가 @p allowed 안인지 봅니다. 아니거나 모르는(놓은) 핸들이면 `RHI.BufferKindRejected` 를 남기고 false 입니다. 어느 스레드에서든 부른다.
+         * @details 복사 · 간접 인자 · 되읽기 · 정점 갱신 입구가 이 하나로 본다. 다섯 백엔드가 네이티브 객체(힙 형식 · 용도 비트 · STAGING)로 따로 가리던 것을 대신한다.
+         */
+        [[nodiscard]] bool requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const;
 
         /** @brief 구조화(Structured) 버퍼나 스토리지(Storage) 버퍼를 만듭니다. */
         [[nodiscard]] RHIBufferHandle createStructuredBuffer( RHIResourceCreateKey, uint32 elementSize, uint32 elementCount );
@@ -150,8 +180,7 @@ namespace sw
          *          다음 제출의 맨 앞에 실행된다. 패스를 기록하는 동안은 부르지 않는다. 다른 스레드는
          *          그 프레임이 쓰는 버퍼를 갱신하지 않는다(둘 다 `IRHIDevice::beginBufferUpload`).
          *
-         * @warning 크기와 마찬가지로 범위를 백엔드가 검사해 주지 않는다. `byteOffset + size` 가
-         *          버퍼를 넘으면 버퍼 밖까지 쓴다. 호출하는 쪽이 지켜야 한다.
+         *          범위는 이 입구가 본다. 한 조각이라도 버퍼를 넘으면 다섯 백엔드 모두 아무것도 쓰지 않고 `RHI.BufferWriteOutside` 를 남긴다(`RHICheckedBufferRegions`).
          */
         void updateStructuredBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 
@@ -185,7 +214,7 @@ namespace sw
          *          복사로 쓰고, DX11 과 GL 은 즉시 컨텍스트의 갱신(UpdateSubresource, glBufferSubData), WebGPU 는 큐 쓰기다. 순서는 `updateStructuredBufferRegions` 와 같다.
          * @warning 아직 끝나지 않은 프레임이 읽는 조각을 쓰면 안 된다. 직접 쓰는 백엔드는 GPU 와 순서를 맞추지 않는다. 그래서 부르는 쪽이
          *          돌려받은 구간을 그 구간을 읽던 프레임의 GPU 펜스가 끝난 뒤에야 다시 쓴다(`RHIFence` 값을 키로 `SpanAllocator::freeDeferred`).
-         *          범위는 백엔드가 검사해 넘는 조각을 버리고 알린다.
+         *          범위는 `updateStructuredBufferRegions` 와 같이 이 입구가 본다.
          */
         void updateGeometryBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 
@@ -217,8 +246,7 @@ namespace sw
          * @brief 읽기 버퍼의 앞쪽 @p sizeBytes 를 @p pDestination 에 복사합니다. 끝난 작업을 기다리지 않습니다(DX11 은 드라이버의 사용 추적을 맞추려 짧게 기다리는 Map 이다).
          * @details 복사를 기록한 프레임의 GPU 작업이 끝난 뒤에만 부른다 — `IRHIDevice::notifyFrameCompletion` 의 `Completed` 통지 안이 그 자리다. 콜백은 완료를 확인하는 스레드에서 불리므로
          *          이 함수는 어느 스레드에서 불러도 안전하다(DX11 은 즉시 컨텍스트를 잠그고 GL 은 컨텍스트를 빌린다). 끝나기 전에 부르면 결과가 정해져 있지 않다(DX11 은 GPU 가 끝나기를 기다리고, DX12 · Vulkan 은 이전 내용이거나 0, GL 은 드라이버가 암묵적으로 기다린다).
-         * @return 핸들이 읽기 버퍼가 아니거나 크기가 버퍼를 넘거나 내용을 가져오지 못하면 false 입니다(이유는 로그). 읽기 버퍼가 아닌 핸들은 네 백엔드가 같이 거절한다
-         *         (DX11 스테이징 버퍼, DX12 읽기 힙, Vulkan 복사 도착지 전용 버퍼, GL `GL_STREAM_READ` 만 읽기 버퍼로 본다).
+         * @return 핸들이 읽기 버퍼가 아니거나 크기가 버퍼를 넘거나 내용을 가져오지 못하면 false 입니다(이유는 로그). 읽기 버퍼인지는 이 입구가 종류로 본다(`requireBufferKind`).
          */
         [[nodiscard]] bool readReadbackBuffer( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination );
 
@@ -255,7 +283,13 @@ namespace sw
          *          RenderTargetFormats 를 바인딩된 FRHITexture::GetFormat() 에서 뽑는 것과 같은 방식이다.
          *          백버퍼(`kRHIBackBufferTexture`)는 여기가 아니라 `IRHIDevice::getBackBufferFormat()` 이 알려 준다.
          */
-        virtual RHIFormat getTextureFormat( RHITextureHandle texture ) const = 0;
+        [[nodiscard]] RHIFormat getTextureFormat( RHITextureHandle texture ) const;
+
+        /**
+         * @brief 산 텍스처의 형식 · 크기 · 용도를 채웁니다. 모르는(놓은) 핸들 · 백버퍼면 false 이고 로그를 남기지 않습니다. 기록 워커를 포함해 어느 스레드에서든 부른다.
+         * @details 텍스처 모양을 보는 판정(bindless 등록 · 블릿 · 업로드)은 모두 이 값을 쓴다. 백엔드마다 네이티브 서술을 따로 읽으면 같은 입력이 백엔드마다 다르게 끝난다.
+         */
+        [[nodiscard]] bool describeTexture( RHITextureHandle texture, RHITextureInfo& outInfo ) const { return texture != kRHIBackBufferTexture && describeTextureNative( texture, outInfo ); }
 
         // ------------------------------------------------------------------------------
         // 전송: 제출 → 티켓 → 폴링
@@ -291,7 +325,7 @@ namespace sw
         /**
          * @brief 2D 텍스처에 픽셀을 올리도록 제출합니다. 밉 0 부터 차례로, 행은 빈틈없이(DDS 배치) 받습니다.
          * @details createTexture2D 가 _bIsShaderResource 로 만든 컬러 포맷(비압축, BC)만 받고, 깊이와 Unknown 은
-         *          받지 않는다(RHIFormatUtil::getBlockInfo 참고). 밉 크기와 오프셋 규칙은 resolveTextureUploadMips 한 곳이 정한다.
+         *          받지 않는다(RHIFormatUtil::getBlockInfo 참고). 밉 크기와 오프셋 규칙은 이 입구의 `RHICheckedTextureUpload` 한 곳이 정한다.
          *          매 프레임 갱신하는 용도가 아니다.
          * @return `Accepted` 면 티켓으로 `pollTransfer` 한다. 포맷이 업로드할 수 없는 것이거나 데이터가 모자라면 `Rejected` 다.
          */
@@ -300,7 +334,7 @@ namespace sw
         /**
          * @brief 2D 텍스처의 밉 하나, 면 하나의 사각형 구간에 픽셀을 올리도록 제출합니다(비압축 컬러 포맷만). 나머지 픽셀은 그대로 둡니다.
          * @details 글리프 아틀라스처럼 가끔, 작게 바뀌는 텍스처용이고, 매 프레임 큰 구간을 올리는 용도가 아니다.
-         *          검사(포맷, 범위, 데이터 크기)는 validateTextureRegionUpload 한 곳이 한다.
+         *          검사(포맷, 범위, 데이터 크기)는 이 입구의 `RHICheckedTextureRegionUpload` 한 곳이 한다.
          * @return 검사에 걸리면 `Rejected` 입니다(이유는 로그에 남깁니다).
          */
         [[nodiscard]] RHITransferSubmit submitTextureRegionUpload( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc );
@@ -471,10 +505,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         // bindless — 백엔드 구현. 부르는 쪽은 공통 입구이고, 감시 · 핸들 · 형태 검사는 거기서 했다. 무효 번호 · false 는 "표가 찼거나 뷰를 만들지 못했다"(등록) · "산 번호가 아니다"(해제 · 다시 묶기)다
         // ------------------------------------------------------------------------------
-        /** @brief 산 텍스처의 등록 조건을 채웁니다. 모르는 핸들이면 false 입니다(로그는 입구가 남긴다). */
-        [[nodiscard]] virtual bool describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo ) = 0;
-        /** @brief 상수 버퍼 페이지 @p buffer 의 구간이 들어갈 바이트(프레임 칸 하나)입니다. 모르는 핸들이거나 구간으로 나눌 수 없는 버퍼면 0 입니다. */
-        [[nodiscard]] virtual uint32                  findConstantPageBytesNative( RHIBufferHandle buffer )                                       = 0;
+        /** @brief `describeTexture` 의 백엔드 몸통입니다. 모르는 핸들이면 false 입니다(로그는 입구가 남긴다). 상태를 바꾸지 않는다(기록 중에도 불린다). */
+        [[nodiscard]] virtual bool                    describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const            = 0;
         [[nodiscard]] virtual RHITextureSRVIndex      registerBindlessTextureNative( RHITextureHandle texture )                                   = 0;
         [[nodiscard]] virtual bool                    rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )           = 0;
         [[nodiscard]] virtual RHITextureSRVIndex      reserveBindlessTextureIndexNative()                                                         = 0;
@@ -488,18 +520,22 @@ namespace sw
         [[nodiscard]] virtual bool                    unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )                                = 0;
 
         // ------------------------------------------------------------------------------
-        // 버퍼 쓰기 — 백엔드 구현. 부르는 쪽은 공통 입구(키를 받는 `writeConstantBufferSlice` · `update…BufferRegions`)이고, 순서 검사는 거기서 했다
+        // 버퍼 쓰기 — 백엔드 구현. 부르는 쪽은 공통 입구(키를 받는 `writeConstantBufferSlice` · `update…BufferRegions`)이고, 순서 · 범위 검사는 거기서 했다.
+        // 인자는 검사를 지나야만 생기는 형식이라 백엔드는 범위를 다시 보지 않고, 빈 값은 받지 않는다
         // ------------------------------------------------------------------------------
-        virtual void writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size )                                                   = 0;
-        virtual void updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount ) = 0;
-        virtual void updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )   = 0;
+        /** @brief `findBufferAccessBytes` 의 백엔드 몸통입니다. 어느 스레드에서든 불린다(쓰기 입구와 같은 스레드). */
+        [[nodiscard]] virtual uint64 findBufferAccessBytesNative( RHIBufferHandle buffer ) const                   = 0;
+        virtual void                 writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )          = 0;
+        virtual void                 updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) = 0;
+        virtual void                 updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )   = 0;
 
         // ------------------------------------------------------------------------------
-        // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다
+        // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다.
+        // 인자는 검사(업로드: 형식 · 면 · 밉 · 행 · 데이터 크기, 되읽기: 밉 · 면 · 형식 · 결과 배치)를 지나야만 생기는 형식이라 백엔드는 그것을 다시 보지 않는다
         // ------------------------------------------------------------------------------
-        [[nodiscard]] virtual RHITransferSubmit submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc )                              = 0;
-        [[nodiscard]] virtual RHITransferSubmit submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )                  = 0;
-        [[nodiscard]] virtual RHITransferSubmit submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout ) = 0;
+        [[nodiscard]] virtual RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload )             = 0;
+        [[nodiscard]] virtual RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) = 0;
+        [[nodiscard]] virtual RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback )       = 0;
 
         // ------------------------------------------------------------------------------
         // 자원 해제 — 백엔드 구현. 부르는 쪽은 `IRHIDevice::releaseHandle( 핸들 )` 하나다(종류는 핸들 형식이 고른다).
@@ -516,6 +552,10 @@ namespace sw
         [[nodiscard]] virtual bool destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) = 0;
         /** @brief 놓은 PSO 의 스레드 그룹 크기를 지웁니다(장치가 `destroyPipelineStateNative` 뒤에 부른다). */
         void removeThreadGroupSize( RHIPipelineStateHandle pso );
+        /** @brief 버퍼 @p buffer 의 종류를 적습니다. 생성 입구(`trackCreated`)가 부르고, 입구를 거치지 않고 핸들을 내는 테스트 가짜도 부른다(핸들 0 은 적지 않는다). */
+        void recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind );
+        /** @brief 놓은 버퍼의 종류를 지웁니다(장치가 `destroyBufferNative` 뒤에 부른다). */
+        void removeBufferKind( RHIBufferHandle buffer );
         /** @brief 힙 핸들을 놓습니다. 그 위에 놓인 텍스처는 각자 힙을 붙들므로(텍스처 파괴가 끝날 때까지) 텍스처보다 먼저 불러도 된다. 힙이 없는 백엔드는 핸들을 내지 않는다. */
         [[nodiscard]] virtual bool destroyTransientHeapNative( RHITransientHeapHandle heap )
         {
@@ -540,11 +580,19 @@ namespace sw
         [[nodiscard]] bool validateTextureDesc( const RHITextureDesc& desc, const utf8* pCaller ) const;
         /** @brief SRV 로 등록할 수 있는 텍스처인지 봅니다(산 Texture2D · 셰이더 리소스 · 첫 업로드 끝). 아니면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller );
+        /**
+         * @brief 상수 버퍼 @p buffer 의 구간이 들어갈 바이트(프레임 칸 하나 = `findBufferAccessBytes`)입니다. 상수 버퍼가 아니거나 모르는 핸들이면 0 입니다. 로그를 남기지 않는다.
+         * @details 다섯 백엔드 모두 상수 버퍼 · 페이지가 구간을 받는다. DX11 은 D3D11.1 상수 버퍼 오프셋이 없으면 기동하지 않고, GL 은 GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT 가
+         *          256 의 약수인지 초기화가 확인한다. 그래서 백엔드에 묻지 않는다.
+         */
+        [[nodiscard]] uint32 findConstantPageBytes( RHIBufferHandle buffer ) const;
+        /** @brief 버퍼를 만든 입구의 종류입니다. 모르는(놓은) 핸들이면 false 입니다. */
+        [[nodiscard]] bool findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const;
 
         /** @brief 버퍼 갱신의 순서를 봅니다(`IRHIDevice::beginBufferUpload`). 장치를 묶기 전이면 프레임이 없다. */
         void beginBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
-        /** @brief 만든 자원을 GPU 메모리 추적기에 올리고 그대로 돌려줍니다(핸들 0 은 올리지 않는다). 장치를 묶기 전이면 올리지 않는다(백엔드 기동). */
-        RHIBufferHandle  trackCreated( RHIBufferHandle buffer ) const;
+        /** @brief 만든 자원을 GPU 메모리 추적기에 올리고 그대로 돌려줍니다(핸들 0 은 올리지 않는다). 장치를 묶기 전이면 올리지 않는다(백엔드 기동). 버퍼 종류는 묶기와 상관없이 적는다. */
+        RHIBufferHandle  trackCreated( RHIBufferHandle buffer, RHIBufferKind kind );
         RHITextureHandle trackCreated( RHITextureHandle texture, const RHITextureDesc& desc ) const;
         /** @brief (개발 구성) 첫 내용 @p pContent 와 함께 만든 @p buffer 를 장치의 갱신 기록에 적고 그대로 돌려줍니다. @p pContent 가 nullptr 이면 적지 않는다. */
         RHIBufferHandle recordContent( RHIBufferHandle buffer, const void* pContent );
@@ -554,6 +602,8 @@ namespace sw
     private:
         mutable mutex                             _groupSizeMutex;                  ///< 만드는 스레드(PSO 워커)와 기록 스레드가 함께 본다
         unordered_map<uint64, RHIThreadGroupSize> _mapGroupSize;                    ///< 컴퓨트 PSO 핸들(packed) → 셰이더의 그룹 크기
+        mutable shared_mutex                      _bufferKindMutex;                 ///< 만드는 스레드와 기록 워커(복사 · 간접 인자 입구)가 함께 본다
+        unordered_map<uint64, RHIBufferKind>      _mapBufferKind;                   ///< 산 버퍼 핸들(packed) → 만든 입구의 종류
         IRHIDevice*                               _pUploadDevice{ nullptr };        ///< 버퍼 갱신 순서를 보는 장치(`bindDevice`) — 장치가 팩토리를 소유한다
         const RHICapabilities*                    _pStartupCapabilities{ nullptr }; ///< 장치가 기동 때 채운 능력(`bindDevice`) — null 이면 아직 묶지 않았다
         ShaderTargetFormat                        _shaderTargetFormat{};            ///< 기동 때 묶은 셰이더 형식

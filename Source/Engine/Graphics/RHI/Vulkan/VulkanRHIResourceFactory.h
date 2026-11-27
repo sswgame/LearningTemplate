@@ -18,17 +18,17 @@ namespace sw
         [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
         RHIBufferHandle        createConstantBufferNative( uint32 size ) override;
         /** @brief 기록 경로의 상수 버퍼 쓰기입니다(커맨드 컨텍스트만 부른다 — 두 번째 쓰기 진단은 `IRHICommandContext::updateConstantBuffer` 가 했다). */
-        void            writeConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size );
-        RHIBufferHandle createConstantBufferPageNative( uint32 size ) override;
-        void            writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size ) override;
-        RHIBufferHandle createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
-        void            updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource,
-                                                             const RHIBufferCopyRegion* pRegions, uint32 regionCount ) override;
-        RHIBufferHandle createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
+        void                 writeConstantBuffer( const RHICheckedBufferWrite& write );
+        RHIBufferHandle      createConstantBufferPageNative( uint32 size ) override;
+        [[nodiscard]] uint64 findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
+        void                 writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
+        RHIBufferHandle      createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
+        void                 updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
+        RHIBufferHandle      createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
         /** @brief 기기 로컬 버퍼 @p handle 에 첫 내용 @p pData 를 스테이징 복사로 올립니다(기다리지 않는다 — 렌더 스레드가 그 버퍼를 읽는 리스트보다 앞에 기록한다). 실패하면 버퍼를 놓고 0 입니다. */
         RHIBufferHandle          uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes );
         RHIBufferHandle          createGPUVertexBufferNative( uint32 sizeBytes ) override;
-        void                     updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount ) override;
+        void                     updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle          createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
         [[nodiscard]] bool       destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         RHIBufferHandle          createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
@@ -41,21 +41,19 @@ namespace sw
         void                     setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
         [[nodiscard]] bool       destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
         // 전송(RHIAsyncUploads U6): 업로드 · 되읽기 링에 놓고 전송 작업(커맨드 버퍼 + 펜스)으로 내며 기다리지 않는다. 완료는 pollTransfer 가 펜스 줄의 연속 구간 워터마크로 본다.
-        [[nodiscard]] RHITransferSubmit submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc ) override;
-        [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc ) override;
-        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
         [[nodiscard]] RHITransferStatus pollTransfer( RHITransferTicket ticket ) override;
         [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
         void                            discardTextureReadback( RHITransferTicket ticket ) override;
-        RHIFormat                       getTextureFormat( RHITextureHandle texture ) const override;
         RHITextureSRVIndex              registerBindlessTextureNative( RHITextureHandle texture ) override;
         [[nodiscard]] bool              rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
         RHITextureSRVIndex              reserveBindlessTextureIndexNative() override;
         [[nodiscard]] bool              activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
         [[nodiscard]] uint64            findAllocationBytesNative( RHIBufferHandle buffer ) const override;
         [[nodiscard]] uint64            findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
-        [[nodiscard]] bool              describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo ) override;
-        [[nodiscard]] uint32            findConstantPageBytesNative( RHIBufferHandle buffer ) override;
+        [[nodiscard]] bool              describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
         [[nodiscard]] bool              unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
         RHIBufferSRVIndex               registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
         RHIBufferSRVIndex               registerBindlessBufferSRVNative( const RHIBufferSlice& slice ) override;

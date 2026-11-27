@@ -17,6 +17,8 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
 #include <algorithm>
@@ -312,16 +314,18 @@ namespace sw::test
     class FakeRHICommandContext final : public IRHICommandContext
     {
     public:
-        uint32                   _beginNativeCount{ 0 };  /**< `beginRenderPassNative` 횟수 */
-        uint32                   _endNativeCount{ 0 };    /**< `endRenderPassNative` 횟수 — 기반이 열린 패스가 있을 때만 부른다 */
-        uint32                   _drawNativeCount{ 0 };   /**< 나간 드로우 수(패스가 없어 버린 드로우는 세지 않는다) */
-        uint32                   _blitNativeCount{ 0 };   /**< 백엔드에 닿은 블릿 수 */
-        uint32                   _copyRegionCount{ 0 };   /**< 백엔드에 닿은 버퍼 구간 복사 수 */
-        uint64                   _bufferBytes{ 256 };     /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
-        RHIRenderPassExtent      _targetExtent{ 64, 32 }; /**< 패스 타깃의 크기 */
-        RHIViewport              _viewport{};             /**< 백엔드에 닿은 마지막 뷰포트 */
-        RHIScissorRect           _scissor{};              /**< 백엔드에 닿은 마지막 가위 */
-        vector<RHITextureHandle> _listTransitionTexture;  /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
+        uint32                   _beginNativeCount{ 0 };   /**< `beginRenderPassNative` 횟수 */
+        uint32                   _endNativeCount{ 0 };     /**< `endRenderPassNative` 횟수 — 기반이 열린 패스가 있을 때만 부른다 */
+        uint32                   _drawNativeCount{ 0 };    /**< 나간 드로우 수(패스가 없어 버린 드로우는 세지 않는다) */
+        uint32                   _blitNativeCount{ 0 };    /**< 백엔드에 닿은 블릿 수 */
+        uint32                   _copyRegionCount{ 0 };    /**< 백엔드에 닿은 버퍼 구간 복사 수 */
+        uint32                   _readbackCopyBytes{ 0 };  /**< 백엔드에 닿은 되읽기 복사 바이트의 합 */
+        uint32                   _constantWriteCount{ 0 }; /**< 백엔드에 닿은 상수 버퍼 쓰기 수 */
+        uint64                   _bufferBytes{ 256 };      /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
+        RHIRenderPassExtent      _targetExtent{ 64, 32 };  /**< 패스 타깃의 크기 */
+        RHIViewport              _viewport{};              /**< 백엔드에 닿은 마지막 뷰포트 */
+        RHIScissorRect           _scissor{};               /**< 백엔드에 닿은 마지막 가위 */
+        vector<RHITextureHandle> _listTransitionTexture;   /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
 
         /** @brief 진단을 낼 디바이스와 함께 만듭니다. */
         explicit FakeRHICommandContext( FakeRHIDevice& device )
@@ -358,9 +362,9 @@ namespace sw::test
         void   prepareTextureForShaderReadNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
         void   prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
         void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
-        void   blitTextureNative( RHITextureHandle, RHITextureHandle ) override { ++_blitNativeCount; }
+        void   blitTextureNative( const RHICheckedTextureBlit& ) override { ++_blitNativeCount; }
         void   transitionBufferNative( RHIBufferHandle, RHIBufferState ) override {}
-        void   copyBufferToReadbackNative( RHIBufferHandle, RHIBufferHandle, uint32 ) override {}
+        void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override { _readbackCopyBytes += copy.getCopyBytes(); }
         uint64 findBufferBytes( RHIBufferHandle ) const override { return _bufferBytes; }
         void   copyBufferRegionNative( RHIBufferHandle, uint64, RHIBufferHandle, uint64, uint64 ) override { ++_copyRegionCount; }
         void   uavBarrierNative( RHIBufferHandle ) override {}
@@ -368,7 +372,7 @@ namespace sw::test
 #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrierNative() override {}
 #endif
-        void updateConstantBufferNative( RHIBufferHandle, const void*, uint32 ) override {}
+        void updateConstantBufferNative( const RHICheckedBufferWrite& ) override { ++_constantWriteCount; }
 
     private:
         FakeRHIDevice* _pDevice; ///< 진단을 든 디바이스
@@ -385,7 +389,10 @@ namespace sw::test
         unordered_set<RHIBufferHandle> _setLiveBuffer;       /**< 만들고 아직 놓지 않은 버퍼 — 놓기가 산 핸들이었는지 답한다(장치의 두 번 해제 단언) */
         vector<RHIBufferHandle>        _listDestroyedBuffer; /**< 백엔드 파괴(`destroyBufferNative`)에 닿은 버퍼(닿은 순서) */
         uint32                         _gpuVertexBufferCount{ 0 };
-        uint32                         _structuredUpdateCount{ 0 };           /**< `updateStructuredBufferRegions` 호출 수(한 조각 갱신 · 만들 때의 초기 내용도 이 길이다) */
+        uint32                         _structuredUpdateCount{ 0 };           /**< 백엔드에 닿은 `updateStructuredBufferRegions` 수(한 조각 갱신 · 만들 때의 초기 내용도 이 길이다) */
+        uint32                         _geometryUpdateCount{ 0 };             /**< 백엔드에 닿은 `updateGeometryBufferRegions` 수 */
+        uint32                         _constantSliceWriteCount{ 0 };         /**< 백엔드에 닿은 `writeConstantBufferSlice` 수 */
+        uint64                         _bufferAccessBytes{ ~uint32{ 0 } };    /**< `findBufferAccessBytesNative` 가 답할 모든 버퍼의 쓰기 칸(범위 검사 테스트가 줄인다) */
         uint32                         _structuredCreateCount{ 0 };           /**< `createStructuredBuffer` 호출 수 */
         uint32                         _lastStructuredElementCount{ 0 };      /**< 마지막으로 만든 구조 버퍼의 원소 수 */
         uint32                         _readbackReadCount{ 0 };               /**< `readReadbackBuffer` 호출 수 */
@@ -393,22 +400,27 @@ namespace sw::test
         RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex }; /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
         vector<RHIPipelineStateHandle> _listDestroyedPipelineState;           /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
 
-        uint64                _nextTexture{ 0 };                          /**< 다음에 낼 텍스처 핸들의 packed 값 — 0 이면 텍스처를 만들지 못한다 */
-        uint32                _nextTextureView{ 1 };                      /**< 다음에 낼 텍스처 뷰 번호 */
-        bool                  _bFailTextureUAV{ false };                  /**< 텍스처 UAV 등록이 실패한다 */
-        uint32                _nextBufferView{ 1 };                       /**< 다음에 낼 버퍼 뷰 번호 */
-        RHIBufferSRVIndex     _releasedIndex{ kInvalidDescriptorIndex };  /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
-        uint32                _constantPageBytes{ 0 };                    /**< 상수 버퍼 페이지의 바이트(0 이면 구간으로 나눌 수 없다) */
-        RHITextureBindingInfo _textureInfo{ makeTextureInfo() };          /**< 산 텍스처가 답할 등록 조건 */
-        uint64                _allocationBytes{ kRHIMemoryUnknownBytes }; /**< 만든 자원마다 답할 할당 바이트 */
-        uint64                _textureTransferSerial{ 0 };                /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
-        uint32*               _pReleasedCount{ nullptr };                 /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
-        vector<const utf8*>   _listReleaseStep;                           /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
+        uint64              _nextTexture{ 0 };                          /**< 다음에 낼 텍스처 핸들의 packed 값 — 0 이면 텍스처를 만들지 못한다 */
+        uint32              _nextTextureView{ 1 };                      /**< 다음에 낼 텍스처 뷰 번호 */
+        bool                _bFailTextureUAV{ false };                  /**< 텍스처 UAV 등록이 실패한다 */
+        uint32              _nextBufferView{ 1 };                       /**< 다음에 낼 버퍼 뷰 번호 */
+        RHIBufferSRVIndex   _releasedIndex{ kInvalidDescriptorIndex };  /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
+        RHITextureInfo      _textureInfo{ makeTextureInfo() };          /**< 산 텍스처가 답할 등록 조건 */
+        uint64              _allocationBytes{ kRHIMemoryUnknownBytes }; /**< 만든 자원마다 답할 할당 바이트 */
+        uint64              _textureTransferSerial{ 0 };                /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
+        uint32*             _pReleasedCount{ nullptr };                 /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
+        vector<const utf8*> _listReleaseStep;                           /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
 
-        /** @brief 등록할 수 있는 텍스처의 조건입니다. */
-        static RHITextureBindingInfo makeTextureInfo()
+        /** @brief 등록 · 블릿 · 업로드할 수 있는 텍스처입니다(64x64 RGBA8 렌더 타깃, 밉 하나). */
+        static RHITextureInfo makeTextureInfo()
         {
-            RHITextureBindingInfo info{};
+            RHITextureInfo info{};
+            info._format               = RHIFormat::R8G8B8A8_UNORM;
+            info._width                = 64;
+            info._height               = 64;
+            info._mipLevels            = 1;
+            info._arraySize            = 1;
+            info._bRenderTarget        = SW_TRUE;
             info._bShaderResource      = SW_TRUE;
             info._bUnorderedAccess     = SW_TRUE;
             info._bFirstUploadComplete = SW_TRUE;
@@ -417,13 +429,15 @@ namespace sw::test
         /** @brief 새 텍스처 뷰 번호를 냅니다(@p bUAV 이고 실패로 두었으면 무효). */
         RHIDescriptorIndex makeTextureView( bool bUAV ) { return bUAV && _bFailTextureUAV ? kInvalidDescriptorIndex : RHIDescriptorIndex{ _nextTextureView++ }; }
 
-        /** @brief 새 버퍼 핸들을 내고 산 목록에 올립니다. */
-        RHIBufferHandle makeBuffer()
+        /** @brief 새 버퍼 핸들을 내고 산 목록에 올립니다. 종류 @p kind 도 적는다(생성 입구를 거치면 입구가 제 종류로 다시 적는다). */
+        RHIBufferHandle makeBuffer( RHIBufferKind kind = RHIBufferKind::Structured )
         {
             const RHIBufferHandle buffer{ _nextBuffer++ };
             _setLiveBuffer.insert( buffer );
+            recordBufferKind( buffer, kind );
             return buffer;
         }
+        using IRHIResourceFactory::recordBufferKind; // 입구를 거치지 않고 지은 핸들(테스트의 고정 번호)에 종류를 적는다
 
         RHIBufferHandle createVertexBufferNative( const void*, uint32 ) override { return makeBuffer(); }
         RHIBufferHandle createGPUVertexBufferNative( uint32 ) override
@@ -432,12 +446,13 @@ namespace sw::test
             return makeBuffer();
         }
         RHIBufferHandle createIndexBufferNative( const void*, uint32 ) override { return makeBuffer(); }
-        void            updateGeometryBufferRegionsNative( RHIBufferHandle, const void*, const RHIBufferCopyRegion*, uint32 ) override {}
-        void            updateStructuredBufferRegionsNative( RHIBufferHandle, const void*, const RHIBufferCopyRegion*, uint32 ) override { ++_structuredUpdateCount; }
+        uint64          findBufferAccessBytesNative( RHIBufferHandle ) const override { return _bufferAccessBytes; }
+        void            updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& ) override { ++_geometryUpdateCount; }
+        void            updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& ) override { ++_structuredUpdateCount; }
 
-        RHITransferSubmit      submitTextureUploadNative( RHITextureHandle, const RHITextureUploadDesc& ) override { return RHITransferSubmit::rejected(); }
-        RHITransferSubmit      submitTextureRegionUploadNative( RHITextureHandle, const RHITextureRegionUploadDesc& ) override { return RHITransferSubmit::rejected(); }
-        RHITransferSubmit      submitTextureReadbackNative( RHITextureHandle, uint32, uint32, RHITextureMipSpan& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
         RHITransferStatus      pollTransfer( RHITransferTicket ) override { return RHITransferStatus::Failed; }
         bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
         void                   discardTextureReadback( RHITransferTicket ) override {}
@@ -446,7 +461,7 @@ namespace sw::test
         using IRHIResourceFactory::createBufferNative; // 백엔드 구현 판(보호)을 테스트가 직접 부른다
         RHIBufferHandle createConstantBufferNative( uint32 ) override { return 0; }
         RHIBufferHandle createConstantBufferPageNative( uint32 ) override { return 0; }
-        void            writeConstantBufferSliceNative( const RHIBufferSlice&, const void*, uint32 ) override {}
+        void            writeConstantBufferSliceNative( const RHICheckedBufferWrite& ) override { ++_constantSliceWriteCount; }
         RHIBufferHandle createStructuredBufferNative( uint32, uint32 elementCount ) override
         {
             ++_structuredCreateCount;
@@ -460,20 +475,18 @@ namespace sw::test
             return _bReadbackReadable;
         }
         RHITextureHandle   createTexture2DNative( const RHITextureDesc& ) override { return RHITextureHandle{ _nextTexture != 0 ? _nextTexture++ : 0 }; }
-        RHIFormat          getTextureFormat( RHITextureHandle ) const override { return RHIFormat::Unknown; }
         RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle ) override { return RHITextureSRVIndex{ makeTextureView( false ) }; }
         bool               rebindBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         RHITextureSRVIndex reserveBindlessTextureIndexNative() override { return kInvalidDescriptorIndex; }
         bool               activateReservedBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         uint64             findAllocationBytesNative( RHIBufferHandle ) const override { return _allocationBytes; }
         uint64             findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& ) const override { return _allocationBytes; }
-        bool               describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo ) override
+        bool               describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             outInfo = _textureInfo;
             return texture != 0;
         }
-        uint32 findConstantPageBytesNative( RHIBufferHandle ) override { return _constantPageBytes; }
-        bool   unregisterBindlessTextureNative( RHITextureSRVIndex ) override
+        bool unregisterBindlessTextureNative( RHITextureSRVIndex ) override
         {
             _listReleaseStep.push_back( "srv" );
             return true;

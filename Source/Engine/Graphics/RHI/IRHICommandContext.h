@@ -4,12 +4,16 @@
  */
 #pragma once
 #include "Engine/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
 
 namespace sw
 {
     class IRHIDevice;
+    class RHICheckedBufferReadback;
+    class RHICheckedBufferWrite;
+    class RHICheckedTextureBlit;
 
     /** @brief 렌더 패스를 시작하려고 한 결과입니다(`IRHICommandContext::beginRenderPassNative`). */
     enum class RHIRenderPassBeginResult : uint8
@@ -143,11 +147,13 @@ namespace sw
         virtual void prepareTextureForUnorderedAccessNative( RHITextureHandle texture )                                                                                         = 0;
         /** @brief 여러 텍스처 전이를 냅니다. 기본은 텍스처마다 `prepareTextureFor*Native` 다 — 네이티브 배리어를 묶을 수 있는 백엔드(DX12 · Vulkan)가 덮어 한 번에 낸다. */
         virtual void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count );
-        virtual void blitTextureNative( RHITextureHandle src, RHITextureHandle dst )           = 0;
+        /** @brief 허용 조합을 지난 블릿입니다(같은 형식 · 같은 크기의 컬러 렌더 타깃 Texture2D 둘, 밉 0 · 면 0). 렌더 패스는 닫혀 있다. 백엔드는 모양을 다시 보지 않는다. */
+        virtual void blitTextureNative( const RHICheckedTextureBlit& blit )                    = 0;
         virtual void transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) = 0;
         /** @brief 여러 전이를 냅니다. 기본은 버퍼마다 `transitionBufferNative` 다 — 네이티브 배리어를 묶을 수 있는 백엔드(DX12 · Vulkan)가 덮어 한 번에 낸다. */
         virtual void transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count );
-        virtual void copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes ) = 0;
+        /** @brief `copyBufferToReadback` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있고 핸들 · 크기는 검사를 지났다 — `getCopyBytes` 를 그대로 옮긴다). */
+        virtual void copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) = 0;
         /** @brief 버퍼의 바이트 크기입니다. 모르는(놓은) 핸들이면 0 입니다. 복사의 범위 검사(`copyBufferRegion` · `copyBufferToReadback`)가 백엔드마다 갈리지 않게 여기서 묻는다. */
         virtual uint64 findBufferBytes( RHIBufferHandle buffer ) const = 0;
         /** @brief `copyBufferRegion` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있고 인자는 검사를 지났다). */
@@ -161,8 +167,8 @@ namespace sw
 #endif
         /** @brief `beginTextureAlias` 의 백엔드 몸통입니다(핸들 0 은 기반이 걸렀고 렌더 패스는 닫혀 있다). 겹쳐 놓기가 없는 백엔드는 할 일이 없다. */
         virtual void beginTextureAliasNative( RHITextureHandle texture ) { (void)texture; }
-        /** @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단은 기반이 이미 했다. */
-        virtual void updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size ) = 0;
+        /** @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단과 범위(쓰기 칸 하나) 검사는 기반이 이미 했다. */
+        virtual void updateConstantBufferNative( const RHICheckedBufferWrite& write ) = 0;
 
         /** @brief 네이티브 기록 스트림을 새로 열었습니다(리스트 시작 · 프레임 스트림의 새 조각) — 걸린 것이 없다. 백엔드가 스트림을 여는 자리에서 부릅니다. */
         void resetBindings();
@@ -183,6 +189,8 @@ namespace sw
         [[nodiscard]] bool isDrawAllowed() const;
         /** @brief 텍스처 핸들이 0 이 아니면 true 입니다. 0 이면 @p pOperation 이름으로 알리고 false 입니다(백버퍼는 `kRHIBackBufferTexture`). */
         [[nodiscard]] bool isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const;
+        /** @brief 버퍼를 만든 입구의 종류가 @p allowed 안인지 장치의 팩토리에 묻습니다(`IRHIResourceFactory::requireBufferKind`, 아니면 알리고 false). */
+        [[nodiscard]] bool requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const;
 
         /** @brief (개발 구성) 이번 프레임이 @p buffer 의 전이 · 복사를 기록한다고 적습니다 — 다른 스레드의 갱신 판정(`IRHIDevice::beginBufferUpload`)이 읽는다. */
         void recordBufferUse( RHIBufferHandle buffer );

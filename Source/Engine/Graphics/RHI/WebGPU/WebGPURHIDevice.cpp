@@ -13,6 +13,7 @@
 
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHICommandContext.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIResourceFactory.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -81,15 +82,35 @@ namespace sw
         : _buffer{ nullptr }
         , _sizeBytes{ 0 }
         , _elementSize{ 0 }
-        , _usage{ WGPUBufferUsage_None }
+        , _kind{ RHIBufferKind::Constant }
         , _overrideSerial{ 0 }
         , _overrideBuffer{ nullptr }
         , _overrideOffset{ 0 }
-        , _bReadback{ SW_FALSE }
         , _bReadbackReady{ SW_FALSE }
         , _bReadbackQueued{ SW_FALSE }
         , _reserved{ 0 }
     {
+    }
+
+    WGPUBufferUsage WebGPUBufferRecord::findUsage( RHIBufferKind kind )
+    {
+        // 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 간접 그리기로 읽는다(Storage | Indirect). 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc, R-15).
+        // GPU 정점 버퍼는 복사의 도착 · 원본이고, 동적 메시는 구조 버퍼 갱신(큐 쓰기)으로 채운다(GPUMeshVertexPool).
+        switch ( kind )
+        {
+            case RHIBufferKind::Constant:
+                return WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            case RHIBufferKind::Structured:
+                return WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc | WGPUBufferUsage_Indirect;
+            case RHIBufferKind::Vertex:
+            case RHIBufferKind::GPUVertex:
+                return WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
+            case RHIBufferKind::Index:
+                return WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst;
+            case RHIBufferKind::Readback:
+                return WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst;
+        }
+        return WGPUBufferUsage_None;
     }
 
     // ------------------------------------------------------------------------------
@@ -505,18 +526,85 @@ namespace sw
             return false;
         }
 
-        // 필수 기능: 깊이 히스토리 · 노출을 선형으로 읽고(float32-filterable), GPUScene 이 간접 인자에 첫 인스턴스를 적는다(indirect-first-instance). 대체 없이 멈춘다.
-        const WGPUFeatureName   arrRequired[] = { WGPUFeatureName_Float32Filterable, WGPUFeatureName_IndirectFirstInstance };
+        // 엔진이 요구하는 기능은 공용 표(`RHIDeviceFeatureTable`)로 묻고 켠다 — 필수가 없으면 대체 없이 멈춘다. 독립 블렌드는 WebGPU 코어라 짝이 없다(있는 것으로 답한다).
+        // https://www.w3.org/TR/webgpu/#feature-index (float32-filterable · indirect-first-instance)
         vector<WGPUFeatureName> listFeature;
-        for ( const WGPUFeatureName feature : arrRequired )
+        const auto              findWebGPUFeature = []( RHIDeviceFeature feature, WGPUFeatureName& outName )
         {
-            if ( wgpuAdapterHasFeature( _adapter, feature ) == false )
+            switch ( feature )
             {
-                SW_LOG_ERROR_ID( "WebGPU.RequiredFeatureMissing", "WebGPU: the adapter lacks a required feature (%#) - see docs/agents/Platform.md", static_cast<uint32>( feature ) );
-                _initResult = RHIInitResult::DriverUnsupported;
-                return false;
+                case RHIDeviceFeature::IndirectFirstInstance:
+                    outName = WGPUFeatureName_IndirectFirstInstance;
+                    return true;
+                case RHIDeviceFeature::Float32Filterable:
+                    outName = WGPUFeatureName_Float32Filterable;
+                    return true;
+                case RHIDeviceFeature::IndependentBlend:
+                    return false;
+                // 셰이더 기능은 SPIR-V capability 의 짝이다. WebGPU 셰이더 꾸러미는 그 대조를 받지 않는다(`RHICapabilities::_deviceFeatures` 는 모두 켠 것으로 둔다).
+                case RHIDeviceFeature::ShaderGeometry:
+                case RHIDeviceFeature::ShaderTessellation:
+                case RHIDeviceFeature::ShaderPointSize:
+                case RHIDeviceFeature::ShaderFloat64:
+                case RHIDeviceFeature::ShaderInt64:
+                case RHIDeviceFeature::ShaderInt16:
+                case RHIDeviceFeature::ShaderClipDistance:
+                case RHIDeviceFeature::ShaderCullDistance:
+                case RHIDeviceFeature::ShaderSampleRate:
+                case RHIDeviceFeature::ShaderImageCubeArray:
+                case RHIDeviceFeature::ShaderImageGatherExtended:
+                case RHIDeviceFeature::ShaderResourceMinLOD:
+                case RHIDeviceFeature::ShaderStorageImageMultisample:
+                case RHIDeviceFeature::ShaderStorageImageReadNoFormat:
+                case RHIDeviceFeature::ShaderStorageImageWriteNoFormat:
+                case RHIDeviceFeature::ShaderMultiViewport:
+                case RHIDeviceFeature::VertexPipelineStores:
+                case RHIDeviceFeature::FragmentStores:
+                case RHIDeviceFeature::ShaderDrawParameters:
+                case RHIDeviceFeature::StorageBuffer16BitAccess:
+                case RHIDeviceFeature::UniformAndStorageBuffer16BitAccess:
+                case RHIDeviceFeature::StoragePushConstant16:
+                case RHIDeviceFeature::StorageInputOutput16:
+                case RHIDeviceFeature::ShaderMultiview:
+                case RHIDeviceFeature::VariablePointersStorageBuffer:
+                case RHIDeviceFeature::VariablePointers:
+                case RHIDeviceFeature::ShaderFloat16:
+                case RHIDeviceFeature::ShaderInt8:
+                case RHIDeviceFeature::StorageBuffer8BitAccess:
+                case RHIDeviceFeature::UniformAndStorageBuffer8BitAccess:
+                case RHIDeviceFeature::StoragePushConstant8:
+                case RHIDeviceFeature::ShaderInt64Atomics:
+                case RHIDeviceFeature::ShaderOutputLayer:
+                case RHIDeviceFeature::ShaderOutputViewportIndex:
+                case RHIDeviceFeature::RuntimeDescriptorArray:
+                case RHIDeviceFeature::UniformBufferArrayNonUniformIndexing:
+                case RHIDeviceFeature::SampledImageArrayNonUniformIndexing:
+                case RHIDeviceFeature::StorageBufferArrayNonUniformIndexing:
+                case RHIDeviceFeature::StorageImageArrayNonUniformIndexing:
+                case RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing:
+                case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
+                case RHIDeviceFeature::VulkanMemoryModel:
+                case RHIDeviceFeature::BufferDeviceAddress:
+                    return false;
             }
-            listFeature.push_back( feature );
+            return false;
+        };
+        RHIDeviceFeatureMask enabledFeatures{ 0 };
+        const bool           bRequiredFeatures = RHIDeviceFeatureTable::apply(
+            "WebGPU", [&]( RHIDeviceFeature feature )
+        {
+            WGPUFeatureName name{};
+            return findWebGPUFeature( feature, name ) == false || wgpuAdapterHasFeature( _adapter, name );
+        }, [&]( RHIDeviceFeature feature )
+        {
+            WGPUFeatureName name{};
+            if ( findWebGPUFeature( feature, name ) )
+                listFeature.push_back( name );
+        }, enabledFeatures );
+        if ( bRequiredFeatures == false )
+        {
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
         }
         // 선택 기능: 있으면 켜고 깃발에 적는다 — 형식 표(`toTextureFormat` · `supportsTextureFormat`)와 깊이 클립이 읽는다.
         const auto enableOptional = [this, &listFeature]( WGPUFeatureName feature ) -> uint8

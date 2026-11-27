@@ -1,0 +1,131 @@
+#include "pch.h"
+
+#include "Core/TestFramework/TestCaseRegistration.h"
+
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
+
+// 버퍼 쓰기의 범위 검사는 공용 입구 한 곳이다(`RHICheckedBufferWrite` · `RHICheckedBufferRegions`). 백엔드 없이 입구에서 거절되는지 본다.
+
+using namespace sw;
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 쓰기 칸 끝에 딱 맞는 쓰기는 만들어지고, 1 바이트라도 넘으면 빈 쓰기다
+ * @details 변이: 검사가 오프셋을 빼고 크기만 보면 둘째 쓰기가 만들어져 진다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, WriteMustFitWritableRange )
+{
+    const uint8 arrData[64]{};
+    SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
+    const RHICheckedBufferWrite fit = RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 192, arrData, 64, "test" );
+    SW_REQUIRE_FALSE( fit.isEmpty() );
+    SW_EXPECT_EQUAL( 192u, fit.getOffset() );
+    SW_EXPECT_EQUAL( uint64{ 64 }, fit.getCapacity() );
+    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 196, arrData, 64, "test" ).isEmpty() );
+}
+
+/** @brief [RHICheckedBufferWriteTest] 핸들 0 · 크기 0 · 놓은 버퍼(쓰기 칸 0)는 알리지 않는 빈 쓰기이고, 원본이 없는 쓰기는 오류다 */
+SW_TEST_CASE( RHICheckedBufferWriteTest, EmptyAndMissingSource )
+{
+    const uint8 arrData[4]{};
+    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 0 }, 256, 0, arrData, 4, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 0, arrData, 0, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 0, 0, arrData, 4, "test" ).isEmpty() );
+    SW_EXPECT_LOG( "RHI.BufferWriteSourceMissing" );
+    SW_EXPECT_TRUE( RHICheckedBufferWrite::check( RHIBufferHandle{ 1 }, 256, 0, nullptr, 4, "test" ).isEmpty() );
+}
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 한 조각이라도 버퍼를 넘으면 갱신 전체가 빈 값이다(넘는 조각만 빼지 않는다)
+ * @details 변이: 넘는 조각만 건너뛰게 바꾸면 갱신이 만들어져 진다. 예전 Vulkan 은 잘라 쓰고 DX12 는 범위 밖 복사를 기록했다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsOutsideRejectWholeUpdate )
+{
+    const uint8               arrData[128]{};
+    const RHIBufferCopyRegion arrRegion[2]{
+        { 0,   0, 64},
+        {64, 200, 64}
+    }; // 둘째 조각이 버퍼(256 B) 끝을 8 B 넘는다
+    SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, arrRegion, 2, "test" ).isEmpty() );
+
+    const RHICheckedBufferRegions inside = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 264, arrData, arrRegion, 2, "test" );
+    SW_REQUIRE_FALSE( inside.isEmpty() );
+    SW_EXPECT_EQUAL( 2u, inside.getRegionCount() );
+    SW_EXPECT_TRUE( inside.getRegionSource( 1 ) == arrData + 64 ); // 원본은 조각의 `_srcOffset` 을 더한 자리다
+}
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 팩토리 입구는 범위 밖 구조 · 기하 버퍼 갱신과 페이지 밖 구간 쓰기를 백엔드에 넘기지 않는다
+ * @details 변이: 입구가 검사를 건너뛰고 `…Native` 를 바로 부르면 백엔드 수가 올라 진다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
+{
+    test::FakeRHIBufferFactory factory;
+    factory._bufferAccessBytes = 128;
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    factory.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::Vertex );
+    const uint8 arrData[256]{};
+    SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
+
+    factory.updateStructuredBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 64 ); // 끝에 딱 맞는다
+    SW_EXPECT_EQUAL( 1u, factory._structuredUpdateCount );
+    factory.updateStructuredBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 );
+    SW_EXPECT_EQUAL( 1u, factory._structuredUpdateCount );
+
+    const RHIBufferCopyRegion region{ 0, 120, 16 };
+    factory.updateGeometryBufferRegions( RHIBufferHandle{ 2 }, arrData, &region, 1 );
+    SW_EXPECT_EQUAL( 0u, factory._geometryUpdateCount );
+}
+
+/** @brief [RHICheckedBufferWriteTest] 되읽기 버퍼보다 큰 읽기는 입구가 거절하고 백엔드에 닿지 않는다(Vulkan 만 알리지 않던 것). 변이: 입구 검사를 빼면 읽기 수가 올라 진다. */
+SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackPastEndIsRejected )
+{
+    test::FakeRHIBufferFactory factory;
+    factory._bufferAccessBytes = 16;
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Readback );
+    uint8 arrDestination[32]{};
+    SW_EXPECT_LOG( "RHI.ReadbackPastEnd" );
+    SW_EXPECT_FALSE( factory.readReadbackBuffer( RHIBufferHandle{ 1 }, 32, arrDestination ) );
+    SW_EXPECT_EQUAL( 0u, factory._readbackReadCount );
+    SW_EXPECT_TRUE( factory.readReadbackBuffer( RHIBufferHandle{ 1 }, 16, arrDestination ) );
+    SW_EXPECT_EQUAL( 1u, factory._readbackReadCount );
+}
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 되읽기 복사는 4 의 배수로 올린 크기가 두 버퍼 안일 때만 받는다(WebGPU copyBufferToBuffer 규칙을 다섯 백엔드에)
+ * @details 변이: 올리지 않으면 6 B 복사가 6 이 되고, 올린 크기를 버퍼와 대지 않으면 6 B 버퍼의 6 B 복사가 만들어져 진다. 같은 버퍼 · 크기 0 · 놓은 핸들도 본다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackCopyIsAlignedAndInside )
+{
+    SW_EXPECT_LOG( "RHI.CopyBufferToReadbackOutside" );
+    const RHIBufferHandle          source{ 1 };
+    const RHIBufferHandle          readback{ 2 };
+    const RHICheckedBufferReadback copy = RHICheckedBufferReadback::check( source, 64, readback, 64, 6, "test" );
+    SW_REQUIRE_FALSE( copy.isEmpty() );
+    SW_EXPECT_EQUAL( 8u, copy.getCopyBytes() );
+    SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 6, readback, 64, 6, "test" ).isEmpty() );   // 올린 8 B 가 원본을 넘는다
+    SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 64, readback, 32, 40, "test" ).isEmpty() ); // 되읽기 버퍼를 넘는다
+    SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 64, source, 64, 8, "test" ).isEmpty() );    // 같은 버퍼
+    SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 64, readback, 64, 0, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 0, readback, 64, 8, "test" ).isEmpty() ); // 놓은 핸들
+}
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 공용 문맥(`IRHICommandContext::copyBufferToReadback`)은 검사를 지난 복사만 백엔드에 넘기고, 올린 크기를 넘긴다
+ * @details 가짜 문맥의 버퍼는 모두 `_bufferBytes` 바이트다. 변이: 입구가 검사를 건너뛰면 넘는 복사의 바이트가 합에 더해져 진다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, CommandContextChecksReadbackCopyBeforeBackend )
+{
+    SW_EXPECT_LOG( "RHI.CopyBufferToReadbackOutside" );
+    test::FakeRHIBufferFactory  factory;
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    device._pResourceFactory = &factory;
+    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    factory.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::Readback );
+    context._bufferBytes = 16;
+    context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 14 );
+    context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 20 );
+    SW_EXPECT_EQUAL( 16u, context._readbackCopyBytes );
+}

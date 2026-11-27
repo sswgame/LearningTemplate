@@ -34,6 +34,7 @@
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 #include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIGeometryBindings.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
@@ -53,16 +54,22 @@ namespace sw
         WGPUBuffer             _buffer;
         uint64                 _sizeBytes;
         uint32                 _elementSize;
-        WGPUBufferUsage        _usage;
+        RHIBufferKind          _kind;
         uint64                 _overrideSerial;      ///< 상수 링 칸이 유효한 프레임 시리얼(0 이면 없음)
         WGPUBuffer             _overrideBuffer;      ///< 그 칸의 링 버퍼
         uint64                 _overrideOffset;      ///< 그 칸의 오프셋
-        uint8                  _bReadback       : 1; ///< MapRead | CopyDst 읽기 버퍼다(`createReadbackBuffer`)
         uint8                  _bReadbackReady  : 1; ///< 복사한 프레임의 매핑이 끝나 `readReadbackBuffer` 가 읽을 수 있다
         uint8                  _bReadbackQueued : 1; ///< 이번 프레임에 복사 도착지가 됐다 — 제출 뒤 매핑한다
-        [[maybe_unused]] uint8 _reserved        : 5;
+        [[maybe_unused]] uint8 _reserved        : 6;
 
         WebGPUBufferRecord();
+
+        /**
+         * @brief 종류 @p kind 의 WebGPU 용도 비트입니다. 복사 · 간접 인자 · 되읽기 입구가 받는 종류(`RHIBufferKind`)는 그 명령이 요구하는 비트를 모두 가진다.
+         * @details 용도 비트가 없는 버퍼를 명령에 넣으면 인코더가 무효가 되어 그 프레임 기록이 통째로 버려진다(명세). MapRead 는 CopyDst 하고만 묶인다
+         *          (https://gpuweb.github.io/gpuweb/#dom-gpubufferusage-map_read).
+         */
+        [[nodiscard]] static WGPUBufferUsage findUsage( RHIBufferKind kind );
     };
 
     /**

@@ -10,6 +10,8 @@
 #include "Engine/Foundation/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHIDevice.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
@@ -53,56 +55,24 @@ namespace sw
         _bNullBeforeOffsetRebind     = bEmulatedDeferred ? SW_TRUE : SW_FALSE;
     }
 
-    void D3D11RHICommandContext::blitTextureNative( RHITextureHandle src, RHITextureHandle dst )
+    void D3D11RHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
-        if ( _pContext == nullptr || ( src == kRHIBackBufferTexture && dst == kRHIBackBufferTexture ) )
+        if ( _pContext == nullptr )
             return;
-
-        if ( src == kRHIBackBufferTexture )
+        const auto resolve = [this]( RHITextureHandle texture ) -> Microsoft::WRL::ComPtr<ID3D11Texture2D>
         {
-            // 백버퍼 → 텍스처. CopyResource 는 포맷 · 크기가 같아야 한다(받는 쪽은 getBackBufferFormat 으로 만든다).
-            const Microsoft::WRL::ComPtr<ID3D11Texture2D> backTex                = _pDevice->_swapChain.getBackBufferTexture();
-            const D3D11RHIDevice::TextureRecord*          pDstRecord             = _pDevice->resolveTexture( dst );
-            const bool                                    bInvalidBackBufferBlit = backTex == nullptr || pDstRecord == nullptr || pDstRecord->_texture == nullptr || pDstRecord->_bDepth != SW_FALSE;
-            if ( bInvalidBackBufferBlit )
-                return;
-            D3D11_TEXTURE2D_DESC backDesc{};
-            D3D11_TEXTURE2D_DESC dstDesc{};
-            backTex->GetDesc( &backDesc );
-            pDstRecord->_texture->GetDesc( &dstDesc );
-            const bool bSameShape = backDesc.Format == dstDesc.Format && backDesc.Width == dstDesc.Width && backDesc.Height == dstDesc.Height;
-            if ( bSameShape == false )
-            {
-                SW_LOG_ERROR_ID( "D3D11RHICommandContext.BlitTextureBackbufferTargetMust", "blitTexture(backbuffer): the target must match the back buffer (fmt %# %#x%# vs %# %#x%#)", static_cast<uint32>( backDesc.Format ),
-                                 backDesc.Width, backDesc.Height, static_cast<uint32>( dstDesc.Format ), dstDesc.Width, dstDesc.Height );
-                return;
-            }
-            _pContext->CopyResource( pDstRecord->_texture.Get(), backTex.Get() );
+            if ( texture == kRHIBackBufferTexture )
+                return _pDevice->_swapChain.getBackBufferTexture();
+            const D3D11RHIDevice::TextureRecord* const pRecord = _pDevice->resolveTexture( texture );
+            return pRecord != nullptr ? pRecord->_texture : nullptr;
+        };
+        const Microsoft::WRL::ComPtr<ID3D11Texture2D> srcTexture = resolve( blit.getSource() );
+        const Microsoft::WRL::ComPtr<ID3D11Texture2D> dstTexture = resolve( blit.getDestination() );
+        if ( srcTexture == nullptr || dstTexture == nullptr )
             return;
-        }
-
-        const D3D11RHIDevice::TextureRecord* pSrcRecord            = _pDevice->resolveTexture( src );
-        const bool                           bInvalidSourceTexture = pSrcRecord == nullptr || pSrcRecord->_texture == nullptr || pSrcRecord->_bDepth != SW_FALSE;
-        if ( bInvalidSourceTexture )
-            return;
-
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> dstTex;
-        if ( dst == kRHIBackBufferTexture )
-        {
-            dstTex = _pDevice->_swapChain.getBackBufferTexture();
-            if ( dstTex == nullptr )
-                return;
-        }
-        else
-        {
-            const D3D11RHIDevice::TextureRecord* pDstRecord                 = _pDevice->resolveTexture( dst );
-            const bool                           bInvalidDestinationTexture = pDstRecord == nullptr || pDstRecord->_texture == nullptr || pDstRecord->_bDepth != SW_FALSE;
-            if ( bInvalidDestinationTexture )
-                return;
-            dstTex = pDstRecord->_texture;
-        }
-
-        _pContext->CopyResource( dstTex.Get(), pSrcRecord->_texture.Get() );
+        // 밉 0 · 면 0 만 옮긴다. CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
+        // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-copysubresourceregion
+        _pContext->CopySubresourceRegion( dstTexture.Get(), 0, 0, 0, 0, srcTexture.Get(), 0, nullptr );
     }
 
     void D3D11RHICommandContext::beginRecording()
@@ -283,14 +253,14 @@ namespace sw
         }
     }
 
-    void D3D11RHICommandContext::copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
+    void D3D11RHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
     {
-        ID3D11Buffer* pSource        = _pDevice->resolveBuffer( source );
-        ID3D11Buffer* pTarget        = _pDevice->resolveBuffer( readback );
-        const bool    bNothingToCopy = _pContext == nullptr || pSource == nullptr || pTarget == nullptr || sizeBytes == 0;
+        ID3D11Buffer* pSource        = _pDevice->resolveBuffer( copy.getSource() );
+        ID3D11Buffer* pTarget        = _pDevice->resolveBuffer( copy.getReadback() );
+        const bool    bNothingToCopy = _pContext == nullptr || pSource == nullptr || pTarget == nullptr;
         if ( bNothingToCopy )
             return;
-        const D3D11_BOX region{ 0, 0, 0, sizeBytes, 1, 1 };
+        const D3D11_BOX region{ 0, 0, 0, copy.getCopyBytes(), 1, 1 };
         _pContext->CopySubresourceRegion( pTarget, 0, 0, 0, 0, pSource, 0, &region );
     }
 
@@ -505,12 +475,14 @@ namespace sw
         { context.DrawInstanced( vertexCount, instanceCount, startVertex, startInstance ); } );
     }
 
-    void D3D11RHICommandContext::updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void D3D11RHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
     {
-        const bool bInvalidConstantUpdate = _pContext == nullptr || _pDevice == nullptr || buffer == 0 || pData == nullptr;
-        if ( bInvalidConstantUpdate )
+        if ( _pContext == nullptr || _pDevice == nullptr )
             return;
-        ID3D11Buffer* pResource = _pDevice->resolveBuffer( buffer );
+        // 크기는 입구가 ByteWidth 안으로 봤다(`IRHICommandContext::updateConstantBuffer`) — WRITE_DISCARD 매핑은 ByteWidth 만 준다.
+        const void* const   pData     = write.getData();
+        const uint32        size      = write.getSize();
+        ID3D11Buffer* const pResource = _pDevice->resolveBuffer( write.getBuffer() );
         if ( pResource == nullptr )
             return;
         D3D11_MAPPED_SUBRESOURCE mapped{};

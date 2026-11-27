@@ -59,7 +59,7 @@ namespace sw
         /** @brief 이 지점의 GPU 시각을 @p slotIndex 에 적습니다(빈 계산 패스의 시작 시각). 렌더 패스 안이면 적지 않고 오류로 남긴다 — 엔진은 패스 사이에서만 적는다. */
         void writeTimestamp( uint32 slotIndex ) override;
 
-        void updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size ) override;
+        void updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
         void beginEventMarker( const utf8* pName ) override;
         void endEventMarker() override;
         /** @brief WebGPU 에는 GPU 브레드크럼이 없다(`_bGPUBreadcrumbs` 거짓) — 디버그 표지만 남긴다. */
@@ -85,9 +85,9 @@ namespace sw
         void   prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
         void   prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { (void)texture; }
         void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { (void)texture; }
-        void   blitTextureNative( RHITextureHandle src, RHITextureHandle dst ) override;
+        void   blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void   transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
-        void   copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes ) override;
+        void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64 findBufferBytes( RHIBufferHandle buffer ) const override;
         void   copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override;
         /** @brief 같은 패스 안의 디스패치 사이는 구현이 순서를 지킨다 — 배리어가 없다. */

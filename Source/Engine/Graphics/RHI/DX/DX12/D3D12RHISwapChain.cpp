@@ -157,17 +157,17 @@ namespace sw
         if ( _swapChain == nullptr )
             return false;
 
-        _width  = width;
-        _height = height;
-
         // 생성 때와 같은 플래그여야 한다. 티어링 스왑체인을 0 으로 리사이즈하면 그 뒤의
         // Present( 0, ALLOW_TEARING ) 이 INVALID_CALL 이 된다.
         const HRESULT resizeHr = _swapChain->ResizeBuffers( _bufferCount, width, height, DXGI_FORMAT_UNKNOWN, _swapChainFlags );
         if ( FAILED( resizeHr ) )
         {
+            // 크기는 바꾸지 않는다 — 부르는 쪽이 옛 크기로 백 버퍼를 다시 만든다(`D3D12RHIDevice::resizeSwapChainBuffers`).
             SW_LOG_ERROR_ID( "D3D12.ResizeBuffersFailedHrX", "ResizeBuffers failed hr=0x%#", static_cast<uint32>( resizeHr ) );
             return false;
         }
+        _width                = width;
+        _height               = height;
         _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );                     // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
         _colorSpace           = reapplyDXGIColorSpace( makeBuffers(), _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
         // 새 백버퍼는 PRESENT(COMMON) 상태로 생긴다 — 추적 상태도 그 값으로 맞춘다. present 하지 않고 끝난 프레임(무인 시나리오 · bPresent=false)의 RENDER_TARGET 을

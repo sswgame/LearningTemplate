@@ -47,9 +47,9 @@
 #include "hzb.hlsli"
 
 /**
- * 배치의 인스턴스 구간. 간접 인자의 startInstanceLocation 는 **0 이어야 해서**(Vulkan 의 InstanceIndex 가
- * firstInstance 를 포함하므로 셰이더가 루트 상수로 더한다) 컬링이 그 값을 배치 시작점으로 쓸 수 없다.
- * 그래서 시작점은 이 버퍼가 따로 알려준다 — 언리얼이 드로우 커맨드마다 인스턴스 구간을 들고 있는 것과 같다.
+ * 배치의 인스턴스 구간. 컬링은 이 버퍼로 배치마다의 시작점을 안다. GPU 장면은 간접 인자의 startInstanceLocation 에 배치 시작을 적고
+ * 인스턴스 슬롯 스트림이 그 값으로 칸을 찾는다(장치 기능 `RHIDeviceFeature::IndirectFirstInstance` 가 필수인 까닭, GPUScene.cpp).
+ * 언리얼이 드로우 커맨드마다 인스턴스 구간을 들고 있는 것과 같다.
  */
 // 배치 표 원소는 binding.hlsli 와 같은 BatchData(batch_data.hlsli) 다.
 

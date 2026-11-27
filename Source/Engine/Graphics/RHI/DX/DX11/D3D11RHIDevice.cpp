@@ -796,8 +796,8 @@ namespace sw
     void D3D11RHIDevice::resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, uint32 width, uint32 height )
     {
         releaseSwapChainReferences( swapChain );
-        if ( swapChain.resize( width, height ) == false )
-            return;
+        // 실패해도 백 버퍼 뷰는 다시 잡는다(옛 크기 그대로 — 색 공간 바꿈과 같은 길). DX12 `resizeSwapChainBuffers` 와 같다.
+        (void)swapChain.resize( width, height );
         swapChain.acquireNextImage( _device.Get() );
     }
 

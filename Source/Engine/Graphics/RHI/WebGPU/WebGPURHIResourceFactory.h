@@ -28,12 +28,13 @@ namespace sw
 
         RHIBufferHandle               createConstantBufferNative( uint32 size ) override;
         RHIBufferHandle               createConstantBufferPageNative( uint32 size ) override;
-        void                          writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size ) override;
+        [[nodiscard]] uint64          findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
+        void                          writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         RHIBufferHandle               createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
-        void                          updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount ) override;
+        void                          updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle               createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
         RHIBufferHandle               createGPUVertexBufferNative( uint32 sizeBytes ) override;
-        void                          updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount ) override;
+        void                          updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle               createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
         [[nodiscard]] bool            destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         [[nodiscard]] RHIBufferHandle createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
@@ -41,11 +42,10 @@ namespace sw
 
         RHITextureHandle   createTexture2DNative( const RHITextureDesc& desc ) override;
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
-        RHIFormat          getTextureFormat( RHITextureHandle texture ) const override;
 
-        [[nodiscard]] RHITransferSubmit submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc ) override;
-        [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc ) override;
-        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
         [[nodiscard]] RHITransferStatus pollTransfer( RHITransferTicket ticket ) override;
         [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
         void                            discardTextureReadback( RHITransferTicket ticket ) override;
@@ -56,8 +56,7 @@ namespace sw
         [[nodiscard]] bool      activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
         [[nodiscard]] uint64    findAllocationBytesNative( RHIBufferHandle buffer ) const override;
         [[nodiscard]] uint64    findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
-        [[nodiscard]] bool      describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo ) override;
-        [[nodiscard]] uint32    findConstantPageBytesNative( RHIBufferHandle buffer ) override;
+        [[nodiscard]] bool      describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
         [[nodiscard]] bool      unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( const RHIBufferSlice& slice ) override;
@@ -67,10 +66,10 @@ namespace sw
         [[nodiscard]] bool      unregisterBindlessUAVNative( RHIUnorderedAccessIndex index ) override;
 
     private:
-        /** @brief 용도 @p usage 의 버퍼를 만들고 @p pData 가 있으면 담습니다(크기는 4 의 배수로 올린다 — 명세의 쓰기 정렬). */
-        RHIBufferHandle createBufferWithUsage( uint64 sizeBytes, uint32 elementSize, WGPUBufferUsage usage, const void* pData, const utf8* pLabel );
-        /** @brief 버퍼 구간들을 큐 쓰기로 올립니다. 구간은 4 바이트 정렬로 넓힌다 — 앞뒤의 넓힌 바이트는 원본 블롭에서 읽는다(원본 밖이면 0). */
-        void writeBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
+        /** @brief 종류 @p kind 의 버퍼(용도는 `WebGPUBufferRecord::findUsage`)를 만들고 @p pData 가 있으면 담습니다. 크기는 4 의 배수로 올린다(명세의 쓰기 정렬). */
+        RHIBufferHandle createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel );
+        /** @brief 검사한 버퍼 구간들을 큐 쓰기로 올립니다. 4 바이트 정렬이 아닌 구간은 알리고 뺀다(큐 쓰기 명세). */
+        void writeBufferRegions( const RHICheckedBufferRegions& regions );
         /** @brief 셰이더 꾸러미로 셰이더 모듈을 만들고 그 WGSL 의 바인딩 번호를 @p ioListBinding 에 더합니다. 꾸러미가 아니면 오류를 남기고 nullptr 입니다. */
         WGPUShaderModule createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, vector<uint32>& ioListBinding );
         /** @brief 전송 하나의 완료 표지를 큐에 넣고 시리얼을 받습니다. 표지는 지금까지 큐에 낸 일이 끝나면 켜진다(`wgpuQueueOnSubmittedWorkDone`). */
