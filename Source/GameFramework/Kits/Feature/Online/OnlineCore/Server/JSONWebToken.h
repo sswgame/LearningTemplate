@@ -80,8 +80,12 @@ namespace sw
         [[nodiscard]] bool findText( string_view claim, string& outValue ) const;
         /** @brief 본문의 중첩된 문자열 클레임을 점 경로(`data.signedTransactionInfo`)로 읽습니다. 없거나 문자열이 아니면 false 를 반환합니다. */
         [[nodiscard]] bool findTextPath( string_view path, string& outValue ) const;
-        /** @brief 본문의 정수 클레임을 읽습니다(소수는 버린다). 없거나 숫자가 아니면 false 를 반환합니다. */
+        /** @brief 클레임이 있으면(값의 종류는 묻지 않는다) true 입니다. */
+        bool hasClaim( string_view claim ) const;
+        /** @brief 본문의 정수 클레임을 읽습니다. 없거나 숫자가 아니거나 소수이거나 ±2^53 밖이면 false 를 반환합니다(int64 로 옮길 수 없는 값을 받지 않는다). */
         [[nodiscard]] bool findInteger( string_view claim, int64& outValue ) const;
+        /** @brief 시각 클레임(NumericDate, 초 · 소수 허용)을 밀리초로 읽습니다. 없거나 숫자가 아니거나 밀리초가 ±2^53 밖이면 false 를 반환합니다. */
+        [[nodiscard]] bool findNumericDateMs( string_view claim, int64& outMs ) const;
         /** @brief `aud` 가 @p audience 와 같거나 그것을 담은 배열이면 true 입니다. */
         bool hasAudience( string_view audience ) const;
 
