@@ -22,7 +22,6 @@
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Localization/LocText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
 #include <imgui.h>
 
@@ -48,7 +47,7 @@ namespace sw::editor
         bool                    isTileSetDocumentLoaded() const { return isDocumentLoaded(); }
         const TileSetEditModel& getModel() const { return _model; }
         /** @brief 지난 그리기의 규칙 위반 수입니다(감시 값 `Editor.TileSetIssueCount`). */
-        uint32 getIssueCount() const { return static_cast<uint32>( _issues.getIssues().size() ); }
+        uint32 getIssueCount() const { return _model.getIssueCount(); }
 
     private:
         ToolAssetLoadResult loadDocument() override;
@@ -75,7 +74,6 @@ namespace sw::editor
     private:
         TileSetEditModel     _model;
         EditorThumbnailCache _atlasThumbnail;
-        ValidationContext    _issues;     ///< 그리기마다 다시 모은 규칙 위반(자리는 결과의 프로퍼티 경로)
         string               _nameBuffer; ///< 고른 브러시 이름 칸(칸을 떠날 때 옮긴다)
         int32                _nameBrush;  ///< `_nameBuffer` 를 채운 브러시 번호 — 고른 것이 바뀌면 다시 채운다
     };
@@ -158,7 +156,6 @@ namespace sw::editor
         : EditorDocumentPanel{ EditorAssetType{ TileSetAsset::kAssetType }, false }
         , _model{}
         , _atlasThumbnail{}
-        , _issues{}
         , _nameBuffer{}
         , _nameBrush{ -1 }
     {
@@ -187,7 +184,7 @@ namespace sw::editor
         ensureDocumentLoaded();
         drawDocumentOpenBar( "tileSet" );
         _atlasThumbnail.update();
-        _model.validate( _issues );
+        (void)_model.refreshIssues();
 
         drawAtlasRows();
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
@@ -273,15 +270,8 @@ namespace sw::editor
         {
             for ( int32 brushIndex = 0; brushIndex < static_cast<int32>( listBrush.size() ); ++brushIndex )
             {
-                const TileBrush& brush     = listBrush[static_cast<size_t>( brushIndex )];
-                bool             bIssue    = false;
-                const string     brushPath = TileSetContent::makeIssuePath( brushIndex, nullopt );
-                for ( const ValidationIssue& issue : _issues.getIssues() )
-                {
-                    // 브러시 자신이거나 그 규칙의 결과다(`_listBrush[1]` 은 `_listBrush[10]` 의 앞부분이라 뒤 글자까지 본다).
-                    const string_view path = issue._propertyName.view();
-                    bIssue                 = bIssue || ( StringUtil::startsWith( path, brushPath ) && ( path.size() == brushPath.size() || path[brushPath.size()] == '.' ) );
-                }
+                const TileBrush&                        brush  = listBrush[static_cast<size_t>( brushIndex )];
+                const bool                              bIssue = _model.hasBrushIssue( brushIndex );
                 fixed_string<constant::buffer::kMax128> label;
                 formatstring( label.data(), label.capacity(), "%#  (%#)", brush._name.c_str(),
                               brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "KindRule" ) : SW_LOCKEY( "EditorTileSet", "KindTile" ) );
@@ -511,13 +501,12 @@ namespace sw::editor
 
     void TileSetPanel::drawIssues( optional<int32> brushIndex, optional<int32> ruleIndex )
     {
-        const string path = TileSetContent::makeIssuePath( brushIndex, ruleIndex );
-        for ( const ValidationIssue& issue : _issues.getIssues() )
+        vector<string> listMessage;
+        _model.collectIssueMessages( brushIndex, ruleIndex, listMessage );
+        for ( const string& message : listMessage )
         {
-            if ( issue._propertyName.view() != string_view( path ) )
-                continue;
             ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
-            ImGui::TextWrapped( "%s", issue._message.c_str() );
+            ImGui::TextWrapped( "%s", message.c_str() );
             ImGui::PopStyleColor();
         }
     }

@@ -94,6 +94,35 @@ namespace sw::editor
         _content.validate( context );
     }
 
+    uint32 TileSetEditModel::refreshIssues()
+    {
+        validate( _issues );
+        return getIssueCount();
+    }
+
+    bool TileSetEditModel::hasBrushIssue( const int32 brushIndex ) const
+    {
+        const string brushPath = TileSetContent::makeIssuePath( brushIndex, nullopt );
+        for ( const ValidationIssue& issue : _issues.getIssues() )
+        {
+            // 브러시 자신이거나 그 규칙의 결과다(`_listBrush[1]` 은 `_listBrush[10]` 의 앞부분이라 뒤 글자까지 본다).
+            const string_view path = issue._propertyName.view();
+            if ( StringUtil::startsWith( path, brushPath ) && ( path.size() == brushPath.size() || path[brushPath.size()] == '.' ) )
+                return true;
+        }
+        return false;
+    }
+
+    void TileSetEditModel::collectIssueMessages( const optional<int32> brushIndex, const optional<int32> ruleIndex, vector<string>& outListMessage ) const
+    {
+        const string path = TileSetContent::makeIssuePath( brushIndex, ruleIndex );
+        for ( const ValidationIssue& issue : _issues.getIssues() )
+        {
+            if ( issue._propertyName.view() == string_view( path ) )
+                outListMessage.push_back( issue._message );
+        }
+    }
+
     bool TileSetEditModel::applySetAtlasPath( string_view path )
     {
         // 파일의 칸이 쿠킹본만 받는다 — 원본 이미지는 쿠킹본으로 풀고, 종류가 다른 글은 넣지 않는다(칸이 이유를 남긴다). 넣으면 저장한 파일이 다시 읽히지 않는다.

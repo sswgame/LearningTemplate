@@ -49,6 +49,14 @@ namespace sw::editor
         const string&         getStatus() const { return _status; }
         /** @brief 지금 내용의 규칙 위반입니다(먼저 비운다). */
         void validate( ValidationContext& context ) const;
+        /** @brief 규칙 위반을 다시 모아 들고 그 수를 돌려줍니다(패널이 그리기마다 부른다). 패널 뷰는 리플렉션 헤더를 보지 않으므로 아래 묻는 함수로 읽는다. */
+        uint32 refreshIssues();
+        /** @brief 지난 `refreshIssues` 의 위반 수입니다. */
+        uint32 getIssueCount() const { return static_cast<uint32>( _issues.getIssues().size() ); }
+        /** @brief 브러시 @p brushIndex 자신이나 그 규칙에 위반이 있으면 true 입니다. */
+        [[nodiscard]] bool hasBrushIssue( int32 brushIndex ) const;
+        /** @brief 자리(브러시 · 규칙)가 꼭 맞는 위반 글을 @p outListMessage 에 덧붙입니다(둘 다 비면 타일셋 전체). */
+        void collectIssueMessages( optional<int32> brushIndex, optional<int32> ruleIndex, vector<string>& outListMessage ) const;
 
         // ------------------------------------------------------------------------------
         // 2) 아틀라스
@@ -130,6 +138,7 @@ namespace sw::editor
         void clampSelection();
 
     private:
+        ValidationContext           _issues; ///< 지난 `refreshIssues` 의 위반(자리는 결과의 프로퍼티 경로)
         TileSetContent              _content;
         string                      _status;
         int32                       _selectedBrush;
