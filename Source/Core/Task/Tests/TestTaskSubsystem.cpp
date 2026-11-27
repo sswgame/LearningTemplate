@@ -2244,3 +2244,162 @@ SW_TEST_CASE( TaskManagerTest, MainThreadQueuePastCapacityDoesNotWaitForTheMainT
     SW_EXPECT_EQUAL( 0, wrongThreadCount.load() );
     manager.shutdown();
 }
+
+/**
+ * @brief 연속 실행 상한(16)보다 긴 사슬이 차례대로 돌고, 사슬 중간의 메인 전용 고리는 메인에서만, 곁가지 High 후속도 빠짐없이 돈다
+ * @details 워커는 끝낸 태스크의 후속 하나를 큐 없이 이어 실행한다(`executeTask`). 메인 전용 · High 후속까지 이어 받으면 메인 큐 · 전역 큐의 계약이 깨지고,
+ *          상한이 없으면 사슬이 끝날 때까지 High 큐를 보지 않는다. 워커 하나로 돌려 이어 실행 경로만 지나게 한다.
+ */
+SW_TEST_CASE( TaskManagerTest, ChainLongerThanContinuationLimitKeepsOrderAndAffinity )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( 1 ) );
+
+    constexpr int32   kChainLength   = 100;
+    constexpr int32   kMainLinkIndex = kChainLength / 2;
+    sw::atomic<int32> nextLink{ 0 };
+    sw::atomic<int32> outOfOrderCount{ 0 };
+    sw::atomic<int32> highRanCount{ 0 };
+    sw::atomic<int32> mainLinkOnMainCount{ 0 };
+
+    sw::vector<sw::TaskHandle> listLink;
+    listLink.reserve( kChainLength );
+    for ( int32 index = 0; index < kChainLength; ++index )
+    {
+        const sw::TaskThreadAffinity affinity = index == kMainLinkIndex ? sw::TaskThreadAffinity::MainThread : sw::TaskThreadAffinity::Any;
+        listLink.push_back( manager.emplaceTask( "ChainLink", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &nextLink, &outOfOrderCount, &mainLinkOnMainCount, index]()
+        {
+            if ( nextLink.fetch_add( 1, std::memory_order_acq_rel ) != index )
+                outOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
+            if ( index == kMainLinkIndex && manager.isMainThread() )
+                mainLinkOnMainCount.fetch_add( 1, std::memory_order_relaxed );
+        } ),
+                                                 affinity ) );
+        if ( index > 0 )
+            SW_REQUIRE_TRUE( listLink[static_cast<size_t>( index - 1 )].runBefore( listLink.back() ) );
+
+        sw::TaskHandle high = manager.emplaceTask( "ChainSideHigh", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&highRanCount]()
+        {
+            highRanCount.fetch_add( 1, std::memory_order_relaxed );
+        } ) );
+        high.setPriority( sw::TaskPriority::High );
+        SW_REQUIRE_TRUE( listLink.back().runBefore( high ) );
+        high.submit();
+    }
+    for ( sw::TaskHandle& link : listLink )
+    {
+        link.submit();
+    }
+
+    manager.waitAll( "TaskManagerTest" ); // 메인 전용 고리는 이 대기가 돌린다
+    SW_EXPECT_EQUAL( kChainLength, nextLink.load() );
+    SW_EXPECT_EQUAL( 0, outOfOrderCount.load() );
+    SW_EXPECT_EQUAL( 1, mainLinkOnMainCount.load() );
+    SW_EXPECT_EQUAL( kChainLength, highRanCount.load() );
+    SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
+    manager.shutdown();
+}
+
+/**
+ * @brief 한 워커의 데크에 쌓인 일을 그 워커가 돕지 않고 붙들려 있어도 다른 워커가 모두 훔쳐 간다
+ * @details 훔칠 곳은 마지막으로 훔친 워커부터, 그다음은 워커마다 다른 난수 자리부터 한 바퀴를 돈다(`tryTakeItem`). 시작 자리가 달라도 한 바퀴가 모든 데크를
+ *          봐야 한다. 넣은 워커는 돕지 않는 스핀으로 기다려 제 데크를 비우지 않는다.
+ */
+SW_TEST_CASE( TaskManagerTest, OtherWorkersStealEveryItemFromABusyWorkerDeque )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    constexpr int32   kItemCount = 256;
+    sw::atomic<int32> ranCount{ 0 };
+    sw::atomic<int32> ranOnProducerCount{ 0 };
+    sw::TaskHandle    producer = manager.emplaceTask( "StealProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &ranCount, &ranOnProducerCount]()
+       {
+        const uint32 producerSlot = manager.getCurrentThreadScratchSlot();
+        for ( int32 index = 0; index < kItemCount; ++index )
+        {
+            sw::TaskHandle item = manager.emplaceTask( "StealItem", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &ranCount, &ranOnProducerCount, producerSlot]()
+               {
+                if ( manager.getCurrentThreadScratchSlot() == producerSlot )
+                    ranOnProducerCount.fetch_add( 1, std::memory_order_relaxed );
+                ranCount.fetch_add( 1, std::memory_order_release );
+            } ) );
+            item.submit();
+        }
+        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( kWaitTimeoutMs );
+        while ( ranCount.load( std::memory_order_acquire ) < kItemCount && deadline.isExpired() == false )
+        {
+            sw::ThreadUtil::yield();
+        }
+    } ) );
+    producer.submit();
+
+    manager.waitAll( "TaskManagerTest" );
+    SW_EXPECT_EQUAL( kItemCount, ranCount.load() );
+    SW_EXPECT_EQUAL( 0, ranOnProducerCount.load() ); // 붙들린 동안 다 끝났으면 넣은 워커는 하나도 돌지 않았다
+    manager.shutdown();
+}
+
+namespace
+{
+    /** @brief 이 스레드의 스택에 지금 겹쳐 있는 `DeepNestedWait` 본문 수입니다(스레드마다 따로 센다). */
+    thread_local uint32 t_nestedWaitBodyDepth = 0;
+
+    /** @brief 깊은 중첩 대기 케이스의 공유 상태입니다. */
+    struct DeepNestedWaitProbe
+    {
+        static constexpr uint32 kDepth = 48; ///< 돕기 상한(16)의 세 배. 워커 4 + 메인이 상한까지 겹쳐도 담을 수 있는 깊이(4 × 17 + 16) 안이다
+
+        sw::TaskSubsystem* _pManager{ nullptr };
+        sw::atomic<uint32> _maxBodyDepth{ 0 };
+        sw::atomic<uint32> _ranCount{ 0 };
+
+        /** @brief @p level 의 본문입니다. 다음 고리를 스테이지 하나에 넣고 그 스테이지를 기다린다. 기다리는 스레드는 다음 고리를 도와 스택에 쌓는다. */
+        void runLevel( uint32 level )
+        {
+            ++t_nestedWaitBodyDepth;
+            uint32 observed = _maxBodyDepth.load( std::memory_order_relaxed );
+            while ( observed < t_nestedWaitBodyDepth && _maxBodyDepth.compare_exchange_weak( observed, t_nestedWaitBodyDepth, std::memory_order_relaxed ) == false )
+            {
+            }
+            _ranCount.fetch_add( 1, std::memory_order_relaxed );
+            if ( level + 1 < kDepth )
+            {
+                DeepNestedWaitProbe* pProbe = this;
+                sw::TaskStageHandle  stage  = _pManager->createStage();
+                sw::TaskHandle       next   = _pManager->emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, level]()
+                        { pProbe->runLevel( level + 1 ); } ) );
+                stage.addTask( next );
+                next.submit();
+                _pManager->waitStage( stage );
+            }
+            --t_nestedWaitBodyDepth;
+        }
+    };
+} // namespace
+
+/**
+ * @brief 태스크 안의 대기가 다음 고리를 돕고 그 고리가 다시 기다리는 재귀가 깊어도, 한 스레드의 스택에는 돕기 상한 + 1 겹까지만 쌓이고 끝난다
+ * @details 상한이 없으면 기다리는 워커가 제 데크의 다음 고리를 꺼내 48 겹을 한 스택에 쌓는다. 상한에 닿은 스레드는 돕지 않고 기다리고, 남은 고리는 다른 워커가
+ *          제 맨 아래에서 이어 받는다. 스레드 하나의 겹침은 맨 아래 본문 하나 + 도운 본문 `kMaxHelpDepth` 개까지다.
+ */
+SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    DeepNestedWaitProbe  probe;
+    DeepNestedWaitProbe* pProbe   = &probe;
+    probe._pManager               = &manager;
+    sw::TaskStageHandle rootStage = manager.createStage();
+    sw::TaskHandle      root      = manager.emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe]()
+              { pProbe->runLevel( 0 ); } ) );
+    rootStage.addTask( root );
+    root.submit();
+    manager.waitStage( rootStage );
+
+    manager.waitAll( "TaskManagerTest" );
+    SW_EXPECT_EQUAL( DeepNestedWaitProbe::kDepth, probe._ranCount.load() );
+    SW_EXPECT_TRUE( probe._maxBodyDepth.load() <= sw::TaskSubsystem::kMaxHelpDepth + 1 );
+    manager.shutdown();
+}

@@ -523,6 +523,13 @@ namespace sw
         void releaseCurrentThreadHelperSlot();
         /** @brief 워커가 아니면서 태스크를 실행할 수 있는 스레드의 상한입니다(메인 · 렌더 · 로더 · 업로드 · 에디터 등). */
         static constexpr uint32 kMaxHelperThreadCount = 8;
+        /**
+         * @brief 한 스레드가 기다리는 동안 남의 항목을 돕는 겹침 깊이의 상한입니다(`waitStage` · 합류 대기 · 청크 사이 High 큐).
+         * @details 돕는 항목이 다시 기다리며 돕기를 되풀이하면 스택이 호출 모양이 아니라 큐에 무엇이 있었느냐에 묶인다. 상한에 닿은 스레드는 큐의 항목을 돕지
+         *          않고 제 합류만 기다린다(그 일은 다른 워커가 돌린다). 메인 전용 작업은 메인만 돌릴 수 있어 상한에서도 돌리고, 그때 넘은 깊이를 단언으로 알린다.
+         *          합법적인 겹침은 2 ~ 3 겹이라 넉넉히 잡았다. 깊이 D 의 재귀 대기는 (워커 수 + 1) × 이 수 겹까지만 끝까지 간다.
+         */
+        static constexpr uint32 kMaxHelpDepth = 16;
 
     private:
         // --- 수명 · 정리 ---
@@ -534,13 +541,18 @@ namespace sw
         // --- 태스크 만들기 · 의존성 ---
         /** @brief 노드를 꺼내 이름 · 실행 스레드를 적고, 태스크 안이면 그 태스크의 자식으로 연결하고, 활성 수를 올립니다. 만들지 못하면 nullptr 입니다. */
         TaskNode* createTaskNode( string_view name, TaskThreadAffinity affinity );
-        /** @brief 의존성 하나를 풉니다. 마지막이었으면 큐에 넣습니다(`submit` · 선행 태스크 완료 · 병렬 그룹 완료가 모두 이 함수를 거칩니다). */
-        void resolveDependency( TaskNode* pNode, bool bWakeWorker );
+        /**
+         * @brief 의존성 하나를 풉니다. 마지막이었으면 큐에 넣습니다(`submit` · 선행 태스크 완료 · 병렬 그룹 완료가 모두 이 함수를 거칩니다).
+         * @param ppContinuation `scheduleReadyTask` 에 그대로 넘깁니다.
+         */
+        void resolveDependency( TaskNode* pNode, bool bWakeWorker, TaskNode** ppContinuation = nullptr );
         /**
          * @brief 의존성이 모두 풀린 태스크 노드를 우선순위 큐(High · 로컬 데크 · Normal 전역 · Low · 메인)에 넣습니다.
          * @param bWakeWorker false 면 잠든 워커를 깨우지 않습니다(`SubmitBatch`).
+         * @param ppContinuation null 이 아니고 가리키는 칸이 비어 있으면, Normal · Any 태스크는 큐 대신 이 칸에 넣습니다. 방금 선행을 끝낸 워커가
+         *        이어서 실행합니다(Taskflow 의 연속 실행 캐시). 큐 넣기 · 세대 올리기 · 깨우기가 없고, 데크를 거치다 다른 워커가 훔쳐 캐시가 옮겨 가는 일도 없습니다.
          */
-        void scheduleReadyTask( TaskNode* pNode, bool bWakeWorker );
+        void scheduleReadyTask( TaskNode* pNode, bool bWakeWorker, TaskNode** ppContinuation = nullptr );
         /**
          * @brief 마지막 참조가 놓인 노드를 풀로 돌려줍니다(`TaskNode::release` 가 부릅니다).
          * @details 만들기만 하고 제출하지 않은 채 버려진 태스크(큐에 한 번도 들어가지 않았다)는 취소된 태스크로 완료 처리한 뒤 돌려줍니다
@@ -615,12 +627,19 @@ namespace sw
         atomic<uint32>& getWaiterWord( uint32 slotIndex );
 
         // --- 실행 ---
-        /** @brief 큐 항목 하나를 실행합니다. 태스크 노드이거나 병렬 그룹의 티켓입니다. */
-        void executeItem( uintptr_t item );
-        /** @brief 태스크 노드 하나의 본문을 실행하고, 자식들의 조인 뒤 완료를 처리합니다. */
-        void executeTask( TaskNode* pNode );
-        /** @brief 본문과 자식이 모두 끝난 태스크의 완료를 처리합니다(활성 수 · 스테이지 · 부모 · 후속 태스크). */
-        void completeTask( TaskNode* pNode );
+        /** @brief 큐 항목 하나를 실행합니다. 태스크 노드이거나 병렬 그룹의 티켓입니다. @p continuationBudget 은 `executeTask` 에 넘깁니다. */
+        void executeItem( uintptr_t item, uint32 continuationBudget );
+        /**
+         * @brief 태스크 노드 하나의 본문을 실행하고, 자식들의 조인 뒤 완료를 처리합니다.
+         * @param continuationBudget 완료가 준비시킨 후속을 큐에 넣지 않고 이 자리에서 이어 실행할 수 있는 횟수입니다. 워커 루프만 0 이 아닌 값을 줍니다.
+         *        대기 중에 돕는 스레드가 남의 사슬을 이어 돌면 제 합류를 늦게 본다.
+         */
+        void executeTask( TaskNode* pNode, uint32 continuationBudget );
+        /**
+         * @brief 본문과 자식이 모두 끝난 태스크의 완료를 처리합니다(활성 수 · 스테이지 · 부모 · 후속 태스크).
+         * @param ppContinuation null 이 아니면 준비된 후속 하나를 큐 대신 여기에 받습니다(`scheduleReadyTask`).
+         */
+        void completeTask( TaskNode* pNode, TaskNode** ppContinuation = nullptr );
 
         // --- 큐 ---
         /** @brief Normal 큐에 넣습니다. 워커면 자기 데크(가득 차면 전역 큐), 아니면 전역 큐에 넣습니다. */
@@ -645,9 +664,11 @@ namespace sw
         /** @brief 워커 하나의 슬롯입니다. 고정 크기 lock-free 데크 · 잠드는 워드 · 스레드 핸들을 가집니다. */
         struct WorkerSlot
         {
-            WorkStealingDeque<uintptr_t> _queue{ 4096 }; ///< 항목은 태스크 노드(짝수)이거나 병렬 그룹의 티켓(홀수)이다
-            WaiterSlot                   _park;          ///< 유휴 워커가 잠드는 워드이자, 이 워커가 태스크 안에서 기다릴 때 쓰는 대기 워드
-            sw::thread                   _thread;        ///< 이 슬롯을 도는 워커 스레드. `shutdown` 이 합류한다
+            WorkStealingDeque<uintptr_t> _queue{ 4096 };         ///< 항목은 태스크 노드(짝수)이거나 병렬 그룹의 티켓(홀수)이다
+            WaiterSlot                   _park;                  ///< 유휴 워커가 잠드는 워드이자, 이 워커가 태스크 안에서 기다릴 때 쓰는 대기 워드
+            sw::thread                   _thread;                ///< 이 슬롯을 도는 워커 스레드. `shutdown` 이 합류한다
+            uint32                       _lastStealVictim{ 0 };  ///< 마지막으로 훔치기에 성공한 워커 번호(자기 번호면 없음). 이 워커 스레드만 읽고 쓴다
+            uint32                       _stealRandomState{ 1 }; ///< 훔칠 곳의 시작 자리를 고르는 xorshift32 상태. 이 워커 스레드만 읽고 쓴다(`workerLoop` 가 씨앗을 넣는다)
         };
 
         /** @brief 유휴 비트마스크가 담을 수 있는 워커 수입니다. `initialize` 가 이 수로 제한합니다. */

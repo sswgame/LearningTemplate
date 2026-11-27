@@ -10,6 +10,7 @@
 #include "Core/Delegate/AtomicSlot.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/XorShift32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 #include "Core/String/fixed_string.h"
@@ -30,6 +31,7 @@ namespace sw
             int32                                     _helperScratchSlot = -1;                   ///< 워커가 아닌 스레드가 받은 도우미 스크래치 번호(0..). 아직 없으면 -1
             uint32                                    _helperSlotOwnerID = 0;                    ///< 위 번호를 준 매니저의 `_instanceID`. 매니저를 다시 만들면 옛 번호를 쓰지 않는다
             uint32                                    _parallelBodyDepth = 0;                    ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ParallelTaskScope`)의 겹침 깊이. 0 이면 병렬 본문 밖
+            uint32                                    _helpDepth         = 0;                    ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`HelpDepthScope`). 0 이면 돕는 중이 아님
             TaskPriority                              _runningPriority   = TaskPriority::Normal; ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `runParallel` 티켓이 물려받는다
             shared_ptr<TaskSubsystem::HelperSlotPool> _pHelperSlotPool;                          ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
 
@@ -102,6 +104,16 @@ namespace sw
         constexpr uint32 kMaxParallelBodyDepth = 16;
 
         /**
+         * @brief 워커가 큐를 거치지 않고 이어 실행하는 후속 수의 상한입니다(`executeTask` 의 연속 실행).
+         * @details 이어 도는 동안 그 워커는 High 큐와 정지 깃발을 보지 않는다. 긴 사슬 하나가 렌더 패스 기록을 태스크 이만큼까지만 세워 두게 묶는다.
+         *          상한에 닿은 후속은 평소처럼 데크로 가서 다음 회차에 High 큐 뒤에 선다.
+         */
+        constexpr uint32 kMaxContinuationCount = 16;
+
+        /** @brief 워커 번호에서 훔치기 난수 씨앗을 만들 때 곱하는 홀수(황금비 2^32)입니다. 홀수라 0 이 아닌 번호의 곱은 0(xorshift 고정점)이 되지 않고, 이웃 번호의 씨앗이 비트마다 흩어진다. */
+        constexpr uint32 kStealSeedMultiplier = 0x9E3779B9u;
+
+        /**
          * @brief 병렬 그룹의 본문을 도는 동안 "지금 실행 중인 태스크" 를 비워 두는 RAII 스코프입니다. 끝나면 바깥 값을 되돌립니다.
          * @details 병렬 본문은 어느 태스크의 본문도 아니다. 이 스레드가 돕고 있던 태스크를 그대로 물려받으면 본문에서 만든 태스크가
          *          엉뚱한 태스크의 자식이 된다(씬 로드 태스크가 게임 틱의 소리 재생 태스크를 기다리는 식 — 어느 스레드가 티켓을 가져가느냐에
@@ -136,6 +148,27 @@ namespace sw
             }
             ParallelTaskScope( const ParallelTaskScope& )            = delete;
             ParallelTaskScope& operator=( const ParallelTaskScope& ) = delete;
+        };
+
+        /**
+         * @brief 기다리는 동안 남의 항목 하나를 돕는 RAII 스코프입니다. 돕기 깊이(`ThreadTaskState::_helpDepth`)는 이 형식 하나만 바꾼다.
+         * @details 돕는 곳(`tryHelpAndExecute` · `parkOnJoin` · `runHighQueueBetweenChunks` · `dispatchMainThreadTasks`)은 모두 이 스코프 안에서 실행하고,
+         *          큐의 항목은 `canHelpQueuedItem` 이 참일 때만 꺼낸다. 상한을 넘는 길은 메인 전용 작업뿐이고, 넘으면 모든 구성에서 단언한다.
+         */
+        struct HelpDepthScope
+        {
+            HelpDepthScope()
+            {
+                ++t_threadState._helpDepth;
+                SW_LOG_ASSERT( t_threadState._helpDepth <= TaskSubsystem::kMaxHelpDepth,
+                               "Nested wait helping exceeds %# - main-thread tasks keep waiting inside each other (stack depth is unbounded)", TaskSubsystem::kMaxHelpDepth );
+            }
+            ~HelpDepthScope() { --t_threadState._helpDepth; }
+            HelpDepthScope( const HelpDepthScope& )            = delete;
+            HelpDepthScope& operator=( const HelpDepthScope& ) = delete;
+
+            /** @brief 큐의 항목을 하나 더 도와도 되면 true 입니다. 거짓이면 돕지 않고 기다리기만 한다. */
+            [[nodiscard]] static bool canHelpQueuedItem() { return t_threadState._helpDepth < TaskSubsystem::kMaxHelpDepth; }
         };
 
         /** @brief 큐 항목 하나입니다. 태스크 노드 포인터이거나, 태그 비트가 켜진 병렬 그룹 포인터입니다. */
@@ -605,7 +638,7 @@ namespace sw
         return nextTask;
     }
 
-    void TaskSubsystem::resolveDependency( TaskNode* pNode, bool bWakeWorker )
+    void TaskSubsystem::resolveDependency( TaskNode* pNode, bool bWakeWorker, TaskNode** ppContinuation )
     {
         if ( pNode == nullptr )
             return;
@@ -628,7 +661,7 @@ namespace sw
             if ( launch._pGroup != nullptr )
                 _nodePool->deallocateGroup( launch._pGroup );
         }
-        scheduleReadyTask( pNode, bWakeWorker );
+        scheduleReadyTask( pNode, bWakeWorker, ppContinuation );
     }
 
     void TaskSubsystem::submit( const TaskHandle& handle )
@@ -838,12 +871,13 @@ namespace sw
     void TaskSubsystem::runHighQueueBetweenChunks()
     {
         // 빈 큐의 size 는 위치 두 개를 읽는 것이라 청크마다 확인해도 비용이 거의 없다.
-        if ( _globalHighQueue.empty() )
+        if ( _globalHighQueue.empty() || HelpDepthScope::canHelpQueuedItem() == false )
             return;
         uintptr_t item{ 0 };
         while ( _globalHighQueue.dequeue( item ) )
         {
-            executeItem( item );
+            const HelpDepthScope helpScope;
+            executeItem( item, 0 );
         }
     }
 
@@ -1212,8 +1246,9 @@ namespace sw
         // 합류로 잠드는 워커도 유휴 마스크에 올린다 — 올리지 않으면 모든 워커가 합류로 잠든 뒤 워커 밖에서 넣은 일(그 합류가 기다리는 일일 수 있다)이
         // 큐에 남아 교착한다(감사 C-3, 워커 1 개 구성에서 닿기 쉽다). 깨운 쪽은 비트를 내리고 워드를 바꾼다 → 돌아가 `waitForJoin` 이 돕는다. 순서는
         // `workerLoop` 의 잠들기와 같다(워드 읽기 → 비트 올리기 → 큐 다시 보기). UE Tasks 의 기다리는 워커가 유휴 워커와 같은 대기 큐에 서는 자리.
+        // 돕기 상한에 닿은 워커는 유휴 마스크에 오르지 않는다. 올라가면 큐에 넣는 쪽의 깨우기를 돕지 않을 이 스레드가 받아, 그 일을 돌릴 유휴 워커가 깨지 않는다.
         const int32  workerIndex = t_currentWorkerIndex;
-        const uint64 idleBit     = workerIndex >= 0 ? static_cast<uint64>( 1 ) << static_cast<uint32>( workerIndex ) : 0;
+        const uint64 idleBit     = workerIndex >= 0 && HelpDepthScope::canHelpQueuedItem() ? static_cast<uint64>( 1 ) << static_cast<uint32>( workerIndex ) : 0;
         if ( idleBit != 0 )
         {
             _idleWorkerMask.fetch_or( idleBit, std::memory_order_seq_cst );
@@ -1222,7 +1257,8 @@ namespace sw
             if ( tryTakeItem( workerIndex, bHelpLowQueue, item ) )
             {
                 _idleWorkerMask.fetch_and( ~idleBit, std::memory_order_seq_cst );
-                executeItem( item );
+                const HelpDepthScope helpScope;
+                executeItem( item, 0 );
                 return;
             }
         }
@@ -1263,54 +1299,65 @@ namespace sw
         TaskNode* pNode{ nullptr };
         while ( _queueMainThread.dequeue( pNode ) )
         {
-            if ( pNode != nullptr )
-                executeTask( pNode );
+            if ( pNode == nullptr )
+                continue;
+            // 돕기 상한에서도 돌린다. 메인 전용 작업은 메인만 돌릴 수 있어, 미루면 그 작업을 기다리는 합류와 메인이 서로를 기다린다.
+            const HelpDepthScope helpScope;
+            executeTask( pNode, 0 );
         }
     }
 
-    void TaskSubsystem::executeItem( uintptr_t item )
+    void TaskSubsystem::executeItem( uintptr_t item, uint32 continuationBudget )
     {
         if ( item == 0 )
             return;
         if ( TaskQueueItem::isTicket( item ) )
             runGroupTicket( TaskQueueItem::toGroup( item ) );
         else
-            executeTask( TaskQueueItem::toNode( item ) );
+            executeTask( TaskQueueItem::toNode( item ), continuationBudget );
     }
 
-    void TaskSubsystem::executeTask( TaskNode* pNode )
+    void TaskSubsystem::executeTask( TaskNode* pNode, uint32 continuationBudget )
     {
-        if ( pNode->_bCancelled.load( std::memory_order_acquire ) == false )
+        // 이어 실행은 재귀가 아니라 이 루프로 돈다. 사슬이 길어도 스택이 쌓이지 않는다.
+        while ( pNode != nullptr )
         {
-            // 끝나면 "지금 실행 중인 태스크" 를 되돌린다 — 남겨 두면 끝난 태스크가 이 스레드의 현재 태스크로 남아 뒤에 만드는 태스크가 그
-            // 자식이 된다(영영 끝나지 않는다).
-            TaskNode* pPrevRunningTask      = t_pCurrentRunningTask;
-            t_pCurrentRunningTask           = pNode;
-            const TaskPriority prevPriority = t_threadState._runningPriority;
-            t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `runParallel` 이 물려받는다
-            const ScopedMemoryTag    taskMemoryTag{ pNode->_memoryTag };
-            const DiskIOAllowedScope allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
-            const TaskProfileZone    zone = TaskProfileHook::beginZone( pNode->getName(), TaskProfileZoneKind::Execute );
-
-            BLOCK( "Execute Task Delegate" )
+            if ( pNode->_bCancelled.load( std::memory_order_acquire ) == false )
             {
-                TaskExecutionVisitor visitor{};
-                std::visit( visitor, pNode->_callable );
+                // 끝나면 "지금 실행 중인 태스크" 를 되돌린다 — 남겨 두면 끝난 태스크가 이 스레드의 현재 태스크로 남아 뒤에 만드는 태스크가 그
+                // 자식이 된다(영영 끝나지 않는다).
+                TaskNode* pPrevRunningTask      = t_pCurrentRunningTask;
+                t_pCurrentRunningTask           = pNode;
+                const TaskPriority prevPriority = t_threadState._runningPriority;
+                t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `runParallel` 이 물려받는다
+                const ScopedMemoryTag    taskMemoryTag{ pNode->_memoryTag };
+                const DiskIOAllowedScope allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
+                const TaskProfileZone    zone = TaskProfileHook::beginZone( pNode->getName(), TaskProfileZoneKind::Execute );
+
+                BLOCK( "Execute Task Delegate" )
+                {
+                    TaskExecutionVisitor visitor{};
+                    std::visit( visitor, pNode->_callable );
+                }
+
+                TaskProfileHook::endZone( zone );
+                t_threadState._runningPriority = prevPriority;
+                t_pCurrentRunningTask          = pPrevRunningTask;
             }
 
-            TaskProfileHook::endZone( zone );
-            t_threadState._runningPriority = prevPriority;
-            t_pCurrentRunningTask          = pPrevRunningTask;
+            // 본문 분(1)을 차감한다. 0 이 되면 자식도 모두 끝난 것이고, 아니면 마지막 자식이 완료를 처리한다.
+            TaskNode* pContinuation{ nullptr };
+            if ( pNode->_pendingChildren.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
+                completeTask( pNode, continuationBudget > 0 ? &pContinuation : nullptr );
+
+            pNode->release(); // 큐가 잡고 있던 참조를 놓는다
+            pNode = pContinuation;
+            if ( pNode != nullptr )
+                --continuationBudget;
         }
-
-        // 본문 분(1)을 차감한다. 0 이 되면 자식도 모두 끝난 것이고, 아니면 마지막 자식이 완료를 처리한다.
-        if ( pNode->_pendingChildren.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
-            completeTask( pNode );
-
-        pNode->release(); // 큐가 잡고 있던 참조를 놓는다
     }
 
-    void TaskSubsystem::completeTask( TaskNode* pNode )
+    void TaskSubsystem::completeTask( TaskNode* pNode, TaskNode** ppContinuation )
     {
         // 활성 수는 스테이지 · 부모보다 먼저 내린다. 맨 끝(후속 트리거 뒤)에서 내리면 `waitStage` 가 스테이지 완료 통지를 받고
         // 돌아온 순간에도 이 태스크는 아직 활성으로 세어져 있다. 그 직후 `clear()` 가 수를 0 으로 놓으면 뒤늦은 fetch_sub 가
@@ -1354,9 +1401,10 @@ namespace sw
         {
             // 목록을 닫고 해제한다. 닫은 뒤에 `runBefore` 로 붙으려는 후속은 "이미 끝났다" 를 듣고 스스로 의존을 되돌린다(`tryPushBack`).
             // 닫지 않고 훑으면 그 사이에 붙은 후속이 영영 풀리지 않거나 너무 일찍 돈다.
-            pNode->_successors.closeAndForEach( [this]( TaskNode* pSuccessor )
+            // 이어 실행할 칸이 있으면 처음 준비된 후속 하나가 그 칸으로 가고, 나머지는 평소처럼 큐(워커면 제 데크)에 들어가 다른 워커가 훔친다.
+            pNode->_successors.closeAndForEach( [this, ppContinuation]( TaskNode* pSuccessor )
             {
-                resolveDependency( pSuccessor, true );
+                resolveDependency( pSuccessor, true, ppContinuation );
             } );
 
             pNode->_callable = std::monostate{};
@@ -1393,25 +1441,42 @@ namespace sw
         if ( _globalHighQueue.dequeue( outItem ) && outItem != 0 )
             return true;
 
-        if ( workerID >= 0 )
-        {
-            WorkerSlot& localSlot = *std::as_const( _listWorkerSlot )[static_cast<uint32>( workerID )];
-            if ( localSlot._queue.pop( outItem ) && outItem != 0 )
-                return true;
-        }
+        WorkerSlot* const pLocalSlot = workerID >= 0 ? std::as_const( _listWorkerSlot )[static_cast<uint32>( workerID )].get() : nullptr;
+        if ( pLocalSlot != nullptr && pLocalSlot->_queue.pop( outItem ) && outItem != 0 )
+            return true;
 
         if ( _globalWorkerQueue.dequeue( outItem ) && outItem != 0 )
             return true;
 
-        // 워커는 자기 다음 워커부터 한 바퀴를 돈다(자기 데크는 방금 비웠다). 바깥 스레드는 모두 돈다.
-        const uint32 firstTarget = workerID >= 0 ? static_cast<uint32>( workerID ) + 1 : 0;
-        const uint32 sweepCount  = workerID >= 0 ? numWorkers - 1 : numWorkers;
-        for ( uint32 step = 0; step < sweepCount; ++step )
+        if ( pLocalSlot != nullptr )
         {
-            const uint32 targetID   = ( firstTarget + step ) % numWorkers;
-            WorkerSlot&  targetSlot = *std::as_const( _listWorkerSlot )[targetID];
-            if ( targetSlot._queue.steal( outItem ) && outItem != 0 )
+            // 마지막으로 훔친 곳부터 본다. 일을 쏟아내는 워커는 한동안 같은 워커다(Taskflow `_explore_task` 의 sticky victim).
+            const uint32 selfID     = static_cast<uint32>( workerID );
+            const uint32 lastVictim = pLocalSlot->_lastStealVictim;
+            if ( lastVictim != selfID && std::as_const( _listWorkerSlot )[lastVictim]->_queue.steal( outItem ) && outItem != 0 )
                 return true;
+            // 실패하면 워커마다 다른 난수 자리에서 한 바퀴를 돈다. 모두 같은 순서로 돌면 깨어난 워커들이 같은 데크의 top 에 CAS 를 겨룬다.
+            // 한 바퀴를 다 도는 것은 그대로다. 잠들기 직전의 재확인이 모든 데크를 봐야 넣은 일이 잠든 워커 뒤에 남지 않는다.
+            pLocalSlot->_stealRandomState = XorShift32::next( pLocalSlot->_stealRandomState );
+            uint32 targetID               = pLocalSlot->_stealRandomState % numWorkers;
+            for ( uint32 step = 0; step < numWorkers; ++step )
+            {
+                if ( targetID != selfID && targetID != lastVictim && std::as_const( _listWorkerSlot )[targetID]->_queue.steal( outItem ) && outItem != 0 )
+                {
+                    pLocalSlot->_lastStealVictim = targetID;
+                    return true;
+                }
+                targetID = targetID + 1 == numWorkers ? 0 : targetID + 1;
+            }
+        }
+        else
+        {
+            // 바깥 스레드(메인 · 렌더 · 로더)는 몇 안 되므로 처음부터 모두 돈다.
+            for ( uint32 targetID = 0; targetID < numWorkers; ++targetID )
+            {
+                if ( std::as_const( _listWorkerSlot )[targetID]->_queue.steal( outItem ) && outItem != 0 )
+                    return true;
+            }
         }
 
         const bool bLowQueueItemTaken = bTakeLowQueue && _globalLowQueue.dequeue( outItem ) && outItem != 0;
@@ -1425,13 +1490,14 @@ namespace sw
     bool TaskSubsystem::tryHelpAndExecute( const bool bHelpLowQueue )
     {
         uintptr_t item{ 0 };
-        if ( tryTakeItem( t_currentWorkerIndex, bHelpLowQueue, item ) == false )
+        if ( HelpDepthScope::canHelpQueuedItem() == false || tryTakeItem( t_currentWorkerIndex, bHelpLowQueue, item ) == false )
             return false;
-        executeItem( item );
+        const HelpDepthScope helpScope;
+        executeItem( item, 0 );
         return true;
     }
 
-    void TaskSubsystem::scheduleReadyTask( TaskNode* pNode, bool bWakeWorker )
+    void TaskSubsystem::scheduleReadyTask( TaskNode* pNode, bool bWakeWorker, TaskNode** ppContinuation )
     {
         if ( pNode == nullptr )
             return;
@@ -1452,6 +1518,13 @@ namespace sw
 
         if ( getWorkerCount() == 0 )
             return;
+
+        // 연속 실행은 Normal 만 받는다. High · Low 는 전역 큐의 차례가 계약이다(위에서 메인 전용은 이미 메인 큐로 갔다).
+        if ( ppContinuation != nullptr && *ppContinuation == nullptr && pNode->_priority == TaskPriority::Normal )
+        {
+            *ppContinuation = pNode; // 큐의 참조(위 retain)는 이어 실행하는 `executeTask` 가 놓는다
+            return;
+        }
 
         // 큐는 우선순위로 정한다. High · Low 는 워커가 넣어도 자기 데크가 아니라 전역 큐로 간다. 데크는 LIFO 라
         // "먼저" 도 "나중" 도 보장하지 못한다.
@@ -1523,13 +1596,16 @@ namespace sw
 
         WorkerSlot&  slot    = *std::as_const( _listWorkerSlot )[workerID];
         const uint64 idleBit = static_cast<uint64>( 1 ) << workerID;
+        // 훔칠 곳을 고르는 난수의 씨앗은 워커 번호다. 워커마다 수열이 달라 깨어난 워커들이 같은 데크부터 보지 않는다.
+        slot._lastStealVictim  = workerID;
+        slot._stealRandomState = ( static_cast<uint32>( t_currentWorkerIndex ) + 1u ) * kStealSeedMultiplier;
 
         while ( _bStop.load( std::memory_order_relaxed ) == false )
         {
             uintptr_t item{ 0 };
             if ( tryTakeItem( static_cast<int32>( workerID ), true, item ) )
             {
-                executeItem( item );
+                executeItem( item, kMaxContinuationCount );
                 continue;
             }
 
@@ -1563,7 +1639,7 @@ namespace sw
 
             if ( bFoundInSpin && item != 0 )
             {
-                executeItem( item );
+                executeItem( item, kMaxContinuationCount );
                 continue;
             }
 
@@ -1575,7 +1651,7 @@ namespace sw
             if ( tryTakeItem( static_cast<int32>( workerID ), true, item ) )
             {
                 _idleWorkerMask.fetch_and( ~idleBit, std::memory_order_seq_cst );
-                executeItem( item );
+                executeItem( item, kMaxContinuationCount );
                 continue;
             }
             if ( _bStop.load( std::memory_order_seq_cst ) )
