@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.command import Command, ScriptContext  # noqa: E402
-from common.tool_download import ensure_cached_download, extract_zip_safe, resolve_tools_subdir, tools_cache_dir  # noqa: E402
+from common.tool_download import ensure_cached_download, extract_tar_safe, extract_zip_safe, resolve_tools_subdir, tools_cache_dir  # noqa: E402
 from common.toolchain_config import load_search_paths  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -70,12 +70,12 @@ class PlatformSdk:
         if any(root.glob("*/bin/java*")):
             return next(root.glob("*/bin/java*")).parents[1]
         url = self.require("jdk_download_urls")
-        archive = ensure_cached_download(url, tools_cache_dir() / f"jdk-{self.require('jdk_version').replace('+', '_')}-{self._host_key}{'.zip' if is_windows_host() else '.tar.gz'}", label="JDK")
-        root.mkdir(parents=True, exist_ok=True)
+        archive = ensure_cached_download(url, tools_cache_dir() / f"jdk-{self.require('jdk_version').replace('+', '_')}-{self._host_key}{'.zip' if is_windows_host() else '.tar.gz'}",
+                                         self.require("jdk_sha256"), label="JDK")
         if is_windows_host():
             extract_zip_safe(archive, root)
         else:
-            shutil.unpack_archive(str(archive), str(root))
+            extract_tar_safe(archive, root)
         return next(root.glob("*/bin/java*")).parents[1]
 
     def install_android(self) -> Path:
@@ -83,7 +83,8 @@ class PlatformSdk:
         root = resolve_tools_subdir("android_sdk_tools_subdir", self._search)
         latest = root / "cmdline-tools" / "latest"
         if not latest.is_dir():
-            archive = ensure_cached_download(self.require("android_cmdline_tools_urls"), tools_cache_dir() / f"android-cmdline-tools-{self._host_key}.zip", label="Android")
+            archive = ensure_cached_download(self.require("android_cmdline_tools_urls"), tools_cache_dir() / f"android-cmdline-tools-{self._host_key}.zip",
+                                             self.require("android_cmdline_tools_sha256"), label="Android")
             staging = root / "cmdline-tools" / "_staging"
             shutil.rmtree(staging, ignore_errors=True)
             extract_zip_safe(archive, staging)

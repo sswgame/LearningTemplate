@@ -4,12 +4,20 @@
         "windows": "https://github.com/ninja-build/ninja/releases/download/v${ninja_version}/ninja-win.zip",
         "linux": "https://github.com/ninja-build/ninja/releases/download/v${ninja_version}/ninja-linux.zip"
     },
+    "ninja_sha256": {
+        "windows": "f550fec705b6d6ff58f2db3c374c2277a37691678d6aba463adcbb129108467a",
+        "linux": "6f98805688d19672bd699fbbfa2c2cf0fc054ac3df1f0e6a47664d963d530255"
+    },
     "ninja_search_roots": [],
     "llvm_tools_subdir": "Tools/LLVM",
     "llvm_auto_bootstrap": true,
     "llvm_download_urls": {
         "windows": "https://github.com/llvm/llvm-project/releases/download/llvmorg-${llvm_version}/clang+llvm-${llvm_version}-x86_64-pc-windows-msvc.tar.xz",
         "linux": "https://github.com/llvm/llvm-project/releases/download/llvmorg-${llvm_version}/LLVM-${llvm_version}-Linux-X64.tar.xz"
+    },
+    "llvm_sha256": {
+        "windows": "f229769f11d6a6edc8ada599c0cda964b7dee6ab1a08c6cf9dd7f513e85b107f",
+        "linux": "1ead36b3dfcb774b57be530df42bec70ab2d239fbce9889447c7a29a4ddc1ae6"
     },
     "llvm_search_roots": {
         "windows": [
@@ -29,6 +37,10 @@
     "vcpkg_auto_bootstrap": true,
     "vcpkg_search_roots": [],
     "clang_format_version": "20.1.8",
+    "clang_format_wheel_sha256": {
+        "windows": "346ac8cab571eaba4d6b89dfa30fdbbc512db82a66ab0eeb1763cacc5977e325",
+        "linux": "7c6bcb7e01ba4f05a4c980fda147b330f7e4833c2aea8c92a0c2df9573ae7afe"
+    },
     "llvm_version": "20.1.8",
     "ninja_version": "1.12.1",
     "emsdk_tools_subdir": "Tools/emsdk",
@@ -40,14 +52,23 @@
         "windows": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21_9.zip",
         "linux": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21_9.tar.gz"
     },
+    "jdk_sha256": {
+        "windows": "98518ecf554465057ee5509462631deeee374bc368c12a411d225cd29381f84b",
+        "linux": "8b9b611d917e3dfd8419d3566b5949226f69b052fed7e109c1368add1dfe8711"
+    },
     "android_sdk_tools_subdir": "Tools/Android",
     "android_cmdline_tools_urls": {
         "windows": "https://dl.google.com/android/repository/commandlinetools-win-16111833_latest.zip",
         "linux": "https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip"
     },
+    "android_cmdline_tools_sha256": {
+        "windows": "e5885e2e59038c0778a85fc19f01de7ce7c567c105553f7617b936b1e0e87b2b",
+        "linux": "0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8"
+    },
     "android_ndk_version": "29.0.14206865",
     "android_platform": "36",
     "android_build_tools": "36.1.0",
     "lldb_python_version": "3.10.11",
-    "lldb_python_embed_url": "https://www.python.org/ftp/python/${lldb_python_version}/python-${lldb_python_version}-embed-amd64.zip"
+    "lldb_python_embed_url": "https://www.python.org/ftp/python/${lldb_python_version}/python-${lldb_python_version}-embed-amd64.zip",
+    "lldb_python_embed_sha256": "608619f8619075629c9c69f361352a0da6ed7e62f83a0e19c63e0ea32eb7629d"
 }

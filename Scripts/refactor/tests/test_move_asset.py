@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
                             list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, rewrite_absorbed_strings, rewrite_pack_strings,
-                            rewrite_scenario_name)
+                            rewrite_scenario_name, to_asset_id)
 
 RENAME = PackRename("oldpack", "newpack")
 
@@ -123,6 +123,15 @@ class MoveAssetPackAbsorbTest(unittest.TestCase):
         self.assertEqual(count, 3)
         self.assertEqual(list_leftover_patterns("game/oldpack", absorb), ["game/oldpack", "game.oldpack.", "scenario.oldpack"])
         self.assertEqual(list_leftover_patterns("game/oldpack", None), ["game/oldpack"])
+
+
+class MoveAssetIdTest(unittest.TestCase):
+    def test_ids_cannot_leave_content(self) -> None:
+        self.assertEqual(to_asset_id("Content\\game/x/a.xml"), "game/x/a.xml")
+        self.assertEqual(to_asset_id("/common/a.xml/"), "common/a.xml")
+        for argument in ("", "/", "../Source/a.cpp", "game/../../Source", "game//a", "game/./a", "C:/Windows", "game/x/.."):
+            with self.assertRaises(ValueError, msg=argument):
+                to_asset_id(argument)
 
 
 if __name__ == "__main__":

@@ -23,9 +23,9 @@ from pathlib import Path
 
 from .tool_download import ensure_cached_download, resolve_tools_subdir, tools_cache_dir
 from .toolchain_config import load_search_paths, load_toolchain_config
-from .project_constants import KEY_CLANG_FORMAT_VERSION, KEY_LLVM_PATH, KEY_LLVM_TOOLS_SUBDIR
+from .project_constants import KEY_CLANG_FORMAT_VERSION, KEY_CLANG_FORMAT_WHEEL_SHA256, KEY_LLVM_PATH, KEY_LLVM_TOOLS_SUBDIR
 from .paths import normalize_path
-from .host_platform import is_windows_host
+from .host_platform import is_windows_host, platform_key
 from .run_process import run_process
 
 _CLANG_FORMAT_WIN = "clang-format.exe"
@@ -84,7 +84,8 @@ def _resolve_clang_format_wheel_url(version: str) -> str:
     `libtinfo.so.5` 를 요구해 요즘 리눅스에서는 실행조차 안 됐다. PyPI 의 `clang-format` 패키지는
     바이너리 하나만 담은 휠(약 1.4~1.7 MB)을 플랫폼별로 내고 버전이 LLVM 릴리스를 그대로 따른다.
 
-    URL 에 해시가 들어 있어 손으로 적어 둘 수 없으므로 버전만 고정하고 URL 은 여기서 받아 온다.
+    URL 에는 저장소 경로 해시가 들어 있어 손으로 적어 둘 수 없으므로 URL 은 여기서 받아 오고, 받은 휠은 설정의
+    `clang_format_wheel_sha256`(PyPI 가 밝힌 값)과 대조한다. 판을 올리면 그 해시도 함께 바꾼다.
     """
     import urllib.request  # PyPI 를 물을 때만(ToolDownload.downloadUrl 과 같은 이유)
     if not version:
@@ -155,7 +156,7 @@ def ensure_clang_format(llvm_path: str = "", *, allow_download: bool = True) -> 
     if allow_download:
         dest_bin = resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, load_search_paths()) / "bin"
         if url := _resolve_clang_format_wheel_url(version):
-            wheel = ensure_cached_download(url, tools_cache_dir() / Path(url).name, label="clang-format")
+            wheel = ensure_cached_download(url, tools_cache_dir() / Path(url).name, load_search_paths()[KEY_CLANG_FORMAT_WHEEL_SHA256][platform_key()], label="clang-format")
             if _install_clang_format_from_wheel(wheel, dest_bin):
                 if found := find_clang_format_path(llvm_path):
                     return found
