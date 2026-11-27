@@ -13,20 +13,6 @@
 namespace sw
 {
     class TaskArgs;
-    /**
-     * @enum StreamingPriority
-     * @brief 에셋 비동기 스트리밍 우선순위입니다. 요청 태스크의 `TaskPriority` 로 변환됩니다(`AssetStreamingQueueSubsystem::toTaskPriority`).
-     * @details Low 와 Normal 은 백그라운드 I/O 큐(`TaskPriority::Low`. 워커가 다른 일이 없을 때 가져간다)를 쓰고, High 와 Immediate 는 일반 큐
-     *          (`TaskPriority::Normal`)를 쓴다. `TaskPriority::High` 는 쓰지 않는다. 그 큐는 렌더 기록과 물리 전용이고 병렬 그룹의 청크 사이에서도
-     *          비우므로, 거기 놓인 파일 읽기는 프레임 잡을 멈춘다. 이미 진행 중인 같은 경로의 요청에 붙은 요청은 그 태스크의 우선순위를 따른다.
-     */
-    enum class StreamingPriority : uint8
-    {
-        Low       = 0,
-        Normal    = 1,
-        High      = 2,
-        Immediate = 3,
-    };
 
     using OnStreamingCompleteDelegate     = Delegate<void( string_view, bool )>;
     using OnStreamingDataCompleteDelegate = Delegate<void( string_view, bool, const vector<uint8>& )>;
@@ -76,14 +62,17 @@ namespace sw
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Asset;
         void                       update( size_t maxCompletionsPerFrame = 32 );
 
-        /** @brief 에셋이 있는지 백그라운드에서 봅니다. 받지 못했으면(빈 경로) 무효 요청입니다. */
-        StreamingRequest requestAsset( string_view assetPath, StreamingPriority priority = StreamingPriority::Normal, const OnStreamingCompleteDelegate& onComplete = {} );
+        /**
+         * @brief 에셋이 있는지 백그라운드에서 봅니다. 받지 못했으면(빈 경로) 무효 요청입니다.
+         * @details 요청 태스크는 `AsyncFileIOSubsystem::toTaskPriority` 의 큐에 싣고, 바이트 읽기는 @p priority 그대로 IO 큐에 건다. 진행 중인 같은 경로에 붙은 요청은 그 태스크의 우선순위를 따른다.
+         */
+        StreamingRequest requestAsset( string_view assetPath, AsyncIOPriority priority = AsyncIOPriority::Normal, const OnStreamingCompleteDelegate& onComplete = {} );
 
         /** @brief 에셋 바이트를 백그라운드에서 읽어 완료 콜백으로 넘깁니다. 받지 못했으면(빈 경로) 무효 요청입니다. */
-        StreamingRequest requestAssetData( string_view assetPath, StreamingPriority priority = StreamingPriority::Normal, const OnStreamingDataCompleteDelegate& onComplete = {} );
+        StreamingRequest requestAssetData( string_view assetPath, AsyncIOPriority priority = AsyncIOPriority::Normal, const OnStreamingDataCompleteDelegate& onComplete = {} );
 
         /** @brief 에셋 프리페치를 비동기로 요청하고 완료 여부를 TaskFuture<bool> 로 반환합니다. */
-        TaskFuture<bool> requestAssetFuture( string_view assetPath, StreamingPriority priority = StreamingPriority::Normal );
+        TaskFuture<bool> requestAssetFuture( string_view assetPath, AsyncIOPriority priority = AsyncIOPriority::Normal );
         /**
          * @brief 요청자 하나의 요청을 거둡니다 — 그 요청자의 콜백은 실패로 한 번 불리고, 같은 경로를 기다리는 다른 요청자는 그대로 결과를 받습니다.
          * @details 마지막 요청자가 거두면 걸린 읽기도 멈춘다. 예전에는 경로 단위라 한 쪽의 취소가 같은 경로의 모든 대기자를 실패로 끝냈다.
@@ -113,11 +102,6 @@ namespace sw
 
         /** @brief 끝난 요청의 수입니다. 실패한 것도 셉니다(끝나기는 했습니다). */
         size_t getCompletedCount() const;
-
-        /** @brief 스트리밍 우선순위에 대응하는 태스크 우선순위입니다(`StreamingPriority` 설명의 테이블). */
-        static TaskPriority toTaskPriority( StreamingPriority priority );
-        /** @brief 스트리밍 우선순위에 대응하는 IO 우선순위입니다(Immediate 는 Critical). */
-        static AsyncIOPriority toIOPriority( StreamingPriority priority );
 
     private:
         /** @brief 진행 중인 경로에 붙은 요청자 하나입니다. 콜백이 없어도 든다 — 남은 요청자가 있는지가 읽기를 멈출지를 정한다. */
@@ -150,14 +134,14 @@ namespace sw
          * @details `requestAsset` 과 `requestAssetData` 가 함께 쓴다. 폴백을 따로 두면 완료를 절반씩만 하게 된다(존재 콜백만,
          *          데이터 콜백만 비우기).
          */
-        void startRequestLocked( const string& pathStr, uint64 generation, bool bFetchData, StreamingPriority priority ) SW_REQUIRES_LOCK( _mutex );
+        void startRequestLocked( const string& pathStr, uint64 generation, bool bFetchData, AsyncIOPriority priority ) SW_REQUIRES_LOCK( _mutex );
         /**
          * @brief 결과를 기록하고 진행 테이블을 지운 뒤 두 콜백 목록을 완료 큐로 옮깁니다. 태스크 완료, IO 완료, 동기 폴백이 같은 경로를 씁니다. `_mutex` 를 쥔 채 부릅니다.
          * @param bytes 데이터 콜백에 넘길 바이트. 마지막 콜백이 가져가고 나머지는 사본을 받습니다.
          */
         void completeRequestLocked( const string& pathStr, bool bSuccess, vector<uint8>&& bytes );
         /** @brief 에셋을 찾아 바이트 읽기를 비동기 IO 에 요청합니다(찾기 태스크, 워커). `_mutex` 를 쥐지 않고 부릅니다(IO 에 제출한 뒤에는 완료가 이 스레드에서 바로 올 수 있습니다). */
-        void issueDataRead( const string& pathStr, uint64 generation, StreamingPriority priority );
+        void issueDataRead( const string& pathStr, uint64 generation, AsyncIOPriority priority );
         /** @brief 비동기 IO 가 끝났을 때 부릅니다(태스크 워커). 세대가 맞으면 요청을 끝냅니다. */
         void onDataRead( const string& pathStr, uint64 generation, bool bSuccess, vector<uint8>& bytes );
         /** @brief 완료 항목을 `update` 가 꺼내 갈 큐에 넣습니다. `_mutex` 를 쥔 채 불러도 됩니다(다른 잠금입니다). */

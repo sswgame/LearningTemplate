@@ -24,7 +24,7 @@ namespace
         {
             for ( uint32 index = 0; index < s_issueCount; ++index )
             {
-                outReport.add( ValidationSeverity::Warning, "zztest/data.xml", "test issue" );
+                outReport.add( LogLevel::Warning, "zztest/data.xml", "test issue" );
             }
         }
 

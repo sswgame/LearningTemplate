@@ -48,7 +48,7 @@ namespace sw::editor
                             continue;
                         StringBuilder<constant::buffer::kMax256> message;
                         message.appendFormat( "part '%#' points at a prefab that does not exist: '%#'", part._id.c_str(), part._prefabPath.path() );
-                        outReport.add( ValidationSeverity::Error, assetID, message.view() );
+                        outReport.add( LogLevel::Error, assetID, message.view() );
                     }
                 }
             }

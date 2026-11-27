@@ -30,7 +30,7 @@ namespace
             return viewport;
         }
 
-        static ValidationIssue makeIssue( ValidationSeverity severity, const utf8* pLabel, const utf8* pMessage )
+        static ValidationIssue makeIssue( LogLevel severity, const utf8* pLabel, const utf8* pMessage )
         {
             ValidationIssue issue;
             issue._severity    = severity;
@@ -655,9 +655,9 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, WheelMutatesAndResetForgetsThePress )
 SW_TEST_CASE( MapCheckRowsTest, RowsAreFilteredAndErrorsComeFirst )
 {
     const vector<ValidationIssue> listIssue = {
-        Util::makeIssue( ValidationSeverity::Warning, "Alpha", "soft" ),
-        Util::makeIssue( ValidationSeverity::Error, "Zeta", "broken" ),
-        Util::makeIssue( ValidationSeverity::Error, "Beta", "broken" ),
+        Util::makeIssue( LogLevel::Warning, "Alpha", "soft" ),
+        Util::makeIssue( LogLevel::Error, "Zeta", "broken" ),
+        Util::makeIssue( LogLevel::Error, "Beta", "broken" ),
     };
     const MapCheckCounts counts = MapCheckCounts::countIssues( listIssue );
     SW_EXPECT_EQUAL( 2u, counts._errorCount );

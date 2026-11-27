@@ -55,7 +55,7 @@ SW_TEST_CASE( ObjectValidationTest, LoadSaveAndEditReportToTheIssueLog )
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listIssue.size() );
     SW_EXPECT_EQUAL( pObject->getObjectID(), listIssue[0]._sourceID );
     SW_EXPECT_EQUAL( sw::string( "SlowMover" ), listIssue[0]._sourceLabel );
-    SW_EXPECT_TRUE( listIssue[0]._severity == sw::ValidationSeverity::Error );
+    SW_EXPECT_TRUE( listIssue[0]._severity == sw::LogLevel::Error );
 
     // 로드 — 묶음이 값을 다 읽은 뒤 검증한다
     sw::GameObject* pLoaded = manager.createGameObject( sw::hashed_string( "LoadedMover" ) );

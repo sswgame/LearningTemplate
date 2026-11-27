@@ -30,10 +30,10 @@ namespace sw::editor
                     const bool bLoaded = CatalogValidation::validate( *listKind[0], assetID, listWarning );
                     for ( const string& warning : listWarning )
                     {
-                        outReport.add( bLoaded ? ValidationSeverity::Warning : ValidationSeverity::Error, assetID, warning );
+                        outReport.add( bLoaded ? LogLevel::Warning : LogLevel::Error, assetID, warning );
                     }
                     if ( bLoaded == false && listWarning.empty() )
-                        outReport.add( ValidationSeverity::Error, assetID, "the catalog could not be loaded" );
+                        outReport.add( LogLevel::Error, assetID, "the catalog could not be loaded" );
                 }
             }
         };

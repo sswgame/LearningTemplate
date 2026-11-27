@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/EngineMinimal.h"
@@ -24,13 +25,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 검증 결과의 무게입니다. */
-    enum class ValidationSeverity : uint8
-    {
-        Warning,
-        Error,
-    };
-
     /**
      * @brief 검증 결과의 안전한 고침입니다 — 그 오브젝트의 한 프로퍼티를 한 값(프로퍼티 텍스트 형식)으로 바꾼다. 데이터일 뿐이고 적용은 맵 검사 패널이 한다(되돌리기 한 단계).
      * @details 값이 분명할 때만 둔다(기본값으로 되돌리기 · 런타임이 이미 쓰는 값을 적기). 모호하거나 데이터를 잃을 수 있는 결과는 고침 없이 적는다.
@@ -55,8 +49,8 @@ namespace sw
         hashed_string          _typeName;     ///< 검증 함수가 속한 타입(FQN)
         hashed_string          _propertyName; ///< 프로퍼티 검증이면 그 이름, 타입 검증이면 비어 있다
         uint64                 _sourceID{ 0 };
-        const utf8*            _pLogID{ nullptr }; ///< 로그 id(`"영역.사건"` 글자 상수). 리플렉션 검증 함수가 적은 것은 비어 있다
-        ValidationSeverity     _severity{ ValidationSeverity::Warning };
+        const utf8*            _pLogID{ nullptr };             ///< 로그 id(`"영역.사건"` 글자 상수). 리플렉션 검증 함수가 적은 것은 비어 있다
+        LogLevel               _severity{ LogLevel::Warning }; ///< `addError` 는 Error, `addWarning` 은 Warning 만 적는다(`report` 가 이 수준으로 로그를 낸다)
     };
 } // namespace sw
 
@@ -85,13 +79,13 @@ namespace sw
         template <typename... Args>
         void addError( const utf8* pLogID, string_view format, Args&&... args )
         {
-            addFormatted( ValidationSeverity::Error, pLogID, format, std::forward<Args>( args )... );
+            addFormatted( LogLevel::Error, pLogID, format, std::forward<Args>( args )... );
         }
         /** @brief id 가 붙은 경고를 적습니다(규칙은 위와 같다). */
         template <typename... Args>
         void addWarning( const utf8* pLogID, string_view format, Args&&... args )
         {
-            addFormatted( ValidationSeverity::Warning, pLogID, format, std::forward<Args>( args )... );
+            addFormatted( LogLevel::Warning, pLogID, format, std::forward<Args>( args )... );
         }
         /** @brief 안전한 고침이 있는 문제를 적습니다. @p fix 의 프로퍼티가 비면 지금 범위의 프로퍼티입니다. 개발 전용(`Dev/ValidationIssueLog.cpp`)이라 배포 코드는 부르지 못한다. */
         void addErrorWithFix( string_view message, const ValidationPropertyEdit& fix );
@@ -144,13 +138,13 @@ namespace sw
 
     private:
         template <typename... Args>
-        void addFormatted( const ValidationSeverity severity, const utf8* pLogID, const string_view format, Args&&... args )
+        void addFormatted( const LogLevel severity, const utf8* pLogID, const string_view format, Args&&... args )
         {
             StringBuilder<constant::buffer::kMax256> builder;
             builder.appendFormat( format, std::forward<Args>( args )... );
             add( severity, pLogID, builder.view(), ValidationPropertyEdit{} );
         }
-        void add( ValidationSeverity severity, const utf8* pLogID, string_view message, const ValidationPropertyEdit& fix );
+        void add( LogLevel severity, const utf8* pLogID, string_view message, const ValidationPropertyEdit& fix );
 
     private:
         vector<ValidationIssue> _listIssue;

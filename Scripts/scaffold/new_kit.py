@@ -333,7 +333,7 @@ namespace sw::editor
                     const hashed_string                      label  = pOwner != nullptr ? pOwner->getName() : hashed_string{{}};
                     StringBuilder<constant::buffer::kMax256> message;
                     message.appendFormat( "'%#' is not an entry of the active pack's {name} catalog", key.c_str() );
-                    outReport.add( ValidationSeverity::Error, label.view(), message.view() );
+                    outReport.add( LogLevel::Error, label.view(), message.view() );
                 }}
             }}
         }};

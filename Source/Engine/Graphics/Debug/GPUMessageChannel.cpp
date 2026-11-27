@@ -72,53 +72,53 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 엔진 서식 표 — 번호는 gpu_message_ids.hlsli. 게임 · 키트는 자기 .cpp 에서 같은 매크로로 더한다.
     // ------------------------------------------------------------------------------
-    SW_GPU_MESSAGE_FORMAT( cullLODLevel, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL, GPUMessageSeverity::Error, "LOD level %# is not below the group level count", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None, "gpu_cull.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( cullLODPrevious, SW_GPU_ASSERT_ID_CULL_LOD_PREVIOUS, GPUMessageSeverity::Error, "previous LOD level %# is not below the group level count", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( cullLODLevel, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL, LogLevel::Error, "LOD level %# is not below the group level count", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None, "gpu_cull.hlsl" );
+    SW_GPU_MESSAGE_FORMAT( cullLODPrevious, SW_GPU_ASSERT_ID_CULL_LOD_PREVIOUS, LogLevel::Error, "previous LOD level %# is not below the group level count", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
                            "gpu_cull.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( cullLODLevelBits, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL_BITS, GPUMessageSeverity::Error, "LOD level %# does not fit the 3 bit field of a visible entry", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( cullLODLevelBits, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL_BITS, LogLevel::Error, "LOD level %# does not fit the 3 bit field of a visible entry", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
                            GPUMessageArg::None, "gpu_cull.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( cullFadeLevel, SW_GPU_ASSERT_ID_CULL_FADE_LEVEL, GPUMessageSeverity::Error, "crossfade progress %# does not fit the 4 bit field of an entry", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( cullFadeLevel, SW_GPU_ASSERT_ID_CULL_FADE_LEVEL, LogLevel::Error, "crossfade progress %# does not fit the 4 bit field of an entry", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
                            "gpu_cull.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( cullBatchRange, SW_GPU_ASSERT_ID_CULL_BATCH_RANGE, GPUMessageSeverity::Error, "visible entry batch index %# is outside the batch table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( cullBatchRange, SW_GPU_ASSERT_ID_CULL_BATCH_RANGE, LogLevel::Error, "visible entry batch index %# is outside the batch table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
                            "gpu_cull.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( cullVisibleRange, SW_GPU_ASSERT_ID_CULL_VISIBLE_RANGE, GPUMessageSeverity::Error, "visible list write slot %# is outside the visible range (entry dropped)", GPUMessageArg::Uint, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( cullVisibleRange, SW_GPU_ASSERT_ID_CULL_VISIBLE_RANGE, LogLevel::Error, "visible list write slot %# is outside the visible range (entry dropped)", GPUMessageArg::Uint, GPUMessageArg::None,
                            GPUMessageArg::None, GPUMessageArg::None, "gpu_cull.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( cullInstanceID, SW_GPU_ASSERT_ID_CULL_INSTANCE_ID, GPUMessageSeverity::Error, "instance id %# does not fit the 24 bit field of a visible entry", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( cullInstanceID, SW_GPU_ASSERT_ID_CULL_INSTANCE_ID, LogLevel::Error, "instance id %# does not fit the 24 bit field of a visible entry", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
                            "gpu_cull.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( markerClipNaN, SW_GPU_ASSERT_ID_MARKER_CLIP_NAN, GPUMessageSeverity::Warning, "marker projection produced a NaN or infinite clip position (w %#)", GPUMessageArg::Float, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( markerClipNaN, SW_GPU_ASSERT_ID_MARKER_CLIP_NAN, LogLevel::Warning, "marker projection produced a NaN or infinite clip position (w %#)", GPUMessageArg::Float, GPUMessageArg::None, GPUMessageArg::None,
                            GPUMessageArg::None, "canvas_marker.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( markerInstanceRange, SW_GPU_ASSERT_ID_MARKER_INSTANCE_RANGE, GPUMessageSeverity::Error, "marker instance slot %# is outside the GPUScene instance buffer", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( markerInstanceRange, SW_GPU_ASSERT_ID_MARKER_INSTANCE_RANGE, LogLevel::Error, "marker instance slot %# is outside the GPUScene instance buffer", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
                            GPUMessageArg::None, "canvas_marker.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( markerRowRange, SW_GPU_ASSERT_ID_MARKER_ROW_RANGE, GPUMessageSeverity::Error, "marker input row %# is outside the row buffer", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None, "canvas_marker.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( markerWorldNaN, SW_GPU_ASSERT_ID_MARKER_WORLD_NAN, GPUMessageSeverity::Warning, "marker world point is NaN or infinite (x %#)", GPUMessageArg::Float, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( markerRowRange, SW_GPU_ASSERT_ID_MARKER_ROW_RANGE, LogLevel::Error, "marker input row %# is outside the row buffer", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None, "canvas_marker.hlsl" );
+    SW_GPU_MESSAGE_FORMAT( markerWorldNaN, SW_GPU_ASSERT_ID_MARKER_WORLD_NAN, LogLevel::Warning, "marker world point is NaN or infinite (x %#)", GPUMessageArg::Float, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
                            "canvas_marker.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( morphVertexRange, SW_GPU_ASSERT_ID_MORPH_VERTEX_RANGE, GPUMessageSeverity::Error, "rest vertex element %# is outside the rest buffer", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( morphVertexRange, SW_GPU_ASSERT_ID_MORPH_VERTEX_RANGE, LogLevel::Error, "rest vertex element %# is outside the rest buffer", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
                            "mesh_morph.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( morphProgramSlot, SW_GPU_ASSERT_ID_MORPH_PROGRAM_SLOT, GPUMessageSeverity::Error, "deform program slot %# is outside the program table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( morphProgramSlot, SW_GPU_ASSERT_ID_MORPH_PROGRAM_SLOT, LogLevel::Error, "deform program slot %# is outside the program table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
                            "mesh_morph.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( modifierProgramRange, SW_GPU_ASSERT_ID_MODIFIER_PROGRAM_RANGE, GPUMessageSeverity::Error, "modifier program start %# is outside the program table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( modifierProgramRange, SW_GPU_ASSERT_ID_MODIFIER_PROGRAM_RANGE, LogLevel::Error, "modifier program start %# is outside the program table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
                            GPUMessageArg::None, "mesh_modifier.hlsli" );
-    SW_GPU_MESSAGE_FORMAT( modifierRecordRange, SW_GPU_ASSERT_ID_MODIFIER_RECORD_RANGE, GPUMessageSeverity::Error, "modifier record %# is outside the program table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( modifierRecordRange, SW_GPU_ASSERT_ID_MODIFIER_RECORD_RANGE, LogLevel::Error, "modifier record %# is outside the program table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
                            "mesh_modifier.hlsli" );
-    SW_GPU_MESSAGE_FORMAT( modifierRawRange, SW_GPU_ASSERT_ID_MODIFIER_RAW_RANGE, GPUMessageSeverity::Error, "raw program table read %# is outside the table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( modifierRawRange, SW_GPU_ASSERT_ID_MODIFIER_RAW_RANGE, LogLevel::Error, "raw program table read %# is outside the table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
                            "mesh_modifier.hlsli" );
-    SW_GPU_MESSAGE_FORMAT( modifierNodeRange, SW_GPU_ASSERT_ID_MODIFIER_NODE_RANGE, GPUMessageSeverity::Error, "conform BVH node index %# is not below the node count", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( modifierNodeRange, SW_GPU_ASSERT_ID_MODIFIER_NODE_RANGE, LogLevel::Error, "conform BVH node index %# is not below the node count", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None,
                            "mesh_modifier.hlsli" );
-    SW_GPU_MESSAGE_FORMAT( modifierTriangleRange, SW_GPU_ASSERT_ID_MODIFIER_TRIANGLE_RANGE, GPUMessageSeverity::Error, "conform BVH leaf triangle %# is outside the triangle table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( modifierTriangleRange, SW_GPU_ASSERT_ID_MODIFIER_TRIANGLE_RANGE, LogLevel::Error, "conform BVH leaf triangle %# is outside the triangle table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
                            GPUMessageArg::None, "mesh_modifier.hlsli" );
-    SW_GPU_MESSAGE_FORMAT( modifierStackOverflow, SW_GPU_ASSERT_ID_MODIFIER_STACK_OVERFLOW, GPUMessageSeverity::Error, "conform BVH traversal stack would overflow (depth %#)", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( modifierStackOverflow, SW_GPU_ASSERT_ID_MODIFIER_STACK_OVERFLOW, LogLevel::Error, "conform BVH traversal stack would overflow (depth %#)", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
                            GPUMessageArg::None, "mesh_modifier.hlsli" );
-    SW_GPU_MESSAGE_FORMAT( modifierUVTableRange, SW_GPU_ASSERT_ID_MODIFIER_UV_TABLE_RANGE, GPUMessageSeverity::Error, "modifier vertex UV table read %# is outside the program table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( modifierUVTableRange, SW_GPU_ASSERT_ID_MODIFIER_UV_TABLE_RANGE, LogLevel::Error, "modifier vertex UV table read %# is outside the program table", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
                            GPUMessageArg::None, "mesh_modifier.hlsli" );
-    SW_GPU_MESSAGE_FORMAT( lightElementRange, SW_GPU_ASSERT_ID_LIGHT_ELEMENT_RANGE, GPUMessageSeverity::Error, "light buffer element %# is outside the light buffer (read as zero)", GPUMessageArg::Uint, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( lightElementRange, SW_GPU_ASSERT_ID_LIGHT_ELEMENT_RANGE, LogLevel::Error, "light buffer element %# is outside the light buffer (read as zero)", GPUMessageArg::Uint, GPUMessageArg::None,
                            GPUMessageArg::None, GPUMessageArg::None, "lighting.hlsli" );
-    SW_GPU_MESSAGE_FORMAT( lightGridRange, SW_GPU_ASSERT_ID_LIGHT_GRID_RANGE, GPUMessageSeverity::Error, "light grid word %# is outside the light grid buffer (read as zero)", GPUMessageArg::Uint, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( lightGridRange, SW_GPU_ASSERT_ID_LIGHT_GRID_RANGE, LogLevel::Error, "light grid word %# is outside the light grid buffer (read as zero)", GPUMessageArg::Uint, GPUMessageArg::None,
                            GPUMessageArg::None, GPUMessageArg::None, "binding_output.hlsli" );
-    SW_GPU_MESSAGE_FORMAT( lightProbeRange, SW_GPU_ASSERT_ID_LIGHT_PROBE_RANGE, GPUMessageSeverity::Error, "light probe element %# is outside the probe buffer (read as zero)", GPUMessageArg::Uint, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( lightProbeRange, SW_GPU_ASSERT_ID_LIGHT_PROBE_RANGE, LogLevel::Error, "light probe element %# is outside the probe buffer (read as zero)", GPUMessageArg::Uint, GPUMessageArg::None,
                            GPUMessageArg::None, GPUMessageArg::None, "lighting.hlsli" );
-    SW_GPU_MESSAGE_FORMAT( particleRange, SW_GPU_ASSERT_ID_PARTICLE_RANGE, GPUMessageSeverity::Error, "particle %# is outside the emitter range (drawn empty)", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
+    SW_GPU_MESSAGE_FORMAT( particleRange, SW_GPU_ASSERT_ID_PARTICLE_RANGE, LogLevel::Error, "particle %# is outside the emitter range (drawn empty)", GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None,
                            GPUMessageArg::None, "particle.hlsl" );
-    SW_GPU_MESSAGE_FORMAT( presentPixel, SW_GPU_MESSAGE_ID_PRESENT_PIXEL, GPUMessageSeverity::Info, "present pixel color %# %# %#", GPUMessageArg::Float, GPUMessageArg::Float, GPUMessageArg::Float, GPUMessageArg::None, "present_output.hlsli" );
+    SW_GPU_MESSAGE_FORMAT( presentPixel, SW_GPU_MESSAGE_ID_PRESENT_PIXEL, LogLevel::Info, "present pixel color %# %# %#", GPUMessageArg::Float, GPUMessageArg::Float, GPUMessageArg::Float, GPUMessageArg::None, "present_output.hlsli" );
 
     bool GPUMessageFormat::isConsistent() const
     {
@@ -423,17 +423,19 @@ namespace sw
                 formatstring( arrWhere, sizeof( arrWhere ), "no thread" );
             switch ( pFormat->_severity )
             {
-                case GPUMessageSeverity::Info:
+                case LogLevel::Info:
+                case LogLevel::Trace:
+                case LogLevel::Count:
                 {
                     SW_LOG_INFO_ID( "GPUMessage.Print", "GPU message %# in %# (x%#, frame %#, first at %#): %#", group._first._id, pFormat->_pSource, group._count, frame, arrWhere, arrText );
                     break;
                 }
-                case GPUMessageSeverity::Warning:
+                case LogLevel::Warning:
                 {
                     SW_LOG_WARNING_ID( "GPUMessage.Warning", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", group._first._id, pFormat->_pSource, group._count, frame, arrWhere, arrText );
                     break;
                 }
-                case GPUMessageSeverity::Error:
+                case LogLevel::Error:
                 {
                     SW_LOG_ERROR_ID( "GPUMessage.Error", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", group._first._id, pFormat->_pSource, group._count, frame, arrWhere, arrText );
                     break;

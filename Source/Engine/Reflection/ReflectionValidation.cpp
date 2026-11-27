@@ -147,12 +147,12 @@ namespace sw
 
     void ValidationContext::addError( const string_view message )
     {
-        add( ValidationSeverity::Error, nullptr, message, ValidationPropertyEdit{} );
+        add( LogLevel::Error, nullptr, message, ValidationPropertyEdit{} );
     }
 
     void ValidationContext::addWarning( const string_view message )
     {
-        add( ValidationSeverity::Warning, nullptr, message, ValidationPropertyEdit{} );
+        add( LogLevel::Warning, nullptr, message, ValidationPropertyEdit{} );
     }
 
     bool ValidationContext::report() const
@@ -160,12 +160,11 @@ namespace sw
         for ( const ValidationIssue& issue : _listIssue )
         {
             // id 는 적은 쪽이 글자 상수로 넘긴 것이다(`addError( pLogID, … )` 의 약속).
-            const utf8*    pLogID = issue._pLogID != nullptr ? issue._pLogID : "Validation.Issue";
-            const LogLevel level  = issue._severity == ValidationSeverity::Error ? LogLevel::Error : LogLevel::Warning;
+            const utf8* pLogID = issue._pLogID != nullptr ? issue._pLogID : "Validation.Issue";
             if ( issue._sourceLabel.empty() )
-                SW_LOG_WRITE( level, pLogID, "%#", issue._message );
+                SW_LOG_WRITE( issue._severity, pLogID, "%#", issue._message );
             else
-                SW_LOG_WRITE( level, pLogID, "%#: %#", issue._sourceLabel, issue._message );
+                SW_LOG_WRITE( issue._severity, pLogID, "%#: %#", issue._sourceLabel, issue._message );
         }
         return hasError() == false;
     }
@@ -195,7 +194,7 @@ namespace sw
 
     bool ValidationContext::hasError() const noexcept
     {
-        return VectorUtil::containsBy<&ValidationIssue::_severity>( _listIssue, ValidationSeverity::Error );
+        return VectorUtil::containsBy<&ValidationIssue::_severity>( _listIssue, LogLevel::Error );
     }
 
     uint32 ValidationContext::countWithLogID( const utf8* const pLogID ) const
@@ -221,7 +220,7 @@ namespace sw
         _propertyName = propertyName;
     }
 
-    void ValidationContext::add( const ValidationSeverity severity, const utf8* const pLogID, const string_view message, const ValidationPropertyEdit& fix )
+    void ValidationContext::add( const LogLevel severity, const utf8* const pLogID, const string_view message, const ValidationPropertyEdit& fix )
     {
         ValidationIssue issue;
         issue._fix = fix;

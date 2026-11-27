@@ -53,7 +53,7 @@ namespace sw::editor
     {
     }
 
-    void EditorMapCheckReport::add( ValidationSeverity severity, string_view label, string_view message )
+    void EditorMapCheckReport::add( LogLevel severity, string_view label, string_view message )
     {
         ValidationIssue& issue = _listIssue.emplace_back();
         issue._severity        = severity;

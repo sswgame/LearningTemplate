@@ -15,7 +15,7 @@ namespace sw::editor
         bool isRowBefore( const ValidationIssue& left, const ValidationIssue& right )
         {
             if ( left._severity != right._severity )
-                return left._severity == ValidationSeverity::Error;
+                return left._severity == LogLevel::Error;
             if ( left._sourceLabel != right._sourceLabel )
                 return left._sourceLabel < right._sourceLabel;
             if ( left._typeName.isEqual( right._typeName, NameCase::CaseSensitive ) == false )
@@ -34,7 +34,7 @@ namespace sw::editor
         MapCheckCounts counts{};
         for ( const ValidationIssue& issue : listIssue )
         {
-            if ( issue._severity == ValidationSeverity::Error )
+            if ( issue._severity == LogLevel::Error )
                 ++counts._errorCount;
             else
                 ++counts._warningCount;
@@ -49,7 +49,7 @@ namespace sw::editor
         const EditorListFilter search{ filter._search };
         for ( const ValidationIssue& issue : listIssue )
         {
-            const bool bShown = issue._severity == ValidationSeverity::Error ? filter._bShowErrors : filter._bShowWarnings;
+            const bool bShown = issue._severity == LogLevel::Error ? filter._bShowErrors : filter._bShowWarnings;
             if ( bShown == false )
                 continue;
             const bool bMatched = search.matches( issue._sourceLabel ) || search.matches( issue._typeName.c_str() ) || search.matches( issue._propertyName.c_str() ) ||

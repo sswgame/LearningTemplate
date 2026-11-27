@@ -58,7 +58,7 @@ SW_TEST_CASE( ReflectionValidationTest, ValidatorsRunOnPropertiesTypesAndNestedV
         SW_EXPECT_EQUAL( sw::string( "BrokenActor" ), issue._sourceLabel );
         if ( issue._message == "name is empty" )
         {
-            SW_EXPECT_TRUE( issue._severity == sw::ValidationSeverity::Warning );
+            SW_EXPECT_TRUE( issue._severity == sw::LogLevel::Warning );
             SW_EXPECT_TRUE( issue._typeName == sw::hashed_string( "sw::ValidatedActor" ) );
             SW_EXPECT_TRUE( issue._propertyName == sw::hashed_string( "_name" ) );
         }
@@ -144,7 +144,7 @@ SW_TEST_CASE( ReflectionValidationTest, WarningCarriesAFixToo )
     context.addWarningWithFix( "intensity looks too high", sw::ValidationPropertyEdit{ sw::hashed_string( "_intensity" ), "10", "Set Intensity to 10" } );
     const sw::vector<sw::ValidationIssue>& listIssue = context.getIssues();
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listIssue.size() );
-    SW_EXPECT_TRUE( listIssue[0]._severity == sw::ValidationSeverity::Warning );
+    SW_EXPECT_TRUE( listIssue[0]._severity == sw::LogLevel::Warning );
     SW_EXPECT_TRUE( listIssue[0]._fix.isValid() );
     SW_EXPECT_TRUE( listIssue[0]._fix._propertyName == sw::hashed_string( "_intensity" ) );
     SW_EXPECT_EQUAL( sw::string( "10" ), listIssue[0]._fix._valueText );

@@ -23,21 +23,6 @@ namespace sw
     {
         struct AsyncFileIOInternal
         {
-            /** @brief 완료 콜백을 싣는 태스크의 우선순위입니다 — 파일 작업은 렌더 · 물리가 쓰는 High 큐에 싣지 않는다(`AssetStreamingQueueSubsystem::toTaskPriority` 와 같은 대응). */
-            static TaskPriority toTaskPriority( AsyncIOPriority priority )
-            {
-                switch ( priority )
-                {
-                    case AsyncIOPriority::Low:
-                    case AsyncIOPriority::Normal:
-                        return TaskPriority::Low;
-                    case AsyncIOPriority::High:
-                    case AsyncIOPriority::Critical:
-                        return TaskPriority::Normal;
-                }
-                return TaskPriority::Low;
-            }
-
             /** @brief 우선순위의 큐 슬롯 번호입니다. */
             static uint32 toQueueIndex( AsyncIOPriority priority )
             {
@@ -482,7 +467,7 @@ namespace sw
                 claimDelivery( pRequest );
                 return;
             }
-            handle.setPriority( AsyncFileIOInternal::toTaskPriority( pRequest->_priority ) );
+            handle.setPriority( AsyncFileIOSubsystem::toTaskPriority( pRequest->_priority ) );
             _deliveryStage.addTask( handle ); // 제출 전에 넣는다(스테이지 계약). 스테이지는 생성자에서 만들어 두었다
             handle.submit();
             return;
@@ -878,6 +863,20 @@ namespace sw
         };
         const size_t index = static_cast<size_t>( status );
         return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : "Unknown";
+    }
+
+    TaskPriority AsyncFileIOSubsystem::toTaskPriority( AsyncIOPriority priority )
+    {
+        switch ( priority )
+        {
+            case AsyncIOPriority::Low:
+            case AsyncIOPriority::Normal:
+                return TaskPriority::Low;
+            case AsyncIOPriority::High:
+            case AsyncIOPriority::Critical:
+                return TaskPriority::Normal;
+        }
+        return TaskPriority::Low;
     }
 
 } // namespace sw

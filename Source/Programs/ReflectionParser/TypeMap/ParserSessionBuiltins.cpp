@@ -210,13 +210,13 @@ namespace sw
                     return true;
                 for ( const string_view role : StringUtil::split( text, string_view{ &builtinmacro::kRoleSeparator, 1 }, { ._bDropEmpty = true } ) )
                 {
-                    const string_view name = StringUtil::trim( role );
-                    if ( name == builtinmacro::kRoleInterp && outTraits._bInterp == SW_FALSE )
-                        outTraits._bInterp = SW_TRUE;
-                    else if ( name == builtinmacro::kRoleState && outTraits._bState == SW_FALSE )
-                        outTraits._bState = SW_TRUE;
-                    else
+                    const string_view        name = StringUtil::trim( role );
+                    const ReflectBuiltinRole bit  = name == builtinmacro::kRoleInterp ? ReflectBuiltinRole::Interp
+                                                  : name == builtinmacro::kRoleState  ? ReflectBuiltinRole::State
+                                                                                      : ReflectBuiltinRole::None;
+                    if ( bit == ReflectBuiltinRole::None || outTraits.hasRole( bit ) )
                         return false;
+                    outTraits._roles |= bit;
                 }
                 return true;
             }
@@ -243,7 +243,7 @@ namespace sw
                     return false;
                 }
                 const bool bInterpLayout = outTraits._layout == ReflectBuiltinLayout::Number || outTraits._layout == ReflectBuiltinLayout::Float32 || outTraits._layout == ReflectBuiltinLayout::Angle;
-                if ( outTraits._bInterp == SW_TRUE && bInterpLayout == false )
+                if ( outTraits.hasRole( ReflectBuiltinRole::Interp ) && bInterpLayout == false )
                 {
                     SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.InterpNeedsLayout", "%#: '%#' has the Interp role but layout '%#' - Interp needs num, f32 or angle", absPath, canonical,
                                      listArgument[kLayoutColumn] );

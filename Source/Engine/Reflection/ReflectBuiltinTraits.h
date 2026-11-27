@@ -3,6 +3,8 @@
  * @brief 내장 타입 한 줄의 모양(`ReflectBuiltinLayout`) · 역할(`ReflectBuiltinRole`)입니다. 값만 있는 헤더라 ReflectionParser 도 엔진 값 형식 없이 이것만 읽는다.
  */
 #pragma once
+#include "Core/Foundation/BitFlagTrait.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 
 namespace sw
@@ -20,21 +22,27 @@ namespace sw
         Angle,   ///< 라디안 float32 하나(`Radians`)
     };
 
-    /** @brief 내장 타입의 역할 비트입니다(`ReflectBuiltins.xxx` 의 Roles 칸). 표의 철자(`Interp|State`)를 그대로 식으로 읽도록 이름을 칸 철자와 같게 둔다. */
-    struct ReflectBuiltinRole
+    /** @brief 내장 타입의 역할 비트입니다(`ReflectBuiltins.xxx` 의 Roles 칸). 열거자 이름은 칸 철자와 같다(`ReflectBuiltinTraitTable` 이 칸을 식으로 읽는다). */
+    enum class ReflectBuiltinRole : uint8
     {
-        static constexpr uint8 None   = 0;
-        static constexpr uint8 Interp = 1u << 0; ///< 값 트랙 · UI 애니메이션이 섞는다(언리얼 `UPROPERTY( Interp )`)
-        static constexpr uint8 State  = 1u << 1; ///< `PROPERTY( RuntimeState )` 칸이 될 수 있다 — 상태 직렬화 · 상태 해시가 싣는다(범위는 같은 프로세스의 롤백 · 리플레이 · 스냅샷)
+        None   = 0,
+        Interp = 1 << 0, ///< 값 트랙 · UI 애니메이션이 섞는다(언리얼 `UPROPERTY( Interp )`)
+        State  = 1 << 1, ///< `PROPERTY( RuntimeState )` 칸이 될 수 있다. 상태 직렬화 · 상태 해시가 싣는다(범위는 같은 프로세스의 롤백 · 리플레이 · 스냅샷)
+    };
+
+    // ReflectionParser 가 이 헤더를 컴파일하므로 ENUM( Flags ) 대신 트레이트를 손으로 연다.
+    template <>
+    struct IsBitFlagEnum<ReflectBuiltinRole> : std::true_type
+    {
     };
 
     /** @brief 내장 타입 한 줄의 모양 · 역할입니다. */
     struct ReflectBuiltinTraits
     {
         ReflectBuiltinLayout _layout;
-        uint8                _roles;
+        ReflectBuiltinRole   _roles;
 
-        constexpr bool hasRole( const uint8 role ) const { return ( _roles & role ) != 0; }
+        constexpr bool hasRole( const ReflectBuiltinRole role ) const { return EnumUtil::hasFlag( _roles, role ); }
         /** @brief 상태 칸이 될 수 있는 산술 스칼라 하나인지입니다 — 상태 직렬화와 상태 해시가 같은 판정으로 수를 고른다. */
         constexpr bool isStateNumber() const { return hasRole( ReflectBuiltinRole::State ) && _layout == ReflectBuiltinLayout::Number; }
     };

@@ -263,6 +263,8 @@ namespace sw
         static const utf8* getBackendName( AsyncIOBackendKind kind );
         /** @brief 결과 이름입니다(로그 · 테스트 메시지용). */
         static const utf8* getStatusName( AsyncIOStatus status );
+        /** @brief 읽기 우선순위를 실을 태스크 우선순위입니다. Low · Normal 은 `TaskPriority::Low`, High · Critical 은 `Normal`(High 큐는 렌더 · 물리 전용이라 파일 일을 싣지 않는다). 완료 콜백과 에셋 스트리밍 요청이 함께 쓴다. */
+        static TaskPriority toTaskPriority( AsyncIOPriority priority );
 
     private:
         /** @brief 요청을 큐에 넣고 핸들을 돌려줍니다. 시작 전 · 내리는 중이면 `ShutDown` 으로 바로 끝냅니다. */
