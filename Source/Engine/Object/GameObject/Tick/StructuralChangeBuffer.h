@@ -5,8 +5,10 @@
  *          (디스패치, 쓴 오브젝트, 부른 순서) 순으로 재생합니다(`DeferredDelegateQueue`). `GameObjectManager` 가 소유하고, 게임이 부르는 API(`executeOrDeferPostTick` · `isStructuralMutationFrozen` …)는
  *          매니저가 같은 이름으로 전달합니다.
  *
- *          플래그는 하나입니다. 구조 동결과 트랜스폼 읽기 전용은 같은 구간이라 `isFrozen` 하나가 둘 다 답합니다. 얼리고 푸는 것은 틱
- *          디스패치(`SceneTickScheduler`)만 합니다.
+ *          동결 구간은 `StructuralFreezeScope` 하나로만 엽니다. 종류가 둘입니다. 병렬 틱(`ParallelTick`, 틱 디스패치)은 구조 변경을 모두 미루고
+ *          트랜스폼을 읽기 전용으로 둡니다(`isFrozen`). 콜백(`Callback`, 고정 스텝 그룹 · 물리 사건 · 애니메이션 알림처럼 날 포인터 목록을 든 채
+ *          사용자 코드를 부르는 자리)은 컴포넌트 해체만 미룹니다(`isComponentDestroyDeferred`). 둘 다 지운 컴포넌트를 삭제 대기로 두었다가 파괴
+ *          단계에서 해체합니다(언리얼 PendingKill · 유니티 프레임 끝 `Destroy` 와 같은 지연 파괴).
  *
  *          비우는 순서는 `drain` 한 함수가 갖습니다 — 구조 변경(같은 오브젝트는 부른 순서) → 틱 중 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작. 주의: 큐를 종류마다
  *          나누거나 각 단위가 자기 큐를 자기 시점에 비우게 하면, 틱 안에서 씬 컴포넌트를 붙이고(미뤄짐) 이어 부모에 붙일 때 부착이 먼저 돌아
@@ -118,6 +120,36 @@ namespace sw
 
 namespace sw
 {
+    class StructuralChangeBuffer;
+
+    /** @brief 동결 구간의 종류입니다(파일 머리말). */
+    enum class StructuralFreezeKind : uint8
+    {
+        Callback,     ///< 날 포인터 목록을 든 채 사용자 콜백을 부르는 자리 — 컴포넌트 해체만 미룬다
+        ParallelTick, ///< 컴포넌트 틱 — 구조 변경을 모두 미루고 트랜스폼을 읽기 전용으로 둔다
+    };
+
+    /**
+     * @class StructuralFreezeScope
+     * @brief 구조 변경 동결 구간입니다(RAII). 동결을 여는 길은 이것 하나이고, 콜백을 부르는 함수는 이 형식을 인자로 받아 구간 밖에서는 부를 수 없습니다.
+     * @details 겹쳐 열 수 있습니다(깊이를 센다). 게임 스레드에서 엽니다.
+     */
+    class SW_API StructuralFreezeScope
+    {
+    public:
+        StructuralFreezeScope( StructuralChangeBuffer& buffer, StructuralFreezeKind kind );
+        ~StructuralFreezeScope();
+
+        StructuralFreezeScope( const StructuralFreezeScope& )            = delete;
+        StructuralFreezeScope& operator=( const StructuralFreezeScope& ) = delete;
+        StructuralFreezeScope( StructuralFreezeScope&& )                 = delete;
+        StructuralFreezeScope& operator=( StructuralFreezeScope&& )      = delete;
+
+    private:
+        StructuralChangeBuffer& _buffer;
+        StructuralFreezeKind    _kind;
+    };
+
     /** @class StructuralChangeBuffer @brief 틱 중 규칙(동결 · 지연 큐 · 비우는 순서)입니다. 파일 머리말 참고. */
     class SW_API StructuralChangeBuffer
     {
@@ -132,10 +164,8 @@ namespace sw
 
         /** @brief 컴포넌트 틱 중이면 true 입니다. 이때 구조 변경은 미뤄지고 트랜스폼은 읽기 전용입니다. 워커가 acquire 로 읽습니다. */
         bool isFrozen() const { return _bFrozen.load( std::memory_order_acquire ); }
-        /** @brief 컴포넌트 틱을 시작합니다 — 계층 변경 미룸 표시를 지우고 얼립니다. 틱 디스패치만 부릅니다. */
-        void freeze();
-        /** @brief 컴포넌트 틱을 끝냅니다(동결 해제). 틱 디스패치만 부릅니다. 쌓인 일은 `drain` 이 비웁니다. */
-        void thaw();
+        /** @brief 동결 구간(종류 무관) 안이면 true 입니다. 이때 컴포넌트 제거 · 비우기는 지연 파괴로 가고, 즉시 해체는 할 수 없습니다. */
+        bool isComponentDestroyDeferred() const { return _freezeDepth.load( std::memory_order_acquire ) != 0; }
 
         /** @brief 틱 중의 구조 변경을 넣습니다(같은 오브젝트의 것은 부른 순서대로 돈다). `drain` 이 가장 먼저 돌립니다. 아무 스레드에서나 부를 수 있습니다. */
         void deferStructuralChange( Callback func );
@@ -149,7 +179,7 @@ namespace sw
         bool hasDeferredHierarchyChange() const { return _bDeferredHierarchyChange.load( std::memory_order_relaxed ) != SW_FALSE; }
         /** @brief 병렬 틱이 끝난 뒤 게임 스레드에서 실행할 작업을 넣습니다. 구조 변경 · 트랜스폼 쓰기 적용 뒤에 돕니다. */
         void deferPostTick( Callback func );
-        /** @brief 얼어 있으면 `deferPostTick` 으로 미루고, 아니면 바로 실행합니다. 묶이지 않은 델리게이트는 버립니다. */
+        /** @brief 동결 구간(종류 무관) 안이면 `deferPostTick` 으로 미루고, 아니면 바로 실행합니다. 묶이지 않은 델리게이트는 버립니다. */
         void executeOrDeferPostTick( Callback func );
 
         /**
@@ -174,7 +204,16 @@ namespace sw
         static const GameObject* getTickingObject();
 
     private:
+        friend class StructuralFreezeScope;
+
+        /** @brief 계층 변경 미룸 표시를 지우고 병렬 틱 동결을 겁니다(`StructuralFreezeScope` 만 부른다). */
+        void freeze();
+        /** @brief 병렬 틱 동결을 풉니다. 쌓인 일은 `flush` 가 비웁니다. */
+        void thaw();
+
+    private:
         atomic<bool>          _bFrozen;                  ///< 컴포넌트 틱 중(`isFrozen`)
+        atomic<uint32>        _freezeDepth;              ///< 열린 동결 구간 수(`isComponentDestroyDeferred`)
         atomic<uint8>         _bDeferredHierarchyChange; ///< 이번 단계에 계층 변경이 미뤄졌는지 — 그 뒤로는 스테이지 경계 적용을 하지 않는다
         DeferredDelegateQueue _structuralQueue;          ///< 틱이 미룬 구조 변경(컴포넌트 추가 · attach · detach · 태그 · 활성), 같은 오브젝트는 부른 순서
         DeferredDelegateQueue _postTickQueue;            ///< 틱이 미룬 스폰 · 데미지 · 태그(`deferPostTick`)

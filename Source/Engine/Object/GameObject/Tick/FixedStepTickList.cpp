@@ -121,7 +121,7 @@ namespace sw
         }
     }
 
-    uint32 FixedStepTickList::run( FixedStepGroup group, const FixedStepContext& context )
+    uint32 FixedStepTickList::run( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& /*freeze*/ )
     {
         refresh();
         // 구간은 이 그룹을 도는 동안 다시 짓지 않는다 — 훅 안의 켜고 끄기 · 빼기는 다음 그룹부터 맞다(파일 머리말).

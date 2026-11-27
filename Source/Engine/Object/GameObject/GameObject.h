@@ -498,6 +498,8 @@ namespace sw
         [[nodiscard]] bool tryMarkPendingDestroy();
         /** @brief 매니저가 구조 변경을 막고 있으면(병렬 틱 중) true 를 반환합니다. 매니저가 없으면 false 입니다. */
         bool isComponentMutationFrozen() const;
+        /** @brief 동결 구간(틱 · 콜백) 안이라 컴포넌트를 바로 해체할 수 없으면 true 를 반환합니다(`GameObjectManager::isComponentDestroyDeferred`). */
+        bool isComponentDestroyDeferred() const;
         /**
          * @brief 타입 `pTypeInfo` 의 풀(없으면 만듭니다)에서 슬롯 하나를, 풀을 만들 수 없으면 힙에서 `typeSize` 바이트를 잡습니다. 실패하면 빈 슬롯을 반환합니다.
          * @details 해체 중인 오브젝트(소멸자 안)에는 잡지 않는다. 오류를 남기고 빈 슬롯을 돌려 `addComponent` 가 nullptr 를 반환한다. 해체가 부르는

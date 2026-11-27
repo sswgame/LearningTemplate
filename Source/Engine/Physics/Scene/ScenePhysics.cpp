@@ -677,6 +677,8 @@ namespace sw
 
     void ScenePhysics::queuePoseWrite( PhysicsComponent& writer, const float3& position, const quaternion& rotation, const float3& scale )
     {
+        // 줄은 날 포인터라 `step` 의 콜백 동결 안(프레임 끝 훅)에서만 올린다 — 그래야 적용 전에 쓰는 쪽이 해체되지 않는다.
+        SW_ASSERT( _manager.isComponentDestroyDeferred() );
         _listPoseWrite.push_back( PoseWrite{ &writer, position, rotation, scale } );
     }
 
@@ -695,7 +697,7 @@ namespace sw
         _listCharacterMove3D.clear();
     }
 
-    void ScenePhysics::applyPoseWrites()
+    void ScenePhysics::applyPoseWrites( const StructuralFreezeScope& /*freeze*/ )
     {
         if ( _listPoseWrite.empty() )
             return;
@@ -818,8 +820,9 @@ namespace sw
         configureOnce();
 
         // 고정 스텝 훅은 틱 시스템의 고정 스텝 그룹이 부른다(`SceneTickScheduler::tickFixedStepGroup` — 컴포넌트가 onRegister 에서 등록한 메서드만 메서드별 일괄 함수, 차례는 단계 바디 → 관절 → 캐릭터).
-        // 콜백이 컴포넌트를 더하거나 뺄 수는 없다(구조 변경은 이 밖에서 난다). 그룹마다 구간이 낡았는지 본다.
-        (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameBegin, FixedStepContext{ *this, deltaTime, 0.0f, 0, 0, 0.0f } );
+        // 그룹 구간과 자세 쓰기 줄(`_listPoseWrite`)이 컴포넌트 날 포인터를 들고 있으므로 프레임 전체를 콜백 동결로 감싼다. 훅이 지운 컴포넌트는 파괴 단계에서 해체된다.
+        const StructuralFreezeScope freeze = _manager.freezeComponentDestroy();
+        (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameBegin, FixedStepContext{ *this, deltaTime, 0.0f, 0, 0, 0.0f }, freeze );
         sweepContinuousColliders2D();
 
         const uint32  stepCount = static_cast<uint32>( _stepTimer.consume( frameTime ) );
@@ -827,7 +830,7 @@ namespace sw
         for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             const FixedStepContext stepContext{ *this, deltaTime, fixedStep, stepIndex, stepCount, 0.0f };
-            (void)_manager.tickFixedStepGroup( FixedStepGroup::PreStep, stepContext );
+            (void)_manager.tickFixedStepGroup( FixedStepGroup::PreStep, stepContext, freeze );
             flushCharacterMoves( fixedStep ); // 캐릭터는 바디 · 관절이 이번 스텝 목표를 정한 뒤, 월드 스텝 앞에 움직인다(예전 차례 그대로)
             stepWorlds( makeWriteFence(), fixedStep );
             ++_stepCount;
@@ -836,14 +839,14 @@ namespace sw
                 readMovedBodies( _listBodyPoseSlot3D, static_cast<const IPhysicsBodyScene3D&>( *_pScene3D ), _poseRead3D );
             if ( _pScene2D != nullptr )
                 readMovedBodies( _listBodyPoseSlot2D, static_cast<const IPhysicsBodyScene2D&>( *_pScene2D ), _poseRead2D );
-            (void)_manager.tickFixedStepGroup( FixedStepGroup::PostStep, stepContext );
+            (void)_manager.tickFixedStepGroup( FixedStepGroup::PostStep, stepContext, freeze );
         }
 
         // 파편 예산은 씬 전체에서 한 번 고른다 — 프레임 끝 훅에서 주인마다 자기 몫만 지운다(먼저 틱한 오브젝트가 값을 치르지 않는다, 감사 S-11).
         if ( const PhysicsSettings* pSettings = findSettings(); pSettings != nullptr )
             _debrisBudget.planRemovals( pSettings->_maxDebrisBodyCount );
-        (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameEnd, FixedStepContext{ *this, deltaTime, fixedStep, 0, stepCount, _stepTimer.getAlpha() } );
-        applyPoseWrites();
+        (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameEnd, FixedStepContext{ *this, deltaTime, fixedStep, 0, stepCount, _stepTimer.getAlpha() }, freeze );
+        applyPoseWrites( freeze );
         // 이벤트는 여기서 나눠 주지 않는다 — `FlushPostPhysics` 단계의 `ScenePhysicsEvents` 가 부른다(파일 머리말).
         _bFrameEventsPending = SW_TRUE;
     }
@@ -853,7 +856,11 @@ namespace sw
         if ( _bFrameEventsPending == SW_FALSE )
             return;
         _bFrameEventsPending = SW_FALSE;
-        dispatchEvents( _manager );
+        {
+            // 유지 사본(`_listStayTarget`)이 듣는 컴포넌트 날 포인터를 든다 — 처리가 지운 컴포넌트는 파괴 단계까지 삭제 대기로 남는다.
+            const StructuralFreezeScope freeze = _manager.freezeComponentDestroy();
+            dispatchEvents( _manager, freeze );
+        }
         // 첫 스텝을 지난 오브젝트의 나타남 표시는 이 나눠 주기로 끝났다 — 스텝이 없던 프레임(높은 프레임률)은 표시를 그대로 둔다.
         VectorUtil::removeIf( _listSpawnedObject, [this]( const SpawnedObject& spawned )
         { return spawned._stepCount < _stepCount; } );
@@ -895,7 +902,7 @@ namespace sw
         }
     }
 
-    void ScenePhysics::dispatchEvents( GameObjectManager& manager )
+    void ScenePhysics::dispatchEvents( GameObjectManager& manager, const StructuralFreezeScope& /*freeze*/ )
     {
         const bool bNoEvent  = _listFrameEvent3D.empty() && _listFrameEvent2D.empty() && _listSweptOverlap2D.empty();
         const bool bWantStay = _mapStayListener.empty() == false; // 겹침 유지는 이벤트가 없는 프레임에도 안에 있는 쌍마다 난다

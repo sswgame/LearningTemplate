@@ -379,7 +379,7 @@ namespace sw
 
     uint32 GameObjectManager::destroyComponentsOfModule( string_view moduleName )
     {
-        if ( _structuralChangeBuffer.isFrozen() == false )
+        if ( _structuralChangeBuffer.isComponentDestroyDeferred() == false )
             _structuralChangeBuffer.flushUntilEmpty( *this );
         return _pState->_store.destroyComponentsOfModule( moduleName );
     }
@@ -629,9 +629,9 @@ namespace sw
         return _pState->_tickScheduler.getTickRegistry();
     }
 
-    uint32 GameObjectManager::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context )
+    uint32 GameObjectManager::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze )
     {
-        return _pState->_tickScheduler.tickFixedStepGroup( group, context );
+        return _pState->_tickScheduler.tickFixedStepGroup( group, context, freeze );
     }
 
     FixedStepTickList& GameObjectManager::getFixedStepTickList()

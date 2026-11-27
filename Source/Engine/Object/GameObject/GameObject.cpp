@@ -610,6 +610,11 @@ namespace sw
         return _pOwnerManager != nullptr && _pOwnerManager->isStructuralMutationFrozen();
     }
 
+    bool GameObject::isComponentDestroyDeferred() const
+    {
+        return _pOwnerManager != nullptr && _pOwnerManager->isComponentDestroyDeferred();
+    }
+
     GameObject::ComponentStorage GameObject::allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize )
     {
         ComponentStorage storage{};
@@ -734,9 +739,9 @@ namespace sw
 
     void GameObject::clearComponents()
     {
-        // 컴포넌트 틱 중에는 형제 함수(`removeComponent`)와 같이 미룬다. 다른 워커가 지금 이 컴포넌트들을 틱하고 있을 수 있다(틱 안에서 부르는
-        // 곳은 제자리 상태 읽기다).
-        if ( isComponentMutationFrozen() )
+        // 동결 구간(틱 · 콜백)에서는 형제 함수(`removeComponent`)와 같이 미룬다. 다른 워커가 이 컴포넌트들을 틱하거나, 콜백을 부르는 쪽이 날 포인터로
+        // 들고 있을 수 있다.
+        if ( isComponentDestroyDeferred() )
         {
             for ( Component* pComp : _listComponent )
             {
@@ -834,7 +839,8 @@ namespace sw
         // 지연 파괴의 컴포넌트 처리도 이리로 오지만, 바로 뒤의 오브젝트 해체가 같은 컴포넌트를 거두므로 할 일이 없다.
         if ( isPendingDestroy() )
             return true;
-        if ( isComponentMutationFrozen() )
+        // 동결 구간(틱 · 콜백)에서는 지연 파괴로 보낸다. 고정 스텝 구간 · 물리 사건 사본 · 애니메이션 목록이 이 포인터를 아직 들고 있다.
+        if ( isComponentDestroyDeferred() )
         {
             _pOwnerManager->destroyComponent( pComp );
             return true;

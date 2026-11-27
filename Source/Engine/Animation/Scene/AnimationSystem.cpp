@@ -718,9 +718,14 @@ namespace sw
         updateCrowd();
         runPosePhases();
 
-        for ( SkeletalMeshComponent* pSkeletalMesh : listActive )
         {
-            pSkeletalMesh->finishAnimationFrame();
+            // 알림 처리(게임 코드)가 다른 메시를 지워도 이 목록의 날 포인터가 파괴 단계까지 살아 있게 콜백 동결을 쥔다.
+            const StructuralFreezeScope freeze = _pManager->freezeComponentDestroy();
+            for ( SkeletalMeshComponent* pSkeletalMesh : listActive )
+            {
+                if ( pSkeletalMesh->isPendingDestroy() == false )
+                    pSkeletalMesh->finishAnimationFrame();
+            }
         }
         endEvaluationFrame( deltaSeconds );
     }

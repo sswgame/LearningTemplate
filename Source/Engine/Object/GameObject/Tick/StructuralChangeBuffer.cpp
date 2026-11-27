@@ -120,8 +120,28 @@ namespace sw
         thread_local TickThreadState t_tickThreadState{};
     } // namespace
 
+    StructuralFreezeScope::StructuralFreezeScope( StructuralChangeBuffer& buffer, StructuralFreezeKind kind )
+        : _buffer{ buffer }
+        , _kind{ kind }
+    {
+        if ( kind == StructuralFreezeKind::ParallelTick )
+        {
+            SW_ASSERT( buffer.isFrozen() == false ); // 틱 디스패치는 겹쳐 돌지 않는다
+            buffer.freeze();
+        }
+        buffer._freezeDepth.fetch_add( 1, std::memory_order_acq_rel );
+    }
+
+    StructuralFreezeScope::~StructuralFreezeScope()
+    {
+        _buffer._freezeDepth.fetch_sub( 1, std::memory_order_acq_rel );
+        if ( _kind == StructuralFreezeKind::ParallelTick )
+            _buffer.thaw();
+    }
+
     StructuralChangeBuffer::StructuralChangeBuffer()
         : _bFrozen{ false }
+        , _freezeDepth{ 0 }
         , _bDeferredHierarchyChange{ SW_FALSE }
         , _structuralQueue{}
         , _postTickQueue{}
@@ -162,7 +182,8 @@ namespace sw
     {
         if ( func.isBound() == false )
             return;
-        if ( isFrozen() )
+        // 콜백 구간도 미룬다. 미룬 일이 컴포넌트를 비우고 다시 만들 수 있고(제자리 상태 읽기), 그 구간에서는 해체가 미뤄져 옛 컴포넌트가 남는다.
+        if ( isComponentDestroyDeferred() )
             _postTickQueue.push( std::move( func ) );
         else
             func();
