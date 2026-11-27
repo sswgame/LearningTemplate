@@ -488,4 +488,57 @@ namespace sw
         uint8                    _bSorted        : 1; ///< 마지막 추가 뒤에 정렬했는가
         uint8                    _bTimingEnabled : 1; ///< 기동 · 종료 시간을 재는가(`setTimingEnabled`)
     };
+
+    /**
+     * @brief 수명 하나(엔진 · 게임 · 에디터)의 서브시스템 찾기입니다. 지금 컬렉션(과 그 상위)에서 먼저 찾고, 없으면 호스트 창구(와 그 상위)를 봅니다.
+     * @details `engine::` · `game::` · `editor::` 의 `findSubsystem<T>()` · `getSubsystem<T>()` 가 이 한 벌을 쓴다. 파생 @p TLookup 이 정적 함수
+     *          `findCurrent()`(지금 컬렉션, 없으면 nullptr)와 `findHost()`(그 뒤에 볼 창구, 없으면 nullptr)를 둔다. 지금 컬렉션을 갈아 끼우는
+     *          `ScopedSubsystemCollection` 을 쓰려면 `setCurrent( SubsystemCollection* )` 도 둔다. 상태(지금 컬렉션 · 호스트 창구)는 그 창구를 가진 모듈의 .cpp 가 든다.
+     *          헤더의 정적 칸은 모듈 이미지마다 따로 생기기 때문이다. 찾기 비용은 `findSubsystemFrom` 두 번이고, 핫 패스는 엔진 칸(`SubsystemSlot`)을 쓴다.
+     */
+    template <class TLookup>
+    struct SubsystemLookup
+    {
+        /** @brief @p T 를 찾습니다. 없으면 nullptr 이고 받는 쪽이 확인한다(멈추지 않는다 — Debug 에서만 멈추는 계약이 되지 않게). */
+        template <class T>
+        static T* find()
+        {
+            T* const pFound = findSubsystemFrom<T>( TLookup::findCurrent() );
+            return pFound != nullptr ? pFound : findSubsystemFrom<T>( TLookup::findHost() );
+        }
+
+        /** @brief 반드시 있어야 하는 @p T 입니다(`find` 와 같은 순서). 없으면 부른 쪽의 잘못이라 모든 구성에서 오류를 남기고 멈춥니다. */
+        template <class T>
+        static T& get()
+        {
+            T* const pFound = find<T>();
+            if ( pFound == nullptr )
+                ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+            return *pFound;
+        }
+    };
+
+    /**
+     * @class ScopedSubsystemCollection
+     * @brief 이 객체가 사는 동안 @p collection 을 @p TLookup 의 지금 컬렉션으로 겁니다. 앞 컬렉션을 상위로 이어, 거기 없는 것은 앞 컬렉션에서 찾습니다.
+     * @details 게임 인스턴스 · 에디터 컨텍스트 없이 도는 테스트가 서브시스템을 잠시 걸 때 쓴다(`game::ScopedGameScope` · `editor::ScopedEditorScope`). 소멸이 앞 컬렉션을 되돌린다. 중첩해도 된다.
+     */
+    template <class TLookup>
+    class ScopedSubsystemCollection
+    {
+    public:
+        explicit ScopedSubsystemCollection( SubsystemCollection& collection )
+            : _pPrevious{ TLookup::findCurrent() }
+        {
+            collection.setParentScope( _pPrevious );
+            TLookup::setCurrent( &collection );
+        }
+        ~ScopedSubsystemCollection() { TLookup::setCurrent( _pPrevious ); }
+
+        ScopedSubsystemCollection( const ScopedSubsystemCollection& )            = delete;
+        ScopedSubsystemCollection& operator=( const ScopedSubsystemCollection& ) = delete;
+
+    private:
+        SubsystemCollection* _pPrevious; ///< 걸기 전의 지금 컬렉션
+    };
 } // namespace sw

@@ -31,55 +31,32 @@ namespace sw
          */
         SW_GAMESERVICE_API void setGameScope( SubsystemCollection* pScope );
 
-        /**
-         * @brief 게임 서브시스템을 찾습니다. 없으면 nullptr 입니다. 받는 쪽이 확인해야 합니다.
-         * @details 지금 게임 범위(그 상위 범위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 표를 본다. 서브시스템이 없어도 `SW_ASSERT` 로 멈추지 않는다 —
-         *          `SW_ASSERT` 는 Debug 의 디버거 브레이크라, 여기 두면 "없으면 nullptr" 계약이 Debug 에서만 프로세스를 멈추는 계약이 된다.
-         *          받는 쪽은 널을 검사해야 한다. 짝인 `editor::findSubsystem<T>()` · `engine::findSubsystem<T>()` 와 같은 계약이다.
-         */
+        /** @brief 게임 수명의 찾기입니다. 지금 게임 범위(그 상위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 표를 본다(`SubsystemLookup`). */
+        struct GameSubsystemLookup : SubsystemLookup<GameSubsystemLookup>
+        {
+            static SubsystemCollection*     findCurrent() { return findGameScope(); }
+            static void                     setCurrent( SubsystemCollection* pCollection ) { setGameScope( pCollection ); }
+            static const ISubsystemLocator* findHost() { return internal::findHostSubsystems(); }
+        };
+
+        /** @brief 게임 서브시스템을 찾습니다. 없으면 nullptr 이므로 받는 쪽이 확인해야 합니다. 짝인 `editor::findSubsystem<T>()` · `engine::findSubsystem<T>()` 와 같은 계약이다. */
         template <typename T>
         T* findSubsystem()
         {
-            T* pScoped = findSubsystemFrom<T>( findGameScope() );
-            if ( pScoped != nullptr )
-                return pScoped;
-            return findSubsystemFrom<T>( internal::findHostSubsystems() );
+            return GameSubsystemLookup::find<T>();
         }
 
         /**
-         * @brief 반드시 있어야 하는 게임 서브시스템 @p T 입니다(`findSubsystem<T>()` 와 같은 순서로 찾는다). 없으면 부른 쪽의 잘못이라 모든 구성에서 오류를 남기고 멈춥니다(`sw::internal::reportMissingRequiredSubsystem`).
+         * @brief 반드시 있어야 하는 게임 서브시스템 @p T 입니다(`findSubsystem<T>()` 와 같은 순서로 찾는다). 없으면 부른 쪽의 잘못이라 모든 구성에서 오류를 남기고 멈춥니다.
          * @details 서브시스템이 바인딩된 뒤에만 도는 경로(카탈로그 읽기, 타입 조회)가 쓴다. 없을 수 있는 곳에서는 `findSubsystem<T>()` 를 쓴다.
          */
         template <typename T>
         T& getSubsystem()
         {
-            T* pFound = findSubsystem<T>();
-            if ( pFound == nullptr )
-                ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
-            return *pFound;
+            return GameSubsystemLookup::get<T>();
         }
 
-        /**
-         * @class ScopedGameScope
-         * @brief 범위 @p scope 를 이 객체가 사는 동안 "지금 게임 범위" 로 겁니다. 앞 범위를 상위로 이어, 그 범위에 없는 것은 앞 범위에서 찾는다.
-         * @details 게임 인스턴스 없이 도는 테스트가 서브시스템을 잠시 걸 때 쓴다. 끝나면 앞 범위를 되돌린다(중첩해도 된다).
-         */
-        class ScopedGameScope
-        {
-        public:
-            explicit ScopedGameScope( SubsystemCollection& scope )
-                : _pPrevious{ findGameScope() }
-            {
-                scope.setParentScope( _pPrevious );
-                setGameScope( &scope );
-            }
-            ~ScopedGameScope() { setGameScope( _pPrevious ); }
-
-            ScopedGameScope( const ScopedGameScope& )            = delete;
-            ScopedGameScope& operator=( const ScopedGameScope& ) = delete;
-
-        private:
-            SubsystemCollection* _pPrevious; ///< 걸기 전의 지금 범위
-        };
+        /** @brief 범위를 이 객체가 사는 동안 "지금 게임 범위" 로 겁니다. 게임 인스턴스 없이 도는 테스트가 쓴다(`ScopedSubsystemCollection`). */
+        using ScopedGameScope = ScopedSubsystemCollection<GameSubsystemLookup>;
     } // namespace game
 } // namespace sw

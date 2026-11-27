@@ -82,6 +82,13 @@ namespace sw
 #endif
         }
 
+        /** @brief 칸이 없는 타입의 엔진 수명 찾기입니다. 바인딩한 범위에서 상위로 올라간다(지금 컬렉션이 곧 엔진 범위이고 그 뒤에 볼 호스트는 없다, `SubsystemLookup`). */
+        struct EngineSubsystemLookup : SubsystemLookup<EngineSubsystemLookup>
+        {
+            static const ISubsystemLocator* findCurrent() { return getEngineSubsystems(); }
+            static const ISubsystemLocator* findHost() { return nullptr; }
+        };
+
         /**
          * @brief 엔진 서브시스템 @p T 입니다. 바인딩 뒤에는 늘 있다 — 비었으면 부른 쪽의 잘못이라 멈춥니다.
          * @details 필수 칸(`SW_SUBSYSTEM_SLOT( T, Required )`)만 됩니다. 비어 있을 수 있는 칸(`Optional`)과 칸이 없는 타입은 컴파일 오류이고 `findSubsystem<T>()` 를 씁니다.
@@ -121,8 +128,7 @@ namespace sw
             }
             else
             {
-                const ISubsystemLocator* pEngineScope = getEngineSubsystems(); // 범위를 직접 올라가는 것은 이 창구뿐이다
-                return findSubsystemFrom<T>( pEngineScope );
+                return EngineSubsystemLookup::find<T>();
             }
         }
     } // namespace engine
