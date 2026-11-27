@@ -61,7 +61,7 @@ uint computeFogCluster( float3 worldPosition, uint gridBase, float4x4 viewProj )
 float3 computeFogLocalLight( LightData light, float3 worldPosition, float3 viewDirection, float anisotropy )
 {
     const uint   lightType  = (uint)( light._directionType.w + 0.5f );
-    const bool   bLocal     = lightType == SW_LIGHT_TYPE_POINT || lightType == SW_LIGHT_TYPE_SPOT;
+    const bool   bLocal     = LightKindMask::has( SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK, lightType ); // 받는 종류는 C++ LightKindTable 이 정한다
     const float3 delta      = light._positionRadius.xyz - worldPosition;
     const float  distance   = length( delta );
     const float  radius     = max( light._positionRadius.w, 1.0e-4f );

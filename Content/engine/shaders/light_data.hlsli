@@ -28,4 +28,23 @@ struct LightData
     float3 sampleLight2dCookie( float2 pixel );
 };
 
+// 빛 종류마다의 처리 마스크(1 << SW_LIGHT_TYPE_*) — 정본은 C++ 표 LightKindTable(GPULight.h)이고 엔진이 모든 컴파일에 define 으로 넣는다(ShaderCompiler::appendEngineDefines).
+// 종류로 거르는 곳은 종류를 손으로 적지 않고 이 마스크를 읽는다. 손으로 적으면 새 종류(면광원)가 그 자리에서 조용히 빠진다.
+#if !defined( SW_LIGHT_KIND_LIT_MASK ) || !defined( SW_LIGHT_KIND_PUNCTUAL_MASK ) || !defined( SW_LIGHT_KIND_REALTIME_PROBE_MASK ) || !defined( SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK ) || \
+    !defined( SW_LIGHT_KIND_CONTACT_SHADOW_MASK )
+    #error "SW_LIGHT_KIND_*_MASK is not defined - the engine injects it from the C++ light kind table (LightKindTable, GPULight.h)"
+#endif
+
+/** @brief 빛 종류 마스크 읽기입니다. */
+struct LightKindMask
+{
+    static bool has( uint mask, uint lightType );
+};
+
+/** @brief 종류 값 @p lightType 이 마스크 @p mask 에 들면 true 입니다. 빛 종류가 아닌 원소(프로브 · 2D 그림자 토막)는 마스크 비트가 없어 false 다. */
+static bool LightKindMask::has( uint mask, uint lightType )
+{
+    return lightType < 32u && ( ( mask >> lightType ) & 1u ) != 0u;
+}
+
 #endif // SW_ENGINE_LIGHTDATA_HLSLI

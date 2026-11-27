@@ -26,8 +26,6 @@ namespace sw
         };
     } // namespace
 
-    static_assert( static_cast<uint32>( LightKind::Rect ) == shaderslot::kLightTypeRect, "LightKind::Rect 는 셰이더의 면광원 종류 값과 같아야 한다" );
-
     RectLightComponent::RectLightComponent()
         : LightComponent( shaderslot::kLightTypeRect, RectLightComponentInternal::kDefaultColor, RectLightComponentInternal::kDefaultIntensity )
         , _sourceWidth{ RectLightComponentInternal::kDefaultSize }

@@ -5,12 +5,108 @@
  *          (`GPULightBuffer`). 컴포넌트 층이 렌더러를 include 할 수 없어 이 구조체만 렌더러 아래의 계약 폴더에 둡니다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+
 namespace sw
 {
+    /**
+     * @brief 빛 종류입니다(게임 코드가 GPU 칸 상수 `shaderslot::kLightType*` 를 모르고 빛을 종류별로 찾는다). 값은 셰이더의 종류 값과 같다(아래 static_assert).
+     * @details 컴포넌트 레지스트리의 칸 번호가 이 값이다(`LightComponent::getRegistryIndex`). 종류를 더하면 능력 표(`LightKindTable`)의 줄 수가 모자라 컴파일이 멈춘다.
+     */
+    enum class LightKind : uint8
+    {
+        Directional = 0,
+        Point,
+        Spot,
+        Point2D,
+        Global2D,
+        Freeform2D,
+        Rect,
+        Count,
+    };
+    static_assert( static_cast<uint32>( LightKind::Directional ) == shaderslot::kLightTypeDirectional && static_cast<uint32>( LightKind::Point ) == shaderslot::kLightTypePoint &&
+                       static_cast<uint32>( LightKind::Spot ) == shaderslot::kLightTypeSpot && static_cast<uint32>( LightKind::Point2D ) == shaderslot::kLightTypePoint2D &&
+                       static_cast<uint32>( LightKind::Global2D ) == shaderslot::kLightTypeGlobal2D && static_cast<uint32>( LightKind::Freeform2D ) == shaderslot::kLightTypeFreeform2D &&
+                       static_cast<uint32>( LightKind::Rect ) == shaderslot::kLightTypeRect && static_cast<uint32>( LightKind::Count ) == shaderslot::kLightTypeCount,
+                   "LightKind 는 셰이더의 빛 종류 값(binding_slots.hlsli SW_LIGHT_TYPE_*)과 같아야 한다" );
+
+    /**
+     * @brief 빛 종류가 받는 처리 하나입니다. 종류마다 어느 처리를 받는지는 `LightKindTable` 한 곳이 정하고, 빛을 종류로 거르는 곳(C++ · 셰이더)은 모두 그 표를 읽는다.
+     * @details 셰이더는 처리마다 종류 비트 마스크 `SW_LIGHT_KIND_<처리>_MASK` 를 받는다(`ShaderCompiler::appendEngineDefines`, 셰이더 쪽은 light_data.hlsli LightKindMask).
+     *          예전에는 거르는 곳마다 "점광 · 스폿" 을 손으로 적어(`<= SPOT` 등) 새 종류(면광원)가 조용히 빠졌다.
+     */
+    enum class LightAbility : uint8
+    {
+        Lit,           ///< PBR 조명 고리(lighting.hlsli SurfaceBRDF::shadeLights — 포워드 · 디퍼드 · 셰이딩 모델)가 셰이딩한다
+        Punctual,      ///< 한 방향 · 감쇠 하나로 줄여 받는다(LightData::computeIncidence — 툰 toon.hlsl · 머리카락 hair_shading.hlsli · PBR 의 점 빛)
+        ProbeBake,     ///< 에디터 라이트 프로브 베이크가 직접광으로 넣는다(LightProbeBakeInput::computeLightIncidence)
+        RealtimeProbe, ///< 실시간 프로브 갱신이 광선이 닿은 면의 직접광으로 넣는다(RealtimeProbeUpdater · probe_update.hlsl)
+        VolumetricFog, ///< 볼륨 안개가 빛 목록에서 산란을 받는다(volumetric_fog.hlsl). 방향광은 해 칸(g_FogParams)으로 따로 받아 여기 없다
+        LocalShadow,   ///< 점광 · 스폿 그림자 아틀라스의 칸을 받을 수 있다(FrameShadowData::populateLocalShadows). 방향광은 캐스케이드로 따로다
+        ContactShadow, ///< 접촉 그림자 채널을 받을 수 있다(FrameShadowData::populateContactShadows · LightData::computeShadow)
+        LensFlare,     ///< 렌즈 플레어를 그린다(RenderPacketSceneCollector::collectLensFlares)
+        Count,
+    };
+
+    /**
+     * @struct LightKindTable
+     * @brief 빛 종류마다 받는 처리(`LightAbility`)의 표입니다. 줄은 `LightKind` 순서이고 줄 수가 종류 수와 다르면 컴파일이 멈춘다(`makeEnumTable`).
+     * @details 면광원은 지금 PBR 조명 고리만 받는다 — 그림자 · 베이크 · 안개 · 툰 · 렌즈 플레어는 구현이 없어 비트가 없다(RectLightComponent.h 의 언리얼 대비 범위).
+     *          2D 빛은 빛 받는 스프라이트(lighting_2d.hlsli)만 읽어 3D 처리가 하나도 없다.
+     */
+    struct LightKindTable
+    {
+        /** @brief 처리 @p ability 의 비트입니다. */
+        static constexpr uint32 bit( LightAbility ability ) { return 1u << static_cast<uint32>( ability ); }
+
+        /** @brief 종류마다의 처리 비트입니다. 정의는 이 구조체 뒤다 — 클래스 안 초기화는 아직 정의되지 않은 `bit` 를 상수식으로 부를 수 없다. */
+        static const EnumArray<LightKind, uint32> kArrAbilityBits;
+
+        /** @brief 셰이더가 처리마다 받는 종류 마스크 매크로 이름입니다(`ShaderCompiler::appendEngineDefines`). */
+        static constexpr EnumArray<LightAbility, const utf8*> kArrMaskMacroName = makeEnumTable<LightAbility, const utf8*>(
+            "SW_LIGHT_KIND_LIT_MASK", "SW_LIGHT_KIND_PUNCTUAL_MASK", "SW_LIGHT_KIND_PROBE_BAKE_MASK", "SW_LIGHT_KIND_REALTIME_PROBE_MASK", "SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK",
+            "SW_LIGHT_KIND_LOCAL_SHADOW_MASK", "SW_LIGHT_KIND_CONTACT_SHADOW_MASK", "SW_LIGHT_KIND_LENS_FLARE_MASK" );
+
+        /** @brief 종류 @p kind 가 처리 @p ability 를 받으면 true 입니다. */
+        static constexpr bool hasAbility( LightKind kind, LightAbility ability ) { return ( kArrAbilityBits[kind] & bit( ability ) ) != 0u; }
+        /**
+         * @brief GPU 원소의 종류 값 @p lightType(`GPULight::_directionType.w`)이 처리 @p ability 를 받으면 true 입니다.
+         * @details 빛 종류가 아닌 원소(2D 그림자 토막 · 프로브 · 자유 모양의 변 — `kLightTypeCount` 밖)는 어느 처리도 받지 않는다.
+         */
+        static constexpr bool hasAbility( uint32 lightType, LightAbility ability )
+        {
+            return lightType < shaderslot::kLightTypeCount && hasAbility( static_cast<LightKind>( lightType ), ability );
+        }
+        /** @brief 처리 @p ability 를 받는 종류의 비트(1 << 종류)입니다 — 셰이더의 `SW_LIGHT_KIND_<처리>_MASK` 값이다. */
+        static constexpr uint32 computeTypeMask( LightAbility ability )
+        {
+            uint32 mask = 0u;
+            for ( const LightKind kind : EnumRange<LightKind>{} )
+            {
+                if ( hasAbility( kind, ability ) )
+                    mask |= 1u << static_cast<uint32>( kind );
+            }
+            return mask;
+        }
+    };
+
+    inline constexpr EnumArray<LightKind, uint32> LightKindTable::kArrAbilityBits = makeEnumTable<LightKind, uint32>(
+        /* Directional */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::ContactShadow ) |
+            bit( LightAbility::LensFlare ),
+        /* Point */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
+            bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare ),
+        /* Spot */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
+            bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare ),
+        /* Point2D */ 0u,
+        /* Global2D */ 0u,
+        /* Freeform2D */ 0u,
+        /* Rect — 조명 고리만. 그림자 · 베이크 · 안개 · 점 근사(툰 · 머리카락) · 플레어는 아직 없다 */ bit( LightAbility::Lit ) );
+
     /**
      * @struct GPULight
      * @brief 라이트 하나입니다. 셰이더의 `LightData`(lighting.hlsli)와 레이아웃이 같아야 합니다.

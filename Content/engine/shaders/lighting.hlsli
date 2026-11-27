@@ -376,10 +376,11 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float 
     if ( _params.x > 0.5f )
         shadow = ( lightType == SW_LIGHT_TYPE_DIRECTIONAL ) ? directionalShadow : sampleLocalShadow( worldPosition, worldNormal );
     // 접촉 그림자 — 채널(_extra.z = 채널 + 1, C++ FrameShadowData::populateContactShadows)을 받은 3D 빛만 그 마스크 채널을 읽는다. 화면 자리는 월드 점을 투영해 구한다
-    // (포워드 · 디퍼드가 같은 식). 패스가 마스크를 걸지 않았으면 1 이다. 방향광은 그림자 맵과 같은 세기(g_ShadowParams.y)로 어두워진다. 2D 빛의 _extra.z 는 다른 뜻이라 보지 않는다.
-    const uint channel  = (uint)( _extra.z + 0.5f );
-    const bool b3DLight = lightType == SW_LIGHT_TYPE_DIRECTIONAL || lightType == SW_LIGHT_TYPE_POINT || lightType == SW_LIGHT_TYPE_SPOT;
-    if ( b3DLight && channel > 0u )
+    // (포워드 · 디퍼드가 같은 식). 패스가 마스크를 걸지 않았으면 1 이다. 방향광은 그림자 맵과 같은 세기(g_ShadowParams.y)로 어두워진다.
+    // 받는 종류는 처리 마스크가 정한다(C++ populateContactShadows 와 같은 표) — 2D 빛 · 면광원의 _extra.z 는 다른 뜻이라 보지 않는다.
+    const uint channel   = (uint)( _extra.z + 0.5f );
+    const bool bReceives = LightKindMask::has( SW_LIGHT_KIND_CONTACT_SHADOW_MASK, lightType );
+    if ( bReceives && channel > 0u )
     {
         const float4 clip     = mul( float4( worldPosition, 1.0f ), g_ViewProj );
         const float2 screenUv = clip.xy / max( clip.w, 1e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
@@ -394,7 +395,7 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float 
 }
 
 /**
- * @brief 3D 빛 하나가 이 위치에 닿는 방향과 감쇠를 구합니다. 2D 빛 · 2D 그림자 토막이면 false 입니다.
+ * @brief 3D 빛 하나가 이 위치에 닿는 방향과 감쇠를 구합니다. 한 방향으로 줄지 않는 종류(처리 마스크 Punctual 밖 — 면광원 · 2D 빛 · 2D 그림자 토막)면 false 입니다.
  * @param outToLight 표면에서 빛으로 가는 단위 방향
  * @param outAttenuation 거리 · 원뿔 감쇠(방향광은 1). 세기와 색은 곱하지 않는다
  * @details 조명 식이 둘(이 파일의 `Lighting::shadeLights` · 셀 셰이딩 `toon.hlsl`)이어도 "빛이 어디서 얼마나 오는가" 는 한 벌이다 —
@@ -404,8 +405,8 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float 
 bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, out float outAttenuation )
 {
     const uint lightType = (uint)( _directionType.w + 0.5f );
-    // 2D 빛 · 그림자 토막은 빛 받는 스프라이트(lighting_2d.hlsli)의 것이다.
-    const bool bLight3d    = ( lightType <= SW_LIGHT_TYPE_SPOT );
+    // 받는 종류는 처리 마스크가 정한다(C++ LightKindTable). 2D 빛 · 그림자 토막은 빛 받는 스프라이트(lighting_2d.hlsli), 면광원은 evaluateRectLight 의 것이다.
+    const bool bLight3d    = LightKindMask::has( SW_LIGHT_KIND_PUNCTUAL_MASK, lightType );
     float3     toLight     = -_directionType.xyz;
     float      attenuation = 1.0f;
     if ( bLight3d && lightType != SW_LIGHT_TYPE_DIRECTIONAL )
@@ -1119,6 +1120,9 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
             }
             continue;
         }
+        // 이 고리가 셰이딩하는 종류는 처리 마스크가 정한다(C++ LightKindTable — 2D 빛은 없다).
+        if ( LightKindMask::has( SW_LIGHT_KIND_LIT_MASK, lightType ) == false )
+            continue;
         // 면광원은 방향 하나로 줄지 않는다 — 사각형 적분(LTC)이 확산 · 반사를 함께 낸다. 바탕 PBR 층만 받는다(셰이딩 모델의 다른 엽은 점 · 방향 빛만).
         if ( lightType == SW_LIGHT_TYPE_RECT )
         {

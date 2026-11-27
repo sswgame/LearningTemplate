@@ -136,10 +136,11 @@ namespace sw
         if ( pObjects == nullptr )
             return;
         const ComponentRegistry& registry = pObjects->getComponentRegistry();
-        // 3D 빛 셋만 본다(2D 빛은 화면 평면에 있어 렌즈를 지나지 않는다).
-        const LightKind arrKind[] = { LightKind::Directional, LightKind::Point, LightKind::Spot };
-        for ( const LightKind kind : arrKind )
+        // 플레어를 그리는 종류는 처리 표가 정한다(2D 빛은 화면 평면에 있어 렌즈를 지나지 않고, 면광원은 플레어 모양이 아직 없다).
+        for ( const LightKind kind : EnumRange<LightKind>{} )
         {
+            if ( LightKindTable::hasAbility( kind, LightAbility::LensFlare ) == false )
+                continue;
             for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( kind ) ) )
             {
                 if ( pLight == nullptr || pLight->isActive() == false || pLight->getLensFlarePath().empty() )

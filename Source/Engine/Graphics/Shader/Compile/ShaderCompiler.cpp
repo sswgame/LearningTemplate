@@ -21,6 +21,7 @@
 #include "Engine/Foundation/EnginePlatformHeaders.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
+#include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompileClaims.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompileSession.h"
@@ -814,6 +815,16 @@ namespace sw
             indexValueBuilder.appendFormat( "g_%#Index", pName );
             indexDefine._value = string( indexValueBuilder.view() );
             inoutList.push_back( std::move( indexDefine ) );
+        }
+        // 빛 종류마다의 처리(LightKindTable) — 셰이더가 종류로 거르는 곳(light_data.hlsli LightKindMask)이 C++ 와 같은 표를 읽는다. 표가 바뀌면 매크로 값이 바뀌어 다시 컴파일한다.
+        for ( const LightAbility ability : EnumRange<LightAbility>{} )
+        {
+            ShaderMacroDefine                       maskDefine;
+            StringBuilder<constant::buffer::kMax32> maskValueBuilder;
+            maskValueBuilder.appendFormat( "%#u", LightKindTable::computeTypeMask( ability ) );
+            maskDefine._name  = LightKindTable::kArrMaskMacroName[ability];
+            maskDefine._value = string( maskValueBuilder.view() );
+            inoutList.push_back( std::move( maskDefine ) );
         }
         // 렌더 정책(셰이더가 읽는 몫) — 설정 파일이 정본이고 셰이더는 기본값을 두지 않는다(없으면 #error). 값이 바뀌면 글에 그 값이 든 셰이더만 다시 컴파일한다.
         struct PolicyDefine

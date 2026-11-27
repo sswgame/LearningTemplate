@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Environment/Sky/SkyComponent.h"
+#include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -181,8 +182,8 @@ namespace sw
         outToLight             = float3{ -light._directionType._x, -light._directionType._y, -light._directionType._z };
         outAttenuation         = 1.0f;
         outDistance            = -1.0f;
-        const bool bLight3D    = lightType <= shaderslot::kLightTypeSpot;
-        if ( bLight3D == false )
+        // 받는 종류는 처리 표 하나가 정한다 — 면광원처럼 아래 식(점 근사)이 없는 종류는 표에 비트가 없다.
+        if ( LightKindTable::hasAbility( lightType, LightAbility::ProbeBake ) == false )
             return false;
         if ( lightType == shaderslot::kLightTypeDirectional )
             return true;

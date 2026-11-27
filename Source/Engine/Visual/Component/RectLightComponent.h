@@ -19,6 +19,7 @@ namespace sw
      *          감쇠 반경은 그리드 컬링의 끝이다. 반경 안은 역제곱 그대로이고 끝에서만 0 으로 내려간다(언리얼 Rect Light 의 Attenuation Radius 와 같은 창 함수).
      * @note 언리얼 Rect Light 와 견준 범위: 그림자 · 반문(Barn Door) · 소스 텍스처 · 빛 프로브 베이크 · 볼륨 안개 산란은 아직 없다.
      *       그림자는 `EngineConfig::_render._bRectLightShadows` 자리만 있고 켜면 오류를 남긴다. PBR 조명 고리(포워드 · 디퍼드, 웹 포함)만 받고 셀 셰이딩(toon.hlsl)은 받지 않는다.
+     *       받는 처리는 처리 표(`LightKindTable` 의 Rect 줄 — Lit 하나)가 정하고, 거르는 곳은 모두 그 표를 읽는다.
      */
     REFLECT( Category = "Rendering 3D", DisplayName = "Rect Light", Tooltip = "Rectangular area light that emits from one or both faces", Meta = "Icon=LightSpot, IconColor=Light, Billboard" )
     class SW_API RectLightComponent : public LightComponent
