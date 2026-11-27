@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Destruction/Fracture/FractureComponent.h"

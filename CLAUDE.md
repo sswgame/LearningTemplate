@@ -11,7 +11,7 @@
 3. **상용 엔진(언리얼 · 유니티 · Godot)과 비교해 그 자리에서 정한다.** 이유는 코드 주석이나 계획 문서에 한 줄로 적는다. 사용자에게는 법 · 라이선스, 외부 공개, 비용이 드는 연동, 되돌리기 어려운 삭제만 묻는다.
 4. **대기를 쌓지 않는다.** 결정 대기 · 손 확인 대기를 인계 문서에 쌓지 않는다. 확인은 자동화 시나리오로 만들어 통합에서 한 번에 돌린다.
 
-요청이 규칙과 충돌하거나 한도에 닿으면 실행 전에 한 줄로 알린다. 세션이 길어지면 `docs/NEXT.md` 에 인계를 적고 새 세션을 권한다. 30KB 넘는 `.md` 는 제목(`## …`)을 검색해 그 절만 연다.
+요청이 규칙과 충돌하거나 한도에 닿으면 실행 전에 한 줄로 알린다. 문맥은 자동 요약되므로 세션이 길어도 인계 · 새 세션 권유로 멈추지 않고 NEXT 가 빌 때까지 잇는다. 30KB 넘는 `.md` 는 제목(`## …`)을 검색해 그 절만 연다.
 
 ## 보조 도구
 
@@ -26,7 +26,7 @@
 
 | 언제 | 무엇 |
 | --- | --- |
-| 모든 작업 | `ponytail`. 구조 개편을 시킬 때는 요청에 "구조는 장기 이득이면 과감히 바꾼다"를 적는다(스킬의 "기존 구조 유지"와 부딪힌다) |
+| 모든 작업 | `ponytail`(저장소 판은 장기 이득인 구조 변경을 범위 안으로 본다) |
 | 주석 · 커밋 메시지 · .md 를 쓸 때 | `humanizer`(저장소 스킬. Source · Scripts · Content · Config · Test · .md 편집과 git commit 앞에서 훅이 요구) |
 | 하위 작업자에게 맡길 때 | `agent-dispatch`. 지시문 첫 줄에 `작업 종류: <키>` 를 적고, subagent_type · model · effort 를 표(`HookRules.json` 의 `agentPrompt.kinds`)에서 고른다 |
 | 코드를 읽기 전 | 아래 "코드 인텔리전스 우선" 의 도구 차례. graphify 는 워크트리에서 `--graph "$(git rev-parse --path-format=absolute --git-common-dir)/../graphify-out/graph.json"` 을 붙이고, 그래프 갱신은 Stop 훅이 한다. 작업자 보고에 찾은 범위를 한 줄 적는다 |
@@ -43,16 +43,16 @@
 | 묻는 것 | 먼저 쓸 도구 |
 | --- | --- |
 | 구조 · 주요 모듈 · 문서와 설계 결정 | Graphify(`graphify query` · `path` · `explain`) |
-| 호출하는 곳 · 의존하는 곳 · 바꿨을 때 영향 · 실행 경로 | CodeGraph(MCP `codegraph_callers` · `codegraph_callees` · `codegraph_impact` · `codegraph_explore`) |
-| 심볼 정의 · 참조 · 함수 몸통 읽기 · 이름 바꾸기 · 심볼 단위 고치기 | Serena(MCP `find_symbol` · `find_referencing_symbols` · `get_symbols_overview` · `replace_symbol_body` · `rename_symbol`) |
+| 심볼 정의 · 함수 몸통 · 호출하는 곳 · 바꿨을 때 영향 · 실행 경로 | CodeGraph(MCP `codegraph_explore` — 줄 번호가 붙은 원문과 호출 경로를 함께 준다. 셸에서는 `codegraph query` · `callers` · `impact`) |
+| 이름 바꾸기 | `py -3 -m Scripts rename-symbol`(옛 이름을 금지 표에 함께 올린다) |
 | 파일 읽기 · 고치기 · 만들기 | Read · Edit · Write |
 
 1. 맞는 코드 인텔리전스 도구를 먼저 쓰고, 그 전에 grep · sed 를 쓰지 않는다.
 2. 대화에 이미 있는 결과는 다시 찾지 않는다.
 3. 그래프 질의로 관련 파일을 고를 수 있으면 저장소 전체를 훑지 않는다.
-4. 심볼 단위의 정확한 변경은 Serena 로 한다.
+4. 고치기 전에 `codegraph_explore` 로 그 심볼의 원문과 영향 범위를 한 번에 본다(그 원문으로 바로 Edit 한다).
 5. Graphify 는 구조 · 문서 맥락이 필요할 때만 쓴다. 코드 구조 질의는 CodeGraph 다.
 
-전용 도구로 답이 안 나오면 그 이유를 한 줄로 말하고 Glob · Read 를 쓴다. Grep 도구는 마지막 수단이고, 일상적인 소스 편집에 sed 를 쓰지 않는다.
+전용 도구로 답이 안 나오면 그 이유를 한 줄로 말하고 Glob · Read 를 쓴다. Grep 도구는 마지막 수단이고, 일상적인 소스 편집에 sed 를 쓰지 않는다. 그래프가 보지 않는 곳(Scripts · cmake · Config · docs)과 글자 모양 찾기(옛 이름 · 주석 꼴)는 Grep 이 맞는 도구다.
 
-설치: CodeGraph 는 `npm i -g @colbymchenry/codegraph` 뒤 저장소 루트에서 `codegraph init -y --local-only`(인덱스 `.codegraph/` 는 git 밖, `codegraph telemetry off`). Serena 는 `uv tool install git+https://github.com/oraios/serena`(C++ 는 clangd 를 스스로 받고 `.clangd` 의 컴파일 DB 를 쓴다, 프로젝트 설정 `.serena/project.yml`). MCP 는 사람마다 `claude mcp add --scope local` 로 등록한다(경로가 사람마다 다르다).
+설치: CodeGraph 는 `npm i -g @colbymchenry/codegraph` 뒤 저장소 루트에서 `codegraph init -y --local-only`(인덱스 `.codegraph/` 는 git 밖, `codegraph telemetry off`). 인덱스는 메인 작업 폴더에만 있어 워크트리 작업자는 main 기준 원문을 받는다(자기 갈래에서 바꾼 곳은 워크트리 파일을 Read). Serena 는 쓰지 않는다(세션마다 clangd 색인 · 메인 폴더 하나만 열어 워크트리에서 고치지 못함, 2026-11-28). MCP 는 사람마다 `claude mcp add --scope local` 로 등록한다(경로가 사람마다 다르다).

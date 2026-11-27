@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
@@ -34,31 +34,31 @@ namespace
     vector<uint8> makeLegacyDDS( const LegacyPixelFormat& pixelFormat, size_t payloadSize, uint32 depth = 0, uint32 mipCount = 0, uint32 caps2 = 0 )
     {
         vector<uint8> bytes;
-        LittleEndianUtil::appendUint32( bytes, DDSFormat::kMagic );
-        LittleEndianUtil::appendUint32( bytes, DDSFormat::kHeaderSize );
-        LittleEndianUtil::appendUint32( bytes, 0 ); // 플래그
-        LittleEndianUtil::appendUint32( bytes, kHeight );
-        LittleEndianUtil::appendUint32( bytes, kWidth );
-        LittleEndianUtil::appendUint32( bytes, 0 ); // 행 바이트 수
-        LittleEndianUtil::appendUint32( bytes, depth );
-        LittleEndianUtil::appendUint32( bytes, mipCount );
+        ByteOrderCodec::appendUint32( bytes, DDSFormat::kMagic );
+        ByteOrderCodec::appendUint32( bytes, DDSFormat::kHeaderSize );
+        ByteOrderCodec::appendUint32( bytes, 0 ); // 플래그
+        ByteOrderCodec::appendUint32( bytes, kHeight );
+        ByteOrderCodec::appendUint32( bytes, kWidth );
+        ByteOrderCodec::appendUint32( bytes, 0 ); // 행 바이트 수
+        ByteOrderCodec::appendUint32( bytes, depth );
+        ByteOrderCodec::appendUint32( bytes, mipCount );
         for ( uint32 index = 0; index < 11; ++index )
         {
-            LittleEndianUtil::appendUint32( bytes, 0 );
+            ByteOrderCodec::appendUint32( bytes, 0 );
         }
-        LittleEndianUtil::appendUint32( bytes, DDSFormat::kPixelFormatSize );
-        LittleEndianUtil::appendUint32( bytes, pixelFormat._flags );
-        LittleEndianUtil::appendUint32( bytes, pixelFormat._fourCC );
-        LittleEndianUtil::appendUint32( bytes, pixelFormat._bitCount );
-        LittleEndianUtil::appendUint32( bytes, pixelFormat._rMask );
-        LittleEndianUtil::appendUint32( bytes, pixelFormat._gMask );
-        LittleEndianUtil::appendUint32( bytes, pixelFormat._bMask );
-        LittleEndianUtil::appendUint32( bytes, pixelFormat._aMask );
-        LittleEndianUtil::appendUint32( bytes, 0 ); // caps
-        LittleEndianUtil::appendUint32( bytes, caps2 );
+        ByteOrderCodec::appendUint32( bytes, DDSFormat::kPixelFormatSize );
+        ByteOrderCodec::appendUint32( bytes, pixelFormat._flags );
+        ByteOrderCodec::appendUint32( bytes, pixelFormat._fourCC );
+        ByteOrderCodec::appendUint32( bytes, pixelFormat._bitCount );
+        ByteOrderCodec::appendUint32( bytes, pixelFormat._rMask );
+        ByteOrderCodec::appendUint32( bytes, pixelFormat._gMask );
+        ByteOrderCodec::appendUint32( bytes, pixelFormat._bMask );
+        ByteOrderCodec::appendUint32( bytes, pixelFormat._aMask );
+        ByteOrderCodec::appendUint32( bytes, 0 ); // caps
+        ByteOrderCodec::appendUint32( bytes, caps2 );
         for ( uint32 index = 0; index < 3; ++index )
         {
-            LittleEndianUtil::appendUint32( bytes, 0 ); // caps3 · caps4 · 예약
+            ByteOrderCodec::appendUint32( bytes, 0 ); // caps3 · caps4 · 예약
         }
         bytes.resize( bytes.size() + payloadSize, 0x5A );
         return bytes;
@@ -68,11 +68,11 @@ namespace
     vector<uint8> makeDx10DDS( uint32 dxgiFormat, size_t payloadSize, uint32 arraySize = 1, uint32 miscFlag = 0 )
     {
         vector<uint8> bytes = makeLegacyDDS( LegacyPixelFormat{ DDSFormat::kPixelFormatFourCCFlag, DDSFormat::kDx10FourCC, 0, 0, 0, 0, 0 }, 0 );
-        LittleEndianUtil::appendUint32( bytes, dxgiFormat );
-        LittleEndianUtil::appendUint32( bytes, 3 ); // D3D10_RESOURCE_DIMENSION_TEXTURE2D
-        LittleEndianUtil::appendUint32( bytes, miscFlag );
-        LittleEndianUtil::appendUint32( bytes, arraySize );
-        LittleEndianUtil::appendUint32( bytes, 0 ); // misc2
+        ByteOrderCodec::appendUint32( bytes, dxgiFormat );
+        ByteOrderCodec::appendUint32( bytes, 3 ); // D3D10_RESOURCE_DIMENSION_TEXTURE2D
+        ByteOrderCodec::appendUint32( bytes, miscFlag );
+        ByteOrderCodec::appendUint32( bytes, arraySize );
+        ByteOrderCodec::appendUint32( bytes, 0 ); // misc2
         bytes.resize( bytes.size() + payloadSize, 0x5A );
         return bytes;
     }
@@ -90,7 +90,7 @@ namespace
     /** @brief 성공한 읽기로 채워 둔 출력입니다. 실패한 읽기가 이것을 비우는지 봅니다. */
     DDSImageData makeLoadedImage()
     {
-        const vector<uint8> bytes = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 8 );
+        const vector<uint8> bytes = makeLegacyDDS( makeFourCC( ByteOrderCodec::makeFourCC( "DXT1" ) ), 8 );
         DDSImageData        image;
         SW_EXPECT_TRUE( DDSLoader::loadFromMemory( bytes.data(), bytes.size(), image ) );
         return image;
@@ -140,9 +140,9 @@ SW_TEST_CASE( DDSLoaderTest, LegacyHeadersMapToDXGIFormats )
         size_t            _payloadSize; ///< 4 × 2 한 장의 바이트(BC 는 4×4 블록 하나)
     };
     const Case arrCase[] = {
-        { makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 71, true, false, 8 },
-        { makeFourCC( LittleEndianUtil::makeFourCC( "DXT5" ) ), 77, true, false, 16 },
-        { makeFourCC( LittleEndianUtil::makeFourCC( "ATI2" ) ), 83, true, false, 16 },
+        { makeFourCC( ByteOrderCodec::makeFourCC( "DXT1" ) ), 71, true, false, 8 },
+        { makeFourCC( ByteOrderCodec::makeFourCC( "DXT5" ) ), 77, true, false, 16 },
+        { makeFourCC( ByteOrderCodec::makeFourCC( "ATI2" ) ), 83, true, false, 16 },
         { makeFourCC( 113 ), 10, false, false, 64 }, // D3DFMT_A16B16G16R16F
         { makeFourCC( 114 ), 41, false, false, 32 }, // D3DFMT_R32F
         { makeRGB( 0x000000FFu, 0x0000FF00u, 0x00FF0000u, 0xFF000000u ), 28, false, false, 32 },
@@ -172,7 +172,7 @@ SW_TEST_CASE( DDSLoaderTest, LegacyHeadersMapToDXGIFormats )
  */
 SW_TEST_CASE( DDSLoaderTest, KeepsDepthAndMipCount )
 {
-    const vector<uint8> bytes = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 40, 3, 3 );
+    const vector<uint8> bytes = makeLegacyDDS( makeFourCC( ByteOrderCodec::makeFourCC( "DXT1" ) ), 40, 3, 3 );
     DDSImageData        image;
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( bytes.data(), bytes.size(), image ) );
     SW_EXPECT_EQUAL( 3u, image._depth );
@@ -221,7 +221,7 @@ SW_TEST_CASE( DDSLoaderTest, ArraysAndCubeMapsCountTheirLayers )
     const vector<uint8> cubeArray = makeDx10DDS( 28, size_t( 32 ) * 12, 2, DDSFormat::kDx10MiscTextureCubeFlag );
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( cubeArray.data(), cubeArray.size(), image ) );
     SW_EXPECT_EQUAL( 12u, image._layerCount );
-    const vector<uint8> legacyCube = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), size_t( 8 ) * 6, 0, 0, DDSFormat::kCaps2CubemapFlag );
+    const vector<uint8> legacyCube = makeLegacyDDS( makeFourCC( ByteOrderCodec::makeFourCC( "DXT1" ) ), size_t( 8 ) * 6, 0, 0, DDSFormat::kCaps2CubemapFlag );
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( legacyCube.data(), legacyCube.size(), image ) );
     SW_EXPECT_EQUAL( 6u, image._layerCount );
 }
@@ -234,7 +234,7 @@ SW_TEST_CASE( DDSLoaderTest, InconsistentHeadersFail )
     SW_EXPECT_LOG( "DDS.CorruptHeader" );
     SW_EXPECT_LOG( "DDS.UnsupportedFormat" );
     DDSImageData        image;
-    const vector<uint8> tooManyMips = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), size_t( 8 ) * 4, 0, 4 ); // 4×2 는 밉 셋까지
+    const vector<uint8> tooManyMips = makeLegacyDDS( makeFourCC( ByteOrderCodec::makeFourCC( "DXT1" ) ), size_t( 8 ) * 4, 0, 4 ); // 4×2 는 밉 셋까지
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( tooManyMips.data(), tooManyMips.size(), image ) );
     const vector<uint8> emptyArray = makeDx10DDS( 28, 32, 0 );
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( emptyArray.data(), emptyArray.size(), image ) );
@@ -298,24 +298,24 @@ SW_TEST_CASE( DDSLoaderTest, MalformedBuffersFailAndClearTheOutput )
     SW_EXPECT_EQUAL( 0u, image._width );
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( nullptr, 512, image ) );
 
-    vector<uint8> badMagic = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 8 );
+    vector<uint8> badMagic = makeLegacyDDS( makeFourCC( ByteOrderCodec::makeFourCC( "DXT1" ) ), 8 );
     badMagic[0]            = 'X';
     image                  = makeLoadedImage();
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( badMagic.data(), badMagic.size(), image ) );
     SW_EXPECT_FALSE( image.isValid() );
 
-    vector<uint8> badHeaderSize = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 8 );
+    vector<uint8> badHeaderSize = makeLegacyDDS( makeFourCC( ByteOrderCodec::makeFourCC( "DXT1" ) ), 8 );
     badHeaderSize[4]            = 100; // 머리 크기 124 → 100
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( badHeaderSize.data(), badHeaderSize.size(), image ) );
 
-    vector<uint8> zeroWidth = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 8 );
+    vector<uint8> zeroWidth = makeLegacyDDS( makeFourCC( ByteOrderCodec::makeFourCC( "DXT1" ) ), 8 );
     zeroWidth[16]           = 0; // 너비(머리 다섯째 칸, 값 4)를 0 으로
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( zeroWidth.data(), zeroWidth.size(), image ) );
 
     const vector<uint8> truncatedDx10 = makeLegacyDDS( makeFourCC( DDSFormat::kDx10FourCC ), 0 );
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( truncatedDx10.data(), truncatedDx10.size(), image ) );
 
-    const vector<uint8> headerOnly = makeLegacyDDS( makeFourCC( LittleEndianUtil::makeFourCC( "DXT1" ) ), 0 );
+    const vector<uint8> headerOnly = makeLegacyDDS( makeFourCC( ByteOrderCodec::makeFourCC( "DXT1" ) ), 0 );
     image                          = makeLoadedImage();
     SW_EXPECT_FALSE( DDSLoader::loadFromMemory( headerOnly.data(), headerOnly.size(), image ) );
     SW_EXPECT_FALSE( image.isValid() );
@@ -329,7 +329,7 @@ SW_TEST_CASE( DDSLoaderTest, UnknownFormatsFail )
     SW_EXPECT_LOG( "DDS.UnsupportedFormat" );
 
     const LegacyPixelFormat arrPixelFormat[] = {
-        makeFourCC( LittleEndianUtil::makeFourCC( "ABCD" ) ),
+        makeFourCC( ByteOrderCodec::makeFourCC( "ABCD" ) ),
         makeRGB( 0x0000FFFFu, 0x00FF0000u, 0xFF000000u, 0x00000000u ),
         LegacyPixelFormat{ 0, 0, 0, 0, 0, 0, 0 },
     };

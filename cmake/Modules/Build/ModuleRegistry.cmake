@@ -138,9 +138,6 @@ endfunction()
 # 빠진 것이 있으면 **구성이 선다.** 조용히 빠지는 것보다 낫다.
 function(sw_require_dynamic_module_registry)
 	get_property(list_registered GLOBAL PROPERTY SW_DYNAMIC_MODULES)
-	# 함께 짓는 게임 팩(`sw_add_game_module`, 활성 게임이 아닌 것)은 App 이 `Bin/Modules` 에서 올리지 않으므로 레지스트리 밖이다.
-	get_property(list_game_pack_target GLOBAL PROPERTY SW_GAME_PACK_TARGETS)
-	list(APPEND list_registered ${list_game_pack_target})
 
 	set(list_missing "")
 	sw_get_all_targets(list_target)

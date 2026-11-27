@@ -82,7 +82,7 @@ class HotReloadDebugCheckCommand(Command):
         bin_dir = get_bin_dir(args.preset)
         lldb = REPO / 'Tools/LLVM/bin/lldb.exe'
         if not lldb.is_file():
-            sys.exit(f'{lldb} 이 없다 — py -3 -m Scripts llvm 로 둔다')
+            sys.exit(f'{lldb} 이 없다 — py -3 -m Scripts setup --install 로 둔다')
         scenario = 'game/playground/automation/debugger/hotreloadbreakpoint.scenario.xml' if args.variant == 'code' else 'game/playground/automation/debugger/hotreloadlayout.scenario.xml'
         log_path = get_build_dir(args.preset) / 'Testing' / 'Logs' / f'HotReloadDebug.{args.variant}.log'
         build = ['cmake', '--build', '--preset', args.preset, '--target', 'SWGame_Playground']

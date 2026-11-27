@@ -32,51 +32,18 @@ namespace sw::editor
             if ( isEditableLocation( relativePath ) == false )
                 return;
             ProjectSettingsEntry entry{};
-            entry._page         = string( typeName.c_str() );
-            entry._typeName     = entry._page;
+            entry._page     = string( typeName.c_str() );
+            entry._typeName = entry._page;
+            // 게임별 프리셋(`Config/Game` · `Config/Server` 의 `<게임>.json`)은 목록 이름에 게임을 붙인다 — 게임은 하나라 폴더마다 이 파일 하나다.
+            const string directory = PathText::normalizeSeparators( PathText::getDirectoryPart( relativePath ) );
+            if ( directory == PathText::normalizeSeparators( config::kDirRuntimeGamePreset ) || directory == PathText::normalizeSeparators( config::kDirRuntimeServerPreset ) )
+                entry._gameName = PathText::removeExtension( PathText::getFileNamePart( relativePath ) );
             entry._relativePath = std::move( relativePath );
             entry._absolutePath = FileUtil::toDiskPath( PathText::normalizeSeparators( resolvedPath ) );
             outListEntry.push_back( std::move( entry ) );
         } );
-        addOtherGamePresets( projectRoot, outListEntry );
         VectorUtil::sort( outListEntry, []( const ProjectSettingsEntry& lhs, const ProjectSettingsEntry& rhs )
         { return lhs._page < rhs._page; } );
-    }
-
-    void ProjectSettingsEntry::addOtherGamePresets( const DiskPath& projectRoot, vector<ProjectSettingsEntry>& inoutListEntry )
-    {
-        for ( const utf8* pPresetFolder : { config::kDirRuntimeGamePreset, config::kDirRuntimeServerPreset } )
-        {
-            const string presetFolder = PathText::normalizeSeparators( pPresetFolder );
-            // 고른 게임의 프리셋이 읽혀 있으면 그 형식이 이 폴더 파일의 형식이다
-            const auto isInFolder = [&presetFolder]( const ProjectSettingsEntry& entry )
-            { return PathText::normalizeSeparators( PathText::getDirectoryPart( entry._relativePath ) ) == presetFolder; };
-            ProjectSettingsEntry* const pLoaded = VectorUtil::findIf( inoutListEntry, isInFolder );
-            if ( pLoaded == nullptr )
-                continue;
-            const ProjectSettingsEntry active = *pLoaded; // 복사 — 아래 push_back 이 배열을 옮긴다
-            pLoaded->_gameName                = PathText::removeExtension( PathText::getFileNamePart( active._relativePath ) );
-            vector<DiskPath> listPath;
-            if ( FileUtil::collectFiles( projectRoot.join( presetFolder ), ".json", listPath, false ) == false )
-            {
-                SW_LOG_ERROR_ID( "ProjectSettingsPanel.PresetFolderUnreadable", "Project settings: %# could not be listed - the other games' presets are missing", presetFolder );
-                continue;
-            }
-            for ( const DiskPath& absolutePath : listPath )
-            {
-                if ( PathText::isSameDiskPath( absolutePath.str(), active._absolutePath.str() ) )
-                    continue;
-                ProjectSettingsEntry entry{};
-                entry._gameName = PathText::removeExtension( PathText::getFileNamePart( absolutePath.str() ) );
-                entry._typeName = active._typeName;
-                StringBuilder<constant::buffer::kMax256> pageBuilder;
-                pageBuilder.appendFormat( "%#/%#", active._typeName, entry._gameName );
-                entry._page         = string( pageBuilder.view() );
-                entry._relativePath = PathText::joinPath( presetFolder, PathText::getFileNamePart( absolutePath.str() ) );
-                entry._absolutePath = absolutePath;
-                inoutListEntry.push_back( std::move( entry ) );
-            }
-        }
     }
 
     bool ProjectSettingsEntry::collectTables( const DiskPath& projectRoot, const vector<ProjectSettingsEntry>& listTyped, vector<ProjectSettingsEntry>& outListEntry )

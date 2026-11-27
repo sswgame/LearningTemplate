@@ -4,6 +4,8 @@
 
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -54,28 +56,8 @@ namespace sw
             static constexpr uint32 kSHA1RotateB        = 30;
             static constexpr uint32 kWordBits           = 32;
             static constexpr uint32 kByteBits           = 8;
-            static constexpr size_t kWordBytes          = 4;
 
             static uint32 rotateLeft( uint32 value, uint32 bits ) { return ( value << bits ) | ( value >> ( kWordBits - bits ) ); }
-
-            /** @brief 큰 엔디언으로 @p byteCount 바이트를 붙입니다(SHA-1 길이 · 다이제스트 · 프레임 확장 길이가 모두 네트워크 바이트 순서다). */
-            static void appendBigEndian( vector<uint8>& outBytes, uint64 value, size_t byteCount )
-            {
-                for ( size_t byte = byteCount; byte > 0; --byte )
-                {
-                    outBytes.push_back( static_cast<uint8>( value >> ( ( byte - 1 ) * kByteBits ) ) );
-                }
-            }
-
-            static uint64 readBigEndian( const uint8* pBytes, size_t byteCount )
-            {
-                uint64 value = 0;
-                for ( size_t byte = 0; byte < byteCount; ++byte )
-                {
-                    value = ( value << kByteBits ) | pBytes[byte];
-                }
-                return value;
-            }
 
             /**
              * @brief SHA-1(RFC 3174)입니다. 핸드셰이크 수락 키를 만드는 데만 쓴다 — 프로토콜이 정한 값이고 보안 성질에 기대지 않는다.
@@ -91,13 +73,14 @@ namespace sw
                 {
                     message.push_back( 0 );
                 }
-                appendBigEndian( message, static_cast<uint64>( size ) * kByteBits, kSHA1LengthBytes );
+                ByteOrderCodec::appendUint64<ByteOrder::Big>( message, static_cast<uint64>( size ) * kByteBits ); // SHA-1 길이 · 다이제스트 · 프레임 확장 길이는 모두 네트워크 바이트 순서다
                 for ( size_t block = 0; block < message.size(); block += kSHA1Block )
                 {
-                    uint32 arrWord[kSHA1Rounds];
+                    uint32     arrWord[kSHA1Rounds];
+                    ByteReader blockReader( message.data() + block, kSHA1Block );
                     for ( size_t index = 0; index < kSHA1BlockWords; ++index )
                     {
-                        arrWord[index] = static_cast<uint32>( readBigEndian( &message[block + index * kWordBytes], kWordBytes ) );
+                        arrWord[index] = blockReader.readUint32<ByteOrder::Big>();
                     }
                     for ( size_t index = kSHA1BlockWords; index < kSHA1Rounds; ++index )
                     {
@@ -133,7 +116,7 @@ namespace sw
                 vector<uint8> digest;
                 for ( const uint32 word : arrState )
                 {
-                    appendBigEndian( digest, word, kWordBytes );
+                    ByteOrderCodec::appendUint32<ByteOrder::Big>( digest, word );
                 }
                 SW_ASSERT( digest.size() == kSHA1Digest );
                 return digest;
@@ -225,12 +208,12 @@ namespace sw
         else if ( length <= MathUtil::kMaxUInt16 )
         {
             outBytes.push_back( Internal::kLength16 );
-            Internal::appendBigEndian( outBytes, length, sizeof( uint16 ) );
+            ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, static_cast<uint16>( length ) );
         }
         else
         {
             outBytes.push_back( Internal::kLength64 );
-            Internal::appendBigEndian( outBytes, length, sizeof( uint64 ) );
+            ByteOrderCodec::appendUint64<ByteOrder::Big>( outBytes, length );
         }
         if ( size > 0 )
             outBytes.insert( outBytes.end(), pData, pData + size );
@@ -273,7 +256,8 @@ namespace sw
             const size_t extended = length == Internal::kLength16 ? sizeof( uint16 ) : sizeof( uint64 );
             if ( available < header + extended )
                 return FrameDecodeResult::NeedMore;
-            length = Internal::readBigEndian( pHead + header, extended );
+            ByteReader extendedReader( pHead + header, extended );
+            length = extended == sizeof( uint16 ) ? extendedReader.readUint16<ByteOrder::Big>() : extendedReader.readUint64<ByteOrder::Big>();
             header += extended;
         }
         if ( bControl && ( bFinal == false || length > static_cast<uint64>( WebSocketProtocol::kMaxControlPayload ) ) )

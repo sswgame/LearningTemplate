@@ -388,45 +388,17 @@ endfunction()
 # sw_add_game_module — 게임 팩 모듈 하나. 게임 폴더의 CMakeLists 한 줄(`sw_add_game_module(SWGame)`), 인자는 모듈 이름(엔진과의 계약 `SWGame`)이다.
 #
 # 타깃은 `SWGame_<게임>` 이고 산출물 · 매니페스트 · ABI 다이제스트는 모듈 이름 그대로(`SWGame`)다 — 핫 리로드 · 모듈 호스트는 모듈 이름으로 찾는다.
-# 활성 게임(`SW_ACTIVE_GAME`): 동적 모듈 레지스트리에 들어가고(App 이 먼저 짓고 Shipping 이 정적으로 링크한다) `Bin/Modules/SWGame` 이다.
+# 게임은 활성 게임(`SW_ACTIVE_GAME`, Playground) 하나다. 동적 모듈 레지스트리에 들어가고(App 이 먼저 짓고 Shipping 이 정적으로 링크한다) `Bin/Modules/SWGame` 이다.
 #   타깃 이름은 전역 속성 `SW_ACTIVE_GAME_TARGET` 에 둔다 — 링크 · 테스트 의존은 이 속성으로 묻는다(이름을 적지 않는다).
-# 함께 짓는 게임(`SW_GAMES`, Dev 전용): 레지스트리 밖(`SW_GAME_PACK_TARGETS`)이고 `Bin/Games/<게임>/SWGame`, 링크 PDB 는 `Bin/Symbols/Games/<게임>/` 이다 —
-#   게임마다 같은 파일 이름이라 폴더로 가른다. 그 게임의 매니페스트를 DLL 옆에 둔다(`-game=` 으로 고르면 모듈 카탈로그가 읽는다).
-# 링크하는 키트는 그 게임 매니페스트의 의존 가운데 Kit 인 것이다(CMake 에 다시 적지 않는다) — 활성 게임은 모듈 표, 함께 짓는 게임은
-#   `sw_resolve_module_manifests` 가 읽어 둔 `SW_GAME_PACK_<게임>_DEPENDENCIES`. 게임의 에디터 확장(Editor/)은 활성 게임만 짓는다.
-# 엔진 · GameFramework · 키트는 모든 게임이 같은 타깃을 링크하므로 한 번만 컴파일되고, 게임끼리 PCH 하나(`sw_game_pch`)를 나눠 쓴다.
+# 링크하는 키트는 게임 매니페스트의 의존 가운데 Kit 인 것이다(CMake 에 다시 적지 않는다).
 # ------------------------------------------------------------------------------
 function(sw_add_game_module MODULE_NAME)
 	get_filename_component(game_name "${CMAKE_CURRENT_SOURCE_DIR}" NAME)
 	set(target_name "${MODULE_NAME}_${game_name}")
-	set(active_game OFF)
-	if(game_name STREQUAL SW_ACTIVE_GAME)
-		set(active_game ON)
+	if(NOT game_name STREQUAL SW_ACTIVE_GAME)
+		message(FATAL_ERROR "[Games] Source/Games/${game_name} is not the active game ${SW_ACTIVE_GAME} - the only game is Playground (cmake/Modules/Config/BuildOptions.cmake)")
 	endif()
-
-	if(active_game)
-		sw_get_module_dependencies_of_kind(${MODULE_NAME} Kit list_kit)
-		set(list_registry_option "")
-	else()
-		get_property(list_dependency GLOBAL PROPERTY SW_GAME_PACK_${game_name}_DEPENDENCIES)
-		get_property(list_module_name GLOBAL PROPERTY SW_MODULE_NAMES)
-		set(list_kit "")
-		foreach(dependency IN LISTS list_dependency)
-			if(NOT dependency IN_LIST list_module_name)
-				message(FATAL_ERROR "[Games] ${game_name}: ${MODULE_NAME}.module.json depends on '${dependency}', which has no manifest (missing module)")
-			endif()
-			get_property(dependency_kind GLOBAL PROPERTY SW_MODULE_${dependency}_KIND)
-			get_property(dependency_active GLOBAL PROPERTY SW_MODULE_${dependency}_ACTIVE)
-			if(NOT dependency_active)
-				get_property(dependency_reason GLOBAL PROPERTY SW_MODULE_${dependency}_REASON)
-				message(FATAL_ERROR "[Games] ${game_name}: ${MODULE_NAME}.module.json depends on '${dependency}', which is ${dependency_reason}")
-			endif()
-			if(dependency_kind STREQUAL "Kit")
-				list(APPEND list_kit ${dependency})
-			endif()
-		endforeach()
-		set(list_registry_option NO_REGISTRY)
-	endif()
+	sw_get_module_dependencies_of_kind(${MODULE_NAME} Kit list_kit)
 
 	sw_glob_source_tree(list_game_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
 	# 게임의 에디터 확장(Editor/)은 따로 짓는 모듈이다(SWGameEditor).
@@ -444,31 +416,11 @@ function(sw_add_game_module MODULE_NAME)
 		REFLECTION_EXCLUDE "/Editor/"
 		MODULE_NAME ${MODULE_NAME}
 		CONTENT_OWNER "game:${game_name}"
-		${list_registry_option}
 	)
 
-	if(active_game)
-		set_property(GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET ${target_name})
-		if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Editor/CMakeLists.txt")
-			add_subdirectory(Editor)
-		endif()
-		return()
-	endif()
-
-	set(output_dir "${CMAKE_BINARY_DIR}/Bin/${SW_DIR_BIN_GAMES}/${game_name}")
-	set(symbol_dir "${CMAKE_BINARY_DIR}/Bin/Symbols/${SW_DIR_BIN_GAMES}/${game_name}")
-	configure_file("${CMAKE_CURRENT_SOURCE_DIR}/${MODULE_NAME}.module.json" "${output_dir}/${MODULE_NAME}.module.json" COPYONLY)
-	set_target_properties(${target_name} PROPERTIES
-		RUNTIME_OUTPUT_DIRECTORY "${output_dir}$<0:>"
-		LIBRARY_OUTPUT_DIRECTORY "${output_dir}$<0:>"
-		PDB_OUTPUT_DIRECTORY "${symbol_dir}"
-		PDB_OUTPUT_DIRECTORY_DEBUG "${symbol_dir}"
-		PDB_OUTPUT_DIRECTORY_RELEASE "${symbol_dir}"
-	)
-	sw_add_module_engine_abi_digest(${target_name} MODULE_NAME ${MODULE_NAME})
-	set_property(GLOBAL APPEND PROPERTY SW_GAME_PACK_TARGETS ${target_name})
-	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Editor")
-		sw_declare_excluded_directory("${CMAKE_CURRENT_SOURCE_DIR}/Editor")
+	set_property(GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET ${target_name})
+	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Editor/CMakeLists.txt")
+		add_subdirectory(Editor)
 	endif()
 endfunction()
 

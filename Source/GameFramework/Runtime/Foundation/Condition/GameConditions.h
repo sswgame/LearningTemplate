@@ -8,7 +8,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -29,42 +29,42 @@ namespace sw
     struct GameFlagsSlot
     {
         using Type                      = const GameFlags;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "FLAG" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "FLAG" );
     };
 
     /** @brief 동작이 쓰는 월드 플래그입니다. 읽기 칸과 나눈 것은 스케줄처럼 읽기만 빌린 실행기가 있어서입니다. */
     struct GameFlagsWriteSlot
     {
         using Type                      = GameFlags;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "FLGW" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "FLGW" );
     };
 
     /** @brief 조건을 묻는 주체의 태그입니다(NPC · 캐릭터). */
     struct SubjectTagsSlot
     {
         using Type                      = const TagContainer;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "TGSB" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "TGSB" );
     };
 
     /** @brief 세계 태그입니다(축제 중 · 경보). */
     struct WorldTagsSlot
     {
         using Type                      = const TagContainer;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "TGWD" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "TGWD" );
     };
 
     /** @brief 주체의 체형입니다(`bodyShape`). */
     struct BodyShapeSlot
     {
         using Type                      = const hashed_string;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "BSHP" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "BSHP" );
     };
 
     /** @brief 주체의 몸 종류입니다(`bodyType`). */
     struct BodyTypeSlot
     {
         using Type                      = const hashed_string;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "BTYP" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "BTYP" );
     };
 
     /**
@@ -74,7 +74,7 @@ namespace sw
     struct ActionTargetSlot
     {
         using Type                      = GameObject;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "ATGT" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "ATGT" );
     };
 
     /** @brief 동작을 부른 길(출처)입니다. 동작이 건 이펙트에 실려(`volume:<이름>` · `surface:<종류>`) Ability 디버거가 보이고, 이탈이 그 길의 것만 지운다. */
@@ -87,7 +87,7 @@ namespace sw
     struct ActionSourceSlot
     {
         using Type                      = const ActionSource;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "ASRC" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "ASRC" );
     };
 
     /**
@@ -115,7 +115,7 @@ namespace sw
     struct ActionValuesSlot
     {
         using Type                      = const ActionValues;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "AVAL" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "AVAL" );
     };
 } // namespace sw
 

@@ -7,6 +7,7 @@
 #include "Engine/Renderer/Frame/View/FrameViewResources.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
@@ -605,7 +606,7 @@ namespace sw
         listNeededIfVisible                = listNeeded;
         PassSelectionResult result{};
         const auto          isHiddenKind = [&sceneState]( RenderPassVisibility kind )
-        { return kind != RenderPassVisibility::None && ( sceneState._hiddenBatchMask & ( 1u << static_cast<uint32>( kind ) ) ) != 0; };
+        { return kind != RenderPassVisibility::None && ( sceneState._hiddenBatchMask & EnumUtil::bit<uint32>( kind ) ) != 0; };
         const bool bRefractionHidden = isHiddenKind( RenderPassVisibility::Refraction );
         // 뒤에서부터 본다 — 패스가 돌지는 뒤의 패스가 그 출력을 읽는지로 정해진다(읽는 쪽은 늘 쓰는 쪽보다 뒤에 선언한다).
         for ( size_t passIndex = listPass.size(); passIndex-- > 0; )

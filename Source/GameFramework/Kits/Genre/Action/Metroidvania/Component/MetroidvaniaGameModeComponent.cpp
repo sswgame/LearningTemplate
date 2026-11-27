@@ -210,11 +210,7 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        outFocusObject   = GameObjectHandle{};
-        outFocusPosition = toAbsolute( _motor.getPosition() )._value;
-        if ( const GameObjectManager* const pManager = getObjectManager() )
-            outFocusPosition = pManager->getWorldOrigin().toLocal( outFocusPosition );
-        return isStarted();
+        return answerCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );
     }
 
     const AreaDef* MetroidvaniaGameModeComponent::findAreaAt( const float2& position ) const

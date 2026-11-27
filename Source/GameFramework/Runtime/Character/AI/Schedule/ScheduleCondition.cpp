@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
@@ -212,7 +213,7 @@ namespace sw
 
             static void mark( ScheduleConditionResult& inoutResult, ScheduleConditionClause clause, bool bPassed )
             {
-                const uint16 bit         = static_cast<uint16>( 1u << static_cast<uint32>( clause ) );
+                const uint16 bit         = EnumUtil::bit<uint16>( clause );
                 inoutResult._checkedMask = static_cast<uint16>( inoutResult._checkedMask | bit );
                 if ( bPassed == false )
                     inoutResult._failedMask = static_cast<uint16>( inoutResult._failedMask | bit );

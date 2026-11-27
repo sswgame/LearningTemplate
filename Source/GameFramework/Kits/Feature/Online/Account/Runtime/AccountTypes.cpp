@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 
-#include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw
 {
@@ -50,6 +50,6 @@ namespace sw
 
     bool AccountUtil::isValidLowerToken( string_view text, int32 maxSize )
     {
-        return ServiceKeyUtil::isTokenText( text, maxSize, "_" );
+        return StringUtil::isTokenText( text, maxSize, "_" );
     }
 } // namespace sw

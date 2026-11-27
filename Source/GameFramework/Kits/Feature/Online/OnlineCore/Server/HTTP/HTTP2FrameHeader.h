@@ -61,8 +61,6 @@ namespace sw
         static constexpr uint16 kSettingsMaxFrameSize         = 0x5;
         static constexpr uint16 kSettingsMaxHeaderListSize    = 0x6;
 
-        /** @brief 빅 엔디언 32 비트 정수 하나를 읽습니다(@p pBytes 는 4 바이트 이상). */
-        [[nodiscard]] static uint32 readUint32( const uint8* pBytes );
         // 쓰기는 모두 `SecretBuffer` 에 한다. 같은 버퍼에 HEADERS(토큰이 든 헤더 블록) · DATA(본문)가 섞여 나가므로 지우지 않는 그릇에 프레임을 쓸 수 없게 한다.
 
         /** @brief @p header 를 9 바이트로 @p outBytes 뒤에 붙입니다. 길이가 24 비트를, 스트림 id 가 31 비트를 넘으면 쓰지 않고 false 입니다. */

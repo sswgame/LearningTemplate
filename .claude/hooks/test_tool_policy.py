@@ -29,6 +29,12 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Bash", {"command": 'graphify query "x"'})
         self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"}))
 
+    def test_text_search_outside_source_is_allowed(self):
+        self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Scripts/lint"}))
+        self.assertIsNotNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
+        self.post("Bash", {"command": 'graphify query "x"'})
+        self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
+
     def test_editor_ui_needs_ponytail_then_taste(self):
         target = {"file_path": "D:/P/Source/Editor/Panels/X.cpp"}
         self.assertIn("ponytail", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
@@ -92,7 +98,7 @@ class ToolPolicyTest(unittest.TestCase):
     def test_text_search_needs_symbol_tool_first(self):
         self.assertIn("code-intel-before-grep", self.pre("Grep", {"pattern": "Foo", "path": "D:/P/Source/Engine"})["hookSpecificOutput"]["permissionDecisionReason"])
         self.assertIsNone(self.pre("Grep", {"pattern": "Foo", "path": "D:/P/docs"}))
-        self.post("mcp__serena__find_symbol", {"name_path": "Foo"})
+        self.post("mcp__codegraph__codegraph_explore", {"query": "Foo"})
         self.assertIsNone(self.pre("Grep", {"pattern": "Foo", "path": "D:/P/Source/Engine"}))
         self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"}))
 

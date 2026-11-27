@@ -4,8 +4,8 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Serialization/LittleEndianUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -13,14 +13,14 @@ namespace sw
 {
     namespace
     {
-        static_assert( FormatDesc{ "SWPK" }._tag == LittleEndianUtil::makeFourCC( "SWPK" ), "a format tag is the FourCC of its letters" );
+        static_assert( FormatDesc{ "SWPK" }._tag == ByteOrderCodec::makeFourCC( "SWPK" ), "a format tag is the FourCC of its letters" );
         constexpr const utf8* kFormatHeadCut = "the bytes are shorter than a format head";
     } // namespace
 
     void FormatDesc::write( vector<uint8>& outBytes ) const
     {
-        LittleEndianUtil::appendUint32( outBytes, _tag );
-        LittleEndianUtil::appendUint32( outBytes, _version );
+        ByteOrderCodec::appendUint32( outBytes, _tag );
+        ByteOrderCodec::appendUint32( outBytes, _version );
     }
 
     void FormatDesc::write( Archive& outArchive ) const

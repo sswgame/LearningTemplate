@@ -37,7 +37,7 @@ function(sw_resolve_vcpkg_windows_port_tools OUT_PREFIX)
 	sw_find_llvm_bin(llvm_bin)
 	foreach(tool IN ITEMS clang-cl lld-link llvm-lib llvm-rc)
 		if(NOT EXISTS "${llvm_bin}/${tool}.exe")
-			message(FATAL_ERROR "[VcpkgTriplets] ${llvm_bin}/${tool}.exe is missing — the pinned LLVM kit builds the ports (py -3 -m Scripts llvm --install)")
+			message(FATAL_ERROR "[VcpkgTriplets] ${llvm_bin}/${tool}.exe is missing — the pinned LLVM kit builds the ports (py -3 -m Scripts setup --install)")
 		endif()
 	endforeach()
 

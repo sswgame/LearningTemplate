@@ -62,7 +62,7 @@ class LintJob(Job):
 
 def run_shipping_check(shell: StageContext, *arguments: str) -> bool:
     """배포 구성의 기동 · 종료(shipping_check.py) — `--skip-build` 면 지어 둔 산출물만 띄운다."""
-    return shell.run_logged("shipping-check", [*SCRIPTS, "shipping-check", *arguments], "build/verify.shipping.log", 8, exit_name="shipping-check") == 0
+    return shell.run_logged("shipping-check", [*SCRIPTS, "preflight", "shipping-check", *arguments], "build/verify.shipping.log", 8, exit_name="shipping-check") == 0
 
 
 class ShippingBuildJob(Job):
@@ -116,7 +116,7 @@ class SanitizerCpuJob(Job):
     @staticmethod
     def _report_case_counts(shell: StageContext) -> None:
         """App --test 의 케이스 수(보고에 적는다) — 보고 JSON 에서 읽는다(엔진 로그 파일에는 요약 줄이 없다). 판정을 바꾸지 않는다. 단위 테스트는 몫(`UnitTests.<i>`,
-        SW_UNIT_TEST_SHARDS)으로 나눠 돌므로 몫 보고를 모두 더한다(게임 항목 `UnitTests.<게임>` 은 뺀다)."""
+        SW_UNIT_TEST_SHARDS)으로 나눠 돌므로 몫 보고를 모두 더한다(이름 붙은 항목 `UnitTests.Editor` · `UnitTests.OnlineKits` 는 뺀다)."""
         list_path = [path for path in (shell.root / f"build/{SANITIZER.preset}/Testing/Reports").glob("UnitTests*.json")
                      if path.name == "UnitTests.json" or path.name[len("UnitTests."):-len(".json")].isdigit()]
         try:

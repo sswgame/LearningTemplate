@@ -69,10 +69,10 @@ namespace sw
             return false;
         NetGameTicket ticket;
         uint8*        pBody = ticket._arrToken;
-        LittleEndianUtil::writeUint64( pBody + 0, accountID );
-        LittleEndianUtil::writeUint64( pBody + 8, sessionID );
-        LittleEndianUtil::writeUint64( pBody + 16, static_cast<uint64>( expiresAtMs ) );
-        LittleEndianUtil::writeUint64( pBody + 24, LoginTicketAuthorityInternal::computeServerHash( serverID ) );
+        ByteOrderCodec::writeUint64( pBody + 0, accountID );
+        ByteOrderCodec::writeUint64( pBody + 8, sessionID );
+        ByteOrderCodec::writeUint64( pBody + 16, static_cast<uint64>( expiresAtMs ) );
+        ByteOrderCodec::writeUint64( pBody + 24, LoginTicketAuthorityInternal::computeServerHash( serverID ) );
         if ( _pCrypto->fillRandom( pBody + LoginTicketAuthorityInternal::kNonceOffset, LoginTicketAuthorityInternal::kNonceSize ) == false )
             return false;
         uint8 arrTag[NetGameTicket::kTagSize];

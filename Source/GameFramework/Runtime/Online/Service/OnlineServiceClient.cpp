@@ -373,7 +373,7 @@ namespace sw
         rest.writeBlob( reinterpret_cast<const uint8*>( _settings._gameBuild.data() ), static_cast<int32>( buildSize ) );
         rest.writeBits( _settings._platform, 8 );
         vector<uint8> helloBytes;
-        LittleEndianUtil::appendUint64( helloBytes, _schemaHash );
+        ByteOrderCodec::appendUint64( helloBytes, _schemaHash );
         helloBytes.insert( helloBytes.end(), rest.getBytes().begin(), rest.getBytes().begin() + rest.getByteCount() );
         NetRequestOptions options;
         options._timeoutSeconds = 10.0;

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
@@ -55,7 +56,7 @@ namespace sw::editor
         vector<string> _listActiveAction;        ///< 지금 눌린 입력 맵 액션의 표시 글("글리프 액션 이름"), 입력 맵 차례
 
         /** @brief 페이스 버튼 @p button 이 눌렸으면 true 입니다. */
-        bool isFaceButtonDown( ViewportOverlayFaceButton button ) const { return ( _faceButtonDownMask & ( 1u << static_cast<uint32>( button ) ) ) != 0; }
+        bool isFaceButtonDown( ViewportOverlayFaceButton button ) const { return ( _faceButtonDownMask & EnumUtil::bit<uint32>( button ) ) != 0; }
         /**
          * @brief @p input 의 첫 패드와 입력 맵을 읽어 @p outState 를 채웁니다(Model — `Model/ViewportInputOverlaySubsystem.cpp`).
          * @param bWithActions 눌린 액션 목록까지 모으면 true 입니다(오버레이의 커맨드 기록이 켜졌을 때).

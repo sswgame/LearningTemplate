@@ -24,14 +24,13 @@ Scripts/verify/shipping_check.py
 
 로그는 `build/<프리셋>/Testing/Logs/ShippingCheck.<이름>.log` 이다. 끝에 로그마다 [Error] · [Warning] 줄을 모아 찍는다 — 기대한 줄이 아닌 [Error] 가 있으면 실패다.
 
-사용법:
-    py -3 -m Scripts shipping-check                 # 빌드 + 실행
-    py -3 -m Scripts shipping-check --skip-build    # 지어 둔 산출물만 띄운다
+사용법(명령은 묶음 검증의 하위 명령이다 — build 단계가 이것을 부른다):
+    py -3 -m Scripts preflight shipping-check                 # 빌드 + 실행
+    py -3 -m Scripts preflight shipping-check --skip-build    # 지어 둔 산출물만 띄운다
 """
 
 from __future__ import annotations
 
-import argparse
 import os
 import re
 import signal
@@ -39,7 +38,6 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
@@ -277,38 +275,30 @@ def report_log_lines(result: SmokeResult) -> int:
     return unexpected_error_count
 
 
-class ShippingCheckCommand(Command):
-    name = "shipping-check"
-    help = "배포 프리셋 둘(클라이언트 · 서버 · 개발 인자 거절)을 빌드하고 산출물의 기동 · 종료를 본다(묶음 검증 build 단계)"
+def run_shipping_check(project_root: Path, skip_build: bool) -> int:
+    """`preflight shipping-check` 의 몸통 — 종료 코드를 돌려준다."""
+    list_run = ((run_app, "Ninja-Shipping"), (run_server, "Ninja-Shipping-Server"), (run_dev_arguments_rejected, "Ninja-Shipping"))
+    if skip_build is False:
+        list_failed_build = [preset for preset in dict.fromkeys(preset for _, preset in list_run) if build_preset(project_root, preset) is False]
+        if list_failed_build:
+            print(f"[shipping-check] FAILED build: {', '.join(list_failed_build)}", flush=True)
+            for preset in list_failed_build:
+                report_cook_log(project_root, preset)
+            return ExitCode.FAILURE
 
-    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--skip-build", action="store_true", help="빌드를 건너뛰고 지어 둔 산출물만 띄운다")
-
-    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        project_root = context.root
-
-        list_run = ((run_app, "Ninja-Shipping"), (run_server, "Ninja-Shipping-Server"), (run_dev_arguments_rejected, "Ninja-Shipping"))
-        if args.skip_build is False:
-            list_failed_build = [preset for preset in dict.fromkeys(preset for _, preset in list_run) if build_preset(project_root, preset) is False]
-            if list_failed_build:
-                print(f"[shipping-check] FAILED build: {', '.join(list_failed_build)}", flush=True)
-                for preset in list_failed_build:
-                    report_cook_log(project_root, preset)
-                return ExitCode.FAILURE
-
-        all_passed = True
-        for check in (validate_no_test_variables, validate_redirect_tables):
-            result = check(project_root)
-            print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
-            all_passed = all_passed and result.passed
-        list_failed_preset: list[str] = []
-        for run, preset in list_run:
-            result = run(project_root)
-            print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)
-            unexpected_error_count = report_log_lines(result)
-            if result.passed is False or unexpected_error_count > 0:
-                all_passed = False
-                list_failed_preset.append(preset)
-        for preset in dict.fromkeys(list_failed_preset):
-            report_cook_log(project_root, preset)  # 실행이 진 까닭이 팩(빠진 셰이더 · 데이터)이면 굽기 로그에 그 줄이 있다
-        return ExitCode.PASSED if all_passed else ExitCode.FAILURE
+    all_passed = True
+    for check in (validate_no_test_variables, validate_redirect_tables):
+        result = check(project_root)
+        print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
+        all_passed = all_passed and result.passed
+    list_failed_preset: list[str] = []
+    for run, preset in list_run:
+        result = run(project_root)
+        print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)
+        unexpected_error_count = report_log_lines(result)
+        if result.passed is False or unexpected_error_count > 0:
+            all_passed = False
+            list_failed_preset.append(preset)
+    for preset in dict.fromkeys(list_failed_preset):
+        report_cook_log(project_root, preset)  # 실행이 진 까닭이 팩(빠진 셰이더 · 데이터)이면 굽기 로그에 그 줄이 있다
+    return ExitCode.PASSED if all_passed else ExitCode.FAILURE

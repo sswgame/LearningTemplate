@@ -72,6 +72,7 @@ reflectionparser = [
 	"Engine/Reflection/ReflectionEnumNames.h",
 	"Engine/Reflection/ReflectionIntellisense.h",
 	"Engine/Reflection/ReflectionMacros.h",
+	"Engine/Reflection/ReflectBuiltinTraits.h",
 	"Engine/Reflection/ReflectMetadataBox.h",
 	"Engine/Reflection/ReflectUnit.h",
 	"Engine/Reflection/TextAddress.h",

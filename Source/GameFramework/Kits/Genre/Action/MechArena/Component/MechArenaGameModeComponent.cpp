@@ -202,11 +202,7 @@ namespace sw
 
     bool MechArenaGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        outFocusObject   = GameObjectHandle{};
-        outFocusPosition = getPilotPosition( kPlayer )._value;
-        if ( const GameObjectManager* const pManager = getObjectManager() )
-            outFocusPosition = pManager->getWorldOrigin().toLocal( outFocusPosition );
-        return isStarted();
+        return answerCameraFocus( getPilotPosition( kPlayer )._value, outFocusObject, outFocusPosition );
     }
 
     MechInput MechArenaGameModeComponent::consumePlayerInput()

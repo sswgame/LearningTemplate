@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 
@@ -37,9 +37,9 @@ namespace sw::editor
     struct ModelImportGeometry
     {
         /** @brief GLB 헤더와 청크 헤더의 크기, 그리고 매직 값("glTF", "JSON")입니다. */
-        static constexpr uint32 kGlbMagic = LittleEndianUtil::makeFourCC( "glTF" );
+        static constexpr uint32 kGlbMagic = ByteOrderCodec::makeFourCC( "glTF" );
 
-        static constexpr uint32 kGlbJSONChunkType = LittleEndianUtil::makeFourCC( "JSON" );
+        static constexpr uint32 kGlbJSONChunkType = ByteOrderCodec::makeFourCC( "JSON" );
 
         static constexpr size_t kGlbHeaderSize = 12;
 

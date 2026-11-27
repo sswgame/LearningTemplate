@@ -441,14 +441,14 @@ if(SW_ENABLE_VCPKG AND toolchain_file AND NOT EXISTS "${toolchain_file}")
             "  ${toolchain_file}\n"
             "Auto-bootstrap was enabled but Tools/vcpkg is still missing.\n"
             "  Check that Git is installed, then reconfigure, or run:\n"
-            "    py -3 -m Scripts vcpkg --install"
+            "    py -3 -m Scripts setup --install"
         )
     else()
         message(FATAL_ERROR
             "[vcpkg] CMAKE_TOOLCHAIN_FILE does not exist:\n"
             "  ${toolchain_file}\n"
             "Enable SW_VCPKG_AUTO_BOOTSTRAP / search_paths.vcpkg_auto_bootstrap, or run:\n"
-            "    py -3 -m Scripts vcpkg --install"
+            "    py -3 -m Scripts setup --install"
         )
     endif()
 endif()

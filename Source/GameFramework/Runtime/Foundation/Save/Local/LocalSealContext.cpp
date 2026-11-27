@@ -41,10 +41,10 @@ namespace sw
                 pOut[5] = static_cast<uint8>( header._seal );
                 pOut[6] = header._codec;
                 pOut[7] = 0;
-                LittleEndianUtil::writeUint32( pOut + 8, header._formatVersion );
-                LittleEndianUtil::writeUint64( pOut + 12, header._originalSize );
-                LittleEndianUtil::writeUint64( pOut + 20, header._bodySize );
-                LittleEndianUtil::writeUint64( pOut + 28, header._keyID );
+                ByteOrderCodec::writeUint32( pOut + 8, header._formatVersion );
+                ByteOrderCodec::writeUint64( pOut + 12, header._originalSize );
+                ByteOrderCodec::writeUint64( pOut + 20, header._bodySize );
+                ByteOrderCodec::writeUint64( pOut + 28, header._keyID );
             }
 
             static CompressionCodecRegistrySubsystem* findRegistry( const LocalSealContext& context )
@@ -164,7 +164,7 @@ namespace sw
         {
             outEnvelopeBytes.insert( outEnvelopeBytes.end(), storedBody.begin(), storedBody.end() );
             uint8 arrCRC[Internal::kCRCSize] = {};
-            LittleEndianUtil::writeUint32( arrCRC, HashUtil::computeCRC32( outEnvelopeBytes.data(), outEnvelopeBytes.size() ) );
+            ByteOrderCodec::writeUint32( arrCRC, HashUtil::computeCRC32( outEnvelopeBytes.data(), outEnvelopeBytes.size() ) );
             outEnvelopeBytes.insert( outEnvelopeBytes.end(), arrCRC, arrCRC + Internal::kCRCSize );
             return LocalStoreResult::Ok;
         }

@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -74,7 +75,7 @@ namespace sw
         bool _bHeatBurst{ false }; ///< 히트 발동 기술이다. 히트가 켜진 대전에서 라운드마다 한 번 쓴다
 
         /** @brief @p posture 에서 낼 수 있는지 반환합니다. 자세 이름은 따로 확인합니다. */
-        bool allowsPosture( FighterPosture posture ) const { return ( _postureMask & ( 1u << static_cast<uint32>( posture ) ) ) != 0; }
+        bool allowsPosture( FighterPosture posture ) const { return ( _postureMask & EnumUtil::bit<uint32>( posture ) ) != 0; }
     };
 } // namespace sw
 

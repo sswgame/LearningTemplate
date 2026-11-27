@@ -133,7 +133,6 @@ namespace sw
              * @brief 팩 쿠킹의 입력 가운데 명령줄 · 엔진 설정에서 오는 칸입니다. `_listStoredExtension` · `_mapRequestedShaderBinary` 는 부르는 쪽이 채운다.
              * @details 셰이더 굽기 앞의 리치(`PackCooker::collectReachedAssets`)와 팩 단계(`cookAllPacks`)가 이 값 하나를 본다 — 갈리면 굽지 않은 변형을 팩이 찾는다.
              *          빌드 타깃은 쿠킹하는 호스트다(`Engine::initialize` 의 `setHostTarget` 과 같은 규칙) — 전용 서버(`Server`)가 굽은 팩은 서버가 읽지 않는 종류를 뺀다.
-             *          `-game=` 을 주면 그 게임 팩만 베이크한다(배포 패키지).
              */
             static PackCookParams makePackCookParams( const CommandLine& commandLine, bool bDedicatedServer, const AbsolutePath& cookedDir )
             {
@@ -149,12 +148,6 @@ namespace sw
                 const bool bShippingPack  = commandLine.isArgumentProvided( CommandLineArgument::PACK_FOR_SHIPPING );
                 const bool bHasAutomation = engine::findSubsystem<IAutomationRuntime>() != nullptr;
                 params._automationContent = bHasAutomation && bShippingPack == false ? PackAutomationContent::Included : PackAutomationContent::Excluded;
-                if ( commandLine.isArgumentProvided( CommandLineArgument::GAME ) )
-                {
-                    // 팩 폴더 이름은 게임 이름과 다를 수 있어 게임 설정의 팩 루트(`game/<폴더>`)에서 읽는다.
-                    const string packRoot  = PathText::trimTrailingSlashes( PathText::normalizeSeparators( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
-                    params._gamePackFolder = PathText::getFileNamePart( packRoot );
-                }
                 return params;
             }
 

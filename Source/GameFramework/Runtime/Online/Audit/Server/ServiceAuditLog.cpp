@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -109,7 +110,7 @@ namespace sw
                             entry._memo.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxMemoSize );
         if ( bSizes == false || entry._timeMs < 0 )
             return false;
-        if ( ServiceKeyUtil::isTokenText( entry._action, ServiceAuditLogInternal::kMaxActionSize, "_." ) == false ) // 길이 상한은 위 bSizes 와 같은 값이다 — 여기서 더 걸리는 것은 빈 글 · 글자뿐
+        if ( StringUtil::isTokenText( entry._action, ServiceAuditLogInternal::kMaxActionSize, "_." ) == false ) // 길이 상한은 위 bSizes 와 같은 값이다 — 여기서 더 걸리는 것은 빈 글 · 글자뿐
             return false;
         return ServiceTransaction::isValidKey( entry._subject ); // subject 는 키 앞부분이다
     }

@@ -114,7 +114,7 @@ def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path,
         raise WebPackageError(str(error)) from error
     file_packager = project_root / FILE_PACKAGER_PATH
     if file_packager.is_file() is False:
-        raise WebPackageError(f"{file_packager} not found - install the web SDK (py -3 -m Scripts platform-sdk web)")
+        raise WebPackageError(f"{file_packager} not found - install the web SDK (py -3 -m Scripts setup --platform web)")
 
     if out_dir.exists():
         shutil.rmtree(out_dir)

@@ -12,7 +12,7 @@
 # 켜짐 = (프로젝트 `SWGame.module.json` 의 `_listModuleOverride` 에 있으면 그 값, 없으면 `_bEnabledByDefault`)
 # 그리고 이 플랫폼(`_listExcludedPlatform` 에 없음) · 구성(`_listConfiguration` — Dev | Shipping)에 있음
 # 그리고 이 빌드 타깃(`SW_TARGET_TYPE` — Game 은 Client · Server 둘 다)이 `_listTarget`(Client | Server)과 겹침. 프로젝트는 늘 켜져 있다.
-# 그리고 (`SW_BUILD_UNUSED_KITS=OFF` 이면) 키트는 켜진 비키트 모듈이나 함께 짓는 게임 팩(`SW_GAMES`)에서 의존으로 닿음 — 이 조건만 빌드 쪽에 있고, 뺀 키트는 매니페스트도 복사하지 않는다.
+# 그리고 (`SW_BUILD_UNUSED_KITS=OFF` 이면) 키트는 켜진 비키트 모듈에서 의존으로 닿음 — 이 조건만 빌드 쪽에 있고, 뺀 키트는 매니페스트도 복사하지 않는다.
 # 켜진 모듈의 의존은 있어야 하고 · 켜져 있어야 하고 · `_minVersion` 이상이어야 하며 · 순환이 없어야 한다 — 아니면 구성이 선다.
 # 적재 순서 = 의존이 먼저, 동점은 이름 순(`DependencyGraph::sortByName` 와 같다).
 #
@@ -29,82 +29,18 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
 # 언리얼 UBT 가 `.Build.cs` 를 한 번 읽은 모델을 나눠 쓰는 자리). 낱말 표(`SW_MODULE_KINDS` · `_PLATFORMS` · `_CONFIGURATIONS` · `_TARGETS`)도 그 파일이 런타임 열거형에서 읽어 낸다.
 set(SW_MODULE_MANIFEST_TABLE "${CMAKE_BINARY_DIR}/generated/sw/config/ModuleManifests.cmake")
 
-# 활성 게임과 함께 지을 게임 팩(`SW_GAMES`, Dev 전용)을 전역 속성 `SW_GAME_PACKS` 에 둔다 — 활성 게임은 늘 지으므로 뺀다. 없는 이름이면 구성을 세운다.
-function(sw_select_game_packs)
-	set(packs "")
-
-	if(NOT SW_STATIC_MODULES AND SW_GAMES) # 정적 구성은 활성 게임 하나만 링크한다
-		set(games_directory "${CMAKE_SOURCE_DIR}/Source/Games")
-		file(GLOB list_candidate RELATIVE "${games_directory}" "${games_directory}/*")
-		set(available "")
-
-		foreach(candidate IN LISTS list_candidate)
-			if(EXISTS "${games_directory}/${candidate}/CMakeLists.txt")
-				list(APPEND available ${candidate})
-			endif()
-		endforeach()
-
-		if(SW_GAMES STREQUAL "ALL")
-			set(requested ${available})
-		else()
-			set(requested ${SW_GAMES})
-		endif()
-
-		foreach(game IN LISTS requested)
-			if(NOT game IN_LIST available)
-				message(FATAL_ERROR "[Games] SW_GAMES names '${game}', which has no CMakeLists.txt under Source/Games/ (available: ${available})")
-			endif()
-
-			if(NOT game STREQUAL SW_ACTIVE_GAME)
-				list(APPEND packs ${game})
-			endif()
-		endforeach()
-
-		list(REMOVE_DUPLICATES packs)
-		list(SORT packs)
-	endif()
-
-	set_property(GLOBAL PROPERTY SW_GAME_PACKS ${packs})
-endfunction()
-
-# 저장소의 매니페스트(생성기가 읽고 검사한 표 `SW_MODULE_MANIFEST_TABLE`)를 전역 속성 `SW_MODULE_<이름>_*` 에 담는다. 고르지 않은 게임의 매니페스트는 건너뛰고,
-# 함께 짓는 게임 팩(`SW_GAMES`)은 의존 이름과 켠 모듈만 `SW_GAME_PACK_<게임>_DEPENDENCIES` · `_ENABLED_OVERRIDES` 에 둔다 — 게임 모듈 이름은 모두 SWGame 이고 이 빌드의 켜기/끄기 표는
-# 활성 게임의 것이다. 켠 모듈은 의존과 따로 둔다 — 의존은 게임이 링크하지만, 켠 모듈(서버 전용 저장 드라이버)은 짓고 올리기만 한다(언리얼 `.uproject` 의 Plugins 항목. 런타임 `appendGameSeeds` 와 같은 규칙).
+# 저장소의 매니페스트(생성기가 읽고 검사한 표 `SW_MODULE_MANIFEST_TABLE`)를 전역 속성 `SW_MODULE_<이름>_*` 에 담는다. 게임은 Playground 하나다(구성 검사 `BuildOptions.cmake`).
+# 켠 모듈은 의존과 따로 둔다 — 의존은 게임이 링크하지만, 켠 모듈(서버 전용 저장 드라이버)은 짓고 올리기만 한다(언리얼 `.uproject` 의 Plugins 항목. 런타임 `appendGameSeeds` 와 같은 규칙).
 function(sw_read_all_module_manifests)
 	if(NOT EXISTS "${SW_MODULE_MANIFEST_TABLE}")
 		message(FATAL_ERROR "[Module] ${SW_MODULE_MANIFEST_TABLE} is missing - Scripts/generate/run_generators.py writes it before the modules are resolved")
 	endif()
 	include("${SW_MODULE_MANIFEST_TABLE}")
 
-	sw_select_game_packs()
-	get_property(game_packs GLOBAL PROPERTY SW_GAME_PACKS)
-
 	math(EXPR manifest_last "${SW_MANIFEST_COUNT} - 1")
 	foreach(index RANGE ${manifest_last})
 		set(manifest "${SW_MANIFEST_${index}_FILE}")
 		set(name "${SW_MANIFEST_${index}_NAME}")
-		if(manifest MATCHES "/Source/Games/([^/]+)/" AND NOT CMAKE_MATCH_1 STREQUAL SW_ACTIVE_GAME)
-			set(game "${CMAKE_MATCH_1}")
-			get_filename_component(manifest_file "${manifest}" NAME)
-			if(game IN_LIST game_packs AND manifest_file STREQUAL "SWGame.module.json")
-				if(NOT SW_MANIFEST_${index}_KIND STREQUAL "Game")
-					message(FATAL_ERROR "[Module] ${manifest}: a game pack manifest must have _kind Game")
-				endif()
-				set_property(GLOBAL PROPERTY SW_GAME_PACK_${game}_DEPENDENCIES ${SW_MANIFEST_${index}_DEPENDENCIES})
-				set(enabled_names "")
-				set(override_index 0)
-				foreach(override_name IN LISTS SW_MANIFEST_${index}_OVERRIDE_NAMES)
-					list(GET SW_MANIFEST_${index}_OVERRIDE_VALUES ${override_index} override_value)
-					if(override_value)
-						list(APPEND enabled_names ${override_name})
-					endif()
-					math(EXPR override_index "${override_index} + 1")
-				endforeach()
-				set_property(GLOBAL PROPERTY SW_GAME_PACK_${game}_ENABLED_OVERRIDES ${enabled_names})
-			endif()
-			continue()
-		endif()
-
 		get_filename_component(directory "${manifest}" DIRECTORY)
 		set_property(GLOBAL APPEND PROPERTY SW_MODULE_NAMES ${name})
 		set_property(GLOBAL PROPERTY SW_MODULE_${name}_FILE "${manifest}")
@@ -324,7 +260,7 @@ function(sw_write_runtime_module_catalog LOAD_ORDER UNUSED)
 
 	list(JOIN LOAD_ORDER "\n" order_text)
 	file(CONFIGURE OUTPUT "${catalog_directory}/ResolvedModules.txt" CONTENT "${order_text}\n")
-	# `Modules/SWGame` 이 어느 게임인가 — `-game=` 이 없을 때 `GameSelection` 이 읽는다(이름을 엔진 TU 에 굽지 않는다).
+	# `Modules/SWGame` 이 어느 게임인가 — `GameSelection` 이 읽는다(이름을 엔진 TU 에 굽지 않아 활성 게임을 바꿔도 엔진이 다시 컴파일되지 않는다).
 	file(CONFIGURE OUTPUT "${catalog_directory}/${SW_FILE_ACTIVE_GAME}" CONTENT "${SW_ACTIVE_GAME}\n")
 
 	sw_remove_stale_binary_outputs("${LOAD_ORDER}")
@@ -343,14 +279,14 @@ function(sw_resolve_module_manifests)
 	sw_decide_module_activation(active)
 
 	# 활성 게임이 쓰지 않는 키트(`SW_BUILD_UNUSED_KITS=OFF`)는 짓지 않는다. 아래 카탈로그가 그 매니페스트를 `Bin/Modules/` 에 두지 않으므로
-	# 런타임 카탈로그도 그 키트를 모른다 — 고르지 않은 게임의 매니페스트와 같다(`ModuleCatalogTest.BuildAndRuntimeAgree`).
+	# 런타임 카탈로그도 그 키트를 모른다(`ModuleCatalogTest.BuildAndRuntimeAgree`).
 	set(unused_kits "")
 
 	if(DEFINED SW_BUILD_UNUSED_KITS AND NOT SW_BUILD_UNUSED_KITS)
 		sw_collect_unused_kits(active unused_kits)
 
 		foreach(name IN LISTS unused_kits)
-			sw_deactivate_module(${name} "not used by ${SW_ACTIVE_GAME} or SW_GAMES (SW_BUILD_UNUSED_KITS=OFF)")
+			sw_deactivate_module(${name} "not used by ${SW_ACTIVE_GAME} (SW_BUILD_UNUSED_KITS=OFF)")
 			list(REMOVE_ITEM active ${name})
 		endforeach()
 	endif()
@@ -480,15 +416,6 @@ function(sw_collect_unused_kits ACTIVE_LIST_VAR OUT_VAR)
 		if(seed)
 			list(APPEND pending ${name})
 		endif()
-	endforeach()
-
-	# 함께 짓는 게임 팩(`SW_GAMES`)의 의존도 쓰는 쪽이다 — 키트는 고른 게임들의 합집합이 된다.
-	get_property(game_packs GLOBAL PROPERTY SW_GAME_PACKS)
-
-	foreach(game IN LISTS game_packs)
-		get_property(pack_dependencies GLOBAL PROPERTY SW_GAME_PACK_${game}_DEPENDENCIES)
-		get_property(pack_overrides GLOBAL PROPERTY SW_GAME_PACK_${game}_ENABLED_OVERRIDES)
-		list(APPEND pending ${pack_dependencies} ${pack_overrides})
 	endforeach()
 
 	set(reached "")

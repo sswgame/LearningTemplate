@@ -121,7 +121,7 @@ namespace sw::editor
                             point._bHasOriginalPosition = true;
                         }
 
-                        const float3 moved       = blend( point._position, _pModifier->deformPoint( point, *_pContext ), weight );
+                        const float3 moved       = float3::lerpDelta( point._position, _pModifier->deformPoint( point, *_pContext ), weight );
                         inoutListPosition[local] = moved;
                         if ( inoutListNormal.empty() )
                             continue;
@@ -133,16 +133,11 @@ namespace sw::editor
                         const float3      tangent2 = normal.cross( tangent1 );
                         MeshModifierPoint shifted  = point;
                         shifted._position          = point._position + tangent1 * _step;
-                        const float3 edge1         = blend( shifted._position, _pModifier->deformPoint( shifted, *_pContext ), weight ) - moved;
+                        const float3 edge1         = float3::lerpDelta( shifted._position, _pModifier->deformPoint( shifted, *_pContext ), weight ) - moved;
                         shifted._position          = point._position + tangent2 * _step;
-                        const float3 edge2         = blend( shifted._position, _pModifier->deformPoint( shifted, *_pContext ), weight ) - moved;
+                        const float3 edge2         = float3::lerpDelta( shifted._position, _pModifier->deformPoint( shifted, *_pContext ), weight ) - moved;
                         inoutListNormal[local]     = ( edge1.cross( edge2 ) ).normalizeOr( normal, MathUtil::kEpsilon );
                     }
-                }
-
-                static float3 blend( const float3& from, const float3& to, float32 weight )
-                {
-                    return from + ( to - from ) * weight;
                 }
             };
 

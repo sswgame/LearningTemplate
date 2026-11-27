@@ -3,8 +3,8 @@
 #include "Engine/Localization/LocalizationBinaryTable.h"
 
 #include "Core/Hash/HashUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -46,21 +46,21 @@ namespace sw
     {
         outBytes.clear();
         kFormat.write( outBytes );
-        LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( _culture.size() ) );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( _culture.size() ) );
         outBytes.insert( outBytes.end(), _culture.begin(), _culture.end() );
         uint32 blobBytes = 0;
         for ( const auto& [hash, text] : _mapText )
         {
             blobBytes += static_cast<uint32>( text.size() );
         }
-        LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( _mapText.size() ) );
-        LittleEndianUtil::appendUint32( outBytes, blobBytes );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( _mapText.size() ) );
+        ByteOrderCodec::appendUint32( outBytes, blobBytes );
         uint32 offset = 0;
         for ( const auto& [hash, text] : _mapText )
         {
-            LittleEndianUtil::appendUint64( outBytes, hash );
-            LittleEndianUtil::appendUint32( outBytes, offset );
-            LittleEndianUtil::appendUint32( outBytes, static_cast<uint32>( text.size() ) );
+            ByteOrderCodec::appendUint64( outBytes, hash );
+            ByteOrderCodec::appendUint32( outBytes, offset );
+            ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( text.size() ) );
             offset += static_cast<uint32>( text.size() );
         }
         for ( const auto& [hash, text] : _mapText )
@@ -68,7 +68,7 @@ namespace sw
             outBytes.insert( outBytes.end(), text.begin(), text.end() );
         }
         const uint64 checksum = LocalizationBinaryTableInternal::computeChecksum( outBytes.data(), outBytes.size() );
-        LittleEndianUtil::appendUint64( outBytes, checksum );
+        ByteOrderCodec::appendUint64( outBytes, checksum );
     }
 
     expected<void> LocalizationBinaryTable::parse( const uint8* pData, size_t size )

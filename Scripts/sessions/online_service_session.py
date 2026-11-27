@@ -31,7 +31,6 @@ from common.process_session import DEFAULT_PRESET, ChildProcess, MultiProcessSes
 from sessions.ctest_items import CtestItem
 
 _DEFAULT_CONFIG = "Config/Server/Online/Playground.json"
-_GAME = "Playground"
 _FOLDER = "game/playground/automation/netpair"
 _RUN_SCENARIO = f"{_FOLDER}/online_run.scenario.xml"
 _PEOPLE_SCENARIOS = (f"{_FOLDER}/people_first.scenario.xml", f"{_FOLDER}/people_second.scenario.xml")
@@ -60,7 +59,7 @@ def write_server_config(out_dir: Path, server_config: Path) -> tuple[Path, int]:
 
 def _start_server(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str) -> tuple[ChildProcess, int] | None:
     copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve())
-    server = group.start("server", [server_exe, app_arguments.option("game", _GAME), app_arguments.option("server-config", copied), *extra])
+    server = group.start("server", [server_exe, app_arguments.option("server-config", copied), *extra])
     if not server.wait_for_log("OnlineServerRuntime.OnlineServicesListeningPort", _TIMEOUT_SECONDS):
         group.fail(f"the server never opened its service port (log: {server.log})")
         return None
@@ -87,7 +86,7 @@ def _run(argument: argparse.Namespace) -> int:
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _GAME, _RUN_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}, stdin=True)
+        client = group.start_scenario("client", list_exe[1], _RUN_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}, stdin=True)
         # 서버가 점수를 저장한 뒤라야 순위표에 있다 — 그 사건을 보고 순위표를 읽게 한다(값은 시나리오가 본다). 클라이언트가 먼저 끝났으면 기다리지 않는다.
         if server.wait_for_log("Leaderboard.ServerScoreStored", _SCENARIO_TIMEOUT_SECONDS, while_running=client):
             client.send_if_running("playground.online.topkills")
@@ -112,8 +111,8 @@ def _run_people(argument: argparse.Namespace) -> int:
             return int(ExitCode.FAILURE)
         server, service_port = started
         variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        first = group.start_scenario("client1", list_exe[1], _GAME, _PEOPLE_SCENARIOS[0], variables, stdin=True)
-        second = group.start_scenario("client2", list_exe[1], _GAME, _PEOPLE_SCENARIOS[1], variables)
+        first = group.start_scenario("client1", list_exe[1], _PEOPLE_SCENARIOS[0], variables, stdin=True)
+        second = group.start_scenario("client2", list_exe[1], _PEOPLE_SCENARIOS[1], variables)
         # 금화 우편은 접속한 계정에게만 간다 — 로그인을 보고 서버 콘솔로 넣고, 저장된 뒤 받는 쪽이 목록을 다시 읽게 한다(값은 시나리오가 본다).
         if first.wait_for_log("Playground.OnlineLoggedIn", _SCENARIO_TIMEOUT_SECONDS):
             server.send_if_running("playground.online.sendmail 100 playground_dev")

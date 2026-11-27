@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -63,7 +63,7 @@ namespace
     vector<uint8> makeTextBlob( string_view text )
     {
         vector<uint8> bytes;
-        LittleEndianUtil::appendUint32( bytes, static_cast<uint32>( text.size() ) );
+        ByteOrderCodec::appendUint32( bytes, static_cast<uint32>( text.size() ) );
         bytes.insert( bytes.end(), text.begin(), text.end() );
         return bytes;
     }
@@ -226,7 +226,7 @@ SW_TEST_CASE( ValueSerializerTest, BinaryFloatRefusesNonFinite )
     for ( const uint32 bits : arrFloatBits )
     {
         vector<uint8> bytes;
-        LittleEndianUtil::appendUint32( bytes, bits );
+        ByteOrderCodec::appendUint32( bytes, bits );
         float32 value  = 1.0f;
         size_t  offset = 0;
         SW_EXPECT_FALSE( ( *pReadFloat )( &value, bytes.data(), bytes.size(), offset ) );
@@ -234,14 +234,14 @@ SW_TEST_CASE( ValueSerializerTest, BinaryFloatRefusesNonFinite )
         SW_EXPECT_EQUAL( size_t{ 0 }, offset );
     }
     vector<uint8> nanDouble;
-    LittleEndianUtil::appendUint64( nanDouble, 0x7FF8000000000000ull );
+    ByteOrderCodec::appendUint64( nanDouble, 0x7FF8000000000000ull );
     float64 doubleValue = 1.0;
     size_t  offset      = 0;
     SW_EXPECT_FALSE( ( *pReadDouble )( &doubleValue, nanDouble.data(), nanDouble.size(), offset ) );
     SW_EXPECT_EQUAL( 1.0, doubleValue );
 
     vector<uint8> finite;
-    LittleEndianUtil::appendFloat32( finite, 2.5f );
+    ByteOrderCodec::appendFloat32( finite, 2.5f );
     float32 value = 0.0f;
     offset        = 0;
     SW_EXPECT_TRUE( ( *pReadFloat )( &value, finite.data(), finite.size(), offset ) );

@@ -55,7 +55,7 @@ namespace sw
                 NetEntityState state;
                 state._entityID = firstEntityID + static_cast<uint32>( circuitIndex ) * kMaxChunksPerCircuit + chunkIndex;
                 state._typeID   = typeID;
-                LittleEndianUtil::appendUint64( state._buffer, entry._ownerKey );
+                ByteOrderCodec::appendUint64( state._buffer, entry._ownerKey );
                 state._buffer.push_back( static_cast<uint8>( chunkIndex ) );
                 state._buffer.push_back( static_cast<uint8>( chunkCount ) );
                 state._buffer.insert( state._buffer.end(), bytes.begin() + static_cast<ptrdiff_t>( offset ), bytes.begin() + static_cast<ptrdiff_t>( offset + payload ) );

@@ -4,6 +4,7 @@
 
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Reflection/ReflectionValidation.h"
 
@@ -180,7 +181,7 @@ namespace sw
 
     bool LedgerAssetID::isValid( string_view text )
     {
-        return ServiceKeyUtil::isTokenText( text, LedgerConstant::kMaxAssetIDSize, "_.-" );
+        return StringUtil::isTokenText( text, LedgerConstant::kMaxAssetIDSize, "_.-" );
     }
 
     void LedgerAssetID::validateRead( ValidationContext& context ) const
@@ -201,22 +202,22 @@ namespace sw
 
     bool LedgerTransferRequest::isValidReason( string_view reason )
     {
-        return ServiceKeyUtil::isTokenText( reason, LedgerConstant::kMaxReasonSize, "_." );
+        return StringUtil::isTokenText( reason, LedgerConstant::kMaxReasonSize, "_." );
     }
 
     bool LedgerHolder::isValidEscrowDomain( string_view domain )
     {
-        return ServiceKeyUtil::isTokenText( domain, LedgerTypesInternal::kMaxEscrowDomainSize, "_" );
+        return StringUtil::isTokenText( domain, LedgerTypesInternal::kMaxEscrowDomainSize, "_" );
     }
 
     bool LedgerHolder::isValidEscrowToken( string_view token )
     {
-        return ServiceKeyUtil::isTokenText( token, LedgerTypesInternal::kMaxEscrowTokenSize, "_.-" );
+        return StringUtil::isTokenText( token, LedgerTypesInternal::kMaxEscrowTokenSize, "_.-" );
     }
 
     bool LedgerJournalKey::isValidScope( string_view scope )
     {
-        return ServiceKeyUtil::isTokenText( scope, LedgerConstant::kMaxJournalScopeSize, "_." );
+        return StringUtil::isTokenText( scope, LedgerConstant::kMaxJournalScopeSize, "_." );
     }
 
     bool LedgerJournalKey::isValid( string_view journalKey )
@@ -224,7 +225,7 @@ namespace sw
         if ( journalKey.empty() )
             return false;
         const bool bHasScope = journalKey.find( '/' ) != string_view::npos && journalKey.front() != '/' && journalKey.back() != '/';
-        return bHasScope && ServiceKeyUtil::isTokenText( journalKey, LedgerConstant::kMaxJournalKeySize, "_./-" );
+        return bHasScope && StringUtil::isTokenText( journalKey, LedgerConstant::kMaxJournalKeySize, "_./-" );
     }
 
     void LedgerHolder::write( BitWriter& outWriter, const LedgerHolder& holder )

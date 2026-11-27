@@ -8,7 +8,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Behavior/ConditionRegistry.h"
@@ -99,7 +99,7 @@ namespace sw
             struct AppearanceEntriesSlot
             {
                 using Type                      = const vector<Entry>;
-                static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "APRE" );
+                static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "APRE" );
             };
 
             /** @brief FNV-1a 64 로 값을 누적합니다. 이름은 내용 해시(대소문자 무시)이므로 프로세스나 기계가 달라도 같은 값이 나옵니다. */

@@ -9,8 +9,8 @@
 #include "Core/Network/Tests/LoopbackCluster.h"
 #include "Core/Network/Transport/INetTransport.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Serialization/LittleEndianUtil.h"
 
 #include <cstring>
 
@@ -121,7 +121,7 @@ namespace sw::test
             writer.writeBits( static_cast<uint32>( valueB >> 32 ), 32 );
             vector<uint8> packet( static_cast<size_t>( kPacketHeaderSize + writer.getByteCount() ), 0 );
             std::memcpy( packet.data() + kPacketHeaderSize, writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
-            LittleEndianUtil::writeUint32( packet.data(), headerID );
+            ByteOrderCodec::writeUint32( packet.data(), headerID );
             return resizePacket( packet, static_cast<int32>( packet.size() ) );
         }
 
@@ -131,7 +131,7 @@ namespace sw::test
             vector<uint8> packet = source;
             packet.resize( static_cast<size_t>( size ), 0 );
             const uint32 headerID = ByteReader( packet.data(), packet.size() ).readUint32();
-            LittleEndianUtil::writeUint32( packet.data() + 4, NetEndpoint::computePacketChecksum( headerID, packet.data() + kPacketHeaderSize, size - kPacketHeaderSize ) );
+            ByteOrderCodec::writeUint32( packet.data() + 4, NetEndpoint::computePacketChecksum( headerID, packet.data() + kPacketHeaderSize, size - kPacketHeaderSize ) );
             return packet;
         }
 

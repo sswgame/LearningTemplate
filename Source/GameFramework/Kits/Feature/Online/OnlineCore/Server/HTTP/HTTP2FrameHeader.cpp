@@ -2,13 +2,17 @@
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
 
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
+
 namespace sw
 {
     namespace
     {
         void appendUint32( uint32 value, SecretBuffer& outBytes )
         {
-            const uint8 arrByte[4] = { static_cast<uint8>( value >> 24 ), static_cast<uint8>( value >> 16 ), static_cast<uint8>( value >> 8 ), static_cast<uint8>( value ) };
+            uint8 arrByte[sizeof( uint32 )]{};
+            ByteOrderCodec::writeUint32<ByteOrder::Big>( arrByte, value );
             outBytes.append( arrByte, sizeof( arrByte ) );
         }
 
@@ -24,11 +28,6 @@ namespace sw
         }
     } // namespace
 
-    uint32 HTTP2FrameHeader::readUint32( const uint8* pBytes )
-    {
-        return ( static_cast<uint32>( pBytes[0] ) << 24 ) | ( static_cast<uint32>( pBytes[1] ) << 16 ) | ( static_cast<uint32>( pBytes[2] ) << 8 ) | pBytes[3];
-    }
-
     bool HTTP2FrameHeader::writeHeader( const HTTP2FrameHeader& header, SecretBuffer& outBytes )
     {
         if ( header._length > kMaxFrameLength || header._streamID > kMaxStreamID )
@@ -43,11 +42,13 @@ namespace sw
     {
         if ( size < kHeaderSize )
             return false;
-        outHeader._length   = ( static_cast<uint32>( pBytes[0] ) << 16 ) | ( static_cast<uint32>( pBytes[1] ) << 8 ) | pBytes[2];
-        outHeader._type     = pBytes[3];
-        outHeader._flags    = pBytes[4];
-        outHeader._streamID = readUint32( pBytes + 5 ) & kMaxStreamID;
-        return true;
+        ByteReader   reader( pBytes, kHeaderSize );
+        const uint32 lengthHigh = reader.readUint8(); // 길이는 24 비트다
+        outHeader._length       = ( lengthHigh << 16 ) | reader.readUint16<ByteOrder::Big>();
+        outHeader._type         = reader.readUint8();
+        outHeader._flags        = reader.readUint8();
+        outHeader._streamID     = reader.readUint32<ByteOrder::Big>() & kMaxStreamID;
+        return reader.hasOverflowed() == false;
     }
 
     bool HTTP2FrameHeader::writeSettings( const vector<HTTP2Setting>& listSetting, bool bAck, SecretBuffer& outBytes )
@@ -58,8 +59,9 @@ namespace sw
             return false;
         for ( const HTTP2Setting& setting : listSetting )
         {
-            outBytes.appendByte( static_cast<uint8>( setting._id >> 8 ) );
-            outBytes.appendByte( static_cast<uint8>( setting._id ) );
+            uint8 arrID[sizeof( uint16 )]{};
+            ByteOrderCodec::writeUint16<ByteOrder::Big>( arrID, setting._id );
+            outBytes.append( arrID, sizeof( arrID ) );
             appendUint32( setting._value, outBytes );
         }
         return true;
@@ -70,14 +72,15 @@ namespace sw
         outListSetting.clear();
         if ( size % 6 != 0 )
             return false;
-        for ( size_t offset = 0; offset < size; offset += 6 )
+        ByteReader reader( pBody, size );
+        while ( reader.getRemainingByteCount() > 0 && reader.hasOverflowed() == false )
         {
             HTTP2Setting setting;
-            setting._id    = static_cast<uint16>( ( static_cast<uint16>( pBody[offset] ) << 8 ) | pBody[offset + 1] );
-            setting._value = readUint32( pBody + offset + 2 );
+            setting._id    = reader.readUint16<ByteOrder::Big>();
+            setting._value = reader.readUint32<ByteOrder::Big>();
             outListSetting.push_back( setting );
         }
-        return true;
+        return reader.hasOverflowed() == false;
     }
 
     bool HTTP2FrameHeader::writeWindowUpdate( uint32 streamID, uint32 increment, SecretBuffer& outBytes )
@@ -131,8 +134,9 @@ namespace sw
     {
         if ( size < 8 )
             return false;
-        outGoAway._lastStreamID = readUint32( pBody ) & kMaxStreamID;
-        outGoAway._errorCode    = readUint32( pBody + 4 );
-        return true;
+        ByteReader reader( pBody, size );
+        outGoAway._lastStreamID = reader.readUint32<ByteOrder::Big>() & kMaxStreamID;
+        outGoAway._errorCode    = reader.readUint32<ByteOrder::Big>();
+        return reader.hasOverflowed() == false;
     }
 } // namespace sw

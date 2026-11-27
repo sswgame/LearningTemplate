@@ -4,7 +4,7 @@
  * @details 에셋 경로 상태(`AssetPaths` — 경로 표 · 검색 우선순위 · 붙인 디스크 도메인 · 해석 캐시)의 유일한 주인이다. 코어 범위가 이 객체 안의
  *          `AssetPaths` 를 그 타입으로 걸어(`Engine::initialize`) 엔진 코드는 `engine::getSubsystem<AssetPaths>()` 로 닿고, 서비스 표가 서기 전의 기동 코드는
  *          `getAssetPaths()` 의 참조를 받는다. 언리얼의 `UAssetManager` 검색 경로 · `IPlatformFile` 마운트가 객체 상태인 것과 같은 자리다.
- *          크래시 핸들러 뒤에 선다 — 루트를 찾지 못했을 때의 진단이 로거에 남고, 그 사이에 죽어도 콜 스택이 남는다. 게임 선택(Dev `-game=`)은 모듈 카탈로그 · 게임 프리셋을 읽기 전이어야 한다. 크래시 보고 프로세스는 콘텐츠 루트를
+ *          크래시 핸들러 뒤에 선다 — 루트를 찾지 못했을 때의 진단이 로거에 남고, 그 사이에 죽어도 콜 스택이 남는다. 게임 선택(`GameSelection`)은 모듈 카탈로그 · 게임 프리셋을 읽기 전이어야 한다. 크래시 보고 프로세스는 콘텐츠 루트를
  *          쓰지 않으므로 아무것도 하지 않는다(못 찾아도 서야 한다).
  *          에셋 조건 태그(`AssetTags`)와 합성 기록 · 덮어쓰기 층(`AssetComposition`)도 든다 — 에셋을 읽는 길의 상태라 경로와 같은 주인이고, 엔진 기동(`Engine::initialize`)이
  *          서비스 표가 서기 전에 쿠킹 축(`platform` · `target`)을 넣어야 해 코어 범위에 있다(언리얼 Device Profile 이 엔진 초기화 앞에 서는 것과 같은 자리).
@@ -19,7 +19,6 @@
 
 namespace sw
 {
-    class CommandLineSubsystem;
     class CrashHandlerSubsystem;
 
     /** @class ContentRootSubsystem @brief 콘텐츠 루트 · 게임 선택 서브시스템입니다. */
@@ -29,13 +28,13 @@ namespace sw
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "ContentRoot";
 
-        /** @brief 둘 다 같은 범위의 것이다(이것보다 먼저 서고 나중에 사라진다). */
-        ContentRootSubsystem( const CommandLineSubsystem& commandLine, CrashHandlerSubsystem& crashHandler );
+        /** @brief 크래시 서브시스템은 같은 범위의 것이다(이것보다 먼저 서고 나중에 사라진다). */
+        explicit ContentRootSubsystem( CrashHandlerSubsystem& crashHandler );
 
         ContentRootSubsystem( const ContentRootSubsystem& )            = delete;
         ContentRootSubsystem& operator=( const ContentRootSubsystem& ) = delete;
 
-        /** @brief 콘텐츠 루트를 못 찾거나 이 빌드에 없는 게임이면 `Failed` 입니다(진단은 로거에 남는다). */
+        /** @brief 콘텐츠 루트를 못 찾거나 빌드의 게임을 읽지 못하면 `Failed` 입니다(진단은 로거에 남는다). */
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override {}
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
@@ -50,10 +49,9 @@ namespace sw
         AssetComposition& getAssetComposition() { return _assetComposition; }
 
     private:
-        const CommandLineSubsystem& _commandLine;
-        CrashHandlerSubsystem&      _crashHandler;
-        AssetPaths                  _assetPaths;       ///< 경로 상태 전부 — 이 프로세스의 엔진에서 하나다
-        AssetComposition            _assetComposition; ///< 합성 기록 · 층 목록(`_assetTags` 가 바뀐 태그를 알린다 — 먼저 선다)
-        AssetTags                   _assetTags;        ///< 에셋 조건 태그
+        CrashHandlerSubsystem& _crashHandler;
+        AssetPaths             _assetPaths;       ///< 경로 상태 전부 — 이 프로세스의 엔진에서 하나다
+        AssetComposition       _assetComposition; ///< 합성 기록 · 층 목록(`_assetTags` 가 바뀐 태그를 알린다 — 먼저 선다)
+        AssetTags              _assetTags;        ///< 에셋 조건 태그
     };
 } // namespace sw

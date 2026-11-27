@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/EnumUtil.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
@@ -240,7 +241,7 @@ namespace sw
         /** @brief 스냅샷에 LOD 그룹이 하나라도 있으면 true 입니다. */
         bool hasLODGroups() const { return _snapshot.hasLODGroups(); }
         /** @brief 스냅샷에 강조 방식 @p style 의 인스턴스가 하나라도 있으면 true 입니다(`GPUSceneSnapshot::_highlightStyleMask`). */
-        bool hasHighlightStyle( InstanceHighlightStyle style ) const { return ( _snapshot._highlightStyleMask & ( 1u << static_cast<uint32>( style ) ) ) != 0u; }
+        bool hasHighlightStyle( InstanceHighlightStyle style ) const { return ( _snapshot._highlightStyleMask & EnumUtil::bit<uint32>( style ) ) != 0u; }
         /** @brief 가시 목록의 칸 수입니다(`GPUSceneSnapshot::getVisibleSlotCount`). */
         uint32 getVisibleSlotCount() const { return _snapshot.getVisibleSlotCount(); }
         /**
