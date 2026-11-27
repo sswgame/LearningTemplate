@@ -206,6 +206,8 @@ SW_TEST_CASE( FogTest, VolumeTemporalParamsFollowHistoryAndShadows )
     fog.applyFrameFog( true, settings );
     fog.prepareVolumetricFog( true, true, config );
     SW_EXPECT_NEAR( fog.makeTemporalParams( true )._y, 0.0f, 1e-6f );
+    // 파이프라인이 준비되지 않은 프레임은 오류를 한 번 남기고 평범한 안개로 그린다(이 케이스가 일부러 밟는 길이다).
+    SW_EXPECT_LOG( "FrameFog.VolumetricFogPass" );
     fog.prepareVolumetricFog( true, false, config );
     SW_EXPECT_TRUE( fog.getVolumeState() == FogVolumeState::MissingPipeline );
 }

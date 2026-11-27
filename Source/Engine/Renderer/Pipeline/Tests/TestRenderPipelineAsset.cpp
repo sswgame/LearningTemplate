@@ -537,8 +537,13 @@ SW_TEST_CASE( RenderPipelineAssetTest, FogVolumeOutputsMatchTheFroxelGrid )
     SW_EXPECT_LOG( "RenderPipelineAsset.PassFogVolumeExtent" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    // 크기만 틀린 froxel 패스다. 다른 칸은 엔진 파이프라인의 VolumetricFog 패스와 같게 둔다(풀스크린 상태, 기록 첨부). 다른 검증 오류가 섞이면 크기 검증을 빼도 로드가 진다.
+    const string_view   screenSizedXML = "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
+                                         "<RenderPassAttachment _name=\"Froxels\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"DontCare\" _bHistory=\"true\"/>"
+                                         "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"VolumetricFog\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\">"
+                                         "<_listInput/><_listOutput><item>Froxels</item></_listOutput><_listPermutation/></RenderGraphPassDesc></_listPass></RenderPipelineDesc>";
     RenderPipelineAsset screenSized;
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( screenSized, RenderPipelineTestUtil::makeXML( "_type=\"VolumetricFog\"" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( screenSized, string( screenSizedXML ) ) );
 }
 
 /**
