@@ -77,7 +77,7 @@ namespace sw
     enum class FileWriteResult : uint8
     {
         Written,       ///< 바꿔 끼웠다
-        Refused,       ///< 쓰기 게이트(`FileWritePolicy::isWriteAllowed` — 거절은 그쪽이 오류를 남긴다)나 읽기 전용 대상이 막았다
+        Refused,       ///< 쓰기 게이트(`FileWritePolicy::requireWriteAllowed` — 거절은 그쪽이 오류를 남긴다)나 읽기 전용 대상이 막았다
         WriteFailed,   ///< 임시 파일을 열거나 다 쓰지 못했다(디스크 가득 · 권한)
         ReplaceFailed, ///< 임시 파일은 썼는데 대상과 바꿔 끼우지 못했다(다른 프로세스 · 스레드가 쥐고 있거나 막 바꿨다)
     };
