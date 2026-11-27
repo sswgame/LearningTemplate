@@ -52,8 +52,11 @@ namespace sw
     /** @brief `StringUtil::split` 의 선택입니다. 기본은 아무것도 바꾸지 않는다(빈 토큰도 남는다 — `"a,,b"` → `a` · 빈 글 · `b`). */
     struct StringSplitOptions
     {
-        bool _bTrim{ false };      ///< 토큰마다 앞뒤 공백을 뗀다
-        bool _bDropEmpty{ false }; ///< (자른 뒤) 빈 토큰을 버린다
+        bool        _bTrim{ false };        ///< 토큰마다 앞뒤 공백을 뗀다
+        bool        _bDropEmpty{ false };   ///< (자른 뒤) 빈 토큰을 버린다
+        utf8        _quote{ '\0' };         ///< 이 글자 한 쌍 사이의 구분자에서는 가르지 않는다(따옴표는 토큰에 남는다). `'\0'` 이면 따옴표가 없다
+        bool        _bQuoteEscape{ false }; ///< 따옴표 안의 `\` 는 다음 글자를 그대로 둔다(`\"` 가 따옴표를 닫지 않는다)
+        string_view _bracketPairs{};        ///< 여는 · 닫는 글자를 쌍으로 이어 적은 글(`"<>()"`). 열린 괄호 안의 구분자에서는 가르지 않는다(종류를 가리지 않고 깊이 하나로 센다)
     };
 } // namespace sw
 
@@ -368,11 +371,13 @@ namespace sw
          * @brief @p separators 의 아무 글자에서 나눈 토큰 목록입니다(원본을 가리키는 뷰 — 원본이 살아 있는 동안만 쓴다).
          * @details 글을 나누는 정본입니다. 호출부에서 `find` · `substr` 루프를 다시 짜지 않습니다. 할당 없이 하나씩 보려면 `forEachToken`
          *          (빈 토큰을 늘 버린다), 줄은 `forEachLine` 입니다. 빈 글은 `_bDropEmpty` 가 아니면 빈 토큰 하나입니다(파이썬 `str.split( sep )` 과 같다).
+         *          따옴표(`_quote`) · 괄호(`_bracketPairs`) 안의 구분자는 가르지 않는다(어노테이션 인자 `a, "x, y"` · 형식 철자 `map<K, V>, f32(_x,_y)`).
          */
         [[nodiscard]] static vector<string_view> split( string_view text, string_view separators, StringSplitOptions options = {} );
         /**
          * @brief 사람이 적은 명령 · 인자 줄을 낱말로 나눕니다. 공백(스페이스 · 탭 · 줄바꿈)이 가르고, 큰따옴표 사이는 공백이 있어도 한 낱말이다(따옴표는 뺀다 — `-a="x y"` 는 `-a=x y`, `""` 는 빈 낱말 하나).
-         * @details 역슬래시 이스케이프는 없고 셸이 아니다(`$` `;` `&` 는 글자 그대로). 콘솔 · 시나리오 명령 줄과 프로세스 인자 줄이 함께 쓴다 — 예전에는 둘이 따로 들었다.
+         * @details 역슬래시 이스케이프는 없고 셸이 아니다(`$` `;` `&` 는 글자 그대로). 콘솔 · 시나리오 명령 줄과 프로세스 인자 줄이 함께 쓴다.
+         *          나누기는 `split`(따옴표 `"`, 빈 토큰 버림)이고 여기서는 따옴표 글자만 뺀다.
          */
         [[nodiscard]] static vector<string> splitQuotedTokens( string_view line );
 

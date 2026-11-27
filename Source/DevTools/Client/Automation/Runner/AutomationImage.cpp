@@ -7,7 +7,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/string_splitter.h"
 
 namespace sw
 {
@@ -97,13 +96,13 @@ namespace sw
 
     bool AutomationImage::tryParseRegion( string_view text, AutomationImageRegion& outRegion )
     {
-        const string_splitter parts( text, { "," } );
-        if ( parts.getSplitList().size() != 4 )
+        const vector<string_view> parts = StringUtil::split( text, ",", { ._bDropEmpty = true } );
+        if ( parts.size() != 4 )
             return false;
         float32 arrValue[4]{};
         for ( size_t index = 0; index < 4; ++index )
         {
-            const bool bInvalidRectComponent = StringUtil::parseFloat( StringUtil::trim( parts.getSplitList()[index] ), arrValue[index] ) == false || arrValue[index] < 0.0f || arrValue[index] > 1.0f;
+            const bool bInvalidRectComponent = StringUtil::parseFloat( StringUtil::trim( parts[index] ), arrValue[index] ) == false || arrValue[index] < 0.0f || arrValue[index] > 1.0f;
             if ( bInvalidRectComponent )
                 return false;
         }

@@ -1,6 +1,12 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "string_splitter": "StringUtil::split — 글을 나누는 길은 하나다(옛 splitter 는 빈 토큰을 버렸다 → `{ ._bDropEmpty = true }`, 할당 없이는 forEachToken)(2026-11-28)",
+    "wstring_splitter": "StringUtil::split — string_splitter 와 같다(2026-11-28)",
+    "basic_string_splitter": "StringUtil::split — string_splitter 와 같다(2026-11-28)",
+    "string_split_iterator": "StringUtil::forEachToken — 할당 없는 지연 나누기는 하나다(2026-11-28)",
+    "wstring_split_iterator": "StringUtil::forEachToken — string_split_iterator 와 같다(2026-11-28)",
+    "basic_string_split_iterator": "StringUtil::forEachToken — string_split_iterator 와 같다(2026-11-28)",
     "ASCIIUtil": "CharUtil — 글자 하나의 ASCII 대소문자 · 16진 글자를 한 형식에(언리얼 TChar · Godot char_utils.h)(2026-11-28)",
     "HexDigitUtil": "CharUtil — 16진 글자 함수는 writeHexDigits · tryParseHexDigit · tryParseHexFixed · tryParseHexBytes(2026-11-28)",
     "HexDigitUtilTest": "CharUtilTest — HexDigitUtil → CharUtil 을 따른다(2026-11-28)",

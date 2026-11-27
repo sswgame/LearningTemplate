@@ -1,5 +1,5 @@
 // 문자열 — StringUtil(대소문자 · 비교 · 분할 · 트림 · UTF-8 검증 · 변환 · CRC32 · 정수 · 실수 · 불리언 · 키=값 파서 · 줄과 열), hashed_string(FName 규칙 · intern 테이블),
-// string_splitter, fixed_string(잘림 · 글자 경계 · data() 쓰기 · 자기 참조 · try_assign · 잘림 경고 재진입), StringBuilder(성장 · 이동 · 자기 참조), formatstring(서식 · 자리표 · 큰 실수 · 용량 0).
+// fixed_string(잘림 · 글자 경계 · data() 쓰기 · 자기 참조 · try_assign · 잘림 경고 재진입), StringBuilder(성장 · 이동 · 자기 참조), formatstring(서식 · 자리표 · 큰 실수 · 용량 0).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -14,7 +14,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/String/string_splitter.h"
 #include "Core/TestFramework/ScopedAllocationCount.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -108,13 +107,13 @@ SW_TEST_CASE( StringTest, StringUtilBasic )
     SW_EXPECT_TRUE( sw::StringUtil::compare( "abc", "def" ) < 0 );
     SW_EXPECT_TRUE( sw::StringUtil::compare( "def", "abc" ) > 0 );
 
-    const sw::string_splitter parts{ "apple,banana,orange", { "," } };
-    SW_EXPECT_EQUAL( 3u, parts.getCount() );
-    if ( parts.getCount() == 3 )
+    const sw::vector<sw::string_view> parts = sw::StringUtil::split( "apple,banana,orange", "," );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), parts.size() );
+    if ( parts.size() == 3 )
     {
-        SW_EXPECT_EQUAL( sw::string( "apple" ), sw::string( parts.getSplitList()[0] ) );
-        SW_EXPECT_EQUAL( sw::string( "banana" ), sw::string( parts.getSplitList()[1] ) );
-        SW_EXPECT_EQUAL( sw::string( "orange" ), sw::string( parts.getSplitList()[2] ) );
+        SW_EXPECT_EQUAL( sw::string( "apple" ), sw::string( parts[0] ) );
+        SW_EXPECT_EQUAL( sw::string( "banana" ), sw::string( parts[1] ) );
+        SW_EXPECT_EQUAL( sw::string( "orange" ), sw::string( parts[2] ) );
     }
 }
 
@@ -203,113 +202,6 @@ SW_TEST_CASE( StringTest, HashedStringFollowsFNameRules )
     SW_EXPECT_FALSE( lower.lexicalLess( upper ) );
     SW_EXPECT_FALSE( upper.fastLess( lower ) );
     SW_EXPECT_FALSE( lower.fastLess( upper ) );
-}
-
-/**
- * @brief [StringTest] string_splitter
- */
-SW_TEST_CASE( StringTest, StringSplitter )
-{
-    // 1) 기존 initializer_list 호환성
-    {
-        sw::string_splitter                 splitter( "one|two|three", { "|" } );
-        const sw::vector<std::string_view>& tokens = splitter.getSplitList();
-
-        SW_EXPECT_EQUAL( 3u, splitter.getCount() );
-        SW_EXPECT_FALSE( splitter.empty() );
-        if ( tokens.size() == 3 )
-        {
-            SW_EXPECT_EQUAL( std::string_view( "one" ), tokens[0] );
-            SW_EXPECT_EQUAL( std::string_view( "two" ), tokens[1] );
-            SW_EXPECT_EQUAL( std::string_view( "three" ), tokens[2] );
-        }
-    }
-
-    // 2) 단일 문자(char) SIMD 패스트 패스 생성자 및 인덱싱
-    {
-        sw::string_splitter splitter( "apple/banana/cherry", '/' );
-        SW_EXPECT_EQUAL( 3u, splitter.getCount() );
-        SW_EXPECT_EQUAL( std::string_view( "apple" ), splitter[0] );
-        SW_EXPECT_EQUAL( std::string_view( "banana" ), splitter[1] );
-        SW_EXPECT_EQUAL( std::string_view( "cherry" ), splitter[2] );
-    }
-
-    // 3) 단일 문자열 뷰(string_view) 생성자
-    {
-        sw::string_splitter splitter( "root::sub::leaf", "::" );
-        SW_EXPECT_EQUAL( 3u, splitter.getCount() );
-        SW_EXPECT_EQUAL( std::string_view( "root" ), splitter[0] );
-        SW_EXPECT_EQUAL( std::string_view( "sub" ), splitter[1] );
-        SW_EXPECT_EQUAL( std::string_view( "leaf" ), splitter[2] );
-    }
-
-    // 4) 다중 단일 문자 구분자 find_first_of 패스트 패스
-    {
-        sw::string_splitter splitter( "folder/sub\\file.txt", { "/", "\\" } );
-        SW_EXPECT_EQUAL( 3u, splitter.getCount() );
-        SW_EXPECT_EQUAL( std::string_view( "folder" ), splitter[0] );
-        SW_EXPECT_EQUAL( std::string_view( "sub" ), splitter[1] );
-        SW_EXPECT_EQUAL( std::string_view( "file.txt" ), splitter[2] );
-    }
-
-    // 5) Range-based for 루프 순회 지원
-    {
-        sw::string_splitter          splitter( "x,y,z", ',' );
-        sw::vector<std::string_view> listResult;
-        for ( const std::string_view token : splitter )
-        {
-            listResult.push_back( token );
-        }
-
-        SW_EXPECT_EQUAL( 3u, static_cast<uint32>( listResult.size() ) );
-        if ( listResult.size() == 3 )
-        {
-            SW_EXPECT_EQUAL( std::string_view( "x" ), listResult[0] );
-            SW_EXPECT_EQUAL( std::string_view( "y" ), listResult[1] );
-            SW_EXPECT_EQUAL( std::string_view( "z" ), listResult[2] );
-        }
-    }
-
-    // 6) 이터레이터 자체의 인덱스(it.getIndex()) 및 오프셋(it.getOffset()) 제어
-    {
-        sw::string_splitter    splitter( "10;20;30", ';' );
-        size_t                 expectedIndex     = 0;
-        const std::string_view expectedTokens[]  = { "10", "20", "30" };
-        const size_t           expectedOffsets[] = { 0, 3, 6 };
-
-        for ( auto it = splitter.begin(); it != splitter.end(); ++it )
-        {
-            SW_EXPECT_EQUAL( expectedIndex, it.getIndex() );
-            SW_EXPECT_EQUAL( expectedOffsets[expectedIndex], it.getOffset() );
-            SW_EXPECT_EQUAL( expectedTokens[expectedIndex], *it );
-            ++expectedIndex;
-        }
-        SW_EXPECT_EQUAL( 3u, expectedIndex );
-    }
-
-    // 7) 독립 string_split_iterator 순회 (힙 할당 0회)
-    {
-        sw::string_split_iterator it( "red,green,blue", ',' );
-        sw::string_split_iterator itEnd;
-
-        SW_EXPECT_EQUAL( 0u, it.getIndex() );
-        SW_EXPECT_EQUAL( std::string_view( "red" ), *it );
-        ++it;
-        SW_EXPECT_EQUAL( 1u, it.getIndex() );
-        SW_EXPECT_EQUAL( std::string_view( "green" ), *it );
-        ++it;
-        SW_EXPECT_EQUAL( 2u, it.getIndex() );
-        SW_EXPECT_EQUAL( std::string_view( "blue" ), *it );
-        ++it;
-        SW_EXPECT_TRUE( it == itEnd );
-    }
-
-    // 8) 빈 문자열 처리
-    {
-        sw::string_splitter emptySplitter( "", '/' );
-        SW_EXPECT_EQUAL( 0u, emptySplitter.getCount() );
-        SW_EXPECT_TRUE( emptySplitter.empty() );
-    }
 }
 
 /**
