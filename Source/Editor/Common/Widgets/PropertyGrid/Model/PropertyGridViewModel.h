@@ -232,7 +232,7 @@ namespace sw::editor
         void setPropertyText( uint32 rowID, string_view text, const utf8* pUndoLabel );
         /** @brief 에셋 경로 행 @p rowID 에 끌어 놓거나 고른 경로 @p path 를 씁니다. 그 칸이 받는 종류(`FileFilter` · `AssetRef<T>` 의 대상 종류)가 아니면 쓰지 않고 false 입니다. */
         bool setAssetPath( uint32 rowID, string_view path );
-        /** @brief 행 @p rowID 를 기본값으로 되돌립니다. 기본값은 대상 컴포넌트의 기본 인스턴스(CDO)이고, 없으면 메타 텍스트입니다. */
+        /** @brief 행 @p rowID 를 기본값(`findDefaultInstance` — 프리팹 원형, 없으면 CDO, 그것도 없으면 메타 텍스트)으로 되돌립니다. 되돌리기는 한 단계입니다. */
         void resetToDefault( uint32 rowID );
         /** @brief 행 @p rowID 의 값 글(`PropertySerializer::formatPropertyText`)입니다 — Copy Value 가 부른다. 없는 행은 빈 글입니다. */
         string formatPropertyText( uint32 rowID ) const;
@@ -367,7 +367,11 @@ namespace sw::editor
         void fillBuiltinRow( PropertyValueRow& row, MutableObjectAddress instance, const PropertyInfo& prop, const PropertyGridBuiltinValue& builtin, const PropertyGridDisplay* pDisplay );
         /** @brief 묶음 밖 임시 프로퍼티(컨테이너 원소 · 맵 값)를 하나 더해 @p containerProp 의 원소 프로퍼티로 채웁니다. 다음 `gather` 까지 주소가 그대로다. */
         const PropertyInfo& appendElementProperty( const PropertyInfo& containerProp );
-        /** @brief @p pInstance 의 기본값 비교 대상입니다. 묶은 컴포넌트 자신이면 그 타입의 기본 인스턴스(CDO), 그 밖(중첩 구조체 · 씬 밖 객체)은 비어 있습니다(메타 기본값 텍스트를 쓴다). */
+        /**
+         * @brief @p pInstance 의 기본값 비교 대상입니다. 기본값을 고르는 한 함수입니다(표시 · 바뀐 것만 보기 · 되돌리기).
+         * @details 묶은 컴포넌트 자신이면 그 오브젝트가 프리팹 인스턴스일 때 프리팹 원형의 같은 컴포넌트, 아니면 그 타입의 기본 인스턴스(CDO)입니다.
+         *          그 밖(중첩 구조체 · 씬 밖 객체)은 비어 있습니다(메타 기본값 텍스트를 쓴다).
+         */
         ObjectAddress findDefaultInstance( const void* pInstance, const TypeInfo& type ) const;
         /** @brief 즐겨찾기한 프로퍼티만 타입 표시 이름 머리 하나로 모아 @p inoutListGroup 을 바꿉니다. 하나도 없으면 비웁니다. */
         void keepFavoriteProperties( const TypeInfo& type, vector<PropertyGridGroup>& inoutListGroup ) const;

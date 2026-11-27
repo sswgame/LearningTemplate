@@ -26,6 +26,7 @@
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
@@ -403,11 +404,16 @@ namespace sw::editor
 
     ObjectAddress PropertyGridViewModel::findDefaultInstance( const void* pInstance, const TypeInfo& type ) const
     {
-        // 컴포넌트이면 그 타입의 기본 인스턴스(CDO)와 비교한다. 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
+        // 기본값을 고르는 한 곳이다(표시 · 바뀐 것만 보기 · 되돌리기가 함께 쓴다). 프리팹 인스턴스의 컴포넌트는 프리팹 원형의 값, 아니면 타입의 기본 인스턴스(CDO)다.
+        // 언리얼 Details 의 Reset to Default 도 아키타입(프리팹이면 그 템플릿)을 먼저 본다. 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
         const bool bIsEditedComponent = _pComponent != nullptr && pInstance == static_cast<const void*>( _pComponent );
         if ( bIsEditedComponent == false )
             return ObjectAddress{ nullptr };
-        return ObjectAddress{ editor::getSubsystem<EditorContext>().getSubsystem<EditorDefaultObjectSubsystem>().findDefault( type ) };
+        EditorContext&                context        = editor::getSubsystem<EditorContext>();
+        EditorDefaultObjectSubsystem& defaultObjects = context.getSubsystem<EditorDefaultObjectSubsystem>();
+        const string_view             prefabPath     = context.getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( _pComponent->getOwner() );
+        const Component*              pPrefabDefault = defaultObjects.findPrefabDefault( *_pComponent, prefabPath );
+        return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.findDefault( type ) };
     }
 
     // ------------------------------------------------------------------------------
@@ -447,7 +453,7 @@ namespace sw::editor
             outState._bNoMatch = filter.isActive() ? SW_TRUE : SW_FALSE;
             return;
         }
-        // 컴포넌트이면 그 타입의 기본 인스턴스(CDO)와 비교한다. 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
+        // 컴포넌트이면 프리팹 원형이나 그 타입의 기본 인스턴스(CDO)와 비교한다(`findDefaultInstance`). 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
         const MutableObjectAddress instance{ _pInstance };
         const ObjectAddress        defaultInstance = findDefaultInstance( _pInstance, type );
         if ( params._bModifiedOnly )

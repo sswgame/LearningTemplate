@@ -134,9 +134,10 @@ namespace sw::editor
         static string resolveTextureAsset( string_view path );
 
         /**
-         * @brief 원본 바이트, 규칙(해석한 DXGI 포맷, 스위즐, 밉, sRGB, 그린 반전), 임포터 버전을 섞어 FNV-1a 64 해시를 계산합니다. 읽지 못하면 0 입니다.
+         * @brief 원본 바이트, 규칙(해석한 DXGI 포맷, 스위즐, 밉, sRGB, 그린 반전, 켠 후처리), 채널 팩 입력의 바이트, 임포터 버전을 섞어 FNV-1a 64 해시를 계산합니다. 원본이나 팩 입력을 읽지 못하면 0 입니다.
+         * @param outListInput 채널 팩 입력 파일의 자리를 더합니다(`IRawAssetImporter::computeSourceHash` 의 입력 기록).
          */
-        static uint64 computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule );
+        static uint64 computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput );
 
         /**
          * @brief 에디터 설정을 거치지 않은 기본 임포트 설정 경로(`<프로젝트>/Config/Editor/TextureImportConfig.json`)를 반환합니다.

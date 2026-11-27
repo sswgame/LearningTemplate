@@ -52,37 +52,6 @@ namespace sw::editor
                 return sourcePath.removeExtension().appendSuffix( "1.png" );
             }
 
-            /**
-             * @brief 바뀐 파일(콘텐츠 루트 기준)이 영향을 주는 원본의 경로 후보를 반환합니다. 곁 파일은 그것을 쓰는 원본으로 옮기고(원본 해시에 들어간다), 그 밖에는 그 파일 자신입니다.
-             * @details 후보 중 폴더에 없는 것은 일괄 임포트의 범위가 무시한다. 구멍 마스크의 원본은 `.png` 일 수도 `.r16` 일 수도 있어 둘 다 담는다.
-             */
-            static vector<string> findAffectedSources( string_view relativePath )
-            {
-                const string   stem = PathText::removeExtension( relativePath );
-                vector<string> listSource;
-                if ( StringUtil::endsWith( stem, kHoleSuffix, true ) )
-                {
-                    const string_view                        base = string_view( stem ).substr( 0, stem.size() - kHoleSuffix.size() );
-                    StringBuilder<constant::buffer::kMax256> pathBuilder;
-                    pathBuilder.appendFormat( "%#.png", base );
-                    listSource.push_back( string( pathBuilder.view() ) );
-                    pathBuilder.clear();
-                    pathBuilder.appendFormat( "%#.r16", base );
-                    listSource.push_back( string( pathBuilder.view() ) );
-                }
-                else if ( StringUtil::endsWith( stem, kSplatHighSuffix, true ) )
-                {
-                    StringBuilder<constant::buffer::kMax256> pathBuilder;
-                    pathBuilder.appendFormat( "%#.png", string_view( stem ).substr( 0, stem.size() - 1 ) ); // `x_splat1` → `x_splat`
-                    listSource.push_back( string( pathBuilder.view() ) );
-                }
-                else
-                {
-                    listSource.push_back( string( relativePath ) );
-                }
-                return listSource;
-            }
-
             [[nodiscard]] static bool readRaw16( const vector<uint8>& bytes, string_view sourcePath, HeightfieldAsset& outData )
             {
                 const size_t sampleCount          = bytes.size() / 2;
@@ -190,10 +159,10 @@ namespace sw::editor
                     return HeightfieldImporter::makeImportedLayerWeightsPath( sourcePath );
                 return HeightfieldImporter::makeImportedHeightfieldPath( sourcePath );
             }
-            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const override
+            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 (void)assetPath;
-                return HeightfieldImporter::computeSourceHash( sourcePath );
+                return HeightfieldImporter::computeSourceHash( sourcePath, outInput._listFile );
             }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
             {
@@ -300,7 +269,8 @@ namespace sw::editor
 
     void HeightfieldImporter::importChangedSources( AssetSourceBatch& batch )
     {
-        // 바뀐 파일이 영향을 주는 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 적는 길은 명령줄 임포트와 같은 한 곳이다. 구멍 마스크 · 곁 스플랫도 원본 해시에 들어간다.
+        // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 적는 길은 명령줄 임포트와 같은 한 곳이다. 구멍 마스크 · 곁 스플랫은 원본의 입력 기록이라
+        // 그것만 바뀌면 임포트 잡이 입력 역참조(`AssetImportInputIndex`)로 그 원본을 올린다.
         vector<AssetSourceBatchEntry> listEntry;
         for ( size_t itemIndex = 0; itemIndex < batch._listItem.size(); ++itemIndex )
         {
@@ -308,7 +278,7 @@ namespace sw::editor
             item._bRan                 = true;
             item._bHandled             = isRawHeightfieldPath( item._relativePath );
             if ( item._bHandled )
-                listEntry.push_back( AssetSourceBatchEntry{ itemIndex, HeightfieldImporterInternal::findAffectedSources( item._relativePath ) } );
+                listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
         }
         const HeightfieldRawImporter importer;
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
@@ -320,7 +290,7 @@ namespace sw::editor
         return AssetImportDigestUtil::makeImportedPath( rawPath, kRawFolder, Internal::kImportedFolder, HeightfieldAsset::kExtension );
     }
 
-    uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath )
+    uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outListInput )
     {
         using Internal = HeightfieldImporterInternal;
         uint64 hash    = AssetSourceLocator::computeHash( sourcePath );
@@ -333,8 +303,9 @@ namespace sw::editor
             hash = HashUtil::computeStringHash64( versionText.c_str(), versionText.size(), false, hash );
             // 옆에 둔 레이어 4..7 파일(`x_splat1.png`)도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
             vector<uint8>      highBytes;
-            const AbsolutePath highPath  = Internal::makeHighSplatPath( sourcePath );
-            const bool         bHighRead = FileUtil::exists( highPath ) && FileUtil::readFile( highPath, highBytes ).has_value(); // 곁 파일은 선택이라 없는 것이 정상이다 - 읽기 오류로 알리지 않는다
+            const AbsolutePath highPath = Internal::makeHighSplatPath( sourcePath );
+            outListInput.push_back( highPath );                                                                           // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
+            const bool bHighRead = FileUtil::exists( highPath ) && FileUtil::readFile( highPath, highBytes ).has_value(); // 곁 파일은 선택이라 없는 것이 정상이다 - 읽기 오류로 알리지 않는다
             if ( bHighRead && highBytes.empty() == false )
                 hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( highBytes.data() ), highBytes.size(), false, hash );
             return hash;
@@ -343,8 +314,9 @@ namespace sw::editor
         hash = HashUtil::computeStringHash64( versionText.c_str(), versionText.size(), false, hash );
         // 옆에 둔 구멍 마스크도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
         vector<uint8>      holeBytes;
-        const AbsolutePath holePath  = Internal::makeHolePath( sourcePath );
-        const bool         bHoleRead = FileUtil::exists( holePath ) && FileUtil::readFile( holePath, holeBytes ).has_value(); // 구멍 마스크도 선택이라 없는 것이 정상이다
+        const AbsolutePath holePath = Internal::makeHolePath( sourcePath );
+        outListInput.push_back( holePath );                                                                           // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
+        const bool bHoleRead = FileUtil::exists( holePath ) && FileUtil::readFile( holePath, holeBytes ).has_value(); // 구멍 마스크도 선택이라 없는 것이 정상이다
         if ( bHoleRead && holeBytes.empty() == false )
             hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( holeBytes.data() ), holeBytes.size(), false, hash );
         return hash;

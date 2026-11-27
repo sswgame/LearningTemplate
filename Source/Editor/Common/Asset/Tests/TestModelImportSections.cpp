@@ -6,11 +6,14 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Tests/EditorScratchDomain.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
+
+#include "Engine/Content/AssetPaths.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -130,13 +133,17 @@ SW_TEST_CASE( ModelImportSectionsTest, SourceHashFollowsTheBodyMesh )
     ModelImportRule rule{};
     rule._bodySurface = test::EditorScratchDomain::makeID( "body.mesh" );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "body.mesh" ), "body one" ).has_value() );
-    const ModelImportHashInput input  = ModelImportHashInput::collect( TextureImportConfig{} );
-    const uint64               before = ModelImporter::computeSourceHash( sourcePath, rule, input );
+    const ModelImportHashInput input = ModelImportHashInput::collect( TextureImportConfig{} );
+    AssetImportInputList       recorded;
+    const uint64               before = ModelImporter::computeSourceHash( sourcePath, rule, input, recorded );
     SW_EXPECT_TRUE( before != 0 );
-    SW_EXPECT_EQUAL( before, ModelImporter::computeSourceHash( sourcePath, rule, input ) );
+    // 몸 메시는 에셋 입력으로 기록된다(정체성이 없는 임시 에셋이라 경로 id — 정체성이 있으면 GUID 참조다)
+    SW_EXPECT_TRUE( ( recorded._listAssetID == vector<string>{ AssetPaths::normalizeAssetID( rule._bodySurface ) } ) );
+    AssetImportInputList again;
+    SW_EXPECT_EQUAL( before, ModelImporter::computeSourceHash( sourcePath, rule, input, again ) );
 
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "body.mesh" ), "body two" ).has_value() );
-    SW_EXPECT_TRUE( before != ModelImporter::computeSourceHash( sourcePath, rule, input ) );
+    SW_EXPECT_TRUE( before != ModelImporter::computeSourceHash( sourcePath, rule, input, again ) );
 }
 
 /**

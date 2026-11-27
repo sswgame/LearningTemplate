@@ -34,6 +34,18 @@ namespace sw::editor
             }
 
             static void free( void* pAddress ) { Memory::free( pAddress ); }
+
+            /** @brief 색 팽창이 보는 8 이웃의 (x, y) 차이입니다. */
+            static constexpr int32 kArrNeighborOffset[8][2] = {
+                {-1, -1},
+                { 0, -1},
+                { 1, -1},
+                {-1,  0},
+                { 1,  0},
+                {-1,  1},
+                { 0,  1},
+                { 1,  1},
+            };
         };
     } // namespace
 } // namespace sw::editor
@@ -194,6 +206,101 @@ namespace sw::editor
         }
         outWidth  = width;
         outHeight = height;
+        return true;
+    }
+
+    void RawImageData::dilateTransparentColor()
+    {
+        const int32  width      = _width;
+        const int32  height     = _height;
+        const size_t pixelCount = static_cast<size_t>( width ) * static_cast<size_t>( height );
+        if ( _bytes.size() < pixelCount * kChannelCount )
+            return;
+        enum : uint8
+        {
+            kEmpty = 0,
+            kFilled,
+            kQueued,
+        };
+        vector<uint8>  listState( pixelCount, kEmpty );
+        vector<uint32> listRing;
+        vector<uint32> listNextRing;
+        for ( size_t index = 0; index < pixelCount; ++index )
+        {
+            if ( _bytes[index * kChannelCount + 3] != 0 )
+                listState[index] = kFilled;
+        }
+        const auto forEachNeighbor = [width, height]( uint32 index, auto&& function )
+        {
+            const int32 x = static_cast<int32>( index ) % width;
+            const int32 y = static_cast<int32>( index ) / width;
+            for ( const auto& offset : RawImageDataInternal::kArrNeighborOffset )
+            {
+                const int32 nx = x + offset[0];
+                const int32 ny = y + offset[1];
+                if ( nx < 0 || ny < 0 || nx >= width || ny >= height )
+                    continue;
+                function( static_cast<uint32>( ny * width + nx ) );
+            }
+        };
+        const auto queueEmptyNeighbors = [&]( uint32 index )
+        {
+            forEachNeighbor( index, [&]( uint32 neighbor )
+            {
+                if ( listState[neighbor] != kEmpty )
+                    return;
+                listState[neighbor] = kQueued;
+                listNextRing.push_back( neighbor );
+            } );
+        };
+        for ( uint32 index = 0; index < static_cast<uint32>( pixelCount ); ++index )
+        {
+            if ( listState[index] == kFilled )
+                queueEmptyNeighbors( index );
+        }
+        while ( listNextRing.empty() == false )
+        {
+            listRing.swap( listNextRing );
+            listNextRing.clear();
+            for ( const uint32 index : listRing )
+            {
+                uint32 arrSum[3] = { 0, 0, 0 };
+                uint32 count     = 0;
+                forEachNeighbor( index, [&]( uint32 neighbor )
+                {
+                    if ( listState[neighbor] != kFilled )
+                        return;
+                    for ( size_t channel = 0; channel < 3; ++channel )
+                    {
+                        arrSum[channel] += _bytes[neighbor * kChannelCount + channel];
+                    }
+                    ++count;
+                } );
+                for ( size_t channel = 0; channel < 3; ++channel )
+                {
+                    _bytes[index * kChannelCount + channel] = static_cast<uint8>( ( arrSum[channel] + count / 2 ) / count ); // 겹의 칸은 앞 겹 이웃이 늘 하나 이상이다
+                }
+            }
+            for ( const uint32 index : listRing )
+            {
+                listState[index] = kFilled;
+            }
+            for ( const uint32 index : listRing )
+            {
+                queueEmptyNeighbors( index );
+            }
+        }
+    }
+
+    bool RawImageData::copyChannelFrom( const RawImageData& source, uint32 targetChannel )
+    {
+        const size_t pixelCount = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
+        if ( targetChannel >= static_cast<uint32>( kChannelCount ) || source._width != _width || source._height != _height || source._bytes.size() < pixelCount * kChannelCount || _bytes.size() < pixelCount * kChannelCount )
+            return false;
+        for ( size_t index = 0; index < pixelCount; ++index )
+        {
+            _bytes[index * kChannelCount + targetChannel] = source._bytes[index * kChannelCount];
+        }
         return true;
     }
 } // namespace sw::editor

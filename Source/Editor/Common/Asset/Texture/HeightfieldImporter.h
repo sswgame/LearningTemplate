@@ -50,8 +50,8 @@ namespace sw::editor
         [[nodiscard]] static AssetImportSummary importAllHeightfields( const AbsolutePath& contentRoot, AssetImportMode mode );
         /** @brief 원본 경로의 결과 경로입니다(`…/heightfields_raw/x.png` → `…/heightfields/x.heightfield`). */
         static AbsolutePath makeImportedHeightfieldPath( const AbsolutePath& rawPath );
-        /** @brief 원본 바이트 + 곁 구멍 마스크 + 임포터 버전의 해시입니다. */
-        static uint64 computeSourceHash( const AbsolutePath& sourcePath );
+        /** @brief 원본 바이트 + 곁 파일(구멍 마스크 · 레이어 4..7 스플랫) + 임포터 버전의 해시입니다. 곁 파일의 자리는 없어도 @p outListInput 에 더한다(입력 기록). */
+        static uint64 computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outListInput );
         /** @brief 원본 파일이면 true 입니다(곁 파일 `_holes` 와 스플랫 원본 `_splat` 은 아닙니다). */
         static bool isSourceHeightfield( string_view path );
         /** @brief 스플랫 원본(`<이름>_splat.png`)이면 true 입니다. */

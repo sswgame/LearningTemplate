@@ -231,20 +231,45 @@ namespace sw::editor
         }
 
         /**
-         * @brief 원본 한 장에서 밉 체인을 만들고(`bGenerateMips` 가 아니면 한 장 그대로) @p targetFormat 으로 압축하거나 변환해 @p outFinalImage 에 담습니다.
+         * @brief 원본 한 장에서 밉 체인을 만들고(규칙의 밉이 꺼져 있으면 한 장 그대로) @p targetFormat 으로 압축하거나 변환해 @p outFinalImage 에 담습니다.
          * @details 8비트 경로와 HDR 경로가 함께 씁니다. WIC 필터는 Windows 에만 있고 결과가 OS 구현에 따라 달라집니다. 임포트된 DDS 를 커밋하고 그 해시를
          *          스탬프에 기록하므로, 어디서 임포트하든 같은 바이트가 나오는 DirectXTex 자체 필터만 씁니다. 실패하면 단계와 HRESULT 를 남기고 false 입니다.
          */
-        [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, bool bGenerateMips, DXGI_FORMAT targetFormat, DirectX::TEX_COMPRESS_FLAGS compressFlags,
-                                                      string_view sourcePath, TaskSubsystem* pTaskManager, DirectX::ScratchImage& outFinalImage );
+        [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, DXGI_FORMAT targetFormat, string_view sourcePath, TaskSubsystem* pTaskManager,
+                                                      DirectX::ScratchImage& outFinalImage );
 
         /** @brief 임포트 · 쿠킹의 필터입니다 — WIC 를 쓰지 않아 어디서나 같은 바이트입니다(`encodeTextureMipsInternal`). */
         constexpr DirectX::TEX_FILTER_FLAGS kMipFilterFlags = DirectX::TEX_FILTER_DEFAULT | DirectX::TEX_FILTER_FORCE_NON_WIC;
 
-        /** @brief 원본 한 장의 밉 체인(중간본)을 만듭니다. @p bBlockCompressed 면 맨 위 크기를 4 의 배수로 다시 표본합니다. BC 임포트와 쿠킹 변형이 함께 씁니다. 실패하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool buildMipChainInternal( const DirectX::Image& baseImage, bool bGenerateMips, bool bBlockCompressed, string_view sourcePath, DirectX::ScratchImage& outMipChain )
+        /**
+         * @brief 밉마다 알파가 문턱 이상인 칸의 비율을 맨 위 밉과 같게 알파를 키웁니다(Castaño, "Computing Alpha Mipmaps"). 맨 위 밉은 그대로입니다.
+         * @details DirectXTex 의 `ScaleMipMapsAlphaForCoverage` 가 그 기법이다. 결과 체인의 맨 위 밉은 채우지 않으므로 texconv 처럼 먼저 복사한다.
+         */
+        [[nodiscard]] bool preserveMipCoverageInternal( float32 alphaRef, string_view sourcePath, DirectX::ScratchImage& inoutMipChain )
         {
-            constexpr DirectX::TEX_FILTER_FLAGS kFilterFlags = kMipFilterFlags;
+            const DirectX::TexMetadata& metadata = inoutMipChain.GetMetadata();
+            DirectX::ScratchImage       scaled;
+            HRESULT                     hr = scaled.Initialize( metadata );
+            if ( SUCCEEDED( hr ) )
+            {
+                const DirectX::Image& top = *inoutMipChain.GetImage( 0, 0, 0 );
+                std::memcpy( scaled.GetImage( 0, 0, 0 )->pixels, top.pixels, top.slicePitch );
+                hr = DirectX::ScaleMipMapsAlphaForCoverage( inoutMipChain.GetImages(), inoutMipChain.GetImageCount(), metadata, 0, alphaRef, scaled );
+            }
+            if ( FAILED( hr ) )
+            {
+                SW_LOG_ERROR_ID( "TextureImporter.MipCoverageFailed", "DirectX::ScaleMipMapsAlphaForCoverage failed (hr=0x%#) for %#", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath );
+                return false;
+            }
+            inoutMipChain = std::move( scaled );
+            return true;
+        }
+
+        /** @brief 원본 한 장의 밉 체인(중간본)을 만듭니다. @p bBlockCompressed 면 맨 위 크기를 4 의 배수로 다시 표본합니다. BC 임포트와 쿠킹 변형이 함께 씁니다. 실패하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool buildMipChainInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, bool bBlockCompressed, string_view sourcePath, DirectX::ScratchImage& outMipChain )
+        {
+            constexpr DirectX::TEX_FILTER_FLAGS kFilterFlags  = kMipFilterFlags;
+            const bool                          bGenerateMips = rule._bGenerateMips == SW_TRUE;
 
             // BC 압축은 맨 위 크기가 4 의 배수여야 한다 — D3D11 은 아니면 텍스처를 만들지 못한다(1008x981 의 꽃 아틀라스가 DX11 에서만 체크무늬였다. D3D12 · Vulkan · GL 은 받아 준다).
             // 덧대면 UV 가 어긋나므로 4 의 배수로 다시 표본한다(언리얼도 BC 원본은 4 배수를 요구한다). 밉은 그 크기에서 만든다.
@@ -273,15 +298,18 @@ namespace sw::editor
                                  Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath );
                 return false;
             }
+            if ( bGenerateMips && rule._bPreserveMipCoverage == SW_TRUE )
+                return preserveMipCoverageInternal( rule._mipCoverageAlphaRef, sourcePath, outMipChain );
             return true;
         }
 
-        [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, bool bGenerateMips, DXGI_FORMAT targetFormat, DirectX::TEX_COMPRESS_FLAGS compressFlags,
-                                                      string_view sourcePath, TaskSubsystem* pTaskManager, DirectX::ScratchImage& outFinalImage )
+        [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, DXGI_FORMAT targetFormat, string_view sourcePath, TaskSubsystem* pTaskManager,
+                                                      DirectX::ScratchImage& outFinalImage )
         {
-            constexpr DirectX::TEX_FILTER_FLAGS kFilterFlags = kMipFilterFlags;
+            constexpr DirectX::TEX_FILTER_FLAGS kFilterFlags  = kMipFilterFlags;
+            const DirectX::TEX_COMPRESS_FLAGS   compressFlags = compressFlagsInternal( rule );
             DirectX::ScratchImage               mipChain;
-            if ( buildMipChainInternal( baseImage, bGenerateMips, DirectX::IsCompressed( targetFormat ), sourcePath, mipChain ) == false )
+            if ( buildMipChainInternal( baseImage, rule, DirectX::IsCompressed( targetFormat ), sourcePath, mipChain ) == false )
                 return false;
 
             HRESULT hr = S_OK;
@@ -343,7 +371,7 @@ namespace sw::editor
                 return false;
             }
             DirectX::ScratchImage finalImage;
-            if ( encodeTextureMipsInternal( *sourceImage.GetImage( 0, 0, 0 ), rule._bGenerateMips == SW_TRUE, targetFormat, compressFlagsInternal( rule ), sourcePath.str(), pTaskManager, finalImage ) == false )
+            if ( encodeTextureMipsInternal( *sourceImage.GetImage( 0, 0, 0 ), rule, targetFormat, sourcePath.str(), pTaskManager, finalImage ) == false )
                 return false;
             // Radiance RGBE 는 알파 없는 RGB 세 채널이다.
             constexpr uint32 kHDRSourceChannelCount = 3;
@@ -436,12 +464,12 @@ namespace sw::editor
             uint64       findCodeDigest() const override { return CookCodeDigest::find( "TextureImport" ); }
             bool         isSourceFile( string_view path ) const override { return TextureImporterInternal::isSourceImage( path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return TextureImporter::makeImportedTexturePath( sourcePath ); }
-            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const override
+            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 TextureImportRule rule;
                 if ( findRule( sourcePath, assetPath, rule ) == false )
-                    return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 어긋남으로 잡히고 임포트도 같은 오류로 멈춘다
-                return TextureImporter::computeSourceHash( sourcePath, rule );
+                    return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
+                return TextureImporter::computeSourceHash( sourcePath, rule, outInput._listFile );
             }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
             {
@@ -506,9 +534,9 @@ namespace sw::editor
             string_view  getDigestFileName() const override { return _digestFileName; }
             string_view  getImportedLabel() const override { return "variant DDS"; }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporter::makeImportedTexturePath( sourcePath ).str(), _family._suffix ) ); }
-            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const override
+            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
-                const uint64 sourceHash = TextureRawImporter::computeSourceHash( sourcePath, assetPath );
+                const uint64 sourceHash = TextureRawImporter::computeSourceHash( sourcePath, assetPath, outInput );
                 if ( sourceHash == 0 )
                     return 0;
                 // 인코더 판과 그 묶음의 형식이 결과를 정한다 — 표를 고치거나 인코더를 바꾸면 다시 굽는다.
@@ -535,6 +563,56 @@ namespace sw::editor
             const string               _digestFileName;
         };
 
+        /** @brief 변형 DDS 머리에 적을 형식 번호입니다(`DDSFormat`). 인코더가 만드는 형식만 받습니다. */
+        [[nodiscard]] uint32 variantDXGIFormatInternal( RHIFormat format )
+        {
+            if ( format == RHIFormat::ASTC_4x4_UNORM )
+                return DDSFormat::kDXGIASTC4x4Unorm;
+            if ( format == RHIFormat::ETC2_RGBA8_UNORM )
+                return DDSFormat::kEngineDXGIETC2RGBA8;
+            return format == RHIFormat::EAC_R11_UNORM ? DDSFormat::kEngineDXGIEACR11 : DDSFormat::kEngineDXGIEACRG11;
+        }
+
+        /** @brief 채널 팩 입력 @p name 의 경로입니다(원본과 같은 폴더). 폴더를 건너는 이름(구분자 · `..`)이면 빈 경로이고 부른 쪽이 오류로 멈춘다. */
+        [[nodiscard]] AbsolutePath channelSourcePathInternal( const AbsolutePath& sourcePath, string_view name )
+        {
+            const bool bLeavesFolder = name.find( '/' ) != string_view::npos || name.find( '\\' ) != string_view::npos || name == ".." || name == ".";
+            return bLeavesFolder ? AbsolutePath{} : sourcePath.getParent().join( name );
+        }
+
+        /**
+         * @brief 원본을 RGBA 로 읽고 규칙의 채널 팩과 색 팽창을 적용합니다. 스위즐 · G 반전은 부른 쪽이 그 뒤에 한다(`applyChannelManipulations`).
+         * @details 팩이 먼저다. 팩이 알파를 채우면 팽창은 그 알파를 본다. 실패하면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool loadSourceImageInternal( const AbsolutePath& sourcePath, const TextureImportRule& rule, RawImageData& outImage )
+        {
+            if ( RawImageData::loadImage( sourcePath, outImage ) == false || outImage.isValid() == false )
+            {
+                SW_LOG_ERROR_ID( "TextureImporter.FailedDecodeSourceImage", "Failed to decode source image: %#", sourcePath.str() );
+                return false;
+            }
+            if ( rule._listChannelSource.size() > static_cast<size_t>( RawImageData::kChannelCount ) )
+            {
+                SW_LOG_ERROR_ID( "TextureImporter.ChannelSourcesTooMany", "channelSources has %# entries (at most 4: R, G, B, A): %#", rule._listChannelSource.size(), sourcePath.str() );
+                return false;
+            }
+            for ( uint32 channel = 0; channel < static_cast<uint32>( rule._listChannelSource.size() ); ++channel )
+            {
+                const string& name = rule._listChannelSource[channel];
+                if ( name.empty() )
+                    continue;
+                const AbsolutePath channelPath = channelSourcePathInternal( sourcePath, name );
+                RawImageData       channelImage;
+                if ( channelPath.empty() || RawImageData::loadImage( channelPath, channelImage ) == false || outImage.copyChannelFrom( channelImage, channel ) == false )
+                {
+                    SW_LOG_ERROR_ID( "TextureImporter.ChannelSourceUnusable", "channelSources[%#] '%#' is not a readable image of the same size next to %#", channel, name, sourcePath.str() );
+                    return false;
+                }
+            }
+            if ( rule._bDilateColor == SW_TRUE )
+                outImage.dilateTransparentColor();
+            return true;
+        }
     } // namespace
 
     bool TextureImporter::cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskSubsystem* pTaskManager )
@@ -561,11 +639,8 @@ namespace sw::editor
         }
 
         RawImageData rawImage;
-        if ( RawImageData::loadImage( sourcePath, rawImage ) == false || rawImage.isValid() == false )
-        {
-            SW_LOG_ERROR_ID( "TextureImporter.VariantDecodeFailed", "Failed to decode source image: %#", sourcePath.str() );
+        if ( loadSourceImageInternal( sourcePath, rule, rawImage ) == false )
             return false;
-        }
         // 인코더는 RGBA 순서를 읽는다 — 규칙의 BGRA 는 BC 파일의 바이트 배치라 여기서는 뜻이 없다.
         TextureImportRule variantRule = rule;
         if ( variantRule._swizzle == TextureSwizzle::BGRA || variantRule._swizzle == TextureSwizzle::ARGB )
@@ -580,7 +655,7 @@ namespace sw::editor
         baseImage.slicePitch = baseImage.rowPitch * static_cast<size_t>( rawImage._height );
         baseImage.pixels     = rawImage._bytes.data();
         DirectX::ScratchImage mipChain;
-        if ( buildMipChainInternal( baseImage, rule._bGenerateMips == SW_TRUE, true, sourcePath.str(), mipChain ) == false )
+        if ( buildMipChainInternal( baseImage, rule, true, sourcePath.str(), mipChain ) == false )
             return false;
 
         const DirectX::TexMetadata& metadata = mipChain.GetMetadata();
@@ -630,13 +705,10 @@ namespace sw::editor
         if ( PathText::hasExtension( sourcePath.str(), TextureImporter::kHDRSourceExtension ) )
             return importHDRTextureInternal( sourcePath, outputPath, rule, pTaskManager, pOutResult );
 
-        // 1) RawImageData 로 소스 이미지를 디코딩한다
+        // 1) RawImageData 로 소스 이미지를 디코딩하고 채널 팩 · 색 팽창을 적용한다
         RawImageData rawImage;
-        if ( RawImageData::loadImage( sourcePath, rawImage ) == false || rawImage.isValid() == false )
-        {
-            SW_LOG_ERROR_ID( "TextureImporter.FailedDecodeSourceImage", "Failed to decode source image: %#", sourcePath.str() );
+        if ( loadSourceImageInternal( sourcePath, rule, rawImage ) == false )
             return false;
-        }
 
         const size_t totalPixels = static_cast<size_t>( rawImage._width ) * static_cast<size_t>( rawImage._height );
 
@@ -659,7 +731,7 @@ namespace sw::editor
 
         // 3) 밉맵(켜져 있으면)과 4) 압축 또는 포맷 변환
         DirectX::ScratchImage finalImage;
-        if ( encodeTextureMipsInternal( baseImage, rule._bGenerateMips == SW_TRUE, targetFormat, compressFlagsInternal( rule ), sourcePath.str(), pTaskManager, finalImage ) == false )
+        if ( encodeTextureMipsInternal( baseImage, rule, targetFormat, sourcePath.str(), pTaskManager, finalImage ) == false )
             return false;
 
         // 5) DDS 파일로 저장한다
@@ -780,16 +852,16 @@ namespace sw::editor
                                                         TextureImporter::kImportedExtension );
     }
 
-    uint64 TextureImporter::computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule )
+    uint64 TextureImporter::computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput )
     {
         const uint64 contentHash = AssetSourceLocator::computeHash( sourcePath );
         if ( contentHash == 0 )
             return 0;
 
         // 규칙은 해석한 결과로 섞는다. "bc7" 과 "BC7_UNORM", BGRA 와 ARGB 처럼 같은 결과를 내는 표기는 같은 해시가 된다.
-        const DXGI_FORMAT                        resolvedFormat = resolveFormatInternal( rule._format, rule._bSRGB == SW_TRUE );
-        const SwizzleLayout&                     layout         = swizzleLayoutInternal( rule._swizzle );
-        StringBuilder<constant::buffer::kMax256> ruleText;
+        const DXGI_FORMAT                         resolvedFormat = resolveFormatInternal( rule._format, rule._bSRGB == SW_TRUE );
+        const SwizzleLayout&                      layout         = swizzleLayoutInternal( rule._swizzle );
+        StringBuilder<constant::buffer::kMax1024> ruleText;
         ruleText.appendFormat( "importer=%#;format=%#;channel=%#%#%#%#;opaque=%#;mips=%#;srgb=%#;invertGreen=%#",
                                TextureImporterInternal::kImporterVersion,
                                static_cast<uint32>( resolvedFormat ),
@@ -797,10 +869,30 @@ namespace sw::editor
                                static_cast<uint32>( layout._arrSourceChannel[2] ), static_cast<uint32>( layout._arrSourceChannel[3] ),
                                static_cast<uint32>( layout._bForceOpaqueAlpha ), static_cast<uint32>( rule._bGenerateMips ), static_cast<uint32>( rule._bSRGB ),
                                static_cast<uint32>( rule._bInvertGreen ) );
+        // 아래 칸들은 끈 값(기본)을 섞지 않는다. 이 칸이 생기기 전의 스탬프가 그대로 맞는다.
         if ( rule._bQuickCompress == SW_TRUE )
-            ruleText.append( ";quick=1" ); // 끈 값(기본)은 섞지 않는다 — 이 칸이 생기기 전의 스탬프가 그대로 맞는다
+            ruleText.append( ";quick=1" );
+        if ( rule._bPreserveMipCoverage == SW_TRUE )
+            ruleText.appendFormat( ";coverage=%#", rule._mipCoverageAlphaRef );
+        if ( rule._bDilateColor == SW_TRUE )
+            ruleText.append( ";dilate=1" );
+        uint64 inputHash = contentHash;
+        for ( size_t channel = 0; channel < rule._listChannelSource.size(); ++channel )
+        {
+            const string& name = rule._listChannelSource[channel];
+            ruleText.appendFormat( ";channel%#=%#", channel, name );
+            if ( name.empty() )
+                continue;
+            const AbsolutePath channelPath = channelSourcePathInternal( sourcePath, name );
+            if ( channelPath.empty() == false )
+                outListInput.push_back( channelPath ); // 입력 기록 — 입력만 바뀌어도 감시 임포트가 이 원본을 다시 대조한다(`AssetImportInputIndex`)
+            const uint64 channelHash = channelPath.empty() ? 0 : AssetSourceLocator::computeHash( channelPath );
+            if ( channelHash == 0 )
+                return 0; // 읽지 못한 입력은 원본을 읽지 못한 것과 같다(어긋남으로 잡히고 임포트가 같은 오류로 멈춘다)
+            inputHash = HashUtil::combine( inputHash, channelHash );
+        }
 
-        return HashUtil::computeStringHash64( ruleText.c_str(), ruleText.size(), false, contentHash );
+        return HashUtil::computeStringHash64( ruleText.c_str(), ruleText.size(), false, inputHash );
     }
 
     AbsolutePath TextureImporter::makeDefaultImportConfigPath()
