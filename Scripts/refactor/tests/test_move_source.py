@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from refactor.move_source import make_file_tag_rules, make_path_rule, rewrite_cmake_relative, rewrite_own_file_tag  # noqa: E402
+from refactor.move_source import make_bare_name_rule, make_file_tag_rules, make_path_rule, rewrite_cmake_relative, rewrite_own_file_tag  # noqa: E402
 
 
 class PathRuleTest(unittest.TestCase):
@@ -50,6 +50,13 @@ class PathRuleTest(unittest.TestCase):
         assert rewrite_cmake_relative(text, "App", moves) == ('target_sources(App PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Windows/App.rc")\nset(list Windows/App.rc)\n'
                                                             'set(other MyResources/App.rc)\n')
         assert rewrite_cmake_relative(text, "Engine", moves) == text   # 다른 폴더의 CMake 는 그 폴더 기준이다
+
+    def test_bare_file_name_follows_only_when_unique(self) -> None:
+        moves = {"A/OldGuardConfig.h": "A/OldGuardMacros.h", "A/Panel.h": "B/Panel.h", "A/Same.h": "A/Other.h"}
+        pattern, replacement = make_bare_name_rule(moves, {"OldGuardMacros.h", "Panel.h", "Other.h", "Same.h"})
+        text = "`OldGuardConfig.h` 와 Same.h · A/OldGuardConfig.h · OldGuardConfig.hpp"
+        assert pattern.sub(replacement, text) == "`OldGuardMacros.h` 와 Same.h · A/OldGuardConfig.h · OldGuardConfig.hpp"   # 같은 이름이 남은 Same.h · 경로 · 다른 확장자는 둔다
+        assert make_bare_name_rule({"A/X.h": "B/X.h"}, {"X.h"}) is None   # 이름이 그대로인 이동
 
 
 if __name__ == "__main__":

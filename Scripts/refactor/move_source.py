@@ -9,7 +9,7 @@ move-source: 경로는 `Source/` 기준(폴더면 안의 파일 전부, 하위 �
   2. 추적 중인 텍스트 파일(Source · Tools · cmake · Scripts · docs · 스킬 · 최상위 CMake)에서 옮긴 파일의 전체 경로(`Engine/X/Y.h`)와
      폴더 접두어(`Engine/X/` — CMake 정규식 · 주석)를 새 경로로
   3. 같은 폴더 짧은 include(`#include "Y.h"`)가 옮긴 뒤 다른 폴더를 가리키게 되면 전체 경로로
-  4. CMake 파일이 제 폴더 기준으로 적은 상대 경로(`${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc` · `Resources/App.rc`)를 새 자리로(`rewrite_cmake_relative`)
+  4. 폴더 없이 적은 옛 파일 이름(설명 글의 `X.h` — 옮긴 뒤 같은 이름 파일이 없을 때만)과 CMake 파일이 제 폴더 기준으로 적은 상대 경로(`${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc` · `Resources/App.rc`)를 새 자리로(`rewrite_cmake_relative`)
   5. 고친 C++ 파일을 clang-format 으로(include 순서 · 묶음 · 정렬 칸)
 """
 
@@ -147,6 +147,22 @@ def rewrite_own_file_tag(text: str, old_name: str, new_name: str) -> str:
     return re.sub(r"(@file\s+)" + re.escape(old_name) + r"(?![\w.])", lambda match: match.group(1) + new_name, text)
 
 
+def make_bare_name_rule(map_file: dict[str, str], set_name_after: set[str]) -> tuple[re.Pattern[str], object] | None:
+    """
+    폴더 없이 파일 이름만 적은 자리(설명 글의 `` `X.h` ``)의 규칙 — 옮긴 뒤 저장소에 같은 이름의 파일이 없는 옛 이름만 바꾼다.
+    @p set_name_after 는 옮긴 뒤 추적 파일의 이름 집합이다. 같은 이름이 남아 있으면 그 이름이 어느 파일인지 가릴 수 없어 두고, C++ 소스 이름(.h · .cpp)만 본다.
+    """
+    map_name: dict[str, str] = {}
+    for old, new in map_file.items():
+        old_name, new_name = Path(old).name, Path(new).name
+        if old_name != new_name and old_name not in set_name_after and Path(old_name).suffix in (".h", ".cpp"):
+            map_name[old_name] = new_name
+    if not map_name:
+        return None
+    pattern = re.compile(r"(?<![\w/.])(" + "|".join(map(re.escape, sorted(map_name, key=len, reverse=True))) + r")(?![\w.])")
+    return pattern, lambda match: map_name[match.group(1)]
+
+
 def make_file_tag_rules(map_file: dict[str, str]) -> list[tuple[re.Pattern[str], object]]:
     """`@file` 은 최상위 폴더 없이 적은 곳도 있다(`@file Utility/X.h`). 폴더가 하나 남는 것만 받는다 — 최상위 폴더를 옮기면(`IntegrationTests/CMakeLists.txt`)
     남는 것이 파일 이름뿐이라 다른 폴더의 같은 이름(뿌리의 `@file CMakeLists.txt`)까지 바꿨다."""
@@ -220,6 +236,8 @@ class MoveSourceCommand(Command):
 
         list_rule = [make_path_rule(map_file, list_folder_prefix, root_base=base_prefix == "", list_stem=list_stem)]
         list_rule += make_file_tag_rules(map_file)
+        bare_rule = make_bare_name_rule(map_file, {path.name for path in list_tracked_text(root, CPP_SUFFIX)})
+        list_rule += [bare_rule] if bare_rule is not None else []
         changed_cpp_set = {source / new for new in map_moved_text} | set(list_neighbour_text)
         # 옮긴 파일은 새 자리로 훑는다 — 훑는 뿌리 자체를 옮기면(`Test` → `IntegrationTests`) 뿌리 목록에 새 이름이 없어 그 안의 참조가 그대로 남았다.
         list_moved_text = [source / new for new in map_file.values() if Path(new).suffix.lower() in TEXT_SUFFIX]

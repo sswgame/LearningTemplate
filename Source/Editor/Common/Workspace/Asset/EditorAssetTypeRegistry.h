@@ -3,7 +3,7 @@
  * @brief 에디터의 애셋 종류입니다. 종류는 닫힌 열거가 아니라 등록 줄(`SW_EDITOR_ASSET_TYPE`)이고, 열쇠는 엔진 에셋 종류 정의(`AssetTypeDef::_name`)입니다.
  * @details 언리얼의 `UAssetDefinition`(예전 `IAssetTypeActions`)과 같다 — 종류 하나의 에디터 쪽 사실(이름 · 아이콘 · 색 · 판정 규칙 · 도구 패널 ·
  *          새 에셋 틀 · 동작)을 그 종류의 파일 한 곳에서 등록한다. 플러그인(GameFramework 에디터 모듈)도 같은 줄로 종류를 더한다.
- *          예전에는 `enum class EditorAssetType` 와 표 두 개(EditorAssetType.cpp)가 엔진 `AssetTypeRegistry` 를 다시 적었고, 플러그인 패널은
+ *          예전에는 `enum class EditorAssetType` 와 표 두 개(EditorAssetTypeRegistry.cpp)가 엔진 `AssetTypeRegistry` 를 다시 적었고, 플러그인 패널은
  *          코어 열거 값(`Data`)을 빌려 써야 해 종류를 더할 수 없었다.
  */
 #pragma once

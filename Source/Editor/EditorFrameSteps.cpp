@@ -31,7 +31,7 @@
 
 #include <imgui.h>
 
-// 셸이 아는 UI 프레임 단계입니다. 순서 값과 그 뜻은 `EditorFrameStepOrder`(EditorFrameStep.h)에 있습니다.
+// 셸이 아는 UI 프레임 단계입니다. 순서 값과 그 뜻은 `EditorFrameStepOrder`(EditorFrameStepRegistration.h)에 있습니다.
 // 단계마다 계측 구간(`GT.Editor.step.*`)을 두어, 셸의 `GT.Editor.frameSteps` 시간이 어느 단계에 쓰였는지 나눠 봅니다.
 namespace sw::editor
 {

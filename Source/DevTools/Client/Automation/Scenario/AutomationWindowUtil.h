@@ -1,6 +1,6 @@
 /**
  * @file AutomationWindowUtil.h
- * @brief 자동화 실행기가 창 단계 구현(`AutomationWindowSteps.cpp`)에서 빌리는 것 — 자기 창을 전경으로 가져오기입니다.
+ * @brief 자동화 실행기가 창 단계 구현(`AutomationWindowUtil.cpp`)에서 빌리는 것 — 자기 창을 전경으로 가져오기입니다.
  */
 #pragma once
 

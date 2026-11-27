@@ -4,7 +4,7 @@
  * @details 작업 하나는 표의 한 줄이다(`EditorModuleCommandlet` — 청하는 인자 · 도는 호스트 · 실행). 엔진의 `Headless` 단계에 올리는 줄(창 · RHI 없이 세우기 · 서버 거절)도
  *          같은 표에서 나온다 — 예전에는 인자 목록이 엔진 헤더(`HeadlessSubsystem.h`)와 App 의 작업 표에 두 벌이라 새 작업마다 두 곳을 고쳤고, 에디터 모듈의 인자가 배포 엔진의 공개 헤더에 있었다.
  *          개발 계층(`IHostDevLayer::runEditorModuleCommandlets`)으로 호스트가 부른다 — 배포에는 이 폴더도 그 인자(`ArgumentList.xxx` 의 `Dev`)도 없다.
- *          모듈을 올리는 길의 정의는 동적 모듈 구성에만 있다(`EditorModuleCommandlets.cpp`). 부르는 자리가 `build::kStaticModules` 로 갈라 정적 구성(웹 · Android 개발)에서는 버려지는 갈래다.
+ *          모듈을 올리는 길의 정의는 동적 모듈 구성에만 있다(`EditorModuleHeadlessSession.cpp`). 부르는 자리가 `build::kStaticModules` 로 갈라 정적 구성(웹 · Android 개발)에서는 버려지는 갈래다.
  */
 #pragma once
 #include "Core/Container/span.h"
@@ -88,7 +88,7 @@ namespace sw
 
     /**
      * @struct EditorModuleCommandlet
-     * @brief 에디터 모듈 작업 표의 한 줄입니다 — 청하는 인자 · 도는 호스트 · 실행. 새 작업은 인자를 `ArgumentList.xxx` 에 더하고 표(`EditorModuleCommandlets.cpp`)에 한 줄을 더합니다.
+     * @brief 에디터 모듈 작업 표의 한 줄입니다 — 청하는 인자 · 도는 호스트 · 실행. 새 작업은 인자를 `ArgumentList.xxx` 에 더하고 표(`EditorModuleHeadlessSession.cpp`)에 한 줄을 더합니다.
      * @details 종료 코드 규칙: 청해진 줄을 표 순서대로 모두 돌리고(실패해도 뒤의 줄을 돌린다) 하나라도 실패했으면 실패다.
      */
     struct EditorModuleCommandlet
