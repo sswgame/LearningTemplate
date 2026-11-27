@@ -5,6 +5,7 @@
  *          `WesternRiderViewComponent`)이 이 디렉터의 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 휘파람 · 행동은 기수 폰의 의도 버튼으로 읽는다(서버가 받은 조종 명령과 같은 길).
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
 #include "Core/String/Name/hashed_string.h"
@@ -18,6 +19,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
+#include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternLaw.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
@@ -95,6 +97,10 @@ namespace sw
         float32 _witnessSightRange;
         PROPERTY( Category = "Outlaw", DisplayName = "Starting Money", Min = 0, Tooltip = "Money of a new game, in the catalog currency" )
         int32 _startingMoney;
+        PROPERTY( Required, Category = "Sound", DisplayName = "WesternLawEventKind Sounds", Tooltip = "Sound event per WesternLawEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<WesternLawEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )
+        hashed_string _honorTierSound;
 
         SW_CODEC_STATE WesternOutlaw  _outlaw;
         BoundAssetRef<WesternCatalog> _pWesternCatalog;

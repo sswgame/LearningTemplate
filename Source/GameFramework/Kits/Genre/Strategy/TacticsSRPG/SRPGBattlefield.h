@@ -90,21 +90,26 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `SRPGEvent` 의 종류입니다(`SRPGEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class SRPGEventKind : uint8
+    {
+        PhaseStarted = 0, ///< `_team` 이 시작한 페이즈이다. 턴은 `getTurn` 이 말한다
+        UnitTurnStarted,  ///< 개별 행동 순에서 `_unit` 의 차례가 시작되었다
+        Moved,            ///< `_unit` 이 움직였고 `_value` 는 걸은 셀 수이다
+        Hit,              ///< `_unit` 이 `_other` 를 맞혔고 `_value` 는 피해이다
+        Missed,           ///< `_unit` 이 `_other` 를 놓쳤다
+        Destroyed,        ///< `_unit` 이 `_other` 에게 격파되었다(`_other` 는 -1 일 수 있다)
+        PilotLevelUp,     ///< `_unit` 의 파일럿이 올랐고 `_value` 는 새 레벨이다
+        UnitLevelUp,      ///< `_unit` 의 기체가 올랐고 `_value` 는 새 기체 레벨이다
+        Developed,        ///< `_unit` 이 개발되었다
+        Count
+    };
+
     /** @brief 전장의 이벤트입니다. */
     struct SRPGEvent
     {
-        enum class Kind : uint8
-        {
-            PhaseStarted = 0, ///< `_team` 이 시작한 페이즈이다. 턴은 `getTurn` 이 말한다
-            UnitTurnStarted,  ///< 개별 행동 순에서 `_unit` 의 차례가 시작되었다
-            Moved,            ///< `_unit` 이 움직였고 `_value` 는 걸은 셀 수이다
-            Hit,              ///< `_unit` 이 `_other` 를 맞혔고 `_value` 는 피해이다
-            Missed,           ///< `_unit` 이 `_other` 를 놓쳤다
-            Destroyed,        ///< `_unit` 이 `_other` 에게 격파되었다(`_other` 는 -1 일 수 있다)
-            PilotLevelUp,     ///< `_unit` 의 파일럿이 올랐고 `_value` 는 새 레벨이다
-            UnitLevelUp,      ///< `_unit` 의 기체가 올랐고 `_value` 는 새 기체 레벨이다
-            Developed         ///< `_unit` 이 개발되었다
-        };
+        using Kind = SRPGEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `SRPGEventKind` 이다
 
         optional<int32> _unit{};
         optional<int32> _other{};

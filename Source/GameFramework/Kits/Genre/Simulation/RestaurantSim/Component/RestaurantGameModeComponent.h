@@ -8,6 +8,7 @@
  *          장르 완결 루프 시나리오: `game/playground/automation/restaurantsim_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
 #include "Core/String/Name/hashed_string.h"
@@ -156,6 +157,20 @@ namespace sw
         int32 _dayCount;
         PROPERTY( Category = "Business", DisplayName = "Target Profit", Min = 0 )
         int32 _targetProfit;
+        PROPERTY( Required, Category = "Sound", DisplayName = "RestaurantEventKind Sounds", Tooltip = "Sound event per RestaurantEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<RestaurantEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Buy Sound" )
+        hashed_string _buySound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Station Sound" )
+        hashed_string _stationSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Open Sound" )
+        hashed_string _openSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Close Sound" )
+        hashed_string _closeSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<RestaurantCatalog>    _pCatalog;
         BoundAssetRef<RecipeCatalog>        _pRecipes;

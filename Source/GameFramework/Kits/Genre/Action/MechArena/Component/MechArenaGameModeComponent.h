@@ -8,6 +8,7 @@
  *          장르 완결 루프 시나리오: `game/playground/automation/mecharena_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Types.h"
@@ -141,6 +142,12 @@ namespace sw
         float32 _botSpecialChance;
         PROPERTY( Category = "Result", DisplayName = "Victory Money", Tooltip = "Result value 'money' reported on victory", Min = 0 )
         int32 _victoryMoney;
+        PROPERTY( Required, Category = "Sound", DisplayName = "MechArenaEventKind Sounds", Tooltip = "Sound event per MechArenaEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<MechArenaEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<MechCatalog>         _pMechs;
         BoundAssetRef<WeaponCatalog>       _pWeapons;

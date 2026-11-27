@@ -77,28 +77,6 @@ namespace sw
                 return string( arrBuffer );
             }
 
-            static AdminServiceResult toAdminResult( LedgerResult result )
-            {
-                switch ( result )
-                {
-                    case LedgerResult::Ok:
-                        return AdminResult::Ok;
-                    case LedgerResult::InsufficientFunds:
-                        return AdminResult::InsufficientFunds;
-                    case LedgerResult::CapExceeded:
-                        return AdminResult::CapExceeded;
-                    case LedgerResult::Conflict:
-                        return AdminServiceResult::fail( OnlineError::kBusy );
-                    case LedgerResult::JournalKeyReused:
-                    case LedgerResult::Invalid:
-                    case LedgerResult::AccountDeleted:
-                        return AdminServiceResult::fail( OnlineError::kInvalidRequest );
-                    case LedgerResult::Unavailable:
-                        return AdminServiceResult::fail( OnlineError::kUnavailable );
-                }
-                return AdminServiceResult::fail( OnlineError::kUnavailable );
-            }
-
             static ServiceMailMessage makeGMMail( const AdminCommand& command, AccountID recipient, string idempotencyKey )
             {
                 const AdminRequest& request = command._request;
@@ -147,7 +125,7 @@ namespace sw
                 LedgerTransferResult serviceResult;
                 const LedgerResult   staged = Ledger::stageTransfer( connection, transfer, inoutTransaction, serviceResult );
                 if ( staged != LedgerResult::Ok )
-                    return toAdminResult( staged );
+                    return Ledger::toRequestResult<AdminResult>( staged );
                 int64 after = before._amount;
                 for ( const LedgerTransferResult::HolderBalance& holderBalance : serviceResult._listHolderBalance )
                 {
@@ -196,7 +174,7 @@ namespace sw
                     bool               bReplayed = false;
                     const LedgerResult staged    = ServiceMail::stageSend( connection, makeGMMail( command, recipient, std::move( key ) ), inoutTransaction, mailKey, bReplayed );
                     if ( staged != LedgerResult::Ok )
-                        return toAdminResult( staged );
+                        return Ledger::toRequestResult<AdminResult>( staged );
                     outReply._processedCount += bReplayed ? 0 : 1;
                 }
                 inoutAudit._action = "admin.bulk_mail";
@@ -336,7 +314,7 @@ namespace sw
                         keyBuilder.appendFormat( "gm.%#.%#", ServiceKeyUtil::makeHex64( command._adminID ), ServiceKeyUtil::makeHex64( command._keyLow ) );
                         const string       key( keyBuilder.view() );
                         const LedgerResult sent = ServiceMail::stageSend( connection, makeGMMail( command, request._accountID, key ), inoutTransaction, mailKey, bReplayed );
-                        staged                  = toAdminResult( sent );
+                        staged                  = Ledger::toRequestResult<AdminResult>( sent );
                         audit._action           = "admin.mail";
                         audit._after            = mailKey;
                         break;

@@ -11,6 +11,7 @@
  *          장르 완결 루프 시나리오: `game/playground/automation/classicjrpg_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Math/Math.h"
@@ -219,6 +220,28 @@ namespace sw
         CatalogKey<JRPGClassDef> _restClass;
         PROPERTY( Category = "Class", DisplayName = "Class Change Level", Tooltip = "Lowest level that may change class", Min = 1 )
         int32 _classChangeLevel;
+        PROPERTY( Required, Category = "Sound", DisplayName = "JRPGBattleEventKind Sounds", Tooltip = "Sound event per JRPGBattleEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<JRPGBattleEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound", Tooltip = "Sound event when an enemy damages the party" )
+        hashed_string _hurtSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Encounter Sound" )
+        hashed_string _encounterSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Heal Sound" )
+        hashed_string _healSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Level Up Sound" )
+        hashed_string _levelUpSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Equip Sound" )
+        hashed_string _equipSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Learned Sound" )
+        hashed_string _learnedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Class Change Sound" )
+        hashed_string _classChangeSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Rest Sound" )
+        hashed_string _restSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<JRPGCatalog>         _pCatalog;
         BoundAssetRef<ItemCatalog>         _pItemCatalog;

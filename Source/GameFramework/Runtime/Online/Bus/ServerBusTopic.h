@@ -7,6 +7,7 @@
  *          - 읽기 실패는 (타입, 결과, 받은 버전)마다 한 번 오류 로그를 남기고 `ServerBusReadLog::getRejectedCount` 를 올립니다. 부르는 쪽은 결과만 보고 버립니다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/Types.h"
 #include "Core/String/StringBuilder.h"
@@ -118,18 +119,12 @@ namespace sw
 
         static ServerBusReadResult toBusResult( const MixedBuildReadResult result )
         {
-            switch ( result )
-            {
-                case MixedBuildReadResult::Read:
-                    return ServerBusReadResult::Read;
-                case MixedBuildReadResult::VersionMismatch:
-                    return ServerBusReadResult::VersionMismatch;
-                case MixedBuildReadResult::Unreadable:
-                    return ServerBusReadResult::Unreadable;
-                case MixedBuildReadResult::OutOfRange:
-                    return ServerBusReadResult::OutOfRange;
-            }
-            return ServerBusReadResult::Unreadable;
+            // 줄 순서는 `MixedBuildReadResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
+            static constexpr auto kArrResult = makeEnumTable<MixedBuildReadResult, ServerBusReadResult>( ServerBusReadResult::Read,            // Read
+                                                                                                         ServerBusReadResult::VersionMismatch, // VersionMismatch
+                                                                                                         ServerBusReadResult::Unreadable,      // Unreadable
+                                                                                                         ServerBusReadResult::OutOfRange );    // OutOfRange
+            return kArrResult[result];
         }
 
         const utf8* _pName;

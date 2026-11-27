@@ -14,6 +14,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 
 namespace sw
 {
@@ -34,63 +35,6 @@ namespace sw
             static constexpr float32 kAttackRangeRatio = 0.8f; ///< 컴퓨터는 사거리의 이 비율까지 다가간다(사거리 끝에서 멈칫거리지 않게)
             static constexpr float32 kMinDirection     = 1.0e-3f;
             static constexpr float32 kRouteReach       = 0.3f; ///< 길의 점에 닿았다고 보는 거리(m)
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventJump          = "BattleRoyaleJump";
-            static constexpr const utf8* kEventParachute     = "BattleRoyaleParachute";
-            static constexpr const utf8* kEventArmorBroken   = "BattleRoyaleArmorBroken";
-            static constexpr const utf8* kEventDowned        = "BattleRoyaleDowned";
-            static constexpr const utf8* kEventKilled        = "BattleRoyaleKilled";
-            static constexpr const utf8* kEventRevived       = "BattleRoyaleRevived";
-            static constexpr const utf8* kEventWeaponTaken   = "BattleRoyaleWeaponTaken";
-            static constexpr const utf8* kEventItemTaken     = "BattleRoyaleItemTaken";
-            static constexpr const utf8* kEventSupplyDrop    = "BattleRoyaleSupplyDrop";
-            static constexpr const utf8* kEventZoneRevealed  = "BattleRoyaleZoneRevealed";
-            static constexpr const utf8* kEventZoneShrink    = "BattleRoyaleZoneShrink";
-            static constexpr const utf8* kEventFinalZone     = "BattleRoyaleFinalZone";
-            static constexpr const utf8* kEventWon           = "BattleRoyaleWon";
-            static constexpr const utf8* kEventLost          = "BattleRoyaleLost";
-            static constexpr const utf8* kEventReviveStarted = "BattleRoyaleReviveStarted";
-            static constexpr const utf8* kEventReviveBroken  = "BattleRoyaleReviveBroken";
-
-            /** @brief 판의 알림 @p kind 가 그 사람(`_player`)의 자리에서 내는 소리입니다. 소리가 없는 알림이면 nullptr 입니다. */
-            static const utf8* findSound( BattleRoyaleEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case BattleRoyaleEvent::Kind::PlayerDowned:
-                    {
-                        return kEventDowned;
-                    }
-                    case BattleRoyaleEvent::Kind::PlayerKilled:
-                    {
-                        return kEventKilled;
-                    }
-                    case BattleRoyaleEvent::Kind::PlayerRevived:
-                    {
-                        return kEventRevived;
-                    }
-                    case BattleRoyaleEvent::Kind::ArmorBroken:
-                    {
-                        return kEventArmorBroken;
-                    }
-                    case BattleRoyaleEvent::Kind::ReviveStarted:
-                    {
-                        return kEventReviveStarted;
-                    }
-                    case BattleRoyaleEvent::Kind::ReviveInterrupted:
-                    {
-                        return kEventReviveBroken;
-                    }
-                    case BattleRoyaleEvent::Kind::TeamEliminated: // 사람의 자리가 없는 알림이다 — 보급 상자 · 판 끝은 `settle` 이 낸다
-                    case BattleRoyaleEvent::Kind::SupplyDropLanded:
-                    case BattleRoyaleEvent::Kind::MatchEnded:
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
 
             /** @brief @p from 에서 @p to 쪽 방향(길이 1, 같은 자리면 0)입니다. */
             static float2 makeDirection( const float2& from, const float2& to ) { return ( to - from ).normalizeOr( float2{ 0.0f, 0.0f }, kMinDirection ); }
@@ -333,7 +277,7 @@ namespace sw
                 const float2 plane = _flightPath.computePosition( _flightTime );
                 entry._bJumped     = SW_TRUE;
                 if ( person == kPlayer )
-                    getSoundQueue().queueEvent( Internal::kEventJump );
+                    getSoundQueue().queueEvent( _jumpSound.c_str() );
                 entry._skydiver.initialize( _pCatalog->getFallSettings(), float3( plane._x, _groundHeight + _flightPath._altitude, plane._y ), _groundHeight );
                 continue;
             }
@@ -350,7 +294,7 @@ namespace sw
             entry._skydiver.update( deltaTime, steer );
             const bool bOpened = stageBefore != BattleRoyaleFallStage::Parachute && entry._skydiver.getStage() == BattleRoyaleFallStage::Parachute;
             if ( person == kPlayer && bOpened )
-                getSoundQueue().queueEvent( Internal::kEventParachute );
+                getSoundQueue().queueEvent( _parachuteSound.c_str() );
             if ( entry._skydiver.isLanded() )
                 landPerson( person );
         }
@@ -608,7 +552,7 @@ namespace sw
             return;
         ++_groundItemRevision;
         if ( person == kPlayer )
-            getSoundQueue().queueEvent( weaponBefore != _listPerson[static_cast<size_t>( person )]._weaponIndex ? BattleRoyaleGameModeComponentInternal::kEventWeaponTaken : BattleRoyaleGameModeComponentInternal::kEventItemTaken );
+            getSoundQueue().queueEvent( weaponBefore != _listPerson[static_cast<size_t>( person )]._weaponIndex ? _weaponTakenSound.c_str() : _itemTakenSound.c_str() );
     }
 
     void BattleRoyaleGameModeComponent::stepPlayer( float32 deltaTime )
@@ -697,7 +641,7 @@ namespace sw
             return;
         _phase = BattleRoyalePhase::Ended;
         endMatch( hashed_string( hasWon() ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( hasWon() ? BattleRoyaleGameModeComponentInternal::kEventWon : BattleRoyaleGameModeComponentInternal::kEventLost );
+        getSoundQueue().queueEvent( hasWon() ? _wonSound.c_str() : _lostSound.c_str() );
         SW_LOG_INFO_ID( "BattleRoyale.Ended", "[BattleRoyale] the match ends for squad %# - winning team %# (-1 = still fought or draw), %# people left", kPlayerSquad,
                         _match.getMatchState().getWinningTeam(), _match.countRemainingPlayers() );
     }
@@ -721,7 +665,7 @@ namespace sw
         bool bEnded = false;
         for ( const BattleRoyaleEvent& event : _listEvent )
         {
-            const utf8* const pSound = BattleRoyaleGameModeComponentInternal::findSound( event._kind );
+            const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
             if ( pSound != nullptr && event._player.has_value() )
                 queuePersonSound( pSound, *event._player );
             if ( event._kind == BattleRoyaleEvent::Kind::PlayerDowned )
@@ -736,7 +680,7 @@ namespace sw
                 _listGroundItem.insert( _listGroundItem.end(), listDropped.begin(), listDropped.end() );
                 ++_groundItemRevision;
                 if ( const GameObjectManager* const pManager = getObjectManager() )
-                    getSoundQueue().queueEventAt( BattleRoyaleGameModeComponentInternal::kEventSupplyDrop, pManager->getWorldOrigin().toLocal( toAbsolute( event._position ) ) );
+                    getSoundQueue().queueEventAt( _supplyDropSound.c_str(), pManager->getWorldOrigin().toLocal( toAbsolute( event._position ) ) );
                 SW_LOG_INFO_ID( "BattleRoyale.SupplyDrop", "[BattleRoyale] a supply drop landed with %# item piles", listDropped.size() );
             }
             const bool bSquadLost = event._kind == BattleRoyaleEvent::Kind::TeamEliminated && event._team == kPlayerSquad;
@@ -750,19 +694,19 @@ namespace sw
             {
                 case BattleRoyaleZoneEvent::Kind::NextZoneRevealed:
                 {
-                    getSoundQueue().queueEvent( BattleRoyaleGameModeComponentInternal::kEventZoneRevealed );
+                    getSoundQueue().queueEvent( _zoneRevealedSound.c_str() );
                     SW_LOG_INFO_ID( "BattleRoyale.ZoneRevealed", "[BattleRoyale] the next zone is known (phase %#, radius %#)", event._phase, event._radius );
                     break;
                 }
                 case BattleRoyaleZoneEvent::Kind::ShrinkStarted:
                 {
-                    getSoundQueue().queueEvent( BattleRoyaleGameModeComponentInternal::kEventZoneShrink );
+                    getSoundQueue().queueEvent( _zoneShrinkSound.c_str() );
                     SW_LOG_INFO_ID( "BattleRoyale.ZoneShrinks", "[BattleRoyale] the zone starts to shrink (phase %#)", event._phase );
                     break;
                 }
                 case BattleRoyaleZoneEvent::Kind::FinalZone:
                 {
-                    getSoundQueue().queueEvent( BattleRoyaleGameModeComponentInternal::kEventFinalZone );
+                    getSoundQueue().queueEvent( _finalZoneSound.c_str() );
                     SW_LOG_INFO_ID( "BattleRoyale.FinalZone", "[BattleRoyale] the final zone stands at radius %#", event._radius );
                     break;
                 }

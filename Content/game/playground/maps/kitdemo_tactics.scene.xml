@@ -32,6 +32,17 @@
 					                       _defaultTerrain="plain"
 					                       _seed="7"
 					                       _pilot="demo_pilot">
+						<_arrEventSound>
+							<entry key="PhaseStarted">SRPGPhase</entry>
+							<entry key="UnitTurnStarted">SRPGPhase</entry>
+							<entry key="Moved">SRPGMoved</entry>
+							<entry key="Hit">SRPGHit</entry>
+							<entry key="Missed">SRPGMissed</entry>
+							<entry key="Destroyed">SRPGDestroyed</entry>
+							<entry key="PilotLevelUp">SRPGLevelUp</entry>
+							<entry key="UnitLevelUp">SRPGLevelUp</entry>
+							<entry key="Developed">SRPGLevelUp</entry>
+						</_arrEventSound>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
 						<_listPlayerUnit>
 							<item>demo_knight</item>

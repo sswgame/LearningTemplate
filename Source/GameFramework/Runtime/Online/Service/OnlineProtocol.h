@@ -254,18 +254,18 @@ namespace sw
         TResult _result;
         uint16  _errorCode;
 
-        OnlineServiceResult()
+        constexpr OnlineServiceResult()
             : _result{ TResult::Ok }
             , _errorCode{ OnlineError::kOk }
         {
         }
-        OnlineServiceResult( TResult result ) // NOLINT(google-explicit-constructor): 저장 함수가 업무 결과를 그대로 돌려주는 자리다
+        constexpr OnlineServiceResult( TResult result ) // NOLINT(google-explicit-constructor): 저장 함수가 업무 결과를 그대로 돌려주는 자리다
             : _result{ result }
             , _errorCode{ OnlineError::kOk }
         {
         }
 
-        [[nodiscard]] static OnlineServiceResult fail( uint16 errorCode )
+        [[nodiscard]] static constexpr OnlineServiceResult fail( uint16 errorCode )
         {
             OnlineServiceResult serviceResult;
             serviceResult._errorCode = errorCode;

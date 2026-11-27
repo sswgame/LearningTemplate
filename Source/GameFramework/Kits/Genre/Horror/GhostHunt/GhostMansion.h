@@ -78,6 +78,7 @@ namespace sw
 namespace sw
 {
     /** @brief 저택 이벤트의 종류입니다. */
+    ENUM()
     enum class GhostMansionEventKind : uint8
     {
         RoomLit = 0, ///< `_id` 는 방이다
@@ -86,7 +87,8 @@ namespace sw
         BooRevealed, ///< `_id` 는 부이다
         BooEscaped,  ///< `_id` 는 부이고 `_room` 은 달아난 방이다
         BooCaught,
-        CoinsCollected ///< `_count` 는 잡은 유령이 떨어뜨린 동전이다
+        CoinsCollected, ///< `_count` 는 잡은 유령이 떨어뜨린 동전이다
+        Count
     };
 
     /** @brief 저택 이벤트 하나입니다. */

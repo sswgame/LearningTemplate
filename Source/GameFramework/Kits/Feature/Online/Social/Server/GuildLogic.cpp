@@ -1022,19 +1022,11 @@ namespace sw
             /** @brief 원장 결과를 규칙 실패나 저장소 결과로 바꿉니다. 충돌은 다시 읽어 다시 하도록 Conflict 를 반환합니다. */
             ServiceStoreResult failLedger( LedgerResult result )
             {
-                switch ( result )
-                {
-                    case LedgerResult::InsufficientFunds:
-                        return fail( SocialResult::InsufficientFunds );
-                    case LedgerResult::CapExceeded:
-                        return fail( SocialResult::CapExceeded );
-                    case LedgerResult::Conflict:
-                        return ServiceStoreResult::Conflict;
-                    case LedgerResult::Unavailable:
-                        return ServiceStoreResult::Unavailable;
-                    default:
-                        return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 규칙 밖의 자산이나 양, 다른 내용에 다시 쓴 멱등 키이다
-                }
+                if ( result == LedgerResult::Conflict )
+                    return ServiceStoreResult::Conflict;
+                if ( result == LedgerResult::Unavailable )
+                    return ServiceStoreResult::Unavailable;
+                return fail( Ledger::toRequestResult<SocialResult>( result ) );
             }
 
             /**

@@ -292,6 +292,7 @@ namespace sw
                 case WesternLawEvent::Kind::Unwitnessed:
                 case WesternLawEvent::Kind::ReportPrevented:
                 case WesternLawEvent::Kind::PursuitChanged:
+                case WesternLawEvent::Kind::Count:
                 {
                     break;
                 }

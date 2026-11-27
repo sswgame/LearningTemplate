@@ -6,6 +6,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/EnumInfo.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/ReflectionContainers.h"
@@ -139,6 +141,32 @@ namespace sw
             return false;
         // 이름 형식은 "None" 도 빈 이름이다(FName 의 None — 읽으면 빈 이름이 된다). 글만 보면 적힌 것으로 보여 데이터의 빈 필수 칸을 놓친다.
         return pWrittenText->empty() || hashed_string( *pWrittenText ).empty();
+    }
+
+    bool PropertyConstraints::isRequiredEnumTable( const PropertyInfo& prop )
+    {
+        const bool bRequired = prop._metadata->_bRequired == SW_TRUE || prop._metadata->_bRequiredAtRoot == SW_TRUE;
+        if ( bRequired == false || prop._bIsContainer == SW_FALSE || prop._containerWrapper == nullptr )
+            return false;
+        const IMapContainerWrapper* const pMap = prop._containerWrapper->asMap();
+        return pMap != nullptr && pMap->isFixedSize(); // 고정 크기 맵은 `EnumArrayWrapper` 하나다
+    }
+
+    void PropertyConstraints::collectMissingEnumKeys( const PropertyInfo& prop, const vector<string_view>& listWrittenKey, const string& path, vector<string>& outListPath )
+    {
+        if ( isRequiredEnumTable( prop ) == false )
+            return;
+        const EnumInfo* const pEnum = engine::getSubsystem<TypeRegistry>().findEnum( prop._keyTypeName );
+        if ( pEnum == nullptr )
+            return; // 열거형을 모르면 키를 읽지도 못한다 — 읽기가 orphan 으로 알렸다
+        for ( const EnumeratorInfo& enumerator : pEnum->_listEnumerator )
+        {
+            if ( VectorUtil::contains( listWrittenKey, enumerator._name.view() ) )
+                continue;
+            StringBuilder<constant::buffer::kMax256> pathBuilder;
+            pathBuilder.appendFormat( "%#[%#]", path, enumerator._name.c_str() );
+            outListPath.push_back( string( pathBuilder.view() ) );
+        }
     }
 
     void PropertyConstraints::collectRangeErrors( const TypeInfo& typeInfo, const ObjectAddress instance, const string& prefix, vector<string>& outListError,

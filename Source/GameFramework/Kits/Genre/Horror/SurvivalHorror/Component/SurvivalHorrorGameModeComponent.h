@@ -8,6 +8,7 @@
  *          시나리오: `game/playground/automation/survivalhorror_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Math/Math.h"
@@ -185,6 +186,24 @@ namespace sw
         float32 _turnSeconds;
         PROPERTY( Category = "Result", DisplayName = "Win Reward", Tooltip = "Money the base game gets for getting out", Min = 0 )
         int32 _winReward;
+        PROPERTY( Required, Category = "Sound", DisplayName = "SurvivalHorrorEventKind Sounds", Tooltip = "Sound event per SurvivalHorrorEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<SurvivalHorrorEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Flashlight Sound" )
+        hashed_string _flashlightSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Pickup Sound" )
+        hashed_string _pickupSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Heal Sound" )
+        hashed_string _healSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Fight Sound" )
+        hashed_string _fightSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Shot Sound" )
+        hashed_string _shotSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound" )
+        hashed_string _hurtSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<SurvivalHorrorCatalog>   _pCatalog;
         BoundAssetRef<AreaGraph>               _pGraphAsset;

@@ -9,6 +9,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 
 namespace sw
 {
@@ -28,67 +29,6 @@ namespace sw
             /** @brief 화면 쪽 @p side(+1 이면 오른쪽을 본다)에서 상대 쪽(앞)과 반대쪽(뒤)입니다. */
             static uint8 findForward( int32 side ) { return side > 0 ? kRight : kLeft; }
             static uint8 findBackward( int32 side ) { return side > 0 ? kLeft : kRight; }
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventWallSplat   = "FightingWallSplat";
-            static constexpr const utf8* kEventThrowBroken = "FightingThrowBroken";
-            static constexpr const utf8* kEventSpecial     = "FightingSpecial";
-            static constexpr const utf8* kEventRoundEnd    = "FightingRoundEnd";
-            static constexpr const utf8* kEventWon         = "FightingWon";
-            static constexpr const utf8* kEventLost        = "FightingLost";
-            static constexpr const utf8* kEventLaunch      = "FightingLaunch";
-            static constexpr const utf8* kEventThrowGrab   = "FightingThrowGrab";
-            static constexpr const utf8* kEventSidestep    = "FightingSidestep";
-
-            /** @brief 대전의 알림 @p kind 가 기술과 상관없이 내는 소리입니다. 없으면 nullptr 입니다(기술의 소리는 기술 표, 대전 끝은 이긴 쪽이 정한다). */
-            static const utf8* findSound( FightingEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case FightingEvent::Kind::WallSplat:
-                    {
-                        return kEventWallSplat;
-                    }
-                    case FightingEvent::Kind::ThrowBroken:
-                    {
-                        return kEventThrowBroken;
-                    }
-                    case FightingEvent::Kind::RageEntered:
-                    case FightingEvent::Kind::RageArt:
-                    case FightingEvent::Kind::HeatActivated:
-                    {
-                        return kEventSpecial;
-                    }
-                    case FightingEvent::Kind::Knockout:
-                    case FightingEvent::Kind::TimeOut:
-                    {
-                        return kEventRoundEnd;
-                    }
-                    case FightingEvent::Kind::Screw:
-                    case FightingEvent::Kind::Bound:
-                    {
-                        return kEventLaunch;
-                    }
-                    case FightingEvent::Kind::ThrowGrab:
-                    {
-                        return kEventThrowGrab;
-                    }
-                    case FightingEvent::Kind::Sidestep:
-                    {
-                        return kEventSidestep;
-                    }
-                    case FightingEvent::Kind::MoveStarted: // 기술 표의 소리를 `findMoveSound` 가 고른다
-                    case FightingEvent::Kind::Hit:
-                    case FightingEvent::Kind::Blocked:
-                    case FightingEvent::Kind::ThrowLanded:
-                    case FightingEvent::Kind::RoundEnd: // 승부가 정한다(`settle`)
-                    case FightingEvent::Kind::MatchEnd:
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
 
             /** @brief 알림 @p kind 에 기술 @p move 가 내는 소리입니다(기술 표). 없으면 빈 이름입니다. */
             static hashed_string findMoveSound( FightingEvent::Kind kind, const MoveFrameData& move )
@@ -249,7 +189,7 @@ namespace sw
     void FightingGameModeComponent::queueEventSound( const FightingEvent& event )
     {
         using Internal = FightingGameModeComponentInternal;
-        if ( const utf8* const pSound = Internal::findSound( event._kind ) )
+        if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
             getSoundQueue().queueEvent( pSound );
         // 기술 id 는 알림의 사람(공격한 쪽)이 쓴 것이라 그 캐릭터의 기술이다.
         const bool              bFromFighter = event._moveID.empty() == false && event._player.has_value() && 0 <= *event._player && *event._player < FightingMatch::kPlayerCount;
@@ -279,7 +219,7 @@ namespace sw
             else if ( event._value == kOpponent )
                 pResult = kLoseResult;
             endMatch( hashed_string( pResult ) );
-            getSoundQueue().queueEvent( event._value == kPlayer ? FightingGameModeComponentInternal::kEventWon : FightingGameModeComponentInternal::kEventLost );
+            getSoundQueue().queueEvent( event._value == kPlayer ? _wonSound.c_str() : _lostSound.c_str() );
             SW_LOG_INFO_ID( "Fighting.MatchEnd", "[Fighting] the match ends - winner %# (2 = draw), rounds %# to %#", event._value, getPlayerRounds(), getOpponentRounds() );
         }
     }

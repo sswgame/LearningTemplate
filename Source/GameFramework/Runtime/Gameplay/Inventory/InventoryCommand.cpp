@@ -2,6 +2,8 @@
 
 #include "GameFramework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
+#include "Core/Container/EnumArray.h"
+
 #include "GameFramework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -26,33 +28,16 @@ namespace sw
 
             static InventoryCommandResult toResult( EquipResult result )
             {
-                switch ( result )
-                {
-                    case EquipResult::Ok:
-                    {
-                        return InventoryCommandResult::Ok;
-                    }
-                    case EquipResult::UnknownSlot:
-                    {
-                        return InventoryCommandResult::InvalidSlot;
-                    }
-                    case EquipResult::InventoryFull:
-                    {
-                        return InventoryCommandResult::NoRoom;
-                    }
-                    case EquipResult::EmptySlot:
-                    {
-                        return InventoryCommandResult::EmptySlot;
-                    }
-                    case EquipResult::UnknownItem:
-                    case EquipResult::WrongSlot:
-                    case EquipResult::ConditionNotMet:
-                    case EquipResult::RefusedByDependent:
-                    {
-                        break;
-                    }
-                }
-                return InventoryCommandResult::Refused;
+                // 줄 순서는 `EquipResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
+                static constexpr auto kArrResult = makeEnumTable<EquipResult, InventoryCommandResult>( InventoryCommandResult::Ok,          // Ok
+                                                                                                       InventoryCommandResult::InvalidSlot, // UnknownSlot
+                                                                                                       InventoryCommandResult::Refused,     // UnknownItem
+                                                                                                       InventoryCommandResult::Refused,     // WrongSlot
+                                                                                                       InventoryCommandResult::NoRoom,      // InventoryFull
+                                                                                                       InventoryCommandResult::Refused,     // ConditionNotMet
+                                                                                                       InventoryCommandResult::Refused,     // RefusedByDependent
+                                                                                                       InventoryCommandResult::EmptySlot ); // EmptySlot
+                return kArrResult[result];
             }
         };
     } // namespace

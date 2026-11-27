@@ -52,25 +52,30 @@ namespace sw
         NoSavesLeft ///< 정해진 횟수를 다 썼다
     };
 
+    /** @brief `SurvivalHorrorEvent` 의 종류입니다(`SurvivalHorrorEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class SurvivalHorrorEventKind : uint8
+    {
+        SanityLost = 0, ///< `_value` 는 깎인 양, `_id` 는 원인이다(괴물, 퍼즐, 추리이며 어둠에 의한 감소는 알리지 않는다)
+        HallucinationStarted,
+        HallucinationEnded,
+        FlashlightDied, ///< 배터리가 다 되어 꺼졌다
+        DoorUnlocked,   ///< `_id` 는 자물쇠이다
+        PuzzleSolved,   ///< `_id` 는 다이얼 또는 순서 퍼즐이다
+        DocumentRead,   ///< `_id` 는 문서이다
+        ClueGained,     ///< `_id` 는 단서이다
+        DeductionSolved,
+        DeductionFailed,
+        Combined, ///< `_id` 는 만든 아이템이다
+        Saved,    ///< `_value` 는 이번까지 한 세이브 수이다
+        AreaEntered,
+        Count
+    };
+
     /** @brief 한 판에서 일어난 일을 알리는 이벤트입니다. */
     struct SurvivalHorrorEvent
     {
-        enum class Kind : uint8
-        {
-            SanityLost = 0, ///< `_value` 는 깎인 양, `_id` 는 원인이다(괴물, 퍼즐, 추리이며 어둠에 의한 감소는 알리지 않는다)
-            HallucinationStarted,
-            HallucinationEnded,
-            FlashlightDied, ///< 배터리가 다 되어 꺼졌다
-            DoorUnlocked,   ///< `_id` 는 자물쇠이다
-            PuzzleSolved,   ///< `_id` 는 다이얼 또는 순서 퍼즐이다
-            DocumentRead,   ///< `_id` 는 문서이다
-            ClueGained,     ///< `_id` 는 단서이다
-            DeductionSolved,
-            DeductionFailed,
-            Combined, ///< `_id` 는 만든 아이템이다
-            Saved,    ///< `_value` 는 이번까지 한 세이브 수이다
-            AreaEntered
-        };
+        using Kind = SurvivalHorrorEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `SurvivalHorrorEventKind` 이다
 
         Kind          _kind{ Kind::SanityLost };
         hashed_string _id{};

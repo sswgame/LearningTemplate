@@ -60,7 +60,22 @@
 					                           _startSite="home"
 					                           _trainUnit="spear"
 					                           _resultHoldSeconds="3"
-					                           _winReward="60" />
+					                           _winReward="60" _orderSound="ConquestOrder" _refusedSound="ConquestRefused" _siteTakenSound="ConquestSiteTaken" _siteLostSound="ConquestSiteLost">
+						<_arrEventSound>
+							<entry key="UnitTrained">ConquestTrained</entry>
+							<entry key="UnitDied">ConquestUnitDown</entry>
+							<entry key="ResourceProduced"></entry>
+							<entry key="IncomePaid">ConquestIncome</entry>
+							<entry key="GateBroken">ConquestBroken</entry>
+							<entry key="WallBroken">ConquestBroken</entry>
+							<entry key="SiteCaptured"></entry>
+							<entry key="WaveSpawned">ConquestWave</entry>
+							<entry key="CommanderDied">ConquestCommanderDown</entry>
+							<entry key="CommanderRespawned">ConquestCommanderBack</entry>
+							<entry key="Victory">ConquestWon</entry>
+							<entry key="Defeat">ConquestLost</entry>
+						</_arrEventSound>
+					</ConquestGameModeComponent>
 					<ConquestViewComponent _localID="17503064166242650913" _componentName="ConquestViewComponent" _bActive="true"
 					                       _moveAction="Move"
 					                       _followAction="Conquest.Follow"

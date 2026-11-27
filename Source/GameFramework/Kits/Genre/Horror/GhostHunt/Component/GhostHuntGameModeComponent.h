@@ -8,6 +8,7 @@
  *          시나리오: `game/playground/automation/ghosthunt_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Math/Math.h"
@@ -21,6 +22,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Horror/GhostHunt/GhostCatalog.h"
+#include "GameFramework/Kits/Genre/Horror/GhostHunt/GhostEncounter.h"
 #include "GameFramework/Kits/Genre/Horror/GhostHunt/GhostMansion.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
@@ -176,6 +178,18 @@ namespace sw
         float32 _ghostReach;
         PROPERTY( Category = "Ghost", DisplayName = "Ghost Spacing", Tooltip = "Distance between the ghosts of a room where they first hide", Min = 0.0, Units = m )
         float32 _ghostSpacing;
+        PROPERTY( Required, Category = "Sound", DisplayName = "GhostEventKind Sounds", Tooltip = "Sound event per GhostEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<GhostEventKind, hashed_string> _arrGhostSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "GhostMansionEventKind Sounds", Tooltip = "Sound event per GhostMansionEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<GhostMansionEventKind, hashed_string> _arrMansionSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound" )
+        hashed_string _hurtSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Coins Sound" )
+        hashed_string _coinsSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<GhostCatalog>   _pCatalog;
         BoundAssetRef<AreaGraph>      _pGraphAsset;
