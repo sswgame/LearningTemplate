@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from common.git import run_git, run_git_bytes
-from lint.asset_guid import META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, iterate_imported_sources, load_rules
+from lint.asset_guid import META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, iterate_imported_sources, load_rules, make_redirect_table_id
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generate/asset_reference_field_list.py 가 쓴다
@@ -315,13 +315,6 @@ def read_index_blobs(project_root: Path, list_relative_path: list[str]) -> dict[
     return map_text
 
 
-
-
-def make_redirect_table_id(asset_id: str) -> str:
-    """에셋 id 가 속한 도메인의 표 id(`<도메인>/redirects.xml`) — 도메인은 첫 마디, `game/<팩>` · `dlc/<묶음>` 은 두 마디(C++ `AssetRedirect::makeTableID`)."""
-    parts = asset_id.split("/")
-    domain = "/".join(parts[:2]) if parts[0] in ("game", "dlc") and len(parts) > 1 else parts[0]
-    return f"{domain}/{REDIRECT_FILE_NAME}"
 
 
 def collect_problems(list_relative_path: list[str], map_text: dict[str, str], assets: AssetSet, config: FieldConfig) -> list[str]:

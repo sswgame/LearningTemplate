@@ -9,6 +9,7 @@
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetScanCache.h"
+#include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 using namespace sw;
@@ -570,5 +571,19 @@ SW_TEST_CASE( AssetDatabaseTest, SharedCasesMatchThePythonTool )
             SW_REQUIRE_TRUE( guid.has_value() );
             SW_EXPECT_TRUE_MSG( StringUtil::equals( database.findPath( *guid ).value_or( string{} ), map.get( guidText ).asString(), true ), caseName.c_str() );
         }
+    }
+}
+
+/** @brief [AssetDatabaseTest] 리다이렉트 표 자리(`AssetRedirect::makeTableID`)가 공통 사례 파일의 `_listRedirectTableCase` 와 같다 — 파이썬 `make_redirect_table_id` 도 같은 사례를 읽는다 */
+SW_TEST_CASE( AssetDatabaseTest, RedirectTableIDMatchesThePythonTool )
+{
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Source/Engine/Asset/Tests/AssetIdentityCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listRedirectTableCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const string assetID = listCase.at( caseIndex ).get( "_assetID" ).asString();
+        SW_EXPECT_TRUE_MSG( AssetRedirect::makeTableID( assetID ) == listCase.at( caseIndex ).get( "_tableID" ).asString(), assetID );
     }
 }
