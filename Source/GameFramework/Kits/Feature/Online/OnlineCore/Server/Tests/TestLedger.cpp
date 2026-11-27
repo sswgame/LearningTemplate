@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"

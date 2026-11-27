@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/Selection/EditorSelectionSync.h"
 

@@ -6,7 +6,7 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Widgets/SliderWidget.h"
 #include "Engine/UI/World/WidgetComponent.h"

@@ -16,7 +16,7 @@
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"

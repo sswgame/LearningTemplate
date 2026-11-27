@@ -16,7 +16,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
 {

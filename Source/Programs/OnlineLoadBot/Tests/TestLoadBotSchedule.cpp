@@ -6,7 +6,7 @@
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"

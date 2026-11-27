@@ -11,7 +11,7 @@
 #include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
-#include "Engine/Serialization/Serializer/SecretValue.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 namespace sw
 {

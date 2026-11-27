@@ -17,7 +17,7 @@
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/Screen/UIScreenMarkers.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/World/WorldWidgetHit.h"
 

@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"

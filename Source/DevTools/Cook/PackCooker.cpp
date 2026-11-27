@@ -17,8 +17,8 @@
 #include "DevTools/Cook/PackReachableSet.h"
 #include "DevTools/Cook/PackSceneChunkPlan.h"
 
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetDatabase.h"
-#include "Engine/Asset/AssetFormat.h"
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Config/ConfigSubsystem.h"

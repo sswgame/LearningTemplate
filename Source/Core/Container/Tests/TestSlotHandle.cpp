@@ -2,7 +2,7 @@
 
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/SlotHandleTable.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

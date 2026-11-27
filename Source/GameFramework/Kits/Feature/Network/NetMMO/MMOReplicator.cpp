@@ -10,7 +10,7 @@
 #include "Core/Network/Message/NetSendBudget.h"
 #include "Core/Network/NetConnectionState.h"
 #include "Core/Network/NetDeliveryNotification.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

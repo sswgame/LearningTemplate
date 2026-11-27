@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Container/string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Window/CursorShape.h"
 

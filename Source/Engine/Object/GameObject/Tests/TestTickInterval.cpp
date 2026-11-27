@@ -2,14 +2,14 @@
 // 같은 주기의 컴포넌트가 프레임에 흩어지는지 본다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/Object/GameObject/Tests/TickModeTestComponents.h"
+#include "Engine/Object/GameObject/Tests/TickModeMoverTestComponent.h"
 #include "Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
-#include "Engine/Object/GameObject/Tick/TickInterval.h"
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"
+#include "Engine/Object/GameObject/Tick/TickTurn.h"
 
 #include <limits>
 

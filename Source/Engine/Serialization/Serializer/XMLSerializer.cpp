@@ -12,7 +12,7 @@
 #include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Format/SchemaMigrate.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertyReadRollback.h"

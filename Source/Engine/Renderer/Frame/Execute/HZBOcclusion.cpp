@@ -18,7 +18,7 @@
 #include "Engine/Config/OcclusionCullingConfig.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/Shader/Binding/EngineComputeShaders.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"

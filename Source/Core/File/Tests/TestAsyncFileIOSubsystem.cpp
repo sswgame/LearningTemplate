@@ -19,7 +19,7 @@
 #include "Core/File/IAsyncFileIOBackend.h"
 #include "Core/Task/TaskFuture.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 #include "Core/Time/MonotonicClock.h"

@@ -18,7 +18,7 @@
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 #include "Engine/Window/NativeWindowEvent.h"
-#include "Engine/Window/WindowTextInput.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 // 이 파일은 플랫폼에 독립적이다. 플랫폼별 구현(게임패드 백엔드, 커서 잠금과 표시,
 // 접근성 단축키 억제)은 InputSubsystem.h 의 "플랫폼별 구현" 절에 있는 훅(registerPlatformGamepads() 등)으로만

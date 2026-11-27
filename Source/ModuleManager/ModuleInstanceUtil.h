@@ -10,7 +10,7 @@
 
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Module/EngineABIDigest.h"
-#include "Engine/Module/ModuleTypeRegistry.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleAPI/ABI/EditorAPI.h"
 #include "ModuleAPI/ABI/ModuleABI.h"

@@ -13,8 +13,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Physics/Collision/PhysicsShape.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
 {

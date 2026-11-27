@@ -10,7 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

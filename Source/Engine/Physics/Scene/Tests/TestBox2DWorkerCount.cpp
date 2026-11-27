@@ -3,10 +3,10 @@
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/PhysicsSubsystem.h"

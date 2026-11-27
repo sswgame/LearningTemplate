@@ -4,7 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/UserSettings/UserSettingsSchema.h"

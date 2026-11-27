@@ -10,7 +10,7 @@
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 namespace sw

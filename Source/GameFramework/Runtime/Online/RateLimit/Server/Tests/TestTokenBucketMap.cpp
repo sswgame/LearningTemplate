@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
 

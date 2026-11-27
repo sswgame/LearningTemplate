@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Math/Color.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Destruction/Fracture/FractureLeafShapeTableSubsystem.h"

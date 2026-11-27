@@ -8,7 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"

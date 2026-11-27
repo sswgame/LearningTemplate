@@ -3,7 +3,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/UI/World/WorldWidgetHit.h"
 

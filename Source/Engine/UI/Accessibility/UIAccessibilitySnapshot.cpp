@@ -5,7 +5,7 @@
 #include "Core/Foundation/Constants.h"
 
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"

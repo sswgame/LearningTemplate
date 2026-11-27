@@ -11,7 +11,7 @@
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

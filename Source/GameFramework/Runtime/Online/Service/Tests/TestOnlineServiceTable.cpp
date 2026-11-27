@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 

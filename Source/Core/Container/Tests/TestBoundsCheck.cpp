@@ -10,7 +10,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

@@ -6,7 +6,7 @@
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/Scene/NavGeometryContributorRegistry.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 
 namespace sw
 {

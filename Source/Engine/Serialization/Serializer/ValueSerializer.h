@@ -9,7 +9,7 @@
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TextAddress.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Serialization/Format/SchemaMigrate.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
 namespace sw

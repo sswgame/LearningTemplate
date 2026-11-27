@@ -9,7 +9,7 @@
 #include "Core/Container/set.h"
 #include "Core/Container/string.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
 using namespace sw;

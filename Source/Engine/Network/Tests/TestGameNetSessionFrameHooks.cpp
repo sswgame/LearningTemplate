@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Foundation/EngineSubsystems.h"

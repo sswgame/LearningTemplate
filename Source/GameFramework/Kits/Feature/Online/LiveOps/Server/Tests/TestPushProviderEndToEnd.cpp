@@ -9,7 +9,7 @@
 #include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 

@@ -18,7 +18,7 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectionAnnotationKeys.h"
+#include "Engine/Reflection/AnnotationKey.h"
 
 namespace sw::reflect::attr
 {

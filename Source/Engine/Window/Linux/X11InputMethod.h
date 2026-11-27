@@ -14,7 +14,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Window/WindowTextInput.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 namespace sw
 {

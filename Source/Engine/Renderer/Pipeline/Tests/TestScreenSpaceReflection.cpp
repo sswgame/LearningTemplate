@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/View/PostProcessValues.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"

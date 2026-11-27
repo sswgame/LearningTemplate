@@ -4,9 +4,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -17,7 +17,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Object/GameObject/Serialization/Tests/HandleTestComponents.h"
+#include "Engine/Object/GameObject/Serialization/Tests/HandleTargetTestComponent.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Reflection/TypeInfo.h"

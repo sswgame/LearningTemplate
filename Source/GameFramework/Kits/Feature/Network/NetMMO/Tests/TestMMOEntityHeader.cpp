@@ -2,8 +2,8 @@
 // 왕복하면 비트 그대로 같고, 자리가 NaN · 선언 범위 밖이면 쓰기 · 읽기가 거절하며 서버는 그런 엔티티를 받지 않는다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 

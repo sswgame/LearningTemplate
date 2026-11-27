@@ -12,7 +12,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
-#include "Engine/Renderer/Lighting/ShadowSetup.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 
 namespace sw
 {

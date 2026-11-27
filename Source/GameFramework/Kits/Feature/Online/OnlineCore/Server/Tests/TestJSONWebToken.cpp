@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/JSON/JSONWriter.h"
 

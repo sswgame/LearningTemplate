@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"

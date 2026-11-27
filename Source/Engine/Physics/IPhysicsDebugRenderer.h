@@ -12,7 +12,7 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 
 namespace sw
 {

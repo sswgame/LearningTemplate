@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Tests/AssetRefSample.h"

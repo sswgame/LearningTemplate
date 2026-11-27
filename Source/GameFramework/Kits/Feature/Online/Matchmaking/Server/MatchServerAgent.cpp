@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"

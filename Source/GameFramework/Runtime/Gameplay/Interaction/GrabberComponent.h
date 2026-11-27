@@ -16,7 +16,7 @@
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

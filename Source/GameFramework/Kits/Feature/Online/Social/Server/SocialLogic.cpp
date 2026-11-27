@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialCounts.h"

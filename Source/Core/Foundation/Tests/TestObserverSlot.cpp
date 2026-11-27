@@ -11,7 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/ScopedAllocationCount.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace
 {

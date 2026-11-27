@@ -2,7 +2,7 @@
 
 #include "Core/Network/Connection/NetSlotTable.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <limits>
 

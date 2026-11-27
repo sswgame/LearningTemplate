@@ -7,7 +7,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Navigation/Scene/NavPathSolver.h"

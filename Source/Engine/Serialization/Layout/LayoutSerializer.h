@@ -21,7 +21,7 @@
 #pragma once
 #include "Core/Foundation/Expected.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ReflectMetadataBox.h"

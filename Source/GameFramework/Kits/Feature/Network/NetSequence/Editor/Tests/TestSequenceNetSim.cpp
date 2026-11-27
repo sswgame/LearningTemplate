@@ -2,7 +2,7 @@
 
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

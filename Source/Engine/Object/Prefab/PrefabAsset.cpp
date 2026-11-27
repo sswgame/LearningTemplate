@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Content/AssetIO.h"

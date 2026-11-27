@@ -6,7 +6,7 @@
 #include "Core/Log/LogContext.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"

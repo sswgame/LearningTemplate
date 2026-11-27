@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

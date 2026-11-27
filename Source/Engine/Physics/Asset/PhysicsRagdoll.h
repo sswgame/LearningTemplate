@@ -21,7 +21,7 @@
 
 #include "Engine/Physics/IPhysicsBodyScene.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
 {

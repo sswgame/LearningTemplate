@@ -17,7 +17,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

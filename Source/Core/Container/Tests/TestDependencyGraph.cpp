@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/DependencyGraph.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

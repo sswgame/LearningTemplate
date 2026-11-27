@@ -4,7 +4,7 @@
 #include "Core/Container/IndexFreeList.h"
 #include "Core/Container/deque.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

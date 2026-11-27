@@ -6,7 +6,7 @@
 
 #include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 
-#include "Core/Compression/BuiltinCompressionCodecs.h"
+#include "Core/Compression/RLECompressionCodec.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Log/Logger.h"
 

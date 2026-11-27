@@ -7,7 +7,7 @@
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/NormalizedInt.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Reflection/EnumNameCache.h"

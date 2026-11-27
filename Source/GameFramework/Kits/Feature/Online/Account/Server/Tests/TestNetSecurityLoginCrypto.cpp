@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/NetSecurityLoginCrypto.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"

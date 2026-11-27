@@ -13,7 +13,7 @@
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Window/WindowFileDrop.h"
+#include "Engine/Window/WindowFileDropEvent.h"
 
 namespace sw::editor
 {

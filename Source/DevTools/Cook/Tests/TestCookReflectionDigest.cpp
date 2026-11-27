@@ -3,7 +3,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskArgs.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Cook/CookReflectionDigest.h"
 

@@ -3,7 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Virtual/InputReplay.h"

@@ -3,7 +3,7 @@
  * @brief 캐릭터 컨트롤러(3D) — 캡슐 하나를 질의로 움직여 벽에 미끄러지고 · 턱을 오르고 · 가파른 비탈에 막힙니다(Jolt `CharacterVirtual`).
  */
 #pragma once
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
@@ -15,7 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

@@ -12,7 +12,7 @@
 #include "Editor/Common/EditorExports.h"
 
 #include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
 
 struct ImDrawList;
 

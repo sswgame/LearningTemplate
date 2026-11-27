@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 
 #include "Core/Encoding/HexUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

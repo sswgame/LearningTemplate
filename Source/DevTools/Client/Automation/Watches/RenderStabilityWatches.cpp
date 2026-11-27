@@ -11,7 +11,7 @@
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
-#include "Engine/Renderer/Frame/View/RenderConvergence.h"
+#include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 
 namespace sw
@@ -78,7 +78,7 @@ namespace sw
     SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &readGIError );
 } // namespace sw
 
-// Engine/Renderer/Frame/View/RenderConvergence.cpp 에서 옮긴 사진 앞 렌더 정착 조건(배포 엔진에 컴파일되지 않게).
+// Engine/Renderer/Frame/View/RenderConvergenceSample.cpp 에서 옮긴 사진 앞 렌더 정착 조건(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace

@@ -2,7 +2,7 @@
 
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Core/Concurrency/DiskIOScope.h"
+#include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/atomic.h"

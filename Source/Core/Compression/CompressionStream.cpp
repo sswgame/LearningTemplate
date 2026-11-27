@@ -2,8 +2,8 @@
 
 #include "Core/Compression/CompressionStream.h"
 
-#include "Core/Compression/BuiltinCompressionCodecs.h"
 #include "Core/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Core/Compression/RLECompressionCodec.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"

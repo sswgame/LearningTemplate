@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 

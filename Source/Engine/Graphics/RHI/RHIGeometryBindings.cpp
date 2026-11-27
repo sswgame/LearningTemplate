@@ -4,7 +4,7 @@
 
 #include "Core/Log/LogOnce.h"
 
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 
 namespace sw
 {

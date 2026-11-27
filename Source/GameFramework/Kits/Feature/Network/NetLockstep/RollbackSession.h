@@ -22,7 +22,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/Replication/NetInputWindow.h"
+#include "Core/Network/Replication/NetInputReceiveBuffer.h"
 #include "Core/Network/Replication/TickRingBuffer.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

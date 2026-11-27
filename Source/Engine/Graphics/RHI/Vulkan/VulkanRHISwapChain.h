@@ -7,7 +7,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"

@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 
 namespace sw
 {

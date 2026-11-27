@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Task/TaskProfileHook.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Profiling/ProfilerBackend.h"
 

@@ -10,8 +10,8 @@
 #pragma once
 #include "Core/Container/unordered_map.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/Message/NetRequest.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Network/Message/NetRequestClient.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Admin/Runtime/AdminProtocol.h"

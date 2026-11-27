@@ -15,7 +15,7 @@ GPU 없이 되는 확인은 기능 폴더 옆 `Tests/` 의 `SW_TEST_CASE` 로 �
 #include "pch.h"
 
 #include "Core/Encoding/Base64Util.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

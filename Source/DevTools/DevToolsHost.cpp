@@ -34,7 +34,7 @@
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Engine.h"
-#include "Engine/Foundation/Commandlet.h"
+#include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"

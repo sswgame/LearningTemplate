@@ -4,7 +4,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/PackUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace sw
 {

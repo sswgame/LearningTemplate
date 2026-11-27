@@ -3,7 +3,7 @@
 #include "Engine/Reflection/EnumNameCache.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
 namespace sw

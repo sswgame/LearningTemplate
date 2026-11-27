@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Environment/Fog/FogComponent.h"
 #include "Engine/Environment/Fog/FogSettings.h"

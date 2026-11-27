@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"

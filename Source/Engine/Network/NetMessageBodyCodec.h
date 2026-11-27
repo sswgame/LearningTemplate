@@ -22,7 +22,7 @@
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/NetChannelKind.h"
 #include "Core/Network/NetMessageRange.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 

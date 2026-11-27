@@ -19,7 +19,7 @@
     #include "Engine/Window/GenericWindow.h"
     #include "Engine/Window/Linux/Wayland/WaylandInputEvent.h"
     #include "Engine/Window/NativeWindowEvent.h"
-    #include "Engine/Window/WindowTextInput.h"
+    #include "Engine/Window/WindowTextInputEvent.h"
 
     #include <X11/XKBlib.h>
     #include <linux/input-event-codes.h>

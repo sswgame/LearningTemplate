@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Container/IDAllocator.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

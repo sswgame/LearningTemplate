@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/AsyncFileIOSubsystem.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/StreamingSourcePriority.h"
 #include "Engine/Graphics/Texture/TextureCache.h"

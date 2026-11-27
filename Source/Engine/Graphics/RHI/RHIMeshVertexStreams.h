@@ -12,9 +12,9 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 
 namespace sw
 {

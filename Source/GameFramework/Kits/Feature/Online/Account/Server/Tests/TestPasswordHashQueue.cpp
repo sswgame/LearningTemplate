@@ -4,7 +4,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTypes.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/PasswordHashQueue.h"

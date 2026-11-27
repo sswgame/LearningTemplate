@@ -4,7 +4,7 @@
 #include "pch.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "GameFramework/Runtime/Foundation/Save/GameStateSnapshot.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"

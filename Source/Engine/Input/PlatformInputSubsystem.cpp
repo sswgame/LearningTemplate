@@ -22,7 +22,7 @@
 #include "Engine/Window/MainWindowSubsystem.h"
 #include "Engine/Window/NativeWindowEvent.h"
 #include "Engine/Window/PlatformInputEvent.h"
-#include "Engine/Window/WindowTextInput.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 #if defined( SW_PLATFORM_WEB ) || defined( SW_PLATFORM_ANDROID )
     #if defined( SW_PLATFORM_ANDROID )

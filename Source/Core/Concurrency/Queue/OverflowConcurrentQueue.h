@@ -11,7 +11,7 @@
 #pragma once
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"

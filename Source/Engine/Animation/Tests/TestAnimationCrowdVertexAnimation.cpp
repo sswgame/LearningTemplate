@@ -2,13 +2,13 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Animation/Tests/AnimationTestUtil.h"
+#include "Engine/Animation/Tests/TestPlayable.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"

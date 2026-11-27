@@ -6,7 +6,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/ModuleReload/HotReload/DeferredLibraryUnloadQueue.h"
 #include "DevTools/ModuleReload/HotReload/ModuleCompiler.h"

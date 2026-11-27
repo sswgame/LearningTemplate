@@ -1,14 +1,14 @@
 #include "pch.h"
 
-#include "Core/Compression/BuiltinCompressionCodecs.h"
 #include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
+#include "Core/Compression/RLECompressionCodec.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 // 압축 — Null · RLE 코덱 왕복, 레지스트리 조회, 활성 레지스트리에 등록한 코덱을 스트림이 쓰는가, 스트림 헤더 · 체크섬,
 // 없는 코덱 · 모르는 코덱 · 넘치는 크기 · 터무니없는 해제 크기 · 퍼저 입력을 할당 전에 거절.

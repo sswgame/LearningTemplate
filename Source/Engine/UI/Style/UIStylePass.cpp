@@ -4,7 +4,7 @@
 
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Style/UIStyleSet.h"
 #include "Engine/UI/Style/WidgetStyle.h"

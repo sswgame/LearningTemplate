@@ -4,7 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

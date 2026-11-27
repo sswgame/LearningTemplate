@@ -44,8 +44,8 @@
 #include "Engine/Module/ModuleEntryRegistrar.h"
 #include "Engine/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Object/GameObject/Tick/TickInterval.h"
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"
+#include "Engine/Object/GameObject/Tick/TickTurn.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

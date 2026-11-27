@@ -1,8 +1,8 @@
 // FormatUpgrade — 판 올림 사슬: 한 판씩 순서대로 올리기, 빠진 단계 · 새 판 · 실패한 단계는 오류, 바이트 형식의 머리(nogpu).
 #include "pch.h"
 
-#include "Core/Serialization/ByteStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/ByteReader.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"

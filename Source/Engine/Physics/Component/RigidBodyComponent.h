@@ -10,11 +10,11 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/Asset/PhysicsAsset.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/IPhysicsBodyScene.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
 #include "Engine/Physics/Scene/ISocketPhysicsBody.h"
 #include "Engine/Reflection/ReflectionMacros.h"

@@ -15,9 +15,9 @@
 #include "Core/Memory/Memory.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/StdStringStorage.h"
+    #include "Core/Container/Std/StringStorage.h"
 #else
-    #include "Core/Container/Native/NativeStringStorage.h"
+    #include "Core/Container/Native/StringStorage.h"
 #endif
 
 namespace sw

@@ -10,7 +10,7 @@
 
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/IPhysicsScene.h"
 
 namespace sw

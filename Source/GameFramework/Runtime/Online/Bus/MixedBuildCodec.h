@@ -11,7 +11,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/TypeInfo.h"

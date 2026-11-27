@@ -23,7 +23,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/FactoryRegistration.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Server/IServerService.h"
 

@@ -22,7 +22,7 @@
 #include "Core/Network/NetMessageRange.h"
 #include "Core/Network/NetProtocol.h"
 #include "Core/Network/Replication/NetClock.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimeSeconds.h"
 
 namespace sw

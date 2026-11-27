@@ -9,7 +9,7 @@
 
 #include "Editor/Viewport/Model/Gizmo/ColliderHandle.h"
 
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 
 namespace sw::editor
 {

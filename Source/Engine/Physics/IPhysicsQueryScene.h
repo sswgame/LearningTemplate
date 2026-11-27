@@ -12,7 +12,7 @@
 
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
 {

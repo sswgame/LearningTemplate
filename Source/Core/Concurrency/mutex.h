@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ObserverSlot.h"

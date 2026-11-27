@@ -28,7 +28,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 
 namespace sw

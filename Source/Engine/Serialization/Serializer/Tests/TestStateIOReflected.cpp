@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"

@@ -13,7 +13,7 @@
 #include "Engine/Window/Linux/Wayland/WaylandShell.h"
 #include "Engine/Window/NativeWindowEvent.h"
 #include "Engine/Window/WindowMonitor.h"
-#include "Engine/Window/WindowTextInput.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 #if defined( SW_WITH_WAYLAND )
     #include <fcntl.h>

@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Panels/InputMap/Model/InputMapViewModel.h"
 

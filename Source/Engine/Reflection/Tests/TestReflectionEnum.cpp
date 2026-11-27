@@ -2,7 +2,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Foundation/EnumUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/EnumNameCache.h"

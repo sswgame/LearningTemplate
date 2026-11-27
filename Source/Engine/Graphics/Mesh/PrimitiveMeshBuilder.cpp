@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"

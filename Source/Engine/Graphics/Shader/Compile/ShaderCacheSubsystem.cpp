@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/DiskIOScope.h"
+#include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"

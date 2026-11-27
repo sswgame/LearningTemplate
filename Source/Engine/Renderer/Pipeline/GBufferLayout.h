@@ -15,7 +15,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 
 #include "shading_model_ids.hlsli"

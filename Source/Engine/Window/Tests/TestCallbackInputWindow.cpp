@@ -2,12 +2,12 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Window/CallbackInputWindow.h"
 #include "Engine/Window/NativeWindowEvent.h"
 #include "Engine/Window/PlatformInputEvent.h"
-#include "Engine/Window/WindowTextInput.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 using namespace sw;
 

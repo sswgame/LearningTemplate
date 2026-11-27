@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/Message/NetRequest.h"
+#include "Core/Network/Message/NetRequestClient.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"

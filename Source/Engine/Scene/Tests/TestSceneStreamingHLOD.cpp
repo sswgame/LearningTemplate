@@ -2,7 +2,7 @@
 // 로드 큐는 개발 도구가 본다(`DevSceneStreamingAccessTest`).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"

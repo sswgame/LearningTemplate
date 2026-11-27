@@ -17,7 +17,7 @@
 #include "Core/String/string_splitter.h"
 #include "Core/TestFramework/ScopedAllocationCount.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
 #include <sstream>

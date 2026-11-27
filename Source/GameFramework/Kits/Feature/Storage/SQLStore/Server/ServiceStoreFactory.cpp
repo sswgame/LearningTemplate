@@ -12,7 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 

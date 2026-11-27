@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Renderer/Frame/PostProcess/TemporalMath.h"
 #include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"

@@ -10,7 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
 {

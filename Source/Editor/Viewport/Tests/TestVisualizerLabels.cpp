@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 

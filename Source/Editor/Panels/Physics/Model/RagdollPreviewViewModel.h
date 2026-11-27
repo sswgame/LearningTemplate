@@ -17,7 +17,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
 {

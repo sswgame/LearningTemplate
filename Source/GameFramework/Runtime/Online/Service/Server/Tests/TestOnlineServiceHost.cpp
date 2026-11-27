@@ -1,11 +1,11 @@
 #include "pch.h"
 
 #include "Core/Log/LogContext.h"
-#include "Core/Network/Message/NetRequest.h"
+#include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
-#include "Core/Serialization/ByteStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/ByteReader.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/Runtime/Online/Bus/Server/LocalServerBus.h"

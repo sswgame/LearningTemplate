@@ -46,7 +46,7 @@
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/Scene/DebrisBudget.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"

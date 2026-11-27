@@ -33,7 +33,7 @@
 #include "DevTools/ModuleReload/HotReload/ModuleShadowCopy.h"
 
 #include "Engine/Foundation/Foundation.h"
-#include "Engine/Module/ModuleTypeRegistry.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleManager/IModuleHotReloadManager.h"
 

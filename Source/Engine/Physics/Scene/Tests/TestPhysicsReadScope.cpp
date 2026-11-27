@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/WorkerReadFence.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

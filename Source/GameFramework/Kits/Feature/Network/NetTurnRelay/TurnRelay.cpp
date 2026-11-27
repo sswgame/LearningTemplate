@@ -11,7 +11,7 @@
 #include "Core/Math/SecureRandom.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/NetConnectionState.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/Time/MonotonicClock.h"
 

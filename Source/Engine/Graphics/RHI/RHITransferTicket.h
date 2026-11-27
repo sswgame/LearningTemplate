@@ -3,7 +3,7 @@
  * @brief 제출한 전송 하나의 티켓과 전송 제출 결과입니다.
  */
 #pragma once
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 
 namespace sw
 {

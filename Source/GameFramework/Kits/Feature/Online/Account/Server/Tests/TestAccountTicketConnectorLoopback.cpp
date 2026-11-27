@@ -6,7 +6,7 @@
 
 #include "Core/Network/Connection/NetSecurityConfig.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineScope.h"
 

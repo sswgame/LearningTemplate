@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Environment/Water/BoatComponent.h"
 #include "Engine/Environment/Water/BuoyancyComponent.h"
@@ -9,7 +9,7 @@
 #include "Engine/Environment/Wind/WindComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
 // 배 — 키 힘의 부호 · 돛 각 · 돛 힘(순수 함수), 잔잔한 호수에서 노로 나아가기 · 키로 오른쪽 선회 · 강물에 밀리기 · 순풍과 역풍의 돛(물리 바디).

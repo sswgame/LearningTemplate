@@ -17,7 +17,7 @@
 #include "Engine/Asset/Cache/WeakInternTable.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
 {

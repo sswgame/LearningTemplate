@@ -5,7 +5,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioClip.h"
+#include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioPCM.h"
 #include "Engine/Audio/AudioVorbisDecoder.h"
 

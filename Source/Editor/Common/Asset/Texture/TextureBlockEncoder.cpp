@@ -10,7 +10,7 @@
 
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 

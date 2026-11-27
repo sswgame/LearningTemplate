@@ -3,7 +3,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/TestFramework/ScopedGlobalVariableValue.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutStore.h"

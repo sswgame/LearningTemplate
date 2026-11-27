@@ -1,14 +1,14 @@
 // UIAnimationPlayerTest — UI 애니메이션 재생기: 키 보간, 반복, 거꾸로, 멈춤 · 찾아가기, 이벤트(시각 · 곡선 지나감), 트윈 대체, 움직임 줄이기, 잘못된 트랙(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/WidgetTree/Tests/UITestWidgets.h"
+#include "Engine/UI/WidgetTree/Tests/UITestLeaf.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
 
 using namespace sw;

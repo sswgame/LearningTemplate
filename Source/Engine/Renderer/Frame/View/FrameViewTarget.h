@@ -21,7 +21,7 @@
 #include "Engine/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Frame/View/TemporalJitterSequence.h"
-#include "Engine/Renderer/Lighting/ShadowSetup.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
 namespace sw

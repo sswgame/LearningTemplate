@@ -10,7 +10,7 @@
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Network/Message/Tests/StreamEndpointPair.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <cstring>
 

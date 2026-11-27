@@ -11,7 +11,7 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
 namespace sw

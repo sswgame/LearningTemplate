@@ -5,9 +5,9 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
 #include "GameFramework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"

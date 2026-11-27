@@ -8,7 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/IContentFileSource.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"

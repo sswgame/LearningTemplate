@@ -5,7 +5,7 @@
  *          줄 사이 규칙(`isTableConsistent`)은 RenderPassKindInfo.cpp 의 static_assert 가 한 번 본다.
  */
 #pragma once
-#include "Engine/Graphics/Shader/Binding/EngineComputeShaders.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 
 #include <initializer_list>

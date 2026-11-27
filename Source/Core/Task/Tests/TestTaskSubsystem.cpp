@@ -12,7 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskProfileHook.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 #include "Core/Time/MonotonicClock.h"

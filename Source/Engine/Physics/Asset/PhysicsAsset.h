@@ -34,8 +34,8 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

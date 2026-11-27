@@ -21,7 +21,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

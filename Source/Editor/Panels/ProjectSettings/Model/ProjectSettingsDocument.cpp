@@ -10,8 +10,8 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 
+#include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"

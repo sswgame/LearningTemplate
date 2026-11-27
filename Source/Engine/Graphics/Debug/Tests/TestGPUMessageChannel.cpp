@@ -4,7 +4,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"

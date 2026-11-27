@@ -6,7 +6,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"

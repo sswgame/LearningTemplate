@@ -2,11 +2,11 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Audio/AudioBinauralFilter.h"
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioClip.h"
+#include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioDownmix.h"
 #include "Engine/Audio/AudioPCM.h"
 #include "Engine/Audio/AudioPanDirection.h"

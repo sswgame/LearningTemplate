@@ -24,8 +24,8 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/Message/NetRequest.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Network/Message/NetRequestClient.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"

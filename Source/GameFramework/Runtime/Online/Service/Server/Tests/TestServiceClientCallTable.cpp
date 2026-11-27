@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"

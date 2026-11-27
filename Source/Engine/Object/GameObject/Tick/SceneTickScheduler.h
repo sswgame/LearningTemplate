@@ -17,8 +17,8 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/GameObject/Tick/FixedStepTickList.h"
-#include "Engine/Object/GameObject/Tick/TickInterval.h"
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"
+#include "Engine/Object/GameObject/Tick/TickTurn.h"
 
 namespace sw
 {

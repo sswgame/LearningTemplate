@@ -26,7 +26,7 @@
 #include "Core/Task/TaskDelegate.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentSource.h"

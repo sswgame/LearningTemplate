@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Graphics/RHI/RHITransition.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
 
 namespace sw
 {

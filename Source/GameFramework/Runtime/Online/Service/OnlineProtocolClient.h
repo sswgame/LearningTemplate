@@ -15,8 +15,8 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/Message/NetRequest.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Network/Message/NetRequestClient.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"

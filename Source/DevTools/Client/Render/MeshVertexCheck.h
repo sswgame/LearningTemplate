@@ -12,8 +12,8 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/AsyncBufferReadback.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 
 namespace sw
 {

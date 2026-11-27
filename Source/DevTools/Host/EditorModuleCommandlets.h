@@ -12,7 +12,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Module/DynamicLibrary.h"
 
-#include "Engine/Foundation/Commandlet.h"
+#include "Engine/Foundation/CommandletRegistration.h"
 
 #include "ModuleAPI/ABI/EditorAPI.h"
 

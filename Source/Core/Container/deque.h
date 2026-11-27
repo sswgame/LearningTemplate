@@ -12,9 +12,9 @@
 #include "Core/Memory/Memory.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/StdDequeStorage.h"
+    #include "Core/Container/Std/DequeStorage.h"
 #else
-    #include "Core/Container/Native/NativeDequeStorage.h"
+    #include "Core/Container/Native/DequeStorage.h"
 #endif
 
 namespace sw

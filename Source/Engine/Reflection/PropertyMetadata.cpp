@@ -14,9 +14,9 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/ReflectionConstants.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
 #include "Engine/Reflection/ReflectionEnumNames.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeDesc.h"

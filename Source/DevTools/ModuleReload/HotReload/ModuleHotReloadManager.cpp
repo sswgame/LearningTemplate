@@ -25,7 +25,7 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Module/EngineABIDigest.h"
-#include "Engine/Module/ModuleTypeRegistry.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"

@@ -2,7 +2,7 @@
 
 #include "Core/File/AsyncFileIOSubsystem.h"
 
-#include "Core/Concurrency/DiskIOScope.h"
+#include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/IAsyncFileIOBackend.h"

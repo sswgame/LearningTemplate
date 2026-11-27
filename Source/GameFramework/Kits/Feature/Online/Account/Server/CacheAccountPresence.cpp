@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/CacheAccountPresence.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"

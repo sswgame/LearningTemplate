@@ -5,7 +5,7 @@
 #pragma once
 #include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Serialization/Format/SchemaMigrate.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 
 namespace sw
 {

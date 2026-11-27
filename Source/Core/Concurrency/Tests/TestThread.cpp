@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/DeadlockDetector.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 #include "Core/Time/MonotonicClock.h"
 

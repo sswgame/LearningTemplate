@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Network/Connection/NetSecurityConfig.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTicketConnector.h"
 

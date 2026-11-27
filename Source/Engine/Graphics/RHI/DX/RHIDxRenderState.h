@@ -7,7 +7,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/EnginePlatformHeaders.h"
-#include "Engine/Graphics/RenderState/RenderStateEnums.h"
+#include "Engine/Graphics/RenderState/BlendFactor.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 

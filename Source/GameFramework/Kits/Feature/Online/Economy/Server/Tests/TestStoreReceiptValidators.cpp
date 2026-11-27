@@ -6,7 +6,7 @@
 #include "Core/Network/Security/Tests/FakeNetSecurityProvider.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"

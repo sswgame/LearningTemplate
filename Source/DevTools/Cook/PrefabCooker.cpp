@@ -10,7 +10,7 @@
 
 #include "DevTools/Cook/CookStore.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"

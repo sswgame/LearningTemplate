@@ -7,8 +7,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/NetMessageRouter.h"
-#include "Core/Network/Message/NetRequest.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Network/Message/NetRequestClient.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Character/Hit/CharacterRayHit.h"

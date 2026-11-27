@@ -26,7 +26,7 @@
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

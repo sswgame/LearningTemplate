@@ -13,9 +13,9 @@
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Replication/InterpolationBuffer.h"
 #include "Core/Network/Replication/NetClock.h"
-#include "Core/Network/Replication/NetInputWindow.h"
+#include "Core/Network/Replication/NetInputReceiveBuffer.h"
 #include "Core/Network/Replication/TickRingBuffer.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"

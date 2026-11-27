@@ -86,7 +86,7 @@
 #include "Core/Network/NetProtocol.h"
 #include "Core/Network/Security/NetPacketSealer.h"
 #include "Core/Network/Transport/INetTransport.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Task/TaskFuture.h"
 
 namespace sw

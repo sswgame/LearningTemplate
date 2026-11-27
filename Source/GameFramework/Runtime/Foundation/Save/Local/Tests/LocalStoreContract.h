@@ -10,7 +10,7 @@
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"

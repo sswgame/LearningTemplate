@@ -9,9 +9,9 @@
 #include "Core/Subsystem/SubsystemScope.h"
 
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Foundation/Commandlet.h"
+#include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Module/ModuleTypeRegistry.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleManager/ModuleInstanceUtil.h"
 

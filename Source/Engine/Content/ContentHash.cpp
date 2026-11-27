@@ -4,7 +4,7 @@
 
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/WallClock.h"
 

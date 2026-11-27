@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 세션을 직접 세우느라 엔진 서비스(`AssetComposition`)를 찾는다
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/ServerConfig.h"

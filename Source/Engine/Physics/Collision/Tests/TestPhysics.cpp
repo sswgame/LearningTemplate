@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/AABB.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Physics/Collision/CollisionLayers.h"
 #include "Engine/Physics/Collision/PhysicsCastHit.h"

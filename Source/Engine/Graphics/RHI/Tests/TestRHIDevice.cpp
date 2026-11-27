@@ -10,7 +10,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"

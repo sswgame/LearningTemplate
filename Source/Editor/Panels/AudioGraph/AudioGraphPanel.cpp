@@ -23,7 +23,7 @@
 #include "Editor/Panels/AudioGraph/Model/AudioGraphEditUtil.h"
 #include "Editor/Panels/AudioGraph/Model/AudioGraphViewModel.h"
 
-#include "Engine/Audio/AudioClip.h"
+#include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Reflection/TypeInfo.h"

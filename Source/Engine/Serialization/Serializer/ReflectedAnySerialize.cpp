@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Encoding/HexUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Reflection/ReflectedAny.h"

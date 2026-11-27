@@ -7,7 +7,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 

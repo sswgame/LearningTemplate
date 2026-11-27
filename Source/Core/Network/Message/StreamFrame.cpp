@@ -2,7 +2,7 @@
 
 #include "Core/Network/Message/StreamFrame.h"
 
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 namespace sw
 {

@@ -2,7 +2,7 @@
 // 다른 로비로 옮기면 앞 로비에서 빠지는 것, 계정이 떠날 때. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Audio/Component/AudioAmbientEmitterComponent.h"
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"

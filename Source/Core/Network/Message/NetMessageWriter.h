@@ -11,7 +11,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/NetChannelKind.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 namespace sw
 {

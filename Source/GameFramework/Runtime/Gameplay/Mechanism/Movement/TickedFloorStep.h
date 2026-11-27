@@ -15,7 +15,7 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Physics/IPhysicsSceneFwd.h"
-#include "Engine/Physics/PhysicsEnums.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

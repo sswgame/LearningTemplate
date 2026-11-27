@@ -5,7 +5,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace
 {

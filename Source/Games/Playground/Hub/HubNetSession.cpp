@@ -3,7 +3,7 @@
 #include "Games/Playground/Hub/HubNetSession.h"
 
 #include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Reflection/TypeRegistry.h"
 

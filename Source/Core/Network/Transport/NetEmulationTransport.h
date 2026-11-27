@@ -10,7 +10,7 @@
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/INetTransport.h"
 

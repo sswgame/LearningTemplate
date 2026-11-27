@@ -2,7 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetConnection.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

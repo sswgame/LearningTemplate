@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/EnumArray.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace
 {

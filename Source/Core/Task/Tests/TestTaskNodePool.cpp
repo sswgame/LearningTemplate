@@ -4,7 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Task/TaskNode.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

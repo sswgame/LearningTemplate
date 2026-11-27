@@ -19,7 +19,7 @@
 #include "Core/Network/NetAddress.h"
 #include "Core/Subsystem/SubsystemScope.h"
 #include "Core/Time/IClock.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"

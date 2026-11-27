@@ -30,9 +30,9 @@
 #include "Core/Hash/HashUtil.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/StdHashIndex.h"
+    #include "Core/Container/Std/DenseHashIndex.h"
 #else
-    #include "Core/Container/Native/NativeHashIndex.h"
+    #include "Core/Container/Native/DenseHashIndex.h"
 #endif
 
 namespace sw::internal

@@ -2,7 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/LinearAllocator.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <algorithm>
 #include <mutex>

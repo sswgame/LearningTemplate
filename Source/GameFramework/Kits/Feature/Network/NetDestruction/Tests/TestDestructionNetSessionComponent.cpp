@@ -7,7 +7,7 @@
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Tests/FakeNetPeers.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"

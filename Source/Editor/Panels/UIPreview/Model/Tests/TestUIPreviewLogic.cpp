@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/MapCheck/Model/MapCheckCounts.h"
@@ -13,7 +13,7 @@
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Layout/UIResolutionPresetTable.h"
 #include "Engine/UI/Layout/UIScaleSettings.h"
-#include "Engine/UI/WidgetTree/Tests/UITestWidgets.h"
+#include "Engine/UI/WidgetTree/Tests/UITestLeaf.h"
 
 using namespace sw;
 using namespace sw::editor;

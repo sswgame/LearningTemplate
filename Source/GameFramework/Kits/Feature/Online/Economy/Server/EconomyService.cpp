@@ -3,8 +3,8 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 
 #include "Core/Network/DevOnlineExtension.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Observability/MetricRegistry.h"
 

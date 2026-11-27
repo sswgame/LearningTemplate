@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneSettingsCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"

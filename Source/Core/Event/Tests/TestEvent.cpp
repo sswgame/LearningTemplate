@@ -5,7 +5,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
 namespace

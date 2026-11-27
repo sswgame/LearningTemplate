@@ -3,7 +3,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Foundation/Commandlet.h"
+#include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/PropertyMetadata.h"

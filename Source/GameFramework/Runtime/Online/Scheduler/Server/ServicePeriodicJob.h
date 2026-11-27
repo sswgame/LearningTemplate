@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 

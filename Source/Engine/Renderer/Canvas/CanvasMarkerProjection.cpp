@@ -9,7 +9,7 @@
 #include "Engine/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/Shader/Binding/EngineComputeShaders.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Canvas/CanvasQuadBuffer.h"
 

@@ -3,7 +3,7 @@
 // 서버 대상 키트라 `UnitTests.Server`(서버 실행 파일)가 돌린다.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/MatchMaker.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"

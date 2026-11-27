@@ -8,9 +8,9 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIScissorRect.h"
-#include "Engine/Graphics/RHI/RHITransition.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
 
 namespace sw

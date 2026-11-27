@@ -8,14 +8,14 @@
 #include "DevTools/Diagnostics/ReflectionDocWriter.h"
 #include "DevTools/Diagnostics/UnitTestRun.h"
 
-#include "Engine/Animation/Facial/LipSync.h"
 #include "Engine/Animation/Facial/LipSyncImport.h"
+#include "Engine/Animation/Facial/VisemeTrack.h"
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/Commandlet.h"
+#include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/TypeRegistry.h"
 

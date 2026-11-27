@@ -2,7 +2,7 @@
 
 #include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
 
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"

@@ -5,7 +5,7 @@
 #include "Core/Foundation/Expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/LittleEndianUtil.h"
 
 #include <cstring>

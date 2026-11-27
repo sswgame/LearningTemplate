@@ -14,7 +14,7 @@
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/PlatformInputEvent.h"
 #include "Engine/Window/WindowMonitor.h"
-#include "Engine/Window/WindowTextInput.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 namespace sw
 {

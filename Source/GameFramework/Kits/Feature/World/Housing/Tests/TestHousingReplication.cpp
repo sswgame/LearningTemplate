@@ -5,8 +5,8 @@
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Tests/FakeNetPeers.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/World/Housing/HousingLayout.h"
 #include "GameFramework/Kits/Feature/World/Housing/HousingPart.h"

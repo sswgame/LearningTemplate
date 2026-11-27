@@ -1,8 +1,8 @@
 // LayoutFieldCodecTest — 고정 배치 코덱의 글자 필드: 상한 · 잘림 · 깨진 UTF-8 · NUL 을 읽기에서 막는다. 클라이언트 글자의 입구이다(nogpu).
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 

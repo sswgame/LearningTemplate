@@ -2,7 +2,7 @@
 
 #include "Core/Math/SH9Color.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Lighting/LightProbeGrid.h"
 

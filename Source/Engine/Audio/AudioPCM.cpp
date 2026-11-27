@@ -3,9 +3,9 @@
 #include "Engine/Audio/AudioPCM.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Audio/AudioClip.h"
+#include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioVorbisDecoder.h"
 
 namespace sw

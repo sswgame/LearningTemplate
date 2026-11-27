@@ -3,7 +3,7 @@
 #include "Engine/Animation/Codec/RawAnimationCodec.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 namespace sw
 {

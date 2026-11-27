@@ -3,7 +3,7 @@
 #include "Engine/Content/AssetScanCache.h"
 
 #include "Core/File/ProcessRoots.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Serialization/Format/FormatDesc.h"

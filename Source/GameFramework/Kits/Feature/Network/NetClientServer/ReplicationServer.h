@@ -16,7 +16,7 @@
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/Replication/NetInputWindow.h"
+#include "Core/Network/Replication/NetInputReceiveBuffer.h"
 #include "Core/Network/Replication/NetParallelFor.h"
 #include "Core/Network/Replication/NetPrioritizer.h"
 #include "Core/Network/Replication/TickRingBuffer.h"

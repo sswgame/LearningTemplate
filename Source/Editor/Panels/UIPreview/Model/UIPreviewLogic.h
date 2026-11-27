@@ -11,7 +11,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Serialization/Compose/AssetFieldWrite.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw

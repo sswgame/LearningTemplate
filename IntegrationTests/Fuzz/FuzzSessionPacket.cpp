@@ -6,8 +6,8 @@
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Transport/INetTransport.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include <algorithm>
 

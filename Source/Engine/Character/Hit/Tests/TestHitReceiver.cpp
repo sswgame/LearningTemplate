@@ -3,7 +3,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/IHitReceiver.h"

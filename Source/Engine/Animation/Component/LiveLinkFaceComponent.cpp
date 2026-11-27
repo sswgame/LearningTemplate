@@ -10,7 +10,7 @@
 #include "Core/Network/Transport/UDPNetTransport.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
-#include "Engine/Animation/Facial/LiveLinkFace.h"
+#include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"

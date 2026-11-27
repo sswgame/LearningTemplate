@@ -12,7 +12,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 namespace sw
 {

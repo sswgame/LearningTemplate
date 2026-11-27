@@ -10,7 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 
 namespace sw

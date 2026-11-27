@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Math/MatrixMath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Renderer/Lighting/LensFlareSpriteBuffer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"

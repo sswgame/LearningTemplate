@@ -4,7 +4,7 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Module/ModuleTypeRegistry.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
 namespace sw

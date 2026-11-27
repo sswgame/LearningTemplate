@@ -2,7 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/IContentFileSource.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/Tests/PackTestUtil.h"

@@ -12,8 +12,8 @@
 #include "Engine/EngineMinimal.h"
 #include "Engine/Window/CursorShape.h"
 #include "Engine/Window/IRenderSurface.h"
-#include "Engine/Window/WindowFileDrop.h"
-#include "Engine/Window/WindowTextInput.h"
+#include "Engine/Window/WindowFileDropEvent.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 namespace sw
 {

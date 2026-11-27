@@ -1,6 +1,7 @@
 #include "pch.h"
 
-#include "Core/Compression/BuiltinCompressionCodecs.h"
+#include "Core/Compression/RLECompressionCodec.h"
+
 #include "Core/Memory/Memory.h"
 
 namespace sw

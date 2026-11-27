@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Engine/Foundation/EngineConstants.h"
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 
 namespace sw
 {

@@ -5,7 +5,7 @@
 #include "Core/Math/PackUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Graphics/Lighting/SceneVoxelizeInput.h"

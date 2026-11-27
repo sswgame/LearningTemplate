@@ -15,9 +15,9 @@
 #include "Core/Foundation/StdHeaders.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/StdSortedStorage.h"
+    #include "Core/Container/Std/SortedStorage.h"
 #else
-    #include "Core/Container/Native/NativeSortedStorage.h"
+    #include "Core/Container/Native/SortedStorage.h"
 #endif
 
 namespace sw::internal

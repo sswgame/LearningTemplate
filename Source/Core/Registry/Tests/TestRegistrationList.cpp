@@ -3,7 +3,7 @@
 
 #include "Core/Foundation/DynamicModules.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

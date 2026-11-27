@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Process/ShutdownSignal.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Foundation/PlatformOSHeaders.h"

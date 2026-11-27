@@ -22,4 +22,4 @@ Character = 3
 "Gameplay/Mechanism/Traversal/ClimbZoneComponent.h" = 3 # 오르기 구역의 선언도 이동기가 읽는다 — 겹침(논리 회로 센서)을 보는 구현(.cpp)은 Gameplay 다
 # 4 — 게임플레이: 어빌리티 · 외형 · 인벤토리 · 퀘스트 · 판 상태 · 날씨 연출 · 장치 · 존
 Gameplay = 4
-"Foundation/Flow/GameInstance.cpp" = 4 # 게임 인스턴스 조립(서브시스템 · 카탈로그를 만든다)은 맨 위 층이다 — 선언(.h)은 아래 층이 쓴다(엔진 표의 Module/ModuleTypeRegistry.h 와 같은 나눔)
+"Foundation/Flow/GameInstance.cpp" = 4 # 게임 인스턴스 조립(서브시스템 · 카탈로그를 만든다)은 맨 위 층이다 — 선언(.h)은 아래 층이 쓴다(엔진 표의 Module/ModuleRegistrarHeads.h 와 같은 나눔)
