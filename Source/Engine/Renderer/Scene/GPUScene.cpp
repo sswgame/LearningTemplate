@@ -15,6 +15,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Scene/GPUMeshMorphPool.h"
 #include "Engine/Renderer/Scene/GPUVertexAnimationPool.h"
@@ -744,10 +745,20 @@ namespace sw
         _snapshot._bCPUDirty = SW_TRUE;
     }
 
+    void GPUScene::ensureMaterialFallbackBuffers( IRHIDevice* pDevice, const RenderPSOCache& cache )
+    {
+        // 새 변형의 레이아웃은 폴백 stride 를 모으던 시점에는 없었다. 그 셰이더가 다른 크기의 MaterialData 를 선언하면 그 stride 의 폴백이 없고, 머티리얼 없는 배치가
+        // 그 PSO 로 그려질 때 registerMaterialBuffer 가 t5 를 비운 채 드로우를 낸다. Vulkan 이 초기화되지 않은 디스크립터를 읽어 디바이스를 잃는 그 경로다.
+        // 저장소는 렌더러가 함께 쓰므로 새 레이아웃은 다른 렌더러가 먼저 합쳤을 수 있다 — 합친 수가 아니라 등록 번호로 안다.
+        if ( pDevice != nullptr && _materialFallback.isStale( cache ) )
+            _materialFallback.ensure( pDevice, cache );
+    }
+
     void GPUScene::releaseGPU( IRHIDevice* pDevice )
     {
         if ( pDevice == nullptr )
             return;
+        _materialFallback.release( pDevice );
         for ( auto& pair : _mapMaterialGroupBuffer )
         {
             pair.second._slot.release( pDevice );

@@ -118,8 +118,6 @@ namespace sw
         [[nodiscard]] bool findDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
         /** @brief PSO 의 깊이 형식만 돌려줍니다(모르는 PSO · 깊이 없는 PSO 는 `Unknown`) — 서술을 복사하지 않는다. */
         RHIFormat findDepthStencilFormat( RHIPipelineStateHandle pso ) const;
-        /** @brief 이 레이아웃의 머티리얼 폴백 버퍼입니다(`MaterialFallbackBufferSet::ensure` 가 셋업에서 만든다). 없으면 nullptr 입니다. */
-        const RHIStructuredBuffer* findMaterialFallback( const ShaderBindingLayout* pLayout ) const;
 
         /** @brief 모듈 확장 패스 프로그램 PSO 하나의 요청입니다(키 = 셰이더 · 고정 상태 · 타깃 포맷 · 깊이 테스트). 프로그램은 부르는 쪽 것을 빌린다. */
         struct ExtensionProgramRequest
@@ -173,6 +171,6 @@ namespace sw
 
     private:
         struct Impl;
-        unique_ptr<Impl> _impl; ///< 저장소 · 엔진 패스 PSO · 머티리얼 변형(`MaterialPSOVariantSet`) · 폴백 버퍼(`MaterialFallbackBufferSet`)(이 파일만 안다 — 언리얼 `TPimplPtr`)
+        unique_ptr<Impl> _impl; ///< 저장소 · 엔진 패스 PSO · 머티리얼 변형(`MaterialPSOVariantSet`)(이 파일만 안다 — 언리얼 `TPimplPtr`)
     };
 } // namespace sw

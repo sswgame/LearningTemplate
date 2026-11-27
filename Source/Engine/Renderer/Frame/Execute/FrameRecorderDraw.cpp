@@ -612,7 +612,7 @@ namespace sw
             const ShaderBindingSlot*   pSlot   = ( pLayout != nullptr ) ? pLayout->find( passConstantNames()._swMaterials ) : nullptr;
             if ( pSlot == nullptr || pSlot->_elementStride == 0 )
                 return; // 셰이더가 머티리얼 버퍼를 선언하지 않았다. 걸 것도 없다.
-            const RHIStructuredBuffer* pFallback            = _psoManager.findMaterialFallback( pLayout );
+            const RHIStructuredBuffer* pFallback            = _state._gpuScene.findMaterialFallback( pLayout );
             const bool                 bUseFallbackMaterial = pFallback != nullptr && pFallback->isValid() && pFallback->_srv != kInvalidDescriptorIndex;
             if ( bUseFallbackMaterial )
             {

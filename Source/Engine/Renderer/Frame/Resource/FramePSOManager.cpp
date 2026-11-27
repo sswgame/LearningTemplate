@@ -37,7 +37,6 @@
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Renderer/Frame/RenderPassNames.h"
-#include "Engine/Renderer/Frame/Resource/MaterialFallbackBufferSet.h"
 #include "Engine/Renderer/Frame/Resource/MaterialPSOVariantSet.h"
 #include "Engine/Renderer/Lighting/Light2DCookieAtlas.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -189,8 +188,6 @@ namespace sw
         vector<hashed_string> _listPassPSOOwner;
         /// @brief 머티리얼 PSO 변형(배치 조건 · 변형 생성 · 비동기 빌더 · 배치 PSO 표)입니다. 위 저장소 · 패스 PSO 주인을 참조로 읽는다.
         MaterialPSOVariantSet _variants;
-        /// @brief 머티리얼이 없는 배치가 거는 폴백 머티리얼 버퍼입니다(레이아웃마다 원소 하나).
-        MaterialFallbackBufferSet _materialFallback;
         /// @brief 디퍼드 조명 타일 종류마다의 PSO 서술체 지문입니다(`createPassPSOs` 가 정한다 — 0 이면 그 종류의 PSO 가 없다).
         uint64 _arrDeferredTileDescHash[kDeferredTileClassCount]{};
 
@@ -203,7 +200,6 @@ namespace sw
             , _pCache{ &_cache }
             , _listPassPSOOwner{}
             , _variants{ pDevice, _pCache, pipeline, gpuScene, frameSettings, _listPassPSOOwner }
-            , _materialFallback{}
         {
         }
 
@@ -464,7 +460,6 @@ namespace sw
                 _pCache->setGlobalPSO( _pDevice, tileJob._descHash, std::move( pso ) ); // 실패(0)도 적는다 — 셋업이 다시 부를 때 되풀이하지 않는다
             }
             // 폴백 원소는 PSO 를 모두 등록한 뒤에 만든다. 필요한 stride 를 레이아웃에서 읽어야 하고, 기록 중에는 만들 수 없다.
-            _materialFallback.ensure( _pDevice, *_pCache );
         }
 
         RHIPipelineStateHandle findDeferredTilePSO( uint32 tileClass ) const
@@ -480,7 +475,6 @@ namespace sw
             // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다 — 다른 미리보기 창과 주 시점이 아직 그 PSO 로 그린다.
             if ( hasOwnCache() )
                 _pCache->releaseAll( _pDevice );
-            _materialFallback.release( _pDevice );
             _particleSourcePSO   = 0;
             _particlePSODescHash = 0;
         }
@@ -786,16 +780,6 @@ namespace sw
             return info.isOutputPass() == false;
         }
 
-        void pollMaterialPSOBuilds()
-        {
-            _variants.pollMaterialPSOBuilds();
-            // 새 변형의 레이아웃은 폴백 stride 를 모으던 시점에는 없었다. 그 셰이더가 다른 크기의 MaterialData 를 선언하면 그 stride 의 폴백이 없고, 머티리얼 없는 배치가
-            // 그 PSO 로 그려질 때 registerMaterialBuffer 가 t5 를 비운 채 드로우를 낸다. Vulkan 이 초기화되지 않은 디스크립터를 읽어 디바이스를 잃는 그 경로다.
-            // 저장소는 렌더러가 함께 쓰므로 새 레이아웃은 다른 렌더러의 호출이 먼저 합쳤을 수 있다 — 합친 수가 아니라 등록 번호로 안다. 기록 앞이라 버퍼를 만들 수 있다.
-            if ( _pDevice != nullptr && _materialFallback.isStale( *_pCache ) )
-                _materialFallback.ensure( _pDevice, *_pCache );
-        }
-
         void ensureParticlePSO()
         {
             const RHIPipelineStateHandle transparentPSO  = getEnginePSO( RenderPassKind::Transparent );
@@ -924,11 +908,6 @@ namespace sw
         return _impl->findDesc( pso, outDesc );
     }
 
-    const RHIStructuredBuffer* FramePSOManager::findMaterialFallback( const ShaderBindingLayout* pLayout ) const
-    {
-        return _impl->_materialFallback.find( pLayout );
-    }
-
     RHIPipelineStateHandle FramePSOManager::getOrCreateGlobalPSO( const RHIPipelineStateDesc& desc, const utf8* pPurpose )
     {
         return _impl->getOrCreateGlobalPSO( desc, pPurpose );
@@ -956,7 +935,7 @@ namespace sw
 
     void FramePSOManager::pollMaterialPSOBuilds()
     {
-        _impl->pollMaterialPSOBuilds();
+        _impl->_variants.pollMaterialPSOBuilds();
     }
 
     void FramePSOManager::ensureParticlePSO()

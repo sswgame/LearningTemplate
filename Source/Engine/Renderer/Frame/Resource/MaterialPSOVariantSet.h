@@ -2,7 +2,7 @@
  * @file MaterialPSOVariantSet.h
  * @brief 머티리얼 PSO 변형입니다 — 이번 프레임 배치의 변형 조건을 모으고, 패스 PSO 위에 머티리얼 · 보기 모드 · 컬 반전 변형을 만들며(비동기 빌더 줄 포함), 배치 PSO 표를 짓는다.
  * @details `FramePSOManager` 가 소유하고 같은 저장소(`RenderPSOCache`) · 패스 PSO 주인 목록을 참조로 읽는다. 엔진 패스 PSO · 출력 PSO 는 관리자가, 머티리얼 폴백 버퍼는
- *          `MaterialFallbackBufferSet` 이 맡는다 — 언리얼이 글로벌 셰이더 PSO 와 머티리얼 PSO(`FPipelineStateCache` · 프리캐싱)를 나누는 자리다.
+ *          씬(`GPUScene` 의 `MaterialFallbackBufferSet`)이 쥔다 — 언리얼이 글로벌 셰이더 PSO 와 머티리얼 PSO(`FPipelineStateCache` · 프리캐싱)를 나누는 자리다.
  */
 #pragma once
 #include "Core/Container/span.h"

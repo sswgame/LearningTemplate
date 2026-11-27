@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Renderer/Frame/Resource/MaterialFallbackBufferSet.h"
+#include "Engine/Renderer/Scene/MaterialFallbackBufferSet.h"
 
 #include "Core/Log/Logger.h"
 
