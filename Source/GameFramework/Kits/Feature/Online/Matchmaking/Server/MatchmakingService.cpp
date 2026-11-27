@@ -7,7 +7,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/GroupChannelMembership.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBus.h"
 

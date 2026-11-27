@@ -8,7 +8,7 @@
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriver.h"
+#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
 
 #include <algorithm>
 #include <chrono>

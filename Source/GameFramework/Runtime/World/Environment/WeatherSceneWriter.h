@@ -21,7 +21,7 @@ namespace sw
 {
     class GameObjectManager;
     class WeatherCatalog;
-    class WeatherSystem;
+    class WeatherState;
     enum class WeatherSceneTarget : uint8;
 
     /** @class WeatherSceneWriter @brief 판 상태의 날씨를 카탈로그의 바인딩대로 씬 값과 소리에 씁니다(파일 머리말 참고). 게임 스레드, 틱 밖에서만 씁니다. */
@@ -36,14 +36,14 @@ namespace sw
         /** @brief 카탈로그 @p pCatalog 의 바인딩을 씁니다. 카탈로그가 없거나 바인딩이 없으면 열지 않습니다. 쓰던 씬이 있으면 먼저 `close` 를 부릅니다. */
         void open( const WeatherCatalog* pCatalog );
         /** @brief 날씨 @p weather 의 값으로 씬 배율을 쓰고 소리를 내고 멈춥니다. 열리지 않았으면 아무것도 하지 않습니다. */
-        void apply( GameObjectManager& manager, const WeatherSystem& weather );
+        void apply( GameObjectManager& manager, const WeatherState& weather );
         /** @brief 씬 배율을 1 로 되돌리고 소리를 멈춥니다. 멱등입니다. @p pManager 가 nullptr 이면 씬 값은 두고 소리만 멈춥니다. */
         void close( GameObjectManager* pManager );
         /** @brief 쓸 바인딩이 있는지입니다. */
         bool isOpen() const { return _pCatalog != nullptr; }
 
         /** @brief 날씨 @p weather 에서 대상 @p target 의 배율입니다 — 그 대상의 바인딩을 모두 곱한 것(없으면 1)입니다. */
-        static float32 computeScale( const WeatherCatalog& catalog, const WeatherSystem& weather, WeatherSceneTarget target );
+        static float32 computeScale( const WeatherCatalog& catalog, const WeatherState& weather, WeatherSceneTarget target );
         /** @brief 이벤트 @p event 를 지금 내고 있는지입니다(소리 창구가 없어도 낼 차례면 true). */
         bool isSoundPlaying( const hashed_string& event ) const;
         /** @brief 마지막으로 잰 듣는 자리의 하늘 열림(0 실내 .. 1 트임)입니다. 소리를 내는 동안만 잰다. */
@@ -61,7 +61,7 @@ namespace sw
         /** @brief 대상 @p target 의 배율 @p scale 을 씬의 컴포넌트에 씁니다. */
         static void writeScale( GameObjectManager& manager, WeatherSceneTarget target, float32 scale );
         /** @brief 소리 바인딩마다 내기 · 멈추기 · 파라미터를 맞춥니다. */
-        void updateAudio( GameObjectManager& manager, const WeatherSystem& weather );
+        void updateAudio( GameObjectManager& manager, const WeatherState& weather );
 
     private:
         const WeatherCatalog* _pCatalog;       ///< 연 카탈로그(판 상태가 쥔 판 — 판 상태가 이 쓰개보다 오래 산다)
@@ -76,7 +76,7 @@ namespace sw
     /**
      * @class WeatherMaterialWriter
      * @brief 판 상태의 날씨를 카탈로그의 바인딩대로 머티리얼 파라미터 묶음에 씁니다 — 비가 오면 땅이 젖고 웅덩이가 차고 빗방울 링이 돕니다.
-     * @details 날씨(`WeatherSystem` — GameFramework)는 판 상태(`GameStateComponent`)가 소유하고, 지면 머티리얼(Engine)은 파라미터 묶음(`engine/materials/weather.matparams.xml` 의
+     * @details 날씨(`WeatherState` — GameFramework)는 판 상태(`GameStateComponent`)가 소유하고, 지면 머티리얼(Engine)은 파라미터 묶음(`engine/materials/weather.matparams.xml` 의
      *          Weather · Rain)을 읽는다. Engine 은 날씨를 읽을 수 없어(층 방향) 판 상태가 이 쓰개를 들고 틱마다 민다 — 장면마다 컴포넌트를 놓지 않는다. 날씨를 연 판 상태면
      *          (디렉터 컴포넌트든 키트 게임 모드든) 늘 이어진다. 어느 칸에 어느 날씨 값을 쓰는지는 날씨 카탈로그의 데이터다(`WeatherCatalog::getMaterialBindings` —
      *          언리얼에서 날씨 에셋이 자기 MPC 와 칸을 정하는 방식). 바인딩이 없는 카탈로그(강수가 없는 날씨)는 아무것도 쓰지 않는다.
@@ -99,14 +99,14 @@ namespace sw
          */
         void open( const WeatherCatalog* pCatalog );
         /** @brief 날씨 @p weather 의 값으로 바뀐 칸을 씁니다. 열리지 않았으면 아무것도 하지 않습니다. */
-        void apply( const WeatherSystem& weather );
+        void apply( const WeatherState& weather );
         /** @brief 쓴 칸을 연 때의 값으로 되돌리고 묶음을 놓습니다. 멱등입니다. */
         void close();
         /** @brief 쓸 묶음을 쥐고 있는지입니다. */
         bool isOpen() const { return _pCollection != nullptr; }
 
         /** @brief 칸 @p binding 의 새 값입니다 — 이름이 적힌 채널은 날씨 @p pWeather 의 그 값(날씨가 없으면 0)이고 빈 채널은 @p fileValue 의 그 채널입니다. */
-        static float4 computeValue( const WeatherMaterialBinding& binding, const float4& fileValue, const WeatherSystem* pWeather );
+        static float4 computeValue( const WeatherMaterialBinding& binding, const float4& fileValue, const WeatherState* pWeather );
 
     private:
         const WeatherCatalog*                   _pCatalog;       ///< 연 카탈로그(판 상태가 쥔 판 — 판 상태가 이 쓰개보다 오래 산다)

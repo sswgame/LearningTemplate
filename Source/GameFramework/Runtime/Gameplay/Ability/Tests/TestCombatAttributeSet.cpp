@@ -9,7 +9,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "GameFramework/Runtime/Gameplay/Ability/Ability.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffect.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "GameFramework/Runtime/Gameplay/Ability/TagCountContainer.h"
@@ -49,7 +49,7 @@ namespace
         CombatFixture()
         {
             _pAbilities = _manager.createGameObject( hashed_string( "Fighter" ) )->addComponent<AbilitySystemComponent>();
-            (void)_pAbilities->addAttributeSet( test::makeCombatAttributeSet() );
+            (void)_pAbilities->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             _hitSubscription   = _pAbilities->registerGameplayEvent( CombatAttributeSet::getHitEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& event )
               {
                 _listEventTag.push_back( CombatAttributeSet::getHitEventTag() );
@@ -399,7 +399,7 @@ SW_TEST_CASE( CombatAttributeSetTest, ValuesComeFromTheData )
     SW_EXPECT_TRUE( pAbilities->addAttributeSet( std::move( pIncomplete ) ) == nullptr );
     SW_EXPECT_FALSE( pAbilities->hasAttribute( CombatAttributes::health() ) );
 
-    unique_ptr<AttributeSet> pComplete = test::makeCombatAttributeSet();
+    unique_ptr<AttributeSet> pComplete = test::CombatAttributeTestUtil::makeCombatAttributeSet();
     pComplete->defineAttribute( CombatAttributes::attackPower(), 17.0f );
     SW_REQUIRE_NOT_NULL( pAbilities->addAttributeSet( std::move( pComplete ) ) );
     SW_EXPECT_NEAR( 17.0f, pAbilities->getAttributeValue( CombatAttributes::attackPower() ).value(), 1.0e-5f );

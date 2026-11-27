@@ -4,7 +4,7 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 
-#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSystem.h"
+#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
 namespace sw
 {
@@ -13,7 +13,7 @@ namespace sw
     {
     }
 
-    optional<int32> NPCScheduleComponent::findNPCIndex( const ScheduleSystem& schedule, const GameObject& object )
+    optional<int32> NPCScheduleComponent::findNPCIndex( const ScheduleSimulation& schedule, const GameObject& object )
     {
         const NPCScheduleComponent* const pNPC = object.getComponent<NPCScheduleComponent>();
         if ( pNPC == nullptr || pNPC->_npcID.empty() )

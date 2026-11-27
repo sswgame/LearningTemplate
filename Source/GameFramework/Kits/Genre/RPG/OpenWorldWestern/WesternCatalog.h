@@ -18,7 +18,7 @@
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
 namespace sw
 {

@@ -28,7 +28,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPConnection.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 
 namespace sw
 {

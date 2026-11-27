@@ -35,7 +35,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuit.h"
-#include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuitDesc.h"
+#include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuitNodeDesc.h"
 #include "GameFramework/Runtime/Gameplay/Mechanism/Trigger/LogicCircuitSensorComponent.h"
 
 namespace sw

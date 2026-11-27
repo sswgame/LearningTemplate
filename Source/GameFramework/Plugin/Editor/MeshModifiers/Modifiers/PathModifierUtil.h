@@ -64,7 +64,7 @@ namespace sw::editor
         static void makeFrame( const float3& tangent, uint32 axisIndex, float3& outAxisU, float3& outAxisV )
         {
             float3 reference{ 0.0f, 0.0f, 0.0f };
-            MeshModifierUtil::setComponent( reference, ( axisIndex + 2 ) % 3, 1.0f );
+            MeshModifier::setComponent( reference, ( axisIndex + 2 ) % 3, 1.0f );
             float3 projected = reference - tangent * reference.dot( tangent );
             if ( projected.getLength() > 1e-3f )
             {
@@ -73,7 +73,7 @@ namespace sw::editor
                 return;
             }
             float3 fallback{ 0.0f, 0.0f, 0.0f };
-            MeshModifierUtil::setComponent( fallback, ( axisIndex + 1 ) % 3, 1.0f );
+            MeshModifier::setComponent( fallback, ( axisIndex + 1 ) % 3, 1.0f );
             projected = fallback - tangent * fallback.dot( tangent );
             outAxisU  = projected.normalizeOr( float3::UnitX, MathUtil::kEpsilon );
             outAxisV  = ( tangent.cross( outAxisU ) ).normalizeOr( float3::UnitZ, MathUtil::kEpsilon );
@@ -448,8 +448,8 @@ namespace sw::editor
 
             void run( uint32 startChunk, uint32 endChunk )
             {
-                const size_t       first = static_cast<size_t>( startChunk ) * MeshModifierUtil::kChunkVertexCount;
-                const size_t       last  = MathUtil::min( static_cast<size_t>( endChunk ) * MeshModifierUtil::kChunkVertexCount, _vertexCount );
+                const size_t       first = static_cast<size_t>( startChunk ) * MeshModifier::kChunkVertexCount;
+                const size_t       last  = MathUtil::min( static_cast<size_t>( endChunk ) * MeshModifier::kChunkVertexCount, _vertexCount );
                 vector<SlotHandle> listScratch;
                 for ( size_t index = first; index < last; ++index )
                 {
@@ -460,9 +460,9 @@ namespace sw::editor
                     float3 target{ 0.0f, 0.0f, 0.0f };
                     if ( tryConformPointBVH( *_pSurface, point, direction, _mode, _offset, _maxDistance, listScratch, target ) == false )
                         continue;
-                    const float32 weight                                      = _pWeight != nullptr ? _pWeight[index] : 1.0f;
-                    _pPosition[index]                                         = float3::lerp( point, target, MathUtil::saturate( _amount * weight ) );
-                    _pChunkMoved[index / MeshModifierUtil::kChunkVertexCount] = 1;
+                    const float32 weight                                  = _pWeight != nullptr ? _pWeight[index] : 1.0f;
+                    _pPosition[index]                                     = float3::lerp( point, target, MathUtil::saturate( _amount * weight ) );
+                    _pChunkMoved[index / MeshModifier::kChunkVertexCount] = 1;
                 }
             }
         };
@@ -480,7 +480,7 @@ namespace sw::editor
                 return false;
             const bool bRebuilt = inoutSurface.assign( listTriangle );
 
-            const uint32  chunkCount = MeshModifierUtil::computeChunkCount( inoutMesh.getVertexCount() );
+            const uint32  chunkCount = MeshModifier::computeChunkCount( inoutMesh.getVertexCount() );
             vector<uint8> listChunkMoved( chunkCount, 0 );
             ConformJob    job{};
             job._pSurface    = &inoutSurface;
@@ -490,11 +490,11 @@ namespace sw::editor
             job._pChunkMoved = listChunkMoved.data();
             job._vertexCount = inoutMesh.getVertexCount();
             job._mode        = mode;
-            MeshModifierUtil::setComponent( job._axisDirection, context._axisIndex, -1.0f );
+            MeshModifier::setComponent( job._axisDirection, context._axisIndex, -1.0f );
             job._offset      = offset;
             job._maxDistance = maxDistance;
             job._amount      = amount;
-            MeshModifierUtil::runBlocks( context.getTaskManager(), chunkCount, 2, SW_DELEGATE_METHOD( ParallelBlockDelegate, &ConformJob::run, &job ) );
+            MeshModifier::runBlocks( context.getTaskManager(), chunkCount, 2, SW_DELEGATE_METHOD( ParallelBlockDelegate, &ConformJob::run, &job ) );
 
             bool bMoved = false;
             for ( const uint8 chunkMoved : listChunkMoved )
@@ -502,7 +502,7 @@ namespace sw::editor
                 bMoved = bMoved || chunkMoved != 0;
             }
             if ( bMoved && inoutMesh.hasNormal() )
-                MeshModifierUtil::recomputeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
+                MeshModifier::recomputeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
             return bRebuilt;
         }
     };

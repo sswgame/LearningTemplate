@@ -38,13 +38,13 @@ namespace sw::editor
             if ( tryGetPathLength( context, length ) == false )
                 return point._position;
             const uint32  axis     = context._axisIndex;
-            const float32 fraction = MeshModifierUtil::getAxisFraction( point._position, context );
+            const float32 fraction = MeshModifier::getAxisFraction( point._position, context );
             const float32 start    = getFloat( _startParam );
             const float32 end      = getFloat( _endParam );
             const float32 along    = ( start + ( end - start ) * fraction ) * length;
             const float32 scale    = getFloat( _radiusParam ) * evaluateCurve( _radiusCurveParam, MathUtil::saturate( fraction ) );
-            const float32 coordU   = MeshModifierUtil::getComponent( point._position, ( axis + 1 ) % 3 ) * scale;
-            const float32 coordV   = MeshModifierUtil::getComponent( point._position, ( axis + 2 ) % 3 ) * scale;
+            const float32 coordU   = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 ) * scale;
+            const float32 coordV   = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 ) * scale;
             return placeOnPath( point, context, length, along, false, coordU, coordV );
         }
 

@@ -19,8 +19,8 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 
-#include "Games/Playground/Hub/HubNetSession.h"
 #include "Games/Playground/Hub/HubSimulation.h"
+#include "Games/Playground/Hub/IHubServer.h"
 
 namespace sw
 {

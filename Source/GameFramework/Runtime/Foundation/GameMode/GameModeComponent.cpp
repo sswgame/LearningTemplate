@@ -20,8 +20,8 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw

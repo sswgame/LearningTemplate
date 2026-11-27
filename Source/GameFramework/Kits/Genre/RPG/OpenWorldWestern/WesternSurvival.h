@@ -1,6 +1,6 @@
 /**
  * @file WesternSurvival.h
- * @brief 플레이어 코어를 다룹니다. 체력, 스태미나, 데드아이 게이지(기반 `ResourceGauge`)와 그 코어, 음식, 날씨(기반 `WeatherSystem` 의 온도)와 옷에 따른 코어 감소,
+ * @brief 플레이어 코어를 다룹니다. 체력, 스태미나, 데드아이 게이지(기반 `RegenGauge`)와 그 코어, 음식, 날씨(기반 `WeatherState` 의 온도)와 옷에 따른 코어 감소,
  *        데드아이(시간 둔화 배율과 표시 개수)를 관리합니다.
  */
 #pragma once
@@ -14,12 +14,12 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Character/Combat/Health/ResourceGauge.h"
+#include "GameFramework/Runtime/Character/Combat/Health/RegenGauge.h"
 
 namespace sw
 {
     class Archive;
-    class WeatherSystem;
+    class WeatherState;
     class WesternCatalog;
 
     /** @brief 플레이어의 코어 종류입니다. */
@@ -55,7 +55,7 @@ namespace sw
          */
         void update( GameSeconds frameTime, float32 gameHours, float32 airTemperature );
         /** @brief 날씨의 "temperature" 값을 지역 기본 기온에 더한 기온을 반환합니다(눈 덮인 산, 사막). */
-        static float32 computeAirTemperature( const WeatherSystem& weather, float32 regionBaseTemperature );
+        static float32 computeAirTemperature( const WeatherState& weather, float32 regionBaseTemperature );
 
         /** @brief 음식을 먹습니다. 모르는 음식이면 false 를 반환합니다. */
         bool eat( const hashed_string& foodID );
@@ -82,8 +82,8 @@ namespace sw
         float32               getCore( WesternCore core ) const { return _arrCore[static_cast<size_t>( core )]; }
         void                  setCore( WesternCore core, float32 value );
         float32               computeRegenScale( WesternCore core ) const;
-        ResourceGauge&        getGauge( WesternCore core ) { return _arrGauge[static_cast<size_t>( core )]; }
-        const ResourceGauge&  getGauge( WesternCore core ) const { return _arrGauge[static_cast<size_t>( core )]; }
+        RegenGauge&           getGauge( WesternCore core ) { return _arrGauge[static_cast<size_t>( core )]; }
+        const RegenGauge&     getGauge( WesternCore core ) const { return _arrGauge[static_cast<size_t>( core )]; }
         const vector<uint64>& getMarks() const { return _listMark; }
         /**
          * @brief 입은 옷, 표시한 대상, 게이지 세 개, 코어 세 개, 데드아이 단계, 켜짐 여부를 씁니다. 카탈로그는 싣지 않습니다.
@@ -97,8 +97,8 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<hashed_string> _listClothing;
         PROPERTY( RuntimeState )
-        vector<uint64>               _listMark;
-        SW_CODEC_STATE ResourceGauge _arrGauge[kCoreCount];
+        vector<uint64>            _listMark;
+        SW_CODEC_STATE RegenGauge _arrGauge[kCoreCount];
         PROPERTY( RuntimeState, Min = 0, Max = WesternSurvival::kCoreMax )
         float32               _arrCore[kCoreCount];
         const WesternCatalog* _pCatalog;

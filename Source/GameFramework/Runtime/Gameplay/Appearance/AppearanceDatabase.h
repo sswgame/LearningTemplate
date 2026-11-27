@@ -16,13 +16,13 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceRule.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/BodyProfile.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearance.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchema.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceRuleCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/ItemVisual.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayer.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/SlotCatalog.h"
 
 namespace sw

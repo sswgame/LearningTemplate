@@ -44,19 +44,19 @@ namespace sw::editor
             if ( flipAxis == liftAxis )
                 flipAxis = ( liftAxis + 1 ) % 3;
 
-            const float32 minU  = MeshModifierUtil::getComponent( context._bounds._min, flipAxis );
-            const float32 maxU  = MeshModifierUtil::getComponent( context._bounds._max, flipAxis );
+            const float32 minU  = MeshModifier::getComponent( context._bounds._min, flipAxis );
+            const float32 maxU  = MeshModifier::getComponent( context._bounds._max, flipAxis );
             const float32 width = maxU - minU;
             if ( width < MathUtil::kEpsilon )
                 return point._position;
             const float32 radius = MathUtil::max( getFloat( _radiusParam ), 0.001f );
             const float32 curl   = maxU - MathUtil::saturate( progress ) * width;
-            const float32 coordU = MeshModifierUtil::getComponent( point._position, flipAxis );
+            const float32 coordU = MeshModifier::getComponent( point._position, flipAxis );
             const float32 arc    = coordU - curl;
             if ( arc <= 0.0f )
                 return point._position;
 
-            const float32 height   = MeshModifierUtil::getComponent( point._position, liftAxis );
+            const float32 height   = MeshModifier::getComponent( point._position, liftAxis );
             const float32 halfTurn = MathUtil::kPi * radius;
             float32       newU     = 0.0f;
             float32       newH     = 0.0f;
@@ -72,8 +72,8 @@ namespace sw::editor
                 newH = 2.0f * radius - height;
             }
             float3 result = point._position;
-            MeshModifierUtil::setComponent( result, flipAxis, newU );
-            MeshModifierUtil::setComponent( result, liftAxis, newH );
+            MeshModifier::setComponent( result, flipAxis, newU );
+            MeshModifier::setComponent( result, liftAxis, newH );
             return result;
         }
 

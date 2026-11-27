@@ -14,9 +14,9 @@
 #include "GameFramework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Quest/QuestLog.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 
 namespace sw
 {
@@ -163,7 +163,7 @@ namespace sw
         return false;
     }
 
-    int32 CreatureTown::attractVisitors( const WorldClock& clock, const WeatherSystem& weather )
+    int32 CreatureTown::attractVisitors( const WorldClock& clock, const WeatherState& weather )
     {
         return attractVisitorsAt( clock.getDay(), clock.getHourInt(), clock.getDayPhase(), weather.getCurrent() );
     }

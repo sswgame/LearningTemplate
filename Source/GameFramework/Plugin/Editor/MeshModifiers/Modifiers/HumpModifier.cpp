@@ -37,10 +37,10 @@ namespace sw::editor
                 return point._position;
             const uint32 axis   = context._axisIndex;
             float3       offset = point._position - getVector3( _centerParam );
-            MeshModifierUtil::setComponent( offset, axis, 0.0f );
+            MeshModifier::setComponent( offset, axis, 0.0f );
             const float32 ratio  = offset.getLength() / radius;
             float3        result = point._position;
-            MeshModifierUtil::setComponent( result, axis, MeshModifierUtil::getComponent( result, axis ) + height * MathUtil::exp( -ratio * ratio ) );
+            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( result, axis ) + height * MathUtil::exp( -ratio * ratio ) );
             return result;
         }
 

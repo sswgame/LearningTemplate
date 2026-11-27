@@ -13,7 +13,7 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Character/Camera/CameraMode.h"
+#include "GameFramework/Runtime/Character/Camera/CameraModeState.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 

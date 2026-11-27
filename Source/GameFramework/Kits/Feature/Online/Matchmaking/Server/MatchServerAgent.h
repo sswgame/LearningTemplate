@@ -23,7 +23,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ConnectAdmission.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IConnectAdmission.h"
 
 namespace sw
 {

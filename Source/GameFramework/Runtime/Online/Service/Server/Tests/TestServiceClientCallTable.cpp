@@ -6,7 +6,7 @@
 
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 #include "GameFramework/Runtime/Online/Service/ServiceClientCallTable.h"
 
 // ServiceClientCallTableTest — 클라이언트 호출 표와 서비스 클라이언트의 수명: 응답이 사용자 델리게이트를 한 번 찾는다. sendRequest 가 그 자리에서 실패를 알려도

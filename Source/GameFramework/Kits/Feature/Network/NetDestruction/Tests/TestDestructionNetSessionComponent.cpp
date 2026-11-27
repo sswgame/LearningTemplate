@@ -17,7 +17,7 @@
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionNetSessionComponent.h"
-#include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionReplication.h"
+#include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 
 #include <limits>
 

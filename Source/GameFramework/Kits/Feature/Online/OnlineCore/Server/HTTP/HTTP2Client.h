@@ -26,7 +26,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Connection.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPLink.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 
 namespace sw
 {

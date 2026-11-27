@@ -42,8 +42,8 @@ namespace sw::editor
                 return point._position;
             const float32 time   = MathUtil::max( context.getTime(), 0.0f );
             const uint32  axis   = context._axisIndex;
-            const float32 coordU = MeshModifierUtil::getComponent( point._position, ( axis + 1 ) % 3 );
-            const float32 coordV = MeshModifierUtil::getComponent( point._position, ( axis + 2 ) % 3 );
+            const float32 coordU = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 );
+            const float32 coordV = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 );
             const float32 radius = MathUtil::sqrt( coordU * coordU + coordV * coordV );
             const float32 front  = getFloat( _speedParam ) * time;
             if ( radius > front )
@@ -53,7 +53,7 @@ namespace sw::editor
             const float32 angle   = MathUtil::kTwoPi * ( radius - front ) / MathUtil::max( getFloat( _wavelengthParam ), 0.001f );
             const float32 offset  = amplitude * MathUtil::sin( angle ) * MathUtil::exp( -getFloat( _dampingParam ) * time ) * falloff;
             float3        result  = point._position;
-            MeshModifierUtil::setComponent( result, axis, MeshModifierUtil::getComponent( result, axis ) + offset );
+            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( result, axis ) + offset );
             return result;
         }
 

@@ -57,7 +57,7 @@ namespace sw
     private:
         /**
          * @brief 이 디렉터가 도는 미니게임을 `_endResult` 로 끝냅니다. 켜진 미니게임이 없으면 오류를 남긴다(허브 판에서 부르면 계약 위반이다).
-         * @details 나가기는 다음 게임 인스턴스 갱신(틱 밖)이 한다(`MinigameFlow::requestLeave`) — 하위 레벨 나가기가 이 디렉터를 지우므로 규칙 안에서 바로 나가지 않는다.
+         * @details 나가기는 다음 게임 인스턴스 갱신(틱 밖)이 한다(`MinigameSubsystem::requestLeave`) — 하위 레벨 나가기가 이 디렉터를 지우므로 규칙 안에서 바로 나가지 않는다.
          */
         void finishMinigame();
 

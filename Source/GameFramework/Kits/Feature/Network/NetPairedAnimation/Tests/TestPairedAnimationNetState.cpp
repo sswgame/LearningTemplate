@@ -5,7 +5,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplication.h"
+#include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"
 
 using namespace sw;
 

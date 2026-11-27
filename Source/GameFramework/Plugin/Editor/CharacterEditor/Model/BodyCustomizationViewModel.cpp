@@ -16,12 +16,12 @@
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/BodyDataEditModel.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearancePart.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/BodyProfile.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchema.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/ItemVisual.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 namespace sw::editor

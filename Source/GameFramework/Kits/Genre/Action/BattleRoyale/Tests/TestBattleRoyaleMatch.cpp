@@ -7,9 +7,9 @@
 
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleMatch.h"
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/Tests/BattleRoyaleTestTerrain.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/Tests/AllowAllTerrain.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/LootTable.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
 #include <cstring>
 #include <limits>

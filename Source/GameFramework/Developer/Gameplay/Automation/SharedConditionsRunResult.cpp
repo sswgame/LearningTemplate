@@ -21,7 +21,7 @@
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
-#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSystem.h"
+#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -90,10 +90,10 @@ namespace sw
                     outReply = "the schedule could not be read (see the log)";
                     return false;
                 }
-                ScheduleSystem schedules;
+                ScheduleSimulation schedules;
                 schedules.setFlags( &flags );
                 schedules.setActionContext( world );
-                if ( schedules.initialize( *pCatalog, ScheduleSystemSettings{}, 7 * kMinutesPerHour ) == false )
+                if ( schedules.initialize( *pCatalog, ScheduleSimulationSettings{}, 7 * kMinutesPerHour ) == false )
                 {
                     outReply = "the schedule system did not start";
                     return false;

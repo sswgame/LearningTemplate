@@ -24,7 +24,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/Runtime/Character/Combat/Health/HealthStateMachine.h"
-#include "GameFramework/Runtime/Character/Combat/Weapon/Weapon.h"
+#include "GameFramework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"

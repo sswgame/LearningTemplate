@@ -10,7 +10,7 @@
 
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffect.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "GameFramework/Runtime/Gameplay/Ability/TagCountContainer.h"
@@ -38,7 +38,7 @@ namespace
         {
             AbilitySystemComponent* pAbilities = _manager.createGameObject( hashed_string( pName ) )->addComponent<AbilitySystemComponent>();
             pAbilities->setCatalog( &_catalog );
-            (void)pAbilities->addAttributeSet( test::makeCombatAttributeSet() );
+            (void)pAbilities->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             return pAbilities;
         }
 

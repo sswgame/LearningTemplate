@@ -87,14 +87,14 @@ namespace sw
 {
     ControlViewTick ControlViewTick::makeSeen( float64 serverTick )
     {
-        return ControlViewTick{ static_cast<uint64>( MathUtil::max( 0.0, serverTick ) * static_cast<float64>( kStampsPerTick ) ) };
+        return ControlViewTick{ static_cast<uint64>( MathUtil::max( 0.0, serverTick ) * static_cast<float64>( kUnitsPerTick ) ) };
     }
 
     void ControlViewTick::write( BitWriter& writer ) const
     {
         writer.writeBool( isPresent() );
         if ( isPresent() == false )
-            writer.writeVarUint( _stamp );
+            writer.writeVarUint( _value );
     }
 
     ControlViewTick ControlViewTick::read( BitReader& reader )

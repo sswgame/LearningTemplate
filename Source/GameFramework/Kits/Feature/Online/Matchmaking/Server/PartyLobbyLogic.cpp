@@ -5,8 +5,8 @@
 #include "Core/Math/SecureRandom.h"
 
 #include "GameFramework/Runtime/Online/Cache/Server/CacheRecordTable.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw

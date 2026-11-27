@@ -22,8 +22,8 @@
 #include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationProvider.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
+#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 
 namespace sw
 {

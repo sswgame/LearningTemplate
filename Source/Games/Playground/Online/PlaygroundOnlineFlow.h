@@ -1,6 +1,6 @@
 /**
  * @file PlaygroundOnlineFlow.h
- * @brief Playground 의 온라인 흐름입니다. 세션(`OnlineSession`)으로 로그인 → 우편 목록 → 모두 받기 → 지갑 맞추기, 그리고 로그인 → 매칭 → 순위표를 잇는 게임 쪽 코드이자,
+ * @brief Playground 의 온라인 흐름입니다. 세션(`OnlineSessionSubsystem`)으로 로그인 → 우편 목록 → 모두 받기 → 지갑 맞추기, 그리고 로그인 → 매칭 → 순위표를 잇는 게임 쪽 코드이자,
  *        게임이 온라인 키트를 어떻게 쓰는지 보여 주는 견본입니다.
  * @details 게임이 쓰는 것은 세션 하나와 키트 클라이언트의 `call<>` 뿐입니다. 연결 · 틱 · 키트 묶기는 세션이 맡습니다.
  *          우편 수령으로 바뀐 잔액은 서버가 잔액 변경 알림으로 보내 지갑(`EconomyClient`)이 스스로 맞는다 — 게임은 응답의 잔액을 옮기지 않습니다.
@@ -38,7 +38,7 @@ namespace sw
     class EconomyShopPurchaseProvider;
     class GameInstance;
     class OfferCatalog;
-    class OnlineSession;
+    class OnlineSessionSubsystem;
 
     /** @brief 매치 세션 하나의 걸음입니다. 매치는 한 번에 하나다. */
     ENUM()
@@ -73,35 +73,35 @@ namespace sw
         [[nodiscard]] bool requestMatch( const MinigameDefinition& definition ) override;
         [[nodiscard]] bool isLocalPlayer( const GameObject& activator ) const override;
 
-        void requestLogin( OnlineSession& session, string_view loginName, string_view password );
+        void requestLogin( OnlineSessionSubsystem& session, string_view loginName, string_view password );
         // 허브 사람들 — 친구(소셜 키트)와 거래(거래 키트). 개발 명령은 `Dev/OnlinePeople.cpp` 다.
         /** @brief 친구 목록 모델입니다 — 게임이 게임 범위에 걸어 친구 화면(`social.friendlist`)이 빌린다. 세션의 친구 클라이언트가 서면 `update` 가 붙인다. */
         FriendList&       getFriends() { return _friends; }
         const FriendList& getFriends() const { return _friends; }
         /** @brief 표시 이름 @p displayName 에게 친구를 신청합니다. 이름은 서버가 찾는다 — 없으면 거절(`getPeopleRefusedCount`). */
-        void requestFriend( OnlineSession& session, string_view displayName );
+        void requestFriend( OnlineSessionSubsystem& session, string_view displayName );
         /** @brief 받은 친구 신청을 모두 받습니다. */
-        void requestAcceptFriends( OnlineSession& session );
+        void requestAcceptFriends( OnlineSessionSubsystem& session );
         /** @brief 친구 신청 · 거래 요청이 거절된 수입니다. */
         int32 getPeopleRefusedCount() const { return _peopleRefusedCount; }
         /** @brief 마지막으로 거절된 거래 요청의 업무 결과입니다(거절된 적이 없거나 전송 오류면 Ok). */
         TradeResult getLastTradeRefusal() const { return _lastTradeRefusal; }
         /** @brief 정산된 거래 수입니다(서버 원장이 한 번에 옮겼다). */
         int32 getTradeSettledCount() const { return _tradeSettledCount; }
-        void  requestMailList( OnlineSession& session );
-        void  requestClaimAll( OnlineSession& session );
+        void  requestMailList( OnlineSessionSubsystem& session );
+        void  requestClaimAll( OnlineSessionSubsystem& session );
         /** @brief 허브 서버 @p address 에 접속 티켓(gamesettings `onlineHubServerID`)으로 붙습니다 — 티켓을 청하고 답이 오면 세션을 엽니다. 허브 이름이 없거나 매치 중이면 알리고 false 입니다. */
-        [[nodiscard]] bool requestJoinHub( OnlineSession& session, const NetAddress& address );
+        [[nodiscard]] bool requestJoinHub( OnlineSessionSubsystem& session, const NetAddress& address );
         /** @brief gamesettings 의 온라인 칸 @p value(이름 @p pField)가 비었으면 오류(`Playground.OnlineSettingMissing`)를 남기고 false 입니다 — 빈 id 로 요청을 내지 않는다. */
         [[nodiscard]] static bool requireSetting( string_view value, const utf8* pField );
         /** @brief 처치 수를 순위표(gamesettings `onlineLeaderboard`)에 클라이언트로서 냅니다 — 그 보드는 서버 제출만 받아 거절된다(거절을 보는 개발 명령이 부른다). */
-        void requestSubmitKills( OnlineSession& session, int64 kills );
+        void requestSubmitKills( OnlineSessionSubsystem& session, int64 kills );
         /** @brief 순위표(gamesettings `onlineLeaderboard`)의 상위 줄을 받습니다. */
-        void requestTopKills( OnlineSession& session );
+        void requestTopKills( OnlineSessionSubsystem& session );
         /** @brief 열린 기간 이벤트를 받습니다(로그인 뒤 — 출시 비율이 계정을 본다). 목록은 세션의 라이브 운영 클라이언트가 든다. */
-        static void requestLiveEvents( OnlineSession& session );
+        static void requestLiveEvents( OnlineSessionSubsystem& session );
         /** @brief 서비스 공지와 점검 창을 받습니다(로그인 전에도 된다). 상태는 세션의 서버 디렉터리 클라이언트가 든다. */
-        static void requestServiceStatus( OnlineSession& session );
+        static void requestServiceStatus( OnlineSessionSubsystem& session );
         /** @brief 프로세스 안 서버의 저장소에 넣은 금화 우편이 끝났을 때 부릅니다. 넣기는 서버 개발 코드(`Server/Dev/OnlineSelfMail.cpp`)의 명령이라 클라이언트 · 배포 구성에는 없습니다. */
         void  recordSelfMailSent() { ++_selfMailSentCount; }
         int32 getSelfMailSentCount() const { return _selfMailSentCount; }
@@ -109,7 +109,7 @@ namespace sw
          * @brief 상점 화면(`ShopScreen`)에 꽂을 온라인 구매 공급자입니다. 처음 부를 때 세션의 경제 클라이언트와 상품 카탈로그(gamesettings `onlineOfferCatalog`)로 세운다. 적지 않았거나 카탈로그를 읽지 못하면 nullptr 입니다.
          * @details 공급자는 이 흐름(게임 범위)이 든다 — 화면은 빌려 쓰고, 게임이 내려가면 늦게 온 답은 공급자의 약한 참조가 버린다.
          */
-        EconomyShopPurchaseProvider* findShopProvider( OnlineSession& session );
+        EconomyShopPurchaseProvider* findShopProvider( OnlineSessionSubsystem& session );
         /** @brief 받은 배정의 경기 id 입니다. 아직 없으면 0 입니다. */
         uint64 getMatchID() const { return _assignment._matchID; }
         /** @brief 매치 세션의 걸음입니다. */
@@ -135,30 +135,30 @@ namespace sw
         void onFriendAnswered( const OnlineResult<SocialLinkReply>& result );
         void onLinksToAccept( const OnlineResult<SocialLinksReply>& result );
         /** @brief 친구 알림을 모델에 반영하고 거래의 답 · 알림을 꺼냅니다. */
-        void updatePeople( OnlineSession& session );
+        void updatePeople( OnlineSessionSubsystem& session );
         void onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result );
         /** @brief 매칭 클라이언트의 배정 알림을 꺼냅니다. 처음 부를 때 알림 표를 받습니다. */
-        void pollMatches( OnlineSession& session );
+        void pollMatches( OnlineSessionSubsystem& session );
         /** @brief 배정된 매치로 옮기기 시작합니다 — 지금 허브를 적어 두고 매치 서버의 티켓을 청합니다. */
-        void beginMatch( OnlineSession& session );
+        void beginMatch( OnlineSessionSubsystem& session );
         /** @brief 매치 서버에 붙었는지 봅니다 — 붙었으면 미니게임으로 들어가고, 붙지 못했으면 허브로 돌아갑니다. */
-        void updateMatchConnect( OnlineSession& session );
+        void updateMatchConnect( OnlineSessionSubsystem& session );
         /** @brief 티켓이 왔습니다 — 씬의 링크를 떼고 티켓을 맡겨 둡니다(다음 `update` 가 연다). */
-        void onGameTicket( OnlineSession& session, const NetGameTicket& ticket );
+        void onGameTicket( OnlineSessionSubsystem& session, const NetGameTicket& ticket );
         /** @brief 맡겨 둔 티켓으로 기다리던 세션(매치 · 허브)을 엽니다. */
-        void openTicketSession( OnlineSession& session );
+        void openTicketSession( OnlineSessionSubsystem& session );
         /** @brief 티켓을 받지 못했습니다 — 매치 전이면 허브에 남고, 돌아오는 길이면 서버의 허브를 떠납니다. */
         void onGameTicketRefused();
         /** @brief 매치 미니게임에서 나왔는지 보고(판 도중 서버를 잃으면 나오게 하고) 허브 세션으로 돌아갑니다. */
-        void updateMatchExit( OnlineSession& session );
+        void updateMatchExit( OnlineSessionSubsystem& session );
         /** @brief 허브 서버를 잃었는지(거절당했는지) 봅니다 — 다시 붙거나(`shouldReconnectHub`) 세션 전 자리로 돌아갑니다(`GameInstance::leaveServerWorld`). */
-        void updateHubLoss( OnlineSession& session, GameInstance& instance );
+        void updateHubLoss( OnlineSessionSubsystem& session, GameInstance& instance );
         /** @brief 떠나온 허브에 다시 붙을 수 있는지입니다 — 한도(`onlineHubReconnectSeconds`)가 있고, 티켓으로 붙었던 허브는 로그인과 허브 서버 이름이 있어야 새 티켓을 청한다. */
-        [[nodiscard]] bool canReturnToHub( OnlineSession& session ) const;
+        [[nodiscard]] bool canReturnToHub( OnlineSessionSubsystem& session ) const;
         /** @brief 서버의 허브를 떠나기 시작합니다 — 링크를 먼저 떼고, 씬의 처리기가 내려간 다음 `update` 가 세션을 닫고 세션 전 자리로 보낸다. */
         void leaveHub();
         /** @brief 떠나온 허브에 다시 붙습니다(티켓으로 붙었던 허브면 새 티켓을 청한다). 떠나온 허브가 없으면 매치를 끝낸다. */
-        void reconnectHub( OnlineSession& session );
+        void reconnectHub( OnlineSessionSubsystem& session );
         /** @brief 매치를 잊습니다(줄 · 배정 · 떠나온 허브). */
         void clearMatch();
 

@@ -7,7 +7,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchema.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 
 #include <algorithm>
 

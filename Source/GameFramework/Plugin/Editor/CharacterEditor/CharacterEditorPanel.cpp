@@ -25,8 +25,8 @@
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/BodyProfile.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearance.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 #include <imgui.h>

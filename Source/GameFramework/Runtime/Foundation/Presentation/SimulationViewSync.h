@@ -26,19 +26,19 @@ namespace sw
         {
             TID              _shown{};  ///< 스폰했거나 스폰할 규칙 id(`TID{}` 면 없다). 틱이 쓴다
             GameObjectHandle _object{}; ///< 틱 뒤에만 바뀐다
-            uint32           _stamp{ 0 };
+            uint32           _generation{ 0 };
         };
 
         /** @brief 틱: 이번 수집을 시작합니다. 이번에 `show` 하지 않은 슬롯은 `endCollect` 가 비운다. */
-        void beginCollect() { ++_stamp; }
+        void beginCollect() { ++_generation; }
 
         /** @brief 틱: 슬롯 @p index 가 이번에 @p id 로 보여야 합니다. 지금 모습과 다르면 맞출 목록에 쌓는다. */
         void show( size_t index, const TID& id )
         {
             if ( _listSlot.size() <= index )
                 _listSlot.resize( index + 1 );
-            Slot& slot  = _listSlot[index];
-            slot._stamp = _stamp;
+            Slot& slot       = _listSlot[index];
+            slot._generation = _generation;
             if ( slot._shown == id )
                 return;
             slot._shown = id;
@@ -51,7 +51,7 @@ namespace sw
             for ( size_t index = 0; index < _listSlot.size(); ++index )
             {
                 Slot& slot = _listSlot[index];
-                if ( slot._stamp == _stamp || slot._shown == TID{} )
+                if ( slot._generation == _generation || slot._shown == TID{} )
                     continue;
                 slot._shown = TID{};
                 _listPending.push_back( index );
@@ -89,6 +89,6 @@ namespace sw
     private:
         vector<Slot>   _listSlot;
         vector<size_t> _listPending; ///< 틱 뒤에 맞출 슬롯(틱이 쌓는다)
-        uint32         _stamp{ 0 };
+        uint32         _generation{ 0 };
     };
 } // namespace sw

@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Frame.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
 
 // HTTP2FrameTest — HTTP/2 프레임 머리 · SETTINGS · WINDOW_UPDATE · GOAWAY 의 쓰기와 읽기, 범위 밖 값 거절(RFC 9113 4.1 · 6)(nogpu).
 

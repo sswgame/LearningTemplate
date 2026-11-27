@@ -12,7 +12,7 @@
 
 #include "GameFramework/Kits/Feature/Network/NetSequence/Editor/Sample/SequenceNetSimGame.h"
 #include "GameFramework/Kits/Feature/Network/NetSequence/SequenceNetSessionComponent.h"
-#include "GameFramework/Kits/Feature/Network/NetSequence/SequenceReplication.h"
+#include "GameFramework/Kits/Feature/Network/NetSequence/SequenceReplicationServer.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 // SequenceNetSimTest — 컷씬 재생 복제(GF_NetSequence)를 화면 없는 하니스(서버 1 + 클라이언트 N)로 본다: 서버만 판정, 전원 재생 · 늦게 들어온 클라이언트는 서버 프레임부터,

@@ -15,9 +15,9 @@
 #include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Gameplay/Interaction/InteractionAuthority.h"
+#include "GameFramework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
 
 namespace sw
 {

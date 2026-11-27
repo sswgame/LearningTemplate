@@ -19,7 +19,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Equipment.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Shop.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
 
 namespace sw

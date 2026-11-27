@@ -79,10 +79,10 @@ namespace sw::editor
             const uint32  axisU  = ( axis + 1 ) % 3;
             const uint32  axisV  = ( axis + 2 ) % 3;
             const float3  size   = context._bounds.getSize();
-            const float32 sizeU  = MathUtil::max( MeshModifierUtil::getComponent( size, axisU ), MathUtil::kEpsilon );
-            const float32 sizeV  = MathUtil::max( MeshModifierUtil::getComponent( size, axisV ), MathUtil::kEpsilon );
-            const float32 ratioU = ( MeshModifierUtil::getComponent( point._position, axisU ) - MeshModifierUtil::getComponent( context._bounds._min, axisU ) ) / sizeU;
-            const float32 ratioV = ( MeshModifierUtil::getComponent( point._position, axisV ) - MeshModifierUtil::getComponent( context._bounds._min, axisV ) ) / sizeV;
+            const float32 sizeU  = MathUtil::max( MeshModifier::getComponent( size, axisU ), MathUtil::kEpsilon );
+            const float32 sizeV  = MathUtil::max( MeshModifier::getComponent( size, axisV ), MathUtil::kEpsilon );
+            const float32 ratioU = ( MeshModifier::getComponent( point._position, axisU ) - MeshModifier::getComponent( context._bounds._min, axisU ) ) / sizeU;
+            const float32 ratioV = ( MeshModifier::getComponent( point._position, axisV ) - MeshModifier::getComponent( context._bounds._min, axisV ) ) / sizeV;
 
             float32 height = 0.0f;
             for ( size_t index = 0; index + 3 < listLayer.size(); index += 4 )

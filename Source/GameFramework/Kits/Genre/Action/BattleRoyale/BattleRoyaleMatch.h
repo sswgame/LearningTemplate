@@ -18,8 +18,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleGear.h"
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLoot.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLoadout.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.h"
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 #include "GameFramework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"

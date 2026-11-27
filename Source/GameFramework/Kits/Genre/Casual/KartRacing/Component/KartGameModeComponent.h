@@ -20,7 +20,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Genre/Casual/KartRacing/KartItems.h"
+#include "GameFramework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartRace.h"
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"

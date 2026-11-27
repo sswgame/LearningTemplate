@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "GameFramework/Kits/Genre/Casual/CardGame/CardBattle.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureRegistry.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
 
 namespace sw
 {

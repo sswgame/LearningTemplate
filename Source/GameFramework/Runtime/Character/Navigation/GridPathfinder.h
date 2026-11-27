@@ -75,9 +75,9 @@ namespace sw
     private:
         vector<float32>   _listCostSoFar;
         vector<int32>     _listParent;
-        vector<uint32>    _listStamp; ///< 이번 물음에서 본 셀이면 `_stamp`, 닫혔으면 `_stamp + 1`
+        vector<uint32>    _listGeneration; ///< 이번 물음에서 본 셀이면 `_generation`, 닫혔으면 `_generation + 1`
         vector<OpenEntry> _listOpen;
-        uint32            _stamp;
+        uint32            _generation;
         const NavGrid*    _pCachedGrid; ///< 가장 작은 셀 값을 셌던 격자. 새 격자도 같은 번호에서 시작하므로 리비전만으로는 다른 격자를 구별하지 못한다
         uint32            _gridRevision;
         int32             _gridCellCount;

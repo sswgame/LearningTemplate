@@ -8,7 +8,7 @@
 #include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationProvider.h"
+#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
 
 namespace sw
 {

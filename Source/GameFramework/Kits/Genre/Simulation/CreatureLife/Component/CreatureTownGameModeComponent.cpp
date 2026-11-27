@@ -124,9 +124,9 @@ namespace sw
         WalletComponent*    pWallet   = findOnPlayerState<WalletComponent>();
         if ( pState == nullptr || pQuestLog == nullptr || pWallet == nullptr )
             return;
-        const WorldClock&    clock    = pState->getClock();
-        const WeatherSystem* pWeather = pState->findWeather();
-        const hashed_string  weather  = pWeather != nullptr ? pWeather->getCurrent() : _fixedWeatherID;
+        const WorldClock&   clock    = pState->getClock();
+        const WeatherState* pWeather = pState->findWeather();
+        const hashed_string weather  = pWeather != nullptr ? pWeather->getCurrent() : _fixedWeatherID;
         for ( const WorldClockEvent& clockEvent : pState->getClockEvents() )
         {
             if ( clockEvent._kind == WorldClockEvent::Kind::HourChanged )

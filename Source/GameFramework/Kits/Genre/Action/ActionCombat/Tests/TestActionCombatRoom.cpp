@@ -13,7 +13,7 @@
 #include "GameFramework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "GameFramework/Runtime/Gameplay/Ability/Tests/CombatAttributeTestUtil.h"
@@ -741,7 +741,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     sw::GameObjectManager       manager;
     sw::AbilitySystemComponent* pUnit = manager.createGameObject( sw::hashed_string( "Boss" ) )->addComponent<sw::AbilitySystemComponent>();
     SW_REQUIRE_NOT_NULL( pUnit );
-    SW_REQUIRE_NOT_NULL( pUnit->addAttributeSet( sw::test::makeCombatAttributeSet() ) );
+    SW_REQUIRE_NOT_NULL( pUnit->addAttributeSet( sw::test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_REQUIRE_TRUE( pBoss->_stats.applyTo( *pUnit ) ); // 카탈로그의 스탯이 전투 세트에 그대로 옮는다
     SW_EXPECT_NEAR( 220.0f, pUnit->getAttributeValue( sw::CombatAttributes::health() ).value_or( 0.0f ), kRoomTolerance );
     SW_EXPECT_NEAR( 300.0f, pUnit->getAttributeValue( sw::CombatAttributes::maxHealth() ).value_or( 0.0f ), kRoomTolerance );

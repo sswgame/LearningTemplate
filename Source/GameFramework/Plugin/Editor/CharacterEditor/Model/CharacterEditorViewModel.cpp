@@ -21,12 +21,12 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorLocalStore.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPackData.h"
+#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorStoreSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameData/GamePackDataUtil.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearance.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
 
 #include <algorithm>
 
@@ -417,9 +417,9 @@ namespace sw::editor
         _bDatabaseLoaded = SW_TRUE;
     }
 
-    CharacterEditorLocalStore* CharacterEditorViewModel::findLocalStore()
+    CharacterEditorStoreSubsystem* CharacterEditorViewModel::findLocalStore()
     {
-        CharacterEditorLocalStore* const pStore = editor::findSubsystem<CharacterEditorLocalStore>(); // 열지 못했으면 없다(오류 로그가 남았다)
+        CharacterEditorStoreSubsystem* const pStore = editor::findSubsystem<CharacterEditorStoreSubsystem>(); // 열지 못했으면 없다(오류 로그가 남았다)
         if ( pStore == nullptr )
             _status = "The character editor local store is not open (see log) - presets are unavailable";
         return pStore;
@@ -432,10 +432,10 @@ namespace sw::editor
             _status = "A preset request is still running";
             return;
         }
-        CharacterEditorLocalStore* const pStore = findLocalStore();
+        CharacterEditorStoreSubsystem* const pStore = findLocalStore();
         if ( pStore == nullptr )
             return;
-        _presetRequest = pStore->getChannel().submitRead( CharacterEditorLocalStore::kPresetSlot,
+        _presetRequest = pStore->getChannel().submitRead( CharacterEditorStoreSubsystem::kPresetSlot,
                                                           SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onPresetsRead, this ) );
         _status        = "Loading presets...";
     }
@@ -492,7 +492,7 @@ namespace sw::editor
 
     void CharacterEditorViewModel::submitPresetWrite( UserAppearancePresetStore staged, const AppearanceSelection* pSavedSelection )
     {
-        CharacterEditorLocalStore* const pStore = findLocalStore();
+        CharacterEditorStoreSubsystem* const pStore = findLocalStore();
         if ( pStore == nullptr )
             return;
         vector<uint8> bytes;
@@ -505,7 +505,7 @@ namespace sw::editor
         _bStagedSelection  = pSavedSelection != nullptr;
         if ( pSavedSelection != nullptr )
             _stagedSelection = *pSavedSelection;
-        _presetRequest = pStore->getChannel().submitWrite( CharacterEditorLocalStore::kPresetSlot, std::move( bytes ), LocalStoreWriteOptions{},
+        _presetRequest = pStore->getChannel().submitWrite( CharacterEditorStoreSubsystem::kPresetSlot, std::move( bytes ), LocalStoreWriteOptions{},
                                                            SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onPresetsWritten, this ) );
         _status        = "Saving presets...";
     }
@@ -555,11 +555,11 @@ namespace sw::editor
 
     void CharacterEditorViewModel::attachThumbnail( string_view presetName, vector<uint8> pngBytes )
     {
-        CharacterEditorLocalStore* const pStore = findLocalStore();
+        CharacterEditorStoreSubsystem* const pStore = findLocalStore();
         if ( pStore == nullptr || isPresetRequestPending() )
             return;
         _thumbnailPresetName = string{ presetName };
-        _thumbnailSlot       = CharacterEditorLocalStore::makeThumbnailSlot( _presetStore, presetName );
+        _thumbnailSlot       = CharacterEditorStoreSubsystem::makeThumbnailSlot( _presetStore, presetName );
         _thumbnailRequest    = pStore->getChannel().submitWrite( _thumbnailSlot, std::move( pngBytes ), LocalStoreWriteOptions{},
                                                                  SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onThumbnailWritten, this ) );
         _status              = "Saving the thumbnail...";

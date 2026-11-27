@@ -8,13 +8,13 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleGear.h"
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLoot.h"
-#include "GameFramework/Runtime/Character/Combat/Weapon/Weapon.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLoadout.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.h"
+#include "GameFramework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/LootTable.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
 #include <limits>
 

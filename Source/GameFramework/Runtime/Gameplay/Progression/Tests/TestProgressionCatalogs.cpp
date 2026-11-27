@@ -5,8 +5,8 @@
 
 #include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "GameFramework/Runtime/Gameplay/Progression/PlayerStats.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 
 using namespace sw;
 
@@ -47,8 +47,8 @@ SW_TEST_CASE( ProgressionCatalogsTest, ExperienceCurveFormulaAndTable )
 SW_TEST_CASE( ProgressionCatalogsTest, WeatherReadsDurationsAndRejectsOrder )
 {
     WeatherCatalog catalog;
-    SW_EXPECT_LOG( "WeatherSystem.WeatherDurationOrder" );
-    SW_EXPECT_LOG( "WeatherSystem.WeatherInvalidFieldsSkipped" );
+    SW_EXPECT_LOG( "WeatherState.WeatherDurationOrder" );
+    SW_EXPECT_LOG( "WeatherState.WeatherInvalidFieldsSkipped" );
     (void)catalog.loadFromXMLText( R"(<WeatherCatalog transition="5">
         <Weather id="Rain" weight="2" minDuration="60" maxDuration="120" seasons="Spring:3,Summer"/>
         <Weather id="Bad" minDuration="300" maxDuration="100"/>

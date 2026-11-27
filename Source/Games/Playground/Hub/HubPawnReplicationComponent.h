@@ -39,7 +39,7 @@
 #include "GameFramework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "GameFramework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 
-#include "Games/Playground/Hub/HubNetSession.h"
+#include "Games/Playground/Hub/IHubServer.h"
 
 namespace sw
 {

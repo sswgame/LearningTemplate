@@ -216,8 +216,8 @@ namespace sw::editor
         void loadAppearanceData();
         bool isDatabaseLoaded() const { return _bDatabaseLoaded; }
         /**
-         * @brief 사용자 프리셋 슬롯(`CharacterEditorLocalStore::kPresetSlot`)을 읽기 시작합니다. 결과는 끝나면 목록 · 상태 줄에 온다.
-         * @details 프리셋은 사용자 데이터라 콘텐츠 트리가 아니라 에디터 쪽 로컬 저장소(`CharacterEditorLocalStore`)의 슬롯에 둔다.
+         * @brief 사용자 프리셋 슬롯(`CharacterEditorStoreSubsystem::kPresetSlot`)을 읽기 시작합니다. 결과는 끝나면 목록 · 상태 줄에 온다.
+         * @details 프리셋은 사용자 데이터라 콘텐츠 트리가 아니라 에디터 쪽 로컬 저장소(`CharacterEditorStoreSubsystem`)의 슬롯에 둔다.
          */
         void loadPresets();
         /** @brief 지금 선택을 이름(`_presetName`)으로 넣은 프리셋 목록을 슬롯에 쓰기 시작합니다. 아직 읽지 않은 슬롯이면 먼저 읽는다. 쓰기가 끝나야 목록과 "저장된 상태" 가 바뀐다(실패하면 그대로). */
@@ -314,7 +314,7 @@ namespace sw::editor
         /** @brief 클립 폴더를 훑어 클립 이름을 모읍니다. */
         void loadClipNames();
         /** @brief 에디터 쪽 로컬 저장소입니다. 없으면 까닭을 상태 줄에 남기고 nullptr 입니다. */
-        class CharacterEditorLocalStore* findLocalStore();
+        class CharacterEditorStoreSubsystem* findLocalStore();
         /** @brief @p staged 를 프리셋 슬롯에 쓰기 시작합니다. 끝나면 목록이 @p staged 가 되고, @p pSavedSelection 이 있으면 그것이 "저장된 상태" 가 된다. */
         void submitPresetWrite( UserAppearancePresetStore staged, const AppearanceSelection* pSavedSelection );
         /** @brief 지금 선택을 이름 칸의 프리셋으로 넣은 목록을 쓰기 시작합니다. 목록을 읽은 뒤에만 부릅니다. */

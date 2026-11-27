@@ -11,10 +11,10 @@
 #include "Engine/Serialization/Serializer/Tests/StateIOTestUtil.h"
 
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
+#include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
-#include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombat.h"
+#include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCommanderAI.h"
-#include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGProgress.h"
 #include "GameFramework/Runtime/Character/Navigation/GridReachability.h"
 #include "GameFramework/Runtime/Gameplay/Progression/RunMap.h"
 

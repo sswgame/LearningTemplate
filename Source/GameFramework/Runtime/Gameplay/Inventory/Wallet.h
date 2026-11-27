@@ -1,7 +1,7 @@
 /**
  * @file Wallet.h
- * @brief 통화를 여러 개 가진 지갑입니다. 가게(`Shop.h`)와 따로 둔다 — 지갑만 쓰는 게임 모드 · 키트가 가게 카탈로그 · 인벤토리 · 조건식 헤더를 끌어오지 않게.
- * @details 구현은 가게와 같은 `Shop.cpp` 에 있다.
+ * @brief 통화를 여러 개 가진 지갑입니다. 가게(`ShopCatalog.h`)와 따로 둔다 — 지갑만 쓰는 게임 모드 · 키트가 가게 카탈로그 · 인벤토리 · 조건식 헤더를 끌어오지 않게.
+ * @details 구현은 가게와 같은 `ShopCatalog.cpp` 에 있다.
  */
 #pragma once
 #include "Core/Container/vector.h"

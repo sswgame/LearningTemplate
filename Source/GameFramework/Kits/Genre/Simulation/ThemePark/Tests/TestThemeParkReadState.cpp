@@ -8,7 +8,7 @@
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
 
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/Tests/ThemeParkTestRules.h"
-#include "GameFramework/Kits/Genre/Simulation/ThemePark/ThemePark.h"
+#include "GameFramework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h"
 #include "GameFramework/Runtime/Character/Navigation/NavGrid.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 

@@ -8,7 +8,7 @@
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/IMinigameMatchmaking.h"
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -20,7 +20,7 @@ namespace sw
     {
     }
 
-    bool MinigameTriggerComponent::canEnterHere( const MinigameFlow& flow, const GameObject& activator ) const
+    bool MinigameTriggerComponent::canEnterHere( const MinigameSubsystem& flow, const GameObject& activator ) const
     {
         const NetLinkValue* const pLink = SceneNetLinkSubsystem::findBoundFor( *this );
         if ( pLink == nullptr )
@@ -34,7 +34,7 @@ namespace sw
 
     bool MinigameTriggerComponent::onVolumeActivated( const GameObject& activator )
     {
-        MinigameFlow* const pFlow = game::findSubsystem<MinigameFlow>();
+        MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
         if ( _minigame.empty() || pFlow == nullptr )
         {
             const GameObject* const pOwner = getOwner();
@@ -48,7 +48,7 @@ namespace sw
         const GameObject* const     pOwner    = getOwner();
         optional<SubLevelPlacement> placement = nullopt;
         if ( pOwner != nullptr )
-            placement = MinigameFlow::makeAnchorPlacement( *pOwner );
+            placement = MinigameSubsystem::makeAnchorPlacement( *pOwner );
         if ( placement.has_value() )
             placement->_position = placement->_position + _subLevelOffset;
         pFlow->requestEnter( _minigame.view(), placement ); // 틱 뒤 작업이다 — 스냅숏 · 씬 요청은 다음 게임 프레임 앞에서 한다

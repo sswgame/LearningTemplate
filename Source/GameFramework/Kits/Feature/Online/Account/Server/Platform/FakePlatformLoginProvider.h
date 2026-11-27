@@ -13,7 +13,7 @@
 #include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProvider.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 
 namespace sw
 {

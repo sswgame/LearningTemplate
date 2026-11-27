@@ -8,7 +8,7 @@
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffect.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "GameFramework/Runtime/Gameplay/Ability/TagCountContainer.h"
@@ -37,7 +37,7 @@ namespace
             _pAbility               = pHero->addComponent<AbilitySystemComponent>();
             _pReward                = pHero->addComponent<MinigameRewardComponent>();
             _pAbility->setCatalog( &_catalog );
-            (void)_pAbility->addAttributeSet( test::makeCombatAttributeSet() );
+            (void)_pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
 
             AbilityEffectDef heal;
             heal._id             = hashed_string( "GE_RewardHeal" );

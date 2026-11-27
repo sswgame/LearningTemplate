@@ -3,9 +3,9 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureCooking.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Crafting.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 // AdventureCookingTest — 냄비 규칙: 빈 냄비 · 재료 수 상한 · 모르는 재료, 회복 배율, 효과 합산과 단계 경계, 지속 상한, 다른 효과가 섞인 수상한 요리, 레시피 고르기와 재료 되돌림.
 // 결함은 찾지 못했다(주석 하나만 고쳤다). 키트 GF_ActionAdventure(nogpu).

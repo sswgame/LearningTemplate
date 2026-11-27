@@ -13,7 +13,7 @@
 #include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleAPI/ABI/EditorAPI.h"
-#include "ModuleAPI/ABI/ModuleABI.h"
+#include "ModuleAPI/ABI/ModuleABIMacros.h"
 
 #include "sw/config/ConfigConstants.h"
 

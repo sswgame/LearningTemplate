@@ -27,9 +27,9 @@
 #include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineEndpointTestUtil.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeTestUtil.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeFixture.h"
+#include "GameFramework/Runtime/Online/Server/Tests/ScopedEnvironmentVariable.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 
 using namespace sw;
 

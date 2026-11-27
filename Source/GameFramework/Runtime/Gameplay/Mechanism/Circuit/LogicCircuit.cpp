@@ -39,13 +39,13 @@ namespace sw
             }
 
             /** @brief 매개변수 문자열을 종류의 형식대로 해석합니다. 숫자나 벡터를 하나도 읽지 못하면 false 입니다. */
-            [[nodiscard]] static bool parseParam( const LogicCircuitParamInfo& spec, const string& text, LogicCircuitParamValue& outValue )
+            [[nodiscard]] static bool parseParam( const LogicCircuitParamInfo& paramInfo, const string& text, LogicCircuitParamValue& outValue )
             {
                 outValue._text = text;
-                if ( spec._type == LogicCircuitParamKind::Text )
+                if ( paramInfo._type == LogicCircuitParamKind::Text )
                     return true;
                 vector<float32> listValue;
-                if ( XMLReadUtil::parseFloatList( text, 4, listValue ) == false || ( spec._type == LogicCircuitParamKind::Number && listValue.size() != 1 ) )
+                if ( XMLReadUtil::parseFloatList( text, 4, listValue ) == false || ( paramInfo._type == LogicCircuitParamKind::Number && listValue.size() != 1 ) )
                     return false;
                 listValue.resize( 4, 0.0f ); // 벡터는 모자란 성분이 0 이다
                 outValue._vector = float4{ listValue[0], listValue[1], listValue[2], listValue[3] };
@@ -171,9 +171,9 @@ namespace sw
                 if ( kind.findParam( param._name ).has_value() == false )
                 {
                     vector<hashed_string> listParamName;
-                    for ( const LogicCircuitParamInfo& spec : kind._listParam )
+                    for ( const LogicCircuitParamInfo& paramInfo : kind._listParam )
                     {
-                        listParamName.push_back( spec._name );
+                        listParamName.push_back( paramInfo._name );
                     }
                     StringBuilder<constant::buffer::kMax512> message;
                     message.appendFormat( "%#: unknown parameter '%#' (parameters: ", def.describeNode( nodeDef ), param._name.c_str() );
@@ -183,14 +183,14 @@ namespace sw
                 }
             }
             node._paramStart = static_cast<uint32>( _listParam.size() );
-            for ( const LogicCircuitParamInfo& spec : kind._listParam )
+            for ( const LogicCircuitParamInfo& paramInfo : kind._listParam )
             {
-                const string*          pText = nodeDef.findParam( spec._name );
+                const string*          pText = nodeDef.findParam( paramInfo._name );
                 LogicCircuitParamValue value;
-                if ( Internal::parseParam( spec, pText != nullptr ? *pText : spec._defaultText, value ) == false )
+                if ( Internal::parseParam( paramInfo, pText != nullptr ? *pText : paramInfo._defaultText, value ) == false )
                 {
                     StringBuilder<constant::buffer::kMax512> message;
-                    message.appendFormat( "%#: parameter '%#' is not a number: '%#'", def.describeNode( nodeDef ), spec._name.c_str(), pText != nullptr ? *pText : spec._defaultText );
+                    message.appendFormat( "%#: parameter '%#' is not a number: '%#'", def.describeNode( nodeDef ), paramInfo._name.c_str(), pText != nullptr ? *pText : paramInfo._defaultText );
                     outListError.push_back( string( message.view() ) );
                 }
                 _listParam.push_back( value );

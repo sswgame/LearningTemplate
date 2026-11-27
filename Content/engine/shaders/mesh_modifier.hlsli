@@ -257,7 +257,7 @@ float3 ModifierContext::listVec3( uint listBase, uint flat )
 }
 
 /**
- * MeshModifierUtil::packGPUTextureGrid 가 실은 격자(gridBase 부터, 행 우선 · float4 하나에 넷)를 이중선형으로 읽는다 —
+ * MeshModifier::packGPUTextureGrid 가 실은 격자(gridBase 부터, 행 우선 · float4 하나에 넷)를 이중선형으로 읽는다 —
  * `MeshModifierTextureSampler` 와 같은 규약: 텍셀 중심은 (i + 0.5) / 해상도, 범위 밖은 반복.
  */
 float ModifierContext::textureGrid( uint gridBase, float2 uv )
@@ -311,14 +311,14 @@ static float3 MeshDeform::normalizeOr( float3 value, float3 fallback )
     return bValid ? value / max( length, kModifierEpsilon ) : fallback;
 }
 
-/** MeshModifierUtil::getAxisLength */
+/** MeshModifier::getAxisLength */
 float ModifierContext::axisLength()
 {
     const float length = MeshDeform::get( _boundsMax - _boundsMin, _axis );
     return length > kModifierEpsilon ? length : 1.0f;
 }
 
-/** MeshModifierUtil::getAxisFraction — 자르지 않는다 */
+/** MeshModifier::getAxisFraction — 자르지 않는다 */
 static float MeshDeform::axisFraction( float3 position, ModifierContext context )
 {
     return ( MeshDeform::get( position, context._axis ) - MeshDeform::get( context._boundsMin, context._axis ) ) / context.axisLength();

@@ -12,7 +12,7 @@
 
 #include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
 
 namespace sw

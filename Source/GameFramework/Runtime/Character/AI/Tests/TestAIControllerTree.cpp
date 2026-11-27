@@ -6,8 +6,8 @@
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
-#include "GameFramework/Runtime/Character/Control/Controller/AIControllerActions.h"
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
+#include "GameFramework/Runtime/Character/Control/Controller/AIControllerGameActions.h"
 
 using namespace sw;
 

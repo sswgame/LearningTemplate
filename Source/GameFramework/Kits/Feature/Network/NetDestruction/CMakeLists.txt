@@ -8,4 +8,4 @@ if(NOT TARGET GF_NetDestruction)
 	return()
 endif()
 # 사건 · 스냅숏 · 해시 대조를 만든다 — 구성마다 같은 비트여야 한다(엔진 Destruction/ 와 같은 이유, `sw_mark_deterministic_sources`).
-sw_mark_deterministic_sources(GF_NetDestruction DestructionReplication.cpp)
+sw_mark_deterministic_sources(GF_NetDestruction DestructionReplicationServer.cpp)

@@ -9,12 +9,12 @@
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountStatSource.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
 #include "GameFramework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheRecordTable.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "GameFramework/Runtime/Online/Directory/ServerRecord.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 

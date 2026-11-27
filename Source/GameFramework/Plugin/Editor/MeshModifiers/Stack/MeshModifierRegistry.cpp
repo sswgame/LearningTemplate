@@ -20,14 +20,14 @@ namespace sw::editor
     namespace
     {
         /** @brief 지금 올라 있는 모디파이어 등록의 목록을 듭니다. 등록자는 이 서브시스템이 선 뒤에 붙는다(`engine::registerModuleTypes`). */
-        class MeshModifierRegistrations final : public Subsystem
+        class MeshModifierRegistrySubsystem final : public Subsystem
         {
         public:
             RegistrationList<MeshModifierRegistration> _listRegistration;
 
-            static constexpr const utf8* kSubsystemName = "MeshModifierRegistrations";
+            static constexpr const utf8* kSubsystemName = "MeshModifierRegistrySubsystem";
 
-            MeshModifierRegistrations()
+            MeshModifierRegistrySubsystem()
                 : _listRegistration{ "MeshModifierRegistry", RegistrationOrder::ByOrderThenName, true }
             {
             }
@@ -40,7 +40,7 @@ namespace sw::editor
         struct MeshModifierRegistryInternal
         {
             /** @brief 등록 목록입니다(플러그인의 모듈 서브시스템이 듭니다). 등록자는 넘겨받은 범위로 직접 찾는다 — 모듈을 올리는 때 게임 창구는 아직 묶이지 않았다. */
-            static RegistrationList<MeshModifierRegistration>& getList() { return game::getSubsystem<MeshModifierRegistrations>()._listRegistration; }
+            static RegistrationList<MeshModifierRegistration>& getList() { return game::getSubsystem<MeshModifierRegistrySubsystem>()._listRegistration; }
 
             static bool isBefore( const MeshModifierRegistration* pLeft, const MeshModifierRegistration* pRight )
             {
@@ -55,7 +55,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_MODULE_SUBSYSTEM( Engine, Process, MeshModifierRegistrations, MeshModifierRegistrations );
+    SW_MODULE_SUBSYSTEM( Engine, Process, MeshModifierRegistrySubsystem, MeshModifierRegistrySubsystem );
 } // namespace sw::editor
 
 namespace sw::editor
@@ -70,12 +70,12 @@ namespace sw::editor
 
     void MeshModifierRegistration::attach( const ISubsystemLocator& scope )
     {
-        (void)getSubsystemFrom<MeshModifierRegistrations>( scope )._listRegistration.addLogged( this, "Mesh modifier id", _pID );
+        (void)getSubsystemFrom<MeshModifierRegistrySubsystem>( scope )._listRegistration.addLogged( this, "Mesh modifier id", _pID );
     }
 
     void MeshModifierRegistration::detach( const ISubsystemLocator& scope )
     {
-        MeshModifierRegistrations* const pRegistrations = findSubsystemFrom<MeshModifierRegistrations>( &scope ); // 종료 때는 표가 먼저 내려갔을 수 있다
+        MeshModifierRegistrySubsystem* const pRegistrations = findSubsystemFrom<MeshModifierRegistrySubsystem>( &scope ); // 종료 때는 표가 먼저 내려갔을 수 있다
         if ( pRegistrations != nullptr )
             (void)pRegistrations->_listRegistration.remove( this ); // 거절된 중복 등록은 목록에 없다
     }

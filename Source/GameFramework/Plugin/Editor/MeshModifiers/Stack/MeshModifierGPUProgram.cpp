@@ -116,7 +116,7 @@ namespace sw::editor
 
                     const size_t recordStart = program.size();
                     program.push_back( float4{ static_cast<float32>( MeshModifierGPUProgram::findKind( pModifier->getTypeID() ).value() ), 0.0f,
-                                               static_cast<float32>( MathUtil::min( pModifier->getGizmo()._axisIndex, 2u ) ), MeshModifierUtil::computeJacobianStep( bounds ) } );
+                                               static_cast<float32>( MathUtil::min( pModifier->getGizmo()._axisIndex, 2u ) ), MeshModifier::computeJacobianStep( bounds ) } );
                     program.push_back( float4{ bounds._min._x, bounds._min._y, bounds._min._z, bounds.isValid() ? 1.0f : 0.0f } );
                     program.push_back( float4{ bounds._max._x, bounds._max._y, bounds._max._z, 0.0f } );
                     pushRows( localToModifier, 4, program );

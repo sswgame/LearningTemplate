@@ -7,7 +7,7 @@
  *            재접속 응답까지 모은다. 서버가 아직 주체를 모르는 순간에 요청이 닿지 않게 하려는 것이다. 재접속이 실패하면 모은 요청은 그 이유로 끝난다
  *            (공통 범주면 그 범주, 죽은 토큰이면 `kUnauthenticated`).
  *          - 밀려남 알림(`AccountMethod::Revoked`)을 받으면 토큰을 버리고 이벤트를 낸다. 서버가 곧 연결을 닫는다. 토큰을 디스크에 저장할지는 게임이 정한다(`getToken`, `setToken`).
- *          - 게스트 장치 비밀은 부르는 쪽(게임)이 만들어 넘긴다(`guestLogin`). 보관은 게임의 로컬 저장소 슬롯이다(`GameLocalStore`, 장치 키로 봉인).
+ *          - 게스트 장치 비밀은 부르는 쪽(게임)이 만들어 넘긴다(`guestLogin`). 보관은 게임의 로컬 저장소 슬롯이다(`LocalStoreSubsystem`, 장치 키로 봉인).
  *          - 모든 호출과 꺼내기는 `OnlineServiceClient::update` 을 부르는 스레드에서 한다. 응답은 `pollReplies` 큐로 간다(로그인 흐름이 틱마다 꺼낸다).
  */
 #pragma once

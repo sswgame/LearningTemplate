@@ -6,7 +6,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Casual/CardGame/CardBattle.h"
-#include "GameFramework/Kits/Genre/Casual/CardGame/CardDeck.h"
+#include "GameFramework/Kits/Genre/Casual/CardGame/CardPile.h"
 #include "GameFramework/Kits/Genre/Casual/CardGame/KlondikeGame.h"
 #include "GameFramework/Kits/Genre/Casual/CardGame/Matgo/MatgoGame.h"
 #include "GameFramework/Kits/Genre/Casual/CardGame/Poker/PokerTable.h"

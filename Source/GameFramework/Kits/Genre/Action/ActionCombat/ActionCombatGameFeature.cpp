@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "GameFramework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureRegistry.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 namespace sw

@@ -8,7 +8,7 @@
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include <algorithm>

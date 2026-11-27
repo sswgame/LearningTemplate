@@ -16,8 +16,8 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Character/Camera/CameraMode.h"
-#include "GameFramework/Runtime/Character/Camera/CameraPreset.h"
+#include "GameFramework/Runtime/Character/Camera/CameraModeState.h"
+#include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 namespace sw
 {

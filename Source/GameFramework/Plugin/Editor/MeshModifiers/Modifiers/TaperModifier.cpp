@@ -33,10 +33,10 @@ namespace sw::editor
             if ( MathUtil::abs( amount ) < MathUtil::kEpsilon )
                 return point._position;
             const uint32  axis     = context._axisIndex;
-            const float32 fraction = MathUtil::saturate( MeshModifierUtil::getAxisFraction( point._position, context ) );
+            const float32 fraction = MathUtil::saturate( MeshModifier::getAxisFraction( point._position, context ) );
             const float32 scale    = 1.0f + amount * MathUtil::pow( fraction, getFloat( _curveParam ) );
             float3        result   = point._position * scale;
-            MeshModifierUtil::setComponent( result, axis, MeshModifierUtil::getComponent( point._position, axis ) );
+            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( point._position, axis ) );
             return result;
         }
 

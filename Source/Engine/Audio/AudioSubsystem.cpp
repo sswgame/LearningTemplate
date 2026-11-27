@@ -175,7 +175,7 @@ namespace sw
         }
         if ( _pEngine->initialize( mixerDesc, layout ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.AudioEngineRejectedMixer", "Audio engine rejected the mixer graph '%#' for %# output channels", kDefaultMixerPath, AudioChannelLayoutUtil::getChannelCount( layout ) );
+            SW_LOG_ERROR_ID( "AudioSubsystem.AudioEngineRejectedMixer", "Audio engine rejected the mixer graph '%#' for %# output channels", kDefaultMixerPath, audio::getChannelCount( layout ) );
             if ( _bDeviceOpen )
                 closeDevice();
             _bDeviceOpen = SW_FALSE;
@@ -192,7 +192,7 @@ namespace sw
             _pEngine->setBusUserVolume( busVolume._bus, busVolume._volume );
         }
 
-        _listOfflineBlock.assign( static_cast<size_t>( audio::kBlockFrameCount ) * AudioChannelLayoutUtil::getChannelCount( layout ), 0.0f );
+        _listOfflineBlock.assign( static_cast<size_t>( audio::kBlockFrameCount ) * audio::getChannelCount( layout ), 0.0f );
         _pEngine->releaseAudioThread(); // 렌더를 부를 스레드가 바뀐다(오프라인 → 장치 스레드)
         _bOutputOpen = _bDeviceOpen && startOutput( layout );
         if ( _bDeviceOpen && _bOutputOpen == false )
@@ -202,7 +202,7 @@ namespace sw
             _device      = AudioOutputDevice{};
         }
         _bInitialized = SW_TRUE;
-        SW_LOG_INFO_ID( "AudioSubsystem.InitializedChannels", "Initialized (%#, %# channels).", _bOutputOpen ? "device output" : "offline - no device", AudioChannelLayoutUtil::getChannelCount( layout ) );
+        SW_LOG_INFO_ID( "AudioSubsystem.InitializedChannels", "Initialized (%#, %# channels).", _bOutputOpen ? "device output" : "offline - no device", audio::getChannelCount( layout ) );
         return true;
     }
 
@@ -339,7 +339,7 @@ namespace sw
         // 리스너(덤프 파일)는 채널 수가 하나다. 옛 레이아웃의 스트림을 먼저 끝낸다.
         AudioRenderListenerRegistry::notifyStreamEnded( _pEngine->getChannelLayout() );
         const bool bChanged = _pEngine->setChannelLayout( layout );
-        _listOfflineBlock.assign( static_cast<size_t>( audio::kBlockFrameCount ) * AudioChannelLayoutUtil::getChannelCount( _pEngine->getChannelLayout() ), 0.0f );
+        _listOfflineBlock.assign( static_cast<size_t>( audio::kBlockFrameCount ) * audio::getChannelCount( _pEngine->getChannelLayout() ), 0.0f );
         return bChanged;
     }
 
@@ -409,7 +409,7 @@ namespace sw
         _bDeviceOpen = SW_TRUE;
         _bOutputOpen = SW_TRUE;
         _reopenBackoff.reset();
-        SW_LOG_INFO_ID( "AudioSubsystem.OutputReopened", "Audio output reopened (%# channels)", AudioChannelLayoutUtil::getChannelCount( layout ) );
+        SW_LOG_INFO_ID( "AudioSubsystem.OutputReopened", "Audio output reopened (%# channels)", audio::getChannelCount( layout ) );
     }
 
     void AudioSubsystem::setGamePaused( bool bPaused )

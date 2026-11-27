@@ -7,7 +7,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
-#include "ModuleAPI/ABI/ModuleABI.h"
+#include "ModuleAPI/ABI/ModuleABIMacros.h"
 #include "ModuleAPI/ABI/ModuleHandles.h"
 
 namespace sw
@@ -43,7 +43,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /**
      * @brief `EditorAPI` 표의 항목 목록입니다 — `X( 반환형, 이름, ( 매개변수 ) )`. 구조체 멤버가 둘 다 여기서 나옵니다.
-     * @details 항목을 더하거나 순서 · 시그니처를 바꾸면 스탬프가 저절로 바뀌어 옛 모듈 DLL 은 로드 때 거부됩니다(`ModuleABI.h`).
+     * @details 항목을 더하거나 순서 · 시그니처를 바꾸면 스탬프가 저절로 바뀌어 옛 모듈 DLL 은 로드 때 거부됩니다(`ModuleABIMacros.h`).
      *          줄 연결 매크로 안이라 설명은 블록 주석으로 씁니다(줄 주석은 다음 줄을 삼킨다).
      */
 #define SW_EDITOR_API_ENTRIES( X ) /** 에디터 인스턴스를 생성합니다. */                                                                                                                         \

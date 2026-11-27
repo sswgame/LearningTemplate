@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombat.h"
+#include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
 #include "GameFramework/Runtime/Character/Navigation/GridReachability.h"
 
 namespace sw

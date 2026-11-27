@@ -12,12 +12,12 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEvents.h"
-#include "GameFramework/Runtime/Gameplay/Interaction/InteractionAuthority.h"
-#include "GameFramework/Runtime/Gameplay/Mechanism/MechanismEvents.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEventData.h"
+#include "GameFramework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
+#include "GameFramework/Runtime/Gameplay/Mechanism/MechanismCueEvent.h"
 #include "GameFramework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 namespace sw

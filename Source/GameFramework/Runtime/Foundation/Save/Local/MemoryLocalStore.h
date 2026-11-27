@@ -9,7 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalStoreBackend.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStoreBackend.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/MemoryLocalStoreBackend.h"
 
 namespace sw

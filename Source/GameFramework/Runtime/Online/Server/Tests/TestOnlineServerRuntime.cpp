@@ -18,7 +18,7 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerRuntime.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineConfigTestTypes.h"
+#include "GameFramework/Runtime/Online/Server/Tests/OnlineConfigTestKitConfig.h"
 #include "GameFramework/Runtime/Online/Store/Server/IServiceStoreDriver.h"
 
 // OnlineServerRuntimeTest — 온라인 서비스 서버 조립: 키트를 이름 의존 순서로 세우고(설정 순서 · 이름 순서와 상관없이) 반대로 내린다, 앞 키트가 지역 범위에 건 인터페이스를

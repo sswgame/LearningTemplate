@@ -6,8 +6,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Cache/Server/CacheRecordTable.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 
 namespace sw
 {

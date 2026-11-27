@@ -2,7 +2,7 @@
 <?asset guid="595e8b8c89f1237c579a6c038a537fda"?>
 <!--
   허브 농장(미니게임 harvestvalley — 옛 게임 HarvestValley) 마을 사람 일정 — 판 상태의 시계를 감고(AdvanceGameTime) 그 시각에 NPC 가 있어야 할 위치와 활동을 단언한다.
-  일정은 harvestvalley/data/villagers.schedules.xml(ScheduleSystem), 몸은 Villager.<id>(FarmVillagerComponent 가 일정상 위치를 따라간다). 0 일은 월요일이고 6:00 에 시작한다.
+  일정은 harvestvalley/data/villagers.schedules.xml(ScheduleSimulation), 몸은 Villager.<id>(FarmVillagerComponent 가 일정상 위치를 따라간다). 0 일은 월요일이고 6:00 에 시작한다.
   pierre: 평일 9:00–17:00 가게(general_store 24,0,6) WorkAt, 17:00–19:00 광장 벤치 UseObject. harvey: 9:00–15:00 병원, 15:00–17:00 강가(river) GoTo, 그 뒤 집.
   실행: ctest -R Scenario.playground · App -scenario=game/playground/automation/harvestvalley_schedule.scenario.xml -unattended
 -->

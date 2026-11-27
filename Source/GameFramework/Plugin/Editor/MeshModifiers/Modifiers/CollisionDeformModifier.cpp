@@ -39,7 +39,7 @@ namespace sw::editor
                 uint32       bestAxis  = 0;
                 for ( uint32 axis = 0; axis < 3; ++axis )
                 {
-                    const float32 depth = MeshModifierUtil::getComponent( halfSize, axis ) - MathUtil::abs( MeshModifierUtil::getComponent( local, axis ) );
+                    const float32 depth = MeshModifier::getComponent( halfSize, axis ) - MathUtil::abs( MeshModifier::getComponent( local, axis ) );
                     if ( depth <= 0.0f )
                         return point; // 한 축이라도 밖이면 상자 밖이다
                     if ( depth < bestDepth )
@@ -49,9 +49,9 @@ namespace sw::editor
                     }
                 }
                 float3        result = point;
-                const float32 value  = MeshModifierUtil::getComponent( local, bestAxis );
+                const float32 value  = MeshModifier::getComponent( local, bestAxis );
                 const float32 sign   = value >= 0.0f ? 1.0f : -1.0f;
-                MeshModifierUtil::setComponent( result, bestAxis, MeshModifierUtil::getComponent( center, bestAxis ) + sign * MeshModifierUtil::getComponent( halfSize, bestAxis ) );
+                MeshModifier::setComponent( result, bestAxis, MeshModifier::getComponent( center, bestAxis ) + sign * MeshModifier::getComponent( halfSize, bestAxis ) );
                 return result;
             }
 

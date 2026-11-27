@@ -15,7 +15,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalStore.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStore.h"
 
 namespace sw
 {

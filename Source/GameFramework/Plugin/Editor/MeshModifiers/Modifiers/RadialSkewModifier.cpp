@@ -36,14 +36,14 @@ namespace sw::editor
                 return point._position;
             const uint32 axis   = context._axisIndex;
             float3       radial = point._position;
-            MeshModifierUtil::setComponent( radial, axis, 0.0f );
+            MeshModifier::setComponent( radial, axis, 0.0f );
             const float32 distance = radial.getLength();
             if ( distance < MathUtil::kEpsilon )
                 return point._position;
-            const float32 height = MeshModifierUtil::getComponent( point._position, axis ) - MeshModifierUtil::getComponent( context._bounds._min, axis );
+            const float32 height = MeshModifier::getComponent( point._position, axis ) - MeshModifier::getComponent( context._bounds._min, axis );
             const float32 target = MathUtil::max( distance + MathUtil::tan( angle ) * height, 0.0f );
             float3        result = radial * ( target / distance );
-            MeshModifierUtil::setComponent( result, axis, MeshModifierUtil::getComponent( point._position, axis ) );
+            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( point._position, axis ) );
             return result;
         }
 

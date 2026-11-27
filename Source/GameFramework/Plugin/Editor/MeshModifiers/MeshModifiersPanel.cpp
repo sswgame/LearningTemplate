@@ -22,7 +22,7 @@
 #include "Engine/Curve/FloatCurve.h"
 #include "Engine/Localization/LocalizedText.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierSession.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/DeformableModifier.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/LatticeModifier.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierParamEdit.h"
@@ -116,7 +116,7 @@ namespace sw::editor
              * @brief 씬 오브젝트 고르기 콤보와 "선택 사용" 단추를 그립니다(참조 하나 · 참조 목록 항목이 함께 쓴다).
              * @return 이름을 새로 골랐으면 true 이고 @p outPicked 에 이름이 들어 있다(빈 글 = 비우기). 같은 이름을 다시 골라도 true 일 수 있다.
              */
-            static bool drawReferencePicker( const MeshModifierSession& session, const MeshModifierParamDef& def, const utf8* pLabel, const string& current, string& outPicked, const utf8* pMarkKey )
+            static bool drawReferencePicker( const MeshModifierEditorSubsystem& session, const MeshModifierParamDef& def, const utf8* pLabel, const string& current, string& outPicked, const utf8* pMarkKey )
             {
                 bool        bPicked  = false;
                 const utf8* pPreview = current.empty() ? SW_LOCKEY( "EdMeshModifiers", "ReferenceNone" ) : current.c_str();
@@ -238,10 +238,10 @@ namespace sw::editor
 
     void MeshModifiersPanel::drawContent()
     {
-        MeshModifierSession* pSession = MeshModifierSession::find();
+        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
         if ( pSession == nullptr )
             return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
-        MeshModifierSession& session = *pSession;
+        MeshModifierEditorSubsystem& session = *pSession;
         drawTargetRow( session );
         if ( session.hasTarget() == false )
         {
@@ -265,33 +265,33 @@ namespace sw::editor
 
     bool MeshModifiersPanel::saveDocument( AssetWriter& writer )
     {
-        MeshModifierSession* pSession = MeshModifierSession::find();
+        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
         return pSession != nullptr && pSession->saveSidecar( writer ); // 실패는 saveSidecar 가 알린다
     }
 
     CommandStack* MeshModifiersPanel::findPanelCommandStack()
     {
-        MeshModifierSession* pSession = MeshModifierSession::find();
+        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
         return pSession != nullptr ? &pSession->getUndoStack() : nullptr;
     }
 
     AssetWriter& MeshModifiersPanel::getAssetWriter()
     {
-        MeshModifierSession* pSession = MeshModifierSession::find();
+        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
         return pSession != nullptr ? pSession->getSidecarWriter() : EditorStateDocumentPanel::getAssetWriter();
     }
 
     void MeshModifiersPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
     {
-        const MeshModifierSession* pSession = MeshModifierSession::find();
-        const optional<DiskPath>   sidecar  = pSession != nullptr ? pSession->findSidecarPath() : nullopt;
+        const MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
+        const optional<DiskPath>           sidecar  = pSession != nullptr ? pSession->findSidecarPath() : nullopt;
         if ( sidecar.has_value() )
             outListPath.push_back( *sidecar );
     }
 
     expected<string> MeshModifiersPanel::tryMakeFileText( const DiskPath& /*absolutePath*/ ) const
     {
-        const MeshModifierSession* pSession = MeshModifierSession::find(); // 저장할 파일은 고른 메시의 사이드카 하나다
+        const MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find(); // 저장할 파일은 고른 메시의 사이드카 하나다
         if ( pSession == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "no mesh modifier session" } );
         return pSession->tryMakeSidecarText();
@@ -299,20 +299,20 @@ namespace sw::editor
 
     bool MeshModifiersPanel::isEditingFile( const DiskPath& absolutePath )
     {
-        const MeshModifierSession* pSession = MeshModifierSession::find();
-        const optional<DiskPath>   sidecar  = pSession != nullptr ? pSession->findSidecarPath() : nullopt;
+        const MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
+        const optional<DiskPath>           sidecar  = pSession != nullptr ? pSession->findSidecarPath() : nullopt;
         return sidecar.has_value() && FileUtil::isSameDiskPath( sidecar->str(), absolutePath.str() );
     }
 
     bool MeshModifiersPanel::applyFileText( const DiskPath& /*absolutePath*/, const string& text )
     {
-        MeshModifierSession* pSession = MeshModifierSession::find();
+        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
         return pSession != nullptr && pSession->restoreSidecarText( text );
     }
 
     bool MeshModifiersPanel::canSaveDocument() const
     {
-        const MeshModifierSession* pSession = MeshModifierSession::find();
+        const MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
         return pSession != nullptr && pSession->isStackUnsaved();
     }
 
@@ -327,12 +327,12 @@ namespace sw::editor
 
     void MeshModifiersPanel::revertDocument()
     {
-        MeshModifierSession* pSession = MeshModifierSession::find();
+        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
         if ( pSession != nullptr )
             pSession->revertStackToSaved();
     }
 
-    void MeshModifiersPanel::drawTargetRow( MeshModifierSession& session )
+    void MeshModifiersPanel::drawTargetRow( MeshModifierEditorSubsystem& session )
     {
         // 저장하지 않은 스택이 있으면 대상을 바꾸지 않는다 — 바꾸면 세션이 스택을 비워 편집이 조용히 사라진다.
         const bool bUnsaved = session.isStackUnsaved();
@@ -355,7 +355,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdMeshModifiers", "NoTarget" ) );
     }
 
-    void MeshModifiersPanel::drawStackList( MeshModifierSession& session )
+    void MeshModifiersPanel::drawStackList( MeshModifierEditorSubsystem& session )
     {
         MeshModifierStack&    stack = session.getStack();
         const optional<int32> added = drawAddMenu( session, stack, "meshmodifiers" );
@@ -364,7 +364,7 @@ namespace sw::editor
         session.setSelectedIndex( drawStackRows( session, stack, session.getSelectedIndex(), "meshmodifiers.row", nullptr ) );
     }
 
-    int32 MeshModifiersPanel::drawStackRows( MeshModifierSession& session, MeshModifierStack& stack, int32 selectedIndex, const utf8* pMarkPrefix, int32* pOutEnterIndex )
+    int32 MeshModifiersPanel::drawStackRows( MeshModifierEditorSubsystem& session, MeshModifierStack& stack, int32 selectedIndex, const utf8* pMarkPrefix, int32* pOutEnterIndex )
     {
         int32 selected    = selectedIndex;
         int32 removeIndex = -1;
@@ -434,7 +434,7 @@ namespace sw::editor
         return selected;
     }
 
-    void MeshModifiersPanel::drawNestedStack( MeshModifierSession& session, DeformableModifier& root )
+    void MeshModifiersPanel::drawNestedStack( MeshModifierEditorSubsystem& session, DeformableModifier& root )
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdMeshModifiers", "NestedStack" ) );
         // 보여 줄 스택은 모델이 정한다(다른 묶음 · 무효 경로면 처음으로). 들어가기 · 나오기는 이 스택을 다 그린 뒤 적용한다.
@@ -493,7 +493,7 @@ namespace sw::editor
             _model.exportWarp( shown );
     }
 
-    optional<int32> MeshModifiersPanel::drawAddMenu( MeshModifierSession& session, MeshModifierStack& stack, const utf8* pMarkPrefix )
+    optional<int32> MeshModifiersPanel::drawAddMenu( MeshModifierEditorSubsystem& session, MeshModifierStack& stack, const utf8* pMarkPrefix )
     {
         optional<int32> addedIndex{};
         const bool      bOpenMenu = ImGui::Button( SW_LOCKEY( "EdMeshModifiers", "AddModifier" ) );
@@ -542,7 +542,7 @@ namespace sw::editor
         return addedIndex;
     }
 
-    void MeshModifiersPanel::drawSelectedModifier( MeshModifierSession& session )
+    void MeshModifiersPanel::drawSelectedModifier( MeshModifierEditorSubsystem& session )
     {
         MeshModifier* pModifier = session.getStack().findModifier( session.getSelectedIndex() );
         if ( pModifier == nullptr )
@@ -576,7 +576,7 @@ namespace sw::editor
         ImGui::PopID();
     }
 
-    void MeshModifiersPanel::drawGizmo( MeshModifierSession& session, MeshModifier& modifier )
+    void MeshModifiersPanel::drawGizmo( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
     {
         MeshModifierGizmo& gizmo  = modifier.getGizmo();
         float3             center = gizmo._center;
@@ -631,7 +631,7 @@ namespace sw::editor
         }
     }
 
-    void MeshModifiersPanel::drawParams( MeshModifierSession& session, MeshModifier& modifier )
+    void MeshModifiersPanel::drawParams( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
     {
         const vector<MeshModifierParamDef>& listDef = modifier.getParamDefs();
         vector<string>                      listGroup;
@@ -651,7 +651,7 @@ namespace sw::editor
 
     // 길이를 나누지 않는다: 매개변수 종류마다 짧은 경우(입력칸 하나 + 값 쓰기 + 툴팁)를 늘어놓은 switch 디스패처다. 긴 경우(곡선 · 참조 · 숫자 목록)는 이미 따로 뺐고,
     // 남은 경우를 더 가르면 같은 모양의 함수가 종류 수만큼 생겨 새 종류를 더할 때 고칠 곳이 둘이 된다.
-    void MeshModifiersPanel::drawParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex )
+    void MeshModifiersPanel::drawParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex )
     {
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
         ImGui::PushID( static_cast<int32>( paramIndex ) );
@@ -777,7 +777,7 @@ namespace sw::editor
         ImGui::PopID();
     }
 
-    void MeshModifiersPanel::drawCurveParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex )
+    void MeshModifiersPanel::drawCurveParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex )
     {
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
         ImGui::TextUnformatted( def._pName );
@@ -785,7 +785,7 @@ namespace sw::editor
         drawCurveField( session, modifier, paramIndex, -1, modifier.getParamValue( paramIndex )._curve );
     }
 
-    void MeshModifiersPanel::drawCurveField( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex, int32 itemIndex, const FloatCurve& curve )
+    void MeshModifiersPanel::drawCurveField( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex, int32 itemIndex, const FloatCurve& curve )
     {
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
         // 매개변수의 곡선은 편집기와 같은 FloatCurve(보간 · 접선 포함)라 그대로 넘기고 그대로 받는다
@@ -834,7 +834,7 @@ namespace sw::editor
         ImGui::EndPopup();
     }
 
-    void MeshModifiersPanel::drawCurveListParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex )
+    void MeshModifiersPanel::drawCurveListParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex )
     {
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
         ImGui::TextUnformatted( def._pName );
@@ -887,7 +887,7 @@ namespace sw::editor
         }
     }
 
-    bool MeshModifiersPanel::drawNumberCell( MeshModifierSession& session, const MeshModifierParamDef& def, bool bHasColumns, uint32 column, float32* pValue )
+    bool MeshModifiersPanel::drawNumberCell( MeshModifierEditorSubsystem& session, const MeshModifierParamDef& def, bool bHasColumns, uint32 column, float32* pValue )
     {
         bool                             bChanged = false;
         const MeshModifierListColumnKind kind     = bHasColumns ? def._pColumn[column]._kind : MeshModifierListColumnKind::Float;
@@ -941,7 +941,7 @@ namespace sw::editor
         return bChanged;
     }
 
-    void MeshModifiersPanel::drawNumberListParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex )
+    void MeshModifiersPanel::drawNumberListParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex )
     {
         using Internal                  = MeshModifiersPanelInternal;
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
@@ -1017,7 +1017,7 @@ namespace sw::editor
         }
     }
 
-    void MeshModifiersPanel::drawReferenceParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex )
+    void MeshModifiersPanel::drawReferenceParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex )
     {
         const MeshModifierParamDef& def     = modifier.getParamDefs()[paramIndex];
         const string&               current = modifier.getText( paramIndex );
@@ -1032,7 +1032,7 @@ namespace sw::editor
         }
     }
 
-    void MeshModifiersPanel::drawReferenceListParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex )
+    void MeshModifiersPanel::drawReferenceListParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex )
     {
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
         ImGui::TextUnformatted( def._pName );
@@ -1094,7 +1094,7 @@ namespace sw::editor
             ImGui::SetTooltip( "%s", description.c_str() );
     }
 
-    void MeshModifiersPanel::drawLatticePoints( MeshModifierSession& session, LatticeModifier& lattice )
+    void MeshModifiersPanel::drawLatticePoints( MeshModifierEditorSubsystem& session, LatticeModifier& lattice )
     {
         // 뷰포트에서 점을 끄는 도구 모드 대신 패널 입력칸으로 제어점을 옮긴다 — 시각화가 고른 점을 강조해 보인다
         ImGui::SeparatorText( SW_LOCKEY( "EdMeshModifiers", "ControlPoints" ) );
@@ -1141,7 +1141,7 @@ namespace sw::editor
         finishItem();
     }
 
-    void MeshModifiersPanel::drawFooter( MeshModifierSession& session )
+    void MeshModifiersPanel::drawFooter( MeshModifierEditorSubsystem& session )
     {
         MeshModifierStack& stack      = session.getStack();
         bool               bRecompute = stack.isRecomputingNormals();
@@ -1168,7 +1168,7 @@ namespace sw::editor
         }
         float32 time = session.getPreviewTime();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "PreviewTime" ) );
-        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##PreviewTime" ), &time, 0.01f, 0.0f, MeshModifierSession::kMaxPreviewTimeSeconds ) )
+        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##PreviewTime" ), &time, 0.01f, 0.0f, MeshModifierEditorSubsystem::kMaxPreviewTimeSeconds ) )
             session.setPreviewTime( time );
         // 재생하면 시간만 바뀌는 애니메이션 모디파이어(Waving · Ripple · Vertex Anim …)가 칸을 끌지 않아도 움직인다
         bool bPlaying = session.isPreviewPlaying();
@@ -1204,7 +1204,7 @@ namespace sw::editor
         }
     }
 
-    void MeshModifiersPanel::recordEdit( MeshModifierSession& session )
+    void MeshModifiersPanel::recordEdit( MeshModifierEditorSubsystem& session )
     {
         _model.recordEdit( session, ImGui::IsItemActive() );
     }

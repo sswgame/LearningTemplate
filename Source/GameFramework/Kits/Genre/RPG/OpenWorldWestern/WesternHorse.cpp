@@ -49,11 +49,11 @@ namespace sw
         _pDef     = catalog.findHorse( horseID );
         if ( _pDef == nullptr )
             return false;
-        ResourceGaugeSettings healthSettings;
+        RegenGaugeSettings healthSettings;
         healthSettings._max        = _pDef->_health;
         healthSettings._regenRate  = _pDef->_health * _pDef->_healthRegenRatio;
         healthSettings._regenDelay = _pDef->_healthRegenDelay;
-        ResourceGaugeSettings staminaSettings;
+        RegenGaugeSettings staminaSettings;
         staminaSettings._max              = _pDef->_stamina;
         staminaSettings._regenRate        = _pDef->_stamina * _pDef->_staminaRegenRatio;
         staminaSettings._regenDelay       = _pDef->_staminaRegenDelay;

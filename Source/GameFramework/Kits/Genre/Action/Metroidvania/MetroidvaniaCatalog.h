@@ -19,7 +19,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Combat/Health/HealthStateMachine.h"
-#include "GameFramework/Runtime/Character/Combat/Health/ResourceGauge.h"
+#include "GameFramework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "GameFramework/Runtime/Character/Input/TimingJudge.h"
 #include "GameFramework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
@@ -167,7 +167,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `<Stamina>` 의 스키마입니다. 읽은 값은 `MetroidvaniaRules::_stamina`(기반 `ResourceGaugeSettings`)로 옮깁니다. */
+    /** @brief `<Stamina>` 의 스키마입니다. 읽은 값은 `MetroidvaniaRules::_stamina`(기반 `RegenGaugeSettings`)로 옮깁니다. */
     REFLECT()
     struct MetroidvaniaStaminaDef
     {
@@ -180,7 +180,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _regenDelay{ 1.0f };
         PROPERTY( Min = 0.0, Max = "_max" )
-        float32 _exhaustThreshold{ 0.0f }; ///< 스태미나 최대 이하(기반 `ResourceGauge` 가 같은 범위로 거절한다)
+        float32 _exhaustThreshold{ 0.0f }; ///< 스태미나 최대 이하(기반 `RegenGauge` 가 같은 범위로 거절한다)
     };
 } // namespace sw
 
@@ -192,10 +192,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        hashed_string         _currency{ "geo" }; ///< 죽으면 떨어뜨리는 통화의 이름(표시용, 루트 `currency`)
-        HealthSettings        _health{};          ///< 체력과 강인도(`poise`)
-        ResourceGaugeSettings _stamina{};
-        TimingJudge           _parryJudge{}; ///< 패리 창이다. 목표 시각은 공격이 닿는 순간이다(`<Parry>` 에 창을 하나 이상 적는다)
+        hashed_string      _currency{ "geo" }; ///< 죽으면 떨어뜨리는 통화의 이름(표시용, 루트 `currency`)
+        HealthSettings     _health{};          ///< 체력과 강인도(`poise`)
+        RegenGaugeSettings _stamina{};
+        TimingJudge        _parryJudge{}; ///< 패리 창이다. 목표 시각은 공격이 닿는 순간이다(`<Parry>` 에 창을 하나 이상 적는다)
         PROPERTY( Min = 0.0 )
         float32 _flaskHeal{ 40.0f }; ///< 물약 한 번에 차는 체력
         PROPERTY( Min = 0.0 )

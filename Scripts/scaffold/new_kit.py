@@ -125,7 +125,7 @@ namespace sw
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {{
@@ -226,7 +226,7 @@ namespace sw
 
 #include "{include}/Component/{name}Component.h"
 #include "{include}/{name}Catalog.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureRegistry.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
 
 namespace sw

@@ -15,7 +15,7 @@
 
 #include "GameFramework/Client/Shop/ShopViewModel.h"
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 
 namespace sw
 {

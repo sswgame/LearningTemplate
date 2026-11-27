@@ -29,7 +29,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 
 namespace sw
 {

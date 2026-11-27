@@ -3,7 +3,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandleEdit.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandle.h"
 
 using namespace sw;
 using namespace sw::editor;

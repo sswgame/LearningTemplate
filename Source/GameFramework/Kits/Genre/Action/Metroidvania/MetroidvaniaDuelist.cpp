@@ -41,7 +41,7 @@ namespace sw
     {
         // 따로 만들어 둘 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
         HealthStateMachine healthMachine;
-        ResourceGauge      stamina;
+        RegenGauge         stamina;
         if ( healthMachine.initialize( catalog.getRules()._health ) == false || stamina.initialize( catalog.getRules()._stamina ) == false )
             return false;
         _pCatalog         = &catalog;

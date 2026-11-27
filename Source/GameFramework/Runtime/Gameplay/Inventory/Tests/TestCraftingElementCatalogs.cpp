@@ -4,7 +4,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Character/Combat/Damage/ElementChart.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Crafting.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 using namespace sw;
 

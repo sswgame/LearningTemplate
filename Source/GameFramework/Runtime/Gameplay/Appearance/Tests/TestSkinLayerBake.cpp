@@ -6,8 +6,8 @@
 #include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayer.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/SkinLayerBakeBinding.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
 using namespace sw;
 

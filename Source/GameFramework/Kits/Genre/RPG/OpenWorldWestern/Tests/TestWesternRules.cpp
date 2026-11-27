@@ -9,12 +9,12 @@
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternHorse.h"
-#include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternLaw.h"
+#include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/LootTable.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include <limits>
@@ -925,7 +925,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeLifecycle )
  */
 SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeNeedsMinimum )
 {
-    sw::ResourceGauge& gauge = _survival.getGauge( sw::WesternCore::DeadEye );
+    sw::RegenGauge& gauge = _survival.getGauge( sw::WesternCore::DeadEye );
     (void)gauge.reduce( 95.0f );
     SW_EXPECT_FALSE( _survival.activateDeadEye() );
     gauge.restore( 5.0f );

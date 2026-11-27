@@ -17,7 +17,7 @@
 #include "GameFramework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/Service/OnlineSession.h"
+#include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
 
@@ -35,9 +35,9 @@ namespace sw
             static constexpr const utf8* kNoGameReply = "playground.online: no Playground game instance";
 
             /** @brief 게임 범위의 세션과 흐름입니다. 하나라도 없으면 false 이고 부르는 쪽이 `kNoGameReply` 로 답한다. */
-            [[nodiscard]] static bool findParts( OnlineSession*& outSession, PlaygroundOnlineFlow*& outFlow )
+            [[nodiscard]] static bool findParts( OnlineSessionSubsystem*& outSession, PlaygroundOnlineFlow*& outFlow )
             {
-                outSession = game::findSubsystem<OnlineSession>();
+                outSession = game::findSubsystem<OnlineSessionSubsystem>();
                 outFlow    = game::findSubsystem<PlaygroundOnlineFlow>();
                 return outSession != nullptr && outFlow != nullptr;
             }
@@ -47,8 +47,8 @@ namespace sw
                 int32 number = 1;
                 if ( listArgument.size() > 1 || ( listArgument.size() == 1 && StringUtil::parseInt( listArgument[0], number ) == false ) || number < 1 || number > 2 )
                     return false;
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
                     outReply = kNoGameReply;
@@ -63,8 +63,8 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
                     outReply = kNoGameReply;
@@ -79,8 +79,8 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
                     outReply = kNoGameReply;
@@ -96,8 +96,8 @@ namespace sw
                 int32 kills = 0;
                 if ( listArgument.size() != 1 || StringUtil::parseInt( listArgument[0], kills ) == false || kills < 0 )
                     return false;
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
                     outReply = kNoGameReply;
@@ -113,8 +113,8 @@ namespace sw
                 NetAddress address;
                 if ( listArgument.size() != 1 || NetAddress::parse( listArgument[0], 0, address ) == false )
                     return false;
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
                     outReply = kNoGameReply;
@@ -128,8 +128,8 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
                     outReply = kNoGameReply;
@@ -144,8 +144,8 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
                     outReply = kNoGameReply;
@@ -160,8 +160,8 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
                     outReply = kNoGameReply;
@@ -225,7 +225,7 @@ namespace sw
             [[nodiscard]] static bool readLoggedIn( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
-                const OnlineSession* const pSession = game::findSubsystem<OnlineSession>();
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 outValue = pSession->get<AccountClient>().isLoggedIn() ? 1.0 : 0.0;
@@ -235,7 +235,7 @@ namespace sw
             [[nodiscard]] static bool readMailCount( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
-                const OnlineSession* const pSession = game::findSubsystem<OnlineSession>();
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSession->get<MailboxClient>().getMails().size() );
@@ -245,7 +245,7 @@ namespace sw
             [[nodiscard]] static bool readGold( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
-                const OnlineSession* const pSession = game::findSubsystem<OnlineSession>();
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSession->get<EconomyClient>().getBalance( pSession->getGameSettings()._onlineSoftCurrency ) );
@@ -255,7 +255,7 @@ namespace sw
             [[nodiscard]] static bool readGem( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
-                const OnlineSession* const pSession = game::findSubsystem<OnlineSession>();
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSession->get<EconomyClient>().getBalance( pSession->getGameSettings()._onlineHardCurrency ) );

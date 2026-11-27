@@ -20,7 +20,7 @@
 
 #include "Engine/Localization/LocalizedText.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandleEdit.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandle.h"
 
 #include <imgui.h>
 #include <cmath>

@@ -16,8 +16,8 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Shop.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 
 namespace sw
 {

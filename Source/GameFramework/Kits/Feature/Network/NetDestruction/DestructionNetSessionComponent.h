@@ -35,7 +35,7 @@
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionReplication.h"
+#include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 
 namespace sw
 {

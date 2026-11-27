@@ -7,7 +7,7 @@
 
 #include "GameFramework/Kits/Genre/Action/Metroidvania/MetroidvaniaAbilitySet.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {
@@ -71,7 +71,7 @@ namespace sw
         healthMachine._poiseBreakDuration = health._poiseBreakDuration;
         healthMachine._healthRegenRate    = health._healthRegenRate;
         healthMachine._bDownedEnabled     = SW_FALSE; // 소울라이크는 기절이 없다. 체력이 0이 되면 죽는다
-        ResourceGaugeSettings& gauge      = rules._stamina;
+        RegenGaugeSettings& gauge         = rules._stamina;
         gauge._max                        = stamina._max;
         gauge._regenRate                  = stamina._regenRate;
         gauge._regenDelay                 = stamina._regenDelay;

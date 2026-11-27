@@ -442,30 +442,7 @@ namespace sw::editor
         const string& getSpaceReference() const { return _spaceReference; }
         void          setSpaceReference( string_view reference ) { _spaceReference = string( reference ); }
 
-    protected:
-        /** @brief 매개변수 하나를 선언하고 기본값을 넣은 뒤 그 번호를 반환합니다. 생성자에서만 부릅니다. */
-        uint32 addParam( const MeshModifierParamDef& def );
-        /** @brief `fitToBounds` 가 기즈모를 맞춘 뒤 부릅니다. @p modifierBounds 는 모디파이어 공간 상자입니다. */
-        virtual void onFitToBounds( const MeshModifierBounds& modifierBounds );
-
-    private:
-        vector<MeshModifierParamDef>   _listParamDef;
-        vector<MeshModifierParamValue> _listParamValue;
-        string                         _typeID;
-        string                         _name;
-        string                         _spaceReference; ///< 월드 공간일 때 기준 오브젝트 이름(비면 월드 원점)
-        MeshModifierGizmo              _gizmo;
-        IdentityToken                  _instanceID; ///< `getInstanceID`. 만들 때 정한다
-        uint8                          _bEnabled    : 1;
-        uint8                          _bWorldSpace : 1;
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /** @brief 모디파이어가 함께 쓰는 수학 도우미입니다. */
-    struct MeshModifierUtil
-    {
+        // 모디파이어 구현이 함께 쓰는 수학 · 병렬 도우미(정적)
         /** @brief 병렬 덩어리 하나의 정점 수입니다. 디스패치 비용(수십 us)보다 덩어리 일이 충분히 크게 잡는다. */
         static constexpr uint32 kChunkVertexCount = 4096;
 
@@ -502,5 +479,22 @@ namespace sw::editor
          * @details `.mesh` 는 인덱스 없는 삼각형 목록이라 정점마다 한 삼각형에만 속한다 — 그래서 각진 법선이 된다.
          */
         static void recomputeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal );
+
+    protected:
+        /** @brief 매개변수 하나를 선언하고 기본값을 넣은 뒤 그 번호를 반환합니다. 생성자에서만 부릅니다. */
+        uint32 addParam( const MeshModifierParamDef& def );
+        /** @brief `fitToBounds` 가 기즈모를 맞춘 뒤 부릅니다. @p modifierBounds 는 모디파이어 공간 상자입니다. */
+        virtual void onFitToBounds( const MeshModifierBounds& modifierBounds );
+
+    private:
+        vector<MeshModifierParamDef>   _listParamDef;
+        vector<MeshModifierParamValue> _listParamValue;
+        string                         _typeID;
+        string                         _name;
+        string                         _spaceReference; ///< 월드 공간일 때 기준 오브젝트 이름(비면 월드 원점)
+        MeshModifierGizmo              _gizmo;
+        IdentityToken                  _instanceID; ///< `getInstanceID`. 만들 때 정한다
+        uint8                          _bEnabled    : 1;
+        uint8                          _bWorldSpace : 1;
     };
 } // namespace sw::editor

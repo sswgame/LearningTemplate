@@ -13,7 +13,7 @@
 #include "Core/Foundation/expected.h"
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTree.h"
-#include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeParams.h"
+#include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 
 namespace sw
 {

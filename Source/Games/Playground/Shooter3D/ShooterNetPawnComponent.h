@@ -38,7 +38,7 @@
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ClientPrediction.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
-#include "GameFramework/Kits/Feature/Network/NetClientServer/LagCompensation.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"

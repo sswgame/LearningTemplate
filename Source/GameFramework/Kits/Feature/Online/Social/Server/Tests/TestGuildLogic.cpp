@@ -7,7 +7,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Social/Server/GuildLogic.h"
-#include "GameFramework/Kits/Feature/Online/Social/Server/SocialStoreRecords.h"
+#include "GameFramework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/Tests/SocialTestPolicy.h"
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"

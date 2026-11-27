@@ -1,6 +1,6 @@
 /**
  * @file MonsterHuntCombat.h
- * @brief 위쳐 전투를 다룹니다. 빠른 공격, 강한 공격, 회피, 구르기의 스태미나(기반 `ResourceGauge`), 표식(기력 소모, 표식 위력 능력치, 기반 `SkillTreeState` 로 대체 시전 해금,
+ * @brief 위쳐 전투를 다룹니다. 빠른 공격, 강한 공격, 회피, 구르기의 스태미나(기반 `RegenGauge`), 표식(기력 소모, 표식 위력 능력치, 기반 `SkillTreeState` 로 대체 시전 해금,
  *        기반 `ElementChart` 상태이상), 아드레날린 포인트(적중으로 쌓이고 피격으로 줄어듦)를 관리합니다.
  */
 #pragma once
@@ -13,7 +13,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Character/Combat/Health/ResourceGauge.h"
+#include "GameFramework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 
 namespace sw
@@ -88,12 +88,12 @@ namespace sw
         int32 consumeAdrenalinePoints();
 
         /** @brief 아드레날린 포인트에 따른 피해 배율을 반환합니다. */
-        float32              computeDamageScale() const;
-        float32              getAdrenaline() const { return _adrenaline; }
-        int32                getAdrenalinePoints() const;
-        float32              getActionCost( MonsterHuntAction action ) const;
-        const ResourceGauge& getStamina() const { return _stamina; }
-        ResourceGauge&       getStamina() { return _stamina; }
+        float32           computeDamageScale() const;
+        float32           getAdrenaline() const { return _adrenaline; }
+        int32             getAdrenalinePoints() const;
+        float32           getActionCost( MonsterHuntAction action ) const;
+        const RegenGauge& getStamina() const { return _stamina; }
+        RegenGauge&       getStamina() { return _stamina; }
         /**
          * @brief 스태미나 게이지, 난수, 아드레날린을 씁니다. 카탈로그는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
@@ -101,9 +101,9 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        SW_CODEC_STATE ResourceGauge _stamina;
-        SW_CODEC_STATE GameRandom    _random;
-        const MonsterHuntCatalog*    _pCatalog;
+        SW_CODEC_STATE RegenGauge _stamina;
+        SW_CODEC_STATE GameRandom _random;
+        const MonsterHuntCatalog* _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _adrenaline;
     };

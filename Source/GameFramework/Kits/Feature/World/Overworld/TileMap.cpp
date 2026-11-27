@@ -207,7 +207,7 @@ namespace sw
         if ( bInvalidWarpArguments )
             return;
 
-        auto stamp = [&]( int32 tileX, int32 tileY )
+        auto placeWarp = [&]( int32 tileX, int32 tileY )
         {
             setWalkable( tileX, tileY, true );
             TileWarp warp{};
@@ -225,7 +225,7 @@ namespace sw
             {
                 for ( int32 tileX = 0; tileX < _data._width; ++tileX )
                 {
-                    stamp( tileX, 0 );
+                    placeWarp( tileX, 0 );
                 }
                 break;
             }
@@ -233,7 +233,7 @@ namespace sw
             {
                 for ( int32 tileY = 0; tileY < _data._height; ++tileY )
                 {
-                    stamp( _data._width - 1, tileY );
+                    placeWarp( _data._width - 1, tileY );
                 }
                 break;
             }
@@ -241,7 +241,7 @@ namespace sw
             {
                 for ( int32 tileX = 0; tileX < _data._width; ++tileX )
                 {
-                    stamp( tileX, _data._height - 1 );
+                    placeWarp( tileX, _data._height - 1 );
                 }
                 break;
             }
@@ -249,7 +249,7 @@ namespace sw
             {
                 for ( int32 tileY = 0; tileY < _data._height; ++tileY )
                 {
-                    stamp( 0, tileY );
+                    placeWarp( 0, tileY );
                 }
                 break;
             }

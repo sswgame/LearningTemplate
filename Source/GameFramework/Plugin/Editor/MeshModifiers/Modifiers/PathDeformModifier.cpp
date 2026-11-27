@@ -40,11 +40,11 @@ namespace sw::editor
             if ( tryGetPathLength( context, length ) == false )
                 return point._position;
             const uint32  axis     = context._axisIndex;
-            const float32 height   = MeshModifierUtil::getComponent( point._position, axis ) - MeshModifierUtil::getComponent( context._bounds._min, axis );
+            const float32 height   = MeshModifier::getComponent( point._position, axis ) - MeshModifier::getComponent( context._bounds._min, axis );
             const float32 distance = getFloat( _offsetParam ) * length + height * getFloat( _stretchParam );
-            float32       coordU   = MeshModifierUtil::getComponent( point._position, ( axis + 1 ) % 3 );
-            float32       coordV   = MeshModifierUtil::getComponent( point._position, ( axis + 2 ) % 3 );
-            const float32 fraction = MeshModifierUtil::getAxisFraction( point._position, context );
+            float32       coordU   = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 );
+            float32       coordV   = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 );
+            const float32 fraction = MeshModifier::getAxisFraction( point._position, context );
             PathModifierUtil::rotate2D( MathUtil::toRadian( getFloat( _rotateParam ) + getFloat( _twistParam ) * fraction ), coordU, coordV );
             return placeOnPath( point, context, length, distance, getBool( _loopParam ), coordU, coordV );
         }

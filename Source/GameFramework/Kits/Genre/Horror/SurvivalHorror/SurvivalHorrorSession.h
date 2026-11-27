@@ -19,7 +19,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
-#include "GameFramework/Runtime/Character/Combat/Health/ResourceGauge.h"
+#include "GameFramework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 namespace sw
@@ -171,8 +171,8 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        const ResourceGauge&                  getSanity() const { return _sanity; }
-        const ResourceGauge&                  getBattery() const { return _battery; }
+        const RegenGauge&                     getSanity() const { return _sanity; }
+        const RegenGauge&                     getBattery() const { return _battery; }
         const vector<SurvivalHorrorClueLink>& getClueLinks() const { return _listClueLink; }
         const hashed_string&                  getCurrentArea() const { return _currentArea; }
         float32                               getHealth() const { return _health; }
@@ -189,8 +189,8 @@ namespace sw
         [[nodiscard]] bool isStateConsistent() const;
 
     private:
-        SW_CODEC_STATE ResourceGauge _sanity;
-        SW_CODEC_STATE ResourceGauge _battery;
+        SW_CODEC_STATE RegenGauge _sanity;
+        SW_CODEC_STATE RegenGauge _battery;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueSeenMonster;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueReadDocument;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueClue;

@@ -27,7 +27,7 @@
 	<Expect watch="Minigame.Active" is="smoketest"/> <!-- 덮였던 미니게임이 다시 켜졌다 -->
 	<Expect watch="Minigame.Depth" equals="1"/>
 	<Expect watch="Minigame.LastResult" is="win"/>
-	<ExpectLog id="MinigameFlow.Finished" contains="'pixeltown' finished (result 'win')" count="1"/>
+	<ExpectLog id="MinigameSubsystem.Finished" contains="'pixeltown' finished (result 'win')" count="1"/>
 
 	<!-- ② 다시 나가기 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

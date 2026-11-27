@@ -118,7 +118,7 @@ namespace sw
 {
     /**
      * @class SRPGBattlefield
-     * @brief 엔진 없이 도는 전장 상태입니다. 전투 계산은 이 클래스의 `compute*` · `execute*`(결과 형식은 `SRPGCombat.h`, 공식은 `SRPGCombat.cpp`), 적 AI 는 `SRPGCommanderAI`, 승패는 `SRPGMissionRule` 이 이 클래스를 사용해 처리합니다.
+     * @brief 엔진 없이 도는 전장 상태입니다. 전투 계산은 이 클래스의 `compute*` · `execute*`(결과 형식은 `SRPGCombatResult.h`, 공식은 `SRPGCombatResult.cpp`), 적 AI 는 `SRPGCommanderAI`, 승패는 `SRPGMissionRule` 이 이 클래스를 사용해 처리합니다.
      * @details 카탈로그는 전장보다 오래 살아야 한다(유닛이 정의 포인터를 보관한다). 결과는 결정적이다. 같은 시드와 같은 명령이면 같은 결과가 나온다.
      */
     REFLECT()
@@ -234,7 +234,7 @@ namespace sw
         int32                   getHeight() const { return _topology._height; }
 
         static constexpr int32 kFullDamagePercent = 100; ///< 깎지 않은 피해 비율(지원 방어 · 동기 공격만 낮춘다)
-        // ---- 전투 계산(구현은 `SRPGCombat.cpp`, 결과 형식은 `SRPGCombat.h`). 모두 정수 계산이며 나눗셈은 버림이다 ----
+        // ---- 전투 계산(구현은 `SRPGCombatResult.cpp`, 결과 형식은 `SRPGCombatResult.h`). 모두 정수 계산이며 나눗셈은 버림이다 ----
         // - 공격력 = 위력 x (100 + 능력치) / 100 x 적성 / 100 x 기력 / 100. 능력치는 무기에 따라 사격, 격투, 각성 중 하나이다.
         // - 방어력 = (장갑 + 수비) x (100 + 지형 방어) / 100
         // - 피해 = max( 최소 피해, 공격력 - 방어력 ) x 비율 / 100. 비율은 지원 방어와 동기 공격에서 100 미만이고, 크리티컬이면 크리티컬 배율 / 100 을 곱한다.

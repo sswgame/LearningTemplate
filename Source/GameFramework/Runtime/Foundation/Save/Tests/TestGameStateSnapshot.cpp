@@ -37,25 +37,25 @@ namespace
     }
 
     /** @brief 테스트 동안 `SceneComponent` 에 상태 코덱을 겁니다 — 뜬 상태는 값 하나이고, 되돌린 바이트를 모은다. */
-    class ScopedSceneStateCodec
+    class ScopedSceneStateRegistration
     {
     public:
         static constexpr uint8 kStateByte = 42;
 
         static inline sw::vector<uint8> s_listRestored{};
 
-        ScopedSceneStateCodec()
-            : _codec{ "SceneComponent", &sw::SceneComponent::StaticType, &ScopedSceneStateCodec::write, &ScopedSceneStateCodec::restore }
+        ScopedSceneStateRegistration()
+            : _codec{ "SceneComponent", &sw::SceneComponent::StaticType, &ScopedSceneStateRegistration::write, &ScopedSceneStateRegistration::restore }
         {
             SW_EXPECT_TRUE( sw::ComponentStateCodec::add( &_codec ) );
         }
-        ~ScopedSceneStateCodec()
+        ~ScopedSceneStateRegistration()
         {
             sw::ComponentStateCodec::remove( &_codec );
             s_listRestored = sw::vector<uint8>{};
         }
-        ScopedSceneStateCodec( const ScopedSceneStateCodec& )            = delete;
-        ScopedSceneStateCodec& operator=( const ScopedSceneStateCodec& ) = delete;
+        ScopedSceneStateRegistration( const ScopedSceneStateRegistration& )            = delete;
+        ScopedSceneStateRegistration& operator=( const ScopedSceneStateRegistration& ) = delete;
 
     private:
         static void write( sw::Component& /*component*/, sw::vector<uint8>& outBytes ) { outBytes.assign( 1, kStateByte ); }
@@ -140,9 +140,9 @@ SW_TEST_CASE( GameStateSnapshotTest, RejectsForeignHeaderAndOtherVersion )
 /** @brief [GameStateSnapshotTest] 봉투는 컴포넌트 상태를 코덱 하나로 싣고 돌려준다 — 스트리밍 셀 · 씬 전환과 같은 길이다 */
 SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
 {
-    const ScopedSceneStateCodec codec;
-    SubsystemScope              scope;
-    SceneSubsystem&             sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    const ScopedSceneStateRegistration codec;
+    SubsystemScope                     scope;
+    SceneSubsystem&                    sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
     GameStateSnapshot           snapshot;
@@ -150,9 +150,9 @@ SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
     SW_REQUIRE_NOT_NULL( pManager );
     SW_REQUIRE_NOT_NULL( pManager->findGameObjectByName( hashed_string( "Marker" ) )->addComponent<SceneComponent>() );
     const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
-    ScopedSceneStateCodec::s_listRestored.clear();
+    ScopedSceneStateRegistration::s_listRestored.clear();
     SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
-    SW_EXPECT_TRUE( ( ScopedSceneStateCodec::s_listRestored == vector<uint8>{ ScopedSceneStateCodec::kStateByte } ) );
+    SW_EXPECT_TRUE( ( ScopedSceneStateRegistration::s_listRestored == vector<uint8>{ ScopedSceneStateRegistration::kStateByte } ) );
 }
 
 /** @brief [GameStateSnapshotTest] 잘린 버퍼는 어디서 잘렸든 거절한다 */

@@ -7,7 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Feature/Online/Chat/Server/ChatModeration.h"
+#include "GameFramework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h"
 
 using namespace sw;
 

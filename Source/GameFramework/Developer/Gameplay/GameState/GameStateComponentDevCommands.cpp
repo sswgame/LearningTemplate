@@ -26,7 +26,7 @@
 #include "GameFramework/Runtime/Gameplay/GameState/StateSectionTableUtil.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Quest/QuestLog.h"
 
 namespace sw
@@ -61,7 +61,7 @@ namespace sw
                 GameStateComponent* pState = findGameState( outReply );
                 if ( pState == nullptr )
                     return true;
-                WeatherSystem&      weather   = pState->getWeather();
+                WeatherState&       weather   = pState->getWeather();
                 const hashed_string weatherID = hashed_string( listArgument[0] );
                 weather.forceWeather( weatherID, duration, true );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

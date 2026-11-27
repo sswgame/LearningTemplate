@@ -4,7 +4,7 @@ Scripts/lint/rules/folder_layout.py
 파일 자리 규칙(`docs/agents/FolderLayout.md` 4 절)을 경로로 막는다 — 표는 `Config/Rules/Lint/FolderLayout.json`.
   1. 잡동사니 폴더 이름(`Util` · `Utility` · `Helpers` · `Misc` …) 금지 — 하는 일(Encoding · Algorithm · Hash …)로 묶는다.
   2. 기능 폴더의 `Component/` 에는 컴포넌트(`*Component` · 허용 끝말)만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`.
-  3. 잡동사니 파일 줄기(`_bannedFileStems` — 끝 낱말이 `Types` · `Support` · `Defines` · `Helpers` · `Misc`) 금지 — 파일 이름은 내용으로. 온라인 키트의 `<Kit>Types.h` 만 뼈대가 짓는 자리다.
+  3. 잡동사니 파일 줄기(`_bannedFileStems` — 끝 낱말이 `Types` · `Support` · `Defines` · `Helpers` · `Misc`) 금지 — 파일 이름은 내용으로. 온라인 키트의 `<Kit>Types.h` 와 그 테스트 `Test<Kit>Types.cpp` 만 뼈대가 짓는 자리다.
   4. 파일 이름 = 주 형식: `X.h` 는 형식 · 이름공간 · 별칭 `X` 를 선언하고(인터페이스는 `IX.h`), 짝 헤더 없는 `X.cpp` 는 `X`(또는 `X` 의 앞머리 형식)의 멤버를 정의하거나
      진입점(`main` · 테스트 케이스)이다. `*Fwd.h` · `*Macros.h` · `pch.h` · 생성 파일 · `<Kit>Types.h` 는 뺀다. 여러 형식을 일부러 모은 헤더는 `_multiTypeHeaders` 에 까닭과 함께.
      파일 이름으로 형식을 찾는다(언리얼 · 유니티도 형식 하나에 파일 하나) — `ParserDefines` · `AppearanceTypes` 처럼 이름이 내용을 말하지 못한 파일이 쌓였다(2026-11-27 이름 점검).
@@ -37,11 +37,11 @@ ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_
 
 
 def is_online_kit_types(path: str) -> bool:
-    """온라인 키트 뼈대가 짓는 `<Kit>/…/<Kit>Types.h` 인가."""
+    """온라인 키트 뼈대가 짓는 `<Kit>/…/<Kit>Types.h` 이거나 그 테스트 `Test<Kit>Types.cpp` 인가(테스트 이름은 시험하는 파일 이름을 따른다)."""
     if not path.startswith(ONLINE_KIT_ROOT):
         return False
     kit = path[len(ONLINE_KIT_ROOT):].split("/")[0]
-    return get_stem(path) == f"{kit}Types"
+    return get_stem(path) in (f"{kit}Types", f"Test{kit}Types")
 
 
 def get_stem(path: str) -> str:
@@ -197,6 +197,8 @@ class FolderLayoutRule(LintRule):
         banned = {"Types": "내용으로", "Defines": "내용으로"}
         assert find_banned_stem("Source/Engine/Gameplay/AppearanceTypes.h", banned) == "Types"   # 양성
         assert find_banned_stem("Source/GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h", banned) is None   # 음성: 온라인 키트 뼈대 자리
+        assert find_banned_stem("Source/GameFramework/Kits/Feature/Online/Chat/Runtime/Tests/TestChatTypes.cpp", banned) is None   # 음성: 뼈대 자리의 테스트
+        assert find_banned_stem("Source/GameFramework/Kits/Feature/Online/Chat/Runtime/Tests/TestTradeTypes.cpp", banned) == "Types"   # 양성: 다른 키트 이름
         assert find_banned_stem("Source/Engine/Gameplay/TypeRegistry.h", banned) is None   # 음성: 끝 낱말이 아니다
 
         assert find_main_type_problem("Source/A/Foo.h", "namespace sw { class SW_API Foo final { }; }", True) is None

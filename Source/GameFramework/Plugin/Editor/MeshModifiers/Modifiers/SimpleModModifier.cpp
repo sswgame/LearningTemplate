@@ -36,10 +36,10 @@ namespace sw::editor
             float3 result = point._position;
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
-                const float32 coord = MeshModifierUtil::getComponent( point._position, axis );
-                const float32 delta = MeshModifierUtil::getComponent( getVector3( _offsetParam ), axis ) + MeshModifierUtil::getComponent( getVector3( _linearParam ), axis ) * coord +
-                                      MeshModifierUtil::getComponent( getVector3( _quadraticParam ), axis ) * coord * coord;
-                MeshModifierUtil::setComponent( result, axis, coord + delta );
+                const float32 coord = MeshModifier::getComponent( point._position, axis );
+                const float32 delta = MeshModifier::getComponent( getVector3( _offsetParam ), axis ) + MeshModifier::getComponent( getVector3( _linearParam ), axis ) * coord +
+                                      MeshModifier::getComponent( getVector3( _quadraticParam ), axis ) * coord * coord;
+                MeshModifier::setComponent( result, axis, coord + delta );
             }
             return result;
         }

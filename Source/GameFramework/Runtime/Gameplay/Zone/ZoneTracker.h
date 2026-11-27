@@ -68,7 +68,7 @@ namespace sw
             GameObjectHandle     _target{};
             ZoneSample           _sample{};
             vector<ModuleTarget> _listModuleTarget{}; ///< 진입을 부르고 아직 이탈을 부르지 않은 모듈 · 대상(기억도 대상마다다)
-            uint32               _touchStamp{ 0 };
+            uint32               _touchGeneration{ 0 };
             uint8                _bEntered{ SW_FALSE };
             uint8                _arrReserved[3]{};
         };
@@ -129,7 +129,7 @@ namespace sw
         TriggerSpawnWindow       _spawnWindow;       ///< 나타남 판정(활성자 볼륨과 같은 판정)
         ZoneLogEntry             _arrLog[kLogCapacity];
         uint32                   _logCount;
-        uint32                   _stamp;
+        uint32                   _generation;
         TriggerSpawnInside       _spawnInside;
     };
 } // namespace sw

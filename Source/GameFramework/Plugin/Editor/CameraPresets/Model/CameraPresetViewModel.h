@@ -13,7 +13,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 
-#include "GameFramework/Runtime/Character/Camera/CameraPreset.h"
+#include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 namespace sw
 {

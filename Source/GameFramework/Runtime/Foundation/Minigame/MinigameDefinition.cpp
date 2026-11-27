@@ -12,7 +12,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureRegistry.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
 
 namespace sw
 {
@@ -64,7 +64,7 @@ namespace sw
         return root.getRawNode().reportUnknownChildren( nullptr, 0, sourceName ) && bValid;
     }
 
-    bool MinigameDefinition::validate( const GameFeatureRegistry& features, string_view sourceName ) const
+    bool MinigameDefinition::validate( const GameFeatureSubsystem& features, string_view sourceName ) const
     {
         bool bValid = true;
         for ( const hashed_string& feature : _listFeature )

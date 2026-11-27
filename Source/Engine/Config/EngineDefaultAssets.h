@@ -96,7 +96,7 @@ namespace sw
         PROPERTY( Required )
         DataPath _uiConfirmDialog; ///< 공통 확인 대화 상자(`ConfirmDialogScreen` — 제목 · 본문 · 확인 · 취소)
         PROPERTY( Required )
-        DataPath _uiScreenFade; ///< 씬 이동 페이드가 덮는 전체 화면 판(`LoadingScreenController` — 불투명도만 코드가 정한다)
+        DataPath _uiScreenFade; ///< 씬 이동 페이드가 덮는 전체 화면 판(`LoadingScreenSubsystem` — 불투명도만 코드가 정한다)
         PROPERTY( Required )
         DataPath _uiObjectiveMarker; ///< 목표 마커의 내용(`ObjectiveMarkerComponent` — 방향 막대 · 이름 · 거리)
         PROPERTY( Required )

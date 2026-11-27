@@ -11,7 +11,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEvents.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEventData.h"
 
 namespace sw
 {

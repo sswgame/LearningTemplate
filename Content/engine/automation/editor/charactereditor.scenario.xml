@@ -102,7 +102,7 @@
 	<WaitUntil watch="Editor.PreviewViewportOrbitDistance" differsFrom="previewDistance" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<EditorHover release="true"/>
-	<!-- 사용자 프리셋 · 썸네일: 에디터 쪽 로컬 저장소(CharacterEditorLocalStore - 사용자 데이터 폴더 editor/)의 슬롯에 쓴다. 콘텐츠 트리에는 쓰지 않는다.
+	<!-- 사용자 프리셋 · 썸네일: 에디터 쪽 로컬 저장소(CharacterEditorStoreSubsystem - 사용자 데이터 폴더 editor/)의 슬롯에 쓴다. 콘텐츠 트리에는 쓰지 않는다.
 	     썸네일은 위에서 그린 미리보기 렌더 타깃을 캡처한다. 프리셋 줄은 외형 탭 맨 아래라 휠로 내린다 -->
 	<EditorWaitStable/>
 	<EditorClick mark="charactereditor.tab.appearance" state="Down"/>

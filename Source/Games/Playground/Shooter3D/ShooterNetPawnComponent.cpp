@@ -23,14 +23,14 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
-#include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardScoreSender.h"
-#include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchBackfill.h"
+#include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSender.h"
+#include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSender.h"
 #include "GameFramework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "GameFramework/Runtime/Gameplay/Mechanism/Movement/TickedFloorStep.h"
@@ -1003,7 +1003,7 @@ namespace sw
 
     void ShooterNetPawnComponent::reportMatchScore( ServerPawn& pawn, const ShooterPlayerComponent& player, uint64 accountID )
     {
-        const MinigameFlow* const       pFlow     = game::findSubsystem<MinigameFlow>();
+        const MinigameSubsystem* const  pFlow     = game::findSubsystem<MinigameSubsystem>();
         const MinigameDefinition* const pActive   = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
         GameObjectManager* const        pManager  = getOwner()->getMutableManager();
         GameObject* const               pObject   = pManager != nullptr ? pManager->resolveGameObject( player.getGameMode() ) : nullptr;
@@ -1039,7 +1039,7 @@ namespace sw
 
     bool ShooterNetPawnComponent::isMatchServer() const
     {
-        const MinigameFlow* const pFlow = game::findSubsystem<MinigameFlow>();
+        const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
         return _role == Role::Server && pFlow != nullptr && pFlow->findMatchScore().has_value();
     }
 

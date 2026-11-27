@@ -2,8 +2,8 @@
 
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/CacheRecordUpdater.h"
 
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 
 namespace sw
 {

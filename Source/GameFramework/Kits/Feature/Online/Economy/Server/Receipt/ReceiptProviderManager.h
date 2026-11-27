@@ -17,7 +17,7 @@
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptValidator.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 
 namespace sw
 {

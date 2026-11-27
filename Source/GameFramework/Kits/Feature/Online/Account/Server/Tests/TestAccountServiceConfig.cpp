@@ -7,7 +7,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProvider.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 
 using namespace sw;

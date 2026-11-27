@@ -500,7 +500,7 @@ msgid "Swap"
 msgstr "맞바꾸기"
 
 #: Source/Engine/UI/Menu/MainMenuScreen.cpp
-#: Source/GameFramework/Client/Flow/LoadingScreenController.cpp
+#: Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp
 msgctxt "UIMenu.Cancel"
 msgid "Cancel"
 msgstr "취소"

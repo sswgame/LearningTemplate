@@ -23,7 +23,7 @@
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
@@ -320,7 +320,7 @@ namespace sw
         if ( isMatchEnded() )
             return true; // 돌아갈 맵을 기다린다
         const NetLinkValue* const       pLink   = SceneNetLinkSubsystem::findBoundFor( *this );
-        const MinigameFlow* const       pFlow   = game::findSubsystem<MinigameFlow>();
+        const MinigameSubsystem* const  pFlow   = game::findSubsystem<MinigameSubsystem>();
         const MinigameDefinition* const pActive = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
         const bool                      bServer = pLink != nullptr && pLink->_role == NetLinkRole::Server; // 매치 서버의 판은 다음에 배정받은 사람이 잇는다
         if ( bServer || pActive == nullptr || pActive->isMatch() == false || pFlow->isObserving() )

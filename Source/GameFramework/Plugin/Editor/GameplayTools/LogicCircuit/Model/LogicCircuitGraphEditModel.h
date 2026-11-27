@@ -17,7 +17,7 @@
 #include "Engine/Asset/GraphCommentBox.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 
-#include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuitDesc.h"
+#include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuitNodeDesc.h"
 #include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuitNodeRegistry.h"
 
 namespace sw

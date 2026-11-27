@@ -12,7 +12,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectPolicy.h"
+#include "GameFramework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
 
 namespace sw
 {
