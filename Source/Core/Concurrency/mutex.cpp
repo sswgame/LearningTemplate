@@ -16,8 +16,30 @@ namespace sw
         thread_local uint32 t_heldLockDepth{ 0 };
         /** @brief 잎 잠금 규칙에서 뺀 범위의 깊이입니다(`ScopedLeafLockExemption`). 0 보다 크면 `getHeldLockDepth` 는 0 입니다. */
         thread_local uint32 t_leafLockExemptionDepth{ 0 };
+        /** @brief 이 스레드가 잠금 관찰자 훅 안인지입니다(`MutexReentryGuard`). */
+        thread_local bool t_bInHook{ false };
 #endif
     } // namespace
+
+#if defined( SW_DO_CHECKS )
+    MutexReentryGuard::MutexReentryGuard()
+        : _bEntered{ t_bInHook == false }
+    {
+        if ( _bEntered )
+            t_bInHook = true;
+    }
+
+    MutexReentryGuard::~MutexReentryGuard()
+    {
+        if ( _bEntered )
+            t_bInHook = false;
+    }
+
+    bool MutexReentryGuard::isInHook()
+    {
+        return t_bInHook;
+    }
+#endif
 
     ScopedLeafLockExemption::ScopedLeafLockExemption()
     {

@@ -720,6 +720,60 @@ SW_TEST_CASE( DelegateTest, LockedMulticastOverlappingReleasesWaitForEarlierBroa
 }
 
 /**
+ * @brief [DelegateTest] 한 LockedMulticastDelegate 의 방송 안에서 같은 시그니처의 다른 출처 구독을 풀면, 다른 스레드에서 도는 그 출처의 방송을 기다린다
+ * @details 방송 중 표시가 시그니처마다 하나면 다른 출처의 해제도 기다리지 않아, 해제가 돌아온 뒤 다른 스레드의 방송이 파괴된 리스너를 부른다.
+ *          "기다렸다" 는 짧은 시한 뒤에 방송을 풀어 본다(느린 기계에서 결함을 놓칠 수는 있어도 옳은 구현이 지지는 않는다).
+ */
+SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideAnotherBroadcastWaitsForThatSource )
+{
+    constexpr float64                          kReleaseReturnedEarlySeconds = 0.2;
+    sw::LockedMulticastDelegate<void( int32 )> outer;
+    sw::LockedMulticastDelegate<void( int32 )> other;
+    sw::atomic<uint32>                         latch{ 0 }; // 1 이 되면 멈춘 방송이 이어 간다
+    sw::atomic<bool>                           bBlocked{ false };
+    sw::atomic<bool>                           bListenerAlive{ true };
+    sw::atomic<bool>                           bReleaseReturned{ false };
+    sw::atomic<uint32>                         calledAfterDestroy{ 0 };
+    sw::Subscription                           blockingSubscription = other.add( sw::Delegate<void( int32 )>::create( [&]( int32 )
+    {
+        bBlocked.store( true );
+        while ( latch.load() == 0 )
+            sw::Futex::wait( latch, 0u );
+    } ) );
+    sw::Subscription                           listenerSubscription = other.add( sw::Delegate<void( int32 )>::create( [&]( int32 )
+    {
+        if ( bListenerAlive.load() == false )
+            calledAfterDestroy.fetch_add( 1 );
+    } ) );
+    std::thread                                broadcastWorker{ [&other]()
+    { other.broadcast( 1 ); } };
+    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlocked]()
+    { return bBlocked.load(); } ) );
+
+    std::thread            unblockWorker{ [&]()
+    {
+        (void)sw::test::waitUntil( [&bReleaseReturned]()
+        { return bReleaseReturned.load(); }, kReleaseReturnedEarlySeconds );
+        latch.store( 1 );
+        sw::Futex::wakeAll( latch );
+    } };
+    bool                   bWaitedForOtherBroadcast = false;
+    const sw::Subscription outerSubscription        = outer.add( sw::Delegate<void( int32 )>::create( [&]( int32 )
+    {
+        listenerSubscription.reset();
+        bWaitedForOtherBroadcast = latch.load() == 1;
+        bReleaseReturned.store( true );
+        bListenerAlive.store( false ); // 해제가 돌아오면 주인이 리스너를 파괴한다
+    } ) );
+    outer.broadcast( 0 );
+    broadcastWorker.join();
+    unblockWorker.join();
+    SW_EXPECT_TRUE( bWaitedForOtherBroadcast );
+    SW_EXPECT_EQUAL( 0u, calledAfterDestroy.load() );
+    blockingSubscription.reset();
+}
+
+/**
  * @brief [DelegateTest] AtomicSlot 은 다시 걸면 갈아 끼우고, 옛 구독이 늦게 풀려도 새 값을 지우지 않는다
  */
 SW_TEST_CASE( DelegateTest, AtomicSlotLateReleaseKeepsTheNewerValue )

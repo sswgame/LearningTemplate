@@ -111,9 +111,10 @@ namespace sw
                 pSnapshot = _pSnapshot;
                 pSnapshot->_inFlight.fetch_add( 1, std::memory_order_acq_rel );
             }
-            ++_s_broadcastDepth;
-            pSnapshot->_delegate.broadcastSnapshot( args... );
-            --_s_broadcastDepth;
+            {
+                const BroadcastScope scope{ *this };
+                pSnapshot->_delegate.broadcastSnapshot( args... );
+            }
             if ( pSnapshot->_inFlight.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
                 Futex::wakeAll( pSnapshot->_inFlight ); // 이 사본의 마지막 방송이다. 기다리는 해제를 깨운다
         }
@@ -127,10 +128,6 @@ namespace sw
             detachAllSubscriptions();
             rebuildSnapshot();
         }
-
-    private:
-        /// @brief 이 스레드가 지금 이 시그니처의 방송 안에 있는 깊이입니다. 인스턴스마다 둘 수 없어 시그니처마다 하나다(다른 인스턴스의 해제도 기다리지 않는 쪽으로 기운다).
-        static inline thread_local uint32 _s_broadcastDepth{ 0 };
 
     protected:
         /** @brief 구독 @p id 가 풀렸습니다. 항목을 떼고, 떼기 전에 시작한 방송이 모두 끝나기를 기다립니다. */
@@ -147,7 +144,7 @@ namespace sw
                     break;
                 }
                 rebuildSnapshot();
-                if ( _s_broadcastDepth == 0 ) // 방송 중인 스레드는 자기를 기다리게 되므로 기다리지 않는다
+                if ( isInBroadcastOnThisThread() == false ) // 이 출처를 방송 중인 스레드는 자기를 기다리게 되므로 기다리지 않는다
                     listPending = _listRetired;
             }
             if ( listPending.empty() )
