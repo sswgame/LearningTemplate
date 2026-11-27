@@ -164,7 +164,7 @@ namespace sw
     void AccountService::handleCall( OnlineServerCall<AccountMethod::LinkCredential> call, const OnlineCallContext& context, const AccountCredentialRequest& request )
     {
         if ( const LoginSessionToken* pToken = beginSessionCall( call, context ); pToken != nullptr )
-            _pLoginLogic->linkCredential( *pToken, LoginCredential{ request._loginName, request._password }, context._nowMs, call._callID );
+            _pLoginLogic->linkCredential( *pToken, LoginCredential{ request._loginName, request._password }, context._remoteKey, context._nowMs, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::LinkPlatform> call, const OnlineCallContext& context, const AccountPlatformRequest& request )

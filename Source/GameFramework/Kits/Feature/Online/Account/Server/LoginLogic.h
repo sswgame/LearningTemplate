@@ -160,7 +160,8 @@ namespace sw
         void issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds nowMs, uint64 requestTag );
         /** @brief 계정의 세션을 끊습니다. 운영, 제재, 게임 규칙에서 부릅니다. 이 프로세스에 접속해 있으면 `Revoked` 이벤트가 발생합니다. */
         void revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds nowMs, uint64 requestTag );
-        void linkCredential( const LoginSessionToken& token, const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag );
+        /** @brief 세션 계정에 이름 · 비밀번호를 잇습니다. 해시를 돌리므로 @p clientKey 는 가입 · 로그인과 같은 시도 제한의 단위입니다(로그인한 사용자도 해시 줄을 제한 없이 잡지 못한다). */
+        void linkCredential( const LoginSessionToken& token, const LoginCredential& credential, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
         void linkPlatform( const LoginSessionToken& token, string_view provider, const vector<uint8>& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag );
         void unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds nowMs, uint64 requestTag );
         void listLinks( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag );
@@ -217,7 +218,21 @@ namespace sw
             uint64 computeHash() const { return HashUtil::makeHash( _pProvider, _requestID ); }
         };
 
+        /**
+         * @brief 해시 줄에 들어가도 된다는 증표입니다. 모든 계정이 같이 쓰는 해시 줄(`submitPasswordCall`)은 이것을 받으므로, 시도 제한을 거치지 않은 해시 경로를 만들 수 없다.
+         * @details 만드는 곳은 `consumePasswordAttempt`(클라이언트 요청)와 `seedAccount`(서버가 만드는 시드) 둘이다.
+         */
+        class PasswordHashAdmission
+        {
+            friend class LoginLogic;
+            PasswordHashAdmission() {}
+        };
+
         [[nodiscard]] bool consumeAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs );
+        /** @brief `consumeAttempt` 와 같은 버킷에서 한 번을 쓰고, 남았으면 해시 줄 증표를 냅니다. */
+        [[nodiscard]] optional<PasswordHashAdmission> consumePasswordAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs );
+        /** @brief 가입의 해시 · 커밋을 맡깁니다(`registerAccount` · `seedAccount`). */
+        void submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag );
         /**
          * @brief 주소 @p clientKey 의 서버 전체 시도 창을 하나 세고, 상한 안이면 @p onAllowed 를 부릅니다. 넘으면 `kRateLimited` 완료를 쌓습니다.
          * @details 캐시가 없거나 닿지 못하면 이 서버의 버킷(`consumeAttempt`, 이미 지났다)만으로 막고 계속한다 — 캐시 장애가 로그인 전체를 멈추지 않게 한다.
@@ -242,7 +257,7 @@ namespace sw
          * @brief 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동)을 맡깁니다. 해시 줄 자리(티켓)를 먼저 잡고, 없으면 `kBusy` 로 끝내고 false 입니다.
          * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`commitLogin`).
          */
-        bool submitPasswordCall( LoginCallInput&& input );
+        bool submitPasswordCall( const PasswordHashAdmission& admission, LoginCallInput&& input );
         /** @brief 로그인의 읽기 단계를 맡깁니다. */
         void submitLoginRead( uint64 callID );
         /** @brief 비밀번호 요청 @p callID 의 해시를 줄에 맡깁니다(자리는 요청이 든 티켓). */
