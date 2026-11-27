@@ -561,6 +561,17 @@ namespace sw
             }
             if ( value.isValid() == false )
                 continue;
+            if ( PropertyConstraints::isRequiredEnumTable( prop ) )
+            {
+                // 맵은 객체이고 멤버 이름이 키다(`readMapKey`). 객체가 아니면 적힌 키가 없다.
+                const vector<string> listMember = value.isObject() ? value.getMemberNames() : vector<string>{};
+                vector<string_view>  listWrittenKey;
+                for ( const string& member : listMember )
+                {
+                    listWrittenKey.push_back( member );
+                }
+                PropertyConstraints::collectMissingEnumKeys( prop, listWrittenKey, path, outListPath );
+            }
             const bool      bContainer = prop._bIsContainer == SW_TRUE;
             const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) );
             if ( bContainer == false && value.isObject() )

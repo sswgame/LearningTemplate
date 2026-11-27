@@ -1052,6 +1052,16 @@ namespace sw
                 continue;
             if ( child.isValid() == false )
                 continue;
+            if ( PropertyConstraints::isRequiredEnumTable( prop ) )
+            {
+                vector<string_view> listWrittenKey;
+                for ( XMLNode entry = child.findChild(); entry.isValid(); entry = entry.findNextSibling() )
+                {
+                    if ( const utf8* const pKey = entry.findAttribute( kXMLKeyAttr ) )
+                        listWrittenKey.push_back( pKey );
+                }
+                PropertyConstraints::collectMissingEnumKeys( prop, listWrittenKey, path, outListPath );
+            }
             const bool      bContainer = prop._bIsContainer == SW_TRUE;
             const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) );
             if ( bContainer == false )
