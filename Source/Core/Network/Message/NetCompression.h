@@ -6,7 +6,7 @@
  *          순서는 압축 → 암호화(암호문은 줄지 않는다).
  */
 #pragma once
-#include "Core/Compression/ICompressionCodec.h"
+#include "Core/Compression/CompressionCodecKind.h" // 설정은 코덱 id 만 든다 — 코덱 인터페이스는 .cpp 가 쓴다
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"

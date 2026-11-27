@@ -3,7 +3,6 @@
  * @brief Core 를 쓰는 TU 가 먼저 포함하는 묶음입니다 — 기본 타입 · 컨테이너 · 문자열 · 로그 · 메모리 · 수학 · 파일.
  */
 #pragma once
-#include "Core/Container/SecretBuffer.h" // 비밀이 지나가는 바이트 길(TLS · HTTP · 서비스 프레임)의 그릇 — 의존(vector · string · Memory)은 이미 여기 있다
 #include "Core/Container/array.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/map.h"
