@@ -989,8 +989,9 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "the animation layer clip was not found", desc._clipName.c_str() } );
         }
         LayerState layer{};
-        layer._desc = desc;
-        layer._clip = _mapClip[desc._clipName];
+        layer._desc         = desc;
+        layer._desc._weight = MathUtil::saturate( desc._weight ); // setLayerWeight 와 같은 제한
+        layer._clip         = _mapClip[desc._clipName];
         layer._player.play( layer._clip.get(), desc._bLoop == SW_TRUE );
         _listLayer.push_back( std::move( layer ) );
         return static_cast<uint32>( _listLayer.size() - 1 );
@@ -999,7 +1000,7 @@ namespace sw
     void SkeletalAnimatorComponent::setLayerWeight( uint32 layerIndex, float32 weight )
     {
         if ( layerIndex < _listLayer.size() )
-            _listLayer[layerIndex]._desc._weight = MathUtil::clamp( weight, 0.0f, 1.0f );
+            _listLayer[layerIndex]._desc._weight = MathUtil::saturate( weight );
     }
 
     void SkeletalAnimatorComponent::restartLayer( uint32 layerIndex )
@@ -1031,7 +1032,7 @@ namespace sw
                                  layer._pGraphLayer->_weightParameter.c_str() );
                 return false;
             }
-            layer._desc._weight = MathUtil::clamp( weight, 0.0f, 1.0f );
+            layer._desc._weight = MathUtil::saturate( weight );
             return true;
         }
         SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphLayerNot", "Animation graph layer '%#' was not found in '%#'", layerName.c_str(), _animationGraphPath.c_str() );
@@ -1063,7 +1064,7 @@ namespace sw
         if ( clip != pEntry->_clip )
             pEntry->_clip = clip; // 프레임마다 같은 클립이 온다 — 같으면 따라가기 목록을 다시 잡지 않는다
         pEntry->_time   = time;
-        pEntry->_weight = ( pEntry->_clip != nullptr ) ? MathUtil::clamp( weight, 0.0f, 1.0f ) : 0.0f;
+        pEntry->_weight = ( pEntry->_clip != nullptr ) ? MathUtil::saturate( weight ) : 0.0f;
         if ( _pSkeletalMesh != nullptr )
             _pSkeletalMesh->markPoseDirty();
     }

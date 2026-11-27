@@ -116,10 +116,7 @@ namespace sw::editor
 
     bool PrefabEditorPanel::saveDocument( AssetWriter& writer )
     {
-        if ( _viewModel.saveFrame( writer, getPreviewScene() ) == false )
-            return false;
-        acknowledgePreviewEdits();
-        return true;
+        return _viewModel.saveFrame( writer, getPreviewScene() );
     }
 
     void PrefabEditorPanel::revertDocument()

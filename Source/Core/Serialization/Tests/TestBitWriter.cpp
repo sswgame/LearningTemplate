@@ -2,6 +2,7 @@
 
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -294,6 +295,71 @@ SW_TEST_CASE( BitStreamTest, WriterReusesTheGivenBufferAndReleasesItWithoutCopyi
     SW_EXPECT_EQUAL( 77, static_cast<int32>( reader.readVarUint() ) );
     SW_EXPECT_EQUAL( 0xA5A5A5A5u, reader.readUint32() );
     SW_EXPECT_FALSE( reader.hasOverflowed() );
+}
+
+/**
+ * @brief [BitStreamTest] 비밀 쓰개는 여러 번 늘리고 되돌리고 비워도 보통 쓰개와 같은 바이트를 쓰고, 복사 · 대입한 쓰개도 비밀이다
+ * @details 놓은 블록을 읽는 것은 정의되지 않은 동작이라 지우기 자체는 형식의 길(늘리기 · 되돌리기 · 비우기 · 사라짐이 모두 이 형식을 지난다)로 보장하고 여기서는 값을 본다.
+ */
+SW_TEST_CASE( BitStreamTest, SecretWriterWritesTheSameBytesAndStaysSecret )
+{
+    BitWriter plain;
+    BitWriter secret = BitWriter::makeSecret();
+    SW_EXPECT_FALSE( plain.isSecret() );
+    SW_REQUIRE_TRUE( secret.isSecret() );
+    uint32 state = 0x1234567u;
+    for ( int32 index = 0; index < 600; ++index ) // 비트 쓰기 · 바이트 쓰기 모두 블록을 여러 번 늘린다
+    {
+        const uint32 value    = nextBitStreamTestRandom( state );
+        const int32  bitCount = static_cast<int32>( value % 33u );
+        plain.writeBits( value, bitCount );
+        secret.writeBits( value, bitCount );
+        const uint8 arrByte[3] = { static_cast<uint8>( value ), static_cast<uint8>( value >> 8 ), static_cast<uint8>( value >> 16 ) };
+        plain.alignToByte();
+        secret.alignToByte();
+        plain.writeBytes( arrByte, 3 );
+        secret.writeBytes( arrByte, 3 );
+    }
+    SW_EXPECT_TRUE( plain.getBytes() == secret.getBytes() );
+
+    const int32 mark = secret.getBitCount() - 13;
+    plain.truncate( mark );
+    secret.truncate( mark );
+    plain.writeVarUint( 300 );
+    secret.writeVarUint( 300 );
+    SW_EXPECT_TRUE( plain.getBytes() == secret.getBytes() );
+
+    const BitWriter copied{ secret };
+    SW_EXPECT_TRUE( copied.isSecret() );
+    SW_EXPECT_TRUE( copied.getBytes() == secret.getBytes() );
+    BitWriter assigned;
+    assigned.writeUint32( 7u );
+    assigned = secret; // 받는 쪽이 보통 쓰개여도 비밀 값을 받으면 비밀이다
+    SW_EXPECT_TRUE( assigned.isSecret() );
+    BitWriter moved = std::move( assigned );
+    SW_EXPECT_TRUE( moved.isSecret() );
+    SW_EXPECT_TRUE( moved.getBytes() == secret.getBytes() );
+
+    secret.clear();
+    SW_EXPECT_EQUAL( 0, secret.getByteCount() );
+    SW_EXPECT_TRUE( secret.isSecret() ); // 비워도 비밀 쓰개로 남는다(다시 쓰는 본문도 비밀이다)
+    secret.reserve( 4096 );
+    secret.writeUint32( 0xA5A5A5A5u );
+    BitReader reader( secret.getBytes().data(), secret.getByteCount() );
+    SW_EXPECT_EQUAL( 0xA5A5A5A5u, reader.readUint32() );
+    SW_EXPECT_FALSE( reader.hasOverflowed() );
+}
+
+/** @brief [BitStreamTest] 비밀 쓰개의 바이트를 지우지 않는 vector 로 넘기는 `releaseBytes` 는 단언으로 멈춘다 */
+SW_TEST_CASE( BitStreamTest, SecretWriterRefusesToReleaseIntoAPlainVector )
+{
+    test::ScopedAssertCapture assertCapture;
+    BitWriter                 secret = BitWriter::makeSecret();
+    secret.writeUint32( 1u );
+    vector<uint8> released = secret.releaseBytes();
+    Memory::wipe( released.data(), released.size() ); // 단언이 없는 구성에서 넘어온 바이트는 여기서 지운다
+    if ( test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
 }
 
 /** @brief [BitStreamTest] 써 본 뒤 되돌리면 그 앞까지만 남고 끝 바이트의 남은 비트가 0 이라, 이어 쓴 바이트가 처음부터 그렇게 쓴 것과 같다. */

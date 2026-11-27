@@ -78,6 +78,38 @@ namespace sw
             /** @brief 심볼릭 링크 · 정션(폴더를 다른 곳으로 잇는 재해석 지점)인지입니다. OneDrive 자리 표시 같은 다른 재해석 지점은 링크가 아니다. */
             static bool isLinkTag( const DWORD reparseTag ) { return reparseTag == IO_REPARSE_TAG_SYMLINK || reparseTag == IO_REPARSE_TAG_MOUNT_POINT; }
 
+            /** @brief 핸들이 링크를 따라가 대상을 열지, 링크 자체를 열지입니다. 이 파일의 모든 `CreateFileW` 가 `openExisting` 으로 이것을 고른다. */
+            enum class LinkHandling : uint8
+            {
+                FollowLink,     ///< 대상을 연다(POSIX `stat` · `realpath` · `utimensat( …, 0 )`)
+                OpenLinkItself, ///< 링크 자체를 연다(`FILE_FLAG_OPEN_REPARSE_POINT`, POSIX `lstat`)
+            };
+
+            /** @brief 있는 파일 · 폴더를 엽니다(폴더도 열리게 `FILE_FLAG_BACKUP_SEMANTICS`). 실패면 `INVALID_HANDLE_VALUE` 입니다. */
+            static HANDLE openExisting( const wstring& wide, const DWORD access, const LinkHandling linkHandling )
+            {
+                const DWORD flags = FILE_FLAG_BACKUP_SEMANTICS | ( linkHandling == LinkHandling::OpenLinkItself ? FILE_FLAG_OPEN_REPARSE_POINT : 0 );
+                return CreateFileW( wide.c_str(), access, kShareAll, nullptr, OPEN_EXISTING, flags, nullptr );
+            }
+
+            /**
+             * @brief 경로 자체가 링크(심볼릭 링크 · 정션)인지입니다. 경로로 묻는 링크 판정은 이 함수 하나다(나열은 `WIN32_FIND_DATAW::dwReserved0` 를 `isLinkTag` 로 본다).
+             * @details 재분석 지점 태그는 링크 자체를 연 핸들에서 읽는다. 따라간 핸들은 대상의 태그(보통 0)를 주므로 정션이 링크가 아닌 폴더로 보였고,
+             *          `removeDirectory` 가 정션을 따라가 대상 폴더 안을 지웠다.
+             */
+            static bool isLink( const wstring& wide )
+            {
+                const HANDLE handle = openExisting( wide, FILE_READ_ATTRIBUTES, LinkHandling::OpenLinkItself );
+                if ( handle == INVALID_HANDLE_VALUE )
+                    return false;
+                FILE_ATTRIBUTE_TAG_INFO tagInfo{};
+                // 태그는 재분석 지점 속성이 있을 때만 뜻이 있다(FILE_ATTRIBUTE_TAG_INFO 문서)
+                const bool bLink = GetFileInformationByHandleEx( handle, FileAttributeTagInfo, &tagInfo, sizeof( tagInfo ) ) != FALSE &&
+                                   ( tagInfo.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0 && isLinkTag( tagInfo.ReparseTag );
+                CloseHandle( handle );
+                return bLink;
+            }
+
             /**
              * @brief 경로를 돌려주는 Win32 호출 @p query( 버퍼, 용량 ) 를 다 담길 때까지 버퍼를 키워 부르고 `/` 구분 UTF-8 로 돌려줍니다.
              * @details 성공이면 끝 0 을 뺀 글자 수, 모자라면 끝 0 을 포함한 필요 크기, 실패면 0 이 온다(`GetFullPathNameW` · `GetFinalPathNameByHandleW` ·
@@ -120,17 +152,15 @@ namespace sw
             return false;
 
         outStatus._bLink = false;
-        // 링크의 속성은 링크 자체의 것이다 - 가리키는 대상의 종류 · 크기는 핸들을 열어 묻는다(끊어진 링크는 없는 것).
+        // 링크의 속성은 링크 자체의 것이다 - 가리키는 대상의 종류 · 크기는 따라간 핸들로 묻는다(끊어진 링크는 없는 것).
         if ( ( data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0 )
         {
-            const HANDLE handle = CreateFileW( wide.c_str(), FILE_READ_ATTRIBUTES, WindowsFileSystemInternal::kShareAll, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr );
+            outStatus._bLink    = WindowsFileSystemInternal::isLink( wide );
+            const HANDLE handle = WindowsFileSystemInternal::openExisting( wide, FILE_READ_ATTRIBUTES, WindowsFileSystemInternal::LinkHandling::FollowLink );
             if ( handle == INVALID_HANDLE_VALUE )
                 return false;
             BY_HANDLE_FILE_INFORMATION info{};
             const BOOL                 bOk = GetFileInformationByHandle( handle, &info );
-            FILE_ATTRIBUTE_TAG_INFO    tagInfo{};
-            if ( bOk != FALSE && GetFileInformationByHandleEx( handle, FileAttributeTagInfo, &tagInfo, sizeof( tagInfo ) ) != FALSE )
-                outStatus._bLink = WindowsFileSystemInternal::isLinkTag( tagInfo.ReparseTag );
             CloseHandle( handle );
             if ( bOk == FALSE )
                 return false;
@@ -194,7 +224,7 @@ namespace sw
         const wstring wide = WindowsFileSystemInternal::toWide( path );
         if ( wide.empty() )
             return false;
-        const HANDLE handle = CreateFileW( wide.c_str(), FILE_WRITE_ATTRIBUTES, WindowsFileSystemInternal::kShareAll, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr );
+        const HANDLE handle = WindowsFileSystemInternal::openExisting( wide, FILE_WRITE_ATTRIBUTES, WindowsFileSystemInternal::LinkHandling::FollowLink );
         if ( handle == INVALID_HANDLE_VALUE )
             return false;
         const FILETIME fileTime = WindowsFileSystemInternal::fromTicks( ticks );
@@ -225,7 +255,7 @@ namespace sw
         const wstring wide = WindowsFileSystemInternal::toWide( path );
         if ( wide.empty() )
             return false;
-        const HANDLE handle = CreateFileW( wide.c_str(), 0, WindowsFileSystemInternal::kShareAll, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr );
+        const HANDLE handle = WindowsFileSystemInternal::openExisting( wide, 0, WindowsFileSystemInternal::LinkHandling::FollowLink );
         if ( handle == INVALID_HANDLE_VALUE )
             return false;
         // 확장 경로 접두는 toUTF8 이 뗀다

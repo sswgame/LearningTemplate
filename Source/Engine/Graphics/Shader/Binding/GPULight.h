@@ -36,13 +36,14 @@ namespace sw
         LocalShadow,   ///< 점광 · 스폿 그림자 아틀라스의 칸을 받을 수 있다(FrameShadowData::populateLocalShadows). 방향광은 캐스케이드로 따로다
         ContactShadow, ///< 접촉 그림자 채널을 받을 수 있다(FrameShadowData::populateContactShadows · LightData::computeShadow)
         LensFlare,     ///< 렌즈 플레어를 그린다(RenderPacketSceneCollector::collectLensFlares)
+        AreaLTC,       ///< 면광원 LTC 표 자리를 `_params.w` 에 받는다(collectSceneLights · LightProbeElementBuilder::appendLTCTable). 점광 · 스폿은 그 칸이 그림자 타일 번호다
         Count,
     };
 
     /**
      * @struct LightKindTable
      * @brief 빛 종류마다 받는 처리(`LightAbility`)의 표입니다. 줄은 `LightKind` 순서이고 줄 수가 종류 수와 다르면 컴파일이 멈춘다(`makeEnumTable`).
-     * @details 면광원은 지금 PBR 조명 고리만 받는다 — 그림자 · 베이크 · 안개 · 툰 · 렌즈 플레어는 구현이 없어 비트가 없다(RectLightComponent.h 의 언리얼 대비 범위).
+     * @details 면광원은 지금 PBR 조명 고리(와 그 LTC 표)만 받는다 — 그림자 · 베이크 · 안개 · 툰 · 렌즈 플레어는 구현이 없어 비트가 없다(RectLightComponent.h 의 언리얼 대비 범위).
      *          2D 빛은 빛 받는 스프라이트(lighting_2d.hlsli)만 읽어 3D 처리가 하나도 없다.
      */
     struct LightKindTable
@@ -63,6 +64,7 @@ namespace sw
             {  LightAbility::LocalShadow,   "SW_LIGHT_KIND_LOCAL_SHADOW_MASK"},
             {LightAbility::ContactShadow, "SW_LIGHT_KIND_CONTACT_SHADOW_MASK"},
             {    LightAbility::LensFlare,     "SW_LIGHT_KIND_LENS_FLARE_MASK"},
+            {      LightAbility::AreaLTC,       "SW_LIGHT_KIND_AREA_LTC_MASK"},
         } );
 
         /** @brief 종류 @p kind 가 처리 @p ability 를 받으면 true 입니다. */
@@ -89,16 +91,16 @@ namespace sw
     };
 
     inline constexpr EnumArray<LightKind, uint32> LightKindTable::kArrAbilityBits = makeKeyedEnumTable<LightKind, uint32>( {
-        {LightKind::Directional,                                                                   /* Directional */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::ContactShadow ) |
-                                                                   bit( LightAbility::LensFlare )                                     },
-        {      LightKind::Point, /* Point */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
- bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare )                               },
-        {       LightKind::Spot,  /* Spot */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
-  bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare )                              },
-        {    LightKind::Point2D,                                                                                                                      /* Point2D */ 0u},
-        {   LightKind::Global2D,                                                                                                                     /* Global2D */ 0u},
-        { LightKind::Freeform2D,                                                                                                                   /* Freeform2D */ 0u},
-        {       LightKind::Rect,               /* Rect — 조명 고리만. 그림자 · 베이크 · 안개 · 점 근사(툰 · 머리카락) · 플레어는 아직 없다 */ bit( LightAbility::Lit )},
+        {LightKind::Directional,                                                                                                /* Directional */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::ContactShadow ) |
+                                                                                                bit( LightAbility::LensFlare )                                     },
+        {      LightKind::Point,                              /* Point */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
+                              bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare )                               },
+        {       LightKind::Spot,                               /* Spot */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
+                               bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare )                              },
+        {    LightKind::Point2D,                                                                                                                                                   /* Point2D */ 0u},
+        {   LightKind::Global2D,                                                                                                                                                  /* Global2D */ 0u},
+        { LightKind::Freeform2D,                                                                                                                                                /* Freeform2D */ 0u},
+        {       LightKind::Rect, /* Rect — 조명 고리와 그 LTC 표만. 그림자 · 베이크 · 안개 · 점 근사(툰 · 머리카락) · 플레어는 아직 없다 */ bit( LightAbility::Lit ) | bit( LightAbility::AreaLTC )},
     } );
 
     /**

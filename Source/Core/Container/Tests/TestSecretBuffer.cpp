@@ -77,3 +77,20 @@ SW_TEST_CASE( SecretBufferTest, WriteInPlaceThenTruncate )
     buffer.truncate( 10 ); // 크기보다 크면 그대로
     SW_EXPECT_EQUAL( size_t( 2 ), buffer.size() );
 }
+
+/** @brief [SecretBufferTest] 맞바꾸기는 블록만 바꿔 든다. 받는 아레나와 꺼내는 아레나가 번갈아 용량을 다시 쓴다(게임 서비스 엔드포인트의 받은 프레임) */
+SW_TEST_CASE( SecretBufferTest, SwapExchangesBlocksWithoutCopies )
+{
+    SecretBuffer inbox;
+    inbox.append( "frame-a" );
+    const uint8* const pInboxBlock = inbox.data();
+    SecretBuffer       polling;
+    polling.append( "old" );
+    polling.wipe();
+    polling.swap( inbox );
+    SW_EXPECT_EQUAL( string( "frame-a" ), string( polling.view() ) );
+    SW_EXPECT_TRUE( polling.data() == pInboxBlock ); // 사본이 아니라 같은 블록이다
+    SW_EXPECT_TRUE( inbox.empty() );
+    inbox.append( "frame-b" );
+    SW_EXPECT_EQUAL( string( "frame-b" ), string( inbox.view() ) );
+}

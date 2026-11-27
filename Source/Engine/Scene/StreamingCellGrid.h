@@ -105,11 +105,17 @@ namespace sw
      * @brief 스트리밍 소스 하나 — 위치와 그 둘레에서 올릴 반경, 읽기 차례입니다(언리얼 World Partition 의 `FWorldPartitionStreamingSource` 자리).
      * @details 서버는 접속자(관찰자)마다 하나씩 넣고 올리는 셀은 모든 소스 반경의 합집합이다(`SceneStreamingSubsystem::setExternalSources`).
      */
-    struct StreamingSource
+    struct SW_API StreamingSource
     {
         float3                  _position{};
         float32                 _loadingRadius{ 0.0f }; ///< 이 거리 안에 닿는 셀을 올린다. 유한한 0 이상이어야 한다
         StreamingSourcePriority _priority{ StreamingSourcePriority::Normal };
+
+        /**
+         * @brief 위치(X · Z)가 유한하고 반경이 유한한 0 이상이면 true 입니다. 아니면 오류를 남기고 false 입니다.
+         * @details 원점이 들어오는 길(`SceneStreamingSubsystem::setExternalSources` · `setCameraSource`)이 모두 이것으로 거른다. NaN 은 거리 비교가 모두 거짓이라 내리기 · 정렬이 뒤틀린다.
+         */
+        [[nodiscard]] bool validate() const;
     };
 } // namespace sw
 

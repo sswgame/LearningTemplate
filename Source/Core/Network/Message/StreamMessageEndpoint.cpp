@@ -156,7 +156,7 @@ namespace sw
         event._offset = static_cast<int32>( _inboxBytes.size() );
         event._size   = bodySize;
         if ( bodySize > 0 )
-            _inboxBytes.insert( _inboxBytes.end(), pBody, pBody + bodySize );
+            _inboxBytes.append( pBody, static_cast<size_t>( bodySize ) );
         _listInbox.push_back( std::move( event ) );
     }
 
@@ -486,7 +486,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _inboxMutex };
             _listPolling.clear();
-            _pollingBytes.clear();
+            _pollingBytes.wipe();
             _listPolling.swap( _listInbox );
             _pollingBytes.swap( _inboxBytes );
         }

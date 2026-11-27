@@ -60,7 +60,7 @@ SW_TEST_CASE( RHIResourceFrontTest, InvalidCreationNeverReachesTheBackend )
     device._pResourceFactory = &factory;
 
     RHITextureSlot slot;
-    SW_EXPECT_FALSE( slot.ensure( device, makeDesc( 8, 8, 0 ), "Slot" ) );
+    SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 8, 8, 0 ), "Slot" ) == RHITextureEnsureResult::Failed );
     SW_EXPECT_EQUAL( uint64( 1 ), factory._nextTexture );
 
     const uint32      value{ 1 };

@@ -122,9 +122,9 @@ namespace sw
 
         /** @brief 다시 만들 수 있는 캐시 레코드를 읽습니다(혼합 빌드 읽기). 못 읽으면 없는 것으로 보고 false 이며 @p outRecord 는 그대로입니다. 로그는 남기지 않습니다. */
         template <typename T>
-        [[nodiscard]] static bool readCache( const vector<uint8>& bytes, T& outRecord )
+        [[nodiscard]] static bool readCache( const uint8* pBytes, size_t size, T& outRecord )
         {
-            return MixedBuildCodec::decode( bytes.data(), bytes.size(), getVersion<T>(), outRecord )._result == MixedBuildReadResult::Read;
+            return MixedBuildCodec::decode( pBytes, size, getVersion<T>(), outRecord )._result == MixedBuildReadResult::Read;
         }
 
         /**

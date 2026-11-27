@@ -245,13 +245,13 @@ SW_TEST_CASE( RESPEndToEndTest, ConfigSelectsRESPAndReachesTheEndpoint )
     int32              repliedCount = 0;
     const Subscription owner        = router.openReplyOwner();
     const Subscription subscription = router.subscribe( "e2e.topic", SW_DELEGATE_LAMBDA( CacheStoreRouter::MessageDelegate, [&message]( const CacheMessage& received )
-    { message.assign( sw::CacheStoreTestAccess::getBytes( received ).begin(), sw::CacheStoreTestAccess::getBytes( received ).end() ); } ) );
+    { message = string( sw::CacheStoreTestAccess::getText( received ) ); } ) );
     const auto         onReply      = [&repliedCount, &readBack]( const CacheReply& reply )
     {
         ++repliedCount;
         SW_EXPECT_TRUE( reply._result == CacheResult::Ok );
         if ( reply._operation == CacheOperation::Get )
-            readBack.assign( sw::CacheStoreTestAccess::getBytes( reply ).begin(), sw::CacheStoreTestAccess::getBytes( reply ).end() );
+            readBack = string( sw::CacheStoreTestAccess::getText( reply ) );
     };
 
     router.submit( CacheRequest::makeSet( "e2e:key", sw::CacheStoreTestAccess::makeValue( StringUtil::toBytes( "value" ) ), 0 ), owner, onReply );

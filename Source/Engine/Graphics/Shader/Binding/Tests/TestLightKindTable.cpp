@@ -51,12 +51,18 @@ SW_TEST_CASE( LightKindTableTest, ExistingKindsKeepTheirFormerFilters )
     SW_EXPECT_EQUAL( Util::kPoint | Util::kSpot, LightKindTable::computeTypeMask( LightAbility::LocalShadow ) );
     SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightAbility::ContactShadow ) );
     SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightAbility::LensFlare ) );
+    SW_EXPECT_EQUAL( Util::kRect, LightKindTable::computeTypeMask( LightAbility::AreaLTC ) ); // 손 거르기는 `== RECT` 였다(collectSceneLights 의 LTC 표 자리)
 }
 
-/** @brief [LightKindTableTest] 면광원은 지금 PBR 조명 고리만 받는다 — 그림자 · 베이크 · 안개 · 툰(점 근사) · 플레어는 구현이 없어 비트가 없다 */
-SW_TEST_CASE( LightKindTableTest, RectLightIsLitOnly )
+/**
+ * @brief [LightKindTableTest] 면광원은 지금 PBR 조명 고리와 그 LTC 표만 받는다 — 그림자 · 베이크 · 안개 · 툰(점 근사) · 플레어는 구현이 없어 비트가 없다
+ * @details 점광 · 스폿은 LTC 표를 받지 않는다. 그 빛의 `_params.w` 는 그림자 타일 번호라 표 자리로 덮으면 그림자가 엉뚱한 타일을 읽는다.
+ */
+SW_TEST_CASE( LightKindTableTest, RectLightIsLitWithItsLTCTableOnly )
 {
-    SW_EXPECT_EQUAL( LightKindTable::bit( LightAbility::Lit ), LightKindTable::kArrAbilityBits[LightKind::Rect] );
+    SW_EXPECT_EQUAL( LightKindTable::bit( LightAbility::Lit ) | LightKindTable::bit( LightAbility::AreaLTC ), LightKindTable::kArrAbilityBits[LightKind::Rect] );
+    SW_EXPECT_FALSE( LightKindTable::hasAbility( shaderslot::kLightTypePoint, LightAbility::AreaLTC ) );
+    SW_EXPECT_FALSE( LightKindTable::hasAbility( shaderslot::kLightTypeSpot, LightAbility::AreaLTC ) );
     SW_EXPECT_FALSE( LightKindTable::hasAbility( LightKind::Rect, LightAbility::Punctual ) );
     SW_EXPECT_FALSE( LightKindTable::hasAbility( shaderslot::kLightTypeRect, LightAbility::LocalShadow ) );
 }

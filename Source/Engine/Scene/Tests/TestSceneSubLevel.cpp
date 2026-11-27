@@ -16,6 +16,8 @@
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
 
+#include <limits>
+
 using namespace sw;
 
 namespace
@@ -393,4 +395,94 @@ SW_TEST_CASE( SceneSubLevelTest, HeldSubLevelBuildsOnlyAfterRelease )
     subLevels.update( 0.0f );
     SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
     SW_EXPECT_TRUE( state == SubLevelState::Loaded );
+}
+
+/** @brief [SceneSubLevelTest] 빼고 바로 같은 이름으로 더하면 받는다 — 다음 갱신이 옛것을 내린 뒤 새 자리에 다시 세운다(앵커 id 가 겹치지 않는다) */
+SW_TEST_CASE( SceneSubLevelTest, RemoveThenAddSameNameRebuilds )
+{
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ 100.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    subLevels.update( 0.0f );
+    objects.mergePendingAdds();
+    SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+    const GameObject* pOldBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
+    SW_REQUIRE_TRUE( pOldBox != nullptr );
+    const uint64 oldBoxID = pOldBox->getObjectID();
+
+    SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Shop" ) );
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ 200.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    SubLevelState state{ SubLevelState::Queued };
+    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
+    SW_EXPECT_TRUE( state == SubLevelState::Loading ); // 이름으로 찾으면 새것이다
+    SW_EXPECT_EQUAL( 2u, subLevels.getSubLevelCount() );
+
+    subLevels.update( 0.0f );
+    objects.mergePendingAdds();
+    SW_EXPECT_EQUAL( 1u, subLevels.getSubLevelCount() );
+    SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop" ) );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
+    SW_EXPECT_EQUAL( 200.0f, Util::worldPosition( objects, "Shop/Box" )._x );
+    const GameObject* pNewBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
+    const GameObject* pAnchor = objects.findGameObjectByName( hashed_string( "Shop" ) );
+    SW_REQUIRE_TRUE( pNewBox != nullptr && pAnchor != nullptr );
+    SW_EXPECT_NOT_EQUAL( oldBoxID, pNewBox->getObjectID() );
+    SW_EXPECT_EQUAL( SceneSubLevelSubsystem::computeAnchorFileID( "Shop" ), scene.findFileID( pAnchor->getObjectID() ) );
+    SW_EXPECT_TRUE( subLevels.isObjectInSubLevel( "Shop", pNewBox->getObjectID() ) );
+}
+
+/** @brief [SceneSubLevelTest] 자리 · 회전이 유한하지 않은 하위 레벨은 더하기와 세이브 읽기에서 모두 거절된다 — 앵커가 NaN 자리에 서지 않는다 */
+SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
+{
+    SW_EXPECT_LOG( "SceneSubLevels.PlacementInvalid" );
+    SW_EXPECT_LOG( "SceneSubLevels.SaveCorrupted" );
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    SceneSubLevelSubsystem& subLevels = scene.getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
+    const float32           nan       = std::numeric_limits<float32>::quiet_NaN();
+    const float32           infinity  = std::numeric_limits<float32>::infinity();
+    SW_EXPECT_FALSE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ nan, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    SW_EXPECT_FALSE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{},
+                                                                         float3{ 0.0f, infinity, 0.0f }
+    } ) );
+    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
+
+    // 같은 하위 레벨을 자리만 바꿔 세이브에 싣는다. 유한한 자리는 읽히고 NaN 자리는 깨진 세이브다.
+    const auto readWithPlacement = [&scene, &subLevels, &shopPath]( const SceneSubLevelSubsystem::Placement& placement )
+    {
+        SceneSubLevelSubsystem::State captured{};
+        captured._listSubLevel.push_back( CapturedSubLevel{ "Shop", shopPath, placement, 0, {} } );
+        subLevels.restoreState( scene, std::move( captured ) );
+        vector<uint8> bytes;
+        subLevels.writeSaveState( bytes );
+        SceneSubLevelSubsystem::SaveState state;
+        return SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state );
+    };
+    SW_EXPECT_TRUE( readWithPlacement( SceneSubLevelSubsystem::Placement{
+        float3{ 1.0f, 0.0f, 0.0f },
+        float3{}
+    } ) );
+    SW_EXPECT_FALSE( readWithPlacement( SceneSubLevelSubsystem::Placement{
+        float3{ 0.0f, nan, 0.0f },
+        float3{}
+    } ) );
 }

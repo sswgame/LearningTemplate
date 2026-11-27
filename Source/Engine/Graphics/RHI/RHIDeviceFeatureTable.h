@@ -95,7 +95,7 @@ namespace sw
      * @brief 장치 기능 요구의 정본입니다. 기능을 백엔드마다 손으로 켜면 같은 요구(firstInstance)가 한 백엔드에서만 빠진다(Vulkan 이 그랬다).
      * @details 언리얼의 `GRHISupports…` 능력 깃발과 같은 자리지만, 엔진이 대체 길을 두지 않는 기능은 필수로 두고 장치 생성에서 거절한다.
      */
-    class RHIDeviceFeatureTable
+    class SW_API RHIDeviceFeatureTable
     {
     public:
         static constexpr RHIDeviceFeatureRule kRules[] = {

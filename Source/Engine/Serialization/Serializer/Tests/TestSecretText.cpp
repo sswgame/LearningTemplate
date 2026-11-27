@@ -97,6 +97,12 @@ SW_TEST_CASE( SecretValueTest, WipeAndCompare )
     left._digest.wipe();
     SW_EXPECT_TRUE( left._password.empty() );
     SW_EXPECT_TRUE( left._digest.isEqual( Secret32{} ) );
+
+    // 바이트 비밀을 글로 보는 길은 사본 없이 같은 바이트를 가리킨다(외부 로그인 제공자가 티켓 글을 읽는다)
+    SW_EXPECT_TRUE( right._ticket.revealText() == "test-ticket" );
+    SW_EXPECT_TRUE( reinterpret_cast<const uint8*>( right._ticket.revealText().data() ) == right._ticket.reveal().data() );
+    right._ticket.wipe();
+    SW_EXPECT_TRUE( right._ticket.revealText().empty() );
 }
 
 /** @brief [SecretValueTest] 켜고 끄는 키 · 토큰: 변수가 있으면 `SecretText` 에 담고, 없으면 앞 값을 지운 채 false 이며 로그를 남기지 않는다(서버 운영 토큰 · 클라이언트 텔레메트리 키) */

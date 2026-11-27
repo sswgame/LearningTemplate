@@ -11,7 +11,7 @@ namespace sw
 {
     namespace
     {
-        struct MinigameReplicationInternal
+        struct MinigameReplicationServerInternal
         {
             static void writeFloat3( BitWriter& writer, const float3& value )
             {
@@ -141,7 +141,7 @@ namespace sw
 
     void MinigameReplicationServer::writeState()
     {
-        using Internal    = MinigameReplicationInternal;
+        using Internal    = MinigameReplicationServerInternal;
         BitWriter& writer = _writer.beginMessage<MinigameNetMessage::Table, MinigameNetMessage::State>();
         writer.writeVarUint( _listEntry.size() );
         for ( const MinigameNetEntry& entry : _listEntry )

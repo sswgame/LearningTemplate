@@ -107,6 +107,9 @@ namespace sw
             _bytes.resize( size );
         }
 
+        /** @brief 두 버퍼의 블록을 맞바꿉니다. 사본이 생기지 않고 두 용량을 모두 다시 쓴다(받는 쪽 · 꺼내는 쪽이 번갈아 쓰는 아레나). */
+        void swap( SecretBuffer& other ) noexcept { _bytes.swap( other._bytes ); }
+
         /** @brief 담긴 바이트를 지우고 비웁니다(용량은 둔다). */
         void wipe()
         {

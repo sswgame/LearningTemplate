@@ -41,7 +41,7 @@ namespace sw::editor
 
         /**
          * @brief @p coalesceKey 가 비어 있지 않고 방금 올린 명령의 키와 같으며 그 명령이 스택의 맨 위면 true 입니다 — 새 명령 없이 그 명령이 이 편집까지 되돌린다.
-         * @details 그 사이 다른 모델이 같은 스택에 올렸거나 되돌리기가 지나갔으면 합치지 않는다.
+         * @details 그 사이 다른 모델이 같은 스택에 올렸거나 되돌리기가 지나갔거나 그 명령에서 저장했으면 합치지 않는다.
          */
         [[nodiscard]] bool canCoalesce( string_view coalesceKey );
         /** @brief 명령을 올립니다. @p heldBytes 는 단계가 쥔 자료의 바이트입니다(되돌리기 바이트 한도가 센다). */
@@ -64,6 +64,6 @@ namespace sw::editor
         CommandStack*             _pStack;    ///< 명령을 올릴 스택. 걸거나 처음 쓸 때 정한다
         unique_ptr<UndoStepOwner> _pOwner;    ///< 올린 명령의 주인 — 바꾸면 앞 주인의 명령이 스택에서 빠진다
         string                    _lastCoalesceKey;
-        size_t                    _lastIndex; ///< 방금 올린 명령 뒤의 스택 위치
+        uint64                    _lastVersion; ///< 방금 올린 명령의 판 번호(`CommandStack::getVersion`). 없으면 0 이다(명령의 번호는 1 부터)
     };
 } // namespace sw::editor

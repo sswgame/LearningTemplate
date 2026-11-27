@@ -86,12 +86,6 @@ namespace sw
         void setLocalVolumeCount( uint32 count ) { _localVolumeCount = count; }
         /** @brief 그 수입니다. 0 이면 froxel 패스가 지역 볼륨 버퍼를 걸지 않는다. */
         uint32 getLocalVolumeCount() const { return _localVolumeCount; }
-        /** @brief froxel 첨부가 격자 크기가 아니어서 froxel 패스를 그리지 않았다고 알립니다(`isVolumeExtent`). 주 시점의 그 패스 하나만 부른다. */
-        void reportVolumeExtentMismatch() { _volumeState = FogVolumeState::BufferFailed; }
-        /**
-         * @brief froxel 첨부 크기가 셰이더의 격자(binding_slots.hlsli 11 절 — X × (Y × 깊이 조각))와 같은지입니다. 다르면 셰이더가 다른 칸을 읽으므로 froxel 패스를 그리지 않는다.
-         */
-        static bool isVolumeExtent( uint32 width, uint32 height );
         /**
          * @brief 안개 패스의 진단 상수(`g_FogDebugParams` — x 보기 번호, y 단면 조각, z 비교 경계 uv.x)입니다. 진단 정책의 보기 · 단면 칸을 읽습니다.
          * @param bVolume 이 뷰가 볼륨을 읽는지(froxel 패스가 이 뷰에서 돌았는지). 아니면 진단 보기를 끈다 — 읽을 볼륨이 없다.

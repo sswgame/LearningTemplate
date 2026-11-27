@@ -136,6 +136,69 @@ SW_TEST_CASE( CommandStackTest, EvictsByCommandCount )
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCurrentIndex() );
 }
 
+/** @brief [CommandStackTest] 미저장은 판 번호로 판정한다. 저장 → 되돌리기 → 새 편집은 명령 수가 저장 때와 같아도 미저장이고, 저장한 상태로 돌아오면 저장 지점이다 */
+SW_TEST_CASE( CommandStackTest, SavePointFollowsTheVersionNotTheCommandCount )
+{
+    using Internal = CommandStackTestInternal;
+
+    sw::editor::UndoStepOwner owner;
+    sw::CommandStack          stack{ Internal::kRoomyLimit };
+    SW_EXPECT_TRUE( stack.isAtSavePoint() ); // 빈 스택은 저장 지점에서 시작한다
+    stack.push( Internal::makeCommand( owner, "A" ) );
+    stack.push( Internal::makeCommand( owner, "B" ) );
+    SW_EXPECT_FALSE( stack.isAtSavePoint() );
+    stack.markSavePoint();
+    SW_EXPECT_TRUE( stack.isAtSavePoint() );
+
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_EXPECT_FALSE( stack.isAtSavePoint() );
+    SW_REQUIRE_TRUE( stack.redo() );
+    SW_EXPECT_TRUE( stack.isAtSavePoint() );
+
+    const uint64 savedVersion = stack.getVersion();
+    SW_REQUIRE_TRUE( stack.undo() );
+    stack.push( Internal::makeCommand( owner, "C" ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCommandCount() ); // 수는 저장 때와 같다
+    SW_EXPECT_TRUE( stack.getVersion() != savedVersion );
+    SW_EXPECT_FALSE( stack.isAtSavePoint() );
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_EXPECT_FALSE( stack.isAtSavePoint() ); // A 뒤의 상태이지 저장한 B 뒤의 상태가 아니다
+
+    stack.clear();
+    SW_EXPECT_TRUE( stack.isAtSavePoint() ); // 비운 자리(문서를 새로 읽은 자리)가 저장 지점이다
+}
+
+/** @brief [CommandStackTest] 한도로 밀리거나 주인이 사라져 명령이 빠져도 상태는 그대로라 저장 지점 판정도 그대로다 */
+SW_TEST_CASE( CommandStackTest, SavePointSurvivesEvictionAndOwnerRelease )
+{
+    using Internal = CommandStackTestInternal;
+
+    sw::editor::UndoStepOwner owner;
+    sw::CommandStack          stack{
+        sw::UndoBufferLimit{ 2u, 1ull << 20 }
+    };
+    stack.push( Internal::makeCommand( owner, "A" ) );
+    stack.push( Internal::makeCommand( owner, "B" ) );
+    stack.markSavePoint();
+    stack.push( Internal::makeCommand( owner, "C" ) ); // A 가 밀린다
+    SW_EXPECT_FALSE( stack.isAtSavePoint() );
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_EXPECT_TRUE( stack.isAtSavePoint() );
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_EXPECT_FALSE( stack.isAtSavePoint() ); // 밀린 A 뒤의 상태다
+
+    sw::CommandStack kept{ Internal::kRoomyLimit };
+    kept.push( Internal::makeCommand( owner, "Saved" ) );
+    kept.markSavePoint();
+    {
+        sw::editor::UndoStepOwner panelOwner;
+        kept.push( Internal::makeCommand( panelOwner, "Later" ) );
+        SW_EXPECT_FALSE( kept.isAtSavePoint() );
+    }
+    SW_EXPECT_EQUAL( size_t{ 1 }, kept.getCommandCount() );
+    SW_EXPECT_FALSE( kept.isAtSavePoint() ); // 빠진 명령의 편집은 남았다 — 저장한 명령이 맨 위가 됐다고 저장 지점이 아니다
+}
+
 /** @brief [CommandStackTest] 상호작용 핸들은 사라질 때 닫는다(기즈모가 끌기 도중 사라져도 스택이 되돌리기를 영영 거절하지 않는다), 스택이 먼저 사라져도 핸들은 안전하다 */
 SW_TEST_CASE( CommandStackTest, InteractionHandleClosesOnDestruction )
 {

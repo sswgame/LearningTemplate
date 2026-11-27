@@ -1,10 +1,12 @@
-// 콘텐츠 브라우저 저장 검색 · 컬렉션 — 줄 텍스트 왕복, 범위(로컬 · 공유) 분리, 같은 이름 덮기, 중복 에셋 거절.
+// 콘텐츠 브라우저 저장 검색 · 컬렉션 — 줄 텍스트 왕복, 범위(로컬 · 공유) 분리, 같은 이름 덮기, 중복 에셋 거절, GUID 참조, 밖에서 바뀐 파일.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserCollectionStore.h"
+
+#include "Engine/Content/AssetRegistry.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -30,11 +32,11 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, RoundTripKeepsScopes )
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), loaded.getCollections().size() );
     const ContentBrowserCollection* pKit = loaded.findCollection( "Level Kit", false );
     SW_REQUIRE_NOT_NULL( pKit );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), pKit->getAssetIDs().size() );
-    SW_EXPECT_EQUAL( string( "game/playground/models/crate_medium.mesh" ), pKit->getAssetIDs()[0] );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), pKit->getAssetCount() );
+    SW_EXPECT_EQUAL( string( "game/playground/models/crate_medium.mesh" ), pKit->getAssetID( 0 ) );
     const ContentBrowserCollection* pShared = loaded.findCollection( "Empty Shared", true );
     SW_REQUIRE_NOT_NULL( pShared );
-    SW_EXPECT_TRUE( pShared->getAssetIDs().empty() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), pShared->getAssetCount() );
     SW_EXPECT_TRUE( loaded.findCollection( "Empty Shared", false ) == nullptr );
 
     // 한 범위를 다시 읽으면 그 범위만 바뀐다
@@ -73,7 +75,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, RemovedAssetCanBeAddedAgain )
     SW_EXPECT_TRUE( collections.fromText( "collection\tKit\t\ncollection\tKit\ta.mesh\ncollection\tKit\tb.mesh\ncollection\tKit\ta.mesh\n", false ) );
     const ContentBrowserCollection* pKit = collections.findCollection( "Kit", false );
     SW_REQUIRE_NOT_NULL( pKit );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), pKit->getAssetIDs().size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), pKit->getAssetCount() );
 
     SW_EXPECT_TRUE( collections.removeFromCollection( "Kit", false, "a.mesh" ) );
     SW_EXPECT_FALSE( collections.removeFromCollection( "Kit", false, "a.mesh" ) );
@@ -81,9 +83,41 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, RemovedAssetCanBeAddedAgain )
     SW_EXPECT_FALSE( collections.addToCollection( "Kit", false, "b.mesh" ) );
     pKit = collections.findCollection( "Kit", false );
     SW_REQUIRE_NOT_NULL( pKit );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), pKit->getAssetIDs().size() );
-    SW_EXPECT_EQUAL( string( "b.mesh" ), pKit->getAssetIDs()[0] );
-    SW_EXPECT_EQUAL( string( "a.mesh" ), pKit->getAssetIDs()[1] );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), pKit->getAssetCount() );
+    SW_EXPECT_EQUAL( string( "b.mesh" ), pKit->getAssetID( 0 ) );
+    SW_EXPECT_EQUAL( string( "a.mesh" ), pKit->getAssetID( 1 ) );
+}
+
+/**
+ * @brief [ContentBrowserCollectionStoreTest] 컬렉션은 에셋을 GUID 로 적는다 — 옛 경로 줄은 읽을 때 GUID 가 되고, 옮긴 에셋은 새 자리로 보이며, 색인에 없는 GUID 줄은 지우지 않고 그대로 쓴다
+ * @details 프로세스 색인(`AssetRegistry`)을 이 테스트의 표로 잠시 바꾼다. 옮기기는 에디터의 옮기기가 부르는 `AssetRegistry::move` 다.
+ */
+SW_TEST_CASE( ContentBrowserCollectionStoreTest, AssetsAreReferencedByGUID )
+{
+    const AssetRegistry previous  = AssetRegistry::install( AssetRegistry{} );
+    const AssetGUID     crateGUID = AssetGUID::create();
+    AssetRegistry::record( crateGUID, "game/kit/crate.mesh" );
+    const string crateReference = AssetRegistry::makeReferenceText( crateGUID );
+    const string lostReference  = AssetRegistry::makeReferenceText( AssetGUID::create() ); // 색인에 없다(지운 에셋)
+
+    ContentBrowserCollectionStore collections;
+    SW_EXPECT_TRUE( collections.fromText( "collection\tKit\tgame/kit/crate.mesh\n", false ) ); // 옛 판의 경로 줄
+    SW_EXPECT_FALSE( collections.addToCollection( "Kit", false, crateReference ) );            // 같은 에셋이다
+    SW_EXPECT_TRUE( collections.addToCollection( "Kit", false, lostReference ) );
+    const string text = collections.toText( false );
+    SW_EXPECT_TRUE( text.find( crateReference ) != string::npos );
+    SW_EXPECT_TRUE( text.find( "game/kit/crate.mesh" ) == string::npos );
+    SW_EXPECT_TRUE( text.find( lostReference ) != string::npos );
+
+    SW_REQUIRE_TRUE( AssetRegistry::move( "game/kit/crate.mesh", "game/kit/props/crate.mesh" ) );
+    const ContentBrowserCollection* pKit = collections.findCollection( "Kit", false );
+    SW_REQUIRE_NOT_NULL( pKit );
+    SW_EXPECT_EQUAL( string( "game/kit/props/crate.mesh" ), pKit->getAssetID( 0 ) );
+    SW_EXPECT_EQUAL( lostReference, pKit->getAssetID( 1 ) ); // 빠진 에셋으로 보이고 뺄 수 있다
+    SW_EXPECT_TRUE( collections.removeFromCollection( "Kit", false, pKit->getAssetID( 1 ) ) );
+    SW_EXPECT_TRUE( collections.removeFromCollection( "Kit", false, "game/kit/props/crate.mesh" ) );
+
+    (void)AssetRegistry::install( previous );
 }
 
 /**
@@ -111,6 +145,39 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, PartlyReadFileIsNotOverwritten 
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, "collection\tKit\ta.mesh\n\n" ).has_value() );
     collections.loadFiles( local, shared );
     SW_EXPECT_TRUE( collections.saveFile( shared, true ) );
+
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
+ * @brief [ContentBrowserCollectionStoreTest] 읽은 뒤 밖에서 바뀐 공유 파일은 바꾼 컬렉션만 얹어 쓰고(밖에서 더한 컬렉션은 남는다), 같은 컬렉션을 밖에서도 고쳤으면 덮지 않고 거절한다
+ */
+SW_TEST_CASE( ContentBrowserCollectionStoreTest, OutsideChangesAreMergedOrRefused )
+{
+    const AbsolutePath root   = test::makeScratchPath( "CollectionsOutside" );
+    const AbsolutePath local  = root.join( "local.txt" );
+    const AbsolutePath shared = root.join( "shared.txt" );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, "collection\tKit\t\ncollection\tKit\ta.mesh\n" ).has_value() );
+
+    ContentBrowserCollectionStore collections;
+    collections.loadFiles( local, shared );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, "collection\tKit\t\ncollection\tKit\ta.mesh\ncollection\tTheirs\t\ncollection\tTheirs\tt.mesh\n" ).has_value() ); // 다른 사람의 커밋
+    SW_EXPECT_TRUE( collections.addToCollection( "Kit", true, "c.mesh" ) );
+    SW_EXPECT_TRUE( collections.saveFile( shared, true ) );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( shared, text ).has_value() );
+    SW_EXPECT_TRUE( text.find( "Theirs\tt.mesh" ) != string::npos ); // 밖에서 더한 컬렉션을 지우지 않았다
+    SW_EXPECT_TRUE( text.find( "Kit\tc.mesh" ) != string::npos );
+    SW_EXPECT_TRUE( collections.findCollection( "Theirs", true ) != nullptr ); // 메모리도 밖의 판을 받아들였다
+
+    constexpr string_view kTheirKit = "collection\tKit\t\ncollection\tKit\ta.mesh\ncollection\tKit\td.mesh\n";
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, kTheirKit ).has_value() ); // 같은 컬렉션을 밖에서도 고쳤다
+    SW_EXPECT_TRUE( collections.addToCollection( "Kit", true, "e.mesh" ) );
+    SW_EXPECT_LOG( "ContentBrowserCollectionStore.ChangedOnDisk" );
+    SW_EXPECT_FALSE( collections.saveFile( shared, true ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( shared, text ).has_value() );
+    SW_EXPECT_TRUE( text == kTheirKit );
 
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

@@ -19,7 +19,7 @@
 		<!-- 구름 그림자 맵(volumetric_clouds.hlsl 의 굽기) — r 이 해 쪽 전달률이다(g 는 비운다 — R16G16 실수는 네 백엔드 · 웹이 모두 렌더 타깃으로 받는 형식이다). 눈을 가운데 둔 16 km 정사각형(텍셀 약 62 m). -->
 		<RenderPassAttachment _name="CloudShadowMap" _format="R16G16_FLOAT" _clearColor="1,1,0,0" _loadOp="DontCare" _width="256" _height="256" />
 		<!-- 볼륨 안개 froxel 아틀라스(화면 칸 80 × (45 × 깊이 조각 32) — binding_slots.hlsli SW_FOG_VOLUME_DIM_*). 주입(소멸 계수 × 빛 rgb, 소멸 계수 a)은 뷰의 기록과 섞고,
-		     누적(조각 끝까지의 산란 rgb, 투과율 a)은 안개 패스가 읽는다. 볼륨 안개가 없는 뷰는 만들지 않는다. 크기가 격자와 다르면 froxel 패스가 오류로 그리지 않는다. -->
+		     누적(조각 끝까지의 산란 rgb, 투과율 a)은 안개 패스가 읽는다. 볼륨 안개가 없는 뷰는 만들지 않는다. 크기가 격자와 다르면 파이프라인 로드가 거절한다. -->
 		<RenderPassAttachment _name="FogFroxels" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _width="80" _height="1440" _bHistory="true" />
 		<RenderPassAttachment _name="FogVolume" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="DontCare" _width="80" _height="1440" />
 	</_listAttachment>

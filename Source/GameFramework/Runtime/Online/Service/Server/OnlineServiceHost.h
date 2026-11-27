@@ -309,7 +309,7 @@ namespace sw
         template <typename TMessages, typename TMessage>
         bool writeAndRespond( const NetRequestToken& token, const TMessage& message, NetResponseRetention retention )
         {
-            BitWriter body;
+            BitWriter body = BitWriter::makeSecret(); // 응답에 세션 토큰 · 게임 티켓이 실린다
             if ( TMessages::write( body, message ) == false )
             {
                 (void)respondError( token, OnlineError::kInternal );

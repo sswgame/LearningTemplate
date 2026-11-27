@@ -160,6 +160,25 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.CreateJointUnsupportedType", "createJoint: this dimension cannot make joint type %# (2D has no Cone joint - use Hinge)", static_cast<uint32>( _type ) );
             return false;
         }
+        // 두 백엔드(Jolt · Box2D)는 아래 셋을 Debug 단언으로만 본다. 백엔드마다 따로 두지 않고 씬 입구(`createJoint`)에서 한 번 거절한다.
+        if ( isHingeUsable() == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.JointHingeLimitsInvalid", "createJoint: hinge limits [%#, %#] are not usable - lower in [-0.99 pi, 0], upper in [0, 0.99 pi] and above the lower", _minLimit,
+                             _maxLimit );
+            return false;
+        }
+        if ( isSliderUsable() == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.JointSliderInvalid", "createJoint: slider axis length %# with limits [%#, %#] - the axis needs a direction and limits lower <= 0 <= upper with lower < upper",
+                             _axis.getLength(), _minLimit, _maxLimit );
+            return false;
+        }
+        if ( isDistanceUsable() == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.JointDistanceInvalid", "createJoint: distance joint anchors are %# apart with limits [%#, %#] - anchors must be a finite distance apart and limits 0 <= lower <= upper",
+                             ( _anchorB - _anchor ).getLength(), _minLimit, _maxLimit );
+            return false;
+        }
         return true;
     }
 

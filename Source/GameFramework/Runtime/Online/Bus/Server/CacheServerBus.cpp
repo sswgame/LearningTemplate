@@ -122,7 +122,7 @@ namespace sw
         const string_view prefix{ CacheServerBusInternal::kChannelPrefix };
         const bool        bEnvelope = message._channel.size() > prefix.size() && StringUtil::startsWith( message._channel, prefix ) &&
                                message._bytes.size() >= CacheServerBusInternal::kEnvelopeSize &&
-                               message._bytes[0] == CacheServerBusInternal::kEnvelopeVersion;
+                               message._bytes.data()[0] == CacheServerBusInternal::kEnvelopeVersion;
         if ( bEnvelope == false )
         {
             ++_droppedCount;
@@ -132,7 +132,7 @@ namespace sw
         ByteReader    envelope( message._bytes.data() + 1, CacheServerBusInternal::kEnvelopeSize - 1 );
         const uint64  first  = envelope.readUint64();
         const uint64  second = envelope.readUint64();
-        vector<uint8> bodyBytes( message._bytes.begin() + static_cast<ptrdiff_t>( CacheServerBusInternal::kEnvelopeSize ), message._bytes.end() );
+        vector<uint8> bodyBytes( message._bytes.data() + CacheServerBusInternal::kEnvelopeSize, message._bytes.data() + message._bytes.size() ); // 버스 메시지(`ServerBusMessage`)의 몸은 평문 그릇이다
         _messageBuffer.push( ServerBusMessage( std::move( bodyBytes ), string( message._channel.substr( prefix.size() ) ), first, second ) );
     }
 } // namespace sw
