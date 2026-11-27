@@ -556,11 +556,11 @@ namespace sw
         } );
     }
 
-    RHITransferStatus D3D12RHIResourceFactory::pollTransfer( RHITransferTicket ticket )
+    AsyncLoadState D3D12RHIResourceFactory::pollTransfer( RHITransferTicket ticket )
     {
         // 판정은 공용 부품이 한다. 아직이면 끝난 전송을 한 번 걷고 다시 본다 — 제출은 이미 큐에 났으므로 프레임을 돌리지 않아도 되풀이하면 끝에 이른다(계약 7).
-        const RHITransferStatus status = _pDevice->_transferSerials.classify( ticket );
-        if ( status != RHITransferStatus::Pending )
+        const AsyncLoadState status = _pDevice->_transferSerials.classify( ticket );
+        if ( status != AsyncLoadState::Pending )
             return status;
         const bool bDeviceGone = _pDevice->_commandQueue == nullptr || _pDevice->_transferFence == nullptr || _pDevice->isDeviceRemoved();
         if ( bDeviceGone )
@@ -574,7 +574,7 @@ namespace sw
 
     bool D3D12RHIResourceFactory::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        if ( pollTransfer( ticket ) != RHITransferStatus::Complete )
+        if ( pollTransfer( ticket ) != AsyncLoadState::Ready )
         {
             SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.TakeTextureReadbackTicketNotCompleted", "takeTextureReadback: ticket %# has not completed", ticket._serial );
             return false;

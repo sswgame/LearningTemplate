@@ -16,6 +16,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -24,13 +25,6 @@
 
 namespace sw
 {
-    /** @brief 에셋 로드 하나의 상태입니다. 요청한 핸들만 상태를 가집니다(`AssetHandle::isValid`). */
-    enum class AssetLoadState : uint8
-    {
-        Loading = 0, ///< 읽거나 디코드하거나 완료(GPU 업로드)를 기다리는 중이다
-        Ready,       ///< 쓸 수 있다
-        Failed,      ///< 읽기 · 디코드 · 완료가 실패했다. 이유는 `getError` 에 있다
-    };
 
     /**
      * @brief 완료 단계 한 걸음의 결과입니다(`AssetLoadOperation::beginCompletion` · `pollCompletion`).
@@ -80,7 +74,7 @@ namespace sw
         AssetLoadOperation& operator=( const AssetLoadOperation& ) = delete;
 
         /** @brief 지금 상태입니다. */
-        AssetLoadState getState() const;
+        AsyncLoadState getState() const;
         /** @brief 요청 경로입니다. */
         const string& getPath() const { return _path; }
         /** @brief 종류 이름입니다(`"Mesh"`, `"Texture"` …). */
@@ -182,7 +176,7 @@ namespace sw
         const utf8*            _pKindName;
         MemoryTag              _memoryTag; ///< 단계를 실행하는 동안 거는 할당 태그(생성자 머리 주석)
         atomic<uint32>         _phase;
-        atomic<AssetLoadState> _state;
+        atomic<AsyncLoadState> _state;
     };
 } // namespace sw
 
@@ -209,18 +203,18 @@ namespace sw
         /** @brief 요청을 가졌으면 true 입니다. */
         bool isValid() const { return _pOperation != nullptr; }
         /** @brief 상태입니다. 요청이 있어야 합니다. */
-        AssetLoadState getState() const
+        AsyncLoadState getState() const
         {
             if ( _pOperation == nullptr )
                 ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
             return _pOperation->getState();
         }
         /** @brief 쓸 수 있으면 true 입니다(요청이 없으면 false). */
-        bool isReady() const { return _pOperation != nullptr && _pOperation->getState() == AssetLoadState::Ready; }
+        bool isReady() const { return _pOperation != nullptr && _pOperation->getState() == AsyncLoadState::Ready; }
         /** @brief 아직 읽는 중이면 true 입니다(요청이 없으면 false). */
-        bool isLoading() const { return _pOperation != nullptr && _pOperation->getState() == AssetLoadState::Loading; }
+        bool isLoading() const { return _pOperation != nullptr && _pOperation->getState() == AsyncLoadState::Pending; }
         /** @brief 실패했으면 true 입니다(요청이 없으면 false). */
-        bool hasFailed() const { return _pOperation != nullptr && _pOperation->getState() == AssetLoadState::Failed; }
+        bool hasFailed() const { return _pOperation != nullptr && _pOperation->getState() == AsyncLoadState::Failed; }
 
         /** @brief `Ready` 일 때만 에셋을, 아니면 nullptr 를 돌려줍니다. 기다리지 않습니다. */
         [[nodiscard]] shared_ptr<AssetType> get() const { return isReady() ? _pOperation->getAsset() : shared_ptr<AssetType>{}; }

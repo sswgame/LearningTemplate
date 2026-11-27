@@ -37,9 +37,9 @@ namespace sw
             static TextArgumentList makeFormatArguments( const UIBindingValue& value, const LocalizationSubsystem* pLocalization )
             {
                 TextArgumentList arguments;
-                if ( value._kind == UIBindingValueKind::Number && value._bInteger )
+                if ( value._kind == ReflectBuiltinClass::Number && value._bInteger )
                     arguments.addInteger( kFormatArgumentName, static_cast<int64>( value._number ) );
-                else if ( value._kind == UIBindingValueKind::Number )
+                else if ( value._kind == ReflectBuiltinClass::Number )
                     arguments.addDecimal( kFormatArgumentName, value._number );
                 else
                     arguments.addText( kFormatArgumentName, LocalizedText::resolve( pLocalization, value.toText() ) ); // 값이 키면(무기 이름) 함께 푼다 — 글 위젯은 포맷한 글 안의 키를 알 수 없다
@@ -74,9 +74,9 @@ namespace sw
             static const string& getOptionText( const UserSettingOption& option ) { return option._textKey.empty() ? option._value : option._textKey; }
 
             /** @brief 소스 종류와 필드 종류를 연결할 수 있는지 판정합니다. 같은 Other 타입끼리 연결하거나, 종류 변환이 가능해야 합니다. */
-            static bool canBind( UIBindingValueKind sourceKind, const hashed_string& sourceTypeName, const UIPropertyPath& target )
+            static bool canBind( ReflectBuiltinClass sourceKind, const hashed_string& sourceTypeName, const UIPropertyPath& target )
             {
-                if ( sourceKind == UIBindingValueKind::Other && target._kind == UIBindingValueKind::Other )
+                if ( sourceKind == ReflectBuiltinClass::Other && target._kind == ReflectBuiltinClass::Other )
                     return sourceTypeName == target.getLeafTypeName();
                 return UIBindingValue::canConvert( sourceKind, target._kind );
             }
@@ -244,8 +244,8 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "the widget is not in the screen" } );
         if ( expected<void> resolved = UIBindingValue::resolveWidgetTarget( *pWidget->getTypeInfo(), desc._propertyPath, binding._target ); resolved.has_value() == false )
             return resolved;
-        UIBindingValueKind sourceKind     = UIBindingValueKind::None;
-        hashed_string      sourceTypeName = {};
+        ReflectBuiltinClass sourceKind     = ReflectBuiltinClass::None;
+        hashed_string       sourceTypeName = {};
         if ( binding._expression._source == UIBindingSource::Setting )
         {
             if ( expected<void> setting = bindSetting( binding, *pWidget, context, sourceKind ); setting.has_value() == false )
@@ -278,7 +278,7 @@ namespace sw
             sourceKind         = pConverter->_outputKind;
         }
         if ( binding._expression._format.empty() == false )
-            sourceKind = UIBindingValueKind::Text;
+            sourceKind = ReflectBuiltinClass::Text;
         if ( UIBindingSetInternal::canBind( sourceKind, sourceTypeName, binding._target ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "cannot bind the source to the field without a converter", getEnumName( sourceKind ) }
                                    .appendDetail( " '" )
@@ -325,7 +325,7 @@ namespace sw
         return true;
     }
 
-    expected<void> UIBindingSet::bindSetting( ActiveBinding& binding, const Widget& widget, const UIBindingContext& context, UIBindingValueKind& outSourceKind ) const
+    expected<void> UIBindingSet::bindSetting( ActiveBinding& binding, const Widget& widget, const UIBindingContext& context, ReflectBuiltinClass& outSourceKind ) const
     {
         if ( context._pSettings == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "no user settings service" } );
@@ -339,13 +339,13 @@ namespace sw
         {
             case UserSettingKind::Bool:
             {
-                outSourceKind = UIBindingValueKind::Bool;
+                outSourceKind = ReflectBuiltinClass::Bool;
                 break;
             }
             case UserSettingKind::Int:
             case UserSettingKind::Float:
             {
-                outSourceKind = UIBindingValueKind::Number;
+                outSourceKind = ReflectBuiltinClass::Number;
                 if ( leafName == hashed_string( UIBindingSetInternal::kValueProperty ) )
                 {
                     binding._rangeMin  = UIBindingSetInternal::findOptionalPath( type, UIBindingSetInternal::kMinValueProperty );
@@ -358,8 +358,8 @@ namespace sw
             {
                 // 콤보에서 고른 항목이면 선택지 순번을, 아니면 보일 텍스트(텍스트 키)를 쓴다.
                 const bool bIndex = leafName == hashed_string( UIBindingSetInternal::kSelectedIndexProperty ) &&
-                                    binding._target._kind == UIBindingValueKind::Number;
-                outSourceKind = bIndex ? UIBindingValueKind::Number : UIBindingValueKind::Text;
+                                    binding._target._kind == ReflectBuiltinClass::Number;
+                outSourceKind = bIndex ? ReflectBuiltinClass::Number : ReflectBuiltinClass::Text;
                 if ( bIndex )
                     binding._optionList = UIBindingSetInternal::findOptionalPath( type, UIBindingSetInternal::kOptionListProperty );
                 break;
@@ -367,7 +367,7 @@ namespace sw
             case UserSettingKind::KeyBinding:
             case UserSettingKind::String:
             {
-                outSourceKind = UIBindingValueKind::Text;
+                outSourceKind = ReflectBuiltinClass::Text;
                 break;
             }
         }
@@ -406,7 +406,7 @@ namespace sw
             {
                 vector<UserSettingOption> listOption;
                 pSettings->collectOptions( binding._sourceField, listOption );
-                if ( binding._target._kind != UIBindingValueKind::Number )
+                if ( binding._target._kind != ReflectBuiltinClass::Number )
                 {
                     for ( const UserSettingOption& option : listOption )
                     {
@@ -476,7 +476,7 @@ namespace sw
             }
             case UserSettingKind::Enum:
             {
-                if ( value._kind != UIBindingValueKind::Number )
+                if ( value._kind != ReflectBuiltinClass::Number )
                 {
                     (void)_pSettings->setPendingValue( binding._sourceField, value.toText() );
                     break;
@@ -514,8 +514,8 @@ namespace sw
         }
         if ( transform( binding, context, value ) == false )
             return false;
-        if ( value._kind == UIBindingValueKind::Other && binding._target._kind == UIBindingValueKind::Text )
-            value._kind = UIBindingValueKind::Text;
+        if ( value._kind == ReflectBuiltinClass::Other && binding._target._kind == ReflectBuiltinClass::Text )
+            value._kind = ReflectBuiltinClass::Text;
         _bApplying          = SW_TRUE;
         const bool bChanged = UIBindingValue::writeValue( binding._target, pWidget, value );
         if ( bChanged )

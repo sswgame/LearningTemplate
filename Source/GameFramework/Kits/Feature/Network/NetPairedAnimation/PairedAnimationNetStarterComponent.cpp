@@ -58,7 +58,7 @@ namespace sw
 
         GameObject*         pOwner  = getOwner();
         const NetLinkValue* pLink   = SceneNetLinkSubsystem::findBoundFor( *this ); // 이 컴포넌트의 월드의 넷 링크(전역 세션을 찾지 않는다)
-        const bool          bClient = pLink != nullptr && pLink->_role == NetLinkRole::Client;
+        const bool          bClient = pLink != nullptr && pLink->_role == NetPeerRole::Client;
         if ( bClient )
         {
             _bStarts = SW_FALSE; // 클라이언트는 서버가 보낸 세션을 받기만 한다

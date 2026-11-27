@@ -183,7 +183,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, SlotsStartAtZeroAndRestartResetsThem )
 SW_TEST_CASE( VFXMeshSlotsTest, OnlyAliveSlotsAreVisibleAndOnlyChangesAreDirty )
 {
     PrimitiveRegistry     registry;
-    MeshInstanceBatch     batch{ nullptr, nullptr, nullptr, 8u, MeshInstanceWriter::CPU };
+    MeshInstanceBatch     batch{ nullptr, nullptr, nullptr, 8u, ProcessorKind::CPU };
     VFXMeshSlotVisibility visibility;
     visibility.reset( batch );
     SW_EXPECT_TRUE( Util::readVisibleEntries( batch ).empty() ); // 새 배치는 모두 숨긴 채 등록한다

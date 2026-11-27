@@ -45,10 +45,9 @@ SW_TEST_CASE( FractureNetworkSyncTest, SnapshotRoundTripsStateBytesAndPoses )
     sw::vector<uint8> bytes;
     sw::FractureNetworkSync::writeSnapshot( stateBytes, listPose, bytes );
 
-    sw::vector<uint8>                                 readStateBytes;
-    sw::vector<sw::FractureGroupPose>                 listReadPose;
-    const sw::FractureNetworkSync::SnapshotReadResult result = sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose );
-    SW_REQUIRE_TRUE( result == sw::FractureNetworkSync::SnapshotReadResult::Success );
+    sw::vector<uint8>                 readStateBytes;
+    sw::vector<sw::FractureGroupPose> listReadPose;
+    SW_REQUIRE_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose ) == sw::ReadResult::Read );
     SW_EXPECT_TRUE( readStateBytes == stateBytes );
     SW_REQUIRE_EQUAL( static_cast<uint32>( listReadPose.size() ), 2u );
     SW_EXPECT_EQUAL( listReadPose[0]._groupID, 3u );
@@ -63,7 +62,7 @@ SW_TEST_CASE( FractureNetworkSyncTest, SnapshotRoundTripsStateBytesAndPoses )
 }
 
 /**
- * @brief [FractureNetworkSyncTest] 매직이 다르거나, 상태 바이트가 없거나, 자세가 잘린 스냅샷은 그 이유로 거절한다
+ * @brief [FractureNetworkSyncTest] 매직이 다르거나, 상태 바이트가 없거나, 자세가 잘린 스냅샷은 거절한다. 상태 바이트가 남았는지가 어느 부분에서 졌는지 말한다
  */
 SW_TEST_CASE( FractureNetworkSyncTest, BrokenSnapshotReportsWhereItFailed )
 {
@@ -77,16 +76,20 @@ SW_TEST_CASE( FractureNetworkSyncTest, BrokenSnapshotReportsWhereItFailed )
     sw::vector<sw::FractureGroupPose> listReadPose;
     sw::vector<uint8>                 wrongMagic = bytes;
     wrongMagic[0] ^= 0xFF;
-    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( wrongMagic, readStateBytes, listReadPose ) == sw::FractureNetworkSync::SnapshotReadResult::WrongMagic );
+    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( wrongMagic, readStateBytes, listReadPose ) == sw::ReadResult::Invalid );
+    SW_EXPECT_TRUE( readStateBytes.empty() );
 
     sw::vector<uint8> emptyState;
     sw::FractureNetworkSync::writeSnapshot( sw::vector<uint8>{}, listPose, emptyState );
-    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( emptyState, readStateBytes, listReadPose ) == sw::FractureNetworkSync::SnapshotReadResult::StateTruncated );
+    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( emptyState, readStateBytes, listReadPose ) == sw::ReadResult::Invalid );
+    SW_EXPECT_TRUE( readStateBytes.empty() );
 
     // 마지막 float 하나(32 비트)를 넘게 자른다. 상태 바이트는 앞에 온전히 남는다.
     sw::vector<uint8> cutPose = bytes;
     cutPose.resize( cutPose.size() - 5 );
-    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( cutPose, readStateBytes, listReadPose ) == sw::FractureNetworkSync::SnapshotReadResult::PoseTruncated );
+    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( cutPose, readStateBytes, listReadPose ) == sw::ReadResult::Invalid );
+    SW_EXPECT_TRUE( readStateBytes == Internal::makeStateBytes() );
+    SW_EXPECT_TRUE( listReadPose.empty() );
 }
 
 /**
@@ -107,7 +110,8 @@ SW_TEST_CASE( FractureNetworkSyncTest, NonUnitRotationIsRejected )
         sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), listPose, bytes );
         sw::vector<uint8>                 readStateBytes;
         sw::vector<sw::FractureGroupPose> listReadPose;
-        SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose ) == sw::FractureNetworkSync::SnapshotReadResult::PoseNotUnitQuat );
+        SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose ) == sw::ReadResult::Invalid );
+        SW_EXPECT_TRUE( readStateBytes.empty() == false );
         SW_EXPECT_TRUE( listReadPose.empty() );
     }
 }

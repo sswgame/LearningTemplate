@@ -357,7 +357,7 @@ namespace sw
     /**
      * @struct GPUParticleBatch
      * @brief 방출기 하나의 입자 그리기입니다. 투명 정렬 후보 하나이며, 투명 패스가 메시 투명 배치 사이의 제자리(`GPUTransparentParticleSlot`)에 빌보드로 그립니다(`VFXParticleRenderer`).
-     * @details 입자는 시뮬레이션 공간 좌표(`VFXSimulationSpace`)이고 `_world` 가 월드로 옮깁니다. 입자의 출처는 방출기의 시뮬레이션 대상(`VFXSimulationTarget`)마다 하나다 —
+     * @details 입자는 시뮬레이션 공간 좌표(`VFXSimulationSpace`)이고 `_world` 가 월드로 옮깁니다. 입자의 출처는 방출기의 시뮬레이션 대상(`ProcessorKind`)마다 하나다 —
      *          CPU 방출기는 입자 배열을 공유합니다(방출기가 단계마다 새 배열을 내므로 RT 가 읽는 동안 GT 가 고쳐 쓰지 않는다 — `VFXComponent`),
      *          GPU 방출기는 누적 단계 수의 요청을 싣고 RT 가 컴퓨트로 입자를 만들어 간접 인자로 그린다(`VFXGPUSimulation`).
      *          텍스처는 경로로 싣고 RT 가 텍스처 캐시에서 빌립니다(캔버스 경로 이미지와 같다).
@@ -390,7 +390,7 @@ namespace sw
 {
     /**
      * @struct GPUVFXMeshEmitter
-     * @brief GPU 로 시뮬레이션하는 메시 방출기 하나입니다. 입자 그리기가 아니라 메시 인스턴스 배치(`MeshInstanceWriter::GPU`)의 인스턴스 칸에 쓴다.
+     * @brief GPU 로 시뮬레이션하는 메시 방출기 하나입니다. 입자 그리기가 아니라 메시 인스턴스 배치(`ProcessorKind::GPU`)의 인스턴스 칸에 쓴다.
      * @details GT 는 배치 항목마다 그 프레임의 인스턴스 칸(칸 순 `getInstances()` 의 번호, 불투명 배치에 실린 것만)을 찾아 싣는다.
      *          RT 는 시뮬레이션 뒤 · 인스턴스 애니메이션과 컬링 앞에 그 칸들의 행렬 · 바운드 · 색을 쓰고(vfx_mesh_instance.hlsl), 컬링이 간접 인자를 만든다.
      */

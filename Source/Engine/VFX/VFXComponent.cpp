@@ -95,7 +95,7 @@ namespace sw
 
             /**
              * @brief GPU 메시 입자가 쓸 수 있는 머티리얼이면 true 입니다 — 불투명만(머티리얼이 없으면 씬 기본 머티리얼이라 불투명).
-             * @details 투명 배치는 CPU 의 행렬로 정렬되고 뷰마다 꼬리 순서를 다시 만든다 — GPU 가 쓴 행렬은 그 정렬에 들어가지 않는다(`MeshInstanceWriter`).
+             * @details 투명 배치는 CPU 의 행렬로 정렬되고 뷰마다 꼬리 순서를 다시 만든다 — GPU 가 쓴 행렬은 그 정렬에 들어가지 않는다(`ProcessorKind`).
              */
             [[nodiscard]] static bool isGPUMeshBlendSupported( const Material* pMaterial )
             {
@@ -115,13 +115,13 @@ namespace sw
              * @brief 방출기 @p def 의 시뮬레이션 대상입니다. 모듈이 한 곳만 허락하면(`computeSupportedTargets`) 데이터가 정한 그곳이고, 둘 다 허락하면 GPU 입니다
              *        (언리얼 Niagara 도 방출기의 Sim Target 은 데이터이고 실행 중 스위치가 없다). 허락한 곳이 하나도 없는 방출기는 검증이 로드를 막았다.
              */
-            [[nodiscard]] static VFXSimulationTarget selectSimulationTarget( const VFXEmitterDef& def )
+            [[nodiscard]] static ProcessorKind selectSimulationTarget( const VFXEmitterDef& def )
             {
                 const VFXSimulationTargetSet supported = def.computeSupportedTargets();
                 SW_ASSERT( supported.isEmpty() == false );
-                if ( supported.has( VFXSimulationTarget::GPU ) == false )
-                    return VFXSimulationTarget::CPU;
-                return VFXSimulationTarget::GPU;
+                if ( supported.has( ProcessorKind::GPU ) == false )
+                    return ProcessorKind::CPU;
+                return ProcessorKind::GPU;
             }
         };
     } // namespace
@@ -381,10 +381,10 @@ namespace sw
         return pCPUSimulation != nullptr ? pCPUSimulation->getDef() : std::get<VFXGPUEmitter>( _listSimulation[emitterIndex] ).getDef();
     }
 
-    VFXSimulationTarget VFXComponent::getEmitterSimulationTarget( uint32 emitterIndex ) const
+    ProcessorKind VFXComponent::getEmitterSimulationTarget( uint32 emitterIndex ) const
     {
         SW_ASSERT( emitterIndex < _listSimulation.size() );
-        return std::holds_alternative<VFXCPUSimulation>( _listSimulation[emitterIndex] ) ? VFXSimulationTarget::CPU : VFXSimulationTarget::GPU;
+        return std::holds_alternative<VFXCPUSimulation>( _listSimulation[emitterIndex] ) ? ProcessorKind::CPU : ProcessorKind::GPU;
     }
 
     const shared_ptr<const vector<GPUParticle>>& VFXComponent::getEmitterParticles( uint32 emitterIndex ) const
@@ -493,7 +493,7 @@ namespace sw
             // 방출기 정의는 효과의 별칭 포인터다(사본 없음) — 렌더 스레드가 쥔 동안 효과가 산다.
             shared_ptr<const VFXEmitterDef> pDef( _pEffect, &effect._listEmitter[emitterIndex] );
             const uint64                    seed = HashUtil::combine( _seed, emitterIndex );
-            if ( VFXComponentInternal::selectSimulationTarget( *pDef ) == VFXSimulationTarget::CPU )
+            if ( VFXComponentInternal::selectSimulationTarget( *pDef ) == ProcessorKind::CPU )
                 _listSimulation.emplace_back( std::in_place_type<VFXCPUSimulation>, std::move( pDef ), seed, spawnScale );
             else
                 _listSimulation.emplace_back( std::in_place_type<VFXGPUEmitter>, std::move( pDef ), seed, spawnScale );
@@ -542,7 +542,7 @@ namespace sw
             if ( def._mesh._materialPath.empty() == false )
                 (void)meshEmitter._material->acquire( def._mesh._materialPath ); // 못 잡으면 씬 기본 머티리얼(경고는 안에서)
             // GPU 메시 입자는 컴퓨트가 인스턴스 칸에 행렬을 쓴다 — 투명 정렬은 CPU 행렬로 하므로 불투명 머티리얼만 받는다(대신 CPU 로 돌리지 않는다).
-            const bool bGPUWritten = getEmitterSimulationTarget( emitterIndex ) == VFXSimulationTarget::GPU;
+            const bool bGPUWritten = getEmitterSimulationTarget( emitterIndex ) == ProcessorKind::GPU;
             if ( bGPUWritten && VFXComponentInternal::isGPUMeshBlendSupported( meshEmitter._material->getMaterial() ) == false )
             {
                 SW_LOG_ERROR_ID( "VFXComponent.VFXEmitterSimulatesGPU", "VFX '%#': emitter '%#' simulates on the GPU but material '%#' is not opaque - GPU mesh particles need an opaque material; the emitter is not drawn",
@@ -553,7 +553,7 @@ namespace sw
             }
             meshEmitter._meshRadius = VFXComponentInternal::computeOriginRadius( *mesh );
             meshEmitter._batch      = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), meshEmitter._material->getMaterial(), meshEmitter._material->getInstance(),
-                                                                          def._maxParticles, bGPUWritten ? MeshInstanceWriter::GPU : MeshInstanceWriter::CPU );
+                                                                          def._maxParticles, bGPUWritten ? ProcessorKind::GPU : ProcessorKind::CPU );
             meshEmitter._batch->setOwnerComponent( this );
             if ( bGPUWritten )
                 meshEmitter._batch->setVisible( _bPlaying && isEmitterEnabled( emitterIndex ) ); // 컴퓨트가 칸을 쓰는 동안만 보인다(`publishParticles`)
@@ -618,7 +618,7 @@ namespace sw
         MeshInstanceBatch* pBatch = emitterIndex < _listMeshEmitter.size() ? _listMeshEmitter[emitterIndex]._batch.get() : nullptr;
         if ( pBatch == nullptr )
             return;
-        SW_ASSERT( pBatch->getInstanceWriter() == MeshInstanceWriter::CPU ); // GPU 배치의 항목은 컴퓨트가 쓴다(`VFXGPUSimulation`)
+        SW_ASSERT( pBatch->getInstanceWriter() == ProcessorKind::CPU ); // GPU 배치의 항목은 컴퓨트가 쓴다(`VFXGPUSimulation`)
         MeshEmitter&    meshEmitter = _listMeshEmitter[emitterIndex];
         vector<uint32>& listSlot    = meshEmitter._listSlotScratch;
         listSlot.clear();

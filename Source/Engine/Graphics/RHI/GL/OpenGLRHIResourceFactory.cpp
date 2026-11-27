@@ -549,20 +549,20 @@ namespace sw
         return _pDevice->_transferSerials.makeAccepted( serial );
     }
 
-    RHITransferStatus OpenGLRHIResourceFactory::pollTransfer( RHITransferTicket ticket )
+    AsyncLoadState OpenGLRHIResourceFactory::pollTransfer( RHITransferTicket ticket )
     {
-        const RHITransferStatus status = _pDevice->_transferSerials.classify( ticket );
-        if ( status != RHITransferStatus::Pending )
+        const AsyncLoadState status = _pDevice->_transferSerials.classify( ticket );
+        if ( status != AsyncLoadState::Pending )
             return status;
         // 컨텍스트를 기다리며 빌리지 않는다(계약 4) — 이미 쥐었거나 비어 있을 때만 펜스를 본다. 다른 스레드가 쥐었으면 그쪽이 올린 워터마크를 다음 폴링이 본다.
         if ( _pDevice->tryRetireFinishedTransfers() == false )
-            return RHITransferStatus::Pending;
+            return AsyncLoadState::Pending;
         return _pDevice->_transferSerials.classify( ticket );
     }
 
     bool OpenGLRHIResourceFactory::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        if ( pollTransfer( ticket ) != RHITransferStatus::Complete )
+        if ( pollTransfer( ticket ) != AsyncLoadState::Ready )
         {
             SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.TakeTextureReadbackTicketNotCompleted", "takeTextureReadback: ticket %# has not completed", ticket._serial );
             return false;

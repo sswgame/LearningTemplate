@@ -84,15 +84,15 @@ namespace sw
         for ( size_t index = 0; index < _listPendingPin.size(); )
         {
             PendingPin&          pending   = _listPendingPin[index];
-            const AssetLoadState loadState = pending._pin._pLoad->getState();
-            if ( loadState == AssetLoadState::Loading )
+            const AsyncLoadState loadState = pending._pin._pLoad->getState();
+            if ( loadState == AsyncLoadState::Pending )
             {
                 ++index;
                 continue;
             }
             --state._inFlightCount;
             ++state._completedCount;
-            finishPin( pending._path, std::move( pending._pin._token ), loadState == AssetLoadState::Ready );
+            finishPin( pending._path, std::move( pending._pin._token ), loadState == AsyncLoadState::Ready );
             VectorUtil::removeAtSwap( _listPendingPin, index );
         }
     }

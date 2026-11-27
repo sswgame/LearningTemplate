@@ -93,7 +93,7 @@ namespace sw
             NetLinkValue link;
             link._pPeers  = &_peers;
             link._pRouter = &_router;
-            link._role    = NetLinkRole::Server;
+            link._role    = NetPeerRole::Server;
             SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) );
             GameObject* pGameMode = _manager.createGameObject( hashed_string( "GameMode" ) );
             _pPlayer              = _manager.createGameObject( hashed_string( "Player" ) );

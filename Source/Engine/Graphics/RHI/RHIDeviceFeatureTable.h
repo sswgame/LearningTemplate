@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/Requirement.h"
 #include "Core/Foundation/TypeAliases.h"
 
 namespace sw
@@ -75,19 +76,12 @@ namespace sw
         return RHIDeviceFeatureMask{ 1 } << static_cast<uint64>( feature );
     }
 
-    /** @brief 기능이 없을 때의 처리입니다. */
-    enum class RHIDeviceFeatureNeed : uint8
-    {
-        Required, ///< 없으면 장치를 만들지 않는다(대체 길 없음)
-        Optional, ///< 있으면 켜고, 없으면 그 기능을 요구하는 자원 생성이 거절한다
-    };
-
-    /** @brief 표의 한 줄입니다. */
+    /** @brief 표의 한 줄입니다. 필수(`Required`) 기능이 없으면 장치를 만들지 않고(대체 길 없음), 선택(`Optional`) 기능은 있으면 켜고 없으면 그 기능을 요구하는 자원 생성이 거절한다. */
     struct RHIDeviceFeatureRule
     {
-        RHIDeviceFeature     _feature;
-        RHIDeviceFeatureNeed _need;
-        const utf8*          _pName;
+        RHIDeviceFeature _feature;
+        Requirement      _need;
+        const utf8*      _pName;
     };
 
     /**
@@ -99,53 +93,53 @@ namespace sw
     {
     public:
         static constexpr RHIDeviceFeatureRule kRules[] = {
-            {                    RHIDeviceFeature::IndirectFirstInstance, RHIDeviceFeatureNeed::Required,                     "IndirectFirstInstance"},
-            {                        RHIDeviceFeature::Float32Filterable, RHIDeviceFeatureNeed::Required,                         "Float32Filterable"},
-            {                         RHIDeviceFeature::IndependentBlend, RHIDeviceFeatureNeed::Optional,                          "IndependentBlend"},
-            {                           RHIDeviceFeature::ShaderGeometry, RHIDeviceFeatureNeed::Optional,                            "ShaderGeometry"},
-            {                       RHIDeviceFeature::ShaderTessellation, RHIDeviceFeatureNeed::Optional,                        "ShaderTessellation"},
-            {                          RHIDeviceFeature::ShaderPointSize, RHIDeviceFeatureNeed::Optional,                           "ShaderPointSize"},
-            {                            RHIDeviceFeature::ShaderFloat64, RHIDeviceFeatureNeed::Optional,                             "ShaderFloat64"},
-            {                              RHIDeviceFeature::ShaderInt64, RHIDeviceFeatureNeed::Optional,                               "ShaderInt64"},
-            {                              RHIDeviceFeature::ShaderInt16, RHIDeviceFeatureNeed::Optional,                               "ShaderInt16"},
-            {                       RHIDeviceFeature::ShaderClipDistance, RHIDeviceFeatureNeed::Optional,                        "ShaderClipDistance"},
-            {                       RHIDeviceFeature::ShaderCullDistance, RHIDeviceFeatureNeed::Optional,                        "ShaderCullDistance"},
-            {                         RHIDeviceFeature::ShaderSampleRate, RHIDeviceFeatureNeed::Optional,                          "ShaderSampleRate"},
-            {                     RHIDeviceFeature::ShaderImageCubeArray, RHIDeviceFeatureNeed::Optional,                      "ShaderImageCubeArray"},
-            {                RHIDeviceFeature::ShaderImageGatherExtended, RHIDeviceFeatureNeed::Optional,                 "ShaderImageGatherExtended"},
-            {                     RHIDeviceFeature::ShaderResourceMinLOD, RHIDeviceFeatureNeed::Optional,                      "ShaderResourceMinLOD"},
-            {            RHIDeviceFeature::ShaderStorageImageMultisample, RHIDeviceFeatureNeed::Optional,             "ShaderStorageImageMultisample"},
-            {           RHIDeviceFeature::ShaderStorageImageReadNoFormat, RHIDeviceFeatureNeed::Optional,            "ShaderStorageImageReadNoFormat"},
-            {          RHIDeviceFeature::ShaderStorageImageWriteNoFormat, RHIDeviceFeatureNeed::Optional,           "ShaderStorageImageWriteNoFormat"},
-            {                      RHIDeviceFeature::ShaderMultiViewport, RHIDeviceFeatureNeed::Optional,                       "ShaderMultiViewport"},
-            {                     RHIDeviceFeature::VertexPipelineStores, RHIDeviceFeatureNeed::Optional,                      "VertexPipelineStores"},
-            {                           RHIDeviceFeature::FragmentStores, RHIDeviceFeatureNeed::Optional,                            "FragmentStores"},
-            {                     RHIDeviceFeature::ShaderDrawParameters, RHIDeviceFeatureNeed::Optional,                      "ShaderDrawParameters"},
-            {                 RHIDeviceFeature::StorageBuffer16BitAccess, RHIDeviceFeatureNeed::Optional,                  "StorageBuffer16BitAccess"},
-            {       RHIDeviceFeature::UniformAndStorageBuffer16BitAccess, RHIDeviceFeatureNeed::Optional,        "UniformAndStorageBuffer16BitAccess"},
-            {                    RHIDeviceFeature::StoragePushConstant16, RHIDeviceFeatureNeed::Optional,                     "StoragePushConstant16"},
-            {                     RHIDeviceFeature::StorageInputOutput16, RHIDeviceFeatureNeed::Optional,                      "StorageInputOutput16"},
-            {                          RHIDeviceFeature::ShaderMultiview, RHIDeviceFeatureNeed::Optional,                           "ShaderMultiview"},
-            {            RHIDeviceFeature::VariablePointersStorageBuffer, RHIDeviceFeatureNeed::Optional,             "VariablePointersStorageBuffer"},
-            {                         RHIDeviceFeature::VariablePointers, RHIDeviceFeatureNeed::Optional,                          "VariablePointers"},
-            {                            RHIDeviceFeature::ShaderFloat16, RHIDeviceFeatureNeed::Optional,                             "ShaderFloat16"},
-            {                               RHIDeviceFeature::ShaderInt8, RHIDeviceFeatureNeed::Optional,                                "ShaderInt8"},
-            {                  RHIDeviceFeature::StorageBuffer8BitAccess, RHIDeviceFeatureNeed::Optional,                   "StorageBuffer8BitAccess"},
-            {        RHIDeviceFeature::UniformAndStorageBuffer8BitAccess, RHIDeviceFeatureNeed::Optional,         "UniformAndStorageBuffer8BitAccess"},
-            {                     RHIDeviceFeature::StoragePushConstant8, RHIDeviceFeatureNeed::Optional,                      "StoragePushConstant8"},
-            {                       RHIDeviceFeature::ShaderInt64Atomics, RHIDeviceFeatureNeed::Optional,                        "ShaderInt64Atomics"},
-            {                        RHIDeviceFeature::ShaderOutputLayer, RHIDeviceFeatureNeed::Optional,                         "ShaderOutputLayer"},
-            {                RHIDeviceFeature::ShaderOutputViewportIndex, RHIDeviceFeatureNeed::Optional,                 "ShaderOutputViewportIndex"},
+            {                    RHIDeviceFeature::IndirectFirstInstance, Requirement::Required,                     "IndirectFirstInstance"},
+            {                        RHIDeviceFeature::Float32Filterable, Requirement::Required,                         "Float32Filterable"},
+            {                         RHIDeviceFeature::IndependentBlend, Requirement::Optional,                          "IndependentBlend"},
+            {                           RHIDeviceFeature::ShaderGeometry, Requirement::Optional,                            "ShaderGeometry"},
+            {                       RHIDeviceFeature::ShaderTessellation, Requirement::Optional,                        "ShaderTessellation"},
+            {                          RHIDeviceFeature::ShaderPointSize, Requirement::Optional,                           "ShaderPointSize"},
+            {                            RHIDeviceFeature::ShaderFloat64, Requirement::Optional,                             "ShaderFloat64"},
+            {                              RHIDeviceFeature::ShaderInt64, Requirement::Optional,                               "ShaderInt64"},
+            {                              RHIDeviceFeature::ShaderInt16, Requirement::Optional,                               "ShaderInt16"},
+            {                       RHIDeviceFeature::ShaderClipDistance, Requirement::Optional,                        "ShaderClipDistance"},
+            {                       RHIDeviceFeature::ShaderCullDistance, Requirement::Optional,                        "ShaderCullDistance"},
+            {                         RHIDeviceFeature::ShaderSampleRate, Requirement::Optional,                          "ShaderSampleRate"},
+            {                     RHIDeviceFeature::ShaderImageCubeArray, Requirement::Optional,                      "ShaderImageCubeArray"},
+            {                RHIDeviceFeature::ShaderImageGatherExtended, Requirement::Optional,                 "ShaderImageGatherExtended"},
+            {                     RHIDeviceFeature::ShaderResourceMinLOD, Requirement::Optional,                      "ShaderResourceMinLOD"},
+            {            RHIDeviceFeature::ShaderStorageImageMultisample, Requirement::Optional,             "ShaderStorageImageMultisample"},
+            {           RHIDeviceFeature::ShaderStorageImageReadNoFormat, Requirement::Optional,            "ShaderStorageImageReadNoFormat"},
+            {          RHIDeviceFeature::ShaderStorageImageWriteNoFormat, Requirement::Optional,           "ShaderStorageImageWriteNoFormat"},
+            {                      RHIDeviceFeature::ShaderMultiViewport, Requirement::Optional,                       "ShaderMultiViewport"},
+            {                     RHIDeviceFeature::VertexPipelineStores, Requirement::Optional,                      "VertexPipelineStores"},
+            {                           RHIDeviceFeature::FragmentStores, Requirement::Optional,                            "FragmentStores"},
+            {                     RHIDeviceFeature::ShaderDrawParameters, Requirement::Optional,                      "ShaderDrawParameters"},
+            {                 RHIDeviceFeature::StorageBuffer16BitAccess, Requirement::Optional,                  "StorageBuffer16BitAccess"},
+            {       RHIDeviceFeature::UniformAndStorageBuffer16BitAccess, Requirement::Optional,        "UniformAndStorageBuffer16BitAccess"},
+            {                    RHIDeviceFeature::StoragePushConstant16, Requirement::Optional,                     "StoragePushConstant16"},
+            {                     RHIDeviceFeature::StorageInputOutput16, Requirement::Optional,                      "StorageInputOutput16"},
+            {                          RHIDeviceFeature::ShaderMultiview, Requirement::Optional,                           "ShaderMultiview"},
+            {            RHIDeviceFeature::VariablePointersStorageBuffer, Requirement::Optional,             "VariablePointersStorageBuffer"},
+            {                         RHIDeviceFeature::VariablePointers, Requirement::Optional,                          "VariablePointers"},
+            {                            RHIDeviceFeature::ShaderFloat16, Requirement::Optional,                             "ShaderFloat16"},
+            {                               RHIDeviceFeature::ShaderInt8, Requirement::Optional,                                "ShaderInt8"},
+            {                  RHIDeviceFeature::StorageBuffer8BitAccess, Requirement::Optional,                   "StorageBuffer8BitAccess"},
+            {        RHIDeviceFeature::UniformAndStorageBuffer8BitAccess, Requirement::Optional,         "UniformAndStorageBuffer8BitAccess"},
+            {                     RHIDeviceFeature::StoragePushConstant8, Requirement::Optional,                      "StoragePushConstant8"},
+            {                       RHIDeviceFeature::ShaderInt64Atomics, Requirement::Optional,                        "ShaderInt64Atomics"},
+            {                        RHIDeviceFeature::ShaderOutputLayer, Requirement::Optional,                         "ShaderOutputLayer"},
+            {                RHIDeviceFeature::ShaderOutputViewportIndex, Requirement::Optional,                 "ShaderOutputViewportIndex"},
             // bindless 세트가 쓰는 것은 장치 고르기가 이미 요구한다(`VulkanRHIDevice::isBindlessCapable`). 표는 셰이더가 선언한 capability 와 켠 기능을 맞춘다.
-            {                   RHIDeviceFeature::RuntimeDescriptorArray, RHIDeviceFeatureNeed::Optional,                    "RuntimeDescriptorArray"},
-            {     RHIDeviceFeature::UniformBufferArrayNonUniformIndexing, RHIDeviceFeatureNeed::Optional,      "UniformBufferArrayNonUniformIndexing"},
-            {      RHIDeviceFeature::SampledImageArrayNonUniformIndexing, RHIDeviceFeatureNeed::Optional,       "SampledImageArrayNonUniformIndexing"},
-            {     RHIDeviceFeature::StorageBufferArrayNonUniformIndexing, RHIDeviceFeatureNeed::Optional,      "StorageBufferArrayNonUniformIndexing"},
-            {      RHIDeviceFeature::StorageImageArrayNonUniformIndexing, RHIDeviceFeatureNeed::Optional,       "StorageImageArrayNonUniformIndexing"},
-            {RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing, RHIDeviceFeatureNeed::Optional, "UniformTexelBufferArrayNonUniformIndexing"},
-            {RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing, RHIDeviceFeatureNeed::Optional, "StorageTexelBufferArrayNonUniformIndexing"},
-            {                        RHIDeviceFeature::VulkanMemoryModel, RHIDeviceFeatureNeed::Optional,                         "VulkanMemoryModel"},
-            {                      RHIDeviceFeature::BufferDeviceAddress, RHIDeviceFeatureNeed::Optional,                       "BufferDeviceAddress"},
+            {                   RHIDeviceFeature::RuntimeDescriptorArray, Requirement::Optional,                    "RuntimeDescriptorArray"},
+            {     RHIDeviceFeature::UniformBufferArrayNonUniformIndexing, Requirement::Optional,      "UniformBufferArrayNonUniformIndexing"},
+            {      RHIDeviceFeature::SampledImageArrayNonUniformIndexing, Requirement::Optional,       "SampledImageArrayNonUniformIndexing"},
+            {     RHIDeviceFeature::StorageBufferArrayNonUniformIndexing, Requirement::Optional,      "StorageBufferArrayNonUniformIndexing"},
+            {      RHIDeviceFeature::StorageImageArrayNonUniformIndexing, Requirement::Optional,       "StorageImageArrayNonUniformIndexing"},
+            {RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing, Requirement::Optional, "UniformTexelBufferArrayNonUniformIndexing"},
+            {RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing, Requirement::Optional, "StorageTexelBufferArrayNonUniformIndexing"},
+            {                        RHIDeviceFeature::VulkanMemoryModel, Requirement::Optional,                         "VulkanMemoryModel"},
+            {                      RHIDeviceFeature::BufferDeviceAddress, Requirement::Optional,                       "BufferDeviceAddress"},
         };
         static_assert( SW_COUNT_OF( kRules ) <= sizeof( RHIDeviceFeatureMask ) * 8u, "RHIDeviceFeatureMask holds one bit per rule" );
 
@@ -167,7 +161,7 @@ namespace sw
                     outEnabled |= makeDeviceFeatureBit( rule._feature );
                     continue;
                 }
-                if ( rule._need == RHIDeviceFeatureNeed::Required )
+                if ( rule._need == Requirement::Required )
                 {
                     reportMissing( pBackend, rule._pName );
                     bAllRequired = false;

@@ -65,7 +65,7 @@ namespace
         SW_EXPECT_TRUE( scope.bind<IHubServerFactory>( &factory ) );
         game::ScopedGameScope   scopedScope( scope );
         GameObjectManager       manager;
-        SceneNetLinkTestBinding link( manager, NetLinkRole::Server, bTicketRequired );
+        SceneNetLinkTestBinding link( manager, NetPeerRole::Server, bTicketRequired );
         HubSimulationComponent* pHub                                                                   = manager.createGameObject( hashed_string( "HubServer" ) )->addComponent<HubSimulationComponent>();
         *HubSimulationComponent::StaticType()->findProperty( "_rules" )->getValuePtr<HubRules>( pHub ) = rules;
         manager.beginPlay();

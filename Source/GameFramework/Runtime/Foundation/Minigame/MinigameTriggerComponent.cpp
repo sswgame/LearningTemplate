@@ -25,7 +25,7 @@ namespace sw
         const NetLinkValue* const pLink = SceneNetLinkSubsystem::findBoundFor( *this );
         if ( pLink == nullptr )
             return true; // 혼자 하는 게임
-        const bool bServer = pLink->_role == NetLinkRole::Server;
+        const bool bServer = pLink->_role == NetPeerRole::Server;
         if ( flow.isMatchMinigame( _minigame.view() ) == false )
             return bServer;
         const IMinigameMatchmaking* const pMatchmaking = game::findSubsystem<IMinigameMatchmaking>();

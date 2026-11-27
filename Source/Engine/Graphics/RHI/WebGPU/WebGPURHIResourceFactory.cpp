@@ -735,7 +735,7 @@ namespace sw
         pProbe->_bDone.store( SW_TRUE );
     }
 
-    RHITransferStatus WebGPURHIResourceFactory::pollTransfer( RHITransferTicket ticket )
+    AsyncLoadState WebGPURHIResourceFactory::pollTransfer( RHITransferTicket ticket )
     {
         _pDevice->processCompletions();
         return _pDevice->_transferSerials.classify( ticket );
@@ -743,7 +743,7 @@ namespace sw
 
     bool WebGPURHIResourceFactory::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        if ( _pDevice->_transferSerials.classify( ticket ) != RHITransferStatus::Complete )
+        if ( _pDevice->_transferSerials.classify( ticket ) != AsyncLoadState::Ready )
         {
             SW_LOG_ERROR_ID( "WebGPU.ReadbackNotComplete", "WebGPU: takeTextureReadback before the readback completed (serial %#)", ticket._serial );
             return false;

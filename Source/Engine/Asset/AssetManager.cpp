@@ -182,12 +182,12 @@ namespace sw
         return true;
     }
 
-    PackChunkState AssetManager::prepareSceneChunks( string_view sceneID )
+    AsyncLoadState AssetManager::prepareSceneChunks( string_view sceneID )
     {
         if ( _pPackChunks == nullptr )
-            return PackChunkState::Ready; // 팩을 올리지 않은 실행(소스 · 쿠킹) — 미룬 청크가 없다
+            return AsyncLoadState::Ready; // 팩을 올리지 않은 실행(소스 · 쿠킹) — 미룬 청크가 없다
         vector<string>       listToMount;
-        const PackChunkState state = _pPackChunks->prepareScene( sceneID, listToMount );
+        const AsyncLoadState state = _pPackChunks->prepareScene( sceneID, listToMount );
         if ( listToMount.empty() == false )
         {
             // 마운트는 팩 색인을 읽는다 — 게임 스레드가 파일을 읽지 않게 로드 태스크로 낸다. 스트리머는 매니저와 함께 살고 종료가 로드 태스크를 기다린 뒤 내린다.

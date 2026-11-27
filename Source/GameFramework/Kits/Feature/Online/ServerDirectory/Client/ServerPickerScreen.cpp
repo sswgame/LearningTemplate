@@ -65,7 +65,7 @@ namespace sw
         screen._model              = WeakRef<ServerList>{ model };
         screen._kind               = string( kind );
         screen._onPicked           = onPicked;
-        if ( model.getState() == OnlineListState::Idle )
+        if ( model.getState() == AsyncLoadState::Idle )
             (void)model.refresh( kind ); // 실패는 모델이 Failed 로 보이고 rebuild 가 상태 글로 적는다
         screen.rebuild();
         return handle;
@@ -157,22 +157,22 @@ namespace sw
         pServers->setItemCount( static_cast<uint32>( listEntry.size() ) );
         switch ( pModel->getState() )
         {
-            case OnlineListState::Idle:
+            case AsyncLoadState::Idle:
             {
                 _viewModel.setStatus( SW_LOCKEYREF( "ServerPicker", "Idle" ) );
                 break;
             }
-            case OnlineListState::Loading:
+            case AsyncLoadState::Pending:
             {
                 _viewModel.setStatus( SW_LOCKEYREF( "ServerPicker", "Loading" ) );
                 break;
             }
-            case OnlineListState::Loaded:
+            case AsyncLoadState::Ready:
             {
                 _viewModel.setStatus( listEntry.empty() ? SW_LOCKEYREF( "ServerPicker", "None" ) : SW_LOCKEYREF( "ServerPicker", "Pick" ) );
                 break;
             }
-            case OnlineListState::Failed:
+            case AsyncLoadState::Failed:
             {
                 _viewModel.setStatus( SW_LOCALIZED_MESSAGE( "ServerPicker", "LoadFailed" ).addInteger( "error", static_cast<int64>( pModel->getErrorCode() ) ).str() );
                 break;

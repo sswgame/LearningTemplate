@@ -94,7 +94,7 @@ namespace sw
             static_assert( Slot::kRegistered, "engine::getSubsystem<T>: T has no subsystem slot - declare SW_SUBSYSTEM_SLOT in its class (and include its header), register it with SW_ENGINE_SUBSYSTEM_SLOT or SW_ENGINE_SUBSYSTEM_WITH_SLOT, or use engine::findSubsystem<T>()" );
             if constexpr ( Slot::kRegistered )
             {
-                static_assert( Slot::kRequirement == SubsystemRequirement::Required, "engine::getSubsystem<T>: this slot may be empty (Optional) - use engine::findSubsystem<T>()" );
+                static_assert( Slot::kRequirement == Requirement::Required, "engine::getSubsystem<T>: this slot may be empty (Optional) - use engine::findSubsystem<T>()" );
                 const SubsystemSlot& slot     = Slot::getSlot();
                 void* const          pService = slot._pBound;
                 recordSubsystemSlotLookup( slot );

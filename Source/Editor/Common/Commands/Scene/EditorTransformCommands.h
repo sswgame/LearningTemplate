@@ -8,6 +8,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Foundation/CoordinateAxis.h"
+
 namespace sw
 {
     class Component;
@@ -19,14 +21,6 @@ namespace sw::editor
     class EditorTransaction;
     class EditorWorkspaceSubsystem;
     enum class AssetWriteResult : uint8;
-
-    /** @brief 정렬 축입니다. */
-    enum class AlignAxis : uint8
-    {
-        X = 0,
-        Y,
-        Z
-    };
 
     /** @brief 정렬 기준입니다. */
     enum class AlignKind : uint8
@@ -71,9 +65,9 @@ namespace sw::editor
         /** @brief 선택한 오브젝트를 지면(Y)에 맞춥니다(`snapObjectsToGround`). */
         static void snapSelectedToGround();
         /** @brief 선택한 오브젝트를 축 기준으로 정렬합니다(`alignObjects`). */
-        static void alignSelectedObjects( AlignAxis axis, AlignKind type );
+        static void alignSelectedObjects( CoordinateAxis axis, AlignKind type );
         /** @brief 선택한 오브젝트를 축 방향으로 균등하게 배치합니다(`distributeObjects`). */
-        static void distributeSelectedObjects( AlignAxis axis );
+        static void distributeSelectedObjects( CoordinateAxis axis );
 
         // 본체는 오브젝트 목록을 받는다. 선택(EditorContext)에 의존하지 않으므로 EditorTest 가 호출할 수 있다. 위치는 모두 월드로 읽고 쓴다
         // (`SceneComponent::setWorldPosition`). 월드 값을 로컬 값에 쓰거나 월드 축 차이를 로컬 축에 더하면 부모가 회전했거나 커진 오브젝트가
@@ -81,8 +75,8 @@ namespace sw::editor
         /** @brief 오브젝트들의 바닥을 월드 Y = 0 에 맞춥니다. 메시는 월드 Y 스케일의 절반을, 2D 박스는 박스 높이의 절반을 바닥까지의 거리로 봅니다. */
         static void snapObjectsToGround( const vector<GameObject*>& listObject );
         /** @brief 오브젝트들의 월드 위치를 축 하나에서 맞춥니다. 기준은 최솟값, 최댓값, 가운데 중 하나입니다. 둘보다 적으면 아무것도 하지 않습니다. */
-        static void alignObjects( const vector<GameObject*>& listObject, AlignAxis axis, AlignKind type );
+        static void alignObjects( const vector<GameObject*>& listObject, CoordinateAxis axis, AlignKind type );
         /** @brief 오브젝트들을 월드 축 하나를 따라 양 끝 사이에 같은 간격으로 배치합니다. 셋보다 적으면 아무것도 하지 않습니다. */
-        static void distributeObjects( vector<GameObject*> listObject, AlignAxis axis );
+        static void distributeObjects( vector<GameObject*> listObject, CoordinateAxis axis );
     };
 } // namespace sw::editor

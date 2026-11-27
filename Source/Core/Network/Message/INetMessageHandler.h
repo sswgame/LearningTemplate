@@ -41,13 +41,6 @@ namespace sw
         Both          ///< 양쪽(락스텝 입력처럼 서버가 받아 다시 나눈다)
     };
 
-    /** @brief 라우터가 메시지를 받는 쪽의 역할입니다. 서버는 `ToServer` · `Both` 종류만, 클라이언트는 `ToClient` · `Both` 종류만 받는다. */
-    enum class NetPeerRole : uint8
-    {
-        Server = 0,
-        Client
-    };
-
     /**
      * @brief 처리기가 맡는 종류마다 갈 수 있는 방향입니다. 비트 n 이 (영역 + n)이다(XMachinaServer 의 패킷 방향 표 자리).
      * @details 맡는 종류(`getMessageKindMask`)는 모두 둘 중 한쪽 이상에 있어야 한다 — 방향을 적지 않은 종류가 있으면 라우터가 등록을 받지 않는다(폴백 없음).

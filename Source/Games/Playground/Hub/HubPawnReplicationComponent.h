@@ -27,6 +27,7 @@
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -170,13 +171,6 @@ namespace sw
         float3 getRemoteFloorLocalPosition() const;
 
     private:
-        enum class Role : uint8
-        {
-            None = 0,
-            Server,
-            Client
-        };
-
         /** @brief 서버 — 접속 하나의 폰입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). */
         struct ServerPawn : ServerPawnSlot
         {
@@ -305,7 +299,7 @@ namespace sw
         SW_TRANSIENT uint32           _stride;               ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
         SW_TRANSIENT uint32           _tick;                 ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
         SW_TRANSIENT uint32           _localAvatarID;        ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
-        SW_TRANSIENT Role             _role;
+        SW_TRANSIENT GameNetRole      _role;
         SW_TRANSIENT uint8            _floorNumber;     ///< 클라이언트 — 디딘 바닥(밀림 감시)
         SW_TRANSIENT uint8            _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다
         SW_TRANSIENT uint8            _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)

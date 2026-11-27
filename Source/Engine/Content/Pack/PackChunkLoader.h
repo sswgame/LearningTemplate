@@ -12,6 +12,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -24,13 +25,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 씬 하나의 청크 준비 상태입니다. */
-    enum class PackChunkState : uint8
-    {
-        Ready,   ///< 그 씬이 쓰는 청크가 모두 마운트됐다(미룬 청크가 없는 씬 포함) — 로드를 띄운다
-        Pending, ///< 받거나 마운트하는 중이다 — 다음 프레임에 다시 묻는다
-        Failed,  ///< 팩을 받거나 마운트하지 못했다(이유는 로그) — 이번 요청은 열 수 없고, 다음 요청이 다시 받는다
-    };
 
     /** @brief 받기 하나가 끝났습니다(성공이면 true). 아무 스레드에서나 올 수 있다. */
     SW_DECLARE_DELEGATE( void, PackChunkFetchDoneDelegate, bool );
@@ -63,7 +57,7 @@ namespace sw
          * @brief 씬 @p sceneID 가 쓰는 미룬 청크를 준비합니다(게임 스레드). 받은 팩 가운데 이번에 마운트할 것을 @p outListToMount 에 담는다 — 부르는 쪽이 `mountPacks` 로 마운트한다.
          * @details 팩 폴더에 없고 받기도 없으면(데스크톱 패키지에 그 청크가 빠졌다) `Failed` 다.
          */
-        [[nodiscard]] PackChunkState prepareScene( string_view sceneID, vector<string>& outListToMount );
+        [[nodiscard]] AsyncLoadState prepareScene( string_view sceneID, vector<string>& outListToMount );
         /** @brief `prepareScene` 이 넘긴 팩을 마운트합니다(작업 스레드). 마운트하지 못한 팩은 오류를 남기고 실패로 적는다(그 씬의 다음 준비가 `Failed`). */
         void mountPacks( const vector<string>& listPackFileName );
 

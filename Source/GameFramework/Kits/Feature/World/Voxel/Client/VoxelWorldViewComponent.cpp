@@ -239,7 +239,7 @@ namespace sw
         if ( pOpaqueMaterial == nullptr || pWaterMaterial == nullptr )
             return; // 아직 준비되지 않았다 — 다음 프레임에 다시 본다(그동안 청크는 그리지 않는다)
         // 프로퍼티는 게임 스레드 초기화(`Ready`)가 끝나야 채워진다 — 그 전에는 견줄 값이 없으니 다음 프레임에 다시 본다.
-        const bool bMaterialsReady = pOpaqueMaterial->getInitState() == MaterialInitState::Ready && pWaterMaterial->getInitState() == MaterialInitState::Ready;
+        const bool bMaterialsReady = pOpaqueMaterial->getInitState() == AsyncLoadState::Ready && pWaterMaterial->getInitState() == AsyncLoadState::Ready;
         (void)_atlasGate.update( *director.getWorld().getCatalog(), bMaterialsReady, static_cast<const float4*>( pOpaqueMaterial->getParameterData( "_atlasGrid" ) ),
                                  static_cast<const float4*>( pWaterMaterial->getParameterData( "_atlasGrid" ) ), pOpaque->getMaterialPath().c_str() ); // 결과는 `canDraw` 로 읽는다
     }

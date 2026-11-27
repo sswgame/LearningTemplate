@@ -156,14 +156,14 @@ namespace sw
         if ( _pPrimitiveRegistry == nullptr || _listInstance.empty() || engine::areEngineSubsystemsBound() == false )
             return;
         // 메시는 워커가 읽는다 — 다 올 때까지 배치 없이 두고 씬 프레임의 도착 단계가 다시 짓는다(언리얼 ISM 도 메시가 스트리밍되기 전에는 그리지 않는다).
-        shared_ptr<Mesh>  mesh;
-        const MeshArrival arrival = acquireMesh( mesh );
-        if ( arrival == MeshArrival::Loading )
+        shared_ptr<Mesh>     mesh;
+        const AsyncLoadState arrival = acquireMesh( mesh );
+        if ( arrival == AsyncLoadState::Pending )
         {
             _pPrimitiveRegistry->addAssetWaiter( this, &InstancedMeshComponent::updateMeshArrival );
             return;
         }
-        if ( arrival == MeshArrival::Failed )
+        if ( arrival == AsyncLoadState::Failed )
             return;
 
         // 머티리얼은 메시 컴포넌트와 같은 규칙이다 — 빈 경로는 씬 기본, 없는 파일은 경고 뒤 씬 기본.
@@ -181,21 +181,21 @@ namespace sw
                 SW_LOG_WARNING_ID( "InstancedMeshComponent.MaterialNotAcquired", "Instanced mesh material '%#' could not be acquired - the scene default material is used", materialPath );
         }
 
-        _pBatch = make_unique<MeshInstanceBatch>( mesh, _pMaterial, shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), MeshInstanceWriter::CPU );
+        _pBatch = make_unique<MeshInstanceBatch>( mesh, _pMaterial, shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorKind::CPU );
         _pBatch->setOwnerComponent( this );
         _pBatch->setDrawSection( _sectionName );
         writeEntryWorlds();
         _pPrimitiveRegistry->addInstanceBatch( _pBatch.get() );
     }
 
-    InstancedMeshComponent::MeshArrival InstancedMeshComponent::acquireMesh( shared_ptr<Mesh>& outMesh )
+    AsyncLoadState InstancedMeshComponent::acquireMesh( shared_ptr<Mesh>& outMesh )
     {
         const string& meshID = _meshID.path();
         if ( MeshAssetFormat::isMeshAssetPath( meshID ) )
         {
             _meshLoad = MeshCache::request( meshID, MeshCPUAccess::ReleaseAfterUpload );
             if ( _meshLoad.isLoading() )
-                return MeshArrival::Loading;
+                return AsyncLoadState::Pending;
             outMesh = _meshLoad.isValid() ? _meshLoad.get() : nullptr;
         }
         else
@@ -204,9 +204,9 @@ namespace sw
             outMesh   = PrimitiveMeshBuilder::acquirePrimitive( meshID );
         }
         if ( outMesh != nullptr )
-            return MeshArrival::Ready;
+            return AsyncLoadState::Ready;
         SW_LOG_WARNING_ID( "InstancedMeshComponent.MeshNotAcquired", "Instanced mesh '%#' could not be acquired - its %# instances are not drawn", meshID, static_cast<uint32>( _listInstance.size() ) );
-        return MeshArrival::Failed;
+        return AsyncLoadState::Failed;
     }
 
     void InstancedMeshComponent::writeEntryWorlds()

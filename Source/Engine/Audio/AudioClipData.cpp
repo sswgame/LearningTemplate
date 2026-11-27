@@ -196,12 +196,12 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         const Entry*      pEntry = _mapPathToEntry.touch( path );
-        if ( pEntry == nullptr || pEntry->_status != AssetLoadState::Ready )
+        if ( pEntry == nullptr || pEntry->_status != AsyncLoadState::Ready )
             return nullptr;
         return pEntry->_pClip;
     }
 
-    optional<AssetLoadState> AudioClipCache::findLoadState( const hashed_string& path ) const
+    optional<AsyncLoadState> AudioClipCache::findLoadState( const hashed_string& path ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         const Entry*      pEntry = _mapPathToEntry.touch( path ); // 클립을 기다리는 보이스가 블록마다 묻는다 — 기다리는 동안 LRU 맨 끝으로 밀려 빠지지 않는다
@@ -215,7 +215,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             const Entry*      pEntry = _mapPathToEntry.touch( path );
-            if ( pEntry != nullptr && pEntry->_status == AssetLoadState::Ready )
+            if ( pEntry != nullptr && pEntry->_status == AsyncLoadState::Ready )
                 return pEntry->_pClip;
         }
         shared_ptr<const AudioClipData> pClip = decodeClip( path );
@@ -231,9 +231,9 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             // 새 엔트리는 `Loading` 으로 생긴다 — 있던 엔트리가 준비됐거나 디코드 중이면 다시 띄우지 않는다(실패한 것만 다시 시도한다).
             const Entry* pEntry = _mapPathToEntry.touch( path );
-            if ( pEntry != nullptr && pEntry->_status != AssetLoadState::Failed )
+            if ( pEntry != nullptr && pEntry->_status != AsyncLoadState::Failed )
                 return;
-            getOrCreateLocked( path )._status = AssetLoadState::Loading;
+            getOrCreateLocked( path )._status = AsyncLoadState::Pending;
         }
 
         // 이 호스트(전용 서버)의 패키지에 없는 종류다 — 디코드 작업을 띄우지 않고 없는 것으로 친다(경고 없음, AssetPaths::setHostTarget).
@@ -265,7 +265,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& entry : _mapPathToEntry )
         {
-            const bool bSamePath = entry._value._status == AssetLoadState::Ready && StringUtil::equals( PathText::normalizeSeparators( entry._key.view() ), wanted, true );
+            const bool bSamePath = entry._value._status == AsyncLoadState::Ready && StringUtil::equals( PathText::normalizeSeparators( entry._key.view() ), wanted, true );
             if ( bSamePath )
             {
                 outPath = entry._key;
@@ -310,7 +310,7 @@ namespace sw
         {
             // 캐시만 잡은 클립만 뺀다(use_count 1). 재생 중인 보이스가 잡은 것은 빼도 메모리가 줄지 않고, 다음 재생이 같은 소리를 한 벌 더 푼다.
             // 다른 쪽은 잠금 아래 `findClip` 으로만 참조를 얻으므로 이 잠금 안에서 1 은 다시 늘지 않는다.
-            const bool bEvictable = it->_value._status == AssetLoadState::Ready && it->_value._pClip.use_count() == 1 && it->_key != keepPath;
+            const bool bEvictable = it->_value._status == AsyncLoadState::Ready && it->_value._pClip.use_count() == 1 && it->_key != keepPath;
             if ( bEvictable == false )
             {
                 ++it;
@@ -427,7 +427,7 @@ namespace sw
         ScopedLock<mutex>                       lock{ _mutex };
         Entry&                                  entry = getOrCreateLocked( path );
         _cachedBytes                                  = _cachedBytes - entry._byteCount + byteCount;
-        entry._status                                 = pClip != nullptr ? AssetLoadState::Ready : AssetLoadState::Failed;
+        entry._status                                 = pClip != nullptr ? AsyncLoadState::Ready : AsyncLoadState::Failed;
         entry._pClip.swap( pClip ); // 바뀐 옛 클립은 인자가 들고 나가 잠금 밖에서 놓인다
         entry._byteCount = byteCount;
         evictOverBudgetLocked( path, listEvicted );

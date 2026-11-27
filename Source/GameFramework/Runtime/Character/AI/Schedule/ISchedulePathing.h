@@ -14,6 +14,8 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Foundation/CoordinateAxis.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 
 namespace sw
@@ -28,13 +30,6 @@ namespace sw
     {
         float3        _position{};
         hashed_string _area{};
-    };
-
-    /** @brief 위치가 놓인 평면입니다. */
-    enum class SchedulePlane : uint8
-    {
-        XZ = 0, ///< 3D 지면(y 가 높이). `NavGrid` 의 평면이다
-        XY      ///< 2D 화면(z = 0)
     };
 } // namespace sw
 
@@ -53,7 +48,7 @@ namespace sw
         /** @brief 점 목록을 따라 길이의 @p fraction(0..1) 만큼 간 위치입니다. 목록이 비면 원점입니다. */
         static float3 computePointAlong( const vector<float3>& listPoint, float32 fraction );
         /** @brief 평면 위로 옮깁니다. */
-        static float3 offsetInPlane( SchedulePlane plane, const float3& center, float32 offsetU, float32 offsetV );
+        static float3 offsetInPlane( WorldPlane plane, const float3& center, float32 offsetU, float32 offsetV );
 
         ISchedulePathing()                                         = default;
         virtual ~ISchedulePathing()                                = default;
@@ -82,14 +77,14 @@ namespace sw
     class SW_GF_API StraightSchedulePathing : public ISchedulePathing
     {
     public:
-        explicit StraightSchedulePathing( SchedulePlane plane = SchedulePlane::XZ );
+        explicit StraightSchedulePathing( WorldPlane plane = WorldPlane::XZ );
 
         float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
         void    makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
         float3  offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const override;
 
     private:
-        SchedulePlane _plane;
+        WorldPlane _plane;
     };
 } // namespace sw
 
@@ -104,7 +99,7 @@ namespace sw
     class SW_GF_API NavGridSchedulePathing : public ISchedulePathing
     {
     public:
-        NavGridSchedulePathing( const NavGrid* pGrid, GridPathfinder* pPathfinder, SchedulePlane plane );
+        NavGridSchedulePathing( const NavGrid* pGrid, GridPathfinder* pPathfinder, WorldPlane plane );
 
         float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
         void    makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
@@ -119,7 +114,7 @@ namespace sw
     private:
         const NavGrid*  _pGrid;
         GridPathfinder* _pPathfinder;
-        SchedulePlane   _plane;
+        WorldPlane      _plane;
     };
 } // namespace sw
 
@@ -135,7 +130,7 @@ namespace sw
     class SW_GF_API AreaGraphSchedulePathing : public ISchedulePathing
     {
     public:
-        AreaGraphSchedulePathing( const AreaGraph* pGraph, const GameFlags* pFlags, SchedulePlane plane );
+        AreaGraphSchedulePathing( const AreaGraph* pGraph, const GameFlags* pFlags, WorldPlane plane );
 
         float32       estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
         void          makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
@@ -150,6 +145,6 @@ namespace sw
     private:
         const AreaGraph* _pGraph;
         const GameFlags* _pFlags;
-        SchedulePlane    _plane;
+        WorldPlane       _plane;
     };
 } // namespace sw

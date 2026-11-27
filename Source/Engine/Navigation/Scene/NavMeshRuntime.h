@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
@@ -78,13 +79,6 @@ namespace sw
      */
     struct NavStreamTile
     {
-        enum class State : uint8
-        {
-            Unloaded, ///< 내비메시에 없다
-            Loading,  ///< 구간을 읽는 중이다
-            Loaded,   ///< 끼웠다
-            Failed,   ///< 읽기 · 끼우기가 실패했다 — 다시 시도하지 않는다(프레임마다 같은 오류를 내지 않게)
-        };
         /** @brief 워커가 채우는 읽기 결과입니다. `_bytes` 를 채운 뒤 `_state` 를 release 로 올린다(0 읽는 중 · 1 읽음 · 2 실패). */
         struct Read
         {
@@ -99,7 +93,7 @@ namespace sw
         uint64               _geometryHash{ 0 };       ///< 지금 이 타일이 바탕으로 삼은 입력의 영역 해시(`NavMeshGeometry::computeRegionHash`). 셀이 오르내리면 다시 잰다
         shared_ptr<Read>     _pRead;
         AsyncReadHandle      _readHandle;
-        State                _state{ State::Unloaded };
+        AsyncLoadState       _state{ AsyncLoadState::Idle };
     };
 
     class NavMeshObstacleComponent;
@@ -203,7 +197,7 @@ namespace sw
         bool isTileStreamedOut( const int2& tile ) const
         {
             const NavStreamTile* pTile = findStreamTile( tile._x, tile._y );
-            return pTile != nullptr && pTile->_state != NavStreamTile::State::Loaded;
+            return pTile != nullptr && pTile->_state != AsyncLoadState::Ready;
         }
         bool isTileInFlight( const int2& tile ) const
         {

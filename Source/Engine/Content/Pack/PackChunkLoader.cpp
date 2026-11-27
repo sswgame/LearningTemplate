@@ -35,13 +35,13 @@ namespace sw
     {
     }
 
-    PackChunkState PackChunkLoader::prepareScene( string_view sceneID, vector<string>& outListToMount )
+    AsyncLoadState PackChunkLoader::prepareScene( string_view sceneID, vector<string>& outListToMount )
     {
         vector<string> listPack;
         if ( _packs.getChunkManifest().appendScenePackFiles( sceneID, listPack ) == false )
-            return PackChunkState::Failed;
+            return AsyncLoadState::Failed;
         if ( listPack.empty() )
-            return PackChunkState::Ready;
+            return AsyncLoadState::Ready;
 
         const AbsolutePath& packsDirectory = _packs.getPacksDirectory();
         vector<string>      listToFetch;
@@ -92,8 +92,8 @@ namespace sw
             } ) );
         }
         if ( bFailed )
-            return PackChunkState::Failed;
-        return bAllMounted ? PackChunkState::Ready : PackChunkState::Pending;
+            return AsyncLoadState::Failed;
+        return bAllMounted ? AsyncLoadState::Ready : AsyncLoadState::Pending;
     }
 
     void PackChunkLoader::mountPacks( const vector<string>& listPackFileName )

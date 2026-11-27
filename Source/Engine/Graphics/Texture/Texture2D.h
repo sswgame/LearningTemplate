@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -52,14 +53,6 @@ namespace sw
         Submitted = 0, ///< 텍스처를 만들고 업로드를 냈다. `finishUpload` 가 끝남을 확인하고 bindless 에 등록한다
         Busy,          ///< 스테이징이 차서 못 냈다(만든 텍스처는 지웠다). 다음 프레임에 다시 부른다
         Failed,        ///< 되풀이해도 안 된다(오류를 남겼고 만든 것은 지웠다)
-    };
-
-    /** @brief `Texture2D::finishUpload` 의 결과입니다. */
-    enum class Texture2DUploadStatus : uint8
-    {
-        Pending = 0, ///< GPU 가 아직 끝내지 않았다
-        Ready,       ///< 끝났고 bindless 에 등록했다(`isRHIValid` 가 참이다)
-        Failed,      ///< 끝나지 않을 업로드이거나 등록이 실패했다(오류를 남겼고 만든 것은 지웠다)
     };
 
     /** @brief 스트리밍이 위쪽 밉을 올리며 내놓은 옛 GPU 자원입니다(`Texture2D::upgradeResidency`). 그 SRV 를 읽는 패킷이 끝난 뒤 해제합니다. */
@@ -137,7 +130,7 @@ namespace sw
          * @param bBlocking 참이면 끝날 때까지 기다립니다(10 초 상한 — 넘으면 오류와 `Failed`). 거짓이면 `Pending` 을 그대로 돌려줍니다.
          * @details 제출한 업로드가 없거나(장치 교체로 `clearRHI` · `releaseRHI` 가 지움) 다른 디바이스면 `Failed` 입니다. 실패하면 만든 GPU 텍스처를 지운다.
          */
-        [[nodiscard]] Texture2DUploadStatus finishUpload( IRHIDevice* pDevice, bool bBlocking );
+        [[nodiscard]] AsyncLoadState finishUpload( IRHIDevice* pDevice, bool bBlocking );
         /** @brief 제출했고 아직 `finishUpload` 가 끝내지 않은 업로드가 있으면 true 입니다. */
         bool hasUploadInFlight() const { return _uploadTicket.isValid(); }
         /**
@@ -156,7 +149,7 @@ namespace sw
          *          SRV 번호는 그대로 새 텍스처로 다시 묶는다(R-6) — 머티리얼은 다시 받지 않는다.
          * @return `Ready` 면 바꿔 끼웠다. `Failed` 면 아래쪽 밉 그대로이고 새 텍스처는 지웠다(장치 교체로 낸 업로드가 사라진 경우 포함).
          */
-        [[nodiscard]] Texture2DUploadStatus finishUpgradeResidency( IRHIDevice* pDevice, bool bBlocking, Texture2DRetiredResource& outRetired );
+        [[nodiscard]] AsyncLoadState finishUpgradeResidency( IRHIDevice* pDevice, bool bBlocking, Texture2DRetiredResource& outRetired );
         /** @brief 위쪽 밉 업로드를 제출했고 아직 `finishUpgradeResidency` 가 끝내지 않았으면 true 입니다. */
         bool hasUpgradeInFlight() const { return _upgrade._ticket.isValid(); }
         /**

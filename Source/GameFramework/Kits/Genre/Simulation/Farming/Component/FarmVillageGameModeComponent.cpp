@@ -61,7 +61,7 @@ namespace sw
         , _pCatalog{}
         , _navGrid{}
         , _pathfinder{}
-        , _finePathing{ &_navGrid, &_pathfinder, SchedulePlane::XZ }
+        , _finePathing{ &_navGrid, &_pathfinder, WorldPlane::XZ }
         , _schedule{}
         , _pendingSave{}
         , _bHasPendingSave{ false }

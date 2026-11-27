@@ -44,7 +44,7 @@ namespace sw
                 const VFXEmitterDef&        def      = pVFX->getEmitterDef( emitterIndex );
                 const float4x4              world    = pVFX->getEmitterWorldMatrix( emitterIndex );
                 const bool                  bRibbon  = def._renderMode == VFXRenderMode::Ribbon;
-                const bool                  bGPU     = pVFX->getEmitterSimulationTarget( emitterIndex ) == VFXSimulationTarget::GPU;
+                const bool                  bGPU     = pVFX->getEmitterSimulationTarget( emitterIndex ) == ProcessorKind::GPU;
                 const VFXGPUEmitterRequest* pRequest = bGPU ? pVFX->findEmitterGPURequest( emitterIndex ) : nullptr;
                 if ( def._renderMode == VFXRenderMode::Mesh )
                 {

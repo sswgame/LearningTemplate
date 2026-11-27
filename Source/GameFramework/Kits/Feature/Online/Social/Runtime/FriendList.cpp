@@ -34,7 +34,7 @@ namespace sw
         , _revision{ 0 }
         , _pendingRequestCount{ 0 }
         , _errorCode{ OnlineError::kOk }
-        , _state{ OnlineListState::Idle }
+        , _state{ AsyncLoadState::Idle }
         , _bStale{ SW_FALSE }
     {
     }
@@ -44,26 +44,26 @@ namespace sw
         _listEntry.clear(); // 낡은 목록을 새것처럼 남기지 않는다
         _pendingRequestCount = 0;
         _errorCode           = errorCode;
-        _state               = OnlineListState::Failed;
+        _state               = AsyncLoadState::Failed;
         ++_revision;
     }
 
     bool FriendList::refresh()
     {
-        if ( _state == OnlineListState::Loading )
+        if ( _state == AsyncLoadState::Pending )
             return false;
         if ( _pClient == nullptr )
         {
             fail( OnlineError::kUnavailable );
             return false;
         }
-        _state     = OnlineListState::Loading;
+        _state     = AsyncLoadState::Pending;
         _errorCode = OnlineError::kOk;
         _bStale    = SW_FALSE;
         ++_revision; // 로딩 표시를 그리게 한다
         // 준비되지 않은 클라이언트는 이 호출 안에서 바로 onLinksReply(오류)로 끝난다.
         (void)_pClient->call<SocialMethod::ListLinks>( SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::ListLinks>, &FriendList::onLinksReply, this ) );
-        return _state != OnlineListState::Failed;
+        return _state != AsyncLoadState::Failed;
     }
 
     void FriendList::onLinksReply( const OnlineResult<SocialLinksReply>& reply )
@@ -120,7 +120,7 @@ namespace sw
             }
         }
         sortEntries();
-        _state = OnlineListState::Loaded;
+        _state = AsyncLoadState::Ready;
         ++_revision;
     }
 
@@ -179,7 +179,7 @@ namespace sw
             applyNotification( notification );
         }
         // 아직 한 번도 받지 않았거나 받는 중이면 다시 묻지 않는다 — 처음 받는 목록이 이미 최신이다.
-        const bool bSettled = _state == OnlineListState::Loaded || _state == OnlineListState::Failed;
+        const bool bSettled = _state == AsyncLoadState::Ready || _state == AsyncLoadState::Failed;
         if ( _bStale && bSettled )
             (void)refresh();
     }

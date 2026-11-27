@@ -16,6 +16,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/Requirement.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include <type_traits>
@@ -23,13 +24,6 @@
 namespace sw
 {
     class Subsystem;
-
-    /** @brief 서브시스템 칸의 필수 여부입니다. `Required` 는 바인딩 검사에 들고 `getSubsystem` 이 되며, `Optional` 은 `findSubsystem` 만 된다. */
-    enum class SubsystemRequirement : uint8
-    {
-        Required,
-        Optional,
-    };
 
     /** @brief 서브시스템 칸입니다. 바인딩 전 · 묶을 객체가 없으면 nullptr 입니다. 아무것도 소유하지 않는다(소유는 범위). */
     struct SubsystemSlot
@@ -39,11 +33,11 @@ namespace sw
     };
 
     /** @brief 칸 선언이 형식에 남기는 값입니다(`SW_SUBSYSTEM_SLOT` 의 숨은 friend 가 돌려주는 형식 — 평가하지 않는 문맥에서만 쓴다). */
-    template <class TAccess, SubsystemRequirement requirement>
+    template <class TAccess, Requirement requirement>
     struct SubsystemSlotTraits
     {
-        static constexpr SubsystemRequirement kRequirement = requirement;
-        using Access                                       = TAccess;
+        static constexpr Requirement kRequirement = requirement;
+        using Access                              = TAccess;
     };
 
     /** @brief 타입 @p T 의 서브시스템 칸입니다. 칸을 선언하지 않은 타입은 이 기본 템플릿입니다. 둘째 인자는 아래 부분 특수화가 고르는 자리다(C++17 — concept 대신 void_t). */
@@ -58,11 +52,11 @@ namespace sw
     template <class T>
     struct SubsystemSlotOf<T, std::void_t<decltype( getSubsystemSlotTraits( static_cast<T*>( nullptr ) ) )>>
     {
-        using Traits                                       = decltype( getSubsystemSlotTraits( static_cast<T*>( nullptr ) ) );
-        static constexpr bool                 kRegistered  = true;
-        static constexpr SubsystemRequirement kRequirement = Traits::kRequirement;
-        static constexpr const utf8*          kTypeName    = T::kSubsystemSlotTypeName;
-        using Access                                       = typename Traits::Access;
+        using Traits                              = decltype( getSubsystemSlotTraits( static_cast<T*>( nullptr ) ) );
+        static constexpr bool        kRegistered  = true;
+        static constexpr Requirement kRequirement = Traits::kRequirement;
+        static constexpr const utf8* kTypeName    = T::kSubsystemSlotTypeName;
+        using Access                              = typename Traits::Access;
 
         /** @brief 칸입니다(Engine 이미지의 정적 멤버 — 정의는 등록 줄). 창구의 빠른 길이라 강제 인라인이다. */
         SW_INLINE static SubsystemSlot& getSlot() noexcept { return T::s_subsystemSlot; }
@@ -75,10 +69,10 @@ namespace sw
 #define SW_SUBSYSTEM_SLOT_IMPL( Type, AccessType, requirement )                                                                                                  \
     template <class, class>                                                                                                                                      \
     friend struct ::sw::SubsystemSlotOf;                                                                                                                         \
-    friend ::sw::SubsystemSlotTraits<AccessType, ::sw::SubsystemRequirement::requirement> getSubsystemSlotTraits( Type* ) noexcept;                              \
-    static constexpr const ::utf8*                                                        kSubsystemSlotTypeName = #Type;                                        \
-    static ::sw::SubsystemSlot                                                            s_subsystemSlot; /* 정의는 등록 줄(`SW_ENGINE_SUBSYSTEM_SLOT*`) */     \
-    [[maybe_unused]] static void                                                          requireSubsystemSlotDeclaredBeforeUse() noexcept                       \
+    friend ::sw::SubsystemSlotTraits<AccessType, ::sw::Requirement::requirement> getSubsystemSlotTraits( Type* ) noexcept;                                       \
+    static constexpr const ::utf8*                                               kSubsystemSlotTypeName = #Type;                                                 \
+    static ::sw::SubsystemSlot                                                   s_subsystemSlot; /* 정의는 등록 줄(`SW_ENGINE_SUBSYSTEM_SLOT*`) */              \
+    [[maybe_unused]] static void                                                 requireSubsystemSlotDeclaredBeforeUse() noexcept                                \
     {                                                                                                                                                            \
         static_assert( ::sw::SubsystemSlotOf<Type>::kRegistered, #Type " was used (getSubsystem / findSubsystem) while incomplete - include its header first" ); \
     }                                                                                                                                                            \

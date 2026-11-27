@@ -249,9 +249,9 @@ namespace sw
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         const auto               it = _impl->_mapEntry.find( key );
         // 이미 올라갔거나(`Ready`) 올리려다 실패했거나(`Failed`, 핫 리로드만 다시 시도한다) 줄에 든(`Pending`) 것은 다시 넣지 않는다.
-        if ( it == _impl->_mapEntry.end() || it->second._material->getInitState() != MaterialInitState::NotRequested )
+        if ( it == _impl->_mapEntry.end() || it->second._material->getInitState() != AsyncLoadState::Idle )
             return;
-        it->second._material->setInitState( MaterialInitState::Pending );
+        it->second._material->setInitState( AsyncLoadState::Pending );
         _impl->_listPendingKey.push_back( key );
         _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
     }
@@ -292,7 +292,7 @@ namespace sw
                     continue; // 그 사이에 해제됐다
                 material = it->second._material;
             }
-            if ( material->getInitState() == MaterialInitState::Ready )
+            if ( material->getInitState() == AsyncLoadState::Ready )
                 continue;
             // 실패는 `Material::initialize` 가 `Failed` 로 남긴다 — 오류는 여기서 한 번만 낸다(패킷 빌더는 그 머티리얼을 건너뛴다).
             if ( _impl->initializeMaterial( *material, key, pDevice ) == false )
@@ -346,14 +346,14 @@ namespace sw
         auto                     itKey = _impl->_uniquePSOWarmKey.begin();
         while ( itKey != _impl->_uniquePSOWarmKey.end() )
         {
-            const auto              it    = _impl->_mapEntry.find( *itKey );
-            const MaterialInitState state = it != _impl->_mapEntry.end() ? it->second._material->getInitState() : MaterialInitState::Failed;
-            if ( state == MaterialInitState::NotRequested || state == MaterialInitState::Pending )
+            const auto           it    = _impl->_mapEntry.find( *itKey );
+            const AsyncLoadState state = it != _impl->_mapEntry.end() ? it->second._material->getInitState() : AsyncLoadState::Failed;
+            if ( state == AsyncLoadState::Idle || state == AsyncLoadState::Pending )
             {
                 ++itKey; // 아직 초기화 전이다 — 셰이더를 모른다
                 continue;
             }
-            if ( state == MaterialInitState::Ready ) // 실패(`Failed`)한 것과 캐시에서 빠진 것은 버린다
+            if ( state == AsyncLoadState::Ready ) // 실패(`Failed`)한 것과 캐시에서 빠진 것은 버린다
             {
                 const Material&      material = *it->second._material;
                 MaterialPSOWarmEntry entry{};
@@ -479,7 +479,7 @@ namespace sw
             return ReloadResult::NotTracked;
 
         const Impl::DeviceInitScope initScope{ *_impl };
-        if ( material->getInitState() == MaterialInitState::Ready )
+        if ( material->getInitState() == AsyncLoadState::Ready )
         {
             // 다시 로드는 텍스처를 놓고 새로 빌린다. 참조가 0 이 된 텍스처의 핸들과 bindless 인덱스는 `releaseHandle` 이 이미 만든 패킷과 GPU 뒤로 미루므로 GPU 를 기다리지 않고
             // 렌더 스레드만 비운다(새 텍스처 등록은 병렬 기록 중에 할 수 없다). 상수 버퍼는 프록시의 것이라 다시 로드와 무관하다.

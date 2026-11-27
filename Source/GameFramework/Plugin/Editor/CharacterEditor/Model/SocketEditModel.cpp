@@ -39,7 +39,7 @@ namespace sw::editor
         , _mirrorRules{}
         , _listBoneName{}
         , _state{ _sockets.saveToXMLText() }
-        , _mirrorAxis{ MirrorAxis::X }
+        , _mirrorAxis{ CoordinateAxis::X }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _sockets; } ),

@@ -15,6 +15,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -228,13 +229,6 @@ namespace sw
         Failed
     };
 
-    /** @brief HTTP 클라이언트(`HTTPClient` · `HTTP2Client`)가 요청 하나의 호스트 이름을 푸는 단계입니다. */
-    enum class HTTPResolveState : uint8
-    {
-        Pending = 0,
-        Resolved,
-        Failed
-    };
 } // namespace sw
 
 namespace sw

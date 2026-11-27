@@ -5,7 +5,7 @@
  *          사용처는 테스트, 도구, 스크린샷, 에디터 캡처, 동기 텍스처 `acquire` 이다. RT 프레임 셋업 구간에서는 쓰지 않는다(그 자리는 제출 → 다음 프레임 폴링).
  *          셋업 구간은 `ScopedForbidBlockingTransfer` 로 표시하고, 그 안에서 `...AndWait` 를 부르면 Debug 에서 단언이 걸린다.
  *          기다리는 상한은 DX11 `waitIdle` 의 상한과 같은 10 초이고, 넘으면 오류를 남기고 실패를 돌려준다(시간 초과는 `RHITransferWaitResult::TimedOut` 이라 어떤
- *          `RHITransferStatus` 와도 섞이지 않는다). 기다리는 동안은 몇 번 `yield` 한 뒤 짧게 잔다.
+ *          `AsyncLoadState` 와도 섞이지 않는다). 기다리는 동안은 몇 번 `yield` 한 뒤 짧게 잔다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -19,7 +19,7 @@ namespace sw
 {
     /**
      * @enum RHITransferWaitResult
-     * @brief `RHITransferUtil` 의 대기가 끝난 이유입니다. 백엔드가 돌려주는 `RHITransferStatus` 에 "시간 초과" 를 끼워 넣지 않으려고 따로 둡니다.
+     * @brief `RHITransferUtil` 의 대기가 끝난 이유입니다. 백엔드가 돌려주는 `AsyncLoadState` 에 "시간 초과" 를 끼워 넣지 않으려고 따로 둡니다.
      */
     enum class RHITransferWaitResult : uint8
     {
@@ -43,9 +43,9 @@ namespace sw
         static constexpr uint32 kSleepMicroseconds = 200;
 
         /**
-         * @brief 폴링 함수 `poll()`(`RHITransferStatus` 를 돌려주는 호출 가능한 것)가 `Pending` 을 벗어날 때까지 되풀이합니다.
+         * @brief 폴링 함수 `poll()`(`AsyncLoadState` 를 돌려주는 호출 가능한 것)가 `Pending` 을 벗어날 때까지 되풀이합니다.
          * @details 템플릿인 까닭은 가짜 폴링으로 시간 초과와 `Failed` 경로를 디바이스 없이 시험하기 위해서다. 실제 호출은 팩토리를 받는 오버로드가 한다.
-         * @return `Complete`, `Failed`, 또는 시간이 다 되면 오류를 남기고 `TimedOut` 입니다.
+         * @return `Ready`, `Failed`, 또는 시간이 다 되면 오류를 남기고 `TimedOut` 입니다.
          */
         template <typename PollFn>
         [[nodiscard]] static RHITransferWaitResult waitWhilePending( PollFn&& poll, uint32 timeoutMilliseconds = kWaitTimeoutMilliseconds )
@@ -53,10 +53,10 @@ namespace sw
             const Deadline deadline = Deadline::afterMilliseconds( timeoutMilliseconds );
             for ( uint32 iteration = 0;; ++iteration )
             {
-                const RHITransferStatus status = poll();
-                if ( status == RHITransferStatus::Complete )
+                const AsyncLoadState status = poll();
+                if ( status == AsyncLoadState::Ready )
                     return RHITransferWaitResult::Complete;
-                if ( status == RHITransferStatus::Failed )
+                if ( status == AsyncLoadState::Failed )
                     return RHITransferWaitResult::Failed;
                 if ( deadline.isExpired() )
                 {
@@ -91,7 +91,7 @@ namespace sw
             }
         }
 
-        /** @brief 티켓이 `Complete` 가 될 때까지 기다립니다. `Failed` 이거나 시간이 다 되면 false 입니다. 무효 티켓도 false 입니다. */
+        /** @brief 티켓이 `Ready` 가 될 때까지 기다립니다. `Failed` 이거나 시간이 다 되면 false 입니다. 무효 티켓도 false 입니다. */
         [[nodiscard]] static bool waitForTransfer( IRHIResourceFactory& factory, RHITransferTicket ticket );
 
         /** @brief `submitTextureUpload` 를 제출하고 끝날 때까지 기다립니다. 거절, 실패, 시간 초과면 false 입니다. */
@@ -186,9 +186,9 @@ namespace sw
             [[nodiscard]] RHITransferTicket getTicket() const noexcept { return _ticket; }
 
             /** @brief 진행 상태를 묻습니다. 비어 있으면 `Failed` 입니다. */
-            [[nodiscard]] RHITransferStatus poll() const
+            [[nodiscard]] AsyncLoadState poll() const
             {
-                return isValid() ? _pFactory->pollTransfer( _ticket ) : RHITransferStatus::Failed;
+                return isValid() ? _pFactory->pollTransfer( _ticket ) : AsyncLoadState::Failed;
             }
 
             /** @brief 완료된 결과를 가져옵니다. 성공하면 티켓을 놓고(소멸자가 버리지 않는다), 실패하면 계속 들고 있어 호출자가 다시 시도하거나 버리게 둡니다. */

@@ -102,7 +102,7 @@ namespace sw
             return NetHandleResult::Handled;
         }
         vector<ReflectedValue> listArgument;
-        if ( RemoteCallWire::readArguments( body, call, *pFunction, listArgument ) != RemoteCallWire::ReadResult::Ok )
+        if ( RemoteCallWire::readArguments( body, call, *pFunction, listArgument ) != ReadResult::Read )
             return NetHandleResult::Malformed;
         if ( ReflectionInvoke::call( *pFunction, pTarget->_pInstance, listArgument ) != ReflectCallResult::Ok )
             return NetHandleResult::Malformed;

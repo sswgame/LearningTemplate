@@ -54,29 +54,29 @@ namespace sw
         return RHISubmitResult::Rejected;
     }
 
-    RHITransferStatus RHITransferSerials::classify( RHITransferTicket ticket ) const
+    AsyncLoadState RHITransferSerials::classify( RHITransferTicket ticket ) const
     {
         if ( ticket.isValid() == false )
         {
             SW_LOG_ERROR_ID( "RHI.TransferTicketInvalid", "pollTransfer: the ticket is invalid (serial 0): the submit was not accepted" );
-            return RHITransferStatus::Failed;
+            return AsyncLoadState::Failed;
         }
         if ( ticket._deviceGeneration != _generation )
         {
             SW_LOG_ERROR_ID( "RHI.TransferTicketInvalid", "pollTransfer: the ticket %# is from device generation %# but this device is generation %# (the backend was replaced)", ticket._serial,
                              ticket._deviceGeneration, _generation );
-            return RHITransferStatus::Failed;
+            return AsyncLoadState::Failed;
         }
         if ( ticket._serial > getLastIssued() )
         {
             SW_LOG_ERROR_ID( "RHI.TransferTicketInvalid", "pollTransfer: the ticket %# was never issued (last issued %#)", ticket._serial, getLastIssued() );
-            return RHITransferStatus::Failed;
+            return AsyncLoadState::Failed;
         }
         if ( isComplete( ticket._serial ) )
-            return RHITransferStatus::Complete;
+            return AsyncLoadState::Ready;
         if ( isLost() )
-            return RHITransferStatus::Failed;
-        return RHITransferStatus::Pending;
+            return AsyncLoadState::Failed;
+        return AsyncLoadState::Pending;
     }
 
     bool RHITransferSerials::isFirstUploadComplete( const RHITextureTransferSerials& marks ) const

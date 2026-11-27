@@ -44,8 +44,8 @@ namespace sw
     namespace
     {
         // 3D 는 XZ(위 = Y), 2D 는 XY 다(Z 는 그리기 순서). 평면에 내린 거리는 그 공간의 거리보다 길지 않아 반 크기 = 도달 거리 상자가 닿는 하는 쪽을 빠뜨리지 않는다.
-        const SpatialGridLayerDesc kSpatialLayer3D{ "Interactable3D", SpatialGridPlane::XZ, InteractableComponent::kMinInteractorCountForGrid };
-        const SpatialGridLayerDesc kSpatialLayer2D{ "Interactable2D", SpatialGridPlane::XY, InteractableComponent::kMinInteractorCountForGrid };
+        const SpatialGridLayerDesc kSpatialLayer3D{ "Interactable3D", WorldPlane::XZ, InteractableComponent::kMinInteractorCountForGrid };
+        const SpatialGridLayerDesc kSpatialLayer2D{ "Interactable2D", WorldPlane::XY, InteractableComponent::kMinInteractorCountForGrid };
     } // namespace
 
     const SpatialGridLayerDesc& InteractableComponent::getSpatialLayer( InteractionSpace space )

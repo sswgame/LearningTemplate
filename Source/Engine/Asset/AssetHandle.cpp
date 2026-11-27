@@ -20,13 +20,13 @@ namespace sw
         , _pKindName{ pKindName }
         , _memoryTag{ memoryTag }
         , _phase{ kPhaseQueued }
-        , _state{ AssetLoadState::Loading }
+        , _state{ AsyncLoadState::Pending }
     {
     }
 
     AssetLoadOperation::~AssetLoadOperation() = default;
 
-    AssetLoadState AssetLoadOperation::getState() const
+    AsyncLoadState AssetLoadOperation::getState() const
     {
         return _state.load( std::memory_order_acquire );
     }
@@ -34,7 +34,7 @@ namespace sw
     const string& AssetLoadOperation::getError() const
     {
         static const string s_empty{};
-        return getState() == AssetLoadState::Failed ? _error : s_empty;
+        return getState() == AsyncLoadState::Failed ? _error : s_empty;
     }
 
     void AssetLoadOperation::wait()
@@ -219,7 +219,7 @@ namespace sw
             SW_ASSERT( error.empty() == false );
             _error = std::move( error );
         }
-        _state.store( bSucceeded ? AssetLoadState::Ready : AssetLoadState::Failed, std::memory_order_release );
+        _state.store( bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed, std::memory_order_release );
         _phase.store( kPhaseDone, std::memory_order_release );
         Futex::wakeAll( _phase );
     }
@@ -242,7 +242,7 @@ namespace sw
     {
         for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
         {
-            if ( pOperation->getState() == AssetLoadState::Loading )
+            if ( pOperation->getState() == AsyncLoadState::Pending )
                 return false;
         }
         return true;
@@ -252,7 +252,7 @@ namespace sw
     {
         for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
         {
-            if ( pOperation->getState() != AssetLoadState::Ready )
+            if ( pOperation->getState() != AsyncLoadState::Ready )
                 return false;
         }
         return true;
@@ -262,7 +262,7 @@ namespace sw
     {
         for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
         {
-            if ( pOperation->getState() == AssetLoadState::Failed )
+            if ( pOperation->getState() == AsyncLoadState::Failed )
                 return true;
         }
         return false;
@@ -273,7 +273,7 @@ namespace sw
         size_t count = 0;
         for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
         {
-            if ( pOperation->getState() == AssetLoadState::Loading )
+            if ( pOperation->getState() == AsyncLoadState::Pending )
                 ++count;
         }
         return count;
@@ -284,7 +284,7 @@ namespace sw
         size_t count = 0;
         for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
         {
-            if ( pOperation->getState() == AssetLoadState::Ready )
+            if ( pOperation->getState() == AsyncLoadState::Ready )
                 ++count;
         }
         return count;
@@ -294,7 +294,7 @@ namespace sw
     {
         for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
         {
-            if ( pOperation->getState() != AssetLoadState::Failed )
+            if ( pOperation->getState() != AsyncLoadState::Failed )
                 continue;
             utf8 arrBuffer[constant::buffer::kMax1024];
             formatstring( arrBuffer, constant::buffer::kMax1024, "%# %#: %#", pOperation->getKindName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );

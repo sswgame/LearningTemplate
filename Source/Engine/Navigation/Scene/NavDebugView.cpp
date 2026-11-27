@@ -147,11 +147,11 @@ namespace sw
             {
                 const NavStreamTile* pTile = pRuntime->findStreamTile( cluster._tileX, cluster._tileZ );
                 float4               color = Internal::kClusterUnloadedColor;
-                if ( pTile != nullptr && pTile->_state == NavStreamTile::State::Loaded )
+                if ( pTile != nullptr && pTile->_state == AsyncLoadState::Ready )
                     color = Internal::kClusterLoadedColor;
-                else if ( pTile != nullptr && pTile->_state == NavStreamTile::State::Loading )
+                else if ( pTile != nullptr && pTile->_state == AsyncLoadState::Pending )
                     color = Internal::kClusterLoadingColor;
-                else if ( pTile != nullptr && pTile->_state == NavStreamTile::State::Failed )
+                else if ( pTile != nullptr && pTile->_state == AsyncLoadState::Failed )
                     color = Internal::kClusterFailedColor;
                 const float3 center = origin.toLocal( cluster._center ) + lift;
                 const float4 edgeColor{ color._x, color._y, color._z, Internal::kClusterEdgeAlpha };

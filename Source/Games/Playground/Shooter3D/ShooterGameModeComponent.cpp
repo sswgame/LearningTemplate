@@ -184,7 +184,7 @@ namespace sw
         collectBoxes();
         collectFloors();
         const NetLinkValue* pLink = SceneNetLinkSubsystem::findBoundFor( *this );
-        _bReplica                 = pLink != nullptr && pLink->_role == NetLinkRole::Client ? SW_TRUE : SW_FALSE;
+        _bReplica                 = pLink != nullptr && pLink->_role == NetPeerRole::Client ? SW_TRUE : SW_FALSE;
         if ( _bReplica == SW_FALSE )
         {
             startPacing();
@@ -329,7 +329,7 @@ namespace sw
         const NetLinkValue* const       pLink   = SceneNetLinkSubsystem::findBoundFor( *this );
         const MinigameSubsystem* const  pFlow   = game::findSubsystem<MinigameSubsystem>();
         const MinigameDefinition* const pActive = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
-        const bool                      bServer = pLink != nullptr && pLink->_role == NetLinkRole::Server; // 매치 서버의 판은 다음에 배정받은 사람이 잇는다
+        const bool                      bServer = pLink != nullptr && pLink->_role == NetPeerRole::Server; // 매치 서버의 판은 다음에 배정받은 사람이 잇는다
         if ( bServer || pActive == nullptr || pActive->isMatch() == false || pFlow->isObserving() )
             return false;
         setResultKillCount( killCount );

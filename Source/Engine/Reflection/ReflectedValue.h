@@ -11,6 +11,7 @@
 #include "Core/Task/TaskArgs.h"
 
 #include "Engine/EngineMinimal.h"
+#include "Engine/Reflection/ReflectionEnumMacros.h"
 #include "Engine/Reflection/TypeFqn.h"
 
 namespace sw
@@ -166,9 +167,12 @@ namespace sw
     /**
      * @brief 내장 타입이 값 하나로 어떻게 읽히는지의 갈래입니다. 숫자 · 글 · 불리언을 가르는 곳(스키마 이주 · UI 바인딩)이 타입 이름 목록 대신 이것만 봅니다.
      * @details 갈래는 타입에서 한 곳(`ReflectBuiltinClass.h` 의 `ReflectBuiltinClassOf`)이 정한다 — 표에 줄을 더하면 갈래가 따라오고, 압축 타입은 성분이 하나일 때만 Number 다.
+     *          UI 바인딩 값(`UIBindingValue::_kind`)도 이 갈래를 쓴다. 리플렉션 열거다(바인딩 오류 글이 이름을 낸다).
      */
+    ENUM()
     enum class ReflectBuiltinClass : uint8
     {
+        None,   ///< 값이 없다(UI 바인딩의 빈 값). 내장 타입 표는 이 갈래를 내지 않는다(표 밖 자리는 Other)
         Bool,   ///< bool
         Number, ///< 정수 · 실수 · 성분이 하나인 압축 타입(half · unorm · snorm)
         Text,   ///< string · hashed_string

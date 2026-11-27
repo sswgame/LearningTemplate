@@ -20,11 +20,11 @@ SW_TEST_CASE( WorldSeedTest, OnlyTheServerWorldHidesItsSeed )
     const SceneComponent& component = *manager.createGameObject( hashed_string( "Seed" ) )->addComponent<SceneComponent>();
     SW_EXPECT_EQUAL( kFixedSeed, WorldSeed::makeForWorld( component, kFixedSeed ).getValue() ); // 혼자 하는 판
     {
-        SceneNetLinkTestBinding client{ manager, NetLinkRole::Client };
+        SceneNetLinkTestBinding client{ manager, NetPeerRole::Client };
         SW_EXPECT_EQUAL( kFixedSeed, WorldSeed::makeForWorld( component, kFixedSeed ).getValue() );
     }
     {
-        SceneNetLinkTestBinding server{ manager, NetLinkRole::Server };
+        SceneNetLinkTestBinding server{ manager, NetPeerRole::Server };
         const uint32            firstSeed  = WorldSeed::makeForWorld( component, kFixedSeed ).getValue();
         const uint32            secondSeed = WorldSeed::makeForWorld( component, kFixedSeed ).getValue();
         const uint32            thirdSeed  = WorldSeed::makeForWorld( component, kFixedSeed ).getValue();

@@ -50,7 +50,7 @@ namespace sw
     void SceneSpatialGridSubsystem::projectToPlane( const SpatialGridLayerDesc& layer, const float3& position, float32& outPlaneX, float32& outPlaneY )
     {
         outPlaneX = position._x;
-        outPlaneY = layer._plane == SpatialGridPlane::XY ? position._y : position._z;
+        outPlaneY = layer._plane == WorldPlane::XY ? position._y : position._z;
     }
 
     uint32 SceneSpatialGridSubsystem::getOrCreateLayer( const SpatialGridLayerDesc& layer )

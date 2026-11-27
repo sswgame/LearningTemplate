@@ -69,7 +69,7 @@ namespace sw::editor
          * @return 반대편 본 이름입니다.
          */
         [[nodiscard]] expected<hashed_string> mirrorBone( const hashed_string& bone, const MirrorNameRules& rules );
-        void                                  setMirrorAxis( MirrorAxis axis ) { _override.setMirrorAxis( axis ); }
+        void                                  setMirrorAxis( CoordinateAxis axis ) { _override.setMirrorAxis( axis ); }
         void                                  endContinuousEdit() { _state.endCoalescing(); }
 
         // --- 읽기 · 쓰기 · 되돌리기 ----------------------------------------------------------------------------------

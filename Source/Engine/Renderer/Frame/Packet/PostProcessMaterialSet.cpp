@@ -62,7 +62,7 @@ namespace sw
             pEntry->_lastUsedFrame = _frame;
             Material& material     = *pEntry->_pMaterial;
             // 읽는 중이면 이번 프레임은 싣지 않는다(다음 프레임에 실린다). 실패는 머티리얼이 이유를 남겼다.
-            if ( material.getInitState() != MaterialInitState::Ready )
+            if ( material.getInitState() != AsyncLoadState::Ready )
                 continue;
             if ( VectorUtil::contains( material.getPermutations()._listAlwaysDefine, string( kMaterialDomainPostProcessDefine ) ) == false )
             {

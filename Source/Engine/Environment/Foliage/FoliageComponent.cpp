@@ -959,11 +959,11 @@ namespace sw
         cell._instanceCount = entryCount;
         // 구간 없는 메시는 레이어 머티리얼로 메시 전체를, 구간 있는 메시는 구간마다 자기 머티리얼로 그 구간만(검사는 `acquireLayerMeshes` 가 했다).
         if ( foliageMesh._listSection.empty() )
-            cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( mesh, materials._layer->getMaterial(), materials._layer->getInstance(), entryCount, MeshInstanceWriter::CPU ) );
+            cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( mesh, materials._layer->getMaterial(), materials._layer->getInstance(), entryCount, ProcessorKind::CPU ) );
         for ( size_t sectionIndex = 0; sectionIndex < foliageMesh._listSection.size(); ++sectionIndex )
         {
             const EnvironmentMaterial& material = *materials._listMeshSection[meshIndex][sectionIndex];
-            cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( mesh, material.getMaterial(), material.getInstance(), entryCount, MeshInstanceWriter::CPU ) );
+            cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( mesh, material.getMaterial(), material.getInstance(), entryCount, ProcessorKind::CPU ) );
             cell._listBatch.back()->setDrawSection( hashed_string( foliageMesh._listSection[sectionIndex]._sectionName.c_str() ) );
         }
         // 임포스터 배치는 마지막에 둔다 — 같은 항목(행렬 · 밝기 · 벤 자리)을 받고, 보이기는 셀 거리로 메시 배치와 바꾼다(`updateView`). 처음에는 메시를 그린다.
@@ -971,7 +971,7 @@ namespace sw
         if ( bImpostor )
         {
             const EnvironmentMaterial& impostor = *materials._listMeshImpostor[meshIndex];
-            cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( materials._listImpostorCard[meshIndex], impostor.getMaterial(), impostor.getInstance(), entryCount, MeshInstanceWriter::CPU ) );
+            cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( materials._listImpostorCard[meshIndex], impostor.getMaterial(), impostor.getInstance(), entryCount, ProcessorKind::CPU ) );
             cell._listBatch.back()->setVisible( false );
             cell._bHasImpostor = SW_TRUE;
         }

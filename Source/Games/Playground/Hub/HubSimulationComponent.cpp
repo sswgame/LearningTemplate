@@ -61,7 +61,7 @@ namespace sw
         _bLinkTried              = SW_TRUE;
         _linkSessionSerial       = pLink->_sessionSerial;
         const NetLinkValue& link = *pLink;
-        if ( link._role == NetLinkRole::Server )
+        if ( link._role == NetPeerRole::Server )
         {
             // 허브는 계정마다 진행을 저장한다 — 티켓을 요구하지 않는 세션(개발 · 리슨 호스트)에는 계정이 없어 허브 서버를 세우지 않는다. 접속한 클라이언트는 아바타 없이 같은 씬에 있다.
             if ( link._bTicketRequired == SW_FALSE )

@@ -411,7 +411,7 @@ SW_TEST_CASE( VehicleSeatTest, SeatMeasuresBrakingAndLeansTheRiderForward )
  */
 SW_TEST_CASE( VehicleSeatTest, OnlyTheAuthorityMounts )
 {
-    for ( const NetLinkRole role : { NetLinkRole::Client, NetLinkRole::Server } )
+    for ( const NetPeerRole role : { NetPeerRole::Client, NetPeerRole::Server } )
     {
         GameObjectManager manager;
         GameObject*       pRider  = manager.createGameObject( hashed_string( "Rider" ) );
@@ -434,7 +434,7 @@ SW_TEST_CASE( VehicleSeatTest, OnlyTheAuthorityMounts )
         press.addTrigger( 0, 0.0f, 0.0f, ControlViewTick::makePresent() );
         pRemote->receiveIntent( 0, press );
         manager.update( 1.0f / 60.0f );
-        SW_EXPECT_EQUAL( role == NetLinkRole::Client, pSeat->isFree() );
+        SW_EXPECT_EQUAL( role == NetPeerRole::Client, pSeat->isFree() );
         manager.endPlay();
     }
 }

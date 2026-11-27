@@ -83,7 +83,7 @@ namespace sw
     optional<float64> InterpToMovementComponent::findCurrentSeconds( const GameObjectManager& manager ) const
     {
         const SceneNetLinkSubsystem& link = manager.getSubsystem<SceneNetLinkSubsystem>();
-        if ( link.isBound() && link.get()._role == NetLinkRole::Server )
+        if ( link.isBound() && link.get()._role == NetPeerRole::Server )
             return static_cast<float64>( link.getServerClock().getWholeTick() ) * static_cast<float64>( NetClock::kTickSeconds ); // 서버의 바닥은 월드의 서버 시계다
         const ControlSystem* pControl = ControlSystem::find( manager );
         if ( pControl == nullptr )

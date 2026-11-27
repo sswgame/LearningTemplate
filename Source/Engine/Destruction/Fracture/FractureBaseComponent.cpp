@@ -1632,19 +1632,14 @@ namespace sw
     void FractureBaseComponent::applySnapshotNow( ScenePhysicsSubsystem& physics, const vector<uint8>& bytes )
     {
         _pendingStateBytes.clear(); // 이 뒤로는 구조 상태가 곧 상태다(맞지 않는 바이트는 아래가 알리고 버린다)
-        const utf8*                                   pOwnerName = getOwner() != nullptr ? getOwner()->getName().c_str() : "?";
-        vector<uint8>                                 stateBytes;
-        vector<FractureGroupPose>                     listPose;
-        const FractureNetworkSync::SnapshotReadResult result = FractureNetworkSync::readSnapshot( bytes, stateBytes, listPose );
-        // 확인 순서는 매직 → 상태 바이트 → 그래프에 맞는지 → 그룹 자세다. 앞의 것이 실패하면 그 오류만 남긴다.
-        if ( result == FractureNetworkSync::SnapshotReadResult::WrongMagic )
+        const utf8*               pOwnerName = getOwner() != nullptr ? getOwner()->getName().c_str() : "?";
+        vector<uint8>             stateBytes;
+        vector<FractureGroupPose> listPose;
+        const ReadResult          result = FractureNetworkSync::readSnapshot( bytes, stateBytes, listPose );
+        // 확인 순서는 머리 · 상태 바이트 → 그래프에 맞는지 → 그룹 자세다. 앞의 것이 실패하면 그 오류만 남긴다(상태 바이트가 비었으면 앞에서 졌다).
+        if ( result != ReadResult::Read && stateBytes.empty() )
         {
-            SW_LOG_ERROR_ID( "FractureComponent.DestructionSnapshotWrongMagic", "'%#': destruction snapshot has a wrong magic", pOwnerName );
-            return;
-        }
-        if ( result == FractureNetworkSync::SnapshotReadResult::StateTruncated )
-        {
-            SW_LOG_ERROR_ID( "FractureComponent.DestructionSnapshotTruncated", "'%#': destruction snapshot is truncated", pOwnerName );
+            SW_LOG_ERROR_ID( "FractureComponent.DestructionSnapshotTruncated", "'%#': destruction snapshot has a wrong magic or a truncated state", pOwnerName );
             return;
         }
         DestructionState trial = _state;
@@ -1653,14 +1648,10 @@ namespace sw
             SW_LOG_ERROR_ID( "FractureComponent.DestructionSnapshotDoesNot", "'%#': destruction snapshot does not fit this fracture", pOwnerName );
             return;
         }
-        if ( result == FractureNetworkSync::SnapshotReadResult::PoseTruncated )
+        if ( result != ReadResult::Read )
         {
-            SW_LOG_ERROR_ID( "FractureComponent.DestructionSnapshotPosesTruncated", "'%#': destruction snapshot poses are truncated", pOwnerName );
-            return;
-        }
-        if ( result == FractureNetworkSync::SnapshotReadResult::PoseNotUnitQuat )
-        {
-            SW_LOG_ERROR_ID( "FractureComponent.DestructionSnapshotRotationInvalid", "'%#': destruction snapshot has a group rotation that is not a unit quaternion - the snapshot is not applied", pOwnerName );
+            SW_LOG_ERROR_ID( "FractureComponent.DestructionSnapshotPosesInvalid",
+                             "'%#': destruction snapshot poses are truncated or have a group rotation that is not a unit quaternion - the snapshot is not applied", pOwnerName );
             return;
         }
         _state = std::move( trial );

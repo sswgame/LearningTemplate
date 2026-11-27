@@ -99,7 +99,7 @@ namespace sw
         , _replicationClient{}
         , _replicationHandler{}
         , _listObserved{}
-        , _replicationRole{ NetLinkRole::Server }
+        , _replicationRole{ NetPeerRole::Server }
         , _leakCount{ 0 }
         , _restoreCount{ 0 }
         , _lastLoad{ 0 }
@@ -993,7 +993,7 @@ namespace sw
             stopReplication(); // 앞 세션의 것(닫힌 세션이 등록을 풀었다)
             const NetLinkValue& value = pLink->get();
             _replicationRole          = value._role;
-            if ( _replicationRole == NetLinkRole::Server )
+            if ( _replicationRole == NetPeerRole::Server )
             {
                 _replicationServer.initialize( value._pPeers );
                 _replicationHandler = value._pRouter->registerHandler( &_replicationServer );
@@ -1009,7 +1009,7 @@ namespace sw
                 return; // 까닭은 라우터가 남겼다
             }
         }
-        if ( _replicationRole == NetLinkRole::Server )
+        if ( _replicationRole == NetPeerRole::Server )
             updateServerEntries( *pScene );
         else if ( isEntering() == false && isLeaving() == false )
             updateObserved( *pScene );

@@ -722,7 +722,7 @@ SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
         SW_EXPECT_TRUE_MSG( pProcessor->getAuthority() == kind.second, kind.first );
     }
 
-    for ( const NetLinkRole role : { NetLinkRole::Client, NetLinkRole::Server } )
+    for ( const NetPeerRole role : { NetPeerRole::Client, NetPeerRole::Server } )
     {
         ZoneFixture             fixture;
         SceneNetLinkTestBinding link( fixture._manager, role ); // 매니저보다 먼저 사라진다
@@ -737,7 +737,7 @@ SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
         ZoneTracker tracker;
         fixture.runInside( tracker, compiled, "volume:Swamp", 1.0f, 0.1f );
         SW_EXPECT_TRUE( tracker.findOccupancy( fixture.hero().getHandle() ) != nullptr ); // 겹침 · 대상 기록은 양쪽
-        SW_EXPECT_EQUAL( role == NetLinkRole::Server ? 1u : 0u, fixture._pHero->getActiveEffectCount() );
+        SW_EXPECT_EQUAL( role == NetPeerRole::Server ? 1u : 0u, fixture._pHero->getActiveEffectCount() );
     }
 }
 

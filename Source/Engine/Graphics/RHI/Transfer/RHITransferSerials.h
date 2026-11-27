@@ -2,7 +2,7 @@
  * @file RHITransferSerials.h
  * @brief 전송 티켓의 시리얼 발급, 완료 워터마크, 티켓 판정, 읽기 결과 보관을 네 백엔드가 같이 씁니다.
  * @details 백엔드마다 다른 것은 "GPU 가 끝냈는지 어떻게 아는가"(DX11 이벤트 쿼리, GL 펜스, DX12 프레임 펜스, Vulkan 전송 작업 펜스)뿐이고, 시리얼을 매기는 규칙과
- *          `Complete` 의 뜻(연속으로 끝난 시리얼의 끝 이하)은 여기 한 곳이 정한다. 그래서 백엔드가 서로 다른 완료 의미를 갖는 일이 생기지 않는다.
+ *          `Ready` 의 뜻(연속으로 끝난 시리얼의 끝 이하)은 여기 한 곳이 정한다. 그래서 백엔드가 서로 다른 완료 의미를 갖는 일이 생기지 않는다.
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
@@ -101,7 +101,7 @@ namespace sw
         [[nodiscard]] bool isComplete( uint64 serial ) const { return serial != 0 && serial <= getWatermark(); }
 
         /**
-         * @brief 장치 손실을 알립니다. 이후 끝나지 않은 티켓은 `Failed` 입니다. 이미 `Complete` 인 티켓은 그대로 `Complete` 입니다.
+         * @brief 장치 손실을 알립니다. 이후 끝나지 않은 티켓은 `Failed` 입니다. 이미 `Ready` 인 티켓은 그대로 `Ready` 입니다.
          * @details 장치를 잃었다는 사실의 저장소는 여기 하나다 — 백엔드는 자기 손실 플래그를 따로 두지 않고(두면 한쪽만 표시해 제출 진입의 `isLost` 가 놓친다) 이 값을 읽는다.
          * @return 이번 호출이 처음 표시했으면 true, 이미 잃은 상태였으면 false 입니다(처음 본 쪽만 로그를 남길 때 씁니다).
          */
@@ -123,14 +123,14 @@ namespace sw
 
         /**
          * @brief 티켓을 판정합니다. 무효 티켓, 다른 세대의 티켓, 발급한 적 없는 시리얼은 오류를 남기고 `Failed` 입니다.
-         * @details 워터마크 이하면 `Complete`, 장치를 잃었으면 `Failed`, 아니면 `Pending` 입니다. 백엔드는 이 값이 `Pending` 일 때만 자기 완료 확인을 진행합니다.
+         * @details 워터마크 이하면 `Ready`, 장치를 잃었으면 `Failed`, 아니면 `Pending` 입니다. 백엔드는 이 값이 `Pending` 일 때만 자기 완료 확인을 진행합니다.
          */
-        [[nodiscard]] RHITransferStatus classify( RHITransferTicket ticket ) const;
+        [[nodiscard]] AsyncLoadState classify( RHITransferTicket ticket ) const;
 
         /**
          * @brief 첫 쓰기 전송(업로드)이 끝났는지 봅니다. 전송한 적이 없으면 true 입니다(렌더 타깃 · 내용을 아직 올리지 않은 텍스처).
-         * @details bindless 등록 관문(`IRHIResourceFactory::registerBindlessTexture`)이 거짓이면 거절한다 — "`Complete` 를 본 뒤에 등록한다" 는 소비자 규칙을 주석이 아니라 코드로 막는다.
-         *          워터마크는 `pollTransfer` 가 `Complete` 를 돌려줄 때 이미 올라가 있으므로, 규칙을 지킨 소비자는 늘 통과한다(`RHITextureTransferSerials` 가 까닭을 적는다).
+         * @details bindless 등록 관문(`IRHIResourceFactory::registerBindlessTexture`)이 거짓이면 거절한다 — "`Ready` 를 본 뒤에 등록한다" 는 소비자 규칙을 주석이 아니라 코드로 막는다.
+         *          워터마크는 `pollTransfer` 가 `Ready` 를 돌려줄 때 이미 올라가 있으므로, 규칙을 지킨 소비자는 늘 통과한다(`RHITextureTransferSerials` 가 까닭을 적는다).
          */
         [[nodiscard]] bool isFirstUploadComplete( const RHITextureTransferSerials& marks ) const;
 

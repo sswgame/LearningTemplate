@@ -82,7 +82,7 @@ namespace sw
             NetAddress            _address{};      ///< 연결할 주소. 해석이 끝나면 채운다
             uint64                _requestID{ 0 };
             MonotonicMilliseconds _deadline{ 0 };
-            HTTPResolveState      _resolveState{ HTTPResolveState::Pending };
+            AsyncLoadState        _resolveState{ AsyncLoadState::Pending };
             uint8                 _bOpened{ SW_FALSE };
         };
 

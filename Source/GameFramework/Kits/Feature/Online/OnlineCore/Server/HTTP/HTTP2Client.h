@@ -105,7 +105,7 @@ namespace sw
             NetAddress                                   _address{};
             uint64                                       _sessionID{ 0 };
             SessionState                                 _state{ SessionState::Resolving };
-            HTTPResolveState                             _resolveState{ HTTPResolveState::Pending };
+            AsyncLoadState                               _resolveState{ AsyncLoadState::Pending };
             uint8                                        _bAccepting{ SW_TRUE }; ///< 새 요청을 받는가 — 실패 · GOAWAY 뒤에는 꺼진다
 
             /** @brief 연결 핸들입니다. 아직 연결하지 않았으면(이름 해석 중) 무효 핸들입니다. */

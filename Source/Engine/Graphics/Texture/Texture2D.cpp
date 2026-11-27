@@ -253,7 +253,7 @@ namespace sw
         // 블로킹 헬퍼: 제출 → 대기 → 끝내기. 비동기 로드는 같은 두 단계를 프레임에 나눠 한다(`TextureLoadOperation`).
         if ( beginUploadFromImage( pDevice, relativePath, image, residency, qualityMipDrop, true ) != Texture2DUploadStep::Submitted )
             return false;
-        return finishUpload( pDevice, true ) == Texture2DUploadStatus::Ready;
+        return finishUpload( pDevice, true ) == AsyncLoadState::Ready;
     }
 
     Texture2DUploadStep Texture2D::beginUploadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& sourceImage, TextureResidency residency, int32 qualityMipDrop,
@@ -334,7 +334,7 @@ namespace sw
         return Texture2DUploadStep::Submitted;
     }
 
-    Texture2DUploadStatus Texture2D::finishUpload( IRHIDevice* pDevice, bool bBlocking )
+    AsyncLoadState Texture2D::finishUpload( IRHIDevice* pDevice, bool bBlocking )
     {
         const bool bNothingInFlight = pDevice == nullptr || _pDevice != pDevice || _uploadTicket.isValid() == false || getHandle() == 0;
         if ( bNothingInFlight )
@@ -345,21 +345,21 @@ namespace sw
             const bool bOwnsLiveTexture = pDevice != nullptr && _pDevice == pDevice && getHandle() != 0;
             if ( bOwnsLiveTexture )
                 releaseRHIKeepingSRV( pDevice );
-            return Texture2DUploadStatus::Failed;
+            return AsyncLoadState::Failed;
         }
         IRHIResourceFactory* pResource = pDevice->getResourceFactory();
-        RHITransferStatus    status    = RHITransferStatus::Pending;
+        AsyncLoadState       status    = AsyncLoadState::Pending;
         if ( bBlocking )
-            status = RHITransferUtil::waitForTransfer( *pResource, _uploadTicket ) ? RHITransferStatus::Complete : RHITransferStatus::Failed;
+            status = RHITransferUtil::waitForTransfer( *pResource, _uploadTicket ) ? AsyncLoadState::Ready : AsyncLoadState::Failed;
         else
             status = pResource->pollTransfer( _uploadTicket );
-        if ( status == RHITransferStatus::Pending )
-            return Texture2DUploadStatus::Pending;
-        if ( status == RHITransferStatus::Failed )
+        if ( status == AsyncLoadState::Pending )
+            return AsyncLoadState::Pending;
+        if ( status == AsyncLoadState::Failed )
         {
             SW_LOG_ERROR_ID( "Texture.UploadIncomplete", "Texture2D: the upload of '%#' did not complete", _path.c_str() );
             releaseRHIKeepingSRV( pDevice );
-            return Texture2DUploadStatus::Failed;
+            return AsyncLoadState::Failed;
         }
         // 지키던 번호가 있으면(로드를 시작할 때 예약 · 크기 변경 · 핫 리로드) 새 텍스처로 다시 묶는다 — 번호가 그대로라 머티리얼을 다시 묶지 않는다(R-6). 없으면 새로 등록한다.
         // 예약한 번호는 렌더 스레드가 살린 뒤에야 다시 묶을 수 있다 — 업로드를 끝내는 이 자리가 먼저 살린다(대개 프레임 시작이 이미 살렸다).
@@ -377,7 +377,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "Texture.BindlessRegisterFailed", "Texture2D: registerBindlessTexture failed for '%#'", _path.c_str() );
             releaseRHIKeepingSRV( pDevice ); // 지키던 번호는 남긴다 — 부르는 쪽이 누락 체커로 다시 묶는다(그 번호를 쥔 머티리얼이 빈 번호를 그리지 않게)
-            return Texture2DUploadStatus::Failed;
+            return AsyncLoadState::Failed;
         }
         // 산 번호를 먼저 적고 지키던 번호를 지운다 — `getStableSRV` 가 그 사이에 빈 번호를 보지 않게.
         _srv.store( srv, std::memory_order_release );
@@ -388,7 +388,7 @@ namespace sw
         _residencySerial.fetch_add( 1, std::memory_order_release );
         SW_LOG_INFO_ID( "Texture2D.Texture2DReadyMipsTop", "Texture2D '%#' ready: %#×%#, %# mips (%# top mips streamed later), format %#, srv %#", _path.c_str(), _width, _height, _mipCount, _streamedMipCount,
                         static_cast<uint32>( _format ), srv.getValue() );
-        return Texture2DUploadStatus::Ready;
+        return AsyncLoadState::Ready;
     }
 
     Texture2DUploadStep Texture2D::beginUploadMips( IRHIDevice* pDevice, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& mipBytes, int32 qualityMipDrop, bool bBlocking )
@@ -436,38 +436,38 @@ namespace sw
         return Texture2DUploadStep::Submitted;
     }
 
-    Texture2DUploadStatus Texture2D::finishUpgradeResidency( IRHIDevice* pDevice, bool bBlocking, Texture2DRetiredResource& outRetired )
+    AsyncLoadState Texture2D::finishUpgradeResidency( IRHIDevice* pDevice, bool bBlocking, Texture2DRetiredResource& outRetired )
     {
         const bool bNothingInFlight = pDevice == nullptr || _pDevice != pDevice || _upgrade._ticket.isValid() == false;
         if ( bNothingInFlight )
         {
             // 장치 교체가 지웠다(`releaseRHI` · `clearRHI`) — 새 디바이스에서는 `initRHI` 가 밉 전부를 다시 올린다. 새 텍스처는 그 디바이스와 함께 갔거나 해제 큐가 지웠다.
             _upgrade = PendingUpgrade{};
-            return Texture2DUploadStatus::Failed;
+            return AsyncLoadState::Failed;
         }
         IRHIResourceFactory* pResource = pDevice->getResourceFactory();
-        RHITransferStatus    status    = RHITransferStatus::Pending;
+        AsyncLoadState       status    = AsyncLoadState::Pending;
         if ( bBlocking )
-            status = RHITransferUtil::waitForTransfer( *pResource, _upgrade._ticket ) ? RHITransferStatus::Complete : RHITransferStatus::Failed;
+            status = RHITransferUtil::waitForTransfer( *pResource, _upgrade._ticket ) ? AsyncLoadState::Ready : AsyncLoadState::Failed;
         else
             status = pResource->pollTransfer( _upgrade._ticket );
-        if ( status == RHITransferStatus::Pending )
-            return Texture2DUploadStatus::Pending;
+        if ( status == AsyncLoadState::Pending )
+            return AsyncLoadState::Pending;
         const PendingUpgrade upgrade = _upgrade;
         _upgrade                     = PendingUpgrade{};
-        if ( status == RHITransferStatus::Failed )
+        if ( status == AsyncLoadState::Failed )
         {
             // 아래쪽 밉 그대로 남는다. 새 텍스처는 쓰지 않으므로 지운다(전송 중 파괴는 백엔드가 미룬다 — 계약 6).
             SW_LOG_ERROR_ID( "Texture.UploadIncomplete", "Texture2D: the top-mip upload of '%#' did not complete", _path.c_str() );
             pDevice->releaseHandle( upgrade._handle );
-            return Texture2DUploadStatus::Failed;
+            return AsyncLoadState::Failed;
         }
         // 같은 번호가 새 텍스처를 가리키게 한다 — 그 번호를 쥔 머티리얼은 다시 묶지 않는다(R-6, 언리얼 `RHIUpdateTextureReference`). 못 하면 아래쪽 밉 그대로 둔다.
         if ( pResource->rebindBindlessTexture( getSRV(), upgrade._handle ) == false )
         {
             SW_LOG_ERROR_ID( "Texture.BindlessRebindFailed", "Texture2D: rebindBindlessTexture failed for '%#' - it keeps its lower mips", _path.c_str() );
             pDevice->releaseHandle( upgrade._handle );
-            return Texture2DUploadStatus::Failed;
+            return AsyncLoadState::Failed;
         }
         outRetired._handle = _handle.exchange( upgrade._handle, std::memory_order_acq_rel );
         outRetired._srv    = kInvalidDescriptorIndex; // 번호는 그대로 산다 — 옛 텍스처만 해제 줄로 간다
@@ -475,7 +475,7 @@ namespace sw
         _height            = upgrade._height;
         _mipCount          = upgrade._mipCount;
         _streamedMipCount  = upgrade._streamedMipCount;
-        return Texture2DUploadStatus::Ready;
+        return AsyncLoadState::Ready;
     }
 
     Texture2DUploadStep Texture2D::createAndSubmitMips( IRHIDevice& device, string_view relativePath, const DDSImageData& image, RHIFormat format, const Texture2DMipDrop& drop,
@@ -517,7 +517,7 @@ namespace sw
         // 블로킹 헬퍼: 제출 → 대기 → 끝내기(`loadFromImage` 와 같다). 비동기 로드는 같은 두 단계를 프레임에 나눠 한다(`TextureLoadOperation`).
         if ( beginRenderTarget( pDevice, name, width, height, format, true ) != Texture2DUploadStep::Submitted )
             return false;
-        return finishUpload( pDevice, true ) == Texture2DUploadStatus::Ready;
+        return finishUpload( pDevice, true ) == AsyncLoadState::Ready;
     }
 
     Texture2DUploadStep Texture2D::beginRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, bool bBlocking )
@@ -625,7 +625,7 @@ namespace sw
         // 블로킹 헬퍼: 제출 → 대기 → 끝내기(`loadFromImage` 와 같다).
         if ( beginUploadFromCPUBytes( pDevice, true ) != Texture2DUploadStep::Submitted )
             return false;
-        return finishUpload( pDevice, true ) == Texture2DUploadStatus::Ready;
+        return finishUpload( pDevice, true ) == AsyncLoadState::Ready;
     }
 
     Texture2DUploadStep Texture2D::beginUploadFromCPUBytes( IRHIDevice* pDevice, bool bBlocking )

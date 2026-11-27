@@ -146,8 +146,8 @@ namespace
         GameObjectManager      _manager;
         HubCardTableComponent* _pTable;
 
-        explicit HubCardTestWorld( NetLinkRole role )
-            : _peers{ role == NetLinkRole::Server }
+        explicit HubCardTestWorld( NetPeerRole role )
+            : _peers{ role == NetPeerRole::Server }
             , _router{}
             , _manager{}
             , _pTable{ nullptr }
@@ -184,8 +184,8 @@ namespace
 /** @brief [HubCardTableTest] 두 클라이언트가 탁자를 레지스트리에서 찾아 앉고(hub.cards 의 길), 서버가 나눈 패로 번갈아 둔다 — 서버가 보낸 모습만으로 낼 패를 고르고 거절이 없다 */
 SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
 {
-    HubCardTestWorld server( NetLinkRole::Server );
-    HubCardTestWorld arrClient[2] = { HubCardTestWorld( NetLinkRole::Client ), HubCardTestWorld( NetLinkRole::Client ) };
+    HubCardTestWorld server( NetPeerRole::Server );
+    HubCardTestWorld arrClient[2] = { HubCardTestWorld( NetPeerRole::Client ), HubCardTestWorld( NetPeerRole::Client ) };
     for ( int32 index = 0; index < 2; ++index )
     {
         server._peers.connect( index );

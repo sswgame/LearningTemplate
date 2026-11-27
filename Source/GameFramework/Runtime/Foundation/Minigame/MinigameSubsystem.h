@@ -323,7 +323,7 @@ namespace sw
         MinigameReplicationClient    _replicationClient;    ///< 클라이언트 역할의 처리기
         Subscription                 _replicationHandler;   ///< 라우터에 단 처리기의 등록(처리기보다 뒤에 선언 — 먼저 풀린다). 세션이 닫히면 꺼진다
         vector<ObservedMinigame>     _listObserved;         ///< 클라이언트 — 보고 있는 하위 레벨(아래부터 위로)
-        NetLinkRole                  _replicationRole;      ///< `_replicationHandler` 의 역할
+        NetPeerRole                  _replicationRole;      ///< `_replicationHandler` 의 역할
         uint32                       _leakCount;            ///< 끈 범위들이 남긴 것의 합
         uint32                       _restoreCount;         ///< 돌아올 자리 복원 수
         uint32                       _lastLoad;             ///< 마지막으로 맡긴 로드의 번호(`requestAwaitedScene`)

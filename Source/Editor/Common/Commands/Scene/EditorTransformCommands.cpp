@@ -35,20 +35,20 @@ namespace sw::editor
             /** @brief 컴포넌트 프리셋 파일의 접미사입니다. */
             static constexpr string_view kPresetSuffix = ".preset.xml";
 
-            static float32 getAxisValue( const float3& pos, AlignAxis axis )
+            static float32 getAxisValue( const float3& pos, CoordinateAxis axis )
             {
-                if ( axis == AlignAxis::X )
+                if ( axis == CoordinateAxis::X )
                     return pos._x;
-                if ( axis == AlignAxis::Y )
+                if ( axis == CoordinateAxis::Y )
                     return pos._y;
                 return pos._z;
             }
 
-            static void setAxisValue( float3& pos, AlignAxis axis, float32 value )
+            static void setAxisValue( float3& pos, CoordinateAxis axis, float32 value )
             {
-                if ( axis == AlignAxis::X )
+                if ( axis == CoordinateAxis::X )
                     pos._x = value;
-                else if ( axis == AlignAxis::Y )
+                else if ( axis == CoordinateAxis::Y )
                     pos._y = value;
                 else
                     pos._z = value;
@@ -56,7 +56,7 @@ namespace sw::editor
 
             struct AlignSortLess
             {
-                AlignAxis _axis{ AlignAxis::X };
+                CoordinateAxis _axis{ CoordinateAxis::X };
 
                 bool operator()( const GameObject* pLeft, const GameObject* pRight ) const
                 {
@@ -75,7 +75,7 @@ namespace sw::editor
              * @details 월드 위치를 바꿔 쓴다(`setWorldPosition`). 월드 차이만큼 로컬 위치를 옮기면 부모에 회전이나 크기가 있을 때 틀린다.
              *          주 씬 컴포넌트가 없으면 아무것도 하지 않습니다.
              */
-            static void moveAlongWorldAxis( GameObject* pGo, AlignAxis axis, float32 targetValue, string_view actionName )
+            static void moveAlongWorldAxis( GameObject* pGo, CoordinateAxis axis, float32 targetValue, string_view actionName )
             {
                 EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
                 SceneComponent*   pSc = pGo->getPrimarySceneComponent();
@@ -291,7 +291,7 @@ namespace sw::editor
         EditorTransaction::endTransaction();
     }
 
-    void EditorTransformCommands::alignSelectedObjects( AlignAxis axis, AlignKind type )
+    void EditorTransformCommands::alignSelectedObjects( CoordinateAxis axis, AlignKind type )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
         const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
@@ -303,7 +303,7 @@ namespace sw::editor
         alignObjects( listSel, axis, type );
     }
 
-    void EditorTransformCommands::alignObjects( const vector<GameObject*>& listSelected, AlignAxis axis, AlignKind type )
+    void EditorTransformCommands::alignObjects( const vector<GameObject*>& listSelected, CoordinateAxis axis, AlignKind type )
     {
         const vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
         if ( listSel.size() < 2 )
@@ -348,7 +348,7 @@ namespace sw::editor
         EditorTransaction::endTransaction();
     }
 
-    void EditorTransformCommands::distributeSelectedObjects( AlignAxis axis )
+    void EditorTransformCommands::distributeSelectedObjects( CoordinateAxis axis )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
         const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
@@ -360,7 +360,7 @@ namespace sw::editor
         distributeObjects( std::move( listSel ), axis );
     }
 
-    void EditorTransformCommands::distributeObjects( vector<GameObject*> listSelected, AlignAxis axis )
+    void EditorTransformCommands::distributeObjects( vector<GameObject*> listSelected, CoordinateAxis axis )
     {
         vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
         // 주 SceneComponent 가 없는 오브젝트는 분배 대상에서 뺀다(front/back 역참조 보호).

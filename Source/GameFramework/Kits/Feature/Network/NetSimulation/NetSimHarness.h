@@ -51,12 +51,6 @@ namespace sw
     struct AutomationWatchValue;
     class Scene;
 
-    /** @brief 월드의 역할입니다. */
-    enum class NetSimRole : uint8
-    {
-        Server = 0,
-        Client
-    };
 } // namespace sw
 
 namespace sw
@@ -91,7 +85,7 @@ namespace sw
         INetSimSceneSource& operator=( const INetSimSceneSource& ) = delete;
 
         /** @brief @p role · @p worldIndex 월드의 씬을 빌려 줍니다. 못 하면 nullptr 입니다. */
-        virtual Scene* acquireScene( NetSimRole role, int32 worldIndex ) = 0;
+        virtual Scene* acquireScene( NetPeerRole role, int32 worldIndex ) = 0;
         /** @brief 빌려 준 씬을 돌려받습니다. 월드가 플레이를 끝낸 뒤 부릅니다. */
         virtual void releaseScene( Scene& scene ) = 0;
     };
@@ -279,14 +273,14 @@ namespace sw
          * @brief @p pBorrowedScene 이 비면 월드가 @p services 로 씬을 만들어 가진다. 있으면 @p pSceneSource 에서 빌린 씬이고 `stop` 이 돌려준다.
          * @details 호스트는 만든 쪽(하니스)이 `_host.initialize` 로 세운다 — 실패를 생성자가 돌려줄 수 없기 때문이다.
          */
-        NetSimWorld( const SceneEngineSubsystems& services, NetSimRole role, int32 worldIndex, INetTransport* pTransport, INetSimSceneSource* pSceneSource, Scene* pBorrowedScene );
+        NetSimWorld( const SceneEngineSubsystems& services, NetPeerRole role, int32 worldIndex, INetTransport* pTransport, INetSimSceneSource* pSceneSource, Scene* pBorrowedScene );
         ~NetSimWorld();
 
         NetSimWorld( const NetSimWorld& )            = delete;
         NetSimWorld& operator=( const NetSimWorld& ) = delete;
 
-        NetSimRole getRole() const { return _role; }
-        bool       isServer() const { return _role == NetSimRole::Server; }
+        NetPeerRole getRole() const { return _role; }
+        bool        isServer() const { return _role == NetPeerRole::Server; }
         /** @brief 하니스 안의 월드 번호입니다. 서버는 0이고, 클라이언트는 들어온 순서대로 1부터 매기며 떠나도 번호를 다시 쓰지 않습니다. 호스트의 연결 id 와는 다릅니다. */
         int32 getWorldIndex() const { return _worldIndex; }
         /** @brief 이 월드가 진행한 틱 수입니다. 늦게 들어온 클라이언트는 하니스의 틱 수보다 작습니다. */
@@ -332,7 +326,7 @@ namespace sw
         vector<NetEndpointEvent>   _listEvent;
         int32                      _worldIndex;
         uint32                     _localTick;
-        NetSimRole                 _role;
+        NetPeerRole                _role;
         uint8                      _bInputFocus : 1;
     };
 } // namespace sw
@@ -422,7 +416,7 @@ namespace sw
         Link* createLink( int32 worldIndex );
         Link* findLink( int32 worldIndex );
         /** @brief 월드를 만들어 소유째 돌려줍니다. 씬을 빌리지 못하면 빈 포인터입니다. */
-        unique_ptr<NetSimWorld> createWorld( NetSimRole role, int32 worldIndex, Link& link );
+        unique_ptr<NetSimWorld> createWorld( NetPeerRole role, int32 worldIndex, Link& link );
         void                    applyLinkConditions( int32 worldIndex, const NetSimLinkConditions& conditions );
         void                    updateNetwork();
 

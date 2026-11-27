@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Network/NetConnectionState.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
@@ -21,19 +22,12 @@ namespace sw
     class NetClock;
     class NetMessageRouter;
 
-    /** @brief 월드의 네트워크 역할입니다. 링크가 비어 있으면 역할이 없는 월드입니다. */
-    enum class NetLinkRole : uint8
-    {
-        Server = 0,
-        Client
-    };
-
     /** @brief 링크의 값입니다(소유하지 않음). 창구 · 라우터가 차 있어야 쓸 수 있습니다. */
     struct NetLinkValue
     {
         INetPeers*        _pPeers{ nullptr };  ///< 보내고 연결을 묻는 창구
         NetMessageRouter* _pRouter{ nullptr }; ///< 받은 메시지를 나눠 주는 라우터(처리기를 단다)
-        NetLinkRole       _role{ NetLinkRole::Server };
+        NetPeerRole       _role{ NetPeerRole::Server };
         uint32            _sessionSerial{ 0 };          ///< 만든 때의 라우터 세션 번호(`NetMessageRouter::getSessionSerial`). 달라졌으면 그 세션은 닫혔다
         uint8             _bTicketRequired{ SW_FALSE }; ///< 서버 — 세션이 모든 연결에 접속 티켓(로그인 계정)을 요구한다. 계정이 있어야 하는 게임 서버는 이 값을 보고 선다(세션 설정이 정한다)
 
@@ -100,7 +94,7 @@ namespace sw
         /** @brief 이 월드의 세대입니다(서버가 정한다). 월드 범위 메시지에 저절로 실리고 라우터가 가른다(`NetWorldMessageTable`). 링크가 비었으면 0 입니다. */
         [[nodiscard]] uint8 getWorldGeneration() const;
         /** @brief 이 월드가 게임 상태를 정하는 쪽이면 true 입니다 — 혼자 하는 월드나 서버다. 클라이언트 월드는 서버가 정한 결과를 복제로 받는다(언리얼 `HasAuthority`). */
-        [[nodiscard]] bool hasAuthority() const { return isBound() == false || _value._role != NetLinkRole::Client; }
+        [[nodiscard]] bool hasAuthority() const { return isBound() == false || _value._role != NetPeerRole::Client; }
         /**
          * @brief 이 월드의 상태가 서버의 것이면 true 입니다 — 클라이언트 링크가 한 번이라도 올랐다. 세션이 닫혀 링크가 비어도(`isBound` 거짓) 남는다.
          * @details 서버를 잃은 클라이언트의 씬은 남의 세계를 비춘 사본이다 — 혼자 하는 월드로 돌아간 것이 아니다. 저장을 막고, 세이브 · 이어 하기는 씬을 새로 연다(`GameInstance::leaveServerWorld`).

@@ -112,12 +112,12 @@ namespace sw::engine
         uint64         _typeHash;                            ///< 범위에서 찾는 타입 해시(`getSubsystemTypeHash`)
         SubsystemSlot* _pSlot;                               ///< 그 타입의 칸(`T::s_subsystemSlot`)
         bool ( *_pfnBind )( SubsystemScope& scope, void* );  ///< 모듈 범위에 그 타입으로 건다(`SubsystemScope::bind<T>`)
-        SubsystemRequirement                   _requirement; ///< 헤더의 칸 선언이 정한 필수 여부
+        Requirement                            _requirement; ///< 헤더의 칸 선언이 정한 필수 여부
         EngineSubsystemVisibility              _visibility;  ///< 게임 모듈 노출
         const EngineSubsystemSlotRegistration* _pNext;       ///< 목록의 다음(먼저 단 쪽)
 
         EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnBind )( SubsystemScope&, void* ),
-                                         SubsystemRequirement requirement, EngineSubsystemVisibility visibility );
+                                         Requirement requirement, EngineSubsystemVisibility visibility );
         EngineSubsystemSlotRegistration( const EngineSubsystemSlotRegistration& )            = delete;
         EngineSubsystemSlotRegistration& operator=( const EngineSubsystemSlotRegistration& ) = delete;
     };

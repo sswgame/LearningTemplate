@@ -40,7 +40,7 @@ namespace
     {
     public:
         unique_ptr<ITLSSession> createSession() override { return make_unique<StalledTLSSession>(); }
-        TLSRole                 getRole() const override { return TLSRole::Client; }
+        NetPeerRole             getRole() const override { return NetPeerRole::Client; }
     };
 
     /** @brief 연결은 받지만 아무 답도 하지 않는 서버입니다. */

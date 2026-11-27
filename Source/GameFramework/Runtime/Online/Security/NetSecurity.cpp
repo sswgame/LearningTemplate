@@ -95,7 +95,7 @@ namespace sw
                 return unexpected( dev.error() );
         }
         TLSContextConfig settings;
-        settings._role                 = TLSRole::Server;
+        settings._role                 = NetPeerRole::Server;
         settings._privateKeyPassphrase = string( privateKeyPassphrase );
         expected<void> pem             = Internal::readPem( *certificatePath, settings._certificatePem );
         if ( pem.has_value() )
@@ -114,7 +114,7 @@ namespace sw
     {
         using Internal = NetSecurityInternal;
         TLSContextConfig settings;
-        settings._role                   = TLSRole::Client;
+        settings._role                   = NetPeerRole::Client;
         settings._serverName             = string( serverName );
         settings._alpnProtocol           = string( alpnProtocol );
         expected<AbsolutePath> trustPath = resolveProjectPath( trustFile );

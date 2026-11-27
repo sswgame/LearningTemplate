@@ -405,10 +405,10 @@ namespace sw
         return _pDevice->_transferSerials.makeAccepted( serial );
     }
 
-    RHITransferStatus D3D11RHIResourceFactory::pollTransfer( RHITransferTicket ticket )
+    AsyncLoadState D3D11RHIResourceFactory::pollTransfer( RHITransferTicket ticket )
     {
-        const RHITransferStatus status = _pDevice->_transferSerials.classify( ticket );
-        if ( status != RHITransferStatus::Pending || _pDevice->_immediateContext.isValid() == false )
+        const AsyncLoadState status = _pDevice->_transferSerials.classify( ticket );
+        if ( status != AsyncLoadState::Pending || _pDevice->_immediateContext.isValid() == false )
             return status;
         // 즉시 컨텍스트에 묻는다(플래그 0 이라 명령을 GPU 로 내보낸다). 프레임을 돌리지 않아도 되풀이하면 끝에 이른다.
         {
@@ -420,7 +420,7 @@ namespace sw
 
     bool D3D11RHIResourceFactory::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        if ( pollTransfer( ticket ) != RHITransferStatus::Complete )
+        if ( pollTransfer( ticket ) != AsyncLoadState::Ready )
         {
             SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackTicketNotCompleted", "takeTextureReadback: ticket %# has not completed", ticket._serial );
             return false;

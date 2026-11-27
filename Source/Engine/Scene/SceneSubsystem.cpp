@@ -349,15 +349,15 @@ namespace sw
         // 씬이 쓰는 미룬 청크(씬 청크 · 공유 청크)가 마운트될 때까지 로드를 띄우지 않는다 — 씬 파일 · 쿠킹본 · 에셋이 그 청크에 있다.
         if ( _services._pAssetManager != nullptr )
         {
-            const PackChunkState chunks = _services._pAssetManager->prepareSceneChunks( path );
-            if ( chunks == PackChunkState::Failed )
+            const AsyncLoadState chunks = _services._pAssetManager->prepareSceneChunks( path );
+            if ( chunks == AsyncLoadState::Failed )
             {
                 SW_LOG_ERROR_ID( "SceneSubsystem.SceneChunksFailed", "Scene '%#' cannot be loaded - a pack chunk it needs could not be fetched or mounted", path );
                 _bLoadInFlight.store( false, std::memory_order_release );
                 promise.setValue( SceneHandle{} );
                 return false;
             }
-            if ( chunks == PackChunkState::Pending )
+            if ( chunks == AsyncLoadState::Pending )
             {
                 _bLoadInFlight.store( true, std::memory_order_release );
                 _asyncLoad->_bReady.store( false, std::memory_order_release );
@@ -720,12 +720,12 @@ namespace sw
             dispatchLoad( nextPath, std::move( _queuedPromise ), _queuedKind );
             return;
         }
-        const PackChunkState chunks = _services._pAssetManager->prepareSceneChunks( _chunkWaitPath );
-        if ( chunks == PackChunkState::Pending )
+        const AsyncLoadState chunks = _services._pAssetManager->prepareSceneChunks( _chunkWaitPath );
+        if ( chunks == AsyncLoadState::Pending )
             return;
         const string path = std::move( _chunkWaitPath );
         _chunkWaitPath.clear();
-        if ( chunks == PackChunkState::Failed )
+        if ( chunks == AsyncLoadState::Failed )
         {
             SW_LOG_ERROR_ID( "SceneSubsystem.SceneChunksFailedWhileWaiting", "Scene '%#' cannot be loaded - a pack chunk it needs could not be fetched or mounted", path );
             _bLoadInFlight.store( false, std::memory_order_release );

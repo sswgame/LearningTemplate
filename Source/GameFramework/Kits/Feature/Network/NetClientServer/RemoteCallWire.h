@@ -3,6 +3,7 @@
  * @brief 원격 호출 메시지 본문의 인자 꼴 · 함수 찾기 · 대상 번호입니다. 서버(`RemoteCallServer.cpp`)와 클라이언트(`RemoteCallClient.cpp`)가 같은 꼴을 읽고 쓴다 — 모듈 안에서만 쓴다(내보내지 않는다).
  */
 #pragma once
+#include "Core/Foundation/ReadResult.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Connection/NetEndpoint.h"
@@ -53,14 +54,6 @@ namespace sw
             TooLarge     ///< 메시지가 그 채널의 상한을 넘는다
         };
 
-        /** @brief 받은 호출의 인자 읽기 결과입니다. */
-        enum class ReadResult : uint8
-        {
-            Ok,
-            Mismatch, ///< 함수의 인자보다 많다
-            Malformed ///< 잘렸거나, 범위 밖이거나, 뒤에 남는 바이트가 있다
-        };
-
         /** @brief 인자 타입의 꼴입니다. 부를 때마다 인자마다 불리므로 컴파일 때 정해진 갈래(`ReflectTypeOps`)만 본다 — 열거형이 등록됐는지는 계약(`validateRemoteCallContract`)이 본다. */
         static ArgumentKind findArgumentKind( const FunctionParameterInfo& parameter )
         {
@@ -83,6 +76,7 @@ namespace sw
                         return ArgumentKind::Integer;
                     return builtinIndex == ReflectBuiltinIndex::kfloat64 ? ArgumentKind::Float64 : ArgumentKind::Float32;
                 }
+                case ReflectBuiltinClass::None:
                 case ReflectBuiltinClass::Other:
                     break;
             }
@@ -292,19 +286,25 @@ namespace sw
             return outHead._argumentCount > 0 || body.readEnd();
         }
 
-        /** @brief @p function 의 인자 타입대로 인자를 읽습니다. 인자 뒤 남는 바이트도 깨진 호출이다. */
+        /** @brief 호출이 @p function 의 인자보다 많은 인자를 실었으면 true 입니다. 서버는 읽기 전에 보고 깨진 호출이 아니라 인자 불일치로 거절한다. */
+        static bool hasExtraArguments( const CallHead& head, const FunctionInfo& function ) { return head._argumentCount > function._listParameter.size(); }
+
+        /**
+         * @brief @p function 의 인자 타입대로 인자를 읽습니다.
+         * @return 인자가 함수보다 많거나(`hasExtraArguments`), 잘렸거나, 범위 밖이거나, 인자 뒤에 남는 바이트가 있으면 `Invalid` 입니다.
+         */
         [[nodiscard]] static ReadResult readArguments( BitReader& body, const CallHead& head, const FunctionInfo& function, vector<ReflectedValue>& outListArg )
         {
             outListArg.clear();
-            if ( head._argumentCount > function._listParameter.size() )
-                return ReadResult::Mismatch;
+            if ( hasExtraArguments( head, function ) )
+                return ReadResult::Invalid;
             outListArg.resize( head._argumentCount );
             for ( uint32 index = 0; index < head._argumentCount; ++index )
             {
                 if ( readArgument( body, function._listParameter[index], outListArg[index] ) == false )
-                    return ReadResult::Malformed;
+                    return ReadResult::Invalid;
             }
-            return head._argumentCount == 0 || body.readEnd() ? ReadResult::Ok : ReadResult::Malformed;
+            return head._argumentCount == 0 || body.readEnd() ? ReadResult::Read : ReadResult::Invalid;
         }
     };
 } // namespace sw

@@ -98,7 +98,7 @@ namespace sw
         return false;
     }
 
-    HLODMeshComponent::MeshArrival HLODMeshComponent::acquireMesh( shared_ptr<Mesh>& outMesh )
+    AsyncLoadState HLODMeshComponent::acquireMesh( shared_ptr<Mesh>& outMesh )
     {
         // 부품마다 요청한다 — 이미 쥔 메시는 바로 오고, 하나라도 읽는 중이면 다 올 때까지 합치지 않는다(반쯤 빠진 대리를 그리지 않는다).
         // 앞서 받은 핸들은 새 핸들을 다 받은 뒤에 놓는다 — 캐시는 약한 참조라 먼저 놓으면 막 온 메시를 다시 읽는다.
@@ -111,7 +111,7 @@ namespace sw
         }
         _listPartLoad = std::move( listLoad );
         if ( isMeshPending() )
-            return MeshArrival::Loading;
+            return AsyncLoadState::Pending;
 
         vector<MeshVertex> listVertex;
         vector<uint32>     listIndex;
@@ -130,11 +130,11 @@ namespace sw
         }
         _listPartLoad.clear(); // 합친 것은 사본이다 — 부품 메시를 쥐지 않는다
         if ( mergedCount == 0 )
-            return MeshArrival::Failed;
+            return AsyncLoadState::Failed;
         shared_ptr<Mesh> merged = Mesh::create( MeshCPUAccess::Keep );
         if ( merged->setGeometry( std::move( listVertex ), std::move( listIndex ) ) == false )
-            return MeshArrival::Failed; // 까닭은 메시가 남겼다
+            return AsyncLoadState::Failed; // 까닭은 메시가 남겼다
         outMesh = std::move( merged );
-        return MeshArrival::Ready;
+        return AsyncLoadState::Ready;
     }
 } // namespace sw

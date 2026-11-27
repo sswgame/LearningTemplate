@@ -386,7 +386,7 @@ namespace sw
         [[nodiscard]] NetLinkValue makeNetLink()
         {
             const bool bServer = _role == GameNetRole::Server;
-            return NetLinkValue{ &_peers, &_router, bServer ? NetLinkRole::Server : NetLinkRole::Client, _router.getSessionSerial(), bServer ? _bTicketBound : uint8{ SW_FALSE } };
+            return NetLinkValue{ &_peers, &_router, bServer ? NetPeerRole::Server : NetPeerRole::Client, _router.getSessionSerial(), bServer ? _bTicketBound : uint8{ SW_FALSE } };
         }
         /** @brief 키트와 게임이 메시지 처리기를 다는 라우터입니다. `update` 가 모든 샤드를 poll 합니다. */
         NetMessageRouter& getRouter() { return _router; }

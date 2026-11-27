@@ -51,8 +51,8 @@ namespace
         uint32                     _nextIndex{ 1 };
         uint64                     _nextTexture{ 1 }; ///< 다음에 낼 텍스처 핸들의 packed 값
         uint64                     _nextSerial{ 1 };
-        RHITransferStatus          _finalStatus{ RHITransferStatus::Complete }; ///< 모든 전송의 결과
-        vector<RHITextureDesc>     _listDesc;                                   ///< 만든 텍스처의 서술(칸 = packed 핸들 - 1) — 업로드 검사가 이 모양을 본다
+        AsyncLoadState             _finalStatus{ AsyncLoadState::Ready }; ///< 모든 전송의 결과
+        vector<RHITextureDesc>     _listDesc;                             ///< 만든 텍스처의 서술(칸 = packed 핸들 - 1) — 업로드 검사가 이 모양을 본다
         uint32                     _unregisterCount{ 0 };
 
         /** @brief 번호 @p index 가 가리키는 텍스처입니다(산 칸이 아니면 0). */
@@ -72,7 +72,7 @@ namespace
             return RHITextureHandle{ _nextTexture++ };
         }
         RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::accepted( _nextSerial++, kFakeDeviceGeneration ); }
-        RHITransferStatus pollTransfer( RHITransferTicket ) override { return _finalStatus; }
+        AsyncLoadState    pollTransfer( RHITransferTicket ) override { return _finalStatus; }
 
         RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle texture ) override
         {
@@ -213,7 +213,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, firstMip, mipBytes, 0, true ) == Texture2DUploadStep::Submitted );
     SW_EXPECT_EQUAL( static_cast<size_t>( size ), mipBytes.size() ); // 바이트는 부른 쪽에 돌아온다
     Texture2DRetiredResource retired{};
-    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == Texture2DUploadStatus::Ready );
+    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == AsyncLoadState::Ready );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_EQUAL( texture.getHandle(), factory.findTexture( srv ) );
@@ -314,7 +314,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
     FakeBindlessFactory factory;
     test::FakeRHIDevice device;
     device._pResourceFactory = &factory;
-    factory._finalStatus     = RHITransferStatus::Pending; // 옛 장치는 끝내지 못했다
+    factory._finalStatus     = AsyncLoadState::Pending; // 옛 장치는 끝내지 못했다
     FakeBindlessFactory newFactory;
     test::FakeRHIDevice newDevice;
     newDevice._pResourceFactory = &newFactory;
@@ -354,7 +354,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, FailedUploadKeepsReservedSRV )
     SW_REQUIRE_TRUE( reserved != kInvalidDescriptorIndex );
     Texture2D texture;
     texture.attachReservedSRV( reserved, &device );
-    factory._finalStatus = RHITransferStatus::Failed;
+    factory._finalStatus = AsyncLoadState::Failed;
 
     SW_EXPECT_FALSE( texture.createRenderTarget( &device, "rendertarget/failed", kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM ) );
     SW_EXPECT_EQUAL( reserved, texture.getKeptSRV() );
@@ -388,7 +388,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DemotionKeepsSRV )
     mipBytes.assign( image._bytes.begin() + static_cast<ptrdiff_t>( offset ), image._bytes.begin() + static_cast<ptrdiff_t>( offset + size ) );
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, target, mipBytes, 0, true ) == Texture2DUploadStep::Submitted );
     Texture2DRetiredResource retired{};
-    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == Texture2DUploadStatus::Ready );
+    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == AsyncLoadState::Ready );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_EQUAL( texture.getHandle(), factory.findTexture( srv ) );
@@ -425,7 +425,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )
     vector<uint8> tailBytes = copyMipRange( tailMip, mipCount - tailMip );
     Texture2D     texture;
     SW_REQUIRE_TRUE( texture.beginUploadTail( &device, "textures/tail.dds", layout, tailMip, tailBytes, 0, true ) == Texture2DUploadStep::Submitted );
-    SW_REQUIRE_TRUE( texture.finishUpload( &device, true ) == Texture2DUploadStatus::Ready );
+    SW_REQUIRE_TRUE( texture.finishUpload( &device, true ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( mipCount - tailMip, texture.getMipCount() );
     SW_EXPECT_EQUAL( tailMip, texture.getStreamedMipCount() );
     SW_EXPECT_FALSE( texture.isFullyResident() );
@@ -434,7 +434,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )
     vector<uint8> topBytes = copyMipRange( 0, mipCount );
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, 0, topBytes, 0, true ) == Texture2DUploadStep::Submitted );
     Texture2DRetiredResource retired{};
-    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == Texture2DUploadStatus::Ready );
+    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_TRUE( texture.isFullyResident() );
     SW_EXPECT_EQUAL( mipCount, texture.getMipCount() );

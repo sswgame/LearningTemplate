@@ -709,9 +709,9 @@ namespace sw
             stats._replanCount      = runtime._routeReplanCount;
             for ( const NavStreamTile& tile : runtime._listStreamTile )
             {
-                stats._loadedTileCount += tile._state == NavStreamTile::State::Loaded ? 1u : 0u;
-                stats._loadingTileCount += tile._state == NavStreamTile::State::Loading ? 1u : 0u;
-                stats._failedTileCount += tile._state == NavStreamTile::State::Failed ? 1u : 0u;
+                stats._loadedTileCount += tile._state == AsyncLoadState::Ready ? 1u : 0u;
+                stats._loadingTileCount += tile._state == AsyncLoadState::Pending ? 1u : 0u;
+                stats._failedTileCount += tile._state == AsyncLoadState::Failed ? 1u : 0u;
             }
             for ( const NavMeshAgentComponent* pAgent : _listAgent )
             {
@@ -940,10 +940,10 @@ namespace sw
                 tile._geometryHash                     = runtime._pGeometry != nullptr ? runtime._pGeometry->computeRegionHash( region ) : 0;
                 if ( tile._cookedInputHash != 0 && tile._geometryHash == tile._cookedInputHash )
                 {
-                    tile._state = startCookedRead( tile, priority ) ? NavStreamTile::State::Loading : NavStreamTile::State::Failed;
+                    tile._state = startCookedRead( tile, priority ) ? AsyncLoadState::Pending : AsyncLoadState::Failed;
                     return;
                 }
-                tile._state = NavStreamTile::State::Loaded; // 자리는 끼운 것으로 친다 — 다시 베이크 결과를 받는다
+                tile._state = AsyncLoadState::Ready; // 자리는 끼운 것으로 친다 — 다시 베이크 결과를 받는다
                 runtime.addDirtyTile( int2{ tile._tileX, tile._tileZ } );
             };
 
@@ -965,9 +965,9 @@ namespace sw
                 const int2 tileCoord{ tile._tileX, tile._tileZ };
                 if ( bInKeep == false )
                 {
-                    if ( tile._state == NavStreamTile::State::Loading || tile._state == NavStreamTile::State::Loaded )
+                    if ( tile._state == AsyncLoadState::Pending || tile._state == AsyncLoadState::Ready )
                     {
-                        if ( tile._state == NavStreamTile::State::Loading )
+                        if ( tile._state == AsyncLoadState::Pending )
                             (void)tile._readHandle.cancel(); // 결과는 완료 콜백이 쥔 사본과 함께 사라진다
                         tile._pRead.reset();
                         tile._readHandle = AsyncReadHandle{};
@@ -977,22 +977,22 @@ namespace sw
                         removal._tileZ = tile._tileZ;
                         (void)runtime._pNavMesh->replaceTile( removal );
                         tile._geometryHash = 0;
-                        tile._state        = NavStreamTile::State::Unloaded;
+                        tile._state        = AsyncLoadState::Idle;
                     }
                     continue;
                 }
                 const AABB region = runtime._pNavMesh->computeTileBakeRegion( tile._tileX, tile._tileZ );
-                if ( tile._state == NavStreamTile::State::Unloaded && bInLoad )
+                if ( tile._state == AsyncLoadState::Idle && bInLoad )
                 {
                     resolveTileInput( tile, region );
                 }
-                else if ( tile._state == NavStreamTile::State::Loaded && bGeometryRefreshed && overlapsChangedCell( region ) )
+                else if ( tile._state == AsyncLoadState::Ready && bGeometryRefreshed && overlapsChangedCell( region ) )
                 {
                     // 오르내린 셀이 이 타일 영역에 닿았다 — 입력이 바뀌었으면 다시 정한다(같으면 그대로 둔다).
                     if ( runtime._pGeometry->computeRegionHash( region ) != tile._geometryHash )
                         resolveTileInput( tile, region );
                 }
-                if ( tile._state != NavStreamTile::State::Loading )
+                if ( tile._state != AsyncLoadState::Pending )
                     continue;
                 if ( bFinishEachFrame && tile._readHandle.isValid() )
                     tile._readHandle.wait();
@@ -1008,10 +1008,10 @@ namespace sw
                 if ( readState != 1 || runtime._pNavMesh->replaceTile( install ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneNavigationSubsystem.NavTileStreamFailed", "Navmesh '%#' could not stream in tile (%#, %#) - it stays out", runtime._agentType.c_str(), tile._tileX, tile._tileZ );
-                    tile._state = NavStreamTile::State::Failed;
+                    tile._state = AsyncLoadState::Failed;
                     continue;
                 }
-                tile._state = NavStreamTile::State::Loaded;
+                tile._state = AsyncLoadState::Ready;
                 // 쿠킹본에는 장애물이 없다 — 끼운 타일에 닿는 장애물이 있으면 그 타일을 다시 베이크한다(쿠킹본을 처음 끼울 때와 같다).
                 if ( runtime._pVolume == nullptr )
                     continue;
