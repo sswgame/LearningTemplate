@@ -221,7 +221,7 @@ namespace sw
     uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestOptions& options, OnlineResponseDelegate onResponse )
     {
         QueuedCall call;
-        call._bodyBytes.assign( body.getBytes().begin(), body.getBytes().begin() + body.getByteCount() );
+        call._bodyBytes.assign( body.getBytes().data(), static_cast<size_t>( body.getByteCount() ) );
         call._options = options;
         if ( call._options._traceID.isValid() == false )
             call._options._traceID = LogContext::getCurrent()._traceID; // Hello 전에 모았다 보내도 부른 쪽의 추적 id 로
@@ -248,7 +248,7 @@ namespace sw
             _listQueuedCall.push_back( std::move( call ) );
             return requestID;
         }
-        sendQueuedCall( call );
+        sendQueuedCall( std::move( call ) );
         return requestID;
     }
 
@@ -381,7 +381,7 @@ namespace sw
                                             SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onHelloResponse, this ) );
     }
 
-    void OnlineServiceClient::sendQueuedCall( QueuedCall& call )
+    void OnlineServiceClient::sendQueuedCall( QueuedCall&& call )
     {
         const int64       remainingMs = MathUtil::max<int64>( 1, call._deadlineMs - _nowMs );
         NetRequestOptions options     = call._options;
@@ -393,9 +393,9 @@ namespace sw
         if ( netRequestID == 0 )
             return;
         PendingCall& pending = _mapPendingCall[netRequestID];
-        pending._call        = call;
+        pending._call        = std::move( call ); // 몸(로그인 비밀번호 · 티켓)의 사본을 두지 않는다
         if ( _settings._retryPolicy._maxRetryCount <= 0 )
-            pending._call._bodyBytes.clear(); // 다시 보내지 않으므로 몸을 쥐지 않는다
+            pending._call._bodyBytes.wipe(); // 다시 보내지 않으므로 몸을 쥐지 않는다
     }
 
     void OnlineServiceClient::flushQueuedCalls()
@@ -409,7 +409,7 @@ namespace sw
             if ( call._bCancelled == SW_TRUE )
                 continue;
             if ( _state == OnlineClientState::Ready && isHeld( call._kind ) == false )
-                sendQueuedCall( call );
+                sendQueuedCall( std::move( call ) );
             else
                 _listQueuedCall.push_back( std::move( call ) ); // 보내는 도중 끊겼다 · 문이 닫혔다 — 다음 Hello · 문 열림을 기다린다
         }
