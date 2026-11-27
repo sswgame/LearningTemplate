@@ -30,7 +30,6 @@ CTEST_ITEMS = (CtestItem(("destruction-session", "run"), 480),)
 
 _HASH_LOG_ID = "DestructionNetSession.HashLine"
 _SCENE = "game/playground/maps/destructionnet.scene.xml"
-_GAME = "Playground"
 _SERVER_TICKS = 1800  # 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 60 초)
 _TIMEOUT_SECONDS = read_script_time_limit("_destructionSessionSeconds")  # 서버가 서기를 · 끝나기를 기다리는 최대 초
 
@@ -110,12 +109,12 @@ def _run(preset: str) -> int:
         server_exe, client_exe = list_exe
         port = free_port(socket.SOCK_DGRAM)
         scene = app_arguments.variable("gv_firstScene", _SCENE)
-        server = group.start("server", [server_exe, app_arguments.option("game", _GAME), scene, app_arguments.variable("gv_netListenPort", port),
+        server = group.start("server", [server_exe, scene, app_arguments.variable("gv_netListenPort", port),
                                         app_arguments.variable("gv_serverExitAfterTicks", _SERVER_TICKS)], stdin=False)
         if not server.wait_for_log(NET_LISTENING_ID, _TIMEOUT_SECONDS):
             return group.fail(f"the server never opened its port (log: {server.log})")
         # 정상 종료(`quit`)로 닫는다 - 프로세스를 끊으면 아직 파일에 내리지 않은 로그 끝(마지막 사건들)이 사라진다.
-        client = group.start("client", [client_exe, app_arguments.option("game", _GAME), app_arguments.flag("unattended"), scene, app_arguments.variable("gv_standardInputCommands", 1),
+        client = group.start("client", [client_exe, app_arguments.flag("unattended"), scene, app_arguments.variable("gv_standardInputCommands", 1),
                                         app_arguments.variable("gv_netConnectAddress", f"127.0.0.1:{port}")])
         if not server.wait(_TIMEOUT_SECONDS):  # 서버는 틱 상한에 스스로 끝난다
             return group.fail(f"the server did not finish within {_TIMEOUT_SECONDS} s")

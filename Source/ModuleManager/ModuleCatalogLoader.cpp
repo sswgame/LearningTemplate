@@ -4,16 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/ModuleLibraryUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-
-#include "Engine/Config/GameSelection.h"
-
-#include "sw/config/ConfigConstants.h"
 
 namespace sw
 {
@@ -38,13 +32,11 @@ namespace sw
                 return true;
             }
 
-            /** @brief 폴더의 `*.module.json` 을 읽습니다(@p bRecursive 면 하위 폴더까지, 경로 순). 폴더가 없으면 빈 목록으로 true 입니다. */
-            [[nodiscard]] static bool readManifestFolder( const AbsolutePath& directoryPath, bool bRecursive, vector<ModuleManifest>& outListManifest )
+            /** @brief 폴더 바로 아래의 `*.module.json` 을 경로 순으로 읽습니다. */
+            [[nodiscard]] static bool readManifestFolder( const AbsolutePath& directoryPath, vector<ModuleManifest>& outListManifest )
             {
                 vector<AbsolutePath> listFile;
-                if ( FileUtil::isDirectory( directoryPath ) == false )
-                    return true;
-                if ( FileUtil::collectFiles( directoryPath, ".json", listFile, bRecursive ) == false )
+                if ( FileUtil::collectFiles( directoryPath, ".json", listFile, false ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogCannotList", "Module catalog: cannot list %#", directoryPath.c_str() );
                     return false;
@@ -61,113 +53,12 @@ namespace sw
                 }
                 return true;
             }
-
-            /** @brief @p listManifest 에서 이름으로 찾은 칸 번호입니다. */
-            [[nodiscard]] static optional<size_t> findIndex( const vector<ModuleManifest>& listManifest, string_view name )
-            {
-                return VectorUtil::findIndexBy<&ModuleManifest::_name>( listManifest, name );
-            }
-
-            /** @brief @p listSeed 에서 `_listDependency` 를 따라 닿는 모듈을 @p inoutListReached(@p listManifest 칸 순서)에 표시합니다. */
-            static void markReached( const vector<ModuleManifest>& listManifest, vector<string_view> listSeed, vector<uint8>& inoutListReached )
-            {
-                while ( listSeed.empty() == false )
-                {
-                    const optional<size_t> index = findIndex( listManifest, listSeed.back() );
-                    listSeed.pop_back();
-                    if ( index.has_value() == false || inoutListReached[*index] == SW_TRUE )
-                        continue; // 없는 의존은 resolve 가 오류로 알린다
-                    inoutListReached[*index] = SW_TRUE;
-                    for ( const ModuleDependency& dependency : listManifest[*index]._listDependency )
-                    {
-                        listSeed.push_back( dependency._name );
-                    }
-                }
-            }
-
-            /** @brief 게임 매니페스트가 쓰는 모듈(의존과 표가 켠 것)을 @p inoutListSeed 에 더합니다. */
-            static void appendGameSeeds( const ModuleManifest& game, vector<string_view>& inoutListSeed )
-            {
-                for ( const ModuleDependency& dependency : game._listDependency )
-                {
-                    inoutListSeed.push_back( dependency._name );
-                }
-                for ( const ModuleOverride& entry : game._listModuleOverride )
-                {
-                    if ( entry._bEnabled )
-                        inoutListSeed.push_back( entry._name );
-                }
-            }
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    void ModuleCatalogLoader::removeUnreachedGamePackKits( vector<ModuleManifest>& inoutListManifest, const vector<ModuleManifest>& listGamePackProject, const string& gameName,
-                                                           vector<ModuleInactiveEntry>& outListRemoved )
-    {
-        if ( listGamePackProject.empty() )
-            return;
-        const size_t        manifestCount = inoutListManifest.size();
-        vector<string_view> listUsedSeed;
-        for ( const ModuleManifest& manifest : inoutListManifest )
-        {
-            if ( manifest._kind == ModuleKind::Game )
-                ModuleCatalogLoaderInternal::appendGameSeeds( manifest, listUsedSeed );
-            if ( manifest._kind != ModuleKind::Kit && manifest._kind != ModuleKind::EditorExtension )
-                listUsedSeed.push_back( manifest._name );
-        }
-        vector<string_view> listPackSeed;
-        for ( const ModuleManifest& project : listGamePackProject )
-        {
-            ModuleCatalogLoaderInternal::appendGameSeeds( project, listPackSeed );
-        }
-        vector<uint8> listUsed( manifestCount, SW_FALSE );
-        vector<uint8> listRemoved( manifestCount, SW_FALSE );
-        ModuleCatalogLoaderInternal::markReached( inoutListManifest, std::move( listUsedSeed ), listUsed );
-        ModuleCatalogLoaderInternal::markReached( inoutListManifest, std::move( listPackSeed ), listRemoved );
-        for ( size_t index = 0; index < manifestCount; ++index )
-        {
-            const bool bKit    = inoutListManifest[index]._kind == ModuleKind::Kit;
-            listRemoved[index] = ( bKit && listUsed[index] == SW_FALSE && listRemoved[index] == SW_TRUE ) ? SW_TRUE : SW_FALSE;
-        }
-        // 뺀 키트에 기대는 것(남은 키트 · 에디터 확장)도 뺀다 — 남기면 resolve 가 없는 의존으로 멈춘다(CMake 는 그 매니페스트를 복사하지 않는다).
-        bool bChanged = true;
-        while ( bChanged )
-        {
-            bChanged = false;
-            for ( size_t index = 0; index < manifestCount; ++index )
-            {
-                if ( listRemoved[index] == SW_TRUE || listUsed[index] == SW_TRUE )
-                    continue;
-                for ( const ModuleDependency& dependency : inoutListManifest[index]._listDependency )
-                {
-                    const optional<size_t> dependencyIndex = ModuleCatalogLoaderInternal::findIndex( inoutListManifest, dependency._name );
-                    if ( dependencyIndex.has_value() && listRemoved[*dependencyIndex] == SW_TRUE )
-                    {
-                        listRemoved[index] = SW_TRUE;
-                        bChanged           = true;
-                        break;
-                    }
-                }
-            }
-        }
-        vector<ModuleManifest> listKept;
-        for ( size_t index = 0; index < manifestCount; ++index )
-        {
-            if ( listRemoved[index] == SW_TRUE )
-            {
-                StringBuilder<constant::buffer::kMax128> reason;
-                reason.appendFormat( "not used by %#", gameName );
-                outListRemoved.push_back( ModuleInactiveEntry{ inoutListManifest[index]._name, string( reason.view() ) } );
-            }
-            else
-                listKept.push_back( std::move( inoutListManifest[index] ) );
-        }
-        inoutListManifest = std::move( listKept );
-    }
-
     bool ModuleCatalogLoader::loadAndResolve( uint8 targetMask, ModuleCatalog& outCatalog, ModuleResolution& outResolution )
     {
         // 무엇을 올릴지는 모듈 매니페스트가 정한다 — 빌드가 실행 파일 옆 `Modules/` 에 복사해 둔 것을 CMake 와 같은 규칙으로 해석한다.
@@ -178,39 +69,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogModuleCatalog", "Module catalog: Module catalog folder does not exist: %#", catalogDirectory.c_str() );
             return false;
         }
-        if ( ModuleCatalogLoaderInternal::readManifestFolder( catalogDirectory, false, listManifest ) == false )
+        if ( ModuleCatalogLoaderInternal::readManifestFolder( catalogDirectory, listManifest ) == false )
             return false;
-
-        // 함께 지은 게임 팩(`Bin/Games/<게임>/`, `SW_GAMES`)을 고르면(`GameSelection`) 그 매니페스트가 `Modules/` 의 프로젝트를 대신한다 — 켜짐 표가 게임별이다.
-        // 고르지 않은 게임(활성 게임 포함)의 매니페스트는 그 게임만 닿는 키트를 빼는 데만 쓴다.
-        vector<ModuleManifest> listGamePackProject;
-        if ( ModuleCatalogLoaderInternal::readManifestFolder( ProcessRoots::get()._binary.join( config::kDirBinGames ), true, listGamePackProject ) == false )
-            return false;
-        const optional<size_t> projectIndex = ModuleCatalogLoaderInternal::findIndex( listManifest, config::kTargetGameModule );
-        string                 movedModule;
-        string                 movedDirectory;
-        if ( ModuleLibraryUtil::getModuleSubdirectory( movedModule, movedDirectory ) && projectIndex.has_value() )
-        {
-            StringBuilder<constant::buffer::kMax256> manifestName;
-            manifestName.appendFormat( "%#%#", movedModule, ModuleCatalog::kManifestExtension );
-            const AbsolutePath selectedPath = ProcessRoots::get()._binary.join( movedDirectory ).join( manifestName.view() );
-            bool               bFound       = false;
-            for ( ModuleManifest& project : listGamePackProject )
-            {
-                if ( PathText::isSameDiskPath( project._sourcePath, selectedPath.str() ) == false ) // 디스크 경로다(OS 규칙 — 접은 키는 리눅스에서 대소문자를 잃는다)
-                    continue;
-                std::swap( project, listManifest[*projectIndex] );
-                bFound = true;
-                break;
-            }
-            if ( bFound == false )
-            {
-                SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogCannotRead", "Module catalog: cannot read %#", selectedPath.c_str() );
-                return false;
-            }
-        }
-        vector<ModuleInactiveEntry> listRemoved;
-        removeUnreachedGamePackKits( listManifest, listGamePackProject, GameSelection::getName(), listRemoved );
 
         for ( ModuleManifest& manifest : listManifest )
         {
@@ -228,10 +88,6 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "ModuleCatalog.ModuleManifests", "Module manifests: %# (%#)", resolved.error().message(), resolved.error().detail() );
             return false;
-        }
-        for ( ModuleInactiveEntry& removed : listRemoved )
-        {
-            outResolution._listInactive.push_back( std::move( removed ) );
         }
         VectorUtil::sort( outResolution._listInactive, []( const ModuleInactiveEntry& lhs, const ModuleInactiveEntry& rhs )
         { return lhs._name < rhs._name; } );

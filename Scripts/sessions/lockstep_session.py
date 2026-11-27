@@ -21,7 +21,6 @@ from sessions.ctest_items import CtestItem
 
 _HOST_SCENARIO = "game/playground/automation/netpair/lockstep_host.scenario.xml"
 _CLIENT_SCENARIO = "game/playground/automation/netpair/lockstep_client.scenario.xml"
-_GAME = "Playground"
 _TIMEOUT_SECONDS = read_script_time_limit("_lockstepSessionSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초(병력이 생기기까지 판의 시간이 실제 시간과 같다)
 
 CTEST_ITEMS = (CtestItem(("lockstep-session", "run"), 1200, (_HOST_SCENARIO, _CLIENT_SCENARIO)),)
@@ -34,8 +33,8 @@ def _run(preset: str) -> int:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
         common = {"gv_firstMinigame": "starskirmish", "gv_playgroundAutoPlay": 1}
-        host = group.start_scenario("host", list_exe[0], _GAME, _HOST_SCENARIO, {**common, "gv_netListenPort": port, "gv_userSettingsFile": group.out_dir / "host.usersettings.json"})
-        client = group.start_scenario("client", list_exe[0], _GAME, _CLIENT_SCENARIO,
+        host = group.start_scenario("host", list_exe[0], _HOST_SCENARIO, {**common, "gv_netListenPort": port, "gv_userSettingsFile": group.out_dir / "host.usersettings.json"})
+        client = group.start_scenario("client", list_exe[0], _CLIENT_SCENARIO,
                                       {**common, "gv_netConnectAddress": f"127.0.0.1:{port}", "gv_userSettingsFile": group.out_dir / "client.usersettings.json"})
         for process in (client, host):
             process.wait(_TIMEOUT_SECONDS)

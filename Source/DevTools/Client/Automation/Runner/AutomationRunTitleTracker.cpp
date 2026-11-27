@@ -134,7 +134,7 @@ namespace sw
                 inoutCommand += '"';
         };
         string command = "App.exe";
-        // 원본 인자를 그대로 옮긴다(버릴 것과 비밀 값만 규칙이 거른다). 아래는 원본에 없는 것만 실행기가 아는 값으로 채운다(세션 없이 돈 실행 · 기본 게임 · 실제 백엔드).
+        // 원본 인자를 그대로 옮긴다(버릴 것과 비밀 값만 규칙이 거른다). 아래는 원본에 없는 것만 실행기가 아는 값으로 채운다(세션 없이 돈 실행 · 실제 백엔드).
         for ( const string& original : input._listOriginalArgument )
         {
             string argument;
@@ -145,12 +145,7 @@ namespace sw
         { return Rules::hasName( input._listOriginalArgument, name ); };
         // 경로가 들 수 있어(-scenario=) 잘리지 않게 StringBuilder 로 만든다.
         StringBuilder<constant::buffer::kMax1024> namedArgument;
-        if ( input._game.empty() == false && hasInOriginal( "game" ) == false )
-        {
-            namedArgument.appendFormat( "-game=%#", input._game );
-            appendArgument( command, namedArgument.view() );
-        }
-        const bool bBackendInArgs = std::any_of( std::begin( Rules::kArrBackendName ), std::end( Rules::kArrBackendName ), hasInOriginal );
+        const bool                                bBackendInArgs = std::any_of( std::begin( Rules::kArrBackendName ), std::end( Rules::kArrBackendName ), hasInOriginal );
         if ( input._backendName.empty() == false && bBackendInArgs == false )
         {
             namedArgument.clear();

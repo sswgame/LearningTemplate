@@ -41,7 +41,7 @@ namespace sw
         AbsolutePath           _executablePath{};                      ///< 자식으로 띄울 App(이 프로세스의 실행 파일)
         string                 _scenarioPath{};                        ///< `-scenario` 의 값 그대로
         vector<string>         _listBackend{};                         ///< 명령줄 이름(`dx11` · `vk` …) — 쿠킹 표 순서
-        vector<string>         _listPassThroughArgument{};             ///< 자식에 그대로 넘길 원본 인자(`-unattended` · `-game=` …) — 백엔드 목록 · 로그 · 보고 · 백엔드 인자는 뺐다
+        vector<string>         _listPassThroughArgument{};             ///< 자식에 그대로 넘길 원본 인자(`-unattended` · `-EnableEditor` …) — 백엔드 목록 · 로그 · 보고 · 백엔드 인자는 뺐다
         AbsolutePath           _logFilePath{};                         ///< 부모의 `-log-file`(비면 기본 폴더)
         AbsolutePath           _reportPath{};                          ///< 부모의 `-scenario-report`(비면 쓰지 않는다)
         AbsolutePath           _shaderRequestLogPath{};                ///< 부모의 `-shader-request-log`(비면 기록하지 않는다) — 자식마다 `.<백엔드>` 를 붙여 넘긴다(자식이 한 파일을 덮지 않게)

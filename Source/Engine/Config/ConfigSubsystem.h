@@ -149,7 +149,7 @@ namespace sw
         [[nodiscard]] GameConfig& getHostGameConfig() const { return *_pHostGameConfig; }
         /**
          * @brief 기동 순서의 자리 — 프로젝트 루트를 기준으로 엔진 · 게임 설정(EngineConfig · GameConfig)을 읽어 호스트 자리에 둡니다.
-         * @details 틀린 설정 파일은 실패다(키 이름은 이미 오류로 남았다) — 기본값으로 뜨면 고친 값이 무시된 것을 아무도 모른다. Dev 는 고른 게임(`-game=`)의
+         * @details 틀린 설정 파일은 실패다(키 이름은 이미 오류로 남았다) — 기본값으로 뜨면 고친 값이 무시된 것을 아무도 모른다. Dev 는 빌드의 게임(`GameSelection`)
          *          파일만 읽는다. 배포 구성은 생성된 JSON 을 읽으며, 그것이 역직렬화되지 않으면(정적 링크에서 리플렉션 등록기가 빠졌다) 실패로 드러낸다.
          */
         SubsystemInitResult initializeSubsystem() override;

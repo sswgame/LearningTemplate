@@ -85,7 +85,7 @@ App --test --test-shard=1/4                 # 이름 해시로 나눈 4 몫 가�
 App --test --test-run-disabled              # 꺼 둔 케이스도
 ```
 
-- 키트 · 게임 케이스는 그 키트를 올린 프로세스에서만 등록된다. 함께 짓는 게임마다(`SW_GAMES`, Release) `UnitTests.<게임>` 이 그 게임으로 떠서 싣는 폴더의 케이스만 돈다(`--test-source=폴더,폴더`). 어느 게임도 쓰지 않는 키트(`SW_BUILD_UNUSED_KITS`, Release)는 ctest `UnitTests` 에 든다. Debug 는 활성 게임이 싣지 않는 키트를 짓지 않으니 키트를 고친 묶음은 Release 가 확인한다.
+- 키트 · 게임 케이스는 그 키트를 올린 프로세스에서만 등록된다. 게임(Playground 하나)이 싣는 키트의 케이스와 게임이 쓰지 않는 키트(`SW_BUILD_UNUSED_KITS`, Release)의 케이스는 ctest `UnitTests` 에 든다. Debug 는 활성 게임이 싣지 않는 키트를 짓지 않으니 키트를 고친 묶음은 Release 가 확인한다.
 - 온라인 키트는 `UnitTests.OnlineKits`(OnlineLoadBot `-test`, Release)가 돌린다.
 - 에디터 케이스(경로에 `/Editor/`)는 `App --test` 에 없다. `App --test-editor -unattended`(ctest `UnitTests.Editor`, nogpu)가 창 · GPU 없이 에디터 인스턴스를 세워 돈다. 에디터 화면(활성 씬 · 프레임)이 있어야 하는 케이스만 태그 `editorApp` 을 붙인다 — `Scenario.editor` 의 `editor.unitTests` 가 돈다.
 

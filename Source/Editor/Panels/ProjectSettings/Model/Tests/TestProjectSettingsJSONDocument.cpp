@@ -186,7 +186,7 @@ SW_TEST_CASE( ProjectSettingsEntryTest, TablesSkipTypedFiles )
 }
 
 /**
- * @brief [ProjectSettingsEntryTest] 게임 프리셋은 형식 페이지 하나(Playground — 게임은 하나다, 구성 검사 BuildOptions.cmake)로만 나오고 표 페이지로는 나오지 않는다
+ * @brief [ProjectSettingsEntryTest] 형식 페이지로 읽힌 게임 프리셋(Playground — 게임은 하나다, 구성 검사 BuildOptions.cmake)은 표 페이지로 나오지 않는다
  */
 SW_TEST_CASE( ProjectSettingsEntryTest, GamePresetIsTypedNotTable )
 {
@@ -196,10 +196,6 @@ SW_TEST_CASE( ProjectSettingsEntryTest, GamePresetIsTypedNotTable )
     listTyped[0]._typeName     = "GameConfig";
     listTyped[0]._relativePath = "Config/Game/Playground.json";
     listTyped[0]._absolutePath = projectRoot.join( listTyped[0]._relativePath );
-    ProjectSettingsEntry::addOtherGamePresets( projectRoot, listTyped );
-    SW_EXPECT_EQUAL( listTyped[0]._gameName, string( "Playground" ) );
-    for ( const ProjectSettingsEntry& entry : listTyped )
-        SW_EXPECT_FALSE( StringUtil::startsWith( entry._page, "GameConfig/" ) );
 
     vector<ProjectSettingsEntry> listTable;
     SW_REQUIRE_TRUE( ProjectSettingsEntry::collectTables( projectRoot, listTyped, listTable ) );

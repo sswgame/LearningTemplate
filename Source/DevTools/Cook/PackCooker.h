@@ -6,7 +6,7 @@
  *          - 담는 것(쓰는 것만): 도메인 폴더의 파일 중 `PackConfig` 의 제외(전역 · 규칙별 폴더 · 패턴), 셰이더 원본, 다른 백엔드의 셰이더 바이너리, 빌드 타깃이 빼는
  *            종류(`AssetPaths::isExcludedForTarget`, 런타임이 같은 표로 읽지 않는다)를 지나고, 뿌리에서 참조로 닿는 것(`PackReachableSet`, 뿌리 규칙은
  *            `PackConfig::_cookRules`)과, 스테이징 폴더(`<쿠킹 폴더>/<도메인>`)의 쿠킹 산출물. 씬 · 프리팹 쿠킹본은 그 원본이 담길 때만 담고, 셰이더 바이너리 같은 나머지 산출물은 다 담는다.
- *            고르기는 굽는 모든 도메인을 한 번에 본다 — `common` 은 굽는 게임들이 쓰는 것의 합이다(`-game=` 이면 그 게임이 쓰는 것만). 예전에는 폴더째 담아
+ *            고르기는 굽는 모든 도메인을 한 번에 본다 — `common` 은 게임이 쓰는 것만 담는다. 예전에는 폴더째 담아
  *            `common.pack` 이 게임이 쓰지 않는 캐릭터 · 소품까지 들었다(359MB, 빈 게임 팩은 6MB).
  *            저작 원본 중 쿠킹본이 대신하는 것(번역 원문 · 번역 테이블 XML → `.locres`)은 `PackConfig` 의 제외 규칙(`Exclude_Localization_Authoring_Tables`)이 뺀다 — 언리얼도 `.locres` 만 출하한다.
  *            스테이징은 도메인 기준 같은 상대 경로로 들어간다. 소스 트리에 남은 쿠킹본(`AssetCookPath::isCookedOutput`)은 낡은 잔재라 넣지 않고 이름을 알린다.
@@ -40,7 +40,7 @@ namespace sw
 
 namespace sw
 {
-    /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다(`_gamePackFolder` 만 비울 수 있다). */
+    /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 `Content/game/` 아래 모두다. */
     struct PackCookParams
     {
         AbsolutePath          _projectRoot;                                          ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
@@ -51,7 +51,6 @@ namespace sw
         string                _buildTarget;                                          ///< 빌드 타깃(`Game` · `Client` · `Server`) — 그 타깃이 빼는 종류를 팩에 넣지 않는다
         vector<string>        _listStoredExtension;                                  ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
         PackAutomationContent _automationContent{ PackAutomationContent::Excluded }; ///< 자동화 콘텐츠(시나리오)를 담는가 — 쿠킹하는 구성에 자동화 실행기가 있으면 `Included`
-        string                _gamePackFolder;                                       ///< 비우면 `Content/game/` 의 모든 팩, 아니면 그 폴더(`empty`) 하나만 베이크한다
         /**
          * @brief 셰이더 쿠킹 요청이 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, 정규화) → 출처 묶음입니다 — 위 층(렌더러의 요청 수집, `ShaderCookRequest::_listOrigin`)이 채운다.
          *        셰이더가 없는 구성(전용 서버)은 비어 있다.

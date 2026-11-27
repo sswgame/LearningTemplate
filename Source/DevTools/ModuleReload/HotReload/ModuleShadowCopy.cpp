@@ -250,17 +250,8 @@ namespace sw
         const AbsolutePath besideLibrary = getDebugSymbolPath( libraryPath );
         string_view        fileName;
         PathText::getFileNamePart( besideLibrary.str(), fileName );
-        AbsolutePath symbolDirectory = ProcessRoots::get()._binary.join( ModuleLibraryUtil::kSymbolFolder );
-        // 옮긴 모듈(게임 팩)은 그 폴더에서 낸 라이브러리일 때만 `Symbols/<폴더>` 다 — 같은 이름의 `Bin/Symbols/SWGame.pdb` 는 활성 게임의 것이다.
-        string movedBaseName;
-        string movedDirectoryName;
-        if ( ModuleLibraryUtil::getModuleSubdirectory( movedBaseName, movedDirectoryName ) )
-        {
-            const AbsolutePath movedDirectory = ProcessRoots::get()._binary.join( movedDirectoryName );
-            if ( PathText::isSameDiskPath( libraryPath.getParent().str(), movedDirectory.str() ) )
-                symbolDirectory = symbolDirectory.join( movedDirectoryName );
-        }
-        AbsolutePath found = symbolDirectory.join( fileName );
+        const AbsolutePath symbolDirectory = ProcessRoots::get()._binary.join( ModuleLibraryUtil::kSymbolFolder );
+        AbsolutePath       found           = symbolDirectory.join( fileName );
         if ( FileUtil::exists( found ) == false )
             found = FileUtil::exists( besideLibrary ) ? besideLibrary : AbsolutePath{};
         return found;

@@ -4,15 +4,13 @@
 
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/CoreSubsystems/CommandLineSubsystem.h"
 #include "Engine/CoreSubsystems/CrashHandlerSubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 
 namespace sw
 {
-    ContentRootSubsystem::ContentRootSubsystem( const CommandLineSubsystem& commandLine, CrashHandlerSubsystem& crashHandler )
-        : _commandLine{ commandLine }
-        , _crashHandler{ crashHandler }
+    ContentRootSubsystem::ContentRootSubsystem( CrashHandlerSubsystem& crashHandler )
+        : _crashHandler{ crashHandler }
         , _assetPaths{}
         , _assetComposition{}
         , _assetTags{ _assetComposition }
@@ -28,8 +26,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ContentRootSubsystem.ContentRootNotFound", "Content root not found - run from a location that contains Content/." );
             return SubsystemInitResult::Failed;
         }
-        // 돌릴 게임을 고른다(Dev `-game=`) — 모듈 카탈로그 · 게임 프리셋을 읽기 전이어야 한다. 이 빌드에 없는 게임이면 서지 않는다.
-        if ( GameSelection::select( _commandLine.getCommandLine() ) == false )
+        // 빌드의 게임을 적는다 — 모듈 카탈로그 · 게임 프리셋을 읽기 전이어야 한다.
+        if ( GameSelection::select() == false )
             return SubsystemInitResult::Failed;
         _crashHandler.getHandler().setContextValue( "Game", GameSelection::getName().c_str() );
         return SubsystemInitResult::Succeeded;

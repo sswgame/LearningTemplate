@@ -15,10 +15,10 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 설정 파일 하나입니다. 같은 타입이 파일 여럿이면(`Config/Game` 아래 게임마다 하나) 파일마다 하나씩 나옵니다. */
+    /** @brief 설정 파일 하나입니다. 설정 테이블이 읽은 파일마다 하나씩 나옵니다. */
     struct ProjectSettingsEntry
     {
-        string   _page;         ///< 페이지 키(리플렉션 타입 이름, 고르지 않은 게임의 프리셋은 `GameConfig/<게임>`). 목록 이름 · 자체 검사 표식이 쓴다
+        string   _page;         ///< 페이지 키(리플렉션 타입 이름). 목록 이름 · 자체 검사 표식이 쓴다
         string   _relativePath; ///< 프로젝트 루트 기준 경로(슬래시) - 보여 주기용
         DiskPath _absolutePath; ///< 설정 테이블이 읽은 자리(절대, 슬래시). 창은 이것을 열고 쓴다 - 상대 경로에서 다시 풀지 않는다(R8)
         string   _typeName;     ///< 리플렉션 타입 이름(`EngineConfig`). 비면 표 페이지다(`collectTables`)
@@ -31,8 +31,7 @@ namespace sw::editor
          * @brief @p configManager 가 파일에서 읽은 설정 중 고칠 수 있는 것을 모읍니다(먼저 비운다). 순서는 페이지 이름 사전순입니다.
          * @details 고르는 규칙: @p projectRoot 아래 `Config/` 나 `Content/` 의 `.json` 이다. 모듈 매니페스트(`Source/`)와 XML 설정은 뺀다 —
          *          매니페스트는 Modules 창이, XML 은 손으로 쓴 주석이 있어 다시 쓰면 잃기 때문이다.
-         *          게임별 프리셋 폴더(`config::kDirRuntimeGamePreset` · `kDirRuntimeServerPreset`)는 고른 게임의 파일만 읽혀 있다 — 같은 폴더의 다른 게임 파일도
-         *          같은 형식 페이지로 더한다(범용 표로 열리면 형식 검사 · 기본값 차이 쓰기를 잃는다).
+         *          게임별 프리셋 폴더(`config::kDirRuntimeGamePreset` · `kDirRuntimeServerPreset`)의 파일은 `_gameName` 에 게임 이름을 적는다(게임은 하나다).
          */
         static void collectLoaded( const ConfigSubsystem& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outListEntry );
 
@@ -48,9 +47,6 @@ namespace sw::editor
         [[nodiscard]] static bool collectTables( const DiskPath& projectRoot, const vector<ProjectSettingsEntry>& listTyped, vector<ProjectSettingsEntry>& outListEntry );
         /** @brief 반사 형식 없이 범용 JSON 페이지로 여는 표면 true 입니다. */
         [[nodiscard]] bool isTable() const { return _typeName.empty(); }
-
-        /** @brief 고른 게임의 프리셋이 든 폴더의 다른 게임 파일을 같은 형식 페이지로 @p inoutListEntry 에 더합니다(`collectLoaded`). */
-        static void addOtherGamePresets( const DiskPath& projectRoot, vector<ProjectSettingsEntry>& inoutListEntry );
 
         /** @brief 경로가 `Config/` 나 `Content/` 아래의 JSON 이면 true 입니다. */
         [[nodiscard]] static bool isEditableLocation( string_view relativePath );

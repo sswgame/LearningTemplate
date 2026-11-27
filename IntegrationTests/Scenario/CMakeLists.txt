@@ -1,8 +1,8 @@
 # ==============================================================================
 # @file IntegrationTests/Scenario/CMakeLists.txt
-# @brief 시나리오를 CTest 항목으로 — 이 구성이 짓는 게임마다(활성 게임 `SW_ACTIVE_GAME` + 함께 짓는 게임 `SW_GAMES`) 그 게임의 `Content/game/<팩>/automation/` 바로 아래
+# @brief 시나리오를 CTest 항목으로 — 게임(활성 게임 `SW_ACTIVE_GAME`, Playground 하나)의 `Content/game/<팩>/automation/` 바로 아래
 #        `*.scenario.xml` 모두를 체인 하나(`Scenario.<팩>` — `App -scenario=a,b,c -scenario-keep-going -scenario-backends=all -unattended`, 라벨 hostgpu — 창과 GPU 가 있는 PC 에서)로 돌린다.
-#        엔진 시나리오(`Content/engine/automation/`)는 활성 게임의 체인에 든다. 활성 게임이 아닌 게임은 `-game=<게임>` 을 붙인다(App 이 그 게임 팩 `Bin/Games/<게임>` 을 싣는다).
+#        엔진 시나리오(`Content/engine/automation/`)도 그 체인에 든다.
 #        목록이 없다 — 폴더를 훑는다. 팩 이름은 게임 프리셋(`Config/Game/<게임>.json` 의 `_packRoot`)이 정한다.
 #        그 App 은 창 · GPU 없이 백엔드마다 자식 App 을 하나씩 동시에 띄우고 결과를 모은다(`AutomationPerBackend` — 언리얼 Gauntlet 의 컨트롤러 자리).
 #        자식 하나가 시나리오를 차례로 돌고, 단계마다 전역 변수를 되돌리고 `<Launch>` 값을 건 뒤 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` — 언리얼 PIE 가
@@ -12,7 +12,7 @@
 #          단계별 결과는 `<빌드>/Testing/Logs/Scenario.<팩>.<백엔드>.log` 의 `chain stage i/n` 줄에 있다.
 #          하위 폴더는 조건이 붙은 시나리오라 체인이 줍지 않고 폴더마다 제 항목이 있다(`rhiswap/` — 네 백엔드가 있는 Windows, `netpair/` — 여러 프로세스, IntegrationTests/Net).
 #          어느 항목도 띄우지 않는 시나리오가 있으면 구성이 선다(이 파일 끝) — 돌릴 수 없는 것(디버거 · 브라우저)만 까닭과 함께 `Config/Rules/TestSelection/ManualScenarios.json` 에 둔다.
-#          게임의 하위 폴더 다섯은 게임마다 같은 `-game=` 규칙으로 따로 항목이 된다: `showcase/`(쇼케이스 체인 `Scenario.<팩>.showcase`), `desktop/`(혼자 도는 데스크톱 시나리오),
+#          게임의 하위 폴더 다섯은 따로 항목이 된다: `showcase/`(쇼케이스 체인 `Scenario.<팩>.showcase`), `desktop/`(혼자 도는 데스크톱 시나리오),
 #          `sequence/`(두 번 기동 쌍), `editor/`(그 게임의 편집기 체인 `Scenario.<팩>.editor`), `load/`(부하 측정 — 라벨 load, 엔진 폴더도).
 #          항목이 GPU 자식을 백엔드 수만큼 띄우므로 그 수를 슬롯으로 선언한다(`PROCESSORS`) — `ctest -j` 의 다른 항목(단위 테스트)과 겹쳐도 GPU 자식이 늘지 않는다.
 # ==============================================================================
@@ -42,7 +42,7 @@ function(sw_read_scenario_launch scenario_path out)
 endfunction()
 
 # 체인 항목 하나 — 시나리오 모두를 백엔드마다 한 프로세스로. 모듈 리로드(이름 `*modulereload`)는 코드 이미지를 갈아 끼우므로 맨 뒤에 둔다 — 그 단계가 무엇을 남겨도 다른 단계에 닿지 않는다.
-# 첫 단계의 `<Launch>` 는 부모 App 이 자식마다 그 자식의 첫 시나리오에서 읽어 명령줄로 준다(`AutomationPerBackend::makeLaunchArguments` — 게임이 기동하며 그 값을 읽는다). 다음 단계의 값은 세션이 단계를 시작할 때 건다. ARGS 는 App 에 더 줄 인자(`-game=` · `-EnableEditor` …)다.
+# 첫 단계의 `<Launch>` 는 부모 App 이 자식마다 그 자식의 첫 시나리오에서 읽어 명령줄로 준다(`AutomationPerBackend::makeLaunchArguments` — 게임이 기동하며 그 값을 읽는다). 다음 단계의 값은 세션이 단계를 시작할 때 건다. ARGS 는 App 에 더 줄 인자(`-EnableEditor` …)다.
 function(sw_add_scenario_chain test_name stage_seconds)
 	cmake_parse_arguments(PARSE_ARGV 2 ARG "" "SLOTS;SPLIT" "SCENARIOS;ARGS")
 	set(list_scenario ${ARG_SCENARIOS})
@@ -125,34 +125,17 @@ if(TARGET EditorModule)
 	endforeach()
 endif()
 
-# 이 구성이 짓는 게임 — 활성 게임은 그 게임 모듈 타깃(`SW_ACTIVE_GAME_TARGET`)이 있을 때, 함께 짓는 게임은 `SW_GAME_PACKS`(`sw_select_game_packs`)다.
+# 게임 시나리오 — 게임 모듈 타깃(`SW_ACTIVE_GAME_TARGET`)이 있는 구성에서. 게임은 Playground 하나다(`cmake/Modules/Config/BuildOptions.cmake`).
 get_property(active_game_target GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET)
-set(list_built_game "")
-if(active_game_target)
-	get_property(list_built_game GLOBAL PROPERTY SW_GAME_PACKS)
-	list(PREPEND list_built_game ${SW_ACTIVE_GAME})
-endif()
-
 set(sequential_scenario_prefixes shooter3d) # 백엔드를 차례로 돌릴 미니게임의 시나리오 이름 앞붙이(`<앞붙이>_*`) — 게임 체인에서 떼어 제 체인 `Scenario.<팩>.<앞붙이>` 로(아래)
-foreach(game IN LISTS list_built_game)
-	# Debug 가 함께 짓는 게임은 키트가 컴파일되는지와 단위 테스트(`UnitTests.<게임>`)를 보려는 것이다 - 시나리오 체인은 Release 가 돈다(텍스처 임포트가 Debug 보다 훨씬 빠르다).
-	if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT game STREQUAL SW_ACTIVE_GAME)
-		continue()
-	endif()
-	sw_require_json_value(game_pack_root "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}/${game}.json" _packRoot) # `game/<팩>`
+if(active_game_target)
+	sw_require_json_value(game_pack_root "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}/${SW_ACTIVE_GAME}.json" _packRoot) # `game/<팩>`
 	get_filename_component(pack "${game_pack_root}" NAME)
-	set(game_argument "")
-	if(NOT game STREQUAL SW_ACTIVE_GAME)
-		set(game_argument "-game=${game}")
-	endif()
 	set(automation_dir "${scenario_root}/${game_pack_root}/automation")
 	sw_add_source_tree_root("${automation_dir}")
 
-	# 게임 체인 — 활성 게임의 체인에는 엔진 시나리오도 든다(엔진 시나리오는 게임 하나로 한 번 돈다).
-	set(list_chain_glob "${automation_dir}/*.scenario.xml")
-	if(game STREQUAL SW_ACTIVE_GAME)
-		list(APPEND list_chain_glob "${scenario_root}/engine/automation/*.scenario.xml" "${scenario_root}/engine/automation/render/*.scenario.xml") # render/ — 렌더 출력 시나리오(HDR 출력 떨어짐 등)
-	endif()
+	# 게임 체인 — 엔진 시나리오도 든다(엔진 시나리오는 게임 하나로 한 번 돈다).
+	set(list_chain_glob "${automation_dir}/*.scenario.xml" "${scenario_root}/engine/automation/*.scenario.xml" "${scenario_root}/engine/automation/render/*.scenario.xml") # render/ — 렌더 출력 시나리오(HDR 출력 떨어짐 등)
 	sw_glob_source_tree(list_scenario RELATIVE "${scenario_root}" ${list_chain_glob})
 	# GPU 가 무거운 미니게임의 시나리오는 제 체인에서 백엔드를 차례로 돌린다 — 넷을 함께 돌려도 빨라지지 않고(사격장 225 초 대 차례로 227 초) 프레임만 7 → 100 ms 로 느려져
 	# 시한(crowd 150 초)에 닿고 골든이 흔들렸다(2026-11-02 측정). 다른 시나리오는 함께 도는 편이 기동을 겹쳐 빠르다.
@@ -163,13 +146,13 @@ foreach(game IN LISTS list_built_game)
 		set(list_sequential_scenario ${list_scenario})
 		list(FILTER list_sequential_scenario INCLUDE REGEX "/${prefix}_[^/]*$")
 		list(FILTER list_scenario EXCLUDE REGEX "/${prefix}_[^/]*$")
-		sw_add_scenario_chain(Scenario.${pack}.${prefix} 300 SLOTS 1 SPLIT independent SCENARIOS ${list_sequential_scenario} ARGS ${game_argument})
+		sw_add_scenario_chain(Scenario.${pack}.${prefix} 300 SLOTS 1 SPLIT independent SCENARIOS ${list_sequential_scenario})
 	endforeach()
-	sw_add_scenario_chain(Scenario.${pack} 300 SPLIT independent SCENARIOS ${list_scenario} ARGS ${game_argument})
+	sw_add_scenario_chain(Scenario.${pack} 300 SPLIT independent SCENARIOS ${list_scenario})
 
 	# 쇼케이스 — 쇼케이스 씬 하나를 정해진 시각에 찍는 시나리오. 게임 체인과 같은 길(백엔드 넷)이되 제 씬 · 제 골든(`showcase/golden/`)을 두는 묶음이라 따로 항목이 된다.
 	sw_glob_source_tree(list_showcase_scenario RELATIVE "${scenario_root}" "${automation_dir}/showcase/*.scenario.xml")
-	sw_add_scenario_chain(Scenario.${pack}.showcase 300 SCENARIOS ${list_showcase_scenario} ARGS ${game_argument})
+	sw_add_scenario_chain(Scenario.${pack}.showcase 300 SCENARIOS ${list_showcase_scenario})
 
 	# 데스크톱 시나리오 — OS 전역 상태(커서 클립 · 전경)를 쓰거나 프로세스를 끝내므로 체인에 넣지 못하고(백엔드 넷이 동시에 돈다)
 	# 하나씩 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL — 다른 항목의 창이 전경을 빼앗지 않게). 언리얼 Gauntlet 이 데스크톱 테스트를 따로 도는 것과 같다.
@@ -181,7 +164,7 @@ foreach(game IN LISTS list_built_game)
 		set(desktop_test_name Scenario.${pack}.desktop.${desktop_name})
 		sw_register_scenarios("${desktop_path}")
 		sw_add_app_test(${desktop_test_name} LABEL hostgpu TIMEOUT 300
-			ARGS ${game_argument} -scenario=${desktop_path} ${list_desktop_launch}
+			ARGS -scenario=${desktop_path} ${list_desktop_launch}
 			PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	endforeach()
 	# 편집기를 켠 데스크톱 시나리오 — 프로세스 밖 상태(빌드 트리의 모듈 판 머리 · 다시 지은 모듈 · Config/Editor)를 바꾸므로 백엔드 넷이 함께 도는 체인에 넣지 못한다.
@@ -195,14 +178,14 @@ foreach(game IN LISTS list_built_game)
 			set(desktop_test_name Scenario.${pack}.desktop.editor.${desktop_name})
 			sw_register_scenarios("${desktop_path}")
 			sw_add_app_test(${desktop_test_name} LABEL hostgpu TIMEOUT 900
-				ARGS ${game_argument} -EnableEditor -scenario=${desktop_path} ${list_desktop_launch}
+				ARGS -EnableEditor -scenario=${desktop_path} ${list_desktop_launch}
 				PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 		endforeach()
 	endif()
 
 	sw_glob_source_tree(list_game_load_scenario RELATIVE "${scenario_root}" "${automation_dir}/load/*.scenario.xml")
 	foreach(load_path IN LISTS list_game_load_scenario)
-		sw_add_load_scenario("${load_path}" ${game_argument})
+		sw_add_load_scenario("${load_path}")
 	endforeach()
 
 	# 두 번 기동 쌍 — `sequence/<묶음>.1` · `.2`. 빈 폴더의 사용자 설정 파일로 .1 을 돌려 남기고 같은 파일로 .2 를 띄워 남았는지 본다
@@ -217,16 +200,16 @@ foreach(game IN LISTS list_built_game)
 		sw_add_test(${sequence_test_name} LABEL hostgpu TIMEOUT 600
 			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} -DPAIR=${pair_path} -DSTATE_DIR=${sequence_state_dir} "-DSTATE_ARG=-gv_userSettingsFile=${sequence_state_dir}/usersettings.json"
 				-DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/Saved/Automation/UserData/sequence.${pack}.${pair_name}
-				"-DGAME_ARG=${game_argument}" -DLOG_NAME=${sequence_test_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
+				-DLOG_NAME=${sequence_test_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
 			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	endforeach()
 
 	# 게임의 편집기 시나리오 — 그 게임의 데이터를 편집기로 다루는 흐름이라 그 게임을 싣는 편집기 체인(`Scenario.<팩>.editor`)으로 돈다. 플래그는 엔진 편집기 체인(아래)과 같다.
 	if(TARGET EditorModule)
 		sw_glob_source_tree(list_game_editor_scenario RELATIVE "${scenario_root}" "${automation_dir}/editor/*.scenario.xml")
-		sw_add_scenario_chain(Scenario.${pack}.editor 120 SPLIT independent SCENARIOS ${list_game_editor_scenario} ARGS ${game_argument} -EnableEditor)
+		sw_add_scenario_chain(Scenario.${pack}.editor 120 SPLIT independent SCENARIOS ${list_game_editor_scenario} ARGS -EnableEditor)
 	endif()
-endforeach()
+endif()
 
 # 엔진 편집기 시나리오 — `Content/engine/automation/editor/` 바로 아래 `*.scenario.xml` 을 편집기를 켠 체인 하나(`Scenario.editor`, 활성 게임)로 돌린다. 하위 폴더 `statedir/`
 # (두 프로세스가 같은 상태 폴더를 이어 쓰는 쌍)는 아래에서 쌍마다 항목 하나로 돈다. 게임 체인처럼 백엔드마다 자식 App 하나가
@@ -269,10 +252,9 @@ endif()
 # (Windows Release, 편집기 포함)에서 폴더 전체와 등록한 것을 견주어, 남은 것이 `ManualScenarios.json`(돌릴 수 없는 까닭)에 없으면 구성을 세운다. 낡은 줄(가리키는 시나리오가 없다)도 세운다.
 if(WIN32 AND TARGET EditorModule AND TARGET Server AND CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT SW_ENABLE_SANITIZER)
 	set(list_all_scenario_glob "${scenario_root}/engine/automation/*.scenario.xml")
-	foreach(game IN LISTS list_built_game)
-		sw_require_json_value(game_pack_root "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}/${game}.json" _packRoot)
+	if(active_game_target)
 		list(APPEND list_all_scenario_glob "${scenario_root}/${game_pack_root}/automation/*.scenario.xml")
-	endforeach()
+	endif()
 	sw_glob_source_tree(list_unregistered RECURSE RELATIVE "${scenario_root}" ${list_all_scenario_glob})
 	get_property(list_registered GLOBAL PROPERTY SW_REGISTERED_SCENARIOS)
 	list(REMOVE_ITEM list_unregistered ${list_registered})

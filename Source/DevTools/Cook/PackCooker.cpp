@@ -677,7 +677,7 @@ namespace sw
                 return false;
             }
 
-            /** @brief 굽을 도메인(`engine` · `common` · `game/<팩>`)을 모읍니다. 고른 게임 팩 폴더가 없으면 오류를 남기고 false 입니다. */
+            /** @brief 굽을 도메인(`engine` · `common` · `game/<팩>`)을 모읍니다. 게임 팩 목록을 읽지 못하면 false 입니다. */
             [[nodiscard]] static bool collectDomains( const PackCookParams& params, vector<string>& outListDomain )
             {
                 outListDomain.clear();
@@ -685,19 +685,6 @@ namespace sw
                 {
                     if ( FileUtil::isDirectory( params._contentRoot.join( pShared ) ) )
                         outListDomain.emplace_back( pShared );
-                }
-                const AbsolutePath gameRoot = params._contentRoot.join( constant::path::kGamePack );
-                if ( params._gamePackFolder.empty() == false )
-                {
-                    if ( FileUtil::isDirectory( gameRoot.join( params._gamePackFolder ) ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "PackCooker.GamePackFolderDoes", "Game pack folder '%#' does not exist under %#", params._gamePackFolder, gameRoot.str() );
-                        return false;
-                    }
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "%#/%#", constant::path::kGamePack, params._gamePackFolder );
-                    outListDomain.push_back( string( builder.view() ) );
-                    return true;
                 }
                 // 게임 폴더가 없으면 공용 팩만 베이크한다. 도중에 멈춘 목록이면 빠진 게임 팩을 모른 채 넘어가므로 실패다.
                 return AssetPaths::collectGamePackDomains( params._contentRoot, outListDomain );
