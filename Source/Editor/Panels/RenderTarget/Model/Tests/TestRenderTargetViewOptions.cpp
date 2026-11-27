@@ -44,6 +44,83 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureScalesColorButNotAlpha )
     SW_EXPECT_TRUE( viewOptions.needsSnapshotImage( false ) );
 }
 
+namespace
+{
+    /** @brief R32G32B32A32 픽셀 @p count 개를 한 줄로 담은 스냅숏입니다. */
+    void makeRow( const float32* pPixel, uint32 count, vector<uint8>& outByte, RHITextureMipSpan& outLayout )
+    {
+        const size_t bytes = sizeof( float32 ) * 4 * count;
+        outByte.resize( bytes );
+        Memory::copy( outByte.data(), pPixel, bytes );
+        outLayout           = RHITextureMipSpan{};
+        outLayout._width    = count;
+        outLayout._height   = 1;
+        outLayout._rowBytes = static_cast<uint32>( bytes );
+    }
+} // namespace
+
+/**
+ * @brief [RenderTargetViewSettingsTest] 고정 범위는 노출 뒤의 값을 그 범위의 0 ~ 1 로 옮긴다 — 2 ~ 6 범위에서 4 는 회색 반, 범위 밖은 잘린다. 결함이면 HDR 값의 차이가 흰색 하나로 뭉개진다
+ */
+SW_TEST_CASE( RenderTargetViewSettingsTest, FixedRangeMapsTheRangeToBlackAndWhite )
+{
+    const float32     arrPixel[8]{ 4.0f, 1.0f, 8.0f, 1.0f, 2.0f, 2.0f, 2.0f, 1.0f };
+    vector<uint8>     byte;
+    RHITextureMipSpan layout{};
+    makeRow( arrPixel, 2, byte, layout );
+
+    RenderTargetViewOptions viewOptions;
+    viewOptions._bFixedRange = SW_TRUE;
+    viewOptions.setValueRange( 2.0f, 6.0f );
+    SW_EXPECT_TRUE( viewOptions.needsSnapshotImage( false ) );
+    RenderTargetPreviewImage image;
+    SW_REQUIRE_TRUE( RenderTargetViewOptions::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions, image ) );
+    SW_EXPECT_EQUAL( uint8{ 128 }, image._byte[0] ); // 4 → 0.5
+    SW_EXPECT_EQUAL( uint8{ 0 }, image._byte[1] );   // 1 은 아래 끝 밖
+    SW_EXPECT_EQUAL( uint8{ 255 }, image._byte[2] ); // 8 은 위 끝 밖
+    SW_EXPECT_EQUAL( uint8{ 0 }, image._byte[4] );   // 2 는 아래 끝
+
+    viewOptions.setValueRange( 3.0f, 3.0f ); // 0 폭은 나눌 수 없다 — 위 끝을 민다
+    SW_EXPECT_TRUE( viewOptions._rangeHigh > viewOptions._rangeLow );
+}
+
+/**
+ * @brief [RenderTargetViewSettingsTest] 분포는 보이는 값을 센다 — 채널 하나는 그 채널(노출 뒤), 자동 범위는 최솟값 ~ 최댓값이라 끝 값도 끝 칸에 들고, 고정 범위 밖은 끝 칸에 몰아 세며, NaN 은 세지 않는다.
+ *        결함이면 히스토그램이 미리보기와 다른 값을 세거나 범위 밖 값을 잃는다
+ */
+SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
+{
+    const float32     nan = std::numeric_limits<float32>::quiet_NaN();
+    const float32     arrPixel[16]{ 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, nan, 0.0f, 0.0f, 1.0f };
+    vector<uint8>     byte;
+    RHITextureMipSpan layout{};
+    makeRow( arrPixel, 4, byte, layout );
+
+    RenderTargetViewOptions viewOptions;
+    viewOptions._channel = RenderTargetChannel::Red;
+    RenderTargetHistogram histogram;
+    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions ) );
+    SW_EXPECT_EQUAL( 0.0f, histogram._low );
+    SW_EXPECT_EQUAL( 3.0f, histogram._high );
+    SW_EXPECT_EQUAL( 3u, histogram._countedCount );
+    SW_EXPECT_EQUAL( 1u, histogram._skippedCount );
+    SW_EXPECT_EQUAL( 1u, histogram._arrBucket[0] );
+    SW_EXPECT_EQUAL( 1u, histogram._arrBucket[RenderTargetHistogram::kBucketCount - 1] ); // 최댓값은 끝 칸
+    SW_EXPECT_EQUAL( 0u, histogram._outsideCount );
+
+    viewOptions._bFixedRange = SW_TRUE;
+    viewOptions.setValueRange( 0.5f, 2.0f );
+    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions ) );
+    SW_EXPECT_EQUAL( 2u, histogram._outsideCount ); // 0 과 3
+    SW_EXPECT_EQUAL( 1u, histogram._arrBucket[0] );
+    SW_EXPECT_EQUAL( 1u, histogram._arrBucket[RenderTargetHistogram::kBucketCount - 1] );
+    SW_EXPECT_EQUAL( 3u, histogram._countedCount );
+
+    vector<uint8> shortByte( 4 );
+    SW_EXPECT_FALSE( histogram.build( shortByte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions ) );
+    SW_EXPECT_EQUAL( 0u, histogram._countedCount );
+}
+
 SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureClampsAndMipExtentStaysPositive )
 {
     RenderTargetViewOptions viewOptions;

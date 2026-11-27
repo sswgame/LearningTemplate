@@ -13,7 +13,7 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
-#include "Editor/Viewport/Model/Gizmo/EditorColliderHandleMath.h"
+#include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -32,6 +32,7 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor
@@ -43,8 +44,6 @@ namespace sw::editor
             /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다(`PhysicsAsset::_listBody` · `PhysicsAssetBodyDef::_bone`).
             static constexpr string_view kBodyList = "_listBody";
             static constexpr string_view kBodyKey  = "_bone";
-            /// @brief 바디 셰이프의 배율입니다 — 래그돌은 본의 배율을 버리고 세운다.
-            static constexpr float3 kBodyScale{ 1.0f, 1.0f, 1.0f };
 
             static void fillRows( const PhysicsAsset& asset, vector<RagdollPreviewBodyRow>& outListRow )
             {
@@ -206,28 +205,27 @@ namespace sw::editor
         return world.decompose( scale, outRotation, outPosition );
     }
 
-    void RagdollPreviewViewModel::gatherShapeHandles( Scene* pScene, vector<ColliderHandle>& outListHandle )
+    void RagdollPreviewViewModel::gatherShapeHandles( Scene* pScene, vector<PropertyShapeHandle>& outListHandle )
     {
         outListHandle.clear();
         float3     position{};
         quaternion rotation{};
         if ( isEditable() == false || findSelectedBodyPose( pScene, position, rotation ) == false )
             return;
-        const vector<PhysicsShapeDesc3D>& listShape = static_cast<const PhysicsAssetBodyDef*>( editSelectedBody() )->_listShape;
-        for ( uint32 shapeIndex = 0; shapeIndex < static_cast<uint32>( listShape.size() ); ++shapeIndex )
-        {
-            EditorColliderHandleMath::collectHandles( listShape[shapeIndex], shapeIndex, position, rotation, RagdollPreviewViewModelInternal::kBodyScale, outListHandle );
-        }
+        // 래그돌은 본의 배율을 버리고 세운다 — 틀의 배율은 1 이다(`PropertyShapeFrame` 기본값).
+        PropertyShapeFrame frame{};
+        frame._origin = position;
+        frame._axisX  = float3::transform( float3::UnitX, rotation );
+        frame._axisY  = float3::transform( float3::UnitY, rotation );
+        frame._axisZ  = float3::transform( float3::UnitZ, rotation );
+        PropertyShapeHandleSession::get().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outListHandle );
     }
 
-    void RagdollPreviewViewModel::dragShapeHandle( const ColliderHandle& handle, const Ray& ray )
+    void RagdollPreviewViewModel::dragShapeHandle( const PropertyShapeHandle& handle, const Ray& ray )
     {
-        PhysicsAssetBodyDef* pBody = static_cast<PhysicsAssetBodyDef*>( editSelectedBody() );
-        if ( pBody == nullptr || handle._shapeIndex >= pBody->_listShape.size() )
+        void* pBody = editSelectedBody();
+        if ( pBody == nullptr || PropertyShapeHandleEdit::applyDragTo( MutableObjectAddress{ pBody }, *getBodyType(), handle, ray, editor::getSubsystem<TypeRegistry>() ) == false )
             return;
-        PhysicsShapeDesc3D& shape    = pBody->_listShape[handle._shapeIndex];
-        const float32       distance = Ray::computeClosestAxisParameter( ray, handle._center, handle._direction );
-        shape                        = EditorColliderHandleMath::applyDrag( shape, handle, distance, RagdollPreviewViewModelInternal::kBodyScale );
         refreshBodyRows();
     }
 

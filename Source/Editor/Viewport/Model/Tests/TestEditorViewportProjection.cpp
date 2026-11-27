@@ -64,3 +64,32 @@ SW_TEST_CASE( EditorViewportProjectionTest, BoxRectClipsAtNearPlane )
     };
     SW_EXPECT_FALSE( sw::SceneViewQuery::projectBoxRect( viewProj, behind, canvasPos, canvasSize, screenMin, screenMax ) );
 }
+
+/**
+ * @brief [EditorViewportProjectionTest] 크기 0 인 손잡이는 축 시작점에서 화면 축 방향으로 가장 짧은 거리만큼 밀리고, 이미 먼 손잡이 · 축 없는 손잡이는 제자리다.
+ *        결함이면 반경 0 인 활성자 볼륨의 손잡이 여섯이 원점에 겹쳐 변환 기즈모 가운데를 막는다
+ */
+SW_TEST_CASE( EditorViewportProjectionTest, ZeroSizeHandleIsPushedAlongItsScreenAxis )
+{
+    using Internal = EditorViewportProjectionTestInternal;
+
+    const sw::float4x4 viewProj = Internal::makeViewProj();
+    const sw::float2   canvasPos{ 0.0f, 0.0f };
+    const sw::float2   canvasSize{ 100.0f, 100.0f };
+    const sw::float3   center{ 0.0f, 0.0f, 10.0f };
+    const sw::float3   axisX{ 1.0f, 0.0f, 0.0f };
+    constexpr float32  kMinPixels = 16.0f;
+    sw::float2         screen{};
+
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportProjection::projectHandle( viewProj, center, axisX, center, canvasPos, canvasSize, kMinPixels, screen ) );
+    // 시작점(가운데)에서 X 축의 화면 쪽으로 민다 — 화면 좌우의 손잡이 방향은 시점 규약이 정하므로 거리만 본다.
+    SW_EXPECT_NEAR( kMinPixels, sw::MathUtil::abs( screen._x - 50.0f ), 1e-3f );
+    SW_EXPECT_NEAR( 50.0f, screen._y, 1e-3f );
+
+    const sw::float3 far = center + axisX * 5.0f; // 거리 10 에서 1 m 가 5 px — 25 px 라 밀지 않는다
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportProjection::projectHandle( viewProj, center, axisX, far, canvasPos, canvasSize, kMinPixels, screen ) );
+    SW_EXPECT_NEAR( 25.0f, sw::MathUtil::abs( screen._x - 50.0f ), 1e-3f );
+
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportProjection::projectHandle( viewProj, center, sw::float3{}, center, canvasPos, canvasSize, kMinPixels, screen ) );
+    SW_EXPECT_NEAR( 50.0f, screen._x, 1e-3f ); // 축이 없다(점 손잡이) — 제자리
+}

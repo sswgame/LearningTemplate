@@ -115,7 +115,9 @@ namespace sw
         vector<ZoneModuleDef> _listModuleOverride;
         PROPERTY( Category = "Shape", DisplayName = "Shape" )
         ZoneVolumeShape _shape;
-        PROPERTY( Category = "Shape", DisplayName = "Half Extents", Min = 0.01, Units = m, Tooltip = "Box half size; x is the radius of a sphere or cylinder, y the cylinder half height" )
+        // 판정은 오너 로컬 공간이다(`sampleInWorld`). 모양도 월드 행렬 그대로(Transform) 그려 늘인 구 · 원기둥이 타원체 · 타원 기둥으로 보인다.
+        PROPERTY( Category = "Shape", DisplayName = "Half Extents", Min = 0.01, Units = m, Tooltip = "Box half size; x is the radius of a sphere or cylinder, y the cylinder half height",
+                  Meta = "Shape=Box|Sphere|Cylinder, ShapeSelector=_shape, ShapeScale=Transform" )
         float3 _halfExtents;
         PROPERTY( Category = "Shape", DisplayName = "Pull Center", Units = m, Tooltip = "Offset of the pull center from the owner (zone values distanceToCenter, ToCenter and Swirl fields)" )
         float3 _pullCenterOffset;

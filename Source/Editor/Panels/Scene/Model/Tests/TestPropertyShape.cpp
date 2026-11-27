@@ -1,5 +1,5 @@
 // 선언형 모양(`Meta = "Shape=…"`) — 메타 읽기(PropertyShapeDecl), 모양 선 · 손잡이 계산(PropertyShapeValue · PropertyShapeHandle), 편집 요청으로 쓰기.
-// 명령 순서(공통 `EditorHandleDragTracker`)는 TestEditorColliderHandleDragTracker 가 본다.
+// 명령 순서(공통 `EditorHandleDragTracker`)는 TestEditorHandleDragTracker 가 본다.
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
@@ -14,6 +14,7 @@
 #include "Engine/Navigation/Component/NavMeshObstacleComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Physics/Asset/PhysicsAsset.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -547,6 +548,206 @@ SW_TEST_CASE( PropertyShapeTest, CylinderHandlesWriteRadiusToXAndHalfHeightToY )
     const sw::float3 heightDragged = pTop->computeDraggedVector( Internal::makeRay( sw::float3{ 1.0f, 5.0f, 10.0f }, sw::float3{ 1.0f, 5.0f, 3.0f } ) );
     SW_EXPECT_NEAR( 0.5f, heightDragged._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 3.0f, heightDragged._y, Internal::kTolerance );
+}
+
+/**
+ * @brief [PropertyShapeTest] 물리 셰이프 형식의 선언 — 반 크기는 상자, 반지름은 구 · 캡슐이고 셋 다 `_type` 이 고르며 바디 기준 위치 · 회전과 물리 배율을 쓴다.
+ *        볼록 껍질 · 삼각 메시는 적지 않은 열거자라 그리지 않는다. 결함이면 강체 셰이프가 씬 뷰에서 손잡이를 잃거나 메시 셰이프에 상자가 그려진다
+ */
+SW_TEST_CASE( PropertyShapeTest, PhysicsShapeDeclaresBoxSphereAndCapsuleBySelector )
+{
+    const sw::TypeInfo* pType = sw::findStaticType<sw::PhysicsShapeDesc3D>();
+    SW_REQUIRE_NOT_NULL( pType );
+    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pType, listDecl ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() );
+    for ( const sw::editor::PropertyShapeDecl& decl : listDecl )
+    {
+        SW_REQUIRE_NOT_NULL( decl._pSelectorProperty );
+        SW_REQUIRE_NOT_NULL( decl._pCenterProperty );
+        SW_REQUIRE_NOT_NULL( decl._pRotationProperty );
+        SW_EXPECT_TRUE( decl._scaleRule == sw::editor::PropertyShapeScaleRule::Physics );
+    }
+    const sw::editor::PropertyShapeDecl& radius = listDecl[1];
+    SW_REQUIRE_NOT_NULL( radius._pRangeProperty );
+    SW_EXPECT_TRUE( radius._pRangeProperty->_name == sw::hashed_string( "_halfHeight" ) );
+
+    sw::PhysicsShapeDesc3D shape;
+    shape._type = sw::PhysicsShapeType3D::Capsule;
+    SW_EXPECT_FALSE( listDecl[0].findSelectedKind( &shape ).has_value() );
+    SW_EXPECT_TRUE( radius.findSelectedKind( &shape ) == PropertyShapeKind::Capsule );
+    shape._type = sw::PhysicsShapeType3D::ConvexHull;
+    SW_EXPECT_FALSE( listDecl[0].findSelectedKind( &shape ).has_value() );
+    SW_EXPECT_FALSE( radius.findSelectedKind( &shape ).has_value() );
+}
+
+/**
+ * @brief [PropertyShapeTest] 구조체 시퀀스 원소의 손잡이 — 래그돌 바디의 셰이프마다 (시퀀스, 자리, 필드)를 든 손잡이가 서고, 바디 기준 위치 · 회전으로 옮겨진다.
+ *        끌기는 그 원소의 필드만 쓰고 사라진 원소에는 쓰지 않는다. 결함이면 둘째 셰이프를 끌 때 첫 셰이프가 바뀌거나 돌린 셰이프의 손잡이가 축에서 벗어난다
+ */
+SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnlyThatElement )
+{
+    using Internal = PropertyShapeTestInternal;
+    sw::PhysicsAssetBodyDef body;
+    body._listShape.resize( 3 );
+    body._listShape[0]._type          = sw::PhysicsShapeType3D::Box;
+    body._listShape[0]._halfExtents   = sw::float3{ 0.5f, 0.5f, 0.5f };
+    body._listShape[1]._type          = sw::PhysicsShapeType3D::ConvexHull;
+    body._listShape[2]._type          = sw::PhysicsShapeType3D::Box;
+    body._listShape[2]._halfExtents   = sw::float3{ 1.0f, 1.0f, 1.0f };
+    body._listShape[2]._localPosition = sw::float3{ 0.0f, 2.0f, 0.0f };
+    body._listShape[2]._localRotation = sw::float3{ 0.0f, sw::MathUtil::kPi * 0.5f, 0.0f }; // 요 90°
+
+    const sw::TypeInfo* pBodyType = sw::PhysicsAssetBodyDef::StaticType();
+    SW_REQUIRE_NOT_NULL( pBodyType );
+    sw::editor::PropertyShapeHandleSession session;
+    sw::vector<PropertyShapeHandle>        listHandle;
+    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 12 }, listHandle.size() ); // 상자 둘 × 6, 볼록 껍질은 없다
+    for ( const PropertyShapeHandle& handle : listHandle )
+    {
+        SW_EXPECT_TRUE( handle._listProperty == sw::hashed_string( "_listShape" ) );
+        SW_EXPECT_TRUE( handle._property == sw::hashed_string( "_halfExtents" ) );
+        SW_EXPECT_TRUE( handle._listIndex == 0 || handle._listIndex == 2 );
+        SW_EXPECT_TRUE( handle.getRootProperty() == sw::hashed_string( "_listShape" ) );
+    }
+    const PropertyShapeHandle& turned = listHandle[6]; // 둘째 상자의 +X — 요 90° 라 수평으로 돌고, 원점은 바디 기준 위치(0, 2, 0)다
+    SW_EXPECT_EQUAL( uint32{ 2 }, turned._listIndex );
+    SW_EXPECT_NEAR( 2.0f, turned._center._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, turned._direction._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, sw::MathUtil::abs( turned._direction._z ), Internal::kTolerance );
+    SW_EXPECT_FALSE( listHandle[0].isSameHandle( turned ) );
+
+    // 첫 상자의 +X 를 x 2 자리로 위에서 끈다.
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusX );
+    SW_EXPECT_EQUAL( uint32{ 0 }, pPlusX->_listIndex );
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    const sw::Ray           down     = Internal::makeRay( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, *pPlusX, down, registry ) );
+    SW_EXPECT_NEAR( 2.0f, body._listShape[0]._halfExtents._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, body._listShape[0]._halfExtents._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, body._listShape[2]._halfExtents._x, Internal::kTolerance );
+
+    PropertyShapeHandle gone = *pPlusX;
+    gone._listIndex          = 7;
+    SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, gone, down, registry ) );
+}
+
+/**
+ * @brief [PropertyShapeTest] 2D 셰이프 — float2 반 크기는 XY 사각형(손잡이 넷, Z 없음)이고 원점은 float2 위치, 틀은 `_localAngle` 로 XY 평면에서 돈다.
+ *        끌기는 float2 로 되쓴다. 결함이면 2D 상자가 Z 손잡이를 세우거나 회전 · 오프셋 없이 그려지거나 float3 로 써 다음 칸을 덮는다
+ */
+SW_TEST_CASE( PropertyShapeTest, PlanarShapeUsesFloat2ValueCenterAndAngle )
+{
+    using Internal            = PropertyShapeTestInternal;
+    const sw::TypeInfo* pType = sw::findStaticType<sw::PhysicsShapeDesc2D>();
+    SW_REQUIRE_NOT_NULL( pType );
+    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pType, listDecl ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() );
+    SW_EXPECT_TRUE( listDecl[0]._scaleRule == sw::editor::PropertyShapeScaleRule::Physics2D );
+
+    sw::PhysicsShapeDesc2D shape;
+    shape._type                    = sw::PhysicsShapeType2D::Box;
+    shape._halfExtents             = sw::float2{ 1.0f, 2.0f };
+    shape._localPosition           = sw::float2{ 3.0f, 0.0f };
+    shape._localAngle              = sw::Radians::fromRadians( sw::MathUtil::kPi * 0.5f ); // X 가 Y 쪽으로 돈다
+    const PropertyShapeValue value = listDecl[0].makeValue( &shape, sw::editor::PropertyShapeFrame{} );
+    SW_EXPECT_EQUAL( uint8{ 1 }, value._bPlanar );
+    SW_EXPECT_NEAR( 3.0f, value._frame._origin._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, value._frame._axisX._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( -1.0f, value._frame._axisY._x, Internal::kTolerance );
+
+    sw::vector<PropertyShapeHandle> listHandle;
+    value.collectHandles( 4, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listHandle.size() );
+    sw::editor::EditorVisualizerDrawList drawList;
+    value.addLines( sw::editor::EditorVisualizerLine{}, drawList );
+    SW_EXPECT_EQUAL( size_t{ 4 }, drawList._listLine.size() ); // 사각형 한 바퀴
+
+    // 돈 +X 손잡이(월드 +Y 쪽)를 y 5 자리로 앞(+Z)에서 끈다 — 새 반 크기 x 5, y 는 그대로.
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusX );
+    const sw::Ray           front    = Internal::makeRay( sw::float3{ 3.0f, 5.0f, 10.0f }, sw::float3{ 3.0f, 5.0f, 0.0f } );
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &shape }, *pType, *pPlusX, front, registry ) );
+    SW_EXPECT_NEAR( 5.0f, shape._halfExtents._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 2.0f, shape._halfExtents._y, Internal::kTolerance );
+}
+
+/**
+ * @brief [PropertyShapeTest] 숫자 모양을 float3 칸에 달면 그 x 를 쓴다(지역 볼륨의 구 반지름 = `_halfExtents.x`) — 읽기도 끌기도 x 만이고 y · z 는 지킨다.
+ *        결함이면 구로 고른 존의 손잡이가 반 크기 전체를 덮어 원기둥 높이가 사라진다
+ */
+SW_TEST_CASE( PropertyShapeTest, NumberShapeOnAVectorUsesItsX )
+{
+    using Internal            = PropertyShapeTestInternal;
+    const sw::TypeInfo* pType = sw::findStaticType<sw::NavMeshObstacleComponent>();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_halfExtents" ) );
+    SW_REQUIRE_NOT_NULL( pProp );
+    sw::editor::PropertyShapeDecl decl{};
+    decl._pProperty = pProp;
+    decl._kind      = PropertyShapeKind::Sphere;
+
+    sw::NavMeshObstacleComponent component;
+    component.setHalfExtents( sw::float3{ 2.0f, 3.0f, 4.0f } );
+    const PropertyShapeValue value = decl.makeValue( &component, sw::editor::PropertyShapeFrame{} );
+    SW_EXPECT_NEAR( 2.0f, value._number, Internal::kTolerance );
+
+    sw::vector<PropertyShapeHandle> listHandle;
+    value.collectHandles( 1, pProp->_name, sw::hashed_string{}, listHandle );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 0, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusX );
+    const sw::Ray           down     = Internal::makeRay( sw::float3{ 6.0f, 10.0f, 0.0f }, sw::float3{ 6.0f, 0.0f, 0.0f } );
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &component }, *pType, *pPlusX, down, registry ) );
+    SW_EXPECT_NEAR( 6.0f, component.getHalfExtents()._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 3.0f, component.getHalfExtents()._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( 4.0f, component.getHalfExtents()._z, Internal::kTolerance );
+}
+
+/**
+ * @brief [PropertyShapeTest] 월드 행렬 그대로(Transform) 늘인 구 · 원기둥 — 손잡이는 각 축 끝(반지름 × 그 축 배율)에 서고, 끈 거리를 그 축 배율로 나눠 반지름으로 되쓴다.
+ *        결함이면 늘인 존의 모양이 로컬 공간 판정(타원)과 달리 원으로 그려지거나, Z 쪽에서 끈 반지름이 X 배율로 나뉜다
+ */
+SW_TEST_CASE( PropertyShapeTest, TransformScaledSphereAndCylinderAreEllipses )
+{
+    using Internal            = PropertyShapeTestInternal;
+    PropertyShapeValue sphere = Internal::makeValue( PropertyShapeKind::Sphere );
+    sphere._number            = 1.0f;
+    sphere._axisScale         = sw::float3{ 1.0f, 2.0f, 3.0f };
+    sw::vector<PropertyShapeHandle> listHandle;
+    sphere.collectHandles( 1, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
+    const PropertyShapeHandle* pPlusY = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 1, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusY );
+    SW_EXPECT_NEAR( 4.0f, pPlusY->_position._y, Internal::kTolerance ); // 원점 y 2 + 1 × 2
+    // 축 +Y 위 y 2 + 6 을 옆(+X)에서 본다 — 월드 6 ÷ 배율 2 = 반지름 3.
+    SW_EXPECT_NEAR( 3.0f, pPlusY->computeDraggedNumber( Internal::makeRay( sw::float3{ 10.0f, 8.0f, 3.0f }, sw::float3{ 1.0f, 8.0f, 3.0f } ) ), Internal::kTolerance );
+
+    PropertyShapeValue cylinder = Internal::makeValue( PropertyShapeKind::Cylinder );
+    cylinder._vector            = sw::float3{ 1.0f, 1.0f, 0.0f };
+    cylinder._axisScale         = sw::float3{ 2.0f, 1.0f, 3.0f };
+    listHandle.clear();
+    cylinder.collectHandles( 1, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
+    const PropertyShapeHandle* pPlusZ = Internal::findHandle( listHandle, PropertyShapeHandleKind::CylinderRadius, 2, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusZ );
+    SW_EXPECT_NEAR( 6.0f, pPlusZ->_position._z, Internal::kTolerance ); // 원점 z 3 + 1 × 3
+    // 축 +Z 위 z 3 + 6 을 옆(+X)에서 본다 — 월드 6 ÷ 배율 3 = 반지름 2(x 에 쓴다).
+    const sw::float3 dragged = pPlusZ->computeDraggedVector( Internal::makeRay( sw::float3{ 10.0f, 2.0f, 9.0f }, sw::float3{ 1.0f, 2.0f, 9.0f } ) );
+    SW_EXPECT_NEAR( 2.0f, dragged._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, dragged._y, Internal::kTolerance );
+
+    sw::editor::EditorVisualizerDrawList drawList;
+    sphere.addLines( sw::editor::EditorVisualizerLine{}, drawList );
+    SW_REQUIRE_TRUE( drawList._listLine.empty() == false );
+    float32 highestY = 0.0f; // XY 타원의 위 끝은 y 2 + 2
+    for ( const sw::editor::EditorVisualizerLine& line : drawList._listLine )
+    {
+        highestY = sw::MathUtil::max( highestY, sw::MathUtil::max( line._from._y, line._to._y ) );
+    }
+    SW_EXPECT_NEAR( 4.0f, highestY, Internal::kTolerance );
 }
 
 /**

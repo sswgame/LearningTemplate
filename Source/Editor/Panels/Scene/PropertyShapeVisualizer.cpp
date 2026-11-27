@@ -1,8 +1,8 @@
 /**
  * @file PropertyShapeVisualizer.cpp
  * @brief 선언형 모양 손잡이 도구(MVVM View)입니다 — 값(`PropertyShapeHandleEdit::gather`)으로 손잡이를 그리고 마우스를 명령(잡기 · 끌기 · 놓기)으로 냅니다.
- * @details 모양 선은 Model 의 모으기(`PropertyShapeGatherer`), 적용 · 되돌리기는 Model `PropertyShapeHandleEdit`. 콜라이더 손잡이 도구(`EditorColliderHandleTool`)와 같은 차례다.
- *          ezEngine 조작기 · 언리얼 `MakeEditWidget` · 유니티 Handles 처럼 컴포넌트는 손잡이 코드를 쓰지 않고 프로퍼티 메타만 적는다.
+ * @details 모양 선은 Model 의 모으기(`PropertyShapeGatherer`), 적용 · 되돌리기는 Model `PropertyShapeHandleEdit`.
+ *          ezEngine 조작기 · 언리얼 `MakeEditWidget` · 유니티 Handles 처럼 컴포넌트는 손잡이 코드를 쓰지 않고 프로퍼티 메타만 적는다(강체 셰이프 크기도 이 도구다).
  */
 #include "pch.h"
 
@@ -36,14 +36,20 @@ namespace sw::editor
             /** @brief 시각화 토글의 툴바 순서입니다(물리 셰이프 110 곁). */
             static constexpr int32 kVisualizerOrder = 115;
 
-            /** @brief 시나리오가 손잡이를 누를 수 있도록 화면 사각형을 기록합니다(`propertyshape.handle.<프로퍼티>.<축><부호>`, 점 목록은 `propertyshape.handle.<프로퍼티>.<자리>`). */
+            /**
+             * @brief 시나리오가 손잡이를 누를 수 있도록 화면 사각형을 기록합니다(`propertyshape.handle.<프로퍼티>.<축><부호>`, 점 목록은 `propertyshape.handle.<프로퍼티>.<자리>`).
+             * @details 시퀀스 원소의 필드면 프로퍼티 앞에 `<시퀀스>.<원소 자리>.` 가 붙는다(`propertyshape.handle._listShape.0._halfExtents.x+`).
+             */
             static void recordHandle( const PropertyShapeHandle& handle, const ImVec2& screen )
             {
                 if ( EditorSelfTestMarks::isEnabled() == false )
                     return;
                 static const utf8* const                 arrAxisName[3] = { "x", "y", "z" };
                 StringBuilder<constant::buffer::kMax256> keyBuilder;
-                if ( handle._kind == PropertyShapeHandleKind::Point )
+                if ( handle._listProperty.empty() == false )
+                    keyBuilder.appendFormat( "propertyshape.handle.%#.%#.%#.%#%#", handle._listProperty.c_str(), handle._listIndex, handle._property.c_str(), arrAxisName[handle._axis],
+                                             ( handle._sign > 0.0f ? "+" : "-" ) );
+                else if ( handle._kind == PropertyShapeHandleKind::Point )
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#", handle._property.c_str(), handle._elementIndex );
                 else
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#%#", handle._property.c_str(), arrAxisName[handle._axis], ( handle._sign > 0.0f ? "+" : "-" ) );
@@ -87,7 +93,7 @@ namespace sw::editor
                 for ( const PropertyShapeHandle& handle : session._state._listHandle )
                 {
                     ImVec2 screen;
-                    if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, handle._position, args._canvasPos, args._canvasSize, screen ) == false )
+                    if ( EditorViewportProjectionUtil::projectHandle( *args._pViewProj, handle._center, handle._direction, handle._position, args._canvasPos, args._canvasSize, screen ) == false )
                         continue;
                     ++session._drawnHandleCount;
                     recordHandle( handle, screen );

@@ -22,8 +22,8 @@ namespace sw::editor
     /** @brief 프로퍼티 메타 `Shape=` 가 고르는 모양입니다. */
     enum class PropertyShapeKind : uint8
     {
-        Sphere,   ///< float32 반지름 — 세 원
-        Box,      ///< float3 반 크기 — 상자 12 모서리
+        Sphere,   ///< float32 반지름 — 세 원. 숫자 모양(구 · 원 · 캡슐)은 float2 · float3 칸에 달면 그 x 를 쓴다(지역 볼륨 `_halfExtents.x`)
+        Box,      ///< float3 반 크기 — 상자 12 모서리. float2 면 로컬 XY 사각형이다(2D 셰이프)
         Cone,     ///< float32 반각(rad) + `ShapeRange=` 가 가리키는 float32 길이 — 꼭짓점이 원점, 축은 로컬 +Z(빛 방향과 같다)
         Arrow,    ///< float3 로컬 방향 — 원점에서 그 방향으로 고정 길이 화살표
         Circle,   ///< float32 반지름 — 로컬 XY 평면의 원 하나(2D 빛 · 2D 범위)
@@ -33,7 +33,7 @@ namespace sw::editor
         Rect,     ///< float32 너비(로컬 X) + `ShapeRange=` 가 가리키는 float32 높이(로컬 Y) — 가운데가 원점인 사각형과 빛이 나가는 쪽(+Z)의 짧은 선(면광원)
     };
 
-    /** @brief @p kind 의 값이 float3 하나이면(상자 · 화살표 · 원기둥) true, float32 · 각 · 점 목록이면 false 입니다. */
+    /** @brief @p kind 의 값이 벡터 하나이면(상자 · 화살표 · 원기둥 — float3 또는 float2) true, 숫자 하나 · 각 · 점 목록이면 false 입니다. */
     constexpr bool isVectorShapeKind( PropertyShapeKind kind )
     {
         return kind == PropertyShapeKind::Box || kind == PropertyShapeKind::Arrow || kind == PropertyShapeKind::Cylinder;
@@ -78,8 +78,8 @@ namespace sw::editor
 
     /**
      * @struct PropertyShapeHandle
-     * @brief 손잡이 하나입니다 — 바꿀 프로퍼티(컴포넌트 id · 깊이 0 이름), 잡은 때의 틀 · 값, 화면에 그릴 자리.
-     * @details 끄는 동안은 잡은 때의 값으로 계산한다(`computeDraggedNumber` · `computeDraggedVector`) — 콜라이더 손잡이(`ColliderHandle`)와 같다.
+     * @brief 손잡이 하나입니다. 바꿀 프로퍼티(컴포넌트 id · 이름, 구조체 시퀀스 원소의 필드면 그 시퀀스와 자리), 잡은 때의 틀 · 값, 화면에 그릴 자리를 든다.
+     * @details 끄는 동안은 잡은 때의 값으로 계산한다(`computeDraggedNumber` · `computeDraggedVector`).
      */
     struct SW_EDITOR_API PropertyShapeHandle
     {
@@ -88,7 +88,9 @@ namespace sw::editor
         float3                  _direction{};                     ///< 손잡이 축(월드 단위 벡터)
         float3                  _position{};                      ///< 손잡이 위치(월드)
         float3                  _vector{};                        ///< 잡은 때의 벡터 값(상자 반 크기 · 화살표 로컬 방향)
-        hashed_string           _property{};                      ///< 쓰는 프로퍼티(깊이 0 이름)
+        hashed_string           _property{};                      ///< 쓰는 프로퍼티. 깊이 0 이름이고, `_listProperty` 가 있으면 그 원소 형식의 필드 이름이다
+        hashed_string           _listProperty{};                  ///< 모양이 구조체 시퀀스 원소의 필드일 때 그 시퀀스(깊이 0 이름, 예: 강체 `_listShape`). 깊이 0 선언이면 비어 있다
+        uint32                  _listIndex{ 0 };                  ///< `_listProperty` 의 원소 자리
         uint64                  _componentID{ 0 };                ///< 대상 컴포넌트
         float3                  _vectorScale{ 1.0f, 1.0f, 1.0f }; ///< 벡터 값의 저장 → 월드 배율(`BoxExtent` 가 끈 거리를 나눠 저장 값으로 되쓴다)
         float32                 _number{ 0.0f };                  ///< 잡은 때의 float32 값(월드 — `CapsuleHeight` 는 캡슐 반지름을 뺄 때 쓴다)
@@ -106,12 +108,14 @@ namespace sw::editor
         {
             return _kind == PropertyShapeHandleKind::BoxExtent || _kind == PropertyShapeHandleKind::ArrowTip || _kind == PropertyShapeHandleKind::CylinderRadius;
         }
-        /** @brief 같은 손잡이(같은 컴포넌트 · 프로퍼티 · 종류 · 점 자리 · 축 · 부호)이면 true 입니다 — 도구가 끄는 손잡이를 강조할 때 본다. */
+        /** @brief 되돌리기 · 알림(`onPropertyChanged`)의 단위인 깊이 0 프로퍼티입니다. 원소 필드면 그 시퀀스다. */
+        const hashed_string& getRootProperty() const { return _listProperty.empty() ? _property : _listProperty; }
+        /** @brief 같은 손잡이(같은 컴포넌트 · 시퀀스 원소 · 프로퍼티 · 종류 · 점 자리 · 축 · 부호)이면 true 입니다. 도구가 끄는 손잡이를 강조할 때 본다. */
         bool isSameHandle( const PropertyShapeHandle& other ) const;
         /**
          * @brief 레이 @p ray 가 가리키는 자리로 끈 float32 저장 값입니다(반지름 · 반각 · 길이 — 월드 거리를 그 값의 배율로 나눈다).
          * @details 길이는 월드에서 `PropertyShapeValue::kMinExtent` 로 아래를 막는다. 반각은 0 ~ `PropertyShapeValue::kMaxConeAngle`, 캡슐 반 높이는 0 이상이다.
-         *          끈 거리는 손잡이 축 위에서 레이와 가장 가까운 점이다(`Ray::computeClosestAxisParameter` — 콜라이더 손잡이와 같은 식).
+         *          끈 거리는 손잡이 축 위에서 레이와 가장 가까운 점이다(`Ray::computeClosestAxisParameter`).
          */
         float32 computeDraggedNumber( const Ray& ray ) const;
         /**
@@ -147,17 +151,19 @@ namespace sw::editor
         float32            _number{ 0.0f };
         float32            _range{ 0.0f };
         float3             _vectorScale{ 1.0f, 1.0f, 1.0f };
+        float3             _axisScale{ 1.0f, 1.0f, 1.0f }; ///< 구 · 원기둥의 로컬 축마다 배율(`ShapeScale=Transform`). 축마다 다르면 타원체 · 타원 기둥으로 그리고 손잡이는 각 축 끝이다
         float32            _numberScale{ 1.0f };
         float32            _rangeScale{ 1.0f };
         PropertyShapeKind  _kind{ PropertyShapeKind::Sphere };
         uint8              _bBaseOrigin{ 0 }; ///< 캡슐 바닥이 틀 원점이다(`ShapeOrigin=Base`). 아니면 가운데가 원점이다
+        uint8              _bPlanar{ 0 };     ///< 벡터 값이 float2 다(2D 셰이프 반 크기). 상자는 로컬 XY 사각형으로 그리고 Z 쪽 손잡이가 없다
 
         /** @brief 모양의 선을 @p outDrawList 에 더합니다(@p prototype 의 색 · 굵기 · 역할을 쓴다). */
         void addLines( const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList ) const;
         /**
          * @brief 모양의 손잡이를 @p outListHandle 뒤에 붙입니다(비우지 않는다). 원뿔 길이 · 캡슐 반 높이 손잡이는 @p rangeProperty 를 쓴다.
-         * @details 값의 배율이 `kMinScale` 보다 작으면 손잡이가 없다. 구 6, 상자 6, 원뿔 5(반각 4 · 길이 1. 길이가 `kMinExtent` 보다 짧으면 반각 손잡이는 없다), 화살표 1, 원 4, 캡슐 6(바닥 원점이면 5, 바닥 쪽 높이 손잡이는 없다),
-         *          원기둥 6(반지름 4 · 반 높이 2), 사각형 4(너비 2 · 높이 2), 점 목록은 점마다 1 이다.
+         * @details 값의 배율이 `kMinScale` 보다 작으면 손잡이가 없다. 구 6, 상자 6(평면 상자 4), 원뿔 5(반각 4 · 길이 1. 길이가 `kMinExtent` 보다 짧으면 반각 손잡이는 없다), 화살표 1, 원 4, 캡슐 6(바닥 원점이면 5, 바닥 쪽 높이 손잡이는 없다),
+         *          원기둥 6(반지름 4 · 반 높이 2), 사각형 4(너비 2 · 높이 2), 점 목록은 점마다 1 이다. 점 손잡이는 방향이 0 이다(축이 없어 그리는 쪽이 밀지 않는다).
          */
         void collectHandles( uint64 componentID, const hashed_string& property, const hashed_string& rangeProperty, vector<PropertyShapeHandle>& outListHandle ) const;
         /** @brief 화살표가 가리키는 월드 단위 방향입니다(로컬 방향이 0 이면 로컬 +Z). */

@@ -54,6 +54,16 @@ namespace sw::editor
                                   const float2& canvasSize, ImVec2& outScreenPt );
 
         /**
+         * @brief 모양 손잡이(축 시작점 @p center · 축 @p direction · 자리 @p position)를 캔버스 좌표로 옮깁니다. 카메라 뒤면 false 입니다.
+         * @details 시작점에서 화면으로 `kMinHandlePixels`(DPI 배율) 안에 있는 손잡이는 축 방향으로 그만큼 밀어 그린다(`EditorViewportProjection::projectHandle`).
+         *          씬 뷰 모양 손잡이와 래그돌 미리보기 손잡이가 이 하나로 그린다 — 크기 0 인 칸의 손잡이가 기즈모 가운데에 겹치지 않는다.
+         */
+        static bool projectHandle( const float4x4& viewProj, const float3& center, const float3& direction, const float3& position, const float2& canvasPos,
+                                   const float2& canvasSize, ImVec2& outScreenPt );
+        /** @brief 손잡이를 시작점에서 띄우는 가장 짧은 화면 거리(픽셀, 배율 1)입니다. 변환 기즈모 가운데 사각형보다 바깥이다. */
+        static constexpr float32 kMinHandlePixels = 16.0f;
+
+        /**
          * @brief 월드 선분을 화면 선분으로 옮깁니다. 근평면에서 잘라서 냅니다.
          * @details 점 단위로 투영하면 한쪽 끝이 카메라 뒤에 있는 선분을 통째로 버리게 됩니다. 그리드는 카메라를 중심으로
          *          ±kGridExtent 로 깔리므로 카메라를 가로지르는 선이 대부분이고, 그래서 격자가 한두 줄만 남았습니다. 동차

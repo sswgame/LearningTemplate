@@ -11,7 +11,7 @@
 			                        _attachOwnerID="0"
 			                        _attachComponent="None"
 			                        _offsetPos="0,0"
-			                        _offsetScale="6,0.6"
+			                        _halfExtents="3,0.3"
 			                        _layer="Default"
 			                        _bContinuous="false"
 			                        _bTrigger="false" />

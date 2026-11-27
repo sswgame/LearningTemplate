@@ -2,7 +2,7 @@
 <Prefab formatVersion="0" _base="guid:f79d684d66cdab1cccae4be8c37c442d" name="JumpPad">
 	<PrefabOverrides>
 		<Override key="#edcbb43a3dfead50">
-			<BoxCollider2DComponent _offsetScale="2,0.5" />
+			<BoxCollider2DComponent _halfExtents="1,0.25" />
 		</Override>
 		<Override key="#0244d8c8807cd288">
 			<MeshComponent _localScale="2,0.2,2" />

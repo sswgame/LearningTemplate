@@ -41,9 +41,9 @@ namespace sw::editor
         static constexpr float32 kMinColliderHalfExtent = 0.05f;
 
         /**
-         * @brief 콜라이더를 물리가 판정하는 상자의 네 모서리로 만듭니다. 상자는 `BoxCollider2DComponent::getWorldBox` 가 구하는 월드 회전과 스케일을 반영한 축 정렬 상자입니다.
-         * @details 반 크기가 `kMinColliderHalfExtent` 보다 작은 축은 그만큼 넓혀서 그린다. 점 콜라이더도 보이게 하기 위해서다. 모서리 순서는 (min,min), (max,min),
-         *          (max,max), (min,max) 이고 Z 는 콜라이더의 월드 Z 다.
+         * @brief 콜라이더를 물리가 판정하는 상자(`BoxCollider2DComponent::getWorldShape` — 오너의 회전 · 배율을 받은 상자)의 네 모서리로 만듭니다.
+         * @details 반 크기가 `kMinColliderHalfExtent` 보다 작은 축은 그만큼 넓혀서 그린다. 점 콜라이더도 보이게 하기 위해서다. 모서리 순서는 로컬 (-,-), (+,-),
+         *          (+,+), (-,+) 이고 Z 는 콜라이더의 월드 Z 다.
          */
         static void computeColliderCorners( const BoxCollider2DComponent& collider, float3 ( &outArrCorner )[4] );
 

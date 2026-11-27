@@ -51,6 +51,16 @@ namespace sw::editor
                     outValue.setNumber( static_cast<float64>( pPanel->getSelectedPassUseCount() ) );
                     break;
                 }
+                case 6:
+                {
+                    outValue.setNumber( static_cast<float64>( pPanel->getHistogramCount() ) );
+                    break;
+                }
+                case 7:
+                {
+                    outValue.setNumber( pPanel->isValueRangeFixed() ? 1.0 : 0.0 );
+                    break;
+                }
                 default:
                 {
                     if ( pPanel->hasProbedPixel() == false )
@@ -97,6 +107,16 @@ namespace sw::editor
         {
             return readRenderTargetPanelValue( 5, outValue );
         }
+
+        [[nodiscard]] bool readRenderTargetHistogramCount( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        {
+            return readRenderTargetPanelValue( 6, outValue );
+        }
+
+        [[nodiscard]] bool readRenderTargetFixedRange( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        {
+            return readRenderTargetPanelValue( 7, outValue );
+        }
     } // namespace
 
     SW_AUTOMATION_WALL_WATCH( editorRenderTargetSnapshotReady, "Editor.RenderTargetSnapshotReady", "1 when the Render Targets panel holds a CPU snapshot of the picked target",
@@ -112,4 +132,8 @@ namespace sw::editor
                          &readRenderTargetPixelRed );
     SW_AUTOMATION_WATCH( editorRenderTargetPassUses, "Editor.RenderTargetPassUses", "Passes that write plus passes that read the target the Render Targets panel shows (producers and consumers)",
                          &readRenderTargetPassUses );
+    SW_AUTOMATION_WATCH( editorRenderTargetHistogramCount, "Editor.RenderTargetHistogramCount", "Values counted in the histogram of the Render Targets panel snapshot (0 without one)",
+                         &readRenderTargetHistogramCount );
+    SW_AUTOMATION_WATCH( editorRenderTargetFixedRange, "Editor.RenderTargetFixedRange", "1 when the Render Targets panel shows a fixed value range",
+                         &readRenderTargetFixedRange );
 } // namespace sw::editor

@@ -7,6 +7,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
@@ -53,6 +54,16 @@ namespace sw::editor
     {
         float2 screen{};
         if ( EditorViewportProjection::projectPoint( viewProj, worldPt, canvasPos, canvasSize, screen ) == false )
+            return false;
+        outScreenPt = ImVec2{ screen._x, screen._y };
+        return true;
+    }
+
+    bool EditorViewportProjectionUtil::projectHandle( const float4x4& viewProj, const float3& center, const float3& direction, const float3& position, const float2& canvasPos,
+                                                      const float2& canvasSize, ImVec2& outScreenPt )
+    {
+        float2 screen{};
+        if ( EditorViewportProjection::projectHandle( viewProj, center, direction, position, canvasPos, canvasSize, kMinHandlePixels * EditorThemeUtil::getDPIScale(), screen ) == false )
             return false;
         outScreenPt = ImVec2{ screen._x, screen._y };
         return true;

@@ -17,10 +17,10 @@
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/Physics/Model/RagdollPreviewViewModel.h"
+#include "Editor/Panels/Scene/Model/PropertyShapeValue.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorProjectedLineRenderer.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
-#include "Editor/Viewport/Model/Gizmo/ColliderHandle.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -86,13 +86,13 @@ namespace sw::editor
         void drawOverlay();
 
     private:
-        RagdollPreviewViewModel                         _model;
-        RagdollPreviewState                             _ragdollState; ///< 프레임마다 다시 채운다(값만)
-        EditorPropertyGrid                              _grid;
-        EditorHandleDragTracker<ColliderHandle>         _handleTracker;
-        vector<ColliderHandle>                          _listShapeHandle;   ///< 이번 그리기의 손잡이(재사용 버퍼)
-        vector<EditorHandleDragCommand<ColliderHandle>> _listHandleCommand; ///< 이번 그리기의 명령(재사용 버퍼)
-        bool                                            _bHandleCapturing;  ///< NOLINT(sw-bool-flag): 손잡이가 마우스를 가져갔다 — 다음 그리기의 궤도 카메라를 막는다
+        RagdollPreviewViewModel                              _model;
+        RagdollPreviewState                                  _ragdollState; ///< 프레임마다 다시 채운다(값만)
+        EditorPropertyGrid                                   _grid;
+        EditorHandleDragTracker<PropertyShapeHandle>         _handleTracker;
+        vector<PropertyShapeHandle>                          _listShapeHandle;   ///< 이번 그리기의 손잡이(재사용 버퍼)
+        vector<EditorHandleDragCommand<PropertyShapeHandle>> _listHandleCommand; ///< 이번 그리기의 명령(재사용 버퍼)
+        bool                                                 _bHandleCapturing;  ///< NOLINT(sw-bool-flag): 손잡이가 마우스를 가져갔다 — 다음 그리기의 궤도 카메라를 막는다
     };
 
     namespace
@@ -115,7 +115,7 @@ namespace sw::editor
             static constexpr float32 kFixedStepSeconds = 1.0f / 120.0f;
             /// @brief 바디 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
             static constexpr float32 kEditorColumns = 48.0f;
-            /// @brief 셰이프 손잡이 사각형의 반 변과 집을 수 있는 마우스 거리(픽셀)입니다 — 씬 뷰 콜라이더 손잡이와 같다.
+            /// @brief 셰이프 손잡이 사각형의 반 변과 집을 수 있는 마우스 거리(픽셀)입니다 — 씬 뷰 모양 손잡이(`PropertyShapeTool`)와 같다.
             static constexpr float32 kHandleHalfSize   = 4.0f;
             static constexpr float32 kHandlePickRadius = 9.0f;
 
@@ -275,7 +275,7 @@ namespace sw::editor
         _listHandleCommand.clear();
         const bool bWasDragging = _handleTracker.isDragging();
         (void)_handleTracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, _listHandleCommand ); // 이어지는지는 isDragging 이 답한다
-        for ( const EditorHandleDragCommand<ColliderHandle>& command : _listHandleCommand )
+        for ( const EditorHandleDragCommand<PropertyShapeHandle>& command : _listHandleCommand )
         {
             if ( command._kind == EditorHandleDragCommandKind::Drag )
                 _model.dragShapeHandle( command._handle, command._ray );
@@ -283,18 +283,18 @@ namespace sw::editor
         if ( bWasDragging && _handleTracker.isDragging() == false )
             _model.commitShapeDrag(); // 끌기 하나가 되돌리기 하나다(바뀌지 않았으면 기록이 없다)
 
-        const ImVec2          mouse           = ImGui::GetMousePos();
-        const ColliderHandle& active          = _handleTracker.getActive();
-        const ColliderHandle* pHovered        = nullptr;
-        float32               hoveredDistance = Internal::kHandlePickRadius;
+        const ImVec2               mouse           = ImGui::GetMousePos();
+        const PropertyShapeHandle& active          = _handleTracker.getActive();
+        const PropertyShapeHandle* pHovered        = nullptr;
+        float32                    hoveredDistance = Internal::kHandlePickRadius;
         for ( size_t handleIndex = 0; handleIndex < _listShapeHandle.size(); ++handleIndex )
         {
-            const ColliderHandle& handle = _listShapeHandle[handleIndex];
-            ImVec2                screen;
-            if ( EditorViewportProjectionUtil::projectPoint( viewProjection, handle._position, imagePosition, imageSize, screen ) == false )
+            const PropertyShapeHandle& handle = _listShapeHandle[handleIndex];
+            ImVec2                     screen;
+            if ( EditorViewportProjectionUtil::projectHandle( viewProjection, handle._center, handle._direction, handle._position, imagePosition, imageSize, screen ) == false )
                 continue;
             Internal::recordHandle( handleIndex, screen );
-            const bool    bActive  = _handleTracker.isDragging() && handle._shapeIndex == active._shapeIndex && handle._axis == active._axis && handle._sign == active._sign;
+            const bool    bActive  = _handleTracker.isDragging() && handle.isSameHandle( active );
             const float32 dx       = mouse.x - screen.x;
             const float32 dy       = mouse.y - screen.y;
             const float32 distance = ::sqrtf( dx * dx + dy * dy );
