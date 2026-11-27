@@ -14,7 +14,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 namespace sw
@@ -56,7 +56,7 @@ namespace sw
     }
 
     bool WesternOutlaw::initialize( const WesternCatalog& catalog, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock, GameFlags& flags,
-                                    WeatherSystem& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature,
+                                    WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature,
                                     const AIPerceptionSettings& sight )
     {
         if ( catalog.findRegion( regionID ) == nullptr )

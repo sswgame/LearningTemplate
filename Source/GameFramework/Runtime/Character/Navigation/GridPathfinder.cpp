@@ -24,9 +24,9 @@ namespace sw
     GridPathfinder::GridPathfinder()
         : _listCostSoFar{}
         , _listParent{}
-        , _listStamp{}
+        , _listGeneration{}
         , _listOpen{}
-        , _stamp{ 0 }
+        , _generation{ 0 }
         , _pCachedGrid{ nullptr }
         , _gridRevision{ 0xffffffffu }
         , _gridCellCount{ 0 }
@@ -44,8 +44,8 @@ namespace sw
             _gridCellCount = cellCount;
             _listCostSoFar.assign( static_cast<size_t>( cellCount ), 0.0f );
             _listParent.assign( static_cast<size_t>( cellCount ), -1 );
-            _listStamp.assign( static_cast<size_t>( cellCount ), 0u );
-            _stamp = 0;
+            _listGeneration.assign( static_cast<size_t>( cellCount ), 0u );
+            _generation = 0;
         }
         if ( bOtherGrid || grid.getRevision() != _gridRevision )
         {
@@ -62,11 +62,11 @@ namespace sw
             _minCellCost = static_cast<float32>( minCost == kNavBlockedCost ? 1 : minCost );
         }
         // 세대 번호 — 칸마다 "보았음(_stamp)" · "닫힘(_stamp + 1)" 을 쓰므로 2 씩 오른다. 감기면 한 번 비운다.
-        _stamp += 2;
-        if ( _stamp < 2 )
+        _generation += 2;
+        if ( _generation < 2 )
         {
-            _listStamp.assign( _listStamp.size(), 0u );
-            _stamp = 2;
+            _listGeneration.assign( _listGeneration.size(), 0u );
+            _generation = 2;
         }
         _listOpen.clear();
     }
@@ -93,9 +93,9 @@ namespace sw
         const bool  bGoalInside = grid.isInside( query._goal );
         const int32 goalIndex   = bGoalInside ? grid.computeIndex( query._goal ) : -1;
 
-        _listCostSoFar[static_cast<size_t>( startIndex )] = 0.0f;
-        _listParent[static_cast<size_t>( startIndex )]    = -1;
-        _listStamp[static_cast<size_t>( startIndex )]     = _stamp;
+        _listCostSoFar[static_cast<size_t>( startIndex )]  = 0.0f;
+        _listParent[static_cast<size_t>( startIndex )]     = -1;
+        _listGeneration[static_cast<size_t>( startIndex )] = _generation;
         _listOpen.push_back( OpenEntry{ computeHeuristic( query._start, query._goal ), startIndex } );
 
         int32       bestIndex      = startIndex;
@@ -107,10 +107,10 @@ namespace sw
             std::pop_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
             const OpenEntry current = _listOpen.back();
             _listOpen.pop_back();
-            uint32& currentStamp = _listStamp[static_cast<size_t>( current._index )];
-            if ( currentStamp == _stamp + 1 )
+            uint32& currentGeneration = _listGeneration[static_cast<size_t>( current._index )];
+            if ( currentGeneration == _generation + 1 )
                 continue; // 더 싼 길로 이미 닫혔다(힙의 낡은 항목)
-            currentStamp = _stamp + 1;
+            currentGeneration = _generation + 1;
 
             if ( current._index == goalIndex )
             {
@@ -139,15 +139,15 @@ namespace sw
                 // 모서리 깎기 금지 — 대각선은 두 직교 이웃이 다 열려 있어야 한다.
                 if ( bDiagonal && ( grid.isWalkable( next._x, cell._y ) == false || grid.isWalkable( cell._x, next._y ) == false ) )
                     continue;
-                const int32 nextIndex = grid.computeIndex( next );
-                uint32&     nextStamp = _listStamp[static_cast<size_t>( nextIndex )];
-                if ( nextStamp == _stamp + 1 )
+                const int32 nextIndex      = grid.computeIndex( next );
+                uint32&     nextGeneration = _listGeneration[static_cast<size_t>( nextIndex )];
+                if ( nextGeneration == _generation + 1 )
                     continue;
                 const float32 stepCost = static_cast<float32>( grid.getCost( next._x, next._y ) ) * ( bDiagonal ? MathUtil::kSqrt2 : 1.0f );
                 const float32 newCost  = costSoFar + stepCost;
-                if ( nextStamp == _stamp && newCost >= _listCostSoFar[static_cast<size_t>( nextIndex )] )
+                if ( nextGeneration == _generation && newCost >= _listCostSoFar[static_cast<size_t>( nextIndex )] )
                     continue;
-                nextStamp                                        = _stamp;
+                nextGeneration                                   = _generation;
                 _listCostSoFar[static_cast<size_t>( nextIndex )] = newCost;
                 _listParent[static_cast<size_t>( nextIndex )]    = current._index;
                 _listOpen.push_back( OpenEntry{ newCost + computeHeuristic( next, query._goal ), nextIndex } );

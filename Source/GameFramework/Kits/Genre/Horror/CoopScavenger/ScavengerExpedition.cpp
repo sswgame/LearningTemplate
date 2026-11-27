@@ -10,7 +10,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 #include <algorithm>
@@ -53,7 +53,7 @@ namespace sw
     {
     }
 
-    bool ScavengerExpedition::initialize( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherSystem& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount )
+    bool ScavengerExpedition::initialize( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount )
     {
         if ( crewCount < 1 )
         {
@@ -129,7 +129,7 @@ namespace sw
             _pClock->advanceToHour( arrivalHour ); // 아침이다. 이미 지났으면 다음 날로 넘긴다
         const int32 dayIndex = getDayIndex();
         // 위성은 날씨 테이블의 계절이다. 그날의 시드로 굴린 위성 날씨를 공유 날씨에 바로 적용한다.
-        WeatherSystem moonWeather;
+        WeatherState moonWeather;
         moonWeather.initialize( _pWeatherCatalog, makeDaySeed( _seed, dayIndex, 0x57u ), _pMoon->_id );
         _pWeather->forceWeather( moonWeather.getCurrent(), moonWeather.getRemaining(), true ); // 날씨 줄이 없는 표면 그대로다
 

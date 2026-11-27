@@ -26,9 +26,9 @@
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/Service/OnlineSession.h"
+#include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
@@ -108,8 +108,8 @@ namespace sw
 
     bool PlaygroundOnlineFlow::requestMatch( const MinigameDefinition& definition )
     {
-        OnlineSession* const       pSession = game::findSubsystem<OnlineSession>();
-        const AccountClient* const pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
+        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        const AccountClient* const    pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
         if ( pAccount == nullptr || pAccount->isLoggedIn() == false )
         {
             SW_LOG_WARNING_ID( "Playground.MatchNeedsLogin", "[Playground] match '%#' needs an online login - the player stays in the hub", definition._name.c_str() );
@@ -165,7 +165,7 @@ namespace sw
         return false;
     }
 
-    EconomyShopPurchaseProvider* PlaygroundOnlineFlow::findShopProvider( OnlineSession& session )
+    EconomyShopPurchaseProvider* PlaygroundOnlineFlow::findShopProvider( OnlineSessionSubsystem& session )
     {
         if ( _shopProvider != nullptr )
             return _shopProvider.get();
@@ -184,8 +184,8 @@ namespace sw
 
     void PlaygroundOnlineFlow::update( GameInstance& instance )
     {
-        OnlineSession&       session  = instance.getSubsystem<OnlineSession>();
-        AccountClient* const pAccount = session.find<AccountClient>();
+        OnlineSessionSubsystem& session  = instance.getSubsystem<OnlineSessionSubsystem>();
+        AccountClient* const    pAccount = session.find<AccountClient>();
         updateHubLoss( session, instance ); // 계정 없이 붙은 허브(실행 인자 · 개발 명령)도 잃는다
         if ( pAccount == nullptr )
             return;
@@ -211,7 +211,7 @@ namespace sw
         updateMatchExit( session );
     }
 
-    void PlaygroundOnlineFlow::pollMatches( OnlineSession& session )
+    void PlaygroundOnlineFlow::pollMatches( OnlineSessionSubsystem& session )
     {
         MatchmakingClient* const pMatchmaking = session.find<MatchmakingClient>();
         if ( pMatchmaking == nullptr || pMatchmaking->claimNotifications( _matchLease ) == false )
@@ -236,7 +236,7 @@ namespace sw
         }
     }
 
-    void PlaygroundOnlineFlow::beginMatch( OnlineSession& session )
+    void PlaygroundOnlineFlow::beginMatch( OnlineSessionSubsystem& session )
     {
         const GameNetSession& netSession = game::getSubsystem<GameNetSession>();
         const bool            bInHub     = netSession.getRole() == GameNetRole::Client;
@@ -246,7 +246,7 @@ namespace sw
         (void)session.get<AccountClient>().issueGameTicket( ServiceKeyUtil::makeHex64( _assignment._serverID ) ); // 답은 `update` 가 받는다
     }
 
-    bool PlaygroundOnlineFlow::requestJoinHub( OnlineSession& session, const NetAddress& address )
+    bool PlaygroundOnlineFlow::requestJoinHub( OnlineSessionSubsystem& session, const NetAddress& address )
     {
         if ( session.getHubServerID().empty() || _matchState != PlaygroundMatchState::None || address.isValid() == false )
         {
@@ -260,7 +260,7 @@ namespace sw
         return true;
     }
 
-    void PlaygroundOnlineFlow::onGameTicket( OnlineSession& session, const NetGameTicket& ticket )
+    void PlaygroundOnlineFlow::onGameTicket( OnlineSessionSubsystem& session, const NetGameTicket& ticket )
     {
         const bool bMatch = _matchState == PlaygroundMatchState::MatchTicket;
         if ( bMatch == false && _matchState != PlaygroundMatchState::HubTicket )
@@ -271,7 +271,7 @@ namespace sw
         (void)session;
     }
 
-    void PlaygroundOnlineFlow::openTicketSession( OnlineSession& session )
+    void PlaygroundOnlineFlow::openTicketSession( OnlineSessionSubsystem& session )
     {
         if ( _pendingTicket.has_value() == false )
             return;
@@ -323,7 +323,7 @@ namespace sw
         }
     }
 
-    void PlaygroundOnlineFlow::updateMatchConnect( OnlineSession& session )
+    void PlaygroundOnlineFlow::updateMatchConnect( OnlineSessionSubsystem& session )
     {
         if ( _matchState != PlaygroundMatchState::MatchConnect )
             return;
@@ -338,16 +338,16 @@ namespace sw
         }
         game::getSubsystem<SceneManager>().setNextSceneNetLink( netSession.makeNetLink() ); // 매치 씬이 받는다
         _matchState = PlaygroundMatchState::Playing;
-        if ( game::getSubsystem<MinigameFlow>().enterMatch( _matchMinigame.view(), _assignment._matchID ) )
+        if ( game::getSubsystem<MinigameSubsystem>().enterMatch( _matchMinigame.view(), _assignment._matchID ) )
             return;
         SW_LOG_ERROR_ID( "Playground.MatchNotEntered", "[Playground] match %# could not be entered (see the messages above) - returning to the hub session", _assignment._matchID );
         reconnectHub( session );
     }
 
-    void PlaygroundOnlineFlow::updateMatchExit( OnlineSession& session )
+    void PlaygroundOnlineFlow::updateMatchExit( OnlineSessionSubsystem& session )
     {
-        MinigameFlow& minigames = game::getSubsystem<MinigameFlow>();
-        const bool    bPlaying  = _matchState == PlaygroundMatchState::Playing;
+        MinigameSubsystem& minigames = game::getSubsystem<MinigameSubsystem>();
+        const bool         bPlaying  = _matchState == PlaygroundMatchState::Playing;
         // 판 도중 서버를 잃었다(서버가 내려감 · 시간 초과) — 남은 화면에 세워 두지 않고 나온다. 들어가는 · 나오는 중이면 끝난 뒤에 본다.
         const bool bLost = bPlaying && minigames.getStack().findMatchID() != 0 && minigames.isEntering() == false && minigames.isLeaving() == false &&
                            game::getSubsystem<GameNetSession>().getConnectedCount() == 0;
@@ -370,7 +370,7 @@ namespace sw
         return reason == NetDisconnectReason::Timeout || reason == NetDisconnectReason::ReceiveOverflow || reason == NetDisconnectReason::ReliableOverflow;
     }
 
-    bool PlaygroundOnlineFlow::canReturnToHub( OnlineSession& session ) const
+    bool PlaygroundOnlineFlow::canReturnToHub( OnlineSessionSubsystem& session ) const
     {
         const AccountClient* const pAccount = session.find<AccountClient>();
         return session.getHubReconnectSeconds() > 0.0f &&
@@ -385,7 +385,7 @@ namespace sw
         _matchState        = PlaygroundMatchState::HubLost;
     }
 
-    void PlaygroundOnlineFlow::updateHubLoss( OnlineSession& session, GameInstance& instance )
+    void PlaygroundOnlineFlow::updateHubLoss( OnlineSessionSubsystem& session, GameInstance& instance )
     {
         GameNetSession& netSession = game::getSubsystem<GameNetSession>();
         if ( _matchState == PlaygroundMatchState::HubLost )
@@ -401,8 +401,8 @@ namespace sw
             return;
         }
         // 미니게임 안이면 허브 씬으로 돌아온 뒤에 본다 — 다시 건 링크가 혼자 하는 미니게임 씬에 닿지 않게.
-        const MinigameFlow& minigames = game::getSubsystem<MinigameFlow>();
-        const bool          bInHub    = _matchState == PlaygroundMatchState::None && minigames.getStack().isEmpty() && minigames.isEntering() == false && minigames.isLeaving() == false;
+        const MinigameSubsystem& minigames = game::getSubsystem<MinigameSubsystem>();
+        const bool               bInHub    = _matchState == PlaygroundMatchState::None && minigames.getStack().isEmpty() && minigames.isEntering() == false && minigames.isLeaving() == false;
         if ( netSession.getConnectedCount() > 0 || ( netSession.getRole() == GameNetRole::None && _matchState == PlaygroundMatchState::None ) )
             _reconnectDeadline = 0; // 다시 붙었거나 세션을 떠났다
         if ( bInHub == false || netSession.getRole() != GameNetRole::Client )
@@ -430,7 +430,7 @@ namespace sw
         game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} ); // 씬의 처리기가 내려간 뒤(다음 프레임)에 세션을 닫는다
     }
 
-    void PlaygroundOnlineFlow::reconnectHub( OnlineSession& session )
+    void PlaygroundOnlineFlow::reconnectHub( OnlineSessionSubsystem& session )
     {
         GameNetSession& netSession = game::getSubsystem<GameNetSession>();
         game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} );
@@ -477,7 +477,7 @@ namespace sw
         _bReconnectHub = SW_FALSE;
     }
 
-    void PlaygroundOnlineFlow::requestSubmitKills( OnlineSession& session, int64 kills )
+    void PlaygroundOnlineFlow::requestSubmitKills( OnlineSessionSubsystem& session, int64 kills )
     {
         const string& board = session.getGameSettings()._onlineLeaderboard;
         if ( requireSetting( board, "onlineLeaderboard" ) == false )
@@ -505,7 +505,7 @@ namespace sw
         SW_LOG_INFO_ID( "Playground.OnlineScoreSubmitted", "[Playground] online score submitted - best %#", result._reply._score );
     }
 
-    void PlaygroundOnlineFlow::requestTopKills( OnlineSession& session )
+    void PlaygroundOnlineFlow::requestTopKills( OnlineSessionSubsystem& session )
     {
         const GameSettings& settings = session.getGameSettings();
         if ( requireSetting( settings._onlineLeaderboard, "onlineLeaderboard" ) == false )
@@ -533,7 +533,7 @@ namespace sw
         SW_LOG_INFO_ID( "Playground.OnlineTopScores", "[Playground] online top scores: %# entries", static_cast<uint32>( _listTopKills.size() ) );
     }
 
-    void PlaygroundOnlineFlow::requestLiveEvents( OnlineSession& session )
+    void PlaygroundOnlineFlow::requestLiveEvents( OnlineSessionSubsystem& session )
     {
         const string& region = session.getGameSettings()._onlineRegion;
         if ( requireSetting( region, "onlineRegion" ) == false )
@@ -541,12 +541,12 @@ namespace sw
         (void)session.get<LiveOpsClient>().requestLiveState( region, 0, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<LiveOpsMethod::GetLiveState>, &PlaygroundOnlineFlowInternal::onLiveEvents ) );
     }
 
-    void PlaygroundOnlineFlow::requestServiceStatus( OnlineSession& session )
+    void PlaygroundOnlineFlow::requestServiceStatus( OnlineSessionSubsystem& session )
     {
         (void)session.get<ServerDirectoryClient>().call<ServerDirectoryMethod::GetStatus>( SW_DELEGATE_FUNCTION( OnlineReplyDelegate<ServerDirectoryMethod::GetStatus>, &PlaygroundOnlineFlowInternal::onServiceStatus ) );
     }
 
-    void PlaygroundOnlineFlow::requestFriend( OnlineSession& session, string_view displayName )
+    void PlaygroundOnlineFlow::requestFriend( OnlineSessionSubsystem& session, string_view displayName )
     {
         SocialTextRequest request;
         request._text = string( displayName );
@@ -554,7 +554,7 @@ namespace sw
                                                                                    NetIdempotencyKey::makeRandom() );
     }
 
-    void PlaygroundOnlineFlow::requestAcceptFriends( OnlineSession& session )
+    void PlaygroundOnlineFlow::requestAcceptFriends( OnlineSessionSubsystem& session )
     {
         (void)session.get<SocialClient>().call<SocialMethod::ListLinks>( SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::ListLinks>, &PlaygroundOnlineFlow::onLinksToAccept, this ) );
     }
@@ -572,7 +572,7 @@ namespace sw
 
     void PlaygroundOnlineFlow::onLinksToAccept( const OnlineResult<SocialLinksReply>& result )
     {
-        OnlineSession* const pSession = game::findSubsystem<OnlineSession>();
+        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
         if ( result.isOk() == false || pSession == nullptr )
             return;
         for ( const SocialLink& link : result._reply._listLink )
@@ -595,7 +595,7 @@ namespace sw
             SW_LOG_WARNING_ID( "Playground.FriendAcceptFailed", "[Playground] accepting a friend failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
     }
 
-    void PlaygroundOnlineFlow::updatePeople( OnlineSession& session )
+    void PlaygroundOnlineFlow::updatePeople( OnlineSessionSubsystem& session )
     {
         SocialClient* const pSocial = session.find<SocialClient>();
         if ( pSocial == nullptr )
@@ -633,17 +633,17 @@ namespace sw
         }
     }
 
-    void PlaygroundOnlineFlow::requestLogin( OnlineSession& session, string_view loginName, string_view password )
+    void PlaygroundOnlineFlow::requestLogin( OnlineSessionSubsystem& session, string_view loginName, string_view password )
     {
         (void)session.get<AccountClient>().login( loginName, password );
     }
 
-    void PlaygroundOnlineFlow::requestMailList( OnlineSession& session )
+    void PlaygroundOnlineFlow::requestMailList( OnlineSessionSubsystem& session )
     {
         (void)session.get<MailboxClient>().call<MailboxMethod::List>( MailboxListRequest{}, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<MailboxMethod::List>, &PlaygroundOnlineFlowInternal::onMailList ) );
     }
 
-    void PlaygroundOnlineFlow::requestClaimAll( OnlineSession& session )
+    void PlaygroundOnlineFlow::requestClaimAll( OnlineSessionSubsystem& session )
     {
         (void)session.get<MailboxClient>().call<MailboxMethod::ClaimAll>( SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::ClaimAll>, &PlaygroundOnlineFlow::onClaimAll, this ) );
     }

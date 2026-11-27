@@ -17,7 +17,7 @@
 #include "GameFramework/Runtime/Character/AI/BehaviorTree.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/NPCScheduleComponent.h"
-#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSystem.h"
+#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "GameFramework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
 
@@ -30,13 +30,13 @@ namespace sw
             /** @brief 일정 절 — 대상 오브젝트의 NPC(`NPCScheduleComponent` 의 id), 없으면 첫 일정의 첫 NPC 의 `explainNPC` 를 줄마다 적는다. 적은 줄 수를 돌려준다. */
             static uint32 writeSchedule( DebugHUDSectionWriter& writer, uint32 maxLines )
             {
-                vector<const ScheduleSystem*> listSystem;
-                ScheduleSystem::collectLiveSystems( listSystem );
-                const ScheduleSystem*          pFound   = nullptr;
+                vector<const ScheduleSimulation*> listSystem;
+                ScheduleSimulation::collectLiveSystems( listSystem );
+                const ScheduleSimulation*      pFound   = nullptr;
                 int32                          npcIndex = -1;
                 const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
                 const GameObject* const        pTarget  = pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;
-                for ( const ScheduleSystem* pSystem : listSystem )
+                for ( const ScheduleSimulation* pSystem : listSystem )
                 {
                     if ( pSystem == nullptr || pSystem->getNPCCount() == 0 )
                         continue;

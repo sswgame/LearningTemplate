@@ -1,6 +1,6 @@
 /**
  * @file WesternHorse.h
- * @brief 말 한 마리를 다룹니다. 유대 단계(타기, 손질, 먹이, 달래기 경험치), 단계별 능력 해금, 체력, 스태미나 게이지(기반 `ResourceGauge`)와 코어, 질주, 겁먹음을 관리합니다.
+ * @brief 말 한 마리를 다룹니다. 유대 단계(타기, 손질, 먹이, 달래기 경험치), 단계별 능력 해금, 체력, 스태미나 게이지(기반 `RegenGauge`)와 코어, 질주, 겁먹음을 관리합니다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -14,7 +14,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Character/Combat/Health/ResourceGauge.h"
+#include "GameFramework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
 
@@ -99,8 +99,8 @@ namespace sw
         float32 getFear() const { return _fear; }
         /** @brief 코어에 따른 게이지 회복 배율을 반환합니다. */
         float32                computeRegenScale( float32 core ) const;
-        const ResourceGauge&   getHealth() const { return _health; }
-        const ResourceGauge&   getStamina() const { return _stamina; }
+        const RegenGauge&      getHealth() const { return _health; }
+        const RegenGauge&      getStamina() const { return _stamina; }
         const WesternHorseDef* getDef() const { return _pDef; }
         void                   pollEvents( vector<WesternHorseEvent>& outListEvent );
         /**
@@ -118,12 +118,12 @@ namespace sw
     private:
         SW_TRANSIENT NotificationBuffer<WesternHorseEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        vector<hashed_string>        _listAbility; ///< 지금 단계까지 열린 능력
-        SW_CODEC_STATE ResourceGauge _health;
-        SW_CODEC_STATE ResourceGauge _stamina;
-        SW_CODEC_STATE GameRandom    _random;
-        const WesternCatalog*        _pCatalog;
-        const WesternHorseDef*       _pDef;
+        vector<hashed_string>     _listAbility; ///< 지금 단계까지 열린 능력
+        SW_CODEC_STATE RegenGauge _health;
+        SW_CODEC_STATE RegenGauge _stamina;
+        SW_CODEC_STATE GameRandom _random;
+        const WesternCatalog*     _pCatalog;
+        const WesternHorseDef*    _pDef;
         PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
         float32 _healthCore;
         PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )

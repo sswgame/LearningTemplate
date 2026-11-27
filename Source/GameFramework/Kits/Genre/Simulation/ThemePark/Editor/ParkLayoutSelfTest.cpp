@@ -10,7 +10,7 @@
 #include "Editor/SelfTest/EditorSelfTest.h"
 
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPanel.h"
-#include "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreview.h"
+#include "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -29,7 +29,7 @@ namespace sw::editor
                     return EditorSelfTestStep::Done;
                 if ( context.getStepIndex() == 0 )
                 {
-                    context.expect( findSubsystem<ParkLayoutPreview>() != nullptr, "the extension subsystem ParkLayoutPreview is not bound in the editor scope" );
+                    context.expect( findSubsystem<ParkLayoutPreviewSubsystem>() != nullptr, "the extension subsystem ParkLayoutPreviewSubsystem is not bound in the editor scope" );
                     context.expect( pContext->getSubsystem<EditorPanelManager>().setPanelOpen<ParkLayoutPanel>( true ), "extension panel is not registered" );
                     return EditorSelfTestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
                 }
@@ -42,7 +42,7 @@ namespace sw::editor
             /** @brief 배치 파일을 읽어 놀이기구가 하나 이상이고 선분이 나오는지 확인합니다. 키트 로더와 트랙 빌더가 확장 안에서 동작해야 합니다. */
             static EditorSelfTestStep runLayoutPreviewLoads( EditorSelfTestContext& context )
             {
-                ParkLayoutPreview preview;
+                ParkLayoutPreviewSubsystem preview;
                 (void)preview.refresh(); // 결과는 아래 isLoaded 로 확인한다
                 // 모든 게임 모듈을 올리는 구성(SW_GAMES=ALL)에서는 이 확장이 ThemePark 키트를 쓰지 않는 게임의 에디터에도 오른다 — 그 게임 팩에는 공원 배치가 없다(isMissing).
                 // 배치(data/rides.xml)가 있는 게임 팩에서만 읽기를 확인한다. 거기서는 편집기 자체 테스트 시나리오(`<EditorSelfTest>` 단계)가 이 테스트를 돈다.
@@ -58,5 +58,5 @@ namespace sw::editor
     } // namespace
 
     SW_EDITOR_SELF_TEST( ParkLayoutPanel, "themepark.extensionPanelDraws", 9000, &ParkLayoutSelfTestInternal::runExtensionPanelDraws );
-    SW_EDITOR_SELF_TEST( ParkLayoutPreview, "themepark.layoutPreviewLoads", 9010, &ParkLayoutSelfTestInternal::runLayoutPreviewLoads );
+    SW_EDITOR_SELF_TEST( ParkLayoutPreviewSubsystem, "themepark.layoutPreviewLoads", 9010, &ParkLayoutSelfTestInternal::runLayoutPreviewLoads );
 } // namespace sw::editor

@@ -43,7 +43,7 @@ namespace sw::editor
             const float32 ratio  = distance / radius;
             const float32 weight = MathUtil::pow( 1.0f - ratio * ratio, getFloat( _falloffParam ) );
             float3        result = point._position;
-            MeshModifierUtil::setComponent( result, context._axisIndex, MeshModifierUtil::getComponent( result, context._axisIndex ) + amount * weight );
+            MeshModifier::setComponent( result, context._axisIndex, MeshModifier::getComponent( result, context._axisIndex ) + amount * weight );
             return result;
         }
 

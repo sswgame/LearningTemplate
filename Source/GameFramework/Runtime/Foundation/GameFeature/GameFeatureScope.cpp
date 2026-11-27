@@ -9,8 +9,8 @@
 #include "Engine/Input/Map/InputMap.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureComponents.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureRegistry.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureComponentSubsystem.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include <algorithm>
@@ -55,7 +55,7 @@ namespace sw
         if ( listFeature.empty() )
             return true; // 기능 없는 게임 · 미니게임도 같은 길이다
         // 등록부는 GameFramework 의 모듈 서브시스템이다 — 없으면 호스트가 모듈을 올리지 않은 것이라 멈춘다.
-        const GameFeatureRegistry& registry = game::getSubsystem<GameFeatureRegistry>();
+        const GameFeatureSubsystem& registry = game::getSubsystem<GameFeatureSubsystem>();
         for ( const hashed_string& featureName : listFeature )
         {
             const GameFeatureRegistration* const pFeature = registry.findFeature( featureName.view() );
@@ -76,17 +76,17 @@ namespace sw
 
     bool GameFeatureScope::addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) )
     {
-        GameFeatureComponents* const pComponents = _gameScope.find<GameFeatureComponents>();
+        GameFeatureComponentSubsystem* const pComponents = _gameScope.find<GameFeatureComponentSubsystem>();
         if ( pComponents == nullptr || receiver.empty() )
         {
-            SW_LOG_ERROR_ID( "GameFeatureScope.ComponentNotAdded", "Game feature scope '%#': component '%#' could not be added to receiver '%#' - the receiver name is empty or no game instance owns GameFeatureComponents",
+            SW_LOG_ERROR_ID( "GameFeatureScope.ComponentNotAdded", "Game feature scope '%#': component '%#' could not be added to receiver '%#' - the receiver name is empty or no game instance owns GameFeatureComponentSubsystem",
                              _name.c_str(), componentType.c_str(), receiver.c_str() );
             return false;
         }
         const uint32 ruleID = pComponents->addRule( receiver, componentType, pConfigure );
         addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, ruleID]()
         {
-            GameFeatureComponents* const pBound = _gameScope.find<GameFeatureComponents>();
+            GameFeatureComponentSubsystem* const pBound = _gameScope.find<GameFeatureComponentSubsystem>();
             if ( pBound != nullptr )
                 pBound->removeRule( ruleID );
         } ) );

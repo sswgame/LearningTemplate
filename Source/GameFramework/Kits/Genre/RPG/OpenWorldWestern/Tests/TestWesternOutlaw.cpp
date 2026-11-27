@@ -19,7 +19,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/LootTable.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 // WesternOutlawTest — 행동 하나가 명예 · 법 · 생존 · 사냥으로 나뉘는 길, 시계로 흐르는 코어 · 현상금, 상태 왕복. 씬 없이 돈다. 키트 GF_OpenWorldWestern(nogpu).
@@ -58,7 +58,7 @@ namespace
         ReputationState _reputation{};
         GameFlags       _flags{};
         WorldClock      _clock{};
-        WeatherSystem   _weather{}; ///< 날씨 줄이 없다 — 기온은 지역 값 그대로다
+        WeatherState    _weather{}; ///< 날씨 줄이 없다 — 기온은 지역 값 그대로다
         LootCatalog     _loot{};
         ItemCatalog     _items{}; ///< 아이템 정의가 없는 판(겹침 수 1)
         Inventory       _bag{};

@@ -174,38 +174,38 @@
 		</entry>
 		<entry key="SaveGame.LoadFailedMessage" source="The saved game could not be loaded. Try again, or stay here.">
 			<origins>
-				<item>Source/GameFramework/Client/Flow/LoadingScreenController.cpp</item>
+				<item>Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="SaveGame.LoadFailedTitle" source="Load Failed">
 			<origins>
-				<item>Source/GameFramework/Client/Flow/LoadingScreenController.cpp</item>
+				<item>Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="SaveGame.SaveFailedMessage"
 		       source="The game could not be saved. Try again, or keep playing without saving.">
 			<origins>
-				<item>Source/GameFramework/Client/Flow/LoadingScreenController.cpp</item>
+				<item>Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="SaveGame.SaveFailedTitle" source="Save Failed">
 			<origins>
-				<item>Source/GameFramework/Client/Flow/LoadingScreenController.cpp</item>
+				<item>Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="SceneLoad.FailedMessage" source="The scene could not be opened. Try again, or stay here.">
 			<origins>
-				<item>Source/GameFramework/Client/Flow/LoadingScreenController.cpp</item>
+				<item>Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="SceneLoad.FailedTitle" source="Loading Failed">
 			<origins>
-				<item>Source/GameFramework/Client/Flow/LoadingScreenController.cpp</item>
+				<item>Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="SceneLoad.Retry" source="Try Again">
 			<origins>
-				<item>Source/GameFramework/Client/Flow/LoadingScreenController.cpp</item>
+				<item>Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Shop.BalanceLine" source="{amount} {currency}">

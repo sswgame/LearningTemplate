@@ -7,7 +7,7 @@
  *          때는 `Client/` 폴더와 아래 `_clientPart` 를 지우면 된다.
  *          벤치 · 렌더 확장 시연 · UI 시연은 그리는 개발 장치라 클라이언트 전용 · 개발 전용 소스(`Client/Dev/`)다 — 게임은 그 부분을 `IGameClientPart` 로만 들고,
  *          전용 서버와 배포 구성은 그 소스를 짓지 않아(공장이 없다) 첫 씬을 연다.
- *          장르 키트 시연(`KitDemo/`)은 씬 하나씩이고 미니게임(`minigames` 의 `.minigame.xml`, `MinigameFlow`)으로 들어간다 — 키트가 범위에 걸 것(액션 룸의 몬스터 정의)은
+ *          장르 키트 시연(`KitDemo/`)은 씬 하나씩이고 미니게임(`minigames` 의 `.minigame.xml`, `MinigameSubsystem`)으로 들어간다 — 키트가 범위에 걸 것(액션 룸의 몬스터 정의)은
  *          미니게임이 게임 기능으로 켜고 끈다(`SW_GAME_FEATURE`, 들어갈 때 걸고 나올 때 거둔다).
  *          도시 건설 미니게임(`FrontierTown/` — 키트 둘의 디렉터를 한 씬에 섞는다)의 도시 쪽은 키트, RTS 쪽(일꾼 · 순찰)은 이 게임의 디렉터다.
  *          RTS 매치 미니게임(`StarSkirmish/`)의 디렉터는 RTS 키트의 1 대 1 디렉터에 락스텝 키트를 섞은 파생이다(키트끼리는 서로 모른다).
@@ -17,7 +17,7 @@
  *          `net.ticketconnect <로그인 주소> <계정> <비밀번호> <서버 이름> <게임 주소>` 로 붙는다(`py -3 -m Scripts login-connect-session mmo`). 지역 효과 시연 · 마을의 이펙트 · 세트(`data/abilities.xml`)와 기본 어빌리티 클래스는 gamesettings `gameFeatures` 의
  *          게임 기능(`PlaygroundAbilitiesGameFeature.cpp`)이 게임 범위에 건다.
  *          사격장 미니게임(`Shooter3D/`)의 무기는 게임 기능 `Shooter3D` 가 건다. 온라인(`Online/PlaygroundOnlineFlow` — 로그인 · 우편 · 상점 · 매치 세션 · 순위표)은 이 게임이 멤버로 들고
- *          게임 범위에 건다 — 매치형 미니게임(사격장 온라인 매치)의 매칭 창구이기도 하다. 연결은 세션(`OnlineSession`)이 맡고 게임이 열기 전에는 혼자 하는 허브다.
+ *          게임 범위에 건다 — 매치형 미니게임(사격장 온라인 매치)의 매칭 창구이기도 하다. 연결은 세션(`OnlineSessionSubsystem`)이 맡고 게임이 열기 전에는 혼자 하는 허브다.
  */
 #include "pch.h"
 
@@ -36,7 +36,7 @@
 #include "GameFramework/Runtime/Foundation/Minigame/IMinigameMatchmaking.h"
 #include "GameFramework/Runtime/Foundation/Save/GameStateSnapshot.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/Service/OnlineSession.h"
+#include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 #include "Games/Playground/Hub/HubNetSession.h"
 #include "Games/Playground/Hub/HubPawnReplicationComponent.h"
@@ -76,7 +76,7 @@ namespace sw
         unique_ptr<ModSession> _mods;
         /** @brief 클라이언트 전용 개발 부분(벤치 · 렌더 확장 시연, `Client/Dev/PlaygroundClientPart.cpp`)입니다. 공장이 없는 구성(전용 서버 · 배포)에는 nullptr 이다. */
         unique_ptr<IGameClientPart> _clientPart;
-        PlaygroundOnlineFlow        _onlineFlow; ///< 온라인 흐름(게임 범위 서비스 — 매치형 미니게임의 매칭 창구이기도 하다). 연결은 세션(`OnlineSession`)이 맡는다
+        PlaygroundOnlineFlow        _onlineFlow; ///< 온라인 흐름(게임 범위 서비스 — 매치형 미니게임의 매칭 창구이기도 하다). 연결은 세션(`OnlineSessionSubsystem`)이 맡는다
     };
 } // namespace sw
 

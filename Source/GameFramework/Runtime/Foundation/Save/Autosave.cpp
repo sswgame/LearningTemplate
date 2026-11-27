@@ -19,8 +19,8 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
-#include "GameFramework/Runtime/Foundation/Save/GameLocalStore.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalStore.h"
+#include "GameFramework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveLock.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -125,7 +125,7 @@ namespace sw
     {
     }
 
-    bool AutosaveController::initialize( const AutosaveSettings& settings, GameLocalStore& store, const SaveLock& saveLock, const SaveDelegate& onSave, const LoadDelegate& onLoad )
+    bool AutosaveController::initialize( const AutosaveSettings& settings, LocalStoreSubsystem& store, const SaveLock& saveLock, const SaveDelegate& onSave, const LoadDelegate& onLoad )
     {
         const bool bRangesValid = PropertyConstraints::isWithinDeclaredRanges( *AutosaveSettings::StaticType(), ObjectAddress{ &settings } ); // AutosaveSettings 의 PROPERTY( Min · Max )
         // 가장 긴 이름(마지막 슬롯의 기록)이 규칙을 지키면 모든 슬롯 이름이 지킨다.
@@ -399,9 +399,9 @@ namespace sw
         LocalStoreWriteOptions infoOptions{};
         _savingSlot = info;
         // 기록은 상태 바로 뒤에 맡긴다 - 저장소는 맡은 순서로 쓰므로, 끝낼 때 맡긴 종료 저장도 기록까지 남는다(완료를 기다렸다 맡기면 저장소가 닫힌 뒤가 된다).
-        _saveRequest = _pStore->submitWrite( info._slotName, std::move( stateBytes ), stateOptions, SW_DELEGATE_METHOD( GameLocalStore::CompletionFunction, &AutosaveController::onSlotWritten, this ) );
+        _saveRequest = _pStore->submitWrite( info._slotName, std::move( stateBytes ), stateOptions, SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onSlotWritten, this ) );
         _infoRequest = _pStore->submitWrite( _settings.makeInfoSlotName( slot ), std::move( infoBytes ), infoOptions,
-                                             SW_DELEGATE_METHOD( GameLocalStore::CompletionFunction, &AutosaveController::onInfoWritten, this ) );
+                                             SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onInfoWritten, this ) );
         return true;
     }
 
@@ -414,7 +414,7 @@ namespace sw
             SW_LOG_WARNING_ID( "Autosave.WriteFailed", "Autosave (%#) to %# failed (local store result %#) - the previous slots are kept", getEnumName( info._trigger ), completion._slot.c_str(),
                                static_cast<int32>( completion._result ) );
             _listSlot[static_cast<size_t>( info._slot )] = AutosaveSlotInfo{};
-            _infoRequest                                 = _pStore->submitErase( _settings.makeInfoSlotName( info._slot ), SW_DELEGATE_METHOD( GameLocalStore::CompletionFunction, &AutosaveController::onInfoWritten, this ) );
+            _infoRequest                                 = _pStore->submitErase( _settings.makeInfoSlotName( info._slot ), SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onInfoWritten, this ) );
             return;
         }
         _listSlot[static_cast<size_t>( info._slot )] = info;
@@ -446,7 +446,7 @@ namespace sw
         _scanPendingCount = _settings._slotCount;
         for ( int32 slot = 0; slot < _settings._slotCount; ++slot )
         {
-            _listScanRequest.push_back( _pStore->submitRead( _settings.makeInfoSlotName( slot ), SW_DELEGATE_METHOD( GameLocalStore::CompletionFunction, &AutosaveController::onInfoRead, this ) ) );
+            _listScanRequest.push_back( _pStore->submitRead( _settings.makeInfoSlotName( slot ), SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onInfoRead, this ) ) );
         }
     }
 

@@ -1,6 +1,6 @@
 /**
  * @file OnlineClientRegistry.h
- * @brief 키트 클라이언트의 정적 등록입니다. 모듈이 올라오면 클라이언트 팩토리가 오르고, 게임 세션(`OnlineSession`)이 올라온 키트의 클라이언트를 만들어 묶습니다.
+ * @brief 키트 클라이언트의 정적 등록입니다. 모듈이 올라오면 클라이언트 팩토리가 오르고, 게임 세션(`OnlineSessionSubsystem`)이 올라온 키트의 클라이언트를 만들어 묶습니다.
  * @details 키트는 클라이언트 `.cpp` 에 `SW_REGISTER_ONLINE_CLIENT( XClient );` 한 줄을 둡니다. 게임은 키트를 매니페스트 의존으로 싣고 `session.get<XClient>()` 만 부르면 되며,
  *          등록을 빠뜨려 응답이 안 오는 길이 없습니다. 서버 키트의 `SW_REGISTER_ONLINE_SERVER_KIT` 와 같은 모양이고, 언리얼 Online Services 의 인터페이스 등록 자리입니다(기억에 의존).
  */
@@ -32,7 +32,7 @@ namespace sw
         using CreateFunction = unique_ptr<OnlineClientService> ( * )( OnlineServiceClient& client, const OnlineSessionInfo& info );
 
         CreateFunction _pCreate{ nullptr };
-        uint64         _typeHash{ 0 }; ///< `OnlineSession::find<T>` 가 찾는 형식 값
+        uint64         _typeHash{ 0 }; ///< `OnlineSessionSubsystem::find<T>` 가 찾는 형식 값
     };
 } // namespace sw
 

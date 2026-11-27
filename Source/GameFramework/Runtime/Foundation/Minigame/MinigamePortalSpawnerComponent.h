@@ -17,12 +17,12 @@
 namespace sw
 {
     class GameObjectManager;
-    class MinigameFlow;
+    class MinigameSubsystem;
     struct MinigameDefinition;
 
     /**
      * @class MinigamePortalSpawnerComponent
-     * @brief 시작할 때 `portalSlot` 을 적은 미니게임 정의(`MinigameFlow::collectPortals`)마다 입구 프리팹(`MinigameTriggerComponent` 를 가진 것)을 자리 격자에 스폰하고 들어갈 미니게임을 넣습니다.
+     * @brief 시작할 때 `portalSlot` 을 적은 미니게임 정의(`MinigameSubsystem::collectPortals`)마다 입구 프리팹(`MinigameTriggerComponent` 를 가진 것)을 자리 격자에 스폰하고 들어갈 미니게임을 넣습니다.
      * @details 언리얼 Lyra 허브의 `B_ExperienceList3D`(`ULyraUserFacingExperienceDefinition` 에셋마다 포털 하나)와 같은 자리다 — 미니게임을 더하는 일이 정의 파일 하나로 끝난다.
      *          자리는 이 컴포넌트의 월드 자리에서 X 로 `_columnCount` 칸, 넘치면 Z 로 한 줄씩이다. 자리 번호가 정의에 있어 미니게임을 더해도 있던 입구가 밀리지 않는다.
      *          세운 입구는 정의에서 다시 세우는 파생이라 스냅샷에 싣지 않는다(`GameObject::setTransient`) — 씬 복원이 이 컴포넌트를 다시 만들면 시작이 다시 세운다.
@@ -55,7 +55,7 @@ namespace sw
         template <typename TTrigger>
         [[nodiscard]] TTrigger* spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, const MinigameDefinition& definition );
         /** @brief 정의마다 입구(와 미리 읽기 볼륨)를 세웁니다. */
-        void spawnPortals( GameObjectManager& manager, const MinigameFlow& flow );
+        void spawnPortals( GameObjectManager& manager, const MinigameSubsystem& flow );
 
     private:
         PROPERTY( Category = "Minigame", DisplayName = "Portal Prefab", Tooltip = "Entrance prefab with a MinigameTriggerComponent; its minigame name is filled per definition" )

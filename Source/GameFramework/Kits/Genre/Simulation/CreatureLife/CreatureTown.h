@@ -30,7 +30,7 @@ namespace sw
     class Inventory;
     class QuestLog;
     class ReputationState;
-    class WeatherSystem;
+    class WeatherState;
 } // namespace sw
 
 namespace sw
@@ -194,7 +194,7 @@ namespace sw
         /** @brief 셀에 오브젝트를 놓고(빈 id 는 비우기) 서식지를 다시 맞춥니다. 밖이거나 그 셀의 공유 땅이 남의 것이면 false 를 반환하고 상태는 그대로입니다. */
         bool setObject( int32 x, int32 y, const hashed_string& object );
         /** @brief 시계와 날씨로 이번 시의 방문을 굴리고, 찾아온 수를 반환합니다. */
-        int32 attractVisitors( const WorldClock& clock, const WeatherSystem& weather );
+        int32 attractVisitors( const WorldClock& clock, const WeatherState& weather );
         /** @brief 날, 시, 시간대, 날씨를 직접 넘깁니다(테스트와 서버용). */
         int32 attractVisitorsAt( int32 day, int32 hour, DayPhase phase, const hashed_string& weatherID );
 

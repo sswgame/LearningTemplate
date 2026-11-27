@@ -43,25 +43,25 @@ namespace sw
              * @brief 맞은 유닛 @p target 에 짐의 스펙을 틱 뒤(게임 스레드)에 겁니다. 대상은 다른 워커가 틱하고 있을 수 있다. 무적이면 이펙트의 BlockedTag 가 막는다.
              * @details 맞은 자리(탄이 닿은 점 · 나는 방향)를 피해 스펙에 싣는다 — 이 탄으로 쓰러지면 치명 신호가 그 방향을 쓴다(`AbilityEffectSpec::setHit`).
              */
-            static void applyCargo( GameObjectManager& manager, GameObjectHandle target, const AbilityEffectSpec& cargoSpec, const AbilityEffectSpec& extraSpec, const ProjectileEvent& event )
+            static void applyCargo( GameObjectManager& manager, GameObjectHandle target, const AbilityEffectSpec& damageEffect, const AbilityEffectSpec& extraEffect, const ProjectileEvent& event )
             {
-                GameObjectManager* pManager = &manager;
-                AbilityEffectSpec  spec     = cargoSpec;
+                GameObjectManager* pManager  = &manager;
+                AbilityEffectSpec  hitEffect = damageEffect;
                 HitInfo            hit;
                 hit._point     = manager.getWorldOrigin().toLocal( event._hit._position );
                 hit._normal    = event._hit._normal;
                 hit._direction = event._projectile.getSpeed() > MathUtil::kEpsilon ? event._projectile._velocity.normalize() : float3{};
-                spec.setHit( hit );
-                manager.executeOrDeferPostTick( SW_DELEGATE_LAMBDA( GameObjectManager::PostTickDelegate, [pManager, target, spec, extraSpec]()
+                hitEffect.setHit( hit );
+                manager.executeOrDeferPostTick( SW_DELEGATE_LAMBDA( GameObjectManager::PostTickDelegate, [pManager, target, hitEffect, extraEffect]()
                 {
                     GameObject*             pTarget        = pManager->resolveGameObject( target );
                     AbilitySystemComponent* pAbilitySystem = pTarget != nullptr ? pTarget->getComponent<AbilitySystemComponent>() : nullptr;
                     if ( pAbilitySystem == nullptr )
                         return;
-                    if ( spec.isValid() )
-                        (void)pAbilitySystem->applyGameplayEffectSpecToSelf( spec ); // 대상 태그 조건에 막히면 무효 핸들 — 안 걸리는 것이 규칙이다
-                    if ( extraSpec.isValid() )
-                        (void)pAbilitySystem->applyGameplayEffectSpecToSelf( extraSpec ); // 대상 태그 조건에 막히면 무효 핸들 — 안 걸리는 것이 규칙이다
+                    if ( hitEffect.isValid() )
+                        (void)pAbilitySystem->applyGameplayEffectSpecToSelf( hitEffect ); // 대상 태그 조건에 막히면 무효 핸들 — 안 걸리는 것이 규칙이다
+                    if ( extraEffect.isValid() )
+                        (void)pAbilitySystem->applyGameplayEffectSpecToSelf( extraEffect ); // 대상 태그 조건에 막히면 무효 핸들 — 안 걸리는 것이 규칙이다
                     // 피격음은 이펙트의 큐(`AbilityPresentation.Hit.*`)가 카탈로그의 `<AbilityPresentation>` 로 낸다 — 여기서 따로 내지 않는다.
                 } ) );
             }
@@ -296,8 +296,8 @@ namespace sw
         return pNearest != nullptr ? pNearest->_object : GameObjectHandle{};
     }
 
-    void ArenaGameModeComponent::launchProjectile( const AbilitySystemComponent& from, const float3& facing, const hashed_string& projectileID, const AbilityEffectSpec& spec,
-                                                   const AbilityEffectSpec& extraSpec ) const
+    void ArenaGameModeComponent::launchProjectile( const AbilitySystemComponent& from, const float3& facing, const hashed_string& projectileID, const AbilityEffectSpec& damageEffect,
+                                                   const AbilityEffectSpec& extraEffect ) const
     {
         const GameObject*        pFrom     = from.getOwner();
         const ArenaUnitView*     pFromView = pFrom != nullptr ? findUnitView( pFrom->getHandle() ) : nullptr;
@@ -306,8 +306,8 @@ namespace sw
             return;
 
         ProjectileRequest request;
-        request._spec         = spec;
-        request._extraSpec    = extraSpec;
+        request._damageEffect = damageEffect;
+        request._extraEffect  = extraEffect;
         request._projectileID = projectileID;
         request._origin       = pFromView->_position._value;
         request._direction    = facing;
@@ -524,8 +524,8 @@ namespace sw
         ProjectileState    projectile = ProjectileState::launch( shot, origin, request._direction, 0.0f ); // 바닥 평면에 묶여 중력은 의미가 없다
         projectile._team              = request._bFromPlayer == SW_TRUE ? ArenaProjectileQuery::kTeamPlayer : ArenaProjectileQuery::kTeamEnemy;
         ProjectileCargo cargo;
-        cargo._spec         = request._spec;
-        cargo._extraSpec    = request._extraSpec;
+        cargo._damageEffect = request._damageEffect;
+        cargo._extraEffect  = request._extraEffect;
         cargo._projectileID = _projectiles.spawn( projectile );
         _listProjectileCargo.push_back( cargo );
         if ( request._bFromPlayer == SW_TRUE )
@@ -558,7 +558,7 @@ namespace sw
                 for ( const ProjectileCargo& cargo : _listProjectileCargo )
                 {
                     if ( cargo._projectileID == projectileID )
-                        ArenaGameModeComponentInternal::applyCargo( *pManager, pVictim->_object, cargo._spec, cargo._extraSpec, event );
+                        ArenaGameModeComponentInternal::applyCargo( *pManager, pVictim->_object, cargo._damageEffect, cargo._extraEffect, event );
                 }
             }
             if ( event._projectile._bAlive == SW_FALSE )

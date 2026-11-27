@@ -18,7 +18,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Shop.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 #include <limits>
@@ -139,7 +139,7 @@ namespace
         sw::ScavengerCatalog           _catalog{};
         sw::Wallet                     _wallet{};
         sw::WorldClock                 _clock{};
-        sw::WeatherSystem              _weather{};
+        sw::WeatherState               _weather{};
         sw::GameFlags                  _flags{};
         sw::Inventory                  _storage{};
         sw::ScavengerExpedition        _expedition{};
@@ -1048,7 +1048,7 @@ namespace
     {
         sw::Wallet              _wallet{};
         sw::WorldClock          _clock{};
-        sw::WeatherSystem       _weather{};
+        sw::WeatherState        _weather{};
         sw::GameFlags           _flags{};
         sw::Inventory           _storage{};
         sw::ScavengerExpedition _expedition{};

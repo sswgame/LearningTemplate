@@ -51,7 +51,7 @@ namespace sw
         {
         }
 
-        /** @brief @p pClient 는 빌려 씁니다. `registerClientService( this )` 는 호출하는 쪽이 부릅니다(`OnlineSession` 이 맡습니다). */
+        /** @brief @p pClient 는 빌려 씁니다. `registerClientService( this )` 는 호출하는 쪽이 부릅니다(`OnlineSessionSubsystem` 이 맡습니다). */
         void initialize( OnlineServiceClient* pClient ) { _pClient = pClient; }
 
         /**

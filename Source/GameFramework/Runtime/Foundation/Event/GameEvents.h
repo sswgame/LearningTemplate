@@ -3,7 +3,7 @@
  * @brief EventDispatcher 채널 "game" 의 장르 공통 수명주기 이벤트와, 이벤트를 그 채널에 내는 단일 경로(`GameEventUtil` — 버스 스레드면 즉시, 아니면 큐)를 정의합니다.
  * @details 프레임워크가 정해진 시점에 이 이벤트를 낸다.
  *          모두 `GameEventUtil::send` 로 내며, 버스 스레드면 즉시, 아니면 다음 `processEvents` 에서 전달된다.
- *          - `SaveGameSavedEvent` 와 `SaveGameLoadedEvent`: `GameSaveSlots::save` 과 `load`(자동 저장 되돌리기 `AutosaveController::restoreLatest` · `restoreCheckpoint` 도 같은 적용 길)이 맡긴 슬롯 쓰기 · 읽기가 끝난 뒤 낸다 — 세이브가 다른 씬이면 그 씬이 열려 적용한 뒤다. 성공과 실패 모두 낸다.
+ *          - `SaveGameSavedEvent` 와 `SaveGameLoadedEvent`: `SaveGameSubsystem::save` 과 `load`(자동 저장 되돌리기 `AutosaveController::restoreLatest` · `restoreCheckpoint` 도 같은 적용 길)이 맡긴 슬롯 쓰기 · 읽기가 끝난 뒤 낸다 — 세이브가 다른 씬이면 그 씬이 열려 적용한 뒤다. 성공과 실패 모두 낸다.
  *          - `SceneLoadCompletedEvent`: 게임 이동 씬 로드가 활성 씬이 되었거나 실패한 뒤의 첫 `GameInstance::update` 에서 낸다. 요청은 씬 매니저가 알린다(`SceneManager::onSceneLoadRequested`).
  *
  *          언리얼의 `FCoreUObjectDelegates::PostLoadMapWithWorld` 에 해당한다. 낼 시점이 없는 이벤트(일시정지 등)는 두지 않는다.
@@ -36,7 +36,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 2) 세이브와 로드: GameInstance
     // ------------------------------------------------------------------------------
-    /** @brief 게임 상태 저장(`GameSaveSlots::save`)이 끝났음을 알립니다. 실패는 `LoadingScreenController` 가 대화 상자로 알린다. */
+    /** @brief 게임 상태 저장(`SaveGameSubsystem::save`)이 끝났음을 알립니다. 실패는 `LoadingScreenSubsystem` 가 대화 상자로 알린다. */
     struct SW_GF_API SaveGameSavedEvent final : EventBase
     {
         string _slot;             ///< 쓴(쓰려 한) 로컬 저장 슬롯 이름
@@ -47,7 +47,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 게임 상태 불러오기(`GameSaveSlots::load`)가 끝났음을 알립니다. 실패는 `LoadingScreenController` 가 대화 상자로 알린다. 되살린 상태는 컴포넌트가 복원 길로 직접 받는다. */
+    /** @brief 게임 상태 불러오기(`SaveGameSubsystem::load`)가 끝났음을 알립니다. 실패는 `LoadingScreenSubsystem` 가 대화 상자로 알린다. 되살린 상태는 컴포넌트가 복원 길로 직접 받는다. */
     struct SW_GF_API SaveGameLoadedEvent final : EventBase
     {
         string _slot;                 ///< 읽은(읽으려 한) 로컬 저장 슬롯 이름
@@ -62,7 +62,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 3) 레벨(씬) 로드: GameInstance
     // ------------------------------------------------------------------------------
-    /** @brief 맡긴 씬 로드가 끝났음을 알립니다. 성공이면 그 씬이 이미 활성 씬입니다. 실패는 로딩 화면 컨트롤러(`LoadingScreenController`)가 대화 상자로 알린다. */
+    /** @brief 맡긴 씬 로드가 끝났음을 알립니다. 성공이면 그 씬이 이미 활성 씬입니다. 실패는 로딩 화면 컨트롤러(`LoadingScreenSubsystem`)가 대화 상자로 알린다. */
     struct SW_GF_API SceneLoadCompletedEvent final : EventBase
     {
         string _levelName;        ///< 요청했던 씬 경로

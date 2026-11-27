@@ -34,7 +34,7 @@ namespace sw::editor
             const float32 sideScale  = MathUtil::pow( alongScale, -0.5f * getFloat( _volumeParam ) );
             const uint32  axis       = context._axisIndex;
             float3        result     = point._position * sideScale;
-            MeshModifierUtil::setComponent( result, axis, MeshModifierUtil::getComponent( point._position, axis ) * alongScale );
+            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( point._position, axis ) * alongScale );
             return result;
         }
 

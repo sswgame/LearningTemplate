@@ -61,7 +61,7 @@ namespace sw
                 GameStateComponent* pState = findGameState( outReply );
                 if ( pState == nullptr )
                     return true;
-                WeatherSystem&      weather   = pState->getWeather();
+                WeatherState&       weather   = pState->getWeather();
                 const hashed_string weatherID = hashed_string( listArgument[0] );
                 weather.forceWeather( weatherID, duration, true );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

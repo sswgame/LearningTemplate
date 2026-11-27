@@ -1,6 +1,6 @@
 /**
  * @file MinigameReplication.h
- * @brief 서버가 들어간 하위 레벨 미니게임을 클라이언트에 알립니다 — 목록 복제와 준비 확인(`MinigameFlow` 가 쥐고 돌린다).
+ * @brief 서버가 들어간 하위 레벨 미니게임을 클라이언트에 알립니다 — 목록 복제와 준비 확인(`MinigameSubsystem` 가 쥐고 돌린다).
  * @details 하위 레벨은 프로세스마다 더한다(`SceneSubLevelSubsystem`). 서버만 더하면 서버에는 서 있는 바닥 · 벽이 클라이언트에는 없어, 그 자리를 걷는 예측이 어긋나고 늦은 참가자는 영영 보지 못한다.
  *          언리얼 서버가 스트리밍 레벨을 클라이언트에 알리고 보임을 되받는(`ClientUpdateLevelStreamingStatus` · `ServerUpdateLevelVisibility`) 자리다.
  *          - 목록. 서버는 들어간 하위 레벨 전부를 아래부터 순서대로 싣는다(몇 개뿐이라 바뀔 때마다 전부). 월드에 들어온 연결에는 비었어도 한 번 보낸다. 클라이언트는 받기 전에는 자기 월드가 다 섰는지 모른다.
@@ -104,7 +104,7 @@ namespace sw
 
     /**
      * @class MinigameReplicationClient
-     * @brief 클라이언트 쪽 — 받은 목록을 들고, 준비를 알립니다. 세우는 일은 `MinigameFlow` 가 합니다.
+     * @brief 클라이언트 쪽 — 받은 목록을 들고, 준비를 알립니다. 세우는 일은 `MinigameSubsystem` 가 합니다.
      */
     class SW_GF_API MinigameReplicationClient : public NetTableHandler<MinigameReplicationClient, MinigameNetMessage::Table, MinigameNetMessage::State>
     {

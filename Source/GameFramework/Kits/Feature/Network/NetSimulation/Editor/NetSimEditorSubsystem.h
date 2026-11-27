@@ -1,0 +1,121 @@
+/**
+ * @file NetSimEditorSubsystem.h
+ * @brief 에디터의 한 프로세스 재생입니다 — 서버 월드 1 + 클라이언트 월드 N 을 `NetSimHarness` 로 한 프로세스에서 돌리고, 월드마다 미리보기 뷰포트로 그립니다(ServerDebug S8).
+ * @details 멀티 프로세스 재생(`EditorNetPlaySession`)과 달리 한 디버거에서 서버 · 클라이언트 모두에 중단점을 걸 수 있고 결정적이다(언리얼 기본 PIE).
+ *          - 월드의 씬은 `NetSimPreviewSceneSource` 가 빌려 준 미리보기 씬이다. 렌더는 씬마다 따로라 활성 씬과 섞이지 않는다.
+ *          - 게임은 `NetSimGameRegistry` 에 올라온 것만 고른다(키트 세션을 구현한 게임만 — 게임 모듈은 활성 씬 하나를 가정한다).
+ *          - 입력은 포커스된 월드 하나만 받는다(`NetSimHarness::setInputFocus`). 창이 클릭된 월드를 넘긴다.
+ *          - 진행은 고정 스텝이다. 프레임 시간을 모아 스텝 간격마다 `step` 하고, 한 프레임에 `kMaxStepsPerFrame` 을 넘기지 않는다(중단점 뒤 몰아 돌지 않게).
+ */
+#pragma once
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Types.h"
+#include "Core/Memory/Memory.h"
+
+#include "Editor/Common/EditorSubsystem.h"
+
+#include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimPreviewSceneSource.h"
+#include "GameFramework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
+
+namespace sw::editor
+{
+    class EditorPreviewViewport;
+
+    /**
+     * @class NetSimStepPacer
+     * @brief 프레임 시간을 모아 돌릴 고정 스텝 수를 정합니다. 한 프레임의 상한을 넘겨 밀린 시간은 버립니다(중단점 뒤 몰아 돌지 않게).
+     */
+    class NetSimStepPacer
+    {
+    public:
+        NetSimStepPacer();
+
+        /**
+         * @brief @p frameSeconds 를 모으고 이번 프레임에 돌릴 스텝 수를 돌려줍니다. 상한 안에서 남는 몫은 다음 프레임으로 넘깁니다.
+         * @param tickInterval 양수입니다(`NetSimHarness::initialize` 가 거른다).
+         */
+        uint32 consume( float64 frameSeconds, float64 tickInterval, uint32 maxSteps );
+        void   reset() { _accumulatedSeconds = 0.0; }
+
+        float64 getAccumulatedSeconds() const { return _accumulatedSeconds; }
+
+    private:
+        float64 _accumulatedSeconds;
+    };
+
+    /** @brief 한 프로세스 재생의 시작 설정입니다. */
+    struct EditorNetSimSettings
+    {
+        string               _gameName;         ///< `NetSimGameRegistry` 의 이름(필수)
+        int32                _clientCount{ 2 }; ///< 처음 붙일 클라이언트 수(1 ~ `kMaxClients`)
+        NetSimLinkConditions _conditions{};     ///< 모든 클라이언트 회선의 조건
+        NetSimConfig         _harness{};        ///< 하니스 설정. `_pSceneSource` 는 세션이 채운다
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /**
+     * @class NetSimEditorSubsystem
+     * @brief 하니스 · 씬 공급자 · 월드마다 뷰포트를 함께 가집니다. 확장의 에디터 서브시스템이다(`SW_EDITOR_SUBSYSTEM`) — Multiplayer 창의 In process 탭이 돌리고
+     *        자동화 감시 값(`Editor.NetSim*`)이 읽는다. 둘 다 `editor::findSubsystem<NetSimEditorSubsystem>()` 으로 찾는다(정적 "지금 세션" 칸이 없다).
+     * @details 세션은 에디터에 하나다 — 언리얼 PIE 세션을 에디터 엔진이 갖는 것과 같은 자리. 확장이 내려가면 범위에서 떼고 종료가 하니스를 내린다.
+     */
+    class NetSimEditorSubsystem final : public EditorSubsystem
+    {
+    public:
+        static constexpr const utf8* kSubsystemName    = "NetSimEditorSubsystem";
+        static constexpr int32       kMaxClients       = 4;
+        static constexpr uint32      kMaxStepsPerFrame = 4;
+
+        NetSimEditorSubsystem();
+        ~NetSimEditorSubsystem() override;
+
+        NetSimEditorSubsystem( const NetSimEditorSubsystem& )            = delete;
+        NetSimEditorSubsystem& operator=( const NetSimEditorSubsystem& ) = delete;
+
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void        resetToFreshEditor() override { stop(); }
+        /** @brief 확장이 내려가거나 에디터가 닫힐 때 하니스를 내립니다. */
+        void shutdownSubsystem() override { stop(); }
+
+        /** @brief 하니스를 세우고 클라이언트를 붙입니다. 실패하면 그 이유이고 아무것도 남기지 않습니다. */
+        [[nodiscard]] expected<void> start( const EditorNetSimSettings& settings );
+        /** @brief 뷰포트를 놓고 하니스를 내립니다(씬은 하니스가 공급자에 돌려준다). 돌고 있지 않으면 아무것도 하지 않습니다. */
+        void stop();
+        bool isRunning() const { return _pHarness != nullptr; }
+        /** @brief 돌고 있는 세션에 클라이언트 하나를 늦게 붙입니다(시작 설정의 회선 조건). 그 월드 번호이고, 돌지 않거나 `kMaxClients` 에 닿았거나 월드가 서지 못하면 그 이유입니다. */
+        [[nodiscard]] expected<int32> addClient();
+
+        /** @brief 프레임 시간 @p frameSeconds 를 모아 고정 스텝을 진행합니다. 진행한 스텝 수를 돌려줍니다. */
+        uint32 update( float64 frameSeconds );
+        /** @brief 입력을 받을 월드를 정합니다(0 = 서버, N = 클라이언트, −1 = 없음). */
+        bool  setInputFocus( int32 worldIndex );
+        int32 getInputFocus() const;
+
+        /** @brief 그릴 월드 번호입니다(서버 0 다음 클라이언트 들어온 순서). */
+        void collectWorldIndices( vector<int32>& outListWorldIndex ) const;
+        /** @brief @p worldIndex 월드의 뷰포트입니다. 처음 부를 때 그 월드의 씬을 붙입니다. 월드가 없으면 nullptr 입니다. */
+        EditorPreviewViewport* findViewport( int32 worldIndex );
+        /** @brief 하니스입니다. 돌고 있지 않으면 nullptr 입니다. */
+        NetSimHarness* getHarness() const { return _pHarness.get(); }
+        /** @brief 이 세션이 만든 뷰포트 수입니다(탭이 보여 `findViewport` 로 월드의 씬을 붙인 월드 수). */
+        int32 getViewportCount() const { return static_cast<int32>( _listView.size() ); }
+
+    private:
+        struct WorldView
+        {
+            int32                             _worldIndex{ constant::invalid_index::kInt32 };
+            unique_ptr<EditorPreviewViewport> _pViewport{};
+        };
+
+        unique_ptr<NetSimPreviewSceneSource> _pSceneSource;
+        unique_ptr<INetSimGame>              _pGame;
+        unique_ptr<NetSimHarness>            _pHarness;
+        vector<WorldView>                    _listView;
+        NetSimStepPacer                      _stepPacer;
+        NetSimLinkConditions                 _conditions; ///< 시작 설정의 회선 조건 — 늦게 붙는 클라이언트도 같은 회선이다
+    };
+} // namespace sw::editor

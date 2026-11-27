@@ -105,12 +105,12 @@ namespace sw
          */
         GameObjectHandle findNearestHostile( const AbilitySystemComponent& from, float32 maxRange ) const;
         /**
-         * @brief @p from 이 @p facing 방향으로 탄 @p projectileID(`ProjectileCatalog`)를 쏩니다. 맞은 적대 유닛에 @p spec(있으면 @p extraSpec 도)을 적용합니다.
+         * @brief @p from 이 @p facing 방향으로 탄 @p projectileID(`ProjectileCatalog`)를 쏩니다. 맞은 적대 유닛에 @p damageEffect(있으면 @p extraEffect 도)을 적용합니다.
          * @details 어느 스레드에서 불러도 된다. 투사체는 틱이 끝난 뒤(게임 스레드) 시뮬레이션에 넣고, 모습은 뷰(`ArenaViewComponent`)가 세운다. 스펙은 쏜 순간 만든 것이라 쏜 쪽이 그 사이 쓰러져도 남는다.
          *          탄이 없으면 그때 오류를 남기고 쏘지 않는다(어빌리티가 피해를 읽을 때 이미 봤다).
          */
-        void launchProjectile( const AbilitySystemComponent& from, const float3& facing, const hashed_string& projectileID, const AbilityEffectSpec& spec,
-                               const AbilityEffectSpec& extraSpec ) const;
+        void launchProjectile( const AbilitySystemComponent& from, const float3& facing, const hashed_string& projectileID, const AbilityEffectSpec& damageEffect,
+                               const AbilityEffectSpec& extraEffect ) const;
         /** @brief 날고 있는 탄 @p projectileID 입니다. 끝났으면 nullptr 입니다. 투사체의 모습(`ArenaProjectileComponent`)이 `DuringPhysics` 에서 읽습니다. */
         const ProjectileState* findProjectile( uint32 projectileID ) const;
         /** @brief 날고 있는 탄 전부입니다. 탄 id 는 판 안에서 늘기만 한다 — 뷰(`ArenaViewComponent`)가 처음 보는 탄에 모습을 세웁니다(틱 밖). */
@@ -167,8 +167,8 @@ namespace sw
         /** @brief 쏠 투사체 하나입니다. 틱이 끝난 뒤(`launchProjectile` 이 미룬 일) 시뮬레이션에 넣습니다. */
         struct ProjectileRequest
         {
-            AbilityEffectSpec _spec{};
-            AbilityEffectSpec _extraSpec{};
+            AbilityEffectSpec _damageEffect{};
+            AbilityEffectSpec _extraEffect{};
             hashed_string     _projectileID{};
             float3            _origin{}; ///< 쏜 유닛의 발 위치(탄은 몸 밖에서 나간다)
             float3            _direction{};
@@ -178,8 +178,8 @@ namespace sw
         /** @brief 날고 있는 탄 하나가 실은 이펙트 스펙입니다. 탄 id(`ProjectileState::_id`)로 찾고, 탄이 끝나면 지웁니다. */
         struct ProjectileCargo
         {
-            AbilityEffectSpec _spec{};
-            AbilityEffectSpec _extraSpec{};
+            AbilityEffectSpec _damageEffect{};
+            AbilityEffectSpec _extraEffect{};
             uint32            _projectileID{ 0 };
         };
 

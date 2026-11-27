@@ -16,9 +16,9 @@
 #include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
 #include "GameFramework/Runtime/Foundation/Flow/IGame.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
-#include "GameFramework/Runtime/Foundation/Save/GameLocalStore.h"
-#include "GameFramework/Runtime/Foundation/Save/GameSaveSlots.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/MemoryLocalStore.h"
+#include "GameFramework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
+#include "GameFramework/Runtime/Foundation/Save/SaveGameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace
@@ -43,7 +43,7 @@ namespace
     {
     public:
         LifecycleTestGame( sw::MemoryLocalStoreBackend& database, LifecycleTestStep step )
-            : GameInstance( sw::make_unique<sw::GameLocalStore>( sw::make_unique<sw::MemoryLocalStore>( &database, sw::LocalSealContext{} ) ) )
+            : GameInstance( sw::make_unique<sw::LocalStoreSubsystem>( sw::make_unique<sw::MemoryLocalStore>( &database, sw::LocalSealContext{} ) ) )
             , _service{ 7 }
             , _otherService{ 8 }
             , _initializeCount{ 0 }
@@ -300,8 +300,8 @@ SW_TEST_CASE( GameInstanceTest, ContentIsPreparedBeforeDeclaredData )
  */
 SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
 {
-    SW_EXPECT_LOG( "GameSaveSlots.LoadInNetSession" );
-    SW_EXPECT_LOG( "GameSaveSlots.SaveSlotCouldNot2" ); // 세션이 닫힌 뒤의 불러오기는 없는 칸까지 간다
+    SW_EXPECT_LOG( "SaveGameSubsystem.LoadInNetSession" );
+    SW_EXPECT_LOG( "SaveGameSubsystem.SaveSlotCouldNot2" ); // 세션이 닫힌 뒤의 불러오기는 없는 칸까지 간다
     GameTimeScale timeScale;
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
     GameNetSession server{ engine::getSubsystem<AssetComposition>() };
@@ -333,7 +333,7 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     SW_REQUIRE_TRUE( session.initialize( clientParams ) );
     game.update( 1.0f / 60.0f );
     SW_EXPECT_TRUE( game.getSaveLock().isBlocked() );
-    SW_EXPECT_FALSE( game.getSubsystem<GameSaveSlots>().load( "save/none" ) );
+    SW_EXPECT_FALSE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );
     session.shutdown();
     game.update( 1.0f / 60.0f );
     SW_EXPECT_FALSE( game.getSaveLock().isBlocked() );
@@ -341,9 +341,9 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     SW_REQUIRE_TRUE( session.initialize( serverParams ) );
     game.update( 1.0f / 60.0f );
     SW_EXPECT_FALSE( game.getSaveLock().isBlocked() );
-    SW_EXPECT_FALSE( game.getSubsystem<GameSaveSlots>().load( "save/none" ) );
+    SW_EXPECT_FALSE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );
     session.shutdown();
-    SW_EXPECT_TRUE( game.getSubsystem<GameSaveSlots>().load( "save/none" ) );
+    SW_EXPECT_TRUE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );
     game.shutdown();
 }
 
@@ -362,7 +362,7 @@ SW_TEST_CASE( GameInstanceTest, UpdateOrder )
     LifecycleTestGame           game{ database, LifecycleTestStep::Succeed };
     game.recordUpdateOrder( &order );
     SW_REQUIRE_TRUE( game.initialize( nullptr ) );
-    const Subscription request = game.getSubsystem<GameLocalStore>().submitRead( "save/none", SW_DELEGATE_LAMBDA( GameLocalStore::CompletionFunction, [&order]( const LocalStoreCompletion& /*completion*/ )
+    const Subscription request = game.getSubsystem<LocalStoreSubsystem>().submitRead( "save/none", SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [&order]( const LocalStoreCompletion& /*completion*/ )
     { order.push_back( "saveCompletion" ); } ) );
     game.update( 1.0f / 60.0f );
     game.shutdown();

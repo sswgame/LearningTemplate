@@ -38,20 +38,20 @@ namespace sw::editor
             const uint32  axis       = context._axisIndex;
             const uint32  axisU      = ( axis + 1 ) % 3;
             const uint32  axisV      = ( axis + 2 ) % 3;
-            const float32 length     = MeshModifierUtil::getAxisLength( context );
-            const float32 lowerBound = MeshModifierUtil::getComponent( context._bounds._min, axis );
+            const float32 length     = MeshModifier::getAxisLength( context );
+            const float32 lowerBound = MeshModifier::getComponent( context._bounds._min, axis );
             const float32 lower      = lowerBound + MathUtil::min( getFloat( _lowerParam ), getFloat( _upperParam ) ) * length;
             const float32 upper      = lowerBound + MathUtil::max( getFloat( _lowerParam ), getFloat( _upperParam ) ) * length;
 
             const float32 direction = MathUtil::toRadian( getFloat( _directionParam ) );
             const float32 cosDir    = MathUtil::cos( direction );
             const float32 sinDir    = MathUtil::sin( direction );
-            const float32 coordU    = MeshModifierUtil::getComponent( point._position, axisU );
-            const float32 coordV    = MeshModifierUtil::getComponent( point._position, axisV );
+            const float32 coordU    = MeshModifier::getComponent( point._position, axisU );
+            const float32 coordV    = MeshModifier::getComponent( point._position, axisV );
             const float32 bendX     = coordU * cosDir + coordV * sinDir; // 휘는 방향 성분
             const float32 sideY     = -coordU * sinDir + coordV * cosDir;
 
-            const float32 height  = MeshModifierUtil::getComponent( point._position, axis );
+            const float32 height  = MeshModifier::getComponent( point._position, axis );
             const float32 clamped = MathUtil::clamp( height, lower, upper );
             const float32 radius  = length / angle;
             const float32 phi     = clamped / radius;
@@ -62,9 +62,9 @@ namespace sw::editor
             const float32 newH    = ( radius - bendX ) * sinPhi + extra * cosPhi;
 
             float3 result = point._position;
-            MeshModifierUtil::setComponent( result, axis, newH );
-            MeshModifierUtil::setComponent( result, axisU, newX * cosDir - sideY * sinDir );
-            MeshModifierUtil::setComponent( result, axisV, newX * sinDir + sideY * cosDir );
+            MeshModifier::setComponent( result, axis, newH );
+            MeshModifier::setComponent( result, axisU, newX * cosDir - sideY * sinDir );
+            MeshModifier::setComponent( result, axisV, newX * sinDir + sideY * cosDir );
             return result;
         }
 

@@ -12,7 +12,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
-#include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/EditorNetSimSession.h"
+#include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimEditorSubsystem.h"
 #include "GameFramework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 
 // 한 프로세스 재생의 자동화 감시 값(`Editor.NetSim*`) — 에디터 시나리오(`engine/automation/editor/netsim.scenario.xml`)가 세션(에디터 서브시스템)을 읽는다.
@@ -25,9 +25,9 @@ namespace sw::editor
         struct NetSimAutomationInternal
         {
             /** @brief 돌고 있는 한 프로세스 재생 세션입니다(에디터 서브시스템이 없거나 돌지 않으면 nullptr). */
-            static const EditorNetSimSession* findRunningSession()
+            static const NetSimEditorSubsystem* findRunningSession()
             {
-                const EditorNetSimSession* pSession = editor::findSubsystem<EditorNetSimSession>();
+                const NetSimEditorSubsystem* pSession = editor::findSubsystem<NetSimEditorSubsystem>();
                 return pSession != nullptr && pSession->isRunning() ? pSession : nullptr;
             }
 
@@ -39,7 +39,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readTick( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetSimSession* pSession = findRunningSession();
+                const NetSimEditorSubsystem* pSession = findRunningSession();
                 if ( pSession == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSession->getHarness()->getTick() );
@@ -49,7 +49,7 @@ namespace sw::editor
             /** @brief 서버 하나와 살아 있는 클라이언트의 합입니다. */
             [[nodiscard]] static bool readWorldCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetSimSession* pSession = findRunningSession();
+                const NetSimEditorSubsystem* pSession = findRunningSession();
                 if ( pSession == nullptr )
                     return false;
                 outValue = static_cast<float64>( 1 + pSession->getHarness()->getClientCount() );
@@ -58,7 +58,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readInputFocus( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetSimSession* pSession = findRunningSession();
+                const NetSimEditorSubsystem* pSession = findRunningSession();
                 if ( pSession == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSession->getInputFocus() );
@@ -67,7 +67,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readViewportCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetSimSession* pSession = findRunningSession();
+                const NetSimEditorSubsystem* pSession = findRunningSession();
                 if ( pSession == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSession->getViewportCount() );
@@ -87,8 +87,8 @@ namespace sw::editor
                     outValue.setText( "target must be the world number and key the object name" );
                     return false;
                 }
-                const EditorNetSimSession* pSession = findRunningSession();
-                NetSimHarness*             pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
+                const NetSimEditorSubsystem* pSession = findRunningSession();
+                NetSimHarness*               pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
                 if ( pHarness == nullptr )
                 {
                     outValue.setText( "no one-process play session is running" );
@@ -124,10 +124,10 @@ namespace sw::editor
                     outValue.setText( "target must be the world number and key the value name" );
                     return false;
                 }
-                const EditorNetSimSession* pSession = findRunningSession();
-                NetSimHarness*             pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
-                NetSimWorld*               pWorld   = pHarness == nullptr ? nullptr : ( worldIndex == 0 ? &pHarness->getServer() : pHarness->findClient( worldIndex ) );
-                const INetSimSession*      pGame    = pWorld != nullptr ? pWorld->getSession() : nullptr;
+                const NetSimEditorSubsystem* pSession = findRunningSession();
+                NetSimHarness*               pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
+                NetSimWorld*                 pWorld   = pHarness == nullptr ? nullptr : ( worldIndex == 0 ? &pHarness->getServer() : pHarness->findClient( worldIndex ) );
+                const INetSimSession*        pGame    = pWorld != nullptr ? pWorld->getSession() : nullptr;
                 if ( pGame == nullptr || pGame->readValue( query._key, outValue ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -152,8 +152,8 @@ namespace sw::editor
                 {
                     gameName.appendFormat( " %#", listArgument[index] );
                 }
-                settings._gameName           = string( gameName.view() );
-                EditorNetSimSession& session = editor::getSubsystem<EditorNetSimSession>();
+                settings._gameName             = string( gameName.view() );
+                NetSimEditorSubsystem& session = editor::getSubsystem<NetSimEditorSubsystem>();
                 if ( const expected<void> started = session.start( settings ); started.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> errorBuilder;
@@ -173,7 +173,7 @@ namespace sw::editor
             {
                 if ( listArgument.empty() == false )
                     return false;
-                EditorNetSimSession* pSession = editor::findSubsystem<EditorNetSimSession>();
+                NetSimEditorSubsystem* pSession = editor::findSubsystem<NetSimEditorSubsystem>();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                 {
                     outReply = "netsim.addclient: no in-process play session is running";

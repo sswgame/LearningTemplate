@@ -22,26 +22,26 @@
 #include "Engine/UserSettings/UserSettingsManager.h"
 
 #include "GameFramework/Runtime/Foundation/Flow/GameInstanceClientHook.h"
-#include "GameFramework/Runtime/Foundation/Flow/GameSceneFlow.h"
+#include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Flow/IContentConfiguration.h"
 #include "GameFramework/Runtime/Foundation/Flow/IGame.h"
 #include "GameFramework/Runtime/Foundation/Flow/ILoadingScreen.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettingsOverride.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureComponents.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureComponentSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Foundation/Save/Autosave.h"
-#include "GameFramework/Runtime/Foundation/Save/GameLocalStore.h"
-#include "GameFramework/Runtime/Foundation/Save/GameSaveSlots.h"
+#include "GameFramework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
+#include "GameFramework/Runtime/Foundation/Save/SaveGameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDataWatcher.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
-#include "GameFramework/Runtime/Online/HTTP/TelemetryUploadAdapter.h"
+#include "GameFramework/Runtime/Online/HTTP/TelemetryUploadSubsystem.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
-#include "GameFramework/Runtime/Online/Service/OnlineSession.h"
+#include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 namespace sw
 {
@@ -60,11 +60,11 @@ namespace sw
     }
 
     GameInstance::GameInstance()
-        : GameInstance( make_unique<GameLocalStore>() )
+        : GameInstance( make_unique<LocalStoreSubsystem>() )
     {
     }
 
-    GameInstance::GameInstance( unique_ptr<GameLocalStore> localStore )
+    GameInstance::GameInstance( unique_ptr<LocalStoreSubsystem> localStore )
         : _packConfig{}
         , _pWindow{ nullptr }
         , _stateSnapshot{}
@@ -85,26 +85,26 @@ namespace sw
         , _bSecuritySet{ SW_FALSE }
     {
         // 인스턴스 서브시스템 — initialize 가 onInitialize 앞에 초기화하고 shutdown 이 onShutdown 뒤에 역순으로 종료한다.
-        ScreenTransitionController& screenTransition = _gameScope.emplaceSubsystem<ScreenTransitionController>();
+        ScreenTransitionSubsystem& screenTransition = _gameScope.emplaceSubsystem<ScreenTransitionSubsystem>();
         // 로딩 화면은 클라이언트 전용 부분이 세운다 — 그 소스를 짓지 않는 전용 서버에는 없다(`IGameInstanceClientHook`).
         IGameInstanceClientHook* const pClientHook    = IGameInstanceClientHook::find();
         ILoadingScreen* const          pLoadingScreen = pClientHook != nullptr ? pClientHook->emplaceLoadingScreen( _gameScope ) : nullptr;
         // 씬 흐름은 이 인스턴스의 gamesettings(`_packConfig` — 범위보다 먼저 선 멤버)와 두 형제를 빌려 든다.
-        _gameScope.emplaceSubsystem<GameSceneFlow>( _packConfig._data, screenTransition, pLoadingScreen, _saveLock );
+        _gameScope.emplaceSubsystem<GameSceneSubsystem>( _packConfig._data, screenTransition, pLoadingScreen, _saveLock );
         // 로컬 저장소(세이브 슬롯)는 게임 범위 하나다 - 게임 상태 세이브 · 자동 저장 · 계정 장치 비밀이 함께 쓴다.
         (void)_gameScope.addSubsystem( std::move( localStore ) );
         // 게임 상태 세이브 슬롯(저장 · 불러오기 · 깨진 복원의 세이브 막기)은 저장소 · 씬 흐름 위에 선다.
-        _gameScope.emplaceSubsystem<GameSaveSlots>( *this, _packConfig._data, _saveLock );
+        _gameScope.emplaceSubsystem<SaveGameSubsystem>( *this, _packConfig._data, _saveLock );
         // 온라인 세션은 키트 클라이언트를 묶을 뿐 연결은 게임이 연다 - 온라인을 쓰지 않는 게임에는 비용이 없다.
-        _gameScope.emplaceSubsystem<OnlineSession>( _packConfig._data );
+        _gameScope.emplaceSubsystem<OnlineSessionSubsystem>( _packConfig._data );
         // 텔레메트리 · 크래시 업로드는 gamesettings 에 끝점이 있을 때만 엔진 업로더에 HTTP 클라이언트를 끼운다 - 없으면 아무 일도 하지 않는다.
-        _gameScope.emplaceSubsystem<TelemetryUploadAdapter>( _packConfig._data );
+        _gameScope.emplaceSubsystem<TelemetryUploadSubsystem>( _packConfig._data );
         // 플레이어 통계 · 업적은 gamesettings 에 통계 카탈로그가 있을 때만 선다 - 플랫폼 서비스(지금은 로컬 구현)까지 잇는다.
         _gameScope.emplaceSubsystem<PlayerStatsSubsystem>( _packConfig._data );
         // 게임 기능이 붙이는 컴포넌트의 규칙 — 기능 범위(게임 · 미니게임)보다 먼저 서고 늦게 사라진다.
-        _gameScope.emplaceSubsystem<GameFeatureComponents>();
+        _gameScope.emplaceSubsystem<GameFeatureComponentSubsystem>();
         // 미니게임 흐름은 늘 선다(미니게임을 쓰지 않는 게임에서는 아무 일도 안 한다) — 들어갈 때 게임 기능을 이 게임 범위에 걸고 나올 때 거두며, 종료가 `onShutdown` 뒤에 켜진 것을 끈다.
-        _gameScope.emplaceSubsystem<MinigameFlow>( _gameScope, _packConfig, *this );
+        _gameScope.emplaceSubsystem<MinigameSubsystem>( _gameScope, _packConfig, *this );
     }
 
     GameInstance::~GameInstance()
@@ -174,7 +174,7 @@ namespace sw
         _bStarted = SW_TRUE;
         // 창이 없는 호스트에는 UI 가 없다 — UI 전역 명령 표도 쓰지 않는다. 파생 초기화 뒤에 건다("타이틀로" 는 첫 씬을 요청한 뒤의 일이다).
         if ( IGameInstanceClientHook* const pClientHook = IGameInstanceClientHook::find() )
-            pClientHook->bindSessionCommands( getSubsystem<GameSceneFlow>() );
+            pClientHook->bindSessionCommands( getSubsystem<GameSceneSubsystem>() );
 
         // 플레이어 설정을 다시 넣는다. 언어 팩과 입력 맵(키 바인딩, 누르기/토글)은 위에서 막 생겼고, 엔진 기동 때의 적용은 그 대상이 없을 때 한 것이다.
         // 액션을 더 늦게(컴포넌트 시작 때) 만드는 게임은 그 뒤에 `UserSettingsManager::reapplyAll` 을 부른다. 창이 없는 호스트(전용 서버 · 테스트 하네스)는 플레이어 설정을
@@ -272,9 +272,9 @@ namespace sw
     void GameInstance::startFirstScene()
     {
         // 실행 전역 변수 `gv_firstMinigame` 는 첫 씬(`gv_firstScene` > 타이틀 > 시작 맵)보다 위다 — 그 미니게임의 맵으로 들어간다. 지면 씬 없이 오류로 남는다(다른 씬으로 대신하지 않는다).
-        if ( getSubsystem<MinigameFlow>().enterFirstMinigame() )
+        if ( getSubsystem<MinigameSubsystem>().enterFirstMinigame() )
             return;
-        (void)getSubsystem<GameSceneFlow>().requestFirstScene(); // 실패는 씬 흐름이 알리고, 다시 선 인스턴스는 살아 있는 씬을 쓴다
+        (void)getSubsystem<GameSceneSubsystem>().requestFirstScene(); // 실패는 씬 흐름이 알리고, 다시 선 인스턴스는 살아 있는 씬을 쓴다
     }
 
     void GameInstance::shutdown()
@@ -285,8 +285,8 @@ namespace sw
         _netClientSaveBlock.reset();
         _clientSessionOpening.reset();
         _preSessionSave.clear();
-        getSubsystem<GameSceneFlow>().unregisterSessionCommands(); // 걸지 않았으면(창이 없는 호스트 · 타이틀 씬 없음 · 되감기) 빈 구독이다
-        _pDevPart.reset();                                         // 게임이 세운 것을 보던 부분이라 파생보다 먼저 진다(남길 기록은 소멸자가 쓴다)
+        getSubsystem<GameSceneSubsystem>().unregisterSessionCommands(); // 걸지 않았으면(창이 없는 호스트 · 타이틀 씬 없음 · 되감기) 빈 구독이다
+        _pDevPart.reset();                                              // 게임이 세운 것을 보던 부분이라 파생보다 먼저 진다(남길 기록은 소멸자가 쓴다)
         if ( _bDerivedEntered == SW_TRUE )
             onShutdown();
         _bDerivedEntered = SW_FALSE;
@@ -400,15 +400,15 @@ namespace sw
             return false;
         }
         _pAutosave = make_unique<AutosaveController>();
-        if ( _pAutosave->initialize( settings, getSubsystem<GameLocalStore>(), _saveLock,
+        if ( _pAutosave->initialize( settings, getSubsystem<LocalStoreSubsystem>(), _saveLock,
                                      SW_DELEGATE_LAMBDA( AutosaveController::SaveDelegate, [this]( vector<uint8>& outBytes, float64& outPlayTime )
         {
-            outPlayTime = getSubsystem<GameSaveSlots>().getPlayTime();
+            outPlayTime = getSubsystem<SaveGameSubsystem>().getPlayTime();
             return captureSnapshot( SerializePurpose::SaveGame, outBytes );
         } ),
                                      SW_DELEGATE_LAMBDA( AutosaveController::LoadDelegate, [this]( const string& slot, const AutosaveController::RestoreCompletedFunction& onCompleted )
-        { return getSubsystem<GameSaveSlots>().loadSlot( slot, onCompleted ); } ) ) == false ) // 슬롯 불러오기와 같은 길 — 찍은 씬으로 옮긴 뒤 적용한다(감사 G-7)
-            return false;                                                                      // 까닭은 관리자가 남겼다
+        { return getSubsystem<SaveGameSubsystem>().loadSlot( slot, onCompleted ); } ) ) == false ) // 슬롯 불러오기와 같은 길 — 찍은 씬으로 옮긴 뒤 적용한다(감사 G-7)
+            return false;                                                                          // 까닭은 관리자가 남겼다
         return bindScopedSubsystem( _pAutosave.get() );
     }
 
@@ -484,17 +484,17 @@ namespace sw
         }
         if ( _pGameFeatureScope != nullptr )
             _pGameFeatureScope->rebindReloadedCatalogs();
-        getSubsystem<MinigameFlow>().update(); // 트리거가 틱 뒤에 맡긴 진입 — 돌아올 씬의 스냅숏은 틱 밖에서 찍는다
-        getSubsystem<GameSceneFlow>().update();
-        getSubsystem<GameLocalStore>().update(); // 끝난 세이브 · 자동 저장 요청의 콜백(세이브 이벤트)
+        getSubsystem<MinigameSubsystem>().update(); // 트리거가 틱 뒤에 맡긴 진입 — 돌아올 씬의 스냅숏은 틱 밖에서 찍는다
+        getSubsystem<GameSceneSubsystem>().update();
+        getSubsystem<LocalStoreSubsystem>().update(); // 끝난 세이브 · 자동 저장 요청의 콜백(세이브 이벤트)
         // 받은 이벤트와 메시지를 게임 프레임 앞에서 처리기에 나눠 준다. 세션을 열지 않았으면 바로 돌아온다. 필수 서비스라 없으면 멈춘다.
         game::getSubsystem<GameNetSession>().update();
         updateNetSaveBlock();
-        getSubsystem<OnlineSession>().update();        // 키트 응답 · 알림을 게임 프레임 앞에서 처리기에 넘긴다
-        getSubsystem<PlayerStatsSubsystem>().update(); // 플랫폼에 모아 둔 업적 · 통계 쓰기를 내보낸다(통계가 없는 게임은 바로 돌아온다)
+        getSubsystem<OnlineSessionSubsystem>().update(); // 키트 응답 · 알림을 게임 프레임 앞에서 처리기에 넘긴다
+        getSubsystem<PlayerStatsSubsystem>().update();   // 플랫폼에 모아 둔 업적 · 통계 쓰기를 내보낸다(통계가 없는 게임은 바로 돌아온다)
         if ( _pAppearanceWatcher != nullptr )
             _pAppearanceWatcher->update( *_pAppearanceDatabase, _pItemCatalog.get() );
-        getSubsystem<GameSaveSlots>().updatePlayTime( deltaTime );
+        getSubsystem<SaveGameSubsystem>().updatePlayTime( deltaTime );
         onUpdate( deltaTime );
         if ( _pDevPart != nullptr )
             _pDevPart->update( deltaTime );
@@ -538,7 +538,7 @@ namespace sw
 
     void GameInstance::leaveServerWorld()
     {
-        GameSceneFlow& sceneFlow = getSubsystem<GameSceneFlow>();
+        GameSceneSubsystem& sceneFlow = getSubsystem<GameSceneSubsystem>();
         if ( isInServerWorld() == false || sceneFlow.hasPendingSceneLoad() || sceneFlow.hasSessionTravel() )
             return;
         if ( _preSessionSave.empty() )
@@ -549,18 +549,18 @@ namespace sw
         const vector<uint8> bytes = std::move( _preSessionSave );
         _preSessionSave.clear();
         SW_LOG_INFO_ID( "GameInstance.LeaveServerWorld", "Leaving the server's world - returning to the place before the net session" );
-        getSubsystem<GameSaveSlots>().applySlot( string( GameInstanceInternal::kPreSessionName ), bytes, SW_DELEGATE_LAMBDA( GameSaveSlots::AppliedFunction, [this]( bool bRestored )
+        getSubsystem<SaveGameSubsystem>().applySlot( string( GameInstanceInternal::kPreSessionName ), bytes, SW_DELEGATE_LAMBDA( SaveGameSubsystem::AppliedFunction, [this]( bool bRestored )
         {
-            const GameSceneFlow& flow = getSubsystem<GameSceneFlow>();
+            const GameSceneSubsystem& flow = getSubsystem<GameSceneSubsystem>();
             if ( bRestored == false && flow.hasPendingSceneLoad() == false && flow.hasSessionTravel() == false )
                 requestHomeScene(); // 까닭은 적용 길이 남겼다
         } ),
-                                                 sceneFlow.beginSessionTravel() );
+                                                     sceneFlow.beginSessionTravel() );
     }
 
     void GameInstance::requestHomeScene()
     {
-        GameSceneFlow& sceneFlow = getSubsystem<GameSceneFlow>();
+        GameSceneSubsystem& sceneFlow = getSubsystem<GameSceneSubsystem>();
         if ( sceneFlow.hasTitleScene() ? sceneFlow.requestTitleScene() : sceneFlow.requestEntranceScene() )
             return;
         SW_LOG_ERROR_ID( "GameInstance.HomeSceneNotRequested", "Neither the title nor the entrance scene of gamesettings could be requested - the player stays in the server's world (saving stays blocked)" );
@@ -578,7 +578,7 @@ namespace sw
         // 다시 선 인스턴스(핫 리로드 · 백엔드 교체)는 같은 진행이다 — 플레이 시간을 잇는다. 미니게임에서 돌아오는 복원은 이 길이 아니라 시간을 되감지 않는다.
         const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( pInBuffer, size );
         if ( info.has_value() )
-            getSubsystem<GameSaveSlots>().setPlayTime( info->_playTime );
+            getSubsystem<SaveGameSubsystem>().setPlayTime( info->_playTime );
         return true;
     }
 
@@ -587,7 +587,7 @@ namespace sw
         // 세이브는 어느 미니게임 안인지(칸 스택)를 머리에 담는다 — 불러오기가 그 미니게임을 켠 뒤 그 맵을 연다. 같은 실행 안의 스냅숏은 흐름이 살아 있어 담지 않는다.
         vector<uint8> minigameBytes;
         if ( purpose == SerializePurpose::SaveGame )
-            getSubsystem<MinigameFlow>().writeSaveState( minigameBytes );
+            getSubsystem<MinigameSubsystem>().writeSaveState( minigameBytes );
         return captureEnvelope( purpose, minigameBytes, outBytes );
     }
 
@@ -608,7 +608,7 @@ namespace sw
         {
             _stateSnapshot.beginCapture();
             onBeforeStateSerialize();
-            return _stateSnapshot.writeEnvelope( purpose, getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), getSubsystem<GameSaveSlots>().getPlayTime(),
+            return _stateSnapshot.writeEnvelope( purpose, getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), getSubsystem<SaveGameSubsystem>().getPlayTime(),
                                                  minigameBytes, outBytes );
         };
         if ( purpose == SerializePurpose::SaveGame )
@@ -628,10 +628,10 @@ namespace sw
         {
             // 교체 중에 졌으면 일부만 선 씬을 세이브에 쓰지 않는다. 검증에서 진 것(씬이 그대로)은 막지 않는다. 간격 저장이 계속 마지막 좋은 상태를 남긴다.
             if ( result.error() == SnapshotRestoreFailure::SceneBroken )
-                getSubsystem<GameSaveSlots>().notifySceneBroken( purpose );
+                getSubsystem<SaveGameSubsystem>().notifySceneBroken( purpose );
             return result;
         }
-        getSubsystem<GameSaveSlots>().notifySceneRestored(); // 성공한 복원이 깨진 씬을 덮었다
+        getSubsystem<SaveGameSubsystem>().notifySceneRestored(); // 성공한 복원이 깨진 씬을 덮었다
         onAfterStateDeserialize();
         return result;
     }

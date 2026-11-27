@@ -17,10 +17,10 @@
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Foundation/Flow/GameSceneFlow.h"
+#include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Flow/IContentConfiguration.h"
 #include "GameFramework/Runtime/Foundation/Flow/IGame.h"
-#include "GameFramework/Runtime/Foundation/Flow/ScreenTransitionController.h"
+#include "GameFramework/Runtime/Foundation/Flow/ScreenTransitionSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 #include "GameFramework/Runtime/Foundation/Save/GameStateSnapshot.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveLock.h"
@@ -33,7 +33,7 @@ namespace sw
     class AppearanceDataWatcher;
     class AutosaveController;
     class GameFeatureScope;
-    class GameLocalStore;
+    class LocalStoreSubsystem;
     class IGameDevPart;
     class GameObjectManager;
     class ItemCatalog;
@@ -79,7 +79,7 @@ namespace sw
          */
         void shutdown() final;
         /**
-         * @brief 카탈로그 다시 걸기 → 미니게임 → 씬 흐름(`GameSceneFlow::update` — 페이드 · 로딩 화면 · 끝난 씬 로드의 `SceneLoadCompletedEvent`) → 세이브 완료 → 넷 세션 → onUpdate → 개발 부분 → 자동 저장 순으로 한 프레임을 넘깁니다.
+         * @brief 카탈로그 다시 걸기 → 미니게임 → 씬 흐름(`GameSceneSubsystem::update` — 페이드 · 로딩 화면 · 끝난 씬 로드의 `SceneLoadCompletedEvent`) → 세이브 완료 → 넷 세션 → onUpdate → 개발 부분 → 자동 저장 순으로 한 프레임을 넘깁니다.
          */
         void update( float32 deltaTime ) final;
 
@@ -114,7 +114,7 @@ namespace sw
         [[nodiscard]] bool isInServerWorld() const;
         /**
          * @brief 서버의 월드를 떠나 세션을 열기 전 자리로 돌아갑니다 — 서버를 잃었고 다시 붙지 않는 게임이 세션을 닫은 뒤 부릅니다. 서버의 월드가 아니거나 다른 이동을 기다리면 아무 일도 없습니다.
-         * @details 세션을 열 때 찍어 둔 자리가 있으면 그 씬을 새로 열어 되살리고(`GameSaveSlots::applySlot` — 세이브 불러오기와 같은 길), 없으면(실행 인자로 바로 붙었다 · 타이틀에서 붙었다) 또는
+         * @details 세션을 열 때 찍어 둔 자리가 있으면 그 씬을 새로 열어 되살리고(`SaveGameSubsystem::applySlot` — 세이브 불러오기와 같은 길), 없으면(실행 인자로 바로 붙었다 · 타이틀에서 붙었다) 또는
          *          되살리지 못하면 타이틀, 타이틀이 없는 게임은 입구 씬이다. 언리얼 `UEngine::HandleDisconnect` 는 기본 맵으로 보낸다 — 혼자 하던 진행이 있는 게임은 그 진행으로 돌려보낸다.
          */
         void leaveServerWorld();
@@ -132,10 +132,10 @@ namespace sw
         // 게임 인스턴스 서브시스템
         // --------------------------------------------------------------------------
         /**
-         * @brief 이 인스턴스가 소유한 서브시스템 @p T 입니다(`ScreenTransitionController` · `LoadingScreenController` · `GameSceneFlow` · `GameLocalStore`). 생성 뒤에는 늘 있다.
+         * @brief 이 인스턴스가 소유한 서브시스템 @p T 입니다(`ScreenTransitionSubsystem` · `LoadingScreenSubsystem` · `GameSceneSubsystem` · `LocalStoreSubsystem`). 생성 뒤에는 늘 있다.
          * @details 언리얼 `UGameInstance::GetSubsystem<T>()` 자리다. 게임 범위에 있으므로 키트는 인스턴스 없이 `game::findSubsystem<T>()` 로도 찾는다.
          *          화면 전환은 FadeOut → 실행 → FadeIn 을, 로딩 화면은 씬 로드 동안 gamesettings 의 `_loadingScreen` 문서를, 씬 흐름은 첫 씬 · 타이틀 요청과 로드 알림을 맡는다
-         *          (파생 초기화 뒤 `startFirstScene` 이 `GameSceneFlow::requestFirstScene` 으로 첫 씬을 연다).
+         *          (파생 초기화 뒤 `startFirstScene` 이 `GameSceneSubsystem::requestFirstScene` 으로 첫 씬을 연다).
          *          네트워크 세션(`GameNetSession`)은 엔진 수명이라 여기 없다 — 키트와 게임은 `game::findSubsystem<GameNetSession>()` 의 라우터에 처리기를 단다.
          */
         template <class T>
@@ -148,7 +148,7 @@ namespace sw
         /**
          * @brief 세이브 슬롯 저장소를 넘겨받아 만듭니다 — 이미 연 저장소(메모리 · 임시 폴더)는 기동이 다시 열지 않는다. 테스트가 사용자 데이터 폴더를 쓰지 않게 하는 자리다.
          */
-        explicit GameInstance( unique_ptr<GameLocalStore> localStore );
+        explicit GameInstance( unique_ptr<LocalStoreSubsystem> localStore );
 
         /** @brief 파생 클래스가 팩 루트 · 팩 설정을 설정합니다. */
         virtual void configurePackConfig( GamePackConfig& outConfig ) { (void)outConfig; }
@@ -176,7 +176,7 @@ namespace sw
         /** @brief 팩 설정을 읽은 뒤 부르는 파생 초기화 훅입니다. */
         virtual bool onInitialize() { return true; }
         /**
-         * @brief 파생 초기화(`onInitialize`)가 통과한 뒤 첫 씬을 엽니다. 기본은 gamesettings 의 첫 씬입니다(`GameSceneFlow::requestFirstScene` — `-gv_firstScene` > 타이틀 씬 > 시작 맵).
+         * @brief 파생 초기화(`onInitialize`)가 통과한 뒤 첫 씬을 엽니다. 기본은 gamesettings 의 첫 씬입니다(`GameSceneSubsystem::requestFirstScene` — `-gv_firstScene` > 타이틀 씬 > 시작 맵).
          * @details 언리얼 `UGameInstance::StartGameInstance` 가 설정의 기본 맵을 여는 자리다 — 게임마다 `onInitialize` 끝에 같은 요청을 적지 않는다. 시작 맵은 gamesettings 의 필수 칸이라
          *          없으면 읽기에서 멈춘다(폴백 없음). 요청 실패는 씬 흐름이 알리고, 살아 있는 월드 위에 다시 선 인스턴스(핫 리로드)는 요청하지 않는다. 에디터가 자기 시작 씬을 열면
          *          그 요청이 뒤에 와서 이긴다. 첫 씬 대신 자기 장면을 세우는 게임(벤치)만 오버라이드한다.
@@ -300,7 +300,7 @@ namespace sw
 
         /**
          * @brief `captureSnapshot` 이 같은 목적으로 쓴 봉투를 읽고(`GameStateSnapshot::readEnvelope`) 읽기 훅을 부릅니다.
-         * @details 목적과 상관없이(세이브 · 핫 리로드) 교체 중에 졌으면 세이브 막기(`GameSaveSlots::notifySceneBroken`)를 걸고, 성공하면 푼다. 검증에서 진 것은 막기를 바꾸지 않는다(씬이 그대로다).
+         * @details 목적과 상관없이(세이브 · 핫 리로드) 교체 중에 졌으면 세이브 막기(`SaveGameSubsystem::notifySceneBroken`)를 걸고, 성공하면 푼다. 검증에서 진 것은 막기를 바꾸지 않는다(씬이 그대로다).
          *          세이브 목적에서 교체가 졌으면 그 씬을 디스크에서 다시 열고, 다시 서면 막기를 푼다.
          */
         /** @brief 봉투 하나를 찍습니다(`captureSnapshot` · `captureSceneForSave` 의 몸통). 세이브 목적이면 막기 문을 먼저 본다. */
@@ -333,7 +333,7 @@ namespace sw
         [[nodiscard]] bool startAutosave();
         /**
          * @brief gamesettings `gameFeatures` 의 게임 기능을 게임 범위 하나(`GameFeatureScope`, 카탈로그는 팩 데이터 규칙)에 켭니다 — `onInitialize` 뒤 · 첫 씬 전의 필수 단계다.
-         * @details 언리얼 Game Features 의 늘 켜진 기능 자리다. 미니게임(`MinigameFlow`)보다 먼저 켜 미니게임 범위의 해제 검사가 그 몫을 남은 것으로 세지 않게 하고,
+         * @details 언리얼 Game Features 의 늘 켜진 기능 자리다. 미니게임(`MinigameSubsystem`)보다 먼저 켜 미니게임 범위의 해제 검사가 그 몫을 남은 것으로 세지 않게 하고,
          *          서브시스템 종료(미니게임 끄기) 뒤에 끈다. 비었으면 빈 범위다(기능 없는 게임도 같은 길).
          * @return 겹친 이름 · 등록되지 않은 기능 · 켜기가 진 기능이 있으면 알리고 false 입니다(게임 초기화 실패 — 필수 데이터 없이 띄우지 않는다).
          */

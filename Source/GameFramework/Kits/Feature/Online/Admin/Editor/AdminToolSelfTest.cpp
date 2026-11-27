@@ -10,7 +10,7 @@
 #include "Editor/SelfTest/EditorSelfTest.h"
 
 #include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.h"
-#include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSession.h"
+#include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -56,7 +56,7 @@ namespace sw::editor
                     return EditorSelfTestStep::Done;
                 if ( context.getStepIndex() == 0 )
                 {
-                    context.expect( findSubsystem<AdminToolSession>() != nullptr, "the extension subsystem AdminToolSession is not bound in the editor scope" );
+                    context.expect( findSubsystem<AdminToolSubsystem>() != nullptr, "the extension subsystem AdminToolSubsystem is not bound in the editor scope" );
                     context.expect( pContext->getSubsystem<EditorPanelManager>().setPanelOpen<AdminToolPanel>( true ), "GM tool panel is not registered" );
                     return EditorSelfTestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
                 }
@@ -69,8 +69,8 @@ namespace sw::editor
             /** @brief 메모리 제공자로 한 바퀴를 돌립니다. 지급이 잔액에 반영되고, 메모가 없으면 거절되고, 잔액보다 큰 회수는 거절되고, 감사 줄이 쌓여야 합니다. */
             static EditorSelfTestStep runFakeRoundTrip( EditorSelfTestContext& context )
             {
-                AdminToolSession session; // 패널이 쓰는 세션과 따로 둔다
-                const AccountID  playerID = FakeAdminProvider::kSeedPlayerID;
+                AdminToolSubsystem session; // 패널이 쓰는 세션과 따로 둔다
+                const AccountID    playerID = FakeAdminProvider::kSeedPlayerID;
 
                 session.requestLookup( playerID );
                 context.expect( session.hasLookup() && AdminToolSelfTestInternal::findGold( session.getLookup() ) == 100, "seed account should start with 100 gold" );
@@ -101,12 +101,12 @@ namespace sw::editor
              */
             static EditorSelfTestStep runCredentialsHandoff( EditorSelfTestContext& context )
             {
-                AdminToolSession     session;
+                AdminToolSubsystem   session;
                 const expected<void> unbound = session.connectWithLogin( "nohost", "editor", "gm", "pw" );
                 context.expect( unbound.has_value() == false && unbound.error().message().empty() == false, "without a login handler the connection must be refused" );
 
                 CredentialsRecorder recorder;
-                const Subscription  subscription = session.bindCredentialsHandler( SW_DELEGATE_METHOD( AdminToolSession::CredentialsHandler, &CredentialsRecorder::accept, &recorder ) );
+                const Subscription  subscription = session.bindCredentialsHandler( SW_DELEGATE_METHOD( AdminToolSubsystem::CredentialsHandler, &CredentialsRecorder::accept, &recorder ) );
                 context.expect( session.hasCredentialsHandler(), "the credentials handler should be bound" );
                 context.expect( session.connectWithLogin( "nohost", "editor", "", "pw" ).has_value() == false && recorder._callCount == 0, "an empty account name must not reach the handler" );
                 context.expect( session.connectWithLogin( "nohost", "editor", "gm", "" ).has_value() == false && recorder._callCount == 0, "an empty password must not reach the handler" );

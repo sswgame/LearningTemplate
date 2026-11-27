@@ -45,12 +45,12 @@ namespace sw
                                      effectID.c_str(), owner.getName().c_str() );
                     return;
                 }
-                AbilityEffectSpec spec = pAbility->makeOutgoingSpecByID( effectID ); // 카탈로그에 없으면 경고를 남기고 빈 스펙이다
-                if ( spec.isValid() == false )
+                AbilityEffectSpec effect = pAbility->makeOutgoingSpecByID( effectID ); // 카탈로그에 없으면 경고를 남기고 빈 스펙이다
+                if ( effect.isValid() == false )
                     return;
-                spec._context._sourceName      = sourceName;
-                spec._context._bTransientOwner = bEndsWithSession ? SW_TRUE : SW_FALSE; // 세션은 저장하지 않는다 — 진행 동안만의 효과가 세이브에 남으면 지울 쪽이 없다
-                (void)pAbility->applyGameplayEffectSpecToTarget( spec, pAbility );      // 거부되면 까닭이 대상의 이펙트 기록에 남는다
+                effect._context._sourceName      = sourceName;
+                effect._context._bTransientOwner = bEndsWithSession ? SW_TRUE : SW_FALSE; // 세션은 저장하지 않는다 — 진행 동안만의 효과가 세이브에 남으면 지울 쪽이 없다
+                (void)pAbility->applyGameplayEffectSpecToTarget( effect, pAbility );      // 거부되면 까닭이 대상의 이펙트 기록에 남는다
             }
 
             /** @brief 상호작용 @p def 의 건 길입니다 — 시작 효과는 `interaction:<id>`(끝날 때 지운다), 완료 · 취소 효과는 뒤에 `:complete` · `:cancel`(남는다). */

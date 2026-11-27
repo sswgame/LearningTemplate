@@ -14,7 +14,7 @@
 #include "GameFramework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/Service/OnlineSession.h"
+#include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
 
@@ -26,9 +26,9 @@ namespace sw
         {
             static constexpr const utf8* kNoGameReply = "playground.online: no Playground game instance";
 
-            [[nodiscard]] static bool findParts( OnlineSession*& pOutSession, PlaygroundOnlineFlow*& pOutFlow )
+            [[nodiscard]] static bool findParts( OnlineSessionSubsystem*& pOutSession, PlaygroundOnlineFlow*& pOutFlow )
             {
-                pOutSession = game::findSubsystem<OnlineSession>();
+                pOutSession = game::findSubsystem<OnlineSessionSubsystem>();
                 pOutFlow    = game::findSubsystem<PlaygroundOnlineFlow>();
                 return pOutSession != nullptr && pOutFlow != nullptr;
             }
@@ -37,8 +37,8 @@ namespace sw
             {
                 if ( listArgument.empty() || listArgument.size() > 2 )
                     return false;
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
                     outReply = kNoGameReply;
@@ -63,8 +63,8 @@ namespace sw
             {
                 if ( listArgument.empty() || listArgument.size() > 2 )
                     return false;
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
                     outReply = kNoGameReply;
@@ -105,8 +105,8 @@ namespace sw
             template <typename TRead>
             [[nodiscard]] static bool readFlow( float64& outValue, TRead read )
             {
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                     return false;
                 outValue = static_cast<float64>( read( *pSession, *pFlow ) );
@@ -115,33 +115,33 @@ namespace sw
 
             [[nodiscard]] static bool readFriendCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readFlow( outValue, []( OnlineSession& /*session*/, PlaygroundOnlineFlow& flow )
+                return readFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
                 { return flow.getFriends().getEntries().size(); } );
             }
 
             [[nodiscard]] static bool readRefusedCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readFlow( outValue, []( OnlineSession& /*session*/, PlaygroundOnlineFlow& flow )
+                return readFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
                 { return flow.getPeopleRefusedCount(); } );
             }
 
             [[nodiscard]] static bool readTradeSettledCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readFlow( outValue, []( OnlineSession& /*session*/, PlaygroundOnlineFlow& flow )
+                return readFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
                 { return flow.getTradeSettledCount(); } );
             }
 
             [[nodiscard]] static bool readFriendPendingCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readFlow( outValue, []( OnlineSession& /*session*/, PlaygroundOnlineFlow& flow )
+                return readFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
                 { return flow.getFriends().getPendingRequestCount(); } );
             }
 
             /** @brief 거래 한쪽이 내놓은 금화입니다. 거래가 없으면 값이 없습니다. */
             [[nodiscard]] static bool readOfferedGold( bool bOwnSide, float64& outValue )
             {
-                OnlineSession*        pSession = nullptr;
-                PlaygroundOnlineFlow* pFlow    = nullptr;
+                OnlineSessionSubsystem* pSession = nullptr;
+                PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                     return false;
                 const TradeSnapshot&  snapshot  = pSession->get<TradeClient>().getSnapshot();
@@ -164,7 +164,7 @@ namespace sw
 
             [[nodiscard]] static bool readTradeLockedCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readFlow( outValue, []( OnlineSession& session, PlaygroundOnlineFlow& /*flow*/ )
+                return readFlow( outValue, []( OnlineSessionSubsystem& session, PlaygroundOnlineFlow& /*flow*/ )
                 {
                     const TradeSnapshot& snapshot = session.get<TradeClient>().getSnapshot();
                     return static_cast<int32>( snapshot._arrSide[0]._bLocked ) + static_cast<int32>( snapshot._arrSide[1]._bLocked );
@@ -173,7 +173,7 @@ namespace sw
 
             [[nodiscard]] static bool readTradeState( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                const OnlineSession* const pSession = game::findSubsystem<OnlineSession>();
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 const TradeSnapshot& snapshot = pSession->get<TradeClient>().getSnapshot();

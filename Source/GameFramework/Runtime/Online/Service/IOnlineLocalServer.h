@@ -1,6 +1,6 @@
 /**
  * @file GameFramework/Runtime/Online/Service/IOnlineLocalServer.h
- * @brief 개발 구성의 프로세스 안 온라인 서버를 세션에 붙이는 자리입니다 — 세션(`OnlineSession::startLocalServer`)은 서버 조립(`Runtime/Online/Server/`)의 형식을 모릅니다.
+ * @brief 개발 구성의 프로세스 안 온라인 서버를 세션에 붙이는 자리입니다 — 세션(`OnlineSessionSubsystem::startLocalServer`)은 서버 조립(`Runtime/Online/Server/`)의 형식을 모릅니다.
  * @details 서버 코드(`Server/OnlineLocalServer.cpp`)가 공장(`IOnlineLocalServerFactory`)을 모듈 부분으로 공개하고(`SW_MODULE_PART( Engine, … )`), 세션은 그 창구로만
  *          서버를 만들어 듭니다(세션과 수명이 같다). 클라이언트 구성은 이름이 `Server` 인 폴더를 짓지 않아(`SW_SERVER_ONLY_SOURCE_PATTERNS`) 공장이 없고,
  *          세션은 "이 구성에 서버 코드가 없다" 오류를 돌려줍니다 — 다른 것으로 대신하지 않습니다. `IGameClientPart` 의 반대쪽이고,

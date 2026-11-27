@@ -52,7 +52,7 @@ namespace sw::editor
                 const float32 axisCycle = cycle + static_cast<float32>( axis ) * 0.25f;
                 const float32 sine      = MathUtil::sin( MathUtil::kTwoPi * axisCycle );
                 const float32 noise     = ValueNoise::sampleValue1D( axisCycle, seed * 3u + axis );
-                MeshModifierUtil::setComponent( offset, axis, MeshModifierUtil::getComponent( amplitude, axis ) * ( sine + ( noise - sine ) * noiseMix ) );
+                MeshModifier::setComponent( offset, axis, MeshModifier::getComponent( amplitude, axis ) * ( sine + ( noise - sine ) * noiseMix ) );
             }
             return point._position + offset;
         }

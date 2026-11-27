@@ -1,6 +1,6 @@
 /**
  * @file ScavengerExpedition.h
- * @brief 협동 수집 공포 한 판을 진행합니다. 위성 고르기(이동 비용), 착륙, 하루(기반 WorldClock, 도착과 해 질 녘과 자정 자동 이륙), 날씨(기반 WeatherSystem),
+ * @brief 협동 수집 공포 한 판을 진행합니다. 위성 고르기(이동 비용), 착륙, 하루(기반 WorldClock, 도착과 해 질 녘과 자정 자동 이륙), 날씨(기반 WeatherState),
  *        시설, 고철 운반, 위협(기반 SpawnDirector 의 실내와 실외), 죽음과 시신 회수, 벌금, 전멸 손실, 회사 매입, 할당량, 터미널 상점(기반 ShopManager 와 Wallet)을 다룹니다.
  */
 #pragma once
@@ -35,7 +35,7 @@ namespace sw
     class ItemCatalog;
     class ScavengerCatalog;
     class WeatherCatalog;
-    class WeatherSystem;
+    class WeatherState;
     class Wallet;
     class WorldClock;
 
@@ -149,7 +149,7 @@ namespace sw
          *        터미널에서 산 물건은 빌린 우주선 창고(@p shipStorage)에 들어가며, 창고는 원정보다 오래 살아야 합니다.
          *        @p crewCount 가 1 보다 작거나 승무원 체력 설정이 범위 밖이면 오류를 남기고 false 를 반환합니다(승무원 수를 1 로 올려 대신 시작하지 않는다).
          */
-        [[nodiscard]] bool initialize( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherSystem& weather, GameFlags& flags, Inventory& shipStorage,
+        [[nodiscard]] bool initialize( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage,
                                        uint32 seed, int32 crewCount );
 
         /** @brief 궤도에서 위성으로 이동합니다(비용을 냅니다). 이미 그 위성이면 공짜입니다. */
@@ -238,7 +238,7 @@ namespace sw
         Inventory*                                      _pShipStorage; ///< 우주선 창고(빌림)
         Wallet*                                         _pWallet;      ///< 빌린 지갑(회사 돈)
         WorldClock*                                     _pClock;       ///< 빌린 시계이다. 떠나면 다음 날 도착 시각으로 넘긴다
-        WeatherSystem*                                  _pWeather;     ///< 빌린 날씨이다. 내리면 그 위성의 날씨로 바꾼다
+        WeatherState*                                   _pWeather;     ///< 빌린 날씨이다. 내리면 그 위성의 날씨로 바꾼다
         const ScavengerMoonDef*                         _pMoon;
         PROPERTY( RuntimeState )
         uint32 _seed;

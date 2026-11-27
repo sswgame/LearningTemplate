@@ -38,17 +38,17 @@ namespace sw
         // 따로 만들어 모두 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
         HealthSettings healthSettings;
         healthSettings._maxHealth = static_cast<float32>( settings._startHeartCount * kQuartersPerHeart );
-        ResourceGaugeSettings magicSettings;
+        RegenGaugeSettings magicSettings;
         magicSettings._max       = settings._magicMax;
         magicSettings._regenRate = 0.0f; // 마법은 저절로 차지 않는다(항아리나 물약으로 채운다)
-        ResourceGaugeSettings staminaSettings;
+        RegenGaugeSettings staminaSettings;
         staminaSettings._max              = settings._staminaMax;
         staminaSettings._regenRate        = settings._staminaRegenRate;
         staminaSettings._regenDelay       = settings._staminaRegenDelay;
         staminaSettings._exhaustThreshold = settings._staminaRecoverLevel;
         HealthStateMachine health;
-        ResourceGauge      magic;
-        ResourceGauge      stamina;
+        RegenGauge         magic;
+        RegenGauge         stamina;
         const bool         bHealthAccepted  = health.initialize( healthSettings );
         const bool         bMagicAccepted   = magic.initialize( magicSettings );
         const bool         bStaminaAccepted = stamina.initialize( staminaSettings );

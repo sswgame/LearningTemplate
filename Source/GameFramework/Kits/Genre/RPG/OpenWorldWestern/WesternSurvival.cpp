@@ -9,7 +9,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 
 namespace sw
 {
@@ -44,28 +44,28 @@ namespace sw
     bool WesternSurvival::initialize( const WesternCatalog& catalog )
     {
         const WesternSurvivalDef& survival = catalog.getSurvival();
-        ResourceGaugeSettings     healthSettings;
+        RegenGaugeSettings        healthSettings;
         healthSettings._max        = survival._health;
         healthSettings._regenRate  = survival._healthRegen;
         healthSettings._regenDelay = survival._healthRegenDelay;
-        ResourceGaugeSettings staminaSettings;
+        RegenGaugeSettings staminaSettings;
         staminaSettings._max              = survival._stamina;
         staminaSettings._regenRate        = survival._staminaRegen;
         staminaSettings._regenDelay       = survival._staminaRegenDelay;
         staminaSettings._exhaustThreshold = survival._stamina * survival._exhaustRatio;
-        ResourceGaugeSettings deadEyeSettings;
+        RegenGaugeSettings deadEyeSettings;
         deadEyeSettings._max            = survival._deadEye;
         deadEyeSettings._regenRate      = survival._deadEyeRegen;
         deadEyeSettings._regenDelay     = survival._deadEyeRegenDelay;
         deadEyeSettings._drainPerSecond = survival._deadEyeDrain;
         // 따로 만들어 셋 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
-        ResourceGauge health;
-        ResourceGauge stamina;
-        ResourceGauge deadEye;
-        const bool    bHealthAccepted  = health.initialize( healthSettings );
-        const bool    bStaminaAccepted = stamina.initialize( staminaSettings );
-        const bool    bDeadEyeAccepted = deadEye.initialize( deadEyeSettings );
-        const bool    bAllAccepted     = bHealthAccepted && bStaminaAccepted && bDeadEyeAccepted;
+        RegenGauge health;
+        RegenGauge stamina;
+        RegenGauge deadEye;
+        const bool bHealthAccepted  = health.initialize( healthSettings );
+        const bool bStaminaAccepted = stamina.initialize( staminaSettings );
+        const bool bDeadEyeAccepted = deadEye.initialize( deadEyeSettings );
+        const bool bAllAccepted     = bHealthAccepted && bStaminaAccepted && bDeadEyeAccepted;
         if ( bAllAccepted == false )
             return false;
         _pCatalog                                              = &catalog;
@@ -104,7 +104,7 @@ namespace sw
         }
         if ( deltaTime <= 0.0f )
             return;
-        ResourceGauge& deadEyeGauge = getGauge( WesternCore::DeadEye );
+        RegenGauge& deadEyeGauge = getGauge( WesternCore::DeadEye );
         if ( _bDeadEyeActive != SW_FALSE && deadEyeGauge.drain( deltaTime ) == false )
             deactivateDeadEye(); // 바닥났다. 표시한 대상은 게임이 이미 쐈거나 놓친 것이다
         for ( size_t index = 0; index < kCoreCount; ++index )
@@ -116,7 +116,7 @@ namespace sw
         }
     }
 
-    float32 WesternSurvival::computeAirTemperature( const WeatherSystem& weather, float32 regionBaseTemperature )
+    float32 WesternSurvival::computeAirTemperature( const WeatherState& weather, float32 regionBaseTemperature )
     {
         return regionBaseTemperature + weather.computeValue( getTemperatureName() );
     }
@@ -162,7 +162,7 @@ namespace sw
     {
         if ( _bDeadEyeActive != SW_FALSE || _pCatalog == nullptr )
             return false;
-        const ResourceGauge& gauge = getGauge( WesternCore::DeadEye );
+        const RegenGauge& gauge = getGauge( WesternCore::DeadEye );
         if ( gauge.canUse() == false || gauge.getValue() < _pCatalog->getSurvival()._deadEyeMinimum )
             return false;
         _bDeadEyeActive = SW_TRUE;
@@ -206,7 +206,7 @@ namespace sw
     void WesternSurvival::serializeState( StateIO& io )
     {
         io.reflected( *this );
-        for ( ResourceGauge& gauge : _arrGauge )
+        for ( RegenGauge& gauge : _arrGauge )
         {
             io.value( gauge ); // 리플렉션 밖 값 — 게이지는 제 본문(남은 과열 시간)이 있다
         }

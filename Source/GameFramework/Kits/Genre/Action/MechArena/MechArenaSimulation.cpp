@@ -43,10 +43,10 @@ namespace sw
             return healthMachine;
         }
 
-        /** @brief 기체 정의에서 부스트(과열형 `ResourceGauge`) 설정을 만듭니다(범위는 `ResourceGauge::initialize` 가 본다). */
-        ResourceGaugeSettings makeMechBoost( const MechDef& mech )
+        /** @brief 기체 정의에서 부스트(과열형 `RegenGauge`) 설정을 만듭니다(범위는 `RegenGauge::initialize` 가 본다). */
+        RegenGaugeSettings makeMechBoost( const MechDef& mech )
         {
-            ResourceGaugeSettings boost;
+            RegenGaugeSettings boost;
             boost._max                  = mech._boostMax;
             boost._regenRate            = mech._boostRegen;
             boost._regenDelay           = mech._boostRegenDelay;
@@ -343,7 +343,7 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the deck mech is unknown or its data is incomplete" } );
             // 기체를 바꿀 때마다 체력과 부스트를 다시 짜므로(equipMech) 덱의 모든 기체가 지금 범위 안이어야 한다(거절 사유는 각 initialize 가 남긴다).
             HealthStateMachine probeHealthMachine;
-            ResourceGauge      probeBoost;
+            RegenGauge         probeBoost;
             if ( probeHealthMachine.initialize( makeMechHealthMachine( *pMech ) ) == false || probeBoost.initialize( makeMechBoost( *pMech ) ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the deck mech health or boost settings are out of range" } );
             deckCost += pMech->_cost;

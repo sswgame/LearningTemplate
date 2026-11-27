@@ -67,7 +67,7 @@ namespace sw
      *            ① 걸음 `updateGame`(틱 뒤 게임 스레드) — 베이스가 프로파일러 구간(`kStepScopeName`)으로 감싸 감시 값 `GameMode.StepMs` · `GameMode.StepPeakMs` 가 그 구간을 읽는다(줄 추가 없이 모든 미니게임이 값을 낸다).
      *            ② 세이브 `serializeGameState`(리플렉션 상태 칸 뒤에 잇는 손 본문 하나).
      *            ③ 결과 `MatchGameModeComponent::endMatch`(스스로 끝난다) 또는 플레이어의 나가기 → `collectMinigameResult` — 한 판 임시 상태(미니게임 지갑 · 창고 · 점수)는 디렉터가 소유하고
-     *            바탕 판(플레이어 진행 · 월드 상태)에 직접 쓰지 않으며 `MinigameResult` 의 값 목록으로만 내보낸다(`MinigameFlow::requestLeave`).
+     *            바탕 판(플레이어 진행 · 월드 상태)에 직접 쓰지 않으며 `MinigameResult` 의 값 목록으로만 내보낸다(`MinigameSubsystem::requestLeave`).
      *
      *          디렉터의 시뮬레이션은 키트의 보통 클래스이고 PROPERTY 가 아니다.
      *          모듈 정적 변수나 컴포넌트 PROPERTY 가 아닌 곳에 둔 상태는 핫 리로드에서 사라지므로, 상태는 `writeState` 로만 넘겨야 한다.
@@ -153,8 +153,8 @@ namespace sw
         void despawnViews();
 
         /**
-         * @brief 디렉터 계약 ③ — 스스로 끝난 판(`MatchGameModeComponent::endMatch`) · 플레이어의 나가기(`MinigameFlow::requestQuit`)가 결과에 실을 값(번 돈 · 얻은 물건 · 점수)을 @p outListValue 에 더합니다. 한 판 임시 상태를 쥔 미니게임 디렉터가 덮는다.
-         * @details 바탕 판에 쓰는 것은 결과를 받는 쪽(`MinigameFlow::onFinished` 구독 — 허브 디렉터)이다. 미니게임 디렉터가 플레이어 진행을 직접 고치면
+         * @brief 디렉터 계약 ③ — 스스로 끝난 판(`MatchGameModeComponent::endMatch`) · 플레이어의 나가기(`MinigameSubsystem::requestQuit`)가 결과에 실을 값(번 돈 · 얻은 물건 · 점수)을 @p outListValue 에 더합니다. 한 판 임시 상태를 쥔 미니게임 디렉터가 덮는다.
+         * @details 바탕 판에 쓰는 것은 결과를 받는 쪽(`MinigameSubsystem::onFinished` 구독 — 허브 디렉터)이다. 미니게임 디렉터가 플레이어 진행을 직접 고치면
          *          씬 전환 복원(들어갈 때 찍은 스냅숏)이 그 값을 되감는다.
          */
         virtual void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const { (void)outListValue; }

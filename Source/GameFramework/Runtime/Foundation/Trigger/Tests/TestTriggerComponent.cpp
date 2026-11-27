@@ -9,8 +9,8 @@
 
 #include "GameFramework/Runtime/Foundation/Save/Autosave.h"
 #include "GameFramework/Runtime/Foundation/Save/AutosaveTriggerComponent.h"
-#include "GameFramework/Runtime/Foundation/Save/GameLocalStore.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/MemoryLocalStore.h"
+#include "GameFramework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveLock.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/Tests/SceneNetLinkTestBinding.h"
@@ -24,18 +24,18 @@ namespace
     /** @brief 자동 저장 관리자를 게임 범위에 걸고 볼륨과 걷는 오브젝트를 둔 씬입니다. */
     struct AutosaveVolumeRig
     {
-        MemoryLocalStoreBackend    _database;
-        unique_ptr<GameLocalStore> _pStore;
-        SaveLock                   _saveLock;
-        AutosaveController         _autosave;
-        SubsystemScope             _scope;
-        GameObjectManager          _manager;
-        GameObject*                _pWalker{ nullptr };
-        SceneComponent*            _pWalkerRoot{ nullptr };
-        AutosaveTriggerComponent*  _pVolume{ nullptr };
+        MemoryLocalStoreBackend         _database;
+        unique_ptr<LocalStoreSubsystem> _pStore;
+        SaveLock                        _saveLock;
+        AutosaveController              _autosave;
+        SubsystemScope                  _scope;
+        GameObjectManager               _manager;
+        GameObject*                     _pWalker{ nullptr };
+        SceneComponent*                 _pWalkerRoot{ nullptr };
+        AutosaveTriggerComponent*       _pVolume{ nullptr };
 
         AutosaveVolumeRig()
-            : _pStore{ make_unique<GameLocalStore>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ) }
+            : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ) }
         {
             AutosaveSettings settings;
             settings._interval = 0.0f;

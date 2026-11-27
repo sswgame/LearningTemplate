@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigamePreloadTriggerComponent.h"
 
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -16,7 +16,7 @@ namespace sw
     bool MinigamePreloadTriggerComponent::onVolumeActivated( const GameObject& activator )
     {
         (void)activator;
-        MinigameFlow* const pFlow = game::findSubsystem<MinigameFlow>();
+        MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
         return pFlow != nullptr && pFlow->preload( _minigame.view() );
     }
 } // namespace sw

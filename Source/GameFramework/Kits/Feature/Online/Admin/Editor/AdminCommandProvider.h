@@ -2,7 +2,7 @@
  * @file AdminCommandProvider.h
  * @brief GM 도구 패널이 명령을 보내는 창구입니다. 실제 `AdminClient` 를 감싼 제공자와, 서버 없이 도는 메모리 제공자를 같은 인터페이스로 둡니다.
  * @details 패널은 어느 쪽인지 모른다. 에디터에는 온라인 연결(`OnlineServiceClient`)이 없으므로 기본은 메모리 제공자이고,
- *          운영 도구나 게임이 연결을 만들면 `AdminToolSession::useLiveClient` 로 실제 클라이언트를 건다.
+ *          운영 도구나 게임이 연결을 만들면 `AdminToolSubsystem::useLiveClient` 로 실제 클라이언트를 건다.
  *          메모리 제공자는 서버 저장 로직(`AdminStoreLogic`, 서버 키트)을 링크하지 않고 같은 규칙의 일부(등급 문지기, 메모와 멱등 키 필수, 회수 잔액 검사, 환불 회수의 빚,
  *          감사 기록)만 흉내 낸다. 서버 쪽 규칙의 기준은 `AdminStoreLogic` 이다.
  */

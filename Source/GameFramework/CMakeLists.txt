@@ -68,7 +68,7 @@ sw_add_module_library(GameFramework
 # 결정적 시뮬레이션 키트(`GF_MechArena` 의 판 걸음)가 부르는 Runtime 의 줄 밖 실수 함수 — 부르는 TU 만 표시하면 여기 축약이 구성마다 비트를 바꾼다
 # (`sw_mark_deterministic_sources`). 격투(`GF_Fighting`)가 부르는 Runtime(FrameData · InputCommandBuffer · RoundSeries)는 실수 계산이 없어 넣지 않는다.
 sw_mark_deterministic_sources(GameFramework
-	Runtime/Character/Combat/Health/ResourceGauge.cpp
+	Runtime/Character/Combat/Health/RegenGauge.cpp
 	Runtime/Character/Combat/Health/HealthStateMachine.cpp
 	Runtime/Character/Combat/LockOnSelector.cpp
 	Runtime/Character/Combat/Projectile/ProjectileDef.cpp

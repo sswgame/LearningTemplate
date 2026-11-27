@@ -20,7 +20,7 @@ namespace sw
 {
     struct LocalStoreCompletion;
 
-    class GameLocalStore;
+    class LocalStoreSubsystem;
     class SaveLock;
     class XMLCatalogRoot;
     class XMLNode;
@@ -55,7 +55,7 @@ namespace sw
 
         AutosaveSettings();
 
-        /** @brief 로컬 저장 슬롯 그룹입니다(`ILocalStore` 슬롯 이름 규칙의 그룹 - `[0-9a-z_.-]`). 자리(사용자 데이터 폴더)는 `GameLocalStore` 가 정한다 */
+        /** @brief 로컬 저장 슬롯 그룹입니다(`ILocalStore` 슬롯 이름 규칙의 그룹 - `[0-9a-z_.-]`). 자리(사용자 데이터 폴더)는 `LocalStoreSubsystem` 가 정한다 */
         PROPERTY( DefaultName )
         string _group{ "autosave" };
         PROPERTY( DefaultName )
@@ -107,7 +107,7 @@ namespace sw
      * @class AutosaveController
      * @brief 자동 저장의 시점, 위치, 되돌리기를 맡습니다.
      * @details 상태 바이트를 만들고 되살리는 일은 게임이 넘긴 델리게이트(보통 `GameInstance::captureSnapshot` 과 `restoreSnapshot` 의 `SerializePurpose::SaveGame`)가 하고,
-     *          슬롯 읽기 · 쓰기는 이 관리자가 로컬 저장소(`GameLocalStore`)에 맡긴다 - 게임 스레드는 디스크를 기다리지 않는다.
+     *          슬롯 읽기 · 쓰기는 이 관리자가 로컬 저장소(`LocalStoreSubsystem`)에 맡긴다 - 게임 스레드는 디스크를 기다리지 않는다.
      *          언리얼과 유니티에는 자동 저장 정책이 없어서 게임마다 만든다. 이 클래스는 그 정책을 장르와 무관하게 줄인 것이다.
      *          - 요청(`requestSave`, `notifyAreaChanged`, `reachCheckpoint`, `notifyBeforeBoss`)은 쌓였다가 `update` 에서 하나로 합쳐 저장한다.
      *            한 프레임에 지역 이동과 체크포인트가 겹쳐도 저장은 한 번이며, 더 중요한 까닭(체크포인트, 보스, 지역, 간격 순)이 슬롯 기록에 남는다.
@@ -139,12 +139,12 @@ namespace sw
 
         /**
          * @brief 정책, 로컬 저장소, 막기 문, 델리게이트를 두고 슬롯 기록 읽기를 맡겨 순번을 잇습니다. 타이머와 요청은 비웁니다.
-         * @param store 빌려 쓴다(이 관리자보다 오래 산다 - 보통 게임 인스턴스의 `GameLocalStore`). 맡긴 요청의 구독은 이 관리자가 들어, 먼저 사라지면 콜백이 불리지 않는다.
+         * @param store 빌려 쓴다(이 관리자보다 오래 산다 - 보통 게임 인스턴스의 `LocalStoreSubsystem`). 맡긴 요청의 구독은 이 관리자가 들어, 먼저 사라지면 콜백이 불리지 않는다.
          * @param saveLock 빌려 쓴다(이 관리자보다 오래 산다 - 게임 인스턴스의 `SaveLock`). 막혀 있는 동안 저장하지 않는다.
          * @return 슬롯 수가 1..64 밖이거나 간격 · 최소 간격이 음수이거나 그룹 · 접두사가 슬롯 이름 규칙을 어기면 오류를 남기고 false 입니다(가까운 값으로 맞추지 않는다).
          *         그러면 상태는 그대로입니다. XML 읽기(`loadFromXML`)는 같은 범위를 읽을 때 이미 거절한다.
          */
-        [[nodiscard]] bool initialize( const AutosaveSettings& settings, GameLocalStore& store, const SaveLock& saveLock, const SaveDelegate& onSave, const LoadDelegate& onLoad );
+        [[nodiscard]] bool initialize( const AutosaveSettings& settings, LocalStoreSubsystem& store, const SaveLock& saveLock, const SaveDelegate& onSave, const LoadDelegate& onLoad );
         /** @brief 플레이 시간을 넘기고(간격 저장), 쌓인 요청을 막기가 없을 때 하나로 저장합니다. 게임 업데이트에서 부릅니다. */
         void update( float32 deltaTime );
 
@@ -214,7 +214,7 @@ namespace sw
         AutosaveSettings         _settings;
         SaveDelegate             _onSave;
         LoadDelegate             _onLoad;
-        GameLocalStore*          _pStore;     ///< 빌려 쓴다(`initialize`)
+        LocalStoreSubsystem*     _pStore;     ///< 빌려 쓴다(`initialize`)
         const SaveLock*          _pSaveLock;  ///< 빌려 쓴다(`initialize`)
         vector<AutosaveSlotInfo> _listSlot;   ///< 슬롯 번호마다 하나다. 기록이 없으면 `_sequence` 가 0 이다
         AutosaveSlotInfo         _savingSlot; ///< 쓰기를 맡긴 저장의 기록(완료에서 `_listSlot` 에 오른다)

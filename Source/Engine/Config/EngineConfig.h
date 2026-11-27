@@ -221,7 +221,7 @@ namespace sw
 {
     /**
      * @struct MinigameConfig
-     * @brief 미니게임 흐름(`MinigameFlow`)의 정책 값입니다 — 미니게임 안에서 또 미니게임으로 들어가는 쌓기의 깊이 한도.
+     * @brief 미니게임 흐름(`MinigameSubsystem`)의 정책 값입니다 — 미니게임 안에서 또 미니게임으로 들어가는 쌓기의 깊이 한도.
      * @details `EngineConfig` 는 호스트 전용 서비스라 게임 모듈(GameFramework)이 못 본다 — 이 조각만 게임에 보이는 서비스로 따로 건다(`CharacterMeshCacheConfig` 와 같은 길).
      *          칸마다 덮인 씬의 스냅숏을 쥐므로 깊이가 메모리를 정한다. 언리얼 · 유니티에는 미니게임 스택이 없고 게임마다 정한다(용과 같이의 가게 안 오락기 · 마리오 파티의 연속은 2 단).
      */

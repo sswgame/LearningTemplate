@@ -9,7 +9,7 @@
 #include "Engine/Reflection/EnumName.h"
 
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
-#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSystem.h"
+#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
 namespace sw::editor
 {
@@ -35,10 +35,10 @@ namespace sw::editor
         outState._bPlayStopped = EditorPlaySession::getUIState().isStopped() ? SW_TRUE : SW_FALSE;
         _published             = {};
 
-        vector<const ScheduleSystem*> listSystem;
-        ScheduleSystem::collectLiveSystems( listSystem );
+        vector<const ScheduleSimulation*> listSystem;
+        ScheduleSimulation::collectLiveSystems( listSystem );
         _listActiveSystem.clear();
-        for ( const ScheduleSystem* pSystem : listSystem )
+        for ( const ScheduleSimulation* pSystem : listSystem )
         {
             if ( pSystem != nullptr && pSystem->getNPCCount() > 0 )
                 _listActiveSystem.push_back( pSystem );
@@ -50,9 +50,9 @@ namespace sw::editor
 
         if ( _systemIndex < 0 || _systemIndex >= static_cast<int32>( _listActiveSystem.size() ) )
             _systemIndex = 0;
-        const ScheduleSystem& system = *_listActiveSystem[static_cast<size_t>( _systemIndex )];
-        outState._systemIndex        = _systemIndex;
-        _published._npcCount         = static_cast<uint32>( system.getNPCCount() );
+        const ScheduleSimulation& system = *_listActiveSystem[static_cast<size_t>( _systemIndex )];
+        outState._systemIndex            = _systemIndex;
+        _published._npcCount             = static_cast<uint32>( system.getNPCCount() );
         for ( int32 npcIndex = 0; npcIndex < system.getNPCCount(); ++npcIndex )
         {
             const hashed_string npcID = system.getNPCID( npcIndex );

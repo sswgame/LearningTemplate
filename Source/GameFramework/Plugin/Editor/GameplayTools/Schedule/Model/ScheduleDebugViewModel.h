@@ -11,7 +11,7 @@
 #include "Core/Foundation/Types.h"
 #include "Core/String/Name/hashed_string.h"
 
-// NPC 하루 계획(`ScheduleSystem::getPlan`)을 일정 디버그 창의 표 행으로 바꾸는 화면 없는 변환입니다. ImGui 를 모르므로 EngineTest 가 직접 컴파일해 테스트합니다(`TestScheduleTimelineRows.cpp`). 시각은 그날의 분입니다.
+// NPC 하루 계획(`ScheduleSimulation::getPlan`)을 일정 디버그 창의 표 행으로 바꾸는 화면 없는 변환입니다. ImGui 를 모르므로 EngineTest 가 직접 컴파일해 테스트합니다(`TestScheduleTimelineRows.cpp`). 시각은 그날의 분입니다.
 namespace sw
 {
     struct ScheduleSegment;
@@ -52,7 +52,7 @@ namespace sw::editor
 
 namespace sw
 {
-    class ScheduleSystem;
+    class ScheduleSimulation;
 } // namespace sw
 
 namespace sw::editor
@@ -85,7 +85,7 @@ namespace sw::editor
     /**
      * @class ScheduleDebugViewModel
      * @brief NPC 일정 디버그 창의 ViewModel 입니다 — 그리기마다 `gather` 가 값을 모으고, 창은 의도를 명령으로 넘깁니다. 파일 머리말 참고.
-     * @details 일정 시스템 포인터는 `gather` 안에서만 쓴다(시스템은 매번 `ScheduleSystem::collectLiveSystems` 로 다시 찾는다).
+     * @details 일정 시스템 포인터는 `gather` 안에서만 쓴다(시스템은 매번 `ScheduleSimulation::collectLiveSystems` 로 다시 찾는다).
      */
     class ScheduleDebugViewModel
     {
@@ -109,13 +109,13 @@ namespace sw::editor
         const ScheduleDebugPublished& getPublished() const { return _published; }
 
     private:
-        vector<const ScheduleSystem*> _listActiveSystem; ///< NPC 가 있는 살아 있는 시스템. `gather` 안에서만 쓴다
-        hashed_string                 _selectedNPC;
-        int32                         _systemIndex;
-        int32                         _previewMinute;
-        uint8                         _bFollowClock      : 1;
-        uint8                         _bExplanationShown : 1;
-        uint8                         _bRawTimelineShown : 1;
-        ScheduleDebugPublished        _published; ///< 감시 값이 읽는 게시 값
+        vector<const ScheduleSimulation*> _listActiveSystem; ///< NPC 가 있는 살아 있는 시스템. `gather` 안에서만 쓴다
+        hashed_string                     _selectedNPC;
+        int32                             _systemIndex;
+        int32                             _previewMinute;
+        uint8                             _bFollowClock      : 1;
+        uint8                             _bExplanationShown : 1;
+        uint8                             _bRawTimelineShown : 1;
+        ScheduleDebugPublished            _published; ///< 감시 값이 읽는 게시 값
     };
 } // namespace sw::editor

@@ -4,7 +4,7 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierSession.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifier.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierRegistry.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierStack.h"
@@ -205,10 +205,10 @@ namespace
     }
 } // namespace
 
-/** @brief [MeshModifierSessionTest] 저장하지 않은 스택이 있으면 대상을 바꾸지 않는다 — 세션이 거절하고 스택 · 대상이 그대로다(패널 버튼 밖의 길이 편집을 지우지 않는다, 감사 G-12) */
-SW_TEST_CASE( MeshModifierSessionTest, SetTargetRefusesWhenUnsaved )
+/** @brief [MeshModifierEditorSubsystemTest] 저장하지 않은 스택이 있으면 대상을 바꾸지 않는다 — 세션이 거절하고 스택 · 대상이 그대로다(패널 버튼 밖의 길이 편집을 지우지 않는다, 감사 G-12) */
+SW_TEST_CASE( MeshModifierEditorSubsystemTest, SetTargetRefusesWhenUnsaved )
 {
-    MeshModifierSession session;
+    MeshModifierEditorSubsystem session;
     SW_REQUIRE_TRUE( session.setTargetData( GameObjectHandle{}, "test/procedural_a.mesh", makeTriangleData() ).has_value() );
     SW_EXPECT_FALSE( session.isStackUnsaved() );
     session.applyEdit( [&session]()
@@ -225,10 +225,10 @@ SW_TEST_CASE( MeshModifierSessionTest, SetTargetRefusesWhenUnsaved )
     SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
 }
 
-/** @brief [MeshModifierSessionTest] 미저장 판정은 비교 결과를 들고 있어도 스택이 바뀌는 길(편집 · 되돌리기 · 다시 하기 · 저장 상태로 돌리기)마다 새로 본다(감사 E-9 — 그리기마다 직렬화하지 않는다) */
-SW_TEST_CASE( MeshModifierSessionTest, UnsavedFlagFollowsEveryStackChange )
+/** @brief [MeshModifierEditorSubsystemTest] 미저장 판정은 비교 결과를 들고 있어도 스택이 바뀌는 길(편집 · 되돌리기 · 다시 하기 · 저장 상태로 돌리기)마다 새로 본다(감사 E-9 — 그리기마다 직렬화하지 않는다) */
+SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnsavedFlagFollowsEveryStackChange )
 {
-    MeshModifierSession session;
+    MeshModifierEditorSubsystem session;
     SW_REQUIRE_TRUE( session.setTargetData( GameObjectHandle{}, "test/procedural_c.mesh", makeTriangleData() ).has_value() );
     SW_EXPECT_FALSE( session.isStackUnsaved() );
     SW_EXPECT_FALSE( session.isStackUnsaved() ); // 들고 있는 결과

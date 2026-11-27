@@ -13,10 +13,10 @@
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureComponents.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureComponentSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureReceiverComponent.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureRegistry.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 using namespace sw;
@@ -262,7 +262,7 @@ SW_TEST_CASE( GameFeatureTest, LayeredScopesReleaseOnlyTheirOwn )
 SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
 {
     GameFeatureScopeFixture fixture;
-    fixture._gameScope.emplaceSubsystem<GameFeatureComponents>();
+    fixture._gameScope.emplaceSubsystem<GameFeatureComponentSubsystem>();
     const game::ScopedGameScope scopedScope( fixture._gameScope );
     GameObjectManager           manager;
     const auto                  makeReceiver = [&manager]( const utf8* pName, const utf8* pReceiver )
@@ -285,7 +285,7 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
     GameObject* pAfter = makeReceiver( "After", "Combatant" );
     manager.update( 1.0f / 60.0f ); // 새 오브젝트는 다음 틱 단계에서 시작한다
     SW_EXPECT_NOT_NULL( pAfter->getComponent<TagComponent>() );
-    SW_EXPECT_EQUAL( 2u, fixture._gameScope.find<GameFeatureComponents>()->countAddedComponents() );
+    SW_EXPECT_EQUAL( 2u, fixture._gameScope.find<GameFeatureComponentSubsystem>()->countAddedComponents() );
     SW_EXPECT_TRUE( pBefore->getComponent<TagComponent>()->isTransient() );
     SW_EXPECT_FALSE( pAuthored->getComponent<TagComponent>()->isTransient() );
 
@@ -296,13 +296,13 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
     manager.update( 1.0f / 60.0f );
     SW_REQUIRE_NOT_NULL( pBefore->getComponent<TagComponent>() );
     SW_EXPECT_TRUE( pBefore->getComponent<TagComponent>()->isTransient() );
-    SW_EXPECT_EQUAL( 2u, fixture._gameScope.find<GameFeatureComponents>()->countAddedComponents() );
+    SW_EXPECT_EQUAL( 2u, fixture._gameScope.find<GameFeatureComponentSubsystem>()->countAddedComponents() );
 
     SW_EXPECT_EQUAL( 0u, pScope->deactivate() );
     SW_EXPECT_NULL( pBefore->getComponent<TagComponent>() );
     SW_EXPECT_NULL( pAfter->getComponent<TagComponent>() );
     SW_EXPECT_NOT_NULL( pAuthored->getComponent<TagComponent>() );
-    SW_EXPECT_EQUAL( 0u, fixture._gameScope.find<GameFeatureComponents>()->countAddedComponents() );
+    SW_EXPECT_EQUAL( 0u, fixture._gameScope.find<GameFeatureComponentSubsystem>()->countAddedComponents() );
 }
 
 /** @brief [GameFeatureTest] 받는 이름이 비었거나 규칙 목록이 없는 범위(게임 인스턴스 밖)의 컴포넌트 규칙은 거절한다 */
@@ -311,7 +311,7 @@ SW_TEST_CASE( GameFeatureTest, ComponentRuleNeedsReceiverAndGameInstance )
     SW_EXPECT_LOG( "GameFeatureScope.ComponentNotAdded" );
     GameFeatureScopeFixture fixture;
     SW_EXPECT_FALSE( fixture.makeScope( "alone" )->addComponent<TagComponent>( "Combatant" ) );
-    fixture._gameScope.emplaceSubsystem<GameFeatureComponents>();
+    fixture._gameScope.emplaceSubsystem<GameFeatureComponentSubsystem>();
     SW_EXPECT_FALSE( fixture.makeScope( "unnamed" )->addComponent<TagComponent>( "" ) );
 }
 
@@ -321,7 +321,7 @@ SW_TEST_CASE( GameFeatureTest, ActivatesRegisteredFeaturesByName )
     SW_EXPECT_LOG( "GameFeatureScope.DuplicateFeature" );
     SW_EXPECT_LOG( "GameFeatureScope.UnknownFeature" );
     SW_EXPECT_LOG( "GameFeatureScope.FeatureNotActivated" );
-    GameFeatureRegistry&                 registry = game::getSubsystem<GameFeatureRegistry>();
+    GameFeatureSubsystem&                registry = game::getSubsystem<GameFeatureSubsystem>();
     static const GameFeatureRegistration s_feature{ "TestGameFeature", &activateTestFeature };
     static const GameFeatureRegistration s_failing{ "TestFailingGameFeature", &activateFailingTestFeature };
     SW_REQUIRE_TRUE( registry.registerEntry( &s_feature ) );

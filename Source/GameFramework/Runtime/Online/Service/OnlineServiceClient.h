@@ -126,7 +126,7 @@ namespace sw
      * @struct OnlineClientSecurity
      * @brief 서비스 연결의 보안 선택입니다 — 설정을 만들 때 반드시 하나를 고른다(기본값이 없다).
      * @details 전용 서버의 서비스 스트림은 늘 TLS 1.3 이다. 컨텍스트 칸이 선택(기본 비움)이면 새 연결기가 그것을 빠뜨려 평문으로 붙는 결함이 생긴다
-     *          (`AccountTicketConnector` · `AdminToolConnection` 이 그랬다). 그래서 TLS · 공유 엔드포인트 · 시험용 평문 중 하나를 이름 있는 만듦 함수로만 고르게 한다.
+     *          (`AccountTicketSubsystem` · `AdminToolConnection` 이 그랬다). 그래서 TLS · 공유 엔드포인트 · 시험용 평문 중 하나를 이름 있는 만듦 함수로만 고르게 한다.
      */
     struct OnlineClientSecurity
     {
@@ -142,7 +142,7 @@ namespace sw
         /** @brief 연결을 호출하는 쪽의 공유 엔드포인트가 맺는다(`initializeOnSharedEndpoint`) — TLS 는 그 엔드포인트의 설정이 정한다. */
         static OnlineClientSecurity sharedEndpoint() { return OnlineClientSecurity{ Kind::SharedEndpoint, nullptr }; }
         /**
-         * @brief 평문 — 같은 기계의 서버(루프백 주소)에만 맺는다: 개발 구성의 같은 프로세스 로컬 서버(`OnlineSession::startLocalServer`) · 테스트 서버.
+         * @brief 평문 — 같은 기계의 서버(루프백 주소)에만 맺는다: 개발 구성의 같은 프로세스 로컬 서버(`OnlineSessionSubsystem::startLocalServer`) · 테스트 서버.
          * @details 루프백이 아닌 주소면 `OnlineServiceClient::initialize` 가 거절한다 — 평문이 기계 밖으로 나가면 토큰 · 게임 데이터가 노출 · 변조된다.
          */
         static OnlineClientSecurity plaintextLoopback() { return OnlineClientSecurity{ Kind::PlaintextLoopback, nullptr }; }

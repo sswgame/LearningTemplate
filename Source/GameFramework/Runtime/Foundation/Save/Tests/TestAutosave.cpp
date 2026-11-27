@@ -4,8 +4,8 @@
 #include "Core/TestFramework/TestFramework.h"
 
 #include "GameFramework/Runtime/Foundation/Save/Autosave.h"
-#include "GameFramework/Runtime/Foundation/Save/GameLocalStore.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/MemoryLocalStore.h"
+#include "GameFramework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveLock.h"
 
 // AutosaveTest — 자동 저장 정책(순환 슬롯 · 요청 합치기 · 최소 간격 · 막기 문 · 종료 · 체크포인트 되돌리기 · 깨진 복원). 슬롯은 메모리 로컬 저장소에 쓴다(nogpu, 디스크 없음).
@@ -49,12 +49,12 @@ namespace
             } );
         }
         /** @brief 게임처럼 슬롯을 읽어 적용하고 완료를 알린다. `_bDeferRestore` 면 씬을 옮기는 게임처럼 바이트를 들고 있다가 `finishDeferredRestore` 가 적용하고 알린다. */
-        sw::AutosaveController::LoadDelegate makeLoad( sw::GameLocalStore& store )
+        sw::AutosaveController::LoadDelegate makeLoad( sw::LocalStoreSubsystem& store )
         {
             return SW_DELEGATE_LAMBDA( sw::AutosaveController::LoadDelegate, [this, &store]( const sw::string& slot, const sw::AutosaveController::RestoreCompletedFunction& onCompleted )
             {
                 _deferredCompleted = onCompleted;
-                _readRequest       = store.submitRead( slot, SW_DELEGATE_METHOD( sw::GameLocalStore::CompletionFunction, &FakeGame::onSlotRead, this ) );
+                _readRequest       = store.submitRead( slot, SW_DELEGATE_METHOD( sw::LocalStoreSubsystem::CompletionFunction, &FakeGame::onSlotRead, this ) );
                 return true;
             } );
         }
@@ -85,9 +85,9 @@ namespace
     };
 
     /** @brief 메모리 데이터 위의 게임 로컬 저장소입니다. 같은 데이터에 새로 만들면 "다시 켠 게임" 이다. */
-    sw::unique_ptr<sw::GameLocalStore> makeStore( sw::MemoryLocalStoreBackend& database )
+    sw::unique_ptr<sw::LocalStoreSubsystem> makeStore( sw::MemoryLocalStoreBackend& database )
     {
-        return sw::make_unique<sw::GameLocalStore>( sw::make_unique<sw::MemoryLocalStore>( &database, sw::LocalSealContext{} ) );
+        return sw::make_unique<sw::LocalStoreSubsystem>( sw::make_unique<sw::MemoryLocalStore>( &database, sw::LocalSealContext{} ) );
     }
 
     sw::AutosaveSettings makeSettings()
@@ -99,7 +99,7 @@ namespace
     }
 
     /** @brief 관리자 프레임 하나와 저장소 완료 넘기기 하나 - 게임 인스턴스의 프레임 순서(관리자는 게임 프레임, 저장소는 그 앞)를 흉내 낸다. */
-    void step( sw::AutosaveController& manager, sw::GameLocalStore& store, float32 deltaTime )
+    void step( sw::AutosaveController& manager, sw::LocalStoreSubsystem& store, float32 deltaTime )
     {
         manager.update( deltaTime );
         store.update();
@@ -109,10 +109,10 @@ namespace
 /** @brief [AutosaveTest] 슬롯은 찍을 때의 플레이 시간을 들고, 되돌리면 앞 진행의 체크포인트 · 요청을 잊는다 — 되돌린 뒤 같은 체크포인트에 닿으면 다시 저장한다 */
 SW_TEST_CASE( AutosaveTest, RestoredProgressForgetsThePreviousRun )
 {
-    sw::MemoryLocalStoreBackend              database;
-    FakeGame                                 game;
-    const sw::unique_ptr<sw::GameLocalStore> store = makeStore( database );
-    sw::AutosaveController                   manager;
+    sw::MemoryLocalStoreBackend                   database;
+    FakeGame                                      game;
+    const sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+    sw::AutosaveController                        manager;
     SW_REQUIRE_TRUE( manager.initialize( makeSettings(), *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
     step( manager, *store, 0.0f );
     game._playTime = 100.0;
@@ -144,8 +144,8 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
     sw::MemoryLocalStoreBackend database;
     FakeGame                    game;
     {
-        sw::unique_ptr<sw::GameLocalStore> store = makeStore( database );
-        sw::AutosaveController             manager;
+        sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+        sw::AutosaveController                  manager;
         SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
         manager.update( 0.0f ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
         SW_EXPECT_TRUE( manager.isScanning() );
@@ -163,8 +163,8 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
         SW_EXPECT_EQUAL( uint64( 4 ), manager.findLatestSlot()->_sequence );
     }
 
-    sw::unique_ptr<sw::GameLocalStore> store = makeStore( database );
-    sw::AutosaveController             next;
+    sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+    sw::AutosaveController                  next;
     SW_REQUIRE_TRUE( next.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
     next.update( 0.0f ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
@@ -187,10 +187,10 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
 {
     sw::AutosaveSettings settings = makeSettings();
     settings._minimumGap          = 30.0f;
-    sw::MemoryLocalStoreBackend        database;
-    sw::unique_ptr<sw::GameLocalStore> store = makeStore( database );
-    FakeGame                           game;
-    sw::AutosaveController             manager;
+    sw::MemoryLocalStoreBackend             database;
+    sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+    FakeGame                                game;
+    sw::AutosaveController                  manager;
     SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
     manager.update( 0.0f ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
@@ -230,10 +230,10 @@ SW_TEST_CASE( AutosaveTest, RestoresTheLatestCheckpoint )
 {
     sw::AutosaveSettings settings = makeSettings();
     settings._minimumGap          = 0.0f;
-    sw::MemoryLocalStoreBackend        database;
-    sw::unique_ptr<sw::GameLocalStore> store = makeStore( database );
-    FakeGame                           game;
-    sw::AutosaveController             manager;
+    sw::MemoryLocalStoreBackend             database;
+    sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+    FakeGame                                game;
+    sw::AutosaveController                  manager;
     SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
     manager.update( 0.0f ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
@@ -268,8 +268,8 @@ SW_TEST_CASE( AutosaveTest, FailedWriteLeavesNoStaleSlotInfo )
     sw::MemoryLocalStoreBackend database;
     FakeGame                    game;
     {
-        sw::unique_ptr<sw::GameLocalStore> store = makeStore( database );
-        sw::AutosaveController             manager;
+        sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+        sw::AutosaveController                  manager;
         SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
         manager.update( 0.0f ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
         store->update();
@@ -280,8 +280,8 @@ SW_TEST_CASE( AutosaveTest, FailedWriteLeavesNoStaleSlotInfo )
         SW_EXPECT_EQUAL( 0u, manager.getSaveCount() );
         SW_EXPECT_TRUE( manager.findLatestSlot() == nullptr );
     }
-    sw::unique_ptr<sw::GameLocalStore> store = makeStore( database );
-    sw::AutosaveController             next;
+    sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+    sw::AutosaveController                  next;
     SW_REQUIRE_TRUE( next.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
     next.update( 0.0f ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
@@ -297,10 +297,10 @@ SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
     sw::AutosaveSettings settings = makeSettings();
     settings._interval            = 10.0f;
     settings._minimumGap          = 0.0f;
-    sw::MemoryLocalStoreBackend        database;
-    sw::unique_ptr<sw::GameLocalStore> store = makeStore( database );
-    FakeGame                           game;
-    sw::AutosaveController             manager;
+    sw::MemoryLocalStoreBackend             database;
+    sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+    FakeGame                                game;
+    sw::AutosaveController                  manager;
     SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
     manager.update( 0.0f ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
@@ -341,10 +341,10 @@ SW_TEST_CASE( AutosaveTest, DeferredRestoreMarksCheckpointOnCompletion )
 {
     sw::AutosaveSettings settings = makeSettings();
     settings._minimumGap          = 0.0f;
-    sw::MemoryLocalStoreBackend        database;
-    sw::unique_ptr<sw::GameLocalStore> store = makeStore( database );
-    FakeGame                           game;
-    sw::AutosaveController             manager;
+    sw::MemoryLocalStoreBackend             database;
+    sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+    FakeGame                                game;
+    sw::AutosaveController                  manager;
     SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
     manager.update( 0.0f ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();

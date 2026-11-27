@@ -39,7 +39,7 @@ namespace sw::editor
             const float32 radialScale = 1.0f + getFloat( _preserveParam ) * ( 1.0f / MathUtil::sqrt( axisScale ) - 1.0f );
             const uint32  axis        = context._axisIndex;
             float3        result      = point._position * radialScale;
-            MeshModifierUtil::setComponent( result, axis, MeshModifierUtil::getComponent( point._position, axis ) * axisScale );
+            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( point._position, axis ) * axisScale );
             return result;
         }
 

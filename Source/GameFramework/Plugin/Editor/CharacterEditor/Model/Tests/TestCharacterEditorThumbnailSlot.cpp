@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorLocalStore.h"
+#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorStoreSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalStore.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/UserAppearancePresetStore.h"
@@ -19,9 +19,9 @@ SW_TEST_CASE( CharacterEditorThumbnailSlotTest, LookAlikeNamesGetDifferentSlots 
     SW_REQUIRE_TRUE( store.savePreset( "Hero", AppearanceSelection{}, AppearanceDatabase{} ) );
     SW_REQUIRE_TRUE( store.savePreset( "hero", AppearanceSelection{}, AppearanceDatabase{} ) );
 
-    const string first = CharacterEditorLocalStore::makeThumbnailSlot( store, "Hero" );
+    const string first = CharacterEditorStoreSubsystem::makeThumbnailSlot( store, "Hero" );
     SW_REQUIRE_TRUE( store.setThumbnailSlot( "Hero", first ) );
-    const string second = CharacterEditorLocalStore::makeThumbnailSlot( store, "hero" );
+    const string second = CharacterEditorStoreSubsystem::makeThumbnailSlot( store, "hero" );
     SW_EXPECT_FALSE( first == second );
     SW_EXPECT_TRUE( ILocalStore::isValidSlotName( first ) );
     SW_EXPECT_TRUE( ILocalStore::isValidSlotName( second ) );
@@ -32,7 +32,7 @@ SW_TEST_CASE( CharacterEditorThumbnailSlotTest, PresetKeepsItsSlot )
 {
     UserAppearancePresetStore store;
     SW_REQUIRE_TRUE( store.savePreset( "Hero", AppearanceSelection{}, AppearanceDatabase{} ) );
-    const string slot = CharacterEditorLocalStore::makeThumbnailSlot( store, "Hero" );
+    const string slot = CharacterEditorStoreSubsystem::makeThumbnailSlot( store, "Hero" );
     SW_REQUIRE_TRUE( store.setThumbnailSlot( "Hero", slot ) );
-    SW_EXPECT_TRUE( slot == CharacterEditorLocalStore::makeThumbnailSlot( store, "Hero" ) );
+    SW_EXPECT_TRUE( slot == CharacterEditorStoreSubsystem::makeThumbnailSlot( store, "Hero" ) );
 }

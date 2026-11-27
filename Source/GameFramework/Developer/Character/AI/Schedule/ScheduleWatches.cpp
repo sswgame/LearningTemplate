@@ -11,19 +11,19 @@
 #include "Engine/Automation/Watch/AutomationWatch.h"
 
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
-#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSystem.h"
+#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
 namespace sw
 {
     namespace
     {
         /** @brief 살아 있는 일정 시스템에서 NPC id @p npcID 를 찾습니다. 없으면 이유를 적고 false 입니다. */
-        [[nodiscard]] bool findNPC( string_view npcID, const ScheduleSystem*& outpSystem, int32& outNPCIndex, AutomationWatchValue& outValue )
+        [[nodiscard]] bool findNPC( string_view npcID, const ScheduleSimulation*& outpSystem, int32& outNPCIndex, AutomationWatchValue& outValue )
         {
-            vector<const ScheduleSystem*> listSystem;
-            ScheduleSystem::collectLiveSystems( listSystem );
+            vector<const ScheduleSimulation*> listSystem;
+            ScheduleSimulation::collectLiveSystems( listSystem );
             const hashed_string id( npcID );
-            for ( const ScheduleSystem* pSystem : listSystem )
+            for ( const ScheduleSimulation* pSystem : listSystem )
             {
                 const optional<int32> npcIndex = pSystem->findNPCIndex( id );
                 if ( npcIndex.has_value() )
@@ -47,8 +47,8 @@ namespace sw
         /** @brief 감시 값 `Schedule.Activity` 입니다. NPC 가 지금(가는 중이면 가서 할) 블록의 활동 이름이고, 없으면 `none` 입니다. */
         [[nodiscard]] bool readScheduleActivity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ScheduleSystem* pSystem  = nullptr;
-            int32                 npcIndex = -1;
+            const ScheduleSimulation* pSystem  = nullptr;
+            int32                     npcIndex = -1;
             if ( findNPC( query._target, pSystem, npcIndex, outValue ) == false )
                 return false;
             const NPCScheduleView view = pSystem->getNPCView( npcIndex );
@@ -59,8 +59,8 @@ namespace sw
         /** @brief 감시 값 `Schedule.Phase` 입니다. `Traveling` · `Performing` · `Interrupted` 입니다. */
         [[nodiscard]] bool readSchedulePhase( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ScheduleSystem* pSystem  = nullptr;
-            int32                 npcIndex = -1;
+            const ScheduleSimulation* pSystem  = nullptr;
+            int32                     npcIndex = -1;
             if ( findNPC( query._target, pSystem, npcIndex, outValue ) == false )
                 return false;
             switch ( pSystem->getNPCView( npcIndex )._phase )
@@ -87,8 +87,8 @@ namespace sw
         /** @brief 감시 값 `Schedule.DistanceToPlace` 입니다. NPC 의 일정상 위치에서 카탈로그 장소 `key` 까지의 지면 거리(m)입니다. */
         [[nodiscard]] bool readScheduleDistanceToPlace( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ScheduleSystem* pSystem  = nullptr;
-            int32                 npcIndex = -1;
+            const ScheduleSimulation* pSystem  = nullptr;
+            int32                     npcIndex = -1;
             if ( findNPC( query._target, pSystem, npcIndex, outValue ) == false )
                 return false;
             const SchedulePlaceDef* pPlace = pSystem->getCatalog() != nullptr ? pSystem->getCatalog()->findPlace( hashed_string( query._key ) ) : nullptr;
@@ -106,8 +106,8 @@ namespace sw
         /** @brief 감시 값 `Schedule.DistanceToTarget` 입니다. NPC 의 일정상 위치에서 지금 블록의 목표 위치까지 지면 거리(m)이며, 닿았으면 0 입니다. */
         [[nodiscard]] bool readScheduleDistanceToTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ScheduleSystem* pSystem  = nullptr;
-            int32                 npcIndex = -1;
+            const ScheduleSimulation* pSystem  = nullptr;
+            int32                     npcIndex = -1;
             if ( findNPC( query._target, pSystem, npcIndex, outValue ) == false )
                 return false;
             const NPCScheduleView view = pSystem->getNPCView( npcIndex );
@@ -118,8 +118,8 @@ namespace sw
         /** @brief 감시 값 `Schedule.MinuteOfDay` 입니다. 첫 일정 시스템의 그날 분(0..1439)입니다. */
         [[nodiscard]] bool readScheduleMinuteOfDay( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            vector<const ScheduleSystem*> listSystem;
-            ScheduleSystem::collectLiveSystems( listSystem );
+            vector<const ScheduleSimulation*> listSystem;
+            ScheduleSimulation::collectLiveSystems( listSystem );
             if ( listSystem.empty() )
                 return false;
             outValue = static_cast<float64>( listSystem.front()->getMinute() % kScheduleMinutesPerDay );

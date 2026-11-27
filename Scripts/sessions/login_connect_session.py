@@ -501,7 +501,7 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
         list_server, addresses = started
         first = group.start_scenario("first", list_exe[1], _GAME, scenarios[0], addresses)
         list_client = [first]
-        if first.wait_for_log("MinigameFlow.Entered", _SCENARIO_TIMEOUT_SECONDS):
+        if first.wait_for_log("MinigameSubsystem.Entered", _SCENARIO_TIMEOUT_SECONDS):
             list_client.append(group.start_scenario("second", list_exe[1], _GAME, scenarios[1], addresses))
         for client in list_client:
             client.wait(_SCENARIO_TIMEOUT_SECONDS)

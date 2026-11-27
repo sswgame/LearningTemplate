@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/Countdown.h"
 
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -64,7 +64,7 @@ namespace sw
 
     void MatchGameModeComponent::finishMinigame()
     {
-        MinigameFlow* const pFlow = game::findSubsystem<MinigameFlow>();
+        MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
         if ( pFlow != nullptr && pFlow->isObserving() )
             return; // 서버의 판을 보는 클라이언트다 — 끝내는 것은 서버가 정한다
         if ( pFlow == nullptr || pFlow->findActiveDefinition() == nullptr )

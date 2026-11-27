@@ -13,7 +13,7 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/Service/OnlineSession.h"
+#include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
 
@@ -28,9 +28,9 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                OnlineSession*        pSession = game::findSubsystem<OnlineSession>();
-                PlaygroundOnlineFlow* pFlow    = game::findSubsystem<PlaygroundOnlineFlow>();
-                UISystem*             pUI      = game::findSubsystem<UISystem>();
+                OnlineSessionSubsystem* pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                PlaygroundOnlineFlow*   pFlow    = game::findSubsystem<PlaygroundOnlineFlow>();
+                UISystem*               pUI      = game::findSubsystem<UISystem>();
                 if ( pSession == nullptr || pFlow == nullptr || pUI == nullptr )
                 {
                     outReply = "playground.online.shop: no Playground game instance with UI";

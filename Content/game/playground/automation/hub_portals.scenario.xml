@@ -23,7 +23,7 @@
 	<DevCommand line="teleport Player -24 0.05 36"/>
 	<WaitUntil watch="Object.X" target="Player" near="-24" tolerance="0.05" timeoutFrames="10"/>
 	<WaitUntil watch="Object.Property" target="MinigamePreload_pixeltown" key="MinigamePreloadTriggerComponent._fireCount" equals="1" timeoutFrames="30"/>
-	<ExpectLog id="MinigameFlow.Preload" contains="'pixeltown'" atLeast="1"/>
+	<ExpectLog id="MinigameSubsystem.Preload" contains="'pixeltown'" atLeast="1"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<DevCommand line="teleport Player -24 0.05 32"/>
 	<WaitUntil watch="Minigame.Active" is="pixeltown" timeoutWallSeconds="60"/>

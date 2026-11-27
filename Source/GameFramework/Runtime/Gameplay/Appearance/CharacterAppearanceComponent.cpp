@@ -55,7 +55,7 @@ namespace sw
      * @struct CharacterAppearanceInFlightTable
      * @brief 짓는 중인 조립(짓기 키 → 짓기)입니다. 같은 프레임에 스폰한 같은 차림이 캐시를 다 놓치고(캐시는 짓기가 끝나야 찬다) 따로 짓지 않게 나눈다 —
      *        Mutable · DDC 가 진행 중인 같은 요청을 합치는 자리. 약한 참조라 걸기를 마친 짓기는 사라진다. 게임 스레드에서만 쓴다.
-     * @details GameFramework 의 모듈 부분이라 엔진 범위와 함께 생기고 사라진다(구운 메시 표 `AppearanceBakedMeshTable` 과 같은 자리). 게임 서비스가 없는 실행(테스트)은 나누지 않는다.
+     * @details GameFramework 의 모듈 부분이라 엔진 범위와 함께 생기고 사라진다(구운 메시 표 `AppearanceBakedMeshSubsystem` 과 같은 자리). 게임 서비스가 없는 실행(테스트)은 나누지 않는다.
      */
     struct CharacterAppearanceInFlightTable
     {

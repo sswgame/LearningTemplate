@@ -38,8 +38,8 @@ namespace sw::editor
             if ( MathUtil::abs( amount ) < MathUtil::kEpsilon )
                 return point._position;
             const uint32  axis      = context._axisIndex;
-            const float32 coordU    = MeshModifierUtil::getComponent( point._position, ( axis + 1 ) % 3 );
-            const float32 coordV    = MeshModifierUtil::getComponent( point._position, ( axis + 2 ) % 3 );
+            const float32 coordU    = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 );
+            const float32 coordV    = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 );
             const float32 frequency = MathUtil::kTwoPi * getFloat( _frequencyParam );
             const float32 phase     = MathUtil::toRadian( getFloat( _phaseParam ) );
             const float32 height    = MathUtil::sin( frequency * coordU + phase ) * MathUtil::cos( frequency * coordV + phase );

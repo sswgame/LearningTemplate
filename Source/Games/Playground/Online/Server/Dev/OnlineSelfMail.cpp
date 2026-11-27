@@ -19,7 +19,7 @@
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "GameFramework/Runtime/Online/Mail/Server/ServiceMail.h"
-#include "GameFramework/Runtime/Online/Service/OnlineSession.h"
+#include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -98,7 +98,7 @@ namespace sw
             }
 
             /** @brief 이 프로세스 안에 세운 서버의 저장소에 로그인한 계정 앞으로 금화 우편을 넣습니다. @return 안에 세운 서버가 없거나 로그인 전이면 false 입니다. */
-            static bool sendOnLocalServer( OnlineSession& session, PlaygroundOnlineFlow& flow, int64 amount, int64 nowMs )
+            static bool sendOnLocalServer( OnlineSessionSubsystem& session, PlaygroundOnlineFlow& flow, int64 amount, int64 nowMs )
             {
                 ServiceStore* const  pStore  = session.findLocalServerStore();
                 const AccountClient& account = session.get<AccountClient>();
@@ -125,8 +125,8 @@ namespace sw
                 int32 amount = 0;
                 if ( listArgument.empty() || listArgument.size() > 2 || StringUtil::parseInt( listArgument[0], amount ) == false || amount <= 0 )
                     return false;
-                OnlineSession* const        pSession = game::findSubsystem<OnlineSession>();
-                PlaygroundOnlineFlow* const pFlow    = game::findSubsystem<PlaygroundOnlineFlow>();
+                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                PlaygroundOnlineFlow* const   pFlow    = game::findSubsystem<PlaygroundOnlineFlow>();
                 if ( pSession == nullptr || pFlow == nullptr )
                 {
                     outReply = "playground.online: no Playground game instance";

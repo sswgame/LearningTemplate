@@ -925,7 +925,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeLifecycle )
  */
 SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeNeedsMinimum )
 {
-    sw::ResourceGauge& gauge = _survival.getGauge( sw::WesternCore::DeadEye );
+    sw::RegenGauge& gauge = _survival.getGauge( sw::WesternCore::DeadEye );
     (void)gauge.reduce( 95.0f );
     SW_EXPECT_FALSE( _survival.activateDeadEye() );
     gauge.restore( 5.0f );

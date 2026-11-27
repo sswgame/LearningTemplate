@@ -454,22 +454,22 @@ namespace sw::editor
 
         if ( pKind != nullptr )
         {
-            for ( const LogicCircuitParamInfo& spec : pKind->_listParam )
+            for ( const LogicCircuitParamInfo& paramInfo : pKind->_listParam )
             {
-                ImGui::TextUnformatted( spec._name.c_str() );
+                ImGui::TextUnformatted( paramInfo._name.c_str() );
                 if ( ImGui::IsItemHovered() )
-                    ImGui::SetTooltip( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "ParamDefault", TextArgumentList().addText( "hasDefault", spec._defaultText.empty() ? "no" : "yes" ).addText( "value", spec._defaultText ) ).c_str() );
+                    ImGui::SetTooltip( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "ParamDefault", TextArgumentList().addText( "hasDefault", paramInfo._defaultText.empty() ? "no" : "yes" ).addText( "value", paramInfo._defaultText ) ).c_str() );
                 string                                  newValue;
-                const string                            current = LogicCircuitGraphEditModel::readParam( node._params, spec._name.c_str() );
+                const string                            current = LogicCircuitGraphEditModel::readParam( node._params, paramInfo._name.c_str() );
                 fixed_string<constant::buffer::kMax128> paramID;
-                formatstring( paramID.data(), paramID.capacity(), "logicCircuit.param.%#", spec._name.c_str() );
+                formatstring( paramID.data(), paramID.capacity(), "logicCircuit.param.%#", paramInfo._name.c_str() );
                 if ( drawCommittedText( paramID.c_str(), current, newValue ) )
                 {
-                    editSetParam( node._graphID, spec._name.c_str(), newValue );
+                    editSetParam( node._graphID, paramInfo._name.c_str(), newValue );
                     return;
                 }
                 if ( EditorSelfTestMarks::isEnabled() )
-                    EditorSelfTestMarks::recordFormat( "logicCircuit.param.%#", spec._name.c_str() );
+                    EditorSelfTestMarks::recordFormat( "logicCircuit.param.%#", paramInfo._name.c_str() );
             }
         }
 

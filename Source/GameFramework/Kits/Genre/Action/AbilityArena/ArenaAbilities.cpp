@@ -37,13 +37,13 @@ namespace sw
         if ( pGameMode != nullptr )
         {
             // 대상은 같은 그룹에서 틱하는 남이라 컴포넌트를 찾지 않고 핸들로 받는다 — 자리는 트랜스폼(틱 중 읽어도 되는 값)만 읽는다.
-            const GameObjectHandle   target   = pGameMode->findNearestHostile( *pAbilitySystem, *range );
-            const GameObject*        pOwner   = pAbilitySystem->getOwner();
-            const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-            AbilityEffectSpec        spec     = makeOutgoingSpec( getNameParameter( "damageEffect" ) );
-            if ( target.isValid() && pManager != nullptr && spec.isValid() )
+            const GameObjectHandle   target       = pGameMode->findNearestHostile( *pAbilitySystem, *range );
+            const GameObject*        pOwner       = pAbilitySystem->getOwner();
+            const GameObjectManager* pManager     = pOwner != nullptr ? pOwner->getManager() : nullptr;
+            AbilityEffectSpec        damageEffect = makeOutgoingSpec( getNameParameter( "damageEffect" ) );
+            if ( target.isValid() && pManager != nullptr && damageEffect.isValid() )
             {
-                spec.setSetByCallerMagnitude( "Damage", *damage );
+                damageEffect.setSetByCallerMagnitude( "Damage", *damage );
                 // 맞힌 자리 — 휘두른 쪽에서 대상 쪽으로. 이 일격으로 쓰러지면 치명 신호가 그 방향을 쓴다.
                 const GameObject*     pSelfObject   = pOwner;
                 const GameObject*     pTargetObject = pManager->resolveGameObject( target );
@@ -56,9 +56,9 @@ namespace sw
                     hit._point          = pTo->getWorldPosition();
                     hit._direction      = offset.getLengthSquared() > 1.0e-12f ? offset.normalize() : float3{};
                     hit._damage         = *damage;
-                    spec.setHit( hit );
+                    damageEffect.setHit( hit );
                 }
-                applyEffectSpecToTarget( spec, target ); // 무적(BlockedTag)이면 걸리지 않는다
+                applyEffectSpecToTarget( damageEffect, target ); // 무적(BlockedTag)이면 걸리지 않는다
             }
         }
         endAbility();
@@ -91,12 +91,12 @@ namespace sw
         }
         if ( pGameMode != nullptr && pUnit != nullptr )
         {
-            AbilityEffectSpec spec = makeOutgoingSpec( getNameParameter( "damageEffect" ) );
-            if ( spec.isValid() )
-                spec.setSetByCallerMagnitude( "Damage", pProjectile->_damage );
-            const hashed_string     extraEffect = getNameParameter( "extraEffect" );
-            const AbilityEffectSpec extraSpec   = extraEffect.empty() ? AbilityEffectSpec{} : makeOutgoingSpec( extraEffect );
-            pGameMode->launchProjectile( *pAbilitySystem, pUnit->getFacing(), projectileID, spec, extraSpec );
+            AbilityEffectSpec damageEffect = makeOutgoingSpec( getNameParameter( "damageEffect" ) );
+            if ( damageEffect.isValid() )
+                damageEffect.setSetByCallerMagnitude( "Damage", pProjectile->_damage );
+            const hashed_string     extraEffectID = getNameParameter( "extraEffect" );
+            const AbilityEffectSpec extraEffect   = extraEffectID.empty() ? AbilityEffectSpec{} : makeOutgoingSpec( extraEffectID );
+            pGameMode->launchProjectile( *pAbilitySystem, pUnit->getFacing(), projectileID, damageEffect, extraEffect );
         }
         endAbility();
     }

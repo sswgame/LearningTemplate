@@ -12,7 +12,7 @@
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierSession.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/LatticeModifier.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/ModifierGizmoLogic.h"
 
@@ -39,7 +39,7 @@ namespace sw::editor
             static float3 makeUnit( uint32 axisIndex )
             {
                 float3 unit{ 0.0f, 0.0f, 0.0f };
-                MeshModifierUtil::setComponent( unit, axisIndex, 1.0f );
+                MeshModifier::setComponent( unit, axisIndex, 1.0f );
                 return unit;
             }
         };
@@ -63,7 +63,7 @@ namespace sw::editor
             }
 
             /** @brief 세션의 고른 모디파이어 @p modifier 로 공간 정보를 채웁니다. 원본 상자가 없으면 false 입니다. */
-            bool build( MeshModifierSession& session, MeshModifier& modifier )
+            bool build( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
             {
                 MeshModifierEvaluation evaluation{};
                 evaluation._meshToWorld          = session.computeMeshToWorld();
@@ -277,7 +277,7 @@ namespace sw::editor
             }
 
             /** @brief 제어점 하나를 정규 좌표 @p delta 만큼 옮깁니다. 세션의 대칭 설정을 따릅니다. */
-            void movePoint( MeshModifierSession& session, int32 pointIndex, const float3& delta )
+            void movePoint( MeshModifierEditorSubsystem& session, int32 pointIndex, const float3& delta )
             {
                 if ( _pLattice != nullptr )
                 {
@@ -384,7 +384,7 @@ namespace sw::editor
             void acquireClaim() const { EditorViewportMouseCapture::acquire( this ); }
 
             /** @brief 끄는 중인 손잡이를 지금 레이로 옮깁니다. */
-            void update( MeshModifierSession& session, const ModifierViewFrame& frame, ModifierPointSet& set, const Ray& ray )
+            void update( MeshModifierEditorSubsystem& session, const ModifierViewFrame& frame, ModifierPointSet& set, const Ray& ray )
             {
                 using Internal                   = MeshModifierHandleEditInternal;
                 MeshModifierGizmo&        gizmo  = frame._pModifier->getGizmo();
@@ -399,7 +399,7 @@ namespace sw::editor
                         const float32 baseScale = MathUtil::max( baseAxis.getLength(), MathUtil::kEpsilon );
                         const float32 parameter = ModifierGizmoLogic::computeClosestLineParameter( ray._origin, ray._direction, handle._origin, axisWorld );
                         float3        center    = _startCenter;
-                        MeshModifierUtil::setComponent( center, handle._axis, MeshModifierUtil::getComponent( center, handle._axis ) + ( parameter - _startParameter ) / baseScale );
+                        MeshModifier::setComponent( center, handle._axis, MeshModifier::getComponent( center, handle._axis ) + ( parameter - _startParameter ) / baseScale );
                         if ( ( center - gizmo._center ).getLengthSquared() <= MathUtil::kEpsilonSquared )
                             return;
                         ensureUndo( session );
@@ -485,7 +485,7 @@ namespace sw::editor
             }
 
         private:
-            void ensureUndo( MeshModifierSession& session )
+            void ensureUndo( MeshModifierEditorSubsystem& session )
             {
                 if ( _bUndoRecorded )
                     return;
@@ -508,17 +508,17 @@ namespace sw::editor
         };
 
         /**
-         * @class MeshModifiersVisualizerState
+         * @class MeshModifiersVisualizerSubsystem
          * @brief 화면 도구의 끌기 상태 · 지난 모으기의 공간 정보 · 프레임 재사용 버퍼입니다(확장이 기여하는 에디터 서브시스템 — `SW_EDITOR_SUBSYSTEM`). 에디터 범위마다 하나이고 모듈이 내려가면 함께 사라집니다.
          * @details 모으기와 적용은 같은 프레임의 화면 도구 안에서 잇따라 돈다 — 적용은 모으기가 남긴 공간 정보(`_frame` · `_pointSet`)를 쓴다(그 사이 씬이 바뀌지 않는다).
          */
-        class MeshModifiersVisualizerState final : public EditorSubsystem
+        class MeshModifiersVisualizerSubsystem final : public EditorSubsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName  = "MeshModifiersVisualizerState";
+            static constexpr const utf8* kSubsystemName  = "MeshModifiersVisualizerSubsystem";
             static constexpr int32       kSubsystemOrder = 9500; ///< 에디터 서브시스템 등록 순서
 
-            MeshModifiersVisualizerState()
+            MeshModifiersVisualizerSubsystem()
                 : _drag{}
                 , _frame{}
                 , _pointSet{}
@@ -542,8 +542,8 @@ namespace sw::editor
              */
             void gatherSegments( bool bStage, EditorVisualizerDrawList& outDrawList )
             {
-                MeshModifierSession* pSession        = findSubsystem<MeshModifierSession>();
-                const bool           bNoActiveTarget = pSession == nullptr || pSession->hasTarget() == false || pSession->findTarget() == nullptr;
+                MeshModifierEditorSubsystem* pSession        = findSubsystem<MeshModifierEditorSubsystem>();
+                const bool                   bNoActiveTarget = pSession == nullptr || pSession->hasTarget() == false || pSession->findTarget() == nullptr;
                 if ( bNoActiveTarget )
                     return;
                 vector<float3>& listPoint = bStage ? _listStagePoint : _listSegmentPoint; // 프레임마다 다시 채우는 재사용 버퍼
@@ -582,20 +582,20 @@ namespace sw::editor
                 outState._dragModifierIndex = _drag.getModifierIndex();
                 _bFrameValid                = SW_FALSE;
 
-                MeshModifierSession* pSession  = findSubsystem<MeshModifierSession>();
-                const bool           bNoTarget = pSession == nullptr || pSession->hasTarget() == false || pSession->findTarget() == nullptr;
+                MeshModifierEditorSubsystem* pSession  = findSubsystem<MeshModifierEditorSubsystem>();
+                const bool                   bNoTarget = pSession == nullptr || pSession->hasTarget() == false || pSession->findTarget() == nullptr;
                 if ( bNoTarget )
                     return outState;
-                MeshModifierSession& session   = *pSession;
-                MeshModifier*        pModifier = session.getStack().findModifier( session.getSelectedIndex() );
-                _frame                         = ModifierViewFrame{};
+                MeshModifierEditorSubsystem& session   = *pSession;
+                MeshModifier*                pModifier = session.getStack().findModifier( session.getSelectedIndex() );
+                _frame                                 = ModifierViewFrame{};
                 if ( pModifier == nullptr || _frame.build( session, *pModifier ) == false )
                     return outState;
                 _bFrameValid = SW_TRUE;
 
                 // 주축 선(기존 표시)과 범위
                 float3 axisDirection{ 0.0f, 0.0f, 0.0f };
-                MeshModifierUtil::setComponent( axisDirection, _frame._axisIndex, _frame._worldSize * Internal::kAxisLineRatio );
+                MeshModifier::setComponent( axisDirection, _frame._axisIndex, _frame._worldSize * Internal::kAxisLineRatio );
                 const float3 axisWorld = float3::transformVector( axisDirection, _frame._modifierToWorld );
                 outState._axisFrom     = _frame._centerWorld - axisWorld;
                 outState._axisTo       = _frame._centerWorld + axisWorld;
@@ -629,7 +629,7 @@ namespace sw::editor
             /** @brief 명령들을 차례로 적용합니다. 공간 정보가 없으면(대상이 없다) 놓기만 한다. */
             void apply( const vector<MeshModifierHandleCommand>& listCommand )
             {
-                MeshModifierSession* pSession = findSubsystem<MeshModifierSession>();
+                MeshModifierEditorSubsystem* pSession = findSubsystem<MeshModifierEditorSubsystem>();
                 for ( const MeshModifierHandleCommand& command : listCommand )
                 {
                     if ( command._kind == MeshModifierHandleCommandKind::End || _bFrameValid == SW_FALSE || pSession == nullptr )
@@ -661,7 +661,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SUBSYSTEM( MeshModifiersVisualizerState, MeshModifiersVisualizerState::kSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( MeshModifiersVisualizerSubsystem, MeshModifiersVisualizerSubsystem::kSubsystemOrder );
 
     float32 MeshModifierHandle::computeDistance( const Ray& ray ) const
     {
@@ -697,7 +697,7 @@ namespace sw::editor
 
     const MeshModifierHandleViewState& MeshModifierHandleViewState::gather()
     {
-        return getSubsystem<MeshModifiersVisualizerState>().gather();
+        return getSubsystem<MeshModifiersVisualizerSubsystem>().gather();
     }
 
     bool MeshModifierHandleCommand::step( const MeshModifierHandleViewState& state, bool bMouseDown, const Ray* pRay, vector<MeshModifierHandleCommand>& outListCommand )
@@ -746,16 +746,16 @@ namespace sw::editor
 
     void MeshModifierHandleCommand::apply( const vector<MeshModifierHandleCommand>& listCommand )
     {
-        getSubsystem<MeshModifiersVisualizerState>().apply( listCommand );
+        getSubsystem<MeshModifiersVisualizerSubsystem>().apply( listCommand );
     }
 
     void MeshModifierPreviewGatherer::gatherPreview( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
     {
-        getSubsystem<MeshModifiersVisualizerState>().gatherSegments( false, outDrawList );
+        getSubsystem<MeshModifiersVisualizerSubsystem>().gatherSegments( false, outDrawList );
     }
 
     void MeshModifierPreviewGatherer::gatherStage( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
     {
-        getSubsystem<MeshModifiersVisualizerState>().gatherSegments( true, outDrawList );
+        getSubsystem<MeshModifiersVisualizerSubsystem>().gatherSegments( true, outDrawList );
     }
 } // namespace sw::editor

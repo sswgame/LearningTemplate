@@ -5,7 +5,7 @@
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleDebugViewModel.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
-#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSystem.h"
+#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -46,8 +46,8 @@ SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
 {
     ScheduleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDebugCatalogXML, "ScheduleDebugViewModelTest" ) );
-    ScheduleSystem system;
-    SW_REQUIRE_TRUE( system.initialize( catalog, ScheduleSystemSettings{}, 8 * 60 ) );
+    ScheduleSimulation system;
+    SW_REQUIRE_TRUE( system.initialize( catalog, ScheduleSimulationSettings{}, 8 * 60 ) );
 
     ScheduleDebugViewModel model;
     ScheduleDebugViewState state;
