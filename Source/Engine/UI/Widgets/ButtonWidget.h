@@ -36,7 +36,8 @@ namespace sw
 
         bool             supportsFocus() const override { return true; }
         ClickedDelegate& getOnClicked() { return _onClicked; }
-        bool             isPressed() const { return _bPressed; }
+        /** @brief 이 버튼 위에서 눌렀고 아직 떼지 않았으면 true 입니다(포인터를 잡았다 — `hasPointerCapture`). */
+        bool isPressed() const { return hasPointerCapture(); }
         /** @brief 클릭하면 화면에 보낼 명령입니다. 비면 명령을 내지 않습니다. */
         const hashed_string& getCommand() const { return _command; }
         void                 setCommand( const hashed_string& command ) { _command = command; }
@@ -46,7 +47,6 @@ namespace sw
 
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;
-        void    onPointerCaptureLost() override;
         /** @brief 기본 상태에 누름(`:pressed`)을 더합니다. */
         uint32 computeStyleStates() const override;
         /** @brief 단추로 내보입니다. 이름은 `accessibleName`, 없으면 안의 글입니다. 안의 글은 따로 읽지 않습니다. */
@@ -68,6 +68,5 @@ namespace sw
         UIBrush _disabledBrush;
         PROPERTY( DisplayName = "Command", Tooltip = "Command sent to the screen when clicked (UIScreen::onCommand)" )
         hashed_string _command;
-        bool          _bPressed; ///< 이 버튼 위에서 눌렀고 아직 떼지 않았다(포인터를 잡았다)
     };
 } // namespace sw

@@ -50,7 +50,6 @@ namespace sw
 
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;
-        void    onPointerCaptureLost() override { _bDragging = SW_FALSE; }
 
     protected:
         /** @brief 바인딩이 쓴 필드에 맞춰 무효화합니다(값과 범위는 그리기만 합니다). */
@@ -80,7 +79,6 @@ namespace sw
         float4 _fillColor;
         PROPERTY( DisplayName = "Thumb Color" )
         float4 _thumbColor;
-        bool   _bDragging; ///< 트랙을 눌러 드래그하는 중인지 나타냅니다(포인터를 잡은 상태).
     };
 } // namespace sw
 

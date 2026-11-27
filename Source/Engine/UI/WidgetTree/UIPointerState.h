@@ -12,6 +12,7 @@
 
 namespace sw
 {
+    class Widget;
     class WidgetTree;
 
     /** @brief 포인터 이벤트 하나를 보낸 결과입니다. */
@@ -58,6 +59,12 @@ namespace sw
     private:
         /** @brief 호버 경로를 @p newPath(@p pTree 안)로 바꾸며 Leave 와 Enter 를 알립니다. */
         void updateHover( WidgetTree* pTree, const UIWidgetPath& newPath );
+        /**
+         * @brief 잡은 위젯을 @p widget(@p pTree 안, 무효면 잡기 없음)으로 바꿉니다. 잡기는 이 함수로만 바뀐다 — 놓인 위젯과 잡은 위젯의 `Widget::hasPointerCapture` 를 함께 적고
+         *        스타일 · 그리기를 무효화한다(누름 · 끌기 모양이 잡기를 따른다).
+         * @return 잡기를 놓친 위젯(놓쳤으면, 아직 트리에 있으면)입니다.
+         */
+        Widget* setCapture( WidgetTree* pTree, WidgetID widget );
 
     private:
         UIWidgetPath _hoverPath;

@@ -44,7 +44,6 @@ namespace sw
         , _dragStartLocal{}
         , _dragStartOffset{ 0.0f }
         , _dragAxis{ UIOrientation::Vertical }
-        , _bDraggingBar{ false }
         , _navigationMargin{ 8.0f }
         , _wheelStep{ 48.0f }
         , _stickSpeed{ 1200.0f }
@@ -172,14 +171,15 @@ namespace sw
             case UIPointerEventKind::Down:
             {
                 // 터널: 막대는 내용 위에 겹쳐 그리므로 막대 위 누름은 내용(버튼)보다 먼저 받는다.
-                const bool bIgnoreBarPress = phase != UIRoutePhase::Tunnel || event._button != MouseButton::Left || _bDraggingBar;
+                const bool bIgnoreBarPress = phase != UIRoutePhase::Tunnel || event._button != MouseButton::Left || hasPointerCapture();
                 if ( bIgnoreBarPress )
                     return UIReply::makeUnhandled();
                 return beginScrollBarDrag( local );
             }
             case UIPointerEventKind::Move:
             {
-                if ( _bDraggingBar == false || phase != UIRoutePhase::Tunnel )
+                // 막대 끌기는 잡기다(`hasPointerCapture`) — 잡기를 잃으면 끌기도 끝난다.
+                if ( hasPointerCapture() == false || phase != UIRoutePhase::Tunnel )
                     return UIReply::makeUnhandled();
                 ScrollBarLayout bar{};
                 if ( computeScrollBar( _dragAxis, bar ) == false )
@@ -195,20 +195,12 @@ namespace sw
             }
             case UIPointerEventKind::Up:
             {
-                if ( _bDraggingBar == false || event._button != MouseButton::Left )
+                if ( hasPointerCapture() == false || event._button != MouseButton::Left )
                     return UIReply::makeUnhandled();
-                _bDraggingBar = false;
-                invalidate( WidgetDirty::kPaint ); // 막대 누름 상태가 바뀐다
                 return UIReply::makeHandled().releasePointer();
             }
         }
         return UIReply::makeUnhandled();
-    }
-
-    void ScrollPanel::onPointerCaptureLost()
-    {
-        _bDraggingBar = false;
-        invalidate( WidgetDirty::kPaint ); // 막대 누름 상태가 바뀐다
     }
 
     UIReply ScrollPanel::onActionEvent( const UIActionEvent& event, UIRoutePhase phase )
@@ -232,7 +224,7 @@ namespace sw
                 continue;
             const float32 radius = _scrollBarThickness * 0.5f;
             CanvasBrush   thumb{};
-            thumb._color        = float4{ 1.0f, 1.0f, 1.0f, _bDraggingBar && _dragAxis == axis ? 0.65f : 0.35f };
+            thumb._color        = float4{ 1.0f, 1.0f, 1.0f, hasPointerCapture() && _dragAxis == axis ? 0.65f : 0.35f };
             thumb._cornerRadius = float4{ radius, radius, radius, radius };
             painter.fillRect( bar._thumbPosition, bar._thumbSize, thumb );
         }
@@ -264,12 +256,10 @@ namespace sw
                 (void)applyScrollDelta( bVertical ? float2{ 0.0f, page } : float2{ page, 0.0f } ); // 끝에 닿아 못 옮겨도 트랙 누름은 받은 것이다
                 return UIReply::makeHandled();
             }
-            _bDraggingBar    = true;
             _dragAxis        = axis;
             _dragStartLocal  = local;
             _dragStartOffset = bVertical ? _scrollOffset._y : _scrollOffset._x;
-            invalidate( WidgetDirty::kPaint );
-            return UIReply::makeHandled().capturePointer();
+            return UIReply::makeHandled().capturePointer(); // 잡기가 그리기를 무효화한다
         }
         return UIReply::makeUnhandled();
     }
