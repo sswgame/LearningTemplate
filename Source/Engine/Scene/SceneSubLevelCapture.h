@@ -36,6 +36,9 @@ namespace sw
     {
         float3 _position{};
         float3 _rotation{};
+
+        /** @brief 자리 · 회전이 모두 유한하면 true 입니다. 하위 레벨을 받는 길(`SceneSubLevelSubsystem::addSubLevel` · 세이브 읽기)이 이것으로 거른다. */
+        [[nodiscard]] bool isFinite() const { return _position.isFinite() && _rotation.isFinite(); }
     };
 
     /** @brief 플레이 종료 복원이 들고 있는 하위 레벨 하나입니다(다 지은 것만 — 오브젝트는 같은 id 로 돌아온다). */
