@@ -669,3 +669,56 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
     cone._swingLimitPlane = 4.0f; // π 넘는 스윙
     SW_EXPECT_FALSE( pScene->createJoint( cone ).isValid() );
 }
+
+/**
+ * @brief [PhysicsScene3DTest] Distance 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isDistanceUsable`)으로 Jolt 입구에서 거절된다 — 0 길이 · NaN 점 · 아래 > 위 · 음수 한계
+ * @details Jolt 는 0 길이를 점 구속으로 받고 음수 한계를 지금 거리로 바꿔 읽어, 같은 값이 백엔드마다 다른 관절이 되었다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
+{
+    SW_EXPECT_LOG( "JoltPhysicsScene.DistanceInvalid" );
+    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSystem>().createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc3D box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    PhysicsBodyDesc3D bodyDesc;
+    bodyDesc._listShape.push_back( box );
+    bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
+    const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
+    SW_REQUIRE_TRUE( body.isValid() );
+
+    PhysicsJointDesc3D distance;
+    distance._bodyA                        = body;
+    distance._anchor                       = float3{ 0.0f, 2.0f, 0.0f };
+    distance._anchorB                      = float3{ 0.0f, 4.0f, 0.0f };
+    distance._type                         = PhysicsJointType::Distance;
+    const PhysicsJointHandle validDistance = pScene->createJoint( distance );
+    SW_EXPECT_TRUE( validDistance.isValid() );
+    pScene->destroyJoint( validDistance );
+
+    distance._anchorB = distance._anchor; // 월드에 이은 Distance 는 두 점이 같다(`JointComponent`)
+    SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    distance._anchorB = float3{ std::numeric_limits<float32>::quiet_NaN(), 4.0f, 0.0f };
+    SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    distance._anchorB        = float3{ 0.0f, 4.0f, 0.0f };
+    distance._bLimitsEnabled = true;
+    distance._minLimit       = 3.0f; // 아래 > 위
+    distance._maxLimit       = 1.0f;
+    SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    distance._minLimit = -1.0f; // 음수는 Jolt 가 지금 거리로 바꿔 읽는다
+    SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    distance._minLimit                    = 1.0f;
+    distance._maxLimit                    = 3.0f;
+    const PhysicsJointHandle ropeDistance = pScene->createJoint( distance );
+    SW_EXPECT_TRUE( ropeDistance.isValid() );
+    pScene->destroyJoint( ropeDistance );
+
+    // 2D 서술자도 같은 함수다.
+    PhysicsJointDesc2D flat;
+    flat._type    = PhysicsJointType::Distance;
+    flat._anchorB = float2{ 0.0f, 1.0f };
+    SW_EXPECT_TRUE( flat.isDistanceUsable() );
+    flat._anchorB = float2{};
+    SW_EXPECT_FALSE( flat.isDistanceUsable() );
+}

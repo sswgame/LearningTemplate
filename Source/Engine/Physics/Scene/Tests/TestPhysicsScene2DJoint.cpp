@@ -18,7 +18,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
     SW_EXPECT_LOG( "Box2DPhysicsScene.HingeLimitsInvalid" );
     SW_EXPECT_LOG( "Box2DPhysicsScene.SliderAxisInvalid" );
     SW_EXPECT_LOG( "Box2DPhysicsScene.SliderLimitsInvalid" );
-    SW_EXPECT_LOG( "Box2DPhysicsScene.DistanceLengthInvalid" );
+    SW_EXPECT_LOG( "Box2DPhysicsScene.DistanceInvalid" );
     const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc2D box;
@@ -75,6 +75,11 @@ SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
     const PhysicsJointHandle validDistance = pScene->createJoint( distance );
     SW_EXPECT_TRUE( validDistance.isValid() );
     pScene->destroyJoint( validDistance );
-    distance._anchorB = distance._anchor; // 길이 0
+    distance._bLimitsEnabled = true;
+    distance._minLimit       = 3.0f; // 아래 > 위
+    distance._maxLimit       = 1.0f;
+    SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    distance._bLimitsEnabled = false;
+    distance._anchorB        = distance._anchor; // 길이 0(월드에 이은 Distance 의 모양)
     SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
 }

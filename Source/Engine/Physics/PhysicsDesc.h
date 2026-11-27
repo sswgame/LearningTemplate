@@ -134,6 +134,21 @@ namespace sw
         PhysicsJointType  _type{ PhysicsJointType::Fixed };
         bool              _bLimitsEnabled{ false };          ///< Hinge, Slider, Distance 에서 한계를 적용한다(Cone 은 항상 적용한다).
         bool              _bCollideConnectedBodies{ false }; ///< 연결된 두 바디끼리 충돌한다(기본은 false 이며, 래그돌 이웃 뼈가 그렇다).
+
+        /**
+         * @brief Distance 관절이면 두 점이 유한하고 0 보다 멀며, 한계를 켰으면 0 <= 아래 <= 위인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
+         * @details 두 백엔드 입구(`createJoint`)가 같은 규칙으로 거절한다. Box2D 3.1 은 0 길이 · 무한 길이를 단언하고, Jolt 5.6 은 아래 > 위를 단언하며
+         *          음수 한계를 "지금 거리" 로 바꿔 읽는다(`DistanceConstraintSettings::mMinDistance`). 둘 다 Release 에서는 그대로 짓는다.
+         */
+        [[nodiscard]] bool isDistanceUsable() const
+        {
+            if ( _type != PhysicsJointType::Distance )
+                return true;
+            const float32 length = ( _anchorB - _anchor ).getLength();
+            if ( MathUtil::isFinite( length ) == false || length <= 0.0f )
+                return false;
+            return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && 0.0f <= _minLimit && _minLimit <= _maxLimit );
+        }
     };
 
     using PhysicsJointDesc3D = PhysicsJointDesc<PhysicsDimension3D>;
