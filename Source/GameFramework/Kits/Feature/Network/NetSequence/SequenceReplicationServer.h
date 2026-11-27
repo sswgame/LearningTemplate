@@ -1,5 +1,5 @@
 /**
- * @file SequenceReplication.h
+ * @file SequenceReplicationServer.h
  * @brief 서버의 시퀀스 트리거(`SequenceTriggerComponent`)가 튼 컷씬 재생을 클라이언트에 복제합니다.
  * @details 이 기능은 키트 `GF_NetSequence` 가 제공하며 자기 메시지 영역(`NetKitMessageRange::kSequence`)을 쓴다. 꼴은 `GF_NetPairedAnimation` 과 같다(시작 · 늦은 참가 · 끝).
  *
@@ -184,48 +184,5 @@ namespace sw
         INetPeers*               _pHost;
         GameObjectManager*       _pManager;
         uint32                   _nextPlayID;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @class SequenceReplicationClient
-     * @brief 클라이언트 쪽 — 시작을 받아 그 프레임부터 틀고, 끝에 끝으로 건너뛰며, 로컬에서 먼저 끝난 `Activator` 재생(건너뛰기)을 서버에 요청합니다.
-     * @details 메시지는 게임 프레임 앞(`GameNetSession::update`, 게임 스레드 · 틱 밖)에서 받는다. `update` 는 세션 컴포넌트의 틱 뒤 작업이 부른다.
-     */
-    class SW_KIT_API SequenceReplicationClient : public NetTableHandler<SequenceReplicationClient, NetSequenceMessage::Table, NetSequenceMessage::Start, NetSequenceMessage::End>
-    {
-    public:
-        SequenceReplicationClient();
-
-        void initialize( INetPeers* pHost, GameObjectManager* pManager );
-        /** @brief 로컬에서 먼저 끝난 `Activator` 재생마다 건너뛰기 요청을 한 번 보냅니다(게임 스레드, 틱 밖). */
-        void update();
-
-        /** @brief 서버의 새 월드에 들어왔습니다 — 앞 월드의 재생 번호를 잊습니다(서버는 씬마다 1 부터 매긴다). */
-        void            onWorldOpened( uint32 generation ) override;
-        NetHandleResult receive( NetSequenceMessage::Start, const NetMessageContext& context, const SequenceNetStartBody& body );
-        NetHandleResult receive( NetSequenceMessage::End, const NetMessageContext& context, const SequenceNetEndBody& body );
-
-        /** @brief 서버가 끝을 보내지 않은 재생 수입니다. */
-        uint32                          getActivePlayCount() const { return static_cast<uint32>( _listPlay.size() ); }
-        const SequenceReplicationStats& getStats() const { return _stats; }
-
-    private:
-        struct Play
-        {
-            uint32                  _playID{ 0 };
-            GameObjectHandle        _director{};
-            SequenceTriggerAudience _audience{ SequenceTriggerAudience::Everyone };
-            uint8                   _bSkipRequested{ SW_FALSE }; ///< 로컬에서 먼저 끝나 서버에 요청을 보냈다
-        };
-
-    private:
-        vector<Play>             _listPlay;
-        SequenceReplicationStats _stats;
-        NetMessageWriter         _writer;
-        INetPeers*               _pHost;
-        GameObjectManager*       _pManager;
     };
 } // namespace sw

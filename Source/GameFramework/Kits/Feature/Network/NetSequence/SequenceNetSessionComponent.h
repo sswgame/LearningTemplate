@@ -14,13 +14,14 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Network/NetSequence/SequenceReplication.h"
+#include "GameFramework/Kits/Feature/Network/NetSequence/SequenceReplicationClient.h"
+#include "GameFramework/Kits/Feature/Network/NetSequence/SequenceReplicationServer.h"
 
 namespace sw
 {
     /**
      * @class SequenceNetSessionComponent
-     * @brief 씬 하나의 컷씬 재생 복제를 넷 링크에 잇습니다. 자세한 계약은 파일 머리말 · `SequenceReplication.h` 를 보세요.
+     * @brief 씬 하나의 컷씬 재생 복제를 넷 링크에 잇습니다. 자세한 계약은 파일 머리말 · `SequenceReplicationServer.h` 를 보세요.
      */
     REFLECT( Category = "Network", DisplayName = "Sequence Net Session", Tooltip = "Replicates the cutscenes this scene's sequence triggers play on the server over the world's network link" )
     class SW_KIT_API SequenceNetSessionComponent : public Component
