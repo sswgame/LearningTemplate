@@ -129,6 +129,40 @@ namespace sw
             static constexpr uint8 kArrLODChunk[4] = { 'L', 'O', 'D', 'S' };
             /** @brief 스킨드 메시의 낮은 상세 단계 스킨 덩어리의 이름입니다(`LODS` 덩어리 뒤에 온다). */
             static constexpr uint8 kArrLODSkinChunk[4] = { 'L', 'S', 'K', 'N' };
+            /** @brief 팔면체 임포스터 덩어리의 이름입니다(LOD 사슬의 마지막 단계 — 아틀라스는 옆 폴더의 DDS). */
+            static constexpr uint8 kArrImpostorChunk[4] = { 'I', 'M', 'P', 'O' };
+            /** @brief 임포스터 덩어리 내용의 바이트 수입니다(uint32 둘 + float32 넷). */
+            static constexpr uint32 kImpostorChunkSize = 4 * 2 + 4 * 4;
+
+            /** @brief 임포스터 덩어리(`IMPO`)를 씁니다. 임포스터가 없으면 쓰지 않습니다(없는 메시는 이전 파일과 바이트까지 같다). */
+            static void appendImpostorChunk( vector<uint8>& outBytes, const MeshImpostor& impostor )
+            {
+                if ( impostor._framesPerAxis == 0u )
+                    return;
+                const size_t lengthOffset = beginChunk( outBytes, kArrImpostorChunk );
+                LittleEndianUtil::appendUint32( outBytes, impostor._framesPerAxis );
+                LittleEndianUtil::appendUint32( outBytes, impostor._frameResolution );
+                LittleEndianUtil::appendFloat32( outBytes, impostor._center._x );
+                LittleEndianUtil::appendFloat32( outBytes, impostor._center._y );
+                LittleEndianUtil::appendFloat32( outBytes, impostor._center._z );
+                LittleEndianUtil::appendFloat32( outBytes, impostor._radius );
+                finishChunk( outBytes, lengthOffset );
+            }
+            /** @brief 임포스터 덩어리 내용을 읽습니다. 길이가 맞지 않거나 칸이 범위 밖이면(`MeshImpostor::isValid`) false 입니다. */
+            [[nodiscard]] static bool readImpostorChunk( ByteReader& chunk, MeshImpostor& outImpostor )
+            {
+                MeshImpostor impostor{};
+                impostor._framesPerAxis   = chunk.readUint32();
+                impostor._frameResolution = chunk.readUint32();
+                impostor._center._x       = chunk.readFloat32();
+                impostor._center._y       = chunk.readFloat32();
+                impostor._center._z       = chunk.readFloat32();
+                impostor._radius          = chunk.readFloat32();
+                if ( chunk.hasOverflowed() || chunk.isFullyRead() == false || impostor.isValid() == false )
+                    return false;
+                outImpostor = impostor;
+                return true;
+            }
 
             /**
              * @brief 정점 배열을 씁니다. 탄젠트는 받은 값이 아니라 기준(`Mesh::computeTangents`)으로 구해 싣는다 — 파일의 탄젠트가 런타임 메시와 늘 같다.
@@ -535,8 +569,9 @@ namespace sw
                     const bool   bSource     = Memory::compare( pChunkName, kArrSectionSourceChunk, 4 ) == 0;
                     const bool   bLOD        = Memory::compare( pChunkName, kArrLODChunk, 4 ) == 0;
                     const bool   bLODSkin    = Memory::compare( pChunkName, kArrLODSkinChunk, 4 ) == 0;
+                    const bool   bImpostor   = Memory::compare( pChunkName, kArrImpostorChunk, 4 ) == 0;
                     const uint32 chunkLength = reader.readUint32();
-                    const bool   bKnownChunk = bMorph || bSection || bSource || bLOD || bLODSkin;
+                    const bool   bKnownChunk = bMorph || bSection || bSource || bLOD || bLODSkin || bImpostor;
                     const uint8* pChunk      = bKnownChunk ? reader.readView( chunkLength ) : nullptr;
                     if ( bKnownChunk == false || reader.hasOverflowed() )
                     {
@@ -544,6 +579,15 @@ namespace sw
                         return false;
                     }
                     ByteReader chunk{ pChunk, chunkLength };
+                    if ( bImpostor )
+                    {
+                        if ( ioData._impostor._framesPerAxis != 0u || chunkLength != kImpostorChunkSize || readImpostorChunk( chunk, ioData._impostor ) == false )
+                        {
+                            SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedImpostor", "Mesh asset has a malformed impostor chunk" );
+                            return false;
+                        }
+                        continue;
+                    }
                     if ( bLOD )
                     {
                         if ( ioData._listLOD.empty() == false || readLODChunk( chunk, uvBounds, ioData._listLOD ) == false )
@@ -671,6 +715,7 @@ namespace sw
         MeshAssetFormatInternal::appendSectionSourceChunk( outBytes, data._listSection );
         MeshAssetFormatInternal::appendLODChunk( outBytes, data._listLOD, uvBounds );
         MeshAssetFormatInternal::appendLODSkinChunk( outBytes, data._listLOD );
+        MeshAssetFormatInternal::appendImpostorChunk( outBytes, data._impostor );
     }
 
     bool MeshAssetFormat::readFromBytes( const uint8* pData, size_t size, MeshAssetData& outData, float32* pOutBoundingRadius )

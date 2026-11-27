@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="8cc467137919c6fb3664d93d7e2fbcd3"?>
+<!-- 식생(FoliageComponent) 먼 셀의 팔면체 임포스터 — 인스턴스마다 카메라를 보는 쿼드 하나에 구운 아틀라스의 세 프레임을 섞는다(impostor.hlsl).
+     아틀라스 텍스처 · 경계 구 · 프레임 수는 컴포넌트가 메시마다 인스턴스에 싣는다(MeshImpostor). 프로퍼티 이름 · 타입 · 순서는 impostor.hlsl 의 SW_MATERIAL 구조체와 같다.
+     MATERIAL_VERTEX_DEFORM 은 위치 오프셋 훅(판 세우기)을 켜고 깊이 프리패스에서 빼며, MATERIAL_SHADOW_CAST_OFF 는 그림자를 끈다(판이 카메라를 봐서 빛에서 본 모양이 아니다). -->
+<MaterialDef formatVersion="0" name="Impostor" shaderPath="guid:a6bc5753db6d22f0d3c08c9c01292a05" surfaceModel="Lit" alphaMode="Mask" cullMode="None">
+	<_properties>
+		<item name="_tint" type="Vector4" defaultValue="1.0 1.0 1.0 1.0" displayName="Tint" group="Impostor"/>
+		<item name="_fadeParams" type="Vector4" defaultValue="60.0 80.0 0.0 0.0" displayName="Fade Start, Fade End" group="Impostor"/>
+		<item name="_impostorSphere" type="Vector4" defaultValue="0.0 0.0 0.0 1.0" displayName="Bounds Center XYZ, Radius" group="Impostor"/>
+		<item name="_impostorGrid" type="Vector4" defaultValue="8.0 6.0 0.0 0.0" displayName="Frames Per Axis, Log2 Frame Resolution" group="Impostor"/>
+		<item name="_alphaCutoff" type="Range" defaultValue="0.5" min="0.0" max="1.0" displayName="Alpha Cutoff" group="Impostor"/>
+		<item name="_albedoMap" type="Texture2D" displayName="Albedo Atlas" group="Impostor" bSrgb="1"/>
+		<item name="_normalMap" type="Texture2D" displayName="Normal Depth Atlas" group="Impostor" bSrgb="0"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_DOMAIN_SURFACE</item>
+			<item>MATERIAL_VERTEX_DEFORM</item>
+			<item>MATERIAL_SHADOW_CAST_OFF</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>

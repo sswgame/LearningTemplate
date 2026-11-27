@@ -556,6 +556,19 @@ namespace sw
         return true;
     }
 
+    void Mesh::setImpostor( const MeshImpostor& impostor )
+    {
+        const bool bEmpty = impostor._framesPerAxis == 0u; // 빈 서술은 떼기다(임포스터 없는 `.mesh` 를 다시 읽었다)
+        if ( bEmpty == false && impostor.isValid() == false )
+        {
+            SW_LOG_ERROR_ID( "Mesh.ImpostorInvalid", "Mesh '%#': impostor with %# frames per axis, %# px frames and radius %# is out of range - the mesh has no impostor", _sourceAsset.str(),
+                             impostor._framesPerAxis, impostor._frameResolution, impostor._radius );
+            _impostor = MeshImpostor{};
+            return;
+        }
+        _impostor = bEmpty ? MeshImpostor{} : impostor;
+    }
+
     uint32 Mesh::selectLOD( float32 allowedError ) const
     {
         // 오차는 단계가 낮아질수록 작아지지 않는다(`setLODs`). 허용 이하인 단계의 수가 곧 단계다.

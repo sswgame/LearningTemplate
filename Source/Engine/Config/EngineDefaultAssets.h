@@ -148,6 +148,8 @@ namespace sw
         PROPERTY( Required )
         DataPath _foliageMaterial; ///< 풀 · 나무 층(`FoliageComponent`)
         PROPERTY( Required )
+        DataPath _impostorMaterial; ///< 식생 먼 셀의 팔면체 임포스터(`FoliageComponent`, impostor.hlsl) — 아틀라스는 메시마다 인스턴스에 싣는다
+        PROPERTY( Required )
         DataPath _terrainMaterial; ///< 지형(`TerrainComponent`)
         PROPERTY( Required )
         DataPath _terrainGeomorphMaterial; ///< 지오모프를 켠 지형 - terrain.hlsl 에 정점 변형(MATERIAL_VERTEX_DEFORM)을 켠 같은 머티리얼
