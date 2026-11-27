@@ -70,10 +70,10 @@ namespace sw
          */
         void setGPUSelectionActive( bool bActive ) { _bGPUSelectionActive = bActive ? SW_TRUE : SW_FALSE; }
         /**
-         * @brief 화면 크기를 잴 뷰(이번 프레임 뷰 또는 대기 뷰)가 있으면 true 입니다. LOD 고르기와 텍스처 스트리밍의 화면 크기 기록이 이 판정 하나를 본다.
+         * @brief 화면 크기를 잴 뷰(이번 프레임 뷰 또는 대기 뷰)가 있으면 true 입니다(`LODView::hasViewToMeasure`). LOD 고르기와 텍스처 스트리밍의 화면 크기 기록이 이것을 본다.
          * @details 빈 뷰 목록(카메라를 지운 프레임 · 씬을 바꾸는 사이)도 "뷰 없음" 이다 — 받았다고 치면 모든 화면 크기가 0 이라 메시가 가장 거친 단계로, 텍스처가 작은 밉으로 간다.
          */
-        bool hasViews() const { return _listView.empty() == false || _bHasPendingView == SW_TRUE; }
+        bool hasViews() const { return LODView::hasViewToMeasure( _listView.size(), _bHasPendingView == SW_TRUE ); }
         /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다(텍스처 밉 요청 우선순위도 이것을 쓴다). */
         float32 computeScreenSize( const MeshComponent& component ) const;
         /**
