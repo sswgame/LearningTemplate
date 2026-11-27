@@ -32,8 +32,10 @@
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "GameFramework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
@@ -174,20 +176,14 @@ namespace sw
             Client
         };
 
-        /** @brief 서버 — 접속 하나의 폰입니다. */
-        struct ServerPawn
+        /** @brief 서버 — 접속 하나의 폰입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). */
+        struct ServerPawn : ServerPawnSlot
         {
-            GameObjectHandle _object{};
-            GameObjectHandle _controller{};       ///< 원격 조종자 오브젝트
             AbsolutePosition _acceptedPosition{}; ///< 허브 규칙이 받은 마지막 자리(절대) — 받지 않은 걸음은 여기로 되돌린다
             uint32           _avatarID{ 0 };
-            int32            _connectionID{ constant::invalid_index::kInt32 };
             uint8            _bSeen{ SW_FALSE };  ///< 이번 프레임의 접속 목록에 있다
             uint8            _teleportCount{ 0 }; ///< 규칙이 받은 자리로 되돌리거나 타고 내릴 때마다 오른다
             uint8            _mountNumber{ 0 };   ///< 마지막으로 낸 탈것 번호(바뀌면 순간 이동이다)
-            int64            _floorTick{ 0 };     ///< 마지막 명령이 푼 바닥 틱(바닥 기준 자리를 이 자세로 잰다)
-            int32            _floorTickOffset{ 0 };
-            uint8            _bFloorTickKnown{ SW_FALSE };
         };
 
         /** @brief 클라이언트 — 남의 폰 모습 하나입니다. */
@@ -290,10 +286,10 @@ namespace sw
         Subscription                           _localBodySuspension;                     ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
         SW_TRANSIENT PredictedPawnReplicator<HubPawnState, HubPawnInput> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
         SW_TRANSIENT vector<ServerPawn> _listServerPawn;
-        SW_TRANSIENT vector<RemotePawn> _listRemotePawn;
-        SW_TRANSIENT vector<HubAvatarSession> _listSession;   ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
-        SW_TRANSIENT vector<MeleeHitClaim> _listClaimScratch; ///< 서버 — 허브에는 근접 주장이 없다(꺼내는 형식이 요구한다)
-        SW_TRANSIENT vector<uint32> _listEntityScratch;       ///< 클라이언트 — 보이는 엔티티
+        SW_TRANSIENT RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 폰
+        SW_TRANSIENT vector<HubAvatarSession> _listSession;        ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
+        SW_TRANSIENT vector<MeleeHitClaim> _listClaimScratch;      ///< 서버 — 허브에는 근접 주장이 없다(꺼내는 형식이 요구한다)
+        SW_TRANSIENT vector<uint32> _listEntityScratch;            ///< 클라이언트 — 보이는 엔티티
         SW_TRANSIENT vector<uint8>    _bytesScratch;
         TickedFloorStep*              _pFloorStep;           ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
         SW_TRANSIENT float3           _floorLocalPosition;   ///< 클라이언트 — 디딘 바닥 기준의 자리(밀림 감시)

@@ -93,7 +93,7 @@ namespace sw
         , _routerSubscription{}
         , _predictedPawn{}
         , _listServerPawn{}
-        , _listRemotePawn{}
+        , _remotePawnTable{}
         , _listSession{}
         , _listClaimScratch{}
         , _listEntityScratch{}
@@ -124,7 +124,7 @@ namespace sw
         // 세운 오브젝트는 씬과 함께 사라진다 — 등록만 뗀다(끝나는 중의 씬에서 오브젝트를 지우지 않는다).
         _routerSubscription.reset();
         _listServerPawn.clear();
-        _listRemotePawn.clear();
+        _remotePawnTable.clear( []( const RemotePawn& ) {} );
         _localAvatarID = 0;
         _role          = Role::None;
         _bStartTried   = SW_FALSE;
@@ -229,13 +229,12 @@ namespace sw
             removeServerPawn( manager, pawn );
         }
         _listServerPawn.clear();
-        for ( const RemotePawn& remote : _listRemotePawn )
+        _remotePawnTable.clear( [&manager]( const RemotePawn& remote )
         {
             GameObject* pObject = manager.resolveGameObject( remote._object );
             if ( pObject != nullptr )
                 manager.destroyGameObject( pObject );
-        }
-        _listRemotePawn.clear();
+        } );
         GameObject* pLocal = manager.resolveGameObject( _localPawn );
         _localBodySuspension.reset();
         if ( pLocal != nullptr && _localAvatarID != 0 )
@@ -336,8 +335,8 @@ namespace sw
             pPawn != nullptr ? RemoteControllerComponent::spawnForConnection( manager, hashed_string( "HubRemoteController" ), session._connectionID, *pPawn ) : nullptr;
         if ( pRemote != nullptr )
         {
-            pawn._object     = pObject->getHandle();
-            pawn._controller = pRemote->getOwner()->getHandle();
+            pawn._object           = pObject->getHandle();
+            pawn._remoteController = pRemote->getOwner()->getHandle();
             pRemote->getOwner()->setAlwaysLoaded( true );
             // 저장된 자리 · 시작 자리에 다른 몸이 서 있으면 곁의 빈 자리에 세운다(언리얼 `FindTeleportSpot`). 빈 자리가 없거나 규칙이 받지 않으면 그 자리 그대로다(서로 밀려난다).
             const optional<float3> spot = pObject->getComponent<CharacterControllerComponent>()->findFreeSpot( origin.toLocal( session._position ), _spawnSearchRadius );
@@ -359,11 +358,7 @@ namespace sw
         PawnComponent* pPawn   = pObject != nullptr ? pObject->getComponent<PawnComponent>() : nullptr;
         if ( pPawn != nullptr )
             (void)VehicleSeatComponent::dismount( *pPawn, false ); // 타고 있지 않으면 할 일이 없다 — 말은 말 AI 에게 돌아간다
-        GameObject* pController = manager.resolveGameObject( pawn._controller );
-        if ( pController != nullptr )
-            manager.destroyGameObject( pController );
-        if ( pObject != nullptr )
-            manager.destroyGameObject( pObject );
+        pawn.destroyObjects( manager );
     }
 
     void HubPawnReplicationComponent::syncServerMountList( GameObjectManager& manager )
@@ -391,25 +386,18 @@ namespace sw
         GameObject* pObject = manager.resolveGameObject( pawn._object );
         if ( pObject == nullptr )
             return;
-        const GameObject*          pControllerObject = manager.resolveGameObject( pawn._controller );
+        const GameObject*          pControllerObject = manager.resolveGameObject( pawn._remoteController );
         RemoteControllerComponent* pRemote           = pControllerObject != nullptr ? pControllerObject->getComponent<RemoteControllerComponent>() : nullptr;
         HubPawnState               state             = captureState( manager, *pObject );
-        state._floorTickOffset                       = pawn._floorTickOffset;
-        state._bFloorTickKnown                       = pawn._bFloorTickKnown;
-        HubPawnInput     input;
-        optional<uint32> lastTick{};
-        optional<uint32> inputTick = _server.popNextIntent( pawn._connectionID, input._intent, input._pawnEntityID, _listClaimScratch );
-        while ( inputTick.has_value() )
-        {
-            lastTick         = inputTick;
-            input._inputTick = *inputTick;
-            TickedFloorOffset::update( _tick, *inputTick, state._floorTickOffset, state._bFloorTickKnown );
-            pawn._floorTickOffset = state._floorTickOffset;
-            pawn._bFloorTickKnown = state._bFloorTickKnown;
-            pawn._floorTick       = TickedFloorOffset::findTick( state._floorTickOffset, state._bFloorTickKnown, *inputTick ).value_or( 0 );
-            const bool bOwnPawn   = input._pawnEntityID == makePawnEntityID( pawn._avatarID, state._mountNumber );
+        HubPawnInput               input;
+        const optional<uint32>     lastTick = pawn.pollIntents( _server, _tick, 0, input._intent, input._pawnEntityID, _listClaimScratch, [&]( uint32 inputTick )
+            {
+            input._inputTick       = inputTick;
+            state._floorTickOffset = pawn._floorTickOffset; // 이 명령의 바닥 틱 차이(꺼내기가 명령마다 고친다)
+            state._bFloorTickKnown = pawn._bFloorTickKnown;
+            const bool bOwnPawn    = input._pawnEntityID == makePawnEntityID( pawn._avatarID, state._mountNumber );
             if ( pRemote != nullptr )
-                pRemote->receiveIntent( *inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() ); // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
+                pRemote->receiveIntent( inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() ); // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
             state = simulateTick( manager, hub, *pObject, state, input, pawn._avatarID, CharacterMotionPass::Live );
             if ( hub.findServer()->moveAvatar( pawn._avatarID, Internal::getPosition( state ), StepSeconds{ _tickInterval }, state._mountNumber != 0 ) == HubActionResult::Ok )
                 pawn._acceptedPosition = Internal::getPosition( state );
@@ -419,8 +407,9 @@ namespace sw
                 ++pawn._teleportCount;
             }
             applyState( manager, *pObject, state );
-            inputTick = _server.popNextIntent( pawn._connectionID, input._intent, input._pawnEntityID, _listClaimScratch );
-        }
+        } );
+        state._floorTickOffset              = pawn._floorTickOffset; // 입력이 없던 틱에도 소유자 상태는 지금 차이를 싣는다
+        state._bFloorTickKnown              = pawn._bFloorTickKnown;
         if ( lastTick.has_value() == false )
             return; // 입력이 오지 않았다 — 언리얼 서버처럼 원격 폰은 입력이 올 때까지 그 자리다
         if ( writeState( state, _bytesScratch ) )
@@ -670,10 +659,7 @@ namespace sw
 
     void HubPawnReplicationComponent::updateRemotePawnList( GameObjectManager& manager )
     {
-        for ( RemotePawn& remote : _listRemotePawn )
-        {
-            remote._bSeen = SW_FALSE;
-        }
+        _remotePawnTable.beginFrame();
         const GameObject* pLocal         = manager.resolveGameObject( _localPawn );
         const uint8       ownMountNumber = pLocal != nullptr ? findMountNumber( manager, *pLocal ) : 0;
         _listEntityScratch.clear();
@@ -720,22 +706,13 @@ namespace sw
                 pMount->setState( state, position );
                 continue;
             }
-            RemotePawn* pRemote = nullptr;
-            for ( RemotePawn& remote : _listRemotePawn )
-            {
-                if ( remote._entityID == entityID )
-                    pRemote = &remote;
-            }
-            if ( pRemote == nullptr )
-            {
+            RemotePawn* const pRemote                 = &_remotePawnTable.acquire( entityID, [this, &manager, &position]( RemotePawn& added )
+                            {
                 GameObject* pSpawned = spawnPawnObject( manager, HubPawnReplicationComponentInternal::kRemotePawnName, position );
-                pRemote              = &_listRemotePawn.emplace_back(); // 세우지 못해도 목록에 둔다 — 프레임마다 다시 시도하지 않는다
-                pRemote->_entityID   = entityID;
-                pRemote->_object     = pSpawned != nullptr ? pSpawned->getHandle() : GameObjectHandle{};
-            }
+                added._object        = pSpawned != nullptr ? pSpawned->getHandle() : GameObjectHandle{};
+            } );
             pRemote->_floorNumber                     = floorNumber;
             pRemote->_floorLocalPosition              = floorNumber != 0 ? float3::transform( position - floorPosition, std::as_const( floorRotation ).inverse() ) : float3{};
-            pRemote->_bSeen                           = SW_TRUE;
             GameObject*                   pObject     = manager.resolveGameObject( pRemote->_object );
             SceneComponent*               pRoot       = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             CharacterMovementComponent*   pMovement   = pObject != nullptr ? pObject->getComponent<CharacterMovementComponent>() : nullptr;
@@ -751,14 +728,12 @@ namespace sw
             if ( yaw != pMovement->getFacingYaw() )
                 pMovement->setFacingYaw( yaw );
         }
-        for ( const RemotePawn& remote : _listRemotePawn )
+        _remotePawnTable.endFrame( [&manager]( const RemotePawn& remote )
         {
-            GameObject* pGone = remote._bSeen == SW_FALSE ? manager.resolveGameObject( remote._object ) : nullptr;
+            GameObject* pGone = manager.resolveGameObject( remote._object );
             if ( pGone != nullptr )
                 manager.destroyGameObject( pGone );
-        }
-        VectorUtil::removeIf( _listRemotePawn, []( const RemotePawn& remote )
-        { return remote._bSeen == SW_FALSE; } );
+        } );
     }
 
     // ------------------------------------------------------------------------------
@@ -850,7 +825,7 @@ namespace sw
 
     const HubPawnReplicationComponent::RemotePawn* HubPawnReplicationComponent::findRemoteRider() const
     {
-        for ( const RemotePawn& remote : _listRemotePawn )
+        for ( const RemotePawn& remote : _remotePawnTable.getEntries() )
         {
             if ( remote._floorNumber != 0 )
                 return &remote;
