@@ -14,7 +14,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Registry/NamedEntryRegistry.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"

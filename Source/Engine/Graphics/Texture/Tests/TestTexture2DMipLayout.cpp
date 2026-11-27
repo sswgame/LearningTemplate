@@ -5,7 +5,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
@@ -30,28 +30,28 @@ namespace
         static vector<uint8> makeDDS( const FormatCase& format, uint32 width, uint32 height, uint32 mipCount, uint64& outPayloadBytes )
         {
             vector<uint8> bytes;
-            LittleEndianUtil::appendUint32( bytes, DDSFormat::kMagic );
-            LittleEndianUtil::appendUint32( bytes, DDSFormat::kHeaderSize );
-            LittleEndianUtil::appendUint32( bytes, 0 );
-            LittleEndianUtil::appendUint32( bytes, height );
-            LittleEndianUtil::appendUint32( bytes, width );
-            LittleEndianUtil::appendUint32( bytes, 0 );
-            LittleEndianUtil::appendUint32( bytes, 0 );
-            LittleEndianUtil::appendUint32( bytes, mipCount );
+            ByteOrderCodec::appendUint32( bytes, DDSFormat::kMagic );
+            ByteOrderCodec::appendUint32( bytes, DDSFormat::kHeaderSize );
+            ByteOrderCodec::appendUint32( bytes, 0 );
+            ByteOrderCodec::appendUint32( bytes, height );
+            ByteOrderCodec::appendUint32( bytes, width );
+            ByteOrderCodec::appendUint32( bytes, 0 );
+            ByteOrderCodec::appendUint32( bytes, 0 );
+            ByteOrderCodec::appendUint32( bytes, mipCount );
             for ( uint32 index = 0; index < 11; ++index )
-                LittleEndianUtil::appendUint32( bytes, 0 );
-            LittleEndianUtil::appendUint32( bytes, DDSFormat::kPixelFormatSize );
-            LittleEndianUtil::appendUint32( bytes, DDSFormat::kPixelFormatFourCCFlag );
-            LittleEndianUtil::appendUint32( bytes, DDSFormat::kDx10FourCC );
+                ByteOrderCodec::appendUint32( bytes, 0 );
+            ByteOrderCodec::appendUint32( bytes, DDSFormat::kPixelFormatSize );
+            ByteOrderCodec::appendUint32( bytes, DDSFormat::kPixelFormatFourCCFlag );
+            ByteOrderCodec::appendUint32( bytes, DDSFormat::kDx10FourCC );
             for ( uint32 index = 0; index < 5; ++index )
-                LittleEndianUtil::appendUint32( bytes, 0 );
+                ByteOrderCodec::appendUint32( bytes, 0 );
             for ( uint32 index = 0; index < 5; ++index )
-                LittleEndianUtil::appendUint32( bytes, 0 ); // caps · caps2 · caps3 · caps4 · 예약
-            LittleEndianUtil::appendUint32( bytes, format._dxgiFormat );
-            LittleEndianUtil::appendUint32( bytes, 3 ); // TEXTURE2D
-            LittleEndianUtil::appendUint32( bytes, 0 );
-            LittleEndianUtil::appendUint32( bytes, 1 );
-            LittleEndianUtil::appendUint32( bytes, 0 );
+                ByteOrderCodec::appendUint32( bytes, 0 ); // caps · caps2 · caps3 · caps4 · 예약
+            ByteOrderCodec::appendUint32( bytes, format._dxgiFormat );
+            ByteOrderCodec::appendUint32( bytes, 3 ); // TEXTURE2D
+            ByteOrderCodec::appendUint32( bytes, 0 );
+            ByteOrderCodec::appendUint32( bytes, 1 );
+            ByteOrderCodec::appendUint32( bytes, 0 );
             outPayloadBytes = 0;
             for ( uint32 mip = 0; mip < mipCount; ++mip )
                 outPayloadBytes += computeMipBytes( format, width, height, mip );

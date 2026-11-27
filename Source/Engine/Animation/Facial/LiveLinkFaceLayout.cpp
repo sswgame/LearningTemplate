@@ -6,6 +6,8 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionValidation.h"
@@ -17,95 +19,46 @@ namespace sw
     {
         struct LiveLinkFaceInternal
         {
-            /** @brief 빅 엔디언 바이트 읽기입니다. 모자라면 실패를 기억하고 0 을 냅니다. */
+            /** @brief Live Link Face 패킷(빅 엔디언)을 읽습니다. 범위 검사 · 끈적한 실패는 `ByteReader` 가 맡고 여기는 FString 꼴만 더한다. */
             class Reader
             {
             public:
                 Reader( const uint8* pData, size_t size )
-                    : _pData{ pData }
-                    , _size{ size }
-                    , _offset{ 0 }
-                    , _bFailed{ SW_FALSE }
+                    : _reader{ pData, size }
                 {
                 }
 
-                uint8 readUint8()
-                {
-                    if ( require( 1 ) == false )
-                        return 0;
-                    return _pData[_offset++];
-                }
-
-                uint32 readUint32()
-                {
-                    if ( require( 4 ) == false )
-                        return 0;
-                    const uint32 value = ( static_cast<uint32>( _pData[_offset] ) << 24 ) | ( static_cast<uint32>( _pData[_offset + 1] ) << 16 ) |
-                                         ( static_cast<uint32>( _pData[_offset + 2] ) << 8 ) | static_cast<uint32>( _pData[_offset + 3] );
-                    _offset += 4;
-                    return value;
-                }
-
-                int32   readInt32() { return static_cast<int32>( readUint32() ); }
-                float32 readFloat32() { return BitUtil::bitsToFloat( readUint32() ); }
+                uint8   readUint8() { return _reader.readUint8(); }
+                int32   readInt32() { return static_cast<int32>( _reader.readUint32<ByteOrder::Big>() ); }
+                float32 readFloat32() { return _reader.readFloat32<ByteOrder::Big>(); }
 
                 /** @brief FString — int32 길이(끝 널 포함) 뒤 ANSI 바이트입니다. 음수 길이(UTF-16)는 받지 않습니다. 실패는 `hasFailed` 가 알리고 빈 글을 냅니다. */
                 string takeString()
                 {
-                    const int32 length      = readInt32();
-                    const bool  bUnreadable = _bFailed || length < 0; // 음수 길이는 UTF-16 문자열이다
-                    if ( bUnreadable || require( static_cast<size_t>( length ) ) == false )
-                    {
-                        _bFailed = SW_TRUE;
+                    const int32 length = readInt32();
+                    if ( length < 0 ) // 음수 길이는 UTF-16 문자열이다
+                        _reader.markFailed();
+                    const uint8* pText = length < 0 ? nullptr : _reader.readView( static_cast<size_t>( length ) );
+                    if ( hasFailed() || pText == nullptr )
                         return string{};
-                    }
-                    const bool   bNullTerminated = length > 0 && _pData[_offset + static_cast<size_t>( length ) - 1] == 0;
+                    const bool   bNullTerminated = length > 0 && pText[static_cast<size_t>( length ) - 1] == 0;
                     const size_t textLength      = bNullTerminated ? static_cast<size_t>( length ) - 1 : static_cast<size_t>( length );
-                    string       text( reinterpret_cast<const utf8*>( _pData + _offset ), textLength );
-                    _offset += static_cast<size_t>( length );
-                    return text;
+                    return string( reinterpret_cast<const utf8*>( pText ), textLength );
                 }
 
                 /** @brief 쓰지 않는 필드 @p count 바이트를 건너뜁니다. 모자라면 실패를 기억합니다. */
-                void skipBytes( size_t count )
-                {
-                    if ( require( count ) )
-                        _offset += count;
-                }
+                void skipBytes( size_t count ) { (void)_reader.skipBytes( count ); }
 
-                bool   hasFailed() const { return _bFailed; }
-                size_t getRemaining() const { return _size - _offset; }
+                bool   hasFailed() const { return _reader.hasOverflowed(); }
+                size_t getRemaining() const { return _reader.getRemainingByteCount(); }
 
             private:
-                bool require( size_t count )
-                {
-                    if ( _bFailed || _size - _offset < count )
-                    {
-                        _bFailed = SW_TRUE;
-                        return false;
-                    }
-                    return true;
-                }
-
-            private:
-                const uint8* _pData;
-                size_t       _size;
-                size_t       _offset;
-                uint8        _bFailed : 1;
+                ByteReader _reader;
             };
-            /** @brief 32비트 값을 빅 엔디안으로 덧붙입니다. */
-            static void appendUint32( vector<uint8>& outBytes, uint32 value )
-            {
-                outBytes.push_back( static_cast<uint8>( value >> 24 ) );
-                outBytes.push_back( static_cast<uint8>( value >> 16 ) );
-                outBytes.push_back( static_cast<uint8>( value >> 8 ) );
-                outBytes.push_back( static_cast<uint8>( value ) );
-            }
-
             /** @brief 길이(끝 0 포함) 앞붙임 문자열을 덧붙입니다. */
             static void appendString( vector<uint8>& outBytes, const string& text )
             {
-                appendUint32( outBytes, static_cast<uint32>( text.size() + 1 ) );
+                ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, static_cast<uint32>( text.size() + 1 ) );
                 outBytes.insert( outBytes.end(), text.begin(), text.end() );
                 outBytes.push_back( 0 );
             }
@@ -249,14 +202,14 @@ namespace sw
         outBytes.push_back( version );
         Internal::appendString( outBytes, frame._deviceID );
         Internal::appendString( outBytes, frame._subjectName );
-        Internal::appendUint32( outBytes, static_cast<uint32>( frame._frameNumber ) );
-        Internal::appendUint32( outBytes, BitUtil::floatToBits( 0.0f ) );
-        Internal::appendUint32( outBytes, 60u );
-        Internal::appendUint32( outBytes, 1u );
+        ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, static_cast<uint32>( frame._frameNumber ) );
+        ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, BitUtil::floatToBits( 0.0f ) );
+        ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, 60u );
+        ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, 1u );
         outBytes.push_back( static_cast<uint8>( frame._listValue.size() ) );
         for ( const float32 value : frame._listValue )
         {
-            Internal::appendUint32( outBytes, BitUtil::floatToBits( value ) );
+            ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, BitUtil::floatToBits( value ) );
         }
     }
 

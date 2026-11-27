@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Network/NetAddress.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 
 #include <cstring>
 
@@ -34,7 +34,7 @@ namespace sw
     uint64 NetChallenge::nextSalt()
     {
         uint8 arrCounter[8];
-        LittleEndianUtil::writeUint64( arrCounter, ++_saltCount );
+        ByteOrderCodec::writeUint64( arrCounter, ++_saltCount );
         const uint64 salt = SecureUtil::sipHash24( _saltKey, arrCounter, sizeof( arrCounter ) );
         return salt != 0 ? salt : 1u; // 0 은 "아직 솔트를 받지 못했다" 는 뜻이다
     }
@@ -54,8 +54,8 @@ namespace sw
         arrInput[NetAddress::kByteCount + 1] = 0;
         arrInput[NetAddress::kByteCount + 2] = static_cast<uint8>( address._port & 0xFFu );
         arrInput[NetAddress::kByteCount + 3] = static_cast<uint8>( address._port >> 8 );
-        LittleEndianUtil::writeUint64( arrInput + NetAddress::kByteCount + 4, clientSalt );
-        LittleEndianUtil::writeUint64( arrInput + NetAddress::kByteCount + 12, static_cast<uint64>( window ) );
+        ByteOrderCodec::writeUint64( arrInput + NetAddress::kByteCount + 4, clientSalt );
+        ByteOrderCodec::writeUint64( arrInput + NetAddress::kByteCount + 12, static_cast<uint64>( window ) );
         return SecureUtil::sipHash24( _key, arrInput, sizeof( arrInput ) ) | 1u; // 0은 "아직 챌린지를 받지 못했다"는 뜻이라 쓰지 않는다.
     }
 

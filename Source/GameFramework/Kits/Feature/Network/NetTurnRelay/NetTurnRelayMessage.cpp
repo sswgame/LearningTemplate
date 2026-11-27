@@ -12,7 +12,7 @@
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/NetConnectionState.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
@@ -118,7 +118,7 @@ namespace sw
         // 키 있는 PRF(SipHash-2-4)에 카운터를 넣는다. 옛 식(비밀 + n × 황금비 의 mix64)은 splitmix 수열이라 받은 토큰에서 키를 되찾아 남의 자리 토큰을 맞힐 수 있었다.
         ++_tokenCount;
         uint8 arrCounter[8];
-        LittleEndianUtil::writeUint64( arrCounter, _tokenCount );
+        ByteOrderCodec::writeUint64( arrCounter, _tokenCount );
         const uint64 token = SecureUtil::sipHash24( _tokenKey, arrCounter, sizeof( arrCounter ) );
         return token != 0 ? token : 1u;
     }

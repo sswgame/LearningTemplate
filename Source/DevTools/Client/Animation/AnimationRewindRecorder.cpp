@@ -556,18 +556,18 @@ namespace sw
             const float32 arrRotation[4] = { rotation._x * sign, rotation._y * sign, rotation._z * sign, rotation._w * sign };
             for ( const float32 component : arrRotation )
             {
-                LittleEndianUtil::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( component, 1.0f ) );
+                ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( component, 1.0f ) );
             }
             const float3& translation = pose.getTranslations()[boneIndex];
-            LittleEndianUtil::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( translation._x, translationRange ) );
-            LittleEndianUtil::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( translation._y, translationRange ) );
-            LittleEndianUtil::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( translation._z, translationRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( translation._x, translationRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( translation._y, translationRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( translation._z, translationRange ) );
             if ( bScaled == false )
                 continue;
             const float3& scale = pose.getScales()[boneIndex];
-            LittleEndianUtil::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( scale._x, scaleRange ) );
-            LittleEndianUtil::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( scale._y, scaleRange ) );
-            LittleEndianUtil::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( scale._z, scaleRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( scale._x, scaleRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( scale._y, scaleRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( scale._z, scaleRange ) );
         }
     }
 

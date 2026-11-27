@@ -414,7 +414,7 @@ namespace sw
     bool OnlineServiceHost::respondError( const NetRequestToken& token, uint16 errorCode, const BitWriter* pDetail )
     {
         _responseBytes.clear();
-        LittleEndianUtil::appendUint16( _responseBytes, errorCode );
+        ByteOrderCodec::appendUint16( _responseBytes, errorCode );
         if ( pDetail != nullptr )
             _responseBytes.insert( _responseBytes.end(), pDetail->getBytes().begin(), pDetail->getBytes().begin() + pDetail->getByteCount() );
         const NetResponseRetention retention = OnlineError::isRetryable( errorCode ) ? NetResponseRetention::Discard : NetResponseRetention::Keep; // 다시 하라는 오류를 기억하면 같은 키의 재시도가 같은 오류만 받는다
@@ -714,8 +714,8 @@ namespace sw
     void OnlineServiceHost::respondVersionMismatch( const NetRequestToken& token )
     {
         _responseBytes.clear();
-        LittleEndianUtil::appendUint16( _responseBytes, OnlineError::kVersionMismatch );
-        LittleEndianUtil::appendUint64( _responseBytes, _schemaHash );
+        ByteOrderCodec::appendUint16( _responseBytes, OnlineError::kVersionMismatch );
+        ByteOrderCodec::appendUint64( _responseBytes, _schemaHash );
         (void)_requestServer.respond( token, NetRequestStatus::ApplicationError, _responseBytes.data(), static_cast<int32>( _responseBytes.size() ) );
     }
 
@@ -728,7 +728,7 @@ namespace sw
     bool OnlineServiceHost::sendPushToConnection( StreamConnectionHandle connection, uint16 kind, const BitWriter& body )
     {
         _responseBytes.clear();
-        LittleEndianUtil::appendUint16( _responseBytes, kind ); // 종류 u16 리틀 엔디언(오류 코드와 같은 모양)
+        ByteOrderCodec::appendUint16( _responseBytes, kind ); // 종류 u16 리틀 엔디언(오류 코드와 같은 모양)
         _responseBytes.insert( _responseBytes.end(), body.getBytes().begin(), body.getBytes().begin() + body.getByteCount() );
         const StreamSendResult result = _endpoint.sendMessage( connection, _responseBytes.data(), static_cast<int32>( _responseBytes.size() ) );
         return result == StreamSendResult::Queued || result == StreamSendResult::QueuedAboveHighWatermark;

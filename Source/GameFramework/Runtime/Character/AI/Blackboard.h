@@ -10,7 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -56,14 +56,14 @@ namespace sw
     struct BlackboardSlot
     {
         using Type                      = const Blackboard;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "BBRD" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "BBRD" );
     };
 
     /** @brief 동작이 쓰는 칸입니다. */
     struct BlackboardWriteSlot
     {
         using Type                      = Blackboard;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "BBWR" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "BBWR" );
     };
 
     /**

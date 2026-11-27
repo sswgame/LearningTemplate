@@ -11,7 +11,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -60,7 +60,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr uint32 kMagic        = LittleEndianUtil::makeFourCC( "SWPA" );
+        static constexpr uint32 kMagic        = ByteOrderCodec::makeFourCC( "SWPA" );
         static constexpr int32  kMaxRoleCount = 64; ///< 역할 수 상한(`_listRole` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
 
         PROPERTY( Replicated )

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
@@ -101,7 +101,7 @@ SW_TEST_CASE( StateIOTest, ExpectedSectionRejectsOtherVersionOrTag )
     sw::Archive                              any( written.getData(), written.getSize() );
     const sw::optional<sw::StateIO::Section> section = sw::StateIO::readSection( any );
     SW_REQUIRE_TRUE( section.has_value() );
-    SW_EXPECT_EQUAL( sw::LittleEndianUtil::makeFourCC( "TEST" ), section->_tag );
+    SW_EXPECT_EQUAL( sw::ByteOrderCodec::makeFourCC( "TEST" ), section->_tag );
     SW_EXPECT_EQUAL( 2u, section->_version );
 }
 

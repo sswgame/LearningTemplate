@@ -8,7 +8,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Module/ModuleLibraryUtil.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -37,7 +37,7 @@ namespace sw
                 utf8   _arrPDBPath[1];
             };
 
-            static constexpr DWORD kRsdsSignature = LittleEndianUtil::makeFourCC( "RSDS" );
+            static constexpr DWORD kRsdsSignature = ByteOrderCodec::makeFourCC( "RSDS" );
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
             struct BuildIDQuery
             {

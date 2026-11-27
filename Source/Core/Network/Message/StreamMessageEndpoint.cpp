@@ -564,7 +564,7 @@ namespace sw
                 if ( now - lastPingNanoseconds < interval )
                     continue;
                 lastPingNanoseconds = now;
-                LittleEndianUtil::writeInt64( arrBody, now );
+                ByteOrderCodec::writeInt64( arrBody, now );
                 (void)sendFrame( StreamConnectionHandle::fromPacked( packed ), StreamFrameKind::Ping, arrBody, StreamMessageEndpointInternal::kPingBodySize );
             }
         }

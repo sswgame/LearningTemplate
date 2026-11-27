@@ -8,7 +8,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -33,7 +33,7 @@ namespace sw
     struct AIControllerSlot
     {
         using Type                      = AIControllerComponent;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "AICT" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "AICT" );
     };
 
     /**

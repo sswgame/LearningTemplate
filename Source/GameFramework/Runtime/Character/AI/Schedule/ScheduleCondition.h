@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
@@ -73,7 +73,7 @@ namespace sw
     struct ScheduleConditionSlot
     {
         using Type                      = const ScheduleConditionContext;
-        static constexpr uint32 kSlotID = LittleEndianUtil::makeFourCC( "SCHD" );
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "SCHD" );
     };
 } // namespace sw
 

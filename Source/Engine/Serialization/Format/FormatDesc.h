@@ -89,7 +89,7 @@ namespace sw
         static bool report( const expected<void>& checked, string_view sourceName );
 
     private:
-        /** @brief `LittleEndianUtil::makeFourCC` 와 같은 값입니다(파일 앞의 글자 순서) — 형식을 선언하는 헤더마다 그 헤더를 끌지 않게 여기 둔다. */
+        /** @brief `ByteOrderCodec::makeFourCC` 와 같은 값입니다(파일 앞의 글자 순서) — 형식을 선언하는 헤더마다 그 헤더를 끌지 않게 여기 둔다. */
         static constexpr uint32 makeTag( const utf8 ( &tag )[5] ) noexcept
         {
             return static_cast<uint32>( static_cast<uint8>( tag[0] ) ) | ( static_cast<uint32>( static_cast<uint8>( tag[1] ) ) << 8 ) | ( static_cast<uint32>( static_cast<uint8>( tag[2] ) ) << 16 ) |

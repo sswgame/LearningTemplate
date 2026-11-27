@@ -394,8 +394,8 @@ namespace sw
         const int32          bodySize = _packetWriter.getByteCount();
         if ( bodySize > 0 )
             std::memcpy( pPacket + NetEndpointInternal::kHeaderSize, body.data(), static_cast<size_t>( bodySize ) );
-        LittleEndianUtil::writeUint32( pPacket, headerID );
-        LittleEndianUtil::writeUint32( pPacket + 4, computePacketChecksum( headerID, pPacket + NetEndpointInternal::kHeaderSize, bodySize ) );
+        ByteOrderCodec::writeUint32( pPacket, headerID );
+        ByteOrderCodec::writeUint32( pPacket + 4, computePacketChecksum( headerID, pPacket + NetEndpointInternal::kHeaderSize, bodySize ) );
     }
 
     void NetEndpoint::sendFramed( const NetEndpointSlot& slot, uint32 headerID )
@@ -1374,7 +1374,7 @@ namespace sw
         }
         slot._probeTime = nowSeconds;
         uint8 arrToken[sizeof( uint64 )]{};
-        LittleEndianUtil::writeUint64( arrToken, slot._probeToken );
+        ByteOrderCodec::writeUint64( arrToken, slot._probeToken );
         if ( writeSealed( slot, PacketKind::PathProbe, arrToken, static_cast<int32>( sizeof( arrToken ) ) ) )
             replyFramed( inoutReply, _protocolID );
     }

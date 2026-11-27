@@ -1,12 +1,12 @@
 /**
  * @file ByteStream.h
  * @brief 바이트 단위 직렬화 — 리틀 엔디언 정수 · 실수를 버퍼 끝에 덧붙이는 `ByteWriter` 와, 범위를 검사하며 읽는 `ByteReader` 입니다.
- * @details 파일 형식(프로브 · 메시 · 파괴 기록)과 패킷이 같은 바이트 순서 규칙을 쓰도록 한 자리에 둡니다. 바이트 순서는 `LittleEndianUtil` 이 정하고
+ * @details 파일 형식(프로브 · 메시 · 파괴 기록)과 패킷이 같은 바이트 순서 규칙을 쓰도록 한 자리에 둡니다. 바이트 순서는 `ByteOrderCodec` 이 정하고
  *          (호스트 순서와 무관), 이 두 타입은 위치와 범위를 맡습니다. 비트 단위로 줄여 쓰는 패킷은 `BitStream.h` 입니다.
  *          읽기가 남은 바이트를 넘으면 0 을 돌려주고 `hasOverflowed` 가 참이 됩니다(`BitReader` 와 같은 규칙) — 깨진 파일을 받아도 버퍼 밖을 읽지 않으며,
  *          부르는 쪽은 필드를 모두 읽은 뒤 한 번 확인합니다. `read*( T& )` 꼴(가변 정수 · 길이 붙은 글 · POD)은 바로 bool 로도 답한다(넘침 표시도 함께 남긴다).
  *          파일이 적은 개수는 이 타입의 개수 읽기(`readCount`)와 목록 읽기(`readList` · `readCountedList` · `readPodList`)로만 할당한다. 남은 바이트로 먼저 거르고 곱셈 대신 나눗셈으로 재므로, 위조된 개수 하나가
- *          수십 기가 할당이나 넘친 곱셈으로 "길이가 맞아" 보이는 파일이 되지 못한다. 바이트 순서 읽기(`LittleEndianUtil::read*`)는 이 타입만 부른다(비공개 + friend). 언리얼 `FArchive::IsError` 처럼 끈적한 실패이고,
+ *          수십 기가 할당이나 넘친 곱셈으로 "길이가 맞아" 보이는 파일이 되지 못한다. 바이트 순서 읽기(`ByteOrderCodec::read*`)는 이 타입만 부른다(비공개 + friend). 언리얼 `FArchive::IsError` 처럼 끈적한 실패이고,
  *          원소 최소 크기로 미리 재는 것은 언리얼 `TArray` 직렬화의 `Ar.IsLoading()` 음수 · 상한 검사를 형식 쪽으로 옮긴 것이다(기억에 따른 비교).
  *          `readFloat32` 는 유한한 값만 받는다 — NaN 은 모든 비교를 빠져나가 깨진 파일이 값으로 번진다(`Archive::operator>>` · `BitReader::readFiniteFloat` 와 같은 규칙).
  *          POD 통째 쓰기(`writePod` · `readPod`)는 호스트 바이트를 그대로 옮긴다 — 지원 플랫폼이 모두 리틀 엔디언이라 정수 쓰기와 같은 바이트다(아래 static_assert).
@@ -19,7 +19,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/VarIntUtil.h"
 
 #include <initializer_list>
@@ -44,11 +44,23 @@ namespace sw
         }
 
         void writeUint8( uint8 value ) { _bytes.push_back( value ); }
-        void writeUint16( uint16 value ) { LittleEndianUtil::appendUint16( _bytes, value ); }
-        void writeUint32( uint32 value ) { LittleEndianUtil::appendUint32( _bytes, value ); }
-        void writeUint64( uint64 value ) { LittleEndianUtil::appendUint64( _bytes, value ); }
-        void writeInt64( int64 value ) { LittleEndianUtil::appendInt64( _bytes, value ); }
-        void writeFloat32( float32 value ) { LittleEndianUtil::appendFloat32( _bytes, value ); }
+        template <ByteOrder kOrder = ByteOrder::Little>
+        void writeUint16( uint16 value )
+        {
+            ByteOrderCodec::appendUint16<kOrder>( _bytes, value );
+        }
+        template <ByteOrder kOrder = ByteOrder::Little>
+        void writeUint32( uint32 value )
+        {
+            ByteOrderCodec::appendUint32<kOrder>( _bytes, value );
+        }
+        template <ByteOrder kOrder = ByteOrder::Little>
+        void writeUint64( uint64 value )
+        {
+            ByteOrderCodec::appendUint64<kOrder>( _bytes, value );
+        }
+        void writeInt64( int64 value ) { ByteOrderCodec::appendInt64( _bytes, value ); }
+        void writeFloat32( float32 value ) { ByteOrderCodec::appendFloat32( _bytes, value ); }
         void writeBytes( const uint8* pData, size_t byteCount )
         {
             if ( byteCount > 0 )
@@ -153,36 +165,40 @@ namespace sw
             const uint8* pBytes = consume( 1 );
             return pBytes != nullptr ? pBytes[0] : uint8{ 0 };
         }
+        template <ByteOrder kOrder = ByteOrder::Little>
         [[nodiscard]] uint16 readUint16()
         {
-            const uint8* pBytes = consume( 2 );
-            return pBytes != nullptr ? LittleEndianUtil::readUint16( pBytes ) : uint16{ 0 };
+            const uint8* pBytes = consume( sizeof( uint16 ) );
+            return pBytes != nullptr ? ByteOrderCodec::readUint16<kOrder>( pBytes ) : uint16{ 0 };
         }
-        [[nodiscard]] int16  readInt16() { return static_cast<int16>( readUint16() ); }
+        [[nodiscard]] int16 readInt16() { return static_cast<int16>( readUint16() ); }
+        template <ByteOrder kOrder = ByteOrder::Little>
         [[nodiscard]] uint32 readUint32()
         {
-            const uint8* pBytes = consume( 4 );
-            return pBytes != nullptr ? LittleEndianUtil::readUint32( pBytes ) : 0u;
+            const uint8* pBytes = consume( sizeof( uint32 ) );
+            return pBytes != nullptr ? ByteOrderCodec::readUint32<kOrder>( pBytes ) : 0u;
         }
+        template <ByteOrder kOrder = ByteOrder::Little>
         [[nodiscard]] uint64 readUint64()
         {
-            const uint8* pBytes = consume( 8 );
-            return pBytes != nullptr ? LittleEndianUtil::readUint64( pBytes ) : 0ull;
+            const uint8* pBytes = consume( sizeof( uint64 ) );
+            return pBytes != nullptr ? ByteOrderCodec::readUint64<kOrder>( pBytes ) : 0ull;
         }
         [[nodiscard]] int64 readInt64() { return static_cast<int64>( readUint64() ); }
         /** @brief 유한한 실수를 읽습니다. NaN · 무한대는 깨진 데이터로 보고 0 을 돌려주며 넘침으로 표시합니다. */
+        template <ByteOrder kOrder = ByteOrder::Little>
         [[nodiscard]] float32 readFloat32()
         {
-            const uint8* pBytes = consume( 4 );
+            const uint8* pBytes = consume( sizeof( uint32 ) );
             if ( pBytes == nullptr )
                 return 0.0f;
             // 지수 비트가 모두 1 이면 NaN · 무한대다. 이 층은 Math 를 끌어오지 않아도 된다.
-            if ( ( LittleEndianUtil::readUint32( pBytes ) & 0x7F800000u ) == 0x7F800000u )
+            if ( ( ByteOrderCodec::readUint32<kOrder>( pBytes ) & 0x7F800000u ) == 0x7F800000u )
             {
                 _bFailed = SW_TRUE;
                 return 0.0f;
             }
-            return LittleEndianUtil::readFloat32( pBytes );
+            return ByteOrderCodec::readFloat32<kOrder>( pBytes );
         }
         /** @brief @p byteCount 바이트를 @p pOutData 에 복사합니다. 모자라면 false 이고 아무것도 쓰지 않습니다. */
         [[nodiscard]] bool readBytes( uint8* pOutData, size_t byteCount )

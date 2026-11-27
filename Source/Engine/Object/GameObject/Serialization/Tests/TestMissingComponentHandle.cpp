@@ -1,7 +1,7 @@
 // ObjectStateSerializerTest — 모르는 타입(MissingComponent)을 가리키는 컴포넌트 핸들이 로드 · 저장 왕복에서 사라지지 않는다(nogpu).
 #include "pch.h"
 
-#include "Core/Serialization/LittleEndianUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -35,7 +35,7 @@ namespace
     void replaceElementName( vector<uint8>& inoutBytes, string_view from, string_view to )
     {
         vector<uint8> pattern;
-        LittleEndianUtil::appendUint32( pattern, static_cast<uint32>( from.size() ) );
+        ByteOrderCodec::appendUint32( pattern, static_cast<uint32>( from.size() ) );
         pattern.insert( pattern.end(), reinterpret_cast<const uint8*>( from.data() ), reinterpret_cast<const uint8*>( from.data() ) + from.size() );
         for ( size_t offset = 0; offset + pattern.size() <= inoutBytes.size(); ++offset )
         {
