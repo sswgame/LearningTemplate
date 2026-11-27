@@ -25,8 +25,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
 
+from common.app_arguments import flag, read_dash, read_value, replace_value, without
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
+from common.log_lines import read_last_result_line, read_result_value
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
 from common.paths import get_build_dir
 from common.run_process import ProcessResult, run_process
@@ -184,34 +186,6 @@ def parse_ctest_items(json_text: str) -> list[CtestItem]:
     return list_item
 
 
-def matches_argument(token: str, key: str) -> bool:
-    """`-key` · `--key` · `-key=값` · `--key=값`."""
-    if not token.startswith("-"):
-        return False
-    bare = token.lstrip("-")
-    return bare == key or bare.startswith(key + "=")
-
-
-def get_argument(command: Sequence[str], key: str) -> str | None:
-    for token in command:
-        if matches_argument(token, key):
-            return token.partition("=")[2]
-    return None
-
-
-def set_argument(command: Sequence[str], key: str, value: str | None, dash: str = "-") -> list[str]:
-    """@p key 를 모두 빼고, 값이 있으면 `<dash>key=값` 을 끝에 둔다."""
-    list_token = [token for token in command if not matches_argument(token, key)]
-    if value is not None:
-        list_token.append(f"{dash}{key}={value}")
-    return list_token
-
-
-def find_dash(command: Sequence[str], key: str) -> str:
-    """그 실행 파일이 쓰는 앞머리 — `App --test` 는 `--`, 봇의 엔진 인자(`-test`)는 `-`."""
-    return "--" if any(token == f"--{key}" or token.startswith(f"--{key}=") for token in command) else "-"
-
-
 def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[ChangedFile]], output: Path) -> list[ChangedRun]:
     """
     기능 폴더를 그 폴더를 싣는 단위 항목에 나눈다 — `--test-source` 가 있는 항목(게임 · 온라인 키트)은 제 폴더 아래 것만, 나머지는 `--test-source` 가 없는 항목
@@ -219,13 +193,13 @@ def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[Ch
     """
     list_unit: list[CtestItem] = []
     for item in list_item:
-        if not UNIT_ITEM_PATTERN.match(item.name) or item.name == EDITOR_UNIT_TEST_ITEM or get_argument(item.command, "test-filter") is not None:
+        if not UNIT_ITEM_PATTERN.match(item.name) or item.name == EDITOR_UNIT_TEST_ITEM or read_value(item.command, "test-filter") is not None:
             continue
-        shard = get_argument(item.command, "test-shard")
+        shard = read_value(item.command, "test-shard")
         if shard is not None and not shard.startswith("0/"):
             continue
         list_unit.append(item)
-    list_sourced = [(item, [folder for folder in (get_argument(item.command, "test-source") or "").split(",") if folder]) for item in list_unit]
+    list_sourced = [(item, [folder for folder in (read_value(item.command, "test-source") or "").split(",") if folder]) for item in list_unit]
     list_general = [item for item, list_owned in list_sourced if not list_owned]
     map_item_folder: dict[str, list[str]] = {}
     for folder in map_folder:
@@ -237,13 +211,12 @@ def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[Ch
         list_folder = map_item_folder.get(item.name)
         if not list_folder:
             continue
-        name = "UnitTests" if get_argument(item.command, "test-shard") is not None else item.name
-        dash = find_dash(item.command, "test")
-        command = set_argument(item.command, "test-source", ",".join(list_folder), dash)
-        command = set_argument(command, "test-shard", None)
-        command = set_argument(command, "test-report", str(output / f"{name}.json"), dash)
-        command = set_argument(command, "log-file", str(output / f"{name}.log"))
-        command.append(f"{dash}record-missing-snapshots")
+        name = "UnitTests" if read_value(item.command, "test-shard") is not None else item.name
+        dash = read_dash(item.command, "test")
+        command = without(replace_value(item.command, "test-source", ",".join(list_folder), dash), "test-shard")
+        command = replace_value(command, "test-report", output / f"{name}.json", dash)
+        command = replace_value(command, "log-file", output / f"{name}.log")
+        command.append(flag("record-missing-snapshots", dash))
         list_changed = [changed for folder in list_folder for changed in map_folder[folder]]
         list_run.append(ChangedRun(name, list_changed, command, item.working_directory, output / f"{name}.json", item.timeout_seconds))
     return list_run
@@ -251,15 +224,12 @@ def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[Ch
 
 def make_scenario_command(item: CtestItem, scenario: str, output: Path) -> list[str]:
     """체인 항목의 명령을 시나리오 하나로 — 나누기 · 이어 가기를 빼 모든 백엔드에서 혼자 돈다. `<Launch>` 값은 App 이 시나리오에서 읽는다."""
-    command = set_argument(item.command, "scenario", scenario)
-    command = set_argument(command, "scenario-backend-split", None)
-    command = set_argument(command, "scenario-backend-split-offset", None)
-    command = set_argument(command, "scenario-keep-going", None)
-    command = set_argument(command, "log-file", str(output / "parent.log"))
+    command = without(replace_value(item.command, "scenario", scenario), "scenario-backend-split", "scenario-backend-split-offset", "scenario-keep-going")
+    command = replace_value(command, "log-file", output / "parent.log")
     # 셰이더 요청 기록은 체인 전체의 것이다 — 시나리오 하나로 덮으면 다음 검증의 데우기(preflight shader warm)가 그 몫만 컴파일한다.
-    command = set_argument(command, "shader-request-log", None)
-    command = set_argument(command, "scenario-report", str(output / (scenario.rpartition("/")[2][: -len(SCENARIO_SUFFIX)] + ".json")))
-    command.append("-scenario-record-missing-golden")
+    command = without(command, "shader-request-log")
+    command = replace_value(command, "scenario-report", output / (scenario.rpartition("/")[2][: -len(SCENARIO_SUFFIX)] + ".json"))
+    command.append(flag("scenario-record-missing-golden"))
     return command
 
 
@@ -281,7 +251,7 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
     list_row: list[ChangedRow] = []
     for scenario, list_changed in sorted(map_scenario.items()):
         folder = output / "scenario" / scenario.replace("/", ".")
-        item = next((item for item in list_item if scenario in (get_argument(item.command, "scenario") or "").split(",")), None)
+        item = next((item for item in list_item if scenario in (read_value(item.command, "scenario") or "").split(",")), None)
         quarantine = (map_quarantine or {}).get(item.name) if item is not None else None
         if quarantine is not None:
             # 격리한 ctest 의 시나리오는 묶음 검증이 빼고 돈다(gpu 단계의 `-E` 와 같은 표) — 표에 사유 · 만료를 남기고 돌리지 않는다.
@@ -289,7 +259,7 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
                                        find_branch(list_changed[0].path)))
             continue
         if item is not None:
-            alone = len((get_argument(item.command, "scenario") or "").split(",")) == 1   # 시나리오 하나짜리 항목(부하 등)은 제 시한 그대로다
+            alone = len((read_value(item.command, "scenario") or "").split(",")) == 1   # 시나리오 하나짜리 항목(부하 등)은 제 시한 그대로다
             list_run.append(ChangedRun(scenario, list_changed, make_scenario_command(item, scenario, folder), item.working_directory, folder,
                                        item.timeout_seconds if alone else SINGLE_SCENARIO_TIMEOUT_SECONDS, is_scenario=True))
             continue
@@ -318,16 +288,11 @@ def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[
     item = next((item for item in list_item if item.name == EDITOR_UNIT_TEST_ITEM), None)
     if item is None:
         raise RuntimeError(f"ctest 에 {EDITOR_UNIT_TEST_ITEM} 이 없다 - 에디터 단위 테스트를 돌 수 없다")
-    dash = find_dash(item.command, "test-editor")
-    command = set_argument(list(item.command), "test-report", str(output / f"{item.name}.json"), dash)
-    command = set_argument(command, "log-file", str(output / f"{item.name}.log"))
-    command.append(f"{dash}record-missing-snapshots")
+    dash = read_dash(item.command, "test-editor")
+    command = replace_value(item.command, "test-report", output / f"{item.name}.json", dash)
+    command = replace_value(command, "log-file", output / f"{item.name}.log")
+    command.append(flag("record-missing-snapshots", dash))
     return ChangedRun(item.name, list_editor_file, command, item.working_directory, output / f"{item.name}.json", item.timeout_seconds)
-
-
-def get_last_result_line(text: str, prefix: str) -> str:
-    list_line = [line.strip() for line in text.splitlines() if line.strip().startswith(prefix)]
-    return list_line[-1] if list_line else ""
 
 
 def make_one_line(text: str, limit: int = 200) -> str:
@@ -354,13 +319,13 @@ def read_unit_rows(run: ChangedRun, map_changed: dict[str, ChangedFile], find_br
                                    make_one_line((case.get("failures") or [""])[0]), find_branch(changed.path) if changed else first_branch))
     if list_row:
         return list_row
-    end_line = get_last_result_line(result.stdout, "TEST_RESULT=")
+    end_line = read_last_result_line(result.stdout, "TEST_RESULT") or ""
     if result.succeeded and report is not None:
         return [ChangedRow(run.item, describe_change(run.files), "", f"통과 — {report.get('runCount', 0)} 케이스", first_branch)]
     if result.timed_out:
         kind = "Timeout"
     elif end_line:
-        kind = end_line.partition("=")[2].partition(" ")[0]
+        kind = read_result_value(end_line)
     else:
         kind = "Crash"
     reason = end_line or make_one_line(result.stderr) or f"종료 코드 {result.return_code}, 끝 줄 없음 — {run.output.with_suffix('.log')}"
@@ -403,7 +368,7 @@ def read_scenario_rows(run: ChangedRun, find_branch: Callable[[str], str]) -> li
         by_backend[str(report.get("backend", ""))] = report   # 같은 백엔드는 마지막 것
     list_report = list(by_backend.values())
     if not list_report:
-        end_line = get_last_result_line(result.stdout, "SCENARIO_RESULT=")
+        end_line = read_last_result_line(result.stdout, "SCENARIO_RESULT") or ""
         kind = "Hang" if result.timed_out else "LoadError"
         return [ChangedRow(run.item, change, kind, end_line or f"보고가 없다(종료 코드 {result.return_code}) — {run.output / 'parent.log'}", branch)]
     return fold_scenario_rows(run.item, change, branch, by_backend)
@@ -472,11 +437,11 @@ def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: d
     list_row: list[ChangedRow] = []
     for scenario, list_changed in sorted(map_scenario.items()):
         is_new = any(changed.status == "A" and changed.path == f"Content/{scenario}" for changed in list_changed)
-        item = next((item for item in list_item if scenario in (get_argument(item.command, "scenario") or "").split(",")), None)
+        item = next((item for item in list_item if scenario in (read_value(item.command, "scenario") or "").split(",")), None)
         has_photo = "<Screenshot" in (content_root / scenario).read_text(encoding="utf-8") or "<ExpectImage" in (content_root / scenario).read_text(encoding="utf-8")
         if not is_new or item is None or not has_photo or item.name in map_quarantine:
             continue
-        list_path = (get_argument(item.command, "scenario") or "").split(",")
+        list_path = (read_value(item.command, "scenario") or "").split(",")
         name = read_scenario_name(scenario)
         working = Path(item.working_directory) if item.working_directory else build_dir
         runner = make_runner(item.command, name, DETERMINISM_BACKEND, build_dir, working)

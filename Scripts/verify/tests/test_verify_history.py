@@ -16,8 +16,9 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.app_arguments import read_dash, read_value, replace_value  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
-from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_dash, find_feature_folder, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_table, get_argument, list_new_references, make_editor_unit_run, make_scenario_runs, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_unit_rows, select_editor_files, select_scenarios, select_unit_folders, set_argument  # noqa: E402
+from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_feature_folder, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_table, list_new_references, make_editor_unit_run, make_scenario_runs, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_unit_rows, select_editor_files, select_scenarios, select_unit_folders  # noqa: E402
 from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_scenario_costs, compute_stats, decide_flaky, find_flaky, find_scenario_cost, find_slow_runs, ingest, make_ctest_exclude, make_scenario_costs_text, record_stage  # noqa: E402
 
 
@@ -82,12 +83,12 @@ class VerifyHistoryTest(unittest.TestCase):
         assert list_item[0].timeout_seconds == 600 and list_item[1].timeout_seconds == CTEST_DEFAULT_TIMEOUT_SECONDS, "시한은 ctest TIMEOUT, 없으면 ctest 기본"
         by_item = {run.item: run for run in make_unit_runs(list_item, map_folder, Path("O"))}
         assert sorted(by_item) == ["UnitTests", "UnitTests.Rpg"], by_item   # 거르개 항목은 빠지고, 온라인 키트는 바뀐 폴더가 없다
-        assert sorted(get_argument(by_item["UnitTests"].command, "test-source").split(",")) == ["Source/Engine/Bar/", "Source/Engine/Foo/"]
-        assert get_argument(by_item["UnitTests.Rpg"].command, "test-source") == "Source/GameFramework/Kits/Feature/Inv/", "게임 항목은 제 폴더 아래 것만"
+        assert sorted(read_value(by_item["UnitTests"].command, "test-source").split(",")) == ["Source/Engine/Bar/", "Source/Engine/Foo/"]
+        assert read_value(by_item["UnitTests.Rpg"].command, "test-source") == "Source/GameFramework/Kits/Feature/Inv/", "게임 항목은 제 폴더 아래 것만"
         unit_command = by_item["UnitTests"].command
         assert "--record-missing-snapshots" in unit_command and f"--test-report={Path('O') / 'UnitTests.json'}" in unit_command
         assert f"-log-file={Path('O') / 'UnitTests.log'}" in unit_command and "-log-file=L/UnitTests.log" not in unit_command
-        assert set_argument(["Bot.exe", "-test", "-test-source=A/"], "test-source", "B/", find_dash(["Bot.exe", "-test"], "test"))[-1] == "-test-source=B/", "봇은 대시 하나"
+        assert replace_value(["Bot.exe", "-test", "-test-source=A/"], "test-source", "B/", read_dash(["Bot.exe", "-test"], "test"))[-1] == "-test-source=B/", "봇은 대시 하나"
 
         list_scenario_run, list_row = make_scenario_runs(list_item, {key: value for key, value in map_scenario.items() if "old.view" not in key},
                                                          Path("B"), Path("O"), lambda path: "w-x", map_manual={"engine/automation/rhiswap/x.scenario.xml": "까닭"})
@@ -99,13 +100,13 @@ class VerifyHistoryTest(unittest.TestCase):
                                                         Path("B"), Path("O"), lambda path: "w-x", map_net={"a.scenario.xml": "Net.x", "b.scenario.xml": "Net.x"})
         assert [run.item for run in list_net_run] == ["Net.x"] and not list_net_row, "여러 프로세스 항목은 한 번만 돈다"
         command = next(run.command for run in list_scenario_run if run.item == "game/g/automation/new.scenario.xml")
-        assert get_argument(command, "scenario") == "game/g/automation/new.scenario.xml" and get_argument(command, "scenario-backends") == "all"
-        assert get_argument(command, "scenario-backend-split") is None and get_argument(command, "scenario-keep-going") is None, "모든 백엔드에서 혼자"
+        assert read_value(command, "scenario") == "game/g/automation/new.scenario.xml" and read_value(command, "scenario-backends") == "all"
+        assert read_value(command, "scenario-backend-split") is None and read_value(command, "scenario-keep-going") is None, "모든 백엔드에서 혼자"
         assert "-scenario-record-missing-golden" in command, command
         assert any(run.command[0] == "ctest" and "^Scenario\\.g\\.sequence\\.pair$" in run.command and run.timeout_seconds == 600 for run in list_scenario_run), "쌍은 ctest 항목 그대로"
         assert next(run.timeout_seconds for run in list_scenario_run if run.item == "game/g/automation/new.scenario.xml") == SINGLE_SCENARIO_TIMEOUT_SECONDS, "체인에서 꺼낸 하나"
         assert [row.item for row in list_row] == ["engine/automation/rhiswap/x.scenario.xml"] and list_row[0].kind == "", "까닭이 적힌 것은 실패가 아니다"
-        chain_item = next(item for item in list_item if "game/g/automation/new.scenario.xml" in (get_argument(item.command, "scenario") or "").split(","))
+        chain_item = next(item for item in list_item if "game/g/automation/new.scenario.xml" in (read_value(item.command, "scenario") or "").split(","))
         quarantined = {chain_item.name: QuarantineEntry(chain_item.name, "흔들림", datetime.date(2099, 1, 1))}
         list_scenario_run_q, list_row_q = make_scenario_runs(list_item, {key: value for key, value in map_scenario.items() if key == "game/g/automation/new.scenario.xml"},
                                                              Path("B"), Path("O"), lambda path: "w-x", quarantined)

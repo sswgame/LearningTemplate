@@ -24,12 +24,12 @@ from typing import Iterable, Sequence
 
 from common.exit_code import ExitCode
 from common.git import run_git_or_raise
+from common.log_lines import find_result_lines, is_passed_result
 from common.run_process import run_process
 
 SCRIPTS = ("py", "-3", "-m", "Scripts")
 NINJA_DENIED_TEXT = "failed recompaction: Permission denied"
-RESULT_LINE = re.compile(r"(?:TEST_RESULT=|SCENARIO_RESULT=|per-backend failure: ).*")
-PASSED_RESULT_LINE = re.compile(r"(?:TEST_RESULT=PASSED|SCENARIO_RESULT=(?:PASSED|SKIPPED)) ")
+PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
 MAX_SHOWN_LINES = 30
 MAX_RESULT_LINES = 40
 
@@ -60,8 +60,8 @@ def collect_results(list_path: Iterable[Path]) -> list[str]:
     판정 요약 — 실행기가 판정 값 하나에서 찍은 끝 줄만 모은다: 단위 실행의 TEST_RESULT=, 시나리오 부모의 SCENARIO_RESULT=, 진 단계를 (단계 · 종류 · 까닭)으로 접어
     백엔드를 붙인 per-backend failure: 줄. 통과 · 건너뜀 끝 줄은 뺀다. 로그 문구를 해석하지 않는다.
     """
-    set_line = {match.group() for path in list_path for line in read_lines(path) for match in RESULT_LINE.finditer(line)}
-    return sorted(line for line in set_line if not PASSED_RESULT_LINE.match(line))[:MAX_RESULT_LINES]
+    set_line = {found for path in list_path for line in read_lines(path) for found in (*find_result_lines(line), *PER_BACKEND_FAILURE.findall(line))}
+    return sorted(line for line in set_line if not is_passed_result(line))[:MAX_RESULT_LINES]
 
 
 @dataclass(frozen=True)

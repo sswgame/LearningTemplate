@@ -16,8 +16,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 import common  # noqa: E402
-from common.git import (search_tracked_files, list_changed_files, list_tracked_files, make_hook_environment, move_tracked_file,  # noqa: E402
-                        read_head_commit, run_git_or_raise)
+from common.git import (list_changed_files, list_tracked_files, make_hook_environment, move_tracked_file, read_head_commit,  # noqa: E402
+                        run_git_or_raise, search_tracked_files)
 
 
 class GitEnvironmentTest(unittest.TestCase):

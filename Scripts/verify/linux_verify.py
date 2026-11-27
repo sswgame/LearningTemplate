@@ -36,6 +36,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))   # Scripts
 from common.command import Command, ScriptContext  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
+from common.log_lines import read_last_result_line  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
 from common import app_arguments  # noqa: E402
 from verify import scenario_reports  # noqa: E402
@@ -259,7 +260,7 @@ def print_failure_report(pack):
     """진 단계와 그 까닭(실행기의 판정 값 한 줄)을 낸다. 부모 로그가 있으면 끝 줄(SCENARIO_RESULT=)도. 그 밖의 경고 · 오류 분류는 로그를 직접 읽는다."""
     parent = f'{LOGS}/Scenario.{pack}.log'
     if os.path.exists(parent):
-        result = read_result_line(pathlib.Path(parent).read_text(errors='replace'))
+        result = read_last_result_line(pathlib.Path(parent).read_text(errors='replace'))
         if result:
             print(' ', result)
     path = f'{LOGS}/Scenario.{pack}.vk.log'
@@ -267,7 +268,6 @@ def print_failure_report(pack):
 
 
 CHAIN_STAGE = re.compile(r'chain stage (\d+)/(\d+) (\w+) \(([\w.]+)\)(?:: (.*?))?(?: - \d+ later stage\(s\) skipped)?\s*$')
-RESULT_LINE = re.compile(r'(?:TEST_RESULT|SCENARIO_RESULT)=\S+(?: \w+=\d+)*')
 
 
 def parse_chain_stage(line):
@@ -277,12 +277,6 @@ def parse_chain_stage(line):
     if not match:
         return None
     return int(match.group(1)), int(match.group(2)), match.group(3), match.group(4), match.group(5) or ''
-
-
-def read_result_line(text):
-    """글의 마지막 끝 줄(`SCENARIO_RESULT=…` · `TEST_RESULT=…`). 없으면 None — 끝 줄 없이 끝난 실행(크래시)은 통과가 아니다."""
-    found = RESULT_LINE.findall(text)
-    return found[-1] if found else None
 
 
 def report_file(path):
