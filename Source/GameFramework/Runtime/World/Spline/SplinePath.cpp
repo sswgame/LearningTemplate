@@ -13,6 +13,8 @@ namespace sw
         struct SplinePathInternal
         {
             static constexpr float32 kMinTangentLengthSq = 1.0e-12f;
+            /** @brief 수평 접선을 낼 수 있는 구간의 수평 길이 하한(m)입니다. 이보다 짧으면(수직 구간) 접선은 +Z 다. */
+            static constexpr float32 kMinFlatLength = 1.0e-4f;
 
             static float3 evaluateCatmullRom( const float3& p0, const float3& p1, const float3& p2, const float3& p3, float32 t )
             {
@@ -217,34 +219,131 @@ namespace sw
         SplineSample best;
         if ( isValid() == false )
             return best;
-        const size_t tableCount   = _listTablePoint.size();
-        const size_t spanCount    = _bClosed == SW_TRUE ? tableCount : tableCount - 1;
-        float32      bestDistSq   = -1.0f;
-        float32      bestParam    = 0.0f;
-        float32      bestDistance = 0.0f;
-        for ( size_t spanIndex = 0; spanIndex < spanCount; ++spanIndex )
+        const uint32 spanCount  = getTableSpanCount();
+        float32      bestDistSq = -1.0f;
+        float32      bestParam  = 0.0f;
+        for ( uint32 span = 0; span < spanCount; ++span )
         {
-            const TablePoint& from      = _listTablePoint[spanIndex];
-            const bool        bClosing  = spanIndex + 1 == tableCount;
-            const TablePoint& to        = _listTablePoint[bClosing ? 0 : spanIndex + 1];
-            const float32     toParam   = bClosing ? static_cast<float32>( _segmentCount ) : to._parameter;
-            const float32     toDist    = bClosing ? _length : to._distance;
-            const float3      chord     = to._position - from._position;
-            const float32     chordSq   = chord.getLengthSquared();
-            const float32     alpha     = chordSq > SplinePathInternal::kMinTangentLengthSq ? MathUtil::saturate( ( point - from._position ).dot( chord ) / chordSq ) : 0.0f;
-            const float3      projected = from._position + chord * alpha;
-            const float32     distSq    = float3::getDistanceSquared( projected, point );
-            if ( bestDistSq >= 0.0f && distSq >= bestDistSq )
+            float32                parameter = 0.0f;
+            const SplineProjection candidate = projectOnSpan( point, span, false, &parameter );
+            if ( bestDistSq >= 0.0f && candidate._distanceSq >= bestDistSq )
                 continue;
-            bestDistSq   = distSq;
-            bestParam    = from._parameter + ( toParam - from._parameter ) * alpha;
-            bestDistance = from._distance + ( toDist - from._distance ) * alpha;
+            bestDistSq     = candidate._distanceSq;
+            bestParam      = parameter;
+            best._distance = candidate._distance;
         }
         best._position          = evaluate( bestParam );
-        best._distance          = wrapDistance( bestDistance );
         const float3 derivative = evaluateDerivative( bestParam );
         best._tangent           = derivative.getLengthSquared() > SplinePathInternal::kMinTangentLengthSq ? derivative.normalize() : float3{ 0.0f, 0.0f, 1.0f };
         return best;
+    }
+
+    uint32 SplinePath::getTableSpanCount() const
+    {
+        if ( isValid() == false )
+            return 0;
+        const uint32 tableCount = static_cast<uint32>( _listTablePoint.size() );
+        return _bClosed == SW_TRUE ? tableCount : tableCount - 1;
+    }
+
+    SplineProjection SplinePath::projectOnSpan( const float3& point, uint32 span, bool bFlat, float32* pOutParameter ) const
+    {
+        SplineProjection result;
+        if ( span >= getTableSpanCount() )
+            return result;
+        const size_t      index    = static_cast<size_t>( span );
+        const bool        bClosing = index + 1 == _listTablePoint.size(); // 닫힌 곡선의 마지막 구간은 첫 점으로 가고 끝 거리는 한 바퀴, 끝 매개변수는 구간 수다
+        const TablePoint& from     = _listTablePoint[index];
+        const TablePoint& to       = _listTablePoint[bClosing ? 0 : index + 1];
+        const float32     toDist   = bClosing ? _length : to._distance;
+        const float32     toParam  = bClosing ? static_cast<float32>( _segmentCount ) : to._parameter;
+        // 수평으로 재면 y 를 0 으로 둔 것과 같다. 자리는 늘 3 차원 현 위의 점이다.
+        const float3  chord       = to._position - from._position;
+        const float3  queryChord  = bFlat ? float3{ chord._x, 0.0f, chord._z } : chord;
+        const float3  queryOffset = bFlat ? float3{ point._x - from._position._x, 0.0f, point._z - from._position._z } : point - from._position;
+        const float32 chordSq     = queryChord.getLengthSquared();
+        result._spanAlpha         = chordSq > SplinePathInternal::kMinTangentLengthSq ? queryOffset.dot( queryChord ) / chordSq : 0.0f;
+        const float32 alpha       = MathUtil::saturate( result._spanAlpha );
+        result._span              = span;
+        result._position          = from._position + chord * alpha;
+        const float3 gap          = queryOffset - queryChord * alpha;
+        result._distanceSq        = gap.getLengthSquared();
+        result._distance          = wrapDistance( from._distance + ( toDist - from._distance ) * alpha );
+        const float32 flatLength  = MathUtil::sqrt( chord._x * chord._x + chord._z * chord._z );
+        if ( flatLength >= SplinePathInternal::kMinFlatLength )
+            result._flatTangent = float3{ chord._x / flatLength, 0.0f, chord._z / flatLength };
+        if ( pOutParameter != nullptr )
+            *pOutParameter = from._parameter + ( toParam - from._parameter ) * alpha;
+        return result;
+    }
+
+    SplineProjection SplinePath::projectFlatOnTable( const float3& point ) const
+    {
+        SplineProjection best;
+        const uint32     spanCount = getTableSpanCount();
+        for ( uint32 span = 0; span < spanCount; ++span )
+        {
+            const SplineProjection candidate = projectOnSpan( point, span, true );
+            if ( span == 0 || candidate._distanceSq < best._distanceSq )
+                best = candidate;
+        }
+        return best;
+    }
+
+    SplineProjection SplinePath::projectFlatOnTable( const float3& point, float32 hintDistance, float32 searchRange ) const
+    {
+        const bool bWholeTable = isValid() == false || searchRange <= 0.0f || searchRange * 2.0f >= _length;
+        if ( bWholeTable )
+            return projectFlatOnTable( point );
+        // 힌트 거리의 구간에서 앞뒤로 범위만큼 본다. 표본 간격이 고르지 않아도 거리로 센다.
+        const int32      spanCount = static_cast<int32>( getTableSpanCount() );
+        const float32    hint      = wrapDistance( hintDistance );
+        const int32      center    = static_cast<int32>( ArcLengthSpan::findSpan( _listTablePoint, &TablePoint::_distance, hint, _length, isClosed() )._index );
+        SplineProjection best      = projectOnSpan( point, static_cast<uint32>( MathUtil::min( center, spanCount - 1 ) ), true );
+        bool             bFound    = false;
+        for ( int32 step = -spanCount; step <= spanCount; ++step )
+        {
+            const int32 span = isClosed() ? ( ( center + step ) % spanCount + spanCount ) % spanCount : center + step;
+            if ( span < 0 || span >= spanCount )
+                continue;
+            float32 gap = _listTablePoint[static_cast<size_t>( span )]._distance - hint;
+            if ( isClosed() )
+            {
+                gap = wrapDistance( gap );
+                if ( gap > _length * 0.5f )
+                    gap -= _length;
+            }
+            if ( MathUtil::abs( gap ) > searchRange )
+                continue;
+            const SplineProjection candidate = projectOnSpan( point, static_cast<uint32>( span ), true );
+            if ( bFound == false || candidate._distanceSq < best._distanceSq )
+            {
+                best   = candidate;
+                bFound = true;
+            }
+        }
+        return best;
+    }
+
+    SplineProjection SplinePath::sampleOnTable( float32 distance ) const
+    {
+        SplineProjection result;
+        if ( isValid() == false )
+            return result;
+        const float32       wrapped = wrapDistance( distance );
+        const ArcLengthSpan span    = ArcLengthSpan::findSpan( _listTablePoint, &TablePoint::_distance, wrapped, _length, isClosed() );
+        const TablePoint&   from    = _listTablePoint[span._index];
+        const TablePoint&   to      = _listTablePoint[span._nextIndex];
+        result._span                = static_cast<uint32>( span._index );
+        result._spanAlpha           = span._alpha;
+        result._distance            = wrapped;
+        result._position            = float3::lerp( from._position, to._position, span._alpha );
+        const float32 deltaX        = to._position._x - from._position._x;
+        const float32 deltaZ        = to._position._z - from._position._z;
+        const float32 flatLength    = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+        if ( flatLength >= SplinePathInternal::kMinFlatLength )
+            result._flatTangent = float3{ deltaX / flatLength, 0.0f, deltaZ / flatLength };
+        return result;
     }
 
     void SplinePath::sampleUniform( float32 spacing, vector<SplineSample>& outListSample ) const

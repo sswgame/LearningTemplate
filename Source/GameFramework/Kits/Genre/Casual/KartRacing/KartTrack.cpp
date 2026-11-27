@@ -12,7 +12,6 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
-#include "GameFramework/Runtime/World/Spline/ArcLengthSpan.h"
 
 namespace sw
 {
@@ -20,25 +19,19 @@ namespace sw
     {
         struct KartTrackInternal
         {
-            using TablePoint = SplinePath::TablePoint;
-
             static constexpr float32 kMinSegmentLength = 1.0e-4f;
 
-            /** @brief 수평 길이를 반환합니다. */
-            static float32 computeFlatLength( float32 x, float32 z ) { return MathUtil::sqrt( x * x + z * z ); }
-
-            /** @brief 수평 단위 접선을 반환합니다(길이가 0 이면 +Z). */
-            static float3 makeFlatDirection( const float3& from, const float3& to )
+            /** @brief 중심선 꺾은선 투영을 트랙 투영(옆 비킴 포함)으로 바꿉니다. */
+            static KartTrackProjection toTrackProjection( const SplineProjection& hit, const float3& position )
             {
-                const float32 deltaX = to._x - from._x;
-                const float32 deltaZ = to._z - from._z;
-                const float32 length = computeFlatLength( deltaX, deltaZ );
-                if ( length < kMinSegmentLength )
-                    return float3{ 0.0f, 0.0f, 1.0f };
-                return float3{ deltaX / length, 0.0f, deltaZ / length };
+                KartTrackProjection result;
+                result._position = hit._position;
+                result._tangent  = hit._flatTangent;
+                result._distance = hit._distance;
+                result._offset   = hit.computeOffset( position );
+                result._segment  = static_cast<int32>( hit._span );
+                return result;
             }
-
-            static float3 makeRight( const float3& tangent ) { return float3{ tangent._z, 0.0f, -tangent._x }; }
 
             /** @brief 수평 외적(z 성분의 부호)을 반환합니다. 선분 교차 검사에 씁니다. */
             static float32 computeFlatCross( float32 ax, float32 az, float32 bx, float32 bz ) { return ax * bz - az * bx; }
@@ -131,84 +124,18 @@ namespace sw
         return true;
     }
 
-    KartTrackProjection KartTrack::projectSegment( const float3& position, int32 segment ) const
-    {
-        using TablePoint                     = KartTrackInternal::TablePoint;
-        const vector<TablePoint>& listPoint  = _spline.getTablePoints();
-        const size_t              index      = static_cast<size_t>( segment );
-        const bool                bClosing   = index + 1 == listPoint.size(); // 닫힌 곡선의 마지막 구간은 첫 점으로 가고 끝 거리는 한 바퀴다
-        const TablePoint&         from       = listPoint[index];
-        const TablePoint&         to         = listPoint[bClosing ? 0 : index + 1];
-        const float32             toDistance = bClosing ? getLength() : to._distance;
-        const float32             deltaX     = to._position._x - from._position._x;
-        const float32             deltaZ     = to._position._z - from._position._z;
-        const float32             lengthSq   = deltaX * deltaX + deltaZ * deltaZ;
-        float32                   segmentPos = 0.0f;
-        if ( lengthSq > KartTrackInternal::kMinSegmentLength )
-            segmentPos = MathUtil::saturate( ( ( position._x - from._position._x ) * deltaX + ( position._z - from._position._z ) * deltaZ ) / lengthSq );
-
-        KartTrackProjection result;
-        result._segment    = segment;
-        result._position   = float3::lerp( from._position, to._position, segmentPos );
-        result._tangent    = KartTrackInternal::makeFlatDirection( from._position, to._position );
-        result._distance   = wrapDistance( from._distance + ( toDistance - from._distance ) * segmentPos );
-        const float3 right = KartTrackInternal::makeRight( result._tangent );
-        result._offset     = ( position._x - result._position._x ) * right._x + ( position._z - result._position._z ) * right._z;
-        return result;
-    }
-
     KartTrackProjection KartTrack::project( const float3& position ) const
     {
-        KartTrackProjection best;
         if ( isValid() == false )
-            return best;
-        float32     bestDistanceSq = MathUtil::kMaxFloat;
-        const int32 count          = static_cast<int32>( _spline.getTablePoints().size() );
-        for ( int32 segment = 0; segment < count; ++segment )
-        {
-            const KartTrackProjection candidate = projectSegment( position, segment );
-            const float32             deltaX    = position._x - candidate._position._x;
-            const float32             deltaZ    = position._z - candidate._position._z;
-            const float32             distSq    = deltaX * deltaX + deltaZ * deltaZ;
-            if ( distSq < bestDistanceSq )
-            {
-                bestDistanceSq = distSq;
-                best           = candidate;
-            }
-        }
-        return best;
+            return KartTrackProjection{};
+        return KartTrackInternal::toTrackProjection( _spline.projectFlatOnTable( position ), position );
     }
 
     KartTrackProjection KartTrack::project( const float3& position, float32 hintDistance, float32 searchRange ) const
     {
-        const bool bUseGlobalProjection = isValid() == false || searchRange <= 0.0f || searchRange * 2.0f >= getLength();
-        if ( bUseGlobalProjection )
-            return project( position );
-        // 힌트 거리의 구간에서 앞뒤로 범위만큼 본다. 표본 간격이 고르지 않아도 거리로 센다.
-        using TablePoint                         = KartTrackInternal::TablePoint;
-        const vector<TablePoint>& listPoint      = _spline.getTablePoints();
-        const int32               count          = static_cast<int32>( listPoint.size() );
-        const float32             hint           = wrapDistance( hintDistance );
-        const int32               center         = static_cast<int32>( ArcLengthSpan::findSpan( listPoint, &TablePoint::_distance, hint, getLength(), true )._index );
-        KartTrackProjection       best           = projectSegment( position, center );
-        float32                   bestDistanceSq = MathUtil::kMaxFloat;
-        for ( int32 step = -count; step <= count; ++step )
-        {
-            const int32   segment = ( ( center + step ) % count + count ) % count;
-            const float32 gap     = MathUtil::abs( computeSignedGap( hint, listPoint[static_cast<size_t>( segment )]._distance ) );
-            if ( gap > searchRange )
-                continue;
-            const KartTrackProjection candidate = projectSegment( position, segment );
-            const float32             deltaX    = position._x - candidate._position._x;
-            const float32             deltaZ    = position._z - candidate._position._z;
-            const float32             distSq    = deltaX * deltaX + deltaZ * deltaZ;
-            if ( distSq < bestDistanceSq )
-            {
-                bestDistanceSq = distSq;
-                best           = candidate;
-            }
-        }
-        return best;
+        if ( isValid() == false )
+            return KartTrackProjection{};
+        return KartTrackInternal::toTrackProjection( _spline.projectFlatOnTable( position, hintDistance, searchRange ), position );
     }
 
     KartTrackFrame KartTrack::sample( float32 distance ) const
@@ -216,14 +143,10 @@ namespace sw
         KartTrackFrame frame;
         if ( isValid() == false )
             return frame;
-        using TablePoint                    = KartTrackInternal::TablePoint;
-        const vector<TablePoint>& listPoint = _spline.getTablePoints();
-        const ArcLengthSpan       span      = ArcLengthSpan::findSpan( listPoint, &TablePoint::_distance, wrapDistance( distance ), getLength(), true );
-        const TablePoint&         from      = listPoint[span._index];
-        const TablePoint&         to        = listPoint[span._nextIndex];
-        frame._position                     = float3::lerp( from._position, to._position, span._alpha );
-        frame._tangent                      = KartTrackInternal::makeFlatDirection( from._position, to._position );
-        frame._right                        = KartTrackInternal::makeRight( frame._tangent );
+        const SplineProjection hit = _spline.sampleOnTable( distance );
+        frame._position            = hit._position;
+        frame._tangent             = hit._flatTangent;
+        frame._right               = hit.getFlatRight();
         return frame;
     }
 
