@@ -11,6 +11,7 @@
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
+#include "GameFramework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "GameFramework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "GameFramework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -731,8 +732,7 @@ namespace sw
             return;
         for ( const AccountID recipientID : channelIt->second )
         {
-            const bool bSkipBlockedRecipient = _dependencies._pPolicy != nullptr && recipientID != message._senderID && _dependencies._pPolicy->isBlocked( recipientID, message._senderID );
-            if ( bSkipBlockedRecipient )
+            if ( recipientID != message._senderID && isLiveDeliveryAllowed( recipientID, message._senderID ) == false )
                 continue; // 막은 사람의 채널 말은 받는 쪽에게 보이지 않는다
             _deliveryBuffer.push( ChatDelivery{ message, recipientID } );
         }
@@ -740,9 +740,15 @@ namespace sw
 
     void ChatLogic::deliverWhisperLocally( const ChatMessage& message )
     {
-        if ( _dependencies._pPolicy != nullptr && _dependencies._pPolicy->isBlocked( message._recipientID, message._senderID ) )
+        if ( isLiveDeliveryAllowed( message._recipientID, message._senderID ) == false )
             return;
         _deliveryBuffer.push( ChatDelivery{ message, message._recipientID } );
+    }
+
+    bool ChatLogic::isLiveDeliveryAllowed( AccountID recipientID, AccountID senderID ) const
+    {
+        // 받는 사람의 관계를 아직 읽지 않았으면(Unknown) 실시간으로 보내지 않는다. 막은 사람의 말이 로그인 직후에 새지 않게 하고, 글은 기록에 남아 관계를 읽은 뒤 기록 읽기로 본다.
+        return _dependencies._pBlockList == nullptr || _dependencies._pBlockList->queryBlock( recipientID, senderID ) == AccountBlockState::NotBlocked;
     }
 
     void ChatLogic::handleBusMessage( const ServerBusMessage& busMessage )
@@ -963,10 +969,24 @@ namespace sw
 
     void ChatLogic::applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& listMessage, string&& nextCursor )
     {
-        if ( _dependencies._pPolicy != nullptr )
+        if ( _dependencies._pBlockList != nullptr )
         {
-            VectorUtil::removeIf( listMessage, [this, readerID]( const ChatMessage& message )
-            { return message._senderID != readerID && _dependencies._pPolicy->isBlocked( readerID, message._senderID ); } ); // 쪽은 짧아질 수 있다 — 다음 쪽 커서는 읽은 그대로다
+            bool bUnknown = false;
+            VectorUtil::removeIf( listMessage, [this, readerID, &bUnknown]( const ChatMessage& message )
+            {
+                if ( message._senderID == readerID )
+                    return false;
+                const AccountBlockState state = _dependencies._pBlockList->queryBlock( readerID, message._senderID );
+                bUnknown                      = bUnknown || state == AccountBlockState::Unknown;
+                return state != AccountBlockState::NotBlocked;
+            } ); // 쪽은 짧아질 수 있다 — 다음 쪽 커서는 읽은 그대로다
+            if ( bUnknown )
+            {
+                // 관계를 아직 읽지 않았다. 걸러 낸 쪽을 주면 커서가 넘어가 막지 않은 사람의 글을 영영 못 본다 — 다시 묻게 한다
+                result = ChatServiceResult::fail( OnlineError::kUnavailable );
+                listMessage.clear();
+                nextCursor.clear();
+            }
         }
         ChatCompletion completion;
         completion._method      = ChatMethod::History::kID;

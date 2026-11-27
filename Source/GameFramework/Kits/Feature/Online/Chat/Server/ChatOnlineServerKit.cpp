@@ -20,25 +20,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 친구 키트의 차단 목록을 채팅 정책으로 씁니다. 받는 사람이 보낸 사람을 막았는가입니다. */
-        class ChatBlockPolicy final : public IChatPolicy
-        {
-        public:
-            explicit ChatBlockPolicy( const IAccountBlockList* pBlockList )
-                : _pBlockList{ pBlockList }
-            {
-            }
-
-            // 받는 사람의 관계를 아직 읽지 않았으면(Unknown) 막힌 것으로 본다 — 로그인 직후 읽기가 끝나기 전에 막은 사람의 말이 새지 않게(실패해도 닫힌 쪽).
-            bool isBlocked( AccountID recipientID, AccountID senderID ) const override
-            {
-                return _pBlockList->queryBlock( recipientID, senderID ) != AccountBlockState::NotBlocked;
-            }
-
-        private:
-            const IAccountBlockList* _pBlockList;
-        };
-
         /** @brief 그룹 채널 멤버 창입니다. 채팅 서비스가 시작하기 전과 내린 뒤에는 무시합니다. */
         class ChatGroupChannels final : public IGroupChannelMembership
         {
@@ -87,7 +68,6 @@ namespace sw
                 : _service{}
                 , _server{}
                 , _groupChannels{}
-                , _policy{}
                 , _settings{}
                 , _afterDeleteAccount{}
             {
@@ -119,15 +99,12 @@ namespace sw
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
-                const IAccountBlockList* pBlockList = interfaces.find<const IAccountBlockList>();
-                if ( pBlockList != nullptr )
-                    _policy = make_unique<ChatBlockPolicy>( pBlockList );
                 ChatLogicDependencies dependencies;
                 dependencies._pStore     = context._pStore;
                 dependencies._pBus       = context._pBus;
                 dependencies._pPresence  = interfaces.find<AccountPresence>();
-                dependencies._pDirectory = &interfaces.get<IAccountDirectory>(); // 필수 키트라 정렬이 없으면 기동 오류로 막았다
-                dependencies._pPolicy    = _policy.get();
+                dependencies._pDirectory = &interfaces.get<IAccountDirectory>();       // 필수 키트라 정렬이 없으면 기동 오류로 막았다
+                dependencies._pBlockList = interfaces.find<const IAccountBlockList>(); // 친구 키트가 없으면 차단을 쓰지 않는다
                 dependencies._serverID   = context._serverID;
                 if ( _service.initialize( dependencies, _settings ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the chat service refused its dependencies" } );
@@ -155,7 +132,6 @@ namespace sw
             ChatLogic                                            _service;
             ChatService                                          _server;
             ChatGroupChannels                                    _groupChannels;
-            unique_ptr<ChatBlockPolicy>                          _policy;
             ChatLogicConfig                                      _settings;
             AfterDeleteAccountFunction<&ChatLogic::eraseAccount> _afterDeleteAccount;
         };

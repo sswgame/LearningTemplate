@@ -51,26 +51,10 @@
 namespace sw
 {
 
+    class IAccountBlockList;
     class ServiceStore;
     class ServerBus;
     class ServerBusMessage;
-
-    /**
-     * @class IChatPolicy
-     * @brief 서버 조립이 연결해 주는 정책입니다. 차단 테이블은 친구 키트(GF_Social)의 것이며, 채팅 키트 조립(`ChatOnlineServerKit`)이 기반의 `IAccountBlockList` 로 받습니다.
-     */
-    class IChatPolicy
-    {
-    public:
-        IChatPolicy()          = default;
-        virtual ~IChatPolicy() = default;
-
-        IChatPolicy( const IChatPolicy& )            = delete;
-        IChatPolicy& operator=( const IChatPolicy& ) = delete;
-
-        /** @brief @p recipientID 가 @p senderID 를 막았으면 true 입니다. 받는 사람이 이 서버에 접속해 있을 때 불리므로 메모리 조회여야 합니다. */
-        virtual bool isBlocked( AccountID recipientID, AccountID senderID ) const = 0;
-    };
 } // namespace sw
 
 namespace sw
@@ -97,7 +81,7 @@ namespace sw
         ServerBus*               _pBus{ nullptr };       ///< 서버가 하나면 null 이다
         AccountPresence*         _pPresence{ nullptr };  ///< 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이며 다른 서버로 가는 귓속말이 없다
         const IAccountDirectory* _pDirectory{ nullptr }; ///< 필수이다. 표시 이름과 이 서버에 있는지를 조회한다
-        const IChatPolicy*       _pPolicy{ nullptr };    ///< null 이면 차단을 쓰지 않는다
+        const IAccountBlockList* _pBlockList{ nullptr }; ///< 친구 키트(GF_Social)의 차단 목록. null 이면 차단을 쓰지 않는다. 받는 사람이 이 서버에 있을 때 메모리에서 답한다
         uint64                   _serverID{ 1 };
     };
 } // namespace sw
@@ -243,12 +227,14 @@ namespace sw
         void              publishMessage( const ServerBusTopicFamily<ChatMessage>& family, string_view suffix, const ChatMessage& message );
         void              deliverToChannel( const ChatMessage& message );
         void              deliverWhisperLocally( const ChatMessage& message );
-        void              queueHistory( const ChatMessage& message );
-        void              completeMessage( uint16 method, uint64 requestTag, ChatMessage&& message );
-        void              completeSimple( uint16 method, uint64 requestTag, ChatServiceResult result, int64 retryAfterMs = 0 );
-        void              addLocalMember( AccountID accountID, Member& member, const string& channelID );
-        void              removeLocalMember( AccountID accountID, Member& member, const string& channelID );
-        bool              isWhisperParticipant( AccountID accountID, string_view channelID ) const;
+        /** @brief @p recipientID 에게 @p senderID 의 말을 실시간으로 보내도 되면 true 입니다. 막았거나 관계를 아직 모르면 false 입니다. */
+        [[nodiscard]] bool isLiveDeliveryAllowed( AccountID recipientID, AccountID senderID ) const;
+        void               queueHistory( const ChatMessage& message );
+        void               completeMessage( uint16 method, uint64 requestTag, ChatMessage&& message );
+        void               completeSimple( uint16 method, uint64 requestTag, ChatServiceResult result, int64 retryAfterMs = 0 );
+        void               addLocalMember( AccountID accountID, Member& member, const string& channelID );
+        void               removeLocalMember( AccountID accountID, Member& member, const string& channelID );
+        bool               isWhisperParticipant( AccountID accountID, string_view channelID ) const;
         /** @brief 기록을 읽고 신고할 수 있는 채널이면 true 입니다. 귓속말은 당사자, 나머지는 이 서버의 멤버입니다. */
         bool canReadChannel( AccountID accountID, string_view channelID, ChatChannelKind kind ) const;
 
