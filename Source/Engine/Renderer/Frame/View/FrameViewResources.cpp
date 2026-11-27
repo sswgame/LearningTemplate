@@ -54,8 +54,8 @@ namespace sw
             static bool isSelectable( const vector<RenderGraphPassDesc>& listPass, const RenderGraphPassDesc& pass )
             {
                 const RenderPassKindInfo& info            = getRenderPassKindInfo( pass._type );
-                const bool                bSelectableType = info.hasFlag( RenderPassTraitFlag::kGenericFullscreen ) || info.hasFlag( RenderPassTraitFlag::kBypassesToSource ) ||
-                                             info.hasFlag( RenderPassTraitFlag::kCullWhenUnconsumed );
+                const bool                bSelectableType = info.isGenericFullscreen() || info.shouldBypassToSource() ||
+                                             info.shouldCullWhenUnconsumed();
                 if ( bSelectableType == false || pass._listResolvedColorOutput.empty() )
                     return false;
                 return VectorUtil::allOf( pass._listResolvedColorOutput, [&listPass]( const RenderGraphPassDesc::ResolvedAttachment& output )
@@ -170,7 +170,7 @@ namespace sw
                                              bool bMotionStill )
             {
                 const RenderPassKindInfo& info = getRenderPassKindInfo( pass._type );
-                if ( info.hasFlag( RenderPassTraitFlag::kSkipsWithoutPostProcess ) && ( settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality ) )
+                if ( info.shouldSkipWithoutPostProcess() && ( settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality ) )
                     return false;
                 const RenderViewModeInfo& viewModeInfo = getViewModeInfo( settings._viewMode );
                 // 값 보기(노멀 · 깊이 · 오버드로)와 와이어프레임은 장면 색을 덮지 않는다(안개와 같은 판정).
@@ -318,7 +318,7 @@ namespace sw
         RHITextureDesc historyDesc{};
         historyDesc._width              = depth._width;
         historyDesc._height             = depth._height;
-        historyDesc._format             = getRenderPassKindInfo( RenderPassKind::DepthHistory )._pColorFormat[0]; // 복사 PSO 와 같은 포맷 한 곳
+        historyDesc._format             = getRenderPassKindInfo( RenderPassKind::DepthHistory ).getColorFormats()[0]; // 복사 PSO 와 같은 포맷 한 곳
         historyDesc._bIsRenderTarget    = SW_TRUE;
         historyDesc._bIsShaderResource  = SW_TRUE;
         historyDesc._bIsUnorderedAccess = SW_TRUE;
@@ -589,7 +589,7 @@ namespace sw
                     continue;
                 }
                 markOutputHistories( pass );
-                const bool bSkipSceneCopyInputs = getRenderPassKindInfo( pass._type ).hasFlag( RenderPassTraitFlag::kDrawsTransparentBatch ) && sceneState._bRefractionBatches == SW_FALSE;
+                const bool bSkipSceneCopyInputs = getRenderPassKindInfo( pass._type ).usesTransparentBatch() && sceneState._bRefractionBatches == SW_FALSE;
                 Internal::markReads( listAttachment, pass, true, listNeeded, bSkipSceneCopyInputs );
                 Internal::addWrites( pass, _listScratchWrittenAttachment );
                 continue;
@@ -599,7 +599,7 @@ namespace sw
             const bool                bOutputNeeded = VectorUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
                            { return Internal::isNeeded( listAttachment, output._attachment, listNeeded ); } );
             const hashed_string*      pSource       = Internal::findSource( pass );
-            const bool                bForwards     = bOff && info.hasFlag( RenderPassTraitFlag::kBypassesToSource ) && pSource != nullptr;
+            const bool                bForwards     = bOff && info.shouldBypassToSource() && pSource != nullptr;
             if ( bForwards )
             {
                 // 꺼진 효과의 출력은 원본을 가리킨다 — 출력을 읽는 쪽이 원본을 읽는다.

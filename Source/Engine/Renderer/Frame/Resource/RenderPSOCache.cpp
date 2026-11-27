@@ -19,6 +19,14 @@
 
 namespace sw
 {
+    RHIPipelineState RenderPSOCache::createPipelineStateTimed( IRHIDevice& device, const RHIPipelineStateDesc& desc )
+    {
+        SW_PROFILE_SCOPE( "RT.PSO.create" );
+        RHIPipelineState pso;
+        (void)pso.createGraphics( device, desc );
+        return pso;
+    }
+
     struct RenderPSOCache::Impl
     {
         /** @brief (패스 << 32 | 대상 포맷) 키입니다. */

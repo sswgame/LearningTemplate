@@ -7,11 +7,19 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
+#include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 
 namespace sw
 {
+    RHIPipelineStateHandle FrameRainOcclusion::findShadowPSO( const FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, const RenderGraphPassDesc*& outPass )
+    {
+        outPass = pipeline.findUniquePassByDepthRole( RenderPassKind::Shadow, static_cast<uint8>( RenderPassInputRole::ShadowMap ) );
+        return outPass != nullptr ? psoManager.getPassPSO( *outPass ) : psoManager.getEnginePSO( RenderPassKind::Shadow );
+    }
+
     FrameRainOcclusion::FrameRainOcclusion()
         : _depth{}
         , _particleDepth{}
@@ -64,7 +72,7 @@ namespace sw
             RHITextureDesc particleDesc{};
             particleDesc._width              = settings._resolution;
             particleDesc._height             = settings._resolution;
-            particleDesc._format             = getRenderPassKindInfo( RenderPassKind::DepthHistory )._pColorFormat[0]; // 복사 PSO 와 같은 포맷 한 곳
+            particleDesc._format             = getRenderPassKindInfo( RenderPassKind::DepthHistory ).getColorFormats()[0]; // 복사 PSO 와 같은 포맷 한 곳
             particleDesc._bIsRenderTarget    = SW_TRUE;
             particleDesc._bIsShaderResource  = SW_TRUE;
             particleDesc._bIsUnorderedAccess = SW_TRUE;

@@ -35,10 +35,10 @@ SW_TEST_CASE( GBufferLayoutTest, ShaderVersionMatchesTheLayout )
 SW_TEST_CASE( GBufferLayoutTest, PassFormatsComeFromTheLayout )
 {
     const RenderPassKindInfo& info = getRenderPassKindInfo( RenderPassKind::GBuffer );
-    SW_REQUIRE_EQUAL( GBufferLayout::kAttachmentCount, info._colorTargetCount );
+    SW_REQUIRE_EQUAL( GBufferLayout::kAttachmentCount, info.getColorTargetCount() );
     for ( uint32 slot = 0; slot < GBufferLayout::kAttachmentCount; ++slot )
     {
-        SW_EXPECT_TRUE( info._pColorFormat[slot] == GBufferLayout::kArrAttachment[slot]._format );
+        SW_EXPECT_TRUE( info.getColorFormats()[slot] == GBufferLayout::kArrAttachment[slot]._format );
         SW_EXPECT_TRUE( GBufferLayout::findAttachment( GBufferLayout::kArrAttachment[slot]._pName ) == &GBufferLayout::kArrAttachment[slot] );
     }
     SW_EXPECT_TRUE( GBufferLayout::findAttachment( "SceneColor" ) == nullptr );

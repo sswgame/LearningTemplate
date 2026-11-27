@@ -770,9 +770,9 @@ namespace sw
         for ( size_t anchorIndex = 0; anchorIndex < listPass.size(); ++anchorIndex )
         {
             const RenderPassKindInfo& anchorInfo = getRenderPassKindInfo( listPass[anchorIndex]._type );
-            if ( anchorPost == listPass.size() && ( anchorInfo.hasFlag( RenderPassTraitFlag::kSkipsWithoutPostProcess ) || anchorInfo.hasFlag( RenderPassTraitFlag::kOutputPass ) ) )
+            if ( anchorPost == listPass.size() && ( anchorInfo.shouldSkipWithoutPostProcess() || anchorInfo.isOutputPass() ) )
                 anchorPost = anchorIndex;
-            if ( anchorOutput == listPass.size() && anchorInfo.hasFlag( RenderPassTraitFlag::kOutputPass ) )
+            if ( anchorOutput == listPass.size() && anchorInfo.isOutputPass() )
                 anchorOutput = anchorIndex;
         }
         auto addExtensionPasses = [this, passCount]( ExtensionHookStage stage )
@@ -876,47 +876,17 @@ namespace sw
             inoutListAccess.push_back( ViewGraphResource::autoExposureHistory() );
             inoutListAccess.push_back( ViewGraphResource::autoExposureTarget() );
         }
-        if ( pass._type == RenderPassKind::Present )
+        // 그 밖의 엔진 자원은 종류 표가 고른다(`RenderPassKindInfo::usesEngineResource`) — 종류마다 if 를 늘어놓지 않는다. 서술이 고르는 자원(그림자 캐시 층 · 후처리 자리 사본)은 `passUsesEngineResource` 가 본다.
+        for ( uint32 index = 0; index < static_cast<uint32>( RenderPassEngineResource::Count ); ++index )
         {
-            inoutListAccess.push_back( ViewGraphResource::upscaleIntermediate() ); // FSR 1 — EASU 가 그리고 같은 패스의 RCAS 가 읽는다
-        }
-        else if ( pass._type == RenderPassKind::Lighting )
-        {
-            // 타일 분류 — 같은 패스의 컴퓨트가 쓰고(UAV) 간접 그리기가 읽는다.
-            inoutListAccess.push_back( ViewGraphResource::deferredTileArgs() );
-            inoutListAccess.push_back( ViewGraphResource::deferredTileList() );
-        }
-        else if ( pass._type == RenderPassKind::Shadow && pass._resolvedDepthRole == static_cast<uint8>( RenderPassInputRole::LocalShadowMap ) )
-        {
-            // 점광 · 스폿 아틀라스 패스가 그림자 캐시 층을 다시 그리고(깊이) 같은 패스의 복원이 읽는다.
-            inoutListAccess.push_back( ViewGraphResource::shadowCacheLayer() );
-        }
-        else if ( pass._type == RenderPassKind::PostProcessMaterial )
-        {
-            // 같은 자리 머티리얼의 앞 결과 사본 — 출력을 복사하고(복사 대상) 다음 머티리얼이 셰이더 읽기로 읽는다. 톤맵 대신 자리는 사본이 없다.
-            if ( pass._blendableLocation == PostProcessBlendableLocation::BeforeTonemap )
-                inoutListAccess.push_back( ViewGraphResource::postProcessChainBeforeTonemap() );
-            else if ( pass._blendableLocation == PostProcessBlendableLocation::AfterTonemap )
-                inoutListAccess.push_back( ViewGraphResource::postProcessChainAfterTonemap() );
-        }
-        else if ( pass._type == RenderPassKind::ScreenSpaceReflection )
-        {
-            // hi-z trace 가 읽는 HZB 를 이번 장면 깊이로 짓는다 — 깊이 사본(렌더 타깃 → RW 텍스처) · 피라미드 · 가림 타일(UAV → 셰이더 읽기). 장면 깊이는 XML 입력이다.
-            inoutListAccess.push_back( ViewGraphResource::depthHistory() );
-            inoutListAccess.push_back( ViewGraphResource::hzb() );
-            inoutListAccess.push_back( ViewGraphResource::occlusionTiles() );
-        }
-        else if ( pass._type == RenderPassKind::LateOcclusion )
-        {
-            // 2 단계 가림의 뒤 단계: 장면 깊이를 깊이 쓰기로 선언한다(패스 안에서 복사 동안만 셰이더 읽기로 옮기고 되돌린다. 돌지 않는 프레임에는 전이가 없다).
-            addAttachmentAccess( inoutListAccess, attachmentNames()._sceneDepth, RenderGraphAccess::DepthWrite );
-            inoutListAccess.push_back( ViewGraphResource::depthHistory() );
-            inoutListAccess.push_back( ViewGraphResource::hzb() );
-            inoutListAccess.push_back( ViewGraphResource::occlusionTiles() );
-            inoutListAccess.push_back( ViewGraphResource::cullArgs() );
-            inoutListAccess.push_back( ViewGraphResource::cullVisibleInstances() );
-            inoutListAccess.push_back( ViewGraphResource::cullLODState() );
-            inoutListAccess.push_back( ViewGraphResource::occludedOrders() );
+            const RenderPassEngineResource resource = static_cast<RenderPassEngineResource>( index );
+            if ( passUsesEngineResource( pass, resource ) == false )
+                continue;
+            // 2 단계 가림의 뒤 단계는 장면 깊이를 깊이 쓰기로 선언한다(패스 안에서 복사 동안만 셰이더 읽기로 옮기고 되돌린다. 돌지 않는 프레임에는 전이가 없다).
+            if ( resource == RenderPassEngineResource::SceneDepthAttachment )
+                addAttachmentAccess( inoutListAccess, attachmentNames()._sceneDepth, RenderGraphAccess::DepthWrite );
+            else
+                inoutListAccess.push_back( ViewGraphResource::getEngineResource( resource ) );
         }
     }
 
@@ -971,7 +941,7 @@ namespace sw
                 const auto outputIt = mapCandidateIndex.find( output._attachment );
                 if ( outputIt == mapCandidateIndex.end() )
                     continue;
-                if ( info.hasFlag( RenderPassTraitFlag::kBypassesToSource ) == false )
+                if ( info.shouldBypassToSource() == false )
                     continue;
                 if ( output._historyResource.empty() == false )
                     listExcluded[outputIt->second] = 1;

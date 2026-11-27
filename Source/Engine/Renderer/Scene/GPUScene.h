@@ -21,6 +21,7 @@
 #include "Engine/Renderer/Scene/GPUMeshVertexPool.h"
 #include "Engine/Renderer/Scene/GPUSceneSlotBuffer.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
+#include "Engine/Renderer/Scene/MaterialFallbackBufferSet.h"
 
 namespace sw
 {
@@ -164,6 +165,9 @@ namespace sw
      * @details GPU 버퍼와 핸들은 프레임을 넘어 재사용한다. GPU 상태까지 통째로 바꿔 끼우면 직전 프레임에 올린 버퍼를
      *          `releaseGPU` 없이 잃어 매 프레임 새로 만드는 리크가 된다. 그래서 스냅샷만 교체하고 GPU 쪽은 여기에 남긴다.
      */
+    class RenderPSOCache;
+    class ShaderBindingLayout;
+
     class SW_API GPUScene
     {
     public:
@@ -205,6 +209,13 @@ namespace sw
         bool areMeshesCreatedBeforeHandoff() const { return _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE; }
         /** @brief GPU 버퍼를 해제합니다. */
         void releaseGPU( IRHIDevice* pDevice );
+        /**
+         * @brief 머티리얼이 없는 배치가 거는 폴백 머티리얼 버퍼를 PSO 저장소 @p cache 의 레이아웃에 맞춥니다 — 맞춘 뒤 저장소에 새 레이아웃이 등록됐을 때만 짓는다(등록 번호를 본다).
+         * @details 기록 전(셋업 · 프레임 준비)에만 부른다. PSO 가 아니라 배치가 거는 버퍼라 PSO 관리자가 아니라 씬이 쥔다(언리얼이 기본 머티리얼의 렌더 프록시를 늘 준비해 두는 자리).
+         */
+        void ensureMaterialFallbackBuffers( IRHIDevice* pDevice, const RenderPSOCache& cache );
+        /** @brief 레이아웃 @p pLayout 의 폴백 머티리얼 버퍼입니다. 머티리얼 버퍼를 선언하지 않는 셰이더 · 아직 맞추지 않은 레이아웃이면 nullptr 입니다. */
+        const RHIStructuredBuffer* findMaterialFallback( const ShaderBindingLayout* pLayout ) const { return _materialFallback.find( pLayout ); }
 
         /** @brief 칸 순 인스턴스 목록입니다(원소 번호가 GPUScene 칸, 구멍 포함). 그리는 순서는 차례 → 칸 목록(`getInstanceOrderBuffer`)이 정한다. */
         const vector<GPUInstance>& getInstances() const { return _snapshot.getInstances(); }
@@ -468,9 +479,11 @@ namespace sw
         vector<GPUMeshBatchBinding> _listBatchBinding;
         /// @brief 셰이더 경로에서 머티리얼 데이터 GPU 버퍼를 찾는 맵입니다(RT 영속, 스냅샷 교체와 무관).
         unordered_map<string, GPUMaterialGroupBuffer> _mapMaterialGroupBuffer;
-        vector<uint8>                                 _listMaterialScratch;
-        vector<RHIBufferCopyRegion>                   _listMaterialRegionScratch;
-        vector<ResolvedGroup>                         _listResolvedGroupScratch;
+        /// @brief 머티리얼이 없는 배치가 거는 폴백 머티리얼 버퍼와, 맞춘 PSO 저장소의 레이아웃 등록 번호입니다(`ensureMaterialFallbackBuffers`).
+        MaterialFallbackBufferSet   _materialFallback;
+        vector<uint8>               _listMaterialScratch;
+        vector<RHIBufferCopyRegion> _listMaterialRegionScratch;
+        vector<ResolvedGroup>       _listResolvedGroupScratch;
         /// @brief 마지막으로 올린 머티리얼 그룹 목록입니다(공유 참조). 이번 스냅샷의 목록과 같은 객체면 올릴 것이 없다. GPU 버퍼를 놓으면 비운다.
         shared_ptr<const vector<GPUMaterialGroup>> _pUploadedMaterialGroups;
         vector<RHIDrawIndexedIndirectCommand>      _listScratchIndirectCmd;

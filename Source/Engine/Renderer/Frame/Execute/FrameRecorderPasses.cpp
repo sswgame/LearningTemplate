@@ -213,12 +213,12 @@ namespace sw
 
         const RenderPassKindInfo& info = getRenderPassKindInfo( passType );
         // 로드가 막았어야 할 상태다(검증 3-1). 여기서는 그리지 않고 끝낸다 — 백버퍼에 그리는 것보다 낫다.
-        const bool bMissingDeclaredColor = info.hasFlag( RenderPassTraitFlag::kDrawsDeclaredColor ) && declaredColor.empty();
+        const bool bMissingDeclaredColor = info.usesDeclaredColor() && declaredColor.empty();
         SW_ASSERT( bMissingDeclaredColor == false );
         if ( bMissingDeclaredColor )
             return;
-        const PassExecuteInput input{ context, passType, passDesc, declaredColor, passDepth, info.hasFlag( RenderPassTraitFlag::kDrawsTransparentBatch ) };
-        if ( info.hasFlag( RenderPassTraitFlag::kGenericFullscreen ) )
+        const PassExecuteInput input{ context, passType, passDesc, declaredColor, passDepth, info.usesTransparentBatch() };
+        if ( info.isGenericFullscreen() )
         {
             executeGenericFullscreenPass( input );
         }
@@ -535,7 +535,7 @@ namespace sw
         bool bReady = view._deferredTileCapacity > 0 && _pDevice->supportsNativeBindlessSampling() && _psoManager.getEnginePSO( RenderPassKind::DeferredTileClassify ) != 0;
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {
-            bReady = bReady && _psoManager.findDeferredTilePSO( tileClass ) != 0;
+            bReady = bReady && _state._deferredTilePSOs.find( _psoManager, tileClass ) != 0;
         }
         return bReady;
     }
@@ -601,7 +601,7 @@ namespace sw
         const RHIBufferHandle   tileArgs    = graphPass.getBuffer( ViewGraphResource::deferredTileArgs() );
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {
-            const RHIPipelineStateHandle tilePSO = _psoManager.findDeferredTilePSO( tileClass );
+            const RHIPipelineStateHandle tilePSO = _state._deferredTilePSOs.find( _psoManager, tileClass );
             context.setPipeline( tilePSO );
             if ( bindForDraw( context, tilePSO, kInvalidDescriptorIndex ) == false )
                 continue;

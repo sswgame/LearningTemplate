@@ -15,6 +15,9 @@
 
 namespace sw
 {
+    enum class RHIFormat : uint32; // RHIEnums.h — 서술 함수 선언만 쓰므로 열거 헤더를 끌어오지 않는다(TextureCache.h 가 이 헤더를 포함한다)
+    struct RHIPipelineStateDesc;
+
     /** @brief 층 하나입니다(값 — 경로는 텍스처 캐시의 경로). */
     struct SW_API TextureLayerBakeLayer
     {
@@ -48,6 +51,8 @@ namespace sw
         string                        _surfaceScratch{};
         vector<TextureLayerBakeLayer> _listLayer{};
 
+        /** @brief 층 굽기 PSO 의 서술입니다 — 층 굽기 셰이더 @p shaderPath, 타깃 둘(알베도 · 표면 덮어쓰기)을 같은 포맷 @p targetFormat 으로. */
+        [[nodiscard]] static RHIPipelineStateDesc makePSODesc( const string& shaderPath, RHIFormat targetFormat );
         /** @brief 그리기 횟수입니다(층이 없으면 밑을 옮기는 한 번). */
         uint32 getDrawCount() const { return _listLayer.empty() ? 1u : static_cast<uint32>( _listLayer.size() ); }
         /** @brief 그리기 @p drawIndex 가 결과 타깃에 쓰는지입니다 — 마지막 그리기가 결과에 떨어지게 뒤에서부터 번갈아 짚는다. */

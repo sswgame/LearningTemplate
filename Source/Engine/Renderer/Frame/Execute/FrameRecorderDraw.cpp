@@ -64,6 +64,7 @@
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
 #include "Engine/Renderer/Frame/Screen/FrameScreenRotation.h"
+#include "Engine/Renderer/Lighting/Light2DCookieAtlas.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -439,7 +440,7 @@ namespace sw
         FrameRainOcclusion& rain = _state._rainOcclusion;
         // 그림자 패스 밖의 그리기다 — 방향광 그림자 패스(깊이 역할 ShadowMap)의 PSO 와 그 서술(머티리얼 거르기)로 그린다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
-        const RHIPipelineStateHandle pso         = _psoManager.getDirectionalShadowPSO( pShadowPass );
+        const RHIPipelineStateHandle pso         = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
         if ( rain.isActive() == false || pso == 0 || _pCmd == nullptr )
             return;
         SW_PROFILE_SCOPE( "RT.RainOcclusion" );
@@ -611,7 +612,7 @@ namespace sw
             const ShaderBindingSlot*   pSlot   = ( pLayout != nullptr ) ? pLayout->find( passConstantNames()._swMaterials ) : nullptr;
             if ( pSlot == nullptr || pSlot->_elementStride == 0 )
                 return; // 셰이더가 머티리얼 버퍼를 선언하지 않았다. 걸 것도 없다.
-            const RHIStructuredBuffer* pFallback            = _psoManager.findMaterialFallback( pLayout );
+            const RHIStructuredBuffer* pFallback            = _state._gpuScene.findMaterialFallback( pLayout );
             const bool                 bUseFallbackMaterial = pFallback != nullptr && pFallback->isValid() && pFallback->_srv != kInvalidDescriptorIndex;
             if ( bUseFallbackMaterial )
             {
@@ -693,7 +694,7 @@ namespace sw
         context._lastCbLayoutHash      = cbLayoutHash;
 
         // 셰이더 메시지 변형 패스(표의 kGPUMessageTarget — Present 의 fullscreen_blit)는 드로우마다 링을 u4 에 건다. 링이 없으면(-gv_gpuMessages 꺼짐) 아무것도 하지 않는다.
-        if ( getRenderPassKindInfo( context._passType ).hasFlag( RenderPassTraitFlag::kGPUMessageTarget ) )
+        if ( getRenderPassKindInfo( context._passType ).isGPUMessageTarget() )
             _state._gpuMessages.bindGraphics( *context._pCmd );
         return true;
     }
@@ -988,7 +989,7 @@ namespace sw
     bool FrameRecorder::drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot )
     {
         const vector<GPUParticleBatch>& listBatch   = _state._gpuScene.getParticleBatches();
-        const RHIPipelineStateHandle    pso         = _psoManager.findParticlePSO();
+        const RHIPipelineStateHandle    pso         = _state._particleRenderer.findPSO( _psoManager );
         const bool                      bCannotDraw = _pDevice == nullptr || context._pCmd == nullptr || listBatch.empty() || listSlot.empty() || pso == 0;
         if ( bCannotDraw )
             return false;
@@ -1014,7 +1015,7 @@ namespace sw
         }
 
         // 칸에 옮겨 그리는 PSO(전체 화면 블릿 셰이더, 아틀라스 포맷)는 PSO 관리자가 저장소에 둔다 — 디바이스를 바꾸면 저장소가 비고 다시 만든다.
-        const RHIPipelineStateHandle pso = _psoManager.getOrCreateCookieAtlasPSO( pAtlas->getFormat() );
+        const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( Light2DCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), pAtlas->getFormat() ), "2D light cookie atlas" );
         if ( pso == 0 )
         {
             _state._cookieAtlas.clearPendingDraws();
@@ -1099,7 +1100,7 @@ namespace sw
                 textures.deferLayerBake( std::move( request ) ); // 읽는 중이거나 디바이스 교체로 다시 만드는 중 — 다음 프레임에 다시
                 continue;
             }
-            const RHIPipelineStateHandle pso = _psoManager.getOrCreateLayerBakePSO( arrTarget[1][0]->getFormat() );
+            const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( TextureLayerBakeRequest::makePSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), arrTarget[1][0]->getFormat() ), "UV layer bake" );
             if ( pso == 0 )
                 continue; // 못 만든 까닭은 PSO 관리자가 남겼다
 

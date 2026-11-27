@@ -13,15 +13,15 @@ using namespace sw;
  */
 SW_TEST_CASE( RenderPassKindInfoTest, BlendMatchesHowThePassDraws )
 {
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayCompositeUI )._blend == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Canvas )._blend == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Fog )._blend == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::ScreenSpaceReflection )._blend == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Transparent )._blend == RenderPassBlend::Straight );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Decal )._blend == RenderPassBlend::Straight );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayEncodeHDR10 )._blend == RenderPassBlend::None );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayEncodeScRGB )._blend == RenderPassBlend::None );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Present )._blend == RenderPassBlend::None );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayCompositeUI ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Canvas ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Fog ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::ScreenSpaceReflection ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Transparent ).getBlend() == RenderPassBlend::Straight );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Decal ).getBlend() == RenderPassBlend::Straight );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayEncodeHDR10 ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayEncodeScRGB ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Present ).getBlend() == RenderPassBlend::None );
 }
 
 /**

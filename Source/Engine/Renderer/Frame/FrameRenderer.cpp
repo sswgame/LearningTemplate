@@ -603,12 +603,8 @@ namespace sw
     bool FrameRenderer::uploadSceneAndSubmit( IRHIDevice* pDevice, const utf8* pCallerName )
     {
         uploadGPUScene( pDevice );
-        // 라이트 버퍼는 뷰가 정해진 뒤에 올린다 — 뷰마다 라이트 그리드가 붙는다(주 시점과 이번 프레임에 그리는 추가 뷰).
-        updateLightBuffer( pDevice );
-        // 볼륨 안개의 버퍼와 입력은 라이트 그리드(주 시점의 그리드 번호)가 정해진 뒤, 기록 전에 갖춘다.
-        _fog.prepareVolumetricFog( pDevice, _state.getMainView()._cullInput, _state._frameLight._dirIntensity, _state._frameLight._colorAmbient, _state._lightBuffer, _state.getMainView()._lightGridIndex );
-        // 실시간 라이트 프로브 갱신도 라이트 버퍼(프로브 버퍼의 UAV)가 올라간 뒤, 기록 전에 갖춘다.
-        prepareRealtimeProbes( pDevice );
+        // 라이트 버퍼 · 볼륨 안개 · 실시간 프로브를 뷰가 정해진 뒤, 기록 전에 갖춘다(기능 표의 차례 — FrameFeatureTable.cpp).
+        runFeaturePhase( FrameFeaturePhase::BeginRenderFrame, pDevice );
         // 추가 뷰의 투명 순서(스냅샷)를 뷰 자원에 옮긴다. 컬링과 정렬 디스패치, 기록보다 먼저 한다.
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
         {
@@ -630,16 +626,13 @@ namespace sw
             _psoManager.warmPinnedMaterialPSOs( *_host._pPinnedMaterials, viewModeMask );
         // 빌더 스레드를 쓰지 않는 경로(GL · `-gv_psoAsync=0`)는 방금 넣은 줄을 이 자리에서 만들어 같은 프레임에 그린다.
         _psoManager.pollMaterialPSOBuilds();
+        // 새로 합친 변형의 레이아웃에 폴백 머티리얼 버퍼를 맞춘다(씬이 쥔다 — 기록 앞이라 버퍼를 만들 수 있다).
+        _state._gpuScene.ensureMaterialFallbackBuffers( pDevice, _psoManager.getCache() );
         // 이번 프레임의 PSO 가 정해졌다 — 드로우가 잠금 없이 읽을 표로 푼다.
         _psoManager.buildBatchPSOTable( viewModeMask );
 
-        // 캔버스의 아틀라스 텍스처, 사각형 버퍼, 렌더 텍스처 대상도 기록 전에 갖춘다(Canvas 패스와 대상 그리기는 그리기만 한다).
-        _state._canvasRenderer.prepareFrame( *pDevice, _state._canvasFrame, _psoManager.getCache() );
-        // 입자 버퍼 · 입자 텍스처 · 입자 PSO 도 같다(투명 패스는 그리기만 한다).
-        _psoManager.ensureParticlePSO();
-        _state._particleRenderer.prepareFrame( *pDevice, _state._gpuScene.getParticleBatches(), vector_reference<const uint32>( _state._gpuScene.getParticleOrder() ),
-                                               _state._gpuScene.getVFXMeshEmitters(), vector_reference<const VFXGPUParticleSortJob>( _state._gpuScene.getGPUParticleSortJobs() ),
-                                               _state._gpuScene.getGPUParticleOrderCount(), _passExecutor.getFramePassRecorder().makeVFXSimulationInput() );
+        // 캔버스 · 입자처럼 이번 프레임의 PSO 위에 서는 기능의 자원을 기록 전에 갖춘다(패스는 그리기만 한다).
+        runFeaturePhase( FrameFeaturePhase::PreRenderFrame, pDevice );
 
         if ( _passExecutor.prepareCommandList( pDevice, pCallerName ) == false )
             return false;
@@ -824,6 +817,7 @@ namespace sw
             if ( _pDevice->getBackBufferFormat() != _passResourcesBackBufferFormat )
             {
                 _psoManager.createPassPSOs();
+                createFeaturePSOs();
                 _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
             }
             return;
@@ -851,8 +845,10 @@ namespace sw
         // 패스 실행의 상주 자원(assert 링 · NaN 감시 · 컬링 자리표)을 PSO 보다 먼저 만든다 — assert 변형 PSO 는 assert 링 없이는 돌릴 수 없다.
         _passExecutor.ensureResources();
 
-        // 엔진 패스 PSO · 출력 포맷 변형 · 머티리얼 폴백 버퍼(셋업에서만 만든다 — 패스는 병렬로 기록된다).
+        // 엔진 패스 PSO · 출력 포맷 변형과 그 레이아웃의 머티리얼 폴백 버퍼(셋업에서만 만든다 — 패스는 병렬로 기록된다).
         _psoManager.createPassPSOs();
+        createFeaturePSOs();
+        _state._gpuScene.ensureMaterialFallbackBuffers( _pDevice, _psoManager.getCache() );
 
         _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
         _bPassResourcesReady           = SW_TRUE;
@@ -872,6 +868,13 @@ namespace sw
                        _s_kComputeConstantBufferCount );
     }
 
+    void FrameRenderer::createFeaturePSOs()
+    {
+        // 기능이 서술을 든 PSO 다 — 패스 PSO 를 만든 뒤에 짓고(조명 타일은 조명 패스의 서술 위에), 처음 그리는 프레임에 만드는 PSO 는 셰이더만 데운다.
+        runFeaturePhase( FrameFeaturePhase::CreateDeviceResources, _pDevice );
+        runFeaturePhase( FrameFeaturePhase::CollectWarmPSODescs, _pDevice );
+    }
+
     void FrameRenderer::releasePassResources()
     {
         // PSO · 레이아웃 · 패스 CB 가 여기서 사라진다. 그것을 가리키던 드로우 캐시도 같이 잊는다.
@@ -886,14 +889,10 @@ namespace sw
             _state._graph.releaseDeviceResources();
         _state._frameGraph.releaseDeviceResources();
 
-        // PSO · 레이아웃 · 머티리얼 폴백 버퍼. 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다(`FramePSOManager::release`).
+        // PSO · 레이아웃. 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다(`FramePSOManager::release`). 머티리얼 폴백 버퍼는 씬의 GPU 자원과 함께 놓는다.
         _psoManager.release();
 
         _state._gpuScene.releaseGPU( _pDevice );
-        // 캔버스의 아틀라스 텍스처 · 사각형 버퍼도 이 디바이스의 것이다(거울은 남아 다음 프레임에 다시 올린다).
-        _state._canvasRenderer.release( _pDevice );
-        // 입자 버퍼와 빌린 입자 텍스처도 같다(다음 프레임의 prepareFrame 이 다시 만들고 빌린다).
-        _state._particleRenderer.release( _pDevice );
 
         _state._passCbRing.release( _pDevice );
         _state._frameContext._passCb      = 0;
@@ -925,16 +924,8 @@ namespace sw
         _passExecutor.releaseResources();
         _state._deform._meshMorphPool.release( _pDevice );
         _state._deform._vertexAnimationPool.release( _pDevice );
-        _state._lightBuffer.release( _pDevice );
-        _state._rainOcclusion.release( _pDevice );
-        _fog.release();
-        _state._probeUpdater.release( _pDevice );
-        _state._lensFlare.release( _pDevice );
-        _state._decalBuffer.release( _pDevice );
-        _state._cookieAtlas.release( _pDevice );
-        _state._pathTextures.release();
-        _postProcessMaterials.release();
-        _state._shadowCache.releaseLayer( _pDevice );
+        // 기능이 쥔 디바이스 자원(라이트 버퍼 · 안개 · 프로브 · 캔버스 · 입자 …)은 기능 표가 놓는다. 다음 프레임의 준비 단계가 다시 만든다.
+        runFeaturePhase( FrameFeaturePhase::ReleaseDeviceResources, _pDevice );
         // HDRI 텍스처의 참조를 놓는다 — 다음 프레임의 하늘이 새 디바이스에 다시 청한다(경로를 비워 다르게 본다).
         _state._skyHdriLoad   = TextureHandle{};
         _state._skyHdriPath   = hashed_string{};
@@ -989,7 +980,10 @@ namespace sw
         _state._frameContext.resetBindingCache();
         // 빠진 엔진 · 출력 · 파이프라인 컴퓨트 PSO 와 디퍼드 타일 변형을 채운다(있는 것은 건너뛴다). 머티리얼 변형 · 입자 · 모듈 프로그램은 다음 셋업이 지연 생성한다.
         if ( _bPassResourcesReady != SW_FALSE )
+        {
             _psoManager.createPassPSOs();
+            createFeaturePSOs();
+        }
     }
 
     void FrameRenderer::updateOutputSize( uint32 overrideWidth, uint32 overrideHeight )
@@ -1213,7 +1207,7 @@ namespace sw
         const bool    bParticles = VFXGPUSimulation::usesRainOcclusion( _state._gpuScene.getParticleBatches(), _state._gpuScene.getVFXMeshEmitters() );
         // 그림자 PSO 로 그린다(깊이만 쓰는 같은 셰이더 · 머티리얼 변형) — 깊이 형식도 그 PSO 의 것이다. 그림자 패스가 없는 파이프라인(2D)은 맵이 없다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
-        const RHIPipelineStateHandle shadowPSO   = _psoManager.getDirectionalShadowPSO( pShadowPass );
+        const RHIPipelineStateHandle shadowPSO   = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
         const RHIFormat              depthFormat = shadowPSO != 0 ? _psoManager.findDepthStencilFormat( shadowPSO ) : RHIFormat::Unknown;
         _state._rainOcclusion.beginFrame( _pDevice, packet._rainOcclusion, packet._cameraPos, depthFormat, bWet || bParticles, bParticles );
     }

@@ -35,6 +35,9 @@ namespace sw
     class SW_API RenderPSOCache
     {
     public:
+        /** @brief 그래픽스 PSO 를 동기로 만듭니다(셰이더 컴파일 · 드라이버 생성을 렌더 스레드가 기다리는 시간을 `RT.PSO.create` 로 잰다). 실패는 빈 값이다 — 부르는 쪽이 이유를 남긴다. */
+        [[nodiscard]] static RHIPipelineState createPipelineStateTimed( IRHIDevice& device, const RHIPipelineStateDesc& desc );
+
         /**
          * @enum MaterialPSOState
          * @brief 머티리얼 변형 PSO 하나의 준비 상태입니다(RHIAsyncUploads 2.4).

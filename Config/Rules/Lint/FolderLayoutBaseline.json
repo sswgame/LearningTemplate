@@ -72,6 +72,7 @@
     "Source/Engine/Reflection/ReflectionIntellisense.h": {"main-type": 1},
     "Source/Engine/Reflection/Tests/ReflectionTestSamples.h": {"main-type": 1},
     "Source/Engine/Reflection/TypeFqn.h": {"main-type": 1},
+    "Source/Engine/Renderer/Extension/RenderExtension.cpp": {"main-type": 1},
     "Source/Engine/Renderer/Frame/PostProcess/TemporalMath.h": {"main-type": 1},
     "Source/Engine/Text/Tests/ShapingTestFontBytes.h": {"main-type": 1},
     "Source/Engine/Visual/Dev/LightComponentValidation.cpp": {"main-type": 1},

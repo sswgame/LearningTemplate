@@ -6,10 +6,15 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
 namespace sw
@@ -46,6 +51,21 @@ namespace sw
 
 namespace sw
 {
+    RHIPipelineStateDesc VFXParticleRenderer::makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath )
+    {
+        RHIPipelineStateDesc desc = transparentDesc;
+        desc._vertexShaderPath    = shaderPath;
+        desc._pixelShaderPath     = shaderPath;
+        desc._vertexEntryPoint    = string( resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
+        desc._pixelEntryPoint     = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
+        desc._listShaderDefine.clear();
+        desc._renderState._cullMode = CullMode::None;
+        desc._renderState._fillMode = FillMode::Solid;
+        desc._renderState.setAllBlendTargets( BlendTargetState::makePremultipliedAlpha() );
+        desc._renderState._bEnableDepthWrite = SW_FALSE;
+        return desc;
+    }
+
     VFXParticleRenderer::VFXParticleRenderer()
         : _listUploadScratch{}
         , _listBatchBase{}
@@ -215,8 +235,41 @@ namespace sw
         return drawnBatchCount;
     }
 
+    void VFXParticleRenderer::ensurePSO( FramePSOManager& psoManager, bool bHasParticles )
+    {
+        const RHIPipelineStateHandle transparentPSO = psoManager.getEnginePSO( RenderPassKind::Transparent );
+        if ( bHasParticles == false || transparentPSO == 0 )
+        {
+            _psoSource   = 0;
+            _psoDescHash = 0;
+            return;
+        }
+        // 키는 서술체 지문이다(투명 패스의 렌더 상태 + 입자 셰이더). 투명 서술이 없던 투명 PSO 는 지문 0 으로 기억해 오류를 되풀이하지 않는다.
+        if ( transparentPSO == _psoSource && ( _psoDescHash == 0 || psoManager.findGlobalPSO( _psoDescHash ) != 0 ) )
+            return;
+        _psoSource   = transparentPSO;
+        _psoDescHash = 0;
+        RHIPipelineStateDesc transparentDesc{};
+        if ( psoManager.findDesc( transparentPSO, transparentDesc ) == false )
+        {
+            SW_LOG_ERROR_ID( "FramePSOManager.TransparentPassPSONo", "Transparent pass PSO has no recorded desc - particles are not drawn" );
+            return;
+        }
+        // 셰이더는 셋업이 데웠다(`FrameRenderer::createFeaturePSOs`) — 여기는 드라이버 생성만 남는다.
+        const RHIPipelineStateDesc desc = makePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() );
+        _psoDescHash                    = desc.computeHash();
+        (void)psoManager.getOrCreateGlobalPSO( desc, "particle" ); // 못 만들면 이유를 남기고 0 을 적는다 — 입자를 그리지 않는다
+    }
+
+    RHIPipelineStateHandle VFXParticleRenderer::findPSO( const FramePSOManager& psoManager ) const
+    {
+        return _psoDescHash != 0 ? psoManager.findGlobalPSO( _psoDescHash ) : RHIPipelineStateHandle{ 0 };
+    }
+
     void VFXParticleRenderer::release( IRHIDevice* pDevice )
     {
+        _psoSource   = 0;
+        _psoDescHash = 0;
         _textures.release(); // 입자 텍스처의 참조는 핸들이 쥐었다 — 놓으면 캐시에 돌려준다(`Material::releaseTextureAssets` 와 같다)
         _particleBuffer.release( pDevice );
         _orderBuffer.release( pDevice );
