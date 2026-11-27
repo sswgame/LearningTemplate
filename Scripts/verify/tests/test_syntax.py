@@ -13,8 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.syntax import (SyntaxUnit, borrow_unit, describe_header_problem, find_unit_problems, make_header_units, make_units,  # noqa: E402
-                           select_units, split_command, strip_arguments, strip_header_arguments)
+from verify.syntax import (SyntaxUnit, borrow_unit, describe_header_problem, find_unit_problems, is_configuration_guard, make_header_units,  # noqa: E402
+                           make_units, read_other_platform_folders, select_units, split_command, strip_arguments, strip_header_arguments)
 from common.compile_database import rewrite_command  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 
@@ -99,11 +99,24 @@ class HeaderModeTest(unittest.TestCase):
             units = {"source/core/user.cpp": SyntaxUnit(source / "Core/User.cpp", temporary, f'"{CLANG_CL}" /nologo -TP -I{source} /FI{(source / "Core/A.h").as_posix()}')}
             work_folder = tree_root / "work"
             work_folder.mkdir()
-            selected, unbuilt = make_header_units([header], units, tree_root, work_folder)
-            self.assertEqual((list(selected), unbuilt), (["Source/Core/B.h"], []))
+            selected, unbuilt, other = make_header_units([header], units, tree_root, work_folder, set())
+            self.assertEqual((list(selected), unbuilt, other), (["Source/Core/B.h"], [], []))
             self.assertTrue(any("Foo" in line for line in find_unit_problems(selected["Source/Core/B.h"])))
             write(header, '#pragma once\n#include "Core/A.h"\nstruct Bar { Foo foo; };\n')
             self.assertEqual(find_unit_problems(selected["Source/Core/B.h"]), [])
+            # 구성 전용 헤더가 스스로 멈춘 것은 빠진 include 가 아니다.
+            write(header, '#pragma once\n#if !defined( X )\n#error "X only"\n#endif\n')
+            self.assertTrue(is_configuration_guard(header, find_unit_problems(selected["Source/Core/B.h"])))
+
+    def test_other_platform_folders_are_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            tree_root = Path(temporary).resolve()
+            source = tree_root / "Source"
+            headers = [write(source / "Engine/Window" / name) for name in ("Android/AndroidJNI.h", "Windows/Win32Window.h")]
+            units = {"source/engine/window/window.cpp": SyntaxUnit(source / "Engine/Window/Window.cpp", temporary, "cl")}
+            selected, unbuilt, other = make_header_units(headers, units, tree_root, tree_root, {"Android", "Linux"})
+            self.assertEqual((list(selected), unbuilt, other), (["Source/Engine/Window/Windows/Win32Window.h"], [], ["Source/Engine/Window/Android/AndroidJNI.h"]))
+            self.assertNotIn("Windows", read_other_platform_folders(Path(__file__).resolve().parents[3]))
 
 
 class CommandTest(unittest.TestCase):

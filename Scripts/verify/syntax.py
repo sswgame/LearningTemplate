@@ -61,9 +61,12 @@ FORCED_INCLUDE_PATTERN = re.compile(r'\s/FI("[^"]*"|\S+)')
 LAYER_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I\S*[/\\]generated[/\\]sw[/\\]\w*Guards\b\S*")
 #: 빠진 선언 오류에서 그 이름(`unknown type name 'Foo'` 의 Foo).
 MISSING_NAME_PATTERN = re.compile(r"error: (?:unknown type name|use of undeclared identifier|no (?:template|type|member) named|"
-                                  r"variable has incomplete type|incomplete type) '([^']+)'")
+                                  r"variable has incomplete type|member access into incomplete type|incomplete type) '(?:const )?([^']+)'")
 #: 오류 줄 앞의 파일(`D:\…\Source\Engine/X.h(98,9): error:`). 빠진 include 는 고른 헤더가 아니라 그것이 끌어온 헤더에 있을 수 있다.
-ERROR_FILE_PATTERN = re.compile(r"^\s*(.+?)\(\d+,\d+\): (?:fatal )?error: ")
+ERROR_FILE_PATTERN = re.compile(r"^\s*(.+?)\((\d+),\d+\): (?:fatal )?error: ")
+#: 플랫폼 폴더 목록이 든 표(플랫폼 사슬 린트와 함께 쓴다).
+PLATFORM_TABLE_PATH = "Config/Rules/Lint/PlatformChains.json"
+HOST_PLATFORM_FOLDER = "Windows"
 
 
 @dataclass(frozen=True)
@@ -168,12 +171,24 @@ def strip_header_arguments(arguments: str, tree_root: Path) -> str:
     return LAYER_GUARD_INCLUDE_PATTERN.sub("", FORCED_INCLUDE_PATTERN.sub(keep, arguments))
 
 
-def make_header_units(list_header: list[Path], units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path) -> tuple[dict[str, SyntaxUnit], list[str]]:
-    """헤더마다 `#include` 한 줄짜리 TU(@p work_folder 에 쓴다)와, 가장 가까운 폴더 TU 의 명령에서 PCH 강제 포함을 뺀 것. 둘째는 빌릴 명령이 없는 헤더."""
+def read_other_platform_folders(tree_root: Path) -> set[str]:
+    """호스트(Windows, 이 명령은 Windows 의 컴파일 DB 만 읽는다)가 아닌 플랫폼 폴더 이름. 목록은 플랫폼 사슬 린트의 표(`_platformFolders`)다."""
+    table = json.loads((tree_root / PLATFORM_TABLE_PATH).read_text(encoding="utf-8"))
+    return {name for name in table["_platformFolders"] if name != HOST_PLATFORM_FOLDER}
+
+
+def make_header_units(list_header: list[Path], units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path,
+                      other_platform_folders: set[str]) -> tuple[dict[str, SyntaxUnit], list[str], list[str]]:
+    """헤더마다 `#include` 한 줄짜리 TU(@p work_folder 에 쓴다)와, 가장 가까운 폴더 TU 의 명령에서 PCH 강제 포함을 뺀 것.
+    둘째는 빌릴 명령이 없는 헤더, 셋째는 @p other_platform_folders 아래라 건너뛴 헤더."""
     selected: dict[str, SyntaxUnit] = {}
     list_unbuilt: list[str] = []
+    list_other_platform: list[str] = []
     for index, header in enumerate(list_header):
         relative = header.resolve().relative_to(tree_root.resolve()).as_posix()
+        if other_platform_folders.intersection(Path(relative).parent.parts):
+            list_other_platform.append(relative)
+            continue
         unit = borrow_unit(relative, units, tree_root)
         if unit is None:
             list_unbuilt.append(relative)
@@ -181,7 +196,17 @@ def make_header_units(list_header: list[Path], units: dict[str, SyntaxUnit], tre
         source = work_folder / f"{index}_{header.stem}.cpp"
         source.write_text(f'#include "{header.resolve().as_posix()}"\n', encoding="utf-8")
         selected[relative] = SyntaxUnit(source, unit.directory, strip_header_arguments(unit.arguments, tree_root))
-    return selected, list_unbuilt
+    return selected, list_unbuilt, list_other_platform
+
+
+def is_configuration_guard(header: Path, list_error: list[str]) -> bool:
+    """첫 오류가 @p header 자신의 `#error` 줄이면 참이다. 구성 전용 헤더(`Std/` 저장 등)가 다른 구성에서 스스로 멈춘 것이라 빠진 include 가 아니다."""
+    file_match = ERROR_FILE_PATTERN.match(list_error[0])
+    if file_match is None or Path(file_match.group(1)).resolve() != header.resolve():
+        return False
+    lines = header.read_text(encoding="utf-8", errors="replace").splitlines()
+    line_index = int(file_match.group(2)) - 1
+    return line_index < len(lines) and lines[line_index].lstrip().startswith("#error")
 
 
 def describe_header_problem(header: str, list_error: list[str]) -> list[str]:
@@ -275,14 +300,20 @@ class SyntaxCommand(Command):
             list_path += changed_files(tree_root, args.changed)
         list_header = sorted({header for path in list_path for header in (path.rglob("*") if path.is_dir() else [path])
                               if header.suffix.lower() in HEADER_EXTENSIONS and header.is_file()})
-        selected, list_unbuilt = make_header_units(list_header, units, tree_root, work_folder)
+        selected, list_unbuilt, list_other_platform = make_header_units(list_header, units, tree_root, work_folder, read_other_platform_folders(tree_root))
         for relative in list_unbuilt:
             print(f"[syntax] 건너뜀(빌릴 {args.preset} 명령이 없는 헤더): {relative}")
-        return run_units(selected, args, describe_header_problem)
+        if list_other_platform:
+            print(f"[syntax] 건너뜀(다른 플랫폼 폴더의 헤더) {len(list_other_platform)}개")
+
+        def describe(key: str, list_error: list[str]) -> list[str] | None:
+            return None if is_configuration_guard(tree_root / key, list_error) else describe_header_problem(key, list_error)
+
+        return run_units(selected, args, describe)
 
 
-def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, describe: Callable[[str, list[str]], list[str]]) -> int:
-    """@p selected 를 동시에 본다. 진 TU 는 @p describe 가 만든 줄로 낸다."""
+def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, describe: Callable[[str, list[str]], list[str] | None]) -> int:
+    """@p selected 를 동시에 본다. 진 TU 는 @p describe 가 만든 줄로 내고, @p describe 가 None 이면 구성 전용으로 건너뛴 것으로 센다."""
     defines = "".join(f" /D{name}" for name in args.define)
     selected = {key: replace(unit, arguments=unit.arguments + defines) for key, unit in selected.items()}
 
@@ -290,12 +321,17 @@ def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, describ
     started = time.monotonic()
     print(f"[syntax] TU {len(selected)}개 · 동시 {args.jobs}", flush=True)
     failed_count = 0
+    guarded_count = 0
     with ThreadPoolExecutor(args.jobs) as pool:
         for done_count, (key, list_error) in enumerate(zip(selected, pool.map(find_unit_problems, selected.values())), start=1):
-            if list_error:
+            list_line = describe(key, list_error) if list_error else []
+            if list_line is None:
+                guarded_count += 1
+            elif list_line:
                 failed_count += 1
-                print(*(f"  {line}" for line in describe(key, list_error)), sep="\n", flush=True)
+                print(*(f"  {line}" for line in list_line), sep="\n", flush=True)
             if done_count % PROGRESS_STEP == 0:
                 print(f"[syntax] {done_count}/{len(selected)} ({time.monotonic() - started:.0f} s)", flush=True)
-    print(f"[syntax] {'FAIL' if failed_count else 'OK'} — TU {len(selected)}개 가운데 오류 {failed_count}개 ({time.monotonic() - started:.0f} s)")
+    guarded = f" · 구성 전용(스스로 #error) {guarded_count}개" if guarded_count else ""
+    print(f"[syntax] {'FAIL' if failed_count else 'OK'} — TU {len(selected)}개 가운데 오류 {failed_count}개{guarded} ({time.monotonic() - started:.0f} s)")
     return ExitCode.FAILURE if failed_count else ExitCode.PASSED
