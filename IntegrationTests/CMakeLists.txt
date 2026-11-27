@@ -14,10 +14,9 @@ endif()
 # 낡은 것만 임포트한다(스탬프가 맞으면 곧바로 끝난다). 모든 테스트가 이 고정 단계를 요구한다(`ImportedAssets` — 이 파일과 Scenario 의 맨 아래).
 # 라벨로 거른 실행(`-L hostgpu`)도 ctest 가 고정 단계를 함께 넣는다.
 # 세 종류를 한 프로세스가 차례로 돈다 — 무변경 임포트는 일보다 기동 · 종료(모듈 전부 올리고 내리기)가 크다. 어느 종류가 졌는지는 로그의 종류별 요약(`AssetImportEntry.SourcesImportedProblems`)이 말한다.
-add_test(NAME Import.assets
-	COMMAND $<TARGET_FILE:App> --import-textures --import-models --import-heightfields -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/Import.assets.log
-	WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-set_tests_properties(Import.assets PROPERTIES LABELS import TIMEOUT 7200 RUN_SERIAL TRUE FIXTURES_SETUP ImportedAssets)
+sw_add_app_test(Import.assets LABEL import TIMEOUT 7200
+	ARGS --import-textures --import-models --import-heightfields
+	PROPERTIES RUN_SERIAL TRUE FIXTURES_SETUP ImportedAssets)
 
 # 단위 테스트 — 헤드리스(창 · GPU 없음)라 nogpu. 순서는 매번 섞이고 씨앗을 찍는다. JSON 보고(판 번호 `TestRunner::kReportSchemaVersion` · 케이스 이름 · 파일 · 줄 · 결과 · 시간 · 실패 위치)는
 # 항목마다 빌드 폴더의 고정 경로 `Testing/Reports/<항목>.json` 에 통과한 실행도 남는다 — 실패 추적과 케이스 시간 추세(샤드 균형을 정할 자료)를 남긴다.
@@ -27,37 +26,27 @@ set_tests_properties(Import.assets PROPERTIES LABELS import TIMEOUT 7200 RUN_SER
 set(SW_UNIT_TEST_SHARDS 4 CACHE STRING "단위 테스트를 나눠 돌릴 프로세스 수(App --test --test-shard=i/n)")
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Testing/Reports")
 if(SW_UNIT_TEST_SHARDS LESS_EQUAL 1)
-	add_test(NAME UnitTests
-		COMMAND $<TARGET_FILE:App> --test -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/UnitTests.log
-			--test-report=${CMAKE_BINARY_DIR}/Testing/Reports/UnitTests.json
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(UnitTests PROPERTIES LABELS nogpu TIMEOUT 600)
+	sw_add_app_test(UnitTests LABEL nogpu TIMEOUT 600 REPORT ARGS --test)
 else()
 	math(EXPR last_shard "${SW_UNIT_TEST_SHARDS} - 1")
 	foreach(shard_index RANGE ${last_shard})
-		add_test(NAME UnitTests.${shard_index}
-			COMMAND $<TARGET_FILE:App> --test -unattended --test-shard=${shard_index}/${SW_UNIT_TEST_SHARDS}
-				-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/UnitTests.${shard_index}.log
-				--test-report=${CMAKE_BINARY_DIR}/Testing/Reports/UnitTests.${shard_index}.json
-			WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-		set_tests_properties(UnitTests.${shard_index} PROPERTIES LABELS nogpu TIMEOUT 600)
+		sw_add_app_test(UnitTests.${shard_index} LABEL nogpu TIMEOUT 600 REPORT ARGS --test --test-shard=${shard_index}/${SW_UNIT_TEST_SHARDS})
 	endforeach()
 endif()
 
 # 작업 폴더에 기대지 않는다(R5) — 루트는 실행 파일 위치로 정하고(`ProcessRoots`), 상대 경로 인자는 기동 때의 작업 폴더로 한 번 절대화한다.
 # 그래서 `Bin` 이 아닌 폴더에서 상대 `-log-file` 로 띄워도 같은 테스트가 돈다(예전에는 작업 폴더에서 위로 `Content` 를 찾았다).
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Testing/Logs")
-add_test(NAME UnitTests.OtherWorkingFolder
+sw_add_test(UnitTests.OtherWorkingFolder LABEL nogpu TIMEOUT 300
 	COMMAND $<TARGET_FILE:App> --test -unattended --test-filter=FileSystemTest.*,AbsolutePathTest.* -log-file=Logs/UnitTests.OtherWorkingFolder.log
 	WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Testing")
-set_tests_properties(UnitTests.OtherWorkingFolder PROPERTIES LABELS nogpu TIMEOUT 300)
 
 # 작업 폴더를 바꿔도 같은 자리를 가리키는 상대 경로 인자의 산출물은 같은 자리에 생기고, 빈 작업 폴더에는 아무것도 생기지 않는다(R5 — 스크립트 머리말).
-add_test(NAME CommandLine.WorkingFolderPair
+sw_add_test(CommandLine.WorkingFolderPair LABEL nogpu TIMEOUT 300
 	COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DBIN_DIR=${CMAKE_BINARY_DIR}/Bin" "-DOTHER_DIR=${CMAKE_BINARY_DIR}/Testing/WorkingFolder/Empty"
 		"-DOUT_DIR=${CMAKE_BINARY_DIR}/Testing/WorkingFolder/Out" "-DFILTER=FileSystemTest.*,AbsolutePathTest.*"
-		-P "${CMAKE_CURRENT_SOURCE_DIR}/CommandLine/RunWorkingFolderPair.cmake")
-set_tests_properties(CommandLine.WorkingFolderPair PROPERTIES LABELS nogpu TIMEOUT 300)
+		-P "${CMAKE_CURRENT_SOURCE_DIR}/CommandLine/RunWorkingFolderPair.cmake"
+	WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 
 # 틀린 명령줄은 기동을 멈춘다(값을 0 · false 로 바꿔 계속하던 폴백을 없앴다) — 모르는 인자 · 정수 아닌 정수 · 빈 경로.
 # Windows 의 드라이브 상대(`C:foo`) · 루트 상대(`\foo`) 경로는 절대도 상대도 아니라 디스크 경로 인자가 거절한다(`AbsolutePath::tryResolve`). POSIX 에서 `\foo` 는 이름일 뿐이다.
@@ -67,10 +56,9 @@ if(WIN32)
 endif()
 foreach(bad_argument IN LISTS list_bad_argument)
 	string(MAKE_C_IDENTIFIER "${bad_argument}" bad_argument_name)
-	add_test(NAME CommandLine.Rejects${bad_argument_name}
+	sw_add_test(CommandLine.Rejects${bad_argument_name} LABEL nogpu TIMEOUT 120
 		COMMAND $<TARGET_FILE:App> --test -unattended ${bad_argument}
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(CommandLine.Rejects${bad_argument_name} PROPERTIES LABELS nogpu TIMEOUT 120 WILL_FAIL TRUE)
+		PROPERTIES WILL_FAIL TRUE)
 endforeach()
 
 # 키트 · 게임 단위 테스트 — 키트 `Tests/` 의 케이스는 그 키트를 싣는 게임으로 돌 때만 등록된다(활성 게임으로 도는 `UnitTests` 에는 없다).
@@ -113,11 +101,7 @@ if(active_game_target)
 			continue()
 		endif()
 		list(JOIN list_test_folder "," test_source)
-		add_test(NAME UnitTests.${game}
-			COMMAND $<TARGET_FILE:App> --test -unattended -game=${game} --test-source=${test_source} -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/UnitTests.${game}.log
-				--test-report=${CMAKE_BINARY_DIR}/Testing/Reports/UnitTests.${game}.json
-			WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-		set_tests_properties(UnitTests.${game} PROPERTIES LABELS nogpu TIMEOUT 600)
+		sw_add_app_test(UnitTests.${game} LABEL nogpu TIMEOUT 600 REPORT ARGS --test -game=${game} --test-source=${test_source})
 	endforeach()
 endif()
 
@@ -126,70 +110,46 @@ endif()
 if(TARGET EditorModule)
 	# 에디터 단위 테스트 — 창 · GPU 없이 에디터 인스턴스를 세워 `/Editor/` 소스의 케이스를 한 번 돈다(예전에는 편집기 체인이 백엔드 넷에서 되풀이했다).
 	# 에디터 화면이 필요한 케이스(태그 `editorApp`)만 편집기 체인의 자체 테스트 `editor.unitTests` 에 남는다.
-	add_test(NAME UnitTests.Editor
-		COMMAND $<TARGET_FILE:App> --test-editor -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/UnitTests.Editor.log
-			--test-report=${CMAKE_BINARY_DIR}/Testing/Reports/UnitTests.Editor.json
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(UnitTests.Editor PROPERTIES LABELS nogpu TIMEOUT 600)
+	sw_add_app_test(UnitTests.Editor LABEL nogpu TIMEOUT 600 REPORT ARGS --test-editor)
 
 	# 헤드리스 도구 명령 하나 — 현지화 표가 코드 · 데이터와 맞는지 보고, 도구 실행의 기동 · 종료 길을 지난다(모듈이 내려갈 때 서비스를 찾다 죽던 결함이
 	# 모든 도구 명령에 있었는데 위 항목들은 도구 명령을 돌리지 않아 숨었다). 임포트 검사는 산출물을 커밋하지 않아 새 체크아웃에서 늘 지므로 이것을 고른다.
-	add_test(NAME ToolCheckText
-		COMMAND $<TARGET_FILE:App> --check-text -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/ToolCheckText.log
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(ToolCheckText PROPERTIES LABELS nogpu TIMEOUT 300)
+	sw_add_app_test(ToolCheckText LABEL nogpu TIMEOUT 300 ARGS --check-text)
 
 	# 에셋 참조 — 에셋은 경로 하나로 가리키므로(.meta · GUID 없음) 글 에셋 · 이 파일의 경로 칸이 모두 있는 것을 가리키는지, 리플렉션 `AssetPath` 프로퍼티가 모두
 	# 칸 목록(`Config/Dev/AssetReferenceFields.json`)에 있는지 본다. 커밋 전 검사(`Scripts/lint/asset_reference_scan.py`)와 같은 목록이다. 임포트 산출물을 보므로 임포트 뒤에 돈다.
-	add_test(NAME ToolCheckAssetRefs
-		COMMAND $<TARGET_FILE:App> --check-asset-refs -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/ToolCheckAssetRefs.log
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(ToolCheckAssetRefs PROPERTIES LABELS nogpu TIMEOUT 300)
+	sw_add_app_test(ToolCheckAssetRefs LABEL nogpu TIMEOUT 300 ARGS --check-asset-refs)
 
 	# 임포트 검사 — 원본과 임포트 산출물(`.dds` · `.mesh` · `.heightfield`)이 맞는지 보기만 한다(고정 단계 `Import.*` 뒤라 새 체크아웃에서도 맞아야 한다).
 	# 임포트가 산출물을 쓰고 검사가 다른 판정(스탬프 · 판 번호)을 하면 여기서 갈린다. 형식 변형 검사(`--check-texture-variants`)는 넣지 않는다 — 모든 텍스처를
 	# ASTC · ETC2 로 먼저 구워야 해(`--cook-texture-variants`, 교차 빌드의 CookAssets 몫) 묶음마다 돌 크기가 아니다.
-	add_test(NAME ToolCheck.imports
-		COMMAND $<TARGET_FILE:App> --check-textures --check-models --check-heightfields -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/ToolCheck.imports.log
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(ToolCheck.imports PROPERTIES LABELS nogpu TIMEOUT 300)
+	sw_add_app_test(ToolCheck.imports LABEL nogpu TIMEOUT 300 ARGS --check-textures --check-models --check-heightfields)
 
 	# 초상화 굽기 — 스튜디오 씬 → 패킷(게임 스레드)과 그리기 · 읽기(렌더 스레드 명령 `RenderThread::executeAndWait`)를 한 번 지난다.
 	# 예전에는 게임 스레드가 렌더 스레드를 세우고 직접 그렸고, 그 길을 도는 테스트가 없었다. 창 · GPU 가 필요해 hostgpu 다.
 	# 백엔드마다 돈다 — 기본 백엔드(DX12)만 돌 때 DX11 에서 머티리얼 PSO 가 만드는 중인 프레임을 읽어 빈 사진이 되던 결함이 숨었다.
 	foreach(backend DirectX11 DirectX12 Vulkan OpenGL)
-		add_test(NAME Bake.Portraits.${backend}
-			COMMAND $<TARGET_FILE:App> --render-portraits=common/prefabs/quaternius/scifi/gun_pistol.prefab.xml -portrait-size=64 -portrait-dir=${CMAKE_BINARY_DIR}/Testing/Portraits/${backend}
-				-gv_rhiBackend=${backend} -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/Bake.Portraits.${backend}.log
-			WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-		set_tests_properties(Bake.Portraits.${backend} PROPERTIES LABELS hostgpu TIMEOUT 300)
+		sw_add_app_test(Bake.Portraits.${backend} LABEL hostgpu TIMEOUT 300
+			ARGS --render-portraits=common/prefabs/quaternius/scifi/gun_pistol.prefab.xml -portrait-size=64 -portrait-dir=${CMAKE_BINARY_DIR}/Testing/Portraits/${backend}
+				-gv_rhiBackend=${backend})
 	endforeach()
 endif()
 
 # 헤드리스 도구 명령 — 사람이 손으로 쓰는 길이라 자동으로 돌지 않으면 깨져도 모른다. 작은 입력으로 한 번씩 돌고 산출물을 본다.
 # 리플렉션 문서: 등록된 타입으로 Markdown 을 쓴다(한 장도 못 쓰면 종료 코드가 실패다).
-add_test(NAME Tool.WriteReflectionDocs
-	COMMAND $<TARGET_FILE:App> --write-reflection-docs=${CMAKE_BINARY_DIR}/Testing/ReflectionDocs -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/Tool.WriteReflectionDocs.log
-	WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-set_tests_properties(Tool.WriteReflectionDocs PROPERTIES LABELS nogpu TIMEOUT 300)
+sw_add_app_test(Tool.WriteReflectionDocs LABEL nogpu TIMEOUT 300 ARGS --write-reflection-docs=${CMAKE_BINARY_DIR}/Testing/ReflectionDocs)
 # 립싱크 임포트: 트랙을 소스 트리가 아니라 `Testing/` 아래 출력 폴더(`-lipsync-dir`)에 쓴다(`Tool/RunImportLipSync.cmake`).
-add_test(NAME Tool.ImportLipSync
+sw_add_test(Tool.ImportLipSync LABEL nogpu TIMEOUT 300
 	COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DOUT_DIR=${CMAKE_BINARY_DIR}/Testing/LipSync" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
-		-P "${CMAKE_CURRENT_SOURCE_DIR}/Tool/RunImportLipSync.cmake"
-	WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-set_tests_properties(Tool.ImportLipSync PROPERTIES LABELS nogpu TIMEOUT 300)
+		-P "${CMAKE_CURRENT_SOURCE_DIR}/Tool/RunImportLipSync.cmake")
 # 리타깃 베이크: 커밋된 프로필로 임포트한 기사 클립 하나를 굽는다(`Tool/RunBakeRetarget.cmake`).
-add_test(NAME Tool.BakeRetarget
+sw_add_test(Tool.BakeRetarget LABEL nogpu TIMEOUT 300
 	COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DCONTENT_DIR=${CMAKE_SOURCE_DIR}/Content" "-DOUT_DIR=${CMAKE_BINARY_DIR}/Testing/Retarget"
-		"-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs" -P "${CMAKE_CURRENT_SOURCE_DIR}/Tool/RunBakeRetarget.cmake"
-	WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-set_tests_properties(Tool.BakeRetarget PROPERTIES LABELS nogpu TIMEOUT 300)
+		"-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs" -P "${CMAKE_CURRENT_SOURCE_DIR}/Tool/RunBakeRetarget.cmake")
 # 패치 만들기: 기준 빌드 → 새 빌드 → 서명한 패치 → 런타임 적용 결과 비교(`Pack/RunMakePatch.cmake`, 언리얼 `-generatepatch` 자리).
-add_test(NAME Pack.MakePatch
+sw_add_test(Pack.MakePatch LABEL nogpu TIMEOUT 300
 	COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/MakePatch" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
-		-P "${CMAKE_CURRENT_SOURCE_DIR}/Pack/RunMakePatch.cmake"
-	WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-set_tests_properties(Pack.MakePatch PROPERTIES LABELS nogpu TIMEOUT 300)
+		-P "${CMAKE_CURRENT_SOURCE_DIR}/Pack/RunMakePatch.cmake")
 
 # 스크립트 자체 테스트 — `Scripts/<폴더>/tests/test_*.py` 를 모두 돈다. 손으로 한 줄씩 등록하면 빠뜨린다(test_cook_code_digest ·
 # test_shipping_host_defaults 가 빠져 있었다). 무엇을 보는지는 각 파일 머리말에 있다.
@@ -207,8 +167,10 @@ foreach(script_test IN LISTS list_script_test)
 		string(TOUPPER "${script_test_head}" script_test_head)
 		string(APPEND script_test_name "${script_test_head}${script_test_tail}")
 	endforeach()
-	add_test(NAME Scripts.${script_test_name} COMMAND "${Python3_EXECUTABLE}" -X utf8 "${script_test}")
-	set_tests_properties(Scripts.${script_test_name} PROPERTIES LABELS nogpu TIMEOUT 120 ENVIRONMENT "SW_CMAKE_COMMAND=${CMAKE_COMMAND}")
+	sw_add_test(Scripts.${script_test_name} LABEL nogpu TIMEOUT 120
+		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${script_test}"
+		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+		PROPERTIES ENVIRONMENT "SW_CMAKE_COMMAND=${CMAKE_COMMAND}")
 endforeach()
 
 # 온라인 부하 봇의 짧은 시나리오 — 같은 프로세스 서버(`--local-server=0`, OS 가 고른 포트라 나란히 돌아도 다투지 않는다)에 봇 여덟이 붙어
@@ -217,7 +179,7 @@ endforeach()
 if(TARGET OnlineLoadBot)
 	set(load_bot_dir "${CMAKE_SOURCE_DIR}/Source/Programs/OnlineLoadBot")
 	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Testing/Logs")
-	add_test(NAME OnlineLoadBot.localServer
+	sw_add_test(OnlineLoadBot.localServer LABEL nogpu TIMEOUT 120
 		COMMAND $<TARGET_FILE:OnlineLoadBot>
 			--scenario=${load_bot_dir}/Scenarios/smoke.json
 			--load=${load_bot_dir}/Scenarios/smoke.load.xml
@@ -225,26 +187,20 @@ if(TARGET OnlineLoadBot)
 			--online-config=${load_bot_dir}/LoadBot.online.json
 			--light-hash
 			--report=${CMAKE_BINARY_DIR}/Testing/Logs/OnlineLoadBot.localServer.json
-			-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/OnlineLoadBot.localServer.log
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(OnlineLoadBot.localServer PROPERTIES LABELS nogpu TIMEOUT 120)
+			-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/OnlineLoadBot.localServer.log)
 
 	# 대상 인자의 짝 규칙 — 전용 서버에 붙는 길(`--server` · `--tls` · `--game`)과 외부 저장소(`--store-config` — PostgreSQL · RESP)는 띄울 서버 · 서비스가 있어야 해
 	# 여기서 돌지 않는다(`Net.*` 항목 몫 — IntegrationTests/Net). 대신 그 인자를 읽고 맞지 않는 짝을 거절하는지 본다(종료 코드가 아니라 거절 글로 판정한다).
 	set(load_bot_base_argument --scenario=${load_bot_dir}/Scenarios/smoke.json --load=${load_bot_dir}/Scenarios/smoke.load.xml -unattended)
-	add_test(NAME OnlineLoadBot.RejectsTwoTargets
+	sw_add_test(OnlineLoadBot.RejectsTwoTargets LABEL nogpu TIMEOUT 60
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --local-server=0
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(OnlineLoadBot.RejectsTwoTargets PROPERTIES PASS_REGULAR_EXPRESSION "exactly one of --server")
-	add_test(NAME OnlineLoadBot.RejectsTlsWithLocalServer
+		PROPERTIES PASS_REGULAR_EXPRESSION "exactly one of --server")
+	sw_add_test(OnlineLoadBot.RejectsTlsWithLocalServer LABEL nogpu TIMEOUT 60
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --local-server=0 --online-config=${load_bot_dir}/LoadBot.online.json --tls=${load_bot_dir}/LoadBot.online.json
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(OnlineLoadBot.RejectsTlsWithLocalServer PROPERTIES PASS_REGULAR_EXPRESSION "--tls goes with --server")
-	add_test(NAME OnlineLoadBot.RejectsStoreConfigWithServer
+		PROPERTIES PASS_REGULAR_EXPRESSION "--tls goes with --server")
+	sw_add_test(OnlineLoadBot.RejectsStoreConfigWithServer LABEL nogpu TIMEOUT 60
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --store-config=${load_bot_dir}/LoadBot.online.json
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(OnlineLoadBot.RejectsStoreConfigWithServer PROPERTIES PASS_REGULAR_EXPRESSION "--store-config goes with --local-server")
-	set_tests_properties(OnlineLoadBot.RejectsTwoTargets OnlineLoadBot.RejectsTlsWithLocalServer OnlineLoadBot.RejectsStoreConfigWithServer PROPERTIES LABELS nogpu TIMEOUT 60)
+		PROPERTIES PASS_REGULAR_EXPRESSION "--store-config goes with --local-server")
 
 	# 온라인 키트(클라이언트 · 서버 쌍)의 단위 테스트 — 그 키트를 싣는 게임이 없어 `UnitTests.<게임>` 에 들지 않는다. 봇이 키트를 모두 싣으므로 엔진 인자(대시 하나)로
 	# 테스트만 돌린다(`OnlineLoadBot` 의 `runBot` 이 헤드리스 결과로 끝낸다). `Tests/` 가 있는 키트 폴더만 넘긴다(빈 실행은 실패다).
@@ -262,11 +218,9 @@ if(TARGET OnlineLoadBot)
 	list(APPEND list_online_kit_test_folder "Source/Programs/OnlineLoadBot/") # 봇 자체의 테스트(보내기 방식 · 시나리오 읽기)
 	if(list_online_kit_test_folder)
 		list(JOIN list_online_kit_test_folder "," online_kit_test_source)
-		add_test(NAME UnitTests.OnlineKits
+		sw_add_test(UnitTests.OnlineKits LABEL nogpu TIMEOUT 300
 			COMMAND $<TARGET_FILE:OnlineLoadBot> -test -unattended -test-source=${online_kit_test_source}
-				-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/UnitTests.OnlineKits.log
-			WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-		set_tests_properties(UnitTests.OnlineKits PROPERTIES LABELS nogpu TIMEOUT 300)
+				-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/UnitTests.OnlineKits.log)
 	endif()
 endif()
 
@@ -278,20 +232,16 @@ endif()
 # CPU 를 다 쓰는 굽기라 시간 판정이 있는 항목(hostgpu · load)은 이것 뒤에 돈다(`SW_CPU_HEAVY_TEST` → DEPENDS, 아래 · Scenario/) — 다른 nogpu 항목과는 함께 돈다(예전 RUN_SERIAL 은 그것까지 막았다).
 set(SW_CPU_HEAVY_TEST "")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR SW_ENABLE_SANITIZER)
-	add_test(NAME ShaderCacheSubsystem.RebuildFromEmpty
+	sw_add_test(ShaderCacheSubsystem.RebuildFromEmpty LABEL nogpu TIMEOUT 3600
 		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DDDC_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/DDC"
 			"-DCOOKED_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/Cooked" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
-			-P "${CMAKE_CURRENT_SOURCE_DIR}/Shader/RunShaderCacheRebuild.cmake"
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(ShaderCacheSubsystem.RebuildFromEmpty PROPERTIES LABELS nogpu TIMEOUT 3600)
+			-P "${CMAKE_CURRENT_SOURCE_DIR}/Shader/RunShaderCacheRebuild.cmake")
 	set(SW_CPU_HEAVY_TEST ShaderCacheSubsystem.RebuildFromEmpty)
 	# 요청 기록만 컴파일하는 데우기(`Shader/RunShaderWarm.cmake`) — 같은 요청의 둘째 컴파일이 DDC 에 맞는지 본다. 셰이더 하나라 몇 초다. 묶음 검증 cpu 단계의 shader warm 이 이 길이다.
-	add_test(NAME ShaderCacheSubsystem.WarmFromRequestLog
+	sw_add_test(ShaderCacheSubsystem.WarmFromRequestLog LABEL nogpu TIMEOUT 300
 		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DDDC_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderWarm/DDC"
 			"-DREQUEST_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderWarm/Requests" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
-			-P "${CMAKE_CURRENT_SOURCE_DIR}/Shader/RunShaderWarm.cmake"
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(ShaderCacheSubsystem.WarmFromRequestLog PROPERTIES LABELS nogpu TIMEOUT 300)
+			-P "${CMAKE_CURRENT_SOURCE_DIR}/Shader/RunShaderWarm.cmake")
 endif()
 
 # 쿠킹본 실행 — 개발 구성의 `--cook-all` → `-cooked-content` 기동 → 셀 스트리밍 시나리오(`Pack/RunCookedContent.cmake`). 어떤 테스트도 이 길을 돌지 않아 낡았다
@@ -299,11 +249,10 @@ endif()
 # Release 하나 · 게임 하나(Playground) · 백엔드 하나(DX12 — Windows)다: 셰이더 굽기가 길어 구성 · 백엔드를 늘릴 일이 아니다. 시나리오가 그림을 그려 hostgpu 다.
 # 굽기는 CPU 를 다 써서 Release 의 CPU 무거운 항목(`SW_CPU_HEAVY_TEST`)이다 — 시간 판정이 있는 시나리오는 이것 뒤에 돈다.
 if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT SW_ENABLE_SANITIZER AND WIN32)
-	add_test(NAME Pack.CookedContent
+	sw_add_test(Pack.CookedContent LABEL hostgpu TIMEOUT 3600
 		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DBIN_DIR=${CMAKE_BINARY_DIR}/Bin" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs" -DSKIP_CODE=${SW_EXIT_CODE_Skipped}
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/Pack/RunCookedContent.cmake"
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(Pack.CookedContent PROPERTIES LABELS hostgpu TIMEOUT 3600 SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
+		PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	set(SW_CPU_HEAVY_TEST Pack.CookedContent)
 endif()
 
@@ -322,7 +271,7 @@ if(TARGET ReflectionParser)
 	sw_glob_source_tree(list_parser_fixture ${list_parser_fixture_glob})
 	foreach(parser_fixture IN LISTS list_parser_fixture)
 		get_filename_component(parser_fixture_name "${parser_fixture}" NAME_WE)
-		add_test(NAME ReflectionParser.${parser_fixture_name}
+		sw_add_test(ReflectionParser.${parser_fixture_name} LABEL nogpu TIMEOUT 120 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 			COMMAND ${CMAKE_COMMAND}
 				"-DPARSER=$<TARGET_FILE:ReflectionParser>"
 				"-DFIXTURE=${parser_fixture}"
@@ -339,11 +288,10 @@ if(TARGET ReflectionParser)
 				"-DGEN_INLINE_SUFFIX=${SW_EXT_REFLECTION_GEN_INLINE}"
 				"-DTARGET_ARGS=${parser_test_target_args}"
 				-P "${CMAKE_CURRENT_SOURCE_DIR}/ReflectionParser/RunParserFixture.cmake")
-		set_tests_properties(ReflectionParser.${parser_fixture_name} PROPERTIES LABELS nogpu TIMEOUT 120)
 	endforeach()
 	# 도구 입력 — 같은 입력 두 번이면 같은 바이트 · 시각 그대로, 명령줄만 바꾸면 다시 파싱, 설정 · 템플릿 · 철자 표 · 내장 표가 깨지면 0 이 아닌 종료(`ReflectionParser/RunParserToolInputs.cmake`).
 	foreach(parser_tool_mode IN ITEMS determinism args-changed broken-config broken-templates broken-builtins-interp broken-builtins-widget broken-builtins-layout broken-builtins-container)
-		add_test(NAME ReflectionParser.ToolInputs.${parser_tool_mode}
+		sw_add_test(ReflectionParser.ToolInputs.${parser_tool_mode} LABEL nogpu TIMEOUT 120 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 			COMMAND ${CMAKE_COMMAND}
 				"-DMODE=${parser_tool_mode}"
 				"-DPARSER=$<TARGET_FILE:ReflectionParser>"
@@ -357,10 +305,9 @@ if(TARGET ReflectionParser)
 				"-DGEN_CPP_SUFFIX=${SW_EXT_REFLECTION_GEN_CPP}"
 				"-DTARGET_ARGS=${parser_test_target_args}"
 				-P "${CMAKE_CURRENT_SOURCE_DIR}/ReflectionParser/RunParserToolInputs.cmake")
-		set_tests_properties(ReflectionParser.ToolInputs.${parser_tool_mode} PROPERTIES LABELS nogpu TIMEOUT 120)
 	endforeach()
 	# 타깃 인자 응답 파일(컴파일 정의 · include 자리, `sw_write_reflection_target_args`)은 구성 · 생성 때만 도는 file(GENERATE) 라 사례가 지나지 않는다 — 작은 프로젝트를 구성해 본다.
-	add_test(NAME ReflectionParser.TargetArgs
+	sw_add_test(ReflectionParser.TargetArgs LABEL nogpu TIMEOUT 120 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 		COMMAND ${CMAKE_COMMAND}
 			"-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
 			"-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/ReflectionParser/TargetArgs"
@@ -370,9 +317,8 @@ if(TARGET ReflectionParser)
 			"-DC_COMPILER=${CMAKE_C_COMPILER}"
 			"-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/ReflectionParser/RunTargetArgsCheck.cmake")
-	set_tests_properties(ReflectionParser.TargetArgs PROPERTIES LABELS nogpu TIMEOUT 120)
 	# 리플렉션 단계의 구성 경로(자리 표시자 · .cpp 의 OBJECT_DEPENDS · 후보 검사 명령 · 응답 파일의 전이) — 작은 프로젝트를 같은 컴파일러로 구성해 본다(링크 없음).
-	add_test(NAME ReflectionParser.ReflectionStep
+	sw_add_test(ReflectionParser.ReflectionStep LABEL nogpu TIMEOUT 180 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 		COMMAND ${CMAKE_COMMAND}
 			"-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
 			"-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/ReflectionParser/ReflectionStep"
@@ -382,11 +328,11 @@ if(TARGET ReflectionParser)
 			"-DC_COMPILER=${CMAKE_C_COMPILER}"
 			"-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/ReflectionParser/RunReflectionStepCheck.cmake")
-	set_tests_properties(ReflectionParser.ReflectionStep PROPERTIES LABELS nogpu TIMEOUT 180)
 	# 틀린 명령줄은 파서를 멈춘다 — 모르는 인자 · 필수 인자 빠짐. 입력을 읽기 전이라 사례 헤더가 필요 없다.
-	add_test(NAME ReflectionParser.RejectsUnknownArgument COMMAND $<TARGET_FILE:ReflectionParser> --no-such-argument)
-	add_test(NAME ReflectionParser.RejectsMissingOutput COMMAND $<TARGET_FILE:ReflectionParser> --input nothing.h)
-	set_tests_properties(ReflectionParser.RejectsUnknownArgument ReflectionParser.RejectsMissingOutput PROPERTIES LABELS nogpu TIMEOUT 60 WILL_FAIL TRUE)
+	sw_add_test(ReflectionParser.RejectsUnknownArgument LABEL nogpu TIMEOUT 60 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+		COMMAND $<TARGET_FILE:ReflectionParser> --no-such-argument PROPERTIES WILL_FAIL TRUE)
+	sw_add_test(ReflectionParser.RejectsMissingOutput LABEL nogpu TIMEOUT 60 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+		COMMAND $<TARGET_FILE:ReflectionParser> --input nothing.h PROPERTIES WILL_FAIL TRUE)
 endif()
 
 # 임포트 밖의 모든 테스트가 임포트한 산출물을 요구한다(맨 위 `Import.*`).

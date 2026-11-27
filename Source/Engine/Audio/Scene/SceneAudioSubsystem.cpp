@@ -62,7 +62,7 @@ namespace sw
 namespace sw
 {
     // 진행은 `Scene::update` 이 카메라와 함께 부른다 — 단계는 자리만 정하고 `update( deltaTime )` 은 빈 함수다.
-    SW_SCENE_SUBSYSTEM( SceneAudioSubsystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SceneAudioSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     SceneAudioSubsystem::SceneAudioSubsystem( GameObjectManager& manager )
         : _listener{ "SceneAudioSubsystem.Listener", SW_DELEGATE_METHOD( RegistrationList<AudioListenerComponent>::ReleaseFunction, &SceneAudioSubsystem::releaseListener, this ) }

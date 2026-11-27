@@ -79,7 +79,7 @@ namespace sw
         void onShaderRecompiled( string_view shaderPath );
 
         /**
-         * @brief 패스 타입에 해당하는 PSO 입니다. 없으면 0 입니다. 프레임 패스(`isFramePassType`)는 이 파이프라인이 선언하지 않았으면 0 입니다.
+         * @brief 패스 타입에 해당하는 PSO 입니다. 없으면 0 입니다. 프레임 패스(`RenderPassKindInfo::isFramePass`)는 이 파이프라인이 선언하지 않았으면 0 입니다.
          * @details 파이프라인이 선언한 그래픽스 뷰 패스 종류면 그 종류의 첫 패스 PSO 다(`getPassPSO`) — 종류로만 묻는 쪽(비 가림 · 입자 원본 · 셋업 로그)의 자리다.
          *          패스를 실행하는 쪽은 `getPassPSO` 로 자기 패스의 것을 받는다(같은 종류가 여럿이면 둘째 패스의 PSO 가 다르다).
          */

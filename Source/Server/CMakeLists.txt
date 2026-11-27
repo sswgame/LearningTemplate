@@ -10,13 +10,9 @@ if(SW_TARGET_TYPE STREQUAL "Client")
 	return()
 endif()
 
-# 개발 전용(`Tests/` · `Dev/`)은 배포가 짓지 않는다. 서버 개발 조종(`ModuleManager/Host/IServerDebugControl` — 구현은 DevTools 의 `Host/`)과 개발 계층은 `ServerApp` 이 `build::kShipping` 이 아닐 때만 만든다.
-if(SW_SHIPPING_BUILD)
-	sw_remove_excluded_sources(SERVER_SOURCES ${SW_DEV_ONLY_SOURCE_PATTERNS})
-endif()
-
-# 플랫폼 폴더(`Windows/` 의 서비스 호스트)는 그 플랫폼에서만 짓는다 — Core · Engine · App 과 같은 규칙.
-sw_filter_platform_sources(SERVER_SOURCES)
+# 개발 전용(`Tests/` · `Dev/`)은 배포가, 플랫폼 폴더(`Windows/` 의 서비스 호스트)는 다른 플랫폼이 짓지 않는다(다른 타깃과 같은 구성의 표).
+# 서버 개발 조종(`ModuleManager/Host/IServerDebugControl` — 구현은 DevTools 의 `Host/`)과 개발 계층은 `ServerApp` 이 `build::kShipping` 이 아닐 때만 만든다.
+sw_filter_configuration_sources(SERVER_SOURCES)
 
 sw_add_executable(Server ${SERVER_SOURCES})
 sw_apply_target_layer_guard(Server server)
@@ -46,8 +42,8 @@ sw_copy_tracy_runtime(Server)
 sw_apply_runtime_copies(Server)
 
 # 클라이언트 전용 형식 이름 표(`ClientOnlyTypeTable`) — 전용 서버로 선 프로세스만 읽는다(서버 구성은 클라이언트 코드를 짓지 않고, 개발 구성의 Server 는 클라이언트 모듈을 올리지 않아 그 형식을 모른다). 클라이언트 전용 소스의 헤더에서 빌드가 만들어
-# 실행 파일 옆(`Bin/ClientOnlyTypes.json`)에 두고, 패키지(`Scripts/package/package.py`)가 함께 싣는다. 헤더 고르기는 클라이언트 전용 소스의 정본과 같다
-# (`SW_EXCLUDED_ENGINE_FOLDERS` · `SW_CLIENT_ONLY_SOURCE_PATTERNS`, 테스트 폴더는 뺀다). 언리얼이 쿠킹 때 서버에서 뺄 클래스 목록을 내는 자리와 같다.
+# 실행 파일 옆(`Bin/ClientOnlyTypes.json`)에 두고, 패키지(`Scripts/package/package.py`)가 함께 싣는다. 헤더 고르기는 전용 서버 구성이 소스를 거르는 목록 그대로다
+# (`SW_SERVER_EXCLUDED_SOURCE_PATTERNS` — ExcludedSources.cmake, 테스트 폴더는 뺀다). 언리얼이 쿠킹 때 서버에서 뺄 클래스 목록을 내는 자리와 같다.
 # .cpp 안의 리플렉션 형식(`<이름>.cpp.gen.inl` 로 등록한다)도 든다. .cpp 는 매크로가 있는 것만 넘긴다. 클라이언트 .cpp 를 고칠 때마다 표를 다시 쓰지 않게 하려는 것이고,
 # 매크로가 새로 생긴 .cpp 는 리플렉션 후보 검사(`sw_add_reflection_candidate_check`)가 다시 구성하게 한다.
 sw_get_reflection_input_globs(list_reflection_input_glob "${CMAKE_SOURCE_DIR}/Source")
@@ -59,14 +55,8 @@ foreach(header IN LISTS list_source_header)
 		continue()
 	endif()
 	set(client_only OFF)
-	foreach(pattern IN LISTS SW_CLIENT_ONLY_SOURCE_PATTERNS)
-		if("/Source/${relative_header}" MATCHES "^${pattern}") # 표의 정규식은 저장소 기준 경로에 맞는다
-			set(client_only ON)
-		endif()
-	endforeach()
-	foreach(folder IN LISTS SW_EXCLUDED_ENGINE_FOLDERS)
-		string(FIND "${relative_header}" "Engine/${folder}/" folder_index)
-		if(folder_index EQUAL 0)
+	foreach(pattern IN LISTS SW_SERVER_EXCLUDED_SOURCE_PATTERNS)
+		if("/Source/${relative_header}" MATCHES "^${pattern}") # 목록의 정규식은 저장소 기준 경로에 맞는다
 			set(client_only ON)
 		endif()
 	endforeach()

@@ -31,7 +31,7 @@ namespace sw
     struct SW_DEVTOOLS_API MemorySnapshotSources
     {
         const MemoryProfiler*            _pProfiler{ nullptr };     ///< 태그 · 할당 사이트
-        uint32                           _allocationSiteLimit{ 0 }; ///< 할당 사이트 줄 상한(`Config/Dev/MemorySnapshot.json`)
+        uint32                           _allocationSiteLimit{ 0 }; ///< 할당 사이트 줄 상한(`Config/Dev/DevConfig.json:_memorySnapshot`)
         vector<const AssetCacheBase*>    _listAssetCache{};         ///< 에셋 캐시
         const RHIMemoryTracker*          _pGPUTracker{ nullptr };   ///< GPU 자원
         string                           _gpuBackendName{};         ///< GPU 백엔드 이름(요약 글)

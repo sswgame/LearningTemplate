@@ -23,7 +23,7 @@ namespace sw
     struct NetConnectionStats;
 
     /**
-     * @brief 송신 속도 조절의 계수입니다. 값은 데이터(`Config/Engine/NetSendThrottle.json`)가 정하고 `NetSendThrottle::validate` 가 검사합니다.
+     * @brief 송신 속도 조절의 계수입니다. 값은 데이터(엔진 설정 `_netSendThrottle`)가 정하고 `NetSendThrottle::validate` 가 검사합니다.
      * @details 상한은 `NetEndpointConfig::_maxBytesPerSecond` 다(같은 파일의 `_maxBytesPerSecond` 가 채운다).
      */
     struct NetSendThrottleConfig

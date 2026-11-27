@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SceneVFXProviderSubsystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SceneVFXProviderSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     SceneVFXProviderSubsystem::SceneVFXProviderSubsystem( GameObjectManager& manager )
         : _manager{ manager }

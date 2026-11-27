@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/ExcludedSources.cmake
-# @brief 이 구성이 일부러 짓지 않는 소스 목록 — 빼는 자리가 적고(sw_declare* · sw_exclude* · 플랫폼 폴더 규칙) 구성 끝에 파일로 쓴다
+# @brief 이 구성이 일부러 짓지 않는 소스 — 구성의 표(SW_EXCLUDED_SOURCE_PATTERNS)와 빼는 자리(sw_declare* · sw_remove_excluded_sources)가 적고 구성 끝에 파일로 쓴다
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -98,6 +98,41 @@ set(SW_DEV_ONLY_SOURCE_PATTERNS "/Tests/" ${dev_folder_patterns})
 # 언리얼 `WITH_SERVER_CODE` 와 ClientOnly · ServerOnly 모듈 자리다.
 sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetFolders.json" _clientOnlyFolders Client SW_CLIENT_ONLY_SOURCE_PATTERNS)
 sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetFolders.json" _serverOnlyFolders Server SW_SERVER_ONLY_SOURCE_PATTERNS)
+# 전용 서버 구성이 짓지 않는 소스 — 클라이언트 전용 폴더와 서버가 짓지 않는 엔진 폴더(`SW_SERVER_EXCLUDED_ENGINE_FOLDERS` — Scripts/common/project_constants.py, 서버 가드 생성기와 같은 값).
+# 전용 서버 구성의 표(아래)와 클라이언트 전용 형식 표(Source/Server/CMakeLists.txt — Game 구성의 Server 도 만든다)가 이 목록 하나를 읽는다.
+if(NOT SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
+	message(FATAL_ERROR "[ExcludedSources] SW_SERVER_EXCLUDED_ENGINE_FOLDERS is empty — the generated project constants (Scripts/common/project_constants.py) must define it")
+endif()
+set(SW_SERVER_EXCLUDED_SOURCE_PATTERNS ${SW_CLIENT_ONLY_SOURCE_PATTERNS})
+foreach(engine_folder IN LISTS SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
+	list(APPEND SW_SERVER_EXCLUDED_SOURCE_PATTERNS "/Source/Engine/${engine_folder}/")
+endforeach()
+# 창 없는 서버의 창 · 입력(`Headless/`)은 전용 서버 구성(Server 대상)만 짓는다 — Game 대상도 짓지 않는다(플랫폼 폴더가 같은 함수를 정의한다).
+sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetFolders.json" _dedicatedServerOnlyFolders Headless SW_DEDICATED_SERVER_ONLY_SOURCE_PATTERNS)
+
+# ------------------------------------------------------------------------------
+# 이 구성이 짓지 않는 소스의 표 하나(SW_EXCLUDED_SOURCE_PATTERNS). 플랫폼 폴더, 배포 구성의 개발 전용 폴더, 전용 서버의 `Client/`, 클라이언트 구성의 `Server/` 가 든다.
+#   타깃 소스 거르기(sw_filter_configuration_sources), 리플렉션 자동 훑기(sw_scan_reflection_inputs), 구성 끝 훑기(sw_require_built_sources)가 이 표만 읽는다.
+#   타깃마다 규칙을 골라 부르면 새 타깃이 하나를 빠뜨린다. 언리얼 UBT 가 플랫폼 · 대상 · 구성 판정을 모듈 규칙 한 곳에서 내리는 자리다.
+#   정규식은 저장소 뿌리에 묶은 절대 경로 꼴이라 저장소를 담은 상위 폴더 이름(`D:/Windows/…`)에 걸리지 않는다.
+# ------------------------------------------------------------------------------
+sw_get_excluded_platform_patterns(list_excluded_pattern)
+if(SW_SHIPPING_BUILD)
+	list(APPEND list_excluded_pattern ${SW_DEV_ONLY_SOURCE_PATTERNS})
+endif()
+if(SW_TARGET_TYPE STREQUAL "Server")
+	list(APPEND list_excluded_pattern ${SW_SERVER_EXCLUDED_SOURCE_PATTERNS})
+elseif(SW_TARGET_TYPE STREQUAL "Client")
+	list(APPEND list_excluded_pattern ${SW_SERVER_ONLY_SOURCE_PATTERNS})
+endif()
+if(NOT SW_TARGET_TYPE STREQUAL "Server")
+	list(APPEND list_excluded_pattern ${SW_DEDICATED_SERVER_ONLY_SOURCE_PATTERNS})
+endif()
+sw_escape_regex(source_root_regex "${CMAKE_SOURCE_DIR}")
+set(SW_EXCLUDED_SOURCE_PATTERNS "")
+foreach(pattern IN LISTS list_excluded_pattern)
+	list(APPEND SW_EXCLUDED_SOURCE_PATTERNS "^${source_root_regex}(/.*)?${pattern}")
+endforeach()
 
 # 이 구성이 짓지 않는 소스를 적는다(절대 경로). 헤더도 받아 두지만 목록에는 `.c` · `.cpp` 만 쓴다.
 function(sw_declare_excluded_sources)
@@ -130,132 +165,66 @@ function(sw_remove_excluded_sources LIST_VAR)
 	set(${LIST_VAR} "${list_kept}" PARENT_SCOPE)
 endfunction()
 
-# 목록 변수 LIST_VAR 에서 이 대상 종류가 짓지 않는 쪽의 소스를 뺀다 — 전용 서버(Server)는 `Client/`, 클라이언트(Client)는 `Server/`.
-# 소스를 트리째 모으는 타깃(GameFramework · GameFrameworkDev · 키트 · 게임 · DevTools)이 모두 이 함수를 지난다 — 타깃마다 같은 갈래를 다시 적으면 새 타깃이 빠뜨린다.
-function(sw_remove_other_target_sources LIST_VAR)
-	if(SW_TARGET_TYPE STREQUAL "Server")
-		sw_remove_excluded_sources(${LIST_VAR} ${SW_CLIENT_ONLY_SOURCE_PATTERNS})
-	elseif(SW_TARGET_TYPE STREQUAL "Client")
-		sw_remove_excluded_sources(${LIST_VAR} ${SW_SERVER_ONLY_SOURCE_PATTERNS})
-	endif()
+# 목록 변수 LIST_VAR(절대 경로)에서 이 구성이 짓지 않는 소스(표 SW_EXCLUDED_SOURCE_PATTERNS)를 빼고 "이 구성이 짓지 않는 소스" 로 적는다.
+# 소스를 트리째 모으는 타깃(Core · Engine · DevTools · ModuleManager · App · Server · GameFramework · 모듈 라이브러리)이 모두 이 함수 하나를 지난다.
+function(sw_filter_configuration_sources LIST_VAR)
+	sw_remove_excluded_sources(${LIST_VAR} ${SW_EXCLUDED_SOURCE_PATTERNS})
 	set(${LIST_VAR} "${${LIST_VAR}}" PARENT_SCOPE)
 endfunction()
 
-# 목록 LIST_VAR 에서 접두(ARGN, 예: `OnlineLoadBot/`)로 시작하는 헤더를 `#include "…"` 하는 소스를 빼고, 뺀 것을 "짓지 않는 소스" 로 적는다.
-# 파일 이름 정규식을 손으로 적는 대신 소스가 스스로 말하는 의존(include)을 읽는다 — 도구 타깃이 없는 구성에서 그 도구를 쓰는 테스트가 빠진다.
-# 한 단계만 본다(그 헤더를 간접으로 끄는 파일은 보지 않는다).
-function(sw_exclude_sources_including_prefix LIST_VAR)
-	set(list_kept "")
-	set(list_dropped "")
-	foreach(source IN LISTS ${LIST_VAR})
-		set(drop OFF)
-		if(source MATCHES "\\.(cpp|h)$")
-			file(STRINGS "${source}" include_lines ENCODING UTF-8 REGEX "^[ \t]*#[ \t]*include[ \t]+\"")
-			foreach(prefix IN LISTS ARGN)
-				string(FIND "${include_lines}" "\"${prefix}" hit)
-				if(NOT hit EQUAL -1)
-					set(drop ON)
-				endif()
-			endforeach()
-		endif()
-		if(drop)
-			list(APPEND list_dropped "${source}")
-		else()
-			list(APPEND list_kept "${source}")
-		endif()
-	endforeach()
-	if(list_dropped)
-		sw_declare_excluded_sources(${list_dropped})
+# 타깃 TARGET_NAME 의 SOURCES 가운데 .c · .cpp 를 절대 경로(정규화)로 OUT_VAR 에 담는다. 생성기 식(`$<…>`)은 뺀다.
+function(sw_get_target_compiled_sources OUT_VAR TARGET_NAME)
+	set(list_source_path "")
+	get_target_property(list_source ${TARGET_NAME} SOURCES)
+	if(list_source)
+		get_target_property(target_source_dir ${TARGET_NAME} SOURCE_DIR)
+		list(FILTER list_source INCLUDE REGEX "\\.(c|cpp)$")
+		list(FILTER list_source EXCLUDE REGEX "^\\$<")
+		foreach(source IN LISTS list_source)
+			cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${target_source_dir}" NORMALIZE OUTPUT_VARIABLE source_path)
+			list(APPEND list_source_path "${source_path}")
+		endforeach()
 	endif()
-	set(${LIST_VAR} ${list_kept} PARENT_SCOPE)
-endfunction()
-
-# 플랫폼 폴더 규칙 — 저장소 기준 경로에 `Windows/` · `Linux/` · `Android/` · `Web/` 이 든 소스는 그 플랫폼에서만, `Posix/` 는 Windows 가 아닌 곳에서만 짓는다.
-# 고르지 않은 것은 목록에서 빼고 "이 구성이 짓지 않는 소스" 로 적는다. (경로를 저장소 기준으로 보는 이유: 저장소를 담은 상위 폴더 이름에 걸리지 않게.)
-# Core · Engine · DevTools 가 쓴다 — 플랫폼 폴더 .cpp 에 파일 전체 플랫폼 `#if` 를 두지 않는다.
-function(sw_filter_platform_sources LIST_VAR)
-	set(list_kept "")
-	set(list_dropped "")
-	foreach(source IN LISTS ${LIST_VAR})
-		file(RELATIVE_PATH relative_path "${CMAKE_SOURCE_DIR}" "${source}")
-		sw_is_platform_folder_built("${relative_path}" is_built)
-		if(is_built)
-			list(APPEND list_kept "${source}")
-		else()
-			list(APPEND list_dropped "${source}")
-		endif()
-	endforeach()
-	if(list_dropped)
-		sw_declare_excluded_sources(${list_dropped})
-	endif()
-	set(${LIST_VAR} ${list_kept} PARENT_SCOPE)
+	set(${OUT_VAR} ${list_source_path} PARENT_SCOPE)
 endfunction()
 
 # ------------------------------------------------------------------------------
 # sw_require_built_sources — 구성 끝(모든 타깃이 선 뒤) 한 번: 어느 타깃이든 이 구성이 짓지 않을 소스를 SOURCES 에 들고 있으면 멈춘다.
-#   빼기는 타깃마다 고른 자리(`if(SW_SHIPPING_BUILD) sw_remove_excluded_sources(…)`)라 새 타깃 · 팩토리를 거치지 않는 타깃(App · Server · Core · DevTools)이
-#   빠뜨리면 조용히 지어졌다. 팩토리 인자로는 팩토리 밖 타깃을 못 잡아 모든 타깃을 훑는다. 판정은 `Source/` 아래 .c · .cpp 만:
+#   팩토리를 거치지 않는 타깃(App · Server · Core · DevTools)이 거르기를 빠뜨리면 조용히 지어지므로 모든 타깃을 훑는다. 판정은 `Source/` 아래 .c · .cpp 만:
 #     - 적어 둔 "짓지 않는 소스"(SW_EXCLUDED_SOURCES)
-#     - 플랫폼 폴더 규칙(sw_is_platform_folder_built)
-#     - 배포 구성의 개발 전용 폴더(SW_DEV_ONLY_SOURCE_PATTERNS), 전용 서버의 `Client/`, 클라이언트 구성의 `Server/`
+#     - 이 구성이 짓지 않는 소스의 표(SW_EXCLUDED_SOURCE_PATTERNS)
 # ------------------------------------------------------------------------------
 function(sw_require_built_sources)
-	set(list_forbidden_pattern "")
-	if(SW_SHIPPING_BUILD)
-		list(APPEND list_forbidden_pattern ${SW_DEV_ONLY_SOURCE_PATTERNS})
-	endif()
-	if(SW_TARGET_TYPE STREQUAL "Server")
-		list(APPEND list_forbidden_pattern ${SW_CLIENT_ONLY_SOURCE_PATTERNS})
-	elseif(SW_TARGET_TYPE STREQUAL "Client")
-		list(APPEND list_forbidden_pattern ${SW_SERVER_ONLY_SOURCE_PATTERNS})
-	endif()
 	get_property(list_excluded GLOBAL PROPERTY SW_EXCLUDED_SOURCES)
-
-	set(list_directory "${CMAKE_SOURCE_DIR}")
 	set(list_violation "")
-	while(list_directory)
-		list(POP_FRONT list_directory directory)
-		get_property(list_subdirectory DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
-		list(APPEND list_directory ${list_subdirectory})
-		get_property(list_target DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
-		foreach(target IN LISTS list_target)
-			get_target_property(list_source ${target} SOURCES)
-			if(NOT list_source)
+	sw_get_all_targets(list_target)
+	foreach(target IN LISTS list_target)
+		sw_get_target_compiled_sources(list_source_path ${target})
+		foreach(source_path IN LISTS list_source_path)
+			file(RELATIVE_PATH relative_path "${CMAKE_SOURCE_DIR}" "${source_path}")
+			if(NOT relative_path MATCHES "^Source/")
 				continue()
 			endif()
-			get_target_property(target_source_dir ${target} SOURCE_DIR)
-			list(FILTER list_source INCLUDE REGEX "\\.(c|cpp)$")
-			list(FILTER list_source EXCLUDE REGEX "^\\$<")
-			foreach(source IN LISTS list_source)
-				cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${target_source_dir}" NORMALIZE OUTPUT_VARIABLE source_path)
-				file(RELATIVE_PATH relative_path "${CMAKE_SOURCE_DIR}" "${source_path}")
-				if(NOT relative_path MATCHES "^Source/")
-					continue()
-				endif()
-				set(reason "")
-				sw_is_platform_folder_built("${relative_path}" is_built)
-				if(NOT is_built)
-					set(reason "platform folder")
-				elseif(source_path IN_LIST list_excluded)
-					set(reason "declared as not built")
-				else()
-					foreach(pattern IN LISTS list_forbidden_pattern)
-						if("/${relative_path}" MATCHES "${pattern}")
-							set(reason "matches ${pattern}")
-							break()
-						endif()
-					endforeach()
-				endif()
-				if(reason)
-					list(APPEND list_violation "${target}: ${relative_path} (${reason})")
-				endif()
-			endforeach()
+			set(reason "")
+			if(source_path IN_LIST list_excluded)
+				set(reason "declared as not built")
+			else()
+				foreach(pattern IN LISTS SW_EXCLUDED_SOURCE_PATTERNS)
+					if(source_path MATCHES "${pattern}")
+						set(reason "matches ${pattern}")
+						break()
+					endif()
+				endforeach()
+			endif()
+			if(reason)
+				list(APPEND list_violation "${target}: ${relative_path} (${reason})")
+			endif()
 		endforeach()
-	endwhile()
+	endforeach()
 	if(list_violation)
 		list(JOIN list_violation "\n  " violation_text)
 		message(FATAL_ERROR "A target builds sources this configuration does not build "
-			"(${SW_TARGET_TYPE}, shipping=${SW_SHIPPING_BUILD}, ${CMAKE_SYSTEM_NAME}) — filter them with sw_remove_excluded_sources · sw_filter_platform_sources:\n  ${violation_text}")
+			"(${SW_TARGET_TYPE}, shipping=${SW_SHIPPING_BUILD}, ${CMAKE_SYSTEM_NAME}) — filter them with sw_filter_configuration_sources · sw_remove_excluded_sources:\n  ${violation_text}")
 	endif()
 endfunction()
 

@@ -20,9 +20,9 @@
 #include "Core/Subsystem/SubsystemScope.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
-#include "Engine/Config/NetSendThrottleSettings.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
@@ -427,8 +427,8 @@ namespace sw
         }
         GameNetSessionParams params       = requested;
         params._hostSettings._wireVersion = combineWireContent( params._hostSettings._wireVersion, *_runWireContent ); // 여는 길(기동 인자 · 서버 설정 · 접속 티켓)마다 빠뜨릴 수 없게 여기 한 곳에서 섞는다
-        if ( NetSendThrottleSettings::loadInto( params._hostSettings ) == false )
-            return false; // 고정 속도로 대신 열지 않는다 — 막힌 회선에서 재전송을 키우는 것이 고정 버킷이다(감사 N-11)
+        // 송신 조절은 늘 엔진 설정 값이다. 고정 속도로 열지 않는다(막힌 회선에서 재전송을 키우는 것이 고정 버킷이다, 감사 N-11).
+        engine::getSubsystem<EngineConfig>()._netSendThrottle.applyTo( params._hostSettings );
         if ( GameNetSessionInternal::isValidShardLayout( params ) == false )
             return false;
         const bool bHasTicket = params._credentials._tokenSize > 0;

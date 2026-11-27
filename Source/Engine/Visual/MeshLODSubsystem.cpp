@@ -39,7 +39,7 @@ namespace sw
         };
     } // namespace
 
-    SW_SCENE_SUBSYSTEM( MeshLODSubsystem, FlushEnd, makeSceneFrameAccess( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( MeshLODSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     MeshLODSubsystem::MeshLODSubsystem( GameObjectManager& manager )
         : _manager{ manager }

@@ -385,7 +385,7 @@ namespace sw
             const string_view key    = CommandLine::getArgumentName( argument );
             const bool        bOwned = std::any_of( std::begin( kArrOwned ), std::end( kArrOwned ),
                                                     [key]( CommandLineArgument owned )
-                   { return key == getCommandLineArgumentSpelling( owned ); } ) ||
+                   { return key == CommandLine::getArgumentSpelling( owned ); } ) ||
                                 std::find( std::begin( Internal::kArrBackendName ), std::end( Internal::kArrBackendName ), key ) != std::end( Internal::kArrBackendName );
             if ( bOwned == false )
                 listArgument.push_back( argument );
@@ -550,7 +550,7 @@ namespace sw
         const bool bTileWindows = std::none_of( options._listPassThroughArgument.begin(), options._listPassThroughArgument.end(), []( const string& argument )
         {
             const string_view key = CommandLine::getArgumentName( argument );
-            return key == getCommandLineArgumentSpelling( CommandLineArgument::WINDOW_X ) || key == getCommandLineArgumentSpelling( CommandLineArgument::WINDOW_TILE );
+            return key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_X ) || key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE );
         } );
         // 나눌 때 배정의 시작점 — 주지 않았으면 UTC 날짜(일)로 정해 날마다 한 칸씩 돌린다. 백엔드와 무관하다고 본 시나리오도 나흘이면 모든 백엔드를 거친다.
         AutomationPerBackendOptions assignOptions = options;
@@ -604,16 +604,16 @@ namespace sw
             if ( bTileWindows )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder2;
-                textBuilder2.appendFormat( "-%#=%#", getCommandLineArgumentSpelling( CommandLineArgument::WINDOW_TILE ), listChild.size() );
+                textBuilder2.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE ), listChild.size() );
                 listArgument.push_back( string( textBuilder2.view() ) );
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "-%#=%#", getCommandLineArgumentSpelling( CommandLineArgument::WINDOW_TILE_COLUMNS ), Internal::kTileColumnCount );
+                textBuilder.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE_COLUMNS ), Internal::kTileColumnCount );
                 listArgument.push_back( string( textBuilder.view() ) );
             }
             if ( options._shaderRequestLogPath.empty() == false )
             {
                 StringBuilder<constant::buffer::kMax256> requestLogArgument;
-                requestLogArgument.appendFormat( "-%#=%#", getCommandLineArgumentSpelling( CommandLineArgument::SHADER_REQUEST_LOG ), insertBackendSuffix( options._shaderRequestLogPath, backend ).str() );
+                requestLogArgument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SHADER_REQUEST_LOG ), insertBackendSuffix( options._shaderRequestLogPath, backend ).str() );
                 listArgument.push_back( string( requestLogArgument.view() ) );
             }
             listArgument.insert( listArgument.end(), options._listPassThroughArgument.begin(), options._listPassThroughArgument.end() );

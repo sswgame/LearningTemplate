@@ -468,7 +468,7 @@ namespace sw
     {
         ShaderCompileDesc desc{};
         desc._source                      = ShaderSourceID{ shaderPath };
-        desc._entryPoint                  = getShaderStageInfo( ShaderStage::Pixel )._pEntryPoint;
+        desc._entryPoint                  = ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint;
         desc._stage                       = ShaderStage::Pixel;
         desc._targetFormat                = targetFormat;
         ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
@@ -480,7 +480,7 @@ namespace sw
         {
             ShaderCompileDesc    vertexDesc = desc;
             ShaderReflectionData vertexReflection{};
-            vertexDesc._entryPoint = getShaderStageInfo( ShaderStage::Vertex )._pEntryPoint;
+            vertexDesc._entryPoint = ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint;
             vertexDesc._stage      = ShaderStage::Vertex;
             if ( shaderCache.getReflection( vertexDesc, vertexReflection ) && hasMaterialSchema( vertexReflection ) )
                 outReflection = std::move( vertexReflection );

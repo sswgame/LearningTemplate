@@ -54,7 +54,7 @@
         "Viewport.ColliderWire": "#3CE650DC",
         "Viewport.CameraWire": "#3CC8FFC8",
         "Viewport.Label": "#FFE678",
-        "Graph.Sensor": "#73D98C",
+        "Graph.Trigger": "#73D98C",
         "Graph.Operator": "#8CBFFF",
         "Graph.Actuator": "#FFB359",
         "Graph.TransitionPin": "#73D98C",

@@ -3,7 +3,7 @@
  * @brief 쿠킹 작업 하나의 기록(`<출력>.cookrec`)과 파생 데이터 캐시(DDC)입니다. 다음 쿠킹은 기록의 입력만 다시 해시해 같으면 DDC 의 출력을 그대로 씁니다.
  * @details 기록은 키, 출력 해시, 입력(에셋 id 와 내용 해시) 목록을 글로 적는다. 판정은 파일 시각이 아니라 내용 해시다(`ContentHash`).
  *          기록이 없거나 형식이 다르거나(머리 줄) 깨졌으면 다시 베이크한다 — 옛 형식을 읽지 않는다.
- *          DDC 는 버킷마다 키의 내용 주소 폴더(`<층 루트>/<버킷>/<키 앞 두 글자>/<키>`)의 층 목록이다(`Config/Dev/DerivedData.json` — 로컬 `<프로젝트>/Saved/DDC`, 공유는 환경 변수 `SW_SHARED_DDC`).
+ *          DDC 는 버킷마다 키의 내용 주소 폴더(`<층 루트>/<버킷>/<키 앞 두 글자>/<키>`)의 층 목록이다(`Config/Dev/DevConfig.json:_derivedData` — 로컬 `<프로젝트>/Saved/DDC`, 공유는 환경 변수 `SW_SHARED_DDC`).
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -137,13 +137,13 @@ namespace sw
         uint32 _maxSizeGB{ 0 };
     };
 
-    /** @struct DerivedDataConfig @brief DDC 설정(`Config/Dev/DerivedData.json`)입니다. */
+    /** @struct DerivedDataConfig @brief DDC 설정(`Config/Dev/DevConfig.json:_derivedData`)입니다. */
     REFLECT()
     struct SW_API DerivedDataConfig
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<DerivedDataConfig> kConfigFile{ "Config/Dev/DerivedData.json" };
+        static constexpr ConfigFileID<DerivedDataConfig> kConfigFile{ kDevConfigFile, "_derivedData" };
 
         PROPERTY( Required )
         vector<DerivedDataLayerConfig> _listLayer; ///< 앞이 먼저(로컬 · 공유)
@@ -172,7 +172,7 @@ namespace sw
         /** @brief 항목 머리의 형식 글입니다. 형식을 바꾸면 올린다 — 옛 항목은 미스가 된다. */
         static constexpr string_view kEntryHeader{ "SWDDC 1" };
         /**
-         * @brief @p bucket 칸을 `Config/Dev/DerivedData.json` 의 층 목록으로 엽니다. 파일이 없거나 칸이 틀리면 오류입니다(폴백 없음).
+         * @brief @p bucket 칸을 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록으로 엽니다. 파일이 없거나 칸이 틀리면 오류입니다(폴백 없음).
          * @details 층은 `_root`(파생 데이터 루트 `<프로젝트>/Saved` 기준 폴더)나 `_rootEnvironment`(머신마다 다른 절대 경로를 담은 환경 변수) 중 하나를 쓴다.
          *          환경 변수가 없거나 비었으면 그 층은 없는 것이다(로그 `DDC.SharedLayerOff` — 층은 선택 항목이지 필수 값이 아니다).
          *          쓰기 가능 층은 정리 나이 `_unusedFileAgeDays`, 버킷은 크기 상한 `_maxSizeGB` 가 필수다(둘 다 1 이상).

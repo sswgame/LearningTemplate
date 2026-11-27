@@ -107,7 +107,7 @@ namespace sw
         }
 
         /**
-         * @brief 반복 실패 차단(`AutomationScenarioChain` — `ScenarioRun.json` 의 `_repeatedFailureLimit`)의 열쇠 @p key 를 붙인 사본입니다.
+         * @brief 반복 실패 차단(`AutomationScenarioChain` — `Config/Dev/DevConfig.json:_scenarioRun` 의 `_repeatedFailureLimit`)의 열쇠 @p key 를 붙인 사본입니다.
          * @details 대기의 포기(시한 · 정지)만 붙인다 — `<단계 종류> <감시 값 · 조건 이름>`(`WaitUntil Scene.Transitioning`, `Screenshot RenderTemporalAccumulation`). 종류는 열쇠에 따로 든다.
          *          같은 대기가 단계마다 시한까지 기다리며 지는 체인(실패 1 — 사진마다 수천 프레임)을 몇 번 만에 멈추게 한다.
          */

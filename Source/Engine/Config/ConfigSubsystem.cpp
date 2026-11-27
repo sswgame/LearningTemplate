@@ -74,7 +74,7 @@ namespace sw
     {
         // 읽은 값은 호스트 자리(`getHostEngineConfig` · `getHostGameConfig`)에 담긴다 - 서비스 표가 그 주소를 이미 쥐고 있다.
         // 정적 구성(배포 · 웹 · Android 개발 — 기기에 프로젝트 폴더가 없다)은 디스크의 `Config/` 를 보지 않고 베이크한 JSON(엔진 설정 · 베이크한 게임의 프리셋)만 읽는다.
-        // 그 밖의 설정은 모든 구성에서 디스크 파일이 필수다.
+        // 그래서 배포 실행이 읽는 엔진 쪽 설정은 모두 엔진 설정의 섹션이다(가림 판정 · 자동 렌더 배율 · 송신 조절 · 메모리 예산). 따로 읽는 파일(`readConfig`)은 개발 도구 몫이다.
         if constexpr ( build::kStaticModules )
         {
             EngineConfig probe;
@@ -144,19 +144,38 @@ namespace sw
         (void)applyRenderQuality( gv_renderQuality.get() );
     }
 
-    expected<string> ConfigSubsystem::readProjectText( const utf8* pPath )
+    expected<string> ConfigSubsystem::readProjectText( const utf8* pPath, const utf8* pSection )
     {
-        string text;
-        switch ( FileUtil::readOptionalTextFile( ProcessRoots::get()._project.join( pPath ), text ) )
-        {
-            case OptionalFileRead::Read:
-                return text;
-            case OptionalFileRead::Missing:
-                return unexpected( Error{ ErrorKind::NotFound, "the config file is missing", pPath } );
-            case OptionalFileRead::Failed:
-                break;
-        }
-        return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read", pPath } );
+        string                 text;
+        const OptionalFileRead read = FileUtil::readOptionalTextFile( ProcessRoots::get()._project.join( pPath ), text );
+        if ( read == OptionalFileRead::Missing )
+            return unexpected( Error{ ErrorKind::NotFound, "the config file is missing", pPath } );
+        if ( read != OptionalFileRead::Read )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read", pPath } );
+        if ( pSection == nullptr )
+            return text;
+        const string label = makeSourceLabel( pPath, pSection );
+        JSONDocument document;
+        if ( document.parse( text, pPath ) == false || document.getRoot().isObject() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the config file is not a JSON object of sections", pPath } );
+        const JSONValue section = document.getRoot().get( pSection );
+        if ( section.isValid() == false )
+            return unexpected( Error{ ErrorKind::NotFound, "the config section is missing", label } );
+        if ( section.isObject() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section is not a JSON object", label } );
+        expected<string> sectionText = section.dump();
+        if ( sectionText.has_value() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section could not be written back as JSON", label } );
+        return sectionText;
+    }
+
+    string ConfigSubsystem::makeSourceLabel( const utf8* pPath, const utf8* pSection )
+    {
+        if ( pSection == nullptr )
+            return string( pPath );
+        StringBuilder<constant::buffer::kMax256> builder;
+        builder.appendFormat( "%#:%#", pPath, pSection );
+        return string( builder.view() );
     }
 
     expected<void> ConfigSubsystem::validateConfig( const void* const pConfig, void ( *const pfnValidate )( const void*, ValidationContext& ), const utf8* const pSourceLabel )
@@ -164,6 +183,13 @@ namespace sw
         ValidationContext context( pSourceLabel );
         pfnValidate( pConfig, context );
         return context.toExpected();
+    }
+
+    bool ConfigSubsystem::reportConfigValidation( const void* const pConfig, void ( *const pfnValidate )( const void*, ValidationContext& ), const utf8* const pSourceLabel )
+    {
+        ValidationContext context( pSourceLabel );
+        pfnValidate( pConfig, context );
+        return context.report();
     }
 
     bool ConfigSubsystem::readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const utf8* pSourceLabel )

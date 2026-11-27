@@ -167,7 +167,7 @@ namespace sw
      * @class SplineRoadComponent
      * @brief 파일 머리말 참고. 같은 오브젝트에 `SplineComponent` 가 있어야 합니다.
      */
-    REFLECT( Category = "Mechanism", DisplayName = "Spline Road", Tooltip = "Builds a road mesh along the spline on this object: profile, banking, arc-length UVs, material spans" )
+    REFLECT( Category = "Gimmick", DisplayName = "Spline Road", Tooltip = "Builds a road mesh along the spline on this object: profile, banking, arc-length UVs, material spans" )
     class SW_GF_API SplineRoadComponent : public Component
     {
     public:

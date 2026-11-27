@@ -127,9 +127,9 @@ namespace sw
         return false;
     }
 
-    const RenderPassInputSignature* findRenderPassInputSignature( RenderPassKind type )
+    const RenderPassInputSignature* RenderPassInputSignature::find( RenderPassKind type )
     {
-        const RenderPassKindInfo& info = getRenderPassKindInfo( type );
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
         return info.hasInputContract() ? &info.getInputContract() : nullptr;
     }
 } // namespace sw

@@ -18,8 +18,8 @@ namespace sw
         RHIPipelineStateDesc desc{};
         desc._vertexShaderPath               = shaderPath;
         desc._pixelShaderPath                = shaderPath;
-        desc._vertexEntryPoint               = string( resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
-        desc._pixelEntryPoint                = string( resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
+        desc._vertexEntryPoint               = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
+        desc._pixelEntryPoint                = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
         desc._numRenderTargets               = 1;
         desc._arrRTVFormat[0]                = atlasFormat;
         desc._depthStencilFormat             = RHIFormat::Unknown;

@@ -14,17 +14,17 @@ namespace sw
     MemoryBudgetSubsystem::MemoryBudgetSubsystem( const CrashHandlerSubsystem& crashHandler )
         : _crashHandler{ crashHandler }
         , _monitor{}
-        , _bBudgetFileRead{ SW_FALSE }
+        , _bBudgetApplied{ SW_FALSE }
     {
     }
 
     void MemoryBudgetSubsystem::onFrameEnd()
     {
-        if ( _bBudgetFileRead == false )
+        if ( _bBudgetApplied == false )
         {
-            _bBudgetFileRead = SW_TRUE;
+            _bBudgetApplied = SW_TRUE;
             if ( _crashHandler.isCrashReporterRun() == false )
-                (void)_monitor.loadBudgetFile(); // 틀린 표는 오류를 남기고 예산 없이 간다
+                MemoryBudgetMonitor::applyEngineBudget();
         }
         _monitor.onFrameEnd();
     }

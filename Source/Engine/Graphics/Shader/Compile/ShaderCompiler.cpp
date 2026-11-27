@@ -85,7 +85,7 @@ namespace sw
                 ShaderCompiler::appendEngineDefines( desc._listDefine, *desc._enginePolicy );
                 // 단계 매크로 — 네 백엔드 컴파일 경로(DXC → DXIL · SPIR-V → GL · WGSL, FXC → DXBC)가 모두 이 함수를 지나므로 여기 한 곳에서 넣는다.
                 ShaderMacroDefine stageDefine;
-                stageDefine._name  = getShaderStageInfo( desc._stage )._pStageMacro;
+                stageDefine._name  = ShaderStageInfo::find( desc._stage )._pStageMacro;
                 stageDefine._value = "1";
                 desc._listDefine.push_back( std::move( stageDefine ) );
                 return desc;
@@ -163,8 +163,8 @@ namespace sw
                 const expected<DerivedDataCache>& cache = getDerivedDataCache();
                 if ( cache.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ShaderCompiler.DerivedDataUnavailable", "The shader DDC could not be opened (Config/Dev/DerivedData.json): %# (%#)", cache.error().message(), cache.error().detail() );
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "The shader DDC could not be opened (Config/Dev/DerivedData.json)", cache.error().detail() } );
+                    SW_LOG_ERROR_ID( "ShaderCompiler.DerivedDataUnavailable", "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData): %# (%#)", cache.error().message(), cache.error().detail() );
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData)", cache.error().detail() } );
                 }
                 const uint64  sourceHash = ContentHash::computeFile( input->_source );
                 CompileAction action     = makeCompileAction( desc, sourceHash );

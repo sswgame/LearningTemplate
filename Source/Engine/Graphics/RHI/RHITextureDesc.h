@@ -24,7 +24,7 @@ namespace sw
         uint32 _height;     ///< 높이 (4 bytes)
         uint32 _arraySize;  ///< 면 수 (4 bytes). Texture2D 는 1, TextureCube 는 6(`kCubeFaceCount`), Texture2DArray 는 1 이상
         /**
-         * @brief 밉 레벨 수 (4 bytes)입니다. 1 부터 전체 밉 체인까지입니다(`isRHITextureShapeValid` — 0 은 거절한다).
+         * @brief 밉 레벨 수 (4 bytes)입니다. 1 부터 전체 밉 체인까지입니다(`isShapeValid` 가 0 을 거절한다).
          * @details 아래 `RHITextureUploadDesc::_mipLevels` 는 0 을 "텍스처가 가진 밉 전부" 로 정의하지만 이쪽에는 그런 약속이 없다.
          */
         uint32                 _mipLevels;
@@ -42,33 +42,33 @@ namespace sw
 
         /** @brief 기본 크기, 포맷, 클리어 값으로 만듭니다(Texture2D, 면 하나). */
         RHITextureDesc() noexcept;
-    };
 
-    /**
-     * @brief 서술체의 크기 · 밉 수 · 면 수가 맞는지 확인합니다. 크기는 1 이상, 밉은 1 부터 전체 체인까지, Texture2D 는 면 1, TextureCube 는 6 이면서 정사각형, Texture2DArray 는 1 이상이어야 합니다.
-     * @details 생성의 공통 입구(`IRHIResourceFactory::createTexture2D`)가 이 판정 하나로 거부한다. 맞지 않는 값을 그대로 두면 백엔드마다 다르게 깨진다(밉 0 을 D3D11 은 전체 체인, GL 은 1 로 읽었다).
-     */
-    inline constexpr bool isRHITextureShapeValid( const RHITextureDesc& desc )
-    {
-        uint32 fullMipLevels = 0;
-        for ( uint32 extent = desc._width > desc._height ? desc._width : desc._height; extent != 0; extent >>= 1 )
+        /**
+         * @brief 크기 · 밉 수 · 면 수가 맞는지 확인합니다. 크기는 1 이상, 밉은 1 부터 전체 체인까지, Texture2D 는 면 1, TextureCube 는 6 이면서 정사각형, Texture2DArray 는 1 이상이어야 합니다.
+         * @details 생성의 공통 입구(`IRHIResourceFactory::createTexture2D`)가 이 판정 하나로 거부한다. 맞지 않는 값을 그대로 두면 백엔드마다 다르게 깨진다(밉 0 을 D3D11 은 전체 체인, GL 은 1 로 읽는다).
+         */
+        [[nodiscard]] constexpr bool isShapeValid() const
         {
-            ++fullMipLevels;
-        }
-        const bool bSized = desc._width != 0 && desc._height != 0 && desc._mipLevels != 0 && desc._mipLevels <= fullMipLevels;
-        if ( bSized == false )
+            uint32 fullMipLevels = 0;
+            for ( uint32 extent = _width > _height ? _width : _height; extent != 0; extent >>= 1 )
+            {
+                ++fullMipLevels;
+            }
+            const bool bSized = _width != 0 && _height != 0 && _mipLevels != 0 && _mipLevels <= fullMipLevels;
+            if ( bSized == false )
+                return false;
+            switch ( _dimension )
+            {
+                case RHITextureDimension::Texture2D:
+                    return _arraySize == 1;
+                case RHITextureDimension::Texture2DArray:
+                    return _arraySize >= 1;
+                case RHITextureDimension::TextureCube:
+                    return _arraySize == kCubeFaceCount && _width == _height;
+            }
             return false;
-        switch ( desc._dimension )
-        {
-            case RHITextureDimension::Texture2D:
-                return desc._arraySize == 1;
-            case RHITextureDimension::Texture2DArray:
-                return desc._arraySize >= 1;
-            case RHITextureDimension::TextureCube:
-                return desc._arraySize == kCubeFaceCount && desc._width == desc._height;
         }
-        return false;
-    }
+    };
 
     /**
      * @struct RHITextureUploadDesc

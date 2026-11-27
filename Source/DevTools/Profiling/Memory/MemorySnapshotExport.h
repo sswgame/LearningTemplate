@@ -1,6 +1,6 @@
 /**
  * @file MemorySnapshotExport.h
- * @brief 메모리 스냅숏의 CSV 내보내기입니다 — 표 하나(시트 · 비교)를 CSV 로, 스냅숏 전체를 한 폴더에 시트별 CSV 로. 설정은 `Config/Dev/MemorySnapshot.json` 입니다.
+ * @brief 메모리 스냅숏의 CSV 내보내기입니다 — 표 하나(시트 · 비교)를 CSV 로, 스냅숏 전체를 한 폴더에 시트별 CSV 로. 설정은 `Config/Dev/DevConfig.json:_memorySnapshot` 입니다.
  * @details CSV 는 엑셀이 바로 여는 꼴이다 — UTF-8 BOM, 쉼표, RFC 4180 따옴표(쉼표 · 따옴표 · 줄바꿈이 든 칸은 `"` 로 감싸고 `"` 는 두 번), 줄 끝 CRLF, 첫 줄 머리말.
  *          바이트 칸은 원값(`<칸> (bytes)`)과 사람용 MB 칸(`<칸> (MB)`, 소수 셋째 자리)을 따로 둔다 — 원값으로 정렬 · 합산하고 MB 로 읽는다.
  *          폴더는 `<저장 폴더>/<_exportFolder>/<yyyyMMdd-HHmmss>`(같은 초는 `-2` …)라 덮어쓰지 않는다. 상용 엔진 비교: Godot Video RAM 탭의 CSV 내보내기,
@@ -43,13 +43,13 @@ namespace sw
         [[nodiscard]] bool writeFile( const AbsolutePath& path ) const;
     };
 
-    /** @brief `Config/Dev/MemorySnapshot.json` 의 칸입니다. 칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). */
+    /** @brief `Config/Dev/DevConfig.json:_memorySnapshot` 의 칸입니다. 칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). */
     REFLECT()
     struct SW_DEVTOOLS_API MemorySnapshotPolicy
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<MemorySnapshotPolicy> kConfigFile{ "Config/Dev/MemorySnapshot.json" };
+        static constexpr ConfigFileID<MemorySnapshotPolicy> kConfigFile{ kDevConfigFile, "_memorySnapshot" };
 
         PROPERTY( Required )
         string _exportFolder{}; ///< 저장 폴더(`ProcessRoots` 의 저장 · 실행 뿌리) 아래 내보내기 폴더 이름(비지 않는다, 구분자 없음)

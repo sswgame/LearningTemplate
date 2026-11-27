@@ -83,12 +83,11 @@ function(sw_add_scenario_chain test_name stage_seconds)
 	# `-d3ddebug` · `-vulkandebug` 를 주는 것과 같은 자리). 검증 층 오류는 로그 오류라 판정의 로그 게이트에서 진다. 배포 구성에는 검증 층 · 교착 탐지가 컴파일되지 않는다.
 	# 셰이더 요청 기록(`-shader-request-log` — 자식마다 `<체인>.<백엔드>.shaderrequests`): 다음 묶음 검증의 cpu 단계가 이 폴더의 요청만 컴파일해 셰이더 DDC 를 데운다
 	# (Scripts/verify/preflight.sh 의 shader warm — 언리얼 Shader Pipeline Cache 기록 · 유니티 ShaderVariantCollection). 셰이더를 고친 묶음도 시간을 재는 이 체인이 컴파일을 떠안지 않는다.
-	add_test(NAME ${test_name}
-		COMMAND $<TARGET_FILE:App> ${ARG_ARGS} -scenario=${scenario_list} -scenario-keep-going -scenario-backends=all ${list_split_argument} ${list_slot_argument} -unattended
-			-gv_validateBindlessIndex=DeadIndex -rhi-validation -deadlock-detection -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/${test_name}.log
+	sw_add_app_test(${test_name} LABEL hostgpu TIMEOUT ${chain_timeout}
+		ARGS ${ARG_ARGS} -scenario=${scenario_list} -scenario-keep-going -scenario-backends=all ${list_split_argument} ${list_slot_argument}
+			-gv_validateBindlessIndex=DeadIndex -rhi-validation -deadlock-detection
 			-shader-request-log=${CMAKE_BINARY_DIR}/Testing/ShaderRequests/${test_name}.shaderrequests
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(${test_name} PROPERTIES LABELS hostgpu TIMEOUT ${chain_timeout} SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped} PROCESSORS ${slot_count})
+		PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped} PROCESSORS ${slot_count})
 	message(STATUS "[Scenario] ${test_name}: ${stage_count} scenario(s)")
 endfunction()
 
@@ -108,10 +107,9 @@ function(sw_add_load_scenario load_path)
 	sw_read_scenario_launch("${load_path}" list_load_launch)
 	set(load_test_name Scenario.${load_name})
 	sw_register_scenarios("${load_path}")
-	add_test(NAME ${load_test_name}
-		COMMAND $<TARGET_FILE:App> ${ARGN} -scenario=${load_path} -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/${load_test_name}.log ${list_load_launch}
-		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-	set_tests_properties(${load_test_name} PROPERTIES LABELS load TIMEOUT ${load_timeout} RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
+	sw_add_app_test(${load_test_name} LABEL load TIMEOUT ${load_timeout}
+		ARGS ${ARGN} -scenario=${load_path} ${list_load_launch}
+		PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 endfunction()
 
 sw_glob_source_tree(list_engine_load_scenario RELATIVE "${scenario_root}" "${scenario_root}/engine/automation/load/*.scenario.xml")
@@ -182,10 +180,9 @@ foreach(game IN LISTS list_built_game)
 		sw_read_scenario_launch("${desktop_path}" list_desktop_launch)
 		set(desktop_test_name Scenario.${pack}.desktop.${desktop_name})
 		sw_register_scenarios("${desktop_path}")
-		add_test(NAME ${desktop_test_name}
-			COMMAND $<TARGET_FILE:App> ${game_argument} -scenario=${desktop_path} -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/${desktop_test_name}.log ${list_desktop_launch}
-			WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-		set_tests_properties(${desktop_test_name} PROPERTIES LABELS hostgpu TIMEOUT 300 RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
+		sw_add_app_test(${desktop_test_name} LABEL hostgpu TIMEOUT 300
+			ARGS ${game_argument} -scenario=${desktop_path} ${list_desktop_launch}
+			PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	endforeach()
 	# 편집기를 켠 데스크톱 시나리오 — 프로세스 밖 상태(빌드 트리의 모듈 판 머리 · 다시 지은 모듈 · Config/Editor)를 바꾸므로 백엔드 넷이 함께 도는 체인에 넣지 못한다.
 	# 하나씩 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL). 모듈을 다시 짓는 동안을 담아 시한이 길다. 예: 플레이 중 리로드(`playreload`).
@@ -197,10 +194,9 @@ foreach(game IN LISTS list_built_game)
 			sw_read_scenario_launch("${desktop_path}" list_desktop_launch)
 			set(desktop_test_name Scenario.${pack}.desktop.editor.${desktop_name})
 			sw_register_scenarios("${desktop_path}")
-			add_test(NAME ${desktop_test_name}
-				COMMAND $<TARGET_FILE:App> ${game_argument} -EnableEditor -scenario=${desktop_path} -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/${desktop_test_name}.log ${list_desktop_launch}
-				WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-			set_tests_properties(${desktop_test_name} PROPERTIES LABELS hostgpu TIMEOUT 900 RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
+			sw_add_app_test(${desktop_test_name} LABEL hostgpu TIMEOUT 900
+				ARGS ${game_argument} -EnableEditor -scenario=${desktop_path} ${list_desktop_launch}
+				PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 		endforeach()
 	endif()
 
@@ -218,12 +214,11 @@ foreach(game IN LISTS list_built_game)
 		set(sequence_test_name Scenario.${pack}.sequence.${pair_name})
 		sw_register_scenarios("${pair_path}.1.scenario.xml" "${pair_path}.2.scenario.xml")
 		set(sequence_state_dir "${CMAKE_BINARY_DIR}/Testing/StateDir/${pack}.${pair_name}")
-		add_test(NAME ${sequence_test_name}
+		sw_add_test(${sequence_test_name} LABEL hostgpu TIMEOUT 600
 			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} -DPAIR=${pair_path} -DSTATE_DIR=${sequence_state_dir} "-DSTATE_ARG=-gv_userSettingsFile=${sequence_state_dir}/usersettings.json"
 				-DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/Saved/Automation/UserData/sequence.${pack}.${pair_name}
 				"-DGAME_ARG=${game_argument}" -DLOG_NAME=${sequence_test_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
-			WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-		set_tests_properties(${sequence_test_name} PROPERTIES LABELS hostgpu TIMEOUT 600 SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
+			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	endforeach()
 
 	# 게임의 편집기 시나리오 — 그 게임의 데이터를 편집기로 다루는 흐름이라 그 게임을 싣는 편집기 체인(`Scenario.<팩>.editor`)으로 돈다. 플래그는 엔진 편집기 체인(아래)과 같다.
@@ -250,11 +245,10 @@ if(TARGET EditorModule)
 		string(REGEX REPLACE "\\.1\\.scenario\\.xml$" "" pair_path "${first_path}")
 		get_filename_component(pair_name "${pair_path}" NAME)
 		sw_register_scenarios("${pair_path}.1.scenario.xml" "${pair_path}.2.scenario.xml")
-		add_test(NAME Scenario.editor.statedir.${pair_name}
+		sw_add_test(Scenario.editor.statedir.${pair_name} LABEL hostgpu TIMEOUT 600
 			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} -DPAIR=${pair_path} -DSTATE_DIR=${CMAKE_BINARY_DIR}/Testing/StateDir/${pair_name}
 				"-DSTATE_ARG=-gv_editorStateDir=${CMAKE_BINARY_DIR}/Testing/StateDir/${pair_name}" -DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/Saved/Automation/UserData/statedir.${pair_name} -DEDITOR=ON -DLOG_NAME=Scenario.editor.statedir.${pair_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
-			WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-		set_tests_properties(Scenario.editor.statedir.${pair_name} PROPERTIES LABELS hostgpu TIMEOUT 600 SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
+			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	endforeach()
 endif()
 
@@ -265,10 +259,9 @@ if(WIN32)
 		get_filename_component(swap_name "${swap_path}" NAME)
 		string(REGEX REPLACE "\\.scenario\\.xml$" "" swap_name "${swap_name}")
 		sw_register_scenarios("${swap_path}")
-		add_test(NAME Scenario.engine.rhiswap.${swap_name}
-			COMMAND $<TARGET_FILE:App> -scenario=${swap_path} -unattended -log-file=${CMAKE_BINARY_DIR}/Testing/Logs/Scenario.engine.rhiswap.${swap_name}.log
-			WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-		set_tests_properties(Scenario.engine.rhiswap.${swap_name} PROPERTIES LABELS hostgpu TIMEOUT 600 RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
+		sw_add_app_test(Scenario.engine.rhiswap.${swap_name} LABEL hostgpu TIMEOUT 600
+			ARGS -scenario=${swap_path}
+			PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	endforeach()
 endif()
 

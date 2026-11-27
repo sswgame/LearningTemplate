@@ -47,7 +47,7 @@ namespace sw
         uint64 _peakAllocatedBytes{ 0 };
         /** @brief 읽을 때마다 본 살아 있는 할당 수의 최고치입니다. */
         uint64 _peakAllocationCount{ 0 };
-        /** @brief 예산(바이트)입니다. 0 이면 예산이 없다. 데이터(`Config/Engine/MemoryBudget.json`)가 정한다. */
+        /** @brief 예산(바이트)입니다. 0 이면 예산이 없다. 데이터(엔진 설정 `_memoryBudget`)가 정한다. */
         uint64 _budgetBytes{ 0 };
         /** @brief 지금 예산을 넘은 상태로 알렸으면 true 입니다(경고는 넘을 때 한 번, 90 % 아래로 내려가면 다시 켠다). */
         bool _bOverBudget{ false };

@@ -263,7 +263,7 @@ namespace sw
         engine::getSubsystem<GlobalVariableManager>().collectVariables( listVariable );
         for ( const GlobalVariableInfo* pVariable : listVariable )
             _listStartVariable.emplace_back( pVariable->_name, pVariable->getValueAsString() );
-        // 대기 정책(`Config/Dev/ScenarioRun.json`)의 반복 실패 한도. 읽지 못하면 단계마다 읽기 오류로 끝낸다(`startStage`) — 그때 한도는 쓰이지 않는다
+        // 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)의 반복 실패 한도. 읽지 못하면 단계마다 읽기 오류로 끝낸다(`startStage`) — 그때 한도는 쓰이지 않는다
         // (읽기 오류에는 반복 열쇠가 없다). 1 은 그 자리를 채우는 값일 뿐이다.
         const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
         _runPolicyError                               = runPolicy.has_value() ? string() : AutomationStep::describeReason( runPolicy.error() );

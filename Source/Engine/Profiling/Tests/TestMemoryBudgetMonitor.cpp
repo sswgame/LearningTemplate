@@ -1,12 +1,11 @@
-// MemoryBudgetMonitor — 예산 표 읽기 · 거절(모르는 태그 · 키 · 중복 · 0 크기, 거절하면 하나도 걸지 않는다), 저장소의 예산 파일이 읽히는지.
+// MemoryBudgetMonitor — 예산 표 읽기 · 거절(모르는 태그 · 키 · 중복 · 0 크기, 거절하면 하나도 걸지 않는다), 엔진 설정의 예산 표가 걸리는지.
 #include "pch.h"
 
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/EngineConfig.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Profiling/MemoryBudgetMonitor.h"
 
 using namespace sw;
@@ -62,13 +61,11 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsUnknownKey )
 }
 
 /**
- * @brief [MemoryBudgetMonitorTest] 저장소의 예산 파일(`Config/Engine/MemoryBudget.json`)이 읽힌다
+ * @brief [MemoryBudgetMonitorTest] 엔진 설정의 예산 표(`EngineConfig::_memoryBudget`)가 텍스처 예산을 건다
  */
-SW_TEST_CASE( MemoryBudgetMonitorTest, RepositoryBudgetFileIsValid )
+SW_TEST_CASE( MemoryBudgetMonitorTest, EngineConfigBudgetApplies )
 {
-    const expected<MemoryBudgetFile> file = ConfigSubsystem::readConfig( MemoryBudgetFile::kConfigFile );
-    SW_REQUIRE_TRUE( file.has_value() );
     MemoryProfiler profiler;
-    MemoryBudgetMonitor::applyBudget( *file, profiler );
+    MemoryBudgetMonitor::applyBudget( engine::getSubsystem<EngineConfig>()._memoryBudget, profiler );
     SW_EXPECT_TRUE( profiler.getBudget( MemoryTag::Texture ) > 0 );
 }

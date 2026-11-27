@@ -166,8 +166,8 @@ SW_TEST_CASE( FogTest, ComponentAndUnderwaterOverride )
  */
 SW_TEST_CASE( FogTest, PassTypeRowDeclaresDepthOnlyBlendedDraw )
 {
-    const RenderPassKindInfo& info = getRenderPassKindInfo( RenderPassKind::Fog );
-    SW_EXPECT_TRUE( isPipelinePassType( RenderPassKind::Fog ) );
+    const RenderPassKindInfo& info = RenderPassKindInfo::find( RenderPassKind::Fog );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fog ).isPipelinePass() );
     SW_EXPECT_TRUE( info.getBlend() == RenderPassBlend::Premultiplied );
     SW_EXPECT_FALSE( info.isGenericFullscreen() ); // 전용 실행 — 일반 길의 복사 · 지우기를 타면 장면이 지워진다
     SW_EXPECT_TRUE( info.getInputContract().hasRole( RenderPassInputRole::SceneDepth ) );
@@ -176,13 +176,13 @@ SW_TEST_CASE( FogTest, PassTypeRowDeclaresDepthOnlyBlendedDraw )
     // froxel 패스 둘은 뷰 패스다 — 뷰의 그림자 패스 뒤에 돌아야 그림자 맵을 읽는다(에뮬 백엔드 컴퓨트는 깊이 텍스처를 못 읽어 픽셀 패스다).
     for ( const RenderPassKind type : { RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate } )
     {
-        SW_EXPECT_TRUE( isViewPassType( type ) );
-        SW_EXPECT_FALSE( isFramePassType( type ) );
-        SW_EXPECT_FALSE( getRenderPassKindInfo( type ).isComputePass() );
-        SW_EXPECT_TRUE( getRenderPassKindInfo( type ).shouldCullWhenUnconsumed() ); // 볼륨 안개가 없는 뷰는 출력 · 기록이 없다
+        SW_EXPECT_TRUE( RenderPassKindInfo::find( type ).isViewPass() );
+        SW_EXPECT_FALSE( RenderPassKindInfo::find( type ).isFramePass() );
+        SW_EXPECT_FALSE( RenderPassKindInfo::find( type ).isComputePass() );
+        SW_EXPECT_TRUE( RenderPassKindInfo::find( type ).shouldCullWhenUnconsumed() ); // 볼륨 안개가 없는 뷰는 출력 · 기록이 없다
     }
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::VolumetricFog ).getInputContract().hasRole( RenderPassInputRole::ShadowMap ) );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::VolumetricFog ).getDefaultHistoryRole() == RenderPassInputRole::GBufferAlbedo );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::VolumetricFog ).getInputContract().hasRole( RenderPassInputRole::ShadowMap ) );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::VolumetricFog ).getDefaultHistoryRole() == RenderPassInputRole::GBufferAlbedo );
 }
 
 /**

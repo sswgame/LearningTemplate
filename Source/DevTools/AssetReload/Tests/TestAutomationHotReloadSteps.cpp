@@ -51,7 +51,7 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableReadsOnlyWellFormedVaria
     SW_EXPECT_FALSE( parse( "[ 1, 2 ]" ).has_value() );
 }
 
-/** @brief [AutomationHotReloadStepsTest] 저장소의 판 표(Config/Dev/ModuleRebuildVariants.json)는 시나리오가 쓰는 두 판을 읽힌다 — 데이터가 틀리면 시나리오 전에 여기서 진다 */
+/** @brief [AutomationHotReloadStepsTest] 저장소의 판 표(Config/Dev/DevConfig.json:_moduleRebuildVariants)는 시나리오가 쓰는 두 판을 읽힌다 — 데이터가 틀리면 시나리오 전에 여기서 진다 */
 SW_TEST_CASE( AutomationHotReloadStepsTest, ShippedVariantTableHasTheScenarioVariants )
 {
     const expected<ModuleRebuildVariantTable> table = ConfigSubsystem::readConfig( ModuleRebuildVariantTable::kConfigFile );

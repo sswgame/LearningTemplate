@@ -39,18 +39,18 @@ namespace sw
         return s_listFilter[static_cast<uint32>( _type )]; // 줄은 표에서만 나오므로 범위 안이다
     }
 
-    bool passWritesVelocity( RenderPassKind type, const RenderGraphPassDesc* pTargetDesc )
+    bool RenderPassKindInfo::writesVelocityTo( RenderPassKind type, const RenderGraphPassDesc* pTargetDesc )
     {
-        if ( pTargetDesc == nullptr || getRenderPassKindInfo( type ).writesVelocity() == false )
+        if ( pTargetDesc == nullptr || RenderPassKindInfo::find( type ).writesVelocity() == false )
             return false;
         return VectorUtil::containsIf( pTargetDesc->_listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
         { return static_cast<RenderPassInputRole>( output._role ) == RenderPassInputRole::Velocity; } );
     }
 
-    RenderPassShaderSelection selectRenderPassShader( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
-                                                      const EngineDefaultAssets& engineDefaultAssets )
+    RenderPassShaderSelection RenderPassKindInfo::selectShader( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
+                                                                const EngineDefaultAssets& engineDefaultAssets )
     {
-        const RenderPassKindInfo& info = getRenderPassKindInfo( type );
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
 
         RenderPassShaderSelection selection;
         if ( pPassDesc != nullptr && pPassDesc->_shaderPath.empty() == false )
@@ -70,7 +70,7 @@ namespace sw
         if ( info.shouldDrawSceneMeshes() )
             selection._listDefine.push_back( MaterialPermutation::makeTextureCountDefine( 0 ) );
         // 화면 속도 — 출력 선언(데이터)이 정한다. 내부 슬롯은 대신 그리는 패스의 선언을 본다(컬러 포맷과 같은 근거).
-        if ( passWritesVelocity( type, pTargetDesc ) )
+        if ( RenderPassKindInfo::writesVelocityTo( type, pTargetDesc ) )
             selection._listDefine.push_back( kPassVelocityDefine );
         // 셰이더 메시지 변형 — 요구되지 않으면(Shipping 은 늘) define 도 PSO 변형도 없다.
         if ( info.isGPUMessageTarget() && GPUMessageChannel::isRequested() )
@@ -80,24 +80,24 @@ namespace sw
 
     RenderPassShaderSelection selectRenderPassComputeShader( const RenderGraphPassDesc& passDesc, const EngineDefaultAssets& engineDefaultAssets )
     {
-        RenderPassShaderSelection selection = selectRenderPassShader( passDesc._type, &passDesc, &passDesc, engineDefaultAssets );
+        RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( passDesc._type, &passDesc, &passDesc, engineDefaultAssets );
         const string              computeDefine{ kPassComputeImplementationDefine };
         VectorUtil::addUnique( selection._listDefine, computeDefine );
         return selection;
     }
 
-    RenderPassShaderStages enumeratePassShaderStages( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
-                                                      const vector<RenderPassAttachment>& listAttachment, const EngineDefaultAssets& engineDefaultAssets )
+    RenderPassShaderStages RenderPassKindInfo::enumerateShaderStages( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
+                                                                      const vector<RenderPassAttachment>& listAttachment, const EngineDefaultAssets& engineDefaultAssets )
     {
-        const RenderPassKindInfo&       info   = getRenderPassKindInfo( type );
-        const RenderPassShaderSelection shader = selectRenderPassShader( type, pPassDesc, pTargetDesc, engineDefaultAssets );
+        const RenderPassKindInfo&       info   = RenderPassKindInfo::find( type );
+        const RenderPassShaderSelection shader = RenderPassKindInfo::selectShader( type, pPassDesc, pTargetDesc, engineDefaultAssets );
         RenderPassShaderStages          stages;
         if ( shader._shaderPath.empty() )
             return stages;
         const auto add = [&stages, &shader]( ShaderStage stage, string_view entryPoint )
         { stages._listStage.push_back( RenderPassShaderStage{ stage, shader._shaderPath, string( entryPoint ), shader._listDefine } ); };
         const auto resolvePassEntryPoint = [pPassDesc]( string RenderGraphPassDesc::* pEntryPoint, ShaderStage stage )
-        { return resolveEntryPoint( pPassDesc != nullptr ? string_view( pPassDesc->*pEntryPoint ) : string_view{}, stage ); };
+        { return ShaderStageInfo::resolveEntryPoint( pPassDesc != nullptr ? string_view( pPassDesc->*pEntryPoint ) : string_view{}, stage ); };
 
         if ( info.isComputePass() )
         {
@@ -123,7 +123,7 @@ namespace sw
         {
             RenderPassShaderSelection computeShader = selectRenderPassComputeShader( *pPassDesc, engineDefaultAssets );
             stages._computeImplementation           = RenderPassShaderStage{ ShaderStage::Compute, std::move( computeShader._shaderPath ),
-                                                                   string( getShaderStageInfo( ShaderStage::Compute )._pEntryPoint ), std::move( computeShader._listDefine ) };
+                                                                   string( ShaderStageInfo::find( ShaderStage::Compute )._pEntryPoint ), std::move( computeShader._listDefine ) };
         }
         return stages;
     }
@@ -132,16 +132,16 @@ namespace sw
     {
         constexpr uint32 kDecimalDigitCount = 10;
         static_assert( kDeferredTileClassCount <= kDecimalDigitCount, "타일 종류 define 은 한 자리 숫자로 적는다" );
-        RenderPassShaderSelection selection = selectRenderPassShader( lightingDesc._type, &lightingDesc, &lightingDesc, engineDefaultAssets );
+        RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( lightingDesc._type, &lightingDesc, &lightingDesc, engineDefaultAssets );
         string                    classDefine{ "SW_DEFERRED_TILE_CLASS=" };
         classDefine.push_back( static_cast<char>( '0' + tileClass ) );
         selection._listDefine.push_back( std::move( classDefine ) );
         return selection;
     }
 
-    bool isDiagnosticPassRequested( RenderPassKind type )
+    bool RenderPassKindInfo::isDiagnosticRequested( RenderPassKind type )
     {
-        const RenderPassKindInfo& info = getRenderPassKindInfo( type );
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
         if ( info.isDiagnostic() == false )
             return false;
         switch ( type )

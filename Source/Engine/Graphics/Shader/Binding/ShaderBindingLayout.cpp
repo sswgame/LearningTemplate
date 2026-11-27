@@ -139,7 +139,7 @@ namespace sw
         {
             if ( pReflection == nullptr )
                 continue;
-            const ShaderStageFlag visibility = toShaderStageFlag( stage );
+            const ShaderStageFlag visibility = ShaderStageInfo::toFlag( stage );
             collector.collectConstantBuffers( *pReflection, visibility );
             collector.collectAssets( *pReflection, visibility );
         }

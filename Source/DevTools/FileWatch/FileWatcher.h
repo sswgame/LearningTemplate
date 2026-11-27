@@ -1,7 +1,7 @@
 /**
  * @file FileWatcher.h
  * @brief 디렉터리 변경 감시 인터페이스입니다. 구현은 플랫폼별 헤더(Windows · LinuxKernel — 리눅스 · Android inotify)에 있습니다.
- * @details 이 플랫폼의 구현을 만드는 `createNative` 는 플랫폼 폴더의 .cpp 가 정의하고 CMake 가 고른다(`sw_filter_platform_sources` — `FileWatch/Windows` · `FileWatch/LinuxKernel` · `FileWatch/Web`).
+ * @details 이 플랫폼의 구현을 만드는 `createNative` 는 플랫폼 폴더의 .cpp 가 정의하고 CMake 가 고른다(`sw_filter_configuration_sources` —`FileWatch/Windows` · `FileWatch/LinuxKernel` · `FileWatch/Web`).
  *          고르는 쪽에 플랫폼 `#if` 가 없고, 구현이 없는 플랫폼은 링크가 실패한다(mtime 폴링으로 대신하지 않는다). OS 감시가 없는 플랫폼(웹)은 그 사실을 nullptr 로 답한다.
  */
 #pragma once

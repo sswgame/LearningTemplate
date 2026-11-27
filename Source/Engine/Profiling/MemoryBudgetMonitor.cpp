@@ -13,6 +13,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/ReflectionValidation.h"
@@ -39,7 +40,7 @@ namespace sw
         _arrTagCounterSlot.fill( FrameProfilerSubsystem::kInvalidSlot );
     }
 
-    void MemoryBudgetFile::validate( ValidationContext& context ) const
+    void MemoryBudgetConfig::validate( ValidationContext& context ) const
     {
         array<uint8, kMemoryTagCount> arrListed{};
         for ( size_t index = 0; index < _listBudget.size(); ++index )
@@ -50,18 +51,18 @@ namespace sw
             detailBuilder.appendFormat( "entry %# '%#'", index, entry._tag );
             if ( MemoryProfiler::findMemoryTagByName( entry._tag, tag ) == false )
             {
-                context.addError( "MemoryBudgetFile.Invalid", "a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
+                context.addError( "MemoryBudgetConfig.Invalid", "_memoryBudget: a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
                 return;
             }
             if ( entry._megabytes <= 0.0 )
             {
-                context.addError( "MemoryBudgetFile.Invalid", "a budget entry's _megabytes must be a positive number (%#)", detailBuilder.view() );
+                context.addError( "MemoryBudgetConfig.Invalid", "_memoryBudget: a budget entry's _megabytes must be a positive number (%#)", detailBuilder.view() );
                 return;
             }
             uint8& listed = arrListed[static_cast<uint32>( tag )];
             if ( listed == SW_TRUE )
             {
-                context.addError( "MemoryBudgetFile.Invalid", "a budget entry lists its tag twice (%#)", detailBuilder.view() );
+                context.addError( "MemoryBudgetConfig.Invalid", "_memoryBudget: a budget entry lists its tag twice (%#)", detailBuilder.view() );
                 return;
             }
             listed = SW_TRUE;
@@ -71,17 +72,17 @@ namespace sw
 
     expected<void> MemoryBudgetMonitor::applyBudgetJSON( string_view jsonText, MemoryProfiler& profiler )
     {
-        const expected<MemoryBudgetFile> file = ConfigSubsystem::parseConfig<MemoryBudgetFile>( jsonText, "MemoryBudget" );
-        if ( file.has_value() == false )
-            return unexpected( file.error() );
-        applyBudget( *file, profiler );
+        const expected<MemoryBudgetConfig> budget = ConfigSubsystem::parseConfig<MemoryBudgetConfig>( jsonText, "MemoryBudget" );
+        if ( budget.has_value() == false )
+            return unexpected( budget.error() );
+        applyBudget( *budget, profiler );
         return {};
     }
 
-    void MemoryBudgetMonitor::applyBudget( const MemoryBudgetFile& file, MemoryProfiler& profiler )
+    void MemoryBudgetMonitor::applyBudget( const MemoryBudgetConfig& budget, MemoryProfiler& profiler )
     {
         array<uint64, kMemoryTagCount> arrBudgetBytes{};
-        for ( const MemoryBudgetEntry& entry : file._listBudget )
+        for ( const MemoryBudgetEntry& entry : budget._listBudget )
         {
             MemoryTag tag{ MemoryTag::Unknown };
             if ( MemoryProfiler::findMemoryTagByName( entry._tag, tag ) )
@@ -93,21 +94,12 @@ namespace sw
         }
     }
 
-    bool MemoryBudgetMonitor::loadBudgetFile()
+    void MemoryBudgetMonitor::applyEngineBudget()
     {
         MemoryProfiler* pProfiler = MemoryProfiler::getActive();
         if ( pProfiler == nullptr )
-            return true;
-        const expected<MemoryBudgetFile> file = ConfigSubsystem::readConfig( MemoryBudgetFile::kConfigFile );
-        if ( file.has_value() == false )
-        {
-            if ( file.error().kind() == ErrorKind::NotFound )
-                return true; // 파일이 없으면 예산이 없다
-            SW_LOG_ERROR_ID( "MemoryBudget.InvalidMemoryBudgetFile", "Invalid memory budget file: %# (%#)", file.error().message(), file.error().detail() );
-            return false;
-        }
-        applyBudget( *file, *pProfiler );
-        return true;
+            return;
+        applyBudget( engine::getSubsystem<EngineConfig>()._memoryBudget, *pProfiler );
     }
 
     void MemoryBudgetMonitor::onFrameEnd()

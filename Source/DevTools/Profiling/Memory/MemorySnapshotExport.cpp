@@ -150,7 +150,7 @@ namespace sw
     CSVTable MemorySnapshotExport::makeSheetTable( const MemorySnapshot& snapshot, MemorySheetKind kind )
     {
         using Internal                  = MemorySnapshotExportInternal;
-        const MemorySheetSchema& schema = getMemorySheetSchema( kind );
+        const MemorySheetSchema& schema = MemorySheetSchema::find( kind );
         CSVTable                 table{};
         for ( uint32 column = 0; column < schema._columnCount; ++column )
         {
@@ -172,7 +172,7 @@ namespace sw
 
     CSVTable MemorySnapshotExport::makeDiffTable( const MemorySheetDiff& diff )
     {
-        const MemorySheetSchema& schema = getMemorySheetSchema( diff._kind );
+        const MemorySheetSchema& schema = MemorySheetSchema::find( diff._kind );
         const bool               bBytes = schema._pColumn[schema._sizeColumn]._kind == MemoryColumnKind::Bytes;
         CSVTable                 table{};
         for ( uint32 column = 0; column < schema._columnCount; ++column )
@@ -233,7 +233,7 @@ namespace sw
         {
             const MemorySheetKind                   kind = static_cast<MemorySheetKind>( sheetIndex );
             fixed_string<constant::buffer::kMax128> name;
-            formatstring( name.data(), name.capacity(), "%# rows", getMemorySheetSchema( kind )._pName );
+            formatstring( name.data(), name.capacity(), "%# rows", MemorySheetSchema::find( kind )._pName );
             Internal::appendNamedRow( table, name.view(), Internal::toText( snapshot.getSheet( kind )._listRow.size() ) );
         }
         return table;
@@ -283,7 +283,7 @@ namespace sw
         {
             const MemorySheetKind                   kind = static_cast<MemorySheetKind>( sheetIndex );
             fixed_string<constant::buffer::kMax128> fileName;
-            formatstring( fileName.data(), fileName.capacity(), "%#.csv", getMemorySheetSchema( kind )._pName );
+            formatstring( fileName.data(), fileName.capacity(), "%#.csv", MemorySheetSchema::find( kind )._pName );
             expected<MemoryExportFile> file = writeTable( makeSheetTable( snapshot, kind ), folder.join( fileName.view() ) );
             if ( file.has_value() == false )
                 return unexpected( file.error() );

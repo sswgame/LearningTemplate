@@ -253,7 +253,7 @@ namespace sw
         /**
          * @brief 2D 텍스처(렌더 타깃 포함)를 만듭니다. 아직 아무도 모르는 자원이라 어느 스레드에서든 부른다(능력 `_bThreadSafeResourceCreation`) — 패스를 병렬로 기록하는 동안 막는 것은
          *        등록 · 해제뿐이다(기록 워커가 읽는 표를 바꾼다).
-         * @details 모양(`isRHITextureShapeValid`)이 틀렸거나 이 장치가 샘플링하지 못하는 압축 형식이면 다섯 백엔드가 같은 오류로 거절한다(`RHI.TextureShapeInvalid` · `RHI.TextureFormatUnsupported`).
+         * @details 모양(`RHITextureDesc::isShapeValid`)이 틀렸거나 이 장치가 샘플링하지 못하는 압축 형식이면 다섯 백엔드가 같은 오류로 거절한다(`RHI.TextureShapeInvalid` · `RHI.TextureFormatUnsupported`).
          */
         [[nodiscard]] RHITextureHandle createTexture2D( RHIResourceCreateKey, const RHITextureDesc& desc );
 

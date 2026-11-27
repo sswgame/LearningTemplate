@@ -1,5 +1,5 @@
 {
-    "_comment": "자동화 · 검증의 시한(정본 한 곳). `_scenario` · `_devTools` 는 configure 가 C++ 상수 헤더(sw/config/TimeLimits.gen.h, Scripts/generate/time_limits.py)로 옮기고 C++ 이 그 값을 쓴다(`AutomationTimeLimits` 의 static_assert 가 대소 관계를 지킨다). `_scripts` 는 파이썬이 읽는다(Scripts/common/time_limits.py). 칸이 없으면 멈춘다(기본값 없음). 실행마다 바꾸는 대기 정책(`_stallFrames` · `_stallWallSeconds`)은 다시 짓지 않고 바꾸게 Config/Dev/ScenarioRun.json 에 둔다. 언리얼 Gauntlet 이 시한을 테스트 설정에 두는 자리다.",
+    "_comment": "자동화 · 검증의 시한(정본 한 곳). `_scenario` · `_devTools` 는 configure 가 C++ 상수 헤더(sw/config/TimeLimits.gen.h, Scripts/generate/time_limits.py)로 옮기고 C++ 이 그 값을 쓴다(`AutomationTimeLimits` 의 static_assert 가 대소 관계를 지킨다). `_scripts` 는 파이썬이 읽는다(Scripts/common/time_limits.py). 칸이 없으면 멈춘다(기본값 없음). 실행마다 바꾸는 대기 정책(`_stallFrames` · `_stallWallSeconds`)은 다시 짓지 않고 바꾸게 Config/Dev/DevConfig.json:_scenarioRun 에 둔다. 언리얼 Gauntlet 이 시한을 테스트 설정에 두는 자리다.",
     "_scenario": {
         "_defaultWallTimeoutSeconds": 150,
         "_hangGraceSeconds": 5,

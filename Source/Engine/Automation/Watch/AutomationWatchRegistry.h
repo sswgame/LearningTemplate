@@ -103,7 +103,7 @@ namespace sw
     using AutomationSceneWatchFunction = bool ( * )( SceneIterationKey key, const GameObjectManager* pManager, AutomationWatchValue& outValue );
     /**
      * @brief 벽시계 감시 값의 활동 수 함수입니다(`SW_AUTOMATION_WALL_WATCH`). 따르는 바깥 일이 나아가면 바뀌는 수(읽은 바이트 · 남은 일 수 · 받은 출력 줄 수)를 냅니다.
-     * @details `<WaitUntil timeoutWallSeconds>` 는 이 수가 `ScenarioRun.json` 의 `_stallWallSeconds` 동안 그대로면 `WaitStalled` 로 진다. 게임 스레드에서 프레임마다 부른다 — 비싼 훑기를 하지 않는다.
+     * @details `<WaitUntil timeoutWallSeconds>` 는 이 수가 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWallSeconds` 동안 그대로면 `WaitStalled` 로 진다. 게임 스레드에서 프레임마다 부른다 — 비싼 훑기를 하지 않는다.
      */
     using AutomationWatchActivityFunction = uint64 ( * )( const GameObjectManager* pManager );
 } // namespace sw

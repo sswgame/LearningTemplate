@@ -17,9 +17,9 @@ list(FILTER list_game_framework_source EXCLUDE REGEX "Kits/")
 list(FILTER list_game_framework_source EXCLUDE REGEX "Plugin/")
 # 개발 전용 공유 모듈(Developer/ — GameFrameworkDev)은 따로 짓는다 — 배포 GameFramework 에 섞지 않는다(아래 add_subdirectory).
 list(FILTER list_game_framework_source EXCLUDE REGEX "/Developer/")
-# 클라이언트 전용 소스(Client/ — HUD · 마커 · 로딩 화면)는 전용 서버가 짓지 않는다(cmake/Modules/Build/ExcludedSources.cmake).
-# 서버 전용 소스(Server/ — 온라인 서버 조립, 서비스 호스트 · 메모리 저장소 · 캐시 · 버스 구현)는 클라이언트 구성이 짓지 않는다.
-sw_remove_other_target_sources(list_game_framework_source)
+# 클라이언트 전용 소스(Client/ — HUD · 마커 · 로딩 화면)는 전용 서버가, 서버 전용 소스(Server/ — 온라인 서버 조립, 서비스 호스트 · 메모리 저장소 · 캐시 · 버스 구현)는
+# 클라이언트 구성이, 개발 전용 소스는 배포가 짓지 않는다. 층 부분(아래 1-1)도 이 목록에서 고르므로 같이 빠진다(구성의 표 — cmake/Modules/Build/ExcludedSources.cmake).
+sw_filter_configuration_sources(list_game_framework_source)
 
 # 리플렉션 대상 헤더는 소스와 **같은 목록**에서 고른다. 주의: 폴더를 이름으로 적어 모으면 최상위 폴더를 하나 더 만들 때 그 안의 REFLECT() 타입이
 # 조용히 등록되지 않는다 — 컴파일은 되고 역직렬화만 실패하므로 찾기 어렵다. (자동 훑기를 쓰지 않는 이유: 폴더 재귀가 Kits/ 까지 내려간다.)
@@ -44,10 +44,6 @@ foreach(layer IN LISTS SW_GAMEFRAMEWORK_LAYER_LIST)
 		list(REMOVE_ITEM list_layer_source ${list_layer_excluded})
 	endif()
 	list(APPEND list_game_framework_layer_source ${list_layer_source})
-	# 개발 전용 소스는 모듈 라이브러리(sw_add_module_library)가 빼는 것과 같게 부분에서도 뺀다.
-	if(SW_SHIPPING_BUILD)
-		sw_remove_excluded_sources(list_layer_source ${SW_DEV_ONLY_SOURCE_PATTERNS})
-	endif()
 	set(game_framework_layer_source_${layer} ${list_layer_source})
 endforeach()
 set(list_game_framework_module_source ${list_game_framework_source})
@@ -65,21 +61,7 @@ sw_add_module_library(GameFramework
 	LINK_PUBLIC Engine sw_public_source_includes
 	REFLECTION_HEADERS ${list_game_framework_header}
 )
-# 결정적 시뮬레이션 키트(`GF_MechArena` 의 판 걸음)가 부르는 Runtime 의 줄 밖 실수 함수 — 부르는 TU 만 표시하면 여기 축약이 구성마다 비트를 바꾼다
-# (`sw_mark_deterministic_sources`). 격투(`GF_Fighting`)가 부르는 Runtime(FrameData · InputCommandBuffer · RoundSeries)는 실수 계산이 없어 넣지 않는다.
-sw_mark_deterministic_sources(GameFramework
-	Runtime/Character/Combat/Health/RegenGauge.cpp
-	Runtime/Character/Combat/Health/HealthStateMachine.cpp
-	Runtime/Character/Combat/LockOnSelector.cpp
-	Runtime/Character/Combat/Projectile/ProjectileDef.cpp
-	Runtime/Character/Combat/Projectile/ProjectileSimulation.cpp
-	Runtime/Character/Combat/Weapon/WeaponCatalog.cpp
-	# 락스텝 RTS(`GF_RealTimeStrategy`)가 판 걸음 안에서 부르는 격자 길찾기 · 흐름장
-	Runtime/Character/Navigation/FlowField.cpp
-	Runtime/Character/Navigation/GridPathfinder.cpp
-	Runtime/Character/Navigation/GridReachability.cpp
-	Runtime/Character/Navigation/NavGrid.cpp
-)
+# 결정적 시뮬레이션 키트(MechArena · RTS)가 부르는 Runtime 의 줄 밖 실수 함수의 결정성 표시는 표 `Config/Build/DeterministicSources.json` 이 정한다.
 # 로컬 저장의 장치 키(Runtime/Foundation/Save/Local/LocalDeviceKeyProvider)는 Windows DPAPI 로 감싼다.
 if(WIN32)
 	target_link_libraries(GameFramework PRIVATE crypt32)

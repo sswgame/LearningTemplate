@@ -27,6 +27,7 @@
 namespace sw
 {
     class AssetScanCache;
+    class ValidationContext;
 
     /** @brief 콘텐츠 파일 하나가 정체성을 어디에 드는가입니다(`AssetIdentityRules::classify`). */
     enum class AssetIdentityKind : uint8
@@ -64,7 +65,14 @@ namespace sw
 
     /**
      * @struct AssetIdentityRules
-     * @brief 정체성 규칙 파일(`kConfigFile`)입니다. 파이썬 도구(`Scripts/lint/asset_guid.py`)가 같은 키를 읽는다. 패턴의 `*` 는 `/` 도 넘는다(`StringUtil::matchesWildcard`).
+     * @brief 정체성 규칙 파일(`kConfigFile`)입니다. 파이썬 도구(`Scripts/lint/asset_guid.py`)가 같은 키를 읽는다. 경로는 `Content/` 뒤의 에셋 id 이고 패턴의 `*` 는 `/` 도 넘는다(`StringUtil::matchesWildcard`).
+     * @details 키는 칸 이름 그대로다(`ConfigSubsystem::readConfigFile` 의 엄격 읽기 — 모르는 키 · 빠진 칸 · 빈 글은 오류). 칸마다의 뜻:
+     *          - `_listSkipPattern`: 정체성이 없는 파일. 골든은 기록 도구가 통째로 다시 쓰는 증거, `*.md` 는 출처 문서, `.clang-format` 은 도구 설정, `*.po` 는 번역가와 주고받는
+     *            바깥 형식(`App --export-po` 의 산출물), `*.stamp` 는 임포터 장부(커밋하지 않는 캐시), `*.astc.dds` · `*.etc2.dds` 는 임포트한 DDS 곁의 형식 변형(`TextureFormatFamily`,
+     *            Godot `.etc2.ctex` 자리)이라 정체성은 그 DDS 하나다. `scratch/`(테스트 · 시나리오 작업 폴더)는 빼지 않는다 — 사본 안의 가져오기가 GUID 를 받아야 한다(기동 색인은 작업 도메인을 건너뛴다).
+     *          - `_listImportedFolder`: 임포트 산출물 폴더와 그 원본 폴더 · 원본 확장자. `_listSourceExtension` 이 원본 확장자의 정본이다(임포터 · 에디터 종류 판정 · 파일 감시 ·
+     *            가져오기 대화상자가 `isImportSource` 로 묻는다). 새 확장자는 그 임포터의 디코더가 읽을 수 있을 때만 더한다. 산출물의 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput`) 줄이다.
+     *          - `_listKeptDerived`: 산출물 폴더에 손으로 두는 것을 허락한 파일(`.gitignore` 예외와 같은 목록). 그 밖의 추적 파일은 `asset-ids` 가 막는다 — 산출물 폴더를 통째로 지울 때 함께 사라진다.
      */
     REFLECT()
     struct SW_API AssetIdentityRules
@@ -75,15 +83,18 @@ namespace sw
         static constexpr const utf8* kConfigFile = "Config/Dev/AssetIdentity.json";
 
         PROPERTY( Required )
-        vector<string> _listHeaderSuffix; ///< 정체성을 파일 머리에 드는 우리 형식 접미사(소문자)
+        vector<string> _listHeaderSuffix; ///< 정체성을 파일 머리 `<?asset guid?>` 에 드는 우리 형식(XML 글)의 접미사(소문자). 그 밖의 파일(원본)은 곁의 `<파일>.meta` 가 든다
         PROPERTY( Required )
         vector<string> _listSkipPattern; ///< 정체성이 없는 파일의 에셋 id 패턴
         PROPERTY( Required )
         vector<string> _listKeptDerived; ///< 산출물 폴더에 손으로 두는 것을 허락한 파일의 에셋 id 패턴
         PROPERTY( Required )
         vector<string> _listPackDomain; ///< 도메인이 두 마디인 뿌리(팩 `game/<팩>` · 묶음 `dlc/<묶음>`) — 리다이렉트 표 자리(`AssetRedirect::makeTableID`)가 읽는다
-
+        PROPERTY( Required )
         vector<AssetImportedFolder> _listImportedFolder; ///< 임포트 산출물 폴더 — 그 안의 정체성 없는 파일(머리 · `.meta` 없음)은 산출물(캐시)이다
+
+        /** @brief 빈 글(모든 경로의 앞머리가 되어 규칙을 망가뜨린다)과 빈 산출물 폴더 목록을 거절합니다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
+        void validate( ValidationContext& context ) const;
 
         /**
          * @brief 이 프로젝트의 규칙입니다(`ProcessRoots::_project`). 처음 부를 때 읽고 그 뒤로 바뀌지 않는다(`ProcessRoots` 와 같다). 읽지 못하면 멈춘다.
