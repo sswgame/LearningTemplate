@@ -14,6 +14,7 @@
 #include "GameFramework/Runtime/Character/Combat/TargetFilter.h"
 #include "GameFramework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "GameFramework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -28,47 +29,7 @@ namespace sw
         struct WesternGameModeComponentInternal
         {
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventWitnessed     = "WesternWitnessed";
-            static constexpr const utf8* kEventReported      = "WesternReported";
-            static constexpr const utf8* kEventWantedRaised  = "WesternWantedRaised";
-            static constexpr const utf8* kEventWantedLowered = "WesternWantedLowered";
-            static constexpr const utf8* kEventBountyPaid    = "WesternBountyPaid";
-            static constexpr const utf8* kEventHonorTier     = "WesternHonorTier";
-
-            /** @brief 법의 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다. */
-            static const utf8* findSound( WesternLawEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case WesternLawEvent::Kind::Witnessed:
-                    {
-                        return kEventWitnessed;
-                    }
-                    case WesternLawEvent::Kind::Reported:
-                    {
-                        return kEventReported;
-                    }
-                    case WesternLawEvent::Kind::WantedRaised:
-                    {
-                        return kEventWantedRaised;
-                    }
-                    case WesternLawEvent::Kind::WantedLowered:
-                    case WesternLawEvent::Kind::ReportPrevented:
-                    {
-                        return kEventWantedLowered;
-                    }
-                    case WesternLawEvent::Kind::BountyPaid:
-                    {
-                        return kEventBountyPaid;
-                    }
-                    case WesternLawEvent::Kind::Unwitnessed:    // 아무도 모르는 일이라 들리지 않는다
-                    case WesternLawEvent::Kind::PursuitChanged: // 같은 순간의 수배 단계가 낸다
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
+            static constexpr const utf8* kEventHonorTier = "WesternHonorTier";
         };
     } // namespace
 
@@ -247,7 +208,7 @@ namespace sw
         _outlaw.pollLawEvents( _listLawEvent );
         for ( const WesternLawEvent& event : _listLawEvent )
         {
-            if ( const utf8* const pSound = WesternGameModeComponentInternal::findSound( event._kind ) )
+            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
                 getSoundQueue().queueEvent( pSound );
         }
         ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();

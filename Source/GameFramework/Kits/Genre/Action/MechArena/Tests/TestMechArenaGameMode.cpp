@@ -34,6 +34,21 @@ namespace
 
     // 적은 무기가 없고 제자리(가까이 붙지 않는 거리)라 한 발에 격추된다 — 게이지 100 이 코스트 100 에 바닥난다.
     constexpr const utf8* kMechDirectorXML = R"(<MechArenaGameModeComponent _moveDataPath="game/playground/mecharena/data/mecharena.moves.xml" _playerSpawn="0,0,0" _botDashChance="0" _victoryMoney="50">
+  <_arrEventSound>
+    <entry key="Fired"></entry>
+    <entry key="Hit">MechArenaHit</entry>
+    <entry key="Downed">MechArenaDowned</entry>
+    <entry key="WokeUp">MechArenaWokeUp</entry>
+    <entry key="Destroyed">MechArenaDestroyed</entry>
+    <entry key="Respawned">MechArenaRespawned</entry>
+    <entry key="Overheated">MechArenaOverheated</entry>
+    <entry key="Transformed">MechArenaTransformed</entry>
+    <entry key="SkillStarted">MechArenaSkill</entry>
+    <entry key="SkillEnded">MechArenaSkillEnded</entry>
+    <entry key="ComboAdvanced"></entry>
+    <entry key="MechSwapped">MechArenaRespawned</entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_rules _teamGauge="100" />
   <_listPlayerMech><item>gunner</item></_listPlayerMech>
   <_listEnemyMech><item>target</item></_listEnemyMech>
@@ -42,6 +57,21 @@ namespace
 
     // 적이 닿는 거리 안에 서 있어 한 번 베면 격추된다. 기술의 소리는 게임의 기술 표다.
     constexpr const utf8* kMechMeleeDirectorXML = R"(<MechArenaGameModeComponent _moveDataPath="game/playground/mecharena/data/mecharena.moves.xml" _playerSpawn="0,0,0" _botDashChance="0" _victoryMoney="50">
+  <_arrEventSound>
+    <entry key="Fired"></entry>
+    <entry key="Hit">MechArenaHit</entry>
+    <entry key="Downed">MechArenaDowned</entry>
+    <entry key="WokeUp">MechArenaWokeUp</entry>
+    <entry key="Destroyed">MechArenaDestroyed</entry>
+    <entry key="Respawned">MechArenaRespawned</entry>
+    <entry key="Overheated">MechArenaOverheated</entry>
+    <entry key="Transformed">MechArenaTransformed</entry>
+    <entry key="SkillStarted">MechArenaSkill</entry>
+    <entry key="SkillEnded">MechArenaSkillEnded</entry>
+    <entry key="ComboAdvanced"></entry>
+    <entry key="MechSwapped">MechArenaRespawned</entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_rules _teamGauge="100" />
   <_listPlayerMech><item>fencer</item></_listPlayerMech>
   <_listEnemyMech><item>target</item></_listEnemyMech>
@@ -105,6 +135,21 @@ SW_TEST_CASE( MechArenaGameModeTest, UnknownMechDoesNotOpen )
     SW_EXPECT_LOG( "MechArena.PilotRefused" );
     MechDirectorTest test;
     SW_REQUIRE_TRUE( test.open( R"(<MechArenaGameModeComponent _moveDataPath="game/playground/mecharena/data/mecharena.moves.xml">
+  <_arrEventSound>
+    <entry key="Fired"></entry>
+    <entry key="Hit">MechArenaHit</entry>
+    <entry key="Downed">MechArenaDowned</entry>
+    <entry key="WokeUp">MechArenaWokeUp</entry>
+    <entry key="Destroyed">MechArenaDestroyed</entry>
+    <entry key="Respawned">MechArenaRespawned</entry>
+    <entry key="Overheated">MechArenaOverheated</entry>
+    <entry key="Transformed">MechArenaTransformed</entry>
+    <entry key="SkillStarted">MechArenaSkill</entry>
+    <entry key="SkillEnded">MechArenaSkillEnded</entry>
+    <entry key="ComboAdvanced"></entry>
+    <entry key="MechSwapped">MechArenaRespawned</entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_listPlayerMech><item>ghost</item></_listPlayerMech>
   <_listEnemyMech><item>target</item></_listEnemyMech>
   <_listEnemySpawn><item>0,0,10</item></_listEnemySpawn>

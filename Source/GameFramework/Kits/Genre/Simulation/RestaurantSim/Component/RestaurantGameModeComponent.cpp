@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 
 namespace sw
 {
@@ -28,58 +29,14 @@ namespace sw
             static constexpr const utf8* kEventStation = "RestaurantStation";
             static constexpr const utf8* kEventOpen    = "RestaurantOpen";
             static constexpr const utf8* kEventClose   = "RestaurantClose";
-            static constexpr const utf8* kEventArrived = "RestaurantArrived";
-            static constexpr const utf8* kEventCooked  = "RestaurantCooked";
-            static constexpr const utf8* kEventPaid    = "RestaurantPaid";
-            static constexpr const utf8* kEventLeft    = "RestaurantLeft";
-            static constexpr const utf8* kEventLevelUp = "RestaurantLevelUp";
             static constexpr const utf8* kEventWon     = "RestaurantWon";
             static constexpr const utf8* kEventLost    = "RestaurantLost";
-            static constexpr const utf8* kEventOrder   = "RestaurantOrder";
-            static constexpr const utf8* kEventSpoiled = "RestaurantSpoiled";
 
             /** @brief 씬이 단계를 적지 않은 판은 줄 없는 카탈로그입니다(평판 값만 센다). */
             static const ReputationCatalog& getReputationCatalog( const ReputationCatalog* pScene )
             {
                 static const ReputationCatalog s_withoutTier{};
                 return pScene != nullptr ? *pScene : s_withoutTier;
-            }
-
-            /** @brief 식당 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다. */
-            static const utf8* findSound( RestaurantEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case RestaurantEvent::Kind::CustomerArrived:
-                    {
-                        return kEventArrived;
-                    }
-                    case RestaurantEvent::Kind::DishCooked:
-                    {
-                        return kEventCooked;
-                    }
-                    case RestaurantEvent::Kind::CustomerPaid:
-                    {
-                        return kEventPaid;
-                    }
-                    case RestaurantEvent::Kind::CustomerLeft:
-                    {
-                        return kEventLeft;
-                    }
-                    case RestaurantEvent::Kind::StaffLevelUp:
-                    {
-                        return kEventLevelUp;
-                    }
-                    case RestaurantEvent::Kind::OrderPlaced:
-                    {
-                        return kEventOrder;
-                    }
-                    case RestaurantEvent::Kind::IngredientSpoiled:
-                    {
-                        return kEventSpoiled;
-                    }
-                }
-                return nullptr;
             }
         };
     } // namespace
@@ -298,7 +255,7 @@ namespace sw
         _simulation.pollEvents( _listEvent );
         for ( const RestaurantEvent& event : _listEvent )
         {
-            if ( const utf8* const pSound = RestaurantGameModeComponentInternal::findSound( event._kind ) )
+            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
                 getSoundQueue().queueEvent( pSound );
             if ( event._kind == RestaurantEvent::Kind::StaffLevelUp )
                 SW_LOG_INFO_ID( "Restaurant.StaffLevelUp", "[Restaurant] a '%#' reached level %#", event._id.c_str(), event._value );

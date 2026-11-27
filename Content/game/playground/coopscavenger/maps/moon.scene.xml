@@ -94,7 +94,22 @@
 					                            _threatStepSeconds="2"
 					                            _threatLifeSeconds="60"
 					                            _threatDamage="25"
-					                            _resultHoldSeconds="3" />
+					                            _resultHoldSeconds="3">
+						<_arrEventSound>
+							<entry key="Routed">ScavengerRouted</entry>
+							<entry key="Landed">ScavengerLanded</entry>
+							<entry key="Dusk">ScavengerDusk</entry>
+							<entry key="ThreatSpawned">ScavengerThreat</entry>
+							<entry key="PlayerDied">ScavengerDied</entry>
+							<entry key="BodyRecovered">ScavengerBody</entry>
+							<entry key="ShipDeparted">ScavengerDeparted</entry>
+							<entry key="CrewWiped">ScavengerWiped</entry>
+							<entry key="FinePaid">ScavengerFine</entry>
+							<entry key="ScrapSold">ScavengerSold</entry>
+							<entry key="QuotaMet"></entry>
+							<entry key="GameOver"></entry>
+						</_arrEventSound>
+					</ScavengerGameModeComponent>
 					<ScavengerAvatarComponent _localID="2904416683715529087" _componentName="ScavengerAvatarComponent"
 					                          _bActive="true"
 					                          _moveAction="Move"

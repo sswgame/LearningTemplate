@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/World/Query/WalkSweep.h"
 
 namespace sw
@@ -22,114 +23,10 @@ namespace sw
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
             static constexpr const utf8* kEventEncounter = "MonsterCollectorEncounter";
-            static constexpr const utf8* kEventHit       = "MonsterCollectorHit";
-            static constexpr const utf8* kEventFainted   = "MonsterCollectorFainted";
-            static constexpr const utf8* kEventLevelUp   = "MonsterCollectorLevelUp";
             static constexpr const utf8* kEventEvolved   = "MonsterCollectorEvolved";
-            static constexpr const utf8* kEventSwitched  = "MonsterCollectorSwitched";
-            static constexpr const utf8* kEventShake     = "MonsterCollectorShake";
-            static constexpr const utf8* kEventCaptured  = "MonsterCollectorCaptured";
-            static constexpr const utf8* kEventBrokeFree = "MonsterCollectorBrokeFree";
-            static constexpr const utf8* kEventEscaped   = "MonsterCollectorEscaped";
             static constexpr const utf8* kEventRest      = "MonsterCollectorRest";
             static constexpr const utf8* kEventWon       = "MonsterCollectorWon";
             static constexpr const utf8* kEventLost      = "MonsterCollectorLost";
-            static constexpr const utf8* kEventRefused   = "MonsterCollectorRefused";
-            static constexpr const utf8* kEventMissed    = "MonsterCollectorMissed";
-            static constexpr const utf8* kEventCritical  = "MonsterCollectorCritical";
-            static constexpr const utf8* kEventStatus    = "MonsterCollectorStatus";
-            static constexpr const utf8* kEventStat      = "MonsterCollectorStat";
-            static constexpr const utf8* kEventRecovered = "MonsterCollectorRecovered";
-            static constexpr const utf8* kEventWeather   = "MonsterCollectorWeather";
-            static constexpr const utf8* kEventLearned   = "MonsterCollectorLearned";
-
-            /** @brief 전투 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다. */
-            static const utf8* findSound( MonsterBattleEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case MonsterBattleEvent::Kind::Damage:
-                    case MonsterBattleEvent::Kind::StatusDamage:
-                    case MonsterBattleEvent::Kind::WeatherDamage:
-                    {
-                        return kEventHit;
-                    }
-                    case MonsterBattleEvent::Kind::Fainted:
-                    {
-                        return kEventFainted;
-                    }
-                    case MonsterBattleEvent::Kind::LevelUp:
-                    {
-                        return kEventLevelUp;
-                    }
-                    case MonsterBattleEvent::Kind::Switched:
-                    {
-                        return kEventSwitched;
-                    }
-                    case MonsterBattleEvent::Kind::CaptureShake:
-                    {
-                        return kEventShake;
-                    }
-                    case MonsterBattleEvent::Kind::Captured:
-                    {
-                        return kEventCaptured;
-                    }
-                    case MonsterBattleEvent::Kind::BrokeFree:
-                    {
-                        return kEventBrokeFree;
-                    }
-                    case MonsterBattleEvent::Kind::Escaped:
-                    {
-                        return kEventEscaped;
-                    }
-                    case MonsterBattleEvent::Kind::NoPp:
-                    case MonsterBattleEvent::Kind::EscapeFailed:
-                    case MonsterBattleEvent::Kind::MoveLearnBlocked:
-                    {
-                        return kEventRefused;
-                    }
-                    case MonsterBattleEvent::Kind::Missed:
-                    case MonsterBattleEvent::Kind::Immune:
-                    {
-                        return kEventMissed;
-                    }
-                    case MonsterBattleEvent::Kind::Critical:
-                    {
-                        return kEventCritical;
-                    }
-                    case MonsterBattleEvent::Kind::StatusApplied:
-                    case MonsterBattleEvent::Kind::FullyParalyzed:
-                    case MonsterBattleEvent::Kind::Asleep:
-                    case MonsterBattleEvent::Kind::Frozen:
-                    {
-                        return kEventStatus;
-                    }
-                    case MonsterBattleEvent::Kind::StatChanged:
-                    {
-                        return kEventStat;
-                    }
-                    case MonsterBattleEvent::Kind::Woke:
-                    case MonsterBattleEvent::Kind::Thawed:
-                    {
-                        return kEventRecovered;
-                    }
-                    case MonsterBattleEvent::Kind::WeatherStarted:
-                    case MonsterBattleEvent::Kind::WeatherEnded:
-                    {
-                        return kEventWeather;
-                    }
-                    case MonsterBattleEvent::Kind::LearnedMove:
-                    {
-                        return kEventLearned;
-                    }
-                    case MonsterBattleEvent::Kind::MoveUsed:  // 기술 표의 소리다(`queueBattleSound`)
-                    case MonsterBattleEvent::Kind::ExpGained: // 오른 레벨이 낸다
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
         };
     } // namespace
 
@@ -376,7 +273,7 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::queueBattleSound( const MonsterBattleEvent& event )
     {
-        if ( const utf8* const pSound = MonsterCollectorGameModeComponentInternal::findSound( event._kind ) )
+        if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
             getSoundQueue().queueEvent( pSound );
         const MonsterMoveDef* const pMove = event._kind == MonsterBattleEvent::Kind::MoveUsed ? _pCatalog->findMove( event._id ) : nullptr;
         if ( pMove != nullptr && pMove->_useSound.empty() == false )

@@ -88,20 +88,25 @@ namespace sw
         NotEnoughMoney
     };
 
+    /** @brief `WesternLawEvent` 의 종류입니다(`WesternLawEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class WesternLawEventKind : uint8
+    {
+        Witnessed = 0,   ///< 누가 보았다(시민이며 신고를 기다린다)
+        Unwitnessed,     ///< 아무도 못 보았다
+        Reported,        ///< 신고됐다. 현상금과 수배가 오른다(_value 는 지금 현상금)
+        ReportPrevented, ///< 목격자가 모두 처치되거나 위협당해서 신고되지 않는다
+        WantedRaised,    ///< _value 는 수배 단계
+        WantedLowered,   ///< 법을 따돌렸다(_value 는 수배 단계)
+        BountyPaid,      ///< _value 는 낸 돈
+        PursuitChanged,  ///< 추적 단계가 바뀌었다(_value 는 수배 단계)
+        Count
+    };
+
     /** @brief 법 쪽에서 생긴 일입니다. */
     struct WesternLawEvent
     {
-        enum class Kind : uint8
-        {
-            Witnessed = 0,   ///< 누가 보았다(시민이며 신고를 기다린다)
-            Unwitnessed,     ///< 아무도 못 보았다
-            Reported,        ///< 신고됐다. 현상금과 수배가 오른다(_value 는 지금 현상금)
-            ReportPrevented, ///< 목격자가 모두 처치되거나 위협당해서 신고되지 않는다
-            WantedRaised,    ///< _value 는 수배 단계
-            WantedLowered,   ///< 법을 따돌렸다(_value 는 수배 단계)
-            BountyPaid,      ///< _value 는 낸 돈
-            PursuitChanged   ///< 추적 단계가 바뀌었다(_value 는 수배 단계)
-        };
+        using Kind = WesternLawEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `WesternLawEventKind` 이다
         hashed_string _regionID{};
         hashed_string _crimeID{};
         uint64        _witnessID{ 0 };

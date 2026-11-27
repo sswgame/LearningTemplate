@@ -11,6 +11,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 namespace sw
@@ -26,92 +27,10 @@ namespace sw
             static constexpr float32    kGhostWallGap     = 0.5f;  ///< 유령은 방의 벽에서 이만큼 안쪽에만 있다(m)
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventAppeared   = "GhostHuntAppeared";
-            static constexpr const utf8* kEventHurt       = "GhostHuntHurt";
-            static constexpr const utf8* kEventStunned    = "GhostHuntStunned";
-            static constexpr const utf8* kEventSuction    = "GhostHuntSuction";
-            static constexpr const utf8* kEventSurge      = "GhostHuntSurge";
-            static constexpr const utf8* kEventEscaped    = "GhostHuntEscaped";
-            static constexpr const utf8* kEventCaught     = "GhostHuntCaught";
-            static constexpr const utf8* kEventRoomLit    = "GhostHuntRoomLit";
-            static constexpr const utf8* kEventKey        = "GhostHuntKey";
-            static constexpr const utf8* kEventDoorOpened = "GhostHuntDoorOpened";
-            static constexpr const utf8* kEventCoins      = "GhostHuntCoins";
-            static constexpr const utf8* kEventWon        = "GhostHuntWon";
-            static constexpr const utf8* kEventLost       = "GhostHuntLost";
-
-            /** @brief 유령의 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다(공격은 맞았을 때만 낸다). */
-            static const utf8* findSound( GhostEventKind kind )
-            {
-                switch ( kind )
-                {
-                    case GhostEventKind::Appeared:
-                    {
-                        return kEventAppeared;
-                    }
-                    case GhostEventKind::Stunned:
-                    {
-                        return kEventStunned;
-                    }
-                    case GhostEventKind::SuctionStarted:
-                    {
-                        return kEventSuction;
-                    }
-                    case GhostEventKind::Surge:
-                    {
-                        return kEventSurge;
-                    }
-                    case GhostEventKind::Escaped:
-                    {
-                        return kEventEscaped;
-                    }
-                    case GhostEventKind::Caught:
-                    {
-                        return kEventCaught;
-                    }
-                    default:
-                    {
-                        return nullptr;
-                    }
-                }
-            }
-
-            /** @brief 저택의 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다. */
-            static const utf8* findSound( GhostMansionEventKind kind )
-            {
-                switch ( kind )
-                {
-                    case GhostMansionEventKind::RoomLit:
-                    {
-                        return kEventRoomLit;
-                    }
-                    case GhostMansionEventKind::KeyAwarded:
-                    {
-                        return kEventKey;
-                    }
-                    case GhostMansionEventKind::DoorOpened:
-                    {
-                        return kEventDoorOpened;
-                    }
-                    case GhostMansionEventKind::BooRevealed:
-                    {
-                        return kEventAppeared;
-                    }
-                    case GhostMansionEventKind::BooEscaped:
-                    {
-                        return kEventEscaped;
-                    }
-                    case GhostMansionEventKind::BooCaught:
-                    {
-                        return kEventCaught;
-                    }
-                    case GhostMansionEventKind::CoinsCollected:
-                    {
-                        return kEventCoins;
-                    }
-                }
-                return nullptr;
-            }
+            static constexpr const utf8* kEventHurt  = "GhostHuntHurt";
+            static constexpr const utf8* kEventCoins = "GhostHuntCoins";
+            static constexpr const utf8* kEventWon   = "GhostHuntWon";
+            static constexpr const utf8* kEventLost  = "GhostHuntLost";
 
             /** @brief 카탈로그에 유령 · 불이 정해진 방이면 true 입니다(복도는 그래프에만 있다). */
             static bool isHaunted( const GhostCatalog& catalog, const AreaDef& area ) { return catalog.findRoom( area._id ) != nullptr; }
@@ -391,7 +310,7 @@ namespace sw
                               float3::getHorizontalDistance( pGhost->_position, getPlayerPosition()._value ) <= _ghostReach;
             if ( bHit )
                 (void)DepletingValue::take( _health, event._amount ); // 다했는지는 아래에서 본다
-            const utf8* const pSound = bHit ? GhostHuntGameModeComponentInternal::kEventHurt : GhostHuntGameModeComponentInternal::findSound( event._type );
+            const utf8* const pSound = bHit ? GhostHuntGameModeComponentInternal::kEventHurt : GameSoundQueue::findEventName( _arrGhostSound[event._type] );
             if ( pSound != nullptr )
                 getSoundQueue().queueEvent( pSound );
         }
@@ -399,7 +318,7 @@ namespace sw
         _mansion.pollEvents( _listMansionEvent );
         for ( const GhostMansionEvent& event : _listMansionEvent )
         {
-            if ( const utf8* const pSound = GhostHuntGameModeComponentInternal::findSound( event._type ) )
+            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrMansionSound[event._type] ) )
                 getSoundQueue().queueEvent( pSound );
             if ( event._type == GhostMansionEventKind::RoomLit )
                 SW_LOG_INFO_ID( "GhostHunt.RoomLit", "[GhostHunt] '%#' is lit (%# of %#)", event._id.c_str(), countLitRooms(), countRooms() );

@@ -51,6 +51,25 @@
 			<GameObject _schemaVersion="0" _name="FightingGameMode" _bActive="true">
 				<_listComponent>
 					<FightingGameModeComponent _localID="12499357490752823501" _playerFighter="boxer" _opponentFighter="wrestler" _cpuThinkFrames="18" _cpuAttackRange="1.1" _cpuAttackChance="0.6" _seed="7" _resultHoldSeconds="3" _victoryMoney="30">
+						<_arrEventSound>
+							<entry key="MoveStarted"></entry>
+							<entry key="Hit"></entry>
+							<entry key="Blocked"></entry>
+							<entry key="Screw">FightingLaunch</entry>
+							<entry key="Bound">FightingLaunch</entry>
+							<entry key="WallSplat">FightingWallSplat</entry>
+							<entry key="ThrowGrab">FightingThrowGrab</entry>
+							<entry key="ThrowBroken">FightingThrowBroken</entry>
+							<entry key="ThrowLanded"></entry>
+							<entry key="Sidestep">FightingSidestep</entry>
+							<entry key="RageEntered">FightingSpecial</entry>
+							<entry key="RageArt">FightingSpecial</entry>
+							<entry key="HeatActivated">FightingSpecial</entry>
+							<entry key="Knockout">FightingRoundEnd</entry>
+							<entry key="TimeOut">FightingRoundEnd</entry>
+							<entry key="RoundEnd"></entry>
+							<entry key="MatchEnd"></entry>
+						</_arrEventSound>
 						<_rules _roundFrames="1200" _roundsToWin="2" _roundOverFrames="90" _stageHalfSize="4" _startDistance="2.4" />
 					</FightingGameModeComponent>
 					<FightingViewComponent _localID="11913009844893123159" _moveAction="Move" _deadZone="0.4" _playerBody="5" _opponentBody="6">

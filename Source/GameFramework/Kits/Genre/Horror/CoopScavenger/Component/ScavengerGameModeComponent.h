@@ -10,6 +10,7 @@
  *          시나리오: `game/playground/automation/coopscavenger_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Math/Math.h"
@@ -221,6 +222,8 @@ namespace sw
         float32 _threatLifeSeconds;
         PROPERTY( Category = "Threat", DisplayName = "Threat Damage", Tooltip = "Health a crew member loses when a threat steps into the same area", Min = 0.0 )
         float32 _threatDamage;
+        PROPERTY( Required, Category = "Sound", DisplayName = "ScavengerEventKind Sounds", Tooltip = "Sound event per ScavengerEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<ScavengerEventKind, hashed_string> _arrEventSound;
 
         BoundAssetRef<ScavengerCatalog>    _pCatalog;
         BoundAssetRef<SpawnTable>          _pThreatTable;

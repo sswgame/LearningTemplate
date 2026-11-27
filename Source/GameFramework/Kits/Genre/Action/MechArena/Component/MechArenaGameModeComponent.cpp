@@ -12,6 +12,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 
 namespace sw
 {
@@ -27,69 +28,8 @@ namespace sw
             static constexpr uint32  kMinBotHandBytes = 8; ///< 손놀림 하나: 생각(4) + 옆걸음(4)
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventHit         = "MechArenaHit";
-            static constexpr const utf8* kEventDowned      = "MechArenaDowned";
-            static constexpr const utf8* kEventDestroyed   = "MechArenaDestroyed";
-            static constexpr const utf8* kEventRespawned   = "MechArenaRespawned";
-            static constexpr const utf8* kEventOverheated  = "MechArenaOverheated";
-            static constexpr const utf8* kEventTransformed = "MechArenaTransformed";
-            static constexpr const utf8* kEventSkill       = "MechArenaSkill";
-            static constexpr const utf8* kEventWon         = "MechArenaWon";
-            static constexpr const utf8* kEventLost        = "MechArenaLost";
-            static constexpr const utf8* kEventWokeUp      = "MechArenaWokeUp";
-            static constexpr const utf8* kEventSkillEnded  = "MechArenaSkillEnded";
-
-            /** @brief 판의 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다(판 끝은 이긴 팀이 정한다). */
-            static const utf8* findSound( MechArenaEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case MechArenaEvent::Kind::Hit:
-                    {
-                        return kEventHit;
-                    }
-                    case MechArenaEvent::Kind::Downed:
-                    {
-                        return kEventDowned;
-                    }
-                    case MechArenaEvent::Kind::Destroyed:
-                    {
-                        return kEventDestroyed;
-                    }
-                    case MechArenaEvent::Kind::Respawned:
-                    case MechArenaEvent::Kind::MechSwapped:
-                    {
-                        return kEventRespawned;
-                    }
-                    case MechArenaEvent::Kind::Overheated:
-                    {
-                        return kEventOverheated;
-                    }
-                    case MechArenaEvent::Kind::Transformed:
-                    {
-                        return kEventTransformed;
-                    }
-                    case MechArenaEvent::Kind::SkillStarted:
-                    {
-                        return kEventSkill;
-                    }
-                    case MechArenaEvent::Kind::WokeUp:
-                    {
-                        return kEventWokeUp;
-                    }
-                    case MechArenaEvent::Kind::SkillEnded:
-                    {
-                        return kEventSkillEnded;
-                    }
-                    case MechArenaEvent::Kind::Fired: // 무기 · 기술 표의 소리다(`findEventSound`)
-                    case MechArenaEvent::Kind::ComboAdvanced:
-                    case MechArenaEvent::Kind::MatchEnded: // 이긴 팀이 정한다(`settle`)
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
+            static constexpr const utf8* kEventWon  = "MechArenaWon";
+            static constexpr const utf8* kEventLost = "MechArenaLost";
 
             /** @brief 두 입력의 누름을 합칩니다(@p latest 의 이동 · 사격 · 부유는 그대로 이긴다). */
             static MechInput mergePresses( const MechInput& queued, const MechInput& latest )
@@ -353,7 +293,7 @@ namespace sw
         const MoveFrameData* const pMove  = bMelee ? _pMoves->find( event._id ) : nullptr;
         if ( pMove != nullptr )
             return event._kind == MechArenaEvent::Kind::ComboAdvanced ? pMove->_startSound : pMove->_hitSound;
-        const utf8* const pSound = MechArenaGameModeComponentInternal::findSound( event._kind );
+        const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
         return pSound != nullptr ? hashed_string( pSound ) : hashed_string{};
     }
 

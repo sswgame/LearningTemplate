@@ -11,6 +11,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 namespace sw
@@ -26,77 +27,13 @@ namespace sw
             static constexpr float32 kPercent           = 100.0f;
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventLanded   = "ScavengerLanded";
-            static constexpr const utf8* kEventDeparted = "ScavengerDeparted";
-            static constexpr const utf8* kEventDusk     = "ScavengerDusk";
-            static constexpr const utf8* kEventThreat   = "ScavengerThreat";
-            static constexpr const utf8* kEventDied     = "ScavengerDied";
             static constexpr const utf8* kEventPickup   = "ScavengerPickup";
             static constexpr const utf8* kEventLoaded   = "ScavengerLoaded";
             static constexpr const utf8* kEventUnlocked = "ScavengerUnlocked";
-            static constexpr const utf8* kEventSold     = "ScavengerSold";
             static constexpr const utf8* kEventBought   = "ScavengerBought";
             static constexpr const utf8* kEventRefused  = "ScavengerRefused";
             static constexpr const utf8* kEventWon      = "ScavengerWon";
             static constexpr const utf8* kEventLost     = "ScavengerLost";
-            static constexpr const utf8* kEventRouted   = "ScavengerRouted";
-            static constexpr const utf8* kEventBody     = "ScavengerBody";
-            static constexpr const utf8* kEventWiped    = "ScavengerWiped";
-            static constexpr const utf8* kEventFine     = "ScavengerFine";
-
-            /** @brief 원정의 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다(할당량은 결과가 정한다). */
-            static const utf8* findSound( ScavengerEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case ScavengerEvent::Kind::Landed:
-                    {
-                        return kEventLanded;
-                    }
-                    case ScavengerEvent::Kind::ShipDeparted:
-                    {
-                        return kEventDeparted;
-                    }
-                    case ScavengerEvent::Kind::Dusk:
-                    {
-                        return kEventDusk;
-                    }
-                    case ScavengerEvent::Kind::ThreatSpawned:
-                    {
-                        return kEventThreat;
-                    }
-                    case ScavengerEvent::Kind::PlayerDied:
-                    {
-                        return kEventDied;
-                    }
-                    case ScavengerEvent::Kind::ScrapSold:
-                    {
-                        return kEventSold;
-                    }
-                    case ScavengerEvent::Kind::Routed:
-                    {
-                        return kEventRouted;
-                    }
-                    case ScavengerEvent::Kind::BodyRecovered:
-                    {
-                        return kEventBody;
-                    }
-                    case ScavengerEvent::Kind::CrewWiped:
-                    {
-                        return kEventWiped;
-                    }
-                    case ScavengerEvent::Kind::FinePaid:
-                    {
-                        return kEventFine;
-                    }
-                    case ScavengerEvent::Kind::QuotaMet: // 결과가 정한다(`settle`)
-                    case ScavengerEvent::Kind::GameOver:
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
         };
     } // namespace
 
@@ -498,7 +435,7 @@ namespace sw
         _expedition.pollEvents( _listEvent );
         for ( const ScavengerEvent& event : _listEvent )
         {
-            if ( const utf8* const pSound = ScavengerGameModeComponentInternal::findSound( event._kind ) )
+            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
                 getSoundQueue().queueEvent( pSound );
             switch ( event._kind )
             {

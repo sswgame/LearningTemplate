@@ -88,7 +88,26 @@
 					                            _ghostSpeed="0.6"
 					                            _ghostReach="1.5"
 					                            _ghostSpacing="1.5"
-					                            _resultHoldSeconds="3" />
+					                            _resultHoldSeconds="3">
+						<_arrGhostSound>
+							<entry key="Appeared">GhostHuntAppeared</entry>
+							<entry key="AttackLanded"></entry>
+							<entry key="Stunned">GhostHuntStunned</entry>
+							<entry key="SuctionStarted">GhostHuntSuction</entry>
+							<entry key="Escaped">GhostHuntEscaped</entry>
+							<entry key="Caught">GhostHuntCaught</entry>
+							<entry key="Surge">GhostHuntSurge</entry>
+						</_arrGhostSound>
+						<_arrMansionSound>
+							<entry key="RoomLit">GhostHuntRoomLit</entry>
+							<entry key="KeyAwarded">GhostHuntKey</entry>
+							<entry key="DoorOpened">GhostHuntDoorOpened</entry>
+							<entry key="BooRevealed">GhostHuntAppeared</entry>
+							<entry key="BooEscaped">GhostHuntEscaped</entry>
+							<entry key="BooCaught">GhostHuntCaught</entry>
+							<entry key="CoinsCollected">GhostHuntCoins</entry>
+						</_arrMansionSound>
+					</GhostHuntGameModeComponent>
 					<GhostHuntAvatarComponent _localID="3366914087250417925" _componentName="GhostHuntAvatarComponent"
 					                          _bActive="true"
 					                          _moveAction="Move"

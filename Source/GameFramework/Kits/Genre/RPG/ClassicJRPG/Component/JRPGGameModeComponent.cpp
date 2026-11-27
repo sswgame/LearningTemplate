@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/World/Query/WalkSweep.h"
 
@@ -22,92 +23,15 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "JRGM" };
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventEncounter     = "JRPGEncounter";
-            static constexpr const utf8* kEventHit           = "JRPGHit";
-            static constexpr const utf8* kEventHurt          = "JRPGHurt";
-            static constexpr const utf8* kEventTimed         = "JRPGTimed";
-            static constexpr const utf8* kEventHeal          = "JRPGHeal";
-            static constexpr const utf8* kEventLevelUp       = "JRPGLevelUp";
-            static constexpr const utf8* kEventEquip         = "JRPGEquip";
-            static constexpr const utf8* kEventLearned       = "JRPGLearned";
-            static constexpr const utf8* kEventClassChange   = "JRPGClassChange";
-            static constexpr const utf8* kEventRest          = "JRPGRest";
-            static constexpr const utf8* kEventWon           = "JRPGWon";
-            static constexpr const utf8* kEventLost          = "JRPGLost";
-            static constexpr const utf8* kEventRefused       = "JRPGRefused";
-            static constexpr const utf8* kEventDefend        = "JRPGDefend";
-            static constexpr const utf8* kEventCast          = "JRPGCast";
-            static constexpr const utf8* kEventLockBroken    = "JRPGLockBroken";
-            static constexpr const utf8* kEventCastCancelled = "JRPGCastCancelled";
-            static constexpr const utf8* kEventCombo         = "JRPGCombo";
-            static constexpr const utf8* kEventDefeated      = "JRPGDefeated";
-            static constexpr const utf8* kEventFled          = "JRPGFled";
-
-            /** @brief 전투 알림 @p event 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다. */
-            static const utf8* findSound( const JRPGBattleEvent& event )
-            {
-                switch ( event._kind )
-                {
-                    case JRPGBattleEvent::Kind::Damage:
-                    {
-                        return event._bEnemyActor ? kEventHurt : kEventHit;
-                    }
-                    case JRPGBattleEvent::Kind::TimedHit:
-                    case JRPGBattleEvent::Kind::TimedBlock:
-                    {
-                        return kEventTimed;
-                    }
-                    case JRPGBattleEvent::Kind::Healed:
-                    case JRPGBattleEvent::Kind::Revived:
-                    {
-                        return kEventHeal;
-                    }
-                    case JRPGBattleEvent::Kind::NotEnoughMP:
-                    case JRPGBattleEvent::Kind::NotEnoughInner:
-                    case JRPGBattleEvent::Kind::CannotUse:
-                    case JRPGBattleEvent::Kind::FleeFailed:
-                    {
-                        return kEventRefused;
-                    }
-                    case JRPGBattleEvent::Kind::Defending:
-                    {
-                        return kEventDefend;
-                    }
-                    case JRPGBattleEvent::Kind::CastStarted:
-                    {
-                        return kEventCast;
-                    }
-                    case JRPGBattleEvent::Kind::LockBroken:
-                    {
-                        return kEventLockBroken;
-                    }
-                    case JRPGBattleEvent::Kind::CastCancelled:
-                    {
-                        return kEventCastCancelled;
-                    }
-                    case JRPGBattleEvent::Kind::ComboUsed:
-                    {
-                        return kEventCombo;
-                    }
-                    case JRPGBattleEvent::Kind::Defeated:
-                    {
-                        return kEventDefeated;
-                    }
-                    case JRPGBattleEvent::Kind::Fled:
-                    {
-                        return kEventFled;
-                    }
-                    case JRPGBattleEvent::Kind::Attack: // 직업 · 주문 표의 소리다(`queueBattleSound`)
-                    case JRPGBattleEvent::Kind::SpellCast:
-                    case JRPGBattleEvent::Kind::CastReleased: // 뒤따르는 피해 · 회복이 낸다
-                    case JRPGBattleEvent::Kind::ComboPoints:  // 쌓이는 값이다 — 쓰거나 열릴 때(`ComboUsed` · `TechniqueUnlocked`) 낸다
-                    case JRPGBattleEvent::Kind::ProficiencyGained:
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
+            static constexpr const utf8* kEventEncounter   = "JRPGEncounter";
+            static constexpr const utf8* kEventHeal        = "JRPGHeal";
+            static constexpr const utf8* kEventLevelUp     = "JRPGLevelUp";
+            static constexpr const utf8* kEventEquip       = "JRPGEquip";
+            static constexpr const utf8* kEventLearned     = "JRPGLearned";
+            static constexpr const utf8* kEventClassChange = "JRPGClassChange";
+            static constexpr const utf8* kEventRest        = "JRPGRest";
+            static constexpr const utf8* kEventWon         = "JRPGWon";
+            static constexpr const utf8* kEventLost        = "JRPGLost";
         };
     } // namespace
 
@@ -532,7 +456,7 @@ namespace sw
 
     void JRPGGameModeComponent::queueBattleSound( const JRPGBattleEvent& event )
     {
-        if ( const utf8* const pSound = JRPGGameModeComponentInternal::findSound( event ) )
+        if ( const utf8* const pSound = GameSoundQueue::findEventName( event._kind == JRPGBattleEvent::Kind::Damage && event._bEnemyActor ? _hurtSound : _arrEventSound[event._kind] ) )
             getSoundQueue().queueEvent( pSound );
         hashed_string techniqueSound;
         if ( event._kind == JRPGBattleEvent::Kind::Attack && event._bEnemyActor == false && event._actor.has_value() )

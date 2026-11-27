@@ -58,9 +58,10 @@ namespace
                                    _items.loadFromXMLText( kRestaurantItemXML, "RestaurantGameModeTest" );
             if ( bCatalogs == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const ItemCatalog>( &_items ) == false || _scope.bind<const RestaurantCatalog>( &_catalog ) == false || _scope.bind<const RecipeCatalog>( &_recipes ) == false )
                 return false;
-            StringBuilder<constant::buffer::kMax1024> sceneText;
+            StringBuilder<constant::buffer::kMax2048> sceneText;
             sceneText.appendFormat( "<RestaurantGameModeComponent _shops=\"%#\" _shop=\"market\" _buyCount=\"5\" _pantrySlotCount=\"20\" _startGold=\"100\" _dailyWage=\"10\" _priceStep=\"4\" "
-                                    "_minutesPerSecond=\"8\" _dayCount=\"%#\" _targetProfit=\"%#\" _stationPrice=\"15\"><_listIngredient><item>noodle</item></_listIngredient><_listStation><item>Stove</item></_listStation>"
+                                    "_minutesPerSecond=\"8\" _dayCount=\"%#\" _targetProfit=\"%#\" _stationPrice=\"15\">"
+                                    "<_arrEventSound><entry key=\"CustomerArrived\">RestaurantArrived</entry><entry key=\"OrderPlaced\">RestaurantOrder</entry><entry key=\"DishCooked\">RestaurantCooked</entry><entry key=\"CustomerPaid\">RestaurantPaid</entry><entry key=\"CustomerLeft\">RestaurantLeft</entry><entry key=\"StaffLevelUp\">RestaurantLevelUp</entry><entry key=\"IngredientSpoiled\">RestaurantSpoiled</entry></_arrEventSound><_listIngredient><item>noodle</item></_listIngredient><_listStation><item>Stove</item></_listStation>"
                                     "<_settings _marketVolatility=\"0\"/></RestaurantGameModeComponent>",
                                     test::ScopedScratchDomain::makeID( "diner/market.shops.xml" ).str(), dayCount, targetProfit );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<RestaurantGameModeComponent>();

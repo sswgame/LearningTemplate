@@ -7,6 +7,7 @@
  *          우승하면 `win`(상금), 아니면 `lose` 로 미니게임을 끝낸다. 시나리오: `game/playground/automation/partyarena.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Math/Math.h"
@@ -112,6 +113,8 @@ namespace sw
         int32 _winReward;
         PROPERTY( Category = "Arena", DisplayName = "Arena Settings" )
         TrampolineSettings _arenaSettings;
+        PROPERTY( Required, Category = "Sound", DisplayName = "TrampolineEventKind Sounds", Tooltip = "Sound event per TrampolineEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<TrampolineEventKind, hashed_string> _arrEventSound;
 
         BoundAssetRef<PartyRoundSeries> _pCatalog;
         BoundAssetRef<PartyItemSpawner> _pItems; ///< 아이템 없는 판이면 비었다

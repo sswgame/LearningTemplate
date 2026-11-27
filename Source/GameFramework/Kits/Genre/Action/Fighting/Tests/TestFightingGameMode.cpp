@@ -28,6 +28,25 @@ namespace
 
     // 상대는 닿는 거리가 짧아 걸어오기만 한다(가드하지 않는다) — 난수와 상관없이 하단 한 방에 진다.
     constexpr const utf8* kFightingDirectorXML = R"(<FightingGameModeComponent _playerFighter="basic" _opponentFighter="basic" _cpuThinkFrames="1" _cpuAttackRange="0.1" _victoryMoney="30">
+  <_arrEventSound>
+    <entry key="MoveStarted"></entry>
+    <entry key="Hit"></entry>
+    <entry key="Blocked"></entry>
+    <entry key="Screw">FightingLaunch</entry>
+    <entry key="Bound">FightingLaunch</entry>
+    <entry key="WallSplat">FightingWallSplat</entry>
+    <entry key="ThrowGrab">FightingThrowGrab</entry>
+    <entry key="ThrowBroken">FightingThrowBroken</entry>
+    <entry key="ThrowLanded"></entry>
+    <entry key="Sidestep">FightingSidestep</entry>
+    <entry key="RageEntered">FightingSpecial</entry>
+    <entry key="RageArt">FightingSpecial</entry>
+    <entry key="HeatActivated">FightingSpecial</entry>
+    <entry key="Knockout">FightingRoundEnd</entry>
+    <entry key="TimeOut">FightingRoundEnd</entry>
+    <entry key="RoundEnd"></entry>
+    <entry key="MatchEnd"></entry>
+  </_arrEventSound>
   <_rules _roundsToWin="1" _startDistance="1.2" />
 </FightingGameModeComponent>)";
 
@@ -86,7 +105,27 @@ SW_TEST_CASE( FightingGameModeTest, UnknownFighterDoesNotOpen )
 {
     SW_EXPECT_LOG( "Fighting.UnknownFighter" );
     FightingDirectorTest test;
-    SW_REQUIRE_TRUE( test.open( R"(<FightingGameModeComponent _playerFighter="basic" _opponentFighter="ghost" />)" ) );
+    SW_REQUIRE_TRUE( test.open( R"(<FightingGameModeComponent _playerFighter="basic" _opponentFighter="ghost">
+  <_arrEventSound>
+    <entry key="MoveStarted"></entry>
+    <entry key="Hit"></entry>
+    <entry key="Blocked"></entry>
+    <entry key="Screw">FightingLaunch</entry>
+    <entry key="Bound">FightingLaunch</entry>
+    <entry key="WallSplat">FightingWallSplat</entry>
+    <entry key="ThrowGrab">FightingThrowGrab</entry>
+    <entry key="ThrowBroken">FightingThrowBroken</entry>
+    <entry key="ThrowLanded"></entry>
+    <entry key="Sidestep">FightingSidestep</entry>
+    <entry key="RageEntered">FightingSpecial</entry>
+    <entry key="RageArt">FightingSpecial</entry>
+    <entry key="HeatActivated">FightingSpecial</entry>
+    <entry key="Knockout">FightingRoundEnd</entry>
+    <entry key="TimeOut">FightingRoundEnd</entry>
+    <entry key="RoundEnd"></entry>
+    <entry key="MatchEnd"></entry>
+  </_arrEventSound>
+</FightingGameModeComponent>)" ) );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_EXPECT_FALSE( test._pGameMode->isStarted() );

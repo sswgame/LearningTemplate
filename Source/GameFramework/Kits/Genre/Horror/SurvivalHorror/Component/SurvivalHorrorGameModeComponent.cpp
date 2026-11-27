@@ -11,6 +11,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 
 namespace sw
 {
@@ -21,82 +22,14 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "SHGM" };
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventSanity        = "SurvivalHorrorSanity";
-            static constexpr const utf8* kEventHallucination = "SurvivalHorrorHallucination";
-            static constexpr const utf8* kEventFlashlight    = "SurvivalHorrorFlashlight";
-            static constexpr const utf8* kEventDoor          = "SurvivalHorrorDoor";
-            static constexpr const utf8* kEventSolved        = "SurvivalHorrorSolved";
-            static constexpr const utf8* kEventFailed        = "SurvivalHorrorFailed";
-            static constexpr const utf8* kEventDocument      = "SurvivalHorrorDocument";
-            static constexpr const utf8* kEventPickup        = "SurvivalHorrorPickup";
-            static constexpr const utf8* kEventHeal          = "SurvivalHorrorHeal";
-            static constexpr const utf8* kEventSaved         = "SurvivalHorrorSaved";
-            static constexpr const utf8* kEventFight         = "SurvivalHorrorFight";
-            static constexpr const utf8* kEventShot          = "SurvivalHorrorShot";
-            static constexpr const utf8* kEventHurt          = "SurvivalHorrorHurt";
-            static constexpr const utf8* kEventWon           = "SurvivalHorrorWon";
-            static constexpr const utf8* kEventLost          = "SurvivalHorrorLost";
-            static constexpr const utf8* kEventCalm          = "SurvivalHorrorCalm";
-            static constexpr const utf8* kEventClue          = "SurvivalHorrorClue";
-            static constexpr const utf8* kEventArea          = "SurvivalHorrorArea";
-
-            /** @brief 판의 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다. */
-            static const utf8* findSound( SurvivalHorrorEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case SurvivalHorrorEvent::Kind::SanityLost:
-                    {
-                        return kEventSanity;
-                    }
-                    case SurvivalHorrorEvent::Kind::HallucinationStarted:
-                    {
-                        return kEventHallucination;
-                    }
-                    case SurvivalHorrorEvent::Kind::FlashlightDied:
-                    {
-                        return kEventFlashlight;
-                    }
-                    case SurvivalHorrorEvent::Kind::DoorUnlocked:
-                    {
-                        return kEventDoor;
-                    }
-                    case SurvivalHorrorEvent::Kind::PuzzleSolved:
-                    case SurvivalHorrorEvent::Kind::DeductionSolved:
-                    {
-                        return kEventSolved;
-                    }
-                    case SurvivalHorrorEvent::Kind::DeductionFailed:
-                    {
-                        return kEventFailed;
-                    }
-                    case SurvivalHorrorEvent::Kind::DocumentRead:
-                    {
-                        return kEventDocument;
-                    }
-                    case SurvivalHorrorEvent::Kind::Combined:
-                    {
-                        return kEventHeal;
-                    }
-                    case SurvivalHorrorEvent::Kind::Saved:
-                    {
-                        return kEventSaved;
-                    }
-                    case SurvivalHorrorEvent::Kind::HallucinationEnded:
-                    {
-                        return kEventCalm;
-                    }
-                    case SurvivalHorrorEvent::Kind::ClueGained:
-                    {
-                        return kEventClue;
-                    }
-                    case SurvivalHorrorEvent::Kind::AreaEntered:
-                    {
-                        return kEventArea;
-                    }
-                }
-                return nullptr;
-            }
+            static constexpr const utf8* kEventFlashlight = "SurvivalHorrorFlashlight";
+            static constexpr const utf8* kEventPickup     = "SurvivalHorrorPickup";
+            static constexpr const utf8* kEventHeal       = "SurvivalHorrorHeal";
+            static constexpr const utf8* kEventFight      = "SurvivalHorrorFight";
+            static constexpr const utf8* kEventShot       = "SurvivalHorrorShot";
+            static constexpr const utf8* kEventHurt       = "SurvivalHorrorHurt";
+            static constexpr const utf8* kEventWon        = "SurvivalHorrorWon";
+            static constexpr const utf8* kEventLost       = "SurvivalHorrorLost";
         };
     } // namespace
 
@@ -432,7 +365,7 @@ namespace sw
         _session.pollEvents( _listEvent );
         for ( const SurvivalHorrorEvent& event : _listEvent )
         {
-            if ( const utf8* const pSound = SurvivalHorrorGameModeComponentInternal::findSound( event._kind ) )
+            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
                 getSoundQueue().queueEvent( pSound );
             if ( event._kind == Kind::DoorUnlocked )
                 SW_LOG_INFO_ID( "SurvivalHorror.DoorUnlocked", "[SurvivalHorror] unlocked '%#'", event._id.c_str() );

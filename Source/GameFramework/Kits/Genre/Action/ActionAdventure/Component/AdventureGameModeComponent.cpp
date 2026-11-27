@@ -9,6 +9,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Foundation/Save/Autosave.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -27,42 +28,8 @@ namespace sw
             static constexpr float32 kFacingDeadZone = 0.2f;
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventHurt  = "AdventureHurt";
-            static constexpr const utf8* kEventHeal  = "AdventureHeal";
-            static constexpr const utf8* kEventDied  = "AdventureDied";
             static constexpr const utf8* kEventCoin  = "AdventureCoin";
             static constexpr const utf8* kEventQuest = "AdventureQuest";
-
-            /** @brief 체력 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다. */
-            static const utf8* findSound( HealthEventKind kind )
-            {
-                switch ( kind )
-                {
-                    case HealthEventKind::Damaged:
-                    {
-                        return kEventHurt;
-                    }
-                    case HealthEventKind::Healed:
-                    case HealthEventKind::Revived:
-                    {
-                        return kEventHeal;
-                    }
-                    case HealthEventKind::Died:
-                    {
-                        return kEventDied;
-                    }
-                    case HealthEventKind::ShieldBroken: // 모험의 체력은 하트뿐이다 — 실드 · 기절 · 경직이 없다
-                    case HealthEventKind::Downed:
-                    case HealthEventKind::ReviveStarted:
-                    case HealthEventKind::ReviveInterrupted:
-                    case HealthEventKind::PoiseBroken:
-                    case HealthEventKind::PoiseRecovered:
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
         };
     } // namespace
 
@@ -316,7 +283,7 @@ namespace sw
         _campaign.pollHealthEvents( _listHealthEvent );
         for ( const HealthEvent& event : _listHealthEvent )
         {
-            if ( const utf8* const pSound = AdventureGameModeComponentInternal::findSound( event._type ) )
+            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._type] ) )
                 getSoundQueue().queueEvent( pSound );
         }
     }

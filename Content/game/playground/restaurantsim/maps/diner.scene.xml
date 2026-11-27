@@ -66,6 +66,15 @@
 					                             _dayCount="2"
 					                             _targetProfit="150"
 					                             _resultHoldSeconds="3">
+						<_arrEventSound>
+							<entry key="CustomerArrived">RestaurantArrived</entry>
+							<entry key="OrderPlaced">RestaurantOrder</entry>
+							<entry key="DishCooked">RestaurantCooked</entry>
+							<entry key="CustomerPaid">RestaurantPaid</entry>
+							<entry key="CustomerLeft">RestaurantLeft</entry>
+							<entry key="StaffLevelUp">RestaurantLevelUp</entry>
+							<entry key="IngredientSpoiled">RestaurantSpoiled</entry>
+						</_arrEventSound>
 						<_listIngredient>
 							<item>broth_noodle</item>
 							<item>harbor_fish</item>

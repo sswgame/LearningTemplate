@@ -8,6 +8,7 @@
  *          장르 완결 루프 시나리오: `game/playground/automation/battleroyale_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Types.h"
@@ -234,6 +235,8 @@ namespace sw
         vector<float2> _listLootPosition;
         PROPERTY( Category = "Result", DisplayName = "Victory Money", Tooltip = "Result value 'money' reported on victory", Min = 0 )
         int32 _victoryMoney;
+        PROPERTY( Required, Category = "Sound", DisplayName = "BattleRoyaleEventKind Sounds", Tooltip = "Sound event per BattleRoyaleEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<BattleRoyaleEventKind, hashed_string> _arrEventSound;
 
         BoundAssetRef<BattleRoyaleCatalog>    _pCatalog;
         BoundAssetRef<WeaponCatalog>          _pWeaponCatalog;

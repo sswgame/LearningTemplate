@@ -45,20 +45,64 @@ namespace
 </ItemCatalog>)";
 
     constexpr const utf8* kBattleRoyaleGameModeXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
     /** @brief 씨앗만 다른 디렉터입니다(씨앗을 싣는지 본다). */
     constexpr const utf8* kBattleRoyaleOtherSeedXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="99" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
 
     // 보급 상자 표(총 · 탄을 늘 준다)의 무더기 하나가 맵 가운데에 있고 줍는 거리가 맵만 하다 — 어디에 내려도 첫 걸음에 줍는다.
     constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/playground/battleroyale/data/island.loot.xml" _lootSpotKind="supply">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
   <_listLootPosition><item>25,25</item></_listLootPosition>
 </BattleRoyaleGameModeComponent>)";
 
     constexpr const utf8* kBattleRoyaleUnknownWeaponXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_listWeaponID><item>first</item><item>missing</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
 

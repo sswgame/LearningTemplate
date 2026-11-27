@@ -9,6 +9,7 @@
  *          장르 완결 루프 시나리오: `game/playground/automation/metroidvania_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Expected.h"
@@ -208,6 +209,10 @@ namespace sw
         float32 _respawnDelaySeconds;
         PROPERTY( Category = "Result", DisplayName = "Seed", Tooltip = "Seed of the loot rolls (not 0)", Min = 1 )
         uint32 _seed;
+        PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDefenseResult Sounds", Tooltip = "Sound event per MetroidvaniaDefenseResult; an empty value is silent (every key must be written)" )
+        EnumArray<MetroidvaniaDefenseResult, hashed_string> _arrDefenseSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDeathRestEventKind Sounds", Tooltip = "Sound event per MetroidvaniaDeathRestEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<MetroidvaniaDeathRestEventKind, hashed_string> _arrEventSound;
 
         BoundAssetRef<MetroidvaniaCatalog>        _pCatalog;
         BoundAssetRef<AreaGraph>                  _pAreas; ///< 방 정의(탐색 상태는 `_graph` 사본이 가진다)

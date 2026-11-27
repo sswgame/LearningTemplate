@@ -11,6 +11,8 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
+
 namespace sw
 {
     namespace
@@ -23,70 +25,10 @@ namespace sw
             static constexpr float32 kAutoPlayAxis  = 1.0f; ///< 자동 플레이의 지휘관 이동 축(오른쪽 — 적 쪽)
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventOrder         = "ConquestOrder";
-            static constexpr const utf8* kEventTrained       = "ConquestTrained";
-            static constexpr const utf8* kEventRefused       = "ConquestRefused";
-            static constexpr const utf8* kEventUnitDown      = "ConquestUnitDown";
-            static constexpr const utf8* kEventBroken        = "ConquestBroken";
-            static constexpr const utf8* kEventSiteTaken     = "ConquestSiteTaken";
-            static constexpr const utf8* kEventSiteLost      = "ConquestSiteLost";
-            static constexpr const utf8* kEventWave          = "ConquestWave";
-            static constexpr const utf8* kEventCommanderDown = "ConquestCommanderDown";
-            static constexpr const utf8* kEventCommanderBack = "ConquestCommanderBack";
-            static constexpr const utf8* kEventWon           = "ConquestWon";
-            static constexpr const utf8* kEventLost          = "ConquestLost";
-            static constexpr const utf8* kEventIncome        = "ConquestIncome";
-
-            /** @brief 판의 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다(거점은 새 주인이 정한다). */
-            static const utf8* findSound( ConquestEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case ConquestEvent::Kind::UnitTrained:
-                    {
-                        return kEventTrained;
-                    }
-                    case ConquestEvent::Kind::UnitDied:
-                    {
-                        return kEventUnitDown;
-                    }
-                    case ConquestEvent::Kind::GateBroken:
-                    case ConquestEvent::Kind::WallBroken:
-                    {
-                        return kEventBroken;
-                    }
-                    case ConquestEvent::Kind::WaveSpawned:
-                    {
-                        return kEventWave;
-                    }
-                    case ConquestEvent::Kind::CommanderDied:
-                    {
-                        return kEventCommanderDown;
-                    }
-                    case ConquestEvent::Kind::CommanderRespawned:
-                    {
-                        return kEventCommanderBack;
-                    }
-                    case ConquestEvent::Kind::Victory:
-                    {
-                        return kEventWon;
-                    }
-                    case ConquestEvent::Kind::Defeat:
-                    {
-                        return kEventLost;
-                    }
-                    case ConquestEvent::Kind::IncomePaid:
-                    {
-                        return kEventIncome;
-                    }
-                    case ConquestEvent::Kind::ResourceProduced: // 자원 건물마다 잇따라 온다 — 수입이 낸다
-                    case ConquestEvent::Kind::SiteCaptured:     // 새 주인이 정한다(`reportEvents`)
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
+            static constexpr const utf8* kEventOrder     = "ConquestOrder";
+            static constexpr const utf8* kEventRefused   = "ConquestRefused";
+            static constexpr const utf8* kEventSiteTaken = "ConquestSiteTaken";
+            static constexpr const utf8* kEventSiteLost  = "ConquestSiteLost";
         };
     } // namespace
 
@@ -206,7 +148,7 @@ namespace sw
         _world.pollEvents( _eventLease, _listEvent );
         for ( const ConquestEvent& event : _listEvent )
         {
-            const utf8* pSound = ConquestGameModeComponentInternal::findSound( event._kind );
+            const utf8* pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )
                 pSound = event._team == ConquestTeam::Player ? ConquestGameModeComponentInternal::kEventSiteTaken : ConquestGameModeComponentInternal::kEventSiteLost;
             if ( pSound != nullptr )

@@ -34,6 +34,26 @@ namespace
 
     /** @brief 디렉터 원소입니다 — 차 파일, 아이템을 켤지(경기 규칙은 `circuit.scene.xml` 과 같고 카운트다운만 없다). */
     constexpr const utf8* kKartDirectorXML = R"(<KartGameModeComponent _trackID="ring" _vehicleSettings="%#" _resultHoldSeconds="0.5">
+  <_arrEventSound>
+    <entry key="RaceStarted"></entry>
+    <entry key="CheckpointMissed">KartRacingLapLost</entry>
+    <entry key="LapCompleted">KartRacingLap</entry>
+    <entry key="LapRevoked">KartRacingLapLost</entry>
+    <entry key="FinalLap">KartRacingFinalLap</entry>
+    <entry key="NewBestLap">KartRacingBestLap</entry>
+    <entry key="Finished"></entry>
+    <entry key="WrongWay"></entry>
+    <entry key="PlaceChanged">KartRacingPlaceChanged</entry>
+    <entry key="ItemBoxTaken">KartRacingItemBox</entry>
+    <entry key="ItemUsed">KartRacingItemUsed</entry>
+    <entry key="Hit">KartRacingHit</entry>
+    <entry key="ShieldBlocked">KartRacingBlocked</entry>
+    <entry key="BoostPad">KartRacingBoost</entry>
+    <entry key="DriftCharged">KartRacingDrift</entry>
+    <entry key="MiniTurbo">KartRacingBoost</entry>
+    <entry key="Landed">KartRacingLanded</entry>
+    <entry key="RaceEnded"></entry>
+  </_arrEventSound>
 <_raceSettings _step="0.016666668" _countdownTime="0" _finishTimeout="5" _gridFirstDistance="6" _gridRowSpacing="6" _wrongWayDelay="1" _wrongWaySpeed="2" _kartRadius="1" _itemBoxRadius="1.5" _itemBoxRespawn="2" _ownerGrace="0.5" _dropBehindDistance="2.5" _projectionRange="40"
 _rubberBandDistance="120" _rubberBandMaxBonus="0.15" _rubberBandLeadPenalty="0.05" _redShellLockDistance="120" _redShellLockAngle="75" _seed="7" _bRubberBand="true" _bItems="%#">
 <_ai _lookAheadBase="6" _lookAheadPerSpeed="0.35" _steerGain="2.5" _racingLine="0.6" _cornerAngle="0.8" _cornerLookAhead="25" _driftStartAngle="0.9" _driftEndAngle="0.35"

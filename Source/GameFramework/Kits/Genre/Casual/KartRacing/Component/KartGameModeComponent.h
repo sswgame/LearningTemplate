@@ -8,6 +8,7 @@
  *          시나리오: `game/playground/automation/kartracing.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Types.h"
@@ -97,6 +98,8 @@ namespace sw
         int32 _firstReward;
         PROPERTY( Category = "Race", DisplayName = "Reward Step", Tooltip = "Money less for every place after the first (never below 0)", Min = 0 )
         int32 _rewardStep;
+        PROPERTY( Required, Category = "Sound", DisplayName = "KartRaceEventKind Sounds", Tooltip = "Sound event per KartRaceEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<KartRaceEventKind, hashed_string> _arrEventSound;
 
         BoundAssetRef<KartTrackCatalog>         _pTrackCatalog;
         BoundAssetRef<KartItemCatalog>          _pItemCatalog;       ///< 아이템을 끈 경기면 비었다
