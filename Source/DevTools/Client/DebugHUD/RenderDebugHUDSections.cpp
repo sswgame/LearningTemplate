@@ -24,7 +24,7 @@
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -61,7 +61,7 @@ namespace sw
                 writer.addLineFormat( "covered", "%# / %#", stats._coveredTileCount, stats._tileCount );
                 writer.addLineFormat( "nearest depth", "%.4f", static_cast<float64>( stats._nearestDepth ) );
 
-                GameObjectManager* const pManager = engine::getSubsystem<SceneManager>().findActiveObjectManager();
+                GameObjectManager* const pManager = engine::getSubsystem<SceneSubsystem>().findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 vector<float4> listSphere;

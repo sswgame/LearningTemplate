@@ -16,7 +16,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Renderer/RHISubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 namespace sw
@@ -30,7 +30,7 @@ namespace sw
     SubsystemInitResult SceneRHISubsystem::initializeSubsystem()
     {
         IRHIDevice* const pDevice = &_rhiSubsystem.findRHI()->getDevice();
-        engine::getSubsystem<SceneManager>().setRenderBinding( &_renderBinding );
+        engine::getSubsystem<SceneSubsystem>().setRenderBinding( &_renderBinding );
         bindAssetCaches( pDevice );
         engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().ensureStandInTextures(); // 렌더 스레드의 첫 요청이 디스크를 읽지 않게(TextureCache::ensureStandInTextures)
         return SubsystemInitResult::Succeeded;
@@ -47,7 +47,7 @@ namespace sw
 
     void SceneRHISubsystem::shutdownSubsystem()
     {
-        engine::getSubsystem<SceneManager>().setRenderBinding( nullptr );
+        engine::getSubsystem<SceneSubsystem>().setRenderBinding( nullptr );
         bindAssetCaches( nullptr );
     }
 
@@ -82,7 +82,7 @@ namespace sw
 
     span<const utf8* const> SceneRHISubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { RHISubsystem::kSubsystemName, SceneManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { RHISubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

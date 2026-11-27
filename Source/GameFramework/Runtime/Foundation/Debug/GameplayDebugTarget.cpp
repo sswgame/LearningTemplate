@@ -5,7 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -13,7 +13,7 @@ namespace sw
 {
     GameObjectManager* GameplayDebugTarget::findActiveObjectManager()
     {
-        SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
     }
 

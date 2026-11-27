@@ -17,7 +17,7 @@
 #include "Engine/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
@@ -77,8 +77,8 @@ namespace sw::editor
     {
         if ( _pScene != nullptr )
             return true;
-        SceneManager& sceneManager = editor::getSubsystem<SceneManager>();
-        _pScene                    = sceneManager.createPreviewScene( sceneName, policy );
+        SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
+        _pScene                      = sceneManager.createPreviewScene( sceneName, policy );
         if ( _pScene == nullptr )
             return false;
         _sceneKey   = sceneManager.getPreviewSceneKey( _pScene );
@@ -109,8 +109,8 @@ namespace sw::editor
             EditorUICommandQueue::postToEditor( EditorUICommand::makeFreePreviewTarget( _targetID ) ); // 타깃은 게임 스레드가 가진다 — 놓기도 명령이다
         _targetID = 0;
 
-        SceneManager* pSceneManager      = findSubsystem<SceneManager>();
-        const bool    bDestroyOwnedScene = _bOwnsScene && _pScene != nullptr && pSceneManager != nullptr; // 붙인 씬은 가진 쪽이 정리한다
+        SceneSubsystem* pSceneManager      = findSubsystem<SceneSubsystem>();
+        const bool      bDestroyOwnedScene = _bOwnsScene && _pScene != nullptr && pSceneManager != nullptr; // 붙인 씬은 가진 쪽이 정리한다
         if ( bDestroyOwnedScene )
             (void)pSceneManager->destroyPreviewScene( _pScene ); // 매니저가 먼저 종료했으면 그 shutdown 이 이미 정리했다
         _pScene              = nullptr;

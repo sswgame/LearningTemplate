@@ -15,7 +15,7 @@ namespace sw
 {
     struct UIPointerEvent;
 
-    class InputManager;
+    class InputSubsystem;
     class InputMap;
 
     /**
@@ -35,9 +35,9 @@ namespace sw
         UIInputConsumption();
 
         /** @brief 뗀 입력을 집합에서 뺍니다(프레임마다 한 번, UI 가 입력을 처리하기 전에 부릅니다). */
-        void update( const InputManager& input );
+        void update( const InputSubsystem& input );
         /** @brief @p inputMap 의 액션 @p action 이 지금 쓰는 물리 입력을 소비합니다. */
-        void consumeAction( const InputMap& inputMap, const InputManager& input, const hashed_string& action );
+        void consumeAction( const InputMap& inputMap, const InputSubsystem& input, const hashed_string& action );
         /**
          * @brief 위젯이 처리한 마우스 누름 · 뗌 @p event 의 버튼을 소비합니다.
          * @details 뗌(Up)이면 이미 뗀 것으로 적어 이번 프레임만 막고 다음 `update` 에서 뺀다 — 버튼만 받아 누름처럼 적었더니 뗀 바로 다음 프레임의 새 누름까지
@@ -47,14 +47,14 @@ namespace sw
         /** @brief 슬롯 @p slot 을 소비합니다(액션이 아닌 원시 입력을 받은 쪽, 곧 키 바인딩 창이 씁니다). 뗄 때까지 게임이 보지 못합니다. */
         void consumeSlot( const InputSlot& slot );
         /** @brief @p inputMap 의 액션 @p action 을 지금 누르는 물리 입력이 모두 UI 에 소비된 것이면 true 입니다. */
-        bool isActionConsumed( const InputMap& inputMap, const InputManager& input, const hashed_string& action ) const;
+        bool isActionConsumed( const InputMap& inputMap, const InputSubsystem& input, const hashed_string& action ) const;
         /** @brief 슬롯 @p slot 이 소비된 입력이면 true 입니다. */
         bool isSlotConsumed( const InputSlot& slot ) const;
         /**
          * @brief 슬롯 @p slot 이 소비된 입력이거나, 가상 커서가 패드 버튼에서 바꾼 마우스 왼쪽 · 오른쪽 버튼인데 그 패드 버튼이 소비된 것이면 true 입니다.
          * @details 가상 커서가 켜져 있으면 패드 B 한 번이 UI 의 뒤로(패드 슬롯)와 마우스 오른쪽(게임의 허물기)으로 함께 나온다. 패드 슬롯만 소비로 치면 메뉴를 닫는 B 가 게임으로 샌다.
          */
-        bool isSlotConsumed( const InputSlot& slot, const InputManager& input ) const;
+        bool isSlotConsumed( const InputSlot& slot, const InputSubsystem& input ) const;
         /** @brief 소비된 입력이 하나라도 있으면 true 입니다. */
         bool hasConsumedInput() const { return _listConsumedSlot.empty() == false || _consumedStickMask != 0; }
         /** @brief 모두 해제합니다. */

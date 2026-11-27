@@ -12,7 +12,7 @@
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"

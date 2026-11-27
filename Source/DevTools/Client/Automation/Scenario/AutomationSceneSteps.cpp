@@ -20,12 +20,12 @@
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
 namespace sw
@@ -52,14 +52,14 @@ namespace sw
                 return true; // 일은 붙잡기 함수가 했다
             }
 
-            static AutomationStepHold holdLoadScene( IAutomationStepContext& context, const AutomationStep& step, InputManager& input )
+            static AutomationStepHold holdLoadScene( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
             {
                 const AutomationLoadSceneParams params = step.readValidatedProperties<AutomationLoadSceneParams>();
                 // 상태는 맡긴 이 단계만 만든다 — 같은 타입으로 되돌려 읽는다.
                 PendingLoad* pPending = static_cast<PendingLoad*>( context.findHeldStepState( step ) );
                 if ( pPending == nullptr )
                 {
-                    TaskFuture<SceneHandle> future = engine::getSubsystem<SceneManager>().requestLoadFuture( params._path.get(), SceneLoadKind::Travel );
+                    TaskFuture<SceneHandle> future = engine::getSubsystem<SceneSubsystem>().requestLoadFuture( params._path.get(), SceneLoadKind::Travel );
                     if ( future.isValid() == false )
                     {
                         context.recordFailure( step, "the scene load could not be requested" );
@@ -67,7 +67,7 @@ namespace sw
                     }
                     pPending = static_cast<PendingLoad*>( &context.setHeldStepState( step, make_unique<PendingLoad>( std::move( future ) ) ) );
                 }
-                SceneManager&      sceneManager = engine::getSubsystem<SceneManager>();
+                SceneSubsystem&    sceneManager = engine::getSubsystem<SceneSubsystem>();
                 const Scene* const pLoaded      = pPending->_future.isReady() ? sceneManager.resolveScene( pPending->_future.get() ) : nullptr;
                 const bool         bLoaded      = pLoaded != nullptr && sceneManager.getActiveScene() == pLoaded;
                 // Run 이면 실행기가 상태를 지운다 — 그 뒤로 pPending 을 읽지 않는다.
@@ -82,7 +82,7 @@ namespace sw
             static bool runExpectActiveScene( IAutomationStepContext& context, const AutomationStep& step )
             {
                 const AutomationExpectActiveSceneParams params = step.readValidatedProperties<AutomationExpectActiveSceneParams>();
-                const Scene* const                      pScene = engine::getSubsystem<SceneManager>().getActiveScene();
+                const Scene* const                      pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( pScene == nullptr )
                     context.recordFailure( step, "there is no active scene" );
                 else if ( params._path != pScene->getSourcePath() )
@@ -159,7 +159,7 @@ namespace sw
                 return true;
             }
 
-            static AutomationStepHold holdWaitSequence( IAutomationStepContext& context, const AutomationStep& step, InputManager& input )
+            static AutomationStepHold holdWaitSequence( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
             {
                 const AutomationSequenceStepParams       params    = step.readValidatedProperties<AutomationSequenceStepParams>();
                 SequencePlayerComponent*                 pSequence = findSequence( context, step );

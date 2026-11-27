@@ -16,7 +16,7 @@
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
@@ -58,7 +58,7 @@ namespace sw::editor
 
     void GameViewModel::forwardDetachedKeyboard( bool bForward, const vector<RawInputEvent>& listEvent )
     {
-        InputManager& input = editor::getSubsystem<InputManager>();
+        InputSubsystem& input = editor::getSubsystem<InputSubsystem>();
         // 포커스를 잃었거나 패널을 주 창에 되돌렸으면 누른 채 남은 키를 놓는다(`DetachedKeyForwarder`).
         _keyForwarder.forward( bForward, listEvent, [&input]( const RawInputEvent& event )
         { return input.postRawEvent( event ); } );
@@ -68,10 +68,10 @@ namespace sw::editor
     {
         if ( bDetached == false && _forwardedButtonMask == 0 )
             return; // 주 창에 있으면 주 창의 메시지가 게임으로 간다(`ImGuiEditor::processEvent`)
-        InputManager& input    = editor::getSubsystem<InputManager>();
-        const int32   x        = static_cast<int32>( MathUtil::round( pointer._position._x - mainViewportPos._x ) );
-        const int32   y        = static_cast<int32>( MathUtil::round( pointer._position._y - mainViewportPos._y ) );
-        const bool    bForward = bDetached && bHovered;
+        InputSubsystem& input    = editor::getSubsystem<InputSubsystem>();
+        const int32     x        = static_cast<int32>( MathUtil::round( pointer._position._x - mainViewportPos._x ) );
+        const int32     y        = static_cast<int32>( MathUtil::round( pointer._position._y - mainViewportPos._y ) );
+        const bool      bForward = bDetached && bHovered;
         if ( bForward && ( pointer._delta._x != 0.0f || pointer._delta._y != 0.0f ) )
             (void)input.postRawEvent( RawInputEvent::makeMouseMove( x, y ) ); // 큐가 차면 이 프레임의 이동만 잃는다 — 다음 이동이 위치를 다시 준다
         for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kForwardedButtons ) ); ++index )
@@ -111,7 +111,7 @@ namespace sw::editor
 
     bool GameViewModel::readGameCursorShape( CursorShape& outShape )
     {
-        const InputManager* const pInput = editor::findSubsystem<InputManager>();
+        const InputSubsystem* const pInput = editor::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
             return false;
         outShape = pInput->getCursorShape();
@@ -125,7 +125,7 @@ namespace sw::editor
     }
     const ViewportInputOverlayState* GameViewModel::gatherInputOverlay( const ViewportInputOverlay& overlay )
     {
-        const InputManager* const pInput = editor::findSubsystem<InputManager>();
+        const InputSubsystem* const pInput = editor::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr || overlay._bEnabled == SW_FALSE )
             return nullptr;
         ViewportInputOverlayState::gather( *pInput, overlay._bShowCommandHistory == SW_TRUE, _inputOverlayState );

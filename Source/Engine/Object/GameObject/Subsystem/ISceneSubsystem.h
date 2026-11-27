@@ -65,7 +65,7 @@ namespace sw
         /** @brief 씬을 비울 때 들고 있던 것을 놓습니다(`GameObjectManager::clear`). 서브시스템 자체는 남습니다. */
         virtual void onSceneCleared() = 0;
 
-        // 씬이 기능을 모르게 하는 훅 — 씬(`Scene` · `SceneManager`)은 모든 서브시스템에 같은 부름을 돌리고, 기능이 자기 몫만 한다.
+        // 씬이 기능을 모르게 하는 훅 — 씬(`Scene` · `SceneSubsystem`)은 모든 서브시스템에 같은 부름을 돌리고, 기능이 자기 몫만 한다.
         /** @brief 씬 문서를 짓기 전에 그 원본 경로 @p sourcePath 를 알립니다(쿠킹본 이름을 찾는 서브시스템 — 내비메시). */
         virtual void onSceneLoading( string_view sourcePath ) { (void)sourcePath; }
         /**

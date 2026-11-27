@@ -21,9 +21,9 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -85,7 +85,7 @@ namespace sw
             static bool runCameraCut( const vector<string>& listArgument, string& outReply )
             {
                 (void)listArgument;
-                SceneManager*    pManager = engine::findSubsystem<SceneManager>();
+                SceneSubsystem*  pManager = engine::findSubsystem<SceneSubsystem>();
                 Scene*           pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 CameraComponent* pCamera  = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
                 if ( pCamera == nullptr )
@@ -100,8 +100,8 @@ namespace sw
 
             static bool runDataLayer( const vector<string>& listArgument, string& outReply )
             {
-                SceneManager* pManager = engine::findSubsystem<SceneManager>();
-                Scene*        pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
+                SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
+                Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                 {
                     outReply = "no active scene";
@@ -141,8 +141,8 @@ namespace sw
              */
             static bool runSubLevel( const vector<string>& listArgument, string& outReply )
             {
-                SceneManager* pManager = engine::findSubsystem<SceneManager>();
-                Scene*        pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
+                SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
+                Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                 {
                     outReply = "no active scene";
@@ -199,8 +199,8 @@ namespace sw
             /** @brief `world.origin <x> <z>` — 활성 씬의 월드 원점을 절대 자리 (x, z) 로 옮깁니다(자동 옮기기와 같은 길). 인자가 없으면 지금 원점을 알립니다. */
             static bool runWorldOrigin( const vector<string>& listArgument, string& outReply )
             {
-                SceneManager* pManager = engine::findSubsystem<SceneManager>();
-                Scene*        pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
+                SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
+                Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr )
                 {
                     outReply = "no active scene";
@@ -252,8 +252,8 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                SceneManager* pManager = engine::findSubsystem<SceneManager>();
-                Scene*        pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
+                SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
+                Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                 {
                     outReply = "no active scene";
@@ -297,7 +297,7 @@ namespace sw
                 const bool      bInvalidArguments      = listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && StringUtil::parseInt( listArgument[1], measuredRounds ) == false ) || measuredRounds < 1;
                 if ( bInvalidArguments )
                     return false;
-                SceneManager* pManager = &engine::getSubsystem<SceneManager>();
+                SceneSubsystem* pManager = &engine::getSubsystem<SceneSubsystem>();
                 if ( pManager->startLoadLeakCheck( listArgument[0], static_cast<uint32>( measuredRounds ) ) == false )
                 {
                     outReply = "could not start (see the log)";
@@ -336,8 +336,8 @@ namespace sw
                 constexpr uint32 kMaxListedEntries = 16;
                 if ( listArgument.empty() == false )
                     return false;
-                SceneManager* pManager = engine::findSubsystem<SceneManager>();
-                Scene*        pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
+                SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
+                Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                 {
                     outReply = "no active scene";

@@ -13,7 +13,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -30,7 +30,7 @@ namespace sw
             /** @brief 활성 씬의 플랫포머 디렉터입니다. 없으면 nullptr 입니다(개발 명령이 그 까닭으로 답한다). */
             [[nodiscard]] static ActionPlatformerGameModeComponent* findGameMode( SceneIterationKey key )
             {
-                const SceneManager* const          pScenes   = game::findSubsystem<SceneManager>();
+                const SceneSubsystem* const        pScenes   = game::findSubsystem<SceneSubsystem>();
                 const Scene* const                 pScene    = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
                 GameObjectManager* const           pManager  = pScene != nullptr ? pScene->getObjectManager() : nullptr;
                 ActionPlatformerGameModeComponent* pGameMode = nullptr;

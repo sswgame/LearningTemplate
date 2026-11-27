@@ -797,7 +797,7 @@ namespace sw
 
             for ( const SceneDocument::SceneObjectNode& entity : listNode )
             {
-                // 종료 신호(`SceneManager::requestAsyncLoadStop`) — 중간에 멈추면 false 다. 이미 지은 오브젝트는 부른 쪽이 씬을 버리며 정리한다(비동기 로드 잡이 신호를 다시 읽고 씬을 소멸시킨다).
+                // 종료 신호(`SceneSubsystem::requestAsyncLoadStop`) — 중간에 멈추면 false 다. 이미 지은 오브젝트는 부른 쪽이 씬을 버리며 정리한다(비동기 로드 잡이 신호를 다시 읽고 씬을 소멸시킨다).
                 if ( stopToken.isStopRequested() )
                 {
                     context._batch.abandon();

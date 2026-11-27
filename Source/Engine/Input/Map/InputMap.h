@@ -141,7 +141,7 @@ namespace sw
 {
     struct InputPressInstant;
 
-    class InputManager;
+    class InputSubsystem;
     class XMLDocument;
     class XMLNode;
 } // namespace sw
@@ -420,17 +420,17 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 8) 입력 장치 연결, 임계값, 디버그
         // ------------------------------------------------------------------------------
-        void setInputManager( InputManager* pInput ) { _pInput = pInput; }
+        void setInputManager( InputSubsystem* pInput ) { _pInput = pInput; }
         /**
-         * @brief 이 맵이 입력 사용자 한 명의 장치만 읽게 합니다(로컬 멀티 — `InputManager::openLocalUsers`). 없음이면 모든 장치를 읽습니다(혼자 하는 게임의 기본).
+         * @brief 이 맵이 입력 사용자 한 명의 장치만 읽게 합니다(로컬 멀티 — `InputSubsystem::openLocalUsers`). 없음이면 모든 장치를 읽습니다(혼자 하는 게임의 기본).
          * @details 바인딩의 패드 번호 0("내 패드")은 짝지은 패드로 읽는다 — 사용자마다 맵 파일을 따로 두지 않는다(유니티 `InputUser.AssociateActionsWithUser` 가 장치로 거르는 자리).
          *          사용자의 것이 아닌 장치의 바인딩은 "안 눌림" 이다. `AnyKey` 바인딩은 사용자를 가리지 않는다("아무 키나 눌러 시작").
          */
         void setUserDevices( const optional<InputUserDevices>& devices ) { _userDevices = devices; }
         /**
-         * @brief true 면 이 맵은 키보드 포커스(`InputManager::claimKeyboardFocus`)와 상관없이 키를 읽습니다. 기본은 false 이며 게임 쪽 맵이 이 값을 씁니다.
+         * @brief true 면 이 맵은 키보드 포커스(`InputSubsystem::claimKeyboardFocus`)와 상관없이 키를 읽습니다. 기본은 false 이며 게임 쪽 맵이 이 값을 씁니다.
          * @details 디버그 키 맵(개발 콘솔, 리로드 단축키)만 켠다. 콘솔이 키보드를 가진 동안에도 닫는 키와 편집 키를 받아야 하기 때문이다.
-         *          패드도 같다 — 콘솔이 열린 동안 게임 맵은 패드 바인딩을 "안 눌림" 으로 보고(`InputManager::isGamepadControlVisibleToGame`), 이 맵은 장치 상태를 그대로 읽는다.
+         *          패드도 같다 — 콘솔이 열린 동안 게임 맵은 패드 바인딩을 "안 눌림" 으로 보고(`InputSubsystem::isGamepadControlVisibleToGame`), 이 맵은 장치 상태를 그대로 읽는다.
          *          단, 키보드 포커스가 도구(`InputKeyboardFocus::Tool`)인 동안은 이 맵도 키를 보지 않는다 — 에디터 패널에 친 글자가 셸 · UI 맵의 키(콘솔 여는 `~`, UI 확인 Enter)가 되지 않게.
          *          도구 자신의 맵만 `setToolKeyboardReader( true )` 로 그 키를 읽는다.
          */
@@ -458,10 +458,10 @@ namespace sw
             _triggerRules._navRepeatDelay = delaySeconds;
             _triggerRules._navRepeatRate  = rateSeconds;
         }
-        /** @brief 지금 켜는 가상 커서입니다 — 맵 전체 값이 없으면 발화하는 레이어가 적은 값입니다. `InputManager` 가 매 프레임 읽어 켜고 끕니다. */
+        /** @brief 지금 켜는 가상 커서입니다 — 맵 전체 값이 없으면 발화하는 레이어가 적은 값입니다. `InputSubsystem` 가 매 프레임 읽어 켜고 끕니다. */
         InputMapVirtualCursor getVirtualCursorStick() const;
         void                  setVirtualCursorStick( InputMapVirtualCursor stick ) { _virtualCursorStick = stick; }
-        InputManager*         getInputManager() const { return _pInput; }
+        InputSubsystem*       getInputManager() const { return _pInput; }
         float32               getDoubleClickTime() const { return _triggerRules._doubleClickTime; }
         float32               getDragThreshold() const { return _triggerRules._dragThreshold; }
         float32               getDoubleClickMaxDistance() const { return _triggerRules._doubleClickMaxDistance; }
@@ -837,7 +837,7 @@ namespace sw
         void releaseLayer( uint64 id );
 
     private:
-        InputManager*                        _pInput;
+        InputSubsystem*                      _pInput;
         unordered_map<hashed_string, uint32> _mapAction;       /**< 액션 이름에서 `_listActionEntry` 인덱스를 찾는 맵입니다. */
         unordered_map<hashed_string, uint32> _mapLayer;        /**< 레이어 이름에서 `_listLayerEntry` 인덱스를 찾는 맵입니다. */
         vector<ActionEntry>                  _listActionEntry; /**< 액션 슬롯을 소유하는 저장소입니다. 안정된 인덱스로만 접근하며 포인터를 보관하지 않으므로 재할당되어도 안전합니다. */

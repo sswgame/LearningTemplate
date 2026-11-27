@@ -22,7 +22,7 @@ namespace sw
     class ControllerComponent;
     class GameObjectManager;
     class IInputCaptureQuery;
-    class InputManager;
+    class InputSubsystem;
     class PawnComponent;
     class PlayerControllerComponent;
 
@@ -81,9 +81,9 @@ namespace sw
         SceneFrameAccess getFrameAccess() const override;
 
         /** @brief 플레이어 조종자가 읽을 입력을 바꿉니다. 테스트와 서버가 씁니다. nullptr 이면 게임 서비스의 입력 관리자를 씁니다. */
-        void setInputManager( InputManager* pInput ) { _pInputOverride = pInput; }
+        void setInputManager( InputSubsystem* pInput ) { _pInputOverride = pInput; }
         /** @brief 플레이어 조종자가 읽을 입력을 반환합니다. 서버나 헤드리스에서는 없을 수 있습니다. */
-        InputManager* findInputManager() const;
+        InputSubsystem* findInputManager() const;
         /** @brief 플레이어 조종자가 볼 입력 포획 질의를 바꿉니다. 테스트가 씁니다. nullptr 이면 게임 서비스의 질의를 씁니다. */
         void setInputCapture( const IInputCaptureQuery* pCapture ) { _pInputCaptureOverride = pCapture; }
         /** @brief 플레이어 조종자가 볼 입력 포획 질의를 반환합니다. 없을 수 있습니다(테스트 하네스). */
@@ -153,7 +153,7 @@ namespace sw
         ControlIntentHistory                    _history;
         vector<TComponentHandle<PawnComponent>> _listAutoPossessPawn; ///< 이번 프레임에 자동 빙의할 폰(레지스트리를 도는 동안 오브젝트를 만들지 않게 모은다)
         vector<QueuedPossess>                   _listQueuedPossess;
-        InputManager*                           _pInputOverride;
+        InputSubsystem*                         _pInputOverride;
         const IInputCaptureQuery*               _pInputCaptureOverride;
         SubTickHandle                           _serverTickSource; ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
         atomic<int64>                           _serverTickOffset; ///< 서버 틱 − 조종 틱(`publishServerTick`)

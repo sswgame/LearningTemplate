@@ -11,7 +11,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h"
@@ -266,7 +266,7 @@ namespace sw
         if ( bMatch == false && _matchState != PlaygroundMatchState::HubTicket )
             return; // 매치와 상관없는 티켓(개발 명령)이다
         // 세션을 여는 것은 앞 세션(허브)을 닫는 일이다 — 링크를 먼저 떼고 한 프레임을 돌려, 씬의 컴포넌트가 앞 세션의 처리기를 내린 뒤에 연다(`update`).
-        game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} );
+        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
         _pendingTicket = ticket;
         (void)session;
     }
@@ -287,7 +287,7 @@ namespace sw
             return;
         }
         GameNetSessionSubsystem& netSession   = game::getSubsystem<GameNetSessionSubsystem>();
-        SceneManager&            sceneManager = game::getSubsystem<SceneManager>();
+        SceneSubsystem&          sceneManager = game::getSubsystem<SceneSubsystem>();
         NetConnectCredentials    credentials;
         GameNetSessionParams     params;
         AccountClient::makeConnectCredentials( ticket, credentials );
@@ -336,7 +336,7 @@ namespace sw
             reconnectHub( session );
             return;
         }
-        game::getSubsystem<SceneManager>().setNextSceneNetLink( netSession.makeNetLink() ); // 매치 씬이 받는다
+        game::getSubsystem<SceneSubsystem>().setNextSceneNetLink( netSession.makeNetLink() ); // 매치 씬이 받는다
         _matchState = PlaygroundMatchState::Playing;
         if ( game::getSubsystem<MinigameFlow>().enterMatch( _matchMinigame.view(), _assignment._matchID ) )
             return;
@@ -356,7 +356,7 @@ namespace sw
         if ( bPlaying && minigames.getStack().findMatchID() == 0 )
         {
             // 나갔다(판 끝 · 나가기 · 장치 밖 씬 이동). 곧 서는 허브 씬이 매치 세션에 붙지 않게 링크를 먼저 뗀다 — 세션은 매치 씬이 내려간 뒤에 닫는다.
-            game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} );
+            game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
             _matchState = PlaygroundMatchState::Leaving;
         }
         if ( _matchState == PlaygroundMatchState::Leaving && minigames.isLeaving() == false )
@@ -379,7 +379,7 @@ namespace sw
 
     void PlaygroundOnlineFlow::leaveHub()
     {
-        game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} );
+        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
         _bReconnectHub     = SW_FALSE;
         _reconnectDeadline = 0;
         _matchState        = PlaygroundMatchState::HubLost;
@@ -427,13 +427,13 @@ namespace sw
             return;
         }
         _matchState = PlaygroundMatchState::HubLost;
-        game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} ); // 씬의 처리기가 내려간 뒤(다음 프레임)에 세션을 닫는다
+        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} ); // 씬의 처리기가 내려간 뒤(다음 프레임)에 세션을 닫는다
     }
 
     void PlaygroundOnlineFlow::reconnectHub( OnlineSession& session )
     {
         GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
-        game::getSubsystem<SceneManager>().setNetLink( NetLinkValue{} );
+        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
         netSession.shutdown();
         if ( _hubAddress.isValid() == false )
         {
@@ -463,7 +463,7 @@ namespace sw
             leaveHub();
             return;
         }
-        game::getSubsystem<SceneManager>().setNetLink( netSession.makeNetLink() );
+        game::getSubsystem<SceneSubsystem>().setNetLink( netSession.makeNetLink() );
         clearMatch();
     }
 

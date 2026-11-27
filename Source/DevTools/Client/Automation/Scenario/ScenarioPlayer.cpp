@@ -10,7 +10,7 @@
 #include "Engine/EngineHooks.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 
 namespace sw
 {
@@ -54,7 +54,7 @@ namespace sw
     {
         _pRunner = make_unique<AutomationRunner>( _pLogPolicy ); // 행 감시를 켜지 않는다 — 재생은 프로세스를 끝내지 않는다
         _pRunner->startFromPath( _path, {} );
-        _humanInputSerial = engine::getSubsystem<InputManager>().getHumanInputSerial();
+        _humanInputSerial = engine::getSubsystem<InputSubsystem>().getHumanInputSerial();
         if ( _options._bFixedDelta && _pRunner->isActive() )
             setFixedFrameDelta( _pRunner->getScenario().getFixedDelta() );
     }

@@ -23,7 +23,7 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Presentation/UIViewModel.h"
@@ -251,7 +251,7 @@ namespace sw
         shutdown();
     }
 
-    bool UISubsystem::initialize( InputManager& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID )
+    bool UISubsystem::initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID )
     {
         _pFontSubsystem                 = pFontSubsystem;
         _actionGlyphs._pInput           = &inputManager;
@@ -294,7 +294,7 @@ namespace sw
 
     span<const utf8* const> UISubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { FontSubsystem::kSubsystemName, InputManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName,
+        static constexpr const utf8* kArrDependency[] = { FontSubsystem::kSubsystemName, InputSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName,
                                                           UserSettingsSubsystem::kSubsystemName, UIBindingConverterRegistrySubsystem::kSubsystemName,
                                                           UIDocumentCacheSubsystem::kSubsystemName, UIStyleSheetCacheSubsystem::kSubsystemName, UIThemeSubsystem::kSubsystemName, UIWidgetSkinSubsystem::kSubsystemName };
         return kArrDependency;
@@ -310,7 +310,7 @@ namespace sw
             return SubsystemInitResult::Failed;
         setScaleSettings( scaleSettings );
         // UI 행동 맵(탐색 · 확인 · 뒤로)을 못 읽으면 메뉴를 패드로 다룰 수 없다 — 데이터 오류라 기동 실패다.
-        if ( initialize( engine::getSubsystem<InputManager>(), &engine::getSubsystem<FontSubsystem>(), AssetID{ defaultAssets._uiInputMap.get() } ) == false )
+        if ( initialize( engine::getSubsystem<InputSubsystem>(), &engine::getSubsystem<FontSubsystem>(), AssetID{ defaultAssets._uiInputMap.get() } ) == false )
             return SubsystemInitResult::Failed;
         // 문화권 · 설정 출처는 기동 때 한 번 받아 든다(언리얼 `InitializeDependency`) — 프레임마다 전역 표로 물러나 찾지 않는다.
         UserSettingsSubsystem& userSettings = engine::getSubsystem<UserSettingsSubsystem>();
@@ -861,7 +861,7 @@ namespace sw
 
     void UISubsystem::refreshInputGlyphs()
     {
-        const InputManager* pInput = _input.getInputManager();
+        const InputSubsystem* pInput = _input.getInputManager();
         if ( pInput == nullptr )
             return;
         const InputGlyphStyle style           = pInput->getActiveGlyphStyle();

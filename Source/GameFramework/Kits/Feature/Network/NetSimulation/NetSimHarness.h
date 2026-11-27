@@ -76,7 +76,7 @@ namespace sw
 {
     /**
      * @class INetSimSceneSource
-     * @brief 하니스 월드의 씬을 빌려 주는 쪽입니다. 에디터의 한 프로세스 재생은 `SceneManager` 의 미리보기 씬을 빌려 주어(`NetSimPreviewSceneSource`)
+     * @brief 하니스 월드의 씬을 빌려 주는 쪽입니다. 에디터의 한 프로세스 재생은 `SceneSubsystem` 의 미리보기 씬을 빌려 주어(`NetSimPreviewSceneSource`)
      *        월드마다 자기 렌더 타깃에 그린다(ServerDebug S8).
      * @details 빌린 씬은 하니스가 틱한다(`GameObjectManager::update` 를 직접 부른다) — 빌려 주는 쪽은 씬 매니저가 그 씬을 틱하지 않게 해야 한다.
      *          씬을 빌려 주지 못하면 nullptr 을 돌려주고, 그 월드는 만들어지지 않는다(`initialize` false · `addClient` −1).

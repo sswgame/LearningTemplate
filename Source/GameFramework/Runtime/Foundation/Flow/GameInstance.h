@@ -321,7 +321,7 @@ namespace sw
         [[nodiscard]] static bool validateEngineSubsystems( const GenericWindow* pWindow );
         /**
          * @brief `GameSettings` 의 다국어 · 입력 맵 칸을 적용합니다. 파일을 못 읽은 것은 알리고 넘어갑니다(게임은 뜬다).
-         * @return 입력 맵을 적었는데 입력 서비스(`InputManager`)가 없으면 오류를 남기고 false 입니다 — 호스트의 결함이라 조용히 건너뛰지 않는다.
+         * @return 입력 맵을 적었는데 입력 서비스(`InputSubsystem`)가 없으면 오류를 남기고 false 입니다 — 호스트의 결함이라 조용히 건너뛰지 않는다.
          */
         [[nodiscard]] bool applyPackConfig();
         /** @brief gamesettings 의 사운드 이벤트 라이브러리(`_audioEvents`)를 올립니다. 적었는데 못 읽으면 오류를 남기고 false 입니다(적지 않았으면 true). */

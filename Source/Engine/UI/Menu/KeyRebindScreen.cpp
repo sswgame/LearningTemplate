@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
@@ -65,9 +65,9 @@ namespace sw
 
     void KeyRebindScreen::onTick( float32 deltaSeconds )
     {
-        UISubsystem*  pUI           = getUISystem();
-        InputManager* pInput        = pUI != nullptr ? pUI->getInputManager() : nullptr;
-        const bool    bNotListening = _bListening == false || pInput == nullptr || _pSettings == nullptr;
+        UISubsystem*    pUI           = getUISystem();
+        InputSubsystem* pInput        = pUI != nullptr ? pUI->getInputManager() : nullptr;
+        const bool      bNotListening = _bListening == false || pInput == nullptr || _pSettings == nullptr;
         if ( bNotListening )
             return;
         // 연 프레임의 입력(창을 연 확인이나 클릭)은 받지 않는다.

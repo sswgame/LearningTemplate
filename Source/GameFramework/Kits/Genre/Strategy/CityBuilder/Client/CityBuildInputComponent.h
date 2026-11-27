@@ -26,7 +26,7 @@ namespace sw
     class CityBuilderGameModeComponent;
     class GameInputView;
     class GameObjectManager;
-    class InputManager;
+    class InputSubsystem;
 
     /**
      * @class CityBuildInputComponent
@@ -69,7 +69,7 @@ namespace sw
         static void playStepEvents( const CityBuilderGameModeComponent& director );
         void        updateTool( const CityBuilderGameModeComponent& director, const GameInputView& inputMap );
         /** @brief 포인터 아래 칸을 고릅니다. 카메라 리그가 없거나 땅 밖이면 커서가 없다. */
-        void updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const InputManager& input );
+        void updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const InputSubsystem& input );
         /** @brief 커서 칸에 고른 것을 짓습니다. */
         void placeSelected( CityBuilderGameModeComponent& director );
         /** @brief 고른 건물입니다. 도로 도구면 nullptr 입니다. */

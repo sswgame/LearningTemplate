@@ -14,7 +14,7 @@
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Visual/MeshLODSettings.h"

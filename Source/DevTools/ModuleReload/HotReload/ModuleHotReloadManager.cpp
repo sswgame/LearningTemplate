@@ -28,7 +28,7 @@
 #include "Engine/Module/ModuleTypeRegistry.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -987,7 +987,7 @@ namespace sw
         // 도는 씬 로드는 취소하지 않고 멈춰 둔다 — 지은 씬만 코드가 있을 때 없애고, 같은 약속으로 다시 띄운다. 약속을 쥔 모듈 코드(씬 흐름)는 값으로 물어보기만 하고
         // 이어 부르기(`then`)를 걸지 않으므로 내려간 코드를 부르지 않는다. 새로 선 쪽은 `replayPendingLoadRequests` 로 이어받는다.
         if ( engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<SceneManager>().suspendPendingLoad();
+            engine::getSubsystem<SceneSubsystem>().suspendPendingLoad();
 
         // 렌더 스레드는 TaskSubsystem 밖에서 돈다. Present 훅이 모듈 코드를 실행 중일 수 있으므로 먼저 비운다.
         if ( _flushWorkers.isBound() )

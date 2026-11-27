@@ -15,7 +15,7 @@ namespace
     {
         static bool               run( IAutomationStepContext&, const AutomationStep& ) { return true; }
         static expected<void>     prepare( IAutomationStepContext&, const AutomationStep& ) { return {}; }
-        static AutomationStepHold hold( IAutomationStepContext&, const AutomationStep&, InputManager& ) { return AutomationStepHold::Run; }
+        static AutomationStepHold hold( IAutomationStepContext&, const AutomationStep&, InputSubsystem& ) { return AutomationStepHold::Run; }
     };
 } // namespace
 

@@ -27,7 +27,7 @@ namespace sw
      */
     struct SW_API InputGlyphResolver
     {
-        /** @brief 맵을 들고 있는 `InputManager` 의 지금 활성 장치(없으면 키보드 · 마우스)로 액션의 표기를 반환합니다. 보일 바인딩이 없으면 "[ ? ]" 입니다. */
+        /** @brief 맵을 들고 있는 `InputSubsystem` 의 지금 활성 장치(없으면 키보드 · 마우스)로 액션의 표기를 반환합니다. 보일 바인딩이 없으면 "[ ? ]" 입니다. */
         static string findActionGlyph( const InputMap& map, const hashed_string& action );
         /** @brief 실제 장치와 상관없이 @p style 의 표기를 반환합니다(에디터 Glyph Previewer 가 플랫폼별 표기를 나란히 비교한다). */
         static string findActionGlyph( const InputMap& map, const hashed_string& action, InputGlyphStyle style );

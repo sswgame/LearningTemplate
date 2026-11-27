@@ -27,7 +27,7 @@
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
 #include "Engine/Telemetry/TelemetrySubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
@@ -94,8 +94,8 @@ namespace sw
             /** @brief 활성 씬의 슈터 플레이어를 모읍니다. 씬이 없거나 하나도 없으면 그 까닭(문장이 명령 답이다)입니다. */
             [[nodiscard]] static expected<vector<ShooterPlayerComponent*>> collectPlayers()
             {
-                SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-                GameObjectManager*  pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
+                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+                GameObjectManager*    pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "cheat: no active scene" } );
                 vector<ShooterPlayerComponent*> listPlayer;

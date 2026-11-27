@@ -29,7 +29,7 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
@@ -644,7 +644,7 @@ namespace sw
 
     span<const utf8* const> AudioSubsystem::getSubsystemDependents() const
     {
-        static constexpr const utf8* kArrDependent[] = { SceneManager::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependent[] = { SceneSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
         return kArrDependent;
     }
 

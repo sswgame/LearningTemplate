@@ -14,7 +14,7 @@
 #include "Engine/Foundation/Commandlet.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Module/ModuleCatalog.h"
 

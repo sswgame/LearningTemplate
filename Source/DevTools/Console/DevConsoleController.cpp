@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 
 namespace sw
@@ -65,13 +65,13 @@ namespace sw
         shutdown();
     }
 
-    bool DevConsoleController::initialize( InputManager* pInput, unique_ptr<IDevConsoleView> view )
+    bool DevConsoleController::initialize( InputSubsystem* pInput, unique_ptr<IDevConsoleView> view )
     {
         shutdown();
         _pInput = pInput;
         if ( _pInput != nullptr )
             _textInputSubscription =
-                _pInput->bindTextInputCallback( SW_DELEGATE_METHOD( InputManager::TextInputDelegate, &DevConsoleController::onTextInput, this ), InputKeyboardFocus::DevConsole );
+                _pInput->bindTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &DevConsoleController::onTextInput, this ), InputKeyboardFocus::DevConsole );
         _pWindow = std::move( view );
         return _pWindow != nullptr;
     }

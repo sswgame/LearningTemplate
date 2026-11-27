@@ -25,7 +25,7 @@
 #include "Engine/Reflection/TypeRegistrar.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -209,7 +209,7 @@ namespace sw
             // 컴포넌트 생성 함수는 타입과 함께 오른다(`TypeInfo::_addComponent`) — 씬마다 팩토리 표를 다시 채울 일이 없다.
             // 등록은 바뀐 타입과 그 자손의 상속 캐시를 비우고 다시 짓는다 — 워커가 짓는 씬 로드가 그 캐시를 읽는 중이면 경합이다. 먼저 끝나기를 기다린다.
             if ( sceneSync == SceneSync::WithScenes )
-                getSubsystem<SceneManager>().waitForPendingLoad();
+                getSubsystem<SceneSubsystem>().waitForPendingLoad();
             {
                 // 계측: 등록 시간 · `MemoryTag::Reflection` 살아 있는 바이트 차이 · 상속 캐시를 비운 타입 수. 추적이 꺼져 있으면 바이트는 0 이다.
                 SW_PROFILE_SCOPE( "Reflection.registerModuleTypes" );
@@ -238,7 +238,7 @@ namespace sw
             if ( sceneSync == SceneSync::None )
                 return;
             vector<Scene*> listScene;
-            getSubsystem<SceneManager>().collectAllScenes( listScene );
+            getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
             for ( Scene* const pScene : listScene )
             {
                 if ( pScene->getObjectManager() != nullptr )
@@ -273,12 +273,12 @@ namespace sw
             getSubsystem<TypeRegistry>().publishModuleUnloading( moduleName );
             // 그다음 모듈의 등록 줄을 뗀다 — 레지스트리가 그 줄로 만든 인스턴스(패널 · 명령 …)를 이 안에서 거둔다.
             detachModuleObjects( moduleName );
-            getSubsystem<SceneManager>().waitForPendingLoad(); // 해제도 상속 캐시를 비운다(등록과 같은 이유)
+            getSubsystem<SceneSubsystem>().waitForPendingLoad(); // 해제도 상속 캐시를 비운다(등록과 같은 이유)
             // 씬은 엔진이 소유해 모듈보다 오래 산다. 이 모듈 타입의 인스턴스가 남아 있으면 vtable 이 사라진 객체가 된다.
             // 타입(생성 함수 포함)을 걷기 전에 인스턴스부터 지운다(소멸자가 아직 있는 동안).
             // 미리보기 씬(열린 프리팹 · 캐릭터 창)도 같다 — 창은 자기 상태를 위 알림에서 맡아 두고 새 이미지로 되돌린다(`EditorPreviewPanel`).
             vector<Scene*> listScene;
-            getSubsystem<SceneManager>().collectAllScenes( listScene );
+            getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
             for ( Scene* const pScene : listScene )
             {
                 if ( pScene->getObjectManager() == nullptr )

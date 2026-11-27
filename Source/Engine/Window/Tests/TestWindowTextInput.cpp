@@ -4,7 +4,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputKeyTable.h"
 #include "Engine/Window/AndroidInputConnectionState.h"
 #include "Engine/Window/CallbackInputWindow.h"
@@ -90,11 +90,11 @@ namespace
     /** @brief 창 → 입력 관리자 → 글 콜백을 잇고 받은 글을 적어 둡니다. 실제 경로의 `App::onWindowMessage` · `processNativeEvent` 자리입니다. */
     struct WindowTextInputTestUtil
     {
-        InputManager*  _pInput{ nullptr };
-        vector<string> _listComposition;
-        string         _committed;
-        uint32         _commitCount{ 0 };
-        vector<Key>    _listKeyDown; ///< 콜백 창이 낸 키(Android 키 번호를 실제 키 표로 옮긴 것)
+        InputSubsystem* _pInput{ nullptr };
+        vector<string>  _listComposition;
+        string          _committed;
+        uint32          _commitCount{ 0 };
+        vector<Key>     _listKeyDown; ///< 콜백 창이 낸 키(Android 키 번호를 실제 키 표로 옮긴 것)
 
         bool onWindowMessage( const NativeWindowEvent& event )
         {
@@ -203,7 +203,7 @@ SW_TEST_CASE( WindowTextInputTest, ClientsShareTheInputMethod )
  */
 SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     WindowTextInputTestUtil util;
     util._pInput = &input;
@@ -211,8 +211,8 @@ SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
     FakeInputMethodWindow window;
     const Subscription    windowSubscription = window.bindCustomMessageHandler( SW_DELEGATE_METHOD( WindowMessageHandlerDelegate, &WindowTextInputTestUtil::onWindowMessage, &util ) );
     const Subscription    compositionSubscription =
-        input.bindTextCompositionCallback( SW_DELEGATE_METHOD( InputManager::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::UI );
-    const Subscription commitSubscription = input.bindTextInputCallback( SW_DELEGATE_METHOD( InputManager::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::UI );
+        input.bindTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::UI );
+    const Subscription commitSubscription = input.bindTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::UI );
     Subscription       keyboardFocus      = input.claimKeyboardFocus( InputKeyboardFocus::UI );
 
     window.imeEdit( 0, 0, "\xE3\x85\x8E" ); // ㅎ
@@ -243,11 +243,11 @@ SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
  */
 SW_TEST_CASE( WindowTextInputTest, LongCommitIsSplitOnCharacterBoundaries )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     WindowTextInputTestUtil util;
     util._pInput                          = &input;
-    const Subscription commitSubscription = input.bindTextInputCallback( SW_DELEGATE_METHOD( InputManager::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::Game );
+    const Subscription commitSubscription = input.bindTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::Game );
 
     string longText;
     for ( int32 index = 0; index < 40; ++index )
@@ -272,12 +272,12 @@ SW_TEST_CASE( WindowTextInputTest, LongCommitIsSplitOnCharacterBoundaries )
  */
 SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     WindowTextInputTestUtil util;
     util._pInput = &input;
     const Subscription compositionSubscription =
-        input.bindTextCompositionCallback( SW_DELEGATE_METHOD( InputManager::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::Game );
+        input.bindTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::Game );
 
     string longText;
     for ( int32 index = 0; index < 40; ++index )
@@ -305,7 +305,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
  */
 SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     WindowTextInputTestUtil util;
     util._pInput = &input;
@@ -313,8 +313,8 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
     FakeAndroidTextWindow window;
     const Subscription    windowSubscription = window.bindCustomMessageHandler( SW_DELEGATE_METHOD( WindowMessageHandlerDelegate, &WindowTextInputTestUtil::onWindowMessage, &util ) );
     const Subscription    compositionSubscription =
-        input.bindTextCompositionCallback( SW_DELEGATE_METHOD( InputManager::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::UI );
-    const Subscription commitSubscription = input.bindTextInputCallback( SW_DELEGATE_METHOD( InputManager::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::UI );
+        input.bindTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::UI );
+    const Subscription commitSubscription = input.bindTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::UI );
     Subscription       keyboardFocus      = input.claimKeyboardFocus( InputKeyboardFocus::UI );
 
     using Connection = AndroidInputConnectionState;

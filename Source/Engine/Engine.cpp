@@ -67,7 +67,7 @@
 #include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/HeadlessSubsystem.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/StringTable.h"
@@ -86,7 +86,7 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Telemetry/TelemetrySubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
@@ -245,9 +245,9 @@ namespace sw
             // 다시 읽기 알림은 엔진 루프가 받는다.
             _pConfigManager             = &_startup.get<ConfigSubsystem>();
             _configReloadedSubscription = _pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &Engine::onConfigReloaded, this ) );
-            _pInputManager              = _startup.find<InputManager>();
+            _pInputManager              = _startup.find<InputSubsystem>();
             _pAudioDriver               = _startup.find<IEngineAudioDriver>();
-            _pSceneManager              = _startup.find<SceneManager>();
+            _pSceneManager              = _startup.find<SceneSubsystem>();
             _pFontSubsystem             = _startup.find<FontSubsystem>();
             _pUIDriver                  = _startup.find<IEngineUIDriver>();
             _pRenderDriver              = _startup.find<IEngineRenderDriver>();

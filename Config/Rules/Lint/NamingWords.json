@@ -8189,7 +8189,7 @@
   "_suffixRules": {
     "Subsystem": {
       "baseNeedsName": true,
-      "hint": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem). 업계 고유명(AssetManager · InputManager)은 _keep 에 까닭과 함께"
+      "hint": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem). 업계 고유명(AssetManager · InputSubsystem)은 _keep 에 까닭과 함께"
     },
     "System": {
       "nameNeedsBase": "System",

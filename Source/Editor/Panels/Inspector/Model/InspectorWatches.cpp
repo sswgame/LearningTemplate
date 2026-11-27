@@ -25,8 +25,8 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneObjectReference.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -198,10 +198,10 @@ namespace sw::editor
             if ( pProperty == nullptr || SceneObjectReference::isReferenceTypeName( pProperty->_typeName ) == false )
                 return false;
             const SceneObjectReference* pReference    = pProperty->getValuePtr<SceneObjectReference>( pComponent );
-            const SceneManager*         pSceneManager = editor::findSubsystem<SceneManager>();
+            const SceneSubsystem*       pSceneManager = editor::findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr ) // 필수 서비스: 없으면 버그
             {
-                SW_LOG_ERROR_ID( "InspectorWatches.SceneReferenceWatchSceneManager", "[Scenario] scene reference watch: SceneManager is missing" );
+                SW_LOG_ERROR_ID( "InspectorWatches.SceneReferenceWatchSceneManager", "[Scenario] scene reference watch: SceneSubsystem is missing" );
                 return false;
             }
             if ( pReference == nullptr )

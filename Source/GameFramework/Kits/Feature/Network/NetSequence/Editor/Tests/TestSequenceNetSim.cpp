@@ -7,7 +7,7 @@
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
 #include "GameFramework/Kits/Feature/Network/NetSequence/Editor/Sample/SequenceNetSimGame.h"
@@ -101,7 +101,7 @@ namespace
 
         SequenceHarnessFixture()
         {
-            SceneManager& sceneManager = game::getSubsystem<SceneManager>();
+            SceneSubsystem& sceneManager = game::getSubsystem<SceneSubsystem>();
             SW_EXPECT_TRUE( _harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimConfig{}, &_game ) );
             const expected<int32> firstClient  = _harness.addClient( NetSimLinkConditions{} );
             const expected<int32> secondClient = _harness.addClient( NetSimLinkConditions{} );

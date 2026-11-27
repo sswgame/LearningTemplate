@@ -11,7 +11,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "GameFramework/Runtime/Character/Camera/PhotoModeCamera.h"
@@ -26,9 +26,9 @@ namespace sw
             /** @brief 활성 씬의 오브젝트 매니저입니다. 없으면 nullptr 입니다. */
             static GameObjectManager* findActiveManager()
             {
-                if ( game::findSubsystem<SceneManager>() == nullptr )
+                if ( game::findSubsystem<SceneSubsystem>() == nullptr )
                     return nullptr;
-                SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager == nullptr )
                     return nullptr;
                 Scene* pScene = pSceneManager->getActiveScene();

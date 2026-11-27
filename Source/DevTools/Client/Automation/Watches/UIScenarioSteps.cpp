@@ -19,7 +19,7 @@
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputGlyphStyle.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Reflection/ReflectionCast.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"

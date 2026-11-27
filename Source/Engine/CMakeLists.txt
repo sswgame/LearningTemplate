@@ -356,7 +356,7 @@ cmake_language(DEFER CALL target_compile_options EngineJolt_objects PRIVATE "$<T
 if(SW_ENABLE_PCH)
 	target_precompile_headers(EngineJolt_objects PRIVATE
 		"${CMAKE_CURRENT_SOURCE_DIR}/pch.h"
-		"${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/JoltJobSystem.h"
+		"${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/JoltJobManager.h"
 		"${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/JoltPhysicsScene.h"
 		"${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/JoltUtil.h"
 	)

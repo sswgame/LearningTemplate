@@ -83,7 +83,7 @@
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 

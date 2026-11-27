@@ -10,7 +10,7 @@
 #include "Engine/Input/Devices/GamepadDevice.h"
 #include "Engine/Input/Devices/KeyboardDevice.h"
 #include "Engine/Input/Devices/MouseDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputKeyTable.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Input/Windows/Win32RawMouseUtil.h"
@@ -186,7 +186,7 @@ namespace sw
             const RAWINPUTDEVICE device{ kHidUsagePageGenericDesktop, kHidUsageMouse, bEnable ? 0u : static_cast<DWORD>( RIDEV_REMOVE ), nullptr };
             if ( RegisterRawInputDevices( &device, 1, sizeof( RAWINPUTDEVICE ) ) == FALSE )
             {
-                SW_LOG_ERROR_ID( "InputManager.RawMouseRegistration", "RegisterRawInputDevices(%#) failed (error %#) - mouse look keeps reading cursor positions", bEnable ? "add" : "remove",
+                SW_LOG_ERROR_ID( "InputSubsystem.RawMouseRegistration", "RegisterRawInputDevices(%#) failed (error %#) - mouse look keeps reading cursor positions", bEnable ? "add" : "remove",
                                  static_cast<uint32>( GetLastError() ) );
                 return;
             }
@@ -209,14 +209,14 @@ namespace sw
 
 namespace sw
 {
-    void InputManager::onNativeWindowEvent( const NativeWindowEvent& event )
+    void InputSubsystem::onNativeWindowEvent( const NativeWindowEvent& event )
     {
         processNativeEvent( event );
     }
 
     // 긴 케이스(글자 조합 · IME · 마우스 붙잡기)는 함수로 뺐다. 남은 것은 메시지마다 짧은 switch 디스패처이고,
-    // 포인터 · 포커스 훅이 InputManager 의 비공개 멤버라 케이스를 밖으로 더 뺄 수 없어 나누지 않는다.
-    void InputManager::processNativeEvent( const NativeWindowEvent& event )
+    // 포인터 · 포커스 훅이 InputSubsystem 의 비공개 멤버라 케이스를 밖으로 더 뺄 수 없어 나누지 않는다.
+    void InputSubsystem::processNativeEvent( const NativeWindowEvent& event )
     {
         switch ( event._message )
         {
@@ -427,7 +427,7 @@ namespace sw
         }
     }
 
-    void InputManager::pollPlatform()
+    void InputSubsystem::pollPlatform()
     {
         if ( _pKeyboard != nullptr )
         {
@@ -475,18 +475,18 @@ namespace sw
         }
     }
 
-    void InputManager::registerPlatformGamepads()
+    void InputSubsystem::registerPlatformGamepads()
     {
         // 슬롯 수, 0번 캐시, 연결 콜백은 엔진 정책이라 기반 클래스가 맡는다. 여기서 정하는 것은 XInput 이라는 것뿐이다.
         registerGamepadSlots<XInputGamepadDevice>();
     }
 
-    void InputManager::setCursorVisiblePlatform( bool bVisible )
+    void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
     {
         ShowCursor( bVisible ? TRUE : FALSE );
     }
 
-    void InputManager::applyCursorShapePlatform()
+    void InputSubsystem::applyCursorShapePlatform()
     {
         GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
         HWND           pHwnd   = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
@@ -499,7 +499,7 @@ namespace sw
         SetCursor( pCursor );
     }
 
-    void InputManager::applyMouseLockMode()
+    void InputSubsystem::applyMouseLockMode()
     {
         if ( _pMouse == nullptr )
             return;
@@ -528,7 +528,7 @@ namespace sw
             recenterLockedCursorPlatform();
     }
 
-    void InputManager::recenterLockedCursorPlatform()
+    void InputSubsystem::recenterLockedCursorPlatform()
     {
         if ( _pMouse == nullptr || _pMouse->getLockMode() != MouseLockMode::LockedInCenter )
             return;
@@ -558,14 +558,14 @@ namespace sw
         _pMouse->setPositionWithoutDelta( clientCenter._x, clientCenter._y );
     }
 
-    void InputManager::releaseMouseLockMode()
+    void InputSubsystem::releaseMouseLockMode()
     {
         ClipCursor( nullptr );
         if ( _pMouse != nullptr )
             setRawMouseInputInternal( *_pMouse, false, _lastRawMouseAbsolute );
     }
 
-    bool InputManager::isWindowFocusedPlatform() const
+    bool InputSubsystem::isWindowFocusedPlatform() const
     {
         GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
         HWND           pHwnd   = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
@@ -574,9 +574,9 @@ namespace sw
         return GetForegroundWindow() == pHwnd;
     }
 
-    void InputManager::disableWindowsAccessibilityShortcuts()
+    void InputSubsystem::disableWindowsAccessibilityShortcuts()
     {
-        SW_ASSERT( engine::isOnPoolWorker() == false ); // 검사 뒤 채우기 — 입력 설정은 메인 스레드 전용이다(`InputManager` 의 다른 메서드와 같다)
+        SW_ASSERT( engine::isOnPoolWorker() == false ); // 검사 뒤 채우기 — 입력 설정은 메인 스레드 전용이다(`InputSubsystem` 의 다른 메서드와 같다)
         if ( _bAccessibilityShortcutsDisabled == SW_TRUE )
             return;
         // 바꾸는 것은 dwFlags 뿐이다 — 끄기 전 dwFlags 만 적어 두고, 되돌릴 때 그 사이 사용자가 바꾼 다른 칸(필터 키 시간 …)은 그대로 둔다.
@@ -604,7 +604,7 @@ namespace sw
         _bAccessibilityShortcutsDisabled = SW_TRUE;
     }
 
-    void InputManager::restoreWindowsAccessibilityShortcuts()
+    void InputSubsystem::restoreWindowsAccessibilityShortcuts()
     {
         SW_ASSERT( engine::isOnPoolWorker() == false ); // `disable…` 와 같은 칸을 쓴다(`shutdown` 이 부른다)
         if ( _bAccessibilityShortcutsDisabled == SW_FALSE )

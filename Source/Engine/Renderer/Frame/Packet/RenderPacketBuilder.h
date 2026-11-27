@@ -26,7 +26,7 @@ namespace sw
     class IRHIDevice;
     class RHI;
     class Scene;
-    class SceneManager;
+    class SceneSubsystem;
     class TaskSubsystem;
     class UISubsystem;
 
@@ -92,9 +92,9 @@ namespace sw
          * @brief 호스트가 요청한 미리보기 씬 뷰(`FrameViewports::_arrPreviewView`)마다 미리보기 패킷을 하나씩 채워 @p packet 에 붙입니다(`RenderPacketScenePreviews::populate`).
          * @details 씬마다 스냅샷 빌더를 따로 둔다(빌더의 재구축 판단 캐시가 씬별이기 때문이다). 요청이 끊긴 씬의 빌더는 이 프레임에 해제한다.
          *          미리보기 패킷에는 주 광원, 라이트, 그림자, 카메라, 씬 스냅샷만 싣는다. 추가 뷰, 캔버스, 스크린샷은 주 패킷에만 있다.
-         * @param sceneManager 씬 키로 씬을 찾는 곳입니다(`SceneManager::findPreviewScene`). 없는 키는 건너뜁니다.
+         * @param sceneManager 씬 키로 씬을 찾는 곳입니다(`SceneSubsystem::findPreviewScene`). 없는 키는 건너뜁니다.
          */
-        void populateScenePreviews( RenderFramePacket& packet, const FrameViewports& views, const SceneManager& sceneManager );
+        void populateScenePreviews( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager );
 
     private:
         /**

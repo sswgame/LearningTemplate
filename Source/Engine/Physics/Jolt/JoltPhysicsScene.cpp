@@ -8,7 +8,7 @@
 
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Physics/Collision/PhysicsMeshShapeCache.h"
-#include "Engine/Physics/Jolt/JoltJobSystem.h"
+#include "Engine/Physics/Jolt/JoltJobManager.h"
 #include "Engine/Physics/Jolt/JoltUtil.h"
 #include "Engine/Physics/PhysicsDebugDraw.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -345,7 +345,7 @@ namespace sw
 
 namespace sw
 {
-    JoltPhysicsScene::JoltPhysicsScene( const PhysicsSettings& settings, JoltJobSystem* pJobSystem )
+    JoltPhysicsScene::JoltPhysicsScene( const PhysicsSettings& settings, JoltJobManager* pJobSystem )
         : _settings{ settings }
         , _broadPhaseLayers{}
         , _objectVsBroadPhaseFilter{}

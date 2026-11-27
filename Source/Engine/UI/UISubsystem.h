@@ -37,7 +37,7 @@
 namespace sw
 {
     class FontSubsystem;
-    class InputManager;
+    class InputSubsystem;
     class InputMap;
     class LocalizationSubsystem;
     class TextLayoutEngine;
@@ -140,7 +140,7 @@ namespace sw
          * @param uiInputMapPath UI 액션 맵 리소스(`engine/input/ui.input.xml`)입니다. 비우면 UI 액션이 없습니다(포인터만 동작).
          * @return 액션 맵을 지정했는데 읽지 못하면 false 입니다.
          */
-        [[nodiscard]] bool initialize( InputManager& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
+        [[nodiscard]] bool initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
         /** @brief 화면을 모두 즉시 닫고 입력을 놓습니다. 걸어 둔 게임 정지 요청도 해제합니다. */
         void shutdown();
         bool isInitialized() const { return _input.getInputManager() != nullptr; }
@@ -345,7 +345,7 @@ namespace sw
         /** @brief 입력 방식을 바꿉니다. 탐색으로 바뀌는 순간 활성 화면에 포커스가 없으면 기본 포커스로 옮깁니다. */
         void setInputMode( UIInputMode mode );
 
-        InputManager*     getInputManager() const { return _input.getInputManager(); }
+        InputSubsystem*   getInputManager() const { return _input.getInputManager(); }
         FontSubsystem*    getFontSubsystem() const { return _pFontSubsystem; }
         const UIViewport& getViewport() const { return _viewport; }
         /** @brief 텍스트 측정 엔진입니다(글꼴이 없으면 nullptr). 레이아웃 컨텍스트가 넘깁니다. */

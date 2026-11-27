@@ -24,7 +24,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Virtual/InputReplay.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -33,7 +33,7 @@
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/TimeLimits.gen.h"
@@ -167,7 +167,7 @@ namespace sw
                     outReply = "bugreport.input.start: engine services are not bound";
                     return false;
                 }
-                engine::getSubsystem<InputManager>().startSessionRecording( static_cast<uint32>( frameCount ) );
+                engine::getSubsystem<InputSubsystem>().startSessionRecording( static_cast<uint32>( frameCount ) );
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
                 outReply = string( reply.view() );
@@ -179,7 +179,7 @@ namespace sw
             {
                 if ( listArgument.empty() == false || engine::areEngineSubsystemsBound() == false )
                     return false;
-                InputManager& input = engine::getSubsystem<InputManager>();
+                InputSubsystem& input = engine::getSubsystem<InputSubsystem>();
                 input.stopSessionRecording();
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.stop -> %# frames", input.getSessionRecording().getFrameCount() );
@@ -196,7 +196,7 @@ namespace sw
                 if ( listArgument.size() > 1 || engine::areEngineSubsystemsBound() == false )
                     return false;
                 const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
-                if ( BugReport::goTo( engine::getSubsystem<SceneManager>(), folder.str(), outReply ) == false )
+                if ( BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str(), outReply ) == false )
                     return false;
                 BugReport recorded;
                 if ( BugReport::readInfo( folder, recorded ) == false )
@@ -204,7 +204,7 @@ namespace sw
                 const BugReportInputs current = BugReport::makeInputs( string_view{} );
                 for ( const string& line : BugReport::findEnvironmentMismatches( recorded, current._report ) )
                     SW_LOG_WARNING_ID( "BugReport.ReplayEnvironmentDiffers", "bugreport.replay: environment differs - %#", line );
-                InputManager& input = engine::getSubsystem<InputManager>();
+                InputSubsystem& input = engine::getSubsystem<InputSubsystem>();
                 if ( input.playSessionRecording( folder.join( BugReport::kInputFileName ) ) == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
@@ -229,7 +229,7 @@ namespace sw
                     outReply = "bugreport.goto: engine services are not bound";
                     return false;
                 }
-                return BugReport::goTo( engine::getSubsystem<SceneManager>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ), outReply );
+                return BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ), outReply );
             }
         };
     } // namespace
@@ -420,7 +420,7 @@ namespace sw
             const utf8* pFlag   = RHIBackendInfoTable::findCommandLineName( pRenderer->getDevice()->getBackendType() );
             inputs._backendFlag = pFlag != nullptr ? pFlag : "";
         }
-        SceneManager& sceneManager = engine::getSubsystem<SceneManager>();
+        SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
         if ( Scene* pScene = sceneManager.getActiveScene(); pScene != nullptr )
         {
             inputs._pSceneManager          = &sceneManager;
@@ -434,7 +434,7 @@ namespace sw
             }
         }
         inputs._pFrameProfiler       = &engine::getSubsystem<FrameProfilerSubsystem>();
-        const InputReplay& recording = engine::getSubsystem<InputManager>().getSessionRecording();
+        const InputReplay& recording = engine::getSubsystem<InputSubsystem>().getSessionRecording();
         if ( recording.getFrameCount() > 0 )
         {
             inputs._pInputRecording         = &recording;
@@ -511,7 +511,7 @@ namespace sw
         return ( roots._bRunFromParent == 1 ? roots._run : roots._saved ).join( kFolderName );
     }
 
-    bool BugReport::goTo( SceneManager& sceneManager, string_view directory, string& outReply )
+    bool BugReport::goTo( SceneSubsystem& sceneManager, string_view directory, string& outReply )
     {
         const AbsolutePath folder = directory.empty() ? findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( directory );
         BugReport          report;

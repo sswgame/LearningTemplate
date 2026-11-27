@@ -23,7 +23,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Observability/DebugChannel.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include <algorithm>
 #include <cmath>

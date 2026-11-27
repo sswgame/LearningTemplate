@@ -16,7 +16,7 @@
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Renderer/RenderThreadSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "sw/config/TimeLimits.gen.h"
 
@@ -186,7 +186,7 @@ namespace sw
 
     bool StartupCaptureSubsystem::isScreenStable()
     {
-        const SceneManager* const      pSceneManager = engine::findSubsystem<SceneManager>();
+        const SceneSubsystem* const    pSceneManager = engine::findSubsystem<SceneSubsystem>();
         const Scene* const             pActiveScene  = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         const GameObjectManager* const pManager      = pActiveScene != nullptr ? pActiveScene->getObjectManager() : nullptr;
         // 첫 씬이 플레이를 시작하기 전(로딩 화면을 열기 전)은 자리 잡지 않았다 — 판정 자체는 편집 모드도 찍으므로 플레이를 보지 않는다.

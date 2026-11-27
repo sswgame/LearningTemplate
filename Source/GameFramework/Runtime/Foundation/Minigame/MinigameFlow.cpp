@@ -18,7 +18,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -26,8 +26,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 #include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
@@ -113,7 +113,7 @@ namespace sw
     SubsystemInitResult MinigameFlow::initializeSubsystem()
     {
         // 누가 요청했든 게임 이동을 듣는다 — 세이브 불러오기 · 타이틀로 · 시나리오의 씬 열기가 칸 스택을 낡게 만든다(씬 흐름 `GameSceneFlow` 와 같은 알림).
-        SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( pSceneManager != nullptr )
             _worldPlayChanged = pSceneManager->onWorldPlayChanged().add( SW_DELEGATE_METHOD( Delegate<void( bool )>, &MinigameFlow::onWorldPlayChanged, this ) );
         if ( pSceneManager != nullptr )
@@ -182,8 +182,8 @@ namespace sw
 
     Scene* MinigameFlow::findActivePlayScene()
     {
-        const SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        Scene* const              pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        Scene* const                pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         return ( pScene != nullptr && pScene->getObjectManager() != nullptr ) ? pScene : nullptr;
     }
 
@@ -235,7 +235,7 @@ namespace sw
         if ( outDefinition.validate( game::getSubsystem<GameFeatureRegistry>(), assetPath ) == false )
             return false;
         // 입력 서비스가 없는 실행(전용 서버)은 켤 입력이 없다.
-        const InputManager* const pInput = game::findSubsystem<InputManager>();
+        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         return pInput == nullptr || outDefinition.validateInputLayers( pInput->getInputMap(), assetPath );
     }
 
@@ -700,8 +700,8 @@ namespace sw
 
     bool MinigameFlow::preload( string_view name )
     {
-        SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        MinigameDefinition  definition;
+        SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        MinigameDefinition    definition;
         if ( pSceneManager == nullptr || loadDefinition( name, definition ) == false )
             return false;
         const bool bReading = pSceneManager->preloadScene( definition._map.get() );
@@ -809,8 +809,8 @@ namespace sw
 
     void MinigameFlow::deliverPendingResults()
     {
-        const SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        const Scene* const        pScene        = MinigameFlow::findActivePlayScene();
+        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        const Scene* const          pScene        = MinigameFlow::findActivePlayScene();
         if ( _stack.getResultCount() == 0 || pScene == nullptr || pSceneManager->isTransitioning() || isEntering() || isLeaving() )
             return;
         // 꺼낸 뒤에 넘긴다 — 받는 쪽이 다시 나가기 · 들어가기를 맡겨도 같은 결과가 두 번 가지 않는다.
@@ -954,7 +954,7 @@ namespace sw
 
     unique_ptr<GameFeatureScope> MinigameFlow::activate( const MinigameDefinition& definition, ActivationRole role )
     {
-        InputManager* const          pInput = game::findSubsystem<InputManager>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
+        InputSubsystem* const        pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
         unique_ptr<GameFeatureScope> scope  = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _packConfig, pInput != nullptr ? &pInput->getInputMap() : nullptr,
                                                                              definition._name, GameFeatureScope::CatalogRule::Declared, definition._listCatalog );
         if ( scope->activateFeatures( definition._listFeature ) == false )
@@ -1193,7 +1193,7 @@ namespace sw
 
     bool MinigameFlow::openLocalUsers( GameFeatureScope& scope, const MinigameDefinition& definition )
     {
-        InputManager* const pInput = game::findSubsystem<InputManager>();
+        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         if ( definition._localPlayerCount <= 1 || pInput == nullptr )
             return true;
         if ( pInput->openLocalUsers( static_cast<uint32>( definition._localPlayerCount ) ) == false )
@@ -1207,10 +1207,10 @@ namespace sw
     {
         if ( definition._listInputContext.empty() )
             return true;
-        InputManager* const pInput = game::findSubsystem<InputManager>();
+        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
         {
-            SW_LOG_ERROR_ID( "MinigameFlow.InputContextNeedsInput", "Minigame '%#' lists input contexts but the engine service InputManager is not bound to the game services", definition._name.c_str() );
+            SW_LOG_ERROR_ID( "MinigameFlow.InputContextNeedsInput", "Minigame '%#' lists input contexts but the engine service InputSubsystem is not bound to the game services", definition._name.c_str() );
             return false;
         }
         const InputMap& inputMap = pInput->getInputMap();

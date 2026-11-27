@@ -46,7 +46,7 @@
 #include "Engine/Config/GameAutoplay.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -583,10 +583,10 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static EditorSelfTestStep runGameViewPointerOriginReachesTheGame( EditorSelfTestContext& context )
             {
-                const GameViewPanel* pPanel        = openGameView( context );
-                EditorContext&       editorContext = editor::getSubsystem<EditorContext>();
-                const UISubsystem&   uiSystem      = editor::getSubsystem<UISubsystem>();
-                const InputManager&  input         = editor::getSubsystem<InputManager>();
+                const GameViewPanel*  pPanel        = openGameView( context );
+                EditorContext&        editorContext = editor::getSubsystem<EditorContext>();
+                const UISubsystem&    uiSystem      = editor::getSubsystem<UISubsystem>();
+                const InputSubsystem& input         = editor::getSubsystem<InputSubsystem>();
                 if ( pPanel == nullptr )
                     return EditorSelfTestStep::Done;
                 // 게임이 받은 자리는 마지막으로 넘긴 UI 프레임 값 묶음이다(`EditorUIFrameOutput`) — 그 묶음이 게임 뷰를 그렸고, 그 자리와 런타임 UI · 입력이 같은지 본다.

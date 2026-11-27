@@ -42,7 +42,7 @@
 #include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -755,8 +755,8 @@ namespace sw::editor
             if ( pObjects != nullptr )
                 (void)notifyAssetUsers( *pObjects, relativePath );
             // 미리보기 씬(프리팹 · 머티리얼 · 캐릭터 창)도 같은 에셋을 쓴다 — 빼면 게임 뷰는 새것, 열린 편집기는 옛것을 보인다.
-            SceneManager* const pSceneManager = findSubsystem<SceneManager>();
-            uint32              previewUsers  = 0;
+            SceneSubsystem* const pSceneManager = findSubsystem<SceneSubsystem>();
+            uint32                previewUsers  = 0;
             if ( pSceneManager != nullptr )
             {
                 for ( const PreviewSceneEntry& preview : pSceneManager->getPreviewScenes() )

@@ -14,7 +14,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -442,7 +442,7 @@ namespace sw
         _bHasLastBeginFrame = SW_FALSE;
     }
 
-    void ScenarioRecorder::update( const InputManager& input, float32 deltaTime )
+    void ScenarioRecorder::update( const InputSubsystem& input, float32 deltaTime )
     {
         if ( _replay.isRecording() == false )
             return;

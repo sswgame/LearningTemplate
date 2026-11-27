@@ -6,11 +6,11 @@
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
 #include "Engine/Input/Devices/GamepadDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 
 SW_TEST_CASE( ViewportInputOverlayStateTest, PadButtonsBecomeOverlayButtonBits )
 {
-    sw::InputManager input;
+    sw::InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     sw::GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )

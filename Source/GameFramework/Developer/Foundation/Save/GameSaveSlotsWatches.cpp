@@ -13,7 +13,7 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"

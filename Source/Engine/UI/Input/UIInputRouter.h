@@ -23,7 +23,7 @@ namespace sw
 {
     struct RawInputEvent;
 
-    class InputManager;
+    class InputSubsystem;
     class InputMap;
     class UIScreen;
 
@@ -66,7 +66,7 @@ namespace sw
          * @brief 입력을 연결하고 글자 콜백을 등록합니다. @p uiInputMapPath 가 비면 UI 액션이 없습니다(포인터만 동작).
          * @return 액션 맵을 지정했는데 읽지 못하면 false 입니다(입력은 연결된 채로 남습니다).
          */
-        [[nodiscard]] bool initialize( InputManager& inputManager, const AssetID& assetID );
+        [[nodiscard]] bool initialize( InputSubsystem& inputManager, const AssetID& assetID );
         /** @brief 키보드 포커스와 글자 콜백을 놓고 액션 맵과 소비 기록을 지웁니다. */
         void shutdown();
 
@@ -127,7 +127,7 @@ namespace sw
         UIInputConsumption&       getConsumption() { return _consumption; }
         const UIInputConsumption& getConsumption() const { return _consumption; }
         UIInputMode               getInputMode() const { return _inputMode; }
-        InputManager*             getInputManager() const { return _pInput; }
+        InputSubsystem*           getInputManager() const { return _pInput; }
         /** @brief UI 액션 맵입니다(액션 맵을 지정하지 않았으면 nullptr). */
         InputMap* getUIInputMap() const { return _uiInputMap.get(); }
 
@@ -159,10 +159,10 @@ namespace sw
         vector<UIRoutedPointerEvent> _listFramePointerEvent; ///< 이번 프레임에 보낸 포인터 이벤트입니다(`getFramePointerEvents`).
         UIInputConsumption           _consumption;
         unique_ptr<InputMap>         _uiInputMap; ///< UI 액션 맵입니다(레이어 `UI` 는 활성 화면이 있을 때만 켭니다).
-        InputManager*                _pInput;
+        InputSubsystem*              _pInput;
         Subscription                 _textInputSubscription;       ///< 입력 관리자의 UI 포커스 글자 칸 구독
         Subscription                 _textCompositionSubscription; ///< 입력 관리자의 UI 포커스 조합 글자 칸 구독
-        Subscription                 _keyboardFocus;               ///< 글자 위젯이 포커스를 가진 동안 쥔 키보드(`InputManager::claimKeyboardFocus`)
+        Subscription                 _keyboardFocus;               ///< 글자 위젯이 포커스를 가진 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
         float2                       _lastPointerPosition;
         int2                         _lastMousePixel;     ///< 입력 방식을 정할 때 본 마지막 커서 위치입니다(창 픽셀).
         float32                      _stickRepeatSeconds; ///< 스틱 탐색의 다음 반복까지 남은 시간입니다.

@@ -13,7 +13,7 @@
 
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"

@@ -14,7 +14,7 @@
 #include "Engine/Input/Devices/GamepadDevice.h"
 #include "Engine/Input/Devices/MouseDevice.h"
 #include "Engine/Input/Devices/PlatformGamepadLayout.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputKeyTable.h"
 #include "Engine/Input/RawInputEvent.h"
@@ -134,7 +134,7 @@ namespace sw
             static GamepadButton mapGamepadKey( int32 code ) { return InputKeyTable::mapAndroidGamepadKeyCode( code ); }
 
             /** @brief 해트 축 하나(@p value)를 D패드 두 버튼(@p negative · @p positive)의 원시 이벤트로 냅니다 — 해트 값 하나가 두 버튼의 상태를 다 정한다. */
-            static void postHatAxis( InputManager& manager, float32 value, GamepadButton negative, GamepadButton positive, uint8 padIndex )
+            static void postHatAxis( InputSubsystem& manager, float32 value, GamepadButton negative, GamepadButton positive, uint8 padIndex )
             {
                 bool bNegative = false;
                 bool bPositive = false;
@@ -144,7 +144,7 @@ namespace sw
             }
 
             /** @brief 패드 축 하나를 엔진 축(0 ~ 5) · D패드로 옮겨 원시 이벤트로 냅니다. 엔진이 쓰지 않는 축은 버린다. */
-            static void postGamepadAxis( InputManager& manager, int32 axis, float32 value, uint8 padIndex )
+            static void postGamepadAxis( InputSubsystem& manager, int32 axis, float32 value, uint8 padIndex )
             {
                 switch ( axis )
                 {
@@ -194,17 +194,17 @@ namespace sw
         };
     } // namespace
 
-    void InputManager::pollPlatform()
+    void InputSubsystem::pollPlatform()
     {
     }
 
-    void InputManager::onNativeWindowEvent( const NativeWindowEvent& event )
+    void InputSubsystem::onNativeWindowEvent( const NativeWindowEvent& event )
     {
         processNativeEvent( event );
     }
 
     // 길이를 나누지 않는다: 입력 종류별로 갈라 주는 `switch` 디스패처다(X11 짝과 같다).
-    void InputManager::processNativeEvent( const NativeWindowEvent& event )
+    void InputSubsystem::processNativeEvent( const NativeWindowEvent& event )
     {
         using Internal = PlatformInputManagerInternal;
         if ( event._message == NativeWindowEvent::kMessageTextInput && event._lParam != 0 )
@@ -220,7 +220,7 @@ namespace sw
             case PlatformInputKind::FocusGained:
             case PlatformInputKind::FocusLost:
             {
-                // 장치 상태 리셋은 큐 순서 안에서 한다(Win32 · X11 과 같은 규칙 — `InputManager::beginFrame`)
+                // 장치 상태 리셋은 큐 순서 안에서 한다(Win32 · X11 과 같은 규칙 — `InputSubsystem::beginFrame`)
                 const bool bFocused = input._kind == PlatformInputKind::FocusGained;
                 onPlatformFocusChanged( bFocused );
                 postWindowStateEvent( RawInputEvent::makeFocusChange( bFocused ) );
@@ -304,12 +304,12 @@ namespace sw
         }
     }
 
-    void InputManager::registerPlatformGamepads()
+    void InputSubsystem::registerPlatformGamepads()
     {
         registerGamepadSlots<PlatformGamepadDevice>();
     }
 
-    void InputManager::setCursorVisiblePlatform( bool bVisible )
+    void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
     {
         // 창이 스스로 숨긴다(웹 캔버스 CSS cursor). 커서가 없는 창(Android 손가락)은 할 일이 없다. 커서가 있는데 못 숨기면 한 번 오류로 알린다.
         GenericWindow* const pWindow           = MainWindowSubsystem::findMainWindow();
@@ -320,7 +320,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PlatformInput.WindowCannotHideCursor", "This window cannot hide or show the cursor - the cursor stays as it is" );
     }
 
-    void InputManager::applyCursorShapePlatform()
+    void InputSubsystem::applyCursorShapePlatform()
     {
         GenericWindow* const pWindow         = MainWindowSubsystem::findMainWindow();
         constexpr uint32     kCursorShapeBit = 1u << 2;
@@ -330,7 +330,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PlatformInput.WindowCannotChangeCursor", "This window cannot change the cursor shape - the cursor keeps its current shape" );
     }
 
-    void InputManager::applyMouseLockMode()
+    void InputSubsystem::applyMouseLockMode()
     {
         // 창이 포인터를 묶는다 — 웹은 Pointer Lock API(가두기는 브라우저에 없다), Android 는 묶지 않는다. 못 하면 묶지 않은 채로 한 번 오류로 알린다(Wayland 갈래와 같은 규칙).
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
@@ -343,28 +343,28 @@ namespace sw
             SW_LOG_ERROR_ID( "PlatformInput.WindowCannotLockPointer", "This window cannot lock the pointer this way (the browser has no confine, Android has no pointer lock) - the pointer stays free" );
     }
 
-    void InputManager::recenterLockedCursorPlatform()
+    void InputSubsystem::recenterLockedCursorPlatform()
     {
         // 잠긴 포인터는 서 있고 상대 이동만 온다 — 되돌릴 것이 없다(Wayland 잠금과 같다).
     }
 
-    void InputManager::releaseMouseLockMode()
+    void InputSubsystem::releaseMouseLockMode()
     {
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow != nullptr )
             (void)pWindow->setPointerLock( WindowPointerLock::Released ); // 풀기는 항상 된다
     }
 
-    bool InputManager::isWindowFocusedPlatform() const
+    bool InputSubsystem::isWindowFocusedPlatform() const
     {
         return _bWindowFocused == SW_TRUE;
     }
 
-    void InputManager::disableWindowsAccessibilityShortcuts()
+    void InputSubsystem::disableWindowsAccessibilityShortcuts()
     {
     }
 
-    void InputManager::restoreWindowsAccessibilityShortcuts()
+    void InputSubsystem::restoreWindowsAccessibilityShortcuts()
     {
     }
 } // namespace sw

@@ -31,7 +31,7 @@
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 // 맵 검사 결과의 안전한 고침(`ValidationPropertyEdit`)을 적용합니다 — 되돌리기 한 단계, 적용 뒤 그 오브젝트를 다시 검증합니다(ImGui 없음).
@@ -92,7 +92,7 @@ namespace sw::editor
             {
                 if ( pLog == nullptr )
                     return 0;
-                const uint64 generation = editor::getSubsystem<SceneManager>().getSceneGeneration();
+                const uint64 generation = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
                 return ( generation << 32u ) ^ ( static_cast<uint64>( pLog->getRevision() ) + 1u );
             }
 
@@ -107,8 +107,8 @@ namespace sw::editor
             /** @brief 활성 씬이 바뀐 첫 프레임에 오류가 있으면 토스트를 한 번 띄웁니다. */
             static void notifyOnSceneChange( const MapCheckCounts& counts )
             {
-                const SceneManager& sceneManager = editor::getSubsystem<SceneManager>();
-                const uint64        generation   = sceneManager.getSceneGeneration();
+                const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
+                const uint64          generation   = sceneManager.getSceneGeneration();
                 if ( generation == getState()._toastSceneGeneration )
                     return;
                 getState()._toastSceneGeneration = generation;

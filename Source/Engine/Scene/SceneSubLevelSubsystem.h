@@ -1,6 +1,6 @@
 /**
  * @file SceneSubLevelSubsystem.h
- * @brief 런타임에 다른 씬을 활성 씬에 더하고 빼는 씬 서브시스템입니다(언리얼 `ULevelStreamingDynamic::LoadLevelInstance` · 유니티 `SceneManager.LoadSceneAsync( Additive )` 자리).
+ * @brief 런타임에 다른 씬을 활성 씬에 더하고 빼는 씬 서브시스템입니다(언리얼 `ULevelStreamingDynamic::LoadLevelInstance` · 유니티 `SceneSubsystem.LoadSceneAsync( Additive )` 자리).
  *
  * [모델 — 런타임 씬 인스턴스]
  * 하위 레벨은 씬 파일 안의 씬 인스턴스(`<entity scene=…>`)를 실행 중에 놓은 것이다. 월드는 하나(오브젝트 매니저 하나)이고, 더한 씬의 엔티티는 앵커 오브젝트 아래에 펼친다.

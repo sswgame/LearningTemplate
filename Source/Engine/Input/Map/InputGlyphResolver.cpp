@@ -3,7 +3,7 @@
 #include "Engine/Input/Map/InputGlyphResolver.h"
 
 #include "Engine/Input/GamepadButton.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputMap.h"
 
@@ -224,7 +224,7 @@ namespace sw
 {
     string InputGlyphResolver::findActionGlyph( const InputMap& map, const hashed_string& action )
     {
-        const InputManager*   pInput = map.getInputManager();
+        const InputSubsystem* pInput = map.getInputManager();
         const InputGlyphStyle style  = pInput != nullptr ? pInput->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
         return findActionGlyph( map, action, style );
     }

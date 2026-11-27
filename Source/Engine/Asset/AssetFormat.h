@@ -46,7 +46,7 @@ namespace sw
          * @brief @p path 를 @p type 의 저작 소스 이름으로 만듭니다 — 이미 그렇다면 그대로, 쿠킹본 · 확장자 없는 이름(`.scene.bin` · `.scene`)은 원본 접미사로
          *        바꾸고, 그 밖에는 원본 접미사(`.scene.xml`, 정의의 첫 저작 소스 접미사)를 붙입니다(끝의 `.xml` 은 겹치지 않게 그 자리에서).
          *        쿠킹하지 않는 종류면 그대로입니다.
-         * @details 씬을 쓰는 자리(`SceneManager::saveActiveScene`)가 이것을 지난다 — 저장 대화상자에 "level" 을 적거나 `.scene.bin` 을 다시
+         * @details 씬을 쓰는 자리(`SceneSubsystem::saveActiveScene`)가 이것을 지난다 — 저장 대화상자에 "level" 을 적거나 `.scene.bin` 을 다시
          *          저장해도 쿠커가 쿠킹하는 이름이 된다.
          */
         static string toSourcePath( string_view path, const AssetTypeDef& type );

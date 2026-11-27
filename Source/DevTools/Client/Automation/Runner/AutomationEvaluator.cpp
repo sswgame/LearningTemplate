@@ -34,7 +34,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -44,7 +44,7 @@
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 

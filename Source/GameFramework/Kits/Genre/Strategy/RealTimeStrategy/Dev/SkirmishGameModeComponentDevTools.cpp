@@ -18,7 +18,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -85,10 +85,10 @@ namespace sw
         {
             [[nodiscard]] static SkirmishGameModeComponent* findDirector( string& outReply )
             {
-                const SceneManager* const  pScenes   = game::findSubsystem<SceneManager>();
-                const Scene* const         pScene    = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
-                GameObjectManager* const   pManager  = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-                SkirmishGameModeComponent* pDirector = pManager != nullptr ? SkirmishGameModeComponent::findInScene( *pManager ) : nullptr;
+                const SceneSubsystem* const pScenes   = game::findSubsystem<SceneSubsystem>();
+                const Scene* const          pScene    = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
+                GameObjectManager* const    pManager  = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                SkirmishGameModeComponent*  pDirector = pManager != nullptr ? SkirmishGameModeComponent::findInScene( *pManager ) : nullptr;
                 if ( pDirector == nullptr )
                     outReply = "skirmish: no skirmish director in the active scene";
                 return pDirector;

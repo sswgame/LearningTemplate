@@ -23,7 +23,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Reflection/ReflectionCast.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraDirectorComponent.h"
@@ -82,7 +82,7 @@ namespace sw
 
             void update( float32 deltaTime ) override
             {
-                SceneManager* const      pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* const    pSceneManager = game::findSubsystem<SceneSubsystem>();
                 Scene* const             pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
                 GameObjectManager* const pManager      = pScene != nullptr ? pScene->getObjectManager() : nullptr;
                 if ( pManager == nullptr )

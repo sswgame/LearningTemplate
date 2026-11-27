@@ -16,7 +16,7 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTicketConnector.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -89,7 +89,7 @@ namespace sw
                     return true;
                 }
                 // 기동 때 연 세션처럼(`GameInstance::initialize`) 씬 매니저에 넷 링크를 건다 — 걸지 않으면 씬의 네트워크 컴포넌트가 늦게 연 세션을 찾지 못한다.
-                SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager != nullptr )
                     pSceneManager->setNetLink( pSession->makeNetLink() );
                 StringBuilder<constant::buffer::kMax256> reply;

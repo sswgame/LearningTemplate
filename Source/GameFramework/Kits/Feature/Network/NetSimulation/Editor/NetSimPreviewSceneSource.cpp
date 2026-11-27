@@ -3,11 +3,11 @@
 #include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimPreviewSceneSource.h"
 
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
-    NetSimPreviewSceneSource::NetSimPreviewSceneSource( SceneManager& sceneManager )
+    NetSimPreviewSceneSource::NetSimPreviewSceneSource( SceneSubsystem& sceneManager )
         : _pSceneManager{ &sceneManager }
         , _listBorrowed{}
     {

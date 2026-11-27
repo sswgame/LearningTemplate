@@ -41,7 +41,7 @@ namespace sw
     class GlobalVariableManager;
     class IEngineAudioDriver;
     class IEngineRenderDriver;
-    class InputManager;
+    class InputSubsystem;
     class InputMap;
     class IRHIDevice;
     class MemoryBudgetSubsystem;
@@ -49,7 +49,7 @@ namespace sw
     class RenderThread;
     class RHI;
     class RHIBackendRegistrySubsystem;
-    class SceneManager;
+    class SceneSubsystem;
     class TaskSubsystem;
     class TypeRegistry;
     class IEngineUIDriver;
@@ -247,10 +247,10 @@ namespace sw
         /** @brief 서브시스템 `UI` 입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 입력 · 갱신 · 캔버스가 돈다. */
         IEngineUIDriver* _pUIDriver; ///< 런타임 UI 의 프레임 단계(없으면 nullptr — 전용 서버)
         /** @brief 서브시스템 `Input` 입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 입력 프레임 · 디버그 키 맵 · 관찰자 문맥이 쓴다. */
-        InputManager* _pInputManager;
+        InputSubsystem* _pInputManager;
         /** @brief 오디오의 프레임 창구입니다(`_startup` 소유 — 빌려 쓴다). 오디오를 짓지 않는 구성(전용 서버)은 nullptr 입니다. */
         IEngineAudioDriver* _pAudioDriver;
         /** @brief 서브시스템 `Scene` 의 씬 매니저입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 전환 · 틱 · 디버그 그리기 · 패킷이 쓴다. */
-        SceneManager* _pSceneManager;
+        SceneSubsystem* _pSceneManager;
     };
 } // namespace sw

@@ -62,6 +62,6 @@ namespace sw::editor
 
     private:
         unordered_set<string> _uniqueHiddenLayer; ///< 편집 중에 감춘 레이어
-        uint64                _sceneGeneration;   ///< 숨긴 기록이 속한 씬 세대(`SceneManager::getSceneGeneration`)
+        uint64                _sceneGeneration;   ///< 숨긴 기록이 속한 씬 세대(`SceneSubsystem::getSceneGeneration`)
     };
 } // namespace sw::editor

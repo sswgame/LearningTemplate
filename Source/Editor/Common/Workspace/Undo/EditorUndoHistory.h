@@ -37,7 +37,7 @@ namespace sw::editor
      * @class EditorUndoHistory
      * @brief 메인 `CommandStack` 의 주인입니다. 편집기 범위에 스택을 걸어 `findSubsystem<CommandStack>()` 이 찾게 한다.
      * @details 기록은 데이터라(`UndoStep`) 호스트의 맡김 칸(`IModuleStateStore`)에 바이트로 맡긴다. 맡길 때의 씬 세대와 다르면 되찾지 않는다 — 다른 씬의
-     *          오브젝트 id 를 가리키는 기록이다. 씬이 바뀌면(`SceneManager::onSceneObjectsInvalidated`) 비운다.
+     *          오브젝트 id 를 가리키는 기록이다. 씬이 바뀌면(`SceneSubsystem::onSceneObjectsInvalidated`) 비운다.
      */
     class SW_EDITOR_API EditorUndoHistory final : public EditorSubsystem
     {

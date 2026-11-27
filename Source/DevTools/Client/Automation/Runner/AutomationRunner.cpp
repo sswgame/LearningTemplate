@@ -39,7 +39,7 @@
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Module/HostInterfaces.h"
@@ -48,7 +48,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -246,7 +246,7 @@ namespace sw
     {
         if ( _startScenePath.empty() )
             return false;
-        SceneManager& sceneManager = engine::getSubsystem<SceneManager>();
+        SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
         if ( _startSceneLoad.isValid() == false )
         {
             const Scene* pActive = sceneManager.getActiveScene();
@@ -391,7 +391,7 @@ namespace sw
         return engine::findActiveObjectManager();
     }
 
-    void AutomationRunner::onFrameBegin( InputManager& input )
+    void AutomationRunner::onFrameBegin( InputSubsystem& input )
     {
         if ( isActive() == false )
             return;
@@ -492,7 +492,7 @@ namespace sw
         }
     }
 
-    AutomationResult AutomationRunner::onFrameEnd( InputManager& input )
+    AutomationResult AutomationRunner::onFrameEnd( InputSubsystem& input )
     {
         // 붙잡힌 프레임도 센다 — 시계를 붙잡는 동안에도 크래시 자리와 벽시계 감시가 갱신돼야 한다.
         ++_run._seenFrameCount;
@@ -992,7 +992,7 @@ namespace sw
         return {};
     }
 
-    AutomationStepHold AutomationRunner::holdUntilReady( [[maybe_unused]] const AutomationStep& step, InputManager& input, bool bReady, uint32 timeoutFrames, string_view waitingFor )
+    AutomationStepHold AutomationRunner::holdUntilReady( [[maybe_unused]] const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor )
     {
         if ( bReady || _run._holdFrameCount >= timeoutFrames )
         {
@@ -1011,7 +1011,7 @@ namespace sw
         return AutomationStepHold::Hold;
     }
 
-    AutomationStepHold AutomationRunner::holdUntilReadyWithin( const AutomationStep& step, InputManager& input, bool bReady, float32 wallSeconds, string_view waitingFor )
+    AutomationStepHold AutomationRunner::holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, float32 wallSeconds, string_view waitingFor )
     {
         const float64 nowSeconds = readNowSecondsWithoutCompile(); // 컴파일(빈 캐시 · GL 링크)로 멈춘 프레임은 대기 시간이 아니다 — 전체 시한과 같은 시계
         if ( _run._holdFrameCount == 0 )
@@ -1034,7 +1034,7 @@ namespace sw
         return *_run._pHeldStepState;
     }
 
-    bool AutomationRunner::holdClockForScreenshot( InputManager& input )
+    bool AutomationRunner::holdClockForScreenshot( InputSubsystem& input )
     {
         const ScreenshotRequestQueueSubsystem* const pMailbox        = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
         const bool                                   bWaitsForPacket = _run.hasQueuedScreenshot() || ( pMailbox != nullptr && pMailbox->isPacketSlotFree() == false );
@@ -1046,7 +1046,7 @@ namespace sw
         return true;
     }
 
-    bool AutomationRunner::holdClockForBackgroundJobs( InputManager& input )
+    bool AutomationRunner::holdClockForBackgroundJobs( InputSubsystem& input )
     {
         const utf8* pHolder = AutomationStepRegistry::findClockHolder()._pName;
         if ( pHolder == nullptr )
@@ -1078,7 +1078,7 @@ namespace sw
         return true;
     }
 
-    bool AutomationRunner::shouldHoldForCondition( const AutomationStep& step, InputManager& input )
+    bool AutomationRunner::shouldHoldForCondition( const AutomationStep& step, InputSubsystem& input )
     {
         bool                                                    bMatched = false;
         string                                                  message;

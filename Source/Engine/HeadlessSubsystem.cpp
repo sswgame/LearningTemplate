@@ -15,7 +15,7 @@
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Module/ModuleLoadStageSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/SplashSubsystem.h"
@@ -77,7 +77,7 @@ namespace sw
     {
         // 2D 렌더 설정은 씬 쿠킹의 컴포넌트 검증(정렬 레이어 이름)이 읽는다.
         static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, ModuleLoadStageSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName,
-                                                          SceneManager::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
+                                                          SceneSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

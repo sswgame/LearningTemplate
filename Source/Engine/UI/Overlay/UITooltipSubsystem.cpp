@@ -8,7 +8,7 @@
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
@@ -131,7 +131,7 @@ namespace sw
         const bool            bPointerMode = input.getInputMode() == UIInputMode::Pointer;
 
         // 커서: 호버가 없으면 화살표. 화면이 커서를 숨기는 동안(잠금)은 입력 관리자가 적용을 미룬다.
-        InputManager* pInputManager = input.getInputManager();
+        InputSubsystem* pInputManager = input.getInputManager();
         if ( pInputManager != nullptr )
         {
             const UICursorShape shape = pHoverTree != nullptr ? resolveCursorShape( *pHoverTree, pointer.getHoverPath() ) : UICursorShape::Arrow;

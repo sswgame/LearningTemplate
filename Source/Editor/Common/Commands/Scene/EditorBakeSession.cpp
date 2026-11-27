@@ -8,7 +8,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySession.h"
 
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -46,9 +46,9 @@ namespace sw::editor
 
     const utf8* EditorBakeSession::findStopReason() const
     {
-        const SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
-        const Scene*        pScene        = editor::getActiveScene();
-        const bool          bSceneGone    = pSceneManager == nullptr || pScene == nullptr || pSceneManager->getSceneGeneration() != _sceneGeneration;
+        const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        const Scene*          pScene        = editor::getActiveScene();
+        const bool            bSceneGone    = pSceneManager == nullptr || pScene == nullptr || pSceneManager->getSceneGeneration() != _sceneGeneration;
         if ( bSceneGone )
             return "the active scene changed during the bake";
         if ( EditorPlaySession::isStopped() == false )

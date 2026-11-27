@@ -118,7 +118,7 @@ namespace sw
         _scene.populateGPUSceneSnapshot( packet, pActiveScene, _gpuUploadQueue.get() );
     }
 
-    void RenderPacketBuilder::populateScenePreviews( RenderFramePacket& packet, const FrameViewports& views, const SceneManager& sceneManager )
+    void RenderPacketBuilder::populateScenePreviews( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager )
     {
         _previews.populate( packet, views, sceneManager, _gpuUploadQueue.get() );
     }

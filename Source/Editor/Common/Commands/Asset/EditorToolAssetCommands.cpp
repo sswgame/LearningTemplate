@@ -38,7 +38,7 @@
 #include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/TileMap/TileMapXML.h"

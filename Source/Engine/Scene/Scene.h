@@ -81,7 +81,7 @@ namespace sw
 
         /**
          * @brief 기본 머티리얼을 얻고 기본 카메라를 겁니다. 메시 기본값은 렌더 쪽이 겁니다(`ISceneRenderBinding::bindSceneDefaults`).
-         * @details 매니저가 받는 씬은 받아들이는 길(`SceneManager::applyScene`)이 부릅니다 — 매니저 밖에서 부르는 것은 단위 테스트뿐입니다.
+         * @details 매니저가 받는 씬은 받아들이는 길(`SceneSubsystem::applyScene`)이 부릅니다 — 매니저 밖에서 부르는 것은 단위 테스트뿐입니다.
          */
         [[nodiscard]] bool initialize();
 
@@ -118,7 +118,7 @@ namespace sw
         /** @brief 셀 짓기(`continueCellBuild`)가 지은 오브젝트를 함께 내려가는 것(`collectCellGroup` — 중첩 프리팹 부품 · 붙은 자손)까지 지우고 파일 id · 프리팹 기록을 뺍니다. */
         void unloadCell( const vector<uint64>& listObjectID );
         /**
-         * @brief 루트 @p root 와 자손을 셀 · 데이터 레이어 묶음 · 하위 레벨에서 빼고 늘 올라 있게 합니다 — 그 단위가 내려가도 남습니다(씬 전환을 넘는 오브젝트, `SceneManager::markPersistent`).
+         * @brief 루트 @p root 와 자손을 셀 · 데이터 레이어 묶음 · 하위 레벨에서 빼고 늘 올라 있게 합니다 — 그 단위가 내려가도 남습니다(씬 전환을 넘는 오브젝트, `SceneSubsystem::markPersistent`).
          * @details 유니티 `DontDestroyOnLoad` 가 오브젝트를 원래 씬에서 떼어 내는 자리다. 뺀 뒤에도 파일 id 는 그대로다.
          */
         void releaseFromParts( GameObject& root );
@@ -216,7 +216,7 @@ namespace sw
         void setSourcePath( string_view path ) { _sourcePath = path; }
         /**
          * @brief 다음 `instantiate` 의 등록 · 로드 뒤 처리를 `finishHeldRegistration` 까지 쥡니다. 워커에서 짓는 비동기 로드가 짓기 전에 부릅니다.
-         * @details 훅(`onRegister` · `onPostLoad`)은 게임 스레드에서만 돈다 — 씬을 받는 쪽(`SceneManager::applyScene`)이 끝낸다.
+         * @details 훅(`onRegister` · `onPostLoad`)은 게임 스레드에서만 돈다 — 씬을 받는 쪽(`SceneSubsystem::applyScene`)이 끝낸다.
          */
         void holdRegistration();
         /** @brief 쥔 등록이 있으면 부릅니다(게임 스레드). 없으면 아무것도 하지 않습니다. */
@@ -372,7 +372,7 @@ namespace sw
         void storeCameraHandle( CameraComponent* pCamera, TComponentHandle<CameraComponent>& outHandle );
 
     private:
-        uint64                        _handleSerial; ///< 씬 매니저가 씬을 받을 때 매긴다(`SceneManager::applyScene`)
+        uint64                        _handleSerial; ///< 씬 매니저가 씬을 받을 때 매긴다(`SceneSubsystem::applyScene`)
         string                        _name;
         string                        _sourcePath;
         string                        _defaultMaterialPath;

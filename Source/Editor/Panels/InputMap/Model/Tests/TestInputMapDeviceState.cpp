@@ -9,7 +9,7 @@
 
 #include "Editor/Panels/InputMap/Model/InputMapViewModel.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -19,7 +19,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( InputMapDeviceStateTest, GathersHeldKeysAndMouse )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
 
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );

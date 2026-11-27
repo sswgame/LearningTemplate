@@ -27,8 +27,8 @@
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneObjectReference.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -315,7 +315,7 @@ namespace sw::editor
             return rejected;
         }
         EditorWorkspace&                 workspace    = editor::getSubsystem<EditorWorkspace>(); // 필수 서비스 - 없으면 버그라 멈춘다(대상 확인 뒤에 조회: 대상 없는 호출은 위에서 거절)
-        SceneManager&                    sceneManager = editor::getSubsystem<SceneManager>();
+        SceneSubsystem&                  sceneManager = editor::getSubsystem<SceneSubsystem>();
         PrefabInstanceRegistrySubsystem& registry     = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
 
         // 부모를 먼저 기록한다. 프리팹 쓰기는 기록 순서(스폰 순서)로 돌며 부모 노드가 자식 노드보다 앞에 있다고 가정한다.

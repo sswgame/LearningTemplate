@@ -13,7 +13,7 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include <algorithm>
 
@@ -128,7 +128,7 @@ namespace sw
         };
     } // namespace
 
-    bool SceneObjectReference::findReferenceTo( const SceneManager& sceneManager, const TypeRegistry& typeRegistry, const Scene& targetScene, uint64 objectID, string& outHolder )
+    bool SceneObjectReference::findReferenceTo( const SceneSubsystem& sceneManager, const TypeRegistry& typeRegistry, const Scene& targetScene, uint64 objectID, string& outHolder )
     {
         outHolder.clear();
         const uint64 fileID = targetScene.findFileID( objectID );
@@ -173,7 +173,7 @@ namespace sw
         return false;
     }
 
-    SceneObjectResolveResult SceneObjectReference::resolve( const SceneManager& sceneManager, const SceneObjectReference& reference, uint64& outObjectID )
+    SceneObjectResolveResult SceneObjectReference::resolve( const SceneSubsystem& sceneManager, const SceneObjectReference& reference, uint64& outObjectID )
     {
         outObjectID = 0;
         if ( reference.isSet() == false )

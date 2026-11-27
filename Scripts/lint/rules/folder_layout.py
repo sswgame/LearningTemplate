@@ -64,9 +64,11 @@ def is_main_type_target(path: str) -> bool:
 
 
 def declares_main_type(stem: str, code: str) -> bool:
-    """헤더 글이 형식 · 이름공간 · 별칭 @p stem 을 선언하는가."""
+    """헤더 글이 형식 · 이름공간 · 별칭 @p stem 을 선언하는가. `<X>Constants.h` 는 층의 상수 이름공간 `constant` 가 주인이다(`_bannedFileStems` 의 Defines 안내가 가리키는 자리)."""
+    if stem.endswith("Constants") and re.search(r"\bnamespace\s+(?:\w+::)*constant\b", code):
+        return True
     name = re.escape(stem)
-    return re.search(rf"\b(?:class|struct|union|enum(?:\s+class|\s+struct)?|namespace)\s+(?:(?:SW_\w+|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*(?:\w+::)*{name}\b"
+    return re.search(rf"\b(?:class|struct|union|enum(?:\s+class|\s+struct)?|namespace)\s+(?:(?:SW_\w+(?:\s*\([^)]*\))?|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*(?:\w+::)*{name}\b"
                      rf"|\busing\s+{name}\s*=|\btypedef\b[^;]*\b{name}\s*;", code) is not None
 
 
@@ -200,6 +202,9 @@ class FolderLayoutRule(LintRule):
         assert find_main_type_problem("Source/A/FooMath.h", "namespace sw::FooMath { float f(); }", True) is None   # 이름공간도 주인이다
         assert find_main_type_problem("Source/A/ParserDefines.h", "namespace sw { constexpr int kA = 1; struct Annotation {}; }", True) is not None   # 양성
         assert find_main_type_problem("Source/A/Foo.h", "class FooBar {};", True) is not None   # 양성: 앞머리만 같은 이름
+        assert find_main_type_problem("Source/A/SpinLock.h", 'class SW_CAPABILITY( "SpinLock" ) SpinLock { };', True) is None   # 인자 있는 속성 매크로
+        assert find_main_type_problem("Source/A/RHIConstants.h", "namespace sw::constant::render { constexpr int kA = 1; }", True) is None   # 층 상수 이름공간
+        assert find_main_type_problem("Source/A/RHIConstants.h", "namespace sw::spirv { constexpr int kA = 1; }", True) is not None   # 양성: constant 가 아니다
         assert find_main_type_problem("Source/A/CodeGeneratorProperty.cpp", "void CodeGenerator::emitProperty() {}", False) is None   # 앞머리 형식의 멤버
         assert find_main_type_problem("Source/A/TestFoo.cpp", "SW_TEST_CASE( Foo, Bar ) {}", False) is None   # 진입점
         assert find_main_type_problem("Source/A/Loose.cpp", "static void helper() {}", False) is not None   # 양성: 주인 없는 .cpp

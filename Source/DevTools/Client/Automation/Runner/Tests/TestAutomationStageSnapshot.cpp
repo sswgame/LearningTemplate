@@ -15,15 +15,15 @@ SW_TEST_CASE( AutomationStageSnapshotTest, NamesNewStatesAndGrownCounts )
     AutomationStageSnapshot baseline;
     baseline._listEntry.push_back( AutomationStageSnapshotEntry{ "Localization", "missing localization keys", nullopt } );
     baseline._listEntry.push_back( AutomationStageSnapshotEntry{ "EventDispatcherSubsystem subscribers", {}, uint64{ 12 } } );
-    baseline._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneManager loaded scenes", {}, uint64{ 1 } } );
+    baseline._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneSubsystem loaded scenes", {}, uint64{ 1 } } );
     SW_EXPECT_TRUE( AutomationStageSnapshot::describeLeaks( baseline, baseline ).empty() );
 
     AutomationStageSnapshot current;
     current._listEntry.push_back( AutomationStageSnapshotEntry{ "UISubtitles", "subtitles", nullopt } );
     current._listEntry.push_back( AutomationStageSnapshotEntry{ "Localization", "missing localization keys", nullopt } );
     current._listEntry.push_back( AutomationStageSnapshotEntry{ "EventDispatcherSubsystem subscribers", {}, uint64{ 13 } } );
-    current._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneManager loaded scenes", {}, uint64{ 0 } } );
-    current._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneManager preview scenes", {}, uint64{ 4 } } ); // 처음 센 값이다
+    current._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneSubsystem loaded scenes", {}, uint64{ 0 } } );
+    current._listEntry.push_back( AutomationStageSnapshotEntry{ "SceneSubsystem preview scenes", {}, uint64{ 4 } } ); // 처음 센 값이다
     const vector<string> listLeak = AutomationStageSnapshot::describeLeaks( baseline, current );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listLeak.size() );
     SW_EXPECT_EQUAL( string( "UISubtitles: subtitles" ), listLeak[0] );

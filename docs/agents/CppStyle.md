@@ -143,7 +143,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 - Diagnostics: `SW_PROFILE_*` per frame, `DevCounter` cumulative — never a counter field + getter on a runtime class.
 - Callbacks `Delegate` · `MulticastDelegate`, events `EventDispatcherSubsystem`, background work `TaskSubsystem`, threads `sw::thread`. Never `std::function` · `std::async`.
 - Containers `Core/Container/`; handles `SlotHandleTable` · `GameObjectHandle`; identity `IdentityToken::make`; memory `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. Never `std::` containers · `malloc` · raw `new`.
-- Settings `ConfigSubsystem::getConfig<T>`, console variables `SW_GLOBAL_VARIABLE`, user text `LocalizationSubsystem`. Player input through `InputManager` actions.
+- Settings `ConfigSubsystem::getConfig<T>`, console variables `SW_GLOBAL_VARIABLE`, user text `LocalizationSubsystem`. Player input through `InputSubsystem` actions.
 - GPU: `SW_GPU_PRINT` · `SW_GPU_ASSERT`, `GPUPassScope`, `dispatchThreads`, `RHIMeshVertexStreams`, `VertexInput`.
 - Lint exceptions through `rule_tables.py` `ExceptionTable` · `Baseline`; App arguments from scripts through `app_arguments.py`.
 

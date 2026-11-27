@@ -25,7 +25,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Input/Devices/MouseDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
@@ -43,7 +43,7 @@
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/RHISubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -61,7 +61,7 @@ namespace sw
             static constexpr int32 kScenarioSectionOrder = -100;
 
             /** @brief 활성 씬의 오브젝트 매니저입니다(씬이 없으면 nullptr). */
-            static GameObjectManager* findActiveObjectManager() { return engine::getSubsystem<SceneManager>().findActiveObjectManager(); }
+            static GameObjectManager* findActiveObjectManager() { return engine::getSubsystem<SceneSubsystem>().findActiveObjectManager(); }
 
             /**
              * @brief `objects` 섹션의 수입니다. 구조 세대(`GameObjectManager::getStructureGeneration`)가 같으면 다시 세지 않습니다.
@@ -245,7 +245,7 @@ namespace sw
 
             static void writeInput( DebugHUDSectionWriter& writer )
             {
-                const InputManager& input = engine::getSubsystem<InputManager>();
+                const InputSubsystem& input = engine::getSubsystem<InputSubsystem>();
                 writer.addLine( "device", LocalizedText::findEnum( input.getActiveGlyphStyle() ) );
                 writer.addLine( "keyboard", getKeyboardFocusName( input.getKeyboardFocus() ) );
                 if ( const MouseDevice* pMouse = input.getMouse() )

@@ -249,7 +249,7 @@
     "GimmickParamInfo": "LogicCircuitParamInfo — N2 갈래의 GimmickParamSpec → GimmickParamInfo 를 N9 이름으로 맞춘다(2026-11-27)",
     "GimmickParamKind": "LogicCircuitParamKind — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
     "GimmickParamSpec": "LogicCircuitParamInfo — 센서 → 연산자 → 액추에이터를 고정 스텝으로 도는 논리 회로다(Gimmick 은 일본식 영어로 속임수 뜻, 언리얼 · 유니티 · Godot 에 없다 — 사용자 결정 2026-11-27)(2026-11-27)",
-    "SceneLoadRequestedEvent": "씬 매니저 알림의 사본이라 지웠다 — SceneManager::onSceneLoadRequested(2026-11-25)",
+    "SceneLoadRequestedEvent": "씬 매니저 알림의 사본이라 지웠다 — SceneSubsystem::onSceneLoadRequested(2026-11-25)",
     "_rotationDegrees": "_rotation — 각 형식(Radians · EulerAngles)이 단위를 말한다(2026-11-24)",
     "_minDegrees": "RigLimitRotationParams::_min(EulerAngles, 2026-11-24)",
     "_maxDegrees": "RigLimitRotationParams::_max(EulerAngles, 2026-11-24)",
@@ -3534,6 +3534,9 @@
     "_characterMoveStamp": "_characterMoveSequence — 일괄 이동마다 오르는 번호 — stamp 금지(2026-11-27)",
     "parseFormatSpec": "parseFormatSpecifier — 서식 문자열의 % 서식 지정자(C++ format specifier) — spec 은 GAS 뜻만(2026-11-27)",
     "AnimationNotifyParamDef": "AnimationNotifyParamDesc — 코드 상수 서술자 표의 칸은 Desc(D3D12 _DESC) — Def 는 데이터 파일 정의만(2026-11-27)",
-    "RowWidgetDef": "RowWidgetDesc — 코드 상수 서술자 표의 칸은 Desc(D3D12 _DESC) — Def 는 데이터 파일 정의만(2026-11-27)"
+    "RowWidgetDef": "RowWidgetDesc — 코드 상수 서술자 표의 칸은 Desc(D3D12 _DESC) — Def 는 데이터 파일 정의만(2026-11-27)",
+    "InputManager": "InputSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem) — 다른 서브시스템 82 개와 같은 꼴(2026-11-27)",
+    "SceneManager": "SceneSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem) — 다른 서브시스템 82 개와 같은 꼴(2026-11-27)",
+    "JoltJobSystem": "JoltJobManager — Jolt 작업을 엔진 작업 관리자로 넘긴다 — …System 은 ISceneFrameSystem 파생만(사용자 결정 2026-11-27). 기반 JPH::JobSystem 은 바깥 이름이라 그대로(2026-11-27)"
   }
 }

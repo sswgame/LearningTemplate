@@ -47,7 +47,7 @@ namespace sw
 {
     /**
      * @brief 타일 스텝 이동을 하고 워프, 조우, 상호작용 요청을 만듭니다.
-     * @details 폰 쪽 코드이다. InputMap 이나 InputManager 를 읽지 않고, 그 오브젝트의 폰 의도(`PawnComponent::getIntent`)를 받는다.
+     * @details 폰 쪽 코드이다. InputMap 이나 InputSubsystem 를 읽지 않고, 그 오브젝트의 폰 의도(`PawnComponent::getIntent`)를 받는다.
      *          플레이어, AI, 기록 재생이 같은 방식으로 걷는다.
      */
     REFLECT()

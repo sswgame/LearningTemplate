@@ -17,14 +17,14 @@
 
 namespace sw
 {
-    class InputManager;
+    class InputSubsystem;
     class SubsystemScope;
 
     /** @brief 프레임 앞 · 씬 틱 뒤 · 프레임 뒤와 창 닫힘에서 관찰자에게 넘기는 문맥입니다. */
     struct EngineFrameContext
     {
         /** @brief 이번 프레임의 입력 관리자입니다. 입력 단계가 서지 않은 호스트에서는 nullptr 입니다. */
-        InputManager* _pInput = nullptr;
+        InputSubsystem* _pInput = nullptr;
         /** @brief 이번 프레임 시간(초, 시간 배율이 든 값 — 루프가 `beginFrame` · `tick` 에 받은 것)입니다. 창 닫힘에서는 마지막 프레임의 값입니다. */
         float32 _deltaSeconds = 0.0f;
         /**

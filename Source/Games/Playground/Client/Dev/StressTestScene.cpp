@@ -37,7 +37,7 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
@@ -484,7 +484,7 @@ namespace sw
 
     void StressTestScene::despawn()
     {
-        SceneManager*      pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem*    pSceneManager = game::findSubsystem<SceneSubsystem>();
         Scene*             pScene        = ( pSceneManager != nullptr ) ? pSceneManager->getActiveScene() : nullptr;
         GameObjectManager* pObjects      = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         // `[[maybe_unused]]` 인 이유: 이 수는 아래 `SW_LOG_INFO` 에만 쓰이는데 그 매크로는
@@ -538,7 +538,7 @@ namespace sw
 
     Scene* StressTestScene::ensureBenchScene()
     {
-        SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return nullptr;
 
@@ -926,7 +926,7 @@ namespace sw
 
     void StressTestScene::spawnCombat()
     {
-        SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return;
         Scene* pScene = pSceneManager->getActiveScene();
@@ -951,7 +951,7 @@ namespace sw
 
     void StressTestScene::spawnRagdolls( uint32 ragdollCount )
     {
-        SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return;
         Scene* pScene = pSceneManager->getActiveScene();
@@ -1038,7 +1038,7 @@ namespace sw
 
     void StressTestScene::spawnFaces( uint32 faceCount )
     {
-        SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return;
         Scene* pScene = pSceneManager->getActiveScene();
@@ -1494,8 +1494,8 @@ namespace sw
 
     void StressTestScene::refreshFraming()
     {
-        SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
-        Scene*        pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
+        Scene*          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         if ( pScene == nullptr )
             return;
         applyFraming( pScene, _framingMode );
@@ -1603,7 +1603,7 @@ namespace sw
 
         // 큐브는 씬이 소유합니다. 여기에는 핸들만 있으므로 씬이 통째로 바뀌어도(상태 복원) 해제된 주소를
         // 건드릴 수 없습니다. 핸들로 찾은 결과가 nullptr 이면 그 큐브는 이미 없는 것입니다.
-        SceneManager*      pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem*    pSceneManager = game::findSubsystem<SceneSubsystem>();
         Scene*             pScene        = ( pSceneManager != nullptr ) ? pSceneManager->getActiveScene() : nullptr;
         GameObjectManager* pObjects      = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         if ( pObjects == nullptr )
@@ -1984,8 +1984,8 @@ namespace sw
 
     void StressTestScene::spawnRigCharacters( uint32 characterCount )
     {
-        SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
-        Scene*        pScene        = ( pSceneManager != nullptr ) ? pSceneManager->getActiveScene() : nullptr;
+        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
+        Scene*          pScene        = ( pSceneManager != nullptr ) ? pSceneManager->getActiveScene() : nullptr;
         if ( pScene == nullptr && pSceneManager != nullptr )
             pScene = pSceneManager->createEmptyActiveScene( "StressTestScene" );
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
@@ -2048,7 +2048,7 @@ namespace sw
         (void)deltaTime;
         if ( _listRigBody.empty() )
             return;
-        SceneManager*      pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem*    pSceneManager = game::findSubsystem<SceneSubsystem>();
         Scene*             pScene        = ( pSceneManager != nullptr ) ? pSceneManager->getActiveScene() : nullptr;
         GameObjectManager* pObjects      = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         if ( pObjects == nullptr )
@@ -2167,7 +2167,7 @@ namespace sw
 
         if ( gv_stressTestSceneLoadPath.get().empty() == false )
         {
-            SceneManager*               pSceneManager = game::findSubsystem<SceneManager>();
+            SceneSubsystem*             pSceneManager = game::findSubsystem<SceneSubsystem>();
             [[maybe_unused]] const bool bRequested    = pSceneManager != nullptr && pSceneManager->requestLoadAsync( gv_stressTestSceneLoadPath.get(), SceneLoadKind::Travel );
             SW_LOG_INFO_ID( "StressTestScene.ProbeFrameAsyncScene", "[Bench] probe frame %#: async scene load '%#' %#", _probeFrame, gv_stressTestSceneLoadPath.get().c_str(), bRequested ? "requested" : "failed" );
         }

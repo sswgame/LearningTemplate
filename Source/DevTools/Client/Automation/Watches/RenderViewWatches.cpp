@@ -48,7 +48,7 @@
 #include "Engine/Renderer/RenderThreadSubsystem.h"
 #include "Engine/Renderer/SceneRHISubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UserSettings/UserSettingsEngineHandlers.h"

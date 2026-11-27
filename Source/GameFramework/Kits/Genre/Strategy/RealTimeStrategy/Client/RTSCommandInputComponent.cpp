@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -210,7 +210,7 @@ namespace sw
             bValid = false;
         }
         // 입력 액션은 입력 맵에 있어야 한다. 입력이 없는 실행(헤드리스)은 보지 않는다.
-        const InputManager* pInput = game::findSubsystem<InputManager>();
+        const InputSubsystem* pInput = game::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
             return bValid;
         const InputMap& inputMap = pInput->getInputMap();
@@ -226,7 +226,7 @@ namespace sw
         return bValid;
     }
 
-    void RTSCommandInputComponent::updateHumanCommands( GameObjectManager& manager, SkirmishGameModeComponent& director, const InputManager& input, const GameInputView& inputMap )
+    void RTSCommandInputComponent::updateHumanCommands( GameObjectManager& manager, SkirmishGameModeComponent& director, const InputSubsystem& input, const GameInputView& inputMap )
     {
         const RTSSimulation& world = director.getWorld();
         float3               point{};
@@ -434,7 +434,7 @@ namespace sw
                                                                                                                                                                       : "refused" );
     }
 
-    bool RTSCommandInputComponent::findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const InputManager& input, float3& outPoint ) const
+    bool RTSCommandInputComponent::findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const InputSubsystem& input, float3& outPoint ) const
     {
         // 카메라 디렉터가 이 프레임의 PostPhysics 틱 뒤에 낸 포즈로 포인터 아래 땅을 찾는다.
         const CameraDirectorComponent* const pRig = findCameraRig( manager );

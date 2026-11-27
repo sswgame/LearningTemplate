@@ -10,7 +10,7 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -39,7 +39,7 @@ namespace sw
 
     DebugKeyActionsSubsystem::~DebugKeyActionsSubsystem() = default;
 
-    void DebugKeyActionsSubsystem::update( InputManager& inputManager, float32 deltaTime )
+    void DebugKeyActionsSubsystem::update( InputSubsystem& inputManager, float32 deltaTime )
     {
         if ( _bBound == false )
         {

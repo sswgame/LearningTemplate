@@ -9,7 +9,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "ModuleAPI/Service/IModuleStateStore.h"
@@ -27,7 +27,7 @@ namespace sw::editor
              */
             static EditorSelfTestStep runHistorySurvivesHandoff( EditorSelfTestContext& context )
             {
-                Scene* const pScene = editor::getSubsystem<SceneManager>().getActiveScene();
+                Scene* const pScene = editor::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( context.expect( pScene != nullptr && pScene->getObjectManager() != nullptr, "there is no active scene to edit" ) == false )
                     return EditorSelfTestStep::Done;
                 GameObjectManager& manager = *pScene->getObjectManager();

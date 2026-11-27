@@ -8,7 +8,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -81,7 +81,7 @@ namespace sw
         return true;
     }
 
-    void SceneLoadLeakCheck::update( SceneManager& manager )
+    void SceneLoadLeakCheck::update( SceneSubsystem& manager )
     {
         switch ( _phase )
         {
@@ -125,7 +125,7 @@ namespace sw
         }
     }
 
-    void SceneLoadLeakCheck::beginRound( SceneManager& manager )
+    void SceneLoadLeakCheck::beginRound( SceneSubsystem& manager )
     {
         MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
         pProfiler->getLeakWindow().open( LeakWindowDetail::TagTotals );

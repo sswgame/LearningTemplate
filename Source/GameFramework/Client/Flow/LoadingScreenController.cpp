@@ -7,7 +7,7 @@
 
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
@@ -142,8 +142,8 @@ namespace sw
     void LoadingScreenController::onSceneLoadCompleted( const SceneLoadCompletedEvent& event )
     {
         _loadFailureDialog.reset();
-        const SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        const bool                bSuperseded   = pSceneManager != nullptr && pSceneManager->isTransitioning(); // 뒤 요청에 밀렸다 — 그 로드의 끝이 온다
+        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        const bool                  bSuperseded   = pSceneManager != nullptr && pSceneManager->isTransitioning(); // 뒤 요청에 밀렸다 — 그 로드의 끝이 온다
         if ( event._bSuccess || bSuperseded || _pUISystem == nullptr || _pUISystem->isInitialized() == false )
             return;
         ConfirmDialogDesc desc{};
@@ -155,7 +155,7 @@ namespace sw
         const string levelName = event._levelName;
         _loadFailureDialog     = UIOwnedScreen( *_pUISystem, ConfirmDialogScreen::open( *_pUISystem, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [levelName]( ConfirmDialogResult result )
             {
-            SceneManager* const pScenes = game::findSubsystem<SceneManager>();
+            SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pScenes != nullptr && pScenes->requestLoadFuture( levelName, SceneLoadKind::Travel ).isValid() == false )
                 SW_LOG_ERROR_ID( "LoadingScreen.RetryNotRequested", "The scene '%#' could not be requested again", levelName.c_str() );
         } ) ) );

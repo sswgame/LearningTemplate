@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Input/Windows/Win32RawMouseUtil.h"
 
@@ -61,7 +61,7 @@ SW_TEST_CASE( Win32RawMouseTest, AbsoluteReportIsTheDifferenceFromTheLastReport 
 SW_TEST_CASE( Win32RawMouseTest, FakeReportsAccumulateIntoTheFrame )
 {
     using Util = Win32RawMouseTestUtil;
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     SW_REQUIRE_NOT_NULL( input.getMouse() );
 

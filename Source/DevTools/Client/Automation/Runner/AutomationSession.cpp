@@ -36,7 +36,7 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/HeadlessSubsystem.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Module/HostInterfaces.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -44,7 +44,7 @@
 #include "Engine/Presentation/IEngineRenderDriver.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
@@ -166,7 +166,7 @@ namespace sw
     {
         if ( _recordPath.empty() || _recorder.isRecording() )
             return;
-        Scene*                   pScene   = engine::getSubsystem<SceneManager>().getActiveScene();
+        Scene*                   pScene   = engine::getSubsystem<SceneSubsystem>().getActiveScene();
         const GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         const bool               bReady   = pManager != nullptr && pManager->hasBegunPlay() && AutomationStepRegistry::isStartBlocked() == false;
         if ( bReady )
@@ -186,7 +186,7 @@ namespace sw
         const GenericWindow* pWindow      = MainWindowSubsystem::findMainWindow();
         settings._clientWidth             = pWindow != nullptr ? pWindow->getWidth() : 0;
         settings._clientHeight            = pWindow != nullptr ? pWindow->getHeight() : 0;
-        Scene*                   pScene   = engine::getSubsystem<SceneManager>().getActiveScene();
+        Scene*                   pScene   = engine::getSubsystem<SceneSubsystem>().getActiveScene();
         const GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         for ( const string& spec : _listRecordWatch )
         {
@@ -296,13 +296,13 @@ namespace sw
         {
             // 앞 단계의 씬을 먼저 비운다 — 변수를 되돌리고 거는 사이에 앞 씬이 다음 단계의 설정(렌더 파이프라인)으로 그려지면 둘이 맞지 않는 조합이 생긴다
             // (2D 쿠키 빛을 3D 파이프라인이 그리면 DX11 · GL 의 흉내 슬롯이 겹친다). 빈 씬은 어느 설정으로 그려도 된다.
-            (void)engine::getSubsystem<SceneManager>().createEmptyActiveScene( kStageResetSceneName );
+            (void)engine::getSubsystem<SceneSubsystem>().createEmptyActiveScene( kStageResetSceneName );
             restoreStartVariables();
             // 사람(무인 실행에서는 앞 단계)이 정한 프로세스 수명 값도 시작 값으로 — 사용자 설정, 마지막 입력 장치(글리프 · UI 입력 방식). 게임을 다시 시작하는 것만으로는 바뀌지 않아야 한다
             // (패드를 쥔 사람의 타이틀 복귀가 키보드 글리프로 바뀌지 않게).
             if ( UserSettingsSubsystem* const pSettings = engine::findSubsystem<UserSettingsSubsystem>() )
                 (void)pSettings->restoreStageBaseline();
-            if ( InputManager* const pInput = engine::findSubsystem<InputManager>() )
+            if ( InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>() )
                 pInput->setActiveGlyphStyle( InputGlyphStyle::KeyboardMouse );
             if ( UISubsystem* const pUISystem = engine::findSubsystem<UISubsystem>() )
                 pUISystem->setInputMode( UIInputMode::Pointer );

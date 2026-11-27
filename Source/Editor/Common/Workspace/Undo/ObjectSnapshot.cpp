@@ -8,7 +8,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 namespace sw
@@ -91,7 +91,7 @@ namespace sw
             };
 
             /** @brief 명령이 기록한 씬을 찾습니다. 키가 0 이면 활성 씬, 아니면 그 미리보기 씬(내려졌으면 없음)입니다. */
-            static ActiveTarget findActiveTarget( SceneManager* pSceneManager, uint32 sceneKey )
+            static ActiveTarget findActiveTarget( SceneSubsystem* pSceneManager, uint32 sceneKey )
             {
                 ActiveTarget target;
                 if ( pSceneManager != nullptr )
@@ -101,7 +101,7 @@ namespace sw
             }
 
             /** @brief @p obj 가 사는 씬의 키입니다(활성 · 로드된 씬이면 0). */
-            static uint32 computeSceneKey( const SceneManager& sceneManager, const GameObject& obj )
+            static uint32 computeSceneKey( const SceneSubsystem& sceneManager, const GameObject& obj )
             {
                 return sceneManager.getPreviewSceneKeyOf( obj.getMutableManager() );
             }
@@ -138,7 +138,7 @@ namespace sw
             /** @brief 기록한 씬에서 @p objectID 를 찾아 @p snapshot 을 다시 읽습니다. 없으면 아무것도 하지 않습니다(데이터 단계). */
             static void restore( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID, ObjectSnapshot snapshot )
             {
-                GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneManager>(), sceneKey ), objectID );
+                GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey ), objectID );
                 if ( pTarget == nullptr )
                     return;
                 loadSnapshot( pTarget, snapshot );
@@ -148,7 +148,7 @@ namespace sw
             /** @brief 기록한 씬에서 @p objectID 의 형제 순서 키를 @p key 로 정합니다. 없으면 아무것도 하지 않습니다(데이터 단계). */
             static void applySiblingOrder( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID, uint32 key )
             {
-                GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneManager>(), sceneKey ), objectID );
+                GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey ), objectID );
                 if ( pTarget == nullptr )
                     return;
                 pTarget->setSiblingOrder( key );
@@ -158,7 +158,7 @@ namespace sw
             /** @brief 기록한 씬에서 @p objectID 를 없앱니다(자식까지). 알림은 없애기 전 — 받는 쪽이 아직 오브젝트를 찾을 수 있다(데이터 단계). */
             static void destroy( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID )
             {
-                const ActiveTarget target  = findActiveTarget( editor::findSubsystem<SceneManager>(), sceneKey );
+                const ActiveTarget target  = findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey );
                 GameObject*        pTarget = findObject( target, objectID );
                 if ( pTarget == nullptr )
                     return;
@@ -169,7 +169,7 @@ namespace sw
             /** @brief 스냅샷으로 오브젝트를 원래 id 로 복원합니다. 그래야 그 오브젝트 · 컴포넌트를 가리키던 핸들이 이어진다(데이터 단계). */
             static void recreate( editor::UndoStepContext& context, uint32 sceneKey, string name, ObjectSnapshot snapshot, string prefabPath, bool bNestedPart, PrefabNestedPart nestedPart )
             {
-                const ActiveTarget target = findActiveTarget( editor::findSubsystem<SceneManager>(), sceneKey );
+                const ActiveTarget target = findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey );
                 if ( target._pManager == nullptr )
                     return;
                 const uint64 objectID = snapshot._identity._objectID;
@@ -212,7 +212,7 @@ namespace sw
         return snapshot;
     }
 
-    CommandStack::Command ObjectSnapshot::makeModify( SceneManager& sceneManager, const GameObject& obj, const ObjectSnapshot& before, const ObjectSnapshot& after,
+    CommandStack::Command ObjectSnapshot::makeModify( SceneSubsystem& sceneManager, const GameObject& obj, const ObjectSnapshot& before, const ObjectSnapshot& after,
                                                       string_view label )
     {
         const uint32          sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, obj );
@@ -224,7 +224,7 @@ namespace sw
         return cmd;
     }
 
-    CommandStack::Command ObjectSnapshot::makeSiblingOrder( SceneManager& sceneManager, const GameObject& obj, uint32 beforeKey, uint32 afterKey, string_view label )
+    CommandStack::Command ObjectSnapshot::makeSiblingOrder( SceneSubsystem& sceneManager, const GameObject& obj, uint32 beforeKey, uint32 afterKey, string_view label )
     {
         const uint32          sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, obj );
         const uint64          objectID = obj.getObjectID();
@@ -235,7 +235,7 @@ namespace sw
         return cmd;
     }
 
-    CommandStack::Command ObjectSnapshot::makeLifetime( SceneManager& sceneManager, const GameObject* pObj, ObjectLifetimeEdit edit, string_view label )
+    CommandStack::Command ObjectSnapshot::makeLifetime( SceneSubsystem& sceneManager, const GameObject* pObj, ObjectLifetimeEdit edit, string_view label )
     {
         CommandStack::Command cmd{};
         if ( pObj == nullptr )

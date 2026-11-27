@@ -293,7 +293,7 @@ namespace sw
         void OnContactPersisted( const JPH::CharacterVirtual* pCharacter, const JPH::CharacterContact& contact, JPH::CharacterContactSettings& ioSettings ) override;
     };
 
-    class JoltJobSystem;
+    class JoltJobManager;
 
     /** @class JoltPhysicsScene @brief Jolt 로 도는 3D 물리 씬입니다. 파일 머리말 참고. */
     class JoltPhysicsScene final : public IPhysicsScene3D
@@ -301,7 +301,7 @@ namespace sw
         friend class JoltContactListener;
 
     public:
-        JoltPhysicsScene( const PhysicsSettings& settings, JoltJobSystem* pJobSystem );
+        JoltPhysicsScene( const PhysicsSettings& settings, JoltJobManager* pJobSystem );
         ~JoltPhysicsScene() override;
 
         JoltPhysicsScene( const JoltPhysicsScene& )            = delete;
@@ -537,7 +537,7 @@ namespace sw
         JoltContactListener                   _contactListener; ///< `_system` 에 등록한 접촉 콜백이다(`_system` 보다 먼저 생기고 나중에 사라진다)
         JoltTempAllocator                     _tempAllocator;   ///< 스텝 · 캐릭터 · 소프트 바디가 나눠 쓴다(넘치면 힙 — `_bTempFallbackWarned`)
         JPH::PhysicsSystem                    _system;
-        JoltJobSystem*                        _pJobSystem;
+        JoltJobManager*                       _pJobSystem;
         vector<JPH::Ref<JoltPhysicsMaterial>> _listJoltMaterial; ///< `_settings._listMaterial` 과 같은 순서다.
         SlotHandleTable<BodyRecord>           _bodies;
         SlotHandleTable<JointRecord>          _joints;

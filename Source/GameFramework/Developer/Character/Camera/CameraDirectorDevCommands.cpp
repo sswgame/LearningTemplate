@@ -17,7 +17,7 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/IInputCaptureQuery.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -28,7 +28,7 @@
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -55,9 +55,9 @@ namespace sw
             {
                 if ( listArgument.size() != 1 )
                     return false;
-                SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-                Scene* const        pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-                GameObjectManager*  pManager      = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+                Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+                GameObjectManager*    pManager      = pScene != nullptr ? pScene->getObjectManager() : nullptr;
                 if ( pManager == nullptr )
                 {
                     outReply = "camera.preset: no active scene";

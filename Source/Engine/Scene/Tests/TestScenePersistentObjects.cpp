@@ -1,4 +1,4 @@
-// ScenePersistentObjectsTest — 씬 전환을 넘는 오브젝트(`SceneManager::markPersistent`): PROPERTY 밖 상태와 절대 자리를 옮기고 파생 자식은 옮기지 않으며,
+// ScenePersistentObjectsTest — 씬 전환을 넘는 오브젝트(`SceneSubsystem::markPersistent`): PROPERTY 밖 상태와 절대 자리를 옮기고 파생 자식은 옮기지 않으며,
 // 스트리밍 셀이 내려가도 남고, 게임이 끝나면 다음 게임으로 옮기지 않는다.
 #include "pch.h"
 
@@ -10,8 +10,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 using namespace sw;
 
@@ -91,7 +91,7 @@ namespace
 SW_TEST_CASE( ScenePersistentObjectsTest, CarryKeepsStateAndAbsolutePlace )
 {
     const ScopedComponentStateCodecRegistration codec;
-    SceneManager                                sceneManager;
+    SceneSubsystem                              sceneManager;
     Scene* const                                pFrom = sceneManager.createEmptyActiveScene( "From" );
     SW_REQUIRE_TRUE( pFrom != nullptr );
     GameObject* const     pRoot      = pFrom->getObjectManager()->createGameObject( hashed_string( "Keeper" ) );
@@ -125,8 +125,8 @@ SW_TEST_CASE( ScenePersistentObjectsTest, CarryKeepsStateAndAbsolutePlace )
 /** @brief [ScenePersistentObjectsTest] 셀에 든 오브젝트를 표시하면 셀이 내려가도 같은 오브젝트로 남는다 */
 SW_TEST_CASE( ScenePersistentObjectsTest, MarkedObjectStaysWhenItsCellUnloads )
 {
-    SceneManager sceneManager;
-    Scene* const pScene = sceneManager.createEmptyActiveScene( "Streamed" );
+    SceneSubsystem sceneManager;
+    Scene* const   pScene = sceneManager.createEmptyActiveScene( "Streamed" );
     SW_REQUIRE_TRUE( pScene != nullptr && pScene->instantiate( Util::makeStreamedDocument() ) );
     Util::streamAround( *pScene, float3{ 2.0f, 0.0f, 5.0f } );
     GameObject* const pMusic = pScene->getObjectManager()->findGameObjectByName( hashed_string( "Music" ) );
@@ -151,8 +151,8 @@ SW_TEST_CASE( ScenePersistentObjectsTest, MarkedObjectStaysWhenItsCellUnloads )
 /** @brief [ScenePersistentObjectsTest] 하던 게임이 끝나면(타이틀로) 표시를 잊는다 — 다음 씬으로 옮기지 않는다 */
 SW_TEST_CASE( ScenePersistentObjectsTest, EndedGameInstanceForgetsTheMarks )
 {
-    SceneManager sceneManager;
-    Scene* const pFrom = sceneManager.createEmptyActiveScene( "From" );
+    SceneSubsystem sceneManager;
+    Scene* const   pFrom = sceneManager.createEmptyActiveScene( "From" );
     SW_REQUIRE_TRUE( pFrom != nullptr );
     GameObject* const pRoot = pFrom->getObjectManager()->createGameObject( hashed_string( "Keeper" ) );
     sceneManager.setWorldPlaying( true );

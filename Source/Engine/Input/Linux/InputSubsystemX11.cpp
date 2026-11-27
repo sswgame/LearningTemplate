@@ -3,7 +3,7 @@
 #include "Core/Foundation/PlatformOSHeaders.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
 #if defined( SW_PLATFORM_LINUX )
@@ -130,7 +130,7 @@ namespace sw
             }
 
             /** @brief 휠 버튼 번호(4 ~ 7)가 눌렸을 때 그에 맞는 휠 이벤트를 큐에 넣습니다. 그 밖의 번호는 무시합니다. */
-            static void postWheelButton( InputManager& manager, uint32 xButton )
+            static void postWheelButton( InputSubsystem& manager, uint32 xButton )
             {
                 switch ( xButton )
                 {
@@ -166,7 +166,7 @@ namespace sw
 
 namespace sw
 {
-    void InputManager::pollPlatform()
+    void InputSubsystem::pollPlatform()
     {
         // 키보드는 X11 이벤트(KeyPress/KeyRelease)로 빠짐없이 들어오므로 폴링 폴백이 필요 없다
         // (Win32 의 GetAsyncKeyState 폴백은 메시지 유실을 메우기 위한 것이고, X11 에는 같은 문제가 없다).
@@ -200,13 +200,13 @@ namespace sw
         }
     }
 
-    void InputManager::onNativeWindowEvent( const NativeWindowEvent& event )
+    void InputSubsystem::onNativeWindowEvent( const NativeWindowEvent& event )
     {
         processNativeEvent( event );
     }
 
     // 길이를 나누지 않는다: Win32 짝과 같이 이벤트 종류별로 갈라 주는 `switch` 디스패처다.
-    void InputManager::processNativeEvent( const NativeWindowEvent& event )
+    void InputSubsystem::processNativeEvent( const NativeWindowEvent& event )
     {
         if ( event._message == NativeWindowEvent::kMessageTextInput && event._lParam != 0 )
         {
@@ -286,7 +286,7 @@ namespace sw
 
         const XEvent* pXev = reinterpret_cast<const XEvent*>( event._lParam );
         // 장치 상태는 여기서 바꾸지 않는다. 큐에만 넣고 `beginFrame` 이 순서대로 적용한다(Win32 와 같은 규칙,
-        // `InputManager::beginFrame` 설명 참고). 여기서 상태를 바로 바꾸면 엣지가 사라진다.
+        // `InputSubsystem::beginFrame` 설명 참고). 여기서 상태를 바로 바꾸면 엣지가 사라진다.
         switch ( pXev->type )
         {
             case KeyPress:
@@ -371,14 +371,14 @@ namespace sw
         }
     }
 
-    void InputManager::registerPlatformGamepads()
+    void InputSubsystem::registerPlatformGamepads()
     {
         // 슬롯 수, 0번 캐시, 연결 콜백은 엔진 정책이라 기반 클래스가 맡는다. 여기서 정하는 것은 `/dev/input/js*`
         // 를 읽는 구현이라는 것뿐이다. 연결되지 않은 슬롯은 poll() 이 재시도 타이머로 넘어간다.
         registerGamepadSlots<LinuxGamepadDevice>();
     }
 
-    void InputManager::setCursorVisiblePlatform( bool bVisible )
+    void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
     {
         GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr )
@@ -388,7 +388,7 @@ namespace sw
             SW_LOG_ERROR_ID( "InputManagerX11.WindowCannotHideShow", "This window cannot hide or show the cursor (Wayland needs a pointer device and a cursor theme) - the cursor stays as it is" );
     }
 
-    void InputManager::applyCursorShapePlatform()
+    void InputSubsystem::applyCursorShapePlatform()
     {
         GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr )
@@ -401,7 +401,7 @@ namespace sw
             SW_LOG_ERROR_ID( "InputManagerX11.WindowCannotChangeCursor", "This window cannot change the cursor shape (Wayland needs the compositor's cursor-shape-v1) - the cursor keeps its current shape" );
     }
 
-    void InputManager::applyMouseLockMode()
+    void InputSubsystem::applyMouseLockMode()
     {
         if ( _pMouse == nullptr )
             return;
@@ -444,7 +444,7 @@ namespace sw
             recenterLockedCursorPlatform();
     }
 
-    void InputManager::recenterLockedCursorPlatform()
+    void InputSubsystem::recenterLockedCursorPlatform()
     {
         const bool bCannotRecenter = _pMouse == nullptr || _pMouse->getLockMode() != MouseLockMode::LockedInCenter || _bNativeWindowFocused == SW_FALSE;
         if ( bCannotRecenter )
@@ -471,7 +471,7 @@ namespace sw
         _pMouse->setPositionWithoutDelta( center._x, center._y );
     }
 
-    void InputManager::releaseMouseLockMode()
+    void InputSubsystem::releaseMouseLockMode()
     {
         GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr )
@@ -488,16 +488,16 @@ namespace sw
         XFlush( pDisplay );
     }
 
-    bool InputManager::isWindowFocusedPlatform() const
+    bool InputSubsystem::isWindowFocusedPlatform() const
     {
         // X11 포커스는 FocusIn/FocusOut 으로만 알 수 있다(서버에 묻는 XGetInputFocus 는 왕복 호출이다). 창이 뜬 직후 FocusIn 전이면 false 이므로 첫 클릭에 잡는다.
         const bool bHasWindow = MainWindowSubsystem::findMainWindow() != nullptr;
         return _bWindowFocused == SW_TRUE && ( bHasWindow == false || _bNativeWindowFocused == SW_TRUE );
     }
 
-    void InputManager::disableWindowsAccessibilityShortcuts()
+    void InputSubsystem::disableWindowsAccessibilityShortcuts()
     {
-        // 이름은 Windows API 시절 이름을 그대로 쓰지만(공용 InputManager.h 의 공개 API), 여기서는 X11
+        // 이름은 Windows API 시절 이름을 그대로 쓰지만(공용 InputSubsystem.h 의 공개 API), 여기서는 X11
         // AccessX(XKB StickyKeys/SlowKeys/BounceKeys)를 억제한다. 게임 도중 방향키를 연타하다
         // AccessX 팝업이 뜨는 것을 막기 위해서다.
         GenericWindow* pWindow           = MainWindowSubsystem::findMainWindow();
@@ -525,9 +525,9 @@ namespace sw
         XkbFreeKeyboard( pXkb, 0, 1 ); // freeDesc=1(True). X11MacroUndef.h 가 True 매크로를 지운다.
     }
 
-    void InputManager::restoreWindowsAccessibilityShortcuts()
+    void InputSubsystem::restoreWindowsAccessibilityShortcuts()
     {
-        // 이 함수는 InputManager::shutdown 이 부르는 유일한 플랫폼 훅이다. 입력기 · 커서는 창이 소유하고 창과 함께 내리므로 여기서는 포커스 기록만 지운다.
+        // 이 함수는 InputSubsystem::shutdown 이 부르는 유일한 플랫폼 훅이다. 입력기 · 커서는 창이 소유하고 창과 함께 내리므로 여기서는 포커스 기록만 지운다.
         _bNativeWindowFocused = SW_FALSE;
 
         GenericWindow* pWindow           = MainWindowSubsystem::findMainWindow();

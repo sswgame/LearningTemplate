@@ -8,7 +8,7 @@
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
@@ -163,7 +163,7 @@ namespace
         static ProcessGameState capture()
         {
             sw::GameNetSessionSubsystem* const pNetSession = sw::game::findSubsystem<sw::GameNetSessionSubsystem>();
-            sw::InputManager* const            pInput      = sw::game::findSubsystem<sw::InputManager>();
+            sw::InputSubsystem* const          pInput      = sw::game::findSubsystem<sw::InputSubsystem>();
             return ProcessGameState{ sw::game::findGameScope(), pNetSession != nullptr ? pNetSession->getConnectSecurity().findProvider() : nullptr,
                                      pInput != nullptr ? pInput->getInputMap().getActionNames().size() : 0u };
         }

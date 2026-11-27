@@ -8,7 +8,7 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Input/IInputCaptureQuery.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapBundle.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
@@ -18,7 +18,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Flow/GameInstanceClientHook.h"
@@ -248,7 +248,7 @@ namespace sw
         // 열린 세션의 창구 · 라우터 · 역할을 씬 매니저에 건다 — 이 뒤에 받아들이는 씬(월드)마다 넷 링크가 올라 컴포넌트가 자기 씬에서 찾는다. 세션이 없으면 걸지 않는다(혼자 하는 게임).
         if ( netSession.isActive() )
         {
-            SceneManager* pLinkSceneManager = game::findSubsystem<SceneManager>();
+            SceneSubsystem* pLinkSceneManager = game::findSubsystem<SceneSubsystem>();
             if ( pLinkSceneManager != nullptr )
                 pLinkSceneManager->setNetLink( netSession.makeNetLink() );
         }
@@ -307,8 +307,8 @@ namespace sw
         GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
         if ( _bSecuritySet == SW_TRUE && pNetSession != nullptr )
             pNetSession->getConnectSecurity().setProvider( nullptr );
-        _bSecuritySet              = SW_FALSE;
-        InputManager* const pInput = game::findSubsystem<InputManager>();
+        _bSecuritySet                = SW_FALSE;
+        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         if ( _bInputMapLoaded == SW_TRUE && pInput != nullptr )
             pInput->getInputMap().clear();
         _bInputMapLoaded = SW_FALSE;
@@ -354,7 +354,7 @@ namespace sw
             }
         }
 
-        // 게임플레이 입력 맵은 `InputManager::beginFrame` 이 프레임마다 갱신하는 통합 맵이며, `PlayerController` 가 읽는다. 공통 맵 · 키트 맵 · 게임 차이의 묶음이다(`InputMapBundle`).
+        // 게임플레이 입력 맵은 `InputSubsystem::beginFrame` 이 프레임마다 갱신하는 통합 맵이며, `PlayerController` 가 읽는다. 공통 맵 · 키트 맵 · 게임 차이의 묶음이다(`InputMapBundle`).
         // 묶음이 깨졌으면 게임을 띄우지 않는다 — 앞 게임의 바인딩을 그대로 들고 도는 것이 가장 찾기 어렵다. 겹침 검사가 여기서 게임 시작 전에 돈다.
         const AssetID   settingsAssetID{ _packConfig.resolve( constant::path::kGameSettingsFile ) };
         vector<AssetID> listInputMap;
@@ -362,10 +362,10 @@ namespace sw
             return false;
         if ( listInputMap.empty() )
             return true;
-        InputManager* const pInput = game::findSubsystem<InputManager>();
+        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
         {
-            SW_LOG_ERROR_ID( "GameInstance.GameSettingsInputMapNeeds", "GameSettings input maps of '%#' need the engine service InputManager, which is not bound to the game services - the game does not start",
+            SW_LOG_ERROR_ID( "GameInstance.GameSettingsInputMapNeeds", "GameSettings input maps of '%#' need the engine service InputSubsystem, which is not bound to the game services - the game does not start",
                              settingsAssetID.c_str() );
             return false;
         }
@@ -416,9 +416,9 @@ namespace sw
     {
         // 게임 모듈의 기능(`SW_GAME_FEATURE`)은 인스턴스를 만들기 전에 붙는다(`GameModuleManager::bindGameAPI` → `registerModuleTypes` → 등록자 붙이기 → `createGameInstance`).
         // 그래도 없으면 `activateFeatures` 가 모르는 기능으로 알리고 여기서 진다 — 게임을 띄우지 않는다(기능 없이 켜지 않는다).
-        InputManager* const pInput = game::findSubsystem<InputManager>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
-        _pGameFeatureScope         = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _packConfig, pInput != nullptr ? &pInput->getInputMap() : nullptr,
-                                                                    hashed_string( "gameFeatures" ), GameFeatureScope::CatalogRule::PackData, vector<hashed_string>{} );
+        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
+        _pGameFeatureScope           = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _packConfig, pInput != nullptr ? &pInput->getInputMap() : nullptr,
+                                                                      hashed_string( "gameFeatures" ), GameFeatureScope::CatalogRule::PackData, vector<hashed_string>{} );
         if ( _pGameFeatureScope->activateFeatures( _packConfig._data._listGameFeature ) == false )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameFeaturesNotActivated", "The game features (GameSettings gameFeatures) could not be activated (see the messages above) - the game does not start" );
@@ -513,8 +513,8 @@ namespace sw
 
     bool GameInstance::isInServerWorld() const
     {
-        const SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        const Scene* const        pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        const Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         return pScene != nullptr && pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>().isServerWorld();
     }
 
@@ -523,8 +523,8 @@ namespace sw
         if ( isInServerWorld() )
             return;
         _preSessionSave.clear();
-        const SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        const bool                bInOwnWorld   = pSceneManager != nullptr && pSceneManager->getActiveScene() != nullptr && pSceneManager->isWorldPlaying() && _saveLock.isBlocked() == false;
+        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        const bool                  bInOwnWorld   = pSceneManager != nullptr && pSceneManager->getActiveScene() != nullptr && pSceneManager->isWorldPlaying() && _saveLock.isBlocked() == false;
         if ( bInOwnWorld == false )
             return; // 첫 씬 앞(실행 인자)이거나 저장할 수 없는 자리다(타이틀 · 씬을 여는 중 · 연출)
         if ( _pAutosave != nullptr )

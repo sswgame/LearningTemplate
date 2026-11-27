@@ -70,13 +70,13 @@
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/View/FrameViewports.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Window/GenericWindow.h"
@@ -143,7 +143,7 @@ namespace sw::editor
         const bool                                    bReflectionBaking = pReflectionBake != nullptr && pReflectionBake->isRunning();
         const bool                                    bWorking          = pContext->getSubsystem<AssetHotReload>().isImportBusy() || bLightBaking || bReflectionBaking;
         // 엔진이 비동기로 나르는 일 — 도착하면 화면이 바뀌지만 창 메시지는 오지 않는다(시나리오가 기다리는 `Assets.Pending` 과 같은 판정).
-        SceneManager&      sceneManager = editor::getSubsystem<SceneManager>();
+        SceneSubsystem&    sceneManager = editor::getSubsystem<SceneSubsystem>();
         const Scene* const pScene       = sceneManager.getActiveScene();
         const bool         bLoading     = sceneManager.isTransitioning() || CaptureReadiness::countPendingJobs( pScene != nullptr ? pScene->getObjectManager() : nullptr ) > 0;
         // UI 쪽 까닭은 UI 프레임 끝에 넘긴 값 묶음에서 읽는다 — 살아 있는 ImGui 상태를 게임 스레드가 읽지 않는다.
@@ -211,7 +211,7 @@ namespace sw::editor
             /** @brief 무인 자동화가 사람의 장치 입력을 막는 중이면 true 입니다. 이때 플랫폼 백엔드가 ImGui 에 넣는 실제 커서와 키를 지웁니다. */
             static bool isOSDeviceInputBlocked()
             {
-                return editor::getSubsystem<const InputManager>().isOSDeviceInputBlocked(); // 필수 - 에디터 프레임마다 묻는다
+                return editor::getSubsystem<const InputSubsystem>().isOSDeviceInputBlocked(); // 필수 - 에디터 프레임마다 묻는다
             }
 
             /** @brief 뷰의 렌더 타깃 핸들 · 크기 · 창 안 자리를 호스트 형식으로 씁니다. @p pView 가 없으면 빈 값이며, 이번 프레임에 그 뷰를 그리지 않았다는 뜻입니다. */
@@ -275,7 +275,7 @@ namespace sw::editor
              */
             static bool resumeEditSession( EditorContext& context )
             {
-                const uint64     generation = editor::getSubsystem<SceneManager>().getSceneGeneration();
+                const uint64     generation = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
                 EditorWorkspace& workspace  = context.getSubsystem<EditorWorkspace>();
                 workspace.setObservedSceneGeneration( generation );
                 workspace.captureSceneDiskBaseline(); // 앞 인스턴스의 기준은 함께 사라졌다 — 지금 디스크부터 다시 본다
@@ -1047,7 +1047,7 @@ namespace sw::editor
 
         if ( _platformBackend != nullptr )
         {
-            // 셸이 이미 장치 이벤트를 버리지만(`InputManager::shouldDropNativeEvent`), 비클라이언트 이벤트와 떠남 이벤트(WM_NCMOUSEMOVE, WM_MOUSELEAVE)도 커서 위치를 넣는다.
+            // 셸이 이미 장치 이벤트를 버리지만(`InputSubsystem::shouldDropNativeEvent`), 비클라이언트 이벤트와 떠남 이벤트(WM_NCMOUSEMOVE, WM_MOUSELEAVE)도 커서 위치를 넣는다.
             const ScopedImGuiOSInputFilter osInputFilter{ ImGuiEditorInternal::isOSDeviceInputBlocked() };
             _platformBackend->processEvent( event );
         }

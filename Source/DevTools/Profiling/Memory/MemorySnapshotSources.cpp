@@ -23,7 +23,7 @@
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -266,7 +266,7 @@ namespace sw
                 sources._listAssetCache.push_back( pCache );
             }
         }
-        if ( const SceneManager* pScenes = engine::findSubsystem<SceneManager>(); pScenes != nullptr )
+        if ( const SceneSubsystem* pScenes = engine::findSubsystem<SceneSubsystem>(); pScenes != nullptr )
         {
             vector<Scene*> listScene;
             pScenes->collectAllScenes( listScene );

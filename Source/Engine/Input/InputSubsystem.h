@@ -1,5 +1,5 @@
 /**
- * @file InputManager.h
+ * @file InputSubsystem.h
  * @brief App 과 Game 이 쓰는 입력 장치 레지스트리, 락프리 비동기 이벤트 큐, 이벤트 디스패치를 한데 모은 허브입니다.
  */
 #pragma once
@@ -73,23 +73,23 @@ namespace sw
 namespace sw
 {
     /**
-     * @class InputManager
+     * @class InputSubsystem
      * @brief 다형 IInputDevice 를 등록하고 관리하며, 락프리 원시 이벤트 큐로 OS 메시지를 프레임에 맞추는 중앙 허브입니다.
      * @details 모듈이 단 콜백(장치 변경, 게임패드 연결, 글자 입력, 조합)은 구독(`Subscription`)이라 그 모듈의 소유자가 사라질 때 풀린다.
      *          모듈 라이브러리를 언로드하기 전에 그 범위의 콜백을 해제하고, 그 범위에 vtable 이 있는 장치를 등록에서 제거한다(`onModuleUnloading`).
      */
-    class SW_API InputManager final : public Subsystem
+    class SW_API InputSubsystem final : public Subsystem
     {
     public:
         using ActiveDeviceChangedDelegate = Delegate<void( InputGlyphStyle )>;
         using GamepadConnectionDelegate   = Delegate<void( uint32, bool )>;
         using TextInputDelegate           = Delegate<void( string_view )>;
 
-        InputManager();
-        ~InputManager() override;
+        InputSubsystem();
+        ~InputSubsystem() override;
 
-        InputManager( const InputManager& )            = delete;
-        InputManager& operator=( const InputManager& ) = delete;
+        InputSubsystem( const InputSubsystem& )            = delete;
+        InputSubsystem& operator=( const InputSubsystem& ) = delete;
 
         // ------------------------------------------------------------------------------
         // 1) 수명 주기와 프레임 제어
@@ -489,7 +489,7 @@ namespace sw
 
         // ------------------------------------------------------------------------------
         // 9) 플랫폼별 구현(Windows: InputManagerWin32.cpp, Linux: InputManagerX11.cpp, 리눅스 전용 서버: Headless/InputManagerHeadless.cpp)
-        //    InputManager.cpp 는 이 함수들을 부르기만 한다. 거기에 #ifdef 를 추가하지 말 것.
+        //    InputSubsystem.cpp 는 이 함수들을 부르기만 한다. 거기에 #ifdef 를 추가하지 말 것.
         // ------------------------------------------------------------------------------
         /** @brief 플랫폼별 게임패드 백엔드를 만들어 registerDevice() 로 등록합니다(Windows: XInput, Linux: 조이스틱 API). */
         void registerPlatformGamepads();
@@ -576,7 +576,7 @@ namespace sw
         MouseDevice*                              _pMouse;                  /**< 편의 API 용 캐시 포인터입니다. */
         TouchDevice*                              _pTouch;                  /**< 편의 API 용 캐시 포인터입니다. */
         GamepadDevice*                            _pGamepad;                /**< 0번 게임패드 편의 API 용 캐시 포인터입니다(1~3번은 getGamepad(index) 로 조회). */
-        unique_ptr<InputMap>                      _pInputMap;               /**< 이 InputManager 에 연결된 기본 InputMap 인스턴스입니다. */
+        unique_ptr<InputMap>                      _pInputMap;               /**< 이 InputSubsystem 에 연결된 기본 InputMap 인스턴스입니다. */
         vector<unique_ptr<InputMap>>              _listUserMap;             /**< 로컬 멀티의 사용자 1 부터의 입력 맵입니다(`openLocalUsers`). 닫혔으면 비었습니다. */
         vector<InputUserDevices>                  _listUserDevices;         /**< 로컬 멀티의 사용자마다 짝지은 장치입니다(사용자 0 포함). 닫혔으면 비었습니다. */
         vector<MouseLockClaim>                    _listMouseLockClaim;      /**< 마우스 잠금을 쥔 것들입니다(뒤가 이긴다). */
@@ -629,6 +629,6 @@ namespace sw
         SubscriptionList                          _virtualInputSubscriptions;           /**< 가상 입력 붙임의 구독입니다. 다른 멤버보다 먼저 닫히게 맨 끝에 둔다. */
 
     private:
-        SW_SUBSYSTEM_SLOT( InputManager, Required );
+        SW_SUBSYSTEM_SLOT( InputSubsystem, Required );
     };
 } // namespace sw

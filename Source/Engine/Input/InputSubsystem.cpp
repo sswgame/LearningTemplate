@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -21,7 +21,7 @@
 #include "Engine/Window/WindowTextInput.h"
 
 // 이 파일은 플랫폼에 독립적이다. 플랫폼별 구현(게임패드 백엔드, 커서 잠금과 표시,
-// 접근성 단축키 억제)은 InputManager.h 의 "플랫폼별 구현" 절에 있는 훅(registerPlatformGamepads() 등)으로만
+// 접근성 단축키 억제)은 InputSubsystem.h 의 "플랫폼별 구현" 절에 있는 훅(registerPlatformGamepads() 등)으로만
 // 연결하고, 실제 구현은 Windows/InputManagerWin32.cpp 와 Linux/InputManagerX11.cpp 에 있다.
 // 새 플랫폼을 추가하거나 플랫폼 동작을 바꿀 때 이 파일을 건드릴 필요가 없어야 한다.
 
@@ -71,7 +71,7 @@ namespace sw
         };
     } // namespace
 
-    InputManager::InputManager()
+    InputSubsystem::InputSubsystem()
         : _queueRawEvent{}
         , _droppedRawEventCount{ 0 }
         , _collectingInputFrame{ 1 }
@@ -124,14 +124,14 @@ namespace sw
         , _bNativeWindowFocused{ SW_FALSE }
         , _bAccessibilityShortcutsDisabled{ SW_FALSE }
         , _bBackgroundGamepadInput{ SW_TRUE }
-        , _mouseLockSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputManager::releaseMouseLock, this ) }
-        , _sharedLayerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputManager::releaseSharedLayer, this ) }
-        , _keyboardFocusSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputManager::releaseKeyboardFocus, this ) }
-        , _virtualInputSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputManager::releaseVirtualInput, this ) }
+        , _mouseLockSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputSubsystem::releaseMouseLock, this ) }
+        , _sharedLayerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputSubsystem::releaseSharedLayer, this ) }
+        , _keyboardFocusSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputSubsystem::releaseKeyboardFocus, this ) }
+        , _virtualInputSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &InputSubsystem::releaseVirtualInput, this ) }
     {
     }
 
-    SubsystemInitResult InputManager::initializeSubsystem()
+    SubsystemInitResult InputSubsystem::initializeSubsystem()
     {
         if ( initialize() == false )
             return SubsystemInitResult::Failed;
@@ -139,12 +139,12 @@ namespace sw
         return SubsystemInitResult::Succeeded;
     }
 
-    InputManager::~InputManager()
+    InputSubsystem::~InputSubsystem()
     {
         shutdown();
     }
 
-    bool InputManager::initialize()
+    bool InputSubsystem::initialize()
     {
         if ( _bInitialized == SW_TRUE )
             return true;
@@ -174,11 +174,11 @@ namespace sw
         _pInputMap->setInputManager( this );
 
         _bInitialized = SW_TRUE;
-        SW_LOG_INFO_ID( "InputManager.InputManagerInitializedDevices", "InputManager initialized with %# devices.", static_cast<int32>( _listDevice.size() ) );
+        SW_LOG_INFO_ID( "InputSubsystem.InputManagerInitializedDevices", "InputSubsystem initialized with %# devices.", static_cast<int32>( _listDevice.size() ) );
         return true;
     }
 
-    void InputManager::shutdown()
+    void InputSubsystem::shutdown()
     {
         if ( _bInitialized == SW_FALSE )
             return;
@@ -218,29 +218,29 @@ namespace sw
         _listQueuedEvent.clear();
 
         _bInitialized = SW_FALSE;
-        SW_LOG_INFO_ID( "InputManager.InputManagerShutDown", "InputManager shut down." );
+        SW_LOG_INFO_ID( "InputSubsystem.InputManagerShutDown", "InputSubsystem shut down." );
     }
 
-    bool InputManager::postRawEvent( const RawInputEvent& rawEvent )
+    bool InputSubsystem::postRawEvent( const RawInputEvent& rawEvent )
     {
         return postRawEventAt( rawEvent, getCollectingInputFrame() );
     }
 
-    bool InputManager::postRawEventAt( const RawInputEvent& rawEvent, uint32 inputFrame )
+    bool InputSubsystem::postRawEventAt( const RawInputEvent& rawEvent, uint32 inputFrame )
     {
         if ( _bInputMuted == SW_TRUE )
             return false;
         return enqueueRawEvent( rawEvent, inputFrame );
     }
 
-    bool InputManager::postWindowStateEvent( const RawInputEvent& rawEvent )
+    bool InputSubsystem::postWindowStateEvent( const RawInputEvent& rawEvent )
     {
         // 음소거는 "입력을 무시한다" 는 뜻이지 "창이 포커스를 잃은 것도 모른다" 는 뜻이 아니다. 음소거 중에 포커스를 잃고
         // 음소거가 풀린 뒤에도 그 전의 눌림이 남아 있으면 안 된다.
         return enqueueRawEvent( rawEvent, getCollectingInputFrame() );
     }
 
-    bool InputManager::enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame )
+    bool InputSubsystem::enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame )
     {
         QueuedRawEvent queued{ rawEvent, inputFrame };
         queued._event._timeMicroseconds = _pfnNowMicroseconds();
@@ -250,13 +250,13 @@ namespace sw
         return bPushed;
     }
 
-    void InputManager::setClock( ClockFunction pfnNowMicroseconds )
+    void InputSubsystem::setClock( ClockFunction pfnNowMicroseconds )
     {
         SW_ASSERT( pfnNowMicroseconds != nullptr );
         _pfnNowMicroseconds = pfnNowMicroseconds;
     }
 
-    void InputManager::assignFrameFractions( size_t osEventCount, float32 deltaSeconds )
+    void InputSubsystem::assignFrameFractions( size_t osEventCount, float32 deltaSeconds )
     {
         // 창은 지난 프레임 길이만큼이다 — 엔진이 측정한 델타와 같은 시계(QPC)를 본다. 창 밖(그보다 먼저 들어온 이벤트)은 0, 시계 앞은 1 로 자른다.
         const int64   windowMicroseconds = MathUtil::max( int64{ 1 }, static_cast<int64>( static_cast<float64>( deltaSeconds ) * 1.0e6 ) );
@@ -270,7 +270,7 @@ namespace sw
         }
     }
 
-    void InputManager::recordFramePress( const RawInputEvent& rawEvent )
+    void InputSubsystem::recordFramePress( const RawInputEvent& rawEvent )
     {
         InputSlot  slot{};
         const bool bKeyPress     = rawEvent._type == RawInputEventKind::KeyDown && rawEvent._bRepeat == SW_FALSE;
@@ -294,7 +294,7 @@ namespace sw
         } );
     }
 
-    bool InputManager::tryGetPressInstant( const InputSlot& slot, InputPressInstant& outInstant ) const
+    bool InputSubsystem::tryGetPressInstant( const InputSlot& slot, InputPressInstant& outInstant ) const
     {
         for ( const FramePress& press : _listFramePress )
         {
@@ -312,7 +312,7 @@ namespace sw
         return true;
     }
 
-    void InputManager::registerDevice( unique_ptr<IInputDevice> pDevice )
+    void InputSubsystem::registerDevice( unique_ptr<IInputDevice> pDevice )
     {
         if ( pDevice == nullptr )
             return;
@@ -329,7 +329,7 @@ namespace sw
         _listDevice.push_back( std::move( pDevice ) );
     }
 
-    void InputManager::unregisterDevice( IInputDevice* pDevice )
+    void InputSubsystem::unregisterDevice( IInputDevice* pDevice )
     {
         if ( pDevice == nullptr )
             return;
@@ -376,7 +376,7 @@ namespace sw
         }
     }
 
-    IInputDevice* InputManager::getDevice( InputDeviceKind kind, uint32 deviceIndex ) const
+    IInputDevice* InputSubsystem::getDevice( InputDeviceKind kind, uint32 deviceIndex ) const
     {
         for ( const auto& pDev : _listDevice )
         {
@@ -387,21 +387,21 @@ namespace sw
         return nullptr;
     }
 
-    GamepadDevice* InputManager::getGamepad( uint32 deviceIndex ) const
+    GamepadDevice* InputSubsystem::getGamepad( uint32 deviceIndex ) const
     {
         IInputDevice* pDev = getDevice( InputDeviceKind::Gamepad, deviceIndex );
         return static_cast<GamepadDevice*>( pDev );
     }
 
     // 프레임 단계(폴링 → 큐 비우기 → 가상 입력 → 적용 → 마무리 → 글리프 감지 → 맵 갱신)의 순서가 곧 의미인 선형 본문이라 나누지 않는다.
-    void InputManager::beginFrame( RealSeconds unscaledDeltaTime )
+    void InputSubsystem::beginFrame( RealSeconds unscaledDeltaTime )
     {
         const float32         unscaledDeltaSeconds = unscaledDeltaTime.count();
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         ++_beginFrameCount;
         const uint32 droppedCount = _droppedRawEventCount.exchange( 0, std::memory_order_relaxed );
         if ( droppedCount > 0 )
-            SW_LOG_WARNING_ID( "InputManager.RawInputEventQueue", "Raw input event queue full (capacity=%#). %# event(s) dropped in previous frame.", static_cast<int32>( _queueRawEvent.capacity() ), droppedCount );
+            SW_LOG_WARNING_ID( "InputSubsystem.RawInputEventQueue", "Raw input event queue full (capacity=%#). %# event(s) dropped in previous frame.", static_cast<int32>( _queueRawEvent.capacity() ), droppedCount );
 
         // 지난 프레임까지 뗀 패드 컨트롤은 가림을 푼다(폴링 전이라 지난 프레임의 상태다 — 키와 같은 규칙).
         releaseCapturedGamepadControls();
@@ -557,11 +557,11 @@ namespace sw
             _sessionPlayback.reset();
     }
 
-    bool InputManager::openLocalUsers( uint32 userCount )
+    bool InputSubsystem::openLocalUsers( uint32 userCount )
     {
         if ( _pInputMap == nullptr || _listUserDevices.empty() == false || userCount < 2 || userCount > kMaxLocalUsers )
         {
-            SW_LOG_ERROR_ID( "InputManager.LocalUsersRefused", "Local users (%#) could not be opened - the count must be 2 to %#, the input map must exist and no local users may be open (open: %#)", userCount,
+            SW_LOG_ERROR_ID( "InputSubsystem.LocalUsersRefused", "Local users (%#) could not be opened - the count must be 2 to %#, the input map must exist and no local users may be open (open: %#)", userCount,
                              kMaxLocalUsers, getLocalUserCount() );
             return false;
         }
@@ -602,11 +602,11 @@ namespace sw
         _listUserDevices.resize( userCount );
         _listUserDevices[0]._bKeyboardMouse = SW_TRUE;
         pairLocalUsers();
-        SW_LOG_INFO_ID( "InputManager.LocalUsersOpened", "%# local users share this screen - user 0 uses the keyboard and mouse", userCount );
+        SW_LOG_INFO_ID( "InputSubsystem.LocalUsersOpened", "%# local users share this screen - user 0 uses the keyboard and mouse", userCount );
         return true;
     }
 
-    void InputManager::closeLocalUsers()
+    void InputSubsystem::closeLocalUsers()
     {
         if ( _listUserDevices.empty() )
             return;
@@ -616,17 +616,17 @@ namespace sw
             _pInputMap->setUserDevices( nullopt );
     }
 
-    Subscription InputManager::pushSharedLayer( const hashed_string& layer, bool bBlockLower )
+    Subscription InputSubsystem::pushSharedLayer( const hashed_string& layer, bool bBlockLower )
     {
         return addSharedLayer( layer, true, bBlockLower );
     }
 
-    Subscription InputManager::enableSharedLayer( const hashed_string& layer )
+    Subscription InputSubsystem::enableSharedLayer( const hashed_string& layer )
     {
         return addSharedLayer( layer, false, false );
     }
 
-    Subscription InputManager::addSharedLayer( const hashed_string& layer, bool bStacked, bool bBlockLower )
+    Subscription InputSubsystem::addSharedLayer( const hashed_string& layer, bool bStacked, bool bBlockLower )
     {
         SharedLayer shared;
         shared._layer       = layer;
@@ -643,25 +643,25 @@ namespace sw
         return _sharedLayerSubscriptions.issue( _lastSharedLayerID );
     }
 
-    void InputManager::applySharedLayer( SharedLayer& shared, InputMap& map )
+    void InputSubsystem::applySharedLayer( SharedLayer& shared, InputMap& map )
     {
         shared._listMapLayer.push_back( shared._bStacked ? map.pushLayer( shared._layer, shared._bBlockLower ) : map.enableLayer( shared._layer ) );
     }
 
-    void InputManager::releaseSharedLayer( uint64 id )
+    void InputSubsystem::releaseSharedLayer( uint64 id )
     {
         (void)VectorUtil::removeIf( _listSharedLayer, [id]( const SharedLayer& shared )
         { return shared._id == id; } ); // 맵마다의 구독이 함께 풀린다
     }
 
-    InputMap* InputManager::findUserMap( uint32 userIndex )
+    InputMap* InputSubsystem::findUserMap( uint32 userIndex )
     {
         if ( userIndex == 0 )
             return _pInputMap.get();
         return userIndex - 1 < _listUserMap.size() ? _listUserMap[userIndex - 1].get() : nullptr;
     }
 
-    void InputManager::pairLocalUsers()
+    void InputSubsystem::pairLocalUsers()
     {
         if ( _listUserDevices.empty() )
             return;
@@ -680,7 +680,7 @@ namespace sw
         }
     }
 
-    bool InputManager::playSessionRecording( const AbsolutePath& filePath )
+    bool InputSubsystem::playSessionRecording( const AbsolutePath& filePath )
     {
         if ( _sessionRecording.loadFromFile( filePath ) == false )
             return false;
@@ -689,7 +689,7 @@ namespace sw
         return true;
     }
 
-    void InputManager::syncVirtualCursorToMap()
+    void InputSubsystem::syncVirtualCursorToMap()
     {
         const InputMapVirtualCursor stick   = _pInputMap != nullptr ? _pInputMap->getVirtualCursorStick() : InputMapVirtualCursor::Off;
         const bool                  bWanted = stick != InputMapVirtualCursor::Off;
@@ -703,7 +703,7 @@ namespace sw
     }
 
     // 이벤트 종류마다 장치 한 곳에 적용하는 짧은 switch 디스패처라 나누지 않는다.
-    void InputManager::dispatchRawEvent( const RawInputEvent& rawEvent )
+    void InputSubsystem::dispatchRawEvent( const RawInputEvent& rawEvent )
     {
         switch ( rawEvent._type )
         {
@@ -887,7 +887,7 @@ namespace sw
         }
     }
 
-    void InputManager::endFrame()
+    void InputSubsystem::endFrame()
     {
         for ( auto& pDev : _listDevice )
         {
@@ -896,18 +896,18 @@ namespace sw
         }
     }
 
-    void InputManager::onWindowFocusGained()
+    void InputSubsystem::onWindowFocusGained()
     {
         syncMouseLock();
     }
 
-    void InputManager::onWindowFocusLost()
+    void InputSubsystem::onWindowFocusLost()
     {
         syncMouseLock();
         resetAllDeviceState();
     }
 
-    void InputManager::onAppSuspended()
+    void InputSubsystem::onAppSuspended()
     {
         for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
         {
@@ -917,7 +917,7 @@ namespace sw
         postWindowStateEvent( RawInputEvent::makeFocusChange( false ) );
     }
 
-    void InputManager::resetAllDeviceState()
+    void InputSubsystem::resetAllDeviceState()
     {
         for ( auto& pDev : _listDevice )
         {
@@ -935,7 +935,7 @@ namespace sw
         }
     }
 
-    void InputManager::resetGameInstanceState( GameInstanceBoundary boundary )
+    void InputSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
     {
         if ( boundary != GameInstanceBoundary::Ended )
             return;
@@ -945,12 +945,12 @@ namespace sw
         clearMouseClipSubRect();
     }
 
-    const utf8* InputManager::findGameInstanceState() const
+    const utf8* InputSubsystem::findGameInstanceState() const
     {
         return _listUserDevices.empty() ? nullptr : "local users";
     }
 
-    Subscription InputManager::claimKeyboardFocus( InputKeyboardFocus owner )
+    Subscription InputSubsystem::claimKeyboardFocus( InputKeyboardFocus owner )
     {
         SW_ASSERT( owner != InputKeyboardFocus::Game && owner != InputKeyboardFocus::Count );
         if ( owner == InputKeyboardFocus::Game || owner == InputKeyboardFocus::Count )
@@ -960,13 +960,13 @@ namespace sw
         return _keyboardFocusSubscriptions.issue( static_cast<uint64>( owner ) );
     }
 
-    void InputManager::releaseKeyboardFocus( uint64 ownerID )
+    void InputSubsystem::releaseKeyboardFocus( uint64 ownerID )
     {
         --_arrKeyboardClaimCount[static_cast<size_t>( ownerID )];
         syncKeyboardFocus();
     }
 
-    void InputManager::syncKeyboardFocus()
+    void InputSubsystem::syncKeyboardFocus()
     {
         InputKeyboardFocus focus = InputKeyboardFocus::Game;
         for ( size_t ownerIndex = 0; ownerIndex < kKeyboardFocusCount; ++ownerIndex )
@@ -985,7 +985,7 @@ namespace sw
         syncMouseLock();
     }
 
-    bool InputManager::isKeyVisibleToGame( Key key ) const
+    bool InputSubsystem::isKeyVisibleToGame( Key key ) const
     {
         if ( _keyboardFocus != InputKeyboardFocus::Game )
             return false;
@@ -995,7 +995,7 @@ namespace sw
         return ( _arrCapturedKeyMask[keyIndex / 64] & ( uint64{ 1 } << ( keyIndex % 64 ) ) ) == 0;
     }
 
-    bool InputManager::isGamepadControlVisibleToGame( uint32 deviceIndex, uint16 controlIndex ) const
+    bool InputSubsystem::isGamepadControlVisibleToGame( uint32 deviceIndex, uint16 controlIndex ) const
     {
         if ( _keyboardFocus == InputKeyboardFocus::DevConsole )
             return false;
@@ -1004,7 +1004,7 @@ namespace sw
         return ( _arrCapturedGamepadMask[deviceIndex] & InputManagerInternal::makeGamepadControlBit( controlIndex ) ) == 0;
     }
 
-    void InputManager::captureHeldGamepadControls()
+    void InputSubsystem::captureHeldGamepadControls()
     {
         for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
         {
@@ -1014,7 +1014,7 @@ namespace sw
         }
     }
 
-    void InputManager::releaseCapturedGamepadControls()
+    void InputSubsystem::releaseCapturedGamepadControls()
     {
         for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
         {
@@ -1026,7 +1026,7 @@ namespace sw
         }
     }
 
-    void InputManager::releaseCapturedKeys()
+    void InputSubsystem::releaseCapturedKeys()
     {
         if ( _pKeyboard == nullptr )
             return;
@@ -1044,7 +1044,7 @@ namespace sw
         }
     }
 
-    Subscription InputManager::bindTextInputCallback( TextInputDelegate callback, InputKeyboardFocus owner )
+    Subscription InputSubsystem::bindTextInputCallback( TextInputDelegate callback, InputKeyboardFocus owner )
     {
         SW_ASSERT( owner != InputKeyboardFocus::Count );
         if ( owner == InputKeyboardFocus::Count )
@@ -1052,7 +1052,7 @@ namespace sw
         return _arrOnTextInput[static_cast<size_t>( owner )].bind( std::move( callback ) );
     }
 
-    Subscription InputManager::bindTextCompositionCallback( TextInputDelegate callback, InputKeyboardFocus owner )
+    Subscription InputSubsystem::bindTextCompositionCallback( TextInputDelegate callback, InputKeyboardFocus owner )
     {
         SW_ASSERT( owner != InputKeyboardFocus::Count );
         if ( owner == InputKeyboardFocus::Count )
@@ -1060,7 +1060,7 @@ namespace sw
         return _arrOnTextComposition[static_cast<size_t>( owner )].bind( std::move( callback ) );
     }
 
-    void InputManager::setActiveGlyphStyle( InputGlyphStyle type )
+    void InputSubsystem::setActiveGlyphStyle( InputGlyphStyle type )
     {
         if ( _activeGlyphStyle != type )
         {
@@ -1070,7 +1070,7 @@ namespace sw
         }
     }
 
-    bool InputManager::wasAnyInputPressed() const
+    bool InputSubsystem::wasAnyInputPressed() const
     {
         // 키보드는 게임이 포커스를 가질 때만 "아무 키" 로 본다. 콘솔에 치는 글자가 "Press Any Key" 를 넘기지 않게 하기 위해서다.
         const bool bKeyboardAnyKey = _pKeyboard != nullptr && _keyboardFocus == InputKeyboardFocus::Game && _pKeyboard->wasAnyKeyPressed();
@@ -1087,7 +1087,7 @@ namespace sw
         return false;
     }
 
-    bool InputManager::findFirstPressedSlot( InputSlot& outSlot ) const
+    bool InputSubsystem::findFirstPressedSlot( InputSlot& outSlot ) const
     {
         if ( _pKeyboard != nullptr && _keyboardFocus != InputKeyboardFocus::DevConsole )
         {
@@ -1128,14 +1128,14 @@ namespace sw
         return false;
     }
 
-    void InputManager::onTextInput( string_view text )
+    void InputSubsystem::onTextInput( string_view text )
     {
         const TextInputDelegate& onTextInput = _arrOnTextInput[static_cast<size_t>( _keyboardFocus )].get();
         if ( text.empty() == false && onTextInput.isBound() )
             onTextInput( text );
     }
 
-    void InputManager::onTextComposition( string_view text )
+    void InputSubsystem::onTextComposition( string_view text )
     {
         // 빈 글도 넘긴다 - 조합이 취소됐다는 소식이다. 막으면 위젯에 지운 조합 글이 남는다.
         const TextInputDelegate& onTextComposition = _arrOnTextComposition[static_cast<size_t>( _keyboardFocus )].get();
@@ -1143,7 +1143,7 @@ namespace sw
             onTextComposition( text );
     }
 
-    void InputManager::postWindowTextInput( const WindowTextInputEvent& event )
+    void InputSubsystem::postWindowTextInput( const WindowTextInputEvent& event )
     {
         if ( event._kind == WindowTextInputKind::Composition )
         {
@@ -1161,7 +1161,7 @@ namespace sw
         }
     }
 
-    void InputManager::postTextComposition( string_view text )
+    void InputSubsystem::postTextComposition( string_view text )
     {
         string_view rest = text;
         do
@@ -1175,14 +1175,14 @@ namespace sw
         } while ( rest.empty() == false );
     }
 
-    void InputManager::setTextInputArea( const WindowTextInputArea& area )
+    void InputSubsystem::setTextInputArea( const WindowTextInputArea& area )
     {
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow != nullptr )
             pWindow->setTextInputArea( area );
     }
 
-    float2 InputManager::getMousePositionNormalized() const
+    float2 InputSubsystem::getMousePositionNormalized() const
     {
         if ( _pMouse == nullptr || _gameView.isEmpty() )
             return float2{};
@@ -1192,12 +1192,12 @@ namespace sw
                        MathUtil::clamp( localY / static_cast<float32>( _gameView._size._y ), 0.0f, 1.0f ) };
     }
 
-    int2 InputManager::getMouseDelta() const
+    int2 InputSubsystem::getMouseDelta() const
     {
         return _pMouse != nullptr ? _pMouse->getDelta() : int2{};
     }
 
-    bool InputManager::isPointerOverRect( int32 x, int32 y, int32 width, int32 height ) const
+    bool InputSubsystem::isPointerOverRect( int32 x, int32 y, int32 width, int32 height ) const
     {
         if ( _pMouse == nullptr || _pMouse->isPointerInside() == false )
             return false;
@@ -1205,7 +1205,7 @@ namespace sw
         return ( x <= mousePos._x && mousePos._x < ( x + width ) && y <= mousePos._y && mousePos._y < ( y + height ) );
     }
 
-    bool InputManager::isPointerOwnedByGame() const
+    bool InputSubsystem::isPointerOwnedByGame() const
     {
         // 배타 가상 입력 중에는 게임이 OS 포인터를 잡지 않는다(사람이 같은 기계를 쓴다). 잠금 모드(장치 상태)는 남겨 두고, 가상 입력을 떼면 `syncMouseLock` 이 다시 건다.
         if ( isOSInputSuppressed() )
@@ -1216,12 +1216,12 @@ namespace sw
         return _pMouse == nullptr || _pMouse->getLockMode() == MouseLockMode::None || _bMouseLockEngaged == SW_TRUE;
     }
 
-    bool InputManager::isMouseLockActive() const
+    bool InputSubsystem::isMouseLockActive() const
     {
         return _pMouse != nullptr && _pMouse->getLockMode() != MouseLockMode::None && isPointerOwnedByGame();
     }
 
-    void InputManager::syncMouseLock()
+    void InputSubsystem::syncMouseLock()
     {
         if ( isMouseLockActive() )
             applyMouseLockMode();
@@ -1238,7 +1238,7 @@ namespace sw
             applyCursorShapePlatform(); // 숨긴 동안 바뀐 모양을 다시 보일 때 적용한다(X11 은 보이기가 기본 커서로 되돌린다)
     }
 
-    void InputManager::setCursorShape( CursorShape shape )
+    void InputSubsystem::setCursorShape( CursorShape shape )
     {
         if ( _cursorShape == shape )
             return;
@@ -1247,7 +1247,7 @@ namespace sw
             applyCursorShapePlatform();
     }
 
-    void InputManager::onPlatformFocusChanged( bool bFocused )
+    void InputSubsystem::onPlatformFocusChanged( bool bFocused )
     {
         _bWindowFocused = bFocused ? SW_TRUE : SW_FALSE;
         if ( bFocused == false )
@@ -1266,7 +1266,7 @@ namespace sw
         syncMouseLock();
     }
 
-    bool InputManager::onPlatformPointerPressed( MouseButton button )
+    bool InputSubsystem::onPlatformPointerPressed( MouseButton button )
     {
         if ( _bWindowFocused == SW_FALSE || _bMouseLockEngaged == SW_TRUE )
             return false;
@@ -1281,7 +1281,7 @@ namespace sw
         return true;
     }
 
-    bool InputManager::onPlatformPointerReleased( MouseButton button )
+    bool InputSubsystem::onPlatformPointerReleased( MouseButton button )
     {
         if ( isMouseButtonConsumed( button ) == false )
             return false;
@@ -1289,12 +1289,12 @@ namespace sw
         return true;
     }
 
-    bool InputManager::isMouseButtonConsumed( MouseButton button ) const
+    bool InputSubsystem::isMouseButtonConsumed( MouseButton button ) const
     {
         return button < MouseButton::Count && ( _consumedButtonMask & ( 1u << static_cast<uint32>( button ) ) ) != 0;
     }
 
-    void InputManager::onPlatformAltChanged( bool bHeld )
+    void InputSubsystem::onPlatformAltChanged( bool bHeld )
     {
         const uint8 bNewHeld = bHeld ? SW_TRUE : SW_FALSE;
         if ( _bAltHeld == bNewHeld )
@@ -1303,21 +1303,21 @@ namespace sw
         syncMouseLock();
     }
 
-    Subscription InputManager::claimMouseLock( MouseLockMode mode )
+    Subscription InputSubsystem::claimMouseLock( MouseLockMode mode )
     {
         _listMouseLockClaim.push_back( MouseLockClaim{ ++_lastMouseLockID, mode } );
         syncMouseLockClaims();
         return _mouseLockSubscriptions.issue( _lastMouseLockID );
     }
 
-    void InputManager::releaseMouseLock( uint64 id )
+    void InputSubsystem::releaseMouseLock( uint64 id )
     {
         (void)VectorUtil::removeIf( _listMouseLockClaim, [id]( const MouseLockClaim& claim )
         { return claim._id == id; } );
         syncMouseLockClaims();
     }
 
-    void InputManager::syncMouseLockClaims()
+    void InputSubsystem::syncMouseLockClaims()
     {
         if ( _pMouse == nullptr )
             return;
@@ -1335,27 +1335,27 @@ namespace sw
         syncMouseLock();
     }
 
-    void InputManager::setMouseClipSubRect( int32 left, int32 top, int32 right, int32 bottom )
+    void InputSubsystem::setMouseClipSubRect( int32 left, int32 top, int32 right, int32 bottom )
     {
         if ( _pMouse != nullptr )
             _pMouse->setClipSubRect( left, top, right, bottom );
         syncMouseLock();
     }
 
-    void InputManager::clearMouseClipSubRect()
+    void InputSubsystem::clearMouseClipSubRect()
     {
         if ( _pMouse != nullptr )
             _pMouse->clearClipSubRect();
         syncMouseLock();
     }
 
-    Subscription InputManager::attachVirtualInput( IVirtualInputSource& source, VirtualInputMode mode, bool bResetState )
+    Subscription InputSubsystem::attachVirtualInput( IVirtualInputSource& source, VirtualInputMode mode, bool bResetState )
     {
         const uint64 id = pushVirtualInput( source, mode, bResetState );
         return id != 0 ? _virtualInputSubscriptions.issue( id ) : Subscription{};
     }
 
-    void InputManager::runVirtualFrames( IVirtualInputSource& source, const vector<float32>& listDeltaSeconds )
+    void InputSubsystem::runVirtualFrames( IVirtualInputSource& source, const vector<float32>& listDeltaSeconds )
     {
         const size_t index = _listVirtualInput.size();
         if ( pushVirtualInput( source, VirtualInputMode::Exclusive, true ) == 0 )
@@ -1372,7 +1372,7 @@ namespace sw
         }
     }
 
-    bool InputManager::isOSInputSuppressed() const
+    bool InputSubsystem::isOSInputSuppressed() const
     {
         for ( const VirtualInputAttachment& attachment : _listVirtualInput )
         {
@@ -1382,7 +1382,7 @@ namespace sw
         return false;
     }
 
-    bool InputManager::isOSDeviceInputBlocked() const
+    bool InputSubsystem::isOSDeviceInputBlocked() const
     {
         for ( const VirtualInputAttachment& attachment : _listVirtualInput )
         {
@@ -1392,13 +1392,13 @@ namespace sw
         return false;
     }
 
-    uint32 InputManager::getVirtualFrameIndex( const IVirtualInputSource& source ) const
+    uint32 InputSubsystem::getVirtualFrameIndex( const IVirtualInputSource& source ) const
     {
         const VirtualInputAttachment* pAttachment = findVirtualInput( source );
         return pAttachment != nullptr ? pAttachment->_frameIndex : 0u;
     }
 
-    const InputManager::VirtualInputAttachment* InputManager::findVirtualInput( const IVirtualInputSource& source ) const
+    const InputSubsystem::VirtualInputAttachment* InputSubsystem::findVirtualInput( const IVirtualInputSource& source ) const
     {
         for ( const VirtualInputAttachment& attachment : _listVirtualInput )
         {
@@ -1408,11 +1408,11 @@ namespace sw
         return nullptr;
     }
 
-    uint64 InputManager::pushVirtualInput( IVirtualInputSource& source, VirtualInputMode mode, bool bResetState )
+    uint64 InputSubsystem::pushVirtualInput( IVirtualInputSource& source, VirtualInputMode mode, bool bResetState )
     {
         if ( findVirtualInput( source ) != nullptr )
         {
-            SW_LOG_ERROR_ID( "InputManager.VirtualInputAlreadyAttached", "The virtual input source is already attached - release its attachment before attaching it again" );
+            SW_LOG_ERROR_ID( "InputSubsystem.VirtualInputAlreadyAttached", "The virtual input source is already attached - release its attachment before attaching it again" );
             return 0;
         }
         const bool bWasExclusive = isOSInputSuppressed();
@@ -1433,11 +1433,11 @@ namespace sw
         if ( isOSInputSuppressed() != bWasExclusive )
             setGamepadVirtualSession( true );
         syncMouseLock();
-        SW_LOG_INFO_ID( "InputManager.VirtualInputAttached", "Virtual input attached (%#)", bExclusive ? "exclusive" : "mixed" );
+        SW_LOG_INFO_ID( "InputSubsystem.VirtualInputAttached", "Virtual input attached (%#)", bExclusive ? "exclusive" : "mixed" );
         return _lastVirtualInputID;
     }
 
-    void InputManager::popVirtualInputs( size_t index, bool bResetState )
+    void InputSubsystem::popVirtualInputs( size_t index, bool bResetState )
     {
         const bool   bWasExclusive = isOSInputSuppressed();
         const uint32 frameCount    = _listVirtualInput[index]._frameIndex;
@@ -1451,10 +1451,10 @@ namespace sw
         if ( isOSInputSuppressed() != bWasExclusive )
             setGamepadVirtualSession( false );
         syncMouseLock();
-        SW_LOG_INFO_ID( "InputManager.VirtualInputDetachedAfter", "Virtual input detached after %# frame(s), %# still attached", frameCount, static_cast<uint32>( index ) );
+        SW_LOG_INFO_ID( "InputSubsystem.VirtualInputDetachedAfter", "Virtual input detached after %# frame(s), %# still attached", frameCount, static_cast<uint32>( index ) );
     }
 
-    void InputManager::releaseVirtualInput( uint64 id )
+    void InputSubsystem::releaseVirtualInput( uint64 id )
     {
         for ( size_t index = 0; index < _listVirtualInput.size(); ++index )
         {
@@ -1466,28 +1466,28 @@ namespace sw
         }
     }
 
-    void InputManager::setOSDeviceInputBlocked( bool bBlocked )
+    void InputSubsystem::setOSDeviceInputBlocked( bool bBlocked )
     {
         // 배타 가상 입력 없이 막으면 사람도 자동화도 입력을 넣지 못한다. 맨 위 붙임이 배타일 때만 켠다.
         const bool bApply = bBlocked && isVirtualInputAttached() && _listVirtualInput.back()._mode == VirtualInputMode::Exclusive;
         if ( bBlocked && bApply == false )
-            SW_LOG_WARNING_ID( "InputManager.OSDeviceInputStays", "OS device input stays live: blocking needs an exclusive virtual input source" );
+            SW_LOG_WARNING_ID( "InputSubsystem.OSDeviceInputStays", "OS device input stays live: blocking needs an exclusive virtual input source" );
         if ( isVirtualInputAttached() )
             _listVirtualInput.back()._bOSDeviceInputBlocked = bApply;
     }
 
-    void InputManager::recordNativeEvent( const NativeWindowEvent& event )
+    void InputSubsystem::recordNativeEvent( const NativeWindowEvent& event )
     {
         if ( ( event.isKeyboardInput() || event.isMouseInput() ) && event.isInputRelease() == false )
             ++_humanInputSerial;
     }
 
-    bool InputManager::shouldDropNativeEvent( const NativeWindowEvent& event ) const
+    bool InputSubsystem::shouldDropNativeEvent( const NativeWindowEvent& event ) const
     {
         return isOSDeviceInputBlocked() && ( event.isMouseInput() || event.isKeyboardInput() );
     }
 
-    void InputManager::setGamepadVirtualSession( bool bVirtual )
+    void InputSubsystem::setGamepadVirtualSession( bool bVirtual )
     {
         for ( auto& pDev : _listDevice )
         {
@@ -1499,5 +1499,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( InputManager, GameVisible, GameInstance, Startup, (), SW_ENGINE_DEFAULT_FACTORY( InputManager ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( InputSubsystem, GameVisible, GameInstance, Startup, (), SW_ENGINE_DEFAULT_FACTORY( InputSubsystem ) );
 } // namespace sw

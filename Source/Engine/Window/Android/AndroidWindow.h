@@ -5,7 +5,7 @@
  *          스왑체인을 놓아야 하므로 수명 통보(`SurfaceLost`)를 그 자리에서 낸다. 회전 · 크기 변경은 `APP_CMD_WINDOW_RESIZED` · `CONFIG_CHANGED` 가 다시 읽는다.
  *          안전 여백(노치 · 시스템 바)은 NDK 에 API 가 없어 JNI 로 `View.getRootWindowInsets()` 를 읽는다.
  *          패드: 패드 · 조이스틱 입력 장치의 키 · 축 이벤트를 패드 칸(장치 번호마다 하나)으로 실어 보낸다. 연결 · 끊김은 NDK 에 알림이 없어(자바의
- *          `InputManager.InputDeviceListener` 뿐) 주기적으로 `InputDevice.getDeviceIds()` 를 JNI 로 읽어 칸과 대조한다.
+ *          `InputSubsystem.InputDeviceListener` 뿐) 주기적으로 `InputDevice.getDeviceIds()` 를 JNI 로 읽어 칸과 대조한다.
  */
 #pragma once
 #include "Core/Container/string.h"

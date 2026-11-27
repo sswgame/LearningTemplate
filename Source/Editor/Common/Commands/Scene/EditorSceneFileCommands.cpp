@@ -30,7 +30,7 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -113,7 +113,7 @@ namespace sw::editor
             return false;
         }
 
-        SceneManager& sceneManager = editor::getSubsystem<SceneManager>(); // 필수
+        SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>(); // 필수
 
         if ( sceneManager.requestLoadAsync( loadPath, SceneLoadKind::Tool ) == false )
         {
@@ -157,10 +157,10 @@ namespace sw::editor
             return true;
         }
 
-        Scene* pScene = editor::getSubsystem<SceneManager>().createEmptyActiveScene( "Untitled" );
+        Scene* pScene = editor::getSubsystem<SceneSubsystem>().createEmptyActiveScene( "Untitled" );
         if ( pScene == nullptr )
         {
-            SW_LOG_ERROR_ID( "EditorSceneFileCommands.NewSceneSceneManagerCould", "New Scene: SceneManager could not create an empty scene" );
+            SW_LOG_ERROR_ID( "EditorSceneFileCommands.NewSceneSceneManagerCould", "New Scene: SceneSubsystem could not create an empty scene" );
             return false;
         }
         syncAfterSceneGenerationChange();
@@ -226,7 +226,7 @@ namespace sw::editor
         // 스택은 선택 조회(②): `apply` 가 nullptr 스택을 받는다(스택 없는 구성은 되돌릴 기록이 없다).
         EditorWorkspace& workspace = editor::getSubsystem<EditorWorkspace>();
         const bool       bStopped  = EditorPlaySession::isStopped();
-        const bool       bChanged  = EditorSceneGenerationReset::apply( workspace, editor::getSubsystem<SceneManager>().getSceneGeneration(), bStopped == false, editor::findSubsystem<CommandStack>() );
+        const bool       bChanged  = EditorSceneGenerationReset::apply( workspace, editor::getSubsystem<SceneSubsystem>().getSceneGeneration(), bStopped == false, editor::findSubsystem<CommandStack>() );
         if ( bChanged && bStopped )
             workspace.captureSceneDiskBaseline();
     }
@@ -258,10 +258,10 @@ namespace sw::editor
     {
         if ( EditorSceneFileCommandsInternal::isPlayStoppedForSceneFile() == false )
             return false;
-        SceneManager& sceneManager = editor::getSubsystem<SceneManager>();
-        const Scene*  pScene       = sceneManager.getActiveScene();
-        const string  sourceID     = pScene != nullptr ? pScene->getSourcePath() : string{};
-        // 읽기 전용 검사는 쓰기와 같은 해석으로 푼 자리를 본다(R7). 소스가 없거나 못 풀면 SceneManager 가 이유를 남기고 실패한다.
+        SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
+        const Scene*    pScene       = sceneManager.getActiveScene();
+        const string    sourceID     = pScene != nullptr ? pScene->getSourcePath() : string{};
+        // 읽기 전용 검사는 쓰기와 같은 해석으로 푼 자리를 본다(R7). 소스가 없거나 못 풀면 SceneSubsystem 가 이유를 남기고 실패한다.
         const optional<DiskPath> targetPath = sourceID.empty() ? nullopt : editor::getSubsystem<AssetPaths>().toDiskPath( sourceID );
         if ( targetPath.has_value() && editor::getSubsystem<EditorWorkspace>().getSceneWriter().validateSave( *targetPath ) == false )
             return false;
@@ -274,14 +274,14 @@ namespace sw::editor
             return false;
         if ( AssetWriter::warnIfReadOnly( absPath, AssetWriteKind::Save ) )
             return false;
-        return finishSave( editor::getSubsystem<SceneManager>().saveActiveSceneAs( absPath ), absPath.str() );
+        return finishSave( editor::getSubsystem<SceneSubsystem>().saveActiveSceneAs( absPath ), absPath.str() );
     }
 
     bool EditorSceneFileCommands::finishSave( const bool bSaved, string_view target )
     {
         if ( bSaved == false )
         {
-            SW_LOG_ERROR_ID( "EditorSceneFileCommands.SaveSceneSceneManagerCould", "Save Scene: SceneManager could not save '%#'", target );
+            SW_LOG_ERROR_ID( "EditorSceneFileCommands.SaveSceneSceneManagerCould", "Save Scene: SceneSubsystem could not save '%#'", target );
             return false;
         }
         editor::getSubsystem<EditorWorkspace>().clearSceneDirty();
@@ -387,7 +387,7 @@ namespace sw::editor
     {
         struct EditorSceneSessionStepInternal
         {
-            /** @brief 게임 단계 — UI(메뉴 · 대화상자 · 콘텐츠 브라우저 · 미저장 확인 창)가 남긴 씬 열기 · 다른 이름 저장 · 확인 선택 요청을 요청한 순서대로 합니다. 씬을 읽고 쓰는 일(`SceneManager`)은 게임 스레드가 한다. */
+            /** @brief 게임 단계 — UI(메뉴 · 대화상자 · 콘텐츠 브라우저 · 미저장 확인 창)가 남긴 씬 열기 · 다른 이름 저장 · 확인 선택 요청을 요청한 순서대로 합니다. 씬을 읽고 쓰는 일(`SceneSubsystem`)은 게임 스레드가 한다. */
             static void run( EditorContext& context, EditorPlaySessionWriteKey key )
             {
                 vector<EditorSceneFileRequest> listRequest;

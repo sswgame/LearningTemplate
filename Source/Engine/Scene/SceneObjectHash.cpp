@@ -21,7 +21,7 @@
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include <algorithm>
@@ -317,7 +317,7 @@ namespace sw
         StateHashSample latest;
         if ( tryGetLatest( latest ) && latest._tick == tick )
             return;
-        const Scene* pScene = engine::getSubsystem<SceneManager>().getActiveScene();
+        const Scene* pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
         record( tick, SceneObjectHash::compute( SceneIterationKey{}, *pScene->getObjectManager() ) );

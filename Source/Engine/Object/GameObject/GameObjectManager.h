@@ -259,7 +259,7 @@ namespace sw
 
         /**
          * @brief 플레이를 시작합니다 — 살아 있는 오브젝트의 컴포넌트마다 onBeginPlay 를 한 번 부르고, 이후 붙는 컴포넌트는 다음 틱 단계에서 시작합니다.
-         * @details 보통은 직접 부르지 않고 `SceneManager::setWorldPlaying` · 활성 씬 교체가 부릅니다. 두 번 불러도 컴포넌트마다 한 번입니다.
+         * @details 보통은 직접 부르지 않고 `SceneSubsystem::setWorldPlaying` · 활성 씬 교체가 부릅니다. 두 번 불러도 컴포넌트마다 한 번입니다.
          */
         void beginPlay();
 
@@ -285,7 +285,7 @@ namespace sw
         /**
          * @brief 바깥 짝의 미룬 등록을 @p maxCount 개까지(등록 뒤 로드 뒤 처리, 합쳐서 센다) 불러 큰 씬을 받는 프레임을 나눕니다. 0 이면 한도가 없습니다(게임 스레드).
          * @details 언리얼 `LevelStreamingComponentsRegistrationGranularity` 와 같은 자리다. 다 끝나면 true 이고 미루기가 풀린다(`endDeferredRegistration` 을 부르지 않는다). 남았으면 false 이고
-         *          다음 프레임에 다시 부른다 — 그동안 이 매니저는 활성 씬이 아니어야 한다(`SceneManager` 가 씬을 받기 전에 부른다). 바깥 짝 하나만 쥔 동안만 부른다.
+         *          다음 프레임에 다시 부른다 — 그동안 이 매니저는 활성 씬이 아니어야 한다(`SceneSubsystem` 가 씬을 받기 전에 부른다). 바깥 짝 하나만 쥔 동안만 부른다.
          */
         [[nodiscard]] bool processDeferredRegistration( uint32 maxCount );
         /**

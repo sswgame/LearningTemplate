@@ -17,7 +17,7 @@
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
 namespace sw
@@ -148,9 +148,9 @@ namespace sw
 
     TestCaseStateSnapshot::Snapshot TestCaseStateSnapshot::capture()
     {
-        using Internal             = TestCaseStateSnapshotInternal;
-        const SceneManager& scenes = engine::getSubsystem<SceneManager>();
-        Snapshot            snapshot;
+        using Internal               = TestCaseStateSnapshotInternal;
+        const SceneSubsystem& scenes = engine::getSubsystem<SceneSubsystem>();
+        Snapshot              snapshot;
         snapshot._subscriberCount   = engine::getSubsystem<EventDispatcherSubsystem>().getSubscriberCount();
         snapshot._commandCount      = engine::getSubsystem<DevCommandRegistrySubsystem>().getCount();
         snapshot._pauseRequestCount = engine::getSubsystem<GameTimeScaleSubsystem>().getPauseRequestCount();

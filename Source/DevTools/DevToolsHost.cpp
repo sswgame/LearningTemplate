@@ -40,8 +40,8 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
@@ -240,7 +240,7 @@ namespace sw
         _frameHitchInjection.consume();
         // 서버 포즈 고스트 — 씬 틱 · 디버그 그리기 뒤(이번 프레임에 넣은 선이 프레임 끝에 확정된다).
         if ( ServerPoseOverlay* const pServerPose = engine::findSubsystem<ServerPoseOverlay>() )
-            if ( SceneManager* const pSceneManager = engine::findSubsystem<SceneManager>() )
+            if ( SceneSubsystem* const pSceneManager = engine::findSubsystem<SceneSubsystem>() )
                 pServerPose->update( pSceneManager->getActiveScene(), engine::getSubsystem<DebugDrawQueue>() );
         InputMap* const pShellMap = engine::getSubsystem<DebugKeyActionsSubsystem>().getInputMap(); // 호스트 루프가 처음 돌리기 전에는 nullptr
         if ( IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find() )

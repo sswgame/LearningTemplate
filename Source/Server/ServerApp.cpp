@@ -56,8 +56,8 @@
 #include "Engine/Observability/ProcessMetrics.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Server/IServerService.h"
 #include "Engine/Server/OpsHTTPEndpoint.h"
 #include "Engine/Server/ServerAdminChannel.h"
@@ -814,11 +814,11 @@ namespace sw
                 continue;
             }
 
-            const Scene* const pSceneBefore = engine::getSubsystem<SceneManager>().getActiveScene();
+            const Scene* const pSceneBefore = engine::getSubsystem<SceneSubsystem>().getActiveScene();
             const int64        tickStart    = MonotonicClock::nowNanoseconds();
             updateOnce( deltaSeconds );
             const int64 tickTime     = MonotonicClock::nowNanoseconds() - tickStart;
-            const bool  bSceneOpened = engine::getSubsystem<SceneManager>().getActiveScene() != pSceneBefore;
+            const bool  bSceneOpened = engine::getSubsystem<SceneSubsystem>().getActiveScene() != pSceneBefore;
             _statusTickSumNanoseconds += tickTime;
             _statusTickMaxNanoseconds = tickTime > _statusTickMaxNanoseconds ? tickTime : _statusTickMaxNanoseconds;
             ++_statusTickSampleCount;

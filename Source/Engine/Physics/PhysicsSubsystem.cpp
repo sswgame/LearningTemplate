@@ -10,7 +10,7 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -33,7 +33,7 @@ namespace sw
 
     span<const utf8* const> PhysicsSubsystem::getSubsystemDependents() const
     {
-        static constexpr const utf8* kArrDependent[] = { SceneManager::kSubsystemName };
+        static constexpr const utf8* kArrDependent[] = { SceneSubsystem::kSubsystemName };
         return kArrDependent;
     }
 

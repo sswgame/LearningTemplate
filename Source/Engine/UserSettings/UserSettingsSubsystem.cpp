@@ -20,7 +20,7 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputGlyphResolver.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
@@ -1185,7 +1185,7 @@ namespace sw
         UserSettingsTargets targets;
         targets._pGlobalVariableManager = &engine::getSubsystem<GlobalVariableManager>();
         targets._pCommandLine           = &engine::getSubsystem<CommandLine>();
-        targets._pInputMap              = &engine::getSubsystem<InputManager>().getInputMap();
+        targets._pInputMap              = &engine::getSubsystem<InputSubsystem>().getInputMap();
         targets._pLocalizationManager   = &engine::getSubsystem<LocalizationSubsystem>();
         initialize( targets );
 
@@ -1239,7 +1239,7 @@ namespace sw
     span<const utf8* const> UserSettingsSubsystem::getSubsystemDependencies() const
     {
         // 오디오는 이 뒤에 서지 않는다 — 오디오가 스스로 앞에 선다고 적는다(`AudioSubsystem::getSubsystemDependents`, 서버는 오디오를 짓지 않는다).
-        static constexpr const utf8* kArrDependency[] = { InputManager::kSubsystemName, AssetManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { InputSubsystem::kSubsystemName, AssetManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName };
         return kArrDependency;
     }
 } // namespace sw

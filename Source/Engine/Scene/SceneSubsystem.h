@@ -25,7 +25,7 @@
 namespace sw
 {
     /**
-     * @brief 씬 매니저가 올린 씬 하나를 가리킵니다(`SceneManager::resolveScene`). 씬이 내려가면 풀리지 않는다 — 번호는 다시 쓰지 않는다.
+     * @brief 씬 매니저가 올린 씬 하나를 가리킵니다(`SceneSubsystem::resolveScene`). 씬이 내려가면 풀리지 않는다 — 번호는 다시 쓰지 않는다.
      * @details 로드의 답(`requestLoadFuture`)이 이 형식이다. 포인터를 주면 답을 받는 프레임과 여는 프레임 사이에 다른 씬이 열려 사라진 씬을 만질 수 있었다.
      */
     struct SceneHandle
@@ -66,13 +66,13 @@ namespace sw
     using SceneLoadRequestedHandler  = Delegate<void( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )>;
     using SceneLoadRequestedDelegate = MulticastDelegate<void( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )>;
 
-    /** @brief 월드의 플레이가 바뀐다는 알림입니다 — 시작은 활성 씬의 `beginPlay` 앞, 끝은 `endPlay` 뒤에 옵니다(`SceneManager::setWorldPlaying`). */
+    /** @brief 월드의 플레이가 바뀐다는 알림입니다 — 시작은 활성 씬의 `beginPlay` 앞, 끝은 `endPlay` 뒤에 옵니다(`SceneSubsystem::setWorldPlaying`). */
     using WorldPlayChangedDelegate = MulticastDelegate<void( bool bPlaying )>;
 
     /** @brief 미리보기 씬이 아닌 씬(또는 없는 키)을 가리키는 키입니다. */
     inline constexpr uint32 kInvalidSceneKey = 0;
 
-    /** @brief 매니저가 받아들인 씬의 자리입니다(`SceneManager::applyScene`). */
+    /** @brief 매니저가 받아들인 씬의 자리입니다(`SceneSubsystem::applyScene`). */
     enum class SceneRole : uint8
     {
         Loaded,  ///< 로드된 씬 목록에 더한다. 활성 씬이 없을 때만 활성이 된다
@@ -97,10 +97,10 @@ namespace sw
 namespace sw
 {
     /**
-     * @class SceneManager
+     * @class SceneSubsystem
      * @brief 로드된 씬들을 관리하고 활성 씬을 추적합니다.
      */
-    class SW_API SceneManager : public Subsystem
+    class SW_API SceneSubsystem : public Subsystem
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
@@ -110,14 +110,14 @@ namespace sw
          * @brief 빈 매니저로 만듭니다. 엔진 서비스 묶음은 바인딩된 표에서 한 번 읽어 둡니다(`SceneEngineSubsystems::makeFromBoundEngine`).
          * @details 서비스 저장소(`EngineServiceCollection`)는 표를 묶기 전에 이것을 만든다 — 그래서 `initializeSubsystem` 이 묶인 뒤의 표를 다시 읽습니다.
          */
-        SceneManager();
+        SceneSubsystem();
         /** @brief 매니저를 해제합니다(`shutdownSubsystem` 을 부르지 않았으면 여기서 내린다). */
-        ~SceneManager() override;
+        ~SceneSubsystem() override;
 
         /** @brief 복사를 금지합니다. */
-        SceneManager( const SceneManager& ) = delete;
+        SceneSubsystem( const SceneSubsystem& ) = delete;
         /** @brief 대입을 금지합니다. */
-        SceneManager& operator=( const SceneManager& ) = delete;
+        SceneSubsystem& operator=( const SceneSubsystem& ) = delete;
         /**
          * @brief 매니저의 유일한 초기화 길입니다 — 묶인 표의 씬 쪽 묶음을 읽어 초기화하고, 씬이 바뀌면(오브젝트 무효) 되돌리기 기록(있으면)을 비우게 구독합니다.
          * @details 기동 순서와 손으로 만든 매니저(테스트)가 모두 이것을 부릅니다. 이 매니저와 이 매니저가 만드는 씬(동기 · 비동기 로드)은 이 묶음만 씁니다.
@@ -428,7 +428,7 @@ namespace sw
         SceneLoadLeakCheck            _leakCheck;         ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
         unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;  ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`holdPlaySnapshot`). 없으면 nullptr
 
-        SW_SUBSYSTEM_SLOT( SceneManager, Required );
+        SW_SUBSYSTEM_SLOT( SceneSubsystem, Required );
     };
 } // namespace sw
 
@@ -439,7 +439,7 @@ namespace sw
         /**
          * @brief 엔진 범위 씬 매니저의 활성 씬 오브젝트 매니저입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다.
          * @details 엔진 서비스 창구로 씬을 찾는 쪽(개발 명령 · 자동화 · 디버그 HUD)의 한 창구입니다. 게임 · 에디터 범위는 자기 창구로
-         *          `SceneManager` 를 찾은 뒤 멤버 `findActiveObjectManager()` 를 부릅니다.
+         *          `SceneSubsystem` 를 찾은 뒤 멤버 `findActiveObjectManager()` 를 부릅니다.
          */
         SW_API GameObjectManager* findActiveObjectManager();
         /** @brief 엔진 범위 활성 씬에서 이름이 @p name 인 오브젝트입니다. 바인딩 전 · 활성 씬 없음 · 그 이름 없음이면 nullptr 입니다. */

@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    class InputManager;
+    class InputSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -60,7 +60,7 @@ namespace sw::editor
         EditorShortcutMap();
 
         /** @brief 맵을 @p input 에 붙이고 기본 맵 · 확장 맵 · 사용자 재배치를 읽습니다. 못 읽으면 끊고 false 입니다(단축키 없는 에디터로 서지 않는다). */
-        [[nodiscard]] bool connect( InputManager& input );
+        [[nodiscard]] bool connect( InputSubsystem& input );
         /** @brief 맵을 입력 매니저에서 끊습니다(끊긴 맵의 `update` 는 아무것도 하지 않는다). */
         void disconnect();
         /** @brief 확장 모듈이 맵을 더하거나 뺐으면 처음부터 다시 만듭니다 — 빠진 모듈의 액션이 남지 않고, 다시 올린 모듈의 액션이 두 번 더해지지 않는다. */

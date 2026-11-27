@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Jolt/JoltJobSystem.h"
+#include "Engine/Physics/Jolt/JoltJobManager.h"
 #include "Engine/Physics/Jolt/JoltPhysicsScene.h"
 #include "Engine/Physics/Jolt/JoltUtil.h"
 #include "Engine/Physics/PhysicsSettings.h"
@@ -97,8 +97,8 @@ namespace sw
                 return false;
             }
 
-            static JPH::Factory*  s_pFactory;
-            static JoltJobSystem* s_pJobSystem;
+            static JPH::Factory*   s_pFactory;
+            static JoltJobManager* s_pJobSystem;
             /**
              * @brief 백엔드가 올라와 있는지입니다. 지연 초기화 플래그가 아니라 수명 상태이고, `initialize` · `shutdown` 은 소유자(`PhysicsSubsystem`)가 한 스레드에서
              *        부른다. 읽는 쪽(`createScene3D`)은 다른 스레드일 수 있어 원자 값으로 둔다.
@@ -107,9 +107,9 @@ namespace sw
         };
 
         alignas( JPH::Factory ) uint8 JoltPhysicsBackendInternal::s_arrFactoryStorage[sizeof( JPH::Factory )]{};
-        JPH::Factory*  JoltPhysicsBackendInternal::s_pFactory{ nullptr };
-        JoltJobSystem* JoltPhysicsBackendInternal::s_pJobSystem{ nullptr };
-        atomic<bool>   JoltPhysicsBackendInternal::s_bInitialized{ false };
+        JPH::Factory*   JoltPhysicsBackendInternal::s_pFactory{ nullptr };
+        JoltJobManager* JoltPhysicsBackendInternal::s_pJobSystem{ nullptr };
+        atomic<bool>    JoltPhysicsBackendInternal::s_bInitialized{ false };
     } // namespace
 } // namespace sw
 
@@ -140,7 +140,7 @@ namespace sw
         JPH::Factory::sInstance                = JoltPhysicsBackendInternal::s_pFactory;
         // `JPH::RegisterTypes()` 는 헤더의 버전 ID 를 넘겨서 다르면 abort 한다. 위에서 맞춘 라이브러리의 ID 로 직접 호출한다.
         JPH::RegisterTypesInternal( libraryVersionID );
-        JoltPhysicsBackendInternal::s_pJobSystem = JoltUtil::createObject<JoltJobSystem>( JoltPhysicsBackendInternal::kMaxJobCount, JoltPhysicsBackendInternal::kMaxBarrierCount );
+        JoltPhysicsBackendInternal::s_pJobSystem = JoltUtil::createObject<JoltJobManager>( JoltPhysicsBackendInternal::kMaxJobCount, JoltPhysicsBackendInternal::kMaxBarrierCount );
         JoltPhysicsBackendInternal::s_bInitialized.store( true );
         SW_LOG_INFO_ID( "JoltPhysicsBackend.JoltInitializedJobConcurrency", "Jolt %#.%#.%# initialized (job concurrency %#)", JPH_VERSION_MAJOR, JPH_VERSION_MINOR, JPH_VERSION_PATCH,
                         JoltPhysicsBackendInternal::s_pJobSystem->GetMaxConcurrency() );

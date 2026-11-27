@@ -953,7 +953,7 @@
 		<entry source="Input Map Editor" text="입력 맵 편집기" />
 		<entry source="Input Replay Recorder &amp; Deterministic QA Playback"
 		       text="입력 재생 기록 · 결정적 QA 재생" />
-		<entry source="InputManager service is not available." text="InputManager 서비스를 쓸 수 없습니다." />
+		<entry source="InputSubsystem service is not available." text="InputSubsystem 서비스를 쓸 수 없습니다." />
 		<entry source="Inputs" text="입력" />
 		<entry source="Insert a copy of the selected frame right after it."
 		       text="고른 프레임의 사본을 바로 뒤에 넣습니다." />

@@ -40,7 +40,7 @@
 #include "Engine/Renderer/RHISubsystem.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
@@ -58,7 +58,7 @@ namespace sw
 {
     /**
      * @class DevConsoleOverlay
-     * @brief 게임 창 위쪽에 출력 줄과 입력 줄을 런타임 UI 오버레이로 그리는 화면 하나입니다(플랫폼 창을 띄우지 않는다. 언리얼 `UConsole` 이 뷰포트 캔버스에 그리는 자리). 그리기만 한다. 키보드는 `InputManager` 의 콘솔 포커스로 받는다.
+     * @brief 게임 창 위쪽에 출력 줄과 입력 줄을 런타임 UI 오버레이로 그리는 화면 하나입니다(플랫폼 창을 띄우지 않는다. 언리얼 `UConsole` 이 뷰포트 캔버스에 그리는 자리). 그리기만 한다. 키보드는 `InputSubsystem` 의 콘솔 포커스로 받는다.
      * @details 화면은 오버레이 레이어라서 포커스 · 포인터 · 게임 입력을 받지 않는다. 줄 위젯은 처음 보일 때 정해진 수만큼 만들고 글만 바꾼다.
      */
     class DevConsoleOverlay final : public IDevConsoleView
@@ -311,7 +311,7 @@ namespace sw
             static void applyMeshLODForce()
             {
                 const int32              forcedLOD     = gv_meshLodForce;
-                SceneManager* const      pSceneManager = engine::findSubsystem<SceneManager>();
+                SceneSubsystem* const    pSceneManager = engine::findSubsystem<SceneSubsystem>();
                 Scene* const             pActiveScene  = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
                 GameObjectManager* const pManager      = pActiveScene != nullptr ? pActiveScene->getObjectManager() : nullptr;
                 if ( pManager == nullptr )
@@ -426,7 +426,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "HostDevLayer.PortraitBakeNeedsRender", "Portrait bake needs a render thread with a device (--render-portraits)" );
                     return HostTaskResult::Failed;
                 }
-                const bool bBaked = PortraitStudio::renderPrefabList( *pRenderThread, engine::getSubsystem<SceneManager>().getSceneEngineSubsystems(), portraitList, portraitDir,
+                const bool bBaked = PortraitStudio::renderPrefabList( *pRenderThread, engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), portraitList, portraitDir,
                                                                       static_cast<uint32>( portraitSize > 0 ? portraitSize : kDefaultPortraitSize ) );
                 return bBaked ? HostTaskResult::Finished : HostTaskResult::Failed;
             }

@@ -249,7 +249,7 @@ namespace sw
                 const bool bWantLocked  = step.readValidatedProperties<AutomationCursorClipParams>()._state == AutomationCursorClipState::Locked;
                 if ( bWantLocked ? bInsideClient : bWholeScreen )
                     return true;
-                // 커서는 전경 창만 가둔다(`InputManager::applyMouseLockMode`). 도는 사이 다른 창이 전경을 가져갔으면 잠금은 볼 수 없는 것이지 틀린 것이 아니다 —
+                // 커서는 전경 창만 가둔다(`InputSubsystem::applyMouseLockMode`). 도는 사이 다른 창이 전경을 가져갔으면 잠금은 볼 수 없는 것이지 틀린 것이 아니다 —
                 // 시작할 때 전경을 못 얻을 때(`requireForeground`)와 같이 건너뜀(13)으로 끝낸다.
                 const bool bLostForeground = bWantLocked && GetForegroundWindow() != hwnd;
                 if ( bLostForeground )

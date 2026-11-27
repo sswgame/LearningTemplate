@@ -19,7 +19,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Input/Devices/GamepadDevice.h"
 #include "Engine/Input/Devices/MouseDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputGlyphResolver.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -58,7 +58,7 @@ namespace sw::editor
 
     void InputMapViewModel::update( float32 deltaTime )
     {
-        InputManager& input = getInputManager();
+        InputSubsystem& input = getInputManager();
         if ( _inputMap.getInputManager() != &input )
             _inputMap.setInputManager( &input );
         _inputMap.update( deltaTime );
@@ -86,7 +86,7 @@ namespace sw::editor
         _replayPlayback.reset();
     }
 
-    void InputMapViewModel::sampleInput( InputManager& input )
+    void InputMapViewModel::sampleInput( InputSubsystem& input )
     {
         // 실시간 시계열 샘플링
         float32        lx = 0.0f, ly = 0.0f, lt = 0.0f, rt = 0.0f;
@@ -642,9 +642,9 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotLoadInput2", "Could not load input replay '%#' from '%#'", _replayFilePath.c_str(), diskPath->c_str() );
     }
 
-    InputManager& InputMapViewModel::getInputManager()
+    InputSubsystem& InputMapViewModel::getInputManager()
     {
-        return editor::getSubsystem<InputManager>();
+        return editor::getSubsystem<InputSubsystem>();
     }
 
     void InputMapViewModel::gatherDeviceState( InputMapDeviceState& outState )
@@ -652,7 +652,7 @@ namespace sw::editor
         gatherDeviceState( getInputManager(), outState );
     }
 
-    void InputMapViewModel::gatherDeviceState( const InputManager& input, InputMapDeviceState& outState )
+    void InputMapViewModel::gatherDeviceState( const InputSubsystem& input, InputMapDeviceState& outState )
     {
         outState._pActiveDeviceName = LocalizedText::findEnum( input.getActiveGlyphStyle() );
         outState._listHeldKey.clear();

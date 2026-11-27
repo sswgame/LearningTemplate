@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
@@ -24,7 +24,7 @@
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -55,7 +55,7 @@ namespace sw
     SW_GLOBAL_VARIABLE( bool, gv_sceneStreamSourceCells, false, "스트리밍하는 씬을 소스(XML)로 열 때 쿠커처럼 메모리에서 셀로 나눠 스트리밍한다 (쿠킹본은 이미 셀이 있다)" );
     SW_GLOBAL_VARIABLE( int32, gv_sceneRegisterComponentsPerFrame, 2000, "비동기로 지은 씬을 받을 때 프레임마다 부르는 컴포넌트 등록 · 로드 뒤 처리 수 (0 = 한 프레임에 모두)" );
 
-    SceneManager::SceneManager()
+    SceneSubsystem::SceneSubsystem()
         : _listLoadedScene{}
         , _pActiveScene{ nullptr }
         , _listPreviewScene{}
@@ -94,17 +94,17 @@ namespace sw
         _asyncLoad->_services = _services;
     }
 
-    SceneManager::~SceneManager()
+    SceneSubsystem::~SceneSubsystem()
     {
         shutdown();
     }
 
-    void SceneManager::holdPlaySnapshot( unique_ptr<ScenePlaySnapshot> snapshot )
+    void SceneSubsystem::holdPlaySnapshot( unique_ptr<ScenePlaySnapshot> snapshot )
     {
         _heldPlaySnapshot = std::move( snapshot );
     }
 
-    unique_ptr<ScenePlaySnapshot> SceneManager::takePlaySnapshot()
+    unique_ptr<ScenePlaySnapshot> SceneSubsystem::takePlaySnapshot()
     {
         return std::move( _heldPlaySnapshot );
     }
@@ -112,7 +112,7 @@ namespace sw
     /**
      * @brief 묶인 표의 씬 쪽 묶음을 읽어 매니저를 초기화하고 비동기 로드 슬롯을 준비합니다.
      */
-    SubsystemInitResult SceneManager::initializeSubsystem()
+    SubsystemInitResult SceneSubsystem::initializeSubsystem()
     {
         _services = SceneEngineSubsystems::makeFromBoundEngine();
         if ( _asyncLoad == nullptr )
@@ -128,23 +128,23 @@ namespace sw
         _queuedPath.clear();
         _bShutDown = SW_FALSE;
 
-        SW_LOG_INFO_ID( "SceneManager.Initialized", "Initialized." );
+        SW_LOG_INFO_ID( "SceneSubsystem.Initialized", "Initialized." );
         return SubsystemInitResult::Succeeded;
     }
 
-    void SceneManager::shutdownSubsystem()
+    void SceneSubsystem::shutdownSubsystem()
     {
         shutdown(); // 종료도 알린다(구독자가 씬 오브젝트를 가리키는 기록을 비운다)
     }
 
-    void SceneManager::resetGameInstanceState( GameInstanceBoundary boundary )
+    void SceneSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
     {
         // 끝난 게임의 영속 오브젝트(플레이어 · 음악)를 타이틀 · 다음 게임의 씬으로 옮기지 않는다 — 옮기면 새 게임이 세운 것과 겹친다.
         if ( boundary == GameInstanceBoundary::Ended )
             _listPersistentObjectID.clear();
     }
 
-    const utf8* SceneManager::findGameInstanceState() const
+    const utf8* SceneSubsystem::findGameInstanceState() const
     {
         return _listPersistentObjectID.empty() ? nullptr : "objects kept across scenes";
     }
@@ -152,7 +152,7 @@ namespace sw
     /**
      * @brief 진행 중인 비동기 로드가 끝나기를 기다린 뒤 로드된 씬을 모두 해제합니다.
      */
-    void SceneManager::shutdown()
+    void SceneSubsystem::shutdown()
     {
         if ( _bShutDown == SW_TRUE )
             return;
@@ -179,7 +179,7 @@ namespace sw
         const bool bNeedWait     = _services._pTaskManager != nullptr && ( bLoading || bAsyncReady );
 
         if ( bNeedWait )
-            _services._pTaskManager->waitStage( _loadStage, "SceneManager::shutdown" ); // 오래 걸리면 남은 태스크 이름이 주기적으로 로그에 남는다
+            _services._pTaskManager->waitStage( _loadStage, "SceneSubsystem::shutdown" ); // 오래 걸리면 남은 태스크 이름이 주기적으로 로그에 남는다
 
         if ( _asyncLoad != nullptr )
         {
@@ -209,22 +209,22 @@ namespace sw
         }
         _listLoadedScene.clear();
         broadcastSceneObjectsInvalidated();
-        SW_LOG_INFO_ID( "SceneManager.ShutDown", "Shut down." );
+        SW_LOG_INFO_ID( "SceneSubsystem.ShutDown", "Shut down." );
     }
 
-    Scene* SceneManager::createScene( string_view name )
+    Scene* SceneSubsystem::createScene( string_view name )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         return applyScene( sw::make_unique<Scene>( name, _services ), SceneRole::Loaded );
     }
 
-    Scene* SceneManager::createEmptyActiveScene( string_view name )
+    Scene* SceneSubsystem::createEmptyActiveScene( string_view name )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         return applyScene( sw::make_unique<Scene>( name, _services ), SceneRole::Active );
     }
 
-    void SceneManager::closeLoadedScenes()
+    void SceneSubsystem::closeLoadedScenes()
     {
         cancelPendingAsyncLoads();
         _pAheadPreload.reset();
@@ -243,7 +243,7 @@ namespace sw
         garbageCollectUnusedAssets();
     }
 
-    Scene* SceneManager::applyScene( unique_ptr<Scene> scene, SceneRole role )
+    Scene* SceneSubsystem::applyScene( unique_ptr<Scene> scene, SceneRole role )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         Scene* const          pScene = scene.get();
@@ -253,7 +253,7 @@ namespace sw
         if ( _pRenderBinding != nullptr )
         {
             if ( pScene->initialize() == false )
-                SW_LOG_WARNING_ID( "SceneManager.SceneCouldNotAcquire", "Scene '%#' could not acquire its default material", pScene->getName() );
+                SW_LOG_WARNING_ID( "SceneSubsystem.SceneCouldNotAcquire", "Scene '%#' could not acquire its default material", pScene->getName() );
             _pRenderBinding->bindSceneDefaults( *pScene );
         }
         if ( role == SceneRole::Preview )
@@ -282,16 +282,16 @@ namespace sw
     /**
      * @brief 씬 파일을 워커 스레드에서 비동기로 로드하도록 요청하고 TaskFuture<SceneHandle> 를 반환합니다.
      */
-    TaskFuture<SceneHandle> SceneManager::requestLoadFuture( string_view path, SceneLoadKind kind )
+    TaskFuture<SceneHandle> SceneSubsystem::requestLoadFuture( string_view path, SceneLoadKind kind )
     {
         if ( path.empty() )
         {
-            SW_LOG_WARNING_ID( "SceneManager.RequestLoadFutureEmptyPath", "requestLoadFuture: empty path" );
+            SW_LOG_WARNING_ID( "SceneSubsystem.RequestLoadFutureEmptyPath", "requestLoadFuture: empty path" );
             return {};
         }
         if ( _asyncLoad == nullptr || _asyncLoad->_bAccepting.load( std::memory_order_acquire ) == false )
         {
-            SW_LOG_WARNING_ID( "SceneManager.RequestLoadFutureManagerShuttingDown", "requestLoadFuture: manager is shutting down" );
+            SW_LOG_WARNING_ID( "SceneSubsystem.RequestLoadFutureManagerShuttingDown", "requestLoadFuture: manager is shutting down" );
             return {};
         }
         // 씬은 모든 타입 공급자가 등록을 끝낸 뒤(기동 단계 `ModuleLoadStage`)에만 읽는다. 그 전에 지으면 아직 오르지 않은 모듈의 컴포넌트가
@@ -299,7 +299,7 @@ namespace sw
         // 타입 표를 받지 못한 매니저도 같은 이유로 거절한다 — 무엇으로 지을지 모른다.
         if ( _services._pTypeRegistry == nullptr || _services._pTypeRegistry->areAllModuleTypesRegistered() == false )
         {
-            SW_LOG_ERROR_ID( "SceneManager.SceneRequestedBeforeEvery", "Scene '%#' was requested before every module registered its types - refused (load it after the ModuleLoadStage startup step)", path );
+            SW_LOG_ERROR_ID( "SceneSubsystem.SceneRequestedBeforeEvery", "Scene '%#' was requested before every module registered its types - refused (load it after the ModuleLoadStage startup step)", path );
             return {};
         }
 
@@ -320,7 +320,7 @@ namespace sw
             _queuedPath    = path;
             _queuedKind    = kind;
             _queuedPromise = TaskPromise<SceneHandle>{};
-            SW_LOG_TRACE_ID( "SceneManager.AsyncLoadFlightQueued", "Async load in flight — queued '%#'", path );
+            SW_LOG_TRACE_ID( "SceneSubsystem.AsyncLoadFlightQueued", "Async load in flight — queued '%#'", path );
             TaskFuture<SceneHandle> queuedFuture = _queuedPromise.getFuture();
             _onSceneLoadRequested.broadcast( _queuedPath, kind, queuedFuture );
             return queuedFuture;
@@ -335,13 +335,13 @@ namespace sw
         return future;
     }
 
-    bool SceneManager::dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadKind kind )
+    bool SceneSubsystem::dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadKind kind )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         // 로드를 띄울 곳(태스크)과 지을 표(타입)가 없으면 띄우지 않는다. 기다리는 쪽에는 실패로 알린다.
         if ( _services._pTaskManager == nullptr || _services._pTypeRegistry == nullptr )
         {
-            SW_LOG_ERROR_ID( "SceneManager.SceneCannotLoadedScene", "Scene '%#' cannot be loaded - the scene manager has no task manager or type registry", path );
+            SW_LOG_ERROR_ID( "SceneSubsystem.SceneCannotLoadedScene", "Scene '%#' cannot be loaded - the scene manager has no task manager or type registry", path );
             _bLoadInFlight.store( false, std::memory_order_release );
             promise.setValue( SceneHandle{} );
             return false;
@@ -352,7 +352,7 @@ namespace sw
             const PackChunkState chunks = _services._pAssetManager->prepareSceneChunks( path );
             if ( chunks == PackChunkState::Failed )
             {
-                SW_LOG_ERROR_ID( "SceneManager.SceneChunksFailed", "Scene '%#' cannot be loaded - a pack chunk it needs could not be fetched or mounted", path );
+                SW_LOG_ERROR_ID( "SceneSubsystem.SceneChunksFailed", "Scene '%#' cannot be loaded - a pack chunk it needs could not be fetched or mounted", path );
                 _bLoadInFlight.store( false, std::memory_order_release );
                 promise.setValue( SceneHandle{} );
                 return false;
@@ -365,7 +365,7 @@ namespace sw
                 _inFlightPath        = path;
                 _inFlightKind        = kind;
                 _chunkWaitPath       = path;
-                SW_LOG_TRACE_ID( "SceneManager.WaitingForChunks", "dispatchLoad: '%#' waits for its pack chunks", path );
+                SW_LOG_TRACE_ID( "SceneSubsystem.WaitingForChunks", "dispatchLoad: '%#' waits for its pack chunks", path );
                 return true;
             }
         }
@@ -376,12 +376,12 @@ namespace sw
         _asyncLoad->_stop                = StopSource{}; // 앞 로드가 밀려나며 올린 중단을 물려받지 않는다
         _inFlightPath                    = path;
         _inFlightKind                    = kind;
-        SW_LOG_TRACE_ID( "SceneManager.DispatchLoad", "dispatchLoad: %#", path );
+        SW_LOG_TRACE_ID( "SceneSubsystem.DispatchLoad", "dispatchLoad: %#", path );
 
         shared_ptr<AsyncLoadSlot> slot = _asyncLoad;
         _loadHandle                    = _services._pTaskManager->emplaceTask(
             "SceneLoadAsync",
-            SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneManager::loadSceneAsyncJob ),
+            SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneSubsystem::loadSceneAsyncJob ),
             MakeTaskArgs( slot, string( path ), _asyncLoad->_stop.getToken() ) );
 
         _services._pTaskManager->addToStage( _loadStage, _loadHandle, "SceneLoadAsync" ); // 제출 전에 넣는다
@@ -396,7 +396,7 @@ namespace sw
         return true;
     }
 
-    unique_ptr<PreloadSet> SceneManager::makeScenePreload( string_view path )
+    unique_ptr<PreloadSet> SceneSubsystem::makeScenePreload( string_view path )
     {
         if ( gv_scenePreload == false )
             return nullptr;
@@ -413,7 +413,7 @@ namespace sw
         return pPreload;
     }
 
-    void SceneManager::beginScenePreload( string_view path )
+    void SceneSubsystem::beginScenePreload( string_view path )
     {
         _preloadHeldFrames = 0;
         // 미리 읽던 씬이면 그 세트를 이어받고, 다른 씬이면 놓는다 — 붙든 파일이 새 씬의 몫을 밀어내지 않게.
@@ -424,7 +424,7 @@ namespace sw
         _pAheadPreload.reset();
     }
 
-    bool SceneManager::preloadScene( string_view path )
+    bool SceneSubsystem::preloadScene( string_view path )
     {
         if ( _pAheadPreload == nullptr || _aheadPreloadPath != path )
         {
@@ -435,7 +435,7 @@ namespace sw
         return _pAheadPreload != nullptr;
     }
 
-    void SceneManager::updateScenePreload()
+    void SceneSubsystem::updateScenePreload()
     {
         AssetStreamingQueueSubsystem* const pQueue = engine::findSubsystem<AssetStreamingQueueSubsystem>();
         if ( _pAheadPreload != nullptr )
@@ -457,7 +457,7 @@ namespace sw
             _pScenePreload.reset();
     }
 
-    bool SceneManager::tryGetLoadProgress( float32& outProgress ) const
+    bool SceneSubsystem::tryGetLoadProgress( float32& outProgress ) const
     {
         if ( _pScenePreload == nullptr )
             return false;
@@ -465,12 +465,12 @@ namespace sw
         return true;
     }
 
-    bool SceneManager::requestLoadAsync( string_view path, SceneLoadKind kind )
+    bool SceneSubsystem::requestLoadAsync( string_view path, SceneLoadKind kind )
     {
         return requestLoadFuture( path, kind ).isValid();
     }
 
-    void SceneManager::loadSceneAsyncJob( const TaskArgs& args )
+    void SceneSubsystem::loadSceneAsyncJob( const TaskArgs& args )
     {
         shared_ptr<AsyncLoadSlot> slot    = args.get<shared_ptr<AsyncLoadSlot>>( 0 );
         const string              pathStr = args.get<string>( 1 );
@@ -493,7 +493,7 @@ namespace sw
         const bool bSplitSourceCells = ok && gv_sceneStreamSourceCells && doc._sceneSettings._bStreaming && doc._listStreamingCell.empty();
         if ( bSplitSourceCells && SceneCellSplitter::split( slot->_services, doc, doc._name ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneManager.SourceCellsNotSplit", "[SceneLoad] '%#' could not be split into streaming cells (gv_sceneStreamSourceCells) - it is not loaded", pathStr );
+            SW_LOG_ERROR_ID( "SceneSubsystem.SourceCellsNotSplit", "[SceneLoad] '%#' could not be split into streaming cells (gv_sceneStreamSourceCells) - it is not loaded", pathStr );
             ok = false;
         }
 
@@ -509,13 +509,13 @@ namespace sw
             newScene->holdRegistration(); // 훅은 씬을 받는 게임 스레드가 부른다(`applyScene`)
             const bool bInstantiated = newScene->instantiate( doc, stop );
             if ( bInstantiated == false && stop.isStopRequested() == false ) // 종료 · 밀려남으로 멈춘 것은 실패가 아니다
-                SW_LOG_WARNING_ID( "SceneManager.CouldNotInstantiated", "[SceneLoad] '%#' could not be instantiated", pathStr );
+                SW_LOG_WARNING_ID( "SceneSubsystem.CouldNotInstantiated", "[SceneLoad] '%#' could not be instantiated", pathStr );
         }
         const bool bSuperseded = stop.isStopRequested();
         if ( bSuperseded )
             newScene.reset(); // 중간에 멈춘 부분 씬은 여기서 소멸하며 정리된다 — 게임 스레드는 빈 결과를 받고 대기열을 띄운다
 
-        SW_LOG_INFO_ID( "SceneManager.Entities", "[SceneLoad] '%#' %# entities", pathStr, static_cast<uint32>( doc._listSceneObjectNode.size() ) );
+        SW_LOG_INFO_ID( "SceneSubsystem.Entities", "[SceneLoad] '%#' %# entities", pathStr, static_cast<uint32>( doc._listSceneObjectNode.size() ) );
 
         if ( slot->_bAccepting.load( std::memory_order_acquire ) == false )
             return; // 지은 씬(중간에 멈춘 부분 씬 포함)은 여기서 소멸하며 정리된다
@@ -527,22 +527,22 @@ namespace sw
         }
         slot->_bReady.store( true, std::memory_order_release );
         if ( bSuccess )
-            SW_LOG_TRACE_ID( "SceneManager.AsyncLoadTaskCompleted", "Async load task completed for '%#'", pathStr );
+            SW_LOG_TRACE_ID( "SceneSubsystem.AsyncLoadTaskCompleted", "Async load task completed for '%#'", pathStr );
         else if ( bSuperseded )
-            SW_LOG_TRACE_ID( "SceneManager.AsyncLoadTaskSuperseded", "Async load task for '%#' stopped - a different scene was requested", pathStr );
+            SW_LOG_TRACE_ID( "SceneSubsystem.AsyncLoadTaskSuperseded", "Async load task for '%#' stopped - a different scene was requested", pathStr );
         else
-            SW_LOG_ERROR_ID( "SceneManager.AsyncLoadTaskFailed", "Async load task failed for '%#'", pathStr );
+            SW_LOG_ERROR_ID( "SceneSubsystem.AsyncLoadTaskFailed", "Async load task failed for '%#'", pathStr );
     }
 
-    void SceneManager::waitForPendingLoad() const
+    void SceneSubsystem::waitForPendingLoad() const
     {
         // 로드 잡은 워커에서 파싱 · 인스턴스화만 하고 게임 스레드 일을 기다리지 않는다. 그래도 멈춤이 매달림으로 숨지 않게 시간으로 끊고 알린다.
         // 기다리는 동안 다른 일을 돕는다(양보 루프가 아니다). 로드를 두고 이어 가지 않는다 — 타입 표가 바뀌는 동안 로드가 옛 타입으로 짓는다.
         if ( _services._pTaskManager != nullptr )
-            _services._pTaskManager->waitStage( _loadStage, "SceneManager::waitForPendingLoad (reflected types are about to change)" );
+            _services._pTaskManager->waitStage( _loadStage, "SceneSubsystem::waitForPendingLoad (reflected types are about to change)" );
     }
 
-    void SceneManager::requestAsyncLoadStop()
+    void SceneSubsystem::requestAsyncLoadStop()
     {
         if ( _asyncLoad != nullptr )
         {
@@ -551,7 +551,7 @@ namespace sw
         }
     }
 
-    void SceneManager::suspendPendingLoad()
+    void SceneSubsystem::suspendPendingLoad()
     {
         // 청크를 기다리는 로드는 아직 아무것도 짓지 않았다 — 그대로 두면 다음 갱신이 이어 간다.
         if ( _asyncLoad == nullptr || _bLoadInFlight.load( std::memory_order_acquire ) == false || _chunkWaitPath.empty() == false )
@@ -559,7 +559,7 @@ namespace sw
         _asyncLoad->_stop.requestStop();
         _asyncLoad->_bAccepting.store( false, std::memory_order_release );
         if ( _services._pTaskManager != nullptr )
-            _services._pTaskManager->waitStage( _loadStage, "SceneManager::suspendPendingLoad" );
+            _services._pTaskManager->waitStage( _loadStage, "SceneSubsystem::suspendPendingLoad" );
         {
             ScopedLock<mutex> lock{ _asyncLoad->_mutex };
             _asyncLoad->_scene.reset(); // 내릴 모듈의 컴포넌트로 지은 씬이다 — 코드가 있는 지금 없앤다
@@ -569,7 +569,7 @@ namespace sw
         _asyncLoad->_bReady.store( true, std::memory_order_release ); // 다음 `updateTransitions` 가 같은 약속으로 다시 띄운다
     }
 
-    void SceneManager::replayPendingLoadRequests( const SceneLoadRequestedHandler& handler ) const
+    void SceneSubsystem::replayPendingLoadRequests( const SceneLoadRequestedHandler& handler ) const
     {
         if ( handler.isBound() == false || _asyncLoad == nullptr )
             return;
@@ -579,7 +579,7 @@ namespace sw
             handler( _queuedPath, _queuedKind, _queuedPromise.getFuture() );
     }
 
-    void SceneManager::cancelPendingAsyncLoads()
+    void SceneSubsystem::cancelPendingAsyncLoads()
     {
         _bRestartLoad = SW_FALSE;
         if ( _asyncLoad != nullptr )
@@ -588,7 +588,7 @@ namespace sw
         // 이 매니저가 띄운 로드(`dispatchLoad`)만 기다린다. 엔진 전체를 기다리면 영구 태스크(오디오 등)가 취소를 막는다. 로드 잡은 `_bAccepting` 이 꺼진 것을
         // 보면 씬을 스스로 내리고 돌아와 약속을 건드리지 않는다 — 약속은 아래에서 한 번만 채운다(이중 해제 없음).
         if ( _services._pTaskManager != nullptr )
-            _services._pTaskManager->waitStage( _loadStage, "SceneManager::cancelPendingAsyncLoads" );
+            _services._pTaskManager->waitStage( _loadStage, "SceneSubsystem::cancelPendingAsyncLoads" );
 
         _bLoadInFlight.store( false, std::memory_order_release );
         _chunkWaitPath.clear(); // 기다리던 씬의 약속은 아래에서 비운다
@@ -608,42 +608,42 @@ namespace sw
         }
     }
 
-    bool SceneManager::saveActiveScene()
+    bool SceneSubsystem::saveActiveScene()
     {
         const Scene* pScene = getActiveScene();
         if ( pScene == nullptr || pScene->getSourcePath().empty() )
         {
-            SW_LOG_ERROR_ID( "SceneManager.SaveActiveSceneActiveSceneNo", "saveActiveScene: the active scene has no source - give it a place with saveActiveSceneAs; nothing is saved" );
+            SW_LOG_ERROR_ID( "SceneSubsystem.SaveActiveSceneActiveSceneNo", "saveActiveScene: the active scene has no source - give it a place with saveActiveSceneAs; nothing is saved" );
             return false;
         }
         // 쓰는 이름은 쿠커가 쿠킹하는 씬 이름이다(`AssetCookPath::toSourcePath` - 쿠킹본에서 연 씬은 원본 이름으로 쓴다).
         const string sourceID = AssetCookPath::toSourcePath( pScene->getSourcePath(), SceneDocument::kAssetType );
         if ( sourceID != pScene->getSourcePath() )
-            SW_LOG_WARNING_ID( "SceneManager.ScenePathNotName", "Scene path '%#' is not a name the cooker cooks - saving as '%#'", pScene->getSourcePath(), sourceID );
+            SW_LOG_WARNING_ID( "SceneSubsystem.ScenePathNotName", "Scene path '%#' is not a name the cooker cooks - saving as '%#'", pScene->getSourcePath(), sourceID );
         const optional<DiskPath> absPath = engine::getSubsystem<AssetPaths>().toDiskPath( sourceID );
         return absPath.has_value() && writeActiveScene( AssetWriteAccess::toWritablePath( *absPath ), sourceID );
     }
 
-    bool SceneManager::saveActiveSceneAs( const AbsolutePath& absPath )
+    bool SceneSubsystem::saveActiveSceneAs( const AbsolutePath& absPath )
     {
         const optional<AbsolutePath> outPath  = AbsolutePath::tryMake( AssetCookPath::toSourcePath( absPath.str(), SceneDocument::kAssetType ) );
         const string                 sourceID = outPath.has_value() ? engine::getSubsystem<AssetPaths>().toAssetID( *outPath ) : string{};
         if ( sourceID.empty() )
         {
-            SW_LOG_ERROR_ID( "SceneManager.SaveSceneOutsideContent", "Save Scene As: '%#' is outside the content root and every mounted disk domain - a scene saved there cannot be opened again", absPath.str() );
+            SW_LOG_ERROR_ID( "SceneSubsystem.SaveSceneOutsideContent", "Save Scene As: '%#' is outside the content root and every mounted disk domain - a scene saved there cannot be opened again", absPath.str() );
             return false;
         }
         if ( *outPath != absPath )
-            SW_LOG_WARNING_ID( "SceneManager.ScenePathNotName", "Scene path '%#' is not a name the cooker cooks - saving as '%#'", absPath.str(), outPath->str() );
+            SW_LOG_WARNING_ID( "SceneSubsystem.ScenePathNotName", "Scene path '%#' is not a name the cooker cooks - saving as '%#'", absPath.str(), outPath->str() );
         return writeActiveScene( *outPath, sourceID );
     }
 
-    bool SceneManager::saveActiveSceneCopy( const AbsolutePath& absPath )
+    bool SceneSubsystem::saveActiveSceneCopy( const AbsolutePath& absPath )
     {
         return writeActiveScene( absPath, {} );
     }
 
-    bool SceneManager::writeActiveScene( const AbsolutePath& absPath, const string& sourceID )
+    bool SceneSubsystem::writeActiveScene( const AbsolutePath& absPath, const string& sourceID )
     {
         if ( _saveBlockReason.empty() == false )
         {
@@ -653,13 +653,13 @@ namespace sw
         // 플레이 중인 씬은 저작 상태가 아니다 — 원본 파일에는 쓰지 않는다(사본은 쓴다 - 버그 보고).
         if ( _bWorldPlaying && sourceID.empty() == false )
         {
-            SW_LOG_ERROR_ID( "SceneManager.SceneSaveWhilePlaying", "Scene save refused - the world is playing, '%#' would be overwritten with the play state", sourceID );
+            SW_LOG_ERROR_ID( "SceneSubsystem.SceneSaveWhilePlaying", "Scene save refused - the world is playing, '%#' would be overwritten with the play state", sourceID );
             return false;
         }
         Scene* pScene = getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
         {
-            SW_LOG_WARNING_ID( "SceneManager.SceneSaveNoActive", "Scene save: no active scene" );
+            SW_LOG_WARNING_ID( "SceneSubsystem.SceneSaveNoActive", "Scene save: no active scene" );
             return false;
         }
         // 씬 저장은 에디터 명령이라 끝날 때까지 기다린다(언리얼 · 유니티의 씬 저장도 동기다 — 저장이 끝난 것을 명령이 보고한다). 단계별 시간은 시나리오 `scenesave` 가 본다.
@@ -696,7 +696,7 @@ namespace sw
             }
             if ( bWritten == false )
             {
-                SW_LOG_ERROR_ID( "SceneManager.SceneBaseNotSaved", "Scene '%#' could not be saved as a difference from '%#' - nothing is written", doc._name, doc._baseScenePath );
+                SW_LOG_ERROR_ID( "SceneSubsystem.SceneBaseNotSaved", "Scene '%#' could not be saved as a difference from '%#' - nothing is written", doc._name, doc._baseScenePath );
                 return false;
             }
         }
@@ -708,7 +708,7 @@ namespace sw
     /**
      * @brief 백그라운드에서 끝난 비동기 로드 결과를 메인 스레드의 안전한 시점에 활성 씬으로 바꿔 넣습니다.
      */
-    void SceneManager::updateChunkWait()
+    void SceneSubsystem::updateChunkWait()
     {
         // 다른 씬이 대기열에 들었으면 기다리던 씬은 버린다(`updateTransitions` 의 대기열 규칙과 같다).
         if ( _queuedPath.empty() == false && FileUtil::isSameDiskPath( _queuedPath, _chunkWaitPath ) == false )
@@ -727,7 +727,7 @@ namespace sw
         _chunkWaitPath.clear();
         if ( chunks == PackChunkState::Failed )
         {
-            SW_LOG_ERROR_ID( "SceneManager.SceneChunksFailedWhileWaiting", "Scene '%#' cannot be loaded - a pack chunk it needs could not be fetched or mounted", path );
+            SW_LOG_ERROR_ID( "SceneSubsystem.SceneChunksFailedWhileWaiting", "Scene '%#' cannot be loaded - a pack chunk it needs could not be fetched or mounted", path );
             _bLoadInFlight.store( false, std::memory_order_release );
             _asyncLoad->_promise.setValue( SceneHandle{} );
             if ( _queuedPath.empty() == false ) // 같은 경로의 대기열 요청도 같은 청크를 기다린다
@@ -740,7 +740,7 @@ namespace sw
         dispatchLoad( path, std::move( _asyncLoad->_promise ), _inFlightKind );
     }
 
-    void SceneManager::updateTransitions()
+    void SceneSubsystem::updateTransitions()
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         updateScenePreload();
@@ -776,7 +776,7 @@ namespace sw
         const bool   bReloadForTypeChange = ( _queuedPath.empty() || bQueuedSamePath ) && ( bSuspended || ( pendingScene != nullptr && bTypeTableChanged ) );
         if ( bReloadForTypeChange )
         {
-            SW_LOG_INFO_ID( "SceneManager.ReflectedTypesChangedWhile", "Modules or reflected types changed while '%#' was loading — loading it again", loadedPath );
+            SW_LOG_INFO_ID( "SceneSubsystem.ReflectedTypesChangedWhile", "Modules or reflected types changed while '%#' was loading — loading it again", loadedPath );
             pendingScene.reset();
             dispatchLoad( loadedPath, std::move( _asyncLoad->_promise ), _inFlightKind );
             return;
@@ -795,7 +795,7 @@ namespace sw
             }
             else
             {
-                SW_LOG_TRACE_ID( "SceneManager.DiscardingCompletedLoadFavor", "Discarding completed load in favor of queued '%#'", nextPath );
+                SW_LOG_TRACE_ID( "SceneSubsystem.DiscardingCompletedLoadFavor", "Discarding completed load in favor of queued '%#'", nextPath );
                 if ( _asyncLoad != nullptr )
                     _asyncLoad->_promise.setValue( SceneHandle{} );
                 pendingScene.reset();
@@ -808,7 +808,7 @@ namespace sw
 
         if ( pendingScene == nullptr )
         {
-            SW_LOG_ERROR_ID( "SceneManager.AsyncLoadFailed", "Async load failed" );
+            SW_LOG_ERROR_ID( "SceneSubsystem.AsyncLoadFailed", "Async load failed" );
             if ( _asyncLoad != nullptr )
                 _asyncLoad->_promise.setValue( SceneHandle{} );
             if ( bQueuedSatisfiedByThisLoad )
@@ -822,7 +822,7 @@ namespace sw
 
         // 활성 교체 · 이전 씬 언로드 · 에셋 정리는 `applyScene` 이 한다. 약속은 교체가 끝난 뒤에 채운다.
         Scene* const pActivated = applyScene( std::move( pendingScene ), SceneRole::Active );
-        SW_LOG_INFO_ID( "SceneManager.ActiveSceneSwapped", "Active scene swapped to '%#'", pActivated->getName() );
+        SW_LOG_INFO_ID( "SceneSubsystem.ActiveSceneSwapped", "Active scene swapped to '%#'", pActivated->getName() );
         if ( _asyncLoad != nullptr )
             _asyncLoad->_promise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
         // 대기열이 같은 경로를 가리키고 있었으면 그 요청자도 이 씬이 답이다.
@@ -830,7 +830,7 @@ namespace sw
             _queuedPromise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
     }
 
-    bool SceneManager::processPendingSceneRegistration()
+    bool SceneSubsystem::processPendingSceneRegistration()
     {
         // 결정적 실행은 한 프레임에 모두 부른다 — 시나리오의 첫 프레임이 벽시계 아닌 값에 달리지 않게(언리얼 FlushAsyncLoading 자리).
         const bool bAllAtOnce = gv_sceneRegisterComponentsPerFrame <= 0 || engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
@@ -850,7 +850,7 @@ namespace sw
     /**
      * @brief 활성 씬을 매 프레임 갱신합니다.
      */
-    void SceneManager::update( float32 deltaTime )
+    void SceneSubsystem::update( float32 deltaTime )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( _leakCheck.isRunning() )
@@ -886,7 +886,7 @@ namespace sw
         }
     } // namespace
 
-    Scene* SceneManager::createPreviewScene( string_view name, const ScenePreviewPolicy& policy )
+    Scene* SceneSubsystem::createPreviewScene( string_view name, const ScenePreviewPolicy& policy )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         Scene* const          pScene = applyScene( sw::make_unique<Scene>( name, _services ), SceneRole::Preview );
@@ -894,7 +894,7 @@ namespace sw
         return pScene;
     }
 
-    bool SceneManager::destroyPreviewScene( Scene* pScene )
+    bool SceneSubsystem::destroyPreviewScene( Scene* pScene )
     {
         const auto found = std::find_if( _listPreviewScene.begin(), _listPreviewScene.end(),
                                          [pScene]( const PreviewSceneEntry& entry )
@@ -909,12 +909,12 @@ namespace sw
         return true;
     }
 
-    bool SceneManager::isPreviewScene( const Scene* pScene ) const
+    bool SceneSubsystem::isPreviewScene( const Scene* pScene ) const
     {
         return getPreviewSceneKey( pScene ) != kInvalidSceneKey;
     }
 
-    uint32 SceneManager::getPreviewSceneKey( const Scene* pScene ) const
+    uint32 SceneSubsystem::getPreviewSceneKey( const Scene* pScene ) const
     {
         if ( pScene == nullptr )
             return kInvalidSceneKey;
@@ -926,7 +926,7 @@ namespace sw
         return kInvalidSceneKey;
     }
 
-    uint32 SceneManager::getPreviewSceneKeyOf( const GameObjectManager* pManager ) const
+    uint32 SceneSubsystem::getPreviewSceneKeyOf( const GameObjectManager* pManager ) const
     {
         if ( pManager == nullptr )
             return kInvalidSceneKey;
@@ -938,7 +938,7 @@ namespace sw
         return kInvalidSceneKey;
     }
 
-    void SceneManager::collectAllScenes( vector<Scene*>& outListScene ) const
+    void SceneSubsystem::collectAllScenes( vector<Scene*>& outListScene ) const
     {
         outListScene.clear();
         outListScene.reserve( _listLoadedScene.size() + _listPreviewScene.size() );
@@ -954,7 +954,7 @@ namespace sw
         }
     }
 
-    Scene* SceneManager::findPreviewScene( uint32 key ) const
+    Scene* SceneSubsystem::findPreviewScene( uint32 key ) const
     {
         if ( key == kInvalidSceneKey )
             return nullptr;
@@ -966,7 +966,7 @@ namespace sw
         return nullptr;
     }
 
-    bool SceneManager::setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy )
+    bool SceneSubsystem::setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy )
     {
         for ( PreviewSceneEntry& entry : _listPreviewScene )
         {
@@ -980,7 +980,7 @@ namespace sw
         return false;
     }
 
-    const ScenePreviewPolicy* SceneManager::findPreviewPolicy( const Scene* pScene ) const
+    const ScenePreviewPolicy* SceneSubsystem::findPreviewPolicy( const Scene* pScene ) const
     {
         for ( const PreviewSceneEntry& entry : _listPreviewScene )
         {
@@ -990,7 +990,7 @@ namespace sw
         return nullptr;
     }
 
-    void SceneManager::updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const uint32> listDrawnSceneKey )
+    void SceneSubsystem::updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const uint32> listDrawnSceneKey )
     {
         if ( _listPreviewScene.empty() )
             return;
@@ -1005,7 +1005,7 @@ namespace sw
         }
     }
 
-    Scene* SceneManager::resolveScene( const SceneHandle& handle ) const
+    Scene* SceneSubsystem::resolveScene( const SceneHandle& handle ) const
     {
         if ( handle.isValid() == false )
             return nullptr;
@@ -1019,18 +1019,18 @@ namespace sw
         return nullptr;
     }
 
-    GameObjectManager* SceneManager::findActiveObjectManager() const
+    GameObjectManager* SceneSubsystem::findActiveObjectManager() const
     {
         return _pActiveScene != nullptr ? _pActiveScene->getObjectManager() : nullptr;
     }
 
-    GameObject* SceneManager::findActiveObject( const hashed_string& name ) const
+    GameObject* SceneSubsystem::findActiveObject( const hashed_string& name ) const
     {
         GameObjectManager* pManager = findActiveObjectManager();
         return pManager != nullptr ? pManager->findGameObjectByName( name ) : nullptr;
     }
 
-    bool SceneManager::focusScene( Scene* pScene )
+    bool SceneSubsystem::focusScene( Scene* pScene )
     {
         if ( pScene == nullptr )
             return false;
@@ -1048,7 +1048,7 @@ namespace sw
     /**
      * @brief 비동기 씬 로드나 전환이 진행 중인지 반환합니다.
      */
-    bool SceneManager::isTransitioning() const
+    bool SceneSubsystem::isTransitioning() const
     {
         const bool pendingReady = _asyncLoad && _asyncLoad->_bReady.load( std::memory_order_acquire );
         return _bLoadInFlight.load( std::memory_order_acquire ) ||
@@ -1056,19 +1056,19 @@ namespace sw
                _queuedPath.empty() == false;
     }
 
-    void SceneManager::markPersistent( GameObject* pRoot )
+    void SceneSubsystem::markPersistent( GameObject* pRoot )
     {
         if ( pRoot == nullptr )
             return;
         // 편집 중에는 받지 않는다(유니티도 플레이 모드에서만). 받아 두면 편집 중 씬을 바꿀 때 옮겨 간다.
         if ( _bWorldPlaying == false )
         {
-            SW_LOG_WARNING_ID( "SceneManager.MarkPersistentIgnoredObjectsCarry", "markPersistent: '%#' ignored - objects carry across scene loads only while the world is playing", pRoot->getName().c_str() );
+            SW_LOG_WARNING_ID( "SceneSubsystem.MarkPersistentIgnoredObjectsCarry", "markPersistent: '%#' ignored - objects carry across scene loads only while the world is playing", pRoot->getName().c_str() );
             return;
         }
         if ( pRoot->getParent() != nullptr )
         {
-            SW_LOG_WARNING_ID( "SceneManager.MarkPersistentNotRootObject", "markPersistent: '%#' is not a root object - only roots (with their children) carry across scene loads",
+            SW_LOG_WARNING_ID( "SceneSubsystem.MarkPersistentNotRootObject", "markPersistent: '%#' is not a root object - only roots (with their children) carry across scene loads",
                                pRoot->getName().c_str() );
             return;
         }
@@ -1083,13 +1083,13 @@ namespace sw
         }
     }
 
-    bool SceneManager::isPersistent( const GameObject* pObject ) const
+    bool SceneSubsystem::isPersistent( const GameObject* pObject ) const
     {
         return pObject != nullptr &&
                VectorUtil::contains( _listPersistentObjectID, pObject->getObjectID() );
     }
 
-    void SceneManager::carryPersistentObjects( Scene* pFrom, Scene* pTo )
+    void SceneSubsystem::carryPersistentObjects( Scene* pFrom, Scene* pTo )
     {
         GameObjectManager* pSource         = ( pFrom != nullptr ) ? pFrom->getObjectManager() : nullptr;
         GameObjectManager* pTarget         = ( pTo != nullptr ) ? pTo->getObjectManager() : nullptr;
@@ -1151,7 +1151,7 @@ namespace sw
                 context._pBatch    = &batch;
                 if ( carried._pTarget == nullptr ||
                      ObjectStateSerializer::loadFromBinaryBuffer( carried._pTarget, carried._bytes.data(), carried._bytes.size(), context ) == 0 )
-                    SW_LOG_WARNING_ID( "SceneManager.PersistentObjectCouldNot", "Persistent object '%#' could not be carried into '%#'", carried._pSource->getName().c_str(), pTo->getName() );
+                    SW_LOG_WARNING_ID( "SceneSubsystem.PersistentObjectCouldNot", "Persistent object '%#' could not be carried into '%#'", carried._pSource->getName().c_str(), pTo->getName() );
             }
             // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
             [[maybe_unused]] const bool bLinked = batch.finish();
@@ -1179,7 +1179,7 @@ namespace sw
         _listPersistentObjectID = std::move( listKept );
     }
 
-    void SceneManager::activateScene( Scene* pScene )
+    void SceneSubsystem::activateScene( Scene* pScene )
     {
         if ( _pActiveScene == pScene )
             return;
@@ -1202,7 +1202,7 @@ namespace sw
             pScene->getObjectManager()->beginPlay();
     }
 
-    void SceneManager::setNetLink( const NetLinkValue& value )
+    void SceneSubsystem::setNetLink( const NetLinkValue& value )
     {
         _netLink                         = value;
         GameObjectManager* const pActive = findActiveObjectManager();
@@ -1215,7 +1215,7 @@ namespace sw
             link.unbind();
     }
 
-    void SceneManager::setWorldPlaying( bool bPlaying )
+    void SceneSubsystem::setWorldPlaying( bool bPlaying )
     {
         if ( _bWorldPlaying == bPlaying )
             return;
@@ -1237,7 +1237,7 @@ namespace sw
     /**
      * @brief 지정한 씬을 해제하고 로드된 씬 목록에서 뺍니다.
      */
-    void SceneManager::unloadScene( Scene* pScene )
+    void SceneSubsystem::unloadScene( Scene* pScene )
     {
         if ( pScene == nullptr )
             return;
@@ -1257,12 +1257,12 @@ namespace sw
         { return owned == nullptr; } );
     }
 
-    void SceneManager::broadcastSceneObjectsInvalidated()
+    void SceneSubsystem::broadcastSceneObjectsInvalidated()
     {
         _onSceneObjectsInvalidated.broadcast();
     }
 
-    void SceneManager::garbageCollectUnusedAssets()
+    void SceneSubsystem::garbageCollectUnusedAssets()
     {
         if ( _services._pAssetManager != nullptr )
             _services._pAssetManager->garbageCollectUnusedAssets();
@@ -1271,11 +1271,11 @@ namespace sw
 
 namespace sw
 {
-    span<const utf8* const> SceneManager::getSubsystemDependencies() const
+    span<const utf8* const> SceneSubsystem::getSubsystemDependencies() const
     {
         // 오디오 · 물리는 그쪽이 `getSubsystemDependents` 로 씬 매니저를 자기 뒤에 둔다(씬은 기능 이름을 모른다).
         // 엔진 기본 에셋: 초기화가 씬 서브시스템 묶음(`SceneEngineSubsystems::makeFromBoundEngine`)에 그 표를 담는다.
-        static constexpr const utf8* kArrDependency[] = { AssetStreamingQueueSubsystem::kSubsystemName, AsyncFileIOSubsystem::kSubsystemName, InputManager::kSubsystemName,
+        static constexpr const utf8* kArrDependency[] = { AssetStreamingQueueSubsystem::kSubsystemName, AsyncFileIOSubsystem::kSubsystemName, InputSubsystem::kSubsystemName,
                                                           AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
         return kArrDependency;
     }
@@ -1287,13 +1287,13 @@ namespace sw
     {
         GameObjectManager* findActiveObjectManager()
         {
-            const SceneManager* pSceneManager = findSubsystem<SceneManager>();
+            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
         }
 
         GameObject* findActiveObject( const hashed_string& name )
         {
-            const SceneManager* pSceneManager = findSubsystem<SceneManager>();
+            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->findActiveObject( name ) : nullptr;
         }
     } // namespace engine
@@ -1302,5 +1302,5 @@ namespace sw
 namespace sw
 {
     // 씬 매니저가 서브시스템이다 — 씬이 바뀌면 되돌리기 기록을 비우는 구독도 그것이 건다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( SceneManager, GameVisible, GameInstance, Startup, (), SW_ENGINE_DEFAULT_FACTORY( SceneManager ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( SceneSubsystem, GameVisible, GameInstance, Startup, (), SW_ENGINE_DEFAULT_FACTORY( SceneSubsystem ) );
 } // namespace sw

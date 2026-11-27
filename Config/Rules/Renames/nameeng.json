@@ -145,5 +145,8 @@
   {"old": "bSpec", "new": "bHardware", "why": "코어 · 메모리 · GPU 메모리 문턱을 넘는가", "ban": false, "paths": ["Source/Engine/UserSettings/UserSettingsSchema.cpp"]},
   {"old": "AnimationNotifyParamDef", "new": "AnimationNotifyParamDesc", "why": "코드 상수 서술자 표의 칸은 Desc(D3D12 _DESC) — Def 는 데이터 파일 정의만"},
   {"old": "RowWidgetDef", "new": "RowWidgetDesc", "why": "코드 상수 서술자 표의 칸은 Desc(D3D12 _DESC) — Def 는 데이터 파일 정의만"},
-  {"old": "ScopedSceneComponentCodec", "new": "ScopedComponentStateCodecRegistration", "why": "테스트 동안 ComponentStateCodec 하나를 올렸다 내리는 등록 — 부호화 짝(write/read)을 가진 Codec 이 아니다", "ban": false, "paths": ["Source/Engine/Scene/Tests/TestScenePersistentObjects.cpp"]}
+  {"old": "ScopedSceneComponentCodec", "new": "ScopedComponentStateCodecRegistration", "why": "테스트 동안 ComponentStateCodec 하나를 올렸다 내리는 등록 — 부호화 짝(write/read)을 가진 Codec 이 아니다", "ban": false, "paths": ["Source/Engine/Scene/Tests/TestScenePersistentObjects.cpp"]},
+  {"old": "InputManager", "new": "InputSubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem) — 다른 서브시스템 82 개와 같은 꼴"},
+  {"old": "SceneManager", "new": "SceneSubsystem", "why": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem) — 다른 서브시스템 82 개와 같은 꼴"},
+  {"old": "JoltJobSystem", "new": "JoltJobManager", "why": "Jolt 작업을 엔진 작업 관리자로 넘긴다 — …System 은 ISceneFrameSystem 파생만(사용자 결정 2026-11-27). 기반 JPH::JobSystem 은 바깥 이름이라 그대로"}
 ]

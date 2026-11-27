@@ -12,7 +12,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Controller/IntentPlayback.h"
@@ -29,7 +29,7 @@ namespace sw
         {
             static GameObjectManager* findActiveManager()
             {
-                SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager == nullptr )
                     return nullptr;
                 Scene* pScene = pSceneManager->getActiveScene();

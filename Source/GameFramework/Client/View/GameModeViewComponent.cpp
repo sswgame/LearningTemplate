@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Input/IInputCaptureQuery.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -58,8 +58,8 @@ namespace sw
 
     void GameModeViewComponent::dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode )
     {
-        const bool          bReadInput = isTimeRunning() && _binding._pInput != nullptr && gameMode.isAcceptingInput();
-        InputManager* const pInput     = bReadInput ? game::findSubsystem<InputManager>() : nullptr;
+        const bool            bReadInput = isTimeRunning() && _binding._pInput != nullptr && gameMode.isAcceptingInput();
+        InputSubsystem* const pInput     = bReadInput ? game::findSubsystem<InputSubsystem>() : nullptr;
         if ( pInput == nullptr )
             return;
         // 일시정지 메뉴 같은 UI 가 먹은 입력은 보이지 않는다(`GameInputView`).

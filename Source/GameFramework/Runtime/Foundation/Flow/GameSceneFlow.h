@@ -24,7 +24,7 @@ namespace sw
     struct SceneHandle;
     class ScreenTransitionController;
     class Widget;
-    enum class SceneLoadKind : uint8; // Engine/Scene/SceneManager.h
+    enum class SceneLoadKind : uint8; // Engine/Scene/SceneSubsystem.h
 
     /**
      * @class GameSceneFlow
@@ -54,7 +54,7 @@ namespace sw
         GameSceneFlow& operator=( const GameSceneFlow& ) = delete;
 
         /**
-         * @brief 다시 선 인스턴스인지(활성 씬이 이미 있다) 정하고, 씬 로드 받아들임 알림(`SceneManager::onSceneLoadRequested`)을 겁니다 — 첫 씬 요청(`onInitialize` 안) 앞이다.
+         * @brief 다시 선 인스턴스인지(활성 씬이 이미 있다) 정하고, 씬 로드 받아들임 알림(`SceneSubsystem::onSceneLoadRequested`)을 겁니다 — 첫 씬 요청(`onInitialize` 안) 앞이다.
          * @details 언리얼 로딩 화면 모듈이 PreLoadMap 을 구독하는 것과 같다. 씬 매니저가 없는 게임 범위(테스트)에서는 알림을 걸지 않는다.
          */
         SubsystemInitResult initializeSubsystem() override;
@@ -143,7 +143,7 @@ namespace sw
         };
 
         /**
-         * @brief @p scenePath 의 로드를 `SceneManager` 에 게임 이동으로 맡깁니다. 로딩 화면은 `onSceneLoadRequested` 가 붙인다.
+         * @brief @p scenePath 의 로드를 `SceneSubsystem` 에 게임 이동으로 맡깁니다. 로딩 화면은 `onSceneLoadRequested` 가 붙인다.
          * @return 경로가 비었으면 조용히 false, 맡기지 못했으면 알리고 false 입니다(그때는 이벤트도 없습니다).
          */
         [[nodiscard]] bool requestLoadScene( const string& scenePath, const utf8* pWhich, uint32 sessionTravel );

@@ -37,14 +37,14 @@
 #include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Module/HostInterfaces.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Telemetry/ICrashReportUploader.h"
 #include "Engine/UI/UIPlatformBinding.h"
@@ -572,7 +572,7 @@ namespace sw
         const bool bSuspended = event == WindowLifecycleEvent::AppSuspended;
         if ( bSuspended )
         {
-            if ( InputManager* const pInput = engine::findSubsystem<InputManager>() ) // 선택: 헤드리스 구성은 입력이 없다
+            if ( InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>() ) // 선택: 헤드리스 구성은 입력이 없다
                 pInput->onAppSuspended();
         }
         if ( AudioSubsystem* const pAudio = engine::findSubsystem<AudioSubsystem>() ) // 선택: 오디오 없는 구성
@@ -622,7 +622,7 @@ namespace sw
         if ( _bShowWindowPending == SW_FALSE )
             return;
         // 활성 씬이 선 프레임 다음 프레임이 끝나면 그 씬의 첫 그림이 나와 있다(렌더 스레드가 한 프레임 늦게 낸다). 그때 스플래시를 닫고 주 창을 띄운다.
-        const bool bSceneActive = engine::getSubsystem<SceneManager>().getActiveScene() != nullptr;
+        const bool bSceneActive = engine::getSubsystem<SceneSubsystem>().getActiveScene() != nullptr;
         if ( bSceneActive && _bActiveSceneSeen == SW_TRUE )
         {
             _bShowWindowPending = SW_FALSE;
@@ -817,7 +817,7 @@ namespace sw
         // 사람 입력은 버리기 전에 센다(데모 재생의 "손대면 멈춤"). 무인 자동화는 사람의 마우스와 키보드 입력을 여기서 버린다. 에디터(ImGui)와 게임 입력 둘 다에 닿지 않는다.
         if ( engine::areEngineSubsystemsBound() )
         {
-            InputManager& inputManager = engine::getSubsystem<InputManager>();
+            InputSubsystem& inputManager = engine::getSubsystem<InputSubsystem>();
             inputManager.recordNativeEvent( event );
             if ( inputManager.shouldDropNativeEvent( event ) )
                 return false;
@@ -827,9 +827,9 @@ namespace sw
         GameModuleManager* const pModuleManager    = getModuleManager();
         const bool               bConsumedByEditor = ( pModuleManager != nullptr && pModuleManager->processHostModuleEvent( event ) );
 
-        // 에디터가 가로채지 않았을 때만 게임 InputManager 로 전달한다.
+        // 에디터가 가로채지 않았을 때만 게임 InputSubsystem 로 전달한다.
         if ( bConsumedByEditor == false && engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<InputManager>().processNativeEvent( event );
+            engine::getSubsystem<InputSubsystem>().processNativeEvent( event );
 
         // Win32 OS 수준의 포커스와 활성화(DefWindowProc)가 정상적으로 동작하도록 false 를 반환한다.
         return false;

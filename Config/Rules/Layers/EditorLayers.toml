@@ -94,7 +94,7 @@ patterns = [
     "^Engine/Object/",
     "^Engine/Scene/",
     "^Engine/.+/Component/",
-    "^Engine/Input/InputManager[.]h", # 입력 상태 · 주입은 모델이 쥔다 — View 는 값 묶음(`InputMapDeviceState` · 입력 오버레이 값)과 명령만 쓴다. 열거는 잎 헤더(`InputGlyphStyle.h` · `InputKeyboardFocus.h`)
+    "^Engine/Input/InputSubsystem[.]h", # 입력 상태 · 주입은 모델이 쥔다 — View 는 값 묶음(`InputMapDeviceState` · 입력 오버레이 값)과 명령만 쓴다. 열거는 잎 헤더(`InputGlyphStyle.h` · `InputKeyboardFocus.h`)
     "^Engine/Audio/AudioSubsystem[.]h", # 오디오 서브시스템 · 엔진은 ViewModel 이 찾는다(`AudioMixerViewModel::refresh` · `AudioEventBrowserUtil::readStats`)
     "^Engine/Audio/AudioEngine[.]h",
     "^Engine/UI/UISubsystem[.]h",          # UI 시스템은 ViewModel 이 찾는다(`UIPreviewViewModel::isUIRunning`)
@@ -168,7 +168,7 @@ defaultGuard = [
 "Engine/Environment/" = "환경 설정 값"
 "Engine/Foundation/" = "핸들 · 기본 형식(GameObjectHandle · ComponentHandle · 매크로)"
 "Engine/Graphics/" = "색 · 텍스처 형식 · RHI 형식 값 — 장치(IRHIDevice)는 위 patterns 가 막는다"
-"Engine/Input/" = "키 · 입력 액션 값과 입력 맵 정의(InputManager 는 위 patterns 가 막는다)"
+"Engine/Input/" = "키 · 입력 액션 값과 입력 맵 정의(InputSubsystem 는 위 patterns 가 막는다)"
 "Engine/Localization/" = "현지화 글(SW_LOCKEY) · 서식"
 "Engine/Module/" = "모듈 등록 서술 값"
 "Engine/Physics/" = "충돌 모양 · 재질 정의 값"

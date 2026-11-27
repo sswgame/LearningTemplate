@@ -136,7 +136,7 @@ namespace sw::editor
     // 활성 씬 바로가기
     //
     // 에디터 코드는 거의 항상 "지금 편집 중인 씬" 과 그 GameObjectManager 를 원한다. 그런데
-    // 거기까지 가려면 SceneManager 서비스 → getActiveScene() → getObjectManager() 를 거치며
+    // 거기까지 가려면 SceneSubsystem 서비스 → getActiveScene() → getObjectManager() 를 거치며
     // 단계마다 nullptr 을 확인해야 한다. 커맨드와 패널마다 그 검사를 다시 쓰면 한 군데서 빠뜨렸을 때
     // 그 경우에만 조용히 크래시가 난다. 그래서 원하는 것을 호출 한 번으로 반환하고, 실패는 nullptr 하나로 합친다.
     // ------------------------------------------------------------------------------
@@ -161,7 +161,7 @@ namespace sw::editor
     // 포커스 창의 범위. 미리보기 씬을 가진 툴 창(`EditorPreviewPanel`)이 포커스를 얻으면 자기 씬과 자기 Undo 스택을 등록한다.
     // 등록된 것이 없으면 활성 씬과 엔진의 `CommandStack` 을 쓴다. 언리얼의 애셋 에디터 툴킷이 자기 트랜잭션 맥락을 갖는 것에 해당한다.
     // ------------------------------------------------------------------------------
-    /** @brief 툴이 대상으로 삼는 씬입니다. 포커스된 미리보기 창의 씬이고, 없으면 활성 씬입니다(`SceneManager::getFocusedScene`). */
+    /** @brief 툴이 대상으로 삼는 씬입니다. 포커스된 미리보기 창의 씬이고, 없으면 활성 씬입니다(`SceneSubsystem::getFocusedScene`). */
     SW_EDITOR_API Scene* getFocusedScene();
     /**
      * @brief Ctrl+Z 와 Ctrl+Y 가 쓰는 스택입니다. 부르는 순간의 키보드 포커스 창으로 고른다(`IEditorPanelSubsystem::chooseFocusedCommandStack`) — 포커스 패널의 답,

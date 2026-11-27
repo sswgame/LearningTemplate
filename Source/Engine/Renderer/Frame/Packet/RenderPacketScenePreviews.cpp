@@ -7,7 +7,7 @@
 #include "Engine/Graphics/RHI/Transfer/GPUUploadQueue.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -52,7 +52,7 @@ namespace sw
         return _listEntry.back();
     }
 
-    void RenderPacketScenePreviews::populate( RenderFramePacket& packet, const FrameViewports& views, const SceneManager& sceneManager, GPUUploadQueue* pUploadQueue )
+    void RenderPacketScenePreviews::populate( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, GPUUploadQueue* pUploadQueue )
     {
         packet._scenePreviewCount = 0;
         packet._deltas._listRetiredSceneKey.clear();

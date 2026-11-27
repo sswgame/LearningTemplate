@@ -6,7 +6,7 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 
 using namespace sw;
@@ -100,7 +100,7 @@ SW_TEST_CASE( InputMapLayerStackTest, SharedLayerCoversEveryUser )
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shared.input.xml" ), R"(<InputMap><layers><layer name="Gameplay"/><layer name="OnFoot" enabled="0"/></layers></InputMap>)" ) );
-    InputManager        input;
+    InputSubsystem      input;
     const hashed_string cutscene( "Cutscene" );
     const hashed_string onFoot( "OnFoot" );
     const hashed_string gameplay( "Gameplay" );

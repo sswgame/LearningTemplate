@@ -21,7 +21,7 @@
 #include "Engine/Presentation/IEngineUIDriver.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "ModuleAPI/Service/IModuleStateStore.h"
 #include "ModuleAPI/Service/IServerKitLocator.h"
@@ -87,7 +87,7 @@ namespace sw
 
         // 프레임 경로가 매 프레임 전역 조회를 하지 않도록 여기서 한 번 읽는다. 서비스 테이블이 비어 있으면 그 일을 건너뛴다.
         const bool bServicesBound = engine::areEngineSubsystemsBound();
-        _pSceneManager            = bServicesBound ? engine::findSubsystem<SceneManager>() : nullptr;
+        _pSceneManager            = bServicesBound ? engine::findSubsystem<SceneSubsystem>() : nullptr;
         _pUIDriver                = bServicesBound ? engine::findSubsystem<IEngineUIDriver>() : nullptr;
 
         // 게임 인스턴스를 세우는 길은 구성마다 다르다(개발은 리로드 매니저의 "리로드 직후" 콜백, 배포는 정적 링크 테이블) — 이 클래스 cpp 의 `SW_WITH_DYNAMIC_MODULES` 구역.
@@ -209,7 +209,7 @@ namespace sw
         if ( engine::areEngineSubsystemsBound() == false )
             return;
         vector<Scene*> listScene;
-        engine::getSubsystem<SceneManager>().collectAllScenes( listScene );
+        engine::getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
         for ( Scene* const pScene : listScene )
         {
             if ( pScene->getObjectManager() != nullptr )
@@ -359,8 +359,8 @@ namespace sw
             suspendHostModule( bReleaseAPITable );
             // 세션을 잇지 않는 내리기(종료)는 월드가 플레이 중으로 남지 않게 한다. 호스트 모듈 없이 다시 돌면 beginFrame 이 다시 켠다.
             // 잇는 내리기(PIE 중 리로드)는 월드를 그대로 둔다 — 끄면 endPlay 가 돌아 게임 상태가 바뀐다(언리얼 Live Coding 이 PIE 를 잇는 것과 같다).
-            if ( bKeepWorldPlaying == false && engine::areEngineSubsystemsBound() && engine::getSubsystem<SceneManager>().isWorldPlaying() )
-                engine::getSubsystem<SceneManager>().setWorldPlaying( false );
+            if ( bKeepWorldPlaying == false && engine::areEngineSubsystemsBound() && engine::getSubsystem<SceneSubsystem>().isWorldPlaying() )
+                engine::getSubsystem<SceneSubsystem>().setWorldPlaying( false );
         }
         if ( bSuspendGame )
             destroyGameInstance( bReleaseAPITable );
@@ -376,7 +376,7 @@ namespace sw
         }
         flushRenderWorkers( FlushReason::Restart );
         destroyGameInstance( false );
-        SceneManager& sceneManager = engine::getSubsystem<SceneManager>();
+        SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
         sceneManager.closeLoadedScenes();
         // 앞 게임의 되찾지 못한 스냅숏도 함께 버린다 — 남기면 다음 리로드가 새 게임에 앞 게임의 상태를 얹고, 앞 실패가 건 씬 저장 막기가 새 게임에도 남는다.
         _listGameSavedState.clear();
@@ -423,7 +423,7 @@ namespace sw
         if ( _gameAPI.deserializeState == nullptr || _listGameSavedState.empty() )
         {
             if ( engine::areEngineSubsystemsBound() )
-                engine::getSubsystem<SceneManager>().setSaveBlockReason( {} );
+                engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( {} );
             return;
         }
 
@@ -432,7 +432,7 @@ namespace sw
             SW_LOG_INFO_ID( "GameModuleManager.SceneObjectStateRestored", "Scene object state restored from %# bytes.", _listGameSavedState.size() );
             _listGameSavedState.clear();
             if ( engine::areEngineSubsystemsBound() )
-                engine::getSubsystem<SceneManager>().setSaveBlockReason( {} );
+                engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( {} );
         }
         else
         {
@@ -527,7 +527,7 @@ namespace sw
         // 중단되면 복원하는 쪽이 오지 않으므로 여기서 막는다. 리로드 매니저가 없으면(배포) 다시 올 리로드도 없다.
         const bool bBlockSave = bReleaseAPITable && _pModuleHotReloadManager != nullptr && engine::areEngineSubsystemsBound();
         if ( bBlockSave )
-            engine::getSubsystem<SceneManager>().setSaveBlockReason( "the game module's components were removed for a reload and have not been restored yet" );
+            engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( "the game module's components were removed for a reload and have not been restored yet" );
     }
 
     bool GameModuleManager::createGameInstance()

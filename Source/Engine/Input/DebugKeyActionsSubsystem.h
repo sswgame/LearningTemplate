@@ -39,7 +39,7 @@ namespace sw
 
 namespace sw
 {
-    class InputManager;
+    class InputSubsystem;
     class InputMap;
 
     /**
@@ -67,7 +67,7 @@ namespace sw
         /**
          * @brief 맵을 (처음이면 만들고) @p inputManager 에 붙여 한 프레임 돌립니다. 타이틀 레이어는 끕니다 — 셸 단축키는 화면과 상관없이 받는다.
          */
-        void update( InputManager& inputManager, float32 deltaTime );
+        void update( InputSubsystem& inputManager, float32 deltaTime );
         /** @brief 맵을 놓습니다. 맵이 입력 매니저를 가리키므로 입력 매니저를 없애기 전에 부릅니다(다음 `update` 가 다시 만든다). */
         void reset();
 

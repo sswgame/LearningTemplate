@@ -140,7 +140,7 @@ namespace sw::editor
             float4x4 _viewProj{};
             float3   _cameraPos{};
             uint32   _id{ 0 };       ///< 미리보기 타깃 id(`allocatePreviewTarget`)
-            uint32   _sceneKey{ 0 }; ///< 그릴 미리보기 씬(`SceneManager::getPreviewSceneKey`)
+            uint32   _sceneKey{ 0 }; ///< 그릴 미리보기 씬(`SceneSubsystem::getPreviewSceneKey`)
         };
 
         EnumArray<EditorViewKind, ViewMark> _arrView{};

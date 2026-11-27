@@ -1,6 +1,6 @@
 /**
  * @file Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h
- * @brief 미리보기 씬의 틱 정책입니다(`SceneManager::createPreviewScene`). 씬 서브시스템(`ISceneSubsystem::applyPreviewPolicy`)이 자기 몫(오디오 · 물리)을 읽습니다.
+ * @brief 미리보기 씬의 틱 정책입니다(`SceneSubsystem::createPreviewScene`). 씬 서브시스템(`ISceneSubsystem::applyPreviewPolicy`)이 자기 몫(오디오 · 물리)을 읽습니다.
  * @details 씬 서브시스템 계약 옆에 둔다 — 기능 폴더(Physics · Audio)가 씬 매니저 헤더를 include 하지 않고 정책을 읽게.
  */
 #pragma once
@@ -20,7 +20,7 @@ namespace sw
     };
 
     /**
-     * @brief 미리보기 씬의 틱 정책입니다(`SceneManager::createPreviewScene`). 프리팹 창은 틱 · 물리 없음, 애니메이션 창은 틱만, 래그돌 창은 물리까지입니다.
+     * @brief 미리보기 씬의 틱 정책입니다(`SceneSubsystem::createPreviewScene`). 프리팹 창은 틱 · 물리 없음, 애니메이션 창은 틱만, 래그돌 창은 물리까지입니다.
      */
     struct ScenePreviewPolicy
     {

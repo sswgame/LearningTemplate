@@ -20,7 +20,7 @@ namespace sw
     class GameModeViewComponent;
     class GameObject;
     class GameObjectManager;
-    class InputManager;
+    class InputSubsystem;
 
     /**
      * @class GameModeInput
@@ -29,7 +29,7 @@ namespace sw
     class GameModeInput final : public GameInputView
     {
     public:
-        GameModeInput( const GameInputView& view, const InputManager& devices, GameObjectManager& manager, uint32 localUser )
+        GameModeInput( const GameInputView& view, const InputSubsystem& devices, GameObjectManager& manager, uint32 localUser )
             : GameInputView( view )
             , _devices{ devices }
             , _manager{ manager }
@@ -37,14 +37,14 @@ namespace sw
         {
         }
 
-        const InputManager& getDevices() const { return _devices; }
-        GameObjectManager&  getManager() const { return _manager; }
-        uint32              getLocalUser() const { return _localUser; }
+        const InputSubsystem& getDevices() const { return _devices; }
+        GameObjectManager&    getManager() const { return _manager; }
+        uint32                getLocalUser() const { return _localUser; }
 
     private:
-        const InputManager& _devices;
-        GameObjectManager&  _manager;
-        uint32              _localUser;
+        const InputSubsystem& _devices;
+        GameObjectManager&    _manager;
+        uint32                _localUser;
     };
 
     /** @brief 입력 함수를 부르는 사람입니다. */

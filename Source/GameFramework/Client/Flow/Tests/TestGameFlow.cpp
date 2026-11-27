@@ -10,7 +10,7 @@
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 
 #include "GameFramework/Client/Flow/GameSessionCommands.h"
@@ -112,7 +112,7 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
 {
     SW_EXPECT_LOG( "GameSceneFlow.TravelDuringSessionTravel" ); // 플레이어가 고른 이동이 도는 동안의 게임 이동
     const test::ScopedScratchDomain domain;
-    SceneManager                    sceneManager;
+    SceneSubsystem                  sceneManager;
     SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Title" ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "title.scene.xml" ) ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "map.scene.xml" ) ) );
@@ -193,7 +193,7 @@ SW_TEST_CASE( GameFlowTest, GameWithoutTitleScene )
 SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
 {
     const test::ScopedScratchDomain domain;
-    SceneManager                    sceneManager;
+    SceneSubsystem                  sceneManager;
     SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Title" ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "title.scene.xml" ) ) );
 

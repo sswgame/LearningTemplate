@@ -7,7 +7,7 @@
 #include "pch.h"
 
 #include "Engine/Input/Devices/GamepadDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 
 #if defined( SW_PLATFORM_LINUX )
 
@@ -29,55 +29,55 @@ namespace sw
         };
     } // namespace
 
-    void InputManager::pollPlatform()
+    void InputSubsystem::pollPlatform()
     {
     }
 
-    void InputManager::onNativeWindowEvent( [[maybe_unused]] const NativeWindowEvent& event )
+    void InputSubsystem::onNativeWindowEvent( [[maybe_unused]] const NativeWindowEvent& event )
     {
     }
 
-    void InputManager::processNativeEvent( [[maybe_unused]] const NativeWindowEvent& event )
+    void InputSubsystem::processNativeEvent( [[maybe_unused]] const NativeWindowEvent& event )
     {
     }
 
-    void InputManager::registerPlatformGamepads()
+    void InputSubsystem::registerPlatformGamepads()
     {
         // 하드웨어는 없지만 슬롯은 둔다. 가상 입력(재생, 테스트)이 게임패드 이벤트를 넣는 경로가 Windows 서버 빌드와 같아야 하기 때문이다.
         registerGamepadSlots<HeadlessGamepadDevice>();
     }
 
-    void InputManager::setCursorVisiblePlatform( [[maybe_unused]] bool bVisible )
+    void InputSubsystem::setCursorVisiblePlatform( [[maybe_unused]] bool bVisible )
     {
     }
 
-    void InputManager::applyCursorShapePlatform()
+    void InputSubsystem::applyCursorShapePlatform()
     {
     }
 
-    void InputManager::applyMouseLockMode()
+    void InputSubsystem::applyMouseLockMode()
     {
     }
 
-    void InputManager::recenterLockedCursorPlatform()
+    void InputSubsystem::recenterLockedCursorPlatform()
     {
     }
 
-    void InputManager::releaseMouseLockMode()
+    void InputSubsystem::releaseMouseLockMode()
     {
     }
 
-    bool InputManager::isWindowFocusedPlatform() const
+    bool InputSubsystem::isWindowFocusedPlatform() const
     {
         // 창이 없으면 포커스 값 그대로다(Win32 와 X11 구현의 "창 없음" 규칙과 같다. 테스트와 서버는 true).
         return _bWindowFocused == SW_TRUE;
     }
 
-    void InputManager::disableWindowsAccessibilityShortcuts()
+    void InputSubsystem::disableWindowsAccessibilityShortcuts()
     {
     }
 
-    void InputManager::restoreWindowsAccessibilityShortcuts()
+    void InputSubsystem::restoreWindowsAccessibilityShortcuts()
     {
     }
 } // namespace sw

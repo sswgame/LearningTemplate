@@ -27,7 +27,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/LightProbeVolumeComponent.h"
 
 namespace sw::editor
@@ -72,7 +72,7 @@ namespace sw::editor
             [[nodiscard]] static bool readBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const EditorLightProbeBakeSession& session = editor::getSubsystem<EditorLightProbeBakeSession>();
-                outValue                                   = static_cast<float64>( session.getFinishedRunCount( editor::getSubsystem<SceneManager>().getSceneGeneration() ) );
+                outValue                                   = static_cast<float64>( session.getFinishedRunCount( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) );
                 return true;
             }
 
@@ -127,7 +127,7 @@ namespace sw::editor
     {
         Scene*             pScene       = editor::getActiveScene();
         GameObjectManager* pManager     = editor::getActiveObjectManager();
-        SceneManager&      sceneManager = editor::getSubsystem<SceneManager>();
+        SceneSubsystem&    sceneManager = editor::getSubsystem<SceneSubsystem>();
         if ( pScene == nullptr || pManager == nullptr )
         {
             SW_LOG_WARNING_ID( "EditorLightProbeBake.LightProbeBakeRefused", "Light probe bake refused: there is no active scene" );
@@ -232,7 +232,7 @@ namespace sw::editor
             return;
         }
         // 출력 경로 규칙(`<씬>.<오브젝트 이름>.probes`)은 반사 프로브 베이크와 같은 함수 하나다.
-        const string& sceneAssetID = scene.getSourcePath(); // 씬의 소스는 늘 에셋 id 다(`SceneManager::saveActiveSceneAs`)
+        const string& sceneAssetID = scene.getSourcePath(); // 씬의 소스는 늘 에셋 id 다(`SceneSubsystem::saveActiveSceneAs`)
         if ( sceneAssetID.empty() )
         {
             reportFailure( "the scene has never been saved - save it before baking light probes" );

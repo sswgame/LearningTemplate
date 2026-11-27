@@ -29,7 +29,7 @@
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
@@ -973,7 +973,7 @@ namespace sw
         const bool bShown = isShown();
         if ( bShown == false && _bSectionsDrawn == SW_FALSE )
             return;
-        SceneManager* const   pSceneManager  = engine::findSubsystem<SceneManager>();
+        SceneSubsystem* const pSceneManager  = engine::findSubsystem<SceneSubsystem>();
         Scene* const          pScene         = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         DebugDrawQueue* const pQueue         = engine::findSubsystem<DebugDrawQueue>();
         const bool            bNothingToDraw = pScene == nullptr || pScene->getObjectManager() == nullptr || pQueue == nullptr;

@@ -370,7 +370,7 @@ namespace sw
         /** @brief 키트가 보내고 연결을 묻는 창구입니다(샤드 묶음 — 연결 ID 에 샤드 번호가 접혀 있다). 세션을 열지 않았으면 쓰면 안 됩니다(`isActive`). */
         INetPeers& getPeers() { return _peers; }
         /**
-         * @brief 이 세션의 창구 · 라우터 · 역할을 씬의 넷 링크 값(`SceneNetLinkSubsystem`)으로 묶습니다. 게임 인스턴스가 씬 매니저에 건다(`SceneManager::setNetLink`) —
+         * @brief 이 세션의 창구 · 라우터 · 역할을 씬의 넷 링크 값(`SceneNetLinkSubsystem`)으로 묶습니다. 게임 인스턴스가 씬 매니저에 건다(`SceneSubsystem::setNetLink`) —
          *        네트워크 컴포넌트는 전역 세션이 아니라 자기 씬의 링크를 읽는다. 세션이 열려 있지 않으면(`isActive` 거짓) 쓰면 안 됩니다.
          */
         [[nodiscard]] NetLinkValue makeNetLink()

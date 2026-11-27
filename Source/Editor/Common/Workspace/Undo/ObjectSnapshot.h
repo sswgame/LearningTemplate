@@ -15,7 +15,7 @@
 namespace sw
 {
     class GameObject;
-    class SceneManager;
+    class SceneSubsystem;
 
     enum class ObjectLifetimeEdit : uint8;
 
@@ -35,20 +35,20 @@ namespace sw
         static ObjectSnapshot captureSnapshot( const GameObject* pObj );
 
         /** @brief 오브젝트 @p obj 의 수정 전후 상태를 오가는 명령을 만듭니다. undo 는 @p before, redo 는 @p after 를 다시 읽습니다. */
-        static CommandStack::Command makeModify( SceneManager& sceneManager, const GameObject& obj, const ObjectSnapshot& before, const ObjectSnapshot& after,
+        static CommandStack::Command makeModify( SceneSubsystem& sceneManager, const GameObject& obj, const ObjectSnapshot& before, const ObjectSnapshot& after,
                                                  string_view label );
 
         /**
          * @brief 생성 · 삭제 명령을 만듭니다. 같은 두 절차(없애기 · 원래 id 로 복원하기)를 @p edit 이 정한 순서로 잇습니다.
          * @param pObj 방금 만든 · 곧 지울 오브젝트. 지금 상태 · 이름 · 프리팹 경로를 여기서 찍습니다.
          */
-        static CommandStack::Command makeLifetime( SceneManager& sceneManager, const GameObject* pObj, ObjectLifetimeEdit edit, string_view label );
+        static CommandStack::Command makeLifetime( SceneSubsystem& sceneManager, const GameObject* pObj, ObjectLifetimeEdit edit, string_view label );
 
         /**
          * @brief 오브젝트 @p obj 의 형제 순서 키를 @p beforeKey ↔ @p afterKey 로 오가는 명령을 만듭니다. 스냅샷 없이 키 하나를 적은 데이터 단계 한 쌍이다(설계 E-6 —
          *        8000 형제에서 한 줄 옮기기가 전체 XML 16000 개였다).
          */
-        static CommandStack::Command makeSiblingOrder( SceneManager& sceneManager, const GameObject& obj, uint32 beforeKey, uint32 afterKey, string_view label );
+        static CommandStack::Command makeSiblingOrder( SceneSubsystem& sceneManager, const GameObject& obj, uint32 beforeKey, uint32 afterKey, string_view label );
     };
 } // namespace sw
 
