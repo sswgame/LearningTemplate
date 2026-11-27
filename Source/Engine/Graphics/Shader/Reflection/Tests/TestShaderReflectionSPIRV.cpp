@@ -204,7 +204,27 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, CapabilitiesBecomeDeviceFeatures )
     SW_EXPECT_EQUAL( makeDeviceFeatureBit( RHIDeviceFeature::ShaderGeometry ) | makeDeviceFeatureBit( RHIDeviceFeature::ShaderImageCubeArray ) |
                          makeDeviceFeatureBit( RHIDeviceFeature::ShaderStorageImageWriteNoFormat ),
                      features );
-    SW_EXPECT_EQUAL( 0u, ShaderReflectionUtil::findSPIRVDeviceFeatures( vector<uint8>( 18, 0 ) ) );
+    SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, ShaderReflectionUtil::findSPIRVDeviceFeatures( vector<uint8>( 18, 0 ) ) );
+}
+
+/**
+ * @brief [ShaderReflectionSPIRVTest] Vulkan 1.1 · 1.2 기능 구조체가 켜는 capability 도 장치 기능 비트로 옮기고, 1.2 코어인 ShaderNonUniform 은 비트가 없다
+ * @details DXC 가 bindless · 16 비트 형식 · SV_StartInstanceLocation 으로 내는 것들이다. 변이: 표에서 DrawParameters 줄을 빼면 단언이 진다.
+ */
+SW_TEST_CASE( ShaderReflectionSPIRVTest, Vulkan1xCapabilitiesBecomeDeviceFeatures )
+{
+    constexpr uint32 kCapabilityShaderNonUniform = 5301u;
+    SPIRVBuilder     module;
+    module.add( spirv::kOpCapability, { spirv::kCapabilityDrawParameters } );
+    module.add( spirv::kOpCapability, { spirv::kCapabilityFloat16 } );
+    module.add( spirv::kOpCapability, { spirv::kCapabilityRuntimeDescriptorArray } );
+    module.add( spirv::kOpCapability, { spirv::kCapabilitySampledImageArrayNonUniformIndexing } );
+    module.add( spirv::kOpCapability, { spirv::kCapabilityInt64Atomics } );
+    module.add( spirv::kOpCapability, { kCapabilityShaderNonUniform } );
+    const RHIDeviceFeatureMask expected = makeDeviceFeatureBit( RHIDeviceFeature::ShaderDrawParameters ) | makeDeviceFeatureBit( RHIDeviceFeature::ShaderFloat16 ) |
+                                          makeDeviceFeatureBit( RHIDeviceFeature::RuntimeDescriptorArray ) | makeDeviceFeatureBit( RHIDeviceFeature::SampledImageArrayNonUniformIndexing ) |
+                                          makeDeviceFeatureBit( RHIDeviceFeature::ShaderInt64Atomics );
+    SW_EXPECT_EQUAL( expected, ShaderReflectionUtil::findSPIRVDeviceFeatures( module.toBytes() ) );
 }
 
 /**
@@ -220,7 +240,8 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, StorageWritesNeedStageStoreFeature )
     SW_EXPECT_EQUAL( fragmentStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );
     SW_EXPECT_EQUAL( vertexStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( spirv::kExecutionModelVertex, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );
     SW_EXPECT_EQUAL( fragmentStores, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassUniform, true ).toBytes() ) );
-    SW_EXPECT_EQUAL( 0u, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, kStorageClassFunction, false ).toBytes() ) );
-    SW_EXPECT_EQUAL( 0u, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassUniform, false ).toBytes() ) ); // 상수 버퍼는 쓸 수 없다
-    SW_EXPECT_EQUAL( 0u, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( 5u, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );  // 컴퓨트는 기능이 없다
+    constexpr RHIDeviceFeatureMask kNone{ 0 };
+    SW_EXPECT_EQUAL( kNone, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, kStorageClassFunction, false ).toBytes() ) );
+    SW_EXPECT_EQUAL( kNone, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, spirv::kStorageClassUniform, false ).toBytes() ) ); // 상수 버퍼는 쓸 수 없다
+    SW_EXPECT_EQUAL( kNone, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( 5u, spirv::kStorageClassStorageBuffer, false ).toBytes() ) );  // 컴퓨트는 기능이 없다
 }

@@ -1011,35 +1011,35 @@ namespace sw
         vector<vector<VkSemaphore>> _listAsyncSemaphorePool;
         uint32                      _asyncSemaphoreCursor; ///< 이번 프레임 슬롯 풀에서 다음에 빌릴 칸
 
-        void*             _pHWnd;
-        void*             _pDisplayHandle;
-        NativeSurfaceKind _surfaceKind; ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
-        VulkanWsiKind     _wsiKind;     ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
-        uint32            _width;
-        uint32            _height;
-        uint32            _depthFormat;                     ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
-        uint32            _surfaceLostCount;                ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
-        uint32            _deviceFeatures{ 0 };             ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
-        uint8             _bBlitChannelSwizzle{ SW_FALSE }; ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
-        uint16            _bFrameStarted                       : 1;
-        uint16            _bEnableValidationLayers             : 1;
-        uint16            _bMultiDrawIndirect                  : 1;
-        uint16            _bDrawIndirectCount                  : 1;
-        uint16            _bSamplerAnisotropy                  : 1; ///< 정적 샘플러 ANISO_WRAP 을 실제로 이방성으로 만들 수 있는가
-        uint16            _bFillModeNonSolid                   : 1; ///< VK_POLYGON_MODE_LINE 을 쓸 수 있는가(와이어프레임 뷰 모드)
-        uint16            _bDepthClamp                         : 1; ///< 깊이 클립을 끌 수 있는가(렌더 상태의 `_bEnableDepthClip`)
-        uint16            _bIndependentBlend                   : 1; ///< 렌더 타깃마다 다른 블렌드 상태를 쓸 수 있는가(`RHIDeviceFeature::IndependentBlend` — 없으면 그런 PSO 를 거절한다)
-        uint16            _bGeometryShader                     : 1; ///< 지오메트리 스테이지를 쓸 수 있는가
-        uint16            _bTessellationShader                 : 1; ///< 헐 · 도메인 스테이지를 쓸 수 있는가
-        uint16            _bSwapChainDirty                     : 1; ///< resize 나 present 결과로 예약된 스왑체인 재생성 요청
-        uint16            _bDepthHasStencil                    : 1; ///< _depthFormat 에 스텐실 plane 이 있는가
-        uint16            _bSwapChainColorSpace                : 1; ///< 인스턴스에 VK_EXT_swapchain_colorspace 를 켰는가(HDR10 · scRGB 표면 색 공간)
-        uint16            _bMemoryBudget                       : 1; ///< 디바이스에 VK_EXT_memory_budget 을 켰는가(GPU 메모리 사용량과 예산 질의)
-        uint16            _bSurfaceLost                        : 1; ///< 서피스를 잃었고 아직 다시 만들지 못했다(다음 beginFrame 이 다시 시도한다).
-        uint16            _bDeviceFault                        : 1; ///< 디바이스에 VK_EXT_device_fault 를 켰는가(디바이스 손실 때 결함 주소 · 공급사 코드 질의)
-        uint16            _bFragmentStores                     : 1; ///< 프래그먼트 셰이더가 스토리지 버퍼에 쓸 수 있는가(fragmentStoresAndAtomics — 셰이더 메시지 채널의 그래픽스 단계)
-        uint16            _bGPUAssistedValidationRequested     : 1; ///< 검증 레이어의 GPU 보조 검증을 켠다(`RHIDeviceDesc::_bGPUBasedValidation`, R-9)
-        uint16            _bSynchronizationValidationRequested : 1; ///< 검증 레이어의 동기화 검증을 켠다(`RHIDeviceDesc::_bSynchronizationValidation`, R-9)
+        void*                _pHWnd;
+        void*                _pDisplayHandle;
+        NativeSurfaceKind    _surfaceKind; ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
+        VulkanWsiKind        _wsiKind;     ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
+        uint32               _width;
+        uint32               _height;
+        uint32               _depthFormat;                     ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
+        uint32               _surfaceLostCount;                ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
+        RHIDeviceFeatureMask _deviceFeatures{ 0 };             ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
+        uint8                _bBlitChannelSwizzle{ SW_FALSE }; ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
+        uint16               _bFrameStarted                       : 1;
+        uint16               _bEnableValidationLayers             : 1;
+        uint16               _bMultiDrawIndirect                  : 1;
+        uint16               _bDrawIndirectCount                  : 1;
+        uint16               _bSamplerAnisotropy                  : 1; ///< 정적 샘플러 ANISO_WRAP 을 실제로 이방성으로 만들 수 있는가
+        uint16               _bFillModeNonSolid                   : 1; ///< VK_POLYGON_MODE_LINE 을 쓸 수 있는가(와이어프레임 뷰 모드)
+        uint16               _bDepthClamp                         : 1; ///< 깊이 클립을 끌 수 있는가(렌더 상태의 `_bEnableDepthClip`)
+        uint16               _bIndependentBlend                   : 1; ///< 렌더 타깃마다 다른 블렌드 상태를 쓸 수 있는가(`RHIDeviceFeature::IndependentBlend` — 없으면 그런 PSO 를 거절한다)
+        uint16               _bGeometryShader                     : 1; ///< 지오메트리 스테이지를 쓸 수 있는가
+        uint16               _bTessellationShader                 : 1; ///< 헐 · 도메인 스테이지를 쓸 수 있는가
+        uint16               _bSwapChainDirty                     : 1; ///< resize 나 present 결과로 예약된 스왑체인 재생성 요청
+        uint16               _bDepthHasStencil                    : 1; ///< _depthFormat 에 스텐실 plane 이 있는가
+        uint16               _bSwapChainColorSpace                : 1; ///< 인스턴스에 VK_EXT_swapchain_colorspace 를 켰는가(HDR10 · scRGB 표면 색 공간)
+        uint16               _bMemoryBudget                       : 1; ///< 디바이스에 VK_EXT_memory_budget 을 켰는가(GPU 메모리 사용량과 예산 질의)
+        uint16               _bSurfaceLost                        : 1; ///< 서피스를 잃었고 아직 다시 만들지 못했다(다음 beginFrame 이 다시 시도한다).
+        uint16               _bDeviceFault                        : 1; ///< 디바이스에 VK_EXT_device_fault 를 켰는가(디바이스 손실 때 결함 주소 · 공급사 코드 질의)
+        uint16               _bFragmentStores                     : 1; ///< 프래그먼트 셰이더가 스토리지 버퍼에 쓸 수 있는가(fragmentStoresAndAtomics — 셰이더 메시지 채널의 그래픽스 단계)
+        uint16               _bGPUAssistedValidationRequested     : 1; ///< 검증 레이어의 GPU 보조 검증을 켠다(`RHIDeviceDesc::_bGPUBasedValidation`, R-9)
+        uint16               _bSynchronizationValidationRequested : 1; ///< 검증 레이어의 동기화 검증을 켠다(`RHIDeviceDesc::_bSynchronizationValidation`, R-9)
         /// @brief 새 번호를 세 링 세트에 바로 쓰는가(장치 생성 때 고정 — `descriptorBindingUpdateUnusedWhilePending` 이 있으면). 없으면 지금 슬롯 세트만 쓰고 나머지는 그 슬롯의 차례에 쓴다(R-6).
         uint16 _bWriteAllRingSetsNow : 1;
         // 1바이트 필드는 위 비트필드 뒤에 모은다. 8바이트 필드 사이에 끼면 필드마다 패딩이 생긴다.

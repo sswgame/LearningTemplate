@@ -540,6 +540,31 @@ namespace sw
                 case RHIDeviceFeature::ShaderMultiViewport:
                 case RHIDeviceFeature::VertexPipelineStores:
                 case RHIDeviceFeature::FragmentStores:
+                case RHIDeviceFeature::ShaderDrawParameters:
+                case RHIDeviceFeature::StorageBuffer16BitAccess:
+                case RHIDeviceFeature::UniformAndStorageBuffer16BitAccess:
+                case RHIDeviceFeature::StoragePushConstant16:
+                case RHIDeviceFeature::StorageInputOutput16:
+                case RHIDeviceFeature::ShaderMultiview:
+                case RHIDeviceFeature::VariablePointersStorageBuffer:
+                case RHIDeviceFeature::VariablePointers:
+                case RHIDeviceFeature::ShaderFloat16:
+                case RHIDeviceFeature::ShaderInt8:
+                case RHIDeviceFeature::StorageBuffer8BitAccess:
+                case RHIDeviceFeature::UniformAndStorageBuffer8BitAccess:
+                case RHIDeviceFeature::StoragePushConstant8:
+                case RHIDeviceFeature::ShaderInt64Atomics:
+                case RHIDeviceFeature::ShaderOutputLayer:
+                case RHIDeviceFeature::ShaderOutputViewportIndex:
+                case RHIDeviceFeature::RuntimeDescriptorArray:
+                case RHIDeviceFeature::UniformBufferArrayNonUniformIndexing:
+                case RHIDeviceFeature::SampledImageArrayNonUniformIndexing:
+                case RHIDeviceFeature::StorageBufferArrayNonUniformIndexing:
+                case RHIDeviceFeature::StorageImageArrayNonUniformIndexing:
+                case RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing:
+                case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
+                case RHIDeviceFeature::VulkanMemoryModel:
+                case RHIDeviceFeature::BufferDeviceAddress:
                     return false;
             }
             return false;

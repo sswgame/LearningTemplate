@@ -525,64 +525,72 @@ namespace sw
                 }
             }
 
-            /** @brief capability 를 장치 기능으로 옮깁니다. Vulkan 명세 부록 "SPIR-V Capabilities" 표다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html). */
+            /**
+             * @brief capability 를 장치 기능으로 옮깁니다. Vulkan 명세 부록 "SPIR-V Capabilities" 표다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
+             * @details 표에 없는 capability 는 기능이 필요 없다(코어 · ShaderNonUniform 처럼 1.2 코어인 것).
+             */
             static bool findCapabilityFeature( uint32 capability, RHIDeviceFeature& outFeature )
             {
-                switch ( capability )
+                struct Pair
                 {
-                    case spirv::kCapabilityGeometry:
-                        outFeature = RHIDeviceFeature::ShaderGeometry;
-                        return true;
-                    case spirv::kCapabilityTessellation:
-                        outFeature = RHIDeviceFeature::ShaderTessellation;
-                        return true;
-                    case spirv::kCapabilityGeometryPointSize:
-                    case spirv::kCapabilityTessellationPointSize:
-                        outFeature = RHIDeviceFeature::ShaderPointSize;
-                        return true;
-                    case spirv::kCapabilityFloat64:
-                        outFeature = RHIDeviceFeature::ShaderFloat64;
-                        return true;
-                    case spirv::kCapabilityInt64:
-                        outFeature = RHIDeviceFeature::ShaderInt64;
-                        return true;
-                    case spirv::kCapabilityInt16:
-                        outFeature = RHIDeviceFeature::ShaderInt16;
-                        return true;
-                    case spirv::kCapabilityClipDistance:
-                        outFeature = RHIDeviceFeature::ShaderClipDistance;
-                        return true;
-                    case spirv::kCapabilityCullDistance:
-                        outFeature = RHIDeviceFeature::ShaderCullDistance;
-                        return true;
-                    case spirv::kCapabilitySampleRateShading:
-                        outFeature = RHIDeviceFeature::ShaderSampleRate;
-                        return true;
-                    case spirv::kCapabilityImageCubeArray:
-                    case spirv::kCapabilitySampledCubeArray:
-                        outFeature = RHIDeviceFeature::ShaderImageCubeArray;
-                        return true;
-                    case spirv::kCapabilityImageGatherExtended:
-                        outFeature = RHIDeviceFeature::ShaderImageGatherExtended;
-                        return true;
-                    case spirv::kCapabilityMinLOD:
-                        outFeature = RHIDeviceFeature::ShaderResourceMinLOD;
-                        return true;
-                    case spirv::kCapabilityStorageImageMultisample:
-                        outFeature = RHIDeviceFeature::ShaderStorageImageMultisample;
-                        return true;
-                    case spirv::kCapabilityStorageImageReadWithoutFormat:
-                        outFeature = RHIDeviceFeature::ShaderStorageImageReadNoFormat;
-                        return true;
-                    case spirv::kCapabilityStorageImageWriteWithoutFormat:
-                        outFeature = RHIDeviceFeature::ShaderStorageImageWriteNoFormat;
-                        return true;
-                    case spirv::kCapabilityMultiViewport:
-                        outFeature = RHIDeviceFeature::ShaderMultiViewport;
-                        return true;
-                    default:
-                        return false; // 장치 기능이 없는 capability(코어) 또는 1.1 · 1.2 기능 구조체의 것(남은 몫 — rhifix 보고)
+                    uint32           _capability;
+                    RHIDeviceFeature _feature;
+                };
+                static constexpr Pair kPairs[] = {
+                    // 코어 기능 구조체(VkPhysicalDeviceFeatures)
+                    {                                 spirv::kCapabilityGeometry,                            RHIDeviceFeature::ShaderGeometry},
+                    {                             spirv::kCapabilityTessellation,                        RHIDeviceFeature::ShaderTessellation},
+                    {                        spirv::kCapabilityGeometryPointSize,                           RHIDeviceFeature::ShaderPointSize},
+                    {                    spirv::kCapabilityTessellationPointSize,                           RHIDeviceFeature::ShaderPointSize},
+                    {                                  spirv::kCapabilityFloat64,                             RHIDeviceFeature::ShaderFloat64},
+                    {                                    spirv::kCapabilityInt64,                               RHIDeviceFeature::ShaderInt64},
+                    {                                    spirv::kCapabilityInt16,                               RHIDeviceFeature::ShaderInt16},
+                    {                             spirv::kCapabilityClipDistance,                        RHIDeviceFeature::ShaderClipDistance},
+                    {                             spirv::kCapabilityCullDistance,                        RHIDeviceFeature::ShaderCullDistance},
+                    {                        spirv::kCapabilitySampleRateShading,                          RHIDeviceFeature::ShaderSampleRate},
+                    {                           spirv::kCapabilityImageCubeArray,                      RHIDeviceFeature::ShaderImageCubeArray},
+                    {                         spirv::kCapabilitySampledCubeArray,                      RHIDeviceFeature::ShaderImageCubeArray},
+                    {                      spirv::kCapabilityImageGatherExtended,                 RHIDeviceFeature::ShaderImageGatherExtended},
+                    {                                   spirv::kCapabilityMinLOD,                      RHIDeviceFeature::ShaderResourceMinLOD},
+                    {                  spirv::kCapabilityStorageImageMultisample,             RHIDeviceFeature::ShaderStorageImageMultisample},
+                    {            spirv::kCapabilityStorageImageReadWithoutFormat,            RHIDeviceFeature::ShaderStorageImageReadNoFormat},
+                    {           spirv::kCapabilityStorageImageWriteWithoutFormat,           RHIDeviceFeature::ShaderStorageImageWriteNoFormat},
+                    {                            spirv::kCapabilityMultiViewport,                       RHIDeviceFeature::ShaderMultiViewport},
+                    // 1.1 · 1.2 기능 구조체
+                    {                           spirv::kCapabilityDrawParameters,                      RHIDeviceFeature::ShaderDrawParameters},
+                    {                 spirv::kCapabilityStorageBuffer16BitAccess,                  RHIDeviceFeature::StorageBuffer16BitAccess},
+                    {       spirv::kCapabilityUniformAndStorageBuffer16BitAccess,        RHIDeviceFeature::UniformAndStorageBuffer16BitAccess},
+                    {                    spirv::kCapabilityStoragePushConstant16,                     RHIDeviceFeature::StoragePushConstant16},
+                    {                     spirv::kCapabilityStorageInputOutput16,                      RHIDeviceFeature::StorageInputOutput16},
+                    {                                spirv::kCapabilityMultiView,                           RHIDeviceFeature::ShaderMultiview},
+                    {            spirv::kCapabilityVariablePointersStorageBuffer,             RHIDeviceFeature::VariablePointersStorageBuffer},
+                    {                         spirv::kCapabilityVariablePointers,                          RHIDeviceFeature::VariablePointers},
+                    {                                  spirv::kCapabilityFloat16,                             RHIDeviceFeature::ShaderFloat16},
+                    {                                     spirv::kCapabilityInt8,                                RHIDeviceFeature::ShaderInt8},
+                    {                  spirv::kCapabilityStorageBuffer8BitAccess,                   RHIDeviceFeature::StorageBuffer8BitAccess},
+                    {        spirv::kCapabilityUniformAndStorageBuffer8BitAccess,         RHIDeviceFeature::UniformAndStorageBuffer8BitAccess},
+                    {                     spirv::kCapabilityStoragePushConstant8,                      RHIDeviceFeature::StoragePushConstant8},
+                    {                             spirv::kCapabilityInt64Atomics,                        RHIDeviceFeature::ShaderInt64Atomics},
+                    {                              spirv::kCapabilityShaderLayer,                         RHIDeviceFeature::ShaderOutputLayer},
+                    {                      spirv::kCapabilityShaderViewportIndex,                 RHIDeviceFeature::ShaderOutputViewportIndex},
+                    {                   spirv::kCapabilityRuntimeDescriptorArray,                    RHIDeviceFeature::RuntimeDescriptorArray},
+                    {     spirv::kCapabilityUniformBufferArrayNonUniformIndexing,      RHIDeviceFeature::UniformBufferArrayNonUniformIndexing},
+                    {      spirv::kCapabilitySampledImageArrayNonUniformIndexing,       RHIDeviceFeature::SampledImageArrayNonUniformIndexing},
+                    {     spirv::kCapabilityStorageBufferArrayNonUniformIndexing,      RHIDeviceFeature::StorageBufferArrayNonUniformIndexing},
+                    {      spirv::kCapabilityStorageImageArrayNonUniformIndexing,       RHIDeviceFeature::StorageImageArrayNonUniformIndexing},
+                    {spirv::kCapabilityUniformTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing},
+                    {spirv::kCapabilityStorageTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing},
+                    {                        spirv::kCapabilityVulkanMemoryModel,                         RHIDeviceFeature::VulkanMemoryModel},
+                    {           spirv::kCapabilityPhysicalStorageBufferAddresses,                       RHIDeviceFeature::BufferDeviceAddress},
+                };
+                for ( const Pair& pair : kPairs )
+                {
+                    if ( pair._capability != capability )
+                        continue;
+                    outFeature = pair._feature;
+                    return true;
                 }
+                return false;
             }
 
             /** @brief 헤더(5 워드) 뒤의 명령어를 모두 훑어 표를 채웁니다. 길이가 깨진 명령어에서 멈춥니다. */

@@ -23,7 +23,7 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, MissingRequiredFeatureRejectsDevice )
     { ++enabledCount; }, enabled );
     SW_EXPECT_FALSE( bAccepted );
     SW_EXPECT_EQUAL( static_cast<uint32>( SW_COUNT_OF( RHIDeviceFeatureTable::kRules ) ) - 1u, enabledCount ); // 나머지는 모두 켰다
-    SW_EXPECT_EQUAL( 0u, enabled & makeDeviceFeatureBit( RHIDeviceFeature::IndirectFirstInstance ) );
+    SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & makeDeviceFeatureBit( RHIDeviceFeature::IndirectFirstInstance ) );
 }
 
 /** @brief [RHIDeviceFeatureTableTest] 선택 기능(IndependentBlend)만 없으면 장치를 받고 그 기능은 켜지 않으며, 켠 비트에도 싣지 않는다 */
@@ -37,7 +37,7 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, MissingOptionalFeatureIsAccepted )
                   { bBlendEnabled = bBlendEnabled || feature == RHIDeviceFeature::IndependentBlend; }, enabled );
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_FALSE( bBlendEnabled );
-    SW_EXPECT_EQUAL( 0u, enabled & makeDeviceFeatureBit( RHIDeviceFeature::IndependentBlend ) );
+    SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & makeDeviceFeatureBit( RHIDeviceFeature::IndependentBlend ) );
     SW_EXPECT_TRUE( ( enabled & makeDeviceFeatureBit( RHIDeviceFeature::FragmentStores ) ) != 0 );
 }
 
@@ -53,4 +53,24 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, PipelineNeedsEnabledShaderFeatures )
     SW_EXPECT_FALSE( RHIDeviceFeatureTable::validateEnabled( geometry | stores, stores, "test", "shaders/Test.hlsl" ) );
     SW_EXPECT_TRUE( RHIDeviceFeatureTable::validateEnabled( stores, geometry | stores, "test", "shaders/Test.hlsl" ) );
     SW_EXPECT_TRUE( RHIDeviceFeatureTable::validateEnabled( 0, 0, "test", "shaders/Test.hlsl" ) );
+}
+
+/**
+ * @brief [RHIDeviceFeatureTableTest] 1.1 · 1.2 기능 구조체 짝은 32 번째 비트 위에도 있고, 대조 · 켠 비트에서 빠지지 않는다
+ * @details 표 줄 수가 32 를 넘는다(비트 합은 64 비트). 변이: 비트 합을 32 비트로 되돌리면 높은 비트가 잘려 첫 단언과 거절 단언이 진다.
+ */
+SW_TEST_CASE( RHIDeviceFeatureTableTest, HighFeatureBitsAreChecked )
+{
+    const RHIDeviceFeatureMask address = makeDeviceFeatureBit( RHIDeviceFeature::BufferDeviceAddress );
+    SW_EXPECT_TRUE( address > ( RHIDeviceFeatureMask{ 1 } << 32 ) );
+    SW_EXPECT_LOG( "RHI.PipelineFeatureMissing" );
+    SW_EXPECT_FALSE( RHIDeviceFeatureTable::validateEnabled( address, ~address, "test", "shaders/Test.hlsl" ) );
+
+    RHIDeviceFeatureMask enabled   = 0;
+    const bool           bAccepted = RHIDeviceFeatureTable::apply( "test", []( RHIDeviceFeature feature )
+              { return feature != RHIDeviceFeature::ShaderDrawParameters; },
+                                                                   []( RHIDeviceFeature ) {}, enabled );
+    SW_EXPECT_TRUE( bAccepted );
+    SW_EXPECT_TRUE( ( enabled & address ) != 0 );
+    SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & makeDeviceFeatureBit( RHIDeviceFeature::ShaderDrawParameters ) );
 }

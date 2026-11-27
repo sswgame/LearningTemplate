@@ -79,6 +79,32 @@ namespace sw::spirv
     inline constexpr uint32 kCapabilityStorageImageReadWithoutFormat  = 55u;
     inline constexpr uint32 kCapabilityStorageImageWriteWithoutFormat = 56u;
     inline constexpr uint32 kCapabilityMultiViewport                  = 57u;
+    // Vulkan 1.1 · 1.2 기능 구조체가 켜는 capability(SPIRV-Headers unified1/spirv.hpp 의 값)
+    inline constexpr uint32 kCapabilityFloat16                                   = 9u;
+    inline constexpr uint32 kCapabilityInt64Atomics                              = 12u;
+    inline constexpr uint32 kCapabilityInt8                                      = 39u;
+    inline constexpr uint32 kCapabilityShaderLayer                               = 69u;
+    inline constexpr uint32 kCapabilityShaderViewportIndex                       = 70u;
+    inline constexpr uint32 kCapabilityDrawParameters                            = 4427u;
+    inline constexpr uint32 kCapabilityStorageBuffer16BitAccess                  = 4433u;
+    inline constexpr uint32 kCapabilityUniformAndStorageBuffer16BitAccess        = 4434u;
+    inline constexpr uint32 kCapabilityStoragePushConstant16                     = 4435u;
+    inline constexpr uint32 kCapabilityStorageInputOutput16                      = 4436u;
+    inline constexpr uint32 kCapabilityMultiView                                 = 4439u;
+    inline constexpr uint32 kCapabilityVariablePointersStorageBuffer             = 4441u;
+    inline constexpr uint32 kCapabilityVariablePointers                          = 4442u;
+    inline constexpr uint32 kCapabilityStorageBuffer8BitAccess                   = 4448u;
+    inline constexpr uint32 kCapabilityUniformAndStorageBuffer8BitAccess         = 4449u;
+    inline constexpr uint32 kCapabilityStoragePushConstant8                      = 4450u;
+    inline constexpr uint32 kCapabilityRuntimeDescriptorArray                    = 5302u;
+    inline constexpr uint32 kCapabilityUniformBufferArrayNonUniformIndexing      = 5306u;
+    inline constexpr uint32 kCapabilitySampledImageArrayNonUniformIndexing       = 5307u;
+    inline constexpr uint32 kCapabilityStorageBufferArrayNonUniformIndexing      = 5308u;
+    inline constexpr uint32 kCapabilityStorageImageArrayNonUniformIndexing       = 5309u;
+    inline constexpr uint32 kCapabilityUniformTexelBufferArrayNonUniformIndexing = 5311u;
+    inline constexpr uint32 kCapabilityStorageTexelBufferArrayNonUniformIndexing = 5312u;
+    inline constexpr uint32 kCapabilityVulkanMemoryModel                         = 5345u;
+    inline constexpr uint32 kCapabilityPhysicalStorageBufferAddresses            = 5347u;
 
     /** @brief SPIR-V 1.3 이하: Uniform 클래스 + BufferBlock = SSBO 입니다. */
     inline constexpr uint32 kDecorationBufferBlock   = 3u;

@@ -851,6 +851,143 @@ namespace sw
 
         struct VulkanRHIDeviceInternal
         {
+            /** @brief 표 기능 하나의 Vulkan 짝입니다. 코어 · 1.1 · 1.2 기능 구조체의 멤버이고, 모두 없으면 짝이 없는(늘 있는) 기능이다. */
+            struct FeatureSlot
+            {
+                VkBool32 VkPhysicalDeviceFeatures::* _pCore{ nullptr };
+                VkBool32 VkPhysicalDeviceVulkan11Features::* _p11{ nullptr };
+                VkBool32 VkPhysicalDeviceVulkan12Features::* _p12{ nullptr };
+                VkBool32 VkPhysicalDeviceVulkan12Features::* _p12Alternative{ nullptr }; ///< 둘 중 하나로 켜지는 capability(Int64Atomics)의 다른 멤버
+
+                bool isUnpaired() const { return _pCore == nullptr && _p11 == nullptr && _p12 == nullptr && _p12Alternative == nullptr; }
+            };
+            static FeatureSlot makeCore( VkBool32 VkPhysicalDeviceFeatures::* pMember )
+            {
+                FeatureSlot slot;
+                slot._pCore = pMember;
+                return slot;
+            }
+            static FeatureSlot make11( VkBool32 VkPhysicalDeviceVulkan11Features::* pMember )
+            {
+                FeatureSlot slot;
+                slot._p11 = pMember;
+                return slot;
+            }
+            static FeatureSlot make12( VkBool32 VkPhysicalDeviceVulkan12Features::* pMember, VkBool32 VkPhysicalDeviceVulkan12Features::* pAlternative = nullptr )
+            {
+                FeatureSlot slot;
+                slot._p12            = pMember;
+                slot._p12Alternative = pAlternative;
+                return slot;
+            }
+
+            /**
+             * @brief 표 기능의 Vulkan 짝입니다. 셰이더 기능은 명세 부록 "SPIR-V Capabilities" 표의 짝이다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
+             * @details 셰이더 기능은 PSO 공용 입구가 셰이더와 대조한다. Float32Filterable 은 Vulkan 에선 형식 기능이라 짝이 없다.
+             */
+            static FeatureSlot findFeatureSlot( RHIDeviceFeature feature )
+            {
+                using Core = VkPhysicalDeviceFeatures;
+                using V11  = VkPhysicalDeviceVulkan11Features;
+                using V12  = VkPhysicalDeviceVulkan12Features;
+                switch ( feature )
+                {
+                    case RHIDeviceFeature::IndirectFirstInstance:
+                        return makeCore( &Core::drawIndirectFirstInstance );
+                    case RHIDeviceFeature::IndependentBlend:
+                        return makeCore( &Core::independentBlend );
+                    case RHIDeviceFeature::Float32Filterable:
+                        return FeatureSlot{};
+                    case RHIDeviceFeature::ShaderGeometry:
+                        return makeCore( &Core::geometryShader );
+                    case RHIDeviceFeature::ShaderTessellation:
+                        return makeCore( &Core::tessellationShader );
+                    case RHIDeviceFeature::ShaderPointSize:
+                        return makeCore( &Core::shaderTessellationAndGeometryPointSize );
+                    case RHIDeviceFeature::ShaderFloat64:
+                        return makeCore( &Core::shaderFloat64 );
+                    case RHIDeviceFeature::ShaderInt64:
+                        return makeCore( &Core::shaderInt64 );
+                    case RHIDeviceFeature::ShaderInt16:
+                        return makeCore( &Core::shaderInt16 );
+                    case RHIDeviceFeature::ShaderClipDistance:
+                        return makeCore( &Core::shaderClipDistance );
+                    case RHIDeviceFeature::ShaderCullDistance:
+                        return makeCore( &Core::shaderCullDistance );
+                    case RHIDeviceFeature::ShaderSampleRate:
+                        return makeCore( &Core::sampleRateShading );
+                    case RHIDeviceFeature::ShaderImageCubeArray:
+                        return makeCore( &Core::imageCubeArray );
+                    case RHIDeviceFeature::ShaderImageGatherExtended:
+                        return makeCore( &Core::shaderImageGatherExtended );
+                    case RHIDeviceFeature::ShaderResourceMinLOD:
+                        return makeCore( &Core::shaderResourceMinLod );
+                    case RHIDeviceFeature::ShaderStorageImageMultisample:
+                        return makeCore( &Core::shaderStorageImageMultisample );
+                    case RHIDeviceFeature::ShaderStorageImageReadNoFormat:
+                        return makeCore( &Core::shaderStorageImageReadWithoutFormat );
+                    case RHIDeviceFeature::ShaderStorageImageWriteNoFormat:
+                        return makeCore( &Core::shaderStorageImageWriteWithoutFormat );
+                    case RHIDeviceFeature::ShaderMultiViewport:
+                        return makeCore( &Core::multiViewport );
+                    case RHIDeviceFeature::VertexPipelineStores:
+                        return makeCore( &Core::vertexPipelineStoresAndAtomics );
+                    case RHIDeviceFeature::FragmentStores:
+                        return makeCore( &Core::fragmentStoresAndAtomics );
+                    case RHIDeviceFeature::ShaderDrawParameters:
+                        return make11( &V11::shaderDrawParameters );
+                    case RHIDeviceFeature::StorageBuffer16BitAccess:
+                        return make11( &V11::storageBuffer16BitAccess );
+                    case RHIDeviceFeature::UniformAndStorageBuffer16BitAccess:
+                        return make11( &V11::uniformAndStorageBuffer16BitAccess );
+                    case RHIDeviceFeature::StoragePushConstant16:
+                        return make11( &V11::storagePushConstant16 );
+                    case RHIDeviceFeature::StorageInputOutput16:
+                        return make11( &V11::storageInputOutput16 );
+                    case RHIDeviceFeature::ShaderMultiview:
+                        return make11( &V11::multiview );
+                    case RHIDeviceFeature::VariablePointersStorageBuffer:
+                        return make11( &V11::variablePointersStorageBuffer );
+                    case RHIDeviceFeature::VariablePointers:
+                        return make11( &V11::variablePointers );
+                    case RHIDeviceFeature::ShaderFloat16:
+                        return make12( &V12::shaderFloat16 );
+                    case RHIDeviceFeature::ShaderInt8:
+                        return make12( &V12::shaderInt8 );
+                    case RHIDeviceFeature::StorageBuffer8BitAccess:
+                        return make12( &V12::storageBuffer8BitAccess );
+                    case RHIDeviceFeature::UniformAndStorageBuffer8BitAccess:
+                        return make12( &V12::uniformAndStorageBuffer8BitAccess );
+                    case RHIDeviceFeature::StoragePushConstant8:
+                        return make12( &V12::storagePushConstant8 );
+                    case RHIDeviceFeature::ShaderInt64Atomics:
+                        return make12( &V12::shaderBufferInt64Atomics, &V12::shaderSharedInt64Atomics );
+                    case RHIDeviceFeature::ShaderOutputLayer:
+                        return make12( &V12::shaderOutputLayer );
+                    case RHIDeviceFeature::ShaderOutputViewportIndex:
+                        return make12( &V12::shaderOutputViewportIndex );
+                    case RHIDeviceFeature::RuntimeDescriptorArray:
+                        return make12( &V12::runtimeDescriptorArray );
+                    case RHIDeviceFeature::UniformBufferArrayNonUniformIndexing:
+                        return make12( &V12::shaderUniformBufferArrayNonUniformIndexing );
+                    case RHIDeviceFeature::SampledImageArrayNonUniformIndexing:
+                        return make12( &V12::shaderSampledImageArrayNonUniformIndexing );
+                    case RHIDeviceFeature::StorageBufferArrayNonUniformIndexing:
+                        return make12( &V12::shaderStorageBufferArrayNonUniformIndexing );
+                    case RHIDeviceFeature::StorageImageArrayNonUniformIndexing:
+                        return make12( &V12::shaderStorageImageArrayNonUniformIndexing );
+                    case RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing:
+                        return make12( &V12::shaderUniformTexelBufferArrayNonUniformIndexing );
+                    case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
+                        return make12( &V12::shaderStorageTexelBufferArrayNonUniformIndexing );
+                    case RHIDeviceFeature::VulkanMemoryModel:
+                        return make12( &V12::vulkanMemoryModel );
+                    case RHIDeviceFeature::BufferDeviceAddress:
+                        return make12( &V12::bufferDeviceAddress );
+                }
+                return FeatureSlot{};
+            }
+
             /** @brief 큐 호출이 돌려주는 실패 값의 이름입니다. 모르는 값은 "unknown" 이고 숫자는 로그에 같이 적힌다. */
             static const utf8* getResultName( VkResult result )
             {
@@ -1385,67 +1522,45 @@ namespace sw
         deviceFeatures.fillModeNonSolid = availableFeatures.fillModeNonSolid;
         // 깊이 클립을 끄는 렌더 상태(depthClampEnable)도 마찬가지다.
         deviceFeatures.depthClamp = availableFeatures.depthClamp;
+        // pickPhysicalDevice 가 요구 판(1.2) 미만 디바이스를 건너뛰므로 1.1 · 1.2 기능 구조체는 늘 체인에 넣을 수 있다. 개별 1.1 구조체(16BitStorage 등)는 함께 넣지 않는다(명세 VUID-VkDeviceCreateInfo-pNext-02829).
+        VkPhysicalDeviceVulkan12Features available12{};
+        available12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+        VkPhysicalDeviceVulkan11Features available11{};
+        available11.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
+        available11.pNext = &available12;
+        VkPhysicalDeviceFeatures2 features2{};
+        features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+        features2.pNext = &available11;
+        vkGetPhysicalDeviceFeatures2( _physicalDevice, &features2 );
+        VkPhysicalDeviceVulkan12Features vulkan12Features{};
+        vulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+        VkPhysicalDeviceVulkan11Features vulkan11Features{};
+        vulkan11Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
+        vulkan11Features.pNext = &vulkan12Features;
+
         // 엔진이 요구하는 기능은 공용 표(`RHIDeviceFeatureTable`)로 묻고 켠다 — 필수가 없으면 장치를 만들지 않는다. 짝이 없는 표 기능(Float32Filterable 은 Vulkan 에선 형식 기능)은 있는 것으로 답한다.
-        // https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceFeatures.html (drawIndirectFirstInstance · independentBlend)
-        const auto findVulkanFeature = []( RHIDeviceFeature feature ) -> VkBool32 VkPhysicalDeviceFeatures::*
+        // 짝은 세 기능 구조체(코어 · 1.1 · 1.2)의 멤버다. https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceFeatures.html (drawIndirectFirstInstance · independentBlend)
+        const auto hasVulkanFeature = [&]( const VulkanRHIDeviceInternal::FeatureSlot& slot )
         {
-            switch ( feature )
-            {
-                case RHIDeviceFeature::IndirectFirstInstance:
-                    return &VkPhysicalDeviceFeatures::drawIndirectFirstInstance;
-                case RHIDeviceFeature::IndependentBlend:
-                    return &VkPhysicalDeviceFeatures::independentBlend;
-                case RHIDeviceFeature::Float32Filterable:
-                    return nullptr;
-                // 셰이더 기능 — 명세 부록 "SPIR-V Capabilities" 표의 짝이다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html). PSO 공용 입구가 셰이더와 대조한다.
-                case RHIDeviceFeature::ShaderGeometry:
-                    return &VkPhysicalDeviceFeatures::geometryShader;
-                case RHIDeviceFeature::ShaderTessellation:
-                    return &VkPhysicalDeviceFeatures::tessellationShader;
-                case RHIDeviceFeature::ShaderPointSize:
-                    return &VkPhysicalDeviceFeatures::shaderTessellationAndGeometryPointSize;
-                case RHIDeviceFeature::ShaderFloat64:
-                    return &VkPhysicalDeviceFeatures::shaderFloat64;
-                case RHIDeviceFeature::ShaderInt64:
-                    return &VkPhysicalDeviceFeatures::shaderInt64;
-                case RHIDeviceFeature::ShaderInt16:
-                    return &VkPhysicalDeviceFeatures::shaderInt16;
-                case RHIDeviceFeature::ShaderClipDistance:
-                    return &VkPhysicalDeviceFeatures::shaderClipDistance;
-                case RHIDeviceFeature::ShaderCullDistance:
-                    return &VkPhysicalDeviceFeatures::shaderCullDistance;
-                case RHIDeviceFeature::ShaderSampleRate:
-                    return &VkPhysicalDeviceFeatures::sampleRateShading;
-                case RHIDeviceFeature::ShaderImageCubeArray:
-                    return &VkPhysicalDeviceFeatures::imageCubeArray;
-                case RHIDeviceFeature::ShaderImageGatherExtended:
-                    return &VkPhysicalDeviceFeatures::shaderImageGatherExtended;
-                case RHIDeviceFeature::ShaderResourceMinLOD:
-                    return &VkPhysicalDeviceFeatures::shaderResourceMinLod;
-                case RHIDeviceFeature::ShaderStorageImageMultisample:
-                    return &VkPhysicalDeviceFeatures::shaderStorageImageMultisample;
-                case RHIDeviceFeature::ShaderStorageImageReadNoFormat:
-                    return &VkPhysicalDeviceFeatures::shaderStorageImageReadWithoutFormat;
-                case RHIDeviceFeature::ShaderStorageImageWriteNoFormat:
-                    return &VkPhysicalDeviceFeatures::shaderStorageImageWriteWithoutFormat;
-                case RHIDeviceFeature::ShaderMultiViewport:
-                    return &VkPhysicalDeviceFeatures::multiViewport;
-                case RHIDeviceFeature::VertexPipelineStores:
-                    return &VkPhysicalDeviceFeatures::vertexPipelineStoresAndAtomics;
-                case RHIDeviceFeature::FragmentStores:
-                    return &VkPhysicalDeviceFeatures::fragmentStoresAndAtomics;
-            }
-            return nullptr;
+            const bool bCore = slot._pCore != nullptr && availableFeatures.*slot._pCore == VK_TRUE;
+            const bool b11   = slot._p11 != nullptr && available11.*slot._p11 == VK_TRUE;
+            const bool b12   = ( slot._p12 != nullptr && available12.*slot._p12 == VK_TRUE ) || ( slot._p12Alternative != nullptr && available12.*slot._p12Alternative == VK_TRUE );
+            return slot.isUnpaired() || bCore || b11 || b12;
         };
         const bool bRequiredFeatures = RHIDeviceFeatureTable::apply(
             "Vulkan", [&]( RHIDeviceFeature feature )
+        { return hasVulkanFeature( VulkanRHIDeviceInternal::findFeatureSlot( feature ) ); }, [&]( RHIDeviceFeature feature )
         {
-            VkBool32 VkPhysicalDeviceFeatures::* const pMember = findVulkanFeature( feature );
-            return pMember == nullptr || availableFeatures.*pMember == VK_TRUE;
-        }, [&]( RHIDeviceFeature feature )
-        {
-            if ( VkBool32 VkPhysicalDeviceFeatures::* const pMember = findVulkanFeature( feature ) )
-                deviceFeatures.*pMember = VK_TRUE;
+            // 켤 수 있는 멤버만 켠다(Int64Atomics 는 버퍼 · 공유 메모리 둘 가운데 있는 쪽).
+            const VulkanRHIDeviceInternal::FeatureSlot slot = VulkanRHIDeviceInternal::findFeatureSlot( feature );
+            if ( slot._pCore != nullptr )
+                deviceFeatures.*slot._pCore = availableFeatures.*slot._pCore;
+            if ( slot._p11 != nullptr )
+                vulkan11Features.*slot._p11 = available11.*slot._p11;
+            if ( slot._p12 != nullptr )
+                vulkan12Features.*slot._p12 = available12.*slot._p12;
+            if ( slot._p12Alternative != nullptr )
+                vulkan12Features.*slot._p12Alternative = available12.*slot._p12Alternative;
         }, _deviceFeatures );
         if ( bRequiredFeatures == false )
             return false;
@@ -1475,16 +1590,6 @@ namespace sw
         };
         _bBlitChannelSwizzle = hasBlitFeatures( VK_FORMAT_R8G8B8A8_UNORM ) && hasBlitFeatures( VK_FORMAT_B8G8R8A8_UNORM ) ? SW_TRUE : SW_FALSE;
 
-        // pickPhysicalDevice 가 요구 판(1.2) 미만 디바이스를 건너뛰므로 1.2 기능 구조체는 늘 체인에 넣을 수 있다.
-        VkPhysicalDeviceVulkan12Features available12{};
-        available12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
-        VkPhysicalDeviceFeatures2 features2{};
-        features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-        features2.pNext = &available12;
-        vkGetPhysicalDeviceFeatures2( _physicalDevice, &features2 );
-
-        VkPhysicalDeviceVulkan12Features vulkan12Features{};
-        vulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
         // 묶음 비트(descriptorIndexing)도 켠다 — 개별 비트를 대신하지 않는 "descriptor indexing 을 쓴다" 선언이다(VkPhysicalDeviceVulkan12Features 명세:
         // "does not imply the other minimum descriptor indexing features are also enabled"). dzn(Mesa 26 Vulkan-on-D3D12)은 이 비트나 그 확장을 보고서야
         // bindless 디스크립터 경로로 셰이더를 내린다 — 개별 비트만 켜면 크기 없는 텍스처 배열(g_SwBindless*)을 SRV 로 선언하지 못해 컴퓨트 PSO 컴파일에서 죽었다.
@@ -1494,14 +1599,10 @@ namespace sw
         vulkan12Features.descriptorBindingStorageBufferUpdateAfterBind = available12.descriptorBindingStorageBufferUpdateAfterBind;
         vulkan12Features.descriptorBindingUpdateUnusedWhilePending     = available12.descriptorBindingUpdateUnusedWhilePending;
         // 링 세트 쓰기 길을 여기서 고정한다 — 기능이 있으면 새 번호를 세 세트에 바로, 없으면(모바일 일부) 지금 슬롯만 쓰고 나머지는 슬롯의 차례에(bindless 에서 빼지 않는다).
-        _bWriteAllRingSetsNow                                         = available12.descriptorBindingUpdateUnusedWhilePending == VK_TRUE ? SW_TRUE : SW_FALSE;
-        vulkan12Features.shaderUniformBufferArrayNonUniformIndexing   = available12.shaderUniformBufferArrayNonUniformIndexing;
+        _bWriteAllRingSetsNow = available12.descriptorBindingUpdateUnusedWhilePending == VK_TRUE ? SW_TRUE : SW_FALSE;
+        // 배열 비균일 인덱싱 · 크기 없는 배열은 셰이더 capability 라 위의 표가 켰다.
         vulkan12Features.descriptorBindingSampledImageUpdateAfterBind = available12.descriptorBindingSampledImageUpdateAfterBind;
         vulkan12Features.descriptorBindingStorageImageUpdateAfterBind = available12.descriptorBindingStorageImageUpdateAfterBind;
-        vulkan12Features.shaderStorageImageArrayNonUniformIndexing    = available12.shaderStorageImageArrayNonUniformIndexing;
-        vulkan12Features.shaderStorageBufferArrayNonUniformIndexing   = available12.shaderStorageBufferArrayNonUniformIndexing;
-        vulkan12Features.shaderSampledImageArrayNonUniformIndexing    = available12.shaderSampledImageArrayNonUniformIndexing;
-        vulkan12Features.runtimeDescriptorArray                       = available12.runtimeDescriptorArray;
         vulkan12Features.drawIndirectCount                            = available12.drawIndirectCount;
         // 셰이더는 DX 패킹(-fvk-use-dx-layout)으로 쿠킹한다. relaxed block layout(1.1 코어)으로 대부분 충분하지만
         // 스칼라 정렬까지 허용해 두면 어떤 구조체든 DX 와 같은 오프셋을 쓸 수 있다.
@@ -1513,7 +1614,7 @@ namespace sw
 
         VkDeviceCreateInfo createInfo{};
         createInfo.sType                = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-        createInfo.pNext                = &vulkan12Features;
+        createInfo.pNext                = &vulkan11Features; // → vulkan12Features → (진단 확장)
         createInfo.pQueueCreateInfos    = &queueCreateInfo;
         createInfo.queueCreateInfoCount = 1;
         createInfo.pEnabledFeatures     = &deviceFeatures;
