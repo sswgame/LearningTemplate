@@ -47,7 +47,7 @@ namespace sw
                     return false;
                 for ( size_t index = 0; limits.isValid() && index < limits.size(); ++index )
                 {
-                    RigXMLReader        limitReader( limits.at( index ), reader.getContext() );
+                    RigXMLReader        limitReader( limits.at( index ), reader.getIssues() );
                     RigJointLimitParams params;
                     bool                bOk = limitReader.readProperties( params );
                     bOk                     = limitReader.finish() && bOk;
@@ -79,7 +79,7 @@ namespace sw
                 bool             bOk  = reader.isOk();
                 for ( size_t index = 0; bOk && feet.isValid() && index < feet.size(); ++index )
                 {
-                    RigXMLReader footReader( feet.at( index ), reader.getContext() );
+                    RigXMLReader footReader( feet.at( index ), reader.getIssues() );
                     RigLegParams leg;
                     bOk = footReader.readProperties( leg );
                     bOk = footReader.finish() && bOk;
@@ -311,7 +311,7 @@ namespace sw
                 const RigXMLList chain = reader.readArray( "chain", false );
                 for ( size_t index = 0; bOk && chain.isValid() && index < chain.size(); ++index )
                 {
-                    RigXMLReader      entryReader( chain.at( index ), reader.getContext() );
+                    RigXMLReader      entryReader( chain.at( index ), reader.getIssues() );
                     RigAimChainParams entryParams;
                     bOk = entryReader.readProperties( entryParams );
                     bOk = entryReader.finish() && bOk;
@@ -853,7 +853,7 @@ namespace sw
                 const RigXMLList chains   = reader.readArray( "chains", true );
                 for ( size_t index = 0; bOk && chains.isValid() && index < chains.size(); ++index )
                 {
-                    RigXMLReader           chainReader( chains.at( index ), reader.getContext() );
+                    RigXMLReader           chainReader( chains.at( index ), reader.getIssues() );
                     RigFullBodyChainParams chainParams;
                     Chain                  chain{};
                     bOk                   = chainReader.readProperties( chainParams );

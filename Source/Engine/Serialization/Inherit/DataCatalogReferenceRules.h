@@ -41,6 +41,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLNode;
 
     /**
@@ -149,12 +150,15 @@ namespace sw
         [[nodiscard]] bool isRootMentioned( string_view text ) const;
         /**
          * @brief 문서 루트 @p root 의 규칙을 모두 봅니다. 없는 id 마다 `XMLCatalog.UnknownReference`(필수) · `XMLCatalog.UnknownOptionalReference`(선택)를,
-         *        `absent` 규칙의 값이 아직 있는 항목이면 `XMLCatalog.RemovedIDStillPresent` 를, 겹침 규칙의 겹친 값마다 `XMLCatalog.DuplicateID` 를 남긴다.
+         *        `absent` 규칙의 값이 아직 있는 항목이면 `XMLCatalog.RemovedIDStillPresent` 를, 겹침 규칙의 겹친 값마다 `XMLCatalog.DuplicateID` 를 @p issues 에 적는다.
+         *        카탈로그 읽기는 그 문서의 문맥을 넘겨 칸 오류와 함께 한 번에 낸다.
          * @return 필수 참조가 깨졌거나 지운 id 가 남아 있거나 겹침이 있으면 false 입니다. 규칙이 없는 루트는 true 입니다.
          */
-        [[nodiscard]] bool validateDocument( const XMLNode& root, string_view sourceName ) const;
-        /** @brief 표를 읽고(`loadFromAsset`) @p root 를 봅니다 — 카탈로그 읽기의 입구다. 표를 읽지 못하면 false 입니다. */
-        [[nodiscard]] static bool validateWithTable( const XMLNode& root, string_view sourceName );
+        [[nodiscard]] bool validateDocument( const XMLNode& root, ValidationContext& issues ) const;
+        /** @brief `validateDocument` 를 출처 이름 @p sourceName 의 문맥 하나로 돌리고 바로 로그로 냅니다. 문서를 따로 보는 쿠커가 쓴다. */
+        [[nodiscard]] bool validateDocumentAndReport( const XMLNode& root, string_view sourceName ) const;
+        /** @brief 표를 읽고(`loadFromAsset`) @p root 를 봅니다(카탈로그 읽기의 입구). 표를 읽지 못하면 false 입니다. 표 오류는 표 문서의 것이라 바로 로그한다. */
+        [[nodiscard]] static bool validateWithTable( const XMLNode& root, ValidationContext& issues );
 
         /** @brief 읽은 규칙입니다(표 순서). */
         const vector<DataCatalogReferenceRule>& getRules() const { return _listRule; }
@@ -185,7 +189,7 @@ namespace sw
 
     private:
         /** @brief 겹침 규칙 하나를 봅니다. 겹친 값마다 알리고, 겹침이 있으면 false 입니다. */
-        [[nodiscard]] static bool validateUnique( const XMLNode& root, const DataCatalogReferenceRule& rule, string_view sourceName );
+        [[nodiscard]] static bool validateUnique( const XMLNode& root, const DataCatalogReferenceRule& rule, ValidationContext& issues );
 
     private:
         vector<DataCatalogReferenceRule> _listRule;       ///< 표의 줄(루트 · 줄 순서)

@@ -93,7 +93,7 @@ namespace sw
         return hashed_string{};
     }
 
-    uint32 ElementChart::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 ElementChart::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         clear();
         // 규칙 · 상태는 선언한 속성만 가리키므로 속성을 먼저 다 읽는다.
@@ -103,42 +103,42 @@ namespace sw
             Element::of<&ElementChart::loadRule>( "Rule" ).uncounted(),
             Element::of<&ElementChart::loadStatus>( "Status" ).uncounted(),
         };
-        (void)XMLCatalogReadResult::readInTableOrder( *this, root, sourceName, kArrElement );
+        (void)XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
         return static_cast<uint32>( _listElement.size() );
     }
 
-    bool ElementChart::loadElement( const XMLNode& node, string_view sourceName )
+    bool ElementChart::loadElement( const XMLNode& node, ValidationContext& context )
     {
         ElementDeclParams element;
-        if ( XMLFields::readProperties( node, element, sourceName ) == false )
+        if ( XMLFields::readProperties( node, element, context ) == false )
             return false;
         addElement( element._id );
         return true;
     }
 
-    bool ElementChart::loadRule( const XMLNode& node, string_view sourceName )
+    bool ElementChart::loadRule( const XMLNode& node, ValidationContext& context )
     {
 
         ElementRuleParams rule; // 칸 · 배율 >= 0 은 PROPERTY 가 본다
-        if ( XMLFields::readProperties( node, rule, sourceName ) == false )
+        if ( XMLFields::readProperties( node, rule, context ) == false )
             return false;
         if ( hasElement( rule._attack ) == false || hasElement( rule._defend ) == false )
         {
-            SW_LOG_WARNING_ID( "ElementChart.RuleNamesUndeclaredElement", "%#: rule '%#' -> '%#' names an undeclared element - skipped", sourceName, rule._attack.c_str(), rule._defend.c_str() );
+            context.addWarning( "ElementChart.RuleNamesUndeclaredElement", "rule '%#' -> '%#' names an undeclared element - skipped", rule._attack.c_str(), rule._defend.c_str() );
             return false;
         }
         (void)setMultiplier( rule._attack, rule._defend, rule._multiplier ); // 음수는 위에서 막았다
         return true;
     }
 
-    bool ElementChart::loadStatus( const XMLNode& node, string_view sourceName )
+    bool ElementChart::loadStatus( const XMLNode& node, ValidationContext& context )
     {
 
         ElementStatusChance entry; // 칸 · 확률 0..1 은 PROPERTY 가 본다
-        const bool          bEntryValid = XMLFields::readProperties( node, entry, sourceName ) && hasElement( entry._element );
+        const bool          bEntryValid = XMLFields::readProperties( node, entry, context ) && hasElement( entry._element );
         if ( bEntryValid == false )
         {
-            SW_LOG_WARNING_ID( "ElementChart.StatusInvalidSkipped", "%#: status '%#' on '%#' is invalid - skipped", sourceName, entry._status.c_str(), entry._element.c_str() );
+            context.addWarning( "ElementChart.StatusInvalidSkipped", "status '%#' on '%#' is invalid - skipped", entry._status.c_str(), entry._element.c_str() );
             return false;
         }
         addStatusChance( entry );

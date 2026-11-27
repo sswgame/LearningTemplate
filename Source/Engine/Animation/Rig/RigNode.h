@@ -27,6 +27,7 @@ namespace sw
     class RigInstance;
     class RigPoseBuffer;
     class Skeleton;
+    class ValidationContext;
     struct TypeInfo;
 
     /** @brief 대상이 무엇을 따르는가입니다. */
@@ -194,12 +195,13 @@ namespace sw
      * @brief 노드나 대상 요소 하나를 읽는 엄격한 리더입니다. 읽은 이름을 기록해 두고, `finish` 가 모르는 속성 · 자식을 오류로 냅니다.
      * @details 값은 속성이다(`bone="spine"`, `weight="0.5"`, 벡터는 `x,y,z`). 이름 목록과 객체 목록은 칸 이름의 자식 요소 안에 `<item>` 으로 늘어놓는다
      *          (`<bones><item>a</item><item>b</item></bones>`, `<feet><item root="…" mid="…" end="…" /></feet>`).
-     *          모든 실패는 컨텍스트(파일, 노드 이름)와 함께 로그로 남고 리더는 실패 상태가 된다. 데이터가 조용히 기본값이 되지 않게 하려는 것이다.
+     *          모든 실패는 문서 읽기의 문맥(@p issues)에 `Rig.Rig` 로 적히고 리더는 실패 상태가 된다. 데이터가 조용히 기본값이 되지 않게 하려는 것이다.
+     *          하위 요소의 리더도 같은 문맥을 받는다(`getIssues`). 로그는 문서를 읽은 쪽이 끝에서 한 번 낸다.
      */
     class SW_API RigXMLReader
     {
     public:
-        RigXMLReader( const XMLNode& element, string_view context );
+        RigXMLReader( const XMLNode& element, ValidationContext& issues );
 
         [[nodiscard]] bool readName( string_view key, hashed_string& outValue, bool bRequired );
         [[nodiscard]] bool readFloat( string_view key, float32& outValue, bool bRequired );
@@ -230,7 +232,7 @@ namespace sw
         /** @brief 모르는 속성 · 자식을 오류로 내고 지금까지 성공했는지 반환합니다. */
         [[nodiscard]] bool finish();
         bool               isOk() const { return _bOk == SW_TRUE; }
-        string_view        getContext() const { return _context; }
+        ValidationContext& getIssues() const { return _issues; }
 
     private:
         /** @brief 칸 이름을 읽은 것으로 기록하고 속성 글을 돌려줍니다. 없으면 nullptr 이고 필수면 실패로 둡니다. */
@@ -239,10 +241,10 @@ namespace sw
         XMLNode readChild( string_view key, bool bRequired );
 
     private:
-        XMLNode        _element; ///< 값으로 보관한다. 핸들이라 복사가 싸다.
-        vector<string> _listUsedKey;
-        string         _context;
-        uint8          _bOk;
+        XMLNode            _element; ///< 값으로 보관한다. 핸들이라 복사가 싸다.
+        vector<string>     _listUsedKey;
+        ValidationContext& _issues;
+        uint8              _bOk;
     };
 } // namespace sw
 

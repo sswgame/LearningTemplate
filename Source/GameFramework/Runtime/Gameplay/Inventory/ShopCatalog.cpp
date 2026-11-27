@@ -168,21 +168,21 @@ namespace sw
         return category.empty() == false && VectorUtil::contains( _listRefusedCategory, category );
     }
 
-    uint32 ShopCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 ShopCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ShopCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ShopCatalog::loadShop>( "Shop" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool ShopCatalog::loadShop( const XMLNode& node, string_view sourceName )
+    bool ShopCatalog::loadShop( const XMLNode& node, ValidationContext& context )
     {
         // 적지 않은 칸은 ShopDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 상점을 넣지 않는 오류다(자르지 않는다).
         ShopDef def;
-        bool    bValid = XMLFields::readProperties( node, def, sourceName );
+        bool    bValid = XMLFields::readProperties( node, def, context );
         if ( def._id.empty() )
             return false;
         const utf8* const pID = def._id.c_str();
@@ -190,22 +190,22 @@ namespace sw
             def._currency = Wallet::getDefaultCurrency();
         bValid = GameDataXML::readChildrenInto( node, "Stock", def._listStock, [&]( const XMLNode& stockNode, ShopStockDef& outStock ) // item 필수 · 재고 범위는 PROPERTY 가 본다
         {
-            if ( XMLFields::readProperties( stockNode, outStock, sourceName ) == false || outStock._itemID.empty() )
+            if ( XMLFields::readProperties( stockNode, outStock, context ) == false || outStock._itemID.empty() )
             {
-                SW_LOG_ERROR_ID( "Shop.ShopStockInvalid", "%#: shop '%#' has a <Stock> without an item or with invalid fields", sourceName, pID );
+                context.addError( "Shop.ShopStockInvalid", "shop '%#' has a <Stock> without an item or with invalid fields", pID );
                 return false;
             }
-            return ConditionExpr::compile( outStock._requirement, sourceName, outStock._condition );
+            return ConditionExpr::compile( outStock._requirement, context.getSourceLabel(), outStock._condition );
         } ) && bValid;
         // 손님이 판 값이 산 값보다 크면 사고 되파는 것만으로 돈이 무한히 는다(감사 G-8). 읽기 끝에서 거절하고 쿠커도 같은 읽기를 돈다.
         if ( def._sellMultiplier > def._buyMultiplier )
         {
-            SW_LOG_ERROR_ID( "Shop.SellAboveBuy", "%#: shop '%#' pays more for an item (sellMultiplier %#) than it asks (buyMultiplier %#)", sourceName, pID, def._sellMultiplier, def._buyMultiplier );
+            context.addError( "Shop.SellAboveBuy", "shop '%#' pays more for an item (sellMultiplier %#) than it asks (buyMultiplier %#)", pID, def._sellMultiplier, def._buyMultiplier );
             bValid = false;
         }
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "Shop.ShopInvalidFieldsSkipped", "%#: shop '%#' has invalid fields - skipped", sourceName, pID );
+            context.addError( "Shop.ShopInvalidFieldsSkipped", "shop '%#' has invalid fields - skipped", pID );
             return false;
         }
         add( def );

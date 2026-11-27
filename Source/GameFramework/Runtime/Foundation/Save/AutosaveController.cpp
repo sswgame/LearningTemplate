@@ -10,6 +10,7 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Presentation/IPlayerNotificationSink.h"
 #include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
@@ -64,17 +65,17 @@ namespace sw
         return GameDataXML::loadFromDetachedText( *this, &AutosaveSettings::loadRoot, xmlText, sourceName, "Autosave" );
     }
 
-    bool AutosaveSettings::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    bool AutosaveSettings::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 적지 않은 칸은 생성자의 초기값이다. 깨진 값 · 범위 밖 값(슬롯 1..64 등)은 읽기 실패다 — PROPERTY 가 본다.
         const string previousGroup = _group;
-        bool         bValid        = root.readProperties( *this, sourceName );
+        bool         bValid        = root.readProperties( *this, context );
         // 자리(폴더)는 로컬 저장소가 정한다 - 데이터는 슬롯 그룹 이름만 적는다(경로 · `..` 는 슬롯 이름 규칙에 걸린다).
         StringBuilder<constant::buffer::kMax128> groupPrefix;
         groupPrefix.appendFormat( "%#/", _group );
         if ( ILocalStore::isValidGroupPrefix( groupPrefix.view() ) == false )
         {
-            SW_LOG_ERROR_ID( "Autosave.AutosaveGroupMustOne", "%#: Autosave group '%#' must be one local store slot group ([0-9a-z_.-], not starting with '.')", sourceName, _group );
+            context.addError( "Autosave.AutosaveGroupMustOne", "Autosave group '%#' must be one local store slot group ([0-9a-z_.-], not starting with '.')", _group );
             _group = previousGroup; // 틀린 그룹은 쓰지 않는다
             bValid = false;
         }

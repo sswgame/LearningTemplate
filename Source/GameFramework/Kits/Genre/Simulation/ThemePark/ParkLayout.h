@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class CoasterLayoutCatalog;
     struct CoasterLayoutDef;
     class XMLCatalogRoot;
@@ -187,10 +188,10 @@ namespace sw
          * @details 종류의 로더(공유 캐시)만 부른다. 코스터 파일 이름을 다시 적지 않는다 — 같은 팩의 코스터 종류 파일이다(`GamePackDataUtil::tryMakeSiblingKindPath`).
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, string_view sourceName );
-        [[nodiscard]] bool loadFlatRide( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, string_view sourceName );
-        [[nodiscard]] bool loadRules( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context );
+        [[nodiscard]] bool loadFlatRide( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context );
+        [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
         ThemeParkSettings                    _rules;

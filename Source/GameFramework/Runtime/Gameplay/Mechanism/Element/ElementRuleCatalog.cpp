@@ -10,6 +10,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -165,25 +166,26 @@ namespace sw
 
     bool ElementRuleCatalog::loadFromAsset( const AssetID& assetID )
     {
-        XMLDocument doc;
-        XMLNode     root;
-        string      sourceName;
-        if ( XMLReadUtil::loadRootOrWarn( doc, assetID, ElementRuleCatalogInternal::kRootName, root, sourceName ) == false )
-            return false;
-        return loadRoot( XMLCatalogRoot{ root }, sourceName );
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context;
+        const bool        bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, ElementRuleCatalogInternal::kRootName, root, context ) && loadRoot( XMLCatalogRoot{ root }, context );
+        (void)context.report();
+        return bLoaded;
     }
 
     bool ElementRuleCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument doc;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, sourceName, ElementRuleCatalogInternal::kRootName, root ) == false )
-            return false;
-        return loadRoot( XMLCatalogRoot{ root }, sourceName );
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context( sourceName );
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, ElementRuleCatalogInternal::kRootName, root ) && loadRoot( XMLCatalogRoot{ root }, context );
+        (void)context.report();
+        return bLoaded;
     }
 
     bool ElementRuleCatalog::readIndex( const hashed_string& name, const XMLNode& node, const utf8* pAttribute, optional<int32> ( ElementRuleCatalog::*pFind )( const hashed_string& ) const,
-                                        optional<int32>& outIndex, string_view sourceName ) const
+                                        optional<int32>& outIndex, ValidationContext& context ) const
     {
         outIndex.reset();
         if ( name.empty() ) // 적지 않으면 "없음"(빈 값)
@@ -191,33 +193,33 @@ namespace sw
         outIndex = ( this->*pFind )( name );
         if ( outIndex.has_value() )
             return true;
-        SW_LOG_WARNING_ID( "ElementRuleCatalog.NamesNothingDeclaredTable", "%#: <%#> %#=\"%#\" names nothing declared in this table", sourceName, node.getName(), pAttribute, name.c_str() );
+        context.addWarning( "ElementRuleCatalog.NamesNothingDeclaredTable", "<%#> %#=\"%#\" names nothing declared in this table", node.getName(), pAttribute, name.c_str() );
         return false;
     }
 
-    bool ElementRuleCatalog::readStimulusRule( const XMLNode& node, ElementStimulusRule& outRule, string_view sourceName ) const
+    bool ElementRuleCatalog::readStimulusRule( const XMLNode& node, ElementStimulusRule& outRule, ValidationContext& context ) const
     {
         ElementStimulusRuleParams params;
-        bool                      bValid = XMLFields::readProperties( node, params, sourceName );
-        bValid                           = readIndex( params._elementMaterial, node, "elementMaterial", &ElementRuleCatalog::findMaterial, outRule._material, sourceName ) && bValid;
-        bValid                           = readIndex( params._flag, node, "flag", &ElementRuleCatalog::findFlag, outRule._flag, sourceName ) && bValid;
-        bValid                           = readIndex( params._status, node, "status", &ElementRuleCatalog::findStatus, outRule._status, sourceName ) && bValid;
-        bValid                           = readIndex( params._without, node, "without", &ElementRuleCatalog::findStatus, outRule._without, sourceName ) && bValid;
-        bValid                           = readIndex( params._setMaterial, node, "setMaterial", &ElementRuleCatalog::findMaterial, outRule._setMaterial, sourceName ) && bValid;
-        bValid                           = readIndex( params._addStatus, node, "addStatus", &ElementRuleCatalog::findStatus, outRule._addStatus, sourceName ) && bValid;
-        bValid                           = readIndex( params._removeStatus, node, "removeStatus", &ElementRuleCatalog::findStatus, outRule._removeStatus, sourceName ) && bValid;
-        bValid                           = readIndex( params._floodStatus, node, "floodStatus", &ElementRuleCatalog::findStatus, outRule._floodStatus, sourceName ) && bValid;
-        bValid                           = readIndex( params._through, node, "through", &ElementRuleCatalog::findFlag, outRule._floodThrough, sourceName ) && bValid;
+        bool                      bValid = XMLFields::readProperties( node, params, context );
+        bValid                           = readIndex( params._elementMaterial, node, "elementMaterial", &ElementRuleCatalog::findMaterial, outRule._material, context ) && bValid;
+        bValid                           = readIndex( params._flag, node, "flag", &ElementRuleCatalog::findFlag, outRule._flag, context ) && bValid;
+        bValid                           = readIndex( params._status, node, "status", &ElementRuleCatalog::findStatus, outRule._status, context ) && bValid;
+        bValid                           = readIndex( params._without, node, "without", &ElementRuleCatalog::findStatus, outRule._without, context ) && bValid;
+        bValid                           = readIndex( params._setMaterial, node, "setMaterial", &ElementRuleCatalog::findMaterial, outRule._setMaterial, context ) && bValid;
+        bValid                           = readIndex( params._addStatus, node, "addStatus", &ElementRuleCatalog::findStatus, outRule._addStatus, context ) && bValid;
+        bValid                           = readIndex( params._removeStatus, node, "removeStatus", &ElementRuleCatalog::findStatus, outRule._removeStatus, context ) && bValid;
+        bValid                           = readIndex( params._floodStatus, node, "floodStatus", &ElementRuleCatalog::findStatus, outRule._floodStatus, context ) && bValid;
+        bValid                           = readIndex( params._through, node, "through", &ElementRuleCatalog::findFlag, outRule._floodThrough, context ) && bValid;
         outRule._event                   = params._event;
         if ( outRule._floodStatus.has_value() && outRule._floodThrough.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "ElementRuleCatalog.FloodStatusNeedsThroughFlag", "%#: <On floodStatus> needs through=\"<flag>\"", sourceName );
+            context.addWarning( "ElementRuleCatalog.FloodStatusNeedsThroughFlag", "<On floodStatus> needs through=\"<flag>\"" );
             bValid = false;
         }
         return bValid;
     }
 
-    bool ElementRuleCatalog::readStepRule( const XMLNode& node, ElementStepRule& outRule, string_view sourceName ) const
+    bool ElementRuleCatalog::readStepRule( const XMLNode& node, ElementStepRule& outRule, ValidationContext& context ) const
     {
         if ( StringUtil::equals( node.getName(), "Expire" ) )
             outRule._kind = ElementStepRuleKind::Expire;
@@ -227,15 +229,15 @@ namespace sw
             outRule._kind = ElementStepRuleKind::Spread;
         else
         {
-            SW_LOG_WARNING_ID( "ElementRuleCatalog.UnknownStepRuleExpire", "%#: unknown step rule <%#> (Expire, Convert, Spread)", sourceName, node.getName() );
+            context.addWarning( "ElementRuleCatalog.UnknownStepRuleExpire", "unknown step rule <%#> (Expire, Convert, Spread)", node.getName() );
             return false;
         }
         ElementStepRuleParams params; // 상태 필수 · 형태는 ENUM() 이름 · after >= 0
-        bool                  bValid = XMLFields::readProperties( node, params, sourceName );
-        bValid                       = readIndex( params._status, node, "status", &ElementRuleCatalog::findStatus, outRule._status, sourceName ) && bValid;
-        bValid                       = readIndex( params._neighbor, node, "neighbor", &ElementRuleCatalog::findMaterial, outRule._material, sourceName ) && bValid;
-        bValid                       = readIndex( params._setMaterial, node, "setMaterial", &ElementRuleCatalog::findMaterial, outRule._setMaterial, sourceName ) && bValid;
-        bValid                       = readIndex( params._to, node, "to", &ElementRuleCatalog::findFlag, outRule._toFlag, sourceName ) && bValid;
+        bool                  bValid = XMLFields::readProperties( node, params, context );
+        bValid                       = readIndex( params._status, node, "status", &ElementRuleCatalog::findStatus, outRule._status, context ) && bValid;
+        bValid                       = readIndex( params._neighbor, node, "neighbor", &ElementRuleCatalog::findMaterial, outRule._material, context ) && bValid;
+        bValid                       = readIndex( params._setMaterial, node, "setMaterial", &ElementRuleCatalog::findMaterial, outRule._setMaterial, context ) && bValid;
+        bValid                       = readIndex( params._to, node, "to", &ElementRuleCatalog::findFlag, outRule._toFlag, context ) && bValid;
         outRule._after               = params._after;
         outRule._bCrosswind          = params._bCrosswind;
         outRule._stepsParam          = params._stepsParam;
@@ -243,18 +245,18 @@ namespace sw
         outRule._pattern             = params._pattern;
         if ( bValid && outRule._status.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "ElementRuleCatalog.NeedsStatus", "%#: <%#> needs a status", sourceName, node.getName() );
+            context.addWarning( "ElementRuleCatalog.NeedsStatus", "<%#> needs a status", node.getName() );
             bValid = false;
         }
         return bValid;
     }
 
-    bool ElementRuleCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    bool ElementRuleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         clear();
         // 적지 않으면 clear() 가 둔 기본 스텝 길이다. 0 이하 · 깨진 값은 오류다.
         ElementRuleRootParams rootParams{ _stepTime };
-        const bool            bRoot = root.readProperties( rootParams, sourceName ); // stepTime > 0 은 PROPERTY 가 본다
+        const bool            bRoot = root.readProperties( rootParams, context ); // stepTime > 0 은 PROPERTY 가 본다
         _stepTime                   = bRoot ? rootParams._stepTime : _stepTime;
         // 이름은 앞에서 선언한 것만 가리킬 수 있다. 그래서 플래그, 상태, 재질을 먼저 모두 읽고 규칙을 읽는다.
         using Element                          = XMLCatalogElement<ElementRuleCatalog>;
@@ -265,34 +267,34 @@ namespace sw
             Element::of<&ElementRuleCatalog::loadStimulus>( "Stimulus" ).uncounted(),
             Element::of<&ElementRuleCatalog::loadStep>( "Step" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInTableOrder( *this, root, sourceName, kArrElement ).isClean() && bRoot;
+        return XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement ).isClean() && bRoot;
     }
 
-    bool ElementRuleCatalog::loadFlag( const XMLNode& node, string_view sourceName )
+    bool ElementRuleCatalog::loadFlag( const XMLNode& node, ValidationContext& context )
     {
         ElementNameParams flag;
-        const bool        bRead = XMLFields::readProperties( node, flag, sourceName );
+        const bool        bRead = XMLFields::readProperties( node, flag, context );
         if ( addFlag( flag._id ).has_value() == false )
         {
-            SW_LOG_WARNING_ID( "ElementRuleCatalog.MoreFlags", "%#: more than %# flags", sourceName, kMaxFlagCount );
+            context.addWarning( "ElementRuleCatalog.MoreFlags", "more than %# flags", kMaxFlagCount );
             return false;
         }
         return bRead;
     }
 
-    bool ElementRuleCatalog::loadStatus( const XMLNode& node, string_view sourceName )
+    bool ElementRuleCatalog::loadStatus( const XMLNode& node, ValidationContext& context )
     {
         ElementStatusDef status; // 종류는 ENUM() 이름 · steps >= 1
-        const bool       bRead = XMLFields::readProperties( node, status, sourceName );
+        const bool       bRead = XMLFields::readProperties( node, status, context );
         if ( addStatus( status._id, status._kind, status._steps ).has_value() == false )
         {
-            SW_LOG_WARNING_ID( "ElementRuleCatalog.DuplicateStatusMoreStatuses", "%#: duplicate status or more than %# statuses", sourceName, kMaxStatusCount );
+            context.addWarning( "ElementRuleCatalog.DuplicateStatusMoreStatuses", "duplicate status or more than %# statuses", kMaxStatusCount );
             return false;
         }
         return bRead;
     }
 
-    bool ElementRuleCatalog::loadMaterial( const XMLNode& child, string_view sourceName )
+    bool ElementRuleCatalog::loadMaterial( const XMLNode& child, ValidationContext& context )
     {
         bool bValid = true;
 
@@ -302,7 +304,7 @@ namespace sw
         const optional<int32> material = addMaterial( hashed_string( child.getAttributeText( "id" ) ), listFlag );
         if ( material.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "ElementRuleCatalog.MaterialIdDuplicateNames", "%#: <Material id=\"%#\"> is a duplicate or names an undeclared flag", sourceName, child.getAttributeText( "id" ) );
+            context.addWarning( "ElementRuleCatalog.MaterialIdDuplicateNames", "<Material id=\"%#\"> is a duplicate or names an undeclared flag", child.getAttributeText( "id" ) );
             bValid = false;
             return false;
         }
@@ -314,7 +316,7 @@ namespace sw
             int32 value{ 0 };
             if ( StringUtil::parseInt( attribute.getValue(), value ) == false )
             {
-                SW_LOG_WARNING_ID( "ElementRuleCatalog.MaterialIdNotInteger", "%#: <Material id=\"%#\"> %#=\"%#\" is not an integer", sourceName, child.getAttributeText( "id" ), attribute.getName(), attribute.getValue() );
+                context.addWarning( "ElementRuleCatalog.MaterialIdNotInteger", "<Material id=\"%#\"> %#=\"%#\" is not an integer", child.getAttributeText( "id" ), attribute.getName(), attribute.getValue() );
                 bValid = false;
                 continue;
             }
@@ -323,30 +325,30 @@ namespace sw
         return bValid;
     }
 
-    bool ElementRuleCatalog::loadStimulus( const XMLNode& child, string_view sourceName )
+    bool ElementRuleCatalog::loadStimulus( const XMLNode& child, ValidationContext& context )
     {
         bool bValid = true;
 
         ElementNameParams stimulusProperties;
-        bValid               = XMLFields::readProperties( child, stimulusProperties, sourceName ) && bValid;
+        bValid               = XMLFields::readProperties( child, stimulusProperties, context ) && bValid;
         const int32 stimulus = addStimulus( stimulusProperties._id );
         for ( XMLNode ruleNode = child.findChild( "On" ); ruleNode; ruleNode = ruleNode.findNextSibling( "On" ) )
         {
             ElementStimulusRule rule;
-            bValid = readStimulusRule( ruleNode, rule, sourceName ) && bValid;
+            bValid = readStimulusRule( ruleNode, rule, context ) && bValid;
             addStimulusRule( stimulus, rule );
         }
         return bValid;
     }
 
-    bool ElementRuleCatalog::loadStep( const XMLNode& stepNode, string_view sourceName )
+    bool ElementRuleCatalog::loadStep( const XMLNode& stepNode, ValidationContext& context )
     {
         bool bValid = true;
 
         for ( XMLNode ruleNode = stepNode.findChild(); ruleNode; ruleNode = ruleNode.findNextSibling() )
         {
             ElementStepRule rule;
-            if ( readStepRule( ruleNode, rule, sourceName ) )
+            if ( readStepRule( ruleNode, rule, context ) )
                 addStepRule( rule );
             else
                 bValid = false;

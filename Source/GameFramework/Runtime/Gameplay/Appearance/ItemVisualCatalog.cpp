@@ -104,7 +104,7 @@ namespace sw
                 AppearanceSectionDef section;
                 if ( AppearanceXMLUtil::readProperties( node, section, context, sourceName, { "groups" } ) == false )
                     return; // 빠진 이름 · 머티리얼은 위 읽기가 보고서에 남겼다
-                AppearanceXMLUtil::readNameList( node, "groups", section._listGroup );
+                AppearanceXMLUtil::readNameList( node, "groups", section._listGroup, context );
                 if ( VectorUtil::containsBy<&AppearanceSectionDef::_name>( inoutListSection, section._name ) )
                     context.addError( "Appearance.SectionInvalid", "%#: visual '%#' part '%#' has a duplicate section '%#'", sourceName, visualID.c_str(), partName.c_str(), section._name.c_str() );
                 else
@@ -255,7 +255,7 @@ namespace sw
                 // 적지 않으면 스킨 파츠만 변형하고, 부서지는 단계를 적은 파츠만 떨어진다(이 파츠의 데이터에서 온 값).
                 part._bDeforms   = part._kind == AppearancePartKind::Skinned ? SW_TRUE : SW_FALSE;
                 part._bBreakable = part._breakStage.empty() == false ? SW_TRUE : SW_FALSE;
-                if ( XMLReadUtil::readOptionalFlag( node, "deforms", part._bDeforms ) == false || XMLReadUtil::readOptionalFlag( node, "breakable", part._bBreakable ) == false )
+                if ( XMLReadUtil::readOptionalFlag( node, "deforms", context, part._bDeforms ) == false || XMLReadUtil::readOptionalFlag( node, "breakable", context, part._bBreakable ) == false )
                     context.addError( "Appearance.PartDeformsInvalid", "%#: visual '%#' part '%#' has an invalid deforms / breakable", sourceName, inoutVisual._id.c_str(), part._name.c_str() );
                 // 휘는 것은 스킨드 메시뿐이다(2D 스프라이트 스키닝 · 프리팹 변형은 없다). 휘지 않는 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 조각이라
                 // 몸 스켈레톤으로 피팅 · 리그하지 않는다 — 언리얼 소켓에 붙인 Static Mesh, 유니티 본 아래 둔 MeshRenderer 의 자리.
@@ -408,7 +408,7 @@ namespace sw
                 static constexpr const utf8* kArrAttribute[] = { "bodies", "visual" };
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrAttribute, 2, context, sourceName );
                 ItemVisualBodyVariant variant;
-                AppearanceXMLUtil::readNameList( node, "bodies", variant._listBody );
+                AppearanceXMLUtil::readNameList( node, "bodies", variant._listBody, context );
                 variant._visual = AppearanceXMLUtil::readRequiredName( node, "visual", context, sourceName );
                 if ( variant._listBody.empty() )
                     context.addError( "Appearance.ForBodyShape", "%#: visual '%#' <ForBody> needs bodies", sourceName, inoutVisual._id.c_str() );

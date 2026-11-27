@@ -47,30 +47,37 @@ namespace sw
 
     bool ModSupportSettings::parseDocument( const XMLDocument& doc, string_view sourceName, ModSupportSettings& outSettings )
     {
-        const XMLNode root = doc.getRoot( kRootElement );
-        if ( root.isValid() == false )
+        // 문서 하나의 판정은 문맥 하나에 적고, 어느 자리에서 멈추든 끝에서 한 번 낸다.
+        ValidationContext context( sourceName );
+        const bool        bRead = [&]
         {
-            SW_LOG_ERROR_ID( "ModSupportSettings.WrongRoot", "Mod support settings '%#' has no <%#> root", sourceName, kRootElement );
-            return false;
-        }
-        ModSupportSettings settings;
-        // 한계는 리플렉션 칸이다 — 빠진 칸(XMLFields.RequiredFieldMissing) · 0 인 한계(XMLFields.ValueOutOfRange) · 숫자가 아닌 글을 모두 이름과 함께 알린다.
-        if ( XMLFields::readProperties( root, settings, sourceName ) == false )
-            return false;
-        using Element                          = XMLCatalogElement<ModSupportSettings>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&ModSupportSettings::readOverridable>( "Overridable" ).uncounted(), // 없으면 덮어쓰기를 받지 않는 정책이다(빈 목록이 맞다)
-        };
-        if ( XMLCatalogReadResult::readInDocumentOrder( settings, XMLCatalogRoot{ root }, sourceName, kArrElement ).isClean() == false )
-            return false;
-        outSettings = std::move( settings );
-        return true;
+            const XMLNode root = doc.getRoot( kRootElement );
+            if ( root.isValid() == false )
+            {
+                context.addError( "ModSupportSettings.WrongRoot", "has no <%#> root", kRootElement );
+                return false;
+            }
+            ModSupportSettings settings;
+            // 한계는 리플렉션 칸이다 — 빠진 칸(XMLFields.RequiredFieldMissing) · 0 인 한계(XMLFields.ValueOutOfRange) · 숫자가 아닌 글을 모두 이름과 함께 알린다.
+            if ( XMLFields::readProperties( root, settings, context ) == false )
+                return false;
+            using Element                          = XMLCatalogElement<ModSupportSettings>;
+            static constexpr Element kArrElement[] = {
+                Element::of<&ModSupportSettings::readOverridable>( "Overridable" ).uncounted(), // 없으면 덮어쓰기를 받지 않는 정책이다(빈 목록이 맞다)
+            };
+            if ( XMLCatalogReadResult::readInDocumentOrder( settings, XMLCatalogRoot{ root }, context, kArrElement ).isClean() == false )
+                return false;
+            outSettings = std::move( settings );
+            return true;
+        }();
+        (void)context.report();
+        return bRead;
     }
 
-    bool ModSupportSettings::readOverridable( const XMLNode& node, string_view sourceName )
+    bool ModSupportSettings::readOverridable( const XMLNode& node, ValidationContext& context )
     {
         ModOverridableLine line;
-        if ( XMLFields::readProperties( node, line, sourceName ) == false )
+        if ( XMLFields::readProperties( node, line, context ) == false )
             return false;
         const string_view prefix = line._prefix;
         if ( line._path.isSet() )
@@ -80,8 +87,8 @@ namespace sw
             const bool bFile = prefix.empty() && StringUtil::endsWith( path, "/" ) == false && AssetPaths::normalizeAssetID( path ) == path;
             if ( bFile == false || StringUtil::startsWith( path, "mods/" ) )
             {
-                SW_LOG_ERROR_ID( "ModSupportSettings.BadPath", "Mod support settings '%#': overridable path '%#' must be one normal-form asset file outside 'mods/', without a prefix on the same line", sourceName,
-                                 path );
+                context.addError( "ModSupportSettings.BadPath", "overridable path '%#' must be one normal-form asset file outside 'mods/', without a prefix on the same line",
+                                  path );
                 return false;
             }
             _listOverridablePath.emplace_back( path );
@@ -92,8 +99,8 @@ namespace sw
         const bool        bFolder = prefix.size() > 1 && StringUtil::endsWith( prefix, "/" ) && AssetPaths::normalizeAssetID( folder ) == folder;
         if ( bFolder == false || StringUtil::startsWith( prefix, "mods/" ) )
         {
-            SW_LOG_ERROR_ID( "ModSupportSettings.BadPrefix", "Mod support settings '%#': overridable prefix '%#' must be a normal-form asset folder ending in '/' outside 'mods/'", sourceName,
-                             prefix );
+            context.addError( "ModSupportSettings.BadPrefix", "overridable prefix '%#' must be a normal-form asset folder ending in '/' outside 'mods/'",
+                              prefix );
             return false;
         }
         _listOverridablePrefix.emplace_back( prefix );

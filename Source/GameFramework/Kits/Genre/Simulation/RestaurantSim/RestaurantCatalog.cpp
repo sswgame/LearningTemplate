@@ -57,15 +57,15 @@ namespace sw
         return pIngredient != nullptr ? pIngredient->_shelfLife : 0;
     }
 
-    uint32 RestaurantCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 RestaurantCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         RestaurantCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, sourceName ) == false )
+        if ( root.readProperties( rootDef, context ) == false )
             return 0;
         if ( rootDef._closeHour <= rootDef._openHour )
         {
-            SW_LOG_ERROR_ID( "RestaurantCatalog.CloseMustLaterOpen", "%#: close=\"%#\" must be later than open=\"%#\"", sourceName, rootDef._closeHour, rootDef._openHour );
+            context.addError( "RestaurantCatalog.CloseMustLaterOpen", "close=\"%#\" must be later than open=\"%#\"", rootDef._closeHour, rootDef._openHour );
             return 0;
         }
         _openHour     = rootDef._openHour;
@@ -81,41 +81,41 @@ namespace sw
             Element::of<&RestaurantCatalog::_weatherCatalog>( "Weather" ).uncounted(),
             Element::of<&RestaurantCatalog::loadStaffCurve>( "ExperienceCurve" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool RestaurantCatalog::loadArrival( const XMLNode& node, string_view sourceName )
+    bool RestaurantCatalog::loadArrival( const XMLNode& node, ValidationContext& context )
     {
         RestaurantArrivalDef arrival;
-        if ( XMLFields::readProperties( node, arrival, sourceName ) == false )
+        if ( XMLFields::readProperties( node, arrival, context ) == false )
             return false;
         _arrArrivalRate[arrival._hour] = arrival._rate;
         return true;
     }
 
-    bool RestaurantCatalog::loadStaffCurve( const XMLNode& node, string_view sourceName )
+    bool RestaurantCatalog::loadStaffCurve( const XMLNode& node, ValidationContext& context )
     {
         ExperienceCurve curve;
-        if ( curve.loadFromXML( node, sourceName ) == false )
+        if ( curve.loadFromXML( node, context ) == false )
             return false;
         _staffCurve = curve;
         return true;
     }
 
-    bool RestaurantCatalog::loadDish( const XMLNode& node, string_view sourceName )
+    bool RestaurantCatalog::loadDish( const XMLNode& node, ValidationContext& context )
     {
         DishDef    dish;
-        const bool bValid = XMLFields::readProperties( node, dish, sourceName );
+        const bool bValid = XMLFields::readProperties( node, dish, context );
         VectorUtil::sort( dish._listQualityLevel );
         if ( bValid )
             addDish( dish );
         return bValid;
     }
 
-    bool RestaurantCatalog::loadCustomer( const XMLNode& node, string_view sourceName )
+    bool RestaurantCatalog::loadCustomer( const XMLNode& node, ValidationContext& context )
     {
         CustomerTypeDef customerType;
-        const bool      bValid = XMLFields::readProperties( node, customerType, sourceName );
+        const bool      bValid = XMLFields::readProperties( node, customerType, context );
         if ( bValid )
             addCustomerType( customerType );
         return bValid;

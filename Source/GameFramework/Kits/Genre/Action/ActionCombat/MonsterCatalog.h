@@ -208,13 +208,13 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
 
         /** @brief `<MonsterCatalog>` 루트의 `<Monster>` 들을 읽고(`XMLCatalog`), 읽은 수를 반환합니다. 0이면 실패입니다. */
-        uint32 loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        uint32 loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
         /**
          * @brief `<Monster>` 하나를 스키마(`MonsterDef` · `MonsterStatsDef` · `MonsterAIDef` · `MonsterShotDef`)로 읽습니다.
          * @return 오류가 없으면 true 이고 카탈로그에 더합니다. 오류면 더하지 않습니다(모르는 archetype · 범위 밖 속도 포함).
          */
-        [[nodiscard]] bool loadMonster( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadMonster( const XMLNode& node, ValidationContext& context );
 
     private:
         unordered_map<hashed_string, MonsterDef> _mapMonster;

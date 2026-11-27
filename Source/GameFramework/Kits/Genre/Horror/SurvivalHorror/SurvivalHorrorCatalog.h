@@ -319,12 +319,12 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "SurvivalHorrorCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadCombine( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadDialLock( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadSequence( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadDocument( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadDeduction( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadCombine( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadDialLock( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSequence( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadDocument( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadDeduction( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<SurvivalHorrorItemDef>      _itemCatalog;

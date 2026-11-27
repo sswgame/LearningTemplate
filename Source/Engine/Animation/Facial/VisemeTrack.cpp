@@ -313,33 +313,37 @@ namespace sw
 
     bool VisemeTrack::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        XMLDocument document;
-        XMLNode     root;
-        return loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "VisemeTrack", root ), root, sourceLabel );
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( sourceLabel );
+        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "VisemeTrack", root ), root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool VisemeTrack::loadFromRoot( XMLRootStatus status, const XMLNode& root, string_view sourceLabel )
+    bool VisemeTrack::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
     {
         *this = VisemeTrack{};
+        // 판정은 문맥에 적고 트랙을 버리는 자리에서 낸다.
         if ( status != XMLRootStatus::Found )
         {
-            SW_LOG_ERROR_ID( "LipSync.VisemeTrackMalformedXML", "Viseme track '%#': malformed XML (expected a <VisemeTrack> root)", sourceLabel );
+            context.addError( "LipSync.VisemeTrackMalformedXML", "malformed XML (expected a <VisemeTrack> root)" );
             return false;
         }
-        if ( XMLReadUtil::hasOnlyKnownNames( root, { "_frameRate" }, { "_listViseme", "_listFrame" }, sourceLabel ) == false )
+        if ( XMLReadUtil::hasOnlyKnownNames( root, { "_frameRate" }, { "_listViseme", "_listFrame" }, context ) == false )
             return false;
         const XMLNode           visemes                  = root.findChild( "_listViseme" );
         const XMLNode           frames                   = root.findChild( "_listFrame" );
-        const optional<float32> frameRate                = root.readRequiredAttribute<float32>( "_frameRate" );
+        const optional<float32> frameRate                = root.readRequiredAttribute<float32>( "_frameRate", context );
         const bool              bMissingVisemeProperties = frameRate.has_value() == false || visemes.isValid() == false || visemes.findChild().isValid() == false || frames.isValid() == false;
         if ( bMissingVisemeProperties )
         {
-            SW_LOG_ERROR_ID( "LipSync.VisemeTrackNeedsFrameRate", "Viseme track '%#' needs _frameRate, _listViseme and _listFrame", sourceLabel );
+            context.addError( "LipSync.VisemeTrackNeedsFrameRate", "the viseme track needs _frameRate, _listViseme and _listFrame" );
             return false;
         }
         if ( *frameRate <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "LipSync.VisemeTrackFrameRate", "Viseme track '%#': _frameRate must be positive", sourceLabel );
+            context.addError( "LipSync.VisemeTrackFrameRate", "_frameRate must be positive" );
             return false;
         }
         _frameRate = *frameRate;
@@ -353,7 +357,7 @@ namespace sw
         {
             if ( XMLReadUtil::readFloatList( frame.getText(), listFrame.data(), static_cast<uint32>( listFrame.size() ) ) == false )
             {
-                SW_LOG_ERROR_ID( "LipSync.VisemeTrackFrameMust", "Viseme track '%#': frame %# must hold one weight per viseme", sourceLabel, frameIndex );
+                context.addError( "LipSync.VisemeTrackFrameMust", "frame %# must hold one weight per viseme", frameIndex );
                 *this = VisemeTrack{};
                 return false;
             }
@@ -372,9 +376,12 @@ namespace sw
             *this = VisemeTrack{};
             return false;
         }
-        XMLDocument document;
-        XMLNode     root;
-        return loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "VisemeTrack", root ), root, path );
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( path );
+        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "VisemeTrack", root ), root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
     string VisemeTrack::toXML() const

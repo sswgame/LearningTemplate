@@ -348,7 +348,10 @@ namespace sw::editor
             return unexpected( Internal::makeNodeError( node, "A leaf node cannot have child nodes" ) );
 
         BehaviorTreeEditNode value{};
-        if ( BehaviorTreeXML::readNodeProperties( node, type, "BehaviorTreeEditModel", value ) == false )
+        ValidationContext    context( "BehaviorTreeEditModel" );
+        const bool           bRead = BehaviorTreeXML::readNodeProperties( node, type, context, value );
+        (void)context.report();
+        if ( bRead == false )
             return unexpected( Internal::makeNodeError( node, "The node has a missing, unknown or invalid attribute - see the log" ) );
 
         const expected<int32> added = insertNode( parentID, type ); // 읽기는 편집이 아니다 — 알리지 않는다

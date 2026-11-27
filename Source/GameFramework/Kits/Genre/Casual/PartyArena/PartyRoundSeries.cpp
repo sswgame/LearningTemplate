@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -93,19 +94,20 @@ namespace sw
         _eventBuffer.moveAllTo( outListEvent );
     }
 
-    uint32 PartyRoundSeries::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 PartyRoundSeries::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 승리 점수와 순위 점수는 적지 않으면 지금 설정 그대로다. 적었으면 모두 읽혀야 한다 — 깨진 값은 오류를 남기고 이 파일을 읽지 않는다(깨진 값을 건너뛰어 순위가 밀리지 않게).
         // 끝까지 읽은 뒤 한 번에 옮긴다. 앞 칸만 바뀐 채 실패하거나, 다시 읽을 때 라운드가 뒤에 덧붙지 않게 한다.
+        // 루트 속성의 판정은 문맥에 적고 파일을 버리는 자리에서 낸다.
         optional<int32> winScore;
-        if ( root.readOptionalAttribute( "winScore", winScore ) == false )
+        if ( root.readOptionalAttribute( "winScore", winScore, context ) == false )
         {
-            SW_LOG_ERROR_ID( "PartyRoundSeries.WinScoreNotNumber", "%#: <%# winScore> is not a number", sourceName, root.getName() );
+            context.addError( "PartyRoundSeries.WinScoreNotNumber", "<%# winScore> is not a number", root.getName() );
             return 0;
         }
         if ( winScore.has_value() && *winScore < 1 )
         {
-            SW_LOG_ERROR_ID( "PartyRoundSeries.WinScoreNeedsMore", "%#: <%# winScore=\"%#\"> needs 1 or more", sourceName, root.getName(), *winScore );
+            context.addError( "PartyRoundSeries.WinScoreNeedsMore", "<%# winScore=\"%#\"> needs 1 or more", root.getName(), *winScore );
             return 0;
         }
         const string_view points = root.getAttributeText( "placementPoints" );
@@ -124,7 +126,7 @@ namespace sw
             } );
             if ( bPoints == false )
             {
-                SW_LOG_ERROR_ID( "PartyRoundSeries.PlacementPointsNeedsIntegersMore", "%#: <%# placementPoints=\"%#\"> needs integers of 0 or more", sourceName, root.getName(), points );
+                context.addError( "PartyRoundSeries.PlacementPointsNeedsIntegersMore", "<%# placementPoints=\"%#\"> needs integers of 0 or more", root.getName(), points );
                 return 0;
             }
         }
@@ -135,7 +137,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&PartyRoundSeries::_listRound>( "Round" ),
         };
-        const uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        const uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
         if ( loadedCount == 0 )
         {
             _listRound.swap( listPreviousRound );

@@ -35,6 +35,7 @@
 // `InputMap` 이 들고, 맵을 다시 읽어도 남는다(언리얼 Enhanced Input 의 `UEnhancedInputUserSettings` 자리).
 namespace sw
 {
+    class ValidationContext;
     enum class DeadzoneShape : uint8
     {
         Radial = 0, ///< 360도 원형 거리 기반 데드존(자유 이동).
@@ -685,28 +686,28 @@ namespace sw
         /** @brief `saveToAsset` · `saveToXMLText` 의 본문입니다 — 맵 전체를 `<InputMap>` 문서로 채운다. 형식이 담지 못하는 바인딩이 있으면 false 입니다. */
         [[nodiscard]] bool fillMapDocument( XMLDocument& outDoc ) const;
         /** @brief `loadDefinition` 의 맵 전체 값 단계입니다. 시간 문턱 · 가상 커서 · 기본 레이어를 읽고, 더하지 않을 때만 맵을 비우고 적용합니다. 깨졌거나 거절되면 false 입니다. */
-        [[nodiscard]] bool readMapSettings( const XMLNode& root, string_view absPath, bool bAppend );
+        [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context, bool bAppend );
         /** @brief `loadDefinition` 의 레이어 단계입니다. `<layers>` 블록의 레이어를 등록하고 기본 레이어를 보장합니다. 깨진 값은 @p inoutbValid 를 내립니다. */
-        void readLayerDefinitions( const XMLNode& root, string_view absPath, bool bAppend, bool& inoutbValid );
+        void readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid );
         /**
          * @brief `<layer>` 원소 하나를 스키마(`InputMapLayerParams`)로 읽어 등록합니다. @p listChild 는 그 원소가 품을 수 있는 자식 이름입니다(`<layers>` 안은 없음, 맨 위는 `action`).
          * @details 맨 위 `<layer>` 는 이미 있는 레이어면 설정을 바꾸지 않고 액션만 담는다. 더하는 파일이 `<layers>` 로 있는 레이어를 다시 정의하면 오류다.
          */
-        [[nodiscard]] bool readLayer( const XMLNode& layerNode, string_view absPath, bool bAppend, std::initializer_list<string_view> listChild, hashed_string& outName );
+        [[nodiscard]] bool readLayer( const XMLNode& layerNode, ValidationContext& context, bool bAppend, std::initializer_list<string_view> listChild, hashed_string& outName );
         /** @brief `loadDefinition` 의 액션 단계입니다. 최상위 `<layer>` 와 `<action>` 을 읽고 더한 액션 이름을 @p outListLoadedAction 에 모읍니다. */
-        void readActionDefinitions( const XMLNode& root, string_view absPath, bool bAppend, vector<hashed_string>& outListLoadedAction, bool& inoutbValid );
+        void readActionDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, vector<hashed_string>& outListLoadedAction, bool& inoutbValid );
         /** @brief 액션 @p action 의 바인딩 중 같은 레이어에서 같은 발화 규칙 · 같은 입력을 다른 액션이 이미 쓰는 것을 알리고 그 수를 반환합니다(`appendFromAsset`). */
         [[nodiscard]] uint32 countSameLayerInputConflicts( string_view sourceName, const hashed_string& action ) const;
         /** @brief 맵 전체의 같은 레이어 겹침을 짝마다 한 번 알리고 그 수를 반환합니다(`loadBundle`). */
         [[nodiscard]] uint32 countAllSameLayerInputConflicts( string_view sourceName ) const;
         /** @brief 차이 원소(`<override>` · `<remove>`)가 가리키는 액션을 찾습니다. 앞 파일에 없거나 이미 덮였거나 이 파일의 것이면 알리고 nullptr 입니다. */
-        [[nodiscard]] ActionEntry* findDiffTarget( const XMLNode& node, const hashed_string& action, string_view absPath );
+        [[nodiscard]] ActionEntry* findDiffTarget( const XMLNode& node, const hashed_string& action, ValidationContext& context );
         /** @brief 지금 정의를 정의한 파일의 기록에 남깁니다(뒤 파일이 덮거나 지우기 직전). */
         void shadowActionDefinition( const ActionEntry& entry, const hashed_string& action );
         /** @brief `<override>` 하나를 읽습니다 — 앞 파일 액션의 바인딩을 이 원소의 것으로 바꿉니다. */
-        void readOverride( const XMLNode& node, string_view absPath, vector<hashed_string>& outListLoadedAction, bool& inoutbValid );
+        void readOverride( const XMLNode& node, ValidationContext& context, vector<hashed_string>& outListLoadedAction, bool& inoutbValid );
         /** @brief `<remove>` 하나를 읽습니다 — 앞 파일의 액션을 지웁니다. */
-        void readRemove( const XMLNode& node, string_view absPath, bool& inoutbValid );
+        void readRemove( const XMLNode& node, ValidationContext& context, bool& inoutbValid );
         /** @brief 레이어 하나를 `<layer>` 원소로 씁니다. */
         void writeLayerDef( const XMLNode& layersNode, const hashed_string& layerName ) const;
         /** @brief `saveSourceToAsset` · `writeSourceText` 의 본문입니다. */

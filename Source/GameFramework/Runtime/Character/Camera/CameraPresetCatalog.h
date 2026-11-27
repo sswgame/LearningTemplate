@@ -570,11 +570,11 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "CameraPresetCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadDefaultBlend( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadPreset( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadBlendRule( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadContext( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadDefaultBlend( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadPreset( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadBlendRule( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadContext( const XMLNode& node, ValidationContext& context );
         /** @brief 상황 줄이 부르는 프리셋이 카탈로그에 있는지 봅니다. 없는 줄은 오류를 남기고 뺍니다(프리셋은 상황보다 뒤에 적어도 된다 — 다 읽은 뒤에 본다). */
         void validateContextList( string_view sourceName );
 

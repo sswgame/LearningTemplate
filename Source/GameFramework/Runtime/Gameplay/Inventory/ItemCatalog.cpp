@@ -23,7 +23,7 @@ namespace sw
         struct ItemCatalogInternal
         {
             /** @brief `<Requires>` 하나를 읽습니다. 조건 속성이 없거나 둘 이상이면 경고를 남기고 false 를 반환합니다. */
-            [[nodiscard]] static bool readRequires( const XMLNode& node, EquipmentCondition& outCondition, string_view sourceName, const utf8* pItemID )
+            [[nodiscard]] static bool readRequires( const XMLNode& node, EquipmentCondition& outCondition, ValidationContext& context, const utf8* pItemID )
             {
                 const utf8* pSet          = node.findAttribute( "set" );
                 const utf8* pEquippedTag  = node.findAttribute( "equippedTag" );
@@ -32,11 +32,11 @@ namespace sw
                 const int32 kindCount     = ( pSet != nullptr ? 1 : 0 ) + ( pEquippedTag != nullptr ? 1 : 0 ) + ( pCharacterTag != nullptr ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 );
                 if ( kindCount != 1 )
                 {
-                    SW_LOG_WARNING_ID( "ItemCatalog.ItemRequiresNeedsExactly", "%#: item '%#' <Requires> needs exactly one of set / equippedTag / characterTag / bodyShape", sourceName, pItemID );
+                    context.addWarning( "ItemCatalog.ItemRequiresNeedsExactly", "item '%#' <Requires> needs exactly one of set / equippedTag / characterTag / bodyShape", pItemID );
                     return false;
                 }
                 EquipmentRequiresParams params;
-                if ( XMLFields::readProperties( node, params, sourceName, { "bodyShape" } ) == false ) // 모르는 속성 · 깨진 pieces 는 오류다
+                if ( XMLFields::readProperties( node, params, context, { "bodyShape" } ) == false ) // 모르는 속성 · 깨진 pieces 는 오류다
                     return false;
                 // 속성은 공통 조건 · 동작의 줄임말이다. 칸은 읽기 때의 정적 검사(조건 순환 · 없는 세트)가 읽는다.
                 StringBuilder<constant::buffer::kMax256> text;
@@ -75,7 +75,7 @@ namespace sw
                         return false;
                     text.append( ')' );
                 }
-                return ConditionExpr::compile( text.view(), sourceName, outCondition._expr );
+                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr );
             }
         };
     } // namespace
@@ -97,22 +97,22 @@ namespace sw
         return pDef != nullptr ? pDef->_maxStack : 1;
     }
 
-    uint32 ItemCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 ItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ItemCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ItemCatalog::loadItem>( "Item" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool ItemCatalog::loadItem( const XMLNode& node, string_view sourceName )
+    bool ItemCatalog::loadItem( const XMLNode& node, ValidationContext& context )
     {
 
         // 적지 않은 칸은 ItemDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 깨짐 정책은 그 아이템을 넣지 않는 오류다(자르지 않는다).
         ItemDef def;
-        bool    bValid = XMLFields::readProperties( node, def, sourceName );
+        bool    bValid = XMLFields::readProperties( node, def, context );
         if ( def._id.empty() )
             return false;
         const utf8* const pID = def._id.c_str();
@@ -120,7 +120,7 @@ namespace sw
             def._name = pID;
         if ( def._maxDurability > 0.0f && def._maxStack > 1 )
         {
-            SW_LOG_WARNING_ID( "ItemCatalog.DurabilityStacksLimited", "%#: '%#' has durability - stacks are limited to 1", sourceName, pID );
+            context.addWarning( "ItemCatalog.DurabilityStacksLimited", "'%#' has durability - stacks are limited to 1", pID );
             def._maxStack = 1;
         }
         const XMLNode statNode = node.findChild( "Stats" );
@@ -128,11 +128,11 @@ namespace sw
             def._stats.addAttributes( statNode ); // 읽은 속성 수만 반환한다. 속성이 없으면 빈 스탯이다
         bValid = GameDataXML::readChildrenInto( node, "Requires", def._listEquipCondition, [&]( const XMLNode& requiresNode, EquipmentCondition& outCondition )
         {
-            return ItemCatalogInternal::readRequires( requiresNode, outCondition, sourceName, pID );
+            return ItemCatalogInternal::readRequires( requiresNode, outCondition, context, pID );
         } ) && bValid;
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "ItemCatalog.ItemInvalidFieldsSkipped", "%#: item '%#' has invalid fields - skipped", sourceName, pID );
+            context.addError( "ItemCatalog.ItemInvalidFieldsSkipped", "item '%#' has invalid fields - skipped", pID );
             return false;
         }
         add( def );

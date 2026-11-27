@@ -4,6 +4,7 @@
 
 #include "Core/Foundation/Constants.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
@@ -67,18 +68,20 @@ namespace sw
         return errors;
     }
 
-    bool RespawnRules::readXML( const XMLNode& node, string_view sourceName, RespawnRules& outRules )
+    bool RespawnRules::readXML( const XMLNode& node, ValidationContext& context, RespawnRules& outRules )
     {
+        // 모양 판정은 문맥에 적는다.
         RespawnRules rules;
-        bool         bValid = XMLFields::readProperties( node, rules, sourceName );
-        bValid              = node.reportUnknownChildren( RespawnRulesInternal::kArrChildName, sourceName ) && bValid;
-        bValid              = GameDataXML::readChildrenInto( node, "Policy", sourceName, rules._listPolicy ) && bValid;
+        bool         bValid = XMLFields::readProperties( node, rules, context );
+        bValid              = node.reportUnknownChildren( RespawnRulesInternal::kArrChildName, context ) && bValid;
+        bValid              = bValid;
+        bValid              = GameDataXML::readChildrenInto( node, "Policy", context, rules._listPolicy ) && bValid;
         if ( bValid == false )
             return false;
         const string errors = rules.describeErrors();
         if ( errors.empty() == false )
         {
-            SW_LOG_ERROR_ID( "RespawnRules.Invalid", "%#: <Respawn> is invalid - %#", sourceName, errors.c_str() );
+            context.addError( "RespawnRules.Invalid", "<Respawn> is invalid - %#", errors.c_str() );
             return false;
         }
         outRules = std::move( rules );

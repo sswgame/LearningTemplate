@@ -25,11 +25,11 @@ namespace sw
     {
     }
 
-    uint32 GhostCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         GhostHuntRootDef rootDef;
-        if ( root.readProperties( rootDef, sourceName ) )
+        if ( root.readProperties( rootDef, context ) )
             _currency = rootDef._currency;
         using Element                          = XMLCatalogElement<GhostCatalog>;
         static constexpr Element kArrElement[] = {
@@ -41,29 +41,29 @@ namespace sw
             Element::of<&GhostCatalog::loadFurniture>( "Furniture" ),
             Element::of<&GhostCatalog::_booCatalog>( "Boo" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool GhostCatalog::loadVacuum( const XMLNode& node, string_view sourceName )
+    bool GhostCatalog::loadVacuum( const XMLNode& node, ValidationContext& context )
     {
         GhostVacuumDef vacuum;
-        if ( XMLFields::readProperties( node, vacuum, sourceName ) == false )
+        if ( XMLFields::readProperties( node, vacuum, context ) == false )
             return false;
         // 단계가 없으면 흡입 피해가 0 이라 유령을 잡을 수 없다.
         if ( vacuum._listStagePower.empty() )
         {
-            SW_LOG_ERROR_ID( "GhostCatalog.VacuumNeedsStages", "%#: <Vacuum> needs stages=\"...\"", sourceName );
+            context.addError( "GhostCatalog.VacuumNeedsStages", "<Vacuum> needs stages=\"...\"" );
             return false;
         }
         _vacuum = vacuum;
         return true;
     }
 
-    bool GhostCatalog::loadFurniture( const XMLNode& node, string_view sourceName )
+    bool GhostCatalog::loadFurniture( const XMLNode& node, ValidationContext& context )
     {
         GhostFurnitureDef furniture;
-        bool              bValid = XMLFields::readProperties( node, furniture, sourceName, { "search" } );
+        bool              bValid = XMLFields::readProperties( node, furniture, context, { "search" } );
         // 뒤지는 방법은 적었으면 그것만 된다(적지 않으면 둘 다). 모르는 이름은 오류다.
         const string_view search = node.getAttributeText( "search" );
         if ( search.empty() == false )
@@ -78,18 +78,18 @@ namespace sw
                     furniture._bShake = true;
                 else
                 {
-                    SW_LOG_ERROR_ID( "GhostCatalog.FurnitureUnknownSearchMode", "%#: furniture '%#' has an unknown search mode '%#' (Vacuum, Shake)", sourceName, furniture._id.c_str(), token );
+                    context.addError( "GhostCatalog.FurnitureUnknownSearchMode", "furniture '%#' has an unknown search mode '%#' (Vacuum, Shake)", furniture._id.c_str(), token );
                     bValid = false;
                 }
             } );
             // 구분자만 적으면 어느 방법으로도 뒤질 수 없는 가구가 된다.
             if ( bValid && furniture._bVacuum == false && furniture._bShake == false )
             {
-                SW_LOG_ERROR_ID( "GhostCatalog.FurnitureNeedsSearchMode", "%#: furniture '%#' has an empty search mode (Vacuum, Shake)", sourceName, furniture._id.c_str() );
+                context.addError( "GhostCatalog.FurnitureNeedsSearchMode", "furniture '%#' has an empty search mode (Vacuum, Shake)", furniture._id.c_str() );
                 bValid = false;
             }
         }
-        return bValid && GameDataXML::addUnique( furniture, sourceName, _furnitureCatalog );
+        return bValid && GameDataXML::addUnique( furniture, context, _furnitureCatalog );
     }
 } // namespace sw
 

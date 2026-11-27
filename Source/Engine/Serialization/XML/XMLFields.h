@@ -39,17 +39,31 @@ namespace sw
          *          읽는 코드가 리터럴로 기본값을 채우거나 범위를 조용히 자르지 않게 하는 창구다(언리얼 DataTable 행 구조체 · Godot Resource 의 export 칸 자리).
          *          @p listHandRead 의 속성은 부르는 쪽이 따로 읽으므로 모르는 이름으로 보지 않는다(색 · 이름 목록처럼 칸 하나로 담지 않는 값).
          *          @p pfnHandRead 는 열린 이름 묶음(일정 조건 속성처럼 다른 읽기가 맡는 이름)을 답한다.
-         *          @p pIssues 를 주면 오류(id 와 글)를 로그 대신 거기에 적는다 — 모았다가 끝에 한꺼번에 내는 읽기(`CharacterDataReader`)가 넘긴다.
+         *          오류(id 와 글)는 @p context 에 적는다. 로그는 읽기를 끝낸 자리의 `report` 다(글 머리의 출처 이름도 report 가 붙인다).
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */
-        [[nodiscard]] static bool readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName,
-                                                  std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr, ValidationContext* pIssues = nullptr );
+        [[nodiscard]] static bool readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context,
+                                                  std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr );
         /** @brief `readProperties` 의 타입 지정 버전입니다(`TDef::StaticType()`). */
         template <typename TDef>
-        [[nodiscard]] static bool readProperties( const XMLNode& node, TDef& outDef, string_view sourceName, std::initializer_list<string_view> listHandRead = {},
+        [[nodiscard]] static bool readProperties( const XMLNode& node, TDef& outDef, ValidationContext& context, std::initializer_list<string_view> listHandRead = {},
                                                   AcceptAttributeFunction pfnHandRead = nullptr )
         {
-            return readProperties( node, &outDef, *TDef::StaticType(), sourceName, listHandRead, pfnHandRead );
+            return readProperties( node, &outDef, *TDef::StaticType(), context, listHandRead, pfnHandRead );
+        }
+        /**
+         * @brief `readProperties` 를 문맥 하나(출처 이름 @p sourceName)로 돌리고 바로 report 합니다.
+         * @details 칸 읽기 하나가 곧 문서 읽기인 입구(설정 원소 하나 · 패치 줄 하나)가 쓴다 — `ValidationContext::validateAndReport` 와 같은 자리다.
+         *          다른 판정과 함께 읽는 자리는 문맥을 만들어 `readProperties` 에 넘기고 읽기를 끝낸 자리에서 report 한다.
+         */
+        [[nodiscard]] static bool readPropertiesAndReport( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName,
+                                                           std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr );
+        /** @brief `readPropertiesAndReport` 의 타입 지정 버전입니다. */
+        template <typename TDef>
+        [[nodiscard]] static bool readPropertiesAndReport( const XMLNode& node, TDef& outDef, string_view sourceName, std::initializer_list<string_view> listHandRead = {},
+                                                           AcceptAttributeFunction pfnHandRead = nullptr )
+        {
+            return readPropertiesAndReport( node, &outDef, *TDef::StaticType(), sourceName, listHandRead, pfnHandRead );
         }
         /** @brief `readProperties` 와 같고, 로그 대신 첫 문제를 오류 값으로 돌려줍니다(대상 글이 그 문제다) — 까닭을 돌려주는 표 읽기(현지화 · 문화권)가 쓴다. */
         [[nodiscard]] static expected<void> tryReadProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName );
@@ -84,22 +98,22 @@ namespace sw
         }
         /**
          * @brief 적지 않음이 뜻을 가지는 열거 속성 @p pName 을 읽습니다(스키마 칸의 기본값으로 담지 못하는 경우 — 예: 액션의 `valueType` 은 적지 않으면 바인딩이 정한다).
-         * @details 값은 열거자 이름(리플렉션 `ENUM()`)이다. 없으면 @p outValue 를 비우고 true, 모르는 이름이면 오류를 남기고 false 입니다.
+         * @details 값은 열거자 이름(리플렉션 `ENUM()`)이다. 없으면 @p outValue 를 비우고 true, 모르는 이름이면 @p context 에 오류를 적고 false 입니다.
          *          부르는 쪽은 이 속성을 `readProperties` 의 손 읽기 목록에 둔다.
          */
         template <typename E>
-        [[nodiscard]] static bool readOptionalEnum( const XMLNode& node, const utf8* pName, optional<E>& outValue, string_view sourceName )
+        [[nodiscard]] static bool readOptionalEnum( const XMLNode& node, const utf8* pName, optional<E>& outValue, ValidationContext& context )
         {
             E value{};
             outValue.reset();
             bool bPresent = false;
-            if ( readOptionalEnumText( node, pName, &value, typeFqn<E>(), sourceName, bPresent ) == false )
+            if ( readOptionalEnumText( node, pName, &value, typeFqn<E>(), context, bPresent ) == false )
                 return false;
             if ( bPresent )
                 outValue = value;
             return true;
         }
         /** @brief `readOptionalEnum` 의 몸통입니다(@p pValue 는 열거 값 하나의 주소). */
-        [[nodiscard]] static bool readOptionalEnumText( const XMLNode& node, const utf8* pName, void* pValue, const hashed_string& enumTypeFqn, string_view sourceName, bool& outbPresent );
+        [[nodiscard]] static bool readOptionalEnumText( const XMLNode& node, const utf8* pName, void* pValue, const hashed_string& enumTypeFqn, ValidationContext& context, bool& outbPresent );
     };
 } // namespace sw

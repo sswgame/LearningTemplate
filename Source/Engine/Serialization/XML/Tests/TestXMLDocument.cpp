@@ -2,6 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -121,15 +122,17 @@ SW_TEST_CASE( XMLDocumentTest, FloatListRules )
  */
 SW_TEST_CASE( XMLDocumentTest, ListReadsShareOneSeparatorSet )
 {
+    sw::ValidationContext         context( "list.xml" );
     sw::vector<sw::hashed_string> listName;
-    sw::XMLReadUtil::parseNameList( "a, b;c|d\te\r\nf", listName );
+    sw::XMLReadUtil::parseNameList( "a, b;c|d\te\r\nf", context, listName );
     SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listName.size() ) );
     SW_EXPECT_TRUE( listName[2] == sw::hashed_string( "c" ) );
     SW_EXPECT_TRUE( listName[5] == sw::hashed_string( "f" ) );
-    sw::XMLReadUtil::appendNameList( " ;; g ", listName );
+    sw::XMLReadUtil::appendNameList( " ;; g ", context, listName );
     SW_REQUIRE_EQUAL( 7u, static_cast<uint32>( listName.size() ) );
-    sw::XMLReadUtil::parseNameList( "", listName );
+    sw::XMLReadUtil::parseNameList( "", context, listName );
     SW_EXPECT_TRUE( listName.empty() );
+    SW_EXPECT_TRUE( context.getIssues().empty() );
 
     int32 sum   = 0;
     int32 count = 0;
@@ -160,7 +163,7 @@ SW_TEST_CASE( XMLDocumentTest, DuplicateAttributeIsAParseError )
 }
 
 /**
- * @brief [XMLDocumentTest] 필수 실수 셋 속성은 정확히 세 실수일 때만 읽힌다 — 없거나 모양이 다르면 어느 파일 · 원소 · 속성인지 알리고 false 이며 값은 그대로다
+ * @brief [XMLDocumentTest] 필수 실수 셋 속성은 정확히 세 실수일 때만 읽힌다 — 없거나 모양이 다르면 원소 · 속성 이름을 문맥에 적고 false 이며 값은 그대로다
  */
 SW_TEST_CASE( XMLDocumentTest, RequiredFloat3NeedsTheAttribute )
 {
@@ -168,15 +171,18 @@ SW_TEST_CASE( XMLDocumentTest, RequiredFloat3NeedsTheAttribute )
     SW_REQUIRE_TRUE( document.parse( R"(<Root><Point offset="1 2.5 -3" pair="1 2"/></Root>)" ) );
     const sw::XMLNode point = document.getRoot( "Root" ).findChild( "Point" );
 
-    sw::float3 value{ 9.0f, 9.0f, 9.0f };
-    SW_REQUIRE_TRUE( sw::XMLReadUtil::readRequiredFloat3( point, "offset", "test.xml", value ) );
+    sw::ValidationContext context( "test.xml" );
+    sw::float3            value{ 9.0f, 9.0f, 9.0f };
+    SW_REQUIRE_TRUE( sw::XMLReadUtil::readRequiredFloat3( point, "offset", context, value ) );
     SW_EXPECT_EQUAL( 1.0f, value._x );
     SW_EXPECT_EQUAL( 2.5f, value._y );
     SW_EXPECT_EQUAL( -3.0f, value._z );
 
-    SW_EXPECT_LOG( "GameData.AttributeMissing" );
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readRequiredFloat3( point, "absent", "test.xml", value ) );
-    SW_EXPECT_LOG( "GameData.AttributeShapeMismatch" );
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readRequiredFloat3( point, "pair", "test.xml", value ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readRequiredFloat3( point, "absent", context, value ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readRequiredFloat3( point, "pair", context, value ) );
     SW_EXPECT_EQUAL( 2.5f, value._y ); // 실패한 읽기는 값을 바꾸지 않는다
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( context.getIssues().size() ) );
+    SW_EXPECT_EQUAL( sw::string( "GameData.AttributeMissing" ), sw::string( context.getIssues()[0]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "GameData.AttributeShapeMismatch" ), sw::string( context.getIssues()[1]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "test.xml" ), context.getIssues()[0]._sourceLabel ); // 출처 이름은 report 가 머리에 단다
 }

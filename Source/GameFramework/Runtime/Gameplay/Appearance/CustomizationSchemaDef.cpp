@@ -77,8 +77,8 @@ namespace sw
                 drive._to   = inoutParam._max;
                 if ( AppearanceXMLUtil::readProperties( node, drive, context, sourceName, { "include", "exclude" } ) == false )
                     return;
-                AppearanceXMLUtil::readNameList( node, "include", drive._listInclude );
-                AppearanceXMLUtil::readNameList( node, "exclude", drive._listExclude );
+                AppearanceXMLUtil::readNameList( node, "include", drive._listInclude, context );
+                AppearanceXMLUtil::readNameList( node, "exclude", drive._listExclude, context );
                 if ( drive.isSectionTargeted() && drive.isMaterialDrive() == false )
                 {
                     context.addError( "Appearance.DriveSectionTargetInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name sections (include/exclude is for material drives)", sourceName, schemaID.c_str(),
@@ -134,7 +134,7 @@ namespace sw
                 CustomizationConditionDef    condition;
                 (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "options" } ); // 구간은 대상을 안 뒤에 다시 읽는다
                 condition._parameter = params._parameter;
-                AppearanceXMLUtil::readNameList( node, "options", condition._listOption );
+                AppearanceXMLUtil::readNameList( node, "options", condition._listOption, context );
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.
                 const CustomizationParamDef* pTarget = schema.findParameter( condition._parameter );
                 if ( pTarget == nullptr )
@@ -208,7 +208,7 @@ namespace sw
                 }
                 if ( kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment )
                 {
-                    param._defaultOption = XMLReadUtil::readOptionalName( node, "default" ); // 적지 않으면 첫 선택지
+                    param._defaultOption = XMLReadUtil::readOptionalName( node, "default", context ); // 적지 않으면 첫 선택지
                     if ( param._listOption.empty() )
                         context.addError( "Appearance.ParameterNoOption", "%#: schema '%#' parameter '%#' has no <Option>", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
                     else if ( param._defaultOption.empty() )
@@ -283,7 +283,7 @@ namespace sw
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationMoveAttribute, context, sourceName );
                         op._kind = StringUtil::equals( pName, "Rename" ) ? CustomizationMigrationKind::Rename : CustomizationMigrationKind::Split;
                         op._from = AppearanceXMLUtil::readRequiredName( child, "from", context, sourceName );
-                        AppearanceXMLUtil::readNameList( child, "to", op._listTo );
+                        AppearanceXMLUtil::readNameList( child, "to", op._listTo, context );
                         const bool bCountFits = op._kind == CustomizationMigrationKind::Rename ? op._listTo.size() == 1 : op._listTo.size() >= 2;
                         if ( bCountFits == false || VectorUtil::contains( op._listTo, op._from ) )
                         {

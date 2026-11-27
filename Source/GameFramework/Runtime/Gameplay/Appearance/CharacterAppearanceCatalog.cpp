@@ -56,8 +56,8 @@ namespace sw
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrValueAttribute, context, sourceName );
                 CharacterAppearanceValueDef value;
                 value._parameter = AppearanceXMLUtil::readRequiredName( node, "name", context, sourceName );
-                AppearanceXMLUtil::readNameList( node, "option", value._listOption );
-                AppearanceXMLUtil::readNameList( node, "options", value._listOption );
+                AppearanceXMLUtil::readNameList( node, "option", value._listOption, context );
+                AppearanceXMLUtil::readNameList( node, "options", value._listOption, context );
                 readColors( node.getAttributeText( "color" ), value._listColor, context, sourceName );
                 readColors( node.getAttributeText( "colors" ), value._listColor, context, sourceName );
                 const bool bFixed = node.findAttribute( "value" ) != nullptr;
@@ -107,7 +107,7 @@ namespace sw
                 }
                 else if ( node.findAttribute( "value" ) != nullptr )
                 {
-                    const auto number = node.readRequiredAttribute<float32>( "value" );
+                    const auto number = node.readRequiredAttribute<float32>( "value", context );
                     if ( number.has_value() )
                         inoutSlot._customization.setNumber( parameter, *number );
                     else
@@ -120,7 +120,7 @@ namespace sw
             static void readEquip( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, string_view sourceName )
             {
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrEquipAttribute, context, sourceName );
-                const hashed_string setID = XMLReadUtil::readOptionalName( node, "set" ); // 세트 또는 슬롯 중 하나라 아래에서 확인한다
+                const hashed_string setID = XMLReadUtil::readOptionalName( node, "set", context ); // 세트 또는 슬롯 중 하나라 아래에서 확인한다
                 if ( setID.empty() == false )
                 {
                     if ( node.findAttribute( "slot" ) != nullptr )
@@ -129,12 +129,12 @@ namespace sw
                     return;
                 }
                 CharacterAppearanceSlotDef slot;
-                slot._slot = XMLReadUtil::readOptionalName( node, "slot" ); // 세트가 없으면 필수 — 아래에서 확인한다
-                AppearanceXMLUtil::readNameList( node, "item", slot._listItem );
-                AppearanceXMLUtil::readNameList( node, "items", slot._listItem );
+                slot._slot = XMLReadUtil::readOptionalName( node, "slot", context ); // 세트가 없으면 필수 — 아래에서 확인한다
+                AppearanceXMLUtil::readNameList( node, "item", slot._listItem, context );
+                AppearanceXMLUtil::readNameList( node, "items", slot._listItem, context );
                 slot._bClear        = node.findAttribute( "item" ) != nullptr && slot._listItem.empty() ? SW_TRUE : SW_FALSE;
-                slot._visibleVisual = XMLReadUtil::readOptionalName( node, "visible" );
-                slot._state         = XMLReadUtil::readOptionalName( node, "state" );
+                slot._visibleVisual = XMLReadUtil::readOptionalName( node, "visible", context );
+                slot._state         = XMLReadUtil::readOptionalName( node, "state", context );
                 AppearanceXMLUtil::readOptionalFloat( node, "damage", 0.0f, 1.0f, slot._damage, context, sourceName );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {

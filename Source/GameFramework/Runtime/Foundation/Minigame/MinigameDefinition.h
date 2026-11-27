@@ -23,6 +23,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class AssetID;
     class GameFeatureSubsystem;
     class InputMap;
@@ -114,6 +115,6 @@ namespace sw
 
     private:
         /** @brief 루트 읽기입니다(`GameDataXML::loadFromAsset` · `loadFromDetachedText`). */
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
     };
 } // namespace sw

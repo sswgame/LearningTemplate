@@ -8,6 +8,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -129,7 +130,10 @@ namespace sw
             SW_LOG_ERROR_ID( "RetargetProfile.RetargetProfileMalformedXML", "Retarget profile '%#': malformed XML (expected a <RetargetProfile> root)", sourceLabel );
             return false;
         }
-        if ( parseRoot( root, sourceLabel ) )
+        ValidationContext issues( sourceLabel );
+        const bool        bParsed = parseRoot( root, issues );
+        (void)issues.report();
+        if ( bParsed )
         {
             _baseID = DataInheritance::findBasePath( xml ); // 저장이 부모와의 차이로 쓰려고 든다(읽은 값은 펼친 한 벌이다)
             return true;
@@ -230,9 +234,9 @@ namespace sw
         _targetSkeletonPath = string{ targetPath };
     }
 
-    bool RetargetProfile::parseRoot( const XMLNode& root, string_view sourceLabel )
+    bool RetargetProfile::parseRoot( const XMLNode& root, ValidationContext& issues )
     {
-        RigXMLReader              reader( root, sourceLabel );
+        RigXMLReader              reader( root, issues );
         RetargetProfileRootParams rootParams;
         bool                      bOk = reader.readProperties( rootParams ); // 높이 비 > 0(적었을 때)은 PROPERTY( Min ) 가 본다
         _sourceSkeletonPath           = rootParams._sourceSkeleton.path();
@@ -251,7 +255,7 @@ namespace sw
 
         for ( size_t index = 0; boneMap.isValid() && index < boneMap.size(); ++index )
         {
-            RigXMLReader     entryReader( boneMap.at( index ), sourceLabel );
+            RigXMLReader     entryReader( boneMap.at( index ), issues );
             RetargetBonePair pair{};
             bOk = entryReader.readProperties( pair );
             if ( ( entryReader.finish() && bOk ) == false )
@@ -261,7 +265,7 @@ namespace sw
 
         for ( size_t index = 0; targetPose.isValid() && index < targetPose.size(); ++index )
         {
-            RigXMLReader           entryReader( targetPose.at( index ), sourceLabel );
+            RigXMLReader           entryReader( targetPose.at( index ), issues );
             RetargetPoseBoneParams poseParams;
             bOk = entryReader.readProperties( poseParams );
             const RetargetPoseBone poseBone{ poseParams._bone, poseParams._rotation };
@@ -271,7 +275,7 @@ namespace sw
             {
                 if ( existing._bone == poseBone._bone )
                 {
-                    SW_LOG_ERROR_ID( "RetargetProfile.RetargetProfileDuplicateTarget", "Retarget profile '%#': duplicate target pose bone '%#'", sourceLabel, poseBone._bone.c_str() );
+                    issues.addError( "RetargetProfile.RetargetProfileDuplicateTarget", "duplicate target pose bone '%#'", poseBone._bone.c_str() );
                     return false;
                 }
             }
@@ -284,7 +288,7 @@ namespace sw
         {
             if ( arrPair[pairIndex].isValid() == false )
                 continue;
-            RigXMLReader     pairReader( arrPair[pairIndex], sourceLabel );
+            RigXMLReader     pairReader( arrPair[pairIndex], issues );
             RetargetBonePair pair{};
             bOk = pairReader.readProperties( pair );
             if ( ( pairReader.finish() && bOk ) == false )
@@ -295,7 +299,7 @@ namespace sw
 
         for ( size_t index = 0; index < chains.size(); ++index )
         {
-            RigXMLReader        chainReader( chains.at( index ), sourceLabel );
+            RigXMLReader        chainReader( chains.at( index ), issues );
             RetargetChain       chain{};
             RetargetChainParams chainParams;
             bOk            = chainReader.readProperties( chainParams );
@@ -309,7 +313,7 @@ namespace sw
             {
                 if ( existing._name == chain._name )
                 {
-                    SW_LOG_ERROR_ID( "RetargetProfile.RetargetProfileDuplicateChain", "Retarget profile '%#': duplicate chain '%#'", sourceLabel, chain._name.c_str() );
+                    issues.addError( "RetargetProfile.RetargetProfileDuplicateChain", "duplicate chain '%#'", chain._name.c_str() );
                     return false;
                 }
             }

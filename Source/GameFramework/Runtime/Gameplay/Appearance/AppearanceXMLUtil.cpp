@@ -67,7 +67,12 @@ namespace sw
     bool AppearanceXMLUtil::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, string_view sourceName,
                                             std::initializer_list<string_view> listHandRead )
     {
-        return XMLFields::readProperties( node, pInstance, typeInfo, sourceName, listHandRead, nullptr, &context );
+        // 외형 문맥 하나가 여러 파일을 모으므로(글마다 파일 이름을 단다) 칸 읽기 동안만 출처 이름을 이 파일로 둔다.
+        const string previousLabel = context.getSourceLabel();
+        context.setSource( 0, sourceName );
+        const bool bRead = XMLFields::readProperties( node, pInstance, typeInfo, context, listHandRead );
+        context.setSource( 0, previousLabel );
+        return bRead;
     }
 
     bool AppearanceXMLUtil::reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnownName, uint32 knownCount, ValidationContext& context, string_view sourceName )
@@ -89,15 +94,15 @@ namespace sw
 
     hashed_string AppearanceXMLUtil::readRequiredName( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, string_view sourceName )
     {
-        const hashed_string name = XMLReadUtil::readOptionalName( node, pAttribute );
+        const hashed_string name = XMLReadUtil::readOptionalName( node, pAttribute, context );
         if ( name.empty() )
             context.addError( "Appearance.NameEmpty", "%#: <%#> needs a non-empty name attribute '%#'", sourceName, node.getName() != nullptr ? node.getName() : "?", pAttribute );
         return name;
     }
 
-    void AppearanceXMLUtil::readNameList( const XMLNode& node, const utf8* pAttribute, vector<hashed_string>& outListName )
+    void AppearanceXMLUtil::readNameList( const XMLNode& node, const utf8* pAttribute, vector<hashed_string>& outListName, ValidationContext& context )
     {
-        XMLReadUtil::appendNameList( node.getAttributeText( pAttribute ), outListName );
+        XMLReadUtil::appendNameList( node.getAttributeText( pAttribute ), context, outListName );
     }
 
     void AppearanceXMLUtil::readOptionalFloat3( const XMLNode& node, const utf8* pAttribute, float3& inoutValue, ValidationContext& context, string_view sourceName )
@@ -113,14 +118,14 @@ namespace sw
     void AppearanceXMLUtil::readOptionalFloat( const XMLNode& node, const utf8* pAttribute, float32 minValue, float32 maxValue, float32& inoutValue, ValidationContext& context,
                                                string_view sourceName )
     {
-        if ( XMLReadUtil::readOptionalNumber( node, pAttribute, sourceName, minValue, maxValue, inoutValue ) == false )
+        if ( XMLReadUtil::readOptionalNumber( node, pAttribute, context, minValue, maxValue, inoutValue ) == false )
             context.addError( "Appearance.ValueInvalid", "%#: <%#> has an invalid %#", sourceName, node.getName(), pAttribute );
     }
 
     void AppearanceXMLUtil::readOptionalInt( const XMLNode& node, const utf8* pAttribute, int32 minValue, int32 maxValue, int32& inoutValue, ValidationContext& context,
                                              string_view sourceName )
     {
-        if ( XMLReadUtil::readOptionalNumber( node, pAttribute, sourceName, minValue, maxValue, inoutValue ) == false )
+        if ( XMLReadUtil::readOptionalNumber( node, pAttribute, context, minValue, maxValue, inoutValue ) == false )
             context.addError( "Appearance.ValueInvalid", "%#: <%#> has an invalid %#", sourceName, node.getName(), pAttribute );
     }
 
@@ -137,7 +142,7 @@ namespace sw
     void AppearanceXMLUtil::readPlacement( const XMLNode& node, const utf8* pSocketAttribute, AppearancePlacement& outPlacement, ValidationContext& context, string_view sourceName )
     {
         outPlacement._listSocket.clear();
-        readNameList( node, pSocketAttribute, outPlacement._listSocket );
+        readNameList( node, pSocketAttribute, outPlacement._listSocket, context );
         outPlacement._offset = float3::Zero;
         float3 degrees       = float3::Zero;
         readOptionalFloat3( node, "offset", outPlacement._offset, context, sourceName );

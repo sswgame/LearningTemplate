@@ -6,6 +6,7 @@
 
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 using namespace sw;
@@ -142,7 +143,9 @@ SW_TEST_CASE( BoneMaskHierarchyTest, PaintedMaskRoundTripsThroughXML )
     XMLDocument reread;
     SW_REQUIRE_TRUE( reread.parse( doc.saveToString(), "test" ) );
     AnimationBoneMaskDef loaded{};
-    SW_REQUIRE_TRUE( loaded.parseObject( reread.getRoot( "AnimationBoneMaskDef" ), "test" ) );
+    ValidationContext    context( "test" );
+    SW_REQUIRE_TRUE( loaded.parseObject( reread.getRoot( "AnimationBoneMaskDef" ), context ) );
+    SW_EXPECT_TRUE( context.getIssues().empty() );
 
     vector<float32> listBefore;
     vector<float32> listAfter;

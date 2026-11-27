@@ -203,12 +203,15 @@ namespace sw
         {
             node.appendAttribute( attribute._name.c_str(), string_view{ attribute._value } );
         }
-        // 칸 읽기의 글은 앞머리(출처 이름)를 붙인다 — 단계 위치는 `describeError` 가 붙이므로 출처는 짧은 이름만 준다.
+        // 단계 위치는 `describeError` 가 붙이므로 결과 글 앞에 짧은 출처 이름만 단다.
         ValidationContext issues;
-        if ( XMLFields::readProperties( node, pParams, typeInfo, "attributes", listHandRead, nullptr, &issues ) )
+        if ( XMLFields::readProperties( node, pParams, typeInfo, issues, listHandRead ) )
             return {};
         // 첫 오류만 — 뒤 오류는 대개 첫 오류의 결과다.
-        return unexpected( Error{ ErrorKind::InvalidArgument, "attributes do not fit the step", issues.getIssues().empty() ? string_view{} : string_view( issues.getIssues().front()._message ) } );
+        Error error{ ErrorKind::InvalidArgument, "attributes do not fit the step" };
+        if ( issues.getIssues().empty() == false )
+            error.appendDetail( "attributes: " ).appendDetail( issues.getIssues().front()._message );
+        return unexpected( error );
     }
 
     expected<void> AutomationStep::hasOnlyAttributes( std::initializer_list<string_view> listAllowed ) const
@@ -468,7 +471,7 @@ namespace sw
             {
                 // 칸은 리플렉션 구조체가 정한다 — 원본 폴더는 경로 칸(`DataPath`)이라 참조 검사 · 옮기기가 따라간다.
                 AutomationScratchParams params;
-                if ( XMLFields::readProperties( atNode, params, _sourcePath ) == false )
+                if ( XMLFields::readPropertiesAndReport( atNode, params, _sourcePath ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch> needs from=\"<source folder>\" and as=\"scratch/<folder>\"", _sourcePath } );
                 AutomationScratchFolder folder;
                 folder._sourceID  = params._from.isSet() ? params._from.get() : string{};

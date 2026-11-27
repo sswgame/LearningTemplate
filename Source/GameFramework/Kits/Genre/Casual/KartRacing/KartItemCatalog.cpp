@@ -101,11 +101,11 @@ namespace sw
         return pRank != nullptr ? _lootCatalog.computeDropChance( pRank->_tableID, itemID ) : 0.0f;
     }
 
-    uint32 KartItemCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 KartItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         KartItemsRootDef rootDef;
-        if ( root.readProperties( rootDef, sourceName ) )
+        if ( root.readProperties( rootDef, context ) )
             _referencePlaceCount = rootDef._referencePlaceCount;
         // 순위 표는 아이템을 가리키므로 아이템을 모두 읽은 뒤에 읽는다(적힌 순서와 상관없게).
         using Element                          = XMLCatalogElement<KartItemCatalog>;
@@ -113,39 +113,39 @@ namespace sw
             Element::of<&KartItemCatalog::loadItem>( "Item" ),
             Element::of<&KartItemCatalog::loadRankTable>( "RankTable" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInTableOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool KartItemCatalog::loadItem( const XMLNode& node, string_view sourceName )
+    bool KartItemCatalog::loadItem( const XMLNode& node, ValidationContext& context )
     {
         KartItemDef def;
-        if ( XMLFields::readProperties( node, def, sourceName ) == false )
+        if ( XMLFields::readProperties( node, def, context ) == false )
             return false; // 오류는 readProperties 가 남겼고, 그 아이템만 빠진다
         if ( def.isProjectile() && def._projectileID.empty() )
         {
-            SW_LOG_ERROR_ID( "KartItems.ItemNeedsProjectile", "%#: <Item id=\"%#\"> flies or is dropped and needs projectile=\"...\" (a ProjectileCatalog id) - skipped", sourceName, def._id.c_str() );
+            context.addError( "KartItems.ItemNeedsProjectile", "<Item id=\"%#\"> flies or is dropped and needs projectile=\"...\" (a ProjectileCatalog id) - skipped", def._id.c_str() );
             return false;
         }
         add( def );
         return true;
     }
 
-    bool KartItemCatalog::loadRankTable( const XMLNode& node, string_view sourceName )
+    bool KartItemCatalog::loadRankTable( const XMLNode& node, ValidationContext& context )
     {
         KartRankRangeDef  range;
-        bool              bValid = XMLFields::readProperties( node, range, sourceName );
+        bool              bValid = XMLFields::readProperties( node, range, context );
         vector<LootEntry> listEntry;
         for ( XMLNode entryNode = node.findChild( "Entry" ); entryNode; entryNode = entryNode.findNextSibling( "Entry" ) )
         {
             KartRankEntryDef entry;
-            if ( XMLFields::readProperties( entryNode, entry, sourceName ) == false )
+            if ( XMLFields::readProperties( entryNode, entry, context ) == false )
             {
                 bValid = false;
                 continue;
             }
             if ( find( entry._itemID ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "KartItems.RankTableEntryNames", "%#: rank table entry names an unknown item '%#'", sourceName, entry._itemID.c_str() );
+                context.addError( "KartItems.RankTableEntryNames", "rank table entry names an unknown item '%#'", entry._itemID.c_str() );
                 bValid = false;
                 continue;
             }
@@ -156,7 +156,7 @@ namespace sw
         }
         if ( listEntry.empty() )
         {
-            SW_LOG_ERROR_ID( "KartItems.RankTableNeedsEntryChildren", "%#: <RankTable from=\"%#\"> needs <Entry> children", sourceName, range._fromPlace );
+            context.addError( "KartItems.RankTableNeedsEntryChildren", "<RankTable from=\"%#\"> needs <Entry> children", range._fromPlace );
             bValid = false;
         }
         if ( bValid )

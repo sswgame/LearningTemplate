@@ -219,7 +219,7 @@ namespace sw
             {
                 // 칸 · 0 이 아닌 id 는 SceneEntityParams 의 PROPERTY 가 본다.
                 SceneEntityParams params;
-                if ( XMLFields::readProperties( sceneObjectNode, params, absPath ) == false )
+                if ( XMLFields::readPropertiesAndReport( sceneObjectNode, params, absPath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneDocument.EntityNoValidId", "Entity '%#' is not readable in %# - the scene is not loaded", params._name, absPath );
                     return false;
@@ -329,7 +329,7 @@ namespace sw
 
         // 씬 · 엔티티의 값은 속성에만 있다(`saveToFile` 이 쓰는 모양).
         SceneRootParams rootParams;
-        if ( XMLFields::readProperties( root, rootParams, sourceName, { "formatVersion" } ) == false )
+        if ( XMLFields::readPropertiesAndReport( root, rootParams, sourceName, { "formatVersion" } ) == false )
         {
             *this = {};
             return false;

@@ -38,7 +38,7 @@ namespace sw
                 for ( XMLNode item = list.isValid() ? list.findChild( "item" ) : XMLNode{}; item; item = item.findNextSibling( "item" ) )
                 {
                     MaterialEnumEntryParams params;
-                    if ( XMLFields::readProperties( item, params, sourceName ) == false )
+                    if ( XMLFields::readPropertiesAndReport( item, params, sourceName ) == false )
                         return false;
                     outListEntry.push_back( MaterialEnumEntry{ std::move( params._name ), params._value } );
                 }
@@ -82,7 +82,7 @@ namespace sw
         MaterialProperty& prop = outProp;
         // 칸은 스키마(`MaterialPropertyParams`)가 정한다 — 철자가 다른 속성(bSRGB · bHDR 처럼)이 조용히 기본값이 되지 않게 모르는 이름은 로드 오류다.
         MaterialPropertyParams params;
-        if ( XMLFields::readProperties( item, params, string_view{ item.getAttributeText( "name" ) } ) == false )
+        if ( XMLFields::readPropertiesAndReport( item, params, string_view{ item.getAttributeText( "name" ) } ) == false )
             return false;
         prop._name = params._name;
         uint32 size{ 0 };
@@ -155,7 +155,7 @@ namespace sw
 
         const string_view         sourceName{ root.getAttributeText( "name" ) };
         MaterialPermutationParams params;
-        if ( XMLFields::readProperties( permutationsNode, params, sourceName ) == false ) // 적은 값은 읽혀야 한다 — 읽지 못한 값을 기본값으로 바꿔 계속하지 않는다
+        if ( XMLFields::readPropertiesAndReport( permutationsNode, params, sourceName ) == false ) // 적은 값은 읽혀야 한다 — 읽지 못한 값을 기본값으로 바꿔 계속하지 않는다
             return false;
         outDesc._quality   = params._quality;
         outDesc._shaderLOD = params._shaderLOD;
@@ -170,7 +170,7 @@ namespace sw
             for ( XMLNode item = switches.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
             {
                 MaterialStaticSwitchParams switchProperties;
-                if ( XMLFields::readProperties( item, switchProperties, sourceName ) == false )
+                if ( XMLFields::readPropertiesAndReport( item, switchProperties, sourceName ) == false )
                     return false;
                 MaterialStaticSwitch entry{};
                 entry._name           = switchProperties._name;
@@ -188,7 +188,7 @@ namespace sw
             for ( XMLNode item = multiCompileNode.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
             {
                 MaterialMultiCompileParams multiCompileProperties;
-                if ( XMLFields::readProperties( item, multiCompileProperties, sourceName ) == false )
+                if ( XMLFields::readPropertiesAndReport( item, multiCompileProperties, sourceName ) == false )
                     return false;
                 MaterialMultiCompile multiCompile{};
                 multiCompile._name     = multiCompileProperties._name;
@@ -282,7 +282,7 @@ namespace sw
         const TypeInfo&  stateType = *FixedRenderState::StaticType();
         FixedRenderState overZeros = RenderStateOverride::makeFilledState( 0x00 );
         FixedRenderState overOnes  = RenderStateOverride::makeFilledState( 0xFF );
-        if ( XMLFields::readProperties( root, &overZeros, stateType, sourceName, {}, isOtherAttribute ) == false || XMLFields::readProperties( root, &overOnes, stateType, sourceName, {}, isOtherAttribute ) == false )
+        if ( XMLFields::readPropertiesAndReport( root, &overZeros, stateType, sourceName, {}, isOtherAttribute ) == false || XMLFields::readPropertiesAndReport( root, &overOnes, stateType, sourceName, {}, isOtherAttribute ) == false )
             return false;
         RenderStateOverride stateOverride = RenderStateOverride::makeFromReads( overZeros, overOnes );
 
@@ -339,7 +339,7 @@ namespace sw
         for ( XMLNode item = blendTargets.isValid() ? blendTargets.findChild( "BlendTargetState" ) : XMLNode{}; item; item = item.findNextSibling( "BlendTargetState" ) )
         {
             BlendTargetState target{};
-            if ( XMLFields::readProperties( item, target, sourceName ) == false )
+            if ( XMLFields::readPropertiesAndReport( item, target, sourceName ) == false )
             {
                 fail();
                 continue;

@@ -11,6 +11,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -65,66 +66,75 @@ namespace sw
 
     bool Render2DSettings::loadFromDocument( const XMLDocument& doc, string_view sourceName )
     {
-        using Internal     = Render2DSettingsInternal;
-        const XMLNode root = doc.getRoot( "Render2DSettings" );
-        if ( root.isValid() == false )
+        // 문서 하나의 판정은 문맥 하나에 적고, 어느 자리에서 멈추든 끝에서 한 번 낸다.
+        ValidationContext context( sourceName );
+        const bool        bRead = [&]
         {
-            SW_LOG_ERROR_ID( "Render2DSettings.RootElementMustRender2DSettings", "%#: the root element must be <Render2DSettings>", sourceName );
-            return false;
-        }
-
-        Render2DSettings loaded;
-        loaded._listSortingLayer.clear();
-        bool bHasLayers = false;
-        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
-        {
-            bool bRead = false;
-            if ( StringUtil::equals( child.getName(), "TransparencySort" ) )
+            using Internal     = Render2DSettingsInternal;
+            const XMLNode root = doc.getRoot( "Render2DSettings" );
+            if ( root.isValid() == false )
             {
-                bRead = loaded.readTransparencySort( child, sourceName );
-            }
-            else if ( StringUtil::equals( child.getName(), "SortingLayers" ) )
-            {
-                bHasLayers = true;
-                bRead      = loaded.readSortingLayers( child, sourceName );
-            }
-            else
-            {
-                SW_LOG_ERROR_ID( "Render2DSettings.UnknownElementTransparencySortSortingLayers", "%#: unknown element <%#> (TransparencySort, SortingLayers)", sourceName, child.getName() );
-            }
-            if ( bRead == false )
+                context.addError( "Render2DSettings.RootElementMustRender2DSettings", "the root element must be <Render2DSettings>" );
                 return false;
-        }
+            }
 
-        if ( bHasLayers == false )
-        {
-            SW_LOG_ERROR_ID( "Render2DSettings.SortingLayersMissingMustList", "%#: <SortingLayers> is missing (it must list at least 'Default')", sourceName );
-            return false;
-        }
-        if ( loaded._listSortingLayer.size() > kMaxSortingLayerCount )
-        {
-            SW_LOG_ERROR_ID( "Render2DSettings.SortingLayersExceedLimit", "%#: %# sorting layers exceed the limit %#", sourceName, loaded._listSortingLayer.size(), kMaxSortingLayerCount );
-            return false;
-        }
-        const optional<uint32> defaultIndex = loaded.findSortingLayer( hashed_string( Internal::kDefaultLayerName ) );
-        if ( defaultIndex.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "Render2DSettings.SortingLayerListMust", "%#: the sorting layer list must contain 'Default' (renderers without a layer use it)", sourceName );
-            return false;
-        }
-        loaded._defaultLayerIndex = *defaultIndex;
-        *this                     = loaded;
-        return true;
+            Render2DSettings loaded;
+            loaded._listSortingLayer.clear();
+            bool bHasLayers = false;
+            for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+            {
+                bool bRead = false;
+                if ( StringUtil::equals( child.getName(), "TransparencySort" ) )
+                {
+                    bRead = loaded.readTransparencySort( child, context );
+                }
+                else if ( StringUtil::equals( child.getName(), "SortingLayers" ) )
+                {
+                    bHasLayers = true;
+                    bRead      = loaded.readSortingLayers( child, context );
+                }
+                else
+                {
+                    context.addError( "Render2DSettings.UnknownElementTransparencySortSortingLayers", "unknown element <%#> (TransparencySort, SortingLayers)", child.getName() );
+                }
+                if ( bRead == false )
+                    return false;
+            }
+
+            if ( bHasLayers == false )
+            {
+                context.addError( "Render2DSettings.SortingLayersMissingMustList", "<SortingLayers> is missing (it must list at least 'Default')" );
+                return false;
+            }
+            if ( loaded._listSortingLayer.size() > kMaxSortingLayerCount )
+            {
+                context.addError( "Render2DSettings.SortingLayersExceedLimit", "%# sorting layers exceed the limit %#", loaded._listSortingLayer.size(), kMaxSortingLayerCount );
+                return false;
+            }
+            const optional<uint32> defaultIndex = loaded.findSortingLayer( hashed_string( Internal::kDefaultLayerName ) );
+            if ( defaultIndex.has_value() == false )
+            {
+                context.addError( "Render2DSettings.SortingLayerListMust", "the sorting layer list must contain 'Default' (renderers without a layer use it)" );
+                return false;
+            }
+            loaded._defaultLayerIndex = *defaultIndex;
+            *this                     = loaded;
+            return true;
+        }();
+        (void)context.report();
+        return bRead;
     }
 
-    bool Render2DSettings::readTransparencySort( const XMLNode& node, string_view sourceName )
+    bool Render2DSettings::readTransparencySort( const XMLNode& node, ValidationContext& context )
     {
         Render2DTransparencySortParams params;
-        if ( XMLFields::readProperties( node, params, sourceName ) == false || node.reportUnknownChildren( nullptr, 0, sourceName ) == false )
+        if ( XMLFields::readProperties( node, params, context ) == false )
+            return false;
+        if ( node.reportUnknownChildren( nullptr, 0, context ) == false )
             return false;
         if ( params._axis.getLengthSquared() <= MathUtil::kEpsilon )
         {
-            SW_LOG_ERROR_ID( "Render2DSettings.TransparencySortAxisMust", "%#: transparency sort axis must have a non-zero length", sourceName );
+            context.addError( "Render2DSettings.TransparencySortAxisMust", "transparency sort axis must have a non-zero length" );
             return false;
         }
         _sortMode = params._mode;
@@ -133,22 +143,22 @@ namespace sw
         return true;
     }
 
-    bool Render2DSettings::readSortingLayers( const XMLNode& node, string_view sourceName )
+    bool Render2DSettings::readSortingLayers( const XMLNode& node, ValidationContext& context )
     {
         for ( XMLNode layerNode = node.findChild(); layerNode.isValid(); layerNode = layerNode.findNextSibling() )
         {
             if ( StringUtil::equals( layerNode.getName(), "Layer" ) == false )
             {
-                SW_LOG_ERROR_ID( "Render2DSettings.UnknownElementSortingLayersOnly", "%#: unknown element <%#> in <SortingLayers> (only <Layer name=\"...\"/>)", sourceName, layerNode.getName() );
+                context.addError( "Render2DSettings.UnknownElementSortingLayersOnly", "unknown element <%#> in <SortingLayers> (only <Layer name=\"...\"/>)", layerNode.getName() );
                 return false;
             }
             Render2DSortingLayerParams params;
-            if ( XMLFields::readProperties( layerNode, params, sourceName ) == false || params._name.empty() )
+            if ( XMLFields::readProperties( layerNode, params, context ) == false || params._name.empty() )
                 return false;
             const hashed_string& layerName = params._name;
             if ( findSortingLayer( layerName ).has_value() )
             {
-                SW_LOG_ERROR_ID( "Render2DSettings.SortingLayerListedTwice", "%#: sorting layer '%#' is listed twice", sourceName, layerName.c_str() );
+                context.addError( "Render2DSettings.SortingLayerListedTwice", "sorting layer '%#' is listed twice", layerName.c_str() );
                 return false;
             }
             _listSortingLayer.push_back( layerName );

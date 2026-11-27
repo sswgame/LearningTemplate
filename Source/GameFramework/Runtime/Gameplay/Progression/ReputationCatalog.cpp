@@ -35,21 +35,21 @@ namespace sw
 
 namespace sw
 {
-    uint32 ReputationCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 ReputationCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ReputationCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ReputationCatalog::loadFaction>( "Faction" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool ReputationCatalog::loadFaction( const XMLNode& node, string_view sourceName )
+    bool ReputationCatalog::loadFaction( const XMLNode& node, ValidationContext& context )
     {
         // 적지 않은 칸은 FactionDef 의 초기값이다. 깨진 값 · 범위 밖 값(최대 >= 최소, 시작은 그 사이)은 그 세력을 넣지 않는 오류다(자르지 않는다).
         FactionDef faction;
-        bool       bValid = XMLFields::readProperties( node, faction, sourceName );
+        bool       bValid = XMLFields::readProperties( node, faction, context );
         if ( faction._id.empty() )
             return false;
         const utf8* const pID = faction._id.c_str();
@@ -59,17 +59,17 @@ namespace sw
         {
             // 단계의 하한을 적지 않으면 세력의 하한이다(이 데이터의 값).
             outTier._minValue    = faction._minValue;
-            const bool bTierRead = XMLFields::readProperties( child, outTier, sourceName ); // 이름 필수
+            const bool bTierRead = XMLFields::readProperties( child, outTier, context ); // 이름 필수
             if ( bTierRead && faction._minValue <= outTier._minValue && outTier._minValue <= faction._maxValue )
                 return true;
-            SW_LOG_ERROR_ID( "Reputation.FactionTierInvalid", "%#: faction '%#' has a <Tier> without a name or with min outside [min, max]", sourceName, pID );
+            context.addError( "Reputation.FactionTierInvalid", "faction '%#' has a <Tier> without a name or with min outside [min, max]", pID );
             return false;
         } ) && bValid;
         VectorUtil::stableSort( faction._listTier, Ascending<&ReputationTier::_minValue>{} );
-        bValid = GameDataXML::readChildrenInto( node, "Link", sourceName, faction._listLink ) && bValid; // 연결은 상대 세력과 비율을 반드시 적는다 — 빠진 비율을 0 으로 두지 않는다
+        bValid = GameDataXML::readChildrenInto( node, "Link", context, faction._listLink ) && bValid; // 연결은 상대 세력과 비율을 반드시 적는다 — 빠진 비율을 0 으로 두지 않는다
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "Reputation.FactionInvalidFieldsSkipped", "%#: faction '%#' has invalid fields - skipped", sourceName, pID );
+            context.addError( "Reputation.FactionInvalidFieldsSkipped", "faction '%#' has invalid fields - skipped", pID );
             return false;
         }
         add( faction );

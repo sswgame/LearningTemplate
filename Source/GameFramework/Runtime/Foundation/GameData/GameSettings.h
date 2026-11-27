@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 팩 밖에서 읽는 필수 데이터 한 줄(`<RequiredData kind pack/>`)입니다. 종류 하나에 팩 하나다. */
     REFLECT()
     struct SW_GF_API RequiredDataParams
@@ -166,7 +167,7 @@ namespace sw
          *          칸 표, `<Defaults>`(`ComponentDefaultsSubsystem` 가 같은 파일을 읽는다), `<Engine>`(`PackEngineSettings` 가 읽는다) 밖의 원소는 로드 오류이고,
          *          `PROPERTY( Required )` 칸이 빠져도 로드 오류다. 철자가 틀린 칸이 조용히 사라지지 않게 하려는 것이다.
          */
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
     };
 } // namespace sw
 

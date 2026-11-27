@@ -62,21 +62,21 @@ namespace sw
     // SkillTreeCatalog
     // ------------------------------------------------------------------------------
 
-    uint32 SkillTreeCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 SkillTreeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<SkillTreeCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&SkillTreeCatalog::loadTree>( "Tree" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool SkillTreeCatalog::loadTree( const XMLNode& treeNode, string_view sourceName )
+    bool SkillTreeCatalog::loadTree( const XMLNode& treeNode, ValidationContext& context )
     {
 
         SkillTreeHeadParams head;
-        if ( XMLFields::readProperties( treeNode, head, sourceName ) == false )
+        if ( XMLFields::readProperties( treeNode, head, context ) == false )
             return false;
         SkillTreeDef tree;
         tree._id = head._id;
@@ -84,7 +84,7 @@ namespace sw
         {
             // 적지 않은 칸은 SkillDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 스킬을 넣지 않는 오류다(자르지 않는다).
             SkillDef skill;
-            bool     bValid = XMLFields::readProperties( node, skill, sourceName, { "requires" } );
+            bool     bValid = XMLFields::readProperties( node, skill, context, { "requires" } );
             if ( skill._id.empty() )
                 continue;
             const utf8* const pID = skill._id.c_str();
@@ -96,7 +96,7 @@ namespace sw
             {
                 if ( bNumberValid == false || rank < 1 )
                 {
-                    SW_LOG_ERROR_ID( "SkillTree.SkillInvalidRequirement", "%#: skill '%#' has an invalid requirement '%#'", sourceName, pID, token );
+                    context.addError( "SkillTree.SkillInvalidRequirement", "skill '%#' has an invalid requirement '%#'", pID, token );
                     bValid = false;
                     return;
                 }
@@ -107,7 +107,7 @@ namespace sw
             } );
             if ( bValid == false )
             {
-                SW_LOG_ERROR_ID( "SkillTree.SkillInvalidFieldsSkipped", "%#: skill '%#' has invalid fields - skipped", sourceName, pID );
+                context.addError( "SkillTree.SkillInvalidFieldsSkipped", "skill '%#' has invalid fields - skipped", pID );
                 continue;
             }
             const XMLNode statNode = node.findChild( "Stats" );
@@ -116,7 +116,7 @@ namespace sw
             if ( tree.findSkill( skill._id ) != nullptr )
             {
                 // 찾기는 앞의 것만 돌려주어 뒤의 것은 배울 수 없는 칸으로 남는다
-                SW_LOG_ERROR_ID( "SkillTree.SkillDuplicateSkipped", "%#: tree '%#' has a duplicate skill '%#' - skipped", sourceName, tree._id.c_str(), pID );
+                context.addError( "SkillTree.SkillDuplicateSkipped", "tree '%#' has a duplicate skill '%#' - skipped", tree._id.c_str(), pID );
                 continue;
             }
             tree._listSkill.push_back( skill );
@@ -124,7 +124,7 @@ namespace sw
         // 없는 선행 스킬은 참조 표(`engine/settings/datacatalogreferences.xml` — 같은 트리 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 못 배우는 스킬이 섰다).
         for ( const hashed_string& skillID : tree.collectUnlearnableSkills() )
         {
-            SW_LOG_ERROR_ID( "SkillTree.SkillNeverLearnable", "%#: skill '%#' of tree '%#' can never be learned (missing, unreachable or circular requirements)", sourceName, skillID.c_str(), tree._id.c_str() );
+            context.addError( "SkillTree.SkillNeverLearnable", "skill '%#' of tree '%#' can never be learned (missing, unreachable or circular requirements)", skillID.c_str(), tree._id.c_str() );
         }
         (void)add( tree );
         return true;

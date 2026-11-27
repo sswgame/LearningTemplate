@@ -10,6 +10,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -27,10 +28,10 @@ namespace sw
              * @brief 0~255 값(높이, 아틀라스, 색)을 읽습니다. 없으면 @p inoutValue 를 둡니다(타일 비주얼의 초기값).
              * @details 범위 밖 값은 자르지 않고 오류다 — 잘라 넣으면 색 "300" 이 44 가, "-1" 이 255 가 되고, 255 로 제한해도 데이터의 실수가 다른 색으로 조용히 돈다.
              */
-            [[nodiscard]] static bool readByteAttribute( const XMLNode& node, const utf8* pName, uint8& inoutValue )
+            [[nodiscard]] static bool readByteAttribute( const XMLNode& node, const utf8* pName, ValidationContext& context, uint8& inoutValue )
             {
                 int32 value = inoutValue;
-                if ( node.readOptionalAttributeInRange( pName, 0, kMaxByte, value ) == false )
+                if ( node.readOptionalAttributeInRange( pName, 0, kMaxByte, value, context ) == false )
                     return false;
                 inoutValue = static_cast<uint8>( value );
                 return true;
@@ -69,7 +70,7 @@ namespace sw
             }
 
             /** @brief `<t>` 하나에서 레이어 값을 읽습니다. 본문 레이어는 "0" 으로 시작하면 0 이고, 없으면 레이어 표의 기본값입니다. 깨진 숫자는 false 입니다. */
-            [[nodiscard]] static bool readFlag( const XMLNode& tileNode, const TileFlagLayerInfo& info, uint8& outFlag )
+            [[nodiscard]] static bool readFlag( const XMLNode& tileNode, const TileFlagLayerInfo& info, ValidationContext& context, uint8& outFlag )
             {
                 outFlag = info._defaultValue;
                 if ( info._pXMLAttribute == nullptr )
@@ -80,7 +81,7 @@ namespace sw
                     return true;
                 }
                 optional<int32> value;
-                if ( tileNode.readOptionalAttribute( info._pXMLAttribute, value ) == false )
+                if ( tileNode.readOptionalAttribute( info._pXMLAttribute, value, context ) == false )
                     return false;
                 if ( value.has_value() )
                     outFlag = *value != 0 ? 1 : 0;
@@ -97,13 +98,13 @@ namespace sw
              * @details 크기는 필수이고 1 이상이다 — 빠지거나 깨진 크기를 다른 크기(옛 8x8)로 바꿔 읽지 않는다. 크기는 지원 범위(`isSizeSupported`) 안이어야 한다:
              *          파일이 말한 크기를 그대로 잡지 않는다 — 바로 뒤에서 `_width x _height` 셀짜리 배열 넷을 잡으므로, 손상되거나 손으로 잘못 적은 맵 하나가 수십억 셀 요청이 된다.
              */
-            [[nodiscard]] static bool readHeader( const XMLNode& root, TileMapXMLData& data, bool& inoutValid )
+            [[nodiscard]] static bool readHeader( const XMLNode& root, TileMapXMLData& data, bool& inoutValid, ValidationContext& context )
             {
                 TileMapHeaderParams header;
-                const bool          bHeaderRead = XMLFields::readProperties( root, header, "TileMap" );
+                const bool          bHeaderRead = XMLFields::readProperties( root, header, context );
                 if ( header._width <= 0 || header._height <= 0 )
                 {
-                    SW_LOG_ERROR_ID( "TileMap.InvalidSize", "<TileMap> needs width and height of at least 1" );
+                    context.addError( "TileMap.InvalidSize", "<TileMap> needs width and height of at least 1" );
                     return false;
                 }
                 if ( bHeaderRead == false )
@@ -117,29 +118,30 @@ namespace sw
                 if ( spawn.isValid() )
                 {
                     TileSpawnParams params{ data._spawnX, data._spawnY };
-                    inoutValid = XMLFields::readProperties( spawn, params, data._name ) && inoutValid;
+                    inoutValid = XMLFields::readProperties( spawn, params, context ) && inoutValid;
                     // 맵 안의 자리인지는 크기를 아는 여기서 본다(스키마 범위는 상수다).
                     const bool bInside = params._x < data._width && params._y < data._height;
                     if ( bInside == false )
-                        SW_LOG_ERROR_ID( "TileMap.SpawnOutside", "TileMap '%#': <spawn x=\"%#\" y=\"%#\"> is outside the %#x%# map", data._name, params._x, params._y, data._width, data._height );
+                        context.addError( "TileMap.SpawnOutside", "<spawn x=\"%#\" y=\"%#\"> is outside the %#x%# map", params._x, params._y, data._width, data._height );
                     inoutValid   = bInside && inoutValid;
                     data._spawnX = bInside ? params._x : data._spawnX;
                     data._spawnY = bInside ? params._y : data._spawnY;
                 }
                 if ( TileMapXMLData::isSizeSupported( data._width, data._height ) == false )
                 {
-                    SW_LOG_ERROR_ID( "TileMap.InvalidSize", "TileMap size %#x%# is beyond the supported tile count (%#)", data._width, data._height, TileMapXMLData::kMaxTileCount );
+                    context.addError( "TileMap.InvalidSize", "size %#x%# is beyond the supported tile count (%#)", data._width, data._height, TileMapXMLData::kMaxTileCount );
                     return false;
                 }
                 return true;
             }
 
             /** @brief `<t>` 하나에서 타일 비주얼(높이 · 아틀라스 · 틴트)을 읽습니다. 높이와 틴트가 없는 타일은 레이어 값으로 비주얼을 만든다(그 타일의 데이터에서 온 값). */
-            static void readTileVisual( const XMLNode& tileNode, int32 index, bool bEncounter, bool bWalkable, bool bPassThrough, TileMapXMLData::Visual& outVisual, bool& inoutValid )
+            static void readTileVisual( const XMLNode& tileNode, int32 index, bool bEncounter, bool bWalkable, bool bPassThrough, ValidationContext& context, TileMapXMLData::Visual& outVisual,
+                                        bool& inoutValid )
             {
                 outVisual._height = bEncounter ? 2 : ( bWalkable ? 1 : 0 );
-                inoutValid        = readByteAttribute( tileNode, "h", outVisual._height ) && inoutValid;
-                inoutValid        = readByteAttribute( tileNode, "atlas", outVisual._atlasID ) && inoutValid;
+                inoutValid        = readByteAttribute( tileNode, "h", context, outVisual._height ) && inoutValid;
+                inoutValid        = readByteAttribute( tileNode, "atlas", context, outVisual._atlasID ) && inoutValid;
 
                 const bool bHasTint = tileNode.findAttribute( "tr" ) != nullptr || tileNode.findAttribute( "tg" ) != nullptr || tileNode.findAttribute( "tb" ) != nullptr;
                 if ( bHasTint )
@@ -148,12 +150,12 @@ namespace sw
                     const bool bFullTint = tileNode.findAttribute( "tr" ) != nullptr && tileNode.findAttribute( "tg" ) != nullptr && tileNode.findAttribute( "tb" ) != nullptr;
                     if ( bFullTint == false )
                     {
-                        SW_LOG_ERROR_ID( "TileMap.InvalidAttributes", "TileMap tile %# needs all of tr, tg and tb", index );
+                        context.addError( "TileMap.InvalidAttributes", "tile %# needs all of tr, tg and tb", index );
                         inoutValid = false;
                     }
-                    inoutValid = readByteAttribute( tileNode, "tr", outVisual._tintR ) && inoutValid;
-                    inoutValid = readByteAttribute( tileNode, "tg", outVisual._tintG ) && inoutValid;
-                    inoutValid = readByteAttribute( tileNode, "tb", outVisual._tintB ) && inoutValid;
+                    inoutValid = readByteAttribute( tileNode, "tr", context, outVisual._tintR ) && inoutValid;
+                    inoutValid = readByteAttribute( tileNode, "tg", context, outVisual._tintG ) && inoutValid;
+                    inoutValid = readByteAttribute( tileNode, "tb", context, outVisual._tintB ) && inoutValid;
                 }
                 else if ( bEncounter )
                 {
@@ -176,34 +178,34 @@ namespace sw
             }
 
             /** @brief `<tiles>` 의 `<t>` 를 셀 수(@p count)까지 읽어 플래그 레이어와 비주얼을 채웁니다. */
-            static void readTiles( const XMLNode& tiles, TileMapXMLData& data, size_t count, bool& inoutValid )
+            static void readTiles( const XMLNode& tiles, TileMapXMLData& data, size_t count, bool& inoutValid, ValidationContext& context )
             {
                 int32 index{ 0 };
                 for ( XMLNode tileNode = tiles.findChild( "t" ); tileNode && index < static_cast<int32>( count ); tileNode = tileNode.findNextSibling( "t" ), ++index )
                 {
                     const size_t elementIndex = static_cast<size_t>( index );
-                    inoutValid                = tileNode.reportUnknownAttributes( kArrKnownTileAttribute, data._name, LogLevel::Error, &isFlagLayerAttribute ) && inoutValid;
+                    inoutValid                = tileNode.reportUnknownAttributes( kArrKnownTileAttribute, context, &isFlagLayerAttribute ) && inoutValid;
                     for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
                     {
-                        inoutValid = readFlag( tileNode, info, data.getFlagLayer( info._layer )[elementIndex] ) && inoutValid;
+                        inoutValid = readFlag( tileNode, info, context, data.getFlagLayer( info._layer )[elementIndex] ) && inoutValid;
                     }
                     const bool bEncounter   = data.getFlagLayer( TileFlagLayer::Encounter )[elementIndex] != 0;
                     const bool bWalkable    = data.getFlagLayer( TileFlagLayer::Walkable )[elementIndex] != 0;
                     const bool bPassThrough = data.getFlagLayer( TileFlagLayer::PassThrough )[elementIndex] != 0;
 
                     TileMapXMLData::Visual tileVisual{};
-                    readTileVisual( tileNode, index, bEncounter, bWalkable, bPassThrough, tileVisual, inoutValid );
+                    readTileVisual( tileNode, index, bEncounter, bWalkable, bPassThrough, context, tileVisual, inoutValid );
                     data._listVisual[elementIndex] = tileVisual;
                 }
             }
 
             /** @brief `<warps>` 의 `<warp>` 를 읽습니다. 워프의 자리와 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않고 그 워프를 건너뛴 채 @p inoutValid 를 내린다. */
-            static void readWarps( const XMLNode& warps, TileMapXMLData& data, bool& inoutValid )
+            static void readWarps( const XMLNode& warps, TileMapXMLData& data, bool& inoutValid, ValidationContext& context )
             {
                 for ( XMLNode warpNode = warps.findChild( "warp" ); warpNode; warpNode = warpNode.findNextSibling( "warp" ) )
                 {
                     TileWarpParams params;
-                    if ( XMLFields::readProperties( warpNode, params, data._name ) == false )
+                    if ( XMLFields::readProperties( warpNode, params, context ) == false )
                     {
                         inoutValid = false;
                         continue;
@@ -220,7 +222,7 @@ namespace sw
             }
 
             /** @brief `<cells>` 본문의 팔레트 번호 목록을 읽어 @p data 의 타일 셀에 채웁니다. 숫자가 아닌 글자나 팔레트 밖 번호, 셀 수가 안 맞는 목록은 false 입니다. */
-            [[nodiscard]] static bool readTileCells( string_view cells, TileMapXMLData& data, size_t count )
+            [[nodiscard]] static bool readTileCells( string_view cells, TileMapXMLData& data, size_t count, ValidationContext& context )
             {
                 data._listTileCell.reserve( count );
                 size_t cursor = 0;
@@ -239,7 +241,7 @@ namespace sw
                     {
                         if ( cursor < cells.size() )
                         {
-                            SW_LOG_ERROR_ID( "TileMap.InvalidTileLayer", "TileMap '%#': <cells> holds something that is not a number", data._name );
+                            context.addError( "TileMap.InvalidTileLayer", "<cells> holds something that is not a number" );
                             return false;
                         }
                         break;
@@ -249,51 +251,52 @@ namespace sw
                                                       static_cast<size_t>( value ) > data._listPaletteName.size();
                     if ( bInvalidPaletteIndex )
                     {
-                        SW_LOG_ERROR_ID( "TileMap.InvalidTileLayer", "TileMap '%#': tile cell %# is outside the palette (%# names)", data._name, value, static_cast<uint32>( data._listPaletteName.size() ) );
+                        context.addError( "TileMap.InvalidTileLayer", "tile cell %# is outside the palette (%# names)", value, static_cast<uint32>( data._listPaletteName.size() ) );
                         return false;
                     }
                     data._listTileCell.push_back( static_cast<uint16>( value ) );
                 }
                 if ( data._listTileCell.size() != count )
                 {
-                    SW_LOG_ERROR_ID( "TileMap.InvalidTileLayer", "TileMap '%#': <cells> has %# values, the map has %# cells", data._name, static_cast<uint32>( data._listTileCell.size() ), static_cast<uint32>( count ) );
+                    context.addError( "TileMap.InvalidTileLayer", "<cells> has %# values, the map has %# cells", static_cast<uint32>( data._listTileCell.size() ), static_cast<uint32>( count ) );
                     return false;
                 }
                 return true;
             }
 
             /** @brief `<tileLayer>` 의 타일셋 경로 · 팔레트(브러시 이름) · 셀마다 팔레트 번호를 읽습니다. 셀 수가 맞지 않거나 팔레트 밖 번호는 읽기 오류(false)입니다. */
-            [[nodiscard]] static bool readTileLayer( const XMLNode& tileLayer, TileMapXMLData& data, size_t count )
+            [[nodiscard]] static bool readTileLayer( const XMLNode& tileLayer, TileMapXMLData& data, size_t count, ValidationContext& context )
             {
                 TileLayerParams layerParams;
-                const bool      bKnownAttributes = XMLFields::readProperties( tileLayer, layerParams, data._name );
-                if ( ( tileLayer.reportUnknownChildren( kArrKnownTileLayerChild, data._name ) && bKnownAttributes ) == false )
+                const bool      bKnownAttributes = XMLFields::readProperties( tileLayer, layerParams, context );
+                const bool      bKnownChildren   = tileLayer.reportUnknownChildren( kArrKnownTileLayerChild, context );
+                if ( ( bKnownChildren && bKnownAttributes ) == false )
                     return false;
                 data._tileSetPath     = layerParams._tileSet.path();
                 const XMLNode palette = tileLayer.findChild( "palette" );
                 for ( XMLNode entry = palette.isValid() ? palette.findChild( "b" ) : XMLNode{}; entry; entry = entry.findNextSibling( "b" ) )
                 {
                     TilePaletteEntryParams entryParams;
-                    if ( XMLFields::readProperties( entry, entryParams, data._name ) == false )
+                    if ( XMLFields::readProperties( entry, entryParams, context ) == false )
                         return false;
                     data._listPaletteName.push_back( std::move( entryParams._name ) );
                 }
                 const utf8*       pCells = tileLayer.findChildText( "cells" );
                 const string_view cells  = ( pCells != nullptr ) ? string_view( pCells ) : string_view{};
-                return readTileCells( cells, data, count );
+                return readTileCells( cells, data, count, context );
             }
 
             /** @brief `<dataLayers>` 의 `<layer>` 를 읽습니다. 이름 · 기본값 필수, 이름은 겹치지 않고, 값 수 = 셀 수. 하나라도 어긋나면 false 입니다(모자란 칸을 기본값으로 메우지 않는다). */
-            [[nodiscard]] static bool readDataLayers( const XMLNode& dataLayers, TileMapXMLData& data, size_t count )
+            [[nodiscard]] static bool readDataLayers( const XMLNode& dataLayers, TileMapXMLData& data, size_t count, ValidationContext& context )
             {
                 for ( XMLNode layerNode = dataLayers.isValid() ? dataLayers.findChild( "layer" ) : XMLNode{}; layerNode; layerNode = layerNode.findNextSibling( "layer" ) )
                 {
                     TileDataLayerParams params;
-                    const bool          bPropertiesRead = XMLFields::readProperties( layerNode, params, data._name ); // 이름 · 기본값 필수는 PROPERTY
+                    const bool          bPropertiesRead = XMLFields::readProperties( layerNode, params, context ); // 이름 · 기본값 필수는 PROPERTY
                     const bool          bHeaderValid    = bPropertiesRead && params._name.empty() == false && data.findDataLayer( params._name ).has_value() == false;
                     if ( bHeaderValid == false )
                     {
-                        SW_LOG_ERROR_ID( "TileMap.InvalidDataLayer", "TileMap '%#': <dataLayers><layer> needs a unique non-empty name and a default (name '%#')", data._name, params._name );
+                        context.addError( "TileMap.InvalidDataLayer", "<dataLayers><layer> needs a unique non-empty name and a default (name '%#')", params._name );
                         return false;
                     }
                     TileMapXMLData::DataLayer layer;
@@ -304,7 +307,7 @@ namespace sw
                         StringUtil::parseIntList( pValues != nullptr ? string_view( pValues ) : string_view{}, XMLReadUtil::kListSeparators, layer._listValue ) && layer._listValue.size() == count;
                     if ( bValuesValid == false )
                     {
-                        SW_LOG_ERROR_ID( "TileMap.InvalidDataLayer", "TileMap '%#': data layer '%#' needs %# integer values (one per cell)", data._name, layer._name, static_cast<uint32>( count ) );
+                        context.addError( "TileMap.InvalidDataLayer", "data layer '%#' needs %# integer values (one per cell)", layer._name, static_cast<uint32>( count ) );
                         return false;
                     }
                     data._listDataLayer.push_back( std::move( layer ) );
@@ -478,59 +481,67 @@ namespace sw
 
     bool TileMapXMLData::loadFromDocument( const XMLDocument& doc )
     {
-        *this = {};
-
-        const XMLNode root = doc.getRoot( "TileMap" );
-        if ( root.isValid() == false )
-        {
-            SW_LOG_ERROR_ID( "TileMap.MissingRoot", "Missing <TileMap>" );
-            return false;
-        }
-
-        bool bValid = true;
-        if ( TileMapXMLInternal::readHeader( root, *this, bValid ) == false )
+        // 문서 하나의 판정은 문맥 하나에 적고, 어느 자리에서 멈추든 끝에서 한 번 낸다.
+        ValidationContext context; // 출처 이름은 머리를 읽은 뒤 맵 이름으로 정한다
+        const bool        bRead = [&]
         {
             *this = {};
-            return false;
-        }
-        if ( root.reportUnknownChildren( TileMapXMLInternal::kArrKnownRootChild, _name ) == false )
-        {
-            *this = {};
-            return false;
-        }
 
-        (void)resetTiles( _width, _height ); // 크기는 위에서 확인했다
-        const size_t count = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
+            const XMLNode root = doc.getRoot( "TileMap" );
+            if ( root.isValid() == false )
+            {
+                context.addError( "TileMap.MissingRoot", "Missing <TileMap>" );
+                return false;
+            }
 
-        const XMLNode tiles = root.findChild( "tiles" );
-        if ( tiles.isValid() )
-            TileMapXMLInternal::readTiles( tiles, *this, count, bValid );
+            bool bValid = true;
+            if ( TileMapXMLInternal::readHeader( root, *this, bValid, context ) == false )
+            {
+                *this = {};
+                return false;
+            }
+            context.setSource( 0, _name ); // 머리를 읽은 뒤의 결과는 맵 이름을 단다
+            if ( root.reportUnknownChildren( TileMapXMLInternal::kArrKnownRootChild, context ) == false )
+            {
+                *this = {};
+                return false;
+            }
 
-        const XMLNode warps = root.findChild( "warps" );
-        if ( warps.isValid() )
-            TileMapXMLInternal::readWarps( warps, *this, bValid );
+            (void)resetTiles( _width, _height ); // 크기는 위에서 확인했다
+            const size_t count = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
 
-        const XMLNode tileLayer = root.findChild( "tileLayer" );
-        if ( tileLayer.isValid() && TileMapXMLInternal::readTileLayer( tileLayer, *this, count ) == false )
-        {
-            *this = {};
-            return false;
-        }
+            const XMLNode tiles = root.findChild( "tiles" );
+            if ( tiles.isValid() )
+                TileMapXMLInternal::readTiles( tiles, *this, count, bValid, context );
 
-        if ( TileMapXMLInternal::readDataLayers( root.findChild( "dataLayers" ), *this, count ) == false )
-        {
-            *this = {};
-            return false;
-        }
+            const XMLNode warps = root.findChild( "warps" );
+            if ( warps.isValid() )
+                TileMapXMLInternal::readWarps( warps, *this, bValid, context );
 
-        if ( bValid == false )
-        {
-            SW_LOG_ERROR_ID( "TileMap.InvalidAttributes", "TileMap '%#' has invalid attribute values (listed above)", _name );
-            *this = {};
-            return false;
-        }
-        SW_LOG_INFO_ID( "TileMapXML.LoadedSceneRole", "Loaded '%#' (%#×%#) scene=%# role=%#", _name, _width, _height, _scenePath, _role );
-        return true;
+            const XMLNode tileLayer = root.findChild( "tileLayer" );
+            if ( tileLayer.isValid() && TileMapXMLInternal::readTileLayer( tileLayer, *this, count, context ) == false )
+            {
+                *this = {};
+                return false;
+            }
+
+            if ( TileMapXMLInternal::readDataLayers( root.findChild( "dataLayers" ), *this, count, context ) == false )
+            {
+                *this = {};
+                return false;
+            }
+
+            if ( bValid == false )
+            {
+                context.addError( "TileMap.InvalidAttributes", "'%#' has invalid attribute values (listed above)", _name );
+                *this = {};
+                return false;
+            }
+            SW_LOG_INFO_ID( "TileMapXML.LoadedSceneRole", "Loaded '%#' (%#×%#) scene=%# role=%#", _name, _width, _height, _scenePath, _role );
+            return true;
+        }();
+        (void)context.report();
+        return bRead;
     }
 
     bool TileMapXMLData::resetTiles( int32 width, int32 height )

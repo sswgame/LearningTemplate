@@ -25,24 +25,24 @@ namespace sw
              * @brief 블렌드 속성(스키마 `BlendCurveDef`)과 `<Key>` 자식을 읽습니다. 적지 않은 칸은 @p inoutBlend 의 것이 남습니다(카탈로그 `<DefaultBlend>`).
              * @details 키는 시간 순이어야 한다 — 순서가 틀린 데이터를 고쳐 쓰지 않고 오류다. @p listHandRead 는 블렌드 표 줄의 `from` · `to` 다.
              */
-            [[nodiscard]] static bool readBlend( const XMLNode& node, BlendCurveDef& inoutBlend, string_view sourceName,
+            [[nodiscard]] static bool readBlend( const XMLNode& node, BlendCurveDef& inoutBlend, ValidationContext& context,
                                                  std::initializer_list<string_view> listHandRead = {} )
             {
-                bool    bValid  = XMLFields::readProperties( node, inoutBlend, sourceName, listHandRead );
+                bool    bValid  = XMLFields::readProperties( node, inoutBlend, context, listHandRead );
                 XMLNode keyNode = node.findChild( "Key" );
                 if ( keyNode.isValid() )
                     inoutBlend._listCustomKey.clear();
                 for ( ; keyNode; keyNode = keyNode.findNextSibling( "Key" ) )
                 {
                     BlendCurveKey key;
-                    if ( XMLFields::readProperties( keyNode, key, sourceName ) == false )
+                    if ( XMLFields::readProperties( keyNode, key, context ) == false )
                     {
                         bValid = false;
                         continue;
                     }
                     if ( inoutBlend._listCustomKey.empty() == false && key._time < inoutBlend._listCustomKey.back()._time )
                     {
-                        SW_LOG_ERROR_ID( "CameraPreset.KeysNotTimeOrder", "%#: <%#> keys are not in time order", sourceName, node.getName() );
+                        context.addError( "CameraPreset.KeysNotTimeOrder", "<%#> keys are not in time order", node.getName() );
                         bValid = false;
                     }
                     inoutBlend._listCustomKey.push_back( key );
@@ -51,73 +51,73 @@ namespace sw
             }
 
             /** @brief 렌즈를 읽습니다. 먼 면은 가까운 면보다 멀어야 합니다. */
-            [[nodiscard]] static bool readLens( const XMLNode& node, CameraLensDef& outLens, string_view sourceName )
+            [[nodiscard]] static bool readLens( const XMLNode& node, CameraLensDef& outLens, ValidationContext& context )
             {
-                bool bValid = XMLFields::readProperties( node, outLens, sourceName );
+                bool bValid = XMLFields::readProperties( node, outLens, context );
                 if ( outLens._farPlane <= outLens._nearPlane )
                 {
-                    SW_LOG_ERROR_ID( "CameraPreset.LensFarPlaneMustBeyond", "%#: <Lens> farPlane %# must be beyond nearPlane %#", sourceName, outLens._farPlane, outLens._nearPlane );
+                    context.addError( "CameraPreset.LensFarPlaneMustBeyond", "<Lens> farPlane %# must be beyond nearPlane %#", outLens._farPlane, outLens._nearPlane );
                     bValid = false;
                 }
                 return bValid;
             }
 
             /** @brief 제한 상자를 읽습니다. `bounds` 를 켰으면 두 모서리를 모두 적어야 하고, 피치 범위는 뒤집히지 않아야 합니다. */
-            [[nodiscard]] static bool readConfiner( const XMLNode& node, CameraConfinerDef& outConfiner, string_view sourceName )
+            [[nodiscard]] static bool readConfiner( const XMLNode& node, CameraConfinerDef& outConfiner, ValidationContext& context )
             {
-                bool       bValid      = XMLFields::readProperties( node, outConfiner, sourceName );
+                bool       bValid      = XMLFields::readProperties( node, outConfiner, context );
                 const bool bBothCorner = node.findAttribute( "boundsMin" ) != nullptr && node.findAttribute( "boundsMax" ) != nullptr;
                 if ( outConfiner._bBounds && bBothCorner == false )
                 {
-                    SW_LOG_ERROR_ID( "CameraPreset.ConfinerBoundsTrueNeeds", "%#: <Confiner bounds=\"true\"> needs both boundsMin and boundsMax", sourceName );
+                    context.addError( "CameraPreset.ConfinerBoundsTrueNeeds", "<Confiner bounds=\"true\"> needs both boundsMin and boundsMax" );
                     bValid = false;
                 }
                 if ( outConfiner._pitchMax < outConfiner._pitchMin )
                 {
-                    SW_LOG_ERROR_ID( "CameraPreset.ConfinerPitchMaxBelowPitchMin", "%#: <Confiner> pitchMax %# is below pitchMin %#", sourceName, outConfiner._pitchMax.degrees(), outConfiner._pitchMin.degrees() );
+                    context.addError( "CameraPreset.ConfinerPitchMaxBelowPitchMin", "<Confiner> pitchMax %# is below pitchMin %#", outConfiner._pitchMax.degrees(), outConfiner._pitchMin.degrees() );
                     bValid = false;
                 }
                 return bValid;
             }
 
             /** @brief 프레이밍을 읽습니다. 소프트 존은 데드 존보다 작을 수 없습니다. */
-            [[nodiscard]] static bool readFraming( const XMLNode& node, CameraFramingDef& outFraming, string_view sourceName )
+            [[nodiscard]] static bool readFraming( const XMLNode& node, CameraFramingDef& outFraming, ValidationContext& context )
             {
-                bool       bValid      = XMLFields::readProperties( node, outFraming, sourceName );
+                bool       bValid      = XMLFields::readProperties( node, outFraming, context );
                 const bool bSoftInDead = outFraming._softZone._x < outFraming._deadZone._x || outFraming._softZone._y < outFraming._deadZone._y;
                 if ( bSoftInDead )
                 {
-                    SW_LOG_ERROR_ID( "CameraPreset.FramingSoftZoneMustNot", "%#: <Framing> softZone must not be smaller than deadZone", sourceName );
+                    context.addError( "CameraPreset.FramingSoftZoneMustNot", "<Framing> softZone must not be smaller than deadZone" );
                     bValid = false;
                 }
                 return bValid;
             }
 
             /** @brief 돌리 경로를 읽습니다. `<Point>` 의 `position` 은 필수이고 점은 둘 이상이어야 합니다. */
-            [[nodiscard]] static bool readDolly( const XMLNode& node, CameraDollyDef& outDolly, string_view sourceName )
+            [[nodiscard]] static bool readDolly( const XMLNode& node, CameraDollyDef& outDolly, ValidationContext& context )
             {
-                bool    bValid    = XMLFields::readProperties( node, outDolly, sourceName );
+                bool    bValid    = XMLFields::readProperties( node, outDolly, context );
                 XMLNode pointNode = node.findChild( "Point" );
                 if ( pointNode.isValid() )
                     outDolly._listPoint.clear();
                 for ( ; pointNode; pointNode = pointNode.findNextSibling( "Point" ) )
                 {
                     CameraDollyPointParams point;
-                    if ( XMLFields::readProperties( pointNode, point, sourceName ) )
+                    if ( XMLFields::readProperties( pointNode, point, context ) )
                         outDolly._listPoint.push_back( point._position );
                     else
                         bValid = false;
                 }
                 if ( outDolly._listPoint.size() < 2 )
                 {
-                    SW_LOG_ERROR_ID( "CameraPreset.DollyNeedsLeastTwo", "%#: <Dolly> needs at least two <Point>", sourceName );
+                    context.addError( "CameraPreset.DollyNeedsLeastTwo", "<Dolly> needs at least two <Point>" );
                     bValid = false;
                 }
                 return bValid;
             }
 
             /** @brief 프리셋 하나를 읽습니다. 섹션마다 스키마(Def 의 초기값 · `Min`/`Max`)로 읽고, 오류가 하나라도 있으면 false 입니다(오류는 `readProperties` 가 이름과 함께 알린다). */
-            [[nodiscard]] static bool readPreset( const XMLNode& node, CameraPresetDef& inoutDef, string_view sourceName )
+            [[nodiscard]] static bool readPreset( const XMLNode& node, CameraPresetDef& inoutDef, ValidationContext& context )
             {
                 bool bValid = true; // 머리 칸(id · 모르는 속성)은 부르는 쪽이 CameraPresetHeadParams 로 읽었다
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
@@ -125,68 +125,68 @@ namespace sw
                     const utf8* pName = child.getName();
                     if ( StringUtil::equals( pName, "View" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._view, sourceName ) && bValid;
+                        bValid = XMLFields::readProperties( child, inoutDef._view, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "Lens" ) )
                     {
-                        bValid = readLens( child, inoutDef._lens, sourceName ) && bValid;
+                        bValid = readLens( child, inoutDef._lens, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "Damping" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._damping, sourceName ) && bValid;
+                        bValid = XMLFields::readProperties( child, inoutDef._damping, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "BlendIn" ) )
                     {
-                        bValid = readBlend( child, inoutDef._blendIn, sourceName ) && bValid;
+                        bValid = readBlend( child, inoutDef._blendIn, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "Input" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._input, sourceName ) && bValid;
+                        bValid = XMLFields::readProperties( child, inoutDef._input, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "Confiner" ) )
                     {
-                        bValid = readConfiner( child, inoutDef._confiner, sourceName ) && bValid;
+                        bValid = readConfiner( child, inoutDef._confiner, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "Framing" ) )
                     {
-                        bValid = readFraming( child, inoutDef._framing, sourceName ) && bValid;
+                        bValid = readFraming( child, inoutDef._framing, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "Collision" ) )
                     {
                         // 섹션이 있으면 켜진다 — `enabled` 를 따로 적지 않는다.
-                        bValid                        = XMLFields::readProperties( child, inoutDef._collision, sourceName ) && bValid;
+                        bValid                        = XMLFields::readProperties( child, inoutDef._collision, context ) && bValid;
                         inoutDef._collision._bEnabled = SW_TRUE;
                         // 레이어를 코드가 짐작하지 않는다 — 없으면 암이 조용히 아무것에도 안 걸리거나 엉뚱한 것에 걸린다(감사 G-11).
                         if ( inoutDef._collision._listLayer.empty() )
                         {
-                            SW_LOG_ERROR_ID( "CameraPreset.CollisionNeedsLayers", "%#: preset '%#' <Collision> needs layers (the physics layers that block the arm)", sourceName,
-                                             inoutDef._id.c_str() );
+                            context.addError( "CameraPreset.CollisionNeedsLayers", "preset '%#' <Collision> needs layers (the physics layers that block the arm)",
+                                              inoutDef._id.c_str() );
                             bValid = false;
                         }
                     }
                     else if ( StringUtil::equals( pName, "Noise" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._noise, sourceName ) && bValid;
+                        bValid = XMLFields::readProperties( child, inoutDef._noise, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "HeadBob" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._headBob, sourceName ) && bValid;
+                        bValid = XMLFields::readProperties( child, inoutDef._headBob, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "Sweep" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._sweep, sourceName ) && bValid;
+                        bValid = XMLFields::readProperties( child, inoutDef._sweep, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "Dolly" ) )
                     {
-                        bValid = readDolly( child, inoutDef._dolly, sourceName ) && bValid;
+                        bValid = readDolly( child, inoutDef._dolly, context ) && bValid;
                     }
                     else if ( StringUtil::equals( pName, "PostProcess" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._postProcess, sourceName ) && bValid;
+                        bValid = XMLFields::readProperties( child, inoutDef._postProcess, context ) && bValid;
                     }
                     else
                     {
-                        SW_LOG_ERROR_ID( "Camera.PresetUnknownSection", "%#: preset '%#' has unknown section <%#>", sourceName, inoutDef._id.c_str(), pName );
+                        context.addError( "Camera.PresetUnknownSection", "preset '%#' has unknown section <%#>", inoutDef._id.c_str(), pName );
                         bValid = false;
                     }
                 }
@@ -312,7 +312,7 @@ namespace sw
         return pTarget != nullptr ? pTarget->_blendIn : _defaultBlend;
     }
 
-    uint32 CameraPresetCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 CameraPresetCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 기본 블렌드를 먼저 — `<BlendIn>` 이 없는 프리셋이 이 값으로 시작한다.
         using Element                          = XMLCatalogElement<CameraPresetCatalog>;
@@ -322,68 +322,68 @@ namespace sw
             Element::of<&CameraPresetCatalog::loadBlendRule>( "Blend" ).uncounted(),
             Element::of<&CameraPresetCatalog::loadContext>( "Context" ).uncounted(),
         };
-        const uint32 loadedCount = XMLCatalogReadResult::readInTableOrder( *this, root, sourceName, kArrElement )._loadedCount;
-        validateContextList( sourceName );
+        const uint32 loadedCount = XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
+        validateContextList( context.getSourceLabel() );
         return loadedCount;
     }
 
-    bool CameraPresetCatalog::loadDefaultBlend( const XMLNode& node, string_view sourceName )
+    bool CameraPresetCatalog::loadDefaultBlend( const XMLNode& node, ValidationContext& context )
     {
-        if ( CameraPresetInternal::readBlend( node, _defaultBlend, sourceName ) )
+        if ( CameraPresetInternal::readBlend( node, _defaultBlend, context ) )
             return true;
-        SW_LOG_ERROR_ID( "CameraPreset.DefaultBlendInvalidParams", "%#: <DefaultBlend> has invalid fields", sourceName );
+        context.addError( "CameraPreset.DefaultBlendInvalidParams", "<DefaultBlend> has invalid fields" );
         return false;
     }
 
-    bool CameraPresetCatalog::loadPreset( const XMLNode& node, string_view sourceName )
+    bool CameraPresetCatalog::loadPreset( const XMLNode& node, ValidationContext& context )
     {
         CameraPresetHeadParams head;
-        if ( XMLFields::readProperties( node, head, sourceName ) == false )
+        if ( XMLFields::readProperties( node, head, context ) == false )
             return false;
         const utf8* const pID = head._id.c_str();
         CameraPresetDef   def;
         def._id      = head._id;
         def._blendIn = _defaultBlend;
-        if ( CameraPresetInternal::readPreset( node, def, sourceName ) == false )
+        if ( CameraPresetInternal::readPreset( node, def, context ) == false )
         {
             // 틀린 값으로 반쯤 읽은 프리셋을 쓰지 않는다 — 켜려는 쪽이 없는 id 로 알게 된다.
-            SW_LOG_ERROR_ID( "CameraPreset.PresetInvalidFieldsSkipped", "%#: preset '%#' has invalid fields - skipped", sourceName, pID );
+            context.addError( "CameraPreset.PresetInvalidFieldsSkipped", "preset '%#' has invalid fields - skipped", pID );
             return false;
         }
         add( def );
         return true;
     }
 
-    bool CameraPresetCatalog::loadBlendRule( const XMLNode& node, string_view sourceName )
+    bool CameraPresetCatalog::loadBlendRule( const XMLNode& node, ValidationContext& context )
     {
         const utf8* pFrom = node.findAttribute( "from" );
         const utf8* pTo   = node.findAttribute( "to" );
         if ( StringUtil::isNullOrEmpty( pFrom ) || StringUtil::isNullOrEmpty( pTo ) )
         {
-            SW_LOG_ERROR_ID( "CameraPreset.BlendNeedsBothSkipped", "%#: <Blend> needs both from and to - skipped", sourceName );
+            context.addError( "CameraPreset.BlendNeedsBothSkipped", "<Blend> needs both from and to - skipped" );
             return false;
         }
         CameraBlendRule rule;
         rule._from  = hashed_string( pFrom );
         rule._to    = hashed_string( pTo );
         rule._blend = _defaultBlend;
-        if ( CameraPresetInternal::readBlend( node, rule._blend, sourceName, { "from", "to" } ) == false )
+        if ( CameraPresetInternal::readBlend( node, rule._blend, context, { "from", "to" } ) == false )
         {
-            SW_LOG_ERROR_ID( "CameraPreset.BlendInvalidFieldsSkipped", "%#: <Blend from=\"%#\" to=\"%#\"> has invalid fields - skipped", sourceName, pFrom, pTo );
+            context.addError( "CameraPreset.BlendInvalidFieldsSkipped", "<Blend from=\"%#\" to=\"%#\"> has invalid fields - skipped", pFrom, pTo );
             return false;
         }
         addBlendRule( rule );
         return true;
     }
 
-    bool CameraPresetCatalog::loadContext( const XMLNode& node, string_view sourceName )
+    bool CameraPresetCatalog::loadContext( const XMLNode& node, ValidationContext& issues )
     {
         CameraContextParams head;
-        if ( XMLFields::readProperties( node, head, sourceName ) == false )
+        if ( XMLFields::readProperties( node, head, issues ) == false )
             return false;
         if ( findContext( head._name ) != nullptr )
         {
-            SW_LOG_ERROR_ID( "CameraPreset.ContextDefinedTwice", "%#: context '%#' is defined twice - skipped", sourceName, head._name.c_str() );
+            issues.addError( "CameraPreset.ContextDefinedTwice", "context '%#' is defined twice - skipped", head._name.c_str() );
             return false;
         }
         CameraContextDef context;
@@ -394,14 +394,14 @@ namespace sw
         for ( XMLNode mapNode = node.findChild( "Map" ); mapNode; mapNode = mapNode.findNextSibling( "Map" ) )
         {
             CameraContextMap map;
-            if ( XMLFields::readProperties( mapNode, map, sourceName ) )
+            if ( XMLFields::readProperties( mapNode, map, issues ) )
                 context._listMap.push_back( map );
             else
                 bValid = false;
         }
         if ( bValid == false || context._listMap.empty() )
         {
-            SW_LOG_ERROR_ID( "CameraPreset.ContextNeedsMaps", "%#: context '%#' needs one or more valid <Map from to> - skipped", sourceName, head._name.c_str() );
+            issues.addError( "CameraPreset.ContextNeedsMaps", "context '%#' needs one or more valid <Map from to> - skipped", head._name.c_str() );
             return false;
         }
         _listContext.push_back( std::move( context ) );

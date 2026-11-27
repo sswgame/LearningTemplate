@@ -73,7 +73,7 @@ namespace sw
         for ( XMLNode line = root.findChild( kSettingsElement ); line.isValid(); line = line.findNextSibling( kSettingsElement ) )
         {
             InputMapBundleLine params;
-            if ( XMLFields::readProperties( line, params, sourceName ) == false || params._path.isSet() == false )
+            if ( XMLFields::readPropertiesAndReport( line, params, sourceName ) == false || params._path.isSet() == false )
             {
                 SW_LOG_ERROR_ID( "InputMapBundle.LineInvalid", "Input map bundle %#: an <%#> line needs path=\"<input map>\" and nothing else", sourceName, kSettingsElement );
                 return false;

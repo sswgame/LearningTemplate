@@ -11,6 +11,7 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -60,7 +61,7 @@ namespace sw
         }
     } // namespace
 
-    bool GameSettings::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    bool GameSettings::loadRoot( const XMLCatalogRoot& root, ValidationContext& issues )
     {
         // 칸 이름의 원본은 리플렉션 칸 표 하나다. 경로 칸은 `DataPath` 처리기만 값을 넣을 수 있어 이 텍스트 읽기를 거친다.
         // 손 읽기: 원소 이름이 리플렉션 칸 표에서 나오고 다른 읽는 쪽(엔진 설정 · 입력 맵 · 기본값)의 원소를 건너뛴다 — 고정 원소 표로 적을 수 없다.
@@ -87,15 +88,15 @@ namespace sw
             if ( StringUtil::equals( pName, "RequiredData" ) )
             {
                 RequiredDataParams line;
-                const bool         bRead = XMLFields::readProperties( child, line, sourceName ); // 두 칸 모두 필수
+                const bool         bRead = XMLFields::readProperties( child, line, issues ); // 두 칸 모두 필수
                 if ( bRead == false || line._kind.empty() || line._pack.empty() )
                 {
-                    SW_LOG_ERROR_ID( "GameSettings.GameSettingsRequiredDataNeedsBoth", "GameSettings %#: <RequiredData> needs both kind and pack (kind='%#' pack='%#')", sourceName, line._kind.c_str(), line._pack.c_str() );
+                    issues.addError( "GameSettings.GameSettingsRequiredDataNeedsBoth", "<RequiredData> needs both kind and pack (kind='%#' pack='%#')", line._kind.c_str(), line._pack.c_str() );
                     bOk = false;
                 }
                 else if ( _mapRequiredDataPack.emplace( line._kind, line._pack ).second == false )
                 {
-                    SW_LOG_ERROR_ID( "GameSettings.GameSettingsRequiredDataKindAppears", "GameSettings %#: <RequiredData kind=\"%#\"> appears twice", sourceName, line._kind.c_str() );
+                    issues.addError( "GameSettings.GameSettingsRequiredDataKindAppears", "<RequiredData kind=\"%#\"> appears twice", line._kind.c_str() );
                     bOk = false;
                 }
                 continue;
@@ -109,7 +110,7 @@ namespace sw
             }
             if ( pFound == nullptr )
             {
-                SW_LOG_ERROR_ID( "GameSettings.GameSettingsUnknownElementGame", "GameSettings %#: unknown element <%#> - game data goes in the game's own catalogs (there is no free-form key-value section)", sourceName, pName );
+                issues.addError( "GameSettings.GameSettingsUnknownElementGame", "unknown element <%#> - game data goes in the game's own catalogs (there is no free-form key-value section)", pName );
                 bOk = false;
                 continue;
             }
@@ -120,7 +121,7 @@ namespace sw
                 void* const                            pList     = pFound->getRawPtr( this );
                 if ( pSequence == nullptr || pList == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "GameSettings.GameSettingsListNotSequence", "GameSettings %#: <%#> is a container that is not a list - only list fields can be written in gamesettings", sourceName, pName );
+                    issues.addError( "GameSettings.GameSettingsListNotSequence", "<%#> is a container that is not a list - only list fields can be written in gamesettings", pName );
                     bOk = false;
                     continue;
                 }
@@ -132,7 +133,7 @@ namespace sw
                     void* const pElement = pSequence->getElement( pList, pSequence->getSize( pList ) - 1 );
                     if ( ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, pFound->_elementTypeName, pItemText, context ) == false )
                     {
-                        SW_LOG_ERROR_ID( "GameSettings.GameSettingsCannotRead", "GameSettings %#: <%#><item>%#</item></%#> cannot be read as %#", sourceName, pName, pItemText, pName, pFound->_elementTypeName.c_str() );
+                        issues.addError( "GameSettings.GameSettingsCannotRead", "<%#><item>%#</item></%#> cannot be read as %#", pName, pItemText, pName, pFound->_elementTypeName.c_str() );
                         bOk = false;
                     }
                 }
@@ -141,7 +142,7 @@ namespace sw
             const utf8* const pText = child.getText() != nullptr ? child.getText() : "";
             if ( PropertySerializer::applyPropertyText( *pFound, MutableObjectAddress{ this }, pText, context ) == false )
             {
-                SW_LOG_ERROR_ID( "GameSettings.GameSettingsCannotRead", "GameSettings %#: <%#>%#</%#> cannot be read as %#", sourceName, pName, pText, pName, pFound->_typeName.c_str() );
+                issues.addError( "GameSettings.GameSettingsCannotRead", "<%#>%#</%#> cannot be read as %#", pName, pText, pName, pFound->_typeName.c_str() );
                 bOk = false;
             }
         }
@@ -154,13 +155,13 @@ namespace sw
             const string_view text    = element.isValid() && element.getText() != nullptr ? string_view( element.getText() ) : string_view{};
             if ( PropertyConstraints::isRequiredValueMissing( prop, element.isValid(), element.isValid() ? &text : nullptr, RequiredScope::Root ) == false )
                 continue;
-            SW_LOG_ERROR_ID( "GameSettings.GameSettingsRequiredProperty", "GameSettings %#: <%#> is required (PROPERTY( Required ) - the initial value is not a default)", sourceName, elementName.c_str() );
+            issues.addError( "GameSettings.GameSettingsRequiredProperty", "<%#> is required (PROPERTY( Required ) - the initial value is not a default)", elementName.c_str() );
             bOk = false;
         }
         if ( bOk == false )
             return false;
 
-        SW_LOG_INFO_ID( "GameSettings.LoadedStart", "Loaded from %# (start=%#)", sourceName, _startMap.c_str() );
+        SW_LOG_INFO_ID( "GameSettings.LoadedStart", "Loaded from %# (start=%#)", issues.getSourceLabel(), _startMap.c_str() );
         return true;
     }
 

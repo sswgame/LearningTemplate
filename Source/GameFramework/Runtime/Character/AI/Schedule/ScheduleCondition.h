@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class GameFlags;
     class TagContainer;
     class XMLNode;
@@ -171,16 +172,14 @@ namespace sw
 
         /** @brief 조건 속성 이름이면 true 입니다. 읽는 쪽이 모르는 속성을 가려낼 때 씁니다. */
         static bool isConditionAttribute( const utf8* pName );
-        /** @brief "a, b;c" 를 이름 목록으로 읽습니다. */
-        static void parseNameList( string_view text, vector<hashed_string>& outListName );
         /** @brief "Dawn,Day" 를 때 마스크로 읽습니다. 모르는 이름은 @p ownerName 과 함께 경고합니다. */
-        static uint8 parsePhaseMask( string_view text, string_view sourceName, string_view ownerName );
+        static uint8 parsePhaseMask( string_view text, ValidationContext& context, string_view ownerName );
 
         /**
          * @brief 조건 속성을 모두 읽습니다. 이름 표에 없는 이름은 경고합니다(데이터 검사가 잡는다).
          * @return 깨진 숫자 · 범위 밖 확률 · 뒤집힌 호감도 범위 · 틀린 식이 있으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool loadFromXML( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, string_view sourceName, string_view ownerName );
+        [[nodiscard]] bool loadFromXML( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName );
 
         bool                    isEmpty() const { return _listClause.empty(); }
         ScheduleConditionResult evaluate( const ScheduleConditionContext& context ) const;

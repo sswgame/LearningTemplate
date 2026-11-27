@@ -100,7 +100,7 @@ namespace sw
         return nullptr;
     }
 
-    uint32 SurvivalHorrorCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 SurvivalHorrorCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<SurvivalHorrorCatalog>;
@@ -115,14 +115,14 @@ namespace sw
             Element::of<&SurvivalHorrorCatalog::loadDocument>( "Document" ),
             Element::of<&SurvivalHorrorCatalog::loadDeduction>( "Deduction" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool SurvivalHorrorCatalog::loadCombine( const XMLNode& node, string_view sourceName )
+    bool SurvivalHorrorCatalog::loadCombine( const XMLNode& node, ValidationContext& context )
     {
         SurvivalHorrorCombineDef combine;
-        if ( XMLFields::readProperties( node, combine, sourceName ) == false )
+        if ( XMLFields::readProperties( node, combine, context ) == false )
             return false;
         RecipeDef recipe;
         recipe._id      = combine._id;
@@ -130,44 +130,44 @@ namespace sw
         recipe._inputs.addItem( combine._firstItem, 1 );
         recipe._inputs.addItem( combine._secondItem, 1 );
         recipe._outputs.addItem( combine._outItem, combine._count );
-        return GameDataXML::addUnique( recipe, sourceName, _recipeCatalog );
+        return GameDataXML::addUnique( recipe, context, _recipeCatalog );
     }
 
-    bool SurvivalHorrorCatalog::loadDialLock( const XMLNode& node, string_view sourceName )
+    bool SurvivalHorrorCatalog::loadDialLock( const XMLNode& node, ValidationContext& context )
     {
         SurvivalHorrorDialLockDef lock;
-        bool                      bValid = XMLFields::readProperties( node, lock, sourceName, { "code" } );
-        bValid                           = SurvivalHorrorCatalogInternal::readDigits( node.getAttributeText( "code" ), lock._listDigit, sourceName, lock._id ) && bValid;
-        return bValid && GameDataXML::addUnique( lock, sourceName, _dialLockCatalog );
+        bool                      bValid = XMLFields::readProperties( node, lock, context, { "code" } );
+        bValid                           = SurvivalHorrorCatalogInternal::readDigits( node.getAttributeText( "code" ), lock._listDigit, context.getSourceLabel(), lock._id ) && bValid;
+        return bValid && GameDataXML::addUnique( lock, context, _dialLockCatalog );
     }
 
-    bool SurvivalHorrorCatalog::loadSequence( const XMLNode& node, string_view sourceName )
+    bool SurvivalHorrorCatalog::loadSequence( const XMLNode& node, ValidationContext& context )
     {
         SurvivalHorrorSequenceDef sequence;
-        if ( XMLFields::readProperties( node, sequence, sourceName ) == false )
+        if ( XMLFields::readProperties( node, sequence, context ) == false )
             return false;
         if ( sequence._listStep.empty() )
         {
-            SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.SequenceNeedsStepsB", "%#: sequence '%#' needs steps=\"a,b,...\"", sourceName, sequence._id.c_str() );
+            context.addError( "SurvivalHorrorCatalog.SequenceNeedsStepsB", "sequence '%#' needs steps=\"a,b,...\"", sequence._id.c_str() );
             return false;
         }
-        return GameDataXML::addUnique( sequence, sourceName, _sequenceCatalog );
+        return GameDataXML::addUnique( sequence, context, _sequenceCatalog );
     }
 
-    bool SurvivalHorrorCatalog::loadDocument( const XMLNode& node, string_view sourceName )
+    bool SurvivalHorrorCatalog::loadDocument( const XMLNode& node, ValidationContext& context )
     {
         SurvivalHorrorDocumentDef document;
-        if ( XMLFields::readProperties( node, document, sourceName ) == false )
+        if ( XMLFields::readProperties( node, document, context ) == false )
             return false;
-        return GameDataXML::addUnique( document, sourceName, _documentCatalog );
+        return GameDataXML::addUnique( document, context, _documentCatalog );
     }
 
-    bool SurvivalHorrorCatalog::loadDeduction( const XMLNode& node, string_view sourceName )
+    bool SurvivalHorrorCatalog::loadDeduction( const XMLNode& node, ValidationContext& context )
     {
         SurvivalHorrorDeductionDef deduction;
-        bool                       bValid = XMLFields::readProperties( node, deduction, sourceName, { "links" } );
-        bValid                            = SurvivalHorrorCatalogInternal::readLinks( node.getAttributeText( "links" ), deduction._listRequiredLink, sourceName, deduction._id ) && bValid;
-        return bValid && GameDataXML::addUnique( deduction, sourceName, _deductionCatalog );
+        bool                       bValid = XMLFields::readProperties( node, deduction, context, { "links" } );
+        bValid                            = SurvivalHorrorCatalogInternal::readLinks( node.getAttributeText( "links" ), deduction._listRequiredLink, context.getSourceLabel(), deduction._id ) && bValid;
+        return bValid && GameDataXML::addUnique( deduction, context, _deductionCatalog );
     }
 
     GridInventory::ShapeDelegate SurvivalHorrorCatalog::makeShapeLookup() const

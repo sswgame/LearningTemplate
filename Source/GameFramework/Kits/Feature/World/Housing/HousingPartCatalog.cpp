@@ -88,29 +88,29 @@ namespace sw
         return outListProblem.size() == firstCount;
     }
 
-    uint32 HousingPartCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 HousingPartCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        if ( root.readProperties( _root, sourceName ) == false )
+        if ( root.readProperties( _root, context ) == false )
             return 0;
         using Element                          = XMLCatalogElement<HousingPartCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&HousingPartCatalog::loadPart>( "Part" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         // 스냅 지점 · 판은 모든 부품을 읽은 뒤에 본다(앞 부품이 뒤 부품의 소켓 종류를 가리킬 수 있다). 이어받기(`replaces`)는 참조 표(`datacatalogreferences.xml`)가 본다. 하나라도 틀리면 파일 전체를 거절한다 — 틀린 부품을 빼고 쓰면 그 부품의 세이브가 조용히 사라진다.
         vector<string> listProblem;
         for ( const HousingPartDef& part : getParts() )
             (void)validatePart( part, listProblem );
         for ( const string& problem : listProblem )
-            SW_LOG_ERROR_ID( "HousingPartCatalog.PartInvalid", "%#: %#", sourceName, problem );
+            context.addError( "HousingPartCatalog.PartInvalid", "%#", problem );
         return listProblem.empty() ? result._loadedCount : 0;
     }
 
-    bool HousingPartCatalog::loadPart( const XMLNode& node, string_view sourceName )
+    bool HousingPartCatalog::loadPart( const XMLNode& node, ValidationContext& context )
     {
         HousingPartDef part;
-        bool           bValid = XMLFields::readProperties( node, part, sourceName );
-        bValid                = GameDataXML::readChildrenInto( node, "Socket", sourceName, part._listSocket ) && bValid;
+        bool           bValid = XMLFields::readProperties( node, part, context );
+        bValid                = GameDataXML::readChildrenInto( node, "Socket", context, part._listSocket ) && bValid;
         return bValid && addPart( part );
     }
 } // namespace sw

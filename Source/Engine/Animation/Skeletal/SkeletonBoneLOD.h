@@ -21,6 +21,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class DataInheritanceSource;
     class Mesh;
     class Skeleton;
@@ -118,7 +119,7 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<SkeletonBoneLOD>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 루트 객체를 읽습니다. */
-        [[nodiscard]] bool parseRoot( const XMLNode& root, string_view sourceLabel );
+        [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
         /** @brief 펼친 글을 읽습니다. */
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
 

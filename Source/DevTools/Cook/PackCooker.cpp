@@ -285,7 +285,7 @@ namespace sw
                                       AssetComposer::mergeLayer( layerText, layerID, AssetComposeContext::forDocument(), target, mergedText );
                         }
                         XMLDocument doc;
-                        if ( bMerged && doc.parse( mergedText, target ) && references.validateDocument( doc.getRoot(), target ) )
+                        if ( bMerged && doc.parse( mergedText, target ) && references.validateDocumentAndReport( doc.getRoot(), target ) )
                             continue;
                         SW_LOG_ERROR_ID( "PackCooker.BrokenLayeredCatalog", "Pack cook: '%#' with its asset layers (last '%#') does not compose or names ids that are not in it (rules in %#)", target,
                                          mapTargetLayer[target].back(), DataCatalogReferenceRules::kTableAssetID );
@@ -822,7 +822,7 @@ namespace sw
                 if ( references.isRootMentioned( packedText ) )
                 {
                     XMLDocument doc;
-                    if ( doc.parse( packedText, absPath.str() ) && doc.getRoot().isValid() && references.validateDocument( doc.getRoot(), absPath.str() ) == false )
+                    if ( doc.parse( packedText, absPath.str() ) && doc.getRoot().isValid() && references.validateDocumentAndReport( doc.getRoot(), absPath.str() ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackCookBrokenReference", "Pack cook: '%#' names ids that are not in the file (rules in %#)", absPath.str(), DataCatalogReferenceRules::kTableAssetID );
                         return false;

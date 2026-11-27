@@ -117,7 +117,7 @@ namespace sw
                 const RigXMLList colliders = reader.readArray( "colliders", false );
                 for ( size_t index = 0; bOk && colliders.isValid() && index < colliders.size(); ++index )
                 {
-                    RigXMLReader            colliderReader( colliders.at( index ), reader.getContext() );
+                    RigXMLReader            colliderReader( colliders.at( index ), reader.getIssues() );
                     RigSpringColliderParams colliderParams;
                     bOk = colliderReader.readProperties( colliderParams );
                     bOk = colliderReader.finish() && bOk;
@@ -140,7 +140,7 @@ namespace sw
                 _settings._listParticle.clear();
                 for ( size_t index = 0; bOk && joints.isValid() && index < joints.size(); ++index )
                 {
-                    RigXMLReader         jointReader( joints.at( index ), reader.getContext() );
+                    RigXMLReader         jointReader( joints.at( index ), reader.getIssues() );
                     RigSpringJointParams jointParams;
                     jointParams._stiffness = _settings._stiffness;
                     jointParams._axisPull  = _settings._axisPull;
@@ -314,7 +314,7 @@ namespace sw
                 const RigXMLList poses = reader.readArray( "poses", true );
                 for ( size_t index = 0; bOk && poses.isValid() && index < poses.size(); ++index )
                 {
-                    RigXMLReader        poseReader( poses.at( index ), reader.getContext() );
+                    RigXMLReader        poseReader( poses.at( index ), reader.getIssues() );
                     RigDriverPoseParams poseParams;
                     bOk = poseReader.readProperties( poseParams );
                     DriverPose pose{};
@@ -323,7 +323,7 @@ namespace sw
                     const RigXMLList morphs = poseReader.readArray( "morphs", false );
                     for ( size_t morphIndex = 0; bOk && morphs.isValid() && morphIndex < morphs.size(); ++morphIndex )
                     {
-                        RigXMLReader         morphReader( morphs.at( morphIndex ), reader.getContext() );
+                        RigXMLReader         morphReader( morphs.at( morphIndex ), reader.getIssues() );
                         RigDriverMorphParams morphProperties;
                         bOk = morphReader.readProperties( morphProperties );
                         bOk = morphReader.finish() && bOk;
@@ -335,7 +335,7 @@ namespace sw
                     const RigXMLList bones = poseReader.readArray( "bones", false );
                     for ( size_t boneIndex = 0; bOk && bones.isValid() && boneIndex < bones.size(); ++boneIndex )
                     {
-                        RigXMLReader            boneReader( bones.at( boneIndex ), reader.getContext() );
+                        RigXMLReader            boneReader( bones.at( boneIndex ), reader.getIssues() );
                         RigCorrectiveBoneParams boneProperties;
                         bOk = boneReader.readProperties( boneProperties );
                         bOk = boneReader.finish() && bOk;

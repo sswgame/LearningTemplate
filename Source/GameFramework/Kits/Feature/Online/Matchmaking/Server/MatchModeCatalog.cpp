@@ -13,26 +13,26 @@
 
 namespace sw
 {
-    uint32 MatchModeCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 MatchModeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<MatchModeCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&MatchModeCatalog::loadMode>( "Mode" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool MatchModeCatalog::loadMode( const XMLNode& node, string_view sourceName )
+    bool MatchModeCatalog::loadMode( const XMLNode& node, ValidationContext& context )
     {
         // 정의의 id 필드(`_modeID`)은 와이어 · 저장 이름이라 데이터의 `id` 속성은 손으로 읽는다.
         MatchModeDef mode;
-        bool         bValid = XMLFields::readProperties( node, mode, sourceName, { "id" } );
+        bool         bValid = XMLFields::readProperties( node, mode, context, { "id" } );
         const utf8*  pID    = node.findAttribute( "id" );
         if ( StringUtil::isNullOrEmpty( pID ) )
         {
-            SW_LOG_ERROR_ID( "MatchModeCatalog.ModeNeedsId", "%#: <Mode> needs id=\"...\"", sourceName );
+            context.addError( "MatchModeCatalog.ModeNeedsId", "<Mode> needs id=\"...\"" );
             return false;
         }
         mode._modeID = pID;

@@ -216,21 +216,21 @@ namespace sw
         return nullptr;
     }
 
-    uint32 ProjectileCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 ProjectileCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ProjectileCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ProjectileCatalog::loadProjectile>( "Projectile" ),
             Element::of<&ProjectileCatalog::loadImpact>( "Impact" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool ProjectileCatalog::loadProjectile( const XMLNode& node, string_view sourceName )
+    bool ProjectileCatalog::loadProjectile( const XMLNode& node, ValidationContext& context )
     {
         // 적지 않은 칸은 ProjectileDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 틀린 식은 그 탄을 넣지 않는 오류다(자르지 않는다).
         ProjectileDef projectile;
-        bool          bValid = XMLFields::readProperties( node, projectile, sourceName );
+        bool          bValid = XMLFields::readProperties( node, projectile, context );
         for ( const TagID& tag : projectile._listTag )
         {
             projectile._tags.addTag( tag );
@@ -238,29 +238,29 @@ namespace sw
         bValid = GameDataXML::readChildrenInto( node, "OnHit", projectile._listHitAction, [&]( const XMLNode& actionNode, ProjectileHitAction& outAction )
         {
             ProjectileHitActionDef text;
-            return XMLFields::readProperties( actionNode, text, sourceName ) && ConditionExpr::compile( text._when, sourceName, outAction._when, ProjectileDefInternal::kBareTag ) &&
-                   GameActionCall::compileText( text._call, sourceName, outAction._call );
+            return XMLFields::readProperties( actionNode, text, context ) && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, ProjectileDefInternal::kBareTag ) &&
+                   GameActionCall::compileText( text._call, context.getSourceLabel(), outAction._call );
         } ) && bValid;
         if ( projectile._id.empty() || bValid == false )
         {
-            SW_LOG_ERROR_ID( "Projectile.ProjectileInvalidSkipped", "%#: projectile '%#' has invalid fields - skipped", sourceName, projectile._id.c_str() );
+            context.addError( "Projectile.ProjectileInvalidSkipped", "projectile '%#' has invalid fields - skipped", projectile._id.c_str() );
             return false;
         }
         return add( projectile ) >= 0;
     }
 
-    bool ProjectileCatalog::loadImpact( const XMLNode& node, string_view sourceName )
+    bool ProjectileCatalog::loadImpact( const XMLNode& node, ValidationContext& context )
     {
         ProjectileImpactDef impact;
-        if ( XMLFields::readProperties( node, impact, sourceName ) == false )
+        if ( XMLFields::readProperties( node, impact, context ) == false )
             return false;
-        if ( ConditionExpr::compile( impact._when, sourceName, impact._whenExpr, ProjectileDefInternal::kBareTag ) == false )
+        if ( ConditionExpr::compile( impact._when, context.getSourceLabel(), impact._whenExpr, ProjectileDefInternal::kBareTag ) == false )
             return false;
         for ( const ProjectileImpactDef& existing : _listImpact )
         {
             if ( existing._id == impact._id )
             {
-                SW_LOG_ERROR_ID( "Projectile.ImpactDuplicateID", "%#: <Impact id=\"%#\"> appears twice", sourceName, impact._id.c_str() );
+                context.addError( "Projectile.ImpactDuplicateID", "<Impact id=\"%#\"> appears twice", impact._id.c_str() );
                 return false;
             }
         }

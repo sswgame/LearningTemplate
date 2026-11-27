@@ -15,13 +15,13 @@ namespace sw
     namespace
     {
         /** @brief 연금술 물건 하나를 읽습니다. 오일은 칼에 바른 뒤 적중 횟수(`hits`)가 1 이상이어야 합니다. */
-        [[nodiscard]] bool readAlchemyItem( const XMLNode& node, string_view sourceName, MonsterHuntAlchemyDef& outItem )
+        [[nodiscard]] bool readAlchemyItem( const XMLNode& node, ValidationContext& context, MonsterHuntAlchemyDef& outItem )
         {
-            if ( XMLFields::readProperties( node, outItem, sourceName ) == false )
+            if ( XMLFields::readProperties( node, outItem, context ) == false )
                 return false;
             if ( outItem._kind == MonsterHuntAlchemyKind::Oil && outItem._hits < 1 )
             {
-                SW_LOG_ERROR_ID( "MonsterHuntCatalog.OilNeedsHitsMore", "%#: oil '%#' needs hits=\"...\" of 1 or more", sourceName, outItem._id.c_str() );
+                context.addError( "MonsterHuntCatalog.OilNeedsHitsMore", "oil '%#' needs hits=\"...\" of 1 or more", outItem._id.c_str() );
                 return false;
             }
             return true;
@@ -47,7 +47,7 @@ namespace sw
         return pColor != nullptr ? pColor->_color : hashed_string{};
     }
 
-    uint32 MonsterHuntCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 MonsterHuntCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<MonsterHuntCatalog>;
@@ -62,7 +62,7 @@ namespace sw
             Element::of<&MonsterHuntCatalog::_mutagenCatalog>( "Mutagen" ),
             Element::of<&MonsterHuntCatalog::loadContract>( "Contract" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         // 약점은 종류(`kind`)에 따라 표식 · 연금술 물건을 가리킨다 — 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 정책은 표와 같다: 깨진 필수 참조는 로드 실패다
         // (예전에는 오류만 남기고 항목을 둔 채 로드가 성공했다).
         bool bReferenced = true;
@@ -73,37 +73,37 @@ namespace sw
                 const bool bSign = weakness._kind == MonsterHuntWeaknessKind::Sign;
                 if ( bSign ? _signCatalog.find( weakness._id ) != nullptr : _alchemyCatalog.find( weakness._id ) != nullptr )
                     continue;
-                SW_LOG_ERROR_ID( "MonsterHuntCatalog.MonsterNamesUnknownWeakness", "%#: monster '%#' names an unknown weakness '%#' - the catalog does not load", sourceName, monster._id.c_str(),
-                                 weakness._id.c_str() );
+                context.addError( "MonsterHuntCatalog.MonsterNamesUnknownWeakness", "monster '%#' names an unknown weakness '%#' - the catalog does not load", monster._id.c_str(),
+                                  weakness._id.c_str() );
                 bReferenced = false;
             }
         }
         return bReferenced ? result._loadedCount : 0;
     }
 
-    bool MonsterHuntCatalog::loadAlchemyItem( const XMLNode& node, string_view sourceName )
+    bool MonsterHuntCatalog::loadAlchemyItem( const XMLNode& node, ValidationContext& context )
     {
         MonsterHuntAlchemyDef item;
-        if ( readAlchemyItem( node, sourceName, item ) == false )
+        if ( readAlchemyItem( node, context, item ) == false )
             return false;
         (void)_alchemyCatalog.add( item );
         return true;
     }
 
-    bool MonsterHuntCatalog::loadMonster( const XMLNode& node, string_view sourceName )
+    bool MonsterHuntCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
     {
         MonsterHuntMonsterDef monster;
-        bool                  bValid = XMLFields::readProperties( node, monster, sourceName );
+        bool                  bValid = XMLFields::readProperties( node, monster, context );
         if ( monster._listElement.empty() && monster._category.empty() == false )
             monster._listElement.push_back( monster._category ); // 방어 속성을 적지 않으면 분류 하나다(`_listElement` 의 정의)
         bValid = GameDataXML::readChildrenInto( node, "Weakness", monster._listWeakness, [&]( const XMLNode& child, MonsterHuntWeakness& outWeakness )
         {
-            if ( XMLFields::readProperties( child, outWeakness, sourceName ) == false )
+            if ( XMLFields::readProperties( child, outWeakness, context ) == false )
                 return false;
             if ( outWeakness._knowledge > monster._maxKnowledge )
             {
-                SW_LOG_ERROR_ID( "MonsterHuntCatalog.MonsterWeaknessNeedsKnowledge", "%#: monster '%#' weakness '%#' needs knowledge %# above maxKnowledge %#", sourceName, monster._id.c_str(),
-                                 outWeakness._id.c_str(), outWeakness._knowledge, monster._maxKnowledge );
+                context.addError( "MonsterHuntCatalog.MonsterWeaknessNeedsKnowledge", "monster '%#' weakness '%#' needs knowledge %# above maxKnowledge %#", monster._id.c_str(),
+                                  outWeakness._id.c_str(), outWeakness._knowledge, monster._maxKnowledge );
                 return false;
             }
             return true;
@@ -113,15 +113,15 @@ namespace sw
         return bValid;
     }
 
-    bool MonsterHuntCatalog::loadContract( const XMLNode& node, string_view sourceName )
+    bool MonsterHuntCatalog::loadContract( const XMLNode& node, ValidationContext& context )
     {
         MonsterHuntContractDef contract;
-        bool                   bValid = XMLFields::readProperties( node, contract, sourceName );
+        bool                   bValid = XMLFields::readProperties( node, contract, context );
         for ( XMLNode stepNode = node.findChild( "Step" ); stepNode; stepNode = stepNode.findNextSibling( "Step" ) )
         {
             MonsterHuntContractStepDef step;
-            bValid = XMLFields::readProperties( stepNode, step, sourceName ) && bValid;
-            bValid = GameDataXML::readChildrenInto( stepNode, "Clue", sourceName, step._listClue ) && bValid;
+            bValid = XMLFields::readProperties( stepNode, step, context ) && bValid;
+            bValid = GameDataXML::readChildrenInto( stepNode, "Clue", context, step._listClue ) && bValid;
             contract._listStep.push_back( step );
         }
         if ( bValid )

@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -42,7 +43,7 @@ namespace sw
              * @details 적었으면 네 값이 모두 읽혀야 합니다. 모자라거나 깨진 값은 오류이고 표를 바꾸지 않습니다.
              */
             template <typename TParse>
-            [[nodiscard]] static bool readFour( const XMLNode& node, const utf8* pName, string_view sourceName, TParse parse,
+            [[nodiscard]] static bool readFour( const XMLNode& node, const utf8* pName, ValidationContext& context, TParse parse,
                                                 int32 ( &inoutArrValue )[kSRPGMoveTypeCount] )
             {
                 const string_view text = node.getAttributeText( pName );
@@ -60,7 +61,7 @@ namespace sw
                 } );
                 if ( bValid == false || count != kSRPGMoveTypeCount )
                 {
-                    SW_LOG_ERROR_ID( "SRPGCatalog.NeedsFourValuesGround", "%#: <%# %#=\"%#\"> needs four values (Ground Air Space Water)", sourceName, node.getName(), pName, text );
+                    context.addError( "SRPGCatalog.NeedsFourValuesGround", "<%# %#=\"%#\"> needs four values (Ground Air Space Water)", node.getName(), pName, text );
                     return false;
                 }
                 std::copy( arrValue, arrValue + kSRPGMoveTypeCount, inoutArrValue );
@@ -68,13 +69,14 @@ namespace sw
             }
 
             /** @brief 파일럿 능력치 다섯 칸을 이름으로 읽습니다. 적지 않은 칸은 Def 의 초기값이고, 깨진 값은 오류입니다. */
-            [[nodiscard]] static bool readPilotStats( const XMLNode& node, const utf8* const ( &arrName )[kSRPGPilotStatCount], int32 ( &inoutArrValue )[kSRPGPilotStatCount] )
+            [[nodiscard]] static bool readPilotStats( const XMLNode& node, const utf8* const ( &arrName )[kSRPGPilotStatCount], ValidationContext& context,
+                                                      int32 ( &inoutArrValue )[kSRPGPilotStatCount] )
             {
                 bool bValid = true;
                 for ( int32 stat = 0; stat < kSRPGPilotStatCount; ++stat )
                 {
                     optional<int32> value;
-                    if ( node.readOptionalAttribute( arrName[stat], value ) == false )
+                    if ( node.readOptionalAttribute( arrName[stat], value, context ) == false )
                         bValid = false;
                     else if ( value.has_value() )
                         inoutArrValue[stat] = *value;
@@ -134,7 +136,7 @@ namespace sw
         return true;
     }
 
-    uint32 SRPGCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 SRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<SRPGCatalog>;
@@ -147,11 +149,11 @@ namespace sw
             Element::of<&SRPGCatalog::loadUnit>( "Unit" ),
             Element::of<&SRPGCatalog::loadPilot>( "Pilot" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         // 규칙은 데이터에만 있다 — 한 번도 `<Rules>` 를 읽지 못한 카탈로그는 로드 실패다(전장이 C++ 기본값으로 열리지 않는다, 감사 K-4).
         if ( _rulesCount == 0 )
         {
-            SW_LOG_ERROR_ID( "SRPGCatalog.RulesMissing", "%#: <SRPGCatalog> needs one <Rules .../> line (every rule value is data)", sourceName );
+            context.addError( "SRPGCatalog.RulesMissing", "<SRPGCatalog> needs one <Rules .../> line (every rule value is data)" );
             return 0;
         }
 
@@ -159,17 +161,17 @@ namespace sw
         return result._loadedCount;
     }
 
-    bool SRPGCatalog::loadRules( const XMLNode& node, string_view sourceName )
+    bool SRPGCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
         SRPGSettings rules;
-        if ( XMLFields::readProperties( node, rules, sourceName ) == false )
+        if ( XMLFields::readProperties( node, rules, context ) == false )
         {
-            SW_LOG_ERROR_ID( "SRPGCatalog.RulesInvalid", "%#: <Rules> has missing or out-of-range values", sourceName );
+            context.addError( "SRPGCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );
             return false;
         }
         if ( rules._moraleMin > rules._moraleStart || rules._moraleStart > rules._moraleMax )
         {
-            SW_LOG_ERROR_ID( "SRPGCatalog.RulesMoraleOutOfOrder", "%#: <Rules> needs moraleMin <= moraleStart <= moraleMax (got %# / %# / %#)", sourceName, rules._moraleMin, rules._moraleStart, rules._moraleMax );
+            context.addError( "SRPGCatalog.RulesMoraleOutOfOrder", "<Rules> needs moraleMin <= moraleStart <= moraleMax (got %# / %# / %#)", rules._moraleMin, rules._moraleStart, rules._moraleMax );
             return false;
         }
         _rules = rules; // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다 — 칸 일부만 두지 않는다
@@ -177,20 +179,20 @@ namespace sw
         return true;
     }
 
-    bool SRPGCatalog::loadTerrain( const XMLNode& node, string_view sourceName )
+    bool SRPGCatalog::loadTerrain( const XMLNode& node, ValidationContext& context )
     {
         SRPGTerrainDef def;
-        bool           bValid = XMLFields::readProperties( node, def, sourceName, { "cost" } );
-        bValid                = SRPGCatalogInternal::readFour( node, "cost", sourceName, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) && bValid;
+        bool           bValid = XMLFields::readProperties( node, def, context, { "cost" } );
+        bValid                = SRPGCatalogInternal::readFour( node, "cost", context, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) && bValid;
         if ( bValid )
             (void)_terrainCatalog.add( def );
         return bValid;
     }
 
-    bool SRPGCatalog::loadWeapon( const XMLNode& node, string_view sourceName )
+    bool SRPGCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
     {
         SRPGWeaponDef def;
-        bool          bValid = XMLFields::readProperties( node, def, sourceName, { "pattern" } );
+        bool          bValid = XMLFields::readProperties( node, def, context, { "pattern" } );
         if ( def.isMap() )
         {
             // MAP 병기의 범위는 "x,y x,y ..." 이고 반드시 적는다(기준 셀 하나로 물러나지 않는다).
@@ -201,20 +203,20 @@ namespace sw
                     def._listMapOffset.push_back( int2{ static_cast<int32>( cell._x ), static_cast<int32>( cell._y ) } );
                 else
                 {
-                    SW_LOG_ERROR_ID( "SRPGCatalog.MAPWeaponBadPattern", "%#: MAP weapon '%#' has a bad pattern cell '%#' (x,y)", sourceName, def._id.c_str(), token );
+                    context.addError( "SRPGCatalog.MAPWeaponBadPattern", "MAP weapon '%#' has a bad pattern cell '%#' (x,y)", def._id.c_str(), token );
                     bValid = false;
                 }
             } );
             if ( def._listMapOffset.empty() )
             {
-                SW_LOG_ERROR_ID( "SRPGCatalog.MAPWeaponNeedsPattern", "%#: MAP weapon '%#' needs pattern=\"x,y ...\"", sourceName, def._id.c_str() );
+                context.addError( "SRPGCatalog.MAPWeaponNeedsPattern", "MAP weapon '%#' needs pattern=\"x,y ...\"", def._id.c_str() );
                 bValid = false;
             }
             def._bCounter = false; // MAP 병기로는 반격하지 않는다(규칙이다)
         }
         else if ( node.getAttributeText( "pattern" ).empty() == false )
         {
-            SW_LOG_ERROR_ID( "SRPGCatalog.WeaponPatternButNo", "%#: weapon '%#' has a pattern but no map=\"Self|Target\"", sourceName, def._id.c_str() );
+            context.addError( "SRPGCatalog.WeaponPatternButNo", "weapon '%#' has a pattern but no map=\"Self|Target\"", def._id.c_str() );
             bValid = false;
         }
         if ( bValid )
@@ -222,18 +224,18 @@ namespace sw
         return bValid;
     }
 
-    bool SRPGCatalog::loadUnit( const XMLNode& node, string_view sourceName )
+    bool SRPGCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
     {
         using Internal = SRPGCatalogInternal;
         SRPGUnitDef def;
-        bool        bValid = XMLFields::readProperties( node, def, sourceName, { "aptitude", "developsTo" } );
-        bValid             = Internal::readFour( node, "aptitude", sourceName, &SRPGCatalog::parseAptitude, def._arrAptitude ) && bValid;
+        bool        bValid = XMLFields::readProperties( node, def, context, { "aptitude", "developsTo" } );
+        bValid             = Internal::readFour( node, "aptitude", context, &SRPGCatalog::parseAptitude, def._arrAptitude ) && bValid;
         XMLReadUtil::forEachNamedNumber( node.getAttributeText( "developsTo" ), SRPGDevelopTarget{}._requiredLevel, XMLReadUtil::MissingValue::UseDefault,
                                          [&]( string_view token, string_view unitName, int32 requiredLevel, bool bLevel )
         {
             if ( bLevel == false || requiredLevel < 1 )
             {
-                SW_LOG_ERROR_ID( "SRPGCatalog.UnitBadDevelopLevel", "%#: unit '%#' has a bad develop level in '%#'", sourceName, def._id.c_str(), token );
+                context.addError( "SRPGCatalog.UnitBadDevelopLevel", "unit '%#' has a bad develop level in '%#'", def._id.c_str(), token );
                 bValid = false;
                 return;
             }
@@ -247,15 +249,16 @@ namespace sw
         return bValid;
     }
 
-    bool SRPGCatalog::loadPilot( const XMLNode& node, string_view sourceName )
+    bool SRPGCatalog::loadPilot( const XMLNode& node, ValidationContext& context )
     {
         using Internal = SRPGCatalogInternal;
         SRPGPilotDef def;
-        bool         bValid = XMLFields::readProperties( node, def, sourceName,
+        bool         bValid = XMLFields::readProperties( node, def, context,
                                                          { "shooting", "melee", "reaction", "awaken", "defense", "growShooting", "growMelee", "growReaction",
                                                            "growAwaken", "growDefense" } );
-        bValid              = Internal::readPilotStats( node, Internal::kArrPilotStatName, def._arrStat ) && bValid;
-        bValid              = Internal::readPilotStats( node, Internal::kArrPilotGrowthName, def._arrGrowth ) && bValid;
+        bValid              = Internal::readPilotStats( node, Internal::kArrPilotStatName, context, def._arrStat ) && bValid;
+        bValid              = Internal::readPilotStats( node, Internal::kArrPilotGrowthName, context, def._arrGrowth ) && bValid;
+        bValid              = bValid;
         if ( bValid )
             (void)_pilotCatalog.add( def );
         return bValid;

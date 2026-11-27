@@ -21,6 +21,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     struct FloatCurve;
     struct TypeInfo;
 
@@ -29,8 +30,7 @@ namespace sw
     /**
      * @struct GameDataXML
      * @brief 카탈로그(작물, 무기, 블록, 코스터 레이아웃, 몬스터 등)가 저마다 적던 "문서를 열고, 루트를 찾고, 실패하면 경고한다"를 한 곳에 모읍니다.
-     * @details 경고 문구가 같아야 로그를 걸러 보기 쉽다.
-     *          경로로 읽으면 @p outSourceName 이 절대 경로가 되어서, 이후 경고가 어느 파일인지 가리킨다.
+     * @details 경고 문구가 같아야 로그를 걸러 보기 쉽다. 읽기의 오류는 문맥(`ValidationContext`)에 적고, 로그는 문서를 다 읽은 자리(`XMLCatalogLoader`)가 한 번 낸다.
      */
     struct SW_GF_API GameDataXML
     {
@@ -44,23 +44,23 @@ namespace sw
          *          멤버 포인터를 카탈로그 안에서 넘기므로 루트 읽기는 비공개로 둘 수 있다.
          */
         template <typename TLoader, typename TResult>
-        [[nodiscard]] static bool loadFromAsset( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, string_view ), const AssetID& assetID, const utf8* pRootName )
+        [[nodiscard]] static bool loadFromAsset( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, ValidationContext& ), const AssetID& assetID, const utf8* pRootName )
         {
             RootCall<TLoader, TResult> call{ loader, pLoadRoot };
             return XMLCatalogLoader::loadFromAsset( &call, &RootCall<TLoader, TResult>::invoke, assetID, pRootName );
         }
         /** @brief `loadFromAsset` 의 XML 문자열 버전입니다. 테스트와 에디터 미리보기(`loadFromDetachedText`)가 씁니다. */
         template <typename TLoader, typename TResult>
-        [[nodiscard]] static bool loadFromDetachedText( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, string_view ), string_view xmlText, string_view sourceName,
+        [[nodiscard]] static bool loadFromDetachedText( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, ValidationContext& ), string_view xmlText, string_view sourceName,
                                                         const utf8* pRootName )
         {
             RootCall<TLoader, TResult> call{ loader, pLoadRoot };
             return XMLCatalogLoader::loadFromDetachedText( &call, &RootCall<TLoader, TResult>::invoke, xmlText, sourceName, pRootName );
         }
 
-        /** @brief `loadFromAsset` 에 다른 카탈로그(기술, 코스터 설계)를 함께 넘기는 버전입니다. 루트 읽기가 `( root, context, sourceName )` 를 받습니다. */
+        /** @brief `loadFromAsset` 에 다른 카탈로그(기술, 코스터 설계)를 함께 넘기는 버전입니다. 루트 읽기가 `( root, 다른 카탈로그, 검사 문맥 )` 을 받습니다. */
         template <typename TLoader, typename TResult, typename TContext>
-        [[nodiscard]] static bool loadFromAsset( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, const TContext&, string_view ), const TContext& context,
+        [[nodiscard]] static bool loadFromAsset( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, const TContext&, ValidationContext& ), const TContext& context,
                                                  const AssetID& assetID, const utf8* pRootName )
         {
             RootCallWithContext<TLoader, TResult, TContext> call{ loader, pLoadRoot, context };
@@ -68,7 +68,7 @@ namespace sw
         }
         /** @brief `loadFromDetachedText` 에 다른 카탈로그를 함께 넘기는 버전입니다. */
         template <typename TLoader, typename TResult, typename TContext>
-        [[nodiscard]] static bool loadFromDetachedText( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, const TContext&, string_view ), const TContext& context,
+        [[nodiscard]] static bool loadFromDetachedText( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, const TContext&, ValidationContext& ), const TContext& context,
                                                         string_view xmlText, string_view sourceName, const utf8* pRootName )
         {
             RootCallWithContext<TLoader, TResult, TContext> call{ loader, pLoadRoot, context };
@@ -77,20 +77,20 @@ namespace sw
 
         /** @brief 원소 하나를 스키마 @p TDef 로 읽어 카탈로그에 더합니다. 스키마 오류나 겹친 id 면 더하지 않고 false 입니다(오타 하나가 앞 정의를 말없이 덮어쓰지 않게 한다). */
         template <typename TDef>
-        [[nodiscard]] static bool readInto( const XMLNode& node, string_view sourceName, GameCatalog<TDef>& outCatalog )
+        [[nodiscard]] static bool readInto( const XMLNode& node, ValidationContext& context, GameCatalog<TDef>& outCatalog )
         {
             TDef def;
-            if ( XMLFields::readProperties( node, def, sourceName ) == false )
+            if ( XMLFields::readProperties( node, def, context ) == false )
                 return false;
-            return addUnique( def, sourceName, outCatalog );
+            return addUnique( def, context, outCatalog );
         }
-        /** @brief 손으로 읽은 정의를 카탈로그에 더합니다. 겹친 id 면 더하지 않고 파일 이름이 든 오류와 false 입니다. */
+        /** @brief 손으로 읽은 정의를 카탈로그에 더합니다. 겹친 id 면 더하지 않고 @p context 에 오류를 적고 false 입니다. */
         template <typename TDef, typename TBase>
-        [[nodiscard]] static bool addUnique( const TDef& def, string_view sourceName, GameCatalog<TDef, TBase>& outCatalog )
+        [[nodiscard]] static bool addUnique( const TDef& def, ValidationContext& context, GameCatalog<TDef, TBase>& outCatalog )
         {
             if ( outCatalog.find( def._id ) != nullptr )
             {
-                SW_LOG_ERROR_ID( "GameDataXML.DuplicateID", "%#: id '%#' is defined twice", sourceName, def._id.c_str() );
+                reportDuplicateID( context, def._id.c_str() );
                 return false;
             }
             (void)outCatalog.add( def );
@@ -98,10 +98,10 @@ namespace sw
         }
         /** @brief 원소 하나를 스키마 @p TDef 로 읽어 목록에 더합니다. 스키마 오류면 더하지 않고 false 입니다. */
         template <typename TDef>
-        [[nodiscard]] static bool readInto( const XMLNode& node, string_view sourceName, vector<TDef>& outList )
+        [[nodiscard]] static bool readInto( const XMLNode& node, ValidationContext& context, vector<TDef>& outList )
         {
             TDef def;
-            if ( XMLFields::readProperties( node, def, sourceName ) == false )
+            if ( XMLFields::readProperties( node, def, context ) == false )
                 return false;
             outList.push_back( def );
             return true;
@@ -111,12 +111,12 @@ namespace sw
          * @details 틀린 원소만 빼고 끝까지 읽는다(오류를 한 번에 다 보인다). 카탈로그마다 같은 `findChild` · `findNextSibling` 루프를 적던 자리다.
          */
         template <typename TDef>
-        [[nodiscard]] static bool readChildrenInto( const XMLNode& parent, const utf8* pElement, string_view sourceName, vector<TDef>& outList )
+        [[nodiscard]] static bool readChildrenInto( const XMLNode& parent, const utf8* pElement, ValidationContext& context, vector<TDef>& outList )
         {
             bool bValid = true;
             for ( XMLNode node = parent.findChild( pElement ); node; node = node.findNextSibling( pElement ) )
             {
-                bValid = readInto( node, sourceName, outList ) && bValid;
+                bValid = readInto( node, context, outList ) && bValid;
             }
             return bValid;
         }
@@ -143,10 +143,10 @@ namespace sw
         }
         /** @brief 설정 원소 하나를 읽어 오류가 없을 때만 @p outSetting 을 바꿉니다(기본값은 스키마 초기값 — 앞의 값을 이어받지 않는다). */
         template <typename TDef>
-        [[nodiscard]] static bool readSetting( const XMLNode& node, string_view sourceName, TDef& outSetting, std::initializer_list<string_view> listHandRead = {} )
+        [[nodiscard]] static bool readSetting( const XMLNode& node, ValidationContext& context, TDef& outSetting, std::initializer_list<string_view> listHandRead = {} )
         {
             TDef def;
-            if ( XMLFields::readProperties( node, def, sourceName, listHandRead ) == false )
+            if ( XMLFields::readProperties( node, def, context, listHandRead ) == false )
                 return false;
             outSetting = def;
             return true;
@@ -161,34 +161,36 @@ namespace sw
          *     <Curve><Key time="0" value="0.5"/><Key time="600" value="2" interpolation="cubic"/></Curve>
          * @endcode
          */
-        [[nodiscard]] static bool readFloatCurve( const XMLNode& parent, const utf8* pElement, float32 minValue, FloatCurve& outCurve, string_view sourceName );
+        [[nodiscard]] static bool readFloatCurve( const XMLNode& parent, const utf8* pElement, float32 minValue, FloatCurve& outCurve, ValidationContext& context );
         /** @brief `readFloatCurve` 의 몸통입니다 — 이미 찾은 곡선 원소(카탈로그 표의 줄)를 읽습니다. */
-        [[nodiscard]] static bool readFloatCurveElement( const XMLNode& curveNode, float32 minValue, FloatCurve& outCurve, string_view sourceName );
+        [[nodiscard]] static bool readFloatCurveElement( const XMLNode& curveNode, float32 minValue, FloatCurve& outCurve, ValidationContext& context );
 
     private:
+        /** @brief 겹친 id 를 @p context 에 적습니다(`GameDataXML.DuplicateID`). 템플릿 밖에 두어 이 헤더가 검사 문맥 헤더를 끌어오지 않게 한다. */
+        static void reportDuplicateID( ValidationContext& context, const utf8* pID );
         template <typename TLoader, typename TResult>
         struct RootCall
         {
             TLoader& loader;
-            TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, string_view );
+            TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, ValidationContext& );
 
-            static bool invoke( void* pCall, const XMLCatalogRoot& root, string_view sourceName )
+            static bool invoke( void* pCall, const XMLCatalogRoot& root, ValidationContext& context )
             {
                 RootCall& call = *static_cast<RootCall*>( pCall );
-                return XMLCatalogLoader::isLoaded( ( call.loader.*call.pLoadRoot )( root, sourceName ) );
+                return XMLCatalogLoader::isLoaded( ( call.loader.*call.pLoadRoot )( root, context ) );
             }
         };
         template <typename TLoader, typename TResult, typename TContext>
         struct RootCallWithContext
         {
             TLoader& loader;
-            TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, const TContext&, string_view );
+            TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, const TContext&, ValidationContext& );
             const TContext& context;
 
-            static bool invoke( void* pCall, const XMLCatalogRoot& root, string_view sourceName )
+            static bool invoke( void* pCall, const XMLCatalogRoot& root, ValidationContext& issues )
             {
                 RootCallWithContext& call = *static_cast<RootCallWithContext*>( pCall );
-                return XMLCatalogLoader::isLoaded( ( call.loader.*call.pLoadRoot )( root, call.context, sourceName ) );
+                return XMLCatalogLoader::isLoaded( ( call.loader.*call.pLoadRoot )( root, call.context, issues ) );
             }
         };
     };

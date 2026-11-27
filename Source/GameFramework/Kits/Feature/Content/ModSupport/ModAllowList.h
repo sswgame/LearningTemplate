@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLNode;
 
     /** @struct ModAllowEntryDef @brief `<Mod>` 한 줄의 스키마입니다. */
@@ -53,6 +54,6 @@ namespace sw
 
     private:
         /** @brief `<Mod>` 한 줄을 읽습니다(카탈로그 표의 손 읽기, `parseXMLText`). */
-        [[nodiscard]] bool readMod( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool readMod( const XMLNode& node, ValidationContext& context );
     };
 } // namespace sw

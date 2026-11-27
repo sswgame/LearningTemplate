@@ -19,7 +19,7 @@ namespace sw
          * @brief 단계 원소 @p node 의 `<Reward>` 를 @p outReward 에 읽습니다. 보상이 없으면 아무것도 하지 않습니다.
          * @return 보상 `<Item>` 에 스키마(`QuestRewardItemRowDef`) 오류가 있으면 false 입니다(오류는 readProperties 가 남긴다).
          */
-        [[nodiscard]] bool readQuestReward( const XMLNode& node, string_view sourceName, QuestReward& outReward )
+        [[nodiscard]] bool readQuestReward( const XMLNode& node, ValidationContext& context, QuestReward& outReward )
         {
             const XMLNode rewardNode = node.findChild( "Reward" );
             if ( rewardNode.isValid() == false )
@@ -29,7 +29,7 @@ namespace sw
             for ( XMLNode item = rewardNode.findChild( "Item" ); item; item = item.findNextSibling( "Item" ) )
             {
                 QuestRewardItemRowDef row;
-                if ( XMLFields::readProperties( item, row, sourceName ) == false )
+                if ( XMLFields::readProperties( item, row, context ) == false )
                 {
                     bValid = false;
                     continue;
@@ -39,7 +39,7 @@ namespace sw
             bValid = GameDataXML::readChildrenInto( rewardNode, "Action", outReward._listAction, [&]( const XMLNode& action, GameActionCall& outCall )
             {
                 QuestRewardActionRowDef row;
-                return XMLFields::readProperties( action, row, sourceName ) && GameActionCall::compileText( row._call, sourceName, outCall );
+                return XMLFields::readProperties( action, row, context ) && GameActionCall::compileText( row._call, context.getSourceLabel(), outCall );
             } ) && bValid;
             return bValid;
         }
@@ -50,22 +50,22 @@ namespace sw
         return VectorUtil::findBy<&QuestStage::_id>( _listStage, stageID );
     }
 
-    uint32 QuestCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 QuestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<QuestCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&QuestCatalog::loadQuest>( "Quest" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool QuestCatalog::loadQuest( const XMLNode& questNode, string_view sourceName )
+    bool QuestCatalog::loadQuest( const XMLNode& questNode, ValidationContext& context )
     {
 
         // 기본값 · 범위는 스키마가 정한다. 칸 하나라도 오류면 그 퀘스트를 넣지 않는다(오류는 readProperties 가 남긴다).
         QuestDef quest;
-        bool     bValid = XMLFields::readProperties( questNode, quest, sourceName );
+        bool     bValid = XMLFields::readProperties( questNode, quest, context );
         if ( quest._id.empty() )
             return false;
         const utf8* const pID = quest._id.c_str();
@@ -74,20 +74,20 @@ namespace sw
         for ( XMLNode stageNode = questNode.findChild( "Stage" ); stageNode; stageNode = stageNode.findNextSibling( "Stage" ) )
         {
             QuestStage stage;
-            bValid = XMLFields::readProperties( stageNode, stage, sourceName ) && bValid;
+            bValid = XMLFields::readProperties( stageNode, stage, context ) && bValid;
             for ( XMLNode node = stageNode.findChild( "Objective" ); node; node = node.findNextSibling( "Objective" ) )
             {
                 QuestObjective objective;
-                bValid = XMLFields::readProperties( node, objective, sourceName ) && bValid;
+                bValid = XMLFields::readProperties( node, objective, context ) && bValid;
                 stage._listObjective.push_back( objective );
             }
             for ( XMLNode node = stageNode.findChild( "Branch" ); node; node = node.findNextSibling( "Branch" ) )
             {
                 QuestBranch branch;
-                bValid = XMLFields::readProperties( node, branch, sourceName ) && bValid;
+                bValid = XMLFields::readProperties( node, branch, context ) && bValid;
                 stage._listBranch.push_back( branch );
             }
-            bValid = readQuestReward( stageNode, sourceName, stage._reward ) && bValid;
+            bValid = readQuestReward( stageNode, context, stage._reward ) && bValid;
             quest._listStage.push_back( stage );
         }
         // 다음 단계와 분기가 가리키는 단계가 있는지, 끝나지 못하는 단계가 없는지 확인한다.
@@ -96,31 +96,29 @@ namespace sw
             const QuestStage& stage = quest._listStage[stageIndex];
             if ( quest.findStage( stage._id ) != &stage )
             {
-                SW_LOG_ERROR_ID( "QuestCatalog.QuestDuplicateStage", "%#: quest '%#' has a duplicate stage '%#'", sourceName, pID, stage._id.c_str() ); // 찾기는 앞의 것만 돌려주어 뒤의 것에는 닿지 못한다
+                context.addError( "QuestCatalog.QuestDuplicateStage", "quest '%#' has a duplicate stage '%#'", pID, stage._id.c_str() ); // 찾기는 앞의 것만 돌려주어 뒤의 것에는 닿지 못한다
                 bValid = false;
             }
             const bool bDeadEnd = stage._bComplete == false && stage._bFail == false && stage._nextStage.empty() && stage._listBranch.empty();
             if ( bDeadEnd )
-                SW_LOG_WARNING_ID( "QuestCatalog.QuestStageDeadEnd", "%#: quest '%#' stage '%#' has no next stage and is neither complete nor fail - the quest stays active forever", sourceName, pID, stage._id.c_str() );
+                context.addWarning( "QuestCatalog.QuestStageDeadEnd", "quest '%#' stage '%#' has no next stage and is neither complete nor fail - the quest stays active forever", pID, stage._id.c_str() );
             // 보상은 완료 단계에서만 준다. 앞 단계의 보상은 퀘스트를 포기 · 실패한 뒤 다시 받으면 다시 나간다(받은 단계 기록이 없다, 감사 G-4 보상 복제 길).
             const bool bRewarded = stage._reward._items.isEmpty() == false || stage._reward._values.isEmpty() == false || stage._reward._listAction.empty() == false;
             if ( bRewarded && stage._bComplete == false )
             {
-                SW_LOG_ERROR_ID( "QuestCatalog.StageRewardBeforeComplete",
-                                 "%#: quest '%#' stage '%#' gives a reward but is not the complete stage - abandoning and taking the quest again would repeat it; move the reward to the complete stage",
-                                 sourceName, pID, stage._id.c_str() );
+                context.addError( "QuestCatalog.StageRewardBeforeComplete", "quest '%#' stage '%#' gives a reward but is not the complete stage - abandoning and taking the quest again would repeat it; move the reward to the complete stage", pID, stage._id.c_str() );
                 bValid = false;
             }
             // 없는 단계로 가는 다음 · 갈래는 참조 표(`engine/settings/datacatalogreferences.xml` — 같은 퀘스트 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 도는 퀘스트가 섰다).
         }
         if ( quest._listStage.empty() )
         {
-            SW_LOG_WARNING_ID( "QuestCatalog.QuestNoStages", "%#: quest '%#' has no stages", sourceName, pID );
+            context.addWarning( "QuestCatalog.QuestNoStages", "quest '%#' has no stages", pID );
             return false;
         }
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "QuestCatalog.QuestInvalidFieldsSkipped", "%#: quest '%#' has invalid fields - skipped", sourceName, pID );
+            context.addError( "QuestCatalog.QuestInvalidFieldsSkipped", "quest '%#' has invalid fields - skipped", pID );
             return false;
         }
         (void)add( quest );

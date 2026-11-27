@@ -330,7 +330,7 @@ namespace sw
                 const RigXMLList bones = reader.readArray( "bones", true );
                 for ( size_t index = 0; bOk && bones.isValid() && index < bones.size(); ++index )
                 {
-                    RigXMLReader        entryReader( bones.at( index ), reader.getContext() );
+                    RigXMLReader        entryReader( bones.at( index ), reader.getIssues() );
                     RigBoneWeightParams entryParams;
                     bOk = entryReader.readProperties( entryParams );
                     bOk = entryReader.finish() && bOk;

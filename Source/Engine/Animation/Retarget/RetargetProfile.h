@@ -23,6 +23,7 @@ namespace sw
     struct AssetComposeContext;
 
     class Skeleton;
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 루트와 골반 이동을 옮기는 방법입니다(파일에는 이름으로 적는다). */
@@ -220,7 +221,7 @@ namespace sw
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RetargetProfile>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool parseRoot( const XMLNode& root, string_view sourceLabel );
+        [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& issues );
 
     private:
         vector<RetargetChain>    _listChain;

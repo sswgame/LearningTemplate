@@ -333,13 +333,13 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "CoasterLayoutCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Layout>` 과 그 `<Piece>` 를 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
-        [[nodiscard]] bool loadLayout( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadLayout( const XMLNode& node, ValidationContext& context );
         /** @brief `<Physics>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool loadPhysics( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadPhysics( const XMLNode& node, ValidationContext& context );
         /** @brief `<Rating>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool loadRating( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadRating( const XMLNode& node, ValidationContext& context );
 
     private:
         CoasterPhysicsParams _physics;

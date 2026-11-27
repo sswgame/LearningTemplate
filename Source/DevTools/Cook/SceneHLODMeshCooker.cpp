@@ -14,6 +14,7 @@
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -106,9 +107,13 @@ namespace sw
             const XMLNode listComponent = state.getRoot().findChild( "_listComponent" );
             for ( XMLNode component = listComponent.findChild( Internal::kMergedTypeName ); component.isValid(); component = listComponent.findChild( Internal::kMergedTypeName ) )
             {
-                const optional<uint32> localID = component.readRequiredAttribute<uint32>( "_localID" );
+                ValidationContext      context( node._name );
+                const optional<uint32> localID = component.readRequiredAttribute<uint32>( "_localID", context );
                 if ( localID.has_value() == false )
-                    return nullopt; // 까닭은 읽기가 남겼다
+                {
+                    (void)context.report();
+                    return nullopt;
+                }
                 component.setName( Internal::kInstancedTypeName );
                 component.setAttribute( "_meshID", meshID );
                 component.setAttribute( "_sectionName", makeSectionName( node._fileID, *localID ).view() );

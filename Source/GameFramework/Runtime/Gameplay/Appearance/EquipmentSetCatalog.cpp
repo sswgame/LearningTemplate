@@ -21,7 +21,7 @@ namespace sw
             [[nodiscard]] static bool readPiece( const XMLNode& node, EquipmentSetPieceDef& outPiece, ValidationContext& context, string_view sourceName, const hashed_string& setID )
             {
                 (void)AppearanceXMLUtil::readProperties( node, outPiece, context, sourceName, { "items" } ); // 오류는 보고서에 쌓인다
-                AppearanceXMLUtil::readNameList( node, "items", outPiece._listItem );
+                AppearanceXMLUtil::readNameList( node, "items", outPiece._listItem, context );
                 if ( outPiece._slot.empty() || outPiece._listItem.empty() )
                 {
                     context.addError( "Appearance.SetPieceShape", "%#: set '%#' <Piece> needs a slot and items", sourceName, setID.c_str() );
@@ -95,7 +95,7 @@ namespace sw
                     EquipmentSetCompleteParams complete;
                     (void)AppearanceXMLUtil::readProperties( child, complete, context, sourceName, { "slots" } );
                     def._completeVisual = complete._visual;
-                    AppearanceXMLUtil::readNameList( child, "slots", def._listCompleteSlot );
+                    AppearanceXMLUtil::readNameList( child, "slots", def._listCompleteSlot, context );
                     if ( def._completeVisual.empty() || def._listCompleteSlot.empty() )
                         context.addError( "Appearance.SetCompleteShape", "%#: set '%#' <Complete> needs a visual and slots", sourceName, def._id.c_str() );
                 }

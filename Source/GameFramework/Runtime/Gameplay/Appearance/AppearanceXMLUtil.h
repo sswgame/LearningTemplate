@@ -57,7 +57,7 @@ namespace sw
          */
         static hashed_string readRequiredName( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, string_view sourceName );
         /** @brief 쉼표나 세미콜론으로 나뉜 이름 목록을 읽어 @p outListName 에 추가합니다. */
-        static void readNameList( const XMLNode& node, const utf8* pAttribute, vector<hashed_string>& outListName );
+        static void readNameList( const XMLNode& node, const utf8* pAttribute, vector<hashed_string>& outListName, ValidationContext& context );
         /**
          * @brief 선택 속성을 "x y z" 정확히 세 실수로 읽습니다. 속성이 없으면 @p inoutValue 를 그대로 둡니다(호출부가 초기값을 정한다).
          * @details 있는데 정확히 세 실수가 아니면 @p context 에 오류를 더하고 @p inoutValue 는 그대로입니다. 모자란 성분을 기본값으로 메우지 않는다.

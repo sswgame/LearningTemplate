@@ -15,6 +15,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class InputMap;
     class XMLNode;
 
@@ -28,7 +29,7 @@ namespace sw
          * @brief 원소 @p actionNode 의 액션과 바인딩을 @p map 에 더합니다. 바인딩이 `layer` 를 적지 않으면 액션의 것, 그것도 없으면 @p inheritedLayer 입니다.
          * @details 모르는 원소 · 속성, 빠진 필수, 모르는 키 이름은 오류이고 그 바인딩은 넣지 않는다(@p inoutbValid 를 내린다 — 조용히 버리지 않는다).
          */
-        static void readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, string_view sourceName, bool& inoutbValid );
+        static void readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid );
         /**
          * @brief 맵의 액션 @p action 을 @p parent 아래 `<action>` 하나로 씁니다. 바인딩마다 레이어와 트리거를 적어 액션 기본값에 기대지 않는다.
          * @return 형식이 담지 못하는 바인딩이 있으면 오류를 남기고 false 입니다(빼고 쓰면 다시 읽을 때 조용히 사라진다).
