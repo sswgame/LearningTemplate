@@ -19,18 +19,14 @@ namespace sw
             static constexpr float64 kMaxExactScoreFloat = 9007199254740992.0;
             static constexpr size_t  kMinValueBytes      = 3; ///< 가장 짧은 값(`+\r\n`) — 표시 한 바이트 + CRLF
 
-            static void appendDecimal( vector<uint8>& outBytes, int64 value )
+            static void appendDecimal( SecretBuffer& outBytes, int64 value )
             {
                 utf8                       arrBuffer[constant::buffer::kMax32];
                 const std::to_chars_result result = std::to_chars( arrBuffer, arrBuffer + constant::buffer::kMax32, value );
-                outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( arrBuffer ), reinterpret_cast<const uint8*>( result.ptr ) );
+                outBytes.append( arrBuffer, static_cast<size_t>( result.ptr - arrBuffer ) );
             }
 
-            static void appendCrlf( vector<uint8>& outBytes )
-            {
-                outBytes.push_back( '\r' );
-                outBytes.push_back( '\n' );
-            }
+            static void appendCrlf( SecretBuffer& outBytes ) { outBytes.append( "\r\n" ); }
 
             /**
              * @brief RESP 의 길이 줄과 정수 줄을 읽습니다. `-` 와 숫자만 허용합니다.
@@ -105,11 +101,10 @@ namespace sw
 
     RESPCommand& RESPCommand::addBytes( const uint8* pData, size_t size )
     {
-        _argumentBytes.push_back( '$' );
+        _argumentBytes.appendByte( '$' );
         RESPCodecInternal::appendDecimal( _argumentBytes, static_cast<int64>( size ) );
         RESPCodecInternal::appendCrlf( _argumentBytes );
-        if ( size > 0 )
-            _argumentBytes.insert( _argumentBytes.end(), pData, pData + size );
+        _argumentBytes.append( pData, size );
         RESPCodecInternal::appendCrlf( _argumentBytes );
         ++_argumentCount;
         return *this;
@@ -122,12 +117,12 @@ namespace sw
         return addText( string_view{ arrBuffer, static_cast<size_t>( result.ptr - arrBuffer ) } );
     }
 
-    void RESPCommand::appendTo( vector<uint8>& outBytes ) const
+    void RESPCommand::appendTo( SecretBuffer& outBytes ) const
     {
-        outBytes.push_back( '*' );
+        outBytes.appendByte( '*' );
         RESPCodecInternal::appendDecimal( outBytes, _argumentCount );
         RESPCodecInternal::appendCrlf( outBytes );
-        outBytes.insert( outBytes.end(), _argumentBytes.begin(), _argumentBytes.end() );
+        outBytes.append( _argumentBytes.data(), _argumentBytes.size() );
     }
 } // namespace sw
 

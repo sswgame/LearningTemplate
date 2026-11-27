@@ -39,10 +39,11 @@ SW_TEST_CASE( RESPCodecTest, CommandIsAnArrayOfBulkStrings )
     command.addText( "k" ).addBytes( value ).addInteger( -15 );
     SW_EXPECT_EQUAL( command.getArgumentCount(), 4 );
 
-    vector<uint8> bytes{ 'x' };
+    SecretBuffer bytes; // `AUTH` 비밀번호가 실리는 길이라 지우는 버퍼에만 쓴다
+    bytes.appendByte( 'x' );
     command.appendTo( bytes );
     const string expected( "x*4\r\n$3\r\nSET\r\n$1\r\nk\r\n$3\r\n\0\r\n\r\n$3\r\n-15\r\n", 39 );
-    SW_EXPECT_EQUAL( string( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ), expected );
+    SW_EXPECT_EQUAL( string( bytes.view() ), expected );
 }
 
 // 다섯 종류 값과 널 두 모양, 중첩 배열을 읽는다.

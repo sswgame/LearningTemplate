@@ -120,8 +120,8 @@ namespace sw
         deque<RESPCommandTag>        _listAwaitTag;
         EventBuffer<RESPReplyRecord> _replyRecordBuffer;
         EventBuffer<RESPValue>       _pushValueBuffer;
-        vector<uint8>                _pendingSendBytes;   ///< 연결이 열리기 전에 모은 평문이다
-        vector<uint8>                _plainBytes;         ///< 보낼 명령
+        SecretBuffer                 _pendingSendBytes;   ///< 연결이 열리기 전에 모은 평문이다(첫 명령이 `AUTH` 다)
+        SecretBuffer                 _plainBytes;         ///< 보낼 명령. 보낸 뒤 지운다
         SecretBuffer                 _receivedPlainBytes; ///< TLS 가 푼 답(`ITLSSession::readPlaintext` 는 지우는 버퍼에만 꺼낸다)
         vector<uint8>                _cipherBytes;
         unique_ptr<ITLSSession>      _tlsSession;

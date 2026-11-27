@@ -772,7 +772,7 @@ namespace sw
         RESPCommand command{ "AUTH" };
         if ( _settings->_userName.empty() == false )
             command.addText( _settings->_userName );
-        command.addText( _settings->_password );
+        command.addText( _settings->_password.reveal() );
         return command;
     }
 } // namespace sw
