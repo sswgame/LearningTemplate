@@ -52,7 +52,7 @@ namespace sw::editor
             static bool writeMetaText( string_view assetID, string_view expectedText, string_view text )
             {
                 const DiskPath         metaPath = findMetaPath( assetID );
-                const AssetWriteResult written  = metaPath.empty() ? AssetWriteResult::Failed : AssetWriter::replaceText( metaPath, expectedText, text );
+                const AssetWriteResult written  = metaPath.empty() ? AssetWriteResult::Failed : AssetWriter::replaceText( metaPath, AssetFileExpectation::existingText( expectedText ), text );
                 if ( written == AssetWriteResult::Refused )
                     return false; // 문이 이미 알렸다
                 if ( written == AssetWriteResult::Failed )
@@ -212,9 +212,10 @@ namespace sw::editor
         CommandStack* pStack = editor::findSubsystem<CommandStack>();
         if ( pStack != nullptr )
         {
-            EditorTransaction transaction;
-            transaction.push( SW_UNDO_STEP( InspectorImportSettings::restoreMetaText, _assetID, afterText, beforeText ),
-                              SW_UNDO_STEP( InspectorImportSettings::restoreMetaText, _assetID, beforeText, afterText ), undoLabel, *pStack );
+            EditorTransaction  transaction;
+            const UndoAssetRef source = UndoAssetRef::capture( _assetID );
+            transaction.push( SW_UNDO_STEP( InspectorImportSettings::restoreMetaText, source, afterText, beforeText ),
+                              SW_UNDO_STEP( InspectorImportSettings::restoreMetaText, source, beforeText, afterText ), undoLabel, *pStack );
         }
         _metaText.clear(); // 다음 `refresh` 가 쓴 서술로 다시 짓는다
         return true;
@@ -259,8 +260,11 @@ namespace sw::editor
         return writeOverrides( listOverride, "Revert Import Setting" );
     }
 
-    void InspectorImportSettings::restoreMetaText( string assetID, string expectedText, string metaText )
+    void InspectorImportSettings::restoreMetaText( UndoAssetRef source, string expectedText, string metaText )
     {
-        (void)InspectorImportSettingsInternal::writeMetaText( assetID, expectedText, metaText ); // 지면 오류 로그가 남는다 — 되돌리기 하나가 빠졌다
+        // 원본은 정체성으로 들었다 — 기록 뒤에 옮겼으면 새 자리의 서술을 쓰고, 지웠으면 쓰지 않는다(옛 자리에 되살리면 GUID 가 두 벌이다).
+        const optional<string> assetID = source.resolve();
+        if ( assetID.has_value() )
+            (void)InspectorImportSettingsInternal::writeMetaText( *assetID, expectedText, metaText ); // 지면 오류 로그가 남는다 — 되돌리기 하나가 빠졌다
     }
 } // namespace sw::editor

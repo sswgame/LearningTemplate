@@ -37,12 +37,17 @@ namespace sw::editor
         struct EditorInspectorCommandsInternal
         {
             /** @brief 프리팹 파일 글을 쓰고 캐시를 다시 읽습니다(되돌리기 데이터 단계 — "Write Prefab"). */
-            static void writePrefabFile( string prefabPath, string filePath, string expectedText, string text )
+            static void writePrefabFile( UndoAssetRef prefab, string expectedText, string text )
             {
-                if ( AssetWriter::replaceText( FileUtil::toDiskPath( filePath ), expectedText, text ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-                    SW_LOG_ERROR_ID( "EditorInspectorCommands.CouldNotWriteBack", "Could not write '%#' back", filePath.c_str() );
+                // 프리팹은 정체성으로 들었다 — 기록 뒤에 옮겼으면 새 자리에 쓰고, 지웠으면 쓰지 않는다(옛 자리에 되살리면 GUID 가 두 벌이다).
+                const optional<string>   prefabPath = prefab.resolve();
+                const optional<DiskPath> filePath   = prefabPath.has_value() ? editor::getSubsystem<AssetPaths>().toDiskPath( *prefabPath ) : nullopt;
+                if ( filePath.has_value() == false )
+                    return;                                                                                                                        // 풀기 · 경로 풀기가 이유를 남겼다
+                if ( AssetWriter::replaceText( *filePath, AssetFileExpectation::existingText( expectedText ), text ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
+                    SW_LOG_ERROR_ID( "EditorInspectorCommands.CouldNotWriteBack", "Could not write '%#' back", filePath->c_str() );
                 // 이 단계는 에셋 관리자가 있을 때만 기록된다(`applyToPrefab`) - 여기서는 필수다.
-                (void)editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ prefabPath } ); // 못 읽으면 캐시가 오류를 남기고 이전 판을 지킨다
+                (void)editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ *prefabPath } ); // 못 읽으면 캐시가 오류를 남기고 이전 판을 지킨다
             }
 
             /**
@@ -201,10 +206,9 @@ namespace sw::editor
         EditorTransaction::beginTransaction( "Apply Prefab Overrides" );
         if ( bHadFile && bCanRedo )
         {
-            const string savedPath{ prefabPath };
-            transaction.push( SW_UNDO_STEP( EditorInspectorCommandsInternal::writePrefabFile, savedPath, filePath->str(), newFileText, oldFileText ),
-                              SW_UNDO_STEP( EditorInspectorCommandsInternal::writePrefabFile, savedPath, filePath->str(), oldFileText, newFileText ),
-                              "Write Prefab" );
+            const UndoAssetRef savedPrefab = UndoAssetRef::capture( prefabPath );
+            transaction.push( SW_UNDO_STEP( EditorInspectorCommandsInternal::writePrefabFile, savedPrefab, newFileText, oldFileText ),
+                              SW_UNDO_STEP( EditorInspectorCommandsInternal::writePrefabFile, savedPrefab, oldFileText, newFileText ), "Write Prefab" );
         }
         uint32 updatedCount = 0;
         for ( GameObject* pInstance : listInstance )

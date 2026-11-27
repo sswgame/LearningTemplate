@@ -129,10 +129,19 @@ namespace sw::editor
         return hash != 0 && hash != pEntry->_hash;
     }
 
-    AssetWriteResult AssetWriter::replaceText( const DiskPath& path, string_view expected, string_view text )
+    AssetWriteResult AssetWriter::replaceText( const DiskPath& path, const AssetFileExpectation& expected, string_view text )
     {
-        AssetWriter writer;
-        writer.setBaseline( path, ContentHash::computeBytes( reinterpret_cast<const uint8*>( expected.data() ), expected.size() ) );
+        const bool bExists = FileUtil::isRegularFile( path );
+        if ( bExists != expected.isFileRequired() )
+        {
+            SW_LOG_WARNING_ID( "AssetWriter.UndoTargetMismatch", "Undo/redo did not write '%#' - the file %# (moved, deleted or created since)", path.str(),
+                               bExists ? "exists where none was" : "is gone" );
+            return AssetWriteResult::Refused;
+        }
+        AssetWriter   writer;
+        const string& expectedText = expected.getText();
+        if ( bExists )
+            writer.setBaseline( path, ContentHash::computeBytes( reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() ) );
         return writer.writeText( path, text );
     }
 
