@@ -868,12 +868,6 @@ namespace sw
         RHITextureTransferDriver::releaseDiscardedReadback( _pDevice->_readbackRing.getAllocator(), std::move( pending._span ), _pDevice->_transferSerials, ticket._serial );
     }
 
-    RHIFormat VulkanRHIResourceFactory::getTextureFormat( RHITextureHandle texture ) const
-    {
-        const VulkanRHIDevice::VulkanTextureRecord* pRecord = _pDevice->resolveTexture( texture );
-        return pRecord != nullptr ? static_cast<RHIFormat>( pRecord->_rhiFormat ) : RHIFormat::Unknown;
-    }
-
     // 길이 유지(긴 함수 정리 기준): 스테이징 생성 · 전이 · 복사 · 대기 · 매핑의 순서가 곧 의미라 나누지 않는다.
     RHIBufferHandle VulkanRHIResourceFactory::createReadbackBufferNative( uint32 elementSize, uint32 elementCount )
     {
@@ -1074,11 +1068,18 @@ namespace sw
         return pRecord != nullptr ? pRecord->_allocationBytes : kRHIMemoryUnknownBytes;
     }
 
-    bool VulkanRHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo )
+    bool VulkanRHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         const VulkanRHIDevice::VulkanTextureRecord* const pRecord = _pDevice->resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_imageView == VK_NULL_HANDLE )
             return false;
+        outInfo._format               = pRecord->_bDepthStencil != SW_FALSE ? constant::render::kDepthStencilFormat : static_cast<RHIFormat>( pRecord->_rhiFormat );
+        outInfo._width                = pRecord->_width;
+        outInfo._height               = pRecord->_height;
+        outInfo._mipLevels            = pRecord->_mipLevels;
+        outInfo._arraySize            = pRecord->_arrayLayers;
+        outInfo._bRenderTarget        = pRecord->_bRenderTarget != SW_FALSE && pRecord->_bDepthStencil == SW_FALSE ? SW_TRUE : SW_FALSE;
+        outInfo._bDepthStencil        = pRecord->_bDepthStencil;
         outInfo._dimension            = pRecord->_dimension;
         outInfo._bShaderResource      = pRecord->_bShaderResource;
         outInfo._bUnorderedAccess     = pRecord->_bUnorderedAccess;

@@ -84,14 +84,13 @@ namespace
         RHIBufferHandle        createReadbackBufferNative( uint32, uint32 ) override { return 0; }
         [[nodiscard]] bool     readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override { return false; }
         RHITextureHandle       createTexture2DNative( const RHITextureDesc& ) override { return 0; }
-        RHIFormat              getTextureFormat( RHITextureHandle ) const override { return RHIFormat::Unknown; }
         RHITextureSRVIndex     registerBindlessTextureNative( RHITextureHandle ) override { return kInvalidDescriptorIndex; }
         bool                   rebindBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         RHITextureSRVIndex     reserveBindlessTextureIndexNative() override { return kInvalidDescriptorIndex; }
         bool                   activateReservedBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         uint64                 findAllocationBytesNative( RHIBufferHandle ) const override { return 0; }
         uint64                 findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& ) const override { return 0; }
-        bool                   describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo ) override
+        bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             outInfo._bShaderResource      = SW_TRUE;
             outInfo._bUnorderedAccess     = SW_TRUE;

@@ -389,22 +389,28 @@ namespace sw::test
         RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex }; /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
         vector<RHIPipelineStateHandle> _listDestroyedPipelineState;           /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
 
-        uint64                _nextTexture{ 0 };                          /**< 다음에 낼 텍스처 핸들의 packed 값 — 0 이면 텍스처를 만들지 못한다 */
-        uint32                _nextTextureView{ 1 };                      /**< 다음에 낼 텍스처 뷰 번호 */
-        bool                  _bFailTextureUAV{ false };                  /**< 텍스처 UAV 등록이 실패한다 */
-        uint32                _nextBufferView{ 1 };                       /**< 다음에 낼 버퍼 뷰 번호 */
-        RHIBufferSRVIndex     _releasedIndex{ kInvalidDescriptorIndex };  /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
-        uint32                _constantPageBytes{ 0 };                    /**< 상수 버퍼 페이지의 바이트(0 이면 구간으로 나눌 수 없다) */
-        RHITextureBindingInfo _textureInfo{ makeTextureInfo() };          /**< 산 텍스처가 답할 등록 조건 */
-        uint64                _allocationBytes{ kRHIMemoryUnknownBytes }; /**< 만든 자원마다 답할 할당 바이트 */
-        uint64                _textureTransferSerial{ 0 };                /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
-        uint32*               _pReleasedCount{ nullptr };                 /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
-        vector<const utf8*>   _listReleaseStep;                           /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
+        uint64              _nextTexture{ 0 };                          /**< 다음에 낼 텍스처 핸들의 packed 값 — 0 이면 텍스처를 만들지 못한다 */
+        uint32              _nextTextureView{ 1 };                      /**< 다음에 낼 텍스처 뷰 번호 */
+        bool                _bFailTextureUAV{ false };                  /**< 텍스처 UAV 등록이 실패한다 */
+        uint32              _nextBufferView{ 1 };                       /**< 다음에 낼 버퍼 뷰 번호 */
+        RHIBufferSRVIndex   _releasedIndex{ kInvalidDescriptorIndex };  /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
+        uint32              _constantPageBytes{ 0 };                    /**< 상수 버퍼 페이지의 바이트(0 이면 구간으로 나눌 수 없다) */
+        RHITextureInfo      _textureInfo{ makeTextureInfo() };          /**< 산 텍스처가 답할 등록 조건 */
+        uint64              _allocationBytes{ kRHIMemoryUnknownBytes }; /**< 만든 자원마다 답할 할당 바이트 */
+        uint64              _textureTransferSerial{ 0 };                /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
+        uint32*             _pReleasedCount{ nullptr };                 /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
+        vector<const utf8*> _listReleaseStep;                           /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
 
-        /** @brief 등록할 수 있는 텍스처의 조건입니다. */
-        static RHITextureBindingInfo makeTextureInfo()
+        /** @brief 등록 · 블릿 · 업로드할 수 있는 텍스처입니다(64x64 RGBA8 렌더 타깃, 밉 하나). */
+        static RHITextureInfo makeTextureInfo()
         {
-            RHITextureBindingInfo info{};
+            RHITextureInfo info{};
+            info._format               = RHIFormat::R8G8B8A8_UNORM;
+            info._width                = 64;
+            info._height               = 64;
+            info._mipLevels            = 1;
+            info._arraySize            = 1;
+            info._bRenderTarget        = SW_TRUE;
             info._bShaderResource      = SW_TRUE;
             info._bUnorderedAccess     = SW_TRUE;
             info._bFirstUploadComplete = SW_TRUE;
@@ -457,14 +463,13 @@ namespace sw::test
             return _bReadbackReadable;
         }
         RHITextureHandle   createTexture2DNative( const RHITextureDesc& ) override { return RHITextureHandle{ _nextTexture != 0 ? _nextTexture++ : 0 }; }
-        RHIFormat          getTextureFormat( RHITextureHandle ) const override { return RHIFormat::Unknown; }
         RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle ) override { return RHITextureSRVIndex{ makeTextureView( false ) }; }
         bool               rebindBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         RHITextureSRVIndex reserveBindlessTextureIndexNative() override { return kInvalidDescriptorIndex; }
         bool               activateReservedBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         uint64             findAllocationBytesNative( RHIBufferHandle ) const override { return _allocationBytes; }
         uint64             findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& ) const override { return _allocationBytes; }
-        bool               describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo ) override
+        bool               describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             outInfo = _textureInfo;
             return texture != 0;

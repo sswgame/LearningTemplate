@@ -507,19 +507,6 @@ namespace sw
         (void)_pDevice->_readbackTable.take( ticket._serial, readback ); // 없으면 업로드 티켓이거나 이미 가져감 · 버림이다 — 계약상 아무 일도 하지 않는다
     }
 
-    RHIFormat D3D11RHIResourceFactory::getTextureFormat( RHITextureHandle texture ) const
-    {
-        const D3D11RHIDevice::TextureRecord* pRecord = _pDevice->resolveTexture( texture );
-        if ( pRecord == nullptr || pRecord->_texture == nullptr )
-            return RHIFormat::Unknown;
-        D3D11_TEXTURE2D_DESC texDesc{};
-        pRecord->_texture->GetDesc( &texDesc );
-        // 깊이는 typeless 로 만들어져 DXGI 역변환이 Unknown 을 준다. 레코드 플래그로 되돌린다.
-        if ( pRecord->_bDepth != SW_FALSE )
-            return RHIFormat::D24_UNORM_S8_UINT;
-        return fromDXGIFormat( texDesc.Format );
-    }
-
     RHITransferSubmit D3D11RHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
     {
         D3D11RHIDevice::TextureRecord* pRecord             = _pDevice->resolveTexture( texture );
@@ -768,14 +755,22 @@ namespace sw
         return RHIMemoryTracker::computeTextureLogicalBytes( desc );
     }
 
-    bool D3D11RHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo )
+    bool D3D11RHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         const D3D11RHIDevice::TextureRecord* const pRecord = _pDevice->resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_texture == nullptr )
             return false;
         D3D11_TEXTURE2D_DESC texDesc{};
         pRecord->_texture->GetDesc( &texDesc );
+        // 깊이는 typeless 로 만들어 DXGI 역변환이 Unknown 을 준다. 레코드 깃발로 되돌린다.
+        outInfo._format               = pRecord->_bDepth != SW_FALSE ? constant::render::kDepthStencilFormat : fromDXGIFormat( texDesc.Format );
+        outInfo._width                = pRecord->_width;
+        outInfo._height               = pRecord->_height;
+        outInfo._mipLevels            = pRecord->_mipLevels;
+        outInfo._arraySize            = pRecord->_arraySize;
         outInfo._dimension            = pRecord->_dimension;
+        outInfo._bRenderTarget        = ( texDesc.BindFlags & D3D11_BIND_RENDER_TARGET ) != 0 ? SW_TRUE : SW_FALSE;
+        outInfo._bDepthStencil        = pRecord->_bDepth;
         outInfo._bShaderResource      = pRecord->_srv != nullptr ? SW_TRUE : SW_FALSE;
         outInfo._bUnorderedAccess     = ( texDesc.BindFlags & D3D11_BIND_UNORDERED_ACCESS ) != 0 ? SW_TRUE : SW_FALSE;
         outInfo._bFirstUploadComplete = _pDevice->_transferSerials.isFirstUploadComplete( pRecord->_transferSerials ) ? SW_TRUE : SW_FALSE;

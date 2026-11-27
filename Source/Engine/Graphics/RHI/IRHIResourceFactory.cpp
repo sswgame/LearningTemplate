@@ -238,10 +238,16 @@ namespace sw
             _pUploadDevice->requireRegistryMutableNow( pCaller );
     }
 
+    RHIFormat IRHIResourceFactory::getTextureFormat( RHITextureHandle texture ) const
+    {
+        RHITextureInfo info{};
+        return describeTexture( texture, info ) ? info._format : RHIFormat::Unknown;
+    }
+
     bool IRHIResourceFactory::validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller )
     {
-        RHITextureBindingInfo info{};
-        if ( describeTextureNative( texture, info ) == false )
+        RHITextureInfo info{};
+        if ( describeTexture( texture, info ) == false )
         {
             SW_LOG_ERROR_ID( "RHI.BindlessTextureUnknown", "%#: %# is not a live texture", pCaller, texture.getPacked() );
             return false;
@@ -297,8 +303,8 @@ namespace sw
 
     bool IRHIResourceFactory::isTextureReadyToSample( RHITextureHandle texture )
     {
-        RHITextureBindingInfo info{};
-        return describeTextureNative( texture, info ) && info._bFirstUploadComplete != SW_FALSE;
+        RHITextureInfo info{};
+        return describeTexture( texture, info ) && info._bFirstUploadComplete != SW_FALSE;
     }
 
     void IRHIResourceFactory::unregisterBindlessTexture( RHITextureSRVIndex index )
@@ -344,8 +350,8 @@ namespace sw
     RHIUnorderedAccessIndex IRHIResourceFactory::registerBindlessTextureUAV( RHITextureHandle texture )
     {
         requireRegistryMutable( "registerBindlessTextureUAV" );
-        RHITextureBindingInfo info{};
-        if ( describeTextureNative( texture, info ) == false )
+        RHITextureInfo info{};
+        if ( describeTexture( texture, info ) == false )
         {
             SW_LOG_ERROR_ID( "RHI.BindlessTextureUnknown", "%#: %# is not a live texture", "registerBindlessTextureUAV", texture.getPacked() );
             return kInvalidDescriptorIndex;

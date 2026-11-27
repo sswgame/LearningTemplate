@@ -8,6 +8,7 @@
 
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
+#include "Engine/Graphics/RHI/RHIHandles.h"
 #include "Engine/Graphics/RHI/RHITextureAllocationInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
@@ -63,17 +64,29 @@ namespace sw
         friend struct RHITextureSlot;
     };
 
-    /** @brief 백엔드의 텍스처 기록 가운데 bindless 등록이 보는 것입니다(`IRHIResourceFactory::describeTextureNative`). */
-    struct RHITextureBindingInfo
+    /**
+     * @brief 산 텍스처의 모양과 용도입니다(`IRHIResourceFactory::describeTexture`). 공용 입구(bindless 등록 · 블릿 · 업로드 검사)는 백엔드를 묻지 않고 이 값으로 판정한다.
+     * @details 값은 만들 때의 서술(`RHITextureDesc`)과 같다. 깊이 형식은 백엔드가 고른 네이티브 형식과 상관없이 `constant::render::kDepthStencilFormat` 이다.
+     */
+    struct RHITextureInfo
     {
+        RHIFormat              _format{ RHIFormat::Unknown };
+        uint32                 _width{ 0 };
+        uint32                 _height{ 0 };
+        uint32                 _mipLevels{ 0 };
+        uint32                 _arraySize{ 0 }; ///< 면 수(배열 원소 · 큐브 면)
         RHITextureDimension    _dimension{ RHITextureDimension::Texture2D };
+        uint8                  _bRenderTarget        : 1; ///< 컬러 렌더 타깃으로 만들었다(`RHITextureDesc::_bIsRenderTarget`, 깊이는 넣지 않는다)
+        uint8                  _bDepthStencil        : 1; ///< 깊이 · 스텐실로 만들었다(`RHITextureDesc::_bIsDepthStencil`)
         uint8                  _bShaderResource      : 1; ///< SRV 로 만들었다(`RHITextureDesc::_bIsShaderResource`)
         uint8                  _bUnorderedAccess     : 1; ///< UAV 로 만들었다(`RHITextureDesc::_bIsUnorderedAccess`)
         uint8                  _bFirstUploadComplete : 1; ///< 첫 쓰기 전송이 끝났거나 전송한 적이 없다(`RHITransferSerials::isFirstUploadComplete`)
-        [[maybe_unused]] uint8 _reserved             : 5;
+        [[maybe_unused]] uint8 _reserved             : 3;
 
-        RHITextureBindingInfo()
-            : _bShaderResource{ SW_FALSE }
+        RHITextureInfo()
+            : _bRenderTarget{ SW_FALSE }
+            , _bDepthStencil{ SW_FALSE }
+            , _bShaderResource{ SW_FALSE }
             , _bUnorderedAccess{ SW_FALSE }
             , _bFirstUploadComplete{ SW_FALSE }
             , _reserved{ 0 }
@@ -262,7 +275,13 @@ namespace sw
          *          RenderTargetFormats 를 바인딩된 FRHITexture::GetFormat() 에서 뽑는 것과 같은 방식이다.
          *          백버퍼(`kRHIBackBufferTexture`)는 여기가 아니라 `IRHIDevice::getBackBufferFormat()` 이 알려 준다.
          */
-        virtual RHIFormat getTextureFormat( RHITextureHandle texture ) const = 0;
+        [[nodiscard]] RHIFormat getTextureFormat( RHITextureHandle texture ) const;
+
+        /**
+         * @brief 산 텍스처의 형식 · 크기 · 용도를 채웁니다. 모르는(놓은) 핸들 · 백버퍼면 false 이고 로그를 남기지 않습니다. 기록 워커를 포함해 어느 스레드에서든 부른다.
+         * @details 텍스처 모양을 보는 판정(bindless 등록 · 블릿 · 업로드)은 모두 이 값을 쓴다. 백엔드마다 네이티브 서술을 따로 읽으면 같은 입력이 백엔드마다 다르게 끝난다.
+         */
+        [[nodiscard]] bool describeTexture( RHITextureHandle texture, RHITextureInfo& outInfo ) const { return texture != kRHIBackBufferTexture && describeTextureNative( texture, outInfo ); }
 
         // ------------------------------------------------------------------------------
         // 전송: 제출 → 티켓 → 폴링
@@ -478,8 +497,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         // bindless — 백엔드 구현. 부르는 쪽은 공통 입구이고, 감시 · 핸들 · 형태 검사는 거기서 했다. 무효 번호 · false 는 "표가 찼거나 뷰를 만들지 못했다"(등록) · "산 번호가 아니다"(해제 · 다시 묶기)다
         // ------------------------------------------------------------------------------
-        /** @brief 산 텍스처의 등록 조건을 채웁니다. 모르는 핸들이면 false 입니다(로그는 입구가 남긴다). */
-        [[nodiscard]] virtual bool describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo ) = 0;
+        /** @brief `describeTexture` 의 백엔드 몸통입니다. 모르는 핸들이면 false 입니다(로그는 입구가 남긴다). 상태를 바꾸지 않는다(기록 중에도 불린다). */
+        [[nodiscard]] virtual bool describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const = 0;
         /** @brief 상수 버퍼 페이지 @p buffer 의 구간이 들어갈 바이트(프레임 칸 하나)입니다. 모르는 핸들이거나 구간으로 나눌 수 없는 버퍼면 0 입니다. */
         [[nodiscard]] virtual uint32                  findConstantPageBytesNative( RHIBufferHandle buffer )                                       = 0;
         [[nodiscard]] virtual RHITextureSRVIndex      registerBindlessTextureNative( RHITextureHandle texture )                                   = 0;

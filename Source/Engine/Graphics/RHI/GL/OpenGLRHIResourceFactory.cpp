@@ -616,12 +616,6 @@ namespace sw
         RHITextureTransferDriver::releaseDiscardedReadback( _pDevice->_readbackRing, std::move( span ), _pDevice->_transferSerials, ticket._serial );
     }
 
-    RHIFormat OpenGLRHIResourceFactory::getTextureFormat( RHITextureHandle texture ) const
-    {
-        const OpenGLRHIDevice::OpenGLTextureRecord* pRecord = _pDevice->resolveTexture( texture );
-        return pRecord != nullptr ? pRecord->_format : RHIFormat::Unknown;
-    }
-
     RHITransferSubmit OpenGLRHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
     {
         OpenGLRHIDevice::OpenGLTextureRecord* pRecord             = _pDevice->resolveTexture( texture );
@@ -839,11 +833,18 @@ namespace sw
         return RHIMemoryTracker::computeTextureLogicalBytes( desc ); // GL 에는 할당 크기를 물을 API 가 없다
     }
 
-    bool OpenGLRHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo )
+    bool OpenGLRHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = _pDevice->resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_texture == 0 )
             return false;
+        outInfo._format               = pRecord->_bDepthStencil != SW_FALSE ? constant::render::kDepthStencilFormat : pRecord->_format;
+        outInfo._width                = pRecord->_width;
+        outInfo._height               = pRecord->_height;
+        outInfo._mipLevels            = pRecord->_mipLevels;
+        outInfo._arraySize            = pRecord->_arraySize;
+        outInfo._bRenderTarget        = pRecord->_fbo != 0 ? SW_TRUE : SW_FALSE; // 복사용 FBO 는 컬러 렌더 타깃에만 만든다(createTexture2DNative)
+        outInfo._bDepthStencil        = pRecord->_bDepthStencil;
         outInfo._dimension            = pRecord->_dimension;
         outInfo._bShaderResource      = pRecord->_bShaderResource;
         outInfo._bUnorderedAccess     = pRecord->_bUAV;

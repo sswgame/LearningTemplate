@@ -636,22 +636,6 @@ namespace sw
         RHITextureTransferDriver::releaseDiscardedReadback( _pDevice->_readbackRing.getAllocator(), std::move( record._span ), _pDevice->_transferSerials, ticket._serial );
     }
 
-    RHIFormat D3D12RHIResourceFactory::getTextureFormat( RHITextureHandle texture ) const
-    {
-        // 오프스크린 레코드는 요청 포맷을 그대로 들고 있다(깊이는 리소스가 typeless 라 GetDesc 로는 못 되돌린다).
-        D3D12RHIDevice::OffscreenTargetView view{};
-        if ( _pDevice->findOffscreenTargetView( texture, 0, 0, view ) )
-        {
-            if ( view._bHasDSV != SW_FALSE )
-                return RHIFormat::D24_UNORM_S8_UINT;
-            return fromDXGIFormat( view._format );
-        }
-        ID3D12Resource* pTexture = _pDevice->resolveTexture( texture );
-        if ( pTexture == nullptr )
-            return RHIFormat::Unknown;
-        return fromDXGIFormat( pTexture->GetDesc().Format );
-    }
-
     RHITransferSubmit D3D12RHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
     {
         ID3D12Resource* pTexture                    = _pDevice->resolveTexture( texture );
@@ -1150,15 +1134,24 @@ namespace sw
         return _pDevice->computeAllocationBytes( _pDevice->resolveTexture( texture ) );
     }
 
-    bool D3D12RHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo )
+    bool D3D12RHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         const D3D12RHIDevice::TextureRecord* const pRecord = _pDevice->findTextureRecord( texture );
         if ( pRecord == nullptr || pRecord->_bOffscreen == SW_FALSE )
             return false;
-        outInfo._dimension            = pRecord->_offscreen._dimension;
-        outInfo._bShaderResource      = pRecord->_offscreen._bShaderResource;
-        outInfo._bUnorderedAccess     = pRecord->_offscreen._bUnorderedAccess;
-        outInfo._bFirstUploadComplete = _pDevice->isTextureFirstUploadComplete( texture ) ? SW_TRUE : SW_FALSE;
+        // 레코드는 요청 형식을 든다. 깊이는 리소스가 typeless 라 DXGI 로 되돌리지 못한다.
+        const D3D12RHIDevice::OffscreenTextureRecord& record = pRecord->_offscreen;
+        outInfo._format                                      = record._bHasDSV != SW_FALSE ? constant::render::kDepthStencilFormat : fromDXGIFormat( record._format );
+        outInfo._width                                       = record._width;
+        outInfo._height                                      = record._height;
+        outInfo._mipLevels                                   = record._mipLevels;
+        outInfo._arraySize                                   = record._arraySize;
+        outInfo._bRenderTarget                               = record._bHasRTV;
+        outInfo._bDepthStencil                               = record._bHasDSV;
+        outInfo._dimension                                   = pRecord->_offscreen._dimension;
+        outInfo._bShaderResource                             = pRecord->_offscreen._bShaderResource;
+        outInfo._bUnorderedAccess                            = pRecord->_offscreen._bUnorderedAccess;
+        outInfo._bFirstUploadComplete                        = _pDevice->isTextureFirstUploadComplete( texture ) ? SW_TRUE : SW_FALSE;
         return true;
     }
 

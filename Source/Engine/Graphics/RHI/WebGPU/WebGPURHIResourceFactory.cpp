@@ -573,12 +573,6 @@ namespace sw
         return true;
     }
 
-    RHIFormat WebGPURHIResourceFactory::getTextureFormat( RHITextureHandle texture ) const
-    {
-        const WebGPUTextureRecord* const pRecord = _pDevice->findTexture( texture );
-        return pRecord != nullptr ? pRecord->_desc._format : RHIFormat::Unknown;
-    }
-
     // ------------------------------------------------------------------------------
     // 전송
     // ------------------------------------------------------------------------------
@@ -814,12 +808,20 @@ namespace sw
         return RHIMemoryTracker::computeTextureLogicalBytes( desc ); // 깊이의 R32 실수 사본은 원본에 딸려 생기고 사라져 따로 세지 않는다
     }
 
-    bool WebGPURHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo )
+    bool WebGPURHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
-        _pDevice->processCompletions();
+        // 완료 이벤트는 돌리지 않는다(기록 중에도 불린다). 첫 업로드 워터마크는 pollTransfer 와 beginFrame 의 processCompletions 가 올린다.
         const WebGPUTextureRecord* const pRecord = _pDevice->findTexture( texture );
         if ( pRecord == nullptr )
             return false;
+        const RHITextureDesc& desc    = pRecord->_desc;
+        outInfo._format               = desc._bIsDepthStencil != SW_FALSE ? constant::render::kDepthStencilFormat : desc._format;
+        outInfo._width                = desc._width;
+        outInfo._height               = desc._height;
+        outInfo._mipLevels            = desc._mipLevels;
+        outInfo._arraySize            = desc._arraySize;
+        outInfo._bRenderTarget        = desc._bIsRenderTarget != SW_FALSE && desc._bIsDepthStencil == SW_FALSE ? SW_TRUE : SW_FALSE;
+        outInfo._bDepthStencil        = desc._bIsDepthStencil;
         outInfo._dimension            = pRecord->_desc._dimension;
         outInfo._bShaderResource      = pRecord->_desc._bIsShaderResource;
         outInfo._bUnorderedAccess     = pRecord->_desc._bIsUnorderedAccess;

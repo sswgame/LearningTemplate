@@ -42,7 +42,6 @@ namespace sw
 
         RHITextureHandle   createTexture2DNative( const RHITextureDesc& desc ) override;
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
-        RHIFormat          getTextureFormat( RHITextureHandle texture ) const override;
 
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc ) override;
@@ -57,7 +56,7 @@ namespace sw
         [[nodiscard]] bool      activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
         [[nodiscard]] uint64    findAllocationBytesNative( RHIBufferHandle buffer ) const override;
         [[nodiscard]] uint64    findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
-        [[nodiscard]] bool      describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo ) override;
+        [[nodiscard]] bool      describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
         [[nodiscard]] uint32    findConstantPageBytesNative( RHIBufferHandle buffer ) override;
         [[nodiscard]] bool      unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
