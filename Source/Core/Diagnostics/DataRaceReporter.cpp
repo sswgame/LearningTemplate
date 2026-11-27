@@ -2,7 +2,7 @@
 
 #include "Core/Diagnostics/DataRaceReporter.h"
 
-#include "Core/Concurrency/DataRaceDetector.h"
+#include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/string.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Log/Logger.h"

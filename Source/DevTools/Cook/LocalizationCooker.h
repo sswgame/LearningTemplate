@@ -1,14 +1,14 @@
 /**
  * @file LocalizationCooker.h
  * @brief 로컬라이제이션 프로젝트마다 원문 문화권과 출시 문화권(`stagedCultures`)의 이진 번역 표(`.locres`)를 쿠킹 스테이징에 굽습니다(감사 A-16).
- * @details 배포본(쿠킹본을 읽는 구성)은 저작 파일(원문 표 · 번역 표 XML)을 파싱하지 않고 조회 사슬에 든 문화권의 표만 읽는다(`LocalizationManager::mountProject`).
+ * @details 배포본(쿠킹본을 읽는 구성)은 저작 파일(원문 표 · 번역 표 XML)을 파싱하지 않고 조회 사슬에 든 문화권의 표만 읽는다(`LocalizationSubsystem::mountProject`).
  *          언리얼 `.locres` 와 같은 자리다 — 낡은 · 검토 번역은 쿠킹이 미리 뺀다. 출력 이름은 `LocalizationProject::makeCookedTablePath` 하나가 정한다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"

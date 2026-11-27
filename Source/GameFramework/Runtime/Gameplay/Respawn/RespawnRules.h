@@ -9,9 +9,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 부활 자리를 고르는 정책입니다. 값은 원격 호출 인자(`RespawnRemoteTarget::requestRespawn`)이기도 합니다. */
@@ -89,6 +90,6 @@ namespace sw
          */
         [[nodiscard]] string describeErrors() const;
         /** @brief `<Respawn>` 원소(속성 + 자식 `<Policy>`)를 읽습니다. 틀린 칸 · 정책 · 규칙이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool readXML( const XMLNode& node, string_view sourceName, RespawnRules& outRules );
+        [[nodiscard]] static bool readXML( const XMLNode& node, ValidationContext& context, RespawnRules& outRules );
     };
 } // namespace sw

@@ -9,7 +9,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 
@@ -31,7 +31,7 @@ namespace
         string useReportFolder( string_view name )
         {
             const AbsolutePath folder = test::makeScratchPath( name );
-            if ( FileUtil::ensureDirectoryExists( folder ) == false )
+            if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false )
                 return {};
             _handler.setReportFolder( folder.str() );
             return folder.str();
@@ -42,7 +42,7 @@ namespace
         {
             utf8 arrPath[constant::buffer::kMax1024]{};
             _handler.makeReportPath( arrPath, constant::buffer::kMax1024, pExtension );
-            return FileUtil::readTextFile( FileUtil::toDiskPath( arrPath ), outText );
+            return FileUtil::readTextFile( FileUtil::toDiskPath( arrPath ), outText ).has_value();
         }
     };
 } // namespace

@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/Key.h"
@@ -186,7 +186,7 @@ namespace sw
         int32         _clipSubRectTop;
         int32         _clipSubRectRight;
         int32         _clipSubRectBottom;
-        MouseLockMode _lockMode;     /**< 커서 잠금 모드(None/ConfinedToWindow/LockedInCenter)입니다. 실제 OS 클리핑은 InputManager::syncMouseLock() 이 적용합니다(조건은 isMouseLockActive). */
+        MouseLockMode _lockMode;     /**< 커서 잠금 모드(None/ConfinedToWindow/LockedInCenter)입니다. 실제 OS 클리핑은 InputSubsystem::syncMouseLock() 이 적용합니다(조건은 isMouseLockActive). */
         uint8         _buttonMask;   /**< 이번 프레임의 버튼 눌림 비트마스크입니다(MouseButton 인덱스로 비트를 조회). */
         uint8         _pressedMask;  /**< 이번 프레임에 새로 눌린 버튼 비트마스크(엣지)입니다. onFrameBegin/onFrameEnd 에서 초기화합니다. */
         uint8         _releasedMask; /**< 이번 프레임에 새로 떼어진 버튼 비트마스크(엣지)입니다. */

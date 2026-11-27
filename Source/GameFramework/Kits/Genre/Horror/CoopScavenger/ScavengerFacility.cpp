@@ -178,7 +178,7 @@ namespace sw
         }
         writer.endElement();
         SW_ASSERT( writer.isComplete() );
-        if ( _graph.loadFromXMLText( string_view( xml.data(), xml.size() ), "ScavengerFacility" ) == false )
+        if ( _graph.loadFromDetachedText( string_view( xml.data(), xml.size() ), "ScavengerFacility" ) == false )
             return false;
 
         if ( _roomCount <= 0 || catalog.getScraps().empty() )

@@ -1,14 +1,14 @@
 /**
  * @file PostgresCodec.h
- * @brief PostgreSQL 드라이버의 변환입니다. 자리표시자 바꾸기, 매개변수 인코딩, 이진 결과 칸 읽기, SQLSTATE 분류를 libpq 없이 합니다(RESP 드라이버의 `RESPCodec.h` 와 같은 나눔).
+ * @brief PostgreSQL 드라이버의 변환입니다. 자리표시자 바꾸기, 매개변수 인코딩, 이진 결과 칸 읽기, SQLSTATE 분류를 libpq 없이 합니다(RESP 드라이버의 `RESPParser.h` 와 같은 나눔).
  * @details 서버가 돌려준 바이트와 호출한 쪽이 넘긴 값이 지나는 경계라 DB 없이 테스트한다. libpq 를 부르는 쪽은 `PostgresDriver.cpp` 하나다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriver.h"
+#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
 
 namespace sw
 {
@@ -49,6 +49,13 @@ namespace sw
         [[nodiscard]] static expected<void> decodeColumn( uint32 typeOid, const uint8* pData, int32 size, SQLValue& outValue );
         /** @brief SQLSTATE 를 결과로 나눕니다. 고유 키 위반, 직렬화 실패 · 교착, 연결 · 서버 내려감, 락 시한이고 그 밖은 Error 입니다. */
         static SQLResult classifySQLState( string_view state );
+        /**
+         * @brief 접속 문자열에서 읽은 `host` · `hostaddr` · `sslmode`(없으면 빈 글)로 전송 보안을 판정합니다. 받을 수 없으면 까닭입니다.
+         * @details 대상이 모두 이 기계(루프백 · 유닉스 소켓 폴더)면 무엇이든 받는다. 하나라도 밖이면 `sslmode=verify-full` 을 접속 문자열에 적어야 한다.
+         *          libpq 기본 `prefer` 는 인증서를 보지 않고 거절되면 평문으로 내려가며, 적지 않은 칸은 환경 변수(PGHOST · PGSSLMODE)가 채우므로 host 도 비우면 거절한다.
+         *          https://www.postgresql.org/docs/current/libpq-connect.html (sslmode · host · hostaddr)
+         */
+        [[nodiscard]] static expected<void> validateTransportSecurity( string_view host, string_view hostAddress, string_view sslMode );
 
         // PostgreSQL 타입 OID(pg_type)이다. 이진 결과를 읽는 데 쓰는 것만 둔다.
         static constexpr uint32 kBoolOid    = 16;

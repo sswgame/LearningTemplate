@@ -5,12 +5,12 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearance.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 namespace sw

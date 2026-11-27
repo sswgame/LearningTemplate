@@ -6,13 +6,13 @@
 #include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
@@ -156,9 +156,9 @@ SW_TEST_CASE( StreamingFloorHoldTest, FloorIsAskedOnlyForMovedBodies )
 {
     Scene scene{ "FloorHold" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
-    GameObjectManager&       objects   = *scene.getObjectManager();
-    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
-    const ScenePhysics&      physics   = objects.getSubsystem<ScenePhysics>();
+    GameObjectManager&           objects   = *scene.getObjectManager();
+    SceneStreamingSubsystem&     streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    const ScenePhysicsSubsystem& physics   = objects.getSubsystem<ScenePhysicsSubsystem>();
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } ); // 셀 (0,0) 은 반경 밖이다
 
     constexpr uint32 kStaticCount = 32;

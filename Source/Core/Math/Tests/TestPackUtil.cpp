@@ -4,7 +4,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/PackUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace sw
 {
@@ -21,7 +21,7 @@ namespace sw
                 const AbsolutePath projectRoot = ProcessRoots::get()._project;
                 string             text;
                 if ( projectRoot.empty() == false )
-                    std::ignore = FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders" ).join( "pack.hlsli" ), text );
+                    std::ignore = FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders" ).join( "pack.hlsli" ), text ).has_value();
                 return text;
             }
         };

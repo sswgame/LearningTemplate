@@ -83,11 +83,11 @@
 		<entry key="Enum.SequenceHistoryKind.UnboundBinding" text="未バインド" sourceHash="e7a38a6492965c7a" />
 		<entry key="Enum.SequenceItemField.Clip" text="クリップ" sourceHash="3e092e9d1ee2c5bb" />
 		<entry key="Enum.SequenceItemField.Clip.Tooltip"
-		       text="区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。"
+		       text="区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
 		       sourceHash="6f17aa73e43916d3" />
 		<entry key="Enum.SequenceItemField.Prefab" text="プレハブ" sourceHash="a2d5fac94c77c683" />
 		<entry key="Enum.SequenceItemField.Prefab.Tooltip"
-		       text="この区間にスポーンするプレハブです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。"
+		       text="この区間にスポーンするプレハブです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
 		       sourceHash="96f837eff09a3e8a" />
 		<entry key="Enum.SequenceItemField.Preset" text="プリセット" sourceHash="57ce5bc9b2b4287e" />
 		<entry key="Enum.SequenceItemField.Preset.Tooltip"
@@ -95,7 +95,7 @@
 		       sourceHash="8925b878bba0302e" />
 		<entry key="Enum.SequenceItemField.Scenario" text="シナリオ" sourceHash="8a0834f3db621caf" />
 		<entry key="Enum.SequenceItemField.Scenario.Tooltip"
-		       text="開始フレームを過ぎたときに再生するシナリオです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。"
+		       text="開始フレームを過ぎたときに再生するシナリオです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
 		       sourceHash="4698e99a85e6a8d3" />
 		<entry key="Enum.SequenceItemField.Sound" text="サウンド" sourceHash="2593d0c70a1c5074" />
 		<entry key="Enum.SequenceItemField.Sound.Tooltip"

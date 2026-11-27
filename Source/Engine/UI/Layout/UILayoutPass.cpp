@@ -6,11 +6,11 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
 
 namespace sw
 {
@@ -242,9 +242,9 @@ namespace sw
             tree.addLayoutRoot( *tree.getRoot() );
     }
 
-    bool UILayoutPass::isCultureRightToLeft( const LocalizationManager* pLocalization )
+    bool UILayoutPass::isCultureRightToLeft( const LocalizationSubsystem* pLocalization )
     {
-        const LocalizationManager* pCulture = pLocalization != nullptr ? pLocalization : engine::findSubsystem<LocalizationManager>();
+        const LocalizationSubsystem* pCulture = pLocalization != nullptr ? pLocalization : engine::findSubsystem<LocalizationSubsystem>();
         return pCulture != nullptr && pCulture->isRightToLeft();
     }
 

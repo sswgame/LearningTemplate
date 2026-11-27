@@ -1,15 +1,15 @@
 // CombatAttributeSetTest — 전투 어트리뷰트 규칙: 범위 자르기, 최대치가 줄 때 현재치 따라 줄이기, 메타 피해 · 회복 옮기기, 피격 · 쓰러짐 이벤트와 한 번만 죽기, 맞음 사건이 피해 이펙트로 드는 길.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "GameFramework/Runtime/Gameplay/Ability/Ability.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffect.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "GameFramework/Runtime/Gameplay/Ability/TagCountContainer.h"
@@ -49,7 +49,7 @@ namespace
         CombatFixture()
         {
             _pAbilities = _manager.createGameObject( hashed_string( "Fighter" ) )->addComponent<AbilitySystemComponent>();
-            (void)_pAbilities->addAttributeSet( test::makeCombatAttributeSet() );
+            (void)_pAbilities->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             _hitSubscription   = _pAbilities->registerGameplayEvent( CombatAttributeSet::getHitEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& event )
               {
                 _listEventTag.push_back( CombatAttributeSet::getHitEventTag() );
@@ -399,7 +399,7 @@ SW_TEST_CASE( CombatAttributeSetTest, ValuesComeFromTheData )
     SW_EXPECT_TRUE( pAbilities->addAttributeSet( std::move( pIncomplete ) ) == nullptr );
     SW_EXPECT_FALSE( pAbilities->hasAttribute( CombatAttributes::health() ) );
 
-    unique_ptr<AttributeSet> pComplete = test::makeCombatAttributeSet();
+    unique_ptr<AttributeSet> pComplete = test::CombatAttributeTestUtil::makeCombatAttributeSet();
     pComplete->defineAttribute( CombatAttributes::attackPower(), 17.0f );
     SW_REQUIRE_NOT_NULL( pAbilities->addAttributeSet( std::move( pComplete ) ) );
     SW_EXPECT_NEAR( 17.0f, pAbilities->getAttributeValue( CombatAttributes::attackPower() ).value(), 1.0e-5f );

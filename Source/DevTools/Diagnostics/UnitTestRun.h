@@ -3,7 +3,7 @@
  * @brief 명령줄의 단위 테스트 인자를 읽어 실행기(`test::TestRunner`)를 돌리는 한 곳입니다 — 엔진 · 게임 케이스(`--test`)와 에디터 케이스(`--test-editor`)가 같이 씁니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

@@ -31,8 +31,8 @@
 	<Expect watch="Interaction.HeldMaxDistance" target="EntryFixed" equals="2"/>
 	<Expect watch="Interaction.HeldMaxDistance" target="FileBase" equals="7"/>
 	<Expect watch="Interaction.HeldMaxDistance" target="FileExtra" equals="1"/>
-	<ExpectLog id="AssetHotReload.CascadeReload" contains="scratch/catalogcascade/entrychild.interactions.xml (inlines scratch/catalogcascade/parent.interactions.xml)" count="1"/>
-	<ExpectLog id="AssetHotReload.CascadeReload" contains="scratch/catalogcascade/filechild.interactions.xml (inlines scratch/catalogcascade/parent.interactions.xml)" count="1"/>
+	<ExpectLog id="AssetHotReloadSubsystem.CascadeReload" contains="scratch/catalogcascade/entrychild.interactions.xml (inlines scratch/catalogcascade/parent.interactions.xml)" count="1"/>
+	<ExpectLog id="AssetHotReloadSubsystem.CascadeReload" contains="scratch/catalogcascade/filechild.interactions.xml (inlines scratch/catalogcascade/parent.interactions.xml)" count="1"/>
 	<DevCommand line="stop"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="600"/>

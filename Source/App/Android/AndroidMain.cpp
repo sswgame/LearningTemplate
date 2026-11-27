@@ -27,9 +27,9 @@
     #if !defined( SW_SHIPPING )
         #include "Core/CommandLine/CommandLine.h"
 
-        #include "Engine/Config/ConfigManager.h"
-        #include "Engine/Config/ConfigOverride.h"
+        #include "Engine/Config/ConfigSubsystem.h"
         #include "Engine/Config/EngineConfig.h"
+        #include "Engine/Config/PlatformConfigOverride.h"
         #include "Engine/Network/Dev/PlainHTTPClient.h"
         #include "Engine/Network/FileServe/FileServeContentSource.h"
         #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -67,6 +67,10 @@ namespace
             return mount;
         if ( sw::PlainHTTPClient::isServerRootURL( baseURL ) == false )
             sw::reportFatalError( "AndroidMain: -fileserve='%#' is not http://<host>:<port> (no path, query or trailing slash, printable ASCII)", baseURL );
+        // 평문은 루프백만 받는다(같은 망의 누군가가 팩을 바꿔 넣지 못하게) — 장치는 `adb reverse tcp:1112 tcp:1112` 로 PC 에 닿는다.
+        const sw::expected<sw::SecureURL> serverURL = sw::SecureURL::parseFromConfig( baseURL );
+        if ( serverURL.has_value() == false )
+            sw::reportFatalError( "AndroidMain: -fileserve='%#' must be a loopback address (use adb reverse): %#", baseURL, serverURL.error().message() );
         // 엔진 설정 전체가 아니라 `_fileServe` 하위만 읽는다 — 다른 칸의 오류가 이 개발 전송을 막지 않고, 읽기 비용이 작다.
         sw::string          engineJSON;
         sw::JSONDocument    document;
@@ -78,7 +82,7 @@ namespace
             if ( section.isObject() )
             {
                 const auto sectionJSON = section.dump();
-                bRead                  = sectionJSON.has_value() && sw::ConfigManager::readConfigJSON( &settings, *sw::FileServeConfig::StaticType(), *sectionJSON, "EngineConfig.json _fileServe (baked)" );
+                bRead                  = sectionJSON.has_value() && sw::ConfigSubsystem::readConfigJSON( &settings, *sw::FileServeConfig::StaticType(), *sectionJSON, "EngineConfig.json _fileServe (baked)" );
             }
         }
         if ( bRead == false )
@@ -88,7 +92,7 @@ namespace
                                   sw::FileServeContentSource::kChunkBytes );
         mount._pClient                    = sw::make_unique<sw::PlainHTTPClient>( settings );
         const sw::AbsolutePath mirrorRoot = sw::FileUtil::toDiskPath( pInternalDataPath ).join( kFileServeMirrorFolder ); // OS 가 준 앱 폴더 글이다
-        mount._pSource                    = sw::make_unique<sw::FileServeContentSource>( *mount._pClient, baseURL, sw::ProcessRoots::get()._packs.str(), mirrorRoot );
+        mount._pSource                    = sw::make_unique<sw::FileServeContentSource>( *mount._pClient, *serverURL, sw::ProcessRoots::get()._packs, mirrorRoot );
         SW_LOG_INFO_ID( "AndroidMain.FileServeMounted", "Android: packs come from Fileserve %# (mirror %#/%#)", baseURL, pInternalDataPath, kFileServeMirrorFolder );
         return mount;
     }
@@ -116,7 +120,7 @@ extern "C" void android_main( android_app* pApp )
     if ( pApp->activity->internalDataPath == nullptr || setenv( sw::kAndroidAppFolderVariable, pApp->activity->internalDataPath, 1 ) != 0 )
         sw::reportFatalError( "AndroidMain: the activity has no internal data path - the process roots cannot be set" );
     const sw::AndroidAssetFileReader   assetReader{ pApp->activity->assetManager };
-    const sw::BundledContentFileSource packSource{ assetReader, sw::ProcessRoots::get()._packs.str(), sw::constant::path::kPacksFolder };
+    const sw::BundledContentFileSource packSource{ assetReader, sw::ProcessRoots::get()._packs, sw::constant::path::kPacksFolder };
     const sw::IContentFileSource*      pPackSource = &packSource;
     #if !defined( SW_SHIPPING )
     const FileServeMount fileServe = mountFileServe( listArgumentPointer, pApp->activity->internalDataPath );

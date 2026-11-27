@@ -6,7 +6,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ObserverSlot.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
 namespace sw
@@ -39,7 +39,7 @@ namespace sw
          * @details 기록기는 이것으로 "측정 창 안에서 태어난 블록인가" 를 가립니다(`MemoryLeakWindow::open`). 창 밖에서 태어난 오래된 블록의
          *          해제가 창 안의 증가를 상쇄하지 않게 하는 근거입니다.
          */
-        uint32 _windowStamp{ 0 };
+        uint32 _windowRound{ 0 };
     };
 } // namespace sw
 

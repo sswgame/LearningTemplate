@@ -8,9 +8,9 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Panels/Inspector/IComponentInspector.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentManager.h"
+#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>

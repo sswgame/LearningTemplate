@@ -16,7 +16,7 @@ namespace sw::editor
     /** @brief 파일 머리말을 참고하세요. */
     struct CatalogValidation
     {
-        /** @brief 리소스 @p assetID 를 종류 @p kind 의 로더로 읽습니다. 읽혔으면 true 이고, 로더가 남긴 경고 · 오류 줄을 @p outListWarning 에 담습니다(비우고 채운다). */
+        /** @brief 에셋 @p assetID 를 종류 @p kind 의 로더로 읽습니다. 읽혔으면 true 이고, 로더가 남긴 경고 · 오류 줄을 @p outListWarning 에 담습니다(비우고 채운다). */
         [[nodiscard]] static bool validate( const AssetTypeDef& kind, string_view assetID, vector<string>& outListWarning );
     };
 } // namespace sw::editor

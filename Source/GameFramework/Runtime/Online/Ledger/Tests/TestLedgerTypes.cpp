@@ -2,8 +2,12 @@
 // 보유자 · 다리의 와이어 왕복과 깨진 몸 거절, 분개 키 만들기(멱등 키 · 바깥 토큰)와 그 결과가 원장이 받는 키인지. 원장 적용 자체는 원장 서버 쪽이 본다.
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+
+#include "Engine/Reflection/PropertyInfo.h"
+#include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Serialization/Layout/LayoutSerializer.h"
 
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 
@@ -68,6 +72,37 @@ SW_TEST_CASE( LedgerTypesTest, AssetIDParsesOnlyValidText )
     SW_EXPECT_FALSE( LedgerAssetID::tryParse( "Cur.gold" ).has_value() );
     SW_EXPECT_FALSE( LedgerAssetID::tryParse( "" ).has_value() );
     SW_EXPECT_FALSE( LedgerAssetID::tryParse( Util::repeat( LedgerConstant::kMaxAssetIDSize + 1, 'a' ) ).has_value() );
+}
+
+/**
+ * @brief [LedgerTypesTest] 와이어로 읽은 자산 id 는 읽기 검사가 규칙 밖 글을 거절한다 — 바른 id 와 빈 id(적지 않음)는 읽히고, 대문자 · 공백이 든 id 는 `ValidateFailed` 다
+ * @details 틀린 id 는 `tryParse` 로 만들 수 없어 리플렉션 칸으로 글을 넣어 쓴다(쓰기는 검사하지 않는다 — 상대가 보낸 바이트와 같은 꼴).
+ */
+SW_TEST_CASE( LedgerTypesTest, WireAssetIDRefusesTextOutsideTheRule )
+{
+    const auto readBack = []( const LedgerAssetID& written, LedgerAssetID& outRead )
+    {
+        BitWriter writer;
+        SW_EXPECT_TRUE( LayoutSerializer::write( written, writer ) );
+        const vector<uint8> bytes = writer.getBytes();
+        return LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), outRead );
+    };
+    // 음성 대조: 바른 id 와 빈 id 는 읽힌다
+    LedgerAssetID read;
+    SW_REQUIRE_TRUE( readBack( *LedgerAssetID::tryParse( "cur.gold" ), read ) == LayoutReadResult::Ok );
+    SW_EXPECT_EQUAL( sw::string( "cur.gold" ), read.getText() );
+    SW_EXPECT_TRUE( readBack( LedgerAssetID{}, read ) == LayoutReadResult::Ok );
+    SW_EXPECT_TRUE( read.isEmpty() );
+
+    const PropertyInfo* pText = LedgerAssetID::StaticType()->findProperty( hashed_string( "_text" ) );
+    SW_REQUIRE_TRUE( pText != nullptr );
+    for ( const utf8* pBad : { "Cur.gold", "cur gold", "cur/gold" } )
+    {
+        LedgerAssetID tampered;
+        pText->setValue( &tampered, sw::string( pBad ) );
+        LedgerAssetID target = *LedgerAssetID::tryParse( "cur.gem" );
+        SW_EXPECT_TRUE_MSG( readBack( tampered, target ) == LayoutReadResult::ValidateFailed, pBad );
+    }
 }
 
 /** @brief [LedgerTypesTest] 분개 키는 가운데 '/' 가 있어야 하고(앞뒤 '/' 는 범위나 꼬리가 빈 것) 길이 상한을 넘지 않는다 */
@@ -149,14 +184,14 @@ SW_TEST_CASE( LedgerTypesTest, HolderWireRoundTripsAndRefusesBadBodies )
     }
 }
 
-/** @brief [LedgerTypesTest] 다리는 왕복하고, 자산 id 가 상한을 넘으면 읽기가 거절한다 */
+/** @brief [LedgerTypesTest] 다리는 왕복하고, 자산 id 가 상한을 넘거나 규칙 밖이면 읽기가 거절한다(바른 id 는 읽힌다) */
 SW_TEST_CASE( LedgerTypesTest, PostingWireRoundTripsAndCapsTheAssetID )
 {
-    // 틀리면: 금액 부호 · 자산 칸이 왕복에서 바뀌면 같음 단언이, 자산 상한을 읽기에서 보지 않으면 거절 단언이 진다.
+    // 틀리면: 금액 부호 · 자산 칸이 왕복에서 바뀌면 같음 단언이, 자산 상한 · 규칙을 읽기에서 보지 않으면 거절 단언이 진다.
     LedgerPosting posting;
     posting._from    = LedgerHolder::makeAccount( 7 );
     posting._to      = LedgerHolder::makeEscrow( "mail", "m1" );
-    posting._assetID = "cur.gold";
+    posting._assetID = *LedgerAssetID::tryParse( "cur.gold" );
     posting._amount  = -25; // 음수도 그대로 싣는다(금액 규칙은 원장이 본다)
     {
         BitWriter writer;
@@ -166,16 +201,20 @@ SW_TEST_CASE( LedgerTypesTest, PostingWireRoundTripsAndCapsTheAssetID )
         SW_REQUIRE_TRUE( LedgerPosting::read( reader, read ) );
         SW_EXPECT_TRUE( read._from == posting._from );
         SW_EXPECT_TRUE( read._to == posting._to );
-        SW_EXPECT_EQUAL( posting._assetID, read._assetID );
+        SW_EXPECT_TRUE( posting._assetID == read._assetID );
         SW_EXPECT_EQUAL( posting._amount, read._amount );
     }
-    posting._assetID = Util::repeat( LedgerConstant::kMaxAssetIDSize + 1, 'a' );
+    // 틀린 id 는 `tryParse` 로 만들 수 없어 리플렉션 칸으로 글을 넣어 쓴다(보낸 쪽이 손댄 바이트와 같은 꼴)
+    const PropertyInfo* pText = LedgerAssetID::StaticType()->findProperty( hashed_string( "_text" ) );
+    SW_REQUIRE_TRUE( pText != nullptr );
+    for ( const sw::string& bad : { Util::repeat( LedgerConstant::kMaxAssetIDSize + 1, 'a' ), sw::string( "Cur.gold" ), sw::string() } )
     {
+        pText->setValue( &posting._assetID, bad );
         BitWriter writer;
         LedgerPosting::write( writer, posting );
         BitReader     reader = Util::makeReader( writer );
         LedgerPosting read;
-        SW_EXPECT_FALSE( LedgerPosting::read( reader, read ) );
+        SW_EXPECT_FALSE_MSG( LedgerPosting::read( reader, read ), bad.c_str() );
     }
 }
 

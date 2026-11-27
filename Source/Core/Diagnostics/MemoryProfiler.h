@@ -12,7 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/ObserverSlot.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -35,7 +36,7 @@ namespace sw
         /**
          * @brief 추적을 켠 뒤로 센 할당 횟수의 누계입니다. 해제해도 줄지 않습니다.
          * @details "살아 있는 양"(위의 두 값)으로는 프레임 안에서 할당했다가 바로 해제한 것을 볼 수 없습니다. 그것이 churn 이고,
-         *          상용 엔진이 프레임당 할당 수로 감시하는 것입니다. 두 시점의 차이를 프레임 수로 나눠 읽습니다(`FrameProfileSession`).
+         *          상용 엔진이 프레임당 할당 수로 감시하는 것입니다. 두 시점의 차이를 프레임 수로 나눠 읽습니다(`FrameProfileSessionSubsystem`).
          */
         uint64 _totalAllocationCount{ 0 };
         /**
@@ -111,10 +112,12 @@ namespace sw
     };
 
     /**
-     * @brief 기동 기준선 창(`MemoryProfiler::captureMemoryLeakBaseline`)의 기록 수준을 묻는 함수입니다. 개발 도구가 건다(`MemoryProfiler::setLeakBaselineDetailQuery`).
+     * @brief 기동 기준선 창(`MemoryProfiler::captureMemoryLeakBaseline`)의 기록 수준을 묻는 함수입니다. 개발 도구가 건다(`MemoryProfiler::bindLeakBaselineDetailQuery`).
      * @details 기준선을 잡을 때 부른다 — 명령줄이 풀린 뒤라 개발 스위치를 그 자리에서 읽을 수 있다.
      */
-    using LeakBaselineDetailQuery = LeakWindowDetail ( * )();
+    using LeakBaselineDetailQuerySignature = LeakWindowDetail();
+    /** @brief 질의 함수 포인터입니다(`LeakBaselineDetailQuerySignature`). */
+    using LeakBaselineDetailQuery = LeakBaselineDetailQuerySignature*;
 
     /** @brief 누수 창 보고서의 한 줄 — 같은 태그 · 같은 스택 · 같은 회차에서 태어나 창이 닫힐 때 아직 살아 있던 블록의 합입니다. */
     struct LeakWindowEntry
@@ -214,8 +217,8 @@ namespace sw
     {
         uint64    _size{ 0 };
         uint64    _stackHash{ 0 };
-        uint64    _threadKey{ 0 }; ///< 낳은 스레드의 식별 값(`MemoryProfilerInternal::getCurrentThreadKey`)
-        uint32    _stamp{ 0 };     ///< 낳은 회차의 스탬프
+        uint64    _threadKey{ 0 };       ///< 낳은 스레드의 식별 값(`MemoryProfilerInternal::getCurrentThreadKey`)
+        uint32    _allocationRound{ 0 }; ///< 낳은 회차의 스탬프
         MemoryTag _tag{ MemoryTag::Unknown };
     };
 } // namespace sw
@@ -258,7 +261,7 @@ namespace sw
 
         /**
          * @brief 창을 엽니다. 이 호출이 첫 회차를 시작합니다.
-         * @details 창 안의 할당에는 스탬프(`AllocationRecord::_windowStamp`)가 찍힙니다. 창 밖에서 태어난 블록의 해제는 창의 값을 줄이지 않습니다 —
+         * @details 창 안의 할당에는 스탬프(`AllocationRecord::_windowRound`)가 찍힙니다. 창 밖에서 태어난 블록의 해제는 창의 값을 줄이지 않습니다 —
          *          "기준선 뒤의 살아 있는 양 차이" 로 재면 오래된 블록을 풀 때 새 누수가 상쇄됩니다. 창은 하나만 열립니다(열린 채 다시 열면 단언).
          *          열고 닫는 스레드는 하나여야 합니다(제어 스레드). 다른 스레드의 할당도 창에 섞여 들고, 보고서가 그 개수를 따로 알려 줍니다.
          * @param detail 기본값이 없습니다 — 스택 전수 캡처는 비싸서 창마다 고릅니다(`LeakWindowDetail`).
@@ -273,31 +276,31 @@ namespace sw
         [[nodiscard]] LeakWindowReport close();
 
         /** @brief 창이 열려 있으면 true 입니다. */
-        bool isOpen() const { return _firstStamp.load( std::memory_order_acquire ) != 0; }
+        bool isOpen() const { return _firstRound.load( std::memory_order_acquire ) != 0; }
 
     private:
         friend class MemoryProfiler; // 아래 할당 경로 창구는 프로파일러의 `recordAllocation` · `recordFree` 만 부른다
 
         /** @brief 지금 회차의 스탬프입니다(새 할당이 찍는다). 0 이면 창이 닫혀 있어 찍지 않는다. */
-        uint32 getAllocationStamp() const { return _currentStamp.load( std::memory_order_acquire ); }
+        uint32 getAllocationRound() const { return _currentRound.load( std::memory_order_acquire ); }
         /** @brief 열린 창이 `FullStacks` 이면 true 입니다. */
         bool isRecordingStacks() const { return _bRecordStacks.load( std::memory_order_relaxed ); }
         /** @brief `FullStacks` 창의 블록 테이블에 @p pPtr 를 넣습니다(스택 테이블에도 없으면 넣는다). 테이블 안의 할당은 세지 않는다. */
-        void addBlock( void* pPtr, size_t size, MemoryTag tag, uint32 stamp, const CallStack& stack );
-        /** @brief 창 안에서 태어난 블록(@p stamp)이 풀릴 때 창의 값에서 뺍니다. 창 밖 · 닫힌 창의 스탬프이면 아무것도 하지 않는다. */
-        void releaseBlock( void* pPtr, size_t size, MemoryTagShardCounter& counter, uint32 stamp );
+        void addBlock( void* pPtr, size_t size, MemoryTag tag, uint32 allocationRound, const CallStack& stack );
+        /** @brief 창 안에서 태어난 블록(@p allocationRound)이 풀릴 때 창의 값에서 뺍니다. 창 밖 · 닫힌 창의 스탬프이면 아무것도 하지 않는다. */
+        void releaseBlock( void* pPtr, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound );
         /** @brief 블록 테이블 · 스택 테이블 · 태그 합계를 비웁니다(창을 열 때). */
         void clearData();
         /** @brief `FullStacks` 창을 닫을 때 테이블을 모아 줄로 만듭니다(테이블은 비운다). */
-        void collectStacks( uint32 firstStamp, LeakWindowReport& outReport );
+        void collectStacks( uint32 firstRound, LeakWindowReport& outReport );
         /** @brief `TagTotals` 창을 닫을 때 태그 합계를 줄로 만듭니다(합계는 비운다). */
         void collectTagTotals( LeakWindowReport& outReport );
 
     private:
         ShardArray<MemoryProfilerShard>& _tagShard;       ///< 프로파일러의 스레드 슬롯(태그 합계 칸 `_windowLiveBytes` · `_windowLiveCount`)
-        atomic<uint32>                   _stampCounter;   ///< 마지막으로 나눠 준 스탬프
-        atomic<uint32>                   _firstStamp;     ///< 열린 창의 첫 스탬프. 0 이면 창이 닫혀 있다
-        atomic<uint32>                   _currentStamp;   ///< 지금 회차의 스탬프. 새 할당이 찍는다. 0 이면 찍지 않는다
+        atomic<uint32>                   _roundCounter;   ///< 마지막으로 나눠 준 스탬프
+        atomic<uint32>                   _firstRound;     ///< 열린 창의 첫 스탬프. 0 이면 창이 닫혀 있다
+        atomic<uint32>                   _currentRound;   ///< 지금 회차의 스탬프. 새 할당이 찍는다. 0 이면 찍지 않는다
         atomic<bool>                     _bRecordStacks;  ///< 열린 창이 `FullStacks` 이면 true
         atomic<uint64>                   _ownerThreadKey; ///< 창을 연 스레드의 식별 값
         ShardArray<LeakWindowShard>      _blockShard;     ///< `FullStacks` 창의 블록 · 스택 테이블(블록 주소로 슬롯을 고른다)
@@ -359,15 +362,17 @@ namespace sw
         static void enableMemoryLeakChecks();
         /**
          * @brief 의도적인 수명 할당을 마친 뒤 힙 스냅샷을 저장하고, 활성 프로파일러의 누수 창을 엽니다(`MemoryLeakWindow::open`).
-         * @details 기록 수준은 여기 한 곳이 정한다 — 걸린 질의(`setLeakBaselineDetailQuery`, 개발 도구의 `-gv_leakWindowFullStacks`)가 답하고, 없으면 `TagTotals` 다
+         * @details 기록 수준은 여기 한 곳이 정한다 — 걸린 질의(`bindLeakBaselineDetailQuery`, 개발 도구의 `-gv_leakWindowFullStacks`)가 답하고, 없으면 `TagTotals` 다
          *          (켜면 `FullStacks` — 종료 보고가 줄마다 첫 프레임을 적는다). 예전에는 수준을 부르는 쪽이 골라 헤드리스 작업(`--test` 등)이 그 옵션을 무시했다.
          */
         static void captureMemoryLeakBaseline();
+        /** @brief 누수 기준선 질의의 등록 토큰입니다. 토큰이 사라지면 질의를 걷고 기본 `TagTotals` 로 돌아갑니다. */
+        using LeakBaselineDetailQuerySubscription = ObserverSlot<LeakBaselineDetailQuerySignature>::Subscription;
         /**
-         * @brief 기준선 창의 기록 수준을 묻는 함수를 겁니다. nullptr 이면 뗀다(기본 `TagTotals` 로 돌아간다).
+         * @brief 기준선 창의 기록 수준을 묻는 함수를 겁니다. 칸은 하나라 둘째 등록은 단언이고 빈 토큰입니다(앞 주인의 질의를 덮지 않는다).
          * @details 스택 전수 캡처는 누수 출처를 찾는 개발 진단이라 그 스위치는 개발 도구가 든다 — 메모리 계층은 이 창구만 안다.
          */
-        static void setLeakBaselineDetailQuery( LeakBaselineDetailQuery query );
+        [[nodiscard]] static LeakBaselineDetailQuerySubscription bindLeakBaselineDetailQuery( LeakBaselineDetailQuery query );
         /** @brief 종료 후 플랫폼 누수를 보고합니다. 힙이 늘었으면 0 이 아닌 값을 반환합니다. */
         static int32 reportMemoryLeaks( const utf8* pPhaseTag = "shutdown" );
         /** @brief 추적 플래그와 태그 통계를 0 으로 둡니다. */

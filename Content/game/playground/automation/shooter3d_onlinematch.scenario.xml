@@ -10,8 +10,8 @@
 -->
 <Scenario name="game.playground.shooter3d_onlinematch" fixedDelta="0.0166667" timeoutFrames="30000" startAfter="ScenePlaying" startTimeoutFrames="900" requiresModule="GF_Server_Matchmaking">
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
-	<AllowLog id="GameNetSession.NetSessionCouldNot5" reason="배정된 게임 포트에 서버가 없는 것이 이 시나리오의 조건이다"/>
-	<AllowLog id="GameNetSession.NetSessionLostServer" reason="배정된 게임 포트에 서버가 없는 것이 이 시나리오의 조건이다"/>
+	<AllowLog id="GameNetSessionSubsystem.NetSessionCouldNot5" reason="배정된 게임 포트에 서버가 없는 것이 이 시나리오의 조건이다"/>
+	<AllowLog id="GameNetSessionSubsystem.NetSessionLostServer" reason="배정된 게임 포트에 서버가 없는 것이 이 시나리오의 조건이다"/>
 	<AllowLog id="Playground.MatchNotConnected" reason="배정된 게임 포트에 서버가 없는 것이 이 시나리오의 조건이다"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<Expect watch="Online.SessionClientCount" atLeast="6"/>

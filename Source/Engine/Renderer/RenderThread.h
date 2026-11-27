@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -17,7 +17,7 @@
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueue.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
 
 #include <condition_variable>
@@ -140,6 +140,8 @@ namespace sw
 
         /** @brief 자동화 시나리오 동안 Present 캡처를 켜 둡니다(`<Screenshot>` 이 화면에 나간 이미지를 캡처합니다). 게임 스레드에서 부릅니다. */
         void setScenarioCaptureEnabled( bool bEnabled ) { _bScenarioCaptureEnabled.store( bEnabled, std::memory_order_release ); }
+        /** @brief 시나리오가 Present 캡처를 켜 두었으면 true 입니다(감시 값 `Render.ScenarioPresentCapture` — 끈 시나리오가 전제를 확인한다). 어느 스레드에서 읽어도 된다. */
+        bool isScenarioCaptureEnabled() const { return _bScenarioCaptureEnabled.load( std::memory_order_acquire ); }
         /**
          * @brief 그린 프레임 @p interval 개마다 하나만 화면에 내보냅니다(0 = 내보내지 않음 — 무인 시나리오, 언리얼 자동화의 `-RenderOffScreen` 자리 · 1 = 매 프레임 · N = 지켜보는 시나리오의 배속). 게임 스레드에서 부릅니다.
          * @details 그리기 · Present 캡처(사진은 캡처 사본에서 읽는다)는 매 프레임 그대로라 그림이 바뀌지 않고, 내보내기(DWM 합성 · VSync 대기)만 준다 — 편집기 체인 92 → 64 초(Release, 0).
@@ -152,7 +154,7 @@ namespace sw
          * @details @p sourceTexture 가 0이면 화면에 나간 이미지(Present 결과이며, 에디터면 주 출력으로 게임 뷰가 보이면 게임 뷰, 아니면 씬 뷰)를 읽고,
          *          아니면 그 렌더 타깃(포맷 @p sourceFormat)을 읽습니다. 주 출력이 아닌 에디터 씬 뷰가 그 경우입니다.
          *          Present 캡처는 켠 프레임에 아직 비어 있을 수 있어서, 캡처를 켜고 한 프레임을 더 그린 뒤 `endFrame` 다음에 읽습니다.
-         *          요청은 렌더 스레드 하나가 받은 차례로 처리합니다(엔진 범위의 우편함 서비스 `ScreenshotRequestQueue` — 우편함이 없는 호스트에서는 오류로 알리고 버립니다).
+         *          요청은 렌더 스레드 하나가 받은 차례로 처리합니다(엔진 범위의 우편함 서비스 `ScreenshotRequestQueueSubsystem` — 우편함이 없는 호스트에서는 오류로 알리고 버립니다).
          * @return 이 요청의 표입니다 — 결과는 `findScreenshotResult` 로 읽는다(다른 쪽의 요청과 섞이지 않는다). 우편함이 없으면 0(`Unknown`)입니다.
          */
         static uint32 requestScreenshot( const AbsolutePath& filePath, RHITextureHandle sourceTexture = 0, RHIFormat sourceFormat = RHIFormat::R8G8B8A8_UNORM );
@@ -179,9 +181,10 @@ namespace sw
         /**
          * @brief 씬 렌더부터 present 훅, Present 까지의 프레임 본문입니다.
          * @details 남은 본문은 프레임 단계의 순서(컨텍스트 → beginFrame → 게임 뷰 → 미리보기 → 백버퍼 → 훅 → Present → 촬영)가 곧 의미라 더 나누지 않는다.
+         * @param screenshot 패킷이 실은 사진입니다. 워커에 넘기면 비고, 남기면 부른 쪽(`executePacket`)을 나갈 때 "쓰지 못함" 으로 알린다.
          * @return 프레임을 실제로 그렸으면 true 이고, 유효하지 않은 패킷이나 리소스라 건너뛰었으면 false 입니다.
          */
-        [[nodiscard]] bool executeFrameBody( RenderFramePacket& packet ) SW_REQUIRES_LOCK( _packetThread );
+        [[nodiscard]] bool executeFrameBody( RenderFramePacket& packet, PacketScreenshotClaim& screenshot ) SW_REQUIRES_LOCK( _packetThread );
         /** @brief 그리지 않는 패킷(`FrameDrawMode::SimulationOnly`)의 본문입니다 — 컨텍스트 → beginFrame → 상태 받기(`FrameRenderer::executePacketWithoutDrawing`) → Present 없는 endFrame. 늘 false(그리지 않았다)입니다. */
         [[nodiscard]] bool executeSimulationOnlyBody( RenderFramePacket& packet ) SW_REQUIRES_LOCK( _packetThread );
         /** @brief (패킷을 실행하는 스레드, 기록 전) `enqueueCommand` 로 맡긴 명령을 맡긴 순서대로 실행합니다. */
@@ -200,8 +203,6 @@ namespace sw
         void takeScreenshotRequest();
         /** @brief 받은 `requestScreenshot` 요청을 이번 프레임에 쓸 차례면 씁니다. `endFrame` 뒤에 부릅니다. */
         void writeRequestedScreenshot( bool bGraphDrew );
-        /** @brief 패킷이 실은 사진을 쓰지 못했다고 알리고 기다리는 쪽을 깨웁니다 — 이 프레임을 그리지 않았거나 읽지 못했다. */
-        void reportPacketScreenshotNotWritten( const RenderFramePacket& packet ) const;
         /** @brief 아직 끝나지 않은 렌더 타깃 읽기를 버립니다(백엔드 교체 · 정지 전에 — 티켓이 팩토리보다 오래 살지 않게). */
         void discardPendingRenderTargetRead();
         /** @brief 주 렌더러의 개발 검사 셋입니다(렌더 타깃 창 읽기 · 픽셀 덤프). 개발 도구가 없는 구성 · 렌더러가 없으면 nullptr 입니다. */

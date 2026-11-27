@@ -20,7 +20,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
@@ -28,7 +28,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Animation/AnimationPlayback.h"
+#include "Engine/Animation/IAnimationPlayable.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -94,7 +94,7 @@ namespace sw
 namespace sw
 {
     class AnimationNotifyComponent;
-    class AnimationNotifyHandlerRegistry;
+    class AnimationNotifyHandlerRegistrySubsystem;
     class CharacterDataReader;
     class GameObject;
     class IAnimationNotifyHandler;
@@ -115,7 +115,7 @@ namespace sw
      * @details 테이블을 읽을 때 적지 않은 선택 인자는 이 선언의 값으로 채운다 — 그래서 처리기는 인자를 읽을 때 대신할 값을 넘기지 않는다.
      *          이름 · 글 · 벡터의 "적지 않음" 은 빈 이름 · 빈 글 · 영벡터다.
      */
-    struct AnimationNotifyParamDef
+    struct AnimationNotifyParamDesc
     {
         const utf8*              _pName{ nullptr };
         AnimationNotifyParamKind _kind{ AnimationNotifyParamKind::Name };
@@ -184,9 +184,9 @@ namespace sw
         static constexpr AssetTypeDef kAssetType{ "AnimationNotifyTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 텍스트에서 읽습니다(지금 내용을 비우고). 처리기는 @p registry 에서 이름으로 찾습니다. 오류가 있으면 모두 로그로 내고 false 입니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistry& registry );
-        /** @brief 리소스 파일에서 읽습니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const AnimationNotifyHandlerRegistry& registry );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistrySubsystem& registry );
+        /** @brief 에셋 파일에서 읽습니다. */
+        [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const AnimationNotifyHandlerRegistrySubsystem& registry );
 
         /** @brief 알림 이름의 항목을 반환합니다. 없으면 nullptr 입니다(테이블에 없는 알림은 처리하지 않으며, 게임 코드가 목록을 직접 읽을 수 있습니다). */
         const AnimationNotifyEntry* findEntry( const hashed_string& notify ) const;
@@ -198,8 +198,8 @@ namespace sw
         bool isFootContactNotify( const hashed_string& notify ) const;
 
     private:
-        void readRoot( const XMLNode& root, const AnimationNotifyHandlerRegistry& registry, CharacterDataReader& reader );
-        void readEntry( const XMLNode& node, const AnimationNotifyHandlerRegistry& registry, CharacterDataReader& reader );
+        void readRoot( const XMLNode& root, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader );
+        void readEntry( const XMLNode& node, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader );
         void readFootContact( const XMLNode& node, CharacterDataReader& reader );
 
     private:
@@ -255,7 +255,7 @@ namespace sw
         IAnimationNotifyHandler& operator=( const IAnimationNotifyHandler& ) = delete;
 
         /** @brief 받는 인자 선언입니다. 테이블 항목이 이 밖의 인자를 쓰면 읽기 오류입니다. */
-        virtual vector_reference<const AnimationNotifyParamDef> getParams() const = 0;
+        virtual vector_reference<const AnimationNotifyParamDesc> getParams() const = 0;
         /** @brief 구간 알림(시작, 틱, 끝)을 받는지 반환합니다. */
         virtual bool supportsState() const { return false; }
         /**
@@ -277,25 +277,25 @@ namespace sw
 namespace sw
 {
     /**
-     * @class AnimationNotifyHandlerRegistry
+     * @class AnimationNotifyHandlerRegistrySubsystem
      * @brief 이름에서 처리기로 가는 테이블입니다(엔진 서비스 범위가 소유한다). 만들 때 엔진 내장 처리기(PlaySound, SpawnPrefab, Footstep, HitWindow, CameraShake, AbilityEvent,
      *        MotionWarp)를 가지고 있습니다. 추가한 처리기는 엔진이 끝날 때까지 살아 있으므로, 핫 리로드되는 모듈의 처리기는 추가하지 말고 이벤트(`AbilityEvent`)로 받으세요.
      */
-    class SW_API AnimationNotifyHandlerRegistry final : public Subsystem
+    class SW_API AnimationNotifyHandlerRegistrySubsystem final : public Subsystem
     {
     public:
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "AnimationNotifyHandlerRegistry";
+        static constexpr const utf8* kSubsystemName      = "AnimationNotifyHandlerRegistrySubsystem";
 
         /** @brief 내장 처리기가 든 표를 만듭니다. */
-        AnimationNotifyHandlerRegistry();
-        ~AnimationNotifyHandlerRegistry() override;
+        AnimationNotifyHandlerRegistrySubsystem();
+        ~AnimationNotifyHandlerRegistrySubsystem() override;
 
-        AnimationNotifyHandlerRegistry( const AnimationNotifyHandlerRegistry& )            = delete;
-        AnimationNotifyHandlerRegistry& operator=( const AnimationNotifyHandlerRegistry& ) = delete;
+        AnimationNotifyHandlerRegistrySubsystem( const AnimationNotifyHandlerRegistrySubsystem& )            = delete;
+        AnimationNotifyHandlerRegistrySubsystem& operator=( const AnimationNotifyHandlerRegistrySubsystem& ) = delete;
 
         /** @brief 내장 처리기를 @p registry 에 추가합니다. 레지스트리의 기본 테이블이 처음 만들어질 때 호출합니다(정의는 `AnimationNotifyHandlers.cpp`). 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
-        [[nodiscard]] static bool registerBuiltInHandlers( AnimationNotifyHandlerRegistry& registry );
+        [[nodiscard]] static bool registerBuiltInHandlers( AnimationNotifyHandlerRegistrySubsystem& registry );
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}
@@ -309,7 +309,7 @@ namespace sw
     private:
         NameRegistry<unique_ptr<IAnimationNotifyHandler>> _registry; ///< 이름 → 처리기(등록 순서)
 
-        SW_SUBSYSTEM_SLOT( AnimationNotifyHandlerRegistry, Required );
+        SW_SUBSYSTEM_SLOT( AnimationNotifyHandlerRegistrySubsystem, Required );
     };
 
     /**
@@ -326,7 +326,7 @@ namespace sw
  *          |---|---|---|
  *          | `PlaySound` | 소켓 위치에서 소리를 낸다 | sound(필수), socket |
  *          | `SpawnPrefab` | 소켓 변환에 프리팹(이펙트, 탄피)을 만든다 | prefab(필수), socket, offset, attach |
- *          | `Footstep` | 소켓 아래를 표면 질의(`SurfaceSample`: 콜라이더 재질 · 지형 레이어 · 물, 땅의 젖음)로 읽어 씬의 발걸음 반응(`SurfaceFootprintSystem`, 그 종류의 마른 · 젖은 반응: 소리 · 튀는 효과 · 발자국 · 젖은 자국)에 알린다 | socket(필수), distance |
+ *          | `Footstep` | 소켓 아래를 표면 질의(`SurfaceSample`: 콜라이더 재질 · 지형 레이어 · 물, 땅의 젖음)로 읽어 씬의 발걸음 반응(`SurfaceFootprintSubsystem`, 그 종류의 마른 · 젖은 반응: 소리 · 튀는 효과 · 발자국 · 젖은 자국)에 알린다 | socket(필수), distance |
  *          | `HitWindow` | 구간 알림이다. 두 소켓 사이 칼날을 프레임마다 쓸어(지난 위치에서 현재 위치까지, `MeleeHit::sweep`) 맞은 오브젝트에 한 번씩 맞음 사건(`GameObjectEvents::_hitReceived`)을 낸다. 클라이언트는 기록만 한다. `foliage`(m)가 0 보다 크면 칼날이 지난 벨 수 있는 풀(`FoliageComponent::cut`)도 벤다 | socketA, socketB(필수), radius, damage, impulse, samples, foliage |
  *          | `CameraShake` | 카메라 충격을 요청한다(같은 씬의 `CameraRegistry::getShakeChannel` 을 듣는 카메라가 받는다) | amplitude, duration, frequency, radius, socket |
  *          | `AbilityEvent` | 같은 오브젝트의 알림 사건(`GameObjectEvents::_animationNotify`)을 낸다(구간이면 시작과 끝) | event(필수) |

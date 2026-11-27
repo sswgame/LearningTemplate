@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/pair.h"
-#include "Core/Diagnostics/CrashContext.h"
+#include "Core/Diagnostics/CrashContextStore.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
@@ -13,9 +13,9 @@
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Telemetry/CrashReportUploader.h"
+#include "Engine/Telemetry/ICrashReportUploader.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -27,8 +27,18 @@ namespace sw
         struct CrashReportSubsystemInternal
         {
             // 열거자 순서의 이름 표 — 항목 수가 열거자 수와 다르면 컴파일이 멈춘다.
-            static constexpr auto kArrConsentName = makeEnumTable<CrashReportConsent, const utf8*>( "local", "ask", "send" );
-            static constexpr auto kArrStateName   = makeEnumTable<CrashReportState, const utf8*>( "local", "awaitingDecision", "queued", "sent", "declined" );
+            static constexpr auto kArrConsentName = makeKeyedEnumTable<CrashReportConsent, const utf8*>( {
+                {CrashReportConsent::Local, "local"},
+                {  CrashReportConsent::Ask,   "ask"},
+                { CrashReportConsent::Send,  "send"},
+            } );
+            static constexpr auto kArrStateName   = makeKeyedEnumTable<CrashReportState, const utf8*>( {
+                {           CrashReportState::Local,            "local"},
+                {CrashReportState::AwaitingDecision, "awaitingDecision"},
+                {          CrashReportState::Queued,           "queued"},
+                {            CrashReportState::Sent,             "sent"},
+                {        CrashReportState::Declined,         "declined"},
+            } );
 
             /** @brief 크래시 파일(`crash_<세션>.<확장자>`)과 묶음 안 이름입니다. 컨텍스트 파일이 있어야 크래시로 친다. */
             struct CrashFileKind
@@ -133,7 +143,7 @@ namespace sw
                     return;
                 for ( const AbsolutePath& folder : listFolder )
                 {
-                    if ( StringUtil::startsWith( FileUtil::getFileNamePart( folder.str() ), CrashReportSubsystem::kBundlePrefix ) )
+                    if ( StringUtil::startsWith( PathText::getFileNamePart( folder.str() ), CrashReportSubsystem::kBundlePrefix ) )
                         outListFolder.push_back( folder );
                 }
                 VectorUtil::sort( outListFolder );
@@ -155,7 +165,7 @@ namespace sw
                 suffix += ".txt";
                 for ( const AbsolutePath& path : listFile )
                 {
-                    const string name = FileUtil::getFileNamePart( path.str() );
+                    const string name = PathText::getFileNamePart( path.str() );
                     if ( StringUtil::startsWith( name, CrashReportSubsystem::kBundlePrefix ) || StringUtil::endsWith( name, suffix ) == false )
                         continue;
                     log += readText( path );
@@ -237,7 +247,7 @@ namespace sw
             applyConsentToExisting();
     }
 
-    void CrashReportSubsystem::bindConsentSetting( UserSettingsManager& settings )
+    void CrashReportSubsystem::bindConsentSetting( UserSettingsSubsystem& settings )
     {
         _pSettings           = &settings;
         _settingSubscription = settings.registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &CrashReportSubsystem::onSettingEvent, this ) ); // 앞 구독은 대입이 푼다
@@ -274,7 +284,7 @@ namespace sw
         for ( const AbsolutePath& path : listFile )
         {
             string sessionID;
-            if ( Internal::findSessionOfContextFile( FileUtil::getFileNamePart( path.str() ), sessionID ) == false || sessionID == _currentSessionID )
+            if ( Internal::findSessionOfContextFile( PathText::getFileNamePart( path.str() ), sessionID ) == false || sessionID == _currentSessionID )
                 continue;
             if ( createBundle( sessionID, path ) )
                 ++createdCount;
@@ -290,7 +300,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax128> bundleName;
         bundleName.appendFormat( "%#%#", kBundlePrefix, sessionID );
         const AbsolutePath bundleFolder = _reportsFolder.join( bundleName.view() );
-        if ( FileUtil::isDirectory( bundleFolder ) || FileUtil::ensureDirectoryExists( bundleFolder ) == false )
+        if ( FileUtil::isDirectory( bundleFolder ) || FileUtil::ensureDirectoryExists( bundleFolder ).has_value() == false )
             return false;
 
         JSONDocument    manifest;
@@ -338,7 +348,7 @@ namespace sw
             if ( FileUtil::exists( source ) == false )
                 continue;
             const AbsolutePath target = bundleFolder.join( kind._pBundleName );
-            if ( FileUtil::copyFile( source, target ) == false )
+            if ( FileUtil::copyFile( source, target ).has_value() == false )
             {
                 SW_LOG_WARNING_ID( "CrashReport.CrashReportCouldNot", "Crash report: '%#' could not be copied into the bundle", source.c_str() );
                 continue;
@@ -355,7 +365,7 @@ namespace sw
             entry.set( "bytes" ).setUint( byteCount );
         }
         const string log = Internal::collectSessionLog( _crashFolder, sessionID, fixedLogPath, kMaxLogBytes );
-        if ( log.empty() == false && FileUtil::writeTextFile( bundleFolder.join( "last.log" ), log ) )
+        if ( log.empty() == false && FileUtil::writeTextFile( bundleFolder.join( "last.log" ), log ).has_value() )
         {
             const JSONValue entry = files.pushBack();
             entry.setObject();
@@ -426,11 +436,11 @@ namespace sw
             // 같은 폴더를 쓰는 다른 프로세스(서버 · 클라이언트를 함께 띄운 실행)도 같은 묶음을 정리한다 — 이름을 옮긴 하나만 지운다. 옮기지 못했으면 남이 지우는 중이거나 읽는 중이다(다음 정리가 다시 본다).
             const AbsolutePath& bundle = listByTime[index].second;
             string_view         bundleName;
-            FileUtil::getFileNamePart( bundle.str(), bundleName );
+            PathText::getFileNamePart( bundle.str(), bundleName );
             StringBuilder<constant::buffer::kMax256> claimedName;
             claimedName.appendFormat( "removing_%#", bundleName );
             const AbsolutePath claimed = bundle.getParent().join( claimedName.view() );
-            if ( FileUtil::renamePath( bundle, claimed ) )
+            if ( FileUtil::renamePath( bundle, claimed ).has_value() )
                 (void)FileUtil::removeDirectory( claimed ); // 실패는 removeDirectory 가 경고로 남긴다
         }
     }

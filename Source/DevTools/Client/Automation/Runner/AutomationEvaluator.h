@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationGoldenUtil.h"
@@ -18,7 +18,7 @@
 #include "Engine/Automation/Scenario/AutomationDeferredValue.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 
 namespace sw
 {
@@ -77,7 +77,7 @@ namespace sw
     class SW_DEVTOOLS_API AutomationEvaluator
     {
     public:
-        /** @param pLogPolicy 세션 수명의 로그 판정(`AutomationSession` 이 든다 — 콘솔도 같은 것을 읽는다). 비면 부른 쪽의 잘못이다. */
+        /** @param pLogPolicy 세션 수명의 로그 판정(`AutomationSessionSubsystem` 이 든다 — 콘솔도 같은 것을 읽는다). 비면 부른 쪽의 잘못이다. */
         explicit AutomationEvaluator( shared_ptr<AutomationLogPolicy> pLogPolicy );
         /** @brief 이 단계의 선언 · 허용을 지운다 — 단계 사이의 줄은 어느 시나리오의 선언도 아니다. */
         ~AutomationEvaluator();
@@ -136,7 +136,7 @@ namespace sw
          * @brief 로그 게이트입니다. 시작한 시나리오의 처리하지 않은 Warning · Error 줄과 빠진 현지화 키를 모아 보고(`unhandledLogs`)에 싣습니다 — 결과가 실패여도 싣는다.
          *        @p result 가 통과(`Passed`)이고 그 줄이 있으면 결과를 `UnhandledLog`(15)로 바꿀 끝 이유를 돌려줍니다. 이미 진 시나리오는 빈 값이다(원인은 단언 · 시한이다).
          * @details 처리는 `AutomationLogPolicy`(전역 허용 목록의 이 시나리오 항목 + 이 시나리오의 `<ExpectLog>`)가 정한다. id 없는 줄은 허용 목록으로 가릴 수 없다.
-         *          빠진 현지화 키는 `LocalizationManager::getMissingKeys` 로 프로세스 전체를 본다(키마다 경고를 한 번만 남기므로 시나리오 앞 기동 구간에 남은 줄도
+         *          빠진 현지화 키는 `LocalizationSubsystem::getMissingKeys` 로 프로세스 전체를 본다(키마다 경고를 한 번만 남기므로 시나리오 앞 기동 구간에 남은 줄도
          *          여기서 잡는다 — id 가 없는 줄이라 `<ExpectLog>` 로만 가릴 수 있다). 허용 항목이 맞은 id 는 `getAllowedLogIDs` 에 남아 보고에 적힌다.
          */
         [[nodiscard]] optional<string> applyLogCheck( AutomationResult result );

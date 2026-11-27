@@ -180,7 +180,7 @@ namespace sw::editor
             return {};
         for ( const EditorGraphAssetNodeRule& rule : listRule )
         {
-            if ( rule._pExtension != nullptr && FileUtil::hasExtension( assetPath, rule._pExtension ) )
+            if ( rule._pExtension != nullptr && PathText::hasExtension( assetPath, rule._pExtension ) )
                 return rule._kindID;
         }
         return {};

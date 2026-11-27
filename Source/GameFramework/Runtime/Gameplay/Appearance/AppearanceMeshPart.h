@@ -10,9 +10,9 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -96,7 +96,7 @@ namespace sw
      * @details 같은 차림의 NPC 가 한 번 베이크한 메시를 같이 그린다 — 베이크하는 비용이 한 번이고, 스킨 원본이 같은 객체라 군중 포즈 묶음도 나눌 수 있다(언리얼 Mutable 의 결과 캐시).
      *          씬을 바꿔도 같은 차림을 다시 짓지 않는다 — 언리얼 DDC · 유니티 에셋 캐시처럼 파생 결과는 쓰는 쪽이 아니라 캐시가 쥔다(여기는 메모리 안이고 예산으로 묶는다).
      *          항목은 원본 메시도 쥔다 — 원본이 내려가 다시 읽히면 내용 토큰(키)이 달라져 다시 지었다.
-     *          표는 GameFramework 의 모듈 서브시스템이 갖는다(`AppearanceBakedMeshTable` — 게임 서비스가 없는 실행에는 없어 매번 굽는다). 게임 스레드에서 부른다.
+     *          표는 GameFramework 의 모듈 서브시스템이 갖는다(`AppearanceBakedMeshSubsystem` — 게임 서비스가 없는 실행에는 없어 매번 굽는다). 게임 스레드에서 부른다.
      */
     struct SW_GF_API AppearanceBakedMeshCache
     {

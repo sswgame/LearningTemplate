@@ -2,7 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Content/AssetPaths.h"

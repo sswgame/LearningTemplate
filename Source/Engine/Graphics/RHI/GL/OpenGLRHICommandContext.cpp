@@ -2,14 +2,17 @@
 
 #include "Engine/Graphics/RHI/GL/OpenGLRHICommandContext.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIDevice.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
-#include "Engine/Graphics/RHI/RHIIndirectCommand.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
+#include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #include <glad/glad.h>
@@ -26,98 +29,51 @@ namespace sw
         /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
         struct OpenGLRenderStateInternal
         {
-            static GLenum toBlendFactor( BlendFactor factor )
-            {
-                switch ( factor )
-                {
-                    case BlendFactor::Zero:
-                        return GL_ZERO;
-                    case BlendFactor::One:
-                        return GL_ONE;
-                    case BlendFactor::SrcColor:
-                        return GL_SRC_COLOR;
-                    case BlendFactor::InvSrcColor:
-                        return GL_ONE_MINUS_SRC_COLOR;
-                    case BlendFactor::SrcAlpha:
-                        return GL_SRC_ALPHA;
-                    case BlendFactor::InvSrcAlpha:
-                        return GL_ONE_MINUS_SRC_ALPHA;
-                    case BlendFactor::DstColor:
-                        return GL_DST_COLOR;
-                    case BlendFactor::InvDstColor:
-                        return GL_ONE_MINUS_DST_COLOR;
-                    case BlendFactor::DstAlpha:
-                        return GL_DST_ALPHA;
-                    case BlendFactor::InvDstAlpha:
-                        return GL_ONE_MINUS_DST_ALPHA;
-                    case BlendFactor::SrcAlphaSaturate:
-                        return GL_SRC_ALPHA_SATURATE;
-                }
-                return GL_ONE;
-            }
-            static GLenum toBlendOp( BlendOp op )
-            {
-                switch ( op )
-                {
-                    case BlendOp::Add:
-                        return GL_FUNC_ADD;
-                    case BlendOp::Subtract:
-                        return GL_FUNC_SUBTRACT;
-                    case BlendOp::ReverseSubtract:
-                        return GL_FUNC_REVERSE_SUBTRACT;
-                    case BlendOp::Min:
-                        return GL_MIN;
-                    case BlendOp::Max:
-                        return GL_MAX;
-                }
-                return GL_FUNC_ADD;
-            }
-            static GLenum toCompare( CompareFunc func )
-            {
-                switch ( func )
-                {
-                    case CompareFunc::Never:
-                        return GL_NEVER;
-                    case CompareFunc::Less:
-                        return GL_LESS;
-                    case CompareFunc::Equal:
-                        return GL_EQUAL;
-                    case CompareFunc::LessEqual:
-                        return GL_LEQUAL;
-                    case CompareFunc::Greater:
-                        return GL_GREATER;
-                    case CompareFunc::NotEqual:
-                        return GL_NOTEQUAL;
-                    case CompareFunc::GreaterEqual:
-                        return GL_GEQUAL;
-                    case CompareFunc::Always:
-                        return GL_ALWAYS;
-                }
-                return GL_LEQUAL;
-            }
-            static GLenum toStencilOp( StencilOp op )
-            {
-                switch ( op )
-                {
-                    case StencilOp::Keep:
-                        return GL_KEEP;
-                    case StencilOp::Zero:
-                        return GL_ZERO;
-                    case StencilOp::Replace:
-                        return GL_REPLACE;
-                    case StencilOp::IncrementClamp:
-                        return GL_INCR;
-                    case StencilOp::DecrementClamp:
-                        return GL_DECR;
-                    case StencilOp::Invert:
-                        return GL_INVERT;
-                    case StencilOp::IncrementWrap:
-                        return GL_INCR_WRAP;
-                    case StencilOp::DecrementWrap:
-                        return GL_DECR_WRAP;
-                }
-                return GL_KEEP;
-            }
+            static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, GLenum>( {
+                {            BlendFactor::Zero,                GL_ZERO},
+                {             BlendFactor::One,                 GL_ONE},
+                {        BlendFactor::SrcColor,           GL_SRC_COLOR},
+                {     BlendFactor::InvSrcColor, GL_ONE_MINUS_SRC_COLOR},
+                {        BlendFactor::SrcAlpha,           GL_SRC_ALPHA},
+                {     BlendFactor::InvSrcAlpha, GL_ONE_MINUS_SRC_ALPHA},
+                {        BlendFactor::DstColor,           GL_DST_COLOR},
+                {     BlendFactor::InvDstColor, GL_ONE_MINUS_DST_COLOR},
+                {        BlendFactor::DstAlpha,           GL_DST_ALPHA},
+                {     BlendFactor::InvDstAlpha, GL_ONE_MINUS_DST_ALPHA},
+                {BlendFactor::SrcAlphaSaturate,  GL_SRC_ALPHA_SATURATE},
+            } );
+            static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, GLenum>( {
+                {            BlendOp::Add,              GL_FUNC_ADD},
+                {       BlendOp::Subtract,         GL_FUNC_SUBTRACT},
+                {BlendOp::ReverseSubtract, GL_FUNC_REVERSE_SUBTRACT},
+                {            BlendOp::Min,                   GL_MIN},
+                {            BlendOp::Max,                   GL_MAX},
+            } );
+            static constexpr auto kArrCompare     = makeKeyedEnumTable<CompareFunc, GLenum>( {
+                {       CompareFunc::Never,    GL_NEVER},
+                {        CompareFunc::Less,     GL_LESS},
+                {       CompareFunc::Equal,    GL_EQUAL},
+                {   CompareFunc::LessEqual,   GL_LEQUAL},
+                {     CompareFunc::Greater,  GL_GREATER},
+                {    CompareFunc::NotEqual, GL_NOTEQUAL},
+                {CompareFunc::GreaterEqual,   GL_GEQUAL},
+                {      CompareFunc::Always,   GL_ALWAYS},
+            } );
+            static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, GLenum>( {
+                {          StencilOp::Keep,      GL_KEEP},
+                {          StencilOp::Zero,      GL_ZERO},
+                {       StencilOp::Replace,   GL_REPLACE},
+                {StencilOp::IncrementClamp,      GL_INCR},
+                {StencilOp::DecrementClamp,      GL_DECR},
+                {        StencilOp::Invert,    GL_INVERT},
+                { StencilOp::IncrementWrap, GL_INCR_WRAP},
+                { StencilOp::DecrementWrap, GL_DECR_WRAP},
+            } );
+
+            static GLenum toBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
+            static GLenum toBlendOp( BlendOp op ) { return kArrBlendOp[op]; }
+            static GLenum toCompare( CompareFunc func ) { return kArrCompare[func]; }
+            static GLenum toStencilOp( StencilOp op ) { return kArrStencilOp[op]; }
 
             static void apply( const RenderState& state )
             {
@@ -191,21 +147,43 @@ namespace sw
             }
         };
 
-        GLenum toGlPrimitive( RHIPrimitiveTopology topology )
+        /** @brief 버퍼를 이 상태로 옮길 때 기다릴 `glMemoryBarrier` 비트입니다. 0 이면 배리어를 내지 않는다. */
+        constexpr auto kArrBufferStateBarrier = makeKeyedEnumTable<RHIBufferState, GLbitfield>( {
+            {          RHIBufferState::Common,                                                                  0},
+            {  RHIBufferState::ShaderResource, GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT},
+            { RHIBufferState::UnorderedAccess,                                      GL_SHADER_STORAGE_BARRIER_BIT},
+            {RHIBufferState::IndirectArgument,             GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT},
+            {        RHIBufferState::CopyDest,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
+            // 정점 가져오기와 유니폼 읽기는 SSBO 배리어 비트로 덮이지 않는다(GL 사양 7.11.2) — Vulkan 의 VERTEX_ATTRIBUTE_READ · UNIFORM_READ 와 같은 접근이다.
+            {RHIBufferState::VertexOrConstant,        GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT},
+            {           RHIBufferState::Index,                                       GL_ELEMENT_ARRAY_BARRIER_BIT},
+            {      RHIBufferState::CopySource,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
+        } );
+
+        /** @brief 정점 속성 형식 하나의 GL 정점 속성 인자입니다. 정수 속성은 `glVertexAttribIPointer` 로 건다. */
+        struct GLVertexFormatRow
         {
-            switch ( topology )
-            {
-                case RHIPrimitiveTopology::TriangleList:
-                    return GL_TRIANGLES;
-                case RHIPrimitiveTopology::LineList:
-                    return GL_LINES;
-                case RHIPrimitiveTopology::PointList:
-                    return GL_POINTS;
-                case RHIPrimitiveTopology::PatchList3:
-                    return GL_PATCHES;
-            }
-            return GL_TRIANGLES;
-        }
+            GLint     _componentCount;
+            GLenum    _type;
+            GLboolean _normalized;
+            uint8     _bInteger;
+        };
+
+        constexpr auto kArrGlVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, GLVertexFormatRow>( {
+            {  RHIVertexAttributeFormat::Float2,       { 2, GL_FLOAT, GL_FALSE, SW_FALSE }},
+            {  RHIVertexAttributeFormat::Float3,       { 3, GL_FLOAT, GL_FALSE, SW_FALSE }},
+            {  RHIVertexAttributeFormat::Float4,       { 4, GL_FLOAT, GL_FALSE, SW_FALSE }},
+            {   RHIVertexAttributeFormat::Uint1, { 1, GL_UNSIGNED_INT, GL_FALSE, SW_TRUE }},
+            {RHIVertexAttributeFormat::Snorm8x4,         { 4, GL_BYTE, GL_TRUE, SW_FALSE }},
+            {   RHIVertexAttributeFormat::Half4,  { 4, GL_HALF_FLOAT, GL_FALSE, SW_FALSE }}, // GL 3.0 · GLES 3.0 코어
+        } );
+
+        constexpr auto kArrGlPrimitive = makeKeyedEnumTable<RHIPrimitiveTopology, GLenum>( {
+            {RHIPrimitiveTopology::TriangleList, GL_TRIANGLES},
+            {    RHIPrimitiveTopology::LineList,     GL_LINES},
+            {   RHIPrimitiveTopology::PointList,    GL_POINTS},
+            {  RHIPrimitiveTopology::PatchList3,   GL_PATCHES},
+        } );
 
         /**
          * @brief 범위 동안 GL_SCISSOR_TEST 를 끄고 끝나면 setScissorRect 가 걸어 둔 상태로 되돌립니다.
@@ -237,62 +215,35 @@ namespace sw
     {
     }
 
-    void OpenGLRHICommandContext::blitTextureNative( RHITextureHandle src, RHITextureHandle dst )
+    void OpenGLRHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE || ( src == kRHIBackBufferTexture && dst == kRHIBackBufferTexture ) )
+        if ( _pDevice->_bInitialized == SW_FALSE )
             return;
-
-        // 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다 — 앞 패스가 다른 창을 걸어 두었으면 메인 창으로 돌아온 뒤 옮긴다.
-        const bool bUsesBackBuffer = src == kRHIBackBufferTexture || dst == kRHIBackBufferTexture;
-        if ( bUsesBackBuffer && _pDevice->useSwapChain( nullptr ) == nullptr )
+        const bool bSrcBack = blit.getSource() == kRHIBackBufferTexture;
+        const bool bDstBack = blit.getDestination() == kRHIBackBufferTexture;
+        // 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다. 앞 패스가 다른 창을 걸어 두었으면 메인 창으로 돌아온 뒤 옮긴다.
+        if ( ( bSrcBack || bDstBack ) && _pDevice->useSwapChain( nullptr ) == nullptr )
             return;
-        const ScopedScissorTestOff scissorOff{ _pDevice->_recordingState };
-        if ( src == kRHIBackBufferTexture )
+        // 공용 입구가 둘 다 컬러 렌더 타깃임을 봤으므로 텍스처마다 복사용 FBO 가 있다(createTexture2DNative).
+        const auto findFbo = [this]( RHITextureHandle texture ) -> GLuint
         {
-            // 창(기본 프레임버퍼) → 텍스처. 창의 0 행은 아래라 원본 y 를 뒤집어 읽는다 — 결과 텍스처의 0 행이 화면 위(D3D 와 같은 뜻)다.
-            const OpenGLRHIDevice::OpenGLTextureRecord* pDstRecord                = _pDevice->resolveTexture( dst );
-            const bool                                  bInvalidDestinationTarget = pDstRecord == nullptr || pDstRecord->_fbo == 0 || pDstRecord->_bDepthStencil != SW_FALSE;
-            if ( bInvalidDestinationTarget )
-                return;
-            const GLint backWidth  = static_cast<GLint>( _pDevice->_width );
-            const GLint backHeight = static_cast<GLint>( _pDevice->_height );
-            glBindFramebuffer( GL_READ_FRAMEBUFFER, 0 );
-            glBindFramebuffer( GL_DRAW_FRAMEBUFFER, pDstRecord->_fbo );
-            glBlitFramebuffer( 0, backHeight, backWidth, 0, 0, 0, static_cast<GLint>( pDstRecord->_width ), static_cast<GLint>( pDstRecord->_height ),
-                               GL_COLOR_BUFFER_BIT, GL_NEAREST );
-            glBindFramebuffer( GL_FRAMEBUFFER, 0 );
-            return;
-        }
-
-        const OpenGLRHIDevice::OpenGLTextureRecord* pSrcRecord            = _pDevice->resolveTexture( src );
-        const bool                                  bInvalidSourceTexture = pSrcRecord == nullptr || pSrcRecord->_fbo == 0 || pSrcRecord->_bDepthStencil != SW_FALSE;
-        if ( bInvalidSourceTexture )
+            const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = _pDevice->resolveTexture( texture );
+            return pRecord != nullptr ? pRecord->_fbo : 0;
+        };
+        const GLuint srcFbo = bSrcBack ? 0 : findFbo( blit.getSource() );
+        const GLuint dstFbo = bDstBack ? 0 : findFbo( blit.getDestination() );
+        if ( ( bSrcBack == false && srcFbo == 0 ) || ( bDstBack == false && dstFbo == 0 ) )
             return;
 
-        GLuint dstFbo{ 0 };
-        uint32 dstW = _pDevice->_width;
-        uint32 dstH = _pDevice->_height;
-        if ( dst != kRHIBackBufferTexture )
-        {
-            const OpenGLRHIDevice::OpenGLTextureRecord* pDstRecord                = _pDevice->resolveTexture( dst );
-            const bool                                  bInvalidDestinationRecord = pDstRecord == nullptr || pDstRecord->_fbo == 0 || pDstRecord->_bDepthStencil != SW_FALSE;
-            if ( bInvalidDestinationRecord )
-                return;
-            dstFbo = pDstRecord->_fbo;
-            dstW   = pDstRecord->_width;
-            dstH   = pDstRecord->_height;
-        }
-
-        // 행 순서: FBO 는 UPPER_LEFT 로 그려 0 행이 화면 위다(beginRenderPass). 창(기본 프레임버퍼)은 0 행이 아래라,
-        // 창으로 옮길 때는 대상 y 를 뒤집어야 화면에 바로 선다. 텍스처끼리는 행 순서가 같아 그대로 옮긴다.
+        // 행 순서: FBO 는 UPPER_LEFT 로 그려 0 행이 화면 위다(beginRenderPass). 창(기본 프레임버퍼)은 0 행이 아래라 창 쪽의 y 를 뒤집는다 — 결과 텍스처의 0 행은 늘 화면 위다.
         // 창 쪽 반전은 오프스크린을 읽는 스크린샷으로는 보이지 않는다 — RenderPassGPUTest.PresentedBackBufferMatchesTheCapture 가 창을 읽어 본다.
-        const GLint dstY0 = dstFbo == 0 ? static_cast<GLint>( dstH ) : 0;
-        const GLint dstY1 = dstFbo == 0 ? 0 : static_cast<GLint>( dstH );
-        glBindFramebuffer( GL_READ_FRAMEBUFFER, pSrcRecord->_fbo );
+        // 크기가 같아 필터는 결과를 바꾸지 않는다. NEAREST 는 정수 형식도 받는다(GL_LINEAR 는 정수 읽기 버퍼에서 GL_INVALID_OPERATION).
+        const GLint                width  = static_cast<GLint>( blit.getWidth() );
+        const GLint                height = static_cast<GLint>( blit.getHeight() );
+        const ScopedScissorTestOff scissorOff{ _pDevice->_recordingState };
+        glBindFramebuffer( GL_READ_FRAMEBUFFER, srcFbo );
         glBindFramebuffer( GL_DRAW_FRAMEBUFFER, dstFbo );
-        glBlitFramebuffer( 0, 0, static_cast<GLint>( pSrcRecord->_width ), static_cast<GLint>( pSrcRecord->_height ),
-                           0, dstY0, static_cast<GLint>( dstW ), dstY1,
-                           GL_COLOR_BUFFER_BIT, GL_LINEAR );
+        glBlitFramebuffer( 0, bSrcBack ? height : 0, width, bSrcBack ? 0 : height, 0, bDstBack ? height : 0, width, bDstBack ? 0 : height, GL_COLOR_BUFFER_BIT, GL_NEAREST );
         glBindFramebuffer( GL_FRAMEBUFFER, 0 );
     }
 
@@ -467,65 +418,39 @@ namespace sw
         glMemoryBarrier( GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT );
     }
 
+#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
+    void OpenGLRHICommandContext::fullBarrierNative()
+    {
+        // 특수값 GL_ALL_BARRIER_BITS 는 이 문맥이 지원하는 장벽을 모두 넣는다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glMemoryBarrier.xhtml).
+        if ( _pDevice->_bInitialized == SW_FALSE )
+            return;
+        glMemoryBarrier( GL_ALL_BARRIER_BITS );
+    }
+#endif
+
     void OpenGLRHICommandContext::transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState )
     {
         (void)buffer;
         if ( _pDevice->_bInitialized == SW_FALSE )
             return;
 
-        switch ( newState )
-        {
-            case RHIBufferState::IndirectArgument:
-            {
-                glMemoryBarrier( GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::ShaderResource:
-            {
-                glMemoryBarrier( GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::VertexOrConstant:
-            {
-                // 정점 가져오기와 유니폼 읽기는 SSBO 배리어 비트로 덮이지 않는다(GL 사양 7.11.2) — Vulkan 의 VERTEX_ATTRIBUTE_READ · UNIFORM_READ 와 같은 접근이다.
-                glMemoryBarrier( GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::Index:
-            {
-                glMemoryBarrier( GL_ELEMENT_ARRAY_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::UnorderedAccess:
-            {
-                glMemoryBarrier( GL_SHADER_STORAGE_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::CopyDest:
-            case RHIBufferState::CopySource:
-            {
-                glMemoryBarrier( GL_BUFFER_UPDATE_BARRIER_BIT );
-                break;
-            }
-            case RHIBufferState::Common:
-            {
-                break;
-            }
-        }
+        const GLbitfield barrierBits = kArrBufferStateBarrier[newState];
+        if ( barrierBits != 0 )
+            glMemoryBarrier( barrierBits );
     }
 
-    void OpenGLRHICommandContext::copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
+    void OpenGLRHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE || sizeBytes == 0 )
+        if ( _pDevice->_bInitialized == SW_FALSE )
             return;
-        const GLuint sourceName = _pDevice->resolveGlBuffer( source );
-        const GLuint targetName = _pDevice->resolveGlBuffer( readback );
+        const GLuint sourceName = _pDevice->resolveGlBuffer( copy.getSource() );
+        const GLuint targetName = _pDevice->resolveGlBuffer( copy.getReadback() );
         if ( sourceName == 0 || targetName == 0 )
             return;
         // 복사용 바인딩 지점을 쓴다 — SSBO · 인다이렉트 바인딩을 건드리지 않는다.
         glBindBuffer( GL_COPY_READ_BUFFER, sourceName );
         glBindBuffer( GL_COPY_WRITE_BUFFER, targetName );
-        glCopyBufferSubData( GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, static_cast<GLsizeiptr>( sizeBytes ) );
+        glCopyBufferSubData( GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, static_cast<GLsizeiptr>( copy.getCopyBytes() ) );
         glBindBuffer( GL_COPY_READ_BUFFER, 0 );
         glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
     }
@@ -724,27 +649,11 @@ namespace sw
             const void* const pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( desired._offset ) );
             glBindBuffer( GL_ARRAY_BUFFER, glBuffer );
             glEnableVertexAttribArray( attribute._location );
-            switch ( attribute._format )
-            {
-                case RHIVertexAttributeFormat::Float2:
-                    glVertexAttribPointer( attribute._location, 2, GL_FLOAT, GL_FALSE, stride, pOffset );
-                    break;
-                case RHIVertexAttributeFormat::Float3:
-                    glVertexAttribPointer( attribute._location, 3, GL_FLOAT, GL_FALSE, stride, pOffset );
-                    break;
-                case RHIVertexAttributeFormat::Float4:
-                    glVertexAttribPointer( attribute._location, 4, GL_FLOAT, GL_FALSE, stride, pOffset );
-                    break;
-                case RHIVertexAttributeFormat::Uint1:
-                    glVertexAttribIPointer( attribute._location, 1, GL_UNSIGNED_INT, stride, pOffset );
-                    break;
-                case RHIVertexAttributeFormat::Snorm8x4:
-                    glVertexAttribPointer( attribute._location, 4, GL_BYTE, GL_TRUE, stride, pOffset );
-                    break;
-                case RHIVertexAttributeFormat::Half4:
-                    glVertexAttribPointer( attribute._location, 4, GL_HALF_FLOAT, GL_FALSE, stride, pOffset ); // GL 3.0 · GLES 3.0 코어
-                    break;
-            }
+            const GLVertexFormatRow& vertexFormat = kArrGlVertexFormat[attribute._format];
+            if ( vertexFormat._bInteger != SW_FALSE )
+                glVertexAttribIPointer( attribute._location, vertexFormat._componentCount, vertexFormat._type, stride, pOffset );
+            else
+                glVertexAttribPointer( attribute._location, vertexFormat._componentCount, vertexFormat._type, vertexFormat._normalized, stride, pOffset );
             glVertexAttribDivisor( attribute._location, attribute._bPerInstance != SW_FALSE ? 1u : 0u );
         }
         return true;
@@ -757,7 +666,7 @@ namespace sw
         const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
         if ( pPSO == nullptr || pPSO->_program == 0 )
             reportFatalError( "GL draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
-        outMode = toGlPrimitive( pPSO->_topology );
+        outMode = kArrGlPrimitive[pPSO->_topology];
         if ( outMode == GL_PATCHES )
             glPatchParameteri( GL_PATCH_VERTICES, 3 );
         glUseProgram( pPSO->_program ); // 디스패치가 프로그램을 바꾼다 — 드로우마다 건다
@@ -812,10 +721,10 @@ namespace sw
         drawArrays( vertexCount, instanceCount, startVertex );
     }
 
-    void OpenGLRHICommandContext::updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void OpenGLRHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
     {
         if ( _pDevice != nullptr )
-            _pDevice->_resourceImpl->writeConstantBuffer( buffer, pData, size );
+            _pDevice->_resourceImpl->writeConstantBuffer( write );
     }
 
     void OpenGLRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )

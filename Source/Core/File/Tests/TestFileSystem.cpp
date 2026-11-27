@@ -1,11 +1,15 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 // 파일 시스템 함수(네이티브 원시 연산 위의 재귀 만들기 · 지우기 · 순회 · 시각 · 읽기 전용 · 상대 경로).
 
 using namespace sw;
+
+// 상대 경로 글은 디스크 입구에 들어가지 않는다 — 형식(DiskPath)이 컴파일에서 막는다.
+static_assert( std::is_invocable_v<decltype( &FileUtil::makeRelativePath ), string_view, string_view, string&> == false, "makeRelativePath takes disk paths, not text" );
+static_assert( std::is_invocable_v<decltype( &FileUtil::setCurrentPath ), string_view> == false, "setCurrentPath takes a disk path, not text" );
 
 namespace
 {
@@ -30,10 +34,10 @@ namespace
 SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
 {
     const AbsolutePath root = test::makeScratchPath( "tree" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "a/b/c" ) ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "a/one.txt" ), "1" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "a/b/c/two.txt" ), "22" ) );
-    SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( root.join( "a/b/c" ) ) ); // 이미 있으면 성공
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "a/b/c" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "a/one.txt" ), "1" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "a/b/c/two.txt" ), "22" ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( root.join( "a/b/c" ) ).has_value() ); // 이미 있으면 성공
 
     uint32 fileCount = 0;
     SW_EXPECT_TRUE( FileUtil::forEachDirectoryEntry( root, true, TestFileSystemInternal::countEntry, &fileCount ) );
@@ -50,18 +54,18 @@ SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
     SW_EXPECT_FALSE( FileUtil::tryGetFileSize( root.join( "missing" ), size ) ); // 없는 파일은 0 이 아니라 실패다
 
     // 읽기 전용 파일이 있어도 폴더째 지운다.
-    SW_REQUIRE_TRUE( FileUtil::setWritable( root.join( "a/one.txt" ), false ) );
+    SW_REQUIRE_TRUE( FileUtil::setWritable( root.join( "a/one.txt" ), false ).has_value() );
     SW_EXPECT_TRUE( FileUtil::isReadOnlyFile( root.join( "a/one.txt" ) ) );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root.join( "a" ) ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root.join( "a" ) ).has_value() );
     SW_EXPECT_FALSE( FileUtil::exists( root.join( "a" ) ) );
 }
 
 SW_TEST_CASE( FileSystemTest, WriteTimeRoundTrips )
 {
     const AbsolutePath file = test::makeScratchPath( "stamp.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "x" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "x" ).has_value() );
     const int64 ticks = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
-    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, ticks ) );
+    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, ticks ).has_value() );
     int64 readTicks = 0;
     SW_REQUIRE_TRUE( FileUtil::getFileWriteTime( file, readTicks ) );
     SW_EXPECT_EQUAL( ticks / FileUtil::kFileTimeTicksPerSecond, readTicks / FileUtil::kFileTimeTicksPerSecond );
@@ -72,8 +76,8 @@ SW_TEST_CASE( FileSystemTest, DirectoryEntryCarriesTheFileStat )
 {
     const AbsolutePath root = test::makeScratchPath( "walkstamp" );
     const AbsolutePath file = root.join( "sub/stamp.txt" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "sub" ) ) && FileUtil::writeTextFile( file, "stamp" ) );
-    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "sub" ) ).has_value() && FileUtil::writeTextFile( file, "stamp" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond ).has_value() );
     FileStat expected{};
     SW_REQUIRE_TRUE( FileUtil::getFileStat( file, expected ) );
 
@@ -97,13 +101,12 @@ SW_TEST_CASE( FileSystemTest, RelativePathIsTextual )
 {
     const AbsolutePath root = test::makeScratchPath( "rel" );
     string             relative;
-    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root.str(), root.join( "x/y.txt" ).str(), relative ) );
+    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root, root.join( "x/y.txt" ), relative ) );
     SW_EXPECT_EQUAL( string( "x/y.txt" ), relative );
-    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root.join( "x/z" ).str(), root.join( "w" ).str(), relative ) );
+    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root.join( "x/z" ), root.join( "w" ), relative ) );
     SW_EXPECT_EQUAL( string( "../../w" ), relative );
-    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root.str(), root.str(), relative ) );
+    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root, root, relative ) );
     SW_EXPECT_EQUAL( string( "." ), relative );
-    SW_EXPECT_FALSE( FileUtil::makeRelativePath( root.str(), "x/y.txt", relative ) ); // 상대 경로는 받지 않는다
 }
 
 SW_TEST_CASE( FileSystemTest, OptionalReadTellsMissingFromFailed )
@@ -111,7 +114,7 @@ SW_TEST_CASE( FileSystemTest, OptionalReadTellsMissingFromFailed )
     const AbsolutePath file = test::makeScratchPath( "record.txt" );
     string             text;
     SW_EXPECT_TRUE( FileUtil::readOptionalTextFile( file, text ) == OptionalFileRead::Missing ); // 로그 없음 - 오류 로그가 나면 케이스가 진다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "abc" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "abc" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::readOptionalTextFile( file, text ) == OptionalFileRead::Read );
     SW_EXPECT_EQUAL( string( "abc" ), text );
 }
@@ -151,11 +154,11 @@ SW_TEST_CASE( FileSystemTest, ToDiskPathNormalizesAndEmptyFails )
     string             text     = file.str(); // 글 입구를 본다
     const AbsolutePath diskPath = FileUtil::toDiskPath( text );
     SW_REQUIRE_FALSE( diskPath.empty() );
-    SW_EXPECT_EQUAL( FileUtil::normalizeSeparators( file.str() ), diskPath.str() );
+    SW_EXPECT_EQUAL( PathText::normalizeSeparators( file.str() ), diskPath.str() );
 #if defined( SW_PLATFORM_WINDOWS )
     SW_EXPECT_EQUAL( string( "C:/a/b" ), FileUtil::toDiskPath( "C:\\a\\b" ).str() );
 #endif
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( diskPath, "abc" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( diskPath, "abc" ).has_value() );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( diskPath ) );
 
     const AbsolutePath emptyPath = FileUtil::toDiskPath( "" ); // 로그 없음 - 오류 로그가 나면 케이스가 진다

@@ -10,7 +10,7 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -24,7 +24,7 @@
 #include "GameFramework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/InventoryComponent.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Shop.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 #include "GameFramework/Runtime/World/Query/WalkSweep.h"
@@ -48,8 +48,19 @@ namespace sw
             static bool isRaining( const GameStateComponent& state ) { return state.getWeather().computeValue( hashed_string( kWetnessValue ) ) >= kRainingWetness; }
 
             /** @brief 폰 버튼 이름입니다. `FarmButton` 순서이며 입력 맵 묶음의 액션 이름과 같습니다. */
-            static constexpr auto kArrButtonName = makeEnumTable<FarmButton, const utf8*>( "Farm.Tool1", "Farm.Tool2", "Farm.Tool3", "Farm.Tool4", "Farm.SeedPrev", "Farm.SeedNext",
-                                                                                           "Farm.Use", "Farm.Ship", "Farm.Buy", "Farm.Sleep", CommonInputActions::kStatus );
+            static constexpr auto kArrButtonName = makeKeyedEnumTable<FarmButton, const utf8*>( {
+                {   FarmButton::Tool1,                "Farm.Tool1"},
+                {   FarmButton::Tool2,                "Farm.Tool2"},
+                {   FarmButton::Tool3,                "Farm.Tool3"},
+                {   FarmButton::Tool4,                "Farm.Tool4"},
+                {FarmButton::SeedPrev,             "Farm.SeedPrev"},
+                {FarmButton::SeedNext,             "Farm.SeedNext"},
+                {     FarmButton::Use,                  "Farm.Use"},
+                {    FarmButton::Ship,                 "Farm.Ship"},
+                {     FarmButton::Buy,                  "Farm.Buy"},
+                {   FarmButton::Sleep,                "Farm.Sleep"},
+                {  FarmButton::Status, CommonInputActions::kStatus},
+            } );
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 라이브러리(`*.audioevents.xml`)가 정한다.
             static constexpr const utf8* kEventSelect  = "FarmToolSelect";

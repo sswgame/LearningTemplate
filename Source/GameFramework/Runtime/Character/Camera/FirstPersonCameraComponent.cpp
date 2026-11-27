@@ -10,9 +10,9 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
-#include "GameFramework/Runtime/Character/Camera/CameraMode.h"
+#include "GameFramework/Runtime/Character/Camera/CameraModeState.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
-#include "GameFramework/Runtime/Character/Camera/CameraShake.h"
+#include "GameFramework/Runtime/Character/Camera/CameraShakeOffset.h"
 #include "GameFramework/Runtime/Character/Camera/CameraUserSettings.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"

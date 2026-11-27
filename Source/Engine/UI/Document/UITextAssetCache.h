@@ -9,9 +9,9 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/CacheStats.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/AssetCacheBase.h"
@@ -24,7 +24,7 @@ namespace sw
 
     /** @brief UI 에셋(문서, 스타일 시트)을 다시 읽어 바꿨다는 알림입니다(인자는 정규화한 경로). 화면 스택 · 오프스크린 화면 · 테마가 받아 화면을 다시 만들거나 맞춥니다. */
     using UIAssetReloadedDelegate = Delegate<void( string_view )>;
-    /** @brief 다시 읽기 알림의 칸입니다(받는 쪽이 여럿이다 — 화면 스택 `UISystem` 과 오프스크린 화면 `UIOffscreenScreens`). */
+    /** @brief 다시 읽기 알림의 칸입니다(받는 쪽이 여럿이다 — 화면 스택 `UISubsystem` 과 오프스크린 화면 `UIOffscreenScreensSubsystem`). */
     using UIAssetReloadedEvent = MulticastDelegate<void( string_view )>;
 
     /**
@@ -39,8 +39,8 @@ namespace sw
 {
     /**
      * @class UITextAssetCache
-     * @brief 경로에서 파싱한 에셋을 찾아 나눠 주는 공통 구현입니다(서브시스템 `UIDocumentCache` 와 `UIStyleSheetCache` 가 값 멤버로 가집니다).
-     * @details 텍스트는 메모리 텍스트(`registerMemoryText`, 테스트와 도구), 리소스(팩, `Content/`), 절대 경로 순서로 찾는다.
+     * @brief 경로에서 파싱한 에셋을 찾아 나눠 주는 공통 구현입니다(서브시스템 `UIDocumentCacheSubsystem` 와 `UIStyleSheetCacheSubsystem` 가 값 멤버로 가집니다).
+     * @details 텍스트는 메모리 텍스트(`registerMemoryText`, 테스트와 도구), 에셋(팩, `Content/`), 절대 경로 순서로 찾는다.
      *          실패는 캐시에 남기지 않는다(고치면 다음 요청이 다시 읽는다). 다시 읽기(`reload`)가 실패하면 기존 에셋을 그대로 두고 오류를 남긴다
      *          (실패가 화면을 지우지 않으며, 현지화 `reloadChangedFile` 과 같은 규칙이다). 게임 스레드에서만 쓴다.
      *          변형: 같은 경로를 바꿔 끼운 태그(`AssetComposeContext::withTagOverride` — 에디터 UI 미리보기의 기기 견본)로 합친 에셋은 경로 + 태그를 열쇠로 따로 든다.
@@ -104,7 +104,7 @@ namespace sw
 
         /** @brief 정규화한 경로 @p path 와 바꿔 끼운 태그의 열쇠입니다(엔진 판은 경로 그대로). */
         [[nodiscard]] static string makeKey( const string& path, const AssetTagSet& tagOverride );
-        /** @brief 텍스트를 찾습니다(메모리, 리소스, 절대 경로 순서). */
+        /** @brief 텍스트를 찾습니다(메모리, 에셋, 절대 경로 순서). */
         [[nodiscard]] bool readText( const string& key, const AssetID& assetID, string& outText ) const;
         /** @brief @p text 를 경로 @p path · 바꿔 끼운 태그 @p tagOverride 의 합성 문맥으로 파싱합니다. */
         [[nodiscard]] expected<shared_ptr<const void>> parseText( string_view text, string_view path, const AssetTagSet& tagOverride );

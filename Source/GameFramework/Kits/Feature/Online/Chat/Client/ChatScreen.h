@@ -8,7 +8,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Presentation/UIStatusViewModel.h"
@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    class UISystem;
+    class UISubsystem;
 
     /**
      * @class ChatScreen
@@ -38,7 +38,7 @@ namespace sw
         ~ChatScreen() override;
 
         /** @brief 문서 @p documentPath 로 @p channelID 의 채팅 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. */
-        [[nodiscard]] static UIScreenHandle open( UISystem& ui, string_view documentPath, ChatLog& model, string_view channelID );
+        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, ChatLog& model, string_view channelID );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         /** @brief 받은 메시지를 모델에 반영하고, 기록이나 결과가 바뀌었으면 줄과 상태 글을 다시 만듭니다. */

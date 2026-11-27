@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
@@ -103,7 +103,7 @@ SW_TEST_CASE( GameModeTest, ReloadedCatalogRebindsTheRunningGame )
     const test::ScopedScratchDomain domain;
     const string                    id         = test::ScopedScratchDomain::makeID( "reload.views.xml" ).str();
     const auto                      writeViews = [&domain]( string_view xml )
-    { return FileUtil::writeTextFile( domain.makeDiskPath( "reload.views.xml" ), xml ); };
+    { return FileUtil::writeTextFile( domain.makeDiskPath( "reload.views.xml" ), xml ).has_value(); };
     SW_REQUIRE_TRUE( writeViews( R"(<RuleViewCatalog><View id="marine" mesh="game/x/a.mesh" width="3"/></RuleViewCatalog>)" ) );
 
     GameObjectManager      manager;

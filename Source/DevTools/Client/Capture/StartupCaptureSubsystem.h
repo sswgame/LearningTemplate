@@ -8,12 +8,12 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/EngineHooks.h"
+#include "Engine/EngineFrameHooks.h"
 
 namespace sw
 {
@@ -21,7 +21,7 @@ namespace sw
     enum class StartupCaptureKind : uint32
     {
         GameView = 1u << 0, ///< `-gv_screenshot` — 이 서브시스템이 렌더 스레드에 맡긴다.
-        EditorUI = 1u << 1, ///< `-gv_screenshotEditor` — 에디터가 찍는다(`EditorUICapture`).
+        EditorUI = 1u << 1, ///< `-gv_screenshotEditor` — 에디터가 찍는다(`EditorUICaptureSubsystem`).
     };
 
     /**
@@ -34,7 +34,7 @@ namespace sw
     public:
         static constexpr const utf8*               kSubsystemName      = "StartupCapture";
         static constexpr MemoryTag                 kSubsystemMemoryTag = MemoryTag::RenderCPU;
-        static constexpr SubsystemModuleVisibility kModuleVisibility   = SubsystemModuleVisibility::HostModules; ///< 에디터 UI 사진이 시작 인자 사진 장부에 알린다(`EditorUICapture`)
+        static constexpr SubsystemModuleVisibility kModuleVisibility   = SubsystemModuleVisibility::HostModules; ///< 에디터 UI 사진이 시작 인자 사진 장부에 알린다(`EditorUICaptureSubsystem`)
 
         StartupCaptureSubsystem();
         ~StartupCaptureSubsystem() override;

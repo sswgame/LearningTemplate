@@ -3,9 +3,9 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
 
@@ -105,7 +105,7 @@ SW_TEST_CASE( DeviceChangeSequenceTest, NothingPendingTouchesNothing )
     using Util = TestDeviceChangeSequenceInternal;
     vector<const utf8*>        events;
     FakeDeviceRenderDriver     driver{ events, false, BackendChangeResult::Applied };
-    QuitRequest                quit;
+    QuitRequestSubsystem       quit;
     const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
     SW_EXPECT_TRUE( sequence.apply( driver, quit ) );
     SW_EXPECT_TRUE( events.empty() );
@@ -118,7 +118,7 @@ SW_TEST_CASE( DeviceChangeSequenceTest, SuspendsThenRecreatesTheDeviceThenTheMod
     using Util = TestDeviceChangeSequenceInternal;
     vector<const utf8*>        events;
     FakeDeviceRenderDriver     driver{ events, true, BackendChangeResult::Applied };
-    QuitRequest                quit;
+    QuitRequestSubsystem       quit;
     const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
     SW_EXPECT_TRUE( sequence.apply( driver, quit ) );
     SW_EXPECT_TRUE_MSG( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ), "suspend modules -> recreate device -> recreate modules" );
@@ -132,7 +132,7 @@ SW_TEST_CASE( DeviceChangeSequenceTest, NoUsableDeviceQuitsWithoutRecreatingModu
     SW_EXPECT_LOG( "DeviceChangeSequence.NoUsableDevice" );
     vector<const utf8*>        events;
     FakeDeviceRenderDriver     driver{ events, true, BackendChangeResult::Failed };
-    QuitRequest                quit;
+    QuitRequestSubsystem       quit;
     const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
     SW_EXPECT_FALSE( sequence.apply( driver, quit ) );
     SW_EXPECT_TRUE_MSG( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent } ), "the modules must stay down without a device" );
@@ -147,7 +147,7 @@ SW_TEST_CASE( DeviceChangeSequenceTest, ModuleRecreateFailureQuits )
     SW_EXPECT_LOG( "DeviceChangeSequence.ModulesNotRecreated" );
     vector<const utf8*>        events;
     FakeDeviceRenderDriver     driver{ events, true, BackendChangeResult::Applied };
-    QuitRequest                quit;
+    QuitRequestSubsystem       quit;
     const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, false );
     SW_EXPECT_FALSE( sequence.apply( driver, quit ) );
     SW_EXPECT_TRUE( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ) );
@@ -162,7 +162,7 @@ SW_TEST_CASE( DeviceChangeSequenceTest, RestoredBackendRecreatesModulesWithoutQu
     SW_EXPECT_LOG( "DeviceChangeSequence.RestoredPreviousBackend" );
     vector<const utf8*>        events;
     FakeDeviceRenderDriver     driver{ events, true, BackendChangeResult::Restored };
-    QuitRequest                quit;
+    QuitRequestSubsystem       quit;
     const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
     SW_EXPECT_FALSE( sequence.apply( driver, quit ) );
     SW_EXPECT_TRUE( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ) );

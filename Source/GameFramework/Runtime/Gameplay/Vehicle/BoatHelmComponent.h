@@ -3,7 +3,7 @@
  * @brief 배 폰의 조타입니다. 의도를 같은 오브젝트의 `BoatComponent` 조타 입력(추진 · 키)으로 바꿉니다. 조타수는 운전석(`VehicleSeatComponent`)에 앉은 쪽입니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Environment/Water/BoatComponent.h"

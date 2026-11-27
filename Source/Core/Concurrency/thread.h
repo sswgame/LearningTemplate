@@ -17,7 +17,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include <functional>
 #include <thread>
@@ -25,7 +25,7 @@
 namespace sw
 {
     // 스레드를 만들 수 있는 주인들 — `ThreadCreationKey` 의 친구다(OS 를 막고 기다려야 하는 곳만. 계산 · 짧은 IO 는 `engine::runParallelByCost` · 태스크 · 스테이지).
-    class TaskManager;                  // 작업 풀의 워커 — 엔진의 나머지 병렬 일은 모두 여기로 간다
+    class TaskSubsystem;                // 작업 풀의 워커 — 엔진의 나머지 병렬 일은 모두 여기로 간다
     class AsyncLogBackend;              // 로그 쓰기 — 작업 풀이 막히거나 멈춘 때(교착 · 크래시 직전)에도 나가야 한다
     class StandardInputReader;          // 표준 입력의 막히는 읽기
     class ScopedProgressReport;         // 느린 길(셰이더 컴파일 · 링크)을 막고 기다리는 동안 간격마다 한 줄 — 기다리는 쪽이 워커일 수 있다
@@ -48,33 +48,33 @@ namespace sw
     class AlsaAudioBackend;             // ALSA 쓰기가 장치 버퍼가 빌 때까지 막는다
     class AudioRenderThread;            // 오디오 믹스 — 장치 콜백(XAudio2 · AAudio)이 링에서 꺼내기만 하게 앞서 렌더하고, 링이 찰 때까지 막는다
     class WebAudioBackend;              // 믹서 스레드(웹 오디오 워클릿에 고정 간격으로 넣는다)
-    class Box2DWorkerPool;              // Box2D 솔버가 공유 풀에서 교착한다(파일 머리말)
+    struct PhysicsBackend;              // 물리 백엔드가 씬마다 띄우는 솔버 워커 — 2D 솔버가 공유 풀에서 교착한다. 씬 · 워커에 열쇠를 넘긴다
     class RenderThread;                 // 렌더 스레드 — 게임 스레드와 한 프레임 겹쳐 도는 고정 스레드(언리얼 RenderThread)
     class SQLConnectionPool;            // DB 드라이버 호출이 망을 막고 기다린다 — 연결 하나가 스레드 하나
     class MaterialPSOBuilder;           // PSO 생성 — 드라이버가 직렬이라 하나가 워커를 수 ms 막는다(DedicatedWorker)
-    class ShaderCache;                  // 디스크를 읽지 않는 스레드(렌더 스레드)가 기다리는 셰이더 로드 · 컴파일(DedicatedWorker)
+    class ShaderCacheSubsystem;         // 디스크를 읽지 않는 스레드(렌더 스레드)가 기다리는 셰이더 로드 · 컴파일(DedicatedWorker)
     class TelemetrySubsystem;           // 텔레메트리 스풀 쓰기 · 올리기(DedicatedWorker)
-    class TelemetryUploadAdapter;       // 크래시 보고 올리기 — 막히는 HTTP(DedicatedWorker)
+    class TelemetryUploadSubsystem;     // 크래시 보고 올리기 — 막히는 HTTP(DedicatedWorker)
     class HTTPClient;                   // 이름 해석(getaddrinfo)(DedicatedWorker)
     class HTTP2Client;                  // 이름 해석(getaddrinfo)(DedicatedWorker)
     class ThreadedLocalStore;           // 순서 있는 디스크 쓰기 · fsync(DedicatedWorker)
     struct ThreadTestAccess;            // 테스트 · 테스트 실행기(`Core/TestFramework/ThreadTestAccess.h`) — 경합을 일부러 만든다
     namespace editor
     {
-        class EditorExternalToolJob; // 외부 도구 프로세스가 끝나기를 기다린다
-        class EditorNetPlaySession;  // 자식 프로세스 출력 파이프의 막히는 읽기 — 프로세스마다 하나
+        class EditorExternalToolJob;         // 외부 도구 프로세스가 끝나기를 기다린다
+        class EditorNetPlaySessionSubsystem; // 자식 프로세스 출력 파이프의 막히는 읽기 — 프로세스마다 하나
     } // namespace editor
 
     /**
      * @class ThreadCreationKey
      * @brief 스레드(`sw::thread` · `DedicatedWorker::start`)를 만드는 열쇠입니다. 위 주인만 만든다 — 목록 밖에서 스레드를 띄우는 코드는 컴파일되지 않는다.
-     * @details 자체 스레드는 워커 수가 `TaskManager` 와 따로 놀아 코어를 과포화하고 잠들며 묻는 폴링을 부른다. 그래서 스레드는 OS 를 막고 기다려야 하는
+     * @details 자체 스레드는 워커 수가 `TaskSubsystem` 와 따로 놀아 코어를 과포화하고 잠들며 묻는 폴링을 부른다. 그래서 스레드는 OS 를 막고 기다려야 하는
      *          주인만 만들고, 주인은 열쇠를 자기 안쪽 형식(.cpp 의 내부 상태 · `DedicatedWorker`)에 넘길 수 있다(열쇠는 복사된다).
      *          언리얼 `FRunnableThread::Create` 는 아무나 부르지만, 우리는 주인 목록을 형식으로 둔다(예전의 린트 표 `ThreadOwners.json` 자리).
      */
     class ThreadCreationKey
     {
-        friend class TaskManager;
+        friend class TaskSubsystem;
         friend class AsyncLogBackend;
         friend class StandardInputReader;
         friend class ScopedProgressReport;
@@ -97,19 +97,19 @@ namespace sw
         friend class AlsaAudioBackend;
         friend class AudioRenderThread;
         friend class WebAudioBackend;
-        friend class Box2DWorkerPool;
+        friend struct PhysicsBackend;
         friend class RenderThread;
         friend class SQLConnectionPool;
         friend class MaterialPSOBuilder;
-        friend class ShaderCache;
+        friend class ShaderCacheSubsystem;
         friend class TelemetrySubsystem;
-        friend class TelemetryUploadAdapter;
+        friend class TelemetryUploadSubsystem;
         friend class HTTPClient;
         friend class HTTP2Client;
         friend class ThreadedLocalStore;
         friend struct ThreadTestAccess;
         friend class editor::EditorExternalToolJob;
-        friend class editor::EditorNetPlaySession;
+        friend class editor::EditorNetPlaySessionSubsystem;
         ThreadCreationKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };
 

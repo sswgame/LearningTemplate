@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Graphics/RHI/RHIEnums.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -101,6 +101,7 @@ namespace
                 case ShaderBindingKind::RwTexture:
                     return "RWTexture";
                 case ShaderBindingKind::Unknown:
+                case ShaderBindingKind::Count:
                     return "OtherResource";
             }
             return "OtherResource";

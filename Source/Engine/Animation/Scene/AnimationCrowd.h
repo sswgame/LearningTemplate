@@ -12,9 +12,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/IdentityToken.h"
@@ -29,6 +29,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     enum class XMLRootStatus : uint8;
 } // namespace sw
 
@@ -104,14 +105,14 @@ namespace sw
         float32 _vertexAnimationFramesPerSecond{ 15.0f }; ///< VAT 를 베이크할 프레임 레이트
 
         /** @brief XML 을 읽습니다. 모르는 속성이나 범위 밖 값은 오류이고 false 를 반환합니다(기본값으로 돌아갑니다). */
-        [[nodiscard]] bool loadFromXMLText( string_view xml, string_view sourceLabel );
+        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief 에셋 경로의 파일을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
 
     private:
-        /** @brief 찾은 루트를 읽습니다. 글 입구(`loadFromXMLText`)와 에셋 입구(`loadFromAsset` — `XMLReadUtil::parseAssetRoot` 로 층 · 다시 읽기 기록 · 접속 대조를 받는다)가 함께 쓴다. */
-        [[nodiscard]] bool loadFromRoot( XMLRootStatus status, const XMLNode& root, string_view sourceLabel );
-        [[nodiscard]] bool parseRoot( const XMLNode& root, string_view sourceLabel );
+        /** @brief 찾은 루트를 읽습니다. 글 입구(`loadFromDetachedText`)와 에셋 입구(`loadFromAsset` — `XMLReadUtil::parseAssetRoot` 로 층 · 다시 읽기 기록 · 접속 대조를 받는다)가 함께 쓴다. */
+        [[nodiscard]] bool loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context );
+        [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
     };
 } // namespace sw
 
@@ -246,7 +247,7 @@ namespace sw
 {
     /**
      * @class AnimationCrowd
-     * @brief 묶음, 사본 풀, VAT 메시 캐시와 군중 시계입니다. `AnimationSystem` 이 하나 보관하고 평가 안에서 부릅니다(게임 스레드이며, 묶음 평가는 워커).
+     * @brief 묶음, 사본 풀, VAT 메시 캐시와 군중 시계입니다. `AnimationSubsystem` 이 하나 보관하고 평가 안에서 부릅니다(게임 스레드이며, 묶음 평가는 워커).
      */
     class SW_API AnimationCrowd
     {

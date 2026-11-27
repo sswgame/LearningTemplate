@@ -7,7 +7,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Rig/RigAsset.h"
@@ -75,9 +75,9 @@ namespace sw::editor
         /** @brief 에셋 경로의 파일을 읽어 표를 바꿉니다. 파일이 없거나, 모르는 원소 · 속성이 있거나, 칸이 빠지면 false 이고 표는 비웁니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief `loadFromAsset` 의 XML 글 버전입니다(테스트). */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     private:
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
     };
 } // namespace sw::editor

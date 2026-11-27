@@ -2,9 +2,9 @@
 
 #include "Engine/Reflection/ReflectionSubsystem.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Module/ModuleTypeRegistry.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
 namespace sw
@@ -29,7 +29,7 @@ namespace sw
 
     span<const utf8* const> ReflectionSubsystem::getSubsystemDependents() const
     {
-        static constexpr const utf8* kArrDependent[] = { ConfigManager::kSubsystemName }; // 엔진 기본 에셋(위 층)은 자기 의존 칸에 리플렉션을 적는다
+        static constexpr const utf8* kArrDependent[] = { ConfigSubsystem::kSubsystemName }; // 엔진 기본 에셋(위 층)은 자기 의존 칸에 리플렉션을 적는다
         return kArrDependent;
     }
 

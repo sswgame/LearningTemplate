@@ -6,7 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -52,15 +52,16 @@ namespace
         [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain, int32 dayCount, int32 targetProfit )
         {
             (void)domain.makeDiskFolder( "diner" ); // 폴더만 만든다
-            if ( FileUtil::writeTextFile( domain.makeDiskPath( "diner/market.shops.xml" ), kRestaurantShopXML ) == false )
+            if ( FileUtil::writeTextFile( domain.makeDiskPath( "diner/market.shops.xml" ), kRestaurantShopXML ).has_value() == false )
                 return false;
-            const bool bCatalogs = _catalog.loadFromXMLText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && _recipes.loadFromXMLText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) &&
-                                   _items.loadFromXMLText( kRestaurantItemXML, "RestaurantGameModeTest" );
+            const bool bCatalogs = _catalog.loadFromDetachedText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && _recipes.loadFromDetachedText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) &&
+                                   _items.loadFromDetachedText( kRestaurantItemXML, "RestaurantGameModeTest" );
             if ( bCatalogs == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const ItemCatalog>( &_items ) == false || _scope.bind<const RestaurantCatalog>( &_catalog ) == false || _scope.bind<const RecipeCatalog>( &_recipes ) == false )
                 return false;
-            StringBuilder<constant::buffer::kMax1024> sceneText;
+            StringBuilder<constant::buffer::kMax2048> sceneText;
             sceneText.appendFormat( "<RestaurantGameModeComponent _shops=\"%#\" _shop=\"market\" _buyCount=\"5\" _pantrySlotCount=\"20\" _startGold=\"100\" _dailyWage=\"10\" _priceStep=\"4\" "
-                                    "_minutesPerSecond=\"8\" _dayCount=\"%#\" _targetProfit=\"%#\" _stationPrice=\"15\"><_listIngredient><item>noodle</item></_listIngredient><_listStation><item>Stove</item></_listStation>"
+                                    "_minutesPerSecond=\"8\" _dayCount=\"%#\" _targetProfit=\"%#\" _stationPrice=\"15\" _buySound=\"RestaurantBuy\" _stationSound=\"RestaurantStation\" _openSound=\"RestaurantOpen\" _closeSound=\"RestaurantClose\" _wonSound=\"RestaurantWon\" _lostSound=\"RestaurantLost\">"
+                                    "<_arrEventSound><entry key=\"CustomerArrived\">RestaurantArrived</entry><entry key=\"OrderPlaced\">RestaurantOrder</entry><entry key=\"DishCooked\">RestaurantCooked</entry><entry key=\"CustomerPaid\">RestaurantPaid</entry><entry key=\"CustomerLeft\">RestaurantLeft</entry><entry key=\"StaffLevelUp\">RestaurantLevelUp</entry><entry key=\"IngredientSpoiled\">RestaurantSpoiled</entry></_arrEventSound><_listIngredient><item>noodle</item></_listIngredient><_listStation><item>Stove</item></_listStation>"
                                     "<_settings _marketVolatility=\"0\"/></RestaurantGameModeComponent>",
                                     test::ScopedScratchDomain::makeID( "diner/market.shops.xml" ).str(), dayCount, targetProfit );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<RestaurantGameModeComponent>();
@@ -107,7 +108,7 @@ SW_TEST_CASE( RestaurantGameModeTest, RestaurantWithoutShopsDoesNotOpen )
     RecipeCatalog     recipes;
     ItemCatalog       items;
     SubsystemScope    scope;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && recipes.loadFromXMLText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && recipes.loadFromDetachedText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) );
     SW_REQUIRE_TRUE( scope.bind<const RestaurantCatalog>( &catalog ) && scope.bind<const RecipeCatalog>( &recipes ) && scope.bind<const ItemCatalog>( &items ) );
     game::ScopedGameScope        scopedScope( scope );
     GameObjectManager            manager;

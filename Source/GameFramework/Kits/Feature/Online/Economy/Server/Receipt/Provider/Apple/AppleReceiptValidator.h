@@ -17,13 +17,15 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
+
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/JSONWebToken.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 
 namespace sw
 {
@@ -45,11 +47,11 @@ namespace sw
 
         string           _issuerID{};
         string           _keyID{};
-        string           _privateKeyPem{}; ///< 서명 키(.p8)
+        SecretText       _privateKeyPem{}; ///< 서명 키(.p8). 사라질 때 지워진다
         string           _bundleID{};
-        string           _baseURL{ kProductionBaseURL };
-        string           _trustedRootsPem{}; ///< 애플 루트 인증서(Apple Root CA - G3) PEM
-        ReceiptBuyerRule _buyerRule{};       ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 애플은 `AccountToken` 이나 명시적 `None` 이다
+        SecureURL        _baseURL{ SecureURL::parse( kProductionBaseURL ).value() }; ///< 서명한 JWT 를 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
+        string           _trustedRootsPem{};                                         ///< 애플 루트 인증서(Apple Root CA - G3) PEM
+        ReceiptBuyerRule _buyerRule{};                                               ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 애플은 `AccountToken` 이나 명시적 `None` 이다
         int64            _requestTimeoutMs{ HTTPConstant::kDefaultTimeoutMs };
         int64            _historyPollIntervalMs{ 3600000 };
         int64            _historyLookbackMs{ 172800000 };  ///< 알림 기록을 지난 성공 조회 시각보다 이만큼 앞에서부터 읽는다(2 일)
@@ -58,14 +60,6 @@ namespace sw
 
         /** @brief 이 환경에서 알림 이력의 시작점으로 쓸 수 있는 가장 오랜 나이입니다. 칸으로 두지 않는다 — 서버(`_bSandboxServer`)와 어긋난 한계는 조회를 영원히 거절당하게 한다. */
         int64 getHistoryMaxAgeMs() const { return _bSandboxServer == SW_TRUE ? kSandboxHistoryMaxAgeMs : kProductionHistoryMaxAgeMs; }
-
-        /** @brief 서명 키를 지웁니다(`Memory::wipe`) — 만든 함수가 중간에 돌아가도 · 제공자가 옮겨 가진 사본이 풀려도 비밀이 남지 않는다. */
-        ~AppleReceiptSettings();
-        AppleReceiptSettings()                                             = default;
-        AppleReceiptSettings( const AppleReceiptSettings& )                = default;
-        AppleReceiptSettings( AppleReceiptSettings&& ) noexcept            = default;
-        AppleReceiptSettings& operator=( const AppleReceiptSettings& )     = default;
-        AppleReceiptSettings& operator=( AppleReceiptSettings&& ) noexcept = default;
     };
 } // namespace sw
 
@@ -80,7 +74,6 @@ namespace sw
     public:
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. */
         AppleReceiptValidator( AppleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );
-        ~AppleReceiptValidator() override;
 
         const utf8* getStoreName() const override { return "apple"; }
 
@@ -98,11 +91,11 @@ namespace sw
         void                         parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo ) override;
         void                         parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage ) override;
         void                         onCredentialRejected( const HTTPClientResponse& response ) override;
-        string                       makeAuthorization( UnixMilliseconds now );
+        const HTTPHeader&            makeAuthorization( UnixMilliseconds now );
 
     private:
         AppleReceiptSettings  _settings;
-        string                _authorization;
+        HTTPHeader            _authorization; ///< 20 분 쓰는 서명 토큰 머리. 덮이거나 사라질 때 형식이 지운다
         INetSecurityProvider* _pSecurity;
         int64                 _authExpiresWallMs;
     };

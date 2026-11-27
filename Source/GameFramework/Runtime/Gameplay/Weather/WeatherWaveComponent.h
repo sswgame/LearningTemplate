@@ -3,7 +3,7 @@
  * @brief 날씨가 같은 오브젝트의 물(`WaterBodyComponent`) 파도 진폭을 정합니다 — 폭풍이면 파도가 커지고 그 위의 배가 크게 피칭 · 롤링합니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -19,7 +19,7 @@ namespace sw
      *        물의 진폭 배율을 1 → `_stormScale` 사이로 정합니다(`WaterBodyComponent::setWaveAmplitudeScale`).
      * @details Engine 의 물은 GameFramework 의 날씨를 읽을 수 없어(층 방향) 이 어댑터가 밀어 넣는다(`SplineRiverPathComponent` 와 같은 자리).
      *          화면 파도와 부력이 같은 배율을 본다. 날씨가 없는 씬(판 상태가 날씨를 열지 않았다)은 배율 1 — 적은 파도 그대로다.
-     *          날씨의 전환(`WeatherSystem::computeValue` 의 섞기)이 그대로 진폭의 전환이 된다. 언리얼 Water 의 파도 에셋을 날씨가 바꾸는 자리다.
+     *          날씨의 전환(`WeatherState::computeValue` 의 섞기)이 그대로 진폭의 전환이 된다. 언리얼 Water 의 파도 에셋을 날씨가 바꾸는 자리다.
      */
     REFLECT( Category = "Environment", DisplayName = "Weather Waves", Tooltip = "Weather value scales the wave amplitude of the water body on this object (storms grow the waves)" )
     class SW_GF_API WeatherWaveComponent : public Component

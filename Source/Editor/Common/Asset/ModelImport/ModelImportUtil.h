@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -27,10 +27,10 @@ namespace sw::editor
         static constexpr string_view kImportedModelFolder = "models";
 
         /** @brief 스탬프 파일의 머리 줄입니다. */
-        static constexpr string_view kImportStampHeader = "SWMODELIMPORT 1";
+        static constexpr string_view kImportDigestHeader = "SWMODELIMPORT 1";
 
         /** @brief 임포터 버전입니다. 같은 원본에서 다른 결과가 나오게 바꿨다면 올립니다. 원본 해시에 섞입니다. */
-        static constexpr uint32 kImporterVersion = 10; // 10: 결과 글에 정체성 머리를 쓰지 않는다(GUID 는 원본 GUID + 결과 이름 — `AssetDatabase::build`) · 8: 공유 클립 파일 이름에 클립 이름을 붙인다 · 7: 머티리얼 값 · 클립 · 내장 이미지를 공유 저장소에 한 벌 + 역 바인드는 메시로 · 같은 스켈레톤 한 벌 · 5: 고유 정점 + 인덱스(glTF 정점을 나눠 쓴다) · 4: 스킨드 모델도 텍스처 PBR 머티리얼을 쓴다 · 일반 glTF 머티리얼 구간
+        static constexpr uint32 kImporterVersion = 11; // 11: `.mesh` LODS 의 단계 값이 화면 크기 임계값에서 단순화 오차(메시 공간 단위)로 바뀌었다 · 10:결과 글에 정체성 머리를 쓰지 않는다(GUID 는 원본 GUID + 결과 이름 — `AssetDatabase::build`) · 8: 공유 클립 파일 이름에 클립 이름을 붙인다 · 7: 머티리얼 값 · 클립 · 내장 이미지를 공유 저장소에 한 벌 + 역 바인드는 메시로 · 같은 스켈레톤 한 벌 · 5: 고유 정점 + 인덱스(glTF 정점을 나눠 쓴다) · 4: 스킨드 모델도 텍스처 PBR 머티리얼을 쓴다 · 일반 glTF 머티리얼 구간
 
         /** @brief 원본 옆에 두는 부가 데이터(클립 반복, 알림, 커브) 파일의 접미사입니다. */
         static constexpr string_view kClipDataSuffix = ".clips.json";
@@ -111,8 +111,9 @@ namespace sw::editor
          * @brief 원본 바이트 @p listByte 가 가리키는 바깥 파일(버퍼 · 이미지)의 내용을 @p hash 에 섞습니다.
          * @details 텍스처 원본 폴더(`textures_raw/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 없는 파일은 임포트가 오류로 알린다.
          * @param imageRuleText 꺼내는 이미지의 텍스처 규칙을 고르는 글 — 이미지를 꺼내는 모델(내장 · 텍스처 원본 폴더 밖 이미지)에만 섞는다(꺼낸 자리가 고른 규칙의 폴더다).
+         * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IRawAssetImporter::computeSourceHash`).
          */
-        [[nodiscard]] static uint64 mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, string_view imageRuleText, uint64 hash );
+        [[nodiscard]] static uint64 mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, string_view imageRuleText, uint64 hash, vector<AbsolutePath>& outListInput );
 
         /** @brief 메시의 @p targetIndex 번째 모프 타깃 이름을 만듭니다. `extras.targetNames` 를 쓰고(cgltf 는 `target_names` 로 읽는다), 없으면 "target<번호>" 입니다. */
         static hashed_string makeMorphTargetName( const cgltf_mesh* pMesh, cgltf_size targetIndex );
@@ -150,7 +151,7 @@ namespace sw::editor
         /** @brief 노드 이름을 만듭니다. 이름이 없으면 "node<번호>" 입니다. */
         static string makeNodeName( const cgltf_data& data, const cgltf_node& node );
 
-        /** @brief 파일 이름으로 쓸 소문자 문자열을 만듭니다. 리소스 이름 규칙 `[a-z0-9_.-]` 밖의 글자는 '_' 로 바꿉니다. */
+        /** @brief 파일 이름으로 쓸 소문자 문자열을 만듭니다. 에셋 이름 규칙 `[a-z0-9_.-]` 밖의 글자는 '_' 로 바꿉니다. */
         static string makeFileStem( string_view name );
 
         /** @brief 같은 이름이 두 번째부터 번호를 받은 파일 이름을 만듭니다("sword", "sword_1"). */

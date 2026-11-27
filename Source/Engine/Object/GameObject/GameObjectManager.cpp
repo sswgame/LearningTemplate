@@ -9,7 +9,7 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -19,7 +19,7 @@
 #include "Engine/Object/Component/SceneMoveDispatch.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/ObjectIDAllocator.h"
+#include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
@@ -29,7 +29,7 @@
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
@@ -236,7 +236,7 @@ namespace sw
         /** @brief 씬 서브시스템을 범위의 초기화 순서로 든 목록입니다. 코어는 타입을 모르고 단계마다 `update` 만 부른다. */
         vector<SceneSubsystemEntry> _listSceneSubsystem;
 
-        State( GameObjectManager& manager, StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocator& objectIDAllocator, const SceneEngineSubsystems& services )
+        State( GameObjectManager& manager, StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& objectIDAllocator, const SceneEngineSubsystems& services )
             : _worldOrigin{}
             , _transformHierarchy{}
             , _moveDispatch{}
@@ -264,7 +264,7 @@ namespace sw
     }
 
     GameObjectManager::GameObjectManager( const SceneEngineSubsystems& services )
-        : _pOwnedObjectIDAllocator{ services._pObjectIDAllocator == nullptr ? make_unique<ObjectIDAllocator>() : nullptr } // 엔진 범위가 없으면 이 매니저가 번호 공간의 주인이다
+        : _pOwnedObjectIDAllocator{ services._pObjectIDAllocator == nullptr ? make_unique<ObjectIDAllocatorSubsystem>() : nullptr } // 엔진 범위가 없으면 이 매니저가 번호 공간의 주인이다
         , _pObjectIDAllocator{ services._pObjectIDAllocator != nullptr ? services._pObjectIDAllocator : _pOwnedObjectIDAllocator.get() }
         , _structuralChangeBuffer{}
         , _pState{ make_unique<State>( *this, _structuralChangeBuffer, *_pObjectIDAllocator, services ) }
@@ -278,7 +278,7 @@ namespace sw
         , _bRunningFrameSystems{ SW_FALSE }
         , _bPhysicsStepEnabled{ SW_TRUE }
         , _bTransient{ SW_FALSE }
-        , _bBuiltOnWorker{ static_cast<uint8>( TaskManager::isOnPoolWorkerThread() ? SW_TRUE : SW_FALSE ) }
+        , _bBuiltOnWorker{ static_cast<uint8>( TaskSubsystem::isOnPoolWorkerThread() ? SW_TRUE : SW_FALSE ) }
         , _updateCount{ 0 }
         , _runningUpdateCount{ 0 }
         , _deferredRegistrationDepth{ 0 }
@@ -295,9 +295,9 @@ namespace sw
             ISceneSubsystem& service = pRegistration->_pCreate( *this, _pState->_sceneScope );
             // 구간은 서비스 이름으로 여기서 한 번 받는다 — 서비스마다 손으로 구간을 걸지 않아도 새 서비스가 계측에서 빠지지 않는다.
             const utf8* pName = service.getSubsystemName();
-            // 프레임 일이 없는 서비스는 `completeFrameJob` 구간을 받지 않는다(불리지 않는다 — 슬롯 수 `FrameProfiler::kMaxScope` 를 아낀다).
-            const ProfileScopeID updateScopeID   = FrameProfiler::registerEngineNamedScope( "GT.Scene.service.", pName, __func__, __FILE__, __LINE__ );
-            const ProfileScopeID completeScopeID = pRegistration->hasFrameJob() ? FrameProfiler::registerEngineNamedScope( "GT.Scene.serviceJob.", pName, __func__, __FILE__, __LINE__ ) : ProfileScopeID{};
+            // 프레임 일이 없는 서비스는 `completeFrameJob` 구간을 받지 않는다(불리지 않는다 — 슬롯 수 `FrameProfilerSubsystem::kMaxScope` 를 아낀다).
+            const ProfileScopeID updateScopeID   = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.service.", pName, __func__, __FILE__, __LINE__ );
+            const ProfileScopeID completeScopeID = pRegistration->hasFrameJob() ? FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.serviceJob.", pName, __func__, __FILE__, __LINE__ ) : ProfileScopeID{};
             listCreated.push_back( SceneSubsystemEntry{ pRegistration, &service, updateScopeID, completeScopeID } );
         }
         SubsystemCollection& collection = _pState->_sceneScope.getCollection();
@@ -379,7 +379,12 @@ namespace sw
 
     uint32 GameObjectManager::destroyComponentsOfModule( string_view moduleName )
     {
-        if ( _structuralChangeBuffer.isFrozen() == false )
+        // 나눠 짓던 것을 먼저 버린다 — 숨긴 오브젝트(`stageGameObjects`)는 순회에 보이지 않아 아래에서 거둘 수 없다. 버린 오브젝트는 아래 지연 파괴가 해체한다.
+        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
+        {
+            entry._pService->onModuleUnloading( moduleName );
+        }
+        if ( _structuralChangeBuffer.isComponentDestroyDeferred() == false )
             _structuralChangeBuffer.flushUntilEmpty( *this );
         return _pState->_store.destroyComponentsOfModule( moduleName );
     }
@@ -629,9 +634,9 @@ namespace sw
         return _pState->_tickScheduler.getTickRegistry();
     }
 
-    uint32 GameObjectManager::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context )
+    uint32 GameObjectManager::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze )
     {
-        return _pState->_tickScheduler.tickFixedStepGroup( group, context );
+        return _pState->_tickScheduler.tickFixedStepGroup( group, context, freeze );
     }
 
     FixedStepTickList& GameObjectManager::getFixedStepTickList()
@@ -771,7 +776,7 @@ namespace sw
                              key.c_str(), getSceneDataKindName( conflictKind ), entry._key.c_str() );
             return false;
         }
-        _listFrameSystem.push_back( FrameSystemEntry{ key, std::move( pSystem ), FrameProfiler::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), __func__, __FILE__, __LINE__ ) } );
+        _listFrameSystem.push_back( FrameSystemEntry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), __func__, __FILE__, __LINE__ ) } );
         return true;
     }
 
@@ -890,7 +895,7 @@ namespace sw
     void GameObjectManager::runFrameStepMainThreadTasks( float32 /*deltaTime*/ )
     {
         if ( engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<TaskManager>().dispatchMainThreadTasks();
+            engine::getSubsystem<TaskSubsystem>().dispatchMainThreadTasks();
     }
 
     void GameObjectManager::runFrameStepDestroy( float32 /*deltaTime*/ )
@@ -925,11 +930,13 @@ namespace sw
         if ( _listFrameSystem.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.frameSystems" );
+        // 시스템은 컴포넌트 날 포인터를 든 채 게임 코드를 부를 수 있다. 그 안의 컴포넌트 제거는 고정 스텝 · 물리 사건과 같이 파괴 단계까지 미룬다.
+        const StructuralFreezeScope freeze = freezeComponentDestroy();
         // 시스템이 시스템을 붙이거나 뗄 수 있다 — 붙인 것은 다음 프레임부터(개수를 먼저 센다), 뗀 것은 빈 칸으로 남았다가 끝에 걷힌다.
         _bRunningFrameSystems = SW_TRUE;
         const size_t count    = _listFrameSystem.size();
         // 파도 계획 — 붙인 순서를 지키되 접근이 겹치지 않는 시스템끼리 한 파도에 묶는다(`FrameSystemParallelPlan`). 뗀 칸은 빈 접근이라 아무와도 겹치지 않는다.
-        // 언리얼 Task Graph 의 선행 있는 태스크, 유니티 Job System 의 JobHandle 의존과 같다. 파도는 차례로 돌고, 같은 파도의 병렬 시스템(`ISceneParallelFrameSystem`)은 `TaskManager` 가 병렬로 돌린다.
+        // 언리얼 Task Graph 의 선행 있는 태스크, 유니티 Job System 의 JobHandle 의존과 같다. 파도는 차례로 돌고, 같은 파도의 병렬 시스템(`ISceneParallelFrameSystem`)은 `TaskSubsystem` 가 병렬로 돌린다.
         _listFrameAccess.clear();
         for ( size_t systemIndex = 0; systemIndex < count; ++systemIndex )
         {
@@ -1010,7 +1017,7 @@ namespace sw
 
     void GameObjectManager::runFrameStepNavigation( float32 /*deltaTime*/ )
     {
-        // 내비게이션(`SceneNavigation`)은 이 단계에 등록된 씬 서브시스템다(`update` 가 단계 끝에 부른다). 끝난 타일 재베이크 · 비동기 경로 결과를 끼우고, 군중 진행을 워커에 넘긴다.
+        // 내비게이션(`SceneNavigationSubsystem`)은 이 단계에 등록된 씬 서브시스템다(`update` 가 단계 끝에 부른다). 끝난 타일 재베이크 · 비동기 경로 결과를 끼우고, 군중 진행을 워커에 넘긴다.
         // 군중 결과(자리 · 컨트롤러 속도)는 `FlushPostAnimation` 본문 앞(`completeFrameJob`)에서 쓴다 — 그 사이 애니메이션이 군중과 겹쳐 돈다.
     }
 
@@ -1040,7 +1047,7 @@ namespace sw
 
     void GameObjectManager::runFrameStepAnimation( float32 /*deltaTime*/ )
     {
-        // 애니메이션 평가(`AnimationSystem`)는 이 단계에 등록된 씬 서브시스템다. 래그돌의 바디 자세는 물리 뒤에 읽혀 다음 포즈에 섞인다.
+        // 애니메이션 평가(`AnimationSubsystem`)는 이 단계에 등록된 씬 서브시스템다. 래그돌의 바디 자세는 물리 뒤에 읽혀 다음 포즈에 섞인다.
     }
 
     void GameObjectManager::runFrameStepFlushPostAnimation( float32 /*deltaTime*/ )
@@ -1054,7 +1061,7 @@ namespace sw
 
     void GameObjectManager::runFrameStepPhysics( float32 /*deltaTime*/ )
     {
-        // 물리 서비스(`ScenePhysics`) — 강체와 2D 콜라이더(센서)가 이 프레임에 적용된 월드 자리로 겹침을 측정한다(고정 스텝 · 보간한 자리를 트랜스폼에 쓰고
+        // 물리 서비스(`ScenePhysicsSubsystem`) — 강체와 2D 콜라이더(센서)가 이 프레임에 적용된 월드 자리로 겹침을 측정한다(고정 스텝 · 보간한 자리를 트랜스폼에 쓰고
         // 접촉 이벤트를 나눠 준다). 단계 끝에 부르고, 끈 씬(`setPhysicsStepEnabled( false )`)은 서비스가 건너뛴다. 이벤트 처리가 지운 것은 마지막 단계가 놓는다.
     }
 
@@ -1067,7 +1074,7 @@ namespace sw
 
     void GameObjectManager::runFrameStepSpatialIndex( float32 /*deltaTime*/ )
     {
-        // 공간 색인(`SceneSpatialGrid`)은 이 단계에 등록된 씬 서브시스템다. 단계를 따로 둔 것은 같은 단계 안의 서비스 순서(의존)가 아니라 표가 접촉 처리(`ScenePhysicsEvents`) 뒤를 정하게 하려는 것이다.
+        // 공간 색인(`SceneSpatialGridSubsystem`)은 이 단계에 등록된 씬 서브시스템다. 단계를 따로 둔 것은 같은 단계 안의 서비스 순서(의존)가 아니라 표가 접촉 처리(`ScenePhysicsEventsSubsystem`) 뒤를 정하게 하려는 것이다.
     }
 
     void GameObjectManager::runFrameStepTickPostPhysics( float32 /*deltaTime*/ )
@@ -1094,7 +1101,7 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.destroyPost" );
         processDeferredDestruction();
-        // 놓은 오브젝트의 기록을 거두는 서비스(`PrefabInstanceRegistry`)가 이 본문 뒤에 돈다 — 파괴를 처리한 뒤라야 무엇이 없어졌는지 안다.
+        // 놓은 오브젝트의 기록을 거두는 서비스(`PrefabInstanceRegistrySubsystem`)가 이 본문 뒤에 돈다 — 파괴를 처리한 뒤라야 무엇이 없어졌는지 안다.
     }
 
     const utf8* getSceneFrameStepName( SceneFrameStep step )
@@ -1149,7 +1156,7 @@ namespace sw
             return;
         }
         // 워커에서 세운 매니저가 워커에서 훅을 부르면 공유 에셋을 만지는 훅이 게임 스레드와 겹친다(씬 로드는 미루고, 씬 밖 상태 읽기는 TransientTag 다).
-        SW_ASSERT( _bBuiltOnWorker == SW_FALSE || TaskManager::isOnPoolWorkerThread() == false );
+        SW_ASSERT( _bBuiltOnWorker == SW_FALSE || TaskSubsystem::isOnPoolWorkerThread() == false );
         comp.dispatchRegister( *this );
     }
 
@@ -1163,7 +1170,7 @@ namespace sw
             _listDeferredPostLoad.push_back( comp.getHandle() );
             return;
         }
-        SW_ASSERT( _bBuiltOnWorker == SW_FALSE || TaskManager::isOnPoolWorkerThread() == false ); // `registerComponent` 와 같은 규칙
+        SW_ASSERT( _bBuiltOnWorker == SW_FALSE || TaskSubsystem::isOnPoolWorkerThread() == false ); // `registerComponent` 와 같은 규칙
         comp.dispatchPostLoad();
     }
 

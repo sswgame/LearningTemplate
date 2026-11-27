@@ -4,7 +4,7 @@
  * @details 격리 스택 · 문서 루트 스폰 · 중첩 들어가기 · 나가기 · 저장 · 그릴 값은 `PrefabEditorViewModel`(Model/, ImGui 없음)이 들고, 이 창은 그리기와 미리보기 씬 · 기즈모 · 문서 dirty · 창 닫기만 맡는다(MVVM View).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Panels/Prefab/Model/PrefabEditorViewModel.h"
@@ -22,7 +22,7 @@ namespace sw::editor
     class PrefabEditorPanel : public EditorPreviewPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "prefab_window";
 
         PrefabEditorPanel();

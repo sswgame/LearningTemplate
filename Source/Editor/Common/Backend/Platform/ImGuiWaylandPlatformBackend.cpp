@@ -3,9 +3,11 @@
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
 
 #if defined( SW_PLATFORM_LINUX )
+    #include "Core/Container/SortedTable.h"
     #include "Core/Container/string.h"
     #include "Core/Time/MonotonicClock.h"
 
+    #include "Editor/Common/Backend/ImGuiCursorShape.h"
     #include "Editor/Common/Backend/ImGuiKeyForward.h"
     #include "Editor/Common/Backend/Platform/ImGuiTextInputBridge.h"
 
@@ -37,43 +39,16 @@ namespace sw::editor
             /** @brief 리눅스 버튼 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다. */
             static int32 mapButton( uint32 button )
             {
-                switch ( button )
-                {
-                    case kButtonLeft:
-                        return ImGuiMouseButton_Left;
-                    case kButtonRight:
-                        return ImGuiMouseButton_Right;
-                    case kButtonMiddle:
-                        return ImGuiMouseButton_Middle;
-                    case kButtonSide:
-                        return kImGuiMouseBack;
-                    case kButtonExtra:
-                        return kImGuiMouseForward;
-                    default:
-                        break;
-                }
+                static constexpr auto kArrImGuiMouseButton = makeSortedTable<uint32, int32>( {
+                    {  kButtonLeft,   ImGuiMouseButton_Left},
+                    { kButtonRight,  ImGuiMouseButton_Right},
+                    {kButtonMiddle, ImGuiMouseButton_Middle},
+                    {  kButtonSide,         kImGuiMouseBack},
+                    { kButtonExtra,      kImGuiMouseForward},
+                } );
+                if ( const int32* pValue = kArrImGuiMouseButton.find( button ) )
+                    return *pValue;
                 return -1;
-            }
-
-            /** @brief ImGui 가 권하는 커서를 OS 커서 모양으로 바꿉니다(대응이 없는 모양은 화살표). */
-            static CursorShape mapCursor( ImGuiMouseCursor cursor )
-            {
-                switch ( cursor )
-                {
-                    case ImGuiMouseCursor_TextInput:
-                        return CursorShape::TextBeam;
-                    case ImGuiMouseCursor_ResizeEW:
-                        return CursorShape::ResizeHorizontal;
-                    case ImGuiMouseCursor_ResizeNS:
-                        return CursorShape::ResizeVertical;
-                    case ImGuiMouseCursor_Hand:
-                        return CursorShape::Hand;
-                    case ImGuiMouseCursor_NotAllowed:
-                        return CursorShape::NotAllowed;
-                    default:
-                        break;
-                }
-                return CursorShape::Arrow;
             }
         };
     } // namespace
@@ -289,7 +264,7 @@ namespace sw::editor
             const bool bCannotChange = ( io.ConfigFlags & ImGuiConfigFlags_NoMouseCursorChange ) != 0 || _pWindow->supportsCursorShape() == false;
             if ( bCannotChange )
                 return;
-            const CursorShape shape = ImGuiWaylandInternal::mapCursor( ImGui::GetMouseCursor() );
+            const CursorShape shape = ImGuiCursorShape::toCursorShape( ImGui::GetMouseCursor() );
             if ( _bCursorKnown && shape == _lastCursor )
                 return;
             if ( _pWindow->setCursorShape( shape ) )

@@ -1,10 +1,10 @@
 // CraftingElementCatalogsTest — 제작 레시피(RecipeDef · RecipeItemParams)와 속성 상성표(ElementRuleParams · ElementStatusChance)의 칸 읽기.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Character/Combat/Damage/ElementChart.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Crafting.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 using namespace sw;
 
@@ -15,11 +15,11 @@ SW_TEST_CASE( CraftingElementCatalogsTest, RecipeReadsPropertiesAndItemLines )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "Crafting.RecipeInvalidFieldsSkipped" );
-    (void)catalog.loadFromXMLText( R"(<RecipeCatalog>
+    (void)catalog.loadFromDetachedText( R"(<RecipeCatalog>
         <Recipe id="Sword" station="Anvil" time="3" level="2" known="false"><In item="Iron" count="2"/><Tool item="Hammer"/><Out item="Sword"/></Recipe>
         <Recipe id="Bad"><In item="Iron" count="0"/></Recipe>
     </RecipeCatalog>)",
-                                   "recipes" );
+                                        "recipes" );
     const RecipeDef* pSword = catalog.find( hashed_string( "Sword" ) );
     SW_REQUIRE_NOT_NULL( pSword );
     SW_EXPECT_EQUAL( 2, pSword->_requiredLevel );
@@ -36,13 +36,13 @@ SW_TEST_CASE( CraftingElementCatalogsTest, ElementChartReadsRulesAndStatus )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "ElementChart.StatusInvalidSkipped" );
-    (void)chart.loadFromXMLText( R"(<ElementChart>
+    (void)chart.loadFromDetachedText( R"(<ElementChart>
         <Element id="Fire"/><Element id="Ice"/>
         <Rule attack="Fire" defend="Ice" multiplier="2"/>
         <Status element="Fire" status="Burn" chance="0.25"/>
         <Status element="Ice" status="Freeze" chance="1.5"/>
     </ElementChart>)",
-                                 "elements" );
+                                      "elements" );
     SW_EXPECT_NEAR( 2.0f, chart.getMultiplier( hashed_string( "Fire" ), hashed_string( "Ice" ) ), 1e-6f );
     SW_REQUIRE_EQUAL( size_t( 1 ), chart.getStatusChances().size() );
     SW_EXPECT_NEAR( 0.25f, chart.getStatusChances()[0]._chance, 1e-6f );

@@ -34,12 +34,12 @@ namespace sw::editor
             if ( amount < MathUtil::kEpsilon )
                 return point._position;
             const uint32  axis        = context._axisIndex;
-            const float32 floorHeight = MeshModifierUtil::getComponent( context._bounds._min, axis );
-            const float32 height      = MeshModifierUtil::getComponent( point._position, axis );
-            const float32 fraction    = MathUtil::saturate( MeshModifierUtil::getAxisFraction( point._position, context ) );
+            const float32 floorHeight = MeshModifier::getComponent( context._bounds._min, axis );
+            const float32 height      = MeshModifier::getComponent( point._position, axis );
+            const float32 fraction    = MathUtil::saturate( MeshModifier::getAxisFraction( point._position, context ) );
             const float32 spread      = 1.0f + getFloat( _spreadParam ) * amount * ( 1.0f - fraction );
             float3        result      = point._position * spread;
-            MeshModifierUtil::setComponent( result, axis, floorHeight + ( height - floorHeight ) * ( 1.0f - amount ) );
+            MeshModifier::setComponent( result, axis, floorHeight + ( height - floorHeight ) * ( 1.0f - amount ) );
             return result;
         }
 

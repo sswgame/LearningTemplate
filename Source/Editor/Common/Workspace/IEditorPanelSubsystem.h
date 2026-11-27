@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"

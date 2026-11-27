@@ -10,6 +10,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetReadOrigin.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include <nlohmann/json.hpp>
 
@@ -340,6 +342,17 @@ namespace sw
         return JSONType::Null;
     }
 
+    bool JSONValue::readSecret( string_view key, SecretText& outSecret ) const
+    {
+        outSecret.wipe();
+        const JSONImpl* pValue = JSONDocumentInternal::findMember( JSONDocumentInternal::asJSON( _pValue ), key );
+        if ( pValue == nullptr || pValue->is_string() == false )
+            return false;
+        const JSONDocumentInternal::JSONString& text = pValue->get_ref<const JSONDocumentInternal::JSONString&>();
+        outSecret                                    = SecretText( string_view( text.data(), text.size() ) ); // 중간 글 사본 없이 지우는 형식으로 바로 옮긴다
+        return outSecret.empty() == false;
+    }
+
     string JSONValue::asString() const
     {
         const JSONImpl* pValue = JSONDocumentInternal::asJSON( _pValue );
@@ -665,6 +678,41 @@ namespace sw
             _impl->root = nullptr;
     }
 
+    void JSONDocument::wipe()
+    {
+        if ( _impl == nullptr )
+            return;
+        // 키 · 글 값의 바이트를 지운 뒤 놓는다. nlohmann 의 객체 키는 const 라 그 자리를 덮어쓴다(같은 길이라 정렬 · 찾기 구조는 쓰지 않고 바로 버린다).
+        vector<JSONImpl*> listPending{ &_impl->root };
+        while ( listPending.empty() == false )
+        {
+            JSONImpl* const pValue = listPending.back();
+            listPending.pop_back();
+            if ( pValue->is_string() )
+            {
+                JSONDocumentInternal::JSONString& text = pValue->get_ref<JSONDocumentInternal::JSONString&>();
+                Memory::wipe( text.data(), text.size() );
+                continue;
+            }
+            if ( pValue->is_object() )
+            {
+                for ( auto it = pValue->begin(); it != pValue->end(); ++it )
+                {
+                    const JSONDocumentInternal::JSONString& key = it.key();
+                    Memory::wipe( const_cast<utf8*>( key.data() ), key.size() );
+                    listPending.push_back( &it.value() );
+                }
+                continue;
+            }
+            if ( pValue->is_array() )
+            {
+                for ( JSONImpl& element : *pValue )
+                    listPending.push_back( &element );
+            }
+        }
+        _impl->root = nullptr;
+    }
+
     bool JSONDocument::parse( string_view jsonText, string_view sourceName )
     {
         _lastError.clear();
@@ -735,7 +783,7 @@ namespace sw
         return parse( text, absPath.str() );
     }
 
-    bool JSONDocument::loadAsset( const AssetID& assetID, string* pOutAbsPath )
+    bool JSONDocument::loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin )
     {
         const string_view relativePath = assetID.view();
         if ( relativePath.empty() )
@@ -743,18 +791,18 @@ namespace sw
             _lastError = "empty path";
             return false;
         }
-        string text;
-        string absPath;
-        if ( AssetIO::readTextAsset( assetID, text, &absPath ) == false )
+        string          text;
+        AssetReadOrigin origin;
+        if ( AssetIO::readTextAsset( assetID, text, &origin ) == false )
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: not found (no file at that path and no resource by that name)", relativePath );
             _lastError = string( error.view() );
             return false;
         }
-        if ( pOutAbsPath != nullptr )
-            *pOutAbsPath = absPath;
-        return parse( text, absPath );
+        if ( pOutOrigin != nullptr )
+            *pOutOrigin = origin;
+        return parse( text, origin.toString() );
     }
 
     JSONValue JSONDocument::getRoot() const
@@ -804,7 +852,7 @@ namespace sw
                              text.error().message(), text.error().detail() );
             return false;
         }
-        return FileUtil::writeTextFile( absPath, *text );
+        return FileUtil::writeTextFile( absPath, *text ).has_value();
     }
 
     string JSONDocument::unescapeString( string_view value )

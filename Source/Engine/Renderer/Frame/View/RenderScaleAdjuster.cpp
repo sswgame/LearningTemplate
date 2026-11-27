@@ -4,6 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     RenderScaleAdjuster::RenderScaleAdjuster()
@@ -19,7 +21,7 @@ namespace sw
 
     bool RenderScaleAdjuster::configure( const RenderScaleAdjusterConfig& config )
     {
-        if ( config.validate().has_value() == false )
+        if ( ValidationContext::validateToExpected( config, {} ).has_value() == false )
             return false;
         _config      = config;
         _bConfigured = SW_TRUE;

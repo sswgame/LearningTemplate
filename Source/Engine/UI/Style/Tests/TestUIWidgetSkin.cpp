@@ -2,13 +2,13 @@
 #include "pch.h"
 
 #include "Core/Container/pair.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/UI/Style/UIStyleSheet.h"
+#include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/CheckBoxWidget.h"
@@ -20,7 +20,7 @@ namespace sw
     struct UIWidgetSkinTestAccess
     {
         explicit UIWidgetSkinTestAccess( UIWidgetSkin skin )
-            : _service{ engine::getSubsystem<UIWidgetSkinService>() }
+            : _service{ engine::getSubsystem<UIWidgetSkinSubsystem>() }
             , _previous{ _service._skin }
         {
             _service._skin = make_shared<UIWidgetSkin>( std::move( skin ) );
@@ -30,7 +30,7 @@ namespace sw
         UIWidgetSkinTestAccess& operator=( const UIWidgetSkinTestAccess& ) = delete;
 
     private:
-        UIWidgetSkinService&           _service;
+        UIWidgetSkinSubsystem&         _service;
         shared_ptr<const UIWidgetSkin> _previous;
     };
 } // namespace sw

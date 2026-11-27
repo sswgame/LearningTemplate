@@ -9,7 +9,7 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -18,8 +18,8 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorViewportClient.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

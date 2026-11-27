@@ -43,8 +43,9 @@ namespace sw
         }
         if ( pHit != nullptr )
         {
-            outHit._other = pHit->_unitID;
-            outHit._kind  = ProjectileHitKind::Target;
+            outHit._other  = pHit->_unitID;
+            outHit._normal = ProjectileHit::makeBodyNormal( outHit._position, pHit->_position._value, segment );
+            outHit._kind   = ProjectileHitKind::Target;
             return true;
         }
         const bool bOutX = MathUtil::abs( to._x ) > _boundsHalfSize;

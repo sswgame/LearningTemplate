@@ -1,7 +1,8 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -150,8 +151,10 @@ SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
   <Policy kind="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6" requestOnly="true"/>
   <Policy kind="LastCheckpoint"/>
 </Respawn>)" ) );
-    sw::RespawnRules rules;
-    SW_REQUIRE_TRUE( sw::RespawnRules::readXML( document.getRoot(), "RespawnRulesTest", rules ) );
+    sw::RespawnRules      rules;
+    sw::ValidationContext context( "RespawnRulesTest" );
+    SW_REQUIRE_TRUE( sw::RespawnRules::readXML( document.getRoot(), context, rules ) );
+    (void)context.report();
     SW_EXPECT_NEAR( 2.0f, rules._delay, kRespawnTolerance );
     SW_EXPECT_NEAR( 1.5f, rules._invulnerableTime, kRespawnTolerance );
     SW_EXPECT_EQUAL( kGold, rules._penaltyCurrency );
@@ -179,12 +182,14 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
 
     sw::XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( R"(<Respawn delay="1"/>)" ) );
-    sw::RespawnRules fromXML;
-    SW_EXPECT_FALSE( sw::RespawnRules::readXML( document.getRoot(), "noPolicy", fromXML ) );
+    sw::RespawnRules      fromXML;
+    sw::ValidationContext context( "noPolicy" );
+    SW_EXPECT_FALSE( sw::RespawnRules::readXML( document.getRoot(), context, fromXML ) );
     // 틀린 자식 이름은 말없이 빠지지 않는다(정책 하나가 사라진 채 읽히지 않는다).
     sw::XMLDocument typo;
     SW_REQUIRE_TRUE( typo.parse( R"(<Respawn><Polcy kind="InPlace"/><Policy kind="LastCheckpoint"/></Respawn>)" ) );
-    SW_EXPECT_FALSE( sw::RespawnRules::readXML( typo.getRoot(), "typo", fromXML ) );
+    SW_EXPECT_FALSE( sw::RespawnRules::readXML( typo.getRoot(), context, fromXML ) );
+    (void)context.report();
 
     sw::RespawnFlow  flow;
     sw::RespawnRules empty;

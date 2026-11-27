@@ -6,7 +6,7 @@
 
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/LootTable.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
 namespace sw
 {

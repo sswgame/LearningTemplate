@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureCooking.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Crafting.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 // AdventureCookingTest — 냄비 규칙: 빈 냄비 · 재료 수 상한 · 모르는 재료, 회복 배율, 효과 합산과 단계 경계, 지속 상한, 다른 효과가 섞인 수상한 요리, 레시피 고르기와 재료 되돌림.
 // 결함은 찾지 못했다(주석 하나만 고쳤다). 키트 GF_ActionAdventure(nogpu).
@@ -62,7 +62,7 @@ namespace
 
         [[nodiscard]] bool setUp( int32 slotCount )
         {
-            const bool bLoaded = _cooking.loadFromXMLText( kCookXML, "cooking" ) && _items.loadFromXMLText( kCookItemXML, "items" ) && _recipes.loadFromXMLText( kCookRecipeXML, "recipes" );
+            const bool bLoaded = _cooking.loadFromDetachedText( kCookXML, "cooking" ) && _items.loadFromDetachedText( kCookItemXML, "items" ) && _recipes.loadFromDetachedText( kCookRecipeXML, "recipes" );
             if ( bLoaded == false )
                 return false;
             _crafter.initialize( _recipes );
@@ -82,7 +82,7 @@ namespace
 SW_TEST_CASE( AdventureCookingTest, EvaluateRejectsBadPots )
 {
     sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromXMLText( kCookXML, "cooking" ) );
+    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
     SW_EXPECT_EQUAL( 3, cooking.getMaxIngredientCount() );
 
     sw::AdventureDish dish;
@@ -100,7 +100,7 @@ SW_TEST_CASE( AdventureCookingTest, EvaluateRejectsBadPots )
 SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
 {
     sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromXMLText( kCookXML, "cooking" ) );
+    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kApple }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
@@ -130,7 +130,7 @@ SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
 SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCapped )
 {
     sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromXMLText( kCookXML, "cooking" ) );
+    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( 1, dish._effectTier );
@@ -149,7 +149,7 @@ SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCappe
 SW_TEST_CASE( AdventureCookingTest, MixedEffectsMakeDubiousFood )
 {
     sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromXMLText( kCookXML, "cooking" ) );
+    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon, kApple, kPepper }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kDubious, dish._itemID );
@@ -169,17 +169,17 @@ SW_TEST_CASE( AdventureCookingTest, IngredientWithUndeclaredEffectIsSkipped )
 {
     SW_EXPECT_LOG( "AdventureCooking.IngredientUndeclaredEffectNot" );
     sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromXMLText( R"(<AdventureCooking>
+    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( R"(<AdventureCooking>
   <Ingredient id="bad" effect="Ghost"/>
   <Ingredient id="good"/>
 </AdventureCooking>)",
-                                              "undeclared" ) );
+                                                   "undeclared" ) );
     SW_EXPECT_TRUE( cooking.findIngredient( sw::hashed_string( "bad" ) ) == nullptr );
     SW_EXPECT_TRUE( cooking.findIngredient( sw::hashed_string( "good" ) ) != nullptr );
 
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     sw::AdventureCooking empty;
-    SW_EXPECT_FALSE( empty.loadFromXMLText( R"(<AdventureCooking><Effect id="Chilly"/></AdventureCooking>)", "empty" ) );
+    SW_EXPECT_FALSE( empty.loadFromDetachedText( R"(<AdventureCooking><Effect id="Chilly"/></AdventureCooking>)", "empty" ) );
 }
 
 /**

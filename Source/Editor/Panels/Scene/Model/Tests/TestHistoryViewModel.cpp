@@ -1,12 +1,12 @@
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoCommands.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
 // HistoryViewModelTest — 히스토리 창이 읽는 값(`EditorUndoHistorySnapshot`)과 이동의 실행(`EditorUndoCommands`). ViewModel 은 이 값을 옮기고 이동을 게임 단계로 요청만 하므로,

@@ -11,9 +11,9 @@
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"

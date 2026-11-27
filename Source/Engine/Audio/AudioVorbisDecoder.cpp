@@ -60,10 +60,10 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Audio/AudioDownmix.h"
-#include "Engine/Audio/AudioStream.h"
+#include "Engine/Audio/AudioStreamSource.h"
 
 namespace sw
 {

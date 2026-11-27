@@ -1,10 +1,10 @@
 #include "pch.h"
 
 #include "Core/Math/MatrixMath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "DevTools/Client/DebugDraw/DebugDrawCanvas.h"
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
+#include "DevTools/Client/DebugDraw/DebugDrawCanvasUtil.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Graphics/View/SceneViewQuery.h"
@@ -31,7 +31,7 @@ SW_TEST_CASE( DebugDrawCanvasTest, ProjectSegmentMapsClipSpaceToTopLeftPixels )
  */
 SW_TEST_CASE( DebugDrawCanvasTest, PaintAddsOneQuadPerVisibleSegment )
 {
-    DebugDrawQueue queue;
+    DebugDrawQueueSubsystem queue;
     queue.drawLine( float3{ -0.5f, 0.0f, 0.5f }, float3{ 0.5f, 0.0f, 0.5f }, float4{ 1.0f, 0.0f, 0.0f, 1.0f } );
     queue.drawSphere( float3{ 0.0f, 0.0f, 0.5f }, 0.25f, float4{ 0.0f, 1.0f, 0.0f, 1.0f } );
     queue.endFrame( 1.0f / 60.0f );
@@ -40,7 +40,7 @@ SW_TEST_CASE( DebugDrawCanvasTest, PaintAddsOneQuadPerVisibleSegment )
     canvas._targetSize = float2{ 256.0f, 256.0f };
     vector<DebugLine> listScratchLine;
     const uint32      paintedCount  = DebugDrawCanvasUtil::paint( queue, float4x4{}, canvas._targetSize, nullptr, 0, listScratchLine, canvas );
-    const uint32      expectedCount = 1 + 3 * DebugDrawQueue::kSphereCircleSegmentCount;
+    const uint32      expectedCount = 1 + 3 * DebugDrawQueueSubsystem::kSphereCircleSegmentCount;
     SW_EXPECT_EQUAL( expectedCount, paintedCount );
     SW_EXPECT_EQUAL( size_t{ expectedCount }, canvas._listQuad.size() );
 }

@@ -2,7 +2,7 @@
 
 #include "Engine/Serialization/Serializer/StringPool.h"
 
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/VarIntUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"

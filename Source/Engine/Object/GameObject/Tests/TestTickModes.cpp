@@ -4,17 +4,17 @@
 #include "pch.h"
 
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
-#include "Engine/Object/GameObject/Tests/TickModeTestComponents.h"
+#include "Engine/Object/GameObject/Tests/TickModeMoverTestComponent.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/Object/GameObject/Tick/StructuralChangeBuffer.h"
-#include "Engine/Object/GameObject/Tick/TickBatchRegistry.h"
+#include "Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 using namespace sw;
@@ -144,10 +144,10 @@ SW_TEST_CASE( TickModesTest, WavePathMatchesObjectEntryPath )
  */
 SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
 {
-    TickBatchRegistry        tickBatchRegistry;
-    TickBatchRegistry::Entry moverEntry{ &TickModeMoverTestComponent::StaticType, &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange,
-                                         TickMode::Batch };
-    TickBatchRegistry::Entry mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
+    TickBatchRegistrySubsystem        tickBatchRegistry;
+    TickBatchRegistrySubsystem::Entry moverEntry{ &TickModeMoverTestComponent::StaticType, &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange,
+                                                  TickMode::Batch };
+    TickBatchRegistrySubsystem::Entry mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
     SW_REQUIRE_TRUE( tickBatchRegistry.registerEntry( moverEntry ) );
     SW_REQUIRE_TRUE( tickBatchRegistry.registerEntry( mainEntry ) );
 
@@ -224,14 +224,14 @@ SW_TEST_CASE( TickModesTest, TickGroupComesFromTheType )
  */
 SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
 {
-    TickBatchRegistry        registry;
-    TickBatchRegistry::Entry declared = makeDeclaredTickEntry<TickModeMoverTestComponent, kMoverBatchScopeName>();
+    TickBatchRegistrySubsystem        registry;
+    TickBatchRegistrySubsystem::Entry declared = makeDeclaredTickEntry<TickModeMoverTestComponent, kMoverBatchScopeName>();
     SW_EXPECT_TRUE( declared._pStaticType == &TickModeMoverTestComponent::StaticType );
     SW_EXPECT_TRUE( ( declared._pFunction == &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange ) );
     SW_EXPECT_TRUE( declared._mode == TickMode::Batch );
     SW_EXPECT_TRUE( registry.registerEntry( declared ) );
 
-    TickBatchRegistry::Entry inherited = makeDeclaredTickEntry<TickModeMainDerivedTestComponent, kMoverBatchScopeName>();
+    TickBatchRegistrySubsystem::Entry inherited = makeDeclaredTickEntry<TickModeMainDerivedTestComponent, kMoverBatchScopeName>();
     SW_EXPECT_TRUE( inherited._pStaticType == nullptr );
     SW_EXPECT_FALSE( registry.registerEntry( inherited ) );
     SW_EXPECT_EQUAL( 1u, registry.getRegisteredCount() );
@@ -316,6 +316,58 @@ SW_TEST_CASE( TickModesTest, ParallelFrameSystemRunsThroughJobContext )
     SW_REQUIRE_TRUE( pProbe != nullptr );
     SW_EXPECT_EQUAL( uint32{ 1 }, pProbe->_runCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, pProbe->_deferredCount ); // 같은 프레임의 `ApplyPrePhysics` 가 돌렸다
+}
+
+namespace
+{
+    /** @brief 게임 스레드 시스템 안에서 남의 컴포넌트를 지웁니다. 지운 직후의 상태만 적는다(파괴 단계 뒤에는 포인터가 무효다). */
+    class RemovingMainSystem final : public ISceneMainFrameSystem
+    {
+    public:
+        Component* _pTarget{ nullptr };
+        bool       _bDeferredDuringRun{ false };
+        bool       _bRemoved{ false };
+        bool       _bPendingAfterRemove{ false };
+
+        void runMain( GameObjectManager& manager, float32 /*deltaTime*/ ) override
+        {
+            _bDeferredDuringRun = manager.isComponentDestroyDeferred();
+            if ( _pTarget == nullptr )
+                return;
+            _bRemoved            = _pTarget->getOwner()->removeComponent( _pTarget );
+            _bPendingAfterRemove = _pTarget->isPendingDestroy();
+            _pTarget             = nullptr;
+        }
+
+        SceneFrameAccess getFrameAccess() const override
+        {
+            SceneFrameAccess access{};
+            access._writes = { SceneDataKind::Structure };
+            return access;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [TickModesTest] 게임 스레드 프레임 시스템은 콜백 동결 안에서 돈다. 그 안의 컴포넌트 제거는 삭제 대기로 남고, 프레임이 끝나면 동결이 풀린다
+ */
+SW_TEST_CASE( TickModesTest, MainFrameSystemDefersComponentRemoval )
+{
+    GameObjectManager   manager;
+    auto                pSystem    = make_unique<RemovingMainSystem>();
+    RemovingMainSystem* pSystemRaw = pSystem.get();
+    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "RemovingMain" ), std::move( pSystem ) ) );
+    GameObject* pObject  = manager.createGameObject( hashed_string( "Target" ) );
+    pSystemRaw->_pTarget = pObject->addComponent<SceneComponent>();
+    manager.beginPlay();
+    manager.update( 1.0f / 60.0f );
+
+    SW_EXPECT_TRUE( pSystemRaw->_bDeferredDuringRun );
+    SW_EXPECT_TRUE( pSystemRaw->_bRemoved );
+    SW_EXPECT_TRUE( pSystemRaw->_bPendingAfterRemove );
+    SW_EXPECT_FALSE( manager.isComponentDestroyDeferred() );
+    manager.processDeferredDestruction();
+    SW_EXPECT_TRUE( pObject->getComponent<SceneComponent>() == nullptr );
 }
 
 /**

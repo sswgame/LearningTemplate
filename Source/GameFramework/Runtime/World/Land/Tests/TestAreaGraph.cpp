@@ -1,7 +1,7 @@
 // AreaGraphTest — 방 사각형 걷기(`AreaGraph::walk`): 방 안은 그대로 걷고, 지날 수 있는 이웃으로 넘어가며, 잠긴 연결과 벽에서는 방 안에 멈춘다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
@@ -18,7 +18,7 @@ namespace
 SW_TEST_CASE( AreaGraphTest, WalkEntersAnOpenNeighbour )
 {
     AreaGraph graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( kAreaWalkXML, "AreaGraphTest" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( kAreaWalkXML, "AreaGraphTest" ) );
     const GameFlags flags;
     const AreaWalk  inside = graph.walk( hashed_string( "hall" ), float2{ 1.0f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
     SW_EXPECT_NEAR( 2.0f, inside._position._x, 0.001f );
@@ -33,7 +33,7 @@ SW_TEST_CASE( AreaGraphTest, WalkEntersAnOpenNeighbour )
 SW_TEST_CASE( AreaGraphTest, WalkStopsAtALockedLinkAndAtAWall )
 {
     AreaGraph graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( kAreaWalkXML, "AreaGraphTest" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( kAreaWalkXML, "AreaGraphTest" ) );
     GameFlags      flags;
     const AreaWalk locked = graph.walk( hashed_string( "hall" ), float2{ 3.5f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
     SW_REQUIRE_NOT_NULL( locked._pBlocked );

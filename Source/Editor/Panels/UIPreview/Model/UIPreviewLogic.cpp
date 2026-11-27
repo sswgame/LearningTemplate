@@ -13,21 +13,21 @@
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
-#include "Engine/UI/Document/UIDocument.h"
-#include "Engine/UI/Document/UIDocumentCache.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Document/UIDocumentWriter.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/GridPanel.h"
 #include "Engine/UI/Layout/UIResolutionPresetTable.h"
-#include "Engine/UI/Layout/UIScale.h"
+#include "Engine/UI/Layout/UIScaleSettings.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
@@ -40,7 +40,7 @@ namespace sw::editor
     {
         struct UIPreviewLogicInternal
         {
-            /// 의사 문화권 코드(정규 표기)입니다. 엔진 문화권 표(`LocalizationManager::normalizeLanguageCode`)가 쓰는 이름과 같다.
+            /// 의사 문화권 코드(정규 표기)입니다. 엔진 문화권 표(`LocalizationSubsystem::normalizeLanguageCode`)가 쓰는 이름과 같다.
             static constexpr string_view kPseudoAccented = "qps_ploc";
             static constexpr string_view kPseudoMirrored = "qps_plocm";
 
@@ -53,19 +53,19 @@ namespace sw::editor
                 float32     _maxX;
                 float32     _maxY;
             };
-            static constexpr auto kArrAnchorPreset = makeEnumTable<UIPreviewAnchorPreset, AnchorPresetRow>( {
-                {          "topleft", 0.0f, 0.0f, 0.0f, 0.0f},
-                {        "topcenter", 0.5f, 0.0f, 0.5f, 0.0f},
-                {         "topright", 1.0f, 0.0f, 1.0f, 0.0f},
-                {       "centerleft", 0.0f, 0.5f, 0.0f, 0.5f},
-                {           "center", 0.5f, 0.5f, 0.5f, 0.5f},
-                {      "centerright", 1.0f, 0.5f, 1.0f, 0.5f},
-                {       "bottomleft", 0.0f, 1.0f, 0.0f, 1.0f},
-                {     "bottomcenter", 0.5f, 1.0f, 0.5f, 1.0f},
-                {      "bottomright", 1.0f, 1.0f, 1.0f, 1.0f},
-                {"stretchhorizontal", 0.0f, 0.5f, 1.0f, 0.5f},
-                {  "stretchvertical", 0.5f, 0.0f, 0.5f, 1.0f},
-                {       "stretchall", 0.0f, 0.0f, 1.0f, 1.0f},
+            static constexpr auto kArrAnchorPreset = makeKeyedEnumTable<UIPreviewAnchorPreset, AnchorPresetRow>( {
+                {          UIPreviewAnchorPreset::TopLeft,           { "topleft", 0.0f, 0.0f, 0.0f, 0.0f }},
+                {        UIPreviewAnchorPreset::TopCenter,         { "topcenter", 0.5f, 0.0f, 0.5f, 0.0f }},
+                {         UIPreviewAnchorPreset::TopRight,          { "topright", 1.0f, 0.0f, 1.0f, 0.0f }},
+                {       UIPreviewAnchorPreset::CenterLeft,        { "centerleft", 0.0f, 0.5f, 0.0f, 0.5f }},
+                {           UIPreviewAnchorPreset::Center,            { "center", 0.5f, 0.5f, 0.5f, 0.5f }},
+                {      UIPreviewAnchorPreset::CenterRight,       { "centerright", 1.0f, 0.5f, 1.0f, 0.5f }},
+                {       UIPreviewAnchorPreset::BottomLeft,        { "bottomleft", 0.0f, 1.0f, 0.0f, 1.0f }},
+                {     UIPreviewAnchorPreset::BottomCenter,      { "bottomcenter", 0.5f, 1.0f, 0.5f, 1.0f }},
+                {      UIPreviewAnchorPreset::BottomRight,       { "bottomright", 1.0f, 1.0f, 1.0f, 1.0f }},
+                {UIPreviewAnchorPreset::StretchHorizontal, { "stretchhorizontal", 0.0f, 0.5f, 1.0f, 0.5f }},
+                {  UIPreviewAnchorPreset::StretchVertical,   { "stretchvertical", 0.5f, 0.0f, 0.5f, 1.0f }},
+                {       UIPreviewAnchorPreset::StretchAll,        { "stretchall", 0.0f, 0.0f, 1.0f, 1.0f }},
             } );
 
             /** @brief 프리셋 @p preset 의 테이블 줄입니다. 범위 밖이면 첫 줄(좌상)입니다. */
@@ -155,11 +155,11 @@ namespace sw::editor
         return plan;
     }
 
-    UIViewport UIPreviewLogic::makeViewport( const UIScaleSettings& settings, const UIResolutionPreset& resolution, float32 userScale, float32 safeZoneRatio )
+    UIViewport UIPreviewLogic::makeViewport( const UIScaleSettings& uiScaleSettings, const UIResolutionPreset& resolution, float32 userScale, float32 safeZoneRatio )
     {
         const float2 physicalSize{ static_cast<float32>( resolution._width ), static_cast<float32>( resolution._height ) };
         // 창 배율은 견본 기기의 것이다(데스크톱 1 · 휴대 기기 density) — 배율 설정이 창 배율을 곱할 때만 쓰인다. 안전 여백도 견본 기기의 노치 · 시스템 바다.
-        return UIScaleSettings::makeViewport( settings, physicalSize, userScale, resolution._contentScale, resolution._safeInsets, safeZoneRatio );
+        return UIScaleSettings::makeViewport( uiScaleSettings, physicalSize, userScale, resolution._contentScale, resolution._safeInsets, safeZoneRatio );
     }
 
     UIResolutionPreset UIPreviewLogic::rotatePreset( const UIResolutionPreset& resolution )
@@ -594,7 +594,7 @@ namespace sw::editor
         return true;
     }
 
-    expected<string> UIPreviewLogic::makeDocumentText( UIDocumentCache& documents, const UIScreen& screen, string_view documentPath, AssetFieldWrite fieldWrite )
+    expected<string> UIPreviewLogic::makeDocumentText( UIDocumentCacheSubsystem& documents, const UIScreen& screen, string_view documentPath, AssetFieldWrite fieldWrite )
     {
         const Widget* pRoot = screen.getTree().getRoot();
         if ( pRoot == nullptr )

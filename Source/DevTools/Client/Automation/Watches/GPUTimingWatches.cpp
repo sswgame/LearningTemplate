@@ -6,9 +6,9 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
 
 namespace sw
@@ -20,14 +20,14 @@ namespace sw
             [[nodiscard]] static bool readFrameMilliseconds( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
-                const FrameProfiler* const pProfiler = engine::findSubsystem<FrameProfiler>();
+                const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
                 return pProfiler != nullptr && GPUTimingRow::findMilliseconds( *pProfiler, "Frame", outValue );
             }
 
             [[nodiscard]] static bool readPassMilliseconds( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const FrameProfiler* const pProfiler = engine::findSubsystem<FrameProfiler>();
-                float64                    milliseconds{ 0 };
+                const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
+                float64                             milliseconds{ 0 };
                 if ( pProfiler == nullptr || GPUTimingRow::findMilliseconds( *pProfiler, query._key, milliseconds ) == false )
                     return false;
                 outValue.setNumber( milliseconds );

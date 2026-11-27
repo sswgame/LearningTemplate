@@ -1,11 +1,11 @@
 // 셰이더 메모리 캐시 — 쿠킹본 정책은 같은 요청의 둘째 로드부터 공급자(팩)를 다시 읽지 않고, 깨진 편집은 마지막 성공 판을 쓴다(nogpu · 팩 없음).
 #include "pch.h"
 
-#include "Core/Concurrency/DiskIOScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Graphics/Shader/Compile/ShaderBytecodeProvider.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 
 using namespace sw;
@@ -28,7 +28,7 @@ namespace
             return result;
         }
         [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return _cooked.isCurrent( result, desc ); }
-        [[nodiscard]] bool getReflection( ShaderCache& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+        [[nodiscard]] bool getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
         {
             (void)cache;
             (void)desc;
@@ -57,7 +57,7 @@ namespace
  */
 SW_TEST_CASE( ShaderCacheTest, CookedPolicyAnswersRepeatsFromMemory )
 {
-    ShaderCache cache;
+    ShaderCacheSubsystem cache;
     SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CookedRuleFakeProvider>() ) );
 
     const ShaderCompileDesc first  = makeDesc( "PSMain" );
@@ -120,7 +120,7 @@ namespace
             (void)desc;
             return result._bytecode == vector<uint8>{ static_cast<uint8>( _revision ) };
         }
-        [[nodiscard]] bool getReflection( ShaderCache& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+        [[nodiscard]] bool getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
         {
             (void)cache;
             (void)desc;
@@ -136,7 +136,7 @@ namespace
  */
 SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
 {
-    ShaderCache                 cache;
+    ShaderCacheSubsystem        cache;
     auto                        pOwnedProvider = make_unique<EditableFakeProvider>();
     EditableFakeProvider* const pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
@@ -149,7 +149,7 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
     // 편집이 소스를 깨뜨렸다 — 지문이 달라져 다시 읽지만 실패하니 판 1 을 그대로 쓴다.
     pProvider->_revision = 2;
     pProvider->_bBroken  = SW_TRUE;
-    SW_EXPECT_LOG( "ShaderCache.KeptLastGoodShader" );
+    SW_EXPECT_LOG( "ShaderCacheSubsystem.KeptLastGoodShader" );
     const ShaderCompileResult kept = cache.getOrCompile( first );
     SW_REQUIRE_TRUE( kept._bSuccess );
     SW_EXPECT_TRUE( kept._bytecode == vector<uint8>{ 1 } );
@@ -168,7 +168,7 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
     // 실패한 결과로는 항목을 바꾸지 않는다.
     ShaderCompileResult failed;
     failed._bSuccess = false;
-    SW_EXPECT_LOG( "ShaderCache.ReplaceWithFailedResult" );
+    SW_EXPECT_LOG( "ShaderCacheSubsystem.ReplaceWithFailedResult" );
     SW_EXPECT_FALSE( cache.replaceCompiled( first, failed ) );
 
     // 고친 소스는 새 판으로 바뀐다.
@@ -184,7 +184,7 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
  */
 SW_TEST_CASE( ShaderCacheTest, DefineOrderDoesNotSplitEntries )
 {
-    ShaderCache cache;
+    ShaderCacheSubsystem cache;
     SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CookedRuleFakeProvider>() ) );
 
     ShaderCompileDesc forward = makeDesc( "PSMain" );
@@ -215,9 +215,9 @@ namespace
     class ReplacedWhileLoadingProvider final : public IShaderBytecodeProvider
     {
     public:
-        ShaderCache*   _pCache{ nullptr };
-        mutable size_t _collectedWhileLoading{ 0 };
-        mutable bool   _bReplaced{ false };
+        ShaderCacheSubsystem* _pCache{ nullptr };
+        mutable size_t        _collectedWhileLoading{ 0 };
+        mutable bool          _bReplaced{ false };
 
         [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
         {
@@ -236,7 +236,7 @@ namespace
             return stale;
         }
         [[nodiscard]] bool isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-        [[nodiscard]] bool getReflection( ShaderCache&, const ShaderCompileDesc&, ShaderReflectionData& ) const override { return false; }
+        [[nodiscard]] bool getReflection( ShaderCacheSubsystem&, const ShaderCompileDesc&, ShaderReflectionData& ) const override { return false; }
     };
 } // namespace
 
@@ -248,7 +248,7 @@ SW_TEST_CASE( ShaderCacheTest, LoadInFlightDoesNotOverwriteReplacedEntry )
 {
     unique_ptr<ReplacedWhileLoadingProvider> pProvider       = make_unique<ReplacedWhileLoadingProvider>();
     ReplacedWhileLoadingProvider* const      pProviderBorrow = pProvider.get();
-    ShaderCache                              cache;
+    ShaderCacheSubsystem                     cache;
     pProviderBorrow->_pCache = &cache;
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pProvider ) ) );
 
@@ -287,7 +287,7 @@ namespace
             (void)desc;
             return false;
         }
-        [[nodiscard]] bool getReflection( ShaderCache& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+        [[nodiscard]] bool getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
         {
             (void)outReflection;
             note();
@@ -310,7 +310,7 @@ namespace
  */
 SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
 {
-    ShaderCache                cache;
+    ShaderCacheSubsystem       cache;
     auto                       pOwnedProvider = make_unique<ThreadProbeProvider>();
     ThreadProbeProvider* const pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );

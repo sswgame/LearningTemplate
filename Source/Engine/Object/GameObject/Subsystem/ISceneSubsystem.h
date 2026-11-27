@@ -23,7 +23,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -65,7 +65,7 @@ namespace sw
         /** @brief 씬을 비울 때 들고 있던 것을 놓습니다(`GameObjectManager::clear`). 서브시스템 자체는 남습니다. */
         virtual void onSceneCleared() = 0;
 
-        // 씬이 기능을 모르게 하는 훅 — 씬(`Scene` · `SceneManager`)은 모든 서브시스템에 같은 부름을 돌리고, 기능이 자기 몫만 한다.
+        // 씬이 기능을 모르게 하는 훅 — 씬(`Scene` · `SceneSubsystem`)은 모든 서브시스템에 같은 부름을 돌리고, 기능이 자기 몫만 한다.
         /** @brief 씬 문서를 짓기 전에 그 원본 경로 @p sourcePath 를 알립니다(쿠킹본 이름을 찾는 서브시스템 — 내비메시). */
         virtual void onSceneLoading( string_view sourcePath ) { (void)sourcePath; }
         /**
@@ -73,6 +73,11 @@ namespace sw
          * @details 오브젝트 밖에 월드 좌표를 들고 있는 서브시스템(캐시 · 시뮬레이션 상태)이 같은 만큼 옮긴다. 오브젝트에서 매 프레임 다시 읽는 서브시스템(오디오 · 렌더 수집)은 할 일이 없다.
          */
         virtual void onWorldOriginShifted( const float3& delta ) { (void)delta; }
+        /**
+         * @brief 모듈 @p moduleName 이 내려가기 직전입니다 — 매니저가 그 모듈 형식의 컴포넌트를 지우기 전에 부릅니다(`GameObjectManager::destroyComponentsOfModule`, 게임 스레드 · 틱 밖).
+         * @details 여러 프레임에 나눠 짓던 것(셀 · 하위 레벨)은 숨긴 오브젝트와 배치가 그 형식을 들 수 있어 여기서 버리고, 다음 갱신이 새 형식으로 다시 짓는다.
+         */
+        virtual void onModuleUnloading( string_view moduleName ) { (void)moduleName; }
         /** @brief 미리보기 씬의 정책을 적용합니다 — 오디오는 켜고 끄기, 물리는 고정 스텝을 읽는다. */
         virtual void applyPreviewPolicy( const ScenePreviewPolicy& policy ) { (void)policy; }
 
@@ -86,7 +91,7 @@ namespace sw
         }
         /** @brief 이번 프레임의 입자 그리기를 냅니다. */
         virtual void contributeParticles( ISceneParticleSink& sink ) const { (void)sink; }
-        // 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형)는 여기 없다 — 환경 층의 칸 하나가 든다(`SceneEnvironment`, 먼저 맡은 서브시스템이 이기던 순회를 지웠다).
+        // 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형)는 여기 없다 — 환경 층의 칸 하나가 든다(`SceneEnvironmentSubsystem`, 먼저 맡은 서브시스템이 이기던 순회를 지웠다).
 
         /** @brief 씬 서브시스템은 만들 때(매니저의 생성자) 선다 — 따로 세울 것이 없으면 그대로 둔다. */
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }

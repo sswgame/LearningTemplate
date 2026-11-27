@@ -1,9 +1,9 @@
 // CharacterSurfaceState::applyWater — 물은 씻김 빠르기가 있는 채널(흙 · 피)만 잠긴 비율만큼 더 내리고, 젖음 · 상처 · 찢김은 그대로 둔다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Character/Fit/SurfaceState.h"
+#include "Engine/Character/Fit/CharacterSurfaceState.h"
 
 using namespace sw;
 
@@ -15,12 +15,12 @@ namespace
         static SurfaceChannelTable makeTable()
         {
             SurfaceChannelTable table;
-            const bool          bRead = table.loadFromXMLText( R"(<SurfaceChannels>
+            const bool          bRead = table.loadFromDetachedText( R"(<SurfaceChannels>
                 <Channel name="Wet" decayPerSecond="0"/>
                 <Channel name="Dirt" decayPerSecond="0" washPerSecond="0.5" maskResolution="8"/>
                 <Channel name="Wound" maskResolution="8"/>
             </SurfaceChannels>)",
-                                                               "test.surfacechannels.xml" );
+                                                                    "test.surfacechannels.xml" );
             SW_EXPECT_TRUE( bRead );
             return table;
         }

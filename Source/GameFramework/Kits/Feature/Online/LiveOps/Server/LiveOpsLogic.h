@@ -13,15 +13,15 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LiveEventControl.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
 #include "GameFramework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "GameFramework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"

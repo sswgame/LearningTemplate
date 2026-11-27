@@ -4,10 +4,10 @@
  */
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
 using namespace sw;
 

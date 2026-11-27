@@ -14,9 +14,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
@@ -109,6 +109,13 @@ namespace sw
         int32 _ringOutScore{ 1 };
         PROPERTY( Min = 0 )
         int32 _selfOutPenalty{ 0 }; ///< 아무도 밀지 않았는데 떨어지면 깎는 점수
+        // ---- 컴퓨터 상대의 조향(`TrampolineArena::computeBotInput`) — 난이도라 코드 상수가 아니라 이 칸이다 ----
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _botSafeRadiusRatio{ 0.7f }; ///< 무대 반지름의 이 비율 밖이면 가운데로 돌아온다
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _botAttackRangeRatio{ 0.5f }; ///< 돌진 거리(속도 × 시간)의 이 비율에 몸 닿는 거리를 더해 친다
+        PROPERTY( Min = 0.0, Max = 1.0, Units = s )
+        float32 _botJumpLeadSeconds{ 0.03f }; ///< 면에 닿기 이만큼 전부터 점프를 누른다
     };
 } // namespace sw
 
@@ -166,21 +173,26 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `TrampolineEvent` 의 종류입니다(`TrampolineEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class TrampolineEventKind : uint8
+    {
+        Bounced = 0, ///< `_value` 는 콤보, `_grade` 는 판정이다(비어 있으면 창 밖)
+        ComboBroken, ///< `_value` 는 끊긴 콤보이다
+        Attacked,
+        Hit,           ///< `_player` 는 맞은 쪽, `_other` 는 때린 쪽이다
+        ShieldBlocked, ///< `_player` 는 막은 쪽이다
+        GroundPound,   ///< `_value` 는 밀린 사람 수이다
+        RingOut,       ///< `_player` 는 떨어진 쪽, `_other` 는 점수를 받은 쪽이다(없으면 스스로 떨어졌다)
+        Respawned,
+        ItemPicked, ///< `_itemID` 를 쓴다
+        Count
+    };
+
     /** @brief 아레나에서 일어난 일을 알리는 이벤트입니다. */
     struct TrampolineEvent
     {
-        enum class Kind : uint8
-        {
-            Bounced = 0, ///< `_value` 는 콤보, `_grade` 는 판정이다(비어 있으면 창 밖)
-            ComboBroken, ///< `_value` 는 끊긴 콤보이다
-            Attacked,
-            Hit,           ///< `_player` 는 맞은 쪽, `_other` 는 때린 쪽이다
-            ShieldBlocked, ///< `_player` 는 막은 쪽이다
-            GroundPound,   ///< `_value` 는 밀린 사람 수이다
-            RingOut,       ///< `_player` 는 떨어진 쪽, `_other` 는 점수를 받은 쪽이다(없으면 스스로 떨어졌다)
-            Respawned,
-            ItemPicked ///< `_itemID` 를 쓴다
-        };
+        using Kind = TrampolineEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `TrampolineEventKind` 이다
         hashed_string   _grade{};
         hashed_string   _itemID{};
         int32           _player{ constant::invalid_index::kInt32 };

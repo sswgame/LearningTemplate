@@ -8,9 +8,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -267,10 +267,10 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "MechCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadClass( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadMech( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadSkill( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadClass( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadMech( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSkill( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MechDef>      _catalogMech;

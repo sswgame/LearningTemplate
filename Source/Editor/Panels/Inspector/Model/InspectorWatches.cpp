@@ -10,14 +10,14 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentPicker.h"
+#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/EditorDefaultObjects.h"
+#include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -25,8 +25,8 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneObjectReference.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -65,7 +65,7 @@ namespace sw::editor
 
         /**
          * @brief 주 선택 오브젝트의 `-gv_editorWatchProperty` 가 그 컴포넌트 타입의 기본 인스턴스(CDO)와 다르면 1, 같으면 0 입니다. 타입을 가리지 않는다(에셋 칸 · 참조 칸 포함).
-         * @details 인스펙터의 되돌리기 단추 · 휠클릭(R10)과 같은 판정(`EditorDefaultObjects::isDefaultValue`)이라 끌어 놓기 · 붙여넣기 · 기본값 되돌리기 시나리오가 값 글을 적지 않고 본다.
+         * @details 인스펙터의 되돌리기 단추 · 휠클릭(R10)과 같은 판정(`EditorDefaultObjectSubsystem::isDefaultValue`)이라 끌어 놓기 · 붙여넣기 · 기본값 되돌리기 시나리오가 값 글을 적지 않고 본다.
          */
         [[nodiscard]] bool readSelectedPropertyModified( const GameObjectManager* /*pManager*/, float64& outValue )
         {
@@ -82,10 +82,10 @@ namespace sw::editor
                 return false;
             const TypeInfo&     type      = *pComponent->getTypeInfo();
             const PropertyInfo* pProperty = type.findPropertyInHierarchy( hashed_string( watchedProperty.substr( dot + 1 ).c_str() ) );
-            const Component*    pDefault  = pContext->getSubsystem<EditorDefaultObjects>().findDefault( type );
+            const Component*    pDefault  = pContext->getSubsystem<EditorDefaultObjectSubsystem>().findDefault( type );
             if ( pProperty == nullptr || pDefault == nullptr )
                 return false;
-            outValue = EditorDefaultObjects::isDefaultValue( *pProperty, ObjectAddress{ pComponent }, ObjectAddress{ pDefault } ) ? 0.0 : 1.0;
+            outValue = EditorDefaultObjectSubsystem::isDefaultValue( *pProperty, ObjectAddress{ pComponent }, ObjectAddress{ pDefault } ) ? 0.0 : 1.0;
             return true;
         }
 
@@ -198,10 +198,10 @@ namespace sw::editor
             if ( pProperty == nullptr || SceneObjectReference::isReferenceTypeName( pProperty->_typeName ) == false )
                 return false;
             const SceneObjectReference* pReference    = pProperty->getValuePtr<SceneObjectReference>( pComponent );
-            const SceneManager*         pSceneManager = editor::findSubsystem<SceneManager>();
+            const SceneSubsystem*       pSceneManager = editor::findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr ) // 필수 서비스: 없으면 버그
             {
-                SW_LOG_ERROR_ID( "InspectorWatches.SceneReferenceWatchSceneManager", "[Scenario] scene reference watch: SceneManager is missing" );
+                SW_LOG_ERROR_ID( "InspectorWatches.SceneReferenceWatchSceneManager", "[Scenario] scene reference watch: SceneSubsystem is missing" );
                 return false;
             }
             if ( pReference == nullptr )
@@ -239,7 +239,7 @@ namespace sw::editor
                 const GameObject* pTarget = scene->getObjectManager()->findGameObjectByID( objectID );
                 if ( pTarget == nullptr )
                     break;
-                string text = FileUtil::getFileNamePart( pReference->_targetScene.path() );
+                string text = PathText::getFileNamePart( pReference->_targetScene.path() );
                 text += " / ";
                 text += pTarget->getName().c_str();
                 outValue.setText( text );

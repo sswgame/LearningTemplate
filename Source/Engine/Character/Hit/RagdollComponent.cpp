@@ -18,7 +18,7 @@
 #include "Engine/Physics/Asset/PhysicsAsset.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
@@ -347,8 +347,8 @@ namespace sw
         {
             (void)VectorUtil::addUnique( _listDetachedBone, bone );
         }
-        ScenePhysics*    pPhysics = getScenePhysics();
-        IPhysicsScene3D* pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        ScenePhysicsSubsystem* pPhysics = getScenePhysics();
+        IPhysicsScene3D*       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene != nullptr )
             applyDetachedBones( *pScene );
     }
@@ -718,7 +718,7 @@ namespace sw
 
     void RagdollComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         if ( isSimulated() == false )
         {
             releasePhysics( physics );
@@ -820,12 +820,12 @@ namespace sw
 
     void RagdollComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
-        ScenePhysics&        physics          = context.getPhysics();
-        const float32        fixedDeltaTime   = context.getFixedDeltaTime().count();
-        const uint32         stepIndex        = context.getStepIndex();
-        const uint32         stepCount        = context.getStepCount();
-        IPhysicsBodyScene3D* pScene           = physics.findScene3D();
-        const bool           bNoRagdollBodies = pScene == nullptr || _ragdoll.isEmpty() || _pUnit == nullptr;
+        ScenePhysicsSubsystem& physics          = context.getPhysics();
+        const float32          fixedDeltaTime   = context.getFixedDeltaTime().count();
+        const uint32           stepIndex        = context.getStepIndex();
+        const uint32           stepCount        = context.getStepCount();
+        IPhysicsBodyScene3D*   pScene           = physics.findScene3D();
+        const bool             bNoRagdollBodies = pScene == nullptr || _ragdoll.isEmpty() || _pUnit == nullptr;
         if ( bNoRagdollBodies )
             return;
         const size_t            bodyCount = _ragdoll._listBody.size();
@@ -860,9 +860,9 @@ namespace sw
 
     void RagdollComponent::onPhysicsFrameEnd( const FixedStepContext& context )
     {
-        ScenePhysics&        physics                 = context.getPhysics();
-        IPhysicsBodyScene3D* pScene                  = physics.findScene3D();
-        const bool           bNoRagdollBodiesToBlend = pScene == nullptr || _ragdoll.isEmpty() || _pUnit == nullptr;
+        ScenePhysicsSubsystem& physics                 = context.getPhysics();
+        IPhysicsBodyScene3D*   pScene                  = physics.findScene3D();
+        const bool             bNoRagdollBodiesToBlend = pScene == nullptr || _ragdoll.isEmpty() || _pUnit == nullptr;
         if ( bNoRagdollBodiesToBlend )
             return;
         // 돌아가는 동안은 시작할 때의 래그돌 자세를 그대로 둔다(바디는 이미 애니메이션을 따른다).
@@ -895,7 +895,7 @@ namespace sw
             (void)getUp();
     }
 
-    void RagdollComponent::releasePhysics( ScenePhysics& physics )
+    void RagdollComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         IPhysicsBodyScene3D* pScene = physics.findScene3D();
         if ( pScene != nullptr && _ragdoll.isEmpty() == false )

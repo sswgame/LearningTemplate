@@ -7,9 +7,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/TagID.h"
@@ -18,17 +18,17 @@
 
 #include "Engine/Character/Hit/IHitReceiver.h"
 #include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Combat/Health/IHealthSource.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityActivationResult.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffect.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectPolicy.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityHandles.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
+#include "GameFramework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AttributeSet.h"
+#include "GameFramework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
 #include "GameFramework/Runtime/Gameplay/Ability/TagCountContainer.h"
 
 namespace sw

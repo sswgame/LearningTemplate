@@ -42,6 +42,16 @@ namespace sw
         }
         /** @brief 이름 · 경로 형식(hashed_string · TagID · DataPath · AssetID · CatalogKey · AssetRef<…>)인지 봅니다 — 빈 값이 "없음" 인 형식이다. 글(`string`)은 빈 값도 값이라 넣지 않는다. */
         SW_API static bool isNameValueType( const hashed_string& typeName );
+        /** @brief @p prop 이 열거자마다 키가 하나씩 고정된 맵(`EnumArray<E, T>`)이고 `Required` 이면 true 입니다(`collectMissingEnumKeys` 가 볼 칸). */
+        SW_API static bool isRequiredEnumTable( const PropertyInfo& prop );
+        /**
+         * @brief 필수 열거자 표(`PROPERTY( Required ) EnumArray<E, T>`)에서 원문에 키가 없는 열거자마다 `경로[열거자]` 를 @p outListPath 에 더합니다.
+         * @details 판정은 읽은 값이 아니라 원문이 그 키를 적었는지다. 키를 적고 값을 비우면 명시적 "없음"이고, 키가 빠진 것만 오류다
+         *          (hashed_string 이 "None" 을 빈 이름으로 읽어도 둘이 갈린다). XML · JSON 의 `collectMissingRequired` 가 원문의 키 글을 모아 부른다.
+         *          키 글은 쓰기가 내는 열거자 이름과 견준다. 바이너리 · 레이아웃 형식은 칸 수가 고정이라 키가 빠질 수 없다.
+         * @param listWrittenKey 원문에 적힌 키 글(순서 무관)
+         */
+        SW_API static void collectMissingEnumKeys( const PropertyInfo& prop, const vector<string_view>& listWrittenKey, const string& path, vector<string>& outListPath );
 
         /**
          * @brief `Min`/`Max` 밖 숫자 칸마다 "경로 = 값 is outside [아래, 위]" 한 줄을 모읍니다(로드 시점 계약 검사 — 설정 JSON 과 데이터 XML 이 함께 씁니다).
@@ -75,5 +85,17 @@ namespace sw
          *          보면 모르는 키 · 읽지 못한 값 하나가 범위 밖 오류 묶음으로 덧나 알려진다. 목록은 `PropertyReadRollback::getRestoredValues` 가 준다.
          */
         [[nodiscard]] SW_API static bool isWithinDeclaredRanges( const TypeInfo& typeInfo, ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored );
+
+        /**
+         * @brief 읽기 공통 끝입니다 — 선언된 범위(`isWithinDeclaredRanges`)와 읽기 검사(`REFLECT( ReadValidate )`, 값으로 든 구조체까지)를 함께 봅니다.
+         * @details 세 포맷(바이너리 · JSON · XML)의 읽기 끝과 상태 바이트 읽기(`StateIO::reflected`)가 이것만 부른다 — 읽기 검사를 부르는 쪽(세이브 · 레코드 읽기)이
+         *          손으로 따로 부르면 부르지 않는 길이 생긴다(스키마 결합형 읽기는 `LayoutSerializer::readObject` 가 같은 검사를 부른다).
+         *          범위 위반은 칸마다 오류 로그를 남기고, 읽기 검사의 거절은 로그 없이 실패로만 알린다(받은 바이트의 거절 — 손 `io.check` 와 같은 계약).
+         */
+        [[nodiscard]] SW_API static bool isReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance );
+        /** @brief 위와 같되 소프트 읽기가 되돌린 칸(@p listRestored)의 범위는 보지 않습니다(`isWithinDeclaredRanges` 의 되돌린 칸 판). */
+        [[nodiscard]] SW_API static bool isReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored );
+        /** @brief 로그 없이 범위와 읽기 검사를 봅니다. 남이 보낸 상태 바이트(롤백 · 넷 · 세이브)의 읽기용입니다(`areValuesWithinDeclaredRanges` 의 짝). */
+        [[nodiscard]] SW_API static bool areValuesReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance );
     };
 } // namespace sw

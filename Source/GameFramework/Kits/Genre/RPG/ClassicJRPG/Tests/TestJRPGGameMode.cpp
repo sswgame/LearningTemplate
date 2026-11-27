@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -28,7 +28,30 @@ namespace
   <Area id="trail" rate="1" grace="3"><Group enemies="bramble,bramble" weight="1"/></Area>
 </JRPGCatalog>)";
 
-    constexpr const utf8* kJRPGSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _trailMin="0,-1" _trailMax="10,1" _moveSpeed="4" _stepLength="1" _startGold="5">
+    constexpr const utf8* kJRPGSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _trailMin="0,-1" _trailMax="10,1" _moveSpeed="4" _stepLength="1" _startGold="5" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+  <_arrEventSound>
+    <entry key="Attack"></entry>
+    <entry key="TimedHit">JRPGTimed</entry>
+    <entry key="Damage">JRPGHit</entry>
+    <entry key="TimedBlock">JRPGTimed</entry>
+    <entry key="Defending">JRPGDefend</entry>
+    <entry key="SpellCast"></entry>
+    <entry key="Healed">JRPGHeal</entry>
+    <entry key="Revived">JRPGHeal</entry>
+    <entry key="NotEnoughMP">JRPGRefused</entry>
+    <entry key="NotEnoughInner">JRPGRefused</entry>
+    <entry key="CannotUse">JRPGRefused</entry>
+    <entry key="CastStarted">JRPGCast</entry>
+    <entry key="LockBroken">JRPGLockBroken</entry>
+    <entry key="CastCancelled">JRPGCastCancelled</entry>
+    <entry key="CastReleased"></entry>
+    <entry key="ComboPoints"></entry>
+    <entry key="ComboUsed">JRPGCombo</entry>
+    <entry key="ProficiencyGained"></entry>
+    <entry key="Defeated">JRPGDefeated</entry>
+    <entry key="FleeFailed">JRPGRefused</entry>
+    <entry key="Fled">JRPGFled</entry>
+  </_arrEventSound>
   <_listHero><item>guard</item><item>lamp</item></_listHero>
   <_listBoss><item>hollow</item></_listBoss>
 </JRPGGameModeComponent>)";
@@ -40,7 +63,30 @@ namespace
 
     // 타이밍 · 장비 · 전직을 쓰는 판 — 쉼터는 시작 자리다.
     constexpr const utf8* kJRPGFullSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _restPosition="0,0.5" _trailMin="0,-1" _trailMax="10,1" _moveSpeed="4" _stepLength="1" _startGold="5"
-  _timingTarget="0.25" _timingDuration="0.5" _restClass="sage" _classChangeLevel="1">
+  _timingTarget="0.25" _timingDuration="0.5" _restClass="sage" _classChangeLevel="1" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+  <_arrEventSound>
+    <entry key="Attack"></entry>
+    <entry key="TimedHit">JRPGTimed</entry>
+    <entry key="Damage">JRPGHit</entry>
+    <entry key="TimedBlock">JRPGTimed</entry>
+    <entry key="Defending">JRPGDefend</entry>
+    <entry key="SpellCast"></entry>
+    <entry key="Healed">JRPGHeal</entry>
+    <entry key="Revived">JRPGHeal</entry>
+    <entry key="NotEnoughMP">JRPGRefused</entry>
+    <entry key="NotEnoughInner">JRPGRefused</entry>
+    <entry key="CannotUse">JRPGRefused</entry>
+    <entry key="CastStarted">JRPGCast</entry>
+    <entry key="LockBroken">JRPGLockBroken</entry>
+    <entry key="CastCancelled">JRPGCastCancelled</entry>
+    <entry key="CastReleased"></entry>
+    <entry key="ComboPoints"></entry>
+    <entry key="ComboUsed">JRPGCombo</entry>
+    <entry key="ProficiencyGained"></entry>
+    <entry key="Defeated">JRPGDefeated</entry>
+    <entry key="FleeFailed">JRPGRefused</entry>
+    <entry key="Fled">JRPGFled</entry>
+  </_arrEventSound>
   <_listHero><item>guard</item><item>lamp</item></_listHero>
   <_listBoss><item>hollow</item></_listBoss>
   <_listTimingWindow><TimingWindow _grade="Hit" early="0.1" late="0.1"/></_listTimingWindow>
@@ -61,9 +107,9 @@ namespace
 
         [[nodiscard]] bool initialize( const utf8* pSceneXML = kJRPGSceneXML )
         {
-            if ( _catalog.loadFromXMLText( kJRPGGameModeXML, "JRPGGameModeTest" ) == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const JRPGCatalog>( &_catalog ) == false )
+            if ( _catalog.loadFromDetachedText( kJRPGGameModeXML, "JRPGGameModeTest" ) == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const JRPGCatalog>( &_catalog ) == false )
                 return false;
-            if ( _itemCatalog.loadFromXMLText( kJRPGItemXML, "JRPGGameModeTest" ) == false || _scope.bind<const ItemCatalog>( &_itemCatalog ) == false )
+            if ( _itemCatalog.loadFromDetachedText( kJRPGItemXML, "JRPGGameModeTest" ) == false || _scope.bind<const ItemCatalog>( &_itemCatalog ) == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<JRPGGameModeComponent>();
             return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *JRPGGameModeComponent::StaticType(), pSceneXML );
@@ -115,7 +161,7 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
     JRPGCatalog    catalog;
     ItemCatalog    items;
     SubsystemScope scope;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kJRPGGameModeXML, "JRPGGameModeTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kJRPGGameModeXML, "JRPGGameModeTest" ) );
     SW_REQUIRE_TRUE( scope.bind<const JRPGCatalog>( &catalog ) && scope.bind<const ItemCatalog>( &items ) );
     game::ScopedGameScope  scopedScope( scope );
     GameObjectManager      manager;
@@ -296,7 +342,31 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     JRPGGameModeFixture fixture;
     SW_REQUIRE_TRUE( fixture.initialize( kJRPGFullSceneXML ) );
     game::ScopedGameScope scopedScope( fixture._scope );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _bAutoPlay="true"/>)" ) );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _bAutoPlay="true" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+  <_arrEventSound>
+    <entry key="Attack"></entry>
+    <entry key="TimedHit">JRPGTimed</entry>
+    <entry key="Damage">JRPGHit</entry>
+    <entry key="TimedBlock">JRPGTimed</entry>
+    <entry key="Defending">JRPGDefend</entry>
+    <entry key="SpellCast"></entry>
+    <entry key="Healed">JRPGHeal</entry>
+    <entry key="Revived">JRPGHeal</entry>
+    <entry key="NotEnoughMP">JRPGRefused</entry>
+    <entry key="NotEnoughInner">JRPGRefused</entry>
+    <entry key="CannotUse">JRPGRefused</entry>
+    <entry key="CastStarted">JRPGCast</entry>
+    <entry key="LockBroken">JRPGLockBroken</entry>
+    <entry key="CastCancelled">JRPGCastCancelled</entry>
+    <entry key="CastReleased"></entry>
+    <entry key="ComboPoints"></entry>
+    <entry key="ComboUsed">JRPGCombo</entry>
+    <entry key="ProficiencyGained"></entry>
+    <entry key="Defeated">JRPGDefeated</entry>
+    <entry key="FleeFailed">JRPGRefused</entry>
+    <entry key="Fled">JRPGFled</entry>
+  </_arrEventSound>
+</JRPGGameModeComponent>)" ) );
     fixture.beginPlay();
     for ( int32 frame = 0; frame < 200 && fixture._pGameMode->getPhase() != JRPGGamePhase::Victory; ++frame )
     {

@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"

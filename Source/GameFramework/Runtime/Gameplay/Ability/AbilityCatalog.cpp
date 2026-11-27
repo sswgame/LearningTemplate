@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
@@ -23,33 +23,33 @@ namespace sw
         struct AbilityCatalogInternal
         {
             /** @brief `<X tag="A.B"/>` 자식들을 컨테이너에 추가합니다. 태그 속성이 비어 있는 노드는 건너뜁니다. */
-            static void readTagChildren( const XMLNode& parent, const utf8* pChildName, TagContainer& outTags )
+            static void readTagChildren( const XMLNode& parent, const utf8* pChildName, TagContainer& outTags, ValidationContext& context )
             {
                 for ( XMLNode child = parent.findChild( pChildName ); child; child = child.findNextSibling( pChildName ) )
                 {
                     AbilityTagParams params;
-                    if ( XMLFields::readProperties( child, params, "AbilityCatalog" ) == false || params._tag.empty() )
+                    if ( XMLFields::readProperties( child, params, context ) == false || params._tag.empty() )
                         continue;
                     outTags.addTag( TagID::request( string_view( params._tag ) ) );
                 }
             }
 
             /** @brief 이펙트의 태그 자식과 `<GrantAbility>` 를 읽고 즉시 이펙트에 줄 동안 항목이 없는지 확인합니다. 어긋나면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool readEffectTagsAndGrants( const XMLNode& node, const utf8* pID, string_view sourceName, AbilityEffectDef& outDef )
+            [[nodiscard]] static bool readEffectTagsAndGrants( const XMLNode& node, const utf8* pID, ValidationContext& context, AbilityEffectDef& outDef )
             {
-                readTagChildren( node, "AssetTag", outDef._assetTags );
-                readTagChildren( node, "GrantedTag", outDef._grantedTags );
-                readTagChildren( node, "RequiredTag", outDef._applicationRequiredTags );
-                readTagChildren( node, "BlockedTag", outDef._applicationBlockedTags );
-                readTagChildren( node, "RemoveEffectsWithTag", outDef._removeEffectsWithTags );
-                readTagChildren( node, "Cue", outDef._cueTags );
-                readTagChildren( node, "OngoingRequiredTag", outDef._ongoingRequiredTags );
+                readTagChildren( node, "AssetTag", outDef._assetTags, context );
+                readTagChildren( node, "GrantedTag", outDef._grantedTags, context );
+                readTagChildren( node, "RequiredTag", outDef._applicationRequiredTags, context );
+                readTagChildren( node, "BlockedTag", outDef._applicationBlockedTags, context );
+                readTagChildren( node, "RemoveEffectsWithTag", outDef._removeEffectsWithTags, context );
+                readTagChildren( node, "Cue", outDef._cueTags, context );
+                readTagChildren( node, "OngoingRequiredTag", outDef._ongoingRequiredTags, context );
                 for ( XMLNode grantNode = node.findChild( "GrantAbility" ); grantNode; grantNode = grantNode.findNextSibling( "GrantAbility" ) )
                 {
                     AbilityIDParams grant;
-                    if ( XMLFields::readProperties( grantNode, grant, sourceName ) == false )
+                    if ( XMLFields::readProperties( grantNode, grant, context ) == false )
                     {
-                        SW_LOG_ERROR_ID( "AbilityCatalog.EffectGrantAbilityWithoutId", "%#: effect '%#' has a <GrantAbility> without an id - skipped", sourceName, pID );
+                        context.addError( "AbilityCatalog.EffectGrantAbilityWithoutId", "effect '%#' has a <GrantAbility> without an id - skipped", pID );
                         return false;
                     }
                     outDef._listGrantedAbility.push_back( grant._id );
@@ -59,20 +59,20 @@ namespace sw
                                                  ( outDef._listGrantedAbility.empty() == false || outDef._ongoingRequiredTags.getTagCount() > 0 );
                 if ( bInstantWithLasting )
                 {
-                    SW_LOG_ERROR_ID( "AbilityCatalog.EffectInstantButGrantAbility", "%#: effect '%#' is Instant but has <GrantAbility> or <OngoingRequiredTag> - skipped", sourceName, pID );
+                    context.addError( "AbilityCatalog.EffectInstantButGrantAbility", "effect '%#' is Instant but has <GrantAbility> or <OngoingRequiredTag> - skipped", pID );
                     return false;
                 }
                 return true;
             }
 
             /** @brief `<Modifier>` 하나를 읽습니다. 어트리뷰트가 없거나 열거형 이름을 알 수 없으면 경고를 남기고 false 를 반환합니다. */
-            [[nodiscard]] static bool readModifier( const XMLNode& node, const utf8* pEffectID, string_view sourceName, AbilityEffectModifier& outModifier )
+            [[nodiscard]] static bool readModifier( const XMLNode& node, const utf8* pEffectID, ValidationContext& context, AbilityEffectModifier& outModifier )
             {
                 // 칸 · 열거 이름은 AbilityModifierParams 의 PROPERTY 가 본다. 깨진 칸은 그 모디파이어를 넣지 않는 오류다.
                 AbilityModifierParams params;
-                if ( XMLFields::readProperties( node, params, sourceName ) == false )
+                if ( XMLFields::readProperties( node, params, context ) == false )
                 {
-                    SW_LOG_ERROR_ID( "AbilityCatalog.EffectModifierInvalidParams", "%#: effect '%#' has a <Modifier> with invalid fields - skipped", sourceName, pEffectID );
+                    context.addError( "AbilityCatalog.EffectModifierInvalidParams", "effect '%#' has a <Modifier> with invalid fields - skipped", pEffectID );
                     return false;
                 }
                 outModifier._attribute                    = params._attribute;
@@ -90,15 +90,15 @@ namespace sw
                 const bool bMissingBacking = outModifier._magnitudeSource == EffectMagnitudeSource::AttributeBased && outModifier._backingAttribute.empty();
                 if ( bMissingBacking )
                 {
-                    SW_LOG_WARNING_ID( "AbilityCatalog.EffectAttributeBasedModifierNo", "%#: effect '%#' AttributeBased modifier on '%#' has no backing attribute - skipped", sourceName, pEffectID,
-                                       outModifier._attribute.c_str() );
+                    context.addWarning( "AbilityCatalog.EffectAttributeBasedModifierNo", "effect '%#' AttributeBased modifier on '%#' has no backing attribute - skipped", pEffectID,
+                                        outModifier._attribute.c_str() );
                     return false;
                 }
                 const bool bMissingCallerName = outModifier._magnitudeSource == EffectMagnitudeSource::SetByCaller && outModifier._setByCallerName.empty();
                 if ( bMissingCallerName )
                 {
-                    SW_LOG_WARNING_ID( "AbilityCatalog.EffectSetByCallerModifierNo", "%#: effect '%#' SetByCaller modifier on '%#' has no name - skipped", sourceName, pEffectID,
-                                       outModifier._attribute.c_str() );
+                    context.addWarning( "AbilityCatalog.EffectSetByCallerModifierNo", "effect '%#' SetByCaller modifier on '%#' has no name - skipped", pEffectID,
+                                        outModifier._attribute.c_str() );
                     return false;
                 }
                 return true;
@@ -107,8 +107,12 @@ namespace sw
             /** @brief 노드의 매개변수로 "Damage" 실행 계산을 만듭니다. 세 매개변수는 필수이고, 빠지거나 깨졌으면 오류를 남기고 nullptr 입니다. */
             static shared_ptr<const IGameplayEffectExecution> createDamageExecution( const XMLNode& node )
             {
+                // 실행 계산 팩토리는 표에 든 함수(`ExecutionFactoryFunc`)라 문서의 문맥을 받지 못한다 — 이 읽기의 판정을 여기서 낸다.
+                ValidationContext     context( "AbilityCatalog" );
                 DamageExecutionParams params; // 세 인자 모두 필수
-                if ( XMLFields::readProperties( node, params, "AbilityCatalog" ) == false )
+                const bool            bRead = XMLFields::readProperties( node, params, context );
+                (void)context.report();
+                if ( bRead == false )
                     return nullptr;
                 shared_ptr<DamageExecution> pExecution = make_shared<DamageExecution>();
                 pExecution->setParameters( params._setByCaller, params._attackPowerCoefficient, params._base );
@@ -303,7 +307,7 @@ namespace sw
         return mapIter != _mapAbilitySet.end() ? &mapIter->second : nullptr;
     }
 
-    uint32 AbilityCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 AbilityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 어빌리티가 비용 이펙트와 쿨다운 이펙트를 참조하므로, 파일 안의 순서와 상관없이 이펙트를 먼저 모두 읽는다.
         using Element                          = XMLCatalogElement<AbilityCatalog>;
@@ -313,56 +317,56 @@ namespace sw
             Element::of<&AbilityCatalog::loadAbilitySet>( "AbilitySet" ),
             Element::of<&AbilityCatalog::loadCue>( "AbilityPresentation" ),
         };
-        return XMLCatalogReadResult::readInTableOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool AbilityCatalog::loadEffect( const XMLNode& node, string_view sourceName )
+    bool AbilityCatalog::loadEffect( const XMLNode& node, ValidationContext& context )
     {
 
         AbilityEffectDef def;
-        if ( readEffect( node, sourceName, def ) == false )
+        if ( readEffect( node, context, def ) == false )
             return false;
         (void)addEffect( def ); // id 가 있으므로 실패하지 않는다
         return true;
     }
 
-    bool AbilityCatalog::loadAbility( const XMLNode& node, string_view sourceName )
+    bool AbilityCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
     {
 
         AbilityDef def;
-        if ( readAbility( node, sourceName, def ) == false )
+        if ( readAbility( node, context, def ) == false )
             return false;
         addAbility( def );
         return true;
     }
 
-    bool AbilityCatalog::loadAbilitySet( const XMLNode& node, string_view sourceName )
+    bool AbilityCatalog::loadAbilitySet( const XMLNode& node, ValidationContext& context )
     {
 
         AbilitySetDef def;
-        if ( readAbilitySet( node, sourceName, def ) == false )
+        if ( readAbilitySet( node, context, def ) == false )
             return false;
         addAbilitySet( def );
         return true;
     }
 
-    bool AbilityCatalog::loadCue( const XMLNode& node, string_view sourceName )
+    bool AbilityCatalog::loadCue( const XMLNode& node, ValidationContext& context )
     {
 
         AbilityPresentationDef def;
-        if ( readCue( node, sourceName, def ) == false )
+        if ( readCue( node, context, def ) == false )
             return false;
         addCue( def );
         return true;
     }
 
-    bool AbilityCatalog::readEffect( const XMLNode& node, string_view sourceName, AbilityEffectDef& outDef ) const
+    bool AbilityCatalog::readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const
     {
         // 칸 · 열거 이름 · 범위(주기 >= 0 · 겹침 상한 >= 1)는 AbilityEffectParams 의 PROPERTY 가 본다. 깨진 칸은 그 이펙트를 넣지 않는 오류다(자르지 않는다).
         AbilityEffectParams params;
-        if ( XMLFields::readProperties( node, params, sourceName ) == false )
+        if ( XMLFields::readProperties( node, params, context ) == false )
         {
-            SW_LOG_ERROR_ID( "AbilityCatalog.EffectInvalidFieldsSkipped", "%#: <AbilityEffect id=\"%#\"> has invalid fields - skipped", sourceName, params._id.c_str() );
+            context.addError( "AbilityCatalog.EffectInvalidFieldsSkipped", "<AbilityEffect id=\"%#\"> has invalid fields - skipped", params._id.c_str() );
             return false;
         }
         const utf8* const pID                 = params._id.c_str();
@@ -382,17 +386,17 @@ namespace sw
         const bool bPeriodWritten = node.findAttribute( "period" ) != nullptr;
         if ( bPeriodWritten && ( params._period <= 0.0f || outDef._durationPolicy == EffectDurationPolicy::Instant ) )
         {
-            SW_LOG_ERROR_ID( "AbilityCatalog.EffectPeriodInvalid", "%#: effect '%#' has period %# - a period must be positive and the effect must not be Instant", sourceName, pID, params._period );
+            context.addError( "AbilityCatalog.EffectPeriodInvalid", "effect '%#' has period %# - a period must be positive and the effect must not be Instant", pID, params._period );
             return false;
         }
         const bool bDurationWithoutLength = outDef._durationPolicy == EffectDurationPolicy::HasDuration && outDef._duration._baseValue <= 0.0f;
         if ( bDurationWithoutLength )
-            SW_LOG_WARNING_ID( "AbilityCatalog.EffectHasDurationButSeconds", "%#: effect '%#' is HasDuration but 'seconds' is not positive - it expires on the next update", sourceName, pID );
+            context.addWarning( "AbilityCatalog.EffectHasDurationButSeconds", "effect '%#' is HasDuration but 'seconds' is not positive - it expires on the next update", pID );
 
         for ( XMLNode modifierNode = node.findChild( "Modifier" ); modifierNode; modifierNode = modifierNode.findNextSibling( "Modifier" ) )
         {
             AbilityEffectModifier modifier;
-            if ( AbilityCatalogInternal::readModifier( modifierNode, pID, sourceName, modifier ) )
+            if ( AbilityCatalogInternal::readModifier( modifierNode, pID, context, modifier ) )
                 outDef._listModifier.push_back( modifier );
         }
 
@@ -401,33 +405,33 @@ namespace sw
             const hashed_string className( executionNode.getAttributeText( "class" ) ); // 인자는 실행 클래스가 읽는다(클래스 이름 필수)
             if ( className.empty() )
             {
-                SW_LOG_ERROR_ID( "AbilityCatalog.EffectExecutionWithoutClass", "%#: effect '%#' has an <Execution> without a class - skipped", sourceName, pID );
+                context.addError( "AbilityCatalog.EffectExecutionWithoutClass", "effect '%#' has an <Execution> without a class - skipped", pID );
                 return false;
             }
             const auto factoryIter = _mapExecutionFactory.find( className );
             if ( factoryIter == _mapExecutionFactory.end() )
             {
-                SW_LOG_WARNING_ID( "AbilityCatalog.EffectUsesExecutionClass", "%#: effect '%#' uses execution class '%#' which is not registered - skipped", sourceName, pID, className.c_str() );
+                context.addWarning( "AbilityCatalog.EffectUsesExecutionClass", "effect '%#' uses execution class '%#' which is not registered - skipped", pID, className.c_str() );
                 continue;
             }
             shared_ptr<const IGameplayEffectExecution> pExecution = factoryIter->second( executionNode );
             if ( pExecution == nullptr )
             {
-                SW_LOG_ERROR_ID( "AbilityCatalog.EffectExecutionClassInvalid", "%#: effect '%#' has an <Execution class=\"%#\"> with invalid parameters - skipped", sourceName, pID, className.c_str() );
+                context.addError( "AbilityCatalog.EffectExecutionClassInvalid", "effect '%#' has an <Execution class=\"%#\"> with invalid parameters - skipped", pID, className.c_str() );
                 return false;
             }
             outDef._listExecution.push_back( std::move( pExecution ) );
         }
 
-        return AbilityCatalogInternal::readEffectTagsAndGrants( node, pID, sourceName, outDef );
+        return AbilityCatalogInternal::readEffectTagsAndGrants( node, pID, context, outDef );
     }
 
-    bool AbilityCatalog::readCue( const XMLNode& node, string_view sourceName, AbilityPresentationDef& outDef )
+    bool AbilityCatalog::readCue( const XMLNode& node, ValidationContext& context, AbilityPresentationDef& outDef )
     {
         AbilityPresentationParams params;
-        if ( XMLFields::readProperties( node, params, sourceName ) == false )
+        if ( XMLFields::readProperties( node, params, context ) == false )
         {
-            SW_LOG_ERROR_ID( "AbilityCatalog.GameplayCueInvalidParams", "%#: <AbilityPresentation tag=\"%#\"> has invalid fields - skipped", sourceName, params._tag );
+            context.addError( "AbilityCatalog.GameplayCueInvalidParams", "<AbilityPresentation tag=\"%#\"> has invalid fields - skipped", params._tag );
             return false;
         }
         const utf8* const pTag = params._tag.c_str();
@@ -443,23 +447,23 @@ namespace sw
         // 보여 줄 것이 없는 정의는 적은 사람의 실수다 — 조용히 아무것도 하지 않는 큐로 두지 않는다.
         if ( outDef._prefab.empty() && outDef._soundEvent.empty() && outDef._shake <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "AbilityCatalog.GameplayCueNeitherPrefab", "%#: gameplay cue '%#' has neither prefab, sound nor shake - skipped", sourceName, pTag );
+            context.addError( "AbilityCatalog.GameplayCueNeitherPrefab", "gameplay cue '%#' has neither prefab, sound nor shake - skipped", pTag );
             return false;
         }
         if ( outDef._shake > 0.0f && outDef._shakeSeconds <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "AbilityCatalog.GameplayCueShakeWithoutTime", "%#: gameplay cue '%#' shakes the camera without shakeSeconds - skipped", sourceName, pTag );
+            context.addError( "AbilityCatalog.GameplayCueShakeWithoutTime", "gameplay cue '%#' shakes the camera without shakeSeconds - skipped", pTag );
             return false;
         }
         return true;
     }
 
-    bool AbilityCatalog::readAbility( const XMLNode& node, string_view sourceName, AbilityDef& outDef ) const
+    bool AbilityCatalog::readAbility( const XMLNode& node, ValidationContext& context, AbilityDef& outDef ) const
     {
         AbilityParams params; // id · 클래스 필수
-        if ( XMLFields::readProperties( node, params, sourceName ) == false )
+        if ( XMLFields::readProperties( node, params, context ) == false )
         {
-            SW_LOG_WARNING_ID( "AbilityCatalog.AbilityInvalidHeadSkipped", "%#: <Ability id=\"%#\"> has an invalid head (id, class) - skipped", sourceName, params._id.c_str() );
+            context.addWarning( "AbilityCatalog.AbilityInvalidHeadSkipped", "<Ability id=\"%#\"> has an invalid head (id, class) - skipped", params._id.c_str() );
             return false;
         }
         const utf8* const pID = params._id.c_str();
@@ -469,8 +473,8 @@ namespace sw
 
         AbilityConfig& config              = outDef._config;
         config._id                         = outDef._id;
-        config._pCostEffect                = resolveEffectReference( params._cost.empty() ? nullptr : params._cost.c_str(), pID, sourceName );
-        config._pCooldownEffect            = resolveEffectReference( params._cooldown.empty() ? nullptr : params._cooldown.c_str(), pID, sourceName );
+        config._pCostEffect                = resolveEffectReference( params._cost.empty() ? nullptr : params._cost.c_str(), pID, context.getSourceLabel() );
+        config._pCooldownEffect            = resolveEffectReference( params._cooldown.empty() ? nullptr : params._cooldown.c_str(), pID, context.getSourceLabel() );
         config._bRetriggerInstancedAbility = params._bRetrigger ? SW_TRUE : SW_FALSE;
         config._bActivateOnGranted         = params._bActivateOnGranted ? SW_TRUE : SW_FALSE;
         bool bValid                        = true;
@@ -480,24 +484,24 @@ namespace sw
         const AbilityEffectDef* const pCooldown = config._pCooldownEffect.get();
         if ( pCooldown != nullptr && ( pCooldown->_grantedTags.getTagCount() == 0 || pCooldown->_durationPolicy == EffectDurationPolicy::Instant ) )
         {
-            SW_LOG_ERROR_ID( "AbilityCatalog.CooldownEffectGrantsNoTag", "%#: ability '%#' has cooldown effect '%#' that grants no tag or is Instant - the ability would never be on cooldown", sourceName,
-                             pID, pCooldown->_id.c_str() );
+            context.addError( "AbilityCatalog.CooldownEffectGrantsNoTag", "ability '%#' has cooldown effect '%#' that grants no tag or is Instant - the ability would never be on cooldown",
+                              pID, pCooldown->_id.c_str() );
             bValid = false;
         }
 
-        AbilityCatalogInternal::readTagChildren( node, "AbilityTag", config._abilityTags );
-        AbilityCatalogInternal::readTagChildren( node, "CancelTag", config._cancelAbilitiesWithTags );
-        AbilityCatalogInternal::readTagChildren( node, "BlockTag", config._blockAbilitiesWithTags );
-        AbilityCatalogInternal::readTagChildren( node, "OwnedTag", config._activationOwnedTags );
-        AbilityCatalogInternal::readTagChildren( node, "RequiredTag", config._activationRequiredTags );
-        AbilityCatalogInternal::readTagChildren( node, "BlockedTag", config._activationBlockedTags );
-        AbilityCatalogInternal::readTagChildren( node, "TriggerTag", config._triggerEventTags );
-        AbilityCatalogInternal::readTagChildren( node, "OwnedTagTrigger", config._ownedTagTriggerTags );
+        AbilityCatalogInternal::readTagChildren( node, "AbilityTag", config._abilityTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "CancelTag", config._cancelAbilitiesWithTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "BlockTag", config._blockAbilitiesWithTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "OwnedTag", config._activationOwnedTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "RequiredTag", config._activationRequiredTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "BlockedTag", config._activationBlockedTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "TriggerTag", config._triggerEventTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "OwnedTagTrigger", config._ownedTagTriggerTags, context );
 
         for ( XMLNode paramNode = node.findChild( "Param" ); paramNode; paramNode = paramNode.findNextSibling( "Param" ) )
         {
             AbilityParamEntryParams param;
-            if ( XMLFields::readProperties( paramNode, param, sourceName ) == false )
+            if ( XMLFields::readProperties( paramNode, param, context ) == false )
             {
                 bValid = false; // 이름 없는 · 깨진 매개변수를 조용히 건너뛰지 않는다
                 continue;
@@ -513,20 +517,20 @@ namespace sw
                 config._mapParameter.insert_or_assign( param._name, param._value );
                 continue;
             }
-            SW_LOG_ERROR_ID( "AbilityCatalog.AbilityParamNeedsValue", "%#: ability '%#' <Param name=\"%#\"> needs text or value", sourceName, pID, param._name.c_str() );
+            context.addError( "AbilityCatalog.AbilityParamNeedsValue", "ability '%#' <Param name=\"%#\"> needs text or value", pID, param._name.c_str() );
             bValid = false;
         }
         if ( bValid == false )
-            SW_LOG_ERROR_ID( "AbilityCatalog.AbilityInvalidFieldsSkipped", "%#: ability '%#' has invalid fields - skipped", sourceName, pID );
+            context.addError( "AbilityCatalog.AbilityInvalidFieldsSkipped", "ability '%#' has invalid fields - skipped", pID );
         return bValid;
     }
 
-    bool AbilityCatalog::readAbilitySet( const XMLNode& node, string_view sourceName, AbilitySetDef& outDef ) const
+    bool AbilityCatalog::readAbilitySet( const XMLNode& node, ValidationContext& context, AbilitySetDef& outDef ) const
     {
         AbilityIDParams head;
-        if ( XMLFields::readProperties( node, head, sourceName ) == false )
+        if ( XMLFields::readProperties( node, head, context ) == false )
         {
-            SW_LOG_WARNING_ID( "AbilityCatalog.AbilitySetWithoutIdSkipped", "%#: <AbilitySet> without an id - skipped", sourceName );
+            context.addWarning( "AbilityCatalog.AbilitySetWithoutIdSkipped", "<AbilitySet> without an id - skipped" );
             return false;
         }
         const utf8* const pID = head._id.c_str();
@@ -536,11 +540,11 @@ namespace sw
         {
             AbilitySetAttributeSetEntry setEntry;
             AbilityClassParams          setProperties;
-            const bool                  bSetRead = XMLFields::readProperties( setNode, setProperties, sourceName );
+            const bool                  bSetRead = XMLFields::readProperties( setNode, setProperties, context );
             setEntry._className                  = setProperties._class;
             if ( bSetRead == false )
             {
-                SW_LOG_ERROR_ID( "AbilityCatalog.AbilitySetAttributeSetWithout", "%#: ability set '%#' has an <AttributeSet> without a class - skipped", sourceName, pID );
+                context.addError( "AbilityCatalog.AbilitySetAttributeSetWithout", "ability set '%#' has an <AttributeSet> without a class - skipped", pID );
                 return false;
             }
 
@@ -548,9 +552,9 @@ namespace sw
             {
                 // 범위는 적은 쪽만 막는다 — 적지 않은 쪽은 구조체 초기값(실수의 끝)이라 "제한 없음" 이다.
                 AbilitySetAttributeEntry attributeEntry;
-                if ( XMLFields::readProperties( attributeNode, attributeEntry, sourceName ) == false )
+                if ( XMLFields::readProperties( attributeNode, attributeEntry, context ) == false )
                 {
-                    SW_LOG_ERROR_ID( "AbilityCatalog.AbilitySetAttributeInvalid", "%#: ability set '%#' has an <Attribute> with invalid fields - skipped", sourceName, pID );
+                    context.addError( "AbilityCatalog.AbilitySetAttributeInvalid", "ability set '%#' has an <Attribute> with invalid fields - skipped", pID );
                     return false;
                 }
                 const bool bHasRange      = attributeNode.findAttribute( "min" ) != nullptr || attributeNode.findAttribute( "max" ) != nullptr;
@@ -563,9 +567,9 @@ namespace sw
         for ( XMLNode abilityNode = node.findChild( "Ability" ); abilityNode; abilityNode = abilityNode.findNextSibling( "Ability" ) )
         {
             AbilitySetAbilityEntry abilityEntry; // id 필수 · 레벨 >= 1 · 입력 >= -1
-            if ( XMLFields::readProperties( abilityNode, abilityEntry, sourceName ) == false )
+            if ( XMLFields::readProperties( abilityNode, abilityEntry, context ) == false )
             {
-                SW_LOG_ERROR_ID( "AbilityCatalog.AbilitySetGrantsAbility", "%#: ability set '%#' has an <Ability> with invalid fields - skipped", sourceName, pID );
+                context.addError( "AbilityCatalog.AbilitySetGrantsAbility", "ability set '%#' has an <Ability> with invalid fields - skipped", pID );
                 return false;
             }
             outDef._listAbility.push_back( abilityEntry );
@@ -574,15 +578,15 @@ namespace sw
         for ( XMLNode effectNode = node.findChild( "Effect" ); effectNode; effectNode = effectNode.findNextSibling( "Effect" ) )
         {
             AbilitySetEffectEntry effectEntry; // id 필수 · 레벨 >= 1
-            if ( XMLFields::readProperties( effectNode, effectEntry, sourceName ) == false )
+            if ( XMLFields::readProperties( effectNode, effectEntry, context ) == false )
             {
-                SW_LOG_ERROR_ID( "AbilityCatalog.AbilitySetAppliesEffect", "%#: ability set '%#' has an <Effect> with invalid fields - skipped", sourceName, pID );
+                context.addError( "AbilityCatalog.AbilitySetAppliesEffect", "ability set '%#' has an <Effect> with invalid fields - skipped", pID );
                 return false;
             }
             outDef._listEffect.push_back( effectEntry );
         }
 
-        AbilityCatalogInternal::readTagChildren( node, "Tag", outDef._looseTags );
+        AbilityCatalogInternal::readTagChildren( node, "Tag", outDef._looseTags, context );
         return true;
     }
 

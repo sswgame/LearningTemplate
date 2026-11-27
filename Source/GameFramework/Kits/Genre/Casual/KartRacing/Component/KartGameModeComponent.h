@@ -8,9 +8,10 @@
  *          시나리오: `game/playground/automation/kartracing.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -20,7 +21,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Genre/Casual/KartRacing/KartItems.h"
+#include "GameFramework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartRace.h"
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
@@ -61,6 +62,8 @@ namespace sw
         bool             isAcceptingInput() const override;
         const KartRace&  getRace() const { return _race; }
         const KartTrack& getTrack() const { return _track; }
+        /** @brief 같은 오브젝트의 길 메시(`SplineRoadComponent`)가 트랙을 그리면 true 입니다. 뷰는 길 조각을 따로 세우지 않는다. */
+        bool isRoadDrawnByScene() const;
         /** @brief 차 @p racer 의 절대 자리입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getRacerPosition( int32 racer ) const;
         MatchPhase       getPhase() const { return _race.getPhase(); }
@@ -77,6 +80,8 @@ namespace sw
     private:
         /** @brief 지금 카탈로그로 트랙을 풀고 @p outRace 를 열어 차를 모두 세웁니다(출발은 하지 않는다). 열지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool openRace( KartRace& outRace );
+        /** @brief 정의 @p def 로 트랙을 풉니다. 스플라인 중심선을 켰으면 같은 오브젝트의 스플라인을 절대 자리로 옮겨 씁니다. 풀지 못하면 false 입니다. */
+        [[nodiscard]] bool openTrack( const KartTrackDef& def );
         /** @brief 경기 이벤트를 로그로 냅니다. */
         void reportEvents();
         /** @brief 플레이어 차의 알림에 맞는 소리를 쌓습니다. */
@@ -85,6 +90,13 @@ namespace sw
     private:
         PROPERTY( Category = "Data", DisplayName = "Track", Required, Tooltip = "Track id in the catalog" )
         CatalogKey<KartTrackDef> _trackID;
+        /**
+         * @brief 켜면 같은 오브젝트의 닫힌 `SplineComponent` 가 중심선이고 트랙 정의의 점은 읽지 않습니다. 스플라인이 없거나 열려 있으면 경기를 열지 않습니다.
+         * @details 강 어댑터(`SplineRiverPathComponent`)처럼 같은 오브젝트의 스플라인을 읽는다. 카탈로그는 데이터라 씬 오브젝트를 가리키지 않는다.
+         *          길 메시(`SplineRoadComponent`)도 같은 스플라인을 읽으므로 그린 길과 달리는 길이 같다.
+         */
+        PROPERTY( Category = "Data", DisplayName = "Scene Spline", Tooltip = "Use the closed SplineComponent on this object as the centre line (the track points are not read)" )
+        bool _bSceneSpline;
         PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Item and rank table file (required while items are on)" )
         AssetRef<KartItemCatalog> _itemCatalog;
         PROPERTY( Category = "Data", DisplayName = "Vehicle", Required, Tooltip = "Vehicle tuning every kart drives (*.vehicle.xml)" )
@@ -97,6 +109,16 @@ namespace sw
         int32 _firstReward;
         PROPERTY( Category = "Race", DisplayName = "Reward Step", Tooltip = "Money less for every place after the first (never below 0)", Min = 0 )
         int32 _rewardStep;
+        PROPERTY( Required, Category = "Sound", DisplayName = "KartRaceEventKind Sounds", Tooltip = "Sound event per KartRaceEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<KartRaceEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Go Sound" )
+        hashed_string _goSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Wrong Way Sound" )
+        hashed_string _wrongWaySound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<KartTrackCatalog>         _pTrackCatalog;
         BoundAssetRef<KartItemCatalog>          _pItemCatalog;       ///< 아이템을 끈 경기면 비었다

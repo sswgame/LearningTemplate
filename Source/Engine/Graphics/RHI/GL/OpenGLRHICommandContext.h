@@ -1,5 +1,5 @@
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 
@@ -19,7 +19,7 @@ namespace sw
         /** @brief 새 기록 스트림입니다(프레임 시작 · 리스트 시작) — 건 것이 없다. GL 상태는 하나라 앞 스트림이 남긴 것은 다음 드로우 · 디스패치가 뗍니다. */
         void beginRecording();
 
-        void blitTextureNative( RHITextureHandle src, RHITextureHandle dst ) override;
+        void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
         /** @brief OpenGL 은 리소스 상태를 추적하지 않습니다. 의도적으로 아무것도 하지 않습니다. */
         void prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { (void)texture; }
@@ -27,7 +27,7 @@ namespace sw
         void drawNative( uint32 vertexCount, uint32 startVertex = 0 ) override;
         void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex = 0, uint32 startInstance = 0 ) override;
         /** @brief 버퍼의 이번 프레임 슬롯에 씁니다. 이 백엔드의 커맨드 스트림은 버퍼 버전을 갖지 않습니다. */
-        void                     updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size ) override;
+        void                     updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
         void                     dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) override;
         void                     setViewportNative( const RHIViewport& viewport ) override;
         void                     setScissorRectNative( const RHIScissorRect& rect ) override;
@@ -44,11 +44,14 @@ namespace sw
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIRenderPassExtent& outTargetExtent ) override;
         void                     endRenderPassNative() override;
         void                     transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
-        void                     copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes ) override;
+        void                     copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64                   findBufferBytes( RHIBufferHandle buffer ) const override;
         void                     copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override;
         void                     uavBarrierNative( RHIBufferHandle buffer ) override;
         void                     uavBarrierTextureNative( RHITextureHandle texture ) override;
+#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
+        void fullBarrierNative() override;
+#endif
 
     private:
         /**

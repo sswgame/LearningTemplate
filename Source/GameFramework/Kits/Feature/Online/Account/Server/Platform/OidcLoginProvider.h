@@ -10,13 +10,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProvider.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/JSONWebToken.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 
 namespace sw
 {

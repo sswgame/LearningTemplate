@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"

@@ -68,7 +68,8 @@ namespace sw
         Texture3D,
         Texture2DArray,
         Keyword,
-        Unknown
+        Unknown,
+        Count ///< 종류 수(종류 표 크기). 파일에 적지 않는다
     };
 
     /// @brief 머티리얼 enum 항목(이름과 값)입니다.

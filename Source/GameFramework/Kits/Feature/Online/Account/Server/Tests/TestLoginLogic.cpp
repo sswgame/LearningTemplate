@@ -4,9 +4,9 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Task/TaskManager.h"
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Task/TaskSubsystem.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogic.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/FakePlatformLoginProvider.h"
@@ -77,7 +77,7 @@ namespace
         bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
         {
             (void)params;
-            const TaskManager* pTaskManager = game::findSubsystem<TaskManager>();
+            const TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
             if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
                 _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
             _callCount.fetch_add( 1, std::memory_order_relaxed );
@@ -148,7 +148,7 @@ namespace
         {
             const uint8 arrMasterKey[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
             _router.initialize( _cache );
-            SW_EXPECT_TRUE( _service.initialize( _store, _crypto, _hasher, *game::findSubsystem<TaskManager>(), settings, arrMasterKey ).has_value() );
+            SW_EXPECT_TRUE( _service.initialize( _store, _crypto, _hasher, *game::findSubsystem<TaskSubsystem>(), settings, arrMasterKey ).has_value() );
             _service.attachCache( &_router );
             SW_EXPECT_TRUE( _service.registerPlatformProvider( &_provider ) );
         }
@@ -204,7 +204,7 @@ namespace
         LoginCompletion platformLogin( string_view ticket )
         {
             const uint64 tag = _nextTag++;
-            _service.platformLogin( "fake", vector<uint8>( ticket.begin(), ticket.end() ), AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, tag );
+            _service.platformLogin( "fake", SecretBytes( ticket.data(), ticket.size() ), AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, tag );
             return take( tag );
         }
 
@@ -475,7 +475,8 @@ SW_TEST_CASE( LoginLogicTest, PlatformLoginGoesThroughProvider )
     SW_EXPECT_TRUE( rig.platformLogin( "garbage" )._result == LoginResult::ProviderRejected );
     SW_EXPECT_TRUE( rig.platformLogin( "down" )._result == LoginResult::ProviderUnavailable );
     SW_EXPECT_TRUE( rig.platformLogin( "" )._result == LoginResult::ProviderRejected );
-    rig._service.platformLogin( "nope", vector<uint8>{ 1 }, AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, 90 );
+    const uint8 arrTicket[1] = { 1 };
+    rig._service.platformLogin( "nope", SecretBytes( arrTicket, sizeof( arrTicket ) ), AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, 90 );
     SW_EXPECT_TRUE( rig.take( 90 )._result == LoginResult::ProviderUnavailable );
 }
 
@@ -491,7 +492,7 @@ SW_TEST_CASE( LoginLogicTest, LinkingUpdatesTheDirectory )
     const string guestName = guest._grant._identity._displayName;
     SW_EXPECT_TRUE( guest._grant._identity._bGuest == SW_TRUE );
 
-    rig._service.linkCredential( guest._grant._token, LoginCredential{ "newname", "password123" }, UnixMilliseconds{ kNowMs }, 51 );
+    rig._service.linkCredential( guest._grant._token, LoginCredential{ "newname", "password123" }, kClientKey, UnixMilliseconds{ kNowMs }, 51 );
     const LoginCompletion linked = rig.take( 51 );
     SW_EXPECT_TRUE( linked._result == LoginResult::Ok );
     AccountIdentity identity;
@@ -535,7 +536,7 @@ SW_TEST_CASE( LoginLogicTest, StoreFailureAndProviderRegistration )
 /** @brief [LoginLogicTest] 비밀번호 해시는 저장소 일이 아니라 작업 풀 워커에서만 돈다 — 가입 · 로그인 · 틀린 비밀번호 · 없는 이름 모두(감사 O-3) */
 SW_TEST_CASE( LoginLogicTest, LoginHashNeverRunsOnAStoreWorker )
 {
-    SW_REQUIRE_NOT_NULL( game::findSubsystem<TaskManager>() );
+    SW_REQUIRE_NOT_NULL( game::findSubsystem<TaskSubsystem>() );
     MemoryServiceDatabase database;
     LoginFixture          rig( database );
     SW_EXPECT_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
@@ -576,6 +577,57 @@ SW_TEST_CASE( LoginLogicTest, LoginIsBusyWhenTheHashQueueIsFull )
         SW_EXPECT_TRUE( done._result == LoginResult::Ok );
     }
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
+}
+
+/** @brief [LoginLogicTest] 게스트 여럿의 이름 연동도 주소 버킷을 쓴다 — 넘친 연동은 해시 줄에 닿기 전에 kRateLimited 이고, 다른 주소의 로그인은 kBusy 를 받지 않는다 */
+SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
+{
+    MemoryServiceDatabase database;
+    LoginLogicConfig      settings        = makeLoginLogicSettings();
+    settings._attemptBurst                = 2;
+    settings._maxConcurrentPasswordHashes = 1;
+    settings._maxQueuedPasswordHashes     = 2; // 자리 셋
+    LoginFixture     rig( database, settings );
+    constexpr uint64 kVictimKey   = kClientKey + 1;
+    constexpr uint64 kAttackerKey = kClientKey + 99;
+    SW_REQUIRE_TRUE( rig.registerAccount( "alice", kVictimKey ) == LoginResult::Ok );
+
+    constexpr int32           kGuestCount = 5;
+    vector<LoginSessionToken> listGuestToken;
+    for ( int32 index = 0; index < kGuestCount; ++index )
+    {
+        const uint8  arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 40, static_cast<uint8>( index + 1 ) };
+        const uint64 tag = 200 + static_cast<uint64>( index );
+        rig._service.guestLogin( arrDeviceSecret, AccountClientInfo{}, kClientKey + 10 + static_cast<uint64>( index ), UnixMilliseconds{ kNowMs }, tag );
+        const LoginCompletion guest = rig.take( tag );
+        SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
+        listGuestToken.push_back( guest._grant._token );
+    }
+
+    // 한 주소에서 게스트마다 연동을 한꺼번에 보내고(거두기 전), 다른 주소가 로그인한다.
+    for ( int32 index = 0; index < kGuestCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax32> loginName;
+        loginName.appendFormat( "linkname%#", index );
+        rig._service.linkCredential( listGuestToken[static_cast<size_t>( index )], LoginCredential{ string( loginName.view() ), "password123" }, kAttackerKey,
+                                     UnixMilliseconds{ kNowMs }, 300 + static_cast<uint64>( index ) );
+    }
+    constexpr uint64 kVictimTag = 400;
+    rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kVictimKey, UnixMilliseconds{ kNowMs }, kVictimTag );
+    rig.poll();
+    vector<LoginCompletion> listDone;
+    rig._service.takeCompletions( listDone );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kGuestCount ) + 1, listDone.size() );
+    int32 rateLimitedCount = 0;
+    for ( const LoginCompletion& done : listDone )
+    {
+        SW_EXPECT_FALSE( done._result.hasError( OnlineError::kBusy ) );
+        if ( done._result.hasError( OnlineError::kRateLimited ) )
+            ++rateLimitedCount;
+        if ( done._requestTag == kVictimTag )
+            SW_EXPECT_TRUE( done._result == LoginResult::Ok );
+    }
+    SW_EXPECT_EQUAL( kGuestCount - settings._attemptBurst, rateLimitedCount );
 }
 
 /** @brief [LoginLogicTest] 주소 단위 시도 창은 휘발 저장소에서 서버 사이에 나눈다 — 서버마다의 버킷이 넉넉해도 두 서버 합이 상한을 넘으면 kRateLimited 다(감사 O-14). 다른 주소는 따로다 */

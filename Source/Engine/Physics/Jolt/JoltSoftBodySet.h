@@ -13,7 +13,7 @@
 #pragma once
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Physics/IPhysicsScene.h"
 
@@ -42,7 +42,7 @@ namespace sw
         JoltSoftBodySet( const JoltSoftBodySet& )            = delete;
         JoltSoftBodySet& operator=( const JoltSoftBodySet& ) = delete;
 
-        /** @brief 소프트 바디를 만들어 시스템에 넣습니다. 서술이 틀렸으면(정점 · 삼각형 · 질량 · 인덱스 · 스킨 구속) 오류를 남기고 무효 핸들입니다. */
+        /** @brief `PhysicsSoftBodyDesc::validate` 를 통과한 서술로 소프트 바디를 만들어 시스템에 넣습니다. 바디 수 상한에 닿으면 오류를 남기고 무효 핸들입니다. */
         [[nodiscard]] PhysicsSoftBodyHandle create( const PhysicsSoftBodyDesc& desc );
         void                                destroy( PhysicsSoftBodyHandle softBody );
         bool                                isValid( PhysicsSoftBodyHandle softBody ) const;

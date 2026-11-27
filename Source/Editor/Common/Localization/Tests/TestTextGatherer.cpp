@@ -2,11 +2,11 @@
 // 리플렉션 XML 수집 케이스는 손으로 만든 타입을 전역 TypeRegistry 에 영구히 올려야 해 아직 옮기지 않았다(반사 테스트 타입 자리로 옮길 일).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Localization/TextGatherer.h"
 
-#include "Engine/Localization/LocalizationDocuments.h"
+#include "Engine/Localization/LocalizationProject.h"
 
 namespace
 {
@@ -177,7 +177,7 @@ SW_TEST_CASE( TextGathererTest, ConflictingOrBrokenSourceIsAnError )
 SW_TEST_CASE( TextGathererTest, MergeReportsAddedChangedRemovedAndKeepsManualRows )
 {
     sw::SourceStringTable gatherTable;
-    SW_REQUIRE_TRUE( gatherTable.loadFromXMLText( R"(<SourceStringTable culture="en">
+    SW_REQUIRE_TRUE( gatherTable.loadFromDetachedText( R"(<SourceStringTable culture="en">
 	<entries>
 		<entry key="Menu.Start" source="Start" comment="Main menu" maxLength="12">
 			<origins>
@@ -192,9 +192,9 @@ SW_TEST_CASE( TextGathererTest, MergeReportsAddedChangedRemovedAndKeepsManualRow
 		<entry key="Manual.Only" source="Hand written" />
 	</entries>
 </SourceStringTable>)",
-                                                  "gather" ) );
+                                                       "gather" ) );
     sw::SourceStringTable otherTable;
-    SW_REQUIRE_TRUE( otherTable.loadFromXMLText( R"(<SourceStringTable culture="en"><entries><entry key="settings.title" source="Settings" /></entries></SourceStringTable>)", "other" ) );
+    SW_REQUIRE_TRUE( otherTable.loadFromDetachedText( R"(<SourceStringTable culture="en"><entries><entry key="settings.title" source="Settings" /></entries></SourceStringTable>)", "other" ) );
 
     sw::TextGatherer gatherer;
     gatherer.addKeyedText( "Menu.Start", "Start Game", {}, "Menu.cpp" );
@@ -253,13 +253,13 @@ SW_TEST_CASE( TextGathererTest, KeyOnlyMacrosGatherReferencesAndNeverWriteSource
     SW_EXPECT_TRUE( TextGathererTestInternal::findText( gatherer, "EditorTip.Counted" ) != nullptr );
 
     sw::SourceStringTable table;
-    SW_REQUIRE_TRUE( table.loadFromXMLText( R"(<SourceStringTable culture="en">
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<SourceStringTable culture="en">
 	<entries>
 		<entry key="EditorTip.Known" source="Hand written text" />
 		<entry key="EditorTip.Counted" source="{n} items" />
 	</entries>
 </SourceStringTable>)",
-                                            "gather" ) );
+                                                 "gather" ) );
     const sw::TextGatherReport report = gatherer.mergeInto( table, {} );
     SW_EXPECT_TRUE( report._listAdded.empty() );
     SW_EXPECT_TRUE( report._listChanged.empty() );

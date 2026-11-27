@@ -9,7 +9,7 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -39,7 +39,7 @@ namespace sw::editor
 
     CollisionResponseEditModel::CollisionResponseEditModel()
         : _text{}
-        , _settings{}
+        , _physicsSettings{}
         , _status{}
     {
     }
@@ -47,7 +47,7 @@ namespace sw::editor
     ToolAssetLoadResult CollisionResponseEditModel::loadDocument( const DiskPath& diskPath )
     {
         string text;
-        if ( FileUtil::readTextFile( diskPath, text ) == false )
+        if ( FileUtil::readTextFile( diskPath, text ).has_value() == false )
         {
             _status = "The physics settings file could not be read";
             return ToolAssetLoadResult::Missing;
@@ -58,7 +58,7 @@ namespace sw::editor
     bool CollisionResponseEditModel::loadText( string_view text )
     {
         _text.clear();
-        _settings = PhysicsSettings{};
+        _physicsSettings = PhysicsSettings{};
         return acceptText( string( text ) );
     }
 
@@ -85,23 +85,23 @@ namespace sw::editor
         {
             SW_LOG_WARNING_ID( "CollisionResponseEditModel.UndoSnapshot", "Collision response undo snapshot could not be read - showing an empty table" );
             _text.clear();
-            _settings = PhysicsSettings{};
+            _physicsSettings = PhysicsSettings{};
         }
     }
 
     CollisionResponse CollisionResponseEditModel::getResponse( uint32 profileIndex, uint32 channelIndex ) const
     {
-        if ( profileIndex >= _settings._listProfile.size() || channelIndex >= _settings._listChannel.size() )
+        if ( profileIndex >= _physicsSettings._listProfile.size() || channelIndex >= _physicsSettings._listChannel.size() )
             return CollisionResponse::Ignore;
-        return _settings.getProfileResponse( _settings._listProfile[profileIndex], _settings._listChannel[channelIndex]._name );
+        return _physicsSettings.getProfileResponse( _physicsSettings._listProfile[profileIndex], _physicsSettings._listChannel[channelIndex]._name );
     }
 
     bool CollisionResponseEditModel::isDefaultResponse( uint32 profileIndex, uint32 channelIndex ) const
     {
-        if ( profileIndex >= _settings._listProfile.size() || channelIndex >= _settings._listChannel.size() )
+        if ( profileIndex >= _physicsSettings._listProfile.size() || channelIndex >= _physicsSettings._listChannel.size() )
             return true;
-        const hashed_string& channel = _settings._listChannel[channelIndex]._name;
-        for ( const CollisionResponseDef& response : _settings._listProfile[profileIndex]._listResponse )
+        const hashed_string& channel = _physicsSettings._listChannel[channelIndex]._name;
+        for ( const CollisionResponseDef& response : _physicsSettings._listProfile[profileIndex]._listResponse )
         {
             if ( response._channel == channel )
                 return false;
@@ -112,10 +112,10 @@ namespace sw::editor
     bool CollisionResponseEditModel::setResponse( uint32 profileIndex, uint32 channelIndex, CollisionResponse response )
     {
         using Internal = CollisionResponseEditModelInternal;
-        if ( profileIndex >= _settings._listProfile.size() || channelIndex >= _settings._listChannel.size() || getResponse( profileIndex, channelIndex ) == response )
+        if ( profileIndex >= _physicsSettings._listProfile.size() || channelIndex >= _physicsSettings._listChannel.size() || getResponse( profileIndex, channelIndex ) == response )
             return false;
-        const CollisionProfileDef& profile  = _settings._listProfile[profileIndex];
-        const CollisionChannelDef& channel  = _settings._listChannel[channelIndex];
+        const CollisionProfileDef& profile  = _physicsSettings._listProfile[profileIndex];
+        const CollisionChannelDef& channel  = _physicsSettings._listChannel[channelIndex];
         const bool                 bWritten = response != channel._defaultResponse; // 기본과 같은 값은 줄을 두지 않는다
 
         CatalogXMLText xml;
@@ -201,19 +201,19 @@ namespace sw::editor
     {
         if ( isDefaultResponse( profileIndex, channelIndex ) ) // 범위 밖도 기본으로 답한다
             return false;
-        return setResponse( profileIndex, channelIndex, _settings._listChannel[channelIndex]._defaultResponse );
+        return setResponse( profileIndex, channelIndex, _physicsSettings._listChannel[channelIndex]._defaultResponse );
     }
 
     bool CollisionResponseEditModel::acceptText( string text )
     {
-        PhysicsSettings settings;
-        if ( settings.loadFromXMLText( text ) == false )
+        PhysicsSettings physicsSettings;
+        if ( physicsSettings.loadFromDetachedText( text ) == false )
         {
             _status = "The physics settings do not read (see the log)";
             return false;
         }
-        _text     = std::move( text );
-        _settings = std::move( settings );
+        _text            = std::move( text );
+        _physicsSettings = std::move( physicsSettings );
         return true;
     }
 } // namespace sw::editor

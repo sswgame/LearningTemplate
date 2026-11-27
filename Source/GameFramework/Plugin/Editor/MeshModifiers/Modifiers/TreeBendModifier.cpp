@@ -42,17 +42,17 @@ namespace sw::editor
                 return point._position;
             const uint32 axis = context._axisIndex;
             float3       wind = getVector3( _windParam );
-            MeshModifierUtil::setComponent( wind, axis, 0.0f );
+            MeshModifier::setComponent( wind, axis, 0.0f );
             const float32 windLength = wind.getLength();
             if ( windLength < MathUtil::kEpsilon )
                 return point._position;
             wind = wind * ( 1.0f / windLength );
 
-            const float32 root   = MeshModifierUtil::getComponent( context._bounds._min, axis ) + getFloat( _rootHeightParam );
-            const float32 height = MeshModifierUtil::getComponent( point._position, axis ) - root;
+            const float32 root   = MeshModifier::getComponent( context._bounds._min, axis ) + getFloat( _rootHeightParam );
+            const float32 height = MeshModifier::getComponent( point._position, axis ) - root;
             if ( height <= 0.0f )
                 return point._position;
-            const float32 ratio = height / MeshModifierUtil::getAxisLength( context );
+            const float32 ratio = height / MeshModifier::getAxisLength( context );
             const float32 sway  = 1.0f + getFloat( _swayParam ) * MathUtil::sin( MathUtil::kTwoPi * getFloat( _frequencyParam ) * context.getTime() );
             return point._position + wind * ( strength * sway * ratio * ratio );
         }

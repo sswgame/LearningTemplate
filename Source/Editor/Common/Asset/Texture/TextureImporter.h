@@ -2,14 +2,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {
     struct TextureFormatFamily;
 
-    class TaskManager;
+    class TaskSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -85,7 +85,7 @@ namespace sw::editor
          * @return 성공하면 true 입니다.
          */
         [[nodiscard]] static bool importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TextureImportResult* pOutResult = nullptr,
-                                                 TaskManager* pTaskManager = nullptr );
+                                                 TaskSubsystem* pTaskManager = nullptr );
 
         /** @brief 스위즐이나 그린 채널 반전 같은 채널 조작을 적용합니다. */
         static void applyChannelManipulations( RawImageData& rawImage, const TextureImportRule& rule, size_t totalPixels );
@@ -96,7 +96,7 @@ namespace sw::editor
          *          텍스처 캐시가 다시 읽는다. 임포트 설정은 매번 읽으므로 규칙을 고치면 재시작 없이 반영된다.
          *          `.hdr` 는 부동소수점으로 읽어 BC6H 와 RGBA16F 로만 임포트한다. 규칙의 포맷이 8비트이면 실패한다. `textures_raw/` 밖의 소스 이미지는 경고만 한다.
          *          바뀐 원본만 임포트한다(`AssetImportDigestUtil::importSources`). 루트 전체의 대조는 `importAllTextures`(`App --import-textures`)가 한다.
-         *          워커에서 불린다(`AssetHotReload` 의 임포트 잡) — UI 서브시스템을 건드리지 않고 공유 상태를 두지 않는다. 소스 이미지는 임포트했든 경고만 했든 처리한 것이고 `.dds` 는 처리하지 않은 것이다.
+         *          워커에서 불린다(`AssetHotReloadSubsystem` 의 임포트 잡) — UI 서브시스템을 건드리지 않고 공유 상태를 두지 않는다. 소스 이미지는 임포트했든 경고만 했든 처리한 것이고 `.dds` 는 처리하지 않은 것이다.
          */
         static void importChangedSources( AssetSourceBatch& batch );
 
@@ -107,22 +107,22 @@ namespace sw::editor
          *          판정은 파일 시간이 아니라 내용으로 한다. 원본과 DDS 를 둘 다 커밋하므로 `git` 이 시간 순서를 임의로 뒤집기 때문이다.
          *          원본이 사라진 스탬프 줄도 어긋남이다. ImportStale 은 줄만 지우고 DDS 는 두므로, 남은 DDS 는 사람이 정리한다.
          *          `.hdr` 는 부동소수점으로 읽어 BC6H 와 RGBA16F 로만 임포트한다. 규칙의 포맷이 8비트이면 그 원본의 실패로 보고한다.
-         * @param resourceRoot `Content/` 의 절대 경로입니다.
+         * @param contentRoot `Content/` 의 절대 경로입니다.
          * @param config 원본마다 규칙을 고르는 임포트 설정입니다. 콘텐츠 루트 기준 상대 경로로 매칭합니다.
          */
-        [[nodiscard]] static AssetImportSummary importAllTextures( const AbsolutePath& resourceRoot, const TextureImportConfig& config, AssetImportMode mode );
+        [[nodiscard]] static AssetImportSummary importAllTextures( const AbsolutePath& contentRoot, const TextureImportConfig& config, AssetImportMode mode );
 
         /**
          * @brief 원본 하나를 형식 묶음 @p family 의 쿠킹 변형으로 @p outputPath 에 씁니다. 원본 + 규칙이 중간본이고, 압축은 묶음마다 여기서 한다.
          * @details 밉 체인까지는 BC 임포트와 같은 함수다(같은 4 배수 다시 표본 · 같은 필터). 비압축 용도는 규칙 그대로, HDR 은 묶음의 형식(R16G16B16A16_FLOAT)으로 임포트한다. 인코더가 없는 형식이면 오류다.
          */
-        [[nodiscard]] static bool cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskManager* pTaskManager = nullptr );
+        [[nodiscard]] static bool cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskSubsystem* pTaskManager = nullptr );
 
         /**
          * @brief 접미사를 가진 묶음 @p family(ASTC · ETC2 — 모든 배포 대상의 합, `TextureFormatFamily::resolveCookFamilies`)로 모든 원본의 변형을 굽습니다(`App --cook-texture-variants` · `--check-texture-variants`).
          * @details 임포트한 DDS 곁에 쓰고 원본 폴더의 `import<접미사>.stamp` 로 대조한다(`AssetImportDigestUtil`). 곁 파일 규칙으로 팩에 담긴다(`SW_ASSET_COMPANION`).
          */
-        [[nodiscard]] static AssetImportSummary cookTextureVariants( const AbsolutePath& resourceRoot, const TextureImportConfig& config, const TextureFormatFamily& family, AssetImportMode mode );
+        [[nodiscard]] static AssetImportSummary cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, AssetImportMode mode );
 
         /**
          * @brief 원본 경로에 해당하는 DDS 경로를 만듭니다(`<x>/textures_raw/<y>.png` → `<x>/textures/<y>.dds`). `textures_raw/` 구간이 없으면 빈 문자열입니다.
@@ -134,9 +134,10 @@ namespace sw::editor
         static string resolveTextureAsset( string_view path );
 
         /**
-         * @brief 원본 바이트, 규칙(해석한 DXGI 포맷, 스위즐, 밉, sRGB, 그린 반전), 임포터 버전을 섞어 FNV-1a 64 해시를 계산합니다. 읽지 못하면 0 입니다.
+         * @brief 원본 바이트, 규칙(해석한 DXGI 포맷, 스위즐, 밉, sRGB, 그린 반전, 켠 후처리), 채널 팩 입력의 바이트, 임포터 버전을 섞어 FNV-1a 64 해시를 계산합니다. 원본이나 팩 입력을 읽지 못하면 0 입니다.
+         * @param outListInput 채널 팩 입력 파일의 자리를 더합니다(`IRawAssetImporter::computeSourceHash` 의 입력 기록).
          */
-        static uint64 computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule );
+        static uint64 computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput );
 
         /**
          * @brief 에디터 설정을 거치지 않은 기본 임포트 설정 경로(`<프로젝트>/Config/Editor/TextureImportConfig.json`)를 반환합니다.

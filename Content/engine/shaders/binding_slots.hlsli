@@ -17,7 +17,7 @@
  *   s0..s6 정적 샘플러 · s7 그림자 비교(DX12 · Vulkan) | DX11 은 s0..s3 엔진 슬롯 결합 샘플러 + s9..s15 정적 세트 — 4 절
  *   t0 space1 / u0 space1 bindless 텍스처 배열(DX12), Vulkan 은 set 1 binding 0..3 — 5 절
  *   그 밖: Vulkan set 0 시프트(6) · GL SSBO · 이미지 유닛(7) · 라이트 타입(8) · 패스 플래그(9) · 버퍼 배치 상수(10).
- *   에뮬 슬롯(엔진 텍스처 t32..t58 · 머티리얼 t16..t31)이 bindless 를 어떻게 흉내 내는지는 binding.hlsli 0 절(bindless 입문).
+ *   에뮬 슬롯(엔진 텍스처 t32..t63 · 머티리얼 t16..t31)이 bindless 를 어떻게 흉내 내는지는 binding.hlsli 0 절(bindless 입문).
  *
  * 모델 (언리얼 GPUScene 식): 셰이더 선언은 네 백엔드에서 **같다** — register(b#/t#/u#) 하나로 쓰고, 백엔드는
  * 그 번호를 각자의 방식으로 건다. 드로우마다 바뀌는 데이터는 바인딩을 갈아 끼우지 않고 **큰 버퍼에서 인덱스로 읽는다**
@@ -30,7 +30,7 @@
  *   ├────────────────────┼──────────────┼─────────────────────┼─────────────────────┼──────────────────┤
  *   │ PassCB / 컴퓨트 CB │ b0           │ 루트 CBV            │ UBO  binding 0      │ UBO 0            │
  *   │ MaterialCB (픽스처)│ b1           │ 루트 CBV            │ UBO  binding 1      │ UBO 1            │
- *   │ 엔진 텍스처 칸     │ t32..t58(에뮬)│ (없음)             │ (없음)              │ 텍스처 유닛 32..58│
+ *   │ 엔진 텍스처 칸     │ t32..t63(에뮬)│ (없음)             │ (없음)              │ 텍스처 유닛 32..63│
  *   │ 인스턴스 구조버퍼  │ t4           │ t 테이블            │ SSBO binding 16+4   │ SSBO 4           │
  *   │ 머티리얼 데이터    │ t5           │ t 테이블            │ SSBO binding 16+5   │ SSBO 5           │
  *   │ 머티리얼 텍스처    │ t16..t31(에뮬)│ (없음)             │ (없음)              │ 텍스처 유닛 16..31│
@@ -108,7 +108,12 @@
 #define SW_SLOT_ENGINE_TEX24    56
 #define SW_SLOT_ENGINE_TEX25    57
 #define SW_SLOT_ENGINE_TEX26    58
-#define SW_ENGINE_TEXTURE_COUNT 27
+#define SW_SLOT_ENGINE_TEX27    59
+#define SW_SLOT_ENGINE_TEX28    60
+#define SW_SLOT_ENGINE_TEX29    61
+#define SW_SLOT_ENGINE_TEX30    62
+#define SW_SLOT_ENGINE_TEX31    63
+#define SW_ENGINE_TEXTURE_COUNT 32
 
 // GPUScene 인스턴스 구조버퍼 (per-instance world/material). 네 백엔드 공통.
 #define SW_SLOT_INSTANCE_SRV 4
@@ -309,6 +314,7 @@
 // 8) 라이트 타입 — g_SwLights 원소의 `directionType.w` 에 들어가는 값.
 //    슬롯 번호는 아니지만 **C++ 와 셰이더가 같아야 하는 숫자**라 정본을 여기 둔다(이 파일이 양쪽에서 include 된다).
 //    값을 두 군데 두면 언젠가 갈라진다 — 그때 증상은 "빛 하나가 조용히 엉뚱하게 계산된다" 다.
+//    종류마다 받는 처리(조명 고리 · 점 근사 · 프로브 · 안개 · 그림자 …)는 C++ 표 LightKindTable(GPULight.h) 하나가 정하고 셰이더는 그 마스크 SW_LIGHT_KIND_*_MASK 를 받는다.
 // ------------------------------------------------------------------------------
 #define SW_LIGHT_TYPE_DIRECTIONAL 0
 #define SW_LIGHT_TYPE_POINT       1
@@ -317,7 +323,15 @@
 #define SW_LIGHT_TYPE_POINT2D    3 // 점 · 스폿(원뿔) 2D 빛 — 안 · 바깥 반경, 감쇠 지수, 노멀 맵 높이
 #define SW_LIGHT_TYPE_GLOBAL2D   4 // 전역 2D 빛 — 빛 받는 스프라이트의 바탕 밝기
 #define SW_LIGHT_TYPE_FREEFORM2D 5 // 자유 모양 2D 빛 — 다각형 안은 1, 밖은 감쇠 거리까지 줄어든다. 변은 바로 뒤의 FREEFORM2D_EDGE 원소들이다
-#define SW_LIGHT_TYPE_COUNT      6
+// 사각형 면광원(언리얼 Rect Light). 조명 식이 LTC 로 적분한다(lighting.hlsli LightData::evaluateRectLight). 그림자는 아직 없다(_params.x 는 늘 0).
+// 원소: positionRadius = (사각형 중심 xyz, 경계 구 반경 = 감쇠 반경 + 반 대각선) · colorIntensity = (색 rgb, 세기) · directionType = (빛이 나가는 면 노멀 xyz, 이 타입) ·
+//       params = (0, 반 높이 m, 양면이면 1, LTC 표의 첫 원소 — 프로브 버퍼 t13, 없으면 -1) · extra = (너비 축 단위 벡터 xyz, 반 너비 m). 높이 축은 cross( 노멀, 너비 축 )이다.
+#define SW_LIGHT_TYPE_RECT  6
+#define SW_LIGHT_TYPE_COUNT 7
+// LTC 표(면광원) — 지각 거칠기 × sqrt(1 - N·V) 가 SW_LTC_TABLE_SIZE² 칸이고, 칸 하나가 float4 SW_LTC_FLOAT4_PER_CELL 개다(C++ LTCTable.h 머리 주석).
+// 프로브 버퍼(t13)에 반사 프로브 텍셀처럼 붙는다. 엔진 텍스처 칸을 늘리지 않으려는 것이다(웹 포워드는 단계 텍스처 16 이 이미 찼다 — SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU).
+#define SW_LTC_TABLE_SIZE      64u
+#define SW_LTC_FLOAT4_PER_CELL 2u
 // 빛이 아니라 자유 모양 2D 빛의 변 하나(그 빛 원소 바로 뒤에 extra.z 개가 붙는다). 등록부의 빛 종류가 아니라 COUNT 밖이다.
 #define SW_LIGHT_TYPE_FREEFORM2D_EDGE 12
 // 자유 모양 2D 빛 하나의 변 수 상한 — 셰이더 루프의 끝이다. C++ FreeformLight2DComponent::setPoints 가 넘는 다각형을 받지 않는다.
@@ -361,9 +375,9 @@
 //       g_SkyLight = (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수 — 0 이면 스카이 라이트 없음, 첫 원소 번호, 0).
 //       첫 원소부터 텍셀(반사 프로브와 같은 차례 · 같은 거칠기 식), 그 뒤(첫 원소 + 단계 수 × 변 × 변)에 SH9 원소 SW_LIGHT_PROBE_FLOAT4_COUNT 개(확산).
 //       읽는 함수는 lighting.hlsli SkyLight 하나다. 쓰는 쪽은 C++ LightProbeElementBuilder::appendSkyLight.
-// 라이트 그리드가 경계 구로 클러스터에 넣는 타입의 비트(1 << 타입) — 점광 1 · 스폿 2 · 반사 프로브 13 · 프로브 볼륨 14. 생산자 둘(C++ LightGrid · light_grid.hlsl)이
+// 라이트 그리드가 경계 구로 클러스터에 넣는 타입의 비트(1 << 타입) — 점광 1 · 스폿 2 · 면광원 6 · 반사 프로브 13 · 프로브 볼륨 14. 생산자 둘(C++ LightGrid · light_grid.hlsl)이
 // 이 하나를 본다(타입을 더할 때 두 곳을 고치지 않는다). 값이 위 타입과 맞는지는 ShaderBindingSlots.h 가 확인한다.
-#define SW_LIGHT_GRID_LOCAL_TYPE_MASK 0x6006u
+#define SW_LIGHT_GRID_LOCAL_TYPE_MASK 0x6046u
 
 // 한 프레임에 GPU 로 보내는 라이트 수 상한(2D 그림자 토막 포함). 넘으면 엔진이 잘라 보내고 경고한다 —
 // 셰이더 루프가 이 수를 넘게 도는 일은 없다(g_SwLightCount 가 이 값으로 클램프된다).
@@ -448,14 +462,13 @@
 #define SW_LIGHT_GRID_VIEW_FLOAT4_COUNT 6u
 
 // ------------------------------------------------------------------------------
-// 11) 볼륨 안개 — 주 시점의 froxel 격자(안개 패스 fog.hlsl 이 읽고 컴퓨트 volumetric_fog.hlsl 이 쓴다). 화면 칸 X × Y, 시선 거리의 로그 조각 Z 개다.
-//     칸 번호는 (조각 × Y + y) × X + x, 원소는 float4(누적 산란 rgb, 누적 투과율). 조각 경계 거리는 fog_common.hlsli 가 정의한다(가까운 거리 SW_FOG_VOLUME_NEAR 에서 먼 거리까지).
-//     컴퓨트 입력(StructuredBuffer<float4> g_FogParams)은 float4 SW_FOG_VOLUME_PARAM_FLOAT4_COUNT 개이고 행 배치는 volumetric_fog.hlsl 머리 주석이다.
+// 11) 볼륨 안개 — 주 시점의 froxel 격자(froxel 패스 volumetric_fog.hlsl 이 쓰고 안개 패스 fog.hlsl 이 읽는다). 화면 칸 X × Y, 시선 거리의 로그 조각 Z 개다.
+//     격자는 2D 아틀라스 첨부(가로 X, 세로 Y × Z — 파이프라인 XML 의 FogFroxels · FogVolume 고정 크기)이고 텍셀 (x, 조각 × Y + y) 가 칸 하나다(FogMath::computeAtlasUv).
+//     조각 경계 거리는 fog_common.hlsli 가 정의한다(가까운 거리 SW_FOG_VOLUME_NEAR 에서 먼 거리까지).
 // ------------------------------------------------------------------------------
-#define SW_FOG_VOLUME_DIM_X              80u
-#define SW_FOG_VOLUME_DIM_Y              45u
-#define SW_FOG_VOLUME_DIM_Z              32u
-#define SW_FOG_VOLUME_NEAR               0.3f
-#define SW_FOG_VOLUME_PARAM_FLOAT4_COUNT 15u
+#define SW_FOG_VOLUME_DIM_X 80u
+#define SW_FOG_VOLUME_DIM_Y 45u
+#define SW_FOG_VOLUME_DIM_Z 32u
+#define SW_FOG_VOLUME_NEAR  0.3f
 
 #endif // SW_ENGINE_BINDINGSLOTS_HLSLI

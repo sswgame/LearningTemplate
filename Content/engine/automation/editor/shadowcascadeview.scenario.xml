@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="92d3fa2836a20651d75844d1b4225943"?>
+<!--
+  에디터 시나리오 — 보기 모드 ShadowCascades(그림자 캐스케이드): 씬 뷰 툴바 콤보로 고르면 표면이 읽는 방향광 캐스케이드의 색(0 빨강 · 1 초록 · 2 파랑 · 3 노랑, 그림자 거리 밖 회색)으로 바뀐다.
+  Lit · Unlit 과 다른 그림이어야 한다(셰이더 define SW_VIEWMODE_SHADOWCASCADE 이름이 어긋나면 컴파일은 되고 그림만 Lit 으로 남는다).
+  고르기는 그림자 읽기와 같은 함수다(binding_output.hlsli ShadowCascade::select).
+  실행: App -EnableEditor -scenario=engine/automation/editor/shadowcascadeview.scenario.xml -unattended
+-->
+<Scenario name="editor.shadowcascadeview" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
+	<Variable name="gv_editorUiScale" value="1.5"/>
+	<ResizeWindow width="1600" height="900"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus scene_view"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SceneViewDrawn" equals="1"/>
+	<Expect watch="Editor.SceneViewMode" is="Lit"/>
+	<Screenshot file="shadowcascade_lit.ppm" stability="Assets"/>
+	<EditorClick mark="viewport.viewMode"/>
+	<EditorWaitStable/>
+	<EditorClick mark="viewport.viewMode.unlit"/>
+	<WaitUntil watch="Editor.SceneViewMode" is="Unlit" timeoutFrames="90"/>
+	<Screenshot file="shadowcascade_unlit.ppm" stability="Assets"/>
+	<EditorClick mark="viewport.viewMode"/>
+	<EditorWaitStable/>
+	<EditorClick mark="viewport.viewMode.shadowcascades"/>
+	<WaitUntil watch="Editor.SceneViewMode" is="ShadowCascades" timeoutFrames="90"/>
+	<Screenshot file="shadowcascade.ppm" stability="Assets"/>
+	<EditorWaitStable/>
+	<ExpectImagesDiffer first="shadowcascade_lit.ppm" second="shadowcascade.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
+	<ExpectImagesDiffer first="shadowcascade_unlit.ppm" second="shadowcascade.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
+	<EditorClick mark="viewport.viewMode"/>
+	<EditorWaitStable/>
+	<EditorClick mark="viewport.viewMode.lit"/>
+	<WaitUntil watch="Editor.SceneViewMode" is="Lit" timeoutFrames="90"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

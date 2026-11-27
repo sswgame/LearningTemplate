@@ -11,7 +11,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -20,10 +20,10 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/EnumInfo.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
 
 #include <imgui.h>
 
@@ -144,7 +144,6 @@ namespace sw::editor
             /** @brief 값 위젯 테이블의 행입니다. 값을 바꿨으면 true 를 반환합니다. */
             struct WidgetRow
             {
-                GlobalVariableType _type;
                 bool ( *_draw )( GlobalVariablesViewModel& model, GlobalVariableInfo& info );
             };
 
@@ -152,25 +151,16 @@ namespace sw::editor
              * @brief 타입별 값 위젯 테이블입니다. 행 순서는 `GlobalVariableType` 열거자 순서이며, 새 타입은 여기 행 하나를 더합니다.
              * @details Core 는 에디터를 모르므로 위젯은 에디터가 자기 테이블로 가집니다(Core 의 처리 테이블과 같은 열거자로 고른다).
              */
-            static constexpr auto kArrWidgetRow = makeEnumTable<GlobalVariableType, WidgetRow>( {
-                { GlobalVariableType::Boolean, &drawBooleanWidget},
-                {   GlobalVariableType::Int32,   &drawInt32Widget},
-                {   GlobalVariableType::Float,   &drawFloatWidget},
-                {  GlobalVariableType::String,  &drawStringWidget},
-                {    GlobalVariableType::Enum,    &drawEnumWidget},
-                {GlobalVariableType::DiskPath,  &drawStringWidget}, // 글 칸이다 - 받을 때 절대화는 `setValueAsString` 이 한다
-                {  GlobalVariableType::Secret,  &drawSecretWidget},
+            static constexpr auto kArrWidgetRow = makeKeyedEnumTable<GlobalVariableType, WidgetRow>( {
+                { GlobalVariableType::Boolean, { &drawBooleanWidget }},
+                {   GlobalVariableType::Int32,   { &drawInt32Widget }},
+                {   GlobalVariableType::Float,   { &drawFloatWidget }},
+                {  GlobalVariableType::String,  { &drawStringWidget }},
+                {    GlobalVariableType::Enum,    { &drawEnumWidget }},
+                {GlobalVariableType::DiskPath,  { &drawStringWidget }},
+                // 글 칸이다 - 받을 때 절대화는 `setValueAsString` 이 한다
+                {  GlobalVariableType::Secret,  { &drawSecretWidget }},
             } );
-
-            static constexpr bool isWidgetTableInTypeOrder()
-            {
-                for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( GlobalVariableType::Count ); ++rowIndex )
-                {
-                    if ( kArrWidgetRow[static_cast<GlobalVariableType>( rowIndex )]._type != static_cast<GlobalVariableType>( rowIndex ) )
-                        return false;
-                }
-                return true;
-            }
 
             static bool drawVariableWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
@@ -184,7 +174,6 @@ namespace sw::editor
                 return kArrWidgetRow[info._type]._draw( model, info );
             }
         };
-        static_assert( GlobalVariablesPanelInternal::isWidgetTableInTypeOrder(), "GlobalVariablesPanel widget rows must follow GlobalVariableType order" );
     } // namespace
 
     /** @brief 변수 목록 테이블의 공통 플래그입니다. */

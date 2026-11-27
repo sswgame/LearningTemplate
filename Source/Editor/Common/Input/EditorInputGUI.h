@@ -1,20 +1,20 @@
 /**
  * @file EditorInputGUI.h
  * @brief 입력 맵에 없는 에디터 입력을 ImGui 로 옮기는 유일한 곳입니다 — 맥락 메뉴, 끌어 놓기, 항목 클릭 · 포인터 상태, 비맥락 팝업 열기.
- * @details 키 · 단축키는 엔진 입력 맵(`EditorInputActions`)이 판정한다. 여기는 그 맵이 모르는 것(어느 항목 위에서 눌렀나, 무엇을 끄나, 캔버스 도구의 포인터)만 맡는다.
+ * @details 키 · 단축키는 엔진 입력 맵(`EditorInputActionSubsystem`)이 판정한다. 여기는 그 맵이 모르는 것(어느 항목 위에서 눌렀나, 무엇을 끄나, 캔버스 도구의 포인터)만 맡는다.
  *          패널 층(Panels · AssetTypeActions · Viewport)는 ImGui 입력 함수를 직접 부르지 않고 이 파일만 쓴다(`EditorImGuiInputGuard.h`, `docs/agents/EditorUI.md` 입력 절).
- *          클릭 · 끌기 · 더블클릭의 문턱은 입력 맵의 값 하나다 — `EditorInputActions::processFrame` 이 ImGui 에 같은 값을 넣는다.
+ *          클릭 · 끌기 · 더블클릭의 문턱은 입력 맵의 값 하나다 — `EditorInputActionSubsystem::processFrame` 이 ImGui 에 같은 값을 넣는다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
-#include "Editor/Common/Commands/EditorDragPayload.h"
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Input/EditorDragPayload.h"
 
 namespace sw::editor
 {
@@ -215,9 +215,9 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 5) 패널 액션(명령이 아닌 키 — 행 이동 · 비행 · 이름 바꾸기 시작). 범위는 액션의 레이어
         // ------------------------------------------------------------------------------
-        /** @brief 에디터 입력 맵의 액션이 이번 프레임에 발화했으면 true 입니다(`EditorInputActions::wasActionTriggered`). */
+        /** @brief 에디터 입력 맵의 액션이 이번 프레임에 발화했으면 true 입니다(`EditorInputActionSubsystem::wasActionTriggered`). */
         static bool wasActionTriggered( string_view action );
-        /** @brief 에디터 입력 맵의 액션이 눌려 있으면 true 입니다(`EditorInputActions::isActionDown`). */
+        /** @brief 에디터 입력 맵의 액션이 눌려 있으면 true 입니다(`EditorInputActionSubsystem::isActionDown`). */
         static bool isActionDown( string_view action );
         /**
          * @brief 몸짓 동안만 켜는 모드 레이어(`Editor.Viewport.Fly` — 오른쪽 단추를 누른 동안의 WASD)를 켜고 끕니다(`EditorShortcutMap::setModeLayerEnabled`).

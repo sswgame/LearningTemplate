@@ -3,9 +3,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
 
@@ -20,7 +20,7 @@
  */
 SW_TEST_CASE( AppearanceCookTest, CookEntryCatalogsMatchTheRuntimeFiles )
 {
-    const sw::expected<sw::PackConfig> loadedConfig = sw::ConfigManager::readConfig( sw::PackConfig::kConfigFile );
+    const sw::expected<sw::PackConfig> loadedConfig = sw::ConfigSubsystem::readConfig( sw::PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     const sw::PackConfig& config = *loadedConfig;
     SW_REQUIRE_TRUE( config._cookRules._listEntryCatalog.empty() == false );
@@ -31,7 +31,7 @@ SW_TEST_CASE( AppearanceCookTest, CookEntryCatalogsMatchTheRuntimeFiles )
     SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", "appearance", appearanceFolder ) );
     for ( const sw::PackEntryCatalog& entry : config._cookRules._listEntryCatalog )
     {
-        const sw::string                                 entryPath = sw::FileUtil::joinPath( "common", entry._path );
+        const sw::string                                 entryPath = sw::PathText::joinPath( "common", entry._path );
         sw::StringBuilder<sw::constant::buffer::kMax256> prefixBuilder;
         prefixBuilder.appendFormat( "%#/", appearanceFolder );
         const sw::string_view                           prefix  = prefixBuilder.view();

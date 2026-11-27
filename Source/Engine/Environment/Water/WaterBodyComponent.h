@@ -6,10 +6,11 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -22,12 +23,15 @@
 namespace sw
 {
     class Material;
-    struct MeshVertex;
+    class Mesh;
+    struct MeshAssetData;
+    struct MeshAssetFormat;
 
     class GameObjectManager;
     class MeshInstanceBatch;
     class PrimitiveRegistry;
     class TerrainHeightfield;
+    class WaterBodyComponent;
 
     /** @brief 수면의 형태입니다. */
     ENUM()
@@ -52,11 +56,47 @@ namespace sw
 namespace sw
 {
     /**
+     * @class IWaterSurfacePreview
+     * @brief 구운 수면이 없는 물의 수면 메시를 그 자리에서 짓는 쪽입니다(소스 실행 · 에디터 미리보기). 게임 스레드에서 부릅니다.
+     * @details 메시 짓기는 도구의 일이라 개발 전용 폴더(`Engine/Environment/Water/Dev/WaterSurfaceBuilder`)가 정적 등록으로 하나 건다. 배포는 그 폴더를 짓지 않아 창구가 없고,
+     *          쿠킹이 구운 수면(`_bakedSurface`)만 읽는다(`ISplineRoadPreview` 와 같은 갈림).
+     */
+    class SW_API IWaterSurfacePreview
+    {
+    public:
+        virtual ~IWaterSurfacePreview() = default;
+
+        /** @brief @p water 의 수면 기하를 오너 원점 @p origin 기준 로컬로 @p outData 에 짓습니다(깊이는 @p pTerrain 에서, 없으면 깊은 물). 지을 것이 없으면 false 입니다. */
+        [[nodiscard]] virtual bool buildSurface( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, MeshAssetData& outData ) const = 0;
+
+        /** @brief 등록된 창구입니다. 개발 전용 소스가 없으면(배포) nullptr 입니다. */
+        [[nodiscard]] static const IWaterSurfacePreview* find();
+        /** @brief 창구를 겁니다(정적 등록자가 부른다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 false 입니다. */
+        [[nodiscard]] static bool attach( IWaterSurfacePreview* pPreview );
+        /** @brief 걸린 창구를 뗍니다(건 이미지가 내려갈 때). */
+        static void detach( IWaterSurfacePreview* pPreview );
+
+        /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
+        struct Registrar final : StaticRegistrar<IWaterSurfacePreview*>
+        {
+            explicit Registrar( IWaterSurfacePreview& preview )
+                : StaticRegistrar{ &preview, &IWaterSurfacePreview::attach, &IWaterSurfacePreview::detach }
+            {
+            }
+        };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
      * @class WaterBodyComponent
      * @brief 수면 메시(격자) 하나를 `MeshInstanceBatch` 로 그리고(반투명 패스), 같은 파도 식으로 CPU 질의에 답합니다.
      * @details 파도는 월드 (x, z) 의 함수라 수면 메시를 어디에 두든 이어지고, CPU 질의(`computeSurfaceHeight`)와 정점 셰이더가 같은 값을 낸다
      *          (`WaterWaveMath` 와 `gerstner.hlsli`, `RenderPassGPUTest.WaterWaveShaderMatchesCPU`). 파도 시간은 이 컴포넌트가 틱마다 쌓아 머티리얼에 싣고,
      *          질의도 그 시간을 쓴다(`getWaveTime`).
+     *          수면 메시는 쿠킹이 굽는다(`_bakedSurface` 의 구간 `_bakedSection`, 씬마다 파일 하나). 구운 수면이 없으면 미리보기 창구(`IWaterSurfacePreview`, 개발 전용)가 짓고,
+     *          둘 다 없으면(배포의 쿠킹하지 않은 물) 오류를 남기고 그리지 않는다. 질의(높이 · 노멀 · 흐름)는 메시가 아니라 저장된 모양(`_size` · `_listRiverPoint`)과 파도 식으로 답한다.
      *          수면 아래 깊이는 메시를 만들 때 지형(`TerrainComponent`)을 읽어 정점 색 알파에 베이크한다. 반투명 패스에는 장면 깊이 입력이 없어
      *          화면 공간에서 두께를 측정할 수 없기 때문이다. 지형이 없으면 깊은 물이다. 강은 정점 색 rg 에 흐름 방향을 싣는다(물결이 흐른다).
      *          강 경로는 점 목록이다. 같은 오브젝트에 스플라인 어댑터(GameFramework `SplineRiverPathComponent`)가 있으면 어댑터가 점을 만들어 넘기고(`setRiverPathFromSource`)
@@ -165,17 +205,24 @@ namespace sw
         /** @brief 이 액체가 내는 표면 종류 이름입니다. 비면 표의 물 종류다(`SurfaceSample`) — 용암 호수는 같은 물 질의에 `Lava` 를 낸다. */
         const hashed_string& getSurfaceKind() const { return _surfaceKind; }
         void                 setSurfaceKind( const hashed_string& kind ) { _surfaceKind = kind; }
+        WaterBodyShape       getShape() const { return _shape; }
+        const float2&        getSize() const { return _size; }
+        float32              getCellSize() const { return _cellSize; }
+        /** @brief 쿠킹이 구운 수면 메시입니다(씬마다 파일 하나). 비었으면 쿠킹하지 않은 물입니다. */
+        const AssetRef<MeshAssetFormat>& getBakedSurface() const { return _bakedSurface; }
+        /** @brief 구운 수면 메시에서 이 물의 구간 이름입니다. */
+        const hashed_string& getBakedSection() const { return _bakedSection; }
 
     private:
         friend struct WaterBodyComponentTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+        /** @brief 구운 수면(있으면) 또는 미리보기가 지은 수면 메시입니다. 둘 다 없으면 오류를 한 번 남기고 nullptr 입니다. 지형 깊이를 구웠는지(`_bBuiltOnTerrain`)도 정한다. */
+        shared_ptr<Mesh> acquireSurfaceMesh();
+        /** @brief 파도를 뺀 수면 바운드 반지름(오너 원점 기준)입니다. 저장된 모양에서 구한다 — 구운 수면도 같은 값이다. */
+        float32 computeSurfaceRadius() const;
         /** @brief 강에서 (x, z) 에 가장 가까운 경로 위 점의 기준 높이와 그 구간의 진행 방향(xz, 정규화)을 찾습니다. 띠 밖이면 false 를 반환합니다. */
         [[nodiscard]] bool findRiverBase( float32 worldX, float32 worldZ, float32& outBaseHeight, float2& outDirection ) const;
         /** @brief (x, z) 의 파도 없는 기준면 높이입니다. 덮지 않으면 false 입니다. */
         [[nodiscard]] bool findBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const;
-        /** @brief 호수 격자 정점을 만듭니다(깊이는 @p pTerrain 에서). */
-        void makeLakeVertices( const TerrainHeightfield* pTerrain, vector<MeshVertex>& outListVertex, float32& outBoundsRadius ) const;
-        /** @brief 강 띠 정점을 만듭니다. */
-        void makeRiverVertices( const TerrainHeightfield* pTerrain, vector<MeshVertex>& outListVertex, float32& outBoundsRadius ) const;
         /** @brief 머티리얼 인스턴스에 파도, 색, 시간을 싣습니다. */
         void writeMaterialValues();
         /** @brief 지금 진폭 배율의 파도를 더한 수면 바운드 반지름입니다(파도가 메시를 위아래와 옆으로 민다). */
@@ -224,6 +271,10 @@ namespace sw
         float4 _fogColor;
         PROPERTY( Category = "Underwater", DisplayName = "Fog Density", Min = 0.0 )
         float32 _fogDensity;
+        PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Surface", Tooltip = "Surface mesh the cook baked for this water (written by the cook, empty in source scenes)" )
+        AssetRef<MeshAssetFormat> _bakedSurface;
+        PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Section", Tooltip = "Section of this water in the baked surface mesh (written by the cook)" )
+        hashed_string _bakedSection;
 
         SW_TRANSIENT EnvironmentMaterial _material;
         SW_TRANSIENT unique_ptr<MeshInstanceBatch> _batch;
@@ -231,11 +282,12 @@ namespace sw
         SW_TRANSIENT float3                        _surfaceOrigin;      ///< 메시를 만들 때의 오너 월드 위치다.
         PROPERTY( RuntimeState )
         float32              _waveTime;
-        SW_TRANSIENT float32 _waveAmplitudeScale;   ///< 런타임 진폭 배율(저장하지 않는다 — 날씨가 정한다)
-        SW_TRANSIENT float32 _boundsWaveScale;      ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
-        SW_TRANSIENT float32 _surfaceBoundsRadius;  ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
-        SW_TRANSIENT atomic<bool> _bOriginDirty;    ///< 오너가 움직여 수면 원점이 낡았다
-        SW_TRANSIENT bool         _bBuiltOnTerrain; ///< 마지막 수면이 지형 깊이를 구웠다
-        SW_TRANSIENT bool         _bRebuildQueued;  ///< 다시 만들기가 틱 뒤로 줄 서 있다(`queueRebuild` 가 세우고 `rebuildSurface` 가 지운다)
+        SW_TRANSIENT float32 _waveAmplitudeScale;        ///< 런타임 진폭 배율(저장하지 않는다 — 날씨가 정한다)
+        SW_TRANSIENT float32 _boundsWaveScale;           ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
+        SW_TRANSIENT float32 _surfaceBoundsRadius;       ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        SW_TRANSIENT atomic<bool> _bOriginDirty;         ///< 오너가 움직여 수면 원점이 낡았다
+        SW_TRANSIENT bool         _bBuiltOnTerrain;      ///< 마지막 수면이 지형 깊이를 구웠다
+        SW_TRANSIENT bool         _bRebuildQueued;       ///< 다시 만들기가 틱 뒤로 줄 서 있다(`queueRebuild` 가 세우고 `rebuildSurface` 가 지운다)
+        SW_TRANSIENT bool         _bReportedBakeMissing; ///< 구운 수면도 미리보기도 없다는 오류를 한 번 남겼다
     };
 } // namespace sw

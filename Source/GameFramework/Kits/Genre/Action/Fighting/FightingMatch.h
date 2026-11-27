@@ -11,9 +11,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -21,7 +21,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Action/Fighting/FighterCatalog.h"
-#include "GameFramework/Runtime/Character/Combat/FrameData.h"
+#include "GameFramework/Runtime/Character/Combat/MoveFrameData.h"
 #include "GameFramework/Runtime/Character/Input/InputCommandBuffer.h"
 #include "GameFramework/Runtime/Gameplay/Match/RoundSeries.h"
 
@@ -122,29 +122,34 @@ namespace sw
         Knockout
     };
 
+    /** @brief `FightingEvent` 의 종류입니다(`FightingEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class FightingEventKind : uint8
+    {
+        MoveStarted = 0, ///< `_value` 는 기술 인덱스
+        Hit,             ///< `_value` 는 피해
+        Blocked,         ///< `_value` 는 가드 피해
+        Screw,
+        Bound,
+        WallSplat,
+        ThrowGrab,
+        ThrowBroken,
+        ThrowLanded, ///< `_value` 는 피해
+        Sidestep,
+        RageEntered,
+        RageArt,
+        HeatActivated,
+        Knockout,
+        TimeOut,
+        RoundEnd, ///< `_value` 는 이긴 쪽(`FightingMatch::kDraw` 면 무승부)
+        MatchEnd, ///< `_value` 는 이긴 쪽
+        Count
+    };
+
     /** @brief 대전 중에 일어난 일입니다. `pollEvents` 로 가져갑니다. 상태 저장에는 포함되지 않으며, 롤백으로 다시 돌릴 때 중복 이벤트는 게임이 걸러야 합니다. */
     struct FightingEvent
     {
-        enum class Kind : uint8
-        {
-            MoveStarted = 0, ///< `_value` 는 기술 인덱스
-            Hit,             ///< `_value` 는 피해
-            Blocked,         ///< `_value` 는 가드 피해
-            Screw,
-            Bound,
-            WallSplat,
-            ThrowGrab,
-            ThrowBroken,
-            ThrowLanded, ///< `_value` 는 피해
-            Sidestep,
-            RageEntered,
-            RageArt,
-            HeatActivated,
-            Knockout,
-            TimeOut,
-            RoundEnd, ///< `_value` 는 이긴 쪽(`FightingMatch::kDraw` 면 무승부)
-            MatchEnd  ///< `_value` 는 이긴 쪽
-        };
+        using Kind = FightingEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `FightingEventKind` 이다
 
         hashed_string   _moveID{};
         optional<int32> _player{}; ///< 이벤트와 관련된 플레이어(공격하거나 발동한 쪽)

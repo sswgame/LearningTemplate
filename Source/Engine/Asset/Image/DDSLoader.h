@@ -1,10 +1,11 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
+#include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Content/AssetID.h"
 
 namespace sw
@@ -85,21 +86,6 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct DDSFormatSize
-     * @brief DXGI 형식 하나의 블록 크기(가로 · 세로 화소)와 블록 바이트입니다. 압축 없는 형식은 1×1 블록 = 화소 하나입니다.
-     */
-    struct DDSFormatSize
-    {
-        uint32 _dxgiFormat;
-        uint32 _blockWidth;
-        uint32 _blockHeight;
-        uint32 _blockBytes;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
      * @struct DDSHeaderInfo
      * @brief DDS 머리(매직 · 머리 · DX10 머리)를 푼 결과입니다 — 픽셀을 읽지 않고 크기 · 형식 · 밉 · 층과 픽셀이 시작하는 자리를 안다(`DDSLoader::parseHeader`).
      */
@@ -132,7 +118,7 @@ namespace sw
     struct SW_API DDSLoader
     {
         /**
-         * @brief VFS 리소스 상대 경로(예: "textures/splash.dds")에서 DDS 텍스처를 로드합니다(.pack 아카이브와 낱개 파일 모두 같은 방식으로).
+         * @brief VFS 에셋 상대 경로(예: "textures/splash.dds")에서 DDS 텍스처를 로드합니다(.pack 아카이브와 낱개 파일 모두 같은 방식으로).
          */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, DDSImageData& outImage );
 

@@ -435,7 +435,7 @@ namespace sw
                 else if ( value._type != RespType::BulkString )
                     reply._result = CacheResult::Invalid;
                 else
-                    accessValue( reply ) = value._bytes;
+                    accessValue( reply ).assign( value._bytes.data(), value._bytes.data() + value._bytes.size() ); // 캐시 답 형식(`CacheReply`)은 저장소 공용이다
                 break;
             }
             case CacheOperation::Set:
@@ -582,7 +582,8 @@ namespace sw
         }
         if ( step == RESPCacheStoreInternal::kStepSecond ) // GET 의 답이다. 다음 명령을 정한다
         {
-            const bool bMatches = value._type == RespType::BulkString && value._bytes == accessExpected( operation._request );
+            const vector<uint8>& expectedBytes = accessExpected( operation._request );
+            const bool           bMatches      = value._type == RespType::BulkString && value._bytes.view() == string_view( reinterpret_cast<const utf8*>( expectedBytes.data() ), expectedBytes.size() );
             if ( reply._result == CacheResult::Ok && bMatches == false )
                 reply._result = CacheResult::Conflict;
             if ( reply._result != CacheResult::Ok )
@@ -736,9 +737,10 @@ namespace sw
         if ( channel.substr( 0, _settings->_keyPrefix.size() ) != _settings->_keyPrefix )
             return;
         _messageBuffer.push( CacheMessage{} );
-        CacheMessage& message  = _messageBuffer.getLast();
-        message._channel       = string( channel.substr( _settings->_keyPrefix.size() ) );
-        accessBytes( message ) = value._listElement[2]._bytes;
+        CacheMessage& message    = _messageBuffer.getLast();
+        message._channel         = string( channel.substr( _settings->_keyPrefix.size() ) );
+        const SecretBuffer& body = value._listElement[2]._bytes;
+        accessBytes( message ).assign( body.data(), body.data() + body.size() );
     }
 
     void RESPCacheStore::waitForSubscriptionAck()
@@ -772,7 +774,7 @@ namespace sw
         RESPCommand command{ "AUTH" };
         if ( _settings->_userName.empty() == false )
             command.addText( _settings->_userName );
-        command.addText( _settings->_password );
+        command.addText( _settings->_password.reveal() );
         return command;
     }
 } // namespace sw

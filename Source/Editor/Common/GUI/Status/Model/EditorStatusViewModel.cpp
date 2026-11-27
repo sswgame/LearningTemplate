@@ -3,17 +3,17 @@
 #include "Editor/Common/GUI/Status/Model/EditorStatusViewModel.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
-#include "Editor/Common/Commands/Scene/EditorLightProbeBakeSession.h"
-#include "Editor/Common/Commands/Scene/EditorReflectionProbeBakeSession.h"
+#include "Editor/Common/Commands/Scene/EditorLightProbeBakeSubsystem.h"
+#include "Editor/Common/Commands/Scene/EditorReflectionProbeBakeSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 namespace sw::editor
 {
     bool EditorStatusViewModel::gatherAssetImport( EditorAssetImportStatus& outStatus )
     {
-        // 상태줄은 에디터 컨텍스트가 활성일 때만 그려지고 AssetHotReload 는 그 범위의 서브시스템이다 — 없으면 버그.
-        const AssetHotReload& hotReload = getSubsystem<AssetHotReload>();
+        // 상태줄은 에디터 컨텍스트가 활성일 때만 그려지고 AssetHotReloadSubsystem 는 그 범위의 서브시스템이다 — 없으면 버그.
+        const AssetHotReloadSubsystem& hotReload = getSubsystem<AssetHotReloadSubsystem>();
         if ( hotReload.isImportBusy() == false )
             return false;
         outStatus._runningCount = static_cast<uint32>( hotReload.getRunningImportCount() );
@@ -23,7 +23,7 @@ namespace sw::editor
 
     bool EditorStatusViewModel::gatherLightProbeBake( EditorProbeBakeStatus& outStatus )
     {
-        const EditorLightProbeBakeSession* pSession = findSubsystem<EditorLightProbeBakeSession>();
+        const EditorLightProbeBakeSubsystem* pSession = findSubsystem<EditorLightProbeBakeSubsystem>();
         if ( pSession == nullptr || pSession->isRunning() == false )
             return false;
         outStatus._done         = pSession->getVolumeIndex() + 1;
@@ -34,7 +34,7 @@ namespace sw::editor
 
     bool EditorStatusViewModel::gatherReflectionProbeBake( EditorProbeBakeStatus& outStatus )
     {
-        const EditorReflectionProbeBakeSession* pSession = findSubsystem<EditorReflectionProbeBakeSession>();
+        const EditorReflectionProbeBakeSubsystem* pSession = findSubsystem<EditorReflectionProbeBakeSubsystem>();
         if ( pSession == nullptr || pSession->isRunning() == false )
             return false;
         outStatus._done  = pSession->getDoneProbeCount();
@@ -44,14 +44,14 @@ namespace sw::editor
 
     void EditorStatusViewModel::cancelLightProbeBake()
     {
-        EditorLightProbeBakeSession* pSession = findSubsystem<EditorLightProbeBakeSession>();
+        EditorLightProbeBakeSubsystem* pSession = findSubsystem<EditorLightProbeBakeSubsystem>();
         if ( pSession != nullptr && pSession->isRunning() )
             pSession->cancel( "canceled" );
     }
 
     void EditorStatusViewModel::cancelReflectionProbeBake()
     {
-        EditorReflectionProbeBakeSession* pSession = findSubsystem<EditorReflectionProbeBakeSession>();
+        EditorReflectionProbeBakeSubsystem* pSession = findSubsystem<EditorReflectionProbeBakeSubsystem>();
         if ( pSession != nullptr && pSession->isRunning() )
             pSession->cancel( "canceled" );
     }

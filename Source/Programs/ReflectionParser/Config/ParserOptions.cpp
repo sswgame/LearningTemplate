@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Programs/ReflectionParser/Config/ParserConfigKeys.h"
+#include "Programs/ReflectionParser/Config/ParserConfig.h"
 
 namespace sw
 {
@@ -80,7 +80,7 @@ namespace sw
                         continue;
                     }
                     string text;
-                    if ( FileUtil::readTextFile( FileUtil::toDiskPath( argv[argIndex] + 1 ), text ) == false )
+                    if ( FileUtil::readTextFile( FileUtil::toDiskPath( argv[argIndex] + 1 ), text ).has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "ParserOptions.CouldNotReadResponse", "Could not read the response file: %#", argv[argIndex] + 1 );
                         return false;

@@ -8,14 +8,14 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/SceneManager.h"
-#include "Engine/Serialization/Format/FormatUpgrade.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -26,7 +26,7 @@
 #include "GameFramework/Runtime/Gameplay/GameState/StateSectionTableUtil.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Quest/QuestLog.h"
 
 namespace sw
@@ -38,7 +38,7 @@ namespace sw
             /** @brief 활성 씬에서 열린 월드 상태(씬에 하나)입니다. 없으면 답을 채우고 nullptr 입니다. */
             static GameStateComponent* findGameState( string& outReply )
             {
-                SceneManager* const      pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* const    pSceneManager = game::findSubsystem<SceneSubsystem>();
                 const GameObjectManager* pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
                 if ( pManager == nullptr )
                 {
@@ -61,7 +61,7 @@ namespace sw
                 GameStateComponent* pState = findGameState( outReply );
                 if ( pState == nullptr )
                     return true;
-                WeatherSystem&      weather   = pState->getWeather();
+                WeatherState&       weather   = pState->getWeather();
                 const hashed_string weatherID = hashed_string( listArgument[0] );
                 weather.forceWeather( weatherID, duration, true );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

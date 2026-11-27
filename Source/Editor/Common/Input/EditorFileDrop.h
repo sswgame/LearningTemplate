@@ -8,12 +8,12 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Window/WindowFileDrop.h"
+#include "Engine/Window/WindowFileDropEvent.h"
 
 namespace sw::editor
 {

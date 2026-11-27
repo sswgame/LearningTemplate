@@ -1,12 +1,12 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Character/Fit/CharacterGeometry.h"
-#include "Engine/Character/Fit/FitOperator.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/FitPartDef.h"
 #include "Engine/Character/Fit/FitSolver.h"
 #include "Engine/Character/Fit/FitTables.h"
+#include "Engine/Character/Fit/IFitOperator.h"
 
 using namespace sw;
 

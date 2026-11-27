@@ -4,15 +4,15 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Color.h"
 
+#include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
-#include "Editor/Common/Config/EditorThemeKey.h"
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Reflection/EnumName.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
+#include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
 
 struct ImDrawList;
 
@@ -112,7 +112,7 @@ namespace sw::editor
         static void saveToConfig();
 
         /** @brief 테마를 실시간으로 조정하는 모달 대화상자를 그립니다. */
-        static void drawThemeSettingsDialog( bool* pOpen );
+        static void drawThemePreferencesDialog( bool* pOpen );
 
         /** @brief 액센트 색을 바꾸고 테마를 다시 적용합니다. */
         static void setAccentColor( const Color& accentColor );

@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -33,6 +33,7 @@ namespace sw
     class Wallet;
 
     /** @brief 죽음과 휴식 알림의 종류입니다. */
+    ENUM()
     enum class MetroidvaniaDeathRestEventKind : uint8
     {
         Rested = 0,      ///< `_id` 는 지점
@@ -43,6 +44,7 @@ namespace sw
         FlaskUsed,       ///< `_amount` 는 남은 충전 수
         EnemyKilled,     ///< `_id` 는 적 종류, `_amount` 는 얻은 통화
         BossDefeated,    ///< `_id` 는 보스 플래그
+        Count
     };
 
     /** @brief 죽음과 휴식 알림 하나입니다. */

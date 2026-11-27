@@ -3,10 +3,11 @@
 #include "pch.h"
 
 #include "Core/Network/Tests/FakeNetPeers.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameReplication.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameReplicationClient.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameReplicationServer.h"
 
 using namespace sw;
 

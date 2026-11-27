@@ -11,13 +11,13 @@
 
 #include "Engine/Destruction/Fracture/FractureComponent.h"
 #include "Engine/Foundation/StateHashBuilder.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/NetObjectTable.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
@@ -40,10 +40,10 @@ namespace sw
     void DestructionNetSessionComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다 - 전역 세션을 찾지 않는다(`SceneNetLink`). 링크가 비면 혼자 하는 게임이다.
+        // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다 - 전역 세션을 찾지 않는다(`SceneNetLinkSubsystem`). 링크가 비면 혼자 하는 게임이다.
         GameObject*         pOwner   = getOwner();
         GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        const NetLinkValue* pLink    = SceneNetLink::findBoundFor( *this );
+        const NetLinkValue* pLink    = SceneNetLinkSubsystem::findBoundFor( *this );
         if ( pLink == nullptr )
             return; // 혼자 하는 게임 - 복제할 상대가 없다
         const NetLinkValue& link = *pLink;
@@ -54,8 +54,8 @@ namespace sw
         const DestructionNetSide side = link._role == NetLinkRole::Server ? DestructionNetSide::Server : DestructionNetSide::Client;
         _session.initialize( *link._pPeers, *link._pRouter, *pManager, side, settings );
         // 해시 이력(`-gv_stateHashHistory`)이 켜져 있으면 파괴 구조 해시를 `destruction` 줄로 같은 틱에 남긴다 — 씬 해시가 같아도 구조가 갈린 틱을 찾는다.
-        StateHashHistory* pHistory       = game::findSubsystem<StateHashHistory>();
-        const bool        bRecordsHashes = pHistory != nullptr && pHistory->isRecording() && _session.isActive();
+        StateHashHistorySubsystem* pHistory       = game::findSubsystem<StateHashHistorySubsystem>();
+        const bool                 bRecordsHashes = pHistory != nullptr && pHistory->isRecording() && _session.isActive();
         if ( bRecordsHashes )
             _hashSubscription = pHistory->registerChannel( "destruction", &_session );
     }
@@ -91,7 +91,7 @@ namespace sw
     void DestructionNetSessionComponent::reportReplicaStats()
     {
         // 복제 표(프로파일러의 `replicas=`)는 전역 세션의 것이다 - 이 월드의 링크가 전역 세션의 창구일 때만 올린다(가상 서버 하니스의 월드는 올리지 않는다).
-        GameNetSession* pNetSession = game::findSubsystem<GameNetSession>();
+        GameNetSessionSubsystem* pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
         if ( pNetSession == nullptr )
             return;
         // 누적 셈을 틱마다 올린다(같은 이름은 덮는다). 서버는 보낸 양, 클라이언트는 받아 적용한 자세 · 사건 수가 갱신 수이다.
@@ -154,7 +154,7 @@ namespace sw
             _server.initialize( &host, &manager, settings );
         else
             _client.initialize( &host, &manager, router.getWorldClock(), settings );
-        NetObjectTable& table = manager.getSubsystem<NetObjectTable>();
+        NetObjectTableSubsystem& table = manager.getSubsystem<NetObjectTableSubsystem>();
         table.captureSceneObjects( SceneIterationKey{} );
         _seenSpawnedRevision = table.getSpawnedRevision();
         registerNumberedObjects();
@@ -166,8 +166,8 @@ namespace sw
     void DestructionNetSession::registerNumberedObjects()
     {
         vector<GameObject*> listObject;
-        _pManager->getSubsystem<NetObjectTable>().collectObjects( listObject );
-        const NetObjectTable& table = _pManager->getSubsystem<NetObjectTable>();
+        _pManager->getSubsystem<NetObjectTableSubsystem>().collectObjects( listObject );
+        const NetObjectTableSubsystem& table = _pManager->getSubsystem<NetObjectTableSubsystem>();
         // 등록된 번호는 멤버 색인(`_mapEntryIndex`)으로 가린다 — 오브젝트마다 항목 목록을 훑지 않는다. 항목 순서는 오브젝트를 만나는 순서 그대로다.
         _mapEntryIndex.reserve( _listEntry.size() + listObject.size() );
         for ( GameObject* pObject : listObject )
@@ -219,7 +219,7 @@ namespace sw
         if ( _routerSubscription.isActive() == false )
             return;
         // 플레이 중에 번호를 받은 파괴 오브젝트(서버의 registerSpawned · 클라이언트의 bindSpawned)를 등록한다.
-        const uint32 spawnedRevision = _pManager->getSubsystem<NetObjectTable>().getSpawnedRevision();
+        const uint32 spawnedRevision = _pManager->getSubsystem<NetObjectTableSubsystem>().getSpawnedRevision();
         if ( spawnedRevision != _seenSpawnedRevision )
         {
             _seenSpawnedRevision = spawnedRevision;

@@ -11,8 +11,8 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Reflection/TypeInfo.h"
 
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigamePreloadTriggerComponent.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameTriggerComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -30,9 +30,9 @@ namespace sw
     void MinigamePortalSpawnerComponent::onBeginPlay()
     {
         SceneComponent::onBeginPlay();
-        GameObject* const         pOwner   = getOwner();
-        GameObjectManager* const  pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        const MinigameFlow* const pFlow    = game::findSubsystem<MinigameFlow>();
+        GameObject* const              pOwner   = getOwner();
+        GameObjectManager* const       pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        const MinigameSubsystem* const pFlow    = game::findSubsystem<MinigameSubsystem>();
         if ( pManager != nullptr && pFlow != nullptr )
             spawnPortals( *pManager, *pFlow );
     }
@@ -79,7 +79,7 @@ namespace sw
         return pTrigger;
     }
 
-    void MinigamePortalSpawnerComponent::spawnPortals( GameObjectManager& manager, const MinigameFlow& flow )
+    void MinigamePortalSpawnerComponent::spawnPortals( GameObjectManager& manager, const MinigameSubsystem& flow )
     {
         if ( _portalPrefab.empty() || game::findSubsystem<AssetManager>() == nullptr || _columnCount < 1 )
         {

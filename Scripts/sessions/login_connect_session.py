@@ -42,9 +42,9 @@ _SCENARIO_TIMEOUT_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  #
 _FLOOR_TOLERANCE = 0.3  # 바닥 위에 선 자리(m) - 절대 자리로 보내면 보간 지연만큼 어긋난다
 # 서버 사건의 로그 id
 _CONNECTED_ID = "Net.ClientConnected"
-_DISCONNECTED_ID = "GameNetSession.NetSessionClientDisconnected"
+_DISCONNECTED_ID = "GameNetSessionSubsystem.NetSessionClientDisconnected"
 _HUB_ENTERED_ID = "Hub.Admitted"
-_CLIENT_LEFT_ID = "GameNetSession.NetSessionClientDisconnected"
+_CLIENT_LEFT_ID = "GameNetSessionSubsystem.NetSessionClientDisconnected"
 _HUB_SAVED_ID = "Hub.ProfileSaved"
 _DOWNED_ID = "ShooterPlayer.YouOverrunWaveAfter"
 _BORN_AGAIN_ID = "ShooterPlayer.BornAgain"
@@ -501,7 +501,7 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
         list_server, addresses = started
         first = group.start_scenario("first", list_exe[1], _GAME, scenarios[0], addresses)
         list_client = [first]
-        if first.wait_for_log("MinigameFlow.Entered", _SCENARIO_TIMEOUT_SECONDS):
+        if first.wait_for_log("MinigameSubsystem.Entered", _SCENARIO_TIMEOUT_SECONDS):
             list_client.append(group.start_scenario("second", list_exe[1], _GAME, scenarios[1], addresses))
         for client in list_client:
             client.wait(_SCENARIO_TIMEOUT_SECONDS)

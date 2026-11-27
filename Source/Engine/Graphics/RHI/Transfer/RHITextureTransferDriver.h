@@ -8,7 +8,7 @@
  *          업로드 배처와 `FRHIGPUTextureReadback`(스테이징 + 펜스 + 나중에 Lock)과 같은 자리다(기억에 의존한 비교).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/Transfer/RHIStagingAllocator.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"

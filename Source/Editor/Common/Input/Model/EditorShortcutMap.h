@@ -1,13 +1,13 @@
 /**
  * @file EditorShortcutMap.h
  * @brief 에디터 단축키의 Model — 에디터 입력 맵(`editor.input.xml` + 확장의 맵)의 소유 · 다시 만들기 · 포커스 레이어 · 갱신 · 발화 판정 · 사용자 재배치입니다. ImGui 를 모릅니다.
- * @details 어댑터(`EditorInputActions` — ImGui 키 넘기기 · 키보드 주인 · 글 입력 중 막기 · 메뉴 명령 줄)가 이것을 값으로 들고 UI 프레임 첫머리에 부른다.
+ * @details 어댑터(`EditorInputActionSubsystem` — ImGui 키 넘기기 · 키보드 주인 · 글 입력 중 막기 · 메뉴 명령 줄)가 이것을 값으로 들고 UI 프레임 첫머리에 부른다.
  *          언리얼 `FInputBindingManager`(바인딩 · 사용자 재배치)와 `FUICommandList`(발화 → 명령)의 선이다. 단위 테스트는 지역 입력 매니저로 부른다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    class InputManager;
+    class InputSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -54,13 +54,13 @@ namespace sw::editor
         static constexpr const utf8* kGlobalLayer = "Editor.Global";
         /** @brief 패널 레이어 이름의 앞부분입니다. 레이어 이름은 이 뒤에 패널 id(`EditorPanelEntry::_id`)를 붙인 것입니다. */
         static constexpr const utf8* kPanelLayerPrefix = "Editor.Panel.";
-        /** @brief 사용자 재배치 파일 이름입니다(에디터 상태 폴더 — `Saved/Editor`). 형식은 디버그 키 맵과 같다(`DebugKeyActions::saveUserBindings`). */
+        /** @brief 사용자 재배치 파일 이름입니다(에디터 상태 폴더 — `Saved/Editor`). 형식은 디버그 키 맵과 같다(`DebugKeyActionsSubsystem::saveUserBindings`). */
         static constexpr const utf8* kUserBindingsFileName = "editorbindings.xml";
 
         EditorShortcutMap();
 
         /** @brief 맵을 @p input 에 붙이고 기본 맵 · 확장 맵 · 사용자 재배치를 읽습니다. 못 읽으면 끊고 false 입니다(단축키 없는 에디터로 서지 않는다). */
-        [[nodiscard]] bool connect( InputManager& input );
+        [[nodiscard]] bool connect( InputSubsystem& input );
         /** @brief 맵을 입력 매니저에서 끊습니다(끊긴 맵의 `update` 는 아무것도 하지 않는다). */
         void disconnect();
         /** @brief 확장 모듈이 맵을 더하거나 뺐으면 처음부터 다시 만듭니다 — 빠진 모듈의 액션이 남지 않고, 다시 올린 모듈의 액션이 두 번 더해지지 않는다. */

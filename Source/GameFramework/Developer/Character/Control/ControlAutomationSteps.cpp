@@ -7,7 +7,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"

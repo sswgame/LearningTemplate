@@ -15,8 +15,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneObjectReference.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 namespace sw::editor
@@ -32,7 +32,7 @@ namespace sw::editor
             }
 
             /** @brief 해석된 번호의 오브젝트를 그 참조의 씬에서 찾습니다. */
-            static const GameObject* findObject( const SceneManager& sceneManager, const SceneObjectReference& value, uint64 objectID )
+            static const GameObject* findObject( const SceneSubsystem& sceneManager, const SceneObjectReference& value, uint64 objectID )
             {
                 for ( const unique_ptr<Scene>& scene : sceneManager.getLoadedScenes() )
                 {
@@ -67,7 +67,7 @@ namespace sw::editor
         const SceneObjectReference* pValue = prop.getValuePtr<SceneObjectReference>( instance.get() );
         if ( pValue == nullptr )
             return false;
-        const SceneManager& sceneManager = editor::getSubsystem<SceneManager>();
+        const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
 
         uint64                                  resolvedID{ 0 };
         const SceneObjectResolveResult          state = SceneObjectReference::resolve( sceneManager, *pValue, resolvedID );
@@ -92,7 +92,7 @@ namespace sw::editor
             case SceneObjectResolveResult::Resolved:
             {
                 const GameObject* pObject = Internal::findObject( sceneManager, *pValue, resolvedID );
-                formatstring( preview.data(), preview.capacity(), "%# / %#", FileUtil::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
+                formatstring( preview.data(), preview.capacity(), "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
                 break;
             }
         }
@@ -115,7 +115,7 @@ namespace sw::editor
         const SceneObjectReference* pValue = prop.getValuePtr<SceneObjectReference>( instance.get() );
         if ( pValue == nullptr )
             return;
-        for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneManager>().getLoadedScenes() )
+        for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
         {
             if ( scene == nullptr || scene->getObjectManager() == nullptr )
                 continue;
@@ -125,7 +125,7 @@ namespace sw::editor
             // 경로가 없는 씬(저장한 적 없음)은 참조를 만들 수 없다 — 제목을 비워 두면 그리는 쪽이 이유를 보인다.
             if ( path.empty() )
                 continue;
-            sceneRow._title = FileUtil::getFileNamePart( path ).c_str();
+            sceneRow._title = PathText::getFileNamePart( path ).c_str();
             // 콜백은 오브젝트 맵의 공유 잠금 안이라 이름과 번호만 모으고, 참조는 잠금 밖에서 만든다.
             vector<SceneObjectReferenceChoice> listCollected;
             scene->getObjectManager()->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&listCollected]( GameObject* pObject )
@@ -145,7 +145,7 @@ namespace sw::editor
 
     bool SceneObjectReferencePickerState::canReferenceObject( uint64 objectID )
     {
-        for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneManager>().getLoadedScenes() )
+        for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
         {
             // 경로가 없는 씬(저장한 적 없음)의 오브젝트는 참조를 만들 수 없다(`gatherScenes` 와 같은 판정).
             if ( scene != nullptr && scene->getObjectManager() != nullptr && scene->getSourcePath().empty() == false &&
@@ -162,7 +162,7 @@ namespace sw::editor
         const PropertyInfo*  pProp = nullptr;
         if ( model.findRowValue( rowID, instance, pProp ) == false )
             return false;
-        for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneManager>().getLoadedScenes() )
+        for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
         {
             if ( scene == nullptr || scene->getObjectManager() == nullptr || scene->getSourcePath().empty() || scene->getObjectManager()->findGameObjectByID( objectID ) == nullptr )
                 continue;

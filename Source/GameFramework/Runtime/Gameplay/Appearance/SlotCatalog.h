@@ -5,9 +5,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    class AppearanceLoadReport;
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 슬롯 하나입니다. 테이블의 순서가 해석 순서입니다. */
@@ -56,7 +56,7 @@ namespace sw
     class SW_GF_API SlotCatalog
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, AppearanceLoadReport& report, string_view sourceName );
+        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear();
 
         [[nodiscard]] optional<int32>    findSlotIndex( const hashed_string& slot ) const;

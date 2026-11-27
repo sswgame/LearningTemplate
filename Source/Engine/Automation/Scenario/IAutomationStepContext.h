@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -22,7 +22,7 @@ namespace sw
     class GameObjectManager;
     class AutomationDeferredValue;
     class AutomationFrameStats;
-    class InputManager;
+    class InputSubsystem;
     class VirtualInputScript;
 
     /** @brief 단계가 시나리오를 바로 끝낼 때의 까닭입니다. 실행기가 종료 코드로 번역한다. */
@@ -62,7 +62,7 @@ namespace sw
          *        걸리면 까닭에 붙인다 — 단계 이름만으로는 무엇이 끝나지 않았는지 모른다. 필수 인자라 까닭 없이 붙잡는 단계를 쓸 수 없다.
          * @return 붙잡았으면 Hold, 준비됐거나 @p timeoutFrames 를 다 기다렸으면 Run 입니다(그 단계가 돌며 실패를 적는다).
          */
-        virtual AutomationStepHold holdUntilReady( const AutomationStep& step, InputManager& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) = 0;
+        virtual AutomationStepHold holdUntilReady( const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) = 0;
         /**
          * @brief 붙잡고 있는 단계 @p step 의 상태입니다(`setHeldStepState` 로 맡긴 것). 맡긴 적이 없거나 다른 단계의 것이면 nullptr 입니다.
          * @details 맡긴 단계만 같은 타입으로 되돌려 읽는다(`static_cast`) — 상태 칸은 붙잡은 단계 하나의 것이다.
@@ -117,7 +117,7 @@ namespace sw
         /** @brief 입력 단계가 이벤트를 넣는 가상 입력 원천입니다. */
         virtual VirtualInputScript& getInputScript() = 0;
         /** @brief 시나리오를 돌리는 입력 관리자입니다(시작 프레임부터, 그 전에는 nullptr). */
-        virtual InputManager* getInputManager() const = 0;
+        virtual InputSubsystem* getInputManager() const = 0;
         /** @brief 프레임 시간 기록기입니다(`BeginFrameStats` · `EndFrameStats` — 실행기가 프레임 끝마다 쌓는다). */
         virtual AutomationFrameStats& getFrameStats() = 0;
     };

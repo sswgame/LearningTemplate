@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -17,7 +17,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "GameFramework/Runtime/Gameplay/Weather/DecalRainWashSystem.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 
 namespace sw
 {

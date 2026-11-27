@@ -8,7 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -50,7 +50,7 @@ namespace sw
 
         /**
          * @brief 렌더 에셋(메시, 머티리얼)을 해석합니다. 시작(`onBeginPlay`), 씬 초기화, 머티리얼 참조 변경이 부릅니다.
-         * @details 파생 타입이 내용을 덧붙인다(스프라이트는 텍스처 인스턴스). 로드는 값만 채우므로 이 함수가 값을 리소스로 바꾸는 곳이다.
+         * @details 파생 타입이 내용을 덧붙인다(스프라이트는 텍스처 인스턴스). 로드는 값만 채우므로 이 함수가 값을 에셋으로 바꾸는 곳이다.
          */
         virtual void resolveRenderAssets();
         /** @brief 읽은 메시 id 와 머티리얼 참조를 리소스로 해석합니다(`resolveRenderAssets`). 편집 중 되돌리기나 프리팹 드래그로 다시 만든 메시가 그려지게 합니다. */
@@ -215,7 +215,7 @@ namespace sw
         [[nodiscard]] bool findDrawSection( uint32& outFirstIndex, uint32& outIndexCount ) const;
         /**
          * @brief 그릴 LOD 단계를 정합니다(0 = 원본). 메시의 단계 수를 넘으면 가장 낮은 단계입니다. 바뀌면 렌더 상태를 더티로 표시합니다(저장하지 않는 런타임 값).
-         * @details 단계는 메시 LOD 고르기(`MeshLODSystem`)가 화면 크기로 정한다. 단계가 하나뿐인 메시에는 뜻이 없다.
+         * @details 단계는 메시 LOD 고르기(`MeshLODSubsystem`)가 화면 크기로 정한다. 단계가 하나뿐인 메시에는 뜻이 없다.
          */
         void setLODIndex( uint32 lodIndex );
         /** @brief 지금 그리는 LOD 단계입니다(0 = 원본). */

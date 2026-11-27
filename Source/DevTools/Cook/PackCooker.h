@@ -20,9 +20,9 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/Cook/PackReachableSet.h"
@@ -44,7 +44,7 @@ namespace sw
     struct PackCookParams
     {
         AbsolutePath          _projectRoot;                                          ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
-        AbsolutePath          _resourceRoot;                                         ///< `Content/` 의 절대 경로
+        AbsolutePath          _contentRoot;                                          ///< `Content/` 의 절대 경로
         AbsolutePath          _cookedDir;                                            ///< 씬 · 프리팹 · 레지스트리 쿠킹 산출물의 스테이징 루트(`--cooked-dir`)
         AbsolutePath          _packOutputDir;                                        ///< 팩을 쓸 폴더(`--pack-dir`)
         string                _shaderFolder;                                         ///< 담을 셰이더 바이너리 폴더(`dx12` 등, 쿠킹 표의 `shader_folder`)

@@ -72,7 +72,7 @@ namespace sw
     {
     }
 
-    PlaygroundRenderDemo::PlaygroundRenderDemo( RenderExtensionRegistry& registry, const StressTestSceneSettings& settings )
+    PlaygroundRenderDemo::PlaygroundRenderDemo( RenderExtensionRegistrySubsystem& registry, const StressTestSceneSettings& settings )
         : _extension{ settings._extensionTintShader.get(), settings._extensionDrawShader.get() }
         , _extensionRegistration{ registry, _extension }
         , _proxyRegistration{ registry, make_unique<PlaygroundDrawDemoProxy>() }

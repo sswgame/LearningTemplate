@@ -5,9 +5,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -97,7 +97,7 @@ namespace sw
         /** @brief 프리셋 파일 글을 만듭니다. 이름 · 코드에 잘못된 UTF-8 이 있으면 오류입니다(`JSONSerializer::serialize`). */
         [[nodiscard]] expected<string> saveToText() const;
         /** @brief 텍스트에서 읽습니다. JSON 이 아니거나 판이 지금과 다르면 false 이고 목록은 그대로입니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view text );
+        [[nodiscard]] bool loadFromDetachedText( string_view text );
 
     private:
         UserAppearancePresetRecord* findMutablePreset( string_view name );

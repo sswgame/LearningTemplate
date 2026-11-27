@@ -11,16 +11,16 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Socket/ResolvedSocketTable.h"
 #include "Engine/Character/Socket/SocketSet.h"
 
@@ -31,7 +31,7 @@ namespace sw
     struct AppearancePlacement;
     struct ResolvedAppearance;
 
-    /** @brief 소켓 에셋을 경로로 찾는 인터페이스입니다. 테스트는 메모리 테이블을, 게임은 리소스 캐시를 씁니다. */
+    /** @brief 소켓 에셋을 경로로 찾는 인터페이스입니다. 테스트는 메모리 테이블을, 게임은 에셋 캐시를 씁니다. */
     class IAppearanceSocketSource
     {
     public:
@@ -95,7 +95,7 @@ namespace sw
          * @param bodyBindBones 몸의 바인드 본입니다. 소켓의 부모 본 이름을 대조하며, 없는 본은 오류입니다.
          * @return 소켓 에셋을 읽지 못했거나 부모 본이 없으면 false 입니다. 이때도 나머지 유닛은 들어갑니다. 부모 본 문제는 @p outIssues 에 더합니다.
          */
-        bool rebuild( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, IAppearanceSocketSource& source, CharacterIssueList& outIssues );
+        bool rebuild( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, IAppearanceSocketSource& source, ValidationContext& outIssues );
 
         /**
          * @brief 부품 배치(소켓 후보, 오프셋, 회전)를 붙을 유닛 공간의 변환으로 계산합니다. 후보 중 이번 해석에서 켜진 첫 소켓을 씁니다.

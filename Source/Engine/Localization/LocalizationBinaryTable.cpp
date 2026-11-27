@@ -3,7 +3,7 @@
 #include "Engine/Localization/LocalizationBinaryTable.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/LittleEndianUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -112,7 +112,7 @@ namespace sw
             const uint64 hash   = table.readUint64();
             const uint32 offset = table.readUint32();
             const uint32 length = table.readUint32();
-            if ( static_cast<uint64>( offset ) + length > blobBytes )
+            if ( ByteReader::isRangeInside( offset, length, blobBytes ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "locres text is out of range" } );
             mapText[hash] = string( reinterpret_cast<const utf8*>( pBlob + offset ), length );
         }

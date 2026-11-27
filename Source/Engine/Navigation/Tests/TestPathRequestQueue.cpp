@@ -2,7 +2,7 @@
 // 타일 교체 순서는 형식이 지킨다 — 증표(`Fence` · `NavMeshWriteAccess`)는 줄 · 내비게이션 밖에서 만들 수 없다(아래 static_assert). 엔진 서비스 없이 부르므로 넘기기는 그 자리에서 푼다.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Navigation/PathRequestQueue.h"
 #include "Engine/Navigation/Scene/NavMeshRuntime.h"
@@ -53,7 +53,7 @@ namespace
 // 증표는 줄 · 내비게이션만 만든다 — 기다림(수확)을 건너뛰고 타일을 바꾸는 코드는 컴파일되지 않는다.
 static_assert( std::is_default_constructible_v<DoublingQueue::Fence> == false, "only PathRequestQueue::complete / clear may create a fence" );
 static_assert( std::is_constructible_v<sw::NavMeshWriteAccess, const sw::PathRequestQueue<sw::NavPathSolver>::Fence&> == false,
-               "only SceneNavigation may turn a path-query fence into navmesh write access" );
+               "only SceneNavigationSubsystem may turn a path-query fence into navmesh write access" );
 static_assert( std::is_constructible_v<sw::NavMeshWriteAccess, const DoublingQueue::Fence&> == false, "another queue's fence never grants navmesh write access" );
 
 // 표는 이동만 된다 — 같은 요청을 둘이 쥐거나 핸들 값을 들고 다니다 취소를 빠뜨리는 길이 없다(감사 S-9).

@@ -5,7 +5,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -59,7 +59,7 @@ namespace
         {
             SW_REQUIRE_TRUE( _scope.bind<ISoundPlayer>( &_soundPlayer ) );
             _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( _domain.makeDiskPath( "song.chart.xml" ), kRhythmChartXML ) );
+            SW_REQUIRE_TRUE( FileUtil::writeTextFile( _domain.makeDiskPath( "song.chart.xml" ), kRhythmChartXML ).has_value() );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<RhythmGameModeComponent>();
             SW_REQUIRE_NOT_NULL( _pGameMode );
             // 판정 창 · 등급 표는 씬 데이터다(필수 칸) — 씬이 적는 것과 같은 모양으로 읽힌다.

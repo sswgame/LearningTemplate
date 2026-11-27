@@ -14,7 +14,7 @@
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
 #include <imgui.h>

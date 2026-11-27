@@ -5,7 +5,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -48,8 +48,8 @@ namespace
         [[nodiscard]] bool setUp()
         {
             (void)_domain.makeDiskFolder( "survival/data" ); // 폴더만 만든다
-            return FileUtil::writeTextFile( _domain.makeDiskPath( "survival/data/house.areas.xml" ), kSurvivalGameModeAreas ) &&
-                   _catalog.loadFromXMLText( kSurvivalGameModeXML, "SurvivalHorrorGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<SurvivalHorrorCatalog>( &_catalog ) && _scope.bind<const ItemCatalog>( &_items );
+            return FileUtil::writeTextFile( _domain.makeDiskPath( "survival/data/house.areas.xml" ), kSurvivalGameModeAreas ).has_value() &&
+                   _catalog.loadFromDetachedText( kSurvivalGameModeXML, "SurvivalHorrorGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<SurvivalHorrorCatalog>( &_catalog ) && _scope.bind<const ItemCatalog>( &_items );
         }
 
         /** @brief 홀 가운데(4,4)에서 시작해 열쇠 · 지하실의 괴물을 지나 출구로 가는 집입니다. */
@@ -87,6 +87,10 @@ namespace
             if ( bSet == false )
                 return nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
             *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_stage" )->getValuePtr<SurvivalHorrorStage>( pDirector ) = stage;
+            // 사건별 소리는 씬이 채우는 데이터다 — 코드로 지은 감독에는 테스트가 세는 칸만 씬과 같은 값으로 넣는다.
+            using SoundTable = EnumArray<SurvivalHorrorEventKind, hashed_string>;
+            ( *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_arrEventSound" )->getValuePtr<SoundTable>( pDirector ) )[SurvivalHorrorEventKind::AreaEntered] =
+                hashed_string( "SurvivalHorrorArea" );
             return pDirector;
         }
 

@@ -2,7 +2,7 @@
 
 #include "Engine/Audio/AudioVoice.h"
 
-#include "Engine/Audio/AudioTypes.h"
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
 
 namespace sw
@@ -148,7 +148,7 @@ namespace sw
 
     void AudioVoice::setTarget( float32 volume, const AudioPanDirection& direction, AudioChannelLayout layout )
     {
-        _gainChannelCount        = AudioChannelLayoutUtil::getChannelCount( layout );
+        _gainChannelCount        = audio::getChannelCount( layout );
         const bool bStereoSource = _pClip != nullptr && _pClip->_channelCount >= audio::kStereoChannelCount;
         const bool bBinaural     = layout == AudioChannelLayout::Binaural && bStereoSource == false && direction._mode == AudioPanMode::Surround;
         if ( bBinaural && _bBinaural == SW_FALSE )

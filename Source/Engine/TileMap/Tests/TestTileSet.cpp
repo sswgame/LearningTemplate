@@ -5,11 +5,12 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/TileMap/TileSetAsset.h"
 
 namespace
@@ -45,7 +46,7 @@ namespace
 SW_TEST_CASE( TileSetTest, RuleTilesResolveByNeighborsAndFollowPainting )
 {
     sw::TileSetAsset tileSet;
-    SW_REQUIRE_TRUE( tileSet.loadFromXMLText( kTileSetXML, "<test>" ) );
+    SW_REQUIRE_TRUE( tileSet.loadFromDetachedText( kTileSetXML, "<test>" ) );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( tileSet.getBrushes().size() ) );
     const uint16 ground = static_cast<uint16>( tileSet.findBrush( sw::hashed_string( "ground" ) ).value() + 1u );
     const uint16 water  = static_cast<uint16>( tileSet.findBrush( sw::hashed_string( "water" ) ).value() + 1u );
@@ -105,7 +106,7 @@ SW_TEST_CASE( TileSetTest, TileLayerRoundTripsByBrushName )
 
     // 타일셋 브러시 번호로 옮긴다 — 맵의 팔레트 순서(ground, water)와 타일셋 순서(ground, water, grass)가 달라도 이름이 같으면 같다.
     sw::TileSetAsset tileSet;
-    SW_REQUIRE_TRUE( tileSet.loadFromXMLText( kTileSetXML, "<test>" ) );
+    SW_REQUIRE_TRUE( tileSet.loadFromDetachedText( kTileSetXML, "<test>" ) );
     sw::vector<uint16> listBrushIndex;
     SW_EXPECT_TRUE( reread.mapTileCells( tileSet, listBrushIndex ) );
     SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listBrushIndex.size() ) );
@@ -152,7 +153,7 @@ SW_TEST_CASE_EACH( TileSetTest, MalformedTileSetIsALoadError, kArrBadTileSet )
 {
     SW_EXPECT_LOG( param._pExpectedID );
     sw::TileSetAsset tileSet;
-    SW_EXPECT_FALSE_MSG( tileSet.loadFromXMLText( param._pXML, "<bad>" ), param._pXML );
+    SW_EXPECT_FALSE_MSG( tileSet.loadFromDetachedText( param._pXML, "<bad>" ), param._pXML );
 }
 
 /**
@@ -173,7 +174,7 @@ SW_TEST_CASE( TileSetTest, SharedCacheGivesOneObjectAndReloadDetaches )
 {
     const sw::test::ScopedScratchDomain domain;
     const sw::string                    id = sw::test::ScopedScratchDomain::makeID( "ground.tileset.xml" ).str();
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "ground.tileset.xml" ), kTileSetXML ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "ground.tileset.xml" ), kTileSetXML ).has_value() );
 
     const sw::shared_ptr<const sw::TileSetAsset> pHeld  = sw::SharedAssetCache<sw::TileSetAsset>::acquire( id ).snapshot();
     const sw::shared_ptr<const sw::TileSetAsset> pAgain = sw::SharedAssetCache<sw::TileSetAsset>::acquire( id ).snapshot();
@@ -185,7 +186,7 @@ SW_TEST_CASE( TileSetTest, SharedCacheGivesOneObjectAndReloadDetaches )
     const size_t at      = changed.find( "tileSize=\"1\"" );
     SW_REQUIRE_TRUE( at != sw::string::npos );
     changed.replace( at, sw::string_view( "tileSize=\"1\"" ).size(), "tileSize=\"2\"" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "ground.tileset.xml" ), changed ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "ground.tileset.xml" ), changed ).has_value() );
     SW_REQUIRE_TRUE( sw::SharedAssetCache<sw::TileSetAsset>::reloadShared( id ) );
     SW_EXPECT_NEAR( 1.0f, pHeld->getTileSize(), 0.0001f ); // 쥔 쪽은 옛 객체 그대로(Detach)
 
@@ -202,10 +203,10 @@ SW_TEST_CASE( TileSetTest, SharedCacheGivesOneObjectAndReloadDetaches )
 SW_TEST_CASE( TileSetTest, ContentRoundTripsThroughText )
 {
     sw::TileSetAsset original;
-    SW_REQUIRE_TRUE( original.loadFromXMLText( kTileSetXML, "<test>" ) );
+    SW_REQUIRE_TRUE( original.loadFromDetachedText( kTileSetXML, "<test>" ) );
     const sw::string text = original.getContent().saveToXMLText();
     sw::TileSetAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromXMLText( text, "<saved>" ) );
+    SW_REQUIRE_TRUE( reread.loadFromDetachedText( text, "<saved>" ) );
 
     const sw::TileSetContent& before = original.getContent();
     const sw::TileSetContent& after  = reread.getContent();
@@ -241,22 +242,20 @@ SW_TEST_CASE( TileSetTest, ContentRoundTripsThroughText )
 SW_TEST_CASE( TileSetTest, IssuesPointAtTheBrushAndRule )
 {
     sw::TileSetAsset tileSet;
-    SW_REQUIRE_TRUE( tileSet.loadFromXMLText( kTileSetXML, "<test>" ) );
-    sw::TileSetContent           content = tileSet.getContent();
-    sw::vector<sw::TileSetIssue> listIssue;
-    content.collectIssues( listIssue );
-    SW_EXPECT_TRUE( listIssue.empty() );
+    SW_REQUIRE_TRUE( tileSet.loadFromDetachedText( kTileSetXML, "<test>" ) );
+    sw::TileSetContent    content = tileSet.getContent();
+    sw::ValidationContext issues;
+    content.validate( issues );
+    SW_EXPECT_TRUE( issues.getIssues().empty() );
 
     content._listBrush[0]._listRule[1]._visual._listFrameCell[0] = 99; // ground 의 둘째 규칙 — 4 × 4 아틀라스 밖
     content._listBrush[2]._name                                  = content._listBrush[1]._name;
-    content.collectIssues( listIssue );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listIssue.size() ) );
-    SW_EXPECT_TRUE( listIssue[0]._brushIndex == 0 );
-    SW_EXPECT_TRUE( listIssue[0]._ruleIndex == 1 );
-    SW_EXPECT_TRUE( listIssue[1]._brushIndex == 2 );
-    SW_EXPECT_FALSE( listIssue[1]._ruleIndex.has_value() );
+    content.validate( issues );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( issues.getIssues().size() ) );
+    SW_EXPECT_EQUAL( sw::string_view( "_listBrush[0]._listRule[1]" ), issues.getIssues()[0]._propertyName.view() );
+    SW_EXPECT_EQUAL( sw::string_view( "_listBrush[2]" ), issues.getIssues()[1]._propertyName.view() );
 
     SW_EXPECT_LOG( "TileSet.Invalid" );
     sw::TileSetAsset rejected;
-    SW_EXPECT_FALSE( rejected.loadFromXMLText( content.saveToXMLText(), "<bad>" ) );
+    SW_EXPECT_FALSE( rejected.loadFromDetachedText( content.saveToXMLText(), "<bad>" ) );
 }

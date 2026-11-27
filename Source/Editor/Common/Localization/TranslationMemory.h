@@ -9,9 +9,9 @@
 #pragma once
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -50,7 +50,7 @@ namespace sw
         static constexpr float32      kFuzzyThreshold = 0.75f;
 
         /** @brief 글을 읽습니다. 틀리면 그 까닭이고 내용은 그대로입니다. */
-        [[nodiscard]] expected<void> loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 파일을 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
         [[nodiscard]] expected<void> loadFromFile( const DiskPath& absolutePath );
         string                       saveToXMLText() const;

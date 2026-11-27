@@ -1,26 +1,26 @@
 /**
  * @file MeshVertexCheck.h
  * @brief 그리는 메시의 GPU 정점(렌더 프록시 · 그릴 때 거는 버퍼)을 CPU 정점과 바이트로 견주는 개발 전용 진단입니다(`MeshVertexCheck`).
- * @details 골든이 어긋나면 자동화가 요청한다(`RenderDebugRegistry::requestMeshVertexCheck`). 한 번 깨진 정점은 그 메시가 사라질 때까지 그림에 남으므로, 어긋난 자리에서 되읽으면
+ * @details 골든이 어긋나면 자동화가 요청한다(`RenderDebugRegistrySubsystem::requestMeshVertexCheck`). 한 번 깨진 정점은 그 메시가 사라질 때까지 그림에 남으므로, 어긋난 자리에서 되읽으면
  *          CPU 사본이 틀렸는지 · 프록시가 틀렸는지 · 풀 복사가 틀렸는지 갈린다. 결과는 로그다. 주 렌더러가 `IRenderDebugChecks` 로 부른다(배포 구성은 짓지 않는다).
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Graphics/RHI/AsyncBufferReadback.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 
 namespace sw
 {
     class GPUScene;
     class IRHICommandList;
     class IRHIDevice;
-    class RenderDebugRegistry;
+    class RenderDebugRegistrySubsystem;
 
     /**
      * @class MeshVertexCheck
@@ -42,7 +42,7 @@ namespace sw
         static optional<Difference> findDifference( MeshVertexFormat format, uint32 vertexCount, const uint8* pExpected, const uint8* pActual );
 
         /** @brief 도착한 사본을 견주어 로그로 남기고, 요청이 있으면 지금 장면의 메시를 되읽는 복사를 @p cmd 에 넣습니다. 프레임 업로드 단계 바로 뒤(렌더 패스 밖)에 부른다. */
-        void service( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistry& registry );
+        void service( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry );
         /** @brief 버퍼를 놓습니다(렌더러가 장치 자원을 놓을 때). 여러 번 불러도 된다. */
         void release( IRHIDevice* pDevice );
 

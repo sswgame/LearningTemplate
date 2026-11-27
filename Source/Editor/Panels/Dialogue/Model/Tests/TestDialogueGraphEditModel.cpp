@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/GUI/Panel/Model/EditorGraphEditSession.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
@@ -34,7 +34,7 @@ SW_TEST_CASE( DialogueGraphEditModelTest, SpeakersAreAddedAndRemovedByID )
     SW_EXPECT_EQUAL( kDialogueNoSpeaker, graph._listNode[1]._speaker );
     SW_EXPECT_EQUAL( kDialogueNoSpeaker, graph._listNode.back()._speaker );
     DialogueGraphAsset reread;
-    SW_EXPECT_TRUE( reread.loadFromXMLText( graph.toXML() ) );
+    SW_EXPECT_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
     SW_EXPECT_EQUAL( string( "Guard" ), reread.getSpeakerName( guardID ) );
 }
 

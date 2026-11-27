@@ -7,7 +7,8 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
+#include "Engine/Environment/Reaction/SurfaceReactionSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
@@ -16,7 +17,8 @@
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Visual/Component/DecalComponent.h"
 
 namespace sw
 {
@@ -27,7 +29,7 @@ namespace sw
             /** @brief 움직이는 것(캐릭터 · 손에 든 무기 · 키네마틱)을 뚫고 처음 닿는 움직이지 않는 면입니다(언리얼 WorldStatic 광선). 강체가 없는 지형 · 타일은 움직이지 않는다. */
             static bool castToStatic( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 reach, uint64 ignoreObjectID, CharacterRayHit& outSurface )
             {
-                const IPhysicsQueryScene3D* pScene = manager.getSubsystem<ScenePhysics>().findScene3D();
+                const IPhysicsQueryScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
                 if ( pScene == nullptr )
                     return false;
                 PhysicsQueryFilter filter;
@@ -65,10 +67,8 @@ namespace sw
         , _sizeMax{ 1.0f }
         , _depth{ 0.4f }
         , _minDamage{ 1.0f }
-        , _maxDecals{ 16 }
         , _seed{ DeterministicRandom32::kDefaultSeed }
         , _random{}
-        , _listDecal{}
         , _spawnedCount{ 0 }
         , _hitSubscription{}
     {
@@ -92,29 +92,6 @@ namespace sw
         return HitDecalComponentInternal::castToStatic( manager, hit._point, float3{ 0.0f, -1.0f, 0.0f }, reach, ignoreObjectID, outSurface );
     }
 
-    float4x4 HitDecalComponent::computeDecalWorld( const float3& point, const float3& normal, float32 angle, float32 size, float32 depth )
-    {
-        // 법선에 가장 덜 나란한 축에서 접선을 만든다(행-벡터: 행 0 · 1 · 2 가 상자의 축).
-        const float3 up        = float3{ normal }.normalize();
-        const float3 reference = MathUtil::abs( up._y ) < MathUtil::abs( up._x ) ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
-        const float3 tangent   = reference.cross( up ).normalize();
-        const float3 bitangent = tangent.cross( up );
-        const float3 right     = tangent * MathUtil::cos( angle ) + bitangent * MathUtil::sin( angle );
-        const float3 forward   = right.cross( up );
-        float4x4     world     = float4x4::Identity;
-        world._11              = right._x * size;
-        world._12              = right._y * size;
-        world._13              = right._z * size;
-        world._21              = up._x * depth;
-        world._22              = up._y * depth;
-        world._23              = up._z * depth;
-        world._31              = forward._x * size;
-        world._32              = forward._y * size;
-        world._33              = forward._z * size;
-        world.setTranslation( point );
-        return world;
-    }
-
     void HitDecalComponent::handleHit( const HitInfo& hit )
     {
         // 전용 서버는 그리지 않는다. 치명 사본은 같은 맞음이 두 번 온 것이다.
@@ -126,33 +103,12 @@ namespace sw
         CharacterRayHit          surface;
         if ( pManager == nullptr || findSurface( *pManager, hit, _reach, pOwner->getObjectID(), surface ) == false )
             return; // 튈 면이 닿지 않는다(허공 · 움직이는 것)
-        AssetManager* const   pAssets = pManager->findAssetManager();
-        GameObject* const     pDecal  = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( pManager, _decalPrefab.path(), SpawnLifetime::Persistent ) : nullptr;
-        SceneComponent* const pScene  = pDecal != nullptr ? pDecal->getPrimarySceneComponent() : nullptr;
-        if ( pScene == nullptr )
-        {
-            SW_LOG_ERROR_ONCE_ID( "HitDecal.SpawnFailed", "'%#': hit decal prefab '%#' could not be spawned or has no scene component", pOwner->getName().c_str(), _decalPrefab.c_str() );
-            return;
-        }
         const float32 angle = _random.nextRange( 0.0f, MathUtil::kTwoPi );
         const float32 size  = _random.nextRange( _sizeMin, MathUtil::max( _sizeMin, _sizeMax ) );
-        pScene->setWorldTransform( computeDecalWorld( surface._point, surface._normal, angle, size, _depth ) );
+        // 상한 · 오래된 것 지우기는 씬의 반응 데칼과 한 목록이다(탄흔 · 충돌 자국과 같은 상한 — `SurfaceReactionSubsystem::spawnDecal`).
+        const float4x4 world = DecalComponent::computeSurfaceWorld( surface._point, surface._normal, angle, size, _depth );
+        if ( pManager->getSubsystem<SurfaceReactionSubsystem>().spawnDecal( _decalPrefab.path(), world ) == nullptr )
+            return; // 까닭은 spawnDecal 이 남겼다
         ++_spawnedCount;
-
-        // 스스로 사라진(수명 · 비) 것을 빼고, 넘으면 가장 오래된 것부터 지운다.
-        size_t keptCount = 0;
-        for ( const GameObjectHandle& handle : _listDecal )
-        {
-            if ( pManager->resolveGameObject( handle ) != nullptr )
-                _listDecal[keptCount++] = handle;
-        }
-        _listDecal.resize( keptCount );
-        while ( _listDecal.size() >= _maxDecals )
-        {
-            if ( GameObject* const pOldest = pManager->resolveGameObject( _listDecal.front() ); pOldest != nullptr )
-                pManager->destroyGameObject( pOldest );
-            _listDecal.erase( _listDecal.begin() );
-        }
-        _listDecal.push_back( pDecal->getHandle() );
     }
 } // namespace sw

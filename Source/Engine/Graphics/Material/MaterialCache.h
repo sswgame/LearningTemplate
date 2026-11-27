@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -34,6 +34,7 @@ namespace sw
         uint64              _permutationHash{ 0 };  ///< `Material::getPermutationHash`(define · 렌더 칸 해시)
         RenderStateOverride _renderStateOverride{}; ///< `Material::getRenderStateOverride`
         bool                _bTransparent{ false };
+        bool                _bBaseVariant{ false }; ///< 기본 변형(`Material::computeBaseShaderDefines`)이다 — 미리 만들기가 급한 줄에 넣어 다른 변형보다 먼저 만든다(그동안 대신 그린다)
     };
 
     /**

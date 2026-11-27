@@ -5,10 +5,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -27,9 +27,9 @@ namespace sw::editor
     void EditorBakeSession::begin( EditorPlaySessionWriteKey key, uint64 sceneGeneration )
     {
         _sceneGeneration = sceneGeneration;
-        _heldEditCount   = EditorPlaySession::getHeldSceneEditCount();
+        _heldEditCount   = EditorPlaySessionSubsystem::getHeldSceneEditCount();
         _bRunning        = SW_TRUE;
-        _hold            = EditorPlaySession::holdSceneEdits( key );
+        _hold            = EditorPlaySessionSubsystem::holdSceneEdits( key );
     }
 
     void EditorBakeSession::end()
@@ -46,14 +46,14 @@ namespace sw::editor
 
     const utf8* EditorBakeSession::findStopReason() const
     {
-        const SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
-        const Scene*        pScene        = editor::getActiveScene();
-        const bool          bSceneGone    = pSceneManager == nullptr || pScene == nullptr || pSceneManager->getSceneGeneration() != _sceneGeneration;
+        const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        const Scene*          pScene        = editor::getActiveScene();
+        const bool            bSceneGone    = pSceneManager == nullptr || pScene == nullptr || pSceneManager->getSceneGeneration() != _sceneGeneration;
         if ( bSceneGone )
             return "the active scene changed during the bake";
-        if ( EditorPlaySession::isStopped() == false )
+        if ( EditorPlaySessionSubsystem::isStopped() == false )
             return "play started during the bake";
-        if ( EditorPlaySession::getHeldSceneEditCount() != _heldEditCount )
+        if ( EditorPlaySessionSubsystem::getHeldSceneEditCount() != _heldEditCount )
             return "the scene was edited during the bake";
         return nullptr;
     }

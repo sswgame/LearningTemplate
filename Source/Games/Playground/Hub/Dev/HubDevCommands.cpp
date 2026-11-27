@@ -4,18 +4,18 @@
  */
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -37,9 +37,9 @@ namespace sw
             /** @brief 활성 씬의 연결된 허브 컴포넌트입니다. 없으면 nullptr 이고 부르는 쪽이 `kNoHubReply` 로 답한다. */
             [[nodiscard]] static HubSimulationComponent* findHub()
             {
-                const SceneManager* const pScenes  = game::findSubsystem<SceneManager>();
-                const Scene* const        pScene   = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
-                GameObjectManager* const  pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                const SceneSubsystem* const pScenes  = game::findSubsystem<SceneSubsystem>();
+                const Scene* const          pScene   = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
+                GameObjectManager* const    pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
                 // 연결된 허브 클라이언트는 씬에 하나다 — 둘이면 오류로 명령을 보내지 않는다(등록 순서로 고르지 않는다).
                 return pManager != nullptr ? pManager->getComponentRegistry().findUnique<HubSimulationComponent>( []( const HubSimulationComponent& hub )
                 { return hub.getClient().isActive(); } )
@@ -209,7 +209,7 @@ namespace sw
              */
             [[nodiscard]] static bool readAttackReady( const HubSimulationComponent& hub, float64& outValue )
             {
-                const NetLinkValue* const pLink = SceneNetLink::findBoundFor( hub );
+                const NetLinkValue* const pLink = SceneNetLinkSubsystem::findBoundFor( hub );
                 if ( hub.getClient().isActive() == false || pLink == nullptr )
                     return false;
                 const HubAvatarAgent& agent     = hub.getClient().getAgent();
@@ -226,9 +226,9 @@ namespace sw
         {
             [[nodiscard]] static HubCardTableComponent* findTable()
             {
-                const SceneManager* const pScenes  = game::findSubsystem<SceneManager>();
-                const Scene* const        pScene   = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
-                GameObjectManager* const  pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                const SceneSubsystem* const pScenes  = game::findSubsystem<SceneSubsystem>();
+                const Scene* const          pScene   = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
+                GameObjectManager* const    pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
                 return pManager != nullptr ? HubCardTableComponent::findClientTable( *pManager ) : nullptr;
             }
 

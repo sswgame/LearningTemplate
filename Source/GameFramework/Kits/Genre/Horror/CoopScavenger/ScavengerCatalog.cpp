@@ -10,7 +10,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 #include <algorithm>
 
@@ -49,11 +49,11 @@ namespace sw
         return _listBuyRate.back()._rate;
     }
 
-    uint32 ScavengerCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 ScavengerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         ScavengerRootDef rootDef;
-        if ( root.readProperties( rootDef, sourceName ) )
+        if ( root.readProperties( rootDef, context ) )
         {
             _terminalShopID = rootDef._terminalShopID;
             _currency       = rootDef._currency;
@@ -71,7 +71,7 @@ namespace sw
             Element::of<&ScavengerCatalog::_scrapCatalog>( "Scrap" ),
             Element::of<&ScavengerCatalog::loadMoon>( "Moon" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
 
         // 매입률 점은 남은 날 순서로 둔다. 같은 날이 두 번이면 어느 값인지 모르므로 오류이고 뒤의 것을 버린다.
         VectorUtil::stableSort( _listBuyRate, []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )
@@ -79,7 +79,7 @@ namespace sw
         for ( size_t index = 1; index < _listBuyRate.size(); ++index )
         {
             if ( _listBuyRate[index]._daysLeft == _listBuyRate[index - 1]._daysLeft )
-                SW_LOG_ERROR_ID( "ScavengerCatalog.BuyRateDaysLeft", "%#: buy rate for %# days left is given twice - the later one is dropped", sourceName, _listBuyRate[index]._daysLeft );
+                context.addError( "ScavengerCatalog.BuyRateDaysLeft", "buy rate for %# days left is given twice - the later one is dropped", _listBuyRate[index]._daysLeft );
         }
         _listBuyRate.erase( std::unique( _listBuyRate.begin(), _listBuyRate.end(),
                                          []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )
@@ -87,14 +87,14 @@ namespace sw
                             _listBuyRate.end() );
 
         if ( _moonCatalog.isEmpty() )
-            SW_LOG_ERROR_ID( "ScavengerCatalog.NoMoonsNowhereLand", "%#: no moons - nowhere to land", sourceName );
+            context.addError( "ScavengerCatalog.NoMoonsNowhereLand", "no moons - nowhere to land" );
         return result._loadedCount;
     }
 
-    bool ScavengerCatalog::loadMoon( const XMLNode& node, string_view sourceName )
+    bool ScavengerCatalog::loadMoon( const XMLNode& node, ValidationContext& context )
     {
         ScavengerMoonDef def;
-        if ( XMLFields::readProperties( node, def, sourceName ) == false )
+        if ( XMLFields::readProperties( node, def, context ) == false )
             return false;
         (void)_moonCatalog.add( def );
         return true;

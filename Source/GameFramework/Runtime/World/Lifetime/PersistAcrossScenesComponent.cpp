@@ -2,7 +2,7 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -39,7 +39,7 @@ namespace sw
         if ( pOwner == nullptr )
             return;
         // 씬 매니저가 루트를 씬 전환 너머로 옮겨 심는다(유니티 `Object.PersistAcrossScenes` — 태그를 붙이지 않는다).
-        SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( _bPersistent && pSceneManager != nullptr )
             pSceneManager->markPersistent( pOwner );
     }

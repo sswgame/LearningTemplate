@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginSecretVault.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
@@ -30,20 +30,6 @@ namespace sw
             static constexpr utf8 kStoreURLKey[]         = "account.store_url.";
             static constexpr utf8 kAttemptKeyPrefix[]    = "login/attempt/";
             static constexpr utf8 kNonceKeyPrefix[]      = "login/nonce/";
-
-            /** @brief 서버가 낸 모양(소문자 16진 `LoginConstant::kLoginNonceTextSize` 글자)인지입니다. 캐시 키 규칙 밖의 글자가 키에 들어가지 않게 먼저 본다. */
-            static bool isValidLoginNonce( string_view nonce )
-            {
-                if ( nonce.size() != static_cast<size_t>( LoginConstant::kLoginNonceTextSize ) )
-                    return false;
-                for ( const utf8 character : nonce )
-                {
-                    const bool bHex = ( character >= '0' && character <= '9' ) || ( character >= 'a' && character <= 'f' );
-                    if ( bHex == false )
-                        return false;
-                }
-                return true;
-            }
 
             /** @brief 돌아가며 다시 읽는 차례가 해시 맵의 순서에 기대지 않게(결정적이게) 계정 id 로 정렬합니다. */
             struct SessionRefLess
@@ -348,7 +334,7 @@ namespace sw
 
     LoginLogic::~LoginLogic() = default; // 비밀번호 요청(`LoginPasswordCall`)이 이 파일에서 완전한 형식이다
 
-    expected<void> LoginLogic::initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskManager& taskManager, const LoginLogicConfig& settings,
+    expected<void> LoginLogic::initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicConfig& settings,
                                            const uint8 ( &arrTicketMasterKey )[LoginTicketAuthority::kMasterKeySize] )
     {
         if ( const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const LoginPolicy&>( settings ) ); rangeError.empty() == false )
@@ -470,14 +456,13 @@ namespace sw
                 SW_LOG_WARNING_ID( "LoginLogic.LoginRevokeQueueHolds", "login revoke queue holds a secret of provider '%#' that is not configured here - it stays in the queue", entry._provider.c_str() );
                 continue;
             }
-            string secret;
+            SecretText secret; // 풀어 낸 비밀 — 사라질 때 지운다
             if ( _pSecretVault->open( entry._sealedSecret, entry._provider, secret ) == false )
             {
                 SW_LOG_ERROR_ID( "LoginLogic.LoginRevokeQueueEntry", "login revoke queue entry '%#' cannot be opened (wrong secret key?) - it stays in the queue", entry._key.c_str() );
                 continue;
             }
-            const uint64 revocationID = pProvider->submitRevocation( secret, nowMs );
-            StringUtil::wipeSecret( secret ); // 풀어 낸 비밀을 남기지 않는다
+            const uint64 revocationID = pProvider->submitRevocation( secret.reveal(), nowMs );
             (void)_revocations.track( ProviderRequestKey{ pProvider, revocationID }, 0, [this, key = std::move( entry._key )]( const PlatformLoginRevocation& revocation )
             {
                 // 제공자에 닿지 못했으면 대기열에 남아 다음 읽기가 다시 한다. 지우지 못하면 다음 읽기가 같은 철회를 다시 한다(제공자는 이미 무효인 토큰을 받아들인다).
@@ -569,21 +554,27 @@ namespace sw
 
     void LoginLogic::registerAccount( const LoginCredential& credential, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag )
     {
-        LoginGrant limited; // 가입도 비싼 비밀번호 해시를 돌린다 - 로그인과 같은 버킷으로 막지 않으면 해시로 서버를 묶을 수 있다
-        if ( consumeAttempt( clientKey, nowMs, limited._retryAfterMs ) == false )
+        LoginGrant                            limited; // 가입도 비싼 비밀번호 해시를 돌린다 - 로그인과 같은 버킷으로 막지 않으면 해시로 서버를 묶을 수 있다
+        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, limited._retryAfterMs );
+        if ( admission.has_value() == false )
         {
             pushImmediate( LoginOperation::Register, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
             return;
         }
-        validateSharedAttempt( clientKey, LoginOperation::Register, requestTag, limited, [this, credential, nowMs, requestTag]()
-        { seedAccount( credential, nowMs, requestTag ); } );
+        validateSharedAttempt( clientKey, LoginOperation::Register, requestTag, limited, [this, admission = *admission, credential, nowMs, requestTag]()
+        { submitRegistration( admission, credential, nowMs, requestTag ); } );
     }
 
     void LoginLogic::seedAccount( const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag )
     {
+        submitRegistration( PasswordHashAdmission{}, credential, nowMs, requestTag ); // 서버가 만드는 시드 — 클라이언트 요청이 아니라 시도 제한을 쓰지 않는다
+    }
+
+    void LoginLogic::submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag )
+    {
         LoginCallInput input = makeCallInput( LoginOperation::Register, requestTag, nowMs );
         input._credential    = credential;
-        if ( submitPasswordCall( std::move( input ) ) == false && requestTag == 0 )
+        if ( submitPasswordCall( admission, std::move( input ) ) == false && requestTag == 0 )
             SW_LOG_WARNING_ID( "LoginLogic.SeedAccountBusy", "seed account '%#' was not registered - the password hash queue is full (raise _maxQueuedPasswordHashes)", credential._loginName.c_str() );
     }
 
@@ -596,7 +587,8 @@ namespace sw
             pushImmediate( LoginOperation::Login, requestTag, build, buildGrant );
             return;
         }
-        if ( consumeAttempt( clientKey, nowMs, buildGrant._retryAfterMs ) == false )
+        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, buildGrant._retryAfterMs );
+        if ( admission.has_value() == false )
         {
             pushImmediate( LoginOperation::Login, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), buildGrant );
             return;
@@ -605,8 +597,8 @@ namespace sw
         input._credential         = credential;
         input._bUpdateRecommended = buildGrant._bUpdateRecommended;
         input._storeURL           = buildGrant._storeURL;
-        validateSharedAttempt( clientKey, LoginOperation::Login, requestTag, buildGrant, [this, input = std::move( input )]() mutable
-        { (void)submitPasswordCall( std::move( input ) ); } ); // 해시 자리가 없으면 kBusy 완료를 이미 쌓았다
+        validateSharedAttempt( clientKey, LoginOperation::Login, requestTag, buildGrant, [this, admission = *admission, input = std::move( input )]() mutable
+        { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 해시 자리가 없으면 kBusy 완료를 이미 쌓았다
     }
 
     void LoginLogic::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs,
@@ -632,7 +624,7 @@ namespace sw
         { submitCall( std::move( input ) ); } );
     }
 
-    void LoginLogic::platformLogin( string_view provider, const vector<uint8>& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs,
+    void LoginLogic::platformLogin( string_view provider, const SecretBytes& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs,
                                     uint64 requestTag )
     {
         LoginGrant               buildGrant;
@@ -703,15 +695,24 @@ namespace sw
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::linkCredential( const LoginSessionToken& token, const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::linkCredential( const LoginSessionToken& token, const LoginCredential& credential, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag )
     {
+        // 해시 줄은 모든 계정이 같이 쓴다. 게스트(장치 비밀만으로 생긴다) 여럿이 연동을 쏟아 남의 로그인을 kBusy 로 막지 못하게 가입과 같은 제한을 건다.
+        LoginGrant                            limited;
+        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, limited._retryAfterMs );
+        if ( admission.has_value() == false )
+        {
+            pushImmediate( LoginOperation::LinkCredential, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
+            return;
+        }
         LoginCallInput input = makeCallInput( LoginOperation::LinkCredential, requestTag, nowMs );
         input._token         = token;
         input._credential    = credential;
-        (void)submitPasswordCall( std::move( input ) ); // 자리가 없으면 kBusy 완료를 이미 쌓았다
+        validateSharedAttempt( clientKey, LoginOperation::LinkCredential, requestTag, limited, [this, admission = *admission, input = std::move( input )]() mutable
+        { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 자리가 없으면 kBusy 완료를 이미 쌓았다
     }
 
-    void LoginLogic::linkPlatform( const LoginSessionToken& token, string_view provider, const vector<uint8>& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag )
     {
         beginVerification( LoginOperation::LinkPlatform, provider, ticketBytes, token, LoginGrant{}, nowMs, requestTag );
     }
@@ -827,8 +828,9 @@ namespace sw
         { applyCompletion( std::move( done._completion ), done._serviceResult ); } );
     }
 
-    bool LoginLogic::submitPasswordCall( LoginCallInput&& input )
+    bool LoginLogic::submitPasswordCall( const PasswordHashAdmission& admission, LoginCallInput&& input )
     {
+        (void)admission; // 형식으로만 쓴다 — 시도 제한을 지난 경로만 부를 수 있다
         // 자리부터 잡는다 — 없으면 읽기 전에 kBusy(다시 시도, 멱등 응답으로 기억하지 않는다). 계정이 있든 없든 같은 답이다.
         optional<PasswordHashTicket> ticket = _hashQueue.tryReserve();
         if ( ticket.has_value() == false )
@@ -1110,6 +1112,13 @@ namespace sw
         return _mapClientToAttemptBucket.tryConsume( clientKey, nowMs.count(), outRetryAfterMs );
     }
 
+    optional<LoginLogic::PasswordHashAdmission> LoginLogic::consumePasswordAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs )
+    {
+        if ( consumeAttempt( clientKey, nowMs, outRetryAfterMs ) == false )
+            return nullopt;
+        return PasswordHashAdmission{};
+    }
+
     void LoginLogic::pushImmediate( LoginOperation operation, uint64 requestTag, LoginServiceResult result, const LoginGrant& grant )
     {
         LoginCompletion completion;
@@ -1132,16 +1141,16 @@ namespace sw
         const bool bMinimum     = _pRemoteConfig->findText( LoginLogicInternal::makeConfigKey( LoginLogicInternal::kMinimumBuildKey, clientInfo._platform ), minimumBuild );
         const bool bRecommended = _pRemoteConfig->findText( LoginLogicInternal::makeConfigKey( LoginLogicInternal::kRecommendedBuildKey, clientInfo._platform ),
                                                             recommendedBuild );
-        if ( bMinimum && AccountUtil::compareBuild( clientInfo._build, minimumBuild ) < 0 )
+        if ( bMinimum && clientInfo.compareBuildTo( minimumBuild ) < 0 )
             return LoginServiceResult::fail( OnlineError::kUpdateRequired );
-        if ( bRecommended && AccountUtil::compareBuild( clientInfo._build, recommendedBuild ) < 0 )
+        if ( bRecommended && clientInfo.compareBuildTo( recommendedBuild ) < 0 )
             outGrant._bUpdateRecommended = SW_TRUE;
         else
             outGrant._storeURL.clear();
         return LoginResult::Ok;
     }
 
-    void LoginLogic::beginVerification( LoginOperation operation, string_view provider, const vector<uint8>& ticketBytes, const LoginSessionToken& token,
+    void LoginLogic::beginVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
                                         const LoginGrant& buildGrant, UnixMilliseconds nowMs, uint64 requestTag )
     {
         IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( provider );
@@ -1157,13 +1166,13 @@ namespace sw
             return;
         }
         string nonce;
-        if ( pProvider->findServerNonce( ticketBytes, nonce ) == false )
+        if ( pProvider->findServerNonce( ticketBytes.reveal(), nonce ) == false )
         {
             startVerification( operation, provider, ticketBytes, token, buildGrant, nowMs, requestTag );
             return;
         }
         // 서버가 낸 nonce 를 먼저 지운다 — 지워졌으면(Ok) 처음 쓰는 것이다. 없으면 이미 썼거나 서버가 낸 적 없다. 휘발 저장소 하나라 서버 여럿에서 한 번이다(감사 O-13).
-        if ( LoginLogicInternal::isValidLoginNonce( nonce ) == false || _pRouter == nullptr )
+        if ( LoginNonce::isValidText( nonce ) == false || _pRouter == nullptr )
         {
             pushImmediate( operation, requestTag, LoginResult::ProviderRejected, LoginGrant{} );
             return;
@@ -1181,7 +1190,7 @@ namespace sw
         } );
     }
 
-    void LoginLogic::startVerification( LoginOperation operation, string_view provider, const vector<uint8>& ticketBytes, const LoginSessionToken& token,
+    void LoginLogic::startVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
                                         const LoginGrant& buildGrant, UnixMilliseconds nowMs, uint64 requestTag )
     {
         IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( provider );
@@ -1198,7 +1207,7 @@ namespace sw
         pending._nowMs              = nowMs;
         pending._operation          = operation;
         pending._bUpdateRecommended = buildGrant._bUpdateRecommended;
-        const ProviderRequestKey key{ pProvider, pProvider->submitVerification( ticketBytes, nowMs ) };
+        const ProviderRequestKey key{ pProvider, pProvider->submitVerification( ticketBytes.reveal(), nowMs ) };
         if ( _verifications.track( key, 0, [this, pending = std::move( pending )]( const PlatformLoginVerification& verification )
         { finishVerification( pending, verification ); } ) == false )
             pushImmediate( operation, requestTag, LoginResult::ProviderUnavailable, LoginGrant{} ); // 제공자가 같은 확인 번호를 두 번 냈다
@@ -1222,7 +1231,7 @@ namespace sw
         if ( verification._linkSecret.empty() == false )
         {
             // 연동 비밀은 암호화해서만 저장한다. 도구가 없거나 암호화에 실패하면 비밀을 버린다(로그인은 성공이다 — 탈퇴 때 철회할 것이 없을 뿐이다).
-            const bool bSealed = _pSecretVault != nullptr && _pSecretVault->isReady() && _pSecretVault->seal( verification._linkSecret, pending._provider, input._listSealedLinkSecret );
+            const bool bSealed = _pSecretVault != nullptr && _pSecretVault->isReady() && _pSecretVault->seal( verification._linkSecret.reveal(), pending._provider, input._listSealedLinkSecret );
             if ( bSealed == false )
             {
                 input._listSealedLinkSecret.clear();

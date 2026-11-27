@@ -1,6 +1,6 @@
 /**
  * @file LocalStoreChannel.h
- * @brief 연 로컬 저장소(`ILocalStore`) 하나와 그 완료 배분입니다. 게임 범위의 `GameLocalStore` 와 에디터 쪽 저장소 주인이 같은 기반으로 든다.
+ * @brief 연 로컬 저장소(`ILocalStore`) 하나와 그 완료 배분입니다. 게임 범위의 `LocalStoreSubsystem` 와 에디터 쪽 저장소 주인이 같은 기반으로 든다.
  * @details 저장소 하나의 완료 소비자는 이 객체 하나다 - 완료는 요청마다 단 콜백으로 나눈다(요청 id 로 배분). 요청은 구독(`Subscription`)을 돌려주므로
  *          콜백 주인이 먼저 사라지면 구독이 풀려 콜백이 불리지 않는다. 완료를 넘긴 요청의 구독은 꺼진다(`isActive` false).
  *          언리얼 `UGameplayStatics::AsyncSaveGameToSlot`(완료 델리게이트)의 자리다. 주인(서브시스템)은 프레임마다 `update` 를 부르고, 내릴 때 `drain` → `close` 한다.
@@ -11,12 +11,12 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/File/UserDataPath.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStore.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalStore.h"
 
 namespace sw
 {
@@ -55,8 +55,8 @@ namespace sw
         /** @brief 남은 구독을 끊고 저장소 · 봉인 문맥 · 키를 놓습니다. */
         void close();
 
-        /** @brief 슬롯 하나를 읽습니다. 끝나면 @p onComplete 를 부릅니다. 구독을 놓으면 콜백을 부르지 않습니다. */
-        [[nodiscard]] Subscription submitRead( string_view slot, const CompletionFunction& onComplete );
+        /** @brief 슬롯 하나를 읽습니다(@p seal 은 그 슬롯을 쓰는 쪽이 정한 봉인 — `ILocalStore::submitRead`). 끝나면 @p onComplete 를 부릅니다. 구독을 놓으면 콜백을 부르지 않습니다. */
+        [[nodiscard]] Subscription submitRead( string_view slot, LocalStoreSeal seal, const CompletionFunction& onComplete );
         /** @brief 슬롯 하나에 씁니다(슬롯 단위 원자 쓰기). 끝나면 @p onComplete 를 부릅니다. 구독을 놓아도 쓰기는 끝까지 한다. */
         [[nodiscard]] Subscription submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options, const CompletionFunction& onComplete );
         /** @brief 슬롯 하나를 지웁니다(없는 슬롯은 저장소가 정한 결과로 끝난다). 구독을 놓아도 지우기는 끝까지 한다. */

@@ -6,11 +6,11 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Panels/RenderTarget/RenderTargetPanel.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 
 namespace sw::editor
@@ -20,8 +20,8 @@ namespace sw::editor
         /** @brief 렌더 타깃 창 값 하나를 읽습니다. 열려 있지 않으면 값을 내지 않으며, 픽셀 값은 읽은 적이 없으면 내지 않습니다. */
         [[nodiscard]] bool readRenderTargetPanelValue( uint32 which, AutomationWatchValue& outValue )
         {
-            const EditorPanelManager* pPanels = getWatchPanelManager( __func__ );
-            const RenderTargetPanel*  pPanel  = pPanels != nullptr ? pPanels->findPanel<RenderTargetPanel>() : nullptr;
+            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
+            const RenderTargetPanel*            pPanel  = pPanels != nullptr ? pPanels->findPanel<RenderTargetPanel>() : nullptr;
             if ( pPanel == nullptr || pPanel->isOpen() == false )
                 return false;
             switch ( which )
@@ -49,6 +49,16 @@ namespace sw::editor
                 case 5:
                 {
                     outValue.setNumber( static_cast<float64>( pPanel->getSelectedPassUseCount() ) );
+                    break;
+                }
+                case 6:
+                {
+                    outValue.setNumber( static_cast<float64>( pPanel->getHistogramCount() ) );
+                    break;
+                }
+                case 7:
+                {
+                    outValue.setNumber( pPanel->isValueRangeFixed() ? 1.0 : 0.0 );
                     break;
                 }
                 default:
@@ -97,6 +107,16 @@ namespace sw::editor
         {
             return readRenderTargetPanelValue( 5, outValue );
         }
+
+        [[nodiscard]] bool readRenderTargetHistogramCount( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        {
+            return readRenderTargetPanelValue( 6, outValue );
+        }
+
+        [[nodiscard]] bool readRenderTargetFixedRange( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        {
+            return readRenderTargetPanelValue( 7, outValue );
+        }
     } // namespace
 
     SW_AUTOMATION_WALL_WATCH( editorRenderTargetSnapshotReady, "Editor.RenderTargetSnapshotReady", "1 when the Render Targets panel holds a CPU snapshot of the picked target",
@@ -112,4 +132,8 @@ namespace sw::editor
                          &readRenderTargetPixelRed );
     SW_AUTOMATION_WATCH( editorRenderTargetPassUses, "Editor.RenderTargetPassUses", "Passes that write plus passes that read the target the Render Targets panel shows (producers and consumers)",
                          &readRenderTargetPassUses );
+    SW_AUTOMATION_WATCH( editorRenderTargetHistogramCount, "Editor.RenderTargetHistogramCount", "Values counted in the histogram of the Render Targets panel snapshot (0 without one)",
+                         &readRenderTargetHistogramCount );
+    SW_AUTOMATION_WATCH( editorRenderTargetFixedRange, "Editor.RenderTargetFixedRange", "1 when the Render Targets panel shows a fixed value range",
+                         &readRenderTargetFixedRange );
 } // namespace sw::editor

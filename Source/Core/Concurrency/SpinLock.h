@@ -5,10 +5,10 @@
 #pragma once
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
@@ -30,7 +30,7 @@ namespace sw
     {
     public:
         /**
-         * @brief 잠들기 전에 도는 `cpuPause` 횟수(약 2 us, `TaskManager` 의 대기 스핀과 같은 예산)입니다.
+         * @brief 잠들기 전에 도는 `cpuPause` 횟수(약 2 us, `TaskSubsystem` 의 대기 스핀과 같은 예산)입니다.
          * @details Config JSON 이 아니라 상수인 까닭: 설정을 읽기 전(정적 초기화) · 읽은 뒤(정적 소멸)에도 쓰는 Core 잠금이다. 언리얼 `FMutex` 도 상수다.
          */
         static constexpr uint32 kSpinLimit = 64;

@@ -11,7 +11,7 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
-	<WaitUntil watch="Shooter.PlayerControllerKind" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
 	<Press slot="Key.D"/>
 	<WaitUntil watch="Object.X" target="Player" atLeast="5.5" timeoutFrames="300"/>
 	<Release slot="Key.D"/>

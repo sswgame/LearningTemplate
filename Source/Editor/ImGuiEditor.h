@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/IEditor.h"
 
-#include "Engine/Graphics/RHI/RHITypes.h"
+#include "Engine/Graphics/RHI/RHIMinimal.h"
 
 struct ImDrawData;
 
@@ -24,7 +24,7 @@ namespace sw::editor
     struct EditorToolDefaults;
 
     class EditorContext;
-    class EditorUICapture;
+    class EditorUICaptureSubsystem;
     class IImGuiPlatformBackend;
     class ImGuiRenderer;
 
@@ -51,7 +51,7 @@ namespace sw::editor
         void shutdown() override;
         /** @brief 메인 스레드에서 ImGui 프레임을 갱신하고, 패널을 그리고, 플랫폼 창을 갱신합니다. */
         void updateUI() override;
-        /** @brief UI 가 보낸 명령을 적용합니다(`EditorUICommandQueue::applyDue`). 호스트가 `updateUI` 뒤, 씬 틱 앞에서 부릅니다. */
+        /** @brief UI 가 보낸 명령을 적용합니다(`EditorUICommandQueueSubsystem::applyDue`). 호스트가 `updateUI` 뒤, 씬 틱 앞에서 부릅니다. */
         void applyUICommands() override;
         /** @brief 에디터 UI 의 DrawData 를 GPU 로 그립니다. */
         void render( IRHIDevice* pRHIDevice ) override;
@@ -68,7 +68,7 @@ namespace sw::editor
         void getSceneViewport( ViewportTarget* pOutTarget ) const override;
         /** @brief 이번 프레임 씬 뷰를 그리는 카메라를 반환합니다. */
         CameraComponent* getSceneViewCamera() const override;
-        /** @brief 이번 프레임에 보인 미리보기 씬 뷰(툴 창)를 씁니다(`EditorRenderViews::collectSceneViews`). */
+        /** @brief 이번 프레임에 보인 미리보기 씬 뷰(툴 창)를 씁니다(`EditorRenderViewSubsystem::collectSceneViews`). */
         uint32 getPreviewSceneViews( PreviewSceneView* pOutView, uint32 capacity ) const override;
         /** @brief 에디터 시뮬레이션(PIE)이 실행 중이면 true 입니다. */
         bool isPlaying() const override;
@@ -149,7 +149,7 @@ namespace sw::editor
         /// @brief 마지막으로 낸 draw 스냅샷 번호입니다. UI 스레드 전용이며 1 부터 시작합니다. 해제한 리소스의 해제 순서를 이 번호로 정합니다(`EditorDrawReleaseQueue`).
         uint64 _lastDrawSnapshotSequence;
         /// @brief 에디터 컨텍스트의 UI 캡처 서브시스템입니다. 컨텍스트와 수명이 같고, 렌더 스레드가 present 훅에서 쓰므로 찾지 않고 들어 둔다.
-        EditorUICapture* _pUICapture;
+        EditorUICaptureSubsystem* _pUICapture;
         /// @brief 이번 프레임에 그릴 그리기 목록(메인 · 캡처 · 보조 창)입니다. 렌더 스레드 전용이며 present 훅이 프레임마다 다시 채운다 — 저장소를 남겨 할당하지 않는다.
         vector<ImDrawData*> _listFrameDrawData;
         /// @brief 이번 프레임에 그릴 스냅샷 칸입니다. 렌더 스레드 전용 — `prepareRender` 가 집고(`DrawSnapshotHandoff::beginRender`) `render` 가 그린다. 집지 않았으면 무효입니다.

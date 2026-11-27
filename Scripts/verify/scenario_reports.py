@@ -352,9 +352,9 @@ def print_golden_coverage() -> int:
     체인 밖 백엔드(데스크톱 WebGPU)의 골든 0 이 여기서 드러난다. 체인 백엔드가 모든 열쇠를 갖췄는지는 단위 테스트 `ScenarioGoldensTest` 가
     `<SkipUnless>` 를 보아 판정한다 — 여기는 집계와, 쿠킹 표에 없는 꼬리(지운 백엔드의 골든)를 실패로 내는 일만 한다.
     """
-    from common.cook_contract_config import CookContractSpec
+    from common.cook_contract_config import CookContractConfig
     from common.git import run_git
-    spec = CookContractSpec.load(REPO)
+    spec = CookContractConfig.load(REPO)
     tag_by_backend = {backend.name: backend.command_line_name for backend in spec.list_backend}
     listed = run_git(['ls-files', '*/golden/*.ppm'], cwd=REPO)
     if not listed.succeeded:

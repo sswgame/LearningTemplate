@@ -3,13 +3,13 @@
 #include "Engine/Network/FileServe/FileServeContentSource.h"
 
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/BundledContentFileSource.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Network/HTTPClient.h"
+#include "Engine/Network/IHTTPClient.h"
 
 namespace sw
 {
@@ -34,10 +34,10 @@ namespace sw
         };
     } // namespace
 
-    FileServeContentSource::FileServeContentSource( IHTTPClient& client, string_view baseURL, string_view mountRoot, const AbsolutePath& mirrorRoot )
+    FileServeContentSource::FileServeContentSource( IHTTPClient& client, const SecureURL& baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot )
         : _client{ client }
-        , _baseURL{ FileUtil::trimTrailingSlashes( baseURL ) }
-        , _mountRoot{ FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( mountRoot ) ) }
+        , _baseURL{ baseURL }
+        , _mountRoot{ mountRoot }
         , _mirrorRoot{ mirrorRoot.join( {} ) }
         , _disk{}
     {
@@ -68,7 +68,7 @@ namespace sw
     bool FileServeContentSource::tryMapToRelative( string_view path, string& outRelative ) const
     {
         // 묶음 폴더 이름을 빈 글로 주면 걸린 폴더 자체는 빈 글, 그 아래는 `/<나머지>` 다 — 앞 구분자를 떼면 서버 상대 경로다.
-        if ( BundledContentFileSource::tryMapToBundledName( path, _mountRoot, string_view{}, outRelative ) == false )
+        if ( BundledContentFileSource::tryMapToBundledName( path, _mountRoot.str(), string_view{}, outRelative ) == false )
             return false;
         if ( outRelative.empty() == false && outRelative.front() == '/' )
             outRelative.erase( 0, 1 );
@@ -88,7 +88,7 @@ namespace sw
         outbMissing = false;
         HTTPRequest request;
         request._method       = "GET";
-        request._url          = url;
+        request._url          = _baseURL.parseSameOrigin( url ).value_or( SecureURL{} ); // 경로 글이 호스트를 바꾸면 빈 주소라 보내지 않는다
         HTTPResponse response = _client.send( request );
         if ( response._status == FileServeContentSourceInternal::kStatusOK )
         {
@@ -107,7 +107,7 @@ namespace sw
         vector<uint8>                            body;
         bool                                     bMissing = false;
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/stat?path=%#", _baseURL, encodeQueryValue( relative ) );
+        url.appendFormat( "%#/stat?path=%#", _baseURL.str(), encodeQueryValue( relative ) );
         if ( fetch( string( url.view() ), body, bMissing ) )
         {
             const vector<string_view> listToken = StringUtil::split( StringUtil::trim( FileServeContentSourceInternal::toText( body ) ), " " );
@@ -134,7 +134,7 @@ namespace sw
             const uint64                             size     = sizeBytes - offset < kChunkBytes ? sizeBytes - offset : kChunkBytes;
             bool                                     bMissing = false;
             StringBuilder<constant::buffer::kMax512> url;
-            url.appendFormat( "%#/file?path=%#&offset=%#&size=%#", _baseURL, encodeQueryValue( relative ), offset, size );
+            url.appendFormat( "%#/file?path=%#&offset=%#&size=%#", _baseURL.str(), encodeQueryValue( relative ), offset, size );
             if ( fetch( string( url.view() ), chunk, bMissing ) == false || chunk.size() != size || writer.append( chunk.data(), chunk.size() ).has_value() == false )
                 return false; // writer 가 소멸하며 임시 파일을 지운다 — 반쯤 받은 거울은 남지 않는다
             _receivedChunkCount.add();
@@ -172,95 +172,92 @@ namespace sw
         const RemoteStat stat = requestRemoteStat( relative );
         if ( stat._kind != RemoteKind::File )
             return false;
-        const AbsolutePath stampPath = mirrorPath.appendSuffix( kStampExtension );
-        string             stampText;
-        StringUtil::appendNumber( stampText, stat._sizeBytes );
-        stampText += " ";
-        StringUtil::appendNumber( stampText, stat._modifiedNanos );
-        string     existingStamp;
-        const bool bFresh = FileUtil::readOptionalTextFile( stampPath, existingStamp ) == OptionalFileRead::Read && existingStamp == stampText && FileUtil::isRegularFile( mirrorPath );
+        const AbsolutePath statPath = mirrorPath.appendSuffix( kStatExtension );
+        string             statText;
+        StringUtil::appendNumber( statText, stat._sizeBytes );
+        statText += " ";
+        StringUtil::appendNumber( statText, stat._modifiedNanos );
+        string     existingStat;
+        const bool bFresh = FileUtil::readOptionalTextFile( statPath, existingStat ) == OptionalFileRead::Read && existingStat == statText && FileUtil::isRegularFile( mirrorPath );
         if ( bFresh )
             return true;
         // 받는 사이 PC 가 다시 구우면 구간마다 다른 판이 섞인다 — 다 받은 뒤의 상태가 처음과 같을 때만 도장을 찍는다(아니면 다음 열기가 다시 받는다).
-        if ( downloadFile( relative, stat._sizeBytes, mirrorPath ) && requestRemoteStat( relative ) == stat && FileUtil::writeTextFile( stampPath, stampText ) )
+        if ( downloadFile( relative, stat._sizeBytes, mirrorPath ) && requestRemoteStat( relative ) == stat && FileUtil::writeTextFile( statPath, statText ).has_value() )
             return true;
         SW_LOG_WARNING_ID( "FileServe.DownloadFailed", "Fileserve could not mirror '%#' to '%#' - treated as missing", relative, mirrorPath.str() );
         return false;
     }
 
-    AsyncFileHandle FileServeContentSource::open( string_view path ) const
+    AsyncFileHandle FileServeContentSource::open( const DiskPath& path ) const
     {
         AbsolutePath mirrorPath;
-        return ensureMirrored( path, mirrorPath ) ? _disk.open( mirrorPath.str() ) : AsyncFileHandle{};
+        return ensureMirrored( path.str(), mirrorPath ) ? _disk.open( mirrorPath ) : AsyncFileHandle{};
     }
 
-    bool FileServeContentSource::isFile( string_view path ) const
+    bool FileServeContentSource::isFile( const DiskPath& path ) const
     {
         string relative;
-        return tryMapToRelative( path, relative ) && relative.empty() == false && requestRemoteStat( relative )._kind == RemoteKind::File;
+        return tryMapToRelative( path.str(), relative ) && relative.empty() == false && requestRemoteStat( relative )._kind == RemoteKind::File;
     }
 
-    bool FileServeContentSource::isFolder( string_view path ) const
+    bool FileServeContentSource::isFolder( const DiskPath& path ) const
     {
         string relative;
-        return tryMapToRelative( path, relative ) && requestRemoteStat( relative )._kind == RemoteKind::Folder;
+        return tryMapToRelative( path.str(), relative ) && requestRemoteStat( relative )._kind == RemoteKind::Folder;
     }
 
-    bool FileServeContentSource::collectFiles( string_view folder, vector<string>& outListPath ) const
+    bool FileServeContentSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
     {
         string relative;
-        if ( tryMapToRelative( folder, relative ) == false )
+        if ( tryMapToRelative( folder.str(), relative ) == false )
             return false;
         vector<uint8>                            body;
         bool                                     bMissing = false;
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/list?path=%#", _baseURL, encodeQueryValue( relative ) );
+        url.appendFormat( "%#/list?path=%#", _baseURL.str(), encodeQueryValue( relative ) );
         if ( fetch( string( url.view() ), body, bMissing ) == false )
             return false;
-        const string              folderKey = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( folder ) );
-        const vector<string_view> listName  = StringUtil::split( FileServeContentSourceInternal::toText( body ), "\n" );
-        vector<string>            listPath;
+        const vector<string_view> listName = StringUtil::split( FileServeContentSourceInternal::toText( body ), "\n" );
+        vector<DiskPath>          listPath;
         for ( const string_view name : listName )
         {
             if ( name.empty() )
                 continue;
             if ( FileServeContentSourceInternal::isPlainFileName( name ) == false )
             {
-                SW_LOG_WARNING_ID( "FileServe.BadListName", "Fileserve listed '%#' under '%#' - the listing is refused", name, folderKey );
+                SW_LOG_WARNING_ID( "FileServe.BadListName", "Fileserve listed '%#' under '%#' - the listing is refused", name, folder.str() );
                 return false;
             }
-            StringBuilder<constant::buffer::kMax512> path;
-            path.appendFormat( "%#/%#", folderKey, name );
-            listPath.emplace_back( path.view() );
+            listPath.push_back( folder.join( name ) );
         }
         outListPath.insert( outListPath.end(), listPath.begin(), listPath.end() );
         return true;
     }
 
-    bool FileServeContentSource::readFile( string_view path, vector<uint8>& outBytes ) const
+    bool FileServeContentSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
     {
         AbsolutePath mirrorPath;
-        return ensureMirrored( path, mirrorPath ) && _disk.readFile( mirrorPath.str(), outBytes );
+        return ensureMirrored( path.str(), mirrorPath ) && _disk.readFile( mirrorPath, outBytes );
     }
 
-    bool FileServeContentSource::readTextFile( string_view path, string& outText ) const
+    bool FileServeContentSource::readTextFile( const DiskPath& path, string& outText ) const
     {
         AbsolutePath mirrorPath;
-        return ensureMirrored( path, mirrorPath ) && _disk.readTextFile( mirrorPath.str(), outText );
+        return ensureMirrored( path.str(), mirrorPath ) && _disk.readTextFile( mirrorPath, outText );
     }
 
-    AsyncReadHandle FileServeContentSource::readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle FileServeContentSource::readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
-        return readRangeAsync( io, path, 0, AsyncFileIO::kWholeFile, priority, onComplete );
+        return readRangeAsync( io, path, 0, AsyncFileIOSubsystem::kWholeFile, priority, onComplete );
     }
 
-    AsyncReadHandle FileServeContentSource::readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+    AsyncReadHandle FileServeContentSource::readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                                             const AsyncReadCompleteDelegate& onComplete ) const
     {
         // 받기는 망을 기다린다 — 부른 스레드(게임 · 렌더)가 아니라 여는 백엔드 스레드에서 한다. 소스는 매니저보다 오래 산다(`AndroidMain`).
-        const auto onOpen = SW_DELEGATE_LAMBDA( AsyncFileOpenDelegate, [this, pathText = string( path )]()
+        const auto onOpen = SW_DELEGATE_LAMBDA( AsyncFileOpenDelegate, [this, filePath = path]()
         {
-            return open( pathText );
+            return open( filePath );
         } );
         return io.openAndReadRange( onOpen, offset, size, priority, onComplete );
     }

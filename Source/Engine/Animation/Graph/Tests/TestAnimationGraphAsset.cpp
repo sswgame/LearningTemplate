@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -38,11 +38,11 @@ namespace
         /** @brief 부모 파일을 쓰고 @p pChildBody 를 그 자식으로 읽습니다. */
         static bool parseChild( sw::AnimationGraphAsset& outGraph, const sw::test::ScopedScratchDomain& domain, const utf8* pChildBody )
         {
-            SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "base.animgraph.xml" ), sw::string{ kBaseGraph } ) );
+            SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "base.animgraph.xml" ), sw::string{ kBaseGraph } ).has_value() );
             const sw::string                                 baseID = sw::test::ScopedScratchDomain::makeID( "base.animgraph.xml" ).str();
             sw::StringBuilder<sw::constant::buffer::kMax256> xml;
             xml.appendFormat( "<AnimationGraphAsset _base=\"%#\">%#</AnimationGraphAsset>", baseID, pChildBody );
-            return outGraph.loadFromXMLText( xml.view() );
+            return outGraph.loadFromDetachedText( xml.view() );
         }
     };
 } // namespace
@@ -53,7 +53,7 @@ namespace
 SW_TEST_CASE( AnimationGraphAssetTest, ReadsElementsThroughSchemas )
 {
     sw::AnimationGraphAsset graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( kGraph ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( kGraph ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, graph._listNode.size() );
     SW_EXPECT_TRUE( graph._listNode[0]._loop == sw::optional<bool>( true ) );
     SW_EXPECT_FALSE( graph._listNode[1]._loop.has_value() );                      // 적지 않음 — 값이 없다
@@ -78,10 +78,10 @@ SW_TEST_CASE( AnimationGraphAssetTest, ReadsElementsThroughSchemas )
 SW_TEST_CASE( AnimationGraphAssetTest, WriteReadRoundTrips )
 {
     sw::AnimationGraphAsset graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( kGraph ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( kGraph ) );
     const sw::string        written = graph.toXML();
     sw::AnimationGraphAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromXMLText( written ) );
+    SW_REQUIRE_TRUE( reread.loadFromDetachedText( written ) );
     SW_EXPECT_EQUAL( written, reread.toXML() );
     SW_EXPECT_TRUE( written.find( "blend_mode=\"Crossfade\"" ) == sw::string::npos ); // 기본 전이 방식은 생략
     SW_EXPECT_TRUE( written.find( "op=\"GreaterEqual\"" ) != sw::string::npos );
@@ -97,9 +97,9 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsFieldErrors )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     sw::AnimationGraphAsset graph;
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"A\" colour=\"red\"/></nodes></AnimationGraphAsset>" ) );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node name=\"A\"/></nodes></AnimationGraphAsset>" ) );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><layers><layer name=\"L\" clip=\"C\" weight=\"2\" blend=\"Override\"/></layers></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"A\" colour=\"red\"/></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node name=\"A\"/></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><layers><layer name=\"L\" clip=\"C\" weight=\"2\" blend=\"Override\"/></layers></AnimationGraphAsset>" ) );
     SW_EXPECT_TRUE( graph._listNode.empty() );
 }
 
@@ -152,15 +152,15 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildClearsConditionAndReplacesLayer )
 SW_TEST_CASE( AnimationGraphAssetTest, LayerSlotRoundTripsAndNeedsOneSource )
 {
     sw::AnimationGraphAsset graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( kBaseGraph ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( kBaseGraph ) );
     SW_EXPECT_TRUE( graph.findLayer( sw::hashed_string( "Upper" ) )->_slotName == sw::hashed_string( "UpperBody" ) );
     sw::AnimationGraphAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromXMLText( graph.toXML() ) );
+    SW_REQUIRE_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
     SW_EXPECT_TRUE( reread.findLayer( sw::hashed_string( "Upper" ) )->_slotName == sw::hashed_string( "UpperBody" ) );
 
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphRepeatsLayer" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><layers><layer name=\"L\" clip=\"C\" slot=\"S\" weight=\"1\" blend=\"Override\"/></layers></AnimationGraphAsset>" ) );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><layers><layer name=\"L\" weight=\"1\" blend=\"Override\"/></layers></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><layers><layer name=\"L\" clip=\"C\" slot=\"S\" weight=\"1\" blend=\"Override\"/></layers></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><layers><layer name=\"L\" weight=\"1\" blend=\"Override\"/></layers></AnimationGraphAsset>" ) );
 }
 
 /**
@@ -193,7 +193,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
     SW_REQUIRE_TRUE( absPath.has_value() );
     SW_REQUIRE_TRUE( graph.saveToFile( *absPath ) );
     sw::string written;
-    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( childPath, written ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( childPath, written ).has_value() );
     SW_EXPECT_TRUE( written.find( "_base=" ) != sw::string::npos );
     SW_EXPECT_TRUE( written.find( "Breathe" ) == sw::string::npos ); // 물려받은 칸은 쓰지 않는다
 
@@ -204,7 +204,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
     graph._listLink[0]._blendSeconds = -1.0f; // 형식 기본값은 쓰지 않으므로 부모의 0.2 를 덮을 수 없다
     SW_EXPECT_LOG( "AssetSave.DeltaNotSaved" );
     SW_EXPECT_FALSE( graph.saveToFile( *absPath ) ); // 부모 없는 한 벌로 끊지 않는다
-    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( childPath, written ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( childPath, written ).has_value() );
     SW_EXPECT_TRUE( written.find( "_base=" ) != sw::string::npos ); // 앞 저장이 그대로 남는다
 }
 
@@ -227,13 +227,13 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildSetsOnlyLODGrades )
 
     const sw::string        written = graph.toXML();
     sw::AnimationGraphAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromXMLText( written ) );
+    SW_REQUIRE_TRUE( reread.loadFromDetachedText( written ) );
     SW_EXPECT_EQUAL( written, reread.toXML() );
     SW_EXPECT_TRUE( written.find( "max_lod=\"1\"" ) != sw::string::npos );
 
     // 기본값(-1)은 쓰지 않는다 — LOD 를 적지 않은 그래프의 파일은 그대로다.
     sw::AnimationGraphAsset plain;
-    SW_REQUIRE_TRUE( plain.loadFromXMLText( kGraph ) );
+    SW_REQUIRE_TRUE( plain.loadFromDetachedText( kGraph ) );
     SW_EXPECT_TRUE( plain.toXML().find( "max_lod" ) == sw::string::npos );
 }
 
@@ -244,7 +244,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsMaxLODOnClipState )
 {
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphNodeMaxLOD" );
     sw::AnimationGraphAsset graph;
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Idle\" max_lod=\"1\"/></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Idle\" max_lod=\"1\"/></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_TRUE( graph._listNode.empty() );
 }
 
@@ -255,9 +255,9 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsTwoAxisBlendSpaceWithoutArea )
 {
     SW_EXPECT_LOG( "AnimationGraphAsset.BlendSpaceNoArea" );
     sw::AnimationGraphAsset graph;
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"2\" min_y=\"0\" max_y=\"2\"><samples>"
-                                            "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\" y=\"1\"/><sample clip=\"Run\" x=\"2\" y=\"2\"/>"
-                                            "</samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"2\" min_y=\"0\" max_y=\"2\"><samples>"
+                                                 "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\" y=\"1\"/><sample clip=\"Run\" x=\"2\" y=\"2\"/>"
+                                                 "</samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
 }
 
 /**
@@ -267,32 +267,32 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsBlendSpaceAxisRangeErrors )
 {
     sw::AnimationGraphAsset graph;
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\"><samples>"
-                                            "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\"/></samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\"><samples>"
+                                                 "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\"/></samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.BlendSpaceAxisRange" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"1\"><samples>"
-                                            "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\"/><sample clip=\"Run\" x=\"1\" y=\"1\"/></samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"1\"><samples>"
+                                                 "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\"/><sample clip=\"Run\" x=\"1\" y=\"1\"/></samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.BlendSpaceSampleOutsideRange" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples>"
-                                            "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"2\"/></samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples>"
+                                                 "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"2\"/></samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.BlendSpaceCoincidentSamples" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"1\" min_y=\"0\" max_y=\"1\"><samples>"
-                                            "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\"/><sample clip=\"Run\" x=\"1\" y=\"1\"/><sample clip=\"Sprint\" x=\"1\" y=\"1\"/>"
-                                            "</samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"1\" min_y=\"0\" max_y=\"1\"><samples>"
+                                                 "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\"/><sample clip=\"Run\" x=\"1\" y=\"1\"/><sample clip=\"Sprint\" x=\"1\" y=\"1\"/>"
+                                                 "</samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
 }
 
 /**
- * @brief [AnimationGraphAssetTest] 포즈 노드 종류는 표(`AnimationPoseNodeRegistry`)의 이름이다 — 모르는 이름과 종류의 계약(입력 수 · weight)을 어긴 정의는 로드 오류다
+ * @brief [AnimationGraphAssetTest] 포즈 노드 종류는 표(`AnimationPoseNodeRegistrySubsystem`)의 이름이다 — 모르는 이름과 종류의 계약(입력 수 · weight)을 어긴 정의는 로드 오류다
  */
 SW_TEST_CASE( AnimationGraphAssetTest, PoseNodeTypeComesFromRegistry )
 {
     sw::AnimationGraphAsset graph;
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphNodeUnknown" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"W\"><pose_node type=\"Mystery\" weight=\"W\"><inputs><item>A</item><item>B</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"W\"><pose_node type=\"Mystery\" weight=\"W\"><inputs><item>A</item><item>B</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.PoseNodeInputs" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"W\"><pose_node type=\"BlendPoses\" weight=\"W\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"W\"><pose_node type=\"BlendPoses\" weight=\"W\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.BlendPosesNeedsWeight" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"W\"><pose_node type=\"BlendPoses\"><inputs><item>A</item><item>B</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"W\"><pose_node type=\"BlendPoses\"><inputs><item>A</item><item>B</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_TRUE( graph._listNode.empty() );
 }
 
@@ -310,7 +310,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, MirrorAndMontageRoundTrip )
                                       "</sections></pose_node></node>"
                                       "</nodes></AnimationGraphAsset>";
     sw::AnimationGraphAsset   graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( kText ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( kText ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listNode.size() );
     SW_EXPECT_TRUE( graph._listNode[0]._poseNode._mirrorAxis == sw::AnimationMirrorAxis::X );
     const sw::vector<sw::AnimationMontageSection>& listSection = graph._listNode[1]._poseNode._listSection;
@@ -322,7 +322,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, MirrorAndMontageRoundTrip )
     SW_EXPECT_TRUE( listSection[2]._next.empty() );
 
     sw::AnimationGraphAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromXMLText( graph.toXML() ) );
+    SW_REQUIRE_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
     SW_EXPECT_EQUAL( graph.toXML(), reread.toXML() );
     SW_EXPECT_TRUE( reread._listNode[0]._poseNode._mirrorAxis == sw::AnimationMirrorAxis::X );
     SW_EXPECT_EQUAL( size_t{ 3 }, reread._listNode[1]._poseNode._listSection.size() );
@@ -335,19 +335,19 @@ SW_TEST_CASE( AnimationGraphAssetTest, MirrorAndMontageContracts )
 {
     sw::AnimationGraphAsset graph;
     SW_EXPECT_LOG( "AnimationPoseNode.MirrorNeedsAxis" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Mirror\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Mirror\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.MontageNeedsSections" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.MontageSectionLink" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
-                                            "<section name=\"S\" start=\"0\" next=\"Nowhere\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
+                                                 "<section name=\"S\" start=\"0\" next=\"Nowhere\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.MontageSectionOrder" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
-                                            "<section name=\"S\" start=\"0.5\"/><section name=\"T\" start=\"0.2\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
+                                                 "<section name=\"S\" start=\"0.5\"/><section name=\"T\" start=\"0.2\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.MontageBranchNeedsBoth" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
-                                            "<section name=\"S\" start=\"0\" branch=\"S\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
+                                                 "<section name=\"S\" start=\"0\" branch=\"S\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.UnexpectedElement" );
-    SW_EXPECT_FALSE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
-                                            "<part name=\"S\" start=\"0\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
+                                                 "<part name=\"S\" start=\"0\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
 }

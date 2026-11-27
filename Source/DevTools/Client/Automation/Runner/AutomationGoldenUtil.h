@@ -8,15 +8,16 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Config/ConfigFileID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -84,14 +85,20 @@ namespace sw
         PROPERTY( Required )
         uint32 _advanceDrawnFrames{ 0 };
 
-        /** @brief 칸 사이의 규칙을 봅니다(`ConfigManager::readConfig` 가 부른다). */
-        [[nodiscard]] expected<void> validate() const
+        /** @brief 칸 사이의 규칙을 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+        void validate( ValidationContext& context ) const
         {
             if ( _measure._deepMinDistance < _measure._differingMinDistance )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_deepMinDistance must not be under _differingMinDistance", kConfigFile.getPath() } );
+            {
+                context.addError( "AutomationGoldenPolicy.Invalid", "_deepMinDistance must not be under _differingMinDistance" );
+                return;
+            }
             if ( _nearLimitRatio <= 0.0 || _nearLimitRatio >= 1.0 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_nearLimitRatio must be between 0 and 1", kConfigFile.getPath() } );
-            return {};
+            {
+                context.addError( "AutomationGoldenPolicy.Invalid", "_nearLimitRatio must be between 0 and 1" );
+                return;
+            }
+            return;
         }
     };
 

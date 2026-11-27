@@ -6,10 +6,10 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/ReflectVisit.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Serialization/Format/SchemaMigrate.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/NestedObjectCodec.h"
@@ -561,6 +561,17 @@ namespace sw
             }
             if ( value.isValid() == false )
                 continue;
+            if ( PropertyConstraints::isRequiredEnumTable( prop ) )
+            {
+                // 맵은 객체이고 멤버 이름이 키다(`readMapKey`). 객체가 아니면 적힌 키가 없다.
+                const vector<string> listMember = value.isObject() ? value.getMemberNames() : vector<string>{};
+                vector<string_view>  listWrittenKey;
+                for ( const string& member : listMember )
+                {
+                    listWrittenKey.push_back( member );
+                }
+                PropertyConstraints::collectMissingEnumKeys( prop, listWrittenKey, path, outListPath );
+            }
             const bool      bContainer = prop._bIsContainer == SW_TRUE;
             const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) );
             if ( bContainer == false && value.isObject() )
@@ -720,7 +731,7 @@ namespace sw
         const bool bStrictFieldError = pOutListOrphan == nullptr && bFieldError;
         if ( bStrictFieldError )
             return FieldReadResult::FieldFailed;
-        return PropertyConstraints::isWithinDeclaredRanges( typeInfo, ObjectAddress{ pInstance }, rollback.getRestoredValues() ) ? FieldReadResult::Read : FieldReadResult::FieldFailed;
+        return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, rollback.getRestoredValues() ) ? FieldReadResult::Read : FieldReadResult::FieldFailed;
     }
 
     FieldReadResult JSONSerializer::readField( const JSONValue& field, const PropertyInfo& prop, void* pInstance, const SerializeContext& context )

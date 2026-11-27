@@ -3,7 +3,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/ChunkedArray.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 

@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
-#include "Engine/UI/WidgetTree/Tests/UITestWidgets.h"
+#include "Engine/UI/WidgetTree/Tests/UITestLeaf.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UINavigationSolver.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
@@ -668,6 +668,32 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureEndsSliderDrag )
     pointer.cancelCapture();
     (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 90.0f, 10.0f ) );
     SW_EXPECT_NEAR( valueAtCancel, pSlider->getValue(), 1.0e-6f );
+}
+
+/**
+ * @brief [UIPointerStateTest] 위젯의 잡기 표시(`hasPointerCapture`)는 잡기가 끝나는 모든 길(뗌 · 취소 · 트리 버림)에서 포인터 상태가 지운다 — 위젯이 `onPointerCaptureLost` 를 두지 않아도 된다
+ * @details 누름 · 끌기를 위젯 멤버로 따로 들면 잡기를 잃는 길마다 지워야 했고, 빠뜨린 위젯은 버튼 없이 커서를 따라갔다.
+ */
+SW_TEST_CASE( UIPointerStateTest, CaptureFlagFollowsEveryEnd )
+{
+    UIEventScene scene;
+    scene._pLeaf->setCaptureOnDown();
+    UIPointerState pointer;
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    SW_EXPECT_TRUE( scene._pLeaf->hasPointerCapture() );
+    SW_EXPECT_FALSE( scene._pRoot->hasPointerCapture() );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Up, 10.0f, 10.0f ) );
+    SW_EXPECT_FALSE( scene._pLeaf->hasPointerCapture() ); // 뗌
+
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    SW_REQUIRE_TRUE( scene._pLeaf->hasPointerCapture() );
+    pointer.cancelCapture();
+    SW_EXPECT_FALSE( scene._pLeaf->hasPointerCapture() ); // 취소(마우스 잠금)
+
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    SW_REQUIRE_TRUE( scene._pLeaf->hasPointerCapture() );
+    pointer.removeTree( scene._tree );
+    SW_EXPECT_FALSE( scene._pLeaf->hasPointerCapture() ); // 트리를 버림
 }
 
 /** @brief [UIFocusAndEventsTest] 클릭 리스너가 버튼이 든 패널을 비워도 버튼은 전달이 끝난 뒤 지워진다(해제 후 사용이 없다 — ASan 구성이 지킨다) */

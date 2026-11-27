@@ -7,7 +7,7 @@
 #pragma once
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/RenderTargetDeclaration.h"
+#include "Engine/Foundation/IRenderTargetDeclarationSink.h"
 
 namespace sw
 {

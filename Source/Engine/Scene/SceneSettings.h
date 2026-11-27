@@ -18,13 +18,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 씬이 선언한 데이터 레이어 하나입니다. 이름은 전역 이름 집합이다 — 인스턴스의 내부 씬이 같은 이름을 쓰면 같은 레이어다(`AssetComposeContext` 태그가 이 이름을 켤 수 있게). */
     REFLECT()
     struct SW_API SceneDataLayerDef
@@ -99,9 +100,9 @@ namespace sw
         /**
          * @brief 설정이 쓸 수 있는지 봅니다.
          * @details 데이터 레이어는 이름이 비지 않고 겹치지 않아야 합니다. 스트리밍하면 격자를 만들 수 있어야 하고(`StreamingCellGrid::tryCreate`), 프레임당 읽는 셀이 1 이상, 짓기 예산이 0 보다 크고, 여유 반경이 0 이상이어야 합니다.
-         *          어긋나면 씬 이름 @p sceneName 과 함께 오류를 남기고 false 입니다.
+         *          어긋나면 @p context 에 오류를 적습니다(출처 이름은 씬 이름).
          */
-        [[nodiscard]] bool validate( string_view sceneName ) const;
+        void validate( ValidationContext& context ) const;
         /** @brief 이름 @p name 의 레이어를 선언했으면 그 정의입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const SceneDataLayerDef* findDataLayer( string_view name ) const;
     };

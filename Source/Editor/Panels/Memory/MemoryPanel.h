@@ -7,7 +7,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -43,6 +43,8 @@ namespace sw::editor
     private:
         void drawToolbar();
         void drawSummary();
+        /** @brief 보는 스냅숏을 찍을 때의 GPU 할당기 힙(쓴 양 · 예산 · 가장 큰 빈 구간 · 조각화)을 접는 표로 그립니다. */
+        void drawHeapTable();
         void drawSheetTabs();
         void drawFilterRow();
         void drawTable();

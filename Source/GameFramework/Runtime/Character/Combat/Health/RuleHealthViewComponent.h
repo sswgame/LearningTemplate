@@ -7,7 +7,7 @@
  *          언리얼에서 서버 권위 체력을 복제해 받은 프록시 컴포넌트가 `OnHealthChanged` 를 내는 자리, 유니티 DOTS 의 시뮬레이션 → 표현 동기화(Presentation)와 같은 나눔이다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

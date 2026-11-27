@@ -4,7 +4,7 @@
  * @note `string` 을 돌려주는 편의 함수는 `StringUtil`(층 3)에 있습니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

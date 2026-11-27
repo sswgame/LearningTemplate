@@ -9,10 +9,10 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
-#include "Engine/Graphics/View/DisplayOutput.h"
+#include "Engine/Graphics/View/DisplayOutputDesc.h"
 
 namespace sw
 {

@@ -1,11 +1,11 @@
 /**
  * @file AdminToolPanel.h
  * @brief GM 도구 패널입니다. 계정 조회, 자산 지급과 회수, 제재, 감사 열람, 신고 처리, 점검과 공지, 라이브 이벤트 운영을 한 창에서 합니다(언리얼에는 없고, 운영 도구 · Nakama 콘솔의 계정 화면에 해당합니다).
- * @details 명령은 `AdminToolSession` 이 제공자로 보냅니다. 서버가 없으면 메모리 제공자가 같은 모양의 응답을 돌려주므로 창이 비지 않습니다.
+ * @details 명령은 `AdminToolSubsystem` 이 제공자로 보냅니다. 서버가 없으면 메모리 제공자가 같은 모양의 응답을 돌려주므로 창이 비지 않습니다.
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 
@@ -20,7 +20,7 @@ namespace sw::editor
     class AdminToolPanel final : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelManager::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelRegistrySubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "admin.tool";
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "GM Tool";

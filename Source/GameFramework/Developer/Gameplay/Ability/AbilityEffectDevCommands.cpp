@@ -7,9 +7,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Console/DebugHUDRegistry.h"
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -33,16 +33,16 @@ namespace sw
                     outReply = "ability.apply: no ability component in the active scene";
                     return false;
                 }
-                AbilityEffectSpec spec = pAbility->makeOutgoingSpecByID( hashed_string( listArgument[0] ) );
-                if ( spec.isValid() == false )
+                AbilityEffectSpec effect = pAbility->makeOutgoingSpecByID( hashed_string( listArgument[0] ) );
+                if ( effect.isValid() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "ability.apply: no effect '%#' in the catalog", listArgument[0] );
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
-                spec._context._sourceName                       = hashed_string( "devcommand" );
-                const ActiveEffectHandle                 handle = pAbility->applyGameplayEffectSpecToSelf( spec );
+                effect._context._sourceName                     = hashed_string( "devcommand" );
+                const ActiveEffectHandle                 handle = pAbility->applyGameplayEffectSpecToSelf( effect );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 if ( handle.isValid() )
                     replyBuilder.appendFormat( "ability.apply -> applied %#", listArgument[0] );

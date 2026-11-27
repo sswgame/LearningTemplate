@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Commands/Asset/PrefabOverrideItem.h"
 
@@ -24,7 +24,7 @@ namespace sw::editor
         /** @brief 지금 선택으로 한 번 훑은 채 시작합니다. */
         PrefabOverridesViewModel();
 
-        /** @brief 워크스페이스 포커스(프리팹 경로) · 고른 오브젝트 · 씬 편집(`EditorWorkspace::getSceneEditSerial` — 인스펙터 편집 · 되돌리기)이 지난 훑기 뒤 바뀌었으면 다시 훑습니다. 패널이 그리기마다 부릅니다. */
+        /** @brief 워크스페이스 포커스(프리팹 경로) · 고른 오브젝트 · 씬 편집(`EditorWorkspaceSubsystem::getSceneEditSerial` — 인스펙터 편집 · 되돌리기)이 지난 훑기 뒤 바뀌었으면 다시 훑습니다. 패널이 그리기마다 부릅니다. */
         void refreshIfChanged();
         /** @brief 지금 선택과 포커스로 다시 훑습니다(Refresh Overrides 단추). */
         void rescan();

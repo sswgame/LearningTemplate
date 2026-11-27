@@ -3,7 +3,7 @@
 
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
 #include "Engine/Audio/CircularAudioBuffer.h"

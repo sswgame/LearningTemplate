@@ -1,7 +1,7 @@
 /**
  * @file AssetTags.h
  * @brief 에셋 조건(`_when`)이 묻는 문맥 태그입니다. 태그는 `축.값`(`platform.windows` · `quality.low` · `layer.Winter`)이고, 축마다 정해지는 때(쿠킹 · 로드)가 다릅니다.
- * @details 조건식은 행동 어휘와 같은 `ConditionExpr` 이고 그냥 이름은 태그 조건(`assetTag`)으로 간다 — `<_when _if="quality.low || platform.linux" …/>`.
+ * @details 조건식은 행동 트리 · 스케줄과 같은 `ConditionExpr` 이고 그냥 이름은 태그 조건(`assetTag`)으로 간다 — `<_when _if="quality.low || platform.linux" …/>`.
  *          축은 코드 표 하나다. 축마다 값을 넣는 코드(엔진 기동 · 사용자 설정 핸들러 · 현지화 · 데이터 레이어)가 따로 있어 데이터로 늘어나는 정책이 아니기 때문이다(값은 데이터다).
  *          - 쿠킹 축(`platform` · `target`): 쿠커가 펼쳐 쿠킹본에 남지 않는다. 런타임도 같은 값을 들고 있어(엔진 기동이 넣는다) 남은 식도 쿠커와 같은 답을 낸다.
  *          - 로드 축(`quality` · `locale` · `region` · `layer` · `feature` · `flag`): 쿠킹본에 `_when` 이 남고 읽을 때 정한다. 값이 바뀌면 그 태그를 읽은 에셋을 다시 읽는다(`AssetComposition`).
@@ -18,7 +18,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Encoding/FourCCUtil.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Behavior/ConditionExpr.h"

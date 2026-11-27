@@ -7,11 +7,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Sprite/SpriteClipPlayable.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"
@@ -192,7 +192,7 @@ namespace sw
         int32 _totalFrames;
         /// @brief 구간을 잡을 때 본 클립입니다. 동일성 비교만 하고 역참조하지 않습니다. 스프라이트의 클립이 바뀌면 구간을 다시 잡습니다.
         const SpriteClipAsset* _pRangeClip;
-        AnimationSystem*       _pAnimationSystem; ///< 등록한 애니메이션 시스템(등록된 동안만 유효하다)
+        AnimationSubsystem*    _pAnimationSystem; ///< 등록한 애니메이션 시스템(등록된 동안만 유효하다)
         SW_TRANSIENT int32     _firstClipFrame;   ///< 현재 구간이 시작하는 클립 프레임이다. 저장하지 않으며 클립에서 다시 잡는다
         SW_TRANSIENT uint32    _updatePhase;      ///< LOD 주기 위상이다. 등록한 순서로 받으며, 같은 주기의 애니메이터가 한 프레임에 몰리지 않게 한다
         PROPERTY( Category = "Playback", DisplayName = "Frame Rate", Tooltip = "Playback speed in FPS for frames without their own duration", Min = 1.0, Max = 120.0,

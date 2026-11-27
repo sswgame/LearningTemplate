@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Module/DynamicLibrary.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <type_traits>
 

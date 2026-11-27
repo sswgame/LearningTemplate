@@ -10,14 +10,14 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Combat/Killcam/KillcamComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"

@@ -676,7 +676,8 @@
 					                   _buildAction="Park.Build"
 					                   _rideAction="Park.Ride"
 					                   _thoughtsAction="Park.Thoughts"
-					                   _statusAction="Park.Status" />
+					                   _statusAction="Park.Status"
+					                   _selectSound="ParkSelect" />
 				</_listComponent>
 			</GameObject>
 		</entity>

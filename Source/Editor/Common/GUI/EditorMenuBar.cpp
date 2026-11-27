@@ -9,19 +9,19 @@
 #include "Editor/Common/GUI/Model/EditorMenuBarViewModel.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
-#include "Editor/Common/GUI/Status/EditorStatusBar.h"
+#include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Foundation/EngineDefines.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
@@ -75,7 +75,7 @@ namespace sw::editor
         if ( ImGui::BeginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Panels" ) );
-            for ( const EditorPanelEntry& entry : EditorPanelManager::getInEditorContext().getPanels() )
+            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorContext().getPanels() )
             {
                 if ( entry._pInstance == nullptr || entry._category != EditorPanelCategory::Core )
                     continue;
@@ -85,7 +85,7 @@ namespace sw::editor
             }
 
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Tools" ) );
-            for ( const EditorPanelEntry& entry : EditorPanelManager::getInEditorContext().getPanels() )
+            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorContext().getPanels() )
             {
                 if ( entry._pInstance == nullptr || entry._category == EditorPanelCategory::Core )
                     continue;
@@ -233,18 +233,18 @@ namespace sw::editor
 
     void EditorMenuBar::drawThemeDialog()
     {
-        if ( EditorMenuBarInternal::getState()._bShowThemeSettings )
-            EditorThemeUtil::drawThemeSettingsDialog( &EditorMenuBarInternal::getState()._bShowThemeSettings );
+        if ( EditorMenuBarInternal::getState()._bShowThemePreferences )
+            EditorThemeUtil::drawThemePreferencesDialog( &EditorMenuBarInternal::getState()._bShowThemePreferences );
     }
 
     void EditorMenuBar::openThemeDialog()
     {
-        EditorMenuBarInternal::getState()._bShowThemeSettings = true;
+        EditorMenuBarInternal::getState()._bShowThemePreferences = true;
     }
 
     void EditorMenuBar::closeThemeDialog()
     {
-        EditorMenuBarInternal::getState()._bShowThemeSettings = false;
+        EditorMenuBarInternal::getState()._bShowThemePreferences = false;
     }
 
     void EditorMenuBar::processOpenPanelRequests()
@@ -252,8 +252,8 @@ namespace sw::editor
         EditorPanelOpenRequest request;
         if ( EditorMenuBarViewModel::consumeOpenPanel( request ) == false )
             return;
-        const EditorPanelManager& panelManager = EditorPanelManager::getInEditorContext();
-        EditorPanel*              pPanel       = request._documentKind.isUnknown() == false ? panelManager.findDocumentPanel( request._documentKind ) : panelManager.findPanelByID( request._panelID );
+        const EditorPanelRegistrySubsystem& panelManager = EditorPanelRegistrySubsystem::getInEditorContext();
+        EditorPanel*                        pPanel       = request._documentKind.isUnknown() == false ? panelManager.findDocumentPanel( request._documentKind ) : panelManager.findPanelByID( request._panelID );
         if ( pPanel == nullptr )
         {
             SW_LOG_ERROR_ID( "Editor.OpenPanelRequestFound", "Open panel request found no panel (id '%#', document kind '%#')", request._panelID.c_str(), request._documentKind.getID() );

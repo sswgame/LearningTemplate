@@ -1,14 +1,14 @@
 // 셰이더 요청 기록(`ShaderRequestLog`) — 실행이 쓴 요청을 형식별로 중복 없이 모으고, 자식마다 따로 쓴 파일을 읽을 때 합치고, 소스가 없어진 요청은 뺀다(nogpu · 컴파일 없음).
-// 기록대로 컴파일해 셰이더 DDC 가 차는지는 ctest `ShaderCache.WarmFromRequestLog`(IntegrationTests/Shader/RunShaderWarm.cmake)가 본다 — DDC 폴더를 케이스마다 가를 수 없어 여기서 컴파일하지 않는다.
+// 기록대로 컴파일해 셰이더 DDC 가 차는지는 ctest `ShaderCacheSubsystem.WarmFromRequestLog`(IntegrationTests/Shader/RunShaderWarm.cmake)가 본다 — DDC 폴더를 케이스마다 가를 수 없어 여기서 컴파일하지 않는다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Shader/Compile/ShaderRequestLog.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSource.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
 using namespace sw;
 
@@ -124,10 +124,10 @@ SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
     ShaderRequestLog vkChild;
     (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_Vulkan ) );
     (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::DXBC_D3D11 ) ); // 백엔드를 바꾼 자식 — 다른 자식과 겹친다
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "Scenario.playground.dx11.shaderrequests" ), dx11Child.makeText() ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "Scenario.playground.vk.shaderrequests" ), vkChild.makeText() ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "notes.txt" ), "not a request log" ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "Scenario.playground.dx11.shaderrequests" ), dx11Child.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "Scenario.playground.vk.shaderrequests" ), vkChild.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "notes.txt" ), "not a request log" ).has_value() );
 
     const expected<ShaderRequestLog> merged = ShaderRequestLog::readFolder( folder );
     SW_REQUIRE_TRUE( merged.has_value() );

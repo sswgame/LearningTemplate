@@ -7,15 +7,15 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Asset/Cook/AssetCompanion.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -141,7 +141,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, UnknownNamesAreErrors )
 SW_TEST_CASE( TextureFormatSelectionTest, CompanionsCoverEveryFamilySuffix )
 {
     string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Engine/EngineConfig.json" ), text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Engine/EngineConfig.json" ), text ).has_value() );
     JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( text, "EngineConfig.json" ) );
     const JSONValue table = document.getRoot().get( "_textureFormats" );
@@ -179,7 +179,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookedVariantDDSRoundTrips )
     const AbsolutePath  path = root.join( "a.astc.dds" );
     SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( path, payload, kWidth, kHeight, 4, DDSFormat::kDXGIASTC4x4Unorm, 32 ) );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
 
     DDSImageData image;
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( bytes.data(), bytes.size(), image ) );
@@ -189,7 +189,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookedVariantDDSRoundTrips )
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIETC2RGBA8 ) == RHIFormat::ETC2_RGBA8_UNORM );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIEACR11 ) == RHIFormat::EAC_R11_UNORM );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIEACRG11 ) == RHIFormat::EAC_RG11_UNORM );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }
 
 /**

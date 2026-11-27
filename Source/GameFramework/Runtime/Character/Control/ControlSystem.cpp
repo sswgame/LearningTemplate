@@ -7,12 +7,12 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Input/IInputCaptureQuery.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
@@ -106,6 +106,18 @@ namespace sw
         return pController != nullptr && pController->getOwner() == pObject;
     }
 
+    PawnControllerKind ControlSystem::findControllerKind( const GameObjectManager& manager, const PawnComponent& pawn )
+    {
+        const ControllerComponent* pController = manager.resolveComponent( pawn.getController() );
+        if ( pController == nullptr )
+            return PawnControllerKind::None;
+        if ( isA<PlayerControllerComponent>( pController ) )
+            return PawnControllerKind::Player;
+        if ( isA<AIControllerComponent>( pController ) )
+            return PawnControllerKind::AI;
+        return PawnControllerKind::Other;
+    }
+
     bool ControlSystem::isLocallyControlled( const GameObjectManager& manager, const PawnComponent& pawn )
     {
         const ControllerComponent* pController = manager.resolveComponent( pawn.getController() );
@@ -122,9 +134,9 @@ namespace sw
         return true;
     }
 
-    InputManager* ControlSystem::findInputManager() const
+    InputSubsystem* ControlSystem::findInputManager() const
     {
-        return _pInputOverride != nullptr ? _pInputOverride : game::findSubsystem<InputManager>();
+        return _pInputOverride != nullptr ? _pInputOverride : game::findSubsystem<InputSubsystem>();
     }
 
     const IInputCaptureQuery* ControlSystem::findInputCapture() const

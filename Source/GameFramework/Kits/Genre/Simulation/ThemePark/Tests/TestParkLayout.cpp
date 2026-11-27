@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 
@@ -44,8 +44,8 @@ SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
 {
     const test::ScopedScratchDomain domain;
     (void)domain.makeDiskFolder( "park/data" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "park/data/coasters.xml" ), kParkCoasters ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "park/data/rides.xml" ), Util::makeLayout( "5" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "park/data/coasters.xml" ), kParkCoasters ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "park/data/rides.xml" ), Util::makeLayout( "5" ) ).has_value() );
     const string layoutID  = test::ScopedScratchDomain::makeID( "park/data/rides.xml" ).str();
     const string coasterID = test::ScopedScratchDomain::makeID( "park/data/coasters.xml" ).str();
 
@@ -59,7 +59,7 @@ SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
     SW_REQUIRE_TRUE( pHeld->getCoasterLayouts() != nullptr );
     SW_EXPECT_TRUE( pHeld->getCoasterLayouts().get() == SharedAssetCache<CoasterLayoutCatalog>::acquire( coasterID ).snapshot().get() );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "park/data/rides.xml" ), Util::makeLayout( "9" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "park/data/rides.xml" ), Util::makeLayout( "9" ) ).has_value() );
     SW_REQUIRE_TRUE( SharedAssetCache<ParkLayout>::reloadShared( layoutID ) );
     SW_EXPECT_EQUAL( 5, pHeld->getEntryFee() ); // 쥔 객체는 바뀌지 않는다(A-7)
     const shared_ptr<const ParkLayout> pFresh = SharedAssetCache<ParkLayout>::acquire( layoutID ).snapshot();
@@ -79,6 +79,6 @@ SW_TEST_CASE( ParkLayoutTest, LayoutWithoutRulesIsRefused )
     SW_EXPECT_LOG( "ParkLayout.RulesMissing" );
     sw::CoasterLayoutCatalog layouts;
     sw::ParkLayout           bare;
-    SW_EXPECT_FALSE( bare.loadFromXMLText( "<ParkLayout gateX=\"0\" gateZ=\"0\" startingCash=\"1000\" entryFee=\"0\"><FlatRide id=\"cups\" name=\"Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTime=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" x=\"45\" z=\"0\" entranceX=\"45\" entranceZ=\"-10\" shape=\"Cylinder\" sizeX=\"6\" sizeY=\"2\" sizeZ=\"6\" color=\"1,1,1,1\"/></ParkLayout>", layouts, "ParkLayoutTest" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( "<ParkLayout gateX=\"0\" gateZ=\"0\" startingCash=\"1000\" entryFee=\"0\"><FlatRide id=\"cups\" name=\"Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTime=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" x=\"45\" z=\"0\" entranceX=\"45\" entranceZ=\"-10\" shape=\"Cylinder\" sizeX=\"6\" sizeY=\"2\" sizeZ=\"6\" color=\"1,1,1,1\"/></ParkLayout>", layouts, "ParkLayoutTest" ) );
     SW_EXPECT_TRUE( sw::ThemeParkTestRules::make()._currency == sw::hashed_string( "Cash" ) );
 }

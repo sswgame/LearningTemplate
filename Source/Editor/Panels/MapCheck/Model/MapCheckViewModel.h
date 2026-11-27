@@ -1,6 +1,6 @@
 /**
  * @file MapCheckViewModel.h
- * @brief 맵 검사 창의 ViewModel — 활성 씬의 검증 결과 표(`SceneValidationIssues`)에서 줄을 모으고(`gather`), 고르기 · 초점 · 고침 · 다시 검사 명령과 상태줄 수를 맡습니다.
+ * @brief 맵 검사 창의 ViewModel — 활성 씬의 검증 결과 표(`SceneValidationIssuesSubsystem`)에서 줄을 모으고(`gather`), 고르기 · 초점 · 고침 · 다시 검사 명령과 상태줄 수를 맡습니다.
  *        ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
  * @details 줄은 결과 번호(활성 씬 세대 + 표의 결과 번호)나 거르기가 바뀔 때만 다시 만들고, 줄마다의 "활성 씬에 있다 · 골랐다" 는 그리기마다 본다.
  *          고침은 문서 데이터라 되돌리기 한 단계를 남긴다(`MapCheckFixCommands`). 고르기 · 초점 · 거르기는 보기만 바꾼다.
@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Panels/MapCheck/Model/MapCheckCounts.h"
 

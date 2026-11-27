@@ -2,8 +2,9 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Text/GlyphAtlas.h"
 #include "Engine/Text/GlyphCache.h"
 #include "Engine/Text/Tests/FakeFontRasterizer.h"
@@ -313,18 +314,18 @@ SW_TEST_CASE( GlyphAtlasTest, CatalogRejectsMissingAtlasLayout )
 {
     sw::FontCatalogDef catalog = sw::test::FakeFontSubsystemFixture::makeCatalog( "Latin" );
     sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Latin", "test/fonts/latin.ttf" );
-    SW_EXPECT_TRUE( catalog.validate() );
+    SW_EXPECT_TRUE( sw::ValidationContext::validateAndReport( catalog, "test" ) );
     SW_EXPECT_LOG( "FontCatalog.GlyphAtlasLayoutOutOfRange" ); // 아래 세 거절마다 한 줄
     catalog._glyphAtlasPageSize = 0;
-    SW_EXPECT_FALSE( catalog.validate() );
+    SW_EXPECT_FALSE( sw::ValidationContext::validateAndReport( catalog, "test" ) );
     catalog._glyphAtlasPageSize = sw::GlyphAtlasLayout::kMaxPageSize + 1;
-    SW_EXPECT_FALSE( catalog.validate() );
+    SW_EXPECT_FALSE( sw::ValidationContext::validateAndReport( catalog, "test" ) );
     catalog._glyphAtlasPageSize     = 1024;
     catalog._glyphAtlasMaxPageCount = 0;
-    SW_EXPECT_FALSE( catalog.validate() );
+    SW_EXPECT_FALSE( sw::ValidationContext::validateAndReport( catalog, "test" ) );
     catalog._glyphAtlasMaxPageCount = 8;
     catalog._glyphRetainFrameCount  = 0;
-    SW_EXPECT_FALSE( catalog.validate() );
+    SW_EXPECT_FALSE( sw::ValidationContext::validateAndReport( catalog, "test" ) );
 }
 
 namespace

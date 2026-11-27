@@ -4,9 +4,9 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
+#include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Screen/UIScreen.h"
@@ -48,6 +48,7 @@ namespace sw
         , _bEnabled{ SW_TRUE }
         , _bRightToLeft{ SW_FALSE }
         , _bHovered{ false }
+        , _bPointerCaptured{ false }
     {
     }
 

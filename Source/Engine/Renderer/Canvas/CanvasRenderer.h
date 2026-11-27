@@ -7,7 +7,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Renderer/Canvas/CanvasGlyphAtlasTexture.h"
 #include "Engine/Renderer/Canvas/CanvasMarkerProjection.h"

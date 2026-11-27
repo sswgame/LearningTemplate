@@ -5,7 +5,7 @@
  *          직접광 자체는 담지 않습니다. 조명 식이 라이트를 이미 직접 계산하므로 프로브에 또 담으면 두 번 비춘다(유니티 · 언리얼의 간접광 베이크와 같은 나눔).
  *          닿은 면의 밝기는 조명 식(`lighting.hlsli` `Lighting::shadeLights`)과 같은 식이다 — 반사율 × Σ 세기 × 감쇠 × max(0, n·l) × 그림자.
  *          그림자와 가림은 물리 레이캐스트로 봅니다(물리 셰이프가 없는 메시는 빛을 가리지 않는다). 레이를 쏘는 씬은 플레이 씬이 아니라 베이크마다 세우는
- *          정적 콜라이더만의 씬입니다(`ScenePhysics::createStaticScene3D` — 편집 중에는 바디가 없고, 플레이 중이어도 움직이는 바디는 베이크하지 않는다). 면의 반사율은 볼륨이 정한 값 하나입니다
+ *          정적 콜라이더만의 씬입니다(`ScenePhysicsSubsystem::createStaticScene3D` — 편집 중에는 바디가 없고, 플레이 중이어도 움직이는 바디는 베이크하지 않는다). 면의 반사율은 볼륨이 정한 값 하나입니다
  *          (`LightProbeVolumeComponent::getBounceAlbedo` — 물리 씬은 머티리얼을 모른다).
  *          하늘은 스카이 컴포넌트(D3-7.4)의 그러데이션을 빈 방향마다 그대로 셉니다(`SkyGradient::evaluateRadiance` — 셰이더 `sky.hlsl` 과 같은 식).
  *          스카이가 없으면 세기 0 이라 0 입니다(폴백 없음 — 하늘이 없는 씬의 빈 방향은 어둡다).
@@ -15,8 +15,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Math/SphericalHarmonics.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/SH9Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -80,7 +80,7 @@ namespace sw
      * @brief 볼륨 하나의 베이크를 프로브 단위로 나눠 진행합니다(에디터의 비동기 베이크). `LightProbeBakeInput::bakeGrid` 도 이 길 하나로 베이크한다.
      * @details 프로브는 서로 독립이고 방향 수열이 고정이라, 몇 번에 나눠 굽든 한 번에 베이크한 것과 비트까지 같다.
      *          입력(라이트 · 하늘 · 레이 수 · 반사율)은 `begin` 때 복사해 두지만 가림 씬은 빌린다 — 부르는 쪽이 베이크하는 동안 살려 둔다(`LightProbeBakeInput::collectInput`).
-     *          에디터는 베이크하는 동안 씬 편집을 막는다(`EditorPlaySession::holdSceneEdits` — 베이크하는 볼륨과 결과를 쓸 오브젝트가 그대로여야 한다).
+     *          에디터는 베이크하는 동안 씬 편집을 막는다(`EditorPlaySessionSubsystem::holdSceneEdits` — 베이크하는 볼륨과 결과를 쓸 오브젝트가 그대로여야 한다).
      */
     class LightProbeBakeJob
     {

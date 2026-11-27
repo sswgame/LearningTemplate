@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -85,7 +85,7 @@ namespace
 SW_TEST_CASE( MetroidvaniaCatalogTest, RulesMoveIntoBaseSettings )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kLoadoutXML, "MetroidvaniaCatalogTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaCatalogTest" ) );
     const sw::MetroidvaniaRules& rules = catalog.getRules();
     SW_EXPECT_EQUAL( sw::hashed_string( "soul" ), rules._currency );
     SW_EXPECT_NEAR( 80.0f, rules._health._maxHealth, kLoadoutTolerance );
@@ -104,7 +104,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, ParryWindowIsRequired )
 {
     SW_EXPECT_LOG( "MetroidvaniaCatalog.NeedsParryLeastOne" );
     sw::MetroidvaniaCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/><Enemy id="a"/></Metroidvania>)", "noParry" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/><Enemy id="a"/></Metroidvania>)", "noParry" ) );
     SW_EXPECT_TRUE( catalog.findEnemy( sw::hashed_string( "a" ) ) == nullptr );
 }
 
@@ -117,7 +117,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
     SW_EXPECT_LOG( "MetroidvaniaCatalog.BossNeedsFlagSet" );
 
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Parry><Window grade="Perfect"/></Parry>
   <Ability id="typo" name="t" flag="f"><Motor jumpp="1"/></Ability>
   <Ability id="fine" name="f" flag="g"><Motor runSpeed="1"/></Ability>
@@ -125,7 +125,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
   <Enemy id="flagless" boss="true"/>
   <Enemy id="plain"/>
 </Metroidvania>)",
-                                              "broken" ) );
+                                                   "broken" ) );
     SW_EXPECT_TRUE( catalog.findAbility( sw::hashed_string( "typo" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findAbility( sw::hashed_string( "fine" ) ) != nullptr );
     SW_EXPECT_TRUE( catalog.findPickup( sw::hashed_string( "goodPickup" ) ) != nullptr );
@@ -140,22 +140,22 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     sw::MetroidvaniaCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Parry><Window grade="Perfect"/></Parry>
   <Ability id="fine" name="f" flag="g"/>
   <Pickup id="badAbility" area="a" ability="ghost"/>
   <Pickup id="badCharm" area="a" charm="ghost"/>
 </Metroidvania>)",
-                                              "broken" ) );
+                                                   "broken" ) );
     sw::MetroidvaniaCatalog clean;
-    SW_EXPECT_TRUE( clean.loadFromXMLText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+    SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Parry><Window grade="Perfect"/></Parry>
   <Ability id="fine" name="f" flag="g"/>
   <Charm id="later" name="c"/>
   <Pickup id="goodAbility" area="a" ability="fine"/>
   <Pickup id="goodCharm" area="a" charm="later"/>
 </Metroidvania>)",
-                                           "clean" ) );
+                                                "clean" ) );
 }
 
 /**
@@ -164,7 +164,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
     sw::MetroidvaniaAbilitySet    abilities;
     const sw::PlatformerSettings& base = catalog.getBaseMotor(); // 데이터는 벽 점프 · 공중 대시를 켜 두었지만 능력 집합이 잠근다
     SW_REQUIRE_TRUE( base._bWallJump && base._airDashCount > 0 );
@@ -207,7 +207,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, InputIsFilteredUntilDashIsOwned )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
     sw::MetroidvaniaAbilitySet abilities;
     abilities.initialize( catalog );
 
@@ -232,7 +232,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, InputIsFilteredUntilDashIsOwned )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, SettingsDoNotDependOnGrantOrder )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
 
     sw::GameFlags              flagsA;
     sw::MetroidvaniaAbilitySet curseFirst;
@@ -286,7 +286,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, WithoutCatalogNothingChanges )
 
     SW_EXPECT_LOG( "MetroidvaniaCatalog.BaseMotorMissing" );
     sw::MetroidvaniaCatalog bare;
-    SW_EXPECT_FALSE( bare.loadFromXMLText( R"(<Metroidvania><Parry><Window grade="Perfect"/></Parry><Enemy id="plain"/></Metroidvania>)", "noBaseMotor" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<Metroidvania><Parry><Window grade="Perfect"/></Parry><Enemy id="plain"/></Metroidvania>)", "noBaseMotor" ) );
 
     SW_EXPECT_TRUE( sw::MetroidvaniaAbilitySet::isMotorSettingName( sw::hashed_string( "dash" ) ) );
     SW_EXPECT_TRUE( sw::MetroidvaniaAbilitySet::isMotorSettingName( sw::hashed_string( "wallJump" ) ) );
@@ -301,7 +301,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, WithoutCatalogNothingChanges )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, StateRoundTripAndRejection )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
     sw::MetroidvaniaAbilitySet original;
     original.initialize( catalog );
     sw::GameFlags flags;
@@ -351,7 +351,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, StateRoundTripAndRejection )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, EquipReportsWhyItFails )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
     SW_EXPECT_TRUE( loadout.equip( kLight ) == sw::MetroidvaniaTrinketResult::UnknownCharm ); // 카탈로그 없음
     SW_EXPECT_FALSE( loadout.grantCharm( kLight ) );
@@ -386,7 +386,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, EquipReportsWhyItFails )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, OvercharmNeedsAFreeNotch )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
     loadout.initialize( catalog );
     for ( const sw::hashed_string& charm : { kLight, kMid, kHeavy, kFree } )
@@ -420,7 +420,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, OvercharmNeedsAFreeNotch )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StatsMergeFromEquippedCharms )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
     loadout.initialize( catalog );
     SW_REQUIRE_TRUE( loadout.grantCharm( kLight ) );
@@ -448,7 +448,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StatsMergeFromEquippedCharms )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout original;
     original.initialize( catalog );
     SW_REQUIRE_TRUE( original.grantCharm( kLight ) );

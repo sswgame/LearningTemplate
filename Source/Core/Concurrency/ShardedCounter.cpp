@@ -17,10 +17,10 @@ namespace sw
 
 namespace sw
 {
-    uint32 ShardedCounterUtil::getCurrentThreadShard()
+    uint32 getThreadShardIndex()
     {
         if ( t_threadShard == constant::invalid_index::kUint32 )
-            t_threadShard = s_nextThreadShard.fetch_add( 1, std::memory_order_relaxed ) & kShardMask;
+            t_threadShard = s_nextThreadShard.fetch_add( 1, std::memory_order_relaxed ) & kThreadShardMask;
         return t_threadShard;
     }
 } // namespace sw

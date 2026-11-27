@@ -9,7 +9,7 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Character/CharacterDataCache.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/Character/Hit/RagdollComponent.h"
 #include "Engine/Character/PoseModifier/CharacterPoseUtil.h"
@@ -166,7 +166,7 @@ namespace sw
                     level._listVertex     = kept->getCPUView().getVertices();
                     level._listIndex      = kept->getIndices();
                     level._listSkinVertex = std::move( listKeptSkin );
-                    level._screenSize     = mesh.getLODs()[lodIndex]._screenSize;
+                    level._error          = mesh.getLODs()[lodIndex]._error;
                     listLevel.push_back( std::move( level ) );
                 }
                 return listLevel;

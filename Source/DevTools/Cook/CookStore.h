@@ -2,7 +2,7 @@
  * @file CookStore.h
  * @brief 쿠킹 출력 하나를 기록(`.cookrec`)과 DDC 를 거쳐 만듭니다. 기록이 새것이면 DDC 의 출력을 다시 쓰고, 아니면 베이크하고 기록과 DDC 를 새로 씁니다.
  * @details 쿠커(씬 · 프리팹 · 레지스트리 · VAT · 내비메시)는 출력 하나마다 `cookFile` 을 부르고, 베이크하는 일은 함수로 넘긴다. 그 함수는 작업 범위(`CookJob`) 안에서
- *          돌므로 읽은 리소스가 모두 입력으로 기록된다.
+ *          돌므로 읽은 에셋이 모두 입력으로 기록된다.
  *          - 작업은 빈 에셋 캐시로 시작한다(`AssetManager::clearAssetCaches`). 앞 작업이 읽어 캐시에 둔 프리팹 · 머티리얼을 쓰면 그 읽기가 이 작업의
  *            입력에서 빠진다 — 캐시마다 기록을 다시 남기게 하는 대신, 캐시가 비어 있다는 것을 작업의 시작 조건으로 둔다.
  *          - 기록은 쿠킹 폴더가 아니라 `<기록 루트>/<출력 id>.cookrec` 에 둔다. 쿠킹 폴더의 파일은 모두 팩에 들어간다(`PackCooker`).
@@ -13,9 +13,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"

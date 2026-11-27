@@ -1,19 +1,19 @@
 /**
  * @file SmartObjectDemoComponent.h
- * @brief 스마트 오브젝트의 시연입니다 — NPC 의 하루 일정(`ScheduleSystem`)이 씬의 벤치(`SmartObjectComponent`) 슬롯을 시간 창으로 예약하고, 활동을 시작할 때 점유하고 끝낼 때 비웁니다.
+ * @brief 스마트 오브젝트의 시연입니다 — NPC 의 하루 일정(`ScheduleSimulation`)이 씬의 벤치(`SmartObjectComponent`) 슬롯을 시간 창으로 예약하고, 활동을 시작할 때 점유하고 끝낼 때 비웁니다.
  * @details 플레이어는 같은 슬롯을 같은 함수로 차지한다(개발 명령 `smartobject.claim`). NPC 의 몸은 일정 NPC id 와 이름이 같은 씬 오브젝트이고, 시각은 개발 명령 `schedule.advance` 로만 흐른다(결정적).
  *          시나리오: `game/playground/automation/smartobject.scenario.xml`(무대 maps/smartobject).
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
-#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSystem.h"
+#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 #include "GameFramework/Runtime/Gameplay/Interaction/SmartObjectScheduleLocator.h"
@@ -70,7 +70,7 @@ namespace sw
 
         BoundAssetRef<ScheduleCatalog>            _pCatalog; ///< 일정이 빌려 쓴다
         SW_CODEC_STATE SmartObjectScheduleLocator _locator;  ///< 일정이 빌려 쓴다(`_schedule` 앞에 선언 — 뒤에 사라진다)
-        SW_CODEC_STATE ScheduleSystem             _schedule;
+        SW_CODEC_STATE ScheduleSimulation         _schedule;
         SW_CODEC_STATE vector<uint32> _listClaim; ///< NPC 마다 점유 중인 예약 번호(0 은 없음)
     };
 } // namespace sw

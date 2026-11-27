@@ -162,19 +162,22 @@ namespace sw
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             if ( stack.hasInstanceState() || stack._durability > 0.0f )
                 return TradeResult::NotTradable;
-            string assetID;
-            if ( pAssetIDFromItem( stack._itemID, assetID ) == false )
+            string assetText;
+            if ( pAssetIDFromItem( stack._itemID, assetText ) == false )
+                return TradeResult::NotTradable;
+            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( assetText );
+            if ( assetID.has_value() == false )
                 return TradeResult::NotTradable;
             TradeLeg* pLeg = nullptr;
             for ( TradeLeg& leg : outListLeg )
             {
-                if ( leg._assetID == assetID )
+                if ( leg._assetID == *assetID )
                     pLeg = &leg;
             }
             if ( pLeg == nullptr )
             {
                 pLeg           = &outListLeg.emplace_back();
-                pLeg->_assetID = assetID;
+                pLeg->_assetID = *assetID;
             }
             pLeg->_amount += stack._count;
         }

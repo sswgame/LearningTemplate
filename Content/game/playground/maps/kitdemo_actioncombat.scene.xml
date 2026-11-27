@@ -52,7 +52,9 @@
 					                             _attackAction="KitDemo.Attack"
 					                             _dashAction="KitDemo.Dash"
 					                             _playerView="3"
-					                             _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7" />
+					                             _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
+					                             _playerColor="0.2,0.6,1,1"
+					                             _invulnerableColor="0.6,0.9,1,1" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -8,8 +8,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Animation/Facial/LipSync.h"
-#include "Engine/Asset/Cook/AssetCompanion.h"
+#include "Engine/Animation/Facial/VisemeTrack.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Presentation/IVoiceDecoder.h"
@@ -27,7 +27,7 @@ namespace sw
         return isVoiceAudio( assetID ) ? VisemeTrack::makePathForAudio( assetID ) : string{};
     }
 
-    uint32 LipSyncImport::importAll( const AbsolutePath& resourceRoot, const AbsolutePath& outputRoot, const LipSyncSettings& settings, uint32& outFailedCount )
+    uint32 LipSyncImport::importAll( const AbsolutePath& contentRoot, const AbsolutePath& outputRoot, const LipSyncSettings& settings, uint32& outFailedCount )
     {
         IVoiceDecoder* const pDecoder = IVoiceDecoder::find();
         if ( pDecoder == nullptr )
@@ -37,17 +37,17 @@ namespace sw
             return 0;
         }
         vector<AbsolutePath> listFile;
-        if ( AssetPaths::collectContentFiles( resourceRoot, "", listFile ) == false )
+        if ( AssetPaths::collectContentFiles( contentRoot, "", listFile ) == false )
         {
-            SW_LOG_ERROR_ID( "LipSync.ListFailed", "Lip sync import could not list '%#' - nothing is imported", resourceRoot.str() );
+            SW_LOG_ERROR_ID( "LipSync.ListFailed", "Lip sync import could not list '%#' - nothing is imported", contentRoot.str() );
             ++outFailedCount;
             return 0;
         }
-        const string normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot.str() ) );
+        const string normalizedRoot = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) );
         uint32       writtenCount   = 0;
         for ( const AbsolutePath& filePath : listFile )
         {
-            const string normalized = FileUtil::normalizeSeparators( filePath.str() );
+            const string normalized = PathText::normalizeSeparators( filePath.str() );
             const string relative   = normalized.substr( MathUtil::min( normalizedRoot.size() + 1, normalized.size() ) );
             if ( isVoiceAudio( relative ) == false )
                 continue;

@@ -25,7 +25,7 @@ set(list_editor_model_layer Common/Asset Common/Commands Common/Config Common/Lo
 
 # EditorUITest(ImGui 컨텍스트만 있으면 도는 테스트)가 EditorModule 대신 직접 컴파일하는 에디터 파일. 이 파일들의 주인이 목록을 선언하고 테스트는 속성만 읽는다(`SW_EDITOR_UI_TEST_SOURCES`).
 # 폴더(Common/Backend/Platform)는 폴더째 모아 새 플랫폼 백엔드가 저절로 따라오고(못 지으면 링크 오류로 드러난다), 폴더로 가를 수 없는 최상위 두 파일만 이름을 적는다 -
-# 같은 폴더의 EditorUICapture · DrawSnapshotHandoff 는 엔진 밖 의존을 끌어 EditorUITest 가 받을 수 없고, 이 둘을 가르는 선언이 달리 없다. 이 둘이 이 목록의 유일한 손 입력이며,
+# 같은 폴더의 EditorUICaptureSubsystem · DrawSnapshotHandoff 는 엔진 밖 의존을 끌어 EditorUITest 가 받을 수 없고, 이 둘을 가르는 선언이 달리 없다. 이 둘이 이 목록의 유일한 손 입력이며,
 # 없어지면 구성이 멈춘다. `Render/` 는 RHI 디바이스가 필요해 뺀다.
 sw_glob_source_tree(list_editor_ui_test_source "${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/Platform/*.cpp")
 list(APPEND list_editor_ui_test_source
@@ -188,7 +188,7 @@ endforeach()
 # 코어(EditorCoreReflect)와 EditorModule 의 gen 이름 중복은 `sw_add_reflection_step` 의 전역 stem 레지스트리가 구성에서 막는다(cmake/Modules/Build/ReflectionCodeGen.cmake).
 
 # 코어 부분 하나가 받는 공통 설정. EditorModule 과 같은 정의 · 로그 태그 · 유니티 묶음을 받아 DLL 에 들어가도 달라지지 않는다.
-function(sw_apply_editor_core_settings TARGET_NAME)
+function(sw_configure_editor_core_target TARGET_NAME)
 	target_compile_definitions(${TARGET_NAME} PRIVATE "SW_LOG_TAG=\"Editor\"" "SW_REGISTRAR_MODULE=\"${SW_TARGET_EDITOR_MODULE}\"" SW_MODULE_EXPORTS SW_EDITOR_EXPORTS)
 	target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/Source")
 	sw_apply_target_layer_guard(${TARGET_NAME} editor)
@@ -241,7 +241,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 			message(FATAL_ERROR "[Reflection] EditorCoreReflect: no REFLECT header found in the EditorCore folders (empty HEADERS would make sw_add_reflection_step scan every editor header)")
 		endif()
 		add_library(EditorCoreReflect OBJECT)
-		sw_apply_editor_core_settings(EditorCoreReflect)
+		sw_configure_editor_core_target(EditorCoreReflect)
 		# 코어 오브젝트는 EditorModule 안에 들어간다(`sw_link_editor_core`) — 타입도 그 모듈로 오르고 내린다.
 		sw_add_reflection_step(EditorCoreReflect
 			MODULE ${SW_TARGET_EDITOR_MODULE}
@@ -257,7 +257,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 		endif()
 		set(part EditorLayer${layer_number}Model)
 		add_library(${part} OBJECT ${editor_part_model_source_${layer_number}})
-		sw_apply_editor_core_settings(${part})
+		sw_configure_editor_core_target(${part})
 		# 모델은 imgui 링크가 없다. vcpkg 는 모든 헤더를 한 include 자리에 두므로, ImGui 가 사용자 설정을 읽는 자리에 #error 를 건다.
 		target_compile_definitions(${part} PRIVATE "IMGUI_USER_CONFIG=\"${editor_model_imgui_block}\"")
 		sw_add_editor_layer_guards(${part} ${layer_number})

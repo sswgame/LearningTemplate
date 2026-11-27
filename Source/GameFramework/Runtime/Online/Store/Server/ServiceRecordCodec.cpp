@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 namespace sw
 {

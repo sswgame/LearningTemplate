@@ -11,7 +11,7 @@
 #include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntCatalog.h"
 #include "GameFramework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
-#include "GameFramework/Runtime/Gameplay/Progression/SkillTree.h"
+#include "GameFramework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
 
 namespace sw
 {
@@ -26,11 +26,11 @@ namespace sw
     bool MonsterHuntCombat::initialize( const MonsterHuntCatalog& catalog, uint32 seed )
     {
         const MonsterHuntCombatDef& combat = catalog.getCombat();
-        ResourceGaugeSettings       staminaSettings;
+        RegenGaugeSettings          staminaSettings;
         staminaSettings._max        = combat._stamina;
         staminaSettings._regenRate  = combat._staminaRegen;
         staminaSettings._regenDelay = combat._staminaDelay;
-        ResourceGauge stamina;
+        RegenGauge stamina;
         if ( stamina.initialize( staminaSettings ) == false )
             return false;
         _pCatalog = &catalog;

@@ -10,7 +10,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
-#include "Core/Log/LogTypes.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Log/Output/FileLogOutput.h"
@@ -23,7 +23,7 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/ScopedAllocationCount.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 #include "Core/Time/WallClock.h"
@@ -584,7 +584,7 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
     SW_REQUIRE_TRUE( sw::WallClock::toLocalCalendar( event._metadata._time.toSeconds(), calendar ) );
     sw::fixed_string<sw::constant::buffer::kMax64> expectedTime;
     sw::formatstring( expectedTime.data(), expectedTime.capacity(), "%#-%#-%# %#:%#:%#.042", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
-    SW_EXPECT_EQUAL( sw::string_view( expectedTime.c_str() ), sw::string_view( listEntry[0]._timeStamp ) );
+    SW_EXPECT_EQUAL( sw::string_view( expectedTime.c_str() ), sw::string_view( listEntry[0]._timeText ) );
 }
 
 /**
@@ -819,12 +819,12 @@ SW_TEST_CASE_F( FileLogOutputTest, WritesTheFileOfItsHourAndSession )
     // Error 는 줄마다 비운다 — 쓰는 중인 파일을 닫기 전에 다른 쪽이 열어 읽을 수 있어야 한다(크래시 직전의 Error 가 버퍼에 남지 않게,
     // 실행 중인 로그를 편집기 · tail 이 열 수 있게).
     sw::string secondText;
-    SW_EXPECT_TRUE_MSG( sw::FileUtil::readTextFile( secondPath, secondText ), "could not open the log file being written (opened exclusively?)" );
+    SW_EXPECT_TRUE_MSG( sw::FileUtil::readTextFile( secondPath, secondText ).has_value(), "could not open the log file being written (opened exclusively?)" );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( secondText, "probe error in hour 4" ), secondText );
 
     output.close();
     sw::string firstText;
-    SW_EXPECT_TRUE( sw::FileUtil::readTextFile( firstPath, firstText ) );
+    SW_EXPECT_TRUE( sw::FileUtil::readTextFile( firstPath, firstText ).has_value() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( firstText, "probe line in hour 3" ), firstText );
     SW_EXPECT_FALSE_MSG( sw::StringUtil::contains( firstText, "probe error in hour 4" ), "a line of another hour leaked into the file" );
 }
@@ -856,7 +856,7 @@ namespace
 
         [[nodiscard]] bool open() override
         {
-            _bFolderReady = sw::FileUtil::ensureDirectoryExists( _blockedFolder );
+            _bFolderReady = sw::FileUtil::ensureDirectoryExists( _blockedFolder ).has_value();
             return _bFolderReady;
         }
         void close() override {}
@@ -898,17 +898,17 @@ namespace
     {
     public:
         explicit GlobalLogBackendSwap( sw::ILogBackend* pBackend )
-            : _pPrevious{ sw::Logger::getGlobalBackend() }
+            : _suspension{ sw::Logger::suspendGlobalBackend() }
+            , _subscription{ sw::Logger::bindGlobalBackend( pBackend ) }
         {
-            sw::Logger::setGlobalBackend( pBackend );
         }
-        ~GlobalLogBackendSwap() { sw::Logger::setGlobalBackend( _pPrevious ); }
 
         GlobalLogBackendSwap( const GlobalLogBackendSwap& )            = delete;
         GlobalLogBackendSwap& operator=( const GlobalLogBackendSwap& ) = delete;
 
     private:
-        sw::ILogBackend* _pPrevious;
+        sw::Logger::GlobalBackendSuspension   _suspension;   ///< 호스트 백엔드를 떼어 둔다(소멸할 때 되돌린다)
+        sw::Logger::GlobalBackendSubscription _subscription; ///< 떼어 둔 동안 건 백엔드(먼저 풀린다)
     };
 
     /** @brief 교착 시나리오 하나를 자식으로 돌린다 — 교착이면 시한에 자식이 죽고 `runChildRole` 이 실패를 적는다. */
@@ -934,7 +934,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
     {
         // 길을 파일이 막은 폴더를 여는 장치 — 열다가 `FileUtil` 이 오류 로그를 남긴다. 장치를 락 안에서 열면 그 로그가 `initialize` 를 멈춘다.
         const sw::AbsolutePath blocker = sw::test::makeScratchPath( "blocker" );
-        SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( blocker, "a file, not a folder" ) );
+        SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( blocker, "a file, not a folder" ).has_value() );
 
         sw::unique_ptr<BlockedFolderLogOutput> output   = sw::make_unique<BlockedFolderLogOutput>( blocker.join( "Logs" ) );
         BlockedFolderLogOutput*                pBlocked = output.get();
@@ -1060,11 +1060,9 @@ SW_TEST_CHILD_ROLE( LogTest, StderrChildWritesMarkers )
     const sw::string role = sw::test::getChildRoleArgument();
     if ( role == "nobackend" )
     {
-        sw::ILogBackend* pBackend = sw::Logger::getGlobalBackend();
-        sw::Logger::setGlobalBackend( nullptr );
+        const sw::Logger::GlobalBackendSuspension suspension = sw::Logger::suspendGlobalBackend();
         SW_EXPECT_NULL( sw::Logger::getGlobalBackend() );
         SW_LOG_ERROR_ID( "Test.LogNoBackendProbe", "SW_NOBACKEND_PROBE error line" );
-        sw::Logger::setGlobalBackend( pBackend );
     }
     else if ( role == "assert" )
     {
@@ -1111,10 +1109,11 @@ SW_TEST_CASE( LogTest, FailedLogAssertWritesStandardErrorBeforeStopping, ._tags 
 SW_TEST_CHILD_ROLE( LogTest, ListenerWithoutABackendChild )
 {
     sw::test::ScopedAssertCapture capture;
-    sw::ILogBackend*              pBackend = sw::Logger::getGlobalBackend();
-    sw::Logger::setGlobalBackend( nullptr ); // 백엔드 자체를 비운다 — 단언의 Error 로그는 stderr 로 간다(실행기가 보지 못한다)
-    sw::Subscription subscription = sw::Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, []( const sw::LogEntry& ) {} ) );
-    sw::Logger::setGlobalBackend( pBackend );
+    sw::Subscription              subscription;
+    {
+        const sw::Logger::GlobalBackendSuspension suspension = sw::Logger::suspendGlobalBackend(); // 백엔드 자체를 비운다 — 단언의 Error 로그는 stderr 로 간다(실행기가 보지 못한다)
+        subscription                                         = sw::Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, []( const sw::LogEntry& ) {} ) );
+    }
     SW_EXPECT_FALSE( subscription.isActive() );
     if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, capture.getCount() );

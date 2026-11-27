@@ -11,37 +11,37 @@
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
+#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include <atomic>
 
 namespace sw::editor
 {
     /**
-     * @class EditorFocus
+     * @class EditorFocusSubsystem
      * @brief 에디터가 지금 겨누는 대상(초점 Undo 스택 · 초점 선택)과 미리보기 씬의 선택 목록입니다 — `getFocusedCommandStack` · `getFocusedSelection` · `registerPreviewSelection` 의 상태.
      * @details 에디터 서브시스템이라 컨텍스트와 함께 생기고 사라진다(정적 칸에 두지 않는다 — 범위마다 새로 선다). 이 파일의 함수만 찾으므로 헤더를 두지 않는다.
      *          미리보기 패널이 포커스를 얻으면 자기 스택 · 선택을 걸고 잃으면 푼다. 빌린 포인터만 든다. 에디터 UI 스레드에서만 쓴다.
      */
-    class EditorFocus final : public EditorSubsystem
+    class EditorFocusSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorFocus";
+        static constexpr const utf8* kSubsystemName = "EditorFocusSubsystem";
 
-        string                   _focusedPanelID;               ///< 앞 포커스 패널의 등록 id(Ctrl+Z 를 그 패널의 지금 스택으로 보낸다). 비면 메인 스택
-        EditorSelection*         _pFocusedSelection{ nullptr }; ///< 겨누는 미리보기 선택(목록에 오른 것만 — 그 구독이 풀리면 비운다). nullptr 이면 메인 선택
-        vector<EditorSelection*> _listPreviewSelection;         ///< 미리보기 씬에 묶인 선택(빌림 — 구독이 사는 동안만 오른다)
+        string                            _focusedPanelID;               ///< 앞 포커스 패널의 등록 id(Ctrl+Z 를 그 패널의 지금 스택으로 보낸다). 비면 메인 스택
+        EditorSelectionSubsystem*         _pFocusedSelection{ nullptr }; ///< 겨누는 미리보기 선택(목록에 오른 것만 — 그 구독이 풀리면 비운다). nullptr 이면 메인 선택
+        vector<EditorSelectionSubsystem*> _listPreviewSelection;         ///< 미리보기 씬에 묶인 선택(빌림 — 구독이 사는 동안만 오른다)
         /** @brief 미리보기 선택의 등록을 구독으로 내준다. 구독이 풀리면 `releasePreviewSelection` 이 목록 · 대상에서 뺀다. 소멸이 남은 구독을 무효로 만든다. */
-        ItemSubscriptionList<EditorSelection> _previewSubscriptions{ SW_DELEGATE_METHOD( ItemSubscriptionList<EditorSelection>::ReleaseFunction, &EditorFocus::releasePreviewSelection, this ) };
-        const utf8*                           getSubsystemName() const override { return kSubsystemName; }
+        ItemSubscriptionList<EditorSelectionSubsystem> _previewSubscriptions{ SW_DELEGATE_METHOD( ItemSubscriptionList<EditorSelectionSubsystem>::ReleaseFunction, &EditorFocusSubsystem::releasePreviewSelection, this ) };
+        const utf8*                                    getSubsystemName() const override { return kSubsystemName; }
         /** @brief 겨누는 대상을 메인으로 돌립니다. 미리보기 선택 목록은 그 창의 구독이 풀릴 때 빠진다. */
         void resetToFreshEditor() override
         {
@@ -50,7 +50,7 @@ namespace sw::editor
         }
 
         /** @brief 미리보기 선택 @p pSelection 의 등록이 풀렸습니다. 목록에서 빼고, 대상 선택이었으면 메인으로 돌린다. */
-        void releasePreviewSelection( EditorSelection* pSelection )
+        void releasePreviewSelection( EditorSelectionSubsystem* pSelection )
         {
             VectorUtil::removeValue( _listPreviewSelection, pSelection );
             if ( _pFocusedSelection == pSelection )
@@ -97,11 +97,11 @@ namespace sw::editor
             reportFatalError( "Editor state is read off the editor thread - look the service up on the editor thread and pass it by value (see findEditorScope)" );
         }
 
-        /** @brief 메인 씬의 선택입니다 — 지금 에디터 범위(에디터 컨텍스트 또는 테스트가 건 범위)에 건 `EditorSelection`. 없으면 nullptr 입니다. */
-        EditorSelection* findMainSceneSelectionInScope()
+        /** @brief 메인 씬의 선택입니다 — 지금 에디터 범위(에디터 컨텍스트 또는 테스트가 건 범위)에 건 `EditorSelectionSubsystem`. 없으면 nullptr 입니다. */
+        EditorSelectionSubsystem* findMainSceneSelectionInScope()
         {
-            // 타입 조회(`findSubsystem<EditorSelection>`)는 막혀 있다 — 범위를 직접 본다. 이 파일만 메인 선택이 어디 있는지 안다.
-            return findSubsystemFrom<EditorSelection>( s_editorScope._pScope );
+            // 타입 조회(`findSubsystem<EditorSelectionSubsystem>`)는 막혀 있다 — 범위를 직접 본다. 이 파일만 메인 선택이 어디 있는지 안다.
+            return findSubsystemFrom<EditorSelectionSubsystem>( s_editorScope._pScope );
         }
     } // namespace
 
@@ -144,20 +144,20 @@ namespace sw::editor
 
     Scene* getActiveScene()
     {
-        SceneManager* pSceneManager = findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
     }
 
     Scene* getFocusedScene()
     {
-        SceneManager* pSceneManager = findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->getFocusedScene() : nullptr;
     }
 
     CommandStack* getFocusedCommandStack()
     {
         assertEditorThread();
-        const EditorFocus* const           pFocus  = findSubsystem<EditorFocus>();
+        const EditorFocusSubsystem* const  pFocus  = findSubsystem<EditorFocusSubsystem>();
         CommandStack* const                pMain   = findSubsystem<CommandStack>();
         const IEditorPanelSubsystem* const pPanels = findSubsystem<IEditorPanelSubsystem>(); // 셸 없는 테스트 호스트에는 패널이 없다
         if ( pPanels == nullptr )
@@ -171,42 +171,42 @@ namespace sw::editor
     void setFocusedPanel( string_view panelID )
     {
         assertEditorThread();
-        EditorFocus* const pFocus = findSubsystem<EditorFocus>(); // 에디터 범위가 내려간 뒤(종료 중 패널 소멸)에는 걸 곳이 없다
+        EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>(); // 에디터 범위가 내려간 뒤(종료 중 패널 소멸)에는 걸 곳이 없다
         if ( pFocus != nullptr && pFocus->_focusedPanelID != panelID )
             pFocus->_focusedPanelID = string{ panelID };
     }
 
-    EditorSelection* getFocusedSelection()
+    EditorSelectionSubsystem* getFocusedSelection()
     {
         assertEditorThread();
-        const EditorFocus* const pFocus = findSubsystem<EditorFocus>();
+        const EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus != nullptr && pFocus->_pFocusedSelection != nullptr )
             return pFocus->_pFocusedSelection;
         return findMainSceneSelectionInScope();
     }
 
-    void setFocusedSelection( EditorSelection* pSelection )
+    void setFocusedSelection( EditorSelectionSubsystem* pSelection )
     {
         assertEditorThread();
-        EditorFocus* const pFocus = findSubsystem<EditorFocus>();
+        EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus == nullptr )
             return;
         // 목록에 오른(구독이 사는) 미리보기 선택만 대상이 된다 — 풀린 선택을 가리키는 길이 없다.
         pFocus->_pFocusedSelection = pSelection != nullptr && VectorUtil::contains( pFocus->_listPreviewSelection, pSelection ) ? pSelection : nullptr;
     }
 
-    EditorSelection& getMainSceneSelection()
+    EditorSelectionSubsystem& getMainSceneSelection()
     {
-        EditorSelection* pSelection = findMainSceneSelectionInScope();
+        EditorSelectionSubsystem* pSelection = findMainSceneSelectionInScope();
         if ( pSelection == nullptr )
             ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE ); // Release 에서도 멈춘다
         return *pSelection;
     }
 
-    EditorSelection* findSelectionOf( const GameObjectManager& manager )
+    EditorSelectionSubsystem* findSelectionOf( const GameObjectManager& manager )
     {
         assertEditorThread();
-        for ( EditorSelection* pSelection : getPreviewSelections() )
+        for ( EditorSelectionSubsystem* pSelection : getPreviewSelections() )
         {
             const Scene* pScene = pSelection->getScene();
             if ( pScene != nullptr && pScene->getObjectManager() == &manager )
@@ -215,18 +215,18 @@ namespace sw::editor
         return getActiveObjectManager() == &manager ? findMainSceneSelectionInScope() : nullptr;
     }
 
-    const vector<EditorSelection*>& getPreviewSelections()
+    const vector<EditorSelectionSubsystem*>& getPreviewSelections()
     {
         assertEditorThread();
-        static const vector<EditorSelection*> s_empty; // 에디터 범위가 없을 때(테스트 · 종료)의 빈 목록
-        const EditorFocus* const              pFocus = findSubsystem<EditorFocus>();
+        static const vector<EditorSelectionSubsystem*> s_empty; // 에디터 범위가 없을 때(테스트 · 종료)의 빈 목록
+        const EditorFocusSubsystem* const              pFocus = findSubsystem<EditorFocusSubsystem>();
         return pFocus != nullptr ? pFocus->_listPreviewSelection : s_empty;
     }
 
-    Subscription registerPreviewSelection( EditorSelection& selection )
+    Subscription registerPreviewSelection( EditorSelectionSubsystem& selection )
     {
         assertEditorThread();
-        EditorFocus* const pFocus = findSubsystem<EditorFocus>();
+        EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus == nullptr )
             return Subscription{};
         if ( VectorUtil::contains( pFocus->_listPreviewSelection, &selection ) == false )
@@ -236,13 +236,13 @@ namespace sw::editor
 
     GameObjectManager* getActiveObjectManager()
     {
-        const SceneManager* pSceneManager = findSubsystem<SceneManager>();
+        const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
     }
 
     Scene* findSceneOf( const GameObjectManager* pManager )
     {
-        const SceneManager* pSceneManager = findSubsystem<SceneManager>();
+        const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr || pManager == nullptr )
             return nullptr;
         Scene* pActive = pSceneManager->getActiveScene();
@@ -271,5 +271,5 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_SUBSYSTEM( EditorFocus, 10 );
+    SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 10 );
 } // namespace sw::editor

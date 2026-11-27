@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
@@ -152,7 +152,7 @@ SW_TEST_CASE( SequenceEditModelTest, EveryKindCanBeCreatedAndSurvivesSaveAndLoad
     }
     SW_REQUIRE_EQUAL( size_t{ SequenceAsset::getItemKindCount() }, document._asset._listItem.size() );
     SequenceAsset readBack;
-    SW_REQUIRE_TRUE( readBack.loadFromXMLText( document._asset.toXML() ) );
+    SW_REQUIRE_TRUE( readBack.loadFromDetachedText( document._asset.toXML() ) );
     const SequenceTrackItem& spawn = readBack._listItem[static_cast<size_t>( SequenceItemKind::Spawn )];
     SW_EXPECT_TRUE( spawn._kind == SequenceItemKind::Spawn );
     SW_EXPECT_TRUE( spawn._spawnPrefab == "a.prefab.xml" );
@@ -192,7 +192,7 @@ SW_TEST_CASE( SequenceEditModelTest, DraftWithEmptyPropertiesNeverEntersTheDocum
     SW_EXPECT_TRUE( document.isDraftingItem() );
     SW_EXPECT_TRUE( document._asset.toXML() == snapshot );
     SequenceAsset readBack;
-    SW_EXPECT_TRUE( readBack.loadFromXMLText( document._asset.toXML() ) );
+    SW_EXPECT_TRUE( readBack.loadFromDetachedText( document._asset.toXML() ) );
 
     document._itemEdit._binding = 1;
     SW_REQUIRE_TRUE( document.commitItemDraft() == 0 );
@@ -264,7 +264,7 @@ SW_TEST_CASE( SequenceEditModelTest, ClearingARequiredFieldIsRefusedAndRestored 
     SW_EXPECT_TRUE( document.commitItemEdit() );
     SW_EXPECT_TRUE( document._asset._listItem[0]._spawnPrefab == "b.prefab.xml" );
     SequenceAsset readBack;
-    SW_EXPECT_TRUE( readBack.loadFromXMLText( document._asset.toXML() ) );
+    SW_EXPECT_TRUE( readBack.loadFromDetachedText( document._asset.toXML() ) );
 }
 
 // 사본은 글 칸만 적용한다 - 칸을 고치는 사이 타임라인이 옮긴 구간을 옛 값으로 덮지 않는다.
@@ -601,7 +601,7 @@ SW_TEST_CASE( SequenceEditModelTest, AddCameraCutSplitsTheLane )
     SW_EXPECT_EQUAL( 2, listLane[1] );
     SW_EXPECT_EQUAL( 1, listLane[2] );
     SequenceAsset readBack;
-    SW_EXPECT_TRUE( readBack.loadFromXMLText( document._asset.toXML() ) );
+    SW_EXPECT_TRUE( readBack.loadFromDetachedText( document._asset.toXML() ) );
 }
 
 // 키 고르기: 누르면 그 키만, Ctrl 은 더하기 · 빼기, 고른 키를 다시 누르면 다중 선택을 지킨다(끌기 시작).
@@ -840,7 +840,7 @@ SW_TEST_CASE( SequenceEditModelTest, ShotToolsSplitRemoveAndRebindCuts )
     SW_EXPECT_FALSE( document.removeCameraCut( 2 ) ); // 컷이 아니다
     SW_EXPECT_FALSE( document.setCutCamera( 2, secondCamera ) );
     SequenceAsset readBack;
-    SW_EXPECT_TRUE( readBack.loadFromXMLText( document._asset.toXML() ) );
+    SW_EXPECT_TRUE( readBack.loadFromDetachedText( document._asset.toXML() ) );
 }
 
 /** @brief [SequenceEditModelTest] 편집 연산 한 번은 알림 한 번이고 되돌리기 이름은 모델이 정한다(감사 E-16). 이름이 비면 바인딩을 만들지 않고 알리지 않는다 */

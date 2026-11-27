@@ -19,20 +19,20 @@
  *    이터레이터가 번호라 밀집 배열이 커져도 같은 원소를 가리킨다(원소 주소 `&it->second` 는 바뀐다, 세대 검사도 못 잡는다). 배포 구성은 칸도 검사도 없다.
  */
 #pragma once
-#include "Core/Concurrency/DataRaceDetector.h"
+#include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/BitwiseRelocatable.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/StdHashIndex.h"
+    #include "Core/Container/Std/DenseHashIndex.h"
 #else
-    #include "Core/Container/Native/NativeHashIndex.h"
+    #include "Core/Container/Native/DenseHashIndex.h"
 #endif
 
 namespace sw::internal

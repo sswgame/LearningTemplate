@@ -9,8 +9,8 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/PhysicsPoseStore.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -28,7 +28,7 @@ namespace sw
         , _character{}
         , _state{}
         , _pCommandPage{ nullptr }
-        , _commandSlot{ PhysicsPoseStore::kInvalidSlot }
+        , _commandSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
         , _previousPosition{}
         , _worldPosition{}
         , _worldRotation{}
@@ -37,12 +37,12 @@ namespace sw
         , _bFrameClimb{ SW_FALSE }
         , _reserved{ 0 }
     {
-        _commandSlot = engine::getSubsystem<PhysicsPoseStore>().getCommandStore<CharacterCommand2D>().allocateSlot( this, _pCommandPage );
+        _commandSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand2D>().allocateSlot( this, _pCommandPage );
     }
 
     CharacterController2DComponent::~CharacterController2DComponent()
     {
-        engine::getSubsystem<PhysicsPoseStore>().getCommandStore<CharacterCommand2D>().freeSlot( _commandSlot );
+        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand2D>().freeSlot( _commandSlot );
     }
 
     template <typename TFunction>
@@ -131,7 +131,7 @@ namespace sw
 
     void CharacterController2DComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         if ( isSimulated() == false )
         {
             releasePhysics( physics );
@@ -219,9 +219,9 @@ namespace sw
 
     void CharacterController2DComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
-        ScenePhysics&    physics        = context.getPhysics();
-        const float32    fixedDeltaTime = context.getFixedDeltaTime().count();
-        IPhysicsScene2D* pScene         = physics.findScene2D();
+        ScenePhysicsSubsystem& physics        = context.getPhysics();
+        const float32          fixedDeltaTime = context.getFixedDeltaTime().count();
+        IPhysicsScene2D*       pScene         = physics.findScene2D();
         if ( pScene == nullptr || _character.isValid() == false )
             return;
         float32 moveVelocity = 0.0f;
@@ -289,15 +289,15 @@ namespace sw
 
     void CharacterController2DComponent::onPhysicsFrameEnd( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
-        const float32 alpha   = context.getAlpha();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
+        const float32          alpha   = context.getAlpha();
         if ( _character.isValid() == false )
             return;
         const float2 position = float2::lerp( _previousPosition, _state._position, alpha );
         // Z · 회전 · 배율은 트랜스폼의 것이다. 이 프레임 시작 뒤에 누가 옮겼을 때만 다시 읽는다.
         if ( consumeTransformChange().hasChanged() && PhysicsComponent::readWorldPose( *this, _worldPosition, _worldRotation, _worldScale ) == false )
             return; // 배율 0 — 트랜스폼을 덮어쓰지 않는다(다음 프레임 시작 훅이 캐릭터를 놓는다)
-        // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysics::queuePoseWrite` 가 한다.
+        // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
         physics.queuePoseWrite( *this, float3{ position._x, position._y, _worldPosition._z }, _worldRotation, _worldScale );
     }
 
@@ -310,7 +310,7 @@ namespace sw
         return PhysicsComponent::makeScaledShape( capsule, _worldScale );
     }
 
-    void CharacterController2DComponent::releasePhysics( ScenePhysics& physics )
+    void CharacterController2DComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         if ( _character.isValid() == false )
             return;

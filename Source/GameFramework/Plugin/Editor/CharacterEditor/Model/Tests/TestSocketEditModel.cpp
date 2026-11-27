@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/SocketEditModel.h"
 
@@ -108,7 +108,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoEditSurvivesSaveAndReload )
     const float4x4 target = float4x4::makeTrs( float3{ 0.25f, 1.5f, 0.1f }, quaternion::makeFromYawPitchRoll( float3{ 0.0f, 0.3f, 0.0f } ), float3{ 1.0f } );
     SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1], false ).has_value() );
     SocketEditModel reloaded;
-    SW_REQUIRE_TRUE( reloaded.loadFromXMLText( model.saveToXMLText(), "test" ) );
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.saveToXMLText(), "test" ) );
     const SocketDef* pGrip = reloaded.findSocket( hashed_string( "grip" ) );
     SW_REQUIRE_NOT_NULL( pGrip );
     float4x4 unit{};

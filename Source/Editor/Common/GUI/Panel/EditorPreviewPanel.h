@@ -23,7 +23,7 @@ namespace sw
 
 namespace sw::editor
 {
-    class EditorSelection;
+    class EditorSelectionSubsystem;
 
     /**
      * @class EditorPreviewPanel
@@ -38,7 +38,7 @@ namespace sw::editor
      *            Ctrl+Z 는 이 스택만 되돌리고(`editor::getFocusedCommandStack`), 메인 씬 기록은 그대로 둔다. 창을 닫으면 스택도 사라진다
      *            (되돌리기 어려운 결정 4). 문서 텍스트 편집(`DocumentEditRecorder`)도 이 스택에 남는다(`getDocumentCommandStack`, 감사 P0-2) —
      *            창에 포커스를 둔 Ctrl+Z 가 그 편집을 되돌리고, 창을 닫으면(`releasePreview`) 씬 편집과 함께 버린다.
-     *          - 선택은 창마다 따로 있다(`getPreviewSelection`, 이 창의 씬과 스택에 묶인 `EditorSelection`). 창이 포커스를 얻거나 선택이 바뀌면
+     *          - 선택은 창마다 따로 있다(`getPreviewSelection`, 이 창의 씬과 스택에 묶인 `EditorSelectionSubsystem`). 창이 포커스를 얻거나 선택이 바뀌면
      *            인스펙터가 그 선택을 대상으로 삼는다(`editor::getFocusedSelection`). 인스펙터의 값과 구조 편집, 전역 명령(삭제, 정렬 등)의 기록은
      *            이 창의 스택에 남는다. `EditorTransaction` 이 오브젝트가 있는 씬으로 스택을 고르기 때문이다.
      *          - 창 스택이 늘거나 줄면 기반 클래스가 문서를 dirty 로 표시한다(`syncDocumentDirty`, 닫기 확인보다 먼저 돈다). 그래서 파생 창이
@@ -65,8 +65,8 @@ namespace sw::editor
         /** @brief 창 범위 Undo 스택입니다 — 문서의 스택(`getDocumentCommandStack`) 하나다. 미리보기 씬 편집과 문서 글 편집이 같은 스택에 쌓인다. */
         CommandStack& getPreviewCommandStack() { return getDocumentCommandStack(); }
         /** @brief 미리보기 씬과 창의 스택에 묶인 창 범위 선택입니다. 씬을 만들기 전에는 묶이지 않은 빈 선택입니다. */
-        EditorSelection&       getPreviewSelection() { return *_pSelection; }
-        const EditorSelection& getPreviewSelection() const { return *_pSelection; }
+        EditorSelectionSubsystem&       getPreviewSelection() { return *_pSelection; }
+        const EditorSelectionSubsystem& getPreviewSelection() const { return *_pSelection; }
 
         /**
          * @brief 미리보기 씬 오브젝트 @p obj 의 수정 전후 상태를 창의 스택에 남깁니다. 명령은 그 씬의 키를 기억하므로 활성 씬이 바뀌어도 이 씬에서 되돌린다.
@@ -170,18 +170,18 @@ namespace sw::editor
         void restoreModuleState();
 
     private:
-        EditorPreviewViewport         _viewport;
-        unique_ptr<EditorSelection>   _pSelection;
-        unique_ptr<ScenePlaySnapshot> _pModuleState;                ///< 모듈 리로드 동안 맡은 오브젝트 상태(`onModuleUnloading`). 없으면 nullptr
-        Subscription                  _moduleUnloadingSubscription; ///< 미리보기 씬이 있는 동안
-        uint8                         _bFocusApplied  : 1;          ///< 이 창이 초점 씬을 등록해 두었다
-        uint8                         _bPreviewPaused : 1;          ///< 재생 막대의 멈춤
-        uint8                         _bFloorShown    : 1;          ///< 바닥을 보인다
-        uint8                         _bAxesShown     : 1;          ///< 축 방향 표시를 그린다
-        uint8                         _bFloorChanged  : 1;          ///< 막대가 바닥 보임을 바꿨다 — `applyPreviewBar` 가 씬에 걸고 지운다
-        size_t                        _seenCommandCount;            ///< 지난 그리기의 창 Undo 스택 길이. 달라지면 문서를 고친 것이다
-        float2                        _previewBarSize;              ///< 앞 프레임 재생 막대 크기
-        uint32                        _speedIndex;                  ///< 재생 속도 칸(`kArrPreviewSpeed` 의 번호)
-        uint32                        _stepFramesLeft;              ///< 멈춘 채 한 프레임 나아가기 — 남은 프레임만큼 속도로 돈다
+        EditorPreviewViewport                _viewport;
+        unique_ptr<EditorSelectionSubsystem> _pSelection;
+        unique_ptr<ScenePlaySnapshot>        _pModuleState;                ///< 모듈 리로드 동안 맡은 오브젝트 상태(`onModuleUnloading`). 없으면 nullptr
+        Subscription                         _moduleUnloadingSubscription; ///< 미리보기 씬이 있는 동안
+        uint8                                _bFocusApplied  : 1;          ///< 이 창이 초점 씬을 등록해 두었다
+        uint8                                _bPreviewPaused : 1;          ///< 재생 막대의 멈춤
+        uint8                                _bFloorShown    : 1;          ///< 바닥을 보인다
+        uint8                                _bAxesShown     : 1;          ///< 축 방향 표시를 그린다
+        uint8                                _bFloorChanged  : 1;          ///< 막대가 바닥 보임을 바꿨다 — `applyPreviewBar` 가 씬에 걸고 지운다
+        size_t                               _seenCommandCount;            ///< 지난 그리기의 창 Undo 스택 길이. 달라지면 문서를 고친 것이다
+        float2                               _previewBarSize;              ///< 앞 프레임 재생 막대 크기
+        uint32                               _speedIndex;                  ///< 재생 속도 칸(`kArrPreviewSpeed` 의 번호)
+        uint32                               _stepFramesLeft;              ///< 멈춘 채 한 프레임 나아가기 — 남은 프레임만큼 속도로 돈다
     };
 } // namespace sw::editor

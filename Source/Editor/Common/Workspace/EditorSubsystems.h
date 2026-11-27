@@ -28,7 +28,7 @@ namespace sw::editor
 {
     struct EditorToolDefaults;
 
-    class EditorSelection;
+    class EditorSelectionSubsystem;
 
     namespace internal
     {
@@ -136,7 +136,7 @@ namespace sw::editor
     // 활성 씬 바로가기
     //
     // 에디터 코드는 거의 항상 "지금 편집 중인 씬" 과 그 GameObjectManager 를 원한다. 그런데
-    // 거기까지 가려면 SceneManager 서비스 → getActiveScene() → getObjectManager() 를 거치며
+    // 거기까지 가려면 SceneSubsystem 서비스 → getActiveScene() → getObjectManager() 를 거치며
     // 단계마다 nullptr 을 확인해야 한다. 커맨드와 패널마다 그 검사를 다시 쓰면 한 군데서 빠뜨렸을 때
     // 그 경우에만 조용히 크래시가 난다. 그래서 원하는 것을 호출 한 번으로 반환하고, 실패는 nullptr 하나로 합친다.
     // ------------------------------------------------------------------------------
@@ -161,7 +161,7 @@ namespace sw::editor
     // 포커스 창의 범위. 미리보기 씬을 가진 툴 창(`EditorPreviewPanel`)이 포커스를 얻으면 자기 씬과 자기 Undo 스택을 등록한다.
     // 등록된 것이 없으면 활성 씬과 엔진의 `CommandStack` 을 쓴다. 언리얼의 애셋 에디터 툴킷이 자기 트랜잭션 맥락을 갖는 것에 해당한다.
     // ------------------------------------------------------------------------------
-    /** @brief 툴이 대상으로 삼는 씬입니다. 포커스된 미리보기 창의 씬이고, 없으면 활성 씬입니다(`SceneManager::getFocusedScene`). */
+    /** @brief 툴이 대상으로 삼는 씬입니다. 포커스된 미리보기 창의 씬이고, 없으면 활성 씬입니다(`SceneSubsystem::getFocusedScene`). */
     SW_EDITOR_API Scene* getFocusedScene();
     /**
      * @brief Ctrl+Z 와 Ctrl+Y 가 쓰는 스택입니다. 부르는 순간의 키보드 포커스 창으로 고른다(`IEditorPanelSubsystem::chooseFocusedCommandStack`) — 포커스 패널의 답,
@@ -169,41 +169,41 @@ namespace sw::editor
      */
     SW_EDITOR_API CommandStack* getFocusedCommandStack();
     /**
-     * @brief 앞 포커스 패널을 패널 id 로 기억합니다. 패널 관리자가 그린 뒤 포커스 창으로 건다(`EditorPanelManager::updateFocusedCommandStack`).
+     * @brief 앞 포커스 패널을 패널 id 로 기억합니다. 패널 관리자가 그린 뒤 포커스 창으로 건다(`EditorPanelRegistrySubsystem::updateFocusedCommandStack`).
      * @details 스택 포인터를 걸지 않는다 — 읽는 순간 그 id 의 열린 패널에 스택을 묻는다(`IEditorPanelSubsystem::chooseFocusedCommandStack`). 스택이 사라지거나 창이 닫혀도 풀 것이 없다.
      */
     SW_EDITOR_API void setFocusedPanel( string_view panelID );
     /**
-     * @brief 인스펙터와 기즈모가 대상으로 삼는 선택입니다. 가장 최근에 바뀌었거나 포커스를 얻은 미리보기 창의 선택이고, 없으면 메인 선택(에디터 컨텍스트의 `EditorSelection`)입니다.
+     * @brief 인스펙터와 기즈모가 대상으로 삼는 선택입니다. 가장 최근에 바뀌었거나 포커스를 얻은 미리보기 창의 선택이고, 없으면 메인 선택(에디터 컨텍스트의 `EditorSelectionSubsystem`)입니다.
      * @details 창 포커스가 인스펙터로 옮겨 가도 유지된다. 인스펙터를 누르면 창이 포커스를 잃으므로, 스택처럼 포커스 동안만 등록하면 인스펙터가 쓸 수 없다.
-     *          메인 선택이 바뀌거나 창이 닫히면 메인으로 돌아온다(`EditorSelection::notifyChanged`, `unbindPreviewScope`). 둘 다 없으면 nullptr 다.
+     *          메인 선택이 바뀌거나 창이 닫히면 메인으로 돌아온다(`EditorSelectionSubsystem::notifyChanged`, `unbindPreviewScope`). 둘 다 없으면 nullptr 다.
      */
-    SW_EDITOR_API EditorSelection* getFocusedSelection();
+    SW_EDITOR_API EditorSelectionSubsystem* getFocusedSelection();
     /**
      * @brief 대상 선택을 정합니다(nullptr 이면 메인 선택). 메인 씬 창(씬 뷰, 계층)이 포커스를 얻으면 nullptr 로 되돌립니다.
      * @details 미리보기 목록에 오른 선택(`registerPreviewSelection` 의 구독이 살아 있는 것)만 대상이 된다 — 그 구독이 풀리면(창이 닫히거나 선택이 사라지면) 대상도 메인으로 돌아온다.
      *          맨 포인터를 손으로 풀 일이 없다.
      */
-    SW_EDITOR_API void setFocusedSelection( EditorSelection* pSelection );
+    SW_EDITOR_API void setFocusedSelection( EditorSelectionSubsystem* pSelection );
 
     // ------------------------------------------------------------------------------
-    // 선택을 얻는 경로. `EditorSelection` 은 타입으로 찾지 못한다(`kIsAccessorOnlySubsystem`). 호출부마다 어느 선택인지 이름으로 적는다.
+    // 선택을 얻는 경로. `EditorSelectionSubsystem` 은 타입으로 찾지 못한다(`kIsAccessorOnlySubsystem`). 호출부마다 어느 선택인지 이름으로 적는다.
     //   getMainSceneSelection : 메인 씬(활성 씬)의 선택. 메인 월드를 보여 주는 창(씬 뷰, 계층, 맵 검사)과 셀프테스트 감시 값이 쓴다.
     //   getFocusedSelection   : 지금 대상인 창의 선택. 인스펙터와 전역 명령(삭제, 복제, 정렬, 붙여넣기)이 쓴다.
     //   findSelectionOf       : 오브젝트가 있는 씬의 선택. 오브젝트를 받아 고치는 명령(지운 것을 선택에서 빼기, 복제본 고르기)이 쓴다.
     // ------------------------------------------------------------------------------
-    /** @brief 메인 씬의 선택(에디터 컨텍스트의 `EditorSelection`)입니다. 에디터 범위에 없으면 부른 쪽의 잘못이라 `SW_ASSERT` 로 멈춥니다. */
-    SW_EDITOR_API EditorSelection& getMainSceneSelection();
+    /** @brief 메인 씬의 선택(에디터 컨텍스트의 `EditorSelectionSubsystem`)입니다. 에디터 범위에 없으면 부른 쪽의 잘못이라 `SW_ASSERT` 로 멈춥니다. */
+    SW_EDITOR_API EditorSelectionSubsystem& getMainSceneSelection();
     /**
      * @brief @p manager 의 씬에 묶인 선택입니다. 미리보기 씬이면 그 창의 선택, 활성 씬이면 메인 선택이고, 테스트가 따로 만든 씬처럼 어느 쪽도 아니면 nullptr 입니다.
      * @details 오브젝트를 받아 고치는 명령은 포커스를 묻지 않고 대상이 있는 씬으로 선택을 고른다. 그래서 창이 대상으로 삼는 것과 명령이 받은 대상이 달라도 어긋나지 않는다.
      */
-    SW_EDITOR_API EditorSelection* findSelectionOf( const GameObjectManager& manager );
-    /** @brief 미리보기 씬에 묶인 선택들입니다(`EditorSelection::bindPreviewScope` 가 넣고 `unbindPreviewScope` 가 뺀다). */
-    SW_EDITOR_API const vector<EditorSelection*>& getPreviewSelections();
+    SW_EDITOR_API EditorSelectionSubsystem* findSelectionOf( const GameObjectManager& manager );
+    /** @brief 미리보기 씬에 묶인 선택들입니다(`EditorSelectionSubsystem::bindPreviewScope` 가 넣고 `unbindPreviewScope` 가 뺀다). */
+    SW_EDITOR_API const vector<EditorSelectionSubsystem*>& getPreviewSelections();
     /**
      * @brief 미리보기 씬에 묶인 선택을 목록에 넣고 그 등록의 구독을 돌려줍니다. 구독이 풀리면(놓거나 선택이 사라지면) 목록에서 빠지고, 대상 선택이었으면 메인으로 돌아온다.
-     * @details `EditorSelection` 만 부르고 그 멤버로 든다 — 수명이 형식으로 묶여 빈 포인터가 목록 · 대상에 남는 길이 없다. 에디터 범위가 없으면(테스트 · 종료) 빈 구독이다.
+     * @details `EditorSelectionSubsystem` 만 부르고 그 멤버로 든다 — 수명이 형식으로 묶여 빈 포인터가 목록 · 대상에 남는 길이 없다. 에디터 범위가 없으면(테스트 · 종료) 빈 구독이다.
      */
-    [[nodiscard]] SW_EDITOR_API Subscription registerPreviewSelection( EditorSelection& selection );
+    [[nodiscard]] SW_EDITOR_API Subscription registerPreviewSelection( EditorSelectionSubsystem& selection );
 } // namespace sw::editor

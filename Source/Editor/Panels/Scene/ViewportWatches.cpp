@@ -8,7 +8,7 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
@@ -21,7 +21,7 @@
 #include "Editor/Viewport/Model/EditorViewportOverlaysViewModel.h"
 #include "Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Graphics/View/RenderViewMode.h"
 
 #include <imgui.h>
@@ -33,8 +33,8 @@ namespace sw::editor
         /** @brief 씬 뷰 클라이언트를 반환합니다. 씬 뷰 패널이 없으면 nullptr 입니다. */
         const EditorViewportClient* findSceneViewClient()
         {
-            const EditorPanelManager* pPanels = getWatchPanelManager( __func__ );
-            const SceneViewPanel*     pPanel  = pPanels != nullptr ? pPanels->findPanel<SceneViewPanel>() : nullptr;
+            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
+            const SceneViewPanel*               pPanel  = pPanels != nullptr ? pPanels->findPanel<SceneViewPanel>() : nullptr;
             return pPanel != nullptr ? &pPanel->getViewportClient() : nullptr;
         }
 
@@ -255,7 +255,7 @@ namespace sw::editor
         /** @brief 씬 뷰가 `-gv_editorWatchVisualizer` 의 시각화를 켜 두었으면 1 입니다. 패널이나 그 id 의 시각화가 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool readVisualizerOn( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorPanelManager* pPanels = getWatchPanelManager( __func__ );
+            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
             if ( pPanels == nullptr )
                 return false;
             const SceneViewPanel*               pPanel        = pPanels->findPanel<SceneViewPanel>();
@@ -293,8 +293,8 @@ namespace sw::editor
             const EditorViewportClient* pClient = findSceneViewClient();
             if ( pClient == nullptr )
                 return false;
-            const EditorViewportOverlayBars& settings = pClient->getOverlayBars();
-            outValue                                  = settings._bScaleSnap ? static_cast<float64>( settings._scaleSnapValue ) : 0.0;
+            const EditorViewportOverlayBars& overlayBars = pClient->getOverlayBars();
+            outValue                                     = overlayBars._bScaleSnap ? static_cast<float64>( overlayBars._scaleSnapValue ) : 0.0;
             return true;
         }
 
@@ -319,15 +319,13 @@ namespace sw::editor
         }
 
         /** @brief 씬 뷰의 호버 오브젝트를 구분합니다. `-gv_editorWatchObject` 오브젝트이면 1, 없으면 0, 다른 오브젝트이면 -1 입니다. */
-        [[nodiscard]] bool readHoveredObject( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool readHoveredObject( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             const uint64 hoveredID = SelectionBoundsVisualizer::getHoveredObjectID();
             if ( hoveredID == 0 )
-            {
-                outValue = 0.0;
-                return true;
-            }
-            outValue = findWatchedObjectID() == hoveredID ? 1.0 : -1.0;
+                outValue.setEnum( AutomationObjectMatch::None );
+            else
+                outValue.setEnum( findWatchedObjectID() == hoveredID ? AutomationObjectMatch::Same : AutomationObjectMatch::Other );
             return true;
         }
 
@@ -339,7 +337,7 @@ namespace sw::editor
         }
 
         /**
-         * @brief `-gv_editorWatchOverlay` 바의 배치(`SceneViewOverlayLayoutStore` 의 사본)와 이번 실행 위치(씬 뷰 런타임, 씬 뷰가 없으면 nullptr)를 읽습니다. 그 바가 없으면 false 입니다.
+         * @brief `-gv_editorWatchOverlay` 바의 배치(`SceneViewOverlayLayoutSubsystem` 의 사본)와 이번 실행 위치(씬 뷰 런타임, 씬 뷰가 없으면 nullptr)를 읽습니다. 그 바가 없으면 false 입니다.
          * @details 배치는 씬 뷰 창이 그려지지 않아도(가려진 탭 · 닫힘) 읽힌다 — 명령이 서브시스템을 바로 고친다.
          */
         [[nodiscard]] bool findWatchedOverlay( EditorOverlayBarState& outState, const EditorOverlayBarRuntime*& pOutRuntime )
@@ -407,11 +405,11 @@ namespace sw::editor
         }
 
         /** @brief 기즈모 조작 모드입니다. 0 은 이동, 1 은 회전, 2 는 크기입니다. */
-        [[nodiscard]] bool readGizmoOperation( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool readGizmoOperation( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             if ( getWatchPanelManager( __func__ ) == nullptr )
                 return false;
-            outValue = static_cast<float64>( SceneViewModel::getGizmoOperation() );
+            outValue.setEnum( SceneViewModel::getGizmoOperation() );
             return true;
         }
 
@@ -475,7 +473,7 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorSceneViewHUDSections, "Editor.SceneViewHUDSections", "Debug HUD sections the scene view HUD box drew (0 when the box is off)",
                          &readSceneViewHUDSections );
     SW_AUTOMATION_WATCH( editorHoveredObject, "Editor.HoveredObject",
-                         "Scene view hover: 1 when it is the object named by gv_editorWatchObject, 0 when nothing, -1 when another object",
+                         "AutomationObjectMatch name of the scene view hover against the object named by gv_editorWatchObject (None when nothing is hovered)",
                          &readHoveredObject );
     SW_AUTOMATION_WATCH( editorSelectionOutlineBoxes, "Editor.SelectionOutlineBoxes", "Selection boxes the scene view drew in the last frame",
                          &readSelectionOutlineBoxes );
@@ -487,7 +485,7 @@ namespace sw::editor
                          &readOverlayVertical );
     SW_AUTOMATION_WATCH( editorOverlayFlags, "Editor.OverlayFlags", "Overlay bar gv_editorWatchOverlay: 1 when visible, plus 10 when collapsed",
                          &readOverlayFlags );
-    SW_AUTOMATION_WATCH( editorGizmoOperation, "Editor.GizmoOperation", "Gizmo operation: 0 translate, 1 rotate, 2 scale", &readGizmoOperation );
+    SW_AUTOMATION_WATCH( editorGizmoOperation, "Editor.GizmoOperation", "GizmoOperation name of the scene view gizmo", &readGizmoOperation );
     SW_AUTOMATION_WATCH( editorSceneViewMode, "Editor.SceneViewMode", "RenderViewMode name of the scene view",
                          &readSceneViewMode );
     SW_AUTOMATION_WATCH( editorGameViewMode, "Editor.GameViewMode", "RenderViewMode name of the main output (game view) - stays Lit while the scene view changes",

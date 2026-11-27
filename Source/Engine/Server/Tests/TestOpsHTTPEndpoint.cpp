@@ -3,15 +3,15 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Network/Transport/UDPNetTransport.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Server/OpsHTTPEndpoint.h"
@@ -20,7 +20,7 @@
 #include <thread>
 
 // 운영 HTTP — 경로 셋 · 405 · 404 · 400 · Content-Length(전송 없이), 루프백 위 /metrics · 머리 상한 431 · 조각난 머리, 실제 소켓(이 기계 주소)의 /healthz,
-// 게임 UDP 포트(GameNetSession)의 샤드 지표가 /metrics 에 보인다(감사 N-7).
+// 게임 UDP 포트(GameNetSessionSubsystem)의 샤드 지표가 /metrics 에 보인다(감사 N-7).
 
 using namespace sw;
 
@@ -253,8 +253,8 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
  */
 SW_TEST_CASE( OpsHTTPEndpointTest, GameNetSessionMetricsReachTheMetricsPath )
 {
-    MetricRegistry metrics;
-    GameNetSession session{ engine::getSubsystem<AssetComposition>() };
+    MetricRegistry          metrics;
+    GameNetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( GameNetWireContent{} );
     session.bindMetricRegistry( &metrics );
     GameNetSessionParams params;

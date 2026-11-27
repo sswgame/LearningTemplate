@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Animation/Graph/AnimationBoneMask.h"
+#include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 
 namespace sw::editor

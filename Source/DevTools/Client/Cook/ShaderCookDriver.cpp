@@ -34,16 +34,17 @@
 
 #include "DevTools/Client/Cook/ShaderCookRequestCollector.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
+#include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSourceGenerator.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -233,10 +234,10 @@ namespace sw
                 bool bAllRemoved = true;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName = FileUtil::getFileNamePart( filePath.str() );
+                    const string fileName = PathText::getFileNamePart( filePath.str() );
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() || manifest.find( fileName ) != manifest.end() )
                         continue;
-                    if ( FileUtil::removeFile( filePath ) )
+                    if ( FileUtil::removeFile( filePath ).has_value() )
                     {
                         ++ioRemovedCount;
                         SW_LOG_INFO_ID( "ShaderCooker.RemovedShaderBinaryNo", "Removed a shader binary no cook request makes: %#", filePath.str() );
@@ -283,7 +284,7 @@ namespace sw
                 unordered_set<string> uniqueCookedSource;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName = FileUtil::getFileNamePart( filePath.str() );
+                    const string fileName = PathText::getFileNamePart( filePath.str() );
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() )
                         continue;
                     const auto requestIt = mapRequest.find( fileName );
@@ -555,7 +556,7 @@ namespace sw
     } // namespace
 
     ShaderCookSummary ShaderCookDriver::cookAllShaders( const AbsolutePath&          cookedDir,
-                                                        const AbsolutePath&          resourceRoot,
+                                                        const AbsolutePath&          contentRoot,
                                                         ShaderTargetFormat           targetFormat,
                                                         ShaderCookScope              scope,
                                                         const unordered_set<string>* pReachedAsset )
@@ -566,7 +567,7 @@ namespace sw
         {
             vector<AbsolutePath> listExisting;
             (void)FileUtil::collectFiles( cookedDir, "", listExisting, true ); // 폴더가 없으면 빈 목록이다
-            const expected<ShaderCookSampleRule> rule = ConfigManager::readConfig( ShaderCookSampleRule::kConfigFile );
+            const expected<ShaderCookSampleRule> rule = ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile );
             if ( cookedDir.empty() || listExisting.empty() == false || rule.has_value() == false )
             {
                 if ( rule.has_value() == false )
@@ -585,7 +586,7 @@ namespace sw
         }
 
         // 루트를 주지 않으면 찾아 둔 콘텐츠 루트다. 그것도 없으면 쿠킹하지 못한다(작업 폴더 기준 "Resource" 로 짐작하지 않는다).
-        const AbsolutePath rootDir = resourceRoot.empty() ? engine::getSubsystem<AssetPaths>().getRootFolderPath() : resourceRoot;
+        const AbsolutePath rootDir = contentRoot.empty() ? engine::getSubsystem<AssetPaths>().getRootFolderPath() : contentRoot;
         if ( rootDir.empty() || FileUtil::isDirectory( rootDir ) == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.ContentRootDirectoryDoes", "Content root directory does not exist: '%#'", rootDir.c_str() );
@@ -639,16 +640,22 @@ namespace sw
         return cookRequests( cookedDir, listRequest, targetFormat );
     }
 
-    expected<void> ShaderCookSampleRule::validate() const
+    void ShaderCookSampleRule::validate( ValidationContext& context ) const
     {
         if ( _listCoverAxis.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_listCoverAxis needs at least one axis", kConfigFile.getPath() } );
+        {
+            context.addError( "ShaderCookSampleRule.Invalid", "_listCoverAxis needs at least one axis" );
+            return;
+        }
         for ( size_t index = 1; index < _listCoverAxis.size(); ++index )
         {
             if ( std::find( _listCoverAxis.begin(), _listCoverAxis.begin() + static_cast<ptrdiff_t>( index ), _listCoverAxis[index] ) != _listCoverAxis.begin() + static_cast<ptrdiff_t>( index ) )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_listCoverAxis takes each axis once", kConfigFile.getPath() } );
+            {
+                context.addError( "ShaderCookSampleRule.Invalid", "_listCoverAxis takes each axis once" );
+                return;
+            }
         }
-        return {};
+        return;
     }
 
     vector<ShaderCookRequest> ShaderCookDriver::selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis )
@@ -778,7 +785,7 @@ namespace sw
             if ( slot.has_value() == false )
                 continue;
             // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다 — 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
-            vector<vector<string>>& listOrigin = outMapBinaryOrigin[FileUtil::normalizePath( FileUtil::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
+            vector<vector<string>>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
             listOrigin.insert( listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
         }
         return true;

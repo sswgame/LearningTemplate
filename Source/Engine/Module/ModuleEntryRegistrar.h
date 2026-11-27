@@ -5,7 +5,7 @@
  *          멤버 함수 포인터를 템플릿 인자로 받지 않는다 — Windows 에서 다른 모듈이 보는 레지스트리 함수는 dllimport 라 그 주소가 상수식이 아닐 수 있다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/SubsystemScope.h"
 
 #include "Engine/Module/ModuleObjectRegistrar.h"

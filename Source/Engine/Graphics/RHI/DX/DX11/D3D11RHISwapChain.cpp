@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHISwapChain.h"
 
-#include "Engine/Graphics/RHI/DX/DXGIFormat.h"
+#include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/DXGITearing.h"
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
 
@@ -67,17 +67,17 @@ namespace sw
         if ( _swapChain == nullptr )
             return false;
 
-        _width  = width;
-        _height = height;
-
         // 0 은 기존 버퍼 개수 유지를 뜻한다. 플래그는 생성 때와 같아야 한다. 티어링 스왑체인을 0 으로
         // 리사이즈하면 그 뒤의 Present( 0, ALLOW_TEARING ) 이 INVALID_CALL 이 된다.
         const HRESULT resizeHr = _swapChain->ResizeBuffers( 0, width, height, DXGI_FORMAT_UNKNOWN, _swapChainFlags );
         if ( FAILED( resizeHr ) )
         {
+            // 크기는 바꾸지 않는다 — 기록한 크기가 실제 버퍼와 짝이다.
             SW_LOG_ERROR_ID( "D3D11.ResizeBuffersFailedHrX", "ResizeBuffers failed hr=0x%#", static_cast<uint32>( resizeHr ) );
             return false;
         }
+        _width                = width;
+        _height               = height;
         _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );                     // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
         _colorSpace           = reapplyDXGIColorSpace( makeBuffers(), _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
         return true;

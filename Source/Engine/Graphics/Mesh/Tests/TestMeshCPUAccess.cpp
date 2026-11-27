@@ -2,14 +2,14 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
 using namespace sw;
 
@@ -31,7 +31,7 @@ namespace
         MeshLODLevel level{};
         level._listVertex = data._listVertex;
         level._listIndex  = data._listIndex;
-        level._screenSize = 0.25f;
+        level._error      = 0.25f;
         data._listLOD.push_back( std::move( level ) );
         return data;
     }
@@ -41,7 +41,7 @@ namespace
     {
         vector<uint8> bytes;
         MeshAssetFormat::makeBytes( data, bytes );
-        SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes.data(), bytes.size() ) );
+        SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes.data(), bytes.size() ).has_value() );
         return test::ScopedScratchDomain::makeID( pFileName ).str();
     }
 } // namespace

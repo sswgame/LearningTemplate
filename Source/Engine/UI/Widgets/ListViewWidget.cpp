@@ -5,7 +5,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
+#include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 
 namespace sw

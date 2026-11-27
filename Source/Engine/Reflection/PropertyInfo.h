@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Engine/Reflection/ContainerKind.h"
-#include "Engine/Reflection/ReflectionMetadataBox.h"
+#include "Engine/Reflection/ReflectMetadataBox.h"
 
 namespace sw
 {
@@ -18,6 +18,7 @@ namespace sw
      * @brief 컨테이너가 중첩된 프로퍼티의 스키마입니다(`vector&lt;vector&lt;T&gt;&gt;`, `map&lt;K,vector&lt;V&gt;&gt;` 등).
      */
     class ReflectValueBinding;
+    class StateIO;
 
     struct NestedContainerInfo
     {
@@ -80,6 +81,9 @@ namespace sw
         RepNotifyFunction _pRepNotify;
         /** @brief `Validate = fn` 을 부르는 함수입니다. 없으면 nullptr 입니다(`ReflectionValidation::validateObject`). */
         ReflectValidateFunction _pValidate;
+        /** @brief 상태 칸의 값을 싣는 함수입니다. 값 형식이 자기 코덱을 낼 때만 있다(`StateIO::findStateValue`) — 내장 · 열거 · 반사 구조체는 nullptr 이다. */
+        using StateValueFunction = void ( * )( StateIO& io, void* pValue );
+        StateValueFunction _pStateValue;
 
         hashed_string _name;
         hashed_string _typeName;

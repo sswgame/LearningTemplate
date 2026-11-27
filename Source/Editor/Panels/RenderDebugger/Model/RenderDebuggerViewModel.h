@@ -2,21 +2,21 @@
  * @file RenderDebuggerViewModel.h
  * @brief 렌더 디버거 창의 ViewModel — 프레임 디버거(이벤트 목록 · 멈춤 지점 · 바인딩), 렌더 그래프 그림(사본 · 배치 · 패스 GPU 시간), 버퍼 보기(목록 · 읽기 · 표 배치),
  *        가림 · 스트리밍(타일 요약 · 스트리밍 카운터)을 모읍니다. ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
- * @details 값은 `RenderDebugRegistry` 의 공개 번호가 바뀔 때만 다시 복사한다. 원천(우편함 · 프로파일러 · 가림 사본)은 `RenderDebuggerSources` 로 받아 단위 테스트가 가짜 원천을 넘긴다.
+ * @details 값은 `RenderDebugRegistrySubsystem` 의 공개 번호가 바뀔 때만 다시 복사한다. 원천(우편함 · 프로파일러 · 가림 사본)은 `RenderDebuggerSources` 로 받아 단위 테스트가 가짜 원천을 넘긴다.
  *          언리얼 RDG Insights · 유니티 Frame Debugger 와 Rendering Debugger 를 한 창의 탭으로 모은 자리다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
 #include "DevTools/Client/Render/OcclusionTileStats.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Graph/RenderGraphSnapshot.h"
 
 // 렌더 그래프 사본(`RenderGraphSnapshot`)을 노드 그래프 배치로 옮깁니다. 레벨 = 열, 같은 레벨의 패스 = 행, 쓴 패스 → 읽는 패스 = 링크(언리얼 RDG Insights 의 패스 그림). ImGui 를 모른다(MVVM — 창은 이 값으로 `EditorNodeGraph` 에 노드 · 핀 · 링크를 그린다). 노드 id · 핀 id 는 이 배치가 정해 링크와 어긋나지 않는다.
@@ -111,7 +111,7 @@ namespace sw::editor
 
 namespace sw
 {
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -127,12 +127,25 @@ namespace sw::editor
         Count,
     };
 
+    /** @brief 주 시점 GPU 컬링 통계입니다(`FrameRenderer::getCullStats` — 몇 프레임 늦게 되읽은 값). 컬링이 없는 백엔드는 `_bValid` 가 거짓이다. */
+    struct RenderCullCounters
+    {
+        uint32 _visibleInstances{ 0 };   ///< 컬링을 지나 그린 인스턴스
+        uint32 _candidateInstances{ 0 }; ///< 컬링에 들어간 인스턴스(그린 것과의 차이가 절두체 밖 · 가림 · LOD 로 빠진 수)
+        uint32 _batchCount{ 0 };
+        uint32 _frustumCulled{ 0 }; ///< 절두체 밖이라 빠진 인스턴스(`_bCullReasonsValid` 일 때만)
+        uint32 _occluded{ 0 };      ///< 가려서 빠진 인스턴스
+        uint8  _bValid{ SW_FALSE };
+        uint8  _bCullReasonsValid{ SW_FALSE };
+    };
+
     /** @brief ViewModel 이 읽는 원천입니다. 없는 것은 nullptr(그 탭은 빈 상태로 보인다). */
     struct RenderDebuggerSources
     {
-        RenderDebugRegistry*                    _pRegistry{ nullptr };
-        FrameProfiler*                          _pProfiler{ nullptr }; ///< 패스 GPU 시간(`GPU.<패스>`) · 스트리밍 카운터
+        RenderDebugRegistrySubsystem*           _pRegistry{ nullptr };
+        FrameProfilerSubsystem*                 _pProfiler{ nullptr }; ///< 패스 GPU 시간(`GPU.<패스>`) · 스트리밍 카운터
         shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};         ///< 가림 타일 CPU 사본(`FrameRenderer::getOcclusionSnapshot`)
+        RenderCullCounters                      _cull{};               ///< 주 시점 컬링 통계
     };
 
     /** @brief 텍스처 스트리밍 카운터(`RT.TextureStreaming.*` · `RT.TextureUpload.waiting`)의 마지막 프레임 값입니다. */
@@ -169,6 +182,7 @@ namespace sw::editor
         // 가림 · 스트리밍
         OcclusionTileStats                      _occlusion{};
         shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};
+        RenderCullCounters                      _cull{};
         RenderStreamingCounters                 _streaming{};
         RenderDebuggerTab                       _tab{ RenderDebuggerTab::FrameDebugger };
     };
@@ -189,7 +203,7 @@ namespace sw::editor
         void selectTab( RenderDebuggerTab tab );
         /** @brief 프레임 디버거를 켜거나 끕니다. 켜면 전체 프레임을 기록한다(멈춤 없음). */
         void setFrameDebuggerEnabled( bool bEnabled );
-        /** @brief 멈춤 지점을 기록 안에서 @p delta 만큼 옮깁니다(`RenderDebugRegistry::stepStop`). */
+        /** @brief 멈춤 지점을 기록 안에서 @p delta 만큼 옮깁니다(`RenderDebugRegistrySubsystem::stepStop`). */
         void stepFrameDebugger( int32 delta );
         /** @brief 기록 @p eventIndex 를 멈춤 지점으로 고릅니다. */
         void selectEvent( uint32 eventIndex );

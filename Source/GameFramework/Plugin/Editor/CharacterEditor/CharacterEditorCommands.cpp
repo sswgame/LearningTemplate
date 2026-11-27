@@ -4,12 +4,12 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.h"
@@ -29,14 +29,14 @@ namespace sw::editor
             static void openCharacterEditorPanel()
             {
                 EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                if ( editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<CharacterEditorPanel>( true ) )
+                if ( editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<CharacterEditorPanel>( true ) )
                     SW_LOG_INFO_ID( "CharacterEditorCommands.CharacterEditorPanelOpened", "Character Editor panel opened" );
             }
 
             static void openPairedAnimationPanel()
             {
                 EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                if ( editorContext.getSubsystem<EditorPanelManager>().setPanelOpen( PairedAnimationPanel::kPanelID, true ) )
+                if ( editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( PairedAnimationPanel::kPanelID, true ) )
                     SW_LOG_INFO_ID( "CharacterEditorCommands.PairedAnimationPanelOpened", "Paired Animation panel opened" );
             }
         };

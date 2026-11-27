@@ -1,7 +1,7 @@
 // 지형 붓질 명령 순서(`TerrainBrushViewModel::stepStroke`) — 누름은 시작 + 적용, 끄는 동안 닿으면 적용, 놓거나 쓸 수 없으면 끝, 붓질 밖의 쓸 수 없는 프레임은 아무것도 없다.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.h"
 
@@ -34,23 +34,23 @@ SW_TEST_CASE( TerrainBrushStrokeTest, EraseLayerLowersOnlyThatLayer )
         {1, 0, 1.0f},
         {0, 1, 1.0f}
     };
-    sw::editor::TerrainBrushSettings settings;
-    settings._mode       = sw::editor::TerrainBrushMode::EraseLayer;
-    settings._layerIndex = 3;
-    settings._strength   = 0.5f;
-    SW_EXPECT_TRUE( TerrainBrush::getTarget( settings._mode ) == sw::editor::TerrainBrushTarget::LayerWeight );
-    SW_EXPECT_TRUE( TerrainBrush::applyLayerWeight( listWeight, 2, listSample, settings, 1.0f ) );
+    sw::editor::TerrainBrushOptions options;
+    options._mode       = sw::editor::TerrainBrushMode::EraseLayer;
+    options._layerIndex = 3;
+    options._strength   = 0.5f;
+    SW_EXPECT_TRUE( TerrainBrush::getTarget( options._mode ) == sw::editor::TerrainBrushTarget::LayerWeight );
+    SW_EXPECT_TRUE( TerrainBrush::applyLayerWeight( listWeight, 2, listSample, options, 1.0f ) );
     SW_EXPECT_NEAR( 0.25f, listWeight[0].get( 3 ), 1.0e-4f );
     SW_EXPECT_NEAR( 1.0f, listWeight[0].getSum(), 1.0e-4f );
     SW_EXPECT_NEAR( 0.5f, listWeight[1].get( 3 ), 1.0e-4f );
     SW_EXPECT_NEAR( 0.5f, listWeight[1].get( 0 ), 1.0e-4f ); // 전부였던 레이어는 바탕이 받는다
     SW_EXPECT_NEAR( 0.0f, listWeight[2].get( 3 ), 1.0e-4f ); // 없는 레이어는 그대로다
 
-    settings._layerIndex = 0;
+    options._layerIndex = 0;
     SW_EXPECT_FALSE( TerrainBrush::applyLayerWeight( listWeight, 2, {
                                                                         { 0, 1, 1.0f }
     },
-                                                     settings, 1.0f ) );
+                                                     options, 1.0f ) );
 }
 
 SW_TEST_CASE( TerrainBrushStrokeTest, PressBeginsAndAppliesAtTheHit )

@@ -6,11 +6,11 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Panels/RenderDebugger/RenderDebuggerPanel.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 
 namespace sw::editor
@@ -32,8 +32,8 @@ namespace sw::editor
         /** @brief 렌더 디버거 창 값 하나를 읽습니다. 창이 열려 있지 않으면 값을 내지 않습니다. */
         [[nodiscard]] bool readRenderDebuggerValue( RenderDebuggerWatchKind kind, AutomationWatchValue& outValue )
         {
-            const EditorPanelManager*  pPanels = getWatchPanelManager( __func__ );
-            const RenderDebuggerPanel* pPanel  = pPanels != nullptr ? pPanels->findPanel<RenderDebuggerPanel>() : nullptr;
+            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
+            const RenderDebuggerPanel*          pPanel  = pPanels != nullptr ? pPanels->findPanel<RenderDebuggerPanel>() : nullptr;
             if ( pPanel == nullptr || pPanel->isOpen() == false )
                 return false;
             switch ( kind )

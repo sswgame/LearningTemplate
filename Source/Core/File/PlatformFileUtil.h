@@ -16,12 +16,13 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ObserverSlot.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {
     /**
-     * @brief OS 파일 핸들(Windows `HANDLE` · POSIX 파일 서술자)을 담는 값입니다. 위치 지정 읽기(`readNativeFileAt`)와 비동기 IO(`AsyncFileIO`)가 씁니다.
+     * @brief OS 파일 핸들(Windows `HANDLE` · POSIX 파일 서술자)을 담는 값입니다. 위치 지정 읽기(`readNativeFileAt`)와 비동기 IO(`AsyncFileIOSubsystem`)가 씁니다.
      * @details `FILE*` 와 달리 공유 파일 위치가 없어 여러 스레드가 같은 핸들을 잠금 없이 동시에 읽습니다.
      */
     using NativeFileHandle = int64;
@@ -49,11 +50,11 @@ namespace sw
         /** @brief 장치에서 @p byteCount 를 읽기 직전에 불립니다(위치 지정 읽기 · 비동기 IO 덩이). 구현이 이 스레드를 재우면 그만큼 읽기가 늦는다. */
         virtual void recordDeviceRead( size_t byteCount ) = 0;
         /** @brief 파일 하나를 읽으려고 연 뒤 불립니다. @p byteCount 는 읽은 바이트이고 핸들만 연 경우 0 입니다. */
-        virtual void recordFileOpenedForRead( string_view filePath, size_t byteCount ) = 0;
+        virtual void recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount ) = 0;
     };
 
     /**
-     * @brief 이 프로세스가 파일 내용 · 도장을 바꾼 것을 듣는 쪽입니다 — 파일 내용에서 뽑은 값을 (크기, 쓰기 시각) 도장으로 캐시하는 쪽(`ContentHashCache`)이 붙는다
+     * @brief 이 프로세스가 파일 내용 · 도장을 바꾼 것을 듣는 쪽입니다 — 파일 내용에서 뽑은 값을 (크기, 쓰기 시각) 도장으로 캐시하는 쪽(`ContentHashCacheSubsystem`)이 붙는다
      *        (`PlatformFileUtil::bindWriteObserver`). 파일 계층은 이 인터페이스만 안다.
      * @details 쓰기 시각은 시계 틱(Windows 약 16 ms) 단위라 같은 틱 안에 같은 크기로 다시 쓰면 도장이 같다. 자기 쓰기는 쓰기 경로가 이 알림으로 캐시를 그 자리에서 고치고,
      *          시간 창(막 쓴 파일은 캐시하지 않는다)은 바깥 도구(git · 외부 편집기 · 자식 프로세스)의 쓰기에만 남는다 — 언리얼 `FFileManagerGeneric` 위의 DDC 해시 캐시가
@@ -75,7 +76,7 @@ namespace sw
          * @brief @p filePath 의 내용이나 도장을 이 프로세스가 바꾼 뒤에 불립니다(쓰기 · 덧붙이기 · 복사 대상 · 이름 바꾸기 대상 · 시각 바꾸기 · 지우기).
          * @details 경로는 쓰기 입구가 받은 그대로(구분자만 정규화)다. 폴더 지우기 · 옮기기는 폴더 경로 하나로 온다.
          */
-        virtual void recordFileWritten( string_view filePath ) = 0;
+        virtual void recordFileWritten( const AbsolutePath& filePath ) = 0;
     };
 
     /**
@@ -89,22 +90,27 @@ namespace sw
 
         /**
          * @brief 파일을 엽니다. 실패하면 nullptr 입니다.
-         * @param pFilePath 널 종료 UTF-8 경로. 구분자 정규화는 호출하는 쪽이 먼저 합니다.
+         * @param filePath 검증된 절대 경로(읽기 모드도 받으므로 읽기 형식 — 쓰기는 `FileUtil` 이 `AbsolutePath` 로 거른 뒤 여기 온다)
          * @param pMode fopen 모드 문자열("rb", "wb", "a" 등)
          * @details 다른 프로세스의 읽기 · 쓰기를 막지 않습니다(POSIX `fopen` 과 같다) — 실행 중인 로그 파일을 다른 프로그램이 열 수 있다.
          *          Windows 에서는 UTF-16 으로 바꿔 엽니다(`_wfsopen`, `_SH_DENYNO`). 좁은 문자 `fopen_s` 는 경로를 ANSI 코드 페이지(한국어
          *          Windows 는 CP949)로 해석해, 한글이 들어간 UTF-8 경로를 다른 이름으로 읽습니다. 읽기(`readRange`)도 UTF-16 으로
          *          열므로 쓰기와 읽기가 같은 파일을 봅니다.
          */
-        static FILE* openFile( const utf8* pFilePath, const utf8* pMode );
+        static FILE* openFile( const DiskPath& filePath, const utf8* pMode );
+        /**
+         * @brief 소유자만 읽고 쓰는 새 파일을 쓰기("wb")로 엽니다. POSIX 는 `open( O_CREAT | O_EXCL, 0600 )` 이라 이미 있으면(남은 임시 파일) 지우고 한 번 더 만듭니다.
+         * @details 만든 뒤 `chmod` 로 줄이지 않는다 — 그 사이 다른 사용자가 파일을 열어 둘 수 있다. Windows 는 `openFile` 과 같다(사용자 프로필 폴더의 상속 ACL).
+         */
+        static FILE* createOwnerOnlyFile( const AbsolutePath& filePath );
 
         /**
-         * @brief @p pSourcePath 를 @p pTargetPath 경로로 옮기며, 이미 있으면 한 번에 바꿔치기합니다(같은 볼륨 안에서 원자적).
+         * @brief @p sourcePath 를 @p targetPath 경로로 옮기며, 이미 있으면 한 번에 바꿔치기합니다(같은 볼륨 안에서 원자적).
          * @details 저장은 임시 파일에 다 쓴 뒤 이것으로 바꿔 끼웁니다. 도중에 죽어도 원본은 온전하거나 새 파일이 온전하며, 반쯤 쓴 파일이
          *          남지 않습니다. Windows 는 `MoveFileExW( REPLACE_EXISTING | WRITE_THROUGH )`, POSIX 는 `rename` 입니다.
          * @return 성공하면 true 입니다. 다른 프로세스가 대상 파일을 삭제 공유 없이 열고 있으면 Windows 에서 실패할 수 있습니다.
          */
-        static bool replaceFile( const utf8* pSourcePath, const utf8* pTargetPath );
+        static bool replaceFile( const AbsolutePath& sourcePath, const AbsolutePath& targetPath );
 
         /**
          * @brief 열린 파일의 내용을 저장 장치까지 내립니다(OS 쓰기 캐시를 지나). `fflush` 뒤 · `fclose` 전에 부릅니다.
@@ -115,7 +121,7 @@ namespace sw
         /**
          * @brief 폴더 항목(이름 바꾸기 결과)을 저장 장치까지 내립니다. POSIX 는 폴더를 열어 `fsync`, Windows 는 할 일이 없어 true 입니다(NTFS 는 메타데이터를 저널에 쓴다).
          */
-        [[nodiscard]] static bool flushDirectoryToStorage( const utf8* pDirectoryPath );
+        [[nodiscard]] static bool flushDirectoryToStorage( const DiskPath& directoryPath );
 
         /** @brief 이 플랫폼에 OS 휴지통(`moveToRecycleBin`)이 있는지입니다. 없으면 호출하는 쪽이 지울지 남길지 정합니다. */
         static bool hasRecycleBin();
@@ -124,10 +130,10 @@ namespace sw
          * @brief 파일 · 폴더들을 OS 휴지통으로 한 번에 옮깁니다(사용자가 복원할 수 있는 삭제).
          * @details Windows 는 셸 파일 작업 하나(`SHFileOperationW` + `FOF_ALLOWUNDO`)로 목록 전체를 보내며 확인 창 · 오류 창을 띄우지 않습니다.
          *          휴지통 규약(freedesktop Trash)이 데스크톱마다 다른 Linux 는 지원하지 않아 아무것도 건드리지 않고 false 입니다(`hasRecycleBin`).
-         * @param listPath UTF-8 경로들. 구분자는 `/` · `\` 모두 받습니다.
+         * @param listPath 옮길 경로들(쓰기 형식 — `FileUtil::moveToRecycleBin` 이 쓰기 정책을 지난 뒤 넘긴다).
          * @return 모두 옮겼으면 true 입니다. 실패하거나 중단되면 false 이며, 일부만 옮겨졌을 수 있습니다.
          */
-        [[nodiscard]] static bool moveToRecycleBin( const vector<string>& listPath );
+        [[nodiscard]] static bool moveToRecycleBin( const vector<AbsolutePath>& listPath );
 
         /**
          * @brief 64비트 오프셋으로 이동합니다.
@@ -156,9 +162,10 @@ namespace sw
          * @details Windows 는 `FILE_FLAG_OVERLAPPED` 로 엽니다 — 같은 핸들로 IOCP 비동기 읽기와 `readNativeFileAt` 동기 읽기를 함께 합니다.
          * @return 열지 못했으면(없음 · 권한 · 디렉터리) `kInvalidNativeFileHandle` 입니다.
          */
-        static NativeFileHandle openNativeFileForRead( const utf8* pFilePath );
+        static NativeFileHandle openNativeFileForRead( const DiskPath& filePath );
         /**
          * @brief 쓰기 전용으로 만들거나 비우고 OS 핸들을 엽니다(다른 프로세스와 공유하지 않는다). 할당하지 않고 로그를 쓰지 않습니다 - 크래시 경로(시그널 처리기 포함)가 씁니다.
+         *        경로가 형식이 아니라 널 종료 글인 것은 이 때문이다 — 형식 경로는 글을 힙에 든다.
          * @details 경로 변환은 스택에서 한다(`kMaxBuffer1024` 글자까지). 보통 쓰기는 `FileUtil::writeFile`(원자적 · 쓰기 문 · 로그)이다.
          * @return 열지 못했으면 `kInvalidNativeFileHandle` 입니다.
          */
@@ -189,7 +196,7 @@ namespace sw
          *        걸린 읽기 관찰자에 알린다.
          * @param byteCount 읽은 바이트. 핸들만 연 경우(뒤에 위치 지정 읽기가 온다)는 0 입니다.
          */
-        static void recordFileOpenedForRead( string_view filePath, size_t byteCount );
+        static void recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount );
 
         /** @brief 읽기 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
         using ReadObserverSubscription = ObserverSlot<IFileReadObserver>::Subscription;
@@ -211,7 +218,7 @@ namespace sw
         [[nodiscard]] static ReadObserverSubscription bindReadObserver( IFileReadObserver* pObserver );
 
         /** @brief 이 프로세스가 @p filePath 를 바꾼 뒤 부릅니다 — 걸린 쓰기 관찰자(`IFileWriteObserver::recordFileWritten`)에 알린다. `FileUtil` 의 쓰기 입구가 부릅니다. */
-        static void recordFileWritten( string_view filePath );
+        static void recordFileWritten( const AbsolutePath& filePath );
         /**
          * @brief 쓰기 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(읽기 관찰자와 같은 모양).
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.

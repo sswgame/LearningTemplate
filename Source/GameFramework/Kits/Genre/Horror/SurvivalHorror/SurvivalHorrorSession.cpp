@@ -23,9 +23,9 @@ namespace sw
     {
         struct SurvivalHorrorSessionInternal
         {
-            static ResourceGaugeSettings makeSanitySettings( const SurvivalHorrorRules& rules )
+            static RegenGaugeSettings makeSanitySettings( const SurvivalHorrorRules& rules )
             {
-                ResourceGaugeSettings settings;
+                RegenGaugeSettings settings;
                 settings._max            = rules._maxSanity;
                 settings._regenRate      = rules._sanityRegen;
                 settings._regenDelay     = rules._sanityRegenDelay;
@@ -33,9 +33,9 @@ namespace sw
                 return settings;
             }
 
-            static ResourceGaugeSettings makeBatterySettings( const SurvivalHorrorRules& rules )
+            static RegenGaugeSettings makeBatterySettings( const SurvivalHorrorRules& rules )
             {
-                ResourceGaugeSettings settings;
+                RegenGaugeSettings settings;
                 settings._max            = rules._maxBattery;
                 settings._regenRate      = 0.0f;
                 settings._regenDelay     = 0.0f;
@@ -134,8 +134,8 @@ namespace sw
         }
         const SurvivalHorrorRules& rules = catalog.getRules();
         // 따로 만들어 둘 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
-        ResourceGauge sanity;
-        ResourceGauge battery;
+        RegenGauge sanity;
+        RegenGauge battery;
         if ( sanity.initialize( SurvivalHorrorSessionInternal::makeSanitySettings( rules ) ) == false || battery.initialize( SurvivalHorrorSessionInternal::makeBatterySettings( rules ) ) == false )
             return false;
         if ( inventory.initialize( catalog.makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )

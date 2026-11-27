@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Material/MaterialPacking.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -9,7 +10,7 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -390,30 +391,42 @@ namespace sw
                 return shaderType == MaterialPropertyKind::Float || shaderType == MaterialPropertyKind::Float2 || shaderType == MaterialPropertyKind::Float3 || shaderType == MaterialPropertyKind::Float4 || shaderType == MaterialPropertyKind::Float4x4 || shaderType == MaterialPropertyKind::Range || shaderType == MaterialPropertyKind::Color;
             }
 
-            /** @brief 글을 그대로 `writeNumericValue` 로 넘기는 종류면 true 입니다(불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽는다). */
-            static bool isNumericPropertyType( MaterialPropertyKind type )
+            /** @brief 종류 하나의 기본 셰이더 타입(리플렉션 전 `getDefaultShaderTypeFor`)과, 글을 그대로 `writeNumericValue` 로 넘기는지(불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽는다)입니다. */
+            struct KindRow
             {
-                switch ( type )
-                {
-                    case MaterialPropertyKind::Color:
-                    case MaterialPropertyKind::Float:
-                    case MaterialPropertyKind::Float2:
-                    case MaterialPropertyKind::Float3:
-                    case MaterialPropertyKind::Float4:
-                    case MaterialPropertyKind::Float4x4:
-                    case MaterialPropertyKind::Uint:
-                    case MaterialPropertyKind::Uint2:
-                    case MaterialPropertyKind::Uint3:
-                    case MaterialPropertyKind::Uint4:
-                    case MaterialPropertyKind::Int:
-                    case MaterialPropertyKind::Int2:
-                    case MaterialPropertyKind::Int3:
-                    case MaterialPropertyKind::Int4:
-                        return true;
-                    default:
-                        return false;
-                }
-            }
+                MaterialPropertyKind _defaultShaderType;
+                uint8                _bNumeric : 1;
+            };
+
+            static constexpr auto kArrKindRow = makeKeyedEnumTable<MaterialPropertyKind, KindRow>( {
+                {         MaterialPropertyKind::Float,    { MaterialPropertyKind::Float, 1 }},
+                {        MaterialPropertyKind::Float2,   { MaterialPropertyKind::Float2, 1 }},
+                {        MaterialPropertyKind::Float3,   { MaterialPropertyKind::Float3, 1 }},
+                {        MaterialPropertyKind::Float4,   { MaterialPropertyKind::Float4, 1 }},
+                {      MaterialPropertyKind::Float4x4, { MaterialPropertyKind::Float4x4, 1 }},
+                {          MaterialPropertyKind::Uint,     { MaterialPropertyKind::Uint, 1 }},
+                {         MaterialPropertyKind::Uint2,    { MaterialPropertyKind::Uint2, 1 }},
+                {         MaterialPropertyKind::Uint3,    { MaterialPropertyKind::Uint3, 1 }},
+                {         MaterialPropertyKind::Uint4,    { MaterialPropertyKind::Uint4, 1 }},
+                {           MaterialPropertyKind::Int,      { MaterialPropertyKind::Int, 1 }},
+                {          MaterialPropertyKind::Int2,     { MaterialPropertyKind::Int2, 1 }},
+                {          MaterialPropertyKind::Int3,     { MaterialPropertyKind::Int3, 1 }},
+                {          MaterialPropertyKind::Int4,     { MaterialPropertyKind::Int4, 1 }},
+                {          MaterialPropertyKind::Bool,     { MaterialPropertyKind::Uint, 0 }},
+                {         MaterialPropertyKind::Range,    { MaterialPropertyKind::Float, 0 }},
+                {         MaterialPropertyKind::Color,   { MaterialPropertyKind::Float4, 1 }},
+                {          MaterialPropertyKind::Enum,     { MaterialPropertyKind::Uint, 0 }},
+                {       MaterialPropertyKind::BitFlag,     { MaterialPropertyKind::Uint, 0 }},
+                {   MaterialPropertyKind::ChannelMask,     { MaterialPropertyKind::Uint, 0 }},
+                {     MaterialPropertyKind::Texture2D,     { MaterialPropertyKind::Uint, 0 }},
+                {   MaterialPropertyKind::TextureCube,     { MaterialPropertyKind::Uint, 0 }},
+                {     MaterialPropertyKind::Texture3D,     { MaterialPropertyKind::Uint, 0 }},
+                {MaterialPropertyKind::Texture2DArray,     { MaterialPropertyKind::Uint, 0 }},
+                {       MaterialPropertyKind::Keyword,  { MaterialPropertyKind::Unknown, 0 }},
+                {       MaterialPropertyKind::Unknown,  { MaterialPropertyKind::Unknown, 0 }},
+            } );
+
+            static bool isNumericPropertyType( MaterialPropertyKind type ) { return type < MaterialPropertyKind::Count && kArrKindRow[type]._bNumeric != 0; }
         };
     } // namespace
 } // namespace sw
@@ -469,40 +482,7 @@ namespace sw
 
     MaterialPropertyKind MaterialPacking::getDefaultShaderTypeFor( MaterialPropertyKind cpuType )
     {
-        switch ( cpuType )
-        {
-            case MaterialPropertyKind::Bool:
-            case MaterialPropertyKind::Enum:
-            case MaterialPropertyKind::BitFlag:
-            case MaterialPropertyKind::ChannelMask:
-            case MaterialPropertyKind::Texture2D:
-            case MaterialPropertyKind::TextureCube:
-            case MaterialPropertyKind::Texture3D:
-            case MaterialPropertyKind::Texture2DArray:
-                return MaterialPropertyKind::Uint;
-            case MaterialPropertyKind::Range:
-                return MaterialPropertyKind::Float;
-            case MaterialPropertyKind::Color:
-                return MaterialPropertyKind::Float4;
-            case MaterialPropertyKind::Keyword:
-            case MaterialPropertyKind::Unknown:
-                return MaterialPropertyKind::Unknown;
-            case MaterialPropertyKind::Float:
-            case MaterialPropertyKind::Float2:
-            case MaterialPropertyKind::Float3:
-            case MaterialPropertyKind::Float4:
-            case MaterialPropertyKind::Float4x4:
-            case MaterialPropertyKind::Uint:
-            case MaterialPropertyKind::Uint2:
-            case MaterialPropertyKind::Uint3:
-            case MaterialPropertyKind::Uint4:
-            case MaterialPropertyKind::Int:
-            case MaterialPropertyKind::Int2:
-            case MaterialPropertyKind::Int3:
-            case MaterialPropertyKind::Int4:
-                return cpuType;
-        }
-        return cpuType;
+        return cpuType < MaterialPropertyKind::Count ? MaterialPackingInternal::kArrKindRow[cpuType]._defaultShaderType : cpuType;
     }
 
     MaterialPropertyKind MaterialPacking::shaderTypeFromReflectionName( string_view typeName, uint32 byteSize )
@@ -640,6 +620,7 @@ namespace sw
                 return MaterialPackingInternal::writeNumericValue( pDst, packSize, prop._type, shaderType, value );
             case MaterialPropertyKind::Keyword:
             case MaterialPropertyKind::Unknown:
+            case MaterialPropertyKind::Count:
                 return false;
         }
         return MaterialPackingInternal::writeNumericValue( pDst, packSize, prop._type, shaderType, value );

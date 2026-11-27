@@ -6,6 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -13,7 +14,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 
 #include <algorithm>
@@ -22,32 +23,39 @@ namespace sw
 {
     bool RunMap::loadSettings( string_view xmlText, string_view sourceName, RunMapSettings& outSettings )
     {
-        XMLDocument doc;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, sourceName, "RunMap", root ) == false )
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context( sourceName );
+        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "RunMap", root ) == false )
+        {
+            (void)context.report();
             return false;
+        }
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 원소가 하나라도 있으면 설정 전체를 읽지 못한 것으로 본다(반쪽 지도를 만들지 않는다).
         RunMapSettings settings;
-        bool           bValid = XMLFields::readProperties( root, settings, sourceName );
+        bool           bValid = XMLFields::readProperties( root, settings, context );
         if ( bValid == false )
+        {
+            (void)context.report();
             return false; // 범위 밖 층 수(음수)로 아래 표를 만들면 터무니없는 크기를 할당한다
+        }
         settings._listForcedFloor.assign( static_cast<size_t>( settings._floorCount ), hashed_string{} );
         /** 설정은 끝까지 읽혀야 바깥으로 나가므로 지역 값을 든 읽는 쪽을 둔다. */
         struct RunMapElementReader
         {
             RunMapSettings& _settings;
 
-            bool loadNode( const XMLNode& node, string_view sourceName ) { return GameDataXML::readInto( node, sourceName, _settings._listRule ); }
-            bool loadFloor( const XMLNode& node, string_view sourceName )
+            bool loadNode( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _settings._listRule ); }
+            bool loadFloor( const XMLNode& node, ValidationContext& context )
             {
                 RunForcedFloorDef forced;
-                if ( XMLFields::readProperties( node, forced, sourceName ) == false )
+                if ( XMLFields::readProperties( node, forced, context ) == false )
                     return false;
                 const int32 index        = forced._index < 0 ? forced._index + _settings._floorCount : forced._index; // −1 은 마지막 층이다
                 const bool  bInsideFloor = index >= 0 && index < _settings._floorCount;
                 if ( bInsideFloor == false )
                 {
-                    SW_LOG_ERROR_ID( "RunMap.FloorIndexOutsideFloors", "%#: <Floor index=\"%#\"> is outside the %# floors", sourceName, forced._index, _settings._floorCount );
+                    context.addError( "RunMap.FloorIndexOutsideFloors", "<Floor index=\"%#\"> is outside the %# floors", forced._index, _settings._floorCount );
                     return false;
                 }
                 _settings._listForcedFloor[static_cast<size_t>( index )] = forced._kind;
@@ -60,12 +68,13 @@ namespace sw
             Element::of<&RunMapElementReader::loadFloor>( "Floor" ).uncounted(),
         };
         RunMapElementReader reader{ settings };
-        bValid = XMLCatalogReadResult::readInDocumentOrder( reader, XMLCatalogRoot{ root }, sourceName, kArrElement ).isClean();
+        bValid = XMLCatalogReadResult::readInDocumentOrder( reader, XMLCatalogRoot{ root }, context, kArrElement ).isClean();
         if ( settings._listRule.empty() )
         {
-            SW_LOG_ERROR_ID( "RunMap.RunMapNeedsLeastOne", "%#: <RunMap> needs at least one <Node kind=\"...\"/>", sourceName );
+            context.addError( "RunMap.RunMapNeedsLeastOne", "<RunMap> needs at least one <Node kind=\"...\"/>" );
             bValid = false;
         }
+        (void)context.report();
         if ( bValid )
             outSettings = settings;
         return bValid;

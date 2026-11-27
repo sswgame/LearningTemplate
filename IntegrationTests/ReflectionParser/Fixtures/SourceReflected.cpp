@@ -9,7 +9,7 @@
 // EXPECT-ASSET-FIELD: _path -
 // TARGET-DEFINE: SW_FIXTURE_REGISTRAR_MODULE="ParserFixture"
 // .cpp 입력 — 다른 파일이 쓰지 않는 형식을 헤더 없이 .cpp 에 두고, 등록 코드 · 에디터 메타데이터를 그 .cpp 끝에서 include 하는 inl 하나로 받는다.
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"

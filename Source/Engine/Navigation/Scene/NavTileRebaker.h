@@ -1,7 +1,7 @@
 /**
  * @file NavTileRebaker.h
  * @brief 레벨 일부가 바뀌었을 때 닿은 타일만 워커로 다시 베이크합니다 — 장애물 감시, 알린 영역 모으기, 입력 사본 갱신, 재베이크 줄과 워커 일, 끝난 타일 끼우기.
- * @details `SceneNavigation` 의 값 멤버입니다. 갱신 순서(장애물 → 영역 → 끝난 결과 끼우기 → 워커에 넘기기)는 `SceneNavigation::update` 가 정합니다.
+ * @details `SceneNavigationSubsystem` 의 값 멤버입니다. 갱신 순서(장애물 → 영역 → 끝난 결과 끼우기 → 워커에 넘기기)는 `SceneNavigationSubsystem::update` 가 정합니다.
  *          `invalidateArea` 만 아무 스레드에서 부르고(스핀 잠금), 나머지는 게임 스레드에서 부릅니다.
  */
 #pragma once
@@ -9,7 +9,7 @@
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Memory/Memory.h"
 

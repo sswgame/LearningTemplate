@@ -7,7 +7,7 @@
  *          층. 물리(층 6)가 그래픽스의 메시 에셋 형식(`MeshAssetFormat`, 층 4)으로 `.mesh` 를 직접 읽는다. 메시를 다시 읽거나 비우면
  *          `MeshCache` 가 엔진 범위의 `IMeshDerivedCache`(이 표의 멤버가 그 타입으로 걸린다)를 불러 이 표를 비운다 — 그래픽스는 물리를 모른다.
  *
- *          소유. 표는 서비스 범위의 서브시스템 `PhysicsMeshShapeTable` 이 갖고(등록 줄 — `EngineSubsystemRegistration.h`), 창구(`PhysicsMeshShapeCache`)는 서비스 표의 칸으로 찾는다.
+ *          소유. 표는 서비스 범위의 서브시스템 `PhysicsMeshShapeTableSubsystem` 이 갖고(등록 줄 — `EngineSubsystemRegistration.h`), 창구(`PhysicsMeshShapeCache`)는 서비스 표의 칸으로 찾는다.
  *          칸이 비면(엔진 없는 도구 · 테스트) 메시 셰이프를 만들지 않는다. 예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다.
  *
  *          스레드. 모든 함수는 어느 스레드에서 불러도 된다(씬 로드 워커가 미리 `acquire` 해 두면 게임 스레드의 바디 생성이 파일을 읽지 않는다).
@@ -21,9 +21,10 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -60,10 +61,10 @@ namespace sw
     {
     public:
         /**
-         * @brief 경로의 기하를 나눠 받습니다. 처음이면 읽어 합치고, 읽을 수 없으면 nullptr 입니다(경로마다 오류 한 번).
+         * @brief 경로의 기하를 나눠 받습니다. @p section 이 있으면 그 구간의 삼각형만입니다. 처음이면 읽어 합치고, 읽을 수 없거나 구간이 없으면 nullptr 입니다(경로 · 구간마다 오류 한 번).
          * @details 표는 강한 참조라 `clear` 전까지 남는다(셰이프는 메시가 바뀔 때까지 같은 기하를 쓴다). 둘이 같은 경로를 동시에 읽으면 먼저 넣은 쪽이 남는다.
          */
-        static shared_ptr<const PhysicsMeshShapeData> acquire( string_view path );
+        static shared_ptr<const PhysicsMeshShapeData> acquire( string_view path, const hashed_string& section );
         /**
          * @brief 셰이프의 점과 인덱스를 받습니다. `_meshPath` 가 있고 점을 직접 적지 않았으면 메시에서, 아니면 서술자 자신의 것입니다.
          * @details 서술자 자신의 것이면 잠그지 않는다. 메시를 읽지 못했으면 빈 창이다.
@@ -77,7 +78,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @class PhysicsMeshShapeTable
+     * @class PhysicsMeshShapeTableSubsystem
      * @brief 경로 → 메시 셰이프 기하 표와 읽지 못한 경로 기억입니다(서비스 범위의 서브시스템). `PhysicsMeshShapeCache` 창구만 부릅니다.
      * @details 상한은 두지 않습니다. 표의 크기는 경로 수이고, 경로는 물리 셰이프 서술자가 적은 `.mesh` 에셋 경로뿐이라 콘텐츠에 있는 메시 파일 수가 위쪽 한계입니다
      *          (런타임에 만들어지는 경로 · 키가 없고, 같은 경로는 한 항목). 씬을 바꿔도 같은 메시를 다시 읽지 않으려고 남깁니다. 비우는 때는 메시가 다시 읽힐 때와
@@ -85,13 +86,13 @@ namespace sw
      *          읽지 못한 경로는 영원히 믿지 않는다. 기억한 때의 `FileUtil::getCreationEpoch` 가 지금과 같은 동안만 믿고, 바뀌었으면 다시 읽어 본다.
      *          언리얼 `UBodySetup` 의 쿠킹된 충돌 데이터를 물리 쪽이 갖는 자리.
      */
-    class SW_API PhysicsMeshShapeTable final : public Subsystem
+    class SW_API PhysicsMeshShapeTableSubsystem final : public Subsystem
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "PhysicsMeshShapeTable";
+        static constexpr const utf8* kSubsystemName = "PhysicsMeshShapeTableSubsystem";
 
-        ~PhysicsMeshShapeTable() override;
+        ~PhysicsMeshShapeTableSubsystem() override;
 
         // Subsystem — 세울 것이 없다(처음 요청한 경로부터 채운다).
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
@@ -102,7 +103,7 @@ namespace sw
         IMeshDerivedCache& getMeshDerivedCache() { return _meshDerivedCache; }
 
         /** @brief `PhysicsMeshShapeCache::acquire` 의 본문입니다. */
-        shared_ptr<const PhysicsMeshShapeData> acquire( string_view path ) SW_EXCLUDES_LOCK( _mutex );
+        shared_ptr<const PhysicsMeshShapeData> acquire( string_view path, const hashed_string& section ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 표와 실패 기억을 비웁니다. 다음 요청은 파일을 새로 읽습니다(이미 만든 바디는 옛 기하 그대로). */
         void clear() SW_EXCLUDES_LOCK( _mutex );
         /** @brief 표에 든 경로 수입니다. */
@@ -116,7 +117,7 @@ namespace sw
         class MeshDerivedCache final : public IMeshDerivedCache
         {
         public:
-            explicit MeshDerivedCache( PhysicsMeshShapeTable& owner )
+            explicit MeshDerivedCache( PhysicsMeshShapeTableSubsystem& owner )
                 : _owner{ owner }
             {
             }
@@ -124,7 +125,7 @@ namespace sw
             void onMeshesInvalidated() override { _owner.clear(); }
 
         private:
-            PhysicsMeshShapeTable& _owner;
+            PhysicsMeshShapeTableSubsystem& _owner;
         };
 
     private:
@@ -133,6 +134,6 @@ namespace sw
         unordered_map<string, shared_ptr<const PhysicsMeshShapeData>> _mapPathToData SW_GUARDED_BY( _mutex );
         unordered_map<string, uint64> _mapFailedPathToEpoch                          SW_GUARDED_BY( _mutex ); ///< 읽지 못한 경로 → 그때의 만든 횟수
 
-        SW_SUBSYSTEM_SLOT( PhysicsMeshShapeTable, Optional );
+        SW_SUBSYSTEM_SLOT( PhysicsMeshShapeTableSubsystem, Optional );
     };
 } // namespace sw

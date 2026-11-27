@@ -18,8 +18,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -28,7 +28,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"
 
 namespace sw

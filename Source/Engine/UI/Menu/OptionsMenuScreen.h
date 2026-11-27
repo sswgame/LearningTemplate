@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -19,7 +19,7 @@ namespace sw
     struct UserSettingDef;
 
     class PanelWidget;
-    class UserSettingsManager;
+    class UserSettingsSubsystem;
 
     /**
      * @class OptionsMenuScreen
@@ -34,15 +34,15 @@ namespace sw
     class SW_API OptionsMenuScreen : public UIScreen
     {
     public:
-        // 확인 창 · 키 바인딩 창 · 행 견본 문서는 엔진 기본 에셋 표가 기준이다(`UISystem::getEngineDocuments`).
+        // 확인 창 · 키 바인딩 창 · 행 견본 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDocuments`).
         OptionsMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~OptionsMenuScreen() override;
 
         /**
-         * @brief UI 시스템의 옵션 메뉴 문서(`UISystem::getOptionsMenuDocument`)로 메뉴를 엽니다. 설정 출처(`UISystem::findUserSettings`)가 없거나
+         * @brief UI 시스템의 옵션 메뉴 문서(`UISubsystem::getOptionsMenuDocument`)로 메뉴를 엽니다. 설정 출처(`UISubsystem::findUserSettings`)가 없거나
          *        문서를 만들지 못하면 오류를 남기고 무효 핸들을 반환합니다.
          */
-        static UIScreenHandle open( UISystem& ui );
+        static UIScreenHandle open( UISubsystem& ui );
         /**
          * @brief 설정 @p setting 의 형식에 맞는 행 템플릿 문서 경로입니다(@p documents 의 `_optionsRow*`, 엔진 기본 에셋 표의 `_uiOptionsRow*`).
          * @details 열거형 행은 입력 방식 @p mode 가 탐색(패드 · 키보드)이면 좌우로 고르는 `RotatorWidget` 견본(`_optionsRowEnumPad`)이고, 포인터이면 펼치는 콤보 상자 견본이다.
@@ -98,12 +98,12 @@ namespace sw
         bool isPromptOpen() const;
 
     private:
-        vector<hashed_string> _listCategory;      ///< 탭 순서의 카테고리 id 입니다.
-        vector<WidgetID>      _listTabButton;     ///< 탭 버튼입니다(같은 순서).
-        vector<RowEntry>      _listRow;           ///< 지금 탭의 행
-        UserSettingsManager*  _pSettings;         ///< 설정 출처입니다(엔진 서비스나 테스트의 것이며, 메뉴보다 오래 삽니다).
-        UIScreenHandle        _promptScreen;      ///< 이 메뉴가 연 확인 창입니다.
-        vector<Subscription>  _listPromptCommand; ///< 확인 창 단추(적용 · 버리기 · 취소) 명령 구독. 처리 함수가 이 메뉴의 일이라 메뉴가 든다
-        uint32                _selectedTab;
+        vector<hashed_string>  _listCategory;      ///< 탭 순서의 카테고리 id 입니다.
+        vector<WidgetID>       _listTabButton;     ///< 탭 버튼입니다(같은 순서).
+        vector<RowEntry>       _listRow;           ///< 지금 탭의 행
+        UserSettingsSubsystem* _pSettings;         ///< 설정 출처입니다(엔진 서비스나 테스트의 것이며, 메뉴보다 오래 삽니다).
+        UIScreenHandle         _promptScreen;      ///< 이 메뉴가 연 확인 창입니다.
+        vector<Subscription>   _listPromptCommand; ///< 확인 창 단추(적용 · 버리기 · 취소) 명령 구독. 처리 함수가 이 메뉴의 일이라 메뉴가 든다
+        uint32                 _selectedTab;
     };
 } // namespace sw

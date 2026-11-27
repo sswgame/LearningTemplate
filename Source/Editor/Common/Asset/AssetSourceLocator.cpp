@@ -8,10 +8,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 
-#include "Editor/Common/Asset/AssetImportDigest.h"
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw::editor
@@ -73,7 +73,7 @@ namespace sw::editor
     bool AssetSourceLocator::readBytes( const DiskPath& sourcePath, vector<uint8>& outBytes )
     {
         const optional<DiskPath> contentPath = AssetSourceLocatorInternal::resolveOrReport( sourcePath );
-        return contentPath.has_value() && FileUtil::readFile( *contentPath, outBytes ) && outBytes.empty() == false;
+        return contentPath.has_value() && FileUtil::readFile( *contentPath, outBytes ).has_value() && outBytes.empty() == false;
     }
 
     uint64 AssetSourceLocator::computeHash( const DiskPath& sourcePath )
@@ -107,7 +107,7 @@ namespace sw::editor
 
     expected<AbsolutePath> AssetSourceLocator::loadStoreRoot()
     {
-        const expected<AssetSourceStoreConfig> config = ConfigManager::readConfig( AssetSourceStoreConfig::kConfigFile );
+        const expected<AssetSourceStoreConfig> config = ConfigSubsystem::readConfig( AssetSourceStoreConfig::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
         if ( config->_root.empty() == false )

@@ -2,7 +2,7 @@
 // 몸은 쓰러짐 표시 · 어트리뷰트 세트가 걷히고(디렉터가 다시 세트를 준다), AI 조종자는 쥔 폰을 놓는다. 인스턴스는 프리팹 대신 같은 컴포넌트를 코드로 단 오브젝트다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -34,7 +34,7 @@ SW_TEST_CASE( ArenaUnitPoolResetTest, FallenGruntAndItsAIComeBackFresh )
     SW_REQUIRE_TRUE( pAbility != nullptr && pPawn != nullptr && pAI != nullptr );
 
     // 디렉터가 세트를 주고 AI 가 쥔 뒤 쓰러졌다.
-    SW_REQUIRE_NOT_NULL( pAbility->addAttributeSet( test::makeCombatAttributeSet() ) );
+    SW_REQUIRE_NOT_NULL( pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     pAI->possess( *pPawn );
     SW_REQUIRE_TRUE( pPawn->isPossessed() );
     pAbility->getOwnedTagCounts().updateCount( CombatAttributeSet::getDeadTag(), 1 );

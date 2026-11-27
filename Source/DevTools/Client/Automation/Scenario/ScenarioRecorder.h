@@ -5,9 +5,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/DevToolsAPI.h"
@@ -17,7 +17,7 @@
 namespace sw
 {
     class GameObjectManager;
-    class InputManager;
+    class InputSubsystem;
     class InputMap;
 
     /**
@@ -36,8 +36,8 @@ namespace sw
 
 namespace sw
 {
-    /** @struct ScenarioRecordSettings @brief 녹화를 시나리오 글로 바꿀 때 쓰는 값입니다. */
-    struct ScenarioRecordSettings
+    /** @struct ScenarioRecordOptions @brief 녹화를 시나리오 글로 바꿀 때 쓰는 값입니다. */
+    struct ScenarioRecordOptions
     {
         /**
          * @brief 단추 단계를 액션 단계로 쓸 때 거꾸로 찾는 입력 맵입니다. nullptr 이면 키 · 단추 단계(`Press` · `Release`)만 씁니다.
@@ -87,15 +87,15 @@ namespace sw
         /** @brief 녹화를 시작합니다. 있던 녹화는 버립니다. */
         void start();
         /** @brief 입력 프레임마다 한 번 부릅니다. 같은 입력 프레임에 두 번 불러도 한 번만 기록합니다. */
-        void update( const InputManager& input, float32 deltaTime );
+        void update( const InputSubsystem& input, float32 deltaTime );
         /** @brief 녹화를 멈추고 시나리오 글로 바꿉니다. 녹화 중이 아니면 빈 결과입니다. */
-        ScenarioRecordOutput stop( const ScenarioRecordSettings& settings );
+        ScenarioRecordOutput stop( const ScenarioRecordOptions& settings );
 
         bool   isRecording() const { return _replay.isRecording(); }
         uint32 getFrameCount() const { return _replay.getFrameCount(); }
 
         /** @brief 녹화한 프레임을 시나리오 XML 글로 바꿉니다(순수 함수). */
-        static ScenarioRecordOutput toScenarioXML( const vector<InputReplayFrame>& listFrame, const ScenarioRecordSettings& settings );
+        static ScenarioRecordOutput toScenarioXML( const vector<InputReplayFrame>& listFrame, const ScenarioRecordOptions& settings );
         /** @brief 상대 경로이고 `Saved/Automation/` 아래이며 `..` 이 없고 `.scenario.xml` 로 끝나면 true 입니다. */
         static bool isAllowedOutputPath( string_view path );
         /**
@@ -113,7 +113,7 @@ namespace sw
          * @brief 검사점 하나(`감시 값`, `감시 값@대상`, `감시 값@대상@키`)를 지금 값으로 읽습니다. 모르는 감시 값이거나 값이 없으면 그 이유입니다.
          * @details 녹화를 멈출 때 부른다. 그 프레임의 씬 틱 뒤 값이라 재생에서도 같은 프레임 끝에 같은 값이 나와야 한다.
          */
-        [[nodiscard]] static expected<ScenarioRecordCheckpoint> readCheckpoint( string_view spec, const GameObjectManager* pManager );
+        [[nodiscard]] static expected<ScenarioRecordCheckpoint> readCheckpoint( string_view checkpointText, const GameObjectManager* pManager );
 
     private:
         InputReplay     _replay;

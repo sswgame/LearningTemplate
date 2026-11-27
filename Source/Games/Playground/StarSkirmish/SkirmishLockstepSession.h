@@ -1,6 +1,6 @@
 /**
  * @file SkirmishLockstepSession.h
- * @brief RTS 한 판의 2 인 락스텝 대전입니다. 게임 넷 세션(`GameNetSession`)이 열려 있으면 서버(리슨 호스트)가 0 번, 붙은 클라이언트가 1 번을 맡고,
+ * @brief RTS 한 판의 2 인 락스텝 대전입니다. 게임 넷 세션(`GameNetSessionSubsystem`)이 열려 있으면 서버(리슨 호스트)가 0 번, 붙은 클라이언트가 1 번을 맡고,
  *        사람의 명령(`RTSCommand`)만 틱마다 나눠 두 프로세스가 같은 판을 같은 걸음으로 돌립니다.
  * @details - 걸음은 월드의 고정 걸음(`RTSSettings::_fixedStep`, 20 Hz)이다. 걸음마다 내 명령 묶음 하나를 입력으로 내고(`LockstepSession::submitLocalInput`), 두 플레이어의 입력이
  *            모인 틱만 진행한다 — 명령을 플레이어 순서로 적용하고(`RTSSimulation::applyCommand`) 판을 한 걸음 돌린다. 컴퓨터 상대는 판 안의 규칙이라 양쪽이 같이 돌린다(보내지 않는다).
@@ -13,14 +13,14 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 
 namespace sw
 {
-    class GameNetSession;
+    class GameNetSessionSubsystem;
     class SkirmishMatch;
 
     /**
@@ -73,19 +73,19 @@ namespace sw
         [[nodiscard]] bool isPeerInWorld() const;
 
     private:
-        LockstepSession        _session;
-        Subscription           _handlerSubscription;
-        vector<RTSCommand>     _listLocalCommand;
-        vector<uint8>          _listPendingInput; ///< 내려다 막힌 입력(앞선 틱이 다 찼다). 다음 걸음에 그대로 다시 낸다
-        vector<vector<uint8>>  _listTickInput;
-        vector<RTSCommand>     _listDecoded;
-        GameNetSession*        _pNetSession;
-        int32                  _localPlayer;
-        float32                _accumulator;
-        int32                  _arrAppliedCount[kPlayerCount];
-        uint8                  _bPendingInput   : 1;
-        uint8                  _bReportedDesync : 1;
-        uint8                  _bPeerJoined     : 1; ///< 상대가 판의 월드에 들어온 적이 있다 — 그 뒤 없으면 나간 것이다
-        [[maybe_unused]] uint8 _reserved        : 5;
+        LockstepSession          _session;
+        Subscription             _handlerSubscription;
+        vector<RTSCommand>       _listLocalCommand;
+        vector<uint8>            _listPendingInput; ///< 내려다 막힌 입력(앞선 틱이 다 찼다). 다음 걸음에 그대로 다시 낸다
+        vector<vector<uint8>>    _listTickInput;
+        vector<RTSCommand>       _listDecoded;
+        GameNetSessionSubsystem* _pNetSession;
+        int32                    _localPlayer;
+        float32                  _accumulator;
+        int32                    _arrAppliedCount[kPlayerCount];
+        uint8                    _bPendingInput   : 1;
+        uint8                    _bReportedDesync : 1;
+        uint8                    _bPeerJoined     : 1; ///< 상대가 판의 월드에 들어온 적이 있다 — 그 뒤 없으면 나간 것이다
+        [[maybe_unused]] uint8   _reserved        : 5;
     };
 } // namespace sw

@@ -2,9 +2,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -20,13 +20,13 @@
 SW_TEST_CASE( GameSettingsTest, RequiredDataNamesThePackOfAKind )
 {
     sw::GameSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromXMLText( R"(<GameSettings>
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( R"(<GameSettings>
   <startMap>game/test/maps/start.scene.xml</startMap>
   <defaultLanguage>ko_kr</defaultLanguage>
   <RequiredData kind="items" pack="common"/>
   <RequiredData kind="appearance" pack="common"/>
 </GameSettings>)",
-                                               "GameSettingsTest" ) );
+                                                    "GameSettingsTest" ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), settings._mapRequiredDataPack.size() );
     SW_EXPECT_EQUAL( sw::string( "common" ), settings._mapRequiredDataPack.at( "items" ) );
 
@@ -48,11 +48,11 @@ SW_TEST_CASE( GameSettingsTest, SkipsTheEngineElement )
                            "<defaultLanguage>ko_kr</defaultLanguage>"
                            "</GameSettings>";
     sw::GameSettings gameSettings;
-    SW_REQUIRE_TRUE( gameSettings.loadFromXMLText( xml, "probe" ) );
+    SW_REQUIRE_TRUE( gameSettings.loadFromDetachedText( xml, "probe" ) );
     SW_EXPECT_EQUAL( sw::string( "game/probe/maps/start.scene.xml" ), gameSettings._startMap.get() );
 
     sw::PackEngineSettings engineSettings;
-    SW_REQUIRE_TRUE( engineSettings.loadFromXMLText( xml, "probe" ) );
+    SW_REQUIRE_TRUE( engineSettings.loadFromDetachedText( xml, "probe" ) );
     SW_EXPECT_EQUAL( sw::string( "Probe Game" ), engineSettings._windowTitle );
 }
 
@@ -63,17 +63,17 @@ SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )
 {
     sw::GameSettings written;
     // 시작 맵 · 기본 언어는 필수 칸이라 두 글 모두 적는다 — 이 테스트는 온라인 칸만 본다.
-    SW_REQUIRE_TRUE( written.loadFromXMLText( "<GameSettings>"
-                                              "<startMap>game/probe/maps/start.scene.xml</startMap>"
-                                              "<defaultLanguage>ko_kr</defaultLanguage>"
-                                              "<onlineRegion>kr</onlineRegion>"
-                                              "<onlineOfferCatalog>game/probe/data/probe.offers.xml</onlineOfferCatalog>"
-                                              "<onlineSoftCurrency>cur.coin</onlineSoftCurrency>"
-                                              "<onlineHardCurrency>cur.star</onlineHardCurrency>"
-                                              "<onlineLeaderboard>probe_board</onlineLeaderboard>"
-                                              "<onlineLeaderboardTopCount>7</onlineLeaderboardTopCount>"
-                                              "</GameSettings>",
-                                              "probe" ) );
+    SW_REQUIRE_TRUE( written.loadFromDetachedText( "<GameSettings>"
+                                                   "<startMap>game/probe/maps/start.scene.xml</startMap>"
+                                                   "<defaultLanguage>ko_kr</defaultLanguage>"
+                                                   "<onlineRegion>kr</onlineRegion>"
+                                                   "<onlineOfferCatalog>game/probe/data/probe.offers.xml</onlineOfferCatalog>"
+                                                   "<onlineSoftCurrency>cur.coin</onlineSoftCurrency>"
+                                                   "<onlineHardCurrency>cur.star</onlineHardCurrency>"
+                                                   "<onlineLeaderboard>probe_board</onlineLeaderboard>"
+                                                   "<onlineLeaderboardTopCount>7</onlineLeaderboardTopCount>"
+                                                   "</GameSettings>",
+                                                   "probe" ) );
     SW_EXPECT_EQUAL( sw::string( "kr" ), written._onlineRegion );
     SW_EXPECT_EQUAL( sw::string( "game/probe/data/probe.offers.xml" ), written._onlineOfferCatalog.get() );
     SW_EXPECT_EQUAL( sw::string( "cur.coin" ), written._onlineSoftCurrency );
@@ -82,11 +82,11 @@ SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )
     SW_EXPECT_EQUAL( 7, written._onlineLeaderboardTopCount );
 
     sw::GameSettings bare;
-    SW_REQUIRE_TRUE( bare.loadFromXMLText( "<GameSettings>"
-                                           "<startMap>game/probe/maps/start.scene.xml</startMap>"
-                                           "<defaultLanguage>ko_kr</defaultLanguage>"
-                                           "</GameSettings>",
-                                           "probe" ) );
+    SW_REQUIRE_TRUE( bare.loadFromDetachedText( "<GameSettings>"
+                                                "<startMap>game/probe/maps/start.scene.xml</startMap>"
+                                                "<defaultLanguage>ko_kr</defaultLanguage>"
+                                                "</GameSettings>",
+                                                "probe" ) );
     SW_EXPECT_TRUE( bare._onlineRegion.empty() && bare._onlineSoftCurrency.empty() && bare._onlineHardCurrency.empty() && bare._onlineLeaderboard.empty() );
     SW_EXPECT_FALSE( bare._onlineOfferCatalog.isSet() );
     SW_EXPECT_EQUAL( 0, bare._onlineLeaderboardTopCount );
@@ -98,7 +98,7 @@ SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )
  */
 SW_TEST_CASE( GameSettingsTest, CookRequiredDataPathsMatchTheKindRegistry )
 {
-    const sw::expected<sw::PackConfig> loadedConfig = sw::ConfigManager::readConfig( sw::PackConfig::kConfigFile );
+    const sw::expected<sw::PackConfig> loadedConfig = sw::ConfigSubsystem::readConfig( sw::PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     const sw::PackConfig& config = *loadedConfig;
     SW_REQUIRE_TRUE( config._cookRules._listRequiredData.empty() == false );
@@ -106,6 +106,6 @@ SW_TEST_CASE( GameSettingsTest, CookRequiredDataPathsMatchTheKindRegistry )
     {
         sw::string kindPath;
         SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", entry._kind, kindPath ) );
-        SW_EXPECT_EQUAL( sw::FileUtil::joinPath( "common", entry._path ), kindPath );
+        SW_EXPECT_EQUAL( sw::PathText::joinPath( "common", entry._path ), kindPath );
     }
 }

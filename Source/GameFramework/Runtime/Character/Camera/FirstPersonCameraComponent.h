@@ -5,7 +5,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Radians.h"
@@ -16,8 +16,8 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Character/Camera/CameraMode.h"
-#include "GameFramework/Runtime/Character/Camera/CameraPreset.h"
+#include "GameFramework/Runtime/Character/Camera/CameraModeState.h"
+#include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 namespace sw
 {

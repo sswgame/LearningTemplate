@@ -7,15 +7,16 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Foundation/StateHashBuilder.h"
-#include "Engine/Object/Component/ComponentDefaults.h"
+#include "Engine/Object/Component/ComponentDefaultsSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
-#include "Engine/Reflection/ReflectVisit.h"
 #include "Engine/Reflection/ReflectedValue.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {
@@ -111,7 +112,7 @@ namespace sw
                             return true;
                         case ReflectBuiltinLayout::Float32:
                         case ReflectBuiltinLayout::Int32:
-                            foldComponents( inoutBuilder, traits._layout, ReflectedValueUtil::getBuiltinComponentCount( builtinIndex ), pValue );
+                            foldComponents( inoutBuilder, traits._layout, reflect::getBuiltinComponentCount( builtinIndex ), pValue );
                             return true;
                         case ReflectBuiltinLayout::Angle: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
                             return false;
@@ -149,9 +150,21 @@ namespace sw
                 return false;
             }
 
+            /** @brief 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)이 쓰는 바이트를 접습니다 — 상태 바이트가 같으면 해시도 같다. 코덱이 없으면 false 입니다. */
+            static bool foldStateValue( StateHashBuilder& inoutBuilder, const PropertyInfo& prop, const void* pValue )
+            {
+                if ( prop._pStateValue == nullptr )
+                    return false;
+                vector<uint8> bytes;
+                StateIO::writeStateValue( prop._pStateValue, pValue, bytes );
+                inoutBuilder.addBytes( bytes.data(), bytes.size() );
+                return true;
+            }
+
             [[noreturn]] static void stopForUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop )
             {
-                reportFatalError( "state field '%#::%#' (%#) cannot be folded into the state hash - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct or a sequence of those, "
+                reportFatalError( "state field '%#::%#' (%#) cannot be folded into the state hash - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, a value type "
+                                  "with its own state codec (StateIO::findStateValue) or a sequence of those, "
                                   "or keep the value out of RuntimeState and fold it in a foldStateHash override",
                                   owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
             }
@@ -177,7 +190,8 @@ namespace sw
                         return ReflectVisitFlow::Continue;
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
-                        if ( foldLeaf( inoutBuilder, elementFacts, pSequence->getElementConst( field._pValue, elementIndex ) ) == false )
+                        const void* pElement = pSequence->getElementConst( field._pValue, elementIndex );
+                        if ( foldLeaf( inoutBuilder, elementFacts, pElement ) == false && foldStateValue( inoutBuilder, prop, pElement ) == false )
                             stopForUnsupportedField( field._owner, prop );
                     }
                     return ReflectVisitFlow::Continue;
@@ -185,7 +199,7 @@ namespace sw
                 const ReflectValueFacts valueFacts = prop.resolveValueFacts( propertyVisitor.getRegistry() );
                 if ( valueFacts.findStructType() != nullptr )
                     return ReflectVisitFlow::Continue;
-                if ( foldLeaf( inoutBuilder, valueFacts, field._pValue ) == false )
+                if ( foldLeaf( inoutBuilder, valueFacts, field._pValue ) == false && foldStateValue( inoutBuilder, prop, field._pValue ) == false )
                     stopForUnsupportedField( field._owner, prop );
                 return ReflectVisitFlow::Continue;
             }
@@ -237,7 +251,7 @@ namespace sw
         // `applyTypeDefaults( 파생 TypeInfo )` 를 부른다.
         //
         // 기반 타입 노드(`<SceneComponent>` 같은)도 기본값을 가질 수 있으므로, 상속 체인을
-        // 루트 → 파생 순서로 적용하는 일은 `ComponentDefaults::apply` 가 맡는다.
+        // 루트 → 파생 순서로 적용하는 일은 `ComponentDefaultsSubsystem::apply` 가 맡는다.
     }
 
     void Component::onBeginPlay()
@@ -514,9 +528,9 @@ namespace sw
 
     void Component::applyTypeDefaults( const TypeInfo* pTypeInfo )
     {
-        // 기본값은 엔진 범위의 `ComponentDefaults` 가 든다. 서비스가 묶이지 않은 곳(서비스 없는 도구 · 테스트)은 기본값 없이 만든다.
+        // 기본값은 엔진 범위의 `ComponentDefaultsSubsystem` 가 든다. 서비스가 묶이지 않은 곳(서비스 없는 도구 · 테스트)은 기본값 없이 만든다.
         if ( pTypeInfo != nullptr && engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<ComponentDefaults>().apply( this, *pTypeInfo );
+            engine::getSubsystem<ComponentDefaultsSubsystem>().apply( this, *pTypeInfo );
     }
 
     void Component::setActive( bool bActive )

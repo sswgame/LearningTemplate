@@ -10,9 +10,9 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/NetChannelKind.h"
@@ -22,7 +22,7 @@
 #include "Core/Network/NetMessageRange.h"
 #include "Core/Network/NetProtocol.h"
 #include "Core/Network/Replication/NetClock.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimeSeconds.h"
 
 namespace sw
@@ -70,6 +70,11 @@ namespace sw
         static constexpr int64 kPresenceWindowMilliseconds = 10000;
         /** @brief 처리기가 아직 없는 신뢰 메시지를 기다리는 시간(밀리초)입니다 — 씬을 읽고 처리기를 다는 동안이다. */
         static constexpr int64 kMissingHandlerHoldMilliseconds = 10000;
+        /**
+         * @brief 서버가 한 연결에게서 `poll` 한 번에 받는, 처리기가 없는 종류(`kFramework` 이상)의 신뢰 메시지 상한입니다. 넘으면 끊는다.
+         * @details 종류마다 상한을 적을 처리기가 없어 연결마다 칸 하나로 센다. 값은 신뢰 창(`NetRequestLimit::kCommand`)이라 정상 연결은 닿지 않는다.
+         */
+        static constexpr uint32 kMissingHandlerMaxPerPoll = 256;
         /** @brief 서버 시계를 알리는 간격(서버 틱)입니다 — 0.1 초. 언리얼 `ServerWorldTimeSecondsUpdateFrequency` 의 기본과 같다. */
         static constexpr uint32 kClockSendTicks = 6;
 
@@ -81,7 +86,7 @@ namespace sw
         /** @brief 보류 시한의 시계를 바꿉니다(기본은 `MonotonicClock`). 테스트 · 하니스가 실행 속도와 무관하게 돌린다. nullptr 은 받지 않는다(`SW_ASSERT`). */
         void setClock( ClockFunction pClock );
         /** @brief 보류 중인 메시지 수입니다. */
-        int32 getHeldMessageCount() const { return static_cast<int32>( _listHeld.size() ); }
+        int32 getHeldMessageCount() const;
 
         NetMessageRouter( const NetMessageRouter& )            = delete;
         NetMessageRouter& operator=( const NetMessageRouter& ) = delete;
@@ -95,7 +100,7 @@ namespace sw
         [[nodiscard]] Subscription registerHandler( INetMessageHandler* pHandler );
         /**
          * @brief 이 라우터를 쓰던 세션이 닫혔습니다 — 등록을 모두 풀고(들고 있던 구독은 무효가 된다) 상대마다 들던 판을 잊으며, 세션 번호를 올립니다.
-         * @details 라우터를 여러 세션에 다시 쓰는 주인(`GameNetSession`)이 닫을 때 부른다 — 처리기를 쥔 쪽이 푸는 것을 잊어도 다음 세션의 메시지 · 사건을 받지 않고,
+         * @details 라우터를 여러 세션에 다시 쓰는 주인(`GameNetSessionSubsystem`)이 닫을 때 부른다 — 처리기를 쥔 쪽이 푸는 것을 잊어도 다음 세션의 메시지 · 사건을 받지 않고,
          *          다음 세션의 처리기가 "이미 맡은 종류" 로 거절되지 않는다. 링크(`NetLinkValue`)는 세션 번호로 닫힌 세션을 가려낸다.
          */
         void closeSession();
@@ -104,12 +109,12 @@ namespace sw
         /**
          * @brief 서버가 새 월드(씬)를 열었습니다 — 세대를 하나 올리고 연결된 모두에게 알립니다(뒤에 붙는 연결은 열릴 때 받는다).
          * @details 오브젝트 번호는 씬마다 다시 매겨진다(씬 번호는 이름 해시라 다음 씬의 같은 이름과 겹친다). 번호를 실은 메시지는 이 세대를 함께 싣고 다르면 버린다
-         *          (`SceneNetLink::getWorldGeneration`). 유니티 NGO 처럼 번호를 다시 쓰지 않는 길은 양쪽이 이름으로 따로 내는 씬 번호를 덮지 못해, 언리얼이 레벨 이동마다 NetGUID 를
+         *          (`SceneNetLinkSubsystem::getWorldGeneration`). 유니티 NGO 처럼 번호를 다시 쓰지 않는 길은 양쪽이 이름으로 따로 내는 씬 번호를 덮지 못해, 언리얼이 레벨 이동마다 NetGUID 를
          *          새로 짜는 것처럼 서버가 정하는 세대로 가른다. 양쪽이 따로 세면 클라이언트 혼자 씬을 다시 여는 때 어긋난다.
          */
         void openWorld( INetPeers& peers, uint64 sceneID );
         /**
-         * @brief 클라이언트가 씬 @p sceneID 를 세웠습니다(`SceneNetLink::bind`). 서버가 알린 월드의 씬이면 그 세대가 이쪽 월드의 세대가 되고 서버에 들어왔다고 알립니다.
+         * @brief 클라이언트가 씬 @p sceneID 를 세웠습니다(`SceneNetLinkSubsystem::bind`). 서버가 알린 월드의 씬이면 그 세대가 이쪽 월드의 세대가 되고 서버에 들어왔다고 알립니다.
          * @details 부르기 전에는 어느 월드에도 들지 않는다 — 서버의 월드가 문서 없는 월드(0)여도 같다.
          *          서버가 먼저 새 씬을 열면 그 메시지는 앞 씬의 오브젝트에 닿으면 안 된다 — 이쪽 씬이 다르면 세대는 0 이고, 서버는 들어온 연결에만 월드 범위 메시지를 보낸다.
          *          같은 씬을 다시 여는 것(재대결)은 씬 번호로 가를 수 없어 알림이 온 때 바뀐다.
@@ -122,7 +127,7 @@ namespace sw
         /** @brief 세대 @p generation 이 이쪽 월드보다 뒤(아직 서지 않은 월드)면 true 입니다. 월드를 손으로 싣는 원격 호출만 묻는다(월드 범위 표의 메시지는 같은 월드에만 나간다). */
         bool isLaterWorld( uint8 generation ) const;
         /**
-         * @brief 이쪽 월드의 서버 시계를 프레임에 한 번 흘립니다(`SceneNetLink::update`). 서버면 `kClockSendTicks` 마다 연결된 모두에게 알립니다.
+         * @brief 이쪽 월드의 서버 시계를 프레임에 한 번 흘립니다(`SceneNetLinkSubsystem::update`). 서버면 `kClockSendTicks` 마다 연결된 모두에게 알립니다.
          * @details 시계는 월드 세대와 수명이 같다 — 새 월드 · 새 연결이면 처음부터다.
          */
         void advanceWorldClock( INetPeers& peers, GameSeconds frameTime );
@@ -194,6 +199,8 @@ namespace sw
 
         /** @brief 보류한 메시지를 온 순서대로 다시 줍니다. 앞의 같은 열쇠가 남아 있으면 건너뛰고, 시한이 지난 것은 버립니다. */
         void retryHeldMessages( INetPeers& peers, NetPeerRole role );
+        /** @brief 연결 @p connectionIndex 의 줄에서 떼어 낸 @p listRetry 를 다시 줍니다. 아직이면 그 연결 줄에 다시 세웁니다. */
+        void retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, int64 now, size_t connectionIndex, vector<HeldMessage>& listRetry );
         /** @brief 메시지 하나를 처리기에 주거나 보류합니다. NotMine 이면 처리기도 보류도 아닙니다. */
         NetHandleResult deliverOrHold( INetPeers& peers, NetPeerRole role, const NetInboundMessage& message, const uint8* pData, bool bHoldMissingHandler );
         /** @brief 보류 줄에 세웁니다. 줄이 찼으면 전하지 못한 것으로 끝냅니다. */
@@ -232,8 +239,11 @@ namespace sw
         bool isInboundAllowed( uint8 kind, NetPeerRole role ) const;
         /** @brief 반대 방향 종류를 보낸 연결 @p connectionID 를 세고 끊습니다. 같은 `poll` 의 남은 메시지도 넘기지 않는다. */
         void refuseWrongDirection( INetPeers& peers, int32 connectionID, uint8 kind, NetPeerRole role );
-        /** @brief 서버 — 이번 `poll` 에 연결 @p connectionID 가 보낸 종류 @p kind 를 하나 세고, 상한을 넘었으면 true 입니다. 상한이 없는 종류(처리기가 없다)는 세지 않습니다. */
-        bool countOverLimit( int32 connectionID, uint8 kind );
+        /**
+         * @brief 서버 — 이번 `poll` 에 연결 @p connectionID 가 보낸 종류 @p kind 를 하나 세고, 상한을 넘었으면 true 입니다.
+         * @details 처리기가 없는 종류의 신뢰 메시지(@p bReliable)는 보류되므로 `kMissingHandlerMaxPerPoll` 칸에 센다. 처리기가 없는 비신뢰 · 엔진 영역은 버려질 뿐이라 세지 않는다.
+         */
+        bool countOverLimit( int32 connectionID, uint8 kind, bool bReliable );
         /** @brief 상한을 넘은 메시지를 버립니다 — 비신뢰는 세고, 신뢰는 연결을 끊습니다. */
         void refuseOverLimit( INetPeers& peers, int32 connectionID, uint8 kind, NetChannelKind channel );
         /** @brief 들고 있는 상대 판과 이 쪽 판을 견주어 다른 연결을 끊습니다. 다르면 true 입니다. */
@@ -264,7 +274,7 @@ namespace sw
         uint8                                         _arrKindDirection[kKindCount];       ///< 종류마다 맡은 처리기가 적은 방향 비트(`kDirectionToServerBit` · `kDirectionToClientBit`).
         uint16                                        _arrKindMaxPerPoll[kKindCount];      ///< 종류마다 서버 수신 상한(0 이면 세지 않는다)
         uint8                                         _arrKindLimitIndex[kKindCount];      ///< 상한이 있는 종류의 셈 칸 번호
-        vector<uint16>                                _listPollCount;                      ///< 이번 `poll` 의 셈([연결 × `_limitedKindCount` + 칸 번호]). `poll` 마다 0 으로 채운다
+        vector<uint16>                                _listPollCount;                      ///< 이번 `poll` 의 셈([연결 × (`_limitedKindCount` + 1) + 칸 번호], 끝 칸은 처리기 없는 종류). `poll` 마다 0 으로 채운다
         int32                                         _limitedKindCount;                   ///< 상한이 있는 종류 수
         NetMessageKindStatsTable                      _kindStats;                          ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
         NetInbound                                    _inbound;                            ///< `poll` 가 다시 쓰는 버퍼.
@@ -276,7 +286,7 @@ namespace sw
         unordered_map<int32, vector<PeerWireVersion>> _mapPeerWireVersion;    ///< 연결마다 상대가 알린 표 판. 연결이 닫히면 지운다
         unordered_map<int32, PresenceCount>           _mapPresenceCount;      ///< 연결마다 들고 남을 알린 수. 연결이 닫히면 지운다
         vector<int32>                                 _listRefusedConnection; ///< 이번 `poll` 에서 판이 달라 끊은 연결 — 남은 메시지를 넘기지 않는다
-        vector<HeldMessage>                           _listHeld;              ///< 보류 중인 메시지(온 순서)
+        vector<vector<HeldMessage>>                   _listHeldByConnection;  ///< 연결 번호마다 보류 중인 메시지(온 순서). 앞지르기는 같은 연결 안에서만 따지므로 연결의 줄만 본다. 바깥 줄은 줄이지 않는다
         ClockFunction                                 _pClock;                ///< 보류 시한의 시계
         uint32                                        _sessionSerial;         ///< 지금 세션의 번호(`closeSession` 이 올린다)
         NetClock                                      _worldClock;            ///< 이쪽 월드의 서버 시계(세대가 바뀌면 처음부터)

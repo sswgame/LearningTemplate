@@ -9,7 +9,7 @@
 	<Launch variable="gv_firstScene" value="game/playground/maps/fogshowcase.scene.xml"/>  <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다) -->
 	<AllowLog id="Audio.DeviceLost" reason="CI 러너에 오디오 장치가 없다"/>           <!-- 이 시나리오에서 나와도 되는 로그 id -->
 	<DevCommand line="hud off"/>
-	<WaitUntil watch="DebugHUD.Shown" equals="0" timeoutFrames="60"/>                  <!-- 조건이 설 때까지 -->
+	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>                  <!-- 조건이 설 때까지 -->
 	<Press slot="Key.LeftControl"/>
 	<Tap slot="Key.F3"/>                                                                 <!-- 판정 아래 입력은 읽기가 다음 프레임으로 넘긴다 -->
 	<Screenshot file="hud.ppm"/>
@@ -98,18 +98,18 @@
 | `Scenario.<팩>.load.<이름>` | `load/`(엔진 `engine/automation/load/` 도) — `<Load durationSeconds="N"/>` 부하, 라벨 `load` 하나라 `ctest -L load` |
 
 - 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Rules/TestSelection/ManualScenarios.json` 에 적는다.
-- 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSession::startStage`). 단계별 결과는 `Testing/Logs/Scenario.<팩>.<백엔드>.log` 의 `chain stage i/n`.
+- 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/Scenario.<팩>.<백엔드>.log` 의 `chain stage i/n`.
 - 무거운 장면 체인은 `-scenario-backend-slots=1`(`swSequentialScenarioPacks`, 이 폴더 `CMakeLists.txt`)로 차례로 돈다.
 - 넷 시나리오: 값 판정은 클라이언트 시나리오의 `<Expect>` · `<WaitUntil watch>`, 두 프로세스 비교는 `<Record>`, 서버 사건은 로그 id 의 수다. 로그 글을 정규식으로 판정하지 않는다(`Scripts/common/log_lines.py` 가 id · 수준 · JSON 본문만 낸다). 주소는 개발 명령 줄이 `{gv_onlineServerAddress}` · `{gv_gameServerAddress}` 로 받는다.
-- 보이는 실행(`--show` · `SW_SHOW_WINDOWS=1`)은 디버그 HUD 맨 위에 Scenario 섹션을 그린다(`gv_debugHUDScenario` 로 끈다). 감시 값 `DebugHUD.Shown` · `SectionCount` 는 사용자 HUD 만 센다.
+- 보이는 실행(`--show` · `SW_SHOW_WINDOWS=1`)은 디버그 HUD 맨 위에 Scenario 섹션을 그린다(`gv_debugHUDScenario` 로 끈다). 감시 값 `DebugHUDSubsystem.Shown` · `SectionCount` 는 사용자 HUD 만 센다.
 
 ## 결정적 실행
 
-- 시나리오 세션은 `DeterministicRun`(`Engine/Foundation/DeterministicRun.h`)의 `_bFinishAssetJobsEachFrame` 을 켜 요청한 에셋 · PSO 가 셰이더 캐시가 빈 첫 실행에서도 같은 프레임에 보이게 한다. 확인은 `Saved/DDC/Shader` 를 지운 ctest.
+- 시나리오 세션은 `DeterministicRunSubsystem`(`Engine/Foundation/DeterministicRunSubsystem.h`)의 `_bFinishAssetJobsEachFrame` 을 켜 요청한 에셋 · PSO 가 셰이더 캐시가 빈 첫 실행에서도 같은 프레임에 보이게 한다. 확인은 `Saved/DDC/Shader` 를 지운 ctest.
 - `_bWaitForAnimationClips` 로 애니메이터 시작 클립을 `onBeginPlay` 에서 기다린다. 환경 시간 멈춤은 `-gv_environmentAnimate=0`.
 - 물리는 구성마다 같은 비트다(Jolt `CROSS_PLATFORM_DETERMINISTIC=ON`, `Engine/Physics` TU 는 `sw_mark_deterministic_sources` 로 FMA 축약을 끈다). 렌더는 대상이 아니다 — 골든 문턱 안의 백엔드 · 구성 차이는 렌더 차이다.
 - 소스 정책(개발 실행)은 셰이더 DDC(`Saved/DDC/Shader`) → 실시간 컴파일이고 쿠킹본을 읽지 않는다. 디버그 코드젠은 `-gv_shaderDebugCodegen=1`. 쿠킹본 정책(배포 · `-cooked-content`)은 팩만 읽는다. 소스 트리의 `shaders/bin` 은 낡은 잔재다.
-- 로딩 화면은 씬 로드 알림(`SceneManager::onSceneLoadRequested`, 요청마다 `SceneLoadKind` 필수)에 붙어 뜨고 그동안 게임 시간을 멈춘다. 시나리오의 첫 프레임은 늘 월드의 첫 틱이다.
+- 로딩 화면은 씬 로드 알림(`SceneSubsystem::onSceneLoadRequested`, 요청마다 `SceneLoadKind` 필수)에 붙어 뜨고 그동안 게임 시간을 멈춘다. 시나리오의 첫 프레임은 늘 월드의 첫 틱이다.
 
 ## 새 시나리오 · 기준 파일(`changed` 단계)
 

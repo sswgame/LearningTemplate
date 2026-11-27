@@ -70,15 +70,14 @@ namespace sw
         // 스크래치를 빌려 쓴다. 콜백이 다시 tick 을 부르는 드문 재진입에도 안전하도록 잠깐 꺼내 두고 끝나면 돌려놓는다.
         // 꺼내고 돌려놓는 것도 잠금 안에서 한다. DX12 는 렌더 스레드의 endFrame 과 리소스를 만드는 스레드의
         // 업로드 펜스 대기(D3D12RHIResourceFactory)가 releaseCompleted 를 동시에 부를 수 있다.
-        // 잠금 안에서는 할당하지 않는다(`RHIRetireList::extractReadyReserving`).
+        // 잠금 안에서는 할당하지 않는다. 두 목록은 한 잠금 구간에서 함께 꺼낸다 — 사이에 잠금을 놓으면 다른 스레드가 같은 펜스의 해제만 꺼내 통지보다 먼저 실행한다.
         vector<ReleaseEntry>               listReady;
         vector<RHIFrameCompletionDelegate> listCompletion;
         {
             UniqueLock<SpinLock> lock{ _spinLock };
             listReady.swap( _listReadyScratch );
             listCompletion.swap( _listCompletionScratch );
-            _listCompletionEntry.extractReadyReserving( lock, completedFence, listCompletion );
-            _listGPUEntry.extractReadyReserving( lock, completedFence, listReady );
+            _listCompletionEntry.extractReadyTogetherReserving( lock, completedFence, listCompletion, _listGPUEntry, listReady );
         }
 
         // 통지를 먼저 부른다 — 같은 프레임에 놓인 되읽기 버퍼를 읽은 뒤에 놓는다.

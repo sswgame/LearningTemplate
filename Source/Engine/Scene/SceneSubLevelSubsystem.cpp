@@ -7,12 +7,12 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetRegistry.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -60,7 +60,7 @@ namespace sw
     SceneSubLevelSubsystem::~SceneSubLevelSubsystem()
     {
         // 빼거나 씬을 내려 놓은 읽기도 스테이지에 남아 있을 수 있다 — 낸 적이 있으면 기다린다(이미 끝났으면 바로 돌아온다).
-        TaskManager* const pTaskManager = _readStage.isValid() ? engine::findSubsystem<TaskManager>() : nullptr;
+        TaskSubsystem* const pTaskManager = _readStage.isValid() ? engine::findSubsystem<TaskSubsystem>() : nullptr;
         if ( pTaskManager != nullptr )
             pTaskManager->waitStage( _readStage, "SceneSubLevelSubsystem" );
     }
@@ -167,6 +167,23 @@ namespace sw
         _mapObjectSubLevel.clear();
     }
 
+    void SceneSubLevelSubsystem::onModuleUnloading( string_view moduleName )
+    {
+        (void)moduleName; // 셀과 같다 — 형식을 가리지 않고 짓던 것을 모두 버린다
+        bool bAbandoned = false;
+        for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
+        {
+            if ( pSubLevel->_state != SubLevelState::Building )
+                continue;
+            pSubLevel->_pBuild.reset(); // 배치를 잇지 않는다 — 지은 오브젝트는 아래에서 지운다
+            unloadSubLevel( *pSubLevel );
+            pSubLevel->_state = SubLevelState::Queued; // 읽은 노드는 남았다 — 다음 갱신이 앵커부터 다시 짓는다
+            bAbandoned        = true;
+        }
+        if ( bAbandoned )
+            rebuildObjectMap();
+    }
+
     SceneSubLevelSubsystem::SubLevel* SceneSubLevelSubsystem::findSubLevel( string_view name )
     {
         return const_cast<SubLevel*>( static_cast<const SceneSubLevelSubsystem*>( this )->findSubLevel( name ) );
@@ -196,10 +213,10 @@ namespace sw
 
     void SceneSubLevelSubsystem::requestDocument( SubLevel& subLevel )
     {
-        subLevel._state                 = SubLevelState::Loading;
-        subLevel._pRead                 = sw::make_shared<DocumentRead>();
-        TaskArgs           args         = MakeTaskArgs( subLevel._pRead, subLevel._name, subLevel._scenePath, subLevel._anchorFileID );
-        TaskManager* const pTaskManager = engine::findSubsystem<TaskManager>();
+        subLevel._state                   = SubLevelState::Loading;
+        subLevel._pRead                   = sw::make_shared<DocumentRead>();
+        TaskArgs             args         = MakeTaskArgs( subLevel._pRead, subLevel._name, subLevel._scenePath, subLevel._anchorFileID );
+        TaskSubsystem* const pTaskManager = engine::findSubsystem<TaskSubsystem>();
         if ( pTaskManager == nullptr )
         {
             readDocumentJob( args );
@@ -264,7 +281,7 @@ namespace sw
         }
 
         // 2. 짓기 — 더한 순서대로, 셀과 같은 시간 예산. 결정적 실행은 예산 없이 그 프레임에 다 짓는다(도착이 프레임 시간에 달리지 않게).
-        const bool      bFinishEachFrame  = engine::getSubsystem<DeterministicRun>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
+        const bool      bFinishEachFrame  = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
         const int64     budgetNanoseconds = bFinishEachFrame ? 0 : static_cast<int64>( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds ) * constant::time::kNanosecondsPerMicrosecond;
         const Stopwatch stopwatch;
         bool            bProgressed{ false };
@@ -274,7 +291,7 @@ namespace sw
             if ( subLevel._state == SubLevelState::Loading )
             {
                 if ( bFinishEachFrame && _readStage.isValid() )
-                    engine::getSubsystem<TaskManager>().waitStage( _readStage, "SceneSubLevelSubsystem (deterministic run)" );
+                    engine::getSubsystem<TaskSubsystem>().waitStage( _readStage, "SceneSubLevelSubsystem (deterministic run)" );
                 collectDocument( subLevel );
             }
             if ( subLevel._state == SubLevelState::Queued && subLevel._start == SubLevelBuildStart::WhenRead )

@@ -8,7 +8,7 @@
     "_maxFrameDeltaTime": 0.1,
     "_fixedDeltaTime": 0.016666668,
     "_maxFixedStepPerFrame": 6,
-    "_listResourcePriority": [ "game", "common", "engine", "editor" ],
+    "_listAssetSearchPriority": [ "game", "common", "engine", "editor" ],
     "_splashImage": "editor/textures/splash.dds",
     "_retargetedClipFolder": "common/models/_retargeted",
     "_dataInheritanceMaxDepth": 8,
@@ -33,6 +33,18 @@
         "_musicCrossfadeSeconds": 0.25,
         "_occlusionChecksPerFrame": 16
     },
+    "_rigidBodyReaction": {
+        "_impactMinImpulse": 2.0,
+        "_slideMinSpeed": 0.3,
+        "_rollMinSpeed": 0.3,
+        "_rollMaxSlipRatio": 0.2,
+        "_repeatIntervalSeconds": 0.1,
+        "_maxLoopVoices": 8,
+        "_loopFadeSeconds": 0.15,
+        "_speedParameter": "Speed",
+        "_maxDecals": 32,
+        "_decalDepth": 0.2
+    },
     "_terrain": {
         "_maxChunkMeshRebuildsPerFrame": 4
     },
@@ -55,6 +67,7 @@
         "_requestTimeoutMs": 30000
     },
     "_render": {
+        "_passVisibilityHoldFrames": 30,
         "_psoBuildBudgetMicroseconds": 2000,
         "_shadowCascadeSplitLambda": 0.75,
         "_shadowLocalDepthBiasTexels": 1.5,
@@ -86,7 +99,8 @@
             "_levelCount": 6,
             "_filterSampleCount": 32,
             "_filterMipCount": 6,
-            "_captureIntervalFrames": 30
+            "_captureIntervalFrames": 30,
+            "_captureSunAngleDegrees": 0.5
         },
         "_rainOcclusionResolution": 512,
         "_renderPipeline": "engine/pipeline/forwardpipeline.xml",
@@ -94,7 +108,13 @@
             "_bVolumetric": true,
             "_viewStepCount": 48,
             "_scatterOctaveCount": 6,
-            "_historyWeight": 0.93
+            "_historyWeight": 0.93,
+            "_resolutionDivisor": 4
+        },
+        "_volumetricFog": {
+            "_historyWeight": 0.9,
+            "_shadowSampleCount": 1,
+            "_maxLocalVolumeCount": 16
         },
         "_probeVisibility": {
             "_normalBias": 0.1,
@@ -102,7 +122,8 @@
             "_backfaceFloor": 0.2,
             "_chebyshevExponent": 3.0
         },
-        "_reflectionProbeFilterMipCount": 8
+        "_reflectionProbeFilterMipCount": 8,
+        "_bRectLightShadows": false
     },
     "_bBackgroundGamepadInput": false,
     "_deviceLostPolicy": "Quit",

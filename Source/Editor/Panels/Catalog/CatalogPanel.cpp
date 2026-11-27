@@ -12,16 +12,16 @@
 
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Catalog/Model/CatalogValidation.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -35,7 +35,7 @@ namespace sw::editor
             /** @brief 열린 카탈로그 편집기입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */
             [[nodiscard]] static const CatalogPanel* findOpenPanel()
             {
-                return EditorPanelManager::findOpenPanelInEditorContext<CatalogPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<CatalogPanel>();
             }
 
             [[nodiscard]] static bool readFileCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -233,7 +233,7 @@ namespace sw::editor
             {
                 const CatalogFileRow&                   file      = _fileList.getRows()[rowIndex];
                 const bool                              bSelected = file._assetID == _session.getAssetID();
-                const string                            fileName  = FileUtil::getFileNamePart( file._assetID );
+                const string                            fileName  = PathText::getFileNamePart( file._assetID );
                 fixed_string<constant::buffer::kMax512> label;
                 formatstring( label.data(), label.capacity(), "%###%#", fileName, file._assetID );
                 if ( ImGui::Selectable( label.c_str(), bSelected ) && bSelected == false )
@@ -346,7 +346,7 @@ namespace sw::editor
         const optional<DiskPath> absolutePath = EditorPaths::getAssetPaths().findLooseFile( assetID ); // 붙인 도메인과 게임 폴더를 거치므로 루트에 직접 붙이지 않는다
         string                   text;
         // 읽지 못하면 고르지 않는다 — 앞 파일의 글을 가진 채 고르면 저장할 때 앞 파일의 내용을 이 파일에 쓴다.
-        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ) == false )
+        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "CatalogPanel.CouldNotReadCatalog", "Could not read catalog file '%#'", assetID.c_str() );
             _session.setStatus( "Could not read the file" );

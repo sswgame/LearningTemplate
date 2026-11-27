@@ -8,9 +8,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
@@ -22,8 +22,8 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Simulation/RestaurantSim/IngredientStock.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Crafting.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Shop.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
 
 namespace sw
@@ -235,19 +235,24 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `RestaurantEvent` 의 종류입니다(`RestaurantEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class RestaurantEventKind : uint8
+    {
+        CustomerArrived = 0, ///< `_id` 는 성향이다
+        OrderPlaced,         ///< `_id` 는 요리이다
+        DishCooked,          ///< `_id` 는 요리, `_value` 는 품질이다
+        CustomerPaid,        ///< `_id` 는 요리, `_value` 는 낸 돈이다(팁 포함)
+        CustomerLeft,        ///< `_id` 는 성향이다
+        StaffLevelUp,        ///< `_id` 는 직원 이름, `_value` 는 새 레벨이다
+        IngredientSpoiled,   ///< `_id` 는 재료, `_value` 는 개수이다
+        Count
+    };
+
     /** @brief 식당에서 일어난 일을 알리는 이벤트입니다. */
     struct RestaurantEvent
     {
-        enum class Kind : uint8
-        {
-            CustomerArrived = 0, ///< `_id` 는 성향이다
-            OrderPlaced,         ///< `_id` 는 요리이다
-            DishCooked,          ///< `_id` 는 요리, `_value` 는 품질이다
-            CustomerPaid,        ///< `_id` 는 요리, `_value` 는 낸 돈이다(팁 포함)
-            CustomerLeft,        ///< `_id` 는 성향이다
-            StaffLevelUp,        ///< `_id` 는 직원 이름, `_value` 는 새 레벨이다
-            IngredientSpoiled    ///< `_id` 는 재료, `_value` 는 개수이다
-        };
+        using Kind = RestaurantEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `RestaurantEventKind` 이다
         hashed_string   _id{};
         int64           _value{ 0 };
         optional<int32> _customerID{}; ///< 손님과 상관없는 일(재료 상함 · 직원 레벨 업)은 없음

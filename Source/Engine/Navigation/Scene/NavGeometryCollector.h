@@ -1,13 +1,13 @@
 /**
  * @file NavGeometryCollector.h
  * @brief 씬에서 내비메시 베이크 입력(삼각형 · 충돌 모양)을 모으고 베이크 경계를 정합니다.
- * @details 런타임 베이크(`SceneNavigation`)와 쿠킹(`SceneNavigationCooker`)이 같은 함수를 지나므로 두 길의 입력 해시가 같습니다.
+ * @details 런타임 베이크(`SceneNavigationSubsystem`)와 쿠킹(`SceneNavigationCooker`)이 같은 함수를 지나므로 두 길의 입력 해시가 같습니다.
  *          어떤 오브젝트를 넣고 뺄지(수정자 · 제외 태그 · 움직이는 계층)와 메시 · 강체를 읽는 법이 바뀔 때만 이 파일이 바뀝니다.
  */
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 
 #include "Engine/Foundation/SceneIterationKey.h"
@@ -24,7 +24,7 @@ namespace sw
     /** @brief 기하 모으기가 아직 읽는 중인 메시를 어떻게 하는가입니다(`NavGeometryCollector::collectGeometry`). */
     enum class NavMeshArrival : uint8
     {
-        Wait = 0, ///< 그 자리에서 읽는다 — 결과를 곧바로 쓰는 쿠킹 · 도구(`SceneNavigation::ensureNavMesh` · `flushTileBakes`)
+        Wait = 0, ///< 그 자리에서 읽는다 — 결과를 곧바로 쓰는 쿠킹 · 도구(`SceneNavigationSubsystem::ensureNavMesh` · `flushTileBakes`)
         Defer,    ///< 기다리지 않고 센다 — 부르는 쪽이 다음 갱신에 다시 모은다(런타임 갱신, 게임 스레드가 디스크를 기다리지 않는다)
     };
 

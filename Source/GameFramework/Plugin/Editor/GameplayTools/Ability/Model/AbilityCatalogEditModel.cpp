@@ -14,8 +14,18 @@ namespace sw::editor
         struct AbilityCatalogEditModelInternal
         {
             /** @brief 종류마다 원소 이름 · 이름 칸입니다(`AbilityCatalog::loadRoot` 가 읽는 이름). */
-            static constexpr auto kArrElementName   = makeEnumTable<AbilityEntryKind, const utf8*>( "AbilityEffect", "Ability", "AbilitySet", "AbilityPresentation" );
-            static constexpr auto kArrNameAttribute = makeEnumTable<AbilityEntryKind, const utf8*>( "id", "id", "id", "tag" );
+            static constexpr auto kArrElementName   = makeKeyedEnumTable<AbilityEntryKind, const utf8*>( {
+                {      AbilityEntryKind::Effect,       "AbilityEffect"},
+                {     AbilityEntryKind::Ability,             "Ability"},
+                {  AbilityEntryKind::AbilitySet,          "AbilitySet"},
+                {AbilityEntryKind::Presentation, "AbilityPresentation"},
+            } );
+            static constexpr auto kArrNameAttribute = makeKeyedEnumTable<AbilityEntryKind, const utf8*>( {
+                {      AbilityEntryKind::Effect,  "id"},
+                {     AbilityEntryKind::Ability,  "id"},
+                {  AbilityEntryKind::AbilitySet,  "id"},
+                {AbilityEntryKind::Presentation, "tag"},
+            } );
 
             static const utf8* getNameAttribute( AbilityEntryKind kind ) { return kArrNameAttribute[kind]; }
 
@@ -363,6 +373,6 @@ namespace sw::editor
     {
         // 클래스 이름 · 참조 · 칸의 판정은 로더의 것이고 편집기가 따로 적지 않는다.
         AbilityCatalog catalog;
-        return catalog.loadFromXMLText( _document.getText(), assetPath );
+        return catalog.loadFromDetachedText( _document.getText(), assetPath );
     }
 } // namespace sw::editor

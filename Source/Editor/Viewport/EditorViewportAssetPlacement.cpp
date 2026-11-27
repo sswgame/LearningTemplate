@@ -7,10 +7,10 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
 
-#include "Editor/Common/Commands/EditorDragPayload.h"
 #include "Editor/Common/Config/EditorPreferences.h"
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorDragPayload.h"
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -18,7 +18,7 @@
 #include "Editor/Viewport/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -51,7 +51,7 @@ namespace sw::editor
     {
     }
 
-    void EditorViewportAssetPlacement::process( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& settings )
+    void EditorViewportAssetPlacement::process( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& overlayBars )
     {
         if ( EditorInputGUI::isPayloadInFlight( EditorPayloadKindSet{ EditorPayloadKind::Asset } ) == false )
         {
@@ -71,7 +71,7 @@ namespace sw::editor
         Ray                  mouseRay{};
         const bool           bRay = EditorViewportProjectionUtil::makeMouseRay( viewProj.invert(), canvasPos, canvasSize, mouseRay );
         EditorPlacementGhost ghost{};
-        if ( _drag.query( assetPath, bRay ? &mouseRay : nullptr, settings._bIs2DMode, settings._bGridSnap ? settings._gridSnapValue : 0.0f, ghost ) == false )
+        if ( _drag.query( assetPath, bRay ? &mouseRay : nullptr, overlayBars._bIs2DMode, overlayBars._bGridSnap ? overlayBars._gridSnapValue : 0.0f, ghost ) == false )
             return;
         if ( ghost._bPlaceable )
             updateDragYaw();
@@ -83,7 +83,7 @@ namespace sw::editor
             _stats._surface    = ghost._hit._surface;
             return;
         }
-        EditorPlacementDrag::recordDrop( _drag.drop( assetPath, ghost, _stats._yaw, settings._bIs2DMode ), ghost, _stats );
+        EditorPlacementDrag::recordDrop( _drag.drop( assetPath, ghost, _stats._yaw, overlayBars._bIs2DMode ), ghost, _stats );
     }
 
     void EditorViewportAssetPlacement::updateDragYaw()
@@ -102,7 +102,7 @@ namespace sw::editor
         using Internal                = EditorViewportAssetPlacementInternal;
         const ImVec2 mousePos         = ImGui::GetMousePos();
         const ImVec2 labelPos{ mousePos.x + 16.0f * EditorThemeUtil::getDPIScale(), mousePos.y + 16.0f * EditorThemeUtil::getDPIScale() };
-        const string fileName = FileUtil::getFileNamePart( assetPath );
+        const string fileName = PathText::getFileNamePart( assetPath );
         EditorSelfTestMarks::record( "sceneView.placementGhost" );
 
         if ( ghost._bPlaceable == false )

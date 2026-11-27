@@ -12,9 +12,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 namespace sw
@@ -33,12 +34,12 @@ namespace sw
 {
     MemoryBudgetMonitor::MemoryBudgetMonitor()
         : _arrTagCounterSlot{}
-        , _liveCounterSlot{ FrameProfiler::kInvalidSlot }
+        , _liveCounterSlot{ FrameProfilerSubsystem::kInvalidSlot }
     {
-        _arrTagCounterSlot.fill( FrameProfiler::kInvalidSlot );
+        _arrTagCounterSlot.fill( FrameProfilerSubsystem::kInvalidSlot );
     }
 
-    expected<void> MemoryBudgetFile::validate() const
+    void MemoryBudgetFile::validate( ValidationContext& context ) const
     {
         array<uint8, kMemoryTagCount> arrListed{};
         for ( size_t index = 0; index < _listBudget.size(); ++index )
@@ -48,20 +49,29 @@ namespace sw
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "entry %# '%#'", index, entry._tag );
             if ( MemoryProfiler::findMemoryTagByName( entry._tag, tag ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a budget entry names an unknown memory tag", detailBuilder.view() } );
+            {
+                context.addError( "MemoryBudgetFile.Invalid", "a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
+                return;
+            }
             if ( entry._megabytes <= 0.0 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a budget entry's _megabytes must be a positive number", detailBuilder.view() } );
+            {
+                context.addError( "MemoryBudgetFile.Invalid", "a budget entry's _megabytes must be a positive number (%#)", detailBuilder.view() );
+                return;
+            }
             uint8& listed = arrListed[static_cast<uint32>( tag )];
             if ( listed == SW_TRUE )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "a budget entry lists its tag twice", detailBuilder.view() } );
+            {
+                context.addError( "MemoryBudgetFile.Invalid", "a budget entry lists its tag twice (%#)", detailBuilder.view() );
+                return;
+            }
             listed = SW_TRUE;
         }
-        return {};
+        return;
     }
 
     expected<void> MemoryBudgetMonitor::applyBudgetJSON( string_view jsonText, MemoryProfiler& profiler )
     {
-        const expected<MemoryBudgetFile> file = ConfigManager::parseConfig<MemoryBudgetFile>( jsonText, "MemoryBudget" );
+        const expected<MemoryBudgetFile> file = ConfigSubsystem::parseConfig<MemoryBudgetFile>( jsonText, "MemoryBudget" );
         if ( file.has_value() == false )
             return unexpected( file.error() );
         applyBudget( *file, profiler );
@@ -88,7 +98,7 @@ namespace sw
         MemoryProfiler* pProfiler = MemoryProfiler::getActive();
         if ( pProfiler == nullptr )
             return true;
-        const expected<MemoryBudgetFile> file = ConfigManager::readConfig( MemoryBudgetFile::kConfigFile );
+        const expected<MemoryBudgetFile> file = ConfigSubsystem::readConfig( MemoryBudgetFile::kConfigFile );
         if ( file.has_value() == false )
         {
             if ( file.error().kind() == ErrorKind::NotFound )
@@ -118,11 +128,11 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         if ( engine::areEngineSubsystemsBound() == false )
             return;
-        FrameProfiler& frameProfiler = engine::getSubsystem<FrameProfiler>();
+        FrameProfilerSubsystem& frameProfiler = engine::getSubsystem<FrameProfilerSubsystem>();
         if ( frameProfiler.isEnabled() == false )
             return;
 
-        if ( _liveCounterSlot == FrameProfiler::kInvalidSlot )
+        if ( _liveCounterSlot == FrameProfilerSubsystem::kInvalidSlot )
             _liveCounterSlot = frameProfiler.registerScope( "Mem.LiveKB" );
         frameProfiler.addCount( _liveCounterSlot, profiler.getLiveAllocatedBytes() / 1024 );
 
@@ -131,7 +141,7 @@ namespace sw
             const MemoryTag tag = static_cast<MemoryTag>( tagIndex );
             if ( profiler.getBudget( tag ) == 0 )
                 continue;
-            if ( _arrTagCounterSlot[tagIndex] == FrameProfiler::kInvalidSlot )
+            if ( _arrTagCounterSlot[tagIndex] == FrameProfilerSubsystem::kInvalidSlot )
             {
                 fixed_string<constant::buffer::kMax64> scopeName;
                 formatstring( scopeName.data(), scopeName.capacity(), "Mem.%#KB", MemoryProfiler::getMemoryTagName( tag ) );

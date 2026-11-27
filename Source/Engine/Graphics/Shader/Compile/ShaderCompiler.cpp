@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/ScopedProgressReport.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -21,10 +21,11 @@
 #include "Engine/Foundation/EnginePlatformHeaders.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
+#include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompileClaims.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompileSession.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCompilerBackend.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Compile/ShaderReachableText.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceRecord.h"
@@ -151,7 +152,7 @@ namespace sw
                 // 소스는 에셋 경로 하나로 푼다(`ShaderSourceResolver`) - 절대 경로 · 작업 폴더로 추측하지 않는다.
                 const shared_ptr<const ShaderSourceResolver> pResolver = pSession != nullptr ? pSession->getResolver() : makeResolver();
                 if ( pResolver == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "Shader include domains cannot be found (see the _listResourcePriority error above)" } );
+                    return unexpected( Error{ ErrorKind::NotFound, "Shader include domains cannot be found (see the _listAssetSearchPriority error above)" } );
                 ShaderCompileDesc                  desc  = makeFullDesc( requestDesc );
                 const expected<ShaderCompileInput> input = pSession != nullptr ? pSession->resolve( desc._source ) : pResolver->resolve( desc._source );
                 if ( input.has_value() == false )
@@ -814,6 +815,16 @@ namespace sw
             indexValueBuilder.appendFormat( "g_%#Index", pName );
             indexDefine._value = string( indexValueBuilder.view() );
             inoutList.push_back( std::move( indexDefine ) );
+        }
+        // 빛 종류마다의 처리(LightKindTable) — 셰이더가 종류로 거르는 곳(light_data.hlsli LightKindMask)이 C++ 와 같은 표를 읽는다. 표가 바뀌면 매크로 값이 바뀌어 다시 컴파일한다.
+        for ( const LightAbility ability : EnumRange<LightAbility>{} )
+        {
+            ShaderMacroDefine                       maskDefine;
+            StringBuilder<constant::buffer::kMax32> maskValueBuilder;
+            maskValueBuilder.appendFormat( "%#u", LightKindTable::computeTypeMask( ability ) );
+            maskDefine._name  = LightKindTable::kArrMaskMacroName[ability];
+            maskDefine._value = string( maskValueBuilder.view() );
+            inoutList.push_back( std::move( maskDefine ) );
         }
         // 렌더 정책(셰이더가 읽는 몫) — 설정 파일이 정본이고 셰이더는 기본값을 두지 않는다(없으면 #error). 값이 바뀌면 글에 그 값이 든 셰이더만 다시 컴파일한다.
         struct PolicyDefine

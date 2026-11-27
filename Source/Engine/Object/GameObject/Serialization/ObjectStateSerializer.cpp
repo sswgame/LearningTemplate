@@ -5,7 +5,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -13,14 +13,14 @@
 #include "Engine/Object/Component/MissingComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/TagComponent.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
-#include "Engine/Reflection/ReflectVisit.h"
+#include "Engine/Reflection/HasStaticType.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectedValueVisitor.h"
-#include "Engine/Reflection/ReflectionCast.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
@@ -611,10 +611,12 @@ namespace sw
     template <typename DeserializeStateFunc>
     bool ObjectStateSerializer::loadStateInPlace( GameObject* pGameObject, const ObjectLoadContext& context, DeserializeStateFunc&& deserializeState )
     {
-        // 제자리 읽기는 컴포넌트를 모두 비우고 다시 만든다. 컴포넌트 틱 중에는 할 수 없다(다른 워커가 그 컴포넌트를 틱한다). 결과를 바로 반환해야
-        // 하므로 미루지 않고 거절한다. 틱 안에서는 `GameObjectManager::executeOrDeferPostTick` 으로 감싸 부를 것.
-        const GameObjectManager* pManager = pGameObject->getManager();
-        if ( pManager != nullptr && pManager->isStructuralMutationFrozen() )
+        // 제자리 읽기는 컴포넌트를 모두 비우고 다시 만든다. 동결 구간(틱 · 콜백)에서는 할 수 없다. 비우기가 지연 파괴로 가서 옛 컴포넌트가 같은 id 로
+        // 남는다. 결과를 바로 반환해야 하므로 미루지 않고 거절한다. 그 안에서는 `GameObjectManager::executeOrDeferPostTick` 으로 감싸 부를 것.
+        // 빈 오브젝트(씬 · 셀 짓기가 막 만든 것)는 비울 것이 없어 받는다.
+        const GameObjectManager* pManager       = pGameObject->getManager();
+        const bool               bHasComponents = pGameObject->getComponents().empty() == false;
+        if ( pManager != nullptr && ( pManager->isStructuralMutationFrozen() || ( bHasComponents && pManager->isComponentDestroyDeferred() ) ) )
         {
             SW_LOG_ERROR_ID( "ObjectStateSerializer.StateCannotLoadedDuring", "State of '%#' cannot be loaded during the component tick - defer it (executeOrDeferPostTick)", pGameObject->getName().c_str() );
             return false;
@@ -678,7 +680,7 @@ namespace sw
     }
 
     template <typename TSerializer>
-    bool ObjectStateSerializer::loadFromXMLText( GameObject* pGameObject, string_view text, const ObjectLoadContext& context )
+    bool ObjectStateSerializer::loadFromDetachedText( GameObject* pGameObject, string_view text, const ObjectLoadContext& context )
     {
         if ( pGameObject == nullptr || text.empty() )
             return false;
@@ -761,12 +763,12 @@ namespace sw
 
     bool ObjectStateSerializer::loadFromXMLString( GameObject* pGameObject, string_view xmlString, const ObjectLoadContext& context )
     {
-        return loadFromXMLText<XMLSerializer>( pGameObject, xmlString, context );
+        return loadFromDetachedText<XMLSerializer>( pGameObject, xmlString, context );
     }
 
     bool ObjectStateSerializer::loadFromJSONString( GameObject* pGameObject, string_view jsonString, const ObjectLoadContext& context )
     {
-        return loadFromXMLText<JSONSerializer>( pGameObject, jsonString, context );
+        return loadFromDetachedText<JSONSerializer>( pGameObject, jsonString, context );
     }
 
     ObjectIdentity ObjectStateSerializer::captureIdentity( const GameObject* pGameObject )
@@ -938,7 +940,7 @@ namespace sw
                 _bReferencesResolved = resolveObjectReferences( entry ) && _bReferencesResolved;
         }
 
-        // 4) 값을 다 읽고 연결했다. 컴포넌트가 값을 리소스로 바꾼다(`Component::onPostLoad`, 편집 중에도). 부착과 핸들이 해석된 뒤라 그것을 읽어도
+        // 4) 값을 다 읽고 연결했다. 컴포넌트가 값을 에셋으로 바꾼다(`Component::onPostLoad`, 편집 중에도). 부착과 핸들이 해석된 뒤라 그것을 읽어도
         //    이 실행의 오브젝트다(언리얼의 `PostLoad` 도 패키지의 오브젝트를 모두 읽고 연결한 뒤에 온다). 상태를 읽지 않은 항목(가리킴 대상)은 건너뛴다.
         for ( const Entry& entry : _listEntry )
         {

@@ -32,6 +32,17 @@
 					                       _defaultTerrain="plain"
 					                       _seed="7"
 					                       _pilot="demo_pilot">
+						<_arrEventSound>
+							<entry key="PhaseStarted">SRPGPhase</entry>
+							<entry key="UnitTurnStarted">SRPGPhase</entry>
+							<entry key="Moved">SRPGMoved</entry>
+							<entry key="Hit">SRPGHit</entry>
+							<entry key="Missed">SRPGMissed</entry>
+							<entry key="Destroyed">SRPGDestroyed</entry>
+							<entry key="PilotLevelUp">SRPGLevelUp</entry>
+							<entry key="UnitLevelUp">SRPGLevelUp</entry>
+							<entry key="Developed">SRPGLevelUp</entry>
+						</_arrEventSound>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
 						<_listPlayerUnit>
 							<item>demo_knight</item>
@@ -54,7 +65,12 @@
 					                     _confirmAction="KitDemo.Confirm"
 					                     _endTurnAction="KitDemo.EndTurn"
 					                     _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
-					                     _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7" />
+					                     _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
+					                     _tileColor="0.3,0.35,0.3,1"
+					                     _playerColor="0.2,0.6,1,1"
+					                     _selectedColor="0.6,0.9,1,1"
+					                     _enemyColor="1,0.3,0.2,1"
+					                     _cursorColor="1,0.95,0.3,1" />
 				</_listComponent>
 			</GameObject>
 		</entity>

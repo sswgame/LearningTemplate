@@ -14,7 +14,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {
@@ -41,13 +41,13 @@ namespace sw
     {
     }
 
-    uint32 SpawnTable::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         _catalog.clear();
         _curve._listKey.clear();
         // 적지 않은 칸은 생성자의 초기값이다. 깨진 값 · 범위 밖 값은 표 전체를 읽지 않는 오류다(자르지 않는다).
         SpawnTableRootParams rootParams{ _budgetPerMinute, _maxBudget, _startBudget, _bRefundOnDespawn == SW_TRUE };
-        bool                 bValid = root.readProperties( rootParams, sourceName );
+        bool                 bValid = root.readProperties( rootParams, context );
         _budgetPerMinute            = rootParams._budgetPerMinute;
         _maxBudget                  = rootParams._maxBudget;
         _startBudget                = rootParams._startBudget;
@@ -58,28 +58,28 @@ namespace sw
             Element::of<&SpawnTable::loadEntry>( "Entry" ).uncounted(),
             Element::of<&SpawnTable::loadCurve>( "Curve" ).uncounted(),
         };
-        bValid = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement ).isClean() && bValid;
+        bValid = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ).isClean() && bValid;
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "SpawnDirector.SpawnTableInvalidParams", "%#: spawn table has invalid fields - not loaded", sourceName );
+            context.addError( "SpawnDirector.SpawnTableInvalidParams", "spawn table has invalid fields - not loaded" );
             _catalog.clear();
             return 0;
         }
         return static_cast<uint32>( _catalog.getCount() );
     }
 
-    bool SpawnTable::loadEntry( const XMLNode& node, string_view sourceName )
+    bool SpawnTable::loadEntry( const XMLNode& node, ValidationContext& context )
     {
         SpawnEntryDef entry;
-        if ( XMLFields::readProperties( node, entry, sourceName ) == false )
+        if ( XMLFields::readProperties( node, entry, context ) == false )
             return false;
         (void)_catalog.add( entry );
         return true;
     }
 
-    bool SpawnTable::loadCurve( const XMLNode& node, string_view sourceName )
+    bool SpawnTable::loadCurve( const XMLNode& node, ValidationContext& context )
     {
-        return GameDataXML::readFloatCurveElement( node, 0.0f, _curve, sourceName );
+        return GameDataXML::readFloatCurveElement( node, 0.0f, _curve, context );
     }
 
     SpawnDirector::SpawnDirector()

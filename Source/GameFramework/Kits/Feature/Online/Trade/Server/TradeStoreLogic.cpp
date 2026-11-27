@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
 #include "GameFramework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
@@ -103,7 +103,7 @@ namespace sw
                     for ( const TradeLeg& leg : side._listLeg )
                     {
                         StringBuilder<constant::buffer::kMax256> textPart;
-                        textPart.appendFormat( ",%#x%#", leg._assetID, leg._amount );
+                        textPart.appendFormat( ",%#x%#", leg._assetID.getText(), leg._amount );
                         text += textPart.c_str();
                     }
                 }
@@ -535,7 +535,7 @@ namespace sw
     {
         for ( const TradeLeg& leg : side._listLeg )
         {
-            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( leg._assetID ); // 제안 때 거른 다리다(`TradeStateMachine::validateOffer`)
+            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( leg._assetID.getText() ); // 제안 때 거른 다리다(`TradeStateMachine::validateOffer`)
             LedgerBalance                 balance;
             if ( assetID.has_value() == false || Ledger::readBalance( _connection, LedgerHolder::makeAccount( side._accountID ), *assetID, balance ) != ServiceStoreResult::Ok )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );

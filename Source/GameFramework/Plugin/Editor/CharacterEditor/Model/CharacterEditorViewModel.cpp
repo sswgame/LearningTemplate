@@ -21,12 +21,12 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorLocalStore.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPackData.h"
+#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorStoreSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameData/GamePackDataUtil.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearance.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
 
 #include <algorithm>
 
@@ -136,7 +136,7 @@ namespace sw::editor
         _previewPresetID         = hashed_string( string_view( data._previewPresetID ) );
         _previewWipeEvent        = data._wipeEvent.empty() ? hashed_string{} : hashed_string( string_view( data._wipeEvent ) );
         // 프리셋 내보내기 폴더는 외형 폴더에서 파생한다(기준은 팩 데이터의 외형 폴더 하나).
-        const string exportFolder = FileUtil::joinPath( data._appearanceFolder.get(), AppearanceDatabase::kPresetFolder );
+        const string exportFolder = PathText::joinPath( data._appearanceFolder.get(), AppearanceDatabase::kPresetFolder );
         _paths._exportFolder      = string_view( exportFolder );
         MirrorNameRules rules;
         if ( rules.loadFromAsset( AssetID{ data._mirrorNames.get() } ) )
@@ -230,8 +230,8 @@ namespace sw::editor
     {
         const string folder( _paths._appearanceFolder.c_str() );
         openBodyDataFile( _bodyShapes, bodyShapesAsset.view() );
-        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( FileUtil::joinPath( folder, "bodyprofiles.xml" ) ) );
-        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( FileUtil::joinPath( folder, "itemvisuals.xml" ) ) );
+        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, "bodyprofiles.xml" ) ) );
+        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, "itemvisuals.xml" ) ) );
     }
 
     bool CharacterEditorViewModel::saveBodyData( AssetWriter& writer )
@@ -409,7 +409,7 @@ namespace sw::editor
         if ( _database.loadFromFolder( string_view( _paths._appearanceFolder.c_str() ), _pItems.get() ) == false )
         {
             StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "Appearance data has errors - %#", _database.getReport().joined() );
+            status.appendFormat( "Appearance data has errors - %#", _database.getLoadIssues().joinMessages() );
             _status = string( status.view() );
             return;
         }
@@ -417,9 +417,9 @@ namespace sw::editor
         _bDatabaseLoaded = SW_TRUE;
     }
 
-    CharacterEditorLocalStore* CharacterEditorViewModel::findLocalStore()
+    CharacterEditorStoreSubsystem* CharacterEditorViewModel::findLocalStore()
     {
-        CharacterEditorLocalStore* const pStore = editor::findSubsystem<CharacterEditorLocalStore>(); // 열지 못했으면 없다(오류 로그가 남았다)
+        CharacterEditorStoreSubsystem* const pStore = editor::findSubsystem<CharacterEditorStoreSubsystem>(); // 열지 못했으면 없다(오류 로그가 남았다)
         if ( pStore == nullptr )
             _status = "The character editor local store is not open (see log) - presets are unavailable";
         return pStore;
@@ -432,10 +432,10 @@ namespace sw::editor
             _status = "A preset request is still running";
             return;
         }
-        CharacterEditorLocalStore* const pStore = findLocalStore();
+        CharacterEditorStoreSubsystem* const pStore = findLocalStore();
         if ( pStore == nullptr )
             return;
-        _presetRequest = pStore->getChannel().submitRead( CharacterEditorLocalStore::kPresetSlot,
+        _presetRequest = pStore->getChannel().submitRead( CharacterEditorStoreSubsystem::kPresetSlot, LocalStoreSeal::None, // 쓰기가 기본 선택(None)으로 쓴다
                                                           SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onPresetsRead, this ) );
         _status        = "Loading presets...";
     }
@@ -445,7 +445,7 @@ namespace sw::editor
         const bool bSave = _bSaveAfterRead == SW_TRUE;
         const bool bNone = completion._result == LocalStoreResult::NotFound;
         const bool bRead = completion._result == LocalStoreResult::Ok &&
-                           _presetStore.loadFromXMLText( string_view( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() ) );
+                           _presetStore.loadFromDetachedText( string_view( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() ) );
         _bSaveAfterRead = SW_FALSE;
         _bPresetsRead   = bNone || bRead ? SW_TRUE : SW_FALSE; // 읽지 못한 슬롯은 덮어쓰지 않는다
         if ( bNone )
@@ -492,7 +492,7 @@ namespace sw::editor
 
     void CharacterEditorViewModel::submitPresetWrite( UserAppearancePresetStore staged, const AppearanceSelection* pSavedSelection )
     {
-        CharacterEditorLocalStore* const pStore = findLocalStore();
+        CharacterEditorStoreSubsystem* const pStore = findLocalStore();
         if ( pStore == nullptr )
             return;
         vector<uint8> bytes;
@@ -505,7 +505,7 @@ namespace sw::editor
         _bStagedSelection  = pSavedSelection != nullptr;
         if ( pSavedSelection != nullptr )
             _stagedSelection = *pSavedSelection;
-        _presetRequest = pStore->getChannel().submitWrite( CharacterEditorLocalStore::kPresetSlot, std::move( bytes ), LocalStoreWriteOptions{},
+        _presetRequest = pStore->getChannel().submitWrite( CharacterEditorStoreSubsystem::kPresetSlot, std::move( bytes ), LocalStoreWriteOptions{},
                                                            SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onPresetsWritten, this ) );
         _status        = "Saving presets...";
     }
@@ -555,11 +555,11 @@ namespace sw::editor
 
     void CharacterEditorViewModel::attachThumbnail( string_view presetName, vector<uint8> pngBytes )
     {
-        CharacterEditorLocalStore* const pStore = findLocalStore();
+        CharacterEditorStoreSubsystem* const pStore = findLocalStore();
         if ( pStore == nullptr || isPresetRequestPending() )
             return;
         _thumbnailPresetName = string{ presetName };
-        _thumbnailSlot       = CharacterEditorLocalStore::makeThumbnailSlot( _presetStore, presetName );
+        _thumbnailSlot       = CharacterEditorStoreSubsystem::makeThumbnailSlot( _presetStore, presetName );
         _thumbnailRequest    = pStore->getChannel().submitWrite( _thumbnailSlot, std::move( pngBytes ), LocalStoreWriteOptions{},
                                                                  SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onThumbnailWritten, this ) );
         _status              = "Saving the thumbnail...";
@@ -600,7 +600,7 @@ namespace sw::editor
         }
         StringBuilder<constant::buffer::kMax256> presetFile;
         presetFile.appendFormat( "%#%#", presetID.c_str(), AppearanceDatabase::kPresetExtension );
-        const string assetID   = FileUtil::joinPath( string_view( _paths._exportFolder.c_str() ), presetFile.view() );
+        const string assetID   = PathText::joinPath( string_view( _paths._exportFolder.c_str() ), presetFile.view() );
         const auto   writePath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
         AssetWriter  writer; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
         const bool   bWritten = writePath.has_value() && writer.save( *writePath, [&doc]( const AbsolutePath& writable )
@@ -617,7 +617,7 @@ namespace sw::editor
         if ( _database.loadPresetFile( AssetID{ assetID } ) == false )
         {
             StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "Exported preset has errors - %#", _database.getReport().joined() );
+            status.appendFormat( "Exported preset has errors - %#", _database.getLoadIssues().joinMessages() );
             _status = string( status.view() );
             return false;
         }
@@ -627,7 +627,7 @@ namespace sw::editor
         else if ( pGameData->loadPresetFile( AssetID{ assetID } ) == false )
         {
             StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "The game's appearance data rejected the preset - %#", pGameData->getReport().joined() );
+            status.appendFormat( "The game's appearance data rejected the preset - %#", pGameData->getLoadIssues().joinMessages() );
             _status = string( status.view() );
             return false;
         }

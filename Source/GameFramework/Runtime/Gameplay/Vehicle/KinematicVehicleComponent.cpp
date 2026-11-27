@@ -5,16 +5,16 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Environment/Surface/SurfaceKind.h"
+#include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Physics/Collision/PhysicsQuery.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -53,7 +53,7 @@ namespace sw
     float32 KinematicVehicleComponent::PhysicsGround::sampleHeight( float32 x, float32 z ) const
     {
         using Internal                     = KinematicVehicleComponentInternal;
-        const IPhysicsQueryScene3D* pScene = _pManager != nullptr ? _pManager->getSubsystem<sw::ScenePhysics>().findScene3D() : nullptr;
+        const IPhysicsQueryScene3D* pScene = _pManager != nullptr ? _pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D() : nullptr;
         if ( pScene == nullptr )
             return _fallbackHeight;
         IPhysicsQueryScene3D::CastHit hit;

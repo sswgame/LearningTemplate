@@ -10,7 +10,7 @@
  */
 #pragma once
 #include "Core/Foundation/BuildInfo.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemScope.h"

@@ -15,36 +15,36 @@
 #include "DevTools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 #include "DevTools/Client/Automation/Runner/AutomationRunTitleTracker.h"
-#include "DevTools/Client/Automation/Runner/AutomationStepArgs.h"
+#include "DevTools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
-#include "DevTools/Client/Automation/Scenario/AutomationWindowSteps.h"
+#include "DevTools/Client/Automation/Scenario/AutomationWindowUtil.h"
 
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Automation/Scenario/AutomationRunnerParams.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Config/ConfigManager.h"
-#include "Engine/Config/RHIBackendType.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/RHIBackend.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetWriteAccess.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
-#include "Engine/Reflection/EnumName.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -689,7 +689,7 @@ namespace sw
                 text.appendFormat( "differs from its golden: %#", line );
                 addFailure( step, text.view(), AutomationFailureKind::GoldenMismatch );
                 // 그림이 어긋난 자리에서 GPU 정점을 CPU 정점과 견준다(결과는 로그) — 깨진 정점은 그 메시가 사라질 때까지만 남는다.
-                if ( RenderDebugRegistry* const pRenderDebug = engine::areEngineSubsystemsBound() ? engine::findSubsystem<RenderDebugRegistry>() : nullptr )
+                if ( RenderDebugRegistrySubsystem* const pRenderDebug = engine::areEngineSubsystemsBound() ? engine::findSubsystem<RenderDebugRegistrySubsystem>() : nullptr )
                     pRenderDebug->requestMeshVertexCheck();
                 return;
             }
@@ -732,8 +732,8 @@ namespace sw
         if ( bWritten )
         {
             const AbsolutePath writableImage = AssetWriteAccess::toWritablePath( *imagePath );
-            bWritten                         = FileUtil::writeFile( writableImage, listEncoded.data(), listEncoded.size() ) &&
-                       FileUtil::writeTextFile( AssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) );
+            bWritten                         = FileUtil::writeFile( writableImage, listEncoded.data(), listEncoded.size() ).has_value() &&
+                       FileUtil::writeTextFile( AssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
         }
         if ( bWritten == false )
         {
@@ -751,18 +751,18 @@ namespace sw
         AutomationLogCheckResult evaluation = _logCapture.evaluateLines( *_pLogPolicy );
         if ( engine::areEngineSubsystemsBound() )
         {
-            for ( const string& key : engine::getSubsystem<LocalizationManager>().getMissingKeys() )
+            for ( const string& key : engine::getSubsystem<LocalizationSubsystem>().getMissingKeys() )
             {
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "Missing localized text for key '%#'", key );
                 const bool bAlreadySeen = _logCapture.containsLine( line.view() ); // 시나리오 구간에 남은 경고 줄은 위에서 이미 셌다
-                // 시나리오 앞에 남은 같은 사건(`LocalizationManager` 의 `Localization.MissingKey` 줄)이다 — 같은 id 로 판정한다
+                // 시나리오 앞에 남은 같은 사건(`LocalizationSubsystem` 의 `Localization.MissingKey` 줄)이다 — 같은 id 로 판정한다
                 const AutomationLogResult result = _pLogPolicy->classify( LogLevel::Warning, "Localization.MissingKey", line.view() );
                 if ( bAlreadySeen || result == AutomationLogResult::Declared || result == AutomationLogResult::Allowed )
                     continue;
                 ++evaluation._notAllowedCount;
                 StringBuilder<constant::buffer::kMax256> unhandled;
-                unhandled.appendFormat( "[Warning] [LocalizationManager] (id=Localization.MissingKey) %# (before the scenario started)", line.view() );
+                unhandled.appendFormat( "[Warning] [LocalizationSubsystem] (id=Localization.MissingKey) %# (before the scenario started)", line.view() );
                 evaluation._listUnhandled.emplace_back( unhandled.view() );
             }
         }
@@ -808,9 +808,9 @@ namespace sw
         _listNearLimitGolden.clear();
         _listGoldenSample.clear();
         _recordingCommit.clear();
-        _goldenPolicy = ConfigManager::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
+        _goldenPolicy = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
         StringBuilder<constant::buffer::kMax1024> goldenFolder;
-        goldenFolder.appendFormat( "%#/%#", FileUtil::getDirectoryPart( scenario.getSourcePath() ), kAutomationGoldenFolder );
+        goldenFolder.appendFormat( "%#/%#", PathText::getDirectoryPart( scenario.getSourcePath() ), kAutomationGoldenFolder );
         _goldenFolderID  = string( goldenFolder.view() );
         _goldenPrefix    = scenario.getName();
         _goldenWriteMode = AutomationGoldenUtil::readWriteMode(); // 두 깃발을 함께 줬으면 이미지 단언마다 그 이유로 진다(정책 파일과 같은 길)

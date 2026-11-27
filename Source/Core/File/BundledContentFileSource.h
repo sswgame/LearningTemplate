@@ -8,9 +8,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/ContentFileSource.h"
+#include "Core/File/IContentFileSource.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
@@ -40,7 +40,7 @@ namespace sw
          * @param mountRoot 엔진이 묻는 폴더 경로(`ProcessRoots::_packs`)입니다.
          * @param bundledFolder 묶음 안 폴더 이름(`Packs`)입니다.
          */
-        BundledContentFileSource( const IBundledFileReader& reader, string_view mountRoot, string_view bundledFolder );
+        BundledContentFileSource( const IBundledFileReader& reader, const DiskPath& mountRoot, string_view bundledFolder );
 
         /**
          * @brief 경로 @p path 를 묶음 안 이름으로 옮깁니다. @p mountRoot 자체는 @p bundledFolder, 그 아래는 `<bundledFolder>/<나머지>` 입니다.
@@ -48,19 +48,19 @@ namespace sw
          */
         [[nodiscard]] static bool tryMapToBundledName( string_view path, string_view mountRoot, string_view bundledFolder, string& outBundledName );
 
-        AsyncFileHandle open( string_view path ) const override;
-        bool            isFile( string_view path ) const override;
-        bool            isFolder( string_view path ) const override;
-        bool            collectFiles( string_view folder, vector<string>& outListPath ) const override;
-        bool            readFile( string_view path, vector<uint8>& outBytes ) const override;
-        bool            readTextFile( string_view path, string& outText ) const override;
-        AsyncReadHandle readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
-        AsyncReadHandle readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+        AsyncFileHandle open( const DiskPath& path ) const override;
+        bool            isFile( const DiskPath& path ) const override;
+        bool            isFolder( const DiskPath& path ) const override;
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
+        bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override;
+        bool            readTextFile( const DiskPath& path, string& outText ) const override;
+        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
+        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                         const AsyncReadCompleteDelegate& onComplete ) const override;
 
     private:
         const IBundledFileReader& _reader;
-        string                    _mountRoot;     ///< 구분자를 `/` 로 맞추고 끝 구분자를 뗀 경로
+        DiskPath                  _mountRoot;     ///< 엔진이 묻는 폴더(`ProcessRoots::_packs`)
         string                    _bundledFolder; ///< 끝 구분자를 뗀 묶음 안 폴더 이름
     };
 } // namespace sw

@@ -32,7 +32,7 @@ namespace sw
                 request._reason     = string( reason );
                 request._timeMs     = nowMs;
                 request._actorKind  = LedgerActorKind::System;
-                request._listPosting.push_back( LedgerPosting{ from, to, string( assetID ), 1 } );
+                request.addPosting( from, to, string( assetID ), 1 );
                 return request;
             }
         };

@@ -220,9 +220,9 @@ namespace sw
         const AbsolutePath  packPath     = exportFolder.join( ModPackBuilder::kPackFileName );
         const AbsolutePath  manifestPath = exportFolder.join( ModManifest::kFileName );
         PackStorageSettings storage; // 쿠커와 같은 저장 방식(엔진 데이터 — 배포본에도 있다)
-        const bool          bExported = FileUtil::ensureDirectoryExists( exportFolder ) && storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) &&
+        const bool          bExported = FileUtil::ensureDirectoryExists( exportFolder ).has_value() && storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) &&
                                ModPackBuilder::buildFromFolder( sourceFolder, packPath, settings, storage ) &&
-                               FileUtil::copyFile( modFolder.join( ModManifest::kFileName ), manifestPath );
+                               FileUtil::copyFile( modFolder.join( ModManifest::kFileName ), manifestPath ).has_value();
         if ( bExported == false )
         {
             (void)FileUtil::removeFile( packPath ); // 반쯤 쓴 배포 형태를 남기지 않는다(패키지가 베끼지 않게)
@@ -273,7 +273,7 @@ namespace sw
             return false;
 
         // 팩을 모두 준비 · 검사한 뒤에야 올린다 — 반쯤 올린 구성을 만들지 않는다.
-        vector<string>         listPackPath;
+        vector<AbsolutePath>   listPackPath;
         vector<ModDigestEntry> listEntry;
         for ( const size_t manifestIndex : listOrder )
         {
@@ -288,7 +288,7 @@ namespace sw
             entry._id      = manifest._id;
             entry._version = manifest._version;
             listEntry.push_back( std::move( entry ) );
-            listPackPath.push_back( packPath.str() );
+            listPackPath.push_back( packPath );
         }
         const ModSetDigest digest = ModSetDigest::make( std::move( listEntry ) );
         if ( request._pAllowList != nullptr && request._pAllowList->validateDigest( digest ) == false )
@@ -304,7 +304,7 @@ namespace sw
             const int32 priority = basePriority + kPriorityStep * static_cast<int32>( orderIndex + 1 );
             if ( packs.mountPatchPack( listPackPath[orderIndex], priority, {} ) == false )
             {
-                SW_LOG_ERROR_ID( "ModSession.MountFailed", "Mod pack '%#' could not be mounted", listPackPath[orderIndex] );
+                SW_LOG_ERROR_ID( "ModSession.MountFailed", "Mod pack '%#' could not be mounted", listPackPath[orderIndex].str() );
                 release();
                 return false;
             }
@@ -349,7 +349,7 @@ namespace sw
             _bLayersSet = 1;
         }
 
-        // 덮어쓰거나 층을 얹은 리소스를 이미 쥔 캐시는 다시 읽힌다. 제자리로 다시 읽지 못하는 캐시가 쥐었으면 옛 내용을 계속 내주므로 거절한다(모드를 더 일찍 적용해야 한다).
+        // 덮어쓰거나 층을 얹은 에셋을 이미 쥔 캐시는 다시 읽힌다. 제자리로 다시 읽지 못하는 캐시가 쥐었으면 옛 내용을 계속 내주므로 거절한다(모드를 더 일찍 적용해야 한다).
         vector<string> listStale;
         (void)_assets.reloadChangedPaths( makeChangedPaths(), listStale );
         if ( listStale.empty() == false )
@@ -388,14 +388,14 @@ namespace sw
     {
         // 층을 먼저 되돌린다 — 팩을 내린 뒤의 다시 읽기가 사라진 층 뿌리를 보지 않게.
         if ( _bLayersSet != 0 && game::getSubsystem<AssetComposition>().setLayers( _listPreviousLayerRoot ) == false )
-            SW_LOG_ERROR_ID( "ModSession.LayersNotRestored", "The resource layers before the mods could not be restored - the next session may still see mod layers" );
+            SW_LOG_ERROR_ID( "ModSession.LayersNotRestored", "The asset layers before the mods could not be restored - the next session may still see mod layers" );
         _bLayersSet = 0;
         _listPreviousLayerRoot.clear();
         PackManager& packs = _assets.getPackManager();
         for ( auto it = _listMountedPackPath.rbegin(); it != _listMountedPackPath.rend(); ++it )
         {
             if ( packs.unmountPack( *it ) == false )
-                SW_LOG_ERROR_ID( "ModSession.UnmountFailed", "Mod pack '%#' was not mounted when the session released it", *it );
+                SW_LOG_ERROR_ID( "ModSession.UnmountFailed", "Mod pack '%#' was not mounted when the session released it", it->str() );
         }
         const bool bHadMounts = _listMountedPackPath.empty() == false;
         _listMountedPackPath.clear();
@@ -404,7 +404,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.AssetIndexNotRestored", "The asset index could not be rebuilt after the mod packs were unmounted - GUID references may resolve to unmounted mod paths" );
         if ( bHadMounts )
         {
-            // 덮어썼던 리소스를 쥔 캐시는 기본 내용으로 다시 읽힌다 — 다음 세션이 모드 내용을 보지 않게.
+            // 덮어썼던 에셋을 쥔 캐시는 기본 내용으로 다시 읽힌다 — 다음 세션이 모드 내용을 보지 않게.
             vector<string> listStale;
             (void)_assets.reloadChangedPaths( makeChangedPaths(), listStale );
             for ( const string& path : listStale )
@@ -416,7 +416,7 @@ namespace sw
         _listLayerPath.clear();
         for ( const AbsolutePath& builtPath : _listBuiltPackPath )
         {
-            if ( FileUtil::removeFile( builtPath ) == false )
+            if ( FileUtil::removeFile( builtPath ).has_value() == false )
                 SW_LOG_WARNING_ID( "ModSession.BuiltPackKept", "The mod pack built for this session could not be removed: %#", builtPath.str() );
         }
         _listBuiltPackPath.clear();
@@ -451,7 +451,7 @@ namespace sw
                 return false;
             }
             string text;
-            if ( FileUtil::readTextFile( manifestPath, text ) == false )
+            if ( FileUtil::readTextFile( manifestPath, text ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.CannotReadManifest", "Mod manifest '%#' could not be read", manifestPath.str() );
                 return false;
@@ -494,7 +494,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.SourceModInShipping", "Mod '%#' is a source folder - a packaged game loads only packed mods (%#)", manifest._id, ModPackBuilder::kPackFileName );
             return false;
         }
-        if ( FileUtil::ensureDirectoryExists( request._buildFolder ) == false )
+        if ( FileUtil::ensureDirectoryExists( request._buildFolder ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModSession.NoBuildFolder", "The mod build folder '%#' could not be created", request._buildFolder.str() );
             return false;
@@ -530,14 +530,14 @@ namespace sw
         outContentHash = *packHash;
 
         PackReader reader;
-        if ( reader.open( packPath.str() ) == false )
+        if ( reader.open( packPath ) == false )
         {
             SW_LOG_ERROR_ID( "ModSession.NotAPack", "Mod pack '%#' is not a valid pack", packPath.str() );
             return false;
         }
         if ( reader.getMountDomain().empty() == false )
         {
-            SW_LOG_ERROR_ID( "ModSession.PackHasDomain", "Mod pack '%#' names mount domain '%#' - a mod pack holds full resource paths (no domain)", packPath.str(), reader.getMountDomain() );
+            SW_LOG_ERROR_ID( "ModSession.PackHasDomain", "Mod pack '%#' names mount domain '%#' - a mod pack holds full asset paths (no domain)", packPath.str(), reader.getMountDomain() );
             return false;
         }
         if ( reader.getFileCount() > settings._maxEntryCount )
@@ -564,7 +564,7 @@ namespace sw
         }
         for ( const string& entryPath : listEntryPath )
         {
-            // 층 폴더의 파일은 엔진 층이 기본 리소스에 얹으므로 밝힌 층만 둔다(정책을 지나지 않은 차이를 막는다).
+            // 층 폴더의 파일은 엔진 층이 기본 에셋에 얹으므로 밝힌 층만 둔다(정책을 지나지 않은 차이를 막는다).
             if ( StringUtil::startsWith( entryPath, layerPrefix ) && VectorUtil::contains( manifest._listLayer, entryPath.substr( layerPrefix.size() ) ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.UndeclaredLayer", "Mod pack '%#': '%#' is in the layer folder but '%#' is not a declared <Layer>", packPath.str(), entryPath,
@@ -579,7 +579,7 @@ namespace sw
             }
             if ( AssetPaths::normalizeAssetID( entryPath ) != entryPath )
             {
-                SW_LOG_ERROR_ID( "ModSession.BadEntryPath", "Mod pack '%#': '%#' is not a resource id in normal form (lowercase, '/', no '..')", packPath.str(), entryPath );
+                SW_LOG_ERROR_ID( "ModSession.BadEntryPath", "Mod pack '%#': '%#' is not an asset id in normal form (lowercase, '/', no '..')", packPath.str(), entryPath );
                 return false;
             }
             if ( entryPath == AssetPackIndex::kFileName )
@@ -608,10 +608,10 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModSession.OverrideNotInPack", "Mod '%#' declares override '%#' but its pack does not hold it", manifest._id, overridePath );
                 return false;
             }
-            // 덮어쓸 기본 리소스가 있어야 한다 — 오타난 덮어쓰기는 아무것도 덮지 않고 새 파일만 남긴다.
+            // 덮어쓸 기본 에셋이 있어야 한다 — 오타난 덮어쓰기는 아무것도 덮지 않고 새 파일만 남긴다.
             if ( AssetIO::hasAsset( AssetID{ overridePath } ) == false )
             {
-                SW_LOG_ERROR_ID( "ModSession.OverrideTargetMissing", "Mod '%#' overrides '%#', which is not a resource of the game", manifest._id, overridePath );
+                SW_LOG_ERROR_ID( "ModSession.OverrideTargetMissing", "Mod '%#' overrides '%#', which is not an asset of the game", manifest._id, overridePath );
                 return false;
             }
         }
@@ -627,7 +627,7 @@ namespace sw
             // 층은 원본을 부모로 삼는다 — 원본이 없으면 얹을 곳이 없다(오타난 층이 조용히 아무것도 바꾸지 않게 두지 않는다).
             if ( AssetIO::hasAsset( AssetID{ layerPath } ) == false )
             {
-                SW_LOG_ERROR_ID( "ModSession.LayerTargetMissing", "Mod '%#' layers '%#', which is not a resource of the game", manifest._id, layerPath );
+                SW_LOG_ERROR_ID( "ModSession.LayerTargetMissing", "Mod '%#' layers '%#', which is not an asset of the game", manifest._id, layerPath );
                 return false;
             }
         }

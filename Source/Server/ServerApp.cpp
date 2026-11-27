@@ -28,7 +28,7 @@
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/BuildInfo.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Memory/Memory.h"
@@ -40,24 +40,25 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Config/ServerConfig.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Console/StandardInputCommands.h"
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Network/GameConnectSecurity.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Observability/ProcessMetrics.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Server/IServerService.h"
 #include "Engine/Server/OpsHTTPEndpoint.h"
 #include "Engine/Server/ServerAdminChannel.h"
@@ -190,7 +191,7 @@ namespace sw
         ServerServiceContext   _serverServiceContext; ///< 서버 서비스가 `initialize` 로 받는 서버 문맥(게임 쪽에는 `_pServerConfig` 와 키트 창구만 호스트 범위에 건다)
         ServerKitDirectory     _kitDirectory;         ///< 서버 키트 창구. 온라인 조립이 공개 · 거둔다(`ServerServiceContext::_pKitDirectory`)
         ServerKitLocator       _kitLocator;           ///< `_kitDirectory` 를 `IServerKitLocator` 로 호스트 범위에 걸고 게임 모듈 범위가 찾는다
-        const ServerConfig*    _pServerConfig;        // ConfigManager 가 소유한다
+        const ServerConfig*    _pServerConfig;        // ConfigSubsystem 가 소유한다
         int64                  _drainDeadlineMs;      ///< 드레인 기한(단조 밀리초)
         uint64                 _tickCount;
         int64                  _startNanoseconds;
@@ -327,7 +328,7 @@ namespace sw
             server._serverServiceContext._pHealthRegistry  = server._observability.getHealthRegistry();
             server._serverServiceContext._pKitDirectory    = &server._kitDirectory;
             // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다 — 서버 서비스 문맥은 `Engine/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
-            engine::getSubsystem<GameNetSession>().bindMetricRegistry( server._observability.getMetricRegistry() ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
+            engine::getSubsystem<GameNetSessionSubsystem>().bindMetricRegistry( server._observability.getMetricRegistry() ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameModuleManager::fillModuleSubsystemScope`) — 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
             // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.
             return ( server._launch.getHostScope().bind( server._pServerConfig ) && server._launch.getHostScope().bind<IServerKitLocator>( &server._kitLocator ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
@@ -337,7 +338,7 @@ namespace sw
             _server._launch.getHostScope().unbind<const ServerConfig>(); // 게임과 모듈이 내려간 뒤 — 레지스트리를 지우기 전
             _server._launch.getHostScope().unbind<IServerKitLocator>();
             // 세션은 엔진 종료에 닫힌다(관측보다 늦다) — 지운 레지스트리에 쓰지 않게 여기서 푼다.
-            engine::getSubsystem<GameNetSession>().bindMetricRegistry( nullptr );
+            engine::getSubsystem<GameNetSessionSubsystem>().bindMetricRegistry( nullptr );
         }
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
@@ -350,7 +351,10 @@ namespace sw
         ServerApp& _server;
     };
 
-    /** @brief 게임 인스턴스 — 모듈 호스트입니다(창과 디바이스는 없다). 게임과 키트가 기동하며 서버 지표 · 상태 레지스트리에 자기 것을 올리고 게임 포트를 열므로 서버 문맥 뒤. */
+    /**
+     * @brief 게임 인스턴스 — 모듈 호스트입니다(창과 디바이스는 없다). 게임과 키트가 기동하며 서버 지표 · 상태 레지스트리에 자기 것을 올리고 게임 포트 소켓을 묶으므로 서버 문맥 뒤.
+     *        접속은 아직 받지 않는다. `initialize` 가 서버 서비스를 세운 뒤 `GameNetSessionSubsystem::startListening` 을 부른다.
+     */
     class ServerApp::GameHostSubsystem final : public Subsystem
     {
     public:
@@ -570,12 +574,11 @@ namespace sw
         // 서버 서비스는 모듈 서브시스템이 들고 있다. 게임 뒤에 시작해 서비스가 게임이 정한 상태를 보게 하고, `shutdown` 이 호스트 서브시스템보다 먼저 멈춘다.
         if ( startServerService() == false )
             return false;
-        // 게임 포트가 접속 티켓을 요구하는데 확인할 조립이 서지 않았으면 모든 접속을 거절하는 서버가 된다 — 그런 서버로 뜨지 않는다.
-        if ( _pServerConfig->_bGameConnectTicket && engine::getSubsystem<GameNetSession>().getConnectSecurity().isAuthenticatorBound() == false )
-        {
-            SW_LOG_ERROR_ID( "Server.ServerConfigBGameConnectTicketBut", "Server config _bGameConnectTicket is on but no online kit bound a game connect authenticator (add the account kit 'gameConnect')" );
+        // 게임 포트는 키트가 인증기와 점검 표를 세운 뒤에야 접속을 받는다. 언리얼도 GameMode(PreLogin 판정)를 세운 뒤 UWorld::Listen 으로 넷 드라이버를 연다.
+        // 티켓 포트에 인증기가 묶이지 않았으면 `startListening` 이 거절하고 서버는 뜨지 않는다(모든 접속을 거절하는 서버가 된다).
+        GameNetSessionSubsystem& netSession = engine::getSubsystem<GameNetSessionSubsystem>();
+        if ( netSession.isListenPending() && netSession.startListening() == false )
             return false;
-        }
 
         _bReady = SW_TRUE;
         _observability.beginLoadWindow( ServerAppInternal::nowMonotonicMs() );
@@ -595,7 +598,7 @@ namespace sw
 
     bool ServerApp::loadServerConfig()
     {
-        ConfigManager*     pConfigManager = _launch.getEngine().getConfigManager();
+        ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigManager();
         const CommandLine* pCommandLine   = _launch.getEngine().getCommandLine();
         string             path           = GameSelection::getServerConfigPath();
         if ( pCommandLine != nullptr )
@@ -638,8 +641,8 @@ namespace sw
         if ( config._opsPort > 0 )
         {
             NetAddress opsAddress;
-            string     opsToken;
-            (void)Process::tryReadEnvironmentNonEmpty( config._opsTokenEnvironment, opsToken ); // 없으면 인증 없이 — 그때는 루프백 · 사설 바인드만
+            SecretText opsToken;
+            (void)SecretText::tryReadEnvironmentNonEmpty( config._opsTokenEnvironment, opsToken ); // 없으면 인증 없이 — 그때는 루프백 · 사설 바인드만
             if ( NetAddress::parse( config._opsListenAddress, static_cast<uint16>( config._opsPort ), opsAddress ) == false )
             {
                 SW_LOG_ERROR_ID( "Server.CheckOpsListenAddress", "Server config _opsListenAddress '%#' is not an IP address", config._opsListenAddress.c_str() );
@@ -661,8 +664,8 @@ namespace sw
                 bValid = false;
             }
         }
-        string adminToken;
-        if ( config._adminChannelPort > 0 && Process::tryReadEnvironmentNonEmpty( config._adminChannelTokenEnvironment, adminToken ) == false )
+        SecretText adminToken;
+        if ( config._adminChannelPort > 0 && SecretText::tryReadEnvironmentNonEmpty( config._adminChannelTokenEnvironment, adminToken ) == false )
         {
             SW_LOG_ERROR_ID( "Server.CheckAdminChannelToken", "Server config enables the admin channel (_adminChannelPort=%#) but the token environment variable '%#' is not set",
                              config._adminChannelPort, config._adminChannelTokenEnvironment.c_str() );
@@ -736,10 +739,10 @@ namespace sw
     int32 ServerApp::countDrainBlockers() const
     {
         // 서비스 연결(로그인 · 채팅 …) + 게임 UDP 접속(복제 키트의 플레이어) + 키트가 끝내야 하는 진행 중인 일(매치 · 거래). 셋이 모두 0 이어야 조용히 내려갈 수 있다.
-        const int32           serviceConnections = getServiceConnectionCount();
-        const int32           openJob            = _pServerService != nullptr ? _pServerService->getOpenJobCount() : 0;
-        const GameNetSession* pNetSession        = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSession>() : nullptr;
-        const int32           gameConnections    = pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server ? pNetSession->getConnectedCount() : 0;
+        const int32                    serviceConnections = getServiceConnectionCount();
+        const int32                    openJob            = _pServerService != nullptr ? _pServerService->getOpenJobCount() : 0;
+        const GameNetSessionSubsystem* pNetSession        = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
+        const int32                    gameConnections    = pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server ? pNetSession->getConnectedCount() : 0;
         return serviceConnections + gameConnections + openJob;
     }
 
@@ -756,7 +759,7 @@ namespace sw
         notification._graceSeconds = static_cast<uint32>( waitMs / constant::time::kMillisecondsPerSecond );
         if ( _pServerService != nullptr )
             _pServerService->beginShutdown( notification );
-        GameNetSession* pNetSession = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSession>() : nullptr;
+        GameNetSessionSubsystem* pNetSession = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
         if ( pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server )
             pNetSession->sendShutdownNotice( GameShutdownNotice{ bWait ? GameShutdownReason::ServerRestart : GameShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( waitMs > 0 )
@@ -814,11 +817,11 @@ namespace sw
                 continue;
             }
 
-            const Scene* const pSceneBefore = engine::getSubsystem<SceneManager>().getActiveScene();
+            const Scene* const pSceneBefore = engine::getSubsystem<SceneSubsystem>().getActiveScene();
             const int64        tickStart    = MonotonicClock::nowNanoseconds();
             updateOnce( deltaSeconds );
             const int64 tickTime     = MonotonicClock::nowNanoseconds() - tickStart;
-            const bool  bSceneOpened = engine::getSubsystem<SceneManager>().getActiveScene() != pSceneBefore;
+            const bool  bSceneOpened = engine::getSubsystem<SceneSubsystem>().getActiveScene() != pSceneBefore;
             _statusTickSumNanoseconds += tickTime;
             _statusTickMaxNanoseconds = tickTime > _statusTickMaxNanoseconds ? tickTime : _statusTickMaxNanoseconds;
             ++_statusTickSampleCount;
@@ -827,12 +830,12 @@ namespace sw
             // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
             _observability.recordTick( tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, ServerAppInternal::nowMonotonicMs() );
             // 이력은 `-gv_stateHashHistory=N` 이 켤 때만 남는다(배포에는 그 인자가 없어 늘 꺼져 있다).
-            StateHashHistory* pStateHashHistory = engine::areEngineSubsystemsBound() ? engine::findSubsystem<StateHashHistory>() : nullptr;
+            StateHashHistorySubsystem* pStateHashHistory = engine::areEngineSubsystemsBound() ? engine::findSubsystem<StateHashHistorySubsystem>() : nullptr;
             if ( pStateHashHistory != nullptr && pStateHashHistory->isRecording() )
             {
                 pStateHashHistory->recordActiveScene( _tickCount );
                 // 클라이언트가 같은 틱 번호로 자기 해시를 남긴다(S7) — 이력을 남기는 서버만 보낸다.
-                GameNetSession* pNetSession = engine::findSubsystem<GameNetSession>();
+                GameNetSessionSubsystem* pNetSession = engine::findSubsystem<GameNetSessionSubsystem>();
                 if ( pNetSession != nullptr )
                     pNetSession->sendServerTick( _tickCount );
             }

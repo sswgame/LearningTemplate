@@ -44,6 +44,7 @@ namespace sw
     {
         const uint8 tile             = getTileAt( planePosition );
         outSample                    = PlacementSurfaceSample{};
+        outSample._normal            = float3{ 0.0f, 1.0f, 0.0f }; // 타일 면은 평평하다(경사 0)
         outSample._layerWeight._low  = float4{ tile == 0 ? 1.0f : 0.0f, tile == 1 ? 1.0f : 0.0f, tile == 2 ? 1.0f : 0.0f, tile == 3 ? 1.0f : 0.0f };
         outSample._layerWeight._high = float4{ 0.0f, 0.0f, 0.0f, 0.0f };
         outSample._bValid            = tile < 4 ? SW_TRUE : SW_FALSE;

@@ -9,8 +9,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileWritePolicy.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "DevTools/DevToolsAPI.h"
@@ -21,16 +21,16 @@ namespace sw
 {
     // 개발 도구 클라이언트가 기동 범위에 세운다(`DevToolsClient::addStartupSubsystems`) — 엔진 서브시스템 칸(SW_SUBSYSTEM_SLOT)은 Engine 이미지의 정적 멤버라 DevTools 가 정의할 수 없다.
     /**
-     * @struct AutomationScratchCounter
+     * @struct AutomationScratchSubsystem
      * @brief 사본 폴더를 끝까지 만든 횟수입니다(`AutomationScratchWorkspace::getPrepareCount` — 세대 번호). 엔진 범위 서비스라 엔진 범위와 함께 생기고 사라진다.
      * @details 시나리오 실행기는 단계마다 새로 서므로 실행기 멤버로 두면 번호가 되돌아가 에디터 울타리가 새 사본을 놓친다 — 엔진 범위가 든다.
      */
-    class AutomationScratchCounter final : public Subsystem
+    class AutomationScratchSubsystem final : public Subsystem
     {
     public:
         atomic<uint64> _prepareCount{ 0 };
 
-        static constexpr const utf8* kSubsystemName = "AutomationScratchCounter";
+        static constexpr const utf8* kSubsystemName = "AutomationScratchSubsystem";
         SubsystemInitResult          initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                         shutdownSubsystem() override {}
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }
@@ -49,14 +49,14 @@ namespace sw
          */
         [[nodiscard]] static expected<void> prepare( const AutomationScratchFolder& folder );
         /**
-         * @brief 끝난 시나리오의 사본 폴더를 지웁니다(체인의 다음 단계 앞 — `AutomationSession::startStage`).
+         * @brief 끝난 시나리오의 사본 폴더를 지웁니다(체인의 다음 단계 앞 — `AutomationSessionSubsystem::startStage`).
          * @details 이 프로세스의 사본은 색인 · Quick Open 에 보인다. 남기면 뒤 단계가 원본과 같은 파일 이름의
          *          사본을 집었다(editor.sequencerkeys 가 saveroundtripsequencer 의 사본을 열었다). 언리얼 자동화 테스트도 픽스처를 테스트 끝에 거둔다. 못 지우면 경고가 남고 false 다.
          */
         static bool discard( const AutomationScratchFolder& folder );
         /**
          * @brief 사본 폴더를 끝까지 만든 횟수입니다(`prepare` 성공마다 하나 오른다). 사본을 만든 뒤 OS 파일 감시가 그 쓰기를 알려야 한다 — 에디터가 이 번호가 바뀌면
-         *        감시 울타리를 다시 세운다(`AssetHotReload` 의 시작 차단 조건).
+         *        감시 울타리를 다시 세운다(`AssetHotReloadSubsystem` 의 시작 차단 조건).
          */
         [[nodiscard]] static uint64 getPrepareCount();
         /**

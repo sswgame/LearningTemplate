@@ -8,7 +8,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/PackEngineSettingsSubsystem.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
@@ -18,7 +18,7 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/UserSettings/UserSettingsEngineHandlers.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -47,7 +47,7 @@ namespace sw
         if ( RHI::findCommandLineBackend( commandLine, commandLineBackend ) == false )
             gv_rhiBackend = engineConfig._window._defaultRHI;
 
-        const DisplaySettingsRequest& display = engine::getSubsystem<UserSettingsManager>().getDisplayRequest();
+        const DisplaySettingsRequest& display = engine::getSubsystem<UserSettingsSubsystem>().getDisplayRequest();
         // 주 창의 소유자는 서브시스템 MainWindow 다(의존이라 먼저 서 있다). 창이 이미 있으면(임베드한 호스트가 넘겼다) 만들지 않는다.
         MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
         if ( pWindowHost == nullptr )
@@ -99,7 +99,7 @@ namespace sw
 
     span<const utf8* const> RHISubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { ConfigManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName, UserSettingsManager::kSubsystemName,
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName,
                                                           MainWindowSubsystem::kSubsystemName };
         return kArrDependency;
     }

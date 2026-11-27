@@ -55,8 +55,8 @@ namespace sw
         , _requestTimeoutMs{ settings._requestTimeoutMs }
     {
         StringBuilder<constant::buffer::kMax256> url;
-        url.appendFormat( "%#/v1/projects/%#/messages:send", settings._sendBaseURL, _tokenSource.getProjectID() );
-        _sendURL = string( url.view() );
+        url.appendFormat( "%#/v1/projects/%#/messages:send", settings._sendBaseURL.str(), _tokenSource.getProjectID() );
+        _sendURL = settings._sendBaseURL.parseSameOrigin( url.view() ).value_or( SecureURL{} ); // 프로젝트 id 가 호스트를 바꾸면 비어 보내지 않는다
     }
 
     FCMPushProvider::~FCMPushProvider() = default;
@@ -153,7 +153,9 @@ namespace sw
 
     void FCMPushProvider::queueSend( uint64 deliveryID, string&& bodyJSON, UnixMilliseconds nowMs )
     {
-        vector<uint8>          bodyBytes = StringUtil::toBytes( bodyJSON );
+        SecretBuffer bodyBytes;
+        bodyBytes.append( bodyJSON );
+        StringUtil::wipeSecret( bodyJSON );  // 기기 토큰이 든 글 — 지우는 버퍼로 옮긴 뒤 지운다
         const UnixMilliseconds now{ nowMs }; // 서버 루프의 nowMs 는 유닉스 밀리초다 — 서명 토큰의 iat · exp 가 된다
         if ( _tokenSource.hasValidToken( now ) )
         {
@@ -167,16 +169,14 @@ namespace sw
             flushWaiting( ServiceAccountTokenSource::ResponseResult::Rejected, nowMs ); // 서명하지 못했다 — 키가 틀렸다
     }
 
-    void FCMPushProvider::submitSend( uint64 deliveryID, const vector<uint8>& bodyBytes, UnixMilliseconds /*nowMs*/ )
+    void FCMPushProvider::submitSend( uint64 deliveryID, const SecretBuffer& bodyBytes, UnixMilliseconds /*nowMs*/ )
     {
         HTTPClientRequest request;
         request._method    = HTTPMethod::Post;
         request._url       = _sendURL;
         request._timeoutMs = _requestTimeoutMs;
-        request._bodyBytes = bodyBytes;
-        StringBuilder<constant::buffer::kMax2048> authorization;
-        authorization.appendFormat( "Bearer %#", _tokenSource.getToken() );
-        request._listHeader.push_back( HTTPHeader{ "Authorization", string( authorization.view() ) } );
+        request._bodyBytes.assign( bodyBytes.data(), bodyBytes.size() );
+        request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _tokenSource.getToken() ) );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
         _mapRequestToDelivery[_pHTTPClient->submitRequest( request )] = deliveryID;
     }

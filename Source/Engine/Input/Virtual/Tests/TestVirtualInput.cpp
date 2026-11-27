@@ -3,9 +3,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Virtual/InputReplay.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
 
@@ -231,8 +231,8 @@ SW_TEST_CASE( InputReplayTest, SaveLoadSaveKeepsBytes )
 
     vector<uint8> firstBytes;
     vector<uint8> secondBytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( firstPath, firstBytes ) );
-    SW_REQUIRE_TRUE( FileUtil::readFile( secondPath, secondBytes ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( firstPath, firstBytes ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readFile( secondPath, secondBytes ).has_value() );
     SW_EXPECT_TRUE( firstBytes.empty() == false );
     SW_EXPECT_TRUE( firstBytes == secondBytes );
 }
@@ -251,11 +251,11 @@ SW_TEST_CASE( InputReplayTest, BrokenFilesAreRefused )
     replay.stopRecording();
     SW_REQUIRE_TRUE( replay.saveToFile( path ) );
     vector<uint8> good;
-    SW_REQUIRE_TRUE( FileUtil::readFile( path, good ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( path, good ).has_value() );
 
     const auto refuses = [&]( const vector<uint8>& bytes )
     {
-        SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ) );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
         SW_EXPECT_FALSE( replay.loadFromFile( path ) );
         SW_EXPECT_EQUAL( string( "kept" ), replay.getReplayName() );
         SW_EXPECT_EQUAL( uint32( 1 ), replay.getFrameCount() );
@@ -299,7 +299,7 @@ SW_TEST_CASE( InputReplayTest, BrokenFilesAreRefused )
 /** @brief [VirtualInputAttachmentTest] 위에 붙은 원천이 떨어지면 아래 원천이 제 프레임 번호(멈춘 동안에도 흐른다)로 다시 낸다. 구독이 사라지면 떼어진다 */
 SW_TEST_CASE( VirtualInputAttachmentTest, LowerSourceResumes )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     VirtualInputScript lower;
     lower.addEvent( 1, RawInputEvent::makeKeyDown( Key::A ) ); // 덮여 있는 동안의 이벤트는 내지 않는다
@@ -334,7 +334,7 @@ SW_TEST_CASE( VirtualInputAttachmentTest, LowerSourceResumes )
 /** @brief [VirtualInputAttachmentTest] 아래 붙임이 풀리면 위 붙임도 떨어지고 그 구독은 무효가 된다(시나리오가 끝나면 그 시나리오가 부른 재생도 끝난다) */
 SW_TEST_CASE( VirtualInputAttachmentTest, ReleasingLowerEndsUpper )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     VirtualInputScript lower;
     VirtualInputScript upper;
@@ -358,8 +358,8 @@ SW_TEST_CASE( VirtualInputAttachmentTest, ReleasingLowerEndsUpper )
 /** @brief [VirtualInputAttachmentTest] 같은 원천을 두 번 붙이면 거절하고 먼저 붙임을 그대로 둔다 */
 SW_TEST_CASE( VirtualInputAttachmentTest, SameSourceIsRefused )
 {
-    SW_EXPECT_LOG( "InputManager.VirtualInputAlreadyAttached" );
-    InputManager input;
+    SW_EXPECT_LOG( "InputSubsystem.VirtualInputAlreadyAttached" );
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     VirtualInputScript script;
     const Subscription first  = input.attachVirtualInput( script );
@@ -373,7 +373,7 @@ SW_TEST_CASE( VirtualInputAttachmentTest, SameSourceIsRefused )
 /** @brief [VirtualInputAttachmentTest] 탐색은 붙어 있는 원천을 떼지 않고 그 프레임 번호도 흘리지 않으며, 만든 장치 상태를 남긴다 */
 SW_TEST_CASE( VirtualInputAttachmentTest, SeekKeepsOtherSource )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     InputReplay replay;
     replay.startRecording();

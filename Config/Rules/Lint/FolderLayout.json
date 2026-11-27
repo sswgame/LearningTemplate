@@ -1,5 +1,5 @@
 {
-    "_comment": "파일 자리 규칙 표(Scripts/lint/rules/folder_layout.py, 기준 docs/agents/FolderLayout.md). 새 예외는 까닭을 함께 적는다. _bannedFileStems: 끝 낱말이 이것인 파일 이름 금지(온라인 키트 <Kit>Types.h 만 뼈대 자리). _multiTypeHeaders: 파일 이름 = 주 형식 판정에서 빼는 파일(경로 → 까닭) — 지금 위반은 FolderLayoutBaseline.json 에 있다. 도구 정책 훅(.claude/hooks/ToolPolicyRules.json)도 _bannedFileStems 를 읽어 새 헤더를 막는다. _registrationFileSuffixes: 짝 헤더 없이 등록만 하는 .cpp 의 끝말(FolderLayout 4 절의 개발 전용 소스 이름) — 형식 대신 등록하는 것으로 이름 짓는다.",
+    "_comment": "파일 자리 규칙 표(Scripts/lint/rules/folder_layout.py, 기준 docs/agents/FolderLayout.md). 새 예외는 까닭을 함께 적는다. _bannedFileStems: 끝 낱말이 이것인 파일 이름 금지(온라인 키트 <Kit>Types.h 와 그 테스트 Test<Kit>Types.cpp 만 뼈대 자리 — 테스트 이름은 시험하는 파일을 따른다). _multiTypeHeaders: 파일 이름 = 주 형식 판정에서 빼는 파일(경로 → 까닭) — 지금 위반은 FolderLayoutBaseline.json 에 있다. 도구 정책 훅(.claude/hooks/ToolPolicyRules.json)도 _bannedFileStems 를 읽어 새 헤더를 막는다. _registrationFileSuffixes: 짝 헤더 없이 등록만 하는 .cpp 의 끝말(FolderLayout 4 절의 개발 전용 소스 이름) — 형식 대신 등록하는 것으로 이름 짓는다. 등록 매크로마다 끝말 하나다: SW_DEV_COMMAND · SW_EDITOR_COMMAND · SW_EDITOR_CONTEXT_COMMAND 는 Commands(DevCommands 를 품는다), SW_GAME_FEATURE 는 GameFeature, SW_ASSET_TYPE · SW_MODULE_SHARED_ASSET_CACHE 는 DataKinds, SW_EDITOR_SELF_TEST 는 SelfTests, SW_EDITOR_VISUALIZER_* 는 Visualizer, SW_EDITOR_MAP_CHECK 는 MapCheck, SW_GAME_ACTION 은 GameActions, SW_ZONE_MODULE 은 ZoneModules, SW_GAME_AUTOPLAY 는 Autoplay, SW_UI_SCREEN_SWITCH 는 ScreenSwitch, SW_IMPLEMENT_RHI_MODULE 는 ModuleEntry, SW_NAV_GEOMETRY_CONTRIBUTOR 는 NavGeometry, SW_ENGINE_SUBSYSTEM_SLOT · SW_ENGINE_SUBSYSTEM_WITH_SLOT 는 SubsystemSlots. 에디터 · 도구 쪽 커맨드릿 · 전역 변수(SW_TEST_GLOBAL_VARIABLE) · 에셋 종류 동작(언리얼 FAssetTypeActions) · 확장 DLL 의 extern \"C\" 진입점 · 상태 막대 항목 · 단계 되돌리기 · 프레임 단계 · 머티리얼 그래프 노드 · 메모리 스냅숏 출처도 제 끝말이 있다(2026-11-27 namegf · nameeng · nameedit). 끝말 판정은 헤더에도 걸리므로 형식 이름과 겹치는 낱말(SelfTest · Actions · Modules)은 복수 · 합성어로 고른다.",
     "_bannedFolderNames": {
         "Util": "하는 일로 찾을 수 없다 — 하는 일(Encoding · Algorithm · Hash …)로 묶는다",
         "Utils": "Util 과 같다",
@@ -26,10 +26,31 @@
     "_multiTypeHeaders": {},
     "_registrationFileSuffixes": [
         "Watches",
-        "DevCommands",
+        "Commands",
         "DebugSections",
         "AutomationSteps",
         "CaptureBlock",
-        "FinishBlock"
+        "FinishBlock",
+        "ModuleEntry",
+        "NavGeometry",
+        "SubsystemSlots",
+        "Commandlets",
+        "SelfTests",
+        "Visualizer",
+        "Variables",
+        "AssetTypeActions",
+        "Entry",
+        "StatusBarItems",
+        "MapCheck",
+        "StageReset",
+        "FrameSteps",
+        "GraphNodes",
+        "SnapshotSource",
+        "GameFeature",
+        "DataKinds",
+        "GameActions",
+        "ZoneModules",
+        "Autoplay",
+        "ScreenSwitch"
     ]
 }

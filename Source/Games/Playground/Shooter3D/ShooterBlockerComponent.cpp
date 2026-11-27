@@ -2,7 +2,9 @@
 
 #include "Games/Playground/Shooter3D/ShooterBlockerComponent.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Math/Ray.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -13,6 +15,31 @@
 
 namespace sw
 {
+    bool ShooterArenaBox::intersectRay( const Ray& ray, float32 maxDistance, float32& outDistance, float3& outNormal ) const
+    {
+        Ray local;
+        local._origin    = toBoxSpace( ray._origin );
+        local._direction = toBoxDirection( ray._direction );
+        float32 distance = 0.0f;
+        if ( Ray::intersectAABB( local, _halfSize * -1.0f, _halfSize, maxDistance, distance ) == false )
+            return false;
+        // 닿은 면은 반 크기로 나눈 자리가 가장 큰 축이다(비스듬히 맞아도 그 면의 법선이다).
+        const float3 point = local.getPoint( distance );
+        const float3 ratio{ _halfSize._x > 0.0f ? point._x / _halfSize._x : 0.0f, _halfSize._y > 0.0f ? point._y / _halfSize._y : 0.0f,
+                            _halfSize._z > 0.0f ? point._z / _halfSize._z : 0.0f };
+        const float32 sizeX = MathUtil::abs( ratio._x );
+        const float32 sizeY = MathUtil::abs( ratio._y );
+        const float32 sizeZ = MathUtil::abs( ratio._z );
+        float3        localNormal{ 0.0f, 0.0f, ratio._z >= 0.0f ? 1.0f : -1.0f };
+        if ( sizeX >= sizeY && sizeX >= sizeZ )
+            localNormal = float3{ ratio._x >= 0.0f ? 1.0f : -1.0f, 0.0f, 0.0f };
+        else if ( sizeY >= sizeZ )
+            localNormal = float3{ 0.0f, ratio._y >= 0.0f ? 1.0f : -1.0f, 0.0f };
+        outDistance = distance;
+        outNormal   = fromBoxDirection( localNormal );
+        return true;
+    }
+
     ShooterBlockerComponent::ShooterBlockerComponent()
         : _halfSize{ 0.5f, 0.5f, 0.5f }
     {
@@ -40,18 +67,41 @@ namespace sw
         pBody->setBodyType( PhysicsBodyType::Static );
         pBody->setLayer( _bodyLayer );
         pBody->setShape( shape );
+        // 강체는 씬 자리이고 상자와 같은 축이다(행 0 · 1 · 2 가 상자의 X · 위 · Z) — 판정 상자와 물리 질의 · 래그돌이 같은 벽을 본다.
         const GameObjectManager* const pManager = pOwner->getManager();
-        pBody->setWorldTransform( float4x4::makeTranslation( pManager->getWorldOrigin().toLocal( ( box._min + box._max ) * 0.5f ) ) ); // 강체는 씬 자리다
+        float4x4                       world    = float4x4::Identity;
+        world._11                               = box._axisX._x;
+        world._12                               = box._axisX._y;
+        world._13                               = box._axisX._z;
+        world._31                               = box._axisZ._x;
+        world._32                               = box._axisZ._y;
+        world._33                               = box._axisZ._z;
+        world.setTranslation( pManager->getWorldOrigin().toLocal( box._center ) );
+        pBody->setWorldTransform( world );
     }
 
     ShooterArenaBox ShooterBlockerComponent::computeBox() const
     {
         const GameObject*     pOwner = getOwner();
         const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        const float3          center = pScene != nullptr ? pOwner->getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) : float3{ 0.0f, 0.0f, 0.0f };
         ShooterArenaBox       box{};
-        box._min = center - _halfSize;
-        box._max = center + _halfSize;
+        box._halfSize = _halfSize;
+        if ( pScene == nullptr )
+            return box;
+        box._center = pOwner->getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() );
+        // 요만 딴다 — 행 0 이 오브젝트 +X 의 월드 방향(배율 포함)이다. 위(행 1)가 세로가 아니면 몸 이동의 수평 판정과 어긋나므로 데이터 오류다.
+        const float4x4 world = pScene->getWorldMatrix();
+        const float3   axisX{ world._11, 0.0f, world._13 };
+        const float3   axisUp   = float3{ world._21, world._22, world._23 };
+        const float32  upLength = axisUp.getLength();
+        if ( axisX.getLengthSquared() <= MathUtil::kEpsilon || upLength <= MathUtil::kEpsilon || MathUtil::abs( axisUp._y ) < upLength * ( 1.0f - MathUtil::kLooseEpsilon ) )
+        {
+            SW_LOG_ERROR_ID( "ShooterBlockerComponent.BlockerTilted", "Blocker '%#' is tilted off the vertical axis - only its yaw turns the box", pOwner->getName().c_str() );
+            if ( axisX.getLengthSquared() <= MathUtil::kEpsilon )
+                return box;
+        }
+        box._axisX = float3{ axisX }.normalize();
+        box._axisZ = box._axisX.cross( float3{ 0.0f, 1.0f, 0.0f } );
         return box;
     }
 } // namespace sw

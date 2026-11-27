@@ -5,10 +5,10 @@
 #include "pch.h"
 
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Graphics/Shader/Compile/ShaderBytecodeProvider.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 
 using namespace sw;
@@ -40,7 +40,7 @@ namespace
             return result;
         }
         [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return _cooked.isCurrent( result, desc ); }
-        [[nodiscard]] bool getReflection( ShaderCache& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+        [[nodiscard]] bool getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
         {
             (void)cache;
             (void)desc;
@@ -88,7 +88,7 @@ SW_TEST_CASE( ShaderBinaryNameTest, CollisionIsADifferentDefineSetUnderTheSameNa
  */
 SW_TEST_CASE( ShaderBinaryNameTest, CacheKeyKeepsDefineBoundaries )
 {
-    ShaderCache cache;
+    ShaderCacheSubsystem cache;
     SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CountingProvider>() ) );
 
     ShaderCompileDesc joined;

@@ -23,7 +23,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -37,6 +37,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+
     /** @brief 할 일 · 반응이 손대는 대상입니다(들어온 개체를 기준으로 고른다). */
     ENUM()
     enum class ZoneTargetRole : uint8
@@ -144,7 +146,7 @@ namespace sw
         PROPERTY( Tooltip = "Modules by name; the order is the processing order" )
         vector<ZoneModuleDef> _listModule;
 
-        /** @brief 리소스를 읽고(상속 · 모듈 에셋까지 합쳐) 칸 사이 규칙을 봅니다. 실패면 오류를 남기고 비운 채 false 입니다. */
+        /** @brief 에셋을 읽고(상속 · 모듈 에셋까지 합쳐) 칸 사이 규칙을 봅니다. 실패면 오류를 남기고 비운 채 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 디스크 파일을 읽습니다(테스트). 규칙은 `loadFromAsset` 과 같습니다. */
         [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );

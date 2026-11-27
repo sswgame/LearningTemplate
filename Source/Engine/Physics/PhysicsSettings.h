@@ -11,19 +11,20 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class ValidationContext;
     /**
      * @brief 물리 재질 하나입니다. 두 셰이프가 닿으면 마찰은 기하 평균(√(a·b))을, 반발은 큰 쪽을 씁니다(Jolt 와 Box2D 의 기본과 같습니다).
      * @code
@@ -119,7 +120,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 물리 설정 하나입니다. `PhysicsSystem` 이 기동할 때 읽어 모든 씬에 나눠 줍니다.
+     * @brief 물리 설정 하나입니다. `PhysicsSubsystem` 이 기동할 때 읽어 모든 씬에 나눠 줍니다.
      * @details 프로필 순서가 바디의 레이어 번호다(0..31). 채널 · 프로필 · 재질은 데이터가 하나 이상 적어야 한다 — 비면 `validate` 가 오류다(코드가 채우지 않는다).
      */
     REFLECT()
@@ -143,17 +144,17 @@ namespace sw
         /** @brief 엔진 고정 스텝(`EngineConfig::_fixedDeltaTime`) 하나에 도는 물리 스텝 수입니다. 물리 스텝 = 고정 스텝 / 이 값, 프레임당 상한도 이 배수다. */
         PROPERTY( Min = 1, Max = 16, Tooltip = "Physics steps per engine fixed step (the step length comes from EngineConfig)" )
         uint32 _subStepCount{ 1 };
-        PROPERTY( Min = 1, Tooltip = "Box2D sub-steps per step" )
+        PROPERTY( Min = 1, Tooltip = "2D solver sub-steps per step" )
         uint32 _subStepCount2D{ 4 };
         /**
-         * @brief 2D 씬 하나가 스텝에 쓰는 일꾼 수(스텝 스레드 포함)입니다. 1 이면 한 스레드이고, 2 이상이면 씬마다 전용 워커를 그만큼 하나 적게 띄웁니다(`Box2DWorkerPool`).
-         * @details 바디가 수천일 때만 이득이다 — 측정하는 법은 `PhysicsBenchTest.Box2DStepByWorkerCount`. 결과는 워커 수와 관계없이 같다.
+         * @brief 2D 씬 하나가 스텝에 쓰는 일꾼 수(스텝 스레드 포함)입니다. 1 이면 한 스레드이고, 2 이상이면 씬마다 전용 워커를 그만큼 하나 적게 띄웁니다.
+         * @details 바디가 수천일 때만 이득이다. 결과는 워커 수와 관계없이 같다(`PhysicsWorkerCount2DTest`).
          */
-        PROPERTY( Min = 1, Max = kMaxWorkerCount2D, Tooltip = "Threads a 2D scene steps with (1 = single thread; more starts dedicated Box2D workers per scene)" )
+        PROPERTY( Min = 1, Max = kMaxWorkerCount2D, Tooltip = "Threads a 2D scene steps with (1 = single thread; more starts dedicated workers per scene)" )
         uint32 _workerCount2D{ 1 };
         /**
-         * @brief 3D 씬 하나가 담는 바디 수 · 바디 쌍 수 · 접촉 제약 수의 상한입니다(Jolt `PhysicsSystem::Init`). 데이터가 적어야 한다 — 0 이면 `validate` 가 오류다.
-         * @details 쌍 · 접촉이 넘치면 그 스텝의 접촉 일부를 버리고 경고한다(`JoltPhysicsScene.JoltStepReportedOverflow`). 언리얼 `MaxBodies` · Jolt 샘플 `cMaxBodies` 자리.
+         * @brief 3D 씬 하나가 담는 바디 수 · 바디 쌍 수 · 접촉 제약 수의 상한입니다. 데이터가 적어야 한다 — 0 이면 `validate` 가 오류다.
+         * @details 쌍 · 접촉이 넘치면 그 스텝의 접촉 일부를 버리고 경고한다(`PhysicsScene.StepReportedOverflow`). 언리얼 `MaxBodies` 자리.
          */
         PROPERTY( Min = 1, Tooltip = "Most bodies one 3D scene holds" )
         uint32 _maxBodyCount{ 0 };
@@ -163,8 +164,8 @@ namespace sw
         uint32 _maxContactCount{ 0 };
         /**
          * @brief 3D 씬 하나의 임시 할당 블록 크기(바이트)입니다 — 스텝 · 캐릭터 이동 · 소프트 바디가 나눠 쓴다. 0 이면 `validate` 가 오류다.
-         * @details 넘치면 멈추지 않고 힙에서 받는다(`JoltTempAllocator`, Jolt `TempAllocatorImplWithMallocFallback` 과 같은 길) — 그 스텝을 카운터
-         *          (`Physics.TempAllocator.fallbacks`)와 씬마다 한 번의 경고로 알린다. 경고가 나면 이 값을 `Physics.TempAllocator.peakBytes` 보다 크게 올린다.
+         * @details 넘치면 멈추지 않고 힙에서 받는다 — 그 스텝을 카운터(`Physics.TempAllocator.fallbacks`)와 씬마다 한 번의 경고(`PhysicsScene.TempAllocatorFallback`)로
+         *          알린다. 경고가 나면 이 값을 `Physics.TempAllocator.peakBytes` 보다 크게 올린다.
          */
         PROPERTY( Min = 1, Tooltip = "Bytes of the per-scene temporary block (step, character moves, soft bodies); overflow falls back to the heap with a warning" )
         uint32 _tempAllocatorBytes{ 0 };
@@ -176,7 +177,7 @@ namespace sw
          */
         PROPERTY( Min = 1, Max = kMaxCharacterChunkCount, Tooltip = "Chunks a 3D scene splits a character batch move into; each chunk owns a temporary block" )
         uint32 _characterChunkCount{ 16 };
-        /** @brief 캐릭터 이동 청크 하나의 임시 블록 크기(바이트)입니다. 넘치면 힙으로 이어 가며 씬 임시 블록과 같은 카운터 · 경고로 알린다(`JoltTempAllocator`). */
+        /** @brief 캐릭터 이동 청크 하나의 임시 블록 크기(바이트)입니다. 넘치면 힙으로 이어 가며 씬 임시 블록과 같은 카운터 · 경고로 알린다. */
         PROPERTY( Min = 1, Tooltip = "Bytes of each character-move chunk's temporary block; overflow falls back to the heap with a warning" )
         uint32 _characterChunkTempBytes{ 262144 };
         /** @brief 한 씬의 모든 파괴 오브젝트가 함께 드는 떨어진 덩어리 바디의 상한입니다. 넘으면 씬 전체에서 작은 것 · 오래된 것부터 사라진다(`DebrisBudget`). 0 이면 `validate` 가 오류다. */
@@ -184,7 +185,7 @@ namespace sw
         uint32 _maxDebrisBodyCount{ 0 };
         /**
          * @brief 월드 스트리밍 셀이 내려간 자리의 동적 바디 · 캐릭터가 받쳐 줄 충돌을 찾으려고 몸 모양을 아래로 쓰는 거리(m, 몸 표면에서)입니다. 0 이면 `validate` 가 오류다(데이터가 적는다).
-         * @details 닿으면(늘 올라 있는 지형 · 정적 바디, 땅 광선 층 `_listGroundQueryLayer`) 쥐지 않는다. 몸 아래 틈보다 길고, 내려간 선반에서 그 아래 땅까지보다 짧게 잡는다(`ScenePhysics::updateStreamingHolds`).
+         * @details 닿으면(늘 올라 있는 지형 · 정적 바디, 땅 광선 층 `_listGroundQueryLayer`) 쥐지 않는다. 몸 아래 틈보다 길고, 내려간 선반에서 그 아래 땅까지보다 짧게 잡는다(`ScenePhysicsSubsystem::updateStreamingHolds`).
          */
         PROPERTY( Min = 0.01, Tooltip = "Downward sweep distance (m) of the body shape that looks for supporting collision while its streaming cell is not loaded; a hit keeps it simulated", Units = m )
         float32 _streamingFloorProbeDistance{ 0.0f };
@@ -204,12 +205,12 @@ namespace sw
         /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 파일이 없거나 모르는 이름이거나 이름이 겹쳐서 실패하면 오류를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
         /**
          * @brief 채널 · 프로필 · 재질이 하나 이상인지, 이름이 겹치지 않는지, 32 개 이하인지, 프로필의 오브젝트 채널이 오브젝트 채널인지, 응답이 가리키는 채널이 있는지 검사합니다.
-         *        어긋나면 오류를 남기고 false 를 반환합니다.
+         *        어긋나면 @p context 에 오류를 적습니다.
          */
-        [[nodiscard]] bool validate() const;
+        void validate( ValidationContext& context ) const;
 
         /** @brief 충돌 프로필 이름의 레이어 번호(프로필 차례)를 찾습니다. */
         [[nodiscard]] optional<uint8> findLayerIndex( const hashed_string& name ) const;

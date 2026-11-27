@@ -1,10 +1,10 @@
 // AudioEmitterActivationTest — 에미터의 소리가 주인의 계층 활성을 따른다: 끄면 멈추고, 다시 켜면 Play On Begin Play 로 다시 낸다(유니티 AudioSource 의미). 오프라인 엔진(장치 없음).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
-#include "Engine/Audio/Scene/SceneAudio.h"
+#include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/Audio/Tests/OfflineAudioEngine.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -19,7 +19,7 @@ SW_TEST_CASE( AudioEmitterActivationTest, OwnerDeactivationStopsAndReactivationR
 {
     test::OfflineAudioEngine offline;
     GameObjectManager        manager;
-    manager.getSubsystem<SceneAudio>().setAudioEngine( &offline.getEngine() );
+    manager.getSubsystem<SceneAudioSubsystem>().setAudioEngine( &offline.getEngine() );
     GameObject* pObject = manager.createGameObject( hashed_string( "PooledEnemy" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     AudioEmitterComponent* pEmitter = pObject->addComponent<AudioEmitterComponent>();
@@ -42,5 +42,5 @@ SW_TEST_CASE( AudioEmitterActivationTest, OwnerDeactivationStopsAndReactivationR
     offline.renderBlocks( 4 );
     SW_EXPECT_EQUAL( 1u, offline.getInstanceCount() ); // 다시 켜면 다시 낸다
 
-    manager.getSubsystem<SceneAudio>().setAudioEngine( nullptr );
+    manager.getSubsystem<SceneAudioSubsystem>().setAudioEngine( nullptr );
 }

@@ -7,14 +7,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Panels/Profiler/Model/ProfilerScopeHistory.h"
 
 namespace sw
 {
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -30,13 +30,13 @@ namespace sw::editor
         ProfilerCaptureViewModel();
 
         /** @brief 엔진 프레임 프로파일러입니다. 없으면(프로파일러 없이 도는 테스트) nullptr 입니다. 패널 · 감시 값이 작업 공간 헤더를 보지 않게 여기서 찾는다(MVVM 계약). */
-        static const FrameProfiler* findProfiler();
+        static const FrameProfilerSubsystem* findProfiler();
 
         /** @brief 패널이 열려 있는 프레임마다 부릅니다. 수집이 켜져 있으면 엔진 프로파일러를 켜고, 멈추지 않았으면 한 칸 담은 뒤 스파이크를 봅니다. */
-        void update( FrameProfiler& profiler );
+        void update( FrameProfilerSubsystem& profiler );
 
         /** @brief 엔진 프로파일러 수집을 켜거나 끕니다. */
-        void setCollect( FrameProfiler& profiler, bool bCollect );
+        void setCollect( FrameProfilerSubsystem& profiler, bool bCollect );
         /** @brief 수집이 켜져 있으면 true 입니다. */
         bool isCollecting() const { return _bCollect == SW_TRUE; }
         /** @brief 기록을 비우고 가장 최근 프레임을 고릅니다. */

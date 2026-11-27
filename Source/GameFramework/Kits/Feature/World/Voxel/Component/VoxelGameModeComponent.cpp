@@ -6,15 +6,15 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "GameFramework/Kits/Feature/World/Voxel/Catalog/VoxelBlock.h"
+#include "GameFramework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Component/VoxelAutoPlayControllerComponent.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
-#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrain.h"
+#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainSettings.h"
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"

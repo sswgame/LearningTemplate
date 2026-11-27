@@ -11,11 +11,12 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw
@@ -47,7 +48,7 @@ namespace sw
                 vector<AbsolutePath> listForeign;
                 (void)FileUtil::forEachDirectoryEntry( root, false, [&listForeign]( const DirectoryEntry& entry )
                 {
-                    const string name    = FileUtil::getFileNamePart( entry._path );
+                    const string name    = PathText::getFileNamePart( entry._path );
                     bool         bBucket = false;
                     for ( uint32 index = 0; index < static_cast<uint32>( DerivedDataBucket::Count ); ++index )
                         bBucket = bBucket || name == getEnumName( static_cast<DerivedDataBucket>( index ) );
@@ -57,7 +58,7 @@ namespace sw
                 } ); // 도중에 멈추면 남은 폴더는 다음 정리가 지운다
                 uint32 removed = 0;
                 for ( const AbsolutePath& folder : listForeign )
-                    removed += FileUtil::removeDirectory( folder ) ? 1u : 0u;
+                    removed += FileUtil::removeDirectory( folder ).has_value() ? 1u : 0u;
                 if ( removed > 0 )
                     SW_LOG_INFO_ID( "DDC.ForeignFoldersRemoved", "DDC '%#': removed %# folders that belong to no bucket", root.str(), removed );
                 return removed;
@@ -89,7 +90,7 @@ namespace sw
                     return DerivedDataEntryState::Missing;
                 const size_t  headSize = kEntryHeaderSize + keyDescription.size();
                 vector<uint8> chunk;
-                if ( FileUtil::readFile( path, chunk, 0, headSize ) == false )
+                if ( FileUtil::readFile( path, chunk, 0, headSize ).has_value() == false )
                     return DerivedDataEntryState::Unreadable;
                 const string_view text{ reinterpret_cast<const char*>( chunk.data() ), chunk.size() };
                 const string_view header          = DerivedDataCache::kEntryHeader;
@@ -108,7 +109,7 @@ namespace sw
                 uint64 state = ContentHash::kInitialState;
                 for ( uint64 offset = headSize;; )
                 {
-                    if ( FileUtil::readFile( path, chunk, offset, ContentHash::kStreamChunkBytes ) == false )
+                    if ( FileUtil::readFile( path, chunk, offset, ContentHash::kStreamChunkBytes ).has_value() == false )
                         return DerivedDataEntryState::Unreadable;
                     state = ContentHash::appendBytes( state, chunk.data(), chunk.size() );
                     if ( chunk.empty() == false && sink( chunk.data(), chunk.size() ) == false )
@@ -162,7 +163,7 @@ namespace sw
                 vector<uint8> chunk;
                 for ( uint64 offset = 0;; )
                 {
-                    if ( FileUtil::readFile( sourcePath, chunk, offset, ContentHash::kStreamChunkBytes ) == false || writer.append( chunk.data(), chunk.size() ).has_value() == false )
+                    if ( FileUtil::readFile( sourcePath, chunk, offset, ContentHash::kStreamChunkBytes ).has_value() == false || writer.append( chunk.data(), chunk.size() ).has_value() == false )
                         return false;
                     offset += chunk.size();
                     if ( chunk.size() < ContentHash::kStreamChunkBytes )
@@ -236,7 +237,7 @@ namespace sw
             text.append( input._source );
         }
         text.append( "\n" );
-        return FileUtil::writeTextFile( absPath, text );
+        return FileUtil::writeTextFile( absPath, text ).has_value();
     }
 
     bool CookRecord::read( const AbsolutePath& absPath, CookRecord& outRecord )
@@ -334,20 +335,29 @@ namespace sw
         { return input.computeCurrentHash() != input._contentHash; } );
     }
 
-    expected<void> DerivedDataConfig::validate() const
+    void DerivedDataConfig::validate( ValidationContext& context ) const
     {
         if ( _listLayer.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the DDC config needs at least one layer", kConfigFile.getPath() } );
+        {
+            context.addError( "DerivedDataConfig.Invalid", "the DDC config needs at least one layer" );
+            return;
+        }
         for ( const DerivedDataLayerConfig& entry : _listLayer )
         {
             // 폴더와 환경 변수 중 정확히 하나 — 둘 다 적으면 어느 쪽이 이기는지가 숨은 규칙이 된다.
             if ( entry._name.empty() || entry._root.empty() == entry._rootEnvironment.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a DDC layer needs a _name and exactly one of _root or _rootEnvironment", entry._name } );
+            {
+                context.addError( "DerivedDataConfig.Invalid", "a DDC layer needs a _name and exactly one of _root or _rootEnvironment (%#)", entry._name );
+                return;
+            }
             // 쓰는 층은 정리 규칙이 필수다 — 없으면 쿠킹 팩 항목이 코드 지문마다 쌓여 디스크를 채운다(2026-11-19 로컬 111 GB).
             if ( entry._access == DerivedDataAccess::ReadWrite && entry._unusedFileAgeDays == 0 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a ReadWrite DDC layer needs _unusedFileAgeDays of at least 1", entry._name } );
+            {
+                context.addError( "DerivedDataConfig.Invalid", "a ReadWrite DDC layer needs _unusedFileAgeDays of at least 1 (%#)", entry._name );
+                return;
+            }
         }
-        return {};
+        return;
     }
 
     DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> listLayer )
@@ -361,7 +371,7 @@ namespace sw
         AbsolutePath      overrideRoot;
         if ( engine::areEngineSubsystemsBound() && engine::getSubsystem<CommandLine>().getArgument( CommandLineArgument::DDC_DIR, overrideRoot ) )
             return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } } };
-        const expected<DerivedDataConfig> config = ConfigManager::readConfig( DerivedDataConfig::kConfigFile );
+        const expected<DerivedDataConfig> config = ConfigSubsystem::readConfig( DerivedDataConfig::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
         const DerivedDataBucketConfig* const pBucket = VectorUtil::findIf( config->_listBucket, [bucketName]( const DerivedDataBucketConfig& entry )

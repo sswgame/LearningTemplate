@@ -5,7 +5,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -57,11 +57,11 @@ namespace
         [[nodiscard]] bool setUp()
         {
             (void)_domain.makeDiskFolder( "scavenger/data" ); // 폴더만 만든다
-            return FileUtil::writeTextFile( _domain.makeDiskPath( "scavenger/data/threats.spawns.xml" ), kScavengerGameModeThreats ) &&
-                   FileUtil::writeTextFile( _domain.makeDiskPath( "scavenger/data/terminal.shops.xml" ), kScavengerGameModeShops ) &&
-                   FileUtil::writeTextFile( _domain.makeDiskPath( "scavenger/data/moon.weather.xml" ), kScavengerGameModeWeather ) &&
-                   _items.loadFromXMLText( kScavengerGameModeItems, "ScavengerGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<ItemCatalog>( &_items ) &&
-                   _catalog.loadFromXMLText( kScavengerGameModeXML, "ScavengerGameModeTest" ) && _scope.bind<ScavengerCatalog>( &_catalog );
+            return FileUtil::writeTextFile( _domain.makeDiskPath( "scavenger/data/threats.spawns.xml" ), kScavengerGameModeThreats ).has_value() &&
+                   FileUtil::writeTextFile( _domain.makeDiskPath( "scavenger/data/terminal.shops.xml" ), kScavengerGameModeShops ).has_value() &&
+                   FileUtil::writeTextFile( _domain.makeDiskPath( "scavenger/data/moon.weather.xml" ), kScavengerGameModeWeather ).has_value() &&
+                   _items.loadFromDetachedText( kScavengerGameModeItems, "ScavengerGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<ItemCatalog>( &_items ) &&
+                   _catalog.loadFromDetachedText( kScavengerGameModeXML, "ScavengerGameModeTest" ) && _scope.bind<ScavengerCatalog>( &_catalog );
         }
 
         static bool setProperty( ScavengerGameModeComponent& director, const utf8* pName, const string& text )

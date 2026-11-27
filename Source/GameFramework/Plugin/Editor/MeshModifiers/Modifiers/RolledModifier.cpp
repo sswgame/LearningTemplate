@@ -42,16 +42,16 @@ namespace sw::editor
             const uint32  axis   = context._axisIndex;
             const uint32  axisU  = ( axis + 1 ) % 3;
             const uint32  axisV  = ( axis + 2 ) % 3;
-            const float32 start  = MeshModifierUtil::getComponent( context._bounds._min, axis ) + getFloat( _startParam ) * MeshModifierUtil::getAxisLength( context );
-            const float32 height = MeshModifierUtil::getComponent( point._position, axis );
+            const float32 start  = MeshModifier::getComponent( context._bounds._min, axis ) + getFloat( _startParam ) * MeshModifier::getAxisLength( context );
+            const float32 height = MeshModifier::getComponent( point._position, axis );
             if ( height <= start )
                 return point._position;
 
             const float32 direction = MathUtil::toRadian( getFloat( _directionParam ) );
             const float32 cosDir    = MathUtil::cos( direction );
             const float32 sinDir    = MathUtil::sin( direction );
-            const float32 coordU    = MeshModifierUtil::getComponent( point._position, axisU );
-            const float32 coordV    = MeshModifierUtil::getComponent( point._position, axisV );
+            const float32 coordU    = MeshModifier::getComponent( point._position, axisU );
+            const float32 coordV    = MeshModifier::getComponent( point._position, axisV );
             const float32 rollX     = coordU * cosDir + coordV * sinDir; // 말리는 방향 성분
             const float32 sideY     = -coordU * sinDir + coordV * cosDir;
 
@@ -65,9 +65,9 @@ namespace sw::editor
             const float32 newH   = start + ( radius - rollX ) * sinPhi + extra * cosPhi;
 
             float3 result = point._position;
-            MeshModifierUtil::setComponent( result, axis, newH );
-            MeshModifierUtil::setComponent( result, axisU, newX * cosDir - sideY * sinDir );
-            MeshModifierUtil::setComponent( result, axisV, newX * sinDir + sideY * cosDir );
+            MeshModifier::setComponent( result, axis, newH );
+            MeshModifier::setComponent( result, axisU, newX * cosDir - sideY * sinDir );
+            MeshModifier::setComponent( result, axisV, newX * sinDir + sideY * cosDir );
             return result;
         }
 

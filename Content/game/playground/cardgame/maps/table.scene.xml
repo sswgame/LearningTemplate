@@ -64,7 +64,12 @@
 					                         _confirmAction="Card.Confirm"
 					                         _endTurnAction="Card.EndTurn"
 					                         _cardPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
-					                         _enemyPrefab="guid:d2d9056c68a15eabd00a04317606c0de" />
+					                         _enemyPrefab="guid:d2d9056c68a15eabd00a04317606c0de"
+					                         _playableColor="0.95,0.95,0.85,1"
+					                         _disabledColor="0.4,0.4,0.42,1"
+					                         _pickedColor="1,0.85,0.25,1"
+					                         _pileColor="0.25,0.35,0.75,1"
+					                         _enemyColor="0.85,0.25,0.3,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:98f221769b87d86e0d4114562dbe515b" />
 				</_listComponent>

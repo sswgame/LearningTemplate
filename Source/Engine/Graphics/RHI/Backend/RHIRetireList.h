@@ -9,7 +9,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
@@ -68,6 +68,30 @@ namespace sw
                 lock.lock();
             }
             extractReady( threshold, outListItem );
+        }
+
+        /**
+         * @brief 이 목록과 @p other 를 한 잠금 구간에서 함께 꺼냅니다. 두 출력의 용량을 먼저 모두 확보하고, 꺼내는 사이에는 잠금을 놓지 않는다.
+         * @details 두 목록의 실행 순서가 뜻인 쪽(`RHIReleaseQueue` 의 통지 → 해제)이 쓴다. 목록마다 `extractReadyReserving` 을 부르면 둘째 목록의 용량을 늘리는 동안
+         *          다른 스레드가 둘째 목록만 꺼내 먼저 실행할 수 있다(첫째를 이 스레드가 이미 가져간 뒤에).
+         */
+        template <typename TLock, typename TOtherItem>
+        void extractReadyTogetherReserving( UniqueLock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem, RHIRetireList<TOtherItem>& other,
+                                            vector<TOtherItem>& outListOther ) SW_REQUIRES_LOCK( lock )
+        {
+            for ( ;; )
+            {
+                const size_t neededCapacity      = outListItem.size() + countReady( threshold );
+                const size_t neededOtherCapacity = outListOther.size() + other.countReady( threshold );
+                if ( neededCapacity <= outListItem.capacity() && neededOtherCapacity <= outListOther.capacity() )
+                    break;
+                lock.unlock();
+                outListItem.reserve( neededCapacity );
+                outListOther.reserve( neededOtherCapacity );
+                lock.lock();
+            }
+            extractReady( threshold, outListItem );
+            other.extractReady( threshold, outListOther );
         }
 
         /** @brief 키와 상관없이 모든 항목을 넣은 순서대로 @p outListItem 뒤에 붙이고 비웁니다(종료 · GPU 유휴 뒤 남은 해제를 모두 실행할 때). */

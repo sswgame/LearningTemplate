@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -354,10 +354,10 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "MonsterHuntCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadAlchemyItem( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadMonster( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadContract( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadAlchemyItem( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadMonster( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadContract( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MonsterHuntMonsterDef>    _monsterCatalog;

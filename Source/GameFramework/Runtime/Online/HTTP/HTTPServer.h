@@ -13,13 +13,13 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPLink.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 
 namespace sw
 {
@@ -77,7 +77,7 @@ namespace sw
         {
             unique_ptr<HTTPLink> _link{}; ///< 연결을 받은 자리에서 연다(`onStreamOpened`)
             HTTPMessageParser    _parser{};
-            vector<uint8>        _plainBytes{};
+            SecretBuffer         _plainBytes{}; ///< TLS 가 푼 요청 조각(폼 · 리다이렉트 코드). 파서에 넘긴 뒤 지운다
             uint8                _bComplete{ SW_FALSE };
         };
 

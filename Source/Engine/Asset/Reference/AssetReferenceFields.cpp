@@ -24,7 +24,7 @@ namespace sw
     {
         struct AssetReferenceFieldsInternal
         {
-            /** @brief 경로 낱말을 가르는 글자입니다(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 리소스 이름 규칙(`[a-z0-9_.-/]`) 안에는 오지 않는다. */
+            /** @brief 경로 낱말을 가르는 글자입니다(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 에셋 이름 규칙(`[a-z0-9_.-/]`) 안에는 오지 않는다. */
             static constexpr string_view kTokenSeparators = ",; \t\r\n#"; // `#` 뒤는 파일 안의 항목 id 다(`DataCatalogInheritance`) - 참조는 앞의 파일이다
             /** @brief 이 글자가 든 낱말은 경로가 아니라 틀입니다(`{bind:…}` · CMake `${…}` · 와일드카드). */
             static constexpr string_view kTemplateCharacters = "{}$*%<>";
@@ -125,7 +125,7 @@ namespace sw
 {
     void AssetIDSet::addFile( string_view assetID )
     {
-        const string lowered = FileUtil::normalizePath( assetID ).str();
+        const string lowered = PathText::normalizePath( assetID ).str();
         size_t       slash   = lowered.rfind( '/' );
         while ( slash != string::npos && slash > 0 )
         {
@@ -217,14 +217,14 @@ namespace sw
 
     bool AssetReferenceFields::isTextAsset( string_view assetID ) const
     {
-        const string lowered = FileUtil::normalizePath( assetID ).str();
+        const string lowered = PathText::normalizePath( assetID ).str();
         return std::any_of( _listTextExtension.begin(), _listTextExtension.end(), [&lowered]( const string& extension )
         { return StringUtil::endsWith( lowered, extension ); } );
     }
 
     bool AssetReferenceFields::isReferrer( string_view assetID ) const
     {
-        const string lowered = FileUtil::normalizePath( assetID ).str();
+        const string lowered = PathText::normalizePath( assetID ).str();
         // 리다이렉트 표(`redirects.xml`)는 옛 id 를 적는 글이다 — 있는지 검사하거나 옮기기가 고칠 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다).
         if ( isTextAsset( lowered ) == false || AssetReferenceFieldsInternal::startsWithDomain( lowered, _listUncheckedDomain ) || AssetRedirect::isTable( lowered ) )
             return false;
@@ -248,9 +248,9 @@ namespace sw
 
     AssetReferenceSyntax AssetReferenceFields::getSyntaxOf( string_view path )
     {
-        if ( FileUtil::hasExtension( path, ".json" ) )
+        if ( PathText::hasExtension( path, ".json" ) )
             return AssetReferenceSyntax::JSON;
-        const bool bCMake = FileUtil::hasExtension( path, ".cmake" ) || StringUtil::endsWith( FileUtil::normalizeSeparators( path ), "/CMakeLists.txt" ) || path == "CMakeLists.txt";
+        const bool bCMake = PathText::hasExtension( path, ".cmake" ) || StringUtil::endsWith( PathText::normalizeSeparators( path ), "/CMakeLists.txt" ) || path == "CMakeLists.txt";
         return bCMake ? AssetReferenceSyntax::CMake : AssetReferenceSyntax::XML;
     }
 
@@ -281,11 +281,11 @@ namespace sw
                 // GUID 참조 — 지금 경로는 런타임 색인이 안다. 풀리지 않으면 글 그대로 두어 있음 판정이 잡는다(고르거나 버리지 않는다).
                 reference._guid                 = AssetRegistry::parseReferenceText( token );
                 const optional<string> resolved = reference._guid.has_value() ? AssetRegistry::resolve( *reference._guid ) : optional<string>{};
-                reference._path                 = resolved.has_value() ? FileUtil::normalizePath( *resolved ).str() : string( token );
+                reference._path                 = resolved.has_value() ? PathText::normalizePath( *resolved ).str() : string( token );
             }
             else
             {
-                reference._path = FileUtil::normalizePath( token ).str();
+                reference._path = PathText::normalizePath( token ).str();
                 if ( AssetReferenceFieldsInternal::startsWithDomain( reference._path, _listDomain ) == false )
                     continue;
             }
@@ -518,8 +518,8 @@ namespace sw
 
     vector<AssetReferenceRewriteRule> AssetReferenceFields::makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const
     {
-        const string                      oldPath = FileUtil::normalizePath( oldID ).str();
-        const string                      newPath = FileUtil::normalizePath( newID ).str();
+        const string                      oldPath = PathText::normalizePath( oldID ).str();
+        const string                      newPath = PathText::normalizePath( newID ).str();
         vector<AssetReferenceRewriteRule> listRule{
             AssetReferenceRewriteRule{ oldPath, newPath, bFolder }
         };
@@ -550,8 +550,8 @@ namespace sw
                 };
                 if ( hasSourceExtension( oldImported ) == false || hasSourceExtension( newImported ) == false )
                     continue;
-                oldImported = FileUtil::removeExtension( oldImported );
-                newImported = FileUtil::removeExtension( newImported );
+                oldImported = PathText::removeExtension( oldImported );
+                newImported = PathText::removeExtension( newImported );
             }
             // 산출물은 `<이름>.mesh` · `<이름>/…` 라 접두로 바꾼다.
             listRule.push_back( AssetReferenceRewriteRule{ oldImported.substr( 1 ), newImported.substr( 1 ), true } );

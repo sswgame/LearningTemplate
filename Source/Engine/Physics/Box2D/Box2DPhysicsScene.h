@@ -13,18 +13,19 @@
  *  - 스레드. `PhysicsSettings::_workerCount2D` 가 2 이상이면 씬마다 전용 워커(`Box2DWorkerPool`)를 붙인다. 소유 규칙 · 잠금 순서 · 결정성은 그 헤더에 있다.
  */
 #pragma once
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/map.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Physics/Collision/PhysicsContact.h"
+#include "Engine/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
 
@@ -38,7 +39,8 @@ namespace sw
     class Box2DPhysicsScene final : public IPhysicsScene2D
     {
     public:
-        explicit Box2DPhysicsScene( const PhysicsSettings& settings );
+        /** @brief @p threadKey 는 워커(`_workerCount2D` 가 2 이상)를 띄울 때 쓴다 — `PhysicsBackend::createScene2D` 만 만든다. */
+        Box2DPhysicsScene( const PhysicsSettings& settings, ThreadCreationKey threadKey );
         ~Box2DPhysicsScene() override;
 
         Box2DPhysicsScene( const Box2DPhysicsScene& )            = delete;
@@ -53,19 +55,14 @@ namespace sw
         const CollisionLayers&               getLayerCollision() const override { return _layers; }
         void                                 drawDebug( IPhysicsDebugRenderer& renderer ) const override;
 
-        PhysicsShapeHandle createShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material ) override;
-        PhysicsShapeHandle createCompoundShape( span<const PhysicsShapeHandle> listChild ) override;
-        void               destroyShape( PhysicsShapeHandle shape ) override;
+        void destroyShape( PhysicsShapeHandle shape ) override;
 
-        PhysicsBodyHandle createBody( const PhysicsBodyDesc2D& desc ) override;
-        void              createBodies( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
-        void              destroyBody( PhysicsBodyHandle body ) override;
-        void              destroyBodies( span<const PhysicsBodyHandle> listBody ) override;
-        bool              setBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass ) override;
-        bool              isBodyValid( PhysicsBodyHandle body ) const override;
-        uint32            getBodyCount() const override;
-        void              setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
-        bool              isBodyEnabled( PhysicsBodyHandle body ) const override;
+        void   destroyBody( PhysicsBodyHandle body ) override;
+        void   destroyBodies( span<const PhysicsBodyHandle> listBody ) override;
+        bool   isBodyValid( PhysicsBodyHandle body ) const override;
+        uint32 getBodyCount() const override;
+        void   setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
+        bool   isBodyEnabled( PhysicsBodyHandle body ) const override;
 
         const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listMovedBody; }
         bool                             getBodyTransform( PhysicsBodyHandle body, float2& outPosition, float32& outRotation ) const override;
@@ -96,22 +93,19 @@ namespace sw
         void            setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
         bool            drawBodyDebug( PhysicsBodyHandle body, IPhysicsDebugRenderer& renderer ) const override;
 
-        PhysicsJointHandle createJoint( const PhysicsJointDesc2D& desc ) override;
-        void               destroyJoint( PhysicsJointHandle joint ) override;
-        bool               isJointValid( PhysicsJointHandle joint ) const override;
-        void               setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor ) override;
-        float32            getJointPosition( PhysicsJointHandle joint ) const override;
+        void    destroyJoint( PhysicsJointHandle joint ) override;
+        bool    isJointValid( PhysicsJointHandle joint ) const override;
+        void    setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor ) override;
+        float32 getJointPosition( PhysicsJointHandle joint ) const override;
         /** @brief 평면에는 Cone 관절이 없다 — 늘 오류다(회전 관절은 `setJointMotor` 의 각 목표로 끈다). */
         void driveJointToRotation( PhysicsJointHandle joint, const float32& targetRotationA, const float32& targetRotationB, float32 maxTorque ) override;
 
-        PhysicsCharacterHandle  createCharacter( const PhysicsCharacterDesc2D& desc ) override;
         void                    destroyCharacter( PhysicsCharacterHandle character ) override;
         PhysicsCharacterState2D moveCharacter( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime ) override;
         void                    moveCharacters( span<const PhysicsCharacterMove2D> listMove, float32 deltaTime ) override;
         PhysicsCharacterState2D replayCharacterMove( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime ) override;
         void                    setCharacterPosition( PhysicsCharacterHandle character, const float2& position ) override;
         void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
-        bool                    setCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
         bool                    getCharacterState( PhysicsCharacterHandle character, PhysicsCharacterState2D& outState ) const override;
 
         bool   raycast( const float2& origin, const float2& direction, float32 maxDistance, const PhysicsQueryFilter& filter, PhysicsCastHit2D& outHit ) const override;
@@ -125,6 +119,16 @@ namespace sw
                              vector<PhysicsBodyHandle>& outListBody ) const override;
 
     private:
+        // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
+        PhysicsShapeHandle     createValidShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material ) override;
+        PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> listChild ) override;
+        PhysicsBodyHandle      createValidBody( const PhysicsBodyDesc2D& desc ) override;
+        void                   createValidBodies( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
+        bool                   setValidBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass ) override;
+        PhysicsJointHandle     createValidJoint( const PhysicsJointDesc2D& desc ) override;
+        PhysicsCharacterHandle createValidCharacter( const PhysicsCharacterDesc2D& desc ) override;
+        bool                   setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
+
         using ShapeDescList = vector<PhysicsShapeDesc2D>;
 
         /** @brief 센서가 아닌 셰이프의 마스크에만 있는 비트입니다(`makeFilter`). 레이어 비트(0..31) 밖입니다. */
@@ -168,6 +172,13 @@ namespace sw
             hashed_string                   _material{};
         };
 
+        /** @brief Box2D 셰이프 하나의 주인 바디와 재질 이름입니다(접촉 사건이 표면 종류를 싣는다). */
+        struct ShapeOwner
+        {
+            PhysicsBodyHandle _body{};
+            hashed_string     _material{};
+        };
+
         /** @brief 셰이프 하나를 바디에 붙입니다. 셰이프 id(체인이면 선분들)를 기록에 더합니다. */
         [[nodiscard]] bool attachShape( BodyRecord& record, const PhysicsShapeDesc2D& shape, const hashed_string& defaultMaterial, PhysicsBodyHandle handle );
         /** @brief 체인 셰이프(점 4 개 이상)를 바디에 붙이고 선분들을 기록에 더합니다. */
@@ -196,6 +207,10 @@ namespace sw
         /** @brief 켜진 바디 하나의 셰이프를 지금 자세로 선으로 냅니다(`drawDebug` 와 `drawBodyDebug` 가 나눠 쓴다). */
         void              drawBodyRecord( const BodyRecord& record, IPhysicsDebugRenderer& renderer ) const;
         PhysicsBodyHandle findHandleOfShape( b2ShapeId shapeID ) const;
+        /** @brief 셰이프 @p shapeID 의 바디와 재질입니다(맵 조회 한 번). 모르는 셰이프면 nullptr 입니다. */
+        const ShapeOwner* findShapeOwner( b2ShapeId shapeID ) const;
+        /** @brief 이번 스텝의 고체 시작 · 유지 사건에 두 바디의 상대 속도(접점 · 중심)를 채웁니다. */
+        void fillContactVelocity();
         /** @brief 쌍 예외 필터 관절 테이블에서 @p body 가 포함된 것을 지웁니다(바디를 지우면 Box2D 가 관절도 지웁니다). */
         void removePairJoints( PhysicsBodyHandle body );
         /** @brief 스텝이 낸 Box2D 이벤트를 추적기에 넣고 충격량을 채웁니다. */
@@ -217,7 +232,7 @@ namespace sw
         SlotHandleTable<JointRecord>              _joints;
         SlotHandleTable<CharacterRecord>          _characters;
         SlotHandleTable<ShapeRecord>              _shapes;
-        unordered_map<uint64, PhysicsBodyHandle>  _mapShapeToBody;     ///< 셰이프 id(인덱스 | 세대 << 32)에서 바디로 가는 맵이다. 지워진 셰이프의 끝 이벤트도 찾는다.
+        unordered_map<uint64, ShapeOwner>         _mapShapeToBody;     ///< 셰이프 id(인덱스 | 세대 << 32)에서 바디 · 재질로 가는 맵이다. 지워진 셰이프의 끝 이벤트도 찾는다.
         map<pair<uint64, uint64>, b2JointId>      _mapPairToJoint;     ///< 충돌을 끈 바디 쌍(작은 핸들 먼저)에서 필터 관절로 가는 맵이다.
         mutable vector<b2ContactData>             _listContactScratch; ///< 충격량을 읽을 때 쓰는 버퍼다(할당을 재사용한다).
         PhysicsContactTracker<PhysicsDimension2D> _contactTracker;

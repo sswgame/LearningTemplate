@@ -5,7 +5,7 @@
  *          라이브러리 헤더는 .cpp 에만 있다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 struct wl_display;
 struct xdg_surface;

@@ -5,7 +5,7 @@
  *          `Animator.SetFloat("Speed", …)` 를 넣는 자리다. 속도는 주 메시의 월드 위치 차이에서 얻으므로 옮기는 방법을 가리지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"

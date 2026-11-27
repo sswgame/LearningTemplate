@@ -3,7 +3,7 @@
 #include "Engine/Config/NetEmulationPresetTable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Network/Transport/NetEmulation.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"

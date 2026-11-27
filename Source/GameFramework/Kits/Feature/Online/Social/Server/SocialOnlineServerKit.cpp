@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/GroupChannelMembership.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialKitConfig.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialLogic.h"
@@ -34,7 +34,7 @@ namespace sw
             {
             }
 
-            bool isBlocked( AccountID ownerID, AccountID otherID ) const override { return _pService->isBlockedLocal( ownerID, otherID ); }
+            AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override { return _pService->queryBlockLocal( ownerID, otherID ); }
 
         private:
             const SocialLogic* _pService;

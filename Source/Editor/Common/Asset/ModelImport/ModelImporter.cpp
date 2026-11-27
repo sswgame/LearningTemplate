@@ -20,14 +20,15 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Asset/AssetImportDigest.h"
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Asset/ImportedAssetStore.h"
-#include "Editor/Common/Asset/ModelImport/MeshFracture.h"
+#include "Editor/Common/Asset/ModelImport/MeshFractureUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportAnimation.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
@@ -35,13 +36,14 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportVrm.h"
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
+#include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/AnimationSet.h"
-#include "Engine/Animation/Codec/AnimationCodec.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Cook/CookRecord.h"
@@ -53,7 +55,7 @@
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Graphics/RHI/RHITypes.h"
+#include "Engine/Graphics/RHI/RHIMinimal.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #define CGLTF_IMPLEMENTATION
@@ -255,7 +257,7 @@ namespace sw::editor
              * @param listSectionMaterialName 구간을 나누는 glTF 머티리얼마다의 이름입니다(VRM · 머티리얼이 여럿인 텍스처 glTF). 본 메시를 머티리얼 구간으로도 나눕니다.
              */
             [[nodiscard]] static bool readSkinnedModel( const cgltf_data& data, const vector<const cgltf_node*>& listRoot, const ModelImportRule& rule, const AbsolutePath& sourcePath,
-                                                        const vector<string>& listSectionMaterialName, TaskManager* pTaskManager, ModelImportResult& outResult )
+                                                        const vector<string>& listSectionMaterialName, TaskSubsystem* pTaskManager, ModelImportResult& outResult )
             {
                 unordered_map<const cgltf_node*, int32> mapJointBone;
                 vector<float4x4>                        listParentOffset;
@@ -367,7 +369,7 @@ namespace sw::editor
 
             /** @brief 애니메이션마다 클립 하나를 만들어 규칙의 코덱으로 압축합니다(@p pTaskManager 가 있으면 클립끼리 나눠 돈다 — 결과는 같다). 규칙의 클립 목록에 원본에 없는 이름이 있으면 false 입니다. */
             [[nodiscard]] static bool readClips( const cgltf_data& data, const unordered_map<const cgltf_node*, int32>& mapJointBone, const vector<float4x4>& listParentOffset,
-                                                 const ModelImportRule& rule, const AbsolutePath& sourcePath, TaskManager* pTaskManager, ModelImportResult& inoutResult )
+                                                 const ModelImportRule& rule, const AbsolutePath& sourcePath, TaskSubsystem* pTaskManager, ModelImportResult& inoutResult )
             {
                 if ( rule._bImportAnimations == SW_FALSE )
                     return true;
@@ -402,9 +404,9 @@ namespace sw::editor
 
                 vector<uint8>                 listRequestedFound( rule._listClipName.size(), SW_FALSE );
                 unordered_map<string, uint32> mapStemUse;
-                AnimationCodecSettings        settings{};
-                settings._precision     = rule._animationPrecision;
-                settings._shellDistance = rule._animationShellDistance;
+                AnimationCodecSettings        animationCodecSettings{};
+                animationCodecSettings._precision     = rule._animationPrecision;
+                animationCodecSettings._shellDistance = rule._animationShellDistance;
                 vector<ClipTask> listTask;
                 for ( cgltf_size animationIndex = 0; animationIndex < data.animations_count; ++animationIndex )
                 {
@@ -455,7 +457,7 @@ namespace sw::editor
                         task._imported._clip.addCurve( curve );
                     }
                     applyClipExtra( task._extra, task._imported );
-                    task._bCompressed = task._imported._clip.compressFrom( rawClip, *pCodec, settings, &task._imported._stats );
+                    task._bCompressed = task._imported._clip.compressFrom( rawClip, *pCodec, animationCodecSettings, &task._imported._stats );
                 };
                 if ( pTaskManager != nullptr )
                     pTaskManager->runParallelInto<ClipTask>( listTask, 2, importClip );
@@ -563,7 +565,7 @@ namespace sw::editor
 
             /** @brief 스킨이 있는 모델을 읽습니다. 규칙의 이동 · 재중심이나 LOD 는 스킨드 모델에 맞지 않아 거절합니다. 읽었으면 아바타에 없는 본을 경고합니다. */
             [[nodiscard]] static bool readSkinnedAsset( const cgltf_data& data, const vector<const cgltf_node*>& listRoot, const vector<string>& listSectionMaterialName, const ModelImportRule& rule,
-                                                        const AbsolutePath& sourcePath, TaskManager* pTaskManager, ModelImportResult& outResult )
+                                                        const AbsolutePath& sourcePath, TaskSubsystem* pTaskManager, ModelImportResult& outResult )
             {
                 const bool bMoves = rule._recenter != ModelRecenter::None || rule._arrTranslation[0] != 0.0f || rule._arrTranslation[1] != 0.0f || rule._arrTranslation[2] != 0.0f;
                 if ( bMoves )
@@ -639,7 +641,7 @@ namespace sw::editor
                 const AbsolutePath fracturePath = FileUtil::toDiskPath( FractureAsset::makePathForMesh( outputPath.str() ) );
                 if ( rule._bFracture != SW_TRUE )
                 {
-                    if ( FileUtil::exists( fracturePath ) && FileUtil::removeFile( fracturePath ) == false )
+                    if ( FileUtil::exists( fracturePath ) && FileUtil::removeFile( fracturePath ).has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.FailedRemoveStaleFracture", "Failed to remove stale fracture asset %#", fracturePath.c_str() );
                         return false;
@@ -668,8 +670,147 @@ namespace sw::editor
                 return true;
             }
 
+            /**
+             * @brief PBR 머티리얼 하나를 임포스터 굽기의 표면으로 옮깁니다(알베도 이미지를 풀고 기본 색 · 마스크 컷오프를 싣는다). 텍스처가 없으면 기본 색 × 정점 색이다.
+             * @return 알베도 이미지를 풀지 못하면 오류를 남기고 false 입니다.
+             */
+            [[nodiscard]] static bool makeImpostorSurface( const ModelImportPBRMaterial& pbr, string_view sourcePath, MeshImpostorSurface& outSurface )
+            {
+                outSurface              = MeshImpostorSurface{};
+                outSurface._baseColor   = pbr._baseColor;
+                outSurface._alphaCutoff = pbr._bAlphaCutoff == SW_TRUE ? pbr._alphaCutoff : 0.0f;
+                if ( pbr._albedo._bytes.empty() )
+                    return true;
+                RawImageData image;
+                if ( RawImageData::loadImageFromMemory( pbr._albedo._bytes.data(), pbr._albedo._bytes.size(), image ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImpostorAlbedoUnreadable", "glTF '%#': albedo image '%#' of material '%#' cannot be decoded for the impostor bake", sourcePath,
+                                     pbr._albedo._fileStem.c_str(), pbr._name.c_str() );
+                    return false;
+                }
+                outSurface._listTexel = std::move( image._bytes );
+                outSurface._width     = static_cast<uint32>( image._width );
+                outSurface._height    = static_cast<uint32>( image._height );
+                return true;
+            }
+
+            /**
+             * @brief 규칙에 `impostor` 가 있으면 메시의 팔면체 임포스터를 굽고 서술을 메시 데이터에 싣습니다(`.mesh` 의 `IMPO`). 아틀라스는 `writeImpostorAtlas` 가 옆 폴더에 쓴다.
+             * @details 표면은 구간마다 그 구간의 glTF PBR 머티리얼이고(`ModelImportResult::_listPBRMaterial`), 구간이 없으면 모델 머티리얼(`_pbrMaterial`)이다. 머티리얼 색을 정점에 구운
+             *          모델은 기본 색 흰색 × 정점 색이다. 툰(VRM) 구간 · 스킨드 모델은 임포스터를 받지 않는다(식생의 정적 메시만).
+             */
+            [[nodiscard]] static bool bakeImpostor( const ModelImportRule& rule, string_view sourcePath, ModelImportResult& inoutResult, MeshImpostorAtlas& outAtlas )
+            {
+                outAtlas = MeshImpostorAtlas{};
+                if ( rule._bImpostor != SW_TRUE )
+                    return true;
+                if ( inoutResult._bSkinned == SW_TRUE || inoutResult._listToonMaterial.empty() == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImpostorRuleMatchedSkinned", "Impostor rule '%#' matched %# - only static non-VRM meshes bake an impostor", rule._name.c_str(), sourcePath );
+                    return false;
+                }
+                vector<MeshImpostorSurface> listSurface;
+                if ( inoutResult._listSection.empty() )
+                {
+                    listSurface.emplace_back();
+                    if ( inoutResult._pbrMaterial._bPresent == SW_TRUE && makeImpostorSurface( inoutResult._pbrMaterial, sourcePath, listSurface.back() ) == false )
+                        return false;
+                }
+                for ( const ModelImportSection& section : inoutResult._listSection )
+                {
+                    listSurface.emplace_back();
+                    const bool bHasMaterial = section._materialIndex < inoutResult._listPBRMaterial.size();
+                    if ( bHasMaterial && makeImpostorSurface( inoutResult._listPBRMaterial[section._materialIndex], sourcePath, listSurface.back() ) == false )
+                        return false;
+                }
+                const ModelImportImpostorRule& animationCodecSettings = rule._impostor;
+                if ( MeshImpostor::bake( inoutResult._mesh, listSurface, animationCodecSettings._framesPerAxis, animationCodecSettings._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImpostorBakeFailed", "Impostor bake of %# failed (rule '%#') - see the bake error above", sourcePath, rule._name.c_str() );
+                    return false;
+                }
+                return true;
+            }
+
+            /** @brief 구운 임포스터 아틀라스를 메시 옆 폴더에 DDS 두 장으로 씁니다(`MeshImpostor::makeAlbedoPath`). 임포스터가 없으면 아무것도 하지 않는다(옆 폴더는 임포트마다 비운다). */
+            [[nodiscard]] static bool writeImpostorAtlas( const MeshImpostor& impostor, const MeshImpostorAtlas& atlas, const AbsolutePath& outputPath )
+            {
+                if ( impostor._framesPerAxis == 0u )
+                    return true;
+                const AbsolutePath albedoPath = FileUtil::toDiskPath( MeshImpostor::makeAlbedoPath( outputPath.str() ) );
+                const AbsolutePath normalPath = FileUtil::toDiskPath( MeshImpostor::makeNormalDepthPath( outputPath.str() ) );
+                if ( FileUtil::ensureParentDirectoryExists( albedoPath ).has_value() == false || impostor.writeAtlasTextures( atlas, albedoPath, normalPath ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostor", "Failed to write impostor atlas %#", albedoPath.c_str() );
+                    return false;
+                }
+                SW_LOG_INFO_ID( "ModelImporter.ImpostorBaked", "Baked impostor %# (%# x %# frames of %# px, radius %#)", albedoPath.c_str(), impostor._framesPerAxis, impostor._framesPerAxis,
+                                impostor._frameResolution, impostor._radius );
+                return true;
+            }
+
+            /**
+             * @brief 읽은 모델 @p result 의 산출물(`.mesh` · 임포스터 아틀라스 · 머티리얼 · 파쇄 · 스켈레톤 · 부착 메시 · 클립 · 프리팹)을 씁니다. 하나라도 지면 오류를 남기고 false 입니다(앞 판 되돌리기는 `importModel`).
+             * @details 임포스터는 부르는 쪽이 미리 굽는다(@p impostorAtlas). 서술이 `.mesh` 에 든다.
+             */
+            [[nodiscard]] static bool writeImportedFiles( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, ModelImportResult& result,
+                                                          const MeshImpostorAtlas& impostorAtlas )
+            {
+                const AbsolutePath sideFolder = ModelImporter::makeImportedSideFolder( outputPath );
+                if ( MeshAssetFormat::saveToFile( outputPath, result._mesh ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.FailedWriteMeshAsset", "Failed to write mesh asset %#", outputPath.str() );
+                    return false;
+                }
+                if ( writeImpostorAtlas( result._mesh._impostor, impostorAtlas, outputPath ) == false )
+                    return false;
+                if ( ModelImportMaterial::writeMaterialSections( assetPaths, result, sourcePath, sideFolder ) == false )
+                    return false;
+                if ( ModelImportMaterial::writePBRMaterial( assetPaths, result, sourcePath, sideFolder ) == false )
+                    return false;
+                if ( writeFractureAsset( result, rule, sourcePath.str(), outputPath ) == false )
+                    return false;
+                const string stem = PathText::removeExtension( PathText::getFileNamePart( outputPath.str() ) );
+                if ( result._bSkinned == SW_FALSE )
+                {
+                    if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
+                        return false;
+                    SW_LOG_INFO_ID( "ModelImporter.ImportedModelTriangles", "Imported model: %# -> %# (%# triangles)", sourcePath.str(), outputPath.str(), result._mesh._listIndex.size() / 3 );
+                    return true;
+                }
+
+                SkeletonVariant skeletonFileData{};
+                if ( writeAttachments( assetPaths, result, sideFolder, skeletonFileData._listAttachment ) == false )
+                    return false;
+                // 스켈레톤은 내용당 한 벌이고, 모델 옆 파일은 그것을 가리키는 차이 없는 변형이다 — 데이터가 적은 경로(프리팹 · 본 LOD · 리타깃 프로필)는 그대로다.
+                AbsolutePath sharedSkeletonPath;
+                if ( writeSharedSkeleton( result._skeleton, outputPath, sharedSkeletonPath ) == false )
+                    return false;
+                skeletonFileData._base = assetPaths.toAssetID( sharedSkeletonPath );
+                StringBuilder<constant::buffer::kMax256> skeletonNameBuilder;
+                skeletonNameBuilder.appendFormat( "%#%#", stem, Skeleton::kExtension );
+                const AbsolutePath skeletonPath = sideFolder.join( skeletonNameBuilder.view() );
+                if ( ImportedAssetStore::writeResultText( skeletonPath, skeletonFileData.toXML() ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSkeleton", "Failed to write skeleton %#", skeletonPath.c_str() );
+                    return false;
+                }
+                if ( ModelImportVrm::writeVrmAvatar( result, sourcePath.str(), sideFolder, stem ) == false )
+                    return false;
+                if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
+                    return false;
+                [[maybe_unused]] uint64 rawByteTotal        = 0;
+                [[maybe_unused]] uint64 compressedByteTotal = 0;
+                if ( writeClips( assetPaths, result, rule, sourcePath, sideFolder, stem, rawByteTotal, compressedByteTotal ) == false )
+                    return false;
+                SW_LOG_INFO_ID( "ModelImporter.ImportedSkinnedModelTriangles", "Imported skinned model: %# -> %# (%# triangles, %# bones, %# attachments, %# clips, clips %# -> %# bytes)", sourcePath.str(),
+                                outputPath.str(), result._mesh._listIndex.size() / 3, result._skeleton.getBoneCount(), result._listAttachment.size(), result._listClip.size(), rawByteTotal,
+                                compressedByteTotal );
+                return true;
+            }
+
             /** @brief 결과 자리의 비교 열쇠입니다(확장자를 뗀 소문자 경로 — 파일 이름의 대소문자는 OS 가 구분하지 않는다). */
-            static string makeFootprint( string_view path ) { return StringUtil::toLower( FileUtil::normalizeSeparators( FileUtil::removeExtension( path ) ).c_str() ); }
+            static string makeFootprint( string_view path ) { return StringUtil::toLower( PathText::normalizeSeparators( PathText::removeExtension( path ) ).c_str() ); }
 
             /** @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 모읍니다(원본 폴더 `<x>/models_raw/<y>/` 의 모델 파일). */
             static unordered_set<string> collectNestedFootprints( const AbsolutePath& importedMeshPath )
@@ -758,9 +899,9 @@ namespace sw::editor
 
                 // 잠그지 않는다: 이름이 내용 지문이라 워커 둘이 같은 파일을 써도 같은 글이고, `writeTextFile` 은 저마다의 임시 파일에 쓴 뒤 바꿔 끼운다.
                 string existing;
-                if ( FileUtil::exists( outSharedPath ) && FileUtil::readTextFile( outSharedPath, existing ) && existing == body )
+                if ( FileUtil::exists( outSharedPath ) && FileUtil::readTextFile( outSharedPath, existing ).has_value() && existing == body )
                     return true;
-                if ( FileUtil::writeTextFile( outSharedPath, body ) == false )
+                if ( FileUtil::writeTextFile( outSharedPath, body ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSkeleton", "Failed to write skeleton %#", outSharedPath.c_str() );
                     return false;
@@ -783,13 +924,13 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.ClipSourceNotUnderRaw", "'%#' is not under %#/ - there is no shared store for its clips", sourcePath.str(), ModelImporter::kRawFolder.data() );
                     return false;
                 }
-                const string settingsText = rule.makeClipSettingsText();
+                const string optionsText = rule.makeClipOptionsText();
                 AnimationSet animationSet;
                 for ( const ModelImportClip& imported : result._listClip )
                 {
                     vector<uint8> bytes;
                     imported._clip.makeBytes( bytes );
-                    const string key = ImportedAssetStore::makeKey( bytes.data(), bytes.size(), settingsText );
+                    const string key = ImportedAssetStore::makeKey( bytes.data(), bytes.size(), optionsText );
                     // 이름을 앞에 붙인다 - 키만으로는 Quick Open · 브라우저 · 로그에서 어떤 클립인지 알 수 없다(언리얼 · 유니티도 에셋을 이름으로 찾는다). 이름까지 같아야 한 벌이다.
                     StringBuilder<constant::buffer::kMax256> clipKeyBuilder;
                     clipKeyBuilder.appendFormat( "%#_%#", imported._fileStem, key );
@@ -826,7 +967,7 @@ namespace sw::editor
         {
         public:
             /** @brief @p assetPaths 는 부른 스레드가 찾아 넘긴 경로 상태다 — `importSource` 가 워커에서 돌아 서비스를 찾지 않는다. */
-            ModelRawImporter( const AssetPaths& assetPaths, const ModelImportConfig& config, const TextureImportConfig& textureConfig, TaskManager* pTaskManager )
+            ModelRawImporter( const AssetPaths& assetPaths, const ModelImportConfig& config, const TextureImportConfig& textureConfig, TaskSubsystem* pTaskManager )
                 : _assetPaths{ assetPaths }
                 , _config{ config }
                 , _hashInput{ ModelImportHashInput::collect( textureConfig ) }
@@ -835,7 +976,7 @@ namespace sw::editor
             }
 
             string_view getRawFolderName() const override { return ModelImporter::kRawFolder; }
-            string_view getStampHeader() const override { return ModelImportUtil::kImportStampHeader; }
+            string_view getDigestHeader() const override { return ModelImportUtil::kImportDigestHeader; }
             string_view getImportedLabel() const override { return "메시"; }
             uint64      findCodeDigest() const override { return CookCodeDigest::find( "ModelImport" ); }
             /** @brief 결과 글이 `_shared/` · 머티리얼 에셋 경로를 적으므로 DDC 키에 에셋 경로를 넣는다. */
@@ -843,12 +984,12 @@ namespace sw::editor
             void         collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override { ModelImporter::collectImportedFiles( importedPath, outListPath ); }
             bool         isSourceFile( string_view path ) const override { return ModelImportUtil::isSourceModel( path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return ModelImporter::makeImportedModelPath( sourcePath ); }
-            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const override
+            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 ModelImportRule rule;
                 if ( findRule( sourcePath, assetPath, rule ) == false )
-                    return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 어긋남으로 잡히고 임포트도 같은 오류로 멈춘다
-                return ModelImporter::computeSourceHash( sourcePath, rule, _hashInput );
+                    return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
+                return ModelImporter::computeSourceHash( sourcePath, rule, _hashInput, outInput );
             }
             uint64      computeImportedHash( const AbsolutePath& importedPath ) const override { return ModelImporter::computeImportedHash( importedPath ); }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
@@ -897,14 +1038,14 @@ namespace sw::editor
             const AssetPaths&        _assetPaths;
             const ModelImportConfig& _config;
             ModelImportHashInput     _hashInput;
-            TaskManager* const       _pTaskManager; ///< 원본 하나의 클립을 나눠 돌 작업 시스템(빌림). nullptr 이면 부른 스레드가 차례로 돈다
+            TaskSubsystem* const     _pTaskManager; ///< 원본 하나의 클립을 나눠 돌 작업 시스템(빌림). nullptr 이면 부른 스레드가 차례로 돈다
         };
     } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
 {
-    bool ModelImporter::readModelAsset( const AbsolutePath& sourcePath, const ModelImportRule& rule, ModelImportResult& outResult, TaskManager* pTaskManager )
+    bool ModelImporter::readModelAsset( const AbsolutePath& sourcePath, const ModelImportRule& rule, ModelImportResult& outResult, TaskSubsystem* pTaskManager )
     {
         using Internal = ModelImporterInternal;
         outResult      = ModelImportResult{};
@@ -972,9 +1113,8 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImporter::importModel( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, TaskManager* pTaskManager )
+    bool ModelImporter::importModel( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager )
     {
-        using Internal = ModelImporterInternal;
         ModelImportResult result{};
         if ( readModelAsset( sourcePath, rule, result, pTaskManager ) == false )
             return false;
@@ -982,58 +1122,29 @@ namespace sw::editor
         if ( rule._bodySurface.empty() == false && transferBodySurface( sourcePath.str(), rule, result._mesh ) == false )
             return false;
 
-        // 옆 폴더는 임포트할 때마다 새로 쓴다. 규칙에서 빠진 클립과 사라진 부착 메시가 이전 파일로 남지 않게 하기 위해서다.
-        const AbsolutePath sideFolder = makeImportedSideFolder( outputPath );
-        if ( clearSideFiles( outputPath ) == false )
+        // 임포스터는 메시를 쓰기 전에 굽는다 — 서술이 `.mesh` 에 든다(LOD 사슬의 마지막 단계).
+        MeshImpostorAtlas impostorAtlas{};
+        if ( Internal::bakeImpostor( rule, sourcePath.str(), result, impostorAtlas ) == false )
             return false;
-        if ( MeshAssetFormat::saveToFile( outputPath, result._mesh ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.FailedWriteMeshAsset", "Failed to write mesh asset %#", outputPath.str() );
-            return false;
-        }
-        if ( ModelImportMaterial::writeMaterialSections( assetPaths, result, sourcePath, sideFolder ) == false )
-            return false;
-        if ( ModelImportMaterial::writePBRMaterial( assetPaths, result, sourcePath, sideFolder ) == false )
-            return false;
-        if ( Internal::writeFractureAsset( result, rule, sourcePath.str(), outputPath ) == false )
-            return false;
-        const string stem = FileUtil::removeExtension( FileUtil::getFileNamePart( outputPath.str() ) );
-        if ( result._bSkinned == SW_FALSE )
-        {
-            if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
-                return false;
-            SW_LOG_INFO_ID( "ModelImporter.ImportedModelTriangles", "Imported model: %# -> %# (%# triangles)", sourcePath.str(), outputPath.str(), result._mesh._listIndex.size() / 3 );
-            return true;
-        }
 
-        SkeletonVariant skeletonFileData{};
-        if ( Internal::writeAttachments( assetPaths, result, sideFolder, skeletonFileData._listAttachment ) == false )
+        // 옆 폴더는 임포트할 때마다 새로 쓴다. 규칙에서 빠진 클립과 사라진 부착 메시가 이전 파일로 남지 않게 하기 위해서다. 앞 판은 저널의 백업으로 옮겨 두고, 도중에 지면
+        // 새로 쓴 것을 지우고 앞 판을 되돌린다(언리얼 DDC · 유니티 Library 처럼 반쯤 쓴 판을 남기지 않는다). 프로세스가 죽으면 다음 기동이 앞 판을 되돌린다.
+        EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "import model" };
+        if ( transaction.begin() == false )
             return false;
-        // 스켈레톤은 내용당 한 벌이고, 모델 옆 파일은 그것을 가리키는 차이 없는 변형이다 — 데이터가 적은 경로(프리팹 · 본 LOD · 리타깃 프로필)는 그대로다.
-        AbsolutePath sharedSkeletonPath;
-        if ( Internal::writeSharedSkeleton( result._skeleton, outputPath, sharedSkeletonPath ) == false )
-            return false;
-        skeletonFileData._base = assetPaths.toAssetID( sharedSkeletonPath );
-        StringBuilder<constant::buffer::kMax256> skeletonNameBuilder;
-        skeletonNameBuilder.appendFormat( "%#%#", stem, Skeleton::kExtension );
-        const AbsolutePath skeletonPath = sideFolder.join( skeletonNameBuilder.view() );
-        if ( ImportedAssetStore::writeResultText( skeletonPath, skeletonFileData.toXML() ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSkeleton", "Failed to write skeleton %#", skeletonPath.c_str() );
-            return false;
-        }
-        if ( ModelImportVrm::writeVrmAvatar( result, sourcePath.str(), sideFolder, stem ) == false )
-            return false;
-        if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
-            return false;
-        [[maybe_unused]] uint64 rawByteTotal        = 0;
-        [[maybe_unused]] uint64 compressedByteTotal = 0;
-        if ( Internal::writeClips( assetPaths, result, rule, sourcePath, sideFolder, stem, rawByteTotal, compressedByteTotal ) == false )
-            return false;
-        SW_LOG_INFO_ID( "ModelImporter.ImportedSkinnedModelTriangles", "Imported skinned model: %# -> %# (%# triangles, %# bones, %# attachments, %# clips, clips %# -> %# bytes)", sourcePath.str(), outputPath.str(),
-                        result._mesh._listIndex.size() / 3, result._skeleton.getBoneCount(), result._listAttachment.size(), result._listClip.size(), rawByteTotal,
-                        compressedByteTotal );
-        return true;
+        vector<AbsolutePath> listOldSideFile;
+        collectSideFiles( outputPath, listOldSideFile );
+        // `.mesh` · `.fracture` 는 그 자리에 둔 채 백업한다(원자적 바꿔 끼우기로 다시 쓴다 — 도는 동안 요청 로드가 없는 메시를 읽지 않게). 옆 파일은 앞 판에서도 먼저 지웠다.
+        bool bSetAside = transaction.prepareOverwrite( outputPath ) && transaction.prepareOverwrite( FileUtil::toDiskPath( FractureAsset::makePathForMesh( outputPath.str() ) ) );
+        for ( size_t index = 0; bSetAside && index < listOldSideFile.size(); ++index )
+            bSetAside = transaction.setAside( listOldSideFile[index] );
+        // 이제 옆 폴더에서 이 모델의 것(다른 원본의 자취 밖)은 이번에 쓰는 것뿐이다 — 되돌리기가 그것을 지운다(죽은 뒤 기동의 되돌리기도).
+        const unordered_set<string> uniqueNested = ModelImporterInternal::collectNestedFootprints( outputPath );
+        bSetAside                                = bSetAside && transaction.recordFill( makeImportedSideFolder( outputPath ), vector<string>( uniqueNested.begin(), uniqueNested.end() ) );
+        if ( bSetAside && ModelImporterInternal::writeImportedFiles( assetPaths, sourcePath, rule, outputPath, result, impostorAtlas ) )
+            return transaction.commit();
+        (void)transaction.rollback(); // 되돌리지 못한 것은 rollback 이 알리고 저널이 남아 다음 기동이 다시 한다
+        return false;
     }
 
     void ModelImporter::importChangedSources( AssetSourceBatch& batch )
@@ -1065,12 +1176,12 @@ namespace sw::editor
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
     }
 
-    AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& resourceRoot, const ModelImportConfig& config, AssetImportMode mode )
+    AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, AssetImportMode mode )
     {
         TextureImportConfig textureConfig{};
         if ( textureConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
             return AssetImportSummary::makeFailed( "ModelImporter: the texture import rules could not be read (see the log)" );
-        TaskManager* const               pTaskManager = editor::findSubsystem<TaskManager>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        TaskSubsystem* const             pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
         const ModelRawImporter           importer{ assetPaths, config, textureConfig, pTaskManager };
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
@@ -1079,12 +1190,12 @@ namespace sw::editor
             problemBuilder.appendFormat( "DDC config: %# (%#)", derivedDataCache.error().message(), derivedDataCache.error().detail() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
-        AssetImportSummary    summary = AssetImportDigestUtil::importAll( resourceRoot, importer, mode, pTaskManager, *derivedDataCache );
+        AssetImportSummary    summary = AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
         unordered_set<string> uniqueDomain;
         vector<AbsolutePath>  listDomain;
         for ( const string& sourcePath : summary._listSourcePath )
         {
-            AbsolutePath domain = ImportedAssetStore::findDomainFolder( resourceRoot.join( sourcePath ) );
+            AbsolutePath domain = ImportedAssetStore::findDomainFolder( contentRoot.join( sourcePath ) );
             if ( uniqueDomain.insert( domain.str() ).second )
                 listDomain.push_back( std::move( domain ) );
         }
@@ -1096,23 +1207,23 @@ namespace sw::editor
             problemBuilder.appendFormat( "ModelImportConfig: rule %# matches no model source - its patterns are dead (a moved folder?)", rule );
             summary._listProblem.push_back( string( problemBuilder.view() ) );
         }
-        bakeRetargetedClips( assetPaths, resourceRoot, mode, summary ); // 구울 원본 클립이 위에서 막 가져온 공유 파일이다
+        bakeRetargetedClips( assetPaths, contentRoot, mode, summary ); // 구울 원본 클립이 위에서 막 가져온 공유 파일이다
         return summary;
     }
 
-    void ModelImporter::bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& resourceRoot, AssetImportMode mode, AssetImportSummary& inoutSummary )
+    void ModelImporter::bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, AssetImportMode mode, AssetImportSummary& inoutSummary )
     {
         // 손으로 쓴 셋(가져오기 산출물 `models/` 밖)의 `<clip … retarget="…"/>` 줄이 대상이다. 굽기는 클립 몇 개라 가볍다 — 가져올 때마다 다시 구워 원본 · 프로필이 바뀐 것을 놓치지 않는다.
         vector<AbsolutePath> listSetFile;
         // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 굽지 않는다(EditorContentScan 이 뺀다)
-        if ( EditorContentScan::collectFiles( resourceRoot, AnimationSet::kExtension, listSetFile, true ) == false )
+        if ( EditorContentScan::collectFiles( contentRoot, AnimationSet::kExtension, listSetFile, true ) == false )
         {
             inoutSummary._listProblem.push_back( "retarget bake: the animation sets under the content root could not be listed" );
             return;
         }
         for ( const AbsolutePath& setFile : listSetFile )
         {
-            if ( StringUtil::contains( FileUtil::normalizeSeparators( setFile.str() ), "/models/" ) )
+            if ( StringUtil::contains( PathText::normalizeSeparators( setFile.str() ), "/models/" ) )
                 continue;
             AnimationSet set;
             if ( set.loadCopyFromAsset( AssetID{ assetPaths.toAssetID( setFile ) } ) == false )
@@ -1185,7 +1296,7 @@ namespace sw::editor
         collectSideFiles( importedMeshPath, listFile );
         for ( const AbsolutePath& path : listFile )
         {
-            if ( FileUtil::removeFile( path ) )
+            if ( FileUtil::removeFile( path ).has_value() )
                 continue;
             SW_LOG_ERROR_ID( "ModelImporter.FailedClearImportedModel", "Failed to clear the imported model file %#", path.c_str() );
             return false;
@@ -1210,7 +1321,7 @@ namespace sw::editor
         return input;
     }
 
-    uint64 ModelImporter::computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input )
+    uint64 ModelImporter::computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input, AssetImportInputList& outInput )
     {
         vector<uint8> bytes;
         if ( AssetSourceLocator::readBytes( sourcePath, bytes ) == false )
@@ -1254,6 +1365,10 @@ namespace sw::editor
         const string lodText = rule.makeLODHashText();
         if ( lodText.empty() == false )
             hash = HashUtil::computeStringHash64( lodText.c_str(), lodText.size(), false, hash );
+        // 임포스터도 같다 — 규칙이 없는 모델의 해시는 그대로다. 굽기 식(`MeshImpostor`)을 바꾸면 임포터 판을 올린다.
+        const string impostorText = rule.makeImpostorHashText();
+        if ( impostorText.empty() == false )
+            hash = HashUtil::computeStringHash64( impostorText.c_str(), impostorText.size(), false, hash );
         // 장비 메시는 몸 메시의 스킨 · 체형 모프를 옮겨 쓴다 — 몸을 다시 임포트했으면 장비도 어긋남이다(DDC 열쇠도 몸마다 갈린다). 몸은 의존 순서로 먼저 임포트된다.
         if ( rule._bodySurface.empty() == false )
         {
@@ -1264,16 +1379,18 @@ namespace sw::editor
                 return 0;
             }
             hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bodyBytes.data() ), bodyBytes.size(), false, hash );
+            outInput.addAsset( rule._bodySurface ); // 에셋 입력 — GUID 로 적혀 몸 메시를 옮겨도 감시 임포트가 이 장비를 다시 대조한다
         }
         // 부가 데이터(클립 반복, 알림, 커브)를 고쳐도 다시 임포트해야 한다.
         vector<uint8>      clipDataBytes;
         const AbsolutePath clipDataPath = makeClipDataPath( sourcePath );
-        const bool         bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ) && clipDataBytes.empty() == false;
+        outInput._listFile.push_back( clipDataPath ); // 없어도 자리를 적는다(입력 기록) — 새로 만들어도 다시 임포트한다
+        const bool bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ).has_value() && clipDataBytes.empty() == false;
         if ( bHasClipData )
             hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( clipDataBytes.data() ), clipDataBytes.size(), false, hash );
 
         // 버퍼 · 이미지를 옆 파일로 둘 수 있다. 그 바이트가 바뀌어도 어긋남이어야 한다(이미지는 결과의 공유 원본으로 꺼낸다). data URI 는 이미 본문에 있다.
-        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, input._imageRuleText, hash );
+        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, input._imageRuleText, hash, outInput._listFile );
     }
 
     void ModelImporter::collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath )
@@ -1291,7 +1408,7 @@ namespace sw::editor
         {
             outListPath.push_back( file );
             string text;
-            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ) )
+            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() )
             {
                 vector<AbsolutePath> listShared;
                 ImportedAssetStore::collectReferencedFiles( importedMeshPath, text, listShared );
@@ -1330,7 +1447,7 @@ namespace sw::editor
             hash                  = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &fileHash ), sizeof( fileHash ), false, hash );
             // 옆 폴더 파일이 가리키는 공유 파일도 결과다 — 지우거나 손대면 어긋남이다.
             string text;
-            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ) )
+            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() )
                 hash = ImportedAssetStore::mixReferencedFiles( importedMeshPath, text, hash );
         }
         return hash;

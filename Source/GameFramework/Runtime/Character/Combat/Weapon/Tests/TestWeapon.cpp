@@ -2,12 +2,12 @@
 
 #include "Core/Math/Ray.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Runtime/Character/Combat/Damage/DamageMath.h"
-#include "GameFramework/Runtime/Character/Combat/Weapon/Weapon.h"
+#include "GameFramework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Foundation/Presentation/Tests/RecordingSoundPlayer.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"

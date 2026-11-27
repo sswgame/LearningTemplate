@@ -10,8 +10,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"

@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/RHIConstants.h"

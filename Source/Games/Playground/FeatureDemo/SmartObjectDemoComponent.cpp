@@ -11,7 +11,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -47,8 +47,8 @@ namespace sw
     {
         if ( acquireRequired( _scheduleDataPath, _pCatalog ) == false )
             return false;
-        const SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-        Scene* const              pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        Scene* const                pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         if ( pScene == nullptr || pScene->getObjectManager() != getObjectManager() )
         {
             SW_LOG_ERROR_ID( "FeatureDemo.SmartObjectNotInActiveScene", "Smart object demo: it is not in the active scene - the reservations cannot name its objects" );
@@ -56,7 +56,7 @@ namespace sw
         }
         _locator.initialize( pScene );
         _schedule.setActivityLocator( &_locator );
-        if ( _schedule.initialize( *_pCatalog, ScheduleSystemSettings{}, _startMinute ) == false )
+        if ( _schedule.initialize( *_pCatalog, ScheduleSimulationSettings{}, _startMinute ) == false )
             return false; // 일정 시스템이 까닭을 남겼다
         _minute = _startMinute;
         _listClaim.assign( static_cast<size_t>( _schedule.getNPCCount() ), 0 );

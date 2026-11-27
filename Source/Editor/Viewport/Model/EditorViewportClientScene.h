@@ -5,10 +5,11 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Workspace/GizmoOperation.h"
 
 namespace sw::editor
 {
@@ -52,9 +53,9 @@ namespace sw::editor
         static void applyGizmo( EditorGizmoViewModel& edit, const vector<EditorGizmoCommand>& listCommand );
         /** @brief 씬 뷰가 포커스면 인스펙터 · 전역 명령이 다시 메인 선택을 겨눈다 — 미리보기 창이 걸어 둔 것을 푼다(`editor::getFocusedSelection`). */
         static void focusMainSelection();
-        /** @brief 워크스페이스 기즈모 조작 번호(0 이동 · 1 회전 · 2 크기)입니다. */
-        [[nodiscard]] static int32 getGizmoOperation();
-        static void                setGizmoOperation( int32 operation );
+        /** @brief 워크스페이스 기즈모 조작입니다. */
+        [[nodiscard]] static GizmoOperation getGizmoOperation();
+        static void                         setGizmoOperation( GizmoOperation operation );
         /** @brief 씬 뷰 패널을 최대화합니다(다른 패널을 닫는다). 됐으면 true 입니다. */
         [[nodiscard]] static bool maximizeSceneView();
         /** @brief 최대화 직전 배치를 되돌립니다. 그 배치가 없으면 false 입니다. */

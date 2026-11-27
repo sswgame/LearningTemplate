@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -61,7 +61,7 @@ namespace
 SW_TEST_CASE( ActionEnemyBrainTest, TimeAdvancesAndFiresOnEnteringOnly )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrainXML, "ActionEnemyBrainTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
     sw::ActionEnemyBrain brain;
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );
     SW_EXPECT_EQUAL( kPatrol, brain.getStateID() );
@@ -99,7 +99,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, TimeAdvancesAndFiresOnEnteringOnly )
 SW_TEST_CASE( ActionEnemyBrainTest, NearRangeIsInclusiveAndBeatsTime )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrainXML, "ActionEnemyBrainTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
     sw::ActionEnemyBrain brain;
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );
 
@@ -120,7 +120,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, NearRangeIsInclusiveAndBeatsTime )
 SW_TEST_CASE( ActionEnemyBrainTest, SelfTransitionRestartsTheClockOnly )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrainXML, "ActionEnemyBrainTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
     sw::ActionEnemyBrain brain;
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "guard" ) ) ) );
     (void)brain.advanceFrame( kBrainFar );
@@ -149,7 +149,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, SelfTransitionRestartsTheClockOnly )
 SW_TEST_CASE( ActionEnemyBrainTest, HitGoesToStaggerOnlyWhenTheStateHasOne )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrainXML, "ActionEnemyBrainTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
     sw::ActionEnemyBrain brain;
     SW_EXPECT_FALSE( brain.notifyHit() ); // 패턴 없음
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );
@@ -170,7 +170,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, HitGoesToStaggerOnlyWhenTheStateHasOne )
 SW_TEST_CASE( ActionEnemyBrainTest, FacingKeepsOnlyTheSign )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrainXML, "ActionEnemyBrainTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
     sw::ActionEnemyBrain brain;
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ), -7 ) );
     SW_EXPECT_EQUAL( -1, brain.getFacing() );
@@ -186,7 +186,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, FacingKeepsOnlyTheSign )
 SW_TEST_CASE( ActionEnemyBrainTest, InitializeRejectsMissingStartWithoutFallback )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrainXML, "ActionEnemyBrainTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
     sw::ActionEnemyBrain brain;
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );
     (void)brain.advanceFrame( kBrainFar );
@@ -220,7 +220,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, InitializeRejectsMissingStartWithoutFallback
 SW_TEST_CASE( ActionEnemyBrainTest, StateRoundTripResumesIdentically )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrainXML, "ActionEnemyBrainTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
     sw::ActionEnemyBrain original;
     SW_REQUIRE_TRUE( original.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ), -1 ) );
     (void)original.advanceFrame( kBrainFar );
@@ -257,7 +257,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, StateRoundTripResumesIdentically )
 SW_TEST_CASE( ActionEnemyBrainTest, ReadRejectsBadBytesAndKeepsState )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrainXML, "ActionEnemyBrainTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
     sw::ActionEnemyBrain target;
     target.bindCatalog( catalog );
     SW_REQUIRE_TRUE( target.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );

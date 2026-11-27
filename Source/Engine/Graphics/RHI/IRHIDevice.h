@@ -3,14 +3,14 @@
  * @brief RHI 디바이스 추상화입니다. 프레임 수명주기, 커맨드 리스트, 능력 조회, 네이티브 핸들을 담당합니다.
  */
 #pragma once
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
@@ -31,6 +31,7 @@ namespace sw
     struct RHIDeferredHandleQueue;
     struct RHIBindlessReservationQueue;
     struct RHIMemoryBudget;
+    struct RHIMemoryHeapStats;
 
     class DevCounter;
     class IRenderSurface;
@@ -726,6 +727,12 @@ namespace sw
          *          추적기에 기록된 마지막 값을 본다.
          */
         void refreshGPUMemoryBudget();
+        /**
+         * @brief 할당기 힙마다의 통계(쓴 양 · 예산 · 가장 큰 빈 구간)를 묻습니다. 할당기가 없는 백엔드(DX11 · GL · WebGPU)는 비어 있다.
+         * @details 할당기가 모든 블록을 도는 느린 질의라(VMA `vmaCalculateStatistics` · D3D12MA `CalculateStatistics` 문서: 디버그용) 프레임마다 부르지 않는다 — 에디터 Memory 창이 찍을 때 부른다.
+         *          두 할당기 모두 안에서 잠그므로 어느 스레드에서 불러도 된다.
+         */
+        [[nodiscard]] virtual optional<vector<RHIMemoryHeapStats>> queryGPUMemoryHeaps() const;
 
     protected:
         /** @brief 지난 경계 수입니다(`beginFrame` 은 1, GPU 를 통째로 기다린 지점은 `constant::render::kHandleReuseDelayCount`) — 핸들 표(`RHIHandleTable`)가 놓은 칸을 다시 쓸 때를 잰다. 어느 스레드에서나 읽는다. */
@@ -815,6 +822,13 @@ namespace sw
          * @details 기동의 60% 안팎이 RHI 다(실측). 어느 단계(인스턴스 · 어댑터 · 디바이스 · 스왑체인 · 디스크립터 · 파이프라인 캐시)가 무거운지 보고 비동기화를 정한다.
          */
         void markInitPhase( const utf8* pPhaseName ) { _initPhaseTimings.mark( pPhaseName ); }
+
+        /**
+         * @brief 프레임 도중 새 세그먼트(`executeCommandList` · 즉시 제출 뒤 이어 기록할 리스트)를 열었는지 봅니다. 못 열었으면 @p pBackend 이름으로 치명 오류로 멈춘다.
+         * @details 프레임을 반쯤 버리는 길은 두지 않는다. 버리면 이미 꺼낸 acquire 대기를 아무도 기다리지 않고(Vulkan), 닫은 리스트에 이어 기록하거나 백버퍼를 PRESENT 로 옮기지 못하며(DX12),
+         *          버린 세그먼트가 바꾼 상태 추적도 되돌릴 수 없다. Vulkan · DX12 가 같은 규칙으로 이 함수를 부른다.
+         */
+        static void requireFrameSegment( bool bOpened, const utf8* pBackend );
 
     private:
         friend class IRHIResourceFactory;  ///< 자원 표 감시(`requireRegistryMutableNow`)는 팩토리의 공통 입구만 부른다 — 백엔드는 따로 감시하지 않는다

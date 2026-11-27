@@ -14,7 +14,7 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 
@@ -98,7 +98,7 @@ namespace sw::editor
             ++shownCount;
             if ( ImGui::Selectable( path.c_str(), path == _loadedAssetPath ) )
                 openPath = path;
-            EditorSelfTestMarks::recordFormat( "%#%#", markPrefix, FileUtil::getFileNamePart( path ) );
+            EditorSelfTestMarks::recordFormat( "%#%#", markPrefix, PathText::getFileNamePart( path ) );
         }
         if ( shownCount == 0 )
         {

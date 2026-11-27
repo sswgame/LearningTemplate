@@ -8,13 +8,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class ValidationContext;
     /** @struct PackStorageSettings @brief 파일 머리말 참고. 저장 방식은 `PackEntryStorageRule::select` 가 이 목록으로 고른다. */
     REFLECT()
     struct SW_API PackStorageSettings
@@ -24,9 +25,9 @@ namespace sw
         PROPERTY( Required )
         vector<string> _listStoredExtension; ///< 압축하지 않고 담는 확장자(`.dds` - 이미 압축된 형식, 대소문자 무시)
 
-        /** @brief 리소스 @p assetID 를 읽고 검사합니다(`ReflectedXMLFile::loadAsset`). 틀리면 오류를 남기고 false 입니다. */
+        /** @brief 에셋 @p assetID 를 읽고 검사합니다(`ReflectedXMLFile::loadAsset`). 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 목록이 비지 않았고 확장자가 모두 `.` 로 시작하는지 봅니다. 어긋나면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        /** @brief 목록이 비지 않았고 확장자가 모두 `.` 로 시작하는지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw

@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Environment/Water/WaterWaveMath.h"

@@ -10,7 +10,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 
@@ -41,7 +41,11 @@ namespace
     static_assert( kViewConstant[2] == 30 );
     static_assert( kViewConstant.front() == 10 && kViewConstant.back() == 30 );
     static_assert( kViewConstant.subspan( 1, 2 ).size() == 2 );
-    constexpr EnumArray<BoundsCheckColor, int32> kArrColorConstant = makeEnumTable<BoundsCheckColor, int32>( 1, 2, 3 );
+    constexpr EnumArray<BoundsCheckColor, int32> kArrColorConstant = makeKeyedEnumTable<BoundsCheckColor, int32>( {
+        {  BoundsCheckColor::Red, 1},
+        {BoundsCheckColor::Green, 2},
+        { BoundsCheckColor::Blue, 3},
+    } );
     static_assert( kArrColorConstant[BoundsCheckColor::Blue] == 3 );
 } // namespace
 

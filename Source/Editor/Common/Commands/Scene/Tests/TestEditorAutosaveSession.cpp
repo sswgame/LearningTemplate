@@ -2,7 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Process/Process.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 
@@ -22,8 +22,8 @@ namespace
         {
             const sw::AbsolutePath slotFolder = session.makeFolder( root ).join( "maps_test.scene.xml" );
             const sw::AbsolutePath copyPath   = slotFolder.join( "1.scene.xml" );
-            SW_EXPECT_TRUE( sw::FileUtil::ensureDirectoryExists( slotFolder ) );
-            SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( copyPath, "<Scene/>" ) );
+            SW_EXPECT_TRUE( sw::FileUtil::ensureDirectoryExists( slotFolder ).has_value() );
+            SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( copyPath, "<Scene/>" ).has_value() );
             return copyPath;
         }
     };
@@ -71,7 +71,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, DeadSessionIsRecoveredAndRemovedWithRec
     const Session recoveringSession{ Internal::kOtherEditorPID, 4 };
     SW_REQUIRE_TRUE( recoveringSession.open( root, listRecoveredFolder ) );
     SW_REQUIRE_TRUE( listRecoveredFolder.size() == 1 );
-    SW_EXPECT_TRUE( sw::FileUtil::isSameDiskPath( listRecoveredFolder[0].str(), deadSession.makeFolder( root ).str() ) );
+    SW_EXPECT_TRUE( sw::PathText::isSameDiskPath( listRecoveredFolder[0].str(), deadSession.makeFolder( root ).str() ) );
     Session owner{};
     SW_REQUIRE_TRUE( Session::readLock( listRecoveredFolder[0], owner ) );
     SW_EXPECT_TRUE( owner._processID == recoveringSession._processID && owner._startTicks == recoveringSession._startTicks );

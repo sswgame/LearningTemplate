@@ -1,0 +1,105 @@
+/**
+ * @file PathRules.h
+ * @brief 경로 글 규칙의 몸통입니다(구분자 · 뿌리 길이 · 끝 구분자 · 부모 · 파일 이름 · 확장자 점, 이 OS 의 대소문자 · 고유 구분자). 규칙마다 여기 한 곳이다.
+ * @details 경로 값 형식(`AbsolutePath` · `DiskPath`, Path 층)과 경로 글 함수(`PathText`, File 층)가 같은 규칙을 따로 들면 한쪽만 고쳐 어긋난다(드라이브 루트 ·
+ *          UNC 뿌리 · 점으로 시작하는 이름의 확장자가 둘 사이에서 달랐다). Path 층이 File 층보다 아래라 몸통을 이 층에 두고 둘 다 이것을 부른다.
+ *          로그 · 디스크를 쓰지 않는 순수 함수다. 언리얼 `FPaths` 의 내부 규칙(`GetPath` · `GetExtension`)을 한 곳에 두는 것과 같은 자리다.
+ */
+#pragma once
+#include "Core/Container/string.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+
+namespace sw
+{
+    /** @brief 경로 글 규칙의 몸통입니다. 받는 글은 `/` · `\` 를 모두 구분자로 본다. */
+    struct PathRules
+    {
+        /** @brief 이 OS 의 파일 시스템이 경로의 대소문자를 가리지 않는지입니다(Windows NTFS 기본). */
+        static constexpr bool kPathsAreCaseInsensitive =
+#if defined( SW_PLATFORM_WINDOWS )
+            true;
+#elif defined( SW_PLATFORM_POSIX )
+            false;
+#else
+    #error "Unsupported platform"
+#endif
+        /** @brief 이 OS 의 고유 구분자입니다. */
+        static constexpr utf8 kNativeSeparator =
+#if defined( SW_PLATFORM_WINDOWS )
+            '\\';
+#elif defined( SW_PLATFORM_POSIX )
+            '/';
+#else
+    #error "Unsupported platform"
+#endif
+
+        [[nodiscard]] static constexpr bool isSeparator( utf8 ch ) noexcept { return ch == '/' || ch == '\\'; }
+
+        /**
+         * @brief @p path 의 뿌리 길이입니다 — `/`(1) · `C:/`(3) · Windows UNC `//서버/`(서버 이름 뒤 구분자까지, 없으면 글 전체). 상대 경로 · `C:foo` 는 0 입니다.
+         * @details POSIX 의 `//x` 는 뿌리 `/` 하나다(UNC 는 Windows 만).
+         */
+        [[nodiscard]] static size_t getRootLength( string_view path ) noexcept
+        {
+            if ( path.empty() )
+                return 0;
+#if defined( SW_PLATFORM_WINDOWS )
+            if ( path.size() >= 2 && isSeparator( path[0] ) && isSeparator( path[1] ) )
+            {
+                const size_t serverEnd = path.find_first_of( "/\\", 2 );
+                return serverEnd == string_view::npos ? path.size() : serverEnd + 1;
+            }
+            const bool bDriveLetter = ( 'a' <= path[0] && path[0] <= 'z' ) || ( 'A' <= path[0] && path[0] <= 'Z' );
+            if ( bDriveLetter && path.size() >= 3 && path[1] == ':' && isSeparator( path[2] ) )
+                return 3;
+#endif
+            return isSeparator( path[0] ) ? 1 : 0;
+        }
+
+        /** @brief 끝의 구분자를 뗀 뷰입니다. 뿌리(`/` · `C:/` · UNC 뿌리)는 남긴다 — `C:` 는 그 드라이브의 현재 폴더라 다른 경로다. 여러 구분자는 모두 뗀다(`a//` → `a`). */
+        [[nodiscard]] static string_view trimTrailingSlashes( string_view path ) noexcept
+        {
+            const size_t rootLength = getRootLength( path );
+            const size_t floor      = rootLength > 1 ? rootLength : 1;
+            while ( path.size() > floor && isSeparator( path.back() ) )
+            {
+                path.remove_suffix( 1 );
+            }
+            return path;
+        }
+
+        /**
+         * @brief @p path 의 부모 길이입니다(그 앞부분이 부모다). 끝 구분자는 무시하고, 부모가 뿌리면 뿌리 길이(`/a` → `/`, `C:/a` → `C:/`)입니다.
+         * @return 뿌리 자신 · 구분자가 없는 한 구간 · 빈 글은 부모가 없어 `string_view::npos` 입니다.
+         */
+        [[nodiscard]] static size_t findParentLength( string_view path ) noexcept
+        {
+            const size_t      rootLength = getRootLength( path );
+            const string_view trimmed    = trimTrailingSlashes( path );
+            if ( trimmed.size() <= rootLength )
+                return string_view::npos; // 뿌리의 부모는 없다 — 위로 오르는 걸음이 빈 글에서 멈춘다
+            const size_t separator = trimmed.find_last_of( "/\\" );
+            if ( separator == string_view::npos )
+                return string_view::npos;
+            return separator + 1 <= rootLength ? rootLength : separator;
+        }
+
+        /** @brief 파일 이름이 시작하는 자리입니다(마지막 구분자 다음, 없으면 0). */
+        [[nodiscard]] static size_t findFileNameStart( string_view path ) noexcept
+        {
+            const size_t separator = path.find_last_of( "/\\" );
+            return separator == string_view::npos ? 0 : separator + 1;
+        }
+
+        /**
+         * @brief 확장자의 점 자리입니다(마지막 `.` — 파일 이름 안이어야 한다). 없으면 `string_view::npos` 입니다.
+         * @details 점으로 시작하는 이름(`.gitignore`)은 이름 전체가 확장자다 — 언리얼 `FPaths::GetExtension` 과 같은 규칙이고, 확장자로 고르는 호출(`hasExtension` 등)이 그 이름을 놓치지 않는다.
+         */
+        [[nodiscard]] static size_t findExtensionDot( string_view path ) noexcept
+        {
+            const size_t dot = path.find_last_of( '.' );
+            return dot == string_view::npos || dot < findFileNameStart( path ) ? string_view::npos : dot;
+        }
+    };
+} // namespace sw

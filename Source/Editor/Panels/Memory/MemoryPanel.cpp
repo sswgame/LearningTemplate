@@ -8,14 +8,14 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/ContentBrowser/ContentBrowserPanel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -36,6 +36,9 @@ namespace sw::editor
             static constexpr int32   kTableIDStride    = 2;      ///< 시트마다 표 id 두 칸(시트 표 · 비교 표)
             static constexpr int32   kTagBarColumns    = 3;      ///< 태그 막대 표의 칸(이름 · 막대 · 바이트)
             static constexpr size_t  kDiffTailColumns  = 2;      ///< 비교 표 끝의 색 칸(Delta · Status)
+            static constexpr int32   kHeapColumns      = 6;      ///< 힙 표의 칸(힙 · 할당 · 블록 · 예산 · 가장 큰 빈 구간 · 조각화)
+            /// 빈 바이트의 절반 넘게 가장 큰 구간 밖에 있으면 경고색이다 — 빈 양만 보고 큰 자원(렌더 타깃)이 들어갈 것이라 믿을 수 없는 지점이다.
+            static constexpr float32 kFragmentationWarning = 0.5f;
 
             /** @brief 칸 안에서 글을 오른쪽 끝에 맞춥니다(숫자 칸 — 자릿수가 같은 오른쪽 끝에 선다). */
             static void textRightAligned( const string& text )
@@ -194,6 +197,7 @@ namespace sw::editor
             ImGui::SameLine();
             EditorThemeUtil::textMuted( _viewState._gpuDescription.c_str() );
         }
+        drawHeapTable();
         if ( _viewState._listTagBar.empty() )
             return;
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
@@ -211,6 +215,52 @@ namespace sw::editor
             ImGui::ProgressBar( bar._fraction, ImVec2( MemoryPanelInternal::kFullWidth, ImGui::GetTextLineHeight() ), "" );
             ImGui::TableNextColumn();
             MemoryPanelInternal::textRightAligned( bar._bytesText );
+        }
+        ImGui::EndTable();
+    }
+
+    void MemoryPanel::drawHeapTable()
+    {
+        // 접힌 채 시작한다 — 첫 답은 위의 CPU · GPU 합이고, 힙은 큰 자원이 들어갈 자리를 따질 때 연다(언리얼 rhi.DumpMemory · 유니티 Memory Profiler 의 GPU 칸).
+        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EditorMemory", "GPUHeaps" ) ) == false )
+            return;
+        EditorSelfTestMarks::record( "memory.gpuHeaps" );
+        if ( _viewState._listHeapRow.empty() )
+        {
+            EditorThemeUtil::textMuted( SW_LOCKEY( "EditorMemory", "GPUHeapsUnavailable" ) );
+            return;
+        }
+        constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoSavedSettings;
+        if ( ImGui::BeginTable( "##memoryHeaps", MemoryPanelInternal::kHeapColumns, kFlags ) == false )
+            return;
+        ImGui::TableSetupColumn( "Heap", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kNameColumnWeight );
+        for ( const utf8* pName : { "Allocated", "Reserved", "Budget", "Largest free range", "Fragmentation" } )
+        {
+            ImGui::TableSetupColumn( pName, ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight );
+        }
+        ImGui::TableHeadersRow();
+        for ( const MemoryHeapRow& row : _viewState._listHeapRow )
+        {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted( row._name.c_str() );
+            for ( const string* pText : { &row._allocatedText, &row._reservedText, &row._budgetText, &row._largestFreeText } )
+            {
+                ImGui::TableNextColumn();
+                MemoryPanelInternal::textRightAligned( *pText );
+            }
+            ImGui::TableNextColumn();
+            const bool bWarning = row._fragmentation >= MemoryPanelInternal::kFragmentationWarning;
+            if ( bWarning )
+            {
+                const float32 width = ImGui::CalcTextSize( row._fragmentationText.c_str() ).x;
+                const float32 room  = ImGui::GetContentRegionAvail().x;
+                if ( room > width )
+                    ImGui::SetCursorPosX( ImGui::GetCursorPosX() + room - width );
+                EditorThemeUtil::textWarning( row._fragmentationText.c_str() );
+            }
+            else
+                MemoryPanelInternal::textRightAligned( row._fragmentationText );
         }
         ImGui::EndTable();
     }
@@ -349,7 +399,7 @@ namespace sw::editor
 
     void MemoryPanel::revealSelectedAsset()
     {
-        EditorPanelManager* pPanels = EditorPanelManager::findInEditorContext();
+        EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
         if ( pPanels == nullptr || pPanels->setPanelOpen<ContentBrowserPanel>( true ) == false )
             return;
         ContentBrowserPanel* pBrowser = pPanels->findPanel<ContentBrowserPanel>();

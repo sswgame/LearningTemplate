@@ -5,9 +5,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
@@ -28,18 +28,18 @@ namespace sw
     using RigNodeFactory = unique_ptr<RigNode> ( * )();
 
     /**
-     * @class RigNodeRegistry
+     * @class RigNodeRegistrySubsystem
      * @brief 노드 종류 이름에서 생성 함수로 가는 레지스트리입니다. 데이터의 `"type"` 이 여기서 고르고, 모르는 이름은 로드 오류입니다.
      * @details 엔진 서비스 범위가 소유한다. 엔진 노드(IK, 제약, 스프링, 포즈 구동, 발 디딤)는 만들 때 등록된다. 게임과 키트는 `registerNode` 로 추가한다.
      */
-    class SW_API RigNodeRegistry final : public Subsystem
+    class SW_API RigNodeRegistrySubsystem final : public Subsystem
     {
     public:
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "RigNodeRegistry";
+        static constexpr const utf8* kSubsystemName      = "RigNodeRegistrySubsystem";
 
         /** @brief 엔진 노드가 든 표를 만듭니다. */
-        RigNodeRegistry();
+        RigNodeRegistrySubsystem();
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}
@@ -55,7 +55,7 @@ namespace sw
     private:
         NameRegistry<RigNodeFactory> _registry; ///< 종류 이름 → 생성 함수(등록 순서)
 
-        SW_SUBSYSTEM_SLOT( RigNodeRegistry, Required );
+        SW_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem, Required );
     };
 } // namespace sw
 
@@ -104,7 +104,7 @@ namespace sw
         RigAsset& operator=( RigAsset&& ) noexcept;
 
         /** @brief XML 본문을 읽습니다. 틀리면 false 이고 내용은 비웁니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xml, string_view sourceLabel );
+        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief 모두 비웁니다. */
         void clear();
 
@@ -122,9 +122,9 @@ namespace sw
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RigAsset>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool parseRoot( const XMLNode& root, string_view sourceLabel );
-        [[nodiscard]] bool parseTarget( const XMLNode& value, string_view sourceLabel );
-        [[nodiscard]] bool loadNodeFromXML( const XMLNode& value, string_view sourceLabel );
+        [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& issues );
+        [[nodiscard]] bool parseTarget( const XMLNode& value, ValidationContext& issues );
+        [[nodiscard]] bool loadNodeFromXML( const XMLNode& value, ValidationContext& issues );
 
     private:
         vector<RigTargetDef>        _listTarget;

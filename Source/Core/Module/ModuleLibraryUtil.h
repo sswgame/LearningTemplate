@@ -1,7 +1,7 @@
 /**
  * @file ModuleLibraryUtil.h
  * @brief 동적 라이브러리(모듈 라이브러리)의 이름 · 위치 규칙과 이미지 조회입니다. 라이브러리를 열고 쥐고 내리는 것은 `DynamicLibrary`(Core/Module) 입니다.
- * @details 게임과 에디터 모듈(`GameModuleManager`), RHI 백엔드 모듈(`RHIBackendRegistry`), 핫 리로드(`ModuleHotReloadManager`), DXC 로더가 모두 이 이름 규칙으로 경로를 찾는다.
+ * @details 게임과 에디터 모듈(`GameModuleManager`), RHI 백엔드 모듈(`RHIBackendRegistrySubsystem`), 핫 리로드(`ModuleHotReloadManager`), DXC 로더가 모두 이 이름 규칙으로 경로를 찾는다.
  *          라이브러리의 코드를 가리키는 등록은 여기서 주소로 훑어 떼지 않는다 — 등록은 구독(`Subscription`)이나 모듈 등록자(`ModuleObjectRegistrar`)가 소유하고,
  *          모듈 타입의 인스턴스는 타입의 모듈 이름으로 고른다(`engine::unregisterModuleTypes`).
  *          섀도 복사본의 파일 바이트를 고치는 `ModuleLibraryPatch` 는 핫 리로드만 쓰므로 `GameModuleManager/ModuleLibraryPatch` 에 있습니다.
@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

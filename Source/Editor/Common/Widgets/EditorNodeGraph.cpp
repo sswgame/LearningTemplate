@@ -15,11 +15,11 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 #include <imgui-node-editor/imgui_node_editor.h>
@@ -75,7 +75,7 @@ namespace sw::editor
 
     EditorNodeGraph::EditorNodeGraph()
         : _pEditor{ nullptr }
-        , _settingsPath{}
+        , _stateFilePath{}
         , _previousCanvasSize{}
         , _canvasSize{}
         , _listPinTypeColor{}
@@ -124,19 +124,19 @@ namespace sw::editor
         destroyContext();
     }
 
-    void EditorNodeGraph::ensureContext( const utf8* pSettingsFileName )
+    void EditorNodeGraph::ensureContext( const utf8* pStateFileName )
     {
         if ( _pEditor != nullptr )
             return;
 
         ed::Config config{};
-        if ( StringUtil::isNullOrEmpty( pSettingsFileName ) == false )
+        if ( StringUtil::isNullOrEmpty( pStateFileName ) == false )
         {
-            const AbsolutePath settingsPath = EditorPaths::resolveEditorStateFile( pSettingsFileName );
-            if ( settingsPath.empty() == false )
+            const AbsolutePath stateFilePath = EditorPaths::resolveEditorStateFile( pStateFileName );
+            if ( stateFilePath.empty() == false )
             {
-                _settingsPath       = settingsPath.str();
-                config.SettingsFile = _settingsPath.c_str();
+                _stateFilePath      = stateFilePath.str();
+                config.SettingsFile = _stateFilePath.c_str();
             }
         }
 
@@ -152,10 +152,10 @@ namespace sw::editor
         }
     }
 
-    bool EditorNodeGraph::beginCanvas( const utf8* pCanvasID, const utf8* pSettingsFileName, const utf8* pMarkScope )
+    bool EditorNodeGraph::beginCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope )
     {
         _markScope = pMarkScope;
-        ensureContext( pSettingsFileName );
+        ensureContext( pStateFileName );
         if ( _pEditor == nullptr )
             return false;
 

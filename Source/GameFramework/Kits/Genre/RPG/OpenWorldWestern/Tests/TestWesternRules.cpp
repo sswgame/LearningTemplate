@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -9,12 +9,12 @@
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternHorse.h"
-#include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternLaw.h"
+#include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/LootTable.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include <limits>
@@ -71,7 +71,7 @@ namespace
     {
         sw::WesternCatalog _catalog{};
 
-        WesternCatalogBase() { SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kWesternXML, "WesternTest" ) ); }
+        WesternCatalogBase() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kWesternXML, "WesternTest" ) ); }
     };
 
     /** @brief 지정한 목격자만 못 보는 시야입니다. */
@@ -925,7 +925,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeLifecycle )
  */
 SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeNeedsMinimum )
 {
-    sw::ResourceGauge& gauge = _survival.getGauge( sw::WesternCore::DeadEye );
+    sw::RegenGauge& gauge = _survival.getGauge( sw::WesternCore::DeadEye );
     (void)gauge.reduce( 95.0f );
     SW_EXPECT_FALSE( _survival.activateDeadEye() );
     gauge.restore( 5.0f );
@@ -1010,7 +1010,7 @@ SW_TEST_CASE_F( WesternHuntingTest, SkinningOnceWithLoot )
 {
     sw::LootCatalog       loot;
     constexpr const utf8* kLootXML = R"(<LootCatalog><Table id="deer_parts"><Entry item="meat" weight="1"/></Table></LootCatalog>)";
-    SW_REQUIRE_TRUE( loot.loadFromXMLText( kLootXML, "WesternTest" ) );
+    SW_REQUIRE_TRUE( loot.loadFromDetachedText( kLootXML, "WesternTest" ) );
     sw::GameRandom random;
     random.setSeed( 3 );
     sw::ItemStackList items;
@@ -1086,7 +1086,7 @@ SW_TEST_CASE( WesternCatalogTest, BrokenHonorIsNotAdded )
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     sw::WesternCatalog    inverted;
     constexpr const utf8* kInvertedXML = R"(<WesternCatalog currency="Dollar"><Honor min="5" max="1"/><Crime id="theft"/></WesternCatalog>)";
-    SW_REQUIRE_TRUE( inverted.loadFromXMLText( kInvertedXML, "WesternTest" ) );
+    SW_REQUIRE_TRUE( inverted.loadFromDetachedText( kInvertedXML, "WesternTest" ) );
     SW_EXPECT_TRUE( inverted.getHonorReputation().find( sw::hashed_string( sw::WesternCatalog::kHonorFactionID ) ) == nullptr );
 }
 
@@ -1098,7 +1098,7 @@ SW_TEST_CASE( WesternCatalogTest, HonorTierNeedsName )
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     sw::WesternCatalog    catalog;
     constexpr const utf8* kNamelessXML = R"(<WesternCatalog currency="Dollar"><Honor><Tier min="0"/><Tier name="Known" min="10"/></Honor><Crime id="theft"/></WesternCatalog>)";
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kNamelessXML, "WesternTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kNamelessXML, "WesternTest" ) );
     SW_EXPECT_TRUE( catalog.findHonorTier( sw::hashed_string{} ) == nullptr );
     SW_EXPECT_TRUE( catalog.findHonorTier( "Known" ) != nullptr );
     const sw::FactionDef* pHonor = catalog.getHonorReputation().find( sw::hashed_string( sw::WesternCatalog::kHonorFactionID ) );
@@ -1126,7 +1126,7 @@ SW_TEST_CASE( WesternCatalogTest, ReportsBrokenTables )
   <Mystery/>
   <Crime id="theft"/>
 </WesternCatalog>)";
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrokenXML, "WesternTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "WesternTest" ) );
     SW_EXPECT_NEAR( 0.3f, catalog.getGradeScale( 1 ), kWesternTolerance );
     SW_EXPECT_TRUE( catalog.findHuntWeapon( "tiny" ) == nullptr );
     SW_EXPECT_EQUAL( size_t( 2 ), catalog.getBondLevels().size() );

@@ -8,7 +8,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Text/IFontRasterizer.h"
 
 namespace sw

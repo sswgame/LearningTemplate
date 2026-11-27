@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/expected.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

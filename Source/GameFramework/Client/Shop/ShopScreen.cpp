@@ -6,12 +6,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumName.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
@@ -50,7 +50,7 @@ namespace sw
         close();
     }
 
-    UIScreenHandle ShopScreen::open( UISystem& ui, string_view documentPath, IShopPurchaseProvider& provider )
+    UIScreenHandle ShopScreen::open( UISubsystem& ui, string_view documentPath, IShopPurchaseProvider& provider )
     {
         const UIScreenHandle handle  = ui.openScreen<ShopScreen>( documentPath );
         UIScreen*            pScreen = ui.findScreen( handle );
@@ -81,7 +81,7 @@ namespace sw
         }
         if ( command != hashed_string( kPickCommand ) )
             return UIScreen::onCommand( command, source );
-        UISystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr || _pProvider == nullptr )
             return false;
         if ( _bBusy == SW_TRUE || _pProvider->isPurchasePending() )
@@ -120,7 +120,7 @@ namespace sw
         return true;
     }
 
-    void ShopScreen::onConfirmed( UISystem& ui, UIScreenHandle shop, uint32 offerIndex, ConfirmDialogResult result )
+    void ShopScreen::onConfirmed( UISubsystem& ui, UIScreenHandle shop, uint32 offerIndex, ConfirmDialogResult result )
     {
         UIScreen* pScreen = ui.findScreen( shop );
         if ( pScreen == nullptr || pScreen->isClosing() )
@@ -134,12 +134,12 @@ namespace sw
         }
         screen.setStatus( SW_LOCKEYREF( "Shop", "Purchasing" ) );
         const ShopOffer offer = screen._listOffer[offerIndex]; // 공급자가 바로 답해(오프라인) 목록을 다시 만들어도 안전하게 복사한다
-        UISystem*       pUI   = &ui;
+        UISubsystem*    pUI   = &ui;
         screen._pProvider->beginPurchase( offer, 1, SW_DELEGATE_LAMBDA( ShopPurchaseDelegate, [pUI, shop]( const ShopPurchaseReceipt& receipt )
         { onPurchased( *pUI, shop, receipt ); } ) );
     }
 
-    void ShopScreen::onPurchased( UISystem& ui, UIScreenHandle shop, const ShopPurchaseReceipt& receipt )
+    void ShopScreen::onPurchased( UISubsystem& ui, UIScreenHandle shop, const ShopPurchaseReceipt& receipt )
     {
         SW_LOG_INFO_ID( "ShopScreen.PurchaseFinished", "Shop: purchase of '%#' x%# finished: %# (paid %#, receipt %#)", receipt._offerID.c_str(), receipt._count,
                         getEnumName( receipt._status ), receipt._paid, receipt._receiptID.c_str() );

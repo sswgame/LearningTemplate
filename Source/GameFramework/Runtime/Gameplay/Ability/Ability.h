@@ -7,18 +7,18 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffect.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEvents.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityHandles.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEventData.h"
+#include "GameFramework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 
 namespace sw
 {

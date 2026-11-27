@@ -2,14 +2,16 @@
  * @file SkyGradient.h
  * @brief 하늘 한 벌(그러데이션 또는 대기 산란, 구름 층)과 방향마다의 하늘빛 식입니다.
  * @details 값은 씬의 `SkyComponent` 가 정하고, 렌더 패킷(`RenderFramePacket::_sky`)이 렌더 스레드로 나른다. 렌더러가 컴포넌트 헤더를 보지 않도록 값 타입만 따로 둔다.
- *          모드가 둘이다. `Gradient`(천정 · 지평선 · 땅 3색)와 `Atmosphere`(레일리 · 미 단일 산란, `SkyAtmosphere`). 구름(`SkyClouds`)은 모드와 무관하게 하늘 위에 얹는다(평면 노이즈 층 또는 볼륨 — 셰이더만 그리고
+ *          모드가 셋이다. `Gradient`(천정 · 지평선 · 땅 3색), `Atmosphere`(레일리 · 미 · 오존, 다중 산란 LUT — `SkyAtmosphere`), `Hdri`. 구름(`SkyClouds`)은 모드와 무관하게 하늘 위에 얹는다(평면 노이즈 층 또는 볼륨 — 셰이더만 그리고
  *          프로브 베이크는 구름을 보지 않는다).
  */
 #pragma once
+#include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
-#include "Core/Math/SphericalHarmonics.h"
+#include "Core/Math/SH9Color.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -17,6 +19,7 @@
 namespace sw
 {
     struct SkyCloudConfig;
+    struct SkyAtmosphereTables;
 } // namespace sw
 
 namespace sw
@@ -26,7 +29,7 @@ namespace sw
     enum class SkyMode : uint8
     {
         Gradient = 0, ///< 천정 · 지평선 · 땅 3색 그러데이션(`sky.hlsl` 의 evaluateSky)
-        Atmosphere,   ///< 레일리 · 미 단일 산란(`SkyAtmosphere::evaluateScattering`) — 시간대는 방향광 방향이 정한다
+        Atmosphere,   ///< 레일리 · 미 · 오존 산란과 다중 산란 LUT(`SkyAtmosphere::evaluateScattering`) — 시간대는 방향광 방향이 정한다
         Hdri,         ///< 등장방형 HDR 텍스처(`sky.hlsl` 의 evaluateHdri, 언리얼 HDRI Backdrop · 유니티 Skybox/Panoramic). 간접 조명은 원본을 투영한 SH9 계수다
     };
 } // namespace sw
@@ -46,24 +49,33 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 대기 산란의 값과 식입니다(Nishita 1993 / 스크래치어픽셀 대기 튜토리얼의 단일 산란). 거리 단위는 km 입니다.
-     * @details 눈은 행성 중심에서 `_planetRadiusKm + _observerAltitudeKm` 위(+y)에 있다. 시선을 대기 끝(또는 행성 표면)까지 `kViewStepCount` 구간으로 걸으며 구간마다
-     *          해 쪽으로 `kLightStepCount` 구간의 광학 두께를 구한다. 레일리(산란 계수 `computeRayleighBeta`, 규모 높이 `kRayleighScaleHeightKm`)와 미(`computeMieBeta`, `kMieScaleHeightKm`,
-     *          소멸 = 산란 × `kMieExtinctionRatio`, 위상 함수 이방성 `_mieAnisotropy`)의 합이다. 시선이 행성 표면을 만나면 땅의 반사(알베도 × N·L × 해 투과율 / π)를 더한다.
-     *          행성이 해를 가리는 구간은 해 빛이 없다(행성 그림자). 결과는 해 복사휘도 1 당 값이고 부르는 쪽이 해 색 · 세기를 곱한다.
-     *          셰이더 `sky.hlsl` 의 `computeAtmosphere` 가 같은 식 · 같은 구간 수 · 같은 상수다 — 식을 고치면 두 곳을 함께 고친다.
+     * @brief 대기 산란의 값과 식입니다(Hillaire 2020 "A Scalable and Production Ready Sky and Atmosphere Rendering Technique" — 언리얼 SkyAtmosphere 와 같은 자리). 거리 단위는 km 입니다.
+     * @details 매질은 레일리(산란 계수 `computeRayleighBeta`, 규모 높이 `kRayleighScaleHeightKm`) · 미(`computeMieBeta`, `kMieScaleHeightKm`, 소멸 = 산란 × `kMieExtinctionRatio`,
+     *          위상 이방성 `_mieAnisotropy`) · 오존(흡수만, 25 km 가운데 삼각 분포)의 합이다. 눈은 행성 중심에서 `_planetRadiusKm + _observerAltitudeKm` 위(+y)에 있다.
+     *          LUT 둘은 해 방향과 무관해 매질 값이 바뀔 때만 다시 굽는다(`SkyAtmosphereTables`): 전달률 T(r, μ)(Bruneton 매개화)와 다중 산란 Ψ(h, μs)(구 64 방향의 2 차 산란 ÷ (1 − f_ms)).
+     *          방향 하나의 하늘빛은 시선을 `kSkyViewStepCount` 구간으로 걸으며 (레일리 · 미 위상 × 해 전달률 + 산란 × Ψ)를 적분하고, 시선이 행성 표면에 닿으면 땅 반사(알베도 × N·L × 해 전달률 / π)를 더한다.
+     *          결과는 해 복사휘도 1 당 값이고 부르는 쪽이 해 색 · 세기를 곱한다.
+     *          셰이더 `sky.hlsl` 의 LUT 패스(전달률 · 다중 산란 · 하늘 보기 · 공중 원근)가 같은 식 · 같은 구간 수 · 같은 상수 · 같은 LUT 크기다 — 식을 고치면 두 곳을 함께 고친다.
+     *          GPU 는 하늘 보기 LUT 를 쌍선형으로 읽고 CPU 는 그 텍셀의 적분을 방향마다 바로 구한다(차이는 LUT 보간뿐이다).
      */
     struct SW_API SkyAtmosphere
     {
-        static constexpr uint32  kViewStepCount          = 16;      ///< sky.hlsl kAtmosphereViewSteps 와 같다
-        static constexpr uint32  kLightStepCount         = 8;       ///< sky.hlsl kAtmosphereLightSteps 와 같다
-        static constexpr float32 kRayleighScaleHeightKm  = 8.0f;    ///< 레일리 밀도가 1/e 로 줄어드는 높이
-        static constexpr float32 kMieScaleHeightKm       = 1.2f;    ///< 미 밀도가 1/e 로 줄어드는 높이
-        static constexpr float32 kMieExtinctionRatio     = 1.1f;    ///< 미 소멸 계수 / 산란 계수
-        static constexpr float32 kRayleighBetaRedPerKm   = 0.0058f; ///< 레일리 산란 계수(1/km) 빨강 — 해수면, `_rayleighScale` 1
-        static constexpr float32 kRayleighBetaGreenPerKm = 0.0135f; ///< 같은 계수의 초록
-        static constexpr float32 kRayleighBetaBluePerKm  = 0.0331f; ///< 같은 계수의 파랑
-        static constexpr float32 kMieBetaPerKm           = 0.021f;  ///< 미 산란 계수(1/km), `_mieScale` 1
+        static constexpr uint32  kTransmittanceStepCount         = 40;        ///< 전달률 LUT 텍셀 하나의 구간 수(sky.hlsl kTransmittanceSteps)
+        static constexpr uint32  kMultiScatteringStepCount       = 20;        ///< 다중 산란 LUT 방향 하나의 구간 수(sky.hlsl kMultiScatteringSteps)
+        static constexpr uint32  kMultiScatteringSqrtSampleCount = 8;         ///< 다중 산란 LUT 의 구 표본은 이 수의 제곱(64)이다(sky.hlsl kMultiScatteringSqrtSamples)
+        static constexpr uint32  kSkyViewStepCount               = 30;        ///< 하늘 보기 시선의 구간 수(sky.hlsl kSkyViewSteps)
+        static constexpr float32 kRayleighScaleHeightKm          = 8.0f;      ///< 레일리 밀도가 1/e 로 줄어드는 높이
+        static constexpr float32 kMieScaleHeightKm               = 1.2f;      ///< 미 밀도가 1/e 로 줄어드는 높이
+        static constexpr float32 kMieExtinctionRatio             = 1.1f;      ///< 미 소멸 계수 / 산란 계수
+        static constexpr float32 kRayleighBetaRedPerKm           = 0.0058f;   ///< 레일리 산란 계수(1/km) 빨강 — 해수면, `_rayleighScale` 1
+        static constexpr float32 kRayleighBetaGreenPerKm         = 0.0135f;   ///< 같은 계수의 초록
+        static constexpr float32 kRayleighBetaBluePerKm          = 0.0331f;   ///< 같은 계수의 파랑
+        static constexpr float32 kMieBetaPerKm                   = 0.021f;    ///< 미 산란 계수(1/km), `_mieScale` 1
+        static constexpr float32 kOzoneAbsorptionRedPerKm        = 0.000650f; ///< 오존 흡수 계수(1/km) 빨강 — 분포가 1 인 높이의 값(Hillaire 2020 표 1)
+        static constexpr float32 kOzoneAbsorptionGreenPerKm      = 0.001881f; ///< 같은 계수의 초록
+        static constexpr float32 kOzoneAbsorptionBluePerKm       = 0.000085f; ///< 같은 계수의 파랑
+        static constexpr float32 kOzoneCenterKm                  = 25.0f;     ///< 오존 분포가 1 인 높이
+        static constexpr float32 kOzoneHalfWidthKm               = 15.0f;     ///< 오존 분포가 0 으로 줄어드는 반폭(삼각 분포)
 
         float32 _rayleighScale{ 1.0f };       ///< 레일리 산란 계수의 배율(대기 맑기)
         float32 _mieScale{ 1.0f };            ///< 미 산란 계수의 배율(먼지 · 안개 낀 정도)
@@ -78,14 +90,54 @@ namespace sw
         [[nodiscard]] float3 computeRayleighBeta() const;
         /** @brief 미 산란 계수(1/km)입니다 — 기본 계수 × `_mieScale`. */
         [[nodiscard]] float32 computeMieBeta() const;
-        /** @brief 눈에서 해까지의 투과율(rgb)입니다. 행성이 해를 가리면 0 입니다. sky.hlsl 이 평면 구름의 해 빛에 곱하는 값과 같다. */
-        [[nodiscard]] float3 computeSunTransmittance( const float3& toSun ) const;
+        /** @brief 오존 흡수 계수(1/km)입니다 — 오존은 배율이 없다(언리얼 SkyAtmosphere 의 Absorption 기본값 자리). */
+        [[nodiscard]] static float3 computeOzoneAbsorption();
         /**
-         * @brief 방향 @p direction(단위 벡터)에서 오는 단일 산란 복사휘도입니다. 해 복사휘도 1 당이다.
+         * @brief 눈 바로 위 @p heightAboveObserverKm 의 점에서 해까지의 전달률(rgb)입니다. 행성이 해를 가리면 0 입니다.
+         * @details 전달률 LUT 텍셀 하나와 같은 적분이다(`kTransmittanceStepCount` 구간). 볼륨 구름은 층 가운데 높이의 값을 해 빛에 곱한다(`FrameRenderer::applyFrameSky`).
+         */
+        [[nodiscard]] float3 computeSunTransmittance( const float3& toSun, float32 heightAboveObserverKm ) const;
+        /**
+         * @brief 이 매질과 땅 반사율 @p groundAlbedo 의 LUT 둘(전달률 · 다중 산란)을 굽습니다. sky.hlsl 의 전달률 · 다중 산란 패스와 같은 식이다.
+         * @details 해 방향과 무관하다. 굽기는 수십 ms 라 매질이 바뀔 때만 부른다(`SkyGradient::prepareAtmosphereTables`).
+         */
+        [[nodiscard]] shared_ptr<const SkyAtmosphereTables> makeTables( const float3& groundAlbedo ) const;
+        /**
+         * @brief 방향 @p direction(단위 벡터)에서 오는 산란 복사휘도(단일 + 다중)입니다. 해 복사휘도 1 당이다. 하늘 보기 LUT 텍셀 하나와 같은 적분이다.
          * @param toSun 해 쪽 단위 방향(눈 기준 월드)
          * @param groundAlbedo 시선이 행성 표면을 만났을 때의 땅 반사율(선형 RGB)
+         * @param tables 이 매질 · 이 반사율로 구운 LUT(`makeTables`)
          */
-        [[nodiscard]] float3 evaluateScattering( const float3& direction, const float3& toSun, const float3& groundAlbedo ) const;
+        [[nodiscard]] float3 evaluateScattering( const float3& direction, const float3& toSun, const float3& groundAlbedo, const SkyAtmosphereTables& tables ) const;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 대기의 CPU LUT 둘입니다 — 전달률 T(r, μ)와 다중 산란 Ψ(h, μs). GPU 패스(sky.hlsl)와 같은 크기 · 같은 매개화 · 같은 적분이다.
+     * @details 텍셀은 행 우선(가로가 빠르다)이고 읽기는 클램프 쌍선형이다(GPU 엔진 텍스처 샘플러와 같다). 구운 매질 값을 함께 들어 맞는지 스스로 답한다(`matches`).
+     */
+    struct SW_API SkyAtmosphereTables
+    {
+        static constexpr uint32 kTransmittanceWidth  = 256; ///< 전달률 LUT 가로(μ) — 파이프라인 첨부 SkyTransmittanceLut 과 같다
+        static constexpr uint32 kTransmittanceHeight = 64;  ///< 전달률 LUT 세로(r)
+        static constexpr uint32 kMultiScatteringSize = 32;  ///< 다중 산란 LUT 한 변(가로 μs · 세로 h) — 첨부 SkyMultiScatteringLut 과 같다
+
+        vector<float3> _listTransmittance;   ///< kTransmittanceWidth × kTransmittanceHeight
+        vector<float3> _listMultiScattering; ///< kMultiScatteringSize²
+        float32        _rayleighScale{ 0.0f };
+        float32        _mieScale{ 0.0f };
+        float32        _planetRadiusKm{ 0.0f };
+        float32        _atmosphereHeightKm{ 0.0f };
+        float3         _groundAlbedo{};
+
+        /** @brief 이 LUT 가 @p atmosphere 의 매질과 @p groundAlbedo 로 구운 것이면 true 입니다. */
+        [[nodiscard]] bool matches( const SkyAtmosphere& atmosphere, const float3& groundAlbedo ) const;
+        /** @brief 반지름 @p radiusKm 의 점에서 천정과 @p cosZenith 의 각을 이룬 방향으로 대기 끝까지의 전달률입니다. 그 방향이 행성에 닿으면 0 입니다. */
+        [[nodiscard]] float3 sampleTransmittance( float32 radiusKm, float32 cosZenith ) const;
+        /** @brief 높이 @p heightKm · 해 천정 코사인 @p cosSunZenith 의 다중 산란 Ψ 입니다(해 복사휘도 1, 산란 계수를 곱하기 전). */
+        [[nodiscard]] float3 sampleMultiScattering( float32 heightKm, float32 cosSunZenith ) const;
     };
 } // namespace sw
 
@@ -116,6 +168,7 @@ namespace sw
         uint32       _viewStepCount{ 0 };         ///< 시선마다 걷는 걸음 수
         uint32       _scatterOctaveCount{ 0 };    ///< 여러 번 산란을 어림하는 옥타브 수
         float32      _historyWeight{ 0.0f };      ///< 시간 누적의 기록 비율
+        uint32       _resolutionDivisor{ 0 };     ///< 레이마치 첨부(SkyCloudColor)의 해상도 나눗수(1 · 2 · 4)
         SkyCloudMode _mode{ SkyCloudMode::None }; ///< 구름의 종류
 
         /** @brief 품질 값 @p config 를 싣습니다 — 볼륨을 끈 품질이면 볼륨 구름을 평면 구름으로 바꿉니다. 볼륨인데 걸음 수 · 산란 옥타브 수가 없으면 멈춥니다(폴백 없음). */
@@ -137,27 +190,35 @@ namespace sw
      * @details `Gradient` 모드: 위쪽은 천정 색에서 지평선 색으로, 아래쪽은 땅 색에서 지평선 색으로 간다. 지평선 쪽 비율은 `(1 - |y|)^지수` 이고 마지막에 세기를 곱한다.
      *          지수가 클수록 지평선 띠가 좁다. 셰이더 상수로는 `g_SkyZenith`(rgb, w = 지수) · `g_SkyHorizon`(rgb) · `g_SkyGround`(rgb, w = 세기)로 싣는다.
      *          `Atmosphere` 모드: 산란(`SkyAtmosphere`) × 해 색 × `_atmosphere._sunIntensity` × 세기. 해는 `setSun` 으로 받는다 — 해(방향광)가 없으면 해 색이 0 이라 하늘은 0(땅도 0)이다(폴백 없음).
+     *          산란은 매질 · 땅 반사율로 구운 LUT(`_pAtmosphereTables`)를 읽는다 — 값을 바꾼 뒤 `prepareAtmosphereTables` 를 부르지 않고 평가하면 멈춘다(폴백 없음).
      *          셰이더는 해 방향 · 색을 키 라이트 상수(`g_KeyLightDirIntensity` · `g_KeyLightColor`)에서 읽는다 — 같은 값이다. 같은 식을 간접 조명 베이크가 프로브마다 SH 로 투영한다.
      *          `Hdri` 모드: 셰이더는 텍스처를 읽고, 이 식은 원본을 투영한 SH9 계수(`_hdriAmbient`)를 평가해 간접 조명에 저주파 빛을 준다(언리얼 Sky Light 의 저차 SH 와 같은 자리). 음수 링잉은 0 으로 자른다.
      *          스카이 라이트의 반사는 이 식이 아니라 옥타헤드럴 원본(`_hdriRadianceMap`)을 거칠기 단계마다 거른 것이다(`SkyLightData::make`).
      */
     struct SW_API SkyGradient
     {
-        float3        _zenithColor{};                      ///< 바로 위(+y)의 색(선형 RGB)
-        float3        _horizonColor{};                     ///< 지평선의 색(선형 RGB)
-        float3        _groundColor{};                      ///< 바로 아래(-y)의 색(선형 RGB). 대기 모드에서는 땅의 반사율이다
-        float32       _intensity{ 0.0f };                  ///< 세 색(또는 산란)에 곱하는 세기
-        float32       _horizonExponent{ 1.0f };            ///< 지평선 쪽 비율 `(1 - |y|)` 의 지수(0 보다 크다)
-        SkyMode       _mode{ SkyMode::Gradient };          ///< 하늘 모드
-        SkyAtmosphere _atmosphere{};                       ///< 대기 모드의 값
-        SkyClouds     _clouds{};                           ///< 구름 층(모드와 무관)
-        float3        _toSunDirection{ 0.0f, 1.0f, 0.0f }; ///< 해 쪽 단위 방향(대기 모드). `setSun` 이 정한다
-        float3        _sunColor{};                         ///< 해 색(선형 RGB, 세기 곱하기 전). 0 이면 해가 없다
-        hashed_string _hdriTexture{};                      ///< HDRI 모드의 등장방형 텍스처 경로
-        float32       _hdriRotation{ 0.0f };               ///< HDRI 모드에서 하늘을 Y 축으로 돌리는 각(라디안)
-        SH9Color      _hdriAmbient{};                      ///< HDRI 모드의 저주파 빛(원본의 SH9 투영, `Scripts/content/make_sky_hdri_prefabs.py`). CPU 는 텍스처를 읽지 않는다
-        hashed_string _hdriRadianceMap{};                  ///< HDRI 모드의 옥타헤드럴 원본(`.radiancemap` — `OctahedralRadianceMap`). 스카이 라이트가 읽어 반사를 거른다(같은 스크립트가 쓴다)
-        uint64        _sourceID{ 0 };                      ///< 이 값을 낸 `SkyComponent` 의 번호(컴포넌트가 아니면 0). 스카이 라이트가 "다른 하늘" 과 "같은 하늘의 값이 바뀜" 을 가린다
+        float3                                _zenithColor{};                      ///< 바로 위(+y)의 색(선형 RGB)
+        float3                                _horizonColor{};                     ///< 지평선의 색(선형 RGB)
+        float3                                _groundColor{};                      ///< 바로 아래(-y)의 색(선형 RGB). 대기 모드에서는 땅의 반사율이다
+        float32                               _intensity{ 0.0f };                  ///< 세 색(또는 산란)에 곱하는 세기
+        float32                               _horizonExponent{ 1.0f };            ///< 지평선 쪽 비율 `(1 - |y|)` 의 지수(0 보다 크다)
+        SkyMode                               _mode{ SkyMode::Gradient };          ///< 하늘 모드
+        SkyAtmosphere                         _atmosphere{};                       ///< 대기 모드의 값
+        SkyClouds                             _clouds{};                           ///< 구름 층(모드와 무관)
+        float3                                _toSunDirection{ 0.0f, 1.0f, 0.0f }; ///< 해 쪽 단위 방향(대기 모드). `setSun` 이 정한다
+        float3                                _sunColor{};                         ///< 해 색(선형 RGB, 세기 곱하기 전). 0 이면 해가 없다
+        hashed_string                         _hdriTexture{};                      ///< HDRI 모드의 등장방형 텍스처 경로
+        float32                               _hdriRotation{ 0.0f };               ///< HDRI 모드에서 하늘을 Y 축으로 돌리는 각(라디안)
+        SH9Color                              _hdriAmbient{};                      ///< HDRI 모드의 저주파 빛(원본의 SH9 투영, `Scripts/content/make_sky_hdri_prefabs.py`). CPU 는 텍스처를 읽지 않는다
+        hashed_string                         _hdriRadianceMap{};                  ///< HDRI 모드의 옥타헤드럴 원본(`.radiancemap` — `OctahedralRadianceMap`). 스카이 라이트가 읽어 반사를 거른다(같은 스크립트가 쓴다)
+        uint64                                _sourceID{ 0 };                      ///< 이 값을 낸 `SkyComponent` 의 번호(컴포넌트가 아니면 0). 스카이 라이트가 "다른 하늘" 과 "같은 하늘의 값이 바뀜" 을 가린다
+        shared_ptr<const SkyAtmosphereTables> _pAtmosphereTables;                  ///< 대기 모드의 CPU LUT(`prepareAtmosphereTables`). 패킷 사본은 포인터만 나눈다
+
+        /**
+         * @brief 대기 모드면 `_pAtmosphereTables` 가 지금 매질 · 땅 반사율의 것인지 보고, 아니면 다시 굽습니다. 다른 모드는 아무것도 하지 않는다.
+         * @details 컴포넌트가 지난 LUT 를 넘겨 두면 값이 같은 프레임은 굽지 않는다(`SkyComponent::makeGradient`).
+         */
+        void prepareAtmosphereTables();
 
         /**
          * @brief 해(방향광)를 정합니다. @p lightTravelDirection 은 빛이 나아가는 방향(방향광의 `getLightDirection`)이고 해 쪽은 그 반대다. 길이가 0 이면 해가 없다(색 0).

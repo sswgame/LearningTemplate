@@ -42,7 +42,7 @@ namespace sw
                     continue;
                 for ( AbsolutePath& filePath : listFilePath )
                 {
-                    const string key = StringUtil::toLower( FileUtil::getFileNamePart( filePath.str() ).c_str() );
+                    const string key = StringUtil::toLower( PathText::getFileNamePart( filePath.str() ).c_str() );
                     if ( _mapFileNameToPath.find( key ) == _mapFileNameToPath.end() )
                         _mapFileNameToPath.emplace( key, std::move( filePath ) );
                 }

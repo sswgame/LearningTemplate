@@ -5,7 +5,7 @@
  *          기록기 읽기와 명령은 `AnimationRewindViewModel` 이 하고 이 창은 `AnimationRewindViewState` 만 그립니다(MVVM 계약).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Panels/Animation/Model/AnimationRewindViewModel.h"
@@ -16,7 +16,7 @@ namespace sw::editor
     class AnimationRewindPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "animation_rewind";
 
         AnimationRewindPanel();

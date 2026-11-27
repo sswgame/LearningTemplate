@@ -120,7 +120,7 @@ bool computeLightRange( GridView view, LightData light, out uint3 outMinimum, ou
     return radius > 0.0f && bBehind == false && bBeyond == false && bOffScreen == false;
 }
 
-/** @brief 라이트 하나의 생산 방식입니다 — 0 은 그리드에 넣지 않음(2D 라이트 · 2D 그림자 세그먼트 · 화면 밖), 1 은 전역 구간(방향광), 2 는 클러스터 범위(SW_LIGHT_GRID_LOCAL_TYPE_MASK 의 타입 — 점광 · 스폿 · 반사 프로브 · 라이트 프로브 볼륨)입니다. */
+/** @brief 라이트 하나의 생산 방식입니다 — 0 은 그리드에 넣지 않음(2D 라이트 · 2D 그림자 세그먼트 · 화면 밖), 1 은 전역 구간(방향광), 2 는 클러스터 범위(SW_LIGHT_GRID_LOCAL_TYPE_MASK 의 타입 — 점광 · 스폿 · 면광원 · 반사 프로브 · 라이트 프로브 볼륨)입니다. */
 uint classifyLight( GridView view, LightData light, out uint3 outMinimum, out uint3 outMaximum )
 {
     const uint lightType = (uint)( light._directionType.w + 0.5f );

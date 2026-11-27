@@ -6,31 +6,31 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemScope.h"
 
-#include "Engine/UI/Screen/UIGlobalCommandRegistry.h"
+#include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 
 #include "GameFramework/Client/Flow/GameSessionCommands.h"
-#include "GameFramework/Client/Flow/LoadingScreenController.h"
-#include "GameFramework/Runtime/Foundation/Flow/GameInstanceClientHook.h"
-#include "GameFramework/Runtime/Foundation/Flow/GameSceneFlow.h"
+#include "GameFramework/Client/Flow/LoadingScreenSubsystem.h"
+#include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
+#include "GameFramework/Runtime/Foundation/Flow/IGameInstanceClientHook.h"
 #include "GameFramework/Runtime/Foundation/Flow/ILoadingScreen.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameDefinition.h"
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
-    void GameSessionCommands::bind( GameSceneFlow& flow, UIGlobalCommandRegistry& commands )
+    void GameSessionCommands::bind( GameSceneSubsystem& flow, UIGlobalCommandRegistrySubsystem& commands )
     {
         // "시작" 은 늘 건다 — 메인 메뉴는 타이틀 씬이 아닌 씬(시나리오의 첫 씬)에서도 열릴 수 있고, 입구 씬은 시작 맵으로 떨어진다(`getEntranceScene`).
-        flow.holdSessionCommand( commands.registerCommand( hashed_string( UIGlobalCommandRegistry::kStartGame ), SW_DELEGATE_METHOD( UICommandDelegate, &GameSceneFlow::onStartGameCommand, &flow ) ) );
+        flow.holdSessionCommand( commands.registerCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kStartGame ), SW_DELEGATE_METHOD( UICommandDelegate, &GameSceneSubsystem::onStartGameCommand, &flow ) ) );
         // 타이틀 씬이 없는 게임은 "타이틀로" 를 걸지 않는다(단추가 접힌 채다).
         if ( flow.hasTitleScene() == false )
             return;
-        flow.holdSessionCommand( commands.registerCommand( hashed_string( UIGlobalCommandRegistry::kReturnToTitle ),
-                                                           SW_DELEGATE_METHOD( UICommandDelegate, &GameSceneFlow::onReturnToTitleCommand, &flow ) ) );
+        flow.holdSessionCommand( commands.registerCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kReturnToTitle ),
+                                                           SW_DELEGATE_METHOD( UICommandDelegate, &GameSceneSubsystem::onReturnToTitleCommand, &flow ) ) );
     }
 
     namespace
@@ -39,25 +39,25 @@ namespace sw
         class GameInstanceClient final : public IGameInstanceClientHook
         {
         public:
-            ILoadingScreen* emplaceLoadingScreen( SubsystemScope& gameScope ) override { return &gameScope.emplaceSubsystem<LoadingScreenController>().getLoadingScreen(); }
+            ILoadingScreen* emplaceLoadingScreen( SubsystemScope& gameScope ) override { return &gameScope.emplaceSubsystem<LoadingScreenSubsystem>().getLoadingScreen(); }
 
-            void bindSessionCommands( GameSceneFlow& flow ) override
+            void bindSessionCommands( GameSceneSubsystem& flow ) override
             {
                 // 창이 없는 클라이언트 호스트(헤드리스)에는 UI 가 없다 — UI 전역 명령 표도 쓰지 않는다.
-                if ( game::findSubsystem<UISystem>() == nullptr )
+                if ( game::findSubsystem<UISubsystem>() == nullptr )
                     return;
-                GameSessionCommands::bind( flow, game::getSubsystem<UIGlobalCommandRegistry>() );
+                GameSessionCommands::bind( flow, game::getSubsystem<UIGlobalCommandRegistrySubsystem>() );
             }
 
             bool openMinigameUI( GameFeatureScope& scope, const MinigameDefinition& definition ) override
             {
-                UISystem* const pUI = game::findSubsystem<UISystem>();
+                UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
                 if ( pUI == nullptr ) // 창이 없는 클라이언트 호스트(헤드리스)에는 열 화면이 없다
                     return true;
                 // 미니게임이 켜진 동안만 일시정지 메뉴에 "미니게임 나가기" 가 보인다 — 덮이면 덮은 미니게임의 것이 걸린다.
-                const shared_ptr<Subscription> pLeaveCommand = sw::make_shared<Subscription>( game::getSubsystem<UIGlobalCommandRegistry>().registerCommand(
-                    hashed_string( UIGlobalCommandRegistry::kLeaveMinigame ), SW_DELEGATE_LAMBDA( UICommandDelegate, []( const hashed_string&, Widget& )
-                { game::getSubsystem<MinigameFlow>().requestQuit(); } ) ) );
+                const shared_ptr<Subscription> pLeaveCommand = sw::make_shared<Subscription>( game::getSubsystem<UIGlobalCommandRegistrySubsystem>().registerCommand(
+                    hashed_string( UIGlobalCommandRegistrySubsystem::kLeaveMinigame ), SW_DELEGATE_LAMBDA( UICommandDelegate, []( const hashed_string&, Widget& )
+                { game::getSubsystem<MinigameSubsystem>().requestQuit(); } ) ) );
                 scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [pLeaveCommand]()
                 { pLeaveCommand->reset(); } ) );
                 for ( const DataPath& document : definition._listUI )

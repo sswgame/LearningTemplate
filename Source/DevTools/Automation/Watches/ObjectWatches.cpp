@@ -1,7 +1,7 @@
 /**
  * @file ObjectWatches.cpp
  * @brief 활성 씬의 오브젝트를 이름(`target`)으로 읽는 자동화 감시 값입니다 — `Object.X` · `Object.Y` · `Object.Z` · `Object.Exists` · `Object.Property` · `Object.DistanceTo` · `Camera.FrameObject` · `Camera.DrawnAspect` · `Camera.ObjectInFrustum` · `Camera.ObjectScreenSize`.
- * @details 대상 고르기 규칙은 `AutomationTarget`(`Engine/Automation/Watch/AutomationWatch.h`)이 정한다.
+ * @details 대상 고르기 규칙은 `AutomationTarget`(`Engine/Automation/Watch/AutomationWatchRegistry.h`)이 정한다.
  */
 #include "pch.h"
 
@@ -15,11 +15,11 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Console/DebugHUDRegistry.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/View/SceneViewQuery.h"
@@ -27,7 +27,7 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -125,20 +125,20 @@ namespace sw
                 outValue.setText( text );
                 return false;
             }
-            // 갈래는 내장 타입 표 한 곳(`ReflectedValueUtil`)이 정한다 — 숫자 · bool 은 수, 글 갈래는 글로 읽는다.
+            // 갈래는 내장 타입 표 한 곳(`reflect` 이름공간)이 정한다 — 숫자 · bool 은 수, 글 갈래는 글로 읽는다.
             // Other 가 아닌 갈래는 내장 타입에서만 나오므로 아래 갈래 안에서는 자리가 있다.
             const ReflectBuiltinIndex builtinIndex = pProperty->resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
-            const ReflectBuiltinClass builtinClass = ReflectedValueUtil::getBuiltinClass( builtinIndex );
+            const ReflectBuiltinClass builtinClass = reflect::getBuiltinClass( builtinIndex );
             const void* const         pValue       = pProperty->getRawPtr( static_cast<const void*>( pComponent ) );
             float64                   number{ 0.0 };
             int64                     integer{ 0 };
             // 비트필드는 주소가 없어(pValue == nullptr) 읽는 함수가 모두 false 다.
-            if ( builtinClass == ReflectBuiltinClass::Number && ReflectedValueUtil::readNumber( builtinIndex, pValue, number ) )
+            if ( builtinClass == ReflectBuiltinClass::Number && reflect::readNumber( builtinIndex, pValue, number ) )
                 outValue.setNumber( number );
-            else if ( builtinClass == ReflectBuiltinClass::Bool && ReflectedValueUtil::readInteger( builtinIndex, pValue, integer ) )
+            else if ( builtinClass == ReflectBuiltinClass::Bool && reflect::readInteger( builtinIndex, pValue, integer ) )
                 outValue.setNumber( static_cast<float64>( integer ) );
             else if ( builtinClass == ReflectBuiltinClass::Text && pValue != nullptr )
-                outValue.setText( ReflectedValueUtil::formatBuiltin( builtinIndex, pValue ) );
+                outValue.setText( reflect::formatBuiltin( builtinIndex, pValue ) );
             else if ( pProperty->_typeName == hashed_string( CatalogKeyBase::kTypeName ) && pValue != nullptr )
                 outValue.setText( static_cast<const CatalogKeyBase*>( pValue )->toText() ); // 카탈로그 키는 항목 id 글이다(인스펙터 · XML 과 같은 글)
             else

@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -99,7 +99,7 @@ namespace sw
     {
         ItemStackList          _items{};
         StatBlock              _values{};     ///< `xp="100" gold="50" rep.town="10"` 형식이다. 이름의 뜻은 게임이 해석한다
-        vector<GameActionCall> _listAction{}; ///< `<Action call="flag.set(wolvesDead)"/>` — 단계에 들어설 때 일지가 부른다(공통 어휘)
+        vector<GameActionCall> _listAction{}; ///< `<Action call="flag.set(wolvesDead)"/>` — 단계에 들어설 때 일지가 부른다(공통 조건 · 동작)
     };
 } // namespace sw
 
@@ -184,8 +184,8 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "QuestCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadQuest( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadQuest( const XMLNode& node, ValidationContext& context );
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<QuestCatalog>::acquire` 로 한 벌을 받습니다. */

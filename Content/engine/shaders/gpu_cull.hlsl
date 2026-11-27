@@ -47,9 +47,9 @@
 #include "hzb.hlsli"
 
 /**
- * 배치의 인스턴스 구간. 간접 인자의 startInstanceLocation 는 **0 이어야 해서**(Vulkan 의 InstanceIndex 가
- * firstInstance 를 포함하므로 셰이더가 루트 상수로 더한다) 컬링이 그 값을 배치 시작점으로 쓸 수 없다.
- * 그래서 시작점은 이 버퍼가 따로 알려준다 — 언리얼이 드로우 커맨드마다 인스턴스 구간을 들고 있는 것과 같다.
+ * 배치의 인스턴스 구간. 컬링은 이 버퍼로 배치마다의 시작점을 안다. GPU 장면은 간접 인자의 startInstanceLocation 에 배치 시작을 적고
+ * 인스턴스 슬롯 스트림이 그 값으로 칸을 찾는다(장치 기능 `RHIDeviceFeature::IndirectFirstInstance` 가 필수인 까닭, GPUScene.cpp).
+ * 언리얼이 드로우 커맨드마다 인스턴스 구간을 들고 있는 것과 같다.
  */
 // 배치 표 원소는 binding.hlsli 와 같은 BatchData(batch_data.hlsli) 다.
 
@@ -63,10 +63,12 @@ SW_DECLARE_CBUFFER( CullParams, SW_SLOT_COMPUTE_CB )
     float4x4 g_HZBViewProj;       // HZB 의 깊이를 그린 뷰-투영(행 벡터 규약 — Transform::computeClipPosition 과 같다)
     uint4    g_HZBControl;        // xy HZB 를 지은 깊이 사각형(px), z 밉 수, w 판정 발자국(한 축 텍셀 수 — 0 이면 가림 판정 끔)
     float4   g_HZBParams;         // x 깊이 치우침(NDC — 가장 가까운 깊이가 최대 깊이 + 이 값보다 멀어야 가렸다)
-    float4   g_LODDepthRow;       // 인스턴스 LOD 선택의 화면 크기 식 항 — xyz 클립 w 를 만드는 열(뷰-투영의 m14 m24 m34), w = m44
-    float4   g_LODView;           // xyz 눈 위치, w 투영 y 배율(LODViewUtil::computeProjectionTerms)
-    uint4    g_LODControl;        // x 인스턴스 LOD 선택 켬 1 · 끔 0(끄면 늘 단계 0), y 전환 상태 비우기 1, z 이번 프레임의 전환 진행량(0 ~ 255, 0 이면 전환 없이 바로 바꾸고 상태 버퍼를 읽지 않는다)
-    uint4    g_CullPhase;         // x 0 한 단계 · 1 앞 단계(가려진 차례를 u3 에 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). 머리말 참고
+    float4   g_LODDepthRow;       // 인스턴스 LOD 선택의 깊이 식 항. xyz 클립 w 를 만드는 열(뷰-투영의 m14 m24 m34), w = m44
+    float4   g_LODView;           // xyz 눈 위치, w 투영 y 배율 ÷ 허용 오차 NDC(C++ LODView::computeProjectionTerms · MeshLODSettings::computeErrorNDC). 허용 월드 오차 = 깊이 / w
+    uint4    g_LODControl;        // x 인스턴스 LOD 선택 켬 1 · 끔 0(끄면 늘 단계 0), y 전환 상태 비우기 1, z 이번 프레임의 전환 진행량(0 ~ 255, 0 이면 전환 없이 바로 바꾸고 상태 버퍼를 읽지 않는다),
+                                  // w 고운 쪽 여유(asfloat, MeshLODSettings::_refineHysteresis)
+    uint4 g_CullPhase;            // x 0 한 단계 · 1 앞 단계(가려진 차례를 u3 에 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). 머리말 참고
+    uint4 g_CullStats;            // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만 — 원자 연산 비용), y 센 값을 적는 간접 인자 원소(C++ GPUScene::getCullStatsArgIndex)
 };
 
 SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
@@ -83,15 +85,27 @@ static const uint kCullPhaseEarly = 1u;
 static const uint kCullPhaseLate  = 2u;
 /// 이보다 작은 클립 w 는 카메라 뒤로 본다(화면 크기를 눈까지의 거리로 잰다 — 눈이 경계 구 안이면 1 이다).
 static const float kMinOcclusionClipW = 1.0e-4f;
-/// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(화면 크기를 1 로 본다 — CPU 의 `LODViewUtil::computeScreenSize` 의 `kEpsilon`).
+/// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(눈까지의 거리로 잰다. CPU `LODView::computeAllowedError` 의 `kEpsilon` 자리).
 static const float kMinLODClipW = 1.0e-5f;
-/// 더 고운 단계로 돌아갈 때 화면 크기가 임계값보다 이만큼(비율) 커야 한다 — C++ `MeshLODSystem::kRefineHysteresis` 와 같다.
-static const float kLODRefineHysteresis = 0.1f;
 /// 크로스페이드 코드(가시 항목의 위쪽 5비트, instance_data.hlsli) = (직전 단계면 kLODFadeOutgoing) | 진행 L(1 ~ 15).
 static const uint kLODFadeOutgoing = 16u;
 /// LOD 전환 상태의 위쪽 8비트에 적어 두는 칸 차례(InstanceData::_slotSerial 의 아래 8비트)의 자리 — 다르면 칸을 다른 물체가 받은 것이라 전환을 처음부터 한다.
 static const uint kLODStateSerialShift = 24u;
 static const uint kLODStateSerialMask  = 0xFFu;
+
+/**
+ * @brief 빠진 인스턴스 하나를 셉니다(g_CullStats.x 가 1 일 때만). 통계 원소의 `_indexCountPerInstance` 는 절두체 밖, `_instanceCount` 는 가림이다.
+ * @details 절두체 밖은 앞 · 한 단계만 센다(뒤 단계는 앞 단계가 절두체를 지난 차례만 본다). 가림은 마지막 판정만 센다 — 앞 단계가 뒤 단계로 넘긴 불투명 차례는 세지 않는다.
+ */
+void countCulled( bool bFrustum )
+{
+    if ( g_CullStats.x == 0u )
+        return;
+    if ( bFrustum )
+        InterlockedAdd( g_IndirectArgs[g_CullStats.y]._indexCountPerInstance, 1u );
+    else
+        InterlockedAdd( g_IndirectArgs[g_CullStats.y]._instanceCount, 1u );
+}
 
 bool isVisible( float3 center, float radius )
 {
@@ -116,6 +130,15 @@ bool isBoxVisible( float3 center, float3 extent )
     return true;
 }
 
+/// @brief 인스턴스 월드 행렬의 최대 축 스케일입니다(행 벡터 규약이라 행 i 가 축 i).
+float computeMaxAxisScale( InstanceData instance )
+{
+    const float3 axisX = instance._world[0].xyz;
+    const float3 axisY = instance._world[1].xyz;
+    const float3 axisZ = instance._world[2].xyz;
+    return sqrt( max( dot( axisX, axisX ), max( dot( axisY, axisY ), dot( axisZ, axisZ ) ) ) );
+}
+
 /**
  * @brief 인스턴스의 월드 상자입니다 — 배치 메시의 메시 공간 상자를 월드 행렬로 옮긴다(Arvo — 행 벡터 규약이라 행 i 가 축 i 의 월드 방향).
  *        컴포넌트 여유(스킨드 · VAT 처럼 메시보다 큰 구)는 인스턴스 구 반지름 ÷ (메시 구 반지름 × 최대 축 스케일)을 1 이상으로 곱한다. 배치에 상자가 없으면 false 다(구로만 판정).
@@ -125,7 +148,7 @@ bool computeWorldBox( InstanceData instance, BatchData batch, out float3 outCent
     const float3 axisX    = instance._world[0].xyz;
     const float3 axisY    = instance._world[1].xyz;
     const float3 axisZ    = instance._world[2].xyz;
-    const float  maxScale = sqrt( max( dot( axisX, axisX ), max( dot( axisY, axisY ), dot( axisZ, axisZ ) ) ) );
+    const float  maxScale = computeMaxAxisScale( instance );
     const float  meshR    = batch._localBoundsRadius * maxScale;
     const float  margin   = meshR > 0.0f ? max( 1.0f, instance._boundsRadius / meshR ) : 1.0f;
     const float3 local    = batch._localBoundsExtent;
@@ -134,27 +157,33 @@ bool computeWorldBox( InstanceData instance, BatchData batch, out float3 outCent
     return batch._localBoundsRadius > 0.0f;
 }
 
-/// @brief 경계 구가 뷰에 차지하는 화면 크기(지름 / 화면 높이)입니다. CPU `LODViewUtil::computeScreenSize` 와 같은 식이다(절두체 밖 판정만 빼고 — 여기는 이미 통과한 인스턴스다).
-float computeLODScreenSize( float3 center, float radius )
+/**
+ * @brief 경계 구(@p center · @p radius, 월드)의 메시가 허용 픽셀 안에 드는 가장 큰 단계 오차(메시 공간 단위)입니다. 눈이 구 안이면 0(가장 고운 단계)이다.
+ * @details CPU `LODView::computeAllowedError` ÷ 월드 최대 축 스케일(`MeshLODSubsystem::computeAllowedError`)과 같은 식이다(절두체 밖 판정만 빼고. 여기는 이미 통과한 인스턴스다).
+ *          언리얼 Nanite · HLOD 의 화면 오차 판정과 같은 자리다.
+ */
+float computeLODAllowedError( float3 center, float radius, float maxScale )
 {
     const float3 toEye           = center - g_LODView.xyz;
     const float  distanceSquared = dot( toEye, toEye );
-    const float  clipW           = dot( center, g_LODDepthRow.xyz ) + g_LODDepthRow.w;
-    // 카메라 뒤(클립 w 가 뜻이 없다)는 눈까지의 거리로 잰다 — 1 로 치면 화면 밖에서 그림자만 드리우는 물체가 모두 가장 고운 단계로 그려진다.
+    if ( distanceSquared <= radius * radius )
+        return 0.0f;
+    const float clipW = dot( center, g_LODDepthRow.xyz ) + g_LODDepthRow.w;
+    // 카메라 뒤(클립 w 가 뜻이 없다)는 눈까지의 거리로 잰다. 0 으로 치면 화면 밖에서 그림자만 드리우는 물체가 모두 가장 고운 단계로 그려진다.
     const float viewDepth = clipW > kMinLODClipW ? clipW : sqrt( distanceSquared );
-    return distanceSquared <= radius * radius ? 1.0f : radius * g_LODView.w / viewDepth;
+    return viewDepth / max( g_LODView.w * maxScale, 1.0e-20f );
 }
 
 /**
- * @brief LOD 그룹(머리 배치 @p headBatch)에서 화면 크기에 맞는 단계(0 이 가장 고운 쪽)를 고릅니다. C++ `Mesh::selectLOD` 와 같은 규칙이다 — 화면 크기가 임계값보다 작은 동안
- *        단계를 낮춘다. 단계 k 배치 행(머리 + k)이 이 단계로 넘어가는 임계값을 든다.
+ * @brief LOD 그룹(머리 배치 @p headBatch)에서 허용 오차 @p allowedError 안의 가장 거친 단계(0 이 가장 고운 쪽)를 고릅니다. C++ `Mesh::selectLOD` 와 같은 규칙이다.
+ *        단계 k 배치 행(머리 + k)이 그 단계의 오차를 들고, 오차는 단계가 낮아질수록 작아지지 않는다.
  */
-uint selectLODLevel( uint headBatch, uint levelCount, float screenSize )
+uint selectLODLevel( uint headBatch, uint levelCount, float allowedError )
 {
     uint level = 0u;
     for ( uint nextLevel = 1u; nextLevel < levelCount; ++nextLevel )
     {
-        if ( screenSize >= g_BatchInfo[headBatch + nextLevel]._lodScreenSize )
+        if ( g_BatchInfo[headBatch + nextLevel]._lodError > allowedError )
             break;
         level = nextLevel;
     }
@@ -263,13 +292,13 @@ void appendVisible( uint batchIndex, uint entry )
  *
  *          전환은 상보 디더 크로스페이드다 — 새 단계는 진행 비율만큼의 픽셀(문턱 <= L / 16), 직전 단계는 나머지 픽셀(문턱 >= L / 16)을 그려 둘이 겹치지도 비지도 않는다
  *          (binding.hlsli `Appearance::clipDither` 가 음수 등장 비율을 상보 패턴으로 읽는다). 진행 도중 단계가 또 바뀌면 지금의 새 단계가 직전 단계가 되어 새로 시작한다.
- *          고운 쪽으로 돌아가는 것은 CPU 선택과 같이 임계값을 `kLODRefineHysteresis` 만큼 넘어야 한다. 등장 디더 중인 인스턴스(`_appearance < 1`)는 같은 디더를 쓰므로 전환을 건너뛰고 바로 바꾼다.
+ *          고운 쪽으로 돌아가는 것은 CPU 선택과 같이 허용 오차가 여유(`g_LODControl.w`)만큼 더 줄어야 한다. 등장 디더 중인 인스턴스(`_appearance < 1`)는 같은 디더를 쓰므로 전환을 건너뛰고 바로 바꾼다.
  *
  * @param outLevel      그릴 새(현재) 단계
  * @param outPrevious   직전 단계(전환 중일 때만 쓴다)
  * @param outFadeLevel  0 ~ 16. 16 = 전환 없음(새 단계만, 코드 없음), 0 = 직전 단계만, 1 ~ 15 = 둘 다(새 단계는 L, 직전 단계는 상보)
  */
-void advanceLODFade( uint instanceId, uint slotSerial, uint headBatch, uint levelCount, float screenSize, float appearance, out uint outLevel, out uint outPrevious, out uint outFadeLevel )
+void advanceLODFade( uint instanceId, uint slotSerial, uint headBatch, uint levelCount, float allowedError, float appearance, out uint outLevel, out uint outPrevious, out uint outFadeLevel )
 {
     const bool bStateful   = g_LODControl.z != 0u;
     const uint state       = bStateful ? g_LODState[instanceId] : 0u;
@@ -278,10 +307,10 @@ void advanceLODFade( uint instanceId, uint slotSerial, uint headBatch, uint leve
     uint       current     = state & 0xFFu;
     uint       previous    = ( state >> 8u ) & 0xFFu;
     uint       progress    = ( state >> 16u ) & 0xFFu;
-    uint       target      = selectLODLevel( headBatch, levelCount, screenSize );
+    uint       target      = selectLODLevel( headBatch, levelCount, allowedError );
     const bool bReset      = g_LODControl.y != 0u || bStateful == false || bSameSerial == false || current >= levelCount || previous >= levelCount;
     if ( bReset == false && target < current )
-        target = min( selectLODLevel( headBatch, levelCount, screenSize / ( 1.0f + kLODRefineHysteresis ) ), current );
+        target = min( selectLODLevel( headBatch, levelCount, allowedError * ( 1.0f + asfloat( g_LODControl.w ) ) ), current );
 
     const bool bFadeOn = bStateful && appearance >= 1.0f;
     if ( bReset || bFadeOn == false )
@@ -318,6 +347,11 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     if ( batchIndex >= g_BatchCount )
         return;
     g_IndirectArgs[batchIndex]._instanceCount = 0u;
+    if ( batchIndex == 0u && g_CullStats.x != 0u )
+    {
+        g_IndirectArgs[g_CullStats.y]._indexCountPerInstance = 0u;
+        g_IndirectArgs[g_CullStats.y]._instanceCount         = 0u;
+    }
 }
 #elif defined( SW_CULL_COMPACT_ARGS )
 /**
@@ -400,7 +434,11 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     // 바운드 중심은 이미 월드 공간이다 (GPUScene 이 월드 행렬의 이동 성분으로 채우고, instance_animation 도
     // 회전 뒤에 다시 맞춘다). 여기서 또 world 를 곱하면 이동이 두 번 들어간다.
     if ( isVisible( instance._boundsCenter, instance._boundsRadius ) == false )
+    {
+        if ( phase != kCullPhaseLate )
+            countCulled( true );
         return;
+    }
     // 구 다음 상자(배치 메시의 경계) — 둘 다 보수적이라 둘 중 하나라도 밖이면 밖이다. 가림도 상자로 판정한다(가늘고 긴 물체는 구가 몇 배 넓다).
     // 스킨 인스턴스는 상자를 쓰지 않는다 — 상자는 바인드 포즈라 포즈가 정점을 축 사이로 옮기면(IK 로 앞으로 뻗은 T 포즈 팔) 덮지 못한다. 구는 포즈 여유를 넣은
     // 반지름이다(`MeshLODSettings::_skinnedBoundsScale`). 언리얼은 스켈레탈 경계를 포즈에서(피직스 에셋) 다시 구한다 — 포즈 상자가 생기면 그것으로 바꾼다.
@@ -408,13 +446,19 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     float3     boxExtent = instance._boundsRadius.xxx;
     const bool bHasBox   = instance._skinSlot == kInvalidIndex && computeWorldBox( instance, headInfo, boxCenter, boxExtent );
     if ( bHasBox && isBoxVisible( boxCenter, boxExtent ) == false )
+    {
+        if ( phase != kCullPhaseLate )
+            countCulled( true );
         return;
+    }
 
     // HZB 깊이 뒤에 숨은 인스턴스는 그리지 않는다. 앞 단계는 빠진 불투명 차례를 뒤 단계에 넘긴다.
     if ( bHasBox ? isOccluded( boxCenter, boxExtent ) : isOccluded( instance._boundsCenter, instance._boundsRadius.xxx ) )
     {
         if ( phase == kCullPhaseEarly && headInfo._sortMode == 0u )
             g_OccludedOrders[orderIndex] = 1u;
+        else
+            countCulled( false );
         return;
     }
 
@@ -425,13 +469,16 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
         return;
     }
 
-    // LOD 그룹: 화면 크기로 단계를 골라 그 단계 배치(머리 + 단계)의 가시 구간에 쓴다. 단계 배치는 머리와 같은 머티리얼 · 메시이고 정점 구간만 다르며, 인스턴스는 머리에 한 번만 있다.
+    // LOD 그룹: 화면 오차로 단계를 골라 그 단계 배치(머리 + 단계)의 가시 구간에 쓴다. 단계 배치는 머리와 같은 머티리얼 · 메시이고 정점 구간만 다르며, 인스턴스는 머리에 한 번만 있다.
     // 그룹은 정적 불투명뿐이라 투명 정렬과 만나지 않는다. 전환 중이면 두 단계에 모두 쓴다(항목의 위쪽 비트가 상보 디더 코드).
-    uint level     = 0u;
-    uint previous  = 0u;
-    uint fadeLevel = 16u;
-    advanceLODFade( instanceId, instance._slotSerial, headBatch, headInfo._lodLevelCount, computeLODScreenSize( instance._boundsCenter, instance._boundsRadius ), instance._appearance, level, previous,
-                    fadeLevel );
+    // 구 반지름은 메시 경계 × 스케일이다(CPU 와 같다. 인스턴스 구는 컬링 여유를 품는다). 배치에 경계가 없으면 인스턴스 구를 쓴다.
+    const float maxScale  = computeMaxAxisScale( instance );
+    const float lodRadius = headInfo._localBoundsRadius > 0.0f ? headInfo._localBoundsRadius * maxScale : instance._boundsRadius;
+    uint        level     = 0u;
+    uint        previous  = 0u;
+    uint        fadeLevel = 16u;
+    advanceLODFade( instanceId, instance._slotSerial, headBatch, headInfo._lodLevelCount, computeLODAllowedError( instance._boundsCenter, lodRadius, maxScale ), instance._appearance, level,
+                    previous, fadeLevel );
     // LOD 단계 번호 — 그룹의 단계 수 안이어야 하고(배치 표의 머리 + 단계 행), 가시 항목의 3 비트 칸 · 크로스페이드 4 비트 칸에 들어가야 한다.
     SW_GPU_ASSERT( level < headInfo._lodLevelCount, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL, level );
     SW_GPU_ASSERT( previous < headInfo._lodLevelCount, SW_GPU_ASSERT_ID_CULL_LOD_PREVIOUS, previous );

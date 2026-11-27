@@ -19,7 +19,7 @@ namespace sw::editor
         : _gizmo{}
         , _edit{}
         , _state{}
-        , _settings{}
+        , _overlayBars{}
     {
     }
 
@@ -40,7 +40,7 @@ namespace sw::editor
         float32 arrProj[16];
         EditorViewportProjectionUtil::storeGizmoMatrix( arrView, view );
         EditorViewportProjectionUtil::storeGizmoMatrix( arrProj, projection );
-        _gizmo.draw( _state, arrView, arrProj, viewport.getImagePosition(), imageSize, _settings, nullptr ); // 미리보기 창은 여럿이라 마크 이름이 겹친다 — 가운데 마크는 씬 뷰만
+        _gizmo.draw( _state, arrView, arrProj, viewport.getImagePosition(), imageSize, _overlayBars, nullptr ); // 미리보기 창은 여럿이라 마크 이름이 겹친다 — 가운데 마크는 씬 뷰만
         applyCommands( panel );
 
         // 클릭 피킹 — 왼쪽 끌기는 오빗이라 끌지 않고 놓은 클릭만 집는다. 기즈모 위의 클릭은 기즈모의 것이다.

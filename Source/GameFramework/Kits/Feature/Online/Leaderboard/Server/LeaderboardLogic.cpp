@@ -4,17 +4,17 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheRecordTable.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "GameFramework/Runtime/Online/Mail/Server/ServiceMail.h"
@@ -917,8 +917,19 @@ namespace sw
                             definition._order < LeaderboardOrder::Count && definition._update < LeaderboardUpdate::Count && definition._reset < LeaderboardReset::Count;
         // 통계에 연결된 보드는 통계의 누적값을 받는다 — Sum 이면 누적값을 또 더해 부풀린다.
         const bool bSourceOk = definition._sourceStat.empty() || definition._update != LeaderboardUpdate::Sum;
-        if ( bValid == false || bSourceOk == false || LeaderboardLogicInternal::areSeasonsValid( definition ) == false )
+        // 클라이언트 제출 보드는 위조를 감수하는 기록용이다 — 시즌 보상(발행)이 붙으면 위조한 순위가 화폐를 만든다.
+        bool bRewardOk = true;
+        for ( const LeaderboardSeason& season : definition._listSeason )
+        {
+            bRewardOk = bRewardOk && ( definition._bClientSubmit == false || season._listRewardTier.empty() );
+        }
+        if ( bValid == false || bSourceOk == false || bRewardOk == false || LeaderboardLogicInternal::areSeasonsValid( definition ) == false )
+        {
+            if ( bRewardOk == false )
+                SW_LOG_ERROR_ID( "LeaderboardLogic.ClientSubmitBoardHasReward", "Leaderboard '%#' takes client-submitted scores and cannot pay season rewards - remove ClientSubmit or the Reward tiers",
+                                 definition._boardID.c_str() );
             return false;
+        }
         const bool bAlreadyRegistered  = _mapBoard.find( definition._boardID ) != _mapBoard.end();
         _mapBoard[definition._boardID] = definition;
         const bool bSkipSeasonJobs     = definition._reset != LeaderboardReset::Season || _pScheduler == nullptr || bAlreadyRegistered;

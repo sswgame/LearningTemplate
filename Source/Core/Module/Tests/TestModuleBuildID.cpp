@@ -4,7 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Module/ModuleBuildID.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Foundation/PlatformOSHeaders.h"
@@ -58,7 +58,7 @@ SW_TEST_CASE( ModuleBuildIDTest, ExecutableHasASymbolKey )
     SW_EXPECT_TRUE_MSG( StringUtil::endsWith( executable._debugFile, ".pdb", true ), executable._debugFile );
         #if defined( SW_RELEASE )
     // Release 는 PDB 이름만 적는다(/PDBALTPATH:%_PDB%) — 빌드 기계의 경로가 배포물에 새지 않는다.
-    SW_EXPECT_TRUE_MSG( FileUtil::getFileNamePart( executable._debugFile ) == executable._debugFile, executable._debugFile );
+    SW_EXPECT_TRUE_MSG( PathText::getFileNamePart( executable._debugFile ) == executable._debugFile, executable._debugFile );
         #endif
     #endif
 }
@@ -74,7 +74,7 @@ SW_TEST_CASE( ModuleBuildIDTest, AddressesInsideOneModuleShareItsKey )
     SW_REQUIRE_TRUE( self.isValid() );
     SW_EXPECT_TRUE_MSG( isModuleBuildIDHex( self._id ), self._id );
     SW_EXPECT_EQUAL( self._id, other._id );
-    SW_EXPECT_TRUE( FileUtil::isSameDiskPath( self._modulePath, other._modulePath ) );
+    SW_EXPECT_TRUE( PathText::isSameDiskPath( self._modulePath, other._modulePath ) );
 }
 
 /**
@@ -93,11 +93,11 @@ SW_TEST_CASE( ModuleBuildIDTest, AddressInsideAnotherModuleNamesThatModule )
     // 가로채므로, 그 주소는 libc 가 아니라 실행 파일 안이다.
     const ModuleBuildID system = ModuleBuildID::find( reinterpret_cast<const void*>( &gnu_get_libc_version ) );
     SW_EXPECT_FALSE( system._modulePath.empty() );
-    SW_EXPECT_FALSE( FileUtil::isSameDiskPath( system._modulePath, executable._modulePath ) );
+    SW_EXPECT_FALSE( PathText::isSameDiskPath( system._modulePath, executable._modulePath ) );
     #elif defined( SW_PLATFORM_ANDROID )
     const ModuleBuildID system = ModuleBuildID::find( reinterpret_cast<const void*>( &__android_log_print ) );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( system._modulePath, "liblog", true ), system._modulePath );
-    SW_EXPECT_FALSE( FileUtil::isSameDiskPath( system._modulePath, executable._modulePath ) );
+    SW_EXPECT_FALSE( PathText::isSameDiskPath( system._modulePath, executable._modulePath ) );
     #else
         #error "Unsupported platform"
     #endif

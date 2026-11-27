@@ -4,10 +4,11 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineParallel.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
@@ -184,13 +185,19 @@ namespace sw
         return _levelCount > 1u ? static_cast<float32>( level ) / static_cast<float32>( _levelCount - 1u ) : 0.0f;
     }
 
-    expected<void> ReflectionProbeAsset::validate() const
+    void ReflectionProbeAsset::validate( ValidationContext& context ) const
     {
         if ( expected<void> size = ReflectionProbeAssetInternal::validateSizeInRange( _resolution, _levelCount ); size.has_value() == false )
-            return size;
+        {
+            context.addError( "ReflectionProbeAsset.Invalid", "%#", size.error().message() );
+            return;
+        }
         if ( _listTexel.size() != static_cast<size_t>( _resolution ) * _resolution * _levelCount )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe texels do not match its size" } );
-        return {};
+        {
+            context.addError( "ReflectionProbeAsset.Invalid", "reflection probe texels do not match its size" );
+            return;
+        }
+        return;
     }
 
     void ReflectionProbeAsset::clear()
@@ -225,7 +232,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe filter needs at least one sample" } );
         if ( source._listMip.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe filter source is empty" } );
-        if ( expected<void> valid = validate(); valid.has_value() == false )
+        if ( expected<void> valid = ValidationContext::validateToExpected( *this, {} ); valid.has_value() == false )
             return valid;
         // 단계 0 — 원본이 이 데이터보다 크면 한 변이 맞는 밉을 읽는다(텍셀 하나가 원본 텍셀 여럿의 평균이 된다).
         const float32 baseLOD = MathUtil::max( MathUtil::log2( static_cast<float32>( source.getResolution() ) / static_cast<float32>( _resolution ) ), 0.0f );
@@ -248,7 +255,7 @@ namespace sw
 
     expected<void> ReflectionProbeAsset::filterRoughnessLevels( uint32 sampleCount, uint32 mipCount )
     {
-        if ( expected<void> valid = validate(); valid.has_value() == false )
+        if ( expected<void> valid = ValidationContext::validateToExpected( *this, {} ); valid.has_value() == false )
             return valid;
         OctahedralRadianceMap source;
         const size_t          baseTexelCount = static_cast<size_t>( _resolution ) * _resolution;
@@ -325,7 +332,7 @@ namespace sw
     {
         vector<uint8> bytes;
         makeBytes( bytes );
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() );
+        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 
     expected<void> ReflectionProbeAsset::loadFromAsset( const AssetID& assetID )

@@ -2,8 +2,8 @@
 // 만료 정리, 공통 범주의 재시도와 응답 기억, 새 우편 알림과 오프라인 푸시, 지표. 저장 규칙은 MailboxStoreLogicTest 가 본다. 프로토콜 서술자로 옮긴 키트의 본보기이다(nogpu).
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Observability/MetricRegistry.h"
 
@@ -14,8 +14,8 @@
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "GameFramework/Runtime/Online/Mail/Server/ServiceMail.h"
 #include "GameFramework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeTestUtil.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeFixture.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"

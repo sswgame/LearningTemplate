@@ -19,9 +19,9 @@ namespace sw
         for ( size_t legIndex = 0; legIndex < listLeg.size(); ++legIndex )
         {
             const TradeLeg& leg = listLeg[legIndex];
-            if ( LedgerAssetID::isValid( leg._assetID ) == false || LedgerItemInstance::isValidAmount( leg._assetID, leg._amount ) == false )
+            if ( LedgerAssetID::isValid( leg._assetID.getText() ) == false || LedgerItemInstance::isValidAmount( leg._assetID.getText(), leg._amount ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-            if ( policy.isTradable( leg._assetID ) == false )
+            if ( policy.isTradable( leg._assetID.getText() ) == false )
                 return TradeResult::NotTradable;
             for ( size_t otherIndex = 0; otherIndex < legIndex; ++otherIndex )
             {

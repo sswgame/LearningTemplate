@@ -3,7 +3,8 @@
  * @brief 디퍼드 데칼(길 · 손상 · 때)입니다 — 상자 모양 투영으로 G버퍼의 알베도 · 노멀 · 머티리얼 칸을 마스크대로 덮습니다(언리얼 Deferred Decal · 유니티 HDRP Decal Projector).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Container/string.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -14,6 +15,9 @@
 
 namespace sw
 {
+    class GameObject;
+    class GameObjectManager;
+
     /**
      * @enum DecalChannels
      * @brief 데칼이 덮는 G버퍼 칸입니다(비트). 언리얼 DBuffer 의 Color · Normal · Roughness 마스크와 같은 뜻이다.
@@ -71,6 +75,13 @@ namespace sw
 
         /** @brief 그리기 값을 채웁니다(게임 스레드 — 패킷 수집). 노멀 텍스처가 없으면 노멀 칸을 끈다. 불투명도에 수명 · 씻김을 곱한다. */
         void writeDrawData( DecalDrawData& outData ) const;
+        /** @brief 면 위 데칼 상자의 월드 행렬입니다 — 위(+Y)가 법선이고 법선 둘레로 @p angle 만큼 돌며, 가로 · 세로 @p size, 깊이 @p depth 입니다. */
+        static float4x4 computeSurfaceWorld( const float3& point, const float3& normal, float32 angle, float32 size, float32 depth );
+        /**
+         * @brief 데칼 프리팹 @p prefabPath(주 컴포넌트가 데칼)를 세워 @p world 에 둡니다(언리얼 SpawnDecalAtLocation). 맞음 데칼 · 표면 반응이 함께 쓴다.
+         * @return 세운 오브젝트입니다. 세우지 못했거나 장면 컴포넌트가 없으면 오류를 한 번 남기고 nullptr 입니다.
+         */
+        static GameObject* spawnOnSurface( GameObjectManager& manager, const string& prefabPath, const float4x4& world );
         /** @brief 시간 수명을 정합니다(런타임에 뿌리는 피 · 흙 · 탄흔). @p lifetimeSeconds 0 은 남는다. 끝 @p fadeOutSeconds 동안 흐려진다. 틱을 그에 맞춰 켜고 끈다. */
         void setLifetime( float32 lifetimeSeconds, float32 fadeOutSeconds );
         /** @brief 비가 씻는 빠르기를 정합니다(0 이면 비가 씻지 않는다). */

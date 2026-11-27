@@ -9,14 +9,14 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -83,7 +83,7 @@ namespace sw::editor
                 EditorContext* pContext = editor::findSubsystem<EditorContext>();
                 if ( pContext == nullptr )
                     return false;
-                const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelManager>().findPanelByID( gv_editorWatchPanel.get() );
+                const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
                 if ( pPanel == nullptr || pPanel->hasDrawnContent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getContentColumnCount() );
@@ -99,20 +99,20 @@ namespace sw::editor
                 EditorContext* pContext = editor::findSubsystem<EditorContext>();
                 if ( pContext == nullptr )
                     return false;
-                const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelManager>().findPanelByID( gv_editorWatchPanel.get() );
+                const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
                 if ( pPanel == nullptr || pPanel->hasDrawnContent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getContentLineCount() );
                 return true;
             }
 
-            /** @brief 저장하지 않은 편집이 있는 문서 패널 수입니다(`EditorPanelManager::countDirtyDocuments`). 저장 명령이 패널까지 닿았는지는 이 수가 줄어드는 것으로 본다. */
+            /** @brief 저장하지 않은 편집이 있는 문서 패널 수입니다(`EditorPanelRegistrySubsystem::countDirtyDocuments`). 저장 명령이 패널까지 닿았는지는 이 수가 줄어드는 것으로 본다. */
             [[nodiscard]] static bool readDirtyDocumentCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 EditorContext* pContext = editor::findSubsystem<EditorContext>();
                 if ( pContext == nullptr )
                     return false;
-                outValue = static_cast<float64>( pContext->getSubsystem<EditorPanelManager>().countDirtyDocuments() );
+                outValue = static_cast<float64>( pContext->getSubsystem<EditorPanelRegistrySubsystem>().countDirtyDocuments() );
                 return true;
             }
 

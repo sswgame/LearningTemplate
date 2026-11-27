@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -112,13 +112,13 @@ namespace sw
         AssetRef<PrefabAsset> _soilPrefab;
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _cropPrefab;
-        PROPERTY( Category = "Look", DisplayName = "Grass Soil", Tooltip = "Tile colour before tilling" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Grass Soil", Tooltip = "Tile colour before tilling" )
         float4 _grassSoilColor;
-        PROPERTY( Category = "Look", DisplayName = "Tilled Soil", Tooltip = "Tile colour once tilled" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Tilled Soil", Tooltip = "Tile colour once tilled" )
         float4 _tilledSoilColor;
-        PROPERTY( Category = "Look", DisplayName = "Watered Soil", Tooltip = "Tile colour once watered today" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Watered Soil", Tooltip = "Tile colour once watered today" )
         float4 _wateredSoilColor;
-        PROPERTY( Category = "Look", DisplayName = "Withered Crop", Tooltip = "Crop colour once withered" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Withered Crop", Tooltip = "Crop colour once withered" )
         float4 _witheredCropColor;
         PROPERTY( Category = "Camera", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent that follows the farmer" )
         GameObjectHandle _cameraRig;

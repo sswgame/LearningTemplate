@@ -5,7 +5,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Backend/FileDialog.h"
 #include "Editor/Common/Backend/Platform/WindowsFileDialog.h"

@@ -94,13 +94,38 @@
 					                            _threatStepSeconds="2"
 					                            _threatLifeSeconds="60"
 					                            _threatDamage="25"
-					                            _resultHoldSeconds="3" />
+					                            _resultHoldSeconds="3" _pickupSound="ScavengerPickup" _loadedSound="ScavengerLoaded" _unlockedSound="ScavengerUnlocked" _boughtSound="ScavengerBought" _refusedSound="ScavengerRefused" _wonSound="ScavengerWon" _lostSound="ScavengerLost">
+						<_arrEventSound>
+							<entry key="Routed">ScavengerRouted</entry>
+							<entry key="Landed">ScavengerLanded</entry>
+							<entry key="Dusk">ScavengerDusk</entry>
+							<entry key="ThreatSpawned">ScavengerThreat</entry>
+							<entry key="PlayerDied">ScavengerDied</entry>
+							<entry key="BodyRecovered">ScavengerBody</entry>
+							<entry key="ShipDeparted">ScavengerDeparted</entry>
+							<entry key="CrewWiped">ScavengerWiped</entry>
+							<entry key="FinePaid">ScavengerFine</entry>
+							<entry key="ScrapSold">ScavengerSold</entry>
+							<entry key="QuotaMet"></entry>
+							<entry key="GameOver"></entry>
+						</_arrEventSound>
+					</ScavengerGameModeComponent>
 					<ScavengerAvatarComponent _localID="2904416683715529087" _componentName="ScavengerAvatarComponent"
 					                          _bActive="true"
 					                          _moveAction="Move"
 					                          _useAction="CoopScavenger.Use"
 					                          _leverAction="CoopScavenger.Lever"
-					                          _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" />
+					                          _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                          _shipColor="0.75,0.75,0.8,1"
+					                          _outsideColor="0.35,0.3,0.25,1"
+					                          _roomColor="0.25,0.27,0.32,1"
+					                          _openDoorColor="0.45,0.5,0.55,1"
+					                          _lockedDoorColor="0.8,0.25,0.2,1"
+					                          _scrapColor="0.85,0.7,0.3,1"
+					                          _bodyColor="0.5,0.1,0.1,1"
+					                          _threatColor="0.75,0.1,0.6,1"
+					                          _playerColor="1,0.55,0.15,1"
+					                          _crewColor="0.2,0.6,1,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:52e008cdf55b4bb9aeb3c6bc3e56b7e3" />

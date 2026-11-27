@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 
 namespace sw
 {
@@ -45,7 +45,7 @@ namespace sw
         // 섞는 규칙은 넷 세션 한 곳이다 — 게임 인스턴스가 세션을 열 때 이 구성 해시(`IContentConfiguration`)를 같은 함수로 섞는다.
         GameNetWireContent wireContent;
         wireContent._contentConfigHash = _listEntry.empty() ? uint64{ 0 } : _configHash;
-        return GameNetSession::combineWireContent( wireVersion, wireContent );
+        return GameNetSessionSubsystem::combineWireContent( wireVersion, wireContent );
     }
 
     string ModSetDigest::describeDifference( const ModSetDigest& other ) const
@@ -93,7 +93,7 @@ namespace sw
             const ModDigestEntry* pActive = findEntry( savedEntry._id );
             if ( pActive == nullptr )
             {
-                // 빠진 모드는 알리고 불러온다 — 콘텐츠 전용 모드라 그 리소스를 가리키던 것은 게임이 없는 것으로 다룬다(벨모라 확장 지역 → 일어설 자리).
+                // 빠진 모드는 알리고 불러온다 — 콘텐츠 전용 모드라 그 에셋을 가리키던 것은 게임이 없는 것으로 다룬다(벨모라 확장 지역 → 일어설 자리).
                 // 상용(Bethesda Creation · Paradox · 마인크래프트)도 경고 뒤 불러온다. 같은 id 의 다른 판은 내용이 달라 아래에서 거절한다.
                 SW_LOG_WARNING_ID( "ModSetDigest.SaveModMissing", "The save was made with mod '%#' %#, which is not enabled - loading without it (its content is gone from this save)",
                                    savedEntry._id, savedEntry._version.toString() );

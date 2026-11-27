@@ -5,7 +5,7 @@
 #pragma once
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw
 {
@@ -36,7 +36,7 @@ namespace sw
     /**
      * @class DevConsole
      * @brief 개발 콘솔 한 개입니다(입력 기록 · 출력 줄을 듭니다).
-     * @details 한 줄의 해석 순서 — ① `help [접두어]` · `set <변수> <값>` · `get <변수>` ② 개발 명령(`DevCommandRegistry`)
+     * @details 한 줄의 해석 순서 — ① `help [접두어]` · `set <변수> <값>` · `get <변수>` ② 개발 명령(`DevCommandRegistrySubsystem`)
      *          ③ 전역 변수 이름으로 시작하면 값 하나는 읽기, 그 뒤가 있으면 쓰기(`gv_timeScale 0.5`). 쓰기는 `setValueFromString` 이라
      *          변경 콜백이 불린다(패널 · 명령줄과 같은 길). 답은 출력 줄에 쌓고 로그(`DevConsole`)에도 남긴다 — 에디터 Output Log 에 보인다.
      */

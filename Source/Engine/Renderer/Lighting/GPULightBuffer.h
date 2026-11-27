@@ -19,7 +19,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -28,8 +28,8 @@
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Lighting/LightGrid.h"
-#include "Engine/Renderer/Lighting/ShadowSetup.h"
 
 namespace sw
 {
@@ -111,6 +111,11 @@ namespace sw
          * @details 스카이 라이트는 라이트 목록의 원소가 아니다(씬에 하나, 위치가 없다) — 자리는 `getSkyLight` 가 패스 상수 모양으로 준다. 열쇠는 `SkyLightData::_revision` 이다.
          */
         void appendSkyLight( const SkyLightData& data );
+        /**
+         * @brief 면광원 LTC 표(`LTCTable`)의 자리를 잡고 첫 원소 번호(float4 단위)를 돌려줍니다. 한 수집에서 두 번째부터는 같은 번호를 돌려준다.
+         * @details 면광원이 있는 수집만 부른다 — 없으면 표가 버퍼에 들지 않는다. 자리는 `kLightProbeFloat4Count` 의 배수로 올려 뒤에 오는 볼륨의 프로브 번호가 어긋나지 않게 한다.
+         */
+        [[nodiscard]] uint32 appendLTCTable();
         /** @brief 이번 수집을 끝냅니다. 열쇠가 지난번과 다를 때만 원소를 펼쳐 새 묶음을 만든다. 잡은 자리가 없으면 묶음은 nullptr 입니다. */
         void finish();
         /** @brief 마지막 `finish` 의 원소 묶음입니다(자리가 없었으면 nullptr). 같은 내용이면 같은 포인터다. */
@@ -122,24 +127,28 @@ namespace sw
         const float4& getSkyLight() const { return _skyLight; }
 
     private:
-        /** @brief 펼칠 원본 하나입니다 — 넷 중 하나만 쓴다. 원본은 수집(게임 스레드) 안에서만 산다. */
+        /** @brief 펼칠 원본 하나입니다 — 다섯 중 하나만 쓴다. 원본은 수집(게임 스레드) 안에서만 산다. */
         struct Source
         {
             const LightProbeGrid*       _pGrid{ nullptr };
             const ReflectionProbeAsset* _pReflection{ nullptr };
             const SkyLightData*         _pSkyLight{ nullptr };
             uint32                      _realtimeProbeCount{ 0 };
+            uint8                       _bLTCTable{ 0 }; ///< 면광원 LTC 표(`appendLTCTable`)
         };
+        /** @brief LTC 표 자리의 원소 수입니다(표 + 프로브 단위로 올린 덧칸). */
+        [[nodiscard]] static uint32 computeLTCTableElementCount();
         /** @brief 원본 목록을 펼쳐 새 묶음을 만듭니다. */
         void rebuildElements();
 
     private:
-        vector<uint64>                   _listKeyScratch;           ///< 이번 수집의 열쇠(원본마다 두 단어)
-        vector<uint64>                   _listKey;                  ///< `_pElements` 를 만든 열쇠
-        vector<Source>                   _listSourceScratch;        ///< 이번 수집의 원본(차례대로)
-        uint32                           _elementCountScratch{ 0 }; ///< 이번 수집에서 잡은 원소 수(float4)
-        float4                           _skyLight{};               ///< 이번 수집의 스카이 라이트 자리(`getSkyLight`)
-        shared_ptr<const vector<float4>> _pElements;                ///< 마지막으로 만든 묶음
+        vector<uint64>                   _listKeyScratch;                                          ///< 이번 수집의 열쇠(원본마다 두 단어)
+        vector<uint64>                   _listKey;                                                 ///< `_pElements` 를 만든 열쇠
+        vector<Source>                   _listSourceScratch;                                       ///< 이번 수집의 원본(차례대로)
+        uint32                           _elementCountScratch{ 0 };                                ///< 이번 수집에서 잡은 원소 수(float4)
+        uint32                           _ltcTableBaseScratch{ constant::invalid_index::kUint32 }; ///< 이번 수집의 LTC 표 첫 원소(잡지 않았으면 무효)
+        float4                           _skyLight{};                                              ///< 이번 수집의 스카이 라이트 자리(`getSkyLight`)
+        shared_ptr<const vector<float4>> _pElements;                                               ///< 마지막으로 만든 묶음
     };
 } // namespace sw
 

@@ -4,12 +4,13 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Reflection/TypeRegistry.h"
 
-#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCall.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnRemoteTarget.h"

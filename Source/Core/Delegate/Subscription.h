@@ -1,7 +1,7 @@
 /**
  * @file Subscription.h
  * @brief 등록 하나의 수명을 소유하는 이동 전용 구독과, 구독을 내주는 출처의 공통 기반입니다.
- * @details 등록 API(`MulticastDelegate::add` · `EventDispatcher::subscribe` · `NetMessageRouter::registerHandler` …)는 핸들 대신 `Subscription` 을
+ * @details 등록 API(`MulticastDelegate::add` · `EventDispatcherSubsystem::subscribe` · `NetMessageRouter::registerHandler` …)는 핸들 대신 `Subscription` 을
  *          돌려준다. 구독이 사라지면 등록이 풀리므로 해제를 잊을 수 없다(언리얼 `FDelegateHandle` 은 해제를 호출부가 기억해야 하는 형식이라 쓰지 않는다).
  *          출처가 먼저 사라지면 출처의 침입형 목록이 살아 있는 구독을 모두 무효화한다 — 그 뒤 구독의 소멸은 아무것도 하지 않는다.
  *          구독은 [[nodiscard]] 다. 반환값을 버리면 그 자리에서 풀리므로, 받지 않는 호출은 컴파일러가 막는다.
@@ -19,7 +19,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
@@ -162,10 +162,32 @@ namespace sw
             return *this;
         }
 
+        /**
+         * @brief 이 스레드가 출처 하나의 방송(리스너 부르기) 안에 있는 동안 서는 범위입니다. 스택에 둔다.
+         * @details 표시는 Core 이미지의 `Subscription.cpp` 에 하나 있다. 헤더 인라인 `thread_local` 이면 DLL 마다 따로 생겨, 엔진에서 방송하는 동안 모듈 쪽 해제가
+         *          자기 방송을 못 알아보고 자기를 기다린다(`t_pCurrentRelease` 와 같은 까닭).
+         */
+        class BroadcastScope
+        {
+        public:
+            SW_API explicit BroadcastScope( const SubscriptionSource& source ) noexcept;
+            SW_API ~BroadcastScope();
+            BroadcastScope( const BroadcastScope& )            = delete;
+            BroadcastScope& operator=( const BroadcastScope& ) = delete;
+
+        private:
+            friend class SubscriptionSource;
+            const SubscriptionSource* _pSource;
+            const BroadcastScope*     _pOuter;
+        };
+
     private:
         friend class Subscription;
 
     protected:
+        /** @brief 이 스레드가 지금 이 출처의 `BroadcastScope` 안이면 true 입니다. 방송 안의 해제가 자기 방송을 기다리지 않게 가른다. */
+        [[nodiscard]] SW_API bool isInBroadcastOnThisThread() const noexcept;
+
         /** @brief 등록 @p id 를 소유하는 구독을 만들어 목록에 올립니다. 닫힌 출처에서 부르면 결함입니다. */
         [[nodiscard]] SW_API Subscription issueSubscription( uint64 id ) noexcept;
 

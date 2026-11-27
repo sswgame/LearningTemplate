@@ -87,7 +87,7 @@ namespace sw
             if ( verification._subject.empty() )
                 verification._bRejected = SW_TRUE;
             else if ( _bRevocationEnabled == SW_TRUE )
-                verification._linkSecret = _linkSecret;
+                verification._linkSecret = SecretText( _linkSecret );
         }
         _listPending.clear();
     }

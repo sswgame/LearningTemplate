@@ -42,7 +42,7 @@ namespace sw
     } // namespace
 
     void RenderBufferInspector::service( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache,
-                                         RenderDebugRegistry& registry )
+                                         RenderDebugRegistrySubsystem& registry )
     {
         using Internal = RenderBufferInspectorInternal;
         if ( pDevice == nullptr )
@@ -99,7 +99,7 @@ namespace sw
                 continue;
             failure._entry                            = RenderBufferEntry{ name, slot, entry._elementSize, entry._elementCount, {} };
             const RenderGraphAccess        lastAccess = context.findAccess( entry._name ).value_or( entry._initialAccess );
-            const optional<RHIBufferState> stateAfter = RenderGraphAccessUtil::findBufferState( lastAccess );
+            const optional<RHIBufferState> stateAfter = findRenderGraphBufferState( lastAccess );
             const bool                     bReadable  = stateAfter.has_value() &&
                                    _readback.initialize( pDevice, entry._elementSize, entry._elementCount );
             if ( bReadable && _readback.request( cmd, entry.getBuffer(), *stateAfter, ++_tag ) )

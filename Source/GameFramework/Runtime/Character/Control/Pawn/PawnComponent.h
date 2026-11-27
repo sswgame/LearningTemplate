@@ -7,9 +7,9 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -36,7 +36,7 @@ namespace sw
         None = 0, ///< 아무도 빙의하지 않는다. 의도는 0(멈춤, 대기)이다. 탑승자가 내린 탈것이나 관전 대상에 쓴다
         Player0,  ///< 로컬 플레이어 0 의 조종자(없으면 조종 시스템이 하나 생성한다)
         AI,       ///< `_aiControllerPrefab` 을 생성해 빙의시킨다. 비었으면 기본 AI 조종자이고 가만히 서 있다
-        Player1,  ///< 로컬 플레이어 1 의 조종자(로컬 멀티 — `InputManager::openLocalUsers` 가 연 사용자의 장치로 조종한다)
+        Player1,  ///< 로컬 플레이어 1 의 조종자(로컬 멀티 — `InputSubsystem::openLocalUsers` 가 연 사용자의 장치로 조종한다)
         Player2,  ///< 로컬 플레이어 2
         Player3,  ///< 로컬 플레이어 3
     };
@@ -47,7 +47,7 @@ namespace sw
     /**
      * @class PawnComponent
      * @brief 폰 오브젝트에 하나 붙습니다. 같은 오브젝트의 이동, 무기, 탑승 컴포넌트는 이 컴포넌트의 의도만 읽습니다.
-     * @details 이동, 무기, 탑승 컴포넌트는 InputMap 이나 InputManager 를 읽지 않는다.
+     * @details 이동, 무기, 탑승 컴포넌트는 InputMap 이나 InputSubsystem 를 읽지 않는다.
      *          의도는 조종 시스템(`ControlSystem`, 씬 프레임 단계 `FrameSystems`)이 틱 전에 게임 스레드에서 쓰고, 틱(병렬) 동안에는 읽기만 한다.
      *          조종자가 없으면 이동, 버튼, 아날로그가 0 이고 조종 회전은 마지막 값을 지킨다.
      *          언리얼의 `APawn` 에 해당한다. 언리얼은 폰이 입력 컴포넌트에 바인딩하지만, 여기서는 조종자가 의도 구조체 하나를 채운다.

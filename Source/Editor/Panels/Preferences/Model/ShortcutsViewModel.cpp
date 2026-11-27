@@ -2,8 +2,8 @@
 
 #include "Editor/Panels/Preferences/Model/ShortcutsViewModel.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
-#include "Editor/Common/Input/EditorInputActions.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -11,12 +11,12 @@ namespace sw::editor
 {
     EditorShortcutMap& ShortcutsViewModel::getShortcuts()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorInputActions>().getShortcuts();
+        return editor::getSubsystem<EditorContext>().getSubsystem<EditorInputActionSubsystem>().getShortcuts();
     }
 
-    const EditorCommandRegistry& ShortcutsViewModel::getCommandRegistry()
+    const EditorCommandSubsystem& ShortcutsViewModel::getCommandRegistry()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandRegistry>();
+        return editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>();
     }
 
     uint32 ShortcutsViewModel::countModifiedShortcuts()
@@ -48,6 +48,6 @@ namespace sw::editor
     {
         EditorContext* pContext = editor::findSubsystem<EditorContext>(); // 선택: 종료 경로에서 컨텍스트가 먼저 사라진다
         if ( pContext != nullptr )
-            pContext->getSubsystem<EditorInputActions>().setCommandsSuspended( bSuspended );
+            pContext->getSubsystem<EditorInputActionSubsystem>().setCommandsSuspended( bSuspended );
     }
 } // namespace sw::editor

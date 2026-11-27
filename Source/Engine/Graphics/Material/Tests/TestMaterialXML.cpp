@@ -2,9 +2,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -24,7 +24,7 @@ namespace
         sw::string                                       text;
         sw::StringBuilder<sw::constant::buffer::kMax256> path;
         path.appendFormat( "%#/%#", sw::ProcessRoots::get()._project.str(), relativePath );
-        if ( sw::FileUtil::readTextFile( sw::FileUtil::toDiskPath( path.view() ), text ) == false )
+        if ( sw::FileUtil::readTextFile( sw::FileUtil::toDiskPath( path.view() ), text ).has_value() == false )
             return false;
         sw::XMLDocument doc;
         if ( doc.parse( text ) == false )
@@ -113,7 +113,7 @@ SW_TEST_CASE( MaterialXMLTest, AssetFormatAcceptsCurrentMaterialXML )
     SW_EXPECT_TRUE( sw::AssetXMLFormat::readXMLVersion( root ) == sw::Material::kAssetType._formatVersion );
 
     const sw::test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "current.material" ), current ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "current.material" ), current ).has_value() );
     sw::shared_ptr<sw::Material> material = sw::Material::create();
     SW_EXPECT_TRUE( material->loadFromAsset( sw::test::ScopedScratchDomain::makeID( "current.material" ) ) );
     SW_EXPECT_EQUAL( sw::string( "CurrentMat" ), material->getName() );
@@ -144,7 +144,7 @@ namespace
 SW_TEST_CASE( MaterialXMLTest, ChildInheritsParentAndOverridesOnlyWrittenValues )
 {
     const sw::test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "parent.material" ), kParentMaterial ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "parent.material" ), kParentMaterial ).has_value() );
     sw::StringBuilder<sw::constant::buffer::kMax512> child;
     child.appendFormat( R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="ChildMat" _base="%#">
@@ -154,7 +154,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildInheritsParentAndOverridesOnlyWrittenValues 
 </MaterialDef>
 )",
                         sw::test::ScopedScratchDomain::makeID( "parent.material" ).str() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "child.material" ), child.view() ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "child.material" ), child.view() ).has_value() );
 
     sw::shared_ptr<sw::Material> material = sw::Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( sw::test::ScopedScratchDomain::makeID( "child.material" ) ) );
@@ -205,7 +205,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
 </MaterialDef>
 )";
     const sw::test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "permparent.material" ), kPermutationParent ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "permparent.material" ), kPermutationParent ).has_value() );
     sw::StringBuilder<sw::constant::buffer::kMax1024> child;
     child.appendFormat( R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="PermutationChild" _base="%#">
@@ -224,7 +224,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
 </MaterialDef>
 )",
                         sw::test::ScopedScratchDomain::makeID( "permparent.material" ).str() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "permchild.material" ), child.view() ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "permchild.material" ), child.view() ).has_value() );
 
     const auto expectMerged = []( const sw::Material& material )
     {
@@ -262,17 +262,17 @@ SW_TEST_CASE( MaterialXMLTest, MissingOrCyclicParentFailsToLoad )
     const sw::string                                 idB = sw::test::ScopedScratchDomain::makeID( "b.material" ).str();
     sw::StringBuilder<sw::constant::buffer::kMax256> xml;
     xml.appendFormat( "<MaterialDef formatVersion=\"0\" name=\"A\" _base=\"%#\"/>", idB );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "a.material" ), xml.view() ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "a.material" ), xml.view() ).has_value() );
     xml.clear();
     xml.appendFormat( "<MaterialDef formatVersion=\"0\" name=\"B\" _base=\"%#\"/>", idA );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "b.material" ), xml.view() ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "b.material" ), xml.view() ).has_value() );
     sw::shared_ptr<sw::Material> cyclic = sw::Material::create();
     SW_EXPECT_LOG( "DataInheritance.Cycle" );
     SW_EXPECT_FALSE( cyclic->loadFromAsset( sw::test::ScopedScratchDomain::makeID( "a.material" ) ) );
 
     xml.clear();
     xml.appendFormat( "<MaterialDef formatVersion=\"0\" name=\"Orphan\" _base=\"%#\"/>", sw::test::ScopedScratchDomain::makeID( "missing.material" ).str() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "orphan.material" ), xml.view() ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "orphan.material" ), xml.view() ).has_value() );
     sw::shared_ptr<sw::Material> orphan = sw::Material::create();
     SW_EXPECT_LOG( "DataInheritance.BaseNotFound" );
     SW_EXPECT_FALSE( orphan->loadFromAsset( sw::test::ScopedScratchDomain::makeID( "orphan.material" ) ) );
@@ -289,7 +289,8 @@ SW_TEST_CASE( MaterialXMLTest, AssetFormatRejectsLegacyMaterialXML )
 	<_name>LegacyMat</_name>
 	<_shader>engine/shaders/forward_lit.hlsl</_shader>
 </Material>
-)" ) );
+)" )
+                         .has_value() );
     sw::shared_ptr<sw::Material> material = sw::Material::create();
     SW_EXPECT_FALSE( material->loadFromAsset( sw::test::ScopedScratchDomain::makeID( "legacy.material" ) ) );
 }

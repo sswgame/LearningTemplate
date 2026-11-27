@@ -2,7 +2,7 @@
 
 #include "GameFramework/Client/HUD/MinimapComponent.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/Component/CameraComponent.h"
@@ -17,10 +17,10 @@
 
 #include "GameFramework/Client/HUD/HUDControllerComponent.h"
 #include "GameFramework/Client/HUD/MinimapMarkerComponent.h"
-#include "GameFramework/Runtime/Character/Control/ControlEvents.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
+#include "GameFramework/Runtime/Character/Control/PossessionChangedEvent.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -77,8 +77,8 @@ namespace sw
         const GameObject* pOwner = getOwner();
         if ( pOwner != nullptr && pOwner->getComponent<HUDControllerComponent>() == nullptr )
             SW_LOG_ERROR_ID( "Minimap.NoHUD", "Minimap of '%#' needs a HUDControllerComponent on the same object", pOwner->getName().c_str() );
-        _followTarget                      = GameObjectHandle{};
-        EventDispatcher* const pDispatcher = game::findSubsystem<EventDispatcher>();
+        _followTarget                               = GameObjectHandle{};
+        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
             _possessionSubscription = pDispatcher->subscribe<PossessionChangedEvent>(
                 gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const PossessionChangedEvent& )>, &MinimapComponent::onPossessionChanged, this ) );

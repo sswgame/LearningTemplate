@@ -13,11 +13,12 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptValidator.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 
 namespace sw
 {

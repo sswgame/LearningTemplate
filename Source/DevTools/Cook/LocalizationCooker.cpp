@@ -11,8 +11,8 @@
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
-#include "Engine/Localization/LocalizationDocuments.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationProject.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 
 namespace sw
 {
@@ -34,7 +34,7 @@ namespace sw
         }
         VectorUtil::sort( listFile ); // 출력 순서가 실행마다 같다
 
-        const string      root = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( sourceRoot.str() ) );
+        const string      root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( sourceRoot.str() ) );
         const CookJobDesc desc = makeCookJobDesc();
         CookStats         stats;
         for ( const AbsolutePath& filePath : listFile )
@@ -61,7 +61,7 @@ namespace sw
                     vector<uint8> bytes;
                     if ( cookCulture( AssetID{ projectID }, culture, bytes ) == false )
                         return CookStep::Failed;
-                    const bool bWritten = FileUtil::writeFile( outputPath, bytes.data(), bytes.size() );
+                    const bool bWritten = FileUtil::writeFile( outputPath, bytes.data(), bytes.size() ).has_value();
                     if ( bWritten == false )
                     {
                         SW_LOG_ERROR_ID( "LocalizationCooker.CouldNotWrite", "Localization cook could not write '%#'", outputPath.str() );
@@ -79,7 +79,7 @@ namespace sw
 
     bool LocalizationCooker::cookCulture( const AssetID& projectID, string_view culture, vector<uint8>& outBytes )
     {
-        LocalizationManager manager; // 프로젝트 하나만 — 엔진 관리자의 언어 · 낱개 표가 섞이지 않는다
+        LocalizationSubsystem manager; // 프로젝트 하나만 — 엔진 관리자의 언어 · 낱개 표가 섞이지 않는다
         if ( manager.mountProject( projectID, LocalizationScope::Game ) == false )
         {
             SW_LOG_ERROR_ID( "LocalizationCooker.ProjectNotMounted", "Localization cook: project '%#' is not (fully) loaded - culture '%#' is not cooked", projectID.view(), culture );

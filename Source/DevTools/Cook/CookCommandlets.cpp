@@ -22,8 +22,8 @@
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Asset/AssetDatabase.h"
-#include "Engine/Automation/AutomationRuntime.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Automation/IAutomationRuntime.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
@@ -31,8 +31,8 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Content/Pack/PackPatch.h"
-#include "Engine/Foundation/Commandlet.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
+#include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
@@ -41,7 +41,7 @@
 #include "Engine/Input/Map/InputMapBundle.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
 namespace sw
@@ -66,34 +66,34 @@ namespace sw
             [[nodiscard]] static bool cookSceneStage( const AbsolutePath& cookedDir, const CookStore& cookStore, const uint64 reflectionDigest, const AnimationCrowdSettings& crowdSettings,
                                                       bool bCrowdSettingsLoaded )
             {
-                const AbsolutePath resourceRoot     = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                const AbsolutePath contentRoot      = engine::getSubsystem<AssetPaths>().getRootFolderPath();
                 uint32             sceneFailedCount = 0;
                 // 쿠킹용 씬도 런타임 씬과 같은 엔진 서비스 묶음(씬 매니저의 것 — 의존 칸에 있다)으로 짓는다.
-                const SceneEngineSubsystems& sceneServices = engine::getSubsystem<SceneManager>().getSceneEngineSubsystems();
+                const SceneEngineSubsystems& sceneServices = engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems();
                 // 쿠커별 시간(`Headless.CookStageTimes`) — 씬 쿠킹 병렬화가 빌드 시간을 줄일 수 있는지의 근거다.
                 Stopwatch    stageStopwatch;
-                const uint32 sceneCount        = SceneCooker::cookAllScenes( sceneServices, resourceRoot, cookedDir, cookStore, reflectionDigest, sceneFailedCount );
+                const uint32 sceneCount        = SceneCooker::cookAllScenes( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, sceneFailedCount );
                 const int64  sceneMs           = stageStopwatch.getElapsedMilliseconds();
                 uint32       prefabFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 prefabCount                = PrefabCooker::cookAll( resourceRoot, cookedDir, cookStore, reflectionDigest, prefabFailedCount );
+                [[maybe_unused]] const uint32 prefabCount                = PrefabCooker::cookAll( contentRoot, cookedDir, cookStore, reflectionDigest, prefabFailedCount );
                 const int64                   prefabMs                   = stageStopwatch.getElapsedMilliseconds();
                 uint32                        vertexAnimationFailedCount = bCrowdSettingsLoaded ? 0u : 1u;
                 stageStopwatch.restart();
                 [[maybe_unused]] const uint32 vertexAnimationCount =
                     bCrowdSettingsLoaded
-                        ? VertexAnimationCooker::cookAll( resourceRoot, cookedDir, crowdSettings._vertexAnimationFramesPerSecond, cookStore, vertexAnimationFailedCount )
+                        ? VertexAnimationCooker::cookAll( contentRoot, cookedDir, crowdSettings._vertexAnimationFramesPerSecond, cookStore, vertexAnimationFailedCount )
                         : 0u;
                 const int64 vertexAnimationMs = stageStopwatch.getElapsedMilliseconds();
                 // 내비메시 — 표면이 놓인 씬마다 런타임 베이크와 같은 함수로 `<씬>.navmesh` 를 쓴다.
                 uint32 navMeshFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 navMeshCount = SceneNavigationCooker::cookAll( sceneServices, resourceRoot, cookedDir, cookStore, reflectionDigest, navMeshFailedCount );
+                [[maybe_unused]] const uint32 navMeshCount = SceneNavigationCooker::cookAll( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, navMeshFailedCount );
                 const int64                   navMeshMs    = stageStopwatch.getElapsedMilliseconds();
                 // 이진 번역 표 — 배포본은 저작 XML 대신 조회 사슬의 표만 읽는다(감사 A-16).
                 uint32 localizationFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 localizationCount = LocalizationCooker::cookAll( resourceRoot, cookedDir, cookStore, localizationFailedCount );
+                [[maybe_unused]] const uint32 localizationCount = LocalizationCooker::cookAll( contentRoot, cookedDir, cookStore, localizationFailedCount );
                 SW_LOG_INFO_ID( "Headless.CookStageTimes", "Cook stage times: scenes %# ms, prefabs %# ms, vertex animations %# ms, navmeshes %# ms, localization tables %# ms", sceneMs,
                                 prefabMs, vertexAnimationMs, navMeshMs, stageStopwatch.getElapsedMilliseconds() );
                 SW_LOG_INFO_ID( "Headless.CookedScenesFailuresPrefabs", "Cooked %# scenes (%# failures), %# prefabs (%# failures), %# vertex animations (%# failures), "
@@ -138,9 +138,9 @@ namespace sw
             static PackCookParams makePackCookParams( const CommandLine& commandLine, bool bDedicatedServer, const AbsolutePath& cookedDir )
             {
                 PackCookParams params;
-                params._projectRoot  = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
-                params._resourceRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
-                params._cookedDir    = cookedDir;
+                params._projectRoot = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
+                params._contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                params._cookedDir   = cookedDir;
                 (void)commandLine.getArgument( CommandLineArgument::PACK_DIR, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
                 params._shaderFolder = string( ShaderCooker::getSubfolderForFormat( resolveShaderTarget( commandLine ) ) );
                 params._buildTarget  = bDedicatedServer ? "Server" : "Client";
@@ -152,8 +152,8 @@ namespace sw
                 if ( commandLine.isArgumentProvided( CommandLineArgument::GAME ) )
                 {
                     // 팩 폴더 이름은 게임 이름과 다를 수 있어 게임 설정의 팩 루트(`game/<폴더>`)에서 읽는다.
-                    const string packRoot  = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
-                    params._gamePackFolder = FileUtil::getFileNamePart( packRoot );
+                    const string packRoot  = PathText::trimTrailingSlashes( PathText::normalizeSeparators( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+                    params._gamePackFolder = PathText::getFileNamePart( packRoot );
                 }
                 return params;
             }
@@ -161,7 +161,7 @@ namespace sw
             /**
              * @brief 팩에 담을 셰이더를 쿠킹 스테이징에 굽고(바뀐 것만 — 내용 해시) 소스와 맞는지 판정합니다. 맞지 않으면 false 입니다.
              * @details 쿠킹본은 소스 트리가 아니라 스테이징에만 있으므로 팩을 구울 때 늘 굽는다 — 굽지 않은 채 팩을 만들면 셰이더 없는 팩이 된다.
-             *          `CookSession` 을 열기 전에 부른다 — 셰이더 쿠커는 엔진 기본 에셋 같은 리소스를 `CookJob` 밖에서 읽는데, 세션 안에서는 그 읽기가 실패한다.
+             *          `CookSession` 을 열기 전에 부른다 — 셰이더 쿠커는 엔진 기본 에셋 같은 에셋을 `CookJob` 밖에서 읽는데, 세션 안에서는 그 읽기가 실패한다.
              *          팩이 담을 원본(@p packConfig · @p params 의 리치)을 먼저 모아 출처가 하나도 닿지 않은 변형은 굽지 않는다(팩 단계의 `isStrippedShaderVariant` 와 같은 판정).
              *          쿠킹 요청이 만드는 바이너리와 그 출처도 같은 까닭으로 여기서 모아 @p outMapRequestedBinary 로 돌려준다(팩 단계는 받기만 한다).
              */
@@ -230,13 +230,13 @@ namespace sw
                         SW_LOG_ERROR_ID( "Headless.PatchSignKeyGiven", "-patch-sign-key was given but no INetSecurityProvider is published (GameFramework is not loaded) - no patch is written" );
                         return false;
                     }
-                    if ( FileUtil::readTextFile( signKeyPath, params._signer._privateKeyPem ) == false || params._signer._privateKeyPem.empty() )
+                    if ( FileUtil::readTextFile( signKeyPath, params._signer._privateKeyPem ).has_value() == false || params._signer._privateKeyPem.empty() )
                     {
                         SW_LOG_ERROR_ID( "Headless.PatchSignKeyFile", "-patch-sign-key file '%#' could not be read or is empty - no patch is written", signKeyPath.str() );
                         return false;
                     }
                 }
-                const expected<PackConfig> packConfig = ConfigManager::readConfig( PackConfig::kConfigFile );
+                const expected<PackConfig> packConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
                 if ( packConfig.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %# (%#)", packConfig.error().message(), packConfig.error().detail() );
@@ -351,9 +351,9 @@ namespace sw
                 // 쿠킹 시작에 한 번 — 언리얼 파일 DDC 가 시작할 때 오래 안 쓴 항목을 지우는 자리다. 지운 수는 DDC.EntriesEvicted 로그가 남긴다.
                 DerivedDataCache::evictAllBuckets();
                 // 앞 쿠킹이 남긴 내용 해시를 싣는다 — 도장이 같은 입력은 읽지 않는다. 캐시라 못 읽어도 빈 채로 계속한다(다음 저장이 새로 쓴다).
-                const LocalContentHashCacheScope         hashCacheScope{ LocalContentHashCacheUse::LoadAndSave };
-                [[maybe_unused]] const ContentHashCache& hashCache         = engine::getSubsystem<ContentHashCache>();
-                [[maybe_unused]] const uint64            hashedBytesBefore = hashCache.getHashedByteCount(); // 로그로만 쓴다(Shipping 은 빠진다)
+                const LocalContentHashCacheScope                  hashCacheScope{ LocalContentHashCacheUse::LoadAndSave };
+                [[maybe_unused]] const ContentHashCacheSubsystem& hashCache         = engine::getSubsystem<ContentHashCacheSubsystem>();
+                [[maybe_unused]] const uint64                     hashedBytesBefore = hashCache.getHashedByteCount(); // 로그로만 쓴다(Shipping 은 빠진다)
                 // 입력 맵 묶음은 게임 시작의 검사와 같은 길로 먼저 본다 — 겹친 묶음은 배포본이 뜨지 않으므로 구울 까닭이 없다. 쿠킹 세션 밖이다(출력의 입력이 아니다).
                 if ( InputMapBundle::validatePack( engine::getSubsystem<GameConfig>()._packRoot.get() ) == false )
                 {
@@ -366,7 +366,7 @@ namespace sw
                 PackCookParams packParams;
                 if ( bCooksPacks )
                 {
-                    expected<PackConfig> readConfig = ConfigManager::readConfig( PackConfig::kConfigFile );
+                    expected<PackConfig> readConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
                     if ( readConfig.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %# (%#)", readConfig.error().message(), readConfig.error().detail() );
@@ -393,9 +393,11 @@ namespace sw
                 // 리플렉션 지문은 세션 밖에서 한 번 — 기본 인스턴스를 만들며 게임 설정의 `<Defaults>` 를 읽을 수 있다(그 값은 지문에 든다).
                 const bool   bCooksScenes     = bCookScenes || bCookAll;
                 const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::getSubsystem<TypeRegistry>() ) : 0;
-                // 세션 안에서는 작업(`CookJob`) 밖의 리소스 읽기가 실패한다 — 쿠커가 읽은 것이 모두 그 출력의 입력으로 기록된다.
-                const CookSession cookSession{ engine::getSubsystem<AssetPaths>() };
-                bool              bSucceeded = true;
+                // 세션 안에서는 작업(`CookJob`) 밖의 에셋 읽기가 실패한다 — 쿠커가 읽은 것이 모두 그 출력의 입력으로 기록된다.
+                const CookSession cookSession{ engine::getSubsystem<AssetPaths>(), cookedDir };
+                if ( cookSession.isOpen() == false )
+                    return false; // 까닭은 세션이 남겼다
+                bool bSucceeded = true;
                 if ( bCooksScenes )
                     bSucceeded = cookSceneStage( cookedDir, cookStore, reflectionDigest, crowdSettings, bCrowdSettingsLoaded );
                 // 씬 단계가 실패하면 팩을 베이크하지 않는다 — 빠진 산출물로 베이크한 팩은 배포본에서야 실패가 드러난다.

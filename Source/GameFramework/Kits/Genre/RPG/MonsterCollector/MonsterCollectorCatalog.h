@@ -8,7 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -429,11 +429,11 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "MonsterCollectorCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadStatusImmunity( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadMove( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadSpecies( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadEncounter( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadStatusImmunity( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadMove( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSpecies( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadEncounter( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MonsterSpeciesDef>   _speciesCatalog;

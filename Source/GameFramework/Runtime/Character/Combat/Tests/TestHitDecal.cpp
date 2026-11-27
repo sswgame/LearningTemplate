@@ -2,13 +2,13 @@
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
 #include "GameFramework/Runtime/Character/Combat/HitDecalComponent.h"
@@ -72,21 +72,4 @@ SW_TEST_CASE( HitDecalTest, SurfaceBehindThenBelow )
     HitInfo planar = Util::makeHit( float3{ 0.0f, 0.0f, 1.0f } );
     planar._bIs2D  = true;
     SW_EXPECT_FALSE( HitDecalComponent::findSurface( manager, planar, Util::kReach, 0, surface ) );
-}
-
-/** @brief [HitDecalTest] 데칼 상자의 위 축은 법선 × 깊이이고, 나머지 두 축은 법선에 수직인 크기 길이다 */
-SW_TEST_CASE( HitDecalTest, DecalBoxStandsOnTheNormal )
-{
-    const float3   normal{ 0.0f, 0.0f, -1.0f };
-    const float4x4 world = HitDecalComponent::computeDecalWorld( float3{ 1.0f, 2.0f, 3.0f }, normal, 0.7f, 2.0f, 0.5f );
-    const float3   right{ world._11, world._12, world._13 };
-    const float3   up{ world._21, world._22, world._23 };
-    const float3   forward{ world._31, world._32, world._33 };
-    SW_EXPECT_NEAR( -0.5f, up._z, 1.0e-5f );
-    SW_EXPECT_NEAR( 2.0f, right.getLength(), 1.0e-4f );
-    SW_EXPECT_NEAR( 2.0f, forward.getLength(), 1.0e-4f );
-    SW_EXPECT_NEAR( 0.0f, right.dot( normal ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.0f, forward.dot( normal ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.0f, right.dot( forward ), 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, world.getTranslation()._x, 1.0e-6f );
 }

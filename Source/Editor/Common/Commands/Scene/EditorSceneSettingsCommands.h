@@ -7,7 +7,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
@@ -25,19 +25,19 @@ namespace sw::editor
     {
     public:
         /**
-         * @brief @p scene 의 설정을 @p settings 로 바꾸고 되돌리기 한 단계와 씬 dirty 를 남깁니다.
+         * @brief @p scene 의 설정을 @p sceneSettings 로 바꾸고 되돌리기 한 단계와 씬 dirty 를 남깁니다.
          * @return 바꿨으면 true 입니다. 지금 설정과 같으면 아무것도 하지 않고 false, 플레이 중이면 거절(로그)하고 false,
-         *         @p settings 가 쓸 수 없으면(`SceneSettings::validate` 가 오류를 남긴다) 바꾸지 않고 false 입니다.
+         *         @p sceneSettings 가 쓸 수 없으면(`SceneSettings::validate` 가 오류를 남긴다) 바꾸지 않고 false 입니다.
          */
-        [[nodiscard]] static bool apply( Scene& scene, const SceneSettings& settings, string_view undoLabel );
+        [[nodiscard]] static bool apply( Scene& scene, const SceneSettings& sceneSettings, string_view undoLabel );
         /** @brief 설정을 단계에 담을 XML 로 씁니다(씬 파일의 `<SceneSettings>` 와 같은 직렬화기). */
-        [[nodiscard]] static string writeSettingsXML( const SceneSettings& settings );
+        [[nodiscard]] static string writeSceneSettingsXML( const SceneSettings& sceneSettings );
         /**
-         * @brief @p settingsXML 을 읽어 @p scene 의 설정으로 둡니다. 되돌리기 단계의 몸이다.
+         * @brief @p sceneSettingsXML 을 읽어 @p scene 의 설정으로 둡니다. 되돌리기 단계의 몸이다.
          * @return 읽지 못하거나 쓸 수 없는 설정이면 오류를 남기고 바꾸지 않은 채 false 입니다.
          */
-        [[nodiscard]] static bool restoreSettingsXML( Scene& scene, string_view settingsXML );
-        /** @brief 되돌리기 · 다시 하기 단계의 처리기입니다(`SW_UNDO_STEP`). 활성 씬에 @p settingsXML 을 두고 씬을 dirty 로 표시합니다. */
-        static void restoreActiveSceneSettings( string settingsXML );
+        [[nodiscard]] static bool restoreSceneSettingsXML( Scene& scene, string_view sceneSettingsXML );
+        /** @brief 되돌리기 · 다시 하기 단계의 처리기입니다(`SW_UNDO_STEP`). 활성 씬에 @p sceneSettingsXML 을 두고 씬을 dirty 로 표시합니다. */
+        static void restoreActiveSceneSettings( string sceneSettingsXML );
     };
 } // namespace sw::editor

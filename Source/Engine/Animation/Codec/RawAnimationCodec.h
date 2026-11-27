@@ -3,7 +3,7 @@
  * @brief 압축하지 않는 기준 코덱입니다. 균일 샘플을 float 그대로 저장하고 두 샘플 사이를 보간합니다.
  */
 #pragma once
-#include "Engine/Animation/Codec/AnimationCodec.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 
 namespace sw
 {

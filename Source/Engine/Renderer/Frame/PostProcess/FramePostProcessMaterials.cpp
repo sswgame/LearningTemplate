@@ -8,7 +8,7 @@
 
 #include "Engine/Graphics/Material/MaterialRenderProxy.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Renderer/Extension/RenderExtension.h"
+#include "Engine/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -70,7 +70,7 @@ namespace sw
             ExtensionProgramDesc program;
             program._shaderPath                               = draw._shaderPath;
             program._bBlend                                   = true; // 프리멀티플라이 — 셰이더가 (색 × 무게, 무게)를 낸다
-            const RHIPipelineStateHandle             pso      = _psoManager.getOrCreateExtensionProgramPSO( program, outputFormat, false );
+            const RHIPipelineStateHandle             pso      = program._shaderPath.empty() ? RHIPipelineStateHandle{ 0 } : _psoManager.getOrCreateGlobalPSO( program.makePSODesc( outputFormat, false ), "post process material" );
             const RHIStructuredBuffer*               pElement = ensureElementBuffer( draw._materialPath, draw._binding._data );
             FrameViewTarget::PostProcessMaterialPass drawPass;
             drawPass._pso         = pso;

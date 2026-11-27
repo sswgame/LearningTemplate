@@ -140,6 +140,7 @@ namespace sw
         const ScopedMemoryTag threadMemoryTag{ memoryTag };
         // 이 스레드에서 스택이 넘쳐도 크래시 리포트가 남게 한다(ThreadCrashStack::initializeCurrentThread 설명).
         ThreadCrashStack::initializeCurrentThread();
+        // 64 KB 를 넘기면 네트워크 폴더에서 ERROR_INVALID_PARAMETER 로 실패한다(ReadDirectoryChangesW 문서). 넘쳐도 감시 창구가 스냅숏과 디스크를 견줘 되찾으므로 키우지 않는다.
         constexpr DWORD bufferSize = 64 * 1024;
         vector<uint8>   buffer( bufferSize );
         OVERLAPPED      overlapped{};
@@ -168,6 +169,12 @@ namespace sw
 
             if ( bResult == false )
             {
+                // 시스템이 변경을 다 기록하지 못했다 — 문서는 폴더를 다시 훑으라고 한다. 감시는 그대로다.
+                if ( _bIsWatching && GetLastError() == ERROR_NOTIFY_ENUM_DIR )
+                {
+                    pushChange( FileWatcherAction::Modified, _directoryPath.str(), {} );
+                    continue;
+                }
                 if ( _bIsWatching )
                 {
                     fixed_string<constant::buffer::kMax128> reason;
@@ -193,6 +200,11 @@ namespace sw
                 break;
 
             // 멈추는 중이 아닌데 완료가 실패했다 — 감시 디렉터리가 지워졌거나 핸들이 무효다. 다시 걸어도 같은 실패가 되풀이된다.
+            if ( bWait == false && GetLastError() == ERROR_NOTIFY_ENUM_DIR )
+            {
+                pushChange( FileWatcherAction::Modified, _directoryPath.str(), {} ); // 위와 같은 넘침이 완료로 왔다
+                continue;
+            }
             if ( bWait == false )
             {
                 fixed_string<constant::buffer::kMax128> reason;

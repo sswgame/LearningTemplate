@@ -10,29 +10,29 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorFileDrop.h"
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/SourceControl/EditorSourceControl.h"
+#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeActions.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -92,7 +92,7 @@ namespace sw::editor
             /** @brief 콘텐츠 브라우저 패널을 반환합니다. 없으면 nullptr 입니다. */
             static const ContentBrowserPanel* findPanel()
             {
-                return EditorPanelManager::findPanelInEditorContext<ContentBrowserPanel>();
+                return EditorPanelRegistrySubsystem::findPanelInEditorContext<ContentBrowserPanel>();
             }
 
             [[nodiscard]] static bool readGameRootCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -104,7 +104,7 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 감시 값 `Editor.ReferenceIndexReady` — 색인은 에디터 전역(`AssetHotReload`)이라 패널이 닫혀 있어도 값을 낸다. 에디터 컨텍스트가 없으면 값이 없다. */
+            /** @brief 감시 값 `Editor.ReferenceIndexReady` — 색인은 에디터 전역(`AssetHotReloadSubsystem`)이라 패널이 닫혀 있어도 값을 낸다. 에디터 컨텍스트가 없으면 값이 없다. */
             [[nodiscard]] static bool readReferenceIndexReady( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 bool bCurrent = false;
@@ -166,16 +166,16 @@ namespace sw::editor
 
             static ContentBrowserPanel* findWritablePanel()
             {
-                return EditorPanelManager::findPanelInEditorContext<ContentBrowserPanel>();
+                return EditorPanelRegistrySubsystem::findPanelInEditorContext<ContentBrowserPanel>();
             }
 
             /** @brief 에셋 페이로드 id 의 디스크 자리(절대 경로)입니다. 모르는 id 이거나 디스크에 없으면 빈 경로입니다. */
-            static AbsolutePath findAssetDiskPath( uint64 assetID )
+            static AbsolutePath findAssetDiskPath( uint64 payloadID )
             {
-                string resourceID;
-                if ( EditorWidgets::findAssetPayload( assetID, resourceID ) == false )
+                string assetID;
+                if ( EditorWidgets::findAssetPayload( payloadID, assetID ) == false )
                     return {};
-                return ContentBrowserViewModel::findAssetFile( resourceID );
+                return ContentBrowserViewModel::findAssetFile( assetID );
             }
 
             [[nodiscard]] static bool readSavedSearchCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -629,7 +629,7 @@ namespace sw::editor
 
         const AbsolutePath&     pendingDeleteAbs = _model.getPendingDeletePath();
         const EditorAssetIndex& referenceIndex   = ContentBrowserViewModel::getReferenceIndex();
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "MoveToRecycleBin", TextArgumentList().addText( "file", FileUtil::getFileNamePart( pendingDeleteAbs.str() ) ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "MoveToRecycleBin", TextArgumentList().addText( "file", PathText::getFileNamePart( pendingDeleteAbs.str() ) ) ).c_str() );
         // 지우기 전에 이 에셋을 쓰는 곳을 보여 준다. 언리얼의 Delete Assets 대화상자가 보여 주는 참조 수와 같다.
         if ( referenceIndex.isReady() )
         {
@@ -1077,7 +1077,7 @@ namespace sw::editor
         {
             const ContentBrowserFavorite& favorite     = listFavorite[favoriteIndex];
             const AbsolutePath            favoritePath = favorite.findFolder();
-            const bool                    bSelected    = FileUtil::isSameDiskPath( favoritePath.str(), _model.getSelectedFolderPath().str() );
+            const bool                    bSelected    = PathText::isSameDiskPath( favoritePath.str(), _model.getSelectedFolderPath().str() );
 
             ImGui::PushID( static_cast<int32>( favoriteIndex ) );
             if ( ImGui::Selectable( favorite._label.c_str(), bSelected ) )
@@ -1099,7 +1099,7 @@ namespace sw::editor
         }
 
         if ( _model.getRoots().empty() )
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoResourceRoots" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoContentRoots" ) );
 
         EditorChrome::endSection();
     }
@@ -1107,7 +1107,7 @@ namespace sw::editor
     void ContentBrowserPanel::drawFolderTreeNode( const AbsolutePath& folderPath, string_view label, int32 depth )
     {
         const AbsolutePath absPath  = folderPath;
-        const bool         selected = FileUtil::isSameDiskPath( absPath.str(), _model.getSelectedFolderPath().str() );
+        const bool         selected = PathText::isSameDiskPath( absPath.str(), _model.getSelectedFolderPath().str() );
 
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
         if ( selected )
@@ -1141,7 +1141,7 @@ namespace sw::editor
         {
             for ( const AbsolutePath& child : listChild )
             {
-                drawFolderTreeNode( child, FileUtil::getFileNamePart( child.str() ), depth + 1 );
+                drawFolderTreeNode( child, PathText::getFileNamePart( child.str() ), depth + 1 );
             }
             ImGui::TreePop();
         }
@@ -1378,7 +1378,7 @@ namespace sw::editor
 
                     drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
                     // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
-                    if ( _syncedAssetID.empty() == false && entry._bIsDirectory == false && FileUtil::normalizePath( entry._relativePath ) == FileUtil::normalizePath( _syncedAssetID ) )
+                    if ( _syncedAssetID.empty() == false && entry._bIsDirectory == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
                     {
                         pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, 2.0f * EditorThemeUtil::getDPIScale() );
                         EditorSelfTestMarks::record( "contentBrowser.synced" );

@@ -10,8 +10,8 @@
   <Engine _windowTitle="SWEngine" _userSettingsSchema="guid:b77aba8b701558d4d656f0f051fcb23f" _telemetrySchema="guid:6189150233e1fa27bea913340207ef87" _bUIPauseMenu="true">
     <_listAssetLayer>
       <item>game/playground/layers/zones</item>
-      <!-- 발걸음 소리(사격장이 쓰던 층 — 표면 종류마다 소리 이벤트 한 칸만 얹는다) -->
-      <item>game/playground/shooter3d/layers/footsteps</item>
+      <!-- 표면 반응(사격장이 쓰던 층 — 표면 종류의 반응 표에 발걸음 소리 이벤트 한 칸과 탄 맞음 줄을 얹는다) -->
+      <item>game/playground/shooter3d/layers/surfacereactions</item>
     </_listAssetLayer>
   </Engine>
   <startMap>guid:57d6125ff94a46bfb947271e54e65b52</startMap>
@@ -88,7 +88,7 @@
   <inputMap path="guid:c21f2c53456fa858465fd54daa39e5e2"/>
   <!-- 항구 식당 미니게임(minigames/restaurantsim)의 사기 · 가격 · 열기 — 꺼진 레이어 Restaurant(미니게임이 켠다). -->
   <inputMap path="guid:6daddf826b0f060c7432f01d06267673"/>
-  <!-- 온라인 세션(OnlineSession) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Playground.json.
+  <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Playground.json.
        onlineHubServerID 는 매치(minigames/shooter3d_match)를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름이다.
        onlineHubReconnectSeconds 는 잃은 허브(서버 재시작)에 다시 붙기를 기다리는 최대 초다 — 넘으면 접속 전 자리로 돌아간다 -->
   <onlineServerAddress>127.0.0.1:17793</onlineServerAddress>

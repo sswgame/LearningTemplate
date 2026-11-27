@@ -3,7 +3,7 @@
  * @brief 씬 뷰 캔버스의 애셋 배치 View 입니다 — 끄는 동안 고스트(놓일 자리 · 표면 · 거절 이유)를 그리고, 놓이면 `EditorPlacementDrag`(Model)에 넘깁니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Viewport/Model/EditorPlacementDrag.h"
@@ -34,7 +34,7 @@ namespace sw::editor
          * @brief 이번 프레임의 끌기를 처리합니다. 캔버스 위로 끌려 온 애셋은 고스트를 그리고, 놓였으면 만들거나 엽니다. 캔버스 이미지를 그린 창 안에서 부른다.
          * @param viewProj 캔버스 이미지를 그린 카메라의 뷰-투영 행렬입니다.
          */
-        void process( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& settings );
+        void process( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& overlayBars );
         /** @brief 마지막으로 한 일입니다. */
         const EditorPlacementStats& getStats() const { return _stats; }
 

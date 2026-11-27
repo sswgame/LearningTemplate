@@ -29,37 +29,37 @@ namespace sw
                 return context.find<ZoneSampleSlot>();
             }
 
-            static float64 readDepth01( const GameplayContext& context, const VocabularyNoParams& /*args*/ )
+            static float64 readDepth01( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
                 const ZoneSample* pSample = findSample( context );
                 return pSample != nullptr ? static_cast<float64>( pSample->_zoneDepth01 ) : std::nan( "" );
             }
 
-            static float64 readDistanceToCenter( const GameplayContext& context, const VocabularyNoParams& /*args*/ )
+            static float64 readDistanceToCenter( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
                 const ZoneSample* pSample = findSample( context );
                 return pSample != nullptr ? static_cast<float64>( pSample->_distanceToCenter ) : std::nan( "" );
             }
 
-            static float64 readImmersion( const GameplayContext& context, const VocabularyNoParams& /*args*/ )
+            static float64 readImmersion( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
                 const ZoneSample* pSample = findSample( context );
                 return pSample != nullptr ? static_cast<float64>( pSample->_immersion ) : std::nan( "" );
             }
 
-            static float64 readTimeInside( const GameplayContext& context, const VocabularyNoParams& /*args*/ )
+            static float64 readTimeInside( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
                 const ZoneSample* pSample = findSample( context );
                 return pSample != nullptr ? static_cast<float64>( pSample->_timeInside ) : std::nan( "" );
             }
 
-            static float64 readImpactSpeed( const GameplayContext& context, const VocabularyNoParams& /*args*/ )
+            static float64 readImpactSpeed( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
                 const ZoneSample* pSample = findSample( context );
                 return pSample != nullptr ? static_cast<float64>( pSample->_impactSpeed ) : std::nan( "" );
             }
 
-            static float64 readContactNormal( const GameplayContext& context, const VocabularyNoParams& /*args*/ )
+            static float64 readContactNormal( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
                 const ZoneSample* pSample = findSample( context );
                 return pSample != nullptr ? static_cast<float64>( pSample->_contactNormalUp ) : std::nan( "" );
@@ -206,12 +206,12 @@ namespace sw
         };
     } // namespace
 
-    SW_CONDITION( zoneDepth01, VocabularyNoParams, &ZoneModuleInternal::readDepth01 );
-    SW_CONDITION( distanceToCenter, VocabularyNoParams, &ZoneModuleInternal::readDistanceToCenter );
-    SW_CONDITION( immersion, VocabularyNoParams, &ZoneModuleInternal::readImmersion );
-    SW_CONDITION( timeInside, VocabularyNoParams, &ZoneModuleInternal::readTimeInside );
-    SW_CONDITION( impactSpeed, VocabularyNoParams, &ZoneModuleInternal::readImpactSpeed );
-    SW_CONDITION( contactNormal, VocabularyNoParams, &ZoneModuleInternal::readContactNormal );
+    SW_CONDITION( zoneDepth01, EmptyParams, &ZoneModuleInternal::readDepth01 );
+    SW_CONDITION( distanceToCenter, EmptyParams, &ZoneModuleInternal::readDistanceToCenter );
+    SW_CONDITION( immersion, EmptyParams, &ZoneModuleInternal::readImmersion );
+    SW_CONDITION( timeInside, EmptyParams, &ZoneModuleInternal::readTimeInside );
+    SW_CONDITION( impactSpeed, EmptyParams, &ZoneModuleInternal::readImpactSpeed );
+    SW_CONDITION( contactNormal, EmptyParams, &ZoneModuleInternal::readContactNormal );
     SW_CONDITION( zoneValue, ConditionNameArg, &ZoneModuleInternal::readZoneValue );
 } // namespace sw
 

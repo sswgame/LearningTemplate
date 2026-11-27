@@ -8,8 +8,8 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 
-#include "Engine/Character/CharacterIssue.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
 {
@@ -47,10 +47,10 @@ namespace sw::editor
         { _sockets = snapshot; } ) );
     }
 
-    bool SocketEditModel::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool SocketEditModel::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         SocketSet loaded;
-        if ( loaded.loadFromXMLText( xmlText, sourceName, _kinds ) == false )
+        if ( loaded.loadFromDetachedText( xmlText, sourceName, _kinds ) == false )
             return false;
         _sockets = std::move( loaded );
         _state.reset( _sockets.saveToXMLText() );
@@ -60,12 +60,12 @@ namespace sw::editor
     bool SocketEditModel::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        if ( FileUtil::readTextFile( absolutePath, text ) == false )
+        if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "SocketEditModel.SocketFileCouldNot", "Socket file could not be read: %#", string( absolutePath.str() ).c_str() );
             return false;
         }
-        return loadFromXMLText( text, absolutePath.str() );
+        return loadFromDetachedText( text, absolutePath.str() );
     }
 
     void SocketEditModel::clear()
@@ -93,7 +93,7 @@ namespace sw::editor
     bool SocketEditModel::validate( vector<string>& outListIssue ) const
     {
         // 검사는 엔진의 두 함수가 정한다(`SocketSet::validateReferences` · `validateBones`) — 게임이 읽을 때와 같은 규칙이다. 종류 표 · 스켈레톤을 아직 못 받았으면 그 검사는 하지 않는다.
-        CharacterIssueList issues;
+        ValidationContext issues;
         if ( _kinds.getKinds().empty() == false )
             (void)_sockets.validateReferences( _kinds, &issues );
         if ( _listBoneName.empty() == false )
@@ -102,9 +102,9 @@ namespace sw::editor
             bones._listName = _listBoneName; // 이름만 본다(`CharacterBoneArray::findBone`)
             (void)_sockets.validateBones( bones, &issues );
         }
-        for ( const CharacterIssue& issue : issues.getIssues() )
+        for ( const ValidationIssue& issue : issues.getIssues() )
         {
-            outListIssue.push_back( issue._text );
+            outListIssue.push_back( issue._message );
         }
         return issues.getIssues().empty();
     }
@@ -313,8 +313,8 @@ namespace sw::editor
         mirrored._parent   = SocketEditModelInternal::mirrorNameOrSame( _mirrorRules, source._parent );
         if ( isParentAllowed( mirrored._parent ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "Mirrored parent is not a bone of this skeleton", mirrored._parent.view() } );
-        mirrored._translation = CharacterMirrorUtil::mirrorTranslation( source._translation, _mirrorAxis );
-        mirrored._rotation    = CharacterMirrorUtil::mirrorRotation( source._rotation, _mirrorAxis );
+        mirrored._translation = mirrorTranslation( source._translation, _mirrorAxis );
+        mirrored._rotation    = mirrorRotation( source._rotation, _mirrorAxis );
         for ( hashed_string& fallback : mirrored._listFallback )
         {
             fallback = SocketEditModelInternal::mirrorNameOrSame( _mirrorRules, fallback );

@@ -12,11 +12,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Localization/LocalizationDocuments.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationProject.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -65,7 +65,7 @@ namespace sw::test
                     (void)listNode.appendChild( "item", string_view{ list.at( index ).asString() } );
                 }
             }
-            if ( FileUtil::ensureDirectoryExists( folder ) == false || FileUtil::writeTextFile( projectPath, document.saveToString() ) == false )
+            if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false || FileUtil::writeTextFile( projectPath, document.saveToString() ).has_value() == false )
             {
                 fixed_string<constant::buffer::kMax512> message;
                 formatstring( message.data(), message.capacity(), "could not write %#", projectPath.str() );
@@ -94,7 +94,7 @@ namespace sw::test
                 entry._source          = value.get( "source" ).asString();
                 entry._context         = value.get( "context" ).asString();
                 entry._comment         = value.get( "comment" ).asString();
-                (void)value.readOptionalInto( "maxLength", entry._maxLength ); // 없으면 제한 없음이다 — 틀린 값은 loadFromXMLText 케이스가 따로 본다
+                (void)value.readOptionalInto( "maxLength", entry._maxLength ); // 없으면 제한 없음이다 — 틀린 값은 loadFromDetachedText 케이스가 따로 본다
                 const JSONValue origins = value.get( "origins" );
                 for ( size_t index = 0; origins.isArray() && index < origins.size(); ++index )
                 {
@@ -138,7 +138,7 @@ namespace sw::test
         }
 
         /** @brief 엔진 문화권 표를 읽은 매니저를 준비합니다. */
-        [[nodiscard]] static bool loadEngineCultures( LocalizationManager& localization ) { return localization.loadCultureTable( AssetID{ kCultureTable } ); }
+        [[nodiscard]] static bool loadEngineCultures( LocalizationSubsystem& localization ) { return localization.loadCultureTable( AssetID{ kCultureTable } ); }
 
     private:
         template <typename TTable>

@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
@@ -17,7 +17,7 @@ namespace sw
 namespace sw::editor
 {
     class EditorTransaction;
-    class EditorWorkspace;
+    class EditorWorkspaceSubsystem;
     enum class AssetWriteResult : uint8;
 
     /** @brief 정렬 축입니다. */
@@ -45,12 +45,12 @@ namespace sw::editor
     public:
         /** @brief 복사한 컴포넌트의 값(XML)을 대상에 덮어씁니다. 이름(컴포넌트 키)은 대상의 것을 지킵니다. 읽지 못하면 false 이고 대상은 그대로입니다. */
         static bool pasteComponentValues( Component* pTargetComp, string_view xml );
-        /** @brief 작업 공간 클립보드(`EditorWorkspace::copyComponent`)의 값을 @p pTargetComp 에 붙여 넣습니다. */
-        static bool pasteCopiedComponentValues( const EditorWorkspace& workspace, Component* pTargetComp );
+        /** @brief 작업 공간 클립보드(`EditorWorkspaceSubsystem::copyComponent`)의 값을 @p pTargetComp 에 붙여 넣습니다. */
+        static bool pasteCopiedComponentValues( const EditorWorkspaceSubsystem& workspace, Component* pTargetComp );
         /** @brief 복사한 타입으로 새 컴포넌트를 붙이고 값(XML)을 적용합니다. 값을 읽지 못하면 경고하고 기본값 컴포넌트로 둡니다. */
         static Component* pasteComponentAsNew( GameObject* pTargetObj, string_view typeName, string_view xml );
         /** @brief 작업 공간 클립보드의 컴포넌트를 @p pTargetObj 에 새로 붙입니다. */
-        static Component* pasteCopiedComponentAsNew( const EditorWorkspace& workspace, GameObject* pTargetObj );
+        static Component* pasteCopiedComponentAsNew( const EditorWorkspaceSubsystem& workspace, GameObject* pTargetObj );
         /**
          * @brief 이름으로 저장하는 프리셋의 파일 이름을 만듭니다. 프리셋 폴더 안의 `<타입>_<이름>.preset.xml` 입니다. 인스펙터의 프리셋 목록이 이 규칙으로 찾습니다.
          * @details 저장하는 쪽과 목록을 읽는 쪽이 이 함수 하나를 쓴다.

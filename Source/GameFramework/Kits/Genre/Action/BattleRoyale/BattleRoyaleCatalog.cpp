@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 #include <algorithm>
 
@@ -34,12 +34,12 @@ namespace sw
         return name;
     }
 
-    uint32 BattleRoyaleCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 BattleRoyaleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         // 맵 크기가 깨진 글을 앞의 크기로 읽어 나가지 않는다(자기장 · 비행 경로가 말없이 다른 맵에서 돈다).
         BattleRoyaleCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, sourceName ) == false )
+        if ( root.readProperties( rootDef, context ) == false )
             return 0;
         _mapSize = rootDef._mapSize;
 
@@ -54,42 +54,42 @@ namespace sw
             Element::of<&BattleRoyaleCatalog::loadZone>( "Zone" ),
             Element::of<&BattleRoyaleCatalog::loadSupplyDrop>( "SupplyDrop" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         if ( _zone._listPhase.empty() )
-            SW_LOG_WARNING_ID( "BattleRoyaleCatalog.NoZonePhasesZone", "%#: no zone phases - the zone never shrinks", sourceName );
+            context.addWarning( "BattleRoyaleCatalog.NoZonePhasesZone", "no zone phases - the zone never shrinks" );
         return result._loadedCount;
     }
 
-    bool BattleRoyaleCatalog::loadArmor( const XMLNode& node, string_view sourceName )
+    bool BattleRoyaleCatalog::loadArmor( const XMLNode& node, ValidationContext& context )
     {
         BattleRoyaleArmorDef armor;
-        if ( XMLFields::readProperties( node, armor, sourceName ) == false )
+        if ( XMLFields::readProperties( node, armor, context ) == false )
             return false;
         // 장비는 헬멧이 아니면 조끼로 입는다. 슬롯 오타가 말없이 조끼가 되지 않게 여기서 막는다.
         if ( armor._slot != BattleRoyaleCatalog::getHelmetSlotName() && armor._slot != hashed_string( "Vest" ) )
         {
-            SW_LOG_ERROR_ID( "BattleRoyaleCatalog.ArmorUnknownSlot", "%#: <Armor id=\"%#\"> slot '%#' is neither Helmet nor Vest", sourceName, armor._id.c_str(), armor._slot.c_str() );
+            context.addError( "BattleRoyaleCatalog.ArmorUnknownSlot", "<Armor id=\"%#\"> slot '%#' is neither Helmet nor Vest", armor._id.c_str(), armor._slot.c_str() );
             return false;
         }
         (void)_armorCatalog.add( armor );
         return true;
     }
 
-    bool BattleRoyaleCatalog::loadZone( const XMLNode& node, string_view sourceName )
+    bool BattleRoyaleCatalog::loadZone( const XMLNode& node, ValidationContext& context )
     {
         BattleRoyaleZoneDef zone;
-        bool                bValid = XMLFields::readProperties( node, zone, sourceName );
-        bValid                     = GameDataXML::readChildrenInto( node, "Phase", sourceName, zone._listPhase ) && bValid;
+        bool                bValid = XMLFields::readProperties( node, zone, context );
+        bValid                     = GameDataXML::readChildrenInto( node, "Phase", context, zone._listPhase ) && bValid;
         if ( bValid == false )
             return false;
         _zone = zone;
         return true;
     }
 
-    bool BattleRoyaleCatalog::loadSupplyDrop( const XMLNode& node, string_view sourceName )
+    bool BattleRoyaleCatalog::loadSupplyDrop( const XMLNode& node, ValidationContext& context )
     {
         BattleRoyaleSupplyDropDef supplyDrop;
-        if ( XMLFields::readProperties( node, supplyDrop, sourceName ) == false )
+        if ( XMLFields::readProperties( node, supplyDrop, context ) == false )
             return false;
         VectorUtil::sort( supplyDrop._listTime );
         _supplyDrop = supplyDrop;

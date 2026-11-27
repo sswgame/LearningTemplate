@@ -19,21 +19,21 @@
 #include "DevTools/Profiling/ProfilerTraceExport.h"
 
 #include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Virtual/InputReplay.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/TimeLimits.gen.h"
@@ -79,7 +79,7 @@ namespace sw
                 if ( scenePath.empty() )
                     return string{};
                 vector<uint8> bytes;
-                const bool    bRead = FileUtil::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), bytes );
+                const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), bytes );
                 if ( bRead == false )
                     return string{};
                 return BugReport::formatHash( HashUtil::appendBytes64( HashUtil::kFNVOffset64, bytes.data(), bytes.size() ) );
@@ -167,7 +167,7 @@ namespace sw
                     outReply = "bugreport.input.start: engine services are not bound";
                     return false;
                 }
-                engine::getSubsystem<InputManager>().startSessionRecording( static_cast<uint32>( frameCount ) );
+                engine::getSubsystem<InputSubsystem>().startSessionRecording( static_cast<uint32>( frameCount ) );
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
                 outReply = string( reply.view() );
@@ -179,7 +179,7 @@ namespace sw
             {
                 if ( listArgument.empty() == false || engine::areEngineSubsystemsBound() == false )
                     return false;
-                InputManager& input = engine::getSubsystem<InputManager>();
+                InputSubsystem& input = engine::getSubsystem<InputSubsystem>();
                 input.stopSessionRecording();
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.stop -> %# frames", input.getSessionRecording().getFrameCount() );
@@ -196,7 +196,7 @@ namespace sw
                 if ( listArgument.size() > 1 || engine::areEngineSubsystemsBound() == false )
                     return false;
                 const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
-                if ( BugReport::goTo( engine::getSubsystem<SceneManager>(), folder.str(), outReply ) == false )
+                if ( BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str(), outReply ) == false )
                     return false;
                 BugReport recorded;
                 if ( BugReport::readInfo( folder, recorded ) == false )
@@ -204,7 +204,7 @@ namespace sw
                 const BugReportInputs current = BugReport::makeInputs( string_view{} );
                 for ( const string& line : BugReport::findEnvironmentMismatches( recorded, current._report ) )
                     SW_LOG_WARNING_ID( "BugReport.ReplayEnvironmentDiffers", "bugreport.replay: environment differs - %#", line );
-                InputManager& input = engine::getSubsystem<InputManager>();
+                InputSubsystem& input = engine::getSubsystem<InputSubsystem>();
                 if ( input.playSessionRecording( folder.join( BugReport::kInputFileName ) ) == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
@@ -229,7 +229,7 @@ namespace sw
                     outReply = "bugreport.goto: engine services are not bound";
                     return false;
                 }
-                return BugReport::goTo( engine::getSubsystem<SceneManager>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ), outReply );
+                return BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ), outReply );
             }
         };
     } // namespace
@@ -254,7 +254,7 @@ namespace sw
         text.appendFormat( "%# = %#\n", Internal::kKeyConfigHash, _configHash );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputFrames, _inputFrameCount );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputSeconds, Internal::formatFloat( _inputSeconds ) );
-        return FileUtil::writeTextFile( directory.join( kInfoFileName ), text.view() );
+        return FileUtil::writeTextFile( directory.join( kInfoFileName ), text.view() ).has_value();
     }
 
     bool BugReport::readInfo( const AbsolutePath& directory, BugReport& outReport )
@@ -264,7 +264,7 @@ namespace sw
         if ( FileUtil::readOptionalTextFile( directory.join( kInfoFileName ), text ) != OptionalFileRead::Read )
             return false;
         outReport              = BugReport{};
-        const string_view body = FileUtil::skipUTF8Bom( text );
+        const string_view body = StringUtil::skipUTF8Bom( text );
         StringUtil::forEachLine( body, [&]( string_view line )
         {
             string_view key;
@@ -364,7 +364,7 @@ namespace sw
             // 상대 경로를 같이 접는다 — 같은 바이트의 파일이 이름만 바뀌어도 다른 설정이다.
             const string_view relative = string_view( filePath.str() ).substr( MathUtil::min( filePath.str().size(), directory.str().size() ) );
             hash                       = HashUtil::appendBytes64( hash, relative.data(), relative.size() );
-            if ( FileUtil::readFile( filePath, bytes ) == false )
+            if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
                 return false;
             hash = HashUtil::appendBytes64( hash, bytes.data(), bytes.size() );
         }
@@ -420,7 +420,7 @@ namespace sw
             const utf8* pFlag   = RHIBackendInfoTable::findCommandLineName( pRenderer->getDevice()->getBackendType() );
             inputs._backendFlag = pFlag != nullptr ? pFlag : "";
         }
-        SceneManager& sceneManager = engine::getSubsystem<SceneManager>();
+        SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
         if ( Scene* pScene = sceneManager.getActiveScene(); pScene != nullptr )
         {
             inputs._pSceneManager          = &sceneManager;
@@ -433,8 +433,8 @@ namespace sw
                 inputs._report._cameraRotationDegrees = computeRotationDegrees( pCamera->getCameraForward() );
             }
         }
-        inputs._pFrameProfiler       = &engine::getSubsystem<FrameProfiler>();
-        const InputReplay& recording = engine::getSubsystem<InputManager>().getSessionRecording();
+        inputs._pFrameProfiler       = &engine::getSubsystem<FrameProfilerSubsystem>();
+        const InputReplay& recording = engine::getSubsystem<InputSubsystem>().getSessionRecording();
         if ( recording.getFrameCount() > 0 )
         {
             inputs._pInputRecording         = &recording;
@@ -464,7 +464,7 @@ namespace sw
 
         if ( inputs._bRequestScreenshot )
             RenderThread::requestScreenshot( directory.join( kScreenshotFileName ) );
-        if ( inputs._logFilePath.empty() == false && FileUtil::copyFile( inputs._logFilePath, directory.join( kLogFileName ) ) == false )
+        if ( inputs._logFilePath.empty() == false && FileUtil::copyFile( inputs._logFilePath, directory.join( kLogFileName ) ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportLogFileCould", "bugreport: the log file could not be copied" );
 #if !defined( SW_SHIPPING )
         if ( inputs._pFrameProfiler != nullptr )
@@ -497,7 +497,7 @@ namespace sw
         if ( inputs._bEditor )
             repro.append( " -EnableEditor" );
         repro.appendFormat( " -gv_devConsoleExec=\"bugreport.goto %#\"\n", directory.str() );
-        if ( FileUtil::writeTextFile( directory.join( kReproFileName ), repro.view() ) == false )
+        if ( FileUtil::writeTextFile( directory.join( kReproFileName ), repro.view() ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotWrite2", "bugreport: could not write the repro command" );
 
         SW_LOG_INFO_ID( "BugReport.Saved", "Bug report saved to %# (note: %#)", directory.str(), report._note );
@@ -511,7 +511,7 @@ namespace sw
         return ( roots._bRunFromParent == 1 ? roots._run : roots._saved ).join( kFolderName );
     }
 
-    bool BugReport::goTo( SceneManager& sceneManager, string_view directory, string& outReply )
+    bool BugReport::goTo( SceneSubsystem& sceneManager, string_view directory, string& outReply )
     {
         const AbsolutePath folder = directory.empty() ? findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( directory );
         BugReport          report;

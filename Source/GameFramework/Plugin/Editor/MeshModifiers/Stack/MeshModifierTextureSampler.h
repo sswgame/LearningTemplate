@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -22,7 +22,7 @@ namespace sw::editor
 {
     /**
      * @class MeshModifierTextureSampler
-     * @brief 경로 키로 디코드한 이미지를 캐시하고 UV 로 표본합니다. 캐시는 인스턴스가 소유합니다(`MeshModifierSession` 이 하나를 들고, 에디터 범위와 함께 사라진다).
+     * @brief 경로 키로 디코드한 이미지를 캐시하고 UV 로 표본합니다. 캐시는 인스턴스가 소유합니다(`MeshModifierEditorSubsystem` 이 하나를 들고, 에디터 범위와 함께 사라진다).
      *        여러 작업 스레드에서 동시에 불러도 안전합니다.
      */
     class MeshModifierTextureSampler

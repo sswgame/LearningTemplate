@@ -8,7 +8,7 @@
 
 #include "Engine/Curve/BlendCurve.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -30,11 +30,11 @@ namespace sw
 
             static LogicCircuitParamInfo makeParam( const utf8* pName, const utf8* pDefault, LogicCircuitParamKind type = LogicCircuitParamKind::Number )
             {
-                LogicCircuitParamInfo spec;
-                spec._name        = hashed_string( pName );
-                spec._defaultText = string( pDefault );
-                spec._type        = type;
-                return spec;
+                LogicCircuitParamInfo paramInfo;
+                paramInfo._name        = hashed_string( pName );
+                paramInfo._defaultText = string( pDefault );
+                paramInfo._type        = type;
+                return paramInfo;
             }
 
             static LogicCircuitNodeKind makeKind( const utf8* pName, LogicCircuitNodeCategory category, std::initializer_list<const utf8*> listInput,
@@ -689,9 +689,9 @@ namespace sw
             }
         }
         pState[0] = MathUtil::clamp( pState[0], 0, totalSteps );
-        BlendCurveDef spec;
-        spec._curve             = static_cast<BlendCurve>( pState[4] );
-        const float32 weight    = evaluateBlendWeight( spec, static_cast<float32>( pState[0] ) / static_cast<float32>( totalSteps ) );
+        BlendCurveDef curveDef;
+        curveDef._curve         = static_cast<BlendCurve>( pState[4] );
+        const float32 weight    = evaluateBlendWeight( curveDef, static_cast<float32>( pState[0] ) / static_cast<float32>( totalSteps ) );
         context._pFloatState[0] = bCanMove ? weight * length : 0.0f;
         context.setOutput( 0, pState[0] <= 0 );
         context.setOutput( 1, pState[0] >= totalSteps );

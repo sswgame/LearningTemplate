@@ -1,10 +1,10 @@
 // EditorPlayToolbarViewModelTest — Step N 칸의 프레임 수는 1 과 세션 상한 사이로 자른다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/GUI/Model/EditorPlayToolbarViewModel.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -12,7 +12,7 @@ using namespace sw::editor;
 /** @brief [EditorPlayToolbarViewModelTest] 0 · 음수는 1 로, 상한을 넘으면 상한으로 자르고 범위 안의 값은 그대로다 */
 SW_TEST_CASE( EditorPlayToolbarViewModelTest, StepFrameCountIsClamped )
 {
-    const int32                maxFrameCount = static_cast<int32>( EditorPlaySession::kMaxStepFrameCount );
+    const int32                maxFrameCount = static_cast<int32>( EditorPlaySessionSubsystem::kMaxStepFrameCount );
     EditorPlayToolbarViewModel model;
     model.editUIState()._stepFrameCount = -3;
     model.clampStepFrameCount();

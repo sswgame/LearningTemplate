@@ -10,21 +10,21 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/EditorCompactControls.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorInputActions.h"
+#include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
-#include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.h"
+#include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyGridUndo.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectionInvoke.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 
@@ -464,7 +464,7 @@ namespace sw::editor
 
         drawPropertyRowMenu( row );
 
-        // 기본값과 다르면 이름 영역 끝에 되돌리기 버튼(언리얼의 노란 화살표)을 둔다. 기본값은 컴포넌트의 기본 인스턴스(CDO)이고, 없으면 메타 텍스트다.
+        // 기본값과 다르면 이름 영역 끝에 되돌리기 버튼(언리얼의 노란 화살표)을 둔다. 기본값은 모델이 고른다(`PropertyGridViewModel::findDefaultInstance` — 프리팹 원형, CDO, 메타 텍스트 차례).
         if ( row._bModified != SW_FALSE )
         {
             if ( EditorCompactControls::drawResetButton( "##reset", SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) ) )
@@ -527,7 +527,7 @@ namespace sw::editor
         const string        assetPath = row._kind == PropertyRowKind::Text ? row._valueText : _model.formatPropertyText( row._rowID );
         EditorCommandTarget target{};
         target._kind = EditorCommandTargetKind::Asset;
-        if ( assetPath.empty() == false && FileUtil::isAbsolutePath( assetPath ) == false )
+        if ( assetPath.empty() == false && PathText::isAbsolutePath( assetPath ) == false )
         {
             // 디스크에 없는 에셋이면 명령의 켜짐 판정(`hasFileTarget`)이 끈다.
             target._hoveredID = EditorWidgets::registerAssetPayload( AssetPaths::normalizeAssetID( assetPath ) );
@@ -586,8 +586,8 @@ namespace sw::editor
 
     string EditorPropertyGrid::findShortcutLabel( string_view action )
     {
-        string                    label;
-        const EditorInputActions* pInputActions = EditorInputActions::findInEditorContext();
+        string                            label;
+        const EditorInputActionSubsystem* pInputActions = EditorInputActionSubsystem::findInEditorContext();
         if ( pInputActions != nullptr )
             pInputActions->getShortcuts().formatShortcutLabel( action, label );
         return label;
@@ -1043,7 +1043,7 @@ namespace sw::editor
                 formatstring( label.data(), label.capacity(), "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
             else
                 formatstring( label.data(), label.capacity(), "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
-            PropertyDrawerRegistry::drawMethodArg( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgChoice );
+            PropertyDrawerSubsystem::drawMethodArg( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgChoice );
             if ( EditorSelfTestMarks::isEnabled() )
             {
                 // 시나리오가 인자 입력란을 누른다(핸들 선택기의 콤보가 마지막 항목이다). 인자 레이블 글("mesh (ComponentHandle)")이 오른쪽에 붙어

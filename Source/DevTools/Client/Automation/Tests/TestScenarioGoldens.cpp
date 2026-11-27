@@ -3,13 +3,13 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Config/GameSelection.h"
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetIO.h"
 
 #include "sw/config/CookContract.gen.h"
@@ -53,7 +53,7 @@ namespace
                     bChoosesBackend        = bChoosesBackend || kind == "SkipUnless" || kind == "SwapBackend";
                 }
                 StringBuilder<constant::buffer::kMax1024> goldenFolder;
-                goldenFolder.appendFormat( "%#/%#", FileUtil::getDirectoryPart( scenarioID.view() ), kAutomationGoldenFolder );
+                goldenFolder.appendFormat( "%#/%#", PathText::getDirectoryPart( scenarioID.view() ), kAutomationGoldenFolder );
                 for ( const AutomationStep& step : scenario.getSteps() )
                 {
                     const string* pGolden = string_view{ step._kind } == "ExpectImage" ? step.findAttribute( "golden" ) : nullptr;

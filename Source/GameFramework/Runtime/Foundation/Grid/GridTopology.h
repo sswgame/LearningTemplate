@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -138,18 +138,18 @@ namespace sw
         void begin( int32 cellCount )
         {
             const size_t count = static_cast<size_t>( cellCount > 0 ? cellCount : 0 );
-            if ( _listStamp.size() < count )
+            if ( _listGeneration.size() < count )
             {
-                _listStamp.resize( count, 0u );
+                _listGeneration.resize( count, 0u );
                 _listParent.resize( count, constant::invalid_index::kInt32 );
             }
             ++_generation;
             if ( _generation == 0u )
             {
                 // 세대가 한 바퀴 돌았으므로, 옛 표시가 새 세대와 겹치지 않게 지운다.
-                for ( uint32& stamp : _listStamp )
+                for ( uint32& cellGeneration : _listGeneration )
                 {
-                    stamp = 0u;
+                    cellGeneration = 0u;
                 }
                 _generation = 1u;
             }
@@ -160,16 +160,16 @@ namespace sw
         /** @brief 처음 보는 셀이면 표시와 부모를 적고 큐에 넣은 뒤 true 를 반환합니다. 이미 봤으면 false 입니다. */
         bool visit( int32 index, int32 parentIndex )
         {
-            uint32& stamp = _listStamp[static_cast<size_t>( index )];
-            if ( stamp == _generation )
+            uint32& cellGeneration = _listGeneration[static_cast<size_t>( index )];
+            if ( cellGeneration == _generation )
                 return false;
-            stamp                                     = _generation;
+            cellGeneration                            = _generation;
             _listParent[static_cast<size_t>( index )] = parentIndex;
             _listQueue.push_back( index );
             return true;
         }
 
-        bool isVisited( int32 index ) const { return _listStamp[static_cast<size_t>( index )] == _generation; }
+        bool isVisited( int32 index ) const { return _listGeneration[static_cast<size_t>( index )] == _generation; }
         /** @brief 이번 탐색에서 @p index 를 연 셀을 반환합니다. 시작 셀은 -1 입니다. 보지 않은 셀을 넘기면 안 됩니다. */
         int32 getParent( int32 index ) const { return _listParent[static_cast<size_t>( index )]; }
         bool  hasNext() const { return _head < _listQueue.size(); }
@@ -178,9 +178,9 @@ namespace sw
         const vector<int32>& getVisitOrder() const { return _listQueue; }
 
     private:
-        vector<uint32> _listStamp;  ///< 셀마다 마지막으로 본 세대
-        vector<int32>  _listParent; ///< 셀마다 연 셀(이번 세대일 때만 뜻이 있다)
-        vector<int32>  _listQueue;  ///< 본 순서. `_head` 앞은 이미 꺼냈다
+        vector<uint32> _listGeneration; ///< 셀마다 마지막으로 본 세대
+        vector<int32>  _listParent;     ///< 셀마다 연 셀(이번 세대일 때만 뜻이 있다)
+        vector<int32>  _listQueue;      ///< 본 순서. `_head` 앞은 이미 꺼냈다
         size_t         _head{ 0 };
         uint32         _generation{ 0u };
     };

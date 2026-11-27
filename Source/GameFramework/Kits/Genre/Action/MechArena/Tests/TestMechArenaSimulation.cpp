@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -108,10 +108,10 @@ namespace
 
         MechArenaRulesTest()
         {
-            SW_REQUIRE_TRUE( _weapons.loadFromXMLText( kMechWeaponXML, "MechArenaTest" ) );
-            SW_REQUIRE_TRUE( _projectiles.loadFromXMLText( kMechProjectileXML, "MechArenaTest" ) );
-            SW_REQUIRE_TRUE( _moves.loadFromXMLText( kMechMoveXML, "MechArenaTest" ) );
-            SW_REQUIRE_TRUE( _mechs.loadFromXMLText( kMechCatalogXML, "MechArenaTest" ) );
+            SW_REQUIRE_TRUE( _weapons.loadFromDetachedText( kMechWeaponXML, "MechArenaTest" ) );
+            SW_REQUIRE_TRUE( _projectiles.loadFromDetachedText( kMechProjectileXML, "MechArenaTest" ) );
+            SW_REQUIRE_TRUE( _moves.loadFromDetachedText( kMechMoveXML, "MechArenaTest" ) );
+            SW_REQUIRE_TRUE( _mechs.loadFromDetachedText( kMechCatalogXML, "MechArenaTest" ) );
             _settings._fixedStep           = kMechStep;
             _settings._respawnDelay        = 0.5f;
             _settings._respawnInvulnerable = 0.0f;
@@ -976,7 +976,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedProjectileIsRefused )
 SW_TEST_CASE( MechArenaTest, CatalogReadsMechsAndSkills )
 {
     MechCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kMechCatalogXML, "MechArenaTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMechCatalogXML, "MechArenaTest" ) );
     SW_EXPECT_EQUAL( 2000, catalog.getDeckCostLimit() );
     SW_EXPECT_NEAR( 2.0f, catalog.getClassModifier( MechRangeClass::Near ).getScale( hashed_string( "melee" ) ), kMechTolerance );
     SW_EXPECT_NEAR( 1.0f, catalog.getClassModifier( MechRangeClass::Mid ).getScale( hashed_string( "melee" ) ), kMechTolerance ); // 없는 보정은 1
@@ -1027,7 +1027,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "MechCatalog.UnknownMechClassNear" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     MechCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<MechCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MechCatalog>
   <Mech id="good" name="Good" lockOnBreak="1.2"/>
   <Mech id="norange" name="A" lockOnBreak="1.2"><Weapon id="x" kind="Melee" moves="m"/></Mech>
   <Mech id="noprojectile" name="D" lockOnBreak="1.2"><Weapon id="x" kind="Special" cooldown="1"/></Mech>
@@ -1036,7 +1036,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
   <Class id="Space" melee="2"/>
   <Pilot id="who"/>
 </MechCatalog>)",
-                                              "MechArenaTest" ) );
+                                                   "MechArenaTest" ) );
     SW_EXPECT_EQUAL( size_t( 1 ), catalog.getMechs().size() );
     SW_EXPECT_NOT_NULL( catalog.findMech( hashed_string( "good" ) ) );
 }
@@ -1048,13 +1048,13 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesDuplicateIDs )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     MechCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<MechCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MechCatalog>
   <Mech id="a" name="First" cost="100" lockOnBreak="1.2"/>
   <Mech id="a" name="Second" cost="200" lockOnBreak="1.2"/>
   <Skill id="s" duration="1"/>
   <Skill id="s" duration="2"/>
 </MechCatalog>)",
-                                              "MechArenaTest" ) );
+                                                   "MechArenaTest" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getMechs().size() );
     SW_EXPECT_EQUAL( 100, catalog.findMech( hashed_string( "a" ) )->_cost );
     SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getSkills().size() );
@@ -1069,7 +1069,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenRoot )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     MechCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<MechCatalog deckCostLimit="-1"><Mech id="a" name="A" lockOnBreak="1.2"/></MechCatalog>)", "MechArenaTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MechCatalog deckCostLimit="-1"><Mech id="a" name="A" lockOnBreak="1.2"/></MechCatalog>)", "MechArenaTest" ) );
     SW_EXPECT_TRUE( catalog.getMechs().empty() );
 }
 

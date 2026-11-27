@@ -1,15 +1,15 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
 
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleMatch.h"
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/Tests/BattleRoyaleTestTerrain.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/Tests/AllowAllTerrain.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/LootTable.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
 #include <cstring>
 #include <limits>
@@ -57,7 +57,7 @@ namespace
 
         [[nodiscard]] bool loadCatalogs( const utf8* pCatalogXML )
         {
-            return _catalog.loadFromXMLText( pCatalogXML, "BattleRoyaleMatchTest" ) && _items.loadFromXMLText( kMatchItemXML, "items" ) && _loot.loadFromXMLText( kMatchLootXML, "loot" );
+            return _catalog.loadFromDetachedText( pCatalogXML, "BattleRoyaleMatchTest" ) && _items.loadFromDetachedText( kMatchItemXML, "items" ) && _loot.loadFromDetachedText( kMatchLootXML, "loot" );
         }
 
         /** @brief 사람을 세우고 판을 엽니다. 적은 늘 마지막 번호입니다. */

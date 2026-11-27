@@ -17,7 +17,7 @@
 #include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/View/RenderViewSettings.h"
-#include "Engine/Renderer/Frame/RenderPassNames.h"
+#include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 namespace sw
@@ -132,14 +132,16 @@ namespace sw
             float32 _arrHZBViewProj[16]{};
             uint32  _arrHZBControl[4]{}; ///< xy 지은 깊이 사각형(px), z 밉 수, w 판정 발자국(0 = 판정 끔). 셰이더 g_HZBControl
             float32 _arrHZBParams[4]{};  ///< x 깊이 치우침(NDC). 셰이더 g_HZBParams
-            /// @brief 인스턴스 LOD 선택의 화면 크기 식 항입니다(`LODView::computeProjectionTerms`). xyz 클립 w 를 만드는 열, w 가 m44.
+            /// @brief 인스턴스 LOD 선택의 깊이 식 항입니다(`LODView::computeProjectionTerms`). xyz 클립 w 를 만드는 열, w 가 m44.
             float32 _arrLODDepthRow[4]{};
-            /// @brief xyz 눈 위치(눈이 경계 구 안이면 크기 1), w 투영 y 배율.
+            /// @brief xyz 눈 위치(눈이 경계 구 안이면 가장 고운 단계), w 투영 y 배율 ÷ 허용 오차 NDC(`MeshLODSettings::computeErrorNDC`).
             float32 _arrLODView[4]{};
-            /// @brief x 인스턴스 LOD 선택 켬 1 · 끔 0(끄면 늘 단계 0). 나머지는 예약.
+            /// @brief x 인스턴스 LOD 선택 켬 1 · 끔 0(끄면 늘 단계 0), y 전환 상태 비우기, z 전환 진행량, w 고운 쪽 여유(`MeshLODSettings::_refineHysteresis` 의 비트).
             uint32 _arrLODControl[4]{};
             /// @brief x 컬링 단계(`kCullPhaseSingle` · `kCullPhaseEarly` · `kCullPhaseLate`). 셰이더 g_CullPhase
             uint32 _arrCullPhase[4]{};
+            /// @brief x 1 이면 빠진 수를 센다(렌더 디버거 — 주 시점만), y 센 값을 적는 간접 인자 원소(`GPUScene::getCullStatsArgIndex`). 셰이더 g_CullStats
+            uint32 _arrCullStats[4]{};
         };
         /// @brief 컬링 단계(gpu_cull.hlsl g_CullPhase.x) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
         static constexpr uint32 kCullPhaseSingle = 0;

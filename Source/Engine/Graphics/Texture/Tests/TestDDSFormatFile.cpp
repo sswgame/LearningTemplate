@@ -5,7 +5,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
@@ -53,7 +53,7 @@ namespace
 SW_TEST_CASE( DDSFormatFileTest, MatchesTheLoaderTables )
 {
     string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Editor/DdsFormats.json" ), text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Editor/DdsFormats.json" ), text ).has_value() );
     JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( text, "DdsFormats.json" ) );
     const JSONValue formats = document.getRoot().get( "dxgi_formats" );

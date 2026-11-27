@@ -4,13 +4,13 @@
  */
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIContractValidator.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIUploadLog.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
 using namespace sw;
@@ -85,7 +85,7 @@ SW_TEST_CASE( RHIUploadLogTest, CommonEntryPointsFeedTheLog )
     RHIUploadLog<RHIBufferHandle>& log = device.getContractValidator().getBufferUploadLog();
 
     const RHIBufferHandle     updated    = factory.makeBuffer();
-    const RHIBufferHandle     geometry   = factory.makeBuffer();
+    const RHIBufferHandle     geometry   = factory.makeBuffer( RHIBufferKind::Vertex );
     const RHIBufferHandle     empty      = factory.makeBuffer();
     const RHIBufferHandle     transition = factory.makeBuffer();
     const RHIBufferHandle     copied     = factory.makeBuffer();
@@ -127,6 +127,7 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
     constexpr RHITextureHandle kTarget{ 0x100000003ull };
     constexpr RHITextureHandle kDepth{ 0x100000004ull };
     constexpr RHITextureHandle kUntouched{ 0x100000005ull };
+    SW_EXPECT_LOG( "RHI.TextureUploadRejected" ); // 빈 업로드다 — 순서 기록은 바이트 검사보다 먼저다
     (void)factory.submitTextureUpload( kUploaded, RHITextureUploadDesc{} );
 
     log.beginFrame(); // 이 스레드가 기록한다

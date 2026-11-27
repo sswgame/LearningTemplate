@@ -5,7 +5,7 @@
 #include "Core/Math/NormalizedInt.h"
 #include "Core/Math/XorShift32.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace sw
 {

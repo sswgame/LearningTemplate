@@ -6,9 +6,9 @@
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometry.h"
+#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Physics/Component/BoxCollider2DComponent.h"
 

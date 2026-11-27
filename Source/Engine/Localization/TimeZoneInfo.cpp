@@ -5,7 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Time/CalendarDate.h"
 
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -67,43 +68,27 @@ namespace sw
 {
     bool TimeZoneTable::loadFromAsset( const AssetID& assetID )
     {
-        *this = TimeZoneTable{};
-        if ( XMLSerializer::loadFromAsset( assetID, this, *StaticType() ) == false )
-        {
-            SW_LOG_ERROR_ID( "TimeZoneTable.CannotRead", "[Localization] Time zone table could not be read or holds unknown keys: %#", assetID.view() );
-            return false;
-        }
-        if ( validate() == false )
-        {
-            *this = TimeZoneTable{};
-            return false;
-        }
-        return true;
+        return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool TimeZoneTable::validate() const
+    void TimeZoneTable::validate( ValidationContext& context ) const
     {
-        bool bValid = true;
         for ( size_t index = 0; index < _listZone.size(); ++index )
         {
             const string& name = _listZone[index]._name;
             if ( name.empty() )
             {
-                SW_LOG_ERROR_ID( "TimeZoneTable.EmptyName", "[Localization] Time zone #%# has an empty name", index );
-                bValid = false;
+                context.addError( "TimeZoneTable.EmptyName", "[Localization] Time zone #%# has an empty name", index );
             }
             else if ( findZone( name ) != &_listZone[index] )
             {
-                SW_LOG_ERROR_ID( "TimeZoneTable.DuplicateName", "[Localization] Time zone '%#' is listed twice", name.c_str() );
-                bValid = false;
+                context.addError( "TimeZoneTable.DuplicateName", "[Localization] Time zone '%#' is listed twice", name.c_str() );
             }
         }
         if ( findZone( "UTC" ) == nullptr )
         {
-            SW_LOG_ERROR_ID( "TimeZoneTable.MissingUTC", "[Localization] Time zone table has no 'UTC' row" );
-            bValid = false;
+            context.addError( "TimeZoneTable.MissingUTC", "[Localization] Time zone table has no 'UTC' row" );
         }
-        return bValid;
     }
 
     const TimeZoneInfo* TimeZoneTable::findZone( string_view zoneName ) const

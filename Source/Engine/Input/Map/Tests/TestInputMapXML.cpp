@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
@@ -31,7 +31,7 @@ namespace
     sw::string saveText( const sw::InputMap& map, const sw::AbsolutePath& path )
     {
         sw::string text;
-        SW_EXPECT_TRUE( sw::InputRemapSerializer::save( map, path ) && sw::FileUtil::readTextFile( path, text ) );
+        SW_EXPECT_TRUE( sw::InputRemapSerializer::save( map, path ) && sw::FileUtil::readTextFile( path, text ).has_value() );
         return text;
     }
 } // namespace
@@ -71,8 +71,9 @@ SW_TEST_CASE( InputMapXMLTest, RejectsUnknownNamesAndProperties )
     SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( brokenBinds, "<UserBindings><action name=\"Jump\">"
                                                                "<bind source=\"Key\" code=\"NoSuchKey\" layer=\"Gameplay\"/>"
                                                                "<bind source=\"Key\" code=\"Space\" colour=\"red\"/>"
-                                                               "</action></UserBindings>" ) );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( brokenElement, "<UserBindings><action name=\"Jump\"><wiggle/></action></UserBindings>" ) );
+                                                               "</action></UserBindings>" )
+                         .has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( brokenElement, "<UserBindings><action name=\"Jump\"><wiggle/></action></UserBindings>" ).has_value() );
     sw::InputMap map;
     SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, brokenBinds ) );
     SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, brokenElement ) ); // 모르는 원소가 있는 액션은 통째로 읽지 않는다

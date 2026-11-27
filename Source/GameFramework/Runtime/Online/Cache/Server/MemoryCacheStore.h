@@ -16,11 +16,11 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Time/Clock.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 
 namespace sw
 {

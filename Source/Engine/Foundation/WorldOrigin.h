@@ -6,7 +6,7 @@
  *          (행렬은 이동 칸만 옮긴다 — 원점을 옮긴 씬의 정점이 옮기지 않은 씬과 같은 값이 나오게).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 

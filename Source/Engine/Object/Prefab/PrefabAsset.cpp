@@ -5,10 +5,11 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/AssetFormat.h"
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetCookPath.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -16,9 +17,10 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Object/Prefab/PrefabPathStack.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -187,25 +189,25 @@ namespace sw
             }
 
             /** @brief `<PrefabInstance>` 원소들(@p parent 의 자식)을 읽어 끝에 더합니다. 안에 둔 `<PrefabInstance>` 는 그 노드에 붙는 노드입니다. */
-            [[nodiscard]] static bool readNodesFromXML( const XMLNode& parent, int32 parentIndex, vector<PrefabInstanceNode>& inoutListNode, string_view sourceName )
+            [[nodiscard]] static bool readNodesFromXML( const XMLNode& parent, int32 parentIndex, vector<PrefabInstanceNode>& inoutListNode, ValidationContext& context )
             {
                 for ( XMLNode element = parent.findChild( kNestedInstance ); element.isValid(); element = element.findNextSibling( kNestedInstance ) )
                 {
                     PrefabInstanceParams params;
-                    if ( XMLFields::readProperties( element, params, sourceName ) == false )
+                    if ( XMLFields::readProperties( element, params, context ) == false )
                         return false;
                     PrefabInstanceNode node{};
                     node._name        = std::move( params._name );
                     node._prefabPath  = params._prefab.path();
                     node._attachKey   = std::move( params._attach );
                     node._parentIndex = parentIndex;
-                    if ( readNodeLocalID( params._localID, node, sourceName ) == false )
+                    if ( readNodeLocalID( params._localID, node, context.getSourceLabel() ) == false )
                         return false;
                     const XMLNode overrides = element.findChild( PrefabOverrides::kRootName );
                     if ( overrides.isValid() )
                         node._overrideXML = overrides.toString();
                     inoutListNode.push_back( std::move( node ) );
-                    if ( readNodesFromXML( element, static_cast<int32>( inoutListNode.size() - 1 ), inoutListNode, sourceName ) == false )
+                    if ( readNodesFromXML( element, static_cast<int32>( inoutListNode.size() - 1 ), inoutListNode, context ) == false )
                         return false;
                 }
                 return true;
@@ -311,7 +313,7 @@ namespace sw
                 PrefabAsset trimmedAsset;
                 string      fullState;
                 string      trimmedState;
-                if ( trimmedAsset.setStateForCompare( asset.getName(), trimmedBody, format ) && asset.makeBaseState( fullState ) && trimmedAsset.makeBaseState( trimmedState ) && fullState == trimmedState )
+                if ( trimmedAsset.setNameAndState( asset.getName(), trimmedBody, format ) && asset.makeBaseState( fullState ) && trimmedAsset.makeBaseState( trimmedState ) && fullState == trimmedState )
                     return trimmedBody;
                 SW_LOG_WARNING_ID( "PrefabAsset.DefaultOmitMismatch", "Prefab '%#' reads differently without its default values - all fields are written", asset.getName() );
                 return fullBody;
@@ -392,7 +394,7 @@ namespace sw
             };
 
             /**
-             * @brief @p root 가 스폰한 부품(`PrefabInstanceRegistry`)을 중첩 인스턴스 노드로 만듭니다 — 원본 프리팹과 다른 점이 오버라이드가 됩니다.
+             * @brief @p root 가 스폰한 부품(`PrefabInstanceRegistrySubsystem`)을 중첩 인스턴스 노드로 만듭니다 — 원본 프리팹과 다른 점이 오버라이드가 됩니다.
              * @details 부모 노드가 자식 노드보다 앞에 오도록 레지스트리의 기록 순서(스폰 순서)로 돈다. 사용자가 옮긴 부품 · 원본을 읽지 못한 부품은 싣지 않는다.
              */
             static void captureNestedParts( const GameObject& root, PrefabCache* pPrefabs, vector<PrefabInstanceNode>& outListNode )
@@ -401,8 +403,8 @@ namespace sw
                 const GameObjectManager* pManager = root.getManager();
                 if ( pManager == nullptr )
                     return;
-                const PrefabInstanceRegistry& registry = pManager->getSubsystem<PrefabInstanceRegistry>();
-                vector<uint64>                listPartID;
+                const PrefabInstanceRegistrySubsystem& registry = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+                vector<uint64>                         listPartID;
                 registry.collectNestedPartsOf( root.getObjectID(), listPartID );
                 if ( listPartID.empty() )
                     return;
@@ -543,19 +545,19 @@ namespace sw
 
     bool PrefabAsset::loadFromXMLFile( const AssetID& assetID )
     {
-        AssetLoadScope loadScope( "Prefab", assetID.view() );
-        XMLDocument    doc;
-        string         absPath;
-        const bool     bRead = doc.loadAsset( assetID, &absPath );
-        return readXMLSource( doc, bRead, absPath, loadScope );
+        AssetLoadScope  loadScope( "Prefab", assetID.view() );
+        XMLDocument     doc;
+        AssetReadOrigin origin;
+        const bool      bRead = doc.loadAsset( assetID, &origin );
+        return readXMLSource( doc, bRead, origin, loadScope );
     }
 
     bool PrefabAsset::loadFromJSONFile( const AssetID& assetID )
     {
-        JSONDocument doc;
-        string       absPath;
-        const bool   bRead = doc.loadAsset( assetID, &absPath );
-        return readJSONSource( doc, bRead, absPath );
+        JSONDocument    doc;
+        AssetReadOrigin origin;
+        const bool      bRead = doc.loadAsset( assetID, &origin );
+        return readJSONSource( doc, bRead, origin );
     }
 
     optional<PrefabFileFormat> PrefabAsset::findFileFormat( string_view path )
@@ -578,22 +580,23 @@ namespace sw
         {
             JSONDocument doc;
             const bool   bRead = doc.loadFromFile( diskPath );
-            return readJSONSource( doc, bRead, string( diskPath.str() ) );
+            return readJSONSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ) );
         }
         if ( format == PrefabFileFormat::XML )
         {
             AssetLoadScope loadScope( "Prefab", diskPath.str() );
             XMLDocument    doc;
-            const bool     bRead = doc.loadDataFile( diskPath ); // 머리의 조건 · 층 단계는 리소스 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
-            return readXMLSource( doc, bRead, string( diskPath.str() ), loadScope );
+            const bool     bRead = doc.loadDataFile( diskPath ); // 머리의 조건 · 층 단계는 에셋 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
+            return readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), loadScope );
         }
         SW_LOG_ERROR_ID( "PrefabAsset.NotPrefabSourceFile", "Not a prefab source file (.prefab.xml / .prefab.json): %#", diskPath.str() );
         return false;
     }
 
-    bool PrefabAsset::readXMLSource( XMLDocument& doc, const bool bRead, const string& absPath, AssetLoadScope& loadScope )
+    bool PrefabAsset::readXMLSource( XMLDocument& doc, const bool bRead, const AssetReadOrigin& origin, AssetLoadScope& loadScope )
     {
-        _bValid = SW_FALSE;
+        const string sourceName = origin.toString();
+        _bValid                 = SW_FALSE;
         if ( bRead == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.PrefabNotLoaded", "Prefab not loaded - %#", doc.getLastError() );
@@ -604,26 +607,29 @@ namespace sw
         XMLNode root = doc.getRoot( PrefabAssetInternal::kRoot );
         if ( root.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "PrefabAsset.MissingPrefabRoot", "Missing <Prefab> root: %#", absPath );
+            SW_LOG_ERROR_ID( "PrefabAsset.MissingPrefabRoot", "Missing <Prefab> root: %#", sourceName );
             return false;
         }
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( PrefabAsset::kAssetType, root ) == false )
         {
-            SW_LOG_ERROR_ID( "PrefabAsset.FormatVersionMismatch", "formatVersion mismatch: %#", absPath );
+            SW_LOG_ERROR_ID( "PrefabAsset.FormatVersionMismatch", "formatVersion mismatch: %#", sourceName );
             return false;
         }
 
-        PrefabRootParams rootParams;
-        if ( XMLFields::readProperties( root, rootParams, absPath, { "formatVersion", DataInheritance::kBaseAttribute } ) == false )
+        // 루트 칸과 배치 노드의 판정은 문맥 하나에 적고 둘을 다 읽은 자리에서 낸다.
+        ValidationContext          context( sourceName );
+        PrefabRootParams           rootParams;
+        vector<PrefabInstanceNode> listNode;
+        const bool                 bRootRead  = XMLFields::readProperties( root, rootParams, context, { "formatVersion", DataInheritance::kBaseAttribute } );
+        const bool                 bNodesRead = bRootRead && PrefabAssetInternal::readNodesFromXML( root, -1, listNode, context ) &&
+                                PrefabAssetInternal::areNodesWellFormed( listNode, sourceName );
+        (void)context.report();
+        if ( bNodesRead == false )
             return false;
         if ( rootParams._name.empty() == false )
             _name = rootParams._name;
         if ( _name.empty() )
-            _name = FileUtil::removeExtension( FileUtil::getFileNamePart( absPath ) );
-
-        vector<PrefabInstanceNode> listNode;
-        if ( PrefabAssetInternal::readNodesFromXML( root, -1, listNode, absPath ) == false || PrefabAssetInternal::areNodesWellFormed( listNode, absPath ) == false )
-            return false;
+            _name = PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) );
 
         const XMLNode bodyNode = root.findChild( PrefabAssetInternal::kGameObject );
         const string  basePath = DataInheritance::resolveBaseText( root.getAttributeText( DataInheritance::kBaseAttribute ) );
@@ -631,7 +637,7 @@ namespace sw
         {
             if ( bodyNode.isValid() == false )
             {
-                SW_LOG_ERROR_ID( "PrefabAsset.MissingGameObjectPrefab", "Missing <GameObject> in <Prefab>: %#", absPath );
+                SW_LOG_ERROR_ID( "PrefabAsset.MissingGameObjectPrefab", "Missing <GameObject> in <Prefab>: %#", sourceName );
                 return false;
             }
             _stateData          = bodyNode.toString();
@@ -641,11 +647,11 @@ namespace sw
         {
             if ( bodyNode.isValid() )
             {
-                SW_LOG_ERROR_ID( "PrefabAsset.VariantHasBody", "Prefab variant has both %# and <GameObject> - it writes <%#> only: %#", DataInheritance::kBaseAttribute, PrefabOverrides::kRootName, absPath );
+                SW_LOG_ERROR_ID( "PrefabAsset.VariantHasBody", "Prefab variant has both %# and <GameObject> - it writes <%#> only: %#", DataInheritance::kBaseAttribute, PrefabOverrides::kRootName, sourceName );
                 return false;
             }
             const XMLNode overrides = root.findChild( PrefabOverrides::kRootName );
-            if ( resolveVariant( basePath, overrides.isValid() ? overrides.toString() : string{}, std::move( listNode ), absPath ) == false )
+            if ( resolveVariant( basePath, overrides.isValid() ? overrides.toString() : string{}, std::move( listNode ), sourceName ) == false )
                 return false;
         }
 
@@ -653,13 +659,14 @@ namespace sw
         _bValid      = SW_TRUE;
         loadScope.setBytes( _stateData.size() );
         loadScope.setSucceeded();
-        SW_LOG_INFO_ID( "PrefabAsset.Loaded", "Loaded '%#' from %#", _name, absPath );
+        SW_LOG_INFO_ID( "PrefabAsset.Loaded", "Loaded '%#' from %#", _name, sourceName );
         return true;
     }
 
-    bool PrefabAsset::readJSONSource( JSONDocument& doc, const bool bRead, const string& absPath )
+    bool PrefabAsset::readJSONSource( JSONDocument& doc, const bool bRead, const AssetReadOrigin& origin )
     {
-        _bValid = SW_FALSE;
+        const string sourceName = origin.toString();
+        _bValid                 = SW_FALSE;
         if ( bRead == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.PrefabNotLoaded", "Prefab not loaded - %#", doc.getLastError() );
@@ -670,23 +677,23 @@ namespace sw
         const JSONValue root = doc.getRoot();
         if ( root.isObject() == false )
         {
-            SW_LOG_ERROR_ID( "PrefabAsset.PrefabJSONNotGameObject", "Prefab JSON is not a GameObject state object: %#", absPath );
+            SW_LOG_ERROR_ID( "PrefabAsset.PrefabJSONNotGameObject", "Prefab JSON is not a GameObject state object: %#", sourceName );
             return false;
         }
         _name = root.get( "_name" ).asString();
 
         vector<PrefabInstanceNode> listNode;
-        if ( PrefabAssetInternal::readNodesFromJSON( root, -1, listNode, absPath ) == false || PrefabAssetInternal::areNodesWellFormed( listNode, absPath ) == false )
+        if ( PrefabAssetInternal::readNodesFromJSON( root, -1, listNode, sourceName ) == false || PrefabAssetInternal::areNodesWellFormed( listNode, sourceName ) == false )
             return false;
 
         // 변형은 XML 과 같다 — 부모 경로와 다른 점(글 하나)만 적고, 읽으면 상태는 XML 이다(`makeInstanceState`).
         if ( root.has( DataInheritance::kBaseAttribute ) )
         {
             if ( _name.empty() )
-                _name = FileUtil::removeExtension( FileUtil::getFileNamePart( absPath ) );
+                _name = PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) );
             const string basePath  = DataInheritance::resolveBaseText( root.get( DataInheritance::kBaseAttribute ).asString() );
             const string overrides = root.get( PrefabAssetInternal::kVariantOverrides ).asString();
-            if ( resolveVariant( basePath, overrides, std::move( listNode ), absPath ) == false )
+            if ( resolveVariant( basePath, overrides, std::move( listNode ), sourceName ) == false )
                 return false;
             _stateFormat = PrefabStateFormat::XML;
             _bValid      = SW_TRUE;
@@ -707,13 +714,13 @@ namespace sw
         const expected<string> stateText = root.has( PrefabAssetInternal::kNestedList ) ? stateDoc.dump( 0 ) : doc.dump( 0 );
         if ( stateText.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "PrefabAsset.PrefabStateNotWritable", "Prefab state could not be written as JSON: %# (%#) - %#", stateText.error().message(), stateText.error().detail(), absPath );
+            SW_LOG_ERROR_ID( "PrefabAsset.PrefabStateNotWritable", "Prefab state could not be written as JSON: %# (%#) - %#", stateText.error().message(), stateText.error().detail(), sourceName );
             return false;
         }
         _stateData = *stateText;
 
         if ( _name.empty() )
-            _name = FileUtil::removeExtension( FileUtil::getFileNamePart( absPath ) );
+            _name = PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) );
 
         _stateFormat = PrefabStateFormat::JSON;
         _bValid      = SW_TRUE;
@@ -817,7 +824,7 @@ namespace sw
         return PrefabOverrides::appendPartOverrides( outOverrideXML, listPart );
     }
 
-    bool PrefabAsset::setStateForCompare( const string_view name, const string_view stateText, const PrefabStateFormat format )
+    bool PrefabAsset::setNameAndState( const string_view name, const string_view stateText, const PrefabStateFormat format )
     {
         _name        = string{ name };
         _stateData   = string{ stateText };
@@ -1033,7 +1040,7 @@ namespace sw
                                  variantText.error().detail(), absPath.str() );
                 return false;
             }
-            if ( FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( variantText->data() ), variantText->size() ) == false )
+            if ( FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( variantText->data() ), variantText->size() ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.FailedWritePrefabJSON2", "Failed to write prefab JSON: %#", absPath.str() );
                 return false;
@@ -1068,7 +1075,7 @@ namespace sw
             jsonStr = *nestedText;
         }
 
-        const bool writeOk = FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( jsonStr.data() ), jsonStr.size() );
+        const bool writeOk = FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( jsonStr.data() ), jsonStr.size() ).has_value();
         if ( writeOk == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.FailedWritePrefabJSON", "Failed to write prefab JSON: %#", absPath.str() );

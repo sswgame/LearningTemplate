@@ -9,7 +9,7 @@
 #include "Core/Network/Transport/ProxyProtocolAcceptTransport.h"
 #include "Core/Network/Transport/WebSocketAcceptTransport.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Config/ServerConfig.h"
@@ -106,14 +106,14 @@ namespace sw
         };
 
         /**
-         * @class OnlineServerKitNode
+         * @class OnlineServerKitSubsystem
          * @brief 키트 하나를 지역 컬렉션의 노드로 둡니다. 의존은 공통 기반 + 필수 키트 + 설정에 있는 선택 키트입니다.
          */
-        class OnlineServerKitNode final : public Subsystem
+        class OnlineServerKitSubsystem final : public Subsystem
         {
         public:
-            OnlineServerKitNode( unique_ptr<IOnlineServerKit> kit, const utf8* pName, const OnlineServerKitEntry& entry, vector<const utf8*> listDependency,
-                                 OnlineServerKitContext& context, optional<Error>& startupError )
+            OnlineServerKitSubsystem( unique_ptr<IOnlineServerKit> kit, const utf8* pName, const OnlineServerKitEntry& entry, vector<const utf8*> listDependency,
+                                      OnlineServerKitContext& context, optional<Error>& startupError )
                 : _kit{ std::move( kit ) }
                 , _entry{ entry }
                 , _listDependency{ std::move( listDependency ) }
@@ -158,7 +158,7 @@ namespace sw
              * @details 컬렉션은 준비된 노드가 여럿이면 이름 순으로 세운다. 이름 역순으로 고른 위상 순서대로 앞 노드를 의존에 더해, 이름 순에 기댄 조립(적지 않은 의존)이
              *          테스트에서 드러나게 한다. 순환이 있으면 거기서 멈춘다 — 그 오류는 컬렉션 정렬이 알린다.
              */
-            static void chainReverseNameOrder( vector<unique_ptr<OnlineServerKitNode>>& inoutListNode )
+            static void chainReverseNameOrder( vector<unique_ptr<OnlineServerKitSubsystem>>& inoutListNode )
             {
                 const size_t  nodeCount = inoutListNode.size();
                 vector<uint8> listPlaced( nodeCount, SW_FALSE );
@@ -184,7 +184,7 @@ namespace sw
 
         private:
             /** @brief @p index 노드의 의존(기반 노드 말고)이 모두 놓였는지입니다. */
-            static bool isReady( const vector<unique_ptr<OnlineServerKitNode>>& listNode, const vector<uint8>& listPlaced, size_t index )
+            static bool isReady( const vector<unique_ptr<OnlineServerKitSubsystem>>& listNode, const vector<uint8>& listPlaced, size_t index )
             {
                 for ( const utf8* pDependency : listNode[index]->_listDependency )
                 {
@@ -218,31 +218,31 @@ namespace sw
     {
         MemoryServiceDatabase _memoryDatabase{};
 
-        const IClock&                   _clock;                 ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
-        unique_ptr<MemoryCacheDatabase> _memoryCacheDatabase{}; ///< 캐시 드라이버가 메모리일 때만 있다
-        OnlineServerConfig              _config{};
-        SubsystemScope                  _kitScope{}; ///< 기반 노드와 키트 노드를 소유하고, 키트가 내놓은 인터페이스를 타입으로 찾게 한다
-        OnlineServerKitContext          _context{ _kitScope, _clock };
-        unique_ptr<ServiceStore>        _store{};
-        unique_ptr<ICacheStore>         _cache{};
-        unique_ptr<IStreamTransport>    _ownedTransport{};
-        unique_ptr<IStreamTransport>    _ownedAdminTransport{};
-        unique_ptr<ITLSContext>         _tlsContext{};
-        ServiceScheduler                _scheduler{};
-        ServiceTTLMonitor               _ttlMonitor{};
-        RemoteConfig                    _remoteConfig{};
-        OnlineServiceHost               _host{};
-        unique_ptr<CacheServerBus>      _bus{};
-        unique_ptr<ServerBus>           _busFront{}; ///< 키트 문맥에 넘기는 타입 있는 앞이다. 전송(`_bus`)은 호스트만 받는다
-        ServerRegistration              _registration{};
-        vector<OnlineServerKitNode*>    _listKit{};      ///< 초기화한 키트(초기화 순서). 소유는 `_kitScope`
-        optional<Error>                 _startupError{}; ///< 노드가 남긴 기동 오류(어느 키트 · 무엇)
-        ServiceHealthRegistry*          _pHealthRegistry{ nullptr };
-        UnixMilliseconds                _nextRemoteConfigReloadMs{ 0 };
-        optional<int32>                 _gameConnectionCount{}; ///< 게임 포트에 붙은 접속 수(`setGameConnectionCount`). 없으면 게임 포트를 열지 않는 서버다
-        optional<int32>                 _healthCheckIndex;      ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
-        int32                           _reportedLoad{ 0 };     ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
-        uint8                           _bRegistered{ SW_FALSE };
+        const IClock&                     _clock;                 ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
+        unique_ptr<MemoryCacheDatabase>   _memoryCacheDatabase{}; ///< 캐시 드라이버가 메모리일 때만 있다
+        OnlineServerConfig                _config{};
+        SubsystemScope                    _kitScope{}; ///< 기반 노드와 키트 노드를 소유하고, 키트가 내놓은 인터페이스를 타입으로 찾게 한다
+        OnlineServerKitContext            _context{ _kitScope, _clock };
+        unique_ptr<ServiceStore>          _store{};
+        unique_ptr<ICacheStore>           _cache{};
+        unique_ptr<IStreamTransport>      _ownedTransport{};
+        unique_ptr<IStreamTransport>      _ownedAdminTransport{};
+        unique_ptr<ITLSContext>           _tlsContext{};
+        ServiceScheduler                  _scheduler{};
+        ServiceTTLMonitor                 _ttlMonitor{};
+        RemoteConfig                      _remoteConfig{};
+        OnlineServiceHost                 _host{};
+        unique_ptr<CacheServerBus>        _bus{};
+        unique_ptr<ServerBus>             _busFront{}; ///< 키트 문맥에 넘기는 타입 있는 앞이다. 전송(`_bus`)은 호스트만 받는다
+        ServerRegistration                _registration{};
+        vector<OnlineServerKitSubsystem*> _listKit{};      ///< 초기화한 키트(초기화 순서). 소유는 `_kitScope`
+        optional<Error>                   _startupError{}; ///< 노드가 남긴 기동 오류(어느 키트 · 무엇)
+        ServiceHealthRegistry*            _pHealthRegistry{ nullptr };
+        UnixMilliseconds                  _nextRemoteConfigReloadMs{ 0 };
+        optional<int32>                   _gameConnectionCount{}; ///< 게임 포트에 붙은 접속 수(`setGameConnectionCount`). 없으면 게임 포트를 열지 않는 서버다
+        optional<int32>                   _healthCheckIndex;      ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
+        int32                             _reportedLoad{ 0 };     ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
+        uint8                             _bRegistered{ SW_FALSE };
         explicit Parts( const IClock& clock )
             : _clock{ clock }
         {
@@ -332,15 +332,18 @@ namespace sw
             return unexpected( pStore.error() );
         outSettings._store._driver     = ( *pStore )->_driver;
         outSettings._store._connection = ( *pStore )->_connection;
-        if ( ServerSecret::read( ( *pStore )->_secretEnvironment, outSettings._store._secret ) == false )
+        SecretText secret;
+        if ( ServerSecret::read( ( *pStore )->_secretEnvironment, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the store is not set", ( *pStore )->_name } );
+        outSettings._store._secret                     = string( secret.reveal() ); // 런타임이 드라이버에 넘긴 뒤 비운다
         const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._listCache, onlineConfig._cacheName, "_cacheName", "_listCache" );
         if ( pCache.has_value() == false )
             return unexpected( pCache.error() );
         outSettings._cache._driver     = ( *pCache )->_driver;
         outSettings._cache._connection = ( *pCache )->_endpoint;
-        if ( ServerSecret::read( ( *pCache )->_secretEnvironment, outSettings._cache._secret ) == false )
+        if ( ServerSecret::read( ( *pCache )->_secretEnvironment, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the cache is not set", ( *pCache )->_name } );
+        outSettings._cache._secret = string( secret.reveal() );
         return {};
     }
 
@@ -372,7 +375,7 @@ namespace sw
         {
             Subsystem& node = collection.getSubsystem( index );
             if ( &node != &baseNode )
-                parts._listKit.push_back( static_cast<OnlineServerKitNode*>( &node ) );
+                parts._listKit.push_back( static_cast<OnlineServerKitSubsystem*>( &node ) );
         }
         {
             // 기반 규칙 뒤에 키트가 `initialize` 에서 올린 자기 테이블 규칙을 붙인다 — 런타임은 키트 테이블을 모른다.
@@ -393,7 +396,7 @@ namespace sw
         }
         if ( expected<void> host = startHost( settings ); host.has_value() == false )
             return host;
-        for ( OnlineServerKitNode* pKit : parts._listKit )
+        for ( OnlineServerKitSubsystem* pKit : parts._listKit )
         {
             if ( expected<void> started = pKit->start(); started.has_value() == false )
                 return started;
@@ -551,7 +554,7 @@ namespace sw
             }
         }
         // 순서는 설정에 적힌 순서가 아니라 노드의 이름 의존이 정한다(컬렉션의 위상 정렬).
-        vector<unique_ptr<OnlineServerKitNode>> listNode;
+        vector<unique_ptr<OnlineServerKitSubsystem>> listNode;
         for ( size_t factoryIndex = 0; factoryIndex < listFactory.size(); ++factoryIndex )
         {
             const OnlineServerKitEntry* pEntry = listEntryByFactory[factoryIndex];
@@ -598,11 +601,11 @@ namespace sw
                     addDependency( pOptional );
             }
             listNode.push_back(
-                make_unique<OnlineServerKitNode>( std::move( kit ), listFactory[factoryIndex]->_pName, *pEntry, std::move( listDependency ), parts._context, parts._startupError ) );
+                make_unique<OnlineServerKitSubsystem>( std::move( kit ), listFactory[factoryIndex]->_pName, *pEntry, std::move( listDependency ), parts._context, parts._startupError ) );
         }
         if ( bReverseIndependentOrder )
-            OnlineServerKitNode::chainReverseNameOrder( listNode );
-        for ( unique_ptr<OnlineServerKitNode>& node : listNode )
+            OnlineServerKitSubsystem::chainReverseNameOrder( listNode );
+        for ( unique_ptr<OnlineServerKitSubsystem>& node : listNode )
         {
             (void)parts._kitScope.getCollection().add( std::move( node ) );
         }
@@ -722,7 +725,7 @@ namespace sw
         Parts& parts = *_parts;
         parts._host.update( nowMs );
         parts._scheduler.update( nowMs );
-        for ( OnlineServerKitNode* pKit : parts._listKit )
+        for ( OnlineServerKitSubsystem* pKit : parts._listKit )
         {
             pKit->update( nowMs );
         }
@@ -765,7 +768,7 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return 0;
         int32 count = 0;
-        for ( const OnlineServerKitNode* pKit : _parts->_listKit )
+        for ( const OnlineServerKitSubsystem* pKit : _parts->_listKit )
         {
             count += pKit->getOpenJobCount();
         }
@@ -776,7 +779,7 @@ namespace sw
     {
         if ( _bInitialized == SW_FALSE )
             return;
-        for ( OnlineServerKitNode* pKit : _parts->_listKit )
+        for ( OnlineServerKitSubsystem* pKit : _parts->_listKit )
         {
             pKit->beginShutdown( notification );
         }
@@ -787,7 +790,7 @@ namespace sw
         outListName.clear();
         if ( _parts == nullptr )
             return;
-        for ( const OnlineServerKitNode* pKit : _parts->_listKit )
+        for ( const OnlineServerKitSubsystem* pKit : _parts->_listKit )
         {
             outListName.push_back( pKit->getKitName() );
         }

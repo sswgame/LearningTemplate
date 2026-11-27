@@ -4,12 +4,12 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsTypes.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -36,7 +36,7 @@ namespace sw
      *        차축 앞뒤(`_frontAxle` · `_rearAxle`) · 반 폭(`_halfTrack`) · 붙는 높이(`_wheelMountHeight`)로 정합니다(차체 기준, 앞 +Z). 앞바퀴만 조향하고
      *        핸드브레이크는 뒷바퀴에 겁니다.
      * @details 차체 바디가 생긴 뒤 첫 물리 프레임에 차를 만들고, 바디가 다시 지어지면 차도 다시 짓습니다. 운전 입력(`setDriverInput`)은 어느 틱에서든
-     *          불러도 되고(`PhysicsPoseStore` 의 입력 칸에 잠금 아래 적어 둔다) 물리 프레임 시작에 백엔드로 넘어갑니다. 2D 물리에는 없습니다. 바퀴 메시를 바퀴 자세로 옮기는 쪽은 `getVehicleWheelPose` 를 읽어 직접 옮긴다.
+     *          불러도 되고(`PhysicsPoseStoreSubsystem` 의 입력 칸에 잠금 아래 적어 둔다) 물리 프레임 시작에 백엔드로 넘어갑니다. 2D 물리에는 없습니다. 바퀴 메시를 바퀴 자세로 옮기는 쪽은 `getVehicleWheelPose` 를 읽어 직접 옮긴다.
      */
     REFLECT( Category = "Physics", DisplayName = "Wheeled Vehicle", Tooltip = "Four wheels, suspension, engine and gearbox on this object's dynamic rigid body", Meta = "Icon=Vehicle" )
     class SW_API WheeledVehicleComponent : public PhysicsComponent
@@ -44,7 +44,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 입력 칸(`PhysicsPoseStore` 의 차 입력 저장소)을 받습니다. */
+        /** @brief 입력 칸(`PhysicsPoseStoreSubsystem` 의 차 입력 저장소)을 받습니다. */
         WheeledVehicleComponent();
         /** @brief 입력 칸을 놓습니다. */
         ~WheeledVehicleComponent() override;
@@ -70,7 +70,7 @@ namespace sw
         void onPhysicsFrameBegin( const FixedStepContext& context );
         /** @brief 스텝이 끝난 상태(속도 · 기어 · 접지)를 읽어 둡니다. */
         void onPhysicsFrameEnd( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
         /** @brief 입력 칸을 잠그고 @p function( VehicleDriverInput& ) 을 부릅니다. */
@@ -110,7 +110,7 @@ namespace sw
         PROPERTY( Category = "Engine", DisplayName = "Drive", Tooltip = "Which wheels the engine drives" )
         WheelDrive _drive;
 
-        PhysicsCommandPage<VehicleDriverInput>* _pInputPage; ///< 입력 칸이 든 페이지(`PhysicsPoseStore::getCommandStore`)
+        PhysicsCommandPage<VehicleDriverInput>* _pInputPage; ///< 입력 칸이 든 페이지(`PhysicsPoseStoreSubsystem::getCommandStore`)
         SW_TRANSIENT uint32                     _inputSlot;  ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)
         SW_TRANSIENT PhysicsVehicleState        _state;      ///< 마지막 물리 프레임의 끝(게임 스레드가 쓴다)
         SW_TRANSIENT PhysicsVehicleHandle       _vehicle;

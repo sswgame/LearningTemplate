@@ -6,13 +6,13 @@
  *          설정으로 노출하는 이유는 두 가지입니다. 프로젝트마다 시뮬레이션 주기가 다르고, 고정 스텝에는 프레임당 상한이
  *          반드시 필요하기 때문입니다. 상한이 없으면 느린 프레임이 더 많은 스텝을 부르고, 그래서 더 느려지는 악순환(고정 스텝
  *          스파이럴)에 빠져 영원히 따라잡지 못합니다.
- *          기본값은 Core 가 정하지 않습니다. 값을 가진 쪽(엔진의 `EngineConfig`)이 만들 때 넘기고, `configure` 의 0 이하 값은 그 기본값으로 돌아갑니다.
+ *          기본값은 Core 가 정하지 않습니다. 값을 가진 쪽(엔진의 `EngineConfig`)이 만들 때 넘기고, `configure` 에 0 이하 값을 주면 단언하고 앞 정책을 그대로 둔다(폴백하지 않는다 — 범위는 설정 로드가 먼저 본다).
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Time/Clock.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/IClock.h"
 
 namespace sw
 {
@@ -74,7 +74,7 @@ namespace sw
 
         /**
          * @brief 한 프레임을 진행하고 그 시간 분해 결과를 반환합니다.
-         * @param timeScale            게임 시간 배율(`GameTimeScale`). 최대 델타로 자른 뒤에 곱하므로 빨리 감기는 한 프레임에 상한보다 긴
+         * @param timeScale            게임 시간 배율(`GameTimeScaleSubsystem`). 최대 델타로 자른 뒤에 곱하므로 빨리 감기는 한 프레임에 상한보다 긴
          *                             시간을 흘리고, 고정 스텝 수도 그만큼 늘어납니다(스텝 상한은 그대로). 0 이면 시간이 멈춥니다.
          * @param overrideFrameSeconds 0 보다 크면 벽시계 대신 이 시간을 이번 프레임의 경과로 씁니다(`-gv_fixedFrameDelta` — 결정적 실행).
          */

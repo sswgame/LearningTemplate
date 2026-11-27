@@ -12,14 +12,14 @@
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorClipboard.h"
-#include "Editor/Common/SourceControl/EditorSourceControl.h"
+#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 
 namespace sw::editor
@@ -29,12 +29,12 @@ namespace sw::editor
         struct ContentBrowserCommandsInternal
         {
             /** @brief 에셋 페이로드 id 의 디스크 자리(절대 경로)입니다. 모르는 id 이거나 디스크에 없으면 빈 문자열입니다. */
-            static AbsolutePath findAssetDiskPath( uint64 assetID )
+            static AbsolutePath findAssetDiskPath( uint64 payloadID )
             {
-                string resourceID;
-                if ( EditorWidgets::findAssetPayload( assetID, resourceID ) == false )
+                string assetID;
+                if ( EditorWidgets::findAssetPayload( payloadID, assetID ) == false )
                     return {};
-                return ContentBrowserViewModel::findAssetFile( resourceID );
+                return ContentBrowserViewModel::findAssetFile( assetID );
             }
 
             /** @brief 대상 에셋의 절대 경로입니다. 누른 항목 → 선택 스냅숏 → 창의 지금 선택 순서로 고릅니다. 없으면 빈 문자열입니다. */
@@ -61,7 +61,7 @@ namespace sw::editor
                 return path.empty() == false && EditorAssetIndex::isTextAsset( path );
             }
 
-            static EditorSourceControl& getSourceControl() { return ContentBrowserViewModel::getSourceControl(); }
+            static EditorSourceControlSubsystem& getSourceControl() { return ContentBrowserViewModel::getSourceControl(); }
 
             static bool canLock( const EditorCommandTarget& target )
             {
@@ -114,7 +114,7 @@ namespace sw::editor
             {
                 if ( listArgument.size() != 1 )
                     return false;
-                const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( FileUtil::normalizePath( listArgument[0] ).str() );
+                const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( PathText::normalizePath( listArgument[0] ).str() );
                 if ( FileUtil::isDirectory( folderAbs ) == false )
                     return false;
                 ContentBrowserViewModel::postRequest( ContentBrowserRequestKind::OpenFolder, folderAbs );
@@ -126,7 +126,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_DEV_COMMAND( ContentOpen, "content.open", "content.open <resource folder>", "Show a resource folder in the Content Browser (e.g. game/playground/models)",
+    SW_DEV_COMMAND( ContentOpen, "content.open", "content.open <asset folder>", "Show an asset folder in the Content Browser (e.g. game/playground/models)",
                     &ContentBrowserCommandsInternal::runContentOpen );
     // 순서 칸(`*.commands.xml`): 100 탐색기 · 경로, 200 참조, 300 버전 관리, 900 파일 편집.
     SW_EDITOR_CONTEXT_COMMAND( AssetShowInExplorer, "asset.showInExplorer", &ContentBrowserCommandsInternal::showInExplorer, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );

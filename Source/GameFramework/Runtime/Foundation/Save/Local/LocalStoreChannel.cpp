@@ -18,7 +18,7 @@ namespace sw
     /**
      * @struct LocalStoreChannelList
      * @brief 살아 있는 채널 목록의 머리입니다(게임 스레드 — 채널은 게임 스레드에서 만들고 부수고 묻는다).
-     * @details GameFramework 의 모듈 부분이라 엔진 범위와 함께 생기고 사라진다(일정 시스템 목록 `ScheduleSystemRegistry` 와 같은 자리).
+     * @details GameFramework 의 모듈 부분이라 엔진 범위와 함께 생기고 사라진다(일정 시스템 목록 `ScheduleSubsystem` 와 같은 자리).
      */
     struct LocalStoreChannelList
     {
@@ -132,9 +132,9 @@ namespace sw
         _keyProvider.reset();
     }
 
-    Subscription LocalStoreChannel::submitRead( string_view slot, const CompletionFunction& onComplete )
+    Subscription LocalStoreChannel::submitRead( string_view slot, LocalStoreSeal seal, const CompletionFunction& onComplete )
     {
-        return track( _store->submitRead( slot ), onComplete );
+        return track( _store->submitRead( slot, seal ), onComplete );
     }
 
     Subscription LocalStoreChannel::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options, const CompletionFunction& onComplete )

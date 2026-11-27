@@ -16,11 +16,11 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
 
-#include "Engine/Physics/Collision/PhysicsContact.h"
+#include "Engine/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/Physics/Collision/PhysicsPairFilter.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Jolt/JoltSoftBodySet.h"
@@ -293,7 +293,7 @@ namespace sw
         void OnContactPersisted( const JPH::CharacterVirtual* pCharacter, const JPH::CharacterContact& contact, JPH::CharacterContactSettings& ioSettings ) override;
     };
 
-    class JoltJobSystem;
+    class JoltJobManager;
 
     /** @class JoltPhysicsScene @brief Jolt 로 도는 3D 물리 씬입니다. 파일 머리말 참고. */
     class JoltPhysicsScene final : public IPhysicsScene3D
@@ -301,7 +301,7 @@ namespace sw
         friend class JoltContactListener;
 
     public:
-        JoltPhysicsScene( const PhysicsSettings& settings, JoltJobSystem* pJobSystem );
+        JoltPhysicsScene( const PhysicsSettings& settings, JoltJobManager* pJobSystem );
         ~JoltPhysicsScene() override;
 
         JoltPhysicsScene( const JoltPhysicsScene& )            = delete;
@@ -317,19 +317,14 @@ namespace sw
         const CollisionLayers&               getLayerCollision() const override { return _objectLayerPairFilter.getLayers(); }
         void                                 drawDebug( IPhysicsDebugRenderer& renderer ) const override;
 
-        PhysicsShapeHandle createShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material ) override;
-        PhysicsShapeHandle createCompoundShape( span<const PhysicsShapeHandle> listChild ) override;
-        void               destroyShape( PhysicsShapeHandle shape ) override;
+        void destroyShape( PhysicsShapeHandle shape ) override;
 
-        PhysicsBodyHandle createBody( const PhysicsBodyDesc3D& desc ) override;
-        void              createBodies( span<const PhysicsBodyDesc3D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
-        void              destroyBody( PhysicsBodyHandle body ) override;
-        void              destroyBodies( span<const PhysicsBodyHandle> listBody ) override;
-        bool              setBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, float32 mass ) override;
-        bool              isBodyValid( PhysicsBodyHandle body ) const override;
-        uint32            getBodyCount() const override;
-        void              setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
-        bool              isBodyEnabled( PhysicsBodyHandle body ) const override;
+        void   destroyBody( PhysicsBodyHandle body ) override;
+        void   destroyBodies( span<const PhysicsBodyHandle> listBody ) override;
+        bool   isBodyValid( PhysicsBodyHandle body ) const override;
+        uint32 getBodyCount() const override;
+        void   setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
+        bool   isBodyEnabled( PhysicsBodyHandle body ) const override;
 
         const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listMovedBody; }
 
@@ -361,39 +356,34 @@ namespace sw
         void            setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
         bool            drawBodyDebug( PhysicsBodyHandle body, IPhysicsDebugRenderer& renderer ) const override;
 
-        PhysicsJointHandle createJoint( const PhysicsJointDesc3D& desc ) override;
-        void               destroyJoint( PhysicsJointHandle joint ) override;
-        bool               isJointValid( PhysicsJointHandle joint ) const override;
-        void               setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor ) override;
-        float32            getJointPosition( PhysicsJointHandle joint ) const override;
-        void               driveJointToRotation( PhysicsJointHandle joint, const quaternion& targetRotationA, const quaternion& targetRotationB, float32 maxTorque ) override;
+        void    destroyJoint( PhysicsJointHandle joint ) override;
+        bool    isJointValid( PhysicsJointHandle joint ) const override;
+        void    setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor ) override;
+        float32 getJointPosition( PhysicsJointHandle joint ) const override;
+        void    driveJointToRotation( PhysicsJointHandle joint, const quaternion& targetRotationA, const quaternion& targetRotationB, float32 maxTorque ) override;
 
-        PhysicsCharacterHandle  createCharacter( const PhysicsCharacterDesc3D& desc ) override;
         void                    destroyCharacter( PhysicsCharacterHandle character ) override;
         PhysicsCharacterState3D moveCharacter( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime ) override;
         void                    moveCharacters( span<const PhysicsCharacterMove3D> listMove, float32 deltaTime ) override;
         PhysicsCharacterState3D replayCharacterMove( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime ) override;
         void                    setCharacterPosition( PhysicsCharacterHandle character, const float3& position ) override;
         void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
-        bool                    setCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
         bool                    getCharacterState( PhysicsCharacterHandle character, PhysicsCharacterState3D& outState ) const override;
         /** @brief @p body 가 캐릭터의 속 바디인지입니다(캐릭터 이동이 속 바디에 막히지 않게 거른다). */
         bool isCharacterInnerBody( PhysicsBodyHandle body ) const;
 
-        PhysicsVehicleHandle createWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) override;
-        void                 destroyVehicle( PhysicsVehicleHandle vehicle ) override;
-        bool                 isVehicleValid( PhysicsVehicleHandle vehicle ) const override;
-        void                 setVehicleInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake ) override;
-        bool                 getVehicleState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const override;
+        void destroyVehicle( PhysicsVehicleHandle vehicle ) override;
+        bool isVehicleValid( PhysicsVehicleHandle vehicle ) const override;
+        void setVehicleInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake ) override;
+        bool getVehicleState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const override;
 
-        PhysicsSoftBodyHandle createSoftBody( const PhysicsSoftBodyDesc& desc ) override;
-        void                  destroySoftBody( PhysicsSoftBodyHandle softBody ) override;
-        bool                  isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const override;
-        bool                  getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const override;
-        void                  setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation ) override;
-        void                  setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll ) override;
-        void                  setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) override;
-        void                  applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds ) override;
+        void destroySoftBody( PhysicsSoftBodyHandle softBody ) override;
+        bool isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const override;
+        bool getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const override;
+        void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation ) override;
+        void setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll ) override;
+        void setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) override;
+        void applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds ) override;
 
         [[nodiscard]] bool applyBuoyancy( PhysicsBodyHandle body, const PhysicsBuoyancyDesc& desc, float32 deltaSeconds ) override;
 
@@ -408,6 +398,19 @@ namespace sw
                              vector<PhysicsBodyHandle>& outListBody ) const override;
 
     private:
+        // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
+        PhysicsShapeHandle     createValidShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material ) override;
+        PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> listChild ) override;
+        PhysicsBodyHandle      createValidBody( const PhysicsBodyDesc3D& desc ) override;
+        void                   createValidBodies( span<const PhysicsBodyDesc3D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
+        bool                   setValidBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, float32 mass ) override;
+        PhysicsJointHandle     createValidJoint( const PhysicsJointDesc3D& desc ) override;
+        PhysicsCharacterHandle createValidCharacter( const PhysicsCharacterDesc3D& desc ) override;
+        bool                   setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
+        PhysicsVehicleHandle   createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) override;
+
+        PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) override;
+
         using ShapeDescList = vector<PhysicsShapeDesc3D>;
 
         struct BodyRecord
@@ -444,7 +447,7 @@ namespace sw
             float3                          _carriedVelocity{}; ///< 이번 이동에 바닥이 실어 준 속도
             float3                          _moveStart{};       ///< 이번 이동을 시작한 발 자리 — 실제로 난 속도를 셈한다
             float32                         _groundYawRate{ 0.0f };
-            uint32                          _moveStamp{ 0 }; ///< 마지막으로 든 일괄 이동의 번호(`_characterMoveStamp`) — 같은 캐릭터를 한 일괄에 두 번 들지 않는다
+            uint32                          _moveSequence{ 0 }; ///< 마지막으로 든 일괄 이동의 번호(`_characterMoveSequence`) — 같은 캐릭터를 한 일괄에 두 번 들지 않는다
         };
 
         /** @brief 일괄 이동의 한 칸입니다(핸들을 게임 스레드에서 푼 기록). 이동 동안 `_characters` 에 넣고 빼지 않으므로 포인터가 산다. */
@@ -537,7 +540,7 @@ namespace sw
         JoltContactListener                   _contactListener; ///< `_system` 에 등록한 접촉 콜백이다(`_system` 보다 먼저 생기고 나중에 사라진다)
         JoltTempAllocator                     _tempAllocator;   ///< 스텝 · 캐릭터 · 소프트 바디가 나눠 쓴다(넘치면 힙 — `_bTempFallbackWarned`)
         JPH::PhysicsSystem                    _system;
-        JoltJobSystem*                        _pJobSystem;
+        JoltJobManager*                       _pJobSystem;
         vector<JPH::Ref<JoltPhysicsMaterial>> _listJoltMaterial; ///< `_settings._listMaterial` 과 같은 순서다.
         SlotHandleTable<BodyRecord>           _bodies;
         SlotHandleTable<JointRecord>          _joints;
@@ -549,7 +552,7 @@ namespace sw
         vector<CharacterMoveJob>                  _listCharacterMoveJob;        ///< 지금 일괄 이동의 칸(`moveCharacters` 동안만 뜻이 있다 — 청크가 읽기만 한다)
         float32                                   _characterMoveDeltaTime;      ///< 지금 일괄 이동의 스텝 길이(청크가 읽는다)
         uint32                                    _characterMoveChunkCount;     ///< 지금 일괄 이동의 청크 수(청크가 읽는다)
-        uint32                                    _characterMoveStamp;          ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
+        uint32                                    _characterMoveSequence;       ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
         JoltVehicleSet                            _vehicles;                    ///< 바퀴 차(`_system` 뒤에 선언 — 먼저 사라진다)
         JoltSoftBodySet                           _softBodies;                  ///< 소프트 바디(`_system` · `_tempAllocator` 뒤에 선언)
         SlotHandleTable<ShapeRecord>              _shapes;

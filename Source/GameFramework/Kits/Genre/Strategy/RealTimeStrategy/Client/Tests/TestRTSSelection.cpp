@@ -1,7 +1,7 @@
 // RTSSelectionTest — RTS 선택: 같은 종류 고르기, 겹친 유닛 · 상한을 넘는 상태 거절, 그리고 명령 입력 컴포넌트의 저장 계약(고른 유닛 · 부대는 이 컴포넌트의 구간이다). 키트 GF_Client_RealTimeStrategy(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -101,7 +101,7 @@ SW_TEST_CASE( RTSSelectionTest, SelectionStateRefusesRepeatedAndOverLimit )
 SW_TEST_CASE( RTSSelectionTest, SelectSameTypePicksOwnUnitsOfThatKindInTheRect )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kUnitXML, "RTSSelectionTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSelectionTest" ) );
     SelectionWorld match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     RTSSelection selection;

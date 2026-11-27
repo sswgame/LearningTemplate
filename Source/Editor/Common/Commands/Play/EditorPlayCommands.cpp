@@ -9,39 +9,39 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPreferences.h"
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
+#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
-#include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor
 {
     /**
-     * @class EditorPlayLayoutState
+     * @class EditorPlayLayoutSubsystem
      * @brief 플레이가 바꾼 배치의 UI 쪽 상태입니다(`EditorPlayCommands::update`). 에디터 서브시스템이라 컨텍스트와 함께 생기고 사라진다.
      * @details 예전에는 세션 상태(`PlaySessionData`)에 있어 게임 스레드가 도킹 배치를 고쳤다. 배치는 UI 것이라 UI 가 가진다.
      */
-    class EditorPlayLayoutState final : public EditorSubsystem
+    class EditorPlayLayoutSubsystem final : public EditorSubsystem
     {
     public:
         uint8 _bOptionsApplied   : 1; ///< 이 세션의 플레이 옵션(최대화)을 적용했다
         uint8 _bMaximizedForPlay : 1; ///< Maximize On Play 가 게임 뷰를 최대화했다. 멈추거나 Eject 하면 배치를 되돌린다
         uint8 _bSeenEjected      : 1; ///< 지난 UI 프레임에 본 Eject 상태(전이를 찾는다)
 
-        static constexpr const utf8* kSubsystemName  = "EditorPlayLayoutState";
+        static constexpr const utf8* kSubsystemName  = "EditorPlayLayoutSubsystem";
         static constexpr int32       kSubsystemOrder = 9610; ///< 창 제목 상태(9600) 다음 — 서로 의존하지 않는다
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }
         void                         resetToFreshEditor() override
@@ -51,7 +51,7 @@ namespace sw::editor
             _bSeenEjected      = SW_FALSE;
         }
 
-        EditorPlayLayoutState()
+        EditorPlayLayoutSubsystem()
             : _bOptionsApplied{ SW_FALSE }
             , _bMaximizedForPlay{ SW_FALSE }
             , _bSeenEjected{ SW_FALSE }
@@ -59,13 +59,13 @@ namespace sw::editor
         }
     };
 
-    SW_EDITOR_SUBSYSTEM( EditorPlayLayoutState, EditorPlayLayoutState::kSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( EditorPlayLayoutSubsystem, EditorPlayLayoutSubsystem::kSubsystemOrder );
 
     namespace
     {
         struct EditorPlayCommandsInternal
         {
-            static bool isSessionRunning() { return EditorPlaySession::isStopped() == false; }
+            static bool isSessionRunning() { return EditorPlaySessionSubsystem::isStopped() == false; }
 
             static bool canKeepChanges()
             {
@@ -90,13 +90,13 @@ namespace sw::editor
 
     void EditorPlayCommands::update()
     {
-        EditorContext* const         pContext = editor::findSubsystem<EditorContext>();
-        EditorPlayLayoutState* const pLayout  = editor::findSubsystem<EditorPlayLayoutState>(); // 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
+        EditorContext* const             pContext = editor::findSubsystem<EditorContext>();
+        EditorPlayLayoutSubsystem* const pLayout  = editor::findSubsystem<EditorPlayLayoutSubsystem>(); // 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
         if ( pContext == nullptr || pLayout == nullptr )
             return;
-        EditorPlayLayoutState&        layout = *pLayout;
+        EditorPlayLayoutSubsystem&    layout = *pLayout;
         IEditorPanelSubsystem&        panels = pContext->getSubsystem<IEditorPanelSubsystem>();
-        const EditorPlayStateSnapshot play   = EditorPlaySession::getUIState(); // UI 쪽 — 게임 스레드가 넘긴 세션 전이를 본다
+        const EditorPlayStateSnapshot play   = EditorPlaySessionSubsystem::getUIState(); // UI 쪽 — 게임 스레드가 넘긴 세션 전이를 본다
         if ( play.isStopped() )
         {
             layout._bOptionsApplied = SW_FALSE;
@@ -137,12 +137,12 @@ namespace sw::editor
 
     void EditorPlayCommands::toggleEject()
     {
-        EditorUICommandQueue::postToEditor( EditorUICommand::make( EditorUICommandKind::ToggleEject ) );
+        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::ToggleEject ) );
     }
 
     void EditorPlayCommands::keepSelectedChanges()
     {
-        EditorUICommandQueue::postToEditor( EditorUICommand::make( EditorUICommandKind::KeepSelectedChanges ) );
+        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::KeepSelectedChanges ) );
     }
 
     bool EditorPlayCommands::launchStandalone()
@@ -152,12 +152,12 @@ namespace sw::editor
         const bool     bSceneNotSaved = pScene == nullptr || pScene->getSourcePath().empty();
         if ( bSceneNotSaved )
         {
-            editorContext.getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowSaveFirst" ), NotificationKind::Warning );
+            editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowSaveFirst" ), NotificationKind::Warning );
             return false;
         }
         // 새 창은 디스크의 씬을 연다(언리얼 Standalone 처럼) — 저장하지 않은 편집은 들어가지 않는다고 알린다.
-        if ( editorContext.getSubsystem<EditorWorkspace>().isSceneDirty() )
-            editorContext.getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationKind::Warning );
+        if ( editorContext.getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() )
+            editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationKind::Warning );
         const ProcessCommand command = makeStandaloneCommand( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
                                                               getPreferences<EditorPlayPreferences>()._standaloneArguments );
         if ( Process::launchDetached( command ).has_value() == false )
@@ -183,7 +183,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistry`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
+    // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     // 콘솔은 게임 스레드에서 돈다 — 플레이 세션 열쇠(`EditorPlaySessionWriteKey`)를 만드는 입구라 이름 있는 형식이다(열쇠가 친구로 부른다).
     /** @struct EditorPlayConsoleCommands @brief 플레이 콘솔 명령(play · simulate · pause · stop · step)의 본문입니다. */
     struct EditorPlayConsoleCommands
@@ -192,7 +192,7 @@ namespace sw::editor
         {
             if ( listArgument.empty() == false )
                 return false;
-            EditorPlaySession::play( EditorPlaySessionWriteKey{} );
+            EditorPlaySessionSubsystem::play( EditorPlaySessionWriteKey{} );
             outReply = "play";
             return true;
         }
@@ -201,7 +201,7 @@ namespace sw::editor
         {
             if ( listArgument.empty() == false )
                 return false;
-            EditorPlaySession::simulate( EditorPlaySessionWriteKey{} );
+            EditorPlaySessionSubsystem::simulate( EditorPlaySessionWriteKey{} );
             outReply = "simulate";
             return true;
         }
@@ -210,7 +210,7 @@ namespace sw::editor
         {
             if ( listArgument.empty() == false )
                 return false;
-            EditorPlaySession::pause( EditorPlaySessionWriteKey{} );
+            EditorPlaySessionSubsystem::pause( EditorPlaySessionWriteKey{} );
             outReply = "pause";
             return true;
         }
@@ -219,7 +219,7 @@ namespace sw::editor
         {
             if ( listArgument.empty() == false )
                 return false;
-            EditorPlaySession::stop( EditorPlaySessionWriteKey{} );
+            EditorPlaySessionSubsystem::stop( EditorPlaySessionWriteKey{} );
             outReply = "stop";
             return true;
         }
@@ -227,10 +227,10 @@ namespace sw::editor
         static bool runStep( const vector<string>& listArgument, string& outReply )
         {
             uint32     frameCount            = 1;
-            const bool bInvalidStepArguments = listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistry::readCountArgument( listArgument[0], frameCount ) == false ) || frameCount == 0;
+            const bool bInvalidStepArguments = listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readCountArgument( listArgument[0], frameCount ) == false ) || frameCount == 0;
             if ( bInvalidStepArguments )
                 return false;
-            EditorPlaySession::stepFrames( EditorPlaySessionWriteKey{}, frameCount );
+            EditorPlaySessionSubsystem::stepFrames( EditorPlaySessionWriteKey{}, frameCount );
             StringBuilder<constant::buffer::kMax256> replyBuilder;
             replyBuilder.appendFormat( "step %#", frameCount );
             outReply = string( replyBuilder.view() );

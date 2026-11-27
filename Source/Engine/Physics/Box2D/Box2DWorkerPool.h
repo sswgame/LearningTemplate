@@ -20,7 +20,7 @@
  *          잠금도 이 잠금 안에서 잡히지 않는다.
  *
  *          결정성. Box2D v3 는 워커 수와 관계없이 같은 결과를 낸다(일을 나누는 단위가 스레드가 아니라 고정 블록이고, 결과를 쓰는 자리가 블록마다
- *          정해져 있다). `Box2DWorkerCountTest.StepIsDeterministicAcrossWorkerCounts` 가 1 과 4 의 결과를 비트까지 비교한다.
+ *          정해져 있다). `PhysicsWorkerCount2DTest.StepIsDeterministicAcrossWorkerCounts` 가 1 과 4 의 결과를 비트까지 비교한다.
  */
 #pragma once
 #include "Core/Concurrency/SpinLock.h"
@@ -29,7 +29,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include <box2d/types.h>
@@ -40,8 +40,8 @@ namespace sw
     class Box2DWorkerPool
     {
     public:
-        /** @brief 일꾼 수 @p workerCount(스텝 스레드 포함, 2 이상)로 만듭니다. 전용 스레드는 하나 적게 띄웁니다. */
-        explicit Box2DWorkerPool( uint32 workerCount );
+        /** @brief 일꾼 수 @p workerCount(스텝 스레드 포함, 2 이상)로 만듭니다. 전용 스레드는 하나 적게 띄웁니다. @p key 는 `PhysicsBackend::createScene2D` 가 씬을 거쳐 넘긴다. */
+        Box2DWorkerPool( uint32 workerCount, ThreadCreationKey key );
         ~Box2DWorkerPool();
 
         Box2DWorkerPool( const Box2DWorkerPool& )            = delete;

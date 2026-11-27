@@ -9,15 +9,15 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/GraphCommentBox.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 
-#include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuitDesc.h"
+#include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuitNodeDesc.h"
 #include "GameFramework/Runtime/Gameplay/Mechanism/Circuit/LogicCircuitNodeRegistry.h"
 
 namespace sw
@@ -25,8 +25,14 @@ namespace sw
     class LogicCircuitDef;
 } // namespace sw
 
+namespace sw
+{
+    class ValidationContext;
+} // namespace sw
+
 namespace sw::editor
 {
+    struct EditorGraphNodeIssue;
     /** @brief 그래프의 노드 하나입니다. */
     struct LogicCircuitGraphNode
     {
@@ -51,16 +57,6 @@ namespace sw::editor
         int32  _toNode{ 0 };
         int32  _graphID{ 0 }; ///< 캔버스 링크 id 로 씁니다
         bool   _bInvert{ false };
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /** @brief 검증 문제 하나입니다. 어느 노드의 문제인지 알면 `_nodeGraphID` 가 그 번호이고, 회로 전체의 문제이면 0 입니다. */
-    struct LogicCircuitGraphIssue
-    {
-        string _message{};
-        int32  _nodeGraphID{ 0 };
     };
 } // namespace sw::editor
 
@@ -111,7 +107,7 @@ namespace sw::editor
         [[nodiscard]] bool setNodeTarget( int32 graphID, GameObjectHandle target );
         /**
          * @brief 출력 포트에서 입력 포트로 배선을 더합니다. 포트가 종류에 없거나 같은 배선이 이미 있으면 거절합니다.
-         * @details 같은 입력 포트로 여러 배선이 들어오는 것은 허용한다(OR). 순환은 여기서 막지 않는다 — 지연(Delay)을 지나는 고리는 정상이라 `collectIssues` 가 봅니다.
+         * @details 같은 입력 포트로 여러 배선이 들어오는 것은 허용한다(OR). 순환은 여기서 막지 않는다 — 지연(Delay)을 지나는 고리는 정상이라 `validate` 가 봅니다.
          * @return 새 배선의 그래프 번호입니다.
          */
         [[nodiscard]] expected<int32> addWire( int32 fromNode, string_view fromPort, int32 toNode, string_view toPort );
@@ -143,11 +139,17 @@ namespace sw::editor
         /** @brief 이름과 값 쌍을 "a=1; b=2" 로 잇습니다. */
         static string formatParams( const vector<string>& listName, const vector<string>& listValue );
 
-        /** @brief 회로 검증 문제를 모읍니다. 컴포넌트가 로드할 때 쓰는 검증(`LogicCircuit::validate`)과 가리키는 노드가 없는 배선입니다. */
-        void collectIssues( vector<LogicCircuitGraphIssue>& outListIssue ) const;
+        // 회로 검증 문제: 컴포넌트가 로드할 때 쓰는 검증(`LogicCircuit::validate`)과 가리키는 노드가 없는 배선. 노드 번호는 그래프 번호(`_graphID`)다.
+        /**
+         * @brief 문제를 @p context 에 적습니다. 결과의 출처 id(`_sourceID`)는 문제가 난 노드 번호이고, 회로 전체의 문제면 0 입니다(노드 번호는 1 부터).
+         */
+        void validate( ValidationContext& context ) const;
+        /** @brief `validate` 의 결과를 그래프 위젯 꼴로 옮깁니다(노드 번호 0 은 회로 전체의). 패널 뷰는 리플렉션 헤더를 보지 않으므로 이 꼴만 받는다. */
+        void collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const;
 
     private:
-        void   exportDef( LogicCircuitDef& outDef, vector<string>& outListError ) const;
+        /** @brief 정의로 옮깁니다. 매개변수 글이 깨진 노드는 @p context 에 그 노드 번호로 적는다. */
+        void   exportDef( LogicCircuitDef& outDef, ValidationContext& context ) const;
         string makeUniqueID( const hashed_string& kind ) const;
         string makePortReference( const LogicCircuitGraphNode& node, string_view port ) const;
 

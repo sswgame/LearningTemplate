@@ -6,7 +6,7 @@
  *          로그 매크로(`SW_LOG_*`)는 이것으로 함수가 되지 못한다 — 태그(`SW_LOG_TAG`)가 타깃마다 PCH 뒤에 다시 정의돼 헤더의 기본 인자에는 PCH 의 것이 굳고, 함수 인자는 상세도 검사 전에 평가된다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

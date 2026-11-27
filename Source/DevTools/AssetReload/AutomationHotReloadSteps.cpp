@@ -19,6 +19,7 @@
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw
@@ -30,10 +31,10 @@ namespace sw
             /** @brief 글 연산으로 판정하는 상대 경로인지 봅니다 — 비지 않았고, 절대 경로가 아니며, `..` 마디가 없다. */
             static bool isPlainRelativePath( string_view path )
             {
-                if ( path.empty() || FileUtil::isAbsolutePath( path ) ) // OS 와 무관하게 같은 판정 — `C:/` 는 Linux 에서도 절대다(시나리오는 OS 사이를 옮겨 다닌다)
+                if ( path.empty() || PathText::isAbsolutePath( path ) ) // OS 와 무관하게 같은 판정 — `C:/` 는 Linux 에서도 절대다(시나리오는 OS 사이를 옮겨 다닌다)
                     return false;
                 StringBuilder<constant::buffer::kMax1024> wrapped;
-                wrapped.appendFormat( "/%#/", FileUtil::normalizeSeparators( path ) );
+                wrapped.appendFormat( "/%#/", PathText::normalizeSeparators( path ) );
                 return wrapped.view().find( "/../" ) == string_view::npos;
             }
 
@@ -51,7 +52,7 @@ namespace sw
                 const AutomationOverwriteConfigParams params     = step.readValidatedProperties<AutomationOverwriteConfigParams>();
                 const AbsolutePath                    configPath = ProcessRoots::get()._project.join( "Config" ).join( params._configFile );
                 string                                original;
-                if ( FileUtil::readTextFile( configPath, original ) == false )
+                if ( FileUtil::readTextFile( configPath, original ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax2048> message;
                     formatstring( message.data(), message.capacity(), "no config file '%#' to overwrite", configPath.str() );
@@ -62,7 +63,7 @@ namespace sw
                 if ( params._from.isSet() )
                 {
                     const optional<DiskPath> sourcePath = engine::getSubsystem<AssetPaths>().findLooseFile( params._from.get() );
-                    if ( sourcePath.has_value() == false || FileUtil::readTextFile( *sourcePath, text ) == false )
+                    if ( sourcePath.has_value() == false || FileUtil::readTextFile( *sourcePath, text ).has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax2048> message;
                         formatstring( message.data(), message.capacity(), "no resource '%#' to copy over the config", params._from.get() );
@@ -72,7 +73,7 @@ namespace sw
                 }
                 context.restoreFileAtEnd( configPath, std::move( original ) );
                 // 쓰기 게이트가 허락한 폴더(`Config/Editor`)만 써진다 — 그 밖은 게이트가 까닭을 남기고 쓰기가 진다.
-                if ( FileUtil::writeTextFile( configPath, text ) == false )
+                if ( FileUtil::writeTextFile( configPath, text ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax2048> message;
                     formatstring( message.data(), message.capacity(), "could not write '%#' (the automation write gate opens only Config/Editor)", configPath.str() );
@@ -90,16 +91,22 @@ namespace sw
         };
     } // namespace
 
-    expected<void> ModuleRebuildVariantTable::validate() const
+    void ModuleRebuildVariantTable::validate( ValidationContext& context ) const
     {
         for ( const auto& [name, variant] : _mapVariant )
         {
             if ( variant._text.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a module rebuild variant needs a non-empty _text", name } );
+            {
+                context.addError( "ModuleRebuildVariantTable.Invalid", "a module rebuild variant needs a non-empty _text (%#)", name );
+                return;
+            }
             if ( AutomationHotReloadStepsInternal::isPlainRelativePath( variant._header ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a module rebuild variant _header is a relative path under the build tree's generated/ folder", variant._header } );
+            {
+                context.addError( "ModuleRebuildVariantTable.Invalid", "a module rebuild variant _header is a relative path under the build tree's generated/ folder (%#)", variant._header );
+                return;
+            }
         }
-        return {};
+        return;
     }
 
     expected<ModuleRebuildVariant> ModuleRebuildVariantTable::find( string_view variantName ) const
@@ -119,7 +126,7 @@ namespace sw
     {
         if ( AutomationHotReloadStepsInternal::isPlainRelativePath( file ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "OverwriteConfig configFile is a relative path under Config/ (no '..', not absolute)", file } );
-        if ( FileUtil::hasExtension( file, ".json" ) == false )
+        if ( PathText::hasExtension( file, ".json" ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "OverwriteConfig configFile is a .json config", file } );
         return {};
     }

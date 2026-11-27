@@ -8,7 +8,7 @@
  *     - 팩 상대 키: `pipeline/foo.xml`, `shaders/bar.hlsl` 같은 키는 검색 루트를 차례로 봅니다.
  *     - 전역 ID: `engine/...`, `common/...`, `game/<pack>/...`, `editor/...` 는 그 도메인 루트만 봅니다.
  *   - 없으면 빈 문자열을 반환합니다. Content/ 에 붙여 억지로 성공시키지 않습니다.
- *   - 비교와 맵 키에는 FileUtil::normalizePath(전체 경로)를 씁니다.
+ *   - 비교와 맵 키에는 PathText::normalizePath(전체 경로)를 씁니다.
  *   - 상태(경로 표 · 검색 우선순위 · 붙인 디스크 도메인 · 해석 캐시)는 이 객체 하나가 가진다 — 프로세스 정적이 아니다. 엔진에서는 콘텐츠 루트 서브시스템
  *     (`ContentRootSubsystem`)이 하나를 소유하고 코어 범위에 걸어, 엔진 코드는 `engine::getSubsystem<AssetPaths>()`(모듈은 `editor::` · `game::` 창구)로 닿는다.
  *     서비스 표가 서기 전의 기동 코드는 그 객체를 참조로 받고, 엔진 없이 도는 도구는 제 객체를 만들어 넘긴다.
@@ -18,9 +18,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -96,12 +96,12 @@ namespace sw
 
         /**
          * @brief 에셋 id 를 디스크에 있는 낱개 파일 · 폴더로 풉니다(있을 때만). 팩은 보지 않습니다.
-         * @param resourceID 팩 상대 키(검색 순서로 이긴 것) 또는 `engine/`/`common/`/`game/<pack>/`/`editor/` 전역 ID. 디스크 경로는 받지 않는다(빈 값).
+         * @param assetID 팩 상대 키(검색 순서로 이긴 것) 또는 `engine/`/`common/`/`game/<pack>/`/`editor/` 전역 ID. 디스크 경로는 받지 않는다(빈 값).
          * @return 있으면 디스크 경로, 없으면 빈 값입니다. 런타임 에셋 읽기 · 나열은 이 결과가 아니라 팩까지 보는 `AssetIO` 를 씁니다.
          *         없는 파일의 자리(만들 곳)는 `toDiskPath` 다.
-         * @note 소문자 키로 먼저 찾고, 못 찾으면 원래 표기로 한 번 더 찾습니다(대소문자를 가리는 파일시스템).
+         * @note 소문자 키로 먼저 찾고, 못 찾으면 원래 표기로 한 번 더 찾습니다(대소문자를 가리는 파일시스템). 쿠킹 세션이 열려 있으면 쿠킹 폴더를 먼저 봅니다(`openCookSession`).
          */
-        [[nodiscard]] optional<DiskPath> findLooseFile( string_view resourceID ) const;
+        [[nodiscard]] optional<DiskPath> findLooseFile( string_view assetID ) const;
 
         /**
          * @brief 에셋 폴더 id 에 맞는 디스크 폴더 전부를 검색 순서로 모읍니다(폴더 나열 `AssetIO::collectAssets` 용).
@@ -113,19 +113,19 @@ namespace sw
         /**
          * @brief 에셋 id 를 디스크 경로로 풉니다(`toAssetID` 의 짝). 낱개 파일 · 폴더의 자리를 정하는 입구 하나다. 결과는 읽기 경로이고 쓰는 자리는 문을 지난다(에디터 `AssetWriter`, 나머지는 `AssetWriteAccess` 의 친구).
          *        에디터 · 쿠커 · 도구가 디스크 자리를 알 때 쓴다. 런타임 내용 읽기는 팩까지 보는 `AssetIO` 다.
-         * @param resourceID 전역 id(`engine/`/`common/`/`game/<pack>/`/`editor/`/`dlc/<이름>/`… · 붙인 디스크 도메인)는 그 도메인 루트 아래(파일이 아직 없어도),
+         * @param assetID 전역 id(`engine/`/`common/`/`game/<pack>/`/`editor/`/`dlc/<이름>/`… · 붙인 디스크 도메인)는 그 도메인 루트 아래(파일이 아직 없어도),
          *        상대 키는 검색 순서로 이긴 있는 파일이다(읽은 그 파일에 쓴다).
          * @return 디스크 경로입니다. 디스크 경로(절대) · `..` · 아직 없는 상대 키(어느 도메인에 만들지 모른다)는 이유를 오류로 남기고 빈 값입니다 — 작업 폴더로 물러나지 않는다.
          * @details 예전에는 문자열 하나가 에셋 id 이거나 디스크 경로였고(`getWritePath`), 저장 함수마다 어느 쪽을 받는지가 달랐다(같은 이름 `saveToFile`).
          *          대소문자. 에셋 id 는 소문자인데 붙인 디스크 도메인의 폴더는 대소문자가 섞일 수 있다. 대소문자를 구분하는 파일 시스템(Linux)에서는 이미 있는 폴더
          *          성분은 디스크 표기를 쓰고, 없는 성분부터는 id 의 표기를 씁니다. 콘텐츠 트리의 도메인은 소문자 규칙이라 모든 플랫폼에서 소문자로 잇습니다.
          */
-        [[nodiscard]] optional<DiskPath> toDiskPath( string_view resourceID ) const;
+        [[nodiscard]] optional<DiskPath> toDiskPath( string_view assetID ) const;
         /**
          * @brief 새로 만드는 디스크 자리 @p diskPath 가 콘텐츠 트리(`Content/`) 아래면 그 아래 부분이 소문자인지 봅니다(`FileWritePolicy::bindCreateRule` — `initialize` 가 건다).
          * @return 대문자가 있으면 그 상대 경로가 대상인 오류입니다. 콘텐츠 트리 밖은 늘 통과합니다.
          */
-        [[nodiscard]] static expected<void> validateLowercaseResourceName( string_view diskPath );
+        [[nodiscard]] static expected<void> validateLowercaseAssetName( string_view diskPath );
         /**
          * @brief @p diskPath 가 버전 관리 트리(`Content/`, 작업 도메인 `scratch/` 는 뺀다)이면 true 입니다 — 그 자리의 읽기 전용은 체크아웃하지 않은 파일이다(`FileWritePolicy::bindCheckoutRule` — `initialize` 가 건다).
          * @details `scratch/` 는 추적하지 않는 작업 사본이다. 시나리오가 잠긴(읽기 전용) 원본을 복사하면 속성이 따라오는데, 그 사본의 정리를 막으면 안 된다.
@@ -181,14 +181,14 @@ namespace sw
         /** @brief `Content/` 폴더의 절대 경로입니다. 표시와 감시용 최상위이며 검색 루트는 아닙니다. 참조는 이 객체가 사는 동안 유효합니다. */
         const AbsolutePath& getRootFolderPath() const;
         /**
-         * @brief 에셋 id @p resourceID 가 상대 경로로 놓이는 뿌리입니다 — 작업 도메인(`scratch/…`)은 실행 뿌리(`getScratchFolderPath` 의 부모), 나머지는 `getRootFolderPath`.
+         * @brief 에셋 id @p assetID 가 상대 경로로 놓이는 뿌리입니다 — 작업 도메인(`scratch/…`)은 실행 뿌리(`getScratchFolderPath` 의 부모), 나머지는 `getRootFolderPath`.
          * @details `<뿌리>/<id>` 로 디스크 자리를 잇고 `원본 경로 - 뿌리` 로 id 를 되돌리는 코드(임포트 스탬프 · 임포터)가 작업 도메인 id 도 같은 규칙으로 다루게 한다.
          *          붙인 디스크 도메인(`mountDiskDomain`)은 이 모양이 아니다(그 폴더 이름이 도메인 이름과 다르다) — 그 id 는 `toDiskPath` 로 푼다.
          */
-        [[nodiscard]] const AbsolutePath& getRootFolderPathFor( string_view resourceID ) const;
+        [[nodiscard]] const AbsolutePath& getRootFolderPathFor( string_view assetID ) const;
 
         /**
-         * @brief 에셋 검색 루트 우선순위를 설정합니다(예: EngineConfig._listResourcePriority).
+         * @brief 에셋 검색 루트 우선순위를 설정합니다(예: EngineConfig._listAssetSearchPriority).
          * @param listPriority 우선순위 토큰 목록(예: "game", "common", "engine", "editor", "dlc/expansion1")
          * @return 우선순위를 다시 설정했으면 true 입니다.
          * @note 기존 경로 해석 캐시는 저절로 비워집니다.
@@ -208,11 +208,15 @@ namespace sw
         void clearPathCache();
 
         /**
-         * @brief 쿠킹 세션을 열고 닫습니다(`CookSession` 만 부른다 — 겹쳐 열 수 있다). 열린 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 된다.
+         * @brief 쿠킹 세션을 열고 닫습니다(`CookSession` 만 부른다. 겹쳐 열 수 있다). 열린 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 된다.
          * @details 에셋을 읽는 길의 상태라 경로 상태와 같은 주인이 든다(언리얼 쿠커의 `IsCookingInEditor` 상태가 쿠커 객체에 있는 자리).
+         *          열린 동안 쿠킹 폴더 @p cookedFolder 를 콘텐츠 루트 위에 읽기 전용으로 덮는다. 콘텐츠 루트 아래 자리로 풀리는 id 는 쿠킹 폴더의 같은 상대 자리에 파일이 있으면
+         *          그 파일로 풀린다(`findLooseFile`). 쿠킹본이 가리키는 산출물(`<씬>.cooked.heightfield` 따위)을 쿠킹의 검증 짓기가 배포와 같은 id 로 읽게 하려는 것이다.
+         *          쓰는 자리(`toDiskPath`) · 폴더 나열(`collectLooseFolders`)은 덮지 않는다. 덮는 층을 여는 길은 이것 하나라 쿠킹 프로세스 밖에서는 생기지 않는다.
+         * @return 쿠킹 폴더가 절대 경로가 아니거나 콘텐츠 루트 안이거나, 이미 열린 세션이 다른 쿠킹 폴더를 덮고 있으면 오류를 남기고 false 이며 세션을 열지 않는다.
          */
-        void openCookSession();
-        void closeCookSession();
+        [[nodiscard]] bool openCookSession( const AbsolutePath& cookedFolder );
+        void               closeCookSession();
         /** @brief 쿠킹 세션이 열려 있으면 true 입니다. 어느 스레드에서도 된다. */
         bool isCookSessionOpen() const;
 

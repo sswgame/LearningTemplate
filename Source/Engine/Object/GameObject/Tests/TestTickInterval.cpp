@@ -2,14 +2,14 @@
 // 같은 주기의 컴포넌트가 프레임에 흩어지는지 본다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/Object/GameObject/Tests/TickModeTestComponents.h"
-#include "Engine/Object/GameObject/Tick/TickBatchRegistry.h"
-#include "Engine/Object/GameObject/Tick/TickInterval.h"
+#include "Engine/Object/GameObject/Tests/TickModeMoverTestComponent.h"
+#include "Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"
+#include "Engine/Object/GameObject/Tick/TickTurn.h"
 
 #include <limits>
 
@@ -29,9 +29,9 @@ namespace
     /** @brief 주기 컴포넌트 여럿을 둔 씬입니다. 일괄 경로 · 기준 길(오브젝트 칸) · 메인 모드(같은 오브젝트에 Main 형식)로 나눠 세운다. */
     struct TickIntervalRig
     {
-        TickBatchRegistry                  _batchRegistry;
-        TickBatchRegistry::Entry           _intervalEntry{ makeDeclaredTickEntry<TickIntervalTestComponent, kIntervalBatchScopeName>() };
-        TickBatchRegistry::Entry           _mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
+        TickBatchRegistrySubsystem         _batchRegistry;
+        TickBatchRegistrySubsystem::Entry  _intervalEntry{ makeDeclaredTickEntry<TickIntervalTestComponent, kIntervalBatchScopeName>() };
+        TickBatchRegistrySubsystem::Entry  _mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
         GameObjectManager                  _manager;
         vector<TickIntervalTestComponent*> _listComponent;
         uint32                             _frame = 0;
@@ -64,7 +64,7 @@ namespace
         TickIntervalRig& operator=( const TickIntervalRig& ) = delete;
 
         /** @brief 엔진 서비스 묶음에 이 씬의 일괄 함수 표를 끼웁니다. */
-        static SceneEngineSubsystems makeServices( TickBatchRegistry& batchRegistry )
+        static SceneEngineSubsystems makeServices( TickBatchRegistrySubsystem& batchRegistry )
         {
             SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
             services._pTickBatchRegistry   = &batchRegistry;

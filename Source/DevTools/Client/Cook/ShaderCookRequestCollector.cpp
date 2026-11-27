@@ -117,7 +117,7 @@ namespace sw
                     return;
                 }
                 const uint64 permutationHash = ShaderCooker::computePermutationHash( listPermutation );
-                const string normPath        = FileUtil::normalizeSeparators( shaderPath );
+                const string normPath        = PathText::normalizeSeparators( shaderPath );
                 const string requestKey      = makeRequestKey( normPath, entryPoint, stage, permutationHash );
                 const auto   indexIt         = outListRequest._mapIndex.find( requestKey );
                 if ( indexIt != outListRequest._mapIndex.end() )
@@ -177,7 +177,7 @@ namespace sw
                 appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, passInfo._vertexEntryPoint, ShaderStage::Vertex, listDefine, drawVariant._listOriginGroup );
                 if ( drawVariant._bHasPixelStage )
                     appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, passInfo._pixelEntryPoint, ShaderStage::Pixel, listDefine, drawVariant._listOriginGroup );
-                // 진입점은 런타임 변형(`FramePSOManager::createMaterialPSOVariant`)과 같은 스테이지 기본값이다.
+                // 진입점은 런타임 변형(`MaterialPSOVariantSet::createMaterialPSOVariant`)과 같은 스테이지 기본값이다.
                 if ( drawVariant._bTessellates )
                 {
                     appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, getShaderStageInfo( ShaderStage::Hull )._pEntryPoint, ShaderStage::Hull, listDefine, drawVariant._listOriginGroup );
@@ -196,15 +196,15 @@ namespace sw
             /** @brief 훑은 파일 @p absPath 의 에셋 id(콘텐츠 루트 `Content/` 기준 정규화 경로 — 팩 고르기의 id 와 같은 규칙)입니다. 훑는 루트가 도메인 하나여도 같다. 출처 칸에 든다. */
             static string makeOriginID( const string& absPath )
             {
-                const string resourceRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().str();
+                const string contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().str();
                 string       relativePath;
-                if ( FileUtil::tryMakePathUnderRoot( resourceRoot, absPath, relativePath ) == false )
+                if ( PathText::tryMakePathUnderRoot( contentRoot, absPath, relativePath ) == false )
                 {
                     // 훑기(`collectContentFiles`)가 콘텐츠 루트 아래에서 낸 파일이라 오지 않는 자리다 — 경로 그대로면 어떤 닿은 id 와도 맞지 않아 경고가 빠질 뿐이다.
-                    SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the resource root '%#' - its requests have no asset origin", absPath, resourceRoot );
-                    return FileUtil::normalizePath( absPath ).str();
+                    SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the content root '%#' - its requests have no asset origin", absPath, contentRoot );
+                    return PathText::normalizePath( absPath ).str();
                 }
-                return FileUtil::normalizePath( relativePath ).str();
+                return PathText::normalizePath( relativePath ).str();
             }
 
             /** @brief 두 define 목록을 합칩니다 — 같은 이름은 오른쪽 값으로 바꾼다(런타임 PSO 변형과 같은 함수 `MaterialPermutation::mergeDefine`). */
@@ -258,7 +258,7 @@ namespace sw
                     return false;
                 for ( const AbsolutePath& xmlPath : listXMLFile )
                 {
-                    const string normXML = FileUtil::normalizeSeparators( xmlPath.str() );
+                    const string normXML = PathText::normalizeSeparators( xmlPath.str() );
                     if ( normXML.find( "pipeline/" ) == string::npos && normXML.find( "pipeline.xml" ) == string::npos )
                         continue;
 
@@ -329,7 +329,7 @@ namespace sw
                 {
                     const RenderPassKind      slotType = static_cast<RenderPassKind>( typeIndex );
                     const RenderPassKindInfo& slotInfo = getRenderPassKindInfo( slotType );
-                    if ( slotInfo._targetSourceType != pass._type || passWritesVelocity( slotType, &pass ) == false || slotInfo._pDefaultShader == nullptr )
+                    if ( slotInfo.getTargetSourceType() != pass._type || passWritesVelocity( slotType, &pass ) == false || slotInfo.getDefaultShader() == nullptr )
                         continue;
                     const RenderPassShaderSelection slotShader = selectRenderPassShader( slotType, nullptr, &pass, engineDefaultAssets );
                     const RenderPassShaderStages    slotStages = enumeratePassShaderStages( slotType, nullptr, &pass, pipeline.getDesc()._listAttachment, engineDefaultAssets );
@@ -364,7 +364,7 @@ namespace sw
                     const RenderPassKind      passType = static_cast<RenderPassKind>( typeIndex );
                     const RenderPassKindInfo& info     = getRenderPassKindInfo( passType );
                     // 파이프라인 퍼뮤테이션을 요구하는 패스는 1) 의 파이프라인 패스로만 쿠킹한다(런타임도 서술 없이는 만들지 않는다).
-                    if ( info._pDefaultShader == nullptr || info.hasFlag( RenderPassTraitFlag::kRequiresPassDesc ) )
+                    if ( info.getDefaultShader() == nullptr || info.requiresPassDesc() )
                         continue;
                     // 스테이지 · define 은 런타임이 서술 없이 만드는 엔진 PSO 와 같은 함수다(표의 패스 define 포함 — 간접 인자 되돌리기 같은 같은 파일의 다른 커널, FSR 의 RCAS).
                     // 빈 목록으로 쿠킹하면 패스 define 이 있는 종류는 런타임이 찾는 해시를 아무도 쿠킹하지 않아 Shipping 에서 PSO 가 없다.
@@ -485,7 +485,7 @@ namespace sw
              * @details FrameRenderer::createMaterialPSOVariant 는 패스 PSO 의 define 위에 머티리얼 define 을, 그 위에 뷰 모드 define 을 얹어 변형 PSO 를
              *          만든다. 런타임이 찾는 것은 셋의 합집합이고, 머티리얼이 없는 배치(ensureMaterialPSOs 의 퍼뮤테이션 없는 요청)도 패스 define 위에
              *          뷰 모드를 얹는다. 쿠킹하지 않은 조합은 Shipping 에서 PSO 생성이 실패하고 패스 PSO 로 물러나 조용히 Lit 으로 그려지거나(뷰 모드)
-             *          드로우가 사라진다(머티리얼). 뷰 모드 define 은 런타임과 같은 표(`RenderViewModeUtil::getInfo` 의 `_pShaderDefine`)에서 얻는다. Wireframe 처럼
+             *          드로우가 사라진다(머티리얼). 뷰 모드 define 은 런타임과 같은 표(`getViewModeInfo` 의 `_pShaderDefine`)에서 얻는다. Wireframe 처럼
              *          래스터라이저 상태만 바꾸는 모드는 define 이 없어 새 바이트코드가 필요 없다.
              */
             static void collectMeshPassVariantRequests( const vector<MeshPassInfo>& listMeshPass, const vector<MaterialVariantInfo>& listMaterialVariant,
@@ -587,7 +587,7 @@ namespace sw
                             continue;
                         for ( uint32 viewModeIndex = 0; viewModeIndex < static_cast<uint32>( RenderViewMode::Count ); ++viewModeIndex )
                         {
-                            const utf8* pViewModeDefine = RenderViewModeUtil::getInfo( static_cast<RenderViewMode>( viewModeIndex ) )._pShaderDefine;
+                            const utf8* pViewModeDefine = getViewModeInfo( static_cast<RenderViewMode>( viewModeIndex ) )._pShaderDefine;
                             if ( pViewModeDefine == nullptr )
                                 continue;
                             appendMeshPassRequest( outListRequest, passInfo, drawVariant, mergeDefines( drawVariant._listDefine, { string( pViewModeDefine ) } ) );

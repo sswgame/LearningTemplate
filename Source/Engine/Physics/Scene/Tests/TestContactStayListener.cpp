@@ -2,22 +2,65 @@
 // 언리얼 `bNotifyRigidBodyCollision` · Godot `contact_monitor` 처럼 켠 쪽만 알린다 — 유니티처럼 듣는 쪽이 없으면 만들지 않는다.
 #include "pch.h"
 
+#include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief 유지를 듣다가 처음 받을 때 다른 듣는 쪽과 자기를 지우는 테스트 컴포넌트입니다. 구독은 자기가 들고 해제에서 놓는다(`ZoneContactComponent` 와 같은 모양). */
+    REFLECT( HideInMenu )
+    class StayListenerTestComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+
+        Component* _pRemoveTarget{ nullptr }; ///< 처음 받은 유지에서 지울 같은 오브젝트의 다른 듣는 쪽
+        uint32*    _pStayCount{ nullptr };    ///< 받은 유지 수(테스트 지역 값 — 지운 뒤에도 읽는다)
+
+        void onRegister( GameObjectManager& manager ) override
+        {
+            Component::onRegister( manager );
+            _staySubscription = manager.getSubsystem<ScenePhysicsSubsystem>().registerContactStayListener( *this, ContactStayListener{ &StayListenerTestComponent::receiveStay, nullptr } );
+        }
+        void onUnregister( GameObjectManager& manager ) override
+        {
+            _staySubscription.reset();
+            Component::onUnregister( manager );
+        }
+
+    private:
+        static void receiveStay( Component& self, const CollisionInfo& collision )
+        {
+            (void)collision;
+            StayListenerTestComponent& listener = static_cast<StayListenerTestComponent&>( self );
+            if ( listener._pStayCount != nullptr )
+                ++*listener._pStayCount;
+            if ( listener._pRemoveTarget == nullptr )
+                return;
+            Component* const pTarget = listener._pRemoveTarget;
+            listener._pRemoveTarget  = nullptr;
+            SW_EXPECT_TRUE( pTarget->getOwner()->removeComponent( pTarget ) );
+            SW_EXPECT_TRUE( listener.getOwner()->removeComponent( &listener ) );
+        }
+
+    private:
+        Subscription _staySubscription;
+    };
+
     /** @brief 안을 보는 테스트 창구입니다(`friend`). */
     struct ScenePhysicsTestAccess
     {
-        static uint32 getContactStayListenerCount( const ScenePhysics& physics, uint64 objectID )
+        static uint32 getContactStayListenerCount( const ScenePhysicsSubsystem& physics, uint64 objectID )
         {
             const auto found = physics._mapStayListener.find( objectID );
             return found != physics._mapStayListener.end() ? static_cast<uint32>( found->second.size() ) : 0u;
@@ -62,7 +105,7 @@ namespace
         }
 
         /** @brief 이번 프레임 3D 이벤트 가운데 바디 @p body 가 낀 유지 수입니다. */
-        static uint32 countStay( const ScenePhysics& physics, PhysicsBodyHandle body )
+        static uint32 countStay( const ScenePhysicsSubsystem& physics, PhysicsBodyHandle body )
         {
             uint32 count = 0;
             for ( const PhysicsContactEvent3D& event : physics.getFrameEvents3D() )
@@ -94,8 +137,8 @@ SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
     SW_REQUIRE_NOT_NULL( pFloorB );
     SW_REQUIRE_NOT_NULL( pHeard );
     SW_REQUIRE_NOT_NULL( pQuiet );
-    ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
-    Subscription  stay    = physics.registerContactStayListener( *pHeard, ContactStayListener{ &Internal::countCollisionStay, nullptr } ); // 씬을 만들기 전에 올려도 씬이 받는다
+    ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
+    Subscription           stay    = physics.registerContactStayListener( *pHeard, ContactStayListener{ &Internal::countCollisionStay, nullptr } ); // 씬을 만들기 전에 올려도 씬이 받는다
     SW_EXPECT_EQUAL( 1u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, pHeard->getOwner()->getObjectID() ) );
     manager.beginPlay();
 
@@ -137,7 +180,7 @@ SW_TEST_CASE( ContactStayListenerTest, SleepingBodyKeepsContact )
     RigidBodyComponent* pCrate = Internal::addBox( manager, "Crate", float3{ 0.0f, 0.99f, 0.0f }, PhysicsBodyType::Dynamic );
     SW_REQUIRE_NOT_NULL( pFloor );
     SW_REQUIRE_NOT_NULL( pCrate );
-    const ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
+    const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     manager.beginPlay();
     uint32 begin = 0;
     uint32 end   = 0;
@@ -168,3 +211,42 @@ SW_TEST_CASE( ContactStayListenerTest, SleepingBodyKeepsContact )
     }
     SW_EXPECT_EQUAL( 1u, end ); // 떠나면 끝난다
 }
+
+/**
+ * @brief [ContactStayListenerTest] 유지 처리 안에서 같은 오브젝트의 다른 듣는 쪽과 자기를 지워도, 나눠 주던 사본의 남은 항목은 삭제 대기라 건너뛴다(해체는 파괴 단계)
+ * @details 즉시 해체였을 때는 사본에 남은 날 포인터로 `isPendingDestroy` 를 읽었다(해제 후 사용 — ASan 이 잡는다).
+ */
+SW_TEST_CASE( ContactStayListenerTest, RemovingListenerDuringStayIsDeferred )
+{
+    using Internal = TestContactStayListenerInternal;
+    GameObjectManager   manager;
+    RigidBodyComponent* pFloor = Internal::addBox( manager, "Floor", float3{ 0.0f, 0.0f, 0.0f }, PhysicsBodyType::Static );
+    RigidBodyComponent* pCrate = Internal::addBox( manager, "Crate", float3{ 0.0f, 0.99f, 0.0f }, PhysicsBodyType::Dynamic );
+    SW_REQUIRE_NOT_NULL( pFloor );
+    SW_REQUIRE_NOT_NULL( pCrate );
+    GameObject* const                pCrateObject = pCrate->getOwner();
+    StayListenerTestComponent* const pFirst       = pCrateObject->addComponent<StayListenerTestComponent>();
+    StayListenerTestComponent* const pSecond      = pCrateObject->addComponent<StayListenerTestComponent>();
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    uint32 firstStay                      = 0;
+    uint32 secondStay                     = 0;
+    pFirst->_pStayCount                   = &firstStay;
+    pSecond->_pStayCount                  = &secondStay;
+    pFirst->_pRemoveTarget                = pSecond; // 먼저 올린 쪽이 사본에서 앞이다
+    const ScenePhysicsSubsystem& physics  = manager.getSubsystem<ScenePhysicsSubsystem>();
+    const uint64                 objectID = pCrateObject->getObjectID();
+    SW_EXPECT_EQUAL( 2u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, objectID ) );
+    manager.beginPlay();
+
+    for ( uint32 frame = 0; frame < 30; ++frame )
+    {
+        manager.update( Internal::kFrame );
+    }
+    SW_EXPECT_EQUAL( 1u, firstStay );                                                                // 처음 받고 자기를 지웠다
+    SW_EXPECT_EQUAL( 0u, secondStay );                                                               // 같은 사본의 뒤 항목은 삭제 대기라 받지 않았다
+    SW_EXPECT_EQUAL( 0u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, objectID ) ); // 파괴 단계의 해제가 구독을 놓았다
+    SW_EXPECT_EQUAL( size_t{ 1 }, pCrateObject->getComponentCount() );
+}
+
+#include "TestContactStayListener.cpp.gen.inl"

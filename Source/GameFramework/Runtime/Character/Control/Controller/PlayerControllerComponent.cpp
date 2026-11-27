@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Input/IInputCaptureQuery.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -14,11 +14,11 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraManagerComponent.h"
-#include "GameFramework/Runtime/Character/Control/ControlEvents.h"
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
+#include "GameFramework/Runtime/Character/Control/PossessionChangedEvent.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -52,7 +52,7 @@ namespace sw
         outIntent = ControlIntent{};
         if ( context._pInput == nullptr )
             return;
-        InputManager&         input    = *context._pInput;
+        InputSubsystem&       input    = *context._pInput;
         const InputMap* const pUserMap = input.findUserMap( _playerIndex );
         if ( pUserMap == nullptr )
             return; // 로컬 멀티가 열리지 않았다(빙의할 때 알렸다) — 다른 사용자의 입력으로 대신하지 않는다
@@ -135,10 +135,10 @@ namespace sw
         if ( pManager == nullptr || pPawnOwner == nullptr )
             return;
         const ControlSystem* pSystem  = ControlSystem::find( *pManager );
-        InputManager*        pInput   = pSystem != nullptr ? pSystem->findInputManager() : nullptr;
+        InputSubsystem*      pInput   = pSystem != nullptr ? pSystem->findInputManager() : nullptr;
         InputMap* const      pUserMap = pInput != nullptr ? pInput->findUserMap( _playerIndex ) : nullptr;
         if ( pInput != nullptr && pUserMap == nullptr )
-            SW_LOG_WARNING_ID( "Control.NoLocalUser", "Player %# possessed '%#' but only %# local users are open (InputManager::openLocalUsers) - it has no input", _playerIndex, pPawnOwner->getName().c_str(),
+            SW_LOG_WARNING_ID( "Control.NoLocalUser", "Player %# possessed '%#' but only %# local users are open (InputSubsystem::openLocalUsers) - it has no input", _playerIndex, pPawnOwner->getName().c_str(),
                                pInput->getLocalUserCount() );
         _listPawnLayer.clear();
         if ( pUserMap != nullptr )
@@ -214,7 +214,7 @@ namespace sw
             SW_LOG_WARNING_ID( "PlayerControllerComponent.PawnLocksMouseBut", "Pawn '%#' locks the mouse but the InputMap has no '%#' action - the player cannot release the cursor", pPawnName, _mouseLockAction.c_str() );
     }
 
-    void PlayerControllerComponent::applyMouseLock( InputManager& input, bool bLocked )
+    void PlayerControllerComponent::applyMouseLock( InputSubsystem& input, bool bLocked )
     {
         if ( bLocked == false )
             _mouseLock.reset();

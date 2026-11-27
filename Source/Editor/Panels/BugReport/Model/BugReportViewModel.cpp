@@ -12,10 +12,10 @@
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
-#include "Engine/Localization/LocText.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include <algorithm>
 
@@ -52,9 +52,9 @@ namespace sw::editor
         _bRowsDirty                  = SW_TRUE;
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
         if ( bCaptured )
-            editorContext.getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationKind::Success );
+            editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationKind::Success );
         else
-            editorContext.getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportTitle" ), SW_LOCKEY( "EdCommon", "NotifyBugReportFailed" ), NotificationKind::Error );
+            editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportTitle" ), SW_LOCKEY( "EdCommon", "NotifyBugReportFailed" ), NotificationKind::Error );
         return bCaptured;
     }
 
@@ -72,7 +72,7 @@ namespace sw::editor
         {
             BugReportRow row{};
             row._directory = folder.str();
-            row._name      = FileUtil::getFileNamePart( folder.str() );
+            row._name      = PathText::getFileNamePart( folder.str() );
             BugReport report;
             if ( BugReport::readInfo( folder, report ) )
                 row._note = report._note;
@@ -87,8 +87,8 @@ namespace sw::editor
 
     void BugReportViewModel::goTo( const string& directory )
     {
-        SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
-        string        reply;
+        SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        string          reply;
         if ( pSceneManager == nullptr || BugReport::goTo( *pSceneManager, directory, reply ) == false )
             SW_LOG_WARNING_ID( "BugReportPanel.BugReportGoFailed", "BugReport go to failed: %#", reply.c_str() );
         else

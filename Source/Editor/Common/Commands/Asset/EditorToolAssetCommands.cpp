@@ -14,10 +14,11 @@
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
@@ -34,14 +35,14 @@
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/TileMap/TileSetAsset.h"
 
 namespace sw::editor
@@ -80,7 +81,7 @@ namespace sw::editor
 
             /**
              * @brief 도구 문서 경로를 디스크 경로로 풉니다 - 절대 경로면 그대로, 아니면 에셋 id 다(읽기는 `findLooseFile` - 없으면 빈 글, 쓰기는 `toDiskPath`).
-             * @details 예전에는 리소스로 못 찾으면 받은 글을 그대로 디스크 경로로 썼다(에셋 id 가 작업 폴더 상대 경로로 열렸다). 읽기에 쓰기 해석을 쓰면
+             * @details 예전에는 에셋으로 못 찾으면 받은 글을 그대로 디스크 경로로 썼다(에셋 id 가 작업 폴더 상대 경로로 열렸다). 읽기에 쓰기 해석을 쓰면
              *          아직 없는 문서(새 문서)를 열 때마다 "만들 도메인을 모른다" 오류가 남았다.
              */
             static DiskPath resolveToolDocumentPath( string_view path, const DocumentUse use )
@@ -88,7 +89,7 @@ namespace sw::editor
                 if ( path.empty() )
                     return {};
                 if ( AbsolutePath::isStrictAbsolute( path ) )
-                    return FileUtil::toDiskPath( FileUtil::normalizeSeparators( path ) );
+                    return FileUtil::toDiskPath( PathText::normalizeSeparators( path ) );
                 const AssetPaths&        paths    = editor::getSubsystem<AssetPaths>();
                 const optional<DiskPath> diskPath = use == DocumentUse::Read ? paths.findLooseFile( path ) : paths.toDiskPath( path );
                 return diskPath.has_value() ? *diskPath : DiskPath{};
@@ -126,7 +127,7 @@ namespace sw::editor
             {
                 string       text;
                 TileSetAsset asset;
-                if ( FileUtil::readTextFile( resolved, text ) == false || asset.loadFromXMLText( text, resolved.str() ) == false )
+                if ( FileUtil::readTextFile( resolved, text ).has_value() == false || asset.loadFromDetachedText( text, resolved.str() ) == false )
                     return false;
                 outData = asset.getContent();
                 return true;
@@ -134,7 +135,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool writeDocument( const TileSetContent& data, const AbsolutePath& resolved )
             {
-                return FileUtil::writeTextFile( resolved, data.saveToXMLText() );
+                return FileUtil::writeTextFile( resolved, data.saveToXMLText() ).has_value();
             }
 
             [[nodiscard]] static bool writeDocument( const TileMapXMLData& data, const AbsolutePath& resolved )
@@ -314,7 +315,7 @@ namespace sw::editor
     string EditorToolAssetCommands::findInstancePrefabPath( const GameObject* pObject )
     {
         const EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        return pObject != nullptr && pContext != nullptr ? string{ pContext->getSubsystem<EditorWorkspace>().findPrefabPath( pObject ) } : string{};
+        return pObject != nullptr && pContext != nullptr ? string{ pContext->getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ) } : string{};
     }
 
     void EditorToolAssetCommands::collectPrefabOverrides( GameObject* pObject, string_view focusedPrefabPath, string& outPrefabPath,
@@ -340,17 +341,11 @@ namespace sw::editor
         if ( pInstance == nullptr )
             return;
 
-        // 비교용 원형(CDO)은 씬 밖에서 만든다. 언리얼 CDO 처럼 월드에 들어가지 않는다. 활성 씬 매니저 안에 임시 오브젝트로 만들면
-        // 지울 때까지 틱, 계층, 저장에 보인다.
-        GameObjectManager scratch;
-        GameObject*       pCdo = scratch.createGameObject( hashed_string( "__PrefabDiffCdo" ) );
-        if ( pLoaded->applyStateTo( pCdo ) == false )
-            return;
-
-        collectComponentOverrides( pInstance, pCdo, outOverride );
+        // 비교용 원형은 속성 격자의 기본값과 같은 하나다(`EditorDefaultObjectSubsystem` 가 씬 밖에 펼쳐 두고, 프리팹을 다시 읽으면 새로 펼친다).
+        collectComponentOverrides( pInstance, editor::getSubsystem<EditorContext>().getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( outPrefabPath ), outOverride );
     }
 
-    void EditorToolAssetCommands::collectComponentOverrides( GameObject* pInstance, GameObject* pCdo, vector<PrefabOverrideItem>& outListOverride )
+    void EditorToolAssetCommands::collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outListOverride )
     {
         if ( pInstance == nullptr || pCdo == nullptr )
             return;
@@ -359,9 +354,9 @@ namespace sw::editor
         {
             if ( pInstanceComponent == nullptr || pInstanceComponent->getTypeInfo() == nullptr )
                 continue;
-            const TypeInfo* pTypeInfo = pInstanceComponent->getTypeInfo();
-            const string    key       = ComponentStableKey::makeKey( pInstanceComponent );
-            Component*      pCdoComp  = ComponentStableKey::findComponent( pCdo, key );
+            const TypeInfo*  pTypeInfo = pInstanceComponent->getTypeInfo();
+            const string     key       = ComponentStableKey::makeKey( pInstanceComponent );
+            const Component* pCdoComp  = ComponentStableKey::findComponent( pCdo, key );
             if ( pCdoComp == nullptr || pCdoComp->getTypeInfo() != pTypeInfo )
                 continue;
 
@@ -390,27 +385,21 @@ namespace sw::editor
         if ( prefabPath.empty() )
             return; // 고른 것이 바뀌어 인스턴스가 없다 — 되돌릴 값이 없다
 
-        const shared_ptr<const PrefabAsset> pLoaded = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( prefabPath );
-        if ( pLoaded == nullptr )
-            return;
-
-        // 비교용 원형(CDO)은 씬 밖에서 만든다(위 `collectPrefabOverrides` 설명). 형식은 프리팹이 알고 있다. XML 로만 읽으면 JSON 프리팹의
-        // 원형이 비어 되돌릴 값을 찾지 못한다.
-        GameObjectManager scratch;
-        GameObject*       pCdo = scratch.createGameObject( hashed_string( "__PrefabRevertCdo" ) );
-        if ( pLoaded->applyStateTo( pCdo ) == false )
+        // 원형은 오버라이드 모으기와 같은 하나다(`EditorDefaultObjectSubsystem::findPrefabDefaultObject`). 형식은 프리팹이 알고 있어 JSON 프리팹도 같은 길이다.
+        const GameObject* pCdo = editor::getSubsystem<EditorContext>().getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( prefabPath );
+        if ( pCdo == nullptr )
             return;
         (void)revertComponentOverride( pInstance, pCdo, item ); // 실패는 그대로 남은 항목과 경고가 알린다
     }
 
-    bool EditorToolAssetCommands::revertComponentOverride( GameObject* pInstance, GameObject* pCdo, PrefabOverrideItem& item )
+    bool EditorToolAssetCommands::revertComponentOverride( GameObject* pInstance, const GameObject* pCdo, PrefabOverrideItem& item )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( pInstance == nullptr || pCdo == nullptr )
             return false;
-        Component* pInstanceComponent   = ComponentStableKey::findComponent( pInstance, item._componentKey );
-        Component* pCdoComp             = ComponentStableKey::findComponent( pCdo, item._componentKey );
-        const bool bNoMatchingComponent = pInstanceComponent == nullptr || pCdoComp == nullptr || pInstanceComponent->getTypeInfo() == nullptr ||
+        Component*       pInstanceComponent   = ComponentStableKey::findComponent( pInstance, item._componentKey );
+        const Component* pCdoComp             = ComponentStableKey::findComponent( pCdo, item._componentKey );
+        const bool       bNoMatchingComponent = pInstanceComponent == nullptr || pCdoComp == nullptr || pInstanceComponent->getTypeInfo() == nullptr ||
                                           pInstanceComponent->getTypeInfo() != pCdoComp->getTypeInfo();
         if ( bNoMatchingComponent )
         {

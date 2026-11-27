@@ -49,6 +49,7 @@ namespace sw
         , _cloudBottomOcclusion{ 0.5f }
         , _cloudGroundLight{ 1.0f }
         , _intensityScale{ 1.0f }
+        , _pAtmosphereTables{}
     {
     }
 
@@ -103,6 +104,10 @@ namespace sw
         clouds._multiScattering      = _cloudMultiScattering;
         clouds._bottomOcclusion      = _cloudBottomOcclusion;
         clouds._groundLight          = _cloudGroundLight;
+
+        gradient._pAtmosphereTables = _pAtmosphereTables;
+        gradient.prepareAtmosphereTables();
+        _pAtmosphereTables = gradient._pAtmosphereTables;
         return gradient;
     }
 

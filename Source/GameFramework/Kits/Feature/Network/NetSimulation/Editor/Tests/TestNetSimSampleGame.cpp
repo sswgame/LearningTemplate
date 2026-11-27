@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/Sample/NetSimSampleGame.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -57,8 +57,8 @@ namespace
                   NetSimSampleSettings{ 8.0f, 5.0f, &NetSimSampleGameTestUtil::moveRight }
         }
         {
-            SceneManager& sceneManager = game::getSubsystem<SceneManager>();
-            const bool    bStarted     = _harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimConfig{}, &_game );
+            SceneSubsystem& sceneManager = game::getSubsystem<SceneSubsystem>();
+            const bool      bStarted     = _harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimConfig{}, &_game );
             SW_EXPECT_TRUE( bStarted );
             const expected<int32> firstClient  = _harness.addClient( NetSimLinkConditions{} );
             const expected<int32> secondClient = _harness.addClient( NetSimLinkConditions{} );

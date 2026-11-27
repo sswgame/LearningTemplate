@@ -6,9 +6,9 @@
 #include "pch.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 
-#include "GameFramework/Client/Flow/LoadingScreenController.h"
+#include "GameFramework/Client/Flow/LoadingScreenSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -21,8 +21,8 @@ namespace sw
          */
         AutomationReadiness readScreenFade()
         {
-            const LoadingScreenController* pController = game::findSubsystem<LoadingScreenController>();
-            const UISystem*                pUISystem   = pController != nullptr ? pController->getUISystem() : nullptr;
+            const LoadingScreenSubsystem* pController = game::findSubsystem<LoadingScreenSubsystem>();
+            const UISubsystem*            pUISystem   = pController != nullptr ? pController->getUISystem() : nullptr;
             if ( pUISystem == nullptr )
                 return AutomationReadiness::notApplicable();
             const bool bCovering = pUISystem->isOnScreenSuppressed() == false && pController->findFadeScreen() != nullptr;

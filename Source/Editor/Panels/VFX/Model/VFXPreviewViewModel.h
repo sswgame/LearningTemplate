@@ -7,13 +7,13 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 
@@ -93,7 +93,7 @@ namespace sw::editor
 
         /**
          * @brief 읽은 효과 파일의 내용이 그 뒤에 바뀌었으면(카탈로그 편집기의 저장 · 바깥 편집) true 를 돌려주고 새 내용 해시를 기억합니다. 패널은 true 면 다시 읽고 다시 건다(자동 갱신).
-         * @details 저장 뒤 Reload 를 누르던 왕복을 없앤다(언리얼 Niagara · 유니티 파티클 미리보기는 저장하면 그 자리에서 바뀐다). 파일 감시(`AssetHotReload` 의 변경 번호 —
+         * @details 저장 뒤 Reload 를 누르던 왕복을 없앤다(언리얼 Niagara · 유니티 파티클 미리보기는 저장하면 그 자리에서 바뀐다). 파일 감시(`AssetHotReloadSubsystem` 의 변경 번호 —
          *          콘텐츠 루트와 작업 도메인 폴더)가 무언가 바뀌었다고 알린 프레임에만 내용 해시를 비교해, 창이 여럿이어도 평소에는 파일을 건드리지 않는다. 에디터 밖의 저장도 같은 길이다.
          *          도장(크기 · 쓰기 시각)을 비교하면 같은 틱 안에 같은 크기로 다시 쓴 저장을 놓쳤다 — 해시 캐시(`ContentHash::computeFile`)가 도장이 그대로인 동안은 파일을 열지 않는다.
          */
@@ -101,7 +101,7 @@ namespace sw::editor
         /** @brief @p diskPath 의 내용 해시가 @p inoutHash 와 다르면 true 이고 @p inoutHash 를 새 해시로 바꿉니다. 파일이 없으면 false 입니다(지운 파일은 다시 읽을 것이 없다). */
         [[nodiscard]] static bool updateContentHash( const DiskPath& diskPath, uint64& inoutHash );
         /**
-         * @brief 바뀐 효과 파일 @p assetPath 를 공유 캐시에서 먼저 새 글로 다시 읽습니다(`AssetHotReload::applySavedAsset` — 감시 사건이 뒤늦게 와도 같은 저장을 두 번 읽지 않게 도장을 남긴다).
+         * @brief 바뀐 효과 파일 @p assetPath 를 공유 캐시에서 먼저 새 글로 다시 읽습니다(`AssetHotReloadSubsystem::applySavedAsset` — 감시 사건이 뒤늦게 와도 같은 저장을 두 번 읽지 않게 도장을 남긴다).
          * @details 그래야 다시 연 문서와 다시 건 효과가 새 정의다. View 가 작업 공간 헤더를 보지 않게 여기를 지난다.
          */
         static void applySavedAsset( string_view assetPath );
@@ -182,7 +182,7 @@ namespace sw::editor
         string                           _targetPrefabPath;    ///< 입력란의 타깃 프리팹 경로(Spawn 을 눌러야 적용한다)
         string                           _activeTargetPath;    ///< Spawn 으로 확정한 타깃 경로(비면 타깃 없음)
         uint64                           _loadedContentHash;   ///< 읽을 때의 내용 해시(0 = 아직 없음)
-        uint64                           _seenContentSerial;   ///< 마지막으로 해시를 비교한 때의 감시 변경 번호(`AssetHotReload::getContentChangeSerial`)
+        uint64                           _seenContentSerial;   ///< 마지막으로 해시를 비교한 때의 감시 변경 번호(`AssetHotReloadSubsystem::getContentChangeSerial`)
         GameObjectHandle                 _target;              ///< 놓은 타깃 몸
         float32                          _orbitAngle;          ///< 타깃이 원을 도는 각(라디안)
         int32                            _soloEmitter;         ///< 격리한 방출기(`kNoSolo` 면 없음)

@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Panels/GlobalVariables/GlobalVariablesPanel.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 namespace sw::editor
@@ -21,7 +21,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool readGlobalVariablesRebuildCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const GlobalVariablesPanel* pPanel = EditorPanelManager::findPanelInEditorContext<GlobalVariablesPanel>();
+            const GlobalVariablesPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorContext<GlobalVariablesPanel>();
             if ( pPanel == nullptr )
                 return false;
             outValue = static_cast<float64>( pPanel->getListRebuildCount() );

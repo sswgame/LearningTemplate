@@ -42,7 +42,7 @@ from common.host_platform import platform_key, shared_library_names
 from common.paths import get_project_root, normalize_path
 from common.host_platform import is_windows_host
 from common.tool_search import find_first_existing_file, find_first_existing_file_recursive
-from setup.toolchain_detect import ToolSpec, find_tool_root
+from setup.toolchain_detect import ToolDesc, find_tool_root
 from common.exit_code import ExitCode  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 
@@ -123,7 +123,7 @@ def find_lib_clang_dll_path(llvm_path: str) -> str:
                 return normalize_path(str(match))
     return ""
 
-def llvm_resource_major(path: str) -> int:
+def read_clang_include_major(path: str) -> int:
     """lib/clang/<major>/include 디렉터리에서 가장 큰 Major 버전을 읽어 반환합니다."""
     clang_res = Path(path) / "lib" / "clang"
     if not clang_res.is_dir():
@@ -194,12 +194,12 @@ def is_minimal_llvm_root(path: str) -> bool:
 
     need = required_llvm_major()
     if need > 0:
-        major = llvm_resource_major(str(root))
+        major = read_clang_include_major(str(root))
         if major < need:
             return False
     return True
 
-LLVM_TOOL_SPEC = ToolSpec(
+LLVM_TOOL_DESC = ToolDesc(
     name="Llvm",
     tools_subdir_key=KEY_LLVM_TOOLS_SUBDIR,
     search_roots_key=KEY_LLVM_SEARCH_ROOTS,
@@ -214,7 +214,7 @@ def find_llvm_path() -> str:
     환경변수 → 시스템 PATH → search_paths.json 탐색 루트 → Tools/LLVM 순서로 유효한 LLVM 키트를 찾습니다.
     """
     search = load_search_paths()
-    if found := find_tool_root(LLVM_TOOL_SPEC, search):
+    if found := find_tool_root(LLVM_TOOL_DESC, search):
         return normalize_path(str(found))
     return ""
 
@@ -488,7 +488,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
 
     # Stale Tools/LLVM (e.g. Clang 19 vs VS18 STL needing 20): explain before replace.
     if tools.is_dir() and (tools / "bin" / "clang-cl.exe").is_file():
-        major = llvm_resource_major(str(tools))
+        major = read_clang_include_major(str(tools))
         need = required_llvm_major()
         if need > 0 and major > 0 and major < need:
             print(

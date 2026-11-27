@@ -88,7 +88,37 @@
 					                                   _moveSpeed="4"
 					                                   _stepLength="1"
 					                                   _seed="7"
-					                                   _resultHoldSeconds="3">
+					                                   _resultHoldSeconds="3" _encounterSound="MonsterCollectorEncounter" _evolvedSound="MonsterCollectorEvolved" _restSound="MonsterCollectorRest" _wonSound="MonsterCollectorWon" _lostSound="MonsterCollectorLost">
+						<_arrEventSound>
+							<entry key="MoveUsed"></entry>
+							<entry key="NoPp">MonsterCollectorRefused</entry>
+							<entry key="Missed">MonsterCollectorMissed</entry>
+							<entry key="Immune">MonsterCollectorMissed</entry>
+							<entry key="Damage">MonsterCollectorHit</entry>
+							<entry key="Critical">MonsterCollectorCritical</entry>
+							<entry key="StatusApplied">MonsterCollectorStatus</entry>
+							<entry key="StatusDamage">MonsterCollectorHit</entry>
+							<entry key="StatChanged">MonsterCollectorStat</entry>
+							<entry key="FullyParalyzed">MonsterCollectorStatus</entry>
+							<entry key="Asleep">MonsterCollectorStatus</entry>
+							<entry key="Woke">MonsterCollectorRecovered</entry>
+							<entry key="Frozen">MonsterCollectorStatus</entry>
+							<entry key="Thawed">MonsterCollectorRecovered</entry>
+							<entry key="WeatherStarted">MonsterCollectorWeather</entry>
+							<entry key="WeatherDamage">MonsterCollectorHit</entry>
+							<entry key="WeatherEnded">MonsterCollectorWeather</entry>
+							<entry key="Switched">MonsterCollectorSwitched</entry>
+							<entry key="Fainted">MonsterCollectorFainted</entry>
+							<entry key="ExpGained"></entry>
+							<entry key="LevelUp">MonsterCollectorLevelUp</entry>
+							<entry key="LearnedMove">MonsterCollectorLearned</entry>
+							<entry key="MoveLearnBlocked">MonsterCollectorRefused</entry>
+							<entry key="CaptureShake">MonsterCollectorShake</entry>
+							<entry key="Captured">MonsterCollectorCaptured</entry>
+							<entry key="BrokeFree">MonsterCollectorBrokeFree</entry>
+							<entry key="Escaped">MonsterCollectorEscaped</entry>
+							<entry key="EscapeFailed">MonsterCollectorRefused</entry>
+						</_arrEventSound>
 						<_listStarter>
 							<item>fernling</item>
 						</_listStarter>
@@ -101,7 +131,11 @@
 					                                 _runAction="MonsterCollector.Run"
 					                                 _restAction="MonsterCollector.Rest"
 					                                 _bodyPrefab="guid:56ef54f8e64fa9dfc3af2e669052ff87"
-					                                 _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" />
+					                                 _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                                 _playerColor="0.2,0.6,1,1"
+					                                 _leadColor="0.35,0.85,0.4,1"
+					                                 _foeColor="1,0.5,0.2,1"
+					                                 _restColor="0.95,0.6,0.15,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:af5b51be6fb8e4fc09855060dfdf8027" />
 				</_listComponent>
 			</GameObject>

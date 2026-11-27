@@ -7,8 +7,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Serialization/Format/FormatUpgrade.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 namespace sw

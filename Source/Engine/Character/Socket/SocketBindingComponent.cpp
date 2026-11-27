@@ -4,12 +4,12 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/Scene/SocketPhysicsBody.h"
+#include "Engine/Physics/Scene/ISocketPhysicsBody.h"
 
 namespace sw
 {

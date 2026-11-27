@@ -20,14 +20,14 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Content/AssetPaths.h"
 
 namespace sw::editor
 {
     DataTableViewModel::DataTableViewModel( const DocumentEditRecorder& recorder )
-        : _pLocalizationHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistory::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        : _pLocalizationHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
         , _pLocalizationToolJob{ make_unique<EditorExternalToolJob>() }
         , _pendingRecord{}
         , _pendingRecordLabel{}
@@ -452,7 +452,7 @@ namespace sw::editor
     {
         // 읽지 못하면 아무 파일도 열지 않는다 — 앞 파일의 글을 그대로 들고 열면, 저장할 때 앞 파일의 내용을 이 파일에 쓴다.
         string text;
-        if ( FileUtil::readTextFile( absolutePath, text ) == false )
+        if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "DataTablePanel.CouldNotReadGame", "Could not read game data table '%#' - it is not opened", string( absolutePath.str() ).c_str() );
             _gameDataPath = {};
@@ -477,7 +477,7 @@ namespace sw::editor
     {
         if ( _gameDataPath.empty() )
             return false;
-        const string fileName = FileUtil::getFileNamePart( _gameDataPath.str() );
+        const string fileName = PathText::getFileNamePart( _gameDataPath.str() );
         if ( _gameDataDocument.isParsed() == false )
         {
             SW_LOG_ERROR_ID( "DataTablePanel.GameDataNotValidXML", "Game data table '%#' is not saved - the text is not valid XML: %#", fileName.c_str(), _gameDataDocument.getError().c_str() );

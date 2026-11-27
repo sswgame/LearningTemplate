@@ -61,7 +61,7 @@ namespace sw
         struct AsyncLogBackendInternal
         {
             /** @brief 로그 줄에 찍는 시각 문자열(밀리초까지)과, 레코드가 나르는 달력 값(로그 파일 이름용)입니다. */
-            struct DateStamp
+            struct DateText
             {
                 fixed_string<constant::buffer::kMax32> _text{};
                 int32                                  _year{ 0 };
@@ -71,9 +71,9 @@ namespace sw
             };
 
             /** @brief 사건의 시각 @p time 을 지역 달력 글로 바꿉니다. 같은 초 안에서는 스레드의 캐시를 재사용합니다. */
-            static DateStamp makeDateStamp( UnixMilliseconds time )
+            static DateText makeDateText( UnixMilliseconds time )
             {
-                DateStamp     stamp{};
+                DateText      dateText{};
                 LogDateCache& cache       = t_logDateCache;
                 const int64   unixSeconds = time.toSeconds();
                 if ( unixSeconds != cache._unixSeconds )
@@ -89,12 +89,12 @@ namespace sw
                     cache._hour        = localTime._hour;
                 }
                 // 밀리초는 줄마다 다르다 — 미룬 줄이 같은 초 안의 다른 줄보다 먼저 남았는지 글에서도 보인다(언리얼 로그 줄의 밀리초와 같다).
-                formatstring( stamp._text.data(), stamp._text.capacity(), "%#.%03d", cache._arrDate, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
-                stamp._year  = cache._year;
-                stamp._month = cache._month;
-                stamp._day   = cache._day;
-                stamp._hour  = cache._hour;
-                return stamp;
+                formatstring( dateText._text.data(), dateText._text.capacity(), "%#.%03d", cache._arrDate, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
+                dateText._year  = cache._year;
+                dateText._month = cache._month;
+                dateText._day   = cache._day;
+                dateText._hour  = cache._hour;
+                return dateText;
             }
 
             /** @brief 시계 레이블(`Logger::setClockNumber` — 전용 서버의 틱, 리슨 호스트의 프레임)입니다. 남긴 순간 정하지 않았으면 빈 글입니다. */
@@ -119,11 +119,11 @@ namespace sw
             }
 
             /** @brief 로그 한 줄을 @p outBuffer 에 한 번만 포맷합니다(스택 버퍼라 힙 할당이 없다). 범주는 id 꼬리표가 담는다(따로 칸이 없다). */
-            static void formatLine( fixed_string<constant::buffer::kMax8192>& outBuffer, const DateStamp& stamp, LogLevel level, const utf8* pTag, const utf8* pTickTag,
+            static void formatLine( fixed_string<constant::buffer::kMax8192>& outBuffer, const DateText& dateText, LogLevel level, const utf8* pTag, const utf8* pTickTag,
                                     const utf8* pContextTag, const utf8* pIDTag, const utf8* pMessage, const utf8* pFile, int32 line )
             {
                 const utf8* pHeader = ParsedLogLine::getLevelLabel( level ); // 읽는 쪽(`ParsedLogLine::tryParse`)과 같은 표
-                formatstring( outBuffer.data(), outBuffer.capacity(), "[%#] [%#] [%#] %#%#- %#%#\n -> %#:%#\n", stamp._text.c_str(), pTag, pHeader, pTickTag, pContextTag, pIDTag,
+                formatstring( outBuffer.data(), outBuffer.capacity(), "[%#] [%#] [%#] %#%#- %#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag, pContextTag, pIDTag,
                               pMessage, pFile, line );
             }
         };
@@ -153,12 +153,12 @@ namespace sw
         _listOutput.push_back( make_unique<ConsoleLogOutput>() );
         _listOutput.push_back( std::move( fileOutput ) );
 
-        Logger::registerGlobalBackend( this );
+        _globalBackendSubscription = Logger::bindGlobalBackend( this );
     }
 
     AsyncLogBackend::~AsyncLogBackend()
     {
-        Logger::unregisterGlobalBackend( this );
+        _globalBackendSubscription.reset(); // 다른 멤버가 내려가기 전에 매크로가 이 백엔드로 오지 않게 먼저 걷는다
     }
 
     /**
@@ -494,7 +494,7 @@ namespace sw
 #endif
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         // 1단계: 사건의 시각을 글로 바꾼다(같은 초 안에서는 캐시한 문자열을 재사용한다). 시각 · 시계 · 문맥은 남긴 순간의 것이다 — 여기서 재지 않는다
-        const Internal::DateStamp stamp = Internal::makeDateStamp( event._metadata._time );
+        const Internal::DateText dateText = Internal::makeDateText( event._metadata._time );
 
         const utf8* pEffectiveTag  = ( StringUtil::isNullOrEmpty( event._pTag ) ) ? constant::log::kDefaultLogTag : event._pTag;
         const utf8* pEffectiveFile = ( StringUtil::isNullOrEmpty( event._pFile ) ) ? constant::log::kDefaultLogFile : event._pFile;
@@ -508,7 +508,7 @@ namespace sw
         // 2단계: 스택의 8KB fixed_string 버퍼에 한 번만 포맷한다(힙 할당 없음)
         fixed_string<constant::buffer::kMax8192> formattedBuffer{};
         const fixed_string<128>                  idTag = Internal::makeIDTag( event._pID );
-        Internal::formatLine( formattedBuffer, stamp, event._level, pEffectiveTag, tickTag.c_str(), arrContextTag, idTag.c_str(), pEffectiveMsg, pEffectiveFile, event._line );
+        Internal::formatLine( formattedBuffer, dateText, event._level, pEffectiveTag, tickTag.c_str(), arrContextTag, idTag.c_str(), pEffectiveMsg, pEffectiveFile, event._line );
 
         // 3단계: 64비트 SWAR 로 UTF-8 인지 빠르게 검증하고, 아니면 잘못된 바이트만 `\xNN` 으로 바꾼다. 줄 전체를 로캘 변환하면
         //        C 로캘(아무도 `setlocale` 을 부르지 않는다)이라 멀쩡한 한글까지 깨지거나(Windows) 줄이 빈다(glibc).
@@ -524,14 +524,14 @@ namespace sw
         if ( _onLogWritten.isBound() )
         {
             LogEntry entry;
-            entry._level     = event._level;
-            entry._tag       = pEffectiveTag;
-            entry._message   = pEffectiveMsg;
-            entry._file      = pEffectiveFile;
-            entry._line      = event._line;
-            entry._pID       = event._pID;
-            entry._timeStamp = stamp._text.c_str();
-            entry._metadata  = event._metadata;
+            entry._level    = event._level;
+            entry._tag      = pEffectiveTag;
+            entry._message  = pEffectiveMsg;
+            entry._file     = pEffectiveFile;
+            entry._line     = event._line;
+            entry._pID      = event._pID;
+            entry._timeText = dateText._text.c_str();
+            entry._metadata = event._metadata;
             _onLogWritten.broadcast( entry );
         }
 
@@ -539,10 +539,10 @@ namespace sw
         LogRecord record;
         record._level     = event._level;
         record._formatted = pFormattedBuffer;
-        record._year      = stamp._year;
-        record._month     = stamp._month;
-        record._day       = stamp._day;
-        record._hour      = stamp._hour;
+        record._year      = dateText._year;
+        record._month     = dateText._month;
+        record._day       = dateText._day;
+        record._hour      = dateText._hour;
         if ( _bWantsStructured.load( std::memory_order_acquire ) )
         {
             // 메시지만 UTF-8 이 아닐 수 있다(태그 · 파일은 소스의 글자 상수). 잘못된 바이트는 줄 전체와 같은 방식으로 바꾼다.
@@ -555,7 +555,7 @@ namespace sw
             }
             JSONLogFields params;
             params._metadata = event._metadata;
-            params._time     = stamp._text.c_str();
+            params._time     = dateText._text.c_str();
             params._level    = event._level;
             params._tag      = pEffectiveTag;
             params._message  = message;

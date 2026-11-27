@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/StreamFrame.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Network/Message/StreamFrameDecoder.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <initializer_list>
 

@@ -5,14 +5,14 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Serialization/Compose/AssetFieldWrite.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {
@@ -27,7 +27,7 @@ namespace sw
     class PanelWidget;
     class TypeRegistry;
     class UIScreen;
-    class UIDocumentCache;
+    class UIDocumentCacheSubsystem;
     class Widget;
     class WidgetTree;
 } // namespace sw
@@ -161,10 +161,10 @@ namespace sw::editor
     struct UIPreviewLogic
     {
         /**
-         * @brief 견본 @p resolution 을 게임과 같은 배율 규칙(@p settings)으로 UI 뷰포트로 만듭니다 — 사용자 배율 @p userScale 을 곱하고 각 변을 물리 크기의
+         * @brief 견본 @p resolution 을 게임과 같은 배율 규칙(@p uiScaleSettings)으로 UI 뷰포트로 만듭니다 — 사용자 배율 @p userScale 을 곱하고 각 변을 물리 크기의
          *        @p safeZoneRatio 만큼 안쪽으로(안전 영역 보기). 견본은 엔진 표(`UIResolutionPresetTable`)의 한 줄입니다.
          */
-        static UIViewport makeViewport( const UIScaleSettings& settings, const UIResolutionPreset& resolution, float32 userScale, float32 safeZoneRatio );
+        static UIViewport makeViewport( const UIScaleSettings& uiScaleSettings, const UIResolutionPreset& resolution, float32 userScale, float32 safeZoneRatio );
         /**
          * @brief 견본을 90 도 돌립니다(가로 ↔ 세로). 크기를 맞바꾸고 안전 여백도 따라 돌린다 — 세로의 위(노치)는 시계 방향으로 돌리면 오른쪽이 된다.
          * @details 휴대 기기의 방향 전환과 같다(Android `Surface.ROTATION_90` · 유니티 Device Simulator 의 회전, 기억).
@@ -224,7 +224,7 @@ namespace sw::editor
          *          애니메이션은 화면의 재생기가 가진 문서 애니메이션을 그대로 쓴다.
          * @return 문서 텍스트. 문서나 루트가 없으면 그 까닭입니다.
          */
-        [[nodiscard]] static expected<string> makeDocumentText( UIDocumentCache& documents, const UIScreen& screen, string_view documentPath, AssetFieldWrite fieldWrite );
+        [[nodiscard]] static expected<string> makeDocumentText( UIDocumentCacheSubsystem& documents, const UIScreen& screen, string_view documentPath, AssetFieldWrite fieldWrite );
         // --- 디자이너: 팔레트 · 끌어 놓기 · 슬롯 손잡이 ---------------------------------------------------------------
         /** @brief 문서 순서 번호 @p ordinal 의 위젯이 패널이면 그 패널입니다. 패널이 아니거나 범위 밖이면 nullptr 입니다. */
         static PanelWidget* findPanelByOrdinal( WidgetTree& tree, uint32 ordinal );

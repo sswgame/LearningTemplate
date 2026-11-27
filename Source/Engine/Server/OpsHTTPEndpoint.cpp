@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Network/HTTPStatus.h"
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
 
@@ -22,36 +23,13 @@ namespace sw
             static constexpr string_view kMetricContentType  = "text/plain; version=0.0.4; charset=utf-8";
             static constexpr string_view kTextContentType    = "text/plain; charset=utf-8";
 
-            static const utf8* findReason( int32 status )
-            {
-                switch ( status )
-                {
-                    case 200:
-                        return "OK";
-                    case 400:
-                        return "Bad Request";
-                    case kStatusUnauthorized:
-                        return "Unauthorized";
-                    case 404:
-                        return "Not Found";
-                    case 405:
-                        return "Method Not Allowed";
-                    case 431:
-                        return "Request Header Fields Too Large";
-                    case 503:
-                        return "Service Unavailable";
-                    default:
-                        return "Error";
-                }
-            }
-
             static int32 writeResponse( int32 status, string_view contentType, string_view body, string& outResponse )
             {
                 outResponse.clear();
                 outResponse += "HTTP/1.1 ";
                 StringUtil::appendNumber( outResponse, static_cast<uint64>( status ) );
                 outResponse.push_back( ' ' );
-                outResponse += findReason( status );
+                outResponse += HTTPStatus::getReasonPhrase( status );
                 outResponse += "\r\nContent-Type: ";
                 outResponse += contentType;
                 outResponse += "\r\nContent-Length: ";
@@ -156,10 +134,10 @@ namespace sw
     }
 
     int32 OpsHTTPEndpoint::makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, int64 monotonicMs,
-                                         string_view bearerToken, string& outResponse )
+                                         const SecretText& bearerToken, string& outResponse )
     {
         // 탐침(쿠버네티스 kubelet 은 비밀 머리를 실을 수 없다)은 상태 코드만 받는다 — 지표와 준비 보고 본문은 토큰이 있어야 한다.
-        const bool        bAuthorized = bearerToken.empty() || OpsHTTPEndpointInternal::hasBearerToken( requestHead, bearerToken );
+        const bool        bAuthorized = bearerToken.empty() || OpsHTTPEndpointInternal::hasBearerToken( requestHead, bearerToken.reveal() );
         const string_view requestLine = requestHead.substr( 0, requestHead.find( "\r\n" ) );
         const size_t      firstSpace  = requestLine.find( ' ' );
         const size_t      secondSpace = firstSpace == string_view::npos ? string_view::npos : requestLine.find( ' ', firstSpace + 1 );

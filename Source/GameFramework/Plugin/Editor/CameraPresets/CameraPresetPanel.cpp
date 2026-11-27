@@ -5,22 +5,22 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Plugin/Editor/CameraPresets/Model/CameraPresetViewModel.h"
 
@@ -84,7 +84,7 @@ namespace sw::editor
 
             [[nodiscard]] static const CameraPresetPanel* findOpenPanel()
             {
-                const EditorPanelManager* pPanels = EditorPanelManager::findInEditorContext();
+                const EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
                 if ( pPanels == nullptr )
                     return nullptr;
                 const CameraPresetPanel* pPanel = pPanels->findPanel<CameraPresetPanel>();

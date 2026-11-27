@@ -5,18 +5,18 @@
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSceneGenerationReset.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -29,12 +29,15 @@ namespace
     struct EditorPlaySessionRestoreTestInternal
     {
         /** @brief 지역 씬 매니저에 오브젝트 하나짜리 편집 씬을 세웁니다. 실패하면 nullptr 입니다. */
-        static GameObject* openEditScene( SceneManager& sceneManager )
+        static GameObject* openEditScene( SceneSubsystem& sceneManager )
         {
             Scene* const             pScene   = sceneManager.createEmptyActiveScene( "Edit" );
             GameObjectManager* const pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
             return pObjects != nullptr ? pObjects->createGameObject( hashed_string( "Crate" ) ) : nullptr;
         }
+
+        /** @brief 저장에 지는 스냅샷 저장 함수입니다(처리기 없는 칸 형식의 자리). */
+        static bool failSnapshotSave( const GameObject* /*pObject*/, vector<uint8>& /*outBytes*/ ) { return false; }
     };
 } // namespace
 
@@ -42,7 +45,7 @@ namespace
 SW_TEST_CASE( EditorPlaySessionRestoreTest, PendingDestroyKeepsTheOriginalID )
 {
     SubsystemScope scope;
-    SceneManager   sceneManager;
+    SceneSubsystem sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     GameObject* const       pCrate = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
@@ -51,9 +54,9 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PendingDestroyKeepsTheOriginalID )
     GameObjectManager* const pObjects = sceneManager.findActiveObjectManager();
 
     PlaySessionData data;
-    EditorPlaySession::captureSnapshot( data );
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
     pObjects->destroyGameObject( pCrate ); // 지연 파괴 — 아직 그 id 로 등록돼 있다
-    EditorPlaySession::restoreSnapshot( data );
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
 
     GameObject* const pRestored = pObjects->findGameObjectByID( objectID );
     SW_REQUIRE_NOT_NULL( pRestored );
@@ -64,7 +67,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PendingDestroyKeepsTheOriginalID )
 SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
 {
     const test::ScopedScratchDomain domain;
-    SceneManager                    sceneManager;
+    SceneSubsystem                  sceneManager;
     SubsystemScope                  scope;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
@@ -72,12 +75,12 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "next.scene.xml" ) ) );
 
     PlaySessionData data;
-    EditorPlaySession::captureSnapshot( data );
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
     const uint64            generation = sceneManager.getSceneGeneration();
     TaskFuture<SceneHandle> travel     = sceneManager.requestLoadFuture( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadKind::Travel );
     SW_REQUIRE_TRUE( travel.isValid() );
     SW_REQUIRE_TRUE( sceneManager.isTransitioning() );
-    EditorPlaySession::restoreSnapshot( data );
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
 
     SW_EXPECT_FALSE( sceneManager.isTransitioning() );
     sceneManager.updateTransitions(); // 남은 결과가 있으면 여기서 편집 씬이 바뀐다
@@ -89,30 +92,77 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
 SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayWithoutSceneEndsWithoutScene )
 {
     SubsystemScope scope;
-    SceneManager   sceneManager;
+    SceneSubsystem sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_TRUE( sceneManager.getActiveScene() == nullptr );
 
     PlaySessionData data;
-    EditorPlaySession::captureSnapshot( data );
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
     SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Game" ) );
-    EditorPlaySession::restoreSnapshot( data );
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
     SW_EXPECT_TRUE( sceneManager.getActiveScene() == nullptr );
 
     // 편집 씬을 연 채 다시 시작하면 앞 플레이의 "씬 없음" 이 남아 편집 씬을 내리지 않는다.
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
-    EditorPlaySession::captureSnapshot( data );
-    EditorPlaySession::restoreSnapshot( data );
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
     SW_REQUIRE_NOT_NULL( sceneManager.getActiveScene() );
     SW_EXPECT_TRUE( sceneManager.getActiveScene()->getName() == "Edit" );
+}
+
+/** @brief [EditorPlaySessionRestoreTest] 오브젝트 하나라도 스냅샷에 저장하지 못하면 Play 를 거절한다 — 시작하면 Stop 이 그 오브젝트를 되돌리지 못한다 */
+SW_TEST_CASE( EditorPlaySessionRestoreTest, SnapshotSaveFailureRefusesPlay )
+{
+    SubsystemScope scope;
+    SceneSubsystem sceneManager;
+    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    const ScopedEditorScope scopedEditor( scope );
+    SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
+
+    PlaySessionData data;
+    data._pfnSnapshotSaveForTest = SW_DEV_ONLY_FUNCTION( &EditorPlaySessionRestoreTestInternal::failSnapshotSave );
+    SW_EXPECT_LOG( "EditorPlaySessionSubsystem.PlaySnapshotObjectFailed" );
+    SW_EXPECT_FALSE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    SW_EXPECT_TRUE( data._snapshot._bHasSnapshot == SW_FALSE );
+    SW_EXPECT_TRUE( data._snapshot._listStartObjectID.empty() );
+
+    EditorPlaySessionSubsystem::setState( data, PlaySessionState::Playing );
+    SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
+    SW_EXPECT_FALSE( sceneManager.isWorldPlaying() );
+}
+
+/** @brief [EditorPlaySessionRestoreTest] Stop 은 시작 때 있던 id 집합 밖의 오브젝트만 지운다 — 스냅샷 바이트가 빠진 오브젝트를 "플레이 중 생긴 것" 으로 지우면 편집 씬에서 사라진다 */
+SW_TEST_CASE( EditorPlaySessionRestoreTest, StopDestroysOnlyObjectsSpawnedDuringPlay )
+{
+    SubsystemScope scope;
+    SceneSubsystem sceneManager;
+    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    const ScopedEditorScope scopedEditor( scope );
+    GameObject* const       pCrate = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
+    SW_REQUIRE_NOT_NULL( pCrate );
+    const uint64             crateID  = pCrate->getObjectID();
+    GameObjectManager* const pObjects = sceneManager.findActiveObjectManager();
+
+    PlaySessionData data;
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, data._snapshot._listStartObjectID.size() );
+    data._snapshot._listSnapshot.clear(); // 바이트를 잃어도 시작 집합은 남는다
+    GameObject* const pSpawned = pObjects->createGameObject( hashed_string( "Spawned" ) );
+    SW_REQUIRE_NOT_NULL( pSpawned );
+    const uint64 spawnedID = pSpawned->getObjectID();
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
+    pObjects->processDeferredDestruction();
+
+    SW_EXPECT_NOT_NULL( pObjects->findGameObjectByID( crateID ) );
+    SW_EXPECT_NULL( pObjects->findGameObjectByID( spawnedID ) );
 }
 
 /** @brief [EditorPlaySessionRestoreTest] 모듈 리로드가 멈춘 씬 로드는 같은 약속으로 다시 떠서 끝난다 — 취소하면 이동 하나가 실패로 사라지고, 새 인스턴스는 그 요청을 다시 받는다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
 {
     const test::ScopedScratchDomain domain;
-    SceneManager                    sceneManager;
+    SceneSubsystem                  sceneManager;
     SubsystemScope                  scope;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
@@ -143,12 +193,12 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
 SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayingSceneIsNotWrittenToItsSource )
 {
     const test::ScopedScratchDomain domain;
-    SceneManager                    sceneManager;
+    SceneSubsystem                  sceneManager;
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneAs( domain.makeDiskPath( "edit.scene.xml" ) ) );
 
     sceneManager.setWorldPlaying( true );
-    SW_EXPECT_LOG( "SceneManager.SceneSaveWhilePlaying" );
+    SW_EXPECT_LOG( "SceneSubsystem.SceneSaveWhilePlaying" );
     SW_EXPECT_FALSE( sceneManager.saveActiveScene() );
     SW_EXPECT_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "copy.scene.xml" ) ) );
     sceneManager.setWorldPlaying( false );
@@ -158,7 +208,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayingSceneIsNotWrittenToItsSource 
 /** @brief [EditorPlaySessionRestoreTest] 플레이 중 레벨 이동은 편집 씬의 미저장 표시를 지우지 않고, 편집 중 씬 바꾸기는 지운다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, TravelDuringPlayKeepsTheEditSceneDirty )
 {
-    EditorWorkspace workspace{ nullptr };
+    EditorWorkspaceSubsystem workspace{ nullptr };
     workspace.markSceneDirty();
     SW_EXPECT_TRUE( EditorSceneGenerationReset::apply( workspace, workspace.getObservedSceneGeneration() + 1, true, nullptr ) );
     SW_EXPECT_TRUE( workspace.isSceneDirty() );
@@ -170,7 +220,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, TravelDuringPlayKeepsTheEditSceneDir
 SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
 {
     SubsystemScope scope;
-    SceneManager   sceneManager;
+    SceneSubsystem sceneManager;
     SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     GameObject* const       pFirst = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
@@ -180,8 +230,8 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
     GameObject* const        pSpawned = pObjects->createGameObject( hashed_string( "Spawned" ) );
     SW_REQUIRE_NOT_NULL( pSecond );
     SW_REQUIRE_NOT_NULL( pSpawned );
-    EditorSelection selection;
-    EditorWorkspace workspace{ &selection };
+    EditorSelectionSubsystem selection;
+    EditorWorkspaceSubsystem workspace{ &selection };
     workspace.selectGameObjects( { pFirst, pSecond, pSpawned } );
 
     pObjects->destroyGameObject( pSpawned ); // 플레이가 만든 것은 Stop 이 없앤다

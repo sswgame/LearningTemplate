@@ -9,7 +9,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -42,19 +42,26 @@ namespace sw
         struct ViewPassSceneState
         {
             uint8 _bObjectMotion{ SW_FALSE };      ///< 기록이 있는 물체가 움직였다(`GPUScene::hasObjectMotion` — 스냅샷을 적용할 때 정한 이번 프레임 값)
-            uint8 _bContactShadows{ SW_FALSE };    ///< 접촉 그림자를 받는 빛이 있다(`FrameShadowData::hasContactShadows`) — 없으면 접촉 그림자 패스가 빠진다
+            uint8 _bContactShadows{ SW_FALSE };    ///< 접촉 그림자를 받는 빛이 있고 그중 하나가 이 뷰에 닿는다(`FrameShadowData::hasContactShadowsIn`) — 없으면 접촉 그림자 패스가 빠진다
             uint8 _bLocalShadows{ SW_FALSE };      ///< 그림자 칸을 받은 점광 · 스폿이 있다(`FrameShadowData::_listLocalTile` 이 비지 않았다) — 없으면 점광 · 스폿 아틀라스 패스가 빠진다
             uint8 _bRefractionBatches{ SW_FALSE }; ///< 굴절 머티리얼(`MATERIAL_REFRACTION`: 물 · 유리) 배치가 있다(`GPUScene::hasRefractionBatches`). 없으면 반투명 패스가 장면 색 · 깊이 사본을 필요로 하지 않는다(언리얼 MaterialUsesSceneColorCopy)
             uint8 _bDistortionBatches{ SW_FALSE }; ///< 왜곡 배치가 있다(`GPUScene::hasDistortionBatches`) — 없으면 왜곡 누적 · 적용이 비활성이다
             uint8 _bVolumetricClouds{ SW_FALSE };  ///< 하늘에 볼륨 구름이 있다(품질이 켠 것, `SkyClouds::applyQuality`). 없으면 볼륨 구름 패스가 빠지고 출력 · 기록이 없다
-            uint8 _bDecals{ SW_FALSE };            ///< 이번 프레임에 그릴 데칼이 있다(`FrameRenderState::_listFrameDecalDraw`) — 없으면 데칼 패스가 빠지고 DBuffer 출력이 없다
+            uint8 _bDecals{ SW_FALSE };            ///< 이번 프레임에 그릴 데칼이 이 뷰 절두체에 걸친다(`GPUDecal::overlaps`) — 없으면 데칼 패스가 빠지고 DBuffer 출력이 없다
+            uint8 _bSkyAtmosphere{ SW_FALSE };     ///< 하늘이 대기 모드다(`SkyMode::Atmosphere`). 아니면 대기 LUT 패스 넷이 빠지고 출력이 없다
+            uint8 _bVolumetricFog{ SW_FALSE };     ///< 이 뷰가 볼륨 안개를 계산한다(주 시점 · `FogVolumeState::Active`). 없으면 froxel 패스 둘이 빠지고 출력 · 기록이 없다
+            /// @brief 씬에 있지만 이 뷰 화면에 유지 프레임 동안 보이지 않은 배치 종류의 비트(`RenderPassVisibility`)입니다. 주 시점만 채운다(`PassVisibilityReadback::computeHiddenMask`).
+            ///        종류가 표의 칸(`RenderPassKindInfo::getRequiredVisibleBatches`)인 패스가 빠지고, 굴절이 숨으면 반투명 패스가 장면 사본을 읽지 않는다.
+            uint8 _hiddenBatchMask{ 0 };
         };
 
         /** @brief `applyViewPassSelection` 이 이번 프레임에 바꾼 것입니다. 렌더 타깃 목록을 다시 싣고 메모리를 다시 보고할지 정할 때 씁니다. */
         struct PassSelectionResult
         {
-            uint8 _bTargetsRebound{ SW_FALSE }; ///< 꺼진 효과의 출력이 가리키는 곳이 바뀌었다(화면에 나가는 첨부 표시가 따라간다)
-            uint8 _bTargetsChanged{ SW_FALSE }; ///< 처음 도는 패스의 타깃을 만들었거나 오래 빠진 패스의 타깃을 놓았다
+            uint8  _bTargetsRebound{ SW_FALSE }; ///< 꺼진 효과의 출력이 가리키는 곳이 바뀌었다(화면에 나가는 첨부 표시가 따라간다)
+            uint8  _bTargetsChanged{ SW_FALSE }; ///< 처음 도는 패스의 타깃을 만들었거나 오래 빠진 패스의 타깃을 놓았다
+            uint32 _visibilitySkippedCount{ 0 }; ///< 숨은 배치 종류(`_hiddenBatchMask`) 때문에 빠진 패스 수 — 종류가 다 보였다면 돌았을 패스다
+            uint32 _unreadCulledCount{ 0 };      ///< 출력을 읽는 도는 패스가 없어 빠진 패스 수(숨은 종류가 없어도 빠졌을 패스)
         };
 
         FrameViewResources( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const RenderFrameSettings& frameSettings, FrameAutoExposure& autoExposure, FrameUpscale& upscale );
@@ -73,6 +80,11 @@ namespace sw
          * @details 값이 없거나 범위 밖이면 멈춘다(폴백 없음). @p width · @p height(출력 공간)에 곱해 렌더 공간 크기가 된다(`TransientAttachmentPool::computeRenderExtent`).
          */
         [[nodiscard]] float32 getTemporalUpscaleRenderScale() const;
+        /**
+         * @brief 볼륨 구름 첨부(역할 SkyClouds)의 해상도 나눗수를 정합니다(`SkyClouds::_resolutionDivisor` — 품질 값). 볼륨 구름이 있는 프레임에만 부른다.
+         * @details 바뀌면 다음 `updateViewTransients` 가 뷰 풀을 다시 만든다(그림자 맵 크기가 바뀐 때와 같다). 낮은 해상도는 구름 기록 · 스카이 패스의 쌍선형이 되살린다.
+         */
+        void setSkyCloudResolutionDivisor( uint32 divisor ) { _skyCloudResolutionDivisor = divisor; }
         /** @brief 뷰 하나의 트랜지언트 · 히스토리 · 가림 타일 · 후처리 기록을 놓습니다. 디바이스가 없으면 핸들만 잊습니다. */
         void releaseViewTransients( FrameViewTarget& view );
         /**
@@ -123,9 +135,11 @@ namespace sw
         const RenderFrameSettings& _frameSettings; ///< 렌더러의 프레임 설정 사본(`FrameRenderState::_settings`) — 후처리 품질 · 모션 블러 · 그림자 맵 크기
         FrameAutoExposure&         _autoExposure;
         FrameUpscale&              _upscale;
-        TransientTextureLeases     _transientLeases;              ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
-        vector<uint8>              _listScratchNeededAttachment;  ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
-        vector<hashed_string>      _listScratchWrittenAttachment; ///< 이번 프레임에 도는 패스가 쓰는 첨부 이름(겹치지 않는다, 뷰마다 다시 쓴다)
-        vector<hashed_string>      _listScratchAgedAttachment;    ///< 쉰 프레임 수를 이번에 나아가게 한 첨부 이름(`ageAttachments`)
+        TransientTextureLeases     _transientLeases;                ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
+        vector<uint8>              _listScratchNeededAttachment;    ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
+        vector<uint8>              _listScratchNeededIfVisible;     ///< 같은 표를 숨은 배치 종류가 없다고 치고 센 것(빠진 패스의 까닭을 가른다)
+        vector<hashed_string>      _listScratchWrittenAttachment;   ///< 이번 프레임에 도는 패스가 쓰는 첨부 이름(겹치지 않는다, 뷰마다 다시 쓴다)
+        vector<hashed_string>      _listScratchAgedAttachment;      ///< 쉰 프레임 수를 이번에 나아가게 한 첨부 이름(`ageAttachments`)
+        uint32                     _skyCloudResolutionDivisor{ 0 }; ///< 볼륨 구름 첨부의 나눗수(`setSkyCloudResolutionDivisor`). 볼륨 구름이 있는 프레임의 하늘 적용이 정한 뒤에만 첨부를 만든다
     };
 } // namespace sw

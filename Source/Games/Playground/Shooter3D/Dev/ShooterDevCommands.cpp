@@ -9,25 +9,28 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Character/Hit/CharacterHit.h"
-#include "Engine/Character/Hit/MeleeHitWindow.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
+#include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
 #include "Engine/Telemetry/TelemetrySubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
@@ -36,8 +39,7 @@
 #include "GameFramework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "GameFramework/Runtime/Character/Combat/Killcam/KillcamComponent.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
-#include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
-#include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
@@ -50,6 +52,7 @@
 
 #include "Games/Playground/Shooter3D/ShooterAvatarComponent.h"
 #include "Games/Playground/Shooter3D/ShooterBodyMovementComponent.h"
+#include "Games/Playground/Shooter3D/ShooterEffectComponent.h"
 #include "Games/Playground/Shooter3D/ShooterEnemyComponent.h"
 #include "Games/Playground/Shooter3D/ShooterGameModeComponent.h"
 #include "Games/Playground/Shooter3D/ShooterHUDViewModel.h"
@@ -70,32 +73,22 @@ namespace sw
             }
 
             /** @brief 첫 슈터 플레이어의 폰을 가진 조종자를 반환합니다. 0 은 플레이어, 1 은 AI(자동 플레이), -1 은 없음입니다(그 밖의 조종자도 -1). */
-            [[nodiscard]] static bool readControllerKind( const ShooterPlayerComponent& player, float64& outValue )
+            [[nodiscard]] static bool readControllerKind( const ShooterPlayerComponent& player, AutomationWatchValue& outValue )
             {
-                GameObject*              pOwner   = player.getOwner();
+                const GameObject*        pOwner   = player.getOwner();
                 const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
                 const PawnComponent*     pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
                 if ( pPawn == nullptr || pManager == nullptr )
                     return false;
-                // 조종자 목록은 레지스트리에서 얻는다. 폰을 가진 것 하나를 찾는다.
-                outValue = -1.0;
-                for ( ControllerComponent* pController : pManager->getComponentRegistry().getAll<ControllerComponent>() )
-                {
-                    if ( pController == nullptr || pController->getPawn() != pPawn->getHandle() )
-                        continue;
-                    if ( castTo<PlayerControllerComponent>( pController ) != nullptr )
-                        outValue = 0.0;
-                    else if ( castTo<AIControllerComponent>( pController ) != nullptr )
-                        outValue = 1.0;
-                }
+                outValue.setEnum( ControlSystem::findControllerKind( *pManager, *pPawn ) );
                 return true;
             }
 
             /** @brief 활성 씬의 슈터 플레이어를 모읍니다. 씬이 없거나 하나도 없으면 그 까닭(문장이 명령 답이다)입니다. */
             [[nodiscard]] static expected<vector<ShooterPlayerComponent*>> collectPlayers()
             {
-                SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-                GameObjectManager*  pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
+                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+                GameObjectManager*    pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "cheat: no active scene" } );
                 vector<ShooterPlayerComponent*> listPlayer;
@@ -243,7 +236,71 @@ namespace sw
                 return true;
             }
 
-            static constexpr float32 kFaceHeight = 0.9f; ///< 겨누는 높이(몸 가운데, m) — 반동이 위로 튀어도 몸 안에 남는다
+            static constexpr float32 kFaceHeight = 0.9f;  ///< 겨누는 높이(몸 가운데, m) — 반동이 위로 튀어도 몸 안에 남는다
+            static constexpr float32 kChestRatio = 0.55f; ///< 적을 겨누는 높이(키에 곱한다 — 자동 조준 `_chestHeight` 와 같은 값)
+
+            /**
+             * @brief `cheat.shooter.aim <object|enemy> [height]` — 슈터 플레이어를 이름 붙은 오브젝트의 자리(주 씬 컴포넌트, 위로 height m)로, `enemy` 면 가장 가까운 적의 가슴으로 돌립니다.
+             * @details 정해진 벽 · 바닥 · 몸을 쏘는 시나리오의 손이다(`shooter3d_hitdecals`). 겨눌 것이 없으면 그 까닭이 답이고 돌리지 않는다.
+             */
+            static bool runAim( const vector<string>& listArgument, string& outReply )
+            {
+                float32 height = 0.0f;
+                if ( listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && StringUtil::parseFloat( listArgument[1], height ) == false ) )
+                    return false;
+                expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
+                if ( collected.has_value() == false )
+                {
+                    outReply = string( collected.error().message() );
+                    return true;
+                }
+                StringBuilder<constant::buffer::kMax256> replyBuilder;
+                const bool                               bEnemy = listArgument.front() == "enemy";
+                for ( ShooterPlayerComponent* pPlayer : *collected )
+                {
+                    GameObject*                 pOwner   = pPlayer->getOwner();
+                    const GameObjectManager*    pManager = pOwner->getManager();
+                    FirstPersonCameraComponent* pCamera  = pOwner->getComponent<FirstPersonCameraComponent>();
+                    if ( pCamera == nullptr )
+                        continue;
+                    const WorldOrigin&              origin = pManager->getWorldOrigin();
+                    const float3                    eye    = origin.toAbsolute( pPlayer->getEyePosition() );
+                    optional<float3>                target;
+                    const ShooterGameModeComponent* pGameMode = bEnemy ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
+                    if ( pGameMode != nullptr )
+                    {
+                        float32 best = MathUtil::kMaxFloat;
+                        for ( const ShooterEnemyView& view : pGameMode->getEnemyViews() )
+                        {
+                            const float3  chest    = view._position._value + float3{ 0.0f, view._height * kChestRatio + height, 0.0f };
+                            const float32 distance = float3::getDistance( eye, chest );
+                            if ( distance < best )
+                            {
+                                best   = distance;
+                                target = chest;
+                            }
+                        }
+                    }
+                    else if ( bEnemy == false )
+                    {
+                        const GameObject*     pObject = engine::findActiveObject( hashed_string( listArgument.front() ) );
+                        const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+                        if ( pScene != nullptr )
+                            target = origin.toAbsolute( pScene->getWorldPosition() ) + float3{ 0.0f, height, 0.0f };
+                    }
+                    if ( target.has_value() == false )
+                    {
+                        replyBuilder.appendFormat( "cheat.shooter.aim: nothing named '%#' to aim at", listArgument.front() );
+                        outReply = string( replyBuilder.view() );
+                        return true;
+                    }
+                    const float3 toTarget = *target - eye;
+                    pCamera->setAngles( MathUtil::atan2( toTarget._x, toTarget._z ), MathUtil::atan2( toTarget._y, float3{ toTarget._x, 0.0f, toTarget._z }.getLength() ) );
+                }
+                replyBuilder.appendFormat( "cheat.shooter.aim turned %# player(s) to '%#'", collected->size(), listArgument.front() );
+                outReply = string( replyBuilder.view() );
+                return true;
+            }
 
             /** @brief `cheat.shooter.projectile [id]` — 슈터 플레이어의 지금 무기에 탄을 장전합니다. id 를 빼면 그 무기의 기본 탄입니다(무기 · 탄 조합 시나리오). */
             static bool runProjectile( const vector<string>& listArgument, string& outReply )
@@ -282,6 +339,36 @@ namespace sw
                 outValue = static_cast<float64>( pGameMode->getEffectCreatedCount() );
                 return true;
             }
+
+            /** @brief 감시 값 `Shooter.EffectsShowing` 입니다. 지금 보이는 탄착 · 섬광 구와 탄도선 수입니다(수명이 다해 숨은 풀 인스턴스는 빠진다). */
+            [[nodiscard]] static bool readEffectsShowing( SceneIterationKey key, const GameObjectManager* pManager, float64& outValue )
+            {
+                if ( pManager == nullptr )
+                    return false;
+                uint32 showing = 0;
+                pManager->forEachComponentOfType<ShooterEffectComponent>( key, [&showing]( const ShooterEffectComponent* pEffect )
+                { showing += pEffect->isIdle() ? 0u : 1u; } );
+                outValue = static_cast<float64>( showing );
+                return true;
+            }
+
+            /** @brief 감시 값 `Shooter.NearestEnemyDistance` 입니다. 첫 슈터 플레이어의 눈에서 가장 가까운 적 가슴까지 거리(m)이고, 적이 없으면 값이 없습니다. */
+            [[nodiscard]] static bool readNearestEnemyDistance( const ShooterPlayerComponent& player, float64& outValue )
+            {
+                const GameObject*               pOwner    = player.getOwner();
+                const GameObjectManager*        pManager  = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                const ShooterGameModeComponent* pGameMode = pManager != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, player.getGameMode() ) : nullptr;
+                if ( pGameMode == nullptr || pGameMode->getEnemyViews().empty() )
+                    return false;
+                const float3 eye  = pManager->getWorldOrigin().toAbsolute( player.getEyePosition() );
+                float32      best = MathUtil::kMaxFloat;
+                for ( const ShooterEnemyView& view : pGameMode->getEnemyViews() )
+                {
+                    best = MathUtil::min( best, float3::getDistance( eye, view._position._value + float3{ 0.0f, view._height * ShooterDevCommandsInternal::kChestRatio, 0.0f } ) );
+                }
+                outValue = static_cast<float64>( best );
+                return true;
+            }
         };
     } // namespace
 
@@ -302,14 +389,20 @@ namespace sw
     SW_DEV_COMMAND( CheatShooterGod, "cheat.shooter.god", "cheat.shooter.god", "Toggle damage immunity of every shooter player", &ShooterDevCommandsInternal::runGod );
     SW_DEV_COMMAND( CheatShooterDown, "cheat.shooter.down", "cheat.shooter.down", "Down every living shooter player at once (clears damage immunity)", &ShooterDevCommandsInternal::runDown );
     SW_DEV_COMMAND( CheatShooterFace, "cheat.shooter.face", "cheat.shooter.face", "Turn the connected player toward the nearest other player", &ShooterDevCommandsInternal::runFace );
+    SW_DEV_COMMAND( CheatShooterAim, "cheat.shooter.aim", "cheat.shooter.aim <object|enemy> [height]",
+                    "Turn every shooter player toward a named object (plus height m), or toward the chest of the nearest enemy", &ShooterDevCommandsInternal::runAim );
     SW_DEV_COMMAND( ShooterProjectile, "cheat.shooter.projectile", "cheat.shooter.projectile [projectile id]",
                     "Load a projectile into the current weapon of every shooter player (no id: the weapon's own projectile)", &ShooterDevCommandsInternal::runProjectile );
     SW_AUTOMATION_GETTER_WATCH( shooterEnemyHitCount, "Shooter.EnemyHitCount", "Shots of the first shooter player that hit an enemy", ShooterPlayerComponent, &ShooterPlayerComponent::getHitCount );
     SW_AUTOMATION_GETTER_WATCH( shooterServerHealth, "Shooter.ServerHealth", "Health the match server last reported to the first shooter player (-1 before the first report)", ShooterPlayerComponent, &ShooterPlayerComponent::getServerHealth );
     SW_AUTOMATION_GETTER_WATCH( shooterServerKillCount, "Shooter.ServerKillCount", "Kills the match server last reported to the first shooter player (0 without a server)", ShooterPlayerComponent, &ShooterPlayerComponent::getServerKillCount );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterPlayerControllerKind, "Shooter.PlayerControllerKind", "Who possesses the first shooter player: 0 the player, 1 an AI (auto play), -1 none", ShooterPlayerComponent, &ShooterDevCommandsInternal::readControllerKind );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterPlayerControllerKind, "Shooter.PlayerControllerKind", "PawnControllerKind name of who possesses the first shooter player", ShooterPlayerComponent, &ShooterDevCommandsInternal::readControllerKind );
     SW_AUTOMATION_WATCH( shooterEffectCreatedCount, "Shooter.EffectCreatedCount", "Instances the effect pools of the shooter game mode created so far (reuse does not count)",
                          &ShooterEffectWatchInternal::readEffectCreatedCount );
+    SW_AUTOMATION_SCENE_WATCH( shooterEffectsShowing, "Shooter.EffectsShowing", "Hit and flash spheres and tracers showing now (pool instances whose lifetime ran out are hidden)",
+                               &ShooterEffectWatchInternal::readEffectsShowing );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "Distance (m) from the first shooter player's eye to the nearest enemy chest; no value without enemies",
+                                   ShooterPlayerComponent, &ShooterEffectWatchInternal::readNearestEnemyDistance );
 } // namespace sw
 
 namespace sw

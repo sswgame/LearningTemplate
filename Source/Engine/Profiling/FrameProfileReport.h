@@ -8,14 +8,14 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 프로파일 구간 하나의 측정 창 요약입니다(`FrameProfiler::report` 표의 한 줄과 같은 값). */
+    /** @brief 프로파일 구간 하나의 측정 창 요약입니다(`FrameProfilerSubsystem::report` 표의 한 줄과 같은 값). */
     REFLECT()
     struct SW_API FrameProfileScopeSummary
     {

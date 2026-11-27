@@ -10,7 +10,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -44,9 +44,9 @@ namespace sw
         }
         /** @brief 루트의 속성을 리플렉션 구조체로 읽습니다(`XMLFields::readProperties` — 속성만 본다). */
         template <typename TDef>
-        [[nodiscard]] bool readProperties( TDef& outDef, string_view sourceName, std::initializer_list<string_view> listHandRead = {} ) const
+        [[nodiscard]] bool readProperties( TDef& outDef, ValidationContext& context, std::initializer_list<string_view> listHandRead = {} ) const
         {
-            return XMLFields::readProperties( _node, outDef, sourceName, listHandRead );
+            return XMLFields::readProperties( _node, outDef, context, listHandRead );
         }
 
         /** @brief 표로 적을 수 없는 손 읽기의 입구입니다. 부르는 자리마다 왜 표가 아닌지 한 줄 적는다. */

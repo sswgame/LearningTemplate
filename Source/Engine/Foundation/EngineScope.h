@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
@@ -25,7 +25,7 @@ namespace sw
         SW_API bool isHostOnlySubsystem( uint64 typeHash );
         /**
          * @brief 게임 인스턴스의 수명 경계를 엔진 · 모듈 서브시스템에 알립니다 — `SubsystemLifetime::GameInstance` 로 등록한 것이 상태를 비운다. 게임 스레드에서 부릅니다.
-         * @details 게임 다시 시작(`GameModuleManager::restartGame`) · 타이틀 복귀(`GameSceneFlow`) · PIE 시작과 멈춤이 모두 이 함수 하나를 부른다. 자동화 단계는 게임 다시 시작이다.
+         * @details 게임 다시 시작(`GameModuleManager::restartGame`) · 타이틀 복귀(`GameSceneSubsystem`) · PIE 시작과 멈춤이 모두 이 함수 하나를 부른다. 자동화 단계는 게임 다시 시작이다.
          *          모듈 핫 리로드 · 장치 교체는 월드와 연결을 잇는 인스턴스 재생성이라 경계가 아니다(부르지 않는다). 엔진이 묶이지 않았으면 할 일이 없다.
          */
         SW_API void notifyGameInstanceBoundary( GameInstanceBoundary boundary );

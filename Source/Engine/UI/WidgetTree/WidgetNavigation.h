@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -20,7 +20,8 @@ namespace sw
         Left,
         Right,
         Next,
-        Previous
+        Previous,
+        Count ///< 방향 수(방향 표 크기)
     };
 } // namespace sw
 

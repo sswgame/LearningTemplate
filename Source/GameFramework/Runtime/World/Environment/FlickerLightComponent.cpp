@@ -2,7 +2,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Object/Component/Component.h"

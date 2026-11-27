@@ -1,13 +1,13 @@
 /**
  * @file UIInputRouter.h
- * @brief 입력을 UI 이벤트로 보내는 쪽입니다. 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식을 가집니다(`UISystem` 의 값 멤버).
+ * @brief 입력을 UI 이벤트로 보내는 쪽입니다. 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식을 가집니다(`UISubsystem` 의 값 멤버).
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -16,14 +16,14 @@
 #include "Engine/UI/Input/UIInputConsumption.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
 
 namespace sw
 {
     struct RawInputEvent;
 
-    class InputManager;
+    class InputSubsystem;
     class InputMap;
     class UIScreen;
 
@@ -49,8 +49,8 @@ namespace sw
 {
     /**
      * @class UIInputRouter
-     * @brief 입력 라우팅 규칙입니다(CommonUI 의 `UCommonUIActionRouter` 에 해당). 화면 스택은 갖지 않고, 부르는 쪽(`UISystem`)이 활성 화면과 화면 목록을 넘깁니다.
-     * @details 프레임 순서는 `UISystem::processInput` 이 정한다(장치 갱신, 입력 방식, 포인터, 액션, 키보드 포커스).
+     * @brief 입력 라우팅 규칙입니다(CommonUI 의 `UCommonUIActionRouter` 에 해당). 화면 스택은 갖지 않고, 부르는 쪽(`UISubsystem`)이 활성 화면과 화면 목록을 넘깁니다.
+     * @details 프레임 순서는 `UISubsystem::processInput` 이 정한다(장치 갱신, 입력 방식, 포인터, 액션, 키보드 포커스).
      *          UI 가 사용한 액션의 물리 입력은 뗄 때까지 소비된 입력이다. 텍스트 입력 위젯이 포커스를 가지면 키보드 포커스 `UI` 를 잡고, 그동안 UI 액션은 Back 과 Tab 만 받는다.
      *          글자 콜백을 자기 주소로 등록하므로 옮기거나 복사하지 않는다.
      */
@@ -66,14 +66,14 @@ namespace sw
          * @brief 입력을 연결하고 글자 콜백을 등록합니다. @p uiInputMapPath 가 비면 UI 액션이 없습니다(포인터만 동작).
          * @return 액션 맵을 지정했는데 읽지 못하면 false 입니다(입력은 연결된 채로 남습니다).
          */
-        [[nodiscard]] bool initialize( InputManager& inputManager, const AssetID& assetID );
+        [[nodiscard]] bool initialize( InputSubsystem& inputManager, const AssetID& assetID );
         /** @brief 키보드 포커스와 글자 콜백을 놓고 액션 맵과 소비 기록을 지웁니다. */
         void shutdown();
 
         /** @brief 이번 프레임의 소비 기록과 UI 액션 맵을 갱신하고 프레임 시간을 기억합니다(액션 이벤트에 싣습니다). */
         void update( float32 deltaSeconds );
         /**
-         * @brief 이번 프레임의 탐색 입력이 포커스를 옮기지 않게 합니다 — 입력 방식이 탐색으로 바뀌며 기본 포커스를 잡은 프레임(`UISystem::setInputMode`).
+         * @brief 이번 프레임의 탐색 입력이 포커스를 옮기지 않게 합니다 — 입력 방식이 탐색으로 바뀌며 기본 포커스를 잡은 프레임(`UISubsystem::setInputMode`).
          * @details 첫 탐색 입력은 기본 포커스를 보이는 데만 쓴다(`handleNavigation` 규칙). 방식 전환이 먼저 포커스를 잡으면 같은 프레임의 그 입력이 한 칸 더 옮겼다. 다음 `update` 가 푼다.
          */
         void holdNavigationThisFrame() { _bFocusOnlyThisFrame = SW_TRUE; }
@@ -127,7 +127,7 @@ namespace sw
         UIInputConsumption&       getConsumption() { return _consumption; }
         const UIInputConsumption& getConsumption() const { return _consumption; }
         UIInputMode               getInputMode() const { return _inputMode; }
-        InputManager*             getInputManager() const { return _pInput; }
+        InputSubsystem*           getInputManager() const { return _pInput; }
         /** @brief UI 액션 맵입니다(액션 맵을 지정하지 않았으면 nullptr). */
         InputMap* getUIInputMap() const { return _uiInputMap.get(); }
 
@@ -159,10 +159,10 @@ namespace sw
         vector<UIRoutedPointerEvent> _listFramePointerEvent; ///< 이번 프레임에 보낸 포인터 이벤트입니다(`getFramePointerEvents`).
         UIInputConsumption           _consumption;
         unique_ptr<InputMap>         _uiInputMap; ///< UI 액션 맵입니다(레이어 `UI` 는 활성 화면이 있을 때만 켭니다).
-        InputManager*                _pInput;
+        InputSubsystem*              _pInput;
         Subscription                 _textInputSubscription;       ///< 입력 관리자의 UI 포커스 글자 칸 구독
         Subscription                 _textCompositionSubscription; ///< 입력 관리자의 UI 포커스 조합 글자 칸 구독
-        Subscription                 _keyboardFocus;               ///< 글자 위젯이 포커스를 가진 동안 쥔 키보드(`InputManager::claimKeyboardFocus`)
+        Subscription                 _keyboardFocus;               ///< 글자 위젯이 포커스를 가진 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
         float2                       _lastPointerPosition;
         int2                         _lastMousePixel;     ///< 입력 방식을 정할 때 본 마지막 커서 위치입니다(창 픽셀).
         float32                      _stickRepeatSeconds; ///< 스틱 탐색의 다음 반복까지 남은 시간입니다.

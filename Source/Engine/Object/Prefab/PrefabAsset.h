@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -35,6 +35,7 @@ namespace sw
     struct ObjectIdentity;
 
     class AssetLoadScope;
+    class AssetReadOrigin;
     class GameObject;
     class GameObjectManager;
     class JSONDocument;
@@ -121,7 +122,7 @@ namespace sw
         /** @brief Shipping 쿠킹용 PFB2 바이너리로 저장합니다(magic + version + name + 상태 데이터 + 중첩 인스턴스 노드). */
         [[nodiscard]] bool saveToBinaryFile( const AbsolutePath& absPath ) const;
         /**
-         * @brief GameObject 상태에서 프리팹을 채웁니다. 그 오브젝트가 스폰한 중첩 프리팹 부품(`PrefabInstanceRegistry`)은 중첩 인스턴스 노드가 됩니다.
+         * @brief GameObject 상태에서 프리팹을 채웁니다. 그 오브젝트가 스폰한 중첩 프리팹 부품(`PrefabInstanceRegistrySubsystem`)은 중첩 인스턴스 노드가 됩니다.
          * @details 부품마다 원본 프리팹과 다른 점을 오버라이드로 적는다(에디터의 Apply to Prefab 이 부품의 수정을 바깥 프리팹에 쓰는 경로). 부품이 아닌
          *          자식 오브젝트는 프리팹에 실리지 않는다 — 프리팹은 루트 오브젝트 하나와 중첩 인스턴스로만 이뤄진다.
          * @param pNestedPrefabs 부품의 원본 프리팹을 읽을 캐시입니다. nullptr 이면 엔진의 프리팹 캐시이고, 엔진이 없으면 부품을 싣지 못하고 경고합니다.
@@ -138,8 +139,8 @@ namespace sw
         const string& getBasePath() const { return _basePath; }
         /** @brief 저장을 변형으로 할지 정합니다(에디터가 `setFromGameObject` 뒤에 파일의 부모를 되돌려 놓는다 — `readBasePathFromSource`). */
         void setBasePath( string_view basePath ) { _basePath = string{ basePath }; }
-        /** @brief 이름과 상태 글만 채운 자산으로 만듭니다(저장이 기본값을 뺀 글이 같게 읽히는지 맞대는 데 쓴다). 상태가 비면 false 입니다. */
-        [[nodiscard]] bool setStateForCompare( string_view name, string_view stateText, PrefabStateFormat format );
+        /** @brief 이름과 루트 상태 글을 바꿉니다. 중첩 인스턴스는 그대로다(저장이 기본값을 뺀 글이 같게 읽히는지 맞대기, 쿠킹 변환이 고친 루트 쓰기). 상태가 비면 false 입니다. */
+        [[nodiscard]] bool setNameAndState( string_view name, string_view stateText, PrefabStateFormat format );
         /** @brief 파일 글(XML · JSON)에 적힌 부모 경로입니다. 없으면 빈 글입니다. */
         [[nodiscard]] static string readBasePathFromSource( string_view sourceText );
         /** @brief 변형 파일이 적은 다른 점입니다(`PrefabCache::findFieldOrigin`). 변형이 아니면 빈 글입니다. */
@@ -202,11 +203,11 @@ namespace sw
         /**
          * @brief XML 원본 읽기 입구 둘(`loadFromXMLFile` · `loadFromDiskFile`)이 읽은 문서를 풉니다.
          * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 `string_view` 가 어느 쪽으로도 흘러간다.
-         * @param bRead 입구의 읽기 결과입니다. @param absPath 로그에 찍는 경로(리소스면 푼 절대 경로)입니다.
+         * @param bRead 입구의 읽기 결과입니다. @param origin 읽은 자리입니다(로그 이름 · 프리팹 이름).
          */
-        [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const string& absPath, AssetLoadScope& loadScope );
+        [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, AssetLoadScope& loadScope );
         /** @brief JSON 원본 읽기 입구 둘(`loadFromJSONFile` · `loadFromDiskFile`)이 읽은 문서를 풉니다. */
-        [[nodiscard]] bool readJSONSource( JSONDocument& doc, bool bRead, const string& absPath );
+        [[nodiscard]] bool readJSONSource( JSONDocument& doc, bool bRead, const AssetReadOrigin& origin );
 
         /**
          * @brief 상태를 다른 형식의 텍스트로 옮깁니다(XML ↔ JSON). 매니저가 있는 임시 오브젝트를 거칩니다.
@@ -232,7 +233,7 @@ namespace sw
         vector<vector<uint8>>      _listNestedSpawnTemplate; ///< 중첩 노드마다의 스폰 원형(`_listNestedInstance` 와 같은 순서). 펼친 노드만 찬다
         PrefabStateFormat          _stateFormat;
         // `_bValid` 라는 이름은 이 저장소에서 두 가지다. 여기와 `RenderFramePacket` 은
-        // `uint8 : 1` 비트필드이고, `EditorWorkspace` 와 `SceneDocument` 는 진짜 `bool` 이다.
+        // `uint8 : 1` 비트필드이고, `EditorWorkspaceSubsystem` 와 `SceneDocument` 는 진짜 `bool` 이다.
         // `Style/BitfieldBoolean` 린트는 이름으로만 판정하므로 그런 이름은 일부러 건너뛴다
         // (오탐보다 누락이 낫다는 판단). 그래서 여기서는 `SW_TRUE`/`SW_FALSE` 를 손으로 지킨다.
         uint8                  _bValid   : 1;

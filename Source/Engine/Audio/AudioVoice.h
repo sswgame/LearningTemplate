@@ -7,16 +7,16 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Audio/AudioBinaural.h"
-#include "Engine/Audio/AudioBlock.h"
+#include "Engine/Audio/AudioBinauralFilter.h"
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioClip.h"
+#include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioPanDirection.h"
-#include "Engine/Audio/AudioStream.h"
-#include "Engine/Audio/DSP/AudioBiquad.h"
+#include "Engine/Audio/AudioStreamSource.h"
+#include "Engine/Audio/DSP/AudioBiquadFilter.h"
 
 namespace sw
 {

@@ -16,7 +16,7 @@
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
-#include "Engine/Renderer/Extension/RenderExtensionRegistry.h"
+#include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
@@ -66,7 +66,7 @@ namespace sw
 
     void FrameExtensionHost::logFailureOnce( string_view key, const char* pReason, string_view detail )
     {
-        RenderExtensionRegistry* const pRegistry = engine::findSubsystem<RenderExtensionRegistry>();
+        RenderExtensionRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderExtensionRegistrySubsystem>();
         if ( pRegistry == nullptr || pRegistry->recordFailureOnce( key ) )
             SW_LOG_ERROR_ID( "RenderExtension.Failed", "Extension render: %# '%#'", pReason, detail );
     }
@@ -77,7 +77,7 @@ namespace sw
         return it != _mapMesh.end() ? it->second.get() : nullptr;
     }
 
-    bool FrameExtensionHost::collectFrame( RenderExtensionRegistry& registry, uint32 outputWidth, uint32 outputHeight )
+    bool FrameExtensionHost::collectFrame( RenderExtensionRegistrySubsystem& registry, uint32 outputWidth, uint32 outputHeight )
     {
         releaseFrame();
         if ( _pDevice == nullptr )
@@ -163,14 +163,14 @@ namespace sw
         }
 
         // 2-2) 처음 보는 프로그램의 셰이더를 워커가 한 번에 데운다 — 렌더 스레드가 하나씩 컴파일하지 않는다(`FramePSOManager::createPassPSOS` 와 같은 모양).
-        vector<FramePSOManager::ExtensionProgramRequest> listProgramRequest;
+        vector<RHIPipelineStateDesc> listProgramDesc;
         for ( const AcceptedPass& accepted : listAccepted )
         {
             const ExtensionPassParams& params = accepted._pass._params;
             if ( params._program._shaderPath.empty() == false )
-                listProgramRequest.push_back( FramePSOManager::ExtensionProgramRequest{ &params._program, accepted._colorFormat, params._depthAttachment.empty() == false } );
+                listProgramDesc.push_back( params._program.makePSODesc( accepted._colorFormat, params._depthAttachment.empty() == false ) );
         }
-        _psoManager.warmExtensionPrograms( listProgramRequest );
+        _psoManager.warmGraphicsShaders( listProgramDesc );
 
         // 2-3) 프로그램 PSO 를 차례로 만들고(드라이버 생성은 직렬이다) 받아들인다.
         uint64 signature{ 0 };
@@ -180,7 +180,7 @@ namespace sw
             const ExtensionPassParams& params = pass._params;
             if ( params._program._shaderPath.empty() == false )
             {
-                pass._pso = _psoManager.getOrCreateExtensionProgramPSO( params._program, accepted._colorFormat, params._depthAttachment.empty() == false );
+                pass._pso = _psoManager.getOrCreateGlobalPSO( params._program.makePSODesc( accepted._colorFormat, params._depthAttachment.empty() == false ), "extension program" );
                 if ( pass._pso == 0 )
                 {
                     const char* const                        pReason = "pass program PSO could not be created";

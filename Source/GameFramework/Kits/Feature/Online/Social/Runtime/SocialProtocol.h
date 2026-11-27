@@ -11,13 +11,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 namespace sw
@@ -132,8 +132,8 @@ namespace sw
     struct GuildAssetRequest
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{}; ///< 상한은 `LedgerConstant::kMaxAssetIDSize` 와 같다
+        PROPERTY()
+        LedgerAssetID _assetID{}; ///< 규칙 밖 글은 와이어 읽기가 거절한다(`LedgerAssetID::validateRead`)
         PROPERTY()
         int64 _amount{ 0 }; ///< 1 이상
         PROPERTY()
@@ -147,8 +147,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         AccountID _otherID{ kInvalidAccountID }; ///< 허용을 받는 멤버이다
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{}; ///< 상한은 `LedgerConstant::kMaxAssetIDSize` 와 같다
+        PROPERTY()
+        LedgerAssetID _assetID{}; ///< 규칙 밖 글은 와이어 읽기가 거절한다(`LedgerAssetID::validateRead`)
         PROPERTY()
         int64 _amount{ 0 }; ///< 부여의 한도(1 이상, 덮어쓴다). 회수는 보지 않는다
     };

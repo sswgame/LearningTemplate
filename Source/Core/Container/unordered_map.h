@@ -16,13 +16,13 @@
  *          순회 순서(넣은 순서, `erase` 는 마지막 원소를 빈 슬롯으로 옮긴다)와 무효화 규칙은 두 구성에서 같습니다.
  */
 #pragma once
-#include "Core/Concurrency/DataRaceDetector.h"
+#include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/DenseHashTable.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Memory/Memory.h"
 

@@ -7,12 +7,13 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/ConstantBufferPagePool.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
 using namespace sw;
 
@@ -61,16 +62,20 @@ namespace
             _listEvent.push_back( FactoryEvent{ 'U', index.getValue() } );
             return true;
         }
-        void writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void*, uint32 ) override { _listWritten.push_back( slice ); }
+        uint64 findBufferAccessBytesNative( RHIBufferHandle ) const override { return _pageBytes; }
+        void   writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override
+        {
+            _listWritten.push_back( RHIBufferSlice{ write.getBuffer(), write.getOffset(), static_cast<uint32>( write.getCapacity() ) } );
+        }
 
         RHIBufferHandle        createVertexBufferNative( const void*, uint32 ) override { return 0; }
         RHIBufferHandle        createGPUVertexBufferNative( uint32 ) override { return 0; }
         RHIBufferHandle        createIndexBufferNative( const void*, uint32 ) override { return 0; }
-        void                   updateGeometryBufferRegionsNative( RHIBufferHandle, const void*, const RHIBufferCopyRegion*, uint32 ) override {}
-        void                   updateStructuredBufferRegionsNative( RHIBufferHandle, const void*, const RHIBufferCopyRegion*, uint32 ) override {}
-        RHITransferSubmit      submitTextureUploadNative( RHITextureHandle, const RHITextureUploadDesc& ) override { return RHITransferSubmit::rejected(); }
-        RHITransferSubmit      submitTextureRegionUploadNative( RHITextureHandle, const RHITextureRegionUploadDesc& ) override { return RHITransferSubmit::rejected(); }
-        RHITransferSubmit      submitTextureReadbackNative( RHITextureHandle, uint32, uint32, RHITextureMipSpan& ) override { return RHITransferSubmit::rejected(); }
+        void                   updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
+        void                   updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& ) override {}
+        RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
         RHITransferStatus      pollTransfer( RHITransferTicket ) override { return RHITransferStatus::Failed; }
         bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
         void                   discardTextureReadback( RHITransferTicket ) override {}
@@ -81,21 +86,19 @@ namespace
         RHIBufferHandle        createReadbackBufferNative( uint32, uint32 ) override { return 0; }
         [[nodiscard]] bool     readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override { return false; }
         RHITextureHandle       createTexture2DNative( const RHITextureDesc& ) override { return 0; }
-        RHIFormat              getTextureFormat( RHITextureHandle ) const override { return RHIFormat::Unknown; }
         RHITextureSRVIndex     registerBindlessTextureNative( RHITextureHandle ) override { return kInvalidDescriptorIndex; }
         bool                   rebindBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         RHITextureSRVIndex     reserveBindlessTextureIndexNative() override { return kInvalidDescriptorIndex; }
         bool                   activateReservedBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         uint64                 findAllocationBytesNative( RHIBufferHandle ) const override { return kRHIMemoryUnknownBytes; }
         uint64                 findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& ) const override { return kRHIMemoryUnknownBytes; }
-        bool                   describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo ) override
+        bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             outInfo._bShaderResource      = SW_TRUE;
             outInfo._bUnorderedAccess     = SW_TRUE;
             outInfo._bFirstUploadComplete = SW_TRUE;
             return texture != 0;
         }
-        uint32                  findConstantPageBytesNative( RHIBufferHandle ) override { return _pageBytes; }
         bool                    unregisterBindlessTextureNative( RHITextureSRVIndex ) override { return true; }
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle ) override { return kInvalidDescriptorIndex; }
         RHIUnorderedAccessIndex registerBindlessBufferUAVNative( RHIBufferHandle ) override { return kInvalidDescriptorIndex; }

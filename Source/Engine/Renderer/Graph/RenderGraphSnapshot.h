@@ -2,13 +2,13 @@
  * @file RenderGraphSnapshot.h
  * @brief 컴파일한 렌더 그래프의 결과(실행 순서 패스 · 레벨 · 큐 · 전이 수, 자원 · 수명 · 접근)를 값으로 옮긴 사본입니다 — 에디터의 렌더 그래프 그림과 개발 명령이 읽는다.
  * @details 언리얼 RDG Insights 의 패스 · 자원 · 수명 · 전이 표, 유니티 Render Graph Viewer 의 자원 접근 격자 자리다. 그래프는 렌더 스레드의 것이라 그 스레드에서 `build` 하고
- *          값만 다른 스레드로 넘긴다(`RenderDebugRegistry`). 전이 수는 실행과 같은 추론(`RenderGraphExecutionContext::transitionTo`)을 빈 문맥으로 다시 돌려 센다 — 들인 자원의 처음 접근은 심는다.
+ *          값만 다른 스레드로 넘긴다(`RenderDebugRegistrySubsystem`). 전이 수는 실행과 같은 추론(`RenderGraphExecutionContext::transitionTo`)을 빈 문맥으로 다시 돌려 센다 — 들인 자원의 처음 접근은 심는다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Renderer/Graph/RenderGraph.h"
 

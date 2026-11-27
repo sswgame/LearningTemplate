@@ -4,12 +4,12 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.h"
 
@@ -26,7 +26,7 @@ namespace sw::editor
         void openMeshModifiersPanel()
         {
             EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-            if ( editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<MeshModifiersPanel>( true ) )
+            if ( editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<MeshModifiersPanel>( true ) )
                 SW_LOG_INFO_ID( "MeshModifiersCommands.MeshModifiersPanelOpened", "Mesh Modifiers panel opened" );
         }
     } // namespace

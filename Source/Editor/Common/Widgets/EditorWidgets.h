@@ -4,8 +4,8 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Color.h"
 #include "Core/String/fixed_string.h"
 
@@ -354,9 +354,9 @@ namespace sw::editor
          * @details 예전에는 끌기가 상대 경로, 콘텐츠 브라우저 명령이 절대 경로를 올려 같은 에셋이 두 id 였다(한쪽에서 만든 id 를 다른 쪽이 풀면 다른 글이 나왔다).
          *          디스크 경로(절대)는 받지 않는다 — 넘기면 멈춘다. 디스크 자리가 필요한 쪽은 `findAssetPayload` 로 받은 에셋 id 를 `AssetPaths::findLooseFile` 로 푼다.
          */
-        static uint64 registerAssetPayload( string_view resourceID );
+        static uint64 registerAssetPayload( string_view assetID );
         /** @brief `registerAssetPayload` 가 만든 id 의 에셋 id 입니다. 모르는 id 면 false 입니다. */
-        [[nodiscard]] static bool findAssetPayload( uint64 id, string& outResourceID );
+        [[nodiscard]] static bool findAssetPayload( uint64 id, string& outAssetID );
 
         /**
          * @brief 현재 아이템을 애셋 끌기 원본으로 만듭니다. 페이로드는 `{Asset, 에셋 id 의 id}` 다(`registerAssetPayload`).

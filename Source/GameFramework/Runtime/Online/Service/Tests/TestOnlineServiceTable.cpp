@@ -1,14 +1,14 @@
 #include "pch.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 
 #include "GameFramework/Runtime/Online/Identity/AccountIdentity.h"
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
-#include "GameFramework/Runtime/Online/Mail/ServiceMailTypes.h"
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Mail/ServiceMailAttachment.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 // OnlineServiceTableTest — 온라인 서비스의 와이어 표: 메서드 영역(메서드 · 알림 절반), 메서드 표의 번호(toMethod · toPush · toIndex),

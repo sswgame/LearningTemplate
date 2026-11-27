@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
@@ -8,17 +8,17 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/VFX/Model/VFXPreviewViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
@@ -35,7 +35,7 @@ namespace sw::editor
     class VFXPreviewPanel : public EditorPreviewPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "vfx_preview";
 
         VFXPreviewPanel();
@@ -114,7 +114,7 @@ namespace sw::editor
             /** @brief 열린 VFX 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const VFXPreviewPanel* findOpenPanel()
             {
-                return EditorPanelManager::findOpenPanelInEditorContext<VFXPreviewPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<VFXPreviewPanel>();
             }
 
             [[nodiscard]] static bool readParticleCount( const GameObjectManager* /*pManager*/, float64& outValue )

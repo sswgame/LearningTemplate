@@ -9,7 +9,7 @@
 #pragma once
 #include "Core/Foundation/ASCIIUtil.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

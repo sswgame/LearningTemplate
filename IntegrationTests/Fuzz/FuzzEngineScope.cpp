@@ -13,7 +13,7 @@
 #include "Core/Subsystem/SubsystemScope.h"
 
 #include "Engine/Engine.h"
-#include "Engine/Module/ModuleTypeRegistry.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleManager/ModuleLoaderSubsystem.h"
 

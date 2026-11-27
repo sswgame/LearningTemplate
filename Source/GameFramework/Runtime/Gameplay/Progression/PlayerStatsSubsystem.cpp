@@ -8,7 +8,7 @@
 
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -70,7 +70,7 @@ namespace sw
         using Internal = PlayerStatsSubsystemInternal;
         if ( _settings._statCatalog.isSet() == false )
             return SubsystemInitResult::Succeeded; // 통계를 쓰지 않는 게임이다
-        const UserSettingsManager* const pUserSettings = game::findSubsystem<UserSettingsManager>();
+        const UserSettingsSubsystem* const pUserSettings = game::findSubsystem<UserSettingsSubsystem>();
         // 전용 서버에는 설정 객체가 있어도 기동 단계(`kClient`)가 돌지 않아 저장 자리가 비어 있다 — 객체의 유무가 아니라 자리로 가른다.
         if ( pUserSettings == nullptr || pUserSettings->getUserFilePath().empty() )
         {
@@ -83,7 +83,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PlayerStatsSubsystem.CatalogNotRead", "Player stats: the stat catalog '%#' could not be read", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Failed;
         }
-        const string                      gameName = FileUtil::getFileNamePart( FileUtil::trimTrailingSlashes( game::getSubsystem<const GameConfig>()._packRoot.get() ) );
+        const string                      gameName = PathText::getFileNamePart( PathText::trimTrailingSlashes( game::getSubsystem<const GameConfig>()._packRoot.get() ) );
         const AbsolutePath                folder   = pUserSettings->getUserFilePath().getParent().join( Internal::kPlatformFolderName ).join( gameName );
         unique_ptr<LocalPlatformServices> pLocal   = make_unique<LocalPlatformServices>( folder );
         _pLocalPlatform                            = pLocal.get();

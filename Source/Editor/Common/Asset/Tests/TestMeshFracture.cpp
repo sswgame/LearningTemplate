@@ -1,11 +1,12 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Asset/ModelImport/MeshFracture.h"
+#include "Editor/Common/Asset/ModelImport/MeshFractureUtil.h"
 
 #include "Engine/Destruction/Fracture/FractureAsset.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -58,12 +59,12 @@ namespace
         }
 
         /** @brief 상자 하나를 쪼갭니다. 실패하면 테스트가 집니다. */
-        static FractureAsset fractureBox( const FractureSettings& settings )
+        static FractureAsset fractureBox( const FractureSettings& fractureSettings )
         {
             vector<MeshVertex> listVertex;
             vector<uint32>     listIndex;
             makeBox( float3{}, listVertex, listIndex );
-            expected<FractureAsset> asset = MeshFractureUtil::fracture( listVertex, listIndex, settings );
+            expected<FractureAsset> asset = MeshFractureUtil::fracture( listVertex, listIndex, fractureSettings );
             SW_EXPECT_TRUE_MSG( asset.has_value(), asset.has_value() ? "" : asset.error().message().data() );
             return asset.has_value() ? std::move( *asset ) : FractureAsset{};
         }
@@ -196,14 +197,14 @@ SW_TEST_CASE( MeshFractureTest, PointInsideUsesWinding )
 // 고른 쪼개기: 조각들의 부피 합이 원래와 같고, 조각마다 닫혀 있고, 연결로 모두 이어지며, 안쪽 면이 생긴다.
 SW_TEST_CASE( MeshFractureTest, UniformPiecesPartitionTheVolume )
 {
-    FractureSettings settings;
-    settings._pieceCount      = 12;
-    settings._seed            = 7;
-    const FractureAsset asset = Util::fractureBox( settings );
+    FractureSettings fractureSettings;
+    fractureSettings._pieceCount = 12;
+    fractureSettings._seed       = 7;
+    const FractureAsset asset    = Util::fractureBox( fractureSettings );
 
     SW_REQUIRE_TRUE( asset.getPieceCount() > 1 );
     SW_EXPECT_TRUE( asset.getPieceCount() <= 12 );
-    SW_EXPECT_TRUE( asset.validate() );
+    SW_EXPECT_TRUE( ValidationContext::validateToExpected( asset, {} ).has_value() );
     SW_EXPECT_EQUAL( asset._seed, uint64{ 7 } );
     SW_EXPECT_NEAR( Util::sumPieceVolume( asset ), 8.0f, 1.0e-2f );
     SW_EXPECT_NEAR( asset._boundsMax._x, 1.0f, 1.0e-5f );
@@ -227,30 +228,30 @@ SW_TEST_CASE( MeshFractureTest, UniformPiecesPartitionTheVolume )
 // 같은 메시 · 설정 · 시드면 바이트까지 같고, 시드가 다르면 다르다.
 SW_TEST_CASE( MeshFractureTest, SeedDecidesTheResult )
 {
-    FractureSettings settings;
-    settings._pieceCount = 8;
-    settings._seed       = 11;
+    FractureSettings fractureSettings;
+    fractureSettings._pieceCount = 8;
+    fractureSettings._seed       = 11;
     vector<uint8> first;
     vector<uint8> second;
-    Util::fractureBox( settings ).makeBytes( first );
-    Util::fractureBox( settings ).makeBytes( second );
+    Util::fractureBox( fractureSettings ).makeBytes( first );
+    Util::fractureBox( fractureSettings ).makeBytes( second );
     SW_EXPECT_TRUE( first == second );
 
-    settings._seed = 12;
-    Util::fractureBox( settings ).makeBytes( second );
+    fractureSettings._seed = 12;
+    Util::fractureBox( fractureSettings ).makeBytes( second );
     SW_EXPECT_FALSE( first == second );
 }
 
 // 흔들림 없는 평면 조각 둘: 부피 반씩, 연결 하나, 맞닿은 넓이는 잘린 면이다.
 SW_TEST_CASE( MeshFractureTest, SlicesCutAlongTheGrid )
 {
-    FractureSettings settings;
-    settings._pattern          = FracturePattern::Slices;
-    settings._arrSliceCount[0] = 2;
-    settings._arrSliceCount[1] = 1;
-    settings._arrSliceCount[2] = 1;
-    settings._sliceJitter      = 0.0f;
-    const FractureAsset asset  = Util::fractureBox( settings );
+    FractureSettings fractureSettings;
+    fractureSettings._pattern          = FracturePattern::Slices;
+    fractureSettings._arrSliceCount[0] = 2;
+    fractureSettings._arrSliceCount[1] = 1;
+    fractureSettings._arrSliceCount[2] = 1;
+    fractureSettings._sliceJitter      = 0.0f;
+    const FractureAsset asset          = Util::fractureBox( fractureSettings );
 
     SW_REQUIRE_EQUAL( asset.getPieceCount(), 2u );
     SW_EXPECT_NEAR( asset._graph._listNode[0]._volume, 4.0f, 1.0e-3f );
@@ -263,13 +264,13 @@ SW_TEST_CASE( MeshFractureTest, SlicesCutAlongTheGrid )
 // 몰린 쪼개기: 맞은 지점 쪽 조각이 더 잘다.
 SW_TEST_CASE( MeshFractureTest, ClusteredPiecesAreSmallerNearTheImpact )
 {
-    FractureSettings settings;
-    settings._pattern         = FracturePattern::Clustered;
-    settings._pieceCount      = 24;
-    settings._clusterRadius   = 0.4f;
-    settings._clusterFraction = 0.8f;
-    settings._impactPoint     = float3{ 1.0f, 1.0f, 1.0f };
-    const FractureAsset asset = Util::fractureBox( settings );
+    FractureSettings fractureSettings;
+    fractureSettings._pattern         = FracturePattern::Clustered;
+    fractureSettings._pieceCount      = 24;
+    fractureSettings._clusterRadius   = 0.4f;
+    fractureSettings._clusterFraction = 0.8f;
+    fractureSettings._impactPoint     = float3{ 1.0f, 1.0f, 1.0f };
+    const FractureAsset asset         = Util::fractureBox( fractureSettings );
     SW_EXPECT_NEAR( Util::sumPieceVolume( asset ), 8.0f, 2.0e-2f );
 
     float32 nearVolume = 0.0f;
@@ -279,7 +280,7 @@ SW_TEST_CASE( MeshFractureTest, ClusteredPiecesAreSmallerNearTheImpact )
     for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
     {
         const FractureNode& node  = asset._graph._listNode[piece];
-        const bool          bNear = ( node._centroid - settings._impactPoint ).getLength() < 1.0f;
+        const bool          bNear = ( node._centroid - fractureSettings._impactPoint ).getLength() < 1.0f;
         ( bNear ? nearVolume : farVolume ) += node._volume;
         ( bNear ? nearCount : farCount ) += 1;
     }
@@ -291,11 +292,11 @@ SW_TEST_CASE( MeshFractureTest, ClusteredPiecesAreSmallerNearTheImpact )
 // 묶음 계층을 달아도 유효하고, 잎 순서가 바뀐 뒤에도 조각 메시와 노드가 짝이 맞다.
 SW_TEST_CASE( MeshFractureTest, HierarchyKeepsPiecesPaired )
 {
-    FractureSettings settings;
-    settings._pieceCount      = 16;
-    settings._listLevelCount  = { 2, 4 };
-    const FractureAsset asset = Util::fractureBox( settings );
-    SW_EXPECT_TRUE( asset.validate() );
+    FractureSettings fractureSettings;
+    fractureSettings._pieceCount     = 16;
+    fractureSettings._listLevelCount = { 2, 4 };
+    const FractureAsset asset        = Util::fractureBox( fractureSettings );
+    SW_EXPECT_TRUE( ValidationContext::validateToExpected( asset, {} ).has_value() );
     SW_EXPECT_TRUE( asset._graph.getDepthCount() >= 2 );
     for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
     {
@@ -310,10 +311,10 @@ SW_TEST_CASE( MeshFractureTest, HierarchyKeepsPiecesPaired )
 // 껍질 점은 상한을 넘지 않고, 무게 중심 기준이다.
 SW_TEST_CASE( MeshFractureTest, HullPointsStayWithinTheLimit )
 {
-    FractureSettings settings;
-    settings._pieceCount      = 2;
-    settings._maxHullPoint    = 8;
-    const FractureAsset asset = Util::fractureBox( settings );
+    FractureSettings fractureSettings;
+    fractureSettings._pieceCount   = 2;
+    fractureSettings._maxHullPoint = 8;
+    const FractureAsset asset      = Util::fractureBox( fractureSettings );
     for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
     {
         const vector_reference<const float3> listHull = asset.getPieceHull( piece );
@@ -334,18 +335,18 @@ SW_TEST_CASE( MeshFractureTest, BadInputExplainsItself )
     vector<MeshVertex> listVertex;
     vector<uint32>     listIndex;
     Util::makeBox( float3{}, listVertex, listIndex );
-    const FractureSettings settings;
+    const FractureSettings fractureSettings;
 
-    SW_EXPECT_FALSE( MeshFractureUtil::fracture( listVertex, vector<uint32>{}, settings ).has_value() );
-    SW_EXPECT_FALSE( MeshFractureUtil::fracture( listVertex, vector<uint32>{ 0, 1 }, settings ).has_value() );
-    const expected<FractureAsset> pastEnd = MeshFractureUtil::fracture( listVertex, vector<uint32>{ 0, 1, 9999 }, settings );
+    SW_EXPECT_FALSE( MeshFractureUtil::fracture( listVertex, vector<uint32>{}, fractureSettings ).has_value() );
+    SW_EXPECT_FALSE( MeshFractureUtil::fracture( listVertex, vector<uint32>{ 0, 1 }, fractureSettings ).has_value() );
+    const expected<FractureAsset> pastEnd = MeshFractureUtil::fracture( listVertex, vector<uint32>{ 0, 1, 9999 }, fractureSettings );
     SW_REQUIRE_FALSE( pastEnd.has_value() );
     SW_EXPECT_TRUE( pastEnd.error().message().find( "index" ) != string_view::npos );
 
     vector<MeshVertex> listOpen;
     vector<uint32>     listOpenIndex;
     Util::makeBox( float3{}, listOpen, listOpenIndex, 1 );
-    const expected<FractureAsset> open = MeshFractureUtil::fracture( listOpen, listOpenIndex, settings );
+    const expected<FractureAsset> open = MeshFractureUtil::fracture( listOpen, listOpenIndex, fractureSettings );
     SW_REQUIRE_FALSE( open.has_value() );
     SW_EXPECT_TRUE( open.error().message().find( "not closed" ) != string_view::npos );
 }
@@ -359,10 +360,10 @@ SW_TEST_CASE( MeshFractureTest, ProxyVolumesCutOpenMeshes )
 
     for ( const FractureVolume volume : { FractureVolume::Bounds, FractureVolume::Hull } )
     {
-        FractureSettings settings;
-        settings._volume                        = volume;
-        settings._pieceCount                    = 6;
-        const expected<FractureAsset> fractured = MeshFractureUtil::fracture( listOpen, listOpenIndex, settings );
+        FractureSettings fractureSettings;
+        fractureSettings._volume                = volume;
+        fractureSettings._pieceCount            = 6;
+        const expected<FractureAsset> fractured = MeshFractureUtil::fracture( listOpen, listOpenIndex, fractureSettings );
         SW_REQUIRE_TRUE( fractured.has_value() );
         const FractureAsset& asset = *fractured;
         SW_EXPECT_TRUE( asset.getPieceCount() > 1 );
@@ -379,9 +380,9 @@ SW_TEST_CASE( MeshFractureTest, ProxyVolumesCutOpenMeshes )
     // 평면 메시는 껍질이 없고 경계 상자도 두께가 0 이다 - 자르기 전에 이유를 돌려준다.
     const vector<MeshVertex> listFlat{ Util::makeVertex( float3{ 0.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 1.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 0.0f, 1.0f, 0.0f } ) };
     const vector<uint32>     listFlatIndex{ 0, 1, 2 };
-    FractureSettings         settings;
-    settings._volume                   = FractureVolume::Hull;
-    const expected<FractureAsset> flat = MeshFractureUtil::fracture( listFlat, listFlatIndex, settings );
+    FractureSettings         fractureSettings;
+    fractureSettings._volume           = FractureVolume::Hull;
+    const expected<FractureAsset> flat = MeshFractureUtil::fracture( listFlat, listFlatIndex, fractureSettings );
     SW_REQUIRE_FALSE( flat.has_value() );
     SW_EXPECT_TRUE( flat.error().message().find( "no volume" ) != string_view::npos );
 }
@@ -389,10 +390,10 @@ SW_TEST_CASE( MeshFractureTest, ProxyVolumesCutOpenMeshes )
 // 구운 파일 왕복: 바이트로 썼다 읽으면 같고, 다시 쓰면 바이트까지 같다.
 SW_TEST_CASE( FractureAssetTest, BytesRoundTrip )
 {
-    FractureSettings settings;
-    settings._pieceCount      = 6;
-    settings._listLevelCount  = { 2 };
-    const FractureAsset asset = Util::fractureBox( settings );
+    FractureSettings fractureSettings;
+    fractureSettings._pieceCount     = 6;
+    fractureSettings._listLevelCount = { 2 };
+    const FractureAsset asset        = Util::fractureBox( fractureSettings );
 
     vector<uint8> bytes;
     asset.makeBytes( bytes );
@@ -419,10 +420,10 @@ SW_TEST_CASE( FractureAssetTest, RefusesBadMagic )
 
 SW_TEST_CASE( FractureAssetTest, RefusesOtherVersionAndTruncation )
 {
-    FractureSettings settings;
-    settings._pieceCount = 2;
+    FractureSettings fractureSettings;
+    fractureSettings._pieceCount = 2;
     vector<uint8> bytes;
-    Util::fractureBox( settings ).makeBytes( bytes );
+    Util::fractureBox( fractureSettings ).makeBytes( bytes );
 
     SW_EXPECT_LOG( "Format.HeadRefused" );
     vector<uint8> wrongVersion = bytes;
@@ -448,10 +449,10 @@ SW_TEST_CASE( FractureAssetTest, EveryTruncatedLengthIsRefused )
     SW_EXPECT_LOG( "Format.HeadRefused" );
     SW_EXPECT_LOG( "FractureAsset.FractureAssetTruncated" );
     SW_EXPECT_LOG( "FractureAsset.FractureAssetMalformed" );
-    FractureSettings settings;
-    settings._pieceCount = 2;
+    FractureSettings fractureSettings;
+    fractureSettings._pieceCount = 2;
     vector<uint8> bytes;
-    Util::fractureBox( settings ).makeBytes( bytes );
+    Util::fractureBox( fractureSettings ).makeBytes( bytes );
 
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
@@ -466,10 +467,10 @@ SW_TEST_CASE( FractureAssetTest, CraftedCountsAndNonFiniteValuesAreRefused )
 {
     SW_EXPECT_LOG( "FractureAsset.FractureAssetTruncated" );
     SW_EXPECT_LOG( "FractureAsset.FractureAssetMalformed" );
-    FractureSettings settings;
-    settings._pieceCount = 2;
+    FractureSettings fractureSettings;
+    fractureSettings._pieceCount = 2;
     vector<uint8> bytes;
-    Util::fractureBox( settings ).makeBytes( bytes );
+    Util::fractureBox( fractureSettings ).makeBytes( bytes );
 
     // 바이트 자리: 매직(0) · 버전(4) · 잎 · 노드 · 자식 · 연결 · 정점 · 껍질(8 ~ 28) · 씨앗(32) · 경계(40 ~ 64) · 노드.
     for ( size_t offset = 8; offset <= 28; offset += sizeof( uint32 ) )

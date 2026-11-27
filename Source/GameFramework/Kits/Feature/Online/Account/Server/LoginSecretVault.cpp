@@ -51,8 +51,9 @@ namespace sw
         return bSealed;
     }
 
-    bool LoginSecretVault::open( const vector<uint8>& listSealed, string_view context, string& outPlain ) const
+    bool LoginSecretVault::open( const vector<uint8>& listSealed, string_view context, SecretText& outPlain ) const
     {
+        outPlain.wipe();
         constexpr size_t kHeaderSize = 1 + NetSecurityConstant::kAEADNonceSize;
         const bool       bShapeOk    = _pSecurity != nullptr && listSealed.size() >= kHeaderSize + NetSecurityConstant::kAEADTagSize;
         if ( bShapeOk == false || listSealed[0] != kFormatVersion )
@@ -64,10 +65,9 @@ namespace sw
         vector<uint8> listPlain( static_cast<size_t>( cipherSize - NetSecurityConstant::kAEADTagSize ), 0 );
         const bool    bOpened = aead->open( listSealed.data() + 1, reinterpret_cast<const uint8*>( context.data() ), static_cast<int32>( context.size() ), listSealed.data() + kHeaderSize,
                                             cipherSize, listPlain.data() );
-        if ( bOpened == false )
-            return false;
-        outPlain.assign( reinterpret_cast<const utf8*>( listPlain.data() ), listPlain.size() );
-        Memory::wipe( listPlain.data(), listPlain.size() );
-        return true;
+        if ( bOpened )
+            outPlain = SecretText( string_view( reinterpret_cast<const utf8*>( listPlain.data() ), listPlain.size() ) );
+        Memory::wipe( listPlain.data(), listPlain.size() ); // 태그가 틀려도 복호기는 평문을 먼저 썼을 수 있다
+        return bOpened;
     }
 } // namespace sw

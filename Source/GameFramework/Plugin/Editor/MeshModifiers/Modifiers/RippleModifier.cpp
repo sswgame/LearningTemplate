@@ -37,14 +37,14 @@ namespace sw::editor
             if ( MathUtil::abs( amplitude ) < MathUtil::kEpsilon )
                 return point._position;
             const uint32  axis   = context._axisIndex;
-            const float32 coordU = MeshModifierUtil::getComponent( point._position, ( axis + 1 ) % 3 );
-            const float32 coordV = MeshModifierUtil::getComponent( point._position, ( axis + 2 ) % 3 );
+            const float32 coordU = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 );
+            const float32 coordV = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 );
             const float32 radius = MathUtil::sqrt( coordU * coordU + coordV * coordV );
             const float32 phase  = MathUtil::toRadian( getFloat( _phaseParam ) + getFloat( _speedParam ) * context.getTime() );
             const float32 angle  = MathUtil::kTwoPi * radius / getFloat( _wavelengthParam ) + phase;
             const float32 offset = amplitude * MathUtil::sin( angle ) * MathUtil::exp( -getFloat( _decayParam ) * radius );
             float3        result = point._position;
-            MeshModifierUtil::setComponent( result, axis, MeshModifierUtil::getComponent( result, axis ) + offset );
+            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( result, axis ) + offset );
             return result;
         }
 

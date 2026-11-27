@@ -9,15 +9,15 @@
  *          배포 구성은 칸도 검사도 없어 저장의 반복자 그대로다.
  */
 #pragma once
-#include "Core/Concurrency/DataRaceDetector.h"
+#include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/StdSortedStorage.h"
+    #include "Core/Container/Std/SortedStorage.h"
 #else
-    #include "Core/Container/Native/NativeSortedStorage.h"
+    #include "Core/Container/Native/SortedStorage.h"
 #endif
 
 namespace sw::internal

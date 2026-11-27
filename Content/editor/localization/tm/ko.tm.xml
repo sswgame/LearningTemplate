@@ -953,7 +953,7 @@
 		<entry source="Input Map Editor" text="입력 맵 편집기" />
 		<entry source="Input Replay Recorder &amp; Deterministic QA Playback"
 		       text="입력 재생 기록 · 결정적 QA 재생" />
-		<entry source="InputManager service is not available." text="InputManager 서비스를 쓸 수 없습니다." />
+		<entry source="InputSubsystem service is not available." text="InputSubsystem 서비스를 쓸 수 없습니다." />
 		<entry source="Inputs" text="입력" />
 		<entry source="Insert a copy of the selected frame right after it."
 		       text="고른 프레임의 사본을 바로 뒤에 넣습니다." />
@@ -996,8 +996,8 @@
 		       text="LOD 0  정점 {vertexCount}개  삼각형 {indexCount}개" />
 		<entry source="LOD Fade Code" text="LOD 페이드 코드" />
 		<entry source="LOD Level" text="LOD 단계" />
-		<entry source="LOD {lod}  {vertexCount} vertices  {indexCount} triangles  from screen size {screenSize}"
-		       text="LOD {lod}  정점 {vertexCount}개  삼각형 {indexCount}개  화면 크기 {screenSize}부터" />
+		<entry source="LOD {lod}  {vertexCount} vertices  {indexCount} triangles  error {error}"
+		       text="LOD {lod}  정점 {vertexCount}개  삼각형 {indexCount}개  오차 {error}" />
 		<entry source="Label" text="이름표" />
 		<entry source="Language the preview text is resolved in. The game UI keeps its own language; qps-ploc and qps-plocm are pseudo-languages (expanded text, right-to-left layout)."
 		       text="미리보기 글을 풀이하는 언어입니다. 게임 UI 는 자기 언어를 그대로 씁니다. qps-ploc 와 qps-plocm 은 가짜 언어입니다(늘린 글, 오른쪽에서 왼쪽 배치)." />
@@ -2292,8 +2292,8 @@
 		       text="고른 오브젝트의 경계 상자를 강조색 선으로 표시합니다" />
 		<entry source="Shows the frustum of every camera except the active one"
 		       text="활성 카메라를 제외한 카메라의 프러스텀을 표시합니다" />
-		<entry source="Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueue"
-		       text="게임 코드가 DebugDrawQueue 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다" />
+		<entry source="Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueueSubsystem"
+		       text="게임 코드가 DebugDrawQueueSubsystem 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다" />
 		<entry source="Shows the polygon edges of the baked navmesh (bake with Build > Bake Navigation)"
 		       text="베이크한 내비메시의 폴리곤 테두리를 표시합니다(빌드 > 내비게이션 굽기로 굽는다)" />
 		<entry source="Shows the shapes that component properties declare (light radius and cone, volumes, directions) on the selected objects, with handles that edit the values"
@@ -2449,7 +2449,7 @@
 		<entry source="Targets on other units or objects are placed by the host - move that object instead"
 		       text="다른 단위 · 오브젝트의 목표는 호스트가 놓습니다 — 그 오브젝트를 옮기세요" />
 		<entry source="Task Manager &amp; Concurrency" text="작업 관리자 · 동시성" />
-		<entry source="TaskManager is not active." text="TaskManager 가 동작하지 않습니다." />
+		<entry source="TaskSubsystem is not active." text="TaskSubsystem 가 동작하지 않습니다." />
 		<entry source="Terrain" text="지형" />
 		<entry source="Terrain tool: drag on the terrain to sculpt or paint layers (brush settings window, Ctrl+Z undoes one drag)"
 		       text="지형 도구: 지형 위를 끌어 깎거나 레이어를 칠합니다(브러시 설정 창, Ctrl+Z 는 한 번의 끌기를 되돌린다)" />
@@ -2507,8 +2507,8 @@
 		<entry source="The network role is a declaration only: calling it here runs it in this process, not over the network"
 		       text="네트워크 역할은 선언일 뿐입니다. 여기서 부르면 네트워크가 아니라 이 프로세스에서 실행됩니다" />
 		<entry source="The node canvas could not be drawn" text="노드 캔버스를 그리지 못했습니다" />
-		<entry source="The process reports no replication counters (a replication kit raises them with GameNetSession::setReplicaStats)"
-		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 GameNetSession::setReplicaStats 로 올립니다)" />
+		<entry source="The process reports no replication counters (a replication kit raises them with GameNetSessionSubsystem::setReplicaStats)"
+		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 GameNetSessionSubsystem::setReplicaStats 로 올립니다)" />
 		<entry source="The reference index is still building." text="참조 색인을 아직 짓는 중입니다." />
 		<entry source="The renderer has no device this frame, so nothing is drawn."
 		       text="이번 프레임에 렌더러의 디바이스가 없어 그리지 않습니다." />
@@ -2629,7 +2629,7 @@
 		<entry source="Treat the condition as not met and follow the False link."
 		       text="조건이 거짓인 것으로 보고 False 링크를 따라갑니다." />
 		<entry source="True" text="참" />
-		<entry source="Turn DebugDrawQueue categories on or off" text="DebugDrawQueue 카테고리를 켜고 끕니다" />
+		<entry source="Turn DebugDrawQueueSubsystem categories on or off" text="DebugDrawQueueSubsystem 카테고리를 켜고 끕니다" />
 		<entry source="Turn every body dynamic - the body falls and settles by gravity"
 		       text="모든 바디를 동적으로 — 몸이 중력으로 쓰러져 가라앉습니다" />
 		<entry source="Turn every cell on this edge into a walkable warp to the target map."

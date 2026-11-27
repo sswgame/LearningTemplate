@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -23,10 +23,11 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/VFX/VFXParticle.h"
+#include "Engine/VFX/GPUParticle.h"
 
 namespace sw
 {
+    class ValidationContext;
     class Texture2D;
 
     /** @brief 입자를 그릴 때 색을 섞는 방식입니다. 방출기 하나가 투명 정렬 후보 하나이므로 방출기마다 하나입니다. */
@@ -353,8 +354,8 @@ namespace sw
         [[nodiscard]] bool isLifetimeBoundedByMax() const;
         /** @brief 모듈 표에 @p fieldName 칸의 줄이 있으면 true 입니다(테스트가 리플렉션 칸 목록과 맞춘다). */
         [[nodiscard]] static bool hasModuleRow( string_view fieldName );
-        /** @brief 칸 하나하나의 값을 봅니다. 틀린 곳마다 @p sourceLabel 과 방출기 이름을 붙여 오류를 남기고, 하나라도 틀리면 false 입니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        /** @brief 칸 하나하나의 값을 봅니다. 틀린 곳마다 방출기 이름을 붙여 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw
 
@@ -403,12 +404,12 @@ namespace sw
         [[nodiscard]] static shared_ptr<const VFXEffectDef> makeFromXMLText( string_view xmlText, string_view sourceLabel );
         /** @brief 사용자 파라미터입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const VFXUserParameterDef* findUserParameter( string_view name ) const;
-        /** @brief 방출기가 하나 이상이고 이름이 겹치지 않으며 방출기마다 `VFXEmitterDef::validate` 를 통과하고, 사용자 파라미터 이름이 겹치지 않고 방출기의 묶음이 있는 이름이면 true 입니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        /** @brief 방출기가 하나 이상이고 이름이 겹치지 않으며 방출기마다 `VFXEmitterDef::validate` 를 통과하고, 사용자 파라미터 이름이 겹치지 않고 방출기의 묶음이 있는 이름인지 봅니다. */
+        void validate( ValidationContext& context ) const;
 
     private:
         /**
-         * @brief 리소스 상대 경로의 효과를 읽습니다. 모르는 이름 · 범위 밖 값 · 필수 칸 누락이면 오류를 남기고 false 이며 효과가 빕니다.
+         * @brief 에셋 상대 경로의 효과를 읽습니다. 모르는 이름 · 범위 밖 값 · 필수 칸 누락이면 오류를 남기고 false 이며 효과가 빕니다.
          * @details 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<VFXEffectDef>::acquire` 로 한 벌을 쥔다(컴포넌트마다 파일을 다시 읽지 않는다).
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );

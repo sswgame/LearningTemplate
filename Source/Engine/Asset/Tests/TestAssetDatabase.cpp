@@ -1,12 +1,16 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetScanCache.h"
+#include "Engine/Serialization/Inherit/AssetRedirect.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 
 using namespace sw;
 
@@ -20,6 +24,7 @@ namespace
             rules._listHeaderSuffix   = { ".xml", ".material" };
             rules._listSkipPattern    = { "*/golden/*", "*.md" };
             rules._listKeptDerived    = { "*/models/*.mirrortable.xml" };
+            rules._listPackDomain     = { "game", "dlc" };
             rules._listImportedFolder = {
                 AssetImportedFolder{  "models",   "models_raw", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true},
                 AssetImportedFolder{"textures", "textures_raw",         { ".png" },                                { ".dds" }, false},
@@ -213,8 +218,9 @@ SW_TEST_CASE( AssetDatabaseTest, OutputOnDiskReadsTheIdentityOfItsSource )
     const AbsolutePath       mesh       = sw::test::makeScratchPath( "common/models/rock.mesh" );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( sourceMeta, AssetMeta::makeText( "common/models_raw/rock.glb", source, {
     },
-                                                                               { { ".mesh", meshGUID.toString() } } ) ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( mesh, "mesh" ) );
+                                                                               { { ".mesh", meshGUID.toString() } } ) )
+                         .has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( mesh, "mesh" ).has_value() );
     const optional<AssetGUID> guid = rules.readIdentity( mesh, "common/models/rock.mesh" );
     SW_REQUIRE_TRUE( guid.has_value() );
     SW_EXPECT_TRUE( *guid == meshGUID );
@@ -255,16 +261,16 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
     const AbsolutePath       newTextAbs = sw::test::makeScratchPath( "incoming.xml" );
     const AbsolutePath       newBytes   = sw::test::makeScratchPath( "incoming.ogg" );
     const AssetGUID          original   = AssetGUID::create();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( prefabAbs, AssetDatabaseTestUtil::makeHeaderText( original ) ) ); // 베낀 글 — 원본의 머리를 든다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( soundAbs, "ogg" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( prefabAbs, AssetDatabaseTestUtil::makeHeaderText( original ) ).has_value() ); // 베낀 글 — 원본의 머리를 든다
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( soundAbs, "ogg" ).has_value() );
 
     // 복사본은 새 에셋이다 — 머리는 새 GUID, 원본에는 새 .meta
     SW_REQUIRE_TRUE( rules.assignNewIdentity( prefabAbs, "a/copy.prefab.xml" ) );
     SW_REQUIRE_TRUE( rules.assignNewIdentity( soundAbs, "a/copy.ogg" ) );
     string prefabText;
     string metaText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ) );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaText ).has_value() );
     const AssetGUIDHeader copied = AssetGUIDHeader::read( prefabText );
     SW_REQUIRE_TRUE( copied._state == AssetGUIDHeaderState::Found );
     SW_EXPECT_TRUE( *copied._guid != original );
@@ -273,18 +279,18 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
     SW_REQUIRE_TRUE( soundGUID.has_value() );
 
     // 내용 바꾸기는 GUID 를 지킨다 — 새 글에 머리가 없어도, 원본은 .meta 를 건드리지 않는다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newTextAbs, "<Prefab formatVersion=\"0\" name=\"New\"/>\n" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newBytes, "new ogg" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newTextAbs, "<Prefab formatVersion=\"0\" name=\"New\"/>\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newBytes, "new ogg" ).has_value() );
     SW_REQUIRE_TRUE( rules.replaceContentKeepingIdentity( prefabAbs, "a/copy.prefab.xml", newTextAbs ) );
     SW_REQUIRE_TRUE( rules.replaceContentKeepingIdentity( soundAbs, "a/copy.ogg", newBytes ) );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ).has_value() );
     SW_EXPECT_TRUE( *AssetGUIDHeader::read( prefabText )._guid == *copied._guid );
     SW_EXPECT_TRUE( StringUtil::contains( prefabText, "name=\"New\"" ) );
     string soundText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( soundAbs, soundText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( soundAbs, soundText ).has_value() );
     SW_EXPECT_EQUAL( string( "new ogg" ), soundText );
     string metaAfter;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaAfter ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaAfter ).has_value() );
     SW_EXPECT_EQUAL( metaText, metaAfter );
 }
 
@@ -420,8 +426,8 @@ SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
     const int64              stable     = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
     const auto               write      = []( const AbsolutePath& path, const AssetGUID& guid, int64 ticks )
     {
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, AssetDatabaseTestUtil::makeHeaderText( guid ) ) );
-        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, ticks ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, AssetDatabaseTestUtil::makeHeaderText( guid ) ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, ticks ).has_value() );
     };
     const auto scan = [&rules, &root, &cachePath]()
     {
@@ -438,7 +444,7 @@ SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
     SW_EXPECT_EQUAL( size_t{ 2 }, scan().getCount() );
 
     write( prefabPath, second, stable ); // 크기 · 시각이 같다 — 열지 않았으니 앞 정체성이 보인다
-    SW_REQUIRE_TRUE( FileUtil::removeFile( gonePath ) );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( gonePath ).has_value() );
     const AssetDatabase cached = scan();
     SW_EXPECT_EQUAL( size_t{ 1 }, cached.getCount() );
     SW_EXPECT_TRUE( cached.findPath( first ).has_value() );
@@ -472,9 +478,116 @@ SW_TEST_CASE( AssetScanCacheTest, KeepsStableRowsOfItsOwnVersion )
     SW_EXPECT_TRUE( otherVersion.find( "a.xml", stable ) == nullptr );
 
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
     bytes.back() ^= uint8{ 0xFF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
     SW_EXPECT_FALSE( sameVersion.load( path ).has_value() );
     SW_EXPECT_TRUE( sameVersion.find( "a.xml", stable ) == nullptr );
+}
+
+namespace
+{
+    struct AssetIdentityCasesTestUtil
+    {
+        /** @brief 사례 파일의 결함 이름(파이썬 `asset_guid.Issue.kind`)입니다. */
+        static const utf8* getKindName( AssetIdentityIssueKind kind )
+        {
+            switch ( kind )
+            {
+                case AssetIdentityIssueKind::DuplicateGUID:
+                    return "duplicate";
+                case AssetIdentityIssueKind::MissingHeader:
+                    return "missing-header";
+                case AssetIdentityIssueKind::InvalidHeader:
+                    return "invalid-header";
+                case AssetIdentityIssueKind::MissingMeta:
+                    return "missing-meta";
+                case AssetIdentityIssueKind::OrphanMeta:
+                    return "orphan-meta";
+                case AssetIdentityIssueKind::UnlistedOutput:
+                    return "unlisted-output";
+                case AssetIdentityIssueKind::InvalidMeta:
+                    return "invalid-meta";
+                case AssetIdentityIssueKind::InvalidRedirect:
+                    return "invalid-redirect";
+                case AssetIdentityIssueKind::Unreadable:
+                    return "unreadable";
+            }
+            return "";
+        }
+
+        /** @brief 결함 하나를 견줄 글(`종류\t에셋 id\t다른 쪽`)로 바꿉니다. */
+        static string makeIssueLine( string_view kind, string_view assetID, string_view otherAssetID )
+        {
+            StringBuilder<constant::buffer::kMax512> builder;
+            builder.appendFormat( "%#\t%#\t%#", kind, assetID, otherAssetID );
+            return string( builder.view() );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [AssetDatabaseTest] 공통 사례 파일(`AssetIdentityCases.json`)의 사례마다 파이썬 판정(`Scripts/lint/tests/test_asset_identity_cases.py`)과 같은 결함 · GUID 표를 낸다
+ * @details 규칙은 프로젝트 정책(`Config/Dev/AssetIdentity.json`)이다. 두 판정이 갈리면 두 테스트 가운데 하나가 진다 — 사례는 한 파일에만 적는다.
+ */
+SW_TEST_CASE( AssetDatabaseTest, SharedCasesMatchThePythonTool )
+{
+    SW_EXPECT_LOG( "AssetRedirect.IdentityRowInvalid" ); // 사례 redirect-table-identity-rows 의 틀린 줄
+    const AbsolutePath projectRoot = ProcessRoots::get()._project;
+    AssetIdentityRules rules;
+    SW_REQUIRE_TRUE( rules.load( projectRoot ) );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( projectRoot.join( "Source/Engine/Asset/Tests/AssetIdentityCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const JSONValue           testCase = listCase.at( caseIndex );
+        const string              caseName = testCase.get( "_name" ).asString();
+        const JSONValue           files    = testCase.get( "_listFile" );
+        vector<AssetIdentityFile> listFile;
+        for ( size_t fileIndex = 0; fileIndex < files.size(); ++fileIndex )
+            listFile.push_back( AssetIdentityFile{ files.at( fileIndex ).get( "_assetID" ).asString(), files.at( fileIndex ).get( "_text" ).asString() } );
+
+        vector<AssetIdentityIssue> listIssue;
+        const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
+        vector<string>             listActual;
+        for ( const AssetIdentityIssue& issue : listIssue )
+            listActual.push_back( AssetIdentityCasesTestUtil::makeIssueLine( AssetIdentityCasesTestUtil::getKindName( issue._kind ), issue._assetID, issue._otherAssetID ) );
+        const JSONValue issues = testCase.get( "_listIssue" );
+        vector<string>  listExpected;
+        for ( size_t issueIndex = 0; issueIndex < issues.size(); ++issueIndex )
+        {
+            const JSONValue issue = issues.at( issueIndex );
+            listExpected.push_back( AssetIdentityCasesTestUtil::makeIssueLine( issue.get( "_kind" ).asString(), issue.get( "_assetID" ).asString(), issue.get( "_otherAssetID" ).asString() ) );
+        }
+        VectorUtil::sort( listActual );
+        VectorUtil::sort( listExpected );
+        SW_EXPECT_TRUE_MSG( listActual == listExpected, caseName.c_str() );
+
+        const JSONValue map = testCase.get( "_mapGUID" );
+        SW_EXPECT_TRUE_MSG( database.getCount() == map.size(), caseName.c_str() );
+        for ( const string& guidText : map.getMemberNames() )
+        {
+            const optional<AssetGUID> guid = AssetGUID::tryParse( guidText );
+            SW_REQUIRE_TRUE( guid.has_value() );
+            SW_EXPECT_TRUE_MSG( StringUtil::equals( database.findPath( *guid ).value_or( string{} ), map.get( guidText ).asString(), true ), caseName.c_str() );
+        }
+    }
+}
+
+/** @brief [AssetDatabaseTest] 리다이렉트 표 자리(`AssetRedirect::makeTableID`)가 공통 사례 파일의 `_listRedirectTableCase` 와 같다 — 파이썬 `make_redirect_table_id` 도 같은 사례를 읽는다 */
+SW_TEST_CASE( AssetDatabaseTest, RedirectTableIDMatchesThePythonTool )
+{
+    AssetIdentityRules rules;
+    SW_REQUIRE_TRUE( rules.load( ProcessRoots::get()._project ) );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Source/Engine/Asset/Tests/AssetIdentityCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listRedirectTableCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const string assetID = listCase.at( caseIndex ).get( "_assetID" ).asString();
+        SW_EXPECT_TRUE_MSG( AssetRedirect::makeTableID( assetID, rules._listPackDomain ) == listCase.at( caseIndex ).get( "_tableID" ).asString(), assetID );
+    }
 }

@@ -5,7 +5,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/Asset/RigSaveParams.h"
 
@@ -24,7 +24,8 @@ SW_TEST_CASE( RigFileRewriteTest, VariantWritesOverrideRows )
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "base.rig.xml" ), R"(<RigAsset><targets><item name="Grip" bone="hand.r" /></targets><nodes>
         <item type="TwoBoneIK" name="Arm" weight="0.5" root="upperarm.l" mid="lowerarm.l" end="hand.l" target="Grip" />
         <item type="Position" name="Follow" bone="weapon" target="Grip" />
-    </nodes></RigAsset>)" ) );
+    </nodes></RigAsset>)" )
+                         .has_value() );
     const string                             baseID = test::ScopedScratchDomain::makeID( "base.rig.xml" ).str();
     StringBuilder<constant::buffer::kMax256> childTextBuilder;
     childTextBuilder.appendFormat( "<RigAsset _base=\"%#\"><nodes><item name=\"Arm\" weight=\"0.25\" /></nodes></RigAsset>", baseID );
@@ -38,14 +39,14 @@ SW_TEST_CASE( RigFileRewriteTest, VariantWritesOverrideRows )
     grip._rotation    = quaternion::Identity;
     params._listTarget.push_back( grip );
     string written;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteSettings( childText, "child.rig.xml", params, written ) );
+    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( childText, "child.rig.xml", params, written ) );
     SW_EXPECT_TRUE( written.find( baseID ) != string::npos );
     SW_EXPECT_TRUE( written.find( "Follow" ) != string::npos );
     SW_EXPECT_TRUE( written.find( "weapon" ) == string::npos ); // 물려받은 칸은 적지 않는다
     SW_EXPECT_TRUE( written.find( "hand.r" ) == string::npos );
 
     RigAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLText( written, "child.rig.xml" ) );
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText( written, "child.rig.xml" ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( asset.getNodes().size() ) );
     SW_EXPECT_NEAR( 0.25f, asset.getNodes()[0]->getWeight(), 1e-6f );
     SW_EXPECT_NEAR( 0.75f, asset.getNodes()[1]->getWeight(), 1e-6f );

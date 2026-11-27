@@ -13,7 +13,7 @@
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 
 namespace sw
 {
@@ -231,7 +231,7 @@ namespace sw
         expect( Internal::isPixel( listByte, Internal::kReturnColumn, Internal::kReturnPixel ), "return column: the draw read a stale buffer or stale root constants" );
     }
 
-    void RHIContractCheck::service( IRHICommandList& cmd, IRHIDevice& device, RenderDebugRegistry& registry )
+    void RHIContractCheck::service( IRHICommandList& cmd, IRHIDevice& device, RenderDebugRegistrySubsystem& registry )
     {
         if ( _step == Step::Recorded && device.getFrameNumber() > _recordedFrame )
         {

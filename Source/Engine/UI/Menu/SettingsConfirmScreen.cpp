@@ -2,8 +2,8 @@
 
 #include "Engine/UI/Menu/SettingsConfirmScreen.h"
 
-#include "Engine/UI/UISystem.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UI/UISubsystem.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {
@@ -38,7 +38,7 @@ namespace sw
         setViewModel( nullptr );
     }
 
-    UIScreenHandle SettingsConfirmScreen::open( UISystem& ui, UserSettingsManager& settings, string_view documentPath )
+    UIScreenHandle SettingsConfirmScreen::open( UISubsystem& ui, UserSettingsSubsystem& settings, string_view documentPath )
     {
         const UIScreenHandle handle  = ui.openScreen<SettingsConfirmScreen>( documentPath );
         UIScreen*            pScreen = ui.findScreen( handle );

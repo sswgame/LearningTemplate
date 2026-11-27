@@ -11,7 +11,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include <algorithm>
@@ -21,7 +21,7 @@ namespace sw
     namespace
     {
         /** @brief "Spring, Summer" 를 이름 목록으로 읽습니다. 알려 둔 계절이 있으면 모르는 이름은 오류이고 false 를 반환합니다. */
-        [[nodiscard]] bool parseSeasons( string_view text, const vector<hashed_string>& listKnown, string_view sourceName, const utf8* pCropID,
+        [[nodiscard]] bool parseSeasons( string_view text, const vector<hashed_string>& listKnown, ValidationContext& context, const utf8* pCropID,
                                          vector<hashed_string>& outListSeason )
         {
             outListSeason.clear();
@@ -36,7 +36,7 @@ namespace sw
                 }
                 else
                 {
-                    SW_LOG_ERROR_ID( "CropCatalog.CropNamesUnknownSeason", "%#: crop '%#' names an unknown season '%#'", sourceName, pCropID, season.c_str() );
+                    context.addError( "CropCatalog.CropNamesUnknownSeason", "crop '%#' names an unknown season '%#'", pCropID, season.c_str() );
                     bValid = false;
                 }
             } );
@@ -93,7 +93,7 @@ namespace sw
         }
     }
 
-    uint32 CropCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 CropCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         _listKnownSeason.clear();
@@ -107,33 +107,33 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&CropCatalog::loadCrop>( "Crop" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         rebuildItemIndex(); // 인덱스는 한 번에 만들고, 작물마다 다시 만들지 않는다
         return result._loadedCount;
     }
 
-    bool CropCatalog::loadCrop( const XMLNode& node, string_view sourceName )
+    bool CropCatalog::loadCrop( const XMLNode& node, ValidationContext& context )
     {
         CropDef crop;
-        bool    bValid = XMLFields::readProperties( node, crop, sourceName, { "seasons" } );
+        bool    bValid = XMLFields::readProperties( node, crop, context, { "seasons" } );
         // 자라는 계절은 반드시 적는다 — 적지 않은 작물을 봄 작물로 읽지 않는다.
         const utf8* pSeasons = node.findAttribute( "seasons" );
         if ( pSeasons == nullptr )
         {
-            SW_LOG_ERROR_ID( "CropCatalog.CropNeedsSeasons", "%#: crop '%#' needs seasons=\"...\"", sourceName, crop._id.c_str() );
+            context.addError( "CropCatalog.CropNeedsSeasons", "crop '%#' needs seasons=\"...\"", crop._id.c_str() );
             bValid = false;
         }
-        else if ( parseSeasons( string_view( pSeasons ), _listKnownSeason, sourceName, crop._id.c_str(), crop._listSeason ) == false )
+        else if ( parseSeasons( string_view( pSeasons ), _listKnownSeason, context, crop._id.c_str(), crop._listSeason ) == false )
         {
             bValid = false;
         }
         else if ( crop._listSeason.empty() )
         {
-            SW_LOG_ERROR_ID( "CropCatalog.CropGrowsNoSeason", "%#: crop '%#' grows in no season", sourceName, crop._id.c_str() );
+            context.addError( "CropCatalog.CropGrowsNoSeason", "crop '%#' grows in no season", crop._id.c_str() );
             bValid = false;
         }
         if ( crop._regrowDays > crop._growthDays )
-            SW_LOG_WARNING_ID( "CropCatalog.CropRegrowsSlowerFirst", "%#: crop '%#' regrows slower (%#) than it first grows (%#)", sourceName, crop._id.c_str(), crop._regrowDays, crop._growthDays );
+            context.addWarning( "CropCatalog.CropRegrowsSlowerFirst", "crop '%#' regrows slower (%#) than it first grows (%#)", crop._id.c_str(), crop._regrowDays, crop._growthDays );
         if ( bValid )
             (void)_catalog.add( crop ); // 같은 id 는 카탈로그가 알리고 뒤의 것을 버린다
         return bValid;

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Client/Automation/Scenario/ScenarioRecorder.h"
 
@@ -15,7 +15,7 @@ SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimula
     vector<InputReplayFrame> listFrame( 4 );
     listFrame[0]._listRawEvent.push_back( RawInputEvent::makeKeyDown( Key::A ) );
     listFrame[3]._listRawEvent.push_back( RawInputEvent::makeKeyUp( Key::A ) );
-    ScenarioRecordSettings settings;
+    ScenarioRecordOptions settings;
     settings._firstFrame = 1;
 
     const ScenarioRecordOutput output = ScenarioRecorder::toScenarioXML( listFrame, settings );

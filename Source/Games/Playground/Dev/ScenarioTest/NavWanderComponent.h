@@ -6,8 +6,8 @@
  *          무작위는 오브젝트마다 씨앗 하나라 실행마다 같은 목적지 열이다. 새 게임을 시작할 때 `StressTestScene.*` 와 함께 지우는 파일이다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Navigation/Scene/NavPathSolver.h"
@@ -17,7 +17,7 @@
 namespace sw
 {
     class NavMeshAgentComponent;
-    class SceneNavigation;
+    class SceneNavigationSubsystem;
 
     /**
      * @class NavWanderComponent
@@ -65,7 +65,7 @@ namespace sw
         uint32 _probeInterval;
 
         SW_TRANSIENT DeterministicRandom32 _random;
-        SceneNavigation*                   _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
+        SceneNavigationSubsystem*          _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
         SW_TRANSIENT NavPathTicket         _probe;            ///< 결과를 기다리는 질의
         SW_TRANSIENT NavPathTicket         _cancelPending;    ///< 다음 프레임에 버릴 질의(그 사이 워커에 넘어간다)
         SW_TRANSIENT uint32                _retargetCount;

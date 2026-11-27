@@ -24,7 +24,7 @@
 
 #include "Engine/Animation/Rig/RigSpringChain.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -918,7 +918,7 @@ namespace sw::editor
             static constexpr int32 kNoBone = -1;
 
             /** @brief 사슬 하나와 그 물성의 원본(첫 관절)입니다. */
-            struct SpringChainSpec
+            struct SpringChainDesc
             {
                 vector<string> _listBone;
                 uint32         _springIndex{ 0 };
@@ -972,11 +972,11 @@ namespace sw::editor
             }
 
             /** @brief 스프링 하나의 관절을 스켈레톤 부모를 따라 사슬로 끊습니다(VrmRuntimeAssets::makeSpringRigXML 의 규칙). */
-            static void splitSpring( const VrmAvatarDef& def, uint32 springIndex, const Skeleton& skeleton, vector<SpringChainSpec>& inoutListChain,
+            static void splitSpring( const VrmAvatarDef& def, uint32 springIndex, const Skeleton& skeleton, vector<SpringChainDesc>& inoutListChain,
                                      vector<string>* pOutListIgnored )
             {
                 const VrmSpring& spring = def._listSpring[springIndex];
-                SpringChainSpec  current;
+                SpringChainDesc  current;
                 current._springIndex = springIndex;
                 auto flush           = [&]()
                 {
@@ -1260,7 +1260,7 @@ namespace sw::editor
 
     bool VrmAvatarDef::hasSpringRig( const Skeleton& skeleton ) const
     {
-        vector<VrmRuntimeAssetsInternal::SpringChainSpec> listChain;
+        vector<VrmRuntimeAssetsInternal::SpringChainDesc> listChain;
         for ( uint32 springIndex = 0; springIndex < static_cast<uint32>( _listSpring.size() ); ++springIndex )
         {
             VrmRuntimeAssetsInternal::splitSpring( *this, springIndex, skeleton, listChain, nullptr );
@@ -1271,7 +1271,7 @@ namespace sw::editor
     string VrmAvatarDef::makeSpringRigXML( const Skeleton& skeleton, vector<string>* pOutListIgnored ) const
     {
         using Internal = VrmRuntimeAssetsInternal;
-        vector<Internal::SpringChainSpec> listChain;
+        vector<Internal::SpringChainDesc> listChain;
         for ( uint32 springIndex = 0; springIndex < static_cast<uint32>( _listSpring.size() ); ++springIndex )
         {
             Internal::splitSpring( *this, springIndex, skeleton, listChain, pOutListIgnored );
@@ -1284,7 +1284,7 @@ namespace sw::editor
         const XMLNode nodes          = root.appendChild( "nodes" );
         uint32        previousSpring = MathUtil::kMaxUInt32;
         uint32        partIndex      = 0;
-        for ( const Internal::SpringChainSpec& chain : listChain )
+        for ( const Internal::SpringChainDesc& chain : listChain )
         {
             const VrmSpring& spring = _listSpring[chain._springIndex];
             partIndex               = ( chain._springIndex == previousSpring ) ? partIndex + 1 : 0;

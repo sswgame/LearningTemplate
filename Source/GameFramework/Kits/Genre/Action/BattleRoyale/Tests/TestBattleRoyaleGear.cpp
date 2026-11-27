@@ -2,19 +2,19 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleGear.h"
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLoot.h"
-#include "GameFramework/Runtime/Character/Combat/Weapon/Weapon.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLoadout.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.h"
+#include "GameFramework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/LootTable.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
 #include <limits>
 
@@ -97,7 +97,7 @@ namespace
 SW_TEST_CASE( BattleRoyaleLoadoutTest, ArmorAbsorbsByZoneAndBreaks )
 {
     sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kGearXML, "BattleRoyaleLoadoutTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) );
     sw::BattleRoyaleLoadout loadout;
     loadout.initialize( catalog );
     SW_EXPECT_NEAR( 20.0f, loadout.absorbDamage( 20.0f, sw::BattleRoyaleHitZone::Head )._damage, kGearTolerance ); // 입기 전
@@ -139,7 +139,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, ArmorAbsorbsByZoneAndBreaks )
 SW_TEST_CASE( BattleRoyaleLoadoutTest, EquipRejectsBrokenArmor )
 {
     sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kGearXML, "BattleRoyaleLoadoutTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) );
     sw::BattleRoyaleLoadout loadout;
     SW_EXPECT_FALSE( loadout.tryEquipArmor( kHelmet ) ); // 카탈로그 없음
     loadout.initialize( catalog );
@@ -163,9 +163,9 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, EquipRejectsBrokenArmor )
 SW_TEST_CASE( BattleRoyaleLoadoutTest, BackpackControlsCarryLimit )
 {
     sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kGearXML, "BattleRoyaleLoadoutTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) );
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromXMLText( kGearItemXML, "items" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kGearItemXML, "items" ) );
     sw::BattleRoyaleLoadout loadout;
     SW_EXPECT_NEAR( 0.0f, loadout.computeCarryLimit(), kGearTolerance );
     loadout.initialize( catalog );
@@ -197,7 +197,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, BackpackControlsCarryLimit )
 SW_TEST_CASE( BattleRoyaleLoadoutTest, ReloadTakesOnlyWhatItNeeds )
 {
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromXMLText( kGearItemXML, "items" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kGearItemXML, "items" ) );
     sw::Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( items, 4 ) );
     SW_REQUIRE_EQUAL( 100, inventory.addItem( kAmmo, 100 ) );
@@ -240,9 +240,9 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, ReloadTakesOnlyWhatItNeeds )
 SW_TEST_CASE( BattleRoyaleLoadoutTest, StateRoundTripAndRejection )
 {
     sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kGearXML, "BattleRoyaleLoadoutTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) );
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromXMLText( kGearItemXML, "items" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kGearItemXML, "items" ) );
     sw::Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( items, 4, 100.0f ) );
 
@@ -306,7 +306,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, StateRoundTripAndRejection )
 SW_TEST_CASE( BattleRoyaleCatalogTest, ReadsSettingsAndSortsDropTimes )
 {
     sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kGearXML, "BattleRoyaleCatalogTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleCatalogTest" ) );
     SW_EXPECT_NEAR( 500.0f, catalog.getMapSize(), kGearTolerance );
     SW_EXPECT_EQUAL( size_t( 1 ), catalog.getZoneSettings()._listPhase.size() );
     const sw::vector<float32>& listTime = catalog.getSupplyDropSettings()._listTime;
@@ -327,7 +327,7 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, BrokenMapSizeFailsTheLoad )
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     sw::BattleRoyaleCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( R"(<BattleRoyaleCatalog mapSize="0.5"><Armor id="a" slot="Vest"/></BattleRoyaleCatalog>)", "broken" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog mapSize="0.5"><Armor id="a" slot="Vest"/></BattleRoyaleCatalog>)", "broken" ) );
     SW_EXPECT_TRUE( catalog.findArmor( sw::hashed_string( "a" ) ) == nullptr );
     SW_EXPECT_NEAR( 1000.0f, catalog.getMapSize(), kGearTolerance );
 }
@@ -344,13 +344,13 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, BrokenElementsAreSkipped )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
 
     sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<BattleRoyaleCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog>
   <Armor id="typo" slot="Hat"/>
   <Armor id="fine" slot="Helmet"/>
   <Mystery/>
   <Zone><Phase ratio="2"/></Zone>
 </BattleRoyaleCatalog>)",
-                                              "broken" ) );
+                                                   "broken" ) );
     SW_EXPECT_TRUE( catalog.findArmor( sw::hashed_string( "typo" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findArmor( sw::hashed_string( "fine" ) ) != nullptr );
     SW_EXPECT_TRUE( catalog.getZoneSettings()._listPhase.empty() );
@@ -362,9 +362,9 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, BrokenElementsAreSkipped )
 SW_TEST_CASE( BattleRoyaleLootTest, PlacementHonorsChanceAndKind )
 {
     sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kGearXML, "BattleRoyaleLootTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLootTest" ) );
     sw::LootCatalog loot;
-    SW_REQUIRE_TRUE( loot.loadFromXMLText( kGearLootXML, "loot" ) );
+    SW_REQUIRE_TRUE( loot.loadFromDetachedText( kGearLootXML, "loot" ) );
 
     sw::vector<sw::BattleRoyaleLootSpot> listSpot( 4 );
     listSpot[0]._kind     = sw::hashed_string( "house" );
@@ -394,7 +394,7 @@ SW_TEST_CASE( BattleRoyaleLootTest, PlacementHonorsChanceAndKind )
 SW_TEST_CASE( BattleRoyaleLootTest, RollTableAppendsSorted )
 {
     sw::LootCatalog loot;
-    SW_REQUIRE_TRUE( loot.loadFromXMLText( kGearLootXML, "loot" ) );
+    SW_REQUIRE_TRUE( loot.loadFromDetachedText( kGearLootXML, "loot" ) );
     sw::GameRandom                         random{ 3u };
     sw::vector<sw::BattleRoyaleGroundItem> listItem( 1 );
     const sw::float2                       position{ 8.0f, 9.0f };
@@ -417,9 +417,9 @@ SW_TEST_CASE( BattleRoyaleLootTest, RollTableAppendsSorted )
 SW_TEST_CASE( BattleRoyaleLootTest, PlacementIsStableWhenSpotsAreAppended )
 {
     sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kGearXML, "BattleRoyaleLootTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLootTest" ) );
     sw::LootCatalog loot;
-    SW_REQUIRE_TRUE( loot.loadFromXMLText( kGearLootXML, "loot" ) );
+    SW_REQUIRE_TRUE( loot.loadFromDetachedText( kGearLootXML, "loot" ) );
 
     sw::vector<sw::BattleRoyaleLootSpot> listSpot( 30 );
     for ( sw::BattleRoyaleLootSpot& spot : listSpot )

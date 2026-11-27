@@ -7,17 +7,17 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Animation/AnimationClip.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -36,7 +36,7 @@ namespace sw::editor
             /** @brief 열린 창입니다. 닫혔으면 nullptr 입니다(감시 값이 실패한다). */
             [[nodiscard]] static const PairedAnimationPanel* findOpenPanel()
             {
-                const EditorPanelManager* pPanels = EditorPanelManager::findInEditorContext();
+                const EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
                 if ( pPanels == nullptr )
                     return nullptr;
                 const PairedAnimationPanel* pPanel = pPanels->findPanel<PairedAnimationPanel>();
@@ -255,7 +255,7 @@ namespace sw::editor
             ImGui::SetNextItemWidth( -1.0f );
             fixed_string<constant::buffer::kMax128> prefabMark;
             formatstring( prefabMark.data(), prefabMark.capacity(), "pairedanim.role.%#.prefab", role._name.c_str() );
-            (void)EditorWidgets::drawAssetPathField( "##Prefab", slot._prefabPath.data(), slot._prefabPath.max_size(), "Preview prefab (resource id, not saved)", ".prefab.xml,.prefab.json",
+            (void)EditorWidgets::drawAssetPathField( "##Prefab", slot._prefabPath.data(), slot._prefabPath.max_size(), "Preview prefab (asset id, not saved)", ".prefab.xml,.prefab.json",
                                                      prefabMark.c_str() );
 
             if ( role._bAnchor == false )

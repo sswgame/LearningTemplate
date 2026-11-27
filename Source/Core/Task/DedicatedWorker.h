@@ -1,6 +1,6 @@
 /**
  * @file DedicatedWorker.h
- * @brief 이름 있는 전용 스레드 하나가 받은 순서대로 일을 처리하는 작업 큐입니다. 디스크 · 소켓처럼 기다리는 일을 TaskManager 워커 밖에서 돌립니다.
+ * @brief 이름 있는 전용 스레드 하나가 받은 순서대로 일을 처리하는 작업 큐입니다. 디스크 · 소켓처럼 기다리는 일을 TaskSubsystem 워커 밖에서 돌립니다.
  * @details 일은 막히는 꺼내기(조건 변수)로 받아 `start` 에 넘긴 처리 함수를 그 스레드에서 부릅니다. 넣는 쪽은 막히지 않습니다(뮤텍스 한 번).
  *          정지 계약: `stop` 은 새 일을 받지 않게 하고, 이미 받은 일은 버리지 않고 모두 처리 함수에 넘긴 뒤(`bStopping` 이 참) 스레드를 합류합니다.
  *          받은 일을 정지 때 버릴지(읽기)와 끝까지 할지(쓰기)는 처리 함수가 `bStopping` 을 보고 정합니다 — 큐가 일을 말없이 잃지 않습니다.
@@ -15,7 +15,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Process/Process.h"
 
 #include <condition_variable>

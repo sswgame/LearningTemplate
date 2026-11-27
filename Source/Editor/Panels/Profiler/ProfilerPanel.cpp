@@ -14,19 +14,19 @@
 #include "DevTools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/View/EditorFrameStep.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfilerBackend.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
 
@@ -90,7 +90,7 @@ namespace sw::editor
             {
                 const AbsolutePath mergedTracePath = ProfilerViewModel::takeMergedNetPlayTrace();
                 if ( mergedTracePath.empty() == false )
-                    (void)ProfilerPanel::openTraceInTimeline( EditorPanelManager::getInEditorContext(), mergedTracePath ); // 실패 이유는 그 함수가 로그에 남긴다
+                    (void)ProfilerPanel::openTraceInTimeline( EditorPanelRegistrySubsystem::getInEditorContext(), mergedTracePath ); // 실패 이유는 그 함수가 로그에 남긴다
             }
 #endif
 
@@ -420,7 +420,7 @@ namespace sw::editor
             ImGui::SetTooltip( "%s", SW_LOCKEY( "EditorProfiler", "RenderDocNotAttached" ) );
     }
 
-    void ProfilerPanel::drawTimelineToolbar( FrameProfiler& profiler, bool bRecording )
+    void ProfilerPanel::drawTimelineToolbar( FrameProfilerSubsystem& profiler, bool bRecording )
     {
         if ( ImGui::Button( bRecording ? "Stop Recording" : "Record" ) )
             _timeline.toggleRecording( profiler, _capture, ProfilerRecordingView::Timeline );
@@ -461,9 +461,9 @@ namespace sw::editor
 
     void ProfilerPanel::drawTimelineTab()
     {
-        FrameProfiler&    profiler   = ProfilerViewModel::getFrameProfiler();
-        ProfilerTimeline& timeline   = profiler.getTimeline();
-        const bool        bRecording = timeline.isRecording();
+        FrameProfilerSubsystem& profiler   = ProfilerViewModel::getFrameProfiler();
+        ProfilerTimeline&       timeline   = profiler.getTimeline();
+        const bool              bRecording = timeline.isRecording();
         drawTimelineToolbar( profiler, bRecording );
 
         _timeline.collect( timeline );
@@ -477,7 +477,7 @@ namespace sw::editor
     }
 
 #if !defined( SW_SHIPPING )
-    bool ProfilerPanel::openTraceInTimeline( EditorPanelManager& panelManager, const AbsolutePath& path )
+    bool ProfilerPanel::openTraceInTimeline( EditorPanelRegistrySubsystem& panelManager, const AbsolutePath& path )
     {
         ProfilerPanel* pPanel = panelManager.findPanel<ProfilerPanel>();
         if ( pPanel == nullptr || panelManager.setPanelOpen<ProfilerPanel>( true ) == false )
@@ -584,9 +584,9 @@ namespace sw::editor
     const ProfilerTimelineRect* ProfilerPanel::drawTimelineEvents( const vector<ProfilerTimelineThread>& listThread, const TimelineGeometry& geometry, const vector<float32>& listRowTop,
                                                                    const vector<string>* pLoadedSlotName, bool bHovered )
     {
-        const FrameProfiler* pProfiler = &ProfilerViewModel::getFrameProfiler(); // 필수 서비스: 없으면 버그
-        const ImVec2         mouse     = ImGui::GetMousePos();
-        ImDrawList*          pDrawList = ImGui::GetWindowDrawList();
+        const FrameProfilerSubsystem* pProfiler = &ProfilerViewModel::getFrameProfiler(); // 필수 서비스: 없으면 버그
+        const ImVec2                  mouse     = ImGui::GetMousePos();
+        ImDrawList*                   pDrawList = ImGui::GetWindowDrawList();
         pDrawList->PushClipRect( ImVec2{ geometry._trackLeft, geometry._origin.y }, ImVec2{ geometry._origin.x + geometry._totalWidth, geometry._origin.y + geometry._totalHeight }, true );
         const ProfilerTimelineRect* pHoveredRect = nullptr;
 #if !defined( SW_SHIPPING )
@@ -632,9 +632,9 @@ namespace sw::editor
 
     void ProfilerPanel::drawTimelineTooltip( const vector<ProfilerTimelineThread>& listThread, const ProfilerTimelineRect& hoveredRect, const vector<string>* pLoadedSlotName )
     {
-        const FrameProfiler*         pProfiler = &ProfilerViewModel::getFrameProfiler(); // 필수 서비스: 없으면 버그
-        const ProfilerTimelineEvent& event     = listThread[hoveredRect._threadIndex]._listEvent[hoveredRect._eventIndex];
-        const utf8*                  pName     = ProfilerTimelineViewModel::findSlotName( pProfiler, pLoadedSlotName, event._slot );
+        const FrameProfilerSubsystem* pProfiler = &ProfilerViewModel::getFrameProfiler(); // 필수 서비스: 없으면 버그
+        const ProfilerTimelineEvent&  event     = listThread[hoveredRect._threadIndex]._listEvent[hoveredRect._eventIndex];
+        const utf8*                   pName     = ProfilerTimelineViewModel::findSlotName( pProfiler, pLoadedSlotName, event._slot );
         ImGui::BeginTooltip();
         ImGui::TextUnformatted( pName != nullptr ? pName : "?" );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Depth", TextArgumentList().addDecimal( "endNanos", static_cast<float64>( static_cast<float64>( event._endNanos - event._beginNanos ) / constant::time::kNanosecondsPerMicrosecond ), 1 ).addInteger( "depth", static_cast<int64>( event._depth ) ) ).c_str() );
@@ -805,13 +805,13 @@ namespace sw::editor
 
         drawSceneDistributionSection();
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "ResourceCatalogSummary" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "AssetKindSummary" ), ImGuiTreeNodeFlags_DefaultOpen ) )
         {
             _performance.pollCatalog();
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "ScanResources" ) ) )
+            if ( ImGui::Button( SW_LOCKEY( "EdText", "ScanAssets" ) ) )
                 _performance.requestCatalogScan();
 
-            for ( const EditorResourceCatalogCount& row : _performance.getCatalogCounts()._listKindCount )
+            for ( const EditorAssetKindCount& row : _performance.getKindCounts()._listKindCount )
             {
                 ImGui::BulletText( "%s: %zu", row._pLabel, row._count );
             }
@@ -980,9 +980,9 @@ namespace sw::editor
     }
     void ProfilerPanel::drawCallTreeTab()
     {
-        FrameProfiler&    profiler   = ProfilerViewModel::getFrameProfiler();
-        ProfilerTimeline& timeline   = profiler.getTimeline();
-        const bool        bRecording = timeline.isRecording();
+        FrameProfilerSubsystem& profiler   = ProfilerViewModel::getFrameProfiler();
+        ProfilerTimeline&       timeline   = profiler.getTimeline();
+        const bool              bRecording = timeline.isRecording();
         if ( ImGui::Button( bRecording ? "Stop Recording" : "Record" ) )
             _timeline.toggleRecording( profiler, _capture, ProfilerRecordingView::CallTree );
         EditorSelfTestMarks::record( "profiler.callTree.record" );
@@ -1041,7 +1041,7 @@ namespace sw::editor
 
     void ProfilerPanel::drawCallTreeNode( uint32 nodeIndex )
     {
-        const FrameProfiler*            pProfiler = &ProfilerViewModel::getFrameProfiler(); // 필수 서비스: 없으면 버그
+        const FrameProfilerSubsystem*   pProfiler = &ProfilerViewModel::getFrameProfiler(); // 필수 서비스: 없으면 버그
         const ProfilerCallTreeWindow&   callTree  = _timeline.getCallTree();
         const vector<ProfilerCallNode>& listNode  = callTree.getNodes();
         const ProfilerCallNode&         node      = listNode[nodeIndex];

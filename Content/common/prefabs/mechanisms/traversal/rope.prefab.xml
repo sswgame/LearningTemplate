@@ -2,7 +2,7 @@
 <Prefab formatVersion="0" _base="guid:441e19d268913bbace4aed8c62ec799e" name="Rope">
 	<PrefabOverrides>
 		<Override key="#edcbb43a3dfead50">
-			<BoxCollider2DComponent _offsetScale="0.5,6" />
+			<BoxCollider2DComponent _halfExtents="0.25,3" />
 		</Override>
 		<Override key="#88f2dfc66597fcc0">
 			<ClimbZoneComponent _bSwing="true" />

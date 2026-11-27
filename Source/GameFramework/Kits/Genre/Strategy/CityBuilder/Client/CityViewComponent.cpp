@@ -31,8 +31,6 @@ namespace sw
             static constexpr float32 kHalfCell        = 0.5f;
             static constexpr float32 kGroundThickness = 0.2f; ///< 땅 상자의 두께(m)
             static constexpr float32 kRockWidth       = 0.9f; ///< 바위 상자가 차지하는 칸 비율
-            static constexpr int32   kWalkerKindCount = 3;
-            static constexpr float32 kNoServiceGray   = 0.6f; ///< 서비스 없음의 회색
 
             /** @brief 일꾼 모습 번호입니다 = 종류 × @p stride + 서비스 행 번호 + 1(서비스 없음이 0). */
             static int32 makeWalkerLookKey( int32 stride, CityWalkerKind kind, int32 serviceIndex )
@@ -79,9 +77,8 @@ namespace sw
         , _modelBuildingPrefab{}
         , _blockBuildingPrefab{}
         , _walkerPrefab{}
-        , _roadColor{ 1.0f, 1.0f, 1.0f, 1.0f }
-        , _traderColor{ 1.0f, 0.6f, 0.2f, 1.0f }
-        , _cartColor{ 0.45f, 0.3f, 0.15f, 1.0f }
+        , _roadColor{}
+        , _arrWalkerColor{}
         , _pBuildingViewCatalog{}
         , _shownBuildingViews{}
         , _buildingModels{}
@@ -337,12 +334,11 @@ namespace sw
         using Internal           = CityViewComponentInternal;
         const int32 serviceCount = static_cast<int32>( catalog.getServiceRows().size() );
         _walkerLookStride        = serviceCount + 1;
-        _listWalkerLook.assign( static_cast<size_t>( Internal::kWalkerKindCount * _walkerLookStride ), nullptr );
-        for ( int32 kind = 0; kind < Internal::kWalkerKindCount; ++kind )
+        _listWalkerLook.assign( kEnumCount<CityWalkerKind> * static_cast<size_t>( _walkerLookStride ), nullptr );
+        for ( const CityWalkerKind walkerKind : EnumRange<CityWalkerKind>{} )
         {
             for ( int32 service = constant::invalid_index::kInt32; service < serviceCount; ++service )
             {
-                const CityWalkerKind walkerKind = static_cast<CityWalkerKind>( kind );
                 _listWalkerLook[static_cast<size_t>( Internal::makeWalkerLookKey( _walkerLookStride, walkerKind, service ) )] =
                     _tintCache.acquire( pMaterial, computeWalkerColor( catalog, walkerKind, service ) );
             }
@@ -358,24 +354,10 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 색 — 땅 · 서비스 · 건물은 카탈로그의 행, 일꾼 종류(코드 동작이 다른 열거형)는 PROPERTY 다
     // ------------------------------------------------------------------------------
-    float4 CityViewComponent::computeServiceColor( const CityCatalog& catalog, int32 serviceIndex )
-    {
-        if ( serviceIndex >= 0 )
-            return catalog.getServiceRows()[static_cast<size_t>( serviceIndex )]._color;
-        return float4{ CityViewComponentInternal::kNoServiceGray, CityViewComponentInternal::kNoServiceGray, CityViewComponentInternal::kNoServiceGray, 1.0f }; // 서비스 없음 — 칠할 일이 없는 칸이다.
-    }
-
     float4 CityViewComponent::computeWalkerColor( const CityCatalog& catalog, CityWalkerKind kind, int32 serviceIndex ) const
     {
-        switch ( kind )
-        {
-            case CityWalkerKind::Service:
-                return computeServiceColor( catalog, serviceIndex );
-            case CityWalkerKind::Trader:
-                return _traderColor;
-            case CityWalkerKind::Cart:
-                return _cartColor;
-        }
-        return float4{ 1.0f, 1.0f, 1.0f, 1.0f };
+        if ( kind == CityWalkerKind::Service && serviceIndex >= 0 )
+            return catalog.getServiceRows()[static_cast<size_t>( serviceIndex )]._color;
+        return _arrWalkerColor[kind];
     }
 } // namespace sw

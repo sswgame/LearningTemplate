@@ -1,11 +1,11 @@
 // ScheduleDebugViewModelTest: 살아 있는 일정 시스템에서 모으는 값: NPC 목록 · 고른 NPC 의 타임라인 · 설명 글, 미리 볼 시각의 시계 따라가기(지역 일정 시스템 — nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleDebugViewModel.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
-#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSystem.h"
+#include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -45,9 +45,9 @@ namespace
 SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
 {
     ScheduleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDebugCatalogXML, "ScheduleDebugViewModelTest" ) );
-    ScheduleSystem system;
-    SW_REQUIRE_TRUE( system.initialize( catalog, ScheduleSystemSettings{}, 8 * 60 ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDebugCatalogXML, "ScheduleDebugViewModelTest" ) );
+    ScheduleSimulation system;
+    SW_REQUIRE_TRUE( system.initialize( catalog, ScheduleSimulationSettings{}, 8 * 60 ) );
 
     ScheduleDebugViewModel model;
     ScheduleDebugViewState state;

@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/BuiltInAssetCache.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
@@ -22,10 +22,10 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Object/Prefab/PrefabPathStack.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -157,7 +157,7 @@ namespace sw
             }
 
             /** @brief @p rootObjectID 인스턴스가 스폰한 부품과 그 부품들이 스폰한 부품을 모두 모읍니다(부모 부품이 앞). */
-            static void collectPartTree( const PrefabInstanceRegistry& registry, uint64 rootObjectID, vector<uint64>& outListObjectID )
+            static void collectPartTree( const PrefabInstanceRegistrySubsystem& registry, uint64 rootObjectID, vector<uint64>& outListObjectID )
             {
                 outListObjectID.clear();
                 registry.collectNestedPartsOf( rootObjectID, outListObjectID );
@@ -621,10 +621,10 @@ namespace sw
             return 0;
         const ScopedMemoryTag memoryScope{ kMemoryTag };
 
-        PrefabInstanceRegistry& registry   = pManager->getSubsystem<PrefabInstanceRegistry>();
-        PrefabPathStack::List&  spawnStack = t_prefabChain._spawnStack;
-        vector<GameObject*>     listCreated( listNode.size(), nullptr );
-        uint32                  createdCount = 0;
+        PrefabInstanceRegistrySubsystem& registry   = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        PrefabPathStack::List&           spawnStack = t_prefabChain._spawnStack;
+        vector<GameObject*>              listCreated( listNode.size(), nullptr );
+        uint32                           createdCount = 0;
         for ( size_t index = 0; index < listNode.size(); ++index )
         {
             const PrefabInstanceNode& node    = listNode[index];
@@ -725,8 +725,8 @@ namespace sw
         const GameObjectManager* pManager = root.getManager();
         if ( asset.getNestedInstances().empty() || pManager == nullptr )
             return true;
-        const PrefabInstanceRegistry& registry = pManager->getSubsystem<PrefabInstanceRegistry>();
-        vector<uint64>                listPartID;
+        const PrefabInstanceRegistrySubsystem& registry = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        vector<uint64>                         listPartID;
         PrefabCacheInternal::collectPartTree( registry, root.getObjectID(), listPartID );
         if ( listPartID.empty() )
             return true;
@@ -736,8 +736,8 @@ namespace sw
         GameObject*       pScratchRoot = scratch.createGameObject( hashed_string( asset.getName().empty() ? PrefabCacheInternal::kDefaultInstance : asset.getName().c_str() ) );
         if ( pScratchRoot == nullptr || applySpawnState( pScratchRoot, asset, asset.getName() ) == false )
             return false;
-        const PrefabInstanceRegistry& scratchRegistry = scratch.getSubsystem<PrefabInstanceRegistry>();
-        vector<uint64>                listScratchPartID;
+        const PrefabInstanceRegistrySubsystem& scratchRegistry = scratch.getSubsystem<PrefabInstanceRegistrySubsystem>();
+        vector<uint64>                         listScratchPartID;
         PrefabCacheInternal::collectPartTree( scratchRegistry, pScratchRoot->getObjectID(), listScratchPartID );
         ObjectSaveOptions options{ SerializePurpose::Authoring };
         options._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리가 정한다

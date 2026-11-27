@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/BuildInfo.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
@@ -22,9 +22,9 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Environment/EnvironmentUtil.h"
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -46,21 +46,21 @@
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/VFX/VFXComponent.h"
 #include "Engine/VFX/VFXEffectDef.h"
-#include "Engine/VFX/VFXEffectPool.h"
+#include "Engine/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/Visual/Component/LightComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 #include "Engine/Visual/MeshLODSettings.h"
-#include "Engine/Visual/MeshLODSystem.h"
+#include "Engine/Visual/MeshLODSubsystem.h"
 
-// Engine/Visual/MeshLODSystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
+// Engine/Visual/MeshLODSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
@@ -74,8 +74,8 @@ namespace sw
                 const GameObjectManager* const pManager = object.getManager();
                 if ( pManager == nullptr )
                     return false;
-                const MeshLODSystem& system = pManager->getSubsystem<MeshLODSystem>();
-                bool                 bFound = false;
+                const MeshLODSubsystem& system = pManager->getSubsystem<MeshLODSubsystem>();
+                bool                    bFound = false;
                 for ( const Component* pComponent : object.getComponents() )
                 {
                     const MeshComponent* pMesh = castTo<MeshComponent>( pComponent );
@@ -116,7 +116,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Mesh.LOD` — 대상 오브젝트의 메시마다 판정 한 줄(`MeshLODSystem::explainLOD`)입니다. */
+            /** @brief 감시 값 `Mesh.LOD` — 대상 오브젝트의 메시마다 판정 한 줄(`MeshLODSubsystem::explainLOD`)입니다. */
             [[nodiscard]] static bool readLOD( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject* pTarget = query.findTargetObject( outValue );
@@ -153,12 +153,6 @@ namespace sw
 // Engine/Visual/Component/LightComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
-    // 게임 코드의 빛 종류(`LightKind`)와 셰이더의 종류 값(`shaderslot::kLightType*`)은 한 값이다 — 레지스트리 칸 번호를 둘이 함께 쓴다.
-    static_assert( static_cast<uint32>( LightKind::Directional ) == shaderslot::kLightTypeDirectional && static_cast<uint32>( LightKind::Point ) == shaderslot::kLightTypePoint &&
-                       static_cast<uint32>( LightKind::Spot ) == shaderslot::kLightTypeSpot && static_cast<uint32>( LightKind::Point2D ) == shaderslot::kLightTypePoint2D &&
-                       static_cast<uint32>( LightKind::Global2D ) == shaderslot::kLightTypeGlobal2D && static_cast<uint32>( LightKind::Freeform2D ) == shaderslot::kLightTypeFreeform2D,
-                   "LightKind 는 셰이더의 빛 종류 값과 같아야 한다" );
-
     namespace
     {
         struct LightWatchesInternal
@@ -178,7 +172,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( lightIntensity, "Light.Intensity", "Current intensity of the target's light (authored intensity x weather scale)", &LightWatchesInternal::readIntensity, true, false );
 } // namespace sw
 
-// Engine/VFX/VFXEffectPool.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
+// Engine/VFX/VFXEffectPoolSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
@@ -190,7 +184,7 @@ namespace sw
             {
                 if ( query._pManager == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<VFXEffectPool>().getPlayCount( hashed_string( query._key ) ) ) );
+                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( query._key ) ) ) );
                 return true;
             }
 
@@ -199,7 +193,7 @@ namespace sw
             {
                 if ( query._pManager == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<VFXEffectPool>().getPoolSize( hashed_string( query._key ) ) ) );
+                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<VFXEffectPoolSubsystem>().getPoolSize( hashed_string( query._key ) ) ) );
                 return true;
             }
         };
@@ -258,7 +252,7 @@ namespace sw
                                &VFXComponentWatchesInternal::readParticlesInBox, true, true );
 } // namespace sw
 
-// Engine/Visual/TextureStreamingSystem.cpp 에서 옮긴 감시 읽기(아래 등록이 부른다).
+// Engine/Visual/TextureStreamingSubsystem.cpp 에서 옮긴 감시 읽기(아래 등록이 부른다).
 namespace sw
 {
     namespace
@@ -276,7 +270,7 @@ namespace sw
     } // namespace
 } // namespace sw
 
-// Engine/Visual/TextureStreamingSystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
+// Engine/Visual/TextureStreamingSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",

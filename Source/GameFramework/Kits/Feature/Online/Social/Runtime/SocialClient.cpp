@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 
 #include "GameFramework/Runtime/Online/Service/OnlineClientRegistry.h"
 

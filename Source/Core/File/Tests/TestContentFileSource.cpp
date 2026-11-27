@@ -1,20 +1,33 @@
 #include "pch.h"
 
-#include "Core/File/AsyncFileIO.h"
-#include "Core/File/ContentFileSource.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/File/IContentFileSource.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 
 namespace
 {
+    /** @brief 이 OS 의 뿌리 아래 형식 경로입니다 — 원천은 엄격한 절대 경로만 받으므로 `/packs` 같은 글은 Windows 에서 경로가 아니다. */
+    DiskPath makeRootedPath( string_view rest )
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        constexpr const utf8* kRootText = "C:/";
+#elif defined( SW_PLATFORM_POSIX )
+        constexpr const utf8* kRootText = "/";
+#else
+    #error "Unsupported platform"
+#endif
+        return AbsolutePath::tryMake( kRootText ).value_or( AbsolutePath{} ).join( rest );
+    }
+
     struct ContentFileSourceTestUtil
     {
         static vector<uint8> toBytes( string_view text ) { return vector<uint8>( text.begin(), text.end() ); }
 
         /** @brief @p source 의 @p path 를 통째로 읽은 것과 구간 [@p offset, @p offset + @p size) 를 읽은 것이 같은 바이트인지 봅니다. */
-        static void expectRangeMatchesWholeRead( AsyncFileIO& io, const IContentFileSource& source, string_view path, uint64 offset, uint64 size )
+        static void expectRangeMatchesWholeRead( AsyncFileIOSubsystem& io, const IContentFileSource& source, const DiskPath& path, uint64 offset, uint64 size )
         {
             vector<uint8>   whole;
             AsyncReadHandle wholeRead = source.readFileAsync( io, path, AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&whole]( AsyncReadResult& result )
@@ -38,8 +51,8 @@ namespace
         static MemoryContentFileSource makeSource()
         {
             MemoryContentFileSource source;
-            source.addFile( "/packs/a.pack", toBytes( "0123456789" ) );
-            source.addFile( "/packs/sub/b.pack", toBytes( "nested" ) );
+            source.addFile( makeRootedPath( "packs/a.pack" ), toBytes( "0123456789" ) );
+            source.addFile( makeRootedPath( "packs/sub/b.pack" ), toBytes( "nested" ) );
             return source;
         }
     };
@@ -50,25 +63,25 @@ namespace
 SW_TEST_CASE( ContentFileSourceTest, MemorySourceAnswersPresenceAndListing )
 {
     const MemoryContentFileSource source = Util::makeSource();
-    SW_EXPECT_TRUE( source.isFile( "/packs/a.pack" ) );
-    SW_EXPECT_FALSE( source.isFile( "/packs" ) );
-    SW_EXPECT_TRUE( source.isFolder( "/packs" ) );
-    SW_EXPECT_TRUE( source.isFolder( "/packs/" ) );
-    SW_EXPECT_FALSE( source.isFolder( "/pac" ) );
+    SW_EXPECT_TRUE( source.isFile( makeRootedPath( "packs/a.pack" ) ) );
+    SW_EXPECT_FALSE( source.isFile( makeRootedPath( "packs" ) ) );
+    SW_EXPECT_TRUE( source.isFolder( makeRootedPath( "packs" ) ) );
+    SW_EXPECT_TRUE( source.isFolder( makeRootedPath( "packs/" ) ) );
+    SW_EXPECT_FALSE( source.isFolder( makeRootedPath( "pac" ) ) );
 
-    vector<string> listPath;
-    SW_REQUIRE_TRUE( source.collectFiles( "/packs", listPath ) );
+    vector<DiskPath> listPath;
+    SW_REQUIRE_TRUE( source.collectFiles( makeRootedPath( "packs" ), listPath ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() ); // 하위 폴더 안은 빠진다
-    SW_EXPECT_TRUE( listPath[0] == "/packs/a.pack" );
+    SW_EXPECT_TRUE( listPath[0] == makeRootedPath( "packs/a.pack" ) );
 }
 
 /** @brief [ContentFileSourceTest] 메모리 핸들의 위치 지정 읽기는 끝을 넘으면 짧게 읽지 않고 실패합니다. */
 SW_TEST_CASE( ContentFileSourceTest, MemoryHandleReadsExactRanges )
 {
     const MemoryContentFileSource source = Util::makeSource();
-    SW_EXPECT_FALSE( source.open( "/missing" ).isValid() );
+    SW_EXPECT_FALSE( source.open( makeRootedPath( "missing" ) ).isValid() );
 
-    const AsyncFileHandle file = source.open( "/packs/a.pack" );
+    const AsyncFileHandle file = source.open( makeRootedPath( "packs/a.pack" ) );
     SW_REQUIRE_TRUE( file.isValid() );
     SW_EXPECT_EQUAL( uint64{ 10 }, file.getSize() );
 
@@ -84,13 +97,13 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
 {
     for ( const AsyncIOBackendKind kind : { AsyncIOBackendKind::Auto, AsyncIOBackendKind::ThreadPool } )
     {
-        AsyncFileIO       io;
-        AsyncFileIOConfig settings;
+        AsyncFileIOSubsystem io;
+        AsyncFileIOConfig    settings;
         settings._backendKind = kind;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
         const MemoryContentFileSource source = Util::makeSource();
-        const AsyncFileHandle         file   = source.open( "/packs/a.pack" );
+        const AsyncFileHandle         file   = source.open( makeRootedPath( "packs/a.pack" ) );
 
         vector<uint8>   bytes;
         AsyncReadHandle range = io.readRange( file, 2, 3, AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&bytes]( AsyncReadResult& result )
@@ -103,7 +116,7 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
         tooFar.wait();
         SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange );
 
-        AsyncReadHandle whole = source.readFileAsync( io, "/packs/sub/b.pack", AsyncIOPriority::High, {} );
+        AsyncReadHandle whole = source.readFileAsync( io, makeRootedPath( "packs/sub/b.pack" ), AsyncIOPriority::High, {} );
         whole.wait();
         SW_EXPECT_TRUE( whole.getStatus() == AsyncIOStatus::Succeeded );
 
@@ -117,7 +130,7 @@ SW_TEST_CASE( ContentFileSourceTest, BindReplacesTheCurrentSource )
     const IContentFileSource&     platformSource = IContentFileSource::getCurrent();
     const MemoryContentFileSource source         = Util::makeSource();
     const IContentFileSource*     pPrevious      = IContentFileSource::bindCurrent( &source );
-    SW_EXPECT_TRUE( IContentFileSource::getCurrent().isFile( "/packs/a.pack" ) );
+    SW_EXPECT_TRUE( IContentFileSource::getCurrent().isFile( makeRootedPath( "packs/a.pack" ) ) );
     (void)IContentFileSource::bindCurrent( pPrevious );
     SW_EXPECT_TRUE( &IContentFileSource::getCurrent() == &platformSource );
 }
@@ -125,17 +138,17 @@ SW_TEST_CASE( ContentFileSourceTest, BindReplacesTheCurrentSource )
 /** @brief [ContentFileSourceTest] 메모리 · 디스크 소스의 구간 읽기가 통째 읽기의 같은 자리와 바이트까지 같고, 끝을 넘으면 `OutOfRange` 다(밉 범위 읽기 — MR-1). */
 SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
 {
-    AsyncFileIO io;
+    AsyncFileIOSubsystem io;
     SW_REQUIRE_TRUE( io.initialize( AsyncFileIOConfig{} ) );
 
     const MemoryContentFileSource memory = Util::makeSource();
-    Util::expectRangeMatchesWholeRead( io, memory, "/packs/a.pack", 3, 5 );
+    Util::expectRangeMatchesWholeRead( io, memory, makeRootedPath( "packs/a.pack" ), 3, 5 );
 
     const AbsolutePath  diskPath = test::makeScratchPath( "ContentFileSourceTest.range.bin" );
     const vector<uint8> bytes    = Util::toBytes( "header|mip0mip0mip0|mip1|m2" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( diskPath, bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( diskPath, bytes.data(), bytes.size() ).has_value() );
     const DiskContentFileSource disk;
-    Util::expectRangeMatchesWholeRead( io, disk, diskPath.str(), 7, 12 );
+    Util::expectRangeMatchesWholeRead( io, disk, diskPath, 7, 12 );
 
     io.shutdown();
 }

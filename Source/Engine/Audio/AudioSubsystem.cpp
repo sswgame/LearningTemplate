@@ -12,25 +12,25 @@
 #include "Core/String/NamedValue.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Audio/AudioEngine.h"
-#include "Engine/Audio/AudioEvent.h"
+#include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/AudioMusic.h"
-#include "Engine/Audio/AudioRenderListener.h"
+#include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Audio/IAudioRenderListener.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Scene/SceneManager.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {
@@ -175,7 +175,7 @@ namespace sw
         }
         if ( _pEngine->initialize( mixerDesc, layout ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.AudioEngineRejectedMixer", "Audio engine rejected the mixer graph '%#' for %# output channels", kDefaultMixerPath, AudioChannelLayoutUtil::getChannelCount( layout ) );
+            SW_LOG_ERROR_ID( "AudioSubsystem.AudioEngineRejectedMixer", "Audio engine rejected the mixer graph '%#' for %# output channels", kDefaultMixerPath, audio::getChannelCount( layout ) );
             if ( _bDeviceOpen )
                 closeDevice();
             _bDeviceOpen = SW_FALSE;
@@ -192,7 +192,7 @@ namespace sw
             _pEngine->setBusUserVolume( busVolume._bus, busVolume._volume );
         }
 
-        _listOfflineBlock.assign( static_cast<size_t>( audio::kBlockFrameCount ) * AudioChannelLayoutUtil::getChannelCount( layout ), 0.0f );
+        _listOfflineBlock.assign( static_cast<size_t>( audio::kBlockFrameCount ) * audio::getChannelCount( layout ), 0.0f );
         _pEngine->releaseAudioThread(); // 렌더를 부를 스레드가 바뀐다(오프라인 → 장치 스레드)
         _bOutputOpen = _bDeviceOpen && startOutput( layout );
         if ( _bDeviceOpen && _bOutputOpen == false )
@@ -202,7 +202,7 @@ namespace sw
             _device      = AudioOutputDevice{};
         }
         _bInitialized = SW_TRUE;
-        SW_LOG_INFO_ID( "AudioSubsystem.InitializedChannels", "Initialized (%#, %# channels).", _bOutputOpen ? "device output" : "offline - no device", AudioChannelLayoutUtil::getChannelCount( layout ) );
+        SW_LOG_INFO_ID( "AudioSubsystem.InitializedChannels", "Initialized (%#, %# channels).", _bOutputOpen ? "device output" : "offline - no device", audio::getChannelCount( layout ) );
         return true;
     }
 
@@ -339,7 +339,7 @@ namespace sw
         // 리스너(덤프 파일)는 채널 수가 하나다. 옛 레이아웃의 스트림을 먼저 끝낸다.
         AudioRenderListenerRegistry::notifyStreamEnded( _pEngine->getChannelLayout() );
         const bool bChanged = _pEngine->setChannelLayout( layout );
-        _listOfflineBlock.assign( static_cast<size_t>( audio::kBlockFrameCount ) * AudioChannelLayoutUtil::getChannelCount( _pEngine->getChannelLayout() ), 0.0f );
+        _listOfflineBlock.assign( static_cast<size_t>( audio::kBlockFrameCount ) * audio::getChannelCount( _pEngine->getChannelLayout() ), 0.0f );
         return bChanged;
     }
 
@@ -409,7 +409,7 @@ namespace sw
         _bDeviceOpen = SW_TRUE;
         _bOutputOpen = SW_TRUE;
         _reopenBackoff.reset();
-        SW_LOG_INFO_ID( "AudioSubsystem.OutputReopened", "Audio output reopened (%# channels)", AudioChannelLayoutUtil::getChannelCount( layout ) );
+        SW_LOG_INFO_ID( "AudioSubsystem.OutputReopened", "Audio output reopened (%# channels)", audio::getChannelCount( layout ) );
     }
 
     void AudioSubsystem::setGamePaused( bool bPaused )
@@ -456,7 +456,7 @@ namespace sw
             return false;
         if ( AssetIO::hasAsset( assetID ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.AudioResourceNotFound", "Audio resource not found: %#", path );
+            SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
             return false;
         }
         return _pEngine->playClip( hashed_string( path ), bus, AudioClipPlayParams{} ).isValid();
@@ -480,7 +480,7 @@ namespace sw
         // 있는 곡인지 멈추기 전에 확인한다. 없는 곡을 요청했다가 재생 중이던 BGM 만 꺼지면 안 된다.
         if ( AssetIO::hasAsset( assetID ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.AudioResourceNotFound", "Audio resource not found: %#", path );
+            SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
             return false;
         }
         const bool bCrossfade = _musicPlayingID.isValid();
@@ -638,13 +638,13 @@ namespace sw
     span<const utf8* const> AudioSubsystem::getSubsystemDependencies() const
     {
         // 다시 열기 간격을 엔진 설정에서 읽고, 믹서 그래프를 에셋으로 읽는다(팩 매니저 — 에셋 매니저가 마운트한 뒤라야 한다).
-        static constexpr const utf8* kArrDependency[] = { TaskManager::kSubsystemName, ConfigManager::kSubsystemName, AssetManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { TaskSubsystem::kSubsystemName, ConfigSubsystem::kSubsystemName, AssetManager::kSubsystemName };
         return kArrDependency;
     }
 
     span<const utf8* const> AudioSubsystem::getSubsystemDependents() const
     {
-        static constexpr const utf8* kArrDependent[] = { SceneManager::kSubsystemName, UserSettingsManager::kSubsystemName };
+        static constexpr const utf8* kArrDependent[] = { SceneSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
         return kArrDependent;
     }
 
@@ -652,7 +652,7 @@ namespace sw
     {
         if ( _bInitialized == false || assetPath.empty() )
             return false;
-        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( FileUtil::normalizeSeparators( _mixerPath ), FileUtil::normalizeSeparators( assetPath ), true );
+        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( PathText::normalizeSeparators( _mixerPath ), PathText::normalizeSeparators( assetPath ), true );
         hashed_string libraryName;
         hashed_string graphPath;
         const bool    bLibrary = _pEngine->findEventLibraryName( assetPath, libraryName );
@@ -671,7 +671,7 @@ namespace sw
         const string_view assetPath = assetID.view();
         if ( _bInitialized == false || assetPath.empty() )
             return false;
-        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( FileUtil::normalizeSeparators( _mixerPath ), FileUtil::normalizeSeparators( assetPath ), true );
+        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( PathText::normalizeSeparators( _mixerPath ), PathText::normalizeSeparators( assetPath ), true );
         hashed_string graphPath;
         if ( findLoadedGraphPath( assetPath, graphPath ) )
         {
@@ -833,6 +833,39 @@ namespace sw
         AudioEngine* pEngine = findEngine();
         if ( pEngine != nullptr && playingID.isValid() )
             pEngine->stop( playingID, fadeSeconds );
+    }
+
+    SoundEmitterID AudioSoundPlayer::postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID )
+    {
+        outPlayingID         = SoundPlayingID{};
+        AudioEngine* pEngine = findEngine();
+        if ( pEngine == nullptr )
+            return SoundEmitterID{};
+        // 한 번 쓰는 에미터와 같은 번호 칸이다 — 다른 점은 부른 쪽이 놓을 때까지 지우지 않는 것뿐이다.
+        const AudioEmitterID emitterID{ kOneShotEmitterBase + _nextOneShotEmitter.fetch_add( 1 ) };
+        pEngine->setEmitter( emitterID, position, float3{} );
+        outPlayingID = pEngine->postEvent( eventName, emitterID );
+        return SoundEmitterID{ emitterID.getValue() };
+    }
+
+    void AudioSoundPlayer::updateHeldEmitter( SoundEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value )
+    {
+        AudioEngine* pEngine = findEngine();
+        if ( pEngine == nullptr || emitterID.isValid() == false )
+            return;
+        const AudioEmitterID audioEmitterID{ emitterID.getValue() };
+        pEngine->setEmitter( audioEmitterID, position, float3{} );
+        pEngine->setEmitterParameter( audioEmitterID, parameter, value );
+    }
+
+    void AudioSoundPlayer::releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, float32 fadeSeconds )
+    {
+        AudioEngine* pEngine = findEngine();
+        if ( pEngine == nullptr || emitterID.isValid() == false )
+            return;
+        if ( playingID.isValid() )
+            pEngine->stop( playingID, fadeSeconds );
+        pEngine->removeEmitter( AudioEmitterID{ emitterID.getValue() } ); // 엔진은 그 자리의 소리가 끝날 때까지 자리를 남긴다(한 번 쓰는 에미터와 같다)
     }
 
     AudioEngine* AudioSoundPlayer::findEngine() const

@@ -10,7 +10,7 @@
  * 이유로 뼈대도 여기에 모읍니다.
  *
  * [애셋에 요구하는 것]
- * `AssetType` 은 `_listNode` 와 `_listLink` 를 가지고 `toXML()` 과 `loadFromXMLText()` 을 제공해야 합니다. 노드와 링크 타입은
+ * `AssetType` 은 `_listNode` 와 `_listLink` 를 가지고 `toXML()` 과 `loadFromDetachedText()` 을 제공해야 합니다. 노드와 링크 타입은
  * 그 목록에서 추론하므로 애셋이 따로 별칭을 노출할 필요는 없습니다.
  * 패널은 애셋을 통째로 보관하고 있습니다(`_graph`). 노드와 링크만 따로 들면 캔버스에 없는 필드(애니메이션 그래프의 레이어와 본 마스크)가
  * 읽기 → 저장 · Undo 를 한 번 지날 때마다 조용히 사라집니다.
@@ -27,7 +27,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -63,7 +63,7 @@ namespace sw::editor
          * @brief 캔버스를 열고 패널 모듈의 imgui-node-editor 사본에도 현재 편집기를 바인딩합니다. false 이면 `endGraphCanvas` 를 호출하지 않습니다.
          * @details 바인딩하지 않으면 캔버스 안에서 패널이 직접 부르는 `ax::NodeEditor` 호출이 편집기 없음으로 멈춘다(머리말의 사본 설명).
          */
-        bool beginGraphCanvas( const utf8* pCanvasID, const utf8* pSettingsFileName, const utf8* pMarkScope );
+        bool beginGraphCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope );
         /** @brief `beginGraphCanvas` 와 짝입니다. 그린 노드 수 @p drawnNodeCount 를 감시 값(`Editor.GraphNodeCount`)에 기록합니다. */
         void finishGraphCanvas( uint32 drawnNodeCount );
 
@@ -184,7 +184,7 @@ namespace sw::editor
         {
             AssetType restored;
             // 되돌리기 텍스트는 이 패널이 쓴 XML 이다. 읽지 못하면 결함이므로 알리고 기본 그래프로 둔다.
-            if ( text.empty() == false && restored.loadFromXMLText( text ) == false )
+            if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
                 SW_LOG_WARNING_ID( "EditorGraphDocumentPanel.GraphUndoSnapshotCould", "Graph undo snapshot could not be read - showing the default graph" );
 
             _graph = std::move( restored );
@@ -244,7 +244,7 @@ namespace sw::editor
         /**
          * @brief 캔버스 단축키 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D)를 목록에 반영합니다. 캔버스 안에서 `processCanvasDeletions` 보다 먼저 부릅니다(잘라내기는 지우기 요청을 낸다).
          * @details 언리얼 그래프 편집기의 노드 복사와 같은 모양이다 — 고른 노드와 그 노드끼리의 링크를 애셋 XML 조각으로 만들어 편집기 복사 버퍼에 두고(OS 클립보드는 쓰지 않는다,
-         *          `ObjectClipboard` 와 같은 까닭), 붙일 때 노드 · 링크 id 를 새로 매긴다. 붙여 넣기는 마우스 자리에, 복제는 원본에서 조금 비켜 놓는다. 패널마다 다른 것은
+         *          `ObjectClipboardSubsystem` 와 같은 까닭), 붙일 때 노드 · 링크 id 를 새로 매긴다. 붙여 넣기는 마우스 자리에, 복제는 원본에서 조금 비켜 놓는다. 패널마다 다른 것은
          *          링크 양 끝이 어느 노드인지(@p linkNodes)와 양 끝을 새 노드 id 로 바꾸는 법(@p remapLink)뿐이다(대화는 핀 번호에 노드 id 가 들어 있다).
          * @param linkNodes `( const LinkType&, int32& outFromNode, int32& outToNode ) -> void` 시그니처의 콜백입니다.
          * @param remapLink `( LinkType&, int32 fromNode, int32 toNode ) -> void` 시그니처의 콜백입니다. 링크 양 끝을 새 노드 id 로 바꿉니다.
@@ -264,7 +264,7 @@ namespace sw::editor
                 // 복사 버퍼는 이 편집기가 쓴 같은 종류의 XML 이다 — 읽지 못하면 결함이라 알리고 붙이지 않는다.
                 if ( EditorNodeGraph::readClipboard( getGraphClipboardKind(), text ) == false )
                     return;
-                if ( pasted.loadFromXMLText( text ) == false )
+                if ( pasted.loadFromDetachedText( text ) == false )
                 {
                     SW_LOG_WARNING_ID( "EditorGraphDocumentPanel.ClipboardUnreadable", "Copied graph nodes could not be read - nothing pasted" );
                     return;

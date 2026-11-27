@@ -6,7 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -51,7 +51,7 @@ namespace sw
         /**
          * @brief 뒤쪽에 넣습니다(LIFO). 소유 스레드만 부릅니다.
          * @return 가득 차 있으면 false 이고, 버퍼를 늘리지 않습니다. 넘치는 작업을 어디로 보낼지는 호출하는 쪽이 정합니다
-         *         (`TaskManager` 는 전역 큐로 보냅니다). 여기서 버퍼를 늘리면 소유 스레드가 버퍼를 바꾸는 동안 훔치는 쪽이 옛 버퍼를
+         *         (`TaskSubsystem` 는 전역 큐로 보냅니다). 여기서 버퍼를 늘리면 소유 스레드가 버퍼를 바꾸는 동안 훔치는 쪽이 옛 버퍼를
          *         읽게 되므로, 그 복잡도를 떠안는 대신 상한을 알려 줍니다.
          */
         bool push( T item )
@@ -121,7 +121,7 @@ namespace sw
          *          비어 보이면 seq_cst 펜스 전에 relaxed 읽기 둘로 돌아옵니다. 할 일 없는 워커는 데크를 한 바퀴(워커 수만큼) 훑으므로
          *          빈 데크마다 펜스를 치면 그것이 훑기 비용의 대부분입니다. 낡은 `_bottom` 때문에 방금 넣은 항목을 못 볼 수 있지만, CAS 에서
          *          진 경우처럼 실패는 "이번에는 못 가져왔다" 일 뿐이고(원래도 펜스 뒤의 `_bottom` 읽기가 같은 순간을 본다), 잠들기 전의
-         *          마지막 확인은 부르는 쪽(`TaskManager::workerLoop`)이 유휴 비트를 올린 뒤 친 seq_cst 펜스 뒤에서 합니다.
+         *          마지막 확인은 부르는 쪽(`TaskSubsystem::workerLoop`)이 유휴 비트를 올린 뒤 친 seq_cst 펜스 뒤에서 합니다.
          */
         bool steal( T& outItem )
         {

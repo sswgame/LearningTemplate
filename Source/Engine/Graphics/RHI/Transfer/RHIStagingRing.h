@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
 #include "Engine/Graphics/RHI/Transfer/RHIStagingAllocator.h"

@@ -4,7 +4,7 @@
 
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/BitUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Observability/MetricRegistry.h"

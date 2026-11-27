@@ -6,7 +6,7 @@
  *          카메라가 물속이면(`WaterBodyComponent::findUnderwaterFog`) 물의 안개 값이 이 컴포넌트의 값을 덮는다 — 균일한 안개이고 안개 컴포넌트가 없는 씬도 물속은 안개가 낀다(`findFog`).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Environment/Fog/FogSettings.h"
@@ -68,8 +68,11 @@ namespace sw
         float32 _inscatterIntensity;
         PROPERTY( Category = "Directional Inscattering", DisplayName = "Exponent", Min = 1.0, Tooltip = "Higher keeps the glow in a narrower cone around the light" )
         float32 _inscatterExponent;
-        PROPERTY( Category = "Volumetric", DisplayName = "Volumetric", Tooltip = "Light the fog with the scene lights (froxel volume); costs a compute pass" )
+        PROPERTY( Category = "Volumetric", DisplayName = "Volumetric", Tooltip = "Light the fog with the scene lights (froxel volume); costs two small fullscreen passes" )
         bool _bVolumetric;
+        // 언리얼 · HDRP 는 빛마다 칸을 둔다(Cast Volumetric Shadow · Volumetric Shadow Dimmer). 그림자 맵을 가진 방향광이 하나뿐이라 안개 쪽 칸 하나로 둔다.
+        PROPERTY( Category = "Volumetric", DisplayName = "Volumetric Shadows", EditCondition = "_bVolumetric", Tooltip = "The sun's shadow map darkens the fog (light shafts)" )
+        bool _bVolumetricShadows;
         PROPERTY( Category = "Volumetric", DisplayName = "Volume Distance", Min = 1.0, Units = m, EditCondition = "_bVolumetric", Tooltip = "How far the volume reaches; beyond it the plain fog continues" )
         float32 _volumeDistance;
         PROPERTY( Category = "Volumetric", DisplayName = "Scattering", Min = 0.0, EditCondition = "_bVolumetric", Tooltip = "Multiplies how bright the lights shine in the fog" )

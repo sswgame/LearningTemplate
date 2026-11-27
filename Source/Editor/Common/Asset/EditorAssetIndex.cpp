@@ -6,10 +6,10 @@
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Asset/EditorContentScan.h"
@@ -20,7 +20,7 @@
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Graphics/Shader/ShaderSourceAssetKind.h"
+#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
@@ -121,34 +121,34 @@ namespace sw::editor
              * @brief 디스크 경로 @p filePath 의 에셋 id 를 디스크 표기(대소문자 그대로, `/` 구분)로 돌려줍니다. 루트 밖이면 빈 글입니다.
              * @details 작업 도메인(`scratch/`)은 콘텐츠 루트 밖, 실행 뿌리 아래다(`AssetPaths::getScratchFolderPath` — 프로세스 상수라 워커에서도 읽는다).
              */
-            static string makeDisplayPath( string_view resourceRoot, string_view filePath )
+            static string makeDisplayPath( string_view contentRoot, string_view filePath )
             {
                 string underScratch;
-                if ( FileUtil::tryMakePathUnderRoot( AssetPaths::getScratchFolderPath().str(), filePath, underScratch ) )
+                if ( PathText::tryMakePathUnderRoot( AssetPaths::getScratchFolderPath().str(), filePath, underScratch ) )
                 {
                     StringBuilder<constant::buffer::kMax256> idBuilder;
                     idBuilder.appendFormat( "%#/%#", AssetPaths::kScratchDomain, underScratch );
                     return string( idBuilder.view() );
                 }
                 string       relativePath;
-                const string rootPath = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot ) );
-                if ( FileUtil::makeRelativePath( rootPath, FileUtil::normalizeSeparators( filePath ), relativePath ) == false )
+                const string rootPath = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot ) );
+                if ( FileUtil::makeRelativePath( FileUtil::toDiskPath( rootPath ), FileUtil::toDiskPath( PathText::normalizeSeparators( filePath ) ), relativePath ) == false )
                     return {};
-                return FileUtil::normalizeSeparators( relativePath );
+                return PathText::normalizeSeparators( relativePath );
             }
 
-            /** @brief 표시 경로 @p displayPath 의 디스크 자리입니다(`makeDisplayPath` 의 짝 — 작업 도메인은 실행 뿌리 아래, 나머지는 @p resourceRoot 아래). */
-            static AbsolutePath makeDiskPath( const AbsolutePath& resourceRoot, string_view displayPath )
+            /** @brief 표시 경로 @p displayPath 의 디스크 자리입니다(`makeDisplayPath` 의 짝 — 작업 도메인은 실행 뿌리 아래, 나머지는 @p contentRoot 아래). */
+            static AbsolutePath makeDiskPath( const AbsolutePath& contentRoot, string_view displayPath )
             {
                 // 작업 도메인 아래 부분은 원래 표기 그대로 잇는다(접은 키로 자르면 리눅스에서 다른 파일이 된다).
                 string rest;
-                if ( displayPath == AssetPaths::kScratchDomain || FileUtil::tryMakePathUnderRoot( AssetPaths::kScratchDomain, displayPath, rest ) )
+                if ( displayPath == AssetPaths::kScratchDomain || PathText::tryMakePathUnderRoot( AssetPaths::kScratchDomain, displayPath, rest ) )
                     return AssetPaths::getScratchFolderPath().join( rest );
-                return resourceRoot.join( displayPath );
+                return contentRoot.join( displayPath );
             }
 
             /** @brief 색인의 열쇠(소문자 에셋 id)입니다. */
-            static string makeKey( string_view displayPath ) { return FileUtil::normalizePath( displayPath ).str(); }
+            static string makeKey( string_view displayPath ) { return PathText::normalizePath( displayPath ).str(); }
 
             /** @brief 원본 @p absPath 곁의 `.meta` 를 읽습니다. 없거나 읽지 못하면 false 입니다(정체성 없음 — 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다). */
             static bool readMetaText( const AbsolutePath& absPath, string& outText ) { return FileUtil::readOptionalTextFile( AssetMeta::makePath( absPath ), outText ) == OptionalFileRead::Read; }
@@ -189,7 +189,7 @@ namespace sw::editor
             /** @brief 전체 스캔의 병렬 본문입니다. 파일마다 자기 칸에만 쓰므로 잠금이 없다. */
             struct ScanJob
             {
-                AbsolutePath    _resourceRoot;
+                AbsolutePath    _contentRoot;
                 const ScanFile* _pFile{ nullptr };
                 StopToken       _stopToken{};
 
@@ -198,7 +198,7 @@ namespace sw::editor
                 {
                     if ( outRead._bCached == SW_TRUE || _stopToken.isStopRequested() )
                         return; // 멈추면 결과는 불완전하니 부른 쪽이 신호를 다시 읽고 버린다
-                    const AbsolutePath absPath = makeDiskPath( _resourceRoot, _pFile[index]._displayPath );
+                    const AbsolutePath absPath = makeDiskPath( _contentRoot, _pFile[index]._displayPath );
                     string             text;
                     // 목록을 모은 뒤 지워진 파일(에디터가 옮기는 중)은 읽지 않는다 — readTextFile 은 없는 파일을 오류로 남긴다.
                     const bool bText = outRead._bTextAsset == SW_TRUE;
@@ -268,7 +268,7 @@ namespace sw::editor
 
     bool EditorAssetIndex::isTextAsset( string_view path )
     {
-        const string lowerPath = FileUtil::normalizePath( path ).str();
+        const string lowerPath = PathText::normalizePath( path ).str();
         if ( StringUtil::endsWith( lowerPath, EditorAssetIndexInternal::kScenarioSuffix ) )
             return false;
         // 리다이렉트 표는 옛 id 와 새 id 를 적는 글이라 참조자가 아니다(엔진 규칙 `AssetReferenceFields::isReferrer` 와 같다).
@@ -319,7 +319,7 @@ namespace sw::editor
             {
                 ++endOffset;
             }
-            outListLink.push_back( EditorAssetLink{ FileUtil::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, Internal::isBaseAttributeValue( text, offset ) } );
+            outListLink.push_back( EditorAssetLink{ PathText::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, Internal::isBaseAttributeValue( text, offset ) } );
             offset = endOffset;
         }
     }
@@ -391,45 +391,48 @@ namespace sw::editor
         }
     }
 
-    void EditorAssetIndex::refreshFromDisk( EditorAssetIndexData& inoutData, const AbsolutePath& resourceRoot, string_view displayPath, bool bForce )
+    void EditorAssetIndex::readFromDisk( const AbsolutePath& contentRoot, string_view displayPath, const EditorAssetIndexChangeRequest* pKnown, vector<EditorAssetIndexChange>& outListChange )
     {
-        const string       assetID = EditorAssetIndexInternal::makeKey( displayPath );
-        const AbsolutePath absPath = EditorAssetIndexInternal::makeDiskPath( resourceRoot, displayPath );
-        FileStat           fileStat{};
-        if ( FileUtil::getFileStat( absPath, fileStat ) == false )
+        const AbsolutePath     absPath = EditorAssetIndexInternal::makeDiskPath( contentRoot, displayPath );
+        EditorAssetIndexChange change{};
+        change._displayPath = string( displayPath );
+        if ( FileUtil::getFileStat( absPath, change._fileStat ) == false )
         {
-            removeEntry( inoutData, assetID );
+            change._bGone = SW_TRUE;
+            outListChange.push_back( std::move( change ) );
             return;
         }
-        const auto itEntry = inoutData._mapEntry.find( assetID );
-        if ( bForce == false && itEntry != inoutData._mapEntry.end() && itEntry->second._fileStat == fileStat && itEntry->second._displayPath == displayPath )
+        if ( pKnown != nullptr && pKnown->_bKnown && pKnown->_knownStat == change._fileStat && pKnown->_knownDisplayPath == displayPath )
             return; // 크기 · 시각 · 표기가 같다 — 열지 않는다
         string text;
-        if ( isTextAsset( assetID ) )
+        if ( isTextAsset( EditorAssetIndexInternal::makeKey( displayPath ) ) )
         {
             const bool bRead = FileUtil::readOptionalTextFile( absPath, text ) == OptionalFileRead::Read;
-            insertEntry( inoutData, displayPath, fileStat, makeContent( bRead ? &text : nullptr, nullptr ) ); // 읽지 못한 글은 참조가 없는 것과 같다
-            return;
+            change._content  = makeContent( bRead ? &text : nullptr, nullptr ); // 읽지 못한 글은 참조가 없는 것과 같다
         }
-        const bool bMeta = EditorAssetIndexInternal::readMetaText( absPath, text );
-        insertEntry( inoutData, displayPath, fileStat, makeContent( nullptr, bMeta ? &text : nullptr ) );
+        else
+        {
+            const bool bMeta = EditorAssetIndexInternal::readMetaText( absPath, text );
+            change._content  = makeContent( nullptr, bMeta ? &text : nullptr );
+        }
+        outListChange.push_back( std::move( change ) );
     }
 
-    void EditorAssetIndex::scan( const AbsolutePath& resourceRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskManager* pTaskManager, const StopToken& stopToken, AssetScanCache* pCache )
+    void EditorAssetIndex::scan( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskSubsystem* pTaskManager, const StopToken& stopToken, AssetScanCache* pCache )
     {
         using Internal = EditorAssetIndexInternal;
         const Stopwatch stopwatch;
         outData = EditorAssetIndexData{};
         vector<EditorContentFile> listFile;
         // `.meta` 는 목록의 파일이 아니다(EditorContentScan::isListedFile — 한 파일 갱신과 같은 규칙). 작업 도메인(시나리오 사본)은 실행 뿌리 아래라 따로 훑는다.
-        if ( resourceRoot.empty() || EditorContentScan::collectTreeFiles( resourceRoot, scratchFolder, listFile, stopToken ) == false )
+        if ( contentRoot.empty() || EditorContentScan::collectTreeFiles( contentRoot, scratchFolder, listFile, stopToken ) == false )
             return;
 
         vector<Internal::ScanFile> listScan;
         listScan.reserve( listFile.size() );
         for ( const EditorContentFile& file : listFile )
         {
-            string displayPath = Internal::makeDisplayPath( resourceRoot.str(), file._path );
+            string displayPath = Internal::makeDisplayPath( contentRoot.str(), file._path );
             if ( displayPath.empty() == false )
                 listScan.push_back( Internal::ScanFile{ std::move( displayPath ), file._fileStat, file._sidecarStat } );
         }
@@ -455,9 +458,9 @@ namespace sw::editor
             read._bCached = SW_TRUE;
         }
         Internal::ScanJob job{};
-        job._resourceRoot = resourceRoot;
-        job._pFile        = listScan.data();
-        job._stopToken    = stopToken;
+        job._contentRoot = contentRoot;
+        job._pFile       = listScan.data();
+        job._stopToken   = stopToken;
         if ( pTaskManager != nullptr )
         {
             // 호출 스레드가 워커여도 된다: `runParallel` 은 호출 스레드가 첫 청크부터 직접 돌고, 합류를 기다리는 동안 다른 일을 돕는다.
@@ -478,7 +481,7 @@ namespace sw::editor
                 ++outData._scannedFileCount;
             // 읽는 동안 멈춘 스캔의 칸은 비어 있다 — 캐시에 빈 줄을 적지 않는다. 작업 도메인은 실행마다 새 사본이고, 막 쓴 서술은 도장으로 가릴 수 없다(파일 자신의 도장은 `record` 가 본다).
             const bool bNewRow = pCache != nullptr && read._bRead == SW_TRUE && read._bCached == SW_FALSE && ContentHash::isStatStable( file._sidecarStat );
-            if ( bNewRow && FileUtil::startsWithPathComponent( FileUtil::normalizePath( file._displayPath ), AssetPaths::kScratchDomain ) == false )
+            if ( bNewRow && PathText::normalizePath( file._displayPath ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) == false )
                 pCache->record( file._displayPath, file._fileStat, Internal::encodeContent( file._sidecarStat, read._content ) );
             insertEntry( outData, file._displayPath, file._fileStat, std::move( read._content ) );
         }
@@ -491,13 +494,44 @@ namespace sw::editor
         _bReady = SW_TRUE;
     }
 
-    void EditorAssetIndex::applyChanges( const AbsolutePath& resourceRoot, const vector<string>& listChangedID )
+    void EditorAssetIndex::applyChanges( const AbsolutePath& contentRoot, const vector<string>& listChangedID )
     {
+        vector<EditorAssetIndexChangeRequest> listRequest;
+        makeChangeRequests( listChangedID, listRequest );
+        vector<EditorAssetIndexChange> listChange;
+        readChanges( contentRoot, listRequest, listChange );
+        applyReadChanges( std::move( listChange ) );
+    }
+
+    void EditorAssetIndex::makeChangeRequests( const vector<string>& listChangedID, vector<EditorAssetIndexChangeRequest>& outListRequest ) const
+    {
+        outListRequest.clear();
+        outListRequest.reserve( listChangedID.size() );
         for ( const string& changed : listChangedID )
         {
-            const string       displayPath = FileUtil::normalizeSeparators( changed );
-            const string       assetID     = EditorAssetIndexInternal::makeKey( displayPath );
-            const AbsolutePath absPath     = EditorAssetIndexInternal::makeDiskPath( resourceRoot, displayPath );
+            EditorAssetIndexChangeRequest request{};
+            request._displayPath = PathText::normalizeSeparators( changed );
+            const string assetID = EditorAssetIndexInternal::makeKey( request._displayPath );
+            const auto   itEntry = _data._mapEntry.find( assetID );
+            if ( itEntry != _data._mapEntry.end() )
+            {
+                request._bKnown           = SW_TRUE;
+                request._knownStat        = itEntry->second._fileStat;
+                request._knownDisplayPath = itEntry->second._displayPath;
+            }
+            // `.meta` 가 바뀌면 원본을 다시 읽는다 — 색인이 원본을 알 때만(목록 밖의 원본은 줄이 없다).
+            if ( StringUtil::endsWith( assetID, AssetMeta::kExtension, true ) )
+                request._bSourceKnown = _data._mapEntry.contains( assetID.substr( 0, assetID.size() - AssetMeta::kExtension.size() ) ) ? SW_TRUE : SW_FALSE;
+            outListRequest.push_back( std::move( request ) );
+        }
+    }
+
+    void EditorAssetIndex::readChanges( const AbsolutePath& contentRoot, const vector<EditorAssetIndexChangeRequest>& listRequest, vector<EditorAssetIndexChange>& outListChange )
+    {
+        for ( const EditorAssetIndexChangeRequest& request : listRequest )
+        {
+            const string&      displayPath = request._displayPath;
+            const AbsolutePath absPath     = EditorAssetIndexInternal::makeDiskPath( contentRoot, displayPath );
             if ( FileUtil::isDirectory( absPath ) )
             {
                 // 폴더가 생겼다(옮겨 왔다) — 그 아래 파일을 하나씩 넣는다. `.meta` 는 전체 훑기와 같은 규칙으로 빠진다(EditorContentScan).
@@ -505,24 +539,41 @@ namespace sw::editor
                 (void)EditorContentScan::collectFiles( absPath, "", listFile, true );
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileDisplayPath = EditorAssetIndexInternal::makeDisplayPath( resourceRoot.str(), filePath.str() );
+                    const string fileDisplayPath = EditorAssetIndexInternal::makeDisplayPath( contentRoot.str(), filePath.str() );
                     if ( fileDisplayPath.empty() == false )
-                        refreshFromDisk( _data, resourceRoot, fileDisplayPath, false );
+                        readFromDisk( contentRoot, fileDisplayPath, nullptr, outListChange );
                 }
                 continue;
             }
             if ( EditorContentScan::isListedFile( displayPath ) == false )
             {
                 // `.meta` 가 바뀌었으면 그 원본의 정체성만 다시 읽는다(원본의 크기 · 시각은 그대로라 억지로).
-                const bool   bMeta             = StringUtil::endsWith( assetID, AssetMeta::kExtension, true );
-                const string sourceDisplayPath = bMeta ? displayPath.substr( 0, displayPath.size() - AssetMeta::kExtension.size() ) : string{};
-                if ( bMeta && EditorContentScan::isListedFile( sourceDisplayPath ) && _data._mapEntry.contains( EditorAssetIndexInternal::makeKey( sourceDisplayPath ) ) )
-                    refreshFromDisk( _data, resourceRoot, sourceDisplayPath, true );
+                const bool bMeta = StringUtil::endsWith( displayPath, AssetMeta::kExtension, true );
+                if ( bMeta && request._bSourceKnown )
+                {
+                    const string sourceDisplayPath = displayPath.substr( 0, displayPath.size() - AssetMeta::kExtension.size() );
+                    if ( EditorContentScan::isListedFile( sourceDisplayPath ) )
+                        readFromDisk( contentRoot, sourceDisplayPath, nullptr, outListChange );
+                }
                 continue;
             }
-            if ( _data._mapEntry.contains( assetID ) || FileUtil::isRegularFile( absPath ) )
+            readFromDisk( contentRoot, displayPath, &request, outListChange ); // 없으면 사라진 줄 — 모르는 이름이면 사라진 폴더다(넣을 때 가린다)
+        }
+    }
+
+    void EditorAssetIndex::applyReadChanges( vector<EditorAssetIndexChange>&& listChange )
+    {
+        for ( EditorAssetIndexChange& change : listChange )
+        {
+            if ( change._bGone == SW_FALSE )
             {
-                refreshFromDisk( _data, resourceRoot, displayPath, false );
+                insertEntry( _data, change._displayPath, change._fileStat, std::move( change._content ) );
+                continue;
+            }
+            const string assetID = EditorAssetIndexInternal::makeKey( change._displayPath );
+            if ( _data._mapEntry.contains( assetID ) )
+            {
+                removeEntry( _data, assetID );
                 continue;
             }
             // 모르는 이름이 없다 — 사라진 폴더다. 그 아래 줄을 모두 뺀다(폴더 하나라 전체를 한 번 훑는다).
@@ -543,7 +594,7 @@ namespace sw::editor
 
     void EditorAssetIndex::applyText( string_view assetID, string_view text, const FileStat& fileStat )
     {
-        const string displayPath = FileUtil::normalizeSeparators( assetID );
+        const string displayPath = PathText::normalizeSeparators( assetID );
         const string copy{ text };
         // 붙인 디스크 도메인(테스트 · 도구)의 글도 넣으므로 그 도메인 이름을 참조 앞머리로 함께 본다 — 이 함수는 에디터 스레드에서만 부른다.
         vector<string> listMountedDomain;
@@ -553,7 +604,7 @@ namespace sw::editor
 
     const EditorAssetEntry* EditorAssetIndex::find( string_view assetID ) const
     {
-        const auto itEntry = _data._mapEntry.find( FileUtil::normalizePath( assetID ).str() );
+        const auto itEntry = _data._mapEntry.find( PathText::normalizePath( assetID ).str() );
         return itEntry == _data._mapEntry.end() ? nullptr : &itEntry->second;
     }
 
@@ -567,7 +618,7 @@ namespace sw::editor
 
     optional<AssetGUID> EditorAssetIndex::findGUID( string_view assetID ) const
     {
-        const auto itGUID = _data._mapPathToGUID.find( FileUtil::normalizePath( assetID ).str() );
+        const auto itGUID = _data._mapPathToGUID.find( PathText::normalizePath( assetID ).str() );
         if ( itGUID == _data._mapPathToGUID.end() )
             return AssetRegistry::resolveGUID( assetID ); // 임포트 산출물(위와 같다)
         return itGUID->second;
@@ -576,7 +627,7 @@ namespace sw::editor
     void EditorAssetIndex::findReferrers( string_view targetPath, vector<EditorAssetReference>& outListReference ) const
     {
         outListReference.clear();
-        const string targetID = FileUtil::normalizePath( targetPath ).str();
+        const string targetID = PathText::normalizePath( targetPath ).str();
         if ( _data._mapEntry.contains( targetID ) == false )
             return;
         // 경로로 적은 참조와 GUID 로 적은 참조 — 열쇠 둘을 본다.
@@ -607,7 +658,7 @@ namespace sw::editor
     void EditorAssetIndex::findDependencies( string_view referrerPath, vector<EditorAssetReference>& outListReference ) const
     {
         outListReference.clear();
-        const string referrerID = FileUtil::normalizePath( referrerPath ).str();
+        const string referrerID = PathText::normalizePath( referrerPath ).str();
         const auto   itEntry    = _data._mapEntry.find( referrerID );
         if ( itEntry == _data._mapEntry.end() )
             return;
@@ -656,9 +707,9 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    void EditorAssetIndexScanJob::request( const AbsolutePath& resourceRoot, TaskManager* pTaskManager )
+    void EditorAssetIndexScanJob::request( const AbsolutePath& contentRoot, TaskSubsystem* pTaskManager )
     {
-        const uint32 generation = beginRequest( resourceRoot );
+        const uint32 generation = beginRequest( contentRoot );
         submitJob( "EditorAssetIndexScan", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorAssetIndexScanJob::runJob ), MakeTaskArgs( _pState, generation, pTaskManager ) );
     }
 
@@ -666,10 +717,10 @@ namespace sw::editor
     {
         const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
         const uint32            generation = args.get<uint32>( 1 );
-        TaskManager* const      pTasks     = args.get<TaskManager*>( 2 );
+        TaskSubsystem* const    pTasks     = args.get<TaskSubsystem*>( 2 );
 
-        AbsolutePath resourceRoot;
-        if ( readInput( pState, generation, resourceRoot ) == false )
+        AbsolutePath contentRoot;
+        if ( readInput( pState, generation, contentRoot ) == false )
             return;
 
         EditorAssetIndexData data{};
@@ -680,7 +731,7 @@ namespace sw::editor
         const expected<void> loaded    = cache.load( cachePath );
         if ( loaded.has_value() == false )
             SW_LOG_INFO_ID( "EditorAssetIndex.ScanCacheDropped", "%# '%#' - reading every asset", loaded.error().message(), loaded.error().detail() );
-        EditorAssetIndex::scan( resourceRoot, AssetPaths::getScratchFolderPath(), data, pTasks, stopToken, &cache );
+        EditorAssetIndex::scan( contentRoot, AssetPaths::getScratchFolderPath(), data, pTasks, stopToken, &cache );
         if ( stopToken.isStopRequested() )
             return; // 종료가 시작돼 스캔이 중간에 멈췄다 — 불완전한 색인 · 캐시를 싣지 않는다
         const expected<void> saved = cache.save( cachePath );
@@ -690,11 +741,33 @@ namespace sw::editor
         publish( pState, generation, std::move( data ) );
     }
 
+    void EditorAssetIndexChangeJob::request( const AbsolutePath& contentRoot, vector<EditorAssetIndexChangeRequest>&& listRequest )
+    {
+        EditorAssetIndexChangeInput input{};
+        input._contentRoot      = contentRoot;
+        input._listRequest      = std::move( listRequest );
+        const uint32 generation = beginRequest( std::move( input ) );
+        submitJob( "EditorAssetIndexChange", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorAssetIndexChangeJob::runJob ), MakeTaskArgs( _pState, generation ) );
+    }
+
+    void EditorAssetIndexChangeJob::runJob( const TaskArgs& args )
+    {
+        const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
+        const uint32            generation = args.get<uint32>( 1 );
+
+        EditorAssetIndexChangeInput input{};
+        if ( readInput( pState, generation, input ) == false )
+            return;
+        vector<EditorAssetIndexChange> listChange;
+        EditorAssetIndex::readChanges( input._contentRoot, input._listRequest, listChange );
+        publish( pState, generation, std::move( listChange ) );
+    }
+
     bool EditorAssetIndex::planDependents( string_view changedID, AssetInlinesReferencesFunc pfnInlinesReferences, vector<string>& outListOrder ) const
     {
         outListOrder.clear();
         // 0 번이 바뀐 에셋이고, 나머지는 그것을 (사슬로) 펼쳐 넣는 참조자다. 방문 집합이 같은 참조자를 두 번 넣지 않고 순환에서도 끝나게 한다.
-        vector<string>                listNode{ FileUtil::normalizePath( changedID ).str() };
+        vector<string>                listNode{ PathText::normalizePath( changedID ).str() };
         unordered_map<string, uint32> mapNodeIndex{
             { listNode[0], 0u }
         };

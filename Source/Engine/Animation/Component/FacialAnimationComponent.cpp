@@ -11,7 +11,7 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Facial/FacialRig.h"
-#include "Engine/Animation/Facial/LiveLinkFace.h"
+#include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
@@ -321,11 +321,11 @@ namespace sw
             _bLipSyncSettingsReady = SW_TRUE;
         }
         // 임포트가 만든 비즘 트랙이 먼저다. 없으면 PCM 을 풀어 진폭으로 입을 연다.
-        const string trackPath = VisemeTrack::makePathForAudio( audioPath );
-        VisemeTrack  track;
-        string       trackText;
-        bool         bStarted = false;
-        if ( AssetIO::readTextAsset( AssetID{ trackPath }, trackText ) && track.loadFromXMLText( trackText, trackPath ) )
+        // 트랙은 에셋 id 로 읽는다 — 글을 읽어 글 입구로 넘기면 덮어쓰기 층 · 다시 읽기 기록을 받지 못한다. 트랙이 없는 것은 오류가 아니다.
+        const AssetID trackID{ VisemeTrack::makePathForAudio( audioPath ) };
+        VisemeTrack   track;
+        bool          bStarted = false;
+        if ( AssetIO::hasAsset( trackID ) && track.loadFromAsset( trackID ) )
         {
             speakTrack( track );
             bStarted = true;

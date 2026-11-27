@@ -2,11 +2,11 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Audio/AudioBinaural.h"
+#include "Engine/Audio/AudioBinauralFilter.h"
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioClip.h"
+#include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioDownmix.h"
 #include "Engine/Audio/AudioPCM.h"
 #include "Engine/Audio/AudioPanDirection.h"
@@ -143,7 +143,7 @@ SW_TEST_CASE( AudioSurroundTest, DownmixMatrixFollowsTheChannelMask )
     SW_EXPECT_LOG( "Audio.DownmixMaskShort" );          // 마스크 비트 셋에 채널 여섯
     SW_EXPECT_LOG( "Audio.DownmixSpeakerUnplaceable" ); // 높이 채널
     sw::AudioDownmix downmix;
-    SW_REQUIRE_TRUE( sw::AudioDownmix::makeForWaveMask( 6, sw::AudioChannelLayoutUtil::getChannelMask( sw::AudioChannelLayout::Surround51 ), downmix ) );
+    SW_REQUIRE_TRUE( sw::AudioDownmix::makeForWaveMask( 6, sw::audio::getChannelMask( sw::AudioChannelLayout::Surround51 ), downmix ) );
     const float32 arrFrame[6] = { 0.1f, 0.2f, 0.4f, 0.8f, 0.3f, 0.5f }; // FL FR FC LFE BL BR
     float32       left{ 0.0f };
     float32       right{ 0.0f };
@@ -175,7 +175,7 @@ SW_TEST_CASE( AudioSurroundTest, MultichannelClipKeepsTheCenterChannel )
         listSample[static_cast<size_t>( frameIndex ) * 6 + 2] = 0.5f; // FC 에만 대사
     }
     sw::vector<uint8> bytes;
-    sw::AudioWAVEncoder::encodeFloat32( listSample.data(), kFrameCount, 6, sw::AudioChannelLayoutUtil::getChannelMask( sw::AudioChannelLayout::Surround51 ),
+    sw::AudioWAVEncoder::encodeFloat32( listSample.data(), kFrameCount, 6, sw::audio::getChannelMask( sw::AudioChannelLayout::Surround51 ),
                                         sw::audio::kSampleRate, bytes );
     sw::AudioPCM pcm;
     SW_REQUIRE_TRUE( sw::AudioPCM::decodeWAV( bytes.data(), bytes.size(), pcm ) );
@@ -192,17 +192,16 @@ SW_TEST_CASE( AudioSurroundTest, MultichannelClipKeepsTheCenterChannel )
  */
 SW_TEST_CASE( AudioSurroundTest, SpeakerModeResolvesAgainstTheDevice )
 {
-    using Util = sw::AudioChannelLayoutUtil;
     sw::AudioOutputDevice none;
     sw::AudioOutputDevice stereo;
     stereo._channelCount = 2;
-    stereo._channelMask  = Util::getChannelMask( sw::AudioChannelLayout::Stereo );
+    stereo._channelMask  = sw::audio::getChannelMask( sw::AudioChannelLayout::Stereo );
     sw::AudioOutputDevice side51;
     side51._channelCount = 6;
-    side51._channelMask  = Util::kSpeakerFrontLeft | Util::kSpeakerFrontRight | Util::kSpeakerFrontCenter | Util::kSpeakerLowFrequency | Util::kSpeakerSideLeft | Util::kSpeakerSideRight;
+    side51._channelMask  = sw::audio::kSpeakerFrontLeft | sw::audio::kSpeakerFrontRight | sw::audio::kSpeakerFrontCenter | sw::audio::kSpeakerLowFrequency | sw::audio::kSpeakerSideLeft | sw::audio::kSpeakerSideRight;
     sw::AudioOutputDevice full71;
     full71._channelCount = 8;
-    full71._channelMask  = Util::getChannelMask( sw::AudioChannelLayout::Surround71 );
+    full71._channelMask  = sw::audio::getChannelMask( sw::AudioChannelLayout::Surround71 );
 
     sw::AudioChannelLayout layout{ sw::AudioChannelLayout::Stereo };
     SW_EXPECT_TRUE( sw::AudioSubsystem::resolveLayout( sw::AudioSpeakerMode::Auto, none, layout ) && layout == sw::AudioChannelLayout::Stereo );

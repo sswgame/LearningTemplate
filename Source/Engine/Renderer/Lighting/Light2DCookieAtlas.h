@@ -8,11 +8,11 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 
@@ -21,6 +21,7 @@ namespace sw
     struct GPULightCookie;
 
     class IRHIDevice;
+    struct RHIPipelineStateDesc;
     class Texture2D;
 
     /**
@@ -34,6 +35,9 @@ namespace sw
     class SW_API Light2DCookieAtlas
     {
     public:
+        /** @brief 칸에 옮겨 그리는 PSO 의 서술입니다 — 전체 화면 블릿 셰이더 @p shaderPath 를 @p atlasFormat 으로(PSO 는 `FramePSOManager::getOrCreateGlobalPSO` 가 서술로 찾거나 만든다). */
+        [[nodiscard]] static RHIPipelineStateDesc makeCellPSODesc( const string& shaderPath, RHIFormat atlasFormat );
+
         /** @brief 그릴 칸 하나입니다. */
         struct CellDraw
         {

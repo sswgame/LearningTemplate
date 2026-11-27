@@ -3,8 +3,8 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSender.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
@@ -12,7 +12,7 @@
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/Tests/MatchmakingTestPolicy.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountStatSource.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
 #include "GameFramework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBus.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"

@@ -3,7 +3,7 @@
  * @brief 저작 프리팹을 배포본이 읽는 쿠킹본(`.prefab.bin`)으로 굽습니다(`App --cook-scenes` · `--cook-all`).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/CookJob.h"

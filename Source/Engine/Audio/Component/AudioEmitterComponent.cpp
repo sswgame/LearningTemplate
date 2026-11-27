@@ -3,7 +3,7 @@
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 
 #include "Engine/Audio/AudioEngine.h"
-#include "Engine/Audio/Scene/SceneAudio.h"
+#include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -23,7 +23,7 @@ namespace sw
     void AudioEmitterComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        _sceneAudioSubscription = manager.getSubsystem<sw::SceneAudio>().addEmitter( this );
+        _sceneAudioSubscription = manager.getSubsystem<sw::SceneAudioSubsystem>().addEmitter( this );
     }
 
     void AudioEmitterComponent::onUnregister( GameObjectManager& manager )
@@ -62,7 +62,7 @@ namespace sw
         const GameObject* pOwner = getOwner();
         if ( pOwner == nullptr || pOwner->getManager() == nullptr )
             return nullptr;
-        return pOwner->getManager()->getSubsystem<sw::SceneAudio>().findAudioEngine();
+        return pOwner->getManager()->getSubsystem<sw::SceneAudioSubsystem>().findAudioEngine();
     }
 
     void AudioEmitterComponent::onWorldOriginShifted( const float3& delta )

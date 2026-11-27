@@ -3,7 +3,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
@@ -104,17 +104,17 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @class EditorObjectEditBindings
+     * @class EditorObjectEditBindingSubsystem
      * @brief 데이터 명령의 알림(`CommandStack::ObjectEditEvent`)을 이 모듈이 받게 거는 주인입니다 — 선택에 입힐 일을 줄에 남기고(`EditorSelectionUpdateQueue`) 씬을 dirty 로 표시합니다.
      *        선택은 바로 고치지 않는다 — 선택은 되돌리기 기록 밖이고 UI 가 줄을 입힌다(`applySelectionUpdates`).
      * @details 스택의 알림 칸은 주인이 하나다(`DelegateSlot`). 이 서브시스템(에디터 범위)이 스택마다의 구독을 쥐고, 범위가 내려가면 함께 놓는다.
      *          에디터가 설 때 전역 스택에, 오브젝트 편집을 기록할 때 그 스택(미리보기 창의 스택 포함)에 겁니다. 모듈 언로드 훑기가 칸을 비웠으면 다시 겁니다 —
      *          리로드 전에 기록한 명령도 새 모듈의 처리기로 알린다. 에디터 컨텍스트 없이 도는 테스트는 커맨드 스택 서비스와 함께 이것을 범위에 둔다.
      */
-    class SW_EDITOR_API EditorObjectEditBindings final : public EditorSubsystem
+    class SW_EDITOR_API EditorObjectEditBindingSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorObjectEditBindings";
+        static constexpr const utf8* kSubsystemName = "EditorObjectEditBindingSubsystem";
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }
         void                         resetToFreshEditor() override { _selectionUpdates = EditorSelectionUpdateQueue{}; }
         void                         shutdownSubsystem() override { _listSubscription.clear(); }
@@ -124,7 +124,7 @@ namespace sw::editor
         /** @brief 기록 쪽: 알림 @p event 에서 선택에 입힐 일을 줄에 남깁니다. */
         void queueSelectionUpdate( const CommandStack::ObjectEditEvent& event ) { _selectionUpdates.push( event ); }
         /** @brief UI 쪽: 남은 선택 고칠 일을 메인 선택 @p selection 에 입힙니다. UI 프레임 시작과 UI 의 되돌리기 입구가 부른다. */
-        void applySelectionUpdates( EditorSelection& selection ) { _selectionUpdates.applyTo( selection ); }
+        void applySelectionUpdates( EditorSelectionSubsystem& selection ) { _selectionUpdates.applyTo( selection ); }
 
     private:
         vector<Subscription>       _listSubscription; ///< 스택마다의 구독(스택이 먼저 사라지면 무효가 되고 다음 걸 때 걷힌다)

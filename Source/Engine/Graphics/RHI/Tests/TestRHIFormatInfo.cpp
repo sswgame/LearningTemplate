@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 
@@ -26,8 +26,8 @@ SW_TEST_CASE( RHIFormatInfoTest, RowsAnswerTheFormatFacts )
 /** @brief [RHIFormatInfoTest] 범위 밖 값은 Unknown 행이고, 첨부도 업로드도 될 수 없습니다. */
 SW_TEST_CASE( RHIFormatInfoTest, OutOfRangeReadsTheUnknownRow )
 {
-    const RHIFormat outOfRange = static_cast<RHIFormat>( kRHIFormatCount );
-    SW_EXPECT_TRUE( RHIFormatInfoTable::find( outOfRange )._format == RHIFormat::Unknown );
+    const RHIFormat outOfRange = RHIFormat::Count;
+    SW_EXPECT_TRUE( &RHIFormatInfoTable::find( outOfRange ) == &RHIFormatInfoTable::kArrRow[RHIFormat::Unknown] );
     SW_EXPECT_FALSE( RHIFormatUtil::isRenderable( outOfRange ) );
     SW_EXPECT_EQUAL( 0u, RHIFormatUtil::getBlockInfo( outOfRange )._blockBytes );
 }
@@ -71,14 +71,21 @@ namespace
     /** @brief 역매핑을 보는 작은 백엔드 표입니다. */
     struct NativeFormatRow
     {
-        RHIFormat _format;
-        uint32    _native;
+        uint32 _native;
     };
-    constexpr NativeFormatRow kArrNativeRow[] = {
-        {RHIFormat::R8G8B8A8_UNORM, 37u},
-        {RHIFormat::B8G8R8A8_UNORM, 44u},
-        {       RHIFormat::Unknown,  0u},
-    };
+
+    /** @brief 형식마다 다른 값(100 + 번호)을 두고 R8G8B8A8 은 37, B8G8R8A8 은 44, Unknown 은 0 인 표입니다. */
+    constexpr EnumArray<RHIFormat, NativeFormatRow> makeNativeTable()
+    {
+        EnumArray<RHIFormat, NativeFormatRow> table;
+        for ( const RHIFormat format : EnumRange<RHIFormat>{} )
+            table[format]._native = 100u + static_cast<uint32>( format );
+        table[RHIFormat::Unknown]._native        = 0u;
+        table[RHIFormat::R8G8B8A8_UNORM]._native = 37u;
+        table[RHIFormat::B8G8R8A8_UNORM]._native = 44u;
+        return table;
+    }
+    constexpr EnumArray<RHIFormat, NativeFormatRow> kArrNativeRow = makeNativeTable();
 } // namespace
 
 /** @brief [RHIFormatInfoTest] 백엔드 표의 역매핑은 정방향 표 하나로 찾고, 없는 값과 Unknown 행은 찾지 못합니다. */

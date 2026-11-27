@@ -1,11 +1,9 @@
 #include "pch.h"
 
-#include "Programs/ReflectionParser/Run/ParsedHeaderDump.h"
-
 #include "Core/String/StringBuilder.h"
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
-#include "Programs/ReflectionParser/Parse/ParsedReflection.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 #include <cstdio>
 
@@ -31,13 +29,13 @@ namespace sw
         };
     } // namespace
 
-    void printParsedHeaderDump( const string& inputFile, const ParsedHeader& parsed, const LayoutSchemaGenerator& layoutSchema )
+    void ParsedHeader::printDump( const string& inputFile, const LayoutSchemaGenerator& layoutSchema ) const
     {
         StringBuilder<constant::buffer::kMax8192> out;
         out.appendFormat( "== %#\n", inputFile );
-        for ( size_t typeIndex = 0; typeIndex < parsed._listType.size(); ++typeIndex )
+        for ( size_t typeIndex = 0; typeIndex < _listType.size(); ++typeIndex )
         {
-            const ParsedTypeInfo& type = parsed._listType[typeIndex];
+            const ParsedTypeInfo& type = _listType[typeIndex];
             out.appendFormat( "REFLECT %#", type._fullyQualifiedName );
             if ( type._parentFQN.empty() == false )
                 out.appendFormat( " : %#", type._parentFQN );
@@ -143,7 +141,7 @@ namespace sw
             }
             out.appendFormat( "%#\n", layoutSchema.makeDumpLine( typeIndex ) );
         }
-        for ( const ParsedEnumInfo& enumInfo : parsed._listEnum )
+        for ( const ParsedEnumInfo& enumInfo : _listEnum )
         {
             out.appendFormat( "ENUM %# : %#%#\n", enumInfo._fullyQualifiedName, enumInfo._underlyingType,
                               enumInfo._bIsBitFlag == SW_TRUE ? "  [Flags]" : "" );

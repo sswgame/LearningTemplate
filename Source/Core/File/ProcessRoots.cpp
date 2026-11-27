@@ -80,7 +80,7 @@ namespace sw
                 if ( project.empty() )
                     project = binary;
 #endif
-                // 패키지(배포 스테이징)는 `Content` 없이 실행 파일 옆에 `Packs` 만 둔다 - 그때 프로젝트 루트는 바이너리 폴더다. 둘 다 없으면 리소스를 찾을 곳이 없다.
+                // 패키지(배포 스테이징)는 `Content` 없이 실행 파일 옆에 `Packs` 만 둔다 - 그때 프로젝트 루트는 바이너리 폴더다. 둘 다 없으면 에셋을 찾을 곳이 없다.
                 if ( project.empty() && FileUtil::isDirectory( binary.join( constant::path::kPacksFolder ) ) )
                     project = binary;
                 if ( project.empty() )

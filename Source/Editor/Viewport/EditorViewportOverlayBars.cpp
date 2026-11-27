@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -18,7 +18,7 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -81,7 +81,7 @@ namespace sw::editor
             ImGui::SameLine();
     }
 
-    void EditorViewportOverlayBars::drawViewBar( EditorViewportOverlayBars& settings, bool bVertical, const EditorViewportOverlayViewState& state )
+    void EditorViewportOverlayBars::drawViewBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
     {
         {
             // 씬 뷰의 보기 모드다(`FrameRenderer::setSceneViewMode`) — 게임 뷰는 늘 주 출력 모드(Lit)로 그린다(언리얼 뷰포트마다의 View Mode).
@@ -99,9 +99,9 @@ namespace sw::editor
                 for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
                 {
                     const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
-                    const utf8*          pName = RenderViewModeUtil::getInfo( mode )._pName;
+                    const utf8*          pName = getViewModeInfo( mode )._pName;
                     if ( ImGui::Selectable( EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), mode == currentMode ) && bHasRenderer )
-                        settings._requestedViewMode = mode;
+                        overlayBars._requestedViewMode = mode;
                     EditorSelfTestMarks::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
                 }
                 ImGui::EndCombo();
@@ -115,41 +115,41 @@ namespace sw::editor
 
         nextItem( bVertical );
         {
-            const bool b2D = settings._bIs2DMode;
+            const bool b2D = overlayBars._bIs2DMode;
             if ( EditorWidgets::drawToggleIconButton( "##viewDimension", b2D, SW_EDITOR_ICON( "Sprite" ), SW_EDITOR_ICON( "Cube" ),
                                                       SW_LOCKEY( "EdCommon", "View2D" ),
                                                       SW_LOCKEY( "EdCommon", "View3D" ) ) )
-                settings._bIs2DMode = ( settings._bIs2DMode == false );
+                overlayBars._bIs2DMode = ( overlayBars._bIs2DMode == false );
             EditorSelfTestMarks::record( "viewport.dimension" );
         }
 
         nextItem( bVertical );
         EditorChrome::setNextItemWidthColumns( 9.0f );
-        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##CamSpeed" ), &settings._cameraSpeed, 0.5f, 20.0f, "%.1f" );
+        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##CamSpeed" ), &overlayBars._cameraSpeed, 0.5f, 20.0f, "%.1f" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CameraSpeed" ) );
     }
 
-    void EditorViewportOverlayBars::drawDisplayBar( EditorViewportOverlayBars& settings, bool bVertical )
+    void EditorViewportOverlayBars::drawDisplayBar( EditorViewportOverlayBars& overlayBars, bool bVertical )
     {
         // 씬 뷰 HUD — 게임 HUD 와 같은 섹션(언리얼 뷰포트 stat 에 해당). 켜고 끄기는 뷰마다, 섹션은 오른쪽 클릭 팝업(게임 HUD 와 같은 설정).
-        if ( EditorWidgets::drawIconToggle( "##hud", SW_EDITOR_ICON( "Chart" ), settings._bShowHUD,
+        if ( EditorWidgets::drawIconToggle( "##hud", SW_EDITOR_ICON( "Chart" ), overlayBars._bShowHUD,
                                             SW_LOCKEY( "EdCommon", "ViewportHUD" ) ) )
-            settings._bShowHUD = ( settings._bShowHUD == false );
+            overlayBars._bShowHUD = ( overlayBars._bShowHUD == false );
         EditorSelfTestMarks::record( "viewport.hud" );
         EditorDebugHUDControls::drawSectionPopupOnRightClick( "##sceneHUDSections" );
         nextItem( bVertical );
-        if ( EditorWidgets::drawIconToggle( "##grid", SW_EDITOR_ICON( "Grid" ), settings._bShowGrid, SW_LOCKEY( "EdCommon", "ViewportGrid" ) ) )
-            settings._bShowGrid = ( settings._bShowGrid == false );
+        if ( EditorWidgets::drawIconToggle( "##grid", SW_EDITOR_ICON( "Grid" ), overlayBars._bShowGrid, SW_LOCKEY( "EdCommon", "ViewportGrid" ) ) )
+            overlayBars._bShowGrid = ( overlayBars._bShowGrid == false );
         nextItem( bVertical );
-        if ( EditorWidgets::drawIconToggle( "##cube", SW_EDITOR_ICON( "Axes" ), settings._bShowOrientationCube,
+        if ( EditorWidgets::drawIconToggle( "##cube", SW_EDITOR_ICON( "Axes" ), overlayBars._bShowOrientationCube,
                                             SW_LOCKEY( "EdCommon", "ViewportOrientationCube" ) ) )
-            settings._bShowOrientationCube = ( settings._bShowOrientationCube == false );
+            overlayBars._bShowOrientationCube = ( overlayBars._bShowOrientationCube == false );
 
         // 컴포넌트 시각화 토글은 시각화 레지스트리에서 만든다. 시각화를 더해도 여기는 그대로다.
         for ( uint32 index = 0; index < EditorViewportVisualizer::getCount(); ++index )
         {
             const EditorVisualizerRegistration& visualizer = EditorViewportVisualizer::getAt( index );
-            const bool                          bOn        = settings._visualizerToggles.isOn( visualizer );
+            const bool                          bOn        = overlayBars._visualizerToggles.isOn( visualizer );
 
             nextItem( bVertical );
             ImGui::PushID( visualizer._pID );
@@ -160,7 +160,7 @@ namespace sw::editor
             const bool bPressed = visualizer._pIconName.isEmpty() == false ? EditorWidgets::drawIconToggle( "##visualizer", EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ), bOn, tooltip.c_str() )
                                                                            : EditorWidgets::drawToggleButton( EditorThemeUtil::makeStableLabel( pLabel, visualizer._pID ), bOn );
             if ( bPressed )
-                settings._visualizerToggles.setOn( visualizer, bOn == false );
+                overlayBars._visualizerToggles.setOn( visualizer, bOn == false );
             EditorSelfTestMarks::recordFormat( "viewport.visualizer.%#", visualizer._pID );
             if ( visualizer._pIconName.isEmpty() )
                 EditorWidgets::drawTooltip( tooltip.c_str() );
@@ -168,12 +168,12 @@ namespace sw::editor
         }
 
         nextItem( bVertical );
-        if ( EditorWidgets::drawIconToggle( "##surfaceSnap", SW_EDITOR_ICON( "Magnet" ), settings._bSurfaceSnap,
+        if ( EditorWidgets::drawIconToggle( "##surfaceSnap", SW_EDITOR_ICON( "Magnet" ), overlayBars._bSurfaceSnap,
                                             SW_LOCKEY( "EdCommon", "SurfaceSnap" ) ) )
-            settings._bSurfaceSnap = ( settings._bSurfaceSnap == false );
+            overlayBars._bSurfaceSnap = ( overlayBars._bSurfaceSnap == false );
     }
 
-    void EditorViewportOverlayBars::drawToolsBar( EditorViewportOverlayBars& settings, bool bVertical, const EditorViewportOverlayViewState& state )
+    void EditorViewportOverlayBars::drawToolsBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
     {
         const float32 side = ImGui::GetFrameHeight();
         if ( ImGui::Button( SW_EDITOR_ICON( "Bookmark" ), ImVec2{ side, side } ) )
@@ -190,7 +190,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64>             arrLabel;
                 formatstring( arrLabel.data(), arrLabel.capacity(), "Slot %#: %#", slot + 1, bookmark._bValid ? bookmark._name.c_str() : "<Empty>" );
                 if ( ImGui::Selectable( arrLabel.c_str(), false ) && bookmark._bValid )
-                    settings._requestedBookmarkSlot = static_cast<uint32>( slot );
+                    overlayBars._requestedBookmarkSlot = static_cast<uint32>( slot );
                 if ( ImGui::IsItemHovered() && bookmark._bValid )
                 {
                     fixed_string<constant::buffer::kMax128> positionText;
@@ -221,7 +221,7 @@ namespace sw::editor
         }
     }
 
-    void EditorViewportOverlayBars::drawTransformBar( EditorViewportOverlayBars& settings, bool bVertical, bool bEnabled )
+    void EditorViewportOverlayBars::drawTransformBar( EditorViewportOverlayBars& overlayBars, bool bVertical, bool bEnabled )
     {
         ImGui::BeginDisabled( bEnabled == false );
         EditorWidgets::drawGizmoOperationControls( "gizmo", bVertical );
@@ -229,14 +229,14 @@ namespace sw::editor
         nextItem( bVertical );
         const float32 arrSnapValue[] = { 0.1f, 0.5f, 1.0f, 5.0f, 10.0f };
         const utf8*   arrSnapLabel[] = { "0.1", "0.5", "1.0", "5.0", "10.0" };
-        EditorViewportOverlayBarsInternal::drawSnapToggleCombo( "##gridSnap", SW_EDITOR_ICON( "Grid" ), SW_WIDGET_ID( "##GridSnapVal" ), settings._bGridSnap, settings._gridSnapValue, arrSnapValue, arrSnapLabel, 5, 2, bVertical,
+        EditorViewportOverlayBarsInternal::drawSnapToggleCombo( "##gridSnap", SW_EDITOR_ICON( "Grid" ), SW_WIDGET_ID( "##GridSnapVal" ), overlayBars._bGridSnap, overlayBars._gridSnapValue, arrSnapValue, arrSnapLabel, 5, 2, bVertical,
                                                                 SW_LOCKEY( "EdCommon", "GridSnap" ),
                                                                 SW_LOCKEY( "EdCommon", "GridSnapSize" ), "viewport.gridSnap" );
 
         nextItem( bVertical );
         const float32 arrRotValue[] = { 5.0f, 15.0f, 45.0f, 90.0f };
         const utf8*   arrRotLabel[] = { "5\xc2\xb0", "15\xc2\xb0", "45\xc2\xb0", "90\xc2\xb0" }; // 5° …(UTF-8 도 기호)
-        EditorViewportOverlayBarsInternal::drawSnapToggleCombo( "##rotationSnap", SW_EDITOR_ICON( "Rotate" ), SW_WIDGET_ID( "##RotSnapVal" ), settings._bRotationSnap, settings._rotationSnapValue, arrRotValue, arrRotLabel,
+        EditorViewportOverlayBarsInternal::drawSnapToggleCombo( "##rotationSnap", SW_EDITOR_ICON( "Rotate" ), SW_WIDGET_ID( "##RotSnapVal" ), overlayBars._bRotationSnap, overlayBars._rotationSnapValue, arrRotValue, arrRotLabel,
                                                                 4, 1, bVertical,
                                                                 SW_LOCKEY( "EdCommon", "RotationSnap" ),
                                                                 SW_LOCKEY( "EdCommon", "RotationSnapSize" ), "viewport.rotationSnap" );
@@ -245,7 +245,7 @@ namespace sw::editor
         nextItem( bVertical );
         const float32 arrScaleValue[] = { 0.1f, 0.25f, 0.5f, 1.0f };
         const utf8*   arrScaleLabel[] = { "0.1", "0.25", "0.5", "1.0" };
-        EditorViewportOverlayBarsInternal::drawSnapToggleCombo( "##scaleSnap", SW_EDITOR_ICON( "Scale" ), SW_WIDGET_ID( "##ScaleSnapVal" ), settings._bScaleSnap, settings._scaleSnapValue, arrScaleValue,
+        EditorViewportOverlayBarsInternal::drawSnapToggleCombo( "##scaleSnap", SW_EDITOR_ICON( "Scale" ), SW_WIDGET_ID( "##ScaleSnapVal" ), overlayBars._bScaleSnap, overlayBars._scaleSnapValue, arrScaleValue,
                                                                 arrScaleLabel, 4, 0, bVertical,
                                                                 SW_LOCKEY( "EdCommon", "ScaleSnap" ),
                                                                 SW_LOCKEY( "EdCommon", "ScaleSnapSize" ), "viewport.scaleSnap" );

@@ -4,7 +4,7 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/DDSLoader.h"
@@ -60,57 +60,8 @@ namespace sw
 
     RHIFormat Texture2D::toRHIFormatFromDXGI( uint32 dxgiFormat )
     {
-        // DDSLoader 가 쓰는 DXGI 번호(DirectX 헤더 없이 상수로 둔다). 여기 없는 번호는 Unknown.
-        switch ( dxgiFormat )
-        {
-            case 28: // DXGI_FORMAT_R8G8B8A8_UNORM
-            case 29: // DXGI_FORMAT_R8G8B8A8_UNORM_SRGB. sRGB 디코드는 아직 없다: 선형으로 샘플링한다
-                return RHIFormat::R8G8B8A8_UNORM;
-            case 87: // DXGI_FORMAT_B8G8R8A8_UNORM
-            case 88: // DXGI_FORMAT_B8G8R8X8_UNORM. X 채널을 알파로 읽는다(불투명 텍스처라면 255)
-            case 91: // DXGI_FORMAT_B8G8R8A8_UNORM_SRGB
-                return RHIFormat::B8G8R8A8_UNORM;
-            case 10: // DXGI_FORMAT_R16G16B16A16_FLOAT
-                return RHIFormat::R16G16B16A16_FLOAT;
-            case 2: // DXGI_FORMAT_R32G32B32A32_FLOAT
-                return RHIFormat::R32G32B32A32_FLOAT;
-            case 6: // DXGI_FORMAT_R32G32B32_FLOAT
-                return RHIFormat::R32G32B32_FLOAT;
-            case 16: // DXGI_FORMAT_R32G32_FLOAT
-                return RHIFormat::R32G32_FLOAT;
-            case 41: // DXGI_FORMAT_R32_FLOAT
-                return RHIFormat::R32_FLOAT;
-            case 61: // DXGI_FORMAT_R8_UNORM. 1 채널 마스크(DX10 머리 DDS) — 임포트 규칙 `format: R8_UNORM` 이 낸다
-                return RHIFormat::R8_UNORM;
-            case 71: // DXGI_FORMAT_BC1_UNORM
-            case 72: // DXGI_FORMAT_BC1_UNORM_SRGB
-                return RHIFormat::BC1_UNORM;
-            case 74: // DXGI_FORMAT_BC2_UNORM
-            case 75:
-                return RHIFormat::BC2_UNORM;
-            case 77: // DXGI_FORMAT_BC3_UNORM
-            case 78:
-                return RHIFormat::BC3_UNORM;
-            case 80: // DXGI_FORMAT_BC4_UNORM
-                return RHIFormat::BC4_UNORM;
-            case 83: // DXGI_FORMAT_BC5_UNORM
-                return RHIFormat::BC5_UNORM;
-            case 95: // DXGI_FORMAT_BC6H_UF16
-                return RHIFormat::BC6H_UF16;
-            case 98: // DXGI_FORMAT_BC7_UNORM
-            case 99:
-                return RHIFormat::BC7_UNORM;
-            case DDSFormat::kDXGIASTC4x4Unorm: // 쿠킹한 형식 변형(`TextureFormatFamily`)
-                return RHIFormat::ASTC_4x4_UNORM;
-            case DDSFormat::kEngineDXGIETC2RGBA8:
-                return RHIFormat::ETC2_RGBA8_UNORM;
-            case DDSFormat::kEngineDXGIEACR11:
-                return RHIFormat::EAC_R11_UNORM;
-            case DDSFormat::kEngineDXGIEACRG11:
-                return RHIFormat::EAC_RG11_UNORM;
-            default:
-                return RHIFormat::Unknown;
-        }
+        const DDSFormatRow* const pRow = DDSFormat::findRow( dxgiFormat );
+        return pRow != nullptr ? pRow->_format : RHIFormat::Unknown;
     }
 
     bool Texture2D::expandToFourChannels( const DDSImageData& image, DDSImageData& outImage )

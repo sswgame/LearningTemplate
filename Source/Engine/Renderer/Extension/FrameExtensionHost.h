@@ -9,12 +9,12 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/Mesh/MeshCache.h"
-#include "Engine/Renderer/Extension/RenderExtension.h"
+#include "Engine/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 namespace sw
@@ -24,7 +24,7 @@ namespace sw
     class FramePSOManager;
     class IRHIDevice;
     class Mesh;
-    class RenderExtensionRegistry;
+    class RenderExtensionRegistrySubsystem;
     class RenderPipelineAsset;
 
     /**
@@ -43,7 +43,7 @@ namespace sw
     /**
      * @class FrameExtensionHost
      * @brief 렌더러 하나의 모듈 확장 프레임 상태(받아들인 패스 · 임시 텍스처 요청 · 프록시 요소 · 요소 메시 표 · 선언 해시)를 가집니다. 렌더러가 소유합니다.
-     * @details 모으기(`collectFrame`) ~ 놓기(`releaseFrame`)는 렌더 스레드의 모듈 구간(`RenderExtensionRegistry::RenderScope`) 안이다 — 모듈이 넣은 콜백의 소멸 코드가 모듈에 있다.
+     * @details 모으기(`collectFrame`) ~ 놓기(`releaseFrame`)는 렌더 스레드의 모듈 구간(`RenderExtensionRegistrySubsystem::RenderScope`) 안이다 — 모듈이 넣은 콜백의 소멸 코드가 모듈에 있다.
      *          기록 중에는 읽기만 한다(패스는 병렬로 기록된다).
      */
     class SW_API FrameExtensionHost
@@ -59,7 +59,7 @@ namespace sw
          *        패스 선언을 검사해 프로그램 PSO 를 기록 전에 만듭니다(임시 텍스처는 뷰마다 `allocateTextures`).
          * @return 이번 프레임 선언이 그래프에 묶인 것(`markBound`)과 달라 그래프를 다시 묶어야 하면 true 입니다.
          */
-        [[nodiscard]] bool collectFrame( RenderExtensionRegistry& registry, uint32 outputWidth, uint32 outputHeight );
+        [[nodiscard]] bool collectFrame( RenderExtensionRegistrySubsystem& registry, uint32 outputWidth, uint32 outputHeight );
         /** @brief 모듈 구간의 끝입니다. 모듈이 넣은 패스 콜백 · 요소를 모두 놓습니다(람다의 소멸 코드가 모듈에 있어 모듈 구간 안에서 놓아야 한다). */
         void releaseFrame();
         /** @brief 요소 메시 표를 비웁니다(GPU 정점 버퍼는 디바이스의 것이다 — 다음 프레임의 셋업이 다시 읽고 올린다). */

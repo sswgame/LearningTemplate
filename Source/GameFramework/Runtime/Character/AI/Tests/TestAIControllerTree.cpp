@@ -1,17 +1,17 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
-#include "GameFramework/Runtime/Character/Control/Controller/AIControllerActions.h"
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
+#include "GameFramework/Runtime/Character/Control/Controller/AIControllerGameActions.h"
 
 using namespace sw;
 
-// AIControllerTreeTest — AI 조종자의 판단을 데이터 트리로 옮긴 모양(nogpu): 동작 어휘 `ai.*` · `blackboard.add` · `blackboard.copy` 가 블랙보드 값으로 조종자의 목표를 정하고,
+// AIControllerTreeTest — AI 조종자의 판단을 데이터 트리로 옮긴 모양(nogpu): 동작 `ai.*` · `blackboard.add` · `blackboard.copy` 가 블랙보드 값으로 조종자의 목표를 정하고,
 // 판단마다 루트부터 다시 고르는 트리가 옛 상태 기계 `switch` 와 같은 결과를 낸다. 칸이 틀린 트리는 읽기 오류다.
 
 namespace
@@ -79,7 +79,7 @@ SW_TEST_CASE( AIControllerTreeTest, TreeChoosesChaseOrStrikeFromTheBlackboard )
 {
     XTestSource       source;
     BehaviorTreeAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLText( XTestUtil::kGruntTree, "grunt.bt.xml", source ) );
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText( XTestUtil::kGruntTree, "grunt.bt.xml", source ) );
 
     AIControllerComponent controller;
     BehaviorTreeRunner    runner;
@@ -106,7 +106,7 @@ SW_TEST_CASE( AIControllerTreeTest, MoveActionsKeepOrReplaceTheDestination )
 {
     XTestSource       source;
     BehaviorTreeAsset chase;
-    SW_REQUIRE_TRUE( chase.loadFromXMLText( R"(<BehaviorTree><Action task="ai.moveTo" key="Goal" repathDistance="0.5"/></BehaviorTree>)", "chase.bt.xml", source ) );
+    SW_REQUIRE_TRUE( chase.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveTo" key="Goal" repathDistance="0.5"/></BehaviorTree>)", "chase.bt.xml", source ) );
     AIControllerComponent controller;
     BehaviorTreeRunner    runner;
     controller.getBlackboard().setVector( "Goal", float3{ 2.0f, 0.0f, 0.0f } );
@@ -119,7 +119,7 @@ SW_TEST_CASE( AIControllerTreeTest, MoveActionsKeepOrReplaceTheDestination )
     SW_EXPECT_TRUE( ( controller.getDestination() == float3{ 3.0f, 0.0f, 0.0f } ) );
 
     BehaviorTreeAsset retreat;
-    SW_REQUIRE_TRUE( retreat.loadFromXMLText( R"(<BehaviorTree><Action task="ai.moveAway" from="Self" away="Threat" distance="5"/></BehaviorTree>)", "retreat.bt.xml", source ) );
+    SW_REQUIRE_TRUE( retreat.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveAway" from="Self" away="Threat" distance="5"/></BehaviorTree>)", "retreat.bt.xml", source ) );
     controller.getBlackboard().setVector( "Self", float3{ 0.0f, 1.0f, 0.0f } );
     controller.getBlackboard().setVector( "Threat", float3{ 0.0f, 3.0f, 2.0f } );
     (void)XTestUtil::tickOnce( retreat.getTree(), controller, runner );
@@ -131,7 +131,7 @@ SW_TEST_CASE( AIControllerTreeTest, ArriveSucceedsOnlyOnTheSpot )
 {
     XTestSource       source;
     BehaviorTreeAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLText(
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText(
         R"(<BehaviorTree><Sequence><Action task="ai.arrive" key="Spot" self="Me" tolerance="0.2"/><Action task="ai.state" state="Use"/></Sequence></BehaviorTree>)", "arrive.bt.xml", source ) );
     AIControllerComponent controller;
     BehaviorTreeRunner    runner;
@@ -151,7 +151,7 @@ SW_TEST_CASE( AIControllerTreeTest, BlackboardAddAndCopy )
 {
     XTestSource       source;
     BehaviorTreeAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLText(
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText(
         R"(<BehaviorTree><Sequence><Action task="blackboard.add" key="Count" value="-1"/><Action task="blackboard.copy" from="Spot" to="Stand"/></Sequence></BehaviorTree>)", "board.bt.xml",
         source ) );
     AIControllerComponent controller;
@@ -170,7 +170,7 @@ SW_TEST_CASE( AIControllerTreeTest, ActionsFailWithoutAController )
 {
     XTestSource       source;
     BehaviorTreeAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLText( R"(<BehaviorTree><Selector><Condition test="aiHasDestination"/><Action task="ai.stop"/></Selector></BehaviorTree>)", "bare.bt.xml", source ) );
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText( R"(<BehaviorTree><Selector><Condition test="aiHasDestination"/><Action task="ai.stop"/></Selector></BehaviorTree>)", "bare.bt.xml", source ) );
     BehaviorTreeRunner runner;
     runner.initialize( &asset.getTree() );
     Blackboard blackboard;
@@ -183,5 +183,5 @@ SW_TEST_CASE( AIControllerTreeTest, MissingRequiredFieldIsALoadError )
     XTestSource source;
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     BehaviorTreeAsset broken;
-    SW_EXPECT_FALSE( broken.loadFromXMLText( R"(<BehaviorTree><Action task="ai.moveTo"/></BehaviorTree>)", "broken.bt.xml", source ) );
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveTo"/></BehaviorTree>)", "broken.bt.xml", source ) );
 }

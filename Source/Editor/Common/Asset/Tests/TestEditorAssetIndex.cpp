@@ -4,9 +4,11 @@
  */
 #include "pch.h"
 
+#include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PlatformFileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 
@@ -24,10 +26,10 @@ namespace
         static void write( const AbsolutePath& root, string_view assetID, string_view text )
         {
             const AbsolutePath absPath = root.join( assetID );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( absPath, text ) ); // 도우미라 REQUIRE(케이스 본문 전용)를 쓰지 않는다
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( absPath, text ).has_value() ); // 도우미라 REQUIRE(케이스 본문 전용)를 쓰지 않는다
         }
 
-        static void remove( const AbsolutePath& root, string_view assetID ) { SW_EXPECT_TRUE( FileUtil::removeFile( root.join( assetID ) ) ); }
+        static void remove( const AbsolutePath& root, string_view assetID ) { SW_EXPECT_TRUE( FileUtil::removeFile( root.join( assetID ) ).has_value() ); }
 
         static EditorAssetIndex scan( const AbsolutePath& root )
         {
@@ -114,7 +116,7 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
     index.findDependencies( "game/a/referrer.prefab.xml", listDependency );
     SW_EXPECT_TRUE( listDependency.empty() );
 
-    SW_REQUIRE_TRUE( FileUtil::removeDirectory( root.join( "game/b" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::removeDirectory( root.join( "game/b" ) ).has_value() );
     index.applyChanges( root, { "game/b" } );
     SW_EXPECT_FALSE( index.containsFile( "game/b/one.png" ) );
     SW_EXPECT_FALSE( index.containsFile( "game/b/two.png" ) );
@@ -249,7 +251,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     const auto         write     = [&root]( string_view assetID, string_view text, int64 ticks )
     {
         Internal::write( root, assetID, text );
-        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( root.join( assetID ), ticks ) );
+        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( root.join( assetID ), ticks ).has_value() );
     };
     const auto scan = [&root, &cachePath]()
     {
@@ -279,4 +281,110 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     const EditorAssetIndex changed = scan();
     SW_EXPECT_TRUE( Internal::findReferrerIDs( changed, spriteID ).empty() );
     SW_EXPECT_TRUE( changed.findGUID( spriteID ) == optional<AssetGUID>{ second } );
+}
+
+namespace
+{
+    /** @brief 파일 열기를 세는 관찰자입니다. 테스트는 한 스레드에서 단계마다 센 수를 견준다. */
+    class FileOpenCounter final : public IFileReadObserver
+    {
+    public:
+        atomic<uint32> _openCount{ 0 };
+
+        void recordDeviceRead( size_t /*byteCount*/ ) override {}
+        void recordFileOpenedForRead( string_view /*filePath*/, size_t /*byteCount*/ ) override { _openCount.fetch_add( 1, std::memory_order_relaxed ); }
+    };
+
+    /** @brief 색인이 아는 파일의 표기 목록과 디스크를 새로 훑은 목록이 같으면 true 입니다. */
+    bool matchesFreshScan( const EditorAssetIndex& index, const AbsolutePath& root )
+    {
+        vector<string> listIndexed;
+        index.collectDisplayPaths( listIndexed );
+        vector<string> listOnDisk;
+        EditorAssetIndexTestInternal::scan( root ).collectDisplayPaths( listOnDisk );
+        return listIndexed == listOnDisk;
+    }
+} // namespace
+
+/**
+ * @brief [EditorAssetIndexTest] 폴더를 옮긴 뒤 감시 창구가 낸 파일 사건(옛 자리 지움 · 새 자리 생김)만으로 색인이 디스크와 같고, 참조자는 새 자리를 가리킨다
+ * @details 변이: 폴더 사건을 "모름" 으로 보고 전체를 다시 읽던 길을 없앴다 — 파일 사건만 넣었을 때 옛 줄이 남거나 새 줄이 빠지면 진다.
+ */
+SW_TEST_CASE( EditorAssetIndexTest, FolderMoveByFileEventsMatchesDisk )
+{
+    using Internal          = EditorAssetIndexTestInternal;
+    const AbsolutePath root = sw::test::makeScratchPath( "foldermove" );
+    vector<string>     listChangedID;
+    for ( uint32 number = 0; number < 20; ++number )
+    {
+        StringBuilder<constant::buffer::kMax64> name;
+        name.appendFormat( "item%#.png", number );
+        StringBuilder<constant::buffer::kMax128> before;
+        before.appendFormat( "game/before/%#", name.view() );
+        StringBuilder<constant::buffer::kMax128> after;
+        after.appendFormat( "game/after/%#", name.view() );
+        Internal::write( root, before.view(), "png" );
+        listChangedID.push_back( string( before.view() ) );
+        listChangedID.push_back( string( after.view() ) );
+    }
+    Internal::write( root, "game/level.scene.xml", "<Scene>\n  <Sprite _texture=\"game/after/item0.png\"/>\n</Scene>\n" );
+    EditorAssetIndex index = Internal::scan( root );
+    SW_REQUIRE_TRUE( FileUtil::renamePath( root.join( "game/before" ), root.join( "game/after" ) ).has_value() );
+
+    vector<EditorAssetIndexChangeRequest> listRequest;
+    index.makeChangeRequests( listChangedID, listRequest );
+    vector<EditorAssetIndexChange> listChange;
+    EditorAssetIndex::readChanges( root, listRequest, listChange );
+    index.applyReadChanges( std::move( listChange ) );
+
+    SW_EXPECT_TRUE_MSG( matchesFreshScan( index, root ), "after the folder move the index differs from the disk" );
+    SW_EXPECT_FALSE( index.containsFile( "game/before/item0.png" ) );
+    SW_EXPECT_EQUAL( 1u, index.countReferrerFiles( "game/after/item0.png" ) );
+}
+
+/**
+ * @brief [EditorAssetIndexTest] 5,000 개가 한 묶음으로 바뀌어도 에디터 스레드의 몫(요청 짓기 · 읽은 줄 넣기)은 파일을 열지 않는다 — 읽기는 워커 몫(`readChanges`)에만 있다
+ * @details 변이: 넣는 쪽이 도장이 다른 파일을 다시 열거나(예전 `applyChanges` 를 에디터 스레드에서 부르던 모양) 요청을 지으며 디스크를 보면 센 읽기가 0 이 아니다.
+ */
+SW_TEST_CASE( EditorAssetIndexTest, BatchOfFiveThousandIsReadOffTheEditorThread )
+{
+    using Internal            = EditorAssetIndexTestInternal;
+    constexpr uint32   kCount = 5000;
+    const AbsolutePath root   = sw::test::makeScratchPath( "burst" );
+    const auto         makeID = []( uint32 number )
+    {
+        StringBuilder<constant::buffer::kMax64> assetID;
+        assetID.appendFormat( "game/burst/p%#.prefab.xml", number );
+        return string( assetID.view() );
+    };
+    for ( uint32 number = 0; number < kCount; ++number )
+        Internal::write( root, makeID( number ), "<Prefab/>\n" );
+    Internal::write( root, "game/burst/target.png", "png" );
+    EditorAssetIndex index = Internal::scan( root );
+    SW_REQUIRE_EQUAL( 0u, index.countReferrerFiles( "game/burst/target.png" ) );
+
+    vector<string> listChangedID;
+    for ( uint32 number = 0; number < kCount; ++number )
+    {
+        Internal::write( root, makeID( number ), "<Prefab>\n  <Sprite _texture=\"game/burst/target.png\"/>\n</Prefab>\n" );
+        listChangedID.push_back( makeID( number ) );
+    }
+
+    vector<EditorAssetIndexChangeRequest> listRequest;
+    vector<EditorAssetIndexChange>        listChange;
+    {
+        const PlatformFileUtil::ReadObserverSuspension   suspension = PlatformFileUtil::suspendReadObserver(); // 호스트의 관찰자는 이 범위 동안 떼어 둔다
+        FileOpenCounter                                  counter;
+        const PlatformFileUtil::ReadObserverSubscription subscription = PlatformFileUtil::bindReadObserver( &counter );
+        index.makeChangeRequests( listChangedID, listRequest );
+        const uint32 requestOpenCount = counter._openCount.load();
+        EditorAssetIndex::readChanges( root, listRequest, listChange ); // 워커 몫(`EditorAssetIndexChangeJob`) — 테스트는 같은 스레드에서 돌리고 단계마다 센다
+        const uint32 readOpenCount = counter._openCount.load() - requestOpenCount;
+        index.applyReadChanges( std::move( listChange ) );
+        const uint32 applyOpenCount = counter._openCount.load() - requestOpenCount - readOpenCount;
+        SW_EXPECT_EQUAL( 0u, requestOpenCount );
+        SW_EXPECT_EQUAL( 0u, applyOpenCount );
+        SW_EXPECT_TRUE( readOpenCount >= kCount );
+    }
+    SW_EXPECT_EQUAL( kCount, index.countReferrerFiles( "game/burst/target.png" ) );
 }

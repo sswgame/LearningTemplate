@@ -1,0 +1,20 @@
+<?asset guid="6b2e8d4f1a9c47e3b5d0c8a2e6f1b937"?>
+<Scene formatVersion="0" _base="guid:c8b55a066b522e9826b37e481a3191bc" name="LocalFogVolume">
+	<!-- 지역 안개 볼륨 시나리오(automation/localfogvolume)의 무대 — fogvolumetric 을 물려받아 화면 가운데 앞에 붉은 안개 상자 하나를 둔다. 시나리오가 상자를 카메라 뒤로 옮겨 견준다. -->
+	<entities>
+		<entity id="9" name="FogBox">
+			<GameObject _schemaVersion="0" _name="FogBox" _bActive="true">
+				<_listComponent>
+					<LocalFogVolumeComponent _localID="7351908246615203871" _localPosition="0,2,12"
+					                         _localRotation="0,0.4,0"
+					                         _localScale="6,4,6"
+					                         _attachOwner="None"
+					                         _attachComponent="None"
+					                         _color="0.95,0.35,0.25"
+					                         _density="0.6"
+					                         _heightFalloff="0.3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

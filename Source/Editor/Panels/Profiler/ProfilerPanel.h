@@ -21,18 +21,18 @@
 
 namespace sw
 {
-    class FrameProfiler;
+    class FrameProfilerSubsystem;
 } // namespace sw
 
 namespace sw::editor
 {
-    class EditorPanelManager;
+    class EditorPanelRegistrySubsystem;
 
     /** @brief 메모리와 성능 프로파일러 탭을 보여 주는 에디터 도구 창입니다. */
     class ProfilerPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "profiler";
 
         /** @brief 프로파일러 창을 만듭니다. */
@@ -72,7 +72,7 @@ namespace sw::editor
         /** @brief 스레드 미니 타임라인 탭을 그립니다. 녹화, 최근 프레임 수, Freeze, 휠 확대, 드래그 이동, 툴팁, 프레임 경계선을 지원합니다. */
         void drawTimelineTab();
         /** @brief 타임라인 탭의 위쪽 막대(녹화 · 프레임 수 · Freeze · Fit · 트레이스 저장)입니다. */
-        void drawTimelineToolbar( FrameProfiler& profiler, bool bRecording );
+        void drawTimelineToolbar( FrameProfilerSubsystem& profiler, bool bRecording );
         /**
          * @brief 타임라인 캔버스를 그립니다. 스레드 행, 사각형, 프레임 경계선, 툴팁이 포함됩니다.
          * @param listThread 그릴 스레드 목록입니다. 살아 있는 기록에 불러온 트레이스를 겹친 것입니다.
@@ -118,9 +118,9 @@ namespace sw::editor
         uint32 getTraceSearchMatchCount() const { return _timeline.getTraceSearchMatchCount(); }
         /**
          * @brief Profiler 창을 열고 @p path 를 불러와 다음 그리기에서 Timeline 탭을 고릅니다. 창이 없거나 불러오지 못하면 false 입니다(이유는 로그 · 상태 줄에 남는다).
-         * @details 멀티 프로세스 재생의 Stop 뒤에 합친 트레이스를 저절로 여는 곳이다(`EditorNetPlaySession::takeUnopenedMergedTrace`, 이 창의 프레임 단계가 부른다 — 창이 닫혀 있어도 돈다).
+         * @details 멀티 프로세스 재생의 Stop 뒤에 합친 트레이스를 저절로 여는 곳이다(`EditorNetPlaySessionSubsystem::takeUnopenedMergedTrace`, 이 창의 프레임 단계가 부른다 — 창이 닫혀 있어도 돈다).
          */
-        [[nodiscard]] static bool openTraceInTimeline( EditorPanelManager& panelManager, const AbsolutePath& path );
+        [[nodiscard]] static bool openTraceInTimeline( EditorPanelRegistrySubsystem& panelManager, const AbsolutePath& path );
 #endif
 
     private:
@@ -130,7 +130,7 @@ namespace sw::editor
     private:
         ProfilerCaptureViewModel     _capture;           ///< 구간 탭의 수집 · 정지 · 캡처 파일 · 고른 프레임
         ProfilerTimelineViewModel    _timeline;          ///< Timeline · Call Tree 탭의 녹화 사건 · 보이는 범위 · 불러온 트레이스
-        ProfilerPerformanceViewModel _performance;       ///< Performance 탭의 프레임 시간 · 리소스 카탈로그
+        ProfilerPerformanceViewModel _performance;       ///< Performance 탭의 프레임 시간 · 에셋 종류별 개수
         ProfilerViewModel            _viewModel;         ///< 서비스 · 활성 씬 · Tracy 열기
         ProfilerSceneViewState       _sceneState;        ///< 활성 씬 분포(섹션을 펼쳤을 때 `gatherScene` 이 채운다)
         vector<ProfilerScopeRow>     _listScratchRow;    ///< 테이블 행(프레임마다 다시 채운다)

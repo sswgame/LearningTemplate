@@ -5,8 +5,8 @@
  *          시나리오: `game/playground/automation/crafting.scenario.xml`(무대 maps/inventorydemo).
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -15,7 +15,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Crafting.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 namespace sw
 {

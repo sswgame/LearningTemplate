@@ -5,7 +5,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
 #include "GameFramework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.h"
@@ -28,7 +28,7 @@ namespace
         {
             string     certificatePem;
             string     privateKeyPem;
-            const bool bMade = FileUtil::ensureDirectoryExists( _folder ) && _provider.createSelfSignedCertificate( "localhost", 1, certificatePem, privateKeyPem );
+            const bool bMade = FileUtil::ensureDirectoryExists( _folder ).has_value() && _provider.createSelfSignedCertificate( "localhost", 1, certificatePem, privateKeyPem );
             SW_EXPECT_TRUE( bMade );
             _certificateFile = writeFile( "server.crt", certificatePem );
             _privateKeyFile  = writeFile( "server.key", privateKeyPem );
@@ -38,7 +38,7 @@ namespace
         string writeFile( string_view name, const string& text ) const
         {
             const AbsolutePath path = _folder.join( name );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, text ) );
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, text ).has_value() );
             return string( path.str() );
         }
     };

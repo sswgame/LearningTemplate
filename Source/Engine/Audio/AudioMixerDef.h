@@ -8,13 +8,13 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioSpatial.h"
-#include "Engine/Audio/AudioTypes.h"
+#include "Engine/Audio/AudioMath.h"
+#include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /**
      * @brief 버스 하나의 채널 구성입니다. Wwise 버스의 Channel Configuration, 언리얼 서브믹스의 채널 형식에 해당합니다.
      * @details `Output` 은 장치 협상이 정한 출력 레이아웃을 그대로 쓰는 선언된 모드다(믹서 그래프는 채널 중립). `Stereo` 는 출력이 5.1 · 7.1 · 헤드폰이어도 두 채널(FL FR)로 처리한다 —
@@ -308,10 +309,10 @@ namespace sw
         /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 문자열을 펼쳐(`_base`) 읽고 검사합니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = "<text>" );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
 
-        /** @brief 이름, 루트, 부모, 센드, 고리를 검사합니다. 어긋나면 오류를 남기고 false 를 반환합니다. */
-        [[nodiscard]] bool validate( string_view sourceName ) const;
+        /** @brief 이름, 루트, 부모, 센드, 고리를 검사합니다. 어긋나면 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
 
         /** @brief 버스 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findBusIndex( const hashed_string& name ) const;
@@ -328,9 +329,9 @@ namespace sw
         [[nodiscard]] bool makeProcessingOrder( vector<uint32>& outListBusIndex ) const;
 
         /** @brief 감쇠 프리셋 목록을 검사합니다(이름, 거리, 곡선 점 순서). 이벤트 라이브러리도 같은 검사를 씁니다. */
-        [[nodiscard]] static bool validateAttenuations( const vector<AudioAttenuationDef>& listAttenuation, string_view sourceName );
+        static void validateAttenuations( const vector<AudioAttenuationDef>& listAttenuation, ValidationContext& context );
         /** @brief 스냅샷이 가리키는 버스, 센드, 이펙트, 파라미터가 그래프에 있는지 검사합니다. */
-        [[nodiscard]] bool validateSnapshots( string_view sourceName ) const;
+        void validateSnapshots( ValidationContext& context ) const;
         /** @brief 곡선 점이 입력 오름차순인지입니다. */
         static bool isCurveSorted( const vector<AudioCurvePoint>& listPoint );
 

@@ -13,7 +13,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Content/Pack/PackWriter.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
 
@@ -75,15 +75,15 @@ namespace sw
         for ( const AbsolutePath& filePath : listFilePath )
         {
             string relativePath;
-            if ( FileUtil::makeRelativePath( contentFolder.str(), filePath.str(), relativePath ) == false )
+            if ( FileUtil::makeRelativePath( contentFolder, filePath, relativePath ) == false )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.OutsideFolder", "Mod source file '%#' is not under '%#'", filePath.str(), contentFolder.str() );
                 return false;
             }
-            relativePath = FileUtil::normalizeSeparators( relativePath );
+            relativePath = PathText::normalizeSeparators( relativePath );
             if ( AssetPaths::normalizeAssetID( relativePath ) != relativePath )
             {
-                SW_LOG_ERROR_ID( "ModPackBuilder.BadPath", "Mod source file '%#' is not a resource id in normal form (lowercase, '/', no '..')", relativePath );
+                SW_LOG_ERROR_ID( "ModPackBuilder.BadPath", "Mod source file '%#' is not an asset id in normal form (lowercase, '/', no '..')", relativePath );
                 return false;
             }
             uint64 size = 0;
@@ -103,12 +103,12 @@ namespace sw
         {
             string        relativePath;
             vector<uint8> bytes;
-            if ( FileUtil::makeRelativePath( contentFolder.str(), ordered.second.str(), relativePath ) == false || FileUtil::readFile( ordered.second, bytes ) == false )
+            if ( FileUtil::makeRelativePath( contentFolder, ordered.second, relativePath ) == false || FileUtil::readFile( ordered.second, bytes ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.CannotRead", "Mod source file '%#' could not be read", ordered.second.str() );
                 return false;
             }
-            const string normalizedPath = FileUtil::normalizeSeparators( relativePath );
+            const string normalizedPath = PathText::normalizeSeparators( relativePath );
             addIdentity( normalizedPath, bytes, identityIndex );
             if ( addMaterialTags( normalizedPath, bytes, materialIndex ) == false )
                 return false;
@@ -142,7 +142,7 @@ namespace sw
         VectorUtil::sort( listOrdered, []( const std::pair<uint64, AbsolutePath>& left, const std::pair<uint64, AbsolutePath>& right )
         { return left.first < right.first; } );
 
-        PackWriterDesc desc; // 도메인 없음 — 항목이 전체 에셋 경로인 패치 팩이다(`mods/<id>/…` 와 덮어쓰는 기본 리소스가 한 팩에 든다)
+        PackWriterDesc desc; // 도메인 없음 — 항목이 전체 에셋 경로인 패치 팩이다(`mods/<id>/…` 와 덮어쓰는 기본 에셋이 한 팩에 든다)
         desc._blockSize        = settings._packBlockSize;
         desc._writeWindowBytes = settings._maxEntryBytes; // 창은 항목 하나의 한계와 같다 — 모드 팩의 메모리 상한이 이미 받아들인 값이다
         PackStreamWriter writer;
@@ -163,12 +163,12 @@ namespace sw
             }
             string        relativePath;
             vector<uint8> bytes;
-            if ( FileUtil::makeRelativePath( contentFolder.str(), filePath.str(), relativePath ) == false || FileUtil::readFile( filePath, bytes ) == false )
+            if ( FileUtil::makeRelativePath( contentFolder, filePath, relativePath ) == false || FileUtil::readFile( filePath, bytes ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.CannotRead", "Mod source file '%#' could not be read", filePath.str() );
                 return false;
             }
-            const string                     entryPath    = FileUtil::normalizeSeparators( relativePath );
+            const string                     entryPath    = PathText::normalizeSeparators( relativePath );
             const expected<PackEntryStorage> entryStorage = PackEntryStorageRule::select( entryPath, storage._listStoredExtension ); // 쿠커와 같은 규칙
             if ( entryStorage.has_value() == false )
                 return false; // 규칙이 이유를 남겼다

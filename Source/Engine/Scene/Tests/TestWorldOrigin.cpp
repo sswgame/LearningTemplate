@@ -3,15 +3,15 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneSpatialGrid.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
@@ -86,6 +86,23 @@ SW_TEST_CASE( WorldOriginTest, ShiftMovesRootsAndKeepsChildrenLocal )
     SW_EXPECT_EQUAL( 1000.0f, Util::findScene( objects, "Ground" )->getWorldPosition()._x );
 }
 
+/** @brief [WorldOriginTest] NaN · 무한 원점(터진 카메라 자리에서 구한 것)은 거절한다 — 원점 · 루트 자리가 그대로다 */
+SW_TEST_CASE( WorldOriginTest, NonFiniteShiftIsRefused )
+{
+    Scene scene{ "Origin" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+    GameObjectManager& objects = *scene.getObjectManager();
+    SW_EXPECT_LOG( "Scene.NonFiniteWorldOrigin" );
+    const float64 nan      = std::numeric_limits<float64>::quiet_NaN();
+    const float64 infinity = std::numeric_limits<float64>::infinity();
+    SW_EXPECT_FALSE( scene.shiftWorldOrigin( double3{ nan, 0.0, 0.0 } ) );
+    SW_EXPECT_FALSE( scene.shiftWorldOrigin( double3{ 0.0, 0.0, infinity } ) );
+    SW_EXPECT_FALSE( scene.shiftWorldOrigin( double3{ 1.0e300, 0.0, 0.0 } ) ); // 원점은 유한해도 float 옮김이 무한이다
+    SW_EXPECT_EQUAL( 0.0, scene.getWorldOrigin()._x );
+    SW_EXPECT_EQUAL( 0.0, scene.getWorldOrigin()._z );
+    SW_EXPECT_EQUAL( 1000.0f, Util::findScene( objects, "Ground" )->getWorldPosition()._x );
+}
+
 /** @brief [WorldOriginTest] 원점 0 기준 자리는 원점을 옮겨도 그대로다 — 루트는 절대, 붙은 것은 부모 기준이고, 기억한 자리를 되돌려 쓰면 제자리다 */
 SW_TEST_CASE( WorldOriginTest, ZeroOriginPositionSurvivesTheShift )
 {
@@ -156,6 +173,27 @@ SW_TEST_CASE( WorldOriginTest, SavedNodesCarryRuntimeState )
     SW_EXPECT_EQUAL( -4096.0, listRead[0]._worldOrigin._z );
 }
 
+/** @brief [WorldOriginTest] 세이브 엔티티 목록도 쿠킹 씬과 같이 파일 id 0 · 겹친 id 를 거절한다 */
+SW_TEST_CASE( WorldOriginTest, SavedNodesRejectZeroAndDuplicateFileIDs )
+{
+    vector<uint8>                          bytes;
+    vector<SceneDocument::SceneObjectNode> listRead;
+
+    vector<SceneDocument::SceneObjectNode> listZero;
+    listZero.push_back( Util::makeNode( 0, "Crate", "1,2,3" ) );
+    SceneDocument::writeSavedNodes( listZero, bytes );
+    SW_EXPECT_LOG( "SceneDocument.InstanceIDCollision" );
+    SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
+    SW_EXPECT_TRUE( listRead.empty() );
+
+    vector<SceneDocument::SceneObjectNode> listDuplicate;
+    listDuplicate.push_back( Util::makeNode( 7, "Crate", "1,2,3" ) );
+    listDuplicate.push_back( Util::makeNode( 7, "Barrel", "4,5,6" ) );
+    SceneDocument::writeSavedNodes( listDuplicate, bytes );
+    SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
+    SW_EXPECT_TRUE( listRead.empty() );
+}
+
 /** @brief [WorldOriginTest] 하위 레벨의 자리는 절대 좌표다 — 원점을 옮긴 월드에 더해도 같은 절대 자리에 선다 */
 SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
 {
@@ -163,7 +201,7 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
     const string                    inner = "<Scene formatVersion=\"0\" name=\"Shop\"><SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\">"
                                             "<_cellGrid _cellSize=\"0\" _loadingRadius=\"0\" /></SceneSettings><entities><entity id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" "
                                             "_bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,1,0\" /></_listComponent></GameObject></entity></entities></Scene>";
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shop.scene.xml" ), inner ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shop.scene.xml" ), inner ).has_value() );
     Scene scene{ "Origin" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
     GameObjectManager& objects = *scene.getObjectManager();
@@ -175,12 +213,12 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
                                                 float3{ 1010.0f, 0.0f, 0.0f },
                                                 float3{}
     } ) );
-    const DeterministicRunPolicy previous = engine::getSubsystem<DeterministicRun>().getPolicy();
+    const DeterministicRunPolicy previous = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
     DeterministicRunPolicy       finish   = previous;
     finish._bFinishAssetJobsEachFrame     = SW_TRUE; // 갱신이 걸린 문서 읽기를 기다린다
-    engine::getSubsystem<DeterministicRun>().setPolicy( finish );
+    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( finish );
     subLevels.update( 0.0f );
-    engine::getSubsystem<DeterministicRun>().setPolicy( previous );
+    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( previous );
     objects.mergePendingAdds();
     const SceneComponent* pBox = Util::findScene( objects, "Shop/Box" );
     SW_REQUIRE_NOT_NULL( pBox );
@@ -189,7 +227,7 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
 
 /**
  * @brief [WorldOriginTest] 원점을 옮기면 씬 공간 색인도 같은 프레임에 새 자리를 본다 — 지역 볼륨이 다음 `SpatialIndex` 단계 전에 옛 자리 격자로 골라 대상을 내보냈다 다시 들이지 않는다
- * @details `Scene::shiftWorldOrigin` → `ISceneSubsystem::onWorldOriginShifted` → `SceneSpatialGrid` 의 길을 잇는다(격자 자체는 `SceneSpatialGridTest.OriginShiftRefreshesTheFrontBuffer`).
+ * @details `Scene::shiftWorldOrigin` → `ISceneSubsystem::onWorldOriginShifted` → `SceneSpatialGridSubsystem` 의 길을 잇는다(격자 자체는 `SceneSpatialGridTest.OriginShiftRefreshesTheFrontBuffer`).
  */
 SW_TEST_CASE( WorldOriginTest, ShiftRefreshesTheSceneSpatialGrid )
 {
@@ -201,8 +239,8 @@ SW_TEST_CASE( WorldOriginTest, ShiftRefreshesTheSceneSpatialGrid )
     SW_REQUIRE_NOT_NULL( pObject );
     SceneComponent* pGround = pObject->getPrimarySceneComponent();
     SW_REQUIRE_NOT_NULL( pGround );
-    SceneSpatialGrid& grid  = objects.getSubsystem<SceneSpatialGrid>();
-    SlotHandle        entry = grid.add( kLayer, *pGround, *pGround, 0.0f );
+    SceneSpatialGridSubsystem& grid  = objects.getSubsystem<SceneSpatialGridSubsystem>();
+    SlotHandle                 entry = grid.add( kLayer, *pGround, *pGround, 0.0f );
     grid.addLayerReader( kLayer );
     grid.requireCellSize( kLayer, 4.0f );
     vector<Component*> listKey;

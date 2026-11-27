@@ -8,11 +8,11 @@
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/ReflectVisit.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Format/SchemaMigrate.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertyReadRollback.h"
@@ -720,7 +720,7 @@ namespace sw
                     appendUnknownXMLChildOrphans( root, typeInfo, context, pOutListOrphan );
 
                 // 선언된 범위는 읽기 공통 끝에서 본다(바이너리 · JSON 과 같다). 되돌린 칸은 파일 값이 아니라 뺀다.
-                const bool bWithinRange = PropertyConstraints::isWithinDeclaredRanges( typeInfo, ObjectAddress{ pInstance }, listRestored );
+                const bool bWithinRange = PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored );
                 return bPropertiesRead && bWithinRange ? SoftReadResult::Read : SoftReadResult::Rejected;
             }
         };
@@ -988,7 +988,7 @@ namespace sw
         if ( listOrphan.empty() == false )
             return false;
         // 선언된 범위는 읽기 공통 끝에서 본다(바이너리 · JSON 과 같다).
-        return PropertyConstraints::isWithinDeclaredRanges( typeInfo, ObjectAddress{ pInstance } );
+        return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance } );
     }
 
     string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
@@ -1052,6 +1052,16 @@ namespace sw
                 continue;
             if ( child.isValid() == false )
                 continue;
+            if ( PropertyConstraints::isRequiredEnumTable( prop ) )
+            {
+                vector<string_view> listWrittenKey;
+                for ( XMLNode entry = child.findChild(); entry.isValid(); entry = entry.findNextSibling() )
+                {
+                    if ( const utf8* const pKey = entry.findAttribute( kXMLKeyAttr ) )
+                        listWrittenKey.push_back( pKey );
+                }
+                PropertyConstraints::collectMissingEnumKeys( prop, listWrittenKey, path, outListPath );
+            }
             const bool      bContainer = prop._bIsContainer == SW_TRUE;
             const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) );
             if ( bContainer == false )

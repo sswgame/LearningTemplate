@@ -12,15 +12,15 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Facial/WrinkleMap.h"
 #include "Engine/Animation/Rig/RigBodyInput.h"
 
-#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayer.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
 namespace sw
 {

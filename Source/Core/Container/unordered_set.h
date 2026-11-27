@@ -6,13 +6,13 @@
  *          `SW_ENABLE_STL_CONTAINER` 를 켜면 안쪽 `vector` 와 태그 색인이 std 저장으로 바뀌고 순서 · 무효화 규칙은 같습니다(`Core/Container/DenseHashTable.h`).
  */
 #pragma once
-#include "Core/Concurrency/DataRaceDetector.h"
+#include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/DenseHashTable.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Memory/Memory.h"
 

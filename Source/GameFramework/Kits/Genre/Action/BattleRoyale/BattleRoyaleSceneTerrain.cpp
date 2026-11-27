@@ -4,9 +4,9 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "GameFramework/Runtime/World/Query/WalkSweep.h"
@@ -85,7 +85,7 @@ namespace sw
     {
         outListPoint.clear();
         NavPath path;
-        (void)_pManager->getSubsystem<SceneNavigation>().findPath( hashed_string{}, toLocal( from, 0.0f ), toLocal( to, 0.0f ), path ); // 실패면 점이 없다
+        (void)_pManager->getSubsystem<SceneNavigationSubsystem>().findPath( hashed_string{}, toLocal( from, 0.0f ), toLocal( to, 0.0f ), path ); // 실패면 점이 없다
         const WorldOrigin& origin = _pManager->getWorldOrigin();
         for ( size_t pointIndex = 1; pointIndex < path._listPoint.size(); ++pointIndex )
         {

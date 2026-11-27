@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="cf1b60df0a7349fabd7b03e0942acd5a"?>
 <!--
-  사격장 빗마당 — 밟은 표면마다 다른 발걸음 반응(SurfaceKindDef 의 _step · _wetStep — 소리 · 튀는 효과 · 발자국 · 발 적시기)과 비 날씨.
+  사격장 빗마당 — 밟은 표면마다 다른 발걸음 반응(SurfaceKindDef 반응 표의 발걸음 줄 step · wetStep — 소리 · 튀는 효과 · 발자국 · 발 적시기)과 비 날씨.
   무대 maps/rainyard.scene.xml: x = 0 줄에 흙(z -14 ~ -10) · 웅덩이(z -10 ~ -6, 얕은 물) · 진흙(z -6 ~ -2), 흙 옆 돌(x -3.5). 플레이어는 (0, -16) 에서 +Z 를 본다.
   Walker(스켈레톤 전사, 클립 알림)는 제자리 걷기라 object.place 로 옮기고, 플레이어 몸(UAL 클립, 알림 없음)은 발 닿음 감지가 발걸음을 낸다.
   둘이 함께 걸으므로 반응은 오브젝트마다의 감시 값(Surface.Object* — target)으로 본다.

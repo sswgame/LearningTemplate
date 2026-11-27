@@ -36,20 +36,20 @@ namespace sw::editor
             const uint32  axis       = context._axisIndex;
             const uint32  axisU      = ( axis + 1 ) % 3;
             const uint32  axisV      = ( axis + 2 ) % 3;
-            const float32 length     = MeshModifierUtil::getAxisLength( context );
-            const float32 lowerBound = MeshModifierUtil::getComponent( context._bounds._min, axis );
+            const float32 length     = MeshModifier::getAxisLength( context );
+            const float32 lowerBound = MeshModifier::getComponent( context._bounds._min, axis );
             const float32 lower      = lowerBound + MathUtil::min( getFloat( _lowerParam ), getFloat( _upperParam ) ) * length;
             const float32 upper      = lowerBound + MathUtil::max( getFloat( _lowerParam ), getFloat( _upperParam ) ) * length;
-            const float32 height     = MathUtil::clamp( MeshModifierUtil::getComponent( point._position, axis ), lower, upper );
+            const float32 height     = MathUtil::clamp( MeshModifier::getComponent( point._position, axis ), lower, upper );
             const float32 phi        = angle * height / length;
             const float32 cosPhi     = MathUtil::cos( phi );
             const float32 sinPhi     = MathUtil::sin( phi );
-            const float32 coordU     = MeshModifierUtil::getComponent( point._position, axisU );
-            const float32 coordV     = MeshModifierUtil::getComponent( point._position, axisV );
+            const float32 coordU     = MeshModifier::getComponent( point._position, axisU );
+            const float32 coordV     = MeshModifier::getComponent( point._position, axisV );
 
             float3 result = point._position;
-            MeshModifierUtil::setComponent( result, axisU, coordU * cosPhi - coordV * sinPhi );
-            MeshModifierUtil::setComponent( result, axisV, coordU * sinPhi + coordV * cosPhi );
+            MeshModifier::setComponent( result, axisU, coordU * cosPhi - coordV * sinPhi );
+            MeshModifier::setComponent( result, axisV, coordU * sinPhi + coordV * cosPhi );
             return result;
         }
 

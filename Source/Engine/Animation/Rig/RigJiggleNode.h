@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Rig/RigBodyInput.h"
@@ -20,7 +20,7 @@
 namespace sw
 {
     class RigInstance;
-    class RigNodeRegistry;
+    class RigNodeRegistrySubsystem;
 
     /** @class RigJiggleNode @brief 파일 머리말 참고. */
     class SW_API RigJiggleNode final : public RigNode
@@ -49,7 +49,7 @@ namespace sw
         /** @brief @p instance 의 모든 `Jiggle` 노드가 가리키는 묶음이 몸 입력에 있는지 봅니다. 없는 묶음마다 오류를 남기고 false 입니다(조용히 흔들리지 않게 하지 않는다). */
         [[nodiscard]] static bool validateGroups( const RigInstance& instance, string_view label );
         /** @brief 노드를 등록합니다(`RigNodeLibrary::registerEngineNodes`). 이름이 겹치면 레지스트리가 알리고 false 입니다. */
-        [[nodiscard]] static bool registerNodes( RigNodeRegistry& registry );
+        [[nodiscard]] static bool registerNodes( RigNodeRegistrySubsystem& registry );
 
     private:
         vector<hashed_string> _listBoneName;

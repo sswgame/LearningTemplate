@@ -7,17 +7,18 @@
  */
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
 #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
-#include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 
 #include <objbase.h> // WIN32_LEAN_AND_MEAN 이면 `interface` 매크로가 없다 — UIAutomation.h 가 쓴다
@@ -38,7 +39,7 @@ namespace sw
          * @brief @p window 의 `WM_GETOBJECT` 에 답하는 브리지를 만들어 창에 훅을 겁니다. 브리지를 지우면(또는 UI 시스템에서 빼면) 훅이 풀린다.
          * @details 창과 UI 시스템은 브리지보다 오래 살아야 한다(호스트가 UI 시스템에서 브리지를 먼저 뺀다).
          */
-        [[nodiscard]] static unique_ptr<IUIAccessibilityBridge> createBridge( UISystem& ui, GenericWindow& window );
+        [[nodiscard]] static unique_ptr<IUIAccessibilityBridge> createBridge( UISubsystem& ui, GenericWindow& window );
     };
 
     namespace
@@ -72,7 +73,7 @@ namespace sw
              */
             struct Core
             {
-                UISystem*               _pUI{ nullptr };
+                UISubsystem*            _pUI{ nullptr };
                 GenericWindow*          _pWindow{ nullptr };
                 UIAccessibilitySnapshot _snapshot{};
                 bool                    _bSnapshotValid{ SW_FALSE };
@@ -595,7 +596,7 @@ namespace sw
             class Bridge final : public IUIAccessibilityBridge
             {
             public:
-                Bridge( UISystem& ui, GenericWindow& window )
+                Bridge( UISubsystem& ui, GenericWindow& window )
                     : _pCore{ make_unique<Core>().release() } // 참조 수로 사는 객체다 — 마지막 `release()` 가 `sw_delete` 로 푼다
                     , _getObjectSubscription{}
                 {
@@ -675,39 +676,31 @@ namespace sw
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 역할마다의 UIA 컨트롤 형식 번호입니다(`None` 은 0 — 트리에 넣지 않는다). */
+        constexpr auto kArrControlType = makeKeyedEnumTable<AccessibleRole, int32>( {
+            {       AccessibleRole::None,                            0},
+            {      AccessibleRole::Group,       UIA_GroupControlTypeId},
+            {       AccessibleRole::Text,        UIA_TextControlTypeId},
+            {      AccessibleRole::Image,       UIA_ImageControlTypeId},
+            {     AccessibleRole::Button,      UIA_ButtonControlTypeId},
+            {   AccessibleRole::CheckBox,    UIA_CheckBoxControlTypeId},
+            {     AccessibleRole::Slider,      UIA_SliderControlTypeId},
+            {AccessibleRole::ProgressBar, UIA_ProgressBarControlTypeId},
+            {   AccessibleRole::ComboBox,    UIA_ComboBoxControlTypeId},
+            { AccessibleRole::SpinButton,     UIA_SpinnerControlTypeId},
+            {  AccessibleRole::TextInput,        UIA_EditControlTypeId},
+            {       AccessibleRole::List,        UIA_ListControlTypeId},
+        } );
+    } // namespace
+
     int32 UIAAccessibility::getControlType( AccessibleRole role )
     {
-        switch ( role )
-        {
-            case AccessibleRole::None:
-                return 0;
-            case AccessibleRole::Group:
-                return UIA_GroupControlTypeId;
-            case AccessibleRole::Text:
-                return UIA_TextControlTypeId;
-            case AccessibleRole::Image:
-                return UIA_ImageControlTypeId;
-            case AccessibleRole::Button:
-                return UIA_ButtonControlTypeId;
-            case AccessibleRole::CheckBox:
-                return UIA_CheckBoxControlTypeId;
-            case AccessibleRole::Slider:
-                return UIA_SliderControlTypeId;
-            case AccessibleRole::ProgressBar:
-                return UIA_ProgressBarControlTypeId;
-            case AccessibleRole::ComboBox:
-                return UIA_ComboBoxControlTypeId;
-            case AccessibleRole::SpinButton:
-                return UIA_SpinnerControlTypeId;
-            case AccessibleRole::TextInput:
-                return UIA_EditControlTypeId;
-            case AccessibleRole::List:
-                return UIA_ListControlTypeId;
-        }
-        return 0;
+        return kArrControlType[role];
     }
 
-    unique_ptr<IUIAccessibilityBridge> UIAAccessibility::createBridge( UISystem& ui, GenericWindow& window )
+    unique_ptr<IUIAccessibilityBridge> UIAAccessibility::createBridge( UISubsystem& ui, GenericWindow& window )
     {
         return make_unique<UIAAccessibilityBridgeInternal::Bridge>( ui, window );
     }

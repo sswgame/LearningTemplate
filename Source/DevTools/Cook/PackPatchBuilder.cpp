@@ -31,7 +31,7 @@ namespace sw
             };
 
             /** @brief 폴더의 기본 팩을 모두 열어 파일마다 전체 경로 · 내용 해시 · 있는 팩을 모읍니다. 패치 목록이 있는 폴더는 거절합니다. */
-            [[nodiscard]] static bool scanPacks( const AbsolutePath& packsDirectory, vector<string>& outListPackPath, vector<Source>& outListSource )
+            [[nodiscard]] static bool scanPacks( const AbsolutePath& packsDirectory, vector<AbsolutePath>& outListPackPath, vector<Source>& outListSource )
             {
                 outListPackPath.clear();
                 outListSource.clear();
@@ -55,7 +55,7 @@ namespace sw
                         return false;
                     }
                     if ( StringUtil::endsWith( file.str(), kPackExtension, true ) )
-                        outListPackPath.push_back( file.str() );
+                        outListPackPath.push_back( file );
                 }
                 unordered_map<string, size_t> mapFullPathToPack;
                 for ( size_t packIndex = 0; packIndex < outListPackPath.size(); ++packIndex )
@@ -63,14 +63,14 @@ namespace sw
                     PackReader reader;
                     if ( reader.open( outListPackPath[packIndex] ) == false )
                     {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotOpened", "Pack '%#' could not be opened", outListPackPath[packIndex] );
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotOpened", "Pack '%#' could not be opened", outListPackPath[packIndex].str() );
                         return false;
                     }
                     // 도메인은 팩이 적은 마운트 도메인이다(예전에는 파일 이름 `game_<팩>` 에서 추측했다 - 런타임 마운트와 같은 사실을 따로 셈했다).
                     const string domain = reader.getMountDomain();
                     if ( domain.empty() )
                     {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackNoMountDomain", "Pack '%#' has no mount domain - it is a patch pack, give the base packs of the build", outListPackPath[packIndex] );
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackNoMountDomain", "Pack '%#' has no mount domain - it is a patch pack, give the base packs of the build", outListPackPath[packIndex].str() );
                         return false;
                     }
                     vector<string> listPathInPack;
@@ -80,7 +80,7 @@ namespace sw
                         vector<uint8> bytes;
                         if ( reader.readFile( pathInPack, bytes ) == false )
                         {
-                            SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", outListPackPath[packIndex], pathInPack );
+                            SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", outListPackPath[packIndex].str(), pathInPack );
                             return false;
                         }
                         Source                                   source;
@@ -132,7 +132,7 @@ namespace sw
                     return false;
                 }
                 string previousText;
-                if ( FileUtil::readTextFile( params._previousRecordPath, previousText ) == false )
+                if ( FileUtil::readTextFile( params._previousRecordPath, previousText ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "PackPatchBuilder.PreviousBuildRecordCould", "Previous build record '%#' could not be read", params._previousRecordPath.str() );
                     return false;
@@ -156,7 +156,7 @@ namespace sw
              * @brief 바뀐 파일을 새 빌드의 팩에서 하나씩 읽어 전체 경로로 @p packPath 에 스트림으로 씁니다(경로 해시 순). 팩을 열지 못하거나 파일을 읽지 못하거나
              *        쓰지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool writeChangedFiles( const PackPatchBuildParams& params, const vector<string>& listPackPath, const vector<Source>& listSource, const PackDelta& delta,
+            [[nodiscard]] static bool writeChangedFiles( const PackPatchBuildParams& params, const vector<AbsolutePath>& listPackPath, const vector<Source>& listSource, const PackDelta& delta,
                                                          const AbsolutePath& packPath, PackWriteResult& outResult )
             {
                 unordered_map<string, size_t> mapFullPathToSource;
@@ -169,7 +169,7 @@ namespace sw
                 {
                     if ( listReader[packIndex].open( listPackPath[packIndex] ) == false )
                     {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotOpened", "Pack '%#' could not be opened", listPackPath[packIndex] );
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotOpened", "Pack '%#' could not be opened", listPackPath[packIndex].str() );
                         return false;
                     }
                 }
@@ -195,7 +195,7 @@ namespace sw
                     PackFileEntry sourceEntry;
                     if ( listReader[source._packIndex].getFileEntry( source._pathInPack, sourceEntry ) == false || listReader[source._packIndex].readFile( source._pathInPack, bytes ) == false )
                     {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", listPackPath[source._packIndex], source._pathInPack );
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", listPackPath[source._packIndex].str(), source._pathInPack );
                         return false;
                     }
                     step = writer.append( changedPath, sourceEntry._storage, std::move( bytes ) ); // 저장 방식은 새 빌드의 팩이 정한 그대로
@@ -250,7 +250,7 @@ namespace sw
 
     bool PackPatchBuilder::collectBuildEntries( const AbsolutePath& packsDirectory, vector<PackContentEntry>& outListEntry )
     {
-        vector<string>                           listPackPath;
+        vector<AbsolutePath>                     listPackPath;
         vector<PackPatchBuilderInternal::Source> listSource;
         outListEntry.clear();
         if ( PackPatchBuilderInternal::scanPacks( packsDirectory, listPackPath, listSource ) == false )
@@ -270,7 +270,7 @@ namespace sw
         record._build = string( build );
         if ( collectBuildEntries( packsDirectory, record._listEntry ) == false )
             return false;
-        if ( FileUtil::writeTextFile( recordPath, PackBuildRecord::makeText( record ) ) == false )
+        if ( FileUtil::writeTextFile( recordPath, PackBuildRecord::makeText( record ) ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "PackPatchBuilder.BuildRecordCouldNot", "Build record '%#' could not be written", recordPath.str() );
             return false;
@@ -283,7 +283,7 @@ namespace sw
     {
         PackBuildRecord record;
         record._patching = PackPatching::None;
-        if ( FileUtil::writeTextFile( recordPath, PackBuildRecord::makeText( record ) ) == false )
+        if ( FileUtil::writeTextFile( recordPath, PackBuildRecord::makeText( record ) ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "PackPatchBuilder.BuildRecordCouldNot", "Build record '%#' could not be written", recordPath.str() );
             return false;
@@ -299,7 +299,7 @@ namespace sw
         if ( Internal::readPreviousRecord( params, previous ) == false )
             return false;
 
-        vector<string>           listPackPath;
+        vector<AbsolutePath>     listPackPath;
         vector<Internal::Source> listSource;
         if ( Internal::scanPacks( params._packsDirectory, listPackPath, listSource ) == false )
             return false;
@@ -339,8 +339,8 @@ namespace sw
             if ( PackPatchManifest::sign( *params._signer._pProvider, params._signer._privateKeyPem, *writeResult._indexDigest, manifest ) == false )
                 return false;
         }
-        const bool bWritten = FileUtil::writeTextFile( manifestPath, PackPatchManifest::makeText( manifest ) ) &&
-                              FileUtil::writeTextFile( recordPath, PackBuildRecord::makeText( current ) );
+        const bool bWritten = FileUtil::writeTextFile( manifestPath, PackPatchManifest::makeText( manifest ) ).has_value() &&
+                              FileUtil::writeTextFile( recordPath, PackBuildRecord::makeText( current ) ).has_value();
         if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "PackPatchBuilder.PatchFilesCouldNot", "Patch files could not be written to '%#'", params._outputDirectory.str() );

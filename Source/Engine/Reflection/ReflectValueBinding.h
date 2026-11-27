@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw
@@ -17,6 +17,7 @@ namespace sw
     struct TypeInfo;
     struct EnumInfo;
     class TypeRegistry;
+    class StateIO;
     enum class ReflectBuiltinIndex : uint8; // 정의는 ReflectedValue.h — 이 머리는 그 표를 끌지 않는다
 
     /** @brief 형식 이름 하나의 레지스트리 사실입니다. 셋 다 비면 레지스트리가 모르는 이름입니다(처리기만 있는 형식일 수 있다). */
@@ -41,13 +42,28 @@ namespace sw
     class SW_API ReflectValueBinding
     {
     public:
+        /** @brief 값 형식이 낸 상태 코덱입니다(`PropertyInfo::StateValueFunction` 과 같은 꼴). */
+        using StateValueFunction = void ( * )( StateIO& io, void* pValue );
+
         ReflectValueBinding() noexcept = default;
-        ReflectValueBinding( const ReflectValueBinding& ) noexcept {}
-        ReflectValueBinding& operator=( const ReflectValueBinding& ) noexcept
+        ReflectValueBinding( const ReflectValueBinding& other ) noexcept
+            : _pStateValue{ other._pStateValue }
+        {
+        }
+        ReflectValueBinding& operator=( const ReflectValueBinding& other ) noexcept
         {
             invalidate();
+            _pStateValue = other._pStateValue;
             return *this;
         }
+
+        /**
+         * @brief 이 묶음의 형식이 낸 상태 코덱입니다. 없으면 nullptr 입니다. 레지스트리 사실이 아니라 생성 코드의 칸이라 세대와 무관하다.
+         * @details 상태 바이트(`StateIO::reflected`)와 Snapshot 직렬화(`ValueSerializer`)가 이 코덱 하나로 값 형식을 싣는다 — 값 형식마다 규칙을 두 벌 두지 않는다.
+         */
+        StateValueFunction findStateValue() const noexcept { return _pStateValue; }
+        /** @brief 프로퍼티가 서술자로 지어질 때 한 번 묶습니다(나누기 전). */
+        void bindStateValue( StateValueFunction pStateValue ) noexcept { _pStateValue = pStateValue; }
 
         /** @brief @p name 의 사실입니다. 이 세대에 묶은 것이 있으면 그것, 없으면 @p registry 에서 찾아 묶습니다. */
         ReflectValueFacts resolve( const hashed_string& name, const TypeRegistry& registry ) const;
@@ -58,12 +74,13 @@ namespace sw
         void               invalidate() noexcept { _sequence.store( 0, std::memory_order_release ); }
 
     private:
-        mutable atomic<uint32>          _sequence{ 0 };     ///< 0 이면 묶은 적 없음, 홀수면 쓰는 중, 그 밖이면 아래 칸이 온전하다
-        mutable atomic<uint32>          _generation{ 0 };   ///< 묶은 레지스트리 세대
-        mutable atomic<uint32>          _nameHash{ 0 };     ///< 묶은 이름의 해시
-        mutable atomic<const TypeInfo*> _pType{ nullptr };  ///< `ReflectValueFacts::_pType`
-        mutable atomic<const EnumInfo*> _pEnum{ nullptr };  ///< `ReflectValueFacts::_pEnum`
-        mutable atomic<uint8>           _builtinIndex{ 0 }; ///< `ReflectValueFacts::_builtinIndex`
+        mutable atomic<uint32>          _sequence{ 0 };          ///< 0 이면 묶은 적 없음, 홀수면 쓰는 중, 그 밖이면 아래 칸이 온전하다
+        mutable atomic<uint32>          _generation{ 0 };        ///< 묶은 레지스트리 세대
+        mutable atomic<uint32>          _nameHash{ 0 };          ///< 묶은 이름의 해시
+        mutable atomic<const TypeInfo*> _pType{ nullptr };       ///< `ReflectValueFacts::_pType`
+        mutable atomic<const EnumInfo*> _pEnum{ nullptr };       ///< `ReflectValueFacts::_pEnum`
+        mutable atomic<uint8>           _builtinIndex{ 0 };      ///< `ReflectValueFacts::_builtinIndex`
+        StateValueFunction              _pStateValue{ nullptr }; ///< 지은 뒤 바뀌지 않는다 — 원자 칸이 아니다
     };
 
     /**

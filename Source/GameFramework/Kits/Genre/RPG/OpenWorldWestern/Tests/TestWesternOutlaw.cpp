@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -16,10 +16,10 @@
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/LootTable.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 // WesternOutlawTest — 행동 하나가 명예 · 법 · 생존 · 사냥으로 나뉘는 길, 시계로 흐르는 코어 · 현상금, 상태 왕복. 씬 없이 돈다. 키트 GF_OpenWorldWestern(nogpu).
@@ -58,7 +58,7 @@ namespace
         ReputationState _reputation{};
         GameFlags       _flags{};
         WorldClock      _clock{};
-        WeatherSystem   _weather{}; ///< 날씨 줄이 없다 — 기온은 지역 값 그대로다
+        WeatherState    _weather{}; ///< 날씨 줄이 없다 — 기온은 지역 값 그대로다
         LootCatalog     _loot{};
         ItemCatalog     _items{}; ///< 아이템 정의가 없는 판(겹침 수 1)
         Inventory       _bag{};
@@ -66,10 +66,10 @@ namespace
 
         OutlawRig()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kOutlawXML, "WesternOutlawTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kOutlawXML, "WesternOutlawTest" ) );
             _reputation.initialize( _catalog.getHonorReputation() );
             SW_REQUIRE_TRUE( _clock.initialize( WorldClockSettings{} ) );
-            SW_REQUIRE_TRUE( _loot.loadFromXMLText( kOutlawLootXML, "WesternOutlawTestLoot" ) );
+            SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kOutlawLootXML, "WesternOutlawTestLoot" ) );
             SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
             SW_REQUIRE_TRUE( _outlaw.initialize( _catalog, &_loot, _wallet, _reputation, _clock, _flags, _weather, &_bag, hashed_string( "frontier" ), 20.0f, AIPerceptionSettings{} ) );
         }
@@ -281,7 +281,7 @@ SW_TEST_CASE( WesternOutlawTest, RebindingTheCatalogAppliesTheNewNumbers )
     const string_view oldBounty = R"(bounty="25")";
     text.replace( text.find( oldBounty ), oldBounty.size(), R"(bounty="40")" );
     WesternCatalog reloaded;
-    SW_REQUIRE_TRUE( reloaded.loadFromXMLText( text, "WesternOutlawTestReloaded" ) );
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( text, "WesternOutlawTestReloaded" ) );
     rig._outlaw.rebindCatalog( reloaded );
     Archive reader( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( rig._outlaw.readState( reader ) );

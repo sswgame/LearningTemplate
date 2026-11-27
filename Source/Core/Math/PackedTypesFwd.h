@@ -4,10 +4,10 @@
  * @details 리플렉션 표(`ReflectBuiltins.xxx`)를 include 하는 헤더(`ReflectedValue.h` · `PropertyGridBuiltinValue.h`)가 타입 이름만 필요할 때 씁니다 —
  *          정의를 읽지 않아 `ReflectedValue.h` 를 쓰는 모든 번역 단위에 압축 타입 헤더 넷이 따라붙지 않습니다.
  *          `unorm8` 같은 별칭은 여기가 유일한 정의입니다(`NormalizedInt.h` 가 이 파일을 include 합니다). 별칭을 한 곳에만 두어 표의 C++ 타입 칸
- *          (`sw::unorm8x4`)과 정의가 어긋나지 않게 합니다. 완전한 타입이 필요하면 `Core/Math/PackedTypes.h` 를 include 합니다.
+ *          (`sw::unorm8x4`)과 정의가 어긋나지 않게 합니다. 완전한 타입이 필요하면 `Core/Math/PackedValues.h` 를 include 합니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

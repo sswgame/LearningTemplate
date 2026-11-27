@@ -6,30 +6,30 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "DevTools/Client/Automation/Runner/AutomationSession.h"
+#include "DevTools/Client/Automation/Runner/AutomationSessionSubsystem.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw::editor
 {
     bool OutputLogViewModel::isPlayStopped()
     {
-        return EditorPlaySession::getUIState().isStopped();
+        return EditorPlaySessionSubsystem::getUIState().isStopped();
     }
 
     bool OutputLogViewModel::isPlayRunning()
     {
-        return EditorPlaySession::getUIState().isPlaying() && EditorPlaySession::getUIState().isPaused() == false;
+        return EditorPlaySessionSubsystem::getUIState().isPlaying() && EditorPlaySessionSubsystem::getUIState().isPaused() == false;
     }
 
     void OutputLogViewModel::pausePlay()
     {
-        EditorUICommandQueue::postToEditor( EditorUICommand::make( EditorUICommandKind::Pause ) ); // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약)
+        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::Pause ) ); // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약)
     }
 
     bool OutputLogViewModel::showInFileExplorer( string_view absolutePath )
@@ -39,7 +39,7 @@ namespace sw::editor
 
     shared_ptr<const AutomationLogPolicy> OutputLogViewModel::findScenarioLogPolicy()
     {
-        const AutomationSession* const pSession = findSubsystem<AutomationSession>();
+        const AutomationSessionSubsystem* const pSession = findSubsystem<AutomationSessionSubsystem>();
         return pSession != nullptr ? pSession->getLogPolicy() : nullptr;
     }
 

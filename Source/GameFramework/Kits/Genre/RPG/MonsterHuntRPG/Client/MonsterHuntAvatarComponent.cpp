@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -87,6 +87,12 @@ namespace sw
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
         AssetRef<PrefabAsset> _markerPrefab;
+        PROPERTY( Required, Category = "Look", DisplayName = "Hunter Color", Meta = "Color" )
+        float4 _hunterColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Monster Color", Meta = "Color" )
+        float4 _monsterColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Clue Color", Meta = "Color" )
+        float4 _clueColor;
 
         SW_TRANSIENT PrefabViewBatch _bodies;
         SW_TRANSIENT PrefabViewBatch _markers;
@@ -95,12 +101,9 @@ namespace sw
 
     namespace
     {
-        /** @brief 모습의 색 · 크기(m)입니다. */
+        /** @brief 모습의 크기(m)입니다. */
         struct MonsterHuntAvatarComponentInternal
         {
-            static constexpr float4 kHunterColor  = float4( 0.2f, 0.6f, 1.0f, 1.0f );
-            static constexpr float4 kMonsterColor = float4( 0.85f, 0.15f, 0.2f, 1.0f );
-            static constexpr float4 kClueColor    = float4( 1.0f, 0.85f, 0.2f, 1.0f );
             static constexpr float3 kHunterScale  = float3( 1.2f, 1.2f, 1.2f );
             static constexpr float3 kMonsterScale = float3( 2.4f, 2.0f, 2.4f );
             static constexpr float3 kClueSize     = float3( 0.4f, 0.3f, 0.4f );
@@ -126,6 +129,9 @@ namespace sw
         , _mutagenAction{}
         , _bodyPrefab{}
         , _markerPrefab{}
+        , _hunterColor{}
+        , _monsterColor{}
+        , _clueColor{}
         , _bodies{}
         , _markers{}
         , _hudViewModel{}
@@ -214,11 +220,11 @@ namespace sw
         using Internal = MonsterHuntAvatarComponentInternal;
         for ( const MonsterHuntClueDef* pClue : listClue )
         {
-            _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ pClue->_position }, Internal::kClueSize, Internal::kClueColor );
+            _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ pClue->_position }, Internal::kClueSize, _clueColor );
         }
-        (void)_bodies.show( manager, _bodyPrefab, director.getPlayerPosition(), Internal::kHunterScale, 0.0f, Internal::kHunterColor ); // 실패는 배치가 한 번 알린다
+        (void)_bodies.show( manager, _bodyPrefab, director.getPlayerPosition(), Internal::kHunterScale, 0.0f, _hunterColor ); // 실패는 배치가 한 번 알린다
         if ( director.getGamePhase() == MonsterHuntPhase::Hunt )
-            (void)_bodies.show( manager, _bodyPrefab, director.getMonsterPosition(), Internal::kMonsterScale, 0.0f, Internal::kMonsterColor );
+            (void)_bodies.show( manager, _bodyPrefab, director.getMonsterPosition(), Internal::kMonsterScale, 0.0f, _monsterColor );
     }
 } // namespace sw
 

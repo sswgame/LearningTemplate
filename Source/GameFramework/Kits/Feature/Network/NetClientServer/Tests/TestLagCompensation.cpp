@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Feature/Network/NetClientServer/LagCompensation.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
 
 using namespace sw;
 

@@ -2,11 +2,11 @@
 // 모두 맞추면 쓴 수를 모은다. 등록 표와 떼어 둔 본체(`refreshGenerators`)에 가짜 생성기를 넘긴다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSourceGenerator.h"
+#include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 
 using namespace sw;
 

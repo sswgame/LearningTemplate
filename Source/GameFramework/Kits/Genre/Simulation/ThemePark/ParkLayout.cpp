@@ -10,7 +10,7 @@
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/GamePackDataUtil.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {
@@ -45,16 +45,16 @@ namespace sw
         return true;
     }
 
-    bool ParkLayout::loadFromXMLText( string_view xmlText, const CoasterLayoutCatalog& layouts, string_view sourceName )
+    bool ParkLayout::loadFromDetachedText( string_view xmlText, const CoasterLayoutCatalog& layouts, string_view sourceName )
     {
-        return GameDataXML::loadFromXMLText( *this, &ParkLayout::loadRoot, layouts, xmlText, sourceName, "ParkLayout" );
+        return GameDataXML::loadFromDetachedText( *this, &ParkLayout::loadRoot, layouts, xmlText, sourceName, "ParkLayout" );
     }
 
-    bool ParkLayout::loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, string_view sourceName )
+    bool ParkLayout::loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context )
     {
         // 형식 · 필수 · 범위는 스키마(ParkLayoutRootDef · ParkFlatRideDef · ParkCoasterDef)가 정한다. 여기에는 기본값 리터럴이 없다.
         ParkLayoutRootDef rootDef;
-        const bool        bRoot = root.readProperties( rootDef, sourceName );
+        const bool        bRoot = root.readProperties( rootDef, context );
         _gatePosition           = float3{ rootDef._gateX, 0.0f, rootDef._gateZ };
         _entryFee               = rootDef._entryFee;
         _startingCash           = rootDef._startingCash;
@@ -66,9 +66,9 @@ namespace sw
             ParkLayout&                 _layout;
             const CoasterLayoutCatalog& _layouts;
 
-            bool loadFlatRide( const XMLNode& node, string_view sourceName ) { return _layout.loadFlatRide( node, sourceName ); }
-            bool loadCoaster( const XMLNode& node, string_view sourceName ) { return _layout.loadCoaster( node, _layouts, sourceName ); }
-            bool loadRules( const XMLNode& node, string_view sourceName ) { return _layout.loadRules( node, sourceName ); }
+            bool loadFlatRide( const XMLNode& node, ValidationContext& context ) { return _layout.loadFlatRide( node, context ); }
+            bool loadCoaster( const XMLNode& node, ValidationContext& context ) { return _layout.loadCoaster( node, _layouts, context ); }
+            bool loadRules( const XMLNode& node, ValidationContext& context ) { return _layout.loadRules( node, context ); }
         };
         using Element                          = XMLCatalogElement<ParkElementReader>;
         static constexpr Element kArrElement[] = {
@@ -78,19 +78,19 @@ namespace sw
         };
         _rulesCount = 0;
         ParkElementReader reader{ *this, layouts };
-        const bool        bElements = XMLCatalogReadResult::readInTableOrder( reader, root, sourceName, kArrElement ).isClean();
+        const bool        bElements = XMLCatalogReadResult::readInTableOrder( reader, root, context, kArrElement ).isClean();
         // 공원 규칙은 데이터에만 있다 — 규칙 줄이 없는 배치는 공원을 열지 않는다(C++ 기본값으로 열리지 않는다, 감사 K-4).
         if ( _rulesCount == 0 )
-            SW_LOG_ERROR_ID( "ParkLayout.RulesMissing", "%#: <ParkLayout> needs one <Rules .../> line (every park rule value is data)", sourceName );
+            context.addError( "ParkLayout.RulesMissing", "<ParkLayout> needs one <Rules .../> line (every park rule value is data)" );
         return bRoot && bElements && _rulesCount > 0 && _listPlacement.empty() == false;
     }
 
-    bool ParkLayout::loadRules( const XMLNode& node, string_view sourceName )
+    bool ParkLayout::loadRules( const XMLNode& node, ValidationContext& context )
     {
         ThemeParkSettings rules;
-        if ( XMLFields::readProperties( node, rules, sourceName ) == false )
+        if ( XMLFields::readProperties( node, rules, context ) == false )
         {
-            SW_LOG_ERROR_ID( "ParkLayout.RulesInvalid", "%#: <Rules> has missing or out-of-range values", sourceName );
+            context.addError( "ParkLayout.RulesInvalid", "<Rules> has missing or out-of-range values" );
             return false;
         }
         _rules = rules;
@@ -98,11 +98,11 @@ namespace sw
         return true;
     }
 
-    bool ParkLayout::loadFlatRide( const XMLNode& node, string_view sourceName )
+    bool ParkLayout::loadFlatRide( const XMLNode& node, ValidationContext& context )
     {
 
         ParkFlatRideDef def;
-        if ( XMLFields::readProperties( node, def, sourceName ) == false )
+        if ( XMLFields::readProperties( node, def, context ) == false )
         {
             return false;
         }
@@ -128,18 +128,18 @@ namespace sw
         return true;
     }
 
-    bool ParkLayout::loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, string_view sourceName )
+    bool ParkLayout::loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context )
     {
 
         ParkCoasterDef def;
-        if ( XMLFields::readProperties( node, def, sourceName ) == false )
+        if ( XMLFields::readProperties( node, def, context ) == false )
         {
             return false;
         }
         const CoasterLayoutDef* pLayout = layouts.find( def._layout );
         if ( pLayout == nullptr )
         {
-            SW_LOG_ERROR_ID( "ParkLayout.CoasterLayoutNotCoaster", "%#: <Coaster> layout '%#' is not in the coaster catalog - skipped", sourceName, def._layout.c_str() );
+            context.addError( "ParkLayout.CoasterLayoutNotCoaster", "<Coaster> layout '%#' is not in the coaster catalog - skipped", def._layout.c_str() );
             return false;
         }
         ParkRidePlacement placement;

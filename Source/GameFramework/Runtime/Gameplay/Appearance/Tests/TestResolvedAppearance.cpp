@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
@@ -112,7 +112,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, BodyThenSlotsInOrder )
 SW_TEST_CASE_F( AppearanceResolverTest, ItemCatalogPicksTheVisual )
 {
     ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<ItemCatalog><Item id="iron_helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="helmet"/></ItemCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="iron_helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="helmet"/></ItemCatalog>)", "test" ) );
     load( R"(<CustomizationSchemaCatalog><Schema id="Gun"><Slider name="Wear" min="0" max="1" default="0"/></Schema></CustomizationSchemaCatalog>)" );
     SW_REQUIRE_TRUE( _database.finishLoad( &catalog ) );
 
@@ -523,7 +523,7 @@ SW_TEST_CASE( AppearanceResolverHashTest, HashSeesEveryOutputField )
 SW_TEST_CASE( CharacterAppearanceSpecTest, ApplyEquipmentCopiesTheInstanceState )
 {
     ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<ItemCatalog><Item id="helm" category="Armor" slot="Head" maxStack="1" weight="1" durability="100"/></ItemCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="helm" category="Armor" slot="Head" maxStack="1" weight="1" durability="100"/></ItemCatalog>)", "test" ) );
     Equipment equipment;
     equipment.initialize( catalog, "Head", nullptr, nullptr );
 

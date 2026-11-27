@@ -12,6 +12,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
 {
@@ -56,12 +57,12 @@ namespace sw::editor
 
     bool TileSetEditModel::saveDocument( AssetWriter& writer, string_view path )
     {
-        vector<TileSetIssue> listIssue;
-        collectIssues( listIssue );
-        if ( listIssue.empty() == false )
+        ValidationContext issues;
+        validate( issues );
+        if ( issues.getIssues().empty() == false )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Not saved: %#", listIssue.front()._message );
+            statusBuilder.appendFormat( "Not saved: %#", issues.getIssues().front()._message );
             _status = string( statusBuilder.view() );
             return false;
         }
@@ -87,10 +88,39 @@ namespace sw::editor
         clampSelection();
     }
 
-    void TileSetEditModel::collectIssues( vector<TileSetIssue>& outListIssue ) const
+    void TileSetEditModel::validate( ValidationContext& context ) const
     {
-        outListIssue.clear();
-        _content.collectIssues( outListIssue );
+        context.clear();
+        _content.validate( context );
+    }
+
+    uint32 TileSetEditModel::refreshIssues()
+    {
+        validate( _issues );
+        return getIssueCount();
+    }
+
+    bool TileSetEditModel::hasBrushIssue( const int32 brushIndex ) const
+    {
+        const string brushPath = TileSetContent::makeIssuePath( brushIndex, nullopt );
+        for ( const ValidationIssue& issue : _issues.getIssues() )
+        {
+            // 브러시 자신이거나 그 규칙의 결과다(`_listBrush[1]` 은 `_listBrush[10]` 의 앞부분이라 뒤 글자까지 본다).
+            const string_view path = issue._propertyName.view();
+            if ( StringUtil::startsWith( path, brushPath ) && ( path.size() == brushPath.size() || path[brushPath.size()] == '.' ) )
+                return true;
+        }
+        return false;
+    }
+
+    void TileSetEditModel::collectIssueMessages( const optional<int32> brushIndex, const optional<int32> ruleIndex, vector<string>& outListMessage ) const
+    {
+        const string path = TileSetContent::makeIssuePath( brushIndex, ruleIndex );
+        for ( const ValidationIssue& issue : _issues.getIssues() )
+        {
+            if ( issue._propertyName.view() == string_view( path ) )
+                outListMessage.push_back( issue._message );
+        }
     }
 
     bool TileSetEditModel::applySetAtlasPath( string_view path )

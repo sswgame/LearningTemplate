@@ -7,15 +7,15 @@
  *          3. 로그 id(`SW_LOG_WARNING_ID` · `SW_LOG_ERROR_ID`)가 없는 줄은 허용할 수 없다 — 소스에 id 를 붙인다(`MissingID`).
  *          4. id 가 있으면 그 시나리오의 `<AllowLog id="…" reason="…"/>` 가 허용한다. 없으면 `NotAllowed` 다.
  *          허용은 시나리오 파일 안에 사유와 함께 둔다 — 예전의 전역 허용 목록(모든 시나리오의 허용이 한 파일에 모이고 범위 · 계획 칸을 손으로 맞추던 것)은 없다.
- *          한 벌을 세션(`AutomationSession`)이 들고 단계의 판정(`AutomationEvaluator`)과 에디터 콘솔이 함께 읽는다 — 선언한 줄을 게이트는 통과시키고 콘솔은 흐리게 그린다.
+ *          한 벌을 세션(`AutomationSessionSubsystem`)이 들고 단계의 판정(`AutomationEvaluator`)과 에디터 콘솔이 함께 읽는다 — 선언한 줄을 게이트는 통과시키고 콘솔은 흐리게 그린다.
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Log/LogTypes.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Log/LogRecord.h"
 
 #include "DevTools/DevToolsAPI.h"
 

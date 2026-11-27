@@ -26,6 +26,27 @@ namespace sw
         return unexpected( Error{ ErrorKind::AlreadyExists, "the method range of the kit is already taken", entry._name } );
     }
 
+    expected<void> IOnlineServerKit::exposeImplementation( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, uint64 typeHash,
+                                                           span<const utf8* const> listProviderKit, void* pObject )
+    {
+        const utf8* pProviderKit = nullptr;
+        for ( const utf8* pListed : listProviderKit )
+        {
+            if ( string_view( pListed ) == entry._name )
+                pProviderKit = pListed;
+        }
+        // 제공 키트 목록이 받는 쪽의 의존 순서를 정한다 — 목록 밖 키트가 걸면 받는 쪽보다 늦게 서서 빠질 수 있다.
+        if ( pProviderKit == nullptr )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the kit exposes an implementation of an interface whose provider kit list does not name it", entry._name } );
+        for ( const OnlineServerKitContext::Implementation& implementation : context._listImplementation )
+        {
+            if ( implementation._typeHash == typeHash && implementation._pProviderKit == pProviderKit )
+                return unexpected( Error{ ErrorKind::AlreadyExists, "the kit already exposes an implementation of the interface", entry._name } );
+        }
+        context._listImplementation.push_back( OnlineServerKitContext::Implementation{ typeHash, pObject, pProviderKit } );
+        return {};
+    }
+
     expected<void> IOnlineServerKit::addTTLRule( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, ServiceTTLRule rule, const ServiceTTLConfig& config )
     {
         config.applySweepLimits( rule );

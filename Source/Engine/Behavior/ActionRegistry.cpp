@@ -12,7 +12,7 @@
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -159,21 +159,21 @@ namespace sw
                 uint64 _count    SW_GUARDED_BY( _mutex ){ 0 };
             };
 
-            /** @brief 상태입니다 — 엔진 범위의 `ActionTraceState` 가 든다. */
+            /** @brief 상태입니다 — 엔진 범위의 `ActionTraceSubsystem` 가 든다. */
             static TraceState& getState();
         };
     } // namespace
 
     /**
-     * @class ActionTraceState
+     * @class ActionTraceSubsystem
      * @brief 범용 Action 추적의 고리 버퍼 — 예전 함수 정적(감춘 싱글턴)을 엔진 범위 서브시스템이 든다. 켜짐은 전역 변수 `gv_actionTrace` 다.
      */
-    class ActionTraceState final : public Subsystem
+    class ActionTraceSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ActionTraceState";
+        static constexpr const utf8* kSubsystemName = "ActionTraceSubsystem";
 
-        ActionTraceState()
+        ActionTraceSubsystem()
             : _state{}
         {
         }
@@ -198,12 +198,12 @@ namespace sw
     private:
         ActionTraceInternal::TraceState _state;
 
-        SW_SUBSYSTEM_SLOT( ActionTraceState, Required );
+        SW_SUBSYSTEM_SLOT( ActionTraceSubsystem, Required );
     };
 
     ActionTraceInternal::TraceState& ActionTraceInternal::getState()
     {
-        return engine::getSubsystem<ActionTraceState>().getState();
+        return engine::getSubsystem<ActionTraceSubsystem>().getState();
     }
 
     void ActionTrace::setEnabled( bool bEnabled )
@@ -256,5 +256,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( ActionTraceState, HostOnly, GameInstance, Shared, (), SW_ENGINE_DEFAULT_FACTORY( ActionTraceState ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( ActionTraceSubsystem, HostOnly, GameInstance, Shared, (), SW_ENGINE_DEFAULT_FACTORY( ActionTraceSubsystem ) );
 } // namespace sw

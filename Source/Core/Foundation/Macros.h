@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/TargetMacroCheck.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include <cstdio>      // SW_ASSERT 가 멈추기 전에 남기는 한 줄(Debug)
 #include <type_traits> // SW_REQUIRES 와 arrayCountHelper 의 std::enable_if_t

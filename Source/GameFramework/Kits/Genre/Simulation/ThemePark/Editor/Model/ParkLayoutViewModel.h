@@ -5,11 +5,11 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometry.h"
+#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
 namespace sw
 {
@@ -106,7 +106,7 @@ namespace sw::editor
      * @class ParkLayoutViewModel
      * @brief 배치 · 코스터 파일의 글로 미리보기를 짓고, 표(거르기 · 정렬 · 고르기) · 합계 · 배치 검사 · 겹쳐 그릴 선분을 내놓습니다.
      * @details 글이 같으면 다시 읽지 않는다 — 틀린 파일도 마찬가지라 경고는 내용이 바뀔 때마다 한 번이다(예전에는 틀린 파일을 프레임마다 다시 읽고 경고했다).
-     *          비교는 코스터 글까지 묶는다(코스터 파일만 고쳐도 트랙이 따라온다). 파일 찾기와 읽기는 서브시스템(`ParkLayoutPreview`)의 일이다.
+     *          비교는 코스터 글까지 묶는다(코스터 파일만 고쳐도 트랙이 따라온다). 파일 찾기와 읽기는 서브시스템(`ParkLayoutPreviewSubsystem`)의 일이다.
      */
     class ParkLayoutViewModel
     {

@@ -9,7 +9,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -19,15 +19,15 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Ability/Ability.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffect.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AttributeSet.h"
 
 namespace sw
@@ -393,7 +393,7 @@ namespace sw
      *
      *          실행 계산: 이펙트를 읽을 때 `<Execution class="...">` 를 만든다 — 그 어휘("Damage", `DamageExecution`)는 읽기의 일부라 카탈로그가 든다.
      *
-     *          데이터(파일은 공유 캐시, 글은 `loadFromXMLText`): 루트 `<AbilityCatalog>` 아래에 `<AbilityEffect>`, `<Ability>`, `<AbilitySet>` 을 둔다.
+     *          데이터(파일은 공유 캐시, 글은 `loadFromDetachedText`): 루트 `<AbilityCatalog>` 아래에 `<AbilityEffect>`, `<Ability>`, `<AbilitySet>` 을 둔다.
      *          파일 안의 순서와 상관없이 이펙트, 어빌리티, 세트 순으로 읽는다. 그래서 비용 이펙트나 쿨다운 이펙트 같은 참조가 앞에 있지 않아도 된다.
      *          여러 글을 차례로 읽으면 합쳐지고, 같은 id 는 나중에 읽은 것이 우선한다. 한 글 안에서 같은 종류 id 를 두 번 적으면 오류이고 그 글은 읽히지 않는다(`XMLCatalog.DuplicateID` — 참조 표의 `<Unique>` 줄).
      *          연결(비용 · 쿨다운 이펙트, 부여 어빌리티, 세트의 어빌리티 · 이펙트)은 참조 표(`engine/settings/datacatalogreferences.xml`)가 보고 없으면 로드 실패다.
@@ -446,19 +446,19 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "AbilityCatalog"; ///< 루트 원소(`XMLCatalog`)
         /** @brief 실행 계산 클래스를 이름으로 등록합니다(생성자가 기본 어휘를 올린다). */
         void               registerExecutionClass( const hashed_string& className, ExecutionFactoryFunc factory );
-        uint32             loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool loadEffect( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadAbility( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadAbilitySet( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadCue( const XMLNode& node, string_view sourceName );
+        uint32             loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool loadEffect( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadAbility( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadAbilitySet( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadCue( const XMLNode& node, ValidationContext& context );
         /** @brief `<AbilityEffect>` 하나를 읽습니다. */
-        [[nodiscard]] bool readEffect( const XMLNode& node, string_view sourceName, AbilityEffectDef& outDef ) const;
+        [[nodiscard]] bool readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const;
         /** @brief `<Ability>` 하나를 읽습니다. */
-        [[nodiscard]] bool readAbility( const XMLNode& node, string_view sourceName, AbilityDef& outDef ) const;
+        [[nodiscard]] bool readAbility( const XMLNode& node, ValidationContext& context, AbilityDef& outDef ) const;
         /** @brief `<AbilitySet>` 하나를 읽습니다. */
-        [[nodiscard]] bool readAbilitySet( const XMLNode& node, string_view sourceName, AbilitySetDef& outDef ) const;
+        [[nodiscard]] bool readAbilitySet( const XMLNode& node, ValidationContext& context, AbilitySetDef& outDef ) const;
         /** @brief `<AbilityPresentation>` 하나를 읽습니다. */
-        [[nodiscard]] static bool readCue( const XMLNode& node, string_view sourceName, AbilityPresentationDef& outDef );
+        [[nodiscard]] static bool readCue( const XMLNode& node, ValidationContext& context, AbilityPresentationDef& outDef );
         /** @brief 이펙트 id 로 정의를 찾습니다. id 가 비어 있으면 nullptr 이고, 정의가 없으면 경고를 남기고 nullptr 입니다. */
         shared_ptr<const AbilityEffectDef> resolveEffectReference( const utf8* pEffectID, const utf8* pOwnerID, string_view sourceName ) const;
 

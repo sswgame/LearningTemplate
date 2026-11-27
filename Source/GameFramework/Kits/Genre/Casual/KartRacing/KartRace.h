@@ -17,9 +17,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
@@ -32,8 +32,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Genre/Casual/KartRacing/KartAI.h"
-#include "GameFramework/Kits/Genre/Casual/KartRacing/KartItems.h"
+#include "GameFramework/Kits/Genre/Casual/KartRacing/KartAIDriver.h"
+#include "GameFramework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "GameFramework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
@@ -243,30 +243,35 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `KartRaceEvent` 의 종류입니다(`KartRaceEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class KartRaceEventKind : uint8
+    {
+        RaceStarted = 0,
+        CheckpointMissed, ///< 결승선을 지났지만 체크포인트가 모자라다. `_value` 는 지난 수이다
+        LapCompleted,     ///< `_value` 는 마친 바퀴이고 `_time` 은 랩 타임이다
+        LapRevoked,       ///< 결승선을 뒤로 넘었다. `_value` 는 돌아간 바퀴이다
+        FinalLap,
+        NewBestLap,   ///< 경기 전체의 최고 기록이며 `_time` 을 쓴다
+        Finished,     ///< `_value` 는 순위이고 `_time` 은 기록이다
+        WrongWay,     ///< `_value` 가 1 이면 시작, 0 이면 끝이다
+        PlaceChanged, ///< `_value` 는 새 순위이다
+        ItemBoxTaken, ///< `_value` 는 상자 번호이고 `_itemID` 는 받은 아이템이다(비어 있으면 이미 들고 있었다)
+        ItemUsed,
+        Hit,           ///< `_racer` 는 맞은 차이고 `_other` 는 쏜 차이다
+        ShieldBlocked, ///< `_racer` 는 막은 차이다
+        BoostPad,
+        DriftCharged, ///< 드리프트가 미니터보 단계에 올랐다. `_value` 는 단계이다
+        MiniTurbo,    ///< 드리프트를 풀어 부스트했다. `_value` 는 단계이다
+        Landed,       ///< 뛰었다가 땅에 닿았다
+        RaceEnded,
+        Count
+    };
+
     /** @brief 경기에서 일어난 일을 알리는 이벤트입니다. */
     struct KartRaceEvent
     {
-        enum class Kind : uint8
-        {
-            RaceStarted = 0,
-            CheckpointMissed, ///< 결승선을 지났지만 체크포인트가 모자라다. `_value` 는 지난 수이다
-            LapCompleted,     ///< `_value` 는 마친 바퀴이고 `_time` 은 랩 타임이다
-            LapRevoked,       ///< 결승선을 뒤로 넘었다. `_value` 는 돌아간 바퀴이다
-            FinalLap,
-            NewBestLap,   ///< 경기 전체의 최고 기록이며 `_time` 을 쓴다
-            Finished,     ///< `_value` 는 순위이고 `_time` 은 기록이다
-            WrongWay,     ///< `_value` 가 1 이면 시작, 0 이면 끝이다
-            PlaceChanged, ///< `_value` 는 새 순위이다
-            ItemBoxTaken, ///< `_value` 는 상자 번호이고 `_itemID` 는 받은 아이템이다(비어 있으면 이미 들고 있었다)
-            ItemUsed,
-            Hit,           ///< `_racer` 는 맞은 차이고 `_other` 는 쏜 차이다
-            ShieldBlocked, ///< `_racer` 는 막은 차이다
-            BoostPad,
-            DriftCharged, ///< 드리프트가 미니터보 단계에 올랐다. `_value` 는 단계이다
-            MiniTurbo,    ///< 드리프트를 풀어 부스트했다. `_value` 는 단계이다
-            Landed,       ///< 뛰었다가 땅에 닿았다
-            RaceEnded
-        };
+        using Kind = KartRaceEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `KartRaceEventKind` 이다
         hashed_string   _itemID{};
         float32         _time{ 0.0f };
         optional<int32> _racer{};

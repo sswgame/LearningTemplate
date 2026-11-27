@@ -3,11 +3,11 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
-#include "Engine/Serialization/Layout/Tests/LayoutSerializerTestTypes.h"
+#include "Engine/Serialization/Layout/Tests/LayoutSample.h"
 
 using namespace sw;
 

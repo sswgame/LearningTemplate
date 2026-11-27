@@ -3,13 +3,13 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/AnimationClip.h"
-#include "Engine/Animation/Codec/AnimationCodec.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Animation/Tests/AnimationTestUtil.h"
+#include "Engine/Animation/Tests/TestPlayable.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -283,7 +283,7 @@ SW_TEST_CASE( SkeletonVariantTest, FilesRoundTrip )
     const string xml = merged.toXML();
     SW_EXPECT_TRUE( xml.find( "_inverseBind" ) == string::npos );
     Skeleton read;
-    SW_REQUIRE_TRUE( read.loadFromXMLText( xml, "test" ) );
+    SW_REQUIRE_TRUE( read.loadFromDetachedText( xml, "test" ) );
     SW_EXPECT_EQUAL( 3u, read.getBoneCount() );
     SW_EXPECT_TRUE( read.isPartial() );
     SW_EXPECT_TRUE( read.findSocket( hashed_string( "Hand" ) ) != nullptr );
@@ -294,7 +294,7 @@ SW_TEST_CASE( SkeletonVariantTest, FilesRoundTrip )
     const string badXML = "<Skeleton><_listBone><SkeletonBone _name=\"a\" _parentIndex=\"-1\"><_referencePose _translation=\"0,0,0\" _rotation=\"0,0,0,1\" _scale=\"1,1,1\" /></SkeletonBone></_listBone><_listAttachment />"
                           "<_listSocket><SkeletonSocket _name=\"s\" _parentBone=\"nope\"><_localTransform _translation=\"0,0,0\" _rotation=\"0,0,0,1\" _scale=\"1,1,1\" /></SkeletonSocket></_listSocket></Skeleton>";
     SW_EXPECT_LOG( "Skeleton.SocketNamesUnknownBone" );
-    SW_EXPECT_FALSE( bad.loadFromXMLText( badXML, "test" ) );
+    SW_EXPECT_FALSE( bad.loadFromDetachedText( badXML, "test" ) );
 }
 
 /**
@@ -307,7 +307,7 @@ SW_TEST_CASE( SkeletonVariantTest, ChainStacksThroughCommonBase )
     const string                    idBase = test::ScopedScratchDomain::makeID( "chain_base.skeleton.xml" ).str();
     const string                    idMid  = test::ScopedScratchDomain::makeID( "chain_mid.skeleton.xml" ).str();
     const string                    idLoop = test::ScopedScratchDomain::makeID( "chain_loop.skeleton.xml" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "chain_base.skeleton.xml" ), Util::makeBase().toXML() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "chain_base.skeleton.xml" ), Util::makeBase().toXML() ).has_value() );
 
     const auto writeScaled = [&]( const utf8* pFile, const string& baseID )
     {
@@ -317,7 +317,7 @@ SW_TEST_CASE( SkeletonVariantTest, ChainStacksThroughCommonBase )
         boneOverride._translationScale = 2.0f;
         variant._base                  = baseID;
         variant._listBoneOverride.push_back( boneOverride );
-        return FileUtil::writeTextFile( domain.makeDiskPath( pFile ), variant.toXML() );
+        return FileUtil::writeTextFile( domain.makeDiskPath( pFile ), variant.toXML() ).has_value();
     };
     SW_REQUIRE_TRUE( writeScaled( "chain_mid.skeleton.xml", idBase ) );
     SW_REQUIRE_TRUE( writeScaled( "chain_leaf.skeleton.xml", idMid ) );
@@ -346,7 +346,7 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
     using Util = SkeletonVariantTestUtil;
     const test::ScopedScratchDomain domain;
     const string                    idBase = test::ScopedScratchDomain::makeID( "cook_base.skeleton.xml" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "cook_base.skeleton.xml" ), Util::makeBase().toXML() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "cook_base.skeleton.xml" ), Util::makeBase().toXML() ).has_value() );
 
     SkeletonVariant      variant{};
     SkeletonBoneOverride boneOverride{};
@@ -368,8 +368,8 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
 
     Skeleton fromSource;
     Skeleton fromCooked;
-    SW_REQUIRE_TRUE( fromSource.loadFromXMLText( variant.toXML(), "variant" ) );
-    SW_REQUIRE_TRUE( fromCooked.loadFromXMLText( flatText, "cooked" ) );
+    SW_REQUIRE_TRUE( fromSource.loadFromDetachedText( variant.toXML(), "variant" ) );
+    SW_REQUIRE_TRUE( fromCooked.loadFromDetachedText( flatText, "cooked" ) );
     SW_EXPECT_EQUAL( fromSource.getBoneCount(), fromCooked.getBoneCount() );
     SW_EXPECT_EQUAL( fromSource.getHierarchyHash( fromSource.getBoneCount() ), fromCooked.getHierarchyHash( fromSource.getBoneCount() ) );
     SW_EXPECT_TRUE( fromCooked.isAddedBone( fromCooked.getBoneCount() - 1 ) );

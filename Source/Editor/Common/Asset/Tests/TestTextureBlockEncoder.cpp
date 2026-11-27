@@ -5,8 +5,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Task/TaskManager.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Task/TaskSubsystem.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/Texture/TextureBlockEncoder.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
@@ -196,7 +196,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, BandsDoNotChangeTheBytes )
         vector<uint8> listSerial;
         vector<uint8> listParallel;
         SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data(), kWidth, kHeight, listSerial ) );
-        SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data(), kWidth, kHeight, listParallel, editor::findSubsystem<TaskManager>() ) );
+        SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data(), kWidth, kHeight, listParallel, editor::findSubsystem<TaskSubsystem>() ) );
         SW_EXPECT_TRUE( listSerial == listRow );
         SW_EXPECT_TRUE( listParallel == listRow );
     }
@@ -239,7 +239,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
     const AbsolutePath root       = test::makeScratchPath( "TextureVariantCook" );
     const AbsolutePath sourcePath = root.join( "textures_raw/odd.tga" );
     const AbsolutePath outputPath = root.join( "textures/odd.astc.dds" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ).has_value() );
 
     TextureFormatFamily family;
     family._name   = "ASTC";
@@ -251,7 +251,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
 
     SW_REQUIRE_TRUE( TextureImporter::cookTextureVariant( sourcePath, outputPath, TextureImportRule{}, family ) ); // 기본 규칙은 BC7 · 밉 — 용도는 색
     vector<uint8> output;
-    SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
     DDSImageData image;
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), image ) );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM );
@@ -263,11 +263,11 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
     rawRule._format = TextureImportFormat::R8G8B8A8;
     SW_REQUIRE_TRUE( TextureImporter::cookTextureVariant( sourcePath, outputPath, rawRule, family ) );
     output.clear();
-    SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), image ) );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::R8G8B8A8_UNORM );
 
-    SW_EXPECT_TRUE( TextureImportFormatUtil::getUsage( TextureImportFormat::BC5 ) == TextureFormatUsage::Normal );
-    SW_EXPECT_TRUE( TextureImportFormatUtil::getUsage( TextureImportFormat::BC6H ) == TextureFormatUsage::HDR );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC5 ) == TextureFormatUsage::Normal );
+    SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC6H ) == TextureFormatUsage::HDR );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

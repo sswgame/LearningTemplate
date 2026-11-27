@@ -1,0 +1,69 @@
+#include "pch.h"
+
+#include "Engine/Character/Socket/SocketPartPoolSubsystem.h"
+
+#include "Engine/Character/Socket/SocketBindingComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+
+namespace sw
+{
+    SW_SCENE_SUBSYSTEM( SocketPartPoolSubsystem, DestroyPost, makeSceneFrameAccess( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+
+    SocketPartPoolSubsystem::SocketPartPoolSubsystem( GameObjectManager& manager )
+        : _pManager{ &manager }
+        , _mapResting{}
+        , _takeHitCount{}
+        , _takeMissCount{}
+        , _storedCount{}
+    {
+    }
+
+    void SocketPartPoolSubsystem::update( float32 deltaTime )
+    {
+        (void)deltaTime;
+    }
+
+    void SocketPartPoolSubsystem::onSceneCleared()
+    {
+        _mapResting.clear();
+    }
+
+    GameObject* SocketPartPoolSubsystem::takePart( const hashed_string& assetPath )
+    {
+        const auto found = _mapResting.find( assetPath );
+        if ( found != _mapResting.end() )
+        {
+            vector<GameObjectHandle>& listResting = found->second;
+            while ( listResting.empty() == false )
+            {
+                GameObject* pObject = _pManager->resolveGameObject( listResting.back() );
+                listResting.pop_back();
+                if ( pObject == nullptr || pObject->isPendingDestroy() )
+                    continue; // 쉬는 동안 누가 지웠다
+                pObject->setActive( true );
+                _takeHitCount.add();
+                return pObject;
+            }
+        }
+        _takeMissCount.add();
+        return nullptr;
+    }
+
+    bool SocketPartPoolSubsystem::storePart( GameObject& object, const hashed_string& assetPath )
+    {
+        SocketBindingComponent* pBinding = object.getComponent<SocketBindingComponent>();
+        if ( object.isPendingDestroy() || pBinding == nullptr )
+            return false;
+        if ( pBinding->getState() == SocketBindingState::Bound )
+            (void)pBinding->release( SocketReleaseMode::Animated ); // 씬 컴포넌트가 있어 붙었으므로 떼기는 실패하지 않는다
+        if ( pBinding->getState() != SocketBindingState::ReleasedAnimated )
+            return false; // 물리로 떨어졌거나 되돌아가는 중이다 — 쉬게 할 수 없다
+        object.setActive( false );
+        object.invalidateHandles(); // 앞 주인이 든 핸들은 다음 주인의 부품을 가리키지 않는다
+        _mapResting[assetPath].push_back( object.getHandle() );
+        _storedCount.add();
+        return true;
+    }
+} // namespace sw

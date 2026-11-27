@@ -2,11 +2,15 @@
 
 #include "Engine/Visual/Component/DecalComponent.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Asset/AssetManager.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Object/Prefab/PrefabCache.h"
 
 namespace sw
 {
@@ -19,6 +23,43 @@ namespace sw
             static constexpr float32 kMaxFadeStartCosine     = 0.999f; ///< 1 이면 페이드 폭이 0 이라 나눗셈이 터진다
         };
     } // namespace
+
+    float4x4 DecalComponent::computeSurfaceWorld( const float3& point, const float3& normal, float32 angle, float32 size, float32 depth )
+    {
+        // 법선에 가장 덜 나란한 축에서 접선을 만든다(행-벡터: 행 0 · 1 · 2 가 상자의 축).
+        const float3 up        = float3{ normal }.normalize();
+        const float3 reference = MathUtil::abs( up._y ) < MathUtil::abs( up._x ) ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
+        const float3 tangent   = reference.cross( up ).normalize();
+        const float3 bitangent = tangent.cross( up );
+        const float3 right     = tangent * MathUtil::cos( angle ) + bitangent * MathUtil::sin( angle );
+        const float3 forward   = right.cross( up );
+        float4x4     world     = float4x4::Identity;
+        world._11              = right._x * size;
+        world._12              = right._y * size;
+        world._13              = right._z * size;
+        world._21              = up._x * depth;
+        world._22              = up._y * depth;
+        world._23              = up._z * depth;
+        world._31              = forward._x * size;
+        world._32              = forward._y * size;
+        world._33              = forward._z * size;
+        world.setTranslation( point );
+        return world;
+    }
+
+    GameObject* DecalComponent::spawnOnSurface( GameObjectManager& manager, const string& prefabPath, const float4x4& world )
+    {
+        AssetManager* const   pAssets = manager.findAssetManager();
+        GameObject* const     pDecal  = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Persistent ) : nullptr;
+        SceneComponent* const pScene  = pDecal != nullptr ? pDecal->getPrimarySceneComponent() : nullptr;
+        if ( pScene == nullptr )
+        {
+            SW_LOG_ERROR_ONCE_ID( "Decal.SpawnFailed", "Decal prefab '%#' could not be spawned or has no scene component", prefabPath.c_str() );
+            return nullptr;
+        }
+        pScene->setWorldTransform( world );
+        return pDecal;
+    }
 
     DecalComponent::DecalComponent()
         : _albedoTexture{}

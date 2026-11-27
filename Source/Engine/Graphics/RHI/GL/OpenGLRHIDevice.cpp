@@ -17,7 +17,7 @@
 #include "Engine/Graphics/RHI/GL/Platform/IOpenGLPlatformContext.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingRingUtil.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
 namespace sw
 {
@@ -923,12 +923,17 @@ namespace sw
         owner                            = std::thread::id{};
         if ( bHeldHere == false && _contextOwnerThread.compare_exchange_strong( owner, thisThread, std::memory_order_acq_rel ) == false )
             return false;
+        // 이 스레드에 이미 창이 걸려 있으면 다시 걸지 않는다 — 다시 걸면 메인 창이 걸리는데 기록(`_pCurrentSwapChain`)은 다른 창이라, 그 창의 다음 백버퍼 패스가
+        // `bindSwapChain` 의 지름길을 타고 메인 창에 그린다. 창을 바꾸는 길은 `bindSwapChain` 하나다.
+        if ( bHeldHere && _pCurrentSwapChain != nullptr )
+            return true;
         if ( _platformContext->makeCurrent() == false )
         {
             if ( bHeldHere == false )
                 _contextOwnerThread.store( std::thread::id{}, std::memory_order_release );
             return false;
         }
+        _pCurrentSwapChain = &_swapChain; // 플랫폼 `makeCurrent` 는 메인 창 표면에 건다
         _contextOwnedStartNanos.store( static_cast<uint64>( MonotonicClock::nowNanoseconds() ), std::memory_order_relaxed );
         return true;
     }
@@ -985,6 +990,7 @@ namespace sw
         if ( _contextOwnerThread.load( std::memory_order_acquire ) != std::this_thread::get_id() )
             return;
         _platformContext->clearCurrent();
+        _pCurrentSwapChain = nullptr; // 걸린 창이 없다 — 다음 주인이 걸 때 다시 적는다
         _contextOwnerThread.store( std::thread::id{}, std::memory_order_release );
     }
 
@@ -1090,6 +1096,10 @@ namespace sw
     void OpenGLRHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
     {
         OpenGLRHISwapChain& window = static_cast<OpenGLRHISwapChain&>( swapChain );
+        // 걸린 표면을 걸린 채 놓지 않는다 — 놓기 전에 메인 창으로 옮긴다(종료 길 `shutdownInternal` 과 같은 순서). 문맥을 쥔 스레드만 건다(GLX 는 남의 문맥에 걸면 BadAccess).
+        const bool bCurrentHere = _pCurrentSwapChain == &window && _contextOwnerThread.load( std::memory_order_acquire ) == std::this_thread::get_id();
+        if ( bCurrentHere )
+            (void)bindSwapChain( _swapChain );
         if ( _platformContext != nullptr )
             _platformContext->destroyWindowSurface( window.getSurface() );
         if ( _pCurrentSwapChain == &window )

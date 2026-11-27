@@ -4,15 +4,15 @@
 
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayer.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
 using namespace sw;
 

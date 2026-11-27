@@ -8,7 +8,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"
 
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Content/AssetReadOrigin.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -17,26 +18,26 @@
 
 namespace sw
 {
-    InputMapExtensionRegistry::InputMapExtensionRegistry()
+    InputMapExtensionRegistrySubsystem::InputMapExtensionRegistrySubsystem()
         : _mutex{}
-        , _registration{ "InputMapExtensionRegistry", RegistrationOrder::ByOrderThenName, true }
+        , _registration{ "InputMapExtensionRegistrySubsystem", RegistrationOrder::ByOrderThenName, true }
     {
     }
 
-    bool InputMapExtensionRegistry::registerEntry( const InputMapExtension* pExtension )
+    bool InputMapExtensionRegistrySubsystem::registerEntry( const InputMapExtension* pExtension )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         return _registration.addLogged( pExtension, "Input map extension", pExtension != nullptr ? string_view{ pExtension->_pID } : string_view{} ) == RegistrationResult::Added;
     }
 
-    void InputMapExtensionRegistry::unregisterEntry( const InputMapExtension* pExtension )
+    void InputMapExtensionRegistrySubsystem::unregisterEntry( const InputMapExtension* pExtension )
     {
         ScopedLock<mutex> lock{ _mutex };
         (void)_registration.remove( pExtension ); // 없으면 뺄 것이 없다
     }
 
-    void InputMapExtensionRegistry::appendAssets( vector<AssetID>& inoutListAsset ) const
+    void InputMapExtensionRegistrySubsystem::appendAssets( vector<AssetID>& inoutListAsset ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         for ( const InputMapExtension* pExtension : _registration.getItems() )
@@ -45,7 +46,7 @@ namespace sw
         }
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( InputMapExtensionRegistry, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( InputMapExtensionRegistry ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( InputMapExtensionRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( InputMapExtensionRegistrySubsystem ) );
 } // namespace sw
 
 namespace sw
@@ -59,33 +60,34 @@ namespace sw
     bool InputMapBundle::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset )
     {
         outListAsset.clear();
-        XMLDocument doc;
-        string      absPath;
-        if ( doc.loadAsset( settingsAssetID, &absPath ) == false )
+        XMLDocument     doc;
+        AssetReadOrigin origin;
+        if ( doc.loadAsset( settingsAssetID, &origin ) == false )
         {
             SW_LOG_ERROR_ID( "InputMapBundle.SettingsUnreadable", "Input map bundle: could not read %#", settingsAssetID.c_str() );
             return false;
         }
-        const XMLNode   root = doc.getRoot( "GameSettings" );
+        const string    sourceName = origin.toString();
+        const XMLNode   root       = doc.getRoot( "GameSettings" );
         vector<AssetID> listListed;
         for ( XMLNode line = root.findChild( kSettingsElement ); line.isValid(); line = line.findNextSibling( kSettingsElement ) )
         {
             InputMapBundleLine params;
-            if ( XMLFields::readProperties( line, params, absPath ) == false || params._path.isSet() == false )
+            if ( XMLFields::readPropertiesAndReport( line, params, sourceName ) == false || params._path.isSet() == false )
             {
-                SW_LOG_ERROR_ID( "InputMapBundle.LineInvalid", "Input map bundle %#: an <%#> line needs path=\"<input map>\" and nothing else", absPath, kSettingsElement );
+                SW_LOG_ERROR_ID( "InputMapBundle.LineInvalid", "Input map bundle %#: an <%#> line needs path=\"<input map>\" and nothing else", sourceName, kSettingsElement );
                 return false;
             }
             listListed.push_back( AssetID{ params._path.get() } );
         }
 
         vector<AssetID> listKit;
-        engine::getSubsystem<InputMapExtensionRegistry>().appendAssets( listKit );
+        engine::getSubsystem<InputMapExtensionRegistrySubsystem>().appendAssets( listKit );
         if ( listListed.empty() )
         {
             if ( listKit.empty() )
                 return true;
-            SW_LOG_ERROR_ID( "InputMapBundle.KitWithoutBase", "Input map bundle %#: a loaded kit declares %# but the game lists no <%#> base map", absPath, listKit.front().c_str(), kSettingsElement );
+            SW_LOG_ERROR_ID( "InputMapBundle.KitWithoutBase", "Input map bundle %#: a loaded kit declares %# but the game lists no <%#> base map", sourceName, listKit.front().c_str(), kSettingsElement );
             return false;
         }
         // 기본 맵 → 키트 → 나머지 줄. 게임 차이가 맨 뒤라 키트의 액션도 덮을 수 있다.
@@ -111,6 +113,6 @@ namespace sw
 
     bool InputMapBundle::validatePack( string_view packRoot )
     {
-        return validateSettings( AssetID{ FileUtil::joinPath( packRoot, constant::path::kGameSettingsFile ) } );
+        return validateSettings( AssetID{ PathText::joinPath( packRoot, constant::path::kGameSettingsFile ) } );
     }
 } // namespace sw

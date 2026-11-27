@@ -6,10 +6,13 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/EnumInfo.h"
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
@@ -21,11 +24,11 @@ namespace sw
         {
             /**
              * @brief 숫자 칸 하나를 float64 로 읽습니다. 숫자 타입이 아니면 false 입니다(범위 검사가 보지 않는 칸).
-             * @details 숫자 판정은 내장 타입 표 한 곳(`ReflectedValueUtil::readNumber`)이 한다 — 성분이 하나인 압축 타입(half · unorm · snorm)도 범위를 본다.
+             * @details 숫자 판정은 내장 타입 표 한 곳(`reflect::readNumber`)이 한다 — 성분이 하나인 압축 타입(half · unorm · snorm)도 범위를 본다.
              */
             [[nodiscard]] static bool readRangeNumber( const ReflectBuiltinIndex builtinIndex, const ValueAddress value, float64& outValue )
             {
-                return ReflectedValueUtil::readNumber( builtinIndex, value.get(), outValue ); // kNone 이면 false
+                return reflect::readNumber( builtinIndex, value.get(), outValue ); // kNone 이면 false
             }
 
             /** @brief @p value 가 @p range 밖이면 "경로 = 값 is outside [아래, 위]" 한 줄을 더합니다. */
@@ -141,6 +144,32 @@ namespace sw
         return pWrittenText->empty() || hashed_string( *pWrittenText ).empty();
     }
 
+    bool PropertyConstraints::isRequiredEnumTable( const PropertyInfo& prop )
+    {
+        const bool bRequired = prop._metadata->_bRequired == SW_TRUE || prop._metadata->_bRequiredAtRoot == SW_TRUE;
+        if ( bRequired == false || prop._bIsContainer == SW_FALSE || prop._containerWrapper == nullptr )
+            return false;
+        const IMapContainerWrapper* const pMap = prop._containerWrapper->asMap();
+        return pMap != nullptr && pMap->isFixedSize(); // 고정 크기 맵은 `EnumArrayWrapper` 하나다
+    }
+
+    void PropertyConstraints::collectMissingEnumKeys( const PropertyInfo& prop, const vector<string_view>& listWrittenKey, const string& path, vector<string>& outListPath )
+    {
+        if ( isRequiredEnumTable( prop ) == false )
+            return;
+        const EnumInfo* const pEnum = engine::getSubsystem<TypeRegistry>().findEnum( prop._keyTypeName );
+        if ( pEnum == nullptr )
+            return; // 열거형을 모르면 키를 읽지도 못한다 — 읽기가 orphan 으로 알렸다
+        for ( const EnumeratorInfo& enumerator : pEnum->_listEnumerator )
+        {
+            if ( VectorUtil::contains( listWrittenKey, enumerator._name.view() ) )
+                continue;
+            StringBuilder<constant::buffer::kMax256> pathBuilder;
+            pathBuilder.appendFormat( "%#[%#]", path, enumerator._name.c_str() );
+            outListPath.push_back( string( pathBuilder.view() ) );
+        }
+    }
+
     void PropertyConstraints::collectRangeErrors( const TypeInfo& typeInfo, const ObjectAddress instance, const string& prefix, vector<string>& outListError,
                                                   const vector<RestoredPropertyValue>* pListRestored )
     {
@@ -224,6 +253,37 @@ namespace sw
     bool PropertyConstraints::areValuesWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance )
     {
         return PropertyConstraintsInternal::isEveryValueWithinRange( typeInfo, instance );
+    }
+
+    namespace
+    {
+        struct PropertyConstraintsReadInternal
+        {
+            /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. 검사가 없는 타입은 판정 비트로 바로 지나간다. */
+            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance )
+            {
+                if ( ReflectionValidation::hasReadValidator( typeInfo ) == false )
+                    return true;
+                ValidationContext context;
+                (void)ReflectionValidation::validateRead( typeInfo, instance.get(), context ); // 결과는 context 의 오류로 본다
+                return context.hasError() == false;
+            }
+        };
+    } // namespace
+
+    bool PropertyConstraints::isReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance )
+    {
+        return isWithinDeclaredRanges( typeInfo, instance ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
+    }
+
+    bool PropertyConstraints::isReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored )
+    {
+        return isWithinDeclaredRanges( typeInfo, instance, listRestored ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
+    }
+
+    bool PropertyConstraints::areValuesReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance )
+    {
+        return areValuesWithinDeclaredRanges( typeInfo, instance ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
     }
 
     bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance )

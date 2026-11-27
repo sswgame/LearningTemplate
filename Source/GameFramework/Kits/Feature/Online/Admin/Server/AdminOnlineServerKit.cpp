@@ -3,7 +3,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -11,8 +11,8 @@
 #include "GameFramework/Kits/Feature/Online/Admin/Server/AdminService.h"
 #include "GameFramework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LiveEventControl.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryControl.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountSessionControl.h"

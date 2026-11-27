@@ -6,7 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -17,12 +17,12 @@
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/Screen/UIScreenMarkers.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/World/WorldWidgetHit.h"
 
 // 광선을 World 위젯(입력을 켠 `WidgetComponent`)으로 보내 포인터 이벤트로 바꿉니다(언리얼 `WidgetInteractionComponent` 에 해당).
-// 마우스는 UI 입력 처리의 포인터 뒤 칸(`UISystem::onPointerProcessed`)에서 위젯 컴포넌트 서비스가 화면 위젯 아래가 아닌 이벤트를 카메라 광선으로 바꿔 여기에 넣고,
+// 마우스는 UI 입력 처리의 포인터 뒤 칸(`UISubsystem::onPointerProcessed`)에서 위젯 컴포넌트 서비스가 화면 위젯 아래가 아닌 이벤트를 카메라 광선으로 바꿔 여기에 넣고,
 // 크로스헤어 · 패드 같은 다른 출처는 게임 코드가 `UIWidgetComponentSubsystem::routeWorldPointer` 로 자기 광선을 넣는다. 가장 가까이 맞힌 위젯 하나가 이벤트를 받고, 위젯마다 호버 · 포인터 잡기 상태(`UIPointerState`)를 가지므로
 // 광선이 옮겨 가면 Leave · Enter 가 맞게 간다. 위젯 안의 위젯이 포인터를 잡았으면(슬라이더 끌기) 광선이 사각형 밖으로 벗어나도 그 위젯이 평면 위의 점을 받는다.
 namespace sw
@@ -60,7 +60,7 @@ namespace sw
 
 namespace sw
 {
-    class UISystem;
+    class UISubsystem;
     class Widget;
     class WidgetComponent;
     struct UIEngineDocuments;
@@ -69,7 +69,7 @@ namespace sw
      * @class UIWidgetComponentSubsystem
      * @brief 씬의 위젯 컴포넌트가 화면 스택 위에 띄우는 것(화면 마커)과 화면 스택 밖에 그리는 것(World 렌더 텍스처)을 맡습니다
      *        (엔진 범위 서브시스템 `UIWidgetComponents`, 컴포넌트는 씬이 받은 엔진 범위에서 찾는다).
-     * @details 화면 스택(`UISystem`)은 화면을 쌓고 그리는 데까지이고, 월드를 따라가는 위젯은 그 위의 서비스다(언리얼 `UWidgetComponent` 의 Screen 공간이
+     * @details 화면 스택(`UISubsystem`)은 화면을 쌓고 그리는 데까지이고, 월드를 따라가는 위젯은 그 위의 서비스다(언리얼 `UWidgetComponent` 의 Screen 공간이
      *          `UGameViewportSubsystem` 위의 위젯 레이어인 것과 같다). 그래서 화면 스택의 값 멤버가 아니라 화면 스택에 의존하는 서브시스템이고,
      *          UI 갱신의 칸 셋에 건다 — 포인터 처리 뒤(`onPointerProcessed`, 마우스 광선을 World 위젯으로), 레이아웃 앞(`onUpdateBeforeLayout`, 마커 투영),
      *          그리기 뒤(`onUpdateAfterPaint`, 앵커 표를 물리 픽셀로 내고 World 트리를 칠한다).
@@ -93,7 +93,7 @@ namespace sw
         bool isActive() const { return _pUI != nullptr; }
 
         // --- 내용 ------------------------------------------------------------------
-        /** @brief 엔진 UI 문서 경로입니다(`UISystem::getEngineDocuments`). 기동한 뒤에만 부릅니다. */
+        /** @brief 엔진 UI 문서 경로입니다(`UISubsystem::getEngineDocuments`). 기동한 뒤에만 부릅니다. */
         const UIEngineDocuments& getEngineDocuments() const;
         /**
          * @brief 위젯 컴포넌트의 내용을 UI 문서 @p documentPath 로 만듭니다. 실패하면 이유를 로그에 남기고 nullptr 입니다.
@@ -145,13 +145,13 @@ namespace sw
         void updateAfterPaint( RealSeconds unscaledDeltaTime );
 
     private:
-        UISystem*                _pUI;                      ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr)
+        UISubsystem*             _pUI;                      ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr)
         vector<WidgetComponent*> _listComponent;            ///< 등록된 위젯 컴포넌트입니다(소유하지 않으며, 끝날 때 스스로 뺍니다).
         UIScreenMarkers          _markers;                  ///< 화면 마커 화면과 앵커 표입니다.
         UIWorldPointerRouter     _worldPointer;             ///< World 위젯의 광선 입력 상태입니다.
-        Subscription             _pointerSubscription;      ///< 포인터 처리 뒤 칸(`UISystem::onPointerProcessed`) 구독
-        Subscription             _beforeLayoutSubscription; ///< 레이아웃 앞 칸(`UISystem::onUpdateBeforeLayout`) 구독
-        Subscription             _afterPaintSubscription;   ///< 그리기 뒤 칸(`UISystem::onUpdateAfterPaint`) 구독
+        Subscription             _pointerSubscription;      ///< 포인터 처리 뒤 칸(`UISubsystem::onPointerProcessed`) 구독
+        Subscription             _beforeLayoutSubscription; ///< 레이아웃 앞 칸(`UISubsystem::onUpdateBeforeLayout`) 구독
+        Subscription             _afterPaintSubscription;   ///< 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`) 구독
 
         SW_SUBSYSTEM_SLOT( UIWidgetComponentSubsystem, Required );
     };

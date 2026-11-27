@@ -17,8 +17,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/IdentityToken.h"
@@ -30,7 +30,7 @@
 namespace sw
 {
     class JSONValue;
-    class TaskManager;
+    class TaskSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -257,8 +257,8 @@ namespace sw::editor
          * @details 엔진 내부 전용 도우미(`engine::runParallel`)는 확장 모듈이 쓸 수 없어서, 세션이 에디터 서비스에서 얻은 관리자를 평가마다 싣는다.
          *          전에는 이 모듈의 전역 설정 함수(`setMeshModifierTaskManager`)로 건 정적 포인터였다 - 평가가 소유자를 정하므로 호출마다 명시되고 테스트끼리 섞이지 않는다.
          */
-        TaskManager* _pTaskManager{ nullptr };
-        float32      _time{ 0.0f }; ///< 초. 애니메이션 모디파이어(Waving · Dynamic Ripple · Vertex Anim)가 씁니다
+        TaskSubsystem* _pTaskManager{ nullptr };
+        float32        _time{ 0.0f }; ///< 초. 애니메이션 모디파이어(Waving · Dynamic Ripple · Vertex Anim)가 씁니다
         /** @brief 스택에 들어온 변형 전 정점 위치(메시 로컬)입니다. 스택이 채우고, 없거나 정점 수가 다르면 각 모디파이어의 입력 위치를 대신 씁니다. */
         const vector<float3>* _pListStackInputPosition{ nullptr };
         /**
@@ -304,7 +304,7 @@ namespace sw::editor
         const vector<float3>*         _pListOriginalPosition{ nullptr }; ///< 변형 전 원본 위치(모디파이어 공간). `needsOriginalPosition` 일 때만 채운다
 
         float32                    getTime() const { return _pEvaluation != nullptr ? _pEvaluation->_time : 0.0f; }
-        TaskManager*               getTaskManager() const { return _pEvaluation != nullptr ? _pEvaluation->_pTaskManager : nullptr; }
+        TaskSubsystem*             getTaskManager() const { return _pEvaluation != nullptr ? _pEvaluation->_pTaskManager : nullptr; }
         const IMeshModifierInputs* getInputs() const { return _pEvaluation != nullptr ? _pEvaluation->_pInputs : nullptr; }
     };
 } // namespace sw::editor
@@ -442,30 +442,7 @@ namespace sw::editor
         const string& getSpaceReference() const { return _spaceReference; }
         void          setSpaceReference( string_view reference ) { _spaceReference = string( reference ); }
 
-    protected:
-        /** @brief 매개변수 하나를 선언하고 기본값을 넣은 뒤 그 번호를 반환합니다. 생성자에서만 부릅니다. */
-        uint32 addParam( const MeshModifierParamDef& def );
-        /** @brief `fitToBounds` 가 기즈모를 맞춘 뒤 부릅니다. @p modifierBounds 는 모디파이어 공간 상자입니다. */
-        virtual void onFitToBounds( const MeshModifierBounds& modifierBounds );
-
-    private:
-        vector<MeshModifierParamDef>   _listParamDef;
-        vector<MeshModifierParamValue> _listParamValue;
-        string                         _typeID;
-        string                         _name;
-        string                         _spaceReference; ///< 월드 공간일 때 기준 오브젝트 이름(비면 월드 원점)
-        MeshModifierGizmo              _gizmo;
-        IdentityToken                  _instanceID; ///< `getInstanceID`. 만들 때 정한다
-        uint8                          _bEnabled    : 1;
-        uint8                          _bWorldSpace : 1;
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /** @brief 모디파이어가 함께 쓰는 수학 도우미입니다. */
-    struct MeshModifierUtil
-    {
+        // 모디파이어 구현이 함께 쓰는 수학 · 병렬 도우미(정적)
         /** @brief 병렬 덩어리 하나의 정점 수입니다. 디스패치 비용(수십 us)보다 덩어리 일이 충분히 크게 잡는다. */
         static constexpr uint32 kChunkVertexCount = 4096;
 
@@ -481,7 +458,7 @@ namespace sw::editor
          * @brief [0, count) 덩어리 번호를 작업 관리자 @p pTaskManager(평가의 `_pTaskManager`)로 나눠 돌립니다. nullptr 이면 현재 스레드가 한 번에 돕니다.
          * @details 본문은 자기 덩어리의 정점만 쓰고, 스크래치는 본문 안에서 가져야 한다(덩어리마다 다른 스레드일 수 있다).
          */
-        static void runBlocks( TaskManager* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body );
+        static void runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body );
         /**
          * @brief 텍스처 에셋 한 장의 한 채널(0 R · 1 G · 2 B · 3 A · 4 밝기)을 `MeshModifier::kGPUTextureResolution` 제곱 격자로 눌러 GPU 프로그램에 싣습니다.
          * @details 앞에 float4 하나(x = 얻었다 1 · 못 얻었다 0)가 붙고, 얻었을 때만 격자(텍셀 중심 (i + 0.5) / 해상도의 `trySampleTexture` 값을 행 우선으로 float4 하나에 넷)가 뒤따른다.
@@ -502,5 +479,22 @@ namespace sw::editor
          * @details `.mesh` 는 인덱스 없는 삼각형 목록이라 정점마다 한 삼각형에만 속한다 — 그래서 각진 법선이 된다.
          */
         static void recomputeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal );
+
+    protected:
+        /** @brief 매개변수 하나를 선언하고 기본값을 넣은 뒤 그 번호를 반환합니다. 생성자에서만 부릅니다. */
+        uint32 addParam( const MeshModifierParamDef& def );
+        /** @brief `fitToBounds` 가 기즈모를 맞춘 뒤 부릅니다. @p modifierBounds 는 모디파이어 공간 상자입니다. */
+        virtual void onFitToBounds( const MeshModifierBounds& modifierBounds );
+
+    private:
+        vector<MeshModifierParamDef>   _listParamDef;
+        vector<MeshModifierParamValue> _listParamValue;
+        string                         _typeID;
+        string                         _name;
+        string                         _spaceReference; ///< 월드 공간일 때 기준 오브젝트 이름(비면 월드 원점)
+        MeshModifierGizmo              _gizmo;
+        IdentityToken                  _instanceID; ///< `getInstanceID`. 만들 때 정한다
+        uint8                          _bEnabled    : 1;
+        uint8                          _bWorldSpace : 1;
     };
 } // namespace sw::editor

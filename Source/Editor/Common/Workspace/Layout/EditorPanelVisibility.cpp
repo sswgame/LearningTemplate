@@ -15,7 +15,7 @@ namespace sw::editor
     ConfigReadResult EditorPanelVisibility::loadFromFile( const AbsolutePath& absPath )
     {
         _mapOpen.clear();
-        return ConfigManager::readConfigFile( *this, absPath );
+        return ConfigSubsystem::readConfigFile( *this, absPath );
     }
 
     bool EditorPanelVisibility::findOpen( string_view panelID, bool& outOpen ) const

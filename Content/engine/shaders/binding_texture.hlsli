@@ -274,7 +274,12 @@ SW_DECLARE_ENGINE_TEXTURE( 23 );
 SW_DECLARE_ENGINE_TEXTURE( 24 );
 SW_DECLARE_ENGINE_TEXTURE( 25 );
 SW_DECLARE_ENGINE_TEXTURE( 26 );
-        #if SW_ENGINE_TEXTURE_COUNT != 27
+SW_DECLARE_ENGINE_TEXTURE( 27 );
+SW_DECLARE_ENGINE_TEXTURE( 28 );
+SW_DECLARE_ENGINE_TEXTURE( 29 );
+SW_DECLARE_ENGINE_TEXTURE( 30 );
+SW_DECLARE_ENGINE_TEXTURE( 31 );
+        #if SW_ENGINE_TEXTURE_COUNT != 32
             #error "SW_ENGINE_TEXTURE_COUNT changed - match the declarations above and SW_ENGINE_TEXTURE_SWITCH"
         #endif
 
@@ -452,6 +457,21 @@ static float4 Bindless::sampleSlotWith( Texture2D slotTexture, uint samplerID, f
                     break;                                                 \
                 case 26u:                                                  \
                     OP( SW_ENGINE_TEXTURE( 26 ), SW_ENGINE_SAMPLER( 26 ) ) \
+                    break;                                                 \
+                case 27u:                                                  \
+                    OP( SW_ENGINE_TEXTURE( 27 ), SW_ENGINE_SAMPLER( 27 ) ) \
+                    break;                                                 \
+                case 28u:                                                  \
+                    OP( SW_ENGINE_TEXTURE( 28 ), SW_ENGINE_SAMPLER( 28 ) ) \
+                    break;                                                 \
+                case 29u:                                                  \
+                    OP( SW_ENGINE_TEXTURE( 29 ), SW_ENGINE_SAMPLER( 29 ) ) \
+                    break;                                                 \
+                case 30u:                                                  \
+                    OP( SW_ENGINE_TEXTURE( 30 ), SW_ENGINE_SAMPLER( 30 ) ) \
+                    break;                                                 \
+                case 31u:                                                  \
+                    OP( SW_ENGINE_TEXTURE( 31 ), SW_ENGINE_SAMPLER( 31 ) ) \
                     break;                                                 \
                 default:                                                   \
                     break;                                                 \
@@ -1563,6 +1583,58 @@ static float4 PassTexture::sampleContactShadow( float2 uv )
     if ( g_ContactShadowIndex == kInvalidIndex )
         return float4( 1, 1, 1, 1 );
     return Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( ContactShadow ), PassTexture::toViewRectUV( uv ) ); // 빛 루프 안에서 읽는다 — 미분 없는 밉 0(마스크는 화면과 같은 크기라 밉이 없다)
+}
+
+static const float kSkyAerialSliceKm        = 1.0f;   // 공중 원근 LUT 조각 하나의 깊이(km) — 조각 s 는 (s + 1) km 까지의 값이다(sky.hlsl 의 굽기와 같다)
+static const float kCloudShadowHalfExtentKm = 8.0f;   // 구름 그림자 맵이 덮는 정사각형의 반폭(km, 눈이 가운데) — volumetric_clouds.hlsl 의 굽기와 같다
+static const float kCloudShadowMinSunY      = 0.02f;  // 해가 이보다 낮으면 그림자 맵을 읽지 않는다(층을 거의 수평으로 지나 맵 밖이다)
+static const float kWorldMetersToKm         = 0.001f; // 월드 단위는 m 이고 대기 · 구름 식은 km 다
+
+/**
+ * @brief 공중 원근 LUT(sky.hlsl `SW_PASS_SKY_AERIAL_PERSPECTIVE`)를 화면 UV @p uv · 시선 거리 @p distanceKm 에서 읽는다 — 칸 안은 쌍선형, 조각 사이는 선형이다.
+ * @details 조각은 가로로 이어 붙였다(조각 수 = 가로 / 세로). 칸 가장자리 반 텍셀 안으로 자르므로 옆 조각이 섞이지 않는다. 첫 조각보다 가까우면 거리 0 의 (0, 0, 0, 1)과 섞는다.
+ *          UV 는 뷰포트 안 좌표(풀 UV 가 아니다) — LUT 는 뷰 크기와 무관한 고정 크기이고 화면 칸을 g_InvViewProj 로 구웠다.
+ */
+static float4 PassTexture::sampleSkyAerialPerspective( float2 uv, float distanceKm )
+{
+    if ( g_SkyAerialPerspectiveIndex == kInvalidIndex )
+        return float4( 0.0f, 0.0f, 0.0f, 1.0f );
+    const float2 size          = float2( Bindless::getEngineTextureSize( SW_ENGINE_ROLE( SkyAerialPerspective ) ) );
+    const float  sliceCount    = max( floor( size.x / max( size.y, 1.0f ) + 0.5f ), 1.0f );
+    const float2 cellUv        = clamp( uv, 0.5f / size.y, 1.0f - 0.5f / size.y );
+    const float  slicePosition = distanceKm / kSkyAerialSliceKm - 1.0f;
+    const float  lowerSlice    = clamp( floor( slicePosition ), 0.0f, sliceCount - 1.0f );
+    const float  upperSlice    = min( lowerSlice + 1.0f, sliceCount - 1.0f );
+    const float4 lower         = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SkyAerialPerspective ), float2( ( lowerSlice + cellUv.x ) / sliceCount, cellUv.y ) );
+    const float4 upper         = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SkyAerialPerspective ), float2( ( upperSlice + cellUv.x ) / sliceCount, cellUv.y ) );
+    const float4 beyondFirst   = lerp( lower, upper, saturate( slicePosition - lowerSlice ) );
+    return slicePosition < 0.0f ? lerp( float4( 0.0f, 0.0f, 0.0f, 1.0f ), lower, saturate( distanceKm / kSkyAerialSliceKm ) ) : beyondFirst;
+}
+
+/**
+ * @brief 구름 그림자 맵(volumetric_clouds.hlsl `SW_PASS_CLOUD_SHADOW`)에서 월드 점 @p worldPosition 이 해 @p toSun 쪽으로 받는 구름 전달률을 읽는다.
+ * @details 구름 층은 눈을 따라온다 — 점을 눈 기준 km 로 옮겨 해 쪽 반직선이 층 가운데 평면을 지나는 자리를 맵 UV 로 쓴다(굽기와 같은 식). 눈은 (0, 0, 1, 0) 의 역투영이고
+ *          직교 뷰는 화면 가운데의 가까운 면 점이다(fog.hlsl 과 같은 판정). 웹은 읽지 않는다 — 포워드 셰이더의 단계 텍스처 한도(16)에 칸 하나를 더 쓰지 않는다(비 가림 맵과 같은 갈래).
+ */
+static float PassTexture::sampleCloudShadow( float3 worldPosition, float3 toSun )
+{
+    float transmittance = 1.0f;
+    #if !defined( WEBGPU )
+    SW_BRANCH if ( g_CloudShadowIndex != kInvalidIndex && toSun.y >= kCloudShadowMinSunY )
+    {
+        const float4 eyeHomogeneous    = mul( float4( 0.0f, 0.0f, 1.0f, 0.0f ), g_InvViewProj );
+        const float4 centerHomogeneous = mul( float4( 0.0f, 0.0f, 0.0f, 1.0f ), g_InvViewProj );
+        const float3 eye               = abs( eyeHomogeneous.w ) > 1.0e-6f ? eyeHomogeneous.xyz / eyeHomogeneous.w : centerHomogeneous.xyz / centerHomogeneous.w;
+        const float3 relativeKm        = ( worldPosition - eye ) * kWorldMetersToKm;
+        const float  middleKm          = g_SkyCloudShape.y + g_SkyCloudVolume.x * 0.5f;
+        const float2 planeKm           = relativeKm.xz + toSun.xz * ( ( middleKm - relativeKm.y ) / toSun.y );
+        const float2 uv                = planeKm / ( 2.0f * kCloudShadowHalfExtentKm ) + 0.5f;
+        const bool   bInside           = all( uv >= 0.0f ) && all( uv <= 1.0f );
+        const float  value             = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( CloudShadow ), saturate( uv ) ).r;
+        transmittance                  = bInside ? value : 1.0f;
+    }
+    #endif
+    return transmittance;
 }
 /**
  * @brief DBuffer 데칼 셋(Decal 패스 출력 — decal.hlsl 머리말의 인코딩)을 픽셀 @p pixelPosition(SV_POSITION.xy, 텍셀 가운데)의 텍셀로 읽는다. 밉 0 · 미분 없음이다.

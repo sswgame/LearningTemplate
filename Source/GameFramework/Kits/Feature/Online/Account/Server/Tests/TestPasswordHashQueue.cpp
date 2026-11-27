@@ -1,12 +1,12 @@
 // PasswordHashQueueTest — 비밀번호 해시 줄(감사 O-3): 티켓이 (돌기 + 기다리기) 상한을 지키고 쓰지 않은 티켓은 자리를 돌려준다, 종료는 도는 해시를 끝내고 기다리던 해시를 취소로 돌려준다,
-// 상한이 빠지면 기동 오류다. 해시는 진짜 작업 풀(`TaskManager`)에서 돈다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 상한이 빠지면 기동 오류다. 해시는 진짜 작업 풀(`TaskSubsystem`)에서 돈다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Core/Concurrency/atomic.h"
-#include "Core/Task/TaskManager.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Task/TaskSubsystem.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginTypes.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/PasswordHashQueue.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -56,8 +56,8 @@ namespace
 /** @brief [PasswordHashQueueTest] 자리는 (돌기 + 기다리기) 상한까지만 나오고, 쓰지 않은 티켓은 사라지며 자리를 돌려준다. 맡긴 해시는 끝나면 자리를 돌려준다 */
 SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
 {
-    using Internal            = PasswordHashQueueTestInternal;
-    TaskManager* pTaskManager = game::findSubsystem<TaskManager>();
+    using Internal              = PasswordHashQueueTestInternal;
+    TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
     SW_REQUIRE_NOT_NULL( pTaskManager );
     Internal::CountingHasher hasher;
     PasswordHashQueue        queue;
@@ -99,8 +99,8 @@ SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
 /** @brief [PasswordHashQueueTest] 종료는 도는 해시를 끝까지 기다려 결과를 주고, 기다리던 해시는 돌리지 않고 취소로 돌려준다 */
 SW_TEST_CASE( PasswordHashQueueTest, ShutdownFinishesRunningAndCancelsQueued )
 {
-    using Internal            = PasswordHashQueueTestInternal;
-    TaskManager* pTaskManager = game::findSubsystem<TaskManager>();
+    using Internal              = PasswordHashQueueTestInternal;
+    TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
     SW_REQUIRE_NOT_NULL( pTaskManager );
     Internal::CountingHasher hasher;
     PasswordHashQueue        queue;
@@ -127,8 +127,8 @@ SW_TEST_CASE( PasswordHashQueueTest, ShutdownFinishesRunningAndCancelsQueued )
 /** @brief [PasswordHashQueueTest] 상한(동시 · 대기)이 1 미만이면 기동 오류다 — 기본값으로 대신하지 않는다 */
 SW_TEST_CASE( PasswordHashQueueTest, MissingLimitIsAStartupError )
 {
-    using Internal            = PasswordHashQueueTestInternal;
-    TaskManager* pTaskManager = game::findSubsystem<TaskManager>();
+    using Internal              = PasswordHashQueueTestInternal;
+    TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
     SW_REQUIRE_NOT_NULL( pTaskManager );
     Internal::CountingHasher hasher;
     PasswordHashQueue        noConcurrent;

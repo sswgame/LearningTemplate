@@ -1,11 +1,11 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Config/IConfig.h"
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
@@ -132,6 +132,41 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @struct RigidBodyReactionConfig
+     * @brief 강체 접촉 반응(`SurfaceReactionSubsystem`)의 정책 값입니다 — 충돌 · 끌림 · 구름을 내는 문턱, 같은 짝의 반복 억제, 동시 반복 소리 수, 데칼 수.
+     * @details 언리얼 Physical Material 의 Impact 문턱 · 유니티 `OnCollisionEnter` 의 relativeVelocity 문턱을 게임마다 손으로 쓰던 자리를 한 벌로 둔다.
+     */
+    REFLECT()
+    struct SW_API RigidBodyReactionConfig
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0.0, Tooltip = "Contact start impulse (N s) at or above which an Impact reaction plays" )
+        float32 _impactMinImpulse{};
+        PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Slip speed at the contact point from which a Slide reaction plays" )
+        float32 _slideMinSpeed{};
+        PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Body speed along the surface from which a Roll reaction plays" )
+        float32 _rollMinSpeed{};
+        PROPERTY( Required, Min = 0.0, Max = 1.0, Tooltip = "A body rolls while the slip speed stays below this share of its speed along the surface (angular speed x radius ~ speed)" )
+        float32 _rollMaxSlipRatio{};
+        PROPERTY( Required, Min = 0.0, Units = s, Tooltip = "Shortest time between two Impact reactions of the same body pair" )
+        float32 _repeatIntervalSeconds{};
+        PROPERTY( Required, Min = 1, Max = 256, Tooltip = "Slide and Roll loop voices held at once; contacts beyond this stay silent" )
+        uint32 _maxLoopVoices{};
+        PROPERTY( Required, Min = 0.0, Units = s, Tooltip = "Fade of a Slide or Roll loop when its contact ends" )
+        float32 _loopFadeSeconds{};
+        PROPERTY( Required, Tooltip = "Sound parameter the loop events map to volume and pitch (contact speed in m/s)" )
+        hashed_string _speedParameter{};
+        PROPERTY( Required, Min = 1, Max = 1024, Tooltip = "Decals spawned at runtime (bullet holes, impact scuffs, hit blood) kept at once in a scene; the oldest is removed beyond this" )
+        uint32 _maxDecals{};
+        PROPERTY( Required, Min = 0.01, Units = m, Tooltip = "Projection depth of a reaction decal" )
+        float32 _decalDepth{};
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @struct TerrainConfig @brief 지형(`TerrainComponent`)의 정책 값입니다. */
     REFLECT()
     struct SW_API TerrainConfig
@@ -202,7 +237,7 @@ namespace sw
     /**
      * @struct CharacterMeshCacheConfig
      * @brief 캐릭터 외형이 구운 · 합친 메시 캐시(`AppearanceBakedMeshCache`)의 설정입니다. 넘으면 그리는 쪽이 없는 차림을 가장 오래 안 쓴 것부터 뺀다.
-     * @details `EngineConfig` 는 호스트 전용 서비스라 게임 모듈(GameFramework)이 못 본다 — 이 조각만 게임에 보이는 서비스로 따로 건다(`ConfigManager`, 자리는 `EngineConfig::_characterMeshCache`).
+     * @details `EngineConfig` 는 호스트 전용 서비스라 게임 모듈(GameFramework)이 못 본다 — 이 조각만 게임에 보이는 서비스로 따로 건다(`ConfigSubsystem`, 자리는 `EngineConfig::_characterMeshCache`).
      *          메모리 태그 예산(`MemoryBudget.json` 의 Mesh)보다 작게 둔다. 캐시가 원본 메시도 쥐어 씬을 바꿔도 같은 차림을 다시 짓지 않는다 — 언리얼 Mutable 결과 캐시 · DDC 자리다.
      */
     REFLECT()
@@ -221,7 +256,7 @@ namespace sw
 {
     /**
      * @struct MinigameConfig
-     * @brief 미니게임 흐름(`MinigameFlow`)의 정책 값입니다 — 미니게임 안에서 또 미니게임으로 들어가는 쌓기의 깊이 한도.
+     * @brief 미니게임 흐름(`MinigameSubsystem`)의 정책 값입니다 — 미니게임 안에서 또 미니게임으로 들어가는 쌓기의 깊이 한도.
      * @details `EngineConfig` 는 호스트 전용 서비스라 게임 모듈(GameFramework)이 못 본다 — 이 조각만 게임에 보이는 서비스로 따로 건다(`CharacterMeshCacheConfig` 와 같은 길).
      *          칸마다 덮인 씬의 스냅숏을 쥐므로 깊이가 메모리를 정한다. 언리얼 · 유니티에는 미니게임 스택이 없고 게임마다 정한다(용과 같이의 가게 안 오락기 · 마리오 파티의 연속은 2 단).
      */
@@ -350,6 +385,14 @@ namespace sw
          */
         PROPERTY( Min = 1 )
         uint32 _captureIntervalFrames{};
+
+        /**
+         * @brief 해 방향만 바뀐 하늘을 다시 거르는 각(도)입니다 — 지난 캡처의 해와 이보다 덜 벌어졌으면 같은 하늘로 본다(나머지 값이 바뀌면 이 값과 상관없이 다시 거른다).
+         * @details 대기 하늘의 캡처는 하늘 보기 LUT 와 같은 식의 CPU 거울(`SkyAtmosphere::evaluateScattering`)이라 비용이 해 방향마다 든다. 언리얼 Sky Light Real Time Capture 가 해가
+         *          조금 움직인 프레임을 다시 캡처하지 않는 자리다. 0 이면 간격마다 해가 움직인 만큼 다시 거른다.
+         */
+        PROPERTY( Min = 0.0, Max = 45.0, Meta = "Units=deg" )
+        float32 _captureSunAngleDegrees{};
     };
 } // namespace sw
 
@@ -380,6 +423,40 @@ namespace sw
         /** @brief 시간 누적의 기록 비율입니다 — 클수록 잡음이 적고 바람 · 빛의 변화가 늦게 따라온다. 1 이면 이번 걸음이 들지 않으므로 1 미만이다. */
         PROPERTY( Min = 0.0, Max = 0.98 )
         float32 _historyWeight{};
+
+        /**
+         * @brief 레이마치 첨부(SkyCloudColor)의 해상도 나눗수입니다 — 1 전 해상도 · 2 반 · 4 네 분의 1. 비용이 이것의 제곱에 반비례한다.
+         * @details 낮은 해상도는 시간 누적(기록 비율 `_historyWeight` · 텍셀 안 자리 비킴)과 스카이 패스의 쌍선형 업샘플이 되살린다(언리얼 `r.VolumetricCloud.DownSampleFactor`, HDRP Volumetric Clouds 의 Half/Quarter 자리).
+         *          첨부의 크기는 파이프라인 XML 이 아니라 이 값이 정한다(그림자 맵 크기를 렌더 설정이 정하는 것과 같다 — `FrameViewResources`).
+         */
+        PROPERTY( Min = 1, Max = 4 )
+        uint32 _resolutionDivisor{};
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @struct VolumetricFogConfig
+     * @brief 볼륨 안개(froxel, `FogComponent` 의 Volumetric)의 품질 값입니다. 품질 단계(RenderQuality.json)와 플랫폼 층(Config/Platform)이 덮습니다.
+     * @details 언리얼 `r.VolumetricFog.HistoryWeight` · 유니티 HDRP Fog 의 Denoising 자리다. froxel 격자 크기는 셰이더 첨부 배치라 binding_slots.hlsli 11 절이 원천이다(`RenderConfig` 머리말).
+     */
+    REFLECT()
+    struct SW_API VolumetricFogConfig
+    {
+        REFLECT_BODY();
+
+        /** @brief 시간 누적의 기록 비율입니다 — 클수록 지터 잡음이 적고 빛 · 그림자의 변화가 늦게 따라온다. 1 이면 이번 표본이 들지 않으므로 1 미만이다. */
+        PROPERTY( Required, Min = 0.0, Max = 0.98 )
+        float32 _historyWeight{};
+
+        /** @brief froxel 하나가 방향광 그림자 맵을 읽는 횟수입니다(조각 깊이를 따라 나눈 자리). 0 이면 그림자를 읽지 않는다. 비용이 이것에 비례한다. */
+        PROPERTY( Required, Min = 0, Max = 4 )
+        uint32 _shadowSampleCount{};
+
+        /** @brief froxel 주입이 한 프레임에 읽는 지역 안개 볼륨(`LocalFogVolumeComponent`)의 상한입니다 — 주 시점 화면에 걸린 것을 등록 순서로 이만큼. 넘친 볼륨은 그리지 않는다(경고 한 번). */
+        PROPERTY( Required, Min = 0, Max = 64 )
+        uint32 _maxLocalVolumeCount{};
     };
 } // namespace sw
 
@@ -435,6 +512,13 @@ namespace sw
          */
         PROPERTY( Min = 1, Meta = "Units=us" )
         uint32 _psoBuildBudgetMicroseconds{};
+
+        /**
+         * @brief 화면에서 사라진 배치 종류(굴절 · 왜곡)를 그 패스를 빼기 전에 "보였다" 로 붙잡는 프레임 수입니다(`PassVisibilityReadback`).
+         * @details GPU 컬링 되읽기는 몇 프레임 늦다. 이 시간 동안 붙잡아 화면 가장자리를 오가는 물체가 패스를 켰다 껐다 하지 않게 한다(Spartan 엔진은 30 프레임).
+         */
+        PROPERTY( Min = 1, Meta = "Units=frames" )
+        uint32 _passVisibilityHoldFrames{};
 
         /** @brief 방향광 캐스케이드 분할에서 로그 분할의 몫(0 = 균등, 1 = 로그) — GPU Gems 3 실용 분할(언리얼 CascadeDistributionExponent · 유니티 분할 비율 자리). */
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -542,6 +626,10 @@ namespace sw
         PROPERTY()
         SkyCloudConfig _skyClouds{};
 
+        /** @brief 볼륨 안개의 품질입니다(기록 비율 · 그림자 표본 수 — `VolumetricFogConfig`). */
+        PROPERTY()
+        VolumetricFogConfig _volumetricFog{};
+
         /**
          * @brief 게임이 파이프라인을 고르지 않았을 때(`PackEngineSettings::_renderPipeline`) 그리는 렌더 파이프라인 XML 입니다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 덮는다.
          * @details 유니티 Quality 설정마다의 Render Pipeline Asset 자리다. 고르는 차례는 `-gv_renderPipeline` → `-gv_deferredShading` → 팩 설정 → 이 값이다(`FrameRendererUtil::computePipelinePath`) —
@@ -560,6 +648,13 @@ namespace sw
          */
         PROPERTY( Min = 1, Max = 11 )
         uint32 _reflectionProbeFilterMipCount{};
+
+        /**
+         * @brief 면광원(`RectLightComponent`)이 그림자를 드리우는지입니다. 아직 그림자 경로가 없어 켜면 오류를 한 번 남기고 그림자 없이 그린다.
+         * @details 언리얼 Rect Light 는 점광처럼 큐브 그림자에 원천 크기의 반그림자를 얹는다. 들일 때 점광 · 스폿 아틀라스(`FrameShadowData::populateLocalShadows`)에 칸을 받는 자리다.
+         */
+        PROPERTY( Required )
+        bool _bRectLightShadows{};
     };
 } // namespace sw
 
@@ -720,8 +815,8 @@ namespace sw
      * @brief `Config/Engine/EngineConfig.json` 이 담는 엔진 기동 설정입니다.
      * @details 이 헤더는 형식(타입 · 범위)만 정하고 값은 모두 그 파일에 있습니다(언리얼 `BaseEngine.ini` 와 같은 바탕 층). 그래서 파일은 모든 키를 적고
      *          (`ConfigFileSchemaTest` 가 빠진 키를 막는다), 빠진 숫자 키는 범위 검사(`Min`)에서 로드 오류가 됩니다. 기동은 파일을 읽은 뒤에만 이 값을 봅니다
-     *          (소유자는 `ConfigManager` 이고 읽는 쪽은 `engine::getSubsystem<EngineConfig>()` 다 - 정적 활성본이 없어 표마다 값이 따로 있고, 다시 읽기는 제자리다).
-     *          파일을 읽기 전에 필요한 리소스 우선순위는 구성 때 베이크한 같은 파일의 사본(`AssetPaths::getDefaultSearchPriority`)에서 읽습니다.
+     *          (소유자는 `ConfigSubsystem` 이고 읽는 쪽은 `engine::getSubsystem<EngineConfig>()` 다 - 정적 활성본이 없어 표마다 값이 따로 있고, 다시 읽기는 제자리다).
+     *          파일을 읽기 전에 필요한 에셋 검색 우선순위는 구성 때 베이크한 같은 파일의 사본(`AssetPaths::getDefaultSearchPriority`)에서 읽습니다.
      *          `ConfigBaseLayer` 메타는 프로젝트 설정 창이 이 파일을 "다른 값만" 이 아니라 모든 키로 쓰게 합니다(`ProjectSettingsDocument`).
      */
     REFLECT( Meta = "ConfigBaseLayer" )
@@ -753,7 +848,7 @@ namespace sw
         uint32 _maxFixedStepPerFrame{};
 
         PROPERTY()
-        vector<string> _listResourcePriority{}; ///< 리소스 팩 탐색 우선순위(앞이 먼저)
+        vector<string> _listAssetSearchPriority{}; ///< 에셋 검색 우선순위(앞이 먼저)
 
         /**
          * @brief 기동 스플래시 이미지(압축 없는 32bpp `.dds`, 도메인을 포함한 에셋 경로)입니다.
@@ -787,6 +882,9 @@ namespace sw
 
         PROPERTY()
         AudioConfig _audio{}; ///< 오디오 출력 장치 다시 열기 간격 · 클립 캐시 예산 · 크로스페이드 · 가림 검사 수
+
+        PROPERTY( Required )
+        RigidBodyReactionConfig _rigidBodyReaction{}; ///< 강체 접촉 반응의 문턱 · 반복 억제 · 반복 소리 수 · 데칼 수
 
         PROPERTY( Required )
         TerrainConfig _terrain{}; ///< 지형 정책 값 — 프레임마다 다시 만드는 청크 메시 수

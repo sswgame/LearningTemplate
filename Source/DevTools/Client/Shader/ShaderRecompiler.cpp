@@ -8,14 +8,14 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
-#include "DevTools/AssetReload/HotReloadTracker.h"
+#include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "DevTools/Client/Shader/ShaderHotReloadSubsystem.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 
@@ -83,7 +83,7 @@ namespace sw
         // 등록 목록을 따로 두지 않는다. 이 실행에서 실제로 컴파일된 셰이더가 곧 리로드 대상이다
         // (따로 채우는 목록은 채우는 쪽을 빠뜨리면 단축키가 빈 목록을 돈다).
         vector<ShaderCompileDesc> listDesc;
-        engine::getSubsystem<ShaderCache>().collectCompiledDescs( listDesc );
+        engine::getSubsystem<ShaderCacheSubsystem>().collectCompiledDescs( listDesc );
 
         UniqueLock<shared_mutex> lock{ _mutex };
         _listPendingReload = std::move( listDesc );
@@ -103,13 +103,13 @@ namespace sw
             _listPendingReload.clear();
         }
 
-        const float64             startSeconds = MonotonicClock::nowSeconds();
-        ShaderCache&              shaderCache  = engine::getSubsystem<ShaderCache>();
-        vector<string>            listChangedPath;
-        uint32                    changed  = 0;
-        uint32                    failed   = 0;
-        HotReloadTracker* const   pTracker = engine::findSubsystem<HotReloadTracker>();
-        vector<ReloadBatchResult> listReloadResult; // 변형마다의 결과 — 묶음 끝에 파일마다 한 번 적는다(`HotReloadTracker::recordBatch`)
+        const float64                    startSeconds = MonotonicClock::nowSeconds();
+        ShaderCacheSubsystem&            shaderCache  = engine::getSubsystem<ShaderCacheSubsystem>();
+        vector<string>                   listChangedPath;
+        uint32                           changed  = 0;
+        uint32                           failed   = 0;
+        HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+        vector<ReloadBatchResult>        listReloadResult; // 변형마다의 결과 — 묶음 끝에 파일마다 한 번 적는다(`HotReloadTrackerSubsystem::recordBatch`)
         listReloadResult.reserve( listToCompile.size() );
         // 셰이더 DDC 는 켜 둔 채로 돈다. 소스가 안 바뀐 셰이더는 컴파일러 안에서 DDC 에 맞아 컴파일러를
         // 타지 않는다. DDC 항목은 소스와 자기가 연 헤더의 내용(의존 기록)을 보므로, 바뀐 헤더를
@@ -121,7 +121,7 @@ namespace sw
         listLiveDesc.reserve( listToCompile.size() );
         for ( const ShaderCompileDesc& desc : listToCompile )
         {
-            listLiveDesc.push_back( ShaderCache::makeLiveCompileDesc( desc, shaderCache.isLiveDebugCodegen() ) );
+            listLiveDesc.push_back( ShaderCacheSubsystem::makeLiveCompileDesc( desc, shaderCache.isLiveDebugCodegen() ) );
             listLiveDesc.back()._enginePolicy = shaderCache.findEnginePolicy();
         }
         const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( listLiveDesc, ShaderRecordScope::Request );
@@ -148,7 +148,7 @@ namespace sw
                 continue;
             }
 
-            // 바뀐 항목만 새 바이트로 바꾼다 — 캐시를 통째로 비우면 이번 묶음에서 깨진 셰이더의 마지막 성공 판까지 사라진다(`ShaderCache::replaceCompiled`).
+            // 바뀐 항목만 새 바이트로 바꾼다 — 캐시를 통째로 비우면 이번 묶음에서 깨진 셰이더의 마지막 성공 판까지 사라진다(`ShaderCacheSubsystem::replaceCompiled`).
             if ( shaderCache.replaceCompiled( desc, newResult ) == false )
             {
                 ++failed;

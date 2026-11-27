@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"

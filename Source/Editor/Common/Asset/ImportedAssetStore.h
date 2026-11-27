@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
@@ -32,7 +32,7 @@ namespace sw::editor
         static constexpr string_view kModelFolderName = "models";
 
         /** @brief 결과 바이트와 설정 글로 키(소문자 16 자리 16 진수)를 만듭니다. 설정 글이 다르면 다른 키입니다. */
-        [[nodiscard]] static string makeKey( const void* pBytes, size_t byteCount, string_view settingsText );
+        [[nodiscard]] static string makeKey( const void* pBytes, size_t byteCount, string_view optionsText );
 
         /** @brief @p sourcePath 의 도메인 폴더입니다(`<x>/models_raw/<y>` → `<x>`). `models_raw/` 구간이 없으면 빈 글입니다. */
         [[nodiscard]] static AbsolutePath findDomainFolder( const AbsolutePath& sourcePath );

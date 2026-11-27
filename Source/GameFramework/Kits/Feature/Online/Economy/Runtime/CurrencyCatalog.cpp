@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {
@@ -67,20 +67,20 @@ namespace sw
         return pDef == nullptr || pDef->_bPaid == false;
     }
 
-    uint32 CurrencyCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 CurrencyCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<CurrencyCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&CurrencyCatalog::loadCurrency>( "Currency" ),
         };
-        uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
         // 가상 화폐의 재원은 정의된 비가상 화폐여야 한다. 적힌 순서와 상관없이 모두 읽은 뒤에 확인한다.
         for ( size_t defIndex = 0; defIndex < _listCurrency.size(); )
         {
             if ( hasValidFunding( *this, _listCurrency[defIndex] ) == false )
             {
-                SW_LOG_ERROR_ID( "CurrencyCatalog.VirtualCurrencyFundsUnknown", "%#: virtual currency '%#' funds from an unknown or virtual currency - skipped", sourceName, _listCurrency[defIndex]._id );
+                context.addError( "CurrencyCatalog.VirtualCurrencyFundsUnknown", "virtual currency '%#' funds from an unknown or virtual currency - skipped", _listCurrency[defIndex]._id );
                 _listCurrency.erase( _listCurrency.begin() + static_cast<ptrdiff_t>( defIndex ) );
                 loadedCount = loadedCount > 0 ? loadedCount - 1 : 0;
                 continue;
@@ -90,19 +90,19 @@ namespace sw
         return loadedCount;
     }
 
-    bool CurrencyCatalog::loadCurrency( const XMLNode& node, string_view sourceName )
+    bool CurrencyCatalog::loadCurrency( const XMLNode& node, ValidationContext& context )
     {
         CurrencyDef def;
-        bool        bValid = XMLFields::readProperties( node, def, sourceName );
+        bool        bValid = XMLFields::readProperties( node, def, context );
         if ( bValid && LedgerAssetID::isValid( def._id ) == false )
         {
-            SW_LOG_ERROR_ID( "CurrencyCatalog.CurrencyIdMustZ", "%#: currency id '%#' must be [0-9a-z_.-]", sourceName, def._id );
+            context.addError( "CurrencyCatalog.CurrencyIdMustZ", "currency id '%#' must be [0-9a-z_.-]", def._id );
             bValid = false;
         }
         for ( XMLNode fundingNode = node.findChild( "Funding" ); fundingNode; fundingNode = fundingNode.findNextSibling( "Funding" ) )
         {
             CurrencyFundingDef funding;
-            if ( XMLFields::readProperties( fundingNode, funding, sourceName ) )
+            if ( XMLFields::readProperties( fundingNode, funding, context ) )
                 def._listFundingAsset.push_back( funding._asset );
             else
                 bValid = false;

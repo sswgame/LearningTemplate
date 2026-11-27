@@ -5,14 +5,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/Foundation.h"
-
-#include "Programs/ReflectionParser/Config/ParserConfigKeys.h"
 
 #include <nlohmann/json.hpp>
 
@@ -28,7 +26,7 @@ namespace sw
              */
             static AbsolutePath makeSiblingPath( const AbsolutePath& defaultsPath, const utf8* pConfigRelPath )
             {
-                return defaultsPath.getParent().join( FileUtil::getFileNamePart( pConfigRelPath ) );
+                return defaultsPath.getParent().join( PathText::getFileNamePart( pConfigRelPath ) );
             }
 
             /**
@@ -49,7 +47,7 @@ namespace sw
                     return true;
 
                 string text;
-                if ( FileUtil::readTextFile( path, text ) == false )
+                if ( FileUtil::readTextFile( path, text ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ParserConfig.ParserSettingFileExists", "Parser setting file '%#' exists but cannot be read", path.str() );
                     return false;

@@ -2,10 +2,10 @@
 #include "pch.h"
 
 #include "Core/Concurrency/thread.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
-#include "Engine/Audio/AudioMusic.h"
+#include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/Tests/OfflineAudioEngine.h"
 
 namespace

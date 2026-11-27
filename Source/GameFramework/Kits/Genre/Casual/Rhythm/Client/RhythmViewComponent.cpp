@@ -2,7 +2,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -86,11 +86,11 @@ namespace sw
         float32 _hiSpeed;
         PROPERTY( Category = "View", DisplayName = "View Length", Tooltip = "Notes within this distance of the judge line are shown", Min = 1.0, Units = m )
         float32 _viewLength;
-        PROPERTY( Category = "View", DisplayName = "Lane Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Lane Color" )
         float4 _laneColor;
-        PROPERTY( Category = "View", DisplayName = "Held Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Held Color" )
         float4 _heldColor;
-        PROPERTY( Category = "View", DisplayName = "Note Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Note Color" )
         float4 _noteColor;
 
         SW_TRANSIENT PrefabViewBatch _laneViews;
@@ -123,9 +123,9 @@ namespace sw
         , _laneWidth{ 1.0f }
         , _hiSpeed{ 8.0f }
         , _viewLength{ 16.0f }
-        , _laneColor{ 0.15f, 0.16f, 0.22f, 1.0f }
-        , _heldColor{ 0.35f, 0.6f, 1.0f, 1.0f }
-        , _noteColor{ 1.0f, 0.8f, 0.25f, 1.0f }
+        , _laneColor{}
+        , _heldColor{}
+        , _noteColor{}
         , _laneViews{}
         , _noteViews{}
         , _hudViewModel{ nullptr }

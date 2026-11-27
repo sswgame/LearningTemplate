@@ -7,8 +7,8 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -22,7 +22,7 @@
 #include "GameFramework/Runtime/Foundation/Condition/IGameFlagsOwner.h"
 #include "GameFramework/Runtime/Gameplay/GameState/DeferredStateRestore.h"
 #include "GameFramework/Runtime/World/Environment/WeatherSceneWriter.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 #include "GameFramework/Runtime/World/Land/LandRegistry.h"
 
@@ -125,8 +125,8 @@ namespace sw
         const GameFlags&         getFlags() const { return _flags; }
         WorldClock&              getClock() { return _clock; }
         const WorldClock&        getClock() const { return _clock; }
-        WeatherSystem&           getWeather() { return _weather; }
-        const WeatherSystem&     getWeather() const { return _weather; }
+        WeatherState&            getWeather() { return _weather; }
+        const WeatherState&      getWeather() const { return _weather; }
         /** @brief 날씨가 씬의 빛 · 바람 · 소리에 쓰는 쪽입니다(읽기 — 감시 값). */
         const WeatherSceneWriter& getWeatherScene() const { return _weatherScene; }
         LandRegistry&             getLand() { return _land; }
@@ -136,7 +136,7 @@ namespace sw
         const vector<WorldClockEvent>& getClockEvents() const { return _listClockEvent; }
 
         /** @brief 날씨 카탈로그로 열었으면 날씨이고, 아니면 nullptr 입니다 — 날씨를 선택으로 빌리는 키트(`T*`)에 넘긴다. */
-        [[nodiscard]] WeatherSystem* findWeather() { return _bWeather == SW_TRUE ? &_weather : nullptr; }
+        [[nodiscard]] WeatherState* findWeather() { return _bWeather == SW_TRUE ? &_weather : nullptr; }
 
         /** @brief @p component 와 같은 오브젝트에 있는 판 상태입니다. 없으면 nullptr 입니다. */
         static GameStateComponent* findOnOwner( const Component& component );
@@ -169,7 +169,7 @@ namespace sw
         SharedAssetRef<WeatherCatalog>     _weatherCatalog;  ///< 날씨를 연 카탈로그(다시 읽히면 새 판을 가리킨다)
         SW_TRANSIENT uint32                _weatherSeed;     ///< 날씨를 연 씨앗(다시 묶을 때 같은 씨앗으로 연다)
         shared_ptr<const WeatherCatalog>   _pWeatherCatalog; ///< 날씨가 가리키는 카탈로그의 판(열 때의 스냅숏 — 다시 읽기 정리가 놓아도 날씨의 항목 포인터가 끊기지 않는다)
-        SW_CODEC_STATE WeatherSystem       _weather;
+        SW_CODEC_STATE WeatherState        _weather;
         SW_TRANSIENT WeatherMaterialWriter _weatherMaterial; ///< 날씨 → 지면 머티리얼 묶음(카탈로그의 바인딩). `_pWeatherCatalog` 뒤에 둔다 — 먼저 사라진다
         SW_TRANSIENT WeatherSceneWriter    _weatherScene;    ///< 날씨 → 빛 · 하늘 · 안개 · 바람 · 소리(카탈로그의 바인딩). 카탈로그보다 먼저 사라진다
         SW_CODEC_STATE LandRegistry        _land;            ///< 공유 땅. 격자와 배치 키트가 셀을 얻어 쓴다

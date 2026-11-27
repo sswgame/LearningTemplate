@@ -7,8 +7,8 @@
 #include "Core/Concurrency/Queue/OverflowConcurrentQueue.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <thread>
 

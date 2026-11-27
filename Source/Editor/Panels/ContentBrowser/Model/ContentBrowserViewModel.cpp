@@ -14,19 +14,19 @@
 #include "Editor/Common/Commands/Asset/EditorFolderListing.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Config/EditorPreferences.h"
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/SourceControl/EditorSourceControl.h"
+#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSync.h"
-#include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDrop.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSyncSubsystem.h"
+#include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
@@ -53,7 +53,7 @@ namespace sw::editor
         getEditorState<ContentBrowserViewModelRequests::State>()._listRequest.push_back( ContentBrowserRequest{ kind, absolutePath } );
         EditorContext* pContext = editor::findSubsystem<EditorContext>();
         if ( pContext != nullptr )
-            pContext->getSubsystem<EditorWorkspace>().requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
+            pContext->getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
     }
 
     AbsolutePath ContentBrowserViewModel::findPublishedSelection()
@@ -203,10 +203,10 @@ namespace sw::editor
             static constexpr const utf8* kGameDomainPrefix = "game/";
 
             /** @brief 에디터가 본 `Content/` 변경 번호입니다. 창은 에디터 컨텍스트가 있어야 도므로 컨텍스트와 핫 리로드는 필수입니다. */
-            [[nodiscard]] static AssetHotReload& getHotReload() { return editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReload>(); }
-            [[nodiscard]] static uint64          getContentChangeSerial() { return getHotReload().getContentChangeSerial(); }
+            [[nodiscard]] static AssetHotReloadSubsystem& getHotReload() { return editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReloadSubsystem>(); }
+            [[nodiscard]] static uint64                   getContentChangeSerial() { return getHotReload().getContentChangeSerial(); }
 
-            static EditorSourceControl& getSourceControl() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorSourceControl>(); }
+            static EditorSourceControlSubsystem& getSourceControl() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorSourceControlSubsystem>(); }
         };
     } // namespace
 } // namespace sw::editor
@@ -300,8 +300,8 @@ namespace sw::editor
             (void)AssetPaths::collectGamePackDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listPackDomain ); // game/ 이 없으면 팩 루트가 없다
             for ( const string& packDomain : listPackDomain )
             {
-                const string packName = FileUtil::normalizePath( packDomain ).str();
-                if ( packName != FileUtil::normalizePath( packRoot ).str() )
+                const string packName = PathText::normalizePath( packDomain ).str();
+                if ( packName != PathText::normalizePath( packRoot ).str() )
                     addRoot( packName, findAssetFile( packDomain ) );
             }
         }
@@ -311,12 +311,12 @@ namespace sw::editor
 
         // 처음이거나 지금 폴더가 숨긴 게임 팩 안에 있으면 첫 루트로 이동한다. 루트가 아닌 다른 도메인(자동화 사본 `scratch/` - `content.open` 이 연다)은 그대로 둔다 -
         // 예전에는 "어느 루트 아래도 아니면" 이동해, 루트를 다시 만드는 순간(시나리오 단계 초기화 뒤) 연 사본 폴더에서 쫓겨났다.
-        const ComparableDiskPath selectedFolder       = FileUtil::makeComparableDiskPath( _selectedFolderAbs.str() );
+        const ComparableDiskPath selectedFolder       = PathText::makeComparableDiskPath( _selectedFolderAbs.str() );
         const string             gamePacksFolder      = findAssetFile( constant::path::kGamePack ).str();
         const bool               bSelectedIsUnderRoot = VectorUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
-                      { return FileUtil::startsWithPathComponent( selectedFolder, FileUtil::makeComparableDiskPath( root._absolutePath.str() ) ); } );
+                      { return selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( root._absolutePath.str() ) ); } );
         const bool               bInHiddenGamePack =
-            bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && FileUtil::startsWithPathComponent( selectedFolder, FileUtil::makeComparableDiskPath( gamePacksFolder ) );
+            bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( gamePacksFolder ) );
         if ( ( selectedFolder.empty() || bInHiddenGamePack ) && _listRoot.empty() == false )
             openFolder( _listRoot.front()._absolutePath );
 
@@ -344,7 +344,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::hasRoot( string_view displayName ) const
     {
         return VectorUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
-        { return FileUtil::normalizePath( root._displayName ) == FileUtil::normalizePath( displayName ); } );
+        { return PathText::normalizePath( root._displayName ) == PathText::normalizePath( displayName ); } );
     }
 
     void ContentBrowserViewModel::refreshCurrentFolder()
@@ -407,7 +407,7 @@ namespace sw::editor
     {
         for ( const ContentBrowserRoot& root : _listRoot )
         {
-            if ( FileUtil::isPathAtOrUnderRoot( root._absolutePath.str(), folderAbs.str() ) )
+            if ( PathText::isPathAtOrUnderRoot( root._absolutePath.str(), folderAbs.str() ) )
             {
                 ContentBrowserBreadcrumb::makeFolderTrail( root._displayName, root._absolutePath, folderAbs, outListBreadcrumb );
                 return;
@@ -449,27 +449,27 @@ namespace sw::editor
         _selectedAssetAbs = entry._absolutePath;
         if ( entry._bIsDirectory )
             return;
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>().setFocusedAssetPath( entry._relativePath.c_str() );
-        // 콘텐츠 브라우저 문맥의 칸 — 메인 씬 선택을 바꾸지 않는다(문맥마다 따로, `EditorSelectionSync`).
-        EditorSelectionSync* pSync = editor::findSubsystem<EditorSelectionSync>();
+        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
+        // 콘텐츠 브라우저 문맥의 칸 — 메인 씬 선택을 바꾸지 않는다(문맥마다 따로, `EditorSelectionSyncSubsystem`).
+        EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
         if ( pSync != nullptr )
             pSync->publish( EditorSelectionContext::ContentBrowser, entry._relativePath, 0 );
     }
 
-    AbsolutePath ContentBrowserViewModel::findAssetFile( string_view resourceID )
+    AbsolutePath ContentBrowserViewModel::findAssetFile( string_view assetID )
     {
-        return EditorAssetFileCommands::findOperationPath( resourceID ).value_or( AbsolutePath{} );
+        return EditorAssetFileCommands::findOperationPath( assetID ).value_or( AbsolutePath{} );
     }
 
     bool ContentBrowserViewModel::revealAsset( string_view assetID )
     {
-        const optional<AbsolutePath> filePath = EditorAssetFileCommands::findOperationPath( FileUtil::normalizePath( assetID ).str() ); // 디스크 파일(없으면 비어 있다)
+        const optional<AbsolutePath> filePath = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( assetID ).str() ); // 디스크 파일(없으면 비어 있다)
         if ( filePath.has_value() == false )
             return false; // 쿠킹 묶음에만 있는 애셋 — 보일 폴더가 없다
         openFolder( filePath->getParent() );
         // 폴더를 고르면 선택이 비므로 그 뒤에 고른다 — 목록이 새로 와도 경로로 고르므로 그 타일이 고른 채 선다.
         _selectedAssetAbs = *filePath;
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>().setFocusedAssetPath( string{ assetID }.c_str() );
+        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetID }.c_str() );
         return true;
     }
 
@@ -477,7 +477,7 @@ namespace sw::editor
     {
         for ( const AssetEntry& entry : _listEntry )
         {
-            if ( FileUtil::isSameDiskPath( entry._absolutePath.str(), absolutePath.str() ) )
+            if ( PathText::isSameDiskPath( entry._absolutePath.str(), absolutePath.str() ) )
             {
                 selectAsset( entry );
                 return;
@@ -502,9 +502,9 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::isSelected( const AssetEntry& entry, bool bFolderToo ) const
     {
-        if ( FileUtil::isSameDiskPath( entry._absolutePath.str(), _selectedAssetAbs.str() ) )
+        if ( PathText::isSameDiskPath( entry._absolutePath.str(), _selectedAssetAbs.str() ) )
             return true;
-        return bFolderToo && entry._bIsDirectory && FileUtil::isSameDiskPath( entry._absolutePath.str(), _selectedFolderAbs.str() );
+        return bFolderToo && entry._bIsDirectory && PathText::isSameDiskPath( entry._absolutePath.str(), _selectedFolderAbs.str() );
     }
 
     void ContentBrowserViewModel::selectAfterFileChange( const AbsolutePath& absolutePath )
@@ -594,7 +594,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::isRenaming( const AssetEntry& entry ) const
     {
         const AbsolutePath& renamingAbs = _fileActions.getRenamingPath();
-        return renamingAbs.empty() == false && FileUtil::isSameDiskPath( entry._absolutePath.str(), renamingAbs.str() );
+        return renamingAbs.empty() == false && PathText::isSameDiskPath( entry._absolutePath.str(), renamingAbs.str() );
     }
 
     bool ContentBrowserViewModel::moveAssetToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs )
@@ -764,16 +764,16 @@ namespace sw::editor
         (void)EditorAssetFileCommands::showInFileExplorer( absolutePath ); // 실패는 그 함수가 로그에 남긴다
     }
 
-    EditorSourceControl& ContentBrowserViewModel::getSourceControl()
+    EditorSourceControlSubsystem& ContentBrowserViewModel::getSourceControl()
     {
         return ContentBrowserViewModelInternal::getSourceControl();
     }
 
     string ContentBrowserViewModel::findMainSelectionAssetID()
     {
-        // 선택 동기화: 메인 씬 칸만 따른다 — 미리보기 창(프리팹 창)에서 고른 부품은 콘텐츠 브라우저를 움직이지 않는다(`EditorSelectionSync`).
-        const EditorSelectionSync*      pSync = editor::findSubsystem<EditorSelectionSync>();
-        const EditorSelectionSyncEntry* pMain = pSync != nullptr ? pSync->findLatest( makeSelectionContextBit( EditorSelectionContext::MainScene ) ) : nullptr;
+        // 선택 동기화: 메인 씬 칸만 따른다 — 미리보기 창(프리팹 창)에서 고른 부품은 콘텐츠 브라우저를 움직이지 않는다(`EditorSelectionSyncSubsystem`).
+        const EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
+        const EditorSelectionSyncEntry*     pMain = pSync != nullptr ? pSync->findLatest( makeSelectionContextBit( EditorSelectionContext::MainScene ) ) : nullptr;
         return pMain != nullptr ? pMain->_assetPath : string{};
     }
 
@@ -787,7 +787,7 @@ namespace sw::editor
         const EditorContext* pContext = editor::findSubsystem<EditorContext>();
         if ( pContext == nullptr )
             return false;
-        outCurrent = pContext->getSubsystem<AssetHotReload>().isReferenceIndexCurrent();
+        outCurrent = pContext->getSubsystem<AssetHotReloadSubsystem>().isReferenceIndexCurrent();
         return true;
     }
 } // namespace sw::editor

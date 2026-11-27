@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/EngineMinimal.h"
@@ -54,22 +55,44 @@ namespace sw
         hashed_string          _typeName;     ///< 검증 함수가 속한 타입(FQN)
         hashed_string          _propertyName; ///< 프로퍼티 검증이면 그 이름, 타입 검증이면 비어 있다
         uint64                 _sourceID{ 0 };
+        const utf8*            _pLogID{ nullptr }; ///< 로그 id(`"영역.사건"` 글자 상수). 리플렉션 검증 함수가 적은 것은 비어 있다
         ValidationSeverity     _severity{ ValidationSeverity::Warning };
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief 검증 함수가 결과를 적는 곳입니다. 지금 어느 타입 · 프로퍼티를 보는지는 돌리는 쪽(`ReflectionValidation`)이 채웁니다. */
+    /**
+     * @brief 검사가 결과를 적는 곳입니다. 지금 어느 타입 · 프로퍼티를 보는지는 돌리는 쪽(`ReflectionValidation`)이 채웁니다.
+     * @details 검사 결과 형식은 이것 하나다(언리얼 `IsDataValid( FDataValidationContext& )`). 컴포넌트 검증 함수, 데이터 에셋 검사(`void validate( ValidationContext& ) const`),
+     *          캐릭터 데이터 검사가 모두 여기에 적고, 부르는 쪽이 `report` 로 로그에 내거나 목록을 보인다(에디터).
+     */
     class SW_API ValidationContext
     {
     public:
         ValidationContext();
+        /** @brief 출처 이름(파일 · 에셋 id)을 정해 만듭니다. `report` 가 줄마다 앞에 붙인다. */
+        explicit ValidationContext( string_view sourceLabel );
 
         /** @brief 문제를 적습니다(로드 · 저장은 계속된다). */
         void addError( string_view message );
         /** @brief 경고를 적습니다. */
         void addWarning( string_view message );
+        /**
+         * @brief id 가 붙은 오류를 적습니다. @p pLogID 는 `"영역.사건"` 꼴의 글자 상수이고(`SW_LOG_ERROR_ID` 와 같다), 글은 `formatstring` 서식(`%#`)입니다.
+         * @details 테스트는 글이 아니라 id 로 찾는다(`SW_EXPECT_LOG`). 출처 이름은 적지 않는다 — `report` 가 붙인다.
+         */
+        template <typename... Args>
+        void addError( const utf8* pLogID, string_view format, Args&&... args )
+        {
+            addFormatted( ValidationSeverity::Error, pLogID, format, std::forward<Args>( args )... );
+        }
+        /** @brief id 가 붙은 경고를 적습니다(규칙은 위와 같다). */
+        template <typename... Args>
+        void addWarning( const utf8* pLogID, string_view format, Args&&... args )
+        {
+            addFormatted( ValidationSeverity::Warning, pLogID, format, std::forward<Args>( args )... );
+        }
         /** @brief 안전한 고침이 있는 문제를 적습니다. @p fix 의 프로퍼티가 비면 지금 범위의 프로퍼티입니다. 개발 전용(`Dev/ValidationIssueLog.cpp`)이라 배포 코드는 부르지 못한다. */
         void addErrorWithFix( string_view message, const ValidationPropertyEdit& fix );
         /** @brief 안전한 고침이 있는 경고를 적습니다. 개발 전용이다. */
@@ -79,8 +102,40 @@ namespace sw
         const vector<ValidationIssue>& getIssues() const noexcept { return _listIssue; }
         /** @brief 오류가 하나라도 있으면 true 입니다. */
         bool hasError() const noexcept;
+        /** @brief 로그 id 가 @p pLogID 인 결과의 수입니다. 글자로 대조한다(같은 id 도 번역 단위마다 주소가 다를 수 있다). 테스트가 글 대신 id 로 센다. */
+        [[nodiscard]] uint32 countWithLogID( const utf8* pLogID ) const;
         /** @brief 결과를 비웁니다(출처 · 범위는 그대로). */
         void clear() { _listIssue.clear(); }
+        /** @brief 결과를 모두 로그로 냅니다(오류는 Error, 경고는 Warning, 줄 앞에 출처 이름). id 가 없는 결과는 `Validation.Issue` 다. 오류가 없으면 true 입니다. */
+        [[nodiscard]] bool report() const;
+        /** @brief 결과 글을 한 줄에 하나씩 이어 붙입니다(사람이 읽는 메시지 · 상태 줄에 붙일 때). */
+        [[nodiscard]] string joinMessages() const;
+        /** @brief 출처 이름입니다. */
+        const string& getSourceLabel() const noexcept { return _sourceLabel; }
+
+        /**
+         * @brief @p value 를 검사하고(`void validate( ValidationContext& ) const`) 결과를 로그로 냅니다. 오류가 없으면 true 입니다.
+         * @details 검사 한 번 · 로그 한 번을 부르는 자리(로더 · 서브시스템이 받는 설정)가 쓴다. 결과 목록을 보이는 자리(에디터)는 문맥을 직접 만든다.
+         */
+        template <typename T>
+        [[nodiscard]] static bool validateAndReport( const T& value, const string_view sourceLabel )
+        {
+            ValidationContext context( sourceLabel );
+            value.validate( context );
+            return context.report();
+        }
+        /**
+         * @brief @p value 를 검사하고 오류가 있으면 오류 값으로 돌려줍니다(`toExpected`). 결과를 오류 값으로 흘려보내는 자리(설정 읽기 · 쿡 · 자동화 단계)가 쓴다.
+         */
+        template <typename T>
+        [[nodiscard]] static expected<void> validateToExpected( const T& value, const string_view sourceLabel )
+        {
+            ValidationContext context( sourceLabel );
+            value.validate( context );
+            return context.toExpected();
+        }
+        /** @brief 오류가 없으면 빈 값, 있으면 `InvalidArgument` 오류 값입니다. 오류 글(`detail`)은 출처 이름과 결과 글(`joinMessages`)이다. */
+        [[nodiscard]] expected<void> toExpected() const;
 
         /** @brief 결과에 붙일 출처(오브젝트)입니다. */
         void setSource( uint64 sourceID, string_view sourceLabel );
@@ -88,7 +143,14 @@ namespace sw
         void setScope( const hashed_string& typeName, const hashed_string& propertyName );
 
     private:
-        void add( ValidationSeverity severity, string_view message, const ValidationPropertyEdit& fix );
+        template <typename... Args>
+        void addFormatted( const ValidationSeverity severity, const utf8* pLogID, const string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> builder;
+            builder.appendFormat( format, std::forward<Args>( args )... );
+            add( severity, pLogID, builder.view(), ValidationPropertyEdit{} );
+        }
+        void add( ValidationSeverity severity, const utf8* pLogID, string_view message, const ValidationPropertyEdit& fix );
 
     private:
         vector<ValidationIssue> _listIssue;

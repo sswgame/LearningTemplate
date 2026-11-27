@@ -17,7 +17,7 @@ namespace sw::editor
 namespace sw
 {
     class AutomationEvaluator;
-    class SceneManager;
+    class SceneSubsystem;
     struct MaterialGraphGeneratedPaths;
 
     /**
@@ -30,7 +30,7 @@ namespace sw
         friend class editor::AssetWriter;
         friend struct editor::EditorAssetFileCommands;
         friend class AutomationEvaluator;
-        friend class SceneManager;
+        friend class SceneSubsystem;
         friend struct MaterialGraphGeneratedPaths;
 
         /** @brief @p path 에 쓸 경로입니다. */

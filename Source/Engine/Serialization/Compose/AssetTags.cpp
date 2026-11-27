@@ -18,7 +18,7 @@ namespace sw
         struct AssetTagsInternal
         {
             static constexpr const utf8* kArrPlatformValue[]    = { "windows", "linux", "android", "web" }; ///< `build::kPlatformName` 을 소문자로(플랫폼을 더하면 한 줄 — 빠지면 `Engine` 기동이 멈춘다)
-            static constexpr const utf8* kArrScreenValue[]      = { "regular", "compact" };                 ///< UI 뷰포트 너비가 `UIScaleSettings::_compactMaxWidth` 보다 좁으면 compact(`UISystem::syncScreenTags`)
+            static constexpr const utf8* kArrScreenValue[]      = { "regular", "compact" };                 ///< UI 뷰포트 너비가 `UIScaleSettings::_compactMaxWidth` 보다 좁으면 compact(`UISubsystem::syncScreenTags`)
             static constexpr const utf8* kArrOrientationValue[] = { "landscape", "portrait" };              ///< UI 뷰포트가 세로로 길면 portrait
             static constexpr const utf8* kArrTargetValue[]      = { "client", "server" };                   ///< 팩 쿠킹 대상(`PackCookParams::_buildTarget`)과 같은 둘
 
@@ -378,7 +378,7 @@ namespace sw
         outTest = AssetTagTest{};
         if ( StringUtil::trim( text ).empty() )
         {
-            SW_LOG_ERROR_ID( "AssetCondition.Invalid", "%#: a resource condition has an empty test - write the tags it asks for", sourceName );
+            SW_LOG_ERROR_ID( "AssetCondition.Invalid", "%#: an asset condition has an empty test - write the tags it asks for", sourceName );
             return false;
         }
         AssetTagTest compiled;
@@ -393,7 +393,7 @@ namespace sw
                 return;
             if ( function != pTagEntry->_function )
             {
-                error = "it calls a game condition - a resource condition only asks for tags (axis.value)";
+                error = "it calls a game condition - an asset condition only asks for tags (axis.value)";
                 return;
             }
             const string_view   tag   = static_cast<const ConditionNameArg*>( pArgs )->_name.c_str();
@@ -431,7 +431,7 @@ namespace sw
         } );
         if ( error.empty() == false )
         {
-            SW_LOG_ERROR_ID( "AssetCondition.Invalid2", "%#: invalid resource condition '%#': %#", sourceName, text, error.c_str() );
+            SW_LOG_ERROR_ID( "AssetCondition.Invalid2", "%#: invalid asset condition '%#': %#", sourceName, text, error.c_str() );
             return false;
         }
         outTest = std::move( compiled );

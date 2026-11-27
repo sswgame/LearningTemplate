@@ -4,7 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 
@@ -22,7 +22,7 @@ namespace
 
         static void write( const AbsolutePath& path, string_view text )
         {
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, text ) );
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, text ).has_value() );
         }
 
         /** @brief @p name 의 내용 주소 서술 글입니다. */

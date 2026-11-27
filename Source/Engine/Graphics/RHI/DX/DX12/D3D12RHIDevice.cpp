@@ -26,10 +26,10 @@
     #include "Engine/Foundation/EngineSubsystems.h"
     #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
     #include "Engine/Graphics/RHI/DX/DXGIAdapter.h"
-    #include "Engine/Graphics/RHI/DX/DXGIFormat.h"
+    #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-    #include "Engine/Graphics/Shader/Compile/ShaderCache.h"
-    #include "Engine/Profiling/FrameProfiler.h"
+    #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+    #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
     #include <D3D12MemAlloc.h> // Windows SDK 의 d3d12.h 뒤다(ThirdParty/d3d12-memory-allocator — HEADERS_ALREADY_INCLUDED)
 
@@ -91,7 +91,6 @@ namespace sw
         , _reservedPassFlags{ 0 }
         , _bDeviceRemovedLogged{ SW_FALSE }
         , _arrBreadcrumb{}
-        , _bBlitMismatchLogged{ SW_FALSE }
         , _bOnlineHeapExhaustedLogged{ SW_FALSE }
         , _bTimestampEnabled{ SW_FALSE }
         , _validationMessageCount{ 0 }
@@ -711,6 +710,31 @@ namespace sw
         outBudget._bBudgetKnown    = SW_TRUE;
         outBudget._bAvailableKnown = SW_TRUE;
         return true;
+    }
+
+    optional<vector<RHIMemoryHeapStats>> D3D12RHIDevice::queryGPUMemoryHeaps() const
+    {
+        if ( _allocator == nullptr )
+            return nullopt;
+        D3D12MA::TotalStatistics statistics{};
+        _allocator->CalculateStatistics( &statistics );
+        D3D12MA::Budget arrBudget[2]{}; // MemorySegmentGroup 과 같은 차례(0 로컬 · 1 비로컬)
+        _allocator->GetBudget( &arrBudget[0], &arrBudget[1] );
+        vector<RHIMemoryHeapStats> listHeap;
+        for ( uint32 groupIndex = 0; groupIndex < SW_COUNT_OF( arrBudget ); ++groupIndex )
+        {
+            const D3D12MA::DetailedStatistics& detail = statistics.MemorySegmentGroup[groupIndex];
+            RHIMemoryHeapStats                 heap{};
+            heap._blockBytes            = detail.Stats.BlockBytes;
+            heap._allocationBytes       = detail.Stats.AllocationBytes;
+            heap._largestFreeRangeBytes = detail.UnusedRangeSizeMax;
+            heap._budgetBytes           = arrBudget[groupIndex].BudgetBytes;
+            heap._bBudgetKnown          = SW_TRUE;
+            heap._heapIndex             = groupIndex;
+            heap._bDeviceLocal          = groupIndex == 0 ? SW_TRUE : SW_FALSE;
+            listHeap.push_back( heap );
+        }
+        return listHeap;
     }
 
     IRHIResourceFactory* D3D12RHIDevice::getResourceFactory()
@@ -1385,8 +1409,8 @@ namespace sw
         ScopedThreadRoleBorrow mainBorrow{ _swapChain.getRenderThreadRole() };
         ScopedThreadRoleBorrow borrow{ swapChain.getRenderThreadRole() };
         releaseSwapChainBuffersForRebuild( swapChain );
-        if ( swapChain.resize( width, height ) == false )
-            return;
+        // 실패해도 버퍼는 다시 만든다(옛 크기 그대로 — 색 공간 바꿈과 같은 길). 놓은 채 돌아가면 다음 크기 변경까지 모든 백버퍼 패스가 NoBackBuffer 로 버려진다.
+        (void)swapChain.resize( width, height );
         recreateSwapChainBuffers( swapChain );
     }
 
@@ -1555,12 +1579,9 @@ namespace sw
     void D3D12RHIDevice::openNextFrameSegment()
     {
         ID3D12GraphicsCommandList* pNextSegment = beginNextFrameSegment();
-        _pActiveFrameList                       = pNextSegment;
-        if ( pNextSegment == nullptr )
-        {
-            _frameStreamState._bRecording = SW_FALSE;
-            return;
-        }
+        // 못 열면 멈춘다 — 프레임 스트림 컨텍스트가 닫은 앞 세그먼트를 계속 가리켜 다음 기록이 그 리스트를 Reset 하거나 닫힌 리스트에 쓰고, 백버퍼를 PRESENT 로 옮기지 못한다.
+        requireFrameSegment( pNextSegment != nullptr, "D3D12" );
+        _pActiveFrameList = pNextSegment;
 
         // 새 리스트라 바인딩 캐시가 무효다. 뷰포트/시저도 다시 깔아준다.
         _frameStreamState.resetForRecording();
@@ -2172,7 +2193,7 @@ namespace sw
         // Present 의 300 us 가 어디로 가는지 측정하려고 닫기 · 제출 / DXGI Present / 펜스 신호 · 다음 이미지로 나눠 측정한다.
         {
             SW_PROFILE_SCOPE( "RT.Present.submit" );
-            static const uint32 s_slotSubmitListCount = engine::getSubsystem<FrameProfiler>().registerScope( "RT.Present.submit.listCount" );
+            static const uint32 s_slotSubmitListCount = engine::getSubsystem<FrameProfilerSubsystem>().registerScope( "RT.Present.submit.listCount" );
             if ( _frameStreamState._bRecording != SW_FALSE && _pActiveFrameList != nullptr )
             {
                 SW_PROFILE_SCOPE( "RT.Present.submit.close" );
@@ -2228,7 +2249,7 @@ namespace sw
                 if ( _listPendingSubmit.empty() == false && _commandQueue != nullptr )
                 {
                     SW_PROFILE_SCOPE( "RT.Present.submit.execute" );
-                    engine::getSubsystem<FrameProfiler>().addCount( s_slotSubmitListCount, _listPendingSubmit.size() );
+                    engine::getSubsystem<FrameProfilerSubsystem>().addCount( s_slotSubmitListCount, _listPendingSubmit.size() );
                     _commandQueue->ExecuteCommandLists( static_cast<UINT>( _listPendingSubmit.size() ),
                                                         _listPendingSubmit.data() );
                 }
@@ -2426,14 +2447,14 @@ namespace sw
 
         // 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4, 언리얼의 정적 샘플러와 같은 자리). 셰이더는 g_SwSamplers[SW_SAMPLER_*].
         D3D12_STATIC_SAMPLER_DESC staticSamplers[shaderslot::kStaticSamplerCount]{};
-        struct StaticSamplerSpec
+        struct StaticSamplerDesc
         {
             D3D12_FILTER               _filter;
             D3D12_TEXTURE_ADDRESS_MODE _address;
             D3D12_COMPARISON_FUNC      _comparison;
             uint32                     _anisotropy;
         };
-        const StaticSamplerSpec arrSpec[shaderslot::kStaticSamplerCount] = {
+        const StaticSamplerDesc arrSamplerDesc[shaderslot::kStaticSamplerCount] = {
             {                 D3D12_FILTER_MIN_MAG_MIP_LINEAR,   D3D12_TEXTURE_ADDRESS_MODE_WRAP,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // LINEAR_WRAP
             {                 D3D12_FILTER_MIN_MAG_MIP_LINEAR,  D3D12_TEXTURE_ADDRESS_MODE_CLAMP,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // LINEAR_CLAMP
             {                  D3D12_FILTER_MIN_MAG_MIP_POINT,   D3D12_TEXTURE_ADDRESS_MODE_WRAP,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // POINT_WRAP
@@ -2446,13 +2467,13 @@ namespace sw
         for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerCount; ++samplerIndex )
         {
             D3D12_STATIC_SAMPLER_DESC& sampler = staticSamplers[samplerIndex];
-            sampler.Filter                     = arrSpec[samplerIndex]._filter;
-            sampler.AddressU                   = arrSpec[samplerIndex]._address;
-            sampler.AddressV                   = arrSpec[samplerIndex]._address;
-            sampler.AddressW                   = arrSpec[samplerIndex]._address;
+            sampler.Filter                     = arrSamplerDesc[samplerIndex]._filter;
+            sampler.AddressU                   = arrSamplerDesc[samplerIndex]._address;
+            sampler.AddressV                   = arrSamplerDesc[samplerIndex]._address;
+            sampler.AddressW                   = arrSamplerDesc[samplerIndex]._address;
             sampler.MipLODBias                 = 0.0f;
-            sampler.MaxAnisotropy              = arrSpec[samplerIndex]._anisotropy;
-            sampler.ComparisonFunc             = arrSpec[samplerIndex]._comparison;
+            sampler.MaxAnisotropy              = arrSamplerDesc[samplerIndex]._anisotropy;
+            sampler.ComparisonFunc             = arrSamplerDesc[samplerIndex]._comparison;
             sampler.BorderColor                = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
             sampler.MinLOD                     = 0.0f;
             sampler.MaxLOD                     = D3D12_FLOAT32_MAX;

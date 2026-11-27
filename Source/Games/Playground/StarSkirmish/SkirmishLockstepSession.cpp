@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -37,7 +37,7 @@ namespace sw
     bool SkirmishLockstepSession::open()
     {
         close();
-        GameNetSession* const pNetSession = game::findSubsystem<GameNetSession>();
+        GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
         if ( pNetSession == nullptr || pNetSession->isActive() == false )
             return true; // 혼자 하는 판이다
         // 2 인 대전이다 - 서버(리슨 호스트)가 0 번, 붙는 클라이언트가 1 번이다(`LockstepSession` 의 번호 규칙: 서버 연결 id + 1, 첫 연결은 0).

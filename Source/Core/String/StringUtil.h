@@ -10,7 +10,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 
 namespace sw
@@ -200,6 +200,8 @@ namespace sw
         static wstring utf8ToUTF16( const utf8* pInput );
         /** @brief UTF-16 문자열을 UTF-8(sw::string)로 바꿉니다. */
         static string utf16ToUTF8( const utf16* pInput );
+        /** @brief 조각 @p pUnits 의 앞 @p count 단위 가운데 서로게이트 쌍을 자르지 않는 길이입니다. 끝이 짝 없는 상위 서로게이트면 그 하나를 뺀다(다음 조각과 이어 바꾼다). */
+        static size_t findUTF16CompleteLength( const utf16* pUnits, size_t count );
 
         /** @brief ASCII 숫자('0'~'9')인지 봅니다. */
         static constexpr bool isDigitChar( const utf8 ch ) { return '0' <= ch && ch <= '9'; }
@@ -259,6 +261,10 @@ namespace sw
 
         /** @brief 문자열이 prefix 로 시작하는지 확인합니다(할당 없음). */
         static bool startsWith( string_view str, string_view prefix, bool bIgnoreCase = false ) noexcept;
+        /** @brief 문자열이 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 그것을 건너뛴 string_view 를 반환합니다. */
+        static string_view skipUTF8Bom( string_view text );
+        /** @brief 버퍼가 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 포인터와 크기를 3바이트 건너뛰도록 고칩니다. */
+        static void skipUTF8Bom( const uint8*& pData, size_t& size );
         /** @brief 문자열이 suffix 로 끝나는지 확인합니다(할당 없음). */
         static bool endsWith( string_view str, string_view suffix, bool bIgnoreCase = false ) noexcept;
         /**

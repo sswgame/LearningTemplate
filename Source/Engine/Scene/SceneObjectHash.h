@@ -5,8 +5,8 @@
  *          트랜스폼(`SceneComponent`) · 속도(강체 · 캐릭터 컨트롤러 · 내비 에이전트) · 난수 상태는 그 컴포넌트가 넣는다 — 새 시뮬레이션 상태는 컴포넌트가 재정의해 더한다.
  *          실수는 `StateHashBuilder` 가 -0.0 · NaN 을 정규화해 접는다. 같은 씬을 같은 입력으로 돌린 두 프로세스는 같은 틱에 같은 값을 냅니다.
  *          오브젝트 ID 는 넣지 않습니다(프로세스마다 다를 수 있다). 비용은 프로파일 구간 `GT.StateHash.collect` 와 카운터 `GT.StateHash.objects` 로 잰다.
- *          이력은 엔진 서비스(`StateHashHistory`) 하나이고 게임 스레드만 씁니다. 용량 0(기본)이면 꺼져 있어 해시를 계산하지 않습니다(`-gv_stateHashHistory=N`).
- *          전용 서버는 자기 틱 번호로, 클라이언트(App)는 서버가 알린 틱 번호(`GameNetSession` 의 프레임 끝 훅)로 남겨 두 이력의 틱이 같은 뜻이다.
+ *          이력은 엔진 서비스(`StateHashHistorySubsystem`) 하나이고 게임 스레드만 씁니다. 용량 0(기본)이면 꺼져 있어 해시를 계산하지 않습니다(`-gv_stateHashHistory=N`).
+ *          전용 서버는 자기 틱 번호로, 클라이언트(App)는 서버가 알린 틱 번호(`GameNetSessionSubsystem` 의 프레임 끝 훅)로 남겨 두 이력의 틱이 같은 뜻이다.
  *          개발 명령 `state.hash`(지금 값)와 `state.hashes <from> <count>`(이력)가 같은 줄 형식으로 답하고, `parseReport` 가 그 글을 되읽습니다.
  */
 #pragma once
@@ -15,7 +15,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -62,7 +62,7 @@ namespace sw
         /**
          * @brief 틱을 단 오브젝트 목록을 한 줄(`kObjectReportLinePrefix <tick> <16자리 16진 해시>:<이름>,…`)로 씁니다.
          * @details 이름의 공백 · 쉼표 · ':' · '%' · 제어 문자는 `%XX`(대문자 16진)로 쓴다 — 로그 꼬리(공백 뒤)와 구분자에 섞이지 않게. 오브젝트가 없으면 목록 자리가 `-` 다.
-         *          줄 길이 상한은 `DebugReplyLine::kMaxBytes` 하나다(`StateHashHistory::writeReportLine` 도 같다). 이 줄들은 목록을 줄여 담을 수 없는 형식이라 잘림 표시 대신,
+         *          줄 길이 상한은 `DebugReplyLine::kMaxBytes` 하나다(`StateHashHistorySubsystem::writeReportLine` 도 같다). 이 줄들은 목록을 줄여 담을 수 없는 형식이라 잘림 표시 대신,
          *          넘으면 쓰는 쪽이 오류로 멈추고(`DebugReplyLine::fits`) 읽는 쪽도 넘는 줄을 거절한다.
          */
         [[nodiscard]] static bool writeObjectReportLine( uint64 tick, const vector<SceneObjectHash>& listObject, string& outLine );
@@ -81,7 +81,7 @@ namespace sw
     /**
      * @class IStateHashProvider
      * @brief 씬 트랜스폼 말고 키트가 가진 상태(파괴 구조 · 롤백 상태 바이트 …)의 해시를 이력에 이름 붙은 줄로 남기게 하는 제공자입니다.
-     * @details `StateHashHistory::registerChannel` 로 등록하면 이력이 틱을 남길 때(`recordActiveScene`) 같은 호스트 틱에 `sampleStateHash` 를 부른다.
+     * @details `StateHashHistorySubsystem::registerChannel` 로 등록하면 이력이 틱을 남길 때(`recordActiveScene`) 같은 호스트 틱에 `sampleStateHash` 를 부른다.
      *          제공자가 틱 번호를 바꿀 수 있다 — 롤백처럼 호스트 틱이 아니라 자기 프레임 번호가 두 프로세스의 같은 시각인 키트가 그렇게 한다.
      */
     class IStateHashProvider
@@ -101,17 +101,17 @@ namespace sw
 namespace sw
 {
     /**
-     * @class StateHashHistory
+     * @class StateHashHistorySubsystem
      * @brief 최근 N 틱의 해시 이력(링 버퍼)입니다. 서버가 틱마다 `record` 하고 개발 명령이 읽습니다.
-     * @details 엔진 서비스입니다(`engine::findSubsystem<StateHashHistory>()`) — 서비스 범위가 소유한다. 용량은 개발 도구가 실행 인자
-     *          `-gv_stateHashHistory=N` 으로 정한다(`DevTools/DevToolsHost.cpp` 의 `StateHashRecorder` — 0 이면 끈 채로 둔다. 배포 호스트는 DevTools 가 없어 늘 꺼져 있다).
+     * @details 엔진 서비스입니다(`engine::findSubsystem<StateHashHistorySubsystem>()`) — 서비스 범위가 소유한다. 용량은 개발 도구가 실행 인자
+     *          `-gv_stateHashHistory=N` 으로 정한다(`DevTools/DevToolsHostSubsystem.cpp` 의 `StateHashRecorderSubsystem` — 0 이면 끈 채로 둔다. 배포 호스트는 DevTools 가 없어 늘 꺼져 있다).
      *          씬 해시 줄(기본) 말고 키트가 이름 붙은 줄(`registerChannel`)을 더한다 — 줄마다 같은 용량의 링이고 샘플 형식 · 비교(`findFirstDivergence`)가 같다.
      *          이름 붙은 줄은 구독이 풀려도(키트 종료) 이력을 남긴다. 같은 이름으로 다시 등록하면 그 줄을 이어 쓴다.
      */
-    class SW_API StateHashHistory final : public Subsystem
+    class SW_API StateHashHistorySubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "StateHashHistory";
+        static constexpr const utf8* kSubsystemName = "StateHashHistorySubsystem";
         /** @brief 이름 붙은 줄의 상한입니다(풀린 줄도 센다). 넘으면 등록을 거절합니다. */
         static constexpr uint32 kMaxChannels = 8;
         /** @brief 씬 줄을 뜻하는 이름입니다(명령 인자에서 이름을 생략한 것과 같다). */
@@ -213,8 +213,8 @@ namespace sw
         vector<Channel> _listChannel;
         uint32          _capacity{ 0 };
         /** @brief 제공자 등록의 구독입니다. 풀리면 `releaseProvider` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        ItemSubscriptionList<const IStateHashProvider> _subscriptions{ SW_DELEGATE_METHOD( ItemSubscriptionList<const IStateHashProvider>::ReleaseFunction, &StateHashHistory::releaseProvider, this ) };
+        ItemSubscriptionList<const IStateHashProvider> _subscriptions{ SW_DELEGATE_METHOD( ItemSubscriptionList<const IStateHashProvider>::ReleaseFunction, &StateHashHistorySubsystem::releaseProvider, this ) };
 
-        SW_SUBSYSTEM_SLOT( StateHashHistory, Optional );
+        SW_SUBSYSTEM_SLOT( StateHashHistorySubsystem, Optional );
     };
 } // namespace sw

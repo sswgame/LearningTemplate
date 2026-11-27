@@ -37,7 +37,7 @@ namespace sw::editor
                 return point._position;
             const float32 lower    = MathUtil::min( getFloat( _lowerParam ), getFloat( _upperParam ) );
             const float32 upper    = MathUtil::max( getFloat( _lowerParam ), getFloat( _upperParam ) );
-            const float32 fraction = MeshModifierUtil::getAxisFraction( point._position, context );
+            const float32 fraction = MeshModifier::getAxisFraction( point._position, context );
             float32       ratio    = 0.0f;
             if ( upper - lower < MathUtil::kEpsilon )
                 ratio = fraction >= lower ? 1.0f : 0.0f;
@@ -50,8 +50,8 @@ namespace sw::editor
             float3        result    = point._position;
             const uint32  axisU     = ( axis + 1 ) % 3;
             const uint32  axisV     = ( axis + 2 ) % 3;
-            MeshModifierUtil::setComponent( result, axisU, MeshModifierUtil::getComponent( result, axisU ) + shift * MathUtil::cos( direction ) );
-            MeshModifierUtil::setComponent( result, axisV, MeshModifierUtil::getComponent( result, axisV ) + shift * MathUtil::sin( direction ) );
+            MeshModifier::setComponent( result, axisU, MeshModifier::getComponent( result, axisU ) + shift * MathUtil::cos( direction ) );
+            MeshModifier::setComponent( result, axisV, MeshModifier::getComponent( result, axisV ) + shift * MathUtil::sin( direction ) );
             return result;
         }
 

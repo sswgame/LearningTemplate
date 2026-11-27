@@ -4,8 +4,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Half.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -17,26 +17,26 @@
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/UIPreview/Model/UIPreviewViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
-#include "Engine/UI/Document/UIDocument.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
-#include "Engine/UI/Screen/UIOffscreenScreens.h"
-#include "Engine/UI/Style/UIThemeController.h"
+#include "Engine/UI/Screen/UIOffscreenScreensSubsystem.h"
+#include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
@@ -50,8 +50,8 @@ namespace sw
 
     class IRHIDevice;
     class UIScreen;
-    class UISystem;
-    class UIThemeController;
+    class UISubsystem;
+    class UIThemeSubsystem;
     class Widget;
 } // namespace sw
 
@@ -59,10 +59,10 @@ namespace sw::editor
 {
     /**
      * @class UIPreviewPanel
-     * @brief UI 문서를 게임 UI 와 따로 오프스크린 화면(`UIOffscreenScreens::open` — 렌더 텍스처 대상 캔버스)으로 지어 ImGui 이미지로 봅니다
+     * @brief UI 문서를 게임 UI 와 따로 오프스크린 화면(`UIOffscreenScreensSubsystem::open` — 렌더 텍스처 대상 캔버스)으로 지어 ImGui 이미지로 봅니다
      *        (유니티 UI Builder · UMG 디자이너의 미리보기에 해당합니다).
-     * @details 해상도 견본은 게임과 같은 배율 규칙(`UISystem::getScaleSettings`)으로 뷰포트를 만들고, UI 배율 · 글자 배율 · 안전 영역 · 테마 · 언어는 이 미리보기에만 겁니다.
-     *          언어는 문화권이 전역이라 게임 UI 를 건드리지 않도록 관리자 사본(`LocalizationManager::copyStateFrom`)을 모델이 소유하고 화면에 겁니다(`qps-ploc`, `qps-plocm` 포함).
+     * @details 해상도 견본은 게임과 같은 배율 규칙(`UISubsystem::getScaleSettings`)으로 뷰포트를 만들고, UI 배율 · 글자 배율 · 안전 영역 · 테마 · 언어는 이 미리보기에만 겁니다.
+     *          언어는 문화권이 전역이라 게임 UI 를 건드리지 않도록 관리자 사본(`LocalizationSubsystem::copyStateFrom`)을 모델이 소유하고 화면에 겁니다(`qps-ploc`, `qps-plocm` 포함).
      *          문서를 고치면 핫 리로드가 미리보기도 다시 만듭니다. 레이아웃 사각형 · 고른 위젯은 ImGui 그리기 목록으로 이미지 위에 추가합니다(캔버스를 바꾸지 않는다).
      *
      *          고른 위젯의 프로퍼티는 `EditorPropertyGrid` 로 고치고, 고칠 때마다 되돌리기 항목이 하나 쌓입니다(`EditorTransaction::push`). Ctrl+S 나 Save 는 `UIDocumentWriter` 로
@@ -82,7 +82,7 @@ namespace sw::editor
     class UIPreviewPanel : public EditorDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "ui_preview";
         /** @brief 처음 패널 크기를 정하는 글 칸 수입니다(폭 · 높이). */
         static constexpr float32 kInitialTextWidth  = 147.0f;
@@ -118,7 +118,7 @@ namespace sw::editor
         /** @brief 렌더 텍스처를 ImGui 텍스처로 등록합니다(핸들이 바뀌면 다시). */
         void syncTexture();
         void releaseTexture();
-        void drawToolbar( const UIThemeController& themes );
+        void drawToolbar( const UIThemeSubsystem& themes );
         void drawLanguageCombo();
         void drawInteractionBar( UIScreen& screen );
         void drawAnimationBar( UIScreen& screen );
@@ -203,7 +203,7 @@ namespace sw::editor
             /** @brief 열린 패널의 감시 값 값을 읽습니다. 닫혔거나 문서가 없으면 false 입니다. */
             [[nodiscard]] static const UIPreviewWatchValues* findWatchValues()
             {
-                const UIPreviewPanel* pPanel             = EditorPanelManager::findPanelInEditorContext<UIPreviewPanel>();
+                const UIPreviewPanel* pPanel             = EditorPanelRegistrySubsystem::findPanelInEditorContext<UIPreviewPanel>();
                 const bool            bValuesUnavailable = pPanel == nullptr || pPanel->isOpen() == false || pPanel->getWatchValues()._bValid == false;
                 if ( bValuesUnavailable )
                     return nullptr;
@@ -517,7 +517,7 @@ namespace sw::editor
         ImGui::EndCombo();
     }
 
-    void UIPreviewPanel::drawToolbar( const UIThemeController& themes )
+    void UIPreviewPanel::drawToolbar( const UIThemeSubsystem& themes )
     {
         EditableAssetPath& documentPath = _model.getDocumentPath();
         const string       openPath     = documentPath.get();
@@ -1233,7 +1233,7 @@ namespace sw::editor
             return;
         }
         drawToolbar( UIPreviewViewModel::getThemeController() );
-        UIOffscreenScreens& offscreen = UIPreviewViewModel::getOffscreenScreens();
+        UIOffscreenScreensSubsystem& offscreen = UIPreviewViewModel::getOffscreenScreens();
         _model.syncPreview( offscreen ); // 렌더 텍스처를 바꾸면 그 전에 releaseTexture 를 부른다
         _model.syncLanguage( offscreen );
         syncTexture();

@@ -3,8 +3,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/ByteReader.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Audio/AudioVoice.h"
 #include "Engine/Audio/AudioVoicePool.h"

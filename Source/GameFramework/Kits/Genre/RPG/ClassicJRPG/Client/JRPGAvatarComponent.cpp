@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -86,6 +86,18 @@ namespace sw
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
         AssetRef<PrefabAsset> _markerPrefab;
+        PROPERTY( Required, Category = "Look", DisplayName = "Party Color", Meta = "Color" )
+        float4 _partyColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Fallen Color", Meta = "Color" )
+        float4 _fallenColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Enemy Color", Meta = "Color" )
+        float4 _enemyColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Target Color", Meta = "Color" )
+        float4 _targetColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Goal Color", Meta = "Color" )
+        float4 _goalColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Rest Color", Meta = "Color" )
+        float4 _restColor;
 
         SW_TRANSIENT PrefabViewBatch _bodies;
         SW_TRANSIENT PrefabViewBatch _markers;
@@ -96,15 +108,9 @@ namespace sw
 
     namespace
     {
-        /** @brief 모습의 색 · 크기(m)와 입력 문턱입니다. */
+        /** @brief 모습의 크기(m)와 입력 문턱입니다. */
         struct JRPGAvatarComponentInternal
         {
-            static constexpr float4  kPartyColor      = float4( 0.2f, 0.6f, 1.0f, 1.0f );
-            static constexpr float4  kFallenColor     = float4( 0.35f, 0.35f, 0.4f, 1.0f );
-            static constexpr float4  kEnemyColor      = float4( 1.0f, 0.3f, 0.2f, 1.0f );
-            static constexpr float4  kTargetColor     = float4( 1.0f, 0.85f, 0.2f, 1.0f );
-            static constexpr float4  kGoalColor       = float4( 0.75f, 0.2f, 0.75f, 1.0f );
-            static constexpr float4  kRestColor       = float4( 0.95f, 0.6f, 0.15f, 1.0f );
             static constexpr float3  kGoalSize        = float3( 1.0f, 1.6f, 1.0f );
             static constexpr float3  kRestSize        = float3( 1.2f, 0.3f, 1.2f );
             static constexpr float3  kBodyScale       = float3( 1.2f, 1.2f, 1.2f );
@@ -166,6 +172,12 @@ namespace sw
         , _classChangeMember{ 0 }
         , _bodyPrefab{}
         , _markerPrefab{}
+        , _partyColor{}
+        , _fallenColor{}
+        , _enemyColor{}
+        , _targetColor{}
+        , _goalColor{}
+        , _restColor{}
         , _bodies{}
         , _markers{}
         , _hudViewModel{}
@@ -318,8 +330,8 @@ namespace sw
     void JRPGAvatarComponent::draw( const JRPGGameModeComponent& director, GameObjectManager& manager )
     {
         using Internal = JRPGAvatarComponentInternal;
-        _markers.showStanding( manager, _markerPrefab, director.getGoalPosition(), Internal::kGoalSize, Internal::kGoalColor );
-        _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), Internal::kRestSize, Internal::kRestColor );
+        _markers.showStanding( manager, _markerPrefab, director.getGoalPosition(), Internal::kGoalSize, _goalColor );
+        _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), Internal::kRestSize, _restColor );
         const AbsolutePosition player      = director.getPlayerPosition();
         const JRPGParty&       party       = director.getParty();
         const size_t           memberCount = static_cast<size_t>( party.getMemberCount() );
@@ -327,7 +339,7 @@ namespace sw
         {
             const bool   bAlive = party.getMember( static_cast<int32>( memberIndex ) ).isAlive();
             const float3 offset( 0.0f, 0.0f, Internal::computeRowOffset( memberIndex, memberCount ) );
-            (void)_bodies.show( manager, _bodyPrefab, player + offset, Internal::kBodyScale, 0.0f, bAlive ? Internal::kPartyColor : Internal::kFallenColor ); // 실패는 배치가 한 번 알린다
+            (void)_bodies.show( manager, _bodyPrefab, player + offset, Internal::kBodyScale, 0.0f, bAlive ? _partyColor : _fallenColor ); // 실패는 배치가 한 번 알린다
         }
         if ( director.isInBattle() == false )
             return;
@@ -337,7 +349,7 @@ namespace sw
             if ( listEnemy[enemyIndex].isAlive() == false )
                 continue;
             const float3 offset( Internal::kBattleDistance, 0.0f, Internal::computeRowOffset( enemyIndex, listEnemy.size() ) );
-            (void)_bodies.show( manager, _bodyPrefab, player + offset, Internal::kBodyScale, 0.0f, static_cast<int32>( enemyIndex ) == _target ? Internal::kTargetColor : Internal::kEnemyColor );
+            (void)_bodies.show( manager, _bodyPrefab, player + offset, Internal::kBodyScale, 0.0f, static_cast<int32>( enemyIndex ) == _target ? _targetColor : _enemyColor );
         }
     }
 } // namespace sw

@@ -14,8 +14,8 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineDefines.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 
 namespace sw::editor
 {
@@ -168,7 +168,7 @@ namespace sw::editor
 
     DiskPath EditorDataTableCommands::getGameDataFolderPath()
     {
-        return EditorPaths::findContentFolder( FileUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDataFolder ) );
+        return EditorPaths::findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDataFolder ) );
     }
 
     bool EditorDataTableCommands::loadLocalizationProject( string_view projectPathView, LocalizationSheet& outSheet )
@@ -269,7 +269,7 @@ namespace sw::editor
         inoutSheet._listRemovedKey.clear();
 
         // 올린 프로젝트가 아니면 NotTracked — 다시 읽을 것이 없다. 저장은 끝났으니 다시 읽기 실패(관리자가 오류를 남겼다)는 실행 중 글이 예전 것이라는 알림이다.
-        const bool bReloadFailed = editor::getSubsystem<LocalizationManager>().reloadChangedFile( inoutSheet._projectPath.str() ) == ReloadResult::Failed;
+        const bool bReloadFailed = editor::getSubsystem<LocalizationSubsystem>().reloadChangedFile( inoutSheet._projectPath.str() ) == ReloadResult::Failed;
         SW_LOG_INFO_ID( "EditorDataTableCommands.SavedLocalizationProject", "Saved localization project '%#'.", inoutSheet._projectPath.c_str() );
         if ( bReloadFailed )
             SW_LOG_WARNING_ID( "EditorDataTableCommands.RunningGameKeepsPrevious", "The running game keeps the previous text of '%#' until it reloads", inoutSheet._projectPath.c_str() );
@@ -286,7 +286,7 @@ namespace sw::editor
         for ( const DiskPath& file : listFile )
         {
             GameDataFileEntry entry{};
-            entry._fileName     = FileUtil::getFileNamePart( file.str() );
+            entry._fileName     = PathText::getFileNamePart( file.str() );
             entry._absolutePath = file;
             outList.push_back( std::move( entry ) );
         }

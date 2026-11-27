@@ -12,8 +12,8 @@ Compression = 0
 "pch.h" = 0
 "pch.cpp" = 0
 "EngineMinimal.h" = 0
-"EngineHooks.h" = 0                   # 엔진 바깥이 붙는 자리(프레임 훅 · 훅 목록 · 기동 확장) — Core 델리게이트만 쓴다
-"EngineHooks.cpp" = 0
+"EngineFrameHooks.h" = 0                   # 엔진 바깥이 붙는 자리(프레임 훅 · 훅 목록 · 기동 확장) — Core 델리게이트만 쓴다
+"EngineFrameHooks.cpp" = 0
 "Reflection/ReflectionEnumMacros.h" = 0  # 열거형 표식(ENUM · ENUMERATOR)만 둔 잎 헤더(include 없음) — 엔진 pch(EngineMinimal.h)가 끌어 어느 층의 열거형에도 붙인다
 # 1 — 기반: 리플렉션 · 직렬화 · 설정 · 콘텐츠 파일 시스템 · 관측
 Reflection = 1
@@ -24,14 +24,16 @@ Profiling = 1
 Observability = 1
 Content = 1                          # 에셋 id · 경로 · 낱개 파일 · 팩 · 쿠킹 읽기 기록 — 직렬화 · 설정이 읽는다. 팩 매니저는 에셋 층이 건다(AssetIO::bindPackManager)
 CoreSubsystems = 1
-Behavior = 1                         # 행동 어휘(옛 Engine/Gameplay — GameFramework Runtime/Gameplay 와 이름이 겹쳐 바꿨다): 조건식 · 동작 등록 — 행동 트리 · 스케줄 · 대화가 함께 쓰고, 에셋 조건(_when)도 같은 문법이라 아래층에 둔다
+Behavior = 1                         # 조건 · 동작 등록(옛 Engine/Gameplay — GameFramework Runtime/Gameplay 와 이름이 겹쳐 바꿨다): 조건식 · 동작 등록 — 행동 트리 · 스케줄 · 대화가 함께 쓰고, 에셋 조건(_when)도 같은 문법이라 아래층에 둔다
 Console = 1
-"Module/ModuleTypeRegistry.h" = 1    # 모듈 이미지의 타입 등록 선언(Core 만) — 구현(.cpp)은 리로드 때 씬을 다시 묶어 맨 위 층이다
+"Module/ModuleRegistrarHeads.h" = 1    # 모듈 이미지의 타입 등록 선언(Core 만) — 구현(.cpp)은 리로드 때 씬을 다시 묶어 맨 위 층이다
 "Module/ModuleObjectRegistrar.h" = 1   # 모듈 이미지의 정적 등록자 바탕(Core 만) — 낮은 층의 레지스트리(일괄 틱 · 5 층)가 상속해 E1 사전 등록 사슬에 단다
 "Module/ModuleEntryRegistrar.h" = 1  # 등록 줄 하나의 정적 등록자(Core 만) — 낮은 층의 레지스트리가 쓴다
 "Module/ModuleObjectRegistrar.cpp" = 1 # 링크 때 목록 머리 하나뿐(Core 만)
 "Module/EngineABIDigest.h" = 1          # 엔진 ABI 다이제스트 읽기 선언(Core 만) — RHI 백엔드 로더(4 층)가 모듈의 다이제스트와 대조한다. 구현(.cpp)은 생성 헤더를 읽어 맨 위 층이다
-"Graphics/Shader/ShaderSourceAssetKind.h" = 1 # 셰이더 원본 · include 조각의 접미사 표뿐(Content 만) — 팩 설정 · 기본 에셋 표(1 층)가 원본인지 묻는다
+"Graphics/RHI/RHIFormat.h" = 1          # RHI 열거(형식 · 상태)뿐(Core · 리플렉션 표식만) — 에셋 층의 DDS 형식 표(`DDSFormat.h`)가 DXGI 번호의 RHIFormat 을 적는다
+"Graphics/RenderState/BlendFactor.h" = 1 # 렌더 상태 열거뿐 — RHIFormat.h 가 끈다
+"Graphics/Shader/ShaderSourceAsset.h" = 1 # 셰이더 원본 · include 조각의 접미사 표뿐(Content 만) — 팩 설정 · 기본 에셋 표(1 층)가 원본인지 묻는다
 # 2 — 콘텐츠: 에셋 · 글 · 현지화
 Asset = 2
 Text = 2
@@ -58,8 +60,8 @@ Network = 6
 UserSettings = 6
 Server = 6                           # 전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리) — 클라이언트 구성이 짓지 않는다(`TargetFolders.json` 의 `_serverOnlyFolders`)
 "Automation/Scenario" = 6
-"Animation/AnimationPlayback.h" = 6  # 재생 핵심(시간 커서 · 알림 트랙) — 스프라이트 클립(아래 줄)과 스켈레탈이 함께 쓴다
-"Animation/AnimationPlayback.cpp" = 6
+"Animation/IAnimationPlayable.h" = 6  # 재생 핵심(시간 커서 · 알림 트랙) — 스프라이트 클립(아래 줄)과 스켈레탈이 함께 쓴다
+"Animation/IAnimationPlayable.cpp" = 6
 "Animation/Sprite" = 6               # 스프라이트 클립 · 라이브러리 에셋 — Visual 의 SpriteComponent 가 든다(언리얼 Paper2D 의 Flipbook 이 스프라이트 컴포넌트 곁에 있는 것과 같다)
 # 7 — 애니메이션 단: 스켈레탈 메시 · 애니메이터와 그것을 따르는 것
 Animation = 7
@@ -78,7 +80,8 @@ UI = 8
 Telemetry = 8                        # 크래시 · 원격 측정은 엔진 전체(사용자 설정 · 하드웨어 · 팩 설정)를 보고한다 — 엔진 루프(11)만 include 한다
 # 9 — 알림 디스패치: 알림 표의 처리기가 소켓 · 맞힘(Character) · 표면(Environment)을 읽는다. 받는 쪽 창구(Listener)는 애니메이션 단에 있다
 "Animation/Notify" = 9
-"Animation/Notify/AnimationNotifyListener.h" = 7
+"Animation/Notify/IAnimationNotifyListener.h" = 7
+"Environment/Reaction" = 9           # 표면 반응 내기(강체 접촉 → 반응 표 → 소리 · VFX · 데칼): 물리 사건 · 표면 표(8) · VFX 풀(8) · 데칼(6)을 함께 본다. 표면 층(8)은 VFX 를 include 하지 않는다
 # 10 — 렌더러(렌더 스레드 · GPU 파이프라인, 전용 서버는 짓지 않는다)
 Renderer = 10
 # 11 — 맨 위: 엔진 루프 조립 · 모듈 핫 리로드(씬 · 에셋 · 입력을 다시 묶는다) · 자동화 실행기의 창구
@@ -86,7 +89,7 @@ Module = 11
 # `Automation` 뿌리는 포괄 키가 없다 — 기능의 감시 값 · 차단 조건은 주인 폴더에서 등록한다(뿌리 파일이 모든 층을 include 할 수 있어 렌더 감시 값이 쌓여 전용 서버 빌드가 깨졌다).
 # 뿌리에 새 파일을 더하면 표에 없는 파일이라 configure 가 멈춘다. 남는 것은 실행기 창구 헤더 둘뿐이다.
 "Automation/AutomationResult.h" = 11
-"Automation/AutomationRuntime.h" = 11
+"Automation/IAutomationRuntime.h" = 11
 "Engine.h" = 11
 "Engine.cpp" = 11
 "HeadlessSubsystem.h" = 11

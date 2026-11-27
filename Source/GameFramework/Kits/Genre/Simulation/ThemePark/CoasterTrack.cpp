@@ -8,7 +8,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/World/Spline/ArcLengthSpan.h"
 
 namespace sw
@@ -417,7 +417,7 @@ namespace sw
     {
     }
 
-    uint32 CoasterLayoutCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 CoasterLayoutCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<CoasterLayoutCatalog>;
@@ -426,22 +426,22 @@ namespace sw
             Element::of<&CoasterLayoutCatalog::loadRating>( "Rating" ),
             Element::of<&CoasterLayoutCatalog::loadLayout>( "Layout" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         // 열차 물리 · 평가 계수는 데이터에만 있다 — 한 번도 읽지 못한 카탈로그는 로드 실패다(열차가 C++ 기본값으로 열리지 않는다, 감사 K-4).
         if ( _physicsCount == 0 || _ratingCount == 0 )
         {
-            SW_LOG_ERROR_ID( "CoasterLayoutCatalog.PhysicsMissing", "%#: <CoasterLayoutCatalog> needs one <Physics .../> and one <Rating .../> line (every coaster rule value is data)", sourceName );
+            context.addError( "CoasterLayoutCatalog.PhysicsMissing", "<CoasterLayoutCatalog> needs one <Physics .../> and one <Rating .../> line (every coaster rule value is data)" );
             return 0;
         }
         return result._loadedCount;
     }
 
-    bool CoasterLayoutCatalog::loadPhysics( const XMLNode& node, string_view sourceName )
+    bool CoasterLayoutCatalog::loadPhysics( const XMLNode& node, ValidationContext& context )
     {
         CoasterPhysicsParams physics;
-        if ( XMLFields::readProperties( node, physics, sourceName ) == false )
+        if ( XMLFields::readProperties( node, physics, context ) == false )
         {
-            SW_LOG_ERROR_ID( "CoasterLayoutCatalog.PhysicsInvalid", "%#: <Physics> has missing or out-of-range values", sourceName );
+            context.addError( "CoasterLayoutCatalog.PhysicsInvalid", "<Physics> has missing or out-of-range values" );
             return false;
         }
         physics._ratingWeights = _physics._ratingWeights; // 평가 계수는 `<Rating>` 줄이 따로 정한다
@@ -450,12 +450,12 @@ namespace sw
         return true;
     }
 
-    bool CoasterLayoutCatalog::loadRating( const XMLNode& node, string_view sourceName )
+    bool CoasterLayoutCatalog::loadRating( const XMLNode& node, ValidationContext& context )
     {
         CoasterRatingWeights weights;
-        if ( XMLFields::readProperties( node, weights, sourceName ) == false )
+        if ( XMLFields::readProperties( node, weights, context ) == false )
         {
-            SW_LOG_ERROR_ID( "CoasterLayoutCatalog.RatingInvalid", "%#: <Rating> has missing or out-of-range values", sourceName );
+            context.addError( "CoasterLayoutCatalog.RatingInvalid", "<Rating> has missing or out-of-range values" );
             return false;
         }
         _physics._ratingWeights = weights;
@@ -463,14 +463,14 @@ namespace sw
         return true;
     }
 
-    bool CoasterLayoutCatalog::loadLayout( const XMLNode& node, string_view sourceName )
+    bool CoasterLayoutCatalog::loadLayout( const XMLNode& node, ValidationContext& context )
     {
         CoasterLayoutDef layout;
-        bool             bValid = XMLFields::readProperties( node, layout, sourceName );
-        bValid                  = GameDataXML::readChildrenInto( node, "Piece", sourceName, layout._listPiece ) && bValid;
+        bool             bValid = XMLFields::readProperties( node, layout, context );
+        bValid                  = GameDataXML::readChildrenInto( node, "Piece", context, layout._listPiece ) && bValid;
         if ( layout._listPiece.empty() )
         {
-            SW_LOG_ERROR_ID( "CoasterTrack.LayoutNoPieces", "%#: layout '%#' has no pieces", sourceName, layout._id.c_str() );
+            context.addError( "CoasterTrack.LayoutNoPieces", "layout '%#' has no pieces", layout._id.c_str() );
             bValid = false;
         }
         if ( bValid )

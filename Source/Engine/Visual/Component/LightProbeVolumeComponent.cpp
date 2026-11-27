@@ -8,6 +8,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -145,7 +146,7 @@ namespace sw
 
     bool LightProbeVolumeComponent::applyProbeData( LightProbeGrid&& grid, string_view path )
     {
-        const expected<void> valid    = grid.validate();
+        const expected<void> valid    = ValidationContext::validateToExpected( grid, {} );
         const bool           bMatches = valid.has_value() && grid._layout.matches( computeLayout(), LightProbeVolumeComponentInternal::kLayoutTolerance );
         if ( bMatches == false )
         {

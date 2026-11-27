@@ -2,15 +2,15 @@
 
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Server/IServerService.h"
@@ -177,7 +177,7 @@ namespace sw
         }
         if ( _bRunning == SW_FALSE )
             return;
-        const GameNetSession* const pNetSession = game::findSubsystem<GameNetSession>();
+        const GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
         if ( pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server )
             _runtime.setGameConnectionCount( pNetSession->getConnectedCount() ); // 디렉터리의 부하는 게임 포트의 손님 수다
         _runtime.update( nowMs );
@@ -189,9 +189,9 @@ namespace sw
         if ( bNoServerConfig )
             return {}; // 서버 설정이 없는 호스트(테스트)에서는 할 일이 없다
         const string path = OnlineServerConfig::makeConfigPath( context._serverConfigPath );
-        // 설정 타입이 이 모듈에 있다 — 엔진의 ConfigManager 는 모듈보다 오래 살므로 테이블에 등록하지 않고 이 서비스가 직접 소유한다.
+        // 설정 타입이 이 모듈에 있다 — 엔진의 ConfigSubsystem 는 모듈보다 오래 살므로 테이블에 등록하지 않고 이 서비스가 직접 소유한다.
         OnlineServerConfig     onlineConfig;
-        const ConfigReadResult result       = ConfigManager::readConfigFileInto( path, onlineConfig );
+        const ConfigReadResult result       = ConfigSubsystem::readConfigFileInto( path, onlineConfig );
         const ServerConfig&    serverConfig = *context._pServerConfig;
         // 켜고 끄는 것은 서버 설정의 칸이다. 파일은 그 칸과 맞아야 한다(맞지 않으면 어느 쪽이 맞는지 모른다).
         if ( serverConfig._bOnlineServices == false )
@@ -236,8 +236,10 @@ namespace sw
         settings._bTLS               = SW_TRUE;
         settings._tlsCertificateFile = serverConfig._tlsCertificateFile;
         settings._tlsPrivateKeyFile  = serverConfig._tlsPrivateKeyFile;
-        if ( ServerSecret::read( serverConfig._tlsPrivateKeySecretEnvironment, settings._tlsPrivateKeyPassphrase ) == false )
+        SecretText passphrase;
+        if ( ServerSecret::read( serverConfig._tlsPrivateKeySecretEnvironment, passphrase ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the TLS private key passphrase environment variable is not set", serverConfig._tlsPrivateKeySecretEnvironment } );
+        settings._tlsPrivateKeyPassphrase = string( passphrase.reveal() );
         if ( expected<void> started = _runtime.initialize( std::move( settings ), WallClock::nowUnixMilliseconds() ); started.has_value() == false ) // 예외 — 호스트 최상위(서버 서비스의 뿌리)가 시각을 정한다
             return started;
         _pKitDirectory = context._pKitDirectory;

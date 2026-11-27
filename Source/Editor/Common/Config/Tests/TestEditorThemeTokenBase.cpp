@@ -5,7 +5,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Config/EditorThemeConfig.h"
 #include "Editor/Common/Config/EditorThemeTokens.h"
@@ -28,7 +28,7 @@ namespace
             fixed_string<constant::buffer::kMax256> fileName;
             formatstring( fileName.data(), fileName.capacity(), "%#%#", name, EditorThemeTokens::kExtension );
             const AbsolutePath path = test::makeScratchPath( fileName );
-            return FileUtil::writeTextFile( path, text ) ? path : AbsolutePath{};
+            return FileUtil::writeTextFile( path, text ).has_value() ? path : AbsolutePath{};
         }
     };
     using Util = EditorThemeTokenBaseTestUtil;

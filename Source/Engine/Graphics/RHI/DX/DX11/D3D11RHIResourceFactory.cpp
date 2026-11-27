@@ -7,15 +7,17 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHIDevice.h"
-#include "Engine/Graphics/RHI/DX/DXGIFormat.h"
+#include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
+#include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureMipLayout.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -65,17 +67,29 @@ namespace sw
         return _pDevice->storeBuffer( std::move( buffer ) );
     }
 
-    void D3D11RHIResourceFactory::writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size )
+    uint64 D3D11RHIResourceFactory::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
-        const bool bInvalidSliceUpdate = slice._buffer == 0 || pData == nullptr || size == 0 || _pDevice->_immediateContext1 == nullptr;
-        if ( bInvalidSliceUpdate )
+        // 상수 버퍼도 칸이 하나다(동적 버퍼의 WRITE_DISCARD 가 프레임 칸을 드라이버에 맡긴다).
+        ID3D11Buffer* const pResource = _pDevice->resolveBuffer( buffer );
+        if ( pResource == nullptr )
+            return 0;
+        D3D11_BUFFER_DESC desc{};
+        pResource->GetDesc( &desc );
+        return desc.ByteWidth;
+    }
+
+    void D3D11RHIResourceFactory::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
+    {
+        if ( _pDevice->_immediateContext1 == nullptr )
             return;
-        ID3D11Buffer* pResource = _pDevice->resolveBuffer( slice._buffer );
+        ID3D11Buffer* pResource = _pDevice->resolveBuffer( write.getBuffer() );
         if ( pResource == nullptr )
             return;
         // 부분 갱신 상자는 16 B 상수 단위다 — 16 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리(머티리얼 바이트는 256 B 정렬이라 보통 없다)만 스택의 0 채운 상수 하나로 쓴다.
         constexpr uint32 kConstantBytes = D3D11RHIDevice::kShaderConstantBytes;
-        const uint32     writeBytes     = MathUtil::min( size, slice._size );
+        const void*      pData          = write.getData();
+        const uint32     offset         = write.getOffset();
+        const uint32     writeBytes     = write.getSize();
         const uint32     bodyBytes      = writeBytes - writeBytes % kConstantBytes;
         const uint32     tailBytes      = writeBytes - bodyBytes;
         uint8            arrTail[kConstantBytes]{};
@@ -87,12 +101,12 @@ namespace sw
         const D3D11ImmediateContext::ScopedLock context             = _pDevice->_immediateContext.lock();
         if ( bodyBytes != 0 )
         {
-            const D3D11_BOX box{ slice._offset, 0, 0, slice._offset + bodyBytes, 1, 1 };
+            const D3D11_BOX box{ offset, 0, 0, offset + bodyBytes, 1, 1 };
             _pDevice->_immediateContext1->UpdateSubresource1( pResource, 0, &box, pData, 0, 0, kPartialUpdateFlags );
         }
-        if ( tailBytes != 0 && bodyBytes + kConstantBytes <= slice._size )
+        if ( tailBytes != 0 && bodyBytes + kConstantBytes <= write.getCapacity() )
         {
-            const D3D11_BOX box{ slice._offset + bodyBytes, 0, 0, slice._offset + bodyBytes + kConstantBytes, 1, 1 };
+            const D3D11_BOX box{ offset + bodyBytes, 0, 0, offset + bodyBytes + kConstantBytes, 1, 1 };
             _pDevice->_immediateContext1->UpdateSubresource1( pResource, 0, &box, arrTail, 0, 0, kPartialUpdateFlags );
         }
     }
@@ -162,35 +176,31 @@ namespace sw
         return _pDevice->storeBufferWithSRV( std::move( buffer ), srvDesc );
     }
 
-    void D3D11RHIResourceFactory::updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource,
-                                                                       const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void D3D11RHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        const bool bInvalidBufferRegionUpdate = buffer == 0 || pBaseSource == nullptr || pRegions == nullptr || regionCount == 0 || _pDevice->_immediateContext.isValid() == false;
-        if ( bInvalidBufferRegionUpdate )
+        if ( _pDevice->_immediateContext.isValid() == false )
             return;
-        ID3D11Buffer* pResource = _pDevice->resolveBuffer( buffer );
+        ID3D11Buffer* pResource = _pDevice->resolveBuffer( regions.getBuffer() );
         if ( pResource == nullptr )
             return;
+        D3D11_BUFFER_DESC desc{};
+        pResource->GetDesc( &desc );
 
-        const uint8*                            pBase   = static_cast<const uint8*>( pBaseSource );
         const D3D11ImmediateContext::ScopedLock context = _pDevice->_immediateContext.lock();
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
+        for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
+            // 원본은 조각마다 한 번 구해 두 분기가 같이 쓴다(전체 덮기 분기가 `_srcOffset` 을 빠뜨려 원본 앞쪽을 올린 적이 있다).
+            const uint8* const pSource = regions.getRegionSource( regionIndex );
 
-            // 상자 없는 UpdateSubresource 는 버퍼 전체(ByteWidth)를 원본에서 읽는다 — 원본이 버퍼보다 짧으면(용량을 남겨 둔 풀이 줄었을 때)
-            // 원본 뒤를 넘어 읽어 드라이버 안에서 죽는다. 버퍼 전체를 덮는 조각일 때만 상자를 뺀다.
-            if ( region._dstOffset == 0 && regionCount == 1 )
+            // 상자 없는 UpdateSubresource 는 버퍼 전체(ByteWidth)를 원본에서 읽는다. 원본이 버퍼보다 짧으면 원본 뒤를 넘어 읽으므로 버퍼 전체를 덮는 조각일 때만 상자를 뺀다
+            // (범위는 입구가 봤으니 크기가 같다는 뜻이다).
+            if ( region._dstOffset == 0 && region._sizeBytes == desc.ByteWidth )
             {
-                D3D11_BUFFER_DESC desc{};
-                pResource->GetDesc( &desc );
-                if ( region._sizeBytes >= desc.ByteWidth )
-                {
-                    context->UpdateSubresource( pResource, 0, nullptr, pBase, region._sizeBytes, 0 );
-                    continue;
-                }
+                context->UpdateSubresource( pResource, 0, nullptr, pSource, region._sizeBytes, 0 );
+                continue;
             }
 
             // 부분 갱신은 상자로 준다. 버퍼는 1차원이므로 x 만 쓰고 y · z 는 1 이다.
@@ -201,7 +211,7 @@ namespace sw
             box.bottom = 1;
             box.front  = 0;
             box.back   = 1;
-            context->UpdateSubresource( pResource, 0, &box, pBase + region._srcOffset, region._sizeBytes, 0 );
+            context->UpdateSubresource( pResource, 0, &box, pSource, region._sizeBytes, 0 );
         }
     }
 
@@ -217,25 +227,10 @@ namespace sw
         return createFilledBuffer( listZero.data(), sizeBytes, D3D11_BIND_VERTEX_BUFFER );
     }
 
-    void D3D11RHIResourceFactory::updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void D3D11RHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
         // 정점 버퍼도 DEFAULT 사용 버퍼다(createFilledBuffer) — 즉시 컨텍스트의 UpdateSubresource 상자 갱신이 그대로 맞고, 순서는 드라이버가 맞춘다.
-        // 범위는 여기서 본다. 상자가 버퍼를 넘으면 D3D11 은 호출을 조용히 버린다.
-        ID3D11Buffer* pResource = ( buffer != 0 && _pDevice->_immediateContext.isValid() ) ? _pDevice->resolveBuffer( buffer ) : nullptr;
-        if ( pResource == nullptr || pRegions == nullptr )
-            return;
-        D3D11_BUFFER_DESC desc{};
-        pResource->GetDesc( &desc );
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( static_cast<uint64>( region._dstOffset ) + region._sizeBytes > desc.ByteWidth )
-            {
-                SW_LOG_ERROR_ID( "D3D11.UpdateGeometryBufferRegionsRegionOutsideByte", "updateGeometryBufferRegions: region [%#, +%#) is outside the %#-byte vertex or index buffer; skipped", region._dstOffset, region._sizeBytes, desc.ByteWidth );
-                continue;
-            }
-            updateStructuredBufferRegionsNative( buffer, pBaseSource, &region, 1 );
-        }
+        updateStructuredBufferRegionsNative( regions );
     }
 
     RHIBufferHandle D3D11RHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )
@@ -304,14 +299,7 @@ namespace sw
         const bool    bUnreadable = pBuffer == nullptr || _pDevice->_immediateContext.isValid() == false;
         if ( bUnreadable )
             return false;
-        D3D11_BUFFER_DESC bufferDesc{};
-        pBuffer->GetDesc( &bufferDesc );
-        const bool bNotReadback = bufferDesc.Usage != D3D11_USAGE_STAGING || ( bufferDesc.CPUAccessFlags & D3D11_CPU_ACCESS_READ ) == 0 || sizeBytes > bufferDesc.ByteWidth;
-        if ( bNotReadback )
-        {
-            SW_LOG_ERROR_ID( "D3D11.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer of at least %# bytes", readback.getPacked(), sizeBytes );
-            return false;
-        }
+        // 종류(STAGING · CPU 읽기로 만든 읽기 버퍼) · 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
         // Map 에서 Unmap 까지 한 덩어리로 잠근다. 부르는 쪽 계약이 "GPU 작업이 끝난 뒤" 라서(완료 콜백 안) 기다리는 Map 이다 — `DO_NOT_WAIT` 는 끝난 복사에도
         // `DXGI_ERROR_WAS_STILL_DRAWING` 을 낸다(런타임 · 드라이버의 자원 사용 추적이 쿼리 완료보다 늦게 풀린다, takeTextureReadback 과 같은 결정 5-5).
         // 기다리는 Map 은 그 추적만 맞추고 곧 돌아온다. 장치를 잃었으면 Map 이 오류로 바로 돌아와 무한히 기다리지 않는다.
@@ -324,8 +312,9 @@ namespace sw
         return true;
     }
 
-    RHITransferSubmit D3D11RHIResourceFactory::submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    RHITransferSubmit D3D11RHIResourceFactory::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
+        const RHITextureHandle         texture               = upload.getTexture();
         D3D11RHIDevice::TextureRecord* pRecord               = _pDevice->resolveTexture( texture );
         const bool                     bTextureNotUploadable = pRecord == nullptr || pRecord->_texture == nullptr || _pDevice->_immediateContext.isValid() == false;
         if ( bTextureNotUploadable )
@@ -339,47 +328,22 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadDeviceLost", "submitTextureUpload: the device was lost" );
             return RHITransferSubmit::rejected();
         }
-        if ( pRecord->_bDepth != SW_FALSE )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadTextureDepthTexture", "submitTextureUpload: texture %# is a depth texture", texture.getPacked() );
-            return RHITransferSubmit::rejected();
-        }
 
-        D3D11_TEXTURE2D_DESC texDesc{};
-        pRecord->_texture->GetDesc( &texDesc );
-        if ( desc._arraySlice >= texDesc.ArraySize )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadSliceOutRange", "submitTextureUpload: slice %# is out of range (%# slices)", desc._arraySlice, texDesc.ArraySize );
-            return RHITransferSubmit::rejected();
-        }
-
-        RHITextureMipSpan arrMip[constant::render::kMaxTextureMipCount]{};
-        const uint32      mipCount = resolveTextureUploadMips( desc, fromDXGIFormat( texDesc.Format ), texDesc.Width, texDesc.Height,
-                                                               texDesc.MipLevels, arrMip, constant::render::kMaxTextureMipCount );
-        if ( mipCount == 0 )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadUnsupportedFormatNot", "submitTextureUpload: unsupported format or not enough data (%# bytes for %#×%#, %# mips)",
-                             desc._sizeBytes, texDesc.Width, texDesc.Height, texDesc.MipLevels );
-            return RHITransferSubmit::rejected();
-        }
-
-        uint64 uploadBytes{ 0 };
-        for ( uint32 mip = 0; mip < mipCount; ++mip )
-        {
-            uploadBytes += arrMip[mip]._sizeBytes;
-        }
-        if ( uploadBytes > _pDevice->_directUploadMaxBytes )
+        // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
+        const RHITextureInfo& info     = upload.getInfo();
+        const uint32          mipCount = upload.getMipCount();
+        if ( upload.getTotalBytes() > _pDevice->_directUploadMaxBytes )
         {
             // 큰 업로드는 소스 복사를 즉시 컨텍스트 잠금 밖(스테이징 생성)으로 뺀다. 렌더 스레드의 ExecuteCommandList · Present 가 그 복사를 기다리지 않는다.
             D3D11_SUBRESOURCE_DATA arrInitialData[constant::render::kMaxTextureMipCount]{};
             for ( uint32 mip = 0; mip < mipCount; ++mip )
             {
-                arrInitialData[mip].pSysMem          = arrMip[mip]._pData;
-                arrInitialData[mip].SysMemPitch      = arrMip[mip]._rowBytes;
-                arrInitialData[mip].SysMemSlicePitch = arrMip[mip]._sizeBytes;
+                arrInitialData[mip].pSysMem          = upload.getMip( mip )._pData;
+                arrInitialData[mip].SysMemPitch      = upload.getMip( mip )._rowBytes;
+                arrInitialData[mip].SysMemSlicePitch = upload.getMip( mip )._sizeBytes;
             }
-            return _pDevice->submitStagedUpload( "submitTextureUpload", *pRecord, texDesc.Width, texDesc.Height, mipCount, arrInitialData,
-                                                 D3D11CalcSubresource( 0, desc._arraySlice, texDesc.MipLevels ), 0, 0 );
+            return _pDevice->submitStagedUpload( "submitTextureUpload", *pRecord, info._width, info._height, mipCount, arrInitialData,
+                                                 D3D11CalcSubresource( 0, upload.getArraySlice(), info._mipLevels ), 0, 0 );
         }
 
         // 작은 업로드(`_directUploadMaxBytes` 이하)는 UpdateSubresource 가 소스를 그 자리에서 복사한다(계약 1). 잠금 안의 복사가 짧아 스테이징 생성보다 싸다.
@@ -391,8 +355,8 @@ namespace sw
             return RHITransferSubmit::rejected();
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            const RHITextureMipSpan& span        = arrMip[mip];
-            const UINT               subresource = D3D11CalcSubresource( span._mip, desc._arraySlice, texDesc.MipLevels );
+            const RHITextureMipSpan& span        = upload.getMip( mip );
+            const UINT               subresource = D3D11CalcSubresource( span._mip, upload.getArraySlice(), info._mipLevels );
             context->UpdateSubresource( pRecord->_texture.Get(), subresource, nullptr, span._pData, span._rowBytes, span._sizeBytes );
         }
         const uint64 serial = _pDevice->endTransfer( context, std::move( query ) );
@@ -400,13 +364,14 @@ namespace sw
         return _pDevice->_transferSerials.makeAccepted( serial );
     }
 
-    RHITransferSubmit D3D11RHIResourceFactory::submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
+    RHITransferSubmit D3D11RHIResourceFactory::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
+        const RHITextureHandle         texture                     = upload.getTexture();
         D3D11RHIDevice::TextureRecord* pRecord                     = _pDevice->resolveTexture( texture );
-        const bool                     bTextureRegionNotUploadable = pRecord == nullptr || pRecord->_texture == nullptr || _pDevice->_immediateContext.isValid() == false || pRecord->_bDepth != SW_FALSE;
+        const bool                     bTextureRegionNotUploadable = pRecord == nullptr || pRecord->_texture == nullptr || _pDevice->_immediateContext.isValid() == false;
         if ( bTextureRegionNotUploadable )
         {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing, a depth texture, or the device context is not usable", texture.getPacked() );
+            SW_LOG_ERROR_ID( "D3D11.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing or the device context is not usable", texture.getPacked() );
             return RHITransferSubmit::rejected();
         }
         // 장치를 잃은 뒤에는 전송이 끝나지 않아 스테이징 예산도 돌아오지 않는다 — Busy 를 영원히 되풀이하지 않게 진입에서 거절한다(계약 2).
@@ -416,14 +381,10 @@ namespace sw
             return RHITransferSubmit::rejected();
         }
 
-        D3D11_TEXTURE2D_DESC texDesc{};
-        pRecord->_texture->GetDesc( &texDesc );
-        uint32 rowBytes{ 0 };
-        if ( validateTextureRegionUpload( fromDXGIFormat( texDesc.Format ), texDesc.Width, texDesc.Height, texDesc.MipLevels, texDesc.ArraySize, desc, rowBytes ) == false )
-            return RHITransferSubmit::rejected();
-
-        const UINT   subresource = D3D11CalcSubresource( desc._mip, desc._arraySlice, texDesc.MipLevels );
-        const uint32 uploadBytes = rowBytes * desc._height;
+        const RHITextureRegionUploadDesc& desc        = upload.getRegion();
+        const uint32                      rowBytes    = upload.getRowBytes();
+        const uint32                      uploadBytes = upload.getSizeBytes();
+        const UINT                        subresource = D3D11CalcSubresource( desc._mip, desc._arraySlice, upload.getInfo()._mipLevels );
         if ( uploadBytes > _pDevice->_directUploadMaxBytes )
         {
             // 큰 구간은 소스 복사를 즉시 컨텍스트 잠금 밖(스테이징 생성)으로 뺀다. 스테이징은 구간 크기 한 장이고 (x, y) 에 복사한다.
@@ -512,21 +473,10 @@ namespace sw
         (void)_pDevice->_readbackTable.take( ticket._serial, readback ); // 없으면 업로드 티켓이거나 이미 가져감 · 버림이다 — 계약상 아무 일도 하지 않는다
     }
 
-    RHIFormat D3D11RHIResourceFactory::getTextureFormat( RHITextureHandle texture ) const
+    RHITransferSubmit D3D11RHIResourceFactory::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        const D3D11RHIDevice::TextureRecord* pRecord = _pDevice->resolveTexture( texture );
-        if ( pRecord == nullptr || pRecord->_texture == nullptr )
-            return RHIFormat::Unknown;
-        D3D11_TEXTURE2D_DESC texDesc{};
-        pRecord->_texture->GetDesc( &texDesc );
-        // 깊이는 typeless 로 만들어져 DXGI 역변환이 Unknown 을 준다. 레코드 플래그로 되돌린다.
-        if ( pRecord->_bDepth != SW_FALSE )
-            return RHIFormat::D24_UNORM_S8_UINT;
-        return fromDXGIFormat( texDesc.Format );
-    }
-
-    RHITransferSubmit D3D11RHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
-    {
+        const RHITextureHandle         texture             = checked.getTexture();
+        const RHITextureMipSpan&       outLayout           = checked.getLayout();
         D3D11RHIDevice::TextureRecord* pRecord             = _pDevice->resolveTexture( texture );
         const bool                     bTextureNotReadable = pRecord == nullptr || pRecord->_texture == nullptr || _pDevice->_device == nullptr || _pDevice->_immediateContext.isValid() == false;
         if ( bTextureNotReadable || _pDevice->pollDeviceLost() ) // 장치를 잃었으면 진입에서 Rejected 다(계약 2)
@@ -535,21 +485,13 @@ namespace sw
             return RHITransferSubmit::rejected();
         }
 
+        // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
+        // 깊이는 typeless(R24G8)로 만들어져 있다. 같은 포맷의 스테이징으로 통째로 복사하고 가져갈 때 0..1 float32 로 바꾼다(kRHIDepthReadbackFormat).
         D3D11_TEXTURE2D_DESC texDesc{};
         pRecord->_texture->GetDesc( &texDesc );
-        if ( mip >= texDesc.MipLevels || arraySlice >= texDesc.ArraySize )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureReadbackMipSliceOut", "submitTextureReadback: mip %# / slice %# is out of range (%# mips, %# slices)", mip, arraySlice, texDesc.MipLevels, texDesc.ArraySize );
-            return RHITransferSubmit::rejected();
-        }
-        // 깊이는 typeless(R24G8)로 만들어져 있다. 같은 포맷의 스테이징으로 통째로 복사하고 가져갈 때 0..1 float32 로 바꾼다(kRHIDepthReadbackFormat).
-        const bool      bDepth       = pRecord->_bDepth != SW_FALSE;
-        const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : fromDXGIFormat( texDesc.Format );
-        if ( computeRHITextureMipLayout( layoutFormat, texDesc.Width, texDesc.Height, mip, outLayout ) == false )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureReadbackUnsupportedFormatX", "submitTextureReadback: unsupported format for %#x%# mip %#", texDesc.Width, texDesc.Height, mip );
-            return RHITransferSubmit::rejected();
-        }
+        const bool   bDepth     = checked.isDepth();
+        const uint32 mip        = checked.getMip();
+        const uint32 arraySlice = checked.getArraySlice();
 
         // 밉 하나 크기의 스테이징 텍스처로 복사하고, 이벤트 쿼리가 그 복사 뒤를 지나면 가져갈 수 있다(`takeTextureReadback` 이 기다리는 Map 으로 읽는다).
         D3D11_TEXTURE2D_DESC stagingDesc = texDesc;
@@ -773,29 +715,26 @@ namespace sw
         return RHIMemoryTracker::computeTextureLogicalBytes( desc );
     }
 
-    bool D3D11RHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo )
+    bool D3D11RHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         const D3D11RHIDevice::TextureRecord* const pRecord = _pDevice->resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_texture == nullptr )
             return false;
         D3D11_TEXTURE2D_DESC texDesc{};
         pRecord->_texture->GetDesc( &texDesc );
+        // 깊이는 typeless 로 만들어 DXGI 역변환이 Unknown 을 준다. 레코드 깃발로 되돌린다.
+        outInfo._format               = pRecord->_bDepth != SW_FALSE ? constant::render::kDepthStencilFormat : fromDXGIFormat( texDesc.Format );
+        outInfo._width                = pRecord->_width;
+        outInfo._height               = pRecord->_height;
+        outInfo._mipLevels            = pRecord->_mipLevels;
+        outInfo._arraySize            = pRecord->_arraySize;
         outInfo._dimension            = pRecord->_dimension;
+        outInfo._bRenderTarget        = ( texDesc.BindFlags & D3D11_BIND_RENDER_TARGET ) != 0 ? SW_TRUE : SW_FALSE;
+        outInfo._bDepthStencil        = pRecord->_bDepth;
         outInfo._bShaderResource      = pRecord->_srv != nullptr ? SW_TRUE : SW_FALSE;
         outInfo._bUnorderedAccess     = ( texDesc.BindFlags & D3D11_BIND_UNORDERED_ACCESS ) != 0 ? SW_TRUE : SW_FALSE;
         outInfo._bFirstUploadComplete = _pDevice->_transferSerials.isFirstUploadComplete( pRecord->_transferSerials ) ? SW_TRUE : SW_FALSE;
         return true;
-    }
-
-    uint32 D3D11RHIResourceFactory::findConstantPageBytesNative( RHIBufferHandle buffer )
-    {
-        // `*SetConstantBuffers1`(D3D11.1)이 없는 장치는 구간을 걸 수 없다.
-        ID3D11Buffer* const pResource = _pDevice->_bConstantBufferSlices != SW_FALSE ? _pDevice->resolveBuffer( buffer ) : nullptr;
-        if ( pResource == nullptr )
-            return 0;
-        D3D11_BUFFER_DESC bufferDesc{};
-        pResource->GetDesc( &bufferDesc );
-        return ( bufferDesc.BindFlags & D3D11_BIND_CONSTANT_BUFFER ) != 0 ? bufferDesc.ByteWidth : 0u;
     }
 
     RHITextureSRVIndex D3D11RHIResourceFactory::registerBindlessTextureNative( RHITextureHandle texture )

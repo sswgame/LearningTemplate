@@ -2,7 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 #include "Engine/Asset/AssetManager.h"
@@ -26,7 +26,7 @@
 #include "GameFramework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 // 모드 세션 — 엔진 팩 VFS 에 올리고 · 덮어쓰기가 낱개 파일 위에 서고 · 세션이 끝나면 내려간다. 바깥 폴더의 잘못된 모드는 하나도 올리지 않고 거절한다.
-// 기본 리소스는 케이스 도메인(`testproject/…`, 붙인 디스크 도메인 — 낱개 파일을 먼저 읽는 자리)이다.
+// 기본 에셋은 케이스 도메인(`testproject/…`, 붙인 디스크 도메인 — 낱개 파일을 먼저 읽는 자리)이다.
 
 using namespace sw;
 
@@ -59,10 +59,10 @@ namespace
 
         static bool writeText( const AbsolutePath& path, string_view text )
         {
-            return FileUtil::writeTextFile( path, text );
+            return FileUtil::writeTextFile( path, text ).has_value();
         }
 
-        /** @brief 설치 폴더에 매니페스트를 씁니다(덮어쓰기는 기본 리소스 하나). */
+        /** @brief 설치 폴더에 매니페스트를 씁니다(덮어쓰기는 기본 에셋 하나). */
         static bool writeManifest( const AbsolutePath& installFolder, string_view id )
         {
             StringBuilder<constant::buffer::kMax512> text;
@@ -70,7 +70,7 @@ namespace
             return writeText( installFolder.join( id ).join( ModManifest::kFileName ), text.view() );
         }
 
-        /** @brief 소스 모드 하나(새 리소스 하나 + 기본 리소스 덮어쓰기)를 씁니다. */
+        /** @brief 소스 모드 하나(새 에셋 하나 + 기본 에셋 덮어쓰기)를 씁니다. */
         static bool writeSourceMod( const AbsolutePath& installFolder, string_view id )
         {
             const AbsolutePath                       content = installFolder.join( id ).join( ModPackBuilder::kSourceFolderName );
@@ -143,7 +143,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
         sourceHash = session.getDigest()._configHash;
     }
     SW_REQUIRE_TRUE( ModPackBuilder::buildFromFolder( source, modDir.join( ModPackBuilder::kPackFileName ), Internal::makeSettings(), Internal::makeStorage() ) );
-    SW_REQUIRE_TRUE( FileUtil::removeDirectory( source ) );
+    SW_REQUIRE_TRUE( FileUtil::removeDirectory( source ).has_value() );
 
     ModAllowList allowList;
     {
@@ -192,7 +192,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     SW_EXPECT_LOG( "ModSession.PackShape" );
     SW_EXPECT_FALSE( tryApply( { "both" } ) );
 
-    // 밝히지 않은 기본 리소스를 덮어쓰는 항목.
+    // 밝히지 않은 기본 에셋을 덮어쓰는 항목.
     const auto writePack = [&installFolder]( string_view id, const vector<std::pair<string, string>>& listEntry )
     {
         return TestModSessionInternal::writeManifest( installFolder, id ) &&
@@ -228,9 +228,10 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
 
     // 매니페스트 id 와 폴더 이름이 다르다(다른 모드를 흉내 낸다).
     SW_REQUIRE_TRUE( Internal::writeManifest( installFolder, "real" ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( installFolder.join( "fake" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( installFolder.join( "fake" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::copyFile( installFolder.join( "real" ).join( ModManifest::kFileName ),
-                                         installFolder.join( "fake" ).join( ModManifest::kFileName ) ) );
+                                         installFolder.join( "fake" ).join( ModManifest::kFileName ) )
+                         .has_value() );
     SW_EXPECT_LOG( "ModSession.IDMismatch" );
     SW_EXPECT_FALSE( tryApply( { "fake" } ) );
 
@@ -238,7 +239,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
 }
 
 // 층을 밝힌 모드는 엔진 덮어쓰기 층 끝에 자기 층 뿌리를 더하고, 기본 표는 원본을 부모로 항목이 더해져 읽힌다. 세션이 끝나면 층 목록이 앞 값으로 돌아간다.
-// 층 폴더에 밝히지 않은 파일이 있으면(정책을 지나지 않고 기본 리소스를 바꾼다) 하나도 올리지 않는다.
+// 층 폴더에 밝히지 않은 파일이 있으면(정책을 지나지 않고 기본 에셋을 바꾼다) 하나도 올리지 않는다.
 SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
 {
     using Internal = TestModSessionInternal;
@@ -403,7 +404,7 @@ SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
     SW_REQUIRE_TRUE( ModPackBuilder::buildFromFolder( source, packPath, Internal::makeSettings(), Internal::makeStorage() ) );
 
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath.str() ) );
+    SW_REQUIRE_TRUE( reader.open( packPath ) );
     PackFileEntry texture;
     PackFileEntry data;
     SW_REQUIRE_TRUE( reader.getFileEntry( texturePath, texture ) );
@@ -411,5 +412,5 @@ SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
     SW_EXPECT_TRUE( texture._storage == PackEntryStorage::Stored );
     SW_EXPECT_TRUE( data._storage == PackEntryStorage::Blocks );
     reader.close();
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

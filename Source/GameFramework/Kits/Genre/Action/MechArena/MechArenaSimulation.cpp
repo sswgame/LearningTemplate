@@ -6,7 +6,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Network/NetMessageChannel.h"
 #include "Engine/Reflection/TypeFqn.h"
@@ -43,10 +43,10 @@ namespace sw
             return healthMachine;
         }
 
-        /** @brief 기체 정의에서 부스트(과열형 `ResourceGauge`) 설정을 만듭니다(범위는 `ResourceGauge::initialize` 가 본다). */
-        ResourceGaugeSettings makeMechBoost( const MechDef& mech )
+        /** @brief 기체 정의에서 부스트(과열형 `RegenGauge`) 설정을 만듭니다(범위는 `RegenGauge::initialize` 가 본다). */
+        RegenGaugeSettings makeMechBoost( const MechDef& mech )
         {
-            ResourceGaugeSettings boost;
+            RegenGaugeSettings boost;
             boost._max                  = mech._boostMax;
             boost._regenRate            = mech._boostRegen;
             boost._regenDelay           = mech._boostRegenDelay;
@@ -232,21 +232,25 @@ namespace sw
                 const Ray   ray{ from, segment / length };
                 int32       hitPilot    = constant::invalid_index::kInt32;
                 float32     hitDistance = length;
+                float3      hitCenter{};
                 for ( int32 other = 0; other < _world.getPilotCount(); ++other )
                 {
                     const MechPilot& candidate = _world._listPilot[static_cast<size_t>( other )];
                     float32          distance  = 0.0f;
                     if ( projectile.hasHit( other ) || _world.isEnemyTarget( ownerTeam, other ) == false )
                         continue;
-                    if ( Ray::intersectSphere( ray, _world.computeCenter( candidate ), candidate.getMech()->_radius, hitDistance, distance ) && distance <= hitDistance )
+                    const float3 center = _world.computeCenter( candidate );
+                    if ( Ray::intersectSphere( ray, center, candidate.getMech()->_radius, hitDistance, distance ) && distance <= hitDistance )
                     {
                         hitDistance = distance;
                         hitPilot    = other;
+                        hitCenter   = center;
                     }
                 }
                 if ( hitPilot >= 0 )
                 {
                     outHit._position = from + ray._direction * hitDistance;
+                    outHit._normal   = ProjectileHit::makeBodyNormal( outHit._position, hitCenter, ray._direction );
                     outHit._other    = hitPilot;
                     outHit._kind     = ProjectileHitKind::Target;
                     return true;
@@ -256,9 +260,15 @@ namespace sw
             const bool               bOutside = MathUtil::abs( to._x ) > settings._arenaHalfSize || MathUtil::abs( to._z ) > settings._arenaHalfSize || to._y < 0.0f || to._y > settings._ceiling;
             if ( bOutside == false )
                 return false;
-            // 판 밖은 표면이다 — 튕기는 탄이 아니면 여기서 끝난다(판 밖 탄은 스냅샷 양자화 범위 밖이다).
+            // 판 밖은 표면이다 — 튕기는 탄이 아니면 여기서 끝난다(판 밖 탄은 스냅샷 양자화 범위 밖이다). 법선은 넘은 경계의 안쪽이다.
             outHit._position = to;
-            outHit._kind     = ProjectileHitKind::Surface;
+            if ( MathUtil::abs( to._x ) > settings._arenaHalfSize )
+                outHit._normal = float3{ to._x > 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f };
+            else if ( MathUtil::abs( to._z ) > settings._arenaHalfSize )
+                outHit._normal = float3{ 0.0f, 0.0f, to._z > 0.0f ? -1.0f : 1.0f };
+            else
+                outHit._normal = float3{ 0.0f, to._y < 0.0f ? 1.0f : -1.0f, 0.0f };
+            outHit._kind = ProjectileHitKind::Surface;
             return true;
         }
 
@@ -343,7 +353,7 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the deck mech is unknown or its data is incomplete" } );
             // 기체를 바꿀 때마다 체력과 부스트를 다시 짜므로(equipMech) 덱의 모든 기체가 지금 범위 안이어야 한다(거절 사유는 각 initialize 가 남긴다).
             HealthStateMachine probeHealthMachine;
-            ResourceGauge      probeBoost;
+            RegenGauge         probeBoost;
             if ( probeHealthMachine.initialize( makeMechHealthMachine( *pMech ) ) == false || probeBoost.initialize( makeMechBoost( *pMech ) ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the deck mech health or boost settings are out of range" } );
             deckCost += pMech->_cost;

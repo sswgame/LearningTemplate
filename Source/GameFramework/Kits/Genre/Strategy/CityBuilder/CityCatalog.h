@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -288,11 +288,11 @@ namespace sw
     private:
         static constexpr size_t      kMaxTerrainCount = 256;           ///< 도시의 칸이 땅을 uint8 번호로 든다
         static constexpr const utf8* kXMLRootName     = "CityCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadBuilding( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadHouseLevel( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadBuilding( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadHouseLevel( const XMLNode& node, ValidationContext& context );
         /** @brief `<Rules>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool loadRules( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<CityTerrainDef>  _terrainCatalog;

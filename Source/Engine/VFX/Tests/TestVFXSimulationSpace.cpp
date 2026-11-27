@@ -6,16 +6,17 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/ScopedGlobalVariableValue.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/VFX/GPUParticle.h"
 #include "Engine/VFX/VFXCPUSimulation.h"
 #include "Engine/VFX/VFXComponent.h"
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/VFX/VFXGPUEmitter.h"
-#include "Engine/VFX/VFXParticle.h"
 
 using namespace sw;
 
@@ -75,7 +76,7 @@ namespace
 SW_TEST_CASE( VFXSimulationSpaceTest, ParticlesSpawnInsideTheBox )
 {
     const VFXEmitterDef emitter = Util::makeEmitter( VFXSimulationSpace::World );
-    SW_EXPECT_TRUE( emitter.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
     SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( VFXSimulationTarget::CPU ) );
     SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( VFXSimulationTarget::GPU ) );
     SW_EXPECT_TRUE( Util::makeEmitter( VFXSimulationSpace::Local ).computeSupportedTargets().has( VFXSimulationTarget::GPU ) );
@@ -156,10 +157,10 @@ SW_TEST_CASE( VFXSimulationSpaceTest, OpenSkyEmitterIsNotBornUnderARoof )
     emitter._collision._openSkyDistance = 30.0f;
     {
         SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
-        SW_EXPECT_FALSE( emitter.validate( "test" ) );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( emitter, "test" ) );
     }
     emitter._collision._mode = VFXCollisionMode::Kill;
-    SW_EXPECT_TRUE( emitter.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
     const Util::HalfRoofScene scene;
     VFXCPUSimulation          simulation{ make_shared<const VFXEmitterDef>( emitter ), 7u, 1.0f };
     for ( uint32 step = 0; step < 10; ++step )

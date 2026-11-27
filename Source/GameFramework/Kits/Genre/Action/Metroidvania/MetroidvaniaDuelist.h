@@ -1,6 +1,6 @@
 /**
  * @file MetroidvaniaDuelist.h
- * @brief 2D 소울라이크의 맞붙기를 다룹니다. 스태미나(기반 `ResourceGauge`), 패리(기반 `TimingJudge` 창이며 성공하면 반격 배율), 막기(스태미나로 받고 모자라면 가드 붕괴),
+ * @brief 2D 소울라이크의 맞붙기를 다룹니다. 스태미나(기반 `RegenGauge`), 패리(기반 `TimingJudge` 창이며 성공하면 반격 배율), 막기(스태미나로 받고 모자라면 가드 붕괴),
  *        강인도(기반 `HealthStateMachine` 의 poise이며 깎이면 비틀거리고 그 상대에게는 반격 배율)를 관리합니다.
  * @details 시간은 `update` 로만 흐른다(결정적이다). 패리 판정의 목표 시각은 "공격이 닿는 순간", 곧 `receiveAttack` 을 호출한 시각이고, 누른 시각은 `pressParry` 를
  *          호출한 시각이다. 너무 일찍 누르면(창 밖) 패리가 아니라 그냥 맞는다.
@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -18,7 +18,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Combat/Health/HealthStateMachine.h"
-#include "GameFramework/Runtime/Character/Combat/Health/ResourceGauge.h"
+#include "GameFramework/Runtime/Character/Combat/Health/RegenGauge.h"
 
 namespace sw
 {
@@ -26,13 +26,15 @@ namespace sw
     class MetroidvaniaCatalog;
 
     /** @brief 공격을 받은 결과입니다. */
+    ENUM()
     enum class MetroidvaniaDefenseResult : uint8
     {
         Hit = 0,     ///< 그냥 맞았다
         Blocked,     ///< 막았다(스태미나를 쓰고 체력은 조금 깎인다)
         GuardBroken, ///< 막았지만 스태미나가 모자라 가드가 깨졌다(그대로 맞는다)
         Parried,     ///< 패리에 성공했다(피해가 없고 반격 배율이 열린다)
-        Ignored      ///< 이미 죽었다
+        Ignored,     ///< 이미 죽었다
+        Count
     };
 
     /** @brief `receiveAttack` 한 번의 결과입니다. */
@@ -92,11 +94,11 @@ namespace sw
         float32                   getTime() const { return _time; }
         const HealthStateMachine& getHealthMachine() const { return _healthMachine; }
         HealthStateMachine&       getHealthMachine() { return _healthMachine; }
-        const ResourceGauge&      getStamina() const { return _stamina; }
-        ResourceGauge&            getStamina() { return _stamina; }
+        const RegenGauge&         getStamina() const { return _stamina; }
+        RegenGauge&               getStamina() { return _stamina; }
 
         /**
-         * @brief 체력(`HealthStateMachine`), 지구력(`ResourceGauge`), 시각, 패리를 누른 시각, 반격 창, 받는 피해 배율, 막기를 씁니다. 카탈로그 규칙은 `initialize` 에서 받은 것이라 싣지 않습니다.
+         * @brief 체력(`HealthStateMachine`), 지구력(`RegenGauge`), 시각, 패리를 누른 시각, 반격 창, 받는 피해 배율, 막기를 씁니다. 카탈로그 규칙은 `initialize` 에서 받은 것이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
@@ -104,7 +106,7 @@ namespace sw
     private:
         const MetroidvaniaCatalog*        _pCatalog;
         SW_CODEC_STATE HealthStateMachine _healthMachine;
-        SW_CODEC_STATE ResourceGauge      _stamina;
+        SW_CODEC_STATE RegenGauge         _stamina;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _time;
         PROPERTY( RuntimeState )

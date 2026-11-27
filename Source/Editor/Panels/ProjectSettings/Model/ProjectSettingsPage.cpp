@@ -11,9 +11,9 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -143,17 +143,17 @@ namespace sw::editor
             pPackPage->_entry._page                   = string( PackEngineSettings::StaticType()->_name.c_str() );
             pPackPage->_entry._typeName               = pPackPage->_entry._page;
             pPackPage->_entry._elementName            = PackEngineSettings::kElementName;
-            pPackPage->_entry._relativePath           = FileUtil::joinPath( FileUtil::joinPath( constant::path::kContentFolder, packRoot.get() ), PackEngineSettings::kPackRelativePath );
+            pPackPage->_entry._relativePath           = PathText::joinPath( PathText::joinPath( constant::path::kContentFolder, packRoot.get() ), PackEngineSettings::kPackRelativePath );
             pPackPage->_entry._absolutePath           = packFolder.join( PackEngineSettings::kPackRelativePath );
             pPackPage->_absolutePath                  = pPackPage->_entry._absolutePath;
             pPackPage->_bTypeFound                    = registry.findType( PackEngineSettings::StaticType()->_name ) != nullptr;
             outListPage.push_back( std::move( pPackPage ) );
         }
 
-        const ConfigManager* const pConfigManager = editor::findSubsystem<ConfigManager>();
+        const ConfigSubsystem* const pConfigManager = editor::findSubsystem<ConfigSubsystem>();
         if ( pConfigManager == nullptr )
         {
-            SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsEditorServices", "Project settings: the editor services have no ConfigManager - there is nothing to list" );
+            SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsEditorServices", "Project settings: the editor services have no ConfigSubsystem - there is nothing to list" );
             return;
         }
         vector<ProjectSettingsEntry> listEntry;

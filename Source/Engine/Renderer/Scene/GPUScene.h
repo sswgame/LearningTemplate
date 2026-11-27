@@ -11,8 +11,8 @@
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
+#include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
-#include "Engine/Graphics/RHI/RHIIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
@@ -21,6 +21,7 @@
 #include "Engine/Renderer/Scene/GPUMeshVertexPool.h"
 #include "Engine/Renderer/Scene/GPUSceneSlotBuffer.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
+#include "Engine/Renderer/Scene/MaterialFallbackBufferSet.h"
 
 namespace sw
 {
@@ -29,6 +30,7 @@ namespace sw
     class IRHICommandList;
     class IRHIDevice;
     class Mesh;
+    struct Frustum;
 
     /**
      * @brief 뷰 하나가 가지는 컬링 산출물(간접 인자와 가시 인스턴스 목록)입니다.
@@ -129,8 +131,8 @@ namespace sw
         uint32 _visibleBase{ 0 };
         /// @brief LOD 그룹의 머리 배치(단계 0)에서 그룹의 단계 수입니다(`GPUMeshBatch::_lodLevelCount`, 0 이면 그룹이 아니다). 컬링이 인스턴스의 머리 배치 행에서 읽는다.
         uint32 _lodLevelCount{ 0 };
-        /// @brief LOD 그룹의 낮은 단계 배치 행에서 이 단계로 넘어가는 화면 크기 임계값입니다(`GPUMeshBatch::_lodScreenSize`). 컬링이 머리 + 단계 번호 행에서 읽는다.
-        float32 _lodScreenSize{ 0.0f };
+        /// @brief LOD 그룹의 낮은 단계 배치 행에서 그 단계의 단순화 오차(메시 공간 단위)입니다(`GPUMeshBatch::_lodError`). 컬링이 머리 + 단계 번호 행에서 읽는다.
+        float32 _lodError{ 0.0f };
         /// @brief 배치 메시의 UV 밀도(`Mesh::getUVDensity`)와 평균 변 길이(`Mesh::getMeanEdgeLength`)입니다. 머티리얼 변위가 원래 꼭짓점의 높이 밉을 고른다(material_displacement.hlsli).
         float32 _uvDensity{ 0.0f };
         float32 _meanEdgeLength{ 0.0f };
@@ -164,6 +166,9 @@ namespace sw
      * @details GPU 버퍼와 핸들은 프레임을 넘어 재사용한다. GPU 상태까지 통째로 바꿔 끼우면 직전 프레임에 올린 버퍼를
      *          `releaseGPU` 없이 잃어 매 프레임 새로 만드는 리크가 된다. 그래서 스냅샷만 교체하고 GPU 쪽은 여기에 남긴다.
      */
+    class RenderPSOCache;
+    class ShaderBindingLayout;
+
     class SW_API GPUScene
     {
     public:
@@ -205,6 +210,13 @@ namespace sw
         bool areMeshesCreatedBeforeHandoff() const { return _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE; }
         /** @brief GPU 버퍼를 해제합니다. */
         void releaseGPU( IRHIDevice* pDevice );
+        /**
+         * @brief 머티리얼이 없는 배치가 거는 폴백 머티리얼 버퍼를 PSO 저장소 @p cache 의 레이아웃에 맞춥니다 — 맞춘 뒤 저장소에 새 레이아웃이 등록됐을 때만 짓는다(등록 번호를 본다).
+         * @details 기록 전(셋업 · 프레임 준비)에만 부른다. PSO 가 아니라 배치가 거는 버퍼라 PSO 관리자가 아니라 씬이 쥔다(언리얼이 기본 머티리얼의 렌더 프록시를 늘 준비해 두는 자리).
+         */
+        void ensureMaterialFallbackBuffers( IRHIDevice* pDevice, const RenderPSOCache& cache );
+        /** @brief 레이아웃 @p pLayout 의 폴백 머티리얼 버퍼입니다. 머티리얼 버퍼를 선언하지 않는 셰이더 · 아직 맞추지 않은 레이아웃이면 nullptr 입니다. */
+        const RHIStructuredBuffer* findMaterialFallback( const ShaderBindingLayout* pLayout ) const { return _materialFallback.find( pLayout ); }
 
         /** @brief 칸 순 인스턴스 목록입니다(원소 번호가 GPUScene 칸, 구멍 포함). 그리는 순서는 차례 → 칸 목록(`getInstanceOrderBuffer`)이 정한다. */
         const vector<GPUInstance>& getInstances() const { return _snapshot.getInstances(); }
@@ -403,6 +415,33 @@ namespace sw
         bool hasDistortionBatches() const { return _bDistortionBatches != SW_FALSE; }
         /** @brief 배치 가운데 굴절 머티리얼(`kMaterialRefractionDefine` — 물 · 유리)이 있으면 true 입니다. 없으면 반투명 패스가 장면 색 · 깊이 사본을 필요로 하지 않는다. `hasDistortionBatches` 와 같은 때 정한다. */
         bool hasRefractionBatches() const { return _bRefractionBatches != SW_FALSE; }
+        /**
+         * @brief 굴절 · 왜곡 머티리얼 배치의 번호(`getAllBatches` 순서 = 간접 인자 번호)와 종류입니다. `hasDistortionBatches` 와 같은 때 정한다.
+         * @details 주 시점 컬링이 그 배치를 그렸는지 몇 프레임 늦게 되읽어 보이지 않는 동안 그 패스를 뺀다(`PassVisibilityReadback`).
+         */
+        struct ScreenEffectBatch
+        {
+            uint32 _batchIndex{ 0 };
+            uint8  _bRefraction{ SW_FALSE };
+            uint8  _bDistortion{ SW_FALSE };
+        };
+        const vector<ScreenEffectBatch>& getScreenEffectBatches() const { return _listScreenEffectBatch; }
+        /**
+         * @brief 이번 프레임 GPU 컬링이 배치 @p batchIndex 를 그릴 수 있으면(인스턴스 하나라도 @p frustum 과 겹치면) true 입니다.
+         * @details 컬링의 구 판정(`gpu_cull.hlsl` `isVisible`)과 같은 경계를 반지름을 조금 넓혀 본다. 틀리면 그리는 쪽으로 틀린다.
+         *          CPU 가 경계를 모르는 배치(LOD 낮은 단계, GPU 메시 입자가 칸을 쓰는 불투명 배치, GPU 가 돌리는 인스턴스)는 true 다.
+         */
+        [[nodiscard]] bool mayDrawInFrustum( uint32 batchIndex, const Frustum& frustum ) const;
+        /**
+         * @brief 뷰마다 간접 인자 버퍼에서 컬링 통계를 적는 원소의 번호입니다 — 배치 구간(압축 구간이 있으면 세 구간) 바로 뒤 하나다.
+         * @details 렌더 디버거가 켤 때만 컬링이 센다(gpu_cull.hlsl `g_CullStats` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림). 컴퓨트 쓰기 칸(u0..u3)이 모두 차서
+         *          따로 버퍼를 걸 수 없어 이미 걸린 인자 버퍼 끝에 둔다.
+         */
+        uint32 getCullStatsArgIndex() const
+        {
+            const uint32 batchCount = static_cast<uint32>( _snapshot.getAllBatches().size() );
+            return _bHasCompactSegments != SW_FALSE ? 3u * batchCount : batchCount;
+        }
 
     private:
         /// @brief 그룹에서 (버퍼, SRV, 원소 수)를 찾는 테이블입니다. 배치 루프가 조회 대신 읽습니다. 프레임마다 다시 채웁니다.
@@ -460,7 +499,8 @@ namespace sw
 
     private:
         /** @brief 패킷에서 받은 스냅샷입니다. 이 안의 것만 GT 가 만든 값입니다. */
-        GPUSceneSnapshot _snapshot;
+        GPUSceneSnapshot          _snapshot;
+        vector<ScreenEffectBatch> _listScreenEffectBatch; ///< 굴절 · 왜곡 배치(`getScreenEffectBatches`)
         /**
          * @brief 배치마다의 렌더 쪽 값입니다(`_snapshot` 의 배치와 같은 번호). 스냅샷을 받을 때마다 기본값으로 다시 깔고(`applyCPUSnapshot`) upload 가 채운다.
          * @details 예전에는 받은 배치 사본에 덧썼다 — 프레임마다 새 사본이 왔으므로 다시 까는 것이 같은 수명이다.
@@ -468,9 +508,11 @@ namespace sw
         vector<GPUMeshBatchBinding> _listBatchBinding;
         /// @brief 셰이더 경로에서 머티리얼 데이터 GPU 버퍼를 찾는 맵입니다(RT 영속, 스냅샷 교체와 무관).
         unordered_map<string, GPUMaterialGroupBuffer> _mapMaterialGroupBuffer;
-        vector<uint8>                                 _listMaterialScratch;
-        vector<RHIBufferCopyRegion>                   _listMaterialRegionScratch;
-        vector<ResolvedGroup>                         _listResolvedGroupScratch;
+        /// @brief 머티리얼이 없는 배치가 거는 폴백 머티리얼 버퍼와, 맞춘 PSO 저장소의 레이아웃 등록 번호입니다(`ensureMaterialFallbackBuffers`).
+        MaterialFallbackBufferSet   _materialFallback;
+        vector<uint8>               _listMaterialScratch;
+        vector<RHIBufferCopyRegion> _listMaterialRegionScratch;
+        vector<ResolvedGroup>       _listResolvedGroupScratch;
         /// @brief 마지막으로 올린 머티리얼 그룹 목록입니다(공유 참조). 이번 스냅샷의 목록과 같은 객체면 올릴 것이 없다. GPU 버퍼를 놓으면 비운다.
         shared_ptr<const vector<GPUMaterialGroup>> _pUploadedMaterialGroups;
         vector<RHIDrawIndexedIndirectCommand>      _listScratchIndirectCmd;

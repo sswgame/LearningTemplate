@@ -51,7 +51,7 @@ namespace sw
     {
         for ( uint32 layerIndex = 0; layerIndex < kUILayerCount; ++layerIndex )
         {
-            if ( UILayerUtil::contains( layers, static_cast<UILayer>( layerIndex ) ) )
+            if ( hasUILayer( layers, static_cast<UILayer>( layerIndex ) ) )
                 ++_arrLayerHideCount[layerIndex];
         }
         rebuildHiddenLayers();
@@ -61,7 +61,7 @@ namespace sw
     {
         for ( uint32 layerIndex = 0; layerIndex < kUILayerCount; ++layerIndex )
         {
-            if ( UILayerUtil::contains( layers, static_cast<UILayer>( layerIndex ) ) == false )
+            if ( hasUILayer( layers, static_cast<UILayer>( layerIndex ) ) == false )
                 continue;
             SW_ASSERT( _arrLayerHideCount[layerIndex] > 0 );
             if ( _arrLayerHideCount[layerIndex] > 0 )
@@ -76,7 +76,7 @@ namespace sw
         for ( uint32 layerIndex = 0; layerIndex < kUILayerCount; ++layerIndex )
         {
             if ( _arrLayerHideCount[layerIndex] > 0 )
-                hidden = EnumUtil::setFlag( hidden, UILayerUtil::toMask( static_cast<UILayer>( layerIndex ) ) );
+                hidden = EnumUtil::setFlag( hidden, toUILayerMask( static_cast<UILayer>( layerIndex ) ) );
         }
         _hiddenLayers = hidden;
     }

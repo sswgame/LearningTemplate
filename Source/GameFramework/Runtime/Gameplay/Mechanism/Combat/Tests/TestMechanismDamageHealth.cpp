@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -27,7 +27,7 @@ namespace
             GameObject* pObject = manager.createGameObject( hashed_string( "Unit" ) );
             pObject->addComponent<SceneComponent>()->setLocalPosition( position );
             AbilitySystemComponent* pStats = pObject->addComponent<AbilitySystemComponent>();
-            return pStats != nullptr && pStats->addAttributeSet( test::makeCombatAttributeSet() ) != nullptr ? pStats : nullptr;
+            return pStats != nullptr && pStats->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) != nullptr ? pStats : nullptr;
         }
 
         static float32 getHealth( const AbilitySystemComponent& stats ) { return stats.getAttributeValue( CombatAttributes::health() ).value_or( -1.0f ); }

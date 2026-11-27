@@ -13,13 +13,13 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Facial/WrinkleMap.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
-#include "Engine/Character/Fit/SurfaceState.h"
-#include "Engine/Character/Hit/CharacterHit.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/Character/Fit/CharacterSurfaceState.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -31,8 +31,8 @@
 
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/BodyProfile.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"
 
 namespace sw

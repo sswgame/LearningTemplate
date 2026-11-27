@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
@@ -15,11 +16,12 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanRHIBarrier.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHICommandList.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanResultCheck.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
 #include <vulkan/vulkan.h>
 
@@ -35,177 +37,97 @@ namespace sw
         /** @brief RHIFormat 하나의 Vulkan 값입니다. `Unknown` 은 첨부 없음이라 Vulkan 에 대응 값이 없다. */
         struct TextureFormatRow
         {
-            RHIFormat _format;
-            VkFormat  _vkFormat;
+            VkFormat _vkFormat;
         };
 
-        static constexpr TextureFormatRow kArrTextureFormatRow[] = {
-            {    RHIFormat::R8G8B8A8_UNORM,            VK_FORMAT_R8G8B8A8_UNORM},
-            {    RHIFormat::B8G8R8A8_UNORM,            VK_FORMAT_B8G8R8A8_UNORM},
-            {RHIFormat::R16G16B16A16_FLOAT,       VK_FORMAT_R16G16B16A16_SFLOAT},
-            { RHIFormat::D24_UNORM_S8_UINT,         VK_FORMAT_D24_UNORM_S8_UINT},
-            {   RHIFormat::R32G32B32_FLOAT,          VK_FORMAT_R32G32B32_SFLOAT},
-            {      RHIFormat::R32G32_FLOAT,             VK_FORMAT_R32G32_SFLOAT},
-            {         RHIFormat::R32_FLOAT,                VK_FORMAT_R32_SFLOAT},
-            {           RHIFormat::Unknown,                 VK_FORMAT_UNDEFINED},
-            {         RHIFormat::BC1_UNORM,      VK_FORMAT_BC1_RGBA_UNORM_BLOCK},
-            {         RHIFormat::BC2_UNORM,           VK_FORMAT_BC2_UNORM_BLOCK},
-            {         RHIFormat::BC3_UNORM,           VK_FORMAT_BC3_UNORM_BLOCK},
-            {         RHIFormat::BC4_UNORM,           VK_FORMAT_BC4_UNORM_BLOCK},
-            {         RHIFormat::BC5_UNORM,           VK_FORMAT_BC5_UNORM_BLOCK},
-            {         RHIFormat::BC7_UNORM,           VK_FORMAT_BC7_UNORM_BLOCK},
-            {         RHIFormat::BC6H_UF16,         VK_FORMAT_BC6H_UFLOAT_BLOCK},
-            {          RHIFormat::R8_UNORM,                  VK_FORMAT_R8_UNORM},
-            {      RHIFormat::R16G16_SNORM,              VK_FORMAT_R16G16_SNORM},
-            {    RHIFormat::ASTC_4x4_UNORM,      VK_FORMAT_ASTC_4x4_UNORM_BLOCK},
-            {  RHIFormat::ETC2_RGBA8_UNORM, VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK},
-            {     RHIFormat::EAC_R11_UNORM,       VK_FORMAT_EAC_R11_UNORM_BLOCK},
-            {    RHIFormat::EAC_RG11_UNORM,    VK_FORMAT_EAC_R11G11_UNORM_BLOCK},
-            {RHIFormat::R32G32B32A32_FLOAT,       VK_FORMAT_R32G32B32A32_SFLOAT},
-            {      RHIFormat::R16G16_FLOAT,             VK_FORMAT_R16G16_SFLOAT},
-            { RHIFormat::R10G10B10A2_UNORM,  VK_FORMAT_A2B10G10R10_UNORM_PACK32},
-        };
+        static constexpr auto kArrTextureFormatRow = makeKeyedEnumTable<RHIFormat, TextureFormatRow>( {
+            {    RHIFormat::R8G8B8A8_UNORM,            { VK_FORMAT_R8G8B8A8_UNORM }},
+            {    RHIFormat::B8G8R8A8_UNORM,            { VK_FORMAT_B8G8R8A8_UNORM }},
+            {RHIFormat::R16G16B16A16_FLOAT,       { VK_FORMAT_R16G16B16A16_SFLOAT }},
+            { RHIFormat::D24_UNORM_S8_UINT,         { VK_FORMAT_D24_UNORM_S8_UINT }},
+            {   RHIFormat::R32G32B32_FLOAT,          { VK_FORMAT_R32G32B32_SFLOAT }},
+            {      RHIFormat::R32G32_FLOAT,             { VK_FORMAT_R32G32_SFLOAT }},
+            {         RHIFormat::R32_FLOAT,                { VK_FORMAT_R32_SFLOAT }},
+            {           RHIFormat::Unknown,                 { VK_FORMAT_UNDEFINED }},
+            {         RHIFormat::BC1_UNORM,      { VK_FORMAT_BC1_RGBA_UNORM_BLOCK }},
+            {         RHIFormat::BC2_UNORM,           { VK_FORMAT_BC2_UNORM_BLOCK }},
+            {         RHIFormat::BC3_UNORM,           { VK_FORMAT_BC3_UNORM_BLOCK }},
+            {         RHIFormat::BC4_UNORM,           { VK_FORMAT_BC4_UNORM_BLOCK }},
+            {         RHIFormat::BC5_UNORM,           { VK_FORMAT_BC5_UNORM_BLOCK }},
+            {         RHIFormat::BC7_UNORM,           { VK_FORMAT_BC7_UNORM_BLOCK }},
+            {         RHIFormat::BC6H_UF16,         { VK_FORMAT_BC6H_UFLOAT_BLOCK }},
+            {          RHIFormat::R8_UNORM,                  { VK_FORMAT_R8_UNORM }},
+            {      RHIFormat::R16G16_SNORM,              { VK_FORMAT_R16G16_SNORM }},
+            {    RHIFormat::ASTC_4x4_UNORM,      { VK_FORMAT_ASTC_4x4_UNORM_BLOCK }},
+            {  RHIFormat::ETC2_RGBA8_UNORM, { VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK }},
+            {     RHIFormat::EAC_R11_UNORM,       { VK_FORMAT_EAC_R11_UNORM_BLOCK }},
+            {    RHIFormat::EAC_RG11_UNORM,    { VK_FORMAT_EAC_R11G11_UNORM_BLOCK }},
+            {RHIFormat::R32G32B32A32_FLOAT,       { VK_FORMAT_R32G32B32A32_SFLOAT }},
+            {      RHIFormat::R16G16_FLOAT,             { VK_FORMAT_R16G16_SFLOAT }},
+            { RHIFormat::R10G10B10A2_UNORM,  { VK_FORMAT_A2B10G10R10_UNORM_PACK32 }},
+        } );
 
         static inline VkFormat toVulkanTextureFormat( RHIFormat format )
         {
-            const size_t index = static_cast<size_t>( format );
-            return index < kRHIFormatCount ? kArrTextureFormatRow[index]._vkFormat : VK_FORMAT_UNDEFINED;
+            return format < RHIFormat::Count ? kArrTextureFormatRow[format]._vkFormat : VK_FORMAT_UNDEFINED;
         }
 
-        /** @brief 블렌드 계수를 Vulkan 값으로 바꿉니다. */
-        static inline VkBlendFactor toVulkanBlendFactor( BlendFactor factor )
-        {
-            switch ( factor )
-            {
-                case BlendFactor::Zero:
-                    return VK_BLEND_FACTOR_ZERO;
-                case BlendFactor::One:
-                    return VK_BLEND_FACTOR_ONE;
-                case BlendFactor::SrcColor:
-                    return VK_BLEND_FACTOR_SRC_COLOR;
-                case BlendFactor::InvSrcColor:
-                    return VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR;
-                case BlendFactor::SrcAlpha:
-                    return VK_BLEND_FACTOR_SRC_ALPHA;
-                case BlendFactor::InvSrcAlpha:
-                    return VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-                case BlendFactor::DstColor:
-                    return VK_BLEND_FACTOR_DST_COLOR;
-                case BlendFactor::InvDstColor:
-                    return VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR;
-                case BlendFactor::DstAlpha:
-                    return VK_BLEND_FACTOR_DST_ALPHA;
-                case BlendFactor::InvDstAlpha:
-                    return VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA;
-                case BlendFactor::SrcAlphaSaturate:
-                    return VK_BLEND_FACTOR_SRC_ALPHA_SATURATE;
-            }
-            return VK_BLEND_FACTOR_ONE;
-        }
+        static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, VkBlendFactor>( {
+            {            BlendFactor::Zero,                VK_BLEND_FACTOR_ZERO},
+            {             BlendFactor::One,                 VK_BLEND_FACTOR_ONE},
+            {        BlendFactor::SrcColor,           VK_BLEND_FACTOR_SRC_COLOR},
+            {     BlendFactor::InvSrcColor, VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR},
+            {        BlendFactor::SrcAlpha,           VK_BLEND_FACTOR_SRC_ALPHA},
+            {     BlendFactor::InvSrcAlpha, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA},
+            {        BlendFactor::DstColor,           VK_BLEND_FACTOR_DST_COLOR},
+            {     BlendFactor::InvDstColor, VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR},
+            {        BlendFactor::DstAlpha,           VK_BLEND_FACTOR_DST_ALPHA},
+            {     BlendFactor::InvDstAlpha, VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA},
+            {BlendFactor::SrcAlphaSaturate,  VK_BLEND_FACTOR_SRC_ALPHA_SATURATE},
+        } );
+        static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, VkBlendOp>( {
+            {            BlendOp::Add,              VK_BLEND_OP_ADD},
+            {       BlendOp::Subtract,         VK_BLEND_OP_SUBTRACT},
+            {BlendOp::ReverseSubtract, VK_BLEND_OP_REVERSE_SUBTRACT},
+            {            BlendOp::Min,              VK_BLEND_OP_MIN},
+            {            BlendOp::Max,              VK_BLEND_OP_MAX},
+        } );
+        static constexpr auto kArrCompareOp   = makeKeyedEnumTable<CompareFunc, VkCompareOp>( {
+            {       CompareFunc::Never,            VK_COMPARE_OP_NEVER},
+            {        CompareFunc::Less,             VK_COMPARE_OP_LESS},
+            {       CompareFunc::Equal,            VK_COMPARE_OP_EQUAL},
+            {   CompareFunc::LessEqual,    VK_COMPARE_OP_LESS_OR_EQUAL},
+            {     CompareFunc::Greater,          VK_COMPARE_OP_GREATER},
+            {    CompareFunc::NotEqual,        VK_COMPARE_OP_NOT_EQUAL},
+            {CompareFunc::GreaterEqual, VK_COMPARE_OP_GREATER_OR_EQUAL},
+            {      CompareFunc::Always,           VK_COMPARE_OP_ALWAYS},
+        } );
+        static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, VkStencilOp>( {
+            {          StencilOp::Keep,                VK_STENCIL_OP_KEEP},
+            {          StencilOp::Zero,                VK_STENCIL_OP_ZERO},
+            {       StencilOp::Replace,             VK_STENCIL_OP_REPLACE},
+            {StencilOp::IncrementClamp, VK_STENCIL_OP_INCREMENT_AND_CLAMP},
+            {StencilOp::DecrementClamp, VK_STENCIL_OP_DECREMENT_AND_CLAMP},
+            {        StencilOp::Invert,              VK_STENCIL_OP_INVERT},
+            { StencilOp::IncrementWrap,  VK_STENCIL_OP_INCREMENT_AND_WRAP},
+            { StencilOp::DecrementWrap,  VK_STENCIL_OP_DECREMENT_AND_WRAP},
+        } );
+        static constexpr auto kArrLoadOp      = makeKeyedEnumTable<RHIRenderPassLoadOp, VkAttachmentLoadOp>( {
+            {   RHIRenderPassLoadOp::Clear,     VK_ATTACHMENT_LOAD_OP_CLEAR},
+            {    RHIRenderPassLoadOp::Load,      VK_ATTACHMENT_LOAD_OP_LOAD},
+            {RHIRenderPassLoadOp::DontCare, VK_ATTACHMENT_LOAD_OP_DONT_CARE},
+        } );
+        static constexpr auto kArrStoreOp     = makeKeyedEnumTable<RHIRenderPassStoreOp, VkAttachmentStoreOp>( {
+            {   RHIRenderPassStoreOp::Store,     VK_ATTACHMENT_STORE_OP_STORE},
+            {RHIRenderPassStoreOp::DontCare, VK_ATTACHMENT_STORE_OP_DONT_CARE},
+        } );
 
-        /** @brief 블렌드 연산을 Vulkan 값으로 바꿉니다. */
-        static inline VkBlendOp toVulkanBlendOp( BlendOp op )
-        {
-            switch ( op )
-            {
-                case BlendOp::Add:
-                    return VK_BLEND_OP_ADD;
-                case BlendOp::Subtract:
-                    return VK_BLEND_OP_SUBTRACT;
-                case BlendOp::ReverseSubtract:
-                    return VK_BLEND_OP_REVERSE_SUBTRACT;
-                case BlendOp::Min:
-                    return VK_BLEND_OP_MIN;
-                case BlendOp::Max:
-                    return VK_BLEND_OP_MAX;
-            }
-            return VK_BLEND_OP_ADD;
-        }
-
-        /** @brief 비교 함수를 Vulkan 값으로 바꿉니다. */
-        static inline VkCompareOp toVulkanCompareOp( CompareFunc func )
-        {
-            switch ( func )
-            {
-                case CompareFunc::Never:
-                    return VK_COMPARE_OP_NEVER;
-                case CompareFunc::Less:
-                    return VK_COMPARE_OP_LESS;
-                case CompareFunc::Equal:
-                    return VK_COMPARE_OP_EQUAL;
-                case CompareFunc::LessEqual:
-                    return VK_COMPARE_OP_LESS_OR_EQUAL;
-                case CompareFunc::Greater:
-                    return VK_COMPARE_OP_GREATER;
-                case CompareFunc::NotEqual:
-                    return VK_COMPARE_OP_NOT_EQUAL;
-                case CompareFunc::GreaterEqual:
-                    return VK_COMPARE_OP_GREATER_OR_EQUAL;
-                case CompareFunc::Always:
-                    return VK_COMPARE_OP_ALWAYS;
-            }
-            return VK_COMPARE_OP_LESS_OR_EQUAL;
-        }
-
-        /** @brief 스텐실 연산을 Vulkan 값으로 바꿉니다. */
-        static inline VkStencilOp toVulkanStencilOp( StencilOp op )
-        {
-            switch ( op )
-            {
-                case StencilOp::Keep:
-                    return VK_STENCIL_OP_KEEP;
-                case StencilOp::Zero:
-                    return VK_STENCIL_OP_ZERO;
-                case StencilOp::Replace:
-                    return VK_STENCIL_OP_REPLACE;
-                case StencilOp::IncrementClamp:
-                    return VK_STENCIL_OP_INCREMENT_AND_CLAMP;
-                case StencilOp::DecrementClamp:
-                    return VK_STENCIL_OP_DECREMENT_AND_CLAMP;
-                case StencilOp::Invert:
-                    return VK_STENCIL_OP_INVERT;
-                case StencilOp::IncrementWrap:
-                    return VK_STENCIL_OP_INCREMENT_AND_WRAP;
-                case StencilOp::DecrementWrap:
-                    return VK_STENCIL_OP_DECREMENT_AND_WRAP;
-            }
-            return VK_STENCIL_OP_KEEP;
-        }
-
-        /** @brief 렌더 패스 로드 동작을 Vulkan 값으로 바꿉니다. */
-        static inline VkAttachmentLoadOp toVulkanLoadOp( RHIRenderPassLoadOp loadOp )
-        {
-            switch ( loadOp )
-            {
-                case RHIRenderPassLoadOp::Clear:
-                    return VK_ATTACHMENT_LOAD_OP_CLEAR;
-                case RHIRenderPassLoadOp::Load:
-                    return VK_ATTACHMENT_LOAD_OP_LOAD;
-                case RHIRenderPassLoadOp::DontCare:
-                    return VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-            }
-            return VK_ATTACHMENT_LOAD_OP_CLEAR;
-        }
-
-        /** @brief 렌더 패스 저장 동작을 Vulkan 값으로 바꿉니다. */
-        static inline VkAttachmentStoreOp toVulkanStoreOp( RHIRenderPassStoreOp storeOp )
-        {
-            switch ( storeOp )
-            {
-                case RHIRenderPassStoreOp::Store:
-                    return VK_ATTACHMENT_STORE_OP_STORE;
-                case RHIRenderPassStoreOp::DontCare:
-                    return VK_ATTACHMENT_STORE_OP_DONT_CARE;
-            }
-            return VK_ATTACHMENT_STORE_OP_STORE;
-        }
-
-        /// @brief 컬러 첨부를 만지는 단계와 접근입니다 — 쓰기뿐 아니라 읽기(LOAD · 블렌드)도 첨부 접근이다. 렌더 패스 의존성과 레이아웃 배리어가 같은 값을 쓴다.
-        static constexpr VkPipelineStageFlags kColorAttachmentStages = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        static constexpr VkAccessFlags        kColorAttachmentAccess = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-        /// @brief 깊이 첨부를 만지는 단계와 접근입니다 — 깊이 테스트 · 쓰기는 이른 · 늦은 프래그먼트 테스트 어느 쪽에서나 일어나고, 저장(storeOp)은 늦은 쪽이다.
-        static constexpr VkPipelineStageFlags kDepthAttachmentStages = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-        static constexpr VkAccessFlags        kDepthAttachmentAccess = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        static VkBlendFactor       toVulkanBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
+        static VkBlendOp           toVulkanBlendOp( BlendOp op ) { return kArrBlendOp[op]; }
+        static VkCompareOp         toVulkanCompareOp( CompareFunc func ) { return kArrCompareOp[func]; }
+        static VkStencilOp         toVulkanStencilOp( StencilOp op ) { return kArrStencilOp[op]; }
+        static VkAttachmentLoadOp  toVulkanLoadOp( RHIRenderPassLoadOp loadOp ) { return kArrLoadOp[loadOp]; }
+        static VkAttachmentStoreOp toVulkanStoreOp( RHIRenderPassStoreOp storeOp ) { return kArrStoreOp[storeOp]; }
 
         static bool hasExtension( const vector<VkExtensionProperties>& listAvailableExt, const utf8* pName )
         {
@@ -213,7 +135,6 @@ namespace sw
             { return StringUtil::equals( ext.extensionName, pName ); } );
         }
     };
-    static_assert( RHIFormatUtil::isTableInOrder( VulkanRHIUtil::kArrTextureFormatRow ), "kArrTextureFormatRow needs one row per RHIFormat, in enumerator order" );
     /** @brief 확장 함수 포인터를 조회해 디버그 메신저를 만듭니다(없으면 EXTENSION_NOT_PRESENT). */
     inline VkResult CreateDebugUtilsMessengerEXT(
         VkInstance instance, const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo,

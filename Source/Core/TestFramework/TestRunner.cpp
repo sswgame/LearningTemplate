@@ -25,7 +25,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -78,8 +78,17 @@ namespace sw::test
 
             static const utf8* getFailureKindName( TestFailureKind kind )
             {
-                static constexpr auto kArrName = makeEnumTable<TestFailureKind, const utf8*>( "Assertion", "NoAssertion", "UndeclaredLog", "ExpectedLogMissing", "SnapshotMissing",
-                                                                                              "SnapshotDiffers", "StateLeak", "Timeout", "Crash" );
+                static constexpr auto kArrName = makeKeyedEnumTable<TestFailureKind, const utf8*>( {
+                    {         TestFailureKind::Assertion,          "Assertion"},
+                    {       TestFailureKind::NoAssertion,        "NoAssertion"},
+                    {     TestFailureKind::UndeclaredLog,      "UndeclaredLog"},
+                    {TestFailureKind::ExpectedLogMissing, "ExpectedLogMissing"},
+                    {   TestFailureKind::SnapshotMissing,    "SnapshotMissing"},
+                    {   TestFailureKind::SnapshotDiffers,    "SnapshotDiffers"},
+                    {         TestFailureKind::StateLeak,          "StateLeak"},
+                    {           TestFailureKind::Timeout,            "Timeout"},
+                    {             TestFailureKind::Crash,              "Crash"},
+                } );
                 return kArrName[kind];
             }
 
@@ -484,7 +493,7 @@ namespace sw::test
             folder = state._scratchFolder;
         }
         SW_ASSERT( folder.empty() == false && "makeScratchPath is only valid inside a running test case" );
-        if ( FileUtil::ensureDirectoryExists( folder ) == false )
+        if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false )
         {
             StringBuilder<constant::buffer::kMax1024> message;
             message.appendFormat( "could not create the scratch folder %#", folder.str() );
@@ -518,7 +527,7 @@ namespace sw::test
         const bool bWrite = recording == SnapshotWriteMode::All || ( recording == SnapshotWriteMode::Missing && bHasSnapshot == false );
         if ( bWrite )
         {
-            const bool bWritten = FileUtil::writeTextFile( path, normalized );
+            const bool bWritten = FileUtil::writeTextFile( path, normalized ).has_value();
             if ( bWritten == false )
             {
                 StringBuilder<constant::buffer::kMax1024> message;
@@ -1198,7 +1207,7 @@ namespace sw::test
         // 모두 통과한 실행의 쓰기 폴더는 지운다 — 남기면 실행마다 쌓였다(`Saved/Test` 아래 수백 개). 실패한 실행은 들여다보도록 남기고 보고도 그 안에 쓴다(언리얼 자동화의 실패 산출물).
         // 보고 경로를 준 실행(`--test-report`)은 늘 그 경로에 쓴다.
         const bool bKeepScratch = failedCount > 0 || listUnmatched.empty() == false;
-        if ( bKeepScratch == false && FileUtil::removeDirectory( scratchRoot ) == false )
+        if ( bKeepScratch == false && FileUtil::removeDirectory( scratchRoot ).has_value() == false )
         {
             formatstring( arrBuffer, constant::buffer::kMax1024, "[ WARNING  ] the scratch folder could not be removed: %#", scratchRoot.str() );
             Internal::writeLine( arrBuffer );
@@ -1231,7 +1240,7 @@ namespace sw::test
             report.append( "],\n  \"cases\": [" );
             report.append( caseReport.view() );
             report.append( "\n  ]\n}\n" );
-            if ( FileUtil::writeTextFile( reportPath, report.view() ) == false )
+            if ( FileUtil::writeTextFile( reportPath, report.view() ).has_value() == false )
             {
                 formatstring( arrBuffer, constant::buffer::kMax1024, "[  FAILED  ] could not write the test report %#", reportPath.str() );
                 Internal::writeLine( arrBuffer );

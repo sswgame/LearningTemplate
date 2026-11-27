@@ -6,19 +6,19 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
-#include "Engine/Asset/Cook/AssetCompanion.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 
 namespace sw
 {
-    bool SkeletonMirrorTable::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool SkeletonMirrorTable::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         _listPair.clear();
         const string label{ sourceLabel };
-        if ( ConfigManager::readConfigXMLDocument( this, *StaticType(), xml, label.c_str() ) )
+        if ( ConfigSubsystem::readConfigXMLDocument( this, *StaticType(), xml, label.c_str() ) )
         {
             _revision = IdentityToken::make(); // 짝 번호 표를 만든 쪽이 들고 비교한다(`SkeletonMirrorBoneMap`)
             return true;
@@ -42,7 +42,7 @@ namespace sw
         bool   bComposed = false;
         if ( AssetComposer::compose( text, path, AssetComposeContext::forType( *StaticType() ).withAsset( assetID ), flatText, bComposed ) == false )
             return false;
-        return loadFromXMLText( bComposed ? string_view{ flatText } : string_view{ text }, path );
+        return loadFromDetachedText( bComposed ? string_view{ flatText } : string_view{ text }, path );
     }
 
     bool SkeletonMirrorTable::buildBoneMap( const Skeleton& skeleton, vector<uint32>& outListMirroredBone, string_view sourceLabel ) const

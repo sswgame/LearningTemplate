@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Character/Fit/BodyShape.h"
+#include "Engine/Character/Fit/BodyShapeSet.h"
 
 // BodyShapeChannelsTest — 체형 축을 "채널 → 본 · 모프" 매핑으로 쓴다: 회전 보정(하이힐 발목), 응답 곡선, 받지 않는 채널 선언, 발 들림 축(nogpu).
 
@@ -26,13 +26,13 @@ namespace
 SW_TEST_CASE( BodyShapeChannelsTest, HeelChannelRotatesAndLifts )
 {
     sw::BodyShapeSet shapes;
-    SW_REQUIRE_TRUE( shapes.loadFromXMLText( kShapeText, "test" ) );
+    SW_REQUIRE_TRUE( shapes.loadFromDetachedText( kShapeText, "test" ) );
     const sw::BodyShapeValue arrValue[] = {
         { sw::hashed_string( "Heel.Height" ), 0.05f }
     };
     sw::vector<sw::BodyMorphWeight> listMorph;
     sw::BoneProportion              proportion;
-    sw::CharacterIssueList          issues;
+    sw::ValidationContext           issues;
     SW_REQUIRE_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrValue, 1 ), listMorph, proportion, issues ) );
     const sw::BoneProportionEntry* pFoot   = proportion.findBone( sw::hashed_string( "foot_l" ) );
     const sw::BoneProportionEntry* pPelvis = proportion.findBone( sw::hashed_string( "pelvis" ) );
@@ -48,13 +48,13 @@ SW_TEST_CASE( BodyShapeChannelsTest, HeelChannelRotatesAndLifts )
 SW_TEST_CASE( BodyShapeChannelsTest, ResponseCurveShapesWeight )
 {
     sw::BodyShapeSet shapes;
-    SW_REQUIRE_TRUE( shapes.loadFromXMLText( kShapeText, "test" ) );
+    SW_REQUIRE_TRUE( shapes.loadFromDetachedText( kShapeText, "test" ) );
     const sw::BodyShapeValue arrValue[] = {
         { sw::hashed_string( "Bust.Compression" ), 0.5f }
     };
     sw::vector<sw::BodyMorphWeight> listMorph;
     sw::BoneProportion              proportion;
-    sw::CharacterIssueList          issues;
+    sw::ValidationContext           issues;
     SW_REQUIRE_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrValue, 1 ), listMorph, proportion, issues ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listMorph.size() );
     SW_EXPECT_NEAR( 0.25f, listMorph[0]._weight, 1e-5f );
@@ -69,20 +69,20 @@ SW_TEST_CASE( BodyShapeChannelsTest, ResponseCurveShapesWeight )
 SW_TEST_CASE( BodyShapeChannelsTest, UnsupportedChannelIsSilentUnknownIsError )
 {
     sw::BodyShapeSet shapes;
-    SW_REQUIRE_TRUE( shapes.loadFromXMLText( kShapeText, "test" ) );
+    SW_REQUIRE_TRUE( shapes.loadFromDetachedText( kShapeText, "test" ) );
     sw::vector<sw::BodyMorphWeight> listMorph;
     sw::BoneProportion              proportion;
     const sw::BodyShapeValue        arrDeclared[] = {
         { sw::hashed_string( "Tail.Length" ), 1.0f }
     };
-    sw::CharacterIssueList declaredIssues;
+    sw::ValidationContext declaredIssues;
     SW_EXPECT_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrDeclared, 1 ), listMorph, proportion, declaredIssues ) );
     const sw::BodyShapeValue arrUnknown[] = {
         { sw::hashed_string( "Wing.Span" ), 1.0f }
     };
-    sw::CharacterIssueList unknownIssues;
+    sw::ValidationContext unknownIssues;
     SW_EXPECT_FALSE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrUnknown, 1 ), listMorph, proportion, unknownIssues ) );
-    SW_EXPECT_FALSE( unknownIssues.empty() );
+    SW_EXPECT_FALSE( unknownIssues.getIssues().empty() );
 }
 
 /**
@@ -92,5 +92,5 @@ SW_TEST_CASE( BodyShapeChannelsTest, FootLiftAxisMustExist )
 {
     sw::BodyShapeSet shapes;
     SW_EXPECT_LOG( "Character.BodyFootLiftAxisUnknown" );
-    SW_EXPECT_FALSE( shapes.loadFromXMLText( R"(<BodyShapeSet footLiftAxis="Heel.Height"><Axis name="Height"/></BodyShapeSet>)", "test" ) );
+    SW_EXPECT_FALSE( shapes.loadFromDetachedText( R"(<BodyShapeSet footLiftAxis="Heel.Height"><Axis name="Height"/></BodyShapeSet>)", "test" ) );
 }

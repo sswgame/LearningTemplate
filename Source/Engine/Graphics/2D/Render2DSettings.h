@@ -5,9 +5,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -17,6 +17,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLDocument;
     class XMLNode;
 
@@ -83,13 +84,13 @@ namespace sw
         /** @brief 정렬 레이어 수 상한입니다(키의 상위 16 비트). */
         static constexpr uint32 kMaxSortingLayerCount = 0xFFFF;
 
-        /** @brief 레이어가 없는 빈 표를 만듭니다(형식만 — 값은 `loadFromAsset` · `loadFromXMLText` 가 채웁니다). 정렬은 `<TransparencySort>` 를 적지 않은 표의 값인 Auto 입니다. */
+        /** @brief 레이어가 없는 빈 표를 만듭니다(형식만 — 값은 `loadFromAsset` · `loadFromDetachedText` 가 채웁니다). 정렬은 `<TransparencySort>` 를 적지 않은 표의 값인 Auto 입니다. */
         Render2DSettings();
 
         /** @brief 에셋 경로의 XML 을 읽습니다. 실패하면 오류를 남기고 false 를 반환하며 설정은 바뀌지 않습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 본문을 읽습니다. 실패하면 오류를 남기고 false 를 반환하며 설정은 바뀌지 않습니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
         /** @brief 정렬 레이어 수입니다. */
         uint32 getSortingLayerCount() const { return static_cast<uint32>( _listSortingLayer.size() ); }
@@ -126,9 +127,9 @@ namespace sw
         /** @brief 읽은 문서(조건을 푼 글)를 설정으로 옮깁니다. 글 입구와 에셋 입구가 함께 쓴다. 실패하면 설정은 바뀌지 않습니다. */
         [[nodiscard]] bool loadFromDocument( const XMLDocument& doc, string_view sourceName );
         /** @brief `<TransparencySort mode axis>` 하나를 읽습니다. 모르는 속성 · 열거자, 길이 0 인 축이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool readTransparencySort( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool readTransparencySort( const XMLNode& node, ValidationContext& context );
         /** @brief `<SortingLayers>` 의 `<Layer name>` 들을 차례로 붙입니다. 모르는 요소 · 이름 없음 · 같은 이름 둘이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool readSortingLayers( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool readSortingLayers( const XMLNode& node, ValidationContext& context );
 
     private:
         vector<hashed_string> _listSortingLayer;  ///< 앞 항목이 먼저(뒤에) 그려집니다

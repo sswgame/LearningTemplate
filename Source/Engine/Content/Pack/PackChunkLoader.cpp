@@ -3,8 +3,8 @@
 #include "Engine/Content/Pack/PackChunkLoader.h"
 
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/File/ContentFileSource.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/IContentFileSource.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
@@ -43,10 +43,10 @@ namespace sw
         if ( listPack.empty() )
             return PackChunkState::Ready;
 
-        const string&  packsDirectory = _packs.getPacksDirectory();
-        vector<string> listToFetch;
-        bool           bAllMounted = true;
-        bool           bFailed     = false;
+        const AbsolutePath& packsDirectory = _packs.getPacksDirectory();
+        vector<string>      listToFetch;
+        bool                bAllMounted = true;
+        bool                bFailed     = false;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _pShared->_mutex };
@@ -55,7 +55,7 @@ namespace sw
                 FileState& state = _pShared->_mapState[packName];
                 if ( state == FileState::Unknown )
                 {
-                    if ( IContentFileSource::getCurrent().isFile( _packs.makePackKey( packName ) ) )
+                    if ( IContentFileSource::getCurrent().isFile( _packs.makePackPath( packName ) ) )
                         state = FileState::Local;
                     else if ( _pSource != nullptr )
                     {
@@ -64,7 +64,7 @@ namespace sw
                     }
                     else
                     {
-                        SW_LOG_ERROR_ID( "PackChunkLoader.PackMissing", "Scene '%#' needs pack '%#' but it is not in %# - the package left out a chunk", sceneID, packName, packsDirectory );
+                        SW_LOG_ERROR_ID( "PackChunkLoader.PackMissing", "Scene '%#' needs pack '%#' but it is not in %# - the package left out a chunk", sceneID, packName, packsDirectory.str() );
                         state = FileState::Failed;
                     }
                 }
@@ -85,7 +85,7 @@ namespace sw
         for ( const string& packName : listToFetch )
         {
             const shared_ptr<SharedState> pShared = _pShared;
-            _pSource->fetch( packName, FileUtil::toDiskPath( _packs.makePackKey( packName ) ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, packName]( bool bFetched )
+            _pSource->fetch( packName, _packs.makePackPath( packName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, packName]( bool bFetched )
             {
                 ScopedLock<mutex> lock{ pShared->_mutex };
                 pShared->_mapState[packName] = bFetched ? FileState::Local : FileState::Failed;
@@ -100,10 +100,10 @@ namespace sw
     {
         for ( const string& packName : listPackFileName )
         {
-            const string packPath = _packs.makePackKey( packName );
-            const bool   bMounted = _packs.mountPack( packPath );
+            const AbsolutePath packPath = _packs.makePackPath( packName );
+            const bool         bMounted = _packs.mountPack( packPath );
             if ( bMounted == false )
-                SW_LOG_ERROR_ID( "PackChunkLoader.MountFailed", "Chunk pack '%#' could not be mounted - the scenes that need it cannot open", packPath );
+                SW_LOG_ERROR_ID( "PackChunkLoader.MountFailed", "Chunk pack '%#' could not be mounted - the scenes that need it cannot open", packPath.str() );
             ScopedLock<mutex> lock{ _pShared->_mutex };
             _pShared->_mapState[packName] = bMounted ? FileState::Mounted : FileState::Failed;
         }

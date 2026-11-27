@@ -11,13 +11,13 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/SceneSpatialGrid.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Gameplay/Interaction/InteractionAuthority.h"
+#include "GameFramework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
 
 namespace sw
 {
@@ -71,7 +71,7 @@ namespace sw
             GameObjectManager* pTarget = component.getOwner() != nullptr ? component.getOwner()->getMutableManager() : nullptr;
             if ( pTarget == nullptr )
                 return;
-            SceneSpatialGrid& grid = pTarget->getSubsystem<SceneSpatialGrid>();
+            SceneSpatialGridSubsystem& grid = pTarget->getSubsystem<SceneSpatialGridSubsystem>();
             for ( const SlotHandle entry : component._arrSpatialEntry )
             {
                 if ( entry.isValid() )
@@ -116,14 +116,14 @@ namespace sw
         const SceneComponent* pScene = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
         if ( pScene == nullptr )
             return;
-        SceneSpatialGrid& grid = manager.getSubsystem<SceneSpatialGrid>();
-        _arrSpatialEntry[0]    = grid.add( kSpatialLayer3D, *this, *pScene, getSpatialExtent() );
-        _arrSpatialEntry[1]    = grid.add( kSpatialLayer2D, *this, *pScene, getSpatialExtent() );
+        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
+        _arrSpatialEntry[0]             = grid.add( kSpatialLayer3D, *this, *pScene, getSpatialExtent() );
+        _arrSpatialEntry[1]             = grid.add( kSpatialLayer2D, *this, *pScene, getSpatialExtent() );
     }
 
     void InteractableComponent::onUnregister( GameObjectManager& manager )
     {
-        SceneSpatialGrid& grid = manager.getSubsystem<SceneSpatialGrid>();
+        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         for ( SlotHandle& entry : _arrSpatialEntry )
         {
             grid.remove( entry );

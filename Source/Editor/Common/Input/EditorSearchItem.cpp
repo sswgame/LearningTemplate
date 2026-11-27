@@ -7,16 +7,16 @@
 
 #include "Editor/Common/Commands/Asset/EditorAssetClassifier.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/EditorSceneIterationAccess.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Reflection/TypeInfo.h"
@@ -51,7 +51,7 @@ namespace sw::editor
 
     void EditorSearchItem::appendCommands( vector<EditorSearchItem>& inoutListItem )
     {
-        for ( const EditorCommandDesc& desc : editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandRegistry>().getCommands() )
+        for ( const EditorCommandDesc& desc : editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>().getCommands() )
         {
             if ( desc._bPaletteVisible == false )
                 continue;
@@ -67,7 +67,7 @@ namespace sw::editor
 
     void EditorSearchItem::appendPanels( vector<EditorSearchItem>& inoutListItem )
     {
-        for ( const EditorPanelEntry& panel : editor::getSubsystem<EditorContext>().getSubsystem<EditorPanelManager>().getPanels() )
+        for ( const EditorPanelEntry& panel : editor::getSubsystem<EditorContext>().getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
         {
             EditorSearchItem item{};
             item._source   = EditorSearchSource::Panel;
@@ -215,12 +215,12 @@ namespace sw::editor
             case EditorSearchSource::Command:
             {
                 // 팔레트는 대상 없이 실행한다 — 꺼진 명령이면 아무 일도 없다
-                (void)editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandRegistry>().request( item._key, EditorCommandTarget::none() );
+                (void)editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>().request( item._key, EditorCommandTarget::none() );
                 return;
             }
             case EditorSearchSource::Panel:
             {
-                editor::getSubsystem<EditorContext>().getSubsystem<EditorPanelManager>().setPanelOpen( item._key.c_str(), true );
+                editor::getSubsystem<EditorContext>().getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( item._key.c_str(), true );
                 return;
             }
             case EditorSearchSource::SceneObject:

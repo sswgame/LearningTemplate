@@ -15,8 +15,8 @@
 #include "Editor/Common/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -134,7 +134,7 @@ namespace sw::editor
         return EditorTransformCommandsInternal::applyComponentXML( pTargetComp, xml, "Paste Component Values" );
     }
 
-    bool EditorTransformCommands::pasteCopiedComponentValues( const EditorWorkspace& workspace, Component* pTargetComp )
+    bool EditorTransformCommands::pasteCopiedComponentValues( const EditorWorkspaceSubsystem& workspace, Component* pTargetComp )
     {
         return pasteComponentValues( pTargetComp, workspace.getCopiedComponentXML() );
     }
@@ -158,7 +158,7 @@ namespace sw::editor
             const bool          bSuccess = xml.empty() == false && XMLSerializer::deserialize( pNewComp, *pNewComp->getTypeInfo(), string{ xml } );
             pNewComp->setComponentName( newName );              // 새 컴포넌트는 자기 이름(타입 이름)을 쓴다. 원본의 이름을 옮기면 키가 겹친다
             ComponentStableKey::assignFreshLocalID( pNewComp ); // 베낀 글의 지역 id 는 원본의 것이다 — 같은 오브젝트에 두 번 들면 키가 겹친다
-            // 읽지 못했어도 기본값이 그 상태다. 어느 쪽이든 컴포넌트가 값을 리소스로 바꾸게 한다(`EditorSceneCommands::addComponent` 와 같다).
+            // 읽지 못했어도 기본값이 그 상태다. 어느 쪽이든 컴포넌트가 값을 에셋으로 바꾸게 한다(`EditorSceneCommands::addComponent` 와 같다).
             pNewComp->notifyStateWritten();
 
             // 이 결과를 버리면 값이 하나도 안 들어간 컴포넌트와 "붙여넣기" 실행 취소 항목만
@@ -176,7 +176,7 @@ namespace sw::editor
         return nullptr;
     }
 
-    Component* EditorTransformCommands::pasteCopiedComponentAsNew( const EditorWorkspace& workspace, GameObject* pTargetObj )
+    Component* EditorTransformCommands::pasteCopiedComponentAsNew( const EditorWorkspaceSubsystem& workspace, GameObject* pTargetObj )
     {
         return pasteComponentAsNew( pTargetObj, workspace.getCopiedComponentTypeName(), workspace.getCopiedComponentXML() );
     }
@@ -194,7 +194,7 @@ namespace sw::editor
     {
         if ( pComp == nullptr )
             return {};
-        const string                            fileName = FileUtil::getFileNamePart( presetFilePath );
+        const string                            fileName = PathText::getFileNamePart( presetFilePath );
         fixed_string<constant::buffer::kMax128> prefix;
         formatstring( prefix.data(), prefix.capacity(), "%#_", pComp->getTypeName().c_str() );
         const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix ) == false || StringUtil::endsWith( fileName, EditorTransformCommandsInternal::kPresetSuffix, true ) == false ||
@@ -238,7 +238,7 @@ namespace sw::editor
             return false;
 
         string xmlData;
-        if ( FileUtil::readTextFile( presetFilePath, xmlData ) == false )
+        if ( FileUtil::readTextFile( presetFilePath, xmlData ).has_value() == false )
             return false;
 
         return EditorTransformCommandsInternal::applyComponentXML( pComp, xmlData, "Apply Component Preset" );
@@ -247,7 +247,7 @@ namespace sw::editor
     void EditorTransformCommands::snapSelectedToGround()
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelection* pSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
         if ( pSelection == nullptr )
             return;
 
@@ -258,8 +258,8 @@ namespace sw::editor
 
     void EditorTransformCommands::snapObjectsToGround( const vector<GameObject*>& listSelected )
     {
-        const vector<GameObject*> listObject = EditorSelection::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
-        EditorTransaction         transaction;                                                  // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        const vector<GameObject*> listObject = EditorSelectionSubsystem::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
+        EditorTransaction         transaction;                                                           // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( listObject.empty() )
             return;
 
@@ -294,7 +294,7 @@ namespace sw::editor
     void EditorTransformCommands::alignSelectedObjects( AlignAxis axis, AlignKind type )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelection* pSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
         if ( pSelection == nullptr )
             return;
 
@@ -305,7 +305,7 @@ namespace sw::editor
 
     void EditorTransformCommands::alignObjects( const vector<GameObject*>& listSelected, AlignAxis axis, AlignKind type )
     {
-        const vector<GameObject*> listSel = EditorSelection::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
+        const vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
         if ( listSel.size() < 2 )
             return;
 
@@ -351,7 +351,7 @@ namespace sw::editor
     void EditorTransformCommands::distributeSelectedObjects( AlignAxis axis )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelection* pSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
         if ( pSelection == nullptr )
             return;
 
@@ -362,7 +362,7 @@ namespace sw::editor
 
     void EditorTransformCommands::distributeObjects( vector<GameObject*> listSelected, AlignAxis axis )
     {
-        vector<GameObject*> listSel = EditorSelection::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
+        vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
         // 주 SceneComponent 가 없는 오브젝트는 분배 대상에서 뺀다(front/back 역참조 보호).
         VectorUtil::removeIf( listSel, []( const GameObject* pGo )
         { return pGo->getPrimarySceneComponent() == nullptr; } );

@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Behavior/ConditionRegistry.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 장착 어휘가 읽는 판정 상태입니다. */
+        /** @brief 장착 조건가 읽는 판정 상태입니다. */
         struct EquipmentConditionState
         {
             const vector<EquipmentSlot>* _pListSlot;

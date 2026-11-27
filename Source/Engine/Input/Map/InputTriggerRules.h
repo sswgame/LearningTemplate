@@ -6,10 +6,10 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Input/Map/InputBinding.h"
+#include "Engine/Input/Map/ActionBinding.h"
 
 namespace sw
 {

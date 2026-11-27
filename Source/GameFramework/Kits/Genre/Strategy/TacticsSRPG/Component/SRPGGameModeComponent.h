@@ -8,8 +8,9 @@
  *          장르 완결 루프 시나리오: `game/playground/automation/kitdemo_tactics.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -118,6 +119,8 @@ namespace sw
         CatalogKey<SRPGPilotDef> _pilot;
         PROPERTY( Required, Category = "AI", DisplayName = "Commander AI", Tooltip = "Score weights of the computer commander; every value is required" )
         SRPGCommanderAISettings _aiSettings;
+        PROPERTY( Required, Category = "Sound", DisplayName = "SRPGEventKind Sounds", Tooltip = "Sound event per SRPGEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<SRPGEventKind, hashed_string> _arrEventSound;
 
         BoundAssetRef<SRPGCatalog>     _pCatalog;
         SW_CODEC_STATE SRPGBattlefield _field;

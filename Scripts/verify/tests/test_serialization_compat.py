@@ -133,7 +133,7 @@ class StateLayoutTest(unittest.TestCase):
         self.assertEqual([], compare_states(self.BEFORE, {"sw::Purse": {"version": 0, "layout": "_x:int32;"}}))
         self.assertEqual(1, len(compare_states({"sw::Wallet": {"version": 1, "layout": ""}}, {"sw::Wallet": {"version": 0, "layout": ""}})))
 
-    def check(self, mode: str, released: bool) -> tuple[int, dict]:
+    def run_compat(self, mode: str, released: bool) -> tuple[int, dict]:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "Content").mkdir()
@@ -143,12 +143,12 @@ class StateLayoutTest(unittest.TestCase):
             return run(root, mode, False, layouts), load_snapshot(root / SNAPSHOT_PATH).states
 
     def test_released_snapshot_fails_and_is_not_overwritten(self):
-        self.assertEqual(1, self.check("check", True)[0])
-        self.assertEqual((1, self.BEFORE), self.check("accept", True))
+        self.assertEqual(1, self.run_compat("check", True)[0])
+        self.assertEqual((1, self.BEFORE), self.run_compat("accept", True))
 
     def test_before_release_only_the_snapshot_is_taken_again(self):
-        self.assertEqual(0, self.check("check", False)[0])
-        code, states = self.check("accept", False)
+        self.assertEqual(0, self.run_compat("check", False)[0])
+        code, states = self.run_compat("accept", False)
         self.assertEqual((0, "_coins:int64;"), (code, states["sw::Wallet"]["layout"]))
 
 

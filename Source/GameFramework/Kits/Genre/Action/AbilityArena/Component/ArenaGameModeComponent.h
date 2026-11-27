@@ -18,11 +18,12 @@
  *          투사체 자체를 예측하지 않는다(기억에 의존한 비교) — 복제가 생기면 시뮬레이션은 결정적이라 서버 권위 그대로 두고 짐(스펙)만 서버에 남기면 된다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -40,7 +41,7 @@
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 #include "GameFramework/Runtime/Foundation/GameMode/PrefabPool.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffect.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 
 namespace sw
 {
@@ -105,12 +106,12 @@ namespace sw
          */
         GameObjectHandle findNearestHostile( const AbilitySystemComponent& from, float32 maxRange ) const;
         /**
-         * @brief @p from 이 @p facing 방향으로 탄 @p projectileID(`ProjectileCatalog`)를 쏩니다. 맞은 적대 유닛에 @p spec(있으면 @p extraSpec 도)을 적용합니다.
+         * @brief @p from 이 @p facing 방향으로 탄 @p projectileID(`ProjectileCatalog`)를 쏩니다. 맞은 적대 유닛에 @p damageEffect(있으면 @p extraEffect 도)을 적용합니다.
          * @details 어느 스레드에서 불러도 된다. 투사체는 틱이 끝난 뒤(게임 스레드) 시뮬레이션에 넣고, 모습은 뷰(`ArenaViewComponent`)가 세운다. 스펙은 쏜 순간 만든 것이라 쏜 쪽이 그 사이 쓰러져도 남는다.
          *          탄이 없으면 그때 오류를 남기고 쏘지 않는다(어빌리티가 피해를 읽을 때 이미 봤다).
          */
-        void launchProjectile( const AbilitySystemComponent& from, const float3& facing, const hashed_string& projectileID, const AbilityEffectSpec& spec,
-                               const AbilityEffectSpec& extraSpec ) const;
+        void launchProjectile( const AbilitySystemComponent& from, const float3& facing, const hashed_string& projectileID, const AbilityEffectSpec& damageEffect,
+                               const AbilityEffectSpec& extraEffect ) const;
         /** @brief 날고 있는 탄 @p projectileID 입니다. 끝났으면 nullptr 입니다. 투사체의 모습(`ArenaProjectileComponent`)이 `DuringPhysics` 에서 읽습니다. */
         const ProjectileState* findProjectile( uint32 projectileID ) const;
         /** @brief 날고 있는 탄 전부입니다. 탄 id 는 판 안에서 늘기만 한다 — 뷰(`ArenaViewComponent`)가 처음 보는 탄에 모습을 세웁니다(틱 밖). */
@@ -167,8 +168,8 @@ namespace sw
         /** @brief 쏠 투사체 하나입니다. 틱이 끝난 뒤(`launchProjectile` 이 미룬 일) 시뮬레이션에 넣습니다. */
         struct ProjectileRequest
         {
-            AbilityEffectSpec _spec{};
-            AbilityEffectSpec _extraSpec{};
+            AbilityEffectSpec _damageEffect{};
+            AbilityEffectSpec _extraEffect{};
             hashed_string     _projectileID{};
             float3            _origin{}; ///< 쏜 유닛의 발 위치(탄은 몸 밖에서 나간다)
             float3            _direction{};
@@ -178,8 +179,8 @@ namespace sw
         /** @brief 날고 있는 탄 하나가 실은 이펙트 스펙입니다. 탄 id(`ProjectileState::_id`)로 찾고, 탄이 끝나면 지웁니다. */
         struct ProjectileCargo
         {
-            AbilityEffectSpec _spec{};
-            AbilityEffectSpec _extraSpec{};
+            AbilityEffectSpec _damageEffect{};
+            AbilityEffectSpec _extraEffect{};
             uint32            _projectileID{ 0 };
         };
 
@@ -210,16 +211,10 @@ namespace sw
         /** @brief 탄 @p projectileID 의 짐을 지웁니다. */
         void dropCargo( uint32 projectileID );
         bool hasPendingUnit( ArenaUnitKind kind ) const;
-        /** @brief 종류별 어빌리티 세트 id(PROPERTY — 씬 데이터)입니다. */
-        const hashed_string& findAbilitySetID( ArenaUnitKind kind ) const;
 
     private:
-        PROPERTY( Category = "Abilities", DisplayName = "Player Ability Set", Tooltip = "Ability set id in abilities.xml granted to the player" )
-        CatalogKey<AbilitySetDef> _playerAbilitySet;
-        PROPERTY( Category = "Abilities", DisplayName = "Grunt Ability Set" )
-        CatalogKey<AbilitySetDef> _gruntAbilitySet;
-        PROPERTY( Category = "Abilities", DisplayName = "Caster Ability Set" )
-        CatalogKey<AbilitySetDef> _casterAbilitySet;
+        PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in abilities.xml granted to each unit kind (every key must be written)" )
+        EnumArray<ArenaUnitKind, CatalogKey<AbilitySetDef>> _arrAbilitySet;
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _playerPrefab;
         PROPERTY( Category = "Prefabs" )

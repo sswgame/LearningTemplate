@@ -6,17 +6,20 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
-#include "Engine/Content/Pack/PackPatch.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Content/Pack/PackReader.h"
 
 namespace sw
 {
+    class AssetReadOrigin;
+
     /**
      * @brief 유료 DLC 소유권을 확인하는 델리게이트입니다(스팀 · 에픽 · 콘솔 플랫폼 서비스 연동용).
      * @param dlcAppID 확인할 DLC 식별자
@@ -61,7 +64,7 @@ namespace sw
          * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩의 마운트 도메인과 검색 우선순위(`AssetPaths::getSearchPriority`)로 정합니다
          * @return 마운트에 성공하면 true 입니다(DLC 를 소유하지 않았으면 false).
          */
-        [[nodiscard]] bool mountPack( string_view packFilePath, int32 priority = 0 );
+        [[nodiscard]] bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );
         /**
          * @brief 패치 팩(팩 단위 차분 배포)을 마운트합니다. 팩이 담은 바뀐 파일이 아래 팩을 덮고, @p listRemovedPath 의 경로는 아래 팩에 있어도 없는 것으로 봅니다.
          * @details 지움 목록은 패치 목록 파일(`PackPatchManifest::_listRemovedPath`)에서 온다. 지운 경로는 전체 가상 경로이며 도메인 팩의 도메인을 뗀 항목도 가린다.
@@ -69,12 +72,12 @@ namespace sw
          * @param pTrust 서명 채널이면 서명을 확인한 목록의 색인 요약(`PackPatchManifest::verify`). 있으면 리더가 색인 · 블록 요약을 견준다(`PackReader::open`)
          * @return 마운트에 성공하면 true 입니다(`mountPack` 과 같은 실패 규칙).
          */
-        [[nodiscard]] bool mountPatchPack( string_view packFilePath, int32 priority, const vector<string>& listRemovedPath, const PackIndexTrust* pTrust = nullptr );
+        [[nodiscard]] bool mountPatchPack( const DiskPath& packFilePath, int32 priority, const vector<string>& listRemovedPath, const PackIndexTrust* pTrust = nullptr );
 
         /**
          * @brief 마운트된 .pack 파일을 언마운트하고 닫습니다.
          */
-        bool unmountPack( string_view packFilePath );
+        bool unmountPack( const DiskPath& packFilePath );
 
         /**
          * @brief 마운트된 팩을 모두 언마운트합니다.
@@ -117,20 +120,20 @@ namespace sw
          * @brief 마운트된 팩에서 텍스트(UTF-8) 파일을 로드합니다.
          * @param relativePath 가상 상대 경로
          * @param outText 읽은 본문
-         * @param pOutMountedPackPath 실제로 그 파일을 읽은 .pack 파일 경로(nullptr 가능)
+         * @param pOutOrigin 실제로 읽은 팩 항목(팩 파일 + @p relativePath, nullptr 가능)
          */
-        [[nodiscard]] bool readTextFile( string_view relativePath, string& outText, string* pOutMountedPackPath = nullptr ) const;
+        [[nodiscard]] bool readTextFile( string_view relativePath, string& outText, AssetReadOrigin* pOutOrigin = nullptr ) const;
 
         /**
          * @brief 마운트된 팩을 우선순위 순서대로 찾아 그 항목을 @p io 로 비동기로 읽습니다(`PackReader::readFileAsync`).
          * @return 건 읽기의 핸들. 어느 팩에도 없으면 아무것도 걸지 않고 `isValid() == false` 인 핸들입니다(@p onComplete 는 불리지 않는다).
          */
-        AsyncReadHandle readFileAsync( AsyncFileIO& io, string_view relativePath, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
+        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, string_view relativePath, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
         /**
          * @brief 마운트된 팩을 우선순위 순서대로 찾아 그 항목의 구간 [@p offset, @p offset + @p size) 를 비동기로 읽습니다(`PackReader::readRangeAsync` — 블록 압축은 걸친 블록만 풀고, 저장(Stored) 항목은 구간 그대로 읽는다).
          * @return 어느 팩에도 없거나 구간을 읽을 수 없으면(압축 항목 · 구간 밖) `isValid() == false` 인 핸들입니다(@p onComplete 는 불리지 않는다).
          */
-        AsyncReadHandle readRangeAsync( AsyncFileIO& io, string_view relativePath, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
+        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, string_view relativePath, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
         /** @brief `readRangeAsync` 의 동기 꼴입니다(`PackReader::readRange` — 걸친 블록만 읽어 푼다). 어느 팩에도 없거나 구간을 읽을 수 없으면 false 입니다. */
         [[nodiscard]] bool readRange( string_view relativePath, uint64 offset, uint64 size, vector<uint8>& outBytes ) const;
         /** @brief 마운트된 팩을 우선순위 순서대로 찾아 그 항목의 원본 크기를 줍니다(없으면 nullopt — `PackReader::findFileSize`). */
@@ -172,16 +175,16 @@ namespace sw
          *          모두 적용한다(`mountPatchChain`). 목록을 못 읽거나 · 빌드 기록이 없거나 · 사슬이 끊기거나 갈리거나 · 패치 팩이 없으면 이 호출이 마운트한 팩을 모두 해제하고 false 다 —
          *          패치가 덜 적용된 채 돌지 않는다.
          */
-        bool scanAndMountPacks( string_view packsDirectory );
+        bool scanAndMountPacks( const AbsolutePath& packsDirectory );
         /**
          * @brief `scanAndMountPacks` 가 읽은 청크 목록(도메인마다의 `packchunks.<도메인>.xml` 을 모두 합친 것)입니다. 목록 파일이 없는 폴더면 빈 목록이다(미루는 청크가 없다).
          * @details 목록에 든 팩은 기동 때 마운트하지 않았다 — 씬을 열 때 `PackChunkLoader` 가 마운트한다.
          */
         const PackChunkManifest& getChunkManifest() const { return _chunkManifest; }
         /** @brief `scanAndMountPacks` 가 훑은 팩 폴더입니다(아직 훑지 않았으면 빈 글). */
-        const string& getPacksDirectory() const { return _packsDirectory; }
-        /** @brief 팩 폴더의 파일 @p fileName 을 콘텐츠 소스(`IContentFileSource::getCurrent`)가 찾는 열쇠입니다 — 소스마다 디스크 경로이거나 번들 · 내려받은 표의 열쇠라 글이다. */
-        [[nodiscard]] string makePackKey( string_view fileName ) const;
+        const AbsolutePath& getPacksDirectory() const { return _packsDirectory; }
+        /** @brief 팩 폴더의 파일 @p fileName(이름)의 경로입니다. 콘텐츠 소스(`IContentFileSource::getCurrent`)가 이 경로로 찾는다. 팩 폴더를 아직 훑지 않았으면 빈 경로다. */
+        [[nodiscard]] AbsolutePath makePackPath( string_view fileName ) const { return _packsDirectory.join( fileName ); }
 
         /**
          * @brief 패치 목록의 서명을 마운트 전에 확인하게 합니다. `scanAndMountPacks` 보다 먼저, 기동 스레드에서 한 번 부릅니다.
@@ -205,16 +208,16 @@ namespace sw
          * @brief 폴더의 빌드 기록에서 설치된 빌드를 읽고 @p listManifest 의 패치를 그 빌드부터 이어지는 순서로 높은 우선순위에 마운트합니다.
          * @param listMountedPath 마운트한 패치 팩 경로를 뒤에 덧붙입니다(실패했을 때 호출자가 내린다).
          */
-        [[nodiscard]] bool mountPatchChain( string_view packsDirectory, const vector<PackPatchManifest>& listManifest, vector<string>& listMountedPath );
+        [[nodiscard]] bool mountPatchChain( const vector<PackPatchManifest>& listManifest, vector<DiskPath>& listMountedPath );
         /**
          * @brief 이미 마운트된 같은 도메인의 형제 팩(나눈 팩 · 청크 — 패치가 아니다) 가운데 @p listPathHash 의 항목을 가진 것이 있으면 그 팩 경로와 해시를 담고 true 입니다.
          * @details 붙이기와 같은 잠금 안에서 부른다(검사와 붙이기 사이의 틈이 없다). 같은 파일을 다시 붙이는 것(@p packPath 와 같은 경로)은 형제가 아니다.
          *          잠금 순서는 관리자 → 리더다(`findReaderWithFile` 과 같다). 로그는 부르는 쪽이 잠금을 놓은 뒤 쓴다.
          */
-        [[nodiscard]] bool findSiblingOverlapLocked( const string& packPath, const string& mountDomain, const vector<uint64>& listPathHash, string& outSiblingPath, uint64& outPathHash ) const
+        [[nodiscard]] bool findSiblingOverlapLocked( const DiskPath& packPath, const string& mountDomain, const vector<uint64>& listPathHash, DiskPath& outSiblingPath, uint64& outPathHash ) const
             SW_REQUIRES_LOCK( _vfsMutex );
         /** @brief 팩을 열어 지움 목록 해시(@p listRemovedPathHash, 정렬됨)와 함께 마운트합니다. `mountPack` 과 `mountPatchPack` 의 본문입니다. */
-        [[nodiscard]] bool mountReader( string_view packFilePath, int32 priority, vector<uint64> listRemovedPathHash, bool bPatch, const PackIndexTrust* pTrust );
+        [[nodiscard]] bool mountReader( const DiskPath& packFilePath, int32 priority, vector<uint64> listRemovedPathHash, bool bPatch, const PackIndexTrust* pTrust );
         /**
          * @brief 경로를 가진 팩의 리더를 잠금 안에서 찾아 사본을 돌려줍니다. 읽기는 부르는 쪽이 잠금 밖에서 합니다 — 한 팩의 읽기가 다른 팩
          *        · 다른 스레드의 읽기를 줄 세우지 않는다.
@@ -235,7 +238,7 @@ namespace sw
         Subscription                         _trustRetiring;  ///< 제공자가 내려가기 전의 알림(`onTrustProviderRetiring`)
         uint8                                _bTrustRetired;  ///< 서명을 보는 채널의 제공자가 내려갔다 — 더는 확인할 수 없다
         PackChunkManifest                    _chunkManifest;  ///< 기동 스레드가 `scanAndMountPacks` 에서 한 번 읽는다 — 그 뒤로는 읽기만 한다
-        string                               _packsDirectory; ///< 같다
+        AbsolutePath                         _packsDirectory; ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
 
         SW_SUBSYSTEM_SLOT( PackManager, Optional );
     };

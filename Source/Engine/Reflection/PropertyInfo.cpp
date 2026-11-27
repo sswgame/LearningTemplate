@@ -14,16 +14,16 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/HasStaticType.h"
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionCast.h"
 #include "Engine/Reflection/ReflectionConstants.h"
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/ReflectionDesc.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
 #include "Engine/Reflection/ReflectionEnumNames.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/Reflection/TypeDesc.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
 /**
@@ -83,6 +83,7 @@ namespace sw
         , _pValueAccessor{ nullptr }
         , _pRepNotify{ nullptr }
         , _pValidate{ nullptr }
+        , _pStateValue{ nullptr }
         , _name{}
         , _typeName{}
         , _elementTypeName{}
@@ -210,6 +211,7 @@ namespace sw
         , _pValueAccessor{ nullptr }
         , _pRepNotify{ nullptr }
         , _pValidate{ nullptr }
+        , _pStateValue{ nullptr }
         , _name{ name }
         , _typeName{ typeName }
         , _elementTypeName{ elementTypeName }
@@ -254,6 +256,9 @@ namespace sw
         _pValueAccessor                    = binding._pValueAccessor;
         _pRepNotify                        = binding._pRepNotify;
         _pValidate                         = binding._pValidate;
+        _pStateValue                       = binding._pStateValue;
+        if ( _pStateValue != nullptr && _pValueBindings != nullptr ) // 생성기는 시퀀스면 원소 형식의 코덱을 낸다
+            ( _bIsContainer == SW_TRUE ? _pValueBindings->_element : _pValueBindings->_value ).bindStateValue( _pStateValue );
         if ( binding._pHandleTargetTypeName != nullptr )
             _handleTargetTypeName = hashed_string( binding._pHandleTargetTypeName );
         _listAlias.reserve( binding._aliasCount );

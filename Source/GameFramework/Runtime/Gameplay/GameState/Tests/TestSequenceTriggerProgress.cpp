@@ -1,13 +1,13 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
@@ -235,9 +235,9 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsABodyBornInside
     pRiderBody->setShape( riderBox );
     pRiderBody->setBodyType( PhysicsBodyType::Dynamic );
     pRiderBody->setGravityFactor( 0.0f );
-    const ScenePhysics& physics    = manager.getSubsystem<ScenePhysics>();
-    const uint64        stepStart  = physics.getStepCount();
-    uint32              frameCount = 0;
+    const ScenePhysicsSubsystem& physics    = manager.getSubsystem<ScenePhysicsSubsystem>();
+    const uint64                 stepStart  = physics.getStepCount();
+    uint32                       frameCount = 0;
     while ( physics.getStepCount() == stepStart && frameCount < 1000 )
     {
         manager.update( kFrame / 64.0f ); // 고정 스텝보다 훨씬 짧은 프레임

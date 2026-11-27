@@ -32,15 +32,15 @@
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/GraphCommentBox.h"
-#include "Engine/Audio/AudioSpatial.h"
+#include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
@@ -49,7 +49,7 @@
 
 namespace sw
 {
-    struct AssetComposeContext;
+    class ValidationContext;
 
     /** @brief 그래프 노드의 종류입니다. 종류마다 받는 값은 `AudioGraphRegistry` 의 종류 표가 정합니다. */
     ENUM()
@@ -147,16 +147,11 @@ namespace sw
         /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = "<text>" );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
 
-    private:
-        /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
-        [[nodiscard]] bool loadComposed( string_view xmlText, string_view sourceName, const AssetComposeContext& context );
-
-    public:
-        /** @brief 파일 안에서만 정해지는 규칙을 검사합니다. 어긋나면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool validate( string_view sourceName ) const;
-        /** @brief 그래프를 읽기와 같은 XML 형식으로 씁니다(`loadFromXMLText` 가 다시 읽는다). */
+        /** @brief 파일 안에서만 정해지는 규칙을 검사합니다. 어긋나면 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
+        /** @brief 그래프를 읽기와 같은 XML 형식으로 씁니다(`loadFromDetachedText` 가 다시 읽는다). */
         string saveToXMLText() const;
         /**
          * @brief 검사를 통과한 그래프를 에셋 경로의 파일에 씁니다. 에디터의 소리 그래프 창이 저장하는 길이고, 저장한 파일은 핫 리로드가 클립 캐시에 다시 굳힌다.

@@ -95,7 +95,30 @@
 					                       _bagSlotCount="8"
 					                       _restClass="ember_sage"
 					                       _classChangeLevel="1"
-					                       _resultHoldSeconds="3">
+					                       _resultHoldSeconds="3" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+						<_arrEventSound>
+							<entry key="Attack"></entry>
+							<entry key="TimedHit">JRPGTimed</entry>
+							<entry key="Damage">JRPGHit</entry>
+							<entry key="TimedBlock">JRPGTimed</entry>
+							<entry key="Defending">JRPGDefend</entry>
+							<entry key="SpellCast"></entry>
+							<entry key="Healed">JRPGHeal</entry>
+							<entry key="Revived">JRPGHeal</entry>
+							<entry key="NotEnoughMP">JRPGRefused</entry>
+							<entry key="NotEnoughInner">JRPGRefused</entry>
+							<entry key="CannotUse">JRPGRefused</entry>
+							<entry key="CastStarted">JRPGCast</entry>
+							<entry key="LockBroken">JRPGLockBroken</entry>
+							<entry key="CastCancelled">JRPGCastCancelled</entry>
+							<entry key="CastReleased"></entry>
+							<entry key="ComboPoints"></entry>
+							<entry key="ComboUsed">JRPGCombo</entry>
+							<entry key="ProficiencyGained"></entry>
+							<entry key="Defeated">JRPGDefeated</entry>
+							<entry key="FleeFailed">JRPGRefused</entry>
+							<entry key="Fled">JRPGFled</entry>
+						</_arrEventSound>
 						<_listTimingWindow>
 							<TimingWindow _grade="Hit" early="0.2" late="0.2" />
 						</_listTimingWindow>
@@ -123,7 +146,13 @@
 					                     _classChangeAction="JRPG.ClassChange"
 					                     _classChangeMember="1"
 					                     _bodyPrefab="guid:56ef54f8e64fa9dfc3af2e669052ff87"
-					                     _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" />
+					                     _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                     _partyColor="0.2,0.6,1,1"
+					                     _fallenColor="0.35,0.35,0.4,1"
+					                     _enemyColor="1,0.3,0.2,1"
+					                     _targetColor="1,0.85,0.2,1"
+					                     _goalColor="0.75,0.2,0.75,1"
+					                     _restColor="0.95,0.6,0.15,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:4834f16d133578748f520d0d12a0b31f" />
 				</_listComponent>
 			</GameObject>

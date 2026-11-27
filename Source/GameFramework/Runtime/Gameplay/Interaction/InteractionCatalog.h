@@ -26,14 +26,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -210,11 +210,11 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "Interactions"; ///< 루트 원소(`XMLCatalog`)
 
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool loadInteraction( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadSmartObject( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool readInteraction( const XMLNode& node, InteractionDef& outDef, string_view sourceName ) const;
-        [[nodiscard]] bool readSmartObject( const XMLNode& node, SmartObjectDef& outDef, string_view sourceName ) const;
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool loadInteraction( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadSmartObject( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool readInteraction( const XMLNode& node, InteractionDef& outDef, ValidationContext& context ) const;
+        [[nodiscard]] bool readSmartObject( const XMLNode& node, SmartObjectDef& outDef, ValidationContext& context ) const;
 
     private:
         GameCatalog<InteractionDef> _interactionCatalog{};

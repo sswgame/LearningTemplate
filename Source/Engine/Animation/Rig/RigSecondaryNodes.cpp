@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
-#include "Engine/Animation/Rig/RigBuiltinNodes.h"
+#include "Engine/Animation/Rig/RigIKNodes.h"
 #include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
@@ -117,30 +117,30 @@ namespace sw
                 const RigXMLList colliders = reader.readArray( "colliders", false );
                 for ( size_t index = 0; bOk && colliders.isValid() && index < colliders.size(); ++index )
                 {
-                    RigXMLReader            colliderReader( colliders.at( index ), reader.getContext() );
+                    RigXMLReader            colliderReader( colliders.at( index ), reader.getIssues() );
                     RigSpringColliderParams colliderParams;
                     bOk = colliderReader.readProperties( colliderParams );
                     bOk = colliderReader.finish() && bOk;
-                    ColliderSpec spec{};
-                    spec._boneName         = colliderParams._bone;
-                    spec._targetName       = colliderParams._target;
-                    spec._collider._shape  = colliderParams._shape;
-                    spec._collider._pointA = colliderParams._a;
-                    spec._collider._pointB = colliderParams._b;
-                    spec._collider._radius = colliderParams._radius;
-                    if ( bOk && spec._boneName.empty() == spec._targetName.empty() )
+                    NamedCollider namedCollider{};
+                    namedCollider._boneName         = colliderParams._bone;
+                    namedCollider._targetName       = colliderParams._target;
+                    namedCollider._collider._shape  = colliderParams._shape;
+                    namedCollider._collider._pointA = colliderParams._a;
+                    namedCollider._collider._pointB = colliderParams._b;
+                    namedCollider._collider._radius = colliderParams._radius;
+                    if ( bOk && namedCollider._boneName.empty() == namedCollider._targetName.empty() )
                     {
                         reader.fail( "a spring collider needs exactly one of 'bone' or 'target'" );
                         return false;
                     }
-                    _listColliderSpec.push_back( spec );
+                    _listNamedCollider.push_back( namedCollider );
                 }
                 // 입자마다의 물성(VRM 관절마다 값) — 적지 않은 키는 사슬 값이다. 길이는 본 수 − 1 이어야 한다(입자 하나에 하나).
                 const RigXMLList joints = reader.readArray( "joints", false );
                 _settings._listParticle.clear();
                 for ( size_t index = 0; bOk && joints.isValid() && index < joints.size(); ++index )
                 {
-                    RigXMLReader         jointReader( joints.at( index ), reader.getContext() );
+                    RigXMLReader         jointReader( joints.at( index ), reader.getIssues() );
                     RigSpringJointParams jointParams;
                     jointParams._stiffness = _settings._stiffness;
                     jointParams._axisPull  = _settings._axisPull;
@@ -171,18 +171,18 @@ namespace sw
                     return false;
                 _listCollider.clear();
                 _listTargetCollider.clear();
-                for ( const ColliderSpec& spec : _listColliderSpec )
+                for ( const NamedCollider& namedCollider : _listNamedCollider )
                 {
-                    if ( spec._targetName.empty() == false )
+                    if ( namedCollider._targetName.empty() == false )
                     {
-                        TargetCollider targetCollider{ spec._collider, 0 };
-                        if ( context.findTarget( spec._targetName, targetCollider._target ) == false )
+                        TargetCollider targetCollider{ namedCollider._collider, 0 };
+                        if ( context.findTarget( namedCollider._targetName, targetCollider._target ) == false )
                             return false;
                         _listTargetCollider.push_back( targetCollider );
                         continue;
                     }
-                    RigSpringCollider collider = spec._collider;
-                    if ( context.findBone( spec._boneName, collider._bone ) == false )
+                    RigSpringCollider collider = namedCollider._collider;
+                    if ( context.findBone( namedCollider._boneName, collider._bone ) == false )
                         return false;
                     _listCollider.push_back( collider );
                 }
@@ -267,7 +267,7 @@ namespace sw
 
         private:
             RigSpringChainParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            struct ColliderSpec
+            struct NamedCollider
             {
                 RigSpringCollider _collider{};
                 hashed_string     _boneName{};
@@ -282,7 +282,7 @@ namespace sw
 
             vector<hashed_string>     _listBoneName{};
             vector<uint32>            _listBone{};
-            vector<ColliderSpec>      _listColliderSpec{};
+            vector<NamedCollider>     _listNamedCollider{};
             vector<RigSpringCollider> _listCollider{};
             vector<TargetCollider>    _listTargetCollider{}; ///< 리그 목표(다른 유닛의 본)에 붙은 충돌체
             vector<RigSpringCollider> _listScratchCollider{};
@@ -314,7 +314,7 @@ namespace sw
                 const RigXMLList poses = reader.readArray( "poses", true );
                 for ( size_t index = 0; bOk && poses.isValid() && index < poses.size(); ++index )
                 {
-                    RigXMLReader        poseReader( poses.at( index ), reader.getContext() );
+                    RigXMLReader        poseReader( poses.at( index ), reader.getIssues() );
                     RigDriverPoseParams poseParams;
                     bOk = poseReader.readProperties( poseParams );
                     DriverPose pose{};
@@ -323,7 +323,7 @@ namespace sw
                     const RigXMLList morphs = poseReader.readArray( "morphs", false );
                     for ( size_t morphIndex = 0; bOk && morphs.isValid() && morphIndex < morphs.size(); ++morphIndex )
                     {
-                        RigXMLReader         morphReader( morphs.at( morphIndex ), reader.getContext() );
+                        RigXMLReader         morphReader( morphs.at( morphIndex ), reader.getIssues() );
                         RigDriverMorphParams morphProperties;
                         bOk = morphReader.readProperties( morphProperties );
                         bOk = morphReader.finish() && bOk;
@@ -335,7 +335,7 @@ namespace sw
                     const RigXMLList bones = poseReader.readArray( "bones", false );
                     for ( size_t boneIndex = 0; bOk && bones.isValid() && boneIndex < bones.size(); ++boneIndex )
                     {
-                        RigXMLReader            boneReader( bones.at( boneIndex ), reader.getContext() );
+                        RigXMLReader            boneReader( bones.at( boneIndex ), reader.getIssues() );
                         RigCorrectiveBoneParams boneProperties;
                         bOk = boneReader.readProperties( boneProperties );
                         bOk = boneReader.finish() && bOk;
@@ -476,7 +476,7 @@ namespace sw
 
 namespace sw
 {
-    bool RigSecondaryNodes::registerNodes( RigNodeRegistry& registry )
+    bool RigSecondaryNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         return registry.registerNode( "SpringChain", &RigSecondaryNodesFactory::createSpringChain ) &&
                registry.registerNode( "PoseDriver", &RigSecondaryNodesFactory::createPoseDriver );

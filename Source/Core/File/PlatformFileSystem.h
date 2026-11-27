@@ -9,7 +9,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Path/PathRules.h"
 
 namespace sw
 {
@@ -44,23 +45,9 @@ namespace sw
         using ChildVisitFn = bool ( * )( void* pContext, string_view name, const FileStatus& status );
 
         /** @brief 이 플랫폼의 경로 비교가 대소문자를 가리지 않으면 true 입니다(Windows). */
-        static constexpr bool kPathsAreCaseInsensitive =
-#if defined( SW_PLATFORM_WINDOWS )
-            true;
-#elif defined( SW_PLATFORM_POSIX )
-            false;
-#else
-    #error "Unsupported platform"
-#endif
+        static constexpr bool kPathsAreCaseInsensitive = PathRules::kPathsAreCaseInsensitive; // 규칙 몸통은 Path 층에 하나다
         /** @brief 이 플랫폼의 경로 구분자입니다(Windows `\`, POSIX `/`). */
-        static constexpr utf8 kNativeSeparator =
-#if defined( SW_PLATFORM_WINDOWS )
-            '\\';
-#elif defined( SW_PLATFORM_POSIX )
-            '/';
-#else
-    #error "Unsupported platform"
-#endif
+        static constexpr utf8 kNativeSeparator = PathRules::kNativeSeparator;
 
         /** @brief @p path 가 가리키는 것을 묻습니다(링크는 따라간다). 없거나 못 읽으면 false 입니다. */
         [[nodiscard]] static bool queryStatus( string_view path, FileStatus& outStatus );

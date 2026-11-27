@@ -7,11 +7,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
-#include "Engine/Reflection/ReflectVisit.h"
 #include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
@@ -227,7 +227,7 @@ namespace sw
 
     bool PropertySerializer::canCarryProperty( const PropertyInfo& prop, const SerializeContext& context )
     {
-        if ( prop._bIsBitField == SW_TRUE )
+        if ( prop._bIsBitField == SW_TRUE || prop._pStateValue != nullptr ) // 값 형식 코덱은 세 형식 모두 싣는다(`ValueSerializer` 의 코덱 갈래)
             return true;
         if ( prop._bIsContainer == SW_FALSE )
             return ValueSerializer::canCarryValueType( prop._typeName, context );

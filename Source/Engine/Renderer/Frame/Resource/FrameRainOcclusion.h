@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Environment/Rain/RainOcclusionSettings.h"
@@ -17,12 +17,21 @@ namespace sw
 {
     struct VFXDepthHistoryInput;
 
+    class FramePSOManager;
     class IRHIDevice;
+    class RenderPipelineAsset;
+    struct RenderGraphPassDesc;
 
     /** @class FrameRainOcclusion @brief 비 가림 맵의 주인입니다(파일 머리말 참고). 렌더 스레드만 만집니다. */
     class FrameRainOcclusion
     {
     public:
+        /**
+         * @brief 비 가림 맵을 그리는 PSO 입니다 — 방향광 그림자 패스(깊이 역할 ShadowMap — @p outPass)의 PSO 이고, 그 패스가 없으면 표의 엔진 슬롯이다(@p outPass 는 nullptr).
+         * @details 그림자는 여러 번 둘 수 있는 종류라 종류로 찾지 않는다(`isRepeatablePassType`) — 서술(깊이 역할)로 고른다. 그림자 PSO · 그 서술(머티리얼 거르기)로 그린다.
+         */
+        [[nodiscard]] static RHIPipelineStateHandle findShadowPSO( const FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, const RenderGraphPassDesc*& outPass );
+
         FrameRainOcclusion();
         FrameRainOcclusion( const FrameRainOcclusion& )            = delete;
         FrameRainOcclusion& operator=( const FrameRainOcclusion& ) = delete;

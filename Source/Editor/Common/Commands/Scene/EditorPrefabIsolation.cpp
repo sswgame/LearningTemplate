@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -16,12 +16,12 @@ namespace sw::editor
     {
         struct EditorPrefabIsolationInternal
         {
-            static bool matchesPrefabPath( const EditorWorkspace& workspace, const GameObject* pObject, string_view prefabPath )
+            static bool matchesPrefabPath( const EditorWorkspaceSubsystem& workspace, const GameObject* pObject, string_view prefabPath )
             {
                 if ( pObject == nullptr || prefabPath.empty() )
                     return false;
                 const string_view mapped = workspace.findPrefabPath( pObject );
-                return mapped.empty() == false && FileUtil::isSameDiskPath( mapped, prefabPath );
+                return mapped.empty() == false && PathText::isSameDiskPath( mapped, prefabPath );
             }
 
             /** @brief @p pScopeRoot 아래에서 @p pRoot 의 줄기(자손 · 조상)가 아닌 오브젝트를 숨깁니다. */
@@ -63,7 +63,7 @@ namespace sw::editor
         };
     } // namespace
 
-    GameObject* EditorPrefabIsolation::findInstance( GameObjectManager& manager, const EditorWorkspace& workspace, string_view prefabPath, GameObject* pPreferred,
+    GameObject* EditorPrefabIsolation::findInstance( GameObjectManager& manager, const EditorWorkspaceSubsystem& workspace, string_view prefabPath, GameObject* pPreferred,
                                                      GameObject* pUnderRoot )
     {
         if ( pPreferred != nullptr && EditorPrefabIsolationInternal::matchesPrefabPath( workspace, pPreferred, prefabPath ) )

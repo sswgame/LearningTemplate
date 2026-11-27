@@ -2,7 +2,7 @@
 // 같은 입력의 두 판(락스텝)이 같은 체크섬을 내고 상태를 쓰고 읽은 판도 같은 체크섬을 냄. 두 쪽 모두 사람이라 컴퓨터 상대(행동 트리)는 돌지 않는다.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -122,7 +122,7 @@ namespace
 SW_TEST_CASE( SkirmishMatchTest, MatchOpensFromTheMapData )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
     SkirmishMatch         match;
     const SkirmishTestMap map;
     SW_REQUIRE_TRUE( map.open( match, catalog, kBothHuman, makeSettings() ) );
@@ -161,7 +161,7 @@ SW_TEST_CASE( SkirmishMatchTest, MatchOpensFromTheMapData )
 SW_TEST_CASE( SkirmishMatchTest, MissingLayoutUnitRefusesTheMatch )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kNoGeyserUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kNoGeyserUnitXML, "SkirmishMatchTest" ) );
     SW_EXPECT_LOG( "SkirmishMatch.MapLayoutPlacesBut" );
     SkirmishTestMap map;
     map.add( "geyser", RTSSimulation::kNoOwner, int2{ 8, 2 } );
@@ -175,7 +175,7 @@ SW_TEST_CASE( SkirmishMatchTest, MissingLayoutUnitRefusesTheMatch )
 SW_TEST_CASE( SkirmishMatchTest, IncompleteMapRefusesTheMatch )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
     const auto isRefused = [&catalog]( const SkirmishTestMap& map )
     {
         SkirmishMatch match;
@@ -220,7 +220,7 @@ SW_TEST_CASE( SkirmishMatchTest, IncompleteMapRefusesTheMatch )
 SW_TEST_CASE( SkirmishMatchTest, ChangingTheMapChangesTheMatch )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
     SkirmishTestMap threePlayers;
     threePlayers.addStart( 2, float2{ 30.0f, 8.0f } );
     threePlayers.addBase( 2, int2{ 28, 6 } );
@@ -252,7 +252,7 @@ SW_TEST_CASE( SkirmishMatchTest, ChangingTheMapChangesTheMatch )
 SW_TEST_CASE( SkirmishMatchTest, LockstepAndStateRoundTripKeepTheChecksum )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
     const SkirmishTestMap map;
     SkirmishMatch         host;
     SkirmishMatch         client;

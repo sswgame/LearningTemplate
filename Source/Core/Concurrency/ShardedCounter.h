@@ -10,7 +10,7 @@
  *          - "0 이 됐나" 를 보는 카운터는 올리고 내리는 짝을 같은 칸에서 합니다. 올린 칸과 내린 칸이 다르면, 합을 읽는 도중에 생겨서
  *            끝난 항목이 내린 몫만 보여 합이 실제보다 작아지고, 살아 있는 항목이 있는데도 0 을 볼 수 있습니다. 짝을 같은 칸에 두면 칸마다
  *            값이 "그 칸에서 생겨 아직 살아 있는 수" 라 0 아래로 내려가지 않고, 읽기 내내 살아 있던 항목은 반드시 셉니다.
- *            올릴 때 `ShardedCounterUtil::getCurrentThreadShard()` 를 받아 항목에 적어 두고, 내릴 때 그 번호로 `addToShard` 를 부릅니다.
+ *            올릴 때 `getThreadShardIndex()` 를 받아 항목에 적어 두고, 내릴 때 그 번호로 `addToShard` 를 부릅니다.
  *          - 칸 수보다 스레드가 많으면 칸을 나눠 씁니다. 칸은 원자 값이라 값은 맞고, 그 칸에서만 경합이 생깁니다.
  *          - 누계처럼 내려가지 않는 값은 아무 칸에나 더해도 됩니다(`add`).
  */
@@ -18,33 +18,28 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
+    // 칸 수와 지금 스레드의 칸 번호입니다. 칸 배열(`ShardArray`) · 카운터(`ShardedCounter`)가 함께 씁니다.
     /**
-     * @struct ShardedCounterUtil
-     * @brief 칸 수와 지금 스레드의 칸 번호입니다. 칸 배열(`ShardArray`) · 카운터(`ShardedCounter`)가 함께 씁니다.
+     * @brief 칸 수입니다. 2 의 거듭제곱이어야 합니다.
+     * @details 16 하드웨어 스레드 PC 에서 워커 14 + 게임 · 렌더 스레드가 대부분 제 칸을 갖는 수입니다. 늘리면 합을 읽는 비용(칸마다 캐시
+     *          라인 하나)과 카운터마다의 메모리(칸 × 64 B)가 같이 늡니다.
      */
-    struct SW_API ShardedCounterUtil
-    {
-        /**
-         * @brief 칸 수입니다. 2 의 거듭제곱이어야 합니다.
-         * @details 16 하드웨어 스레드 PC 에서 워커 14 + 게임 · 렌더 스레드가 대부분 제 칸을 갖는 수입니다. 늘리면 합을 읽는 비용(칸마다 캐시
-         *          라인 하나)과 카운터마다의 메모리(칸 × 64 B)가 같이 늡니다.
-         */
-        static constexpr uint32 kShardCount = 16;
-        /** @brief 칸 번호를 칸 수 안으로 접는 마스크입니다. */
-        static constexpr uint32 kShardMask = kShardCount - 1;
-        static_assert( ( kShardCount & kShardMask ) == 0, "kShardCount must be a power of two" );
+    inline constexpr uint32 kThreadShardCount = 16;
+    /** @brief 칸 번호를 칸 수 안으로 접는 마스크입니다. */
+    inline constexpr uint32 kThreadShardMask = kThreadShardCount - 1;
+    static_assert( ( kThreadShardCount & kThreadShardMask ) == 0, "kThreadShardCount must be a power of two" );
 
-        /**
-         * @brief 지금 스레드의 칸 번호(0 ~ `kShardCount` - 1)입니다.
-         * @details 스레드가 처음 물을 때 프로세스 전체 차례로 하나 받고, 그 스레드가 사는 동안 바꾸지 않습니다. 먼저 물은 스레드부터 칸을 따로
-         *          가지므로 워커 풀처럼 한꺼번에 만든 스레드는 서로 겹치지 않습니다.
-         */
-        static uint32 getCurrentThreadShard();
-    };
+    /**
+     * @brief 지금 스레드의 칸 번호(0 ~ `kThreadShardCount` - 1)입니다.
+     * @details 스레드가 처음 물을 때 프로세스 전체 차례로 하나 받고, 그 스레드가 사는 동안 바꾸지 않습니다. 먼저 물은 스레드부터 칸을 따로
+     *          가지므로 워커 풀처럼 한꺼번에 만든 스레드는 서로 겹치지 않습니다.
+     */
+    SW_API uint32 getThreadShardIndex();
+
 } // namespace sw
 
 namespace sw
@@ -59,11 +54,11 @@ namespace sw
     {
     public:
         /** @brief 칸 @p shardIndex 의 블록입니다. 번호는 칸 수로 접습니다. */
-        TBlock& getShard( uint32 shardIndex ) { return _arrSlot[shardIndex & ShardedCounterUtil::kShardMask]._block; }
+        TBlock& getShard( uint32 shardIndex ) { return _arrSlot[shardIndex & kThreadShardMask]._block; }
         /** @brief 칸 @p shardIndex 의 블록입니다(읽기). */
-        const TBlock& getShard( uint32 shardIndex ) const { return _arrSlot[shardIndex & ShardedCounterUtil::kShardMask]._block; }
+        const TBlock& getShard( uint32 shardIndex ) const { return _arrSlot[shardIndex & kThreadShardMask]._block; }
         /** @brief 지금 스레드의 칸입니다. */
-        TBlock& getCurrentThreadShard() { return getShard( ShardedCounterUtil::getCurrentThreadShard() ); }
+        TBlock& getCurrentThreadShard() { return getShard( getThreadShardIndex() ); }
 
     private:
         /** @brief 칸 하나입니다. 이웃 칸과 캐시 라인을 나눠 쓰지 않게(false sharing) 64 바이트 경계에서 시작합니다. */
@@ -72,7 +67,7 @@ namespace sw
             TBlock _block{};
         };
 
-        Slot _arrSlot[ShardedCounterUtil::kShardCount]{};
+        Slot _arrSlot[kThreadShardCount]{};
     };
 } // namespace sw
 
@@ -89,7 +84,7 @@ namespace sw
     {
     public:
         /** @brief 지금 스레드의 칸에 @p delta 를 더합니다. */
-        void add( T delta, std::memory_order order = std::memory_order_relaxed ) { addToShard( ShardedCounterUtil::getCurrentThreadShard(), delta, order ); }
+        void add( T delta, std::memory_order order = std::memory_order_relaxed ) { addToShard( getThreadShardIndex(), delta, order ); }
         /** @brief 칸 @p shardIndex 에 @p delta 를 더합니다. 올린 칸에서 내려야 할 때 씁니다. */
         void addToShard( uint32 shardIndex, T delta, std::memory_order order = std::memory_order_relaxed ) { _shard.getShard( shardIndex ).fetch_add( delta, order ); }
 
@@ -100,7 +95,7 @@ namespace sw
         T sum( std::memory_order order = std::memory_order_relaxed ) const
         {
             T total{ 0 };
-            for ( uint32 shardIndex = 0; shardIndex < ShardedCounterUtil::kShardCount; ++shardIndex )
+            for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
             {
                 total += _shard.getShard( shardIndex ).load( order );
             }
@@ -110,7 +105,7 @@ namespace sw
         /** @brief 모든 칸을 0 으로 놓습니다. 쓰는 스레드가 없을 때만 부릅니다(그 사이의 더하기는 사라질 수 있다). */
         void reset()
         {
-            for ( uint32 shardIndex = 0; shardIndex < ShardedCounterUtil::kShardCount; ++shardIndex )
+            for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
             {
                 _shard.getShard( shardIndex ).store( 0, std::memory_order_relaxed );
             }

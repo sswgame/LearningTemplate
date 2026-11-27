@@ -7,9 +7,9 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -36,10 +36,10 @@ namespace sw
         ActionTerrainGrid();
 
         /**
-         * @brief 글자로 칠합니다. 기반 `PlatformTileMap::loadFromXMLText` 의 글자에 더해 'D' 는 흙(기반 지형에서는 벽), 'O' 는 갈고리 지점(칸 가운데이며, 기반 지형에서는 빈 칸)입니다.
+         * @brief 글자로 칠합니다. 기반 `PlatformTileMap::loadFromDetachedText` 의 글자에 더해 'D' 는 흙(기반 지형에서는 벽), 'O' 는 갈고리 지점(칸 가운데이며, 기반 지형에서는 빈 칸)입니다.
          * @param outMap 기반 몸이 쓸 칸 지형(이 글로 함께 채운다)
          */
-        [[nodiscard]] bool loadFromXMLText( string_view text, float32 tileSize, const float2& origin, PlatformTileMap& outMap );
+        [[nodiscard]] bool loadFromDetachedText( string_view text, float32 tileSize, const float2& origin, PlatformTileMap& outMap );
         void               addGrapplePoint( const float2& point ) { _listGrapplePoint.push_back( point ); }
 
         bool isDirt( int32 x, int32 y ) const;

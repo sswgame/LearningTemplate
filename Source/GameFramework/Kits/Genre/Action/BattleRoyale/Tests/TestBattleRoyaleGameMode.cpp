@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -44,21 +44,65 @@ namespace
   <Item id="ammo_rifle" name="Heavy" maxStack="90" weight="0"/>
 </ItemCatalog>)";
 
-    constexpr const utf8* kBattleRoyaleGameModeXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24">
+    constexpr const utf8* kBattleRoyaleGameModeXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
     /** @brief 씨앗만 다른 디렉터입니다(씨앗을 싣는지 본다). */
-    constexpr const utf8* kBattleRoyaleOtherSeedXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="99" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24">
+    constexpr const utf8* kBattleRoyaleOtherSeedXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="99" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
 
     // 보급 상자 표(총 · 탄을 늘 준다)의 무더기 하나가 맵 가운데에 있고 줍는 거리가 맵만 하다 — 어디에 내려도 첫 걸음에 줍는다.
-    constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/playground/battleroyale/data/island.loot.xml" _lootSpotKind="supply">
+    constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/playground/battleroyale/data/island.loot.xml" _lootSpotKind="supply" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
   <_listLootPosition><item>25,25</item></_listLootPosition>
 </BattleRoyaleGameModeComponent>)";
 
-    constexpr const utf8* kBattleRoyaleUnknownWeaponXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7">
+    constexpr const utf8* kBattleRoyaleUnknownWeaponXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
   <_listWeaponID><item>first</item><item>missing</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
 
@@ -79,8 +123,8 @@ namespace
 
         [[nodiscard]] bool open( const utf8* pDirectorXML = kBattleRoyaleGameModeXML )
         {
-            const bool bLoaded = _catalog.loadFromXMLText( kBattleRoyaleDirectorXML, "BattleRoyaleGameModeTest" ) && _weapons.loadFromXMLText( kBattleRoyaleDirectorWeaponXML, "BattleRoyaleGameModeTest" ) &&
-                                 _projectiles.loadFromXMLText( kBattleRoyaleDirectorProjectileXML, "BattleRoyaleGameModeTest" ) && _items.loadFromXMLText( kBattleRoyaleDirectorItemXML, "BattleRoyaleGameModeTest" );
+            const bool bLoaded = _catalog.loadFromDetachedText( kBattleRoyaleDirectorXML, "BattleRoyaleGameModeTest" ) && _weapons.loadFromDetachedText( kBattleRoyaleDirectorWeaponXML, "BattleRoyaleGameModeTest" ) &&
+                                 _projectiles.loadFromDetachedText( kBattleRoyaleDirectorProjectileXML, "BattleRoyaleGameModeTest" ) && _items.loadFromDetachedText( kBattleRoyaleDirectorItemXML, "BattleRoyaleGameModeTest" );
             const bool bBound = bLoaded && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<const BattleRoyaleCatalog>( &_catalog ) && _scope.bind<const WeaponCatalog>( &_weapons ) &&
                                 _scope.bind<const ProjectileCatalog>( &_projectiles ) && _scope.bind<const ItemCatalog>( &_items );
             if ( bBound == false )

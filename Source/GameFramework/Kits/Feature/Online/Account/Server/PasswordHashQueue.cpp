@@ -4,10 +4,10 @@
 
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginTypes.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
 
 namespace sw
 {
@@ -83,7 +83,7 @@ namespace sw
         shutdown( listDropped ); // 워커가 이 객체의 칸을 쓰는 채로 사라지지 않게 기다린다
     }
 
-    expected<void> PasswordHashQueue::initialize( TaskManager& taskManager, IPasswordHasher& hasher, const PasswordHashQueueConfig& settings )
+    expected<void> PasswordHashQueue::initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const PasswordHashQueueConfig& settings )
     {
         if ( settings._maxConcurrentPasswordHashes < 1 || settings._maxQueuedPasswordHashes < 1 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the password hash queue needs _maxConcurrentPasswordHashes and _maxQueuedPasswordHashes of at least 1 (the account kit settings set them)" } );
@@ -123,8 +123,8 @@ namespace sw
         HashJob* const pRaw = pJob.get();
         _listRunning.push_back( std::move( pJob ) );
         ++_runningCount;
-        TaskManager& taskManager = *_pTaskManager;
-        TaskHandle   task        = taskManager.emplaceTask( PasswordHashQueueInternal::kStageName, SW_DELEGATE_METHOD( TaskDelegate, &HashJob::run, pRaw ) );
+        TaskSubsystem& taskManager = *_pTaskManager;
+        TaskHandle     task        = taskManager.emplaceTask( PasswordHashQueueInternal::kStageName, SW_DELEGATE_METHOD( TaskDelegate, &HashJob::run, pRaw ) );
         taskManager.addToStage( _stage, task, PasswordHashQueueInternal::kStageName );
         taskManager.submit( task );
     }

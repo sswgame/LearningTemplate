@@ -3,7 +3,9 @@
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 
 #include "Core/Encoding/HexUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
+
+#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
@@ -166,12 +168,35 @@ namespace sw
     {
         if ( isValid( text ) == false )
             return nullopt;
-        return LedgerAssetID{ text };
+        LedgerAssetID assetID;
+        assetID._text = string( text );
+        return assetID;
+    }
+
+    LedgerAssetID LedgerAssetID::parseOrEmpty( string_view text )
+    {
+        return tryParse( text ).value_or( LedgerAssetID{} );
     }
 
     bool LedgerAssetID::isValid( string_view text )
     {
         return ServiceKeyUtil::isTokenText( text, LedgerConstant::kMaxAssetIDSize, "_.-" );
+    }
+
+    void LedgerAssetID::validateRead( ValidationContext& context ) const
+    {
+        if ( _text.empty() == false && isValid( _text ) == false )
+            context.addError( "asset id is outside the ledger text rule [0-9a-z_.-]" );
+    }
+
+    void LedgerTransferRequest::addPosting( const LedgerHolder& from, const LedgerHolder& to, const string_view assetID, const int64 amount )
+    {
+        addPosting( from, to, LedgerAssetID::parseOrEmpty( assetID ), amount );
+    }
+
+    void LedgerTransferRequest::addPosting( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, const int64 amount )
+    {
+        _listPosting.push_back( LedgerPosting{ from, to, assetID, amount } );
     }
 
     bool LedgerTransferRequest::isValidReason( string_view reason )
@@ -241,7 +266,7 @@ namespace sw
     {
         LedgerHolder::write( outWriter, posting._from );
         LedgerHolder::write( outWriter, posting._to );
-        ServiceKeyUtil::writeString( outWriter, posting._assetID );
+        ServiceKeyUtil::writeString( outWriter, posting._assetID.getText() );
         outWriter.writeVarInt( posting._amount );
     }
 
@@ -249,9 +274,14 @@ namespace sw
     {
         if ( LedgerHolder::read( reader, outPosting._from ) == false || LedgerHolder::read( reader, outPosting._to ) == false )
             return false;
-        if ( ServiceKeyUtil::readString( reader, LedgerConstant::kMaxAssetIDSize, outPosting._assetID ) == false )
+        string assetText;
+        if ( ServiceKeyUtil::readString( reader, LedgerConstant::kMaxAssetIDSize, assetText ) == false )
             return false;
-        outPosting._amount = reader.readVarInt();
+        optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( assetText ); // 규칙 밖 id 는 받은 바이트의 손상이다
+        if ( assetID.has_value() == false )
+            return false;
+        outPosting._assetID = std::move( *assetID );
+        outPosting._amount  = reader.readVarInt();
         return reader.hasOverflowed() == false;
     }
 } // namespace sw

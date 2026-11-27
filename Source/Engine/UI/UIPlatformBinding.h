@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw
@@ -37,7 +37,7 @@ namespace sw
         void remove();
 
     private:
-        /** @brief UI 전역 명령 `QuitGame` 의 처리 함수입니다. 이번 프레임 뒤 루프를 끝냅니다(`QuitRequest::request( ProcessExitCode::Passed )`). */
+        /** @brief UI 전역 명령 `QuitGame` 의 처리 함수입니다. 이번 프레임 뒤 루프를 끝냅니다(`QuitRequestSubsystem::request( ProcessExitCode::Passed )`). */
         void onQuitGameCommand( const hashed_string& command, Widget& source );
 
     private:

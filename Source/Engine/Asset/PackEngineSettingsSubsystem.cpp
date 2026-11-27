@@ -3,7 +3,7 @@
 #include "Engine/Asset/PackEngineSettingsSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
@@ -47,7 +47,7 @@ namespace sw
     span<const utf8* const> PackEngineSettingsSubsystem::getSubsystemDependencies() const
     {
         // 팩 루트는 Config 단계(GameConfig)가, 팩 마운트는 Resource 단계가 한다.
-        static constexpr const utf8* kArrDependency[] = { ConfigManager::kSubsystemName, AssetManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, AssetManager::kSubsystemName };
         return kArrDependency;
     }
 } // namespace sw

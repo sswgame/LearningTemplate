@@ -10,11 +10,12 @@
 
 #include "DevTools/Cook/CookStore.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
+#include "Engine/Scene/Dev/SceneCookTransform.h"
 
 namespace sw
 {
@@ -37,7 +38,7 @@ namespace sw
         // 순서를 정한다 — 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지가 실행마다 같아야 한다.
         VectorUtil::sort( listFile );
 
-        const string root = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( sourceRoot.str() ) );
+        const string root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( sourceRoot.str() ) );
 
         unordered_set<string> uniqueSetWrittenKey; // 중복 판정만 한다 — 출력 순서는 정렬된 `listFile` 가 정한다
         CookStats             stats;
@@ -69,7 +70,9 @@ namespace sw
                 // 디스크로 훑은 원본이다 — 디스크 입구로 읽는다(에셋 id 입구는 팩 전용 구성에서 콘텐츠 루트 안 절대 경로를 거절한다).
                 const bool bLoaded    = asset.loadFromDiskFile( normalized );
                 const bool bFlattened = bLoaded && asset.isValid() && nestedPrefabs.flattenNestedInstances( asset );
-                if ( bFlattened == false || asset.saveToBinaryFile( outputPath ) == false )
+                // 펼친 부품은 실행 때 이 쿠킹본에서 스폰된다 — 쿠킹 변환(구운 길 메시 …)을 여기서 건다. 씬 엔티티로 굽히는 오브젝트는 씬 쿠킹이 건다.
+                const bool bTransformed = bFlattened && SceneCookTransform::applyToPrefab( asset, outputID );
+                if ( bTransformed == false || asset.saveToBinaryFile( outputPath ) == false )
                 {
                     SW_LOG_WARNING_ID( "PrefabCooker.PrefabCookFailed", "Prefab cook failed for '%#'", normalized.str() );
                     return CookStep::Failed;
@@ -83,6 +86,31 @@ namespace sw
             }
             uniqueSetWrittenKey.insert( outputKey );
             stats.add( result );
+
+            // 쿠킹 변환의 곁 출력(`<프리팹>.prefab.road.mesh` …)도 프리팹마다 작업 하나다. 같은 읽기 · 펼치기로 같은 부품을 짓는다.
+            for ( const SceneCookTransform* pTransform : SceneCookTransform::getTransforms() )
+            {
+                const string       sideID     = pTransform->makeOutputID( outputID );
+                const AbsolutePath sidePath   = cookedDir.join( sideID );
+                const CookResult   sideResult = store.cookFile( pTransform->makeCookJobDesc( reflectionDigest ), sideID, sidePath, [&]()
+                  {
+                    PrefabCache nestedPrefabs;
+                    PrefabAsset asset;
+                    if ( asset.loadFromDiskFile( normalized ) == false || asset.isValid() == false || nestedPrefabs.flattenNestedInstances( asset ) == false )
+                        return CookStep::Failed; // 위 프리팹 쿠킹과 같은 읽기다 — 거기서 이미 성공했다
+                    switch ( pTransform->writePrefabOutput( asset, sidePath ) )
+                    {
+                        case SceneCookOutputResult::Written:
+                            return CookStep::Written;
+                        case SceneCookOutputResult::Skipped:
+                            return CookStep::Skipped;
+                        case SceneCookOutputResult::Failed:
+                            break;
+                    }
+                    return CookStep::Failed;
+                } );
+                outFailedCount += sideResult == CookResult::Failed ? 1u : 0u;
+            }
         }
         SW_LOG_INFO_ID( "PrefabCooker.PrefabCookReusedDDC", "Prefab cook: %# reused from the DDC, %# cooked", stats._reusedCount, stats._cookedCount );
         return stats.getWrittenCount();

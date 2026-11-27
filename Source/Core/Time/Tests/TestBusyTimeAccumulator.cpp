@@ -1,7 +1,7 @@
 // BusyTimeAccumulator — 겹친 일의 구간을 한 번만 세는지(합집합), 진행 중인 구간을 지금까지 세는지.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/BusyTimeAccumulator.h"
 
 using namespace sw;

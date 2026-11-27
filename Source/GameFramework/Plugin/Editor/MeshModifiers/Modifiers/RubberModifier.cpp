@@ -37,11 +37,11 @@ namespace sw::editor
             if ( MathUtil::abs( amount ) < MathUtil::kEpsilon )
                 return point._position;
             const uint32  axis     = context._axisIndex;
-            const float32 fraction = MathUtil::saturate( MeshModifierUtil::getAxisFraction( point._position, context ) );
+            const float32 fraction = MathUtil::saturate( MeshModifier::getAxisFraction( point._position, context ) );
             const float32 weight   = evaluateCurve( _falloffParam, fraction );
-            const float32 thinning = 1.0f / MathUtil::sqrt( 1.0f + MathUtil::abs( amount * weight ) / MeshModifierUtil::getAxisLength( context ) );
+            const float32 thinning = 1.0f / MathUtil::sqrt( 1.0f + MathUtil::abs( amount * weight ) / MeshModifier::getAxisLength( context ) );
             float3        result   = point._position * thinning;
-            MeshModifierUtil::setComponent( result, axis, MeshModifierUtil::getComponent( point._position, axis ) + amount * weight );
+            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( point._position, axis ) + amount * weight );
             return result;
         }
 

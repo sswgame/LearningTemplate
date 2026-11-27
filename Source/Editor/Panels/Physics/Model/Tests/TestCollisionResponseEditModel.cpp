@@ -1,7 +1,7 @@
 // CollisionResponseEditModelTest — 충돌 응답 격자 편집: 칸을 고치면 원문(주석 · 자산 줄 보존)에 기본과 다른 줄만 남고, 다시 읽은 표가 그 응답을 내며, 원문 단계로 되돌아간다.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Panels/Physics/Model/CollisionResponseEditModel.h"
 
@@ -68,7 +68,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, CellEditWritesOnlyNonDefaultLines 
     SW_REQUIRE_TRUE( model.setResponse( 0, 0, CollisionResponse::Overlap ) ); // Wall · Solid
     SW_EXPECT_TRUE( model.getResponse( 0, 0 ) == CollisionResponse::Overlap );
     SW_EXPECT_FALSE( model.isDefaultResponse( 0, 0 ) );
-    SW_EXPECT_TRUE( model.getSettings().makeCollisionLayers().getResponse( 0, 1 ) == CollisionResponse::Overlap ); // Wall 이 Solid 에 겹침 — Glass 와의 쌍도 약한 쪽
+    SW_EXPECT_TRUE( model.getPhysicsSettings().makeCollisionLayers().getResponse( 0, 1 ) == CollisionResponse::Overlap ); // Wall 이 Solid 에 겹침 — Glass 와의 쌍도 약한 쪽
     SW_EXPECT_TRUE( model.getText().find( "<!-- 시험 표 -->" ) != string::npos );
     SW_EXPECT_TRUE( model.getText().find( "<?asset guid=" ) == 0 );
 

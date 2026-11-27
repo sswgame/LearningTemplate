@@ -2,7 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
@@ -12,15 +12,15 @@ using namespace sw;
 SW_TEST_CASE( CollectContentFilesTest, LeavesTheScratchDomainOut )
 {
     const AbsolutePath root = test::makeScratchPath( "Content" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "game/playground/maps" ) ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( AssetPaths::kScratchDomain ) ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "game/playground/maps/a.scene.xml" ), "<Scene/>" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( AssetPaths::kScratchDomain ).join( "left.scene.xml" ), "<broken" ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "game/playground/maps" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( AssetPaths::kScratchDomain ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "game/playground/maps/a.scene.xml" ), "<Scene/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( AssetPaths::kScratchDomain ).join( "left.scene.xml" ), "<broken" ).has_value() );
 
     vector<AbsolutePath> listFile;
     SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( root, ".xml", listFile ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), listFile.size() );
-    SW_EXPECT_TRUE( StringUtil::endsWith( FileUtil::normalizeSeparators( listFile[0].str() ), "game/playground/maps/a.scene.xml" ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( PathText::normalizeSeparators( listFile[0].str() ), "game/playground/maps/a.scene.xml" ) );
 }
 
 SW_TEST_CASE( CollectContentFilesTest, DomainlessFolderListsEveryDomain )
@@ -43,8 +43,8 @@ SW_TEST_CASE( CollectContentFilesTest, GamePackDomainsAreListedByName )
 {
     // 게임 팩 나열 하나 — 이름 순 `game/<팩>`, game/ 이 없으면 빈 목록(실패가 아니다).
     const AbsolutePath root = test::makeScratchPath( "Content" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "game/zeta" ) ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "game/alpha" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "game/zeta" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "game/alpha" ) ).has_value() );
     vector<string> listDomain;
     SW_REQUIRE_TRUE( AssetPaths::collectGamePackDomains( root, listDomain ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listDomain.size() );

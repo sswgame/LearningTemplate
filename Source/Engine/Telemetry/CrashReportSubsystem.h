@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -21,7 +21,7 @@ namespace sw
     struct UserSettingEvent;
 
     class ICrashReportUploader;
-    class UserSettingsManager;
+    class UserSettingsSubsystem;
 
     /** @brief 크래시 보고 동의 — 사용자 설정 `telemetry.crashReports` 의 선택지입니다. */
     enum class CrashReportConsent : uint8
@@ -107,7 +107,7 @@ namespace sw
         void               setConsent( CrashReportConsent consent );
         CrashReportConsent getConsent() const { return _consent; }
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
-        void bindConsentSetting( UserSettingsManager& settings );
+        void bindConsentSetting( UserSettingsSubsystem& settings );
 
         /** @brief 지난 실행의 크래시를 묶습니다. 새로 만든 묶음 수입니다. */
         uint32 collectNewCrashes();
@@ -129,7 +129,7 @@ namespace sw
         /**
          * @brief 보고 프로세스의 일 — 보낼 줄의 묶음을 업로더로 올립니다. `Sent` 면 상태를 바꾸고 덤프를 지우며(매니페스트 · 작은 파일은 남긴다),
          *        실패(`Failed`)면 시도 수만 올리고, 보내지 않은 업로더(`Kept`)면 매니페스트를 건드리지 않습니다. 올린 수입니다.
-         * @details 보고 프로세스와 게임 프로세스(`TelemetryUploadAdapter` 가 끝점을 받았을 때)가 같은 폴더로 부를 수 있습니다.
+         * @details 보고 프로세스와 게임 프로세스(`TelemetryUploadSubsystem` 가 끝점을 받았을 때)가 같은 폴더로 부를 수 있습니다.
          */
         static uint32 runReporter( const AbsolutePath& reportsFolder, ICrashReportUploader& uploader );
 
@@ -141,14 +141,14 @@ namespace sw
         void               refreshConsentFromSetting();
 
     private:
-        AbsolutePath         _crashFolder;
-        AbsolutePath         _reportsFolder;
-        string               _currentSessionID;
-        AbsolutePath         _reporterExecutable;
-        Subscription         _settingSubscription; ///< 동의 설정의 변경 통보 구독(`bindConsentSetting` ~ `shutdown`)
-        UserSettingsManager* _pSettings;
-        CrashReportConsent   _consent;
-        uint8                _bInitialized;
+        AbsolutePath           _crashFolder;
+        AbsolutePath           _reportsFolder;
+        string                 _currentSessionID;
+        AbsolutePath           _reporterExecutable;
+        Subscription           _settingSubscription; ///< 동의 설정의 변경 통보 구독(`bindConsentSetting` ~ `shutdown`)
+        UserSettingsSubsystem* _pSettings;
+        CrashReportConsent     _consent;
+        uint8                  _bInitialized;
 
         SW_SUBSYSTEM_SLOT( CrashReportSubsystem, Required );
     };

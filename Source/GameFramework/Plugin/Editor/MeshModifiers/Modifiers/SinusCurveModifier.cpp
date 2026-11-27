@@ -37,15 +37,15 @@ namespace sw::editor
             const float32 amplitude = getFloat( _amplitudeParam );
             if ( MathUtil::abs( amplitude ) < MathUtil::kEpsilon )
                 return point._position;
-            const float32 fraction  = MeshModifierUtil::getAxisFraction( point._position, context );
+            const float32 fraction  = MeshModifier::getAxisFraction( point._position, context );
             const float32 shift     = amplitude * MathUtil::sin( MathUtil::kTwoPi * getFloat( _frequencyParam ) * fraction + MathUtil::toRadian( getFloat( _phaseParam ) ) );
             const float32 direction = MathUtil::toRadian( getFloat( _directionParam ) );
             const uint32  axis      = context._axisIndex;
             const uint32  axisU     = ( axis + 1 ) % 3;
             const uint32  axisV     = ( axis + 2 ) % 3;
             float3        result    = point._position;
-            MeshModifierUtil::setComponent( result, axisU, MeshModifierUtil::getComponent( result, axisU ) + shift * MathUtil::cos( direction ) );
-            MeshModifierUtil::setComponent( result, axisV, MeshModifierUtil::getComponent( result, axisV ) + shift * MathUtil::sin( direction ) );
+            MeshModifier::setComponent( result, axisU, MeshModifier::getComponent( result, axisU ) + shift * MathUtil::cos( direction ) );
+            MeshModifier::setComponent( result, axisV, MeshModifier::getComponent( result, axisV ) + shift * MathUtil::sin( direction ) );
             return result;
         }
 

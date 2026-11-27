@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigInstance.h"
@@ -51,7 +51,7 @@ namespace
                               R"(</poses></item></nodes></RigAsset>)",
                               pThreshold );
             shared_ptr<RigAsset> asset = make_shared<RigAsset>();
-            if ( asset->loadFromXMLText( xml.view(), "test.rig.xml" ) == false )
+            if ( asset->loadFromDetachedText( xml.view(), "test.rig.xml" ) == false )
                 return false;
             return _instance.initialize( asset, _skeleton, nullptr, "test" );
         }

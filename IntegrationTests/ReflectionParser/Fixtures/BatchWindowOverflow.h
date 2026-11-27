@@ -13,7 +13,7 @@
 // 매크로 인자가 길어 형식 선언과 512 바이트 넘게 떨어져도 그 형식의 REFLECT · ENUM 이다(텍스트 창으로 찾던 시절에는 REFLECT 는 엉뚱한 오류, ENUM 은 조용히 빠졌다).
 // 부모와 칸의 열거형은 짝 헤더(다른 헤더)에 있다 — 묶음 번역 단위 안에서 찾는다. 설명의 한글 · 따옴표는 libclang 이 다시 이스케이프한 표식 철자를 원본 바이트로 푸는 길을 본다.
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

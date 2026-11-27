@@ -93,7 +93,7 @@ namespace sw
          * @brief 높이 · 거리 지수 안개입니다(fog.hlsl). 장면 깊이로 시선 위 광학 두께를 구해 선언한 컬러 출력 위에 블렌드(프리멀티플라이: 안개색 × 불투명도 + 장면 × (1 - 불투명도))합니다 —
          *        그래서 입력은 장면 깊이뿐이고 출력은 앞 패스가 칠한 색 첨부입니다(복사 첨부를 따로 두지 않는다). 불투명 · 하늘 · 반투명 뒤, 후처리 앞에 둡니다.
          *        씬에 안개(`FogComponent` · 물속)가 없거나 후처리를 끈 뷰 · 표면 값 보기에서는 그리지 않습니다(전용 실행: `FrameRecorder::executeFogPass`).
-         *        볼륨 안개를 켠 씬은 볼륨(froxel, `RenderPassKind::VolumetricFog` 컴퓨트)의 산란과 투과율을 같은 블렌드로 더합니다.
+         *        볼륨 안개를 켠 씬은 볼륨(froxel 누적, `RenderPassKind::VolumetricFogIntegrate` 출력)의 산란과 투과율을 같은 블렌드로 더합니다.
          */
         Fog,
         /**
@@ -185,6 +185,36 @@ namespace sw
          */
         VolumetricClouds,
         /**
+         * @brief 대기 전달률 LUT 입니다(sky.hlsl 의 `SW_PASS_SKY_TRANSMITTANCE_LUT` — Hillaire 2020, 언리얼 SkyAtmosphere 의 TransmittanceLUT 자리). 고정 크기 첨부(SkyTransmittanceLUT, 256x64)에
+         *        텍셀마다 (반지름, 천정 코사인)에서 대기 끝까지의 전달률을 쓴다. 대기 모드가 아닌 뷰 · 표면 값 보기는 기록하지 않고 출력이 없다(`kCullWhenUnconsumed` 고르기). C++ 거울은 `SkyAtmosphere::makeTables`.
+         */
+        SkyTransmittanceLUT,
+        /** @brief 대기 다중 산란 LUT 입니다(`SW_PASS_SKY_MULTI_SCATTERING_LUT`, 32x32 — 구 64 방향의 2 차 산란 ÷ (1 − f_ms)). 전달률 LUT 를 읽는다. 켜지는 조건은 전달률 LUT 와 같다. */
+        SkyMultiScatteringLUT,
+        /** @brief 하늘 보기 LUT 입니다(`SW_PASS_SKY_VIEW_LUT`, 192x108 — 해 방위 기준 경도 · 지평선에 몰린 위도). 전달률 · 다중 산란을 읽고 스카이 패스가 하늘빛으로 읽는다. 켜지는 조건은 전달률 LUT 와 같다. */
+        SkyViewLUT,
+        /**
+         * @brief 공중 원근 LUT 입니다(`SW_PASS_SKY_AERIAL_PERSPECTIVE` — 언리얼 CameraAerialPerspectiveVolume 자리). 화면 32x32 칸 × 깊이 조각 32 개(1 km 씩)의 (산란 rgb, 평균 전달률)을
+         *        조각을 가로로 이은 2D 첨부(SkyAerialPerspectiveLUT, 1024x32)에 쓴다. 안개 패스가 장면 위에 덮는다. 켜지는 조건은 전달률 LUT 와 같다.
+         */
+        SkyAerialPerspective,
+        /**
+         * @brief 구름 그림자 맵입니다(volumetric_clouds.hlsl 의 `SW_PASS_CLOUD_SHADOW` — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리). 눈을 가운데 둔 구름 층 가운데 평면의 자리마다
+         *        해 쪽으로 층을 지나는 전달률을 고정 크기 첨부(CloudShadowMap)에 굽는다. 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 없거나 `gv_cloudShadows` 가 끄면 출력이 없다.
+         */
+        CloudShadow,
+        /**
+         * @brief 볼륨 안개의 froxel 주입입니다(volumetric_fog.hlsl — 언리얼 Volumetric Fog 의 Light Scattering 단계와 같은 자리). 고정 크기 첨부(froxel 아틀라스: 화면 칸 X × (Y × 깊이 조각))의
+         *        텍셀마다 지터한 자리의 안개 소멸 계수와 빛(앰비언트 + 해 × 그림자 맵 + 라이트 그리드의 점광 · 스폿)을 구해, 지난 froxel 을 재투영한 기록과 섞는다.
+         *        그림자 맵(`ShadowMap`)을 선택 입력으로 읽으므로 그림자 패스 뒤에 둔다. 주 시점이고 볼륨 안개를 켠 씬만 돈다(`kCullWhenUnconsumed` 고르기 — 출력 · 기록이 없다).
+         */
+        VolumetricFog,
+        /**
+         * @brief 볼륨 안개의 누적입니다(volumetric_fog.hlsl 의 `SW_PASS_VOLUMETRIC_FOG_INTEGRATE`). froxel 주입 결과(원본)를 칸마다 앞에서 뒤로 더해 조각 끝까지의 (산란 rgb, 투과율)을
+         *        같은 크기 첨부(`FogVolume` 역할)에 쓴다. 안개 패스(`Fog`)가 그것을 선택 입력으로 읽는다.
+         */
+        VolumetricFogIntegrate,
+        /**
          * @brief 파이프라인 XML 이 고른 컴퓨트 셰이더(`_shaderPath` · `_computeEntryPoint`)를 돌립니다 — 코드 없이 데이터만으로 효과를 더하는 패스입니다(언리얼 RDG 의 컴퓨트 패스 자리).
          *        선언한 컬러 출력 하나에 쓰고 입력(최대 둘, 깊이 형식 제외)을 읽습니다. 첨부는 RW 텍스처로 묶입니다(`compute_pass.hlsli` 의 루트 상수). 디스패치는 출력 크기만큼의 스레드다(그룹 크기는 셰이더 리플렉션).
          */
@@ -197,7 +227,7 @@ namespace sw
         Fullscreen,
 
         // --- 아래는 뷰 패스(`_listPass`)로 쓸 수 없다. 프레임 패스(`isFramePassType` — 깊이 히스토리 · HZB · 입자 · 애니메이션 · 모프 · 스킨 · 컬링 · 라이트 그리드 ·
-        //     볼륨 안개 · 프로브 · 마커)는 `_listFramePass` 에 선언하고, 나머지는 엔진 내부 PSO 슬롯이라 XML 에 나올 수 없다(검증이 거부한다). ---
+        //     프로브 · 마커)는 `_listFramePass` 에 선언하고, 나머지는 엔진 내부 PSO 슬롯이라 XML 에 나올 수 없다(검증이 거부한다). ---
         ForwardOpaqueNoDepthWrite,
         GPUCull,
         /// @brief GPUScene 인스턴스 애니메이션 컴퓨트(instance_animation.hlsl)입니다. 인스턴스마다 다른 각속도로 회전시킵니다.
@@ -235,11 +265,6 @@ namespace sw
          *        같은 셰이더 · PSO 를 깊이 프리패스 뒤(2 단계 가림)와 화면 공간 반사 앞(hi-z trace)이 이번 프레임 깊이로 다시 쓴다 — 프레임 패스는 이 자리 하나만 선언한다.
          */
         HZBBuild,
-        /**
-         * @brief 볼륨 안개 컴퓨트(volumetric_fog.hlsl)입니다. 뷰의 froxel 격자(화면 칸 × 깊이 조각)마다 안개 밀도와 라이트 산란(방향광 + 라이트 그리드의 점광 · 스폿)을 구하고
-         *        깊이 방향으로 누적해 (산란 rgb, 투과율)을 구조 버퍼에 쓴다. 안개 패스(`Fog`)가 그 버퍼를 읽는다(`FramePostProcess::dispatchVolumetricFog`).
-         */
-        VolumetricFog,
         /**
          * @brief 실시간 프로브의 점유 복셀 칠하기 컴퓨트(scene_voxelize.hlsl)입니다. 장면(`SceneVoxelizeInput`)이 바뀐 프레임에 바뀐 구간의 칸을 지우고, 닿는 메시의 GPU 원본 정점을
          *        삼각형마다 3 축 투영으로 칠한다(`RealtimeProbeUpdater::dispatchVoxelClear` · `dispatchVoxelPaint`). 프로브 갱신(`ProbeUpdate`)이 이어서 읽는다.

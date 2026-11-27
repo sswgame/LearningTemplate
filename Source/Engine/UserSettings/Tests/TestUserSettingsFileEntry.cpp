@@ -1,7 +1,7 @@
 // UserSettingsFileEntry — 사용자 파일의 주인별 판 · 올림 · 새 판 파일 · 모르는 키 보존(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/UserSettings/UserSettingsFileEntry.h"
@@ -12,8 +12,8 @@ namespace
     /** @brief 엔진 판 @p engineXML 위에 게임 판 @p gameXML 을 덧붙인 스키마입니다. */
     void loadEngineAndGame( sw::UserSettingsSchema& schema, const char* engineXML, const char* gameXML )
     {
-        SW_REQUIRE_TRUE( schema.loadFromXMLText( engineXML, "engine" ) );
-        SW_REQUIRE_TRUE( schema.loadFromXMLText( gameXML, "game" ) );
+        SW_REQUIRE_TRUE( schema.loadFromDetachedText( engineXML, "engine" ) );
+        SW_REQUIRE_TRUE( schema.loadFromDetachedText( gameXML, "game" ) );
     }
 
     const sw::UserSettingsFileEntry* findEntry( const sw::UserSettingsFileContent& content, const char* pKey )
@@ -100,8 +100,8 @@ SW_TEST_CASE( UserSettingsFileEntryTest, NewerFileIsNotRewrittenAsOlder )
 SW_TEST_CASE( UserSettingsFileEntryTest, UnknownKeysAndOwnersAreKeptAsWritten )
 {
     sw::UserSettingsSchema schema;
-    SW_REQUIRE_TRUE( schema.loadFromXMLText( "<UserSettingsSchema owner=\"engine\" version=\"1\"><Setting id=\"audio.master\" type=\"Float\" default=\"0.5\" min=\"0\" max=\"1\"/></UserSettingsSchema>",
-                                             "engine" ) );
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\" version=\"1\"><Setting id=\"audio.master\" type=\"Float\" default=\"0.5\" min=\"0\" max=\"1\"/></UserSettingsSchema>",
+                                                  "engine" ) );
 
     sw::UserSettingsFileContent content;
     SW_REQUIRE_TRUE( sw::UserSettingsFileEntry::parseJSON( R"({ "versions": { "engine": 1, "debughud": 4 }, "values": { "audio.master": 0.5, "debug.hud": true, "debug.list": [ 1, 2 ] } })",
@@ -141,7 +141,7 @@ SW_TEST_CASE( UserSettingsFileEntryTest, DuplicateOwnerIsRejected )
 {
     SW_EXPECT_LOG( "UserSettingsSchema.OwnerDefinedTwice" );
     sw::UserSettingsSchema schema;
-    SW_REQUIRE_TRUE( schema.loadFromXMLText( "<UserSettingsSchema owner=\"game\" version=\"1\"><Setting id=\"a.x\" type=\"Bool\" default=\"false\"/></UserSettingsSchema>", "a" ) );
-    SW_EXPECT_FALSE( schema.loadFromXMLText( "<UserSettingsSchema owner=\"game\" version=\"1\"><Setting id=\"b.x\" type=\"Bool\" default=\"false\"/></UserSettingsSchema>", "b" ) );
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"game\" version=\"1\"><Setting id=\"a.x\" type=\"Bool\" default=\"false\"/></UserSettingsSchema>", "a" ) );
+    SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"game\" version=\"1\"><Setting id=\"b.x\" type=\"Bool\" default=\"false\"/></UserSettingsSchema>", "b" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, schema.getOwners().size() );
 }

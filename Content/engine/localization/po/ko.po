@@ -283,37 +283,37 @@ msgctxt "Enum.SequenceCameraSignalKind.Shake"
 msgid "shake"
 msgstr "흔들림"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.CameraSignal"
 msgid "Camera"
 msgstr "카메라"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Event"
 msgid "Event"
 msgstr "사건"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Finished"
 msgid "Finished"
 msgstr "끝남"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Span"
 msgid "Span"
 msgstr "구간"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Started"
 msgid "Started"
 msgstr "시작"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Stopped"
 msgid "Stopped"
 msgstr "멈춤"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.UnboundBinding"
 msgid "Unbound"
 msgstr "묶이지 않음"
@@ -378,7 +378,7 @@ msgctxt "Enum.SequenceItemField.Text.Tooltip"
 msgid "Localization key (Namespace.Key) of the subtitle line shown for the span."
 msgstr "구간 동안 보일 자막 줄의 현지화 키(Namespace.Key)입니다."
 
-#: Source/Engine/Localization/LocText.cpp
+#: Source/Engine/Localization/LocalizedText.cpp
 msgctxt "Enum.Unknown"
 msgid "unknown"
 msgstr "알 수 없음"
@@ -500,7 +500,7 @@ msgid "Swap"
 msgstr "맞바꾸기"
 
 #: Source/Engine/UI/Menu/MainMenuScreen.cpp
-#: Source/GameFramework/Client/Flow/LoadingScreenController.cpp
+#: Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp
 msgctxt "UIMenu.Cancel"
 msgid "Cancel"
 msgstr "취소"

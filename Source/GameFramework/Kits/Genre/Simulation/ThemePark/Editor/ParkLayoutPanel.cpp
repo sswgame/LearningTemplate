@@ -7,7 +7,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -15,12 +15,12 @@
 #include "Editor/Panels/Scene/EditorSceneViewUtil.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
-#include "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreview.h"
+#include "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.h"
 
 #include <imgui.h>
 
@@ -39,7 +39,7 @@ namespace sw::editor
             /** @brief 읽힌 공원 배치의 놀이기구 수입니다(감시 값 `Editor.ParkLayoutRideCount`). 배치를 읽지 않았으면 값을 내지 않는다. */
             [[nodiscard]] static bool readRideCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ParkLayoutPreview* pPreview = ParkLayoutPreview::find();
+                const ParkLayoutPreviewSubsystem* pPreview = ParkLayoutPreviewSubsystem::find();
                 if ( pPreview == nullptr || pPreview->isLoaded() == false )
                     return false;
                 outValue = static_cast<float64>( pPreview->getRides().size() );
@@ -106,11 +106,11 @@ namespace sw::editor
 
     void ParkLayoutPanel::drawContent()
     {
-        ParkLayoutPreview* pPreview = ParkLayoutPreview::find();
+        ParkLayoutPreviewSubsystem* pPreview = ParkLayoutPreviewSubsystem::find();
         if ( pPreview == nullptr )
             return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
-        ParkLayoutPreview& preview = *pPreview;
-        bool               bForce  = false;
+        ParkLayoutPreviewSubsystem& preview = *pPreview;
+        bool                        bForce  = false;
         if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdPluginButton", "Reload" ), "Reload" ) ) )
             bForce = true;
         EditorSelfTestMarks::record( "themepark.layout.reload" );
@@ -157,9 +157,9 @@ namespace sw::editor
             ImGui::TableSetupColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnPrice" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<ImGuiID>( ParkRideSortColumn::Price ) );
             ImGui::TableSetupColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnCheck" ), ImGuiTableColumnFlags_NoSort );
             ImGui::TableHeadersRow();
-            const ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs();
-            if ( pSortSpecs != nullptr && pSortSpecs->SpecsCount > 0 )
-                model.collectRows( filter, static_cast<ParkRideSortColumn>( pSortSpecs->Specs[0].ColumnUserID ), pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending, listRow );
+            const ImGuiTableSortSpecs* pSortState = ImGui::TableGetSortSpecs();
+            if ( pSortState != nullptr && pSortState->SpecsCount > 0 )
+                model.collectRows( filter, static_cast<ParkRideSortColumn>( pSortState->Specs[0].ColumnUserID ), pSortState->Specs[0].SortDirection == ImGuiSortDirection_Descending, listRow );
 
             const vector<ParkRidePreview>& listRide = model.getRides();
             for ( const uint32 rideIndex : listRow )

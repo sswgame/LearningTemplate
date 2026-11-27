@@ -5,7 +5,7 @@
  *          비 · 눈 입자는 입자마다 지붕에 부딪혀 사라지므로(`VFXCollisionDef`) 여기를 지나지 않는다 — 모두 같은 물리 바디를 지붕으로 본다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "GameFramework/GameFrameworkExports.h"

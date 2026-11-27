@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Mailbox/Server/MailboxStoreLogic.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -62,23 +63,25 @@ namespace sw
 
             static MailboxServiceResult toResult( LedgerResult result )
             {
-                switch ( result )
-                {
-                    case LedgerResult::Ok:
-                        return MailboxResult::Ok;
-                    case LedgerResult::CapExceeded:
-                        return MailboxResult::CapExceeded;
-                    case LedgerResult::Conflict:
-                        return MailboxServiceResult::fail( OnlineError::kBusy );
-                    case LedgerResult::AccountDeleted:
-                        return MailboxServiceResult::fail( OnlineError::kInvalidRequest ); // 탈퇴한 계정에는 다시 해도 갈 수 없다
-                    case LedgerResult::InsufficientFunds:
-                    case LedgerResult::JournalKeyReused:
-                    case LedgerResult::Invalid:
-                    case LedgerResult::Unavailable:
-                        return MailboxServiceResult::fail( OnlineError::kUnavailable );
-                }
-                return MailboxServiceResult::fail( OnlineError::kUnavailable );
+                // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
+                static constexpr auto kArrResult = makeKeyedEnumTable<LedgerResult, MailboxServiceResult>( {
+                    {               LedgerResult::Ok,                                          MailboxResult::Ok},
+                    // Ok
+                    {LedgerResult::InsufficientFunds,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
+                    // InsufficientFunds
+                    {      LedgerResult::CapExceeded,                                 MailboxResult::CapExceeded},
+                    // CapExceeded
+                    { LedgerResult::JournalKeyReused,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
+                    // JournalKeyReused
+                    {         LedgerResult::Conflict,           MailboxServiceResult::fail( OnlineError::kBusy )},
+                    // Conflict
+                    {          LedgerResult::Invalid,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
+                    // Invalid
+                    {      LedgerResult::Unavailable,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
+                    // Unavailable
+                    {   LedgerResult::AccountDeleted, MailboxServiceResult::fail( OnlineError::kInvalidRequest )},
+                } ); // AccountDeleted: 탈퇴한 계정에는 다시 해도 갈 수 없다
+                return kArrResult[result];
             }
 
             static void collectAccountBalances( const LedgerTransferResult& serviceResult, uint64 accountID, vector<LedgerBalance>& inoutListBalance )
@@ -128,7 +131,7 @@ namespace sw
                     request._actorKind = LedgerActorKind::Player;
                     for ( const ServiceMailAttachment& attachment : campaign._listAttachment )
                     {
-                        request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), attachment._assetID, attachment._amount } );
+                        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), attachment._assetID, attachment._amount );
                     }
                     ServiceTransaction   transaction;
                     LedgerTransferResult serviceResult;
@@ -199,7 +202,7 @@ namespace sw
                 request._pPolicy   = nullptr; // 돌려주기는 상한을 보지 않는다. 보낸 쪽이 가득 차도 재화가 사라지면 안 되기 때문이다
                 for ( const ServiceMailAttachment& attachment : mail._message._listAttachment )
                 {
-                    request._listPosting.push_back( LedgerPosting{ escrow, target, attachment._assetID, attachment._amount } );
+                    request.addPosting( escrow, target, attachment._assetID, attachment._amount );
                 }
                 LedgerTransferResult serviceResult;
                 LedgerResult         staged = Ledger::stageTransfer( connection, request, inoutTransaction, serviceResult );
@@ -249,7 +252,7 @@ namespace sw
                 request._actorKind = LedgerActorKind::System;
                 for ( const ServiceMailAttachment& attachment : mail._message._listAttachment )
                 {
-                    request._listPosting.push_back( LedgerPosting{ escrow, LedgerHolder::makeSink(), attachment._assetID, attachment._amount } );
+                    request.addPosting( escrow, LedgerHolder::makeSink(), attachment._assetID, attachment._amount );
                 }
                 LedgerTransferResult serviceResult;
                 return Ledger::stageTransfer( connection, request, inoutTransaction, serviceResult ) == LedgerResult::Ok;
@@ -371,7 +374,7 @@ namespace sw
                 request._actorKind = LedgerActorKind::Player;
                 for ( const ServiceMailAttachment& attachment : mail._message._listAttachment )
                 {
-                    request._listPosting.push_back( LedgerPosting{ funding, LedgerHolder::makeAccount( input._accountID ), attachment._assetID, attachment._amount } );
+                    request.addPosting( funding, LedgerHolder::makeAccount( input._accountID ), attachment._assetID, attachment._amount );
                 }
                 const LedgerResult staged = Ledger::stageTransfer( attempt, request, transaction, serviceResult );
                 if ( staged != LedgerResult::Ok )

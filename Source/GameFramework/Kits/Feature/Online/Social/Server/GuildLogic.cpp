@@ -3,12 +3,12 @@
 #include "GameFramework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 
 #include "Core/Encoding/HexUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
-#include "GameFramework/Kits/Feature/Online/Social/Server/SocialStoreRecords.h"
+#include "GameFramework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
@@ -810,7 +810,7 @@ namespace sw
                     LedgerTransferRequest transfer;
                     for ( const LedgerBalance& balance : listBalance ) // 자산 종류는 맡기기가 `kMaxDepositorAsset`(다리 상한) 안으로 막는다
                     {
-                        transfer._listPosting.push_back( LedgerPosting{ share, LedgerHolder::makeAccount( depositorID ), balance._assetID, balance._amount } );
+                        transfer.addPosting( share, LedgerHolder::makeAccount( depositorID ), balance._assetID, balance._amount );
                     }
                     transfer._journalKey = _request._journalKey;
                     transfer._reason     = Internal::kRefundReason;
@@ -1022,19 +1022,11 @@ namespace sw
             /** @brief 원장 결과를 규칙 실패나 저장소 결과로 바꿉니다. 충돌은 다시 읽어 다시 하도록 Conflict 를 반환합니다. */
             ServiceStoreResult failLedger( LedgerResult result )
             {
-                switch ( result )
-                {
-                    case LedgerResult::InsufficientFunds:
-                        return fail( SocialResult::InsufficientFunds );
-                    case LedgerResult::CapExceeded:
-                        return fail( SocialResult::CapExceeded );
-                    case LedgerResult::Conflict:
-                        return ServiceStoreResult::Conflict;
-                    case LedgerResult::Unavailable:
-                        return ServiceStoreResult::Unavailable;
-                    default:
-                        return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 규칙 밖의 자산이나 양, 다른 내용에 다시 쓴 멱등 키이다
-                }
+                if ( result == LedgerResult::Conflict )
+                    return ServiceStoreResult::Conflict;
+                if ( result == LedgerResult::Unavailable )
+                    return ServiceStoreResult::Unavailable;
+                return fail( Ledger::toRequestResult<SocialResult>( result ) );
             }
 
             /**
@@ -1082,7 +1074,7 @@ namespace sw
                 }
 
                 LedgerTransferRequest transfer;
-                transfer._listPosting.push_back( LedgerPosting{ bDeposit ? account : storage, bDeposit ? storage : account, _request._assetID, _request._amount } );
+                transfer.addPosting( bDeposit ? account : storage, bDeposit ? storage : account, _request._assetID, _request._amount );
                 transfer._journalKey = _request._journalKey;
                 transfer._reason     = bDeposit ? Internal::kDepositReason : Internal::kWithdrawReason;
                 transfer._pPolicy    = _pLedgerPolicy;
@@ -1311,7 +1303,7 @@ namespace sw
                                                                                                                        : static_cast<size_t>( LedgerConstant::kMaxPostingCount );
                     for ( size_t index = 0; index < count; ++index )
                     {
-                        request._listPosting.push_back( LedgerPosting{ holder, LedgerHolder::makeSink(), listBalance[index]._assetID, listBalance[index]._amount } );
+                        request.addPosting( holder, LedgerHolder::makeSink(), listBalance[index]._assetID, listBalance[index]._amount );
                     }
                     ServiceTransaction   transaction;
                     LedgerTransferResult result;

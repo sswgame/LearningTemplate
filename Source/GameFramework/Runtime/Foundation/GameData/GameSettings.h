@@ -6,8 +6,8 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Config/PackEngineSettings.h"
@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 팩 밖에서 읽는 필수 데이터 한 줄(`<RequiredData kind pack/>`)입니다. 종류 하나에 팩 하나다. */
     REFLECT()
     struct SW_GF_API RequiredDataParams
@@ -43,7 +44,7 @@ namespace sw
      *          (`game/<팩>/maps/start.scene.xml`). 시작 맵만 필수이고, 나머지 경로 칸은 적지 않으면 "읽지 않음"(`isSet` false)이며 그 뜻은 칸마다 적었다.
      *          XML 자식 요소 이름은 필드 이름에서 앞의 `_` 를 뗀 것이고(`_startMap` → `<startMap>`), 읽기는 리플렉션 칸 표를 따른다(`loadRoot`).
      *          `GameInstance` 가 읽은 뒤 게임 서비스로 등록하고 다국어와 입력 맵을 적용한다.
-     *          씬 필드는 `GameSceneFlow::getFirstScene` 과 `getEntranceScene` 이 쓰고, 기본 세이브 슬롯은 슬롯 없이 부른 `GameSaveSlots::save` 이 쓴다.
+     *          씬 필드는 `GameSceneSubsystem::getFirstScene` 과 `getEntranceScene` 이 쓰고, 기본 세이브 슬롯은 슬롯 없이 부른 `SaveGameSubsystem::save` 이 쓴다.
      */
     REFLECT()
     struct SW_GF_API GameSettings
@@ -61,7 +62,7 @@ namespace sw
         DataPath _entranceScene; ///< 타이틀 다음 씬. 없으면 시작 맵이다
 
         PROPERTY()
-        string _defaultSaveSlot; ///< 기본 세이브 슬롯 이름(`save/slot0` - 슬롯 이름 없는 `GameSaveSlots::save` · `load`). 자리는 로컬 저장소가 정한다. 없으면 슬롯 없는 저장은 오류다
+        string _defaultSaveSlot; ///< 기본 세이브 슬롯 이름(`save/slot0` - 슬롯 이름 없는 `SaveGameSubsystem::save` · `load`). 자리는 로컬 저장소가 정한다. 없으면 슬롯 없는 저장은 오류다
 
         PROPERTY()
         DataPath _localizationProject; ///< 로컬라이제이션 프로젝트(`*.locproject.xml`, 에셋 경로) — 원문 표 · 문화권 번역 표가 그 옆에 있다. 없으면 게임 문자열 표 없음
@@ -75,7 +76,7 @@ namespace sw
         // 입력 맵 묶음(`<inputMap path>` 여러 줄)은 이 구조체의 칸이 아니다 — 쿠킹 · 패널도 게임 설정 없이 읽으므로 엔진의 `InputMapBundle` 이 같은 파일에서 읽는다(`<Engine>` 과 같다).
 
         PROPERTY()
-        DataPath _loadingScreen; ///< 씬을 비동기로 바꾸는 동안 띄우는 로딩 화면 문서(Loading 층 — `LoadingScreenController`). 기준은 팩의 gamesettings 이고 적지 않으면 로딩 화면 없음
+        DataPath _loadingScreen; ///< 씬을 비동기로 바꾸는 동안 띄우는 로딩 화면 문서(Loading 층 — `LoadingScreenSubsystem`). 기준은 팩의 gamesettings 이고 적지 않으면 로딩 화면 없음
 
         PROPERTY()
         DataPath _loadingTips; ///< 로딩 화면 팁 목록(`*.loadingtips.xml` — `<LoadingTips><Tip text="원문"/>…`). 글은 지역화 원문이고 현지화 프로젝트의 `assetRules` 로 수집한다. 적지 않으면 팁 없음(팁 위젯을 접는다)
@@ -84,7 +85,7 @@ namespace sw
         DataPath _audioEvents; ///< 게임의 사운드 이벤트 라이브러리(`*.audioevents.xml`). `GameInstance` 가 `onInitialize` 앞에 올리고, 적었는데 못 읽으면 게임 초기화가 실패한다. 적지 않으면 이벤트 없음
 
         PROPERTY()
-        string _onlineServerAddress; ///< 온라인 서비스 서버 `주소:포트`(`OnlineSession::connect`). 적지 않으면 온라인을 쓰지 않는 게임이다. 개발 구성은 `-gv_onlineServerAddress` 가 덮어쓴다
+        string _onlineServerAddress; ///< 온라인 서비스 서버 `주소:포트`(`OnlineSessionSubsystem::connect`). 적지 않으면 온라인을 쓰지 않는 게임이다. 개발 구성은 `-gv_onlineServerAddress` 가 덮어쓴다
 
         PROPERTY()
         string _onlineHubServerID; ///< 매치를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름(서버 조립 `gameConnect` 의 `_serverName`). 접속한 허브가 없는 게임은 적지 않는다
@@ -124,7 +125,7 @@ namespace sw
         PROPERTY( Max = 10 )
         int32 _onlineRequestRetryLimit{ kUnsetRetryLimit }; ///< 서버가 다시 하라고 답한 요청(kBusy · kRateLimited · 멱등 키 있는 kUnavailable)을 다시 보내는 최대 횟수(`OnlineRetryPolicy`). 온라인 서버를 적었으면 필수다 — 비면(-1) 연결하지 않는다
 
-        // 텔레메트리 · 크래시 보고를 받을 곳(`TelemetryUploadAdapter`). 운영자가 정하는 값이라 저장소의 팩은 적지 않는다 — 적지 않으면 동의해도 기계 밖으로 나가지 않는다.
+        // 텔레메트리 · 크래시 보고를 받을 곳(`TelemetryUploadSubsystem`). 운영자가 정하는 값이라 저장소의 팩은 적지 않는다 — 적지 않으면 동의해도 기계 밖으로 나가지 않는다.
         // 언리얼 `DefaultEngine.ini` 의 `[Analytics]` · `[CrashReportClient] DataRouterUrl` 자리다(기억에 의존).
         PROPERTY()
         string _telemetryUploadEndpoint; ///< 텔레메트리 스풀 파일을 POST 할 주소(`http://` · `https://`). 개발 구성은 `-gv_telemetryUploadEndpoint` 가 덮어쓴다(`IGameSettingsOverride`)
@@ -157,16 +158,16 @@ namespace sw
         /** @brief 에셋 경로(XML)에서 팩 설정 테이블을 로드합니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID = {} );
         /** @brief `loadFromAsset` 의 XML 문자열 버전이며 테스트가 씁니다. 먼저 비우고 읽습니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
 
     private:
         /**
          * @brief `<GameSettings>` 루트의 표준 칸을 읽습니다(`GameDataXML::loadFromAsset`).
          * @details 자식 요소마다 같은 이름의 리플렉션 칸을 찾아 그 형식의 텍스트 읽기(`PropertySerializer::applyPropertyText`, 경로 칸은 `DataPath` 처리기)로 넣는다.
-         *          칸 표, `<Defaults>`(`ComponentDefaults` 가 같은 파일을 읽는다), `<Engine>`(`PackEngineSettings` 가 읽는다) 밖의 원소는 로드 오류이고,
+         *          칸 표, `<Defaults>`(`ComponentDefaultsSubsystem` 가 같은 파일을 읽는다), `<Engine>`(`PackEngineSettings` 가 읽는다) 밖의 원소는 로드 오류이고,
          *          `PROPERTY( Required )` 칸이 빠져도 로드 오류다. 철자가 틀린 칸이 조용히 사라지지 않게 하려는 것이다.
          */
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
     };
 } // namespace sw
 
@@ -197,7 +198,7 @@ namespace sw
          */
         [[nodiscard]] expected<void> makeRequiredDataPath( string_view kindLabel, string& outPath ) const;
 
-        /** @brief `{packRoot}/data/gamesettings.xml` 을 읽습니다. 그 경로를 컴포넌트 기본값 경로로 거는 일은 게임 인스턴스가 서비스(`ComponentDefaults::setPath`)에 한다. */
+        /** @brief `{packRoot}/data/gamesettings.xml` 을 읽습니다. 그 경로를 컴포넌트 기본값 경로로 거는 일은 게임 인스턴스가 서비스(`ComponentDefaultsSubsystem::setPath`)에 한다. */
         [[nodiscard]] bool load( string_view gameSettingsFileName = PackEngineSettings::kPackRelativePath );
     };
 } // namespace sw

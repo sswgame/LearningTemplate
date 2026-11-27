@@ -8,7 +8,7 @@
 #include "pch.h"
 
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Asset/Cache/BuiltInAssetCache.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Foundation/EngineSubsystems.h"

@@ -25,7 +25,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
-#include "Engine/Graphics/Debug/GPUPixelInspector.h"
+#include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
@@ -38,31 +38,31 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/IRHITimestampProvider.h"
-#include "Engine/Graphics/RHI/RHIIndirectCommand.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
+#include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
-#include "Engine/Graphics/RHI/RHITransition.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Graphics/Texture/TextureLayerBake.h"
+#include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Renderer/Capture/FrameCapture.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
-#include "Engine/Renderer/Extension/RenderExtensionRegistry.h"
+#include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
+#include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
-#include "Engine/Renderer/Frame/PostProcess/FramePostGrade.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameUpscale.h"
-#include "Engine/Renderer/Frame/RenderPassNames.h"
+#include "Engine/Renderer/Frame/PostProcess/PostGradeConstants.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
@@ -81,6 +81,16 @@ namespace sw
     namespace
     {
         constexpr float4 kDefaultBloomParams{ 0.55f, 0.65f, 0.25f, 0.0f };
+
+        /**
+         * @brief 장벽 누락 찾기(`-gv_serializePasses`)가 패스마다 거는 전역 장벽입니다. `IRHICommandList::fullBarrier` 는 개발 구성에만 있다.
+         * @details 템플릿이라 `SW_DEV_ONLY_FUNCTION` 이 배포에서 nullptr 일 때 만들어지지 않는다(본문의 호출이 배포 구성에서 검사되지 않는다 — `ConfigSubsystem::reloadFromSource` 와 같은 꼴).
+         */
+        template <typename TCommandList>
+        void issueFullBarrier( IRHICommandList& cmd )
+        {
+            static_cast<TCommandList&>( cmd ).fullBarrier();
+        }
         /// 피사계 심도 착란원 반지름의 상한(px)입니다. depth_of_field.hlsl 의 탭 16 개가 이 반지름 안에 퍼지므로, 더 키우면 탭 사이가 벌어져 고리 무늬가 보인다.
         constexpr float32 kMaxDepthOfFieldRadiusPixels = 8.0f;
         /// 센서 높이(mm, `CameraDepthOfFieldValues::_sensorHeight`)를 m 로 바꾸는 비율입니다.
@@ -120,7 +130,7 @@ namespace sw
         , _capture{ capture }
         , _screenRotation{ screenRotation }
         , _displayEncode{ displayEncode }
-        , _framePassRecorder{ pDevice, state, psoManager, fog }
+        , _framePassRecorder{ pDevice, state, psoManager }
         , _frameGraphContext{}
         , _pActiveView{ &state.getMainView() }
         , _pMainView{ &state.getMainView() }
@@ -136,6 +146,7 @@ namespace sw
         , _frameArena{}
         , _pendingPSOBatchCount{ 0 }
         , _fallbackPSOBatchCount{ 0 }
+        , _baseFallbackPSOBatchCount{ 0 }
         , _disabledInputRoleMask{ 0 }
         , _lastRenderedExtraViewCount{ 0 }
         , _bMaterialFallbackMissingLogged{ 0 }
@@ -226,6 +237,7 @@ namespace sw
         _pCmd->beginCommandList();
         _pendingPSOBatchCount.store( 0, std::memory_order_relaxed );
         _fallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
+        _baseFallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
 
         // 프레임의 첫 GPU 명령 위치다(Shipping 포함 — 자동 렌더 배율의 입력). 패스 시간 합과 이 값의 차이가 "패스 밖의 GPU 시간"(컴퓨트
         // 프리패스, 업로드, 배리어)이다. 쓸지는 시계가 정한다(`GPUFrameClock::readBack`).
@@ -360,7 +372,7 @@ namespace sw
         prepareShadowCacheLayerResource();
         registerViewResources( _state.getMainView() );
         const IRHIDevice::PassRecordingScope recordingScope{ *pDevice };
-        // 병렬 기록이 가능하면(백엔드 capability, TaskManager, 레벨이 나올 만큼 컴파일된 그래프) 레벨마다 여러 리스트로 기록한다.
+        // 병렬 기록이 가능하면(백엔드 capability, TaskSubsystem, 레벨이 나올 만큼 컴파일된 그래프) 레벨마다 여러 리스트로 기록한다.
         // 첫 프레임처럼 그래프가 아직 컴파일되지 않았으면(getExecutionOrder() 가 비어 있으면) 직렬 경로로 간다.
         const bool bCanRunParallel = _state._pTaskManager != nullptr &&
                                      pDevice->getCapabilities()._bParallelCommandRecording != SW_FALSE &&
@@ -498,11 +510,15 @@ namespace sw
         // 톤 곡선 어깨 — SDR 은 1(Reinhard 그대로, 골든 불변). HDR 출력의 장면 출력 RT 에 그리는 뷰(화면 출력이고 주 출력이 호스트 RT 가 아닌 뷰)만 늘린다(display_encode.hlsli).
         const bool    bHDRSceneView = bScreenOutput && _state._outputRenderTarget == 0 && _displayEncode.isActive();
         const float32 toneShoulder  = bHDRSceneView ? _displayEncode.getToneShoulder() : 1.0f;
-        context._passValues.setFloat4( passConstantNames()._displayOutput, float4{ toneShoulder, 0.0f, 0.0f, 0.0f } );
+        // y 는 톤 곡선 번호다(ToneCurve 값 그대로, display_encode.hlsli kToneCurve*).
+        context._passValues.setFloat4( passConstantNames()._displayOutput, float4{ toneShoulder, static_cast<float32>( post._toneCurve ), 0.0f, 0.0f } );
         // 컬러 그레이딩(post_grade.hlsli) — 화이트 밸런스 · 범위 보정 · LUT. LUT 는 세기가 있는 후처리 뷰만 묻는다(안 쓰는 경로를 읽지 않는다). 띠 모양이 아니면 데이터 오류라 걸지 않는다.
         // 겹친 볼륨의 둘째 LUT(무게 _colorGradingLUTBlendWeight)도 같은 규칙으로 묻는다. 읽히지 않은 쪽은 항등 LUT 로 보고 남은 쪽의 무게만 세기에 곱한다(PostGradeConstants::make).
         const bool bWantsLUT = view._settings.usesPostProcess() && post._colorGradingLUTIntensity > 0.0f;
-        const auto findLUT   = [this]( const DataPath& path ) -> const Texture2D*
+        // LUT 곡선은 LUT 가 곡선이다. 없으면 화면이 담기만 한 x / (x + 1) 로 나가므로 데이터 오류로 알린다(읽는 중인 LUT 는 경로가 있으니 알리지 않는다).
+        if ( post._toneCurve == ToneCurve::LUT && view._settings.usesPostProcess() && ( post._colorGradingLUT.isSet() == false || post._colorGradingLUTIntensity <= 0.0f ) )
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ToneCurveLUTMissing", "Tone curve LUT needs a colour grading LUT with intensity above 0 - bake one with 'py -3 -m Scripts bake-tone-lut'" );
+        const auto findLUT = [this]( const DataPath& path ) -> const Texture2D*
         {
             const Texture2D* pFound = path.isSet() ? _state._pathTextures.requestReady( path, "colour grading LUT" ) : nullptr;
             if ( pFound != nullptr && PostGradeConstants::isLUTStrip( pFound->getWidth(), pFound->getHeight() ) == false )
@@ -621,6 +637,10 @@ namespace sw
         // 모두 `_bHistoryReset` 하나를 본다 — 모션 블러는 지난 뷰-투영을 이번 것으로 둬 속도가 0 이다.
         context._passValues.setMatrix( passConstantNames()._prevViewProj, view._bHistoryReset == SW_TRUE ? viewProj : view._prevViewProj );
         view._prevViewProj = viewProj;
+        const float3& eye  = view._cullInput._position;
+        const float3& prev = view._bHistoryReset == SW_TRUE ? eye : view._prevViewPosition;
+        context._passValues.setFloat4( passConstantNames()._prevViewPosition, float4{ prev._x, prev._y, prev._z, 0.0f } );
+        view._prevViewPosition = eye;
     }
 
     void FrameRecorder::setIdentityWorld( FramePassContext& context )
@@ -687,8 +707,8 @@ namespace sw
     void FrameRecorder::prepareVisualizedAttachment( IRHICommandList& cmd ) const
     {
         // 개발 보기 `gpu.show <첨부>` — Present 가 선언하지 않은 첨부를 읽는다. 앞 레벨이 쓴 첨부라 같은 레벨의 다른 패스가 그것을 쓰지 않는다(쓰기 사슬).
-        const GPUPixelInspector* const pInspector = _state._pPixelInspector;
-        string                         attachment;
+        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
+        string                                  attachment;
         if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
         const hashed_string    name    = hashed_string::findInterned( attachment );
@@ -700,8 +720,8 @@ namespace sw
     void FrameRecorder::registerVisualizedAttachment( FramePassContext& context )
     {
         // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다. 없는 이름이면 원본을 그대로 둔다(개발 명령이 이미 이름을 알렸다).
-        const GPUPixelInspector* const pInspector = _state._pPixelInspector;
-        string                         attachment;
+        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
+        string                                  attachment;
         if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
         const hashed_string name = hashed_string::findInterned( attachment );
@@ -770,9 +790,9 @@ namespace sw
         for ( size_t anchorIndex = 0; anchorIndex < listPass.size(); ++anchorIndex )
         {
             const RenderPassKindInfo& anchorInfo = getRenderPassKindInfo( listPass[anchorIndex]._type );
-            if ( anchorPost == listPass.size() && ( anchorInfo.hasFlag( RenderPassTraitFlag::kSkipsWithoutPostProcess ) || anchorInfo.hasFlag( RenderPassTraitFlag::kOutputPass ) ) )
+            if ( anchorPost == listPass.size() && ( anchorInfo.shouldSkipWithoutPostProcess() || anchorInfo.isOutputPass() ) )
                 anchorPost = anchorIndex;
-            if ( anchorOutput == listPass.size() && anchorInfo.hasFlag( RenderPassTraitFlag::kOutputPass ) )
+            if ( anchorOutput == listPass.size() && anchorInfo.isOutputPass() )
                 anchorOutput = anchorIndex;
         }
         auto addExtensionPasses = [this, passCount]( ExtensionHookStage stage )
@@ -876,47 +896,17 @@ namespace sw
             inoutListAccess.push_back( ViewGraphResource::autoExposureHistory() );
             inoutListAccess.push_back( ViewGraphResource::autoExposureTarget() );
         }
-        if ( pass._type == RenderPassKind::Present )
+        // 그 밖의 엔진 자원은 종류 표가 고른다(`RenderPassKindInfo::usesEngineResource`) — 종류마다 if 를 늘어놓지 않는다. 서술이 고르는 자원(그림자 캐시 층 · 후처리 자리 사본)은 `passUsesEngineResource` 가 본다.
+        for ( uint32 index = 0; index < static_cast<uint32>( RenderPassEngineResource::Count ); ++index )
         {
-            inoutListAccess.push_back( ViewGraphResource::upscaleIntermediate() ); // FSR 1 — EASU 가 그리고 같은 패스의 RCAS 가 읽는다
-        }
-        else if ( pass._type == RenderPassKind::Lighting )
-        {
-            // 타일 분류 — 같은 패스의 컴퓨트가 쓰고(UAV) 간접 그리기가 읽는다.
-            inoutListAccess.push_back( ViewGraphResource::deferredTileArgs() );
-            inoutListAccess.push_back( ViewGraphResource::deferredTileList() );
-        }
-        else if ( pass._type == RenderPassKind::Shadow && pass._resolvedDepthRole == static_cast<uint8>( RenderPassInputRole::LocalShadowMap ) )
-        {
-            // 점광 · 스폿 아틀라스 패스가 그림자 캐시 층을 다시 그리고(깊이) 같은 패스의 복원이 읽는다.
-            inoutListAccess.push_back( ViewGraphResource::shadowCacheLayer() );
-        }
-        else if ( pass._type == RenderPassKind::PostProcessMaterial )
-        {
-            // 같은 자리 머티리얼의 앞 결과 사본 — 출력을 복사하고(복사 대상) 다음 머티리얼이 셰이더 읽기로 읽는다. 톤맵 대신 자리는 사본이 없다.
-            if ( pass._blendableLocation == PostProcessBlendableLocation::BeforeTonemap )
-                inoutListAccess.push_back( ViewGraphResource::postProcessChainBeforeTonemap() );
-            else if ( pass._blendableLocation == PostProcessBlendableLocation::AfterTonemap )
-                inoutListAccess.push_back( ViewGraphResource::postProcessChainAfterTonemap() );
-        }
-        else if ( pass._type == RenderPassKind::ScreenSpaceReflection )
-        {
-            // hi-z trace 가 읽는 HZB 를 이번 장면 깊이로 짓는다 — 깊이 사본(렌더 타깃 → RW 텍스처) · 피라미드 · 가림 타일(UAV → 셰이더 읽기). 장면 깊이는 XML 입력이다.
-            inoutListAccess.push_back( ViewGraphResource::depthHistory() );
-            inoutListAccess.push_back( ViewGraphResource::hzb() );
-            inoutListAccess.push_back( ViewGraphResource::occlusionTiles() );
-        }
-        else if ( pass._type == RenderPassKind::LateOcclusion )
-        {
-            // 2 단계 가림의 뒤 단계: 장면 깊이를 깊이 쓰기로 선언한다(패스 안에서 복사 동안만 셰이더 읽기로 옮기고 되돌린다. 돌지 않는 프레임에는 전이가 없다).
-            addAttachmentAccess( inoutListAccess, attachmentNames()._sceneDepth, RenderGraphAccess::DepthWrite );
-            inoutListAccess.push_back( ViewGraphResource::depthHistory() );
-            inoutListAccess.push_back( ViewGraphResource::hzb() );
-            inoutListAccess.push_back( ViewGraphResource::occlusionTiles() );
-            inoutListAccess.push_back( ViewGraphResource::cullArgs() );
-            inoutListAccess.push_back( ViewGraphResource::cullVisibleInstances() );
-            inoutListAccess.push_back( ViewGraphResource::cullLODState() );
-            inoutListAccess.push_back( ViewGraphResource::occludedOrders() );
+            const RenderPassEngineResource resource = static_cast<RenderPassEngineResource>( index );
+            if ( passUsesEngineResource( pass, resource ) == false )
+                continue;
+            // 2 단계 가림의 뒤 단계는 장면 깊이를 깊이 쓰기로 선언한다(패스 안에서 복사 동안만 셰이더 읽기로 옮기고 되돌린다. 돌지 않는 프레임에는 전이가 없다).
+            if ( resource == RenderPassEngineResource::SceneDepthAttachment )
+                addAttachmentAccess( inoutListAccess, attachmentNames()._sceneDepth, RenderGraphAccess::DepthWrite );
+            else
+                inoutListAccess.push_back( ViewGraphResource::getEngineResource( resource ) );
         }
     }
 
@@ -936,7 +926,7 @@ namespace sw
         {
             // 나누지 않는 것: 깊이(장면 깊이는 다음 프레임의 깊이 히스토리가 읽는다 · 그림자 맵), 프레임을 넘어 내용을 잇는 첨부(`Load`), 그래프가 모르는 첨부.
             const bool bDepth = FrameRendererUtil::isDepthFormat( attachment._format );
-            if ( bDepth || attachment._loadOp == RHIRenderPassLoadOp::Load || attachment.isFixedSize() )
+            if ( bDepth || attachment.getOps().usesPreviousFrameContent() || attachment.isFixedSize() )
                 continue; // 고정 크기는 풀 크기에서 나온 서술 키(나눗수)로 견줄 수 없다
             const hashed_string                name( attachment._name.c_str() );
             const RenderGraphResourceLifetime* pLife = graph.findResourceLifetime( name );
@@ -971,7 +961,7 @@ namespace sw
                 const auto outputIt = mapCandidateIndex.find( output._attachment );
                 if ( outputIt == mapCandidateIndex.end() )
                     continue;
-                if ( info.hasFlag( RenderPassTraitFlag::kBypassesToSource ) == false )
+                if ( info.shouldBypassToSource() == false )
                     continue;
                 if ( output._historyResource.empty() == false )
                     listExcluded[outputIt->second] = 1;
@@ -1040,6 +1030,11 @@ namespace sw
         _importedResourceTable.reset();
         _framePassRecorder.beginFrame( *_pCmd, _importedResourceTable );
         RenderGraph& frameGraph = _state._frameGraph;
+        // 장벽 누락 찾기(`-gv_serializePasses`)는 프레임마다 패킷의 설정 사본으로 두 그래프에 건다. 프레임 그래프가 뷰 그래프보다 먼저 기록된다.
+        const RenderGraph::PassBarrierFn pfnPassBarrier =
+            _state._settings._bSerializePasses != SW_FALSE ? SW_DEV_ONLY_FUNCTION( &issueFullBarrier<IRHICommandList> ) : nullptr;
+        frameGraph.setPassBarrier( pfnPassBarrier );
+        _state._graph.setPassBarrier( pfnPassBarrier );
         // 주인이 등록한 접근이 프레임 그래프의 시작이자 끝이다(언리얼 RegisterExternalBuffer) — 그래프가 끝에 되돌린다.
         frameGraph.importResources( _importedResourceTable );
         bool bOk = true;
@@ -1140,7 +1135,7 @@ namespace sw
                         cmd.uavBarrier( entry.getBuffer() );
                         ++uavBarrierCount;
                     }
-                    else if ( const optional<RHIBufferState> state = RenderGraphAccessUtil::findBufferState( barrier._access ) )
+                    else if ( const optional<RHIBufferState> state = findRenderGraphBufferState( barrier._access ) )
                     {
                         // 그래프가 만든 버퍼의 첫 쓰기 — 앞 이름(앞 뷰의 그래프)이 같은 버퍼를 UAV 로 남겼으면 상태 전이가 없다. 그 쓰기를 기다린다.
                         if ( entry._bGraphOwned && barrier._before == RenderGraphResourceState::Undefined && barrier._access == RenderGraphAccess::UnorderedAccess )
@@ -1156,7 +1151,7 @@ namespace sw
                     cmd.uavBarrierTexture( entry.getTexture() );
                     ++uavBarrierCount;
                 }
-                else if ( const optional<RHITextureState> state = RenderGraphAccessUtil::findTextureState( barrier._access ) )
+                else if ( const optional<RHITextureState> state = findRenderGraphTextureState( barrier._access ) )
                 {
                     listTransition.push_back( RHITextureTransition{ entry.getTexture(), *state } );
                 }
@@ -1417,6 +1412,16 @@ namespace sw
                 return names._dbufferC;
             case RenderPassInputRole::SkyClouds:
                 return names._skyClouds;
+            case RenderPassInputRole::SkyTransmittance:
+                return names._skyTransmittance;
+            case RenderPassInputRole::SkyView:
+                return names._skyView;
+            case RenderPassInputRole::SkyAerialPerspective:
+                return names._skyAerialPerspective;
+            case RenderPassInputRole::CloudShadow:
+                return names._cloudShadow;
+            case RenderPassInputRole::FogVolume:
+                return names._fogVolume;
             case RenderPassInputRole::Invalid:
             case RenderPassInputRole::Count:
                 return names._sourceColor;

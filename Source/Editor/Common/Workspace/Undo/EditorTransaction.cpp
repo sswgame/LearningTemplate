@@ -8,14 +8,14 @@
 
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -112,7 +112,7 @@ namespace sw::editor
              */
             static void onObjectEdit( const CommandStack::ObjectEditEvent& event )
             {
-                EditorObjectEditBindings* const pBindings = editor::findSubsystem<EditorObjectEditBindings>();
+                EditorObjectEditBindingSubsystem* const pBindings = editor::findSubsystem<EditorObjectEditBindingSubsystem>();
                 if ( pBindings != nullptr )
                     pBindings->queueSelectionUpdate( event );
                 EditorTransaction::markActiveSceneDirty();
@@ -127,7 +127,7 @@ namespace sw::editor
                 if ( pStack != nullptr )
                 {
                     // 선택 조회: 처리기 주인은 에디터 범위의 서브시스템이다 — 범위에 없으면(서비스를 일부만 건 테스트) 알림 없이 기록만 한다.
-                    EditorObjectEditBindings* const pBindings = editor::findSubsystem<EditorObjectEditBindings>();
+                    EditorObjectEditBindingSubsystem* const pBindings = editor::findSubsystem<EditorObjectEditBindingSubsystem>();
                     if ( pBindings != nullptr )
                         pBindings->ensureBound( *pStack );
                     pStack->push( std::move( cmd ) );
@@ -140,12 +140,12 @@ namespace sw::editor
              * @details 기록이 갈 스택은 부른 쪽의 포커스가 아니라 오브젝트가 사는 씬이 정한다 — 명령이 창 선택의 오브젝트를 고쳐도 전역 스택 ·
              *          메인 씬 dirty 로 새지 않는다(창을 닫으면 그 기록도 함께 사라진다, 계획의 되돌리기 어려운 결정 4).
              */
-            static EditorSelection* findPreviewScopeOf( const GameObject& obj )
+            static EditorSelectionSubsystem* findPreviewScopeOf( const GameObject& obj )
             {
                 const GameObjectManager* pManager = obj.getManager();
                 if ( pManager == nullptr )
                     return nullptr;
-                for ( EditorSelection* pSelection : editor::getPreviewSelections() )
+                for ( EditorSelectionSubsystem* pSelection : editor::getPreviewSelections() )
                 {
                     const Scene* pScene = pSelection->getScene();
                     if ( pScene != nullptr && pScene->getObjectManager() == pManager )
@@ -164,7 +164,7 @@ namespace sw::editor
                 CommandStack* pGlobal = getCommandStack();
                 if ( pGlobal != nullptr )
                     outListStack.push_back( pGlobal );
-                for ( EditorSelection* pSelection : editor::getPreviewSelections() )
+                for ( EditorSelectionSubsystem* pSelection : editor::getPreviewSelections() )
                 {
                     CommandStack* pStack = pSelection->findPreviewCommandStack();
                     if ( pStack != nullptr && pStack != pGlobal )
@@ -181,10 +181,10 @@ namespace sw::editor
     {
         // 플레이 중의 활성 씬은 사본이다 — Stop 이 되돌리므로 편집 씬은 바뀌지 않는다. 기록은 맡겨 둔 내역 밖의 스택이 Stop 과 함께 버린다(`CommandStack::suspendHistory`).
         // 메뉴 · 콘솔 · 요청 줄 · 시나리오 단계가 모두 이 문을 지난다 — 입구마다 묻지 않는다.
-        if ( EditorPlaySession::isStopped() == false )
+        if ( EditorPlaySessionSubsystem::isStopped() == false )
             return;
-        EditorContext*   pContext   = editor::findSubsystem<EditorContext>();
-        EditorWorkspace* pWorkspace = ( pContext != nullptr ) ? &pContext->getSubsystem<EditorWorkspace>() : editor::findSubsystem<EditorWorkspace>();
+        EditorContext*            pContext   = editor::findSubsystem<EditorContext>();
+        EditorWorkspaceSubsystem* pWorkspace = ( pContext != nullptr ) ? &pContext->getSubsystem<EditorWorkspaceSubsystem>() : editor::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )
             pWorkspace->markSceneDirty();
     }
@@ -229,7 +229,7 @@ namespace sw::editor
         }
     }
 
-    void EditorObjectEditBindings::ensureBound( CommandStack& stack )
+    void EditorObjectEditBindingSubsystem::ensureBound( CommandStack& stack )
     {
         if ( stack.hasObjectEditListener() )
             return;
@@ -250,16 +250,16 @@ namespace sw::editor
         if ( pObj == nullptr || before._xml == after._xml )
             return;
 
-        const EditorSelection* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObj );
+        const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObj );
         if ( pPreviewScope != nullptr )
         {
             // 창의 스택에 남긴다 — 메인 씬은 dirty 가 아니다. 명령은 기록할 때의 씬 키를 기억해 활성 씬이 바뀌어도 그 미리보기 씬에서 되돌린다(`ObjectSnapshot`).
             // 선택은 범위(씬 · 스택)만 알려 주고 기록하지 않는다 — 선택은 되돌리기 기록 밖이다(`EditorSelectionUpdateQueue`).
-            SceneManager* pPreviewSceneManager = editor::findSubsystem<SceneManager>();
-            CommandStack* pPreviewStack        = pPreviewScope->findPreviewCommandStack();
+            SceneSubsystem* pPreviewSceneManager = editor::findSubsystem<SceneSubsystem>();
+            CommandStack*   pPreviewStack        = pPreviewScope->findPreviewCommandStack();
             if ( pPreviewSceneManager == nullptr || pPreviewStack == nullptr )
             {
-                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerEditPreview", "No SceneManager - the edit of '%#' in the preview scene is not recorded", pObj->getName().c_str() );
+                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerEditPreview", "No SceneSubsystem - the edit of '%#' in the preview scene is not recorded", pObj->getName().c_str() );
                 return;
             }
             pPreviewStack->push( ObjectSnapshot::makeModify( *pPreviewSceneManager, *pObj, before, after, label ) );
@@ -267,8 +267,8 @@ namespace sw::editor
         }
 
         // 선택 조회(②): 스택이나 씬 관리자가 없는 곳은 종료 뒤 · 테스트 · 도구뿐이다. 기록은 못 남겨도 dirty 는 표시한다.
-        CommandStack* pStack        = EditorTransactionInternal::getCommandStack();
-        SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
+        CommandStack*   pStack        = EditorTransactionInternal::getCommandStack();
+        SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pStack == nullptr || pSceneManager == nullptr )
         {
             EditorTransaction::markActiveSceneDirty();
@@ -282,7 +282,7 @@ namespace sw::editor
         if ( pObj == nullptr || beforeKey == afterKey )
             return;
 
-        SceneManager* pSceneManager = editor::findSubsystem<SceneManager>();
+        SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr ) // 종료 뒤 · 테스트 · 도구뿐이다 — 기록은 못 남겨도 dirty 는 표시한다(`recordModify` 와 같다)
         {
             EditorTransaction::markActiveSceneDirty();
@@ -293,7 +293,7 @@ namespace sw::editor
 
     void EditorTransaction::recordObjectCommand( const GameObject& owner, CommandStack::Command command )
     {
-        const EditorSelection* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( owner );
+        const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( owner );
         if ( pPreviewScope != nullptr )
         {
             // 창의 스택에 남긴다 — 메인 씬은 dirty 가 아니다(`recordObjectLifetime` 과 같다).
@@ -316,15 +316,15 @@ namespace sw::editor
         if ( pObj == nullptr )
             return;
 
-        SceneManager*          pSceneManager = editor::findSubsystem<SceneManager>();
-        const EditorSelection* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObj );
+        SceneSubsystem*                 pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObj );
         if ( pPreviewScope != nullptr )
         {
             // 창의 스택에 남긴다 — 메인 씬은 dirty 가 아니다. 미리보기 스택에는 메인 선택을 고치는 처리기(`onObjectEdit`)를 걸지 않는다.
             CommandStack* pPreviewStack = pPreviewScope->findPreviewCommandStack();
             if ( pSceneManager == nullptr || pPreviewStack == nullptr )
             {
-                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerLifetimeEdit", "No SceneManager - the lifetime edit of '%#' in the preview scene is not recorded", pObj->getName().c_str() );
+                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerLifetimeEdit", "No SceneSubsystem - the lifetime edit of '%#' in the preview scene is not recorded", pObj->getName().c_str() );
                 return;
             }
             pPreviewStack->push( ObjectSnapshot::makeLifetime( *pSceneManager, pObj, edit, label ) );

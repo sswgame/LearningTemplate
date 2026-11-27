@@ -1,0 +1,26 @@
+<?asset guid="a8e1d4c7b3f2469e8c0b5a7d1e3f6c92"?>
+<Scene formatVersion="0" _base="guid:5f3c9a1e7b2d48c6a0e4f19b3d7c2a58" name="FogVolumetricShadowOff">
+	<!-- fogvolumetricshadow 와 같고 안개의 Volumetric Shadows 만 끈다 — 판 아래 안개도 해를 받는다(바닥 그림자는 그대로). -->
+	<entities>
+		<entity id="6" name="Fog">
+			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
+				<_listComponent>
+					<FogComponent _localID="10756143758068416081" _color="0.75,0.82,0.9"
+					              _density="0.03"
+					              _heightFalloff="0.05"
+					              _baseHeight="0"
+					              _startDistance="0"
+					              _maxOpacity="1"
+					              _inscatterColor="1,0.9,0.7"
+					              _inscatterIntensity="0"
+					              _inscatterExponent="8"
+					              _bVolumetric="true"
+					              _bVolumetricShadows="false"
+					              _volumeDistance="64"
+					              _scattering="30"
+					              _anisotropy="0.3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

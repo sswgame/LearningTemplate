@@ -4,7 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
@@ -84,9 +84,9 @@ SW_TEST_CASE( ImportedAssetStoreTest, ClipSettingsTextIgnoresOtherRuleProperties
     ModelImportRule second;
     second._bImportMaterials = SW_FALSE;
     second._listClipName.push_back( "idle" );
-    SW_EXPECT_EQUAL( first.makeClipSettingsText(), second.makeClipSettingsText() );
+    SW_EXPECT_EQUAL( first.makeClipOptionsText(), second.makeClipOptionsText() );
     second._animationPrecision = first._animationPrecision * 2.0f + 1.0f;
-    SW_EXPECT_TRUE( first.makeClipSettingsText() != second.makeClipSettingsText() );
+    SW_EXPECT_TRUE( first.makeClipOptionsText() != second.makeClipOptionsText() );
 }
 
 /**
@@ -104,9 +104,9 @@ SW_TEST_CASE( ImportedAssetStoreTest, WriteIfAbsentSharesAndRefusesOtherBytes )
     SW_EXPECT_LOG( "ImportedAssetStore.ContentMismatch" );
     SW_EXPECT_FALSE( ImportedAssetStore::writeIfAbsent( path, other.data(), other.size() ) );
     string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_EQUAL( bytes, text );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }
 
 /**
@@ -155,13 +155,13 @@ SW_TEST_CASE( ImportedAssetStoreTest, SlotRoundTripsAndInstanceValuesDoNotMix )
 {
     using Util = ImportedAssetStoreTestUtil;
     const test::EditorScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "template.material" ), Util::kTemplate ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "template.material" ), Util::kTemplate ).has_value() );
     const string                            templateID = test::EditorScratchDomain::makeID( "template.material" );
     ModelImportMaterial::SharedMaterialText shared;
     SW_REQUIRE_TRUE( ModelImportMaterial::makeSharedMaterialText( Util::makeFull( "slot_a", "0.5", "common/textures/a.dds" ), Util::kTemplate, templateID, shared ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shared.material" ), shared._text ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shared.material" ), shared._text ).has_value() );
     const string sharedID = test::EditorScratchDomain::makeID( "shared.material" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "slot_a.material" ), ModelImportMaterial::makeSlotMaterialText( "slot_a", sharedID ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "slot_a.material" ), ModelImportMaterial::makeSlotMaterialText( "slot_a", sharedID ) ).has_value() );
 
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( AssetID{ test::EditorScratchDomain::makeID( "slot_a.material" ) } ) );
@@ -209,9 +209,9 @@ SW_TEST_CASE( ImportedAssetStoreTest, ReferencesAreFoundAndMixedIntoTheHash )
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( two, content.data(), content.size() ) );
     const uint64 before = ImportedAssetStore::mixReferencedFiles( mesh, text, 1 );
     SW_EXPECT_EQUAL( before, ImportedAssetStore::mixReferencedFiles( mesh, text, 1 ) );
-    SW_REQUIRE_TRUE( FileUtil::removeFile( two ) );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( two ).has_value() );
     SW_EXPECT_TRUE( before != ImportedAssetStore::mixReferencedFiles( mesh, text, 1 ) );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }
 
 /**
@@ -226,14 +226,14 @@ SW_TEST_CASE( ImportedAssetStoreTest, RemovesOnlyUnreferencedFiles )
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( kept, content.data(), content.size() ) );
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( stale, content.data(), content.size() ) );
     const AbsolutePath setPath = root.join( "common/models/knight/knight.animset.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( setPath, R"(<AnimationSet formatVersion="0"><clip name="a" path="common/models/_shared/clips/aaaa.animclip"/></AnimationSet>)" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( setPath, R"(<AnimationSet formatVersion="0"><clip name="a" path="common/models/_shared/clips/aaaa.animclip"/></AnimationSet>)" ).has_value() );
 
     vector<string> listProblem;
     SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( vector<AbsolutePath>{ root.join( "common" ) }, listProblem ) );
     SW_EXPECT_TRUE( listProblem.empty() );
     SW_EXPECT_TRUE( FileUtil::exists( kept ) );
     SW_EXPECT_FALSE( FileUtil::exists( stale ) );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }
 
 /**
@@ -274,13 +274,13 @@ SW_TEST_CASE( ImportedAssetStoreTest, ResultsCarryNoIdentityAndContentAddressedS
     const AbsolutePath              skeletonPath = domain.makeDiskPath( "models/knight/knight.skeleton.xml" );
     SW_REQUIRE_TRUE( ImportedAssetStore::writeResultText( skeletonPath, R"(<Skeleton formatVersion="0"/>)" ) );
     string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( skeletonPath, text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( skeletonPath, text ).has_value() );
     SW_EXPECT_TRUE( AssetGUIDHeader::read( text )._state == AssetGUIDHeaderState::Missing );
 
     const AbsolutePath  imagePath = domain.makeDiskPath( "textures_raw/_shared/albedo/00ff00ff00ff00ff.png" );
     const vector<uint8> bytes{ 1, 2, 3 };
     SW_REQUIRE_TRUE( ImportedAssetStore::writeSourceIfAbsent( assetPaths, imagePath, bytes.data(), bytes.size() ) );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( imagePath ), text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( imagePath ), text ).has_value() );
     AssetMeta                 meta;
     const optional<AssetGUID> guid = meta.parseXML( text, "00ff00ff00ff00ff.png.meta" );
     SW_REQUIRE_TRUE( guid.has_value() );
@@ -288,8 +288,8 @@ SW_TEST_CASE( ImportedAssetStoreTest, ResultsCarryNoIdentityAndContentAddressedS
 
     // 이미 있는 서술은 그대로다 — 다시 임포트해도 정체성이 바뀌지 않는다.
     const string kept = AssetMeta::makeText( "00ff00ff00ff00ff.png", AssetGUID::create() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( AssetMeta::makePath( imagePath ), kept ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( AssetMeta::makePath( imagePath ), kept ).has_value() );
     SW_REQUIRE_TRUE( ImportedAssetStore::writeSourceIfAbsent( assetPaths, imagePath, bytes.data(), bytes.size() ) );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( imagePath ), text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( imagePath ), text ).has_value() );
     SW_EXPECT_EQUAL( kept, text );
 }

@@ -8,7 +8,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -26,7 +26,7 @@ namespace sw
     class CityBuilderGameModeComponent;
     class GameInputView;
     class GameObjectManager;
-    class InputManager;
+    class InputSubsystem;
 
     /**
      * @class CityBuildInputComponent
@@ -66,10 +66,10 @@ namespace sw
         void updateInput( GameObjectManager& manager, CityBuilderGameModeComponent& director );
         void submitInput( const GameModeInput& inputMap, CityBuilderGameModeComponent& director );
         /** @brief 디렉터의 이번 걸음 알림을 소리로 냅니다. */
-        static void playStepEvents( const CityBuilderGameModeComponent& director );
-        void        updateTool( const CityBuilderGameModeComponent& director, const GameInputView& inputMap );
+        void playStepEvents( const CityBuilderGameModeComponent& director ) const;
+        void updateTool( const CityBuilderGameModeComponent& director, const GameInputView& inputMap );
         /** @brief 포인터 아래 칸을 고릅니다. 카메라 리그가 없거나 땅 밖이면 커서가 없다. */
-        void updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const InputManager& input );
+        void updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const InputSubsystem& input );
         /** @brief 커서 칸에 고른 것을 짓습니다. */
         void placeSelected( CityBuilderGameModeComponent& director );
         /** @brief 고른 건물입니다. 도로 도구면 nullptr 입니다. */
@@ -99,6 +99,14 @@ namespace sw
         hashed_string _slowerAction;
         PROPERTY( Category = "Input Actions", DisplayName = "Status", Tooltip = "Logs the city status" )
         hashed_string _statusAction;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Select Sound" )
+        hashed_string _selectSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )
+        hashed_string _builtSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
+        hashed_string _blockedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Evolved Sound" )
+        hashed_string _evolvedSound;
 
         SW_TRANSIENT int2      _cursorTile;
         SW_TRANSIENT int32     _cursorSize; ///< 고른 것의 크기(타일 수)

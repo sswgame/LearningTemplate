@@ -9,7 +9,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -30,7 +30,7 @@ namespace sw::editor
     class LogicCircuitGraphPanel final : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelManager::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelRegistrySubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "logic_circuit_graph";
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Logic Circuit Graph";
@@ -88,17 +88,17 @@ namespace sw::editor
         void editSetInvert( int32 wireID, bool bInvert );
 
     private:
-        LogicCircuitGraphEditModel     _model;
-        EditorNodeGraph                _nodeGraph;
-        vector<LogicCircuitGraphIssue> _listIssue;
-        LogicCircuitEditSession        _session; ///< 편집하는 회로(핸들)와 읽기 · 쓰기
-        PortChoice                     _formFrom;
-        PortChoice                     _formTo;
-        string                         _editText;
-        string                         _statusText;
-        uint64                         _signature;
-        uint32                         _editID;
-        int32                          _selectedNode;
-        uint8                          _bSeedComments : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
+        LogicCircuitGraphEditModel   _model;
+        EditorNodeGraph              _nodeGraph;
+        vector<EditorGraphNodeIssue> _listIssue;
+        LogicCircuitEditSession      _session; ///< 편집하는 회로(핸들)와 읽기 · 쓰기
+        PortChoice                   _formFrom;
+        PortChoice                   _formTo;
+        string                       _editText;
+        string                       _statusText;
+        uint64                       _signature;
+        uint32                       _editID;
+        int32                        _selectedNode;
+        uint8                        _bSeedComments : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
     };
 } // namespace sw::editor

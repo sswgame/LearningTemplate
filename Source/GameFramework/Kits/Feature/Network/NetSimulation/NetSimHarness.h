@@ -28,17 +28,17 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/NetEmulation.h"
-#include "Core/Network/Transport/NetTransport.h"
+#include "Core/Network/Transport/INetTransport.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
@@ -76,7 +76,7 @@ namespace sw
 {
     /**
      * @class INetSimSceneSource
-     * @brief 하니스 월드의 씬을 빌려 주는 쪽입니다. 에디터의 한 프로세스 재생은 `SceneManager` 의 미리보기 씬을 빌려 주어(`NetSimPreviewSceneSource`)
+     * @brief 하니스 월드의 씬을 빌려 주는 쪽입니다. 에디터의 한 프로세스 재생은 `SceneSubsystem` 의 미리보기 씬을 빌려 주어(`NetSimPreviewSceneSource`)
      *        월드마다 자기 렌더 타깃에 그린다(ServerDebug S8).
      * @details 빌린 씬은 하니스가 틱한다(`GameObjectManager::update` 를 직접 부른다) — 빌려 주는 쪽은 씬 매니저가 그 씬을 틱하지 않게 해야 한다.
      *          씬을 빌려 주지 못하면 nullptr 을 돌려주고, 그 월드는 만들어지지 않는다(`initialize` false · `addClient` −1).
@@ -301,7 +301,7 @@ namespace sw
 
         Scene&             getScene() { return *_pScene; }
         GameObjectManager& getObjectManager();
-        /** @brief 키트가 보내고 연결을 묻는 창구입니다(게임 세션의 `GameNetSession::getPeers` 와 같은 모양). 호스트 자체(연결 · 진행)는 하니스만 다룬다. */
+        /** @brief 키트가 보내고 연결을 묻는 창구입니다(게임 세션의 `GameNetSessionSubsystem::getPeers` 와 같은 모양). 호스트 자체(연결 · 진행)는 하니스만 다룬다. */
         INetPeers&        getPeers() { return _host; }
         NetMessageRouter& getRouter() { return _router; }
         INetSimSession*   getSession() const { return _pSession.get(); }

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresCodec.h"
@@ -21,7 +21,29 @@ namespace
     }
 } // namespace
 
-// PostgresCodecTest — PostgreSQL 드라이버의 변환을 DB 없이 본다: 자리표시자 바꾸기, 매개변수 인코딩(NUL · 자리 수 · 빈 바이트), 이진 칸 읽기(길이는 믿지 않는다), SQLSTATE 분류(nogpu).
+// PostgresCodecTest — PostgreSQL 드라이버의 변환을 DB 없이 본다: 자리표시자 바꾸기, 매개변수 인코딩(NUL · 자리 수 · 빈 바이트), 이진 칸 읽기(길이는 믿지 않는다), SQLSTATE 분류, 전송 보안 판정(nogpu).
+
+/**
+ * @brief [PostgresCodecTest] 이 기계 안의 host(루프백 · 소켓 폴더)는 sslmode 를 묻지 않고, 밖의 host 는 verify-full 만 받는다. host 를 비우면 환경 변수가 고르므로 거절한다
+ * @details 변이: 드라이버가 sslmode 를 보지 않던 모양이다. libpq 기본 prefer 는 인증서를 보지 않고 거절되면 평문으로 내려간다.
+ */
+SW_TEST_CASE( PostgresCodecTest, RemoteHostNeedsVerifyFull )
+{
+    using sw::PostgresCodec;
+    SW_EXPECT_TRUE( PostgresCodec::validateTransportSecurity( "127.0.0.1", "", "" ).has_value() );
+    SW_EXPECT_TRUE( PostgresCodec::validateTransportSecurity( "localhost", "", "disable" ).has_value() );
+    SW_EXPECT_TRUE( PostgresCodec::validateTransportSecurity( "/var/run/postgresql", "", "" ).has_value() );
+    SW_EXPECT_TRUE( PostgresCodec::validateTransportSecurity( "db.example", "", "verify-full" ).has_value() );
+    SW_EXPECT_TRUE( PostgresCodec::validateTransportSecurity( "db.example", "127.0.0.1", "" ).has_value() ); // 망 주소는 hostaddr 다
+
+    for ( const utf8* pMode : { "", "prefer", "require", "verify-ca", "disable" } )
+        SW_EXPECT_TRUE_MSG( PostgresCodec::validateTransportSecurity( "db.example", "", pMode ).has_value() == false, pMode );
+    SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "127.0.0.1,db.example", "", "require" ).has_value() ); // 하나라도 밖이면
+    SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "127.0.0.1.example", "", "" ).has_value() );           // 이름이지 루프백이 아니다
+    SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "localhost", "10.0.0.5", "" ).has_value() );           // hostaddr 가 밖이다
+    SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "", "", "verify-full" ).has_value() );                 // PGHOST 가 고른다
+    SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "127.0.0.1,", "", "" ).has_value() );                  // 빈 항목도 환경 변수가 채운다
+}
 
 using namespace sw;
 

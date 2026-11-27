@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -25,7 +25,7 @@ namespace sw::editor
     };
 
     /** @brief 모듈 줄의 출처를 가르는 규칙입니다. */
-    struct ZoneModuleOriginUtil
+    struct ZoneModuleOriginClassifier
     {
         /** @brief 이 자리의 덮어쓰기 가운데 이름이 @p name 인 항목입니다. 없으면 nullptr 입니다. */
         static const ZoneModuleDef* findOverride( const vector<ZoneModuleDef>& listOverride, const hashed_string& name )

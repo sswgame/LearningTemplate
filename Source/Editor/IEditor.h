@@ -3,7 +3,7 @@
  * @brief App 과 Editor 사이의 런타임 API(EditorAPI)에 대응하는 에디터 핵심 인터페이스입니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
@@ -44,7 +44,7 @@ namespace sw
         /** @brief 메인 스레드에서 ImGui 프레임을 갱신하고, 패널을 그리고, 플랫폼 창을 갱신합니다. */
         virtual void updateUI() = 0;
         /**
-         * @brief UI 가 보낸 명령(`EditorUICommandQueue` — 뷰 크기 · 재생)을 넣은 순서대로 적용합니다. 게임 스레드가 씬 틱 · 틱 여부 질의 앞에서 부릅니다.
+         * @brief UI 가 보낸 명령(`EditorUICommandQueueSubsystem` — 뷰 크기 · 재생)을 넣은 순서대로 적용합니다. 게임 스레드가 씬 틱 · 틱 여부 질의 앞에서 부릅니다.
          * @details 지금은 UI 프레임이 씬 틱 앞에서 끝나므로 UI 프레임 N 의 명령이 같은 호스트 프레임의 씬 틱에 닿는다(예전 직접 변경과 지연이 같다).
          */
         virtual void applyUICommands() = 0;

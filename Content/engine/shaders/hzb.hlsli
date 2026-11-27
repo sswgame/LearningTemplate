@@ -1,6 +1,6 @@
 /**
  * hzb.hlsli — HZB 피라미드(뷰마다 구조 버퍼 float2 하나: x 최소 깊이 · y 최대 깊이)의 배치 식. 짓는 쪽(hzb_build.hlsl)과 읽는 쪽(gpu_cull.hlsl 의 가림 판정 ·
- * screen_space_reflection.hlsl 의 hi-z trace)이 이 파일 하나를 쓴다. C++ `HZBLayout`(Engine/Renderer/Frame/View/HZBPyramid.h)과 같은 식이다(바꾸면 두 곳을 함께 고친다).
+ * screen_space_reflection.hlsl 의 hi-z trace)이 이 파일 하나를 쓴다. C++ `HZBLayout`(Engine/Renderer/Frame/View/HZBLayout.h)과 같은 식이다(바꾸면 두 곳을 함께 고친다).
  *
  * 밉 0 은 깊이 사각형 2 x 2 픽셀마다 하나, 밉 m 의 크기는 ceil( 깊이 / 2^(m+1) )(최소 1)이고 밉은 0 부터 차례로 버퍼에 붙는다. 깊이 픽셀 p 는 밉 m 의 텍셀 p >> (m+1) 에 든다.
  * 버퍼 배치라 밉 시작 원소는 앞 밉들의 합이다(밉 수가 열여섯 안이라 고리 하나로 센다 — 상수로 싣지 않아 C++ 와 맞출 표가 하나 줄어든다).

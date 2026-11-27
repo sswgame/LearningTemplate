@@ -9,13 +9,13 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/VarIntUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Serialization/Format/SchemaMigrate.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/SerializerTranscode.h"
@@ -99,7 +99,7 @@ namespace sw
     bool Archive::saveToFile( const AbsolutePath& fileName ) const
     {
         if ( _bytes.empty() == false )
-            return FileUtil::writeFile( fileName, _bytes.data(), _bytes.size() );
+            return FileUtil::writeFile( fileName, _bytes.data(), _bytes.size() ).has_value();
         return false;
     }
 

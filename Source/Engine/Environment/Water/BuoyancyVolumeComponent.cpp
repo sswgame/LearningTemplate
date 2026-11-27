@@ -3,9 +3,9 @@
 #include "Engine/Environment/Water/BuoyancyVolumeComponent.h"
 
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
-#include "Engine/Physics/Collision/PhysicsQuery.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -44,10 +44,10 @@ namespace sw
 
     void BuoyancyVolumeComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
-        ScenePhysics& physics         = context.getPhysics();
-        const float32 fixedDeltaTime  = context.getFixedDeltaTime().count();
-        _submergedBodyCount           = 0;
-        IPhysicsScene3D* const pScene = physics.getScene3D();
+        ScenePhysicsSubsystem& physics        = context.getPhysics();
+        const float32          fixedDeltaTime = context.getFixedDeltaTime().count();
+        _submergedBodyCount                   = 0;
+        IPhysicsScene3D* const pScene         = physics.getScene3D();
         if ( isSimulated() == false || pScene == nullptr )
             return;
         float3     surfacePoint;

@@ -3,9 +3,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -26,7 +26,7 @@ namespace
             {
                 fixed_string<constant::buffer::kMax64> fileName;
                 formatstring( fileName.data(), fileName.capacity(), "%#.input.xml", pName );
-                listAsset.push_back( AssetID{ FileUtil::joinPath( "game/playground/input/bundletest", fileName ) } );
+                listAsset.push_back( AssetID{ PathText::joinPath( "game/playground/input/bundletest", fileName ) } );
             }
             return listAsset;
         }
@@ -170,12 +170,12 @@ SW_TEST_CASE( InputMapBundleTest, VirtualCursorIsCheckedAgainstTheWholeBundle )
 SW_TEST_CASE( InputMapBundleTest, LayerVirtualCursorFollowsItsLayer )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadFromXMLText( R"(<InputMap>
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( R"(<InputMap>
   <layers><layer name="Command" enabled="0" virtualCursor="LeftStick"/></layers>
   <action name="Game.Accept" layer="Gameplay" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Mouse" code="Left"/></action>
 </InputMap>)",
-                                          "InputMapBundleTest" ) );
+                                               "InputMapBundleTest" ) );
     const hashed_string command( "Command" );
     SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
     Subscription pushed = map.pushLayer( command );
@@ -189,11 +189,11 @@ SW_TEST_CASE( InputMapBundleTest, LayerVirtualCursorFollowsItsLayer )
     SW_EXPECT_TRUE( map.canStackLayers( { hashed_string( "Gameplay" ) }, "InputMapBundleTest" ) );
     SW_EXPECT_FALSE( map.canStackLayers( { hashed_string( "Gameplay" ), command }, "InputMapBundleTest" ) );
 
-    SW_EXPECT_FALSE( map.loadFromXMLText( R"(<InputMap>
+    SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap>
   <layers><layer name="Command" enabled="0" virtualCursor="LeftStick"/></layers>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
 </InputMap>)",
-                                          "InputMapBundleTest" ) );
+                                               "InputMapBundleTest" ) );
 }
 
 /**
@@ -261,10 +261,10 @@ SW_TEST_CASE( InputMapBundleTest, RemovingAnOverrideBecomesARemove )
 SW_TEST_CASE( InputMapBundleTest, ExtensionsAreOrderedByID )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    InputMapExtensionRegistry registry;
-    const InputMapExtension   second{ "b.input", "common/input/kits/b.input.xml" };
-    const InputMapExtension   first{ "a.input", "common/input/kits/a.input.xml" };
-    const InputMapExtension   duplicate{ "a.input", "common/input/kits/other.input.xml" };
+    InputMapExtensionRegistrySubsystem registry;
+    const InputMapExtension            second{ "b.input", "common/input/kits/b.input.xml" };
+    const InputMapExtension            first{ "a.input", "common/input/kits/a.input.xml" };
+    const InputMapExtension            duplicate{ "a.input", "common/input/kits/other.input.xml" };
     SW_EXPECT_TRUE( registry.registerEntry( &second ) );
     SW_EXPECT_TRUE( registry.registerEntry( &first ) );
     SW_EXPECT_FALSE( registry.registerEntry( &duplicate ) );
@@ -291,7 +291,7 @@ SW_TEST_CASE( InputMapBundleTest, CommonActionTableMatchesTheCommonFiles )
     {
         fixed_string<constant::buffer::kMax64> fileName;
         formatstring( fileName.data(), fileName.capacity(), "%#.input.xml", pName );
-        listAsset.push_back( AssetID{ FileUtil::joinPath( "common/input", fileName ) } );
+        listAsset.push_back( AssetID{ PathText::joinPath( "common/input", fileName ) } );
     }
     InputMap map;
     SW_REQUIRE_TRUE( map.loadBundle( listAsset ) );
@@ -316,7 +316,7 @@ SW_TEST_CASE( InputMapBundleTest, EveryGamePackBundleLoads )
     for ( const AbsolutePath& presetPath : listPreset )
     {
         GameConfig preset;
-        SW_REQUIRE_TRUE_MSG( ConfigManager::readConfigFile( preset, presetPath ) == ConfigReadResult::Loaded, presetPath.c_str() );
+        SW_REQUIRE_TRUE_MSG( ConfigSubsystem::readConfigFile( preset, presetPath ) == ConfigReadResult::Loaded, presetPath.c_str() );
         SW_EXPECT_TRUE_MSG( InputMapBundle::validatePack( preset._packRoot.get() ), presetPath.c_str() );
     }
 }

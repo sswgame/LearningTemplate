@@ -4,9 +4,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Commands/Asset/EditorDocumentAutosave.h"
+#include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 
 #include "Engine/Content/AssetRegistry.h"
 
@@ -88,7 +88,7 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, StateDocumentCopyKeepsItsPanel )
     SW_EXPECT_EQUAL( sw::string( "Config/Engine/Probe.json" ), entry._documentPath );
     const sw::optional<sw::AbsolutePath> resolved = sw::editor::EditorDocumentAutosaveEntry::resolveFileID( entry._documentPath );
     SW_REQUIRE_TRUE( resolved.has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::isSameDiskPath( resolved->str(), configPath.str() ) );
+    SW_EXPECT_TRUE( sw::PathText::isSameDiskPath( resolved->str(), configPath.str() ) );
     SW_REQUIRE_TRUE( entry.write( sessionFolder ) );
 
     sw::vector<sw::editor::EditorDocumentAutosaveEntry> listEntry;

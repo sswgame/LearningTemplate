@@ -13,10 +13,10 @@
 
 #include "Editor/Common/Config/EditorPaths.h"
 
-#include "Engine/Animation/Codec/AnimationCodec.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 
@@ -53,7 +53,7 @@ namespace sw::editor
         return text;
     }
 
-    string ModelImportRule::makeClipSettingsText() const
+    string ModelImportRule::makeClipOptionsText() const
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "codec=%#;root=%#;rate=%#;precision=%#;shell=%#", _animationCodec, _rootMotionBone, BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ),
@@ -183,6 +183,8 @@ namespace sw::editor
         bool bRead = JSONFields::readProperties( ruleValue, inoutRule, source, { "lods" } );
         if ( ruleValue.has( "fracture" ) )
             inoutRule._bFracture = SW_TRUE;
+        if ( ruleValue.has( "impostor" ) )
+            inoutRule._bImpostor = SW_TRUE;
         if ( bRead && ruleValue.has( "lods" ) )
         {
             inoutRule._listLOD.clear(); // 서술의 `lods` 는 규칙의 단계를 통째로 바꾼다(단계 사이 순서 검사가 한 목록 안에서만 뜻이 있다)
@@ -206,28 +208,33 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImportConfig.MustArrayObjects", "%#: must be an array of objects.", context.c_str() );
             return false;
         }
-        float32 previousRatio      = 1.0f;
-        float32 previousScreenSize = 1.0f;
+        float32 previousRatio = 1.0f;
         for ( size_t lodIndex = 0; lodIndex < lodsValue.size(); ++lodIndex )
         {
             ModelImportLODRule                       lod{};
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%# %#", context, lodIndex );
-            const bool bRead       = JSONFields::readProperties( lodsValue.at( lodIndex ), lod, textBuilder.view() );
-            const bool bRatio      = 0.0f < lod._triangleRatio && lod._triangleRatio < previousRatio;
-            const bool bScreenSize = 0.0f < lod._screenSize && lod._screenSize < previousScreenSize;
-            const bool bValidLOD   = bRead && bRatio && bScreenSize && lod._maxError >= 0.0f;
+            const bool bRead     = JSONFields::readProperties( lodsValue.at( lodIndex ), lod, textBuilder.view() );
+            const bool bRatio    = 0.0f < lod._triangleRatio && lod._triangleRatio < previousRatio;
+            const bool bValidLOD = bRead && bRatio && lod._maxError >= 0.0f;
             if ( bValidLOD == false )
             {
-                SW_LOG_ERROR_ID( "ModelImportConfig.EntryNeedsNumbersTriangle", "%#: entry %# needs numbers with 0 < triangleRatio < %#, 0 < screenSize < %# and maxError >= 0.", context.c_str(), lodIndex, previousRatio,
-                                 previousScreenSize );
+                SW_LOG_ERROR_ID( "ModelImportConfig.EntryNeedsNumbersTriangle", "%#: entry %# needs numbers with 0 < triangleRatio < %# and maxError >= 0.", context.c_str(), lodIndex, previousRatio );
                 return false;
             }
-            previousRatio      = lod._triangleRatio;
-            previousScreenSize = lod._screenSize;
+            previousRatio = lod._triangleRatio;
             inoutRule._listLOD.push_back( lod );
         }
         return true;
+    }
+
+    string ModelImportRule::makeImpostorHashText() const
+    {
+        if ( _bImpostor == SW_FALSE )
+            return {};
+        StringBuilder<constant::buffer::kMax64> text;
+        text.appendFormat( "impostor=%#,%#", _impostor._framesPerAxis, _impostor._frameResolution );
+        return string( text.view() );
     }
 
     string ModelImportRule::makeLODHashText() const
@@ -238,7 +245,7 @@ namespace sw::editor
         for ( const ModelImportLODRule& lod : _listLOD )
         {
             // 실수는 비트 그대로 섞는다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다.
-            const float32 arrValue[3] = { lod._triangleRatio, lod._screenSize, lod._maxError };
+            const float32 arrValue[2] = { lod._triangleRatio, lod._maxError };
             for ( const float32 value : arrValue )
             {
                 StringBuilder<constant::buffer::kMax256> textPart;

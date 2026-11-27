@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Network/Replication/NetClock.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <type_traits>
 

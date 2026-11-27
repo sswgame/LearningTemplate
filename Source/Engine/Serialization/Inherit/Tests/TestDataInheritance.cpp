@@ -2,7 +2,7 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -353,7 +353,7 @@ SW_TEST_CASE( DataInheritanceTest, ReadWithoutDepthLimitIsAnError )
 }
 
 /** @brief [DataInheritanceTest] 엔진의 깊이 사본은 뜨기 전엔 없고, 에셋 읽기는 만들 때 엔진의 사본을 싣는다 */
-SW_TEST_CASE( DataInheritanceTest, ResourceSourceCarriesTheEngineCopy )
+SW_TEST_CASE( DataInheritanceTest, AssetSourceCarriesTheEngineCopy )
 {
     AssetComposition composition;
     SW_EXPECT_FALSE( composition.findInheritanceMaxDepth().has_value() );
@@ -492,13 +492,13 @@ SW_TEST_CASE( DataInheritanceTest, CollectChildrenFindsDirectChildren )
     const test::ScopedScratchDomain domain;
     const string                    idBase = test::ScopedScratchDomain::makeID( "base.xml" ).str();
     const string                    idMid  = test::ScopedScratchDomain::makeID( "mid.xml" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "base.xml" ), "<Doc />" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "base.xml" ), "<Doc />" ).has_value() );
     StringBuilder<constant::buffer::kMax256> body;
     body.appendFormat( "<Doc _base=\"%#\" />", idBase );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "mid.xml" ), body.view() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "mid.xml" ), body.view() ).has_value() );
     body.clear();
     body.appendFormat( "<Doc _base=\"%#\" />", idMid );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "leaf.xml" ), body.view() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "leaf.xml" ), body.view() ).has_value() );
 
     vector<string> listChild;
     SW_REQUIRE_TRUE( DataInheritance::collectChildren( domain.getFolder(), idBase, { ".xml" }, listChild ) );

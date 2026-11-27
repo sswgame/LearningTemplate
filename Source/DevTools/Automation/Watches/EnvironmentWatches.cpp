@@ -10,7 +10,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/BuildInfo.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -20,24 +20,24 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Environment/EnvironmentUtil.h"
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Environment/Foliage/FoliageInfluencerComponent.h"
-#include "Engine/Environment/SceneEnvironment.h"
+#include "Engine/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/Environment/Surface/GroundSurfaceComponent.h"
-#include "Engine/Environment/Surface/SurfaceDeformSystem.h"
-#include "Engine/Environment/Surface/SurfaceFootprintSystem.h"
-#include "Engine/Environment/Surface/SurfaceKind.h"
+#include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"
+#include "Engine/Environment/Surface/SurfaceFootprintSubsystem.h"
+#include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Environment/Terrain/TerrainColliderComponent.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
@@ -48,7 +48,7 @@
 #include "Engine/Environment/Water/BuoyancyVolumeComponent.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Environment/Wind/WindComponent.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/WorldOrigin.h"
@@ -69,40 +69,40 @@
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
-#include "Engine/Physics/Collision/PhysicsQuery.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/PhysicsDesc.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Physics/Scene/PhysicsNameValidation.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Presentation/ISoundPlayer.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 
-// Engine/Environment/Surface/SurfaceFootprintSystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
+// Engine/Environment/Surface/SurfaceFootprintSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
     {
         struct SurfaceFootprintSystemInternal
         {
-            static const SurfaceFootprintSystem* findSystem( const AutomationWatchQuery& query )
+            static const SurfaceFootprintSubsystem* findSystem( const AutomationWatchQuery& query )
             {
-                return query._pManager != nullptr ? &query._pManager->getSubsystem<SurfaceFootprintSystem>() : nullptr;
+                return query._pManager != nullptr ? &query._pManager->getSubsystem<SurfaceFootprintSubsystem>() : nullptr;
             }
 
             /** @brief 감시 값 `Surface.FootprintPlaced` 입니다. 이 씬에서 찍은 발자국 수(누적)입니다. */
             [[nodiscard]] static bool readFootprintPlaced( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceFootprintSystem* pSystem = findSystem( query );
+                const SurfaceFootprintSubsystem* pSystem = findSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getPlacedCount() ) );
@@ -112,7 +112,7 @@ namespace sw
             /** @brief 감시 값 `Surface.WetPrintPlaced` 입니다. 이 씬에서 찍은 젖은 자국 수(누적)입니다. */
             [[nodiscard]] static bool readWetPrintPlaced( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceFootprintSystem* pSystem = findSystem( query );
+                const SurfaceFootprintSubsystem* pSystem = findSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getWetPrintCount() ) );
@@ -122,7 +122,7 @@ namespace sw
             /** @brief 감시 값이 읽을 기록입니다 — @p bTarget 이면 대상 오브젝트의 기록, 아니면 씬 전체입니다. 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
             static const SurfaceFootstepRecord* findRecord( const AutomationWatchQuery& query, bool bTarget, AutomationWatchValue& outValue )
             {
-                const SurfaceFootprintSystem* pSystem = findSystem( query );
+                const SurfaceFootprintSubsystem* pSystem = findSystem( query );
                 if ( pSystem == nullptr )
                     return nullptr;
                 if ( bTarget == false )
@@ -249,7 +249,7 @@ namespace sw
                                (&SurfaceFootprintSystemInternal::readLastEffect<true, true>), true, true );
 } // namespace sw
 
-// Engine/Environment/Surface/SurfaceDeformSystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
+// Engine/Environment/Surface/SurfaceDeformSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
@@ -257,16 +257,16 @@ namespace sw
         struct SurfaceDeformSystemInternal
         {
 
-            static const SurfaceDeformSystem* findSystem( const AutomationWatchQuery& query )
+            static const SurfaceDeformSubsystem* findSystem( const AutomationWatchQuery& query )
             {
-                return query._pManager != nullptr ? &query._pManager->getSubsystem<SurfaceDeformSystem>() : nullptr;
+                return query._pManager != nullptr ? &query._pManager->getSubsystem<SurfaceDeformSubsystem>() : nullptr;
             }
 
             /** @brief 감시 값 `Surface.DeformDepth` 입니다. 키 "x z"(월드 m) 자리가 꺼진 깊이(m, 솟았으면 음수)입니다. */
             [[nodiscard]] static bool readDepth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSystem* pSystem = findSystem( query );
-                float32                    arrPoint[2]{};
+                const SurfaceDeformSubsystem* pSystem = findSystem( query );
+                float32                       arrPoint[2]{};
                 if ( pSystem == nullptr || StringUtil::parseExactFloats( query._key, " ", arrPoint, 2 ) == false )
                 {
                     outValue.setText( "key must be 'x z' (world meters)" );
@@ -279,7 +279,7 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformActiveTexels` 입니다. 높이가 0 이 아닌(아직 메워지지 않은) 칸 수입니다. */
             [[nodiscard]] static bool readActiveTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSystem* pSystem = findSystem( query );
+                const SurfaceDeformSubsystem* pSystem = findSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getGrid().countActiveTexels() ) );
@@ -289,7 +289,7 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformDeepest` 입니다. 창 안에서 가장 깊이 꺼진 깊이(m)입니다. */
             [[nodiscard]] static bool readDeepest( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSystem* pSystem = findSystem( query );
+                const SurfaceDeformSubsystem* pSystem = findSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getGrid().computeMaxDepth() ) );
@@ -299,8 +299,8 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformDeepestNear` 입니다. 키 "x z r"(월드 m) — (x, z) 둘레 한 변 2r 정사각형 안에서 가장 깊이 꺼진 깊이(m)입니다. */
             [[nodiscard]] static bool readDeepestNear( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSystem* pSystem = findSystem( query );
-                float32                    arrArea[3]{};
+                const SurfaceDeformSubsystem* pSystem = findSystem( query );
+                float32                       arrArea[3]{};
                 if ( pSystem == nullptr || StringUtil::parseExactFloats( query._key, " ", arrArea, 3 ) == false || arrArea[2] < 0.0f )
                 {
                     outValue.setText( "key must be 'x z r' (world meters, r >= 0)" );
@@ -313,7 +313,7 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformStamps` 입니다. 이 씬에서 찍은 도장 수(누적)입니다. */
             [[nodiscard]] static bool readStamps( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSystem* pSystem = findSystem( query );
+                const SurfaceDeformSubsystem* pSystem = findSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getStampCount() ) );
@@ -323,7 +323,7 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformWetTexels` 입니다. 젖은 자국이 아직 마르지 않은 칸 수입니다. */
             [[nodiscard]] static bool readWetTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSystem* pSystem = findSystem( query );
+                const SurfaceDeformSubsystem* pSystem = findSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getGrid().countWetTexels() ) );
@@ -333,8 +333,8 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformWetness` 입니다. 키 "x z"(월드 m) 자리의 젖은 자국 젖음(0..1)입니다. */
             [[nodiscard]] static bool readWetness( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSystem* pSystem = findSystem( query );
-                float32                    arrPoint[2]{};
+                const SurfaceDeformSubsystem* pSystem = findSystem( query );
+                float32                       arrPoint[2]{};
                 if ( pSystem == nullptr || StringUtil::parseExactFloats( query._key, " ", arrPoint, 2 ) == false )
                 {
                     outValue.setText( "key must be 'x z' (world meters)" );
@@ -347,7 +347,7 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformHeld` 입니다. 지금 붙잡힌 도장 수입니다. */
             [[nodiscard]] static bool readHeld( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSystem* pSystem = findSystem( query );
+                const SurfaceDeformSubsystem* pSystem = findSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getPersistentStampCount() ) );
@@ -611,7 +611,7 @@ namespace sw
                     &GroundSurfaceComponentWatchesInternal::runProbe );
 } // namespace sw
 
-// Engine/Environment/Foliage/FoliageTerrainFollower.cpp 에서 옮긴 감시 읽기(아래 등록이 부른다).
+// Engine/Environment/Foliage/FoliageTerrainFollowerSubsystem.cpp 에서 옮긴 감시 읽기(아래 등록이 부른다).
 namespace sw
 {
     namespace
@@ -635,7 +635,7 @@ namespace sw
     } // namespace
 } // namespace sw
 
-// Engine/Environment/Foliage/FoliageTerrainFollower.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
+// Engine/Environment/Foliage/FoliageTerrainFollowerSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     SW_AUTOMATION_CAPTURE_BLOCKER( foliageFollowingTerrain, "FoliageFollowingTerrain", &readFoliageFollowingTerrain );
@@ -644,7 +644,36 @@ namespace sw
 // Engine/Environment/Foliage/FoliageComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
+    namespace
+    {
+        struct FoliageDrawWatchesInternal
+        {
+            /** @brief 씬의 켜진 폴리지 모두의 값 합입니다(임포스터 켬 · 끔 두 숲을 오브젝트 켜기로 바꿔 견주는 시나리오가 읽는다). */
+            template <typename TValue>
+            [[nodiscard]] static bool sumActive( const GameObjectManager* pManager, TValue ( FoliageComponent::*pGetter )() const, float64& outValue )
+            {
+                if ( pManager == nullptr )
+                    return false;
+                float64 sum = 0.0;
+                for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
+                {
+                    if ( pFoliage->isActive() )
+                        sum += static_cast<float64>( ( pFoliage->*pGetter )() );
+                }
+                outValue = sum;
+                return true;
+            }
+            /** @brief 감시 값 `Foliage.VisibleTriangles` 입니다(보이는 배치의 삼각형 합 — 임포스터가 그리기 양을 줄였는지). */
+            [[nodiscard]] static bool readVisibleTriangles( const GameObjectManager* pManager, float64& outValue ) { return sumActive( pManager, &FoliageComponent::getVisibleTriangleCount, outValue ); }
+            /** @brief 감시 값 `Foliage.ImpostorBatches` 입니다(임포스터로 그리는 셀 수). */
+            [[nodiscard]] static bool readImpostorBatches( const GameObjectManager* pManager, float64& outValue ) { return sumActive( pManager, &FoliageComponent::getVisibleImpostorBatchCount, outValue ); }
+        };
+    } // namespace
+
     SW_AUTOMATION_GETTER_WATCH( foliageCutCount, "Foliage.CutCount", "Instances of the first foliage component hidden by cuts now", FoliageComponent, &FoliageComponent::getCutInstanceCount );
+    SW_AUTOMATION_WATCH( foliageVisibleTriangles, "Foliage.VisibleTriangles", "Triangles the visible foliage batches of every active foliage component draw (LOD 0, before GPU culling)",
+                         &FoliageDrawWatchesInternal::readVisibleTriangles );
+    SW_AUTOMATION_WATCH( foliageImpostorBatches, "Foliage.ImpostorBatches", "Foliage cells of every active foliage component drawn as octahedral impostors now", &FoliageDrawWatchesInternal::readImpostorBatches );
 } // namespace sw
 
 namespace sw

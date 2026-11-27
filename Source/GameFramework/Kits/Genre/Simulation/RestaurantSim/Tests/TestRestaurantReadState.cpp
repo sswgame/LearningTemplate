@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -10,12 +10,12 @@
 #include "GameFramework/Kits/Genre/Simulation/RestaurantSim/IngredientStock.h"
 #include "GameFramework/Kits/Genre/Simulation/RestaurantSim/RestaurantCatalog.h"
 #include "GameFramework/Kits/Genre/Simulation/RestaurantSim/RestaurantSimulation.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Crafting.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Shop.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 // RestaurantReadStateTest — 식당 상태 바이트의 신뢰 경계: 음수 값, 없는 손님 · 요리 · 직원, 겹친 줄과 자리, 규칙으로 나올 수 없는 주문을 거절하고 상태를 그대로 둔다.
@@ -229,7 +229,7 @@ namespace
 
         RestaurantReadStateTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kCatalogXML, "RestaurantReadStateTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "RestaurantReadStateTest" ) );
             _simulation.initialize( _catalog, _recipes, _items, _shops, _wallet, _reputation, _clock, _pantry, sw::RestaurantSettings{} );
         }
 
@@ -273,7 +273,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RealAndCraftedStatesRead )
 SW_TEST_CASE_F( RestaurantReadStateTest, RestaurantDeterminism )
 {
     sw::RecipeCatalog recipes;
-    SW_REQUIRE_TRUE( recipes.loadFromXMLText( kDeterminismRecipeXML, "RestaurantReadStateTest" ) );
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( kDeterminismRecipeXML, "RestaurantReadStateTest" ) );
     const auto setup = [this, &recipes]( RestaurantRun& run )
     {
         run._wallet.add( sw::Wallet::getDefaultCurrency(), 1000 );

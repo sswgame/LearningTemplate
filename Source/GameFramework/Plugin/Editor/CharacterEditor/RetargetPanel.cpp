@@ -3,7 +3,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -12,20 +12,20 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorProjectedLineRenderer.h"
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/RetargetPreviewViewModel.h"
@@ -148,8 +148,8 @@ namespace sw::editor
             /** @brief 감시 값이 읽는 값 하나입니다 — 패널 인스턴스가 게시한 값 중 @p pField 를 @p outValue 에 씁니다. 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readPublished( uint32 RetargetPanel::Published::* pField, float64& outValue )
             {
-                const EditorPanelManager* pManager = EditorPanelManager::findInEditorContext();
-                const RetargetPanel*      pPanel   = pManager != nullptr ? pManager->findPanel<RetargetPanel>() : nullptr;
+                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorContext();
+                const RetargetPanel*                pPanel   = pManager != nullptr ? pManager->findPanel<RetargetPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getPublished().*pField );
@@ -343,9 +343,9 @@ namespace sw::editor
 
     void RetargetPanel::applyDocumentText( string_view text )
     {
-        // 글을 먼저 다른 프로필에 읽는다 — `loadFromXMLText` 은 실패하면 내용을 비우므로, 제자리에서 읽으면 되돌리기 한 번에 문서가 사라진다.
+        // 글을 먼저 다른 프로필에 읽는다 — `loadFromDetachedText` 은 실패하면 내용을 비우므로, 제자리에서 읽으면 되돌리기 한 번에 문서가 사라진다.
         RetargetProfile restored;
-        if ( restored.loadFromXMLText( text, "retarget undo" ) == false )
+        if ( restored.loadFromDetachedText( text, "retarget undo" ) == false )
         {
             _status = "This undo step could not be read - see the log";
             return;
@@ -389,7 +389,7 @@ namespace sw::editor
     void RetargetPanel::drawNewDocumentRow()
     {
         EditorChrome::setNextItemWidthColumns( 48.0f );
-        (void)EditorWidgets::drawHintField( "##NewRetargetPath", _newDocumentPath.data(), _newDocumentPath.max_size(), "<resource id>.retarget.xml", "retarget.newPath" );
+        (void)EditorWidgets::drawHintField( "##NewRetargetPath", _newDocumentPath.data(), _newDocumentPath.max_size(), "<asset id>.retarget.xml", "retarget.newPath" );
         ImGui::SameLine();
         const bool bPathValid = canAcceptDocumentPath( string_view( _newDocumentPath.c_str() ) );
         ImGui::BeginDisabled( bPathValid == false );
@@ -397,7 +397,7 @@ namespace sw::editor
             requestOpenDocument( string_view( _newDocumentPath.c_str() ) ); // 없는 파일이면 `loadDocument` 가 빈 문서로 연다
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "retarget.new" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StartAnEmptyProfileAtThisResource" ) );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StartAnEmptyProfileAtThisAsset" ) );
     }
 
     void RetargetPanel::drawSkeletonRows()

@@ -9,8 +9,8 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
@@ -96,11 +96,14 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 표면 한 점의 값입니다. 레이어 가중치는 여덟까지이고 합이 1 이 아니어도 됩니다(필터는 각 값을 그대로 봅니다). */
+    /**
+     * @brief 표면 한 점의 값입니다. 레이어 가중치는 여덟까지이고 합이 1 이 아니어도 됩니다(필터는 각 값을 그대로 봅니다).
+     * @details 법선은 기본이 0 이다 — 표면이 채우지 않은 법선을 평평함(+Y)으로 여기면 경사 필터가 거짓으로 통과한다. 놓을 수 있는 점인데 0 이면 배치가 오류를 남기고 버린다.
+     */
     struct PlacementSurfaceSample
     {
         SurfaceLayerWeights _layerWeight{};
-        float3              _normal{ 0.0f, 1.0f, 0.0f }; ///< 3D 는 위쪽이 +Y 입니다. 2D 표면도 같은 값을 줍니다(경사 0)
+        float3              _normal{}; ///< 표면의 위쪽 법선(단위). 2D 타일 표면은 +Y(경사 0)를 적어 준다
         float32             _height{ 0.0f };
         uint8               _bValid{ SW_TRUE }; ///< 놓을 수 없는 위치(지형 구멍, 맵 밖)면 SW_FALSE 다.
     };

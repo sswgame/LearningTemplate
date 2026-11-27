@@ -1,17 +1,17 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Prefab/PrefabEditorPanel.h"
 #include "Editor/Panels/Scene/Model/PrefabOverridesViewModel.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -25,7 +25,7 @@ namespace sw::editor
     class PrefabOverridesPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "prefab_editor";
         /** @brief 처음 열 때의 크기(글자 수)입니다. */
         static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 87.0f, 25.0f );
@@ -142,7 +142,7 @@ namespace sw::editor
                 {
                     // 창이 이 프리팹을 열고 있으면 그 안에서 중첩 부분만 보이게 하고, 아니면 중첩 프리팹을 창의 문서로 연다.
                     PrefabEditorPanel* pNestedWindow          = PrefabEditorPanel::findIsolatingWindow();
-                    const bool         bWindowShowsThisPrefab = pNestedWindow != nullptr && FileUtil::isSameDiskPath( pNestedWindow->getIsolatedPrefabPath(), _model.getPrefabPath() );
+                    const bool         bWindowShowsThisPrefab = pNestedWindow != nullptr && PathText::isSameDiskPath( pNestedWindow->getIsolatedPrefabPath(), _model.getPrefabPath() );
                     if ( bWindowShowsThisPrefab )
                         pNestedWindow->requestNestedIsolation( listNestedPrefab[prefabIndex] );
                     else

@@ -3,7 +3,7 @@
 #include "Games/Playground/Hub/HubSimulation.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 

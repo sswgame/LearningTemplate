@@ -18,29 +18,29 @@
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/Queue/SpscQueue.h"
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioBlock.h"
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioClip.h"
-#include "Engine/Audio/AudioEngineState.h"
-#include "Engine/Audio/AudioEvent.h"
-#include "Engine/Audio/AudioMusic.h"
+#include "Engine/Audio/AudioClipData.h"
+#include "Engine/Audio/AudioEventLibrary.h"
+#include "Engine/Audio/AudioMath.h"
+#include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/AudioMusicPlayer.h"
+#include "Engine/Audio/AudioPublishedState.h"
 #include "Engine/Audio/AudioSnapshotMixer.h"
-#include "Engine/Audio/AudioSpatial.h"
-#include "Engine/Audio/AudioTypes.h"
+#include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/AudioVoice.h"
 #include "Engine/Audio/AudioVoicePool.h"
 
@@ -216,7 +216,7 @@ namespace sw
         void setEmitterPropagation( AudioEmitterID emitterID, const AudioPropagation& propagation );
         /** @brief 에미터를 지웁니다. 그 에미터의 소리는 마지막 위치에 남아 끝까지 재생합니다. */
         void removeEmitter( AudioEmitterID emitterID );
-        /** @brief 엔진이 든 월드 자리(에미터 · 겉보기 자리 · 리스너)를 모두 @p delta 만큼 옮깁니다 — 월드 원점 이동(`SceneAudio::onWorldOriginShifted`). */
+        /** @brief 엔진이 든 월드 자리(에미터 · 겉보기 자리 · 리스너)를 모두 @p delta 만큼 옮깁니다 — 월드 원점 이동(`SceneAudioSubsystem::onWorldOriginShifted`). */
         void shiftWorldOrigin( const float3& delta );
 
         // --- 게임 스레드: 읽기 ------------------------------------------------------------------------------------------

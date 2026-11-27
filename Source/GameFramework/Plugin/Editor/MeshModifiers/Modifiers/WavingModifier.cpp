@@ -45,16 +45,16 @@ namespace sw::editor
             if ( moveAxis == fixedAxis )
                 moveAxis = ( fixedAxis + 1 ) % 3;
 
-            const float32 start    = MeshModifierUtil::getComponent( context._bounds._min, fixedAxis ) + getFloat( _fixedPositionParam );
-            const float32 distance = MeshModifierUtil::getComponent( point._position, fixedAxis ) - start;
+            const float32 start    = MeshModifier::getComponent( context._bounds._min, fixedAxis ) + getFloat( _fixedPositionParam );
+            const float32 distance = MeshModifier::getComponent( point._position, fixedAxis ) - start;
             if ( distance <= 0.0f )
                 return point._position;
-            const float32 span   = MeshModifierUtil::getComponent( context._bounds.getSize(), fixedAxis );
+            const float32 span   = MeshModifier::getComponent( context._bounds.getSize(), fixedAxis );
             const float32 ratio  = distance / ( span > MathUtil::kEpsilon ? span : 1.0f );
             const float32 phase  = distance / MathUtil::max( getFloat( _wavelengthParam ), 0.001f ) - getFloat( _speedParam ) * context.getTime();
             const float32 offset = amplitude * ratio * MathUtil::sin( MathUtil::kTwoPi * phase );
             float3        result = point._position;
-            MeshModifierUtil::setComponent( result, moveAxis, MeshModifierUtil::getComponent( result, moveAxis ) + offset );
+            MeshModifier::setComponent( result, moveAxis, MeshModifier::getComponent( result, moveAxis ) + offset );
             return result;
         }
 

@@ -1,12 +1,12 @@
 // FacialAnimationTest — 얼굴 컴포넌트가 유닛의 메시에 리그를 잇는 때(nogpu, 애니메이션 시스템 없이 단계 함수를 직접 부른다).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Facial/FacialRig.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -19,8 +19,8 @@ using namespace sw;
 SW_TEST_CASE( FacialAnimationTest, RigIsNotBoundBeforeTheMeshArrives )
 {
     shared_ptr<FacialRig> pRig = make_shared<FacialRig>();
-    SW_REQUIRE_TRUE( pRig->loadFromXMLText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"><_listTarget><FacialTargetWeight _target="smile" _weight="1"/></_listTarget></FacialPose></_listExpression></FacialRig>)",
-                                            "FacialAnimationTest" ) );
+    SW_REQUIRE_TRUE( pRig->loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"><_listTarget><FacialTargetWeight _target="smile" _weight="1"/></_listTarget></FacialPose></_listExpression></FacialRig>)",
+                                                 "FacialAnimationTest" ) );
     GameObjectManager         manager;
     GameObject*               pHead = manager.createGameObject( hashed_string( "Head" ) );
     SkeletalMeshComponent*    pUnit = pHead->addComponent<SkeletalMeshComponent>();

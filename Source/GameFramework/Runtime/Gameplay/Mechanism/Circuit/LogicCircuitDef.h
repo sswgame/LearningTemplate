@@ -19,7 +19,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -31,6 +31,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 회로 루트(`<LogicCircuit stepTime>`)의 칸입니다. 회로가 지금 값(기본 스텝)으로 채운 뒤 읽는다. */
     REFLECT()
     struct SW_GF_API LogicCircuitRootParams
@@ -116,7 +117,7 @@ namespace sw
         /** @brief 기본 고정 스텝(초)입니다. 60 Hz 입니다. */
 
         /** @brief XML 텍스트를 읽습니다. 테스트와 에디터에서 씁니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
 
         /** @brief 노드를 추가하고 그 인덱스를 반환합니다. */
         LogicCircuitNodeDef& addNode( const hashed_string& id, const hashed_string& kind );
@@ -145,11 +146,11 @@ namespace sw
          * @details 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<LogicCircuitDef>::acquire` 로 한 벌을 쥐고 회로 실행 상태(`LogicCircuit`)는 자기가 짓는다.
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        [[nodiscard]] bool loadNode( const XMLNode& element, string_view sourceName );
-        [[nodiscard]] bool loadWire( const XMLNode& element, string_view sourceName );
+        [[nodiscard]] bool loadNode( const XMLNode& element, ValidationContext& context );
+        [[nodiscard]] bool loadWire( const XMLNode& element, ValidationContext& context );
 
     public:
     private:

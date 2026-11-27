@@ -11,7 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -33,15 +33,15 @@ namespace sw
     };
 
     /**
-     * @class InputMapExtensionRegistry
+     * @class InputMapExtensionRegistrySubsystem
      * @brief 올라온 모듈이 선언한 입력 맵의 목록입니다(엔진 서비스 범위). 모듈을 올릴 때 붙고 내리기 전에 빠집니다(`ModuleObjectRegistrar`).
      */
-    class SW_API InputMapExtensionRegistry final : public Subsystem
+    class SW_API InputMapExtensionRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "InputMapExtensionRegistry";
+        static constexpr const utf8* kSubsystemName = "InputMapExtensionRegistrySubsystem";
 
-        InputMapExtensionRegistry();
+        InputMapExtensionRegistrySubsystem();
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}
@@ -56,11 +56,11 @@ namespace sw
         mutable mutex                                           _mutex;                  ///< 등록 목록을 지킨다
         RegistrationList<const InputMapExtension> _registration SW_GUARDED_BY( _mutex ); ///< (0, id) 순서, 이름 없는 등록은 거절한다
 
-        SW_SUBSYSTEM_SLOT( InputMapExtensionRegistry, Required );
+        SW_SUBSYSTEM_SLOT( InputMapExtensionRegistrySubsystem, Required );
     };
 
     /** @brief `SW_INPUT_MAP_EXTENSION` 이 두는 정적 등록자입니다. */
-    using InputMapExtensionRegistrar = ModuleEntryRegistrar<InputMapExtensionRegistry, const InputMapExtension*>;
+    using InputMapExtensionRegistrar = ModuleEntryRegistrar<InputMapExtensionRegistrySubsystem, const InputMapExtension*>;
 
     /**
      * @brief `gamesettings.xml` 의 묶음 줄(`<inputMap path="guid:…"/>`) 하나입니다.

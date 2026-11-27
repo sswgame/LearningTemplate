@@ -14,7 +14,7 @@
 #include "DevTools/Cook/CookStore.h"
 #include "DevTools/Cook/SceneHLODMeshCooker.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
@@ -29,6 +29,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Reflection/TypeRegistry.h"
+#include "Engine/Scene/Dev/SceneCookTransform.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDocument.h"
@@ -43,6 +44,12 @@ namespace sw
     {
         struct SceneCookerInternal
         {
+            /**
+             * @brief 쿠킹 전에 올라와 있어야 하는 쿠킹 변환입니다(엔진 Dev 폴더 · GameFrameworkDev 의 정적 등록). 정적 링크 구성은 등록자 오브젝트를 통째로 링크하지만
+             *        (`sw_link_whole_archive` — Engine · 모듈 목록), 빠지면 길 · 물이 굽히지 않은 채 배포에 실려 실행 때 NotBaked 로 멈춘다. 쿠킹에서 먼저 멈춘다.
+             */
+            static constexpr const utf8* kArrRequiredTransform[] = { "SceneSplineRoad", "SceneTerrainLayers", "SceneWaterSurface" };
+
             /** @brief 오브젝트의 상태를 파일 id 로 적은 XML 입니다. 쿠킹 전 · 쿠킹된 뒤의 상태를 비교하는 기준입니다. */
             [[nodiscard]] static expected<string> makeStateText( const Scene& scene, const GameObject* pObject )
             {
@@ -79,16 +86,6 @@ namespace sw
                     }
                 }
                 return missingCount;
-            }
-
-            /**
-             * @brief @p relativePath(리소스 기준)가 에디터만 여는 씬이면 true 입니다 — 에디터 팩(`editor/`)과 에디터 시나리오 픽스처(`…/automation/editor/`).
-             * @details 에디터는 Dev 에만 있고 Dev 런타임은 쿠킹 폴더를 마운트하지 않으므로 쓰일 곳이 없다(언리얼 `DirectoriesToNeverCook`).
-             *          에디터 시나리오 픽스처에는 일부러 틀린 씬(`mapcheck_expect_error`)이 있어 쿠킹하면 검증 경고가 빌드 로그에 남는다.
-             */
-            static bool isEditorOnlyScene( string_view relativePath )
-            {
-                return StringUtil::startsWith( relativePath, "editor/", true ) || relativePath.find( "/automation/editor/" ) != string_view::npos;
             }
 
             /**
@@ -179,6 +176,51 @@ namespace sw
                 return bValid;
             }
 
+            /** @brief 곁 출력 쓰기 결과를 쿠킹 단계로 옮깁니다. */
+            static CookStep toCookStep( SceneCookOutputResult result )
+            {
+                switch ( result )
+                {
+                    case SceneCookOutputResult::Written:
+                        return CookStep::Written;
+                    case SceneCookOutputResult::Skipped:
+                        return CookStep::Skipped;
+                    case SceneCookOutputResult::Failed:
+                        break;
+                }
+                return CookStep::Failed;
+            }
+
+            /**
+             * @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다. 씬 쿠킹과 같은 길(읽기 → 묶기 → 짓기 → 엔티티 오브젝트 모으기)로 같은 오브젝트를 넘긴다.
+             * @details 작업 안에서 원본 씬과 그 프리팹을 읽으므로 씬 글 · 프리팹이 바뀌면 다시 굽는다.
+             */
+            static CookStep cookTransformOutput( const SceneEngineSubsystems& services, const TypeRegistry& registry, const SceneCookTransform& transform, const AbsolutePath& scenePath,
+                                                 string_view relativeScene, string_view activePackRoot, const AbsolutePath& outputPath )
+            {
+                SceneDocument doc{};
+                if ( doc.loadXMLFromDiskFile( scenePath ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SceneCooker.TransformOutputFailedRead", "Scene cook transform '%#' failed to read '%#'.", transform._name, scenePath.str() );
+                    return CookStep::Failed;
+                }
+                // 씬 쿠킹이 건너뛰는 씬(다른 게임 모듈의 컴포넌트)은 짓지 않는다. 씬 작업보다 먼저 돌아 씬 작업의 판정을 볼 수 없어 같은 판정을 한다.
+                if ( AssetCookPath::isInInactiveGamePack( relativeScene, activePackRoot ) && usesUnregisteredComponentTypes( registry, doc ) )
+                    return CookStep::Skipped;
+                if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
+                    return CookStep::Failed;
+                Scene source{ "SceneCooker.TransformOutput", services };
+                source.setBuildAllDataLayers();
+                if ( source.instantiate( doc ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SceneCooker.TransformOutputNotBuilt", "Scene cook transform '%#' could not build '%#'.", transform._name, scenePath.str() );
+                    return CookStep::Failed;
+                }
+                vector<SceneCookObject> listObject;
+                SceneCookTransform::collectSceneObjects( source, doc, listObject );
+                return toCookStep( transform._pWrite( listObject, outputPath ) );
+            }
+
             /** @brief 씬 하나를 쿠킹해 @p outputPath 에 씁니다. 작업 범위 안에서 부릅니다 — 씬 · 프리팹 · 그 밖의 읽기가 모두 입력이 된다. */
             static CookStep cookScene( const SceneEngineSubsystems& services, const TypeRegistry& registry, const AbsolutePath& scenePath, string_view relativeScene,
                                        string_view activePackRoot, const AbsolutePath& outputPath )
@@ -209,8 +251,12 @@ namespace sw
                         ++statefulCount;
                 }
 
-                uint32       missingComponentCount{ 0 };
-                const uint32 cookedCount = SceneCooker::cookEntityState( services, doc, &missingComponentCount );
+                uint32                 missingComponentCount{ 0 };
+                const optional<uint32> cookedResult = SceneCooker::cookEntityState( services, doc, AssetCookPath::toCookedPath( relativeScene ), &missingComponentCount );
+                // 쿠킹 변환이 실패하면(까닭은 변환이 남겼다) 씬을 쓰지 않는다. 쓰면 배포가 굽지 않은 길을 싣는다.
+                if ( cookedResult.has_value() == false )
+                    return CookStep::Failed;
+                const uint32 cookedCount = *cookedResult;
                 // 모르는 타입의 컴포넌트는 원문 그대로 쿠킹돼 배포본에서도 동작하지 않는다. 그 씬은 쓰지 않고 실패로 센다 — 빌드가 선다.
                 if ( missingComponentCount > 0 )
                 {
@@ -311,7 +357,7 @@ namespace sw
 
 namespace sw
 {
-    uint32 SceneCooker::cookEntityState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, uint32* pOutMissingComponentCount )
+    optional<uint32> SceneCooker::cookEntityState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view cookedScenePath, uint32* pOutMissingComponentCount )
     {
         if ( pOutMissingComponentCount != nullptr )
             *pOutMissingComponentCount = 0;
@@ -341,6 +387,12 @@ namespace sw
         const uint32 missingComponentCount = SceneCookerInternal::reportMissingComponents( SceneIterationKey{}, source );
         if ( pOutMissingComponentCount != nullptr )
             *pOutMissingComponentCount = missingComponentCount;
+        // 쿠킹 변환(구운 길 메시 …)은 산 오브젝트를 고친다. 프리팹 인스턴스 · 중첩 씬 멤버도 덮어쓰기까지 얹힌 오브젝트라 문서 글과 같은 길로 잡히고,
+        // 고친 값은 아래 바이너리 상태에 실려 왕복 검증을 받는다.
+        vector<SceneCookObject> listCookObject;
+        SceneCookTransform::collectSceneObjects( source, inoutDoc, listCookObject );
+        if ( SceneCookTransform::applyToObjects( listCookObject, cookedScenePath ) == false )
+            return nullopt;
         unordered_map<uint64, GameObject*> mapSourceByFileID;
         source.collectObjectsByFileID( mapSourceByFileID );
 
@@ -422,8 +474,8 @@ namespace sw
             return 0;
         }
 
-        const AbsolutePath resourceRoot( sourceRoot );
-        if ( resourceRoot.empty() )
+        const AbsolutePath contentRoot( sourceRoot );
+        if ( contentRoot.empty() )
         {
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot2", "Scene cook could not resolve the content root." );
             ++outFailedCount;
@@ -445,17 +497,28 @@ namespace sw
             return 0;
         }
 
-        vector<AbsolutePath> listSceneFile;
-        if ( AssetPaths::collectContentFiles( resourceRoot, ".xml", listSceneFile ) == false )
+        for ( const utf8* pTransformName : SceneCookerInternal::kArrRequiredTransform )
         {
-            SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot3", "Scene cook could not list '%#' - nothing is cooked", resourceRoot.str() );
+            if ( SceneCookTransform::findTransform( pTransformName ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "SceneCooker.SceneCookTransformMissing", "Scene cook: the cook transform '%#' is not registered (its development module or Dev folder was not linked) - nothing is cooked",
+                             pTransformName );
+            ++outFailedCount;
+        }
+        if ( outFailedCount > 0 )
+            return 0;
+
+        vector<AbsolutePath> listSceneFile;
+        if ( AssetPaths::collectContentFiles( contentRoot, ".xml", listSceneFile ) == false )
+        {
+            SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot3", "Scene cook could not list '%#' - nothing is cooked", contentRoot.str() );
             ++outFailedCount;
             return 0;
         }
         VectorUtil::sort( listSceneFile );
 
-        const string      normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot.str() ) );
-        const string      activePackRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
+        const string      normalizedRoot = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) );
+        const string      activePackRoot = PathText::trimTrailingSlashes( PathText::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
         const CookJobDesc desc           = makeCookJobDesc( reflectionDigest );
         const CookJobDesc preloadDesc    = makePreloadCookJobDesc( reflectionDigest );
         const CookJobDesc meshDesc       = makeHLODMeshCookJobDesc( reflectionDigest );
@@ -469,13 +532,24 @@ namespace sw
         {
             if ( StringUtil::endsWith( scenePath.str(), ".scene.xml", true ) == false )
                 continue;
-            const string relativeScene = FileUtil::normalizeSeparators( scenePath.str() ).substr( MathUtil::min( normalizedRoot.size() + 1, scenePath.str().size() ) );
-            if ( SceneCookerInternal::isEditorOnlyScene( relativeScene ) )
+            const string relativeScene = PathText::normalizeSeparators( scenePath.str() ).substr( MathUtil::min( normalizedRoot.size() + 1, scenePath.str().size() ) );
+            if ( isEditorOnlyScene( relativeScene ) )
                 continue;
 
             // 출력은 `<cookedDir>/<Resource 기준 상대 경로>` 에 같은 이름으로, 확장자만 .bin 이다.
             const string       outputID   = AssetCookPath::toCookedPath( relativeScene );
             const AbsolutePath outputPath = cookedDir.join( outputID );
+
+            // 쿠킹 변환의 곁 출력(구운 길 메시 · 깎은 높이장 …)은 씬마다 작업 하나다. 씬 작업보다 먼저 돈다. 씬 작업의 검증 짓기가 쿠킹본이 가리키는 곁 출력을
+            // 쿠킹 폴더에서 읽기 때문이다(`CookSession` 이 덮는 층). 그 읽기가 씬 작업의 입력이 되어 곁 출력이 바뀌면 씬도 다시 굽는다. 바꿀 것이 없는 씬은 건너뛴다.
+            for ( const SceneCookTransform* pTransform : SceneCookTransform::getTransforms() )
+            {
+                const string       sideID     = pTransform->makeOutputID( outputID );
+                const AbsolutePath sidePath   = cookedDir.join( sideID );
+                const CookResult   sideResult = store.cookFile( pTransform->makeCookJobDesc( reflectionDigest ), sideID, sidePath, [&]()
+                  { return SceneCookerInternal::cookTransformOutput( services, registry, *pTransform, scenePath, relativeScene, activePackRoot, sidePath ); } );
+                outFailedCount += sideResult == CookResult::Failed ? 1u : 0u;
+            }
 
             const Stopwatch  sceneStopwatch;
             const CookResult result = store.cookFile( desc, outputID, outputPath, [&]()
@@ -733,6 +807,11 @@ namespace sw
         desc._target       = "Any";
         desc._settingsHash = reflectionDigest; // 대리를 짓는 씬의 값이 타입 표에서 온다(씬 쿠킹과 같다)
         return desc;
+    }
+
+    bool SceneCooker::isEditorOnlyScene( string_view relativePath )
+    {
+        return StringUtil::startsWith( relativePath, "editor/", true ) || relativePath.find( "/automation/editor/" ) != string_view::npos;
     }
 
     CookJobDesc SceneCooker::makeCookJobDesc( const uint64 reflectionDigest )

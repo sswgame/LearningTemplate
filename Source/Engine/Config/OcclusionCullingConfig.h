@@ -6,13 +6,14 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Config/ConfigFileID.h"
 #include "Engine/Config/IConfig.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -37,14 +38,20 @@ namespace sw
         PROPERTY( Required, Tooltip = "NDC depth bias, >= 0 - an instance is occluded only when its nearest depth is farther than the HZB max depth plus this" )
         float32 _depthBias{ -1.0f };
 
-        /** @brief 칸의 범위를 봅니다(`ConfigManager::readConfig` 가 부른다). */
-        [[nodiscard]] expected<void> validate() const
+        /** @brief 칸의 범위를 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+        void validate( ValidationContext& context ) const
         {
             if ( _footprintTexels < 1u || _footprintTexels > kMaxFootprintTexels )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_footprintTexels must be in [1, 4]", kConfigFile.getPath() } );
+            {
+                context.addError( "OcclusionCullingConfig.Invalid", "_footprintTexels must be in [1, 4]" );
+                return;
+            }
             if ( _depthBias < 0.0f )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_depthBias must be >= 0", kConfigFile.getPath() } );
-            return {};
+            {
+                context.addError( "OcclusionCullingConfig.Invalid", "_depthBias must be >= 0" );
+                return;
+            }
+            return;
         }
     };
 } // namespace sw

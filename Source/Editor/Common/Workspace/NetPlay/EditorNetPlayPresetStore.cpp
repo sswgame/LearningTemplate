@@ -7,7 +7,7 @@
 
 #include "Editor/Common/Config/EditorPaths.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 
@@ -29,7 +29,7 @@ namespace sw::editor
         // 따로 읽고 맞을 때만 들인다 — 깨진 파일의 앞부분 값이 섞이면 어느 것이 사용자가 저장한 값인지 아무도 모른다.
         string                  jsonText;
         EditorNetPlayPresetFile loaded{};
-        const bool              bRead      = FileUtil::readTextFile( filePath, jsonText ) && ConfigManager::readConfigJSON( loaded, jsonText, _filePath.c_str() );
+        const bool              bRead      = FileUtil::readTextFile( filePath, jsonText ).has_value() && ConfigSubsystem::readConfigJSON( loaded, jsonText, _filePath.c_str() );
         const expected<void>    consistent = bRead ? validateConsistent( loaded ) : expected<void>( unexpected( Error{ ErrorKind::InvalidArgument, "not a preset file - see the errors above" } ) );
         if ( consistent.has_value() )
         {
@@ -46,7 +46,7 @@ namespace sw::editor
         return EditorUserFileResult::Recovered;
     }
 
-    bool EditorNetPlayPresetStore::savePreset( string_view name, const EditorNetPlaySettings& settings )
+    bool EditorNetPlayPresetStore::savePreset( string_view name, const EditorNetPlayOptions& playOptions )
     {
         if ( name.empty() )
         {
@@ -56,9 +56,9 @@ namespace sw::editor
         const optional<uint32>  presetIndex = findPresetIndex( name );
         EditorNetPlayPresetFile changed     = _file;
         if ( presetIndex.has_value() == false )
-            changed._listPreset.push_back( EditorNetPlayPreset{ string( name ), settings } );
+            changed._listPreset.push_back( EditorNetPlayPreset{ string( name ), playOptions } );
         else
-            changed._listPreset[*presetIndex]._settings = settings;
+            changed._listPreset[*presetIndex]._settings = playOptions;
         changed._selectedPresetName = string( name );
         return commitFile( std::move( changed ) );
     }
@@ -90,7 +90,7 @@ namespace sw::editor
         return commitFile( std::move( changed ) );
     }
 
-    const EditorNetPlaySettings* EditorNetPlayPresetStore::findPreset( string_view name ) const
+    const EditorNetPlayOptions* EditorNetPlayPresetStore::findPreset( string_view name ) const
     {
         const optional<uint32> presetIndex = findPresetIndex( name );
         return presetIndex.has_value() == false ? nullptr : &_file._listPreset[*presetIndex]._settings;

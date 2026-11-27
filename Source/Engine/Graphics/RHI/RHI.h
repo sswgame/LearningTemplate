@@ -4,11 +4,11 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 
 namespace sw
@@ -23,7 +23,7 @@ namespace sw
 {
     class IRenderSurface;
 
-    /** @brief `-gv_rhiBackend`: 쓸 RHI 백엔드입니다. 개발 도구의 백엔드 교체기(`RHIBackendSwitcher`)는 심볼이 아니라 매니저로 읽고 씁니다. */
+    /** @brief `-gv_rhiBackend`: 쓸 RHI 백엔드입니다. 개발 도구의 백엔드 교체기(`RHIBackendSwitchSubsystem`)는 심볼이 아니라 매니저로 읽고 씁니다. */
     SW_EXTERN_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend );
 
 } // namespace sw
@@ -109,7 +109,7 @@ namespace sw
         RHIBackend getCommittedBackend() const { return _committedRHIBackend; }
 
         // ------------------------------------------------------------------------------
-        // 2) 표시 이름, 플랫폼 기본, 셰이더 타깃 — 디바이스 생성은 서비스 `RHIBackendRegistry::createDevice` 가 맡는다(정적 창구를 두지 않는다)
+        // 2) 표시 이름, 플랫폼 기본, 셰이더 타깃 — 디바이스 생성은 서비스 `RHIBackendRegistrySubsystem::createDevice` 가 맡는다(정적 창구를 두지 않는다)
         // ------------------------------------------------------------------------------
 
         /** @brief 백엔드 열거형의 표시용 이름을 반환합니다. */

@@ -2,12 +2,12 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Content/CookJob.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSource.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
 using namespace sw;
 
@@ -31,8 +31,8 @@ namespace
 
         [[nodiscard]] bool create() const
         {
-            return FileUtil::ensureDirectoryExists( _ownShaders ) && FileUtil::ensureDirectoryExists( _engineShaders ) && FileUtil::ensureDirectoryExists( _commonShaders ) &&
-                   FileUtil::writeTextFile( _commonShaders.join( "x.hlsli" ), "float4 x() { return 1; }\n" );
+            return FileUtil::ensureDirectoryExists( _ownShaders ).has_value() && FileUtil::ensureDirectoryExists( _engineShaders ).has_value() && FileUtil::ensureDirectoryExists( _commonShaders ).has_value() &&
+                   FileUtil::writeTextFile( _commonShaders.join( "x.hlsli" ), "float4 x() { return 1; }\n" ).has_value();
         }
         ShaderIncludeResolver makeResolver() const
         {
@@ -69,12 +69,12 @@ SW_TEST_CASE( ShaderIncludeRecordTest, AbsentCandidateThatAppearsMakesTheRecordS
 
     // engine 에 같은 이름이 생겼다 — 다음 컴파일은 그것을 연다(가림). 연 헤더는 그대로다.
     const AbsolutePath engineHeader = fixture._engineShaders.join( "x.hlsli" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( engineHeader, "float4 x() { return 2; }\n" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( engineHeader, "float4 x() { return 2; }\n" ).has_value() );
     SW_EXPECT_FALSE( record.isFresh( desc ) );
-    SW_REQUIRE_TRUE( FileUtil::removeFile( engineHeader ) );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( engineHeader ).has_value() );
     SW_EXPECT_TRUE( record.isFresh( desc ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._commonShaders.join( "x.hlsli" ), "float4 x() { return 3; }\n" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._commonShaders.join( "x.hlsli" ), "float4 x() { return 3; }\n" ).has_value() );
     SW_EXPECT_FALSE( record.isFresh( desc ) );
 }
 
@@ -101,7 +101,7 @@ SW_TEST_CASE( ShaderIncludeRecordTest, CachedReadsRecordTheSameInputs )
         SW_REQUIRE_TRUE( resolver.findInclude( fixture.makeInput(), "x.hlsli", firstBytes ).has_value() );
         listFirst = job.getInputs();
     }
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._commonShaders.join( "x.hlsli" ), "float4 x() { return 9; }\n" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._commonShaders.join( "x.hlsli" ), "float4 x() { return 9; }\n" ).has_value() );
     CookJob       job{ desc };
     vector<uint8> secondBytes;
     SW_REQUIRE_TRUE( resolver.findInclude( fixture.makeInput(), "x.hlsli", secondBytes ).has_value() );
@@ -118,7 +118,7 @@ SW_TEST_CASE( ShaderIncludeRecordTest, ShadowedHeaderIsAProblem )
     vector<string> listProblem;
     SW_EXPECT_TRUE( fixture.makeResolver().findShadowedHeaders( fixture._ownShaders, listProblem ) );
     SW_EXPECT_TRUE( listProblem.empty() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._ownShaders.join( "x.hlsli" ), "float4 x() { return 4; }\n" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._ownShaders.join( "x.hlsli" ), "float4 x() { return 4; }\n" ).has_value() );
     SW_EXPECT_FALSE( fixture.makeResolver().findShadowedHeaders( fixture._ownShaders, listProblem ) );
     SW_EXPECT_EQUAL( size_t( 1 ), listProblem.size() );
 }

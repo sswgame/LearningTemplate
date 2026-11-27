@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 #include <algorithm>
 
@@ -30,17 +30,17 @@ namespace sw
             }
 
             /** @brief `<PeltGrade scales="0,0.3,0.6,1">` — 0..3 성 네 값이 모두 있고 음수가 아니어야 합니다(음수면 가죽 값이 음수다). 아니면 오류이고 표를 바꾸지 않습니다. */
-            [[nodiscard]] static bool readGradeScales( const XMLNode& node, string_view sourceName, vector<float32>& outListScale )
+            [[nodiscard]] static bool readGradeScales( const XMLNode& node, ValidationContext& context, vector<float32>& outListScale )
             {
                 float4 scales{};
                 if ( XMLReadUtil::parseFloat4( node.getAttributeText( "scales" ), scales ) == false )
                 {
-                    SW_LOG_ERROR_ID( "WesternCatalog.PeltGradeScalesNeedsExactly", "%#: <PeltGrade scales> needs exactly four numbers (0..3 stars)", sourceName );
+                    context.addError( "WesternCatalog.PeltGradeScalesNeedsExactly", "<PeltGrade scales> needs exactly four numbers (0..3 stars)" );
                     return false;
                 }
                 if ( scales._x < 0.0f || scales._y < 0.0f || scales._z < 0.0f || scales._w < 0.0f )
                 {
-                    SW_LOG_ERROR_ID( "WesternCatalog.PeltGradeScalesNegative", "%#: <PeltGrade scales> must not be negative", sourceName );
+                    context.addError( "WesternCatalog.PeltGradeScalesNegative", "<PeltGrade scales> must not be negative" );
                     return false;
                 }
                 outListScale.assign( { scales._x, scales._y, scales._z, scales._w } );
@@ -48,7 +48,7 @@ namespace sw
             }
 
             /** @brief `sizes="Small,Medium"` 를 크기 비트로 읽습니다. 적지 않으면 모든 크기(스키마 초기값)이고, 모르는 이름은 오류입니다. */
-            [[nodiscard]] static bool readSizeMask( const XMLNode& node, string_view sourceName, uint8& inoutMask )
+            [[nodiscard]] static bool readSizeMask( const XMLNode& node, ValidationContext& context, uint8& inoutMask )
             {
                 const string_view sizes = node.getAttributeText( "sizes" );
                 if ( sizes.empty() )
@@ -65,7 +65,7 @@ namespace sw
                         mask |= 1u << static_cast<uint32>( WesternAnimalSize::Large );
                     else
                     {
-                        SW_LOG_ERROR_ID( "WesternCatalog.HuntWeaponSizesUnknownSize", "%#: <HuntWeapon sizes> has an unknown size '%#' (Small, Medium, Large)", sourceName, token );
+                        context.addError( "WesternCatalog.HuntWeaponSizesUnknownSize", "<HuntWeapon sizes> has an unknown size '%#' (Small, Medium, Large)", token );
                         bValid = false;
                     }
                 } );
@@ -135,25 +135,25 @@ namespace sw
         return _listGradeScale[index];
     }
 
-    bool WesternCatalog::loadPeltGrade( const XMLNode& node, string_view sourceName )
+    bool WesternCatalog::loadPeltGrade( const XMLNode& node, ValidationContext& context )
     {
-        return WesternCatalogInternal::readGradeScales( node, sourceName, _listGradeScale );
+        return WesternCatalogInternal::readGradeScales( node, context, _listGradeScale );
     }
 
-    bool WesternCatalog::loadHuntWeapon( const XMLNode& node, string_view sourceName )
+    bool WesternCatalog::loadHuntWeapon( const XMLNode& node, ValidationContext& context )
     {
         WesternHuntWeaponDef weapon;
-        if ( XMLFields::readProperties( node, weapon, sourceName, { "sizes" } ) == false || WesternCatalogInternal::readSizeMask( node, sourceName, weapon._sizeMask ) == false )
+        if ( XMLFields::readProperties( node, weapon, context, { "sizes" } ) == false || WesternCatalogInternal::readSizeMask( node, context, weapon._sizeMask ) == false )
             return false;
         (void)_huntWeaponCatalog.add( weapon );
         return true;
     }
 
-    uint32 WesternCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 WesternCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         WesternCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, sourceName ) )
+        if ( root.readProperties( rootDef, context ) )
         {
             _currency        = rootDef._currency;
             _extraHitPenalty = rootDef._extraHitPenalty;
@@ -176,7 +176,7 @@ namespace sw
             Element::of<&WesternCatalog::_hitZoneCatalog>( "HitZone" ),
             Element::of<&WesternCatalog::loadHuntWeapon>( "HuntWeapon" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
 
         VectorUtil::stableSort( _listPursuit, WesternCatalogInternal::isLowerLevel<WesternPursuitDef> );
         VectorUtil::stableSort( _listBondLevel, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );
@@ -187,17 +187,17 @@ namespace sw
         {
             const float32 gap = _listBondLevel[bondIndex]._experience - _listBondLevel[bondIndex - 1]._experience;
             if ( gap <= 0.0f ) // 표는 단계 수를 지켜야 해서 칸을 빼지 않는다 — 1 로 두고 오류를 남긴다
-                SW_LOG_ERROR_ID( "WesternCatalog.BondExperienceNotRising", "%#: <Bond level=\"%#\"> xp must be above the previous level", sourceName, _listBondLevel[bondIndex]._level );
+                context.addError( "WesternCatalog.BondExperienceNotRising", "<Bond level=\"%#\"> xp must be above the previous level", _listBondLevel[bondIndex]._level );
             listXPToNext.push_back( MathUtil::max( int64{ 1 }, static_cast<int64>( MathUtil::round( gap ) ) ) );
         }
         _bondCurve.setTable( listXPToNext );
         return result._loadedCount;
     }
 
-    bool WesternCatalog::loadHonor( const XMLNode& node, string_view sourceName )
+    bool WesternCatalog::loadHonor( const XMLNode& node, ValidationContext& context )
     {
         WesternHonorRangeDef range;
-        if ( XMLFields::readProperties( node, range, sourceName ) == false )
+        if ( XMLFields::readProperties( node, range, context ) == false )
             return false; // 깨진 범위로 세력을 만들면 값을 뒤집힌 범위로 자른다
         bool       bValid = true;
         FactionDef faction;
@@ -212,8 +212,8 @@ namespace sw
             // 한 원소가 두 스키마(경계와 효과)로 읽힌다 — 서로의 칸은 손으로 읽는 칸으로 넘긴다.
             WesternHonorTierBoundDef bound;
             WesternHonorTierDef      effect;
-            const bool               bBound  = XMLFields::readProperties( child, bound, sourceName, { "name", "flag", "discount" } );
-            const bool               bEffect = XMLFields::readProperties( child, effect, sourceName, { "min" } );
+            const bool               bBound  = XMLFields::readProperties( child, bound, context, { "name", "flag", "discount" } );
+            const bool               bEffect = XMLFields::readProperties( child, effect, context, { "min" } );
             if ( bBound == false || bEffect == false )
             {
                 bValid = false;
@@ -230,7 +230,7 @@ namespace sw
         for ( XMLNode child = node.findChild( "Action" ); child; child = child.findNextSibling( "Action" ) )
         {
             WesternHonorActionDef action;
-            if ( XMLFields::readProperties( child, action, sourceName ) )
+            if ( XMLFields::readProperties( child, action, context ) )
                 (void)_honorActionCatalog.add( action );
             else
                 bValid = false;

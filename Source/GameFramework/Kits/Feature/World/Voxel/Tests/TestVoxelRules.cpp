@@ -1,16 +1,16 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "GameFramework/Kits/Feature/World/Voxel/Catalog/VoxelBlock.h"
+#include "GameFramework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelBody.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelHotbar.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelRayHit.h"
-#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrain.h"
+#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainSettings.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 
 using namespace sw;
@@ -210,10 +210,10 @@ SW_TEST_CASE( VoxelBlockCatalogTest, IndexStartsAfterAirAndDuplicateIsRefused )
 SW_TEST_CASE( VoxelBlockCatalogTest, UnknownDropFailsTheLoad )
 {
     VoxelBlockCatalog known;
-    SW_EXPECT_TRUE( known.loadFromXMLText( R"(<VoxelBlockCatalog><Block id="grass" name="Grass" tile="0" drop="dirt"/><Block id="dirt" name="Dirt" tile="2"/></VoxelBlockCatalog>)", "known" ) );
+    SW_EXPECT_TRUE( known.loadFromDetachedText( R"(<VoxelBlockCatalog><Block id="grass" name="Grass" tile="0" drop="dirt"/><Block id="dirt" name="Dirt" tile="2"/></VoxelBlockCatalog>)", "known" ) );
     VoxelBlockCatalog unknown;
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    SW_EXPECT_FALSE( unknown.loadFromXMLText( R"(<VoxelBlockCatalog><Block id="grass" name="Grass" tile="0" drop="dirt"/></VoxelBlockCatalog>)", "unknown" ) );
+    SW_EXPECT_FALSE( unknown.loadFromDetachedText( R"(<VoxelBlockCatalog><Block id="grass" name="Grass" tile="0" drop="dirt"/></VoxelBlockCatalog>)", "unknown" ) );
 }
 
 // 블록 머티리얼의 아틀라스 칸(_atlasGrid)은 카탈로그를 따라야 한다 — 메셔는 카탈로그 열 수로 타일 칸 UV 를 싣고 셰이더는 머티리얼 값으로 푼다.

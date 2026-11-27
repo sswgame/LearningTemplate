@@ -3,7 +3,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Security/NetPacketSealer.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <cstring>
 
@@ -113,7 +113,7 @@ namespace
             (void)outPublicKey;
             return false;
         }
-        bool signData( NetSignatureAlgorithm algorithm, const string& privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) override
+        bool signData( NetSignatureAlgorithm algorithm, string_view privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) override
         {
             (void)algorithm;
             (void)privateKeyPem;

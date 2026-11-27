@@ -8,7 +8,7 @@ file(REMOVE_RECURSE "${DDC_DIR}" "${REQUEST_DIR}")
 # 머리 줄 + 요청 한 줄(형식 폴더 · 스테이지 태그 · 소스 · 진입점 — 탭으로 가른다). 형식은 ShaderRequestLog.h 의 설명이다.
 file(WRITE "${REQUEST_DIR}/warm.shaderrequests" "SW shader request log 1\ndx12\tcs\tengine/shaders/gpu_nan_check.hlsl\tCSMain\n")
 foreach(pass first second)
-	set(log_path "${LOG_DIR}/ShaderCache.warm.${pass}.log")
+	set(log_path "${LOG_DIR}/ShaderCacheSubsystem.warm.${pass}.log")
 	execute_process(
 		COMMAND "${APP}" --cook-shaders "-shader-request-dir=${REQUEST_DIR}" "-ddc-dir=${DDC_DIR}" -unattended "-log-file=${log_path}"
 		RESULT_VARIABLE exit_code)

@@ -5,12 +5,12 @@
 #include "Core/Foundation/Macros.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 namespace sw
@@ -34,7 +34,7 @@ namespace sw
     void FractureComponent::onRegister( GameObjectManager& manager )
     {
         FractureBaseComponent::onRegister( manager );
-        _pSceneNavigation        = &manager.getSubsystem<SceneNavigation>();
+        _pSceneNavigation        = &manager.getSubsystem<SceneNavigationSubsystem>();
         _navGeometryRegistration = _pSceneNavigation->registerGeometrySource( &_navGeometrySource );
     }
 

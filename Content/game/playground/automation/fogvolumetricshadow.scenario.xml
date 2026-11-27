@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="3d9b7e2a1c5f48d0b6e8a4c2f7d1e095"?>
+<!--
+  볼륨 안개의 방향광 그림자와 시간 재투영(froxel 주입 volumetric_fog.hlsl) — 골든이 아니라 같은 실행의 사진끼리 견준다.
+  ① 그림자: 판(Canopy) 아래 안개가 해를 받지 못한다. 안개의 Volumetric Shadows 만 끈 씬(fogvolumetricshadow_off)과 그림이 달라야 한다(바닥 그림자는 두 씬이 같다).
+  ② 수렴: 카메라가 서 있으면 froxel 기록이 모여 이어진 두 사진이 거의 같다(지터 잡음이 남으면 진다).
+  ③ 컷: 그림자 없는 씬의 기록이 남은 채 그림자 씬을 불러 컷한 사진과, 그 씬에서 다시 컷한 사진이 같아야 한다 — 컷이 froxel 기록을 버리지 않으면 앞 씬의 빛이 잔상으로 남아 다르다.
+  실행: App -scenario=game/playground/automation/fogvolumetricshadow.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+-->
+<Scenario name="game.playground.fogvolumetricshadow" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/fogvolumetricshadow.scene.xml"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
+	<AdvanceSimulation frames="60"/> <!-- froxel 기록(비율 0.9)이 모이는 시간 -->
+	<Expect watch="Render.FogVolumeState" is="Active"/>
+	<Screenshot file="fogshadow_on.ppm" stability="Assets"/>
+	<LoadScene path="guid:a8e1d4c7b3f2469e8c0b5a7d1e3f6c92" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitRenderStable/>
+	<AdvanceSimulation frames="60"/>
+	<Screenshot file="fogshadow_off.ppm" stability="Assets"/>
+	<ExpectImagesDiffer first="fogshadow_on.ppm" second="fogshadow_off.ppm" region="0.2,0.2,0.8,0.5" minDiffering="0.05"/>
+	<AdvanceSimulation frames="1"/>
+	<Screenshot file="fogshadow_off_next.ppm" stability="None"/>
+	<ExpectImagesDiffer first="fogshadow_off.ppm" second="fogshadow_off_next.ppm" minDiffering="0" maxDiffering="0.01"/>
+	<LoadScene path="guid:5f3c9a1e7b2d48c6a0e4f19b3d7c2a58" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<DevCommand line="camera.cut"/> <!-- 앞 씬(그림자 없음)의 froxel · TAA 기록을 버린다 -->
+	<Screenshot file="fogshadow_cut.ppm" stability="None"/>
+	<AdvanceSimulation frames="30"/>
+	<DevCommand line="camera.cut"/> <!-- 같은 씬의 기록을 버린다 — 위 사진과 같은 차례(컷 뒤 첫 사진)다 -->
+	<Screenshot file="fogshadow_cut_again.ppm" stability="None"/>
+	<ExpectImagesDiffer first="fogshadow_cut.ppm" second="fogshadow_cut_again.ppm" minDiffering="0" maxDiffering="0.01"/>
+	<Pass/>
+</Scenario>

@@ -4,10 +4,10 @@
 
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Network/Security/Tests/FakeNetSecurityProvider.h"
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
-#include "Core/Network/Transport/StreamTypes.h"
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
+#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -68,11 +68,12 @@ namespace
             SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientConfig{} ) );
         }
 
-        static string makeBaseURL( LoopbackHTTP& http )
+        /** @brief 가짜 서버의 평문 루프백 주소입니다. 개발 빌드의 설정 읽기만 받는다. */
+        static SecureURL makeBaseURL( LoopbackHTTP& http )
         {
             StringBuilder<constant::buffer::kMax64> url;
             url.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( http._server.getListenPort() ) );
-            return string( url.view() );
+            return SecureURL::parseFromConfig( url.view() ).value();
         }
 
         /** @brief 요청 하나를 맡기고 왕복을 돌린 뒤 결과 하나를 받습니다. */
@@ -113,8 +114,8 @@ namespace
             settings._credentials._clientEmail   = "a@b";
             settings._credentials._privateKeyPem = "key";
             StringBuilder<constant::buffer::kMax64> tokenURL;
-            tokenURL.appendFormat( "%#/token", StoreTestUtil::makeBaseURL( _http ) );
-            settings._credentials._tokenURL = string( tokenURL.view() );
+            tokenURL.appendFormat( "%#/token", StoreTestUtil::makeBaseURL( _http ).str() );
+            settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value();
             settings._packageName           = kBundle;
             settings._baseURL               = StoreTestUtil::makeBaseURL( _http );
             settings._voidedPollIntervalMs  = kPollMs;
@@ -735,6 +736,24 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, VoidedFollowsPagesThenMovesTheWindow )
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 3 ), rig._listVoidedStart.size() );
     SW_EXPECT_EQUAL( to_string( firstStartMs - kLookbackMs ), rig._listVoidedStart[2] );
+}
+
+/** @brief [GoogleReceiptValidatorTest] 수량 부분 환불(`voidedQuantity`)은 건마다 그 수의 Units 알림이고, 같은 주문의 다른 건은 따로 알린다. 수가 없으면 주문 전체다 */
+SW_TEST_CASE( GoogleReceiptValidatorTest, VoidedQuantityIsAPartialRefund )
+{
+    GoogleFixture rig;
+    rig._listVoidedBody.push_back(
+        R"({"voidedPurchases":[{"orderId":"A","voidedTimeMillis":"1700000000000","voidedQuantity":1},{"orderId":"A","voidedTimeMillis":"1700000000500","voidedQuantity":2},{"orderId":"B","voidedTimeMillis":"1700000000000"}]})" );
+    rig.poll();
+    const vector<ReceiptRefundNotification> listNotification = rig.takeRefunds();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listNotification.size() );
+    SW_EXPECT_TRUE( listNotification[0]._extent == ReceiptRefundExtent::Units );
+    SW_EXPECT_EQUAL( int64( 1 ), listNotification[0]._quantity );
+    SW_EXPECT_TRUE( listNotification[0]._productID.empty() ); // 구글은 상품을 말하지 않는다
+    SW_EXPECT_TRUE( listNotification[0]._refundID != listNotification[1]._refundID );
+    SW_EXPECT_EQUAL( int64( 2 ), listNotification[1]._quantity );
+    SW_EXPECT_TRUE( listNotification[2]._extent == ReceiptRefundExtent::WholeOrder );
+    SW_EXPECT_EQUAL( string( "B" ), listNotification[2]._transactionID );
 }
 
 /** @brief [GoogleReceiptValidatorTest] 무효 구매 목록을 읽지 못하면(5xx · JSON 아님) 구간을 옮기지 않는다 */

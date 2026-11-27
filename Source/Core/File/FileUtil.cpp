@@ -3,7 +3,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/DiskIOScope.h"
+#include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/File/PlatformFileSystem.h"
@@ -34,6 +34,27 @@ namespace sw
 
         struct FileUtilInternal
         {
+            /** @brief 디스크 입구의 실패 결과입니다(이유는 입구가 로그로 이미 남겼다 — 부르는 쪽은 종류와 대상으로 가른다). */
+            static unexpected<Error> failIO( const utf8* pOperation, string_view path ) { return unexpected( Error{ ErrorKind::ExternalFailure, pOperation, path } ); }
+            /** @brief 원자적 쓰기의 결과를 디스크 입구 결과로 옮깁니다. 거절(쓰기 정책 · 읽기 전용 대상)은 `AccessDenied`, 그 밖의 실패는 `ExternalFailure` 다. */
+            static expected<void> toWriteResult( FileWriteResult result, const utf8* pOperation, string_view path )
+            {
+                if ( result == FileWriteResult::Written )
+                    return {};
+                if ( result == FileWriteResult::Refused )
+                    return unexpected( Error{ ErrorKind::AccessDenied, pOperation, path } );
+                return failIO( pOperation, path );
+            }
+            /** @brief 있는 대상을 바꿔도 되는지 봅니다 — 없는 대상을 지우는 정리는 바꾸는 것이 아니라 값이다. */
+            static expected<void> requireChangeAllowed( const AbsolutePath& path ) { return FileUtil::exists( path ) ? FileWritePolicy::requireWriteAllowed( path ) : expected<void>{}; }
+            /** @brief 안쪽 단계의 bool 결과를 디스크 입구 결과로 옮깁니다. */
+            static expected<void> toIOResult( bool bSucceeded, const utf8* pOperation, string_view path )
+            {
+                if ( bSucceeded )
+                    return {};
+                return failIO( pOperation, path );
+            }
+
             static inline FileWriteCounters s_writeCounters{};
 
             /**
@@ -43,13 +64,13 @@ namespace sw
              */
             [[nodiscard]] static bool findEntryIgnoringCase( const DiskPath& directory, string_view component, string& outName )
             {
-                const PathKey lowerComponent = FileUtil::normalizePath( component );
+                const PathKey lowerComponent = PathText::normalizePath( component );
                 outName.clear();
                 (void)FileUtil::forEachDirectoryEntry( directory, false, [&outName, &lowerComponent]( const DirectoryEntry& entry )
                 {
                     const size_t      nameStart = entry._path.rfind( '/' );
                     const string_view name      = nameStart == string_view::npos ? entry._path : entry._path.substr( nameStart + 1 );
-                    if ( FileUtil::normalizePath( name ) == lowerComponent && ( outName.empty() || name < string_view( outName ) ) )
+                    if ( PathText::normalizePath( name ) == lowerComponent && ( outName.empty() || name < string_view( outName ) ) )
                         outName = string( name );
                     return true;
                 } ); // 폴더를 열지 못하면 항목이 없는 것과 같다 — 아래가 outName 이 비었는지로 가른다
@@ -64,7 +85,7 @@ namespace sw
             /** @brief 실패한 쓰기의 임시 파일을 지웁니다. 지우지 못하면 경고합니다 — 원본 옆에 `.tmp<pid>_<번호>` 가 남습니다. */
             static void discardTempFile( const AbsolutePath& tempPath )
             {
-                if ( FileUtil::removeFile( tempPath ) == false )
+                if ( FileUtil::removeFile( tempPath ).has_value() == false )
                     SW_LOG_WARNING_ID( "FileUtil.FailedRemoveTemporaryFile", "Failed to remove the temporary file %# - delete it by hand", tempPath.c_str() );
             }
 
@@ -76,14 +97,15 @@ namespace sw
              *          언리얼 `FFileHelper::SaveArrayToFile` 과 같은 방식(임시 파일 → 이름 바꾸기)입니다.
              *          @p durability 가 `Durable` 이면 닫기 전에 내용을, 바꿔 끼운 뒤 폴더 항목을 저장 장치까지 내린다 — 전원이 나가도 옛 것이거나 새 것이다.
              */
-            [[nodiscard]] static bool writeAtomically( const AbsolutePath& fileName, const void* pData, size_t size, FileSyncMode durability )
+            [[nodiscard]] static FileWriteResult writeAtomically( const AbsolutePath& fileName, const void* pData, size_t size, FileSyncMode durability,
+                                                                  FileCreateAccess access = FileCreateAccess::Default )
             {
-                const FileWriteResult result = writeAtomicallyQuiet( fileName, pData, size, durability );
+                const FileWriteResult result = writeAtomicallyQuiet( fileName, pData, size, durability, access );
                 if ( result == FileWriteResult::WriteFailed )
                     SW_LOG_ERROR_ID( "File.WriteFailed", "Failed to write %# bytes to %# — the original file was left untouched", size, fileName.str() );
                 else
                     logWriteResult( result, fileName );
-                return result == FileWriteResult::Written;
+                return result;
             }
 
             /** @brief 디스크 IO 를 금지한 구간(`DiskIOForbiddenScope` — 렌더 스레드의 패킷 실행)에서 파일 @p path 를 만지면 단언합니다. */
@@ -92,15 +114,16 @@ namespace sw
                 SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", path );
             }
 
-            /** @brief `writeAtomically` 의 본체입니다 — 실패를 로그 없이 결과로 돌려준다(게이트 거절은 `FileWritePolicy::isWriteAllowed` 가 남긴다). 설명은 `writeAtomically`. */
-            [[nodiscard]] static FileWriteResult writeAtomicallyQuiet( const AbsolutePath& fileName, const void* pData, size_t size, FileSyncMode durability )
+            /** @brief `writeAtomically` 의 본체입니다 — 실패를 로그 없이 결과로 돌려준다(게이트 거절은 `FileWritePolicy::requireWriteAllowed` 가 남긴다). 설명은 `writeAtomically`. */
+            [[nodiscard]] static FileWriteResult writeAtomicallyQuiet( const AbsolutePath& fileName, const void* pData, size_t size, FileSyncMode durability,
+                                                                       FileCreateAccess access = FileCreateAccess::Default )
             {
                 requireDiskIOAllowed( fileName.str() );
                 AbsolutePath tempPath;
                 if ( prepareAtomicWrite( fileName, tempPath ) == false )
                     return FileWriteResult::Refused;
 
-                FILE* pFile = PlatformFileUtil::openFile( tempPath.c_str(), "wb" );
+                FILE* pFile = access == FileCreateAccess::OwnerOnly ? PlatformFileUtil::createOwnerOnlyFile( tempPath ) : PlatformFileUtil::openFile( tempPath, "wb" );
                 if ( pFile == nullptr )
                     return FileWriteResult::WriteFailed;
 
@@ -119,7 +142,7 @@ namespace sw
             /** @brief 거절 · 교체 실패를 오류로 남깁니다(로그 있는 입구 `writeAtomically` · `AtomicFileWriter` · `FileUtil::replaceFile` 이 함께 쓴다). 쓰기 실패는 부르는 쪽이 크기와 함께 남긴다. */
             static void logWriteResult( FileWriteResult result, const AbsolutePath& fileName )
             {
-                // 읽기 전용이 아닌 거절은 쓰기 게이트(`FileWritePolicy::isWriteAllowed`)가 이미 남겼다
+                // 읽기 전용이 아닌 거절은 쓰기 게이트(`FileWritePolicy::requireWriteAllowed`)가 이미 남겼다
                 if ( result == FileWriteResult::Refused && FileUtil::isReadOnlyFile( fileName ) )
                     SW_LOG_ERROR_ID( "File.WriteReadOnly", "Refused to replace the read-only file %# - make it writable (check it out) first", fileName.str() );
                 else if ( result == FileWriteResult::ReplaceFailed )
@@ -128,18 +151,18 @@ namespace sw
 
             /**
              * @brief 원자적 쓰기의 앞 절반입니다. 쓰기 게이트 · 읽기 전용을 보고 같은 폴더의 임시 경로를 정합니다(로그는 `beginAtomicWrite` 가 남긴다).
-             * @return 쓸 수 없는 대상이면 false 입니다(게이트 거절은 `FileWritePolicy::isWriteAllowed` 가 남긴다).
+             * @return 쓸 수 없는 대상이면 false 입니다(게이트 거절은 `FileWritePolicy::requireWriteAllowed` 가 남긴다).
              */
             [[nodiscard]] static bool prepareAtomicWrite( const AbsolutePath& filePath, AbsolutePath& outTempPath )
             {
-                if ( FileWritePolicy::isWriteAllowed( filePath ) == false )
+                if ( FileWritePolicy::requireWriteAllowed( filePath ).has_value() == false )
                     return false;
                 // 읽기 전용 대상은 어느 플랫폼에서도 바꿔 끼우지 않는다 — POSIX `rename` 은 대상 권한을 보지 않아 버전 관리 잠금(git LFS lockable)이 조용히 뚫리고,
                 // Windows 는 바꿔 끼우기가 져 아래 재시도(20 ms × 10)를 헛되이 잔다. 언리얼 `IFileManager::Move` 도 읽기 전용 대상은 덮지 않는다(EvenIfReadOnly 를 따로 받는다).
                 if ( FileUtil::isReadOnlyFile( filePath ) )
                     return false;
                 // 부모 폴더는 쓰기가 만든다 — 부르는 쪽마다 먼저 만들게 하면 빠뜨린 자리가 첫 실행에서만 진다. 게이트 뒤라 거절된 쓰기가 빈 폴더를 남기지 않는다.
-                if ( FileUtil::ensureParentDirectoryExists( filePath ) == false )
+                if ( FileUtil::ensureParentDirectoryExists( filePath ).has_value() == false )
                     return false;
                 outTempPath = FileUtil::makeWriteTempPath( filePath );
                 return true;
@@ -161,12 +184,12 @@ namespace sw
                 constexpr uint32 kReplaceAttemptCount = 10;
                 for ( uint32 attemptIndex = 0; attemptIndex < kReplaceAttemptCount; ++attemptIndex )
                 {
-                    if ( PlatformFileUtil::replaceFile( tempPath.c_str(), filePath.c_str() ) )
+                    if ( PlatformFileUtil::replaceFile( tempPath, filePath ) )
                     {
-                        if ( durability == FileSyncMode::Durable && PlatformFileUtil::flushDirectoryToStorage( filePath.getParent().c_str() ) == false )
+                        if ( durability == FileSyncMode::Durable && PlatformFileUtil::flushDirectoryToStorage( filePath.getParent() ) == false )
                             SW_LOG_WARNING_ID( "File.DirectoryFlushFailed", "Replaced %# but could not flush its folder entry to storage", filePath.c_str() );
                         bumpCreationEpoch();
-                        PlatformFileUtil::recordFileWritten( filePath.str() );
+                        PlatformFileUtil::recordFileWritten( filePath );
                         return FileWriteResult::Written;
                     }
                     ThreadUtil::sleepForMilliseconds( 20 );
@@ -176,20 +199,21 @@ namespace sw
             }
 
             /** @brief `writeFile` · `writeFileDurable` 의 본체입니다 — 크기를 확인하고 원자적으로 씁니다. */
-            [[nodiscard]] static bool writeBytes( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileSyncMode durability )
+            [[nodiscard]] static FileWriteResult writeBytes( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileSyncMode durability,
+                                                             const FileCreateAccess access = FileCreateAccess::Default )
             {
                 if ( size == 0 || pData == nullptr )
-                    return false;
+                    return FileWriteResult::WriteFailed;
                 // 32 비트 대상(wasm32)은 size_t 가 uint64 보다 좁다 — 메모리에 있는 버퍼라 넘을 수 없지만, 넘는 값이 오면 잘라 쓰지 않고 거절한다.
                 if constexpr ( sizeof( size_t ) < sizeof( uint64 ) )
                 {
                     if ( size > static_cast<uint64>( std::numeric_limits<size_t>::max() ) )
                     {
                         SW_LOG_ERROR_ID( "File.WriteTooLarge", "Writing %# refused: %# bytes do not fit this target's address space", fileName.str(), size );
-                        return false;
+                        return FileWriteResult::WriteFailed;
                     }
                 }
-                return FileUtilInternal::writeAtomically( fileName, pData, static_cast<size_t>( size ), durability );
+                return FileUtilInternal::writeAtomically( fileName, pData, static_cast<size_t>( size ), durability, access );
             }
 
             /**
@@ -202,7 +226,7 @@ namespace sw
             [[nodiscard]] static OptionalFileRead readRange( const DiskPath& fileName, uint64 offset, uint64 maxReadCount, BufferType& outBuffer, bool bMissingIsError )
             {
                 requireDiskIOAllowed( fileName.str() );
-                const NativeFileHandle handle = PlatformFileUtil::openNativeFileForRead( fileName.c_str() );
+                const NativeFileHandle handle = PlatformFileUtil::openNativeFileForRead( fileName );
                 if ( handle == kInvalidNativeFileHandle )
                 {
                     // 열지 못한 뒤 없으면 "없음" 이다(그 사이 지워진 것도 없음이다). 있는데 못 열었으면(권한 · 잠금) 늘 오류다.
@@ -249,10 +273,10 @@ namespace sw
                 const OptionalFileRead result = readRange( fileName, 0, std::numeric_limits<uint64>::max(), outText, bMissingIsError );
                 if ( result != OptionalFileRead::Read )
                     return result;
-                PlatformFileUtil::recordFileOpenedForRead( fileName.str(), outText.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
+                PlatformFileUtil::recordFileOpenedForRead( fileName, outText.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
 
                 // BOM 판정의 기준은 skipUTF8Bom 이다. 여기서 바이트를 따로 세면 한쪽만 고쳤을 때 읽기 경로와 질의 경로가 서로 다른 답을 준다.
-                const string_view withoutBom = FileUtil::skipUTF8Bom( outText );
+                const string_view withoutBom = StringUtil::skipUTF8Bom( outText );
                 if ( withoutBom.size() != outText.size() )
                     outText.erase( 0, outText.size() - withoutBom.size() );
                 return OptionalFileRead::Read;
@@ -273,21 +297,6 @@ namespace sw
                 vector<string> _listName;
                 vector<uint8>  _listDirectory; ///< `_listName` 과 같은 순서, 링크가 아닌 폴더면 1
             };
-
-            /**
-             * @brief 끝의 `/` · `\` 를 뗀 뷰입니다 — 끝 구분자 규칙은 이 하나다(`FileUtil::trimTrailingSlashes` · `getDirectoryPart` · `joinPath` 가 함께 쓴다).
-             * @details 루트는 남긴다: `/` 와 드라이브 루트 `C:/` · `C:\`. 여러 구분자는 모두 뗀다(`a//` → `a`). UNC 는 `//server/share/` → `//server/share`.
-             */
-            static string_view trimTrailingSeparatorView( string_view path )
-            {
-                while ( path.size() > 1 && ( path.back() == '/' || path.back() == '\\' ) )
-                {
-                    if ( path.size() == 3 && path[1] == ':' )
-                        break; // 드라이브 루트다 — `C:` 는 그 드라이브의 현재 폴더라 다른 경로다
-                    path.remove_suffix( 1 );
-                }
-                return path;
-            }
 
             /** @brief 경로를 구간으로 나눕니다(빈 구간 제외). 글을 가리키는 뷰라 @p path 가 살아 있는 동안만 유효합니다. */
             static vector<string_view> splitComponents( const string& path )
@@ -440,362 +449,7 @@ namespace sw
         };
     } // namespace
 
-    void FileUtil::splitPath( string_view fullPath, string_view& outDirectoryPath, string_view& outFileName )
-    {
-        const size_t found = fullPath.find_last_of( "/\\" );
-        if ( found == string_view::npos )
-        {
-            outDirectoryPath = {};
-            outFileName      = fullPath;
-            return;
-        }
-        outDirectoryPath = fullPath.substr( 0, found + 1 );
-        outFileName      = fullPath.substr( found + 1 );
-    }
-
-    void FileUtil::getFileNamePart( string_view fullPath, string_view& outFileName )
-    {
-        if ( fullPath.empty() )
-        {
-            outFileName = {};
-            return;
-        }
-
-        const size_t found = fullPath.find_last_of( "/\\" );
-        if ( found == string_view::npos )
-        {
-            outFileName = fullPath;
-            return;
-        }
-
-        outFileName = fullPath.substr( found + 1 );
-    }
-
-    string FileUtil::getFileNamePart( string_view fullPath )
-    {
-        string_view fileView;
-        getFileNamePart( fullPath, fileView );
-        return string{ fileView };
-    }
-
-    void FileUtil::getDirectoryPart( string_view fullPath, string_view& outDirectoryPath )
-    {
-        if ( fullPath.empty() )
-        {
-            outDirectoryPath = {};
-            return;
-        }
-
-        const string_view v = FileUtilInternal::trimTrailingSeparatorView( fullPath );
-
-        if ( v.empty() )
-        {
-            outDirectoryPath = {};
-            return;
-        }
-
-        const size_t found = v.find_last_of( "/\\" );
-        const bool   bRoot = v.size() == 1 || ( v.size() == 3 && v[1] == ':' && found == 2 );
-        if ( found == string_view::npos || bRoot )
-        {
-            outDirectoryPath = {}; // 루트의 부모는 없다 — 위로 오르는 걸음(`createDirectoryTree` …)이 빈 글에서 멈춘다
-            return;
-        }
-
-        // 부모가 루트면 루트 구분자를 남긴다(`/a` → `/`, `C:/a` → `C:/`) — `trimTrailingSlashes` 와 같은 규칙이다
-        const bool bParentIsRoot = found == 0 || ( found == 2 && v[1] == ':' );
-        outDirectoryPath         = v.substr( 0, bParentIsRoot ? found + 1 : found );
-    }
-
-    string FileUtil::getDirectoryPart( string_view fullPath )
-    {
-        string_view dirView;
-        getDirectoryPart( fullPath, dirView );
-        return string{ dirView };
-    }
-
-    void FileUtil::getExtension( string_view fileName, string_view& outExtension )
-    {
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-        if ( dot == string_view::npos || dot < start )
-        {
-            outExtension = {};
-            return;
-        }
-        outExtension = fileName.substr( dot );
-    }
-
-    string FileUtil::getExtension( string_view fileName )
-    {
-        string_view extView;
-        getExtension( fileName, extView );
-        return string{ extView };
-    }
-
-    bool FileUtil::hasExtension( string_view fileName, string_view extension )
-    {
-        if ( extension.empty() || fileName.empty() )
-            return false;
-
-        string_view expected = extension;
-        if ( expected.front() == '.' )
-            expected.remove_prefix( 1 );
-
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-        if ( dot == string_view::npos || dot < start )
-            return false;
-
-        // 두 단계 이상 접미사(".modifiers.json")는 마지막 점 뒤만 보면 영영 안 맞는다 — 파일 이름이 "." + 접미사로 끝나는지 본다.
-        if ( expected.find( '.' ) != string_view::npos )
-        {
-            const string_view name = fileName.substr( start );
-            if ( name.size() <= expected.size() )
-                return false;
-            const string_view tail = name.substr( name.size() - expected.size() - 1 );
-            return tail.front() == '.' && StringUtil::equals( tail.substr( 1 ), expected, true );
-        }
-
-        const string_view actual = fileName.substr( dot + 1 );
-        return StringUtil::equals( actual, expected, true );
-    }
-
-    bool FileUtil::hasAnyExtension( string_view fileName, std::initializer_list<string_view> listExtension )
-    {
-        for ( string_view extension : listExtension )
-        {
-            if ( hasExtension( fileName, extension ) )
-                return true;
-        }
-        return false;
-    }
-
-    string FileUtil::replaceExtension( string_view fileName, string_view extension )
-    {
-        if ( fileName.empty() )
-            return string( extension );
-
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-
-        string_view base = fileName;
-        if ( dot != string_view::npos && dot >= start )
-            base = fileName.substr( 0, dot );
-
-        string_view ext = extension;
-        if ( ext.empty() )
-            return string( base );
-
-        StringBuilder<constant::buffer::kMax256> sb;
-        sb.append( base );
-        if ( ext.front() != '.' )
-            sb.append( '.' );
-        sb.append( ext );
-        return string( sb.view() );
-    }
-
-    void FileUtil::removeExtension( string_view fileName, string_view& outFileName )
-    {
-        if ( fileName.empty() )
-        {
-            outFileName = {};
-            return;
-        }
-
-        const size_t slash = fileName.find_last_of( "/\\" );
-        const size_t start = ( slash == string_view::npos ) ? 0 : slash + 1;
-        const size_t dot   = fileName.find_last_of( '.' );
-
-        if ( dot != string_view::npos && dot >= start )
-        {
-            outFileName = fileName.substr( 0, dot );
-            return;
-        }
-
-        outFileName = fileName;
-    }
-
-    string FileUtil::removeExtension( string_view fileName )
-    {
-        string_view stemView;
-        removeExtension( fileName, stemView );
-        return string{ stemView };
-    }
-
-    bool FileUtil::isAbsolutePath( string_view path )
-    {
-        if ( path.empty() )
-            return false;
-
-        const bool bHasDriveLetterPrefix = path.size() >= 2 && ( ( 'a' <= path[0] && path[0] <= 'z' ) || ( 'A' <= path[0] && path[0] <= 'Z' ) ) && path[1] == ':';
-        if ( bHasDriveLetterPrefix )
-            return true;
-
-        return path[0] == '/' || path[0] == '\\';
-    }
-
-    PathKey FileUtil::normalizePath( string_view path )
-    {
-        string outResult{ path };
-        for ( utf8& ch : outResult )
-        {
-            if ( ch == '\\' )
-                ch = '/';
-            else
-                ch = StringUtil::toLowerChar( ch );
-        }
-        return PathKey{ std::move( outResult ) };
-    }
-
-    string FileUtil::normalizeSeparators( string_view path )
-    {
-        string outResult{ path };
-        StringUtil::replaceChar( outResult, '\\', '/' );
-        return outResult;
-    }
-
-    string FileUtil::toNativeSeparators( string_view path )
-    {
-        string outResult{ path };
-        StringUtil::replaceChar( outResult, PlatformFileSystem::kNativeSeparator == '/' ? '\\' : '/', PlatformFileSystem::kNativeSeparator );
-        return outResult;
-    }
-
-    bool FileUtil::isSameDiskPath( string_view lhs, string_view rhs )
-    {
-        return makeComparableDiskPath( lhs ) == makeComparableDiskPath( rhs );
-    }
-
-    string FileUtil::trimTrailingSlashes( string_view path )
-    {
-        return string{ FileUtilInternal::trimTrailingSeparatorView( path ) };
-    }
-
-    string FileUtil::joinPath( string_view root, string_view relative )
-    {
-        if ( root.empty() )
-            return {};
-        if ( AbsolutePath::isStrictAbsolute( root ) )
-        {
-            SW_LOG_ERROR_ID( "File.JoinDiskPath", "joinPath was given the disk path '%#' - join disk paths with AbsolutePath::join", root );
-            return {};
-        }
-
-        const string_view r = FileUtilInternal::trimTrailingSeparatorView( root );
-
-        if ( relative.empty() )
-            return normalizeSeparators( r );
-
-        string_view rel = relative;
-        while ( rel.empty() == false && ( rel.front() == '/' || rel.front() == '\\' ) )
-        {
-            rel.remove_prefix( 1 );
-        }
-
-        StringBuilder<constant::buffer::kMax512> sb;
-        (void)sb.ensureCapacity( static_cast<uint32>( r.size() + 1 + rel.size() ) ); // 미리 잡기일 뿐이다 — 못 잡으면 append 가 저마다 다시 잡는다
-        for ( const utf8 ch : r )
-        {
-            sb.append( ( ch == '\\' ) ? '/' : ch );
-        }
-
-        if ( rel.empty() == false )
-        {
-            if ( sb.view().empty() == false && sb.view().back() != '/' )
-                sb.append( '/' );
-            for ( const utf8 ch : rel )
-            {
-                sb.append( ( ch == '\\' ) ? '/' : ch );
-            }
-        }
-
-        return string( sb.view() );
-    }
-
-    bool FileUtil::startsWithComponentText( const string_view path, const string_view component )
-    {
-        if ( path.size() < component.size() )
-            return false;
-        if ( path.compare( 0, component.size(), component ) != 0 )
-            return false;
-        return path.size() == component.size() || path[component.size()] == '/' || path[component.size()] == '\\';
-    }
-
-    bool FileUtil::startsWithPathComponent( const ComparableDiskPath& path, const ComparableDiskPath& root )
-    {
-        return startsWithComponentText( path.view(), root.view() );
-    }
-
-    bool FileUtil::startsWithPathComponent( const PathKey& path, const string_view component )
-    {
-        return startsWithComponentText( path.view(), component );
-    }
-
-    string FileUtil::suffixAfterPathComponent( const PathKey& path, const string_view component )
-    {
-        const string_view text = path.view();
-        if ( text.size() <= component.size() )
-            return {};
-        // "component/" 를 건너뛴다
-        return string{ text.substr( component.size() + 1 ) };
-    }
-
-    bool FileUtil::hasParentComponent( string_view path )
-    {
-        size_t start = 0;
-        while ( start <= path.size() )
-        {
-            size_t end = path.find_first_of( "/\\", start );
-            if ( end == string_view::npos )
-                end = path.size();
-            if ( path.substr( start, end - start ) == ".." )
-                return true;
-            start = end + 1;
-        }
-        return false;
-    }
-
-    bool FileUtil::tryMakePathUnderRoot( string_view root, string_view path, string& outRelative )
-    {
-        if ( hasParentComponent( root ) || hasParentComponent( path ) )
-            return false; // 글 비교라 `root/../x` 를 안으로 본다 — 풀지 않고 거절한다(감사 C-18)
-        const string rootText   = trimTrailingSlashes( normalizeSeparators( root ) );
-        const string pathText   = normalizeSeparators( path );
-        const bool   bUnderRoot = rootText.empty() == false && pathText.size() > rootText.size() + 1 && pathText[rootText.size()] == '/' &&
-                                StringUtil::startsWith( pathText, rootText, PlatformFileSystem::kPathsAreCaseInsensitive );
-        if ( bUnderRoot == false )
-            return false;
-        outRelative = pathText.substr( rootText.size() + 1 );
-        return true;
-    }
-
-    bool FileUtil::isPathUnderRoot( string_view root, string_view path )
-    {
-        string relative;
-        return tryMakePathUnderRoot( root, path, relative );
-    }
-
-    bool FileUtil::isPathAtOrUnderRoot( string_view root, string_view path )
-    {
-        if ( hasParentComponent( root ) || hasParentComponent( path ) )
-            return false; // `tryMakePathUnderRoot` 와 같다
-        const ComparableDiskPath rootText = makeComparableDiskPath( root );
-        return rootText.empty() == false && startsWithPathComponent( makeComparableDiskPath( path ), rootText );
-    }
-
-    ComparableDiskPath FileUtil::makeComparableDiskPath( string_view path )
-    {
-        string text = trimTrailingSlashes( normalizeSeparators( path ) );
-        if ( PlatformFileSystem::kPathsAreCaseInsensitive )
-            text = StringUtil::toLower( text.c_str() );
-        return ComparableDiskPath{ std::move( text ) };
-    }
-
-    bool FileUtil::ensureParentDirectoryExists( const AbsolutePath& filePath )
+    expected<void> FileUtil::ensureParentDirectoryExists( const AbsolutePath& filePath )
     {
         // 구분자 정규화까지 `ensureDirectoryExists` 와 같게 한다.
         return ensureDirectoryExists( filePath.getParent() );
@@ -837,9 +491,9 @@ namespace sw
         FileUtilInternal::bumpRemovalEpoch();
     }
 
-    bool FileUtil::writeFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
+    expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
     {
-        return FileUtilInternal::writeBytes( fileName, pData, size, FileSyncMode::Fast );
+        return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, FileSyncMode::Fast ), "writeFile", fileName.str() );
     }
 
     FileWriteResult FileUtil::tryWriteFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
@@ -849,28 +503,34 @@ namespace sw
         return FileUtilInternal::writeAtomicallyQuiet( fileName, pData, static_cast<size_t>( size ), FileSyncMode::Fast );
     }
 
-    bool FileUtil::writeFileDurable( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
+    expected<void> FileUtil::writeFileDurable( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
     {
-        return FileUtilInternal::writeBytes( fileName, pData, size, FileSyncMode::Durable );
+        return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, FileSyncMode::Durable ), "writeFileDurable", fileName.str() );
     }
 
-    bool FileUtil::readFile( const DiskPath& fileName, vector<uint8>& outBytes, const uint64 offset, const uint64 maxReadCount )
+    expected<void> FileUtil::writeOwnerOnlyFileDurable( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
+    {
+        return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, FileSyncMode::Durable, FileCreateAccess::OwnerOnly ), "writeOwnerOnlyFileDurable",
+                                                fileName.str() );
+    }
+
+    expected<void> FileUtil::readFile( const DiskPath& fileName, vector<uint8>& outBytes, const uint64 offset, const uint64 maxReadCount )
     {
         if ( FileUtilInternal::readRange( fileName, offset, maxReadCount, outBytes, true ) != OptionalFileRead::Read )
-            return false;
-        PlatformFileUtil::recordFileOpenedForRead( fileName.str(), outBytes.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
-        return true;
+            return FileUtilInternal::failIO( "readFile", fileName.str() );
+        PlatformFileUtil::recordFileOpenedForRead( fileName, outBytes.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
+        return {};
     }
 
-    bool FileUtil::readStreamTextFile( const DiskPath& fileName, string& outText, const uint64 maxBytes )
+    expected<void> FileUtil::readStreamTextFile( const DiskPath& fileName, string& outText, const uint64 maxBytes )
     {
         outText.clear();
         FileUtilInternal::requireDiskIOAllowed( fileName.str() );
-        FILE* pFile = PlatformFileUtil::openFile( fileName.c_str(), "rb" );
+        FILE* pFile = PlatformFileUtil::openFile( fileName, "rb" );
         if ( pFile == nullptr )
         {
             SW_LOG_ERROR_ID( "File.NotFound", "File not found: %#", fileName.str() );
-            return false;
+            return FileUtilInternal::failIO( "readStreamTextFile", fileName.str() );
         }
         // 크기를 재지 않고 끝(EOF)까지 덩이로 읽는다 — 의사 파일은 크기를 0 으로 알린다.
         utf8 arrChunk[constant::buffer::kMax4096];
@@ -890,15 +550,15 @@ namespace sw
         {
             outText.clear();
             SW_LOG_ERROR_ID( "FileUtil.FailedReadEnd", "Failed to read %# to the end (%#)", fileName.str(), bReadError ? "read error" : "larger than the limit" );
-            return false;
+            return FileUtilInternal::failIO( "readStreamTextFile", fileName.str() );
         }
-        PlatformFileUtil::recordFileOpenedForRead( fileName.str(), outText.size() );
-        return true;
+        PlatformFileUtil::recordFileOpenedForRead( fileName, outText.size() );
+        return {};
     }
 
-    bool FileUtil::readTextFile( const DiskPath& fileName, string& outText )
+    expected<void> FileUtil::readTextFile( const DiskPath& fileName, string& outText )
     {
-        return FileUtilInternal::readText( fileName, outText, true ) == OptionalFileRead::Read;
+        return FileUtilInternal::toIOResult( FileUtilInternal::readText( fileName, outText, true ) == OptionalFileRead::Read, "readTextFile", fileName.str() );
     }
 
     OptionalFileRead FileUtil::readOptionalTextFile( const DiskPath& fileName, string& outText )
@@ -916,76 +576,86 @@ namespace sw
         return bWritten;
     }
 
-    bool FileUtil::writeTextFile( const AbsolutePath& fileName, string_view text )
+    expected<void> FileUtil::writeTextFile( const AbsolutePath& fileName, string_view text )
     {
-        return FileUtilInternal::writeAtomically( fileName, text.data(), text.size(), FileSyncMode::Fast );
+        return FileUtilInternal::toWriteResult( FileUtilInternal::writeAtomically( fileName, text.data(), text.size(), FileSyncMode::Fast ), "writeTextFile", fileName.str() );
     }
 
-    bool FileUtil::writeTextFileDurable( const AbsolutePath& fileName, string_view text )
+    expected<void> FileUtil::writeTextFileDurable( const AbsolutePath& fileName, string_view text )
     {
-        return FileUtilInternal::writeAtomically( fileName, text.data(), text.size(), FileSyncMode::Durable );
+        return FileUtilInternal::toWriteResult( FileUtilInternal::writeAtomically( fileName, text.data(), text.size(), FileSyncMode::Durable ), "writeTextFileDurable", fileName.str() );
     }
 
-    bool FileUtil::appendTextFile( const AbsolutePath& fileName, string_view text )
+    expected<void> FileUtil::appendTextFile( const AbsolutePath& fileName, string_view text )
     {
-        if ( FileWritePolicy::isWriteAllowed( fileName ) == false )
-            return false;
+        if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( fileName ); allowed.has_value() == false )
+            return allowed;
         FileUtilInternal::requireDiskIOAllowed( fileName.str() );
-        if ( ensureParentDirectoryExists( fileName ) == false )
-            return false;
-        FILE* pFile = PlatformFileUtil::openFile( fileName.c_str(), "ab" );
+        if ( ensureParentDirectoryExists( fileName ).has_value() == false )
+            return FileUtilInternal::failIO( "appendTextFile", fileName.str() );
+        FILE* pFile = PlatformFileUtil::openFile( fileName, "ab" );
         if ( pFile == nullptr )
-            return false;
+            return FileUtilInternal::failIO( "appendTextFile", fileName.str() );
         const size_t written = text.empty() ? 0 : std::fwrite( text.data(), 1, text.size(), pFile );
         const bool   bClosed = std::fclose( pFile ) == 0;
-        PlatformFileUtil::recordFileWritten( fileName.str() ); // 끊긴 덧붙이기도 내용을 바꿨다
+        PlatformFileUtil::recordFileWritten( fileName ); // 끊긴 덧붙이기도 내용을 바꿨다
         if ( written != text.size() || bClosed == false )
-            return false;
+            return FileUtilInternal::failIO( "appendTextFile", fileName.str() );
         FileUtilInternal::bumpCreationEpoch();
-        return true;
+        return {};
     }
 
-    bool FileUtil::moveToRecycleBin( const vector<AbsolutePath>& listPath )
+    expected<void> FileUtil::appendTextFileDurable( const AbsolutePath& fileName, string_view text )
     {
-        vector<string> listText; // 플랫폼 층(셸 · freedesktop 휴지통)은 글 목록을 받는다 — 드문 사용자 지우기라 한 번 옮겨 적는다
-        listText.reserve( listPath.size() );
+        if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( fileName ); allowed.has_value() == false )
+            return allowed;
+        FileUtilInternal::requireDiskIOAllowed( fileName.str() );
+        if ( ensureParentDirectoryExists( fileName ).has_value() == false )
+            return FileUtilInternal::failIO( "appendTextFileDurable", fileName.str() );
+        const bool bCreated = exists( fileName ) == false;
+        FILE*      pFile    = PlatformFileUtil::openFile( fileName, "ab" );
+        if ( pFile == nullptr )
+            return FileUtilInternal::failIO( "appendTextFileDurable", fileName.str() );
+        const size_t written  = text.empty() ? 0 : std::fwrite( text.data(), 1, text.size(), pFile );
+        const bool   bFlushed = std::fflush( pFile ) == 0 && PlatformFileUtil::flushToStorage( pFile ); // 버퍼를 비운 뒤 저장 장치까지 내린다
+        const bool   bClosed  = std::fclose( pFile ) == 0;
+        PlatformFileUtil::recordFileWritten( fileName ); // 끊긴 덧붙이기도 내용을 바꿨다
+        if ( written != text.size() || bFlushed == false || bClosed == false )
+            return FileUtilInternal::failIO( "appendTextFileDurable", fileName.str() );
+        FileUtilInternal::bumpCreationEpoch();
+        // 새 파일이면 그 이름이 든 폴더 항목도 내린다. 파일의 fsync 는 폴더 항목을 내리지 않는다(POSIX fsync(2)).
+        return FileUtilInternal::toIOResult( bCreated == false || PlatformFileUtil::flushDirectoryToStorage( fileName.getParent() ), "appendTextFileDurable", fileName.str() );
+    }
+
+    expected<void> FileUtil::flushToStorage( const AbsolutePath& path )
+    {
+        if ( isDirectory( path ) )
+            return FileUtilInternal::toIOResult( PlatformFileUtil::flushDirectoryToStorage( path ), "flushToStorage", path.str() );
+        if ( isRegularFile( path ) == false )
+            return {};
+        FileUtilInternal::requireDiskIOAllowed( path.str() );
+        FILE* pFile = PlatformFileUtil::openFile( path, "ab" ); // 내리기에는 쓰기 권한 핸들이 든다(FlushFileBuffers). 덧붙이지 않으니 내용은 그대로다
+        if ( pFile == nullptr )
+            return FileUtilInternal::failIO( "flushToStorage", path.str() );
+        const bool bFlushed = PlatformFileUtil::flushToStorage( pFile );
+        const bool bClosed  = std::fclose( pFile ) == 0;
+        return FileUtilInternal::toIOResult( bFlushed && bClosed, "flushToStorage", path.str() );
+    }
+
+    expected<void> FileUtil::moveToRecycleBin( const vector<AbsolutePath>& listPath )
+    {
         for ( const AbsolutePath& path : listPath )
         {
-            if ( exists( path ) && FileWritePolicy::isWriteAllowed( path ) == false )
-                return false;
-            listText.push_back( path.str() );
+            if ( const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path ); allowed.has_value() == false )
+                return allowed;
         }
-        const bool bMoved = PlatformFileUtil::moveToRecycleBin( listText );
+        const bool bMoved = PlatformFileUtil::moveToRecycleBin( listPath );
         FileUtilInternal::bumpRemovalEpoch(); // 일부만 옮겼어도 옮긴 항목의 옛 경로는 낡았다
-        for ( const string& path : listText )
+        for ( const AbsolutePath& path : listPath )
         {
             PlatformFileUtil::recordFileWritten( path );
         }
-        return bMoved;
-    }
-
-    string_view FileUtil::skipUTF8Bom( string_view text )
-    {
-        const bool bHasUTF8Bom = text.size() >= 3 &&
-                                 static_cast<uint8>( text[0] ) == 0xEF &&
-                                 static_cast<uint8>( text[1] ) == 0xBB &&
-                                 static_cast<uint8>( text[2] ) == 0xBF;
-        if ( bHasUTF8Bom )
-            return text.substr( 3 );
-        return text;
-    }
-
-    void FileUtil::skipUTF8Bom( const uint8*& pData, size_t& size )
-    {
-        const bool bHasUTF8Bom = pData != nullptr && size >= 3 &&
-                                 pData[0] == 0xEF &&
-                                 pData[1] == 0xBB &&
-                                 pData[2] == 0xBF;
-        if ( bHasUTF8Bom )
-        {
-            pData += 3;
-            size -= 3;
-        }
+        return FileUtilInternal::toIOResult( bMoved, "moveToRecycleBin", string_view{} );
     }
 
     AbsolutePath FileUtil::findPathIgnoringCase( const AbsolutePath& root, string_view lowerRelative )
@@ -1046,7 +716,7 @@ namespace sw
         {
             for ( size_t index = 0; index < filterCount; ++index )
             {
-                if ( hasExtension( path, pFilterExtension[index] ) )
+                if ( PathText::hasExtension( path, pFilterExtension[index] ) )
                     return true;
             }
             return filterCount == 0;
@@ -1119,15 +789,15 @@ namespace sw
 
 namespace sw
 {
-    bool FileUtil::makeRelativePath( string_view rootDir, string_view path, string& outResult )
+    bool FileUtil::makeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult )
     {
-        if ( rootDir.empty() || path.empty() || AbsolutePath::isStrictAbsolute( path ) == false )
-            return false;
+        if ( rootDir.empty() || path.empty() )
+            return false; // 둘 다 엄격한 절대 경로다(형식이 막는다) — 빈 경로만 거절한다
 
         // 글 연산이다(링크를 풀지 않는다). `.` · `..` 는 절대화가 정리한다.
         string absoluteRoot;
         string absolutePath;
-        if ( PlatformFileSystem::makeAbsolute( rootDir, absoluteRoot ) == false || PlatformFileSystem::makeAbsolute( path, absolutePath ) == false )
+        if ( PlatformFileSystem::makeAbsolute( rootDir.str(), absoluteRoot ) == false || PlatformFileSystem::makeAbsolute( path.str(), absolutePath ) == false )
             return false;
         const vector<string_view> listRoot = FileUtilInternal::splitComponents( absoluteRoot );
         const vector<string_view> listPath = FileUtilInternal::splitComponents( absolutePath );
@@ -1191,15 +861,15 @@ namespace sw
         return PlatformFileSystem::makeCanonical( path.str(), canonical ) ? AbsolutePath::tryMake( canonical ) : nullopt;
     }
 
-    bool FileUtil::ensureDirectoryExists( const AbsolutePath& directoryPath )
+    expected<void> FileUtil::ensureDirectoryExists( const AbsolutePath& directoryPath )
     {
         if ( directoryPath.empty() || isDirectory( directoryPath ) )
-            return true;
+            return {};
 
         const AbsolutePath directory = directoryPath.join( {} );
         // 새 폴더도 새 자리라 이름 규칙(콘텐츠 트리는 소문자)을 지난다. 자동화 쓰기 게이트는 보지 않는다. 이미 있는 폴더에 흔히 부르는 입구다(`FileWritePolicy::bindWriteFilter`).
-        if ( FileWritePolicy::isCreateAllowed( directory ) == false )
-            return false;
+        if ( const expected<void> allowed = FileWritePolicy::requireCreateAllowed( directory ); allowed.has_value() == false )
+            return allowed;
         if ( FileUtilInternal::createDirectoryTree( directory ) )
             FileUtilInternal::bumpCreationEpoch(); // 폴더를 만들었다(없는 폴더를 기억한 캐시가 버린다)
         // 성공은 "폴더가 있는가" 로만 가른다. 병렬 쿠킹 · 임포트가 같은 폴더를 동시에 만들 때 다른 스레드가 먼저 만든 경쟁은 실패가 아니다.
@@ -1207,14 +877,14 @@ namespace sw
         if ( isDirectory( directory ) == false )
         {
             SW_LOG_ERROR_ID( "File.CreateDirectoryFailed", "Could not create directory '%#': %#", directoryPath.str(), PlatformFileSystem::describeLastError().c_str() );
-            return false;
+            return FileUtilInternal::failIO( "ensureDirectoryExists", directoryPath.str() );
         }
-        return true;
+        return {};
     }
 
     AbsolutePath FileUtil::reserveUniquePath( const AbsolutePath& basePath, string_view extension, bool bDirectory, uint32 maxAttempt, string_view numberSeparator )
     {
-        if ( basePath.empty() || ensureParentDirectoryExists( basePath ) == false )
+        if ( basePath.empty() || ensureParentDirectoryExists( basePath ).has_value() == false )
             return {};
         for ( uint32 attempt = 1; attempt <= maxAttempt; ++attempt )
         {
@@ -1226,7 +896,7 @@ namespace sw
                 path = path.appendSuffix( arrNumber );
             }
             path = path.appendSuffix( extension );
-            if ( FileWritePolicy::isWriteAllowed( path ) == false )
+            if ( FileWritePolicy::requireWriteAllowed( path ).has_value() == false )
                 return {};
             if ( bDirectory )
             {
@@ -1244,12 +914,12 @@ namespace sw
                 continue;
             }
             // "x"(C11): 이미 있으면 열지 않는다 - 만들기와 있는지 보기가 한 시스템 호출이다.
-            FILE* pFile = PlatformFileUtil::openFile( path.c_str(), "wbx" );
+            FILE* pFile = PlatformFileUtil::openFile( path, "wbx" );
             if ( pFile != nullptr )
             {
                 std::fclose( pFile );
                 FileUtilInternal::bumpCreationEpoch();
-                PlatformFileUtil::recordFileWritten( path.str() );
+                PlatformFileUtil::recordFileWritten( path );
                 return path;
             }
             if ( exists( path ) == false )
@@ -1286,14 +956,14 @@ namespace sw
         return PlatformFileSystem::queryStatus( fileName.str(), status ) && status._kind == PlatformFileSystem::FileKind::File && status._bReadOnly;
     }
 
-    bool FileUtil::setWritable( const AbsolutePath& path, const bool bWritable )
+    expected<void> FileUtil::setWritable( const AbsolutePath& path, const bool bWritable )
     {
         if ( PlatformFileSystem::setWritable( path.str(), bWritable ) == false )
         {
             SW_LOG_WARNING_ID( "FileUtil.CouldNotMake", "Could not make '%#' %#: %#", path.str(), bWritable ? "writable" : "read-only", PlatformFileSystem::describeLastError().c_str() );
-            return false;
+            return FileUtilInternal::failIO( "setWritable", path.str() );
         }
-        return true;
+        return {};
     }
 
     AbsolutePath FileUtil::getCurrentPath()
@@ -1307,14 +977,14 @@ namespace sw
         return toDiskPath( current );
     }
 
-    bool FileUtil::setCurrentPath( string_view path )
+    expected<void> FileUtil::setCurrentPath( const DiskPath& path )
     {
-        if ( PlatformFileSystem::setCurrentDirectory( path ) == false )
+        if ( PlatformFileSystem::setCurrentDirectory( path.str() ) == false )
         {
-            SW_LOG_WARNING_ID( "FileUtil.CouldNotChangeCurrent", "Could not change the current directory to '%#': %#", path, PlatformFileSystem::describeLastError().c_str() );
-            return false;
+            SW_LOG_WARNING_ID( "FileUtil.CouldNotChangeCurrent", "Could not change the current directory to '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
+            return FileUtilInternal::failIO( "setCurrentPath", path.str() );
         }
-        return true;
+        return {};
     }
 
     bool FileUtil::tryGetFileTimestamp( const DiskPath& fileName, uint64& outSeconds )
@@ -1342,15 +1012,15 @@ namespace sw
         return true;
     }
 
-    bool FileUtil::setFileWriteTime( const AbsolutePath& path, const int64 ticks )
+    expected<void> FileUtil::setFileWriteTime( const AbsolutePath& path, const int64 ticks )
     {
         if ( PlatformFileSystem::setWriteTicks( path.str(), ticks ) == false )
         {
             SW_LOG_WARNING_ID( "FileUtil.CouldNotSetWrite", "Could not set the write time of '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
-            return false;
+            return FileUtilInternal::failIO( "setFileWriteTime", path.str() );
         }
-        PlatformFileUtil::recordFileWritten( path.str() ); // 내용은 그대로지만 도장이 바뀌었다 — 옛 시각으로 되돌리면 다른 내용의 옛 도장과 겹칠 수 있다
-        return true;
+        PlatformFileUtil::recordFileWritten( path ); // 내용은 그대로지만 도장이 바뀌었다 — 옛 시각으로 되돌리면 다른 내용의 옛 도장과 겹칠 수 있다
+        return {};
     }
 
     int64 FileUtil::getCurrentFileWriteTime()
@@ -1368,18 +1038,18 @@ namespace sw
         return true;
     }
 
-    bool FileUtil::copyFile( const DiskPath& source, const AbsolutePath& destination )
+    expected<void> FileUtil::copyFile( const DiskPath& source, const AbsolutePath& destination )
     {
-        if ( FileWritePolicy::isWriteAllowed( destination ) == false )
-            return false;
+        if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( destination ); allowed.has_value() == false )
+            return allowed;
         if ( PlatformFileSystem::copyFileOverwrite( source.str(), destination.str() ) == false )
         {
             SW_LOG_ERROR_ID( "FileUtil.CopyFileFailed", "copyFile '%#' -> '%#' failed: %#", source.str(), destination.str(), PlatformFileSystem::describeLastError().c_str() );
-            return false;
+            return FileUtilInternal::failIO( "copyFile", destination.str() );
         }
-        FileUtilInternal::bumpCreationEpoch();                    // 복사는 대상 파일을 만든다(없는 파일을 기억한 캐시가 버린다)
-        PlatformFileUtil::recordFileWritten( destination.str() ); // 복사는 원본의 쓰기 시각을 옮길 수 있다 — 도장만으로는 대상이 바뀐 것을 모른다
-        return true;
+        FileUtilInternal::bumpCreationEpoch();              // 복사는 대상 파일을 만든다(없는 파일을 기억한 캐시가 버린다)
+        PlatformFileUtil::recordFileWritten( destination ); // 복사는 원본의 쓰기 시각을 옮길 수 있다 — 도장만으로는 대상이 바뀐 것을 모른다
+        return {};
     }
 
     AbsolutePath FileUtil::makeWriteTempPath( const AbsolutePath& targetPath )
@@ -1394,23 +1064,24 @@ namespace sw
         return targetPath.appendSuffix( tempPathBuilder.view() );
     }
 
-    bool FileUtil::replaceFile( const AbsolutePath& tempPath, const AbsolutePath& targetPath )
+    expected<void> FileUtil::replaceFile( const AbsolutePath& tempPath, const AbsolutePath& targetPath )
     {
         AbsolutePath unusedTempPath;
         if ( FileUtilInternal::beginAtomicWrite( targetPath, unusedTempPath ) == false )
         {
             (void)tryRemoveFile( tempPath );
-            return false;
+            return FileUtilInternal::toWriteResult( FileWriteResult::Refused, "replaceFile", targetPath.str() ); // 쓰기 정책 · 읽기 전용 대상이 막았다
         }
         const FileWriteResult result = FileUtilInternal::replaceAtomicallyQuiet( tempPath, targetPath, FileSyncMode::Fast );
         FileUtilInternal::logWriteResult( result, targetPath );
-        return result == FileWriteResult::Written;
+        return FileUtilInternal::toWriteResult( result, "replaceFile", targetPath.str() );
     }
 
-    bool FileUtil::isAbandonedWriteTemp( string_view path )
+    bool FileUtil::isAbandonedWriteTemp( const DiskPath& diskPath )
     {
         // 이름 규칙은 writeAtomically 가 짓는다: <원본>.tmp<pid>_<번호>
-        const size_t marker = path.rfind( ".tmp" );
+        const string_view path   = diskPath.str();
+        const size_t      marker = path.rfind( ".tmp" );
         if ( marker == string_view::npos )
             return false;
         const string_view tail       = path.substr( marker + 4 );
@@ -1424,72 +1095,76 @@ namespace sw
         return Process::isProcessAlive( static_cast<int32>( processID ) ) == false;
     }
 
-    bool FileUtil::removeFile( const AbsolutePath& path )
+    expected<void> FileUtil::removeFile( const AbsolutePath& path )
     {
         if ( path.empty() )
-            return true;
-        if ( exists( path ) && FileWritePolicy::isWriteAllowed( path ) == false ) // 없는 파일을 지우는 정리는 바꾸는 것이 아니다
-            return false;
+            return {};
+        if ( const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path ); allowed.has_value() == false )
+            return allowed;
         if ( PlatformFileSystem::removeEntry( path.str() ) )
         {
             FileUtilInternal::bumpRemovalEpoch(); // 지웠다(있는 파일을 기억한 캐시가 버린다)
-            PlatformFileUtil::recordFileWritten( path.str() );
+            PlatformFileUtil::recordFileWritten( path );
         }
         if ( exists( path ) == false )
-            return true;
+            return {};
         SW_LOG_WARNING_ID( "FileUtil.CouldNotRemove", "Could not remove '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
-        return false;
+        return FileUtilInternal::failIO( "removeFile", path.str() );
     }
 
     bool FileUtil::tryRemoveFile( const AbsolutePath& path )
     {
         if ( path.empty() )
             return true;
-        if ( exists( path ) && FileWritePolicy::isWriteAllowed( path ) == false )
+        if ( FileUtilInternal::requireChangeAllowed( path ).has_value() == false )
             return false;
         if ( PlatformFileSystem::removeEntry( path.str() ) )
         {
             FileUtilInternal::bumpRemovalEpoch();
-            PlatformFileUtil::recordFileWritten( path.str() );
+            PlatformFileUtil::recordFileWritten( path );
         }
         return exists( path ) == false;
     }
 
-    bool FileUtil::renamePath( const AbsolutePath& from, const AbsolutePath& to )
+    expected<void> FileUtil::renamePath( const AbsolutePath& from, const AbsolutePath& to )
     {
-        if ( from.empty() || to.empty() || exists( to ) || FileWritePolicy::isWriteAllowed( from ) == false || FileWritePolicy::isWriteAllowed( to ) == false )
-            return false;
-        if ( PlatformFileUtil::replaceFile( from.c_str(), to.c_str() ) == false ) // 폴더는 대상이 없을 때 옮겨진다(MoveFileExW · rename)
-            return false;
+        if ( from.empty() || to.empty() || exists( to ) )
+            return FileUtilInternal::failIO( "renamePath", from.str() );
+        if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( from ); allowed.has_value() == false )
+            return allowed;
+        if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( to ); allowed.has_value() == false )
+            return allowed;
+        if ( PlatformFileUtil::replaceFile( from, to ) == false ) // 폴더는 대상이 없을 때 옮겨진다(MoveFileExW · rename)
+            return FileUtilInternal::failIO( "renamePath", from.str() );
         FileUtilInternal::bumpRemovalEpoch(); // 옛 경로는 낡았다
-        PlatformFileUtil::recordFileWritten( from.str() );
-        PlatformFileUtil::recordFileWritten( to.str() ); // 이름 바꾸기는 쓰기 시각을 그대로 옮긴다 — 도장만으로는 대상이 바뀐 것을 모른다
-        return true;
+        PlatformFileUtil::recordFileWritten( from );
+        PlatformFileUtil::recordFileWritten( to ); // 이름 바꾸기는 쓰기 시각을 그대로 옮긴다 — 도장만으로는 대상이 바뀐 것을 모른다
+        return {};
     }
 
-    bool FileUtil::removeDirectory( const AbsolutePath& path )
+    expected<void> FileUtil::removeDirectory( const AbsolutePath& path )
     {
         if ( path.empty() )
-            return true;
-        if ( exists( path ) && FileWritePolicy::isWriteAllowed( path ) == false )
-            return false;
+            return {};
+        if ( const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path ); allowed.has_value() == false )
+            return allowed;
 
         PlatformFileSystem::FileStatus status;
         if ( PlatformFileSystem::queryStatus( path.str(), status ) )
         {
-            const string directory      = trimTrailingSlashes( path.str() );
+            const string directory      = PathText::trimTrailingSlashes( path.str() );
             const bool   bRealDirectory = status._kind == PlatformFileSystem::FileKind::Directory && status._bLink == false;
             const size_t removedCount   = bRealDirectory ? FileUtilInternal::removeTree( directory ) : ( PlatformFileSystem::removeEntry( directory ) ? 1 : 0 );
             if ( removedCount > 0 )
             {
                 FileUtilInternal::bumpRemovalEpoch(); // 일부만 지웠어도 지운 항목의 옛 경로는 낡았다
-                PlatformFileUtil::recordFileWritten( directory );
+                PlatformFileUtil::recordFileWritten( path );
             }
         }
         if ( isDirectory( path ) == false )
-            return true;
+            return {};
         SW_LOG_WARNING_ID( "FileUtil.CouldNotRemoveDirectory", "Could not remove directory '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
-        return false;
+        return FileUtilInternal::failIO( "removeDirectory", path.str() );
     }
 
     AbsolutePath FileUtil::getTempDirectory()
@@ -1497,7 +1172,7 @@ namespace sw
         string temp;
         if ( PlatformFileSystem::getTempDirectory( temp ) == false )
             return {};
-        return toDiskPath( trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
+        return toDiskPath( PathText::trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
     }
 
     bool FileUtil::forEachDirectoryEntry( const DiskPath& directory, const bool bRecursive, const DirectoryEntryVisitFn visit, void* pContext )
@@ -1506,7 +1181,7 @@ namespace sw
             return false;
 
         FileUtilInternal::WalkContext walk;
-        walk._directory  = trimTrailingSlashes( directory.str() );
+        walk._directory  = PathText::trimTrailingSlashes( directory.str() );
         walk._bRecursive = bRecursive;
         walk._visit      = visit;
         walk._pContext   = pContext;
@@ -1537,7 +1212,7 @@ namespace sw
         if ( FileUtilInternal::beginAtomicWrite( filePath, _tempPath ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "target cannot be written", filePath.str() } );
         _filePath = filePath;
-        _pFile    = PlatformFileUtil::openFile( _tempPath.c_str(), "wb" );
+        _pFile    = PlatformFileUtil::openFile( _tempPath, "wb" );
         if ( _pFile == nullptr )
             return unexpected( Error{ ErrorKind::ExternalFailure, "temporary file cannot be opened", _tempPath.str() } );
         _size = 0;

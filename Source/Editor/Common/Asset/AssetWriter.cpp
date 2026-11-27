@@ -7,11 +7,11 @@
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
 #include "Engine/Content/AssetWriteAccess.h"
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 namespace sw::editor
@@ -23,7 +23,7 @@ namespace sw::editor
             /** @brief 거절을 알림 창에 띄웁니다. 셸 없는 호스트(테스트 · 명령줄 도구)에는 알림 창이 없다 — 로그만 남는다. */
             static void notifyRefused( const utf8* pTitle, string_view message )
             {
-                EditorNotificationManager* const pNotification = editor::findSubsystem<EditorNotificationManager>();
+                EditorNotificationSubsystem* const pNotification = editor::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotification != nullptr )
                     pNotification->push( pTitle, message, NotificationKind::Warning );
             }
@@ -47,7 +47,7 @@ namespace sw::editor
         for ( const DiskPath& filePath : listFile )
         {
             if ( FileUtil::isReadOnlyFile( filePath ) )
-                return FileUtil::normalizeSeparators( filePath.str() );
+                return PathText::normalizeSeparators( filePath.str() );
         }
         return nullopt;
     }
@@ -80,7 +80,7 @@ namespace sw::editor
     {
         for ( const Entry& entry : _listEntry )
         {
-            if ( FileUtil::isSameDiskPath( entry._path, path ) )
+            if ( PathText::isSameDiskPath( entry._path, path ) )
                 return &entry;
         }
         return nullptr;
@@ -116,7 +116,7 @@ namespace sw::editor
 
     bool AssetWriter::readText( const DiskPath& path, string& outText )
     {
-        if ( FileUtil::readTextFile( path, outText ) == false )
+        if ( FileUtil::readTextFile( path, outText ).has_value() == false )
             return false;
         capture( path );
         return true;
@@ -129,10 +129,19 @@ namespace sw::editor
         return hash != 0 && hash != pEntry->_hash;
     }
 
-    AssetWriteResult AssetWriter::replaceText( const DiskPath& path, string_view expected, string_view text )
+    AssetWriteResult AssetWriter::replaceText( const DiskPath& path, const AssetFileExpectation& expected, string_view text )
     {
-        AssetWriter writer;
-        writer.setBaseline( path, ContentHash::computeBytes( reinterpret_cast<const uint8*>( expected.data() ), expected.size() ) );
+        const bool bExists = FileUtil::isRegularFile( path );
+        if ( bExists != expected.isFileRequired() )
+        {
+            SW_LOG_WARNING_ID( "AssetWriter.UndoTargetMismatch", "Undo/redo did not write '%#' - the file %# (moved, deleted or created since)", path.str(),
+                               bExists ? "exists where none was" : "is gone" );
+            return AssetWriteResult::Refused;
+        }
+        AssetWriter   writer;
+        const string& expectedText = expected.getText();
+        if ( bExists )
+            writer.setBaseline( path, ContentHash::computeBytes( reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() ) );
         return writer.writeText( path, text );
     }
 
@@ -177,18 +186,18 @@ namespace sw::editor
         if ( validateSave( path ) == false )
             return AssetWriteResult::Refused;
         outWritable = AssetWriteAccess::toWritablePath( path );
-        return FileUtil::ensureParentDirectoryExists( outWritable ) ? AssetWriteResult::Written : AssetWriteResult::Failed;
+        return FileUtil::ensureParentDirectoryExists( outWritable ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 
     AssetWriteResult AssetWriter::writeText( const DiskPath& path, string_view text )
     {
         return save( path, [text]( const AbsolutePath& writable )
-        { return FileUtil::writeTextFile( writable, text ); } );
+        { return FileUtil::writeTextFile( writable, text ).has_value(); } );
     }
 
     AssetWriteResult AssetWriter::writeBytes( const DiskPath& path, span<const uint8> bytes )
     {
         return save( path, [bytes]( const AbsolutePath& writable )
-        { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ); } );
+        { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ).has_value(); } );
     }
 } // namespace sw::editor

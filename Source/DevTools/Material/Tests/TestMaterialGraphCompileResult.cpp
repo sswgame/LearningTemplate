@@ -2,7 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Material/MaterialGraphCompileResult.h"
 #include "DevTools/Material/MaterialGraphDef.h"
@@ -57,7 +57,7 @@ namespace
         [[nodiscard]] static bool compileNodes( string_view nodes, MaterialGraphCompileResult& outResult )
         {
             MaterialGraphDef graph;
-            if ( graph.loadFromXMLText( wrapGraph( nodes ), kSource ) == false )
+            if ( graph.loadFromDetachedText( wrapGraph( nodes ), kSource ) == false )
             {
                 MaterialGraphIssue issue;
                 issue._id = "Unreadable";
@@ -86,7 +86,7 @@ namespace
             nodes.append( makeNode( "OutColor", "GraphOutput", "Value=Color.RGB", "Name=BaseColor" ) );
             nodes.append( makeNode( "OutRough", "GraphOutput", "Value=Half.Out", "Name=Roughness" ) );
             nodes.append( extraNodes );
-            if ( FileUtil::writeTextFile( domain.makeDiskPath( fileName ), wrapGraph( nodes ) ) == false )
+            if ( FileUtil::writeTextFile( domain.makeDiskPath( fileName ), wrapGraph( nodes ) ).has_value() == false )
                 return {};
             return test::ScopedScratchDomain::makeID( fileName ).str();
         }
@@ -97,7 +97,7 @@ namespace
             string nodes = makeNode( "Out", "Output", {}, "BaseColor=1 1 1,Roughness=0.8" );
             nodes.append( layerNodes );
             MaterialGraphDef graph;
-            if ( graph.loadFromXMLText( wrapGraph( nodes ), kSource ) == false )
+            if ( graph.loadFromDetachedText( wrapGraph( nodes ), kSource ) == false )
                 return false;
             for ( MaterialGraphNodeDef& node : graph._listNode )
             {
@@ -336,13 +336,13 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     string                          subNodes   = MaterialGraphTestUtil::makeNode( "In", "GraphInput", {}, "Name=Scale,Type=float" );
     subNodes.append( MaterialGraphTestUtil::makeNode( "Twice", "Multiply", "A=In.Out", "B=2" ) );
     subNodes.append( MaterialGraphTestUtil::makeNode( "Result", "GraphOutput", "Value=Twice.Out", "Name=Doubled" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sub.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( subNodes ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sub.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( subNodes ) ).has_value() );
 
     MaterialGraphDef graph;
     string           nodes = MaterialGraphTestUtil::makeNode( "Two", "Constant", {}, "Value=2" );
     nodes.append( MaterialGraphTestUtil::makeNode( "Sub", "Subgraph", "Scale=Two.Out" ) );
     nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=Sub.Doubled" ) );
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( MaterialGraphTestUtil::wrapGraph( nodes ), MaterialGraphTestUtil::kSource ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( nodes ), MaterialGraphTestUtil::kSource ) );
     graph._listNode[1]._subgraph = subgraphID;
 
     MaterialGraphCompileResult result;
@@ -360,9 +360,9 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     string selfNodes = MaterialGraphTestUtil::makeNode( "Self", "Subgraph" );
     selfNodes.append( MaterialGraphTestUtil::makeNode( "Result", "GraphOutput", "Value=Self.Doubled", "Name=Doubled" ) );
     MaterialGraphDef selfGraph;
-    SW_REQUIRE_TRUE( selfGraph.loadFromXMLText( MaterialGraphTestUtil::wrapGraph( selfNodes ), "self" ) );
+    SW_REQUIRE_TRUE( selfGraph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( selfNodes ), "self" ) );
     selfGraph._listNode[0]._subgraph = subgraphID;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sub.matgraph.xml" ), selfGraph.saveToXMLText() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sub.matgraph.xml" ), selfGraph.saveToXMLText() ).has_value() );
     MaterialGraphCompileResult cycleResult;
     SW_EXPECT_FALSE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kSource, cycleResult ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( cycleResult, "SubgraphCycle", "Sub/Self" ) );
@@ -374,13 +374,13 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
     const test::ScopedScratchDomain domain;
     string                          parentNodes = MaterialGraphTestUtil::makeNode( "Tint", "ColorParameter", {}, "Parameter=_tint,Default=1 1 1 1" );
     parentNodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=Tint.RGB" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "parent.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( parentNodes ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "parent.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( parentNodes ) ).has_value() );
 
     string child{ "<MaterialGraphDef _base=\"" };
     child.append( test::ScopedScratchDomain::makeID( "parent.matgraph.xml" ).str() );
     child.append( "\"><_listNode><MaterialGraphNodeDef _name=\"Tint\"><_listValue><MaterialGraphValue _name=\"Default\" _value=\"0 1 0 1\" /></_listValue></MaterialGraphNodeDef></_listNode></MaterialGraphDef>" );
     MaterialGraphDef graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( child, "child" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( child, "child" ) );
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, "child", result ) );
     bool bFound = false;

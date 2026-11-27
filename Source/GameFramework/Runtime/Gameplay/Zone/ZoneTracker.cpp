@@ -3,13 +3,13 @@
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneTracker.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -66,7 +66,7 @@ namespace sw
         , _spawnWindow{}
         , _arrLog{}
         , _logCount{ 0 }
-        , _stamp{ 0 }
+        , _generation{ 0 }
         , _spawnInside{ TriggerSpawnInside::Activate }
     {
     }
@@ -92,7 +92,7 @@ namespace sw
 
     void ZoneTracker::beginFrame()
     {
-        ++_stamp;
+        ++_generation;
     }
 
     void ZoneTracker::touch( const GameObject& target, const ZoneSample& sample )
@@ -107,14 +107,14 @@ namespace sw
             const float32 timeInside      = occupancy._sample._timeInside;
             occupancy._sample             = sample;
             occupancy._sample._timeInside = timeInside; // 시간은 여기서 센다(입력은 모른다)
-            occupancy._touchStamp         = _stamp;
+            occupancy._touchGeneration    = _generation;
             return;
         }
         OccupantRecord created;
         created._target             = handle;
         created._sample             = sample;
         created._sample._timeInside = 0.0f;
-        created._touchStamp         = _stamp;
+        created._touchGeneration    = _generation;
         _listOccupancy.push_back( std::move( created ) );
     }
 
@@ -129,7 +129,7 @@ namespace sw
         for ( size_t index = _listOccupancy.size(); index > 0; --index )
         {
             OccupantRecord& occupancy = _listOccupancy[index - 1];
-            if ( occupancy._touchStamp == _stamp )
+            if ( occupancy._touchGeneration == _generation )
                 continue;
             if ( occupancy._bEntered == SW_TRUE )
                 updateModuleTargets( manager, profile, source, occupancy, false, 0.0f );
@@ -151,7 +151,7 @@ namespace sw
 
     void ZoneTracker::exitAllOccupants( GameObjectManager& manager, const ZoneCompiledProfile& profile, const ActionSource& source )
     {
-        ++_stamp; // 아무도 알리지 않은 프레임 — 모두 나간다
+        ++_generation; // 아무도 알리지 않은 프레임 — 모두 나간다
         dispatchOverlapEvents( manager, profile, source, 0.0f );
     }
 

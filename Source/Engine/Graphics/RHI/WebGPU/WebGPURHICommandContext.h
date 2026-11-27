@@ -3,7 +3,7 @@
  * @brief WebGPU 기록 컨텍스트와 패스별 커맨드 리스트입니다. 슬롯은 DX11 처럼 기록 상태에 적었다가 그리기 · 디스패치 직전에 바인드 그룹 0 으로 짓습니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/RHICommandListForwarder.h"
@@ -59,7 +59,7 @@ namespace sw
         /** @brief 이 지점의 GPU 시각을 @p slotIndex 에 적습니다(빈 계산 패스의 시작 시각). 렌더 패스 안이면 적지 않고 오류로 남긴다 — 엔진은 패스 사이에서만 적는다. */
         void writeTimestamp( uint32 slotIndex ) override;
 
-        void updateConstantBufferNative( RHIBufferHandle buffer, const void* pData, uint32 size ) override;
+        void updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
         void beginEventMarker( const utf8* pName ) override;
         void endEventMarker() override;
         /** @brief WebGPU 에는 GPU 브레드크럼이 없다(`_bGPUBreadcrumbs` 거짓) — 디버그 표지만 남긴다. */
@@ -85,14 +85,17 @@ namespace sw
         void   prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
         void   prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { (void)texture; }
         void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { (void)texture; }
-        void   blitTextureNative( RHITextureHandle src, RHITextureHandle dst ) override;
+        void   blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void   transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
-        void   copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes ) override;
+        void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64 findBufferBytes( RHIBufferHandle buffer ) const override;
         void   copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override;
         /** @brief 같은 패스 안의 디스패치 사이는 구현이 순서를 지킨다 — 배리어가 없다. */
         void uavBarrierNative( RHIBufferHandle buffer ) override { (void)buffer; }
         void uavBarrierTextureNative( RHITextureHandle texture ) override { (void)texture; } ///< 패스 경계가 저장 텍스처 쓰기를 동기화한다(버퍼 판과 같다)
+#if !defined( SW_SHIPPING )                                                                  // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
+        void fullBarrierNative() override {}                                                 ///< 장벽 API 가 없다. 구현이 패스 경계마다 사용 범위를 동기화해 패스가 이미 직렬이다
+#endif
 
     private:
         /** @brief 지금 기록할 인코더입니다(프레임 스트림은 디바이스 것, 리스트는 자기 것). */

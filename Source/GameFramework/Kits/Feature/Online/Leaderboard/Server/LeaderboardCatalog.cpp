@@ -8,11 +8,11 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {
-    uint32 LeaderboardCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 LeaderboardCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 정의의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값 · 모르는 열거 이름은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<LeaderboardCatalog>;
@@ -20,26 +20,26 @@ namespace sw
             Element::of<&LeaderboardCatalog::loadBoard>( "Board" ),
             Element::of<&LeaderboardCatalog::_listAchievement>( "Achievement" ),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool LeaderboardCatalog::loadBoard( const XMLNode& node, string_view sourceName )
+    bool LeaderboardCatalog::loadBoard( const XMLNode& node, ValidationContext& context )
     {
         LeaderboardDef board;
-        if ( readBoard( node, sourceName, board ) == false )
+        if ( readBoard( node, context, board ) == false )
             return false;
         _listBoard.push_back( std::move( board ) );
         return true;
     }
 
-    bool LeaderboardCatalog::readBoard( const XMLNode& node, string_view sourceName, LeaderboardDef& outBoard )
+    bool LeaderboardCatalog::readBoard( const XMLNode& node, ValidationContext& context, LeaderboardDef& outBoard )
     {
-        bool bValid = XMLFields::readProperties( node, outBoard, sourceName );
+        bool bValid = XMLFields::readProperties( node, outBoard, context );
         for ( XMLNode seasonNode = node.findChild( "Season" ); seasonNode; seasonNode = seasonNode.findNextSibling( "Season" ) )
         {
             LeaderboardSeason season;
-            bValid = XMLFields::readProperties( seasonNode, season, sourceName ) && bValid;
-            bValid = GameDataXML::readChildrenInto( seasonNode, "Reward", sourceName, season._listRewardTier ) && bValid;
+            bValid = XMLFields::readProperties( seasonNode, season, context ) && bValid;
+            bValid = GameDataXML::readChildrenInto( seasonNode, "Reward", context, season._listRewardTier ) && bValid;
             outBoard._listSeason.push_back( std::move( season ) );
         }
         return bValid;

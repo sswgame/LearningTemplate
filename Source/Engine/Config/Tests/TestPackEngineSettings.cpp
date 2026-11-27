@@ -4,9 +4,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -24,7 +24,7 @@ SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
                                  "<startMap>game/probe/maps/start.scene.xml</startMap>"
                                  "</GameSettings>";
     sw::PackEngineSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromXMLText( xml, "probe" ) );
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( xml, "probe" ) );
     SW_EXPECT_EQUAL( sw::string( "Probe Game" ), settings._windowTitle );
     SW_EXPECT_TRUE( settings._bUIPauseMenu );
     SW_EXPECT_EQUAL( sw::string( "80" ), settings._mapUserSettingDefault["gameplay.fieldOfView"] );
@@ -33,7 +33,7 @@ SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
 
     // 팩이 적지 않은 UI 규칙은 엔진의 값이다 — 적으면 팩의 값이다.
     sw::PackEngineSettings withThemes;
-    SW_REQUIRE_TRUE( withThemes.loadFromXMLText( "<GameSettings><Engine _windowTitle=\"T\" _uiThemes=\"engine/ui/uithemes.xml\" /></GameSettings>", "probe" ) );
+    SW_REQUIRE_TRUE( withThemes.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _uiThemes=\"engine/ui/uithemes.xml\" /></GameSettings>", "probe" ) );
     SW_EXPECT_EQUAL( sw::string( "engine/ui/uithemes.xml" ), sw::PackEngineSettings::resolve( settings._uiThemes, withThemes._uiThemes ) ); // 팩이 없다 → 엔진
     SW_EXPECT_EQUAL( sw::string( "engine/ui/uithemes.xml" ), sw::PackEngineSettings::resolve( withThemes._uiThemes, settings._uiThemes ) ); // 팩이 있다 → 엔진 쪽은 보지 않는다
 }
@@ -45,14 +45,14 @@ SW_TEST_CASE( PackEngineSettingsTest, RejectsIncompleteOrUnknownSettings )
 {
     sw::PackEngineSettings settings;
     SW_EXPECT_LOG( "PackSettings.ElementMissing" );
-    SW_EXPECT_FALSE( settings.loadFromXMLText( "<GameSettings><startMap>x</startMap></GameSettings>", "no element" ) );
-    SW_EXPECT_FALSE( settings.loadFromXMLText( "<Settings><Engine _windowTitle=\"T\" /></Settings>", "wrong root" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><startMap>x</startMap></GameSettings>", "no element" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<Settings><Engine _windowTitle=\"T\" /></Settings>", "wrong root" ) );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    SW_EXPECT_FALSE( settings.loadFromXMLText( "<GameSettings><Engine _bUIPauseMenu=\"true\" /></GameSettings>", "no title" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _bUIPauseMenu=\"true\" /></GameSettings>", "no title" ) );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_FALSE( settings.loadFromXMLText( "<GameSettings><Engine _windowTitle=\"T\" _windowTitel=\"typo\" /></GameSettings>", "unknown key" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _windowTitel=\"typo\" /></GameSettings>", "unknown key" ) );
     SW_EXPECT_LOG( "PackSettings.FileMissing" );
-    SW_EXPECT_FALSE( settings.loadFromXMLText( "<GameSettings><Engine _windowTitle=\"T\" _uiThemes=\"game/probe/data/missing.uithemes.xml\" /></GameSettings>", "missing file" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _uiThemes=\"game/probe/data/missing.uithemes.xml\" /></GameSettings>", "missing file" ) );
 }
 
 /**
@@ -68,7 +68,7 @@ SW_TEST_CASE( PackEngineSettingsTest, EveryGamePackHasReadableEngineSettings )
     for ( const sw::AbsolutePath& presetPath : listPreset )
     {
         sw::GameConfig preset;
-        SW_REQUIRE_TRUE_MSG( sw::ConfigManager::readConfigFile( preset, presetPath ) == sw::ConfigReadResult::Loaded, presetPath.c_str() );
+        SW_REQUIRE_TRUE_MSG( sw::ConfigSubsystem::readConfigFile( preset, presetPath ) == sw::ConfigReadResult::Loaded, presetPath.c_str() );
         sw::PackEngineSettings settings;
         SW_EXPECT_TRUE_MSG( settings.loadFromPack( preset._packRoot ), presetPath.c_str() );
         SW_EXPECT_TRUE_MSG( settings._windowTitle.empty() == false, presetPath.c_str() );

@@ -14,41 +14,42 @@
 
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Commands/Asset/EditorAssetClassifier.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditConditionExpr.h"
+#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditTarget.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridEditRecorder.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h"
-#include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.h"
+#include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/EditorDefaultObjects.h"
+#include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
 #include "Engine/Reflection/ReflectionInvoke.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Serialization/Inherit/DataCatalogReferences.h"
+#include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -73,7 +74,7 @@ namespace sw::editor
                     return nullptr;
                 if ( scope == EditorPropertyGridScope::MainScene )
                     return editor::getActiveScene();
-                const EditorSelection* pSelection = editor::getFocusedSelection();
+                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
                 return pSelection != nullptr && pSelection->isPreviewScope() ? pSelection->getScene() : nullptr;
             }
 
@@ -147,11 +148,11 @@ namespace sw::editor
                 }
             }
 
-            /** @brief 씬 대상 편집 하나를 게임 단계에 넘깁니다(`EditorCommandRegistry::requestSceneEdit`) — 람다는 범위 · id · 요청 값만 붙잡는다. */
+            /** @brief 씬 대상 편집 하나를 게임 단계에 넘깁니다(`EditorCommandSubsystem::requestSceneEdit`) — 람다는 범위 · id · 요청 값만 붙잡는다. */
             static void requestSceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, uint32 sceneKey, vector<PropertyEditTarget>&& listOther,
                                           PropertyEditRequest&& request )
             {
-                EditorCommandRegistry::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), request = std::move( request )]( EditorTransaction& /*transaction*/ )
+                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), request = std::move( request )]( EditorTransaction& /*transaction*/ )
                 { applySceneEdit( scope, objectID, componentID, sceneKey, listOther, request ); } ) );
             }
 
@@ -164,7 +165,7 @@ namespace sw::editor
                                        const hashed_string& methodName, const string& label, const vector<ReflectedValue>& listArg,
                                        const shared_ptr<PropertyGridInvokeResult>& pResult )
             {
-                EditorCommandRegistry::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), methodName, label, listArg, pResult]( EditorTransaction& transaction )
+                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), methodName, label, listArg, pResult]( EditorTransaction& transaction )
                 {
                     pResult->begin( methodName.c_str() );
                     SceneTarget target;
@@ -200,7 +201,7 @@ namespace sw::editor
             /** @brief 씬 대상의 이벤트 방송 하나를 게임 단계에 넘깁니다(기록하지 않는다 — 받는 쪽이 할 일이다). 이벤트는 이름으로 그때 다시 찾는다. */
             static void requestBroadcast( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const hashed_string& eventName )
             {
-                EditorCommandRegistry::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, eventName]( EditorTransaction& /*transaction*/ )
+                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, eventName]( EditorTransaction& /*transaction*/ )
                 {
                     SceneTarget target;
                     if ( resolveSceneTarget( scope, objectID, componentID, target ) == false )
@@ -243,9 +244,9 @@ namespace sw::editor
                         float64                   number = 0.0;
                         int64                     integer{ 0 };
                         const ReflectBuiltinIndex index = static_cast<ReflectBuiltinIndex>( builtin._index );
-                        if ( ReflectedValueUtil::readInteger( index, pValue, integer ) )
+                        if ( reflect::readInteger( index, pValue, integer ) )
                             formatstring( buf.data(), buf.capacity(), "%#", integer );
-                        else if ( ReflectedValueUtil::readNumber( index, pValue, number ) )
+                        else if ( reflect::readNumber( index, pValue, number ) )
                             formatstring( buf.data(), buf.capacity(), "%#", number * static_cast<float64>( scale ) );
                         break;
                     }
@@ -403,11 +404,16 @@ namespace sw::editor
 
     ObjectAddress PropertyGridViewModel::findDefaultInstance( const void* pInstance, const TypeInfo& type ) const
     {
-        // 컴포넌트이면 그 타입의 기본 인스턴스(CDO)와 비교한다. 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
+        // 기본값을 고르는 한 곳이다(표시 · 바뀐 것만 보기 · 되돌리기가 함께 쓴다). 프리팹 인스턴스의 컴포넌트는 프리팹 원형의 값, 아니면 타입의 기본 인스턴스(CDO)다.
+        // 언리얼 Details 의 Reset to Default 도 아키타입(프리팹이면 그 템플릿)을 먼저 본다. 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
         const bool bIsEditedComponent = _pComponent != nullptr && pInstance == static_cast<const void*>( _pComponent );
         if ( bIsEditedComponent == false )
             return ObjectAddress{ nullptr };
-        return ObjectAddress{ editor::getSubsystem<EditorContext>().getSubsystem<EditorDefaultObjects>().findDefault( type ) };
+        EditorContext&                context        = editor::getSubsystem<EditorContext>();
+        EditorDefaultObjectSubsystem& defaultObjects = context.getSubsystem<EditorDefaultObjectSubsystem>();
+        const string_view             prefabPath     = context.getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( _pComponent->getOwner() );
+        const Component*              pPrefabDefault = defaultObjects.findPrefabDefault( *_pComponent, prefabPath );
+        return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.findDefault( type ) };
     }
 
     // ------------------------------------------------------------------------------
@@ -447,7 +453,7 @@ namespace sw::editor
             outState._bNoMatch = filter.isActive() ? SW_TRUE : SW_FALSE;
             return;
         }
-        // 컴포넌트이면 그 타입의 기본 인스턴스(CDO)와 비교한다. 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
+        // 컴포넌트이면 프리팹 원형이나 그 타입의 기본 인스턴스(CDO)와 비교한다(`findDefaultInstance`). 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
         const MutableObjectAddress instance{ _pInstance };
         const ObjectAddress        defaultInstance = findDefaultInstance( _pInstance, type );
         if ( params._bModifiedOnly )
@@ -522,7 +528,7 @@ namespace sw::editor
                 row._favoriteKey       = item._pDisplay->_favoriteKey; // 묶음을 지을 때 만든 키
                 row._bFavoriteTarget   = bFavoriteTarget ? SW_TRUE : SW_FALSE;
                 row._bFavorite         = ( bFavoriteTarget && isFavorite( row._favoriteKey ) ) ? SW_TRUE : SW_FALSE;
-                row._bModified         = EditorDefaultObjects::isDefaultValue( prop, instance, defaultInstance ) ? SW_FALSE : SW_TRUE;
+                row._bModified         = EditorDefaultObjectSubsystem::isDefaultValue( prop, instance, defaultInstance ) ? SW_FALSE : SW_TRUE;
                 const bool bHasDefault = defaultInstance.get() != nullptr || prop._metadata->_defaultValue.empty() == false;
                 row._bCanReset         = ( bHasDefault && prop._bIsContainer == SW_FALSE ) ? SW_TRUE : SW_FALSE; // 되돌리기는 값 글을 넣는 편집이라 컨테이너에는 길이 없다(`PropertyEditKind::SetText`)
                 row._bTransient        = prop._metadata->_bTransient == SW_TRUE ? SW_TRUE : SW_FALSE;
@@ -983,7 +989,7 @@ namespace sw::editor
         for ( PropertyGridGroup& group : inoutListGroup )
         {
             VectorUtil::removeIf( group._listItem, [this, instance, defaultInstance]( const PropertyGridItem& item )
-            { return isMixed( *item._pProperty ) == false && EditorDefaultObjects::isDefaultValue( *item._pProperty, instance, defaultInstance ); } );
+            { return isMixed( *item._pProperty ) == false && EditorDefaultObjectSubsystem::isDefaultValue( *item._pProperty, instance, defaultInstance ); } );
         }
         VectorUtil::removeIf( inoutListGroup, []( const PropertyGridGroup& group )
         { return group._listItem.empty(); } );
@@ -1268,7 +1274,7 @@ namespace sw::editor
 
     void PropertyGridViewModel::ensureEditSpan( const RowBinding& binding, string_view label )
     {
-        if ( _pObject == nullptr || EditorPlaySession::getUIState().areSceneEditsAllowed() == false )
+        if ( _pObject == nullptr || EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed() == false )
             return;
         // 구간 단위는 깊이 0 프로퍼티다 — 중첩 필드 · 원소 편집도 다중 선택은 그 프로퍼티를 통째로 입힌다(`notifyRowEdited`).
         const RowBinding* pRoot = findValueBinding( binding._rootRowID );
@@ -1294,7 +1300,7 @@ namespace sw::editor
 
     void PropertyGridViewModel::trackComponentRegion( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, bool bActive, string_view label )
     {
-        if ( bActive == false || EditorPlaySession::getUIState().areSceneEditsAllowed() == false )
+        if ( bActive == false || EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed() == false )
             return;
         // 행 키(`_key`)와 겹치지 않게 영역 씨앗을 섞는다.
         static constexpr uint64 kRegionSeed = 0x5245474E494F4E00ull;
@@ -1320,7 +1326,7 @@ namespace sw::editor
         if ( listClosed.empty() )
             return;
         // 마감도 게임 단계다 — 이번 프레임의 쓰기 요청 뒤에 서서(요청 순서) 쓰기가 적용된 다음 지금 값과 견준다. 끌기 한 번이 되돌리기 한 단계다.
-        EditorCommandRegistry::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [listClosed]( EditorTransaction& transaction )
+        EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [listClosed]( EditorTransaction& transaction )
         {
             vector<PropertyEditSpan> listSpan = listClosed;
             PropertyEditSpan::commit( transaction, listSpan );
@@ -1407,7 +1413,7 @@ namespace sw::editor
         {
             listAssetID.push_back( std::move( entry._path ) );
         }
-        // 실행의 작업 도메인(`scratch/` — 콘텐츠 트리 밖이라 색인에 없다)도 마운트된 리소스다: 시나리오가 사본 폴더로 내보낸 프리셋을 고를 수 있어야 한다
+        // 실행의 작업 도메인(`scratch/` — 콘텐츠 트리 밖이라 색인에 없다)도 마운트된 에셋이다: 시나리오가 사본 폴더로 내보낸 프리셋을 고를 수 있어야 한다
         // (언리얼 임시 마운트 지점의 패키지도 에셋 레지스트리에 오른다). 폴더가 없으면 고를 것이 없다.
         vector<AbsolutePath> listScratchFile;
         const AbsolutePath&  scratchFolder = AssetPaths::getScratchFolderPath();
@@ -1479,9 +1485,9 @@ namespace sw::editor
         return PropertyGridViewModelInternal::findObject( scope, objectID );
     }
 
-    PropertyDrawerRegistry& PropertyGridViewModel::getPropertyManager()
+    PropertyDrawerSubsystem& PropertyGridViewModel::getPropertyManager()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<PropertyDrawerRegistry>();
+        return editor::getSubsystem<EditorContext>().getSubsystem<PropertyDrawerSubsystem>();
     }
 
     const TypeRegistry& PropertyGridViewModel::getTypeRegistry()

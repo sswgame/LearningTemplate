@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -12,14 +12,14 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubLevelTypes.h"
+#include "Engine/Scene/SceneSubLevelCapture.h"
 
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureRegistry.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameDefinition.h"
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigamePortalSpawnerComponent.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveLock.h"
 
 using namespace sw;
@@ -61,7 +61,7 @@ namespace
 SW_TEST_CASE( MinigameTest, ReadsDefinition )
 {
     MinigameDefinition definition;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( kValidXML, "arcade.minigame.xml", definition ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( kValidXML, "arcade.minigame.xml", definition ) );
     SW_EXPECT_EQUAL( string( "arcade" ), string( definition._name.view() ) );
     SW_EXPECT_EQUAL( string( "testproject/minigame/arcade.scene.xml" ), definition._map.get() );
     SW_EXPECT_TRUE( definition._entry == MinigameEntry::SceneSwitch );
@@ -77,12 +77,12 @@ SW_TEST_CASE( MinigameTest, ReadsDefinition )
 SW_TEST_CASE( MinigameTest, PortalSlotsAreOrderedAndUnique )
 {
     MinigameDefinition plain;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( kValidXML, "arcade.minigame.xml", plain ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( kValidXML, "arcade.minigame.xml", plain ) );
     SW_EXPECT_FALSE( plain.hasPortal() );
     MinigameDefinition second;
     MinigameDefinition first;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch" portalSlot="9"/>)", "b.minigame.xml", second ) );
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="0"/>)", "a.minigame.xml", first ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch" portalSlot="9"/>)", "b.minigame.xml", second ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="0"/>)", "a.minigame.xml", first ) );
     SW_EXPECT_TRUE( second.hasPortal() );
     vector<MinigameDefinition> listPortal;
     SW_EXPECT_TRUE( MinigameDefinition::insertPortal( listPortal, second ) );
@@ -106,7 +106,7 @@ SW_TEST_CASE( MinigameTest, MissingMapIsReadError )
 {
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     MinigameDefinition definition;
-    SW_EXPECT_FALSE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="x" entry="SceneSwitch"/>)", "x.minigame.xml", definition ) );
+    SW_EXPECT_FALSE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="x" entry="SceneSwitch"/>)", "x.minigame.xml", definition ) );
 }
 
 /** @brief [MinigameTest] 모르는 속성(옛 이름 kits 포함) · 원소(지운 `<GameMode>` 포함)는 읽기 오류다(오타 · 옛 데이터가 조용히 빠지지 않는다) */
@@ -115,8 +115,8 @@ SW_TEST_CASE( MinigameTest, UnknownNamesAreReadErrors )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     MinigameDefinition definition;
-    SW_EXPECT_FALSE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch" kits="Typo"/>)", "x.minigame.xml", definition ) );
-    SW_EXPECT_FALSE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch"><GameMode type="A"/></Minigame>)", "x.minigame.xml", definition ) );
+    SW_EXPECT_FALSE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch" kits="Typo"/>)", "x.minigame.xml", definition ) );
+    SW_EXPECT_FALSE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="x" map="a/b.scene.xml" entry="SceneSwitch"><GameMode type="A"/></Minigame>)", "x.minigame.xml", definition ) );
 }
 
 /** @brief [MinigameTest] 검사: 등록된 기능 · 있는 맵 · 있는 UI 면 통과하고, 모르는 기능 · 겹친 기능 · 빠진 맵은 진다 */
@@ -126,22 +126,22 @@ SW_TEST_CASE( MinigameTest, ValidatesFeaturesAndMap )
     for ( const utf8* pFile : { "minigame/arcade.scene.xml", "minigame/hud.ui.xml" } )
     {
         const AbsolutePath path = domain.makeDiskPath( pFile );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<Scene/>" ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<Scene/>" ).has_value() );
     }
-    GameFeatureRegistry                  features;
+    GameFeatureSubsystem                 features;
     static const GameFeatureRegistration s_testFeature{ "TestFeature", &activateTestFeature };
     SW_REQUIRE_TRUE( features.registerEntry( &s_testFeature ) );
 
     MinigameDefinition definition;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( kValidXML, "arcade.minigame.xml", definition ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( kValidXML, "arcade.minigame.xml", definition ) );
     SW_EXPECT_TRUE( definition.validate( features, "arcade.minigame.xml" ) );
 
     SW_EXPECT_LOG( "MinigameDefinition.UnknownFeature" );
     SW_EXPECT_LOG( "MinigameDefinition.DuplicateName" );
     SW_EXPECT_LOG( "MinigameDefinition.MapMissing" );
     MinigameDefinition broken;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="x" map="testproject/minigame/none.scene.xml" entry="SceneSwitch" features="TestFeature,testfeature,NoSuchFeature"/>)",
-                                                          "x.minigame.xml", broken ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="x" map="testproject/minigame/none.scene.xml" entry="SceneSwitch" features="TestFeature,testfeature,NoSuchFeature"/>)",
+                                                               "x.minigame.xml", broken ) );
     SW_EXPECT_FALSE( broken.validate( features, "x.minigame.xml" ) );
     features.unregisterEntry( &s_testFeature );
 }
@@ -150,12 +150,12 @@ SW_TEST_CASE( MinigameTest, ValidatesFeaturesAndMap )
 SW_TEST_CASE( MinigameTest, RefusesCursorLayerBesideTheLayerThatBindsItsStick )
 {
     InputMap inputMap;
-    SW_REQUIRE_TRUE( inputMap.loadFromXMLText( R"(<InputMap>
+    SW_REQUIRE_TRUE( inputMap.loadFromDetachedText( R"(<InputMap>
   <layers><layer name="Movement" enabled="1"/><layer name="Command" enabled="0" virtualCursor="LeftStick"/></layers>
   <action name="Walk" layer="Movement"><stick stick="Left" deadzone="0.15"/></action>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Mouse" code="Left"/></action>
 </InputMap>)",
-                                               "MinigameTest" ) );
+                                                    "MinigameTest" ) );
     MinigameDefinition definition;
     definition._listInputContext = { hashed_string( "Command" ) };
     SW_EXPECT_TRUE( definition.validateInputLayers( inputMap, "x.minigame.xml" ) );
@@ -187,7 +187,7 @@ namespace
         return MinigameReturnPoint{ std::move( suspended ) };
     }
 
-    /** @brief 저장을 막는 정의의 씬 전환 칸을 쌓습니다(`MinigameFlow::enter` 의 쌓기). */
+    /** @brief 저장을 막는 정의의 씬 전환 칸을 쌓습니다(`MinigameSubsystem::enter` 의 쌓기). */
     void pushBlockingFrame( MinigameStack& stack, SaveLock& saveLock, string_view name, string_view scenePath )
     {
         MinigameDefinition definition = makeMinigame( name, MinigameEntry::SceneSwitch );
@@ -229,18 +229,18 @@ SW_TEST_CASE( MinigameTest, MatchSettingsComeTogether )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "minigame/arena.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<Scene/>" ) );
-    const GameFeatureRegistry features;
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<Scene/>" ).has_value() );
+    const GameFeatureSubsystem features;
 
     MinigameDefinition match;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText(
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText(
         R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" save="Blocked" matchMode="solo" matchBoard="kills" matchScore="kills"/>)", "match.minigame.xml", match ) );
     SW_EXPECT_TRUE( match.isMatch() );
     SW_EXPECT_TRUE( match.validate( features, "match.minigame.xml" ) );
 
     SW_EXPECT_LOG( "MinigameDefinition.MatchIncomplete" );
     MinigameDefinition partial;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromXMLText( R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" save="Blocked" matchMode="solo"/>)", "match.minigame.xml", partial ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" save="Blocked" matchMode="solo"/>)", "match.minigame.xml", partial ) );
     SW_EXPECT_FALSE( partial.validate( features, "match.minigame.xml" ) );
 }
 
@@ -290,7 +290,7 @@ SW_TEST_CASE( MinigameTest, SwitchKeepsTheReturnPoint )
     pushBlockingFrame( stack, saveLock, "round1", "game/test/maps/board.scene.xml" );
     MinigameFrame* const pTop = stack.findTop();
     SW_REQUIRE_NOT_NULL( pTop );
-    pTop->_definition = makeMinigame( "round2", MinigameEntry::SceneSwitch ); // MinigameFlow::switchTo 가 하는 바꿈
+    pTop->_definition = makeMinigame( "round2", MinigameEntry::SceneSwitch ); // MinigameSubsystem::switchTo 가 하는 바꿈
     pTop->updateSaveBlock( saveLock );
     SW_EXPECT_EQUAL( 1u, stack.getDepth() );
     SW_EXPECT_TRUE( saveLock.isBlocked() ); // 새 정의는 저장을 허락하지만 들어올 때 세이브에 실을 봉투를 찍지 않았다
@@ -333,7 +333,7 @@ SW_TEST_CASE( MinigameTest, OutsideTravelClearsTheStack )
     pushBlockingFrame( stack, saveLock, "arcade", "game/test/maps/town.scene.xml" );
     pushBlockingFrame( stack, saveLock, "pinball", "game/test/maps/arcade.scene.xml" );
     SW_EXPECT_TRUE( saveLock.isBlocked() );
-    stack.clear(); // MinigameFlow::clearForOutsideTravel 가 하는 비우기
+    stack.clear(); // MinigameSubsystem::clearForOutsideTravel 가 하는 비우기
     SW_EXPECT_TRUE( stack.isEmpty() );
     SW_EXPECT_FALSE( saveLock.isBlocked() );
 }
@@ -402,11 +402,11 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
 /** @brief [MinigameTest] 결과 통로: 꺼낸 칸의 이름이 결과의 미니게임이 되고, 결과는 받는 쪽(onFinished)이 구독하는 동안만 닿는다 */
 SW_TEST_CASE( MinigameTest, ResultReachesSubscribers )
 {
-    MinigameFlow::FinishedDelegate finished;
-    vector<MinigameResult>         listReceived;
-    Subscription                   subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&listReceived]( const MinigameResult& result )
-                      { listReceived.push_back( result ); } ) );
-    MinigameStack                  stack;
+    MinigameSubsystem::FinishedDelegate finished;
+    vector<MinigameResult>              listReceived;
+    Subscription                        subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&listReceived]( const MinigameResult& result )
+                           { listReceived.push_back( result ); } ) );
+    MinigameStack                       stack;
     stack.push( MinigameFrame{ makeMinigame( "fishing", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } } );
     MinigameFrame popped;
     SW_REQUIRE_TRUE( stack.pop( popped ) );
@@ -426,7 +426,7 @@ SW_TEST_CASE( MinigameTest, PendingResultWaitsForItsScene )
     MinigameStack stack;
     stack.pushResult( town, MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), {} } );
     stack.pushResult( town, MinigameResult{ hashed_string( "kart" ), hashed_string( "lose" ), {} } );
-    stack.clear(); // MinigameFlow::clearForOutsideTravel 가 하는 비우기
+    stack.clear(); // MinigameSubsystem::clearForOutsideTravel 가 하는 비우기
     SW_EXPECT_TRUE( stack.takeResults( string( "game/test/maps/arcade.scene.xml" ) ).empty() );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getResultCount() );
     const vector<MinigameResult> listTaken = stack.takeResults( town );
@@ -446,10 +446,10 @@ SW_TEST_CASE( MinigameTest, ResultCarriesDirectorOwnedValues )
     director._roundMoney = 120;
     vector<MinigameResultValue> listValue;
     director.collectMinigameResult( listValue );
-    MinigameFlow::FinishedDelegate finished;
-    vector<MinigameResult>         listReceived;
-    Subscription                   subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&listReceived]( const MinigameResult& result )
-                      { listReceived.push_back( result ); } ) );
+    MinigameSubsystem::FinishedDelegate finished;
+    vector<MinigameResult>              listReceived;
+    Subscription                        subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&listReceived]( const MinigameResult& result )
+                           { listReceived.push_back( result ); } ) );
     finished.broadcast( MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), std::move( listValue ) } );
     SW_REQUIRE_TRUE( listReceived.size() == 1 );
     SW_REQUIRE_TRUE( listReceived[0]._listValue.size() == 1 );
@@ -482,10 +482,10 @@ SW_TEST_CASE( MinigameTest, FinishWithoutActiveMinigameIsRefused )
 /** @brief [MinigameTest] 넷 세션이 열린 인스턴스에서 씬 전환 진입은 오류로 거절되고(폴백 없음), 하위 레벨 진입과 혼자 하는 게임의 씬 전환은 받는다 */
 SW_TEST_CASE( MinigameTest, SceneSwitchIsRefusedInANetSession )
 {
-    SW_EXPECT_LOG( "MinigameFlow.SceneSwitchInNetSession" );
-    SW_EXPECT_FALSE( MinigameFlow::validateEntry( makeMinigame( "arcade", MinigameEntry::SceneSwitch ), true ) );
-    SW_EXPECT_TRUE( MinigameFlow::validateEntry( makeMinigame( "cardtable", MinigameEntry::SubLevel ), true ) );
-    SW_EXPECT_TRUE( MinigameFlow::validateEntry( makeMinigame( "arcade", MinigameEntry::SceneSwitch ), false ) );
+    SW_EXPECT_LOG( "MinigameSubsystem.SceneSwitchInNetSession" );
+    SW_EXPECT_FALSE( MinigameSubsystem::validateEntry( makeMinigame( "arcade", MinigameEntry::SceneSwitch ), true ) );
+    SW_EXPECT_TRUE( MinigameSubsystem::validateEntry( makeMinigame( "cardtable", MinigameEntry::SubLevel ), true ) );
+    SW_EXPECT_TRUE( MinigameSubsystem::validateEntry( makeMinigame( "arcade", MinigameEntry::SceneSwitch ), false ) );
 }
 
 /** @brief [MinigameTest] 하위 레벨을 얹는 자리는 절대 자리다 — 원점을 옮긴 월드에서도 입구 사물의 절대 자리에 선다(하위 레벨 서비스가 지금 원점을 뺀다) */
@@ -497,7 +497,7 @@ SW_TEST_CASE( MinigameTest, AnchorPlacementIsAbsolute )
     pAnchor->addComponent<SceneComponent>()->setWorldPosition( float3{ 1010.0f, 2.0f, 520.0f } );
     SW_REQUIRE_TRUE( scene.shiftWorldOrigin( double3{ 1000.0, 0.0, 500.0 } ) );
     SW_EXPECT_EQUAL( 10.0f, pAnchor->getPrimarySceneComponent()->getWorldPosition()._x );
-    const optional<SubLevelPlacement> placement = MinigameFlow::makeAnchorPlacement( *pAnchor );
+    const optional<SubLevelPlacement> placement = MinigameSubsystem::makeAnchorPlacement( *pAnchor );
     SW_REQUIRE_TRUE( placement.has_value() );
     SW_EXPECT_EQUAL( 1010.0f, placement->_position._x );
     SW_EXPECT_EQUAL( 2.0f, placement->_position._y );

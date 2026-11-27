@@ -11,11 +11,11 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/DelegateSlot.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -69,7 +69,7 @@ namespace sw::editor
         bool canOpen() const { return _state == AdminToolConnectionState::Disconnected || _state == AdminToolConnectionState::Failed; }
         /** @brief 상태를 글로 적습니다(패널 표시용). */
         const utf8* getStateText() const;
-        /** @brief 열려 있지 않으면 nullptr 입니다. `AdminToolSession::useLiveClient` 에 건다. */
+        /** @brief 열려 있지 않으면 nullptr 입니다. `AdminToolSubsystem::useLiveClient` 에 건다. */
         AdminClient* getAdminClient() { return _state == AdminToolConnectionState::Disconnected || _state == AdminToolConnectionState::Failed ? nullptr : &_admin; }
 
     private:

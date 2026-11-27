@@ -6,9 +6,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/FixedStepTimer.h"
@@ -48,11 +48,13 @@ namespace sw
     };
 
     /** @brief 일꾼의 종류입니다. */
+    ENUM()
     enum class CityWalkerKind : uint8
     {
         Service = 0, ///< 서비스 일꾼과 세리이다. 도로를 돌아다니다 돌아간다
         Trader,      ///< 시장 상인이다. 지나는 집에 물자를 판다
-        Cart         ///< 생산한 물자를 창고로 나른다
+        Cart,        ///< 생산한 물자를 창고로 나른다
+        Count
     };
 
     /** @brief 타일 하나입니다. */

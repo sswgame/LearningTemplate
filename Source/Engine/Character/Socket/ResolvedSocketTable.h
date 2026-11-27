@@ -15,12 +15,12 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/TypedID.h"
-#include "Core/Foundation/Types.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Character/Fit/SurfaceTransfer.h"
+#include "Engine/Character/Fit/SurfaceBinding.h"
 #include "Engine/Character/Socket/SocketSet.h"
 
 namespace sw
@@ -63,7 +63,7 @@ namespace sw
          * @param outIssues 부모 본이 없으면 그 문제를 더합니다(유닛은 더하지 않고 false).
          */
         [[nodiscard]] bool addUnit( const hashed_string& prefix, uint32 unitIndex, const SocketSet& sockets, const CharacterBoneArray& bindBones,
-                                    const AppearanceGeometry* pBindGeometry, CharacterIssueList& outIssues );
+                                    const AppearanceGeometry* pBindGeometry, ValidationContext& outIssues );
         /** @brief 후보 목록을 해석합니다. 이 함수를 호출한 뒤부터 이번 해석의 테이블이 보입니다. */
         void endResolve();
 

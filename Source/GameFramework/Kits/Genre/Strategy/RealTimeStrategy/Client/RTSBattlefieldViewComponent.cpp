@@ -59,11 +59,11 @@ namespace sw
         , _listCliffPrefab{}
         , _unitPrefab{}
         , _unitPool{}
-        , _playerZeroColor{ 0.25f, 0.45f, 0.95f, 1.0f }
-        , _playerOneColor{ 0.9f, 0.25f, 0.2f, 1.0f }
-        , _neutralColor{ 0.7f, 0.7f, 0.7f, 1.0f }
-        , _mineralColor{ 0.35f, 0.85f, 1.0f, 1.0f }
-        , _gasColor{ 0.3f, 0.8f, 0.4f, 1.0f }
+        , _playerZeroColor{}
+        , _playerOneColor{}
+        , _neutralColor{}
+        , _mineralColor{}
+        , _gasColor{}
         , _pUnitModelCatalog{}
         , _shownUnitModels{}
         , _unitModels{}

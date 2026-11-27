@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Diagnostics/ScopedProgressReport.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "sw/config/TimeLimits.gen.h"
 
@@ -45,7 +45,7 @@ namespace sw
         static constexpr float64 kLoadDeadlineSlackSeconds = static_cast<float64>( TimeLimitConfig::kLoadDeadlineSlackSeconds );
         /**
          * @brief 시나리오 실행이 끝난 뒤 프로세스 종료(엔진 · 모듈 내리기)에 주는 벽시계 시한(초, `gv_scenarioWallScale` 배)입니다. 넘으면 종료 감시가 종료 코드 12 로 끝낸다.
-         * @details 종료 대기(`TaskManager::waitAll` · `waitStage`)는 기한 없이 기다린다 — 교착이면 ctest 시한(`kProcessKillSeconds`)까지 아무 판정 없이 갔다. Debug 종료는 몇 초다.
+         * @details 종료 대기(`TaskSubsystem::waitAll` · `waitStage`)는 기한 없이 기다린다 — 교착이면 ctest 시한(`kProcessKillSeconds`)까지 아무 판정 없이 갔다. Debug 종료는 몇 초다.
          */
         static constexpr float32 kShutdownWallSeconds = static_cast<float32>( TimeLimitConfig::kShutdownWallSeconds );
         /** @brief `WaitUntil` 의 기본 시한(프레임)입니다. 부하가 걸린 기계에서 에디터가 에셋을 여는 데 드는 시간보다 넉넉하게 잡습니다. */

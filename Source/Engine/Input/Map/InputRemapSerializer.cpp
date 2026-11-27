@@ -7,6 +7,7 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapXML.h"
 #include "Engine/Input/RawInputEvent.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 /**
@@ -69,18 +70,21 @@ namespace sw
         if ( root.isValid() == false )
             return false;
 
-        bool bCursorConflict = false;
-        bool bValid          = root.reportUnknownChildren( InputRemapSerializerInternal::kArrRootChild, filePath.str() ); // 깨진 칸이 있는 바인딩은 넣지 않고 읽기를 실패로 돌린다
+        // 파일 모양과 바인딩의 판정은 문맥 하나에 적고 바인딩을 다 읽은 자리에서 낸다.
+        ValidationContext context( filePath.str() );
+        bool              bCursorConflict = false;
+        bool              bValid          = root.reportUnknownChildren( InputRemapSerializerInternal::kArrRootChild, context ); // 깨진 칸이 있는 바인딩은 넣지 않고 읽기를 실패로 돌린다
         for ( XMLNode actionNode = root.findChild( "action" ); actionNode.isValid(); actionNode = actionNode.findNextSibling( "action" ) )
         {
             const hashed_string actionName( actionNode.getAttributeText( "name" ) );
             const uint32        previousCount = map.getBindingCount( actionName );
-            InputMapXML::readAction( map, actionNode, map.getDefaultLayerName(), filePath.str(), bValid );
+            InputMapXML::readAction( map, actionNode, map.getDefaultLayerName(), context, bValid );
             // 맵 읽기와 같은 검사 — 가상 커서가 마우스로 바꾸는 스틱 · 버튼을 다시 묶은 바인딩은 넣지 않고 읽기를 실패로 돌린다.
             bCursorConflict = map.removeVirtualCursorConflicts( filePath.str(), actionName, previousCount ) > 0 || bCursorConflict;
         }
         if ( bValid == false )
-            SW_LOG_ERROR_ID( "InputRemapSerializer.UserBindingsInvalidAttribute", "user bindings %# have invalid attribute values (listed above)", filePath.str() );
+            context.addError( "InputRemapSerializer.UserBindingsInvalidAttribute", "the user bindings have invalid attribute values (listed above)" );
+        (void)context.report();
         return bCursorConflict == false && bValid;
     }
 

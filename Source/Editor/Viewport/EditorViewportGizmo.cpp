@@ -29,25 +29,25 @@ namespace sw::editor
                 bool hasSnap() const { return _arrSnap[0] > 0.0f; }
             };
 
-            /** @brief 조작 번호(0 이동 · 1 회전 · 2 크기)와 좌표계, 툴바의 스냅 설정으로 설정을 만듭니다. */
-            static GizmoSetup makeSetup( const int32 operationIndex, const bool bLocalSpace, const EditorViewportOverlayBars& settings )
+            /** @brief 조작과 좌표계, 툴바의 스냅 설정으로 설정을 만듭니다. */
+            static GizmoSetup makeSetup( const GizmoOperation operation, const bool bLocalSpace, const EditorViewportOverlayBars& overlayBars )
             {
                 GizmoSetup setup;
                 setup._mode       = bLocalSpace ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
                 float32 snapValue = 0.0f;
-                if ( operationIndex == 1 )
+                if ( operation == GizmoOperation::Rotate )
                 {
                     setup._operation = ImGuizmo::ROTATE;
-                    snapValue        = settings._bRotationSnap ? settings._rotationSnapValue : 0.0f;
+                    snapValue        = overlayBars._bRotationSnap ? overlayBars._rotationSnapValue : 0.0f;
                 }
-                else if ( operationIndex == 2 )
+                else if ( operation == GizmoOperation::Scale )
                 {
                     setup._operation = ImGuizmo::SCALE;
-                    snapValue        = settings._bScaleSnap ? settings._scaleSnapValue : 0.0f;
+                    snapValue        = overlayBars._bScaleSnap ? overlayBars._scaleSnapValue : 0.0f;
                 }
                 else
                 {
-                    snapValue = settings._bGridSnap ? settings._gridSnapValue : 0.0f;
+                    snapValue = overlayBars._bGridSnap ? overlayBars._gridSnapValue : 0.0f;
                 }
                 setup._arrSnap[0] = setup._arrSnap[1] = setup._arrSnap[2] = snapValue;
                 return setup;
@@ -88,7 +88,7 @@ namespace sw::editor
     }
 
     void EditorViewportGizmo::draw( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, const float2& canvasPos, const float2& canvasSize,
-                                    const EditorViewportOverlayBars& settings, const utf8* pCenterMark )
+                                    const EditorViewportOverlayBars& overlayBars, const utf8* pCenterMark )
     {
         _listCommand.clear();
         _bHovered = SW_FALSE;
@@ -107,7 +107,7 @@ namespace sw::editor
         // beginFrame 이 프레임마다 끈다. 캔버스가 이번 프레임에 그려졌고 편집이 허용될 때(위에서 걸렀다)만 켠다. 꺼 둔 상태이면 그리기만 하고 조작을 받지 않는다.
         ImGuizmo::Enable( true );
 
-        const EditorViewportGizmoInternal::GizmoSetup setup = EditorViewportGizmoInternal::makeSetup( state._operation, state._bLocalSpace, settings );
+        const EditorViewportGizmoInternal::GizmoSetup setup = EditorViewportGizmoInternal::makeSetup( state._operation, state._bLocalSpace, overlayBars );
         const float32*                                pSnap = setup.hasSnap() ? setup._arrSnap : nullptr;
         const uint32                                  op    = static_cast<uint32>( setup._operation );
         const uint32                                  mode  = static_cast<uint32>( setup._mode );
@@ -117,7 +117,7 @@ namespace sw::editor
             return;
         }
         // 표면 붙이기는 이동에서만, 미리 보기 범위가 아닐 때만 한다.
-        const bool bSurfaceSnap = setup._operation == ImGuizmo::TRANSLATE && settings._bSurfaceSnap && state._bPreviewScope == false;
+        const bool bSurfaceSnap = setup._operation == ImGuizmo::TRANSLATE && overlayBars._bSurfaceSnap && state._bPreviewScope == false;
         manipulateSingle( state._listTarget[0], pView, pProj, op, mode, pSnap, bSurfaceSnap );
     }
 

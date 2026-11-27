@@ -8,9 +8,9 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -21,7 +21,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Character/Combat/FrameData.h"
+#include "GameFramework/Runtime/Character/Combat/MoveFrameData.h"
 #include "GameFramework/Runtime/Character/Input/InputCommandBuffer.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 
@@ -150,7 +150,7 @@ namespace sw
      *        </Fighter></FighterCatalog>`
      * @details 기술의 프레임 데이터는 기반 `MoveCatalog` 에서 같은 id 로 복사해 온다(`frames="다른id"` 로 다른 id 를 지정할 수 있다).
      *          파일에서 읽는 길은 공유 캐시 하나다(`SharedAssetCache<FighterCatalog>::acquire`) — 경로만으로 나눠 주므로 기반은 루트의 `moves`(기술 카탈로그 경로)가 정하고,
-     *          로더가 그 카탈로그를 공유 캐시에서 받는다(호출하는 쪽이 문맥을 넘기지 않는다). 테스트 · 에디터 미리 보기는 `loadFromXMLText` 에 기반을 넘긴다.
+     *          로더가 그 카탈로그를 공유 캐시에서 받는다(호출하는 쪽이 문맥을 넘기지 않는다). 테스트 · 에디터 미리 보기는 `loadFromDetachedText` 에 기반을 넘긴다.
      *          파일의 기술(`frames`, 없으면 자기 id)이 `moves` 의 기술 카탈로그에 있는지는 참조 표(`datacatalogreferences.xml` 의 `FighterCatalog` 줄 — `file="moves"`)가 보고,
      *          없으면 카탈로그 읽기와 팩 쿠킹이 실패한다. 표가 볼 파일이 없는 글 읽기(넘긴 기술 카탈로그)는 아래처럼 그 기술만 버린다.
      *          프레임 데이터가 없거나 커맨드 · 자세 · 풀기 버튼을 읽지 못하면 오류를 남기고 그 기술만 버린다. 캐릭터의 칸 · 횡이동 · 점프 커맨드가 틀리거나 id 가 겹치면 캐릭터를 넣지 않는다.
@@ -173,15 +173,15 @@ namespace sw
 
         FighterCatalog();
 
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, const MoveCatalog& moveCatalog, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, const MoveCatalog& moveCatalog, string_view sourceName = {} );
         void               addFighter( const FighterDef& fighter );
 
     private:
         /** @brief 에셋 경로의 카탈로그를 읽습니다. 루트의 `moves` 가 가리키는 기술 카탈로그를 공유 캐시에서 받아 기반으로 씁니다. 종류의 로더(공유 캐시)만 부른다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 파일 루트 읽기입니다 — `moves` 의 기술 카탈로그를 받아 `loadRoot` 에 넘깁니다. 없거나 읽지 못하면 오류이고 0 입니다. */
-        uint32 loadFileRoot( const XMLCatalogRoot& root, string_view sourceName );
-        uint32 loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, string_view sourceName );
+        uint32 loadFileRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        uint32 loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context );
     };
 
     /** @brief 캐릭터 카탈로그를 경로마다 한 벌 나눠 줍니다("FighterCatalog", 인스턴스화는 `FighterCatalog.cpp`). 제자리에서 다시 읽습니다(쥔 쪽은 id 로 찾는다). */

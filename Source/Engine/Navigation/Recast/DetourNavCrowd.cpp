@@ -7,7 +7,7 @@
 
 #include "Engine/Navigation/Recast/RecastNavMesh.h"
 #include "Engine/Navigation/Recast/RecastUtil.h"
-#include "Engine/Physics/PhysicsDebugDraw.h"
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
 
 #include <recastnavigation/DetourCommon.h>
 #include <recastnavigation/DetourCrowd.h>

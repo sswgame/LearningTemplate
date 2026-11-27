@@ -7,7 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -18,7 +18,7 @@
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
 namespace sw
 {
@@ -492,11 +492,11 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "WesternCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadPeltGrade( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadHuntWeapon( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadPeltGrade( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadHuntWeapon( const XMLNode& node, ValidationContext& context );
         /** @brief `<Honor>` 를 읽습니다. 범위가 깨졌으면 세력을 넣지 않고, 단계 · 행동의 스키마 오류는 그것만 빼고 false 입니다. */
-        [[nodiscard]] bool loadHonor( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadHonor( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<WesternCrimeDef>       _crimeCatalog;

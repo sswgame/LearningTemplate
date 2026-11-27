@@ -2,6 +2,7 @@
 
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringUtil.h"
 
@@ -9,8 +10,8 @@
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
@@ -68,7 +69,7 @@ namespace sw
             if ( pLine != nullptr )
                 listToken = StringUtil::splitQuotedTokens( *pLine );
             // line 이 없거나 비면 이름을 묻기 전에 검사 함수가 속성 오류로 거절한다 — 그 거절을 보려고 여기서는 모르는 것으로 세지 않는다.
-            if ( listToken.empty() == false && engine::getSubsystem<DevCommandRegistry>().findCommand( listToken[0] ) == nullptr )
+            if ( listToken.empty() == false && engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] ) == nullptr )
             {
                 outName = listToken[0];
                 return AutomationStepDependency::DevCommand;
@@ -155,21 +156,14 @@ namespace sw
 
     const utf8* AutomationStepValidation::getDependencyLabel( AutomationStepDependency dependency )
     {
-        switch ( dependency )
-        {
-            case AutomationStepDependency::Resolved:
-                return "resolved";
-            case AutomationStepDependency::StepKind:
-                return "step kind not registered in this process";
-            case AutomationStepDependency::Watch:
-                return "watch not registered in this process";
-            case AutomationStepDependency::GlobalVariable:
-                return "global variable not registered in this process";
-            case AutomationStepDependency::DevCommand:
-                return "dev command not registered in this process";
-            case AutomationStepDependency::InputSlot:
-                return "input slot names need the engine services (TypeRegistry)";
-        }
-        return "unknown";
+        static constexpr auto kArrLabel = makeKeyedEnumTable<AutomationStepDependency, const utf8*>( {
+            {      AutomationStepDependency::Resolved,                                                 "resolved"},
+            {      AutomationStepDependency::StepKind,                 "step kind not registered in this process"},
+            {         AutomationStepDependency::Watch,                     "watch not registered in this process"},
+            {AutomationStepDependency::GlobalVariable,           "global variable not registered in this process"},
+            {    AutomationStepDependency::DevCommand,               "dev command not registered in this process"},
+            {     AutomationStepDependency::InputSlot, "input slot names need the engine services (TypeRegistry)"},
+        } );
+        return dependency < AutomationStepDependency::Count ? kArrLabel[dependency] : "unknown";
     }
 } // namespace sw

@@ -7,15 +7,15 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamTypes.h"
+#include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -27,9 +27,9 @@
 #include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineEndpointTestUtil.h"
-#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeTestUtil.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeFixture.h"
+#include "GameFramework/Runtime/Online/Server/Tests/ScopedEnvironmentVariable.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 
 using namespace sw;
 
@@ -363,8 +363,8 @@ SW_TEST_CASE_F( ReceiptEndToEndTest, MissingSecretStopsAssembly )
 SW_TEST_CASE( ReceiptKitAssemblyTest, KitOptionsSelectTheProviders )
 {
     test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "e2e.currencies.xml" ), R"(<CurrencyCatalog><Currency id="cur.gold"/></CurrencyCatalog>)" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "e2e.offers.xml" ), R"(<OfferCatalog><Offer id="pack"><Price currency="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "e2e.currencies.xml" ), R"(<CurrencyCatalog><Currency id="cur.gold"/></CurrencyCatalog>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "e2e.offers.xml" ), R"(<OfferCatalog><Offer id="pack"><Price currency="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)" ).has_value() );
 
     FakeStoreEndpoint endpoint;
     endpoint.start();
@@ -427,8 +427,8 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, ExternalSampleConfigReads )
 {
     ServerConfig       serverConfig;
     OnlineServerConfig onlineConfig;
-    SW_REQUIRE_TRUE( ConfigManager::readConfigFileInto( "Config/Server/Online/Playground.external.json", serverConfig ) == ConfigReadResult::Loaded );
-    SW_REQUIRE_TRUE( ConfigManager::readConfigFileInto( "Config/Server/Online/Playground.external.online.json", onlineConfig ) == ConfigReadResult::Loaded );
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFileInto( "Config/Server/Online/Playground.external.json", serverConfig ) == ConfigReadResult::Loaded );
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFileInto( "Config/Server/Online/Playground.external.online.json", onlineConfig ) == ConfigReadResult::Loaded );
     SW_REQUIRE_EQUAL( size_t( 1 ), serverConfig._listStore.size() );
     SW_EXPECT_EQUAL( string( "postgres" ), serverConfig._listStore[0]._driver );
     SW_REQUIRE_EQUAL( size_t( 1 ), serverConfig._listCache.size() );

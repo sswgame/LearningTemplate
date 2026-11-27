@@ -4,7 +4,7 @@ Scripts/lint/rules/folder_layout.py
 파일 자리 규칙(`docs/agents/FolderLayout.md` 4 절)을 경로로 막는다 — 표는 `Config/Rules/Lint/FolderLayout.json`.
   1. 잡동사니 폴더 이름(`Util` · `Utility` · `Helpers` · `Misc` …) 금지 — 하는 일(Encoding · Algorithm · Hash …)로 묶는다.
   2. 기능 폴더의 `Component/` 에는 컴포넌트(`*Component` · 허용 끝말)만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`.
-  3. 잡동사니 파일 줄기(`_bannedFileStems` — 끝 낱말이 `Types` · `Support` · `Defines` · `Helpers` · `Misc`) 금지 — 파일 이름은 내용으로. 온라인 키트의 `<Kit>Types.h` 만 뼈대가 짓는 자리다.
+  3. 잡동사니 파일 줄기(`_bannedFileStems` — 끝 낱말이 `Types` · `Support` · `Defines` · `Helpers` · `Misc`) 금지 — 파일 이름은 내용으로. 온라인 키트의 `<Kit>Types.h` 와 그 테스트 `Test<Kit>Types.cpp` 만 뼈대가 짓는 자리다.
   4. 파일 이름 = 주 형식: `X.h` 는 형식 · 이름공간 · 별칭 `X` 를 선언하고(인터페이스는 `IX.h`), 짝 헤더 없는 `X.cpp` 는 `X`(또는 `X` 의 앞머리 형식)의 멤버를 정의하거나
      진입점(`main` · 테스트 케이스)이다. `*Fwd.h` · `*Macros.h` · `pch.h` · 생성 파일 · `<Kit>Types.h` 는 뺀다. 여러 형식을 일부러 모은 헤더는 `_multiTypeHeaders` 에 까닭과 함께.
      파일 이름으로 형식을 찾는다(언리얼 · 유니티도 형식 하나에 파일 하나) — `ParserDefines` · `AppearanceTypes` 처럼 이름이 내용을 말하지 못한 파일이 쌓였다(2026-11-27 이름 점검).
@@ -30,17 +30,18 @@ RATCHET_COMMAND = "py -3 -m Scripts lint folder-layout --ratchet"
 BASELINE_COMMENT = ("folder-layout 의 기준선 — 파일 → 종류(main-type: 파일 이름 = 주 형식, stem:<낱말>: 잡동사니 파일 줄기) → 수. 새 파일만 멈춘다. "
                     "줄면 `py -3 -m Scripts lint folder-layout --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 CODE_SUFFIXES = (".h", ".cpp")
-MAIN_TYPE_SKIP_SUFFIXES = ("Fwd", "Macros")
+MAIN_TYPE_SKIP_SUFFIXES = ("Fwd", "Macros", "API", "Exports")   # API · Exports: 내보내기 매크로만 든 ABI 헤더(`DevToolsAPI.h` · `EditorExports.h`)
 ONLINE_KIT_ROOT = "Source/GameFramework/Kits/Feature/Online/"
-ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_TEST_CASE(?:_\w+)?\s*\(")
+#: 진입점 — 테스트 자식 프로세스 역할(`SW_TEST_CHILD_ROLE`)도 테스트 실행기가 부르는 진입점이다
+ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_TEST_(?:CASE(?:_\w+)?|CHILD_ROLE)\s*\(")
 
 
 def is_online_kit_types(path: str) -> bool:
-    """온라인 키트 뼈대가 짓는 `<Kit>/…/<Kit>Types.h` 인가."""
+    """온라인 키트 뼈대가 짓는 `<Kit>/…/<Kit>Types.h` 이거나 그 테스트 `Test<Kit>Types.cpp` 인가(테스트 이름은 시험하는 파일 이름을 따른다)."""
     if not path.startswith(ONLINE_KIT_ROOT):
         return False
     kit = path[len(ONLINE_KIT_ROOT):].split("/")[0]
-    return get_stem(path) == f"{kit}Types"
+    return get_stem(path) in (f"{kit}Types", f"Test{kit}Types")
 
 
 def get_stem(path: str) -> str:
@@ -64,9 +65,11 @@ def is_main_type_target(path: str) -> bool:
 
 
 def declares_main_type(stem: str, code: str) -> bool:
-    """헤더 글이 형식 · 이름공간 · 별칭 @p stem 을 선언하는가."""
+    """헤더 글이 형식 · 이름공간 · 별칭 @p stem 을 선언하는가. `<X>Constants.h` 는 층의 상수 이름공간 `constant` 가 주인이다(`_bannedFileStems` 의 Defines 안내가 가리키는 자리)."""
+    if stem.endswith("Constants") and re.search(r"\bnamespace\s+(?:\w+::)*constant\b", code):
+        return True
     name = re.escape(stem)
-    return re.search(rf"\b(?:class|struct|union|enum(?:\s+class|\s+struct)?|namespace)\s+(?:(?:SW_\w+|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*(?:\w+::)*{name}\b"
+    return re.search(rf"\b(?:class|struct|union|enum(?:\s+class|\s+struct)?|namespace)\s+(?:(?:SW_\w+(?:\s*\([^)]*\))?|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*(?:\w+::)*{name}\b"
                      rf"|\busing\s+{name}\s*=|\btypedef\b[^;]*\b{name}\s*;", code) is not None
 
 
@@ -81,10 +84,11 @@ def defines_owner_members(stem: str, code: str) -> bool:
 
 def find_main_type_problem(path: str, code: str, has_header: bool, registration_suffixes: Sequence[str] = ()) -> str | None:
     stem = get_stem(path)
-    if stem.endswith(tuple(registration_suffixes)):   # 개발 전용 등록 파일(`<X>Watches` · `<X>DevCommands`)은 등록하는 것으로 이름 짓는다
+    if stem.endswith(tuple(registration_suffixes)):   # 등록 파일(`<X>Watches` · `<X>DevCommands` · `<X>SelfTests` …)은 등록하는 것으로 이름 짓는다
         return None
     if path.endswith(".h") and not declares_main_type(stem, code):
-        return f"{path}: 헤더 이름 '{stem}' 와 같은 형식 · 이름공간을 선언하지 않는다 — 파일을 주 형식 이름으로 바꾸거나 형식마다 파일을 나눈다(FolderLayout 4 절)"
+        return (f"{path}: 헤더 이름 '{stem}' 와 같은 형식 · 이름공간을 선언하지 않는다 — 파일을 주 형식 이름으로 바꾸거나, 주 형식이 없으면 쓰는 주인 헤더로 합친다"
+                f"(작은 형식은 한 헤더에 함께 둔다, FolderLayout 4 절)")
     if path.endswith(".cpp") and not has_header and not defines_owner_members(stem, code):
         return f"{path}: 짝 헤더가 없는데 '{stem}'(또는 그 앞머리) 형식의 멤버도 진입점도 없다 — 정의하는 형식 이름으로 바꾼다(FolderLayout 4 절)"
     return None
@@ -193,13 +197,20 @@ class FolderLayoutRule(LintRule):
         banned = {"Types": "내용으로", "Defines": "내용으로"}
         assert find_banned_stem("Source/Engine/Gameplay/AppearanceTypes.h", banned) == "Types"   # 양성
         assert find_banned_stem("Source/GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h", banned) is None   # 음성: 온라인 키트 뼈대 자리
+        assert find_banned_stem("Source/GameFramework/Kits/Feature/Online/Chat/Runtime/Tests/TestChatTypes.cpp", banned) is None   # 음성: 뼈대 자리의 테스트
+        assert find_banned_stem("Source/GameFramework/Kits/Feature/Online/Chat/Runtime/Tests/TestTradeTypes.cpp", banned) == "Types"   # 양성: 다른 키트 이름
         assert find_banned_stem("Source/Engine/Gameplay/TypeRegistry.h", banned) is None   # 음성: 끝 낱말이 아니다
 
         assert find_main_type_problem("Source/A/Foo.h", "namespace sw { class SW_API Foo final { }; }", True) is None
         assert find_main_type_problem("Source/A/IFoo.h", "struct IFoo { virtual void run() = 0; };", True) is None
         assert find_main_type_problem("Source/A/FooMath.h", "namespace sw::FooMath { float f(); }", True) is None   # 이름공간도 주인이다
+        assert not is_main_type_target("Source/A/FooAPI.h") and not is_main_type_target("Source/A/FooExports.h")   # 내보내기 매크로 헤더
+        assert find_main_type_problem("Source/A/Tests/TestFoo.cpp", "SW_TEST_CHILD_ROLE( FooTest, Write ) {}", False) is None   # 테스트 자식 역할도 진입점
         assert find_main_type_problem("Source/A/ParserDefines.h", "namespace sw { constexpr int kA = 1; struct Annotation {}; }", True) is not None   # 양성
         assert find_main_type_problem("Source/A/Foo.h", "class FooBar {};", True) is not None   # 양성: 앞머리만 같은 이름
+        assert find_main_type_problem("Source/A/SpinLock.h", 'class SW_CAPABILITY( "SpinLock" ) SpinLock { };', True) is None   # 인자 있는 속성 매크로
+        assert find_main_type_problem("Source/A/RHIConstants.h", "namespace sw::constant::render { constexpr int kA = 1; }", True) is None   # 층 상수 이름공간
+        assert find_main_type_problem("Source/A/RHIConstants.h", "namespace sw::spirv { constexpr int kA = 1; }", True) is not None   # 양성: constant 가 아니다
         assert find_main_type_problem("Source/A/CodeGeneratorProperty.cpp", "void CodeGenerator::emitProperty() {}", False) is None   # 앞머리 형식의 멤버
         assert find_main_type_problem("Source/A/TestFoo.cpp", "SW_TEST_CASE( Foo, Bar ) {}", False) is None   # 진입점
         assert find_main_type_problem("Source/A/Loose.cpp", "static void helper() {}", False) is not None   # 양성: 주인 없는 .cpp

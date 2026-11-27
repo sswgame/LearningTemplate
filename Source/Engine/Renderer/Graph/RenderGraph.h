@@ -7,14 +7,14 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Graphics/RHI/RHIEnums.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -24,7 +24,7 @@ namespace sw
     class IRHIDevice;
     class IRHIPassCommandList;
     class FrameRecorder;
-    class TaskManager;
+    class TaskSubsystem;
 
     /**
      * @enum RenderGraphResourceKind
@@ -69,6 +69,7 @@ namespace sw
         IndirectArgs,        ///< 간접 그리기 · 디스패치 인자
         CopySource,          ///< 복사 원본
         CopyDest,            ///< 복사 대상
+        Count,               ///< 접근 수(상태 표 크기)
     };
 
     /** @brief @p access 가 내용을 바꾸면 true 입니다(UAV · 렌더 타깃 · 깊이 쓰기 · 복사 대상). */
@@ -84,17 +85,11 @@ namespace sw
         return access == RenderGraphAccess::RenderTarget || access == RenderGraphAccess::DepthRead || access == RenderGraphAccess::DepthWrite;
     }
 
-    /**
-     * @struct RenderGraphAccessUtil
-     * @brief 그래프 접근 → RHI 상태 표입니다. 레벨 배리어 · 패스 안 전이 · 버퍼 보기의 되돌릴 상태가 이 표 하나를 본다.
-     */
-    struct SW_API RenderGraphAccessUtil
-    {
-        /** @brief 버퍼 RHI 상태입니다. 첨부 접근(렌더 타깃 · 깊이)은 버퍼에 없다 — 없음입니다. */
-        static optional<RHIBufferState> findBufferState( RenderGraphAccess access );
-        /** @brief 텍스처 RHI 상태입니다(깊이는 형식이 DSV · 깊이 읽기 전용을 고른다). 복사 · 간접 인자는 없음 — 복사는 `blitTexture` 가 스스로 옮긴다. */
-        static optional<RHITextureState> findTextureState( RenderGraphAccess access );
-    };
+    // 그래프 접근 → RHI 상태 표입니다. 레벨 배리어 · 패스 안 전이 · 버퍼 보기의 되돌릴 상태가 이 표 하나를 본다.
+    /** @brief 버퍼 RHI 상태입니다. 첨부 접근(렌더 타깃 · 깊이)은 버퍼에 없다 — 없음입니다. */
+    SW_API optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access );
+    /** @brief 텍스처 RHI 상태입니다(깊이는 형식이 DSV · 깊이 읽기 전용을 고른다). 복사 · 간접 인자는 없음 — 복사는 `blitTexture` 가 스스로 옮긴다. */
+    SW_API optional<RHITextureState> findRenderGraphTextureState( RenderGraphAccess access );
 
     /** @brief 그래프 자원의 종류입니다. 받는 쪽(레벨 콜백)이 이름을 텍스처 표와 버퍼 표 중 어디서 찾을지 정한다. 파이프라인 XML 의 `_listResource` 가 `_viewable` 로 적는다. */
     ENUM()
@@ -543,6 +538,14 @@ namespace sw
          * @details 등록하지 않으면 배리어를 내지 않고 상태만 추적한다. 직렬 경로도 같은 콜백으로 배리어를 받는다.
          */
         void setLevelPrologue( const RenderGraphLevelPrologueFn& prologue ) { _levelPrologue = prologue; }
+        /** @brief 패스마다 그 본문 앞에 부르는 함수입니다(`setPassBarrier`). */
+        using PassBarrierFn = void ( * )( IRHICommandList& cmd );
+        /**
+         * @brief 패스마다 그 본문 앞에 @p pfn 을 부릅니다. nullptr 이면 부르지 않는다(배포는 늘 nullptr).
+         * @details 장벽 누락 찾기(`-gv_serializePasses`, 언리얼 `r.RDG.ImmediateMode` 자리)가 전역 장벽을 건다 — 거는 함수는 개발 구성에만 있다(`SW_DEV_ONLY_FUNCTION`,
+         *          `IRHICommandList::fullBarrier`). 켜서 그림이 바뀌면 그래프가 추론한 장벽(`appendPassBarriers`)이 빠진 곳이 있다. 비동기 컴퓨트 큐는 묶지 않는다(`-gv_asyncCompute=0`).
+         */
+        void setPassBarrier( PassBarrierFn pfn ) { _pfnPassBarrier = pfn; }
 
         /**
          * @brief 렌더 패스 사이의 의존성을 검사하고 위상 정렬합니다.
@@ -564,17 +567,17 @@ namespace sw
         [[nodiscard]] bool execute( RenderGraphExecutionContext& context, IRHICommandList* pCmdList = nullptr );
 
         /**
-         * @brief TaskManager 워커 스레드로 렌더 패스 명령을 병렬로 기록하고 제출합니다.
+         * @brief TaskSubsystem 워커 스레드로 렌더 패스 명령을 병렬로 기록하고 제출합니다.
          * @param context 실행 중 자원 상태를 관리하는 임시 메모리 컨텍스트입니다.
          * @param taskManager 백그라운드 태스크 매니저입니다.
          * @param device RHI 디바이스입니다(커맨드 리스트 생성과 제출에 씁니다). 병렬 기록을 못 하는 디바이스면 모든 레벨을 리스트 하나에 이어 기록해 냅니다.
          * @return 실행에 성공하면 true 입니다.
          */
-        [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskManager& taskManager, IRHIDevice& device );
+        [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device );
 
         /**
          * @brief 패스 상태 @p listPassState(패스 번호 `addPass` 의 payload 마다 하나, 0 이 아니면 이번 실행에서 빠진다)의 실행 계획이 이미 있으면 고르고 true 입니다.
-         * @details 뷰마다 꺼진 효과 · 그릴 것 없는 패스가 다르다 — 계획은 그 조합마다 한 번 만들어 두고 다시 쓴다(`addPlan`). 고른 계획은 다음에 고를 때까지 `execute` · `executeParallel` 이 쓴다.
+         * @details 뷰마다 꺼진 효과 · 그릴 것 없는 패스가 다르다 — 계획은 그 조합마다 한 번 만들어 두고 다시 쓴다(`addPlan`). 고른 계획은 다음에 고를 때까지 `execute` · `executeParallel` · `executeOnQueues` 가 쓴다.
          *          모두 0 이면 컴파일한 전체 계획이다. 컴파일하지 않은 그래프는 true 다(실행이 컴파일하며 전체 계획을 고른다).
          */
         [[nodiscard]] bool selectPlan( const vector<uint8>& listPassState );
@@ -678,7 +681,7 @@ namespace sw
         /** @brief 레벨 하나의 배리어를 `_listLevelBarrier` 에, 기록할 패스를 병렬 스크래치의 엔트리 목록에 모읍니다. */
         void collectLevelPasses( RenderGraphExecutionContext& context, const vector<PlanPass>& listLevelPass );
         /** @brief 모은 레벨(패스 둘 이상)의 배리어를 첫 리스트 앞머리에 발행하고, 패스들을 병렬로 기록한 뒤 큐 순서대로 제출합니다. */
-        void recordAndSubmitParallelLevel( TaskManager& taskManager, IRHIDevice& device );
+        void recordAndSubmitParallelLevel( TaskSubsystem& taskManager, IRHIDevice& device );
 
     private:
         vector<RenderGraphNode> _listNode;
@@ -692,9 +695,12 @@ namespace sw
 
         // 핫패스에서 할당하지 않기 위한 캐시
         unordered_map<hashed_string, size_t> _mapNameToIndex;
+        /// @brief 큐 실행(`executeOnQueues`)이 노드 번호로 고른 계획의 패스를 찾는 표입니다(계획에 없으면 nullptr). 실행마다 다시 채운다.
+        vector<const PlanPass*> _listScratchPlanPassByNode;
 
         /// @brief 레벨(직렬이면 패스)을 기록하기 직전에 부르는 콜백입니다. setLevelPrologue 를 참고하세요.
         RenderGraphLevelPrologueFn _levelPrologue;
+        PassBarrierFn              _pfnPassBarrier{ nullptr }; ///< 패스마다 본문 앞에 부른다(`setPassBarrier`)
         /// @brief 이번 레벨(직렬이면 이번 패스)의 배리어입니다. 프레임마다 다시 써서 할당을 반복하지 않습니다.
         vector<RenderGraphBarrier> _listLevelBarrier;
         /// @brief 배리어를 추리는 동안 쓰는 스크래치입니다. 자원 이름에서 `_listLevelBarrier` 인덱스를 찾는 맵이며, 레벨 안의 중복을 제거합니다.

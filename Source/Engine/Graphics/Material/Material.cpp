@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/HashUtil.h"
 
-#include "Engine/Asset/AssetFormat.h"
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetCookPath.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
@@ -23,12 +23,12 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
@@ -467,11 +467,11 @@ namespace sw
     bool Material::reflectMaterialSchema( const string& shaderPath, ShaderTargetFormat targetFormat, ShaderReflectionData& outReflection )
     {
         ShaderCompileDesc desc{};
-        desc._source             = ShaderSourceID{ shaderPath };
-        desc._entryPoint         = getShaderStageInfo( ShaderStage::Pixel )._pEntryPoint;
-        desc._stage              = ShaderStage::Pixel;
-        desc._targetFormat       = targetFormat;
-        ShaderCache& shaderCache = engine::getSubsystem<ShaderCache>();
+        desc._source                      = ShaderSourceID{ shaderPath };
+        desc._entryPoint                  = getShaderStageInfo( ShaderStage::Pixel )._pEntryPoint;
+        desc._stage                       = ShaderStage::Pixel;
+        desc._targetFormat                = targetFormat;
+        ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
         if ( shaderCache.getReflection( desc, outReflection ) == false )
             return false;
         // 머티리얼을 정점 셰이더만 읽는 셰이더(바람에 흔드는 식생 · 파도를 옮기는 물)는 픽셀 스테이지에 스키마가 없다 — 정점 스테이지에서 찾는다.
@@ -1051,6 +1051,24 @@ namespace sw
         }
     }
 
+    void Material::computeBaseShaderDefines( vector<string>& outListDefine ) const
+    {
+        MaterialPermutationDef baseDesc     = _desc._permutations;
+        uint32                 runtimeCount = 0;
+        for ( const MaterialStaticSwitch& entry : baseDesc._listStaticSwitch )
+            runtimeCount += entry._bShaderFeature == SW_FALSE ? 1u : 0u;
+        // 상한을 넘은 머티리얼은 끈 조합이 쿠킹되지 않는다(`collectRuntimeSwitchVariants`) — 에셋 상태를 기본으로 둔다.
+        if ( runtimeCount <= kMaxRuntimeStaticSwitchCount )
+        {
+            for ( MaterialStaticSwitch& entry : baseDesc._listStaticSwitch )
+            {
+                if ( entry._bShaderFeature == SW_FALSE )
+                    entry._bEnabled = 0;
+            }
+        }
+        computeShaderDefines( baseDesc, outListDefine );
+    }
+
     uint64 Material::getRenderPropertiesHash() const
     {
         const bool bNoProperties = _desc._renderQueue == 0 && _desc._renderStateOverride.hasAny() == false;
@@ -1257,7 +1275,7 @@ namespace sw
         // 루트 칸(이름 · 셰이더 · 알파 모드)은 스키마로 읽는다 — 적지 않은 알파 모드는 불투명이고, 모르는 이름은 로드 오류다(불투명으로 조용히 가지 않는다). 렌더 상태 칸은 뒤의 `parseRenderProperties` 가 읽는다.
         MaterialRootParams rootParams;
         const string_view  sourceName{ root.getAttributeText( "name" ) };
-        if ( XMLFields::readProperties( root, rootParams, sourceName, { "formatVersion" }, &MaterialXML::isRenderStateAttribute ) == false )
+        if ( XMLFields::readPropertiesAndReport( root, rootParams, sourceName, { "formatVersion" }, &MaterialXML::isRenderStateAttribute ) == false )
             return false;
         _desc             = MaterialDef{};
         _desc._name       = rootParams._name;

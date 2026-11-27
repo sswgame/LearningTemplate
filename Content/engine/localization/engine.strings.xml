@@ -275,37 +275,37 @@
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.CameraSignal" source="Camera">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.Event" source="Event">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.Finished" source="Finished">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.Span" source="Span">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.Started" source="Started">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.Stopped" source="Stopped">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceHistoryKind.UnboundBinding" source="Unbound">
 			<origins>
-				<item>Source/Engine/Sequencer/SequenceDiagnostics.h</item>
+				<item>Source/Engine/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceItemField.Clip" source="Clip">
@@ -314,7 +314,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceItemField.Clip.Tooltip"
-		       source="Animation clip blended over the bound object's animation during the span. Type a resource id or drop one from the Content Browser.">
+		       source="Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser.">
 			<origins>
 				<item>Source/Engine/Sequencer/SequenceAsset.h</item>
 			</origins>
@@ -325,7 +325,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceItemField.Prefab.Tooltip"
-		       source="Prefab spawned for this span. Type its resource id or drop it from the content browser.">
+		       source="Prefab spawned for this span. Type its asset id or drop it from the content browser.">
 			<origins>
 				<item>Source/Engine/Sequencer/SequenceAsset.h</item>
 			</origins>
@@ -346,7 +346,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceItemField.Scenario.Tooltip"
-		       source="Scenario played when the start frame is crossed. Type its resource id or drop it from the content browser.">
+		       source="Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser.">
 			<origins>
 				<item>Source/Engine/Sequencer/SequenceAsset.h</item>
 			</origins>
@@ -375,7 +375,7 @@
 		</entry>
 		<entry key="Enum.Unknown" source="unknown">
 			<origins>
-				<item>Source/Engine/Localization/LocText.cpp</item>
+				<item>Source/Engine/Localization/LocalizedText.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Keep" source="Keep" context="TextWidget._text">

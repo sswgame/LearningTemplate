@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -18,10 +18,11 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Genre/Simulation/ThemePark/ThemePark.h"
+#include "GameFramework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h"
 
 namespace sw
 {
+    class ValidationContext;
     class CoasterLayoutCatalog;
     struct CoasterLayoutDef;
     class XMLCatalogRoot;
@@ -156,7 +157,7 @@ namespace sw
      * @brief 공원 배치 데이터 한 장입니다. 게임은 읽은 정의로 놀이기구를 만들기만 하며, 형식과 검증은 이 클래스가 한 곳에서 맡습니다.
      * @details 코스터 줄(`<Coaster layout="…">`)은 코스터 레이아웃 카탈로그에서 찾는다. 없는 레이아웃은 오류이고 건너뛴다.
      *          파일에서 읽는 길은 공유 캐시 하나다(`SharedAssetCache<ParkLayout>::acquire`) — 로더가 같은 팩의 코스터 카탈로그를 공유 캐시에서 받아 쥐고(`getCoasterLayouts`),
-     *          쓰는 쪽은 코스터 경로를 따로 적지 않는다(기준 하나 — 같은 팩의 종류 파일 `GamePackDataUtil::tryMakeSiblingKindPath`). 테스트 · 에디터 미리 보기는 `loadFromXMLText` 에 카탈로그를 넘긴다.
+     *          쓰는 쪽은 코스터 경로를 따로 적지 않는다(기준 하나 — 같은 팩의 종류 파일 `GamePackDataUtil::tryMakeSiblingKindPath`). 테스트 · 에디터 미리 보기는 `loadFromDetachedText` 에 카탈로그를 넘긴다.
      *          속성의 형식 · 필수 · 범위는 스키마 셋(`ParkLayoutRootDef` · `ParkFlatRideDef` · `ParkCoasterDef`)이 정하고 하나라도 어기면 로드가 실패한다.
      */
     class SW_KIT_API ParkLayout
@@ -170,7 +171,7 @@ namespace sw
         ParkLayout();
 
         /** @brief XML 문자열에서 읽습니다(테스트와 도구용). 코스터 카탈로그는 쥐지 않습니다(`getCoasterLayouts` 가 빈다). */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, const CoasterLayoutCatalog& layouts, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, const CoasterLayoutCatalog& layouts, string_view sourceName = {} );
 
         const float3& getGatePosition() const { return _gatePosition; }
         int32         getEntryFee() const { return _entryFee; }
@@ -187,10 +188,10 @@ namespace sw
          * @details 종류의 로더(공유 캐시)만 부른다. 코스터 파일 이름을 다시 적지 않는다 — 같은 팩의 코스터 종류 파일이다(`GamePackDataUtil::tryMakeSiblingKindPath`).
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, string_view sourceName );
-        [[nodiscard]] bool loadFlatRide( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, string_view sourceName );
-        [[nodiscard]] bool loadRules( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context );
+        [[nodiscard]] bool loadFlatRide( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context );
+        [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
         ThemeParkSettings                    _rules;
@@ -203,7 +204,7 @@ namespace sw
     };
 
     /**
-     * @brief 공원 배치를 경로마다 한 벌 나눠 줍니다("parklayout", 인스턴스화는 `ThemeParkDataKind.cpp`). 제자리에서 다시 읽습니다.
+     * @brief 공원 배치를 경로마다 한 벌 나눠 줍니다("parklayout", 인스턴스화는 `ThemeParkDataKinds.cpp`). 제자리에서 다시 읽습니다.
      * @details 게임 모드는 시작할 때 배치를 자기 놀이기구 목록으로 옮겨 짓는다(배치 데이터 → 실행 상태).
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, ParkLayout );

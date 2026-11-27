@@ -2,12 +2,12 @@
 
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"
 
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 #include <cstring>
@@ -47,9 +47,9 @@ namespace sw
                 LittleEndianUtil::writeUint64( pOut + 28, header._keyID );
             }
 
-            static CompressionCodecRegistry* findRegistry( const LocalSealContext& context )
+            static CompressionCodecRegistrySubsystem* findRegistry( const LocalSealContext& context )
             {
-                return context._pCodecRegistry != nullptr ? context._pCodecRegistry : CompressionCodecRegistry::getActive();
+                return context._pCodecRegistry != nullptr ? context._pCodecRegistry : CompressionCodecRegistrySubsystem::getActive();
             }
 
             /** @brief 장치 키에서 봉인 키 · 키 표시를 가릅니다. 보안 제공자나 키 제공자가 없으면 Invalid. */
@@ -85,8 +85,8 @@ namespace sw
                 outBytes.assign( pBody, pBody + bodySize );
                 if ( codec == 0 || bodySize == 0 )
                     return LocalStoreResult::Ok;
-                CompressionCodecRegistry* pRegistry = findRegistry( context );
-                ICompressionCodec*        pCodec    = pRegistry != nullptr ? pRegistry->getCodec( static_cast<CompressionCodecKind>( codec ) ) : nullptr;
+                CompressionCodecRegistrySubsystem* pRegistry = findRegistry( context );
+                ICompressionCodec*                 pCodec    = pRegistry != nullptr ? pRegistry->getCodec( static_cast<CompressionCodecKind>( codec ) ) : nullptr;
                 if ( pCodec == nullptr )
                     return LocalStoreResult::Invalid; // 등록되지 않은 코덱으로 쓰지 않는다(읽을 수 없는 슬롯이 된다)
                 vector<uint8> compressed( pCodec->compressBound( bodySize ) );
@@ -108,8 +108,8 @@ namespace sw
                     outBodyBytes.assign( pBody, pBody + bodySize );
                     return LocalStoreResult::Ok;
                 }
-                CompressionCodecRegistry* pRegistry = findRegistry( context );
-                ICompressionCodec*        pCodec    = pRegistry != nullptr ? pRegistry->getCodec( static_cast<CompressionCodecKind>( header._codec ) ) : nullptr;
+                CompressionCodecRegistrySubsystem* pRegistry = findRegistry( context );
+                ICompressionCodec*                 pCodec    = pRegistry != nullptr ? pRegistry->getCodec( static_cast<CompressionCodecKind>( header._codec ) ) : nullptr;
                 if ( pCodec == nullptr )
                     return LocalStoreResult::Corrupt; // 이 구성에 없는 코덱 — 다른 코덱으로 바꾸지 않는다
                 if ( header._originalSize > pCodec->decompressBound( bodySize ) )
@@ -194,18 +194,20 @@ namespace sw
         return LocalStoreResult::Ok;
     }
 
-    LocalStoreResult LocalSealContext::open( const LocalSealContext& context, const uint8* pEnvelopeBytes, size_t envelopeByteCount, vector<uint8>& outBodyBytes,
-                                             uint32& outFormatVersion )
+    LocalStoreResult LocalSealContext::open( const LocalSealContext& context, LocalStoreSeal expectedSeal, const uint8* pEnvelopeBytes, size_t envelopeByteCount,
+                                             vector<uint8>& outBodyBytes, uint32& outFormatVersion )
     {
         using Internal = LocalSlotEnvelopeInternal;
         outBodyBytes.clear();
+        if ( static_cast<uint8>( expectedSeal ) > static_cast<uint8>( LocalStoreSeal::Encrypted ) )
+            return LocalStoreResult::Invalid;
         const bool bBadEnvelopeHeader = envelopeByteCount < kHeaderSize || std::memcmp( pEnvelopeBytes, Internal::kArrMagic, 4 ) != 0 || pEnvelopeBytes[4] != kEnvelopeVersion;
         if ( bBadEnvelopeHeader )
             return LocalStoreResult::Corrupt;
-        if ( pEnvelopeBytes[5] > static_cast<uint8>( LocalStoreSeal::Encrypted ) )
-            return LocalStoreResult::Corrupt; // 모르는 봉인
+        if ( pEnvelopeBytes[5] != static_cast<uint8>( expectedSeal ) )
+            return LocalStoreResult::Tampered; // 바꿔 넣은 봉투나 낮춘 봉인 — 머리가 적은 봉인으로 열지 않는다
         Internal::Header header;
-        header._seal  = static_cast<LocalStoreSeal>( pEnvelopeBytes[5] );
+        header._seal  = expectedSeal;
         header._codec = pEnvelopeBytes[6];
         // 머리 8 바이트(마법 수 · 판 · 봉인 · 코덱 · 예비) 뒤 형식 판 · 원래 크기 · 본문 크기 · 키 id 다. 길이는 위에서 kHeaderSize 로 맞췄다.
         ByteReader headerReader( pEnvelopeBytes + 8, kHeaderSize - 8 );
@@ -257,7 +259,7 @@ namespace sw
                     const uint8* pTag        = pNonce + NetSecurityConstant::kAEADNonceSize;
                     uint8        arrEmpty[1] = {};
                     if ( aead->open( pNonce, pEnvelopeBytes, static_cast<int32>( kHeaderSize + bodySize ), pTag, NetSecurityConstant::kAEADTagSize, arrEmpty ) == false )
-                        return LocalStoreResult::Corrupt;
+                        return LocalStoreResult::Tampered;
                     pBody = pEnvelopeBytes + kHeaderSize;
                     break;
                 }
@@ -266,7 +268,7 @@ namespace sw
                 plainBody.resize( bodySize );
                 if ( aead->open( pNonce, pEnvelopeBytes, static_cast<int32>( kHeaderSize ), pCipher, static_cast<int32>( bodySize + NetSecurityConstant::kAEADTagSize ),
                                  plainBody.data() ) == false )
-                    return LocalStoreResult::Corrupt;
+                    return LocalStoreResult::Tampered;
                 pBody = plainBody.data();
                 break;
             }

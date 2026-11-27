@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -18,7 +18,7 @@ namespace
     sw::LedgerTransferRequest makeMove( const sw::LedgerHolder& from, const sw::LedgerHolder& to, int64 amount, sw::string_view journalKey )
     {
         sw::LedgerTransferRequest request;
-        request._listPosting.push_back( sw::LedgerPosting{ from, to, sw::string( kGold ), amount } );
+        request.addPosting( from, to, kGold, amount );
         request._journalKey = sw::string( journalKey );
         request._reason     = "test.move";
         request._timeMs     = 1700000000000ll;
@@ -206,7 +206,7 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
         journalKeyBuilder.appendFormat( "test/grant.%#", assetID );
         const sw::string          journalKey( journalKeyBuilder.view() );
         sw::LedgerTransferRequest grant = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 10, journalKey );
-        grant._listPosting[0]._assetID  = assetID;
+        grant._listPosting[0]._assetID  = sw::LedgerAssetID::parseOrEmpty( assetID );
         SW_REQUIRE_TRUE( move( database, grant, result ) == sw::LedgerResult::Ok );
     }
     sw::LedgerTransferRequest debt = makeMove( sw::LedgerHolder::makeAccount( kAlice ), sw::LedgerHolder::makeSink(), 7, "test/refund.debt" );

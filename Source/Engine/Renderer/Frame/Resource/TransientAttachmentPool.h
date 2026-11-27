@@ -133,7 +133,7 @@ namespace sw
 
         /**
          * @brief 이름으로 첨부를 만듭니다. 크기는 공간 @p space 의 크기를 `resolutionDivisor` 로 나눈 값(올림)입니다.
-         * @param bLeased 내용이 이 뷰의 그래프 안에서만 사는 첨부다 — 나누는 풀(`setLeases`)이 있으면 빌린다.
+         * @param bLeased 내용이 이 뷰의 그래프 안에서만 사는 첨부다 — 나누는 풀(`setLeases`)이 있으면 빌린다. 지난 프레임 내용을 잇는 첨부(@p ops 가 `Load`)는 이 값과 상관없이 빌리지 않는다.
          * @return 이미 있으면 그대로 true 이고, 못 만들면 경고를 남기고 false 입니다.
          */
         bool allocate( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, RenderResolutionSpace space, uint32 resolutionDivisor,

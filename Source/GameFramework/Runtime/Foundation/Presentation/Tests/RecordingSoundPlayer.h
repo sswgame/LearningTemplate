@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -16,20 +16,27 @@ namespace sw
     class RecordingSoundPlayer final : public ISoundPlayer
     {
     public:
-        bool                         play( const AssetID&, const hashed_string& ) override { return false; }
-        bool                         playMusic( const AssetID& ) override { return false; }
-        [[nodiscard]] bool           playAdaptiveMusic( const AssetID& ) override { return false; }
-        void                         stopMusic() override {}
-        void                         setMusicPaused( bool ) override {}
-        optional<float32>            findMusicSeconds() const override { return {}; }
-        [[nodiscard]] bool           loadEvents( const AssetID& ) override { return true; }
-        void                         unloadEvents( string_view ) override {}
-        SoundPlayingID               postEvent( const hashed_string& eventName ) override { return record( eventName, 0.0f ); }
-        SoundPlayingID               postEventAt( const hashed_string& eventName, const float3& position ) override { return record( eventName, position._x ); }
-        SoundPlayingID               postEventOn( GameObject&, const hashed_string& ) override { return SoundPlayingID{}; }
-        void                         setObjectParameter( const GameObject&, const hashed_string&, float32 ) override {}
-        void                         setParameter( const hashed_string&, float32 ) override {}
-        void                         stop( SoundPlayingID, float32 ) override {}
+        bool               play( const AssetID&, const hashed_string& ) override { return false; }
+        bool               playMusic( const AssetID& ) override { return false; }
+        [[nodiscard]] bool playAdaptiveMusic( const AssetID& ) override { return false; }
+        void               stopMusic() override {}
+        void               setMusicPaused( bool ) override {}
+        optional<float32>  findMusicSeconds() const override { return {}; }
+        [[nodiscard]] bool loadEvents( const AssetID& ) override { return true; }
+        void               unloadEvents( string_view ) override {}
+        SoundPlayingID     postEvent( const hashed_string& eventName ) override { return record( eventName, 0.0f ); }
+        SoundPlayingID     postEventAt( const hashed_string& eventName, const float3& position ) override { return record( eventName, position._x ); }
+        SoundPlayingID     postEventOn( GameObject&, const hashed_string& ) override { return SoundPlayingID{}; }
+        void               setObjectParameter( const GameObject&, const hashed_string&, float32 ) override {}
+        void               setParameter( const hashed_string&, float32 ) override {}
+        void               stop( SoundPlayingID, float32 ) override {}
+        SoundEmitterID     postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override
+        {
+            outPlayingID = record( eventName, position._x );
+            return SoundEmitterID{ _listPosted.size() };
+        }
+        void                         updateHeldEmitter( SoundEmitterID, const float3&, const hashed_string&, float32 ) override {}
+        void                         releaseHeldEmitter( SoundEmitterID, SoundPlayingID, float32 ) override {}
         const vector<hashed_string>& getPosted() const { return _listPosted; }
         float32                      getLastX() const { return _lastX; }
         /** @brief @p eventName 을 낸 수입니다. */

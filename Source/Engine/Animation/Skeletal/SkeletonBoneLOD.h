@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -21,6 +21,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class DataInheritanceSource;
     class Mesh;
     class Skeleton;
@@ -68,10 +69,10 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `SkeletonBoneLOD.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "SkeletonBoneLOD", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        /** @brief XML 을 읽습니다(`_base` 는 리소스에서 부모를 읽어 펼친다). 형식이 틀리면 오류를 남기고 false 이며 내용은 비웁니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xml, string_view sourceLabel );
+        /** @brief XML 을 읽습니다(`_base` 는 에셋에서 부모를 읽어 펼친다). 형식이 틀리면 오류를 남기고 false 이며 내용은 비웁니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief XML 을 읽습니다. `_base` 의 부모는 @p source 에서 읽습니다(테스트 · 쿠커). */
-        [[nodiscard]] bool loadFromXMLText( string_view xml, string_view sourceLabel, DataInheritanceSource& source );
+        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel, DataInheritanceSource& source );
 
         /** @brief 내용 토큰입니다(`IdentityToken`). 읽을 때마다 새 토큰이 되므로(핫 리로드 뒤 다시 받은 객체는 새 토큰이다) 마스크를 만든 쪽이 토큰을 들고 비교해 변경을 알아챕니다. */
         const IdentityToken& getRevision() const { return _revision; }
@@ -118,7 +119,7 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<SkeletonBoneLOD>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 루트 객체를 읽습니다. */
-        [[nodiscard]] bool parseRoot( const XMLNode& root, string_view sourceLabel );
+        [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
         /** @brief 펼친 글을 읽습니다. */
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
 

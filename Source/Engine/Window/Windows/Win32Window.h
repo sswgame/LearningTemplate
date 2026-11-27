@@ -3,7 +3,7 @@
  * @brief Windows 전용(Win32 API 기반) GenericWindow 구현입니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Window/GenericWindow.h"
 
@@ -20,7 +20,7 @@ using LRESULT = int64;
 
 namespace sw::constant::window
 {
-    /** @brief 실행 파일 리소스의 앱 아이콘 id 입니다(`Source/App/Resources/App.rc`). 리소스가 없는 실행 파일(테스트)은 Windows 기본 아이콘입니다. */
+    /** @brief 실행 파일 리소스의 앱 아이콘 id 입니다(`Source/App/Windows/App.rc`). 리소스가 없는 실행 파일(테스트)은 Windows 기본 아이콘입니다. */
     inline constexpr uint16 kAppIconAssetID = 1;
 } // namespace sw::constant::window
 

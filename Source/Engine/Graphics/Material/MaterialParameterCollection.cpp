@@ -7,16 +7,16 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/BuiltInAssetCache.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
-    bool MaterialParameterCollectionDef::validate( string_view sourceLabel ) const
+    void MaterialParameterCollectionDef::validate( ValidationContext& context ) const
     {
-        bool bValid = true;
         for ( size_t index = 0; index < _listParameter.size(); ++index )
         {
             bool bBadName = _listParameter[index]._name.empty();
@@ -25,18 +25,14 @@ namespace sw
                 bBadName = bBadName || _listParameter[otherIndex]._name == _listParameter[index]._name;
                 if ( _listParameter[index]._global != MaterialGlobalSlot::None && _listParameter[otherIndex]._global == _listParameter[index]._global )
                 {
-                    SW_LOG_ERROR_ID( "MaterialParameterCollection.GlobalRepeated", "Material parameter collection '%#': '%#' and '%#' feed the same shader global", sourceLabel,
-                                     _listParameter[otherIndex]._name, _listParameter[index]._name );
-                    bValid = false;
+                    context.addError( "MaterialParameterCollection.GlobalRepeated", "'%#' and '%#' feed the same shader global", _listParameter[otherIndex]._name, _listParameter[index]._name );
                 }
             }
             if ( bBadName )
             {
-                SW_LOG_ERROR_ID( "MaterialParameterCollection.BadName", "Material parameter collection '%#': parameter %# has an empty or repeated name '%#'", sourceLabel, index, _listParameter[index]._name );
-                bValid = false;
+                context.addError( "MaterialParameterCollection.BadName", "parameter %# has an empty or repeated name '%#'", index, _listParameter[index]._name );
             }
         }
-        return bValid;
     }
 
     shared_ptr<MaterialParameterCollection> MaterialParameterCollection::acquire( const AssetID& assetID )

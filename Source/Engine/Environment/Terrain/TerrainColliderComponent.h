@@ -6,11 +6,11 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsTypes.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -75,13 +75,13 @@ namespace sw
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
         /** @brief 청크마다 정적 바디 서술자 하나를 냅니다(`onPhysicsFrameBegin` 과 같은 메시 · 레이어 · 재질, 모두 구멍인 청크는 뺀다). */
-        void appendStaticBodies3D( const ScenePhysics& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
+        void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
 
     private:
         /** @brief 청크 바디의 공통 서술자입니다(높이장 원점, 회전 없음, 정적, 이 컴포넌트의 레이어 · 재질). 셰이프 칸 하나는 부르는 쪽이 채운다. */
-        PhysicsBodyDesc3D makeChunkBodyDesc( const ScenePhysics& physics, const float3& origin ) const;
+        PhysicsBodyDesc3D makeChunkBodyDesc( const ScenePhysicsSubsystem& physics, const float3& origin ) const;
         /** @brief `_layer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
         void validateLayer( ValidationContext& context ) const;
         /** @brief `_material` 가 물리 재질 표에 있는지 봅니다(`PhysicsNameValidation`). */

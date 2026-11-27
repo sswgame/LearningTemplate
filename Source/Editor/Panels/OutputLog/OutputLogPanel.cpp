@@ -12,13 +12,13 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationLogPolicy.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputActionNames.h"
@@ -29,10 +29,10 @@
 #include "Editor/Panels/OutputLog/Model/OutputLogViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -163,7 +163,7 @@ namespace sw::editor
             /** @brief 열린 Output Log 패널입니다. 없으면 nullptr 입니다. */
             static OutputLogPanel* findPanel()
             {
-                return EditorPanelManager::findPanelInEditorContext<OutputLogPanel>();
+                return EditorPanelRegistrySubsystem::findPanelInEditorContext<OutputLogPanel>();
             }
 
             /** @brief Output Log 가 지난 그리기에 보인 줄 수입니다(접기 · 거르기 뒤). */
@@ -518,9 +518,9 @@ namespace sw::editor
         }
         // 줄마다 되풀이되는 머리는 줄인다: 날짜는 빼고 시각만, 수준은 Info 가 아닐 때만 적는다 — 언리얼 Output Log 의 "Category: Warning: …" 처럼
         // 눈이 메시지에 먼저 닿는다. 날짜 · 수준을 포함한 전체 줄은 복사(Copy)와 로그 파일에 그대로 남는다.
-        const string_view timeStamp{ entry._timeStamp };
-        const size_t      dateEnd = timeStamp.rfind( ' ' );
-        const string      timeOfDay( dateEnd == string_view::npos ? timeStamp : timeStamp.substr( dateEnd + 1 ) );
+        const string_view timestamp{ entry._timeText };
+        const size_t      dateEnd = timestamp.rfind( ' ' );
+        const string      timeOfDay( dateEnd == string_view::npos ? timestamp : timestamp.substr( dateEnd + 1 ) );
         ImGui::TextDisabled( "%s", timeOfDay.c_str() );
         ImGui::SameLine( 0.0f, 0.0f );
         EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Base", "TextMuted" ) ); // 태그는 줄마다 되풀이되는 열이라 강조색을 쓰지 않는다

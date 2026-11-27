@@ -77,28 +77,6 @@ namespace sw
                 return string( arrBuffer );
             }
 
-            static AdminServiceResult toAdminResult( LedgerResult result )
-            {
-                switch ( result )
-                {
-                    case LedgerResult::Ok:
-                        return AdminResult::Ok;
-                    case LedgerResult::InsufficientFunds:
-                        return AdminResult::InsufficientFunds;
-                    case LedgerResult::CapExceeded:
-                        return AdminResult::CapExceeded;
-                    case LedgerResult::Conflict:
-                        return AdminServiceResult::fail( OnlineError::kBusy );
-                    case LedgerResult::JournalKeyReused:
-                    case LedgerResult::Invalid:
-                    case LedgerResult::AccountDeleted:
-                        return AdminServiceResult::fail( OnlineError::kInvalidRequest );
-                    case LedgerResult::Unavailable:
-                        return AdminServiceResult::fail( OnlineError::kUnavailable );
-                }
-                return AdminServiceResult::fail( OnlineError::kUnavailable );
-            }
-
             static ServiceMailMessage makeGMMail( const AdminCommand& command, AccountID recipient, string idempotencyKey )
             {
                 const AdminRequest& request = command._request;
@@ -126,7 +104,7 @@ namespace sw
                 const bool                    bGrant    = request._amount > 0;
                 const int64                   magnitude = bGrant ? request._amount : -request._amount;
                 const LedgerHolder            account   = LedgerHolder::makeAccount( request._accountID );
-                const optional<LedgerAssetID> assetID   = LedgerAssetID::tryParse( request._assetID ); // 명령 검사(`isValidCommand`)가 거른 id 다
+                const optional<LedgerAssetID> assetID   = LedgerAssetID::tryParse( request._assetID.getText() ); // 명령 검사(`isValidCommand`)가 거른 id 다
                 LedgerBalance                 before;
                 if ( assetID.has_value() == false || Ledger::readBalance( connection, account, *assetID, before ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
@@ -141,13 +119,13 @@ namespace sw
                 transfer._actorKind  = LedgerActorKind::Admin;
                 transfer._bAllowDebt = bRefund ? SW_TRUE : SW_FALSE; // 환불 회수만 빚을 허용한다. 이미 쓴 재화도 회수한다
                 if ( bGrant )
-                    transfer._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), account, request._assetID, magnitude } );
+                    transfer.addPosting( LedgerHolder::makeMint(), account, request._assetID, magnitude );
                 else
-                    transfer._listPosting.push_back( LedgerPosting{ account, LedgerHolder::makeSink(), request._assetID, magnitude } );
+                    transfer.addPosting( account, LedgerHolder::makeSink(), request._assetID, magnitude );
                 LedgerTransferResult serviceResult;
                 const LedgerResult   staged = Ledger::stageTransfer( connection, transfer, inoutTransaction, serviceResult );
                 if ( staged != LedgerResult::Ok )
-                    return toAdminResult( staged );
+                    return Ledger::toRequestResult<AdminResult>( staged );
                 int64 after = before._amount;
                 for ( const LedgerTransferResult::HolderBalance& holderBalance : serviceResult._listHolderBalance )
                 {
@@ -155,8 +133,8 @@ namespace sw
                     after = holderBalance._balance._amount;
                 }
                 inoutAudit._action = transfer._reason;
-                inoutAudit._before = formatAmount( request._assetID, before._amount );
-                inoutAudit._after  = formatAmount( request._assetID, after );
+                inoutAudit._before = formatAmount( request._assetID.getText(), before._amount );
+                inoutAudit._after  = formatAmount( request._assetID.getText(), after );
                 return AdminResult::Ok;
             }
 
@@ -196,7 +174,7 @@ namespace sw
                     bool               bReplayed = false;
                     const LedgerResult staged    = ServiceMail::stageSend( connection, makeGMMail( command, recipient, std::move( key ) ), inoutTransaction, mailKey, bReplayed );
                     if ( staged != LedgerResult::Ok )
-                        return toAdminResult( staged );
+                        return Ledger::toRequestResult<AdminResult>( staged );
                     outReply._processedCount += bReplayed ? 0 : 1;
                 }
                 inoutAudit._action = "admin.bulk_mail";
@@ -336,7 +314,7 @@ namespace sw
                         keyBuilder.appendFormat( "gm.%#.%#", ServiceKeyUtil::makeHex64( command._adminID ), ServiceKeyUtil::makeHex64( command._keyLow ) );
                         const string       key( keyBuilder.view() );
                         const LedgerResult sent = ServiceMail::stageSend( connection, makeGMMail( command, request._accountID, key ), inoutTransaction, mailKey, bReplayed );
-                        staged                  = toAdminResult( sent );
+                        staged                  = Ledger::toRequestResult<AdminResult>( sent );
                         audit._action           = "admin.mail";
                         audit._after            = mailKey;
                         break;
@@ -399,7 +377,7 @@ namespace sw
                 switch ( command._method )
                 {
                     case AdminMethod::AdjustAsset::kID:
-                        return bHasAccount && request._amount != 0 && request._amount != std::numeric_limits<int64>::min() && LedgerAssetID::isValid( request._assetID ); // 최솟값은 부호를 뒤집지 못한다
+                        return bHasAccount && request._amount != 0 && request._amount != std::numeric_limits<int64>::min() && LedgerAssetID::isValid( request._assetID.getText() ); // 최솟값은 부호를 뒤집지 못한다
                     case AdminMethod::SetSanction::kID:
                         return bHasAccount && request._untilMs >= 0;
                     case AdminMethod::SendMail::kID:
@@ -477,7 +455,7 @@ namespace sw
                     {
                         const int64 sign = posting._to == account ? 1 : ( posting._from == account ? -1 : 0 );
                         if ( sign != 0 )
-                            line._listChange.push_back( LedgerBalance{ posting._assetID, sign * posting._amount, 0 } );
+                            line._listChange.push_back( LedgerBalance{ posting._assetID.getText(), sign * posting._amount, 0 } );
                     }
                 }
                 StringBuilder<constant::buffer::kMax32> subject;

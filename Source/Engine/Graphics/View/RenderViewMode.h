@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -18,7 +18,7 @@ namespace sw
      *          뷰마다 갖는 설정(`RenderViewSettings::_viewMode`)이고, 배치 PSO 를 고를 때 머티리얼 퍼뮤테이션과 같은 단계에서 적용된다.
      *          그래서 와이어프레임이 머티리얼 변형을 잃지 않는다. 언리얼 뷰포트(뷰 패밀리)마다의 View Mode, 유니티 Scene 뷰의 Draw Mode 와 같다.
      * @note 에디터 전용이 아니다. 헤드리스에서도 `-gv_viewMode=<이름>`(예: `Wireframe`)으로 주 출력의 모드를 골라 스크린샷으로 검증한다. 리플렉션 enum 이라
-     *       이름으로 고르고 숫자는 받지 않는다. `Count` 는 개수 표식이라 모드가 아니다(`RenderViewModeUtil::isIndex` 가 거른다).
+     *       이름으로 고르고 숫자는 받지 않는다. `Count` 는 개수 표식이라 모드가 아니다(`isRenderViewModeValue` 가 거른다).
      */
     ENUM()
     enum class RenderViewMode : uint8
@@ -66,6 +66,11 @@ namespace sw
          * @details 디퍼드에서 기본 PBR 머티리얼이 실수로 포워드 전용으로 분류되면(디퍼드 · 타일 라이트 이득을 잃는다) 주황으로 드러난다. 색은 binding_output.hlsli `ViewMode::computeShadingPathColor`.
          */
         ShadingPath ENUMERATOR( DisplayName = "Shading Path" ),
+        /**
+         * @brief 표면이 읽는 방향광 그림자 캐스케이드를 색으로 보인다 — 0 빨강 · 1 초록 · 2 파랑 · 3 노랑, 그림자 거리 밖은 회색이다(언리얼 Visualize Shadow Cascades).
+         * @details 그림자 읽기와 같은 고르기(binding_output.hlsli `ShadowCascade::select`)라 분할 거리 · 섞는 폭을 조절할 때 경계가 그대로 보인다. 색은 `ViewMode::computeShadowCascadeColor`.
+         */
+        ShadowCascades ENUMERATOR( DisplayName = "Shadow Cascades" ),
 
         Count
     };
@@ -86,53 +91,52 @@ namespace sw
     };
 
     /** @brief 보기 모드 테이블입니다. 쿠커, PSO 변형, 툴바, 로그가 모두 이것을 읽습니다. 항목 순서가 열거값입니다. */
-    inline constexpr auto kArrRenderViewModeInfo = makeEnumTable<RenderViewMode, RenderViewModeInfo>( {
-        {            "Lit",                         nullptr, false, false, false, false},
-        {          "Unlit",           "SW_VIEWMODE_UNLIT=1", false, false, false, false},
-        {      "Wireframe",                         nullptr,  true, false, false, false},
-        {        "Normals",         "SW_VIEWMODE_NORMALS=1", false, false,  true, false},
-        {          "Depth",           "SW_VIEWMODE_DEPTH=1", false, false,  true, false},
-        {       "Overdraw",        "SW_VIEWMODE_OVERDRAW=1", false,  true,  true, false},
-        {   "LightingOnly",    "SW_VIEWMODE_LIGHTINGONLY=1", false, false, false, false},
-        {      "Roughness",       "SW_VIEWMODE_ROUGHNESS=1", false, false,  true, false},
-        {       "Metallic",        "SW_VIEWMODE_METALLIC=1", false, false,  true, false},
-        {        "Mipmaps",         "SW_VIEWMODE_MIPMAPS=1", false, false,  true, false},
-        {"LightComplexity", "SW_VIEWMODE_LIGHTCOMPLEXITY=1", false, false,  true, false},
-        {"ShadedWireframe",     "SW_VIEWMODE_WIREOVERLAY=1",  true, false, false,  true},
-        {       "LODLevel",        "SW_VIEWMODE_LODLEVEL=1", false, false,  true, false},
-        {    "LODFadeCode",         "SW_VIEWMODE_LODFADE=1", false, false,  true, false},
-        {    "MarkerSlots",                         nullptr, false, false, false, false},
-        {    "ShadingPath",     "SW_VIEWMODE_SHADINGPATH=1", false, false,  true, false},
-    } ); // 보기 모드를 늘리고 줄을 잊으면 makeEnumTable 이 컴파일을 멈춘다
+    inline constexpr auto kArrRenderViewModeInfo = makeKeyedEnumTable<RenderViewMode, RenderViewModeInfo>( {
+        {            RenderViewMode::Lit,                                    { "Lit", nullptr, false, false, false, false }},
+        {          RenderViewMode::Unlit,                    { "Unlit", "SW_VIEWMODE_UNLIT=1", false, false, false, false }},
+        {      RenderViewMode::Wireframe,                               { "Wireframe", nullptr, true, false, false, false }},
+        {        RenderViewMode::Normals,                 { "Normals", "SW_VIEWMODE_NORMALS=1", false, false, true, false }},
+        {          RenderViewMode::Depth,                     { "Depth", "SW_VIEWMODE_DEPTH=1", false, false, true, false }},
+        {       RenderViewMode::Overdraw,                { "Overdraw", "SW_VIEWMODE_OVERDRAW=1", false, true, true, false }},
+        {   RenderViewMode::LightingOnly,      { "LightingOnly", "SW_VIEWMODE_LIGHTINGONLY=1", false, false, false, false }},
+        {      RenderViewMode::Roughness,             { "Roughness", "SW_VIEWMODE_ROUGHNESS=1", false, false, true, false }},
+        {       RenderViewMode::Metallic,               { "Metallic", "SW_VIEWMODE_METALLIC=1", false, false, true, false }},
+        {        RenderViewMode::Mipmaps,                 { "Mipmaps", "SW_VIEWMODE_MIPMAPS=1", false, false, true, false }},
+        {RenderViewMode::LightComplexity, { "LightComplexity", "SW_VIEWMODE_LIGHTCOMPLEXITY=1", false, false, true, false }},
+        {RenderViewMode::ShadedWireframe,      { "ShadedWireframe", "SW_VIEWMODE_WIREOVERLAY=1", true, false, false, true }},
+        {       RenderViewMode::LODLevel,               { "LODLevel", "SW_VIEWMODE_LODLEVEL=1", false, false, true, false }},
+        {    RenderViewMode::LODFadeCode,             { "LODFadeCode", "SW_VIEWMODE_LODFADE=1", false, false, true, false }},
+        {    RenderViewMode::MarkerSlots,                            { "MarkerSlots", nullptr, false, false, false, false }},
+        {    RenderViewMode::ShadingPath,         { "ShadingPath", "SW_VIEWMODE_SHADINGPATH=1", false, false, true, false }},
+        { RenderViewMode::ShadowCascades,    { "ShadowCascades", "SW_VIEWMODE_SHADOWCASCADE=1", false, false, true, false }},
+    } ); // 보기 모드를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
+
+    // 보기 모드 번호 검사와 표 조회입니다. 열거라 멤버를 둘 수 없어 열거 옆 자유 함수로 둔다(CppStyle Helpers).
+    /** @brief 정수가 보기 모드 번호(0 .. Count - 1)인지 봅니다. 번호로 들어온 값(`Count` 표식, 에디터 · 콘솔이 넣은 `gv_viewMode`)은 이것으로 거른 뒤에만 `RenderViewMode` 로 바꿉니다. */
+    [[nodiscard]] bool isRenderViewModeValue( int32 value )
+    {
+        return value >= 0 && value < static_cast<int32>( RenderViewMode::Count );
+    }
 
     /**
-     * @struct RenderViewModeUtil
-     * @brief 보기 모드 번호 검사와 표 조회입니다. 열거라 멤버를 둘 수 없어 `RHIFormatUtil` 과 같은 꼴로 둔다.
+     * @brief 보기 모드의 테이블 항목을 반환합니다.
+     * @details 범위 밖 값을 Lit 으로 바꾸지 않는다 — 들어오는 곳(`isRenderViewModeValue`, `FrameRenderer::setViewMode`)이 거르므로 여기 닿으면 결함이다.
      */
-    struct RenderViewModeUtil
+    [[nodiscard]] const RenderViewModeInfo& getViewModeInfo( RenderViewMode viewMode )
     {
-        /** @brief 정수가 보기 모드 번호(0 .. Count - 1)인지 봅니다. 번호로 들어온 값(`Count` 표식, 에디터 · 콘솔이 넣은 `gv_viewMode`)은 이것으로 거른 뒤에만 `RenderViewMode` 로 바꿉니다. */
-        [[nodiscard]] static bool isIndex( int32 value ) { return value >= 0 && value < static_cast<int32>( RenderViewMode::Count ); }
+        SW_ASSERT( viewMode < RenderViewMode::Count );
+        return kArrRenderViewModeInfo[viewMode];
+    }
 
-        /**
-         * @brief 보기 모드의 테이블 항목을 반환합니다.
-         * @details 범위 밖 값을 Lit 으로 바꾸지 않는다 — 들어오는 곳(`isIndex`, `FrameRenderer::setViewMode`)이 거르므로 여기 닿으면 결함이다.
-         */
-        [[nodiscard]] static const RenderViewModeInfo& getInfo( RenderViewMode viewMode )
-        {
-            SW_ASSERT( viewMode < RenderViewMode::Count );
-            return kArrRenderViewModeInfo[viewMode];
-        }
+    /**
+     * @brief 배치 PSO 를 고르는 데 쓰는 보기 모드입니다. 셰이더 define 도 채우기 · 블렌드 변경도 없는 모드(`MarkerSlots`)는 Lit 과 같은 PSO 이므로 Lit 으로 접습니다.
+     * @details 접지 않으면 같은 PSO 를 키만 달리해 하나 더 만들었다(`FrameRenderer::collectFrameViewModeMask` · `FramePSOManager::findBatchPSORow` 가 이 값으로 키를 만든다).
+     */
+    [[nodiscard]] RenderViewMode getViewModePipeline( RenderViewMode viewMode )
+    {
+        const RenderViewModeInfo& info               = getViewModeInfo( viewMode );
+        const bool                bSamePipelineAsLit = info._pShaderDefine == nullptr && info._bWireframe == false && info._bAdditiveNoDepth == false && info._bOverlay == false;
+        return bSamePipelineAsLit ? RenderViewMode::Lit : viewMode;
+    }
 
-        /**
-         * @brief 배치 PSO 를 고르는 데 쓰는 보기 모드입니다. 셰이더 define 도 채우기 · 블렌드 변경도 없는 모드(`MarkerSlots`)는 Lit 과 같은 PSO 이므로 Lit 으로 접습니다.
-         * @details 접지 않으면 같은 PSO 를 키만 달리해 하나 더 만들었다(`FrameRenderer::collectFrameViewModeMask` · `FramePSOManager::findBatchPSORow` 가 이 값으로 키를 만든다).
-         */
-        [[nodiscard]] static RenderViewMode getPipelineMode( RenderViewMode viewMode )
-        {
-            const RenderViewModeInfo& info               = getInfo( viewMode );
-            const bool                bSamePipelineAsLit = info._pShaderDefine == nullptr && info._bWireframe == false && info._bAdditiveNoDepth == false && info._bOverlay == false;
-            return bSamePipelineAsLit ? RenderViewMode::Lit : viewMode;
-        }
-    };
 } // namespace sw

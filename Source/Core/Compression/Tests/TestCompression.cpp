@@ -1,14 +1,14 @@
 #include "pch.h"
 
-#include "Core/Compression/BuiltinCompressionCodecs.h"
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
+#include "Core/Compression/RLECompressionCodec.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 // 압축 — Null · RLE 코덱 왕복, 레지스트리 조회, 활성 레지스트리에 등록한 코덱을 스트림이 쓰는가, 스트림 헤더 · 체크섬,
 // 없는 코덱 · 모르는 코덱 · 넘치는 크기 · 터무니없는 해제 크기 · 퍼저 입력을 할당 전에 거절.
@@ -52,13 +52,13 @@ namespace
     struct ScopedActiveRegistry
     {
 
-        sw::CompressionCodecRegistry* _pPrevious;
-        explicit ScopedActiveRegistry( sw::CompressionCodecRegistry* pRegistry )
-            : _pPrevious{ sw::CompressionCodecRegistry::getActive() }
+        sw::CompressionCodecRegistrySubsystem::ActiveSuspension   _suspension;   ///< 호스트가 건 레지스트리를 떼어 둔다(소멸할 때 되돌린다)
+        sw::CompressionCodecRegistrySubsystem::ActiveSubscription _subscription; ///< 떼어 둔 동안 건 케이스의 레지스트리(먼저 풀린다)
+        explicit ScopedActiveRegistry( sw::CompressionCodecRegistrySubsystem* pRegistry )
+            : _suspension{ sw::CompressionCodecRegistrySubsystem::suspendActive() }
+            , _subscription{ sw::CompressionCodecRegistrySubsystem::bindActive( pRegistry ) }
         {
-            sw::CompressionCodecRegistry::setActive( pRegistry );
         }
-        ~ScopedActiveRegistry() { sw::CompressionCodecRegistry::setActive( _pPrevious ); }
 
         ScopedActiveRegistry( const ScopedActiveRegistry& )            = delete;
         ScopedActiveRegistry& operator=( const ScopedActiveRegistry& ) = delete;
@@ -136,7 +136,7 @@ SW_TEST_CASE( CompressionTest, RLECodecRepetitionAndLiterals )
 // ------------------------------------------------------------------------------
 SW_TEST_CASE( CompressionTest, CodecRegistryAndDynamicLookup )
 {
-    sw::CompressionCodecRegistry registry;
+    sw::CompressionCodecRegistrySubsystem registry;
     registry.initialize();
 
     sw::ICompressionCodec* pRLE = registry.getCodec( sw::CompressionCodecKind::RLE );
@@ -159,9 +159,9 @@ SW_TEST_CASE( CompressionTest, CodecRegistryAndDynamicLookup )
 SW_TEST_CASE( CompressionTest, RegisteredCodecIsUsedByStream )
 {
     // 케이스만의 레지스트리를 활성으로 건다 — 엔진 서비스의 레지스트리에 테스트 코덱을 남기지 않는다.
-    sw::CompressionCodecRegistry registry;
-    const sw::Subscription       codecSubscription = registry.registerCodec( sw::make_unique<XorTestCodec>() );
-    const ScopedActiveRegistry   scopedRegistry( &registry );
+    sw::CompressionCodecRegistrySubsystem registry;
+    const sw::Subscription                codecSubscription = registry.registerCodec( sw::make_unique<XorTestCodec>() );
+    const ScopedActiveRegistry            scopedRegistry( &registry );
 
     const sw::string original = "registered-codec-must-be-used";
 
@@ -231,7 +231,7 @@ SW_TEST_CASE( CompressionTest, UnavailableCodecFailsInsteadOfSwappingForNull )
 {
     SW_EXPECT_LOG( "Compression.CodecNotRegistered" ); // 거절 · 실패 로그가 이 테스트가 보려는 동작이다
     // Zstd 코덱은 Engine 쪽에 있고 빈 레지스트리에는 없으므로 "등록 안 된 코덱" 의 실물이다.
-    sw::CompressionCodecRegistry registry;
+    sw::CompressionCodecRegistrySubsystem registry;
     SW_EXPECT_TRUE( registry.isCodecRegistered( sw::CompressionCodecKind::Zstd ) == false );
 
     const sw::string  source( 512, 'Q' );
@@ -253,7 +253,7 @@ SW_TEST_CASE( CompressionTest, UnavailableCodecFailsInsteadOfSwappingForNull )
  */
 SW_TEST_CASE( CompressionTest, StreamWithUnknownCodecFailsToDecompress )
 {
-    sw::CompressionCodecRegistry registry;
+    sw::CompressionCodecRegistrySubsystem registry;
 
     const sw::string  source( 256, 'Z' );
     sw::vector<uint8> compressedStream;

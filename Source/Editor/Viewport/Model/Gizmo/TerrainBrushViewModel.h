@@ -8,8 +8,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
@@ -86,13 +86,13 @@ namespace sw::editor
         /** @brief 명령들을 차례로 적용합니다. */
         static void apply( const vector<TerrainBrushCommand>& listCommand );
         /** @brief 브러시 설정입니다(설정 창과 개발 명령 `terrain.brush` 가 고칩니다). */
-        static TerrainBrushSettings& getSettings();
+        static TerrainBrushOptions& getOptions();
         /** @brief 설정 창이 새 해상도를 골랐습니다. */
         static void setResizeResolution( uint32 resolution );
         /** @brief 크기 바꾸기 대상이 받는 해상도(청크 칸의 배수 + 1)를 모읍니다. 대상이 없으면 비었다. */
         static void collectUsableResolutions( vector<uint32>& outListResolution );
         /**
-         * @brief 활성 씬의 폴리지 레이어를 모읍니다(비우고 채운다). 폴리지 칠하기는 그 레이어의 밀도 지형 레이어를 칠하는 것이다 — 배치는 지형을 따라 다시 계산된다(`FoliageTerrainFollower`).
+         * @brief 활성 씬의 폴리지 레이어를 모읍니다(비우고 채운다). 폴리지 칠하기는 그 레이어의 밀도 지형 레이어를 칠하는 것이다 — 배치는 지형을 따라 다시 계산된다(`FoliageTerrainFollowerSubsystem`).
          * @details 인스턴스를 따로 찍어 저장하지 않는다 — 배치는 규칙에서 나온다(언리얼 Landscape Grass 가 레이어 가중치를 따르는 것과 같다).
          */
         static void collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outListLayer );

@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Encoding/FourCCUtil.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Network/Replication/TickRingBuffer.h"
@@ -47,14 +47,20 @@ namespace sw
     public:
         static constexpr uint32 kRecentHashCount = 64; ///< 받는 쪽이 사건마다 기록해 두는 최근 상태 해시 수다.
         static constexpr uint32 kMagic           = FourCCUtil::make( "SWFS" );
+        /**
+         * @brief 받은 그룹 회전의 노름 제곱이 1 에서 이만큼 안이어야 합니다. 보내는 쪽은 바디 회전(단위)을 비트 그대로 실으므로 이보다 벗어나면 깨졌거나 손댄 패킷이다.
+         * @details 정규화로 덮지 않는다 — (0,0,0,0) 같은 값을 받아 엉뚱한 자세로 바디를 짓지 않는다(바디 생성 · 키네마틱 목표는 단위 회전을 가정한다).
+         */
+        static constexpr float32 kRotationNormTolerance = 1.0e-3f;
 
         /** @brief 스냅샷 바이트를 읽은 결과입니다. 앞의 것부터 확인하며, 하나라도 실패면 상태를 바꾸지 않습니다. */
         enum class SnapshotReadResult : uint8
         {
             Success = 0,
-            WrongMagic,     ///< 매직이 다르다.
-            StateTruncated, ///< 구조 상태 바이트가 없거나 잘렸다.
-            PoseTruncated,  ///< 그룹 자세가 잘렸다.
+            WrongMagic,      ///< 매직이 다르다.
+            StateTruncated,  ///< 구조 상태 바이트가 없거나 잘렸다.
+            PoseTruncated,   ///< 그룹 자세가 잘렸다.
+            PoseNotUnitQuat, ///< 그룹 회전이 단위 사원수가 아니다(`kRotationNormTolerance`).
         };
 
         FractureNetworkSync();

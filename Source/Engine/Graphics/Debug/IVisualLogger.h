@@ -1,7 +1,7 @@
 /**
  * @file Engine/Graphics/Debug/IVisualLogger.h
  * @brief 비주얼 로거의 쓰기 창구입니다 — 게임 코드가 판단의 근거를 글과 도형으로 적습니다(언리얼 `UE_VLOG` 자리).
- * @details 기록(고리 버퍼) · 질의 · 다시 보기 · 파일은 개발 도구(`DevTools/DebugDraw/VisualLogger`)가 들고 이 칸에 건다. 배포 구성은 개발 도구를 짓지 않아 칸이 비고,
+ * @details 기록(고리 버퍼) · 질의 · 다시 보기 · 파일은 개발 도구(`DevTools/DebugDraw/VisualLoggerSubsystem`)가 들고 이 칸에 건다. 배포 구성은 개발 도구를 짓지 않아 칸이 비고,
  *          입구는 인라인 빈 함수다(언리얼 `ENABLE_VISUAL_LOG` 가 배포에서 호출부째 지우는 자리를 매크로 대신 형식으로 둔다). 문자열을 만들기 전에 `isEnabled` 로 먼저 묻는다.
  *          자리는 절대 자리(`AbsolutePosition`)다 — 적은 뒤 원점이 옮겨져도 같은 곳이다. 적기는 어느 스레드에서 해도 된다(병렬 틱).
  */
@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"

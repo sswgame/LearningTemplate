@@ -4,23 +4,23 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/SourceControl/EditorSourceControl.h"
+#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw::editor
 {
-    EditorSourceControl& SourceControlChangesViewModel::getSourceControl()
+    EditorSourceControlSubsystem& SourceControlChangesViewModel::getSourceControl()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorSourceControl>();
+        return editor::getSubsystem<EditorContext>().getSubsystem<EditorSourceControlSubsystem>();
     }
 
-    EditorSourceControl* SourceControlChangesViewModel::findSourceControl()
+    EditorSourceControlSubsystem* SourceControlChangesViewModel::findSourceControl()
     {
         EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        return pContext != nullptr ? &pContext->getSubsystem<EditorSourceControl>() : nullptr;
+        return pContext != nullptr ? &pContext->getSubsystem<EditorSourceControlSubsystem>() : nullptr;
     }
 
     namespace
@@ -30,7 +30,7 @@ namespace sw::editor
             /** @brief `sourcecontrol.history <저장소 기준 경로>`: 파일 하나의 최근 커밋을 읽는다(History 단추와 같다. 바뀌지 않은 파일도 된다). */
             static bool runHistory( const vector<string>& listArgument, string& outReply )
             {
-                EditorSourceControl* const pSourceControl = SourceControlChangesViewModel::findSourceControl();
+                EditorSourceControlSubsystem* const pSourceControl = SourceControlChangesViewModel::findSourceControl();
                 if ( listArgument.size() != 1 || pSourceControl == nullptr )
                     return false;
                 if ( pSourceControl->requestHistory( listArgument[0] ) )

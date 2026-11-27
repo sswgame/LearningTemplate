@@ -6,9 +6,9 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabInstanceRegistry.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 namespace sw
@@ -56,23 +56,20 @@ namespace sw
         return archive.isOk();
     }
 
-    /** @brief 중첩 프리팹 부품 표시를 되돌리기 단계 인자로 씁니다. */
+    /** @brief 중첩 프리팹 부품 표시를 되돌리기 단계 인자로 씁니다. 프리팹 경로는 적지 않는다(정체성으로 따로 든다, `editor::UndoAssetRef`). */
     static void writeUndoArg( Archive& archive, const PrefabNestedPart& part )
     {
         archive << part._ownerObjectID << part._registrationOrder;
-        archive.writeString( part._prefabPath );
         archive.writeString( part._partKey );
     }
 
     [[nodiscard]] static bool readUndoArg( Archive& archive, PrefabNestedPart& outPart )
     {
         archive >> outPart._ownerObjectID >> outPart._registrationOrder;
-        auto loadedPrefabPath = archive.readString();
-        auto loadedPartKey    = archive.readString();
+        auto loadedPartKey = archive.readString();
         if ( archive.isError() )
             return false;
-        outPart._prefabPath = std::move( loadedPrefabPath );
-        outPart._partKey    = std::move( loadedPartKey );
+        outPart._partKey = std::move( loadedPartKey );
         return true;
     }
 } // namespace sw
@@ -91,7 +88,7 @@ namespace sw
             };
 
             /** @brief 명령이 기록한 씬을 찾습니다. 키가 0 이면 활성 씬, 아니면 그 미리보기 씬(내려졌으면 없음)입니다. */
-            static ActiveTarget findActiveTarget( SceneManager* pSceneManager, uint32 sceneKey )
+            static ActiveTarget findActiveTarget( SceneSubsystem* pSceneManager, uint32 sceneKey )
             {
                 ActiveTarget target;
                 if ( pSceneManager != nullptr )
@@ -101,7 +98,7 @@ namespace sw
             }
 
             /** @brief @p obj 가 사는 씬의 키입니다(활성 · 로드된 씬이면 0). */
-            static uint32 computeSceneKey( const SceneManager& sceneManager, const GameObject& obj )
+            static uint32 computeSceneKey( const SceneSubsystem& sceneManager, const GameObject& obj )
             {
                 return sceneManager.getPreviewSceneKeyOf( obj.getMutableManager() );
             }
@@ -138,7 +135,7 @@ namespace sw
             /** @brief 기록한 씬에서 @p objectID 를 찾아 @p snapshot 을 다시 읽습니다. 없으면 아무것도 하지 않습니다(데이터 단계). */
             static void restore( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID, ObjectSnapshot snapshot )
             {
-                GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneManager>(), sceneKey ), objectID );
+                GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey ), objectID );
                 if ( pTarget == nullptr )
                     return;
                 loadSnapshot( pTarget, snapshot );
@@ -148,7 +145,7 @@ namespace sw
             /** @brief 기록한 씬에서 @p objectID 의 형제 순서 키를 @p key 로 정합니다. 없으면 아무것도 하지 않습니다(데이터 단계). */
             static void applySiblingOrder( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID, uint32 key )
             {
-                GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneManager>(), sceneKey ), objectID );
+                GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey ), objectID );
                 if ( pTarget == nullptr )
                     return;
                 pTarget->setSiblingOrder( key );
@@ -158,7 +155,7 @@ namespace sw
             /** @brief 기록한 씬에서 @p objectID 를 없앱니다(자식까지). 알림은 없애기 전 — 받는 쪽이 아직 오브젝트를 찾을 수 있다(데이터 단계). */
             static void destroy( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID )
             {
-                const ActiveTarget target  = findActiveTarget( editor::findSubsystem<SceneManager>(), sceneKey );
+                const ActiveTarget target  = findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey );
                 GameObject*        pTarget = findObject( target, objectID );
                 if ( pTarget == nullptr )
                     return;
@@ -167,9 +164,10 @@ namespace sw
             }
 
             /** @brief 스냅샷으로 오브젝트를 원래 id 로 복원합니다. 그래야 그 오브젝트 · 컴포넌트를 가리키던 핸들이 이어진다(데이터 단계). */
-            static void recreate( editor::UndoStepContext& context, uint32 sceneKey, string name, ObjectSnapshot snapshot, string prefabPath, bool bNestedPart, PrefabNestedPart nestedPart )
+            static void recreate( editor::UndoStepContext& context, uint32 sceneKey, string name, ObjectSnapshot snapshot, editor::UndoAssetRef prefab, bool bNestedPart,
+                                  PrefabNestedPart nestedPart, editor::UndoAssetRef nestedPrefab )
             {
-                const ActiveTarget target = findActiveTarget( editor::findSubsystem<SceneManager>(), sceneKey );
+                const ActiveTarget target = findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey );
                 if ( target._pManager == nullptr )
                     return;
                 const uint64 objectID = snapshot._identity._objectID;
@@ -183,10 +181,17 @@ namespace sw
                     return;
                 }
                 loadSnapshot( pCreated, snapshot );
-                target._pScene->setEntityPrefabPath( pCreated->getObjectID(), prefabPath );
+                // 프리팹은 정체성으로 들었다가 지금 경로로 푼다. 기록 뒤에 옮긴 프리팹도 연결이 이어지고, 지운 프리팹이면 연결 없이 되살린다(풀기가 경고).
+                const optional<string> prefabPath = prefab.resolve();
+                if ( prefabPath.has_value() )
+                    target._pScene->setEntityPrefabPath( pCreated->getObjectID(), *prefabPath );
                 // 중첩 프리팹 부품이었으면 표시도 같은 id 로 복원한다 — 레지스트리는 놓인 오브젝트의 표시를 거두므로 명령이 값으로 들고 있다.
-                if ( bNestedPart )
-                    target._pManager->getSubsystem<PrefabInstanceRegistry>().restoreNestedPart( pCreated->getObjectID(), nestedPart );
+                const optional<string> nestedPrefabPath = bNestedPart ? nestedPrefab.resolve() : nullopt;
+                if ( nestedPrefabPath.has_value() )
+                {
+                    nestedPart._prefabPath = *nestedPrefabPath;
+                    target._pManager->getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pCreated->getObjectID(), nestedPart );
+                }
                 notify( context, pCreated->getObjectID(), ObjectEditKind::Recreated );
             }
         };
@@ -212,7 +217,7 @@ namespace sw
         return snapshot;
     }
 
-    CommandStack::Command ObjectSnapshot::makeModify( SceneManager& sceneManager, const GameObject& obj, const ObjectSnapshot& before, const ObjectSnapshot& after,
+    CommandStack::Command ObjectSnapshot::makeModify( SceneSubsystem& sceneManager, const GameObject& obj, const ObjectSnapshot& before, const ObjectSnapshot& after,
                                                       string_view label )
     {
         const uint32          sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, obj );
@@ -224,7 +229,7 @@ namespace sw
         return cmd;
     }
 
-    CommandStack::Command ObjectSnapshot::makeSiblingOrder( SceneManager& sceneManager, const GameObject& obj, uint32 beforeKey, uint32 afterKey, string_view label )
+    CommandStack::Command ObjectSnapshot::makeSiblingOrder( SceneSubsystem& sceneManager, const GameObject& obj, uint32 beforeKey, uint32 afterKey, string_view label )
     {
         const uint32          sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, obj );
         const uint64          objectID = obj.getObjectID();
@@ -235,25 +240,26 @@ namespace sw
         return cmd;
     }
 
-    CommandStack::Command ObjectSnapshot::makeLifetime( SceneManager& sceneManager, const GameObject* pObj, ObjectLifetimeEdit edit, string_view label )
+    CommandStack::Command ObjectSnapshot::makeLifetime( SceneSubsystem& sceneManager, const GameObject* pObj, ObjectLifetimeEdit edit, string_view label )
     {
         CommandStack::Command cmd{};
         if ( pObj == nullptr )
             return cmd;
 
-        const uint32         sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, *pObj );
-        const uint64         objectID = pObj->getObjectID();
-        const string         name{ pObj->getName().c_str() };
-        const ObjectSnapshot snapshot = captureSnapshot( pObj );
-        const Scene*         pScene   = ObjectSnapshotInternal::findActiveTarget( &sceneManager, sceneKey )._pScene;
-        const string         prefabPath{ ( pScene != nullptr ) ? pScene->getEntityPrefabPath( objectID ) : string_view{} };
+        const uint32               sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, *pObj );
+        const uint64               objectID = pObj->getObjectID();
+        const string               name{ pObj->getName().c_str() };
+        const ObjectSnapshot       snapshot = captureSnapshot( pObj );
+        const Scene*               pScene   = ObjectSnapshotInternal::findActiveTarget( &sceneManager, sceneKey )._pScene;
+        const editor::UndoAssetRef prefab   = editor::UndoAssetRef::capture( ( pScene != nullptr ) ? pScene->getEntityPrefabPath( objectID ) : string_view{} );
         // 중첩 프리팹 부품 표시는 값으로 든다 — 레지스트리는 놓인 오브젝트의 표시를 거둔다.
-        const PrefabNestedPart* pFoundPart  = ( pObj->getMutableManager() != nullptr ) ? pObj->getMutableManager()->getSubsystem<PrefabInstanceRegistry>().findNestedPart( objectID ) : nullptr;
-        const bool              bNestedPart = pFoundPart != nullptr;
-        const PrefabNestedPart  nestedPart  = bNestedPart ? *pFoundPart : PrefabNestedPart{};
+        const PrefabNestedPart*    pFoundPart   = ( pObj->getMutableManager() != nullptr ) ? pObj->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( objectID ) : nullptr;
+        const bool                 bNestedPart  = pFoundPart != nullptr;
+        const PrefabNestedPart     nestedPart   = bNestedPart ? *pFoundPart : PrefabNestedPart{};
+        const editor::UndoAssetRef nestedPrefab = editor::UndoAssetRef::capture( nestedPart._prefabPath );
 
         const editor::UndoStep destroyStep  = SW_UNDO_STEP( ObjectSnapshotInternal::destroy, sceneKey, objectID );
-        const editor::UndoStep recreateStep = SW_UNDO_STEP( ObjectSnapshotInternal::recreate, sceneKey, name, snapshot, prefabPath, bNestedPart, nestedPart );
+        const editor::UndoStep recreateStep = SW_UNDO_STEP( ObjectSnapshotInternal::recreate, sceneKey, name, snapshot, prefab, bNestedPart, nestedPart, nestedPrefab );
 
         // 생성과 삭제는 같은 두 절차를 반대 순서로 잇는 것이다.
         const bool bUndoRecreatesTheObject = ( edit == ObjectLifetimeEdit::Destroyed );

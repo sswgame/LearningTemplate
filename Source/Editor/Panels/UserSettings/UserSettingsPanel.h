@@ -1,9 +1,9 @@
 /**
  * @file UserSettingsPanel.h
- * @brief 플레이어 옵션(사용자 설정)을 메뉴 UI 없이 바꿔 보는 개발용 창입니다. 게임 메뉴가 쓸 바인딩 API(`UserSettingsManager`)만 씁니다.
+ * @brief 플레이어 옵션(사용자 설정)을 메뉴 UI 없이 바꿔 보는 개발용 창입니다. 게임 메뉴가 쓸 바인딩 API(`UserSettingsSubsystem`)만 씁니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 
@@ -12,7 +12,7 @@ namespace sw
     struct UserSettingCategoryDef;
     struct UserSettingDef;
 
-    class UserSettingsManager;
+    class UserSettingsSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -24,7 +24,7 @@ namespace sw::editor
     class UserSettingsPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "user_settings";
 
         UserSettingsPanel();
@@ -39,8 +39,8 @@ namespace sw::editor
         EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( 125.0f, 28.0f ); }
 
     private:
-        void drawToolbar( UserSettingsManager& settings );
-        void drawSettingRow( UserSettingsManager& settings, const UserSettingDef& def );
+        void drawToolbar( UserSettingsSubsystem& userSettings );
+        void drawUserSettingsRow( UserSettingsSubsystem& userSettings, const UserSettingDef& def );
 
     private:
         uint32 _selectedCategory;

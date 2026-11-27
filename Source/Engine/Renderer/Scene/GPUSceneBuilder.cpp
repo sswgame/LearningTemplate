@@ -7,11 +7,11 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/DualQuaternion.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationCrowd.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineParallel.h"
@@ -27,21 +27,21 @@
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/SceneTransformStorage.h"
+#include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Scene/GPUSceneSlotBuffer.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/VFX/SceneVFXProvider.h"
+#include "Engine/VFX/SceneVFXProviderSubsystem.h"
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
-#include "Engine/Visual/MeshLODSystem.h"
+#include "Engine/Visual/MeshLODSubsystem.h"
 
 // GPUSkinPaletteCollector
 namespace sw
@@ -114,7 +114,7 @@ namespace sw
         }
     } // namespace
 
-    void GPUSkinPaletteCollector::collect( const AnimationSystem& animation, GPUSceneSnapshot& inoutSnapshot )
+    void GPUSkinPaletteCollector::collect( const AnimationSubsystem& animation, GPUSceneSnapshot& inoutSnapshot )
     {
         // 게임 시계는 스킨이 없는 씬에도 흐른다 — 머티리얼 시간 · 구름 · 자동 노출이 이 값을 읽는다. VAT 는 군중 시계 그대로다(인스턴스 시간 오프셋이 이 시계 기준이다).
         // 셰이더 칸은 float 다 — 주기로 접어 보낸다(감사 C-12). 인스턴스 오프셋도 같은 접힌 시계로 잰다(`AnimationCrowd::getShaderClock`).
@@ -720,9 +720,9 @@ namespace sw
         if ( _bGPULODActive == SW_FALSE || pMesh == nullptr )
             return;
         // 불투명 메시만이다 — 투명은 정렬이 배치 안 인스턴스 번호 순서(`instance_sort.hlsl`)라 단계 배치로 나누면 단계 사이 블렌딩 순서가 깨지고 디더 대상도 아니다.
-        // 스킨 칸 · 구간 메시는 컴포넌트가 고른 단계를 그린다(`MeshLODSystem::isGPUSelectable` — CPU 선택과 같은 규칙). LOD 를 가진 메시에 VAT 는 없다(`Mesh::setLODs` 가 거절한다).
+        // 스킨 칸 · 구간 메시는 컴포넌트가 고른 단계를 그린다(`MeshLODSubsystem::isGPUSelectable` — CPU 선택과 같은 규칙). LOD 를 가진 메시에 VAT 는 없다(`Mesh::setLODs` 가 거절한다).
         const uint32 levelCount     = pMesh->getLODCount();
-        const bool   bGroupableMesh = levelCount > 1 && levelCount <= kGPULODMaxLevels && MeshLODSystem::isGPUSelectable( *pMesh, candidate._skinSlot );
+        const bool   bGroupableMesh = levelCount > 1 && levelCount <= kGPULODMaxLevels && MeshLODSubsystem::isGPUSelectable( *pMesh, candidate._skinSlot );
         const bool   bOpaque        = static_cast<BlendMode>( candidate._blendMode ) != BlendMode::Transparent;
         if ( bGroupableMesh == false || bOpaque == false )
             return;
@@ -824,11 +824,11 @@ namespace sw
         // 워커는 컨테이너를 만지지 않는다. 포인터만 넘긴다. 번호 하나가 후보 하나라(레지스트리에서 후보 테이블로 가는 대응은 단사다) 워커끼리 겹치지 않는다.
         struct TransformCopyJob
         {
-            const uint32*                _pPrimitive{ nullptr };
-            const uint32*                _pTransformSlot{ nullptr };
-            const uint32*                _pMap{ nullptr };
-            DrawCandidate*               _pCandidate{ nullptr };
-            const SceneTransformStorage* _pStorage{ nullptr };
+            const uint32*                         _pPrimitive{ nullptr };
+            const uint32*                         _pTransformSlot{ nullptr };
+            const uint32*                         _pMap{ nullptr };
+            DrawCandidate*                        _pCandidate{ nullptr };
+            const SceneTransformStorageSubsystem* _pStorage{ nullptr };
             /// @brief 컬 반전(행렬식 부호)이 바뀐 후보가 하나라도 있었는지 나타냅니다. 바뀐 워커만 한 번 씁니다. 거울 뒤집기는 드뭅니다.
             atomic<bool> _bReverseCullingChanged{ false };
 
@@ -859,7 +859,7 @@ namespace sw
         job._pTransformSlot = std::as_const( primitives.getTransformSlots() ).data();
         job._pMap           = std::as_const( _listPrimitiveToCandidate ).data();
         job._pCandidate     = _listScratchCandidate.data();
-        job._pStorage       = &engine::getSubsystem<SceneTransformStorage>();
+        job._pStorage       = &engine::getSubsystem<SceneTransformStorageSubsystem>();
         engine::runParallel( static_cast<uint32>( _listTransformDirtyPrimitive.size() ), kParallelTransformCopyCount,
                              SW_DELEGATE_METHOD( ParallelBlockDelegate, &TransformCopyJob::copyRange, &job ) );
         return job._bReverseCullingChanged.load( std::memory_order_relaxed );
@@ -913,16 +913,16 @@ namespace sw
 
         // GPU 인스턴스 LOD 를 쓰는지는 수집 전에 정한다(수집 워커가 읽는다). 고정 단계 · 대기 뷰 · 뷰 없음은 CPU 가 고르므로 그 프레임은 그룹을 만들지 않고,
         // 바뀌면 후보 키(`_lodContentID`)가 바뀌므로 지난 후보를 버려 전체를 다시 모은다(프리미티브는 더럽지 않아 건너뛰기가 막지 못한다).
-        const uint8 gpuLODActive = ( _bGPUInstanceLODEnabled == SW_TRUE && pObjects->getSubsystem<MeshLODSystem>().needsCPUSelection() == false ) ? SW_TRUE : SW_FALSE;
+        const uint8 gpuLODActive = ( _bGPUInstanceLODEnabled == SW_TRUE && pObjects->getSubsystem<MeshLODSubsystem>().needsCPUSelection() == false ) ? SW_TRUE : SW_FALSE;
         if ( gpuLODActive != _bGPULODActive )
         {
             _bGPULODActive = gpuLODActive;
-            pObjects->getSubsystem<MeshLODSystem>().setGPUSelectionActive( gpuLODActive == SW_TRUE );
+            pObjects->getSubsystem<MeshLODSubsystem>().setGPUSelectionActive( gpuLODActive == SW_TRUE );
             invalidateBuildCache();
         }
 
         // 셰이더 레이아웃과 다시 올린 텍스처의 SRV 는 머티리얼이 사본을 만들 때 맞춘다(`Material::getRenderBinding` — 매 빌드 `refreshMaterialBindings`).
-        _skinPaletteCollector.collect( pObjects->getSubsystem<AnimationSystem>(), _snapshot );
+        _skinPaletteCollector.collect( pObjects->getSubsystem<AnimationSubsystem>(), _snapshot );
 
         const PrimitiveRegistry& primitives       = pObjects->getPrimitiveRegistry();
         const uint64             setGeneration    = primitives.getSetGeneration();
@@ -1286,14 +1286,14 @@ namespace sw
             {
                 const uint32 prevIndex = ( _pPrevMap != nullptr ) ? _pPrevMap[index] : kInvalidCandidateIndex;
                 if ( prevIndex >= _prevCount )
-                    return kCollectIncluded | kCollectNeedsStamp;
+                    return kCollectIncluded | kCollectNeedsHashRecord;
                 const DrawCandidate& prev = _pPrevCandidate[prevIndex];
                 // 해시는 (머티리얼, 인스턴스, 퍼뮤테이션 세대)의 함수다. 셋이 같으면 지난 값이 그대로 맞고,
                 // 그래야 키와 내용 비교도 의미가 있다(해시가 키에 들어 있다).
                 const bool bSameShader = _bPermutationSame && prev._material == candidate._material && prev._instance == candidate._instance &&
                                          prev.usesAppearanceDither() == candidate.usesAppearanceDither();
                 if ( bSameShader == false )
-                    return kCollectIncluded | kCollectNeedsStamp;
+                    return kCollectIncluded | kCollectNeedsHashRecord;
                 candidate._permutationHash = prev._permutationHash;
                 uint8 flag                 = kCollectIncluded;
                 if ( candidate.hasSameBatchKey( prev ) )
@@ -1361,7 +1361,7 @@ namespace sw
                 continue;
             }
             // 지연 캐시를 건드리는 해시는 여기 직렬 구간에서, 달라진 칸만 기록한다.
-            if ( ( flag & kCollectNeedsStamp ) != 0u )
+            if ( ( flag & kCollectNeedsHashRecord ) != 0u )
                 assignPermutationHash( _listScratchCandidate[slot] );
             // 같은 칸을 다른 물체가 받았으면 내용이 같아도 바뀐 것이다(부분 수집과 같은 규칙).
             const uint32 serial             = readSlotSerial( input, slot );
@@ -2363,7 +2363,7 @@ namespace sw
             level._visibleBase       = _snapshot.getNextVisibleBase();
             level._visibleCapacity   = head._visibleCapacity;
             level._lodLevelCount     = 0;
-            level._lodScreenSize     = lod._screenSize;
+            level._lodError          = lod._error;
             level._sectionFirstIndex = lod._firstIndex;
             level._indexCount        = lod._indexCount;
             _batchElementTable.beginBatch(); // 원소는 머리 배치에 있다. 배치 번호와 나란한 빈 구간이다

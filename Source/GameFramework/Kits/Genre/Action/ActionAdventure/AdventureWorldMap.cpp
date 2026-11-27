@@ -12,7 +12,7 @@
 
 #include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
 
 namespace sw
@@ -27,42 +27,42 @@ namespace sw
     {
     }
 
-    bool AdventureWorldMap::loadLandmark( const XMLNode& node, AdventureLandmarkKind kind, string_view sourceName )
+    bool AdventureWorldMap::loadLandmark( const XMLNode& node, AdventureLandmarkKind kind, ValidationContext& context )
     {
         AdventureLandmarkDef landmark;
         landmark._kind = kind;
-        if ( XMLFields::readProperties( node, landmark, sourceName ) == false )
+        if ( XMLFields::readProperties( node, landmark, context ) == false )
             return false;
         if ( kind == AdventureLandmarkKind::Tower && landmark._region.empty() )
         {
-            SW_LOG_ERROR_ID( "AdventureWorldMap.TowerNeedsRegionRegion", "%#: tower '%#' needs region=\"...\" (the region it reveals)", sourceName, landmark._id.c_str() );
+            context.addError( "AdventureWorldMap.TowerNeedsRegionRegion", "tower '%#' needs region=\"...\" (the region it reveals)", landmark._id.c_str() );
             return false;
         }
         // `loadRoot` 가 먼저 비웠으니 이미 있으면 같은 글 안의 겹침이다. 받으면 뒤의 종류가 앞을 덮어(사당이 탑을) 그 표지가 말없이 사라진다.
         if ( _catalog.find( landmark._id ) != nullptr )
         {
-            SW_LOG_ERROR_ID( "AdventureWorldMap.DuplicateLandmark", "%#: landmark id '%#' is used twice", sourceName, landmark._id.c_str() );
+            context.addError( "AdventureWorldMap.DuplicateLandmark", "landmark id '%#' is used twice", landmark._id.c_str() );
             return false;
         }
         (void)_catalog.add( landmark );
         return true;
     }
 
-    bool AdventureWorldMap::loadTower( const XMLNode& node, string_view sourceName )
+    bool AdventureWorldMap::loadTower( const XMLNode& node, ValidationContext& context )
     {
-        return loadLandmark( node, AdventureLandmarkKind::Tower, sourceName );
+        return loadLandmark( node, AdventureLandmarkKind::Tower, context );
     }
 
-    bool AdventureWorldMap::loadShrine( const XMLNode& node, string_view sourceName )
+    bool AdventureWorldMap::loadShrine( const XMLNode& node, ValidationContext& context )
     {
-        return loadLandmark( node, AdventureLandmarkKind::Shrine, sourceName );
+        return loadLandmark( node, AdventureLandmarkKind::Shrine, context );
     }
 
-    uint32 AdventureWorldMap::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 AdventureWorldMap::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         AdventureWorldRootDef rootDef;
-        if ( root.readProperties( rootDef, sourceName ) == false )
+        if ( root.readProperties( rootDef, context ) == false )
             return 0;
         _catalog.clear();
         _orbsPerExchange = rootDef._orbsPerExchange;
@@ -72,7 +72,7 @@ namespace sw
             Element::of<&AdventureWorldMap::loadTower>( "Tower" ),
             Element::of<&AdventureWorldMap::loadShrine>( "Shrine" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInTableOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
         resetState();
         return result._loadedCount;
     }

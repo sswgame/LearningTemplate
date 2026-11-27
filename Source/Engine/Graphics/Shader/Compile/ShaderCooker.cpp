@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -15,7 +15,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -51,8 +51,8 @@ namespace sw
 
             static string getStemLower( string_view filePath )
             {
-                const string fileName = FileUtil::getFileNamePart( filePath );
-                const string stem     = FileUtil::removeExtension( fileName );
+                const string fileName = PathText::getFileNamePart( filePath );
+                const string stem     = PathText::removeExtension( fileName );
                 return StringUtil::toLower( stem.c_str() );
             }
 
@@ -183,7 +183,7 @@ namespace sw
             const ShaderCookRequest&                 request  = listRequest[index];
             const string                             fileName = computeBinaryFileName( getStemLower( request._shaderPath ), request._stage, request._entryPoint, request._permutationHash, string_view{} );
             StringBuilder<constant::buffer::kMax256> keyBuilder;
-            keyBuilder.append( StringUtil::toLower( FileUtil::normalizeSeparators( request._shaderPath ) ) ).append( '\n' ).append( fileName );
+            keyBuilder.append( StringUtil::toLower( PathText::normalizeSeparators( request._shaderPath ) ) ).append( '\n' ).append( fileName );
             string         key           = string( keyBuilder.view() );
             vector<string> listCanonical = makeCanonicalDefines( request._listPermutation );
             const auto     foundIt       = mapClaim.find( key );
@@ -260,7 +260,7 @@ namespace sw
         // 무변경 재쿠킹이 파일을 건드리지 않는다 — 내용 해시는 도장(크기 · 시각)이 그대로면 파일을 다시 읽지 않는다.
         if ( FileUtil::isRegularFile( outputPath ) && ContentHash::computeFile( outputPath ) == compileResult._record._outputHash )
             return true;
-        if ( FileUtil::writeFile( outputPath, compileResult._bytecode.data(), compileResult._bytecode.size() ) == false )
+        if ( FileUtil::writeFile( outputPath, compileResult._bytecode.data(), compileResult._bytecode.size() ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.FailedWriteCookedBytecode", "Failed to write cooked bytecode to %#", outputPath.str() );
             return false;

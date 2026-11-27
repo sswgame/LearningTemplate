@@ -10,7 +10,7 @@
 
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
-#include "Programs/ReflectionParser/Parse/ParsedReflection.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 
 namespace sw
@@ -66,6 +66,10 @@ namespace sw
         void emitEditorMetadata( CodeEmitBuffer& buffer ) const;
         /** @brief 이 헤더의 FUNCTION 가운데 타입 핸들 인자(`ParsedParameterInfo::_handleTargetTypeName`)가 있으면 true 입니다. */
         bool hasHandleArgument() const;
+        /** @brief @p prop 이 값 형식의 상태 코덱(`StateIO::findStateValue`)을 묶을 칸인지입니다 — 내장 표 줄이 아닌 잎을 가진 `RuntimeState` 칸(비트필드 · 접근자 제외). */
+        bool needsStateValue( const ParsedPropertyInfo& prop ) const;
+        /** @brief 이 헤더의 칸 가운데 `needsStateValue` 인 것이 있으면 true 입니다. */
+        bool hasStateValueProperty() const;
         /** @brief 타입 서술자(`TypeDesc`)와 등록자를 출력합니다. */
         void emitTypeRegistrar( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, size_t typeIndex ) const;
         /** @brief 프로퍼티 서술자 표(`kProperties`)와 그 곁 표들 · 값 타입 검사를 출력합니다. */

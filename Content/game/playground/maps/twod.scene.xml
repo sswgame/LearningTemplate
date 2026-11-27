@@ -109,7 +109,7 @@
 					                 _sortingLayer="Foreground"
 					                 _orderInLayer="0" />
 					<WidgetComponent _localID="11339505928329980331" _drawSize="64,8" _worldOffset="0,0.75,0" />
-					<HealthBarComponent _localID="13661083042096604780" _hpRatio="0.7" _bVisible="true" />
+					<HealthBarComponent _localID="13661083042096604780" _hpRatio="0.7" _bVisible="true" _fillColor="0.25,0.85,0.3,1" _trailColor="0.95,0.8,0.25,1" _backgroundColor="0.08,0.08,0.1,0.8" />
 				</_listComponent>
 			</GameObject>
 		</entity>

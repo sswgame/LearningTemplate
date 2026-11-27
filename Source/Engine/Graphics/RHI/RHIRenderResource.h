@@ -18,7 +18,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
@@ -64,8 +64,9 @@ namespace sw
         [[nodiscard]] virtual bool initRHI( IRHIDevice* pDevice );
         /**
          * @brief `initAllForDevice` 가 GPU 생성(`initRHI`) 앞에 워커에서 부릅니다. 디바이스 없이 할 수 있는 준비(파일 읽기 · 해석)만 합니다. 기본은 아무것도 하지 않습니다.
-         * @details 서로 다른 객체로 여러 스레드에서 동시에 불린다 - 자기 상태만 쓰고 다른 리소스 · 디바이스를 만지지 않는다. 그 사이 레지스트리 잠금이 잡혀 있어 리소스를
-         *          만들거나 지울 수 없다. 언리얼 텍스처 스트리밍이 IO 와 GPU 생성을 나누는 것과 같다 - GPU 생성은 디바이스를 쓰는 스레드에 남는다(DX11 즉시 컨텍스트 · GL 컨텍스트).
+         * @details 서로 다른 객체로 여러 스레드에서 동시에 불린다 - 자기 상태만 쓰고 다른 리소스 · 디바이스를 만지지 않는다. 레지스트리 잠금 밖에서 불리므로 그 사이 다른 리소스가
+         *          생기거나 사라질 수 있다. 다른 통보처럼 준비 중인 리소스를 다른 스레드가 파괴하면 소멸자가 단언한다(부르는 쪽이 에셋 로드 · 해제 워커를 먼저 비운다).
+         *          언리얼 텍스처 스트리밍이 IO 와 GPU 생성을 나누는 것과 같다 - GPU 생성은 디바이스를 쓰는 스레드에 남는다(DX11 즉시 컨텍스트 · GL 컨텍스트).
          *          백엔드 교체 · 디바이스 복구 시간이 콘텐츠(텍스처 수)에 비례해 늘지 않게 하는 구조다.
          */
         virtual void prepareRHI() {}

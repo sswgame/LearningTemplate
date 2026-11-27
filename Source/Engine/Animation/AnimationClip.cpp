@@ -8,10 +8,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 
 namespace sw
@@ -342,7 +342,7 @@ namespace sw
     {
         vector<uint8> bytes;
         makeBytes( bytes );
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() );
+        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 
     bool AnimationClip::loadFromAsset( const AssetID& assetID )

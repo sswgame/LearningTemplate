@@ -2,7 +2,7 @@
 // 서버 쪽은 같은 프로토콜 항목의 가짜(`OnlineHostTestUtil` 루프백), 스토어 쪽은 가짜 다리다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyMirror.h"
@@ -13,7 +13,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 
 using namespace sw;
 
@@ -368,7 +368,7 @@ SW_TEST_CASE( EconomyMirrorTest, WalletFollowsTheLedger )
 SW_TEST_CASE( EconomyMirrorTest, InventoryFollowsTheLedger )
 {
     ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( MirrorTestUtil::kCatalogXML, "EconomyMirrorTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( MirrorTestUtil::kCatalogXML, "EconomyMirrorTest" ) );
     Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( catalog, 1 ) );
     const hashed_string stone{ "stone" };

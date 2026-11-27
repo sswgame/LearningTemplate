@@ -4,7 +4,7 @@
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 // Windows 전용 파일 케이스 — 플랫폼 폴더(`Windows/`)라 Windows 에서만 짓는다(파일 안 `#if` 를 두지 않는다).
 
@@ -27,13 +27,13 @@ SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
     sw::string dir = sw::test::makeScratchPath( "SwLongPathRoot" ).str();
     while ( dir.size() < 300 )
         dir += "/segment_padding_for_long_path";
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
     sw::StringBuilder<sw::constant::buffer::kMax1024> filePathBuilder;
     filePathBuilder.appendFormat( "%#/long.txt", dir );
     const sw::AbsolutePath filePath( sw::FileUtil::toDiskPath( filePathBuilder.view() ) );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( filePath, "long path" ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( filePath, "long path" ).has_value() );
     sw::string text;
-    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "long path" ), text );
 
     SW_EXPECT_TRUE( sw::PlatformFileUtil::toWindowsFilePath( filePath.str() ).compare( 0, 4, L"\\\\?\\" ) == 0 );
@@ -42,8 +42,8 @@ SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
     // 접두는 들어가는 쪽 표기다 — 나오는 경로에는 없어 짧은 폴더 아래의 긴 파일도 그 폴더 안으로 판정된다.
     const sw::AbsolutePath shortRoot = sw::test::makeScratchPath( "SwLongPathRoot" );
     sw::string             relativePath;
-    SW_REQUIRE_TRUE( sw::FileUtil::makeRelativePath( shortRoot.str(), filePath.str(), relativePath ) );
-    SW_EXPECT_EQUAL( filePath.str().substr( shortRoot.str().size() + 1 ), sw::FileUtil::normalizeSeparators( relativePath ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::makeRelativePath( shortRoot, filePath, relativePath ) );
+    SW_EXPECT_EQUAL( filePath.str().substr( shortRoot.str().size() + 1 ), sw::PathText::normalizeSeparators( relativePath ) );
 }
 
 /**
@@ -55,7 +55,7 @@ SW_TEST_CASE( FileTest, PathQueriesBeyond4096CharactersSucceed )
     sw::string dir = sw::test::makeScratchPath( "SwVeryLongPathRoot" ).str();
     while ( dir.size() < 4300 )
         dir += "/segment_padding_for_a_path_longer_than_the_old_fixed_buffer";
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
 
     sw::string absolutePath;
     SW_REQUIRE_TRUE( sw::FileUtil::makeAbsolutePath( dir, absolutePath ) );

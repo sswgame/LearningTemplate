@@ -6,7 +6,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshAsset.h"
@@ -269,7 +269,7 @@ SW_TEST_CASE( NavMeshAssetTest, SaveToFileCreatesTheFolder )
     SW_REQUIRE_TRUE( asset.saveToFile( *absPath ) );
 
     vector<uint8> listRead;
-    SW_REQUIRE_TRUE( FileUtil::readFile( *absPath, listRead ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( *absPath, listRead ).has_value() );
     vector<uint8> listExpected;
     asset.writeBytes( listExpected );
     SW_EXPECT_TRUE( listRead == listExpected );

@@ -4,12 +4,12 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
-#include "GameFramework/Kits/Genre/Simulation/ThemePark/ThemePark.h"
+#include "GameFramework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h"
 
 namespace sw
 {
@@ -43,7 +43,7 @@ namespace sw
                                "<FlatRide id=\"cups\" name=\"Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTime=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" "
                                "x=\"45\" z=\"0\" entranceX=\"45\" entranceZ=\"-10\" shape=\"Cylinder\" sizeX=\"6\" sizeY=\"2\" sizeZ=\"6\" color=\"1,1,1,1\"/></ParkLayout>",
                                kParkRules );
-            const bool bLoaded = layout.loadFromXMLText( text.view(), layouts, "ThemeParkTestRules" );
+            const bool bLoaded = layout.loadFromDetachedText( text.view(), layouts, "ThemeParkTestRules" );
             SW_ASSERT( bLoaded );
             (void)bLoaded;
             return layout.getRules();

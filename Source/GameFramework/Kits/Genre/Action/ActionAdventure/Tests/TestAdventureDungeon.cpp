@@ -1,12 +1,12 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureDungeon.h"
+#include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureDungeonCatalog.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
@@ -92,7 +92,7 @@ namespace
 SW_TEST_CASE( AdventureDungeonTest, SmallKeysOpenDoorsAndBelongToOneDungeon )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
@@ -130,7 +130,7 @@ SW_TEST_CASE( AdventureDungeonTest, SmallKeysOpenDoorsAndBelongToOneDungeon )
 SW_TEST_CASE( AdventureDungeonTest, BossAndConditionDoors )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags     flags;
@@ -154,7 +154,7 @@ SW_TEST_CASE( AdventureDungeonTest, BossAndConditionDoors )
 SW_TEST_CASE( AdventureDungeonTest, TreasuresGoToTheDungeonOrTheReward )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags     flags;
@@ -186,7 +186,7 @@ SW_TEST_CASE( AdventureDungeonTest, TreasuresGoToTheDungeonOrTheReward )
 SW_TEST_CASE( AdventureDungeonTest, MapRevealsAndCompassMarks )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags     flags;
@@ -230,7 +230,7 @@ SW_TEST_CASE( AdventureDungeonTest, MapRevealsAndCompassMarks )
 SW_TEST_CASE( AdventureDungeonTest, SwitchesStayOn )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
@@ -260,7 +260,7 @@ SW_TEST_CASE( AdventureDungeonTest, SwitchesStayOn )
 SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
@@ -290,7 +290,7 @@ SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
 SW_TEST_CASE( AdventureDungeonTest, PressurePlatesAndLatches )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
@@ -320,7 +320,7 @@ SW_TEST_CASE( AdventureDungeonTest, PressurePlatesAndLatches )
 SW_TEST_CASE( AdventureDungeonTest, TorchGroupsNeedAllTorchesInTime )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
@@ -377,7 +377,7 @@ SW_TEST_CASE( AdventureDungeonTest, UninitializedStateIsSafe )
     SW_EXPECT_FALSE( state.readState( reading ) );
 
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     state.initialize( catalog );
     SW_REQUIRE_TRUE( state.addSmallKey( kForest ) );
     SW_REQUIRE_TRUE( state.hitSwitch( kForest, kEye, flags ) );
@@ -395,7 +395,7 @@ SW_TEST_CASE( AdventureDungeonTest, UninitializedStateIsSafe )
 SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState original;
     original.initialize( catalog );
     sw::GameFlags flags;
@@ -434,7 +434,7 @@ SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
 SW_TEST_CASE( AdventureDungeonTest, DungeonsMissingFromTheSaveStartFresh )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
@@ -456,7 +456,7 @@ SW_TEST_CASE( AdventureDungeonTest, DungeonsMissingFromTheSaveStartFresh )
 SW_TEST_CASE( AdventureDungeonTest, ReadRejectsBrokenBytes )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     SW_REQUIRE_TRUE( state.addSmallKey( kForest, 5 ) );
@@ -512,13 +512,13 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
 
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<AdventureDungeons>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="noRequires" region="r"><Door id="d" kind="Condition" flag="f"/></Dungeon>
   <Dungeon id="noDuration" region="r"><Device id="d" kind="TimedSwitch" flag="f"/></Dungeon>
   <Dungeon id="noFlag" region="r"><Door id="d"/></Dungeon>
   <Dungeon id="fine" region="r"><Door id="d" flag="f"/></Dungeon>
 </AdventureDungeons>)",
-                                              "broken" ) );
+                                                   "broken" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "noRequires" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "noDuration" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "noFlag" ) ) == nullptr );
@@ -534,13 +534,13 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected
     SW_EXPECT_LOG( "AdventureDungeon.DungeonIdErrorsNot" );
 
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<AdventureDungeons>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="doors" region="r"><Door id="d" flag="a"/><Door id="d" flag="b"/></Dungeon>
   <Dungeon id="chests" region="r"><Treasure id="t" item="x" flag="a"/><Treasure id="t" item="y" flag="b"/></Dungeon>
   <Dungeon id="devices" region="r"><Device id="s" flag="a"/><Device id="s" flag="b"/></Dungeon>
   <Dungeon id="fine" region="r"><Door id="n" flag="a"/><Treasure id="n" item="x" flag="b"/><Device id="n" flag="c"/></Dungeon>
 </AdventureDungeons>)",
-                                              "duplicates" ) );
+                                                   "duplicates" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "doors" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "chests" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "devices" ) ) == nullptr );

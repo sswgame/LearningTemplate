@@ -6,23 +6,23 @@
 #include "pch.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Mesh/Model/MeshPreviewViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -33,7 +33,7 @@ namespace sw::editor
      * @class MeshPreviewPanel
      * @brief 연 메시를 미리보기 씬의 오브젝트 하나(`MeshComponent`)로 보이고, 단계별 정점 수와 임계값 표에서 LOD 를 골라 그 단계만 그리게 합니다.
      * @details 보기 전용이다. `.mesh` 는 모델 임포트의 산출물이라 이 창이 저장하지 않는다(원본을 다시 임포트하면 덮인다). Mesh 종류 중 `.mesh` 만 문서로 받는다
-     *          (`canAcceptDocumentPath`: 같은 종류에 모델 원본 `.fbx` · `.gltf` 도 있다). LOD 는 씬 단위로 고정한다(`MeshLODSystem::setForcedLOD`) — 화면 크기로 고르는 자동 선택은
+     *          (`canAcceptDocumentPath`: 같은 종류에 모델 원본 `.fbx` · `.gltf` 도 있다). LOD 는 씬 단위로 고정한다(`MeshLODSubsystem::setForcedLOD`) — 화면 크기로 고르는 자동 선택은
      *          창이 "Auto" 일 때만 돈다.
      */
     class MeshPreviewPanel : public EditorPreviewPanel
@@ -86,7 +86,7 @@ namespace sw::editor
             /** @brief 열린 메시 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const MeshPreviewPanel* findOpenPanel()
             {
-                return EditorPanelManager::findOpenPanelInEditorContext<MeshPreviewPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<MeshPreviewPanel>();
             }
 
             [[nodiscard]] static bool readVertexCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -199,7 +199,7 @@ namespace sw::editor
         uint32 lod = 1;
         for ( const MeshPreviewLODRow& level : _lodState._listLOD )
         {
-            ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "LODVerticesTrianglesFrom", TextArgumentList().addInteger( "lod", static_cast<int64>( lod ) ).addInteger( "vertexCount", static_cast<int64>( level._vertexCount ) ).addInteger( "indexCount", static_cast<int64>( level._triangleCount ) ).addDecimal( "screenSize", static_cast<float64>( level._screenSize ), 3 ) ).c_str() );
+            ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "LODVerticesTrianglesFrom", TextArgumentList().addInteger( "lod", static_cast<int64>( lod ) ).addInteger( "vertexCount", static_cast<int64>( level._vertexCount ) ).addInteger( "indexCount", static_cast<int64>( level._triangleCount ) ).addDecimal( "error", static_cast<float64>( level._error ), 4 ) ).c_str() );
             ++lod;
         }
         if ( lodCount == 1 )

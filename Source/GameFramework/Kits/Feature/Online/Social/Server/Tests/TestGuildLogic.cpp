@@ -3,11 +3,11 @@
 // 공개 길드 신청, 경험치 · 레벨, 알림과 이벤트, 저장소 실패. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Social/Server/GuildLogic.h"
-#include "GameFramework/Kits/Feature/Online/Social/Server/SocialStoreRecords.h"
+#include "GameFramework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/Tests/SocialTestPolicy.h"
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -198,7 +198,7 @@ namespace
         void grant( AccountID accountID, int64 amount, string_view assetID = "cur.gold" )
         {
             LedgerTransferRequest request;
-            request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), string( assetID ), amount } );
+            request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), string( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/grant/%#/%#/%#", assetID, accountID, amount );
             request._journalKey = string( journalKey.view() );
@@ -1078,7 +1078,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePagesReachEveryItem )
         assetIDBuilder.appendFormat( "item.a%03d", index );
         const string          assetID( assetIDBuilder.view() );
         LedgerTransferRequest request;
-        request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), assetID, 1 + index } );
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), assetID, 1 + index );
         StringBuilder<constant::buffer::kMax64> journalKey;
         journalKey.appendFormat( "test/storage/%#", assetID );
         request._journalKey = string( journalKey.view() );
@@ -1144,7 +1144,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePageSizeIsCappedByTheServer )
         assetIDBuilder.appendFormat( "item.b%#", 100 + index );
         const string          assetID( assetIDBuilder.view() );
         LedgerTransferRequest request;
-        request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), assetID, 1 } );
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), assetID, 1 );
         StringBuilder<constant::buffer::kMax64> journalKey;
         journalKey.appendFormat( "test/storage/%#", assetID );
         request._journalKey = string( journalKey.view() );
@@ -1308,7 +1308,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionBurnsEveryShareRecordPastOnePage )
     tokenBuilder.appendFormat( "%#.%#", ServiceKeyUtil::makeHex64( guildID ), ServiceKeyUtil::makeHex64( kLastDepositor ) );
     const string          token( tokenBuilder.view() );
     LedgerTransferRequest request;
-    request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", token ), "cur.gem", 7 } );
+    request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", token ), "cur.gem", 7 );
     request._journalKey = "test/share.last";
     request._reason     = "test.grant";
     LedgerTransferResult result;

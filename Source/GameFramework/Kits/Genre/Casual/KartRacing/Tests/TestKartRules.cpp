@@ -2,18 +2,19 @@
 
 #include "Core/Encoding/FourCCUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
 
-#include "GameFramework/Kits/Genre/Casual/KartRacing/KartAI.h"
-#include "GameFramework/Kits/Genre/Casual/KartRacing/KartItems.h"
+#include "GameFramework/Kits/Genre/Casual/KartRacing/KartAIDriver.h"
+#include "GameFramework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartRace.h"
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
+#include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include <cstring>
 #include <limits>
@@ -156,8 +157,8 @@ namespace
 
         KartRaceTest()
         {
-            SW_REQUIRE_TRUE( _items.loadFromXMLText( kKartItemsXML, "KartTest" ) );
-            SW_REQUIRE_TRUE( _projectiles.loadFromXMLText( kKartProjectileXML, "KartTest" ) );
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kKartItemsXML, "KartTest" ) );
+            SW_REQUIRE_TRUE( _projectiles.loadFromDetachedText( kKartProjectileXML, "KartTest" ) );
             _settings._countdownTime = 0.0f;
             _settings._bRubberBand   = false;
         }
@@ -473,6 +474,108 @@ SW_TEST_CASE( KartTrackTest, RefusesUnusableDefinitions )
 }
 
 /**
+ * @brief [KartTrackTest] 중심선은 `SplinePath` 하나다. 같은 조절점이면 손으로 푼 닫힌 Catmull-Rom 꺾은선(조절점 사이 16 표본, 수평 누적 거리)과 길이 · 표본 · 투영 · 문이 같고,
+ *        씬 스플라인으로 연 트랙도 같다. 열린 스플라인은 거절한다
+ */
+SW_TEST_CASE( KartTrackTest, TrackReadsTheSharedSpline )
+{
+    SW_EXPECT_LOG( "KartTrack.SplineNotClosed" );
+    const sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, { 0.5f } );
+    sw::KartTrack          track;
+    SW_REQUIRE_TRUE( track.initialize( def ) );
+
+    const sw::vector<sw::float3>& listPoint    = def._listControlPoint;
+    const size_t                  pointCount   = listPoint.size();
+    constexpr int32               kSampleCount = 16;
+    sw::vector<sw::float3>        listExpected;
+    for ( size_t pointIndex = 0; pointIndex < pointCount; ++pointIndex )
+    {
+        for ( int32 sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex )
+        {
+            const float32 t = static_cast<float32>( sampleIndex ) / static_cast<float32>( kSampleCount );
+            listExpected.push_back( sw::float3::catmullRom( listPoint[( pointIndex + pointCount - 1 ) % pointCount], listPoint[pointIndex], listPoint[( pointIndex + 1 ) % pointCount],
+                                                            listPoint[( pointIndex + 2 ) % pointCount], t ) );
+        }
+    }
+    sw::vector<float32> listExpectedDistance;
+    float32             expectedLength = 0.0f;
+    for ( size_t index = 0; index < listExpected.size(); ++index )
+    {
+        listExpectedDistance.push_back( expectedLength );
+        const sw::float3& from = listExpected[index];
+        const sw::float3& to   = listExpected[( index + 1 ) % listExpected.size()];
+        expectedLength += sw::MathUtil::sqrt( ( to._x - from._x ) * ( to._x - from._x ) + ( to._z - from._z ) * ( to._z - from._z ) );
+    }
+    SW_EXPECT_NEAR( expectedLength, track.getLength(), 0.01f );
+    for ( size_t index = 0; index < listExpected.size(); index += 7 )
+    {
+        SW_EXPECT_NEAR( 0.0f, sw::float3::getDistance( listExpected[index], track.sample( listExpectedDistance[index] )._position ), 1.0e-3f );
+        SW_EXPECT_NEAR( listExpectedDistance[index], track.project( listExpected[index] )._distance, 0.01f );
+    }
+    SW_EXPECT_NEAR( expectedLength * 0.5f, track.getGate( 1 )._distance, 0.01f );
+
+    sw::SplinePath scenePath;
+    SW_REQUIRE_TRUE( scenePath.initialize( listPoint, sw::SplineKind::CatmullRom, true, kSampleCount ) );
+    sw::KartTrackDef sceneDef = def;
+    sceneDef._listControlPoint.clear(); // 씬 스플라인 트랙은 점을 적지 않는다
+    sw::KartTrack sceneTrack;
+    SW_REQUIRE_TRUE( sceneTrack.initialize( sceneDef, scenePath ) );
+    SW_EXPECT_NEAR( track.getLength(), sceneTrack.getLength(), 1.0e-4f );
+    SW_EXPECT_NEAR( track.getGate( 1 )._distance, sceneTrack.getGate( 1 )._distance, 1.0e-4f );
+
+    sw::SplinePath openPath;
+    SW_REQUIRE_TRUE( openPath.initialize( listPoint, sw::SplineKind::CatmullRom, false, kSampleCount ) );
+    SW_EXPECT_FALSE( sceneTrack.initialize( sceneDef, openPath ) );
+    SW_EXPECT_FALSE( sceneTrack.isValid() );
+}
+
+/**
+ * @brief [KartTrackTest] 씬 길 싣기: 폭은 길 단면 폭이고, 구간을 적은 표면 구간은 거리 범위를 길 구간에서 읽으며 적지 않은 구간은 그대로다. 없는 구간 · 길 없이 구간을 적으면 거절한다
+ */
+SW_TEST_CASE( KartTrackTest, RoadSuppliesWidthAndZoneSpans )
+{
+    SW_EXPECT_LOG( "KartRacing.RoadSectionMissing" );
+    sw::SplineRoadShape road;
+    road._profile._width = 9.0f;
+    sw::SplineRoadSection sand;
+    sand._id   = "sand";
+    sand._from = 0.7f;
+    sand._to   = 0.74f;
+    road._listSection.push_back( sand );
+
+    sw::KartTrackDef       def = KartTestUtil::makeRingDef( 3, {} );
+    sw::KartSurfaceZoneDef fromRoad;
+    fromRoad._section    = "sand";
+    fromRoad._speedScale = 0.6f;
+    sw::KartSurfaceZoneDef ownSpan;
+    ownSpan._from        = 0.1f;
+    ownSpan._to          = 0.2f;
+    def._listSurfaceZone = { fromRoad, ownSpan };
+
+    sw::KartTrackDef applied = def;
+    SW_REQUIRE_TRUE( applied.applyRoad( &road ) );
+    SW_EXPECT_NEAR( 9.0f, applied._width, kKartTolerance );
+    SW_EXPECT_NEAR( 0.7f, applied._listSurfaceZone[0]._from, kKartTolerance );
+    SW_EXPECT_NEAR( 0.74f, applied._listSurfaceZone[0]._to, kKartTolerance );
+    SW_EXPECT_NEAR( 0.1f, applied._listSurfaceZone[1]._from, kKartTolerance );
+    SW_EXPECT_NEAR( 0.2f, applied._listSurfaceZone[1]._to, kKartTolerance );
+    sw::KartTrack track;
+    SW_REQUIRE_TRUE( track.initialize( applied ) );
+    SW_EXPECT_NEAR( 9.0f, track.getWidth(), kKartTolerance );
+    const sw::KartTrackFrame frame = track.sample( track.getLength() * 0.72f );
+    SW_EXPECT_NEAR( 0.6f, track.sampleSurface( frame._position._x, frame._position._z )._speedScale, kKartTolerance );
+
+    sw::KartTrackDef noRoad = def;
+    SW_EXPECT_FALSE( noRoad.applyRoad( nullptr ) );
+    road._listSection.clear();
+    sw::KartTrackDef missing = def;
+    SW_EXPECT_FALSE( missing.applyRoad( &road ) );
+    sw::KartTrackDef plain = KartTestUtil::makeRingDef( 3, {} );
+    SW_EXPECT_TRUE( plain.applyRoad( nullptr ) ); // 구간을 적지 않은 트랙은 길 없이도 된다
+    SW_EXPECT_NEAR( 12.0f, plain._width, kKartTolerance );
+}
+
+/**
  * @brief [KartTrackTest] 카탈로그: 트랙 하나의 칸을 읽고, 점이 모자란 트랙 · 모르는 자식 · 모르는 원소는 그것만 뺀다. 같은 id 는 뒤의 것이 이긴다
  */
 SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
@@ -495,7 +598,7 @@ SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
   <Mystery/>
 </KartTrackCatalog>)";
     sw::KartTrackCatalog  catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kTrackXML, "KartTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTrackXML, "KartTest" ) );
     SW_EXPECT_TRUE( catalog.find( "short" ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( "odd" ) == nullptr );
     const sw::KartTrackDef* pDef = catalog.find( "ring" );
@@ -546,7 +649,7 @@ SW_TEST_CASE( KartItemsTest, RankTableSelection )
 SW_TEST_CASE( KartItemsTest, RollsByPlace )
 {
     sw::KartItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kKartItemsXML, "KartTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kKartItemsXML, "KartTest" ) );
     sw::GameRandom random;
     random.setSeed( 3 );
     for ( int32 roll = 0; roll < 8; ++roll )
@@ -591,7 +694,7 @@ SW_TEST_CASE( KartItemsTest, ReportsBrokenTables )
   <Mystery/>
 </KartItemCatalog>)";
     sw::KartItemCatalog   catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrokenXML, "KartTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "KartTest" ) );
     const sw::KartRankTable* pOnly = catalog.findRankTable( 1, 0 ); // 아이템이 뒤에 적혀도 표를 읽는다
     SW_REQUIRE_TRUE( pOnly != nullptr );
     SW_EXPECT_EQUAL( 1, pOnly->_toPlace );
@@ -600,7 +703,7 @@ SW_TEST_CASE( KartItemsTest, ReportsBrokenTables )
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     sw::KartItemCatalog   noItems;
     constexpr const utf8* kNoItemsXML = R"(<KartItemCatalog/>)";
-    SW_EXPECT_FALSE( noItems.loadFromXMLText( kNoItemsXML, "KartTest" ) );
+    SW_EXPECT_FALSE( noItems.loadFromDetachedText( kNoItemsXML, "KartTest" ) );
 }
 
 /**
@@ -1222,12 +1325,12 @@ SW_TEST_CASE_F( KartRaceTest, ItemsFlyByTheirProjectile )
     SW_EXPECT_LOG( "KartItems.ItemNeedsProjectile" );
     SW_EXPECT_LOG( "KartRace.ItemProjectileMissing" );
     sw::KartItemCatalog broken;
-    SW_REQUIRE_TRUE( broken.loadFromXMLText( R"(<KartItemCatalog>
+    SW_REQUIRE_TRUE( broken.loadFromDetachedText( R"(<KartItemCatalog>
   <Item id="bare" kind="GreenShell"/>
   <Item id="lost" kind="GreenShell" projectile="ghost_shell"/>
   <Item id="boost" kind="Booster" boost="2"/>
 </KartItemCatalog>)",
-                                             "KartTest" ) );
+                                                  "KartTest" ) );
     SW_EXPECT_TRUE( broken.find( "bare" ) == nullptr );
     SW_REQUIRE_TRUE( _track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
     SW_EXPECT_FALSE( _race.initialize( _settings, _track, &broken, &_projectiles ) );

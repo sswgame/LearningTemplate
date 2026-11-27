@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Subsystem/SubsystemScope.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"

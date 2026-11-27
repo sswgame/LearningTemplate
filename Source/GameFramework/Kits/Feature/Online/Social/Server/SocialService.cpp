@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialService.h"
 
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
@@ -162,7 +162,7 @@ namespace sw
     void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildDeposit> call, const OnlineCallContext& context, const GuildAssetRequest& request )
     {
         GuildRequest guildRequest;
-        guildRequest._assetID     = request._assetID;
+        guildRequest._assetID     = request._assetID.getText();
         guildRequest._amount      = request._amount;
         guildRequest._depositorID = request._depositorID; // 비어 있지 않으면 길드 로직이 Invalid 로 끝낸다
         submitGuild( call._callID, context, GuildOperation::Deposit, guildRequest );
@@ -171,7 +171,7 @@ namespace sw
     void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildWithdraw> call, const OnlineCallContext& context, const GuildAssetRequest& request )
     {
         GuildRequest guildRequest;
-        guildRequest._assetID     = request._assetID;
+        guildRequest._assetID     = request._assetID.getText();
         guildRequest._amount      = request._amount;
         guildRequest._depositorID = request._depositorID;
         submitGuild( call._callID, context, GuildOperation::Withdraw, guildRequest );
@@ -224,7 +224,7 @@ namespace sw
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
-        guildRequest._assetID  = request._assetID;
+        guildRequest._assetID  = request._assetID.getText();
         guildRequest._amount   = request._amount;
         submitGuild( call._callID, context, GuildOperation::GrantWithdrawal, guildRequest );
     }
@@ -233,7 +233,7 @@ namespace sw
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
-        guildRequest._assetID  = request._assetID;
+        guildRequest._assetID  = request._assetID.getText();
         submitGuild( call._callID, context, GuildOperation::RevokeWithdrawal, guildRequest );
     }
 
@@ -259,6 +259,7 @@ namespace sw
         _calls.publishPendingCount();
         for ( const AccountID accountID : _listJoinedAccount )
         {
+            _pSocialLogic->attachAccount( accountID );       // 관계를 읽어 둔다 — 차단 조회가 로그인 직후부터 답을 갖는다
             _pGuildLogic->attachAccount( accountID, nowMs ); // 길드 멤버면 MemberAttached 이벤트가 길드 채널에 넣는다
         }
         _listJoinedAccount.clear();

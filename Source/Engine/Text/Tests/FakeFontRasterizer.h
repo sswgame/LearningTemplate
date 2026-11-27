@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Text/FontCatalog.h"
+#include "Engine/Text/FontCatalogDef.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/GlyphCache.h"
 #include "Engine/Text/IFontRasterizer.h"
@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    class LocalizationManager;
+    class LocalizationSubsystem;
 } // namespace sw
 
 namespace sw::test
@@ -211,7 +211,7 @@ namespace sw::test
          * @param pLocalization 대체 목록을 묻는 곳. 기본은 없음(카탈로그 기본 연쇄만) — 엔진 범위의 것을 쓰면 그 문화권의 대체 가족(테스트 카탈로그에 없다)이
          *        경고를 내어 케이스가 실행 기계의 언어에 기댄다. 문화권을 보는 테스트만 자기 매니저를 넘긴다.
          */
-        explicit FakeFontSubsystemFixture( const LocalizationManager* pLocalization = nullptr )
+        explicit FakeFontSubsystemFixture( const LocalizationSubsystem* pLocalization = nullptr )
             : _pRasterizer{ nullptr }
             , _fontService{}
         {
@@ -235,7 +235,7 @@ namespace sw::test
 
         /**
          * @brief 엔진 프레임 루프처럼 글리프 캐시의 프레임 시계를 올립니다.
-         * @details 엔진 루프 밖에서 UISystem 을 돌리는 테스트는 `update` 앞에서 프레임마다 부릅니다. 시계가 멈추면 글리프 래스터화 예산이
+         * @details 엔진 루프 밖에서 UISubsystem 을 돌리는 테스트는 `update` 앞에서 프레임마다 부릅니다. 시계가 멈추면 글리프 래스터화 예산이
          *          되살아나지 않아 첫 예산 뒤의 글리프가 빠집니다.
          */
         void beginFrame() { _fontService->getGlyphCache().beginFrame(); }

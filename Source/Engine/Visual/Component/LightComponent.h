@@ -6,37 +6,23 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Graphics/Shader/Binding/GPULight.h" // LightKind 와 종류마다의 처리 표(LightKindTable)
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct GPULight;
     struct LensFlareAsset;
 
     /**
-     * @brief 빛 종류입니다(게임 코드가 GPU 칸 상수 `shaderslot::kLightType*` 를 모르고 빛을 종류별로 찾는다). 값은 셰이더의 종류 값과 같다 — `LightComponent.cpp` 가 맞는지 컴파일에서 본다.
-     * @details 컴포넌트 레지스트리의 칸 번호가 이 값이다(`LightComponent::getRegistryIndex`).
-     */
-    enum class LightKind : uint8
-    {
-        Directional = 0,
-        Point,
-        Spot,
-        Point2D,
-        Global2D,
-        Freeform2D,
-    };
-
-    /**
      * @class LightComponent
-     * @brief 빛 하나의 공통 부분입니다. 종류(방향광 · 점광 · 스포트)는 파생이 정하고, 레지스트리와 수집이 그 종류로 나눕니다.
+     * @brief 빛 하나의 공통 부분입니다. 종류(방향광 · 점광 · 스포트 · 면광원)는 파생이 정하고, 레지스트리와 수집이 그 종류로 나눕니다.
      * @details 언리얼 `ULightComponent` 의 자리입니다. 색 · 세기의 세터 · 등록과 해제 · 위치 · 방향 함수는 여기 하나입니다. 새 종류는 파생
-     *          하나(GPU 원소의 자기 칸은 `writeGPULightKindProperties` 재정의) + 셰이더 분기 하나입니다. 수집(`collectSceneLights`)은 종류를 모릅니다.
+     *          하나(GPU 원소의 자기 칸은 `writeGPULightKindProperties` 재정의) + 셰이더 분기 하나 + 처리 표(`LightKindTable`) 한 줄입니다. 수집(`collectSceneLights`)은 종류를 모릅니다.
      *
      *          방향 규약. 파생의 기본 방향은 로컬 방향이고, 월드 회전(부모 포함)이 그것을 돌립니다. 회전이 없는 루트 빛은 기본
      *          방향을 그대로 씁니다. 주의: "로컬 회전이 0 이면 기본 방향, 아니면 전방(+Z)" 처럼 갈라 두면 부모의 회전을 무시하고, 회전이

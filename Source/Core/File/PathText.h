@@ -1,0 +1,98 @@
+/**
+ * @file PathText.h
+ * @brief 경로 글(`/` · `\\` 구분 UTF-8)을 나누고 접고 잇는 함수입니다. 디스크를 보지 않는다. 디스크 I/O 는 `FileUtil`, 경로 값 형식은 `AbsolutePath` · `DiskPath` · `PathKey` 다.
+ * @details 언리얼이 경로 글(`FPaths`)과 디스크(`IFileManager`)를 가르는 것과 같은 자리다. 한 구조체에 글 처리 · 디스크 I/O · 쓰기 정책이 섞여 있던 `FileUtil` 에서 뗐다.
+ *          글로 받는 입구라 형식 경로(`AbsolutePath`)에는 그 형식의 멤버를 먼저 쓴다. 맵 키에는 `normalizePath`, 파일 열기에는 `normalizeSeparators` 를 쓴다.
+ */
+#pragma once
+#include "Core/Container/string.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/StdHeaders.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Path/PathKey.h"
+
+namespace sw
+{
+    /** @brief 경로 글 함수 묶음입니다. 모두 순수 함수라 어느 스레드에서나 부른다. */
+    struct SW_API PathText
+    {
+        /** @brief 전체 경로를 디렉터리와 파일 이름 뷰로 나눕니다(할당 없음). */
+        static void splitPath( string_view fullPath, string_view& outDirectoryPath, string_view& outFileName );
+        /** @brief 경로에서 파일 이름만 반환합니다. */
+        static string getFileNamePart( string_view fullPath );
+        /** @brief 경로의 파일 이름 부분을 뷰로 돌려줍니다(할당 없음). */
+        static void getFileNamePart( string_view fullPath, string_view& outFileName );
+        /** @brief 경로에서 디렉터리만 반환합니다. 부모가 루트면 루트를 남기고(`/a` → `/`, `C:/a` → `C:/`), 루트 자신의 부모는 빈 글입니다. */
+        static string getDirectoryPart( string_view fullPath );
+        /** @brief 경로의 디렉터리 부분을 뷰로 돌려줍니다(할당 없음). */
+        static void getDirectoryPart( string_view fullPath, string_view& outDirectoryPath );
+        /** @brief 마지막 확장자(예: ".hlsl")를 점까지 포함해 반환합니다. 없으면 빈 문자열입니다. */
+        static string getExtension( string_view fileName );
+        /** @brief 마지막 확장자를 뷰로 돌려줍니다(할당 없음). */
+        static void getExtension( string_view fileName, string_view& outExtension );
+        /** @brief 경로가 지정한 확장자로 끝나는지 대소문자 구분 없이 확인합니다(앞의 '.' 는 생략해도 됩니다). ".modifiers.json" 같은 두 단계 접미사도 맞춥니다. */
+        static bool hasExtension( string_view fileName, string_view extension );
+        /** @brief 지정한 확장자 중 하나와 대소문자 구분 없이 일치하는지 확인합니다. */
+        static bool hasAnyExtension( string_view fileName, std::initializer_list<string_view> listExtension );
+        /** @brief 확장자를 바꿉니다. */
+        static string replaceExtension( string_view fileName, string_view extension );
+        /** @brief 확장자를 뗍니다. */
+        static string removeExtension( string_view fileName );
+        /** @brief 확장자를 뗀 부분을 뷰로 돌려줍니다(할당 없음). */
+        static void removeExtension( string_view fileName, string_view& outFileName );
+        /**
+         * @brief @p path 가 @p root 아래(경로 구간 경계 기준)에 있으면 그 아래 부분을 `/` 구분자로(원래 철자) 돌려주고 true 입니다. 루트 자신이거나 밖이면 false 입니다.
+         * @details 글로만 비교합니다(파일 시스템을 보지 않고 `..` 를 만들지 않습니다). 대소문자는 이 OS 의 규칙입니다(Windows 무시 · POSIX 구별) — 부르는 쪽이 고르던 `bIgnoreCase` 는
+         *          없앴다(리눅스에서도 무시를 고르면 대소문자만 다른 바깥 폴더를 안으로 봤다). `makeRelativePath` 는 절대화한 두 경로를 구간별로 맞대어 루트 밖이면 `../` 를 만듭니다.
+         */
+        [[nodiscard]] static bool tryMakePathUnderRoot( string_view root, string_view path, string& outRelative );
+        /**
+         * @brief @p path 에 `..` 구간이 있으면 true 입니다. 포함 판정(`tryMakePathUnderRoot` · `isPathUnderRoot` · `isPathAtOrUnderRoot`)은 이런 경로를 밖으로 본다 —
+         *        글 접두 비교라 `root/../x` 를 안으로 봤다(감사 C-18, 언리얼은 `FPaths::CollapseRelativeDirectories` 뒤 비교). 풀지 않고 거절한다(심볼릭 링크를 지나면 글로 푼 결과가 틀린다).
+         */
+        [[nodiscard]] static bool hasParentComponent( string_view path );
+        /**
+         * @brief @p path 가 @p root 아래(구간 경계 기준, 루트 자신은 아님)인지를 이 OS 의 대소문자 규칙(Windows 무시 · POSIX 구별)으로 봅니다. 글 연산입니다(`..` 를 풀지 않는다).
+         * @details 비교 · 맵 키용 `normalizePath` 는 POSIX 에서도 소문자로 접어 대소문자만 다른 바깥 폴더를 안으로 본다 — 포함 판정은 이것을 쓴다.
+         */
+        [[nodiscard]] static bool isPathUnderRoot( string_view root, string_view path );
+        /** @brief `isPathUnderRoot` 에 루트 자신도 넣은 판입니다. */
+        [[nodiscard]] static bool isPathAtOrUnderRoot( string_view root, string_view path );
+        /**
+         * @brief 디스크 경로를 이 OS 의 비교용 글로 만듭니다 — 구분자 `/`, 끝 구분자 없음, 대소문자는 Windows 만 소문자로 접는다.
+         * @details 같은 형식끼리 `isAtOrUnderComponent` · `==` 로 견주면 포함 · 같음 판정이 OS 규칙을 따른다(감시 접두사처럼 미리 만들어 두는 자리). `normalizePath` 는
+         *          에셋 id · 맵 키용(늘 소문자)이라 디스크 경로의 포함 판정에 쓰지 않는다 — 두 결과는 다른 형식이라 섞이지 않는다.
+         */
+        [[nodiscard]] static ComparableDiskPath makeComparableDiskPath( string_view path );
+        /** @brief 경로가 절대 경로인지 확인합니다. */
+        static bool isAbsolutePath( string_view path );
+        /**
+         * @brief 비교 · 맵 키용으로 경로를 접습니다(`\` 를 `/` 로 바꾸고 소문자로).
+         * @details 결과는 `PathKey` 라 어떤 글로도 암시적으로 바뀌지 않는다 — 디스크 판정(`isPathAtOrUnderRoot` · `isSameDiskPath` …)에 그대로 넘어가지 않는다(리눅스에서 대소문자를 잃는다).
+         *          키 · id 로 꺼낼 때는 `str()` · `view()` 를 적는다. Linux 의 파일 I/O 에는 쓰지 않는다(파일을 열 때는 normalizeSeparators 나 실제 파일 시스템 경로).
+         */
+        [[nodiscard]] static PathKey normalizePath( string_view path );
+        /** @brief I/O 용으로 구분자만 정규화합니다(`\` 를 `/` 로). 대소문자는 그대로 둡니다. */
+        static string normalizeSeparators( string_view path );
+        /** @brief OS 고유의 경로 구분자로 바꿉니다(Windows: `\`, POSIX: `/`). */
+        static string toNativeSeparators( string_view path );
+        /**
+         * @brief 두 디스크 경로가 같은지 이 OS 의 규칙(`makeComparableDiskPath` — 구분자 · 끝 구분자 무시, 대소문자는 Windows 만 무시)으로 봅니다.
+         * @details 예전 `pathsEqualNormalized` 는 `normalizePath`(늘 소문자)로 견줘 리눅스에서 대소문자만 다른 두 파일을 같다고 봤다. 에셋 id 끼리는 `normalizePath` 결과를 `==` 로 견준다.
+         */
+        static bool isSameDiskPath( string_view lhs, string_view rhs );
+        /**
+         * @brief 경로 끝의 `/` · `\` 를 모두 뗍니다. 루트 `/` 와 드라이브 루트 `C:/` · `C:\` 는 남깁니다(`C:` 는 그 드라이브의 현재 폴더라 다른 경로다).
+         * @details 끝 구분자 규칙은 이 하나다 — `getDirectoryPart` · `joinPath` 도 같은 규칙을 쓴다. 구분자는 바꾸지 않는다(필요하면 `normalizeSeparators` 를 먼저).
+         */
+        static string trimTrailingSlashes( string_view path );
+        /**
+         * @brief 글 경로(에셋 id · 설정이 적는 프로젝트 상대 경로 · 폴더 이름)를 `/` 로 이어 붙입니다.
+         * @details 디스크 경로는 받지 않는다 — 절대 루트면 오류(`File.JoinDiskPath`)를 남기고 빈 글이다. 디스크 경로는 `AbsolutePath::join` 이 잇는다(`..` · 널을 거절하고 형식이 남는다).
+         * @param root 글 루트(끝 슬래시와 구분자는 정규화합니다)
+         * @param relative 루트 아래 상대 경로(앞 슬래시 허용, 비어 있으면 root 만)
+         * @return `root` 또는 `root/relative`. root 가 비어 있거나 디스크 경로면 빈 문자열입니다.
+         */
+        static string joinPath( string_view root, string_view relative );
+    };
+} // namespace sw

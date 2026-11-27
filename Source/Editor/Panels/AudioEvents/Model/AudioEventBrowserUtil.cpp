@@ -12,11 +12,11 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Audio/AudioEngine.h"
-#include "Engine/Audio/AudioEvent.h"
-#include "Engine/Audio/AudioSpatial.h"
+#include "Engine/Audio/AudioEventLibrary.h"
+#include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Localization/LocText.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include <algorithm>
 

@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Input/GamepadButton.h"
@@ -33,7 +33,7 @@ namespace sw
 {
     /**
      * @class VirtualCursor
-     * @brief 패드 스틱과 버튼을 마우스 이동 · 버튼 이벤트로 바꿔 `InputManager` 가 OS 이벤트와 같은 경로로 적용하게 합니다.
+     * @brief 패드 스틱과 버튼을 마우스 이동 · 버튼 이벤트로 바꿔 `InputSubsystem` 가 OS 이벤트와 같은 경로로 적용하게 합니다.
      * @details 명령형 게임(RTS · 도시 건설)이 패드만으로 커서를 쓰게 한다. UI 호버와 월드 피킹은 마우스 위치만 읽으므로 따로 고칠 곳이 없다.
      *          꺼 둔 채 시작하고(`setEnabled`), 켠 게임이 패드 A · B 를 커서 버튼으로 쓴다. 실제 마우스가 움직이면 그 위치에서 이어 움직인다.
      */
@@ -57,7 +57,7 @@ namespace sw
          * @brief 이번 프레임의 마우스 이동 · 버튼 이벤트를 @p outListEvent 끝에 더합니다. 꺼져 있거나 패드가 없거나 연결되지 않았으면 아무것도 하지 않습니다.
          * @param pPad 스틱과 버튼을 읽을 패드입니다.
          * @param mousePosition 지금 마우스 위치입니다. 지난 프레임에 낸 위치와 다르면 실제 마우스가 움직인 것이라 거기서 이어 움직입니다.
-         * @param view 커서가 머무는 영역 — 게임 화면의 창 안 사각형입니다(`InputManager::getGameViewRect`, 창 전체가 아니다).
+         * @param view 커서가 머무는 영역 — 게임 화면의 창 안 사각형입니다(`InputSubsystem::getGameViewRect`, 창 전체가 아니다).
          * @param deltaSeconds 프레임 시간입니다.
          */
         void emitFrame( const GamepadDevice* pPad, int2 mousePosition, const InputViewRect& view, float32 deltaSeconds, vector<RawInputEvent>& outListEvent );

@@ -2,11 +2,12 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
@@ -73,7 +74,9 @@ SW_TEST_CASE( XMLBinaryTest, CookedDocumentReadsLikeTheText )
     SW_EXPECT_EQUAL( string( "spring" ), string( root.getAttributeText( "season" ) ) );
     const XMLNode first = root.findChild( "Crop" );
     SW_EXPECT_EQUAL( string( "turnip" ), string( first.getAttributeText( "id" ) ) );
-    SW_EXPECT_EQUAL( 4, first.readRequiredAttribute<int32>( "days" ).value_or( 0 ) );
+    ValidationContext context( "cooked" );
+    SW_EXPECT_EQUAL( 4, first.readRequiredAttribute<int32>( "days", context ).value_or( 0 ) );
+    SW_EXPECT_TRUE( context.getIssues().empty() );
     SW_EXPECT_EQUAL( string( "a <b> & c" ), string( first.findChildText( "Note" ) ) );
     const XMLNode second = first.findNextSibling( "Crop" );
     SW_EXPECT_EQUAL( string( "potato" ), string( second.getAttributeText( "id" ) ) );
@@ -123,7 +126,7 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
         return bytes;
     };
     const vector<uint8> baseBytes = makeCooked( R"(<ItemCatalog><Item id="a" name="n" category="C"/><Item id="b" name="m" category="D"/></ItemCatalog>)" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/items.xml" ), baseBytes.data(), baseBytes.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/items.xml" ), baseBytes.data(), baseBytes.size() ).has_value() );
 
     const AbsolutePath    layerPath  = domain.makeDiskPath( "layers/mod/testproject/data/items.xml" );
     constexpr const utf8* kLayerText = R"(<ItemCatalog><Item id="b" name="changed"/><Item id="c" _base="a" name="added"/></ItemCatalog>)";
@@ -142,10 +145,10 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
         }
         SW_EXPECT_EQUAL( 3u, rowCount );
     };
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( layerPath, kLayerText ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( layerPath, kLayerText ).has_value() );
     const XMLBinaryTestLayers layers( root );
     expectRows();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, layerBytes.data(), layerBytes.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, layerBytes.data(), layerBytes.size() ).has_value() );
     expectRows();
 }
 

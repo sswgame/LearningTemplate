@@ -7,7 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -26,7 +26,7 @@ namespace sw::test
             : _folder{ makeScratchPath( kDomain ) }
             , _bMounted{ SW_FALSE }
         {
-            _bMounted = FileUtil::ensureDirectoryExists( _folder ) && editor::getSubsystem<AssetPaths>().mountDiskDomain( kDomain, _folder );
+            _bMounted = FileUtil::ensureDirectoryExists( _folder ).has_value() && editor::getSubsystem<AssetPaths>().mountDiskDomain( kDomain, _folder );
             SW_EXPECT_TRUE( _bMounted );
         }
         ~EditorScratchDomain()

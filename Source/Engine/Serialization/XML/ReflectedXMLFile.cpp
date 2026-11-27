@@ -11,7 +11,7 @@
 
 namespace sw
 {
-    bool ReflectedXMLFile::loadDescInternal( const AssetID& assetID, void* pDesc, const TypeInfo* pTypeInfo )
+    bool ReflectedXMLFile::loadDescInternal( const AssetID& assetID, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadOptions& options )
     {
         // 낱개 파일 허용 정책은 `AssetIO` 한 곳이 본다 — 실패 뒤 디스크를 다시 읽으면 팩 전용 구성의 거절을 지나간다.
         string text;
@@ -20,10 +20,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Xml.FileNotFound", "XML load failed: %# (%#) - file not found", assetID.view(), pTypeInfo->_name.c_str() );
             return false;
         }
-        return parseDesc( assetID.view(), assetID, text, pDesc, pTypeInfo );
+        return parseDesc( assetID.view(), assetID, text, pDesc, pTypeInfo, options );
     }
 
-    bool ReflectedXMLFile::loadDescFromDiskFileInternal( const DiskPath& diskPath, void* pDesc, const TypeInfo* pTypeInfo )
+    bool ReflectedXMLFile::loadDescFromDiskFileInternal( const DiskPath& diskPath, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadOptions& options )
     {
         // 디스크 파일은 부르는 쪽이 이름(`loadDescFromDiskFile`)으로 고른 것이다 — 에셋 id 읽기가 실패한 뒤 넘어오는 길이 아니다.
         string text;
@@ -32,10 +32,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Xml.FileNotFound", "XML load failed: %# (%#) - file not found", diskPath.str(), pTypeInfo->_name.c_str() );
             return false;
         }
-        return parseDesc( diskPath.str(), AssetID{}, text, pDesc, pTypeInfo );
+        return parseDesc( diskPath.str(), AssetID{}, text, pDesc, pTypeInfo, options );
     }
 
-    bool ReflectedXMLFile::parseDesc( string_view sourceName, const AssetID& assetID, const string& text, void* pDesc, const TypeInfo* pTypeInfo )
+    bool ReflectedXMLFile::parseDesc( string_view sourceName, const AssetID& assetID, const string& text, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadOptions& options )
     {
         if ( pTypeInfo == nullptr )
         {
@@ -51,8 +51,20 @@ namespace sw
         bool   bComposed = false;
         if ( AssetComposer::compose( text, sourceName, AssetComposeContext::forType( *pTypeInfo ).withAsset( assetID ), flatText, bComposed ) == false )
             return false;
+        string_view composedText = bComposed ? string_view( flatText ) : string_view( text );
+        string      transformedText;
+        if ( options._pTransform != nullptr )
+        {
+            if ( options._pTransform( composedText, sourceName, transformedText ) == false )
+                return false; // 까닭은 펼치는 함수가 알렸다
+            if ( transformedText.empty() == false )
+                composedText = transformedText;
+        }
         // 필수 칸은 부모를 펼친 글에서 본다(자식이 물려받은 칸도 적힌 것이다).
-        return XMLSerializer::readStrict( pDesc, *pTypeInfo, bComposed ? string_view( flatText ) : string_view( text ) ).report( sourceName );
+        const bool bRead = XMLSerializer::readStrict( pDesc, *pTypeInfo, composedText ).report( sourceName );
+        if ( options._pOutBaseID != nullptr )
+            *options._pOutBaseID = bRead ? DataInheritance::findBasePath( text ) : string{};
+        return bRead;
     }
 
     bool ReflectedXMLFile::saveDescInternal( const AbsolutePath& absPath, const void* pDesc, const void* pParent, const string_view baseID, const TypeInfo* pTypeInfo )

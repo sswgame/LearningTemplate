@@ -11,8 +11,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
@@ -22,7 +22,7 @@
 namespace sw
 {
     class AssetScanCache;
-    class TaskManager;
+    class TaskSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -83,9 +83,49 @@ namespace sw::editor
         uint32                                   _scannedFileCount{ 0 }; ///< 읽은 텍스트 에셋 수
     };
 
+    /** @brief 바뀐 에셋 id 하나의 읽기 요청입니다. UI 스레드가 색인이 아는 도장을 실어(`EditorAssetIndex::makeChangeRequests`) 워커가 같은 파일을 열지 않게 한다. */
+    struct EditorAssetIndexChangeRequest
+    {
+        string                 _displayPath;      ///< 바뀐 에셋 id(디스크 표기, `/` 구분)
+        string                 _knownDisplayPath; ///< 색인이 아는 줄의 표기(`_bKnown` 일 때)
+        FileStat               _knownStat{};      ///< 색인이 아는 줄의 도장(`_bKnown` 일 때)
+        uint8                  _bKnown       : 1; ///< 색인이 이 파일의 줄을 가졌다
+        uint8                  _bSourceKnown : 1; ///< `.meta` 이고 색인이 그 원본의 줄을 가졌다
+        [[maybe_unused]] uint8 _reserved     : 6;
+
+        EditorAssetIndexChangeRequest()
+            : _displayPath{}
+            , _knownDisplayPath{}
+            , _knownStat{}
+            , _bKnown{ SW_FALSE }
+            , _bSourceKnown{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
+    };
+
+    /** @brief 워커가 디스크에서 읽은 바뀐 줄 하나입니다(`EditorAssetIndex::readChanges`). UI 스레드가 `applyReadChanges` 로 넣는다. */
+    struct EditorAssetIndexChange
+    {
+        string                 _displayPath; ///< 디스크 표기의 에셋 id
+        FileStat               _fileStat{};
+        EditorAssetContent     _content;
+        uint8                  _bGone    : 1; ///< 파일이 없다 — 그 줄을 뺀다(모르는 이름이면 사라진 폴더라 그 아래 줄을 뺀다)
+        [[maybe_unused]] uint8 _reserved : 7;
+
+        EditorAssetIndexChange()
+            : _displayPath{}
+            , _fileStat{}
+            , _content{}
+            , _bGone{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
+    };
+
     /**
      * @class EditorAssetIndex
-     * @brief 콘텐츠 트리의 에셋 색인입니다. 전체 스캔은 워커(`scan`), 바뀐 파일의 적용(`applyChanges`)과 질의는 UI 스레드에서만 합니다.
+     * @brief 콘텐츠 트리의 에셋 색인입니다. 전체 스캔과 바뀐 파일 읽기는 워커(`scan` · `readChanges`), 읽은 줄 넣기(`applyReadChanges`)와 질의는 UI 스레드에서만 합니다.
      * @details 바뀐 파일 하나의 비용은 그 파일의 참조 수에 비례한다 — 전체 목록을 지우거나 정렬하지 않는다(이 색인 앞의 참조 역색인은 파일 하나에도 전체 `removeIf` + 정렬을 했다).
      *          참조는 텍스트에서 `engine/` · `common/` · `game/` · `editor/` · `scratch/` 로 시작하는 경로와 GUID 참조(`guid:<32자>`)다. GUID 참조는 물을 때 지금 경로로 푼다 —
      *          대상을 옮겨도 참조자는 그대로다(옮기기가 글을 고칠 필요가 없다).
@@ -97,12 +137,12 @@ namespace sw::editor
         EditorAssetIndex();
 
         /**
-         * @brief @p resourceRoot(`Content/`)와 작업 도메인 폴더 @p scratchFolder(`AssetPaths::getScratchFolderPath`, 비면 빼고 없어도 뺀다) 아래를 모두 훑어 @p outData 를 짓습니다.
+         * @brief @p contentRoot(`Content/`)와 작업 도메인 폴더 @p scratchFolder(`AssetPaths::getScratchFolderPath`, 비면 빼고 없어도 뺀다) 아래를 모두 훑어 @p outData 를 짓습니다.
          *        워커에서 호출합니다. 텍스트 에셋은 @p pTaskManager 로 파일 단위 병렬로 읽고, nullptr 이면 차례로 읽습니다.
          * @details @p stopToken 이 올라가면 남은 파일을 읽지 않고 돌아온다 — 결과는 불완전하니 부른 쪽이 신호를 다시 읽고 버린다.
          *          @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않는다. 작업 도메인(실행마다 새 사본)의 파일은 캐시에 두지 않는다.
          */
-        static void scan( const AbsolutePath& resourceRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskManager* pTaskManager, const StopToken& stopToken = {}, AssetScanCache* pCache = nullptr );
+        static void scan( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskSubsystem* pTaskManager, const StopToken& stopToken = {}, AssetScanCache* pCache = nullptr );
         /** @brief 훑기 캐시에 두는 값(`EditorAssetContent`)의 판입니다. 참조 뽑기(`extractLinks` · 도메인 표) · 텍스트 에셋 판정 · 정체성 읽기 규칙을 바꾸면 올린다. */
         static constexpr uint32 kScanPayloadVersion = 0;
         /** @brief 스캔한 결과로 색인을 바꿉니다. 이후 `isReady` 가 true 입니다. */
@@ -110,9 +150,15 @@ namespace sw::editor
         /**
          * @brief 바뀐 파일 · 폴더 @p listChangedID(에셋 id)만 고칩니다 — 있으면 다시 읽고(크기 · 시각이 같으면 열지 않는다), 없으면 그 줄(폴더면 그 아래 줄)을 뺍니다.
          * @details 옮기기 · 이름 바꾸기는 옛 id 와 새 id 둘을 넘긴다. GUID 참조는 정체성이 따라가므로 참조자를 다시 읽지 않는다.
-         *          작업 도메인 id(`scratch/…`)는 @p resourceRoot 가 아니라 실행 뿌리 아래에서 읽는다(`AssetPaths::getScratchFolderPath`).
+         *          작업 도메인 id(`scratch/…`)는 @p contentRoot 가 아니라 실행 뿌리 아래에서 읽는다(`AssetPaths::getScratchFolderPath`).
          */
-        void applyChanges( const AbsolutePath& resourceRoot, const vector<string>& listChangedID );
+        void applyChanges( const AbsolutePath& contentRoot, const vector<string>& listChangedID );
+        /** @brief `applyChanges` 의 앞 절반(UI 스레드)입니다 — 바뀐 id 마다 색인이 아는 도장을 실은 요청을 짓습니다. 디스크를 보지 않는다. */
+        void makeChangeRequests( const vector<string>& listChangedID, vector<EditorAssetIndexChangeRequest>& outListRequest ) const;
+        /** @brief `applyChanges` 의 가운데(아무 스레드)입니다 — 요청마다 디스크를 읽어 바뀐 줄을 @p outListChange 에 더합니다. 도장이 같은 파일은 열지 않는다. */
+        static void readChanges( const AbsolutePath& contentRoot, const vector<EditorAssetIndexChangeRequest>& listRequest, vector<EditorAssetIndexChange>& outListChange );
+        /** @brief `applyChanges` 의 뒤 절반(UI 스레드)입니다 — 읽은 줄을 넣고 사라진 줄을 뺍니다. 디스크를 보지 않는다. */
+        void applyReadChanges( vector<EditorAssetIndexChange>&& listChange );
         /** @brief 파일 하나의 글을 디스크 없이 넣습니다(테스트 · 저장 직후의 글). @p assetID 는 디스크 표기 그대로 받는다. @p text 는 텍스트 에셋일 때만 읽는다. */
         void applyText( string_view assetID, string_view text, const FileStat& fileStat = {} );
 
@@ -165,8 +211,8 @@ namespace sw::editor
         static void removeEntry( EditorAssetIndexData& inoutData, const string& assetID );
         /** @brief 파일 @p displayPath(디스크 표기)의 줄을 넣습니다(있던 줄은 먼저 뺀다). */
         static void insertEntry( EditorAssetIndexData& inoutData, string_view displayPath, const FileStat& fileStat, EditorAssetContent&& content );
-        /** @brief 파일 @p displayPath 를 디스크에서 읽어 줄을 고칩니다. 크기 · 시각이 같으면(@p bForce 가 아니면) 열지 않는다. 없으면 줄을 뺀다. */
-        static void refreshFromDisk( EditorAssetIndexData& inoutData, const AbsolutePath& resourceRoot, string_view displayPath, bool bForce );
+        /** @brief 파일 @p displayPath 를 디스크에서 읽어 바뀐 줄을 더합니다. @p pKnown 의 도장 · 표기와 같으면 열지 않는다(nullptr 이면 늘 읽는다). 없으면 사라진 줄이다. */
+        static void readFromDisk( const AbsolutePath& contentRoot, string_view displayPath, const EditorAssetIndexChangeRequest* pKnown, vector<EditorAssetIndexChange>& outListChange );
 
     private:
         EditorAssetIndexData   _data;
@@ -184,8 +230,30 @@ namespace sw::editor
     class EditorAssetIndexScanJob final : public EditorBackgroundJob<AbsolutePath, EditorAssetIndexData>
     {
     public:
-        /** @brief 워커에 @p resourceRoot 아래 스캔을 요청합니다. 이미 대기 중이면 세대를 올리고 오래된 결과는 버립니다. 작업 관리자는 부른 쪽(UI 스레드)이 찾아 넘깁니다. */
-        void request( const AbsolutePath& resourceRoot, TaskManager* pTaskManager );
+        /** @brief 워커에 @p contentRoot 아래 스캔을 요청합니다. 이미 대기 중이면 세대를 올리고 오래된 결과는 버립니다. 작업 관리자는 부른 쪽(UI 스레드)이 찾아 넘깁니다. */
+        void request( const AbsolutePath& contentRoot, TaskSubsystem* pTaskManager );
+
+    private:
+        static void runJob( const TaskArgs& args );
+    };
+
+    /** @brief 바뀐 파일 읽기 잡의 입력입니다. */
+    struct EditorAssetIndexChangeInput
+    {
+        AbsolutePath                          _contentRoot;
+        vector<EditorAssetIndexChangeRequest> _listRequest;
+    };
+
+    /**
+     * @class EditorAssetIndexChangeJob
+     * @brief 바뀐 파일의 읽기(`EditorAssetIndex::readChanges`)를 워커에서 돌립니다. 결과는 UI 스레드가 `applyReadChanges` 로 넣는다.
+     * @details 브랜치 전환 · 대량 임포트는 한 묶음에 수천 개라 UI 스레드에서 읽으면 프레임이 멈춘다. 언리얼 에셋 레지스트리가 디렉터리 감시의 바뀐 파일을 배경 수집기로 읽는 자리다.
+     */
+    class EditorAssetIndexChangeJob final : public EditorBackgroundJob<EditorAssetIndexChangeInput, vector<EditorAssetIndexChange>>
+    {
+    public:
+        /** @brief 워커에 @p listRequest 의 읽기를 요청합니다. 도는 잡이 있으면 그 결과는 버려진다 — 부르는 쪽은 앞 결과를 꺼낸 뒤에 부른다. */
+        void request( const AbsolutePath& contentRoot, vector<EditorAssetIndexChangeRequest>&& listRequest );
 
     private:
         static void runJob( const TaskArgs& args );

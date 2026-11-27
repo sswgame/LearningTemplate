@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -44,21 +44,21 @@ namespace sw
         PROPERTY( Required )
         DataPath _debugKeyInputMap; ///< App 셸 InputMap
         PROPERTY( Required )
-        DataPath _uiInputMap; ///< 런타임 UI 의 행동 맵 — 탐색 · 확인 · 뒤로 · 탭(`UISystem`, Shipping 에도 있다)
+        DataPath _uiInputMap; ///< 런타임 UI 의 행동 맵 — 탐색 · 확인 · 뒤로 · 탭(`UISubsystem`, Shipping 에도 있다)
         PROPERTY( Required )
         DataPath _photoModeInputMap; ///< 포토 모드 자유 카메라의 행동 맵 — 이동 · 오르내림 · 둘러보기 · 기울이기 · 줌 · 노출(`CameraDirectorComponent`, 포토 모드 동안만 읽는다)
         PROPERTY( Required )
         DataPath _cutsceneInputMap; ///< 컷씬 레이어(`Cutscene`)의 행동 맵 — 건너뛰기 · 빨리감기(`SequencePlayerComponent` 가 처음 쓸 때 플레이어 맵에 더한다)
         PROPERTY( Required )
-        DataPath _userSettingsSchema; ///< 플레이어 옵션 메뉴의 엔진 설정 스키마(`UserSettingsManager`)
+        DataPath _userSettingsSchema; ///< 플레이어 옵션 메뉴의 엔진 설정 스키마(`UserSettingsSubsystem`)
         PROPERTY( Required )
         DataPath _telemetrySchema; ///< 엔진 텔레메트리 사건 스키마(`TelemetrySubsystem`)
         PROPERTY( Required )
         DataPath _packStorage; ///< 팩 항목의 저장 방식 — 압축하지 않고 담는 확장자(`PackStorageSettings`, 쿠커 · 모드 팩 빌더)
         PROPERTY( Required )
-        DataPath _cultureTable; ///< 문화권 표 — 복수형 규칙 · 숫자 · 날짜 형식 · 쓰기 방향 · 글꼴 대체(`LocalizationManager`)
+        DataPath _cultureTable; ///< 문화권 표 — 복수형 규칙 · 숫자 · 날짜 형식 · 쓰기 방향 · 글꼴 대체(`LocalizationSubsystem`)
         PROPERTY( Required )
-        DataPath _timeZoneTable; ///< 시간대 표 — IANA 이름 → 표준 오프셋 · 일광 절약 규칙(`LocalizationManager::findTimeZone`)
+        DataPath _timeZoneTable; ///< 시간대 표 — IANA 이름 → 표준 오프셋 · 일광 절약 규칙(`LocalizationSubsystem::findTimeZone`)
         PROPERTY( Required )
         DataPath _localizationProject; ///< 엔진 문자열(설정 메뉴 등)의 로컬라이제이션 프로젝트
         PROPERTY( Required )
@@ -96,7 +96,7 @@ namespace sw
         PROPERTY( Required )
         DataPath _uiConfirmDialog; ///< 공통 확인 대화 상자(`ConfirmDialogScreen` — 제목 · 본문 · 확인 · 취소)
         PROPERTY( Required )
-        DataPath _uiScreenFade; ///< 씬 이동 페이드가 덮는 전체 화면 판(`LoadingScreenController` — 불투명도만 코드가 정한다)
+        DataPath _uiScreenFade; ///< 씬 이동 페이드가 덮는 전체 화면 판(`LoadingScreenSubsystem` — 불투명도만 코드가 정한다)
         PROPERTY( Required )
         DataPath _uiObjectiveMarker; ///< 목표 마커의 내용(`ObjectiveMarkerComponent` — 방향 막대 · 이름 · 거리)
         PROPERTY( Required )
@@ -114,9 +114,9 @@ namespace sw
         PROPERTY( Required )
         DataPath _uiTooltip; ///< 툴팁 화면(`UITooltipSubsystem`)
         PROPERTY( Required )
-        DataPath _uiDebugHUD; ///< 디버그 HUD 설정 창(`DebugHUD`, 개발 빌드)
+        DataPath _uiDebugHUD; ///< 디버그 HUD 설정 창(`DebugHUDSubsystem`, 개발 빌드)
         PROPERTY( Required )
-        DataPath _debugHUDSettingsSchema; ///< 디버그 HUD 설정 스키마(`DebugHUD`, 개발 빌드)
+        DataPath _debugHUDSettingsSchema; ///< 디버그 HUD 설정 스키마(`DebugHUDSubsystem`, 개발 빌드)
 
         // 엔진 설정 표
         PROPERTY( Required )
@@ -128,17 +128,17 @@ namespace sw
         PROPERTY( Required )
         DataPath _surfaceKinds; ///< 표면 종류 표(`SurfaceKindTable`) — 발소리 분류 · 이동 계수 · 발자국. 이름은 물리 재질 이름과 같다
         PROPERTY( Required )
-        DataPath _animationCrowdSettings; ///< 애니메이션 군중 설정 표(`AnimationSystem`, `AnimationCrowdSettings`)
+        DataPath _animationCrowdSettings; ///< 애니메이션 군중 설정 표(`AnimationSubsystem`, `AnimationCrowdSettings`)
         PROPERTY( Required )
-        DataPath _animationLODSettings; ///< 애니메이션 LOD 표(`AnimationSystem`, `AnimationLODSettings`)
+        DataPath _animationLODSettings; ///< 애니메이션 LOD 표(`AnimationSubsystem`, `AnimationLODSettings`)
         PROPERTY( Required )
         DataPath _characterLODSettings; ///< 조립한 캐릭터 메시의 LOD 표(`CharacterLODSettings`, `CharacterLODSettings`)
         PROPERTY( Required )
-        DataPath _meshLODSettings; ///< 메시 LOD · 경계 정책(`MeshLODSystem` · `SkeletalMeshComponent`, `MeshLODSettings`)
+        DataPath _meshLODSettings; ///< 메시 LOD · 경계 정책(`MeshLODSubsystem` · `SkeletalMeshComponent`, `MeshLODSettings`)
         PROPERTY( Required )
         DataPath _lipSyncSettings; ///< 립싱크 표(`FacialAnimationComponent`, `LipSyncSettings`)
         PROPERTY( Required )
-        DataPath _navMeshSettings; ///< 내비메시 설정 표(`SceneNavigation`, `NavMeshSettings`)
+        DataPath _navMeshSettings; ///< 내비메시 설정 표(`SceneNavigationSubsystem`, `NavMeshSettings`)
         PROPERTY( Required )
         DataPath _defaultDestructionProfile; ///< 파괴 프로필(`FractureBaseComponent` — 프로필 칸이 비면 쓴다)
 
@@ -147,6 +147,8 @@ namespace sw
         DataPath _tileMapMaterial; ///< 타일맵 렌더러(`TileMapComponent`) — 픽셀 아트 스프라이트 머티리얼
         PROPERTY( Required )
         DataPath _foliageMaterial; ///< 풀 · 나무 층(`FoliageComponent`)
+        PROPERTY( Required )
+        DataPath _impostorMaterial; ///< 식생 먼 셀의 팔면체 임포스터(`FoliageComponent`, impostor.hlsl) — 아틀라스는 메시마다 인스턴스에 싣는다
         PROPERTY( Required )
         DataPath _terrainMaterial; ///< 지형(`TerrainComponent`)
         PROPERTY( Required )
@@ -293,7 +295,7 @@ namespace sw
         explicit EngineDefaultAssets( ConstructKey ) {}
 
         /**
-         * @brief 리소스(XML)에서 읽은 표를 만듭니다. 빈 경로면 constant::path::kEngineDefaultAssets 를 씁니다.
+         * @brief 에셋(XML)에서 읽은 표를 만듭니다. 빈 경로면 constant::path::kEngineDefaultAssets 를 씁니다.
          * @return 읽지 못했으면 nullptr 입니다(이유는 오류 로그) — 대신 쓸 내장 값은 없다. 테스트 · 쿠커가 데이터에서 읽는 창구다.
          */
         [[nodiscard]] static unique_ptr<EngineDefaultAssets> load( const AssetID& assetID = {} );

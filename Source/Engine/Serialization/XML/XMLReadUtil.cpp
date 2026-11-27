@@ -7,6 +7,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetReadOrigin.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -25,10 +27,10 @@ namespace sw
 
             /**
              * @brief 속성 하나를 @p pParse 로 읽어 @p inoutValue 에 담습니다. 선택 속성(@p bRequired = false)은 없으면 값을 두고 true 입니다.
-             * @details 있는데 읽히지 않거나 필수인데 없으면 어느 파일 · 원소 · 속성인지 오류로 알리고 false 입니다(값은 그대로).
+             * @details 있는데 읽히지 않거나 필수인데 없으면 어느 원소 · 속성인지 @p context 에 오류로 적고 false 입니다(값은 그대로).
              */
             template <typename TVector>
-            [[nodiscard]] static bool readFloatAttribute( const XMLNode& node, const utf8* pAttribute, string_view sourceName, bool bRequired, const utf8* pShape, TVector& inoutValue,
+            [[nodiscard]] static bool readFloatAttribute( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, bool bRequired, const utf8* pShape, TVector& inoutValue,
                                                           bool ( *pParse )( string_view, TVector& ) )
             {
                 const utf8* pText = node.findAttribute( pAttribute );
@@ -36,27 +38,17 @@ namespace sw
                 {
                     if ( bRequired == false )
                         return true;
-                    SW_LOG_ERROR_ID( "GameData.AttributeMissing", "%#: <%#> needs %#=\"%#\"", sourceName, node.getName(), pAttribute, pShape );
+                    context.addError( "GameData.AttributeMissing", "<%#> needs %#=\"%#\"", node.getName(), pAttribute, pShape );
                     return false;
                 }
                 TVector parsed{};
                 if ( pParse( string_view( pText ), parsed ) == false )
                 {
-                    SW_LOG_ERROR_ID( "GameData.AttributeShapeMismatch", "%#: <%#> %#=\"%#\" must be numbers shaped \"%#\"", sourceName, node.getName(), pAttribute, pText, pShape );
+                    context.addError( "GameData.AttributeShapeMismatch", "<%#> %#=\"%#\" must be numbers shaped \"%#\"", node.getName(), pAttribute, pText, pShape );
                     return false;
                 }
                 inoutValue = parsed;
                 return true;
-            }
-
-            /** @brief `readOptionalNumber` 의 몸통입니다. 읽기 · 범위 검사는 `XMLNode` 하나가 하고, 여기서는 어느 파일인지만 덧붙입니다. */
-            template <typename T>
-            [[nodiscard]] static bool readOptionalInRange( const XMLNode& node, const utf8* pAttribute, string_view sourceName, T minValue, T maxValue, T& inoutValue )
-            {
-                if ( node.readOptionalAttributeInRange( pAttribute, minValue, maxValue, inoutValue ) )
-                    return true;
-                SW_LOG_ERROR_ID( "GameData.ValueInvalid", "%#: <%#> has an invalid %# (listed above)", sourceName, node.getName(), pAttribute );
-                return false;
             }
         };
     } // namespace
@@ -64,9 +56,9 @@ namespace sw
 
 namespace sw
 {
-    XMLRootStatus XMLReadUtil::loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, string* pOutAbsPath )
+    XMLRootStatus XMLReadUtil::loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, AssetReadOrigin* pOutOrigin )
     {
-        if ( outDocument.loadAsset( assetID, pOutAbsPath ) == false )
+        if ( outDocument.loadAsset( assetID, pOutOrigin ) == false )
             return XMLRootStatus::NotLoaded;
         outRoot = outDocument.getRoot( pRootName );
         return outRoot.isValid() ? XMLRootStatus::Found : XMLRootStatus::RootMissing;
@@ -89,7 +81,7 @@ namespace sw
         return outRoot.isValid() ? XMLRootStatus::Found : XMLRootStatus::RootMissing;
     }
 
-    hashed_string XMLReadUtil::readOptionalName( const XMLNode& node, const utf8* pAttribute )
+    hashed_string XMLReadUtil::readOptionalName( const XMLNode& node, const utf8* pAttribute, ValidationContext& context )
     {
         const string_view text = StringUtil::trim( node.getAttributeText( pAttribute ) );
         if ( text.empty() )
@@ -98,26 +90,27 @@ namespace sw
         // 빈 이름의 철자(`None`, 대소문자 무시)는 이름 값이 될 수 없다 — 담으면 "적지 않음"과 같아진다(언리얼 `NAME_None` 과 같은 함정).
         // 그 글을 값으로 쓰는 속성(열거형 `align="None"`)은 글 그대로 읽어야 하므로, 이름으로 읽은 것을 오류로 알린다.
         if ( name.empty() )
-            SW_LOG_ERROR_ID( "Xml.EmptyNameSpelled", "<%# %#=\"%#\">: '%#' spells the empty name, so a name cannot hold it - read this attribute as text",
-                             node.getName() != nullptr ? node.getName() : "?", pAttribute, text, text );
+            context.addError( "Xml.EmptyNameSpelled", "<%# %#=\"%#\">: '%#' spells the empty name, so a name cannot hold it - read this attribute as text",
+                              node.getName() != nullptr ? node.getName() : "?", pAttribute, text, text );
         return name;
     }
 
-    bool XMLReadUtil::hasOnlyKnownNames( const XMLNode& node, std::initializer_list<string_view> listAttribute, std::initializer_list<string_view> listChild, string_view context )
+    bool XMLReadUtil::hasOnlyKnownNames( const XMLNode& node, std::initializer_list<string_view> listAttribute, std::initializer_list<string_view> listChild,
+                                         ValidationContext& context )
     {
         bool bKnown = true;
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             if ( VectorUtil::contains( listAttribute, string_view{ attribute.getName() } ) )
                 continue;
-            SW_LOG_ERROR_ID( "Xml.UnknownAttribute", "%#: unknown attribute '%#'", context, attribute.getName() );
+            context.addError( "Xml.UnknownAttribute", "<%#> has unknown attribute '%#'", node.getName(), attribute.getName() );
             bKnown = false;
         }
         for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             if ( VectorUtil::contains( listChild, string_view{ child.getName() } ) )
                 continue;
-            SW_LOG_ERROR_ID( "Xml.UnknownElement", "%#: unknown element '%#'", context, child.getName() );
+            context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
             bKnown = false;
         }
         return bKnown;
@@ -153,11 +146,12 @@ namespace sw
         return false;
     }
 
-    bool XMLReadUtil::loadRootOrWarn( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, string& outSourceName )
+    bool XMLReadUtil::loadRootOrWarn( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, ValidationContext& context )
     {
-        const string_view path = assetID.view();
-        outSourceName          = string( path );
-        switch ( loadRoot( outDocument, assetID, pRootName, outRoot, &outSourceName ) )
+        AssetReadOrigin     origin;
+        const XMLRootStatus status = loadRoot( outDocument, assetID, pRootName, outRoot, &origin );
+        context.setSource( 0, origin.empty() ? string( assetID.view() ) : origin.toString() );
+        switch ( status )
         {
             case XMLRootStatus::Found:
             {
@@ -165,21 +159,21 @@ namespace sw
             }
             case XMLRootStatus::NotLoaded:
             {
-                SW_LOG_WARNING_ID( "Xml.ReadFailed", "Failed to read %#", path );
+                context.addWarning( "Xml.ReadFailed", "Failed to read the document" );
                 return false;
             }
             case XMLRootStatus::RootMissing:
             {
-                SW_LOG_WARNING_ID( "Xml.MissingRoot", "Missing <%#> root in %#", pRootName, outSourceName );
+                context.addWarning( "Xml.MissingRoot", "Missing <%#> root", pRootName );
                 return false;
             }
         }
         return false;
     }
 
-    bool XMLReadUtil::parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const utf8* pRootName, XMLNode& outRoot )
+    bool XMLReadUtil::parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, ValidationContext& context, const utf8* pRootName, XMLNode& outRoot )
     {
-        switch ( parseRoot( outDocument, xmlText, sourceName, pRootName, outRoot ) )
+        switch ( parseRoot( outDocument, xmlText, context.getSourceLabel(), pRootName, outRoot ) )
         {
             case XMLRootStatus::Found:
             {
@@ -187,45 +181,45 @@ namespace sw
             }
             case XMLRootStatus::NotLoaded:
             {
-                SW_LOG_WARNING_ID( "Xml.ParseFailed", "Failed to parse %#", sourceName );
+                context.addWarning( "Xml.ParseFailed", "Failed to parse the document" );
                 return false;
             }
             case XMLRootStatus::RootMissing:
             {
-                SW_LOG_WARNING_ID( "Xml.MissingRoot", "Missing <%#> root in %#", pRootName, sourceName );
+                context.addWarning( "Xml.MissingRoot", "Missing <%#> root", pRootName );
                 return false;
             }
         }
         return false;
     }
 
-    const utf8* XMLReadUtil::findRequiredID( const XMLNode& node, string_view sourceName )
+    const utf8* XMLReadUtil::findRequiredID( const XMLNode& node, ValidationContext& context )
     {
         const utf8* pID = node.findAttribute( "id" );
         if ( StringUtil::isNullOrEmpty( pID ) )
         {
-            SW_LOG_WARNING_ID( "Xml.MissingID", "%#: <%#> without an id - skipped", sourceName, node.getName() );
+            context.addWarning( "Xml.MissingID", "<%#> without an id - skipped", node.getName() );
             return nullptr;
         }
         return pID;
     }
 
-    bool XMLReadUtil::readRequiredName( const XMLNode& node, const utf8* pAttribute, string_view sourceName, hashed_string& outName )
+    bool XMLReadUtil::readRequiredName( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, hashed_string& outName )
     {
-        outName = readOptionalName( node, pAttribute );
+        outName = readOptionalName( node, pAttribute, context );
         if ( outName.empty() == false )
             return true;
-        SW_LOG_ERROR_ID( "Xml.MissingName", "%#: <%#> needs a non-empty name attribute '%#'", sourceName, node.getName() != nullptr ? node.getName() : "?", pAttribute );
+        context.addError( "Xml.MissingName", "<%#> needs a non-empty name attribute '%#'", node.getName() != nullptr ? node.getName() : "?", pAttribute );
         return false;
     }
 
-    void XMLReadUtil::parseNameList( string_view text, vector<hashed_string>& outListName )
+    void XMLReadUtil::parseNameList( string_view text, ValidationContext& context, vector<hashed_string>& outListName )
     {
         outListName.clear();
-        appendNameList( text, outListName );
+        appendNameList( text, context, outListName );
     }
 
-    void XMLReadUtil::appendNameList( string_view text, vector<hashed_string>& outListName )
+    void XMLReadUtil::appendNameList( string_view text, ValidationContext& context, vector<hashed_string>& outListName )
     {
         StringUtil::forEachToken( text, kListSeparators, [&]( string_view token )
         {
@@ -233,7 +227,7 @@ namespace sw
             // 빈 이름의 철자(`none`)는 이름이 될 수 없다 — 목록에 빈 이름이 조용히 들어가지 않게 오류로 알리고 넣지 않는다.
             if ( name.empty() )
             {
-                SW_LOG_ERROR_ID( "Xml.EmptyNameSpelled", "A name list holds '%#', which spells the empty name - skipped", token );
+                context.addError( "Xml.EmptyNameSpelled", "A name list holds '%#', which spells the empty name - skipped", token );
                 return;
             }
             outListName.push_back( name );
@@ -285,45 +279,45 @@ namespace sw
         return true;
     }
 
-    bool XMLReadUtil::readOptionalFloat2( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float2& inoutValue )
+    bool XMLReadUtil::readOptionalFloat2( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, float2& inoutValue )
     {
-        return XMLReadUtilInternal::readFloatAttribute( node, pAttribute, sourceName, false, "x y", inoutValue, &XMLReadUtil::parseFloat2 );
+        return XMLReadUtilInternal::readFloatAttribute( node, pAttribute, context, false, "x y", inoutValue, &XMLReadUtil::parseFloat2 );
     }
 
-    bool XMLReadUtil::readOptionalFloat3( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float3& inoutValue )
+    bool XMLReadUtil::readOptionalFloat3( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, float3& inoutValue )
     {
-        return XMLReadUtilInternal::readFloatAttribute( node, pAttribute, sourceName, false, "x y z", inoutValue, &XMLReadUtil::parseFloat3 );
+        return XMLReadUtilInternal::readFloatAttribute( node, pAttribute, context, false, "x y z", inoutValue, &XMLReadUtil::parseFloat3 );
     }
 
-    bool XMLReadUtil::readRequiredFloat3( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float3& outValue )
+    bool XMLReadUtil::readRequiredFloat3( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, float3& outValue )
     {
-        return XMLReadUtilInternal::readFloatAttribute( node, pAttribute, sourceName, true, "x y z", outValue, &XMLReadUtil::parseFloat3 );
+        return XMLReadUtilInternal::readFloatAttribute( node, pAttribute, context, true, "x y z", outValue, &XMLReadUtil::parseFloat3 );
     }
 
-    bool XMLReadUtil::readOptionalNumber( const XMLNode& node, const utf8* pAttribute, string_view sourceName, int32 minValue, int32 maxValue, int32& inoutValue )
+    bool XMLReadUtil::readOptionalNumber( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, int32 minValue, int32 maxValue, int32& inoutValue )
     {
-        return XMLReadUtilInternal::readOptionalInRange( node, pAttribute, sourceName, minValue, maxValue, inoutValue );
+        return node.readOptionalAttributeInRange( pAttribute, minValue, maxValue, inoutValue, context );
     }
 
-    bool XMLReadUtil::readOptionalNumber( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float32 minValue, float32 maxValue, float32& inoutValue )
+    bool XMLReadUtil::readOptionalNumber( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, float32 minValue, float32 maxValue, float32& inoutValue )
     {
-        return XMLReadUtilInternal::readOptionalInRange( node, pAttribute, sourceName, minValue, maxValue, inoutValue );
+        return node.readOptionalAttributeInRange( pAttribute, minValue, maxValue, inoutValue, context );
     }
 
-    bool XMLReadUtil::readOptionalBool( const XMLNode& node, const utf8* pAttribute, bool& inoutValue )
+    bool XMLReadUtil::readOptionalBool( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, bool& inoutValue )
     {
         optional<bool> value;
-        if ( node.readOptionalAttribute( pAttribute, value ) == false )
+        if ( node.readOptionalAttribute( pAttribute, value, context ) == false )
             return false;
         if ( value.has_value() )
             inoutValue = *value;
         return true;
     }
 
-    bool XMLReadUtil::readOptionalFlag( const XMLNode& node, const utf8* pAttribute, uint8& inoutFlag )
+    bool XMLReadUtil::readOptionalFlag( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, uint8& inoutFlag )
     {
         bool bValue = inoutFlag != SW_FALSE;
-        if ( readOptionalBool( node, pAttribute, bValue ) == false )
+        if ( readOptionalBool( node, pAttribute, context, bValue ) == false )
             return false;
         inoutFlag = bValue ? SW_TRUE : SW_FALSE;
         return true;

@@ -4,7 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
@@ -23,7 +23,7 @@ namespace
     {
         static constexpr const utf8* kFolder   = "tests_domain_roundtrip";
         static constexpr const utf8* kRelative = "tests_domain_roundtrip/shared.txt";
-        static constexpr const utf8* kGamePack = "game/playground"; ///< 테스트 호스트의 활성 팩(`ResourceEntryRefusesOSPathsInEveryContentSource` 와 같은 팩)
+        static constexpr const utf8* kGamePack = "game/playground"; ///< 테스트 호스트의 활성 팩(`AssetEntryRefusesOSPathsInEveryContentSource` 와 같은 팩)
 
         static AbsolutePath makeDomainFolder( const string& domain ) { return ProcessRoots::get()._content.join( domain ).join( kFolder ); }
         static string       makeID( const string& domain )
@@ -50,7 +50,7 @@ namespace
             for ( const string& domain : { string( "common" ), string( DomainRoundTripInternal::kGamePack ) } )
             {
                 const AbsolutePath folder = DomainRoundTripInternal::makeDomainFolder( domain );
-                if ( FileUtil::ensureDirectoryExists( folder ) == false || FileUtil::writeTextFile( folder.join( "shared.txt" ), domain ) == false )
+                if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false || FileUtil::writeTextFile( folder.join( "shared.txt" ), domain ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> text;
                     formatstring( text.data(), text.capacity(), "could not write the shared file under %#", folder.str() );
@@ -104,7 +104,7 @@ SW_TEST_CASE( DomainRoundTripTest, OnlyTheOpenedDomainFileChanges )
     const optional<DiskPath> relativeTarget = paths.toDiskPath( Internal::kRelative );
     SW_REQUIRE_TRUE( relativeTarget.has_value() );
     SW_EXPECT_EQUAL( Internal::makeID( winner ), paths.toAssetID( *relativeTarget ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( relativeTarget->str() ), "edited-relative" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( relativeTarget->str() ), "edited-relative" ).has_value() );
     SW_EXPECT_EQUAL( string( "edited-relative" ), Internal::readDisk( winner ) );
     SW_EXPECT_EQUAL( loser, Internal::readDisk( loser ) );
 
@@ -118,7 +118,7 @@ SW_TEST_CASE( DomainRoundTripTest, OnlyTheOpenedDomainFileChanges )
         StringBuilder<constant::buffer::kMax64> editedBuilder;
         editedBuilder.appendFormat( "edited-%#", domain );
         const string edited = string( editedBuilder.view() );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( target->str() ), edited ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( target->str() ), edited ).has_value() );
         SW_EXPECT_EQUAL( edited, Internal::readDisk( domain ) );
         SW_EXPECT_EQUAL( before, Internal::readDisk( other ) );
         SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ Internal::makeID( domain ) }, text ) );

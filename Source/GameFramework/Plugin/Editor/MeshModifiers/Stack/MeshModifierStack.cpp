@@ -441,7 +441,7 @@ namespace sw::editor
     void MeshModifierStack::finishApply( MeshModifierMesh& inoutMesh ) const
     {
         if ( _bRecomputeNormals )
-            MeshModifierUtil::recomputeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
+            MeshModifier::recomputeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
     }
 
     expected<string> MeshModifierStack::makeJSONText( int32 indent ) const
@@ -514,13 +514,13 @@ namespace sw::editor
                              absPath.str() );
             return false;
         }
-        return FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( text->data() ), text->size() );
+        return FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( text->data() ), text->size() ).has_value();
     }
 
     bool MeshModifierStack::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        if ( FileUtil::readTextFile( absolutePath, text ) == false )
+        if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
             return false;
         return readJSONText( text );
     }

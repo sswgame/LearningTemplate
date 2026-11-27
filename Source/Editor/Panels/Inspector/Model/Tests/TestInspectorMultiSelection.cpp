@@ -1,12 +1,12 @@
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Commands/Scene/EditorMultiEdit.h"
+#include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Inspector/Model/InspectorMultiSelection.h"
 
@@ -16,7 +16,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 // InspectorMultiSelectionTest — 여러 오브젝트를 고른 인스펙터의 활성 칸 · 공통 아닌 컴포넌트 수 · 혼합 판정. 씬 밖의 지역 매니저로 본다.
 
@@ -102,11 +102,11 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
     using Internal = InspectorMultiSelectionTestInternal;
     using Multi    = sw::editor::InspectorMultiSelection;
 
-    SW_REQUIRE_NOT_NULL( sw::editor::findSubsystem<sw::SceneManager>() ); // 없으면 기록이 남지 않아 아래가 뜻이 없다
+    SW_REQUIRE_NOT_NULL( sw::editor::findSubsystem<sw::SceneSubsystem>() ); // 없으면 기록이 남지 않아 아래가 뜻이 없다
     sw::editor::EditorContext* pContext = sw::editor::findSubsystem<sw::editor::EditorContext>();
     SW_REQUIRE_NOT_NULL( pContext );
-    sw::editor::EditorWorkspace& workspace = pContext->getSubsystem<sw::editor::EditorWorkspace>();
-    const bool                   bWasDirty = workspace.isSceneDirty();
+    sw::editor::EditorWorkspaceSubsystem& workspace = pContext->getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
+    const bool                            bWasDirty = workspace.isSceneDirty();
 
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }

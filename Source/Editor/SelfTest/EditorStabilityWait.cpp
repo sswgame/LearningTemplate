@@ -14,7 +14,7 @@
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Renderer/Capture/CaptureReadiness.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -36,7 +36,7 @@ namespace sw::editor
         const EditorDockLayout* pDockLayout   = editor::findSubsystem<EditorDockLayout>();
         const bool              bScreenStable = AutomationEnvironmentSteps::isWindowResizeApplied() && pDockLayout != nullptr && pDockLayout->isApplyPending() == false &&
                                    EditorSelfTestInput::hasPendingEvents() == false && EditorSelfTestInput::isLayoutStableAfter( _waitSerial );
-        const bool                              bSceneStable  = editor::getSubsystem<SceneManager>().isTransitioning() == false;
+        const bool                              bSceneStable  = editor::getSubsystem<SceneSubsystem>().isTransitioning() == false;
         const bool                              bAssetsStable = CaptureReadiness::countPendingJobs( pActiveManager ) == 0;
         const AutomationWaitingCondition        pendingJob    = AutomationStepRegistry::findFinishBlocker(); // 뒤에 끝날 일(저장 · 스크린샷 · 캡처 쓰기) — 모듈이 제 일을 등록한다
         const AutomationReadiness               readiness     = _stability.advance( bScreenStable, bSceneStable && bAssetsStable && pendingJob.isWaiting() == false );

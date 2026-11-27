@@ -1,6 +1,6 @@
 // EXPECT-ERROR: value is not a whole number of at least 1
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

@@ -11,14 +11,15 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Content/AssetPaths.h"
 
 namespace sw
 {
+    class ValidationContext;
     /** @brief 시나리오 하나가 쓰는 폴더의 원본과 사본입니다(`<Scratch from as>`). 둘 다 에셋 id 입니다. */
     struct SW_API AutomationScratchFolder
     {
@@ -26,7 +27,7 @@ namespace sw
         string _scratchID{}; ///< 사본 폴더(시나리오가 적은 `as=` 그대로). `scratch/` 로 시작해야 한다
 
         /** @brief 두 id 가 맞는 모양인지 봅니다(빈 값 · `..` · 사본이 `scratch/` 밖 · 원본이 `scratch/` 안이면 그 이유). */
-        [[nodiscard]] expected<void> validate() const;
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw
 

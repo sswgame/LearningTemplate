@@ -1,16 +1,17 @@
 /**
  * @file RHIFormatInfo.h
- * @brief RHIFormat 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수)을 적은 공통 표입니다. 백엔드 변환 표의 순서 대조도 여기 있습니다.
- * @details 형식 하나를 더할 때 공통 지식은 이 표 한 줄이고, 백엔드는 자기 표 한 줄씩이다(GL · Vulkan · DXGI). 표는 열거 순서로 적고 `constexpr` 로 대조한다 —
- *          `-Wswitch-enum` 대신 `static_assert` 가 빠뜨림과 칸 밀림을 잡는다. 언리얼 `GPixelFormats`(형식마다 블록 · 바이트 · 플랫폼 형식 한 줄)와 같은 모양이다(기억).
+ * @brief RHIFormat 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수)을 적은 공통 표입니다. 백엔드 표도 같은 `makeKeyedEnumTable` 로 적습니다.
+ * @details 형식 하나를 더할 때 공통 지식은 이 표 한 줄이고, 백엔드는 자기 표 한 줄씩이다(GL · Vulkan · DXGI). 표는 줄마다 열거자를 적는 `makeKeyedEnumTable` 이라
+ *          빠뜨림과 칸 밀림이 컴파일 오류다. 언리얼 `GPixelFormats`(형식마다 블록 · 바이트 · 플랫폼 형식 한 줄)와 같은 모양이다(기억).
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 
 namespace sw
 {
@@ -31,7 +32,6 @@ namespace sw
     /** @brief RHIFormat 하나의 공통 사실입니다. `RHIFormatInfoTable` 이 유일한 원본입니다. */
     struct RHIFormatInfo
     {
-        RHIFormat          _format;
         RHIFormatBlockInfo _block;
         uint8              _bRenderable : 1; ///< 렌더 타깃 · 깊이 첨부로 만들 수 있다. 네 백엔드가 모두 보장하는 포맷만이다(블록 압축 · Unknown 은 안 된다. R32G32B32_FLOAT 는 D3D11 · D3D12 · Vulkan 모두 선택 사항이라 뺀다)
         uint8              _bDepth      : 1; ///< 깊이 포맷이다
@@ -41,44 +41,40 @@ namespace sw
 
 namespace sw
 {
-    /** @brief RHIFormat 열거자 수입니다. 새 포맷은 맨 뒤에 잇고 이 값을 함께 올린다 — 공통 · 백엔드 표의 대조가 모두 이 값을 본다. */
-    inline constexpr size_t kRHIFormatCount = static_cast<size_t>( RHIFormat::R10G10B10A2_UNORM ) + 1;
-
     /** @brief 형식 공통 표입니다. 값 번호가 곧 행 번호입니다(`RHIFormat` 은 기존 번호를 바꾸지 않는다). */
     struct RHIFormatInfoTable
     {
-        static constexpr RHIFormatInfo kArrRow[] = {
-            {    RHIFormat::R8G8B8A8_UNORM,  { 1, 1, 4 }, 1, 0, 0},
-            {    RHIFormat::B8G8R8A8_UNORM,  { 1, 1, 4 }, 1, 0, 0},
-            {RHIFormat::R16G16B16A16_FLOAT,  { 1, 1, 8 }, 1, 0, 1},
-            { RHIFormat::D24_UNORM_S8_UINT,  { 1, 1, 0 }, 1, 1, 0},
-            {   RHIFormat::R32G32B32_FLOAT, { 1, 1, 12 }, 0, 0, 1},
-            {      RHIFormat::R32G32_FLOAT,  { 1, 1, 8 }, 1, 0, 1},
-            {         RHIFormat::R32_FLOAT,  { 1, 1, 4 }, 1, 0, 1},
-            {           RHIFormat::Unknown,  { 1, 1, 0 }, 0, 0, 0},
-            {         RHIFormat::BC1_UNORM,  { 4, 4, 8 }, 0, 0, 0},
-            {         RHIFormat::BC2_UNORM, { 4, 4, 16 }, 0, 0, 0},
-            {         RHIFormat::BC3_UNORM, { 4, 4, 16 }, 0, 0, 0},
-            {         RHIFormat::BC4_UNORM,  { 4, 4, 8 }, 0, 0, 0},
-            {         RHIFormat::BC5_UNORM, { 4, 4, 16 }, 0, 0, 0},
-            {         RHIFormat::BC7_UNORM, { 4, 4, 16 }, 0, 0, 0},
-            {         RHIFormat::BC6H_UF16, { 4, 4, 16 }, 0, 0, 0},
-            {          RHIFormat::R8_UNORM,  { 1, 1, 1 }, 1, 0, 0},
-            {      RHIFormat::R16G16_SNORM,  { 1, 1, 4 }, 1, 0, 0},
-            {    RHIFormat::ASTC_4x4_UNORM, { 4, 4, 16 }, 0, 0, 0},
-            {  RHIFormat::ETC2_RGBA8_UNORM, { 4, 4, 16 }, 0, 0, 0},
-            {     RHIFormat::EAC_R11_UNORM,  { 4, 4, 8 }, 0, 0, 0},
-            {    RHIFormat::EAC_RG11_UNORM, { 4, 4, 16 }, 0, 0, 0},
-            {RHIFormat::R32G32B32A32_FLOAT, { 1, 1, 16 }, 0, 0, 1},
-            {      RHIFormat::R16G16_FLOAT,  { 1, 1, 4 }, 1, 0, 1},
-            { RHIFormat::R10G10B10A2_UNORM,  { 1, 1, 4 }, 1, 0, 0},
-        };
+        static constexpr auto kArrRow = makeKeyedEnumTable<RHIFormat, RHIFormatInfo>( {
+            {    RHIFormat::R8G8B8A8_UNORM,  { { 1, 1, 4 }, 1, 0, 0 }},
+            {    RHIFormat::B8G8R8A8_UNORM,  { { 1, 1, 4 }, 1, 0, 0 }},
+            {RHIFormat::R16G16B16A16_FLOAT,  { { 1, 1, 8 }, 1, 0, 1 }},
+            { RHIFormat::D24_UNORM_S8_UINT,  { { 1, 1, 0 }, 1, 1, 0 }},
+            {   RHIFormat::R32G32B32_FLOAT, { { 1, 1, 12 }, 0, 0, 1 }},
+            {      RHIFormat::R32G32_FLOAT,  { { 1, 1, 8 }, 1, 0, 1 }},
+            {         RHIFormat::R32_FLOAT,  { { 1, 1, 4 }, 1, 0, 1 }},
+            {           RHIFormat::Unknown,  { { 1, 1, 0 }, 0, 0, 0 }},
+            {         RHIFormat::BC1_UNORM,  { { 4, 4, 8 }, 0, 0, 0 }},
+            {         RHIFormat::BC2_UNORM, { { 4, 4, 16 }, 0, 0, 0 }},
+            {         RHIFormat::BC3_UNORM, { { 4, 4, 16 }, 0, 0, 0 }},
+            {         RHIFormat::BC4_UNORM,  { { 4, 4, 8 }, 0, 0, 0 }},
+            {         RHIFormat::BC5_UNORM, { { 4, 4, 16 }, 0, 0, 0 }},
+            {         RHIFormat::BC7_UNORM, { { 4, 4, 16 }, 0, 0, 0 }},
+            {         RHIFormat::BC6H_UF16, { { 4, 4, 16 }, 0, 0, 0 }},
+            {          RHIFormat::R8_UNORM,  { { 1, 1, 1 }, 1, 0, 0 }},
+            {      RHIFormat::R16G16_SNORM,  { { 1, 1, 4 }, 1, 0, 0 }},
+            {    RHIFormat::ASTC_4x4_UNORM, { { 4, 4, 16 }, 0, 0, 0 }},
+            {  RHIFormat::ETC2_RGBA8_UNORM, { { 4, 4, 16 }, 0, 0, 0 }},
+            {     RHIFormat::EAC_R11_UNORM,  { { 4, 4, 8 }, 0, 0, 0 }},
+            {    RHIFormat::EAC_RG11_UNORM, { { 4, 4, 16 }, 0, 0, 0 }},
+            {RHIFormat::R32G32B32A32_FLOAT, { { 1, 1, 16 }, 0, 0, 1 }},
+            {      RHIFormat::R16G16_FLOAT,  { { 1, 1, 4 }, 1, 0, 1 }},
+            { RHIFormat::R10G10B10A2_UNORM,  { { 1, 1, 4 }, 1, 0, 0 }},
+        } );
 
         /** @brief 포맷의 행입니다. 범위 밖 값이면 `Unknown` 행입니다. */
         static constexpr const RHIFormatInfo& find( RHIFormat format )
         {
-            const size_t index = static_cast<size_t>( format );
-            return index < kRHIFormatCount ? kArrRow[index] : kArrRow[static_cast<size_t>( RHIFormat::Unknown )];
+            return format < RHIFormat::Count ? kArrRow[format] : kArrRow[RHIFormat::Unknown];
         }
     };
 } // namespace sw
@@ -87,25 +83,11 @@ namespace sw
 {
     /**
      * @struct RHIFormatUtil
-     * @brief `RHIFormat` 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수 · 이름)을 읽는 static 함수 묶음입니다. 열거라 멤버를 둘 수 없어 `TextureImportFormatUtil` 과 같은 꼴로 둔다.
+     * @brief `RHIFormat` 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수 · 이름)을 읽는 static 함수 묶음입니다. 열거라 멤버를 둘 수 없어 `TextureImportFormatTable` 과 같은 꼴로 둔다.
      * @details 예전에는 자유 함수 열 개가 이름공간에 흩어져 있었다. 언리얼 `GPixelFormats` 조회 · `IsBlockCompressedFormat` 자리다.
      */
     struct SW_API RHIFormatUtil
     {
-        /** @brief 형식 표 @p arrRow(`_format` 칸을 가진 행)가 RHIFormat 열거자를 빠짐없이 열거 순서로 적었는지 봅니다. 백엔드 표는 이것을 `static_assert` 로 건다. */
-        template <typename TRow, size_t kRowCount>
-        [[nodiscard]] static constexpr bool isTableInOrder( const TRow ( &arrRow )[kRowCount] )
-        {
-            if ( kRowCount != kRHIFormatCount )
-                return false;
-            for ( size_t index = 0; index < kRowCount; ++index )
-            {
-                if ( static_cast<size_t>( arrRow[index]._format ) != index )
-                    return false;
-            }
-            return true;
-        }
-
         /** @brief 포맷의 이름입니다 — 파이프라인 XML 이 쓰는 이름(리플렉션된 열거자 이름)이고, 모르는 값은 `(unknown)` 입니다. 렌더 타깃 목록 · 진단 표시가 읽습니다. */
         [[nodiscard]] static const utf8* getName( RHIFormat format );
 
@@ -135,13 +117,13 @@ namespace sw
          * @brief 백엔드 형식 표 @p arrRow 에서 네이티브 값 @p nativeValue 의 RHIFormat 을 찾습니다(역매핑). 없으면 `nullopt` 입니다.
          * @details 정방향 표 하나를 거꾸로 훑는다 — 역방향 표를 따로 두면 형식을 더할 때 한쪽만 고친다. `Unknown` 행은 찾지 않는다(첨부 없음).
          */
-        template <typename TRow, size_t kRowCount, typename TNative>
-        [[nodiscard]] static optional<RHIFormat> findOfNative( const TRow ( &arrRow )[kRowCount], TNative TRow::* pNativeField, TNative nativeValue )
+        template <typename TRow, typename TNative>
+        [[nodiscard]] static optional<RHIFormat> findOfNative( const EnumArray<RHIFormat, TRow>& table, TNative TRow::* pNativeField, TNative nativeValue )
         {
-            for ( const TRow& row : arrRow )
+            for ( const RHIFormat format : EnumRange<RHIFormat>{} )
             {
-                if ( row._format != RHIFormat::Unknown && row.*pNativeField == nativeValue )
-                    return row._format;
+                if ( format != RHIFormat::Unknown && table[format].*pNativeField == nativeValue )
+                    return format;
             }
             return nullopt;
         }
@@ -170,5 +152,4 @@ namespace sw
             return nullopt;
         }
     };
-    static_assert( RHIFormatUtil::isTableInOrder( RHIFormatInfoTable::kArrRow ), "RHIFormatInfoTable::kArrRow needs one row per RHIFormat, in enumerator order" );
 } // namespace sw

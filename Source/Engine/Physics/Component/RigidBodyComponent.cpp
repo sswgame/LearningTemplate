@@ -12,8 +12,8 @@
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/Scene/PhysicsPoseStore.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
@@ -74,7 +74,7 @@ namespace sw
         , _bInterpolate{ true }
         , _socketPhysics{ *this }
         , _pPosePage{ nullptr }
-        , _poseSlot{ PhysicsPoseStore::kInvalidSlot }
+        , _poseSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
         , _pendingField{}
         , _frameField{}
         , _worldScale{ 1.0f, 1.0f, 1.0f }
@@ -85,12 +85,12 @@ namespace sw
         , _appliedBodyType{ PhysicsBodyType::Dynamic }
         , _bRestPoseWritten{ false }
     {
-        _poseSlot = engine::getSubsystem<PhysicsPoseStore>().getStore<PhysicsDimension3D>().allocateSlot( this, _pPosePage );
+        _poseSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getStore<PhysicsDimension3D>().allocateSlot( this, _pPosePage );
     }
 
     RigidBodyComponent::~RigidBodyComponent()
     {
-        engine::getSubsystem<PhysicsPoseStore>().getStore<PhysicsDimension3D>().freeSlot( _poseSlot );
+        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getStore<PhysicsDimension3D>().freeSlot( _poseSlot );
     }
 
     PhysicsBodyHandle RigidBodyComponent::getBodyHandle() const
@@ -234,7 +234,7 @@ namespace sw
         _pendingField.combine( sample );
     }
 
-    float32 RigidBodyComponent::computeRelativeDensity( const ScenePhysics& physics ) const
+    float32 RigidBodyComponent::computeRelativeDensity( const ScenePhysicsSubsystem& physics ) const
     {
         const PhysicsSettings* pSettings = physics.findSettings();
         if ( pSettings == nullptr || pSettings->_listMaterial.empty() )
@@ -342,7 +342,7 @@ namespace sw
         }
     }
 
-    PhysicsBodyDesc3D RigidBodyComponent::makeBodyDesc( const ScenePhysics& physics, const float3& position, const quaternion& rotation, const float3& scale ) const
+    PhysicsBodyDesc3D RigidBodyComponent::makeBodyDesc( const ScenePhysicsSubsystem& physics, const float3& position, const quaternion& rotation, const float3& scale ) const
     {
         PhysicsBodyDesc3D desc;
         desc._listShape.reserve( _listShape.size() );
@@ -367,7 +367,7 @@ namespace sw
         return desc;
     }
 
-    void RigidBodyComponent::appendStaticBodies3D( const ScenePhysics& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
+    void RigidBodyComponent::appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
     {
         const bool bStaticBlocker = _bodyType == PhysicsBodyType::Static && _bTrigger == false && _listShape.empty() == false && getOwner() != nullptr;
         if ( bStaticBlocker == false )
@@ -380,7 +380,7 @@ namespace sw
         outListBody.push_back( makeBodyDesc( physics, position, rotation, scale ) );
     }
 
-    void RigidBodyComponent::createBody( ScenePhysics& physics, IPhysicsBodyScene3D& scene, const float3& position, const quaternion& rotation, const float3& scale )
+    void RigidBodyComponent::createBody( ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene, const float3& position, const quaternion& rotation, const float3& scale )
     {
         const uint32 index          = getPoseIndex();
         _pPosePage->_arrBody[index] = scene.createBody( makeBodyDesc( physics, position, rotation, scale ) );
@@ -397,7 +397,7 @@ namespace sw
         physics.bindBodyOwner( *this );
     }
 
-    PhysicsBodyHandle RigidBodyComponent::applyScaledShape( ScenePhysics& physics, IPhysicsBodyScene3D& scene )
+    PhysicsBodyHandle RigidBodyComponent::applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene )
     {
         // 셰이프는 지을 때 배율을 굽는다 — 바디를 다시 지으면 핸들이 바뀌어 닿아 있던 쌍마다 끝 → 시작이 나므로 셰이프만 간다(감사 S-4).
         const PhysicsBodyHandle    body = _pPosePage->_arrBody[getPoseIndex()];
@@ -438,7 +438,7 @@ namespace sw
 
     void RigidBodyComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         if ( isSimulated() == false )
         {
             releasePhysics( physics );
@@ -457,7 +457,7 @@ namespace sw
         PhysicsBodyHandle      body   = page._arrBody[index];
         float3                 position{};
         quaternion             rotation{};
-        // 바디는 이 컴포넌트만 지운다(씬을 내릴 때는 `ScenePhysics::onSceneCleared` 가 먼저 놓게 한다) — 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
+        // 바디는 이 컴포넌트만 지운다(씬을 내릴 때는 `ScenePhysicsSubsystem::onSceneCleared` 가 먼저 놓게 한다) — 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
         SW_ASSERT( body.isValid() == false || pScene->isBodyValid( body ) );
         if ( body.isValid() == false )
         {
@@ -542,7 +542,7 @@ namespace sw
 
     void RigidBodyComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
-        ScenePhysics&           physics        = context.getPhysics();
+        ScenePhysicsSubsystem&  physics        = context.getPhysics();
         const float32           fixedDeltaTime = context.getFixedDeltaTime().count();
         const uint32            stepIndex      = context.getStepIndex();
         const uint32            stepCount      = context.getStepCount();
@@ -583,7 +583,7 @@ namespace sw
             pScene->addTorque( body, torque );
     }
 
-    float3 RigidBodyComponent::computeFieldForce( const ScenePhysics& physics, IPhysicsBodyScene3D& scene, float32 fixedDeltaTime ) const
+    float3 RigidBodyComponent::computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene, float32 fixedDeltaTime ) const
     {
         const IPhysicsScene3D* pWorld = physics.findScene3D();
         if ( pWorld == nullptr )
@@ -603,10 +603,10 @@ namespace sw
 
     void RigidBodyComponent::onPhysicsFrameEnd( const FixedStepContext& context )
     {
-        ScenePhysics&      physics = context.getPhysics();
-        const float32      alpha   = context.getAlpha();
-        PhysicsBodyPage3D& page    = *_pPosePage;
-        const uint32       index   = getPoseIndex();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
+        const float32          alpha   = context.getAlpha();
+        PhysicsBodyPage3D&     page    = *_pPosePage;
+        const uint32           index   = getPoseIndex();
         // 힘 · 토크는 한 프레임짜리다.
         page.editCommand( index, []( PhysicsBodyCommand<PhysicsDimension3D>& command )
         {
@@ -627,11 +627,11 @@ namespace sw
         const float3     position = float3::lerp( page._arrPreviousPosition[index], page._arrCurrentPosition[index], weight );
         const quaternion rotation = quaternion::slerp( page._arrPreviousRotation[index], page._arrCurrentRotation[index], weight );
         _bRestPoseWritten         = bMovedLastStep == false;
-        // 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysics::queuePoseWrite` 가 한다.
+        // 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
         physics.queuePoseWrite( *this, position, rotation, _worldScale );
     }
 
-    void RigidBodyComponent::releasePhysics( ScenePhysics& physics )
+    void RigidBodyComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         PhysicsBodyHandle& body = _pPosePage->_arrBody[getPoseIndex()];
         if ( body.isValid() == false )

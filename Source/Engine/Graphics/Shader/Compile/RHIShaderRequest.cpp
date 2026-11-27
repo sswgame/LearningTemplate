@@ -6,14 +6,28 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
+#include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
+#include "Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct RHIShaderRequestInternal
+        {
+            /** @brief 스테이지가 요구하는 장치 기능을 싣습니다. 기능 대조는 Vulkan 의 것이라 SPIR-V Vulkan 대상만 읽는다(GL 의 SPIR-V 는 GL 4.6 코어 기능이다). */
+            static void recordRequiredFeatures( RHICompiledShaderStage& inoutStage, ShaderTargetFormat targetFormat )
+            {
+                if ( targetFormat == ShaderTargetFormat::SPIRV_Vulkan )
+                    inoutStage._requiredFeatures = ShaderReflectionUtil::findSPIRVDeviceFeatures( inoutStage._bytecode );
+            }
+        };
+    } // namespace
+
     RHIGraphicsShaderRequest::RHIGraphicsShaderRequest() noexcept
         : _vertex{}
         , _pixel{}
@@ -109,9 +123,22 @@ namespace sw
         return desc;
     }
 
+    void RHIShaderRequest::appendGraphicsStages( ShaderTargetFormat targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader )
+    {
+        RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
+        inoutListShader.push_back( std::move( request._vertex ) );
+        if ( request._bHasPixelShader != SW_FALSE )
+            inoutListShader.push_back( std::move( request._pixel ) );
+        if ( request._bHasTessellation != SW_FALSE )
+        {
+            inoutListShader.push_back( std::move( request._hull ) );
+            inoutListShader.push_back( std::move( request._domain ) );
+        }
+    }
+
     ShaderCompileResult RHIShaderRequest::compile( const ShaderCompileDesc& desc )
     {
-        return engine::getSubsystem<ShaderCache>().getOrCompile( desc );
+        return engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( desc );
     }
 
     bool RHIShaderRequest::compileGraphics( const RHIGraphicsShaderRequest& request, ShaderCompileResult& outVertex, ShaderCompileResult& outPixel )
@@ -195,6 +222,10 @@ namespace sw
                 outStages._hull   = RHICompiledShaderStage{ std::move( hsResult._bytecode ), request._hull._entryPoint };
                 outStages._domain = RHICompiledShaderStage{ std::move( dsResult._bytecode ), request._domain._entryPoint };
             }
+            for ( RHICompiledShaderStage* pStage : { &outStages._vertex, &outStages._pixel, &outStages._geometry, &outStages._hull, &outStages._domain } )
+            {
+                RHIShaderRequestInternal::recordRequiredFeatures( *pStage, targetFormat );
+            }
         }
         if ( desc._computeShaderPath.empty() == false )
         {
@@ -216,12 +247,13 @@ namespace sw
         }
         // 스레드 그룹 크기는 셰이더가 정본이다 — 공급자(쿠킹 매니페스트 · 실행 중 리플렉션)에서 받고, 못 읽으면 PSO 를 만들지 않는다(그룹 수를 짐작하지 않는다).
         ShaderReflectionData reflection;
-        if ( engine::getSubsystem<ShaderCache>().getReflection( csDesc, reflection ) == false || reflection._groupSize.isValid() == false )
+        if ( engine::getSubsystem<ShaderCacheSubsystem>().getReflection( csDesc, reflection ) == false || reflection._groupSize.isValid() == false )
         {
             SW_LOG_ERROR_ID( "RHI.ComputeReflectionFailed", "createComputePipelineState: compute shader '%#' [%#] has no thread group size in its reflection", shaderPath, csDesc._entryPoint.c_str() );
             return false;
         }
         outStage = RHICompiledShaderStage{ std::move( csResult._bytecode ), csDesc._entryPoint, reflection._groupSize };
+        RHIShaderRequestInternal::recordRequiredFeatures( outStage, targetFormat );
         return true;
     }
 

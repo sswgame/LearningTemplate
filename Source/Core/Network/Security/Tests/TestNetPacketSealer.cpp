@@ -7,10 +7,10 @@
 #include "Core/Network/Security/NetPacketSealer.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
 #include "Core/Network/Tests/NetTestUtil.h"
-#include "Core/Network/Transport/NetTransport.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Network/Transport/INetTransport.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/LittleEndianUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <cstring>
 
@@ -192,7 +192,7 @@ namespace
             (void)outPublicKey;
             return false;
         }
-        bool signData( NetSignatureAlgorithm algorithm, const string& privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) override
+        bool signData( NetSignatureAlgorithm algorithm, string_view privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) override
         {
             (void)algorithm;
             (void)privateKeyPem;
@@ -568,4 +568,17 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     SW_EXPECT_TRUE( closed._sentCount <= static_cast<int32>( 1.0 / settings._connectRetryInterval ) + 1 );
     SW_EXPECT_TRUE( closed._sentBytes <= closed._receivedBytes );
     SW_EXPECT_TRUE( serverTransport.findLastSent( PacketKind::Disconnect ).size() <= payload.size() );
+}
+
+/** @brief [NetPacketSealerTest] 세션 비밀은 사라질 때 바이트를 지운다 — 핸드셰이크가 스택에 둔 사본이 남지 않는다 */
+SW_TEST_CASE( NetPacketSealerTest, SessionSecretIsWipedOnDestruction )
+{
+    alignas( NetSessionSecret ) uint8 arrStorage[sizeof( NetSessionSecret )]{};
+    NetSessionSecret* const           pSecret = new ( arrStorage ) NetSessionSecret{};
+    std::memset( pSecret->_arrByte, 0xAB, sizeof( pSecret->_arrByte ) );
+    pSecret->~NetSessionSecret();
+    for ( const uint8 value : arrStorage )
+    {
+        SW_EXPECT_EQUAL( uint8( 0 ), value );
+    }
 }

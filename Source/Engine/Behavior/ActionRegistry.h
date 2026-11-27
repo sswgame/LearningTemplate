@@ -2,13 +2,13 @@
  * @file ActionRegistry.h
  * @brief 동작의 등록 줄(`ActionEntry`)과 이름 → 동작 표, 등록 매크로 `SW_GAME_ACTION`, 동작 호출 추적입니다. 읽은 호출을 들기만 하는 쪽은 `GameActionCall.h` 만 본다.
  * @details 칸은 리플렉션 구조체라 고정 칸이 없고, 편집기는 등록을 읽어 목록과 칸을 저절로 보인다.
- *          어빌리티 이펙트(복제 · 예측), 논리 회로 노드(스텝 상태), `EditorCommandRegistry` · `DevCommandRegistry`(게임플레이가 아니다)는 여기에 합치지 않는다.
+ *          어빌리티 이펙트(복제 · 예측), 논리 회로 노드(스텝 상태), `EditorCommandSubsystem` · `DevCommandRegistrySubsystem`(게임플레이가 아니다)는 여기에 합치지 않는다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Behavior/GameActionCall.h"
@@ -62,7 +62,7 @@ namespace sw
      * @struct ActionTrace
      * @brief 모든 동작 호출(대화 · 스케줄 · 보상 · 행동 트리 · 퀘스트 — 모두 `GameActionCall::invoke` 를 지난다)의 고정 용량 추적입니다.
      * @details 꺼져 있으면 호출마다 원자 읽기 하나다(`action.trace on|off`). 켜면 잠금 하나로 고리 `kCapacity` 칸에 이름 · 결과 · 시작/중단을 적는다.
-     *          동작의 저작(어휘 · 칸)은 그대로이고 이것은 실행 기록만이다 — 언리얼 Gameplay Debugger 의 행동 기록 · Visual Logger 와 같은 자리.
+     *          동작의 저작(이름 · 칸)은 그대로이고 이것은 실행 기록만이다 — 언리얼 Gameplay Debugger 의 행동 기록 · Visual Logger 와 같은 자리.
      */
     struct SW_API ActionTrace
     {
@@ -86,7 +86,7 @@ namespace sw
  * @brief 동작을 그 함수의 .cpp 에서 등록합니다(`namespace sw` 안, 파일 범위).
  * @param varName   파일 안에서 유일한 이름 조각(변수 이름용)
  * @param pName     데이터가 적는 이름(리터럴, `<영역>.<동작>`)
- * @param TParams   칸 구조체. 없으면 `VocabularyNoParams`
+ * @param TParams   칸 구조체. 없으면 `EmptyParams`
  * @param pFunction `ActionResult( ActionContext&, const TParams& )` 함수의 주소
  */
 #define SW_GAME_ACTION( varName, pName, TParams, pFunction ) \

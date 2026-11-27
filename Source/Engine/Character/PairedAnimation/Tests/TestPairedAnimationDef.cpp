@@ -3,7 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 
@@ -15,13 +15,13 @@ using namespace sw;
 SW_TEST_CASE( PairedAnimationDefTest, DefLoadsRolesAlignmentAndNotifies )
 {
     PairedAnimationDef def;
-    SW_REQUIRE_TRUE( def.loadFromXMLText( R"(<PairedAnimation duration="1.5">
+    SW_REQUIRE_TRUE( def.loadFromDetachedText( R"(<PairedAnimation duration="1.5">
         <Role name="Attacker" anchor="true" required="true" clip="Grab_A" enterBlend="0.1" exitState="Idle" exitBlend="0.2"/>
         <Role name="Victim" required="true" clip="Grab_V" align="Warp" offset="0 0 1.2" yaw="180" warpEnd="0.4" maxAlignDistance="2" enterBlend="0.1" exitState="Idle" exitBlend="0.2" skeleton="characters/humanoid.skeleton.xml"/>
         <Notify name="Impact" time="0.9" role="Victim"/>
         <Notify name="Grip" time="0.2" role="Attacker"/>
     </PairedAnimation>)",
-                                          "grab" ) );
+                                               "grab" ) );
     SW_EXPECT_NEAR( 1.5f, def.getDuration(), 1e-6f );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( def.getRoles().size() ) );
     SW_EXPECT_EQUAL( 0u, def.getAnchorRoleIndex() );
@@ -46,25 +46,25 @@ SW_TEST_CASE( PairedAnimationDefTest, DefLoadsRolesAlignmentAndNotifies )
 SW_TEST_CASE( PairedAnimationDefTest, SelectMatchesBearingAndDistanceFromAnchor )
 {
     PairedAnimationDef front;
-    SW_REQUIRE_TRUE( front.loadFromXMLText( R"(<PairedAnimation duration="1">
+    SW_REQUIRE_TRUE( front.loadFromDetachedText( R"(<PairedAnimation duration="1">
         <Role name="A" anchor="true" required="true" clip="X" enterBlend="0" exitState="Idle" exitBlend="0"/>
         <Role name="B" required="true" clip="Y" align="None" enterBlend="0" exitState="Idle" exitBlend="0"/>
         <Select role="B" minAngle="-45" maxAngle="45" maxDistance="2"/>
     </PairedAnimation>)",
-                                            "front" ) );
+                                                 "front" ) );
     PairedAnimationDef back;
-    SW_REQUIRE_TRUE( back.loadFromXMLText( R"(<PairedAnimation duration="1">
+    SW_REQUIRE_TRUE( back.loadFromDetachedText( R"(<PairedAnimation duration="1">
         <Role name="A" anchor="true" required="true" clip="X" enterBlend="0" exitState="Idle" exitBlend="0"/>
         <Role name="B" required="true" clip="Y" align="None" enterBlend="0" exitState="Idle" exitBlend="0"/>
         <Select role="B" minAngle="135" maxAngle="-135" maxDistance="2"/>
     </PairedAnimation>)",
-                                           "back" ) );
+                                                "back" ) );
     PairedAnimationDef any;
-    SW_REQUIRE_TRUE( any.loadFromXMLText( R"(<PairedAnimation duration="1">
+    SW_REQUIRE_TRUE( any.loadFromDetachedText( R"(<PairedAnimation duration="1">
         <Role name="A" anchor="true" required="true" clip="X" enterBlend="0" exitState="Idle" exitBlend="0"/>
         <Role name="B" required="true" clip="Y" align="None" enterBlend="0" exitState="Idle" exitBlend="0"/>
     </PairedAnimation>)",
-                                          "any" ) );
+                                               "any" ) );
     SW_REQUIRE_NOT_NULL( front.findSelect() );
     SW_EXPECT_TRUE( front.findSelect()->_role == hashed_string( "B" ) );
     SW_EXPECT_NULL( any.findSelect() );
@@ -164,6 +164,6 @@ SW_TEST_CASE_EACH( PairedAnimationDefTest, DefRejectsMissingAndInvalidValues, kA
             SW_EXPECT_LOG( pLogID );
     }
     PairedAnimationDef def;
-    SW_EXPECT_FALSE( def.loadFromXMLText( param._pXML, "bad.pairedanim.xml" ) );
+    SW_EXPECT_FALSE( def.loadFromDetachedText( param._pXML, "bad.pairedanim.xml" ) );
     SW_EXPECT_TRUE( def.getRoles().empty() ); // 실패하면 반쯤 읽은 내용을 남기지 않는다
 }

@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/EngineMinimal.h"
-#include "Engine/Graphics/RHI/RHIHandles.h"
+#include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 
@@ -111,17 +111,17 @@ namespace sw
         VulkanRHIRenderPassCache& operator=( const VulkanRHIRenderPassCache& ) = delete;
 
         /** @brief 서술대로 VkRenderPass 를 만듭니다. 실패하면 VK_NULL_HANDLE 입니다. 캐시하지 않고, 부르는 쪽이 소유합니다. */
-        static VkRenderPass createFromKey( VkDevice device, const VulkanRenderPassKey& spec );
+        static VkRenderPass createFromKey( VkDevice device, const VulkanRenderPassKey& passKey );
 
-        /** @brief PSO 호환 렌더패스를 키로 찾고, 없으면 spec 으로 만들어 넣습니다. 실패하면 VK_NULL_HANDLE 입니다. */
-        VkRenderPass ensurePipelineRenderPass( VkDevice device, const PipelineKey& key, const VulkanRenderPassKey& spec );
+        /** @brief PSO 호환 렌더패스를 키로 찾고, 없으면 passKey 로 만들어 넣습니다. 실패하면 VK_NULL_HANDLE 입니다. */
+        VkRenderPass ensurePipelineRenderPass( VkDevice device, const PipelineKey& key, const VulkanRenderPassKey& passKey );
 
         /**
-         * @brief 합성 프레임버퍼를 키로 찾고, 없으면 spec 과 첨부 뷰로 렌더패스와 프레임버퍼를 만들어 넣습니다.
+         * @brief 합성 프레임버퍼를 키로 찾고, 없으면 passKey 와 첨부 뷰로 렌더패스와 프레임버퍼를 만들어 넣습니다.
          * @details 조회와 생성이 한 임계 구역입니다. RenderGraph::executeParallel 이 여러 스레드에서 동시에 beginRenderPass 를
          *          부르므로, 나눠 놓으면 같은 키를 둘이 만들어 하나가 누수됩니다. 첨부 뷰는 부르는 쪽이 미리 찾아서 넘깁니다.
          */
-        [[nodiscard]] bool ensureComposite( VkDevice device, const CompositeKey& key, const VulkanRenderPassKey& spec, const VkImageView* pAttachmentView,
+        [[nodiscard]] bool ensureComposite( VkDevice device, const CompositeKey& key, const VulkanRenderPassKey& passKey, const VkImageView* pAttachmentView,
                                             uint32 attachmentCount, uint32 width, uint32 height, CompositeRecord& outRecord );
         /**
          * @brief 이 텍스처를 쓰는 합성 프레임버퍼를 캐시에서 분리해 반환합니다. 파괴는 부르는 쪽이 GPU 펜스 뒤로 미룹니다.

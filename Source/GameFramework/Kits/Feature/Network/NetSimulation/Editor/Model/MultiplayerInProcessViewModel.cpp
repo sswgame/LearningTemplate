@@ -6,21 +6,21 @@
 
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/EditorNetSimSession.h"
+#include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimEditorSubsystem.h"
 #include "GameFramework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 
 namespace sw::editor
 {
-    static_assert( MultiplayerInProcessViewModel::kMaxClients == EditorNetSimSession::kMaxClients, "the view model's client limit follows the session" );
+    static_assert( MultiplayerInProcessViewModel::kMaxClients == NetSimEditorSubsystem::kMaxClients, "the view model's client limit follows the session" );
 
     namespace
     {
         struct MultiplayerInProcessViewModelInternal
         {
             /** @brief 이 확장의 에디터 서브시스템입니다(필수 — 확장이 올라와 있으면 있다). */
-            static EditorNetSimSession& getSession() { return editor::getSubsystem<EditorNetSimSession>(); }
+            static NetSimEditorSubsystem& getSession() { return editor::getSubsystem<NetSimEditorSubsystem>(); }
         };
     } // namespace
 
@@ -37,17 +37,17 @@ namespace sw::editor
         {
             outState._listGameName[index] = listGame[index]->_name;
         }
-        const EditorNetSimSession& session = MultiplayerInProcessViewModelInternal::getSession();
-        outState._lastError                = _lastError;
-        outState._bRunning                 = session.isRunning() ? SW_TRUE : SW_FALSE;
-        outState._tick                     = session.isRunning() ? static_cast<uint64>( session.getHarness()->getTick() ) : 0;
+        const NetSimEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
+        outState._lastError                  = _lastError;
+        outState._bRunning                   = session.isRunning() ? SW_TRUE : SW_FALSE;
+        outState._tick                       = session.isRunning() ? static_cast<uint64>( session.getHarness()->getTick() ) : 0;
         gatherWorlds( outState );
     }
 
     void MultiplayerInProcessViewModel::gatherWorlds( MultiplayerInProcessViewState& outState ) const
     {
-        const EditorNetSimSession& session = MultiplayerInProcessViewModelInternal::getSession();
-        outState._inputFocus               = session.getInputFocus();
+        const NetSimEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
+        outState._inputFocus                 = session.getInputFocus();
         session.collectWorldIndices( outState._listWorldIndex );
     }
 
@@ -56,8 +56,8 @@ namespace sw::editor
         const vector<const NetSimGameEntry*>& listGame = NetSimGameRegistry::getGames();
         if ( gameIndex < 0 || static_cast<size_t>( gameIndex ) >= listGame.size() )
             return;
-        EditorNetSimSession& session = MultiplayerInProcessViewModelInternal::getSession();
-        EditorNetSimSettings settings;
+        NetSimEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
+        EditorNetSimSettings   settings;
         settings._gameName    = listGame[static_cast<size_t>( gameIndex )]->_name;
         settings._clientCount = clientCount;
         _lastError.clear();
@@ -83,7 +83,7 @@ namespace sw::editor
 
     void MultiplayerInProcessViewModel::recordGameInputFocused()
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViews>().recordGameInputSurfaceFocused();
+        editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().recordGameInputSurfaceFocused();
     }
 
     void MultiplayerInProcessViewModel::setInputFocus( int32 worldIndex )

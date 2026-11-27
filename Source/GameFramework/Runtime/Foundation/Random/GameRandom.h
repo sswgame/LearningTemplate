@@ -5,10 +5,10 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

@@ -9,11 +9,11 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Reflection/ReflectionContainers.h"
+#include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include <algorithm>
 
@@ -128,7 +128,7 @@ namespace sw
         };
     } // namespace
 
-    bool SceneObjectReference::findReferenceTo( const SceneManager& sceneManager, const TypeRegistry& typeRegistry, const Scene& targetScene, uint64 objectID, string& outHolder )
+    bool SceneObjectReference::findReferenceTo( const SceneSubsystem& sceneManager, const TypeRegistry& typeRegistry, const Scene& targetScene, uint64 objectID, string& outHolder )
     {
         outHolder.clear();
         const uint64 fileID = targetScene.findFileID( objectID );
@@ -173,7 +173,7 @@ namespace sw
         return false;
     }
 
-    SceneObjectResolveResult SceneObjectReference::resolve( const SceneManager& sceneManager, const SceneObjectReference& reference, uint64& outObjectID )
+    SceneObjectResolveResult SceneObjectReference::resolve( const SceneSubsystem& sceneManager, const SceneObjectReference& reference, uint64& outObjectID )
     {
         outObjectID = 0;
         if ( reference.isSet() == false )
@@ -205,6 +205,6 @@ namespace sw
             return false;
         if ( _targetScene.getGUID().has_value() )
             return AssetRegistry::resolveGUID( path ) == _targetScene.getGUID();
-        return FileUtil::isSameDiskPath( path, _targetScene.path() );
+        return PathText::isSameDiskPath( path, _targetScene.path() );
     }
 } // namespace sw

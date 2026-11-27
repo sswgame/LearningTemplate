@@ -6,7 +6,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Profiling/Memory/MemoryDiffStatus.h"
 #include "DevTools/Profiling/Memory/MemorySnapshot.h"
@@ -14,7 +14,7 @@
 #include "DevTools/Profiling/Memory/MemorySnapshotSources.h"
 
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 
@@ -191,20 +191,20 @@ SW_TEST_CASE( MemorySnapshotTest, SheetTableSplitsBytesAndWritesUnderKoreanFolde
     SW_EXPECT_EQUAL( string( "1.000" ), MemorySnapshotExport::formatMegabytes( 1048576 ) );
 
     const AbsolutePath folder = test::makeScratchPath( "메모리 내보내기" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
     const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( snapshot, folder );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_EQUAL( size_t{ 1 + kMemorySheetCount }, result->_listFile.size() );
 
     string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( folder.join( "Assets.csv" ), text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( folder.join( "Assets.csv" ), text ).has_value() );
     const vector<string> listLine = splitCSVLines( text );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listLine.size() );
     SW_EXPECT_EQUAL( string( "Kind,Path,Total (bytes),Total (MB),CPU (bytes),CPU (MB),GPU (bytes),GPU (MB),References" ), listLine[0] );
     SW_EXPECT_TRUE( StringUtil::contains( listLine[2], "\"game/b, \"\"quoted\"\".mesh\"" ) );
 
     vector<uint8> listByte;
-    SW_REQUIRE_TRUE( FileUtil::readFile( folder.join( "Tags.csv" ), listByte ) );
+    SW_REQUIRE_TRUE( FileUtil::readFile( folder.join( "Tags.csv" ), listByte ).has_value() );
     SW_REQUIRE_TRUE( listByte.size() >= 3 );
     SW_EXPECT_TRUE( listByte[0] == 0xEF && listByte[1] == 0xBB && listByte[2] == 0xBF ); // readTextFile 은 BOM 을 떼므로 바이트로 본다
 }
@@ -241,10 +241,10 @@ SW_TEST_CASE( MemorySnapshotTest, TextRoundTripsAndRejectsBadRows )
  */
 SW_TEST_CASE( MemorySnapshotTest, PolicyNeedsBothKeysInRange )
 {
-    SW_EXPECT_TRUE( ConfigManager::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots", "_allocationSiteLimit": 8 })", "test" ).has_value() );
+    SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots", "_allocationSiteLimit": 8 })", "test" ).has_value() );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" ); // 필수 칸 없음 — 설정 읽기가 칸 이름을 남긴다
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" ); // 빠진 칸의 초기값 0 과 적힌 0 이 사이트 상한 범위(1 이상) 밖이다
-    SW_EXPECT_FALSE( ConfigManager::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots" })", "test" ).has_value() );
-    SW_EXPECT_FALSE( ConfigManager::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "a/b", "_allocationSiteLimit": 8 })", "test" ).has_value() );
-    SW_EXPECT_FALSE( ConfigManager::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots", "_allocationSiteLimit": 0 })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots" })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "a/b", "_allocationSiteLimit": 8 })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots", "_allocationSiteLimit": 0 })", "test" ).has_value() );
 }

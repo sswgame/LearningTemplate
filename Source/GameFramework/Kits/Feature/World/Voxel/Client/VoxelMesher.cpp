@@ -5,7 +5,7 @@
 #include "Core/Container/array.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 

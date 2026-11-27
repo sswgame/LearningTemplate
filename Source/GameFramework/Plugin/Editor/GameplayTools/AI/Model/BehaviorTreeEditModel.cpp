@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Editor/Common/Widgets/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
@@ -11,6 +12,7 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -23,6 +25,13 @@ namespace sw::editor
     {
         struct BehaviorTreeEditModelInternal
         {
+            /** @brief 노드 @p nodeID(0 은 트리 전체)의 문제 하나를 적습니다. */
+            static void addIssue( ValidationContext& context, const int32 nodeID, const string_view message )
+            {
+                context.setSource( static_cast<uint64>( nodeID ), context.getSourceLabel() );
+                context.addError( "BehaviorTreeEdit.Issue", "%#", message );
+            }
+
             static bool isComposite( BehaviorNodeKind type )
             {
                 return type == BehaviorNodeKind::Selector || type == BehaviorNodeKind::Sequence;
@@ -250,40 +259,39 @@ namespace sw::editor
         return string{ BehaviorTreeNames::toString( pNode->_type ) };
     }
 
-    void BehaviorTreeEditModel::collectIssues( vector<BehaviorTreeEditIssue>& outListIssue ) const
+    void BehaviorTreeEditModel::validate( ValidationContext& context ) const
     {
         using Internal = BehaviorTreeEditModelInternal;
-        outListIssue.clear();
         if ( _rootID < 0 )
         {
-            outListIssue.push_back( BehaviorTreeEditIssue{ nullopt, "The tree has no root node - right-click the canvas to add one" } );
+            BehaviorTreeEditModelInternal::addIssue( context, 0, "The tree has no root node - right-click the canvas to add one" );
             return;
         }
         for ( const BehaviorTreeEditNode& node : _listNode )
         {
             const bool bComposite = Internal::isComposite( node._type );
             if ( bComposite && node._listChild.empty() )
-                outListIssue.push_back( BehaviorTreeEditIssue{ node._id, "A composite needs at least one child" } );
+                BehaviorTreeEditModelInternal::addIssue( context, node._id, "A composite needs at least one child" );
             const bool bDecorator = BehaviorTreeNames::isDecorator( node._type );
             if ( bDecorator && node._listChild.size() != 1 )
-                outListIssue.push_back( BehaviorTreeEditIssue{ node._id, "A decorator needs exactly one child" } );
+                BehaviorTreeEditModelInternal::addIssue( context, node._id, "A decorator needs exactly one child" );
             const auto addConditionIssue = [&]( const string& text )
             {
                 ConditionExpr expr;
                 if ( text.empty() )
-                    outListIssue.push_back( BehaviorTreeEditIssue{ node._id, "Write a condition" } );
+                    BehaviorTreeEditModelInternal::addIssue( context, node._id, "Write a condition" );
                 else if ( const expected<void> compiled = ConditionExpr::tryCompile( text, expr ); compiled.has_value() == false )
-                    outListIssue.push_back( BehaviorTreeEditIssue{ node._id, string( compiled.error().detail().data(), compiled.error().detail().size() ) } );
+                    BehaviorTreeEditModelInternal::addIssue( context, node._id, string( compiled.error().detail().data(), compiled.error().detail().size() ) );
             };
             if ( const BehaviorActionParams* pAction = node._params.find<BehaviorActionParams>(); pAction != nullptr )
             {
                 if ( pAction->_task.empty() )
-                    outListIssue.push_back( BehaviorTreeEditIssue{ node._id, "Pick a task" } );
+                    BehaviorTreeEditModelInternal::addIssue( context, node._id, "Pick a task" );
                 else if ( ActionRegistry::find( pAction->_task ) == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> message;
                     message.appendFormat( "No action named '%#' is registered - the game would not load this tree", pAction->_task );
-                    outListIssue.push_back( BehaviorTreeEditIssue{ node._id, string( message.view() ) } );
+                    BehaviorTreeEditModelInternal::addIssue( context, node._id, string( message.view() ) );
                 }
             }
             if ( const BehaviorConditionParams* pCondition = node._params.find<BehaviorConditionParams>(); pCondition != nullptr )
@@ -293,16 +301,30 @@ namespace sw::editor
             if ( const BehaviorMoveToParams* pMove = node._params.find<BehaviorMoveToParams>(); pMove != nullptr )
             {
                 if ( pMove->_key.empty() )
-                    outListIssue.push_back( BehaviorTreeEditIssue{ node._id, "Set a blackboard key" } );
+                    BehaviorTreeEditModelInternal::addIssue( context, node._id, "Set a blackboard key" );
                 if ( pMove->_repathDistance < 0.0f )
-                    outListIssue.push_back( BehaviorTreeEditIssue{ node._id, "The repath distance must not be negative" } );
+                    BehaviorTreeEditModelInternal::addIssue( context, node._id, "The repath distance must not be negative" );
             }
             if ( const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>(); pTimed != nullptr && pTimed->_seconds < 0.0f )
-                outListIssue.push_back( BehaviorTreeEditIssue{ node._id, "Seconds must not be negative" } );
+                BehaviorTreeEditModelInternal::addIssue( context, node._id, "Seconds must not be negative" );
             if ( const BehaviorRepeatParams* pRepeat = node._params.find<BehaviorRepeatParams>(); pRepeat != nullptr && pRepeat->_count < 0 )
-                outListIssue.push_back( BehaviorTreeEditIssue{ node._id, "The repeat count must not be negative" } );
+                BehaviorTreeEditModelInternal::addIssue( context, node._id, "The repeat count must not be negative" );
             if ( const BehaviorSubTreeParams* pSubTree = node._params.find<BehaviorSubTreeParams>(); pSubTree != nullptr && pSubTree->_tree.empty() == pSubTree->_slot.empty() )
-                outListIssue.push_back( BehaviorTreeEditIssue{ node._id, "A SubTree needs exactly one of tree / slot" } );
+                BehaviorTreeEditModelInternal::addIssue( context, node._id, "A SubTree needs exactly one of tree / slot" );
+        }
+    }
+
+    void BehaviorTreeEditModel::collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const
+    {
+        ValidationContext context;
+        validate( context );
+        outListIssue.clear();
+        for ( const ValidationIssue& issue : context.getIssues() )
+        {
+            EditorGraphNodeIssue nodeIssue;
+            nodeIssue._nodeID  = static_cast<int32>( issue._sourceID );
+            nodeIssue._message = issue._message;
+            outListIssue.push_back( std::move( nodeIssue ) );
         }
     }
 } // namespace sw::editor
@@ -326,7 +348,10 @@ namespace sw::editor
             return unexpected( Internal::makeNodeError( node, "A leaf node cannot have child nodes" ) );
 
         BehaviorTreeEditNode value{};
-        if ( BehaviorTreeXML::readNodeProperties( node, type, "BehaviorTreeEditModel", value ) == false )
+        ValidationContext    context( "BehaviorTreeEditModel" );
+        const bool           bRead = BehaviorTreeXML::readNodeProperties( node, type, context, value );
+        (void)context.report();
+        if ( bRead == false )
             return unexpected( Internal::makeNodeError( node, "The node has a missing, unknown or invalid attribute - see the log" ) );
 
         const expected<int32> added = insertNode( parentID, type ); // 읽기는 편집이 아니다 — 알리지 않는다

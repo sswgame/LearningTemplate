@@ -2,18 +2,18 @@
 // 점검 · 공지 · 라이브 이벤트 명령 넘기기와 완료 되받기, 첫 관리자 넣기, 종료 회수. 저장 규칙은 AdminStoreLogicTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Admin/Runtime/AdminProtocol.h"
 #include "GameFramework/Kits/Feature/Online/Admin/Server/AdminService.h"
 #include "GameFramework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LiveEventControl.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryControl.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include <limits>
@@ -324,7 +324,7 @@ SW_TEST_CASE( AdminServiceTest, AdjustNotifiesBalanceOnce )
     AdminFixture rig;
     AdminRequest request = makeRequest();
     request._accountID   = kPlayer;
-    request._assetID     = "cur.gold";
+    request._assetID     = sw::LedgerAssetID::parseOrEmpty( "cur.gold" );
     request._amount      = 100;
 
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, request, 50 )._serviceResult == AdminResult::Ok );

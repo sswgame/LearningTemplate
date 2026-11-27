@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -27,7 +27,7 @@
 #include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/VFX/VFXComponent.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
@@ -229,7 +229,7 @@ namespace sw::editor
         }
         syncTarget( *pScene, *pSubject );
         // 몸은 씬 시간(재생 막대의 멈춤 · 한 프레임 · 속도)으로 돈다 — 멈추면 트레일과 몸이 함께 선다.
-        const SceneManager*       pSceneManager = editor::findSubsystem<SceneManager>();
+        const SceneSubsystem*     pSceneManager = editor::findSubsystem<SceneSubsystem>();
         const ScenePreviewPolicy* pPolicy       = pSceneManager != nullptr ? pSceneManager->findPreviewPolicy( pScene ) : nullptr;
         _orbitAngle += frameDeltaSeconds * ( pPolicy != nullptr ? pPolicy->_timeScale : 1.0f ) * kTargetOrbitSpeed;
         GameObjectManager* pManager = pScene->getObjectManager();
@@ -300,7 +300,7 @@ namespace sw::editor
                                                                                         : editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
         _loadedDiskPath                   = diskPath.has_value() ? *diskPath : DiskPath{};
         _loadedContentHash                = 0;
-        _seenContentSerial                = editor::getSubsystem<AssetHotReload>().getContentChangeSerial();
+        _seenContentSerial                = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( _loadedDiskPath.empty() == false )
             (void)updateContentHash( _loadedDiskPath, _loadedContentHash );
         // 미리 보기의 표는 씬의 효과와 같은 한 벌을 읽는다(공유 캐시 — 핫 리로드가 떼어 낸 새 객체도 다시 열면 받는다).
@@ -314,7 +314,7 @@ namespace sw::editor
         // 편집 사본 — 읽지 못하면 공유 캐시가 이미 거절했다.
         string text;
         _pDocument->clear();
-        if ( _loadedDiskPath.empty() == false && FileUtil::readTextFile( _loadedDiskPath, text ) )
+        if ( _loadedDiskPath.empty() == false && FileUtil::readTextFile( _loadedDiskPath, text ).has_value() )
         {
             const expected<void> opened = _pDocument->load( *VFXEffectDef::StaticType(), text, assetPath );
             if ( opened.has_value() == false )
@@ -326,7 +326,7 @@ namespace sw::editor
 
     bool VFXPreviewViewModel::pollFileChanged()
     {
-        const uint64 serial = editor::getSubsystem<AssetHotReload>().getContentChangeSerial();
+        const uint64 serial = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( _loadedDiskPath.empty() || serial == _seenContentSerial )
             return false; // 감시가 아무 변경도 알리지 않았다
         _seenContentSerial = serial;
@@ -422,6 +422,6 @@ namespace sw::editor
 
     void VFXPreviewViewModel::applySavedAsset( string_view assetPath )
     {
-        editor::getSubsystem<AssetHotReload>().applySavedAsset( assetPath );
+        editor::getSubsystem<AssetHotReloadSubsystem>().applySavedAsset( assetPath );
     }
 } // namespace sw::editor

@@ -379,6 +379,9 @@ namespace sw
                     return;
                 }
                 SSL_set_bio( _pSSL, _pReadBio, _pWriteBio ); // BIO 는 SSL 이 소유한다
+                // 받은 평문의 레코드 버퍼 사본을 읽어 간 뒤 · SSL_free 때 OPENSSL_cleanse 로 지운다(OpenSSL 3.0+, 기본은 다음 레코드가 덮을 때까지 남긴다).
+                // 보내기 평문은 TLS 가 버퍼에 두지 않고, 두 메모리 BIO 에는 암호문만 지난다. https://docs.openssl.org/3.6/man3/SSL_CTX_set_options/
+                (void)SSL_set_options( _pSSL, SSL_OP_CLEANSE_PLAINTEXT );
                 if ( role == TLSRole::Server )
                 {
                     SSL_set_accept_state( _pSSL );
@@ -425,36 +428,38 @@ namespace sw
                 return _state != TLSSessionState::Failed;
             }
 
-            [[nodiscard]] bool readPlaintext( vector<uint8>& outBytes ) override
+            [[nodiscard]] bool readPlaintext( SecretBuffer& outBytes ) override
             {
                 if ( _state != TLSSessionState::Established )
                     return _state != TLSSessionState::Failed;
                 uint8 arrBuffer[constant::buffer::kMax8192];
+                int32 touched = 0; // 스택 버퍼에서 평문이 닿은 앞부분 — 나갈 때 그만큼만 지운다
+                bool  bRead   = true;
                 for ( ;; )
                 {
                     const int32 read = SSL_read( _pSSL, arrBuffer, static_cast<int32>( sizeof( arrBuffer ) ) );
                     if ( read > 0 )
                     {
-                        outBytes.insert( outBytes.end(), arrBuffer, arrBuffer + read );
+                        touched = read > touched ? read : touched;
+                        outBytes.append( arrBuffer, static_cast<size_t>( read ) );
                         continue;
                     }
                     const int32 error = SSL_get_error( _pSSL, read );
-                    if ( error == SSL_ERROR_WANT_READ || error == SSL_ERROR_WANT_WRITE )
-                        return true;
                     if ( error == SSL_ERROR_ZERO_RETURN )
-                    {
                         _state = TLSSessionState::Closed; // 저쪽 close_notify
-                        return true;
-                    }
-                    return fail( OpenSSLNetSecurityInternal::takeErrorText() ); // 변조된 레코드는 여기(bad record mac)
+                    else if ( error != SSL_ERROR_WANT_READ && error != SSL_ERROR_WANT_WRITE )
+                        bRead = fail( OpenSSLNetSecurityInternal::takeErrorText() ); // 변조된 레코드는 여기(bad record mac)
+                    break;
                 }
+                Memory::wipe( arrBuffer, static_cast<size_t>( touched ) );
+                return bRead;
             }
 
             [[nodiscard]] bool writePlaintext( const uint8* pData, int32 size ) override
             {
                 if ( _state == TLSSessionState::Handshaking )
                 {
-                    _pendingBytes.insert( _pendingBytes.end(), pData, pData + size );
+                    _pendingBytes.append( pData, static_cast<size_t>( size ) );
                     return true;
                 }
                 if ( _state != TLSSessionState::Established )
@@ -531,7 +536,7 @@ namespace sw
                     {
                         // 실패는 fail 이 상태(Failed)와 오류 글자로 남긴다
                         (void)writeEstablished( _pendingBytes.data(), static_cast<int32>( _pendingBytes.size() ) );
-                        _pendingBytes.clear();
+                        _pendingBytes.wipe();
                     }
                     return;
                 }
@@ -555,7 +560,7 @@ namespace sw
             }
 
         private:
-            vector<uint8>   _pendingBytes;
+            SecretBuffer    _pendingBytes; ///< 핸드셰이크 전에 받은 평문(HTTP 요청 머리의 토큰). 보낸 뒤 지운다
             string          _pinnedSHA256Hex;
             string          _failureText;
             SSL*            _pSSL;
@@ -946,7 +951,7 @@ namespace sw
         return bMade;
     }
 
-    bool OpenSSLNetSecurityProvider::signData( NetSignatureAlgorithm algorithm, const string& privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes )
+    bool OpenSSLNetSecurityProvider::signData( NetSignatureAlgorithm algorithm, string_view privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes )
     {
         using Internal = OpenSSLNetSecurityInternal;
         outSignatureBytes.clear();
@@ -1093,7 +1098,7 @@ namespace sw
      * @class OpenSSLNetSecuritySubsystem
      * @brief OpenSSL 제공자를 멤버로 들고 `INetSecurityProvider` 로 공개하는 모듈 서브시스템입니다. 초기화는 할 일이 없고, 종료는 모듈이 내려가기 전에 쥔 쪽(엔진의 세션 · 팩)이 놓게 한다(`retire`).
      * @details 제공자가 `Subsystem` 을 함께 상속하지 않게 수명 짝만 여기 둔다 — 제공자는 서브시스템 없이도 쓰인다(테스트). 이름 해시가 함수 서명 글이라
-     *          익명 이름공간이 아닌 `sw` 에 둔다(`RESPCacheStoreDriver` 와 같다).
+     *          익명 이름공간이 아닌 `sw` 에 둔다(`CacheStoreSubsystem` 와 같다).
      */
     class OpenSSLNetSecuritySubsystem final : public Subsystem
     {

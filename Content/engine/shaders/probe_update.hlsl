@@ -253,7 +253,7 @@ float3 evaluateSkyRadiance( float3 direction )
 }
 
 /**
- * @brief 라이트 하나가 이 위치에 닿는 방향 · 감쇠 · 거리입니다(LightProbeBaker::computeLightIncidence 와 같다). 3D 빛이 아니면 false 입니다. 방향광의 거리는 음수(끝이 없다)입니다.
+ * @brief 라이트 하나가 이 위치에 닿는 방향 · 감쇠 · 거리입니다(LightProbeBaker::computeLightIncidence 와 같다). 처리 마스크 RealtimeProbe 밖의 종류면 false 입니다. 방향광의 거리는 음수(끝이 없다)입니다.
  */
 bool computeIncidence( LightData light, float3 position, out float3 outToLight, out float outAttenuation, out float outDistance )
 {
@@ -261,10 +261,11 @@ bool computeIncidence( LightData light, float3 position, out float3 outToLight, 
     outToLight           = -light._directionType.xyz;
     outAttenuation       = 1.0f;
     outDistance          = -1.0f;
+    // 받는 종류는 처리 마스크가 정한다(C++ LightKindTable — RealtimeProbeUpdater::makeInputRows 가 같은 표로 고른다).
+    if ( LightKindMask::has( SW_LIGHT_KIND_REALTIME_PROBE_MASK, lightType ) == false )
+        return false;
     if ( lightType == SW_LIGHT_TYPE_DIRECTIONAL )
         return true;
-    if ( lightType != SW_LIGHT_TYPE_POINT && lightType != SW_LIGHT_TYPE_SPOT )
-        return false;
     const float3 delta     = light._positionRadius.xyz - position;
     outDistance            = length( delta );
     const float radius     = max( light._positionRadius.w, 1.0e-4f );

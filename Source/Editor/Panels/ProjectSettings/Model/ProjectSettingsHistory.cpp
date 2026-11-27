@@ -6,7 +6,7 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.h"
 
 namespace sw::editor
@@ -28,7 +28,7 @@ namespace sw::editor
 namespace sw::editor
 {
     ProjectSettingsHistory::ProjectSettingsHistory()
-        : _pHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistory::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        : _pHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
     {
     }
 

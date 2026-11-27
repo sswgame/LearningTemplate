@@ -16,8 +16,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 
@@ -74,15 +74,15 @@ namespace sw
     };
 
     /**
-     * @class AutomationUserDataIsolation
+     * @class AutomationUserDataSubsystem
      * @brief 자동화 실행의 기동 단계에서 뿌리를 정하고(`AutomationUserDataRoot::resolve`), 자동화 폴더 밖이거나 상태 자리가 사람의 폴더면 기동을 멈춥니다(종료 11). 개발 도구 클라이언트가 붙인다(`DevToolsClient`).
      * @details 기동 범위에 서므로 호스트 서브시스템(사용자 설정 · 게임 · 로컬 저장 `LocalStoreChannel`)가 뿌리를 읽기 전이다. 이 실행의 시작 때 사람의 데이터 폴더(활성 게임)를 찍어 두고,
      *          감시 값 `UserData.PlatformFolderChanged` 가 지금과 견준다.
      */
-    class SW_DEVTOOLS_API AutomationUserDataIsolation final : public Subsystem
+    class SW_DEVTOOLS_API AutomationUserDataSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "AutomationUserDataIsolation";
+        static constexpr const utf8* kSubsystemName = "AutomationUserDataSubsystem";
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override {}

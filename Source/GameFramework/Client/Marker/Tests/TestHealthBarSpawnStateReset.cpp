@@ -1,7 +1,7 @@
 // HealthBarSpawnStateResetTest — 풀 반환(`HealthBarComponent::resetToSpawnState`): 쓰러져 비고 보이던 HP 바가 시작할 때의 보임으로 돌아오고, 비율은 다시 켜진 첫 틱에 몸의 지금 체력에서 흔적 없이 다시 읽는다(nogpu, 마커 없음).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -58,7 +58,7 @@ SW_TEST_CASE( HealthBarSpawnStateResetTest, ReacquiredBodyShowsItsCurrentHealth 
     SW_REQUIRE_TRUE( pBar->hasBegunPlay() );
 
     // 가득 찬 채 싸우다 쓰러졌다.
-    SW_REQUIRE_NOT_NULL( pAbility->addAttributeSet( test::makeCombatAttributeSet() ) );
+    SW_REQUIRE_NOT_NULL( pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_REQUIRE_TRUE( pAbility->setAttributeBaseValue( CombatAttributes::maxHealth(), 100.0f ) );
     SW_REQUIRE_TRUE( pAbility->setAttributeBaseValue( CombatAttributes::health(), 100.0f ) );
     manager.update( 1.0f / 60.0f );
@@ -68,7 +68,7 @@ SW_TEST_CASE( HealthBarSpawnStateResetTest, ReacquiredBodyShowsItsCurrentHealth 
     pool.release( manager, pObject->getHandle() );
     SW_REQUIRE_TRUE( pool.acquire( manager, "Grunt" ) == pObject );
     // 꺼낸 쪽(디렉터)이 세트를 다시 주고 이번 몸의 체력을 정한다.
-    SW_REQUIRE_NOT_NULL( pAbility->addAttributeSet( test::makeCombatAttributeSet() ) );
+    SW_REQUIRE_NOT_NULL( pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_REQUIRE_TRUE( pAbility->setAttributeBaseValue( CombatAttributes::maxHealth(), 100.0f ) );
     SW_REQUIRE_TRUE( pAbility->setAttributeBaseValue( CombatAttributes::health(), 30.0f ) );
     manager.update( 1.0f / 60.0f );

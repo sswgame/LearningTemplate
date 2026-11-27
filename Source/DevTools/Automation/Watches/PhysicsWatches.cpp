@@ -9,15 +9,16 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Environment/Wind/WindComponent.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -35,9 +36,10 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/PhysicsNameValidation.h"
-#include "Engine/Physics/Scene/PhysicsPoseStore.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 namespace sw
@@ -128,14 +130,14 @@ namespace sw
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr || pTarget->getManager() == nullptr )
                     return false;
-                const ScenePhysics& physics = pTarget->getManager()->getSubsystem<ScenePhysics>();
+                const ScenePhysicsSubsystem& physics = pTarget->getManager()->getSubsystem<ScenePhysicsSubsystem>();
                 outValue.setNumber( static_cast<float64>( physics.getOverlapTracker().getOverlapCount( pTarget->getObjectID() ) ) );
                 return true;
             }
 
             /**
              * @brief 질의 감시 값 `Physics.TraceDistance` 입니다. 대상의 자리에서 대상의 로컬 +X 쪽으로 트레이스 채널(키) 광선을 쏴 처음 맞은 거리(m)입니다. 안 맞으면 0 입니다.
-             * @details 대상 자신의 바디는 보지 않는다. 시나리오가 "카메라 채널은 캐릭터를 무시하고 벽에 맞는다" 를 본다(`ScenePhysics::makeTraceFilter`).
+             * @details 대상 자신의 바디는 보지 않는다. 시나리오가 "카메라 채널은 캐릭터를 무시하고 벽에 맞는다" 를 본다(`ScenePhysicsSubsystem::makeTraceFilter`).
              */
             [[nodiscard]] static bool readTraceDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -143,7 +145,7 @@ namespace sw
                 const GameObject* pTarget      = query.findTargetObject( outValue );
                 if ( pTarget == nullptr || pTarget->getManager() == nullptr || pTarget->getPrimarySceneComponent() == nullptr )
                     return false;
-                const ScenePhysics&          physics = pTarget->getManager()->getSubsystem<ScenePhysics>();
+                const ScenePhysicsSubsystem& physics = pTarget->getManager()->getSubsystem<ScenePhysicsSubsystem>();
                 const IPhysicsScene3D* const pScene  = physics.findScene3D();
                 optional<PhysicsQueryFilter> filter  = physics.makeTraceFilter( hashed_string( query._key ) );
                 if ( pScene == nullptr || filter.has_value() == false )
@@ -258,4 +260,42 @@ namespace sw
 
     SW_DEV_COMMAND( MovementHistory, "movement.history", "movement.history on|off",
                     "Record the last character controller steps (request, result) for the movement debugger (hud.print movement)", &CharacterControllerHistoryWatchesInternal::runHistory );
+} // namespace sw
+
+namespace sw
+{
+    namespace
+    {
+        struct RigidBodyPushCommandInternal
+        {
+            /**
+             * @brief `object.push <name> <vx> <vy> <vz>` — 이름 붙은 오브젝트의 강체 선속도(m/s)를 정합니다(언리얼 SetPhysicsLinearVelocity · 유니티 Rigidbody.velocity).
+             * @details 시나리오가 상자를 바닥에 끌고 공을 굴려 끌림 · 구름 반응을 본다(`rigidbodyreactions`). 강체가 없으면 그 까닭이 답이다.
+             */
+            static bool runPush( const vector<string>& listArgument, string& outReply )
+            {
+                float3     velocity{};
+                const bool bParsed = listArgument.size() == 4 && StringUtil::parseFloat( listArgument[1], velocity._x ) && StringUtil::parseFloat( listArgument[2], velocity._y ) &&
+                                     StringUtil::parseFloat( listArgument[3], velocity._z );
+                if ( bParsed == false )
+                    return false;
+                GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
+                RigidBodyComponent*                      pBody   = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
+                StringBuilder<constant::buffer::kMax256> reply;
+                if ( pBody == nullptr )
+                {
+                    reply.appendFormat( "no object named '%#' with a rigid body in the active scene", listArgument[0] );
+                    outReply = string( reply.view() );
+                    return false;
+                }
+                pBody->setLinearVelocity( velocity );
+                reply.appendFormat( "pushed %#", listArgument[0] );
+                outReply = string( reply.view() );
+                return true;
+            }
+        };
+    } // namespace
+
+    SW_DEV_COMMAND( ObjectPush, "object.push", "object.push <name> <vx> <vy> <vz>", "Set the linear velocity (m/s) of a named object's rigid body (slide and roll reaction checks)",
+                    &RigidBodyPushCommandInternal::runPush );
 } // namespace sw

@@ -1,23 +1,23 @@
 /**
  * @file NavMeshRuntime.h
  * @brief 씬 내비게이션이 에이전트 종류마다 갖는 상태(`NavMeshRuntime`), 타일 하나를 워커에서 다시 베이크하는 일(`NavTileBakeJob`), 조각들이 함께 쓰는 판정(`NavMeshRuntime`)입니다.
- * @details `SceneNavigation` 과 그 조각(`NavTileRebaker` · `NavAgentCrowdSync` · `NavDebugView`)이 함께 읽는 내부 헤더입니다.
- *          공개 헤더 `SceneNavigation.h` 는 앞 선언만 쓰므로 이 헤더를 퍼뜨리지 않습니다.
+ * @details `SceneNavigationSubsystem` 과 그 조각(`NavTileRebaker` · `NavAgentCrowdSync` · `NavDebugView`)이 함께 읽는 내부 헤더입니다.
+ *          공개 헤더 `SceneNavigationSubsystem.h` 는 앞 선언만 쓰므로 이 헤더를 퍼뜨리지 않습니다.
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/AsyncFileIO.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskHandle.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Navigation/INavMesh.h"
@@ -25,7 +25,7 @@
 #include "Engine/Navigation/NavMeshAsset.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavMeshSettings.h"
-#include "Engine/Navigation/NavigationTypes.h"
+#include "Engine/Navigation/NavPath.h"
 #include "Engine/Navigation/PathRequestQueue.h"
 #include "Engine/Navigation/Scene/NavPathSolver.h"
 #include "Engine/Object/Component/Component.h"
@@ -37,12 +37,12 @@ namespace sw
 
     /**
      * @class NavMeshWriteAccess
-     * @brief "지금 내비메시를 읽는 워커가 없다" 는 증표입니다 — 비동기 경로 질의를 수확했고(경로 줄의 `Fence`) 군중 진행이 끝났다. `SceneNavigation` 만 만듭니다.
+     * @brief "지금 내비메시를 읽는 워커가 없다" 는 증표입니다 — 비동기 경로 질의를 수확했고(경로 줄의 `Fence`) 군중 진행이 끝났다. `SceneNavigationSubsystem` 만 만듭니다.
      * @details 타일을 바꾸는 일(재베이크 결과 끼우기 · 장애물 캐시 짓기 · 링크 막기)이 이 증표를 인자로 받는다 — 진행 중 질의와 겹쳐 타일을 바꾸는 길은 컴파일되지 않는다.
      */
     class NavMeshWriteAccess
     {
-        friend class SceneNavigation;
+        friend class SceneNavigationSubsystem;
 
     private:
         explicit NavMeshWriteAccess( const PathRequestQueue<NavPathSolver>::Fence& /*fence*/ ) {}
@@ -73,7 +73,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 스트리밍 씬에서 쿠킹본 타일 하나의 자리 · 구간 · 단계입니다(`SceneNavigation::updateTileStreaming`). 씬 셀과 같은 원점 · 반경으로 올리고 내린다.
+     * @brief 스트리밍 씬에서 쿠킹본 타일 하나의 자리 · 구간 · 단계입니다(`SceneNavigationSubsystem::updateTileStreaming`). 씬 셀과 같은 원점 · 반경으로 올리고 내린다.
      * @details 읽기는 IO 스레드가 하고 결과(`Read`)는 완료 콜백이 쥔 사본과 나눈다 — 취소하면 이쪽만 놓는다. 요청 핸들은 결과와 따로 든다(완료 콜백이 결과를 쥐어 고리가 되지 않게).
      */
     struct NavStreamTile
@@ -94,7 +94,7 @@ namespace sw
         int32                _tileX{ 0 };
         int32                _tileZ{ 0 };
         NavTileRange         _range{};
-        const vector<uint8>* _pMemoryBytes{ nullptr }; ///< 메모리 쿠킹본(테스트 · 도구 — `SceneNavigation::setCookedAsset`)의 바이트. 있으면 읽지 않고 끼운다
+        const vector<uint8>* _pMemoryBytes{ nullptr }; ///< 메모리 쿠킹본(테스트 · 도구 — `SceneNavigationSubsystem::setCookedAsset`)의 바이트. 있으면 읽지 않고 끼운다
         uint64               _cookedInputHash{ 0 };    ///< 쿠킹 때 이 타일 영역의 입력 해시(0 이면 모른다)
         uint64               _geometryHash{ 0 };       ///< 지금 이 타일이 바탕으로 삼은 입력의 영역 해시(`NavMeshGeometry::computeRegionHash`). 셀이 오르내리면 다시 잰다
         shared_ptr<Read>     _pRead;
@@ -132,7 +132,7 @@ namespace sw
         NavMeshBakeStats               _bakeStats{};
         AABB                           _bounds{};
         float3                         _searchExtent{ 1.0f, 2.0f, 1.0f };
-        float32                        _crowdDeltaTime{ 0.0f }; ///< 워커에 넘긴 군중 진행의 시간(`SceneNavigation::launchCrowdUpdates` 가 넘기기 전에 적는다)
+        float32                        _crowdDeltaTime{ 0.0f }; ///< 워커에 넘긴 군중 진행의 시간(`SceneNavigationSubsystem::launchCrowdUpdates` 가 넘기기 전에 적는다)
         vector<NavStreamTile>          _listStreamTile;         ///< 스트리밍 씬에서 쿠킹본의 타일들((Z, X) 순 — `findStreamTile`). 비면 모든 타일이 늘 끼워져 있다
         NavClusterGraph                _clusterGraph;           ///< 스트리밍 씬의 대략 그래프(쿠킹본). 오르지 않은 구역을 지나는 먼 경로를 정한다(`NavStreamRoute`)
         uint64                         _routeReplanCount{ 0 };  ///< 먼 경로의 중간 목표 · 가상 이동을 새로 정한 수(누적, 진단)
@@ -159,14 +159,14 @@ namespace sw
             {
                 if ( pJob->_task.isCompleted() )
                     continue;
-                engine::getSubsystem<TaskManager>().waitStage( _bakeStage, "NavMeshRuntime" );
+                engine::getSubsystem<TaskSubsystem>().waitStage( _bakeStage, "NavMeshRuntime" );
                 return;
             }
         }
 
         /**
          * @brief 군중을 `_crowdDeltaTime` 만큼 진행합니다 — 군중 진행 태스크의 본문(워커)입니다. 군중 자신과 내비메시(읽기)만 만진다.
-         * @details 진행하는 동안 게임 스레드는 이 군중을 만지지 않는다 — 군중을 만지는 길은 모두 `SceneNavigation::waitCrowdUpdates` 를 먼저 지난다.
+         * @details 진행하는 동안 게임 스레드는 이 군중을 만지지 않는다 — 군중을 만지는 길은 모두 `SceneNavigationSubsystem::waitCrowdUpdates` 를 먼저 지난다.
          */
         void updateCrowd()
         {

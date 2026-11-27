@@ -7,8 +7,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -18,7 +18,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Content/AssetID.h"
 
-#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterMirrorUtil.h"
+#include "GameFramework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/ReferencePoseOverride.h"
 
 namespace sw::editor
@@ -75,7 +75,7 @@ namespace sw::editor
         // --- 읽기 · 쓰기 · 되돌리기 ----------------------------------------------------------------------------------
 
         /** @brief XML 에서 읽어 덮어쓰기를 바꿉니다. 실패하면 그대로 두고 false 입니다. 성공하면 기록을 지우고 "저장된 상태" 로 맞춥니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         [[nodiscard]] bool loadFromFile( const DiskPath& absolutePath );
         /** @brief 덮어쓰기를 비웁니다. 기록을 지우고 "저장된 상태" 로 맞춥니다. */
         void   clear();
@@ -84,7 +84,7 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const DiskPath& path );
         bool               isDirty() const { return _state.isDirty( _override.saveToXMLText() ); }
         /** @brief 편집을 버리고 마지막으로 읽거나 저장한 상태로 돌아갑니다(창의 "Don't Save"). 기록을 지웁니다. 그 글을 다시 읽지 못하면 그대로 두고 false 입니다. */
-        [[nodiscard]] bool revertToSaved() { return loadFromXMLText( string( _state.getSaved() ), "(saved reference pose state)" ); }
+        [[nodiscard]] bool revertToSaved() { return loadFromDetachedText( string( _state.getSaved() ), "(saved reference pose state)" ); }
 
         [[nodiscard]] bool undo();
         [[nodiscard]] bool redo();

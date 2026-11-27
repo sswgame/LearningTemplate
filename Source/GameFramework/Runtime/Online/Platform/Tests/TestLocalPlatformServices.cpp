@@ -3,7 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Online/Platform/LocalPlatformServices.h"
 
@@ -71,9 +71,9 @@ SW_TEST_CASE( LocalPlatformServicesTest, CloudFilesStayInTheFolder )
 SW_TEST_CASE( LocalPlatformServicesTest, ReadsDamagedLinesWithoutGuessing )
 {
     const AbsolutePath folder = test::makeScratchPath( "local_platform" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( LocalPlatformServices::kStatsFileName ), "kills=abc\n=5\nnoequals\nwins=7\r\n" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( LocalPlatformServices::kAchievementsFileName ), "one\n\n one \r\ntwo" ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( LocalPlatformServices::kStatsFileName ), "kills=abc\n=5\nnoequals\nwins=7\r\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( LocalPlatformServices::kAchievementsFileName ), "one\n\n one \r\ntwo" ).has_value() );
     const LocalPlatformServices platform( folder );
     SW_EXPECT_EQUAL( int64{ 0 }, platform.getStat( "kills" ) );
     SW_EXPECT_EQUAL( int64{ 7 }, platform.getStat( "wins" ) );

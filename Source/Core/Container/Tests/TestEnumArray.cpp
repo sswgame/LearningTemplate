@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/EnumArray.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace
 {
@@ -28,25 +28,36 @@ struct sw::EnumCount<EnumArrayNoCount>
 
 namespace
 {
-    constexpr auto kArrColorName = sw::makeEnumTable<EnumArrayColor, const utf8*>( "Red", "Green", "Blue" );
+    constexpr auto kArrColorName = sw::makeKeyedEnumTable<EnumArrayColor, const utf8*>( {
+        {  EnumArrayColor::Red,   "Red"},
+        {EnumArrayColor::Green, "Green"},
+        { EnumArrayColor::Blue,  "Blue"},
+    } );
 
     struct EnumArrayColorRow
     {
         const utf8* _pName;
         uint32      _rgb;
     };
-    constexpr auto kArrColorRow = sw::makeEnumTable<EnumArrayColor, EnumArrayColorRow>( {
-        {  "Red", 0xFF0000u},
-        {"Green", 0x00FF00u},
-        { "Blue", 0x0000FFu},
+    constexpr auto kArrColorRow = sw::makeKeyedEnumTable<EnumArrayColor, EnumArrayColorRow>( {
+        {  EnumArrayColor::Red,   { "Red", 0xFF0000u }},
+        {EnumArrayColor::Green, { "Green", 0x00FF00u }},
+        { EnumArrayColor::Blue,  { "Blue", 0x0000FFu }},
     } );
     static_assert( kArrColorRow[EnumArrayColor::Green]._rgb == 0x00FF00u, "중괄호 목록 표도 열거자로 읽는다" );
+
+    constexpr auto kArrColorKeyed = sw::makeKeyedEnumTable<EnumArrayColor, uint32>( {
+        {  EnumArrayColor::Red, 0xFF0000u},
+        {EnumArrayColor::Green, 0x00FF00u},
+        { EnumArrayColor::Blue, 0x0000FFu},
+    } );
+    static_assert( kArrColorKeyed[EnumArrayColor::Blue] == 0x0000FFu, "열거자를 적은 표도 열거자로 읽는다" );
 
     static_assert( sw::kEnumCount<EnumArrayColor> == 3, "끝 열거자 Count 가 열거자 수다" );
     static_assert( sw::kEnumCount<EnumArrayNoCount> == 2, "Count 가 없으면 특수화가 준다" );
     static_assert( sw::EnumArray<EnumArrayColor, int32>::size() == 3 );
     static_assert( std::is_aggregate_v<sw::EnumArray<EnumArrayColor, int32>> == false, "모자란 중괄호 목록으로 채울 수 없어야 한다" );
-    static_assert( std::is_constructible_v<sw::EnumArray<EnumArrayColor, int32>, int32, int32> == false, "나열 채우기는 makeEnumTable 로만" );
+    static_assert( std::is_constructible_v<sw::EnumArray<EnumArrayColor, int32>, int32, int32> == false, "나열 채우기는 makeKeyedEnumTable 로만" );
     static_assert( kArrColorName[EnumArrayColor::Blue][0] == 'B', "constexpr 표를 열거자로 읽는다" );
 } // namespace
 
@@ -94,7 +105,7 @@ SW_TEST_CASE( EnumArrayTest, EnumRangeVisitsEveryEnumerator )
 }
 
 /**
- * @brief [EnumArrayTest] makeEnumTable 의 항목이 열거자 순서로 들어간다
+ * @brief [EnumArrayTest] makeKeyedEnumTable 의 줄이 열거자 자리에 들어간다
  */
 SW_TEST_CASE( EnumArrayTest, MakeEnumTableKeepsOrder )
 {

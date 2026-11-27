@@ -1,0 +1,319 @@
+/**
+ * @file EditorNetPlaySessionSubsystem.h
+ * @brief 에디터의 멀티 프로세스 재생을 담당합니다. 서버와 클라이언트 N 개를 자식 프로세스로 실행해 연결하고, 로그를 한곳에 모으고, Stop 할 때 트레이스를 합칩니다. ImGui 에 의존하지 않습니다.
+ * @details 언리얼 PIE 의 Net Mode(Play As Listen Server, Play As Client 와 "Run Under One Process" 끔), 유니티의 Multiplayer Play Mode 에 해당한다.
+ *          이미 있는 실행 파일만 쓴다. 서버는 전용이면 `Server`, 리슨 호스트이면 첫 `App` 이고, 클라이언트는 `App` 이다. 각 프로세스에 넘기는 인자는 다음과 같다.
+ *
+ *          | 프로세스 | 인자 |
+ *          |---|---|
+ *          | 서버 | `-gv_netListenPort=<포트>` (+ 트레이스면 `-gv_traceSaveOnExit=<폴더>/server.trace.json`) |
+ *          | 전용 서버만 | `-gv_debugChannelPort=<TCP 포트> -gv_stateHashHistory=<kServerStateHashHistoryTicks>`, 띄운 뒤 표준 입력에 `set gv_debugChannelToken <세션마다 새 토큰>`(명령줄은 다른 사용자도 읽는다) — Inspector · Sync 탭이 이 채널로 붙는다(`getDebugChannelPort`) |
+ *          | 클라이언트 | `-gv_netConnectAddress=127.0.0.1:<포트> -gv_standardInputCommands=1 -gv_stateHashHistory=<kServerStateHashHistoryTicks> -gv_framePacing=FullSpeed`(서버 틱 번호로 해시를 남기고, 포커스 없이도 전속) (+ `-gv_traceSaveOnExit=<폴더>/clientN.trace.json`) |
+ *          | `App` 마다(창 배치를 켜면) | `-W=<너비> -H=<높이> -WinTile=<번째> -WinTileColumns=<열 수>` — 리슨 호스트 · 클라이언트 순서로 나란히(`makeWindowArguments`) |
+ *
+ *          - 로그: 프로세스마다 읽기 스레드가 줄을 모은다. `update` 가 게임 스레드에서 `[Server]`, `[Client1]` 같은 태그를 붙여 에디터 로그에 다시 쓰므로
+ *            Output Log 하나에 모인다. 패널에서 출처별로 거를 수 있도록 최근 줄도 보관한다.
+ *          - Stop: 모든 프로세스의 표준 입력에 `quit` 를 보내 정상 종료시키고(트레이스는 이때 쓰인다), 시한 안에 끝나지 않으면 강제 종료한다.
+ *            트레이스를 켠 세션이면 남은 파일을 `ProfilerTraceExport::mergeTraceJSON` 으로 `<폴더>/merged.trace.json` 에 합친다.
+ *            멈춤은 프레임을 붙잡지 않는다(`requestStop`): 끝남 기다리기는 `update` 가 프레임마다 보고(값만 읽는다), 다 끝나면 읽기 스레드 합류 · 트레이스 합치기를
+ *            에디터 백그라운드 잡(`EditorNetPlayStopJob`)이 하고, 그 결과를 받은 `update` 가 마무리한다. 그동안 `isStopping` 이 참이고(감시 값 `Editor.NetPlayStopping`)
+ *            새 `start` 는 거절한다. 예전에는 `stop` 이 UI 스레드를 시한(기본 15 초)까지 붙잡고 합치기까지 했다. 기다리기를 워커에 두지 않는 것은 몇 초씩 워커 하나를 잡지 않기 위해서다
+ *            (`EditorExternalToolJob` 과 같은 까닭). 언리얼 PIE 가 멈춘 클라이언트 프로세스를 비동기로 거두는 것과 같다.
+ *            같은 PC 이므로 단조 시계를 그대로 맞출 수 있어 정확하다. 어느 길(툴바 · Session 탭 · `netplay.stop`)로 멈춰도 합친 트레이스는
+ *            `takeUnopenedMergedTrace` 가 한 번 내주고, Profiler 창의 프레임 단계(`SW_EDITOR_FRAME_STEP`)가 그것을 Timeline 탭에 연다.
+ *          - 사용자 프리셋(`EditorNetPlayPresetStore`, `Saved/Editor/NetPlayPresets.json`)은 초기화 때 읽고, 마지막으로 고른 프리셋을 다음 세션의 구성으로 둔다.
+ *          - 하나가 먼저 죽으면 `update` 가 종료 코드와 마지막 줄을 함께 경고한다.
+ *          - 서버 일시정지와 한 틱 진행은 서버 표준 입력에 `pause`, `step N`, `resume` 을 보내서 처리한다(전용 서버의 Dev 명령).
+ *          - 회선 조절은 그 프로세스의 표준 입력에 `net.emulation …` 을 보낸다(`sendProcessCommand`). 답 줄 가운데 `NetEmulationReport` 줄은 프로세스마다 마지막 것을 보관한다.
+ *          - `NetStatsReport` 줄(`net.stats` 의 답 — Profiler 탭이 0.5 초마다 묻는다)도 프로세스마다 마지막 것을 보관한다. 이 줄은 에디터 로그 · 마지막 줄로 옮기지 않는다(Output Log 를 메운다).
+ *          - 상태 해시 이력 한 줄(`state.hashline` 의 답, `StateHashHistorySubsystem::kReportLinePrefix`)도 같다 — Sync 탭이 클라이언트 이력을 이 길로 읽는다.
+ *          - 오브젝트별 해시 한 줄(`state.objectline` 의 답, `SceneObjectHash::kObjectReportLinePrefix`)도 같다 — `state.objects` 는 여러 줄이라 표준 입력 답으로는 거둘 수 없어 한 줄 판을 따로 둔다.
+ */
+#pragma once
+#include "Core/Concurrency/thread.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Network/Message/NetStatsReport.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
+#include "Core/Path/AbsolutePath.h"
+#include "Core/Time/MonotonicClock.h"
+
+#include "Editor/Common/EditorExports.h"
+#include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayPresetStore.h"
+
+#include "Engine/Scene/SceneObjectHash.h"
+
+#include <chrono>
+#include <thread>
+
+namespace sw::editor
+{
+    /** @brief 모은 로그 한 줄입니다. */
+    struct EditorNetPlayLogLine
+    {
+        string _text;
+        int32  _processIndex{ 0 }; ///< `getProcessLabel` 의 번호
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /** @brief 패널이 그리는 프로세스 하나의 상태 복사본입니다. */
+    struct EditorNetPlayProcessStatus
+    {
+        string                  _label;
+        string                  _lastLine;
+        AbsolutePath            _tracePath;
+        NetEmulationReport      _emulationReport{};          ///< 마지막으로 받은 `net.emulation stats` 의 답
+        uint32                  _emulationReportCount{ 0 };  ///< 받은 보고 수 — 새 보고가 왔는지 이 값으로 본다
+        NetStatsReport          _statsReport{};              ///< 마지막으로 받은 `net.stats` 의 답(Profiler 탭)
+        uint32                  _statsReportCount{ 0 };      ///< 받은 `net.stats` 보고 수
+        vector<StateHashSample> _listStateHash{};            ///< 마지막으로 받은 `state.hashline` 의 답(Sync 탭의 클라이언트 원천)
+        uint32                  _stateHashReportCount{ 0 };  ///< 받은 이력 답 수 — 새 답이 왔는지 이 값으로 본다
+        vector<SceneObjectHash> _listObjectHash{};           ///< 마지막으로 받은 `state.objectline` 의 오브젝트별 해시(Sync 탭의 클라이언트 칸)
+        uint64                  _objectHashTick{ 0 };        ///< 그 답이 단 틱
+        uint32                  _objectHashReportCount{ 0 }; ///< 받은 오브젝트 해시 답 수 — 새 답이 왔는지 이 값으로 본다
+        int32                   _processID{ 0 };
+        optional<int32>         _exitCode{}; ///< 거둔 프로세스의 종료 코드 — 돌고 있거나 기다리지 못했으면 없다(까닭은 `_lastLine`)
+        bool                    _bRunning{ SW_FALSE };
+        bool                    _bConnected{ false }; ///< 클라이언트가 서버에 연결되었다는 줄(`Net session connected to`)을 남겼고 그 뒤 서버를 잃지 않았다
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /** @brief Sync 탭이 프로세스에 묻고 답을 읽는 창구입니다(세션이 구현한다 — 프로세스 없이 기다림 상태를 시험하려는 자리). */
+    class IEditorNetPlayProcesses
+    {
+    public:
+        IEditorNetPlayProcesses()                                            = default;
+        virtual ~IEditorNetPlayProcesses()                                   = default;
+        IEditorNetPlayProcesses( const IEditorNetPlayProcesses& )            = delete;
+        IEditorNetPlayProcesses& operator=( const IEditorNetPlayProcesses& ) = delete;
+
+        virtual bool                       isRunning() const                                             = 0;
+        virtual EditorNetPlayProcessStatus getProcessStatus( int32 processIndex ) const                  = 0;
+        [[nodiscard]] virtual bool         sendProcessCommand( int32 processIndex, string_view command ) = 0;
+        [[nodiscard]] virtual bool         requestObjectHashes( int32 processIndex, uint64 minTick )     = 0;
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    class EditorNetPlayStopJob;
+
+    /**
+     * @class EditorNetPlaySessionSubsystem
+     * @brief 서버와 클라이언트 프로세스를 묶은 세션 하나입니다. `start`, 프레임마다 `update`, `stop` 순서로 씁니다. 게임(UI) 스레드에서만 호출합니다.
+     * @details 확장 모듈(키트 에디터 확장)도 이 세션을 쓸 수 있도록 EditorModule 밖으로 내보낸다. Multiplayer 창 탭은 세션 대신 `MultiplayerSessionViewModel` 을 받는다.
+     */
+    class SW_EDITOR_API EditorNetPlaySessionSubsystem : public EditorSubsystem
+    {
+    public:
+        /** @brief 패널 필터용으로 보관하는 최근 줄 수입니다. 넘으면 오래된 줄부터 버리며, 에디터 로그에는 모두 남습니다. */
+        static constexpr size_t kMaxLogLine = 4000;
+        /** @brief 서버(전용 서버 · 리슨 호스트)의 프로세스 번호입니다. 클라이언트는 1 부터입니다. */
+        static constexpr int32 kServerProcessIndex = 0;
+        /** @brief 합친 트레이스의 파일 이름입니다. */
+        static constexpr const utf8* kMergedTraceFileName = "merged.trace.json";
+        /** @brief 세션이 띄운 전용 서버가 남기는 틱별 상태 해시 이력의 길이입니다(`-gv_stateHashHistory`, Sync 탭이 읽는다). 60 Hz 로 1 분입니다. */
+        static constexpr int32 kServerStateHashHistoryTicks = 3600;
+        /** @brief `updateUntil` 이 조건을 다시 보는 간격입니다. */
+        static constexpr int64 kUpdatePollMilliseconds = 50;
+
+        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
+        static constexpr const utf8* kSubsystemName = "EditorNetPlaySessionSubsystem";
+        /** @brief 오브젝트별 해시를 묻는 개발 명령입니다(`SceneObjectHash` 의 `state.objectline`). */
+        static constexpr const utf8* kObjectHashCommand = "state.objectline";
+        /** @brief 이른 답 뒤 다시 묻는 상한입니다 — 멈춘 서버를 따라오는 데 드는 답 수보다 넉넉하고, 끊긴 클라이언트에 끝없이 묻지 않게 한다. */
+        static constexpr uint32 kMaxObjectHashRetry = 600;
+
+        EditorNetPlaySessionSubsystem();
+        ~EditorNetPlaySessionSubsystem() override;
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        /** @brief 사용자 프리셋 파일을 읽고, 마지막으로 고른 프리셋이 있으면 다음 세션의 구성(`getPlayOptions`)으로 둡니다. 깨진 파일은 치우고 기동은 잇습니다. */
+        SubsystemInitResult initializeSubsystem() override;
+
+        EditorNetPlaySessionSubsystem( const EditorNetPlaySessionSubsystem& )            = delete;
+        EditorNetPlaySessionSubsystem& operator=( const EditorNetPlaySessionSubsystem& ) = delete;
+
+        /**
+         * @brief 프로세스들을 실행합니다. 이미 실행 중이거나 하나라도 실행하지 못하면 이미 실행한 것을 종료하고 false 를 반환합니다. 이유는 로그에 남습니다.
+         * @param firstScenePath 비어 있지 않으면 모든 프로세스(서버 · 호스트 · 클라이언트)가 팩 설정의 시작 씬 대신 이 씬으로 시작합니다(`-gv_firstScene`).
+         *        언리얼 PIE 의 별도 서버가 편집 중인 레벨을 여는 것에 해당한다(기억에 의존). 비우면 게임의 시작 씬이다.
+         */
+        [[nodiscard]] bool start( const EditorNetPlayOptions& playOptions, string_view firstScenePath );
+        /**
+         * @brief 서버 하나만 멈춘 채(`-gv_serverStartPaused=1`) 띄우고 `intent.play <파일>` 을 겁니다(서버 디버깅 S7 되감기 · O7 운영에서 개발로).
+         * @details 클라이언트는 없다. 서버가 틱 0 에서 멈춰 있으므로 부른 쪽이 `sendServerCommand( "step N" )` 으로 목표 틱까지 정확히 진행한다.
+         *          구성은 `getPlayOptions` 를 따르되 모드는 전용 서버로 고정한다. 실패하면 띄운 프로세스를 끄고 false 입니다.
+         */
+        [[nodiscard]] bool startReplayServer( const string& intentFilePath );
+        /**
+         * @brief 모든 프로세스에 정상 종료를 알리고 멈춤을 시작합니다(기다리지 않는다). 시한을 넘긴 프로세스는 강제 종료하고, 다 끝나면 읽기 스레드를 정리하고 트레이스를 합칩니다.
+         * @details 끝은 `isStopping` 이 거짓이 되는 것이다 - 합친 경로는 그때 `getMergedTracePath` · `takeUnopenedMergedTrace` 로 보인다. 돌던 세션이 없으면 아무것도 하지 않는다.
+         */
+        void requestStop();
+        /** @brief 모은 줄을 에디터 로그로 옮기고, 먼저 끝난 프로세스를 알리고, 멈추는 중이면 그 단계를 진행합니다. 프레임마다 호출합니다. */
+        void update();
+        /**
+         * @brief @p isDone 이 true 를 돌려주거나 시한이 지날 때까지 `update` 를 돌리며 부른 스레드를 붙잡습니다.
+         * @details 자동화 명령(`netplay.wait` · `netplay.stats` · `netplay.profile`)과 정상 종료가 씁니다. 시나리오는 프레임 단위라
+         *          게임 스레드를 막고 기다리는 것이 의도입니다. 조건은 `update` 뒤에 보므로 마지막으로 모은 줄까지 반영합니다.
+         */
+        template <typename Predicate>
+        void updateUntil( int64 timeoutMilliseconds, const Predicate& isDone )
+        {
+            const Deadline deadline = Deadline::afterMilliseconds( timeoutMilliseconds );
+            while ( true )
+            {
+                update();
+                if ( isDone() || deadline.isExpired() )
+                    return;
+                ThreadUtil::sleepForMilliseconds( kUpdatePollMilliseconds );
+            }
+        }
+
+        /** @brief 서버(전용 서버 또는 리슨 호스트)의 표준 입력에 한 줄을 보냅니다. `pause`, `step 3`, `resume`, 개발 명령을 보낼 수 있습니다. 보냈으면 true 입니다. */
+        [[nodiscard]] bool sendServerCommand( string_view command );
+        /**
+         * @brief 프로세스 하나(`getProcessStatus` 의 번호)의 표준 입력에 한 줄을 보냅니다. 끝났거나 번호가 없으면 false 입니다.
+         * @details 클라이언트 · 리슨 호스트(`App -gv_standardInputCommands=1`)와 전용 서버(Dev)는 그 줄을 개발 명령으로 돌리고 답을 로그 줄로 남긴다.
+         */
+        [[nodiscard]] bool sendProcessCommand( int32 processIndex, string_view command );
+        /**
+         * @brief 프로세스 @p processIndex 에 오브젝트별 해시(`state.objectline`)를 묻되, @p minTick 보다 이른 답은 받지 않고 다시 묻습니다. 보냈으면 true 입니다.
+         * @details 서버를 멈춘 뒤에도 클라이언트는 마지막 틱 몇 개를 더 받는다 — 첫 답을 그대로 받으면 두 쪽 틱이 달라 비교가 거절됐다(부하 걸린 기계에서 57 대 61).
+         *          받아들인 답에서 `_objectHashReportCount` 가 오른다. 다시 묻기는 `kMaxObjectHashRetry` 번까지이고, 넘으면 이른 답을 넘겨 비교가 틱 차이로 실패한다.
+         */
+        [[nodiscard]] bool requestObjectHashes( int32 processIndex, uint64 minTick );
+
+        bool isRunning() const { return _listProcess.empty() == false; }
+        /** @brief `requestStop` 뒤 프로세스 거두기 · 트레이스 합치기가 아직 끝나지 않았으면 true 입니다. 이 동안 `isRunning` 은 거짓이고 `start` 는 거절한다. */
+        bool isStopping() const { return _stopPhase != StopPhase::Idle; }
+        /** @brief 지금 서버에 붙어 있다고 마지막으로 알린 클라이언트 수입니다. `Net session connected to` 줄이 켜고 서버를 잃은 줄(`GameNetSessionSubsystem.NetSessionLostServer`)이 끕니다. 프로브와 테스트가 접속 여부를 이 값으로 확인합니다. */
+        int32 getConnectedClientCount() const;
+        /** @brief 패널과 툴바가 편집하는 다음 세션의 구성입니다. `start` 는 받은 구성을 따로 복사해서 씁니다. */
+        EditorNetPlayOptions& getPlayOptions() { return _pendingPlayOptions; }
+        uint16                getPort() const { return _port; }
+        /** @brief 전용 서버 세션이면 서버의 디버그 채널 포트(루프백 TCP)입니다. 리슨 호스트 세션 · 멈춘 세션은 0 입니다(Inspector 탭이 붙는다). */
+        uint16 getDebugChannelPort() const { return _debugChannelPort; }
+        /** @brief 위 채널의 토큰입니다. 세션마다 새로 만듭니다. 채널이 없으면 비어 있습니다. */
+        const string&              getDebugChannelToken() const { return _debugChannelToken; }
+        int32                      getProcessCount() const { return static_cast<int32>( _listProcess.size() ); }
+        EditorNetPlayProcessStatus getProcessStatus( int32 processIndex ) const;
+        /** @brief 동기화 탭의 모델이 받는 창구(`IEditorNetPlayProcesses`)입니다. 세션이 그 인터페이스를 함께 상속하지 않는다(다중 상속 금지 — 린트 `cpp-style`). */
+        IEditorNetPlayProcesses& getNetPlayProcesses() { return _processes; }
+        /** @brief 패널 필터용 최근 줄입니다. `update` 가 채웁니다. */
+        const vector<EditorNetPlayLogLine>& getLogLines() const { return _listLogLine; }
+        /** @brief 지난 `stop` 이 합친 트레이스 경로입니다. 없으면 빈 문자열입니다. */
+        const string& getMergedTracePath() const { return _mergedTracePath.str(); }
+        /**
+         * @brief 지난 `stop` 이 합쳤고 아직 아무도 열지 않은 트레이스 경로를 한 번 내줍니다. 다음 호출부터는 빈 문자열입니다.
+         * @details 멈추는 길이 셋(툴바 · Session 탭 · `netplay.stop`)이라 여는 일을 각 길에 두지 않는다 — Profiler 창의 프레임 단계가 프레임마다 이것을 묻고 연다.
+         */
+        [[nodiscard]] AbsolutePath takeUnopenedMergedTrace();
+        /**
+         * @brief 새로 띄운 에디터와 같은 자리로 되돌립니다 — 돌던 세션을 멈추고, 다음 Play 구성을 기본값으로 두고, 아직 열지 않은 합친 트레이스를 버립니다.
+         * @details 자동화 체인의 단계 되돌리기가 부른다. 필드를 밖에서 하나씩 되돌리면 빠지는 것이 생겼다(열지 않은 트레이스가 다음 단계의 Profiler 를 Timeline 으로 열었다).
+         *          자동화의 편집기 상태 폴더는 프로세스마다 비어 있어 새 프로세스도 프리셋 없는 기본 구성이다.
+         */
+        void resetToFreshEditor() override;
+        /** @brief 사용자 프리셋입니다. 패널이 저장 · 고르기 · 지우기를 하고, 고른 구성을 `getPlayOptions` 에 복사합니다. */
+        EditorNetPlayPresetStore& getPresetStore() { return _presetStore; }
+
+        /** @brief 이 플랫폼의 기본 실행 파일 경로입니다. 에디터 실행 파일 옆이며, Windows 에서는 @p pBaseName 에 `.exe` 를 붙입니다. */
+        static AbsolutePath makeDefaultExecutablePath( const utf8* pBaseName );
+        /**
+         * @brief `App` 창 @p windowIndex 번째(0 부터 — 리슨 호스트가 있으면 호스트가 0)의 창 크기 · 바둑판 칸 인자(`-W=… -H=… -WinTile=… -WinTileColumns=…`)입니다.
+         * @details 창은 왼쪽 위부터 `_windowColumnCount` 개씩 한 줄에 놓고 다음 줄로 내려간다. 셀 사이는 창 틀(제목 줄 · 테두리)만큼 띄우는데, 그 두께는
+         *          자식 창이 제 틀에서 읽는다(`GenericWindow::createMainWindow`). 창 배치를 끈 구성이면 빈 목록이다.
+         */
+        static vector<string> makeWindowArguments( const EditorNetPlayOptions& playOptions, int32 windowIndex );
+        /**
+         * @brief 전용 서버의 명령줄 인자입니다(듣는 포트 · 디버그 채널 포트 · 상태 해시 이력, 재생이면 멈춘 채 시작, 첫 씬). 디버그 채널 토큰은 받지 않는다.
+         * @details 명령줄은 같은 기계의 다른 사용자도 읽는다(Linux `/proc/<pid>/cmdline`, 프로세스 목록) — 토큰은 띄운 뒤 표준 입력으로 넘긴다(`makeDebugChannelTokenCommand`).
+         */
+        static vector<string> makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument );
+        /** @brief 전용 서버의 표준 입력에 보내 디버그 채널 토큰을 넘기는 줄입니다(서버 개발 콘솔의 비밀 값 변수 쓰기 — 콘솔은 값을 기록 · 로그에 남기지 않는다). */
+        static string makeDebugChannelTokenCommand( string_view token );
+        /** @brief 비어 있는 UDP 포트 하나를 고릅니다. 포트를 잠깐 열었다 닫으므로 고른 뒤에 다른 프로세스가 가져갈 수 있습니다. 고르지 못하면 0 입니다. */
+        static uint16 findFreeUDPPort();
+        /** @brief 루프백의 비어 있는 TCP 포트 하나를 고릅니다(디버그 채널). 고른 뒤에 다른 프로세스가 가져갈 수 있는 것은 UDP 와 같습니다. 고르지 못하면 0 입니다. */
+        static uint16 findFreeStreamPort();
+
+    private:
+        struct ChildProcess;
+
+        /** @brief 멈춤의 단계입니다. */
+        enum class StopPhase : uint8
+        {
+            Idle,           ///< 멈추는 중이 아니다
+            WaitingForExit, ///< `quit` 을 보냈고 프로세스가 끝나기를 프레임마다 본다(시한을 넘으면 강제 종료)
+            Merging,        ///< 모두 끝났고 백그라운드 잡이 읽기 스레드 합류 · 트레이스 합치기를 한다
+        };
+
+        /** @brief 읽기 스레드 본문입니다. 파이프가 닫힐 때까지 줄을 쌓고 종료 코드를 수집합니다. */
+        static void readChildOutput( ChildProcess* pChild );
+        /** @brief 프로세스 하나의 쌓인 줄을 꺼내 에디터 로그 · 패널 줄로 옮깁니다(`update`). */
+        void pollChildLines( ChildProcess& child, int32 processIndex );
+        /**
+         * @brief 멈춤 단계를 하나 진행합니다. 모두 끝났으면(또는 시한을 넘겨 강제 종료했으면) 합치기를 백그라운드 잡에 넘기고(@p bInline 이면 이 스레드에서 한다),
+         *        잡의 결과가 왔으면 마무리합니다.
+         */
+        void advanceStop( bool bInline );
+        /** @brief 멈춤을 끝까지 이 스레드에서 기다립니다(소멸 · 자동화 단계 되돌리기 - 다음 일이 새 세션과 같은 자리를 바란다). */
+        void stopAndWait();
+        /** @brief 거둔 프로세스의 남은 줄 · 종료 코드를 로그로 남기고 합친 경로를 받아 멈춤을 끝냅니다. */
+        void finishStop( const AbsolutePath& mergedTracePath );
+        /** @brief 프로세스 하나를 인자 목록 @p listArgument 로 띄우고 읽기 스레드를 붙입니다(셸을 거치지 않는다 — `ProcessCommand`). */
+        [[nodiscard]] bool launchChild( const string& label, const AbsolutePath& executablePath, vector<string> listArgument, const AbsolutePath& tracePath );
+        /** @brief 트레이스 폴더 안의 `<이름>.trace.json` 경로를 만듭니다. 트레이스가 꺼져 있으면 빈 문자열입니다. */
+        AbsolutePath makeTracePath( const string& fileStem ) const;
+
+    private:
+        /** @class Processes @brief `IEditorNetPlayProcesses` 를 세션의 같은 이름 함수로 넘깁니다(수명은 세션과 같다). */
+        class Processes final : public IEditorNetPlayProcesses
+        {
+        public:
+            explicit Processes( EditorNetPlaySessionSubsystem& owner )
+                : _owner{ owner }
+            {
+            }
+
+            bool                       isRunning() const override { return _owner.isRunning(); }
+            EditorNetPlayProcessStatus getProcessStatus( int32 processIndex ) const override { return _owner.getProcessStatus( processIndex ); }
+            [[nodiscard]] bool         sendProcessCommand( int32 processIndex, string_view command ) override { return _owner.sendProcessCommand( processIndex, command ); }
+            [[nodiscard]] bool         requestObjectHashes( int32 processIndex, uint64 minTick ) override { return _owner.requestObjectHashes( processIndex, minTick ); }
+
+        private:
+            EditorNetPlaySessionSubsystem& _owner;
+        };
+
+    private:
+        Processes                        _processes;
+        vector<unique_ptr<ChildProcess>> _listProcess;
+        vector<unique_ptr<ChildProcess>> _listStoppingProcess; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)
+        unique_ptr<EditorNetPlayStopJob> _pStopJob;            ///< 읽기 스레드 합류 · 트레이스 합치기 잡
+        vector<EditorNetPlayLogLine>     _listLogLine;
+        vector<EditorNetPlayLogLine>     _listPollScratch;
+        AbsolutePath                     _traceDirectory;
+        AbsolutePath                     _mergedTracePath;
+        string                           _debugChannelToken;  ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
+        EditorNetPlayOptions             _activePlayOptions;  ///< 실행 중인 세션의 구성
+        EditorNetPlayOptions             _pendingPlayOptions; ///< 다음 세션의 구성(`getPlayOptions`)
+        EditorNetPlayPresetStore         _presetStore;
+        Deadline                         _stopDeadline; ///< `WaitingForExit` 의 시한(넘으면 남은 프로세스를 강제 종료한다)
+        uint16                           _port;
+        uint16                           _debugChannelPort; ///< 전용 서버의 디버그 채널 TCP 포트. 채널이 없으면 0
+        StopPhase                        _stopPhase;
+        uint8                            _bReplayServer        : 1; ///< `startReplayServer` 가 `start` 를 부르는 동안만 참 — 클라이언트 0 을 허용하고 서버를 멈춘 채 띄운다
+        uint8                            _bMergedTraceUnopened : 1; ///< `_mergedTracePath` 를 아직 `takeUnopenedMergedTrace` 가 내주지 않았다
+    };
+} // namespace sw::editor

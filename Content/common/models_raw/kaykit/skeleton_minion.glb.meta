@@ -1,7 +1,7 @@
 <AssetMeta _guid="8e8d5e8bfe6b81b942f673408c83d5f5" _source="skeleton_minion.glb">
 	<_listImportOverride>
 		<AssetImportOverride _key="lods"
-		                     _value="[{&quot;triangleRatio&quot;: 0.5, &quot;screenSize&quot;: 0.3, &quot;maxError&quot;: 0.01}, {&quot;triangleRatio&quot;: 0.25, &quot;screenSize&quot;: 0.12, &quot;maxError&quot;: 0.02}]" />
+		                     _value="[{&quot;triangleRatio&quot;: 0.5, &quot;maxError&quot;: 0.01}, {&quot;triangleRatio&quot;: 0.25, &quot;maxError&quot;: 0.02}]" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="856b0fd05101fd718f434ea3541798bd" />

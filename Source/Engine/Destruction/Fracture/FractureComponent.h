@@ -8,12 +8,12 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -73,7 +73,7 @@ namespace sw
         PROPERTY( Category = "Fracture", DisplayName = "Fracture Asset", Tooltip = "The .fracture asset; empty uses the one beside the object's .mesh" )
         AssetRef<FractureAsset>                _fracturePath;
         SW_TRANSIENT FractureNavGeometrySource _navGeometrySource;
-        SceneNavigation*                       _pSceneNavigation;              ///< 기하 소스를 등록한 씬의 내비게이션이다(등록하는 동안만 유효하다).
+        SceneNavigationSubsystem*              _pSceneNavigation;              ///< 기하 소스를 등록한 씬의 내비게이션이다(등록하는 동안만 유효하다).
         SW_TRANSIENT AssetReloadWatch<FractureAsset> _fractureReload;          ///< 받았을 때의 `SharedAssetCache<FractureAsset>::getReloadCount` 다(핫 리로드 판정에 쓴다).
         Subscription                                 _navGeometryRegistration; ///< 기하 소스 등록 구독이다(`onRegister` 가 받고 `onUnregister` 가 놓는다).
     };

@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 #include <algorithm>
 
@@ -42,7 +42,7 @@ namespace sw
     {
     }
 
-    uint32 AreaGraph::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 AreaGraph::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         clear();
         // 연결은 지역을 가리키므로 지역을 먼저 다 읽는다.
@@ -51,47 +51,47 @@ namespace sw
             Element::of<&AreaGraph::loadArea>( "Area" ),
             Element::of<&AreaGraph::loadLink>( "Link" ).uncounted(),
         };
-        const uint32 loadedCount = XMLCatalogReadResult::readInTableOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        const uint32 loadedCount = XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
         resetState();
         return loadedCount;
     }
 
-    bool AreaGraph::loadArea( const XMLNode& node, string_view sourceName )
+    bool AreaGraph::loadArea( const XMLNode& node, ValidationContext& context )
     {
         // 적지 않은 칸은 AreaDef 의 초기값이다. 깨진 값 · 음수 크기는 그 지역을 넣지 않는 오류다(자르지 않는다).
         AreaDef    area;
-        const bool bValid = XMLFields::readProperties( node, area, sourceName );
+        const bool bValid = XMLFields::readProperties( node, area, context );
         if ( area._id.empty() )
             return false;
         const utf8* const pID = area._id.c_str();
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "AreaGraph.AreaInvalidFieldsSkipped", "%#: area '%#' has invalid fields - skipped", sourceName, pID );
+            context.addError( "AreaGraph.AreaInvalidFieldsSkipped", "area '%#' has invalid fields - skipped", pID );
             return false;
         }
         if ( addArea( area ) == false )
         {
-            SW_LOG_WARNING_ID( "AreaGraph.DuplicateAreaSkipped", "%#: duplicate area '%#' - skipped", sourceName, pID );
+            context.addWarning( "AreaGraph.DuplicateAreaSkipped", "duplicate area '%#' - skipped", pID );
             return false;
         }
         return true;
     }
 
-    bool AreaGraph::loadLink( const XMLNode& node, string_view sourceName )
+    bool AreaGraph::loadLink( const XMLNode& node, ValidationContext& context )
     {
         AreaLinkParams link;
-        if ( XMLFields::readProperties( node, link, sourceName ) == false )
+        if ( XMLFields::readProperties( node, link, context ) == false )
             return false; // 끝점이 없거나 깨진 연결은 오류로 알리고 넣지 않는다(위 읽기가 알렸다)
         const hashed_string& from     = link._from;
         const hashed_string& to       = link._to;
         bool                 bInvalid = false;
         if ( addLink( from, to, link._kind, link._requires, link._bOneWay, bInvalid ) == false )
         {
-            SW_LOG_WARNING_ID( "AreaGraph.LinkNeedsTwoDifferent", "%#: link '%#' -> '%#' needs two different known areas - skipped", sourceName, from.c_str(), to.c_str() );
+            context.addWarning( "AreaGraph.LinkNeedsTwoDifferent", "link '%#' -> '%#' needs two different known areas - skipped", from.c_str(), to.c_str() );
             return false;
         }
         if ( bInvalid )
-            SW_LOG_WARNING_ID( "AreaGraph.LinkInvalidConditionStays", "%#: link '%#' -> '%#' has an invalid condition and stays locked", sourceName, from.c_str(), to.c_str() );
+            context.addWarning( "AreaGraph.LinkInvalidConditionStays", "link '%#' -> '%#' has an invalid condition and stays locked", from.c_str(), to.c_str() );
         return true;
     }
 

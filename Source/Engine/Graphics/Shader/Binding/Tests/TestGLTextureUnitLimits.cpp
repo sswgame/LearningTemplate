@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
@@ -32,6 +32,20 @@ SW_TEST_CASE( GLTextureUnitLimitsTest, CombinedBelowEngineSlotEndFails )
     const int32 materialEnd = static_cast<int32>( shaderslot::kMaterialTexture0 + shaderslot::kMaterialTextureCount );
     SW_EXPECT_EQUAL( TextureUnitCheck::Combined, validateTextureUnits( 32, materialEnd ) );
     SW_EXPECT_EQUAL( TextureUnitCheck::Combined, validateTextureUnits( 32, static_cast<int32>( shaderslot::gl::kCombinedTextureUnitCount ) - 1 ) );
+}
+
+/**
+ * @brief [GLTextureUnitLimitsTest] 에뮬 엔진 칸 이름은 실행 식으로 찾아도 컴파일 시점 값과 같고, 표에 없는 이름은 찾지 못한다
+ * @details 표에 없는 이름의 `getSlot` 은 실행 식이면 멈춘다(`unknownEngineTextureName` — 프로세스 안에서 확인할 수 없어 판정 함수 `tryFindOrdinal` 만 본다).
+ *          예전에는 칸 `~0u` 를 조용히 돌려줘 셰이더가 그 입력을 못 읽었다.
+ */
+SW_TEST_CASE( GLTextureUnitLimitsTest, EmulatedSlotNamesResolveOrRefuse )
+{
+    constexpr uint32 kSourceColorSlot = shaderslot::emulated::getSlot( "SourceColor" );
+    const string     runtimeName{ "SourceColor" }; // 상수 문맥이 아닌 이름 — 부르는 자리(`bindSampledTexture( srv, getSlot( … ) )`)와 같은 길
+    SW_EXPECT_EQUAL( kSourceColorSlot, shaderslot::emulated::getSlot( runtimeName.c_str() ) );
+    uint32 ordinal = 0;
+    SW_EXPECT_FALSE( shaderslot::emulated::tryFindOrdinal( "SourceColour", ordinal ) );
 }
 
 SW_TEST_CASE( GLTextureUnitLimitsTest, FragmentBelowBudgetFails )

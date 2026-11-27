@@ -2,14 +2,15 @@
 
 #include "GameFramework/Kits/Genre/Action/MechArena/MechCatalog.h"
 
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {
@@ -18,40 +19,40 @@ namespace sw
         struct MechCatalogInternal
         {
             /** @brief `<Weapon>` 하나를 읽습니다. Melee 는 `range` 를, Special 은 `projectile` 을 적어야 합니다(종류에 따라 다른 기본값을 두지 않는다). */
-            [[nodiscard]] static bool readWeapon( const XMLNode& node, string_view sourceName, MechWeaponSlotDef& outSlot )
+            [[nodiscard]] static bool readWeapon( const XMLNode& node, ValidationContext& context, MechWeaponSlotDef& outSlot )
             {
-                bool bValid = XMLFields::readProperties( node, outSlot, sourceName );
+                bool bValid = XMLFields::readProperties( node, outSlot, context );
                 if ( outSlot._kind == MechWeaponKind::Melee && node.findAttribute( "range" ) == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "MechCatalog.WeaponIdKindMelee", "%#: <Weapon id=\"%#\"> of kind Melee needs range=\"...\"", sourceName, outSlot._id.c_str() );
+                    context.addError( "MechCatalog.WeaponIdKindMelee", "<Weapon id=\"%#\"> of kind Melee needs range=\"...\"", outSlot._id.c_str() );
                     bValid = false;
                 }
                 if ( outSlot._kind == MechWeaponKind::Special && outSlot._projectileID.empty() )
                 {
-                    SW_LOG_ERROR_ID( "MechCatalog.SpecialNeedsProjectile", "%#: <Weapon id=\"%#\"> of kind Special needs projectile=\"...\" (a ProjectileCatalog id)", sourceName, outSlot._id.c_str() );
+                    context.addError( "MechCatalog.SpecialNeedsProjectile", "<Weapon id=\"%#\"> of kind Special needs projectile=\"...\" (a ProjectileCatalog id)", outSlot._id.c_str() );
                     bValid = false;
                 }
                 return bValid;
             }
 
             /** @brief @p parent 아래의 `<Weapon>` 을 모두 읽습니다. 하나라도 오류면 false 이고, 오류인 무기는 넣지 않습니다. */
-            [[nodiscard]] static bool readWeapons( const XMLNode& parent, string_view sourceName, MechModeDef& outMode )
+            [[nodiscard]] static bool readWeapons( const XMLNode& parent, ValidationContext& context, MechModeDef& outMode )
             {
                 return GameDataXML::readChildrenInto( parent, "Weapon", outMode._listWeapon, [&]( const XMLNode& node, MechWeaponSlotDef& outSlot )
-                { return readWeapon( node, sourceName, outSlot ); } );
+                { return readWeapon( node, context, outSlot ); } );
             }
 
             /** @brief `<Mode>` 없이 무기를 바로 단 기체의 형태 "default" 를 읽습니다. 속도는 `<Mech speed>` 이고 적지 않으면 형태의 초기값입니다. */
-            [[nodiscard]] static bool readDefaultMode( const XMLNode& node, string_view sourceName, MechModeDef& outMode )
+            [[nodiscard]] static bool readDefaultMode( const XMLNode& node, ValidationContext& context, MechModeDef& outMode )
             {
                 outMode._id = hashed_string( "default" );
                 optional<float32> speed;
-                bool              bValid = node.readOptionalAttribute( "speed", speed ) && ( speed.has_value() == false || *speed >= 0.0f );
+                bool              bValid = node.readOptionalAttribute( "speed", speed, context ) && ( speed.has_value() == false || *speed >= 0.0f );
                 if ( bValid == false )
-                    SW_LOG_ERROR_ID( "MechCatalog.MechSpeedNeedsNumber", "%#: <Mech speed=\"%#\"> needs a number of 0 or more", sourceName, node.getAttributeText( "speed" ) );
+                    context.addError( "MechCatalog.MechSpeedNeedsNumber", "<Mech speed=\"%#\"> needs a number of 0 or more", node.getAttributeText( "speed" ) );
                 else if ( speed.has_value() )
                     outMode._speed = *speed;
-                return readWeapons( node, sourceName, outMode ) && bValid;
+                return readWeapons( node, context, outMode ) && bValid;
             }
         };
     } // namespace
@@ -110,12 +111,12 @@ namespace sw
         return true;
     }
 
-    uint32 MechCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 MechCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         // 루트가 틀리면 파일을 읽지 않는다 — 코스트 상한이 "제한 없음" 으로 남은 채 판이 열리지 않게 한다.
         MechCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, sourceName ) == false )
+        if ( root.readProperties( rootDef, context ) == false )
             return 0;
         _deckCostLimit = rootDef._deckCostLimit;
 
@@ -125,18 +126,20 @@ namespace sw
             Element::of<&MechCatalog::loadClass>( "Class" ).uncounted(),
             Element::of<&MechCatalog::loadSkill>( "Skill" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool MechCatalog::loadClass( const XMLNode& node, string_view sourceName )
+    bool MechCatalog::loadClass( const XMLNode& node, ValidationContext& context )
     {
-        const utf8*    pID        = XMLReadUtil::findRequiredID( node, sourceName );
+        const utf8*    pID        = XMLReadUtil::findRequiredID( node, context );
         MechRangeClass rangeClass = MechRangeClass::Near;
         if ( pID == nullptr )
+        {
             return false;
+        }
         if ( parseRangeClass( string_view( pID ), rangeClass ) == false )
         {
-            SW_LOG_ERROR_ID( "MechCatalog.UnknownMechClassNear", "%#: unknown mech class '%#' (Near, Mid, Far)", sourceName, pID );
+            context.addError( "MechCatalog.UnknownMechClassNear", "unknown mech class '%#' (Near, Mid, Far)", pID );
             return false;
         }
         StatBlock& modifier = _arrClassModifier[static_cast<size_t>( rangeClass )];
@@ -145,52 +148,52 @@ namespace sw
         return true;
     }
 
-    bool MechCatalog::loadMech( const XMLNode& node, string_view sourceName )
+    bool MechCatalog::loadMech( const XMLNode& node, ValidationContext& context )
     {
         using Internal = MechCatalogInternal;
         MechDef def;
-        bool    bValid = XMLFields::readProperties( node, def, sourceName, { "speed" } );
+        bool    bValid = XMLFields::readProperties( node, def, context, { "speed" } );
         if ( node.findChild( "Mode" ) )
         {
             if ( node.findAttribute( "speed" ) != nullptr )
             {
-                SW_LOG_ERROR_ID( "MechCatalog.MechIdSpeedBelongs", "%#: <Mech id=\"%#\" speed> belongs to each <Mode> when the mech has modes", sourceName, def._id.c_str() );
+                context.addError( "MechCatalog.MechIdSpeedBelongs", "<Mech id=\"%#\" speed> belongs to each <Mode> when the mech has modes", def._id.c_str() );
                 bValid = false;
             }
             if ( node.findChild( "Weapon" ) )
             {
-                SW_LOG_ERROR_ID( "MechCatalog.MechWeaponOutsideMode", "%#: <Mech id=\"%#\"> has a <Weapon> outside its <Mode> - it would be dropped", sourceName, def._id.c_str() );
+                context.addError( "MechCatalog.MechWeaponOutsideMode", "<Mech id=\"%#\"> has a <Weapon> outside its <Mode> - it would be dropped", def._id.c_str() );
                 bValid = false;
             }
             bValid = GameDataXML::readChildrenInto( node, "Mode", def._listMode, [&]( const XMLNode& modeNode, MechModeDef& outMode )
             {
-                const bool bModeProperties = XMLFields::readProperties( modeNode, outMode, sourceName );
-                return Internal::readWeapons( modeNode, sourceName, outMode ) && bModeProperties;
+                const bool bModeProperties = XMLFields::readProperties( modeNode, outMode, context );
+                return Internal::readWeapons( modeNode, context, outMode ) && bModeProperties;
             } ) && bValid;
         }
         else
         {
             MechModeDef mode;
-            bValid = Internal::readDefaultMode( node, sourceName, mode ) && bValid;
+            bValid = Internal::readDefaultMode( node, context, mode ) && bValid;
             def._listMode.push_back( mode );
         }
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "MechCatalog.MechIdErrorsNot", "%#: <Mech id=\"%#\"> has errors - not added", sourceName, def._id.c_str() );
+            context.addError( "MechCatalog.MechIdErrorsNot", "<Mech id=\"%#\"> has errors - not added", def._id.c_str() );
             return false;
         }
-        return GameDataXML::addUnique( def, sourceName, _catalogMech );
+        return GameDataXML::addUnique( def, context, _catalogMech );
     }
 
-    bool MechCatalog::loadSkill( const XMLNode& node, string_view sourceName )
+    bool MechCatalog::loadSkill( const XMLNode& node, ValidationContext& context )
     {
         MechSkillDef skill;
-        if ( XMLFields::readProperties( node, skill, sourceName ) == false )
+        if ( XMLFields::readProperties( node, skill, context ) == false )
             return false;
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode )
             skill._modifier.addAttributes( statNode ); // 속성이 없으면 보정이 없는 것이다
-        return GameDataXML::addUnique( skill, sourceName, _catalogSkill );
+        return GameDataXML::addUnique( skill, context, _catalogSkill );
     }
 } // namespace sw
 

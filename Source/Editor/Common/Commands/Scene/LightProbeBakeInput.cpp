@@ -5,12 +5,13 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Environment/Sky/SkyComponent.h"
+#include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsQuery.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Visual/Component/LightProbeVolumeComponent.h"
@@ -63,7 +64,7 @@ namespace sw
         outInput                          = LightProbeBakeInput{};
         const GameObjectManager* pObjects = scene.getObjectManager();
         // 플레이 씬이 아니라 정적 콜라이더만의 새 씬에 쏜다 — 편집 중에는 바디가 없고, 플레이 중이어도 움직이는 바디는 베이크에 들지 않는다.
-        outOccluders = ( pObjects != nullptr ) ? pObjects->getSubsystem<ScenePhysics>().createStaticScene3D() : nullptr;
+        outOccluders = ( pObjects != nullptr ) ? pObjects->getSubsystem<ScenePhysicsSubsystem>().createStaticScene3D() : nullptr;
         if ( outOccluders == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "the physics service is not running - light probes are not baked without occlusion" } );
         outInput._pPhysics = outOccluders.get();
@@ -181,8 +182,8 @@ namespace sw
         outToLight             = float3{ -light._directionType._x, -light._directionType._y, -light._directionType._z };
         outAttenuation         = 1.0f;
         outDistance            = -1.0f;
-        const bool bLight3D    = lightType <= shaderslot::kLightTypeSpot;
-        if ( bLight3D == false )
+        // 받는 종류는 처리 표 하나가 정한다 — 면광원처럼 아래 식(점 근사)이 없는 종류는 표에 비트가 없다.
+        if ( LightKindTable::hasAbility( lightType, LightAbility::ProbeBake ) == false )
             return false;
         if ( lightType == shaderslot::kLightTypeDirectional )
             return true;

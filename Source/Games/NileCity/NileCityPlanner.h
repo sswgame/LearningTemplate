@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -103,7 +103,7 @@ namespace sw
         [[nodiscard]] bool reset( const NileCityLayout& layout, const AssetID& assetID );
         /**
          * @brief 자동 계획 파일 @p planPath 의 단계를 배치 없이 읽습니다(원소 이름 · 칸의 형식과 필수 칸까지). 칸 좌표는 풀지 않는다.
-         * @return 파일이나 단계 하나라도 읽지 못하면 오류를 남기고 false 이며 @p outListStep 은 빈다. 데이터 종류 등록(`NileAutoPlanDataKind.cpp`)도 이것으로 읽어 본다.
+         * @return 파일이나 단계 하나라도 읽지 못하면 오류를 남기고 false 이며 @p outListStep 은 빈다. 데이터 종류 등록(`NileAutoPlanDataKinds.cpp`)도 이것으로 읽어 본다.
          */
         [[nodiscard]] static bool readPlanFile( const AssetID& assetID, vector<NileAutoPlanStep>& outListStep );
         /**

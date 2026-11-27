@@ -3,19 +3,19 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Server/LeaderboardKitConfig.h"
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSender.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "GameFramework/Runtime/Online/Mail/Server/ServiceMail.h"
 #include "GameFramework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
@@ -1138,4 +1138,39 @@ SW_TEST_CASE( LeaderboardLogicTest, KitConfigRequiresTheReadPolicy )
 "_seasonResultTTL": { "_expireAfterDays": 365, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 } })";
     LeaderboardKitConfig kitConfig;
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
+}
+
+/** @brief [LeaderboardLogicTest] 클라이언트 제출 보드에 시즌 보상이 붙으면 등록을 거절한다 — 위조한 순위가 보상(발행)으로 화폐를 만들지 못한다. 보상 없는 시즌 · 서버 점수 보드는 받는다 */
+SW_TEST_CASE( LeaderboardLogicTest, ClientSubmitBoardCannotPaySeasonRewards )
+{
+    ManualClock           clock{ MonotonicMilliseconds{ 1000 } };
+    MemoryServiceDatabase database;
+    LeaderboardFixture    rig( clock, database );
+    LeaderboardRewardTier tier;
+    tier._assetID      = "cur.gem";
+    tier._mailTitleKey = "lb.first";
+    tier._amount       = 100;
+    tier._rankFrom     = 1;
+    tier._rankTo       = 1;
+    LeaderboardSeason season;
+    season._seasonID = 1;
+    season._startMs  = kSeasonStartMs;
+    season._endMs    = kSeasonEndMs;
+    season._listRewardTier.push_back( tier );
+    LeaderboardDef board;
+    board._boardID       = "casual";
+    board._reset         = LeaderboardReset::Season;
+    board._bClientSubmit = true;
+    board._listSeason.push_back( season );
+    {
+        SW_EXPECT_LOG( "LeaderboardLogic.ClientSubmitBoardHasReward" );
+        SW_EXPECT_FALSE( rig._service.registerBoard( board ) );
+    }
+
+    board._listSeason[0]._listRewardTier.clear();
+    SW_EXPECT_TRUE( rig._service.registerBoard( board ) ); // 보상 없는 기록용 시즌
+    board._boardID       = "ranked";
+    board._bClientSubmit = false;
+    board._listSeason[0]._listRewardTier.push_back( tier );
+    SW_EXPECT_TRUE( rig._service.registerBoard( board ) ); // 서버가 낸 점수만 받는 보드
 }

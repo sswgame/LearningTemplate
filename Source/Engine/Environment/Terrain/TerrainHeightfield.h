@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Environment/Placement/PlacementRule.h"
@@ -111,7 +111,9 @@ namespace sw
          */
         [[nodiscard]] static bool resampleHoles( const vector<uint8>& listSource, uint32 sourceResolution, uint32 targetResolution, vector<uint8>& outListHole );
         /** @brief 지금 높이를 원시 높이장으로 되돌립니다(높이 = `heightMin` + 원시 / 65535 × 범위의 역변환). 구멍 마스크는 그대로 담습니다. */
-        void makeHeightfieldAsset( float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const;
+        void makeHeightfieldAsset( float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const { makeHeightfieldAsset( _listHeight, heightMin, heightMax, outData ); }
+        /** @brief 이 높이장과 같은 배치의 높이 @p listHeight(지형의 원본 높이 — 높이 레이어를 덮기 전)를 원시 높이장으로 되돌립니다. 원점 · 구멍은 이 높이장의 것입니다. */
+        void makeHeightfieldAsset( const vector<float32>& listHeight, float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const;
 
         bool          isValid() const { return _resolution >= 2; }
         uint32        getResolution() const { return _resolution; }

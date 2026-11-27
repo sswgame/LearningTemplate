@@ -2,7 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorDataTableCommands.h"
@@ -28,8 +28,8 @@ namespace
             _first._absolutePath  = test::makeScratchPath( _first._fileName );
             _second._fileName     = "SwDataTableSecond.xml";
             _second._absolutePath = test::makeScratchPath( _second._fileName );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( _first._absolutePath.str() ), "<First a=\"1\"/>" ) );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( _second._absolutePath.str() ), "<Second b=\"2\"/>" ) );
+            SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( _first._absolutePath.str() ), "<First a=\"1\"/>" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( _second._absolutePath.str() ), "<Second b=\"2\"/>" ).has_value() );
         }
 
         ~DataTableTestFiles()
@@ -41,7 +41,7 @@ namespace
         static string read( const GameDataFileEntry& entry )
         {
             string text;
-            SW_EXPECT_TRUE( FileUtil::readTextFile( entry._absolutePath, text ) );
+            SW_EXPECT_TRUE( FileUtil::readTextFile( entry._absolutePath, text ).has_value() );
             return text;
         }
     };
@@ -346,12 +346,12 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     const AbsolutePath folder      = test::makeScratchPath( "SwDataTableConfirm" );
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
     const string       oldHash     = SourceTextEntry::formatSourceHash( SourceTextEntry::computeSourceHash( "Older" ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>" ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );
     StringBuilder<constant::buffer::kMax256> translationText;
     translationText.appendFormat( "<TranslationTable culture=\"ko\"><entries><entry key=\"a\" text=\"글\" sourceHash=\"%#\" /></entries></TranslationTable>", oldHash );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "ko.translation.xml" ), translationText.view() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "ko.translation.xml" ), translationText.view() ).has_value() );
 
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     DataTableViewModel         model{ recorder };

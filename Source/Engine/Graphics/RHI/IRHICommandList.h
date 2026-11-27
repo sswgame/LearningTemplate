@@ -6,11 +6,11 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIScissorRect.h"
-#include "Engine/Graphics/RHI/RHITransition.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
 
 namespace sw
@@ -170,8 +170,8 @@ namespace sw
          *          컴퓨트 CB)는 이 함수를 쓴다. DX11 은 이 리스트의 Deferred Context 에 `Map(WRITE_DISCARD)` 해서 런타임이 리스트 단위로 버퍼를
          *          버저닝하고 WebGPU 는 상수 링의 새 칸을 받지만, DX12, Vulkan, GL 은 버퍼의 이번 프레임 슬롯에 쓴다. 그래서 한 버퍼는 프레임에 한 번만 쓴다
          *          (드로우마다 다른 값이면 슬롯을 나눈다. `PassConstantRing` 참고). 두 번째 쓰기는 다섯 백엔드가 `IRHICommandContext::updateConstantBuffer` 에서
-         *          진단 오류로 알린다(`RHI.ConstantBufferRewrittenInFrame`, 개발 구성). @p size 는 `createConstantBuffer` 에 준 크기를 넘으면 안 된다. 백엔드가 검사하지 않고 그대로 복사한다
-         *          (GL 만 `glBufferSubData` 가 거절한다).
+         *          진단 오류로 알린다(`RHI.ConstantBufferRewrittenInFrame`, 개발 구성). @p size 가 버퍼의 쓰기 칸(`createConstantBuffer` 크기를 백엔드 정렬로 올린 것)을 넘으면
+         *          다섯 백엔드 모두 쓰지 않고 `RHI.BufferWriteOutside` 를 남긴다(`IRHIResourceFactory::findBufferAccessBytes`).
          */
         virtual void updateConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size ) = 0;
 
@@ -187,9 +187,10 @@ namespace sw
         // ------------------------------------------------------------------------------
 
         /**
-         * @brief 텍스처 전체를 다른 텍스처로 복사합니다. `kRHIBackBufferTexture` 는 백버퍼다. dst 가 백버퍼면 화면으로 내보내고, src 가 백버퍼면 화면에 나갈 이미지를 읽는다(테스트와 진단용).
-         * @details 둘 다 백버퍼면 아무것도 하지 않는다. 0 은 오류로 알리고 버린다. 백버퍼에서 텍스처로 복사할 때는 크기가 백버퍼와 같아야 하고, D3D 는 포맷도 같아야 한다(`getBackBufferFormat` 으로 만든다.
-         *          Vulkan 은 블릿이라 변환한다). GL 은 창의 0행이 아래쪽이라 읽을 때 뒤집으므로, 결과 텍스처의 0행은 항상 화면 위쪽이다.
+         * @brief 텍스처의 밉 0 을 다른 텍스처로 복사합니다. `kRHIBackBufferTexture` 는 백버퍼다. dst 가 백버퍼면 화면으로 내보내고, src 가 백버퍼면 화면에 나갈 이미지를 읽는다(테스트와 진단용).
+         * @details 받는 조합은 하나다(`RHICheckedTextureBlit`). 둘 다 컬러 렌더 타깃인 Texture2D 이고 형식 · 크기가 같다. 백버퍼는 `getBackBufferFormat` 형식에 논리 크기다.
+         *          밖이면 다섯 백엔드가 같이 `RHI.BlitNotAllowed` 로 알리고 복사하지 않는다(크기 맞추기 · 형식 변환 · 겹치는 부분만 복사 같은 대체는 없다). 0 은 오류로 알리고 버린다.
+         *          GL 은 창의 0행이 아래쪽이라 읽을 때 뒤집으므로, 결과 텍스처의 0행은 항상 화면 위쪽이다.
          *          주의: 백버퍼는 Present 뒤에 내용이 버려지므로(플립 모델) Present 전에 프레임 스트림에 기록한다.
          *          끝 상태(텍스처끼리 · 텍스처 → 백버퍼): 원본은 셰이더 읽기, 대상 텍스처는 렌더 타깃이다 — 그래프는 원본을 읽기로 선언했으므로 복사 뒤의 다른 읽기가 전이를 다시 받지 않는다.
          */
@@ -427,6 +428,18 @@ namespace sw
          *          DX11 · WebGPU 는 디스패치 · 패스가 순서를 지켜 할 일이 없다.
          */
         virtual void uavBarrierTexture( RHITextureHandle texture ) = 0;
+#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
+        /**
+         * @brief 앞선 모든 GPU 일이 끝나고 그 쓰기가 보인 뒤에 다음 일을 시작하게 하는 전역 장벽입니다. 장벽 누락 찾기 전용이다(`RenderGraph::setPassBarrier`, 언리얼 `r.RDG.ImmediateMode`).
+         * @note 배포 구성에는 선언도 몸통도 없다. 가상 함수라 `SW_DEV_ONLY_FUNCTION`(함수 포인터 자리)으로는 뺄 수 없어 선언 · 몸통을 조건부 컴파일로 감쌌다.
+         *       부르는 곳은 FrameRecorder 의 템플릿 `issueFullBarrier` 하나다(`SW_DEV_ONLY_FUNCTION` 으로 걸어 배포는 만들지 않는다).
+         * @details 렌더 패스 밖에서 낸다(열린 패스는 닫는다). 리소스 상태는 바꾸지 않는다. 백엔드:
+         *          DX12 는 리소스 없는 UAV 배리어와 리소스 없는 앨리어싱 배리어(문서: "NULL, which indicates that any UAV access could require the barrier"),
+         *          Vulkan 은 ALL_COMMANDS → ALL_COMMANDS 전역 VkMemoryBarrier(MEMORY_WRITE → MEMORY_READ | MEMORY_WRITE), GL 은 glMemoryBarrier( GL_ALL_BARRIER_BITS ),
+         *          DX11 · WebGPU 는 장벽 API 가 없고 런타임이 위험을 추적해 순서를 지키므로 할 일이 없다.
+         */
+        virtual void fullBarrier() = 0;
+#endif
 
     protected:
         /** @brief 네이티브 기록을 닫습니다. 부르는 쪽은 `closeCommandList` 를 쓴다. */

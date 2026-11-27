@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Input/Feedback/HapticPlayback.h"
@@ -157,7 +157,7 @@ namespace sw
          * @details 가상 세션 동안 연결 여부는 폴링이 아니라 가상 연결 이벤트(`setVirtualConnected`)가 정한다. 처음에는 끊긴 상태다.
          */
         void setVirtualSession( bool bVirtual );
-        /** @brief 가상 연결 이벤트를 적용합니다(`InputManager` 가 가상 원천의 `GamepadConnectionChanged` 를 재생할 때 부릅니다). */
+        /** @brief 가상 연결 이벤트를 적용합니다(`InputSubsystem` 가 가상 원천의 `GamepadConnectionChanged` 를 재생할 때 부릅니다). */
         void setVirtualConnected( bool bConnected ) { _bVirtualConnected = bConnected ? SW_TRUE : SW_FALSE; }
         bool isInVirtualSession() const { return _bVirtualSession == SW_TRUE; }
 

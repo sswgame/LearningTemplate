@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Foundation/BuildInfo.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -12,12 +12,12 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEvents.h"
-#include "GameFramework/Runtime/Gameplay/Interaction/InteractionAuthority.h"
-#include "GameFramework/Runtime/Gameplay/Mechanism/MechanismEvents.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEventData.h"
+#include "GameFramework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
+#include "GameFramework/Runtime/Gameplay/Mechanism/MechanismCueEvent.h"
 #include "GameFramework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 namespace sw
@@ -77,7 +77,7 @@ namespace sw
     {
         Component::onRegister( manager );
         // 퀘스트 진행은 선택적 일대다 알림이라 이벤트 버스로 받는다(docs/agents/Gameplay.md "시스템 사이 알림") — 일지 주인이 구독해야 플레이어마다 따로 센다.
-        EventDispatcher* const pDispatcher = game::findSubsystem<EventDispatcher>();
+        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return;
         _ownerDiedSubscription            = pDispatcher->subscribe<AbilityOwnerDiedEvent>( gameEventChannel(),

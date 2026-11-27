@@ -114,6 +114,14 @@ namespace sw
 
     void MeshComponent::resolveRuntimeMesh()
     {
+        // 구간 이름은 지정한 메시의 구간이다. 메시 id 가 비었으면 기본 도형에서 구간을 찾지 않고 실행 중 지정(`setMesh` — 스플라인 길 미리보기)이나
+        // 나중에 적는 메시 id(구운 길)를 기다린다. 그동안은 그리지 않는다(기본 도형으로 대신 그리지 않는다).
+        if ( _meshID.empty() && _sectionName.empty() == false )
+        {
+            if ( _mesh == nullptr )
+                _meshLoad.reset();
+            return;
+        }
         const string_view   meshID = _meshID.empty() ? getDefaultMeshID() : string_view{ _meshID };
         const hashed_string hashedMeshID( string{ meshID }.c_str() );
         const bool          bSameID = _resolvedMeshID == hashedMeshID;

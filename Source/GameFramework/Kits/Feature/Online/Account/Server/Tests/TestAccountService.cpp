@@ -5,8 +5,8 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Task/TaskManager.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Task/TaskSubsystem.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
@@ -17,7 +17,7 @@
 #include "GameFramework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 
 using namespace sw;
 
@@ -79,7 +79,7 @@ namespace
         bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
         {
             (void)params;
-            const TaskManager* pTaskManager = game::findSubsystem<TaskManager>();
+            const TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
             if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
                 _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
             _callCount.fetch_add( 1, std::memory_order_relaxed );
@@ -165,7 +165,7 @@ namespace
         {
             _pRig = make_unique<test::OnlineTestFixture>( false );
             const uint8 arrMasterKey[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
-            SW_EXPECT_TRUE( _loginLogic.initialize( _pRig->_server._store, _crypto, _hasher, *game::findSubsystem<TaskManager>(), settings, arrMasterKey ).has_value() );
+            SW_EXPECT_TRUE( _loginLogic.initialize( _pRig->_server._store, _crypto, _hasher, *game::findSubsystem<TaskSubsystem>(), settings, arrMasterKey ).has_value() );
             _accountService.initialize( &_loginLogic, makeAccountServiceSettings() );
             SW_EXPECT_TRUE( _pRig->_server._host.registerServerService( &_accountService ) );
             _pRig->_server.start();
@@ -485,6 +485,32 @@ SW_TEST_CASE( AccountServiceTest, DuplicateLoginKicksTheOldConnection )
     SW_EXPECT_TRUE( rig.getAccount( first ).getToken().isEmpty() );
     SW_EXPECT_FALSE( rig.getAccount( first ).isLoggedIn() );
     SW_EXPECT_TRUE( rig.getAccount( second ).isLoggedIn() );
+    StreamConnectionHandle connection;
+    SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
+}
+
+/** @brief [AccountServiceTest] 로그인이 끝나기 전에 끊긴 연결은 같은 계정의 멀쩡한 앞 연결을 밀어내지 않는다(묶기 실패 까닭이 ConnectionGone) */
+SW_TEST_CASE( AccountServiceTest, LoginFromAClosedConnectionKeepsTheLiveSession )
+{
+    AccountServiceFixture rig;
+    const int32           first      = rig.addClient();
+    const AccountID       accountID  = rig.signIn( first, "alice_01" );
+    const uint64          oldSession = rig._accountService.findSessionID( accountID );
+
+    const int32 second = rig.addClient();
+    (void)rig.getAccount( second ).login( "alice_01", kPassword );
+    // 서버가 로그인을 받아 로그인 로직에 넘길 때까지만 돌리고(해시 · 저장소 완료 전), 그 연결을 끊는다.
+    for ( int32 round = 0; round < 16 && rig._loginLogic.getPendingCount() == 0; ++round )
+    {
+        test::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, kNowMs, 1 );
+    }
+    SW_REQUIRE_TRUE( rig._loginLogic.getPendingCount() > 0 );
+    rig._pRig->_clients.drop( second );
+    rig.poll();
+
+    SW_EXPECT_EQUAL( oldSession, rig._accountService.findSessionID( accountID ) );
+    SW_EXPECT_TRUE( rig.takeEvents( first ).empty() ); // DuplicateLogin 알림이 없다
+    SW_EXPECT_TRUE( rig.getAccount( first ).isLoggedIn() );
     StreamConnectionHandle connection;
     SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
 }

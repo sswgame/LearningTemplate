@@ -1,21 +1,21 @@
 // CollisionProfileTest — 충돌 채널 · 응답 · 프로필. 응답 규칙(약한 쪽 · 대칭), 데이터 검사, 배포 설정이 옛 레이어 표와 같은지,
-// Jolt · Box2D 에서 막음은 막고 겹침은 밀지 않으며 무시는 아무것도 없는지, 트레이스 채널 질의 거르기. 디바이스 없음(nogpu) — 서버 단위(`Server --test`)에도 돈다.
+// 3D · 2D 씬에서 막음은 막고 겹침은 밀지 않으며 무시는 아무것도 없는지, 트레이스 채널 질의 거르기. 디바이스 없음(nogpu) — 서버 단위(`Server --test`)에도 돈다.
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"
-#include "Engine/Physics/Collision/PhysicsQuery.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/PhysicsSystem.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 using namespace sw;
 
@@ -128,7 +128,7 @@ SW_TEST_CASE( CollisionProfileTest, ProfilesResolveWeakerResponseAndTraceMasks )
 {
     using Internal = TestCollisionProfileInternal;
     PhysicsSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromXMLText( Internal::getSettingsText() ) );
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
     const CollisionLayers layers    = settings.makeCollisionLayers();
     const uint8           floor     = Internal::findLayer( settings, "Floor" );
     const uint8           solid     = Internal::findLayer( settings, "Solid" );
@@ -164,7 +164,7 @@ SW_TEST_CASE( CollisionProfileTest, BadProfileIsLoadError )
     SW_EXPECT_LOG( "PhysicsSettings.ProfileObjectChannel" );
     SW_EXPECT_LOG( "PhysicsSettings.PhysicsLayerCollidesUnknown" );
     PhysicsSettings settings;
-    SW_EXPECT_FALSE( settings.loadFromXMLText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
         <_listChannel><CollisionChannelDef _name="Solid" /><CollisionChannelDef _name="Look" _kind="Trace" /></_listChannel>
         <_listProfile>
             <CollisionProfileDef _name="Default" _objectChannel="Look" />
@@ -183,7 +183,7 @@ SW_TEST_CASE( CollisionProfileTest, BadProfileIsLoadError )
  */
 SW_TEST_CASE( CollisionProfileTest, ShippedSettingsKeepTheOldLayerTable )
 {
-    const PhysicsSettings& settings  = engine::getSubsystem<PhysicsSystem>().getSettings();
+    const PhysicsSettings& settings  = engine::getSubsystem<PhysicsSubsystem>().getSettings();
     const CollisionLayers  layers    = settings.makeCollisionLayers();
     const utf8* const      arrName[] = { "Default", "Static", "Character", "Ragdoll", "Debris", "Trigger", "Projectile" };
     // 옛 표(행 · 열은 위 차례) — 1 은 부딪힘
@@ -218,13 +218,13 @@ SW_TEST_CASE( CollisionProfileTest, ShippedSettingsKeepTheOldLayerTable )
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), *cameraMask ); // 카메라는 세상(Default · Static)만 본다 — 캐릭터 · 래그돌 · 파편은 무시
 }
 
-/** @brief [CollisionProfileTest] Jolt: 바닥 위에 떨어진 상자 — 막음 프로필은 바닥에 서고(막는 접촉), 겹침 프로필은 지나가며 겹침 이벤트를 내고, 무시 프로필은 이벤트 없이 지나간다 */
-SW_TEST_CASE( CollisionProfileTest, JoltBlockOverlapIgnore )
+/** @brief [CollisionProfileTest] 3D: 바닥 위에 떨어진 상자 — 막음 프로필은 바닥에 서고(막는 접촉), 겹침 프로필은 지나가며 겹침 이벤트를 내고, 무시 프로필은 이벤트 없이 지나간다 */
+SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore3D )
 {
     using Internal = TestCollisionProfileInternal;
     PhysicsSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromXMLText( Internal::getSettingsText() ) );
-    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSystem>().createScene3D( settings );
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
+    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
     (void)pScene->createBody( Internal::makeBox3D( float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f }, PhysicsBodyType::Static, Internal::findLayer( settings, "Floor" ) ) );
     const PhysicsBodyHandle solid      = pScene->createBody( Internal::makeBox3D( float3{ -4.0f, 1.0f, 0.0f }, float3{ 0.5f, 0.5f, 0.5f }, PhysicsBodyType::Dynamic, Internal::findLayer( settings, "Solid" ) ) );
@@ -255,15 +255,15 @@ SW_TEST_CASE( CollisionProfileTest, JoltBlockOverlapIgnore )
 }
 
 /**
- * @brief [CollisionProfileTest] Box2D: 막음 프로필은 바닥에 서고, 겹침 · 무시 프로필은 밀리지 않고 지나간다. 막는 셰이프끼리의 겹침은 Box2D 가 이벤트를 내지 못한다(센서만 — 유니티 2D 와 같다)
+ * @brief [CollisionProfileTest] 2D: 막음 프로필은 바닥에 서고, 겹침 · 무시 프로필은 밀리지 않고 지나간다. 막는 셰이프끼리의 겹침은 2D 백엔드가 이벤트를 내지 못한다(센서만 — 유니티 2D 와 같다)
  * @details 겹침 쌍을 마스크에서 빼지 않는다 — 트리거(센서)는 겹침 응답 상대를 본다(사용자 거름이 막는 셰이프끼리만 접촉을 뺀다).
  */
-SW_TEST_CASE( CollisionProfileTest, Box2DBlockOverlapIgnore )
+SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore2D )
 {
     using Internal = TestCollisionProfileInternal;
     PhysicsSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromXMLText( Internal::getSettingsText() ) );
-    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSystem>().createScene2D( settings );
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
+    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
     (void)pScene->createBody( Internal::makeBox2D( float2{ 0.0f, -0.5f }, float2{ 20.0f, 0.5f }, PhysicsBodyType::Static, Internal::findLayer( settings, "Floor" ) ) );
     PhysicsBodyDesc2D sensorDesc        = Internal::makeBox2D( float2{ 0.0f, -3.0f }, float2{ 20.0f, 1.0f }, PhysicsBodyType::Static, Internal::findLayer( settings, "Floor" ) );
@@ -315,7 +315,7 @@ SW_TEST_CASE( CollisionProfileTest, TraceChannelFiltersRaycast )
     (void)addBox( "Wall", float3{ 5.0f, 0.0f, 0.0f }, "Static" );
     manager.beginPlay();
     manager.update( TestCollisionProfileInternal::kStep );
-    ScenePhysics&          physics = manager.getSubsystem<ScenePhysics>();
+    ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     const IPhysicsScene3D* pScene  = physics.findScene3D();
     SW_REQUIRE_NOT_NULL( pScene );
 

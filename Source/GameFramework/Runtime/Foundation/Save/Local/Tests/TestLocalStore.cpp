@@ -6,7 +6,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Foundation/Save/Local/FileLocalStoreBackend.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalDeviceKeyProvider.h"
@@ -15,7 +15,7 @@
 #include "GameFramework/Runtime/Foundation/Save/Local/Tests/LocalStoreContract.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/ThreadedLocalStore.h"
 
-// LocalStoreMemoryTest · LocalStoreFileTest — 로컬 저장: 메모리 저장소와 파일 저장소(전용 스레드 + 파일 바닥)가 같은 계약 아홉(왕복 · 나열 · 압축 · 봉인 셋 · 이름 ·
+// LocalStoreMemoryTest · LocalStoreFileTest — 로컬 저장: 메모리 저장소와 파일 저장소(전용 스레드 + 파일 바닥)가 같은 계약 열(왕복 · 나열 · 압축 · 봉인 넷 · 이름 ·
 // 순서 · 내리기)을 지킨다. 메모리는 쓰기 도중 꺼짐 · 슬롯 이름 규칙, 파일은 슬롯 → 파일 경로와 꺼진 쓰기의 임시 파일 지우기, 공장(file · memory · 모르는 이름 · 기반 이름 덮기)(nogpu).
 // LocalDeviceKeyTest — 장치 키: 0 바이트 · 쓰레기 키 파일은 옆에 남기고 새 키로 기동한다(nogpu).
 
@@ -106,17 +106,17 @@ SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRootAndLeftoverTempFilesAre
         SW_EXPECT_TRUE( FileUtil::isRegularFile( root.join( "save/slot0.swls" ) ) );
     }
     const AbsolutePath leftover = root.join( "save/slot0.swls.tmp2147483644_0" ); // 꺼진 쓰기의 찌꺼기(있을 수 없는 pid — 죽은 쓰는 쪽)
-    SW_REQUIRE_TRUE( FileUtil::writeFile( leftover, reinterpret_cast<const uint8*>( "x" ), 1 ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( leftover, reinterpret_cast<const uint8*>( "x" ), 1 ).has_value() );
     // 살아 있는 프로세스(이 프로세스)의 임시 파일은 다른 인스턴스가 쓰는 중인 것이다 — 남긴다(병렬 백엔드 실행이 서로의 쓰기를 지우던 결함)
     StringBuilder<constant::buffer::kMax64> inFlightName;
     inFlightName.appendFormat( "save/slot0.swls.tmp%#_0", static_cast<uint64>( Process::getCurrentProcessID() ) );
     const AbsolutePath inFlight = root.join( inFlightName.view() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( inFlight, reinterpret_cast<const uint8*>( "y" ), 1 ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( inFlight, reinterpret_cast<const uint8*>( "y" ), 1 ).has_value() );
     SW_EXPECT_LOG( "LocalStore.LeftoverTempRemoved" );
     FileLocalStoreBackend restarted{ root };
     SW_EXPECT_FALSE( FileUtil::exists( leftover ) );
     SW_EXPECT_TRUE( FileUtil::exists( inFlight ) );
-    SW_REQUIRE_TRUE( FileUtil::removeFile( inFlight ) );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( inFlight ).has_value() );
     vector<LocalSlotInfo> listSlotInfo;
     SW_EXPECT_TRUE( restarted.listSlots( "", listSlotInfo ) == LocalStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listSlotInfo.size() );
@@ -165,7 +165,7 @@ namespace
     {
         OpenSSLNetSecurityProvider provider;
         const AbsolutePath         keyPath = test::makeScratchPath( caseName ).join( LocalDeviceKeyProvider::kKeyFileName );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( keyPath, keyBytes ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( keyPath, keyBytes ).has_value() );
 
         uint8 arrKey[ILocalStoreKeyProvider::kKeySize]{};
         {
@@ -176,7 +176,7 @@ namespace
         StringBuilder<constant::buffer::kMax512> setAsidePath;
         setAsidePath.appendFormat( "%#%#", keyPath.str(), LocalDeviceKeyProvider::kUnreadableKeySuffix );
         string keptBytes;
-        SW_REQUIRE_TRUE( FileUtil::readTextFile( FileUtil::toDiskPath( setAsidePath.view() ), keptBytes ) );
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( FileUtil::toDiskPath( setAsidePath.view() ), keptBytes ).has_value() );
         SW_EXPECT_TRUE( keptBytes == keyBytes ); // 지우지 않는다 — 다른 사용자의 파일이었으면 되돌려 놓을 수 있다
 
         uint8                  arrReloadedKey[ILocalStoreKeyProvider::kKeySize]{};
@@ -215,7 +215,7 @@ SW_TEST_CASE( LocalStoreFileTest, CorruptSlotFallsBackToThePreviousGeneration )
     previousPath.appendFormat( "%#%#", slotPath.str(), FileLocalStoreBackend::kPreviousGenerationSuffix );
     SW_REQUIRE_TRUE( FileUtil::isRegularFile( FileUtil::toDiskPath( previousPath.view() ) ) );
     const uint8 arrGarbage[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, arrGarbage, sizeof( arrGarbage ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, arrGarbage, sizeof( arrGarbage ) ).has_value() );
 
     fixture.restart();
     {
@@ -226,7 +226,7 @@ SW_TEST_CASE( LocalStoreFileTest, CorruptSlotFallsBackToThePreviousGeneration )
     }
 
     fixture._store.reset();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( previousPath.view() ), arrGarbage, sizeof( arrGarbage ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( previousPath.view() ), arrGarbage, sizeof( arrGarbage ) ).has_value() );
     fixture.restart();
     SW_EXPECT_TRUE( Contract::read( fixture.getStore(), "save/slot0" )._result == LocalStoreResult::Corrupt );
 

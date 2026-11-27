@@ -1,7 +1,7 @@
 /**
  * @file MinigameStack.h
  * @brief 미니게임 칸의 스택입니다 — 칸 하나는 켜진(또는 덮인) 미니게임과 그 미니게임을 덮기 전으로 돌아가는 길(돌아올 자리)입니다.
- * @details `MinigameFlow` 가 든다. 쌓기(`enter`: 미니게임 안에서 또 미니게임, 용과 같이의 가게 안 오락기)와 맨 위 교체(`switchTo`: 마리오 파티식 연속)를 같은 칸 모양으로 푼다.
+ * @details `MinigameSubsystem` 가 든다. 쌓기(`enter`: 미니게임 안에서 또 미니게임, 용과 같이의 가게 안 오락기)와 맨 위 교체(`switchTo`: 마리오 파티식 연속)를 같은 칸 모양으로 푼다.
  *          돌아올 자리는 들어간 방식마다 다른 값이라 한 형식(`std::variant`)으로 둔다 — 씬 전환은 찍은 씬, 하위 레벨은 얹은 씬 · 하위 레벨 이름, 첫 진입은 입구 씬.
  *          나중에 "세션 이동"(넷 세션의 서버 이동) 갈래를 더할 자리다. 덮인 미니게임의 정의는 그 아래 칸이 든다 — 돌아올 때 다시 켤 정의를 따로 적지 않는다.
  *          세이브(`writeSaveState`)는 칸마다 미니게임 이름과 돌아올 자리를 담는다 — 언리얼 Lyra 가 여행 URL 의 `?Experience=` 로 어느 경험인지 싣는 자리에, 덮인 바탕 씬까지 더한 것이다.
@@ -11,8 +11,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -34,7 +34,7 @@ namespace sw
         string        _scenePath;                ///< 다시 열 씬(에셋 id)
         vector<uint8> _snapshot;                 ///< 찍은 씬(`SerializePurpose::Snapshot`). 세이브에서 되살린 칸이면 비었다
         vector<uint8> _saveSnapshot;             ///< 찍은 씬(`SerializePurpose::SaveGame`). 저장을 막는 미니게임이면 비었다
-        uint8         _bServerWorld{ SW_FALSE }; ///< 서버의 월드에서 찍었다(`SceneNetLink::isServerWorld`) — 돌아온 씬도 서버의 것이다. 서버의 월드에서는 저장이 막혀 세이브에 실리지 않는다
+        uint8         _bServerWorld{ SW_FALSE }; ///< 서버의 월드에서 찍었다(`SceneNetLinkSubsystem::isServerWorld`) — 돌아온 씬도 서버의 것이다. 서버의 월드에서는 저장이 막혀 세이브에 실리지 않는다
     };
 
     /** @brief 하위 레벨로 들어간 칸의 돌아올 자리입니다 — 얹은 씬과 하위 레벨 이름(나올 때 뺀다). */
@@ -49,7 +49,7 @@ namespace sw
     {
     };
 
-    /** @brief 돌아올 자리입니다. 갈래를 더하면 나가기(`MinigameFlow::leave`)의 `std::visit` 이 빠진 갈래를 컴파일 오류로 알린다. 갈래 번호는 세이브 형식이다 — 새 갈래는 끝에 더한다. */
+    /** @brief 돌아올 자리입니다. 갈래를 더하면 나가기(`MinigameSubsystem::leave`)의 `std::visit` 이 빠진 갈래를 컴파일 오류로 알린다. 갈래 번호는 세이브 형식이다 — 새 갈래는 끝에 더한다. */
     using MinigameReturnPoint = std::variant<MinigameSuspendedScene, MinigameSubLevelReturn, MinigameEntranceReturn>;
 
     struct MinigameResultValue;
@@ -62,14 +62,14 @@ namespace sw
 
         MinigameDefinition  _definition;   ///< 이 칸의 미니게임
         MinigameReturnPoint _returnPoint;  ///< 이 미니게임을 덮기 전으로 돌아가는 길
-        uint64              _matchID{ 0 }; ///< 매치형이면 배정받은 매치(`MinigameFlow::enterMatch`). 매치형이 아니면 0
+        uint64              _matchID{ 0 }; ///< 매치형이면 배정받은 매치(`MinigameSubsystem::enterMatch`). 매치형이 아니면 0
         Subscription        _saveBlock{};  ///< 이 칸이 저장을 막는 동안 쥔다(`updateSaveBlock`) — 칸이 사라지면 풀린다
 
         /** @brief 이 칸 안에서 저장할 수 있으면 true 입니다 — 정의가 허락하고(`MinigameSavePolicy::Allowed`), 덮은 씬이 있으면 그 세이브 봉투를 찍어 두었다. */
         bool canSave() const;
         /** @brief 저장할 수 없는 칸이면 @p saveLock 에 막기를 걸고, 할 수 있으면 풉니다. 칸을 쌓거나 정의를 바꾼 뒤 부른다. */
         void updateSaveBlock( SaveLock& saveLock );
-        /** @brief 매치 칸이면 정의의 점수 값(`_matchScore`)을 결과 값 목록에서 뺍니다 — 점수는 매치 서버가 순위표에 낸다(`MinigameFlow::findMatchScore`). 허브 보상 표로 가지 않게 한다. */
+        /** @brief 매치 칸이면 정의의 점수 값(`_matchScore`)을 결과 값 목록에서 뺍니다 — 점수는 매치 서버가 순위표에 낸다(`MinigameSubsystem::findMatchScore`). 허브 보상 표로 가지 않게 한다. */
         void removeMatchScore( vector<MinigameResultValue>& inoutListValue ) const;
     };
 
@@ -118,7 +118,7 @@ namespace sw
 
     /**
      * @class MinigameStack
-     * @brief 미니게임 칸의 스택과 아직 넘기지 못한 결과입니다. 맨 위 칸만 켜져 있고, 아래 칸들은 덮여 꺼져 있다(`MinigameFlow`).
+     * @brief 미니게임 칸의 스택과 아직 넘기지 못한 결과입니다. 맨 위 칸만 켜져 있고, 아래 칸들은 덮여 꺼져 있다(`MinigameSubsystem`).
      * @details 결과는 받을 곳(나간 미니게임의 바탕 씬)이 설 때까지 여기 남아 한 번만 꺼내진다 — 돌아가던 로드가 밀려나도 · 칸을 비워도(`clear`) 남고, 스택을 통째로
      *          바꾸면(세이브의 미니게임) 함께 바뀐다. 진행이 갈리면(세이브를 되살림 · 게임이 끝남) 버린다 — 결과는 진행이라 세이브에 실려, 되살린 세이브의 것으로 바뀐다(`setResults`).
      */

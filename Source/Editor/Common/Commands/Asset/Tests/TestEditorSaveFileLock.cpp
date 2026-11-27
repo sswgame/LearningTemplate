@@ -3,11 +3,11 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/Asset/EditorSaveFileLock.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -26,8 +26,8 @@ namespace
 /** @brief [EditorSaveFileLockTest] 잠금을 쥔 상태가 사라지면(체인 단계 초기화의 resetAll · 에디터 종료) `panel.unlockSaveFiles` 없이도 쓰기 가능으로 돌아온다 */
 SW_TEST_CASE( EditorSaveFileLockTest, LockIsReleasedWhenTheStateGoes )
 {
-    EditorStateStore store;
-    SubsystemScope   scope;
+    EditorStateSubsystem store;
+    SubsystemScope       scope;
     SW_REQUIRE_TRUE( scope.bind( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 
@@ -44,16 +44,16 @@ SW_TEST_CASE( EditorSaveFileLockTest, LockIsReleasedWhenTheStateGoes )
 /** @brief [EditorSaveFileLockTest] 풀기는 쓰기를 먼저 되돌리고, 잠긴 동안 바뀐 파일의 경로를 알린다 */
 SW_TEST_CASE( EditorSaveFileLockTest, UnlockReportsAChangedFile )
 {
-    EditorStateStore store;
-    SubsystemScope   scope;
+    EditorStateSubsystem store;
+    SubsystemScope       scope;
     SW_REQUIRE_TRUE( scope.bind( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 
     const AbsolutePath kept    = makeLockTarget( "kept.xml", "kept" );
     const AbsolutePath changed = makeLockTarget( "changed.xml", "before" );
     SW_REQUIRE_TRUE( EditorSaveFileLock::lock( { kept, changed } ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::setWritable( changed, true ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( changed, "after" ) );
+    SW_REQUIRE_TRUE( FileUtil::setWritable( changed, true ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( changed, "after" ).has_value() );
 
     const optional<AbsolutePath> changedPath = EditorSaveFileLock::unlock();
     SW_REQUIRE_TRUE( changedPath.has_value() );
@@ -65,8 +65,8 @@ SW_TEST_CASE( EditorSaveFileLockTest, UnlockReportsAChangedFile )
 /** @brief [EditorSaveFileLockTest] 장부에 남은 잠금(소멸자가 돌지 못한 죽은 프로세스의 몫)은 releaseStaleLocks 가 푼다 */
 SW_TEST_CASE( EditorSaveFileLockTest, LedgerLeftoversAreRestored )
 {
-    EditorStateStore store;
-    SubsystemScope   scope;
+    EditorStateSubsystem store;
+    SubsystemScope       scope;
     SW_REQUIRE_TRUE( scope.bind( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 

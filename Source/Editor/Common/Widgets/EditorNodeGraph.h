@@ -8,8 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
@@ -90,7 +90,7 @@ namespace sw::editor
          *          `hasContext` 로 구분한다. 캔버스가 창의 첫 그리기여도 배경과 노드가 잘리지 않도록 같은 색의 배경을 먼저 그린다(구현 주석).
          * @param pMarkScope 레이블(`<scope>.canvas` · `<scope>.addNode.search`) 앞부분입니다. 패널마다 다르다 — 그래프 패널 둘이 나란히 보이면 같은 레이블이 두 자리에 남는다.
          */
-        bool beginCanvas( const utf8* pCanvasID, const utf8* pSettingsFileName, const utf8* pMarkScope );
+        bool beginCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope );
         /** @brief 노드 편집기 컨텍스트가 있는지 확인합니다. `beginCanvas` 가 false 일 때 실패인지, 아직 그릴 영역이 없는 것인지 구분하는 데 씁니다. */
         bool hasContext() const { return _pEditor != nullptr; }
         /**
@@ -263,12 +263,12 @@ namespace sw::editor
          */
         bool takeAutoLink( const Delegate<bool( int32, EditorGraphPinInfo& )>& findPin, int32& outFromPin, int32& outToPin );
 
-        void ensureContext( const utf8* pSettingsFileName );
+        void ensureContext( const utf8* pStateFileName );
         void destroyContext();
 
     private:
         ax::NodeEditor::EditorContext*         _pEditor;
-        string                                 _settingsPath;
+        string                                 _stateFilePath;
         string                                 _markScope;            ///< 이번 캔버스의 레이블 앞부분(beginCanvas 가 정한다)
         float2                                 _previousCanvasSize;   ///< 앞 프레임의 캔버스 크기(beginCanvas 가 측정한다)
         float2                                 _canvasSize;           ///< 이번 프레임의 캔버스 크기

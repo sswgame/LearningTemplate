@@ -149,7 +149,9 @@
     "RunStop": "오류가 아닌 멈춤 신호(묶음 검증을 사용자가 멈췄다) — 예외 클래스 Error 끝말의 예외(NamingCpp Python Exceptions)",
     "AssetManager": "SubsystemCollection 이 쥐지만 업계 고유명(언리얼 UAssetManager) — suffix 판정의 예외",
     "ISceneFrameSystem": "System 판정의 뿌리 — …System 이 잇는 인터페이스 자신",
-    "PlatformFileSystem": "파일 시스템은 업계 용어(언리얼 IPlatformFile, std::filesystem) — 프레임 시스템이 아니다"
+    "PlatformFileSystem": "파일 시스템은 업계 용어(언리얼 IPlatformFile, std::filesystem) — 프레임 시스템이 아니다",
+    "_settings": "넷 플레이 프리셋(EditorNetPlayPreset)의 리플렉션 칸 — 직렬화 키 settings 가 사용자 프리셋 파일(Saved/Editor)에 들어 있어 이름을 바꾸면 옛 파일을 못 읽는다(settings 범위 예외, 2026-11-27 nameedit)",
+    "pSortSpecs": "ImGui::TableGetSortSpecs 가 돌려주는 ImGuiTableSortSpecs — 바깥 API 의 낱말(spec 범위 예외, 2026-11-27 nameedit)"
   },
   "_words": {
     "_comment": "낱말 표(word 규칙) — 모든 이름(형식 · 함수 · 멤버 · 상수 · 매크로 · 파일 · 폴더)의 모든 낱말(소문자, 숫자 · 한 글자 · 출력 인자 머리 out · inout 은 뺀다)이 a(업계 · 일반 용어) 나 b(게임 · 도메인) 에 있어야 한다. 새 낱말은 언리얼 · 유니티 · Godot 과 대조한 뒤 올린다. 업계 낱말이 따로 있는 조어는 올리지 않는다(지금 이름은 NamingWordsBaseline.json 의 word, 개명은 이름 전수 대조 목록).",
@@ -252,6 +254,7 @@
       "additive",
       "addr",
       "address",
+      "addresses",
       "adds",
       "adj",
       "adjacency",
@@ -294,6 +297,7 @@
       "agility",
       "ago",
       "agree",
+      "agx",
       "ahead",
       "ai",
       "aim",
@@ -511,6 +515,7 @@
       "atom",
       "atomic",
       "atomically",
+      "atomics",
       "atspi",
       "att",
       "attach",
@@ -2445,6 +2450,7 @@
       "fills",
       "film",
       "filter",
+      "filterable",
       "filtered",
       "filters",
       "fin",
@@ -2596,6 +2602,7 @@
       "frag",
       "fragile",
       "fragment",
+      "fragmentation",
       "fragmented",
       "frail",
       "frame",
@@ -3667,6 +3674,7 @@
       "lsb",
       "lst",
       "lt",
+      "ltc",
       "lte",
       "lto",
       "luck",
@@ -3947,9 +3955,11 @@
       "multiple",
       "multiplier",
       "multiply",
+      "multisample",
       "multisampling",
       "multiselect",
       "multithread",
+      "multiview",
       "muscle",
       "music",
       "must",
@@ -4289,6 +4299,7 @@
       "owns",
       "ox",
       "oy",
+      "ozone",
       "pacer",
       "pacing",
       "pack",
@@ -4553,6 +4564,7 @@
       "point",
       "pointee",
       "pointer",
+      "pointers",
       "points",
       "poison",
       "poisoned",
@@ -4792,6 +4804,7 @@
       "puddle",
       "pull",
       "pulse",
+      "punctual",
       "punctuation",
       "pupil",
       "purchasable",
@@ -5087,6 +5100,7 @@
       "regs",
       "regular",
       "rehash",
+      "reinhard",
       "reinit",
       "reinitialize",
       "reinsert",
@@ -6089,6 +6103,7 @@
       "strand",
       "stranger",
       "strategy",
+      "stratified",
       "stray",
       "strchr",
       "strcmp",
@@ -7880,9 +7895,14 @@
         "Source/Engine/Renderer",
         "Source/Engine/Window",
         "Source/GameFramework/Kits/Genre",
-        "Source/Games"
+        "Source/Games",
+        "Source/DevTools/Client/Render",
+        "Source/DevTools/Profiling/Memory",
+        "Source/Editor/Panels/RenderDebugger",
+        "Source/Programs/ReflectionParser/Config"
       ],
-      "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content"
+      "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content",
+      "_comment": "RHI 리소스 · 상태 전이를 다루는 개발 도구(렌더 진단 · GPU 메모리 스냅숏 · 렌더 디버거)와 clang `-resource-dir` 인자를 읽는 리플렉션 파서 설정은 업계 용어 그대로 쓴다(2026-11-27 nameedit)"
     },
     "resources": {
       "paths": [
@@ -7890,9 +7910,14 @@
         "Source/Engine/Renderer",
         "Source/Engine/Window",
         "Source/GameFramework/Kits/Genre",
-        "Source/Games"
+        "Source/Games",
+        "Source/DevTools/Client/Render",
+        "Source/DevTools/Profiling/Memory",
+        "Source/Editor/Panels/RenderDebugger",
+        "Source/Programs/ReflectionParser/Config"
       ],
-      "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content"
+      "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content",
+      "_comment": "RHI 리소스 · 상태 전이를 다루는 개발 도구(렌더 진단 · GPU 메모리 스냅숏 · 렌더 디버거)와 clang `-resource-dir` 인자를 읽는 리플렉션 파서 설정은 업계 용어 그대로 쓴다(2026-11-27 nameedit)"
     },
     "setting": {
       "exceptPaths": [
@@ -7901,8 +7926,30 @@
       "hint": "에디터 사용자 환경은 Preferences(언리얼 Editor Preferences) — 에디터에서는 ProjectSettings · UserSettings 만(_keepTerms)",
       "keepCompounds": [
         "ProjectSettings",
-        "UserSettings"
-      ]
+        "UserSettings",
+        "SceneSettings",
+        "sceneSettings",
+        "PhysicsSettings",
+        "physicsSettings",
+        "FrameDebuggerSettings",
+        "frameDebuggerSettings",
+        "UIScaleSettings",
+        "uiScaleSettings",
+        "FractureSettings",
+        "fractureSettings",
+        "TextureFormatSettings",
+        "textureFormatSettings",
+        "AnimationCodecSettings",
+        "animationCodecSettings",
+        "PackEngineSettings",
+        "packEngineSettings",
+        "userSettings",
+        "UserSettingDef",
+        "UserSettingCategoryDef",
+        "NoSavedSettings",
+        "validateSettings"
+      ],
+      "_comment": "에디터에서 막는 것은 에디터 사용자 환경(Preferences) · 도구 선택(Options)을 settings 로 부르는 것이다. 엔진 · 게임 설정 형식(SceneSettings · PhysicsSettings — 언리얼 UDeveloperSettings · 유니티 PhysicsSettings 자리)과 그것을 담는 이름(camel 꼴 포함), 엔진 API(InputMapBundle::validateSettings), ImGui NoSavedSettings 는 합성어로 받는다(2026-11-27 nameedit)"
     },
     "settings": {
       "exceptPaths": [
@@ -7911,22 +7958,47 @@
       "hint": "에디터 사용자 환경은 Preferences(언리얼 Editor Preferences) — 에디터에서는 ProjectSettings · UserSettings 만(_keepTerms)",
       "keepCompounds": [
         "ProjectSettings",
-        "UserSettings"
-      ]
+        "UserSettings",
+        "SceneSettings",
+        "sceneSettings",
+        "PhysicsSettings",
+        "physicsSettings",
+        "FrameDebuggerSettings",
+        "frameDebuggerSettings",
+        "UIScaleSettings",
+        "uiScaleSettings",
+        "FractureSettings",
+        "fractureSettings",
+        "TextureFormatSettings",
+        "textureFormatSettings",
+        "AnimationCodecSettings",
+        "animationCodecSettings",
+        "PackEngineSettings",
+        "packEngineSettings",
+        "userSettings",
+        "UserSettingDef",
+        "UserSettingCategoryDef",
+        "NoSavedSettings",
+        "validateSettings"
+      ],
+      "_comment": "에디터에서 막는 것은 에디터 사용자 환경(Preferences) · 도구 선택(Options)을 settings 로 부르는 것이다. 엔진 · 게임 설정 형식(SceneSettings · PhysicsSettings — 언리얼 UDeveloperSettings · 유니티 PhysicsSettings 자리)과 그것을 담는 이름(camel 꼴 포함), 엔진 API(InputMapBundle::validateSettings), ImGui NoSavedSettings 는 합성어로 받는다(2026-11-27 nameedit)"
     },
     "stamp": {
       "paths": [
         "Source/Engine/Environment/Surface",
+        "Source/GameFramework/Runtime/Gameplay/Zone/ZoneModules.cpp",
         "cmake"
       ],
-      "hint": "칠하기 Stamp(Environment/Surface) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch"
+      "hint": "칠하기 Stamp(Environment/Surface, 그 도장을 거는 Zone 처리기 ZoneModules.cpp — SurfaceStampDef 를 그대로 쓴다) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch"
     },
     "stamps": {
       "paths": [
         "Source/Engine/Environment/Surface",
-        "cmake"
+        "cmake",
+        "Source/DevTools/Automation/Watches/EnvironmentWatches.cpp"
       ],
-      "hint": "칠하기 Stamp(Environment/Surface) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch"
+      "hint": "칠하기 Stamp(Environment/Surface) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch",
+      "_comment": "표면 칠하기 Stamp 수를 읽는 감시 값(Surface.DeformStamps)은 엔진 Environment/Surface 의 낱말을 그대로 쓴다(2026-11-27 nameedit)"
     },
     "stamped": {
       "paths": [
@@ -8062,6 +8134,7 @@
     "XML"
   ],
   "_acronymKeep": {
+    "shaderResourceMinLod": "바깥 이름(Vulkan VkPhysicalDeviceFeatures 칸 철자)",
     "VkHdrMetadataEXT": "바깥 이름(Vulkan VK_EXT_hdr_metadata 헤더의 철자)",
     "vulkanApiVersion": "바깥 이름(Vulkan Memory Allocator 의 VmaAllocatorCreateInfo 칸 철자)",
     "PFN_vkSetHdrMetadataEXT": "바깥 이름(Vulkan VK_EXT_hdr_metadata 헤더의 철자)",
@@ -8179,7 +8252,7 @@
     "getElapsedMilliseconds": "Stopwatch(Core/Time/MonotonicClock.h) — 시계 형식 자체의 읽기다(감시 값 칸이 아니다)",
     "getRemainingMilliseconds": "Deadline(Core/Time/MonotonicClock.h) — 시한까지 남은 시간, 대기 · 시한 동작에 쓴다",
     "getBusyNanoseconds": "BusyTimeAccumulator(Core/Time/BusyTimeAccumulator.h) — 바쁜 시간 누산기 형식 자체의 읽기다",
-    "getExpectedEvaluationMicroseconds": "AnimationSystem — LOD 예산 배분(AnimationLODState::allocateBudget)이 계산한 예상 비용이다(시계로 잰 값이 아니다)"
+    "getExpectedEvaluationMicroseconds": "AnimationSubsystem — LOD 예산 배분(AnimationLODState::allocateBudget)이 계산한 예상 비용이다(시계로 잰 값이 아니다)"
   },
   "_bannedPhrases": {
     "LiveReload": "HotReload — 실행 중 바꿔 끼우기(언리얼 Hot Reload). Live 는 LiveOps 만",
@@ -8189,7 +8262,7 @@
   "_suffixRules": {
     "Subsystem": {
       "baseNeedsName": true,
-      "hint": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem). 업계 고유명(AssetManager · InputManager)은 _keep 에 까닭과 함께"
+      "hint": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem). 업계 고유명(AssetManager · InputSubsystem)은 _keep 에 까닭과 함께"
     },
     "System": {
       "nameNeedsBase": "System",

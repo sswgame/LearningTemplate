@@ -1,16 +1,16 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/BodyChannel.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/BodyProfile.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 using namespace sw;
@@ -207,6 +207,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, UnknownSectionAliasIsError )
         <Color name="Primary"><Drive kind="DyeChannel" target="_dye" include="lining"/></Color></Schema></CustomizationSchemaCatalog>)",
                                                       "test" ) );
     SW_EXPECT_FALSE( database.finishLoad( nullptr ) );
+    (void)database.getLoadIssues().report();
 }
 
 /**
@@ -241,8 +242,8 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
     XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( flatText ) );
     CharacterBodyProfileCatalog catalog;
-    AppearanceLoadReport        report;
-    SW_REQUIRE_TRUE( catalog.loadFromXML( document.getRoot( "BodyProfileCatalog" ), report, "test" ) );
+    ValidationContext           context;
+    SW_REQUIRE_TRUE( catalog.loadFromXML( document.getRoot( "BodyProfileCatalog" ), context, "test" ) );
     const CharacterBodyProfileDef* pHeroine = catalog.findProfile( hashed_string( "Heroine" ) );
     SW_REQUIRE_NOT_NULL( pHeroine );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pHeroine->_listJiggle.size() );
@@ -264,7 +265,6 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
  */
 SW_TEST_CASE( BodyProfileTest, ValuesOutsideTheirRangeAreErrors )
 {
-    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" ); // 읽기 보고(AppearanceLoadReport)는 모은 오류를 경고 로그로도 남긴다
     const pair<const utf8*, uint32> arrCase[] = {
         {                                                                                                        "<BodyProfile id=\"A\" wrinkleIntensity=\"2\"/>", 0u},
         {                                                                                                      "<BodyProfile id=\"A\" wrinkleIntensity=\"2.5\"/>", 1u},
@@ -279,9 +279,9 @@ SW_TEST_CASE( BodyProfileTest, ValuesOutsideTheirRangeAreErrors )
         XMLDocument document;
         SW_REQUIRE_TRUE( document.parse( text.view() ) );
         CharacterBodyProfileCatalog catalog;
-        AppearanceLoadReport        report;
-        SW_EXPECT_EQUAL( row.second == 0u, catalog.loadFromXML( document.getRoot( "BodyProfileCatalog" ), report, "test" ) );
-        SW_EXPECT_EQUAL( row.second, report.countWithID( "XMLFields.ValueOutOfRange" ) );
+        ValidationContext           context;
+        SW_EXPECT_EQUAL( row.second == 0u, catalog.loadFromXML( document.getRoot( "BodyProfileCatalog" ), context, "test" ) );
+        SW_EXPECT_EQUAL( row.second, context.countWithLogID( "XMLFields.ValueOutOfRange" ) );
     }
 }
 
@@ -401,4 +401,5 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DriveOwnerMustBeChoice )
     </Schema></CustomizationSchemaCatalog>)",
                                            "test" );
     SW_EXPECT_FALSE( database.finishLoad( nullptr ) );
+    (void)database.getLoadIssues().report();
 }

@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -185,7 +185,7 @@ namespace
 
         CityReadStateTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kCatalogXML, "CityReadStateTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "CityReadStateTest" ) );
             _wallet.add( _catalog.getRules()._currency, 1000 );
             SW_REQUIRE_TRUE( open( _city ) );
         }
@@ -497,7 +497,7 @@ SW_TEST_CASE( CityCatalogTest, CatalogWithoutRulesIsRefused )
 {
     SW_EXPECT_LOG( "CityCatalog.RulesMissing" );
     sw::CityCatalog bare;
-    SW_EXPECT_FALSE( bare.loadFromXMLText( R"(<CityCatalog roadCost="1"><Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/><HouseLevel name="Hut" population="5"/></CityCatalog>)", "CityCatalogTest" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<CityCatalog roadCost="1"><Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/><HouseLevel name="Hut" population="5"/></CityCatalog>)", "CityCatalogTest" ) );
 }
 
 namespace
@@ -547,7 +547,7 @@ SW_TEST_CASE( CityCatalogTest, TerrainAndServiceRowsAreData )
 {
     using Util = CityRowTestUtil;
     sw::CityCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( Util::makeXML( kShadeRows ), "CityCatalogTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( Util::makeXML( kShadeRows ), "CityCatalogTest" ) );
     sw::Wallet wallet;
     wallet.add( catalog.getRules()._currency, 100 );
     sw::CitySimulation city;
@@ -565,7 +565,7 @@ SW_TEST_CASE( CityCatalogTest, TerrainAndServiceRowsAreData )
     sw::string plainRows{ kShadeRows };
     plainRows.replace( plainRows.find( " culture=\"true\"" ), sw::string_view( " culture=\"true\"" ).size(), "" );
     sw::CityCatalog plainCatalog;
-    SW_REQUIRE_TRUE( plainCatalog.loadFromXMLText( Util::makeXML( plainRows ), "CityCatalogTest" ) );
+    SW_REQUIRE_TRUE( plainCatalog.loadFromDetachedText( Util::makeXML( plainRows ), "CityCatalogTest" ) );
     sw::CitySimulation plainCity;
     SW_REQUIRE_TRUE( plainCity.initialize( plainCatalog, Util::kSize, Util::kSize, wallet ) );
     Util::build( plainCity );
@@ -583,7 +583,7 @@ SW_TEST_CASE( CityCatalogTest, BuildingColorsAreRowData )
     sw::string colored = xml;
     colored.replace( colored.find( treeColor ), treeColor.size(), R"(blockColor="0.1,0.2,0.3,1" id="tree")" );
     sw::CityCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( colored, "CityCatalogTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( colored, "CityCatalogTest" ) );
     SW_EXPECT_NEAR( 0.2f, catalog.findBuilding( "tree" )->_blockColor._y, 1.0e-5f );
     SW_EXPECT_NEAR( 0.4f, catalog.findBuilding( "hut" )->_blockColor._y, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, catalog.findBuilding( "hut" )->_modelTint._y, 1.0e-5f );
@@ -592,7 +592,7 @@ SW_TEST_CASE( CityCatalogTest, BuildingColorsAreRowData )
     sw::string withoutColor = xml;
     withoutColor.replace( withoutColor.find( treeColor ), treeColor.size(), R"(id="tree")" );
     sw::CityCatalog refused;
-    SW_EXPECT_FALSE( refused.loadFromXMLText( withoutColor, "CityCatalogTest" ) );
+    SW_EXPECT_FALSE( refused.loadFromDetachedText( withoutColor, "CityCatalogTest" ) );
 }
 
 /** @brief [CityCatalogTest] 행이 늘거나 자리가 바뀐 카탈로그에서도 저장된 땅 · 서비스는 id 로 제자리를 찾고, 없어진 땅은 거절하고 도시를 둔다 */
@@ -600,7 +600,7 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
 {
     using Util = CityRowTestUtil;
     sw::CityCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( Util::makeXML( kShadeRows ), "CityCatalogTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( Util::makeXML( kShadeRows ), "CityCatalogTest" ) );
     sw::Wallet wallet;
     wallet.add( catalog.getRules()._currency, 100 );
     sw::CitySimulation city;
@@ -611,13 +611,13 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
     city.writeState( written );
 
     sw::CityCatalog moved;
-    SW_REQUIRE_TRUE( moved.loadFromXMLText( Util::makeXML( R"(
+    SW_REQUIRE_TRUE( moved.loadFromDetachedText( Util::makeXML( R"(
   <Terrain id="Mud" name="Mud" color="0.3,0.2,0.1,1" blocked="true"/>
   <Terrain id="Sand" name="Sand" color="0.8,0.7,0.5,1"/>
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
   <Service id="Water" name="Water" color="0.25,0.5,0.95,1"/>
   <Service id="Shade" name="Shade" color="0.1,0.4,0.1,1" culture="true"/>)" ),
-                                            "CityCatalogTest" ) );
+                                                 "CityCatalogTest" ) );
     sw::CitySimulation restored;
     SW_REQUIRE_TRUE( restored.initialize( moved, Util::kSize, Util::kSize, wallet ) );
     sw::Archive reading( written.getData(), written.getSize() );
@@ -630,10 +630,10 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
     SW_EXPECT_FALSE( restored.isHouseServed( *pHouse, *moved.findServiceIndex( sw::hashed_string( "Water" ) ) ) );
 
     sw::CityCatalog withoutDirt;
-    SW_REQUIRE_TRUE( withoutDirt.loadFromXMLText( Util::makeXML( R"(
+    SW_REQUIRE_TRUE( withoutDirt.loadFromDetachedText( Util::makeXML( R"(
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
   <Service id="Shade" name="Shade" color="0.1,0.4,0.1,1" culture="true"/>)" ),
-                                                  "CityCatalogTest" ) );
+                                                       "CityCatalogTest" ) );
     sw::CitySimulation refused;
     SW_REQUIRE_TRUE( refused.initialize( withoutDirt, Util::kSize, Util::kSize, wallet ) );
     sw::Archive refusedReading( written.getData(), written.getSize() );
@@ -649,18 +649,18 @@ SW_TEST_CASE( CityCatalogTest, IncompleteRowsAreRefused )
         SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
         SW_EXPECT_LOG( "CityCatalog.TerrainCount" );
         sw::CityCatalog catalog;
-        SW_EXPECT_FALSE( catalog.loadFromXMLText( Util::makeXML( R"(
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( Util::makeXML( R"(
   <Terrain id="Grass" name="Grass"/>
   <Service id="Shade" name="Shade" color="0.1,0.4,0.1,1"/>)" ),
-                                                  "CityCatalogTest" ) );
+                                                       "CityCatalogTest" ) );
     }
     {
         SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
         SW_EXPECT_LOG( "CityCatalog.BuildingGivesUnknownService" );
         SW_EXPECT_LOG( "CityCatalog.HouseLevelNeedsUnknown" );
         sw::CityCatalog catalog;
-        SW_EXPECT_FALSE( catalog.loadFromXMLText( Util::makeXML( R"(
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( Util::makeXML( R"(
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>)" ),
-                                                  "CityCatalogTest" ) );
+                                                       "CityCatalogTest" ) );
     }
 }

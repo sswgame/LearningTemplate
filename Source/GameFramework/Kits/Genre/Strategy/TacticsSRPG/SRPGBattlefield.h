@@ -7,9 +7,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -90,21 +90,26 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `SRPGEvent` 의 종류입니다(`SRPGEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class SRPGEventKind : uint8
+    {
+        PhaseStarted = 0, ///< `_team` 이 시작한 페이즈이다. 턴은 `getTurn` 이 말한다
+        UnitTurnStarted,  ///< 개별 행동 순에서 `_unit` 의 차례가 시작되었다
+        Moved,            ///< `_unit` 이 움직였고 `_value` 는 걸은 셀 수이다
+        Hit,              ///< `_unit` 이 `_other` 를 맞혔고 `_value` 는 피해이다
+        Missed,           ///< `_unit` 이 `_other` 를 놓쳤다
+        Destroyed,        ///< `_unit` 이 `_other` 에게 격파되었다(`_other` 는 -1 일 수 있다)
+        PilotLevelUp,     ///< `_unit` 의 파일럿이 올랐고 `_value` 는 새 레벨이다
+        UnitLevelUp,      ///< `_unit` 의 기체가 올랐고 `_value` 는 새 기체 레벨이다
+        Developed,        ///< `_unit` 이 개발되었다
+        Count
+    };
+
     /** @brief 전장의 이벤트입니다. */
     struct SRPGEvent
     {
-        enum class Kind : uint8
-        {
-            PhaseStarted = 0, ///< `_team` 이 시작한 페이즈이다. 턴은 `getTurn` 이 말한다
-            UnitTurnStarted,  ///< 개별 행동 순에서 `_unit` 의 차례가 시작되었다
-            Moved,            ///< `_unit` 이 움직였고 `_value` 는 걸은 셀 수이다
-            Hit,              ///< `_unit` 이 `_other` 를 맞혔고 `_value` 는 피해이다
-            Missed,           ///< `_unit` 이 `_other` 를 놓쳤다
-            Destroyed,        ///< `_unit` 이 `_other` 에게 격파되었다(`_other` 는 -1 일 수 있다)
-            PilotLevelUp,     ///< `_unit` 의 파일럿이 올랐고 `_value` 는 새 레벨이다
-            UnitLevelUp,      ///< `_unit` 의 기체가 올랐고 `_value` 는 새 기체 레벨이다
-            Developed         ///< `_unit` 이 개발되었다
-        };
+        using Kind = SRPGEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `SRPGEventKind` 이다
 
         optional<int32> _unit{};
         optional<int32> _other{};
@@ -118,7 +123,7 @@ namespace sw
 {
     /**
      * @class SRPGBattlefield
-     * @brief 엔진 없이 도는 전장 상태입니다. 전투 계산은 이 클래스의 `compute*` · `execute*`(결과 형식은 `SRPGCombat.h`, 공식은 `SRPGCombat.cpp`), 적 AI 는 `SRPGCommanderAI`, 승패는 `SRPGMissionRule` 이 이 클래스를 사용해 처리합니다.
+     * @brief 엔진 없이 도는 전장 상태입니다. 전투 계산은 이 클래스의 `compute*` · `execute*`(결과 형식은 `SRPGCombatResult.h`, 공식은 `SRPGCombatResult.cpp`), 적 AI 는 `SRPGCommanderAI`, 승패는 `SRPGMissionRule` 이 이 클래스를 사용해 처리합니다.
      * @details 카탈로그는 전장보다 오래 살아야 한다(유닛이 정의 포인터를 보관한다). 결과는 결정적이다. 같은 시드와 같은 명령이면 같은 결과가 나온다.
      */
     REFLECT()
@@ -234,7 +239,7 @@ namespace sw
         int32                   getHeight() const { return _topology._height; }
 
         static constexpr int32 kFullDamagePercent = 100; ///< 깎지 않은 피해 비율(지원 방어 · 동기 공격만 낮춘다)
-        // ---- 전투 계산(구현은 `SRPGCombat.cpp`, 결과 형식은 `SRPGCombat.h`). 모두 정수 계산이며 나눗셈은 버림이다 ----
+        // ---- 전투 계산(구현은 `SRPGCombatResult.cpp`, 결과 형식은 `SRPGCombatResult.h`). 모두 정수 계산이며 나눗셈은 버림이다 ----
         // - 공격력 = 위력 x (100 + 능력치) / 100 x 적성 / 100 x 기력 / 100. 능력치는 무기에 따라 사격, 격투, 각성 중 하나이다.
         // - 방어력 = (장갑 + 수비) x (100 + 지형 방어) / 100
         // - 피해 = max( 최소 피해, 공격력 - 방어력 ) x 비율 / 100. 비율은 지원 방어와 동기 공격에서 100 미만이고, 크리티컬이면 크리티컬 배율 / 100 을 곱한다.

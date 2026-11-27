@@ -7,9 +7,9 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -92,41 +92,46 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `MonsterBattleEvent` 의 종류입니다(`MonsterBattleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class MonsterBattleEventKind : uint8
+    {
+        MoveUsed = 0,
+        NoPp,
+        Missed,
+        Immune, ///< 상성이 0배다
+        Damage, ///< `_value` 는 피해, `_multiplier` 는 상성
+        Critical,
+        StatusApplied,  ///< `_value` 는 MonsterStatus
+        StatusDamage,   ///< 독, 맹독, 화상의 턴 끝 피해
+        StatChanged,    ///< `_value` 는 실제로 바뀐 단계(0이면 더 바뀌지 않는다), `_id` 는 능력치 이름
+        FullyParalyzed, ///< 몸이 저려 움직일 수 없다
+        Asleep,
+        Woke,
+        Frozen,
+        Thawed,
+        WeatherStarted,
+        WeatherDamage,
+        WeatherEnded,
+        Switched, ///< `_value` 는 파티 인덱스
+        Fainted,
+        ExpGained, ///< `_value` 는 경험치
+        LevelUp,   ///< `_value` 는 새 레벨
+        LearnedMove,
+        MoveLearnBlocked,
+        CaptureShake, ///< `_value` 는 몇 번째 흔들림인지
+        Captured,
+        BrokeFree,
+        Escaped,
+        EscapeFailed,
+        Count
+    };
+
     /** @brief 전투에서 일어난 일입니다. */
     struct MonsterBattleEvent
     {
-        enum class Kind : uint8
-        {
-            MoveUsed = 0,
-            NoPp,
-            Missed,
-            Immune, ///< 상성이 0배다
-            Damage, ///< `_value` 는 피해, `_multiplier` 는 상성
-            Critical,
-            StatusApplied,  ///< `_value` 는 MonsterStatus
-            StatusDamage,   ///< 독, 맹독, 화상의 턴 끝 피해
-            StatChanged,    ///< `_value` 는 실제로 바뀐 단계(0이면 더 바뀌지 않는다), `_id` 는 능력치 이름
-            FullyParalyzed, ///< 몸이 저려 움직일 수 없다
-            Asleep,
-            Woke,
-            Frozen,
-            Thawed,
-            WeatherStarted,
-            WeatherDamage,
-            WeatherEnded,
-            Switched, ///< `_value` 는 파티 인덱스
-            Fainted,
-            ExpGained, ///< `_value` 는 경험치
-            LevelUp,   ///< `_value` 는 새 레벨
-            LearnedMove,
-            MoveLearnBlocked,
-            CaptureShake, ///< `_value` 는 몇 번째 흔들림인지
-            Captured,
-            BrokeFree,
-            Escaped,
-            EscapeFailed
-        };
-        hashed_string _id{}; ///< 기술, 종, 날씨의 id
+        using Kind = MonsterBattleEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `MonsterBattleEventKind` 이다
+        hashed_string _id{};                 ///< 기술, 종, 날씨의 id
         float32       _multiplier{ 1.0f };
         int32         _side{ 0 };
         int32         _value{ 0 };

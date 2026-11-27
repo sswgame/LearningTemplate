@@ -3,21 +3,21 @@
  * @brief 게임 스레드 → 렌더 스레드로 넘기는 프레임 제출 데이터입니다.
  */
 #pragma once
-#include "Core/Path/AbsolutePath.h"
-
 #include "Engine/EngineMinimal.h"
 #include "Engine/Environment/Fog/FogSettings.h"
+#include "Engine/Environment/Fog/LocalFogVolumeComponent.h"
 #include "Engine/Environment/Rain/RainOcclusionSettings.h"
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Environment/Surface/SurfaceDeformBinding.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Graphics/Material/MaterialGlobals.h"
-#include "Engine/Graphics/View/SimulationOnlyFrameCounter.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Renderer/Lighting/LensFlareSpriteBuffer.h"
-#include "Engine/Renderer/Lighting/ShadowSetup.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Visual/Component/DecalComponent.h"
 
@@ -113,11 +113,13 @@ namespace sw
         float4 _skyLight;
         /** @brief 씬의 안개(`FogComponent`, 카메라가 물속이면 물속 안개로 덮은 값)입니다. `_bHasFog` 가 0 이면 값이 없고 안개 패스가 그리지 않는다. */
         FogSettings _fog;
-        /** @brief 씬의 표면 변형 층(`SurfaceDeformSystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
+        /** @brief 씬의 지역 안개 볼륨(`LocalFogVolumeComponent`)입니다 — 등록 순서(`RenderPacketSceneCollector::collectLocalFogVolumes`). 볼륨 안개가 켜진 프레임만 froxel 주입이 읽는다. */
+        vector<LocalFogVolumeDrawData> _listLocalFogVolume;
+        /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
         SurfaceDeformBinding _surfaceDeform;
         /** @brief 씬의 비 가림 맵 값(`RainOcclusionComponent`)입니다. 해상도가 0 이면 맵이 없다(컴포넌트 없음 · 품질이 껐다). */
         RainOcclusionSettings _rainOcclusion;
-        /** @brief 이 프레임의 전역 머티리얼 값(날씨 · 환경 시간)입니다(`SceneEnvironment::collectMaterialGlobals` → PassCB `g_MaterialGlobal*`). */
+        /** @brief 이 프레임의 전역 머티리얼 값(날씨 · 환경 시간)입니다(`SceneEnvironmentSubsystem::collectMaterialGlobals` → PassCB `g_MaterialGlobal*`). */
         MaterialGlobals _materialGlobals;
         /** @brief 이번 프레임의 추가 뷰(CCTV, 백미러, 분할 화면, PiP)입니다. 쉬는 뷰도 실립니다(`RenderViewRequest::_bRender`). */
         vector<RenderViewRequest> _listView;
@@ -128,8 +130,8 @@ namespace sw
         CanvasFrameData _canvas;
         /** @brief 주 시점의 출력 사각형, 해상도 배율, 끌 기능, 컷 표시입니다. */
         RenderViewSettings _mainView;
-        /** @brief 비지 않으면 이 패킷을 그린 뒤 화면에 나간 이미지를 이 경로에 PPM 으로 씁니다(자동화 시나리오의 `<Screenshot>`). */
-        AbsolutePath _screenshotPath;
+        /** @brief 비지 않으면 이 패킷을 그린 뒤 화면에 나간 이미지를 그 경로에 씁니다(자동화 시나리오의 `<Screenshot>`). 쓰지 못하고 사라지거나 덮이면 의무가 스스로 "쓰지 못함" 을 알린다. */
+        PacketScreenshotClaim _screenshot;
         /**
          * @brief 이번 프레임에 그릴 미리보기 씬 패킷입니다(앞 `_scenePreviewCount` 개만 유효). 패킷마다 씬 하나, 스냅샷 하나, 출력 타깃 하나입니다.
          * @details 저장소는 남깁니다. 링을 돌며 다시 채우므로 미리보기 패킷의 스냅샷과 라이트 목록이 프레임마다 새로 할당되지 않습니다.
@@ -145,9 +147,9 @@ namespace sw
         uint32           _viewportWidth;      ///< 주 출력의 픽셀 너비 — 백버퍼 경로도 스왑체인 크기로 풀어 싣는다(0 은 정말 빈 화면, 최소화)
         uint32           _viewportHeight;     ///< 주 출력의 픽셀 높이(너비와 같은 규칙)
         uint64           _frameIndex;
-        /** @brief 이 패킷을 그리는가입니다. `SimulationOnly` 면 렌더 스레드가 상태(업로드)만 받고 기록 · Present · 사진을 하지 않는다(`SimulationOnlyFrameCounter`). */
+        /** @brief 이 패킷을 그리는가입니다. `SimulationOnly` 면 렌더 스레드가 상태(업로드)만 받고 기록 · Present · 사진을 하지 않는다(`SimulationOnlyFrameCounterSubsystem`). */
         FrameDrawMode _drawMode;
-        /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`SimulationOnlyFrameCounter::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
+        /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`SimulationOnlyFrameCounterSubsystem::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
         uint64 _simulationOnlySerial;
         /** @brief `_viewProj` · `_cameraPos` 가 카메라에서 온 주 시점이면 1 입니다. 0 인 패킷은 그리지 않습니다(`FrameRenderer::executePacket` — 기본 카메라로 대신 그리지 않는다). `setMainView` 로만 켭니다. */
         uint8 _bHasViewProj : 1;
@@ -180,13 +182,14 @@ namespace sw
             , _sky{}
             , _skyLight{}
             , _fog{}
+            , _listLocalFogVolume{}
             , _surfaceDeform{}
             , _rainOcclusion{}
             , _materialGlobals{}
             , _listView{}
             , _canvas{}
             , _mainView{}
-            , _screenshotPath{}
+            , _screenshot{}
             , _listScenePreview{}
             , _scenePreviewCount{ 0 }
             , _deltas{}
@@ -240,16 +243,17 @@ namespace sw
             _listRealtimeProbe.clear();
             _listLensFlare.clear();
             _listDecal.clear();
-            _sky             = SkyGradient{};
-            _skyLight        = float4{};
-            _fog             = FogSettings{};
+            _sky      = SkyGradient{};
+            _skyLight = float4{};
+            _fog      = FogSettings{};
+            _listLocalFogVolume.clear();
             _surfaceDeform   = SurfaceDeformBinding{};
             _rainOcclusion   = RainOcclusionSettings{};
             _materialGlobals = MaterialGlobals{};
             _listView.clear();
             _canvas.clear();
             _mainView          = RenderViewSettings{};
-            _screenshotPath    = {};
+            _screenshot        = PacketScreenshotClaim{}; // 지난 프레임에 쓰지 못한 사진이 남았으면 여기서 알린다(장치 없는 제출 · 렌더 스레드 없음)
             _scenePreviewCount = 0;
             _deltas.clear();
             _sceneKey             = 0;

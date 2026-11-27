@@ -9,9 +9,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
@@ -24,6 +24,7 @@
 namespace sw
 {
     class DebugHUDSectionWriter;
+    class ValidationContext;
 } // namespace sw
 
 namespace sw
@@ -69,14 +70,14 @@ namespace sw
         LogicCircuit();
 
         /**
-         * @brief 정의를 검증하고 회로를 만듭니다. 문제는 하나에서 멈추지 않고 모두 @p outListError 에 한 줄씩 모읍니다. 문제가 하나라도 있으면 false 를 반환하고 회로는 비어 있습니다.
+         * @brief 정의를 검증하고 회로를 만듭니다. 문제는 하나에서 멈추지 않고 모두 @p context 에 적습니다. 노드의 문제는 출처 id(`_sourceID`)가 그 노드 id 의 해시이고, 회로 전체의 문제는 0 입니다. 문제가 하나라도 있으면 false 를 반환하고 회로는 비어 있습니다.
          * @details 검증 항목은 다음과 같다. 비어 있거나 겹치는 노드 id, 알 수 없는 종류, 알 수 없는 매개변수, 숫자가 아닌 숫자 매개변수, 배선의 알 수 없는 노드와 포트(출력에서 입력 방향),
          *          종류의 초기화가 거절한 매개변수, 지연(Delay)을 지나지 않는 고리, 상태가 담을 수 있는 노드 수(`LogicCircuitState::kMaxNodeCount`)를 넘는 회로이다.
          *          슬롯 수 상한은 종류를 등록할 때 이미 막았다(`LogicCircuitNodeRegistry::registerKind`). 레지스트리는 소유하지 않고 참조만 하므로 회로보다 오래 살아 있어야 한다.
          */
-        [[nodiscard]] bool populate( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, vector<string>& outListError );
+        [[nodiscard]] bool populate( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, ValidationContext& context );
         /** @brief 회로를 만들지 않고 검증만 합니다. 로드할 때와 에디터에서 저장할 때 씁니다. */
-        [[nodiscard]] static bool validate( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, vector<string>& outListError );
+        [[nodiscard]] static bool validate( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, ValidationContext& context );
         void                      clear();
 
         /** @brief 만든 직후의 상태로 되돌립니다. 스텝 번호는 0, 센서 값은 0 입니다. */
@@ -193,17 +194,17 @@ namespace sw
         uint32                  gatherInputs( const NodeRuntime& node ) const;
         LogicCircuitNodeContext makeContext( NodeRuntime& node );
         /** @brief `populate` 1 단계입니다. 노드의 id, 종류, 매개변수를 읽고 상태 슬롯을 나눠 줍니다. */
-        void populateNodes( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, vector<string>& outListError );
+        void populateNodes( const LogicCircuitDef& def, const LogicCircuitNodeRegistry& registry, ValidationContext& context );
         /** @brief `populate` 2 단계입니다. 배선을 받는 노드 순서대로 모읍니다. 같은 입력에 여러 배선이 오면 OR 로 처리합니다. */
-        void populateWires( const LogicCircuitDef& def, vector<string>& outListError );
+        void populateWires( const LogicCircuitDef& def, ValidationContext& context );
         /** @brief `populate` 3 단계입니다. 종류의 초기화가 매개변수를 해석해 처음 상태를 채웁니다. 틀린 이름이나 형식은 여기서 거절합니다. */
-        void initializeNodeStates( const LogicCircuitDef& def, vector<string>& outListError );
+        void initializeNodeStates( const LogicCircuitDef& def, ValidationContext& context );
         /**
          * @brief `populate` 4 단계입니다. 평가 순서를 정합니다.
          * @details 고리를 끊는 노드(지연)가 먼저이고, 나머지는 위상 순서입니다. 위상 순서가 같으면 정의 순서를 따릅니다.
          *          남는 노드가 있으면 지연 없는 고리가 있다는 뜻이라 오류로 알립니다.
          */
-        void computeEvaluationOrder( const LogicCircuitDef& def, vector<string>& outListError );
+        void computeEvaluationOrder( const LogicCircuitDef& def, ValidationContext& context );
         /** @brief 저장 노드 하나를 이 회로의 @p nodeIndex 노드에 옮깁니다. 종류와 슬롯 수는 부르는 쪽이 이미 대조했습니다. */
         void writeNode( size_t nodeIndex, const LogicCircuitNodeState& state );
         /** @brief 같은 회로가 쓴 상태(노드 순서가 같음)를 그대로 옮깁니다. `resetToInitial` 과 `loadState` 가 씁니다. */

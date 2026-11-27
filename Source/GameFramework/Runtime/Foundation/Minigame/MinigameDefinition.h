@@ -12,7 +12,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -23,8 +23,9 @@
 
 namespace sw
 {
+    class ValidationContext;
     class AssetID;
-    class GameFeatureRegistry;
+    class GameFeatureSubsystem;
     class InputMap;
     class XMLCatalogRoot;
 
@@ -32,8 +33,8 @@ namespace sw
     ENUM()
     enum class MinigameEntry : uint8
     {
-        SubLevel,    ///< 들어갈 때의 활성 씬에, 진입을 건 사물의 변환으로 하위 레벨을 더한다(바탕 씬이 보이고 그대로 돈다 — 언리얼 레벨 인스턴스 액터 · 유니티 Additive 씬, `MinigameFlow`)
-        SceneSwitch, ///< 맵 씬으로 바꾼다(들어갈 때의 활성 씬을 `GameStateSnapshot` 으로 찍어 두고 나올 때 복원 — `MinigameFlow`)
+        SubLevel,    ///< 들어갈 때의 활성 씬에, 진입을 건 사물의 변환으로 하위 레벨을 더한다(바탕 씬이 보이고 그대로 돈다 — 언리얼 레벨 인스턴스 액터 · 유니티 Additive 씬, `MinigameSubsystem`)
+        SceneSwitch, ///< 맵 씬으로 바꾼다(들어갈 때의 활성 씬을 `GameStateSnapshot` 으로 찍어 두고 나올 때 복원 — `MinigameSubsystem`)
     };
 
     /**
@@ -43,12 +44,12 @@ namespace sw
     ENUM()
     enum class MinigameSavePolicy : uint8
     {
-        Allowed, ///< 안에서 저장한다 — 세이브가 이 미니게임과 덮인 바탕 씬을 함께 담고, 불러오면 이 미니게임 안으로 들어간다(`MinigameFlow::travelToSavedMinigame`)
+        Allowed, ///< 안에서 저장한다 — 세이브가 이 미니게임과 덮인 바탕 씬을 함께 담고, 불러오면 이 미니게임 안으로 들어간다(`MinigameSubsystem::travelToSavedMinigame`)
         Blocked, ///< 판이 끝날 때까지 저장을 막는다(`SaveLock`) — 대전 · 오락기처럼 되돌려 다시 하면 안 되는 짧은 판
     };
 
     /**
-     * @brief 미니게임 정의 하나입니다. `loadFromAsset` · `loadFromXMLText` 가 읽고(모르는 속성 · 원소 · 깨진 값은 오류), `validate` 가 참조를 봅니다.
+     * @brief 미니게임 정의 하나입니다. `loadFromAsset` · `loadFromDetachedText` 가 읽고(모르는 속성 · 원소 · 깨진 값은 오류), `validate` 가 참조를 봅니다.
      * @details 읽기는 글만 보고, 참조(게임 기능 이름 · 맵 · UI 문서)는 `validate` 가 등록부 · 에셋으로 본다 — 쿠킹 · 테스트가 엔진 없이도 형식을 읽게 둘로 나눈다.
      */
     REFLECT()
@@ -66,7 +67,7 @@ namespace sw
         PROPERTY( Required )
         MinigameEntry _entry{ MinigameEntry::SceneSwitch }; ///< 들어가는 방식
         PROPERTY()
-        string _matchMode{}; ///< 매치형이면 매칭 모드(서버 매칭 키트 `MatchModeCatalog` 의 id) — 적으면 배정받은 매치로만 들어간다(`MinigameFlow::enterMatch`). 아래 둘과 함께 적는다
+        string _matchMode{}; ///< 매치형이면 매칭 모드(서버 매칭 키트 `MatchModeCatalog` 의 id) — 적으면 배정받은 매치로만 들어간다(`MinigameSubsystem::enterMatch`). 아래 둘과 함께 적는다
         PROPERTY()
         string _matchBoard{}; ///< 매치 서버가 결과를 낼 순위표(서버 순위표 키트 `LeaderboardCatalog` 의 id)
         PROPERTY()
@@ -82,7 +83,7 @@ namespace sw
         PROPERTY( Name = "save" )
         MinigameSavePolicy _savePolicy{ MinigameSavePolicy::Allowed }; ///< 안에서 세이브를 허락하는지
         PROPERTY( Name = "localPlayers", Min = 1, Max = 4 )
-        int32 _localPlayerCount{ 1 }; ///< 한 화면에서 함께 하는 사람 수. 2 이상이면 켜는 동안 입력 사용자를 연다(`InputManager::openLocalUsers`)
+        int32 _localPlayerCount{ 1 }; ///< 한 화면에서 함께 하는 사람 수. 2 이상이면 켜는 동안 입력 사용자를 연다(`InputSubsystem::openLocalUsers`)
         PROPERTY( Min = -1 )
         int32 _portalSlot{ kNoPortalSlot }; ///< 허브 입구 자리 번호(0 부터, 팩에서 겹치지 않는다) — 적으면 허브의 `MinigamePortalSpawnerComponent` 가 그 자리에 입구를 세운다
         PROPERTY()
@@ -96,24 +97,24 @@ namespace sw
         /** @brief 매치형이면 true 입니다 — 매칭 줄에 서고 배정받아 매치 세션으로 들어간다. */
         bool isMatch() const { return _matchMode.empty() == false; }
 
-        /** @brief 리소스 @p assetID 의 XML 을 읽습니다. 실패하면 이유를 알리고 false 이며, @p outDefinition 은 그대로입니다. */
+        /** @brief 에셋 @p assetID 의 XML 을 읽습니다. 실패하면 이유를 알리고 false 이며, @p outDefinition 은 그대로입니다. */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, MinigameDefinition& outDefinition );
         /** @brief `loadFromAsset` 의 글 버전입니다(테스트). @p sourceName 은 오류에 적는 이름입니다. */
-        [[nodiscard]] static bool loadFromXMLText( string_view xmlText, string_view sourceName, MinigameDefinition& outDefinition );
+        [[nodiscard]] static bool loadFromDetachedText( string_view xmlText, string_view sourceName, MinigameDefinition& outDefinition );
 
         /**
          * @brief 참조를 봅니다 — 게임 기능 이름이 @p features 에 있고 겹치지 않는지, 입력 문맥 · 카탈로그가 겹치지 않는지, 맵 · UI 문서가 있는지.
          * @return 틀린 것을 모두 알리고(첫 오류에서 멈추지 않는다) 하나라도 있으면 false 입니다.
          */
-        [[nodiscard]] bool validate( const GameFeatureRegistry& features, string_view sourceName ) const;
+        [[nodiscard]] bool validate( const GameFeatureSubsystem& features, string_view sourceName ) const;
         /**
          * @brief 입력 문맥을 게임 입력 맵 @p inputMap 에 견줘 봅니다 — 함께 켜면 한 입력이 두 입력이 되는 조합(가상 커서 레이어와 그 스틱 · 패드 버튼을 묶은 레이어)을 거절한다.
-         * @return 틀린 것을 모두 알리고 하나라도 있으면 false 입니다. 없는 레이어는 켤 때 거절한다(`MinigameFlow`).
+         * @return 틀린 것을 모두 알리고 하나라도 있으면 false 입니다. 없는 레이어는 켤 때 거절한다(`MinigameSubsystem`).
          */
         [[nodiscard]] bool validateInputLayers( const InputMap& inputMap, string_view sourceName ) const;
 
     private:
-        /** @brief 루트 읽기입니다(`GameDataXML::loadFromAsset` · `loadFromXMLText`). */
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        /** @brief 루트 읽기입니다(`GameDataXML::loadFromAsset` · `loadFromDetachedText`). */
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
     };
 } // namespace sw

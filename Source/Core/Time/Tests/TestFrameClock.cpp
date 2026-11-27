@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/FrameClock.h"
+#include "Core/Time/IClock.h"
 
 using namespace sw;
 

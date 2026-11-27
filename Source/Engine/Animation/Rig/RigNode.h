@@ -6,18 +6,18 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Rig/RigNodeParams.h"
-#include "Engine/Animation/Scene/AnimationLOD.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Skeletal/Pose.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
@@ -27,6 +27,7 @@ namespace sw
     class RigInstance;
     class RigPoseBuffer;
     class Skeleton;
+    class ValidationContext;
     struct TypeInfo;
 
     /** @brief 대상이 무엇을 따르는가입니다. */
@@ -87,11 +88,11 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 땅 질의의 결과입니다(월드). */
+    /** @brief 땅 질의의 결과입니다(월드). 법선은 기본이 0 이다 — 채우지 않은 답을 평평한 땅으로 여기지 않고 리그가 오류로 버린다(`Rig.GroundNormalMissing`). */
     struct RigGroundHit
     {
         float3 _position{};
-        float3 _normal{ 0.0f, 1.0f, 0.0f };
+        float3 _normal{}; ///< 닿은 면의 바깥 법선(월드, 단위)
     };
 } // namespace sw
 
@@ -194,12 +195,13 @@ namespace sw
      * @brief 노드나 대상 요소 하나를 읽는 엄격한 리더입니다. 읽은 이름을 기록해 두고, `finish` 가 모르는 속성 · 자식을 오류로 냅니다.
      * @details 값은 속성이다(`bone="spine"`, `weight="0.5"`, 벡터는 `x,y,z`). 이름 목록과 객체 목록은 칸 이름의 자식 요소 안에 `<item>` 으로 늘어놓는다
      *          (`<bones><item>a</item><item>b</item></bones>`, `<feet><item root="…" mid="…" end="…" /></feet>`).
-     *          모든 실패는 컨텍스트(파일, 노드 이름)와 함께 로그로 남고 리더는 실패 상태가 된다. 데이터가 조용히 기본값이 되지 않게 하려는 것이다.
+     *          모든 실패는 문서 읽기의 문맥(@p issues)에 `Rig.Rig` 로 적히고 리더는 실패 상태가 된다. 데이터가 조용히 기본값이 되지 않게 하려는 것이다.
+     *          하위 요소의 리더도 같은 문맥을 받는다(`getIssues`). 로그는 문서를 읽은 쪽이 끝에서 한 번 낸다.
      */
     class SW_API RigXMLReader
     {
     public:
-        RigXMLReader( const XMLNode& element, string_view context );
+        RigXMLReader( const XMLNode& element, ValidationContext& issues );
 
         [[nodiscard]] bool readName( string_view key, hashed_string& outValue, bool bRequired );
         [[nodiscard]] bool readFloat( string_view key, float32& outValue, bool bRequired );
@@ -230,7 +232,7 @@ namespace sw
         /** @brief 모르는 속성 · 자식을 오류로 내고 지금까지 성공했는지 반환합니다. */
         [[nodiscard]] bool finish();
         bool               isOk() const { return _bOk == SW_TRUE; }
-        string_view        getContext() const { return _context; }
+        ValidationContext& getIssues() const { return _issues; }
 
     private:
         /** @brief 칸 이름을 읽은 것으로 기록하고 속성 글을 돌려줍니다. 없으면 nullptr 이고 필수면 실패로 둡니다. */
@@ -239,10 +241,10 @@ namespace sw
         XMLNode readChild( string_view key, bool bRequired );
 
     private:
-        XMLNode        _element; ///< 값으로 보관한다. 핸들이라 복사가 싸다.
-        vector<string> _listUsedKey;
-        string         _context;
-        uint8          _bOk;
+        XMLNode            _element; ///< 값으로 보관한다. 핸들이라 복사가 싸다.
+        vector<string>     _listUsedKey;
+        ValidationContext& _issues;
+        uint8              _bOk;
     };
 } // namespace sw
 
@@ -285,7 +287,7 @@ namespace sw
 
         /** @brief 같은 종류와 같은 파라미터의 새 노드를 만듭니다(상태는 초기화됩니다). */
         virtual unique_ptr<RigNode> clone() const = 0;
-        /** @brief 종류 이름입니다 — 이 노드를 만든 등록부(`RigNodeRegistry::createNode`)가 등록 이름을 적고 복제가 물려받는다. 노드마다 이름을 다시 적지 않는다(등록 이름과 어긋날 수 없다). */
+        /** @brief 종류 이름입니다 — 이 노드를 만든 등록부(`RigNodeRegistrySubsystem::createNode`)가 등록 이름을 적고 복제가 물려받는다. 노드마다 이름을 다시 적지 않는다(등록 이름과 어긋날 수 없다). */
         const hashed_string& getTypeName() const { return _typeName; }
         /** @brief 노드 자기 키를 읽습니다(공통 키는 에셋이 읽었습니다). */
         [[nodiscard]] virtual bool parse( RigXMLReader& reader ) = 0;
@@ -338,7 +340,7 @@ namespace sw
         RigNodeCommonParams _common; ///< 공통 키 · 기본값 · 범위(RigNodeParams.h)
 
     private:
-        friend class RigNodeRegistry;
+        friend class RigNodeRegistrySubsystem;
 
         hashed_string _typeName; ///< 등록 이름. 등록부만 적는다
     };

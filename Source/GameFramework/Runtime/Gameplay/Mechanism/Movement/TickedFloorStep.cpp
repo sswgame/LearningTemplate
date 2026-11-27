@@ -7,7 +7,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "GameFramework/Runtime/Gameplay/Mechanism/Movement/InterpToMovementComponent.h"
 
@@ -32,7 +32,7 @@ namespace sw
 
     TickedFloorStep::TickedFloorStep( GameObjectManager& manager, float32 stepSeconds )
         : _listFloor{}
-        , _pScene{ manager.getSubsystem<ScenePhysics>().findScene3D() }
+        , _pScene{ manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D() }
         , _stepSeconds{ static_cast<float64>( stepSeconds ) }
     {
         if ( _pScene == nullptr )

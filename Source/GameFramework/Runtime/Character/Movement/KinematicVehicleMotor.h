@@ -14,7 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
@@ -31,6 +31,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class Archive;
     class SplinePath;
 
@@ -230,11 +231,11 @@ namespace sw
         float32 computeDriveAcceleration() const { return _maxDriveForce / _inertia._mass; }
         /** @brief 브레이크 감속도(m/s²)입니다. */
         float32 computeBrakeDeceleration() const { return _brakeForce / _inertia._mass; }
-        /** @brief 칸 사이의 규칙을 봅니다(미니터보 단계 시간 오름차순, 호버와 레일을 함께 켜지 않음). 어기면 오류를 남기고 false 입니다. 칸 범위는 PROPERTY 가 본다. */
-        [[nodiscard]] bool validate( string_view sourceName ) const;
+        /** @brief 칸 사이의 규칙을 봅니다(미니터보 단계 시간 오름차순, 호버와 레일을 함께 켜지 않음). 어기면 @p context 에 오류를 적습니다. 칸 범위는 PROPERTY 가 본다. */
+        void validate( ValidationContext& context ) const;
 
     private:
-        /** @brief 리소스 파일에서 읽습니다(상속 `_base` 를 펼친다). 종류의 로더(공유 캐시)만 부른다. */
+        /** @brief 에셋 파일에서 읽습니다(상속 `_base` 를 펼친다). 종류의 로더(공유 캐시)만 부른다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
     };
 

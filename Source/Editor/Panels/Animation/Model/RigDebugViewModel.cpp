@@ -5,12 +5,12 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringBuilder.h"
 
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Commands/Asset/RigSaveParams.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
 
@@ -19,7 +19,7 @@
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -38,7 +38,7 @@ namespace sw::editor
             static uint64 getSelectedObjectID()
             {
                 EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                return pContext != nullptr ? pContext->getSubsystem<EditorWorkspace>().getSelectedObjectID() : 0;
+                return pContext != nullptr ? pContext->getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID() : 0;
             }
 
             /** @brief 오브젝트 id 의 리그 컴포넌트입니다(없으면 nullptr). */
@@ -277,11 +277,11 @@ namespace sw::editor
             return;
         vector<uint32> listBone;
         pModifier->getRigInstance().getNode( *_selectedNode ).collectWrittenBones( listBone );
-        const vector<float4x4>& listModel = pUnit->getModelSpaceTransforms();
-        const Skeleton&         skeleton  = pUnit->getSkeleton();
-        const float4x4          world     = pUnit->getWorldMatrix();
-        const hashed_string     category( Internal::kDrawCategory );
-        DebugDrawQueue&         queue = editor::getSubsystem<DebugDrawQueue>();
+        const vector<float4x4>&  listModel = pUnit->getModelSpaceTransforms();
+        const Skeleton&          skeleton  = pUnit->getSkeleton();
+        const float4x4           world     = pUnit->getWorldMatrix();
+        const hashed_string      category( Internal::kDrawCategory );
+        DebugDrawQueueSubsystem& queue = editor::getSubsystem<DebugDrawQueueSubsystem>();
         for ( const uint32 boneIndex : listBone )
         {
             if ( boneIndex >= listModel.size() || boneIndex >= skeleton.getBoneCount() )

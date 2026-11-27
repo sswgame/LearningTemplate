@@ -1,0 +1,36 @@
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+
+#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Content/AssetID.h"
+#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief 외형 데이터는 폴더 한 벌로 읽고 서로 대조합니다 — 아이템은 같은 게임의 `data/items.xml` 입니다. 파일마다 폴더 전체를 읽습니다(작다). */
+        [[nodiscard]] bool loadAppearanceData( const AssetID& id, AppearanceDatabase& outDatabase )
+        {
+            const string& assetID   = id.str();
+            const string  folder    = PathText::getDirectoryPart( assetID );
+            const string  itemsPath = PathText::joinPath( PathText::getDirectoryPart( PathText::trimTrailingSlashes( folder ) ), "items.xml" );
+            // 아이템은 공유 캐시의 한 벌이다 — 게임이 쥔 카탈로그와 같은 객체를 대조한다.
+            const shared_ptr<const ItemCatalog> pItems = SharedAssetCache<ItemCatalog>::acquire( itemsPath ).snapshot();
+            if ( pItems == nullptr )
+                return false;
+            if ( outDatabase.loadFromFolder( folder, pItems.get() ) )
+                return true;
+            (void)outDatabase.getLoadIssues().report();
+            return false;
+        }
+    } // namespace
+
+    /** @brief 외형 데이터(`data/appearance/` 아래 XML)의 종류입니다. */
+    SW_ASSET_TYPE( Appearance, AssetTypeDef::makeDataFile( AppearanceDatabase::kDataKind, AssetPathRule{ {}, "/data/appearance/", ".xml" }, AssetTypeLoader::with<AppearanceDatabase, &loadAppearanceData>() ) );
+} // namespace sw

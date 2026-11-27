@@ -3,14 +3,14 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
-#include "DevTools/AssetReload/HotReloadTracker.h"
+#include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Asset/Cache/BuiltInAssetCache.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Asset/Cache/WeakInternCache.h"
@@ -32,7 +32,7 @@ namespace
     constexpr const utf8* kCatalogXML       = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\" cell=\"0\"/></TileSet>";
     constexpr const utf8* kBrokenCatalogXML = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\"/></TileSet>"; // 모습(cell · frames) 없는 칸
 
-    /** @brief 레지스트리에서 그 종류의 리로드 함수를 찾아 부릅니다(`AssetHotReload` 의 길과 같다). */
+    /** @brief 레지스트리에서 그 종류의 리로드 함수를 찾아 부릅니다(`AssetHotReloadSubsystem` 의 길과 같다). */
     ReloadResult reloadThroughRegistry( const utf8* pKindName, const AssetID& assetID )
     {
         AssetManager&                  assets    = engine::getSubsystem<AssetManager>();
@@ -45,20 +45,20 @@ namespace
 
 /**
  * @brief [AssetCacheReloadResultTest] 깨진 머티리얼을 저장하면 리로드가 Failed 이고 쥔 머티리얼은 이전 값을 지키며, 집계의 낡은 수가 1 이다
- * @details 예전에는 리로드 함수가 `void` 라 부르는 쪽(`AssetHotReload`)이 실패도 Reloaded 로 적었다 — `reload.status` 가 깨진 파일을 OK 로 보였다.
+ * @details 예전에는 리로드 함수가 `void` 라 부르는 쪽(`AssetHotReloadSubsystem`)이 실패도 Reloaded 로 적었다 — `reload.status` 가 깨진 파일을 OK 로 보였다.
  */
 SW_TEST_CASE( AssetCacheReloadResultTest, BrokenMaterialFailsAndKeepsPreviousVersion )
 {
     const test::ScopedScratchDomain domain;
     const AssetID                   id = test::ScopedScratchDomain::makeID( "probe.material" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "probe.material" ), kMaterialXML ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "probe.material" ), kMaterialXML ).has_value() );
 
     MaterialCache& cache     = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
     Material*      pMaterial = cache.acquire( id.view() );
     SW_REQUIRE_NOT_NULL( pMaterial );
     SW_REQUIRE_TRUE( pMaterial->loadFromAsset( id ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "probe.material" ), kBrokenMaterialXML ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "probe.material" ), kBrokenMaterialXML ).has_value() );
     SW_EXPECT_LOG( "MaterialCache.HotReloadParseFailed" );
     const ReloadResult result = reloadThroughRegistry( MaterialCache::kAssetKindName, id );
     SW_EXPECT_TRUE( result == ReloadResult::Failed );
@@ -66,7 +66,7 @@ SW_TEST_CASE( AssetCacheReloadResultTest, BrokenMaterialFailsAndKeepsPreviousVer
     SW_REQUIRE_NOT_NULL( pRoughness );
     SW_EXPECT_EQUAL( string( "0.3" ), pRoughness->_defaultValue ); // 이전 판 그대로
 
-    HotReloadTracker tracker;
+    HotReloadTrackerSubsystem tracker;
     tracker.record( HotReloadKind::Asset, id.view(), result, "parse failed" );
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.countStale() );
     cache.release( id.view() );
@@ -79,22 +79,22 @@ SW_TEST_CASE( AssetCacheReloadResultTest, BrokenCatalogFailsAndKeepsPreviousVers
 {
     const test::ScopedScratchDomain domain;
     const AssetID                   id = test::ScopedScratchDomain::makeID( "probe.tileset.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "probe.tileset.xml" ), kCatalogXML ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "probe.tileset.xml" ), kCatalogXML ).has_value() );
     const shared_ptr<const TileSetAsset> pHeld = SharedAssetCache<TileSetAsset>::acquire( id.view() ).snapshot();
     SW_REQUIRE_NOT_NULL( pHeld );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "probe.tileset.xml" ), kBrokenCatalogXML ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "probe.tileset.xml" ), kBrokenCatalogXML ).has_value() );
     SW_EXPECT_LOG( "TileSet.Invalid" );
     const ReloadResult broken = reloadThroughRegistry( SharedAssetCache<TileSetAsset>::kAssetKindName, id );
     SW_EXPECT_TRUE( broken == ReloadResult::Failed );
     const shared_ptr<const TileSetAsset> pAfter = SharedAssetCache<TileSetAsset>::acquire( id.view() ).snapshot();
     SW_EXPECT_TRUE( pAfter.get() == pHeld.get() ); // 새 판을 넣지 않았다
 
-    HotReloadTracker tracker;
+    HotReloadTrackerSubsystem tracker;
     tracker.record( HotReloadKind::Asset, id.view(), broken, "parse failed" );
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.countStale() );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "probe.tileset.xml" ), kCatalogXML ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "probe.tileset.xml" ), kCatalogXML ).has_value() );
     const ReloadResult fixed = reloadThroughRegistry( SharedAssetCache<TileSetAsset>::kAssetKindName, id );
     SW_EXPECT_TRUE( fixed == ReloadResult::Reloaded );
     tracker.record( HotReloadKind::Asset, id.view(), fixed );
@@ -106,7 +106,7 @@ SW_TEST_CASE( AssetCacheReloadResultTest, UnheldPathIsNotTracked )
 {
     const test::ScopedScratchDomain domain;
     const AssetID                   id = test::ScopedScratchDomain::makeID( "unheld.tileset.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "unheld.tileset.xml" ), kBrokenCatalogXML ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "unheld.tileset.xml" ), kBrokenCatalogXML ).has_value() );
     SW_EXPECT_TRUE( reloadThroughRegistry( SharedAssetCache<TileSetAsset>::kAssetKindName, id ) == ReloadResult::NotTracked );
 }
 

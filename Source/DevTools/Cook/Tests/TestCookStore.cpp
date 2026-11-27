@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Cook/CookStore.h"
 
@@ -50,7 +50,7 @@ namespace
                     return CookStep::Failed;
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( "baked:%#", string_view( reinterpret_cast<const char*>( bytes.data() ), bytes.size() ) );
-                return FileUtil::writeTextFile( outputPath, text.view() ) ? CookStep::Written : CookStep::Failed;
+                return FileUtil::writeTextFile( outputPath, text.view() ).has_value() ? CookStep::Written : CookStep::Failed;
             } );
         }
 
@@ -71,7 +71,7 @@ namespace
 SW_TEST_CASE( CookStoreTest, ReusesWhileInputsAreUnchanged )
 {
     CookFixture fixture;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "one" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "one" ).has_value() );
 
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( string( "baked:one" ), fixture.readOutput( "x.bin" ) );
@@ -79,7 +79,7 @@ SW_TEST_CASE( CookStoreTest, ReusesWhileInputsAreUnchanged )
 
     const CookStore nextRun = fixture.makeNextRun();
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( nextRun, kDesc, "x.bin" ) );
-    SW_REQUIRE_TRUE( FileUtil::removeFile( fixture.makeOutputPath( "x.bin" ) ) );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( fixture.makeOutputPath( "x.bin" ) ).has_value() );
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( nextRun, kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( string( "baked:one" ), fixture.readOutput( "x.bin" ) );
     SW_EXPECT_EQUAL( 1, fixture._bakeCount );
@@ -93,7 +93,7 @@ SW_TEST_CASE( CookStoreTest, ReusesWhileInputsAreUnchanged )
 SW_TEST_CASE( CookStoreTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
 {
     CookFixture fixture;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "one" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "one" ).has_value() );
     int32      bakeCount  = 0;
     const auto cookOutput = [&]( const CookStore& store, string_view outputID )
     {
@@ -104,7 +104,7 @@ SW_TEST_CASE( CookStoreTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
             vector<uint8> bytes;
             if ( AssetIO::readBinaryFile( fixture._inputPath, bytes ) == false )
                 return CookStep::Failed;
-            return FileUtil::writeTextFile( outputPath, outputID ) ? CookStep::Written : CookStep::Failed;
+            return FileUtil::writeTextFile( outputPath, outputID ).has_value() ? CookStep::Written : CookStep::Failed;
         } );
     };
     for ( const string_view outputID : { string_view( "text.ko.locres" ), string_view( "text.en.locres" ) } )
@@ -114,7 +114,7 @@ SW_TEST_CASE( CookStoreTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
     const CookStore nextRun = fixture.makeNextRun();
     for ( const string_view outputID : { string_view( "text.ko.locres" ), string_view( "text.en.locres" ) } )
     {
-        SW_REQUIRE_TRUE( FileUtil::removeFile( fixture.makeOutputPath( outputID ) ) );
+        SW_REQUIRE_TRUE( FileUtil::removeFile( fixture.makeOutputPath( outputID ) ).has_value() );
         SW_EXPECT_EQUAL( CookResult::Reused, cookOutput( nextRun, outputID ) );
         SW_EXPECT_EQUAL( string( outputID ), fixture.readOutput( outputID ) );
     }
@@ -127,10 +127,10 @@ SW_TEST_CASE( CookStoreTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
 SW_TEST_CASE( CookStoreTest, CooksAgainWhenInputOrVersionChanges )
 {
     CookFixture fixture;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "one" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "one" ).has_value() );
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "x.bin" ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "two" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "two" ).has_value() );
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( string( "baked:two" ), fixture.readOutput( "x.bin" ) );
 
@@ -150,7 +150,7 @@ SW_TEST_CASE( CookStoreTest, RejectsJobsWithoutInputs )
     const AbsolutePath outputPath = fixture.makeOutputPath( "none.bin" );
     SW_EXPECT_LOG( "Cook.NoInputRecorded" );
     const CookResult result = fixture._store.cookFile( kDesc, "none.bin", outputPath, [&]
-    { return FileUtil::writeTextFile( outputPath, "x" ) ? CookStep::Written : CookStep::Failed; } );
+    { return FileUtil::writeTextFile( outputPath, "x" ).has_value() ? CookStep::Written : CookStep::Failed; } );
     SW_EXPECT_EQUAL( CookResult::Failed, result );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._store.makeRecordPath( "none.bin" ) ) );
 
@@ -166,11 +166,11 @@ SW_TEST_CASE( CookStoreTest, RejectsJobsWithoutInputs )
 SW_TEST_CASE( CookStoreTest, RemovesOnlyUnrequestedRecordedOutputs )
 {
     CookFixture fixture;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "one" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "one" ).has_value() );
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "keep.bin" ) );
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "sub/gone.bin" ) );
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "skipped.bin" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture.makeOutputPath( "authored.bin" ), "hand" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture.makeOutputPath( "authored.bin" ), "hand" ).has_value() );
 
     const CookStore nextRun = fixture.makeNextRun();
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( nextRun, kDesc, "keep.bin" ) );
@@ -198,7 +198,7 @@ SW_TEST_CASE( CookRecordTest, RoundTripsAndRejectsBrokenRecords )
     CookRecord         record;
     record._key        = 0x0123456789abcdefull;
     record._outputHash = 0xfedcba9876543210ull;
-    record._listInput.push_back( CookInput{ ._kind = CookInputKind::Resource, ._source = "game/a b/x.xml", ._extension = {}, ._contentHash = 7 } );
+    record._listInput.push_back( CookInput{ ._kind = CookInputKind::Asset, ._source = "game/a b/x.xml", ._extension = {}, ._contentHash = 7 } );
     record._listInput.push_back( CookInput{ ._kind = CookInputKind::Listing, ._source = "game/folder", ._extension = ".material", ._contentHash = 9 } );
     const AbsolutePath path = root.join( "x.cookrec" );
     SW_REQUIRE_TRUE( record.write( path ) );
@@ -217,7 +217,7 @@ SW_TEST_CASE( CookRecordTest, RoundTripsAndRejectsBrokenRecords )
     const AbsolutePath                       shortHash = root.join( "short.cookrec" );
     StringBuilder<constant::buffer::kMax128> shortHashText;
     shortHashText.appendFormat( "%#\nkey 0123\noutput 0123456789abcdef\n", CookRecord::makeHeader() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shortHash, shortHashText.view() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shortHash, shortHashText.view() ).has_value() );
     SW_EXPECT_FALSE( CookRecord::read( shortHash, readBack ) );
     SW_EXPECT_EQUAL( 0ull, readBack._key ); // 거절한 기록은 빈 값으로 돌려준다
 }
@@ -232,7 +232,7 @@ SW_TEST_CASE( CookRecordTest, OtherFormatVersionIsSilentMiss )
     const AbsolutePath root = test::makeScratchPath( "RecordOtherVersion" );
     CookRecord         readBack;
     const AbsolutePath oldFormat = root.join( "old.cookrec" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( oldFormat, "SWCOOKREC 4\nkey 0123456789abcdef\noutput 0123456789abcdef\nresource 0123456789abcdef game/x.xml\n" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( oldFormat, "SWCOOKREC 4\nkey 0123456789abcdef\noutput 0123456789abcdef\nresource 0123456789abcdef game/x.xml\n" ).has_value() );
     SW_EXPECT_FALSE( CookRecord::read( oldFormat, readBack ) );
     SW_EXPECT_EQUAL( 0ull, readBack._key );
     SW_EXPECT_TRUE( CookRecord::makeHeader() != "SWCOOKREC 4" ); // 판을 올렸다(입력 줄 머리가 열거자 이름)
@@ -242,7 +242,7 @@ SW_TEST_CASE( CookRecordTest, OtherFormatVersionIsSilentMiss )
 SW_TEST_CASE( CookStoreTest, CookAxisTagsAreInTheJobKey )
 {
     CookFixture fixture;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "one" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( fixture._inputPath, "one" ).has_value() );
     AssetTags&        tags     = engine::getSubsystem<AssetTags>();
     const AssetTagSet previous = tags.exchange( tags.capture() );
     SW_EXPECT_TRUE( tags.setAxisValue( "platform", "windows" ) );

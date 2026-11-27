@@ -84,7 +84,7 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     resolved_root = project_root.resolve()
     list_probe = list_probe_files(project_root)
     for rule in map_rule.values():
-        rule.check(LintScope(tuple(list_probe), (), False))   # 사실 캐시 데우기
+        rule.list_problems(LintScope(tuple(list_probe), (), False))   # 사실 캐시 데우기
     list_problem: list[str] = []
     original_open = io.open
     original_run = subprocess.run
@@ -271,7 +271,7 @@ class LintCommand(Command):
             failure = run_self_check(rule)
             list_problem = [f"자체 검사 실패 — {failure}"] if failure else []
         else:
-            list_problem = rule.check(make_file_scope(context.root, args.files) if args.files else make_whole_scope(context.root))
+            list_problem = rule.list_problems(make_file_scope(context.root, args.files) if args.files else make_whole_scope(context.root))
         for problem in list_problem:
             print(f"  - {problem}")
         print(f"[{rule.id}] {'FAIL' if list_problem else 'OK'} ({len(list_problem)}건)")

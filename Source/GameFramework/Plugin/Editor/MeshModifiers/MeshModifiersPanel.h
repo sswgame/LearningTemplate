@@ -10,8 +10,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Common/Widgets/EditorCurveEditorState.h"
@@ -26,7 +26,7 @@ namespace sw::editor
     class DeformableModifier;
     class LatticeModifier;
     class MeshModifier;
-    class MeshModifierSession;
+    class MeshModifierEditorSubsystem;
     class MeshModifierStack;
 
     /**
@@ -36,7 +36,7 @@ namespace sw::editor
     class MeshModifiersPanel final : public EditorStateDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelManager::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelRegistrySubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "meshmodifiers.stack";
 
         MeshModifiersPanel();
@@ -47,12 +47,12 @@ namespace sw::editor
         void             drawContent() override;
         /** @brief 스택을 사이드카 문서에 씁니다(닫기 · 종료 확인의 Save). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 세션의 사이드카 문서 하나입니다(`MeshModifierSession::findSidecarPath`). */
+        /** @brief 세션의 사이드카 문서 하나입니다(`MeshModifierEditorSubsystem::findSidecarPath`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        /** @brief 대상을 바꿀 때마다 사이드카를 새로 읽으므로 세션이 기준을 든다(`MeshModifierSession::getSidecarWriter`). */
+        /** @brief 대상을 바꿀 때마다 사이드카를 새로 읽으므로 세션이 기준을 든다(`MeshModifierEditorSubsystem::getSidecarWriter`). */
         AssetWriter& getAssetWriter() override;
         bool         canSaveDocument() const override;
-        /** @brief 스택은 패널 밖의 세션(`MeshModifierSession`)에 살아 있어 창을 닫아도 잃지 않는다 — 닫기는 묻지 않고, 종료 확인만 미저장 스택을 묻는다. */
+        /** @brief 스택은 패널 밖의 세션(`MeshModifierEditorSubsystem`)에 살아 있어 창을 닫아도 잃지 않는다 — 닫기는 묻지 않고, 종료 확인만 미저장 스택을 묻는다. */
         bool shouldAskBeforeClose() const override { return false; }
 
     protected:
@@ -68,54 +68,54 @@ namespace sw::editor
         CommandStack* findPanelCommandStack() override;
         /** @brief "Don't Save" — 스택을 마지막으로 읽거나 쓴 사이드카 상태로 돌립니다. */
         void revertDocument() override;
-        void drawTargetRow( MeshModifierSession& session );
-        void drawStackList( MeshModifierSession& session );
+        void drawTargetRow( MeshModifierEditorSubsystem& session );
+        void drawStackList( MeshModifierEditorSubsystem& session );
         /**
          * @brief 추가 단추와 종류 메뉴를 그리고, 고르면 @p stack 맨 아래에 더합니다. 더한 번호를, 아니면 없음을 반환합니다.
          * @param pMarkPrefix 자동화 이름 접두(`<접두>.add` · `<접두>.category.<카테고리>` · `<접두>.item.<id>`)
          */
-        optional<int32> drawAddMenu( MeshModifierSession& session, MeshModifierStack& stack, const utf8* pMarkPrefix );
+        optional<int32> drawAddMenu( MeshModifierEditorSubsystem& session, MeshModifierStack& stack, const utf8* pMarkPrefix );
         /**
          * @brief 스택의 줄(켜짐 · 이름 · 위/아래 · 삭제)을 그리고 바뀐 고른 번호를 반환합니다. 목록은 다 그린 뒤 고친다.
          * @param pMarkPrefix    줄 이름 칸의 자동화 이름 접두(`<접두>.<번호>`)
          * @param pOutEnterIndex 주면 묶음(Deformable) 줄에 ">" 단추를 두고, 누른 줄 번호를 받습니다.
          */
-        int32 drawStackRows( MeshModifierSession& session, MeshModifierStack& stack, int32 selectedIndex, const utf8* pMarkPrefix, int32* pOutEnterIndex );
+        int32 drawStackRows( MeshModifierEditorSubsystem& session, MeshModifierStack& stack, int32 selectedIndex, const utf8* pMarkPrefix, int32* pOutEnterIndex );
         /**
          * @brief 묶음 모디파이어의 하위 스택 편집 — 경로(`MeshModifiersViewModel::resolveNestedStack`)로 들어간 단계의 목록 · 추가 · 고른 하위 모디파이어의 기즈모와 매개변수.
          * @details 번호 경로 모델은 `DeformableModifier::findByPath` 다. 되돌리기는 바깥 스택 문서째(하위 스택은 `extra.stack`) 기록되므로 따로 두지 않는다.
          */
-        void drawNestedStack( MeshModifierSession& session, DeformableModifier& root );
+        void drawNestedStack( MeshModifierEditorSubsystem& session, DeformableModifier& root );
         /** @brief 보이는 하위 스택 @p shown 을 워프 정의 파일(`.mfwarp`)로 내보내는 경로 칸과 단추를 그립니다. */
         void drawWarpExport( const MeshModifierStack& shown );
-        void drawSelectedModifier( MeshModifierSession& session );
-        void drawGizmo( MeshModifierSession& session, MeshModifier& modifier );
+        void drawSelectedModifier( MeshModifierEditorSubsystem& session );
+        void drawGizmo( MeshModifierEditorSubsystem& session, MeshModifier& modifier );
         /** @brief 매개변수를 구역(`_pGroup`)별 접히는 머리로 묶어 그립니다. 구역 없는 매개변수는 맨 위입니다. */
-        void drawParams( MeshModifierSession& session, MeshModifier& modifier );
-        void drawParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex );
+        void drawParams( MeshModifierEditorSubsystem& session, MeshModifier& modifier );
+        void drawParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex );
         /** @brief 곡선 매개변수를 그립니다(이름 + `drawCurveField`). */
-        void drawCurveParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex );
+        void drawCurveParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex );
         /**
          * @brief 곡선 미리보기를 그리고, 누르면 공용 곡선 편집기 팝업을 엽니다. 편집을 마칠 때 되돌리기 기록 하나로 값에 넣습니다.
          * @param itemIndex 곡선 목록의 항목 번호입니다. 단일 곡선이면 -1 입니다.
          */
-        void drawCurveField( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex, int32 itemIndex, const FloatCurve& curve );
+        void drawCurveField( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex, int32 itemIndex, const FloatCurve& curve );
         /** @brief 곡선 목록을 항목마다 곡선 칸 + 위 · 아래 · 복제 · 삭제 단추로 그리고, 끝에 추가 단추를 둡니다. */
-        void drawCurveListParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex );
+        void drawCurveListParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex );
         /** @brief NumberList 를 행 × 열 표로 그립니다(열 선언이 맞으면 이름 · 종류별 입력칸, 아니면 일반 숫자 열). */
-        void drawNumberListParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex );
+        void drawNumberListParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex );
         /** @brief NumberList 의 칸 하나를 열 종류(실수 · 정수 · 콤보 · 벡터3)에 맞는 입력칸으로 그립니다. 값이 바뀌었으면 true 입니다. */
-        [[nodiscard]] bool drawNumberCell( MeshModifierSession& session, const MeshModifierParamDef& def, bool bHasColumns, uint32 column, float32* pValue );
+        [[nodiscard]] bool drawNumberCell( MeshModifierEditorSubsystem& session, const MeshModifierParamDef& def, bool bHasColumns, uint32 column, float32* pValue );
         /** @brief 씬 오브젝트 고르기 콤보와 "선택 사용" 단추를 그립니다. */
-        void drawReferenceParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex );
+        void drawReferenceParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex );
         /** @brief 참조 목록을 항목마다 고르기 칸 + 위 · 아래 · 복제 · 삭제 단추로 그리고, 끝에 추가 단추를 둡니다. */
-        void drawReferenceListParam( MeshModifierSession& session, MeshModifier& modifier, uint32 paramIndex );
+        void drawReferenceListParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex );
         /** @brief 추가 메뉴 항목에 마우스가 있으면 모디파이어 설명을 툴팁으로 보입니다(설명은 항목마다 한 번 만들어 둡니다). */
         void drawRegistrationTooltip( const MeshModifierRegistration& registration );
-        void drawLatticePoints( MeshModifierSession& session, LatticeModifier& lattice );
-        void drawFooter( MeshModifierSession& session );
+        void drawLatticePoints( MeshModifierEditorSubsystem& session, LatticeModifier& lattice );
+        void drawFooter( MeshModifierEditorSubsystem& session );
         /** @brief 입력칸이 값을 바꾼 직후 부릅니다. 끌기 한 번에 되돌리기 기록을 한 번만 남기고 미리보기를 다시 걸게 합니다. */
-        void recordEdit( MeshModifierSession& session );
+        void recordEdit( MeshModifierEditorSubsystem& session );
         /** @brief 입력칸을 그린 뒤 부릅니다. 끌기가 끝났으면 다음 편집이 새 기록을 남기게 합니다. */
         void finishItem();
 

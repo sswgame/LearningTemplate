@@ -2,11 +2,11 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/InputUserDevices.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
@@ -39,12 +39,13 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "users.input.xml" ),
-                                              "<InputMap defaultLayer=\"Game\"><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Key\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" ) );
-    InputManager input;
+                                              "<InputMap defaultLayer=\"Game\"><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Key\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" )
+                         .has_value() );
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     SW_REQUIRE_TRUE( input.getInputMap().loadBundle( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
     SW_EXPECT_NULL( input.findUserMap( 1 ) );
-    SW_EXPECT_LOG( "InputManager.LocalUsersRefused" );
+    SW_EXPECT_LOG( "InputSubsystem.LocalUsersRefused" );
     SW_EXPECT_FALSE( input.openLocalUsers( 1 ) );
     SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
     SW_EXPECT_FALSE( input.openLocalUsers( 2 ) );
@@ -85,8 +86,8 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
 SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "settings.input.xml" ), "<InputMap><layers><layer name=\"Game\"/></layers></InputMap>" ) );
-    InputManager input;
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "settings.input.xml" ), "<InputMap><layers><layer name=\"Game\"/></layers></InputMap>" ).has_value() );
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     SW_REQUIRE_TRUE( input.getInputMap().loadBundle( vector<AssetID>{ test::ScopedScratchDomain::makeID( "settings.input.xml" ) } ) );
     SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );

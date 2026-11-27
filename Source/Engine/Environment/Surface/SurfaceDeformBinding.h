@@ -3,11 +3,11 @@
  * @brief 씬의 표면 변형 층을 렌더러에 거는 값(텍스처 핸들 + 창)입니다 — 렌더 패킷(`RenderFramePacket::_surfaceDeform`)이 렌더 스레드로 나른다.
  * @details 텍스처는 엔진 텍스처 칸 `SurfaceDeform`, 창은 패스 상수 `g_SurfaceDeformParams` 로 걸려 지면 · 지형 머티리얼의 정점 셰이더와 그림자 패스가 같은 오프셋을 읽는다
  *          (언리얼 런타임 가상 텍스처 변위 · 유니티 `Shader.SetGlobalTexture` 와 같은 자리 — 머티리얼 인스턴스마다 싣지 않는다).
- *          렌더러가 서비스 헤더(`SurfaceDeformSystem.h`)를 보지 않도록 값 타입만 따로 둔다(`SkyGradient` 와 같다).
+ *          렌더러가 서비스 헤더(`SurfaceDeformSubsystem.h`)를 보지 않도록 값 타입만 따로 둔다(`SkyGradient` 와 같다).
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Graphics/Texture/TextureCache.h"

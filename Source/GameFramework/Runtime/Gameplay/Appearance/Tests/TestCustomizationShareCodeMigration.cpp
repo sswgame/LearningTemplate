@@ -3,13 +3,13 @@
 
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchema.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/UserAppearancePresetStore.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
@@ -46,7 +46,7 @@ namespace
             : _catalog{}
             , _database{}
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( R"(<ItemCatalog><Item id="helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="helm_visual"/></ItemCatalog>)", "test" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="helm_visual"/></ItemCatalog>)", "test" ) );
             loadSection( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" );
             loadSection( R"(<ItemVisualCatalog>
                 <ItemVisual id="body_visual"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
@@ -208,7 +208,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetTheContentCannotDecod
     text.replace( codePos, placeholderCode.size(), futureCode );
 
     UserAppearancePresetStore loaded;
-    SW_REQUIRE_TRUE( loaded.loadFromXMLText( text ) );
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( text ) );
     AppearanceSelection  selection;
     const expected<void> decoded = loaded.decodePreset( "Later", _database, selection );
     SW_REQUIRE_FALSE( decoded.has_value() );
@@ -219,7 +219,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetTheContentCannotDecod
     const expected<string> saved = loaded.saveToText();
     SW_REQUIRE_TRUE( saved.has_value() );
     UserAppearancePresetStore again;
-    SW_REQUIRE_TRUE( again.loadFromXMLText( *saved ) );
+    SW_REQUIRE_TRUE( again.loadFromDetachedText( *saved ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, again.getPresets().size() );
     SW_EXPECT_TRUE( again.findPresetByName( "Later" )->_code == futureCode );
 }

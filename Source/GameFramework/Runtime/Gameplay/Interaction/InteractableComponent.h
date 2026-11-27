@@ -9,7 +9,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -64,7 +64,7 @@ namespace sw
 
         /** @brief 격자를 맞추기 시작하는 하는 쪽 수입니다. 하나는 목록을 한 번 도는 것이 격자를 맞추는 것과 비용이 같다. */
         static constexpr uint32 kMinInteractorCountForGrid = 2;
-        /** @brief 대상이 공간(3D · 2D)마다 올리는 씬 공간 색인 층입니다(`SceneSpatialGrid`). 주소가 열쇠라 .cpp 에 정의한다. */
+        /** @brief 대상이 공간(3D · 2D)마다 올리는 씬 공간 색인 층입니다(`SceneSpatialGridSubsystem`). 주소가 열쇠라 .cpp 에 정의한다. */
         static const SpatialGridLayerDesc& getSpatialLayer( InteractionSpace space );
 
         /**

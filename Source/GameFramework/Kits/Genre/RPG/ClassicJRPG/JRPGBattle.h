@@ -8,9 +8,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -20,7 +20,7 @@
 #include "GameFramework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Match/TurnOrder.h"
-#include "GameFramework/Runtime/World/Encounter/StepEncounter.h"
+#include "GameFramework/Runtime/World/Encounter/StepEncounterCounter.h"
 
 namespace sw
 {
@@ -208,33 +208,38 @@ namespace sw
         Fled
     };
 
+    /** @brief `JRPGBattleEvent` 의 종류입니다(`JRPGBattleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class JRPGBattleEventKind : uint8
+    {
+        Attack = 0,
+        TimedHit, ///< 타이밍 공격에 성공했다(다음 Damage 가 추가 타격이 된다)
+        Damage,   ///< `_value` 는 피해
+        TimedBlock,
+        Defending,
+        SpellCast,
+        Healed,
+        Revived,
+        NotEnoughMP,
+        NotEnoughInner,
+        CannotUse,   ///< 배우지 않은 주문이거나 열리지 않은 초식이다
+        CastStarted, ///< `_value` 는 잠금 수
+        LockBroken,  ///< `_id` 는 깬 유형, `_value` 는 남은 잠금
+        CastCancelled,
+        CastReleased, ///< `_value` 는 위력(깬 잠금만큼 줄었다)
+        ComboPoints,  ///< `_value` 는 지금 콤보 포인트
+        ComboUsed,
+        ProficiencyGained,
+        Defeated,
+        FleeFailed,
+        Fled, ///< 승부(승리 · 패배)는 `getResult` 가 말한다
+        Count
+    };
+
     /** @brief 전투에서 일어난 일입니다. `_bEnemyActor` 가 true 면 `_actor` 는 적 인덱스이고, 아니면 멤버 인덱스입니다(대상도 반대편입니다). */
     struct JRPGBattleEvent
     {
-        enum class Kind : uint8
-        {
-            Attack = 0,
-            TimedHit, ///< 타이밍 공격에 성공했다(다음 Damage 가 추가 타격이 된다)
-            Damage,   ///< `_value` 는 피해
-            TimedBlock,
-            Defending,
-            SpellCast,
-            Healed,
-            Revived,
-            NotEnoughMP,
-            NotEnoughInner,
-            CannotUse,   ///< 배우지 않은 주문이거나 열리지 않은 초식이다
-            CastStarted, ///< `_value` 는 잠금 수
-            LockBroken,  ///< `_id` 는 깬 유형, `_value` 는 남은 잠금
-            CastCancelled,
-            CastReleased, ///< `_value` 는 위력(깬 잠금만큼 줄었다)
-            ComboPoints,  ///< `_value` 는 지금 콤보 포인트
-            ComboUsed,
-            ProficiencyGained,
-            Defeated,
-            FleeFailed,
-            Fled ///< 승부(승리 · 패배)는 `getResult` 가 말한다
-        };
+        using Kind = JRPGBattleEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `JRPGBattleEventKind` 이다
         hashed_string   _id{};
         optional<int32> _actor{};  ///< 없으면 전투 전체의 일(도주 · 승패 · 콤보 포인트)
         optional<int32> _target{}; ///< 없으면 대상이 없는 일

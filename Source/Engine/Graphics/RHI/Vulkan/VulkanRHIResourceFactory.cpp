@@ -3,6 +3,7 @@
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIResourceFactory.h"
 
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -10,17 +11,19 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
+#include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureMipLayout.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingPlacement.h"
 #include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
 #include <vulkan/vulkan.h>
@@ -29,26 +32,12 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @brief 2D 색 이미지의 전체 밉 체인 배리어 뼈대입니다. 레이아웃과 접근 마스크만 채우면 됩니다.
-         * @details `transitionImageLayout` 은 밉 하나만 다루므로 업로드 · 리드백은 전체 밉 배리어를
-         *          직접 씁니다. `aspectMask` 나 `layerCount` 를
-         *          빠뜨린 새 배리어는 검증 계층이 잡아 주지만, **잡히는 곳이 배리어를 건 자리가 아니라
-         *          그 뒤의 전이**라 읽기 나쁩니다. 고정값은 한 곳에 둡니다.
-         */
-        VkImageMemoryBarrier makeWholeImageBarrier( VkImage image, uint32 mipLevels, uint32 arrayLayers )
+        /** @brief 전송 리스트 @p cmd 에 이미지 전체(모든 밉 · 면)를 @p oldLayout 에서 @p newLayout 으로 옮기는 배리어를 기록합니다. 단계 · 접근은 쓰임 표(`VulkanRHIBarrier`)가 정한다. */
+        void recordWholeLayoutBarrier( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect )
         {
-            VkImageMemoryBarrier barrier{};
-            barrier.sType                           = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-            barrier.srcQueueFamilyIndex             = VK_QUEUE_FAMILY_IGNORED;
-            barrier.dstQueueFamilyIndex             = VK_QUEUE_FAMILY_IGNORED;
-            barrier.image                           = image;
-            barrier.subresourceRange.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
-            barrier.subresourceRange.baseMipLevel   = 0;
-            barrier.subresourceRange.levelCount     = mipLevels;
-            barrier.subresourceRange.baseArrayLayer = 0;
-            barrier.subresourceRange.layerCount     = arrayLayers;
-            return barrier;
+            const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::requireImageUse( oldLayout ), VulkanRHIBarrier::requireImageUse( newLayout ) );
+            const VkImageMemoryBarrier         barrier    = VulkanRHIBarrier::makeImageBarrier( image, oldLayout, newLayout, aspect, transition );
+            vkCmdPipelineBarrier( cmd, transition._srcStages, transition._dstStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         }
 
         /**
@@ -62,27 +51,15 @@ namespace sw
             return ( blockBytes != 0 && blockBytes % 4 == 0 ) ? blockBytes : 4;
         }
 
-        /** @brief 정점 속성 형식을 VkFormat 으로 옮깁니다. `default:` 를 두지 않는다 — 형식을 더하면 `-Werror=switch` 가 여기를 가리킨다. */
-        VkFormat toVkVertexFormat( RHIVertexAttributeFormat format )
-        {
-            switch ( format )
-            {
-                case RHIVertexAttributeFormat::Float2:
-                    return VK_FORMAT_R32G32_SFLOAT;
-                case RHIVertexAttributeFormat::Float3:
-                    return VK_FORMAT_R32G32B32_SFLOAT;
-                case RHIVertexAttributeFormat::Float4:
-                    return VK_FORMAT_R32G32B32A32_SFLOAT;
-                case RHIVertexAttributeFormat::Uint1:
-                    return VK_FORMAT_R32_UINT;
-                case RHIVertexAttributeFormat::Snorm8x4:
-                    return VK_FORMAT_R8G8B8A8_SNORM;
-                case RHIVertexAttributeFormat::Half4:
-                    return VK_FORMAT_R16G16B16A16_SFLOAT; // 정점 입력 필수 지원 형식(VK 명세 필수 형식 표)
-            }
-            SW_LOG_ASSERT( false, "Unsupported RHIVertexAttributeFormat: %#", static_cast<uint32>( format ) );
-            return VK_FORMAT_UNDEFINED;
-        }
+        /** @brief 정점 속성 형식의 VkFormat 입니다. Half4 는 정점 입력 필수 지원 형식이다(VK 명세 필수 형식 표). */
+        constexpr auto kArrVkVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, VkFormat>( {
+            {  RHIVertexAttributeFormat::Float2,       VK_FORMAT_R32G32_SFLOAT},
+            {  RHIVertexAttributeFormat::Float3,    VK_FORMAT_R32G32B32_SFLOAT},
+            {  RHIVertexAttributeFormat::Float4, VK_FORMAT_R32G32B32A32_SFLOAT},
+            {   RHIVertexAttributeFormat::Uint1,            VK_FORMAT_R32_UINT},
+            {RHIVertexAttributeFormat::Snorm8x4,      VK_FORMAT_R8G8B8A8_SNORM},
+            {   RHIVertexAttributeFormat::Half4, VK_FORMAT_R16G16B16A16_SFLOAT},
+        } );
     } // namespace
 
     RHIBufferHandle VulkanRHIResourceFactory::createConstantBufferNative( uint32 size )
@@ -93,20 +70,19 @@ namespace sw
         return _pDevice->createVulkanBuffer( total, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, aligned, VulkanBufferMemory::HostWrite, "ConstantBuffer" ); // 링 칸을 CPU 가 매핑해 쓴다
     }
 
-    void VulkanRHIResourceFactory::writeConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size )
+    void VulkanRHIResourceFactory::writeConstantBuffer( const RHICheckedBufferWrite& write )
     {
-        const bool bNothingToUpdate = buffer == 0 || pData == nullptr || size == 0;
-        if ( bNothingToUpdate )
-            return;
-
+        const RHIBufferHandle buffer = write.getBuffer();
+        const void* const     pData  = write.getData();
+        const uint32          size   = write.getSize();
         // 이번 프레임 칸에 쓰고, 나머지 칸은 링이 그 칸으로 돌아올 때 채운다(`RHIConstantBufferMirror` — 값이 바뀔 때만 쓰는 머티리얼 버퍼가
         // 세 프레임 중 두 프레임을 옛 값으로 그리던 것). 링 상수버퍼가 아니면(칸 크기가 없다) 버퍼 앞에 그대로 쓴다.
         // 디스크립터는 여기서 손대지 않는다. 드로우 직전 슬롯 세트를 쓸 때(flushBindings) 이번 프레임 칸의 오프셋을 넣는다.
         VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( buffer );
         if ( pRecord == nullptr || pRecord->_cbSlotSize == 0 )
         {
-            // 호스트가 보는 버퍼만 곧바로 쓴다(할당이 매핑해 둔다). 기기 로컬 버퍼에 온 쓰기는 부르는 쪽의 결함이다.
-            const bool bWritable = pRecord != nullptr && pRecord->_memory._pMapped != nullptr && size <= pRecord->_sizeBytes;
+            // 호스트가 보는 버퍼만 곧바로 쓴다(할당이 매핑해 둔다). 기기 로컬 버퍼에 온 쓰기는 부르는 쪽의 결함이다. 크기는 입구가 봤다.
+            const bool bWritable = pRecord != nullptr && pRecord->_memory._pMapped != nullptr;
             SW_ASSERT( bWritable && "updateConstantBuffer needs a host visible buffer" );
             if ( bWritable )
             {
@@ -127,16 +103,23 @@ namespace sw
         return createConstantBufferNative( size );
     }
 
-    void VulkanRHIResourceFactory::writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size )
+    uint64 VulkanRHIResourceFactory::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
-        if ( slice._buffer == 0 || pData == nullptr || size == 0 )
-            return;
+        // 링 상수 버퍼의 쓰기 칸은 프레임 칸 하나다(버퍼 크기는 칸 × 프레임 수).
+        const VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( buffer );
+        if ( pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE )
+            return 0;
+        return pRecord->_cbSlotSize != 0 ? pRecord->_cbSlotSize : pRecord->_sizeBytes;
+    }
+
+    void VulkanRHIResourceFactory::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
+    {
         // 페이지는 링 상수 버퍼다 — 이번 프레임 칸의 구간 오프셋에 쓰고 나머지 칸은 미러가 같은 오프셋에 채운다.
-        const VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( slice._buffer );
+        const VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( write.getBuffer() );
         if ( pRecord == nullptr || pRecord->_cbSlotSize == 0 )
             return;
         SW_PROFILE_COUNT( "RT.Bind.constantBufferWrites", 1 );
-        _pDevice->_constantBufferMirror.write( slice._buffer, slice._offset, _pDevice->getFrameSlot() % constant::render::kMaxFrameCountInFlight, pData, MathUtil::min( size, slice._size ),
+        _pDevice->_constantBufferMirror.write( write.getBuffer(), write.getOffset(), _pDevice->getFrameSlot() % constant::render::kMaxFrameCountInFlight, write.getData(), write.getSize(),
                                                [this]( RHIBufferHandle target, uint32 slot, uint32 offset, const void* pBytes, uint32 byteCount )
         { _pDevice->writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
     }
@@ -208,15 +191,16 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 스테이징 확보 · 복사 · 장벽 · 제출의 순서가 곧 의미라 나누지 않는다.
-    void VulkanRHIResourceFactory::updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource,
-                                                                        const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void VulkanRHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
         // 스테이징 슬롯에 쓰고 복사를 프레임 커맨드버퍼에 기록한다. 목적 버퍼를 직접 vkMapMemory 해서 쓰면
         // "GPU 가 직전 프레임을 아직 읽는 중인 메모리를 CPU 가 덮어쓰는" 해저드가 생긴다. 큐 순서가 곧 해저드 해결이고,
-        // "바뀐 게 없으면 업로드 생략" 같은 상위 로직도 단일 목적 버퍼 그대로 유효하다.
+        // "바뀐 게 없으면 업로드 생략" 같은 상위 로직도 단일 목적 버퍼 그대로 유효하다. 조각은 모두 버퍼 안이다(입구가 봤다).
+        const RHIBufferHandle                buffer                     = regions.getBuffer();
+        const uint32                         regionCount                = regions.getRegionCount();
         VulkanRHIDevice::VulkanBufferRecord* pRecord                    = _pDevice->resolveAllocatedBuffer( buffer );
-        const bool                           bInvalidBufferRegionUpload = pRecord == nullptr || pBaseSource == nullptr || pRegions == nullptr || regionCount == 0 ||
-                                                pRecord->_buffer == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE || _pDevice->_graphicsQueue == VK_NULL_HANDLE;
+        const bool                           bInvalidBufferRegionUpload = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE ||
+                                                _pDevice->_graphicsQueue == VK_NULL_HANDLE;
         if ( bInvalidBufferRegionUpload )
             return;
 
@@ -229,10 +213,7 @@ namespace sw
         uint32 totalSize = 0;
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( region._sizeBytes == 0 || region._dstOffset >= pRecord->_sizeBytes )
-                continue;
-            totalSize += MathUtil::align( region._sizeBytes, kCopyAlignment );
+            totalSize += MathUtil::align( regions.getRegion( regionIndex )._sizeBytes, kCopyAlignment );
         }
         if ( totalSize == 0 )
             return;
@@ -241,17 +222,13 @@ namespace sw
         // 다음 그래픽스 제출(세그먼트 · 프레임 끝 · 즉시 제출 · 장치 대기)이 그 버퍼를 맨 앞에 둔다(DX12 의 앞세운 복사 리스트와 같은 자리).
         if ( _pDevice->isRecordingFrameOnThisThread() == false )
         {
-            const uint8* pSource = static_cast<const uint8*>( pBaseSource );
             for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
             {
-                const RHIBufferCopyRegion& region = pRegions[regionIndex];
-                if ( region._sizeBytes == 0 || region._dstOffset >= pRecord->_sizeBytes )
+                const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
+                if ( region._sizeBytes == 0 )
                     continue;
-                uint64 copySize = region._sizeBytes;
-                if ( copySize > pRecord->_sizeBytes - region._dstOffset )
-                    copySize = pRecord->_sizeBytes - region._dstOffset;
-                if ( _pDevice->recordUploadCopy( pSource + region._srcOffset, copySize, buffer, region._dstOffset ) == false )
-                    SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateStructuredBufferUploadFailed", "updateStructuredBuffer: failed to record a %#-byte upload", copySize );
+                if ( _pDevice->recordUploadCopy( regions.getRegionSource( regionIndex ), region._sizeBytes, buffer, region._dstOffset ) == false )
+                    SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateStructuredBufferUploadFailed", "updateStructuredBuffer: failed to record a %#-byte upload", region._sizeBytes );
             }
             return;
         }
@@ -261,26 +238,20 @@ namespace sw
         if ( acquireStructuredUploadStaging( totalSize, stagingOffset, stagingBuffer ) == false )
             return;
 
-        const uint8*            pBase   = static_cast<const uint8*>( pBaseSource );
         const VulkanAllocation& staging = _pDevice->_arrStructuredUploadSlot[_pDevice->getFrameSlot()]._memory;
         uint64                  cursor{ stagingOffset };
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( region._sizeBytes == 0 || region._dstOffset >= pRecord->_sizeBytes )
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
+            if ( region._sizeBytes == 0 )
                 continue;
 
-            // 클램프는 오프셋을 포함해서 해야 한다(크기만 보면 앞에서부터 쓸 때만 맞는다).
-            uint32 copySize = region._sizeBytes;
-            if ( copySize > pRecord->_sizeBytes - region._dstOffset )
-                copySize = static_cast<uint32>( pRecord->_sizeBytes - region._dstOffset );
-
-            Memory::copy( staging._pMapped + cursor, pBase + region._srcOffset, copySize );
+            Memory::copy( staging._pMapped + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
 
             VkBufferCopy vkRegion{};
             vkRegion.srcOffset = cursor;
             vkRegion.dstOffset = region._dstOffset;
-            vkRegion.size      = copySize;
+            vkRegion.size      = region._sizeBytes;
             listRegion.push_back( vkRegion );
 
             cursor += MathUtil::align( region._sizeBytes, kCopyAlignment );
@@ -294,31 +265,16 @@ namespace sw
         // 패스 안에는 복사를 기록할 수 없다. 렌더 스레드의 위반은 공통 입구(IRHIDevice::beginBufferUpload)이 알리고 닫았다 — 남은 것은 공용 상태와 함께 닫는다.
         _pDevice->_frameStreamContext->endRenderPass();
 
-        // 앞 프레임의 읽기(셰이더 · 간접 인자 · 컴퓨트 쓰기) 가 끝난 뒤에 복사하고, 복사가 끝난 뒤에 이번
-        // 프레임이 읽는다. 상태 추적(_state)은 건드리지 않는다. 보수적인 마스크로 양쪽을 다 덮는다.
-        // 정점 · 인덱스 버퍼도 이 길로 올린다(기기 로컬 정적 자원 · 정점 풀, R-15). 정점 입력 단계의 읽기도 덮는다.
-        constexpr VkAccessFlags kConsumerAccess = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_INDIRECT_COMMAND_READ_BIT |
-                                                  VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INDEX_READ_BIT;
-        constexpr VkPipelineStageFlags kConsumerStage = VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
-                                                        VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_INPUT_BIT;
-
-        VkBufferMemoryBarrier barrier{};
-        barrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-        barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.buffer              = pRecord->_buffer;
-        barrier.offset              = 0;
-        barrier.size                = VK_WHOLE_SIZE;
-
-        barrier.srcAccessMask = kConsumerAccess;
-        barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        vkCmdPipelineBarrier( cmd, kConsumerStage, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 1, &barrier, 0, nullptr );
-
+        // 앞 프레임의 읽기(셰이더 · 간접 인자 · 정점 입력 · 컴퓨트 쓰기)가 끝난 뒤에 복사하고, 복사가 끝난 뒤에 이번 프레임이 읽는다.
+        // 상태 추적(_state)은 건드리지 않으므로 앞 · 뒤 쓰임은 버퍼가 놓일 수 있는 모든 상태의 합이다(정점 · 인덱스 버퍼도 이 길로 올린다 — R-15).
+        constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::anyBufferUse();
+        constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDest] );
+        constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDest], kAnyUse );
+        const VkBufferMemoryBarrier            beforeCopy  = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kBeforeCopy );
+        vkCmdPipelineBarrier( cmd, kBeforeCopy._srcStages, kBeforeCopy._dstStages, 0, 0, nullptr, 1, &beforeCopy, 0, nullptr );
         vkCmdCopyBuffer( cmd, stagingBuffer, pRecord->_buffer, static_cast<uint32_t>( listRegion.size() ), listRegion.data() );
-
-        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        barrier.dstAccessMask = kConsumerAccess;
-        vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, kConsumerStage, 0, 0, nullptr, 1, &barrier, 0, nullptr );
+        const VkBufferMemoryBarrier afterCopy = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kAfterCopy );
+        vkCmdPipelineBarrier( cmd, kAfterCopy._srcStages, kAfterCopy._dstStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
     }
 
     RHIBufferHandle VulkanRHIResourceFactory::uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes )
@@ -363,31 +319,12 @@ namespace sw
         return _pDevice->createVulkanBuffer( sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "GPUVertexBuffer" );
     }
 
-    void VulkanRHIResourceFactory::updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void VulkanRHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        const bool bInvalidVertexRegionUpdate = buffer == 0 || pBaseSource == nullptr || pRegions == nullptr || regionCount == 0 || _pDevice->_device == VK_NULL_HANDLE;
-        if ( bInvalidVertexRegionUpdate )
+        if ( _pDevice->_device == VK_NULL_HANDLE )
             return;
-        // 정점 · 인덱스 버퍼만 받는다(IRHIResourceFactory::updateGeometryBufferRegions).
-        constexpr VkBufferUsageFlags         kGeometryUsage  = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
-        VulkanRHIDevice::VulkanBufferRecord* pRecord         = _pDevice->resolveAllocatedBuffer( buffer );
-        const bool                           bGeometryBuffer = pRecord != nullptr && pRecord->_memory.isValid() && ( pRecord->_usage & kGeometryUsage ) != 0;
-        if ( bGeometryBuffer == false )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateGeometryBufferRegionsHandleNotGeometry", "updateGeometryBufferRegions: the handle is not a vertex or index buffer" );
-            return;
-        }
-        // 정점 · 인덱스 버퍼는 기기 로컬이다 — 매핑하지 않고 스테이징 복사로 쓴다(복사는 이번 프레임 패스보다 먼저, 앞 프레임이 읽는 조각이 아님은 부르는 쪽이 지킨다).
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( static_cast<uint64>( region._dstOffset ) + region._sizeBytes > pRecord->_sizeBytes )
-            {
-                SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.UpdateGeometryBufferRegionsRegionOutsideByte", "updateGeometryBufferRegions: region [%#, +%#) is outside the %#-byte vertex or index buffer; skipped", region._dstOffset, region._sizeBytes, pRecord->_sizeBytes );
-                continue;
-            }
-            updateStructuredBufferRegionsNative( buffer, pBaseSource, &region, 1 );
-        }
+        // 정점 · 인덱스 버퍼인지는 입구가 종류로 봤다(IRHIResourceFactory::updateGeometryBufferRegions). 정점 · 인덱스 버퍼는 기기 로컬이다 — 매핑하지 않고 스테이징 복사로 쓴다(복사는 이번 프레임 패스보다 먼저, 앞 프레임이 읽는 조각이 아님은 부르는 쪽이 지킨다).
+        updateStructuredBufferRegionsNative( regions );
     }
 
     bool VulkanRHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
@@ -667,8 +604,9 @@ namespace sw
 
     // 전송(RHIAsyncUploads U6): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
     // 길이 유지(긴 함수 정리 기준): 검사 · 링 복사 · 기록 · 제출 · 레코드 갱신의 순서가 곧 의미라 나누지 않는다.
-    RHITransferSubmit VulkanRHIResourceFactory::submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    RHITransferSubmit VulkanRHIResourceFactory::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
+        const RHITextureHandle                texture                   = upload.getTexture();
         VulkanRHIDevice::VulkanTextureRecord* pRecord                   = _pDevice->resolveTexture( texture );
         const bool                            bTextureUploadUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE ||
                                                _pDevice->_graphicsQueue == VK_NULL_HANDLE || _pDevice->_transferCommandPool == VK_NULL_HANDLE || _pDevice->isDeviceLost();
@@ -678,33 +616,16 @@ namespace sw
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureUploadTextureDeviceNot", "submitTextureUpload: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
             return RHITransferSubmit::rejected();
         }
-        if ( pRecord->_bDepthStencil != SW_FALSE )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureUploadTextureDepthTexture", "submitTextureUpload: texture %# is a depth texture", texture.getPacked() );
-            return RHITransferSubmit::rejected();
-        }
-        if ( desc._arraySlice >= pRecord->_arrayLayers )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureUploadSliceOutRange", "submitTextureUpload: slice %# is out of range (%# slices)", desc._arraySlice, pRecord->_arrayLayers );
-            return RHITransferSubmit::rejected();
-        }
-
-        RHITextureMipSpan arrMip[constant::render::kMaxTextureMipCount]{};
-        const RHIFormat   format   = static_cast<RHIFormat>( pRecord->_rhiFormat );
-        const uint32      mipCount = resolveTextureUploadMips( desc, format, pRecord->_width, pRecord->_height, pRecord->_mipLevels, arrMip, constant::render::kMaxTextureMipCount );
-        if ( mipCount == 0 )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureUploadUnsupportedFormatNot", "submitTextureUpload: unsupported format or not enough data (%# bytes for %#×%#, %# mips)",
-                             desc._sizeBytes, pRecord->_width, pRecord->_height, pRecord->_mipLevels );
-            return RHITransferSubmit::rejected();
-        }
+        // 형식(깊이 거절) · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
+        const RHIFormat format   = upload.getInfo()._format;
+        const uint32    mipCount = upload.getMipCount();
 
         // 밉마다 복사 오프셋 정렬에 맞춰 링에 놓는다. 소스는 밉을 빈틈없이 잇기 때문에 R8 의 작은 밉은 4 의 배수가 아닌 곳에서 시작할 수 있다 — 링에서 다시 맞춘다.
         const uint64 copyAlignment = computeCopyOffsetAlignment( format );
         uint64       ringBytes{ 0 };
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            ringBytes += arrMip[mip]._sizeBytes + copyAlignment; // 정렬로 밀리는 몫까지 넉넉히
+            ringBytes += upload.getMip( mip )._sizeBytes + copyAlignment; // 정렬로 밀리는 몫까지 넉넉히
         }
         VulkanRHIDevice::VulkanStagingRing& ring = _pDevice->_uploadRing;
         RHIStagingSpan                      span{};
@@ -717,7 +638,7 @@ namespace sw
         uint64            ringOffset = span.getOffsetBytes();
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            const RHITextureMipSpan& mipSpan = arrMip[mip];
+            const RHITextureMipSpan& mipSpan = upload.getMip( mip );
             ringOffset                       = MathUtil::align( ringOffset, copyAlignment );
             Memory::copy( ring.getSpanBuffer( span )._memory._pMapped + ringOffset, mipSpan._pData, mipSpan._sizeBytes );
             _pDevice->_memoryAllocator.flush( ring.getSpanBuffer( span )._memory, ringOffset, mipSpan._sizeBytes );
@@ -728,7 +649,7 @@ namespace sw
             region.bufferImageHeight               = 0;
             region.imageSubresource.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
             region.imageSubresource.mipLevel       = mipSpan._mip;
-            region.imageSubresource.baseArrayLayer = desc._arraySlice;
+            region.imageSubresource.baseArrayLayer = upload.getArraySlice();
             region.imageSubresource.layerCount     = 1;
             region.imageExtent                     = { mipSpan._width, mipSpan._height, 1 };
             ringOffset += mipSpan._sizeBytes;
@@ -741,21 +662,11 @@ namespace sw
         { return _pDevice->beginTransferJob( job ); },
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
-            // 앞선 모든 큐 작업(이미 낸 프레임 · 전송)의 접근 뒤에 쓴다. 추적 레이아웃(서브리소스마다일 수 있다 — R-10)에서 전체를 TRANSFER_DST 로 옮긴다.
-            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true,
-                                          VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_MEMORY_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT );
-            VkImageMemoryBarrier barrier = makeWholeImageBarrier( pRecord->_image, pRecord->_mipLevels, pRecord->_arrayLayers );
-
+            // 앞선 큐 작업(이미 낸 프레임 · 전송)이 추적 레이아웃의 쓰임으로 만진 뒤에 쓴다. 추적 레이아웃(서브리소스마다일 수 있다 — R-10)에서 전체를 TRANSFER_DST 로 옮긴다.
+            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, arrRegion );
-
             // 뒤에 낼 프레임의 셰이더 읽기가 이 쓰기를 본다(배리어의 두 번째 범위는 제출 순서상 뒤의 모든 명령이다 — 계약 3).
-            barrier.oldLayout     = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            barrier.newLayout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-            barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-            vkCmdPipelineBarrier( job._commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                  VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                                  0, 0, nullptr, 0, nullptr, 1, &barrier );
+            recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         },
             [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return _pDevice->submitTransferJob( job, "submitTextureUpload: vkQueueSubmit" ); },
@@ -768,21 +679,21 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 전체 업로드와 같은 순서(검사 · 링 복사 · 기록 · 제출 · 레코드 갱신)라 나누지 않는다.
-    RHITransferSubmit VulkanRHIResourceFactory::submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
+    RHITransferSubmit VulkanRHIResourceFactory::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
+        const RHITextureHandle                texture                         = upload.getTexture();
+        const RHITextureRegionUploadDesc&     desc                            = upload.getRegion();
         VulkanRHIDevice::VulkanTextureRecord* pRecord                         = _pDevice->resolveTexture( texture );
         const bool                            bTextureRegionUploadUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE ||
-                                                     _pDevice->_graphicsQueue == VK_NULL_HANDLE || _pDevice->_transferCommandPool == VK_NULL_HANDLE ||
-                                                     pRecord->_bDepthStencil != SW_FALSE || _pDevice->isDeviceLost();
+                                                     _pDevice->_graphicsQueue == VK_NULL_HANDLE || _pDevice->_transferCommandPool == VK_NULL_HANDLE || _pDevice->isDeviceLost();
         if ( bTextureRegionUploadUnavailable )
         {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing, a depth texture, or the device is not usable (uninitialized or lost)", texture.getPacked() );
+            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing, or the device is not usable (uninitialized or lost)", texture.getPacked() );
             return RHITransferSubmit::rejected();
         }
-        const RHIFormat format = static_cast<RHIFormat>( pRecord->_rhiFormat );
-        uint32          rowBytes{ 0 };
-        if ( validateTextureRegionUpload( format, pRecord->_width, pRecord->_height, pRecord->_mipLevels, pRecord->_arrayLayers, desc, rowBytes ) == false )
-            return RHITransferSubmit::rejected();
+        // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
+        const RHIFormat format   = upload.getInfo()._format;
+        const uint32    rowBytes = upload.getRowBytes();
 
         // 빈틈없는 행 그대로 업로드 링에 놓는다(가끔 · 작게 바뀌는 텍스처 — 글리프 아틀라스).
         const uint64                        usedBytes     = static_cast<uint64>( rowBytes ) * desc._height;
@@ -804,9 +715,7 @@ namespace sw
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
             // 이미지 전체를 TRANSFER_DST 로 옮긴다(추적 레이아웃이 서브리소스마다면 서브리소스마다). 구간 밖 픽셀은 지금 레이아웃에서 보존된다(UNDEFINED 였다면 원래 정의되지 않았다).
-            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true,
-                                          VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_MEMORY_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT );
-            VkImageMemoryBarrier barrier = makeWholeImageBarrier( pRecord->_image, pRecord->_mipLevels, pRecord->_arrayLayers );
+            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
 
             VkBufferImageCopy region{};
             region.bufferOffset                    = ringOffset;
@@ -819,14 +728,7 @@ namespace sw
             region.imageOffset                     = { static_cast<int32>( desc._x ), static_cast<int32>( desc._y ), 0 };
             region.imageExtent                     = { desc._width, desc._height, 1 };
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region );
-
-            barrier.oldLayout     = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            barrier.newLayout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-            barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-            vkCmdPipelineBarrier( job._commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                  VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr,
-                                  0, nullptr, 1, &barrier );
+            recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         },
             [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return _pDevice->submitTransferJob( job, "submitTextureRegionUpload: vkQueueSubmit" ); },
@@ -883,12 +785,6 @@ namespace sw
         RHITextureTransferDriver::releaseDiscardedReadback( _pDevice->_readbackRing.getAllocator(), std::move( pending._span ), _pDevice->_transferSerials, ticket._serial );
     }
 
-    RHIFormat VulkanRHIResourceFactory::getTextureFormat( RHITextureHandle texture ) const
-    {
-        const VulkanRHIDevice::VulkanTextureRecord* pRecord = _pDevice->resolveTexture( texture );
-        return pRecord != nullptr ? static_cast<RHIFormat>( pRecord->_rhiFormat ) : RHIFormat::Unknown;
-    }
-
     // 길이 유지(긴 함수 정리 기준): 스테이징 생성 · 전이 · 복사 · 대기 · 매핑의 순서가 곧 의미라 나누지 않는다.
     RHIBufferHandle VulkanRHIResourceFactory::createReadbackBufferNative( uint32 elementSize, uint32 elementCount )
     {
@@ -899,16 +795,9 @@ namespace sw
     bool VulkanRHIResourceFactory::readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
     {
         VulkanRHIDevice::VulkanBufferRecord* pRecord     = _pDevice->resolveAllocatedBuffer( readback );
-        const bool                           bUnreadable = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE || sizeBytes > pRecord->_sizeBytes;
+        const bool                           bUnreadable = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE; // 종류 · 크기는 입구가 봤다
         if ( bUnreadable )
             return false;
-        // 읽기 버퍼는 복사 도착지 용도 하나로만 만든다(createReadbackBuffer). 다른 용도의 버퍼는 매핑되더라도 읽기 버퍼가 아니다. 네 백엔드가 같이 거절한다.
-        const bool bNotReadback = pRecord->_usage != VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-        if ( bNotReadback )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.ReadReadbackBufferBufferNotReadback", "readReadbackBuffer: buffer %# is not a readback buffer", readback.getPacked() );
-            return false;
-        }
         // 프레임 펜스를 기다린 뒤(해제 콜백)라 GPU 쓰기가 호스트에 보인다.
         if ( pRecord->_memory._pMapped == nullptr )
         {
@@ -922,10 +811,12 @@ namespace sw
 
     // 전송(RHIAsyncUploads U6): 되읽기 링의 구간에 복사를 기록해 펜스와 함께 내고 기다리지 않는다. 결과는 takeTextureReadback 이 링에서 복사해 간다.
     // 길이 유지(긴 함수 정리 기준): 검사 · 링 할당 · 기록 · 제출 · 보관의 순서가 곧 의미라 나누지 않는다.
-    RHITransferSubmit VulkanRHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
+    RHITransferSubmit VulkanRHIResourceFactory::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
         // 여기의 실패는 모두 소리를 낸다(형제인 submitTextureUpload 와 같다). 리드백은 오프스크린 렌더 문제가
-        // 드러나는 경로라 "거절인데 이유가 없다" 가 곧 긴 추적이 된다.
+        // 드러나는 경로라 "거절인데 이유가 없다" 가 곧 긴 추적이 된다. 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
+        const RHITextureHandle                texture                     = checked.getTexture();
+        const RHITextureMipSpan&              outLayout                   = checked.getLayout();
         VulkanRHIDevice::VulkanTextureRecord* pRecord                     = _pDevice->resolveTexture( texture );
         const bool                            bTextureReadbackUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _pDevice->_device == VK_NULL_HANDLE ||
                                                  _pDevice->_graphicsQueue == VK_NULL_HANDLE || _pDevice->_transferCommandPool == VK_NULL_HANDLE || _pDevice->isDeviceLost();
@@ -934,20 +825,11 @@ namespace sw
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
             return RHITransferSubmit::rejected();
         }
-        if ( mip >= pRecord->_mipLevels || arraySlice >= pRecord->_arrayLayers )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureReadbackMipSliceOut", "submitTextureReadback: mip %# / slice %# is out of range (%# mips, %# slices)", mip, arraySlice, pRecord->_mipLevels, pRecord->_arrayLayers );
-            return RHITransferSubmit::rejected();
-        }
         // 깊이는 깊이 aspect 만 복사한다(텍셀마다 4 바이트). D24 는 아래 24비트가 깊이라 가져갈 때 0..1 float32 로 바꾸고, D32 계열은 이미 float32 다(kRHIDepthReadbackFormat).
-        const bool      bDepth       = pRecord->_bDepthStencil != SW_FALSE;
-        const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : static_cast<RHIFormat>( pRecord->_rhiFormat );
-        if ( computeRHITextureMipLayout( layoutFormat, pRecord->_width, pRecord->_height, mip, outLayout ) == false )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.SubmitTextureReadbackUnsupportedFormatX", "submitTextureReadback: unsupported format %# for %#x%# mip %#",
-                             pRecord->_rhiFormat, pRecord->_width, pRecord->_height, mip );
-            return RHITransferSubmit::rejected();
-        }
+        const uint32    mip          = checked.getMip();
+        const uint32    arraySlice   = checked.getArraySlice();
+        const bool      bDepth       = checked.isDepth();
+        const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : checked.getInfo()._format;
 
         const uint64                        copyAlignment = computeCopyOffsetAlignment( layoutFormat );
         VulkanRHIDevice::VulkanStagingRing& ring          = _pDevice->_readbackRing;
@@ -966,15 +848,13 @@ namespace sw
         { return _pDevice->beginTransferJob( job ); },
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
-            // 읽기는 요청 시점까지 낸 프레임의 쓰기를 본다(ALL_COMMANDS 배리어 — 계약 3). 추적 레이아웃이 갈라졌으면 서브리소스마다 옮기고 되돌린다(R-10).
+            // 읽기는 요청 시점까지 낸 프레임의 쓰기를 본다(계약 3). 그 쓰기는 추적 레이아웃의 쓰임 단계에서 끝났다(쓴 뒤 옮겼으면 그 전이가 이 단계로 이어 준다).
+            // 추적 레이아웃이 갈라졌으면 서브리소스마다 옮기고 되돌린다(R-10).
             uint32       layoutBeforeValue{ 0 };
             const bool   bWholeLayout = pRecord->_layout.tryLoadWhole( layoutBeforeValue );
             const uint32 aspect       = bDepth ? _pDevice->depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
-            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, true, VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_MEMORY_READ_BIT,
-                                          VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT );
-            const VkImageLayout  layoutBefore   = static_cast<VkImageLayout>( layoutBeforeValue );
-            VkImageMemoryBarrier barrier        = makeWholeImageBarrier( pRecord->_image, pRecord->_mipLevels, pRecord->_arrayLayers );
-            barrier.subresourceRange.aspectMask = aspect;
+            _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, true );
+            const VkImageLayout layoutBefore = static_cast<VkImageLayout>( layoutBeforeValue );
 
             VkBufferImageCopy region{};
             region.bufferOffset                    = ringOffset;
@@ -985,38 +865,24 @@ namespace sw
             region.imageSubresource.baseArrayLayer = arraySlice;
             region.imageSubresource.layerCount     = 1;
             region.imageExtent                     = { outLayout._width, outLayout._height, 1 };
-            vkCmdCopyImageToBuffer( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ring.getSpanBuffer( span )._buffer, 1, &region );
+            const VkBuffer readbackBuffer          = ring.getSpanBuffer( span )._buffer;
+            VulkanRHIDevice::recordReadbackCopy( job._commandBuffer, readbackBuffer, ringOffset, outLayout._sizeBytes, [&]()
+            { vkCmdCopyImageToBuffer( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readbackBuffer, 1, &region ); } );
 
             // 읽기 뒤에는 샘플링 레이아웃으로 둔다. 한 번도 안 올린 텍스처(UNDEFINED)도 이제부터는 정의된 레이아웃을 갖는다.
             // 깊이는 읽기 전 레이아웃으로 되돌린다 — 렌더 패스 · 그림자 샘플링이 추적 레이아웃에서 출발한다(UNDEFINED 였으면 샘플링 레이아웃).
             if ( bWholeLayout )
             {
-                layoutAfter           = ( bDepth && layoutBefore != VK_IMAGE_LAYOUT_UNDEFINED ) ? layoutBefore : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-                barrier.oldLayout     = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-                barrier.newLayout     = layoutAfter;
-                barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-                barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-                vkCmdPipelineBarrier( job._commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier );
+                // 뒤 쪽은 돌아갈 레이아웃의 쓰임이다 — 다음 프레임은 그 레이아웃에서 그 단계로 출발한다.
+                layoutAfter = ( bDepth && layoutBefore != VK_IMAGE_LAYOUT_UNDEFINED ) ? layoutBefore : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, layoutAfter, aspect );
             }
             else
             {
                 // 갈라진 추적은 서브리소스마다 원래 레이아웃으로 되돌린다 — 추적 값은 그대로다(layoutAfter 를 UNDEFINED 로 남겨 아래 저장을 건너뛴다).
-                _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT,
-                                              VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT );
+                _pDevice->recordLayoutDetour( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false );
                 layoutAfter = VK_IMAGE_LAYOUT_UNDEFINED;
             }
-
-            // 복사가 쓴 바이트를 호스트가 읽게 한다. 펜스 신호만으로는 호스트 읽기가 두 번째 범위에 들지 않는다.
-            VkBufferMemoryBarrier hostBarrier{};
-            hostBarrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-            hostBarrier.srcAccessMask       = VK_ACCESS_TRANSFER_WRITE_BIT;
-            hostBarrier.dstAccessMask       = VK_ACCESS_HOST_READ_BIT;
-            hostBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            hostBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            hostBarrier.buffer              = ring.getSpanBuffer( span )._buffer;
-            hostBarrier.offset              = ringOffset;
-            hostBarrier.size                = outLayout._sizeBytes;
-            vkCmdPipelineBarrier( job._commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 0, nullptr, 1, &hostBarrier, 0, nullptr );
         },
             [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return _pDevice->submitTransferJob( job, "submitTextureReadback: vkQueueSubmit" ); },
@@ -1051,7 +917,7 @@ namespace sw
             UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
             _pDevice->_textureRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, [this]( RHIDescriptorIndex index )
             { scheduleTextureBindlessIndexFree( index ); } );
-            _pDevice->_uavRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, [this]( RHIDescriptorIndex index )
+            _pDevice->_textureUAVRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, [this]( RHIDescriptorIndex index )
             { deferFreeBufferIndex( index, true ); } );
         }
 
@@ -1099,22 +965,23 @@ namespace sw
         return pRecord != nullptr ? pRecord->_allocationBytes : kRHIMemoryUnknownBytes;
     }
 
-    bool VulkanRHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo )
+    bool VulkanRHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         const VulkanRHIDevice::VulkanTextureRecord* const pRecord = _pDevice->resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_imageView == VK_NULL_HANDLE )
             return false;
+        outInfo._format               = pRecord->_bDepthStencil != SW_FALSE ? constant::render::kDepthStencilFormat : static_cast<RHIFormat>( pRecord->_rhiFormat );
+        outInfo._width                = pRecord->_width;
+        outInfo._height               = pRecord->_height;
+        outInfo._mipLevels            = pRecord->_mipLevels;
+        outInfo._arraySize            = pRecord->_arrayLayers;
+        outInfo._bRenderTarget        = pRecord->_bRenderTarget != SW_FALSE && pRecord->_bDepthStencil == SW_FALSE ? SW_TRUE : SW_FALSE;
+        outInfo._bDepthStencil        = pRecord->_bDepthStencil;
         outInfo._dimension            = pRecord->_dimension;
         outInfo._bShaderResource      = pRecord->_bShaderResource;
         outInfo._bUnorderedAccess     = pRecord->_bUnorderedAccess;
         outInfo._bFirstUploadComplete = _pDevice->_transferSerials.isFirstUploadComplete( pRecord->_transferSerials ) ? SW_TRUE : SW_FALSE;
         return true;
-    }
-
-    uint32 VulkanRHIResourceFactory::findConstantPageBytesNative( RHIBufferHandle buffer )
-    {
-        const VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( buffer );
-        return pRecord != nullptr ? static_cast<uint32>( pRecord->_cbSlotSize ) : 0u;
     }
 
     RHITextureSRVIndex VulkanRHIResourceFactory::registerBindlessTextureNative( RHITextureHandle texture )
@@ -1187,7 +1054,7 @@ namespace sw
         {
             UniqueLock<shared_mutex> lock{ pDevice->_bindlessMutex };
             if ( bUAV )
-                pDevice->_uavRegistry.finishRelease( index );
+                pDevice->findUAVRegistry( index ).finishRelease( index );
             else
                 pDevice->_bufferRegistry.finishRelease( index );
         } ) );
@@ -1272,18 +1139,15 @@ namespace sw
         if ( pResolved == nullptr )
             return kInvalidDescriptorIndex;
 
-        // 버퍼 UAV 와 같은 인덱스 공간이다. 인덱스가 곧 RW 텍스처 배열(set 1 binding 3)의 원소다.
+        // 버퍼 UAV 와 같은 번호 공간의 텍스처 구간(RW 텍스처 배열 칸 수 미만)이다. 번호가 곧 RW 텍스처 배열(set 1 binding 3)의 원소다. 읽기 표 칸은 0(버퍼 아님) 그대로다.
         const ScopedDeferredLog   deferredLog;
         UniqueLock<shared_mutex>  registryLock{ _pDevice->_bindlessMutex };
         VulkanRHIDevice::UAVEntry entry{};
         entry._texture                   = texture;
         VulkanRHIDevice* const   pDevice = _pDevice;
         const VkImageView        view    = pResolved->_imageView;
-        const RHIDescriptorIndex index   = _pDevice->_uavRegistry.allocate( entry, [pDevice, view]( RHIDescriptorIndex slot )
+        const RHIDescriptorIndex index   = _pDevice->_textureUAVRegistry.allocate( entry, [pDevice, view]( RHIDescriptorIndex slot )
           {
-            // 버퍼 UAV 와 같은 번호 공간이라 표 상한은 버퍼 표(`kBindlessBufferCapacity`)이고, RW 텍스처 배열(set 1 binding 3) 크기는 여기서 본다. 읽기 표 칸은 0(버퍼 아님) 그대로다.
-            if ( slot >= VulkanRHIDevice::kBindlessStorageImageCount )
-                return false;
             pDevice->writeBindlessStorageImageSlot( slot, view );
             return true;
         } );
@@ -1293,7 +1157,7 @@ namespace sw
     bool VulkanRHIResourceFactory::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
         UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
-        if ( _pDevice->_uavRegistry.release( index, RHIBindlessReuse::AfterFence ) == false )
+        if ( _pDevice->findUAVRegistry( index ).release( index, RHIBindlessReuse::AfterFence ) == false )
             return false;
         deferFreeBufferIndex( index, true );
         return true;
@@ -1450,7 +1314,7 @@ namespace sw
             VkVertexInputAttributeDescription& description = arrAttributeDescription[attributeCount++];
             description.binding                            = attribute._inputSlot;
             description.location                           = attribute._location;
-            description.format                             = toVkVertexFormat( attribute._format );
+            description.format                             = kArrVkVertexFormat[attribute._format];
             description.offset                             = attribute._byteOffset;
         }
 
@@ -1512,6 +1376,18 @@ namespace sw
             arrColorBlendAttachment[blendIndex].srcAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._srcAlpha );
             arrColorBlendAttachment[blendIndex].dstAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._dstAlpha );
             arrColorBlendAttachment[blendIndex].alphaBlendOp        = VulkanRHIUtil::toVulkanBlendOp( source._alphaOp );
+        }
+        // independentBlend 가 없으면 첨부 상태가 모두 같아야 한다(VUID-VkPipelineColorBlendStateCreateInfo-pAttachments-00605). 섞을 수 없는 형식이 블렌드를 끈 것까지 같이 본다 —
+        // 와이어프레임 · 깊이 클립처럼 다르게 그리지 않고 거절한다.
+        for ( uint32 blendIndex = 1; blendIndex < blendCount && _pDevice->_bIndependentBlend == 0; ++blendIndex )
+        {
+            if ( Memory::compare( &arrColorBlendAttachment[blendIndex], &arrColorBlendAttachment[0], sizeof( VkPipelineColorBlendAttachmentState ) ) != 0 )
+            {
+                SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateIndependentBlendNeeds", "createPipelineState: render target %# blends differently from target 0, which needs the independentBlend device feature ('%#')",
+                                 blendIndex, desc._vertexShaderPath );
+                destroyShaderModules();
+                return 0;
+            }
         }
 
         VkPipelineColorBlendStateCreateInfo colorBlending{};

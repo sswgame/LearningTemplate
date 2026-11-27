@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -42,7 +42,7 @@ namespace
     void grantGold( sw::MemoryServiceDatabase& database, uint64 accountID, int64 amount )
     {
         sw::LedgerTransferRequest request;
-        request._listPosting.push_back( sw::LedgerPosting{ sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( accountID ), "gold", amount } );
+        request.addPosting( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( accountID ), "gold", amount );
         request._journalKey = "test/grant";
         request._reason     = "test.grant";
         sw::LedgerTransferResult result;

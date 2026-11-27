@@ -4,10 +4,15 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
+#include "GameFramework/Runtime/World/Spline/SplineComponent.h"
+#include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
 namespace sw
 {
@@ -18,98 +23,12 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "KRGM" };
 
             static constexpr int32 kFirstPlace = 1;
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventGo            = "KartRacingGo";
-            static constexpr const utf8* kEventLap           = "KartRacingLap";
-            static constexpr const utf8* kEventFinalLap      = "KartRacingFinalLap";
-            static constexpr const utf8* kEventItemBox       = "KartRacingItemBox";
-            static constexpr const utf8* kEventItemUsed      = "KartRacingItemUsed";
-            static constexpr const utf8* kEventHit           = "KartRacingHit";
-            static constexpr const utf8* kEventBlocked       = "KartRacingBlocked";
-            static constexpr const utf8* kEventBoost         = "KartRacingBoost";
-            static constexpr const utf8* kEventWrongWay      = "KartRacingWrongWay";
-            static constexpr const utf8* kEventWon           = "KartRacingWon";
-            static constexpr const utf8* kEventLost          = "KartRacingLost";
-            static constexpr const utf8* kEventLapLost       = "KartRacingLapLost";
-            static constexpr const utf8* kEventBestLap       = "KartRacingBestLap";
-            static constexpr const utf8* kEventPlaceChanged  = "KartRacingPlaceChanged";
-            static constexpr const utf8* kEventDrift         = "KartRacingDrift";
-            static constexpr const utf8* kEventVehicleLanded = "KartRacingLanded";
-
-            /** @brief 플레이어 차의 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다(결승은 순위가, 거꾸로 달림은 시작인지가 정한다). */
-            static const utf8* findSound( KartRaceEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case KartRaceEvent::Kind::LapCompleted:
-                    {
-                        return kEventLap;
-                    }
-                    case KartRaceEvent::Kind::FinalLap:
-                    {
-                        return kEventFinalLap;
-                    }
-                    case KartRaceEvent::Kind::ItemBoxTaken:
-                    {
-                        return kEventItemBox;
-                    }
-                    case KartRaceEvent::Kind::ItemUsed:
-                    {
-                        return kEventItemUsed;
-                    }
-                    case KartRaceEvent::Kind::Hit:
-                    {
-                        return kEventHit;
-                    }
-                    case KartRaceEvent::Kind::ShieldBlocked:
-                    {
-                        return kEventBlocked;
-                    }
-                    case KartRaceEvent::Kind::BoostPad:
-                    {
-                        return kEventBoost;
-                    }
-                    case KartRaceEvent::Kind::CheckpointMissed:
-                    case KartRaceEvent::Kind::LapRevoked:
-                    {
-                        return kEventLapLost;
-                    }
-                    case KartRaceEvent::Kind::NewBestLap:
-                    {
-                        return kEventBestLap;
-                    }
-                    case KartRaceEvent::Kind::PlaceChanged:
-                    {
-                        return kEventPlaceChanged;
-                    }
-                    case KartRaceEvent::Kind::DriftCharged:
-                    {
-                        return kEventDrift;
-                    }
-                    case KartRaceEvent::Kind::Landed:
-                    {
-                        return kEventVehicleLanded;
-                    }
-                    case KartRaceEvent::Kind::MiniTurbo:
-                    {
-                        return kEventBoost;
-                    }
-                    case KartRaceEvent::Kind::RaceStarted: // 경기 전체의 알림이라 차의 소리가 아니다
-                    case KartRaceEvent::Kind::RaceEnded:
-                    case KartRaceEvent::Kind::Finished: // 순위 · 시작인지가 정한다(`queuePlayerSound`)
-                    case KartRaceEvent::Kind::WrongWay:
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
         };
     } // namespace
 
     KartGameModeComponent::KartGameModeComponent()
         : _trackID{}
+        , _bSceneSpline{ false }
         , _itemCatalog{}
         , _vehicleSettings{}
         , _botCount{ 3 }
@@ -128,10 +47,46 @@ namespace sw
 
     KartGameModeComponent::~KartGameModeComponent() = default;
 
+    bool KartGameModeComponent::isRoadDrawnByScene() const
+    {
+        const GameObject* const pOwner = getOwner();
+        return _bSceneSpline && pOwner != nullptr && pOwner->getComponent<SplineRoadComponent>() != nullptr;
+    }
+
+    bool KartGameModeComponent::openTrack( const KartTrackDef& def )
+    {
+        const GameObject* const          pOwner      = getOwner();
+        const SplineRoadComponent* const pRoad       = _bSceneSpline && pOwner != nullptr ? pOwner->getComponent<SplineRoadComponent>() : nullptr;
+        KartTrackDef                     resolvedDef = def;
+        if ( resolvedDef.applyRoad( pRoad != nullptr ? &pRoad->getShape() : nullptr ) == false )
+            return false; // 까닭은 정의가 남겼다
+        if ( _bSceneSpline == false )
+            return _track.initialize( resolvedDef );
+        const SplineComponent* const pSpline = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
+        if ( pSpline == nullptr )
+        {
+            SW_LOG_ERROR_ID( "KartRacing.SplineMissing", "Kart race game mode: Scene Spline is on but this object has no SplineComponent" );
+            return false;
+        }
+        // 트랙은 절대 자리다. 월드 곡선을 원점만큼 옮겨 다시 세운다(평행 이동이라 호 길이 표는 그대로다).
+        const SplinePath&              worldPath = pSpline->getWorldPath();
+        const GameObjectManager* const pManager  = getObjectManager();
+        vector<float3>                 listPoint;
+        listPoint.reserve( worldPath.getControlPoints().size() );
+        for ( const float3& point : worldPath.getControlPoints() )
+        {
+            listPoint.push_back( pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( point ) : point );
+        }
+        SplinePath absolutePath;
+        if ( absolutePath.initialize( listPoint, worldPath.getType(), worldPath.isClosed(), pSpline->getSamplesPerSegment() ) == false )
+            absolutePath.clear(); // 빈 곡선은 트랙이 거절하고 까닭을 남긴다
+        return _track.initialize( resolvedDef, absolutePath );
+    }
+
     bool KartGameModeComponent::openRace( KartRace& outRace )
     {
         const KartTrackDef* const pDef = _pTrackCatalog->find( _trackID );
-        if ( pDef == nullptr || _track.initialize( *pDef ) == false )
+        if ( pDef == nullptr || openTrack( *pDef ) == false )
         {
             SW_LOG_ERROR_ID( "KartRacing.TrackUnusable", "Kart race game mode: track '%#' is not in the catalog or has no usable centre line - the race does not open", _trackID.c_str() );
             return false;
@@ -230,11 +185,11 @@ namespace sw
     void KartGameModeComponent::queuePlayerSound( const KartRaceEvent& event )
     {
         using Internal     = KartGameModeComponentInternal;
-        const utf8* pSound = Internal::findSound( event._kind );
+        const utf8* pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
         if ( event._kind == KartRaceEvent::Kind::Finished )
-            pSound = event._value == Internal::kFirstPlace ? Internal::kEventWon : Internal::kEventLost;
+            pSound = event._value == Internal::kFirstPlace ? _wonSound.c_str() : _lostSound.c_str();
         else if ( event._kind == KartRaceEvent::Kind::WrongWay && event._value != 0 )
-            pSound = Internal::kEventWrongWay;
+            pSound = _wrongWaySound.c_str();
         if ( pSound != nullptr )
             getSoundQueue().queueEvent( pSound );
     }
@@ -249,7 +204,7 @@ namespace sw
                 queuePlayerSound( event );
             if ( event._kind == KartRaceEvent::Kind::RaceStarted )
             {
-                getSoundQueue().queueEvent( KartGameModeComponentInternal::kEventGo );
+                getSoundQueue().queueEvent( _goSound.c_str() );
                 SW_LOG_INFO_ID( "KartRacing.Go", "[KartRacing] go" );
             }
             else if ( event._kind == KartRaceEvent::Kind::LapCompleted && event._racer.has_value() )

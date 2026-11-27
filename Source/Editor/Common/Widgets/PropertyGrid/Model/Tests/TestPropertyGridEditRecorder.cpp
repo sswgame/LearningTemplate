@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridEditRecorder.h"
+#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditTarget.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

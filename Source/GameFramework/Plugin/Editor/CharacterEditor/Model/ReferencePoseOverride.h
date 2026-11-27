@@ -17,17 +17,17 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Character/CharacterIssue.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
-#include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterMirrorUtil.h"
+#include "GameFramework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 
 namespace sw
 {
@@ -106,8 +106,8 @@ namespace sw
     {
     public:
         /** @brief XML 텍스트에서 읽습니다. @p pBones 가 있으면 본 이름을 대조합니다(없는 본은 오류). */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName, const CharacterBoneArray* pBones = nullptr );
-        /** @brief 리소스 파일에서 읽습니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, const CharacterBoneArray* pBones = nullptr );
+        /** @brief 에셋 파일에서 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const CharacterBoneArray* pBones = nullptr );
         /** @brief XML 텍스트로 씁니다. */
         string saveToXMLText() const;
@@ -128,7 +128,7 @@ namespace sw
          */
         bool mirrorOverride( const hashed_string& sourceBone );
         /** @brief 덮어쓰기와 쌍의 본 이름이 @p bones 에 모두 있으면 true 를 반환하고, 아니면 문제(종류 id 와 글)를 @p pOutIssues 에 추가하고 false 를 반환합니다. */
-        bool validateBones( const CharacterBoneArray& bones, CharacterIssueList* pOutIssues ) const;
+        bool validateBones( const CharacterBoneArray& bones, ValidationContext* pOutIssues ) const;
         /** @brief 본 배열의 로컬 변환에 덮어쓰기를 적용하고 모델 변환을 다시 계산합니다. */
         void apply( CharacterBoneArray& inoutBones ) const;
 

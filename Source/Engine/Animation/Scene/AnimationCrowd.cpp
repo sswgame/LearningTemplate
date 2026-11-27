@@ -5,7 +5,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Scene/MeshVertexAnimationBaker.h"
@@ -13,12 +13,13 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -55,22 +56,25 @@ namespace sw
 
 namespace sw
 {
-    bool AnimationCrowdSettings::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool AnimationCrowdSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        XMLDocument document;
-        XMLNode     root;
-        return loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "AnimationCrowdSettings", root ), root, sourceLabel );
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( sourceLabel );
+        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "AnimationCrowdSettings", root ), root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool AnimationCrowdSettings::loadFromRoot( XMLRootStatus status, const XMLNode& root, string_view sourceLabel )
+    bool AnimationCrowdSettings::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
     {
         *this = AnimationCrowdSettings{};
         if ( status != XMLRootStatus::Found )
         {
-            SW_LOG_ERROR_ID( "AnimationCrowd.AnimationCrowdSettingsMalformed", "Animation crowd settings '%#': malformed XML (expected an <AnimationCrowdSettings> root)", sourceLabel );
+            context.addError( "AnimationCrowd.AnimationCrowdSettingsMalformed", "malformed XML (expected an <AnimationCrowdSettings> root)" );
             return false;
         }
-        if ( parseRoot( root, sourceLabel ) )
+        if ( parseRoot( root, context ) )
             return true;
         *this = AnimationCrowdSettings{};
         return false;
@@ -86,16 +90,21 @@ namespace sw
             *this = AnimationCrowdSettings{};
             return false;
         }
-        XMLDocument document;
-        XMLNode     root;
-        return loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "AnimationCrowdSettings", root ), root, path );
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( path );
+        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "AnimationCrowdSettings", root ), root, context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool AnimationCrowdSettings::parseRoot( const XMLNode& root, string_view sourceLabel )
+    bool AnimationCrowdSettings::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 셋 다 필수다. 범위 밖 값은 자르지 않고 거절한다(칸 · 범위는 PROPERTY 가 정본이다).
         AnimationCrowdSettings loaded;
-        if ( XMLFields::readProperties( root, loaded, sourceLabel ) == false || root.reportUnknownChildren( nullptr, 0, sourceLabel ) == false )
+        const bool             bProperties = XMLFields::readProperties( root, loaded, context );
+        const bool             bChildren   = bProperties && root.reportUnknownChildren( nullptr, 0, context );
+        if ( bChildren == false )
             return false;
         *this = loaded;
         return true;
@@ -435,15 +444,15 @@ namespace sw
         (void)bake._skinMesh->setSections( sourceMesh->getSections() );
         bake._skinMesh->setSkin( sourceMesh->getSkinVertices(), sourceMesh->getSkinBinding() );
         // 결정적 실행은 이번 프레임에 끝낸다 — 언제 넘어가느냐가 워커 도착에 달리지 않게. 작업 풀이 없으면(테스트 · 도구) 지금 한다.
-        const bool bRunNow = engine::areEngineSubsystemsBound() == false || engine::getSubsystem<DeterministicRun>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
+        const bool bRunNow = engine::areEngineSubsystemsBound() == false || engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
         if ( bRunNow )
         {
             bake.run();
             finishVertexAnimation( entry );
             return entry._mesh;
         }
-        TaskManager& taskManager = engine::getSubsystem<TaskManager>();
-        bake._task               = taskManager.emplaceTask( "VertexAnimationBake", SW_DELEGATE_METHOD( TaskDelegate, &VertexAnimationBake::run, &bake ) );
+        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+        bake._task                 = taskManager.emplaceTask( "VertexAnimationBake", SW_DELEGATE_METHOD( TaskDelegate, &VertexAnimationBake::run, &bake ) );
         taskManager.addToStage( _vertexAnimationStage, bake._task, "VertexAnimationBake" );
         bake._task.submit();
         return nullptr;
@@ -465,7 +474,7 @@ namespace sw
     void AnimationCrowd::waitForVertexAnimations()
     {
         if ( engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<TaskManager>().waitStage( _vertexAnimationStage, "AnimationCrowd::waitForVertexAnimations" );
+            engine::getSubsystem<TaskSubsystem>().waitStage( _vertexAnimationStage, "AnimationCrowd::waitForVertexAnimations" );
     }
 
     void AnimationCrowd::clear()

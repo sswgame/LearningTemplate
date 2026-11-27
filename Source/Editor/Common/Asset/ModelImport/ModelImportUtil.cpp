@@ -64,7 +64,7 @@ namespace sw::editor
         return FileUtil::makeCanonicalPath( *path ).value_or( *path );
     }
 
-    uint64 ModelImportUtil::mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, string_view imageRuleText, uint64 hash )
+    uint64 ModelImportUtil::mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, string_view imageRuleText, uint64 hash, vector<AbsolutePath>& outListInput )
     {
         const cgltf_options options = makeOptions();
         cgltf_data*         pData   = nullptr;
@@ -75,10 +75,12 @@ namespace sw::editor
         }
         StringBuilder<constant::buffer::kMax64> rawMarker;
         rawMarker.appendFormat( "/%#/", TextureImporter::kRawFolder );
-        const auto mixFile = [&hash]( const AbsolutePath& path )
+        const auto mixFile = [&hash, &outListInput]( const AbsolutePath& path )
         {
+            if ( path.empty() == false )
+                outListInput.push_back( path );
             vector<uint8> fileBytes;
-            const bool    bRead = FileUtil::exists( path ) && FileUtil::readFile( path, fileBytes );
+            const bool    bRead = FileUtil::exists( path ) && FileUtil::readFile( path, fileBytes ).has_value();
             if ( bRead && fileBytes.empty() == false )
                 hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( fileBytes.data() ), fileBytes.size(), false, hash );
         };

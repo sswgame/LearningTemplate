@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -19,7 +19,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
-#include "GameFramework/Runtime/Character/Combat/Health/ResourceGauge.h"
+#include "GameFramework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 namespace sw
@@ -52,25 +52,30 @@ namespace sw
         NoSavesLeft ///< 정해진 횟수를 다 썼다
     };
 
+    /** @brief `SurvivalHorrorEvent` 의 종류입니다(`SurvivalHorrorEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class SurvivalHorrorEventKind : uint8
+    {
+        SanityLost = 0, ///< `_value` 는 깎인 양, `_id` 는 원인이다(괴물, 퍼즐, 추리이며 어둠에 의한 감소는 알리지 않는다)
+        HallucinationStarted,
+        HallucinationEnded,
+        FlashlightDied, ///< 배터리가 다 되어 꺼졌다
+        DoorUnlocked,   ///< `_id` 는 자물쇠이다
+        PuzzleSolved,   ///< `_id` 는 다이얼 또는 순서 퍼즐이다
+        DocumentRead,   ///< `_id` 는 문서이다
+        ClueGained,     ///< `_id` 는 단서이다
+        DeductionSolved,
+        DeductionFailed,
+        Combined, ///< `_id` 는 만든 아이템이다
+        Saved,    ///< `_value` 는 이번까지 한 세이브 수이다
+        AreaEntered,
+        Count
+    };
+
     /** @brief 한 판에서 일어난 일을 알리는 이벤트입니다. */
     struct SurvivalHorrorEvent
     {
-        enum class Kind : uint8
-        {
-            SanityLost = 0, ///< `_value` 는 깎인 양, `_id` 는 원인이다(괴물, 퍼즐, 추리이며 어둠에 의한 감소는 알리지 않는다)
-            HallucinationStarted,
-            HallucinationEnded,
-            FlashlightDied, ///< 배터리가 다 되어 꺼졌다
-            DoorUnlocked,   ///< `_id` 는 자물쇠이다
-            PuzzleSolved,   ///< `_id` 는 다이얼 또는 순서 퍼즐이다
-            DocumentRead,   ///< `_id` 는 문서이다
-            ClueGained,     ///< `_id` 는 단서이다
-            DeductionSolved,
-            DeductionFailed,
-            Combined, ///< `_id` 는 만든 아이템이다
-            Saved,    ///< `_value` 는 이번까지 한 세이브 수이다
-            AreaEntered
-        };
+        using Kind = SurvivalHorrorEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `SurvivalHorrorEventKind` 이다
 
         Kind          _kind{ Kind::SanityLost };
         hashed_string _id{};
@@ -171,8 +176,8 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        const ResourceGauge&                  getSanity() const { return _sanity; }
-        const ResourceGauge&                  getBattery() const { return _battery; }
+        const RegenGauge&                     getSanity() const { return _sanity; }
+        const RegenGauge&                     getBattery() const { return _battery; }
         const vector<SurvivalHorrorClueLink>& getClueLinks() const { return _listClueLink; }
         const hashed_string&                  getCurrentArea() const { return _currentArea; }
         float32                               getHealth() const { return _health; }
@@ -189,8 +194,8 @@ namespace sw
         [[nodiscard]] bool isStateConsistent() const;
 
     private:
-        SW_CODEC_STATE ResourceGauge _sanity;
-        SW_CODEC_STATE ResourceGauge _battery;
+        SW_CODEC_STATE RegenGauge _sanity;
+        SW_CODEC_STATE RegenGauge _battery;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueSeenMonster;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueReadDocument;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueClue;

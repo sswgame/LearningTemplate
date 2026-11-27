@@ -5,7 +5,7 @@
  * 소유권: App 은 최상위 창 콜백과 부팅 열(`HostLaunch` — Engine · 모듈 관리자 · 호스트 서비스)만 들고, 나머지 엔진 핵심 로직은 모두 Engine 에 맡깁니다.
  *
  * @details App 이 직접 아는 것은 네 가지로 제한합니다. 부팅 순서, 창, 프레임 순서, 그리고 호스트 ↔ 모듈 콜백 연결입니다.
- *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 모듈 관리자(`GameModuleManager` — 교체 요청은 개발 도구의 RHIBackendSwitcher)가 맡습니다.
+ *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 모듈 관리자(`GameModuleManager` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
  *          개발 전용 몫(에디터 모듈 관리자 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IHostDevLayer` — Server 와 같이 쓴다)이
  *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `AppCommandlets` 다.
  *          자동화가 찾아야 하는 호스트 객체(리로드 구동기)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::findSubsystem<T>()` 로 찾게 합니다.
@@ -20,33 +20,33 @@
 #include "Core/File/UserDataPath.h"
 #include "Core/Foundation/BuildInfo.h"
 #include "Core/Foundation/DynamicModules.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/FrameClock.h"
 
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Automation/AutomationRuntime.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Automation/IAutomationRuntime.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Engine.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
-#include "Engine/Input/InputManager.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleCatalog.h"
-#include "Engine/Network/GameNetSession.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
-#include "Engine/Telemetry/CrashReportUploader.h"
+#include "Engine/Telemetry/ICrashReportUploader.h"
 #include "Engine/UI/UIPlatformBinding.h"
 #include "Engine/UserSettings/UserSettingsHost.h"
 #include "Engine/Window/GenericWindow.h"
@@ -147,7 +147,7 @@ namespace sw
         /** @brief 이번 프레임의 페이싱 입력을 모읍니다. 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤에 부릅니다. */
         [[nodiscard]] FramePacingInputs makeFramePacingInputs() const;
         /**
-         * @brief 메인 루프 한 바퀴입니다. 넷 세션의 일(리슨 호스트의 `[frame=N]` · 클라이언트 상태 해시)은 여기 없다 — 세션이 엔진 프레임 훅으로 한다(`GameNetSession::makeClientHostFrameHooks`).
+         * @brief 메인 루프 한 바퀴입니다. 넷 세션의 일(리슨 호스트의 `[frame=N]` · 클라이언트 상태 해시)은 여기 없다 — 세션이 엔진 프레임 훅으로 한다(`GameNetSessionSubsystem::makeClientHostFrameHooks`).
          * @return 종료 요청을 봐서 프레임을 돌지 않았으면 false 입니다.
          */
         [[nodiscard]] bool runFrame( FramePacer& framePacer );
@@ -178,7 +178,7 @@ namespace sw
         // 프레임마다 다시 만들 이유가 없는 델리게이트다. bindHostCallbacks 에서 한 번 묶는다.
         /** @brief 에디터 모드에서만 연결됩니다(모듈 관리자의 `getSceneViewCamera`). 비어 있으면 Engine 가 씬 카메라를 씁니다. */
         ViewCameraProviderDelegate _sceneViewCameraProvider;
-        /** @brief 설정 다시 읽기 알림(`ConfigManager::onConfigReloaded`)의 구독입니다. 엔진이 설정 표를 내리면 무효가 된다. */
+        /** @brief 설정 다시 읽기 알림(`ConfigSubsystem::onConfigReloaded`)의 구독입니다. 엔진이 설정 표를 내리면 무효가 된다. */
         Subscription _configReloadedSubscription;
         /** @brief 주 창의 메시지 처리기 칸 구독입니다(`bindHostCallbacks`). 창이 엔진 종료 때 파괴되면 무효가 된다. 크기 칸은 엔진이 쥔다(스왑체인). */
         Subscription _windowMessageSubscription;
@@ -210,7 +210,7 @@ namespace sw
             /**
              * @brief 크래시 보고 프로세스(`-crash-reporter=<폴더>`)입니다. 엔진은 명령줄 처리까지만 시작한 상태이며(서비스와 게임 모듈이 없습니다) 번들만 보내고 끝냅니다. 청해지지 않았으면 false 입니다.
              * @note App 은 GameFramework 의 HTTP 클라이언트를 링크하지 않아(층) 이 프로세스의 업로더는 보내지 않는 기본값이고 묶음을 건드리지 않습니다(`Kept`).
-             *       끝점이 있는 게임은 다음 기동의 게임 프로세스가 같은 폴더를 올립니다(`TelemetryUploadAdapter`).
+             *       끝점이 있는 게임은 다음 기동의 게임 프로세스가 같은 폴더를 올립니다(`TelemetryUploadSubsystem`).
              */
             static bool runCrashReporter( const CommandLine& commandLine )
             {
@@ -319,7 +319,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "App.GameModuleManagerInitializationFailed", "GameModuleManager initialization failed." );
                 return SubsystemInitResult::Failed;
             }
-            // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSession::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
+            // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
             return _app._launch.getHostScope().bind<IGameRestarter>( _app._launch.getModuleManager() ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
         }
         void shutdownSubsystem() override
@@ -421,7 +421,7 @@ namespace sw
             return AppCommandlets::runAll( _launch.getEngine().getCommandLine(), _launch.getDevLayer() );
 
         // 무인 실행(-unattended)은 보는 사람이 없다 — 스플래시도 메인 창도 띄우지 않고 그리기 · 캡처만 한다(언리얼 -RenderOffScreen). 화면 표시를 보는 시나리오
-        // (present="true")는 그 단계에서 자동화 세션이 메인 창을 띄운다(`AutomationSession::applyPresentPolicy`).
+        // (present="true")는 그 단계에서 자동화 세션이 메인 창을 띄운다(`AutomationSessionSubsystem::applyPresentPolicy`).
         // 스플래시는 엔진 기동이 에셋 직후 띄웠다(`SplashSubsystem`) — 여기서는 남은 단계의 진행을 적고 닫는다.
         SplashWindow           noSplash;
         SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>();
@@ -429,7 +429,7 @@ namespace sw
 
         splash.updateStatus( "Loading Configuration & Display...", 0.40f );
 
-        ConfigManager*     pConfigManager = _launch.getEngine().getConfigManager();
+        ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigManager();
         const CommandLine* pCommandLine   = _launch.getEngine().getCommandLine();
         if ( pConfigManager == nullptr || pCommandLine == nullptr )
         {
@@ -453,7 +453,7 @@ namespace sw
         }
 
         _frameClock.configure( AppInternal::makeFrameClockParams( *pEngineConfig ) );
-        // 에디터가 Config/ 를 감시해 다시 읽으면(ConfigManager::reloadConfigFile) 프레임 시간 정책도 따라간다.
+        // 에디터가 Config/ 를 감시해 다시 읽으면(ConfigSubsystem::reloadConfigFile) 프레임 시간 정책도 따라간다.
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &App::onConfigReloaded, this ) );
 
         // 2. 창 소유권을 가져온다(초기화 중에는 숨긴 상태로 시작한다).
@@ -572,7 +572,7 @@ namespace sw
         const bool bSuspended = event == WindowLifecycleEvent::AppSuspended;
         if ( bSuspended )
         {
-            if ( InputManager* const pInput = engine::findSubsystem<InputManager>() ) // 선택: 헤드리스 구성은 입력이 없다
+            if ( InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>() ) // 선택: 헤드리스 구성은 입력이 없다
                 pInput->onAppSuspended();
         }
         if ( AudioSubsystem* const pAudio = engine::findSubsystem<AudioSubsystem>() ) // 선택: 오디오 없는 구성
@@ -622,7 +622,7 @@ namespace sw
         if ( _bShowWindowPending == SW_FALSE )
             return;
         // 활성 씬이 선 프레임 다음 프레임이 끝나면 그 씬의 첫 그림이 나와 있다(렌더 스레드가 한 프레임 늦게 낸다). 그때 스플래시를 닫고 주 창을 띄운다.
-        const bool bSceneActive = engine::getSubsystem<SceneManager>().getActiveScene() != nullptr;
+        const bool bSceneActive = engine::getSubsystem<SceneSubsystem>().getActiveScene() != nullptr;
         if ( bSceneActive && _bActiveSceneSeen == SW_TRUE )
         {
             _bShowWindowPending = SW_FALSE;
@@ -637,12 +637,12 @@ namespace sw
 
     FramePacingInputs App::makeFramePacingInputs() const
     {
-        const GameNetSession*      pNetSession = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSession>() : nullptr;
-        FramePacingInputs          inputs;
-        const IHostDevLayer* const pDevLayer = _launch.getDevLayer();
-        inputs._bAutomationRun               = pDevLayer != nullptr && pDevLayer->isAutomationBusy();
+        const GameNetSessionSubsystem* pNetSession = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
+        FramePacingInputs              inputs;
+        const IHostDevLayer* const     pDevLayer = _launch.getDevLayer();
+        inputs._bAutomationRun                   = pDevLayer != nullptr && pDevLayer->isAutomationBusy();
         if ( inputs._bAutomationRun )
-            inputs._automationFrameRate = engine::getSubsystem<DeterministicRun>().getPolicy()._realTimeFrameRate;
+            inputs._automationFrameRate = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._realTimeFrameRate;
         inputs._bListenHost  = pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server;
         inputs._bMinimized   = _pWindow->isMinimized();
         inputs._bFocused     = _pWindow->hasFocus();
@@ -662,8 +662,8 @@ namespace sw
         }
 
         // 결정적 실행의 프레임 고정 시간(0 이면 벽시계) — 채우는 쪽(자동화 · 개발 스위치)이 없는 배포본은 늘 0 이다.
-        const float32   fixedFrameDelta = engine::getSubsystem<DeterministicRun>().getPolicy()._fixedFrameDelta;
-        const FrameTime frameTime       = _frameClock.advance( engine::getSubsystem<GameTimeScale>().get(), fixedFrameDelta );
+        const float32   fixedFrameDelta = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta;
+        const FrameTime frameTime       = _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), fixedFrameDelta );
 
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
         _userSettingsHost.update( frameTime._deltaTime );
@@ -705,7 +705,7 @@ namespace sw
         // 창 모달 루프 안의 프레임은 건너뛴다 — 교체가 창을 다시 만들면 아직 그 창에서 도는 모달 루프의 HWND 가 사라진다. 예약은 남아 루프가 끝난 뒤 첫 프레임이 한다.
         // 실패는 반환값으로 따로 다루지 않는다 — 장치나 모듈 인스턴스가 없으면 모듈 관리자가 종료(DeviceLost)를 이미 요청했고, 되돌린 교체는 렌더러가 센다(`RHI.SwapFailedCount`).
         if ( _pWindow->isInModalLoopUpdate() == false )
-            (void)getModuleManager()->applyPendingDeviceChange( engine::getSubsystem<QuitRequest>() );
+            (void)getModuleManager()->applyPendingDeviceChange( engine::getSubsystem<QuitRequestSubsystem>() );
 
         _launch.getEngine().endFrame();
         onStartupFrameEnded();
@@ -789,7 +789,7 @@ namespace sw
         // 헤드리스 작업이 정한 코드(시나리오 행렬의 시나리오 결과)가 먼저다.
         if ( _launch.getEngine().isHeadless() && _launch.getEngine().didCommandletFail() && _launch.getEngine().getHeadlessFailureExitCode() != -1 )
             return _launch.getEngine().getHeadlessFailureExitCode();
-        // 기동 단계가 실패하면서 종료 코드를 골랐으면 그 코드다(시나리오 실행의 사용자 데이터 뿌리 거절 — 로드 오류 11, `AutomationUserDataIsolation`).
+        // 기동 단계가 실패하면서 종료 코드를 골랐으면 그 코드다(시나리오 실행의 사용자 데이터 뿌리 거절 — 로드 오류 11, `AutomationUserDataSubsystem`).
         if ( _launch.getEngine().isQuitRequested() && _launch.getEngine().getExitCode() != ProcessExitCode::Passed )
             return static_cast<int32>( _launch.getEngine().getExitCode() );
         // 환경 탓(백엔드가 이 빌드에 없거나 드라이버가 기능을 주지 않음)은 테스트와 스크립트가 건너뜀으로 읽는 코드로 끝낸다. 그 밖은 초기화 실패다 —
@@ -806,8 +806,8 @@ namespace sw
     {
         if ( configTypeName != EngineConfig::StaticType()->_fullyQualifiedName )
             return;
-        const ConfigManager* pConfigManager = _launch.getEngine().getConfigManager();
-        const EngineConfig*  pEngineConfig  = pConfigManager != nullptr ? pConfigManager->getConfig<EngineConfig>() : nullptr;
+        const ConfigSubsystem* pConfigManager = _launch.getEngine().getConfigManager();
+        const EngineConfig*    pEngineConfig  = pConfigManager != nullptr ? pConfigManager->getConfig<EngineConfig>() : nullptr;
         if ( pEngineConfig != nullptr )
             _frameClock.configure( AppInternal::makeFrameClockParams( *pEngineConfig ) );
     }
@@ -817,7 +817,7 @@ namespace sw
         // 사람 입력은 버리기 전에 센다(데모 재생의 "손대면 멈춤"). 무인 자동화는 사람의 마우스와 키보드 입력을 여기서 버린다. 에디터(ImGui)와 게임 입력 둘 다에 닿지 않는다.
         if ( engine::areEngineSubsystemsBound() )
         {
-            InputManager& inputManager = engine::getSubsystem<InputManager>();
+            InputSubsystem& inputManager = engine::getSubsystem<InputSubsystem>();
             inputManager.recordNativeEvent( event );
             if ( inputManager.shouldDropNativeEvent( event ) )
                 return false;
@@ -827,9 +827,9 @@ namespace sw
         GameModuleManager* const pModuleManager    = getModuleManager();
         const bool               bConsumedByEditor = ( pModuleManager != nullptr && pModuleManager->processHostModuleEvent( event ) );
 
-        // 에디터가 가로채지 않았을 때만 게임 InputManager 로 전달한다.
+        // 에디터가 가로채지 않았을 때만 게임 InputSubsystem 로 전달한다.
         if ( bConsumedByEditor == false && engine::areEngineSubsystemsBound() )
-            engine::getSubsystem<InputManager>().processNativeEvent( event );
+            engine::getSubsystem<InputSubsystem>().processNativeEvent( event );
 
         // Win32 OS 수준의 포커스와 활성화(DefWindowProc)가 정상적으로 동작하도록 false 를 반환한다.
         return false;

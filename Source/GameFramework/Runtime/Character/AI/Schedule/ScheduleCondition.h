@@ -3,15 +3,15 @@
  * @brief 일정 조건입니다. 요일, 계절의 날(범위 가능), 주, 날짜 범위, 계절, 날씨, 하루의 때, 게임 플래그 조건식, 태그(관계, 퀘스트), 호감도 단계, 확률을 봅니다.
  * @details 루틴, 일정 블록, 축제, 약속이 같은 조건을 씁니다. 스타듀 밸리의 요일과 비와 하트 일정, 스카이림 Radiant AI 패키지 조건에 해당합니다.
  *          조건은 절(clause)마다 따로 판정해 어느 절이 막았는지 남깁니다. "왜 여기 있나" 추적이 그것을 보여 줍니다.
- *          절마다 공통 어휘의 식(`ConditionExpr`)입니다. `weathers="rain"` 같은 속성은 `weather(rain)` 으로 컴파일하는 줄임말이라 데이터를 옮기지 않습니다.
- *          이 파일이 등록하는 달력 어휘(`weekday` · `season` · `weather` · `phase` · `dayOfSeason` · `week` · `date` · `affinity`)는 스케줄 문맥(`ScheduleConditionSlot`)을 채운 실행기라면 어디서든 씁니다.
+ *          절마다 공통 조건 · 동작의 식(`ConditionExpr`)입니다. `weathers="rain"` 같은 속성은 `weather(rain)` 으로 컴파일하는 줄임말이라 데이터를 옮기지 않습니다.
+ *          이 파일이 등록하는 달력 이름(`weekday` · `season` · `weather` · `phase` · `dayOfSeason` · `week` · `date` · `affinity`)는 스케줄 문맥(`ScheduleConditionSlot`)을 채운 실행기라면 어디서든 씁니다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Encoding/FourCCUtil.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class GameFlags;
     class TagContainer;
     class XMLNode;
@@ -60,15 +61,15 @@ namespace sw
         int32                        _day{ 0 };                ///< 0 부터 센 전체 날. 확률 굴림의 키로 쓴다
         const vector<hashed_string>* _pSeasonOrder{ nullptr }; ///< 한 해의 계절 순서(날짜 범위가 비교한다). 없으면 날짜 범위 절은 거짓이다.
         int32                        _dayOfSeason{ 0 };        ///< 1 부터
-        int32                        _affinity{ 0 };           ///< NPC 의 호감도(관계 단계). 게임이 `ScheduleSystem::setNPCAffinity` 로 넣는다.
+        int32                        _affinity{ 0 };           ///< NPC 의 호감도(관계 단계). 게임이 `ScheduleSimulation::setNPCAffinity` 로 넣는다.
         uint32                       _chanceKey{ 0 };          ///< 확률 굴림의 키. 시드, NPC, 루틴을 섞은 값이다
         DayPhase                     _phase{ DayPhase::Day };
 
-        /** @brief 이 문맥을 게임플레이 문맥의 칸으로 옮깁니다(플래그 · 태그 · 달력 · 날과 키의 씨앗). 이 객체보다 오래 쓰지 않습니다. 행동 트리 · 대화도 이것으로 달력 어휘를 씁니다. */
+        /** @brief 이 문맥을 게임플레이 문맥의 칸으로 옮깁니다(플래그 · 태그 · 달력 · 날과 키의 씨앗). 이 객체보다 오래 쓰지 않습니다. 행동 트리 · 대화도 이것으로 달력 이름를 씁니다. */
         void fillGameplayContext( GameplayContext& outContext ) const;
     };
 
-    /** @brief 달력 어휘가 읽는 칸입니다. */
+    /** @brief 달력 이름가 읽는 칸입니다. */
     struct ScheduleConditionSlot
     {
         using Type                      = const ScheduleConditionContext;
@@ -171,16 +172,14 @@ namespace sw
 
         /** @brief 조건 속성 이름이면 true 입니다. 읽는 쪽이 모르는 속성을 가려낼 때 씁니다. */
         static bool isConditionAttribute( const utf8* pName );
-        /** @brief "a, b;c" 를 이름 목록으로 읽습니다. */
-        static void parseNameList( string_view text, vector<hashed_string>& outListName );
         /** @brief "Dawn,Day" 를 때 마스크로 읽습니다. 모르는 이름은 @p ownerName 과 함께 경고합니다. */
-        static uint8 parsePhaseMask( string_view text, string_view sourceName, string_view ownerName );
+        static uint8 parsePhaseMask( string_view text, ValidationContext& context, string_view ownerName );
 
         /**
-         * @brief 조건 속성을 모두 읽습니다. 어휘에 없는 이름은 경고합니다(데이터 검사가 잡는다).
+         * @brief 조건 속성을 모두 읽습니다. 이름 표에 없는 이름은 경고합니다(데이터 검사가 잡는다).
          * @return 깨진 숫자 · 범위 밖 확률 · 뒤집힌 호감도 범위 · 틀린 식이 있으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool loadFromXML( const XMLNode& node, const ScheduleConditionSchema& vocabulary, string_view sourceName, string_view ownerName );
+        [[nodiscard]] bool loadFromXML( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName );
 
         bool                    isEmpty() const { return _listClause.empty(); }
         ScheduleConditionResult evaluate( const ScheduleConditionContext& context ) const;

@@ -8,11 +8,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/ReflectVisit.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
+#include "Engine/Reflection/ReflectUnit.h"
 #include "Engine/Reflection/ReflectionEnumNames.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
-#include "Engine/Reflection/ReflectionUnits.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
@@ -252,7 +252,7 @@ namespace sw
 
     uint32 ReflectionDocWriter::writeMarkdown( const TypeRegistry& registry, const AbsolutePath& outputDir )
     {
-        if ( FileUtil::ensureDirectoryExists( outputDir ) == false )
+        if ( FileUtil::ensureDirectoryExists( outputDir ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ReflectionDocWriter.CannotCreateReflectionDocs", "Cannot create reflection docs folder '%#'", outputDir.str() );
             return 0;
@@ -309,7 +309,7 @@ namespace sw
                 page.append( makeEnumMarkdown( *pEnum ) );
                 ++enumCount;
             }
-            if ( FileUtil::writeTextFile( outputDir.join( fileName ), page.view() ) == false )
+            if ( FileUtil::writeTextFile( outputDir.join( fileName ), page.view() ).has_value() == false )
                 continue;
             ++fileCount;
             index.appendFormat( "| [%#](%#) | %# | %# |\n", pShownName, fileName, typeCount, enumCount );
@@ -320,7 +320,7 @@ namespace sw
             index.appendFormat( "- [`%#`](%#", pType->_fullyQualifiedName.c_str(), makeModuleFileName( pType->_moduleName ) );
             index.appendFormat( "#%#)\n", ReflectionDocWriterInternal::makeAnchor( pType->_fullyQualifiedName.view() ) );
         }
-        if ( FileUtil::writeTextFile( outputDir.join( "index.md" ), index.view() ) )
+        if ( FileUtil::writeTextFile( outputDir.join( "index.md" ), index.view() ).has_value() )
             ++fileCount;
         SW_LOG_INFO_ID( "ReflectionDocWriter.WroteReflectionDocsFiles", "Wrote reflection docs: %# files, %# types, %# enums -> %#", fileCount, static_cast<uint32>( listType.size() ),
                         static_cast<uint32>( listEnum.size() ), outputDir.str() );

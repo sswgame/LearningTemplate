@@ -9,12 +9,27 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
-#include "Engine/Graphics/RHI/RHITransition.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct RHICommandContextInternal
+        {
+            // 다섯 백엔드의 생성 용도가 모두 허락하는 종류만 받는다(`RHIBufferKind`). 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없고,
+            // 정점 버퍼는 DX12 업로드 힙이라 복사 도착이 못 된다. 간접 인자 용도는 구조 버퍼에만 있다(VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT · WGPUBufferUsage_Indirect).
+            static constexpr RHIBufferKindSet kCopySourceKinds{ RHIBufferKind::Structured, RHIBufferKind::Vertex, RHIBufferKind::GPUVertex };
+            static constexpr RHIBufferKindSet kCopyDestinationKinds{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex };
+            static constexpr RHIBufferKindSet kIndirectArgumentKinds{ RHIBufferKind::Structured };
+            static constexpr RHIBufferKindSet kReadbackKinds{ RHIBufferKind::Readback };
+        };
+    } // namespace
+
     IRHICommandContext::IRHICommandContext()
         : _bRenderPassOpen{ SW_FALSE }
         , _bRenderPassNoBackBuffer{ SW_FALSE }
@@ -244,8 +259,15 @@ namespace sw
 
     void IRHICommandContext::updateConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size )
     {
-        getContextDevice().getContractValidator().recordConstantBufferWrite( buffer, 0, getContextDevice().getDrawDiagnostics() );
-        updateConstantBufferNative( buffer, pData, size );
+        IRHIDevice& device = getContextDevice();
+        device.getContractValidator().recordConstantBufferWrite( buffer, 0, device.getDrawDiagnostics() );
+        // 쓰기 칸(프레임 칸 하나)을 넘는 쓰기를 다섯 백엔드가 같이 거절한다. 백엔드마다 보면 DX12 · Vulkan 은 잘리고 DX11 은 매핑 뒤 메모리를 덮었다.
+        IRHIResourceFactory* const pFactory = device.getResourceFactory();
+        if ( pFactory == nullptr || pFactory->requireBufferKind( buffer, { RHIBufferKind::Constant }, "updateConstantBuffer" ) == false )
+            return;
+        const RHICheckedBufferWrite write = RHICheckedBufferWrite::check( buffer, pFactory->findBufferAccessBytes( buffer ), 0, pData, size, "updateConstantBuffer" );
+        if ( write.isEmpty() == false )
+            updateConstantBufferNative( write );
     }
 
     void IRHICommandContext::endRenderPass()
@@ -294,14 +316,30 @@ namespace sw
 
     void IRHICommandContext::drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
-        if ( isDrawAllowed() )
-            drawIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
+        using Internal = RHICommandContextInternal;
+        if ( isDrawAllowed() == false || requireBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
+            return;
+        if ( countBuffer != 0 && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
+            return;
+        drawIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
     }
 
     void IRHICommandContext::drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
-        if ( isDrawAllowed() )
-            drawIndexedIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
+        using Internal = RHICommandContextInternal;
+        if ( isDrawAllowed() == false || requireBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
+            return;
+        if ( countBuffer != 0 && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
+            return;
+        // 간접 인자의 firstIndex 는 GPU 가 쓰므로 GL 은 인덱스 버퍼 바인딩 오프셋을 더할 자리가 없다(D3D12 · Vulkan 은 바인딩에 싣는다). 다섯 백엔드가 같게 그리도록 오프셋 0 만 받는다.
+        // 부르는 곳은 FrameRecorderDraw 의 drawGroupArgs 하나이고 오프셋 0 으로 건다(2026-11-27 전수 확인).
+        if ( _bindings._geometry._index._offset != 0 )
+        {
+            SW_LOG_ERROR_ID( "RHI.IndirectIndexOffset", "drawIndexedIndirect: the index buffer is bound at offset %# - indirect draws take offset 0 (put the start in the arguments' firstIndex)",
+                             _bindings._geometry._index._offset );
+            return;
+        }
+        drawIndexedIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
     }
 
     void IRHICommandContext::setComputePipelineState( RHIPipelineStateHandle pso )
@@ -335,8 +373,15 @@ namespace sw
     void IRHICommandContext::dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
         endRenderPassBefore( "dispatchIndirect" );
+        if ( requireBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
+            return;
         recordComputeBindings();
         dispatchIndirectNative( argumentBuffer, argumentBufferOffset );
+    }
+
+    bool IRHICommandContext::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const
+    {
+        return getContextDevice().getResourceFactory()->requireBufferKind( buffer, allowed, pOperation );
     }
 
     bool IRHICommandContext::isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const
@@ -413,6 +458,8 @@ namespace sw
                 case RHITextureState::UnorderedAccess:
                     prepareTextureForUnorderedAccessNative( transition._texture );
                     break;
+                case RHITextureState::Count: // 끝 표식이라 상태가 아니다
+                    break;
             }
         }
     }
@@ -421,10 +468,26 @@ namespace sw
     {
         if ( isTextureHandleValid( src, "blitTexture(src)" ) == false || isTextureHandleValid( dst, "blitTexture(dst)" ) == false )
             return;
+        // 허용 조합은 여기 한 곳이 정한다(RHICheckedTextureBlit). 백버퍼는 장치가 채택한 형식 · 논리 크기이고, 미리 돌린 서피스(Android)의 이미지는 논리 크기와 달라 받지 않는다.
+        IRHIDevice&                device   = getContextDevice();
+        const IRHIResourceFactory* pFactory = device.getResourceFactory();
+        const bool                 bBackOk  = device.getSurfaceTransform() == RHISurfaceTransform::Identity;
+        const RHITextureInfo       backInfo = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), device.getBackBufferWidth(), device.getBackBufferHeight() );
+        RHITextureInfo             srcInfo{};
+        RHITextureInfo             dstInfo{};
+        const auto                 describe = [&]( RHITextureHandle texture, RHITextureInfo& outInfo ) -> const RHITextureInfo*
+        {
+            if ( texture == kRHIBackBufferTexture )
+                return bBackOk ? &backInfo : nullptr;
+            return pFactory != nullptr && pFactory->describeTexture( texture, outInfo ) ? &outInfo : nullptr;
+        };
+        const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, srcInfo ), dst, describe( dst, dstInfo ), device.getCapabilities()._bBlitChannelSwizzle != SW_FALSE, "blitTexture" );
+        if ( blit.isEmpty() )
+            return;
         endRenderPassBefore( "blitTexture" );
         recordTextureUse( src );
         recordTextureUse( dst );
-        blitTextureNative( src, dst );
+        blitTextureNative( blit );
     }
 
     void IRHICommandContext::recordBufferUse( RHIBufferHandle buffer )
@@ -466,18 +529,16 @@ namespace sw
 
     void IRHICommandContext::copyBufferToReadback( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
     {
-        const uint64 sourceBytes   = findBufferBytes( source );
-        const uint64 readbackBytes = findBufferBytes( readback );
-        if ( sourceBytes == 0 || readbackBytes == 0 )
-            return; // 놓은 핸들이다
-        if ( sizeBytes > sourceBytes || sizeBytes > readbackBytes )
-        {
-            SW_LOG_ERROR_ID( "RHI.CopyBufferToReadbackOutside", "copyBufferToReadback: %# bytes do not fit the source (%# bytes) and the readback buffer (%# bytes); skipped", sizeBytes, sourceBytes, readbackBytes );
+        const RHICheckedBufferReadback copy =
+            RHICheckedBufferReadback::check( source, findBufferBytes( source ), readback, findBufferBytes( readback ), sizeBytes, "copyBufferToReadback" );
+        using Internal    = RHICommandContextInternal;
+        const bool bKinds = copy.isEmpty() == false && requireBufferKind( source, Internal::kCopySourceKinds, "copyBufferToReadback" ) &&
+                            requireBufferKind( readback, Internal::kReadbackKinds, "copyBufferToReadback" );
+        if ( bKinds == false )
             return;
-        }
         endRenderPassBefore( "copyBufferToReadback" );
         recordBufferUse( source );
-        copyBufferToReadbackNative( source, readback, sizeBytes );
+        copyBufferToReadbackNative( copy );
     }
 
     void IRHICommandContext::copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )
@@ -499,6 +560,9 @@ namespace sw
                              destinationOffset, destinationBytes );
             return;
         }
+        using Internal = RHICommandContextInternal;
+        if ( requireBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false || requireBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
+            return;
         endRenderPassBefore( "copyBufferRegion" );
         recordBufferUse( destination );
         recordBufferUse( source );
@@ -510,6 +574,14 @@ namespace sw
         endRenderPassBefore( "uavBarrier" );
         uavBarrierNative( buffer );
     }
+
+#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
+    void IRHICommandContext::fullBarrier()
+    {
+        endRenderPassBefore( "fullBarrier" );
+        fullBarrierNative();
+    }
+#endif
 
     void IRHICommandContext::beginTextureAlias( RHITextureHandle texture )
     {

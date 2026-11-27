@@ -8,10 +8,10 @@
 #pragma once
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw::editor

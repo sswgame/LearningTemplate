@@ -13,7 +13,7 @@
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw::editor
 {
@@ -69,7 +69,7 @@ namespace sw::editor
     {
     }
 
-    bool ProfilerScopeHistory::capture( const FrameProfiler& profiler )
+    bool ProfilerScopeHistory::capture( const FrameProfilerSubsystem& profiler )
     {
         // 프로파일러가 프레임을 접을 때마다 번호가 바뀐다(측정 세션의 워밍업 뒤 reset 은 0 으로 되돌린다 — 그것도 "바뀜" 이다).
         const uint64 profilerFrame = profiler.getFrameCount();
@@ -215,13 +215,13 @@ namespace sw::editor
             }
             text += "\n";
         }
-        return FileUtil::writeTextFile( filePath, text );
+        return FileUtil::writeTextFile( filePath, text ).has_value();
     }
 
     bool ProfilerScopeHistory::loadFromFile( const AbsolutePath& filePath )
     {
         string text;
-        if ( FileUtil::readTextFile( filePath, text ) == false )
+        if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
             return false;
         const string_splitter listLine( text, '\n' );
         if ( listLine.getCount() < 3 || StringUtil::trim( listLine[0] ) != ProfilerScopeHistoryInternal::kCaptureHeader )

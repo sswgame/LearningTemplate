@@ -6,7 +6,7 @@
  *          (빠뜨리면 C++ 컴파일이 멈추므로 조용히 갈라지지 않는다).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw::shadermath
@@ -36,6 +36,7 @@ namespace sw::shadermath
         return value - std::floor( value );
     }
     using std::abs;
+    using std::acos;
     using std::cos;
     using std::exp2;
     using std::floor;

@@ -2,7 +2,7 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
@@ -108,7 +108,7 @@ SW_TEST_CASE( AssetComposerTest, DocumentTableRowParses )
 }
 
 /** @brief [AssetComposerTest] 규칙 표는 코드 뿌리라 배포 팩에 담긴다 — 표가 `Config/Dev` 에 있던 때는 배포 구성의 카탈로그 층이 표를 읽지 못해 오류로 멈췄다 */
-SW_TEST_CASE( AssetComposerTest, RuleTableIsACookRootResource )
+SW_TEST_CASE( AssetComposerTest, RuleTableIsACookRootAsset )
 {
     SW_EXPECT_TRUE( AssetCookRoot::hasRoot( DataCatalogInheritance::kTableAssetID ) );
     string text;

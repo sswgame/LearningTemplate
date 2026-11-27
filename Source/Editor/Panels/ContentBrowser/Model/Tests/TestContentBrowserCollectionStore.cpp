@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserCollectionStore.h"
 
@@ -94,9 +94,9 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, PartlyReadFileIsNotOverwritten 
     const AbsolutePath root   = test::makeScratchPath( "CollectionsUnread" );
     const AbsolutePath local  = root.join( "local.txt" );
     const AbsolutePath shared = root.join( "shared.txt" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ).has_value() );
     constexpr string_view kConflicted = "collection\tKit\ta.mesh\n<<<<<<< HEAD\ncollection\tKit\tb.mesh\n";
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, kConflicted ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, kConflicted ).has_value() );
 
     ContentBrowserCollectionStore collections;
     SW_EXPECT_LOG( "ContentBrowserCollectionStore.NotRead" );
@@ -106,11 +106,11 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, PartlyReadFileIsNotOverwritten 
     SW_EXPECT_LOG( "ContentBrowserCollectionStore.NotOverwritten" );
     SW_EXPECT_FALSE( collections.saveFile( shared, true ) );
     string text;
-    SW_EXPECT_TRUE( FileUtil::readTextFile( shared, text ) && text == kConflicted );
+    SW_EXPECT_TRUE( FileUtil::readTextFile( shared, text ).has_value() && text == kConflicted );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, "collection\tKit\ta.mesh\n\n" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, "collection\tKit\ta.mesh\n\n" ).has_value() );
     collections.loadFiles( local, shared );
     SW_EXPECT_TRUE( collections.saveFile( shared, true ) );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

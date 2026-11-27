@@ -4,10 +4,11 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/VFX/VFXCPUSimulation.h"
@@ -69,14 +70,14 @@ namespace
         {
             VFXEmitterDef emitter = makeEmitter();
             pBreak( emitter );
-            SW_EXPECT_FALSE_MSG( emitter.validate( "test" ), pWhat );
+            SW_EXPECT_FALSE_MSG( ValidationContext::validateAndReport( emitter, "test" ), pWhat );
         }
 
         static void expectAccepted( const utf8* pWhat, BreakFunction pChange )
         {
             VFXEmitterDef emitter = makeEmitter();
             pChange( emitter );
-            SW_EXPECT_TRUE_MSG( emitter.validate( "test" ), pWhat );
+            SW_EXPECT_TRUE_MSG( ValidationContext::validateAndReport( emitter, "test" ), pWhat );
         }
 
         static string makeCurveXML( const utf8* pTag )
@@ -106,7 +107,7 @@ namespace
         static constexpr string_view kValidAttributes = "_name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _blendMode=\"Additive\" _maxParticles=\"64\" _duration=\"1\" _spawnRate=\"40\" "
                                                         "_lifetimeMin=\"0.4\" _lifetimeMax=\"0.8\" _velocityMin=\"-1, 2, -1\" _velocityMax=\"1, 4, 1\" _gravity=\"0, -9.8, 0\"";
 
-        [[nodiscard]] static bool writeScratchFile( const AbsolutePath& path, string_view text ) { return FileUtil::writeFile( path, reinterpret_cast<const uint8*>( text.data() ), text.size() ); }
+        [[nodiscard]] static bool writeScratchFile( const AbsolutePath& path, string_view text ) { return FileUtil::writeFile( path, reinterpret_cast<const uint8*>( text.data() ), text.size() ).has_value(); }
     };
     using Util = VFXEffectDefTestUtil;
 
@@ -168,16 +169,16 @@ SW_TEST_CASE( VFXEffectDefTest, UserParameterNamesAreChecked )
     VFXEffectDef effect;
     effect._listEmitter.push_back( Util::makeEmitter() );
     effect._listEmitter[0]._tintParameter = "Tint";
-    SW_EXPECT_FALSE( effect.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 
     VFXUserParameterDef tint;
     tint._name = "Tint";
     effect._listUserParameter.push_back( tint );
-    SW_EXPECT_TRUE( effect.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( effect, "test" ) );
     SW_REQUIRE_NOT_NULL( effect.findUserParameter( "Tint" ) );
 
     effect._listUserParameter.push_back( tint );
-    SW_EXPECT_FALSE( effect.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] 사용자 값은 낸 입자의 색 · 크기에 곱하고 시뮬레이션 상태는 건드리지 않는다 */
@@ -263,10 +264,10 @@ SW_TEST_CASE( VFXEffectDefTest, RainOcclusionNeedsKill )
     VFXEmitterDef emitter      = Util::makeEmitter();
     emitter._collision._mode   = VFXCollisionMode::Kill;
     emitter._collision._method = VFXCollisionMethod::RainOcclusion;
-    SW_EXPECT_TRUE( emitter.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
     SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
     emitter._collision._mode = VFXCollisionMode::Bounce;
-    SW_EXPECT_FALSE( emitter.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( emitter, "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] 방출기의 대상은 모듈의 교집합이고, 빠진 대상의 까닭은 그 모듈 칸 이름이다 */
@@ -296,7 +297,7 @@ SW_TEST_CASE( VFXEffectDefTest, NoSimulationTargetFailsValidation )
     emitter._collision._mode   = VFXCollisionMode::Bounce;
     emitter._collision._method = static_cast<VFXCollisionMethod>( 200 );
     SW_EXPECT_TRUE( emitter.computeSupportedTargets().isEmpty() );
-    SW_EXPECT_FALSE( emitter.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( emitter, "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] 필수 칸이 빠지거나 값이 틀린 칸은 각각 혼자서 검증을 지게 한다 */
@@ -422,7 +423,7 @@ SW_TEST_CASE( VFXEffectDefTest, BoundaryValuesAreAccepted )
         emitter._collision._mode   = VFXCollisionMode::Bounce;
         emitter._collision._method = VFXCollisionMethod::PhysicsRaycast;
     } );
-    SW_EXPECT_TRUE( Util::makeMeshEmitter().validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( Util::makeMeshEmitter(), "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] 메시 입자는 메시가 필수이고 텍스처를 받지 않는다 */
@@ -431,10 +432,10 @@ SW_TEST_CASE( VFXEffectDefTest, MeshModeRules )
     SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
     VFXEmitterDef noMesh = Util::makeMeshEmitter();
     noMesh._mesh._meshID.clear();
-    SW_EXPECT_FALSE( noMesh.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( noMesh, "test" ) );
     VFXEmitterDef withTexture = Util::makeMeshEmitter();
     withTexture._texturePath  = "game/vfx/spark.dds";
-    SW_EXPECT_FALSE( withTexture.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( withTexture, "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] 더하기 블렌드는 그리는 순서와 무관하다 — 정렬 모드를 주면 로드 오류다(알파 빌보드는 받는다) */
@@ -444,12 +445,12 @@ SW_TEST_CASE( VFXEffectDefTest, AdditiveWithSortModeIsLoadError )
     VFXEmitterDef additive = Util::makeEmitter();
     additive._blendMode    = VFXBlendMode::Additive;
     additive._sortMode     = VFXSortMode::ViewDepth;
-    SW_EXPECT_FALSE( additive.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( additive, "test" ) );
     additive._sortMode = VFXSortMode::None;
-    SW_EXPECT_TRUE( additive.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( additive, "test" ) );
     VFXEmitterDef alpha = Util::makeEmitter();
     alpha._sortMode     = VFXSortMode::OldestFirst;
-    SW_EXPECT_TRUE( alpha.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( alpha, "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] 띠는 태어난 순서가 모양이고 메시는 머티리얼이 그린다 — 정렬 모드를 주면 로드 오류다 */
@@ -459,10 +460,10 @@ SW_TEST_CASE( VFXEffectDefTest, RibbonWithSortModeIsLoadError )
     VFXEmitterDef ribbon = Util::makeEmitter();
     ribbon._renderMode   = VFXRenderMode::Ribbon;
     ribbon._sortMode     = VFXSortMode::YoungestFirst;
-    SW_EXPECT_FALSE( ribbon.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( ribbon, "test" ) );
     VFXEmitterDef mesh = Util::makeMeshEmitter();
     mesh._sortMode     = VFXSortMode::ViewDepth;
-    SW_EXPECT_FALSE( mesh.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( mesh, "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] GPU 로 도는 방출기의 정렬(뷰 깊이 · 나이 순서 모두)은 워크그룹 하나(512)까지다 — 넘으면 정렬을 건너뛰지 않고 로드 오류다. CPU 전용 방출기는 한도가 없다 */
@@ -473,15 +474,15 @@ SW_TEST_CASE( VFXEffectDefTest, GPUViewDepthOverSortLimitIsLoadError )
     gpu._sortMode     = VFXSortMode::ViewDepth;
     gpu._maxParticles = VFXEmitterDef::kMaxGPUSortedParticles;
     SW_EXPECT_TRUE( gpu.computeSupportedTargets().has( VFXSimulationTarget::GPU ) );
-    SW_EXPECT_TRUE( gpu.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( gpu, "test" ) );
     gpu._maxParticles = VFXEmitterDef::kMaxGPUSortedParticles + 1u;
-    SW_EXPECT_FALSE( gpu.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( gpu, "test" ) );
     gpu._sortMode = VFXSortMode::OldestFirst; // 나이 순서도 같은 워크그룹 정렬이라 한도가 걸린다(RN-15 결정 5 를 넓혔다)
-    SW_EXPECT_FALSE( gpu.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( gpu, "test" ) );
     gpu._sortMode = VFXSortMode::YoungestFirst;
-    SW_EXPECT_FALSE( gpu.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( gpu, "test" ) );
     gpu._maxParticles = VFXEmitterDef::kMaxGPUSortedParticles;
-    SW_EXPECT_TRUE( gpu.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( gpu, "test" ) );
 
     VFXEmitterDef cpuOnly      = Util::makeEmitter();
     cpuOnly._sortMode          = VFXSortMode::ViewDepth;
@@ -489,7 +490,7 @@ SW_TEST_CASE( VFXEffectDefTest, GPUViewDepthOverSortLimitIsLoadError )
     cpuOnly._collision._mode   = VFXCollisionMode::Bounce;
     cpuOnly._collision._method = VFXCollisionMethod::PhysicsRaycast; // CPU 전용 모듈
     SW_EXPECT_FALSE( cpuOnly.computeSupportedTargets().has( VFXSimulationTarget::GPU ) );
-    SW_EXPECT_TRUE( cpuOnly.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( cpuOnly, "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] 효과는 방출기가 하나 이상이고 이름이 겹치지 않으며, 방출기 하나의 오류도 효과를 지게 한다 */
@@ -500,18 +501,18 @@ SW_TEST_CASE( VFXEffectDefTest, EffectValidationRules )
     SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
 
     VFXEffectDef effect;
-    SW_EXPECT_FALSE( effect.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 
     effect._listEmitter.push_back( Util::makeEmitter( "A" ) );
     effect._listEmitter.push_back( Util::makeEmitter( "B" ) );
-    SW_EXPECT_TRUE( effect.validate( "test" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( effect, "test" ) );
 
     effect._listEmitter.push_back( Util::makeEmitter( "A" ) );
-    SW_EXPECT_FALSE( effect.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 
     effect._listEmitter.pop_back();
     effect._listEmitter[1]._duration = 0.0f;
-    SW_EXPECT_FALSE( effect.validate( "test" ) );
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] 파일을 읽으면 값이 칸에 들어오고 뒤집어 적은 커브 키는 시각 순으로 정렬된다 */
@@ -609,7 +610,7 @@ SW_TEST_CASE( VFXEffectDefTest, SharedCacheGivesOneObjectAndReloadDetaches )
 {
     const test::ScopedScratchDomain domain;
     const string                    id = test::ScopedScratchDomain::makeID( "sparks.vfx.xml" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sparks.vfx.xml" ), Util::makeEffectXML( Util::kValidAttributes ) ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sparks.vfx.xml" ), Util::makeEffectXML( Util::kValidAttributes ) ).has_value() );
 
     const shared_ptr<const VFXEffectDef> pHeld  = SharedAssetCache<VFXEffectDef>::acquire( id ).snapshot();
     const shared_ptr<const VFXEffectDef> pAgain = SharedAssetCache<VFXEffectDef>::acquire( id ).snapshot();
@@ -622,7 +623,7 @@ SW_TEST_CASE( VFXEffectDefTest, SharedCacheGivesOneObjectAndReloadDetaches )
     const size_t at      = changed.find( "_maxParticles=\"64\"" );
     SW_REQUIRE_TRUE( at != string::npos );
     changed.replace( at, string_view( "_maxParticles=\"64\"" ).size(), "_maxParticles=\"128\"" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sparks.vfx.xml" ), changed ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sparks.vfx.xml" ), changed ).has_value() );
     SW_REQUIRE_TRUE( SharedAssetCache<VFXEffectDef>::reloadShared( id ) );
     SW_EXPECT_EQUAL( 64u, pHeld->_listEmitter[0]._maxParticles ); // 쥔 쪽은 옛 객체 그대로(Detach)
 

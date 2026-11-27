@@ -1,17 +1,17 @@
 /**
  * @file CharacterController2DComponent.h
- * @brief 캐릭터 컨트롤러(2D) — 선 캡슐 하나를 Box2D 무버(`b2World_CastMover` · `b2SolvePlanes`)로 움직입니다.
+ * @brief 캐릭터 컨트롤러(2D) — 선 캡슐 하나를 2D 씬의 캐릭터 무버(쓸기 · 닿은 평면 풀기)로 움직입니다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsField.h"
-#include "Engine/Physics/PhysicsTypes.h"
+#include "Engine/Physics/PhysicsBodyType.h"
+#include "Engine/Physics/PhysicsFieldSample.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -39,7 +39,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 입력 칸(`PhysicsPoseStore` 의 캐릭터 저장소)을 받습니다. */
+        /** @brief 입력 칸(`PhysicsPoseStoreSubsystem` 의 캐릭터 저장소)을 받습니다. */
         CharacterController2DComponent();
         /** @brief 입력 칸을 놓습니다. */
         ~CharacterController2DComponent() override;
@@ -86,7 +86,7 @@ namespace sw
         void onPhysicsFrameBegin( const FixedStepContext& context );
         void onPrePhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
         /** @brief 이어받은 운동(떨어지던 속도 · 공중 관성)과 대기 중인 점프 · 발사를 다음 스텝에 지웁니다(3D `stopMovementImmediately` 와 같은 계약). */
         void resetMotion() override;
 
@@ -122,7 +122,7 @@ namespace sw
 
         SW_TRANSIENT PhysicsCharacterHandle     _character;
         SW_TRANSIENT PhysicsCharacterState2D    _state;
-        PhysicsCommandPage<CharacterCommand2D>* _pCommandPage; ///< 입력 칸이 든 페이지 — 이동 요청 · 점프 대기(`PhysicsPoseStore::getCommandStore`)
+        PhysicsCommandPage<CharacterCommand2D>* _pCommandPage; ///< 입력 칸이 든 페이지 — 이동 요청 · 점프 대기(`PhysicsPoseStoreSubsystem::getCommandStore`)
         SW_TRANSIENT uint32                     _commandSlot;  ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)
         SW_TRANSIENT float2                     _previousPosition;
         SW_TRANSIENT float3                     _worldPosition;      ///< 트랜스폼에서 마지막으로 읽은 월드 자리(Z 를 쓴다). 변경 번호가 같으면 그대로다

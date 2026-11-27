@@ -10,14 +10,14 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 
 namespace sw
 {

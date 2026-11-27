@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
@@ -41,10 +41,10 @@ namespace sw
 
 namespace sw
 {
-    bool FacialRig::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool FacialRig::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         *this = FacialRig{};
-        return finishLoad( ReflectedXMLFile::loadDescFromText( xml, sourceLabel, *this ), sourceLabel );
+        return finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this ), sourceLabel );
     }
 
     bool FacialRig::finishLoad( const bool bRead, string_view sourceLabel )

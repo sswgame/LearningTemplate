@@ -2,8 +2,8 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Network/Transport/NetEmulation.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/NetEmulationPresetTable.h"
@@ -62,7 +62,7 @@ namespace
 SW_TEST_CASE_EACH( NetEmulationPresetTableTest, BrokenTableIsRejectedAtLoad, kArrBrokenPresetTable )
 {
     const AbsolutePath path = test::makeScratchPath( "broken.presets.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, param._pXML ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, param._pXML ).has_value() );
     SW_EXPECT_LOG( param._pExpectedID );
     NetEmulationPresetTable table;
     SW_EXPECT_FALSE_MSG( table.loadFromDiskFile( path ), param._pXML );

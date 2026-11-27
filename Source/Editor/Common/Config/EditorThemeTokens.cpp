@@ -7,14 +7,14 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
+#include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
-#include "Editor/Common/Config/EditorThemeKey.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
@@ -41,7 +41,7 @@ namespace sw::editor
             static bool addThemeName( void* pContext, const DirectoryEntry& entry )
             {
                 string_view fileName;
-                FileUtil::getFileNamePart( entry._path, fileName );
+                PathText::getFileNamePart( entry._path, fileName );
                 const string_view extension{ EditorThemeTokens::kExtension };
                 if ( entry._bDirectory == false && StringUtil::endsWith( fileName, extension, true ) )
                     static_cast<vector<string>*>( pContext )->emplace_back( fileName.substr( 0, fileName.size() - extension.size() ) );
@@ -64,7 +64,7 @@ namespace sw::editor
                         return unexpected( Error{ ErrorKind::Cycle, "the _base chain is a cycle or too deep", path.str() } );
                     listPath.push_back( path );
                     EditorThemeDef&        layer  = listLayer.emplace_back();
-                    const ConfigReadResult result = ConfigManager::readConfigFile( layer, path );
+                    const ConfigReadResult result = ConfigSubsystem::readConfigFile( layer, path );
                     if ( result == ConfigReadResult::Missing )
                         return unexpected( Error{ ErrorKind::NotFound, "theme token file not found", path.str() } );
                     if ( result != ConfigReadResult::Loaded )
@@ -100,7 +100,7 @@ namespace sw::editor
 {
     DiskPath EditorThemeTokens::getFolderPath()
     {
-        return EditorPaths::findContentFolder( FileUtil::joinPath( constant::path::kEditorPack, kFolderName ) );
+        return EditorPaths::findContentFolder( PathText::joinPath( constant::path::kEditorPack, kFolderName ) );
     }
 
     void EditorThemeTokens::listThemeNames( vector<string>& outListName )
@@ -136,7 +136,7 @@ namespace sw::editor
         return config;
     }
 
-    bool EditorThemeTokens::loadThemeResource( const AssetID& id, EditorThemeConfig& outConfig )
+    bool EditorThemeTokens::loadThemeAsset( const AssetID& id, EditorThemeConfig& outConfig )
     {
         const string&            assetID   = id.str();
         const optional<DiskPath> themeFile = editor::getSubsystem<AssetPaths>().findLooseFile( assetID );
@@ -223,5 +223,5 @@ namespace sw::editor
      * @brief 에디터 테마 토큰 파일(`editor/theme/<이름>.tokens.json`)의 데이터 종류입니다.
      * @details 스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다. 에디터만 읽는 데이터라 에디터 팩에 두고 에디터 쪽에서 등록합니다.
      */
-    SW_ASSET_TYPE( EditorTheme, AssetTypeDef::makeDataFile( "editortheme", AssetPathRule{ "editor/theme/", {}, EditorThemeTokens::kExtension }, AssetTypeLoader::with<EditorThemeConfig, &EditorThemeTokens::loadThemeResource>( MemoryTag::Editor ) ) );
+    SW_ASSET_TYPE( EditorThemeSubsystem, AssetTypeDef::makeDataFile( "editortheme", AssetPathRule{ "editor/theme/", {}, EditorThemeTokens::kExtension }, AssetTypeLoader::with<EditorThemeConfig, &EditorThemeTokens::loadThemeAsset>( MemoryTag::Editor ) ) );
 } // namespace sw::editor

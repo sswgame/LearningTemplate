@@ -18,9 +18,9 @@
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandleEdit.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandle.h"
 
 #include <imgui.h>
 #include <cmath>

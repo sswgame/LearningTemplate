@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
 
@@ -31,7 +31,7 @@ namespace
 SW_TEST_CASE( RhythmChartTest, NotesAreSortedTimedAndCounted )
 {
     sw::RhythmChart chart;
-    SW_REQUIRE_TRUE( chart.loadFromXMLText( kChartText, "test" ) );
+    SW_REQUIRE_TRUE( chart.loadFromDetachedText( kChartText, "test" ) );
     SW_EXPECT_EQUAL( sw::string( "Song" ), chart.getTitle() );
     SW_EXPECT_EQUAL( sw::string( "Band" ), chart.getArtist() );
     SW_EXPECT_EQUAL( 3, chart.getLevel() );
@@ -60,7 +60,7 @@ SW_TEST_CASE( RhythmChartTest, NotesAreSortedTimedAndCounted )
 SW_TEST_CASE( RhythmChartTest, ConvertsAcrossStopsAndBpmChanges )
 {
     sw::RhythmChart chart;
-    SW_REQUIRE_TRUE( chart.loadFromXMLText( kChartText, "test" ) );
+    SW_REQUIRE_TRUE( chart.loadFromDetachedText( kChartText, "test" ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), chart.getTimingPoints().size() );
 
     SW_EXPECT_NEAR( -1.0f, chart.convertSecondsToBeat( 0.0f ), kTolerance );
@@ -86,7 +86,7 @@ SW_TEST_CASE( RhythmChartTest, ConvertsAcrossStopsAndBpmChanges )
 SW_TEST_CASE( RhythmChartTest, NoteYFollowsScrollMode )
 {
     sw::RhythmChart chart;
-    SW_REQUIRE_TRUE( chart.loadFromXMLText( kChartText, "test" ) );
+    SW_REQUIRE_TRUE( chart.loadFromDetachedText( kChartText, "test" ) );
     SW_EXPECT_NEAR( 1.0f, chart.computeNoteY( 10.0f, 5.5f, 2.0f, sw::RhythmScrollMode::ConstantSpeed ), kTolerance );
     SW_EXPECT_NEAR( 2.0f, chart.computeNoteY( 10.0f, 5.5f, 2.0f, sw::RhythmScrollMode::FollowBpm ), kTolerance );
     // 정지 중(3 초)에는 박 기반 위치가 박 4 에서 멈춘다: (6 - 4) x 0.5 x 1
@@ -99,7 +99,7 @@ SW_TEST_CASE( RhythmChartTest, NoteYFollowsScrollMode )
 SW_TEST_CASE( RhythmChartTest, MeasureLinesFollowMeasureChanges )
 {
     sw::RhythmChart chart;
-    SW_REQUIRE_TRUE( chart.loadFromXMLText( kChartText, "test" ) );
+    SW_REQUIRE_TRUE( chart.loadFromDetachedText( kChartText, "test" ) );
     sw::vector<float32> listBeat;
     chart.fillMeasureLineBeats( 14.0f, listBeat );
     const float32 arrExpected[] = { 0.0f, 4.0f, 8.0f, 11.0f, 14.0f };
@@ -116,7 +116,7 @@ SW_TEST_CASE( RhythmChartTest, MeasureLinesFollowMeasureChanges )
 SW_TEST_CASE( RhythmChartTest, RootBpmIsUsedWithoutBpmElements )
 {
     sw::RhythmChart chart;
-    SW_REQUIRE_TRUE( chart.loadFromXMLText( R"(<Chart lanes="1" bpm="60"><Note lane="0" beat="3"/></Chart>)", "test" ) );
+    SW_REQUIRE_TRUE( chart.loadFromDetachedText( R"(<Chart lanes="1" bpm="60"><Note lane="0" beat="3"/></Chart>)", "test" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), chart.getNotes().size() );
     SW_EXPECT_NEAR( 3.0f, chart.getNotes()[0]._time, kTolerance );
     SW_EXPECT_NEAR( 60.0f, chart.getBaseBpm(), kTolerance );
@@ -129,7 +129,7 @@ SW_TEST_CASE( RhythmChartTest, OverlappingNoteFailsTheChart )
 {
     SW_EXPECT_LOG( "RhythmChart.NoteOverlap" ); // 기대 로그는 동작 앞에 선언해야 받는다
     sw::RhythmChart chart;
-    SW_EXPECT_FALSE( chart.loadFromXMLText(
+    SW_EXPECT_FALSE( chart.loadFromDetachedText(
         R"(<Chart lanes="2"><Note lane="0" beat="1" endBeat="3"/><Note lane="0" beat="2"/><Note lane="1" beat="2"/></Chart>)", "test" ) );
     SW_EXPECT_EQUAL( size_t( 2 ), chart.getNotes().size() );
 }
@@ -143,10 +143,10 @@ SW_TEST_CASE( RhythmChartTest, InvalidElementsAndEmptyChartFail )
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "RhythmChart.NoNotes" );
     sw::RhythmChart chart;
-    SW_EXPECT_FALSE( chart.loadFromXMLText(
+    SW_EXPECT_FALSE( chart.loadFromDetachedText(
         R"(<Chart lanes="2"><Note lane="5" beat="1"/><Note lane="0" beat="2" endBeat="1"/><Foo/><Note lane="1" beat="3"/></Chart>)", "test" ) );
     SW_EXPECT_EQUAL( size_t( 1 ), chart.getNotes().size() );
 
     sw::RhythmChart emptyChart;
-    SW_EXPECT_FALSE( emptyChart.loadFromXMLText( "<Chart/>", "test" ) );
+    SW_EXPECT_FALSE( emptyChart.loadFromDetachedText( "<Chart/>", "test" ) );
 }

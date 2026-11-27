@@ -7,13 +7,14 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class AbsolutePath;
     struct NetEmulationConditions;
 
     /** @brief 회선 프리셋 하나입니다(한 방향). 단위는 전역 변수 `gv_netEmulation*` 와 같습니다. */

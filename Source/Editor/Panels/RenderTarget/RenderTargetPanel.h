@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -24,7 +24,7 @@ namespace sw::editor
     class RenderTargetPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "render_targets";
 
         /** @brief 렌더 타깃 창을 만듭니다. 도구 창이므로 닫힌 채로 시작합니다. */
@@ -53,15 +53,19 @@ namespace sw::editor
         /** @brief 선택한 타깃이 깊이 어태치먼트이면 true 입니다. */
         bool isSelectedDepth() const;
         /** @brief 현재 보고 있는 채널을 반환합니다. */
-        RenderTargetChannel getChannel() const { return _viewState._viewSettings._channel; }
+        RenderTargetChannel getChannel() const { return _viewState._viewOptions._channel; }
         /** @brief 깊이를 선형화해 보면 true 입니다. */
-        bool isDepthLinearized() const { return _viewState._viewSettings._bLinearizeDepth != SW_FALSE; }
+        bool isDepthLinearized() const { return _viewState._viewOptions._bLinearizeDepth != SW_FALSE; }
         /** @brief 마우스 아래 픽셀 값을 마지막으로 읽었으면 true 입니다. 마우스가 미리보기 밖으로 나가도 값은 남습니다. */
         bool hasProbedPixel() const { return _viewState._bProbedPixel != SW_FALSE; }
         /** @brief 마지막으로 읽은 픽셀 값입니다. */
         const float4& getProbedPixel() const { return _viewState._probedPixel; }
         /** @brief 선택한 타깃에 쓰는 패스 수와 읽는 패스 수의 합입니다(생산자 · 소비자 표시 — 감시 값 `Editor.RenderTargetPassUses`). 선택이 없으면 0 입니다. */
         uint32 getSelectedPassUseCount() const;
+        /** @brief 스냅샷 분포에 센 값 수입니다(감시 값 `Editor.RenderTargetHistogramCount`). 분포가 없으면 0 입니다. */
+        uint32 getHistogramCount() const { return _viewState._bHasHistogram != SW_FALSE ? _viewState._histogram._countedCount : 0u; }
+        /** @brief 값 범위를 고정해 보면 true 입니다. */
+        bool isValueRangeFixed() const { return _viewState._viewOptions._bFixedRange != SW_FALSE; }
 
     private:
         /** @brief 검색 입력란과 요약 행을 그립니다. */
@@ -72,6 +76,10 @@ namespace sw::editor
         void drawPreview();
         /** @brief 채널과 깊이 보기 행을 그립니다. */
         void drawViewControls( const RenderTargetInfo& selected );
+        /** @brief 값 범위 고정 행(켜기 · 아래 끝 · 위 끝)을 그립니다. 깊이 · 색 모두 쓴다. */
+        void drawValueRangeControls();
+        /** @brief 스냅샷 값의 분포(256 칸 막대)와 그 범위 · 센 수를 그립니다. 분포가 없으면 그리지 않는다. */
+        void drawHistogram();
         /** @brief 이 그림을 어느 패스 끝까지 그린 시점으로 볼지(프레임 디버거 멈춤 지점) 고르는 행을 그립니다. */
         void drawFrameTimeControls( const RenderTargetInfo& selected );
         /** @brief 그려진 미리보기 위에서 마우스가 가리키는 픽셀 값을 읽어 툴팁으로 보여 줍니다. */

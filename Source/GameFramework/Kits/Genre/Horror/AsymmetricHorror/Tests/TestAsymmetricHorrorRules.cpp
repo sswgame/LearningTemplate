@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -136,7 +136,7 @@ namespace
 
         AsymmetricHorrorRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kAsymmetricXML, "AsymmetricHorrorRulesTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kAsymmetricXML, "AsymmetricHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _match.initialize( AsymmetricHorrorTestUtil::makeSettings(), _catalog ) );
         }
 
@@ -203,7 +203,7 @@ namespace
 
         AsymmetricHorrorTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kAsymmetricSkillCheckXML, "AsymmetricHorrorTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kAsymmetricSkillCheckXML, "AsymmetricHorrorTest" ) );
             SW_REQUIRE_TRUE( _match.initialize( AsymmetricHorrorTestUtil::makeSettings(), _catalog ) );
         }
 
@@ -274,7 +274,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, SkillCheckWindowRefusesUnknownField )
 {
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<AsymmetricHorrorRules><SkillCheck><Window grade="Great" bonuss="1"/></SkillCheck><Killer id="a"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><SkillCheck><Window grade="Great" bonuss="1"/></SkillCheck><Killer id="a"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
     SW_EXPECT_TRUE( catalog.getJudge().getWindows().empty() );
 }
 
@@ -285,7 +285,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateKiller )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<AsymmetricHorrorRules><Killer id="a" lungeRange="1"/><Killer id="a" lungeRange="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a" lungeRange="1"/><Killer id="a" lungeRange="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
     SW_EXPECT_NEAR( 1.0f, catalog.findKiller( "a" )->_lungeRange, kAsymmetricTolerance );
 }
 
@@ -296,7 +296,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateCategory )
 {
     SW_EXPECT_LOG( "AsymmetricHorrorRulesCatalog.DuplicateCategory" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<AsymmetricHorrorRules><Killer id="a"/><Category id="c" cap="1"/><Category id="c" cap="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Category id="c" cap="1"/><Category id="c" cap="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
     SW_EXPECT_NEAR( 1.0f, catalog.getCategoryCap( "c" ), kAsymmetricTolerance );
 }
 
@@ -307,7 +307,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateScore )
 {
     SW_EXPECT_LOG( "AsymmetricHorrorRulesCatalog.DuplicateScoreRule" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<AsymmetricHorrorRules><Killer id="a"/><Score action="Hit" category="c" points="1"/><Score action="Hit" category="c" points="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Score action="Hit" category="c" points="1"/><Score action="Hit" category="c" points="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
     SW_EXPECT_NEAR( 1.0f, catalog.findScoreRule( "Hit" )->_points, kAsymmetricTolerance );
 }
 
@@ -318,7 +318,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogNeedsKiller )
 {
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( "<AsymmetricHorrorRules/>", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( "<AsymmetricHorrorRules/>", "AsymmetricHorrorRulesTest" ) );
 }
 
 /**
@@ -328,7 +328,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesUnknownElement )
 {
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<AsymmetricHorrorRules><Killer id="a"/><Campfire/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Campfire/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
 }
 
 /**
@@ -339,7 +339,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesOutOfRangeSetting )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromXMLText( R"(<AsymmetricHorrorRules><Killer id="a"/><Hook stages="0"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Hook stages="0"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
     SW_EXPECT_EQUAL( AsymmetricHorrorHookDef{}._stages, catalog.getRules()._hook._stages );
 }
 

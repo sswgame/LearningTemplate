@@ -14,9 +14,9 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/EditorViewportOverlaysViewModel.h"
-#include "Editor/Viewport/Model/SceneViewOverlayLayoutStore.h"
+#include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 
@@ -58,7 +58,7 @@ namespace sw::editor
 
     void EditorViewportOverlays::drawBarMenuItems()
     {
-        for ( const SceneViewOverlayBarDesc& desc : SceneViewOverlayLayoutStore::kArrBar )
+        for ( const SceneViewOverlayBarDesc& desc : SceneViewOverlayLayoutSubsystem::kArrBar )
         {
             const EditorOverlayBarState* pState = VectorUtil::findBy<&EditorOverlayBarState::_id>( _listBarState, string_view{ desc._pID } );
             if ( pState != nullptr && ImGui::MenuItem( desc._pTitle, nullptr, pState->_bVisible ) )
@@ -83,7 +83,7 @@ namespace sw::editor
         }
     }
 
-    void EditorViewportOverlays::draw( const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& settings, const EditorViewportOverlayViewState& toolbarState )
+    void EditorViewportOverlays::draw( const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& toolbarState )
     {
         EditorViewportOverlaysViewModel::gather( _listBarState );
         if ( canvasSize._x <= 1.0f || canvasSize._y <= 1.0f )
@@ -92,7 +92,7 @@ namespace sw::editor
         for ( const EditorOverlayBarState& state : _listBarState )
         {
             if ( state._bVisible )
-                drawBar( state, canvasMin, canvasSize, settings, toolbarState );
+                drawBar( state, canvasMin, canvasSize, overlayBars, toolbarState );
         }
     }
 
@@ -145,10 +145,10 @@ namespace sw::editor
         return moved;
     }
 
-    void EditorViewportOverlays::drawBar( const EditorOverlayBarState& state, const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& settings,
+    void EditorViewportOverlays::drawBar( const EditorOverlayBarState& state, const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars,
                                           const EditorViewportOverlayViewState& toolbarState )
     {
-        const SceneViewOverlayBarDesc* pDesc   = SceneViewOverlayLayoutStore::findBarDesc( state._id );
+        const SceneViewOverlayBarDesc* pDesc   = SceneViewOverlayLayoutSubsystem::findBarDesc( state._id );
         EditorOverlayBarRuntime&       runtime = getRuntime( state._id );
         const float32                  scale   = EditorThemeUtil::getDPIScale();
         // 가장자리에 붙은 바는 테두리에서 조금 띄운다 — 뷰포트 안쪽 영역(여백을 뺀 크기)에서 위치를 계산한다.
@@ -201,13 +201,13 @@ namespace sw::editor
         {
             EditorViewportOverlayBars::nextItem( bVertical );
             if ( state._id == "view" )
-                EditorViewportOverlayBars::drawViewBar( settings, bVertical, toolbarState );
+                EditorViewportOverlayBars::drawViewBar( overlayBars, bVertical, toolbarState );
             else if ( state._id == "transform" )
-                EditorViewportOverlayBars::drawTransformBar( settings, bVertical, toolbarState._selectedObjectCount > 0 );
+                EditorViewportOverlayBars::drawTransformBar( overlayBars, bVertical, toolbarState._selectedObjectCount > 0 );
             else if ( state._id == "display" )
-                EditorViewportOverlayBars::drawDisplayBar( settings, bVertical );
+                EditorViewportOverlayBars::drawDisplayBar( overlayBars, bVertical );
             else if ( state._id == "tools" )
-                EditorViewportOverlayBars::drawToolsBar( settings, bVertical, toolbarState );
+                EditorViewportOverlayBars::drawToolsBar( overlayBars, bVertical, toolbarState );
         }
 
         const ImVec2 size = ImGui::GetWindowSize();

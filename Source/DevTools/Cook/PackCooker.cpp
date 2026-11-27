@@ -17,11 +17,11 @@
 #include "DevTools/Cook/PackReachableSet.h"
 #include "DevTools/Cook/PackSceneChunkPlan.h"
 
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetDatabase.h"
-#include "Engine/Asset/AssetFormat.h"
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetIO.h"
@@ -31,20 +31,20 @@
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Content/Pack/PackTypes.h"
-#include "Engine/Content/Pack/PackWriter.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Content/Pack/PackHeader.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
-#include "Engine/Graphics/Shader/ShaderSourceAssetKind.h"
+#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
-#include "Engine/Serialization/Inherit/DataCatalogReferences.h"
+#include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
@@ -67,7 +67,7 @@ namespace sw
              */
             [[nodiscard]] static bool makeListedRelativePath( const string& folder, const string& absPath, string& outRelativePath )
             {
-                if ( FileUtil::tryMakePathUnderRoot( folder, absPath, outRelativePath ) )
+                if ( PathText::tryMakePathUnderRoot( folder, absPath, outRelativePath ) )
                     return true;
                 SW_LOG_ERROR_ID( "PackCooker.ListedFileOutsideFolder", "Pack cook: listed file '%#' is not under its folder '%#' (a '..' segment?) - no pack is written", absPath, folder );
                 return false;
@@ -170,7 +170,7 @@ namespace sw
             }
 
             /** @brief 도메인 기준 상대 경로의 정규화 에셋 id(`game/playground/maps/a.scene.xml`)입니다. */
-            static string makeAssetID( string_view domain, string_view relativePath ) { return FileUtil::normalizePath( FileUtil::joinPath( domain, relativePath ) ).str(); }
+            static string makeAssetID( string_view domain, string_view relativePath ) { return PathText::normalizePath( PathText::joinPath( domain, relativePath ) ).str(); }
 
             /** @brief 원소 @p node 나 그 아래에 조건(`_when`)이 있으면 true 입니다. 주석 · 글에 적힌 이름은 조건이 아니다. */
             [[nodiscard]] static bool hasCondition( const XMLNode& node )
@@ -219,17 +219,17 @@ namespace sw
                 {
                     if ( StringUtil::startsWith( domain, gamePrefix ) == false )
                         continue;
-                    const AssetID      settingsID{ FileUtil::joinPath( FileUtil::trimTrailingSlashes( domain ), PackEngineSettings::kPackRelativePath ) };
+                    const AssetID      settingsID{ PathText::joinPath( PathText::trimTrailingSlashes( domain ), PackEngineSettings::kPackRelativePath ) };
                     string             text;
                     PackEngineSettings settings;
-                    if ( AssetIO::readTextAsset( settingsID, text ) == false || settings.loadFromXMLText( text, settingsID.view() ) == false )
+                    if ( AssetIO::readTextAsset( settingsID, text ) == false || settings.loadFromDetachedText( text, settingsID.view() ) == false )
                     {
-                        SW_LOG_ERROR_ID( "PackCooker.PackSettingsUnreadable", "Pack cook: '%#' could not be read - the resource layers of '%#' are unknown", settingsID.view(), domain );
+                        SW_LOG_ERROR_ID( "PackCooker.PackSettingsUnreadable", "Pack cook: '%#' could not be read - the asset layers of '%#' are unknown", settingsID.view(), domain );
                         return false;
                     }
                     vector<string>& listRoot = outSelection._listGameLayerRoot.emplace_back();
                     for ( const string& root : settings._listAssetLayer )
-                        listRoot.push_back( FileUtil::normalizePath( root ).str() );
+                        listRoot.push_back( PathText::normalizePath( root ).str() );
                 }
                 return true;
             }
@@ -243,7 +243,7 @@ namespace sw
                 DataCatalogReferenceRules references;
                 if ( references.loadFromAsset() == false )
                     return false;
-                DataInheritanceDiskSource source{ params._resourceRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource source{ params._contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
                 bool                      bValid = true;
                 for ( const vector<string>& listRoot : selection._listGameLayerRoot )
                 {
@@ -285,9 +285,9 @@ namespace sw
                                       AssetComposer::mergeLayer( layerText, layerID, AssetComposeContext::forDocument(), target, mergedText );
                         }
                         XMLDocument doc;
-                        if ( bMerged && doc.parse( mergedText, target ) && references.validateDocument( doc.getRoot(), target ) )
+                        if ( bMerged && doc.parse( mergedText, target ) && references.validateDocumentAndReport( doc.getRoot(), target ) )
                             continue;
-                        SW_LOG_ERROR_ID( "PackCooker.BrokenLayeredCatalog", "Pack cook: '%#' with its resource layers (last '%#') does not compose or names ids that are not in it (rules in %#)", target,
+                        SW_LOG_ERROR_ID( "PackCooker.BrokenLayeredCatalog", "Pack cook: '%#' with its asset layers (last '%#') does not compose or names ids that are not in it (rules in %#)", target,
                                          mapTargetLayer[target].back(), DataCatalogReferenceRules::kTableAssetID );
                         bValid = false;
                     }
@@ -341,7 +341,7 @@ namespace sw
                 if ( references.getFieldRows().empty() )
                     return true;
                 DataCatalogKeyCheck       check( references );
-                DataInheritanceDiskSource source{ params._resourceRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource source{ params._contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
                 bool                      bRead = true;
                 for ( const PackDomainCandidates& candidates : listCandidates )
                 {
@@ -390,7 +390,7 @@ namespace sw
                             continue;
                         if ( isLayerFile( selection, file._assetID ) )
                         {
-                            SW_LOG_ERROR_ID( "PackCooker.LayerOverCookedSource", "Pack cook: '%#' is a resource layer over a scene or prefab - a cooked build reads the cooked copy and never applies it", file._assetID );
+                            SW_LOG_ERROR_ID( "PackCooker.LayerOverCookedSource", "Pack cook: '%#' is an asset layer over a scene or prefab - a cooked build reads the cooked copy and never applies it", file._assetID );
                             bValid = false;
                             continue;
                         }
@@ -438,7 +438,7 @@ namespace sw
                 formatstring( gamePrefix.data(), gamePrefix.capacity(), "%#/", constant::path::kGamePack );
                 for ( const string& domain : listDomain )
                 {
-                    const AbsolutePath   domainDir = params._resourceRoot.join( domain );
+                    const AbsolutePath   domainDir = params._contentRoot.join( domain );
                     vector<AbsolutePath> listFile;
                     if ( CookJob::collectFiles( domainDir, "", listFile ) == false )
                         return false;
@@ -459,7 +459,7 @@ namespace sw
                         candidates._listFile.push_back( PackCandidateFile{ std::move( assetID ), absPath } );
                     }
                     if ( StringUtil::startsWith( domain, gamePrefix ) )
-                        outInputs._files._listGameDomain.push_back( FileUtil::normalizePath( domain ).str() );
+                        outInputs._files._listGameDomain.push_back( PathText::normalizePath( domain ).str() );
                 }
                 AssetCookRoot::appendRoots( outInputs._files._listCodeRoot );
                 outInputs._files._automation = params._automationContent;
@@ -602,7 +602,7 @@ namespace sw
             static uint64 computeSelectionHash( uint64 settingsHash, const string& domain, const PackSelection& selection )
             {
                 StringBuilder<constant::buffer::kMax256> prefix;
-                prefix.appendFormat( "%#/", FileUtil::normalizePath( domain ).str() );
+                prefix.appendFormat( "%#/", PathText::normalizePath( domain ).str() );
                 vector<string> listID;
                 for ( const unordered_set<string>* pSet : { &selection._setIncluded, &selection._setReferencedExcluded } )
                 {
@@ -683,10 +683,10 @@ namespace sw
                 outListDomain.clear();
                 for ( const utf8* pShared : { "engine", "common" } )
                 {
-                    if ( FileUtil::isDirectory( params._resourceRoot.join( pShared ) ) )
+                    if ( FileUtil::isDirectory( params._contentRoot.join( pShared ) ) )
                         outListDomain.emplace_back( pShared );
                 }
-                const AbsolutePath gameRoot = params._resourceRoot.join( constant::path::kGamePack );
+                const AbsolutePath gameRoot = params._contentRoot.join( constant::path::kGamePack );
                 if ( params._gamePackFolder.empty() == false )
                 {
                     if ( FileUtil::isDirectory( gameRoot.join( params._gamePackFolder ) ) == false )
@@ -700,7 +700,7 @@ namespace sw
                     return true;
                 }
                 // 게임 폴더가 없으면 공용 팩만 베이크한다. 도중에 멈춘 목록이면 빠진 게임 팩을 모른 채 넘어가므로 실패다.
-                return AssetPaths::collectGamePackDomains( params._resourceRoot, outListDomain );
+                return AssetPaths::collectGamePackDomains( params._contentRoot, outListDomain );
             }
 
             /**
@@ -727,15 +727,15 @@ namespace sw
                 for ( const AbsolutePath& configPath : listConfigPath )
                 {
                     GameConfig gameConfig;
-                    if ( ConfigManager::readConfigFile( gameConfig, configPath ) != ConfigReadResult::Loaded )
+                    if ( ConfigSubsystem::readConfigFile( gameConfig, configPath ) != ConfigReadResult::Loaded )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.GameConfigUnreadable", "Pack cook: the game preset %# could not be read (reasons above)", configPath.str() );
                         return false;
                     }
-                    const PathKey packRoot = FileUtil::normalizePath( gameConfig._packRoot.get() );
+                    const PathKey packRoot = PathText::normalizePath( gameConfig._packRoot.get() );
                     for ( const string& domain : listDomain )
                     {
-                        if ( FileUtil::normalizePath( domain ) == packRoot )
+                        if ( PathText::normalizePath( domain ) == packRoot )
                             inoutRules.mergeGameRules( packRoot.str(), gameConfig._cookRules );
                     }
                 }
@@ -822,7 +822,7 @@ namespace sw
                 if ( references.isRootMentioned( packedText ) )
                 {
                     XMLDocument doc;
-                    if ( doc.parse( packedText, absPath.str() ) && doc.getRoot().isValid() && references.validateDocument( doc.getRoot(), absPath.str() ) == false )
+                    if ( doc.parse( packedText, absPath.str() ) && doc.getRoot().isValid() && references.validateDocumentAndReport( doc.getRoot(), absPath.str() ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackCookBrokenReference", "Pack cook: '%#' names ids that are not in the file (rules in %#)", absPath.str(), DataCatalogReferenceRules::kTableAssetID );
                         return false;
@@ -872,7 +872,7 @@ namespace sw
                     vector<uint8> bytes;
                     bool          bRead = true;
                     if ( item._source == PackItemSource::Source )
-                        bRead = readSourceFile( item._relativePath, item._absPath, params._resourceRoot, references, isLayerFile( selection, makeAssetID( writerDesc._mountDomain, item._relativePath ) ), ioTiming, bytes );
+                        bRead = readSourceFile( item._relativePath, item._absPath, params._contentRoot, references, isLayerFile( selection, makeAssetID( writerDesc._mountDomain, item._relativePath ) ), ioTiming, bytes );
                     else if ( item._source == PackItemSource::Staged )
                         bRead = readStagedFile( item._absPath, ioTiming, bytes );
                     else
@@ -948,7 +948,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.PackCookNoIdentity", "Pack cook: '%#' has no asset GUID - run py -3 -m Scripts asset-ids --fix", assetID );
                     return false;
                 }
-                inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, FileUtil::normalizeSeparators( item._relativePath ) } );
+                inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathText::normalizeSeparators( item._relativePath ) } );
                 return true;
             }
 
@@ -1022,7 +1022,7 @@ namespace sw
              */
             [[nodiscard]] static bool collectDomainItems( const PackConfig& config, const PackCookParams& params, const string& domain, const PackSelection& selection, DomainListing& outListing )
             {
-                const AbsolutePath domainDir = params._resourceRoot.join( domain );
+                const AbsolutePath domainDir = params._contentRoot.join( domain );
                 const AbsolutePath stagedDir = params._cookedDir.join( domain );
                 const auto         addItem   = [&outListing]( const string& relativePath, const AbsolutePath& absPath, PackItemSource source )
                 { outListing._listItem.push_back( PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, source, {} } ); };
@@ -1120,7 +1120,7 @@ namespace sw
                 if ( FileUtil::isRegularFile( ledgerPath ) == false )
                     return true;
                 string text;
-                if ( FileUtil::readTextFile( ledgerPath, text ) == false )
+                if ( FileUtil::readTextFile( ledgerPath, text ).has_value() == false )
                     return false;
                 size_t lineStart = 0;
                 while ( lineStart < text.size() )
@@ -1174,7 +1174,7 @@ namespace sw
                 {
                     text.append( name ).append( "\n" );
                 }
-                return FileUtil::writeTextFile( packOutputDir.join( kCookedPackLedgerName ), text );
+                return FileUtil::writeTextFile( packOutputDir.join( kCookedPackLedgerName ), text ).has_value();
             }
 
             /**
@@ -1198,7 +1198,7 @@ namespace sw
                 for ( const AbsolutePath& packPath : listPackFile )
                 {
                     string_view fileName;
-                    FileUtil::getFileNamePart( packPath.str(), fileName );
+                    PathText::getFileNamePart( packPath.str(), fileName );
                     const string name     = string( fileName );
                     const bool   bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
                     if ( bSibling == false || VectorUtil::contains( listWrittenName, name ) )
@@ -1209,7 +1209,7 @@ namespace sw
                                            packPath.str(), domain, kCookedPackLedgerName );
                         continue;
                     }
-                    if ( FileUtil::removeFile( packPath ) )
+                    if ( FileUtil::removeFile( packPath ).has_value() )
                     {
                         inoutSetLedger.erase( name );
                         SW_LOG_INFO_ID( "PackCooker.PackCookRemovedSibling", "Pack cook: removed %# - %# is split into fewer packs now", packPath.str(), domain );
@@ -1240,7 +1240,7 @@ namespace sw
                 writerDesc._blockSize        = config._compression._blockSize;
                 writerDesc._writeWindowBytes = config._compression._writeWindowBytes;
 
-                // 카탈로그 참조 규칙 — 표도 이 작업의 입력이다(리소스 읽기). 못 읽으면 검사 없이 굽지 않는다.
+                // 카탈로그 참조 규칙 — 표도 이 작업의 입력이다(에셋 읽기). 못 읽으면 검사 없이 굽지 않는다.
                 DataCatalogReferenceRules references;
                 if ( references.loadFromAsset() == false )
                     return kFailed;
@@ -1271,7 +1271,7 @@ namespace sw
                         const string              assetID = makeAssetID( domain, item._relativePath );
                         const optional<AssetGUID> guid    = readPackedIdentity( identityRules, identityRules.classify( assetID ), assetID, item._absPath );
                         if ( guid.has_value() )
-                            identityIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, FileUtil::normalizeSeparators( item._relativePath ) } );
+                            identityIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathText::normalizeSeparators( item._relativePath ) } );
                     }
                     const expected<string> indexText = identityIndex.makeText();
                     if ( indexText.has_value() == false )
@@ -1337,14 +1337,14 @@ namespace sw
         for ( const string& name : listOrphan )
         {
             const AbsolutePath packPath = packOutputDir.join( name );
-            if ( FileUtil::exists( packPath ) && FileUtil::removeFile( packPath ) == false )
+            if ( FileUtil::exists( packPath ) && FileUtil::removeFile( packPath ).has_value() == false )
             {
                 bAllGone = false;
                 continue;
             }
             inoutSetLedger.erase( name );
             const AbsolutePath manifestPath = packOutputDir.join( PackChunkManifest::makeFileName( string_view( name ).substr( 0, name.find( '.' ) ) ) );
-            if ( FileUtil::exists( manifestPath ) && FileUtil::removeFile( manifestPath ) == false )
+            if ( FileUtil::exists( manifestPath ) && FileUtil::removeFile( manifestPath ).has_value() == false )
                 bAllGone = false;
             SW_LOG_INFO_ID( "PackCooker.PackCookRemovedOrphan", "Pack cook: removed %# - its domain is no longer in the content", packPath.str() );
         }
@@ -1353,7 +1353,7 @@ namespace sw
 
     string PackCooker::makePackFileName( string_view domain, string_view chunk, uint32 number )
     {
-        string name = FileUtil::trimTrailingSlashes( FileUtil::normalizePath( domain ).str() );
+        string name = PathText::trimTrailingSlashes( PathText::normalizePath( domain ).str() );
         std::replace( name.begin(), name.end(), '/', '_' );
         // 기본 청크 0 번은 예전 이름 그대로다 — 배포 스크립트(`Scripts/package/package.py`) · 도구가 아는 이름이고 나누지 않는 도메인이 대부분이다.
         if ( chunk.empty() == false )
@@ -1497,10 +1497,10 @@ namespace sw
     string PackCooker::makeRecordID( string_view target, string_view cookedDir, string_view packName )
     {
         // 기록 자리는 프리셋(Debug · Release · Shipping)이 함께 쓰고 팩의 입력(스테이징)은 프리셋마다 다르다 — 스테이징 경로의 해시로 기록을 가른다(헤더 주석).
-        const string                            normalizedCookedDir = FileUtil::normalizePath( cookedDir ).str();
+        const string                            normalizedCookedDir = PathText::normalizePath( cookedDir ).str();
         StringBuilder<constant::buffer::kMax32> stagingKey;
         stagingKey.appendFormat( "%016llx", static_cast<unsigned long long>( HashUtil::computeStringHash64( normalizedCookedDir.c_str(), normalizedCookedDir.size(), false ) ) );
-        return FileUtil::joinPath( FileUtil::joinPath( FileUtil::joinPath( "packs", target ), stagingKey.view() ), packName );
+        return PathText::joinPath( PathText::joinPath( PathText::joinPath( "packs", target ), stagingKey.view() ), packName );
     }
 
     bool PackCooker::shouldIncludeFile( string_view relativePath, const PackConfig& config, string_view shaderFolder, string_view buildTarget )
@@ -1509,7 +1509,7 @@ namespace sw
         if ( AssetPaths::isExcludedForTarget( buildTarget, relativePath ) )
             return false;
 
-        const string        normalized = FileUtil::normalizePath( relativePath ).str();
+        const string        normalized = PathText::normalizePath( relativePath ).str();
         vector<string_view> listDirectory;
         string_view         fileName;
         PackCookerInternal::splitPath( normalized, listDirectory, fileName );
@@ -1551,7 +1551,7 @@ namespace sw
     {
         if ( AssetPaths::isExcludedForTarget( buildTarget, relativePath ) )
             return false;
-        const string        normalized = FileUtil::normalizePath( relativePath ).str();
+        const string        normalized = PathText::normalizePath( relativePath ).str();
         vector<string_view> listDirectory;
         string_view         fileName;
         PackCookerInternal::splitPath( normalized, listDirectory, fileName );
@@ -1572,14 +1572,14 @@ namespace sw
 
     bool PackCooker::writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest )
     {
-        if ( FileUtil::ensureDirectoryExists( packOutputDir ) == false )
+        if ( FileUtil::ensureDirectoryExists( packOutputDir ).has_value() == false )
             return false;
         for ( const string& domain : listDomain )
         {
             StringBuilder<constant::buffer::kMax256> chunkPrefix;
             chunkPrefix.appendFormat( "%#.", PackChunkManifest::makeDomainStem( domain ) );
             StringBuilder<constant::buffer::kMax256> scenePrefix;
-            scenePrefix.appendFormat( "%#/", FileUtil::normalizePath( domain ).str() );
+            scenePrefix.appendFormat( "%#/", PathText::normalizePath( domain ).str() );
             PackChunkManifest domainManifest;
             for ( const PackChunkFiles& files : manifest._listChunk )
             {
@@ -1593,7 +1593,7 @@ namespace sw
             }
             // 미룬 청크가 없는 도메인도 쓴다 — 지난 쿠킹의 목록이 남아 이번에 쓰지 않은 팩을 가리키지 않게.
             const AbsolutePath path = packOutputDir.join( PackChunkManifest::makeFileName( domain ) );
-            if ( FileUtil::writeTextFile( path, PackChunkManifest::makeText( domainManifest ) ) == false )
+            if ( FileUtil::writeTextFile( path, PackChunkManifest::makeText( domainManifest ) ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnwritable", "Pack cook: the chunk manifest %# could not be written", path.str() );
                 return false;
@@ -1605,7 +1605,7 @@ namespace sw
     bool PackCooker::collectReachedAssets( const PackConfig& engineConfig, const PackCookParams& params, unordered_set<string>& outSetReached )
     {
         outSetReached.clear();
-        if ( params._projectRoot.empty() || params._resourceRoot.empty() || params._shaderFolder.empty() )
+        if ( params._projectRoot.empty() || params._contentRoot.empty() || params._shaderFolder.empty() )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackReachNeedsContent", "Pack reach needs the project root, the content root and a shader folder" );
             return false;
@@ -1615,7 +1615,7 @@ namespace sw
             return false;
         if ( listDomain.empty() )
         {
-            SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._resourceRoot.str() );
+            SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._contentRoot.str() );
             return false;
         }
         // `cookAllPacks` 와 같은 설정 사본(엔진 규칙 + 굽는 게임들의 규칙)이다 — 고르는 것이 갈리면 굽지 않은 변형을 팩이 찾는다.
@@ -1647,7 +1647,7 @@ namespace sw
     {
         outPackCount = 0;
         const bool bMissingParam =
-            params._projectRoot.empty() || params._resourceRoot.empty() || params._cookedDir.empty() || params._packOutputDir.empty() || params._shaderFolder.empty();
+            params._projectRoot.empty() || params._contentRoot.empty() || params._cookedDir.empty() || params._packOutputDir.empty() || params._shaderFolder.empty();
         if ( bMissingParam )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackCookNeedsContent", "Pack cook needs the project root, the content root, --cooked-dir, --pack-dir and a shader folder" );
@@ -1659,7 +1659,7 @@ namespace sw
             return false;
         if ( listDomain.empty() )
         {
-            SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._resourceRoot.str() );
+            SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._contentRoot.str() );
             return false;
         }
 
@@ -1712,7 +1712,7 @@ namespace sw
         unordered_map<string, vector<string>> mapChunkPack;   // 미루는 청크(`<도메인 줄기>.<청크>`) → 팩 파일 이름
         for ( const string& domain : listDomain )
         {
-            // 나누기는 쿠킹 전에 정한다 — 목록과 디스크 크기만 본다. 목록은 여기서 한 번 고르고 몫마다 나눠 넘긴다. 목록 · 크기 묻기는 리소스 읽기가 아니라
+            // 나누기는 쿠킹 전에 정한다 — 목록과 디스크 크기만 본다. 목록은 여기서 한 번 고르고 몫마다 나눠 넘긴다. 목록 · 크기 묻기는 에셋 읽기가 아니라
             // 쿠킹 세션의 작업 밖 읽기 막기(`CookJob::recordReadInput` · `allowDiskRead` — `AssetIO` 읽기만 본다)에 걸리지 않는다. 몫의 경로 해시가 몫 작업의
             // 설정 해시에 들어가 파일이 생기거나 사라지거나 다른 몫의 크기가 바뀌어 경계가 옮겨지면 다시 굽는다.
             PackCookerInternal::DomainListing listing;
@@ -1797,7 +1797,7 @@ namespace sw
             if ( PackCookerInternal::removeStaleSiblingPacks( params._packOutputDir, domain, listWrittenName, setLedger ) == false )
                 ++failedCount;
         }
-        if ( removeOrphanDomainPacks( params._resourceRoot, params._packOutputDir, setLedger ) == false )
+        if ( removeOrphanDomainPacks( params._contentRoot, params._packOutputDir, setLedger ) == false )
             ++failedCount;
         if ( failedCount == 0 && PackCookerInternal::writeChunkManifest( params._packOutputDir, listDomain, selection, mapPlacedChunk, mapChunkPack ) == false )
             ++failedCount;

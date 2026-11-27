@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Simulation/CreatureLife/Component/CreatureTownGameModeComponent.h"
 
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -124,9 +124,9 @@ namespace sw
         WalletComponent*    pWallet   = findOnPlayerState<WalletComponent>();
         if ( pState == nullptr || pQuestLog == nullptr || pWallet == nullptr )
             return;
-        const WorldClock&    clock    = pState->getClock();
-        const WeatherSystem* pWeather = pState->findWeather();
-        const hashed_string  weather  = pWeather != nullptr ? pWeather->getCurrent() : _fixedWeatherID;
+        const WorldClock&   clock    = pState->getClock();
+        const WeatherState* pWeather = pState->findWeather();
+        const hashed_string weather  = pWeather != nullptr ? pWeather->getCurrent() : _fixedWeatherID;
         for ( const WorldClockEvent& clockEvent : pState->getClockEvents() )
         {
             if ( clockEvent._kind == WorldClockEvent::Kind::HourChanged )

@@ -3,18 +3,19 @@
 #include "Engine/Renderer/Graph/RenderGraph.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Graph/RenderGraphImportedResourceTable.h"
 
 #include <algorithm>
@@ -30,9 +31,14 @@ namespace sw
         /// 이보다 패스가 적은 레벨은 병렬로 기록하지 않고 이어 기록한다 — 패스 하나짜리 레벨은 나눌 일이 없다(언리얼 RDG `r.RDG.ParallelExecute.PassMin` 도 폭을 따로 벌리지 않는다).
         constexpr size_t kMinParallelWidth = 2;
 
-        /** @brief 패스 하나를 열린 리스트 @p pCmdList 에 기록합니다(열고 닫지 않는다). 직렬 · 병렬 · 큐 실행이 모두 이 한 함수로 패스 문맥을 만든다. @p listAccess 는 이번 계획의 접근이다. */
-        void recordPassBody( RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList )
+        /**
+         * @brief 패스 하나를 열린 리스트 @p pCmdList 에 기록합니다(열고 닫지 않는다). 직렬 · 병렬 · 큐 실행이 모두 이 한 함수로 패스 문맥을 만든다. @p listAccess 는 이번 계획의 접근이다.
+         * @param pfnPassBarrier 패스 앞에 부른다(`RenderGraph::setPassBarrier` — 장벽 누락 찾기, 배포는 nullptr).
+         */
+        void recordPassBody( RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, RenderGraph::PassBarrierFn pfnPassBarrier )
         {
+            if ( pfnPassBarrier != nullptr && pCmdList != nullptr )
+                pfnPassBarrier( *pCmdList );
             RenderGraphPassContext passContext;
             passContext._passName    = node._name;
             passContext._payload     = node._payload;
@@ -48,7 +54,7 @@ namespace sw
             node._execute( passContext );
         }
 
-        RHIClosedCommandList recordRenderPass( RenderGraphNode* pNode, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, bool bAlreadyBegun )
+        RHIClosedCommandList recordRenderPass( RenderGraphNode* pNode, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, bool bAlreadyBegun, RenderGraph::PassBarrierFn pfnPassBarrier )
         {
             const bool bNodeNotRecordable = pNode == nullptr || pCmdList == nullptr || pNode->_execute.isBound() == false;
             if ( bNodeNotRecordable )
@@ -57,7 +63,7 @@ namespace sw
             // 레벨의 첫 리스트는 렌더 스레드가 이미 열어 배리어를 앞머리에 기록해 뒀다. 이어서 기록한다.
             if ( bAlreadyBegun == false )
                 pCmdList->beginCommandList();
-            recordPassBody( *pNode, listAccess, pCmdList );
+            recordPassBody( *pNode, listAccess, pCmdList, pfnPassBarrier );
             return pCmdList->closeCommandList();
         }
 
@@ -246,10 +252,11 @@ namespace sw
         IRHICommandList*                         _pPassCmdList{ nullptr };
         const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
         /// @brief 렌더 스레드가 이미 열고 레벨 배리어를 기록한 리스트인지 나타냅니다(레벨의 첫 엔트리입니다).
-        bool                 _bAlreadyBegun{ false };
-        RHIClosedCommandList _closed{}; ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
+        bool                       _bAlreadyBegun{ false };
+        RHIClosedCommandList       _closed{};                  ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
+        RenderGraph::PassBarrierFn _pfnPassBarrier{ nullptr }; ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
 
-        void record() { _closed = recordRenderPass( _pNode, *_pListAccess, _pPassCmdList, _bAlreadyBegun ); }
+        void record() { _closed = recordRenderPass( _pNode, *_pListAccess, _pPassCmdList, _bAlreadyBegun, _pfnPassBarrier ); }
     };
 } // namespace sw
 
@@ -344,48 +351,40 @@ namespace sw
         _pBufferPool->_pDevice = nullptr;
     }
 
-    optional<RHIBufferState> RenderGraphAccessUtil::findBufferState( RenderGraphAccess access )
+    namespace
     {
-        switch ( access )
+        /** @brief 접근 하나가 버퍼 · 텍스처를 옮길 상태입니다. 그 자원 종류에 뜻이 없는 접근은 깃발이 꺼져 있다(렌더 타깃은 버퍼에 없고 복사 · 간접 인자는 텍스처에 없다). optional 은 constexpr 표에 못 담는다. */
+        struct RenderGraphAccessStateRow
         {
-            case RenderGraphAccess::ShaderRead:
-                return RHIBufferState::ShaderResource;
-            case RenderGraphAccess::UnorderedAccess:
-            case RenderGraphAccess::UnorderedAccessRead:
-                return RHIBufferState::UnorderedAccess;
-            case RenderGraphAccess::IndirectArgs:
-                return RHIBufferState::IndirectArgument;
-            case RenderGraphAccess::CopySource:
-                return RHIBufferState::CopySource;
-            case RenderGraphAccess::CopyDest:
-                return RHIBufferState::CopyDest;
-            case RenderGraphAccess::RenderTarget:
-            case RenderGraphAccess::DepthRead:
-            case RenderGraphAccess::DepthWrite:
-                break;
-        }
-        return nullopt;
+            RHIBufferState  _bufferState;
+            RHITextureState _textureState;
+            uint8           _bBuffer  : 1; ///< 버퍼에 뜻이 있는 접근이다
+            uint8           _bTexture : 1; ///< 텍스처에 뜻이 있는 접근이다
+        };
+
+        constexpr auto kArrAccessStateRow = makeKeyedEnumTable<RenderGraphAccess, RenderGraphAccessStateRow>( {
+            {         RenderGraphAccess::ShaderRead,   { RHIBufferState::ShaderResource, RHITextureState::ShaderResource, 1, 1 }},
+            {    RenderGraphAccess::UnorderedAccess, { RHIBufferState::UnorderedAccess, RHITextureState::UnorderedAccess, 1, 1 }},
+            {RenderGraphAccess::UnorderedAccessRead, { RHIBufferState::UnorderedAccess, RHITextureState::UnorderedAccess, 1, 1 }},
+            {       RenderGraphAccess::RenderTarget,             { RHIBufferState::Common, RHITextureState::RenderTarget, 0, 1 }},
+            {          RenderGraphAccess::DepthRead,           { RHIBufferState::Common, RHITextureState::ShaderResource, 0, 1 }},
+            {         RenderGraphAccess::DepthWrite,             { RHIBufferState::Common, RHITextureState::RenderTarget, 0, 1 }},
+            {       RenderGraphAccess::IndirectArgs, { RHIBufferState::IndirectArgument, RHITextureState::ShaderResource, 1, 0 }},
+            {         RenderGraphAccess::CopySource,       { RHIBufferState::CopySource, RHITextureState::ShaderResource, 1, 0 }},
+            {           RenderGraphAccess::CopyDest,         { RHIBufferState::CopyDest, RHITextureState::ShaderResource, 1, 0 }},
+        } );
+    } // namespace
+
+    optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access )
+    {
+        const RenderGraphAccessStateRow& row = kArrAccessStateRow[access];
+        return row._bBuffer != 0 ? optional<RHIBufferState>{ row._bufferState } : nullopt;
     }
 
-    optional<RHITextureState> RenderGraphAccessUtil::findTextureState( RenderGraphAccess access )
+    optional<RHITextureState> findRenderGraphTextureState( RenderGraphAccess access )
     {
-        switch ( access )
-        {
-            case RenderGraphAccess::ShaderRead:
-            case RenderGraphAccess::DepthRead:
-                return RHITextureState::ShaderResource;
-            case RenderGraphAccess::UnorderedAccess:
-            case RenderGraphAccess::UnorderedAccessRead:
-                return RHITextureState::UnorderedAccess;
-            case RenderGraphAccess::RenderTarget:
-            case RenderGraphAccess::DepthWrite:
-                return RHITextureState::RenderTarget;
-            case RenderGraphAccess::IndirectArgs:
-            case RenderGraphAccess::CopySource:
-            case RenderGraphAccess::CopyDest:
-                break;
-        }
-        return nullopt;
+        const RenderGraphAccessStateRow& row = kArrAccessStateRow[access];
+        return row._bTexture != 0 ? optional<RHITextureState>{ row._textureState } : nullopt;
     }
 
     bool RenderGraphPassContext::isDeclared( const RenderGraphResourceAccess& access ) const
@@ -462,8 +461,8 @@ namespace sw
         if ( handle == 0 || _pCmdList == nullptr )
             return;
         const bool                      bBuffer      = declared._viewable == RenderGraphViewableKind::Buffer;
-        const optional<RHIBufferState>  bufferState  = bBuffer ? RenderGraphAccessUtil::findBufferState( target ) : optional<RHIBufferState>{};
-        const optional<RHITextureState> textureState = bBuffer ? optional<RHITextureState>{} : RenderGraphAccessUtil::findTextureState( target );
+        const optional<RHIBufferState>  bufferState  = bBuffer ? findRenderGraphBufferState( target ) : optional<RHIBufferState>{};
+        const optional<RHITextureState> textureState = bBuffer ? optional<RHITextureState>{} : findRenderGraphTextureState( target );
         if ( bufferState.has_value() )
         {
             _pCmdList->transitionBuffer( RHIBufferHandle{ handle }, *bufferState );
@@ -960,6 +959,14 @@ namespace sw
             graphicsList.beginCommandList();
         };
 
+        // 돌 패스와 그 접근은 `execute` · `executeParallel` 처럼 고른 계획이 정한다 — 큐 계획(포크 · 조인)은 컴파일 순서에 있으므로 그 순서를 돌며 계획에 없는 패스는 기록만 건너뛴다.
+        // 묶음의 시작 · 끝은 빠진 패스에서도 지켜 조인이 기다릴 신호가 늘 생긴다.
+        _listScratchPlanPassByNode.assign( _listNode.size(), nullptr );
+        for ( const vector<PlanPass>& listLevelPass : _listPlan[_activePlanIndex]._listLevel )
+        {
+            for ( const PlanPass& pass : listLevelPass )
+                _listScratchPlanPassByNode[pass._nodeIndex] = &pass;
+        }
         for ( size_t orderIndex = 0; orderIndex < _listCompiledExecutionOrder.size(); ++orderIndex )
         {
             const auto indexIt = _mapNameToIndex.find( _listCompiledExecutionOrder[orderIndex] );
@@ -968,22 +975,26 @@ namespace sw
                 SW_LOG_ERROR_ID( "RenderGraph.ExecuteUnknownPassOrder", "execute: unknown pass in order: %#", _listCompiledExecutionOrder[orderIndex].c_str() );
                 return false;
             }
-            RenderGraphNode&            node = _listNode[indexIt->second];
-            const RenderGraphQueueStep& step = _listQueueStep[orderIndex];
+            RenderGraphNode&            node  = _listNode[indexIt->second];
+            const PlanPass* const       pPass = _listScratchPlanPassByNode[indexIt->second];
+            const RenderGraphQueueStep& step  = _listQueueStep[orderIndex];
             if ( step._queue == RHIQueueKind::Graphics )
                 joinBatches( step._listJoinBatch );
             else if ( step._bBeginsBatch != 0 )
                 pAsyncList->beginCommandList();
 
             IRHICommandList* const pList = step._queue == RHIQueueKind::Graphics ? &graphicsList : pAsyncList;
-            _listLevelBarrier.clear();
-            _mapLevelBarrierIndex.clear();
-            appendPassBarriers( context, node, node._listAccess );
-            issueBarriers( pList );
-            if ( node._execute.isBound() )
+            if ( pPass != nullptr )
             {
-                recordPassBody( node, node._listAccess, pList );
-                applyExitAccesses( context, node, node._listAccess );
+                _listLevelBarrier.clear();
+                _mapLevelBarrierIndex.clear();
+                appendPassBarriers( context, node, pPass->_listAccess );
+                issueBarriers( pList );
+                if ( node._execute.isBound() )
+                {
+                    recordPassBody( node, pPass->_listAccess, pList, _pfnPassBarrier );
+                    applyExitAccesses( context, node, pPass->_listAccess );
+                }
             }
 
             if ( step._queue == RHIQueueKind::AsyncCompute && step._bEndsBatch != 0 )
@@ -1028,7 +1039,7 @@ namespace sw
                 // 패스 문맥은 병렬 · 큐 실행과 같은 함수가 만든다 — 직렬만 리스트를 빠뜨리던 사본(`uavBarrier` · `transition` 이 조용히 무동작)을 두지 않는다.
                 if ( node._execute.isBound() )
                 {
-                    recordPassBody( node, pass._listAccess, pCmdList );
+                    recordPassBody( node, pass._listAccess, pCmdList, _pfnPassBarrier );
                     applyExitAccesses( context, node, pass._listAccess );
                 }
             }
@@ -1038,7 +1049,7 @@ namespace sw
         return true;
     }
 
-    bool RenderGraph::executeParallel( RenderGraphExecutionContext& context, TaskManager& taskManager, IRHIDevice& device )
+    bool RenderGraph::executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device )
     {
         SW_PROFILE_SCOPE( "RT.Graph.executeParallel" );
 
@@ -1097,7 +1108,7 @@ namespace sw
                 issueBarriers( pSerialList );
                 for ( const ParallelPassEntry& entry : listPassEntry )
                 {
-                    recordPassBody( *entry._pNode, *entry._pListAccess, pSerialList );
+                    recordPassBody( *entry._pNode, *entry._pListAccess, pSerialList, entry._pfnPassBarrier );
                     applyExitAccesses( context, *entry._pNode, *entry._pListAccess );
                 }
                 continue;
@@ -1205,10 +1216,11 @@ namespace sw
 
             // 리스트는 `prepareParallelCommandLists` 가 모두 마련했다.
             listPassEntry.push_back( ParallelPassEntry{ &node, scratch._listNodeCmdList[pass._nodeIndex].get(), &pass._listAccess } );
+            listPassEntry.back()._pfnPassBarrier = _pfnPassBarrier;
         }
     }
 
-    void RenderGraph::recordAndSubmitParallelLevel( TaskManager& taskManager, IRHIDevice& device )
+    void RenderGraph::recordAndSubmitParallelLevel( TaskSubsystem& taskManager, IRHIDevice& device )
     {
         vector<ParallelPassEntry>& listPassEntry = _pParallelScratch->_listPassEntry;
 
@@ -1229,11 +1241,11 @@ namespace sw
         // 읽는 쪽이 dangling 을 잡는다. 디바이스가 규칙 위반을 감시할 수 있게 알려 준다.
         device.setParallelRecording( true );
 
-        // `runParallel` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 스테이지는 이미 TaskManager 의 것이다.
+        // `runParallel` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 스테이지는 이미 TaskSubsystem 의 것이다.
         TaskStageHandle stage = taskManager.createStage( "RenderGraphLevel" );
         BLOCK( "Submit pass record tasks" )
         {
-            TaskManager::SubmitBatch batch{ taskManager }; // 레벨의 패스를 모두 넣은 뒤 한 번만 깨운다. 패스마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
+            TaskSubsystem::SubmitBatch batch{ taskManager }; // 레벨의 패스를 모두 넣은 뒤 한 번만 깨운다. 패스마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
             for ( ParallelPassEntry& entry : listPassEntry )
             {
                 TaskHandle handle = taskManager.emplaceTask( "RenderPassRecord", SW_DELEGATE_METHOD( TaskDelegate, &ParallelPassEntry::record, &entry ) );

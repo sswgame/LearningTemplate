@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Content/AssetIO.h"
@@ -52,7 +52,7 @@ namespace
 } // namespace
 
 /**
- * @brief [CookRecordStalenessTest] 입력 종류마다 기록 → 원본 수정 → 낡음 판정이 맞다(리소스 · 디스크 파일 · 목록 · 없던 리소스)
+ * @brief [CookRecordStalenessTest] 입력 종류마다 기록 → 원본 수정 → 낡음 판정이 맞다(에셋 · 디스크 파일 · 목록 · 없던 에셋)
  * @details 기록은 디스크에 썼다가 읽은 것으로 판정한다(다음 쿠킹과 같은 길). 종류 하나라도 다시 풀기가 어긋나면(예전 `findLooseFile` 추측) 낡음을 못 보거나 늘 낡는다.
  */
 SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChanges )
@@ -61,10 +61,10 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
     const ScopedScratchDomain domain;
     const AbsolutePath        recordPath = test::makeScratchPath( "staleness.cookrec" );
 
-    // 리소스: 에셋 id 로 읽은 파일의 내용이 바뀌면 낡는다.
+    // 에셋: 에셋 id 로 읽은 파일의 내용이 바뀌면 낡는다.
     {
         const AbsolutePath diskPath = domain.makeDiskPath( "resource.txt" );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( diskPath, "one" ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( diskPath, "one" ).has_value() );
         CookRecord record;
         {
             CookJob job( Internal::makeDesc() );
@@ -72,16 +72,16 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
             SW_REQUIRE_TRUE( AssetIO::readTextAsset( ScopedScratchDomain::makeID( "resource.txt" ), text ) );
             record = Internal::roundTrip( job, recordPath );
         }
-        Internal::expectFreshSingleInput( record, CookInputKind::Resource );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( diskPath, "two" ) );
-        Internal::expectStale( record, CookInputKind::Resource );
+        Internal::expectFreshSingleInput( record, CookInputKind::Asset );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( diskPath, "two" ).has_value() );
+        Internal::expectStale( record, CookInputKind::Asset );
     }
 
     // 디스크 파일: 콘텐츠 루트 밖 파일의 내용이 바뀌면 낡는다.
     {
         const AbsolutePath folder   = test::makeScratchPath( "Disk" );
         const AbsolutePath diskPath = folder.join( "disk.bin" );
-        SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ) && FileUtil::writeTextFile( diskPath, "one" ) );
+        SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() && FileUtil::writeTextFile( diskPath, "one" ).has_value() );
         CookRecord record;
         {
             CookJob       job( Internal::makeDesc() );
@@ -90,14 +90,14 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
             record = Internal::roundTrip( job, recordPath );
         }
         Internal::expectFreshSingleInput( record, CookInputKind::DiskFile );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( diskPath, "two" ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( diskPath, "two" ).has_value() );
         Internal::expectStale( record, CookInputKind::DiskFile );
     }
 
     // 목록: 읽은 파일은 그대로여도 같은 확장자의 파일이 하나 더 생기면 낡는다(폴더를 훑어 정한 출력).
     {
         const AbsolutePath folder = test::makeScratchPath( "Listing" );
-        SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ) && FileUtil::writeTextFile( folder.join( "a.entry" ), "a" ) );
+        SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() && FileUtil::writeTextFile( folder.join( "a.entry" ), "a" ).has_value() );
         CookRecord record;
         {
             CookJob              job( Internal::makeDesc() );
@@ -106,13 +106,13 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
             record = Internal::roundTrip( job, recordPath );
         }
         Internal::expectFreshSingleInput( record, CookInputKind::Listing );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "other.txt" ), "x" ) ); // 다른 확장자는 목록이 아니다
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "other.txt" ), "x" ).has_value() ); // 다른 확장자는 목록이 아니다
         SW_EXPECT_TRUE( record.isFresh( Internal::makeDesc() ) );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "b.entry" ), "b" ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "b.entry" ), "b" ).has_value() );
         Internal::expectStale( record, CookInputKind::Listing );
     }
 
-    // 없던 리소스: 찾지 못한 것도 해시 0 으로 기록되어, 그 파일이 생기면 낡는다.
+    // 없던 에셋: 찾지 못한 것도 해시 0 으로 기록되어, 그 파일이 생기면 낡는다.
     {
         CookRecord record;
         {
@@ -120,9 +120,9 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
             CookJob::allowMissingRead( ScopedScratchDomain::makeID( "late.txt" ) );
             record = Internal::roundTrip( job, recordPath );
         }
-        Internal::expectFreshSingleInput( record, CookInputKind::Resource );
+        Internal::expectFreshSingleInput( record, CookInputKind::Asset );
         SW_EXPECT_EQUAL( uint64( 0 ), record._listInput[0]._contentHash );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "late.txt" ), "late" ) );
-        Internal::expectStale( record, CookInputKind::Resource );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "late.txt" ), "late" ).has_value() );
+        Internal::expectStale( record, CookInputKind::Asset );
     }
 }

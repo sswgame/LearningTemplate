@@ -7,16 +7,19 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Frustum.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeRolloverUtil.h"
 
 #include "Engine/Config/OcclusionCullingConfig.h"
+#include "Engine/Environment/Fog/LocalFogVolumeComponent.h"
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Environment/Surface/SurfaceDeformBinding.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Graphics/Debug/GPUMessage.h"
+#include "Engine/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Graphics/Material/MaterialGlobals.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
@@ -30,15 +33,17 @@
 #include "Engine/Renderer/Frame/Timeline/GPUFrameClock.h"
 #include "Engine/Renderer/Frame/Timeline/GPUPassTimeline.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
+#include "Engine/Renderer/Frame/View/PassVisibilityReadback.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
 #include "Engine/Renderer/Graph/RenderGraphAliasPlan.h"
+#include "Engine/Renderer/Lighting/DeferredTileLightingPSOSet.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Renderer/Lighting/LensFlareSpriteBuffer.h"
 #include "Engine/Renderer/Lighting/Light2DCookieAtlas.h"
 #include "Engine/Renderer/Lighting/RealtimeProbeUpdater.h"
 #include "Engine/Renderer/Lighting/ShadowCache.h"
-#include "Engine/Renderer/Lighting/ShadowSetup.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 #include "Engine/Renderer/VFX/VFXGPUMeshReadback.h"
 #include "Engine/Renderer/VFX/VFXParticleRenderer.h"
@@ -46,9 +51,9 @@
 
 namespace sw
 {
-    class GPUPixelInspector;
-    class RenderDebugRegistry;
-    class TaskManager;
+    class GPUPixelInspectorSubsystem;
+    class RenderDebugRegistrySubsystem;
+    class TaskSubsystem;
 
     /**
      * @brief 이번 프레임의 주 광원 값입니다(`g_KeyLightDirIntensity` · `g_KeyLightColor`). 패킷이 값을 실어 오면 그 값을, 아니면 빛 없음을 씁니다.
@@ -104,9 +109,9 @@ namespace sw
         /** @brief 파이프라인 XML 의 `_listFramePass` 로 만든 프레임 그래프입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돈다(`FrameRecorder::recordFrameGraph`). */
         RenderGraph _frameGraph{};
         /** @brief 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기)입니다. 주 렌더러만 호스트가 건다 — 화면 밖 렌더러는 nullptr 이라 기록하지 않는다. */
-        RenderDebugRegistry* _pRenderDebug{ nullptr };
+        RenderDebugRegistrySubsystem* _pRenderDebug{ nullptr };
         /** @brief 개발 명령의 픽셀 · 스레드 선택과 첨부 보기입니다. 주 렌더러만 호스트가 건다(`_pRenderDebug` 와 같다). */
-        const GPUPixelInspector* _pPixelInspector{ nullptr };
+        const GPUPixelInspectorSubsystem* _pPixelInspector{ nullptr };
         /**
          * @brief 뷰 그래프의 트랜지언트 앨리어싱 계획입니다(레벨 수명이 겹치지 않고 서술이 같은 첨부가 텍스처 하나를 나눈다 — `RenderGraphAliasPlan::make`).
          * @details 콜백을 묶을 때(`FrameRecorder::bindPassCallbacks`) 세우고 세대를 올린다. 뷰 풀은 세대가 다르면 다시 만든다(`FrameViewResources::updateViewTransients`).
@@ -180,6 +185,16 @@ namespace sw
             uint32   _albedoTexture{ kInvalidDescriptorIndex };
             uint32   _normalTexture{ kInvalidDescriptorIndex };
             uint32   _padding{};
+
+            /** @brief 상자(-0.5..0.5 × `_world`)가 @p frustum 과 겹치면 true 입니다(상자를 감싼 월드 AABB 로 본다 — 보수적). 밖이면 그 뷰에서 덮는 픽셀이 없다. */
+            bool overlaps( const Frustum& frustum ) const
+            {
+                const float3 center{ _world._41, _world._42, _world._43 };
+                const float3 extent{ 0.5f * ( MathUtil::abs( _world._11 ) + MathUtil::abs( _world._21 ) + MathUtil::abs( _world._31 ) ),
+                                     0.5f * ( MathUtil::abs( _world._12 ) + MathUtil::abs( _world._22 ) + MathUtil::abs( _world._32 ) ),
+                                     0.5f * ( MathUtil::abs( _world._13 ) + MathUtil::abs( _world._23 ) + MathUtil::abs( _world._33 ) ) };
+                return frustum.overlapsBox( center - extent, center + extent );
+            }
         };
         static constexpr uint32 kGPUDecalShaderBytes = 176; ///< decal.hlsl DecalData 의 크기(행렬 둘 + float4 셋)
         static_assert( sizeof( GPUDecal ) == kGPUDecalShaderBytes, "GPUDecal must match decal.hlsl DecalData" );
@@ -199,15 +214,33 @@ namespace sw
         vector<FrameDecalDraw> _listFrameDecalDraw{};
         vector<GPUDecal>       _listDecalUploadScratch{}; ///< 데칼 원소를 이어 올리는 자리(`FrameRenderer::prepareFrameDecals`) — 프레임마다 다시 잡지 않는다
         RHIStructuredBuffer    _decalBuffer{};            ///< 이번 프레임 데칼 원소(decal.hlsl `g_SwDecals`) — 셋업이 기록 전에 한 번 올리고 Decal 패스가 읽는다(객체 빈도 데이터를 패스 상수에서 뺐다)
-        LensFlareSpriteBuffer  _lensFlare{};              ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `FrameRecorder::executeLensFlarePass` 가 그린다)
-        SkyGradient            _frameSkySource{};         ///< 이번 프레임 하늘의 원본 값입니다(실시간 프로브 갱신이 하늘 SH 를 투영한다). `_bHasFrameSky` 가 0 이면 기본값
-        hashed_string          _skyHdriPath{};            ///< 지금 쥔 HDRI 하늘 텍스처의 경로입니다(`FrameRenderer::applyFrameSky`). 비었으면 쥔 것이 없다
-        TextureHandle          _skyHdriLoad{};            ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다
-        SurfaceDeformBinding   _surfaceDeform{};          ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updatePassConstants`)
-        FrameRainOcclusion     _rainOcclusion{};          ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
-        MaterialGlobals        _materialGlobals{};        ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updatePassConstants`)
+        /** @brief 이번 프레임의 지역 안개 볼륨입니다(패킷 `_listLocalFogVolume`). 셋업(`FrameRenderer::uploadLocalFogVolumes`)이 상한 · 화면 사각형으로 걸러 `_localFogVolumeBuffer` 에 올린다. */
+        vector<LocalFogVolumeDrawData> _listFrameLocalFogVolume{};
+        /**
+         * @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다 — 셰이더 `LocalFogVolumeData` 와 같은 배치(112 바이트, 행렬은 행 우선).
+         */
+        struct GPULocalFogVolume
+        {
+            float4x4 _worldToLocal{}; ///< 월드 → 상자 공간(-0.5..0.5)
+            float4   _colorDensity{}; ///< rgb 산란 색, a 바닥의 소멸 계수(1/m)
+            float4   _heightParams{}; ///< x 높이 감쇠(1/m), y 상자 월드 높이(m), zw 0
+            float4   _screenRect{};   ///< 주 시점 화면 uv 의 사각형(최소 xy, 최대 zw) — froxel 이 이 밖이면 상자를 보지 않는다
+        };
+        static constexpr uint32 kGPULocalFogVolumeShaderBytes = 112; ///< volumetric_fog.hlsl LocalFogVolumeData 의 크기(행렬 하나 + float4 셋)
+        static_assert( sizeof( GPULocalFogVolume ) == kGPULocalFogVolumeShaderBytes, "GPULocalFogVolume must match volumetric_fog.hlsl LocalFogVolumeData" );
+        vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
+        RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`FrameRecorder::executeVolumetricFogPass`)
+        LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `FrameRecorder::executeLensFlarePass` 가 그린다)
+        SkyGradient               _frameSkySource{};                  ///< 이번 프레임 하늘의 원본 값입니다(실시간 프로브 갱신이 하늘 SH 를 투영한다). `_bHasFrameSky` 가 0 이면 기본값
+        hashed_string             _skyHdriPath{};                     ///< 지금 쥔 HDRI 하늘 텍스처의 경로입니다(`FrameRenderer::applyFrameSky`). 비었으면 쥔 것이 없다
+        TextureHandle             _skyHdriLoad{};                     ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다
+        SurfaceDeformBinding      _surfaceDeform{};                   ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updatePassConstants`)
+        FrameRainOcclusion        _rainOcclusion{};                   ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
+        MaterialGlobals           _materialGlobals{};                 ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updatePassConstants`)
         /** @brief 2D 빛 쿠키 아틀라스입니다(칸 나누기 · 쿠키 텍스처 수명 · 아틀라스 렌더 타깃). */
         Light2DCookieAtlas _cookieAtlas{};
+        /// @brief 디퍼드 조명 타일 종류마다의 PSO 입니다(셋업이 짓는다 — `FrameRenderer::createFeaturePSOs`).
+        DeferredTileLightingPSOSet _deferredTilePSOs{};
         /** @brief 셋업이 경로로 빌리는 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크 · 데칼 · 렌즈 플레어 스프라이트)의 로드 핸들입니다. 셋업이 뷰마다 묻고 프레임 시작에 안 쓰인 것을 놓는다. */
         PathTextureSet _pathTextures{};
         /// @brief 캔버스(화면 2D) 렌더러입니다. 아틀라스 사본, 사각형 버퍼, 일괄 드로우, 렌더 텍스처 대상(월드 공간 UI)을 렌더 스레드에서 처리합니다.
@@ -236,8 +269,10 @@ namespace sw
         GPUMessageChannel _gpuMessages{};
         /** @brief GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수의 되읽기입니다(자동화 감시 값 `VFX.GPUMesh*`). 프레임 끝에 요청하고 프레임 앞에서 도착한 사본을 낸다. */
         VFXGPUMeshReadback _vfxMeshReadback{};
+        /// @brief 주 시점 컬링 결과의 되읽기 — 굴절 · 왜곡 배치가 보였는지(뷰 패스 고르기가 숨은 종류의 패스를 뺀다)와 컬링 통계(렌더 디버거)입니다.
+        PassVisibilityReadback _passVisibility{};
         /// @brief 병렬 기록(`RenderGraph::executeParallel`)이 쓰는 태스크 매니저입니다. 없으면 직렬로 기록합니다.
-        TaskManager*     _pTaskManager{ nullptr };
+        TaskSubsystem*   _pTaskManager{ nullptr };
         RHITextureHandle _outputRenderTarget{ 0 }; ///< 주 출력 RT(에디터 게임 뷰). 0 이면 백버퍼
         float4           _clearColor{ 0.12f, 0.15f, 0.18f, 1.0f };
         FrameLightState  _frameLight{}; ///< float4 둘(32바이트)이다.

@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 
@@ -38,7 +38,7 @@ namespace
     sw::optional<sw::AbsolutePath> writeScratch( sw::string_view fileName, sw::string_view text )
     {
         const sw::AbsolutePath path = sw::test::makeScratchPath( fileName );
-        SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( path, text ) );
+        SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( path, text ).has_value() );
         return path;
     }
 

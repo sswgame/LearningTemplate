@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -78,6 +78,14 @@ namespace sw
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
         AssetRef<PrefabAsset> _markerPrefab;
+        PROPERTY( Required, Category = "Look", DisplayName = "Player Color", Meta = "Color" )
+        float4 _playerColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Lead Color", Meta = "Color" )
+        float4 _leadColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Foe Color", Meta = "Color" )
+        float4 _foeColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Rest Color", Meta = "Color" )
+        float4 _restColor;
 
         SW_TRANSIENT PrefabViewBatch _bodies;
         SW_TRANSIENT PrefabViewBatch _markers;
@@ -88,13 +96,9 @@ namespace sw
 
     namespace
     {
-        /** @brief 모습의 색 · 크기(m)와 입력 문턱입니다. */
+        /** @brief 모습의 크기(m)와 입력 문턱입니다. */
         struct MonsterCollectorAvatarComponentInternal
         {
-            static constexpr float4  kPlayerColor   = float4( 0.2f, 0.6f, 1.0f, 1.0f );
-            static constexpr float4  kLeadColor     = float4( 0.35f, 0.85f, 0.4f, 1.0f );
-            static constexpr float4  kFoeColor      = float4( 1.0f, 0.5f, 0.2f, 1.0f );
-            static constexpr float4  kRestColor     = float4( 0.95f, 0.6f, 0.15f, 1.0f );
             static constexpr float3  kRestSize      = float3( 1.2f, 0.3f, 1.2f );
             static constexpr float3  kLeadOffset    = float3( 1.0f, 0.0f, 0.6f );
             static constexpr float3  kFoeOffset     = float3( 3.0f, 0.0f, 0.0f );
@@ -129,6 +133,10 @@ namespace sw
         , _restAction{}
         , _bodyPrefab{}
         , _markerPrefab{}
+        , _playerColor{}
+        , _leadColor{}
+        , _foeColor{}
+        , _restColor{}
         , _bodies{}
         , _markers{}
         , _hudViewModel{}
@@ -250,13 +258,13 @@ namespace sw
     void MonsterCollectorAvatarComponent::draw( const MonsterCollectorGameModeComponent& director, GameObjectManager& manager )
     {
         using Internal = MonsterCollectorAvatarComponentInternal;
-        _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), Internal::kRestSize, Internal::kRestColor );
+        _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), Internal::kRestSize, _restColor );
         const AbsolutePosition player = director.getPlayerPosition();
-        (void)_bodies.show( manager, _bodyPrefab, player, Internal::kPlayerScale, 0.0f, Internal::kPlayerColor ); // 실패는 배치가 한 번 알린다
+        (void)_bodies.show( manager, _bodyPrefab, player, Internal::kPlayerScale, 0.0f, _playerColor ); // 실패는 배치가 한 번 알린다
         if ( director.getGamePhase() != MonsterCollectorPhase::Battle )
             return;
-        (void)_bodies.show( manager, _bodyPrefab, player + Internal::kLeadOffset, Internal::kMonsterScale, 0.0f, Internal::kLeadColor );
-        (void)_bodies.show( manager, _bodyPrefab, player + Internal::kFoeOffset, Internal::kMonsterScale, 0.0f, Internal::kFoeColor );
+        (void)_bodies.show( manager, _bodyPrefab, player + Internal::kLeadOffset, Internal::kMonsterScale, 0.0f, _leadColor );
+        (void)_bodies.show( manager, _bodyPrefab, player + Internal::kFoeOffset, Internal::kMonsterScale, 0.0f, _foeColor );
     }
 } // namespace sw
 

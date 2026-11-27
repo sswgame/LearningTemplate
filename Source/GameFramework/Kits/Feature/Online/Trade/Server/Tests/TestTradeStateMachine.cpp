@@ -3,7 +3,7 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
@@ -52,7 +52,7 @@ namespace
     TradeLeg makeLeg( string assetID, int64 amount )
     {
         TradeLeg leg;
-        leg._assetID = std::move( assetID );
+        leg._assetID = sw::LedgerAssetID::parseOrEmpty( std::move( assetID ) );
         leg._amount  = amount;
         return leg;
     }

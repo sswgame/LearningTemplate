@@ -6,16 +6,16 @@
  *          봉인 케이스는 OpenSSL 암호 제공자를 픽스처가 가진다. 스위트 파일이 아니다 — 저장소마다 `SW_LOCAL_STORE_CONTRACT_SUITE` 한 줄을 둔다.
  */
 #pragma once
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStore.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStoreBackend.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalStore.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalStoreBackend.h"
 #include "GameFramework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.h"
 
 #include <algorithm>
@@ -89,10 +89,10 @@ namespace sw::test
             return completion._result;
         }
 
-        static LocalStoreCompletion read( ILocalStore& store, const utf8* pSlot )
+        static LocalStoreCompletion read( ILocalStore& store, const utf8* pSlot, LocalStoreSeal seal = LocalStoreSeal::None )
         {
             LocalStoreCompletion completion;
-            if ( waitCompletion( store, store.submitRead( pSlot ), completion ) == false )
+            if ( waitCompletion( store, store.submitRead( pSlot, seal ), completion ) == false )
                 completion._result = LocalStoreResult::IOError;
             return completion;
         }
@@ -145,9 +145,9 @@ namespace sw::test
         template <typename FixtureType>
         static void runCompressionRoundTrips( FixtureType& fixture )
         {
-            const CompressionCodecRegistry* pRegistry = CompressionCodecRegistry::getActive();
-            const bool                      bZstd     = pRegistry != nullptr && pRegistry->isCodecRegistered( CompressionCodecKind::Zstd );
-            LocalStoreWriteOptions          options;
+            const CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
+            const bool                               bZstd     = pRegistry != nullptr && pRegistry->isCodecRegistered( CompressionCodecKind::Zstd );
+            LocalStoreWriteOptions                   options;
             options._compressionCodec = static_cast<uint8>( bZstd ? CompressionCodecKind::Zstd : CompressionCodecKind::RLE );
             vector<uint8> repetitiveBytes( 20000, 'x' );
             SW_EXPECT_TRUE( write( fixture.getStore(), "packed", repetitiveBytes, options ) == LocalStoreResult::Ok );
@@ -179,11 +179,43 @@ namespace sw::test
             SW_REQUIRE_TRUE( fixture.getStorage().readSlot( "profile", envelopeBytes ) == LocalStoreResult::Ok );
             const vector<uint8> body = makeText( "gold=100" );
             SW_EXPECT_TRUE( std::search( envelopeBytes.begin(), envelopeBytes.end(), body.begin(), body.end() ) != envelopeBytes.end() ); // 내용은 보인다
-            SW_EXPECT_TRUE( read( fixture.getStore(), "profile" )._bytes == body );
-            envelopeBytes[LocalSealContext::kHeaderSize + 5] ^= 0x01;                               // "gold=1" → "gold=0"
-            SW_REQUIRE_TRUE( fixture.getStorage().eraseSlot( "profile" ) == LocalStoreResult::Ok ); // 직전 세대(파일 바닥의 `.prev`)를 남기지 않고 바꾼다 — 남으면 그것으로 돌아가 읽는다
+            SW_EXPECT_TRUE( read( fixture.getStore(), "profile", LocalStoreSeal::Authenticated )._bytes == body );
+            envelopeBytes[LocalSealContext::kHeaderSize + 5] ^= 0x01; // "gold=1" → "gold=0"
+            // 파일 바닥은 덮인 봉투를 직전 세대(`.prev`)로 남긴다. 봉인 슬롯은 그리로 돌아가지 않는다.
             SW_REQUIRE_TRUE( fixture.getStorage().writeSlot( "profile", envelopeBytes ) == LocalStoreResult::Ok );
-            SW_EXPECT_TRUE( read( fixture.getStore(), "profile" )._result == LocalStoreResult::Corrupt );
+            const LocalStoreCompletion tampered = read( fixture.getStore(), "profile", LocalStoreSeal::Authenticated );
+            SW_EXPECT_TRUE( tampered._result == LocalStoreResult::Tampered );
+            SW_EXPECT_TRUE( tampered._bytes.empty() );
+        }
+
+        template <typename FixtureType>
+        static void runSealedSlotRejectsASpoofedOrWeakenedEnvelope( FixtureType& fixture )
+        {
+            LocalStoreWriteOptions sealedOptions;
+            sealedOptions._seal = LocalStoreSeal::Encrypted;
+            SW_REQUIRE_TRUE( write( fixture.getStore(), "account/link", makeText( "link-token:genuine" ), sealedOptions ) == LocalStoreResult::Ok );
+            vector<uint8> originalBytes;
+            SW_REQUIRE_TRUE( fixture.getStorage().readSlot( "account/link", originalBytes ) == LocalStoreResult::Ok );
+
+            // 열쇠 없이 만든 None 봉투(CRC 만 맞춘다)를 바꿔 넣는다.
+            const vector<uint8> spoofedBody = makeText( "link-token:forged" );
+            vector<uint8>       spoofedBytes;
+            SW_REQUIRE_TRUE( LocalSealContext::seal( LocalSealContext{}, spoofedBody.data(), spoofedBody.size(), LocalStoreWriteOptions{}, spoofedBytes ) == LocalStoreResult::Ok );
+            SW_REQUIRE_TRUE( fixture.getStorage().writeSlot( "account/link", spoofedBytes ) == LocalStoreResult::Ok );
+            const LocalStoreCompletion spoofed = read( fixture.getStore(), "account/link", LocalStoreSeal::Encrypted );
+            SW_EXPECT_TRUE( spoofed._result == LocalStoreResult::Tampered );
+            SW_EXPECT_TRUE( spoofed._bytes.empty() );
+
+            // 진짜 봉투의 머리 봉인만 Authenticated 로 낮춘다. 바라는 봉인으로 읽어도, 낮춘 봉인으로 읽어도 열리지 않는다.
+            vector<uint8> weakenedBytes = originalBytes;
+            weakenedBytes[5]            = static_cast<uint8>( LocalStoreSeal::Authenticated );
+            SW_REQUIRE_TRUE( fixture.getStorage().writeSlot( "account/link", weakenedBytes ) == LocalStoreResult::Ok );
+            SW_EXPECT_TRUE( read( fixture.getStore(), "account/link", LocalStoreSeal::Encrypted )._result == LocalStoreResult::Tampered );
+            SW_EXPECT_TRUE( read( fixture.getStore(), "account/link", LocalStoreSeal::Authenticated )._result == LocalStoreResult::Tampered );
+
+            SW_REQUIRE_TRUE( fixture.getStorage().writeSlot( "account/link", originalBytes ) == LocalStoreResult::Ok );
+            SW_EXPECT_TRUE( read( fixture.getStore(), "account/link", LocalStoreSeal::Encrypted )._bytes == makeText( "link-token:genuine" ) );
+            SW_EXPECT_TRUE( read( fixture.getStore(), "account/link", LocalStoreSeal::None )._result == LocalStoreResult::Tampered ); // 봉인 슬롯을 None 으로 읽지 않는다
         }
 
         template <typename FixtureType>
@@ -198,15 +230,14 @@ namespace sw::test
             SW_REQUIRE_TRUE( fixture.getStorage().readSlot( "account/link", envelopeBytes ) == LocalStoreResult::Ok );
             const vector<uint8> marker = makeText( "link-token" );
             SW_EXPECT_TRUE( std::search( envelopeBytes.begin(), envelopeBytes.end(), marker.begin(), marker.end() ) == envelopeBytes.end() ); // 평문이 없다
-            SW_EXPECT_TRUE( read( fixture.getStore(), "account/link" )._bytes == body );
+            SW_EXPECT_TRUE( read( fixture.getStore(), "account/link", LocalStoreSeal::Encrypted )._bytes == body );
 
             fixture.getKey()._fillByte = 0x11; // 다른 장치의 키
-            SW_EXPECT_TRUE( read( fixture.getStore(), "account/link" )._result == LocalStoreResult::WrongKey );
+            SW_EXPECT_TRUE( read( fixture.getStore(), "account/link", LocalStoreSeal::Encrypted )._result == LocalStoreResult::WrongKey );
             fixture.getKey()._fillByte = 0x5A;
-            envelopeBytes.back() ^= 0x80;                                                                // 태그
-            SW_REQUIRE_TRUE( fixture.getStorage().eraseSlot( "account/link" ) == LocalStoreResult::Ok ); // 직전 세대를 남기지 않는다(위와 같다)
+            envelopeBytes.back() ^= 0x80; // 태그. 직전 세대가 남아도 그리로 돌아가지 않는다(위와 같다)
             SW_REQUIRE_TRUE( fixture.getStorage().writeSlot( "account/link", envelopeBytes ) == LocalStoreResult::Ok );
-            SW_EXPECT_TRUE( read( fixture.getStore(), "account/link" )._result == LocalStoreResult::Corrupt );
+            SW_EXPECT_TRUE( read( fixture.getStore(), "account/link", LocalStoreSeal::Encrypted )._result == LocalStoreResult::Tampered );
         }
 
         template <typename FixtureType>
@@ -250,7 +281,7 @@ namespace sw::test
             for ( int32 index = 0; index < 40; ++index )
             {
                 const uint8 value = static_cast<uint8>( index );
-                listRequestID.push_back( index % 2 == 0 ? store.submitWrite( "order", vector<uint8>{ value }, LocalStoreWriteOptions{} ) : store.submitRead( "order" ) );
+                listRequestID.push_back( index % 2 == 0 ? store.submitWrite( "order", vector<uint8>{ value }, LocalStoreWriteOptions{} ) : store.submitRead( "order", LocalStoreSeal::None ) );
             }
             vector<LocalStoreCompletion> listCompletion;
             (void)waitUntil( [&]()
@@ -281,7 +312,7 @@ namespace sw::test
             (void)store.pollCompletions( listCompletion );
             SW_EXPECT_EQUAL( size_t( 20 ), listCompletion.size() );
             LocalStoreCompletion afterShutdown;
-            SW_REQUIRE_TRUE( waitCompletion( store, store.submitRead( "flush" ), afterShutdown ) );
+            SW_REQUIRE_TRUE( waitCompletion( store, store.submitRead( "flush", LocalStoreSeal::None ), afterShutdown ) );
             SW_EXPECT_TRUE( afterShutdown._result == LocalStoreResult::IOError );
             fixture.restart();
             SW_EXPECT_TRUE( read( fixture.getStore(), "flush" )._bytes == vector<uint8>{ 19 } );
@@ -298,13 +329,14 @@ namespace sw::test
     }
 
 /** @brief 계약 케이스 열을 @p SuiteName 스위트로 만듭니다. */
-#define SW_LOCAL_STORE_CONTRACT_SUITE( SuiteName, FixtureType )                                                                         \
-    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, WriteReadOverwriteErase, runWriteReadOverwriteErase )                         \
-    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, ListByGroupAndSurviveRestart, runListByGroupAndSurviveRestart )               \
-    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, CompressionRoundTrips, runCompressionRoundTrips )                             \
-    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, AuthenticatedRejectsATamperedByte, runAuthenticatedRejectsATamperedByte )     \
-    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, EncryptedHidesTheBodyAndNeedsTheKey, runEncryptedHidesTheBodyAndNeedsTheKey ) \
-    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, NoneSealCatchesATamperedByteByCRC, runNoneSealCatchesATamperedByteByCRC )     \
-    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, RejectsBadNamesAndOversizedSlots, runRejectsBadNamesAndOversizedSlots )       \
-    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, CompletionsComeInSubmitOrder, runCompletionsComeInSubmitOrder )               \
+#define SW_LOCAL_STORE_CONTRACT_SUITE( SuiteName, FixtureType )                                                                                         \
+    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, WriteReadOverwriteErase, runWriteReadOverwriteErase )                                         \
+    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, ListByGroupAndSurviveRestart, runListByGroupAndSurviveRestart )                               \
+    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, CompressionRoundTrips, runCompressionRoundTrips )                                             \
+    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, AuthenticatedRejectsATamperedByte, runAuthenticatedRejectsATamperedByte )                     \
+    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, EncryptedHidesTheBodyAndNeedsTheKey, runEncryptedHidesTheBodyAndNeedsTheKey )                 \
+    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, SealedSlotRejectsASpoofedOrWeakenedEnvelope, runSealedSlotRejectsASpoofedOrWeakenedEnvelope ) \
+    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, NoneSealCatchesATamperedByteByCRC, runNoneSealCatchesATamperedByteByCRC )                     \
+    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, RejectsBadNamesAndOversizedSlots, runRejectsBadNamesAndOversizedSlots )                       \
+    SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, CompletionsComeInSubmitOrder, runCompletionsComeInSubmitOrder )                               \
     SW_LOCAL_STORE_CONTRACT_CASE( SuiteName, FixtureType, ShutdownFinishesQueuedWrites, runShutdownFinishesQueuedWrites )

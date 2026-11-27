@@ -11,30 +11,31 @@
 
 #include "Engine/Renderer/Frame/Execute/FramePassRecorder.h"
 
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Animation/Scene/AnimationLOD.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
-#include "Engine/Graphics/Debug/GPUPixelInspector.h"
+#include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
-#include "Engine/Graphics/Shader/Binding/EngineComputeShaders.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
-#include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
-#include "Engine/Renderer/Frame/RenderPassNames.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Graph/RenderGraphImportedResourceTable.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Visual/MeshLODSettings.h"
 
 namespace sw
 {
@@ -93,11 +94,6 @@ namespace sw
                 static const hashed_string kName( "OccludedOrders" );
                 return kName;
             }
-            static hashed_string fogVolume()
-            {
-                static const hashed_string kName( "VolumetricFogVolume" );
-                return kName;
-            }
             static hashed_string sceneVoxelBuffer()
             {
                 static const hashed_string kName( "SceneVoxels" );
@@ -139,11 +135,10 @@ namespace sw
         };
     } // namespace
 
-    FramePassRecorder::FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager, FrameFog& fog )
+    FramePassRecorder::FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager )
         : _pDevice{ pDevice }
         , _state{ state }
         , _psoManager{ psoManager }
-        , _fog{ fog }
         , _occlusion{}
     {
     }
@@ -171,6 +166,7 @@ namespace sw
         _bLatePhasePending = 0;
         _state._gpuMessages.shutdown();
         _state._vfxMeshReadback.release( _pDevice );
+        _state._passVisibility.release();
     }
 
     void FramePassRecorder::beginFrame( IRHICommandList& cmd, RenderGraphImportedResourceTable& table )
@@ -178,8 +174,9 @@ namespace sw
         _bGPUCullingActive = 0;
         _state._gpuMessages.poll();
         _state._vfxMeshReadback.poll();
+        _state._passVisibility.poll();
         // 이번 프레임의 출력 선택(`gpu.inspect` · `gpu.thread`)과 로그 예산 — 프레임의 기록보다 먼저 큐에 들어간다.
-        const GPUPixelInspector* const pInspector = _state._pPixelInspector;
+        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
         _state._gpuMessages.updateControl( pInspector != nullptr ? pInspector->getSelection() : GPUMessageSelection{}, _state._settings._diagnostics._gpuMessageLogBudget );
         _state._gpuMessages.transitionForWrite( cmd ); // 위 업로드가 읽기 상태로 남긴다 — 패스 몸통은 전이하지 않는다
         // HZB · 가림 타일 표시는 짓는 쪽(HZBBuild 패스 · 프리패스 뒤 · 반사 앞)이 다시 켠다. 패스가 없는 파이프라인에서 지난 프레임의 표시가 남아 컬링이 낡은 피라미드를 읽지 않게 비운다.
@@ -214,9 +211,7 @@ namespace sw
             table.registerBuffer( FrameResource::lightGrid(), 0, _state._lightBuffer.getGPUGridBuffer(), RenderGraphAccess::ShaderRead );
         registerCullResources( table );
         registerDepthHistoryResources( table );
-        // 볼륨 안개 · 실시간 프로브 · 화면 마커 — 도는 프레임에만(등록 접근: 안개 볼륨 · 프로브 · 사각형은 그리기가 읽는 셰이더 읽기, 프로브 기록은 컴퓨트만 읽고 쓴다).
-        if ( _fog.isFogVolumeActive() && _fog.getFogVolumeBuffer().isValid() )
-            table.registerBuffer( FrameResource::fogVolume(), 0, _fog.getFogVolumeBuffer(), RenderGraphAccess::ShaderRead );
+        // 실시간 프로브 · 화면 마커 — 도는 프레임에만(등록 접근: 프로브 · 사각형은 그리기가 읽는 셰이더 읽기, 프로브 기록은 컴퓨트만 읽고 쓴다).
         if ( shouldUpdateRealtimeProbes() )
         {
             table.registerBuffer( FrameResource::probeIrradiance(), 0, *_state._lightBuffer.findProbeBuffer(), RenderGraphAccess::ShaderRead );
@@ -286,13 +281,6 @@ namespace sw
                 dispatchLightGrid( graphContext );
                 break;
             }
-            case RenderPassKind::VolumetricFog:
-            {
-                // 볼륨은 도는 프레임에만 등록했다(`beginFrame`. 등록 조건이 곧 실행 조건). 등록이 없으면 그래프가 볼륨 전이를 내지 않았으므로 기록하지 않는다.
-                if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::fogVolume() } ) )
-                    _fog.dispatchVolumetricFog( *_pCmd, _state._lightBuffer, _transparentRankPlaceholder._srv );
-                break;
-            }
             case RenderPassKind::SceneVoxelize:
             {
                 // 칠하는 프레임에만 등록했다(`beginFrame` — 등록 조건이 곧 실행 조건).
@@ -351,6 +339,8 @@ namespace sw
             _state._particleRenderer.collectGPUMeshProbeSources( _listScratchMeshProbeSource );
             _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getIndirectArgsBuffer(),
                                                      isGPUCullingActive() );
+            // 주 시점이 배치마다 그린 수 — 다음 프레임들의 패스 고르기가 숨은 굴절 · 왜곡 패스를 뺀다(`FrameRenderer::prepareViewPassSceneState`).
+            _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber() );
         }
     }
 
@@ -1095,19 +1085,29 @@ namespace sw
         outParams._visibleSlotCount  = _state._gpuScene.getVisibleSlotCount();
         outParams._instanceSlotCount = _state._gpuScene.getInstanceSlotCount();
         // 인스턴스 LOD 선택은 그 뷰를 그리는 카메라로 한다. 추가 뷰는 자기 카메라, 그림자 슬롯과 주 시점은 주 카메라다(그림자는 가장 고운 단계가 아니라 카메라가 보는 단계로 그린다).
-        // 절두체 밖의 가림 물체는 화면 크기가 0 이 아니라 거리에서 나온 값을 받는다 — CPU 선택(`LODView::computeScreenSize`)은 그 경우 가장 낮은 단계였다.
-        const RenderView& lodView = ( pView != nullptr ) ? pView->_cullInput : _state.getMainView()._cullInput;
-        LODView::computeProjectionTerms( lodView._viewProj, outParams._arrLODDepthRow, outParams._arrLODView[3] );
+        // 절두체 밖의 가림 물체는 허용 오차가 무한이 아니라 거리에서 나온 값을 받는다. CPU 선택(`LODView::computeAllowedError`)은 그 경우 가장 낮은 단계였다.
+        const RenderView&      lodView     = ( pView != nullptr ) ? pView->_cullInput : _state.getMainView()._cullInput;
+        const MeshLODSettings& lodSettings = MeshLODSettings::getDefault();
+        float32                scaleY      = 0.0f;
+        LODView::computeProjectionTerms( lodView._viewProj, outParams._arrLODDepthRow, scaleY );
         outParams._arrLODView[0]    = lodView._position._x;
         outParams._arrLODView[1]    = lodView._position._y;
         outParams._arrLODView[2]    = lodView._position._z;
+        outParams._arrLODView[3]    = scaleY / lodSettings.computeErrorNDC(); // 셰이더는 깊이 / 이 값으로 허용 월드 오차를 낸다
         outParams._arrLODControl[0] = 1u;
+        outParams._arrLODControl[3] = BitUtil::floatToBits( lodSettings._refineHysteresis );
         // 전환 상태 버퍼가 있는 뷰만 크로스페이드한다(없으면 진행량 0 — 단계를 바로 바꾸고 버퍼를 읽지 않는다).
         outParams._arrLODControl[1] = bResetLODState ? 1u : 0u;
         outParams._arrLODControl[2] = _state._gpuScene.hasLODState( cullViewIndex ) ? _lodFadeStep : 0u;
         // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(주 시점 · 추가 뷰). 그림자 슬롯은 빛에서 본 것이라 카메라 깊이로 거르면 그림자가 빠진다.
         if ( pView != nullptr )
             HZBOcclusion::fillCullParams( *pView, _state._occlusionConfig, outParams );
+        // 빠진 수 나누기는 주 시점만, 읽는 쪽이 요청한 동안만 센다(원자 연산 — `PassVisibilityReadback::requestCullReasons`). 통계는 그 뷰 인자 버퍼의 끝 원소에 쌓인다.
+        if ( pView == &_state.getMainView() && _state._passVisibility.isCountingCullReasons() )
+        {
+            outParams._arrCullStats[0] = 1u;
+            outParams._arrCullStats[1] = _state._gpuScene.getCullStatsArgIndex();
+        }
     }
 
     bool FramePassRecorder::isTwoPhaseOcclusionEnabled() const

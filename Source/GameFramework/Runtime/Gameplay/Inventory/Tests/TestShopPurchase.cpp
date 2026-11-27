@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Shop.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/ShopPurchase.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 
 // ShopPurchaseTest — 상점 화면의 구매 공급자 규칙: 합계 검사(수량 범위 · 곱 넘침), 오프라인 공급자의 목록 · 사기 · 잔액 부족 · 재고 · 인벤토리 반영(nogpu).
 
@@ -29,18 +29,18 @@ namespace
             , _inventory{}
             , _provider{ _shops, _items, _shop, _wallet, _inventory, sw::hashed_string( "general" ) }
         {
-            SW_REQUIRE_TRUE( _items.loadFromXMLText( R"(<ItemCatalog>
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="potion" name="Potion" category="Food" maxStack="10" weight="0.1" value="20"/>
   <Item id="sword" name="Sword" category="Weapon" slot="MainHand" maxStack="1" weight="3" value="40"/>
   <Item id="key" name="Key" category="Key" maxStack="1" weight="0.1" value="5"/>
 </ItemCatalog>)",
-                                                     "ShopPurchaseTest" ) );
-            SW_REQUIRE_TRUE( _shops.loadFromXMLText( R"(<ShopCatalog><Shop id="general" currency="Gold" buybackLimit="0">
+                                                          "ShopPurchaseTest" ) );
+            SW_REQUIRE_TRUE( _shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="general" currency="Gold" buybackLimit="0">
   <Stock item="potion" price="20"/>
   <Stock item="sword" count="1"/>
   <Stock item="key" requires="hasMasterKey"/>
 </Shop></ShopCatalog>)",
-                                                     "ShopPurchaseTest" ) );
+                                                          "ShopPurchaseTest" ) );
             _shop.initialize( _shops, _items );
             SW_REQUIRE_TRUE( _inventory.initialize( _items, 4 ) );
         }

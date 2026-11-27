@@ -1,0 +1,423 @@
+[
+  {
+    "old": "LoadingScreenController",
+    "new": "LoadingScreenSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "EditorNetSimSession",
+    "new": "NetSimEditorSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "EditorNetSimSessionTest",
+    "new": "NetSimEditorSubsystemTest",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AccountTicketConnector",
+    "new": "AccountTicketSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AccountTicketConnectorLoopbackTest",
+    "new": "AccountTicketSubsystemLoopbackTest",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AccountTicketConnectorTest",
+    "new": "AccountTicketSubsystemTest",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AccountTicketConnectorInternal",
+    "new": "AccountTicketSubsystemInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AccountTicketConnectorCommandDevInternal",
+    "new": "AccountTicketSubsystemCommandDevInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AccountTicketConnectorDevCommands",
+    "new": "AccountTicketSubsystemDevCommands",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AdminLoginBridge",
+    "new": "AdminLoginSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AdminToolSession",
+    "new": "AdminToolSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AdminToolSessionTestUtil",
+    "new": "AdminToolSubsystemTestUtil",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AdminToolSessionTest",
+    "new": "AdminToolSubsystemTest",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AdminToolSessionInternal",
+    "new": "AdminToolSubsystemInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "RESPCacheStoreDriver",
+    "new": "CacheStoreSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "SQLServiceStoreDriver",
+    "new": "SQLStoreSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "ParkLayoutPreview",
+    "new": "ParkLayoutPreviewSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "CharacterEditorLocalStore",
+    "new": "CharacterEditorStoreSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "CharacterEditorLocalStoreInternal",
+    "new": "CharacterEditorStoreSubsystemInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MeshModifierSession",
+    "new": "MeshModifierEditorSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MeshModifierSessionWatches",
+    "new": "MeshModifierEditorSubsystemWatches",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MeshModifierSessionInternal",
+    "new": "MeshModifierEditorSubsystemInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MeshModifierSessionTest",
+    "new": "MeshModifierEditorSubsystemTest",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MeshModifiersVisualizerState",
+    "new": "MeshModifiersVisualizerSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MeshModifierRegistrations",
+    "new": "MeshModifierRegistrySubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "ScheduleSystemRegistry",
+    "new": "ScheduleSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameSceneFlow",
+    "new": "GameSceneSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "ScreenTransitionController",
+    "new": "ScreenTransitionSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameFeatureComponents",
+    "new": "GameFeatureComponentSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameFeatureComponentsDevInternal",
+    "new": "GameFeatureComponentSubsystemDevInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameFeatureComponentsWatches",
+    "new": "GameFeatureComponentSubsystemWatches",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameFeatureRegistry",
+    "new": "GameFeatureSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MinigameFlow",
+    "new": "MinigameSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MinigameFlowWatchesInternal",
+    "new": "MinigameSubsystemWatchesInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MinigameFlowInternal",
+    "new": "MinigameSubsystemInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MinigameFlowDevCommandsInternal",
+    "new": "MinigameSubsystemDevCommandsInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MinigameFlowWatches",
+    "new": "MinigameSubsystemWatches",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "MinigameFlowDevCommands",
+    "new": "MinigameSubsystemDevCommands",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameLocalStore",
+    "new": "LocalStoreSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameSaveSlots",
+    "new": "SaveGameSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameSaveSlotsInternal",
+    "new": "SaveGameSubsystemInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameSaveSlotsWatchesInternal",
+    "new": "SaveGameSubsystemWatchesInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameSaveSlotsDevCommandsInternal",
+    "new": "SaveGameSubsystemDevCommandsInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameSaveSlotsWatches",
+    "new": "SaveGameSubsystemWatches",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "GameSaveSlotsDevCommands",
+    "new": "SaveGameSubsystemDevCommands",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "AppearanceBakedMeshTable",
+    "new": "AppearanceBakedMeshSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "TelemetryUploadAdapter",
+    "new": "TelemetryUploadSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "TelemetryUploadAdapterInternal",
+    "new": "TelemetryUploadSubsystemInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "OnlineServerKitNode",
+    "new": "OnlineServerKitSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "OnlineSession",
+    "new": "OnlineSessionSubsystem",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "OnlineSessionTest",
+    "new": "OnlineSessionSubsystemTest",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "OnlineSessionDevCommandsInternal",
+    "new": "OnlineSessionSubsystemDevCommandsInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "OnlineSessionWatchesInternal",
+    "new": "OnlineSessionSubsystemWatchesInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "OnlineSessionInternal",
+    "new": "OnlineSessionSubsystemInternal",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "OnlineSessionWatches",
+    "new": "OnlineSessionSubsystemWatches",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "OnlineSessionDevCommands",
+    "new": "OnlineSessionSubsystemDevCommands",
+    "why": "SubsystemCollection 이 수명을 쥐는 서브시스템은 …Subsystem 으로 끝난다(언리얼 USubsystem)"
+  },
+  {
+    "old": "ScheduleSystem",
+    "new": "ScheduleSimulation",
+    "why": "NPC 일정 여럿을 한 번에 돌리는 값 형식 — 키트의 …Simulation 과 같은 자리(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "ScheduleSystemInternal",
+    "new": "ScheduleSimulationInternal",
+    "why": "NPC 일정 여럿을 한 번에 돌리는 값 형식 — 키트의 …Simulation 과 같은 자리(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "ScheduleSystemTest",
+    "new": "ScheduleSimulationTest",
+    "why": "NPC 일정 여럿을 한 번에 돌리는 값 형식 — 키트의 …Simulation 과 같은 자리(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "ScheduleSystemSettings",
+    "new": "ScheduleSimulationSettings",
+    "why": "NPC 일정 여럿을 한 번에 돌리는 값 형식 — 키트의 …Simulation 과 같은 자리(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "ScheduleSystemDebug",
+    "new": "ScheduleSimulationDebug",
+    "why": "NPC 일정 여럿을 한 번에 돌리는 값 형식 — 키트의 …Simulation 과 같은 자리(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "ScheduleSystemRefusedStartSettings",
+    "new": "ScheduleSimulationRefusedStartSettings",
+    "why": "NPC 일정 여럿을 한 번에 돌리는 값 형식 — 키트의 …Simulation 과 같은 자리(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "ScheduleSystemDevCommands",
+    "new": "ScheduleSimulationDevCommands",
+    "why": "NPC 일정 여럿을 한 번에 돌리는 값 형식 — 키트의 …Simulation 과 같은 자리(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "InteractionInterruptionSystem",
+    "new": "InteractionInterruptionTracker",
+    "why": "상호작용 대상 NPC 의 일정 끼어들기를 쌓고 빼는 추적자(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "WeatherSystem",
+    "new": "WeatherState",
+    "why": "지금 날씨와 넘어가는 이전 날씨를 드는 상태 값(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "WeatherSystemTestUtil",
+    "new": "WeatherStateTestUtil",
+    "why": "지금 날씨와 넘어가는 이전 날씨를 드는 상태 값(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "WeatherSystemTest",
+    "new": "WeatherStateTest",
+    "why": "지금 날씨와 넘어가는 이전 날씨를 드는 상태 값(…System 은 ISceneFrameSystem 파생만 — 하는 일 이름으로)"
+  },
+  {
+    "old": "ResourceGauge",
+    "new": "RegenGauge",
+    "why": "쓰면 줄고 멈춘 뒤 다시 차는 게이지 — resource 는 GPU 자원 · RTS 자원만(GAS 의 regen)"
+  },
+  {
+    "old": "ResourceGaugeSettings",
+    "new": "RegenGaugeSettings",
+    "why": "쓰면 줄고 멈춘 뒤 다시 차는 게이지 — resource 는 GPU 자원 · RTS 자원만(GAS 의 regen)"
+  },
+  {
+    "old": "ResourceGaugeRefusedSettings",
+    "new": "RegenGaugeRefusedSettings",
+    "why": "쓰면 줄고 멈춘 뒤 다시 차는 게이지 — resource 는 GPU 자원 · RTS 자원만(GAS 의 regen)"
+  },
+  {
+    "old": "ResourceGaugeRefusesOutOfRangeSettingsInsteadOfClamping",
+    "new": "RegenGaugeRefusesOutOfRangeSettingsInsteadOfClamping",
+    "why": "쓰면 줄고 멈춘 뒤 다시 차는 게이지 — resource 는 GPU 자원 · RTS 자원만(GAS 의 regen)"
+  },
+  {
+    "old": "loadTipsFromResource",
+    "new": "loadTipsFromAsset",
+    "why": "팁 목록은 에셋에서 읽는다 — resource 는 GPU 자원 · RTS 자원만"
+  },
+  {
+    "old": "ScopedSceneStateCodec",
+    "new": "ScopedSceneStateRegistration",
+    "why": "부호화 짝이 없는 테스트 RAII — 컴포넌트 상태 등록을 잡았다 놓는다(Codec 은 write/read 짝만)"
+  },
+  {
+    "old": "ZoneModuleOriginUtil",
+    "new": "ZoneModuleOriginClassifier",
+    "why": "주인 ZoneModuleOrigin 은 열거형이라 멤버를 못 붙인다 — 출처를 가르는 기전 이름으로"
+  },
+  {
+    "old": "MeshModifierUtil",
+    "new": "MeshModifier",
+    "why": "주인 MeshModifier 가 같은 헤더에 있다 — 정적 멤버로 옮겼다(CppStyle Helpers)",
+    "allowExisting": true
+  },
+  {
+    "old": "HTTPTypesInternal",
+    "new": "HTTPUtilInternal",
+    "why": "HTTPTypes.cpp 를 주 형식 HTTPUtil 이름으로 옮겼다(Types 줄기 금지)"
+  },
+  {
+    "old": "SQLMigrationListDataKindInternal",
+    "new": "SQLMigrationListDataKindsInternal",
+    "why": "등록 파일을 표 끝말 DataKinds 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다"
+  },
+  {
+    "old": "AdminToolSelfTestInternal",
+    "new": "AdminToolSelfTestsInternal",
+    "why": "등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다"
+  },
+  {
+    "old": "ParkLayoutSelfTestInternal",
+    "new": "ParkLayoutSelfTestsInternal",
+    "why": "등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다"
+  },
+  {
+    "old": "BehaviorTreeSelfTestInternal",
+    "new": "BehaviorTreeSelfTestsInternal",
+    "why": "등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다"
+  },
+  {
+    "old": "LogicCircuitGraphSelfTestInternal",
+    "new": "LogicCircuitGraphSelfTestsInternal",
+    "why": "등록 파일을 표 끝말 SelfTests 로 옮겼다 — 내부 이름공간은 파일 줄기를 따른다"
+  },
+  {
+    "old": "ParkLayoutContextMenuInternal",
+    "new": "ParkLayoutContextCommandsInternal",
+    "why": "SW_EDITOR_CONTEXT_COMMAND 등록 파일을 표 끝말 Commands 로 옮겼다"
+  },
+  {
+    "old": "ObjectActionsInternal",
+    "new": "ObjectGameActionsInternal",
+    "why": "SW_GAME_ACTION 등록 파일을 표 끝말 GameActions 로 옮겼다"
+  },
+  {
+    "old": "UIDemoScreenInternal",
+    "new": "UIDemoScreenSwitchInternal",
+    "why": "SW_UI_SCREEN_SWITCH 등록 파일을 표 끝말 ScreenSwitch 로 옮겼다"
+  }
+]

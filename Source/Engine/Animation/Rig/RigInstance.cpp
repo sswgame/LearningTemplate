@@ -4,12 +4,13 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 
 namespace sw
 {
@@ -254,7 +255,6 @@ namespace sw
 
     void RigInstance::traceContacts( const RigPrepareContext& context )
     {
-        const float3   up             = float3::transformVector( float3::UnitY, context._worldFromModel ).normalize();
         const float4x4 modelFromWorld = context._worldFromModel.invert();
         for ( size_t targetIndex = 0; targetIndex < _listTargetDef.size(); ++targetIndex )
         {
@@ -265,13 +265,18 @@ namespace sw
             RigGroundHit  hit{};
             const float3  origin    = float3::transform( contact._originModel, context._worldFromModel );
             const float3  direction = float3::transformVector( def._trace._direction, context._worldFromModel ).normalize();
-            const bool    bHit      = context._pGroundQuery != nullptr && context._pGroundQuery->raycastGround( origin, direction, def._trace._distance, hit );
+            bool          bHit      = context._pGroundQuery != nullptr && context._pGroundQuery->raycastGround( origin, direction, def._trace._distance, hit );
+            if ( bHit && hit._normal.getLengthSquared() <= MathUtil::kEpsilon )
+            {
+                // 법선 없는 답을 위쪽으로 대신하지 않는다 — 닿지 않은 것으로 놓는다.
+                SW_LOG_ERROR_ONCE_ID( "Rig.GroundNormalMissing", "Rig contact query hit at (%#, %#, %#) without a normal - the contact does not hold there", hit._position._x, hit._position._y,
+                                      hit._position._z );
+                bHit = false;
+            }
             if ( bHit )
             {
                 contact._hitModel    = float3::transform( hit._position, modelFromWorld );
                 contact._normalModel = float3::transformVector( hit._normal, modelFromWorld ).normalize();
-                if ( contact._normalModel.getLengthSquared() < 0.5f )
-                    contact._normalModel = float3::transformVector( up, modelFromWorld ).normalize();
             }
             const float32 goal = bHit ? 1.0f : 0.0f;
             contact._weight    = def._trace._blendSpeed > 0.0f ? MathUtil::moveToward( contact._weight, goal, def._trace._blendSpeed * MathUtil::max( context._deltaSeconds, 0.0f ) ) : goal;

@@ -4,13 +4,13 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw::editor
 {
@@ -22,7 +22,7 @@ namespace sw::editor
             static EditorRemoteInspector& getInspector() { return getEditorState<EditorRemoteInspector>(); }
 
             /** @brief 세션이 띄운 전용 서버의 채널에 붙어 있으면 true 입니다. */
-            static bool isAttachedToSession( const EditorNetPlaySession& session )
+            static bool isAttachedToSession( const EditorNetPlaySessionSubsystem& session )
             {
                 const EditorRemoteInspector& inspector = getInspector();
                 return session.getDebugChannelPort() != 0 && inspector.isConnected() &&
@@ -33,7 +33,7 @@ namespace sw::editor
              * @brief 세션이 띄운 전용 서버의 채널에 붙습니다(이미 붙어 있으면 그대로). 채널이 없거나 붙지 못하면 그 이유입니다.
              * @details 붙기 실패의 온전한 글은 검사기의 마지막 오류다(`describeAttachFailure`) — 오류의 대상 칸은 길이가 잘린다.
              */
-            [[nodiscard]] static expected<void> attachToSession( EditorNetPlaySession& session )
+            [[nodiscard]] static expected<void> attachToSession( EditorNetPlaySessionSubsystem& session )
             {
                 if ( isAttachedToSession( session ) )
                     return {};
@@ -71,7 +71,7 @@ namespace sw::editor
              */
             static bool runInspect( const vector<string>& listArgument, string& outReply )
             {
-                EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr )
                 {
                     outReply = "no editor context";

@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -29,7 +29,8 @@ namespace sw
     {
         Neutral = 0,
         Player,
-        Enemy
+        Enemy,
+        Count
     };
 
     /** @brief 거점 종류입니다. */
@@ -243,12 +244,12 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "ConquestCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadRules( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadStart( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadUnit( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadBuilding( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadSite( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadRules( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadStart( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadUnit( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadBuilding( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSite( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<ConquestBuildingDef> _buildingCatalog;

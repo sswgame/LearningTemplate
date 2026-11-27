@@ -11,11 +11,11 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Content/Pack/PackPatch.h"
-#include "Engine/Content/Pack/PackWriter.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
 
 namespace sw
 {

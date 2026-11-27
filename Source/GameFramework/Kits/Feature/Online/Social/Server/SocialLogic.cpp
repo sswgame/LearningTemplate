@@ -3,15 +3,15 @@
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
+#include "GameFramework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialCounts.h"
-#include "GameFramework/Kits/Feature/Online/Social/Server/SocialStoreRecords.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheRecordTable.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
 #include "GameFramework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -569,17 +569,22 @@ namespace sw
         _completionBuffer.push( std::move( completion ) );
     }
 
-    bool SocialLogic::isBlockedLocal( AccountID ownerID, AccountID otherID ) const
+    AccountBlockState SocialLogic::queryBlockLocal( AccountID ownerID, AccountID otherID ) const
     {
         const auto localIt = _mapAccountToLocal.find( ownerID );
-        if ( localIt == _mapAccountToLocal.end() )
-            return false;
+        if ( localIt == _mapAccountToLocal.end() || localIt->second._bLoaded == SW_FALSE )
+            return AccountBlockState::Unknown; // 읽기 전에는 막음이 있는지 모른다 — 막지 않음으로 답하면 로그인 직후에 막은 사람의 말이 샌다
         for ( const SocialLink& link : localIt->second._listLink )
         {
             if ( link._otherID == otherID )
-                return link._state == SocialLinkState::Blocked;
+                return link._state == SocialLinkState::Blocked ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
         }
-        return false;
+        return AccountBlockState::NotBlocked;
+    }
+
+    void SocialLogic::attachAccount( AccountID accountID )
+    {
+        (void)ensureLocal( accountID ); // 로그인 때 관계 읽기를 건다 — 친구 기능을 부르기 전에도 차단을 지킨다
     }
 
     void SocialLogic::setPresence( AccountID accountID, SocialPresenceStatus status, string_view activity, UnixMilliseconds nowMs, uint64 requestTag )

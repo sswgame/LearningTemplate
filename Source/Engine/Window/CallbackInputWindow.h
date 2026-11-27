@@ -8,13 +8,13 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Window/AndroidInputConnectionState.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/PlatformInputEvent.h"
 #include "Engine/Window/WindowMonitor.h"
-#include "Engine/Window/WindowTextInput.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 namespace sw
 {

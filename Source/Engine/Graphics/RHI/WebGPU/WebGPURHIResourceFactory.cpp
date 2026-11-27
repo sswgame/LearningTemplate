@@ -8,10 +8,12 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Graphics/RHI/RHICompiledShaderStages.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexLayout.h"
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
+#include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureMipLayout.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 #include "Engine/Graphics/Shader/Compile/WebGPUShaderContainer.h"
 
@@ -276,13 +278,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 버퍼
     // ------------------------------------------------------------------------------
-    RHIBufferHandle WebGPURHIResourceFactory::createBufferWithUsage( uint64 sizeBytes, uint32 elementSize, WGPUBufferUsage usage, const void* pData, const utf8* pLabel )
+    RHIBufferHandle WebGPURHIResourceFactory::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel )
     {
         using Internal                   = WebGPURHIResourceFactoryInternal;
         const uint64         alignedSize = MathUtil::align( MathUtil::max<uint64>( sizeBytes, Internal::kCopyAlignment ), Internal::kCopyAlignment );
         WGPUBufferDescriptor desc{};
         desc.label              = WebGPURHIUtil::toStringView( pLabel );
-        desc.usage              = usage;
+        desc.usage              = WebGPUBufferRecord::findUsage( kind );
         desc.size               = alignedSize;
         const WGPUBuffer buffer = wgpuDeviceCreateBuffer( _pDevice->_device, &desc );
         if ( buffer == nullptr )
@@ -301,14 +303,14 @@ namespace sw
         record._buffer      = buffer;
         record._sizeBytes   = alignedSize;
         record._elementSize = elementSize;
-        record._usage       = usage;
+        record._kind        = kind;
         return _pDevice->_buffers.insert( std::move( record ) );
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createConstantBufferNative( uint32 size )
     {
         const uint64 aligned = MathUtil::align( static_cast<uint64>( size ), WebGPURHIResourceFactoryInternal::kUniformSizeAlignment );
-        return createBufferWithUsage( aligned, 0, WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst, nullptr, "SW Constant Buffer" );
+        return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, nullptr, "SW Constant Buffer" );
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createConstantBufferPageNative( uint32 size )
@@ -317,85 +319,88 @@ namespace sw
         return createConstantBufferNative( size );
     }
 
-    void WebGPURHIResourceFactory::writeConstantBufferSliceNative( const RHIBufferSlice& slice, const void* pData, uint32 size )
+    uint64 WebGPURHIResourceFactory::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
-        WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( slice._buffer );
-        if ( pRecord == nullptr || pData == nullptr || size == 0 )
+        // 상수 버퍼도 칸이 하나다(기록 중 갱신은 상수 링의 새 칸으로 이름을 바꾼다).
+        const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( buffer );
+        return pRecord != nullptr ? pRecord->_sizeBytes : 0;
+    }
+
+    void WebGPURHIResourceFactory::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
+    {
+        WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( write.getBuffer() );
+        if ( pRecord == nullptr )
             return;
+        const void* const pData  = write.getData();
+        const uint32      offset = write.getOffset();
         // 큐 쓰기는 이번 프레임이 기록했지만 아직 내지 않은 명령보다 먼저 실행된다 — 새로 받은 구간이라 그 명령이 읽지 않으므로 앞 기록을 먼저 낼 까닭이 없다(`submitRecordedBeforeQueueWrite` 는
         // 같은 버퍼를 다시 쓰는 구조 버퍼 갱신의 것이다). https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
         // 큐 쓰기 크기는 4 의 배수다 — 4 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리(머티리얼 바이트는 256 B 정렬이라 보통 없다)만 스택의 0 채운 4 B 로 쓴다(구간 오프셋은 256 배수).
         constexpr uint32 kCopyBytes = static_cast<uint32>( WebGPURHIResourceFactoryInternal::kCopyAlignment );
-        const uint32     writeBytes = MathUtil::min( size, slice._size );
+        const uint32     writeBytes = write.getSize();
         const uint32     bodyBytes  = writeBytes - writeBytes % kCopyBytes;
         const uint32     tailBytes  = writeBytes - bodyBytes;
         if ( bodyBytes != 0 )
-            wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, slice._offset, pData, bodyBytes );
-        if ( tailBytes != 0 && bodyBytes + kCopyBytes <= slice._size )
+            wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, offset, pData, bodyBytes );
+        if ( tailBytes != 0 && bodyBytes + kCopyBytes <= write.getCapacity() )
         {
             uint8 arrTail[kCopyBytes]{};
             Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, tailBytes );
-            wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, static_cast<uint64>( slice._offset ) + bodyBytes, arrTail, kCopyBytes );
+            wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, static_cast<uint64>( offset ) + bodyBytes, arrTail, kCopyBytes );
         }
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createStructuredBufferNative( uint32 elementSize, uint32 elementCount )
     {
-        // 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 그 버퍼를 간접 그리기로 읽는다 — 한 버퍼에 Storage | Indirect 를 같이 준다(WebGPU 는 허용한다).
-        const WGPUBufferUsage usage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc | WGPUBufferUsage_Indirect;
-        return createBufferWithUsage( static_cast<uint64>( elementSize ) * elementCount, elementSize, usage, nullptr, "SW Structured Buffer" );
+        return createBufferOfKind( static_cast<uint64>( elementSize ) * elementCount, elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" );
     }
 
-    void WebGPURHIResourceFactory::writeBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void WebGPURHIResourceFactory::writeBufferRegions( const RHICheckedBufferRegions& regions )
     {
-        const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( buffer );
-        if ( pRecord == nullptr || pBaseSource == nullptr || pRegions == nullptr )
+        const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( regions.getBuffer() );
+        if ( pRecord == nullptr )
             return;
         _pDevice->submitRecordedBeforeQueueWrite();
-        const uint8* const pBase = static_cast<const uint8*>( pBaseSource );
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
+        for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
-            const RHIBufferCopyRegion& region   = pRegions[regionIndex];
+            const RHIBufferCopyRegion& region   = regions.getRegion( regionIndex );
             const bool                 bAligned = region._dstOffset % WebGPURHIResourceFactoryInternal::kCopyAlignment == 0 && region._sizeBytes % WebGPURHIResourceFactoryInternal::kCopyAlignment == 0;
-            const bool                 bInside  = static_cast<uint64>( region._dstOffset ) + region._sizeBytes <= pRecord->_sizeBytes;
-            if ( bAligned == false || bInside == false )
+            if ( bAligned == false )
             {
                 // 큐 쓰기는 4 바이트 정렬이어야 한다(명세) — 정렬 밖 구간을 앞뒤로 넓히면 GPU 쪽의 이웃 바이트를 덮는다. 엔진의 GPU 데이터는 4 바이트 단위라 여기 닿으면 부르는 쪽의 결함이다.
-                SW_LOG_ERROR_ID( "WebGPU.UnalignedBufferRegion", "WebGPU: buffer region (offset %#, %# bytes) is not 4-byte aligned or exceeds %# bytes - dropped", region._dstOffset,
-                                 region._sizeBytes, pRecord->_sizeBytes );
+                // 범위는 입구가 봤다(`RHICheckedBufferRegions`).
+                SW_LOG_ERROR_ID( "WebGPU.UnalignedBufferRegion", "WebGPU: buffer region (offset %#, %# bytes) is not 4-byte aligned - dropped", region._dstOffset, region._sizeBytes );
                 continue;
             }
             if ( region._sizeBytes > 0 )
-                wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, region._dstOffset, pBase + region._srcOffset, region._sizeBytes );
+                wgpuQueueWriteBuffer( _pDevice->_queue, pRecord->_buffer, region._dstOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
         }
     }
 
-    void WebGPURHIResourceFactory::updateStructuredBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void WebGPURHIResourceFactory::updateStructuredBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        writeBufferRegions( buffer, pBaseSource, pRegions, regionCount );
+        writeBufferRegions( regions );
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createVertexBufferNative( const void* pData, uint32 sizeBytes )
     {
-        // 메시 풀은 정점을 저장 버퍼로도 읽는다(모프 · 스킨 컴퓨트) — Storage 를 함께 준다.
-        // CopySrc: 렌더 프록시 정점 버퍼가 정점 풀 복사의 원본이 된다(R-15 — copyBufferRegion).
-        return createBufferWithUsage( sizeBytes, 0, WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc, pData, "SW Vertex Buffer" );
+        return createBufferOfKind( sizeBytes, 0, RHIBufferKind::Vertex, pData, "SW Vertex Buffer" );
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createGPUVertexBufferNative( uint32 sizeBytes )
     {
         // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
-        return createBufferWithUsage( sizeBytes, 0, WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc, nullptr, "SW GPU Vertex Buffer" );
+        return createBufferOfKind( sizeBytes, 0, RHIBufferKind::GPUVertex, nullptr, "SW GPU Vertex Buffer" );
     }
 
-    void WebGPURHIResourceFactory::updateGeometryBufferRegionsNative( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    void WebGPURHIResourceFactory::updateGeometryBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        writeBufferRegions( buffer, pBaseSource, pRegions, regionCount );
+        writeBufferRegions( regions ); // 정점 · 인덱스 버퍼인지는 입구가 종류로 봤다
     }
 
     RHIBufferHandle WebGPURHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )
     {
-        return createBufferWithUsage( sizeBytes, 0, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, pData, "SW Index Buffer" );
+        return createBufferOfKind( sizeBytes, 0, RHIBufferKind::Index, pData, "SW Index Buffer" );
     }
 
     bool WebGPURHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
@@ -421,27 +426,15 @@ namespace sw
 
     RHIBufferHandle WebGPURHIResourceFactory::createReadbackBufferNative( uint32 elementSize, uint32 elementCount )
     {
-        const RHIBufferHandle     handle  = createBufferWithUsage( static_cast<uint64>( elementSize ) * elementCount, elementSize, WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst, nullptr,
-                                                                   "SW Readback Buffer" );
-        WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( handle );
-        if ( pRecord != nullptr )
-            pRecord->_bReadback = SW_TRUE;
-        return handle;
+        return createBufferOfKind( static_cast<uint64>( elementSize ) * elementCount, elementSize, RHIBufferKind::Readback, nullptr, "SW Readback Buffer" );
     }
 
     bool WebGPURHIResourceFactory::readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
     {
         const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( readback );
-        if ( pRecord == nullptr || pRecord->_bReadback == SW_FALSE )
-        {
-            SW_LOG_ERROR_ID( "WebGPU.ReadNotReadbackBuffer", "WebGPU: readReadbackBuffer got a handle that is not a readback buffer (%#)", readback.getPacked() );
+        if ( pRecord == nullptr )
             return false;
-        }
-        if ( sizeBytes > pRecord->_sizeBytes )
-        {
-            SW_LOG_ERROR_ID( "WebGPU.ReadbackTooLarge", "WebGPU: readReadbackBuffer of %# bytes exceeds the %# byte buffer", sizeBytes, pRecord->_sizeBytes );
-            return false;
-        }
+        // 종류 · 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
         if ( pRecord->_bReadbackReady == SW_FALSE )
         {
             // 매핑이 끝나기 전이다 — 복사한 프레임의 완료 콜백 안에서만 부른다는 계약을 어겼다(프레임 완료는 그 프레임의 매핑까지 기다린다).
@@ -569,12 +562,6 @@ namespace sw
         return true;
     }
 
-    RHIFormat WebGPURHIResourceFactory::getTextureFormat( RHITextureHandle texture ) const
-    {
-        const WebGPUTextureRecord* const pRecord = _pDevice->findTexture( texture );
-        return pRecord != nullptr ? pRecord->_desc._format : RHIFormat::Unknown;
-    }
-
     // ------------------------------------------------------------------------------
     // 전송
     // ------------------------------------------------------------------------------
@@ -591,28 +578,20 @@ namespace sw
         return serial;
     }
 
-    RHITransferSubmit WebGPURHIResourceFactory::submitTextureUploadNative( RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    RHITransferSubmit WebGPURHIResourceFactory::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
-        WebGPUTextureRecord* const pRecord = _pDevice->findTexture( texture );
+        WebGPUTextureRecord* const pRecord = _pDevice->findTexture( upload.getTexture() );
         if ( pRecord == nullptr || _pDevice->isDeviceLost() )
             return RHITransferSubmit::rejected();
-        const RHITextureDesc& textureDesc = pRecord->_desc;
-        RHITextureMipSpan     arrSpan[constant::render::kMaxTextureMipCount]{};
-        const uint32          spanCount = resolveTextureUploadMips( desc, textureDesc._format, textureDesc._width, textureDesc._height, MathUtil::max( textureDesc._mipLevels, 1u ),
-                                                                    arrSpan, constant::render::kMaxTextureMipCount );
-        if ( spanCount == 0 || desc._arraySlice >= MathUtil::max( textureDesc._arraySize, 1u ) )
+        // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
+        const RHIFormatBlockInfo block = RHIFormatUtil::getBlockInfo( upload.getInfo()._format );
+        for ( uint32 spanIndex = 0; spanIndex < upload.getMipCount(); ++spanIndex )
         {
-            SW_LOG_ERROR_ID( "WebGPU.UploadRejected", "WebGPU: submitTextureUpload rejected (format %#, %# bytes, slice %#)", static_cast<uint32>( textureDesc._format ), desc._sizeBytes, desc._arraySlice );
-            return RHITransferSubmit::rejected();
-        }
-        const RHIFormatBlockInfo block = RHIFormatUtil::getBlockInfo( textureDesc._format );
-        for ( uint32 spanIndex = 0; spanIndex < spanCount; ++spanIndex )
-        {
-            const RHITextureMipSpan& span = arrSpan[spanIndex];
+            const RHITextureMipSpan& span = upload.getMip( spanIndex );
             WGPUTexelCopyTextureInfo target{};
             target.texture  = pRecord->_texture;
             target.mipLevel = span._mip;
-            target.origin   = WGPUOrigin3D{ 0, 0, desc._arraySlice };
+            target.origin   = WGPUOrigin3D{ 0, 0, upload.getArraySlice() };
             target.aspect   = WGPUTextureAspect_All;
             WGPUTexelCopyBufferLayout layout{};
             layout.bytesPerRow  = span._rowBytes;
@@ -627,51 +606,45 @@ namespace sw
         return _pDevice->_transferSerials.makeAccepted( serial );
     }
 
-    RHITransferSubmit WebGPURHIResourceFactory::submitTextureRegionUploadNative( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
+    RHITransferSubmit WebGPURHIResourceFactory::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        WebGPUTextureRecord* const pRecord = _pDevice->findTexture( texture );
+        WebGPUTextureRecord* const pRecord = _pDevice->findTexture( upload.getTexture() );
         if ( pRecord == nullptr || _pDevice->isDeviceLost() )
             return RHITransferSubmit::rejected();
-        const RHITextureDesc& textureDesc = pRecord->_desc;
-        uint32                rowBytes    = 0;
-        if ( validateTextureRegionUpload( textureDesc._format, textureDesc._width, textureDesc._height, MathUtil::max( textureDesc._mipLevels, 1u ), MathUtil::max( textureDesc._arraySize, 1u ),
-                                          desc, rowBytes ) == false )
-            return RHITransferSubmit::rejected();
-        WGPUTexelCopyTextureInfo target{};
+        // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
+        const RHITextureRegionUploadDesc& desc = upload.getRegion();
+        WGPUTexelCopyTextureInfo          target{};
         target.texture  = pRecord->_texture;
         target.mipLevel = desc._mip;
         target.origin   = WGPUOrigin3D{ desc._x, desc._y, desc._arraySlice };
         target.aspect   = WGPUTextureAspect_All;
         WGPUTexelCopyBufferLayout layout{};
-        layout.bytesPerRow  = rowBytes;
+        layout.bytesPerRow  = upload.getRowBytes();
         layout.rowsPerImage = desc._height;
         const WGPUExtent3D extent{ desc._width, desc._height, 1 };
-        wgpuQueueWriteTexture( _pDevice->_queue, &target, desc._pData, desc._sizeBytes, &layout, &extent );
+        wgpuQueueWriteTexture( _pDevice->_queue, &target, desc._pData, upload.getSizeBytes(), &layout, &extent );
         const uint64 serial = enqueueQueueFence();
         pRecord->_pUploadSerials->recordWrite( serial );
         return _pDevice->_transferSerials.makeAccepted( serial );
     }
 
     // 길이 유지(긴 함수 정리 기준): 검사 · 배치 · 읽기 버퍼 · 복사 제출 · 매핑 요청의 순서가 곧 의미라 나누지 않는다.
-    RHITransferSubmit WebGPURHIResourceFactory::submitTextureReadbackNative( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
+    RHITransferSubmit WebGPURHIResourceFactory::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        using Internal                     = WebGPURHIResourceFactoryInternal;
-        WebGPUTextureRecord* const pRecord = _pDevice->findTexture( texture );
+        using Internal                       = WebGPURHIResourceFactoryInternal;
+        const RHITextureMipSpan&   outLayout = checked.getLayout();
+        WebGPUTextureRecord* const pRecord   = _pDevice->findTexture( checked.getTexture() );
         if ( pRecord == nullptr || _pDevice->isDeviceLost() )
             return RHITransferSubmit::rejected();
+        // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback). 깊이 형식이 복사 원본이 되는지는 이 백엔드의 제약이라 여기서 본다.
         const RHITextureDesc& textureDesc = pRecord->_desc;
-        const bool            bDepth      = Internal::isDepthFormat( pRecord->_wgpuFormat );
-        if ( mip >= MathUtil::max( textureDesc._mipLevels, 1u ) || arraySlice >= MathUtil::max( textureDesc._arraySize, 1u ) )
-            return RHITransferSubmit::rejected();
+        const bool            bDepth      = checked.isDepth();
         if ( bDepth && pRecord->_wgpuFormat != WGPUTextureFormat_Depth32FloatStencil8 && pRecord->_wgpuFormat != WGPUTextureFormat_Depth32Float )
         {
             // depth24plus 는 복사 원본이 될 수 없다(명세) — 이 장치는 depth32float-stencil8 이 없다(docs/agents/Platform.md).
             SW_LOG_ERROR_ID( "WebGPU.DepthReadbackUnsupported", "WebGPU: depth readback needs depth32float-stencil8, which this device lacks" );
             return RHITransferSubmit::rejected();
         }
-        const RHIFormat layoutFormat = bDepth ? kRHIDepthReadbackFormat : textureDesc._format;
-        if ( computeRHITextureMipLayout( layoutFormat, textureDesc._width, textureDesc._height, mip, outLayout ) == false )
-            return RHITransferSubmit::rejected();
         const uint32 rowCount       = outLayout._sizeBytes / MathUtil::max( outLayout._rowBytes, 1u );
         const uint32 paddedRowBytes = static_cast<uint32>( MathUtil::align( static_cast<uint64>( outLayout._rowBytes ), Internal::kRowPitchAlignment ) );
 
@@ -687,8 +660,8 @@ namespace sw
         const WGPUCommandEncoder     encoder = wgpuDeviceCreateCommandEncoder( _pDevice->_device, &encoderDesc );
         WGPUTexelCopyTextureInfo     source{};
         source.texture  = pRecord->_texture;
-        source.mipLevel = mip;
-        source.origin   = WGPUOrigin3D{ 0, 0, arraySlice };
+        source.mipLevel = checked.getMip();
+        source.origin   = WGPUOrigin3D{ 0, 0, checked.getArraySlice() };
         source.aspect   = bDepth ? WGPUTextureAspect_DepthOnly : WGPUTextureAspect_All;
         WGPUTexelCopyBufferInfo target{};
         target.layout.bytesPerRow      = paddedRowBytes;
@@ -810,24 +783,25 @@ namespace sw
         return RHIMemoryTracker::computeTextureLogicalBytes( desc ); // 깊이의 R32 실수 사본은 원본에 딸려 생기고 사라져 따로 세지 않는다
     }
 
-    bool WebGPURHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureBindingInfo& outInfo )
+    bool WebGPURHIResourceFactory::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
-        _pDevice->processCompletions();
+        // 완료 이벤트는 돌리지 않는다(기록 중에도 불린다). 첫 업로드 워터마크는 pollTransfer 와 beginFrame 의 processCompletions 가 올린다.
         const WebGPUTextureRecord* const pRecord = _pDevice->findTexture( texture );
         if ( pRecord == nullptr )
             return false;
+        const RHITextureDesc& desc    = pRecord->_desc;
+        outInfo._format               = desc._bIsDepthStencil != SW_FALSE ? constant::render::kDepthStencilFormat : desc._format;
+        outInfo._width                = desc._width;
+        outInfo._height               = desc._height;
+        outInfo._mipLevels            = desc._mipLevels;
+        outInfo._arraySize            = desc._arraySize;
+        outInfo._bRenderTarget        = desc._bIsRenderTarget != SW_FALSE && desc._bIsDepthStencil == SW_FALSE ? SW_TRUE : SW_FALSE;
+        outInfo._bDepthStencil        = desc._bIsDepthStencil;
         outInfo._dimension            = pRecord->_desc._dimension;
         outInfo._bShaderResource      = pRecord->_desc._bIsShaderResource;
         outInfo._bUnorderedAccess     = pRecord->_desc._bIsUnorderedAccess;
         outInfo._bFirstUploadComplete = _pDevice->_transferSerials.isFirstUploadComplete( *pRecord->_pUploadSerials ) ? SW_TRUE : SW_FALSE;
         return true;
-    }
-
-    uint32 WebGPURHIResourceFactory::findConstantPageBytesNative( RHIBufferHandle buffer )
-    {
-        const WebGPUBufferRecord* const pRecord = _pDevice->findBuffer( buffer );
-        const bool                      bPage   = pRecord != nullptr && ( pRecord->_usage & WGPUBufferUsage_Uniform ) != 0;
-        return bPage ? static_cast<uint32>( pRecord->_sizeBytes ) : 0u;
     }
 
     RHITextureSRVIndex WebGPURHIResourceFactory::registerBindlessTextureNative( RHITextureHandle texture )

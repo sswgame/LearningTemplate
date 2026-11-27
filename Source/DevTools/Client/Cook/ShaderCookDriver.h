@@ -11,9 +11,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/Cook/IShaderCookService.h"
@@ -24,6 +24,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     /**
      * @struct ShaderCookSummary
      * @brief 일괄 쿠킹이 한 일입니다. 실패나 계약 위반이 하나라도 있으면 `App --cook-shaders` 는 실패로 끝납니다.
@@ -72,8 +73,8 @@ namespace sw
         PROPERTY( Required )
         vector<ShaderCookSampleAxis> _listCoverAxis;
 
-        /** @brief 축이 하나 이상이고 겹치지 않는지 봅니다(`ConfigManager::readConfig` 가 부른다). */
-        [[nodiscard]] expected<void> validate() const;
+        /** @brief 축이 하나 이상이고 겹치지 않는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+        void validate( ValidationContext& context ) const;
     };
 
     /**
@@ -92,7 +93,7 @@ namespace sw
          * @brief 렌더 파이프라인 에셋(pipeline XML)과 엔진 기동 데이터(enginedefaultassets.xml)를 바탕으로
          *        게임 런타임에 실제로 필요한 셰이더와 퍼뮤테이션만 네 RHI 바이너리로 한꺼번에 쿠킹합니다.
          * @param cookedDir 쿠킹 출력의 루트(`--cooked-dir`). 바이너리는 `<여기>/<domain>/shaders/bin/<rhi>` 에 쓴다 — 씬 · 프리팹 쿠킹본과 같은 스테이징이고, 팩 쿠커가 거기서 담는다
-         * @param resourceRoot 콘텐츠 루트 디렉터리(비어 있으면 AssetPaths 기준으로 자동 탐색)
+         * @param contentRoot 콘텐츠 루트 디렉터리(비어 있으면 AssetPaths 기준으로 자동 탐색)
          * @param targetFormat 대상 포맷(Count 면 DX11, DX12, Vulkan, OpenGL 모두 쿠킹)
          * @param scope Sample 이면 표본(`selectSample`)만 굽는다. 쿠커는 요청 밖의 바이너리를 지우므로 표본은 빈(없는) 스테이징에만 굽는다 —
          *              채워진 스테이징이면 실패다(쿠킹본을 표본으로 덮지 않는다)
@@ -101,7 +102,7 @@ namespace sw
          * @return 쿠킹된 수, 실패 수, 계약 위반 수, 지운 옛 바이너리 수. 요청이 하나도 없어도 실패다
          */
         static ShaderCookSummary cookAllShaders( const AbsolutePath&          cookedDir,
-                                                 const AbsolutePath&          resourceRoot  = {},
+                                                 const AbsolutePath&          contentRoot   = {},
                                                  ShaderTargetFormat           targetFormat  = ShaderTargetFormat::Count,
                                                  ShaderCookScope              scope         = ShaderCookScope::All,
                                                  const unordered_set<string>* pReachedAsset = nullptr );
@@ -115,7 +116,7 @@ namespace sw
          */
         static void verifyCookedShaders( const AbsolutePath& cookedDir, ShaderTargetFormat targetFormat, const unordered_set<string>* pReachedAsset, vector<string>& outListProblem );
         /**
-         * @brief 이 콘텐츠 트리의 요청이 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, `FileUtil::normalizePath`)와 그 출처 묶음을 모읍니다.
+         * @brief 이 콘텐츠 트리의 요청이 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, `PathText::normalizePath`)와 그 출처 묶음을 모읍니다.
          * @details 팩 쿠커가 "닿은 출처가 요청했는데 팩에서 버리는" 바이너리를 경고로 가른다(`PackCookParams::_mapRequestedShaderBinary`). 요청을 모으지 못하면 false 입니다.
          */
         [[nodiscard]] static bool collectRequestedBinaries( ShaderTargetFormat targetFormat, unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin );

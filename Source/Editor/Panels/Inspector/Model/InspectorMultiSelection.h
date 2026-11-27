@@ -19,7 +19,7 @@ namespace sw::editor
 {
     struct EditorMultiEditGroup;
 
-    /** @brief 다중 선택 판단 묶음입니다. @p listObject 는 선택 순서이고 첫 원소가 주 선택이며 널이 없습니다(`EditorSelection::getSelectedObjects`). */
+    /** @brief 다중 선택 판단 묶음입니다. @p listObject 는 선택 순서이고 첫 원소가 주 선택이며 널이 없습니다(`EditorSelectionSubsystem::getSelectedObjects`). */
     struct InspectorMultiSelection
     {
         /** @brief 다중 선택의 Active 칸에 보일 값입니다. */

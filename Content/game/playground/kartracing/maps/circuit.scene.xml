@@ -51,18 +51,76 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 디렉터(규칙) → 클라이언트 뷰(입력 · 모습 · HUD 값) → HUD 문서. 뷰는 같은 오브젝트에 앞서 붙은 디렉터를 찾는다. -->
+		<!-- 디렉터(규칙) → 클라이언트 뷰(입력 · 모습 · HUD 값) → HUD 문서. 뷰는 같은 오브젝트에 앞서 붙은 디렉터를 찾는다.
+		     중심선은 이 오브젝트의 닫힌 스플라인(Scene Spline)이고, 길 메시와 길 폭은 같은 오브젝트의 SplineRoadComponent 가 정한다. 점은 sunny_oval 과 같다. -->
 		<entity id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
+					<SplineComponent _localID="7368120934518845201" _componentName="SplineComponent"
+					                 _bActive="true"
+					                 _localPosition="0,0,0"
+					                 _localRotation="0,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachOwnerID="0"
+					                 _attachComponent="None"
+					                 _samplesPerSegment="12"
+					                 _type="CatmullRom"
+					                 _bClosed="true">
+						<_listControlPoint>
+							<item>50,0,0</item>
+							<item>38,0,28</item>
+							<item>0,0,40</item>
+							<item>-38,0,28</item>
+							<item>-50,0,0</item>
+							<item>-38,0,-28</item>
+							<item>0,0,-40</item>
+							<item>38,0,-28</item>
+						</_listControlPoint>
+					</SplineComponent>
+					<MeshComponent _localID="4511902277306615889" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _bVisible="true" />
+					<SplineRoadComponent _localID="11820455637914200373" _componentName="SplineRoadComponent" _bActive="true" _bFlattenTerrain="true" _terrainFalloff="4">
+						<_shape _sampleSpacing="2" _uvTileLength="4">
+							<_profile _width="11" _shoulderWidth="1" _borderWidth="0.4" _borderHeight="0.15" />
+						</_shape>
+					</SplineRoadComponent>
 					<KartGameModeComponent _localID="489024443286610025" _componentName="KartGameModeComponent" _bActive="true"
 					                       _trackID="sunny_oval"
+					                       _bSceneSpline="true"
 					                       _itemCatalog="guid:041dc3291ef33e6291a7d17fc9ab5826"
 					                       _vehicleSettings="guid:ac43c1f814fc7ab0ced13bbe596abca2"
 					                       _botCount="3"
 					                       _resultHoldSeconds="3"
 					                       _firstReward="40"
-					                       _rewardStep="10">
+					                       _rewardStep="10" _goSound="KartRacingGo" _wrongWaySound="KartRacingWrongWay" _wonSound="KartRacingWon" _lostSound="KartRacingLost">
+						<_arrEventSound>
+							<entry key="RaceStarted"></entry>
+							<entry key="CheckpointMissed">KartRacingLapLost</entry>
+							<entry key="LapCompleted">KartRacingLap</entry>
+							<entry key="LapRevoked">KartRacingLapLost</entry>
+							<entry key="FinalLap">KartRacingFinalLap</entry>
+							<entry key="NewBestLap">KartRacingBestLap</entry>
+							<entry key="Finished"></entry>
+							<entry key="WrongWay"></entry>
+							<entry key="PlaceChanged">KartRacingPlaceChanged</entry>
+							<entry key="ItemBoxTaken">KartRacingItemBox</entry>
+							<entry key="ItemUsed">KartRacingItemUsed</entry>
+							<entry key="Hit">KartRacingHit</entry>
+							<entry key="ShieldBlocked">KartRacingBlocked</entry>
+							<entry key="BoostPad">KartRacingBoost</entry>
+							<entry key="DriftCharged">KartRacingDrift</entry>
+							<entry key="MiniTurbo">KartRacingBoost</entry>
+							<entry key="Landed">KartRacingLanded</entry>
+							<entry key="RaceEnded"></entry>
+						</_arrEventSound>
 						<_raceSettings _step="0.016666668" _countdownTime="3" _finishTimeout="8" _gridFirstDistance="6" _gridRowSpacing="6" _wrongWayDelay="1" _wrongWaySpeed="2" _kartRadius="1" _itemBoxRadius="1.5" _itemBoxRespawn="2" _ownerGrace="0.5" _dropBehindDistance="2.5" _projectionRange="40" _rubberBandDistance="120" _rubberBandMaxBonus="0.15" _rubberBandLeadPenalty="0.05" _redShellLockDistance="120" _redShellLockAngle="75" _seed="7" _bRubberBand="true" _bItems="true">
 							<_ai _lookAheadBase="6" _lookAheadPerSpeed="0.35" _steerGain="2.5" _racingLine="0.6" _cornerAngle="0.8" _cornerLookAhead="25" _driftStartAngle="0.9" _driftEndAngle="0.35" _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _shellRange="45" _bananaRange="15" />
 						</_raceSettings>
@@ -74,9 +132,36 @@
 					                       _itemAction="Kart.Item"
 					                       _trackPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                       _kartPrefab="guid:ee5df9761e9e8b5cb7a2e648025636ea"
-					                       _itemPrefab="guid:17f143aaafa52a5087125a89f2ac27c8" />
+					                       _itemPrefab="guid:17f143aaafa52a5087125a89f2ac27c8"
+					                       _playerColor="0.25,0.55,1,1"
+					                       _opponentColor="1,0.35,0.25,1"
+					                       _trackColor="0.35,0.35,0.38,1"
+					                       _finishColor="0.95,0.95,0.95,1"
+					                       _itemColor="1,0.85,0.2,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:a69e2414bc417532acfd9a97b27406be" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 트랙 아래 땅. 길(Director 의 SplineRoadComponent)이 깎는다. 개발 실행은 미리보기가 높이 레이어로 덮고, 쿠킹본은 깎은 높이장(circuit.scene.cooked.heightfield)을 읽는다.
+		     높이 범위를 길(높이 0) 아래로 낮게 두어 길 밖 땅이 트랙을 가리지 않는다. 카트는 트랙(IVehicleGround)으로 달려 지형 충돌을 쓰지 않는다. -->
+		<entity id="4" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<TerrainComponent _localID="9340517682274950821" _componentName="TerrainComponent"
+					                  _bActive="true"
+					                  _localPosition="-128,0,-128"
+					                  _localRotation="0,0,0"
+					                  _localScale="1,1,1"
+					                  _attachOwner="None"
+					                  _attachOwnerID="0"
+					                  _attachComponent="None"
+					                  _heightfieldPath="guid:75518446e6f8ea20de63ef832da69631"
+					                  _size="256,256"
+					                  _heightMin="-4"
+					                  _heightMax="1"
+					                  _chunkCells="32"
+					                  _lodDistance="48" />
 				</_listComponent>
 			</GameObject>
 		</entity>

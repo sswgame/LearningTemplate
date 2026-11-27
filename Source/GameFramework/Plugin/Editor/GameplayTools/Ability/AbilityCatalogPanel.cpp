@@ -4,7 +4,7 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -12,14 +12,14 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
@@ -109,7 +109,7 @@ namespace sw::editor
 
             [[nodiscard]] static const AbilityCatalogPanel* findPanel()
             {
-                const EditorPanelManager* pManager = EditorPanelManager::findInEditorContext();
+                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorContext();
                 return pManager != nullptr ? pManager->findPanel<AbilityCatalogPanel>() : nullptr;
             }
 
@@ -261,7 +261,7 @@ namespace sw::editor
     bool AbilityCatalogPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
         string_view fileName;
-        FileUtil::getFileNamePart( assetPath, fileName );
+        PathText::getFileNamePart( assetPath, fileName );
         return fileName == AbilityCatalogPanelInternal::kFileName;
     }
 
@@ -274,7 +274,7 @@ namespace sw::editor
         const optional<DiskPath> absolutePath = getDocumentDiskPath();
         string                   text;
         // 읽지 못하면 저장을 막는다(`Malformed`) — 앞 파일의 글을 이 경로에 저장하지 않는다.
-        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ) == false )
+        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ).has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;
             statusBuilder.appendFormat( "Could not read '%#'", path );

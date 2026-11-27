@@ -3,13 +3,13 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "ModuleAPI/Service/IModuleStateStore.h"
@@ -27,7 +27,7 @@ namespace sw::editor
              */
             static EditorSelfTestStep runHistorySurvivesHandoff( EditorSelfTestContext& context )
             {
-                Scene* const pScene = editor::getSubsystem<SceneManager>().getActiveScene();
+                Scene* const pScene = editor::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( context.expect( pScene != nullptr && pScene->getObjectManager() != nullptr, "there is no active scene to edit" ) == false )
                     return EditorSelfTestStep::Done;
                 GameObjectManager& manager = *pScene->getObjectManager();
@@ -47,7 +47,7 @@ namespace sw::editor
                 Archive       written;
                 stack.save( written );
                 Archive      reread( written.getData(), written.getSize() );
-                CommandStack resumed{ EditorUndoHistory::readConfiguredLimit( getEditorToolDefaults() ) };
+                CommandStack resumed{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
                 (void)context.expect( resumed.load( reread ), "the saved undo history could not be read back" );
                 (void)context.expect( resumed.getCommandCount() == stack.getCommandCount(), "the resumed history has a different number of commands" );
                 resumed.undo();

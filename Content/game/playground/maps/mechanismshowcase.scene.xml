@@ -76,7 +76,7 @@
 					                        _attachOwnerID="0"
 					                        _attachComponent="None"
 					                        _offsetPos="0,0"
-					                        _offsetScale="3,0.5"
+					                        _halfExtents="1.5,0.25"
 					                        _layer="Default"
 					                        _bContinuous="false"
 					                        _bTrigger="false" />
@@ -349,7 +349,7 @@
 					                        _attachOwnerID="0"
 					                        _attachComponent="None"
 					                        _offsetPos="0,0"
-					                        _offsetScale="0.8,1.2"
+					                        _halfExtents="0.4,0.6"
 					                        _layer="Default"
 					                        _bContinuous="false"
 					                        _bTrigger="false" />
@@ -395,7 +395,7 @@
 					                        _attachOwnerID="0"
 					                        _attachComponent="None"
 					                        _offsetPos="0,0"
-					                        _offsetScale="1,1"
+					                        _halfExtents="0.5,0.5"
 					                        _layer="Default"
 					                        _bContinuous="false"
 					                        _bTrigger="true" />
@@ -437,7 +437,7 @@
 					                        _attachOwnerID="0"
 					                        _attachComponent="None"
 					                        _offsetPos="0,0"
-					                        _offsetScale="1,0.5"
+					                        _halfExtents="0.5,0.25"
 					                        _layer="Default"
 					                        _bContinuous="false"
 					                        _bTrigger="true" />

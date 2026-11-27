@@ -1,17 +1,17 @@
 #include "pch.h"
 
-#include "Core/Compression/CompressionCodecRegistry.h"
-#include "Core/File/AsyncFileIO.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Input/InputManager.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleLoadStageSubsystem.h"
 #include "Engine/Presentation/IEngineAudioDriver.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -22,22 +22,22 @@ namespace sw
 
     void ModuleUnloadStageSubsystem::shutdownSubsystem()
     {
-        IModuleLoader* pHost = findSubsystemFrom<IModuleLoader>( _pScope );
+        IModuleLoaderSubsystem* pHost = findSubsystemFrom<IModuleLoaderSubsystem>( _pScope );
         if ( pHost != nullptr )
             pHost->onScenesReleased();
     }
 
     span<const utf8* const> ModuleUnloadStageSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistry::kSubsystemName, ReflectionSubsystem::kSubsystemName, AssetManager::kSubsystemName,
-                                                          TaskManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ReflectionSubsystem::kSubsystemName, AssetManager::kSubsystemName,
+                                                          TaskSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
     span<const utf8* const> ModuleUnloadStageSubsystem::getSubsystemDependents() const
     {
         // 오디오는 헤더 없이 이름으로 적는다(`IEngineAudioDriver::kOwnerSubsystemName`) — 서버는 오디오를 짓지 않고, 없는 이름은 건너뛴다.
-        static constexpr const utf8* kArrDependent[] = { AsyncFileIO::kSubsystemName, IEngineAudioDriver::kOwnerSubsystemName, InputManager::kSubsystemName, SceneManager::kSubsystemName };
+        static constexpr const utf8* kArrDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudioDriver::kOwnerSubsystemName, InputSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
         return kArrDependent;
     }
 } // namespace sw

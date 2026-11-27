@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Genre/Casual/CardGame/CardDeck.h"
+#include "GameFramework/Kits/Genre/Casual/CardGame/CardPile.h"
 #include "GameFramework/Kits/Genre/Casual/CardGame/KlondikeGame.h"
 
 // KlondikeGameTest — 클론다이크의 옮기기 규칙: 웨이스트 · 열 · 파운데이션 사이의 옮기기가 규칙(색 번갈아 하나씩 내려가기, 빈 열에는 킹, 파운데이션은 에이스부터)을

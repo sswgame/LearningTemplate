@@ -8,15 +8,15 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/GUI/EditorMenuBar.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Panels/Scene/HierarchyPanel.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -97,7 +97,7 @@ namespace sw::editor
                     if ( pHierarchy != nullptr )
                         pHierarchy->setFilterText( "" );
                     EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                    editorContext.getSubsystem<EditorWorkspace>().clearSelection();
+                    editorContext.getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                     GameObject* pObj = ( pManager != nullptr ) ? pManager->findGameObjectByID( _objectID ) : nullptr;
                     if ( pObj != nullptr )
                         pManager->destroyGameObject( pObj );
@@ -106,8 +106,8 @@ namespace sw::editor
                 static EditorSelfTestStep runHierarchySearchTyping( EditorSelfTestContext& context )
                 {
                     EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel*    pHierarchy = editorContext.getSubsystem<EditorPanelManager>().findPanel<HierarchyPanel>();
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel*    pHierarchy = editorContext.getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     GameObjectManager* pManager   = editor::getActiveObjectManager();
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
                         return EditorSelfTestStep::Done;
@@ -438,7 +438,7 @@ namespace sw::editor
                             probe._theme           = EditorThemeUtil::getActiveTheme();
                             // 파일이 없을 수 있다. Saved/Editor 는 git 이 무시하므로 새 체크아웃에는 없다. 없으면 읽지 않는다. readFile 은 없는 파일을 오류로 남기기 때문이다.
                             const AbsolutePath configPath = getEditorConfigPath();
-                            probe._bConfigExisted         = ( FileUtil::isRegularFile( configPath ) && FileUtil::readFile( configPath, probe._configBytes ) ) ? SW_TRUE : SW_FALSE;
+                            probe._bConfigExisted         = ( FileUtil::isRegularFile( configPath ) && FileUtil::readFile( configPath, probe._configBytes ).has_value() ) ? SW_TRUE : SW_FALSE;
                             (void)context.expect( EditorThemeUtil::applyThemeByName( "light" ), "the light theme token set is missing" );
                             EditorMenuBar::openThemeDialog();
                             return EditorSelfTestStep::Continue;
@@ -482,10 +482,10 @@ namespace sw::editor
                     EditorMenuBar::closeThemeDialog();
                     EditorThemeUtil::applyTheme( probe._theme );
                     EditorThemeUtil::saveToConfig();
-                    if ( probe._bConfigExisted && FileUtil::writeFile( getEditorConfigPath(), probe._configBytes.data(), probe._configBytes.size() ) == false )
+                    if ( probe._bConfigExisted && FileUtil::writeFile( getEditorConfigPath(), probe._configBytes.data(), probe._configBytes.size() ).has_value() == false )
                         (void)context.expect( false, "could not restore the editor config file" );
                     // 원래 없던 파일은 지운다. 지우지 못하면 테스트 테마가 사용자 설정에 남으므로 위의 쓰기 실패처럼 테스트 실패로 알린다.
-                    if ( probe._bConfigExisted == false && FileUtil::removeFile( getEditorConfigPath() ) == false )
+                    if ( probe._bConfigExisted == false && FileUtil::removeFile( getEditorConfigPath() ).has_value() == false )
                         (void)context.expect( false, "could not remove the editor config file the test created" );
                     EditorSelfTestInput::moveMouseAway();
                     return EditorSelfTestStep::Done;
@@ -512,8 +512,8 @@ namespace sw::editor
                     GameObjectManager* pManager      = editor::getActiveObjectManager();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return EditorSelfTestStep::Done;
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel* pHierarchy = editorContext.getSubsystem<EditorPanelManager>().findPanel<HierarchyPanel>();
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel* pHierarchy = editorContext.getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     uint64&         objectID   = context.getTestState<ToggleTestState>()._objectID;
                     const uint32    stepIndex  = context.getStepIndex();
                     if ( stepIndex == 0 )
@@ -575,8 +575,8 @@ namespace sw::editor
                     GameObjectManager*    pManager           = editor::getActiveObjectManager();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return EditorSelfTestStep::Done;
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel* pHierarchy = editorContext.getSubsystem<EditorPanelManager>().findPanel<HierarchyPanel>();
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel* pHierarchy = editorContext.getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     uint64&         objectID   = context.getTestState<RowTestState>()._objectID;
                     const uint32    stepIndex  = context.getStepIndex();
                     if ( stepIndex == 0 )
@@ -587,7 +587,7 @@ namespace sw::editor
                         if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
                             return EditorSelfTestStep::Done;
                         objectID = pObj->getObjectID();
-                        editorContext.getSubsystem<EditorWorkspace>().selectGameObject( pObj );
+                        editorContext.getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj );
                         return EditorSelfTestStep::Continue;
                     }
 
@@ -608,7 +608,7 @@ namespace sw::editor
                         what += whatPart.c_str();
                         (void)context.expect( toggle._max._x <= row._min._x + 0.5f, what.c_str() );
                     }
-                    editorContext.getSubsystem<EditorWorkspace>().clearSelection();
+                    editorContext.getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                     GameObject* pObj = pManager->findGameObjectByID( objectID );
                     if ( pObj != nullptr )
                         pManager->destroyGameObject( pObj );

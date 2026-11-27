@@ -6,9 +6,9 @@
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/array.h"
-#include "Core/File/AsyncFileIO.h"
-#include "Core/File/ContentFileSource.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/IContentFileSource.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Hash/HashUtil.h"
@@ -118,7 +118,7 @@ namespace sw
         other._file.close();
     }
 
-    bool PackReader::open( string_view packFilePath, const PackIndexTrust* pTrust )
+    bool PackReader::open( const DiskPath& packFilePath, const PackIndexTrust* pTrust )
     {
         // 잠금은 잎이다 — 오류 · 안내 로그는 잠금을 놓은 뒤에 쓴다(실패 경로는 먼저 닫고 놓고, 콘텐츠 소스가 남기는 줄은 미룬다).
         const ScopedDeferredLog deferredLog;
@@ -128,17 +128,16 @@ namespace sw
         if ( packFilePath.empty() )
             return false;
 
-        const string          normalizedPath = FileUtil::normalizeSeparators( packFilePath );
-        const AsyncFileHandle file           = IContentFileSource::getCurrent().open( normalizedPath );
+        const AsyncFileHandle file = IContentFileSource::getCurrent().open( packFilePath ); // DiskPath 는 이미 `/` 구분자다
         if ( file.isValid() == false )
         {
             lock.unlock();
-            SW_LOG_ERROR_ID( "PackReader.FailedOpenResourcePack", "Failed to open resource pack file: %#", packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.FailedOpenPack", "Failed to open pack file: %#", packFilePath.str() );
             return false;
         }
 
         _file         = file;
-        _packFilePath = normalizedPath;
+        _packFilePath = packFilePath;
 
         // 1. 헤더(96B)를 읽는다 — 파일의 마지막 96 바이트다(`PackTypes.h` 머리말)
         const uint64 fileSize = _file.getSize();
@@ -146,7 +145,7 @@ namespace sw
         {
             closeLocked();
             lock.unlock();
-            SW_LOG_ERROR_ID( "PackReader.CorruptedPackHeader", "Corrupted pack header: %#", packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.CorruptedPackHeader", "Corrupted pack header: %#", packFilePath.str() );
             return false;
         }
 
@@ -154,7 +153,7 @@ namespace sw
         {
             closeLocked();
             lock.unlock();
-            return FormatDesc::report( head, packFilePath );
+            return FormatDesc::report( head, packFilePath.str() );
         }
 
         // 암호화한 팩은 받지 않는다. 풀 방법이 없으므로 플래그 · 방식을 보고 거절한다(평문으로 풀지 않는다).
@@ -164,7 +163,7 @@ namespace sw
             const auto encryptionType = static_cast<uint32>( _header._encryptionType );
             closeLocked();
             lock.unlock();
-            SW_LOG_ERROR_ID( "PackReader.EncryptedPacksNotSupported", "Encrypted packs are not supported (encryption type %#): %#", encryptionType, packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.EncryptedPacksNotSupported", "Encrypted packs are not supported (encryption type %#): %#", encryptionType, packFilePath.str() );
             return false;
         }
 
@@ -173,7 +172,7 @@ namespace sw
         {
             closeLocked();
             lock.unlock();
-            SW_LOG_ERROR_ID( "PackReader.FailedLoadFATIndex", "Failed to load FAT index table from pack: %#", packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.FailedLoadFATIndex", "Failed to load FAT index table from pack: %#", packFilePath.str() );
             return false;
         }
 
@@ -190,7 +189,7 @@ namespace sw
             const utf8* pEncryptionName  = engine::getSubsystem<TypeRegistry>().enumToString( encryption );
 
             SW_LOG_INFO_ID( "PackReader.OpenedPackFilesCompression", "Opened pack %# (Files: %# | Compression: %# | Encryption: %#)",
-                            packFilePath,
+                            packFilePath.str(),
                             fileCount,
                             pCompressionName != nullptr ? pCompressionName : "Raw",
                             pEncryptionName != nullptr ? pEncryptionName : "None" );
@@ -210,8 +209,8 @@ namespace sw
     void PackReader::closeLocked()
     {
         _file.close();
-        _packFilePath.clear();
-        _header = PackHeader{};
+        _packFilePath = DiskPath{};
+        _header       = PackHeader{};
         _listEntry.clear();
         _listBlock.clear();
         _listFolderEntry.clear();
@@ -528,22 +527,22 @@ namespace sw
         if ( readFile( relativePath, bytes ) == false )
             return false;
 
-        const string_view text = FileUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
+        const string_view text = StringUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
         outText.assign( text.data(), text.size() );
         return true;
     }
 
-    AsyncReadHandle PackReader::readFileAsync( AsyncFileIO& io, uint64 pathHash, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle PackReader::readFileAsync( AsyncFileIOSubsystem& io, uint64 pathHash, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
         return readPlannedAsync( io, pathHash, 0, kToEntryEnd, priority, onComplete );
     }
 
-    AsyncReadHandle PackReader::readRangeAsync( AsyncFileIO& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle PackReader::readRangeAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
         return readPlannedAsync( io, pathHash, offset, size, priority, onComplete );
     }
 
-    AsyncReadHandle PackReader::readPlannedAsync( AsyncFileIO& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle PackReader::readPlannedAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
         PackReadPlan         plan{};
         AsyncFileHandle      file;
@@ -562,7 +561,7 @@ namespace sw
             if ( result.isSucceeded() )
                 bSuccess = decodeStoredBytes( plan, file.getPath(), result._bytes, bytes );
             else if ( result._status != AsyncIOStatus::Canceled )
-                SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", file.getPath(), AsyncFileIO::getStatusName( result._status ), plan._storedOffset );
+                SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", file.getPath(), AsyncFileIOSubsystem::getStatusName( result._status ), plan._storedOffset );
             if ( onComplete.isBound() )
                 onComplete( bSuccess, bytes );
         } ) );
@@ -586,7 +585,7 @@ namespace sw
         return _header._fileCount;
     }
 
-    string PackReader::getPackPath() const
+    DiskPath PackReader::getPackPath() const
     {
         ScopedLock<mutex> lock{ _fileMutex };
         return _packFilePath;
@@ -613,7 +612,7 @@ namespace sw
         const bool bHasStringPool = ( _header._flags & static_cast<uint16>( PackFlag::HasStringPool ) ) != 0;
         if ( bHasStringPool == false || _header._stringPoolSize == 0 )
         {
-            SW_LOG_ERROR_ID( "PackReader.PackNoEntryPath", "Pack has no entry path list (string pool) - cook it again with App --cook-packs: %#", _packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.PackNoEntryPath", "Pack has no entry path list (string pool) - cook it again with App --cook-packs: %#", _packFilePath.str() );
             return false;
         }
 
@@ -623,7 +622,7 @@ namespace sw
         listIndexByte.resize( static_cast<size_t>( fileSize - _header._indexOffset ) );
         if ( _file.readAt( _header._indexOffset, listIndexByte.data(), listIndexByte.size() ) == false )
         {
-            SW_LOG_ERROR_ID( "PackReader.FailedReadFATIndex", "Failed to read FAT index table from pack: %#", _packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.FailedReadFATIndex", "Failed to read FAT index table from pack: %#", _packFilePath.str() );
             return false;
         }
         const bool bHasBlockHash = ( _header._flags & static_cast<uint16>( PackFlag::HasBlockHash ) ) != 0;
@@ -634,19 +633,19 @@ namespace sw
                                  pTrust->_pProvider->computeSHA256( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), actualDigest._arrByte );
             if ( bHashed == false || actualDigest != pTrust->_indexDigest )
             {
-                SW_LOG_ERROR_ID( "PackReader.IndexDigestMismatch", "Pack index does not match its signed digest - the pack was changed after signing: %#", _packFilePath );
+                SW_LOG_ERROR_ID( "PackReader.IndexDigestMismatch", "Pack index does not match its signed digest - the pack was changed after signing: %#", _packFilePath.str() );
                 return false;
             }
             // 헤더는 요약보다 먼저 따로 읽었다 — 요약한 바이트의 헤더와 같아야 그 헤더를 믿는다.
             if ( Memory::compare( listIndexByte.data() + listIndexByte.size() - sizeof( PackHeader ), &_header, sizeof( PackHeader ) ) != 0 )
             {
-                SW_LOG_ERROR_ID( "PackReader.IndexChangedWhileOpening", "Pack header changed while the pack was opened: %#", _packFilePath );
+                SW_LOG_ERROR_ID( "PackReader.IndexChangedWhileOpening", "Pack header changed while the pack was opened: %#", _packFilePath.str() );
                 return false;
             }
             // 서명 채널의 팩은 블록마다 요약을 든다 — 없으면 색인만 믿고 페이로드는 CRC(손상 검사)로만 보게 된다.
             if ( bHasBlockHash == false )
             {
-                SW_LOG_ERROR_ID( "PackReader.TrustedPackWithoutBlockHashes", "Signed pack has no block hash table - make the patch again with a signer: %#", _packFilePath );
+                SW_LOG_ERROR_ID( "PackReader.TrustedPackWithoutBlockHashes", "Signed pack has no block hash table - make the patch again with a signer: %#", _packFilePath.str() );
                 return false;
             }
             _pDigestProvider = pTrust->_pProvider;
@@ -672,7 +671,7 @@ namespace sw
         const size_t      domainEnd = pool.find( '\0' );
         if ( domainEnd == string_view::npos )
         {
-            SW_LOG_ERROR_ID( "PackReader.PackNoMountDomain", "Pack has no mount domain at the start of its string pool: %#", _packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.PackNoMountDomain", "Pack has no mount domain at the start of its string pool: %#", _packFilePath.str() );
             return false;
         }
         _mountDomain.assign( pool.substr( 0, domainEnd ) );
@@ -683,7 +682,7 @@ namespace sw
         {
             if ( listDiskEntry[entryIndex]._pathHash <= listDiskEntry[entryIndex - 1]._pathHash )
             {
-                SW_LOG_ERROR_ID( "PackReader.UnsortedIndex", "Pack index is not in ascending path hash order (entry %#) - cook it again: %#", static_cast<uint64>( entryIndex ), _packFilePath );
+                SW_LOG_ERROR_ID( "PackReader.UnsortedIndex", "Pack index is not in ascending path hash order (entry %#) - cook it again: %#", static_cast<uint64>( entryIndex ), _packFilePath.str() );
                 return false;
             }
         }
@@ -702,20 +701,20 @@ namespace sw
             const size_t terminator = diskEntry._stringPoolOffset < pool.size() ? pool.find( '\0', diskEntry._stringPoolOffset ) : string_view::npos;
             if ( terminator == string_view::npos || terminator == diskEntry._stringPoolOffset )
             {
-                SW_LOG_ERROR_ID( "PackReader.PackEntryPathLies", "Pack entry path lies outside the string pool or is empty (offset %#): %#", static_cast<uint32>( diskEntry._stringPoolOffset ), _packFilePath );
+                SW_LOG_ERROR_ID( "PackReader.PackEntryPathLies", "Pack entry path lies outside the string pool or is empty (offset %#): %#", static_cast<uint32>( diskEntry._stringPoolOffset ), _packFilePath.str() );
                 return false;
             }
             const string_view path = pool.substr( diskEntry._stringPoolOffset, terminator - diskEntry._stringPoolOffset );
             if ( HashUtil::computeStringHash64( path ) != diskEntry._pathHash )
             {
-                SW_LOG_ERROR_ID( "PackReader.PackEntryPathDoes", "Pack entry path '%#' does not match its path hash: %#", path, _packFilePath );
+                SW_LOG_ERROR_ID( "PackReader.PackEntryPathDoes", "Pack entry path '%#' does not match its path hash: %#", path, _packFilePath.str() );
                 return false;
             }
         }
         // 블록 표는 항목들의 블록을 FAT 순서로 빈틈 없이 잇는다 — 남는 줄이 있으면 쓰는 쪽과 읽는 쪽이 형식을 다르게 본다.
         if ( expectedFirstBlock != _header._blockCount )
         {
-            SW_LOG_ERROR_ID( "PackReader.PackBlockTableDisagrees", "Pack block table has %# blocks but its entries use %#: %#", static_cast<uint32>( _header._blockCount ), expectedFirstBlock, _packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.PackBlockTableDisagrees", "Pack block table has %# blocks but its entries use %#: %#", static_cast<uint32>( _header._blockCount ), expectedFirstBlock, _packFilePath.str() );
             return false;
         }
 
@@ -732,14 +731,14 @@ namespace sw
         if ( _header._indexSize != derivedIndexSize )
         {
             SW_LOG_ERROR_ID( "PackReader.PackIndexSizeDisagrees", "Pack index size disagrees with file count in %# (header says %#, %# entries need %#)",
-                             _packFilePath, static_cast<uint64>( _header._indexSize ), static_cast<uint32>( _header._fileCount ), derivedIndexSize );
+                             _packFilePath.str(), static_cast<uint64>( _header._indexSize ), static_cast<uint32>( _header._fileCount ), derivedIndexSize );
             return false;
         }
 
         const bool bBlockSizeValid = _header._blockSize >= kPackMinBlockSize && _header._blockSize <= kPackMaxBlockSize && ( _header._blockSize & ( _header._blockSize - 1 ) ) == 0;
         if ( bBlockSizeValid == false )
         {
-            SW_LOG_ERROR_ID( "PackReader.PackBlockSizeInvalid", "Pack block size %# is not a power of two within the format limits: %#", static_cast<uint32>( _header._blockSize ), _packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.PackBlockSizeInvalid", "Pack block size %# is not a power of two within the format limits: %#", static_cast<uint32>( _header._blockSize ), _packFilePath.str() );
             return false;
         }
 
@@ -751,20 +750,20 @@ namespace sw
         if ( isOutside( _header._indexOffset, derivedIndexSize ) )
         {
             SW_LOG_ERROR_ID( "PackReader.PackIndexTableLies", "Pack index table lies outside the file %# (offset %#, size %#, file %#)",
-                             _packFilePath, static_cast<uint64>( _header._indexOffset ), derivedIndexSize, fileSize );
+                             _packFilePath.str(), static_cast<uint64>( _header._indexOffset ), derivedIndexSize, fileSize );
             return false;
         }
         const uint64 blockTableSize = static_cast<uint64>( _header._blockCount ) * sizeof( PackBlockEntryOnDisk );
         if ( isOutside( _header._blockTableOffset, blockTableSize ) )
         {
             SW_LOG_ERROR_ID( "PackReader.PackBlockTableLies", "Pack block table lies outside the file %# (offset %#, size %#, file %#)",
-                             _packFilePath, static_cast<uint64>( _header._blockTableOffset ), blockTableSize, fileSize );
+                             _packFilePath.str(), static_cast<uint64>( _header._blockTableOffset ), blockTableSize, fileSize );
             return false;
         }
         if ( isOutside( _header._stringPoolOffset, _header._stringPoolSize ) )
         {
             SW_LOG_ERROR_ID( "PackReader.PackStringPoolLies", "Pack string pool lies outside the file %# (offset %#, size %#, file %#)",
-                             _packFilePath, static_cast<uint64>( _header._stringPoolOffset ), static_cast<uint64>( _header._stringPoolSize ), fileSize );
+                             _packFilePath.str(), static_cast<uint64>( _header._stringPoolOffset ), static_cast<uint64>( _header._stringPoolSize ), fileSize );
             return false;
         }
         // 색인 구역은 FAT · 블록 표 · (블록 해시 표) · 스트링 풀 · 헤더가 빈틈 없이 잇는다 — 서명이 거는 구간이 정확히 이 구조들이고, 한 번에 읽는 크기가 색인에 묶인다.
@@ -776,7 +775,7 @@ namespace sw
                                  _header._stringPoolOffset == blockTableEnd + blockHashSize && _header._stringPoolOffset + _header._stringPoolSize == headerOffset;
         if ( bContiguous == false )
         {
-            SW_LOG_ERROR_ID( "PackReader.IndexNotContiguous", "Pack index sections do not follow each other up to the header: %#", _packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.IndexNotContiguous", "Pack index sections do not follow each other up to the header: %#", _packFilePath.str() );
             return false;
         }
         return true;
@@ -788,14 +787,14 @@ namespace sw
         // 저장 방식은 디스크 값이다 — 모르는 값을 어느 방식으로도 읽지 않는다.
         if ( diskEntry.getStorageValue() >= kPackEntryStorageCount )
         {
-            SW_LOG_ERROR_ID( "PackReader.UnknownEntryStorage", "Pack entry has an unknown storage method %#: %#", static_cast<uint32>( diskEntry.getStorageValue() ), _packFilePath );
+            SW_LOG_ERROR_ID( "PackReader.UnknownEntryStorage", "Pack entry has an unknown storage method %#: %#", static_cast<uint32>( diskEntry.getStorageValue() ), _packFilePath.str() );
             return false;
         }
         const uint64 dataOffset = diskEntry.getDataOffset();
         if ( dataOffset > payloadEnd || diskEntry._compressedSize > payloadEnd - dataOffset )
         {
             SW_LOG_ERROR_ID( "PackReader.PackEntryPayloadLies", "Pack entry payload lies outside the payload region %# (offset %#, size %#, region end %#)",
-                             _packFilePath, dataOffset, diskEntry._compressedSize, payloadEnd );
+                             _packFilePath.str(), dataOffset, diskEntry._compressedSize, payloadEnd );
             return false;
         }
 
@@ -804,7 +803,7 @@ namespace sw
         if ( static_cast<uint64>( diskEntry._uncompressedSize ) > CompressionStream::kMaxUncompressedSize )
         {
             SW_LOG_ERROR_ID( "PackReader.PackEntryClaimsUncompressed", "Pack entry claims an uncompressed size of %# bytes in %# — beyond what this container carries.",
-                             diskEntry._uncompressedSize, _packFilePath );
+                             diskEntry._uncompressedSize, _packFilePath.str() );
             return false;
         }
 
@@ -821,7 +820,7 @@ namespace sw
         if ( bBlocksFit == false || storedEnd != diskEntry._compressedSize )
         {
             SW_LOG_ERROR_ID( "PackReader.PackEntryBlocksDisagree", "Pack entry blocks do not match the entry (first block %#, stored size %#): %#", static_cast<uint32>( diskEntry._firstBlock ),
-                             static_cast<uint32>( diskEntry._compressedSize ), _packFilePath );
+                             static_cast<uint32>( diskEntry._compressedSize ), _packFilePath.str() );
             return false;
         }
         return true;

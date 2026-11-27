@@ -315,7 +315,7 @@ namespace sw::editor
         if ( bMirror == false || mirrorAxisIndex > 2 )
             return;
         float3 mirroredDelta = delta;
-        MeshModifierUtil::setComponent( mirroredDelta, mirrorAxisIndex, -MeshModifierUtil::getComponent( delta, mirrorAxisIndex ) );
+        MeshModifier::setComponent( mirroredDelta, mirrorAxisIndex, -MeshModifier::getComponent( delta, mirrorAxisIndex ) );
         for ( const int32 index : listIndex )
         {
             if ( index < 0 || getControlPointCount() <= index )

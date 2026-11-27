@@ -19,36 +19,36 @@
 #include "DevTools/Client/Automation/Runner/AutomationExitCode.h"
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 #include "DevTools/Client/Automation/Runner/AutomationRunTitleTracker.h"
-#include "DevTools/Client/Automation/Runner/AutomationStepArgs.h"
+#include "DevTools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
-#include "DevTools/Client/Automation/Scenario/AutomationWindowSteps.h"
-#include "DevTools/Profiling/FrameProfileSession.h"
+#include "DevTools/Client/Automation/Scenario/AutomationWindowUtil.h"
+#include "DevTools/Profiling/FrameProfileSessionSubsystem.h"
 
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Config/GameTimeScale.h"
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCache.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueue.h"
-#include "Engine/Graphics/View/SimulationOnlyFrameCounter.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
-#include "Engine/Localization/LocalizationManager.h"
-#include "Engine/Module/HostInterfaces.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -188,12 +188,12 @@ namespace sw
     void AutomationRunner::holdGameTimeUntilStart()
     {
         if ( _startPause.isActive() == false )
-            _startPause = engine::getSubsystem<GameTimeScale>().addPauseRequest( GamePauseReason::Host );
+            _startPause = engine::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Host );
     }
 
     void AutomationRunner::forwardPendingScreenshot()
     {
-        ScreenshotRequestQueue* const pMailbox = engine::findSubsystem<ScreenshotRequestQueue>();
+        ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
         if ( pMailbox == nullptr || pMailbox->isPacketSlotFree() == false )
             return;
         if ( const optional<AbsolutePath> path = _run.takePendingScreenshotPath(); path.has_value() )
@@ -246,7 +246,7 @@ namespace sw
     {
         if ( _startScenePath.empty() )
             return false;
-        SceneManager& sceneManager = engine::getSubsystem<SceneManager>();
+        SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
         if ( _startSceneLoad.isValid() == false )
         {
             const Scene* pActive = sceneManager.getActiveScene();
@@ -323,14 +323,14 @@ namespace sw
             }
             SW_LOG_INFO_ID( "Automation.CopiedFreshRun", "[Scenario] %#: %# copied to %# (fresh for this run)", _scenario.getName().c_str(), folder._sourceID.c_str(), folder._scratchID.c_str() );
         }
-        acquireWriteFilter(); // 사본을 만든 뒤부터 `scratch/` 밖의 리소스 원본 쓰기를 오류로 만든다
+        acquireWriteFilter(); // 사본을 만든 뒤부터 `scratch/` 밖의 에셋 원본 쓰기를 오류로 만든다
         return true;
     }
 
     bool AutomationRunner::skipIfThisBuildCannotRun()
     {
         // 키트 · 에디터 확장에 기대는 시나리오는 그 모듈이 없는 빌드(그 키트를 쓰지 않는 활성 게임)에서 건너뛴다 — 단계 검사가 "없는 감시 값" 으로 읽기 오류를 내기 전에 본다.
-        const IModuleLoader* const pModuleLoader = engine::findSubsystem<IModuleLoader>(); // 선택: 호스트 없는 하니스(단위 테스트)에는 없다 — 그때는 모듈 선언을 건너뜀으로 본다
+        const IModuleLoaderSubsystem* const pModuleLoader = engine::findSubsystem<IModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스(단위 테스트)에는 없다 — 그때는 모듈 선언을 건너뜀으로 본다
         for ( const string& moduleName : _scenario.getTestOptions()._listRequiredModule )
         {
             if ( pModuleLoader != nullptr && pModuleLoader->isModuleActive( moduleName ) )
@@ -363,7 +363,7 @@ namespace sw
     {
         for ( const std::pair<AbsolutePath, string>& entry : _listFileRestore )
         {
-            if ( FileUtil::isSameDiskPath( entry.first.str(), absolutePath.str() ) )
+            if ( PathText::isSameDiskPath( entry.first.str(), absolutePath.str() ) )
                 return; // 처음 맡긴 글이 원본이다 — 두 번째 덮어쓰기 전의 글은 이미 바뀐 글이다
         }
         _listFileRestore.emplace_back( absolutePath, std::move( originalText ) );
@@ -374,7 +374,7 @@ namespace sw
         bool bAllWritten = true;
         for ( auto it = _listFileRestore.rbegin(); it != _listFileRestore.rend(); ++it )
         {
-            if ( FileUtil::writeTextFile( it->first, it->second ) == false )
+            if ( FileUtil::writeTextFile( it->first, it->second ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Automation.RestoreFileFailed", "[Scenario] could not restore %# - restore it by hand (git checkout or rebuild)", it->first.c_str() );
                 bAllWritten = false;
@@ -391,7 +391,7 @@ namespace sw
         return engine::findActiveObjectManager();
     }
 
-    void AutomationRunner::onFrameBegin( InputManager& input )
+    void AutomationRunner::onFrameBegin( InputSubsystem& input )
     {
         if ( isActive() == false )
             return;
@@ -492,7 +492,7 @@ namespace sw
         }
     }
 
-    AutomationResult AutomationRunner::onFrameEnd( InputManager& input )
+    AutomationResult AutomationRunner::onFrameEnd( InputSubsystem& input )
     {
         // 붙잡힌 프레임도 센다 — 시계를 붙잡는 동안에도 크래시 자리와 벽시계 감시가 갱신돼야 한다.
         ++_run._seenFrameCount;
@@ -567,8 +567,8 @@ namespace sw
                 finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
             // 부하 시나리오의 끝 — 측정 창이 닫혔고(보고를 냈다) 단계가 다 돌았다. 어느 쪽이 먼저 끝나도 된다(창이 먼저면 남은 대기는 제 시한이 묶는다).
             // 창이 닫히지 않거나(`-gv_profileFrames` 를 함께 줬다) 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimitSeconds`).
-            const FrameProfileSession* const pProfileSession = bLoad ? engine::findSubsystem<FrameProfileSession>() : nullptr;
-            const bool                       bLoadMeasured   = pProfileSession != nullptr && pProfileSession->isCompleted();
+            const FrameProfileSessionSubsystem* const pProfileSession = bLoad ? engine::findSubsystem<FrameProfileSessionSubsystem>() : nullptr;
+            const bool                                bLoadMeasured   = pProfileSession != nullptr && pProfileSession->isCompleted();
             if ( isActive() && bLoadMeasured && _run._nextStepIndex >= listStep.size() )
                 finish( AutomationRunResult::passed() );
         }
@@ -587,9 +587,9 @@ namespace sw
         const AutomationLoad& load = _scenario.getTestOptions()._load;
         if ( load._bDeclared == false )
             return;
-        // 측정 창은 시나리오가 시작한 프레임부터다(로딩을 빼고 측정한다 — `FrameProfileSession` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
+        // 측정 창은 시나리오가 시작한 프레임부터다(로딩을 빼고 측정한다 — `FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
         // 판정 단계(시뮬레이션 시계)가 둘 다 끝나야 통과다. 예전에는 측정 보고가 종료를 요청해, 부하에 느려진 실행은 판정이 돌기 전에 창이 닫혀 졌다.
-        FrameProfileSession* const pProfileSession = engine::findSubsystem<FrameProfileSession>();
+        FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
         if ( pProfileSession == nullptr )
         {
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> needs the frame profile session (DevTools host did not register it)", {} ) );
@@ -620,10 +620,10 @@ namespace sw
         _run._wallStartSeconds    = MonotonicClock::nowSeconds();
         _run._lastFrameEndSeconds = _run._wallStartSeconds;
         // 셰이더 컴파일(빈 캐시의 첫 실행)은 일하는 시간이다 — 시한에 세지 않는다(언리얼 자동화도 셰이더 컴파일을 기다린다). 행 감시도 같은 값을 뺀다.
-        const ShaderCache* const pShaderCache = engine::findSubsystem<ShaderCache>();
-        _run._pCompileBusy                    = pShaderCache != nullptr ? &pShaderCache->getCompileBusyTimeAccumulator() : nullptr;
-        _run._compileBusyAtStartNanoseconds   = _run._pCompileBusy != nullptr ? _run._pCompileBusy->getBusyNanoseconds( MonotonicClock::nowNanoseconds() ) : 0;
-        _startedUnixMs                        = WallClock::nowUnixMilliseconds().count();
+        const ShaderCacheSubsystem* const pShaderCache = engine::findSubsystem<ShaderCacheSubsystem>();
+        _run._pCompileBusy                             = pShaderCache != nullptr ? &pShaderCache->getCompileBusyTimeAccumulator() : nullptr;
+        _run._compileBusyAtStartNanoseconds            = _run._pCompileBusy != nullptr ? _run._pCompileBusy->getBusyNanoseconds( MonotonicClock::nowNanoseconds() ) : 0;
+        _startedUnixMs                                 = WallClock::nowUnixMilliseconds().count();
         LocalCalendarTime calendar{};
         if ( WallClock::toLocalCalendar( _startedUnixMs / 1000, calendar ) == false )
             return; // 달력으로 못 바꾸는 플랫폼이면 지역 시각 글은 비운다(유닉스 밀리초는 남는다)
@@ -637,8 +637,8 @@ namespace sw
         AutomationFrameKind kind = AutomationFrameKind::Start;
         if ( _bStarted == SW_TRUE )
         {
-            const bool                              bStepRan        = _run._nextStepIndex != stepIndexBefore;
-            const SimulationOnlyFrameCounter* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounter>();
+            const bool                                       bStepRan        = _run._nextStepIndex != stepIndexBefore;
+            const SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
             // 그리지 않고 진행한 프레임은 따로 센다 — 고정 대기를 얼마나 줄였는지 보고(`timeline` 의 simulationOnly)에 남는다.
             if ( pSimulationOnly != nullptr && pSimulationOnly->wasLastFrameSimulationOnly() )
                 kind = AutomationFrameKind::SimulationOnly;
@@ -671,8 +671,8 @@ namespace sw
         if ( frameCount <= policy->_advanceDrawnFrames )
             return; // 모두 그린다
         frameCount -= policy->_advanceDrawnFrames;
-        const float32                     fixedFrameDelta = engine::getSubsystem<DeterministicRun>().getPolicy()._fixedFrameDelta;
-        SimulationOnlyFrameCounter* const pQueue          = engine::findSubsystem<SimulationOnlyFrameCounter>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
+        const float32                              fixedFrameDelta = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta;
+        SimulationOnlyFrameCounterSubsystem* const pQueue          = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
         if ( pQueue == nullptr || pQueue->request( frameCount, fixedFrameDelta ) == false )
         {
             finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "<AdvanceSimulation> could not hand its frames to the simulation-only frame queue", {} ) );
@@ -785,7 +785,7 @@ namespace sw
             return string{};
         if ( MainWindowSubsystem::findMainWindow() == nullptr )
             return string{};
-        // 엔진 전역 칸은 Engine 이미지 밖에서 링크할 수 없다 — 이름으로 찾아 읽는다(RHIBackendSwitcher 와 같은 길).
+        // 엔진 전역 칸은 Engine 이미지 밖에서 링크할 수 없다 — 이름으로 찾아 읽는다(RHIBackendSwitchSubsystem 와 같은 길).
         const GlobalVariableInfo* const pBackend = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_rhiBackend" );
         if ( pBackend == nullptr )
             return string{};
@@ -879,9 +879,9 @@ namespace sw
         {
             if ( _run._exitDeadlineSeconds > 0.0 )
             {
-                const float64      nowSeconds   = MonotonicClock::nowSeconds();
-                const QuitRequest* pQuitRequest = engine::findSubsystem<QuitRequest>();
-                const int32        quitExitCode = pQuitRequest != nullptr && pQuitRequest->isRequested() ? static_cast<int32>( pQuitRequest->getExitCode() ) : 0;
+                const float64               nowSeconds   = MonotonicClock::nowSeconds();
+                const QuitRequestSubsystem* pQuitRequest = engine::findSubsystem<QuitRequestSubsystem>();
+                const int32                 quitExitCode = pQuitRequest != nullptr && pQuitRequest->isRequested() ? static_cast<int32>( pQuitRequest->getExitCode() ) : 0;
                 if ( quitExitCode != _run._expectedExitCode )
                 {
                     StringBuilder<constant::buffer::kMax256> failure;
@@ -992,7 +992,7 @@ namespace sw
         return {};
     }
 
-    AutomationStepHold AutomationRunner::holdUntilReady( [[maybe_unused]] const AutomationStep& step, InputManager& input, bool bReady, uint32 timeoutFrames, string_view waitingFor )
+    AutomationStepHold AutomationRunner::holdUntilReady( [[maybe_unused]] const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor )
     {
         if ( bReady || _run._holdFrameCount >= timeoutFrames )
         {
@@ -1011,7 +1011,7 @@ namespace sw
         return AutomationStepHold::Hold;
     }
 
-    AutomationStepHold AutomationRunner::holdUntilReadyWithin( const AutomationStep& step, InputManager& input, bool bReady, float32 wallSeconds, string_view waitingFor )
+    AutomationStepHold AutomationRunner::holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, float32 wallSeconds, string_view waitingFor )
     {
         const float64 nowSeconds = readNowSecondsWithoutCompile(); // 컴파일(빈 캐시 · GL 링크)로 멈춘 프레임은 대기 시간이 아니다 — 전체 시한과 같은 시계
         if ( _run._holdFrameCount == 0 )
@@ -1034,10 +1034,10 @@ namespace sw
         return *_run._pHeldStepState;
     }
 
-    bool AutomationRunner::holdClockForScreenshot( InputManager& input )
+    bool AutomationRunner::holdClockForScreenshot( InputSubsystem& input )
     {
-        const ScreenshotRequestQueue* const pMailbox        = engine::findSubsystem<ScreenshotRequestQueue>();
-        const bool                          bWaitsForPacket = _run.hasQueuedScreenshot() || ( pMailbox != nullptr && pMailbox->isPacketSlotFree() == false );
+        const ScreenshotRequestQueueSubsystem* const pMailbox        = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
+        const bool                                   bWaitsForPacket = _run.hasQueuedScreenshot() || ( pMailbox != nullptr && pMailbox->isPacketSlotFree() == false );
         if ( bWaitsForPacket == false || _scenario.hasFrameStartJobAt( _run._nextStepIndex, _run._frameIndex ) == false )
             return false;
         _run._bClockHeld = SW_TRUE; // 다음 프레임의 `holdClockForBackgroundJobs` 가 푼다
@@ -1046,7 +1046,7 @@ namespace sw
         return true;
     }
 
-    bool AutomationRunner::holdClockForBackgroundJobs( InputManager& input )
+    bool AutomationRunner::holdClockForBackgroundJobs( InputSubsystem& input )
     {
         const utf8* pHolder = AutomationStepRegistry::findClockHolder()._pName;
         if ( pHolder == nullptr )
@@ -1078,7 +1078,7 @@ namespace sw
         return true;
     }
 
-    bool AutomationRunner::shouldHoldForCondition( const AutomationStep& step, InputManager& input )
+    bool AutomationRunner::shouldHoldForCondition( const AutomationStep& step, InputSubsystem& input )
     {
         bool                                                    bMatched = false;
         string                                                  message;
@@ -1168,7 +1168,7 @@ namespace sw
 
     AbsolutePath AutomationRunner::resolveOutputPath( string_view file ) const
     {
-        return FileUtil::isAbsolutePath( file ) ? FileUtil::toDiskPath( file ) : _outputDirectory.join( file );
+        return PathText::isAbsolutePath( file ) ? FileUtil::toDiskPath( file ) : _outputDirectory.join( file );
     }
 
     void AutomationRunner::endRun()

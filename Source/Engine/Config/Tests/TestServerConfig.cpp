@@ -3,9 +3,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
 
@@ -22,8 +22,8 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
     for ( const sw::AbsolutePath& filePath : listFile )
     {
         sw::string text;
-        SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ) );
-        sw::ConfigManager manager;
+        SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
+        sw::ConfigSubsystem manager;
         SW_EXPECT_TRUE_MSG( manager.loadConfigFromJSON<sw::ServerConfig>( text, filePath.c_str() ), filePath.c_str() );
         const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
         SW_REQUIRE_NOT_NULL( pConfig );
@@ -31,11 +31,11 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
     }
 
     // 항목 배열은 값 구조체 본문의 배열이다(래핑 없음).
-    const sw::string  json = R"({ "_ops": { "_maxConnections": 64, "_idleTimeoutSeconds": 10, "_processSampleIntervalMs": 1000, "_minFrameDumpIntervalMs": 10000, "_loadWarningIntervalMs": 60000, "_crashTailTicks": 40, "_livenessTimeoutMs": 10000 },
+    const sw::string    json = R"({ "_ops": { "_maxConnections": 64, "_idleTimeoutSeconds": 10, "_processSampleIntervalMs": 1000, "_minFrameDumpIntervalMs": 10000, "_loadWarningIntervalMs": 60000, "_crashTailTicks": 40, "_livenessTimeoutMs": 10000 },
                                   "_admin": { "_idleTimeoutSeconds": 300 },
                                   "_listStore": [ { "_name": "accounts", "_driver": "sqlite", "_connection": "Saved/accounts.db" } ],
                                   "_listCache": [ { "_name": "presence", "_driver": "resp", "_endpoint": "127.0.0.1:6379", "_secretEnvironment": "SW_CACHE_AUTH" } ] })";
-    sw::ConfigManager manager;
+    sw::ConfigSubsystem manager;
     SW_REQUIRE_TRUE( manager.loadConfigFromJSON<sw::ServerConfig>( json, "inline" ) );
     const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
     SW_REQUIRE_NOT_NULL( pConfig );

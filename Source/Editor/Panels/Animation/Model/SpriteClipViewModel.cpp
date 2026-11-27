@@ -16,7 +16,7 @@
 #include "Editor/Panels/TileMap/Model/TileMapPaintUtil.h"
 
 #include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/TileMap/TileGridUtil.h"
 
@@ -78,7 +78,7 @@ namespace sw::editor
         if ( SpriteClipViewModelInternal::isImagePath( path ) == false )
             return string{ path };
         StringBuilder<constant::buffer::kMax256> pathBuilder;
-        pathBuilder.appendFormat( "%#%#", FileUtil::removeExtension( path ), SpriteClipAsset::kExtension );
+        pathBuilder.appendFormat( "%#%#", PathText::removeExtension( path ), SpriteClipAsset::kExtension );
         return string( pathBuilder.view() );
     }
 
@@ -138,7 +138,7 @@ namespace sw::editor
     void SpriteClipViewModel::applyText( string_view text )
     {
         SpriteClipAsset restored;
-        if ( text.empty() == false && restored.loadFromXMLText( text ) == false )
+        if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
             SW_LOG_WARNING_ID( "SpriteClip.SpriteClipUndoSnapshot", "Sprite clip undo snapshot could not be read - showing an empty clip" );
         applyClip( std::move( restored ) );
     }

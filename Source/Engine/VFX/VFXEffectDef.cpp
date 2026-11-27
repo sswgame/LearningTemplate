@@ -4,10 +4,11 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
@@ -21,33 +22,27 @@ namespace sw
             static constexpr float32 kLifeRatioMax = 1.0f;
 
             /** @brief 효과 파일을 읽는 로더 모양입니다(데이터 종류 표가 부릅니다). */
-            /** @brief 필수 커브입니다. 키가 하나도 없으면 오류를 남기고 false, 키 시각이 0..1 밖이어도 false 입니다. */
-            [[nodiscard]] static bool isRequiredCurveValid( const FloatCurve& curve, string_view sourceLabel, string_view emitterName, const utf8* pCurveName )
+            /** @brief 필수 커브입니다. 키가 하나도 없거나 키 시각이 0..1 밖이면 오류를 적습니다. */
+            static void validateRequiredCurve( const FloatCurve& curve, ValidationContext& context, string_view emitterName, const utf8* pCurveName )
             {
                 if ( curve._listKey.empty() )
                 {
-                    SW_LOG_ERROR_ID( "VFXEffectDef.VFXEmitterNeedsKeys", "VFX '%#': emitter '%#' needs keys in %#", sourceLabel, emitterName, pCurveName );
-                    return false;
+                    context.addError( "VFXEffectDef.VFXEmitterNeedsKeys", "emitter '%#' needs keys in %#", emitterName, pCurveName );
+                    return;
                 }
-                bool bValid = true;
                 for ( const FloatCurveKey& key : curve._listKey )
                 {
                     const bool bInRange = kLifeRatioMin <= key._time && key._time <= kLifeRatioMax;
                     if ( bInRange == false )
-                    {
-                        SW_LOG_ERROR_ID( "VFXEffectDef.VFXEmitterKeyTime", "VFX '%#': emitter '%#' %# key time %# is outside the life ratio 0..1", sourceLabel, emitterName, pCurveName, key._time );
-                        bValid = false;
-                    }
+                        context.addError( "VFXEffectDef.VFXEmitterKeyTime", "emitter '%#' %# key time %# is outside the life ratio 0..1", emitterName, pCurveName, key._time );
                 }
-                return bValid;
             }
 
-            /** @brief 칸 하나의 조건이 거짓이면 오류를 남기고 false 를 돌려줍니다. */
-            [[nodiscard]] static bool expect( bool bCondition, string_view sourceLabel, string_view emitterName, const utf8* pMessage )
+            /** @brief 칸 하나의 조건이 거짓이면 오류를 적습니다. */
+            static void expect( bool bCondition, ValidationContext& context, string_view emitterName, const utf8* pMessage )
             {
                 if ( bCondition == false )
-                    SW_LOG_ERROR_ID( "VFXEffectDef.VFXEmitter", "VFX '%#': emitter '%#' %#", sourceLabel, emitterName, pMessage );
-                return bCondition;
+                    context.addError( "VFXEffectDef.VFXEmitter", "emitter '%#' %#", emitterName, pMessage );
             }
 
             /**
@@ -176,86 +171,81 @@ namespace sw
         return false;
     }
 
-    bool VFXEmitterDef::validate( string_view sourceLabel ) const
+    void VFXEmitterDef::validate( ValidationContext& context ) const
     {
         using Check = VFXEffectDefInternal;
 
-        bool bValid = Check::expect( _name.empty() == false, sourceLabel, _name, "_name is required" );
+        Check::expect( _name.empty() == false, context, _name, "_name is required" );
         // 모양마다 쓰는 칸이 다르다. 쓰지 않는 칸에 값이 있으면 데이터가 뜻한 것과 다르게 그려지므로 오류다.
         if ( _renderMode == VFXRenderMode::Mesh )
         {
-            bValid = Check::expect( _mesh._meshID.empty() == false, sourceLabel, _name, "_mesh._meshID is required for the Mesh render mode" ) && bValid;
-            bValid = Check::expect( _texturePath.empty(), sourceLabel, _name, "_texturePath must be empty for the Mesh render mode (the material draws it)" ) && bValid;
+            Check::expect( _mesh._meshID.empty() == false, context, _name, "_mesh._meshID is required for the Mesh render mode" );
+            Check::expect( _texturePath.empty(), context, _name, "_texturePath must be empty for the Mesh render mode (the material draws it)" );
         }
         else
         {
-            bValid             = Check::expect( _texturePath.empty() == false, sourceLabel, _name, "_texturePath is required" ) && bValid;
+            Check::expect( _texturePath.empty() == false, context, _name, "_texturePath is required" );
             const bool bNoMesh = _mesh._meshID.empty() && _mesh._materialPath.empty();
-            bValid             = Check::expect( bNoMesh, sourceLabel, _name, "_mesh is only for the Mesh render mode" ) && bValid;
+            Check::expect( bNoMesh, context, _name, "_mesh is only for the Mesh render mode" );
         }
         // 정렬은 알파 블렌드 빌보드만 뜻이 있다 — 더하기는 순서와 무관하고, 띠는 태어난 순서가 모양이며, 메시는 머티리얼이 그린다. 뜻 없는 값은 조용히 무시하지 않고 로드를 멈춘다.
         if ( _sortMode != VFXSortMode::None )
         {
-            bValid = Check::expect( _blendMode == VFXBlendMode::Alpha, sourceLabel, _name, "_sortMode needs the Alpha blend mode (Additive does not depend on draw order)" ) && bValid;
-            bValid = Check::expect( _renderMode == VFXRenderMode::Billboard, sourceLabel, _name, "_sortMode is only for the Billboard render mode (a ribbon's shape is its birth order)" ) && bValid;
+            Check::expect( _blendMode == VFXBlendMode::Alpha, context, _name, "_sortMode needs the Alpha blend mode (Additive does not depend on draw order)" );
+            Check::expect( _renderMode == VFXRenderMode::Billboard, context, _name, "_sortMode is only for the Billboard render mode (a ribbon's shape is its birth order)" );
             // GPU 정렬은 정렬 모드와 상관없이 워크그룹 하나의 바이토닉 정렬(vfx_particle_sort.hlsl)이다 — 나이 순서도 같은 한도가 걸린다(RN-15 결정 5 를 나이 순서까지 넓혔다).
             // 넘으면 정렬을 건너뛰지 않고 로드를 멈춘다(CPU 정렬은 한도가 없다).
             const bool bGPUSorted = computeSupportedTargets().has( VFXSimulationTarget::GPU );
             if ( bGPUSorted )
-                bValid = Check::expect( _maxParticles <= kMaxGPUSortedParticles, sourceLabel, _name,
-                                        "_sortMode on a GPU emitter sorts at most 512 particles - lower _maxParticles or use a CPU-only module" ) &&
-                         bValid;
+                Check::expect( _maxParticles <= kMaxGPUSortedParticles, context, _name, "_sortMode on a GPU emitter sorts at most 512 particles - lower _maxParticles or use a CPU-only module" );
         }
         const uint32 minParticles = _renderMode == VFXRenderMode::Ribbon ? 2u : 1u;
-        bValid                    = Check::expect( _maxParticles >= minParticles, sourceLabel, _name, "_maxParticles must be 1 or more (2 or more for a ribbon)" ) && bValid;
+        Check::expect( _maxParticles >= minParticles, context, _name, "_maxParticles must be 1 or more (2 or more for a ribbon)" );
         if ( _light._maxLights > 0 )
         {
-            bValid = Check::expect( _light._radius > 0.0f, sourceLabel, _name, "_light._radius must be above 0 when _light._maxLights is set" ) && bValid;
-            bValid = Check::expect( _light._intensity > 0.0f, sourceLabel, _name, "_light._intensity must be above 0 when _light._maxLights is set" ) && bValid;
+            Check::expect( _light._radius > 0.0f, context, _name, "_light._radius must be above 0 when _light._maxLights is set" );
+            Check::expect( _light._intensity > 0.0f, context, _name, "_light._intensity must be above 0 when _light._maxLights is set" );
         }
-        bValid            = Check::expect( _duration > 0.0f, sourceLabel, _name, "_duration must be above 0" ) && bValid;
-        bValid            = Check::expect( _lifetimeMin > 0.0f, sourceLabel, _name, "_lifetimeMin must be above 0" ) && bValid;
-        bValid            = Check::expect( _lifetimeMin <= _lifetimeMax, sourceLabel, _name, "_lifetimeMax must not be below _lifetimeMin" ) && bValid;
+        Check::expect( _duration > 0.0f, context, _name, "_duration must be above 0" );
+        Check::expect( _lifetimeMin > 0.0f, context, _name, "_lifetimeMin must be above 0" );
+        Check::expect( _lifetimeMin <= _lifetimeMax, context, _name, "_lifetimeMax must not be below _lifetimeMin" );
         const bool bEmits = _spawnRate > 0.0f || _listBurst.empty() == false;
-        bValid            = Check::expect( bEmits, sourceLabel, _name, "needs _spawnRate above 0 or a burst" ) && bValid;
+        Check::expect( bEmits, context, _name, "needs _spawnRate above 0 or a burst" );
 
         const bool bSpawnBoxValid = _spawnHalfExtents._x >= 0.0f && _spawnHalfExtents._y >= 0.0f && _spawnHalfExtents._z >= 0.0f;
-        bValid                    = Check::expect( bSpawnBoxValid, sourceLabel, _name, "_spawnHalfExtents must not be negative on any axis" ) && bValid;
+        Check::expect( bSpawnBoxValid, context, _name, "_spawnHalfExtents must not be negative on any axis" );
 
         const bool bVelocityOrdered = _velocityMin._x <= _velocityMax._x && _velocityMin._y <= _velocityMax._y && _velocityMin._z <= _velocityMax._z;
-        bValid                      = Check::expect( bVelocityOrdered, sourceLabel, _name, "_velocityMax must not be below _velocityMin on any axis" ) && bValid;
+        Check::expect( bVelocityOrdered, context, _name, "_velocityMax must not be below _velocityMin on any axis" );
 
         for ( const VFXBurstDef& burst : _listBurst )
         {
-            bValid = Check::expect( burst._count >= 1, sourceLabel, _name, "a burst needs _count of 1 or more" ) && bValid;
-            bValid = Check::expect( burst._time <= _duration, sourceLabel, _name, "a burst _time must be inside _duration" ) && bValid;
+            Check::expect( burst._count >= 1, context, _name, "a burst needs _count of 1 or more" );
+            Check::expect( burst._time <= _duration, context, _name, "a burst _time must be inside _duration" );
         }
 
-        bValid = Check::isRequiredCurveValid( _sizeOverLife, sourceLabel, _name, "_sizeOverLife" ) && bValid;
-        bValid = Check::isRequiredCurveValid( _colorOverLife._red, sourceLabel, _name, "_colorOverLife._red" ) && bValid;
-        bValid = Check::isRequiredCurveValid( _colorOverLife._green, sourceLabel, _name, "_colorOverLife._green" ) && bValid;
-        bValid = Check::isRequiredCurveValid( _colorOverLife._blue, sourceLabel, _name, "_colorOverLife._blue" ) && bValid;
-        bValid = Check::isRequiredCurveValid( _colorOverLife._alpha, sourceLabel, _name, "_colorOverLife._alpha" ) && bValid;
+        Check::validateRequiredCurve( _sizeOverLife, context, _name, "_sizeOverLife" );
+        Check::validateRequiredCurve( _colorOverLife._red, context, _name, "_colorOverLife._red" );
+        Check::validateRequiredCurve( _colorOverLife._green, context, _name, "_colorOverLife._green" );
+        Check::validateRequiredCurve( _colorOverLife._blue, context, _name, "_colorOverLife._blue" );
+        Check::validateRequiredCurve( _colorOverLife._alpha, context, _name, "_colorOverLife._alpha" );
 
         const bool bSceneDepth = _collision._mode != VFXCollisionMode::None && _collision._method == VFXCollisionMethod::SceneDepth;
         if ( bSceneDepth )
-            bValid = Check::expect( _collision._depthThickness > 0.0f, sourceLabel, _name, "_collision._depthThickness must be above 0 for the SceneDepth method" ) && bValid;
+            Check::expect( _collision._depthThickness > 0.0f, context, _name, "_collision._depthThickness must be above 0 for the SceneDepth method" );
         const bool bRainOcclusion = _collision._mode != VFXCollisionMode::None && _collision._method == VFXCollisionMethod::RainOcclusion;
         if ( bRainOcclusion )
-            bValid = Check::expect( _collision._mode == VFXCollisionMode::Kill, sourceLabel, _name, "the RainOcclusion method needs _collision._mode Kill (the map knows only that a point is covered)" ) && bValid;
+            Check::expect( _collision._mode == VFXCollisionMode::Kill, context, _name, "the RainOcclusion method needs _collision._mode Kill (the map knows only that a point is covered)" );
         if ( _collision._openSkyDistance > 0.0f )
         {
             const bool bRaycast = _collision._mode != VFXCollisionMode::None && _collision._method == VFXCollisionMethod::PhysicsRaycast;
-            bValid              = Check::expect( bRaycast, sourceLabel, _name, "_collision._openSkyDistance needs the PhysicsRaycast collision method" ) && bValid;
+            Check::expect( bRaycast, context, _name, "_collision._openSkyDistance needs the PhysicsRaycast collision method" );
         }
         // 시뮬레이션 대상은 모듈 대상의 교집합이다. 비면 어느 곳에서도 돌 수 없다 — 한쪽 모듈을 조용히 끄지 않고 로드를 멈춘다.
         if ( computeSupportedTargets().isEmpty() )
         {
-            SW_LOG_ERROR_ID( "VFX.NoSimulationTargetForEmitter", "VFX '%#': emitter '%#' uses %# (no CPU simulation) and %# (no GPU simulation) - no simulation target runs both", sourceLabel, _name,
-                             findModuleExcluding( VFXSimulationTarget::CPU ), findModuleExcluding( VFXSimulationTarget::GPU ) );
-            bValid = false;
+            context.addError( "VFX.NoSimulationTargetForEmitter", "emitter '%#' uses %# (no CPU simulation) and %# (no GPU simulation) - no simulation target runs both", _name, findModuleExcluding( VFXSimulationTarget::CPU ), findModuleExcluding( VFXSimulationTarget::GPU ) );
         }
-        return bValid;
     }
 } // namespace sw
 
@@ -277,7 +267,7 @@ namespace sw
     shared_ptr<const VFXEffectDef> VFXEffectDef::makeFromXMLText( string_view xmlText, string_view sourceLabel )
     {
         const shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
-        return pEffect->finishLoad( ReflectedXMLFile::loadDescFromText( xmlText, sourceLabel, *pEffect ), sourceLabel ) ? pEffect : nullptr;
+        return pEffect->finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xmlText, sourceLabel, *pEffect ), sourceLabel ) ? pEffect : nullptr;
     }
 
     bool VFXEffectDef::finishLoad( bool bRead, string_view sourceLabel )
@@ -290,7 +280,7 @@ namespace sw
                 emitter.sortCurves();
             }
         }
-        if ( bRead == false || validate( sourceLabel ) == false )
+        if ( bRead == false || ValidationContext::validateAndReport( *this, sourceLabel ) == false )
         {
             *this = VFXEffectDef{};
             return false;
@@ -317,36 +307,32 @@ namespace sw
         return true;
     }
 
-    bool VFXEffectDef::validate( string_view sourceLabel ) const
+    void VFXEffectDef::validate( ValidationContext& context ) const
     {
         if ( _listEmitter.empty() )
         {
-            SW_LOG_ERROR_ID( "VFXEffectDef.VFXNoEmittersListEmitter", "VFX '%#': no emitters in <_listEmitter>", sourceLabel );
-            return false;
+            context.addError( "VFXEffectDef.VFXNoEmittersListEmitter", "no emitters in <_listEmitter>" );
+            return;
         }
-        bool bValid = true;
         for ( size_t emitterIndex = 0; emitterIndex < _listEmitter.size(); ++emitterIndex )
         {
-            bValid = _listEmitter[emitterIndex].validate( sourceLabel ) && bValid;
+            _listEmitter[emitterIndex].validate( context );
             for ( size_t otherIndex = 0; otherIndex < emitterIndex; ++otherIndex )
             {
                 if ( _listEmitter[otherIndex]._name == _listEmitter[emitterIndex]._name )
                 {
-                    SW_LOG_ERROR_ID( "VFXEffectDef.VFXEmitterNameUsed", "VFX '%#': emitter name '%#' is used twice", sourceLabel, _listEmitter[emitterIndex]._name );
-                    bValid = false;
+                    context.addError( "VFXEffectDef.VFXEmitterNameUsed", "emitter name '%#' is used twice", _listEmitter[emitterIndex]._name );
                 }
             }
             // 묶음이 없는 이름을 가리키면 조용히 1 배로 그리지 않고 로드를 멈춘다 — 변형이 부모의 파라미터를 지워도 여기서 드러난다.
             const VFXEmitterDef& emitter = _listEmitter[emitterIndex];
             if ( emitter._tintParameter.empty() == false && findUserParameter( emitter._tintParameter ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "VFXEffectDef.VFXEmitterUnknownUserParameter", "VFX '%#': emitter '%#' binds unknown user parameter '%#'", sourceLabel, emitter._name, emitter._tintParameter );
-                bValid = false;
+                context.addError( "VFXEffectDef.VFXEmitterUnknownUserParameter", "emitter '%#' binds unknown user parameter '%#'", emitter._name, emitter._tintParameter );
             }
             if ( emitter._sizeParameter.empty() == false && findUserParameter( emitter._sizeParameter ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "VFXEffectDef.VFXEmitterUnknownUserParameter", "VFX '%#': emitter '%#' binds unknown user parameter '%#'", sourceLabel, emitter._name, emitter._sizeParameter );
-                bValid = false;
+                context.addError( "VFXEffectDef.VFXEmitterUnknownUserParameter", "emitter '%#' binds unknown user parameter '%#'", emitter._name, emitter._sizeParameter );
             }
         }
         for ( size_t parameterIndex = 0; parameterIndex < _listUserParameter.size(); ++parameterIndex )
@@ -359,11 +345,9 @@ namespace sw
             }
             if ( bRepeated )
             {
-                SW_LOG_ERROR_ID( "VFXEffectDef.VFXUserParameterName", "VFX '%#': user parameter %# has an empty or repeated name '%#'", sourceLabel, parameterIndex, name );
-                bValid = false;
+                context.addError( "VFXEffectDef.VFXUserParameterName", "user parameter %# has an empty or repeated name '%#'", parameterIndex, name );
             }
         }
-        return bValid;
     }
 
     const VFXUserParameterDef* VFXEffectDef::findUserParameter( string_view name ) const

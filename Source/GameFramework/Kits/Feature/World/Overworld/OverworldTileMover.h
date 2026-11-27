@@ -4,9 +4,9 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -16,7 +16,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/World/Overworld/TileStepLocomotion.h"
-#include "GameFramework/Runtime/World/Encounter/StepEncounter.h"
+#include "GameFramework/Runtime/World/Encounter/StepEncounterCounter.h"
 
 namespace sw
 {
@@ -47,7 +47,7 @@ namespace sw
 {
     /**
      * @brief 타일 스텝 이동을 하고 워프, 조우, 상호작용 요청을 만듭니다.
-     * @details 폰 쪽 코드이다. InputMap 이나 InputManager 를 읽지 않고, 그 오브젝트의 폰 의도(`PawnComponent::getIntent`)를 받는다.
+     * @details 폰 쪽 코드이다. InputMap 이나 InputSubsystem 를 읽지 않고, 그 오브젝트의 폰 의도(`PawnComponent::getIntent`)를 받는다.
      *          플레이어, AI, 기록 재생이 같은 방식으로 걷는다.
      */
     REFLECT()
@@ -106,7 +106,7 @@ namespace sw
         /**
          * @brief 타일, 이동 상태, 대기 중인 워프(맵과 위치), 조우 걸음 수, 대기 플래그, 입력 허용 여부를 씁니다.
          *        빌려 쓰는 타일맵과 설정은 싣지 않는다. 세이브도 이 바이트를 쓴다.
-         *        게임 상태는 스냅샷 봉투(`GameSaveSlots::save`)로만 저장하며, 플래그는 공유 상태가 싣는다.
+         *        게임 상태는 스냅샷 봉투(`SaveGameSubsystem::save`)로만 저장하며, 플래그는 공유 상태가 싣는다.
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 바이트가 손상됐으면 false 를 반환하고 상태는 그대로 둡니다.
          */
         SW_DECLARE_STATE_IO();

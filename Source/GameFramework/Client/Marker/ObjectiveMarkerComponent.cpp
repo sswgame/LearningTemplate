@@ -5,8 +5,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Reflection/ReflectionCast.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/Reflection/HasStaticType.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/TextWidget.h"
@@ -34,7 +34,7 @@ namespace sw
     ObjectiveMarkerComponent::ObjectiveMarkerComponent()
         : WidgetComponent{}
         , _label{}
-        , _arrowColor{ 1.0f, 0.82f, 0.25f, 1.0f }
+        , _arrowColor{}
         , _arrowSize{ 6.0f, 20.0f }
         , _fontSize{ 16.0f }
         , _arrowWidget{ kInvalidWidgetID }

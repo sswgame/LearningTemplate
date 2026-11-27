@@ -1,7 +1,7 @@
 /**
  * @file PackChunkLoader.h
  * @brief 미뤄 둔 청크(`PackChunkManifest`)를 씬을 열 때 받고 마운트합니다 — 언리얼 청크 pak 설치(ChunkInstall) · 유니티 Addressables 의 번들 로드 자리.
- * @details 씬 열기(`SceneManager`)가 로드를 띄우기 전에 `prepareScene` 을 프레임마다 묻는다. 팩 파일이 디스크(데스크톱 · Android 의 팩 폴더)에 있으면 바로
+ * @details 씬 열기(`SceneSubsystem`)가 로드를 띄우기 전에 `prepareScene` 을 프레임마다 묻는다. 팩 파일이 디스크(데스크톱 · Android 의 팩 폴더)에 있으면 바로
  *          마운트할 차례이고, 없으면 받기(`IPackChunkSource` — 웹은 페이지 옆 `Packs/` 에서 fetch 해 가상 파일 시스템에 쓴다)를 건다. 마운트(팩 색인 읽기)는
  *          부르는 쪽이 작업 스레드에서 `mountPacks` 로 한다 — 게임 스레드가 파일을 읽지 않는다. 모두 마운트되면 `Ready` 다.
  *          한 번 마운트한 청크는 내리지 않는다(언리얼 pak 마운트와 같다 — 다시 여는 씬이 다시 받지 않는다).
@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

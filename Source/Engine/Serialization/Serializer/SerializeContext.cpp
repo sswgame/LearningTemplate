@@ -6,9 +6,9 @@
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/PackedTypes.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -22,7 +22,7 @@
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Reference/DataPath.h"
-#include "Engine/Serialization/Serializer/SecretValue.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include <cmath>
 
@@ -497,7 +497,7 @@ namespace sw
         {
             for ( size_t index = 0; index < kCount; ++index )
             {
-                if ( ReflectedValueUtil::getBuiltinTypeName( static_cast<ReflectBuiltinIndex>( index ) ) == typeName )
+                if ( reflect::getBuiltinTypeName( static_cast<ReflectBuiltinIndex>( index ) ) == typeName )
                     return static_cast<ReflectBuiltinIndex>( index );
             }
             return ReflectBuiltinIndex::kNone;
@@ -688,6 +688,7 @@ namespace sw
         CatalogKeyBase::registerSerializeHandler( context );
         Secret32::registerSerializeHandler( context );
         SecretText::registerSerializeHandler( context );
+        SecretBytes::registerSerializeHandler( context );
         SerializeContextInternal::registerHandleTextHandlers( context );
 
         SerializeContextInternal::registerFloatVectorTextHandlers( context );

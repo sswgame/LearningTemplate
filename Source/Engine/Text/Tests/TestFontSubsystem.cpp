@@ -3,11 +3,11 @@
 #include "pch.h"
 
 #include "Core/Foundation/BuildInfo.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/Tests/FakeFontRasterizer.h"
 #include "Engine/Text/TextItemizer.h"
@@ -177,7 +177,7 @@ SW_TEST_CASE( FontSubsystemTest, WeightPicksNearestFaceAndMarksFauxBold )
 SW_TEST_CASE( FontSubsystemTest, LanguageChangeRebuildsChain )
 {
     // 사슬은 문화권 표의 대체 목록만 읽는다 — 번역 프로젝트는 필요 없다.
-    sw::LocalizationManager localization;
+    sw::LocalizationSubsystem localization;
     SW_REQUIRE_TRUE( localization.loadCultureTable( sw::AssetID{ "engine/localization/engine.cultures.xml" } ) );
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "ko" ) );
 

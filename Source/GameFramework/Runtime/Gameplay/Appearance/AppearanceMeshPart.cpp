@@ -12,8 +12,8 @@
 #include "Core/String/formatString.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Character/Fit/BodyShape.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/Character/Fit/BodyShapeSet.h"
 #include "Engine/Character/Fit/CharacterLODSettings.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/Character/Fit/FitPartDef.h"
@@ -166,17 +166,17 @@ namespace sw
         };
 
         /**
-         * @class AppearanceBakedMeshTable
+         * @class AppearanceBakedMeshSubsystem
          * @brief 베이크한 메시 캐시의 표입니다(키 → 구운 메시 · 원본). 예산(`CharacterMeshCacheConfig::_budgetMegabytes`)을 넘으면 그리는 쪽이 없는 항목을 가장 오래 안 쓴 것부터 뺀다.
          *        `AppearanceBakedMeshCache` 창구만 부릅니다.
          * @details GameFramework 의 모듈 서브시스템이다(`SW_MODULE_SUBSYSTEM( Engine, … )`) — 엔진 범위 아래 GameFramework 의 자식 범위에 서고 `game::findSubsystem` 으로 찾힌다.
          *          예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다. 게임 서비스가 없는 실행(테스트의 손수 만든 컴포넌트)에는 표가 없어 매번 굽는다.
          *          언리얼 `UEngineSubsystem` 이 메시 머지 결과를 나누는 자리.
          */
-        class AppearanceBakedMeshTable final : public Subsystem
+        class AppearanceBakedMeshSubsystem final : public Subsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName = "AppearanceBakedMeshTable";
+            static constexpr const utf8* kSubsystemName = "AppearanceBakedMeshSubsystem";
 
             using EntryMap = LRUMap<uint64, AppearanceMeshAssemblyInternal::BakedEntry>;
 
@@ -278,10 +278,10 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            CharacterIssueList nameIssues;
+            ValidationContext nameIssues;
             if ( part._pFitData->validateNames( *pTables, nameIssues ) == false )
             {
-                Internal::appendReportFormat( outReport, "part '%#' fit data %#", part._name.c_str(), nameIssues.joined().c_str() );
+                Internal::appendReportFormat( outReport, "part '%#' fit data %#", part._name.c_str(), nameIssues.joinMessages().c_str() );
                 bValid = false;
                 continue;
             }
@@ -399,7 +399,7 @@ namespace sw
     {
         using Internal = AppearanceMeshAssemblyInternal;
         outListMesh.clear();
-        AppearanceBakedMeshTable* const pTable = game::findSubsystem<AppearanceBakedMeshTable>();
+        AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
             return false;            // 게임 서비스가 없는 실행 — 표가 없어 매번 굽는다
         Internal::BakedEntry  stale; // 잠금을 놓은 뒤 놓는다
@@ -421,15 +421,15 @@ namespace sw
 
     void AppearanceBakedMeshCache::store( uint64 key, const vector<shared_ptr<Mesh>>& listMesh, const vector<shared_ptr<Mesh>>& listSource, const vector<IdentityToken>& listSourceContent )
     {
-        using Internal                         = AppearanceMeshAssemblyInternal;
-        AppearanceBakedMeshTable* const pTable = game::findSubsystem<AppearanceBakedMeshTable>();
+        using Internal                             = AppearanceMeshAssemblyInternal;
+        AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
             return; // 게임 서비스가 없는 실행 — 기억할 곳이 없다
         // 예산이 없으면 캐시가 끝없이 자란다 — 기본값으로 메우지 않고 남기지 않는다(오류가 설정 빠짐을 드러낸다).
         const CharacterMeshCacheConfig& config = game::getSubsystem<const CharacterMeshCacheConfig>();
         if ( config._budgetMegabytes == 0 )
         {
-            SW_LOG_ERROR_ID( "AppearanceBakedMeshTable.MissingBudget", "EngineConfig _characterMeshCache._budgetMegabytes must be > 0 - add it to Config/Engine/EngineConfig.json" );
+            SW_LOG_ERROR_ID( "AppearanceBakedMeshSubsystem.MissingBudget", "EngineConfig _characterMeshCache._budgetMegabytes must be > 0 - add it to Config/Engine/EngineConfig.json" );
             return;
         }
         const uint64 budgetBytes = static_cast<uint64>( config._budgetMegabytes ) * constant::memory::kBytesPerMegabyte;
@@ -465,8 +465,8 @@ namespace sw
 
     AppearanceBakedMeshCounters AppearanceBakedMeshCache::readCounters()
     {
-        AppearanceBakedMeshCounters     counters;
-        AppearanceBakedMeshTable* const pTable = game::findSubsystem<AppearanceBakedMeshTable>();
+        AppearanceBakedMeshCounters         counters;
+        AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
             return counters;
         ScopedLock<mutex> lock{ pTable->_mutex };
@@ -479,5 +479,5 @@ namespace sw
 
 namespace sw
 {
-    SW_MODULE_SUBSYSTEM( Engine, GameInstance, AppearanceBakedMeshTable, AppearanceBakedMeshTable );
+    SW_MODULE_SUBSYSTEM( Engine, GameInstance, AppearanceBakedMeshSubsystem, AppearanceBakedMeshSubsystem );
 } // namespace sw

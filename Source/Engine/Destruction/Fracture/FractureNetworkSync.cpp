@@ -2,7 +2,7 @@
 
 #include "Engine/Destruction/Fracture/FractureNetworkSync.h"
 
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 namespace sw
 {
@@ -103,6 +103,11 @@ namespace sw
                 const bool bFinite = reader.hasOverflowed() == false;
                 if ( bFinite == false )
                     break;
+                if ( pose._rotation.isNormalized( kRotationNormTolerance ) == false )
+                {
+                    outListPose.clear();
+                    return SnapshotReadResult::PoseNotUnitQuat;
+                }
             }
             outListPose.push_back( pose );
         }

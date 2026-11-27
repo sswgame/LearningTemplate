@@ -1,17 +1,17 @@
 /**
  * @file EditorPanelWatches.cpp
- * @brief 패널 매니저(`EditorPanelManager`)의 자동화 감시 값입니다 — `Editor.PanelOpen` · `Editor.PanelDirty` · `Editor.HasPanel`.
+ * @brief 패널 매니저(`EditorPanelRegistrySubsystem`)의 자동화 감시 값입니다 — `Editor.PanelOpen` · `Editor.PanelDirty` · `Editor.HasPanel`.
  * @details 감시 값 레지스트리(`Engine/Automation/Watch`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 패널 id 를 정하는 전역 변수 `gv_editorWatchPanel` 은 `EditorWatchState.h` 에 있습니다.
  */
 #include "pch.h"
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 
 namespace sw::editor
 {
@@ -23,7 +23,7 @@ namespace sw::editor
             EditorContext* pContext = getWatchContext( __func__ );
             if ( pContext == nullptr )
                 return false;
-            const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelManager>().findPanelByID( gv_editorWatchPanel.get() );
+            const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
             if ( pPanel == nullptr )
                 return false;
             outValue = pPanel->isOpen() ? 1.0 : 0.0;
@@ -36,7 +36,7 @@ namespace sw::editor
             EditorContext* pContext = getWatchContext( __func__ );
             if ( pContext == nullptr )
                 return false;
-            const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelManager>().findPanelByID( gv_editorWatchPanel.get() );
+            const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
             if ( pPanel == nullptr )
                 return false;
             outValue = pPanel->hasUnsavedDocument() ? 1.0 : 0.0;
@@ -49,7 +49,7 @@ namespace sw::editor
             EditorContext* pContext = getWatchContext( __func__ );
             if ( pContext == nullptr )
                 return false;
-            const EditorPanel*             pPanel    = pContext->getSubsystem<EditorPanelManager>().findPanelByID( gv_editorWatchPanel.get() );
+            const EditorPanel*             pPanel    = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
             const EditorDocumentPanelBase* pDocument = pPanel != nullptr ? pPanel->asDocumentPanel() : nullptr;
             if ( pDocument == nullptr )
                 return false;
@@ -70,7 +70,7 @@ namespace sw::editor
                 return false;
             }
             bool bFound = false;
-            for ( const EditorPanelEntry& entry : pContext->getSubsystem<EditorPanelManager>().getPanels() )
+            for ( const EditorPanelEntry& entry : pContext->getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
             {
                 if ( string_view{ entry._id } == query._key )
                 {

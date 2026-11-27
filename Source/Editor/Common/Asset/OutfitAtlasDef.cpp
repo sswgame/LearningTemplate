@@ -10,14 +10,14 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Asset/OutfitAtlas.h"
+#include "Editor/Common/Asset/OutfitAtlasComposer.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Character/CharacterDataReader.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -317,7 +317,7 @@ namespace sw::editor
         };
     } // namespace
 
-    bool OutfitAtlasDef::loadFromXMLText( string_view xmlText, string_view sourceName, OutfitAtlasDef& outDef )
+    bool OutfitAtlasDef::loadFromDetachedText( string_view xmlText, string_view sourceName, OutfitAtlasDef& outDef )
     {
         outDef = OutfitAtlasDef{};
         CharacterDataReader reader( sourceName );

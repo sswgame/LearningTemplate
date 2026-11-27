@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Console/StandardInputCommands.h"
@@ -16,7 +16,7 @@ namespace sw
 
     /**
      * @class DevConsoleHost
-     * @brief 개발 도구 진입점(`DevToolsHost`)이 들고 프레임 관찰자 훅에서 부릅니다.
+     * @brief 개발 도구 진입점(`DevToolsHostSubsystem`)이 들고 프레임 관찰자 훅에서 부릅니다.
      * @details 콘솔은 에디터가 없을 때만 입력을 받습니다(에디터는 Output Log 입력 줄이 같은 콘솔이다). 키는 셸 InputMap 의 콘솔 액션으로 받습니다(`update`).
      *          `-gv_devConsoleExec` 의 명령은 시작 씬이 열린 뒤 이 콘솔로 돌립니다(에디터가 있어도). `-gv_standardInputCommands=1` 이면 표준 입력의 줄도
      *          이 콘솔로 보냅니다 — 부모 프로세스(에디터의 멀티 프로세스 재생)가 클라이언트를 제어하는 채널입니다.

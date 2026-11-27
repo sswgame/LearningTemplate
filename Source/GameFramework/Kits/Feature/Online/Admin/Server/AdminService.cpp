@@ -2,12 +2,12 @@
 
 #include "GameFramework/Kits/Feature/Online/Admin/Server/AdminService.h"
 
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LiveEventControl.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryControl.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "GameFramework/Runtime/Online/Identity/AccountIdentity.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountDirectory.h"

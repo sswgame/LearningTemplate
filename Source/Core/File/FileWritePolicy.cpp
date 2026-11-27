@@ -53,7 +53,7 @@ namespace sw
         return CheckoutRuleSuspension{ FileWritePolicyInternal::s_policySlots._checkoutRule };
     }
 
-    bool FileWritePolicy::isWriteAllowed( const AbsolutePath& path )
+    expected<void> FileWritePolicy::requireWriteAllowed( const AbsolutePath& path )
     {
         if ( RuleSignature* const filter = FileWritePolicyInternal::s_policySlots._writeFilter.get(); filter != nullptr )
         {
@@ -61,25 +61,25 @@ namespace sw
             if ( evaluation.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "File.WriteRefused", "Changing %# was refused: %# (%#)", path.str(), evaluation.error().message(), evaluation.error().detail() );
-                return false;
+                return unexpected( Error{ ErrorKind::AccessDenied, "the write filter refused the change", path.str() } );
             }
         }
         if ( FileWritePolicyInternal::refuseNotOpenForEdit( path ) )
-            return false;
-        return isCreateAllowed( path );
+            return unexpected( Error{ ErrorKind::AccessDenied, "the file is read-only (not checked out)", path.str() } );
+        return requireCreateAllowed( path );
     }
 
-    bool FileWritePolicy::isCreateAllowed( const AbsolutePath& path )
+    expected<void> FileWritePolicy::requireCreateAllowed( const AbsolutePath& path )
     {
         // 이름 규칙은 새로 생기는 자리만 본다. 있는 파일을 덮어쓰거나 지우는 것은 이름을 만들지 않는다.
         RuleSignature* const rule = FileWritePolicyInternal::s_policySlots._createRule.get();
         if ( rule == nullptr || FileUtil::exists( path ) )
-            return true;
+            return {};
         const expected<void> evaluation = rule( path.str() );
         if ( evaluation.has_value() )
-            return true;
+            return {};
         SW_LOG_ERROR_ID( "File.CreateRefused", "Creating %# was refused: %# (%#)", path.str(), evaluation.error().message(), evaluation.error().detail() );
-        return false;
+        return unexpected( Error{ ErrorKind::AccessDenied, "the name rule refused the new path", path.str() } );
     }
 
     optional<AbsolutePath> FileWritePolicy::findNotOpenForEdit( const AbsolutePath& path )

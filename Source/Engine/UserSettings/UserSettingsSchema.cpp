@@ -10,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Input/IInputDevice.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
@@ -19,12 +20,12 @@ namespace sw
 {
     bool ScalabilityAutoDetectRule::matches( const HardwareDetectionResult& probe ) const
     {
-        const bool             bSpec         = probe._logicalCoreCount >= _minLogicalCoreCount && probe._systemMemoryMb >= _minSystemMemoryMb && probe._gpuMemoryMb >= _minGPUMemoryMb;
+        const bool             bHardware     = probe._logicalCoreCount >= _minLogicalCoreCount && probe._systemMemoryMb >= _minSystemMemoryMb && probe._gpuMemoryMb >= _minGPUMemoryMb;
         const bool             bPlatform     = _platform.empty() || StringUtil::equals( _platform, probe._platformName );
         const RHICapabilities& caps          = probe._rhiCapabilities;
         const bool             bCapabilities = ( _bRequireNativeBindless == false || caps._bNativeBindless != SW_FALSE ) && ( _bRequireMultiDrawIndirect == false || caps._bMultiDrawIndirect != SW_FALSE ) &&
                                    ( _bRequireGPUCulling == false || caps._bGPUCulling != SW_FALSE );
-        return bSpec && bPlatform && bCapabilities;
+        return bHardware && bPlatform && bCapabilities;
     }
 
     namespace
@@ -58,7 +59,7 @@ namespace sw
             };
 
             /** @brief `gv:name` 과 `handler:name` 을 읽습니다. 비어 있으면 대상 없음입니다. */
-            [[nodiscard]] static bool parseTarget( string_view text, UserSettingDef& inoutDef, string_view sourceName )
+            [[nodiscard]] static bool parseTarget( string_view text, UserSettingDef& inoutDef, ValidationContext& context )
             {
                 if ( text.empty() )
                 {
@@ -83,12 +84,12 @@ namespace sw
                         return true;
                     }
                 }
-                SW_LOG_ERROR_ID( "UserSettingsSchema.SettingTargetNeitherGv", "%#: setting '%#' has a target '%#' that is neither 'gv:<name>' nor 'handler:<name>'", sourceName, inoutDef._id.c_str(), text );
+                context.addError( "UserSettingsSchema.SettingTargetNeitherGv", "setting '%#' has a target '%#' that is neither 'gv:<name>' nor 'handler:<name>'", inoutDef._id.c_str(), text );
                 return false;
             }
 
             /** @brief `a=b;c!=d` 를 읽습니다. */
-            [[nodiscard]] static bool parseConditions( string_view text, UserSettingDef& inoutDef, string_view sourceName )
+            [[nodiscard]] static bool parseConditions( string_view text, UserSettingDef& inoutDef, ValidationContext& context )
             {
                 bool bOk = true;
                 for ( const string_view part : StringUtil::split( text, ";", { ._bTrim = true, ._bDropEmpty = true } ) )
@@ -105,7 +106,7 @@ namespace sw
                     }
                     if ( operatorPos == string_view::npos || operatorPos == 0 )
                     {
-                        SW_LOG_ERROR_ID( "UserSettingsSchema.SettingEnabledWhenPartNot", "%#: setting '%#' has an enabledWhen part '%#' that is not 'id=value' or 'id!=value'", sourceName, inoutDef._id.c_str(), part );
+                        context.addError( "UserSettingsSchema.SettingEnabledWhenPartNot", "setting '%#' has an enabledWhen part '%#' that is not 'id=value' or 'id!=value'", inoutDef._id.c_str(), part );
                         bOk = false;
                         continue;
                     }
@@ -117,7 +118,7 @@ namespace sw
             }
 
             /** @brief `windows linux` 를 비트로 읽습니다. */
-            [[nodiscard]] static bool parsePlatforms( string_view text, uint8& outMask, string_view sourceName, const hashed_string& settingID )
+            [[nodiscard]] static bool parsePlatforms( string_view text, uint8& outMask, ValidationContext& context, const hashed_string& settingID )
             {
                 if ( text.empty() )
                 {
@@ -131,7 +132,7 @@ namespace sw
                     uint8 bit = 0;
                     if ( NamedValue<uint8>::find( kArrPlatformName, name, bit ) == false )
                     {
-                        SW_LOG_ERROR_ID( "UserSettingsSchema.SettingNamesUnknownPlatform", "%#: setting '%#' names an unknown platform '%#'", sourceName, settingID.c_str(), name );
+                        context.addError( "UserSettingsSchema.SettingNamesUnknownPlatform", "setting '%#' names an unknown platform '%#'", settingID.c_str(), name );
                         bOk = false;
                         return;
                     }
@@ -182,48 +183,48 @@ namespace sw
 
             /** @brief 원소 하나를 스키마 @p T(정의 구조체 자체)로 읽고, 자식이 @p pChild(없으면 자식 없음)뿐인지 봅니다. */
             template <typename T>
-            [[nodiscard]] static bool readElement( const XMLNode& node, T& outDef, string_view sourceName, const utf8* pChild, std::initializer_list<string_view> listHandRead = {} )
+            [[nodiscard]] static bool readElement( const XMLNode& node, T& outDef, ValidationContext& context, const utf8* pChild, std::initializer_list<string_view> listHandRead = {} )
             {
-                bool bOk = XMLFields::readProperties( node, outDef, sourceName, listHandRead );
+                bool bOk = XMLFields::readProperties( node, outDef, context, listHandRead );
                 for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
                     if ( pChild != nullptr && StringUtil::equals( child.getName(), pChild ) )
                         continue;
-                    SW_LOG_ERROR_ID( "UserSettingsSchema.UnknownChild", "%#: <%#> has an unknown child <%#>", sourceName, node.getName(), child.getName() );
+                    context.addError( "UserSettingsSchema.UnknownChild", "<%#> has an unknown child <%#>", node.getName(), child.getName() );
                     bOk = false;
                 }
                 return bOk;
             }
 
             /** @brief `<Category>` 하나를 읽습니다. id 가 비면 @p outCategory 의 id 가 비어 있어 호출한 쪽이 목록에 넣지 않습니다. */
-            [[nodiscard]] static bool readCategory( const XMLNode& node, uint32 order, string_view sourceName, UserSettingCategoryDef& outCategory )
+            [[nodiscard]] static bool readCategory( const XMLNode& node, uint32 order, ValidationContext& context, UserSettingCategoryDef& outCategory )
             {
                 outCategory._order = order;
-                return readElement( node, outCategory, sourceName, nullptr );
+                return readElement( node, outCategory, context, nullptr );
             }
 
             /**
              * @brief `<Setting>` 하나(`<Option>` 자식 포함)를 읽습니다. id 가 비면 @p outDef 는 목록에 넣지 않습니다. 기본값은 정규화해 둡니다.
              * @details 칸은 `UserSettingDef` 의 PROPERTY 가 정한다. 작은 문법이 있는 셋(`target` · `enabledWhen` · `platforms`)만 글을 받아 푼다.
              */
-            [[nodiscard]] static bool readSetting( const XMLNode& node, uint32 order, string_view sourceName, UserSettingDef& outDef )
+            [[nodiscard]] static bool readSetting( const XMLNode& node, uint32 order, ValidationContext& context, UserSettingDef& outDef )
             {
                 outDef._order = order;
-                bool bOk      = readElement( node, outDef, sourceName, "Option", { "target", "enabledWhen", "platforms" } );
+                bool bOk      = readElement( node, outDef, context, "Option", { "target", "enabledWhen", "platforms" } );
                 for ( XMLNode optionNode = node.findChild( "Option" ); optionNode.isValid(); optionNode = optionNode.findNextSibling( "Option" ) )
                 {
                     UserSettingOption option;
-                    bOk = readElement( optionNode, option, sourceName, nullptr ) && bOk;
+                    bOk = readElement( optionNode, option, context, nullptr ) && bOk;
                     outDef._listOption.push_back( option );
                 }
-                bOk = parseTarget( node.getAttributeText( "target" ), outDef, sourceName ) && bOk;
+                bOk = parseTarget( node.getAttributeText( "target" ), outDef, context ) && bOk;
                 if ( outDef._type == UserSettingKind::KeyBinding && outDef._targetKind == UserSettingTargetKind::None )
                 {
                     outDef._targetKind = UserSettingTargetKind::Handler;
                     outDef._targetName = hashed_string( kKeyBindingHandler );
                 }
-                bOk = parseConditions( node.getAttributeText( "enabledWhen" ), outDef, sourceName ) && bOk;
-                bOk = parsePlatforms( node.getAttributeText( "platforms" ), outDef._platformMask, sourceName, outDef._id ) && bOk;
+                bOk = parseConditions( node.getAttributeText( "enabledWhen" ), outDef, context ) && bOk;
+                bOk = parsePlatforms( node.getAttributeText( "platforms" ), outDef._platformMask, context, outDef._id ) && bOk;
 
                 // 기본값을 정규화해 둔다(`0.50` → `0.5`). 범위 밖이나 형식 오류는 그대로 두어 검사(`validate`)가 알린다.
                 string normalized;
@@ -233,19 +234,19 @@ namespace sw
             }
 
             /** @brief `<Scalability>` 하나(`<Preset>` · `<AutoDetect>` 자식 포함)를 읽습니다. */
-            [[nodiscard]] static bool readScalability( const XMLNode& node, string_view sourceName, ScalabilityGroupDef& outGroup )
+            [[nodiscard]] static bool readScalability( const XMLNode& node, ValidationContext& context, ScalabilityGroupDef& outGroup )
             {
-                bool bOk = XMLFields::readProperties( node, outGroup, sourceName );
+                bool bOk = XMLFields::readProperties( node, outGroup, context );
                 for ( XMLNode groupChild = node.findChild(); groupChild.isValid(); groupChild = groupChild.findNextSibling() )
                 {
                     if ( StringUtil::equals( groupChild.getName(), "Preset" ) )
                     {
                         ScalabilityPresetDef preset;
-                        bOk = readElement( groupChild, preset, sourceName, "Value" ) && bOk;
+                        bOk = readElement( groupChild, preset, context, "Value" ) && bOk;
                         for ( XMLNode valueNode = groupChild.findChild( "Value" ); valueNode.isValid(); valueNode = valueNode.findNextSibling( "Value" ) )
                         {
                             ScalabilityPresetValue value;
-                            bOk = readElement( valueNode, value, sourceName, nullptr ) && bOk;
+                            bOk = readElement( valueNode, value, context, nullptr ) && bOk;
                             preset._listValue.push_back( value );
                         }
                         outGroup._listPreset.push_back( preset );
@@ -253,12 +254,12 @@ namespace sw
                     else if ( StringUtil::equals( groupChild.getName(), "AutoDetect" ) )
                     {
                         ScalabilityAutoDetectRule rule;
-                        bOk = readElement( groupChild, rule, sourceName, nullptr ) && bOk;
+                        bOk = readElement( groupChild, rule, context, nullptr ) && bOk;
                         outGroup._listAutoDetectRule.push_back( rule );
                     }
                     else
                     {
-                        SW_LOG_ERROR_ID( "UserSettingsSchema.ScalabilityUnknownChild", "%#: <Scalability> has an unknown child <%#>", sourceName, groupChild.getName() );
+                        context.addError( "UserSettingsSchema.ScalabilityUnknownChild", "<Scalability> has an unknown child <%#>", groupChild.getName() );
                         bOk = false;
                     }
                 }
@@ -558,16 +559,18 @@ namespace sw
     {
         const string_view assetPath = assetID.view();
         XMLDocument       doc;
-        string            absPath;
-        if ( doc.loadAsset( assetID, &absPath ) == false )
+        if ( doc.loadAsset( assetID ) == false )
         {
             SW_LOG_ERROR_ID( "UserSettingsSchema.FailedReadUserSettings", "Failed to read the user settings schema '%#'", assetPath );
             return false;
         }
-        return loadRoot( doc.getRoot( "UserSettingsSchema" ), assetPath );
+        ValidationContext context( assetPath );
+        const bool        bLoaded = loadRoot( doc.getRoot( "UserSettingsSchema" ), context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool UserSettingsSchema::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool UserSettingsSchema::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
         if ( doc.parse( xmlText, sourceName ) == false )
@@ -575,22 +578,25 @@ namespace sw
             SW_LOG_ERROR_ID( "UserSettingsSchema.FailedParseUserSettings", "Failed to parse the user settings schema '%#'", sourceName );
             return false;
         }
-        return loadRoot( doc.getRoot( "UserSettingsSchema" ), sourceName );
+        ValidationContext context( sourceName );
+        const bool        bLoaded = loadRoot( doc.getRoot( "UserSettingsSchema" ), context );
+        (void)context.report();
+        return bLoaded;
     }
 
-    bool UserSettingsSchema::loadRoot( const XMLNode& root, string_view sourceName )
+    bool UserSettingsSchema::loadRoot( const XMLNode& root, ValidationContext& context )
     {
         using Internal = UserSettingsSchemaInternal;
         if ( root.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "UserSettingsSchema.RootElementNotUserSettingsSchema", "%#: the root element is not <UserSettingsSchema>", sourceName );
+            context.addError( "UserSettingsSchema.RootElementNotUserSettingsSchema", "the root element is not <UserSettingsSchema>" );
             return false;
         }
 
         // 다 읽은 뒤에만 합친다. 반쯤 읽은 덧붙이기가 남으면 다음 검사가 엉뚱한 줄을 탓하기 때문이다.
         UserSettingsSchema           overlay;
         UserSettingsSchemaRootParams rootParams;
-        bool                         bOk = XMLFields::readProperties( root, rootParams, sourceName );
+        bool                         bOk = XMLFields::readProperties( root, rootParams, context );
         UserSettingsSchemaOwner      owner{ rootParams._owner, rootParams._version, {} };
 
         const uint32 orderBase = static_cast<uint32>( _listSetting.size() );
@@ -600,32 +606,32 @@ namespace sw
             if ( StringUtil::equals( pName, "Category" ) )
             {
                 UserSettingCategoryDef category;
-                bOk = Internal::readCategory( child, static_cast<uint32>( _listCategory.size() + overlay._listCategory.size() ), sourceName, category ) && bOk;
+                bOk = Internal::readCategory( child, static_cast<uint32>( _listCategory.size() + overlay._listCategory.size() ), context, category ) && bOk;
                 if ( category._id.empty() == false )
                     overlay._listCategory.push_back( category );
             }
             else if ( StringUtil::equals( pName, "Setting" ) )
             {
                 UserSettingDef def;
-                bOk = Internal::readSetting( child, orderBase + static_cast<uint32>( overlay._listSetting.size() ), sourceName, def ) && bOk;
+                bOk = Internal::readSetting( child, orderBase + static_cast<uint32>( overlay._listSetting.size() ), context, def ) && bOk;
                 if ( def._id.empty() == false )
                     overlay._listSetting.push_back( def );
             }
             else if ( StringUtil::equals( pName, "Scalability" ) )
             {
                 ScalabilityGroupDef group;
-                bOk = Internal::readScalability( child, sourceName, group ) && bOk;
+                bOk = Internal::readScalability( child, context, group ) && bOk;
                 overlay._listScalabilityGroup.push_back( group );
             }
             else if ( StringUtil::equals( pName, "Upgrade" ) )
             {
                 UserSettingsUpgradeStep step;
-                bOk = Internal::readElement( child, step, sourceName, nullptr ) && bOk;
+                bOk = Internal::readElement( child, step, context, nullptr ) && bOk;
                 owner._listUpgradeStep.push_back( step );
             }
             else
             {
-                SW_LOG_ERROR_ID( "UserSettingsSchema.UnknownElement", "%#: unknown element <%#>", sourceName, pName );
+                context.addError( "UserSettingsSchema.UnknownElement", "unknown element <%#>", pName );
                 bOk = false;
             }
         }
@@ -640,7 +646,7 @@ namespace sw
             }
             if ( bDuplicate )
             {
-                SW_LOG_ERROR_ID( "UserSettingsSchema.SettingDefinedTwice", "%#: setting '%#' is defined twice", sourceName, def._id.c_str() );
+                context.addError( "UserSettingsSchema.SettingDefinedTwice", "setting '%#' is defined twice", def._id.c_str() );
                 bOk = false;
             }
         }
@@ -648,14 +654,14 @@ namespace sw
         {
             if ( findCategory( category._id ) != nullptr )
             {
-                SW_LOG_ERROR_ID( "UserSettingsSchema.CategoryDefinedTwice", "%#: category '%#' is defined twice", sourceName, category._id.c_str() );
+                context.addError( "UserSettingsSchema.CategoryDefinedTwice", "category '%#' is defined twice", category._id.c_str() );
                 bOk = false;
             }
         }
         // 판은 주인마다 따로 센다 — 같은 주인이 둘이면 사용자 파일의 판 하나를 두 스키마가 나눠 쓰게 된다.
         if ( owner._owner.empty() == false && findOwner( owner._owner ) != nullptr )
         {
-            SW_LOG_ERROR_ID( "UserSettingsSchema.OwnerDefinedTwice", "%#: version owner '%#' is defined twice", sourceName, owner._owner.c_str() );
+            context.addError( "UserSettingsSchema.OwnerDefinedTwice", "version owner '%#' is defined twice", owner._owner.c_str() );
             bOk = false;
         }
         if ( bOk == false )

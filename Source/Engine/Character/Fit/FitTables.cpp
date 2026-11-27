@@ -6,8 +6,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Character/CharacterDataReader.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
-#include "Engine/Character/Fit/FitOperator.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/Character/Fit/IFitOperator.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -57,7 +57,7 @@ namespace sw
 
 namespace sw
 {
-    bool FitTables::loadFromXMLText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators )
+    bool FitTables::loadFromDetachedText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators )
     {
         _listLayer.clear();
         _listRegion.clear();

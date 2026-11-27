@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -64,27 +64,27 @@ namespace sw
         AssetRef<PrefabAsset> _cubePrefab;
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to camps and the player" )
         AssetRef<PrefabAsset> _spherePrefab;
-        PROPERTY( Category = "View", DisplayName = "Border Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Border Color" )
         float4 _borderColor;
         PROPERTY( Category = "View", DisplayName = "Border Width", Min = 0.01, Units = m )
         float32 _borderWidth;
         PROPERTY( Category = "View", DisplayName = "Beacon Size", Tooltip = "Full size of a beacon box; it stands on the floor", Units = m )
         float3 _beaconSize;
-        PROPERTY( Category = "View", DisplayName = "Lit Beacon Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Lit Beacon Color" )
         float4 _litBeaconColor;
-        PROPERTY( Category = "View", DisplayName = "Unlit Beacon Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Unlit Beacon Color" )
         float4 _unlitBeaconColor;
         PROPERTY( Category = "View", DisplayName = "Camp Radius", Min = 0.01, Units = m )
         float32 _campRadius;
         PROPERTY( Category = "View", DisplayName = "Camp Height", Tooltip = "Height of a camp's center above the floor", Units = m )
         float32 _campHeight;
-        PROPERTY( Category = "View", DisplayName = "Camp Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Camp Color" )
         float4 _campColor;
         PROPERTY( Category = "View", DisplayName = "Player Radius", Min = 0.01, Units = m )
         float32 _playerRadius;
         PROPERTY( Category = "View", DisplayName = "Player Height", Tooltip = "Height of the player's center above the floor", Units = m )
         float32 _playerHeight;
-        PROPERTY( Category = "View", DisplayName = "Player Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         float4 _playerColor;
 
         SW_TRANSIENT PrefabViewBatch _cubeViews;
@@ -97,17 +97,17 @@ namespace sw
         , _useAction{}
         , _cubePrefab{}
         , _spherePrefab{}
-        , _borderColor{ 0.75f, 0.8f, 0.7f, 1.0f }
+        , _borderColor{}
         , _borderWidth{ 0.1f }
         , _beaconSize{ 0.6f, 2.0f, 0.6f }
-        , _litBeaconColor{ 1.0f, 0.62f, 0.18f, 1.0f }
-        , _unlitBeaconColor{ 0.35f, 0.35f, 0.4f, 1.0f }
+        , _litBeaconColor{}
+        , _unlitBeaconColor{}
         , _campRadius{ 0.4f }
         , _campHeight{ 0.2f }
-        , _campColor{ 0.95f, 0.4f, 0.1f, 1.0f }
+        , _campColor{}
         , _playerRadius{ 0.28f }
         , _playerHeight{ 0.5f }
-        , _playerColor{ 0.2f, 0.6f, 1.0f, 1.0f }
+        , _playerColor{}
         , _cubeViews{}
         , _sphereViews{}
     {

@@ -130,7 +130,19 @@
 					                            _startRegion="hearth"
 					                            _flagPrefix="velmora"
 					                            _moveSpeed="6"
-					                            _useRadius="1.5">
+					                            _useRadius="1.5" _coinSound="AdventureCoin" _questSound="AdventureQuest">
+						<_arrEventSound>
+							<entry key="Damaged">AdventureHurt</entry>
+							<entry key="ShieldBroken"></entry>
+							<entry key="Healed">AdventureHeal</entry>
+							<entry key="Downed"></entry>
+							<entry key="ReviveStarted"></entry>
+							<entry key="ReviveInterrupted"></entry>
+							<entry key="Revived">AdventureHeal</entry>
+							<entry key="Died">AdventureDied</entry>
+							<entry key="PoiseBroken"></entry>
+							<entry key="PoiseRecovered"></entry>
+						</_arrEventSound>
 						<_vitalsSettings _maxHeartCount="10" _startHeartCount="3" />
 					</AdventureGameModeComponent>
 					<VelmoraEncounterGameModeComponent _localID="4127093356280147511" _componentName="VelmoraEncounterGameModeComponent"
@@ -143,7 +155,12 @@
 					                          _moveAction="Move"
 					                          _useAction="Velmora.Use"
 					                          _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
-					                          _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7" />
+					                          _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
+					                          _borderColor="0.75,0.8,0.7,1"
+					                          _litBeaconColor="1,0.62,0.18,1"
+					                          _unlitBeaconColor="0.35,0.35,0.4,1"
+					                          _campColor="0.95,0.4,0.1,1"
+					                          _playerColor="0.2,0.6,1,1" />
 					<VelmoraEncounterViewComponent _localID="5883340216079361947" _componentName="VelmoraEncounterViewComponent"
 					                               _bActive="true"
 					                               _attackAction="Velmora.Attack"

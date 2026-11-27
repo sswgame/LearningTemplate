@@ -12,7 +12,7 @@
 #include "Engine/Graphics/RHI/RHIConstantBuffer.h"
 #include "Engine/Graphics/View/FrameViewports.h"
 #include "Engine/Graphics/View/RenderViewSettings.h"
-#include "Engine/Renderer/Lighting/ShadowSetup.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 
 namespace sw
 {

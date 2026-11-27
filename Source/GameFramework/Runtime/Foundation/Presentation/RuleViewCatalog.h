@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -65,9 +65,9 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "RuleViewCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<View>` 한 줄을 스키마로 읽습니다. 칸이 빠졌거나 범위 밖이면 넣지 않고 false 입니다. */
-        [[nodiscard]] bool loadView( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadView( const XMLNode& node, ValidationContext& context );
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<RuleViewCatalog>::acquire` 로 한 벌을 받습니다. */

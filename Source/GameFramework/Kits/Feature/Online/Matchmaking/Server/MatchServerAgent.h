@@ -16,14 +16,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ConnectAdmission.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IConnectAdmission.h"
 
 namespace sw
 {
@@ -96,7 +96,9 @@ namespace sw
         void update( UnixMilliseconds nowMs );
 
         /** @brief 접속 예정자이면 true 입니다. 접속 인증기가 네트워크 스레드에서 부릅니다. 아니면 다음 `update` 가 주기를 기다리지 않고 목록을 읽는다 — Found 는 기록이 남은 뒤에 가므로 막 배정받은 사람의 재시도가 1 초 주기에 막히지 않는다. */
-        bool  isAccepted( AccountID accountID ) const override;
+        bool isAccepted( AccountID accountID ) const override;
+        /** @brief 클라이언트는 배정(`MatchAssignment::_serverID`)만 알고 오므로 티켓 이름이 서버 id 여야 합니다. */
+        bool  needsServerIDTicketName() const override { return true; }
         int32 getExpectedCount() const;
         /** @brief 경기 @p matchID 에 남은(꺼내지 않은) 자리 수입니다. 서버 루프에서 부릅니다. */
         int32 getSeatCount( uint64 matchID ) const;

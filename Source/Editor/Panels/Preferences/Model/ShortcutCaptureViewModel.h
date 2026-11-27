@@ -6,14 +6,14 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Input/Key.h"
 
 namespace sw::editor
 {
-    /** @class IShortcutBindings @brief 조합 받기가 부르는 입력 맵 쪽입니다. 에디터는 `EditorInputActions` 로 잇고, 테스트는 가짜를 넘긴다. */
+    /** @class IShortcutBindings @brief 조합 받기가 부르는 입력 맵 쪽입니다. 에디터는 `EditorInputActionSubsystem` 로 잇고, 테스트는 가짜를 넘긴다. */
     class IShortcutBindings
     {
     public:

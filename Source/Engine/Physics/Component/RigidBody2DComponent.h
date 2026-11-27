@@ -5,16 +5,16 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/Asset/PhysicsAsset.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/IPhysicsBodyScene.h"
-#include "Engine/Physics/PhysicsDesc.h"
-#include "Engine/Physics/PhysicsTypes.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -45,14 +45,14 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 강체 칸(`PhysicsPoseStore`)을 받습니다. */
+        /** @brief 강체 칸(`PhysicsPoseStoreSubsystem`)을 받습니다. */
         RigidBody2DComponent();
         /** @brief 강체 칸을 놓습니다. */
         ~RigidBody2DComponent() override;
 
         /** @brief 바디 핸들입니다(시작 전 · 꺼짐이면 무효). 질의 결과 · 이벤트의 바디와 비교합니다. */
         PhysicsBodyHandle getBodyHandle() const;
-        /** @brief 강체 칸 번호입니다(`PhysicsPoseStore`, 컴포넌트 수명 동안 그대로 — `RigidBodyComponent::getPoseSlot` 과 같다). */
+        /** @brief 강체 칸 번호입니다(`PhysicsPoseStoreSubsystem`, 컴포넌트 수명 동안 그대로 — `RigidBodyComponent::getPoseSlot` 과 같다). */
         uint32 getPoseSlot() const { return _poseSlot; }
         /** @brief 바디가 사는 2D 씬입니다(없으면 nullptr). */
         IPhysicsBodyScene2D* findScene() const;
@@ -120,7 +120,7 @@ namespace sw
         void onPhysicsFrameBegin( const FixedStepContext& context );
         void onPrePhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
         /** @brief `_layer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
@@ -134,12 +134,12 @@ namespace sw
         /** @brief 트랜스폼에서 월드 자세를 읽어 `_world*` 에 두고, 2D 자리 · 각을 돌려줍니다. 배율 축이 0 이면 false 입니다(`PhysicsComponent::readWorldPose`). */
         [[nodiscard]] bool readWorldPose2D( float2& outPosition, float32& outAngle );
         /** @brief 지금 속성 · 자세로 바디를 만듭니다. */
-        void createBody( ScenePhysics& physics, IPhysicsBodyScene2D& scene, const float2& position, float32 angle, const float3& scale );
+        void createBody( ScenePhysicsSubsystem& physics, IPhysicsBodyScene2D& scene, const float2& position, float32 angle, const float3& scale );
         /**
          * @brief 바디는 두고 셰이프만 지금 배율(`_worldScale`)로 갑니다(`IPhysicsBodyScene::setBodyShape` — 핸들 · 속도 · 닿아 있는 접촉이 이어진다).
          * @details 셰이프를 짓지 못하면 바디를 놓고 무효 핸들을 돌려준다(다음 물리 프레임이 다시 만든다).
          */
-        PhysicsBodyHandle applyScaledShape( ScenePhysics& physics, IPhysicsBodyScene2D& scene );
+        PhysicsBodyHandle applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsBodyScene2D& scene );
 
         PROPERTY( Category = "Body", Tooltip = "Static never moves, Kinematic follows the transform, Dynamic is simulated" )
         PhysicsBodyType _bodyType;
@@ -168,7 +168,7 @@ namespace sw
         PROPERTY( Category = "Body", Tooltip = "Draw the pose interpolated between the last two physics steps" )
         bool _bInterpolate;
 
-        PhysicsBodyPage<PhysicsDimension2D>* _pPosePage; ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStore`)
+        PhysicsBodyPage<PhysicsDimension2D>* _pPosePage; ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStoreSubsystem`)
         SW_TRANSIENT uint32                  _poseSlot;  ///< 강체 칸 번호
         SW_TRANSIENT float2                  _kinematicStartPosition;
         SW_TRANSIENT float2                  _kinematicTargetPosition;

@@ -5,10 +5,10 @@
  *          언리얼 `IPlatformFile` 래퍼 층과 같은 자리다(래퍼를 풀어도 남의 래퍼를 지우지 못한다). 디스크 I/O 는 `FileUtil` 이 하고, 그 입구가 이 정책을 묻는다.
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ObserverSlot.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
@@ -28,9 +28,9 @@ namespace sw
         using CheckoutRuleSuspension = ObserverSlot<CheckoutRuleSignature>::Suspension;
 
         /**
-         * @brief 쓰기 게이트를 겁니다. 시나리오가 `scratch/` 밖의 추적 파일을 바꾸는 것을 막는 데 쓴다. 거절된 쓰기는 이유를 오류로 남기고 false 입니다(원본은 그대로).
+         * @brief 쓰기 게이트를 겁니다. 시나리오가 `scratch/` 밖의 추적 파일을 바꾸는 것을 막는 데 쓴다. 거절된 쓰기는 이유를 오류로 남기고 그 입구의 결과가 `AccessDenied` 입니다(원본은 그대로).
          * @details `FileUtil` 의 바꾸는 입구(`writeFile` · `writeTextFile` · `copyFile` 의 대상 · `removeFile` · `tryRemoveFile` · `removeDirectory` · `renamePath` ·
-         *          `appendTextFile` · `moveToRecycleBin`)가 모두 `isWriteAllowed` 하나를 지난다. 폴더를 만드는 `ensureDirectoryExists` 는 이미 있는 폴더에도 흔히 부르므로
+         *          `appendTextFile` · `moveToRecycleBin`)가 모두 `requireWriteAllowed` 하나를 지나고, 거절은 그 입구의 결과에도 `AccessDenied` 로 나간다. 폴더를 만드는 `ensureDirectoryExists` 는 이미 있는 폴더에도 흔히 부르므로
          *          새 이름 규칙만 보고, 속성 · 시각만 바꾸는 `setWritable` · `setFileWriteTime` 은 내용이 그대로라 보지 않는다.
          */
         [[nodiscard]] static RuleSubscription bindWriteFilter( RuleSignature* filter );
@@ -50,15 +50,15 @@ namespace sw
 
         /**
          * @brief 게이트가 @p path 를 바꾸는 것을 허락하는지, 체크아웃하지 않은 파일이 아닌지(폴더면 그 아래), 새 자리면 이름 규칙에 맞는지 봅니다.
-         * @details 거절하면 경로와 이유를 오류로 남기고 false 입니다. 규칙이 없으면 true. 경로를 스스로 여는 서드파티 저장(DDS 저장 · SQLite)은 쓰기 전에 이것을 직접 부른다.
+         * @details 거절하면 경로와 규칙의 이유를 오류로 남기고 `AccessDenied`(대상은 경로)입니다. 규칙이 없으면 값이다. 경로를 스스로 여는 서드파티 저장(DDS 저장 · SQLite)은 쓰기 전에 이것을 직접 부른다.
          *          그런 호출과 OS · C 런타임의 직접 쓰기는 `FileUtil` 쓰기 경로를 우회한 것이다.
          */
-        [[nodiscard]] static bool isWriteAllowed( const AbsolutePath& path );
-        /** @brief @p path 가 아직 없으면 이름 규칙에 맞는지 봅니다(있으면 true). 거절하면 경로와 이유를 오류로 남기고 false 입니다. 폴더를 만드는 입구도 부른다. */
-        [[nodiscard]] static bool isCreateAllowed( const AbsolutePath& path );
+        [[nodiscard]] static expected<void> requireWriteAllowed( const AbsolutePath& path );
+        /** @brief @p path 가 아직 없으면 이름 규칙에 맞는지 봅니다(있으면 값). 거절하면 경로와 이유를 오류로 남기고 `AccessDenied` 입니다. 폴더를 만드는 입구도 부른다. */
+        [[nodiscard]] static expected<void> requireCreateAllowed( const AbsolutePath& path );
         /**
          * @brief @p path(파일, 폴더면 그 아래 모든 파일)에서 체크아웃 규칙 안의 읽기 전용 파일을 처음 만난 경로입니다. 규칙이 없거나 그런 파일이 없으면 빈 값입니다.
-         * @details POSIX 는 폴더 권한만으로 읽기 전용 파일을 지우고 옮기며, Windows 지우기는 정리를 위해 속성을 풀고 지워 잠금이 뚫린다. 그래서 `isWriteAllowed` 가 이 답으로 거절한다.
+         * @details POSIX 는 폴더 권한만으로 읽기 전용 파일을 지우고 옮기며, Windows 지우기는 정리를 위해 속성을 풀고 지워 잠금이 뚫린다. 그래서 `requireWriteAllowed` 가 이 답으로 거절한다.
          *          유니티 `AssetDatabase.IsOpenForEdit` 의 반대 질의이고, 언리얼 `IFileManager::Delete` 가 `EvenReadOnly` 없이 읽기 전용을 지우지 않는 자리다.
          */
         [[nodiscard]] static optional<AbsolutePath> findNotOpenForEdit( const AbsolutePath& path );

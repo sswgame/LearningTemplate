@@ -16,10 +16,10 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Panels/Inspector/IComponentInspector.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentManager.h"
+#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Zone/ZoneModuleOrigin.h"
@@ -150,8 +150,8 @@ namespace sw::editor
                 // 프리셋 순서대로(합친 결과의 순서), 이 자리가 더한 모듈은 끝에 — 뺀 모듈도 줄로 남겨 되돌릴 수 있게 한다.
                 const auto drawRow = [&]( const hashed_string& name, const ZoneModuleDef* pMerged, bool bInPreset )
                 {
-                    const ZoneModuleDef*   pOverride = ZoneModuleOriginUtil::findOverride( listOverride, name );
-                    const ZoneModuleOrigin origin    = ZoneModuleOriginUtil::classify( pOverride, bInPreset );
+                    const ZoneModuleDef*   pOverride = ZoneModuleOriginClassifier::findOverride( listOverride, name );
+                    const ZoneModuleOrigin origin    = ZoneModuleOriginClassifier::classify( pOverride, bInPreset );
                     ImGui::PushID( name.c_str() );
                     // 이 자리가 바꾼 모듈은 펼친 채 연다 — 바꾼 것을 먼저 보인다(프리팹 덮어쓰기 화면의 "바뀐 것만" 과 같은 뜻).
                     const ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth | ( pOverride != nullptr ? ImGuiTreeNodeFlags_DefaultOpen : ImGuiTreeNodeFlags_None );

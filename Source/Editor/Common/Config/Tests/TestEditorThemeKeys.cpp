@@ -1,6 +1,6 @@
 // EditorThemeKeys — 코드가 키로 가리키는 테마 토큰(`SW_THEME_COLOR` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC`)과 데이터가 이름으로 가리키는 색(컴포넌트 아이콘 `Component.<이름>`)이
 // 모든 토큰 벌에 있고, 벌에 있는 키는 코드나 데이터 어딘가가 쓴다.
-// 코드의 오타 · 빠진 줄은 컴파일(`EditorThemeKey.h` 의 목록)과 벌 읽기(`EditorThemeTokens::loadTheme`)가 먼저 막는다 — 여기서는 데이터가 드는 색과 남은 줄을 본다.
+// 코드의 오타 · 빠진 줄은 컴파일(`EditorThemeColorKey.h` 의 목록)과 벌 읽기(`EditorThemeTokens::loadTheme`)가 먼저 막는다 — 여기서는 데이터가 드는 색과 남은 줄을 본다.
 #include "pch.h"
 
 #include "Core/Container/unordered_set.h"
@@ -10,17 +10,17 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Config/EditorComponentIconTable.h"
 #include "Editor/Common/Config/EditorDefaultAssets.h"
+#include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
-#include "Editor/Common/Config/EditorThemeKey.h"
 #include "Editor/Common/Config/EditorThemeTokens.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Reflection/EnumInfo.h"
-#include "Engine/Reflection/ReflectionEditorMetadata.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
@@ -89,15 +89,15 @@ namespace
         SW_EXPECT_TRUE( bCollected );
         for ( const AbsolutePath& filePath : listFile )
         {
-            const bool bCode = FileUtil::hasExtension( filePath.str(), ".cpp" ) || FileUtil::hasExtension( filePath.str(), ".h" ) || FileUtil::hasExtension( filePath.str(), ".inl" );
+            const bool bCode = PathText::hasExtension( filePath.str(), ".cpp" ) || PathText::hasExtension( filePath.str(), ".h" ) || PathText::hasExtension( filePath.str(), ".inl" );
             string     text;
-            if ( bCode == false || StringUtil::contains( filePath.str(), "graphify-out" ) || FileUtil::readTextFile( filePath, text ) == false )
+            if ( bCode == false || StringUtil::contains( filePath.str(), "graphify-out" ) || FileUtil::readTextFile( filePath, text ).has_value() == false )
                 continue;
             collectMacroKeys( text, "SW_THEME_COLOR_KEY", scan._setColorKey );
             collectMacroKeys( text, "SW_THEME_COLOR", scan._setColorKey );
             collectMacroKeys( text, "SW_THEME_METRIC_KEY", scan._setMetricKey );
             collectMacroKeys( text, "SW_THEME_METRIC", scan._setMetricKey );
-            if ( StringUtil::endsWith( filePath.str(), "EditorThemeKey.h" ) == false ) // 목록에 적힌 것은 쓰임이 아니다
+            if ( StringUtil::endsWith( filePath.str(), "EditorThemeColorKey.h" ) == false ) // 목록에 적힌 것은 쓰임이 아니다
                 scan._allText += text;
         }
         // 데이터가 이름으로 드는 색: 컴포넌트 아이콘 표의 색과 컴포넌트 선언의 `IconColor=` 메타(키는 `Component.<이름>`).

@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
 // 패스 밖의 일(전이 · 복사 · 디스패치)이 열린 렌더 패스를 닫으면 그 패스의 남은 드로우가 빠진다(G버퍼가 패스를 연 뒤 입력을 걸어 장면이 사라졌다).
 // 기반 커맨드 컨텍스트가 그 자리에서 알리고, 패스를 먼저 닫은 정상 순서는 알리지 않는다.
@@ -81,7 +81,10 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, DepthOnlyPassIgnoresColorHandles )
 /** @brief [RHIRenderPassInterruptTest] 전이 · 블릿의 핸들 0 은 알리고 그 일만 버린다 — 묶음의 다른 원소는 원래 차례대로 백엔드에 닿는다. 변이: 0 원소를 넘기거나 묶음째 버리면 진다. */
 SW_TEST_CASE( RHIRenderPassInterruptTest, NullTextureTransitionAndBlitAreDropped )
 {
-    test::FakeRHIDevice         device;
+    test::FakeRHIBufferFactory factory; // 산 텍스처는 64x64 RGBA8 렌더 타깃이다 — 백버퍼와 같은 모양이라 블릿이 백엔드에 닿는다
+    test::FakeRHIDevice        device;
+    device._pResourceFactory = &factory;
+    device.resize( 64, 64 );
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_LOG( "RHI.NullTextureHandle" );
 

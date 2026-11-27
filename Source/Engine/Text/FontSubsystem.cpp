@@ -12,7 +12,8 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Text/SystemFontLocator.h"
 #include "Engine/Text/TextItemizer.h"
 
@@ -106,7 +107,7 @@ namespace sw
     {
     }
 
-    FontSubsystem::FontSubsystem( unique_ptr<IFontRasterizer> rasterizer, const LocalizationManager* pLocalization )
+    FontSubsystem::FontSubsystem( unique_ptr<IFontRasterizer> rasterizer, const LocalizationSubsystem* pLocalization )
         : _rasterizer{ rasterizer != nullptr ? std::move( rasterizer ) : IFontRasterizer::createDefault() }
         , _glyphCache{}
         , _catalog{}
@@ -139,7 +140,7 @@ namespace sw
     bool FontSubsystem::initializeFromCatalog( FontCatalogDef catalog )
     {
         shutdown();
-        if ( catalog.validate() == false )
+        if ( ValidationContext::validateAndReport( catalog, "font catalog" ) == false )
             return false;
         _catalog                     = std::move( catalog );
         _glyphCache                  = make_unique<GlyphCache>( *_rasterizer, _catalog._glyphField, GlyphAtlasLayout{ _catalog._glyphAtlasPageSize, _catalog._glyphAtlasMaxPageCount, _catalog._glyphRetainFrameCount } );
@@ -164,7 +165,7 @@ namespace sw
     SubsystemInitResult FontSubsystem::initializeSubsystem()
     {
         // 의존 서비스는 시작할 때 한 번 받는다(언리얼 `InitializeDependency`) — 연쇄를 고를 때마다 전역 표를 찾지 않는다. 문화권 표는 서비스 범위에 먼저 묶인다.
-        _pLocalization = engine::findSubsystem<LocalizationManager>();
+        _pLocalization = engine::findSubsystem<LocalizationSubsystem>();
         return initialize( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
     }
 
@@ -374,7 +375,7 @@ namespace sw
         }
         else
         {
-            bRead = FileUtil::readFile( FileUtil::toDiskPath( path ), bytes );
+            bRead = FileUtil::readFile( FileUtil::toDiskPath( path ), bytes ).has_value();
         }
         FontFaceID face = kInvalidFontFaceID;
         if ( bRead )

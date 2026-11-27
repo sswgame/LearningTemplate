@@ -3,7 +3,7 @@
 #include "GameFramework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeLiveRunner.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 
@@ -17,7 +17,7 @@ namespace sw::editor
     const BehaviorTreeRunner* BehaviorTreeLiveRunner::findForFocusedSelection( string_view treePath, string& outName )
     {
         outName.clear();
-        const EditorSelection* pSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
         if ( pSelection == nullptr )
             return nullptr;
         vector<GameObject*> listSelected;

@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -54,7 +54,7 @@ namespace sw::editor
         {
             return choice == EditorUnsavedChoice::Discard;
         }
-        /** @brief Stopped 이고 편집을 막는 작업(`EditorPlaySession::holdSceneEdits`)이 없을 때만 씬 오브젝트 편집을 허용합니다. */
+        /** @brief Stopped 이고 편집을 막는 작업(`EditorPlaySessionSubsystem::holdSceneEdits`)이 없을 때만 씬 오브젝트 편집을 허용합니다. */
         static bool areSceneEditsAllowed( bool bPlayStopped, bool bEditsHeld ) { return bPlayStopped == true && bEditsHeld == false; }
         /**
          * @brief 컨테이너 원소를 제자리에서 편집해도 되는지 판단합니다. 두 조건이 모두 허락해야 합니다.

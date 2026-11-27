@@ -43,70 +43,72 @@ namespace sw
 
             [[nodiscard]] static ValidatorResult createSteam( const ReceiptProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
             {
-                SteamReceiptSettings settings;
-                if ( ServerSecret::read( config._keySecretEnvironment, settings._key ) == false || settings._key.empty() )
+                SecretText key;
+                if ( ServerSecret::read( config._keySecretEnvironment, key ) == false || key.empty() )
                     return unexpected( Error{ ErrorKind::NotFound, "the steam publisher key environment variable is not set", config._keySecretEnvironment } );
-                if ( settings._key.find_first_of( "&=?# %+/" ) != string::npos )
+                if ( key.reveal().find_first_of( "&=?# %+/" ) != string_view::npos )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the steam publisher key has characters that cannot go into a query" } );
-                settings._appID     = config._appID;
-                settings._buyerRule = config._buyerRule;
-                if ( config._baseURL.empty() == false )
-                    settings._baseURL = config._baseURL;
+                SteamReceiptSettings settings;
+                settings._key                  = key; // 검증기가 요청마다 쓰는 사본 하나만 남긴다(지우는 형식)
+                settings._appID                = config._appID;
+                settings._buyerRule            = config._buyerRule;
                 settings._bSandbox             = config._bSandbox;
                 settings._reportPollIntervalMs = config._pollSeconds * constant::time::kMillisecondsPerSecond;
-                if ( expected<void> tls = httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); tls.has_value() == false )
+                if ( expected<void> tls = settings._baseURL.overrideFromConfig( config._baseURL ).and_then( [&]
+                { return httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); } );
+                     tls.has_value() == false )
                     return unexpected( tls.error() );
                 return ValidatorResult( make_unique<SteamReceiptValidator>( std::move( settings ), &httpClient.get() ) );
             }
 
             [[nodiscard]] static ValidatorResult createApple( const ReceiptProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
             {
-                AppleReceiptSettings settings;
-                const bool           bNamed      = config._signingKeySecretEnvironment.empty() == false;
-                const bool           bSecretRead = bNamed && ServerSecret::read( config._signingKeySecretEnvironment, settings._privateKeyPem ) && settings._privateKeyPem.empty() == false;
+                SecretText privateKeyPem;
+                const bool bNamed      = config._signingKeySecretEnvironment.empty() == false;
+                const bool bSecretRead = bNamed && ServerSecret::read( config._signingKeySecretEnvironment, privateKeyPem ) && privateKeyPem.empty() == false;
                 if ( bSecretRead == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the apple signing key environment variable is not set", config._signingKeySecretEnvironment } );
+                AppleReceiptSettings settings;
+                settings._privateKeyPem               = privateKeyPem;
                 const expected<AbsolutePath> rootPath = NetSecurity::resolveProjectPath( config._rootCertificateFile );
                 if ( rootPath.has_value() == false )
                     return unexpected( rootPath.error() );
-                if ( FileUtil::readTextFile( *rootPath, settings._trustedRootsPem ) == false || settings._trustedRootsPem.empty() )
+                if ( FileUtil::readTextFile( *rootPath, settings._trustedRootsPem ).has_value() == false || settings._trustedRootsPem.empty() )
                     return unexpected( Error{ ErrorKind::NotFound, "cannot read the apple root certificate file", rootPath->str() } );
-                settings._issuerID  = config._issuerID;
-                settings._keyID     = config._keyID;
-                settings._bundleID  = config._bundleID;
-                settings._buyerRule = config._buyerRule;
-                settings._baseURL   = config._bSandbox == SW_TRUE ? AppleReceiptSettings::kSandboxBaseURL : AppleReceiptSettings::kProductionBaseURL;
-                if ( config._baseURL.empty() == false )
-                    settings._baseURL = config._baseURL;
+                settings._issuerID              = config._issuerID;
+                settings._keyID                 = config._keyID;
+                settings._bundleID              = config._bundleID;
+                settings._buyerRule             = config._buyerRule;
+                settings._baseURL               = SecureURL::parse( config._bSandbox == SW_TRUE ? AppleReceiptSettings::kSandboxBaseURL : AppleReceiptSettings::kProductionBaseURL ).value();
                 settings._bSandboxServer        = config._bSandbox;
                 settings._historyPollIntervalMs = config._pollSeconds * constant::time::kMillisecondsPerSecond;
-                if ( expected<void> tls = httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); tls.has_value() == false )
+                if ( expected<void> tls = settings._baseURL.overrideFromConfig( config._baseURL ).and_then( [&]
+                { return httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); } );
+                     tls.has_value() == false )
                     return unexpected( tls.error() );
                 return ValidatorResult( make_unique<AppleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
             }
 
             [[nodiscard]] static ValidatorResult createGoogle( const ReceiptProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
             {
-                string serviceAccountJSON;
+                SecretText serviceAccountJSON; // 키가 든 글 — 사라질 때 지워진다
                 if ( ServerSecret::read( config._serviceAccountEnvironment, serviceAccountJSON ) == false || serviceAccountJSON.empty() )
                     return unexpected( Error{ ErrorKind::NotFound, "the google service account environment variable is not set", config._serviceAccountEnvironment } );
                 GoogleReceiptSettings settings;
-                const expected<void>  read = ServiceAccountCredentials::read( serviceAccountJSON, settings._credentials );
-                Memory::wipe( serviceAccountJSON.data(), serviceAccountJSON.size() ); // 키가 든 글을 남기지 않는다
+                const expected<void>  read = ServiceAccountCredentials::read( serviceAccountJSON.reveal(), settings._credentials );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                settings._packageName = config._packageName;
-                settings._buyerRule   = config._buyerRule;
-                if ( config._tokenURL.empty() == false )
-                    settings._credentials._tokenURL = config._tokenURL;
-                if ( config._baseURL.empty() == false )
-                    settings._baseURL = config._baseURL;
+                settings._packageName          = config._packageName;
+                settings._buyerRule            = config._buyerRule;
                 settings._voidedPollIntervalMs = config._pollSeconds * constant::time::kMillisecondsPerSecond;
-                if ( expected<void> tls = httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, "receiptTrustFile" ).and_then( [&]
-                {
-                    return httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" );
-                } );
-                     tls.has_value() == false )
+                const expected<void> tls       = settings._credentials._tokenURL.overrideFromConfig( config._tokenURL )
+                                               .and_then( [&]
+                { return settings._baseURL.overrideFromConfig( config._baseURL ); } )
+                                               .and_then( [&]
+                { return httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, "receiptTrustFile" ); } )
+                                               .and_then( [&]
+                { return httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); } );
+                if ( tls.has_value() == false )
                     return unexpected( tls.error() );
                 return ValidatorResult( make_unique<GoogleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
             }

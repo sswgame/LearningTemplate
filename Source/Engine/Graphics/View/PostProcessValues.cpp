@@ -47,6 +47,7 @@ namespace sw
         , _bHighlightsOffset{ SW_FALSE }
         , _bShadowsMax{ SW_FALSE }
         , _bHighlightsMin{ SW_FALSE }
+        , _bToneCurve{ SW_FALSE }
         , _bColorGradingLUT{ SW_FALSE }
         , _bColorGradingLUTIntensity{ SW_FALSE }
         , _bChromaticAberrationIntensity{ SW_FALSE }
@@ -232,6 +233,13 @@ namespace sw
             {
                 if ( alpha >= 0.5f )
                     inoutValues._bloomDirtMask = target._bloomDirtMask;
+                continue;
+            }
+            // 톤 곡선은 종류라 섞을 수 없다. 먼지 마스크처럼 절반에서 바꾼다.
+            if ( pValue == &inoutValues._toneCurve )
+            {
+                if ( alpha >= 0.5f )
+                    inoutValues._toneCurve = target._toneCurve;
                 continue;
             }
             // 섞는 함수는 from 을 값으로 읽은 뒤 쓴다 — from 과 결과가 같은 주소여도 된다.

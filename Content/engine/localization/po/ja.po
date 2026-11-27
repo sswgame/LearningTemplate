@@ -283,37 +283,37 @@ msgctxt "Enum.SequenceCameraSignalKind.Shake"
 msgid "shake"
 msgstr "シェイク"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.CameraSignal"
 msgid "Camera"
 msgstr "カメラ"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Event"
 msgid "Event"
 msgstr "イベント"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Finished"
 msgid "Finished"
 msgstr "終了"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Span"
 msgid "Span"
 msgstr "区間"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Started"
 msgid "Started"
 msgstr "開始"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Stopped"
 msgid "Stopped"
 msgstr "停止"
 
-#: Source/Engine/Sequencer/SequenceDiagnostics.h
+#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.UnboundBinding"
 msgid "Unbound"
 msgstr "未バインド"
@@ -378,7 +378,7 @@ msgctxt "Enum.SequenceItemField.Text.Tooltip"
 msgid "Localization key (Namespace.Key) of the subtitle line shown for the span."
 msgstr "区間の間に表示する字幕行のローカライズキー(Namespace.Key)です。"
 
-#: Source/Engine/Localization/LocText.cpp
+#: Source/Engine/Localization/LocalizedText.cpp
 msgctxt "Enum.Unknown"
 msgid "unknown"
 msgstr "不明"
@@ -500,7 +500,7 @@ msgid "Swap"
 msgstr "入れ替え"
 
 #: Source/Engine/UI/Menu/MainMenuScreen.cpp
-#: Source/GameFramework/Client/Flow/LoadingScreenController.cpp
+#: Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp
 msgctxt "UIMenu.Cancel"
 msgid "Cancel"
 msgstr "キャンセル"

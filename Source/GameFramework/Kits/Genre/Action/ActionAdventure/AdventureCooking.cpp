@@ -8,10 +8,10 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Crafting.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 namespace sw
 {
@@ -41,11 +41,11 @@ namespace sw
     {
     }
 
-    uint32 AdventureCooking::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 AdventureCooking::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         AdventureCookingRulesDef rules;
-        if ( root.readProperties( rules, sourceName ) == false )
+        if ( root.readProperties( rules, context ) == false )
             return 0;
         _rules = rules;
         // 재료가 효과를 가리키므로 효과를 먼저 다 읽는다.
@@ -54,18 +54,18 @@ namespace sw
             Element::of<&AdventureCooking::_effectCatalog>( "Effect" ).uncounted(),
             Element::of<&AdventureCooking::loadIngredient>( "Ingredient" ),
         };
-        return XMLCatalogReadResult::readInTableOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool AdventureCooking::loadIngredient( const XMLNode& node, string_view sourceName )
+    bool AdventureCooking::loadIngredient( const XMLNode& node, ValidationContext& context )
     {
 
         AdventureIngredientDef ingredient;
-        if ( XMLFields::readProperties( node, ingredient, sourceName ) == false )
+        if ( XMLFields::readProperties( node, ingredient, context ) == false )
             return false;
         if ( ingredient._effect.empty() == false && _effectCatalog.find( ingredient._effect ) == nullptr )
         {
-            SW_LOG_ERROR_ID( "AdventureCooking.IngredientUndeclaredEffectNot", "%#: ingredient '%#' has an undeclared effect '%#' - not added", sourceName, ingredient._id.c_str(), ingredient._effect.c_str() );
+            context.addError( "AdventureCooking.IngredientUndeclaredEffectNot", "ingredient '%#' has an undeclared effect '%#' - not added", ingredient._id.c_str(), ingredient._effect.c_str() );
             return false;
         }
         (void)_ingredientCatalog.add( ingredient );

@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetID.h"
@@ -17,6 +17,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLCatalogRoot;
     class XMLNode;
 
@@ -162,7 +163,7 @@ namespace sw
 
         RhythmChart();
 
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
 
         /** @brief 박의 음악 시각(초)을 반환합니다. 박 0 보다 앞은 첫 BPM 으로 늘려서 계산합니다. */
         float32 convertBeatToSeconds( float32 beat ) const;
@@ -198,7 +199,7 @@ namespace sw
     private:
         /** @brief 에셋 경로의 악보를 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RhythmChart>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         void               makeTimingPoints( const vector<RhythmBpmChange>& listBpmChange, const vector<RhythmStop>& listStop );
 
     private:

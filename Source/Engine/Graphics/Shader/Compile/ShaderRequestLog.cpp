@@ -11,7 +11,7 @@
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSource.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
 namespace sw
 {
@@ -173,7 +173,7 @@ namespace sw
         for ( const AbsolutePath& path : listFile )
         {
             string text;
-            if ( FileUtil::readTextFile( path, text ) == false )
+            if ( FileUtil::readTextFile( path, text ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a shader request log", path.str() } );
             expected<void> merged = requestLog.mergeText( text );
             if ( merged.has_value() == false )

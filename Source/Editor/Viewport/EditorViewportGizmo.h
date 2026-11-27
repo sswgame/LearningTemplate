@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
@@ -31,7 +31,7 @@ namespace sw::editor
          *        이름은 부르는 쪽이 정한다(시나리오가 `EditorDrag` 로 끈다).
          */
         void draw( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, const float2& canvasPos, const float2& canvasSize,
-                   const EditorViewportOverlayBars& settings, const utf8* pCenterMark );
+                   const EditorViewportOverlayBars& overlayBars, const utf8* pCenterMark );
         /** @brief 지난 `draw` 가 낸 명령입니다(Model 이 적용한다). */
         const vector<EditorGizmoCommand>& getCommands() const { return _listCommand; }
 

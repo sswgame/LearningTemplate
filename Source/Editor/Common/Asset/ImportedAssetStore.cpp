@@ -12,7 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/AssetImportDigest.h"
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -41,10 +41,10 @@ namespace sw::editor
         };
     } // namespace
 
-    string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view settingsText )
+    string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view optionsText )
     {
         uint64 hash = HashUtil::computeStringHash64( static_cast<const utf8*>( pBytes ), byteCount, false );
-        hash        = HashUtil::computeStringHash64( settingsText.data(), settingsText.size(), false, hash );
+        hash        = HashUtil::computeStringHash64( optionsText.data(), optionsText.size(), false, hash );
         StringBuilder<constant::buffer::kMax32> text;
         text.appendFormat( "%#", Fmt( hash, Format( 16, Format::Padding::Zero ).hex() ) );
         return string( text.c_str(), text.size() );
@@ -52,7 +52,7 @@ namespace sw::editor
 
     bool ImportedAssetStore::writeResultText( const AbsolutePath& diskPath, string_view text )
     {
-        return FileUtil::writeTextFile( diskPath, text );
+        return FileUtil::writeTextFile( diskPath, text ).has_value();
     }
 
     AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& sourcePath )
@@ -77,12 +77,12 @@ namespace sw::editor
         if ( FileUtil::exists( path ) )
         {
             vector<uint8> existing;
-            const bool    bSame = FileUtil::readFile( path, existing ) && existing.size() == byteCount && ( byteCount == 0 || Memory::compare( existing.data(), pBytes, byteCount ) == 0 );
+            const bool    bSame = FileUtil::readFile( path, existing ).has_value() && existing.size() == byteCount && ( byteCount == 0 || Memory::compare( existing.data(), pBytes, byteCount ) == 0 );
             if ( bSame == false )
                 SW_LOG_ERROR_ID( "ImportedAssetStore.ContentMismatch", "Shared import result '%#' exists with other bytes (a hash collision or a hand edit) - delete it and import again", path.c_str() );
             return bSame;
         }
-        if ( FileUtil::writeFile( path, static_cast<const uint8*>( pBytes ), byteCount ) == false )
+        if ( FileUtil::writeFile( path, static_cast<const uint8*>( pBytes ), byteCount ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ImportedAssetStore.WriteFailed", "Failed to write shared import result '%#'", path.c_str() );
             return false;
@@ -137,8 +137,8 @@ namespace sw::editor
             uint64       fileHash = 0;
             if ( rootEnd != string::npos )
             {
-                const AbsolutePath resourceRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
-                fileHash                        = AssetImportDigestUtil::computeFileHash( resourceRoot.join( reference ) );
+                const AbsolutePath contentRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
+                fileHash                       = AssetImportDigestUtil::computeFileHash( contentRoot.join( reference ) );
             }
             hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &fileHash ), sizeof( fileHash ), false, hash );
         }
@@ -160,8 +160,8 @@ namespace sw::editor
             const size_t rootEnd = normalized.find( rootBuilder.view() );
             if ( rootEnd != string::npos )
             {
-                const AbsolutePath resourceRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
-                outListPath.push_back( resourceRoot.join( reference ) );
+                const AbsolutePath contentRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
+                outListPath.push_back( contentRoot.join( reference ) );
             }
         }
     }
@@ -192,7 +192,7 @@ namespace sw::editor
                 if ( isReferrer( result.str() ) == false )
                     continue;
                 string text;
-                if ( FileUtil::readTextFile( result, text ) == false )
+                if ( FileUtil::readTextFile( result, text ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: could not read it to find its shared results - nothing is removed from %#", result.str(), store.str() );
@@ -203,16 +203,16 @@ namespace sw::editor
                 collectReferences( text, listReference );
                 for ( const string& reference : listReference )
                 {
-                    setReferenced.insert( FileUtil::getFileNamePart( reference ) );
+                    setReferenced.insert( PathText::getFileNamePart( reference ) );
                 }
             }
             for ( const AbsolutePath& stored : listStored )
             {
-                const string fileName = FileUtil::getFileNamePart( FileUtil::normalizeSeparators( stored.str() ) );
+                const string fileName = PathText::getFileNamePart( PathText::normalizeSeparators( stored.str() ) );
                 if ( setReferenced.find( fileName ) != setReferenced.end() )
                     continue;
                 // 키가 내용 해시라 파일 이름만으로 가른다. 저장소 안 파일끼리는 가리키지 않는다.
-                if ( FileUtil::removeFile( stored ) )
+                if ( FileUtil::removeFile( stored ).has_value() )
                     ++removedCount;
                 else
                 {

@@ -3,7 +3,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 // AtomicFileWriter — 조각으로 이어 쓰고 머리를 나중에 덮은 뒤 바꿔 끼우기, commit 없이 끝나면 원본이 그대로이고 임시 파일이 남지 않는다.
 
@@ -22,7 +22,7 @@ namespace
 SW_TEST_CASE( AtomicFileWriterTest, AppendedChunksAndPatchedHeaderLand )
 {
     const sw::AbsolutePath path = sw::test::makeScratchPath( "stream.bin" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "old" ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "old" ).has_value() );
     sw::AtomicFileWriter writer;
     SW_REQUIRE_TRUE( writer.open( path ).has_value() );
     const uint8 arrHeader[4]{ 0, 0, 0, 0 };
@@ -37,7 +37,7 @@ SW_TEST_CASE( AtomicFileWriterTest, AppendedChunksAndPatchedHeaderLand )
     SW_REQUIRE_TRUE( writer.commit().has_value() );
 
     sw::string text;
-    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text == "HEADabcabc" );
     SW_EXPECT_EQUAL( countFiles( path.getParent() ), size_t{ 1 } );
 }
@@ -46,7 +46,7 @@ SW_TEST_CASE( AtomicFileWriterTest, AppendedChunksAndPatchedHeaderLand )
 SW_TEST_CASE( AtomicFileWriterTest, AbandonedWriteLeavesTheOriginal )
 {
     const sw::AbsolutePath path = sw::test::makeScratchPath( "keep.bin" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "original" ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "original" ).has_value() );
     {
         sw::AtomicFileWriter writer;
         SW_REQUIRE_TRUE( writer.open( path ).has_value() );
@@ -54,7 +54,7 @@ SW_TEST_CASE( AtomicFileWriterTest, AbandonedWriteLeavesTheOriginal )
         SW_REQUIRE_TRUE( writer.append( arrBody, sizeof( arrBody ) ).has_value() );
     }
     sw::string text;
-    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text == "original" );
     SW_EXPECT_EQUAL( countFiles( path.getParent() ), size_t{ 1 } );
 }

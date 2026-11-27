@@ -1,13 +1,13 @@
 // ReplicatedLayoutTest — 복제 스키마(`Replicated` 칸만의 스키마 결합형 표). 칸 고르기 · 스키마 해시가 가르는 것 · 양자화 왕복 · 바뀐 칸 비트 · 쓰기 비용.
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
-#include "Engine/Serialization/Layout/Tests/LayoutSerializerTestTypes.h"
+#include "Engine/Serialization/Layout/Tests/LayoutSample.h"
 
 using namespace sw;
 

@@ -9,12 +9,13 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
-#include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeParams.h"
+#include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
 
 namespace sw
@@ -69,7 +70,7 @@ namespace sw
                     case BehaviorNodeKind::ForceSuccess:
                         break;
                 }
-                return InstancedStructOps::of<VocabularyNoParams>();
+                return InstancedStructOps::of<EmptyParams>();
             }
 
             /** @brief 잎 노드(자식을 가질 수 없는 종류)인지 판정합니다. */
@@ -83,10 +84,10 @@ namespace sw
         class BehaviorTreeReader
         {
         public:
-            BehaviorTreeReader( BehaviorTree& tree, string_view sourceName, DataInheritanceSource& source )
+            BehaviorTreeReader( BehaviorTree& tree, ValidationContext& context, DataInheritanceSource& source )
                 : _tree{ tree }
                 , _source{ source }
-                , _sourceName{ sourceName }
+                , _context{ context }
                 , _listChain{}
             {
             }
@@ -103,7 +104,7 @@ namespace sw
         private:
             BehaviorTree&          _tree;
             DataInheritanceSource& _source;
-            string_view            _sourceName;
+            ValidationContext&     _context;
             vector<string>         _listChain; ///< 펼치는 중인 하위 트리 파일(순환 검사)
         };
 
@@ -113,14 +114,14 @@ namespace sw
             {
                 if ( active == treePath )
                 {
-                    SW_LOG_ERROR_ID( "BehaviorTreeAsset.SubTreeCycle", "%#: <SubTree tree=\"%#\"> includes itself", _sourceName, treePath.c_str() );
+                    _context.addError( "BehaviorTreeAsset.SubTreeCycle", "<SubTree tree=\"%#\"> includes itself", treePath.c_str() );
                     return false;
                 }
             }
             string text;
             if ( _source.readText( treePath, text ) == false )
             {
-                SW_LOG_ERROR_ID( "BehaviorTreeAsset.SubTreeNotFound", "%#: <SubTree tree=\"%#\"> cannot be read", _sourceName, treePath.c_str() );
+                _context.addError( "BehaviorTreeAsset.SubTreeNotFound", "<SubTree tree=\"%#\"> cannot be read", treePath.c_str() );
                 return false;
             }
             string flatText;
@@ -129,14 +130,14 @@ namespace sw
             XMLDocument document;
             if ( document.parse( flatText, treePath ) == false )
             {
-                SW_LOG_ERROR_ID( "BehaviorTreeAsset.SubTreeUnreadable", "%#: <SubTree tree=\"%#\">: %#", _sourceName, treePath.c_str(), document.getLastError().c_str() );
+                _context.addError( "BehaviorTreeAsset.SubTreeUnreadable", "<SubTree tree=\"%#\">: %#", treePath.c_str(), document.getLastError().c_str() );
                 return false;
             }
             const XMLNode root  = document.getRoot( "BehaviorTree" );
             const XMLNode first = root.isValid() ? root.findChild() : XMLNode{};
             if ( first.isValid() == false || first.findNextSibling().isValid() )
             {
-                SW_LOG_ERROR_ID( "BehaviorTreeAsset.SubTreeNeedsOneRoot", "%#: <SubTree tree=\"%#\"> needs a <BehaviorTree> with exactly one root node", _sourceName, treePath.c_str() );
+                _context.addError( "BehaviorTreeAsset.SubTreeNeedsOneRoot", "<SubTree tree=\"%#\"> needs a <BehaviorTree> with exactly one root node", treePath.c_str() );
                 return false;
             }
             _listChain.push_back( treePath );
@@ -175,14 +176,14 @@ namespace sw
                 {
                     const BehaviorConditionDecoratorParams* pParams = data._params.find<BehaviorConditionDecoratorParams>();
                     ConditionExpr                           condition;
-                    if ( ConditionExpr::compile( pParams->_test, _sourceName, condition ) )
+                    if ( ConditionExpr::compile( pParams->_test, _context.getSourceLabel(), condition ) )
                         return _tree.addConditionDecorator( parent, name.c_str(), condition, pParams->_abort );
                     break;
                 }
                 case BehaviorNodeKind::Condition:
                 {
                     ConditionExpr condition;
-                    if ( ConditionExpr::compile( data._params.find<BehaviorConditionParams>()->_test, _sourceName, condition ) )
+                    if ( ConditionExpr::compile( data._params.find<BehaviorConditionParams>()->_test, _context.getSourceLabel(), condition ) )
                         return _tree.addCondition( parent, name.c_str(), condition );
                     break;
                 }
@@ -193,7 +194,7 @@ namespace sw
                     const ActionEntry* const pEntry = ActionRegistry::find( task );
                     if ( pEntry != nullptr && data._actionParams.isValid() )
                         return _tree.addAction( parent, name.c_str(), GameActionCall::make( *pEntry, data._actionParams ) );
-                    SW_LOG_ERROR_ID( "BehaviorTreeAsset.NamesUnknownTaskRegistered", "%#: <%#> names the unknown task '%#' (registered: %#)", _sourceName, node.getName(), task.c_str(), ActionRegistry::joinNames().c_str() );
+                    _context.addError( "BehaviorTreeAsset.NamesUnknownTaskRegistered", "<%#> names the unknown task '%#' (registered: %#)", node.getName(), task.c_str(), ActionRegistry::joinNames().c_str() );
                     break;
                 }
                 case BehaviorNodeKind::SubTree:
@@ -207,18 +208,18 @@ namespace sw
         {
             if ( depth > BehaviorTreeNames::kMaxDepth )
             {
-                SW_LOG_ERROR_ID( "BehaviorTreeAsset.NestedDeeperLevels", "%#: <%#> is nested deeper than %# levels", _sourceName, node.getName(), BehaviorTreeNames::kMaxDepth );
+                _context.addError( "BehaviorTreeAsset.NestedDeeperLevels", "<%#> is nested deeper than %# levels", node.getName(), BehaviorTreeNames::kMaxDepth );
                 return false;
             }
             BehaviorNodeKind type{};
             if ( BehaviorTreeNames::parse( node.getName(), type ) == false )
             {
-                SW_LOG_ERROR_ID( "BehaviorTreeAsset.UnknownBehaviorTreeNode", "%#: unknown behavior tree node <%#> (%#)", _sourceName, node.getName(), BehaviorTreeNames::joinNodeTypeNames().c_str() );
+                _context.addError( "BehaviorTreeAsset.UnknownBehaviorTreeNode", "unknown behavior tree node <%#> (%#)", node.getName(), BehaviorTreeNames::joinNodeTypeNames().c_str() );
                 return false;
             }
 
             BehaviorTreeNodeData data;
-            bool                 bValid = BehaviorTreeXML::readNodeProperties( node, type, _sourceName, data );
+            bool                 bValid = BehaviorTreeXML::readNodeProperties( node, type, _context, data );
             if ( bValid == false )
                 return false; // 칸이 틀린 노드는 뜻을 모른다 - 스키마 값을 믿고 더하지 않는다
             if ( type == BehaviorNodeKind::SubTree )
@@ -226,7 +227,7 @@ namespace sw
                 const BehaviorSubTreeParams* pParams = data._params.find<BehaviorSubTreeParams>();
                 if ( pParams->_tree.empty() == pParams->_slot.empty() )
                 {
-                    SW_LOG_ERROR_ID( "BehaviorTreeAsset.SubTreeNeedsOne", "%#: <SubTree> needs exactly one of tree / slot", _sourceName );
+                    _context.addError( "BehaviorTreeAsset.SubTreeNeedsOne", "<SubTree> needs exactly one of tree / slot" );
                     return false;
                 }
                 if ( pParams->_tree.empty() == false )
@@ -237,7 +238,7 @@ namespace sw
             {
                 if ( node.findChild() )
                 {
-                    SW_LOG_ERROR_ID( "BehaviorTreeAsset.LeafCannotChildNodes", "%#: <%#> is a leaf and cannot have child nodes", _sourceName, node.getName() );
+                    _context.addError( "BehaviorTreeAsset.LeafCannotChildNodes", "<%#> is a leaf and cannot have child nodes", node.getName() );
                     bValid = false;
                 }
                 return bValid;
@@ -314,7 +315,7 @@ namespace sw
         inoutData._listRawParam.clear();
     }
 
-    bool BehaviorTreeXML::readNodeProperties( const XMLNode& node, BehaviorNodeKind type, string_view sourceName, BehaviorTreeNodeData& inoutData )
+    bool BehaviorTreeXML::readNodeProperties( const XMLNode& node, BehaviorNodeKind type, ValidationContext& context, BehaviorTreeNodeData& inoutData )
     {
         using Internal = BehaviorTreeAssetInternal;
         resetNodeProperties( type, inoutData );
@@ -322,14 +323,14 @@ namespace sw
         inoutData._name      = string( node.getAttributeText( "name" ) );
         if ( type != BehaviorNodeKind::Action )
         {
-            return XMLFields::readProperties( node, inoutData._params.getInstance(), *inoutData._params.getType(), sourceName, { "id", "name" } );
+            return XMLFields::readProperties( node, inoutData._params.getInstance(), *inoutData._params.getType(), context, { "id", "name" } );
         }
-        bool                     bValid = XMLFields::readProperties( node, inoutData._params.getInstance(), *inoutData._params.getType(), sourceName, {}, &Internal::isNotTaskField );
+        bool                     bValid = XMLFields::readProperties( node, inoutData._params.getInstance(), *inoutData._params.getType(), context, {}, &Internal::isNotTaskField );
         const ActionEntry* const pEntry = ActionRegistry::find( inoutData._params.find<BehaviorActionParams>()->_task );
         if ( pEntry != nullptr )
         {
             inoutData._actionParams = InstancedStruct( *pEntry->_pParamsOps );
-            return XMLFields::readProperties( node, inoutData._actionParams.getInstance(), *inoutData._actionParams.getType(), sourceName, { "id", "name", "task" } ) && bValid;
+            return XMLFields::readProperties( node, inoutData._actionParams.getInstance(), *inoutData._actionParams.getType(), context, { "id", "name", "task" } ) && bValid;
         }
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
@@ -398,13 +399,13 @@ namespace sw
         return readFlatText( bComposed ? string_view( flatText ) : string_view( text ), assetID.view(), source );
     }
 
-    bool BehaviorTreeAsset::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool BehaviorTreeAsset::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         DataInheritanceAssetSource source;
-        return loadFromXMLText( xmlText, sourceName, source );
+        return loadFromDetachedText( xmlText, sourceName, source );
     }
 
-    bool BehaviorTreeAsset::loadFromXMLText( string_view xmlText, string_view sourceName, DataInheritanceSource& source )
+    bool BehaviorTreeAsset::loadFromDetachedText( string_view xmlText, string_view sourceName, DataInheritanceSource& source )
     {
         // 쿠킹본은 이미 펼쳤다 — 글 검색 한 번으로 지나간다.
         string flatText;
@@ -419,34 +420,36 @@ namespace sw
     bool BehaviorTreeAsset::readFlatText( string_view flatText, string_view sourceName, DataInheritanceSource& source )
     {
         _pSource           = &source;
-        const bool bLoaded = XMLCatalog<BehaviorTreeAsset>::loadFromXMLText( flatText, sourceName );
+        const bool bLoaded = XMLCatalog<BehaviorTreeAsset>::loadFromDetachedText( flatText, sourceName );
         _pSource           = nullptr;
         return bLoaded;
     }
 
-    uint32 BehaviorTreeAsset::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 BehaviorTreeAsset::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         _tree = BehaviorTree{};
         // 손 읽기: 트리는 원소 이름이 노드 종류인 재귀 구조라 원소 표로 적을 수 없다 — 루트 아래 노드 하나를 읽기 도구(`BehaviorTreeReader`)에 넘긴다.
+        // 루트 모양 판정은 문맥에 적고 노드 읽기 앞에서 낸다.
         const XMLNode& rootNode = root.getRawNode();
-        bool           bValid   = rootNode.reportUnknownAttributes( nullptr, 0, sourceName, LogLevel::Error );
+        bool           bValid   = rootNode.reportUnknownAttributes( nullptr, 0, context );
         const XMLNode  first    = rootNode.findChild();
         if ( first.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "BehaviorTreeAsset.BehaviorTreeNoRoot", "%#: the behavior tree has no root node", sourceName );
+            context.addError( "BehaviorTreeAsset.BehaviorTreeNoRoot", "the behavior tree has no root node" );
             return 0;
         }
         if ( first.findNextSibling().isValid() )
         {
-            SW_LOG_ERROR_ID( "BehaviorTreeAsset.BehaviorTreeMoreOne", "%#: the behavior tree has more than one root node - wrap them in a <Selector> or <Sequence>", sourceName );
+            context.addError( "BehaviorTreeAsset.BehaviorTreeMoreOne", "the behavior tree has more than one root node - wrap them in a <Selector> or <Sequence>" );
             bValid = false;
         }
+        bValid = bValid;
         // 쓰는 쪽이 글을 직접 넘기는 길이 없도록 공개 읽기가 모두 `_pSource` 를 채운다.
-        BehaviorTreeReader reader( _tree, sourceName, *_pSource );
+        BehaviorTreeReader reader( _tree, context, *_pSource );
         bValid = reader.readNode( first, nullopt, 0 ) && bValid;
         if ( bValid && _tree.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "BehaviorTreeAsset.BehaviorTreeNotValid", "%#: the behavior tree is not valid (decorators need exactly one child, composites at least one)", sourceName );
+            context.addError( "BehaviorTreeAsset.BehaviorTreeNotValid", "the behavior tree is not valid (decorators need exactly one child, composites at least one)" );
             bValid = false;
         }
         if ( bValid == false )

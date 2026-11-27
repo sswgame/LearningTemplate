@@ -1,12 +1,12 @@
 // HubEntityNetStateTest — 허브 복제 엔티티의 상태 바이트는 칸 선언(`HubEntityNetState`)이 정한다. 왕복하면 같고, 종류 번호가 선언 범위 밖이면 쓰지도 읽지도 않는다.
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
-#include "Games/Playground/Hub/HubNetSession.h"
+#include "Games/Playground/Hub/IHubServer.h"
 
 using namespace sw;
 

@@ -1,9 +1,9 @@
 // LittleEndianUtil — 바이트 위치(낮은 바이트가 앞), 부호 있는 값 왕복, 쓰기 · 덧붙이기가 같은 바이트를 내는지. 읽기는 `ByteReader` 로만 한다(날 읽기는 감췄다).
 #include "pch.h"
 
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/LittleEndianUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include <type_traits>
 

@@ -8,6 +8,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Content/AssetIO.h"
@@ -95,7 +96,7 @@ namespace sw
         struct DDSHeaderDxt10
         {
             uint32 _dxgiFormat;
-            uint32 _resourceDimension;
+            uint32 _dimension;
             uint32 _miscFlag;
             uint32 _arraySize;
             uint32 _miscFlags2;
@@ -162,53 +163,6 @@ namespace sw
                 return kDXGIFormatUnknown;
             }
 
-            /**
-             * @brief 읽는 DXGI 형식의 블록 크기 표입니다. 형식 목록의 정본은 `Config/Editor/DdsFormats.json` 의 `dxgi_formats` 이고 테스트가 이 표와 견준다.
-             * @details 압축 여부도 이 표가 정한다(블록 너비 > 1) — 번호 범위로 어림하지 않는다. DirectXTex `BitsPerPixel` · `ComputePitch` 와 같은 값이다.
-             */
-            static constexpr DDSFormatSize kArrFormatSizeRow[] = {
-                {                              2, 1, 1, 16}, // R32G32B32A32_FLOAT
-                {                              6, 1, 1, 12}, // R32G32B32_FLOAT
-                {                             10, 1, 1,  8}, // R16G16B16A16_FLOAT
-                {                             16, 1, 1,  8}, // R32G32_FLOAT
-                {                             24, 1, 1,  4}, // R10G10B10A2_UNORM
-                {                             28, 1, 1,  4}, // R8G8B8A8_UNORM
-                {                             29, 1, 1,  4}, // R8G8B8A8_UNORM_SRGB
-                {                             34, 1, 1,  4}, // R16G16_FLOAT
-                {                             41, 1, 1,  4}, // R32_FLOAT
-                {                             54, 1, 1,  2}, // R16_FLOAT
-                {                             61, 1, 1,  1}, // R8_UNORM
-                {                             71, 4, 4,  8}, // BC1_UNORM
-                {                             72, 4, 4,  8}, // BC1_UNORM_SRGB
-                {                             74, 4, 4, 16}, // BC2_UNORM
-                {                             75, 4, 4, 16}, // BC2_UNORM_SRGB
-                {                             77, 4, 4, 16}, // BC3_UNORM
-                {                             78, 4, 4, 16}, // BC3_UNORM_SRGB
-                {                             80, 4, 4,  8}, // BC4_UNORM
-                {                             83, 4, 4, 16}, // BC5_UNORM
-                {                             87, 1, 1,  4}, // B8G8R8A8_UNORM
-                {                             88, 1, 1,  4}, // B8G8R8X8_UNORM
-                {                             91, 1, 1,  4}, // B8G8R8A8_UNORM_SRGB
-                {                             95, 4, 4, 16}, // BC6H_UF16
-                {                             98, 4, 4, 16}, // BC7_UNORM
-                {                             99, 4, 4, 16}, // BC7_UNORM_SRGB
-                {   DDSFormat::kDXGIASTC4x4Unorm, 4, 4, 16},
-                {DDSFormat::kEngineDXGIETC2RGBA8, 4, 4, 16},
-                {   DDSFormat::kEngineDXGIEACR11, 4, 4,  8},
-                {  DDSFormat::kEngineDXGIEACRG11, 4, 4, 16},
-            };
-
-            /** @brief @p dxgiFormat 의 블록 크기 줄입니다. 표에 없으면 nullptr 입니다(읽기가 거절한다). */
-            static const DDSFormatSize* findFormatSize( uint32 dxgiFormat )
-            {
-                for ( const DDSFormatSize& row : kArrFormatSizeRow )
-                {
-                    if ( row._dxgiFormat == dxgiFormat )
-                        return &row;
-                }
-                return nullptr;
-            }
-
             /** @brief 너비 · 높이 · 깊이 중 가장 큰 변을 1 까지 반씩 줄인 밉 수(온전한 밉 사슬의 길이)입니다. */
             static uint32 computeFullMipCount( uint32 width, uint32 height, uint32 depth )
             {
@@ -223,7 +177,17 @@ namespace sw
                 return mipCount;
             }
 
-            /** @brief 층 하나의 밉 사슬이 차지하는 바이트입니다(밉마다 블록 수 × 블록 바이트 × 그 밉의 깊이). */
+            /**
+             * @brief 머리가 적을 수 있는 크기의 상한입니다. D3D11 · D3D12 하드웨어 한도(2D 변 16384, 3D 변 2048, 배열 층 2048)이고 DirectXTex DDSTextureLoader 도 이 값으로 거른다.
+             * @details 이보다 큰 머리는 깨진 파일이다. 이 한도 안에서는 바이트 셈이 64 비트를 넘지 않는다.
+             */
+            static constexpr uint32 kMaxExtent2D   = 16384;
+            static constexpr uint32 kMaxExtent3D   = 2048;
+            static constexpr uint32 kMaxLayerCount = 2048;
+            /// @brief 셀 수 없는(64 비트를 넘는) 바이트 수입니다. 어떤 버퍼 길이와도 같지 않아 크기 견주기가 거절한다.
+            static constexpr uint64 kOverflowBytes = ~uint64{ 0 };
+
+            /** @brief 층 하나의 밉 사슬이 차지하는 바이트입니다(밉마다 블록 수 × 블록 바이트 × 그 밉의 깊이). 넘치면 `kOverflowBytes` 입니다. */
             static uint64 computeLayerBytes( const DDSFormatSize& size, uint32 width, uint32 height, uint32 depth, uint32 mipCount )
             {
                 uint64 total = 0;
@@ -234,7 +198,10 @@ namespace sw
                     const uint64 mipDepth  = ( depth >> mip ) > 0 ? ( depth >> mip ) : 1;
                     const uint64 blocksX   = ( mipWidth + size._blockWidth - 1 ) / size._blockWidth;
                     const uint64 blocksY   = ( mipHeight + size._blockHeight - 1 ) / size._blockHeight;
-                    total += blocksX * blocksY * size._blockBytes * mipDepth;
+                    uint64       mipBytes  = 0;
+                    if ( ByteReader::tryMultiplyCounts( { blocksX, blocksY, size._blockBytes, mipDepth }, mipBytes ) == false || mipBytes > kOverflowBytes - total )
+                        return kOverflowBytes;
+                    total += mipBytes;
                 }
                 return total;
             }
@@ -250,7 +217,7 @@ namespace sw
         vector<uint8> bytes;
         if ( AssetIO::readBinaryAsset( assetID, bytes ) == false || bytes.empty() )
         {
-            SW_LOG_ERROR_ID( "DDS.ReadFailed", "Failed to read DDS resource: %#", relativePath );
+            SW_LOG_ERROR_ID( "DDS.ReadFailed", "Failed to read DDS asset: %#", relativePath );
             return false;
         }
 
@@ -335,10 +302,17 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
         }
 
-        image._width    = pHeader->_width;
-        image._height   = pHeader->_height;
-        image._depth    = ( pHeader->_depth > 0 ) ? pHeader->_depth : 1u;
-        image._mipCount = ( pHeader->_mipMapCount > 0 ) ? pHeader->_mipMapCount : 1u;
+        image._width           = pHeader->_width;
+        image._height          = pHeader->_height;
+        image._depth           = ( pHeader->_depth > 0 ) ? pHeader->_depth : 1u;
+        image._mipCount        = ( pHeader->_mipMapCount > 0 ) ? pHeader->_mipMapCount : 1u;
+        const bool   bVolume   = image._depth > 1;
+        const uint32 maxExtent = bVolume ? DDSLoaderInternal::kMaxExtent3D : DDSLoaderInternal::kMaxExtent2D;
+        if ( image._width > maxExtent || image._height > maxExtent || image._depth > DDSLoaderInternal::kMaxExtent3D )
+        {
+            SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header size %# x %# x %# exceeds the texture limit (%# per side).", image._width, image._height, image._depth, maxExtent );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+        }
 
         size_t dataOffset = sizeof( uint32 ) + sizeof( DDSFileHeader );
 
@@ -356,8 +330,15 @@ namespace sw
                 SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS DX10 header has an array size of 0." );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
             }
+            // 큐브 면을 곱한 층 수는 64 비트로 셈한다. 32 비트로 곱하면 배열 크기 0x2AAAAAAB 가 층 둘로 감긴다.
+            const uint64 layerCount = uint64{ pDxt10->_arraySize } * ( ( pDxt10->_miscFlag & DDSFormat::kDx10MiscTextureCubeFlag ) != 0 ? 6u : 1u );
+            if ( layerCount > DDSLoaderInternal::kMaxLayerCount )
+            {
+                SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS DX10 header lists %# layers (at most %#).", layerCount, DDSLoaderInternal::kMaxLayerCount );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+            }
             image._dxgiFormat = pDxt10->_dxgiFormat;
-            image._layerCount = pDxt10->_arraySize * ( ( pDxt10->_miscFlag & DDSFormat::kDx10MiscTextureCubeFlag ) != 0 ? 6u : 1u );
+            image._layerCount = static_cast<uint32>( layerCount );
             dataOffset += sizeof( DDSHeaderDxt10 );
         }
         else if ( ( pHeader->_pixelFormat._flags & DDSFormat::kPixelFormatFourCCFlag ) != 0 )
@@ -390,14 +371,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
         }
         // 형식은 알지만 크기 표에 없으면(DX10 머리가 적은 아무 번호) 바이트 수를 셀 수 없다 — 읽지 않는다.
-        const DDSFormatSize* pSize = DDSLoaderInternal::findFormatSize( image._dxgiFormat );
-        if ( pSize == nullptr )
+        const optional<DDSFormatSize> formatSize = DDSFormat::findFormatSize( image._dxgiFormat );
+        if ( formatSize.has_value() == false )
         {
             SW_LOG_ERROR_ID( "DDS.UnsupportedFormat", "Unsupported DXGI format %# in the DDS header — the loader has no block size for it.", image._dxgiFormat );
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
         }
-        image._bCompressed = pSize->_blockWidth > 1 ? 1 : 0;
-        image._formatSize  = *pSize;
+        image._bCompressed = formatSize->_blockWidth > 1 ? 1 : 0;
+        image._formatSize  = *formatSize;
 
         const uint32 fullMipCount = DDSLoaderInternal::computeFullMipCount( image._width, image._height, image._depth );
         if ( image._mipCount > fullMipCount )
@@ -418,7 +399,10 @@ namespace sw
 
     uint64 DDSHeaderInfo::computePayloadBytes() const
     {
-        return DDSLoaderInternal::computeLayerBytes( _formatSize, _width, _height, _depth, _mipCount ) * _layerCount;
+        uint64 payloadBytes = 0;
+        if ( ByteReader::tryMultiplyCounts( { DDSLoaderInternal::computeLayerBytes( _formatSize, _width, _height, _depth, _mipCount ), _layerCount }, payloadBytes ) == false )
+            return DDSLoaderInternal::kOverflowBytes;
+        return payloadBytes;
     }
 
     vector<DDSLegacyFourCC> DDSLoader::getLegacyFourCCTable()
@@ -434,9 +418,9 @@ namespace sw
     vector<DDSFormatSize> DDSLoader::getFormatSizeTable()
     {
         vector<DDSFormatSize> listRow;
-        for ( const DDSFormatSize& row : DDSLoaderInternal::kArrFormatSizeRow )
+        for ( const SortedTableRow<uint32, DDSFormatRow>& row : DDSFormat::kArrFormatRow )
         {
-            listRow.push_back( row );
+            listRow.push_back( DDSFormatSize{ row._key, row._value._blockWidth, row._value._blockHeight, row._value._blockBytes } );
         }
         return listRow;
     }

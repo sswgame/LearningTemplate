@@ -6,9 +6,9 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Path/AbsolutePath.h"
@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    class ValidationContext;
 
     /**
      * @brief 대화 노드 타입입니다. 파일에는 열거자 이름(`"Choice"`)으로 적힙니다.
@@ -89,14 +90,14 @@ namespace sw
      * @brief 노드 종류 테이블입니다. 종류마다 항목이 하나이고, 순서는 `DialogueAssetNodeKind` 값 순서입니다.
      * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
      */
-    inline constexpr auto kArrDialogueNodeInfo = makeEnumTable<DialogueAssetNodeKind, DialogueNodeInfo>( {
-        {   "Start",                       "", float4( 0.2f, 0.9f, 0.3f, 1.0f ),    DialogueAssetNodeKind::Start, DialogueNodeFlow::PassThrough,   DialogueNodeOutput::Next,      DialogueNodeBody::None, false, false, false, 0},
-        {"Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueAssetNodeKind::Dialogue, DialogueNodeFlow::WaitAdvance,   DialogueNodeOutput::Next,      DialogueNodeBody::Text,  true,  true,  true, 0},
-        {  "Choice",         "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ),   DialogueAssetNodeKind::Choice,  DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice,      DialogueNodeBody::Text,  true, false,  true, 2},
-        {  "Branch",           "visited == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ),   DialogueAssetNodeKind::Branch,   DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition,  true, false,  true, 0},
-        {  "Action",           "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ),   DialogueAssetNodeKind::Action, DialogueNodeFlow::PassThrough,   DialogueNodeOutput::Next,    DialogueNodeBody::Action,  true, false,  true, 0},
-        {     "End",                       "", float4( 0.9f, 0.3f, 0.3f, 1.0f ),      DialogueAssetNodeKind::End,      DialogueNodeFlow::Finish,   DialogueNodeOutput::None,      DialogueNodeBody::None,  true, false,  true, 0},
-    } ); // DialogueAssetNodeKind 을 늘리고 줄을 잊으면 makeEnumTable 이 컴파일을 멈춘다
+    inline constexpr auto kArrDialogueNodeInfo = makeKeyedEnumTable<DialogueAssetNodeKind, DialogueNodeInfo>( {
+        {   DialogueAssetNodeKind::Start,                          { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueAssetNodeKind::Start, DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
+        {DialogueAssetNodeKind::Dialogue, { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueAssetNodeKind::Dialogue, DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
+        {  DialogueAssetNodeKind::Choice,           { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueAssetNodeKind::Choice, DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, false, true, 2 }},
+        {  DialogueAssetNodeKind::Branch,         { "Branch", "visited == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueAssetNodeKind::Branch, DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
+        {  DialogueAssetNodeKind::Action,            { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueAssetNodeKind::Action, DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::Action, true, false, true, 0 }},
+        {     DialogueAssetNodeKind::End,                                     { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueAssetNodeKind::End, DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
+    } ); // DialogueAssetNodeKind 을 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
     /** @brief 노드의 화자 칸이 이 값이면 화자가 없습니다. */
     inline constexpr uint32 kDialogueNoSpeaker = 0;
@@ -168,7 +169,7 @@ namespace sw
     /**
      * @class DialogueGraphAsset
      * @brief 대화 그래프 XML 입니다. 노드 text 는 로컬라이즈 키로 해석합니다.
-     * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigManager::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값 · 모르는 노드 종류 · 빠진 필수 칸은 오류).
+     * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값 · 모르는 노드 종류 · 빠진 필수 칸은 오류).
      *          키는 PROPERTY 이름(`_listNode`, `_listLink`)이 기준이다. 읽은 뒤 id · 링크 끝점과 핀 · 기다림 없는 고리를 따로 본다(`validateFile`).
      */
     REFLECT()
@@ -199,7 +200,7 @@ namespace sw
         /** @brief XML 파일을 씁니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief XML 본문을 읽습니다. 틀린 글이면 false 이고 그래프는 비어 있습니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xml );
+        [[nodiscard]] bool loadFromDetachedText( string_view xml );
         /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
         string toXML() const;
         /** @brief 노드 타입의 화면 이름을 반환합니다. 모르는 값이면 "Unknown" 입니다. */
@@ -274,6 +275,6 @@ namespace sw
         vector<GraphCommentBox> _listComment;
 
         /** @brief 노드 · 링크 · 화자 id 가 1 이상이고 겹치지 않는지, 링크 끝이 있는 노드의 있는 핀인지(출력 핀마다 링크 하나), 기다림 없는 고리가 없는지, 노드의 화자가 목록에 있는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
-        [[nodiscard]] bool validate( string_view sourceLabel ) const;
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw

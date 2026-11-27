@@ -6,7 +6,7 @@
  *          Engine/Foundation 에 둡니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

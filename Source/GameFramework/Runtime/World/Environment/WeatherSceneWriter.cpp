@@ -17,7 +17,7 @@
 
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/World/Environment/WeatherShelter.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 
 namespace sw
 {
@@ -51,7 +51,7 @@ namespace sw
             _boundTargetMask = static_cast<uint8>( _boundTargetMask | WeatherSceneWriterInternal::makeBit( static_cast<uint32>( binding._target ) ) );
     }
 
-    float32 WeatherSceneWriter::computeScale( const WeatherCatalog& catalog, const WeatherSystem& weather, WeatherSceneTarget target )
+    float32 WeatherSceneWriter::computeScale( const WeatherCatalog& catalog, const WeatherState& weather, WeatherSceneTarget target )
     {
         float32 scale = 1.0f;
         for ( const WeatherSceneBinding& binding : catalog.getSceneBindings() )
@@ -100,7 +100,7 @@ namespace sw
         }
     }
 
-    void WeatherSceneWriter::apply( GameObjectManager& manager, const WeatherSystem& weather )
+    void WeatherSceneWriter::apply( GameObjectManager& manager, const WeatherState& weather )
     {
         if ( _pCatalog == nullptr )
             return;
@@ -112,7 +112,7 @@ namespace sw
         updateAudio( manager, weather );
     }
 
-    void WeatherSceneWriter::updateAudio( GameObjectManager& manager, const WeatherSystem& weather )
+    void WeatherSceneWriter::updateAudio( GameObjectManager& manager, const WeatherState& weather )
     {
         const vector<WeatherSoundBinding>& listBinding = _pCatalog->getSoundBindings();
         bool                               bAnySound   = false;
@@ -192,7 +192,7 @@ namespace sw
         close();
     }
 
-    float4 WeatherMaterialWriter::computeValue( const WeatherMaterialBinding& binding, const float4& fileValue, const WeatherSystem* pWeather )
+    float4 WeatherMaterialWriter::computeValue( const WeatherMaterialBinding& binding, const float4& fileValue, const WeatherState* pWeather )
     {
         const auto read = [pWeather]( const hashed_string& name, float32 fileChannel )
         {
@@ -231,7 +231,7 @@ namespace sw
         }
     }
 
-    void WeatherMaterialWriter::apply( const WeatherSystem& weather )
+    void WeatherMaterialWriter::apply( const WeatherState& weather )
     {
         if ( _pCollection == nullptr || _pCatalog == nullptr )
             return;

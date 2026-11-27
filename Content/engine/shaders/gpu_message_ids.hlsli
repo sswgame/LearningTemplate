@@ -2,7 +2,7 @@
  * gpu_message_ids.hlsli — 셰이더 메시지 채널(SW_GPU_PRINT · SW_GPU_LOG · SW_GPU_ASSERT) 계약의 **유일한 정본**(언리얼 ShaderPrint 의 버퍼 배치 · 조건 번호표와 같은 자리).
  *
  * 이 파일은 순수 전처리기 정의만 담는다(#define 정수 + 주석). 그래서 HLSL 과 C++ 가 **같은 파일을 include** 한다 —
- * C++ 쪽은 Source/Engine/Graphics/Debug/GPUMessage.h 가 이 파일을 include 해 id 별 서식 표(GPUMessage.cpp · SW_GPU_MESSAGE_FORMAT)를 만든다.
+ * C++ 쪽은 Source/Engine/Graphics/Debug/GPUMessageChannel.h 가 이 파일을 include 해 id 별 서식 표(GPUMessage.cpp · SW_GPU_MESSAGE_FORMAT)를 만든다.
  * 규칙은 binding_slots.hlsli 와 같다: #define 과 주석만, 값은 숫자 리터럴(정수 · `u` 접미)만. GPU 에는 문자열이 없다 — 서식은 CPU 표가 id 로 푼다.
  *
  * 버퍼 배치(uint 원소):

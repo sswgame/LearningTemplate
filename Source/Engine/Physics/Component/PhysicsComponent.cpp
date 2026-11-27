@@ -7,12 +7,12 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneSpatialGrid.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/Object/GameObject/Tick/FixedStepTickList.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Reflection/HasStaticType.h"
 
 namespace sw
 {
@@ -105,7 +105,7 @@ namespace sw
     void PhysicsComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        _pScenePhysics = &manager.getSubsystem<sw::ScenePhysics>();
+        _pScenePhysics = &manager.getSubsystem<sw::ScenePhysicsSubsystem>();
         _pScenePhysics->registerComponent( this );
         _bBodyCreated = false;
         // 3D 캐릭터 · 강체는 지역 같은 공간 질의의 후보다 — 씬을 훑지 않게 등록 동안 공간 색인에 올린다(점, 반 크기 0).
@@ -113,7 +113,7 @@ namespace sw
                                            : castTo<RigidBodyComponent>( this ) != nullptr           ? &getBodySpatialLayer()
                                                                                                      : nullptr;
         if ( pLayer != nullptr )
-            _spatialEntry = manager.getSubsystem<SceneSpatialGrid>().add( *pLayer, *this, *this, 0.0f );
+            _spatialEntry = manager.getSubsystem<SceneSpatialGridSubsystem>().add( *pLayer, *this, *this, 0.0f );
     }
 
     void PhysicsComponent::onUnregister( GameObjectManager& manager )
@@ -125,7 +125,7 @@ namespace sw
         }
         (void)manager.getFixedStepTickList().remove( *this );
         _pScenePhysics = nullptr;
-        manager.getSubsystem<SceneSpatialGrid>().remove( _spatialEntry );
+        manager.getSubsystem<SceneSpatialGridSubsystem>().remove( _spatialEntry );
         SceneComponent::onUnregister( manager );
     }
 

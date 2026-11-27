@@ -8,8 +8,9 @@
  *          장르 완결 루프 시나리오: `game/playground/automation/restaurantsim_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -22,12 +23,12 @@
 #include "GameFramework/Kits/Genre/Simulation/RestaurantSim/RestaurantSimulation.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Crafting.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Shop.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 namespace sw
@@ -156,6 +157,20 @@ namespace sw
         int32 _dayCount;
         PROPERTY( Category = "Business", DisplayName = "Target Profit", Min = 0 )
         int32 _targetProfit;
+        PROPERTY( Required, Category = "Sound", DisplayName = "RestaurantEventKind Sounds", Tooltip = "Sound event per RestaurantEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<RestaurantEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Buy Sound" )
+        hashed_string _buySound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Station Sound" )
+        hashed_string _stationSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Open Sound" )
+        hashed_string _openSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Close Sound" )
+        hashed_string _closeSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<RestaurantCatalog>    _pCatalog;
         BoundAssetRef<RecipeCatalog>        _pRecipes;

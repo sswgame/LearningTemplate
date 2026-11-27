@@ -27,9 +27,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -41,6 +41,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLCatalogRoot;
     class XMLNode;
 
@@ -241,7 +242,7 @@ namespace sw
         static constexpr float32      kDefaultStepTime  = 0.25f; ///< `stepTime` 을 적지 않은 표의 스텝 길이(초)
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         void               clear();
 
         /** @brief 플래그를 추가합니다. 이미 있으면 그 번호를 반환하고, 개수가 넘치면 비어 있습니다. */
@@ -271,18 +272,18 @@ namespace sw
         void                              setStepTime( float32 stepTime ) { _stepTime = stepTime; }
 
     private:
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool loadFlag( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadStatus( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadMaterial( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadStimulus( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool loadStep( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool readStimulusRule( const XMLNode& node, ElementStimulusRule& outRule, string_view sourceName ) const;
-        [[nodiscard]] bool readStepRule( const XMLNode& node, ElementStepRule& outRule, string_view sourceName ) const;
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool loadFlag( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadStatus( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadMaterial( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadStimulus( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadStep( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool readStimulusRule( const XMLNode& node, ElementStimulusRule& outRule, ValidationContext& context ) const;
+        [[nodiscard]] bool readStepRule( const XMLNode& node, ElementStepRule& outRule, ValidationContext& context ) const;
         /** @brief 이름 속성을 테이블의 번호로 읽습니다. 속성이 없으면 비워 두고 true 를 반환하고, 알 수 없는 이름이면 경고를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool readIndex( const hashed_string& name, const XMLNode& node, const utf8* pAttribute, optional<int32> ( ElementRuleCatalog::*pFind )( const hashed_string& ) const,
-                                      optional<int32>& outIndex,
-                                      string_view      sourceName ) const;
+                                      optional<int32>&   outIndex,
+                                      ValidationContext& context ) const;
 
     private:
         vector<hashed_string>      _listFlag{};

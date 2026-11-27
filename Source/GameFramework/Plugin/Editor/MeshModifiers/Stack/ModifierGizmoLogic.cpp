@@ -185,17 +185,17 @@ namespace sw::editor
         const uint32  axis       = MathUtil::min( axisIndex, 2u );
         const uint32  axisU      = ( axis + 1 ) % 3;
         const uint32  axisV      = ( axis + 2 ) % 3;
-        const float32 coordinate = MeshModifierUtil::getComponent( bounds._min, axis ) + fraction * MeshModifierUtil::getComponent( bounds.getSize(), axis );
-        const float32 arrU[]     = { MeshModifierUtil::getComponent( bounds._min, axisU ), MeshModifierUtil::getComponent( bounds._max, axisU ),
-                                     MeshModifierUtil::getComponent( bounds._max, axisU ), MeshModifierUtil::getComponent( bounds._min, axisU ) };
-        const float32 arrV[]     = { MeshModifierUtil::getComponent( bounds._min, axisV ), MeshModifierUtil::getComponent( bounds._min, axisV ),
-                                     MeshModifierUtil::getComponent( bounds._max, axisV ), MeshModifierUtil::getComponent( bounds._max, axisV ) };
+        const float32 coordinate = MeshModifier::getComponent( bounds._min, axis ) + fraction * MeshModifier::getComponent( bounds.getSize(), axis );
+        const float32 arrU[]     = { MeshModifier::getComponent( bounds._min, axisU ), MeshModifier::getComponent( bounds._max, axisU ),
+                                     MeshModifier::getComponent( bounds._max, axisU ), MeshModifier::getComponent( bounds._min, axisU ) };
+        const float32 arrV[]     = { MeshModifier::getComponent( bounds._min, axisV ), MeshModifier::getComponent( bounds._min, axisV ),
+                                     MeshModifier::getComponent( bounds._max, axisV ), MeshModifier::getComponent( bounds._max, axisV ) };
         for ( uint32 corner = 0; corner < 4; ++corner )
         {
             float3 point{ 0.0f, 0.0f, 0.0f };
-            MeshModifierUtil::setComponent( point, axis, coordinate );
-            MeshModifierUtil::setComponent( point, axisU, arrU[corner] );
-            MeshModifierUtil::setComponent( point, axisV, arrV[corner] );
+            MeshModifier::setComponent( point, axis, coordinate );
+            MeshModifier::setComponent( point, axisU, arrU[corner] );
+            MeshModifier::setComponent( point, axisV, arrV[corner] );
             outListCorner.push_back( point );
         }
         return true;
@@ -206,8 +206,8 @@ namespace sw::editor
         const uint32  axis   = MathUtil::min( axisIndex, 2u );
         const float32 radian = MathUtil::toRadian( angleDegree );
         float3        direction{ 0.0f, 0.0f, 0.0f };
-        MeshModifierUtil::setComponent( direction, ( axis + 1 ) % 3, ::cosf( radian ) );
-        MeshModifierUtil::setComponent( direction, ( axis + 2 ) % 3, ::sinf( radian ) );
+        MeshModifier::setComponent( direction, ( axis + 1 ) % 3, ::cosf( radian ) );
+        MeshModifier::setComponent( direction, ( axis + 2 ) % 3, ::sinf( radian ) );
         return direction;
     }
 
@@ -234,7 +234,7 @@ namespace sw::editor
                                   gizmo.toBaseDirection( float3{ 0.0f, 0.0f, 1.0f } ) };
         // 기준 축 둘레 회전(로드리게스)을 각 열에 건다: 새 회전 = 축 회전 · 지금 회전
         float3 axis{ 0.0f, 0.0f, 0.0f };
-        MeshModifierUtil::setComponent( axis, MathUtil::min( axisIndex, 2u ), 1.0f );
+        MeshModifier::setComponent( axis, MathUtil::min( axisIndex, 2u ), 1.0f );
         const float32 radian   = MathUtil::toRadian( deltaDegree );
         const float32 cosValue = ::cosf( radian );
         const float32 sinValue = ::sinf( radian );

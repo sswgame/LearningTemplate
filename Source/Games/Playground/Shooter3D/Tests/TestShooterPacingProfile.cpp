@@ -2,7 +2,7 @@
 // 모르는 낱말이나 풀 종류에 맞지 않는 낱말이 든 프로필은 오류를 남기고 거절한다(그 프로필로는 감독이 서지 않는다). 파일 · 씬 없음.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 #include "GameFramework/Runtime/Character/AI/SpawnDirector.h"
@@ -31,7 +31,7 @@ namespace
         StringBuilder<constant::buffer::kMax2048> text;
         text.appendFormat( kProfileFormat, pEncounterAttributes, pRewardAttributes );
         AIDirectorProfile profile;
-        const bool        bLoaded = profile.loadFromXMLText( text.view(), "ShooterPacingProfileTest" );
+        const bool        bLoaded = profile.loadFromDetachedText( text.view(), "ShooterPacingProfileTest" );
         SW_EXPECT_TRUE( bLoaded ); // 읽지 못한 프로필의 거절을 낱말 검사의 거절로 세지 않는다
         return bLoaded && ShooterGameModeComponent::hasKnownEffects( profile, "ShooterPacingProfileTest" );
     }
@@ -59,11 +59,11 @@ SW_TEST_CASE( ShooterPacingProfileTest, EnemyKindsMatchTheSpawnTableByID )
 {
     SW_EXPECT_LOG( "ShooterGameMode.SpawnEntryUnknown" );
     SpawnTable table;
-    SW_REQUIRE_TRUE( table.loadFromXMLText( R"(<SpawnTable budgetPerMinute="1" maxBudget="1" startBudget="1">
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<SpawnTable budgetPerMinute="1" maxBudget="1" startBudget="1">
   <Entry id="skeleton" cost="1" weight="1" max="6"/>
   <Entry id="crab" cost="1" weight="1" max="6"/>
 </SpawnTable>)",
-                                            "ShooterPacingProfileTest" ) );
+                                                 "ShooterPacingProfileTest" ) );
     vector<ShooterEnemyKind> listKind( 3 );
     listKind[0]._spawnEntryID = hashed_string( "skeleton" );
     listKind[1]._spawnEntryID = hashed_string( "skeleton" );

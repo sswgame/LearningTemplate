@@ -9,11 +9,11 @@
  */
 #pragma once
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/ThreadSafety.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ObserverSlot.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include <mutex>
 #include <shared_mutex>
@@ -188,22 +188,16 @@ namespace sw
 namespace sw
 {
 #if defined( SW_DO_CHECKS )
-    struct MutexReentryGuard
+    /**
+     * @brief 이 스레드가 잠금 관찰자 훅 안에 있는 동안 서는 재진입 가드입니다. 바깥 가드가 선 동안 잡는 잠금은 관찰자를 다시 부르지 않습니다.
+     * @details 훅 표시는 Engine 이미지의 `mutex.cpp` 에 하나 있고 이 형식의 내보낸 함수로만 만진다. 헤더의 `inline thread_local` 은 Windows 에서 DLL 마다
+     *          따로 생긴다. 그러면 모듈 DLL 에 인라인된 `lock` 이 세운 표시를 검출기(Engine)가 보지 못하고, 검출기가 자기 `_mutex` 를 잡을 때 훅을 다시 타 스스로 멈춘다.
+     */
+    class SW_API MutexReentryGuard
     {
-
-        uint8 _bEntered : 1;
-        MutexReentryGuard()
-            : _bEntered{ _s_bInHook == false }
-        {
-            if ( _bEntered )
-                _s_bInHook = true;
-        }
-
-        ~MutexReentryGuard()
-        {
-            if ( _bEntered )
-                _s_bInHook = false;
-        }
+    public:
+        MutexReentryGuard();
+        ~MutexReentryGuard();
 
         // 복사본이 먼저 소멸하면 바깥 가드가 살아 있는데 훅 표시를 지워 관찰자가 다시 불린다 — 가드는 복사하지 않는다.
         MutexReentryGuard( const MutexReentryGuard& )            = delete;
@@ -212,15 +206,10 @@ namespace sw
         explicit operator bool() const { return _bEntered; }
 
         /** @brief 이 스레드가 지금 관찰자 훅 안인지입니다. */
-        static bool isInHook() { return _s_bInHook; }
+        static bool isInHook();
 
     private:
-        /**
-         * @brief 이 스레드가 지금 교착 감지 훅 안인지입니다. 프로그램(모듈)에 하나여야 합니다.
-         * @details 주의: 헤더의 익명 네임스페이스에 두면 번역 단위마다 따로 생깁니다(ODR 위반). 그러면 감지기 파일(`DeadlockDetector.cpp`)
-         *          의 플래그가 부른 쪽 것과 달라, 감지기 자신의 `_mutex` 가 훅을 다시 타 방금 잡은 락을 또 잡으려다 스스로 멈출 수 있습니다.
-         */
-        static inline thread_local bool _s_bInHook{ false };
+        uint8 _bEntered : 1;
     };
 
     inline void mutex::notifyLockAttempt( void* pLock )

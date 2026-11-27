@@ -5,11 +5,11 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 namespace sw
 {
@@ -59,7 +59,7 @@ namespace sw::editor
         /**
          * @brief 오브젝트를 에디터 클립보드에 서브트리째 복사합니다. 선택한 것 안의 자손은 한 번만 복사하며, 복사한 루트 수를 반환합니다.
          * @details 클립보드는 상태 바이트이므로 씬을 바꿔도 남는다. 다른 씬에 붙여 넣을 수 있다(유니티와 언리얼의 Ctrl+C/V).
-         *          버퍼는 Engine 의 `ObjectClipboard` 라 에디터 모듈을 핫 리로드해도 비워지지 않는다.
+         *          버퍼는 Engine 의 `ObjectClipboardSubsystem` 라 에디터 모듈을 핫 리로드해도 비워지지 않는다.
          */
         static uint32 copyObjects( const vector<GameObject*>& listObject );
         /** @brief 클립보드의 오브젝트를 @p pManager 의 루트로 붙여 넣습니다. 되돌리기 항목은 하나이며, 붙여 넣은 루트를 선택합니다. */
@@ -75,7 +75,7 @@ namespace sw::editor
         static void setActive( EditorTransaction& transaction, GameObject* pObj, bool bActive );
         /**
          * @brief 타입 이름으로 컴포넌트를 붙이고 Undo 에 기록합니다. 붙이지 못하면 nullptr 입니다.
-         * @details 새 컴포넌트에 `onPostLoad` 를 호출한다. 기본값이 그 상태이고, 값을 리소스로 바꾸는 곳이 거기다(메시, 머티리얼).
+         * @details 새 컴포넌트에 `onPostLoad` 를 호출한다. 기본값이 그 상태이고, 값을 에셋으로 바꾸는 곳이 거기다(메시, 머티리얼).
          *          에디터에서 컴포넌트를 만드는 경로는 모두 이 함수(또는 `onPostLoad` 를 호출하는 붙여넣기)를 지난다. 매니저에 바로 붙이면
          *          기록도 dirty 도 남지 않아 되돌릴 수 없고 저장을 묻지 않고 사라지며, 붙인 메시는 플레이 전까지 그려지지 않는다.
          */

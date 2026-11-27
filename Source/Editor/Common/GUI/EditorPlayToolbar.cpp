@@ -16,8 +16,8 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Config/GameAutoplay.h"
-#include "Engine/Config/GameTimeScale.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -43,12 +43,12 @@ namespace sw::editor
              */
             static bool drawNetPlayControls( const EditorPlayToolbarViewState& state )
             {
-                EditorNetPlaySettings settings = state._netSettings;
-                if ( EditorNetModeCombo::draw( settings, state._bNetRunning != SW_FALSE, "toolbar.netMode" ) )
-                    getModel().setNetSettings( settings ); // 바뀐 구성은 다음 Play 에 쓰인다
+                EditorNetPlayOptions playOptions = state._netPlayOptions;
+                if ( EditorNetModeCombo::draw( playOptions, state._bNetRunning != SW_FALSE, "toolbar.netMode" ) )
+                    getModel().setNetPlayOptions( playOptions ); // 바뀐 구성은 다음 Play 에 쓰인다
                 // 툴바는 한 줄 높이다 — 뒤 단추(Standalone 이면 에디터 안 Play)가 다음 줄로 내려가면 잘려 눌리지 않는다.
                 ImGui::SameLine();
-                if ( settings._mode == EditorNetMode::Standalone && state._bNetRunning == SW_FALSE )
+                if ( playOptions._mode == EditorNetMode::Standalone && state._bNetRunning == SW_FALSE )
                     return false;
                 if ( state._bNetRunning == SW_FALSE )
                 {
@@ -158,7 +158,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 float32 timeScale = state._timeScale;
                 ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldShortEm" ) );
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##TimeScale" ), &timeScale, 0.01f, GameTimeScale::kMinScale, GameTimeScale::kMaxScale, "x%.2f" ) )
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##TimeScale" ), &timeScale, 0.01f, GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, "x%.2f" ) )
                     getModel().setTimeScale( timeScale );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayTimeScale" ) );
                 // 되돌리기는 보이는 메뉴 항목이다(예전에는 오른쪽 클릭이 말없이 x1 로 되돌렸다 — 숨은 동작).

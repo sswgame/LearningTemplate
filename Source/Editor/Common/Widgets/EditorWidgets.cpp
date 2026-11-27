@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -20,11 +20,11 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -158,7 +158,7 @@ namespace sw::editor
         const vector<string_view> listExtension = splitExtensions( filter );
         for ( const string_view extension : listExtension )
         {
-            if ( FileUtil::hasExtension( path, extension ) )
+            if ( PathText::hasExtension( path, extension ) )
                 return true;
         }
         return listExtension.empty();
@@ -383,7 +383,7 @@ namespace sw::editor
     {
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
 
-        // 값은 `EditorWorkspace` 의 기즈모 조작 번호다. 여기 숫자는 그 표현일 뿐이고, 뜻은 워크스페이스가 정한다(ImGuizmo OPERATION 과 짝이다).
+        // 값은 `EditorWorkspaceSubsystem` 의 기즈모 조작 번호다. 여기 숫자는 그 표현일 뿐이고, 뜻은 워크스페이스가 정한다(ImGuizmo OPERATION 과 짝이다).
         // 세 엔진 모두 이동 · 회전 · 크기를 아이콘 단추로 둔다 — 글자 라디오는 좁은 뷰포트에서 잘린다.
         struct GizmoButton
         {
@@ -402,22 +402,23 @@ namespace sw::editor
             SW_LOCKEY( "EdCommon", "GizmoRotate" ),
             SW_LOCKEY( "EdCommon", "GizmoScale" ),
         };
-        const int32 operation = editorContext.getSubsystem<EditorWorkspace>().getGizmoOperation();
-        for ( int32 index = 0; index < 3; ++index )
+        const GizmoOperation operation = editorContext.getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
+        for ( int32 index = 0; index < static_cast<int32>( GizmoOperation::Count ); ++index )
         {
-            const GizmoButton& button = kArrGizmoButton[index];
-            if ( drawIconToggle( button._pID, EditorIconGlyphTable::findGlyphByName( button._pIconName ), operation == index, arrTooltip[index] ) )
-                editorContext.getSubsystem<EditorWorkspace>().setGizmoOperation( index );
+            const GizmoButton&   button          = kArrGizmoButton[index]; // 단추 표는 GizmoOperation 순서다
+            const GizmoOperation buttonOperation = static_cast<GizmoOperation>( index );
+            if ( drawIconToggle( button._pID, EditorIconGlyphTable::findGlyphByName( button._pIconName ), operation == buttonOperation, arrTooltip[index] ) )
+                editorContext.getSubsystem<EditorWorkspaceSubsystem>().setGizmoOperation( buttonOperation );
             EditorSelfTestMarks::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
                 ImGui::SameLine();
         }
 
-        const bool bLocalSpace = editorContext.getSubsystem<EditorWorkspace>().isGizmoLocalSpace();
+        const bool bLocalSpace = editorContext.getSubsystem<EditorWorkspaceSubsystem>().isGizmoLocalSpace();
         if ( drawToggleIconButton( "##gizmoSpace", bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_EDITOR_ICON( "Globe" ),
                                    SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
                                    SW_LOCKEY( "EdCommon", "GizmoWorldSpace" ) ) )
-            editorContext.getSubsystem<EditorWorkspace>().setGizmoLocalSpace( bLocalSpace == false );
+            editorContext.getSubsystem<EditorWorkspaceSubsystem>().setGizmoLocalSpace( bLocalSpace == false );
         EditorSelfTestMarks::recordFormat( "%#.space", pMarkScope );
     }
 
@@ -876,16 +877,16 @@ namespace sw::editor
         (void)EditorInputGUI::beginDragSource( payload, pRelativePath, bAllowNullID ); // 끌기가 시작됐는지는 쓰지 않는다
     }
 
-    uint64 EditorWidgets::registerAssetPayload( string_view resourceID )
+    uint64 EditorWidgets::registerAssetPayload( string_view assetID )
     {
         // 한 에셋은 한 id — 디스크 경로를 올리면 같은 에셋이 다른 id 가 된다.
-        SW_ASSERT( FileUtil::isAbsolutePath( resourceID ) == false );
-        return EditorInputGUI::registerPayloadName( EditorPayloadKind::Asset, resourceID );
+        SW_ASSERT( PathText::isAbsolutePath( assetID ) == false );
+        return EditorInputGUI::registerPayloadName( EditorPayloadKind::Asset, assetID );
     }
 
-    bool EditorWidgets::findAssetPayload( uint64 id, string& outResourceID )
+    bool EditorWidgets::findAssetPayload( uint64 id, string& outAssetID )
     {
-        return EditorInputGUI::findPayloadName( EditorPayloadKind::Asset, id, outResourceID );
+        return EditorInputGUI::findPayloadName( EditorPayloadKind::Asset, id, outAssetID );
     }
 
     bool EditorWidgets::acceptAssetDrop( string& outPath )

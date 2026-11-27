@@ -4,20 +4,20 @@
  *        ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
  * @details 색 그대로(RGBA)는 GPU 텍스처를 그대로 ImGui 이미지로 등록하고, 채널 하나 · 깊이(선형화) · 픽셀 값은 렌더 스레드가 CPU 로 읽은 스냅샷으로 만든다.
  *          스냅샷은 타깃을 고를 때, 다시 읽기를 요청할 때, 자동일 때 간격마다 다시 읽는다. 렌더 타깃 보기는 문서 데이터가 아니라 되돌리기에 남지 않는다.
- * @note 목록은 `RenderTargetRegistry` 의 스냅샷이다. 렌더 스레드가 트랜지언트를 다시 만드는 동안 이미 사라진 핸들을 그리지 않도록, 세대 번호가 바뀌면 목록을 다시 가져오고 등록을 놓는다.
+ * @note 목록은 `RenderTargetRegistrySubsystem` 의 스냅샷이다. 렌더 스레드가 트랜지언트를 다시 만드는 동안 이미 사라진 핸들을 그리지 않도록, 세대 번호가 바뀌면 목록을 다시 가져오고 등록을 놓는다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Panels/RenderTarget/Model/RenderTargetViewSettings.h"
+#include "Editor/Panels/RenderTarget/Model/RenderTargetViewOptions.h"
 
-#include "Engine/Graphics/Debug/RenderTargetRegistry.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistry.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 
 namespace sw::editor
@@ -28,17 +28,19 @@ namespace sw::editor
         vector<RenderTargetInfo> _listTarget{};         ///< 레지스트리 목록 사본(목록이 바뀐 프레임에만 다시 복사한다)
         uint64                   _listSerial{ 0 };      ///< 사본이 속한 목록 번호(`RenderTargetViewModel` 이 다시 가져올 때마다 늘린다)
         string                   _selectedName{};       ///< 고른 타깃 이름(없으면 빈 글)
-        RenderTargetViewSettings _viewSettings{};       ///< 채널과 깊이 보기 설정
+        RenderTargetViewOptions  _viewOptions{};        ///< 채널과 깊이 보기 설정
         void*                    _pLiveTextureID{};     ///< 고른 타깃의 GPU 텍스처를 등록한 ImGui id(깊이 · 등록 실패는 nullptr)
         void*                    _pSnapshotTextureID{}; ///< CPU 스냅샷으로 만든 미리보기 이미지의 ImGui id(아직 없으면 nullptr)
         float2                   _snapshotDepthRange{ 0.0f, 1.0f };
-        float4                   _probedPixel{};            ///< 마지막으로 읽은 픽셀 값
-        int2                     _probedTexel{};            ///< 마지막으로 읽은 픽셀 좌표
-        uint32                   _mip{ 0 };                 ///< 읽어 보는 밉(고른 타깃의 밉 수 안)
-        FrameDebuggerSettings    _frameDebugger{};          ///< 프레임 디버거의 멈춤 지점(렌더 디버거 창과 같은 우편함 — 이 그림이 그 지점까지 그린 것인지)
-        uint8                    _bHasSnapshot{ SW_FALSE }; ///< 고른 타깃의 CPU 스냅샷이 있다
-        uint8                    _bAutoRefresh{ SW_FALSE }; ///< 일정 간격으로 스냅샷을 다시 읽는다
-        uint8                    _bProbedPixel{ SW_FALSE }; ///< `_probedPixel` 이 유효하다
+        RenderTargetHistogram    _histogram{};               ///< 스냅샷 값의 분포(`_bHasHistogram` 이 참일 때만 뜻이 있다)
+        float4                   _probedPixel{};             ///< 마지막으로 읽은 픽셀 값
+        int2                     _probedTexel{};             ///< 마지막으로 읽은 픽셀 좌표
+        uint32                   _mip{ 0 };                  ///< 읽어 보는 밉(고른 타깃의 밉 수 안)
+        FrameDebuggerSettings    _frameDebugger{};           ///< 프레임 디버거의 멈춤 지점(렌더 디버거 창과 같은 우편함 — 이 그림이 그 지점까지 그린 것인지)
+        uint8                    _bHasSnapshot{ SW_FALSE };  ///< 고른 타깃의 CPU 스냅샷이 있다
+        uint8                    _bHasHistogram{ SW_FALSE }; ///< `_histogram` 이 고른 타깃의 스냅샷에서 센 것이다
+        uint8                    _bAutoRefresh{ SW_FALSE };  ///< 일정 간격으로 스냅샷을 다시 읽는다
+        uint8                    _bProbedPixel{ SW_FALSE };  ///< `_probedPixel` 이 유효하다
     };
 
     /** @brief 미리보기 위 한 픽셀을 읽은 결과입니다(값만). */
@@ -88,6 +90,10 @@ namespace sw::editor
         void setAutoDepthRange( bool bAutoRange );
         /** @brief 깊이 선형화에 쓰는 가까운 · 먼 면을 정합니다. */
         void setDepthPlanes( float32 nearPlane, float32 farPlane );
+        /** @brief 값 범위를 고정할지 정합니다(미리보기 · 분포를 다시 만든다). */
+        void setFixedRange( bool bFixed );
+        /** @brief 고정 범위의 아래 · 위 끝을 정합니다(`RenderTargetViewOptions::setValueRange`). */
+        void setValueRange( float32 low, float32 high );
         /**
          * @brief 고른 타깃의 스냅샷에서 미리보기 좌표 @p localPos (그린 크기 @p drawSize 안)의 픽셀을 읽어 @p outProbe 에 채웁니다. 마지막 읽은 값으로도 남긴다.
          * @return 스냅샷이 없거나 좌표가 밖이면 false 입니다.
@@ -126,7 +132,7 @@ namespace sw::editor
         /** @brief 그 id 가 가리키는 RHI 텍스처 핸들입니다. 같으면 다시 등록하지 않습니다. */
         RHITextureHandle _previewTexture;
 
-        RenderTargetViewSettings _viewSettings;
+        RenderTargetViewOptions _viewOptions;
         /** @brief 고른 타깃을 CPU 로 읽은 마지막 결과입니다. `_texture` 가 고른 타깃과 다르면 쓰지 않습니다. */
         RenderTargetReadback _snapshot;
         /**
@@ -139,8 +145,10 @@ namespace sw::editor
         void*         _pSnapshotTextureID;
         /** @brief 미리보기 이미지를 만들 때 쓴 깊이 범위입니다. 회색 0 ~ 1 에 대응합니다. */
         float2 _snapshotDepthRange;
-        float4 _probedPixel;
-        int2   _probedTexel;
+        /** @brief 마지막 스냅샷의 값 분포입니다. 미리보기 이미지와 같은 때(새 스냅샷 · 보기 설정 바뀜) 다시 센다. */
+        RenderTargetHistogram _histogram;
+        float4                _probedPixel;
+        int2                  _probedTexel;
         /** @brief 읽어 보는 밉입니다. 고른 타깃이 바뀌어 밉 수 밖이 되면 0 으로 돌린다. */
         uint32 _mip;
         /** @brief 처리를 기다리는 읽기 요청 번호입니다. 0 이면 없습니다. */
@@ -152,5 +160,6 @@ namespace sw::editor
         uint8 _bSnapshotImageDirty;
         uint8 _bAutoRefresh;
         uint8 _bProbedPixel;
+        uint8 _bHasHistogram; ///< `_histogram` 이 지금 스냅샷에서 센 것이다
     };
 } // namespace sw::editor

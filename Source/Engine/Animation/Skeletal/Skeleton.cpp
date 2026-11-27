@@ -11,8 +11,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -298,7 +298,7 @@ namespace sw
         return bValid;
     }
 
-    bool Skeleton::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool Skeleton::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return loadComposed( xml, sourceLabel, AssetComposeContext::forMerge( &Skeleton::mergeVariantText ) );
     }
@@ -325,7 +325,7 @@ namespace sw
             const DataInheritanceLayer& layer = listLayer[index];
             SkeletonVariant             variant;
             Skeleton                    merged;
-            if ( ConfigManager::readConfigXMLDocument( &variant, *SkeletonVariant::StaticType(), layer._text, layer._id.c_str() ) == false || merged.applyVariant( variant, skeleton, layer._id ) == false )
+            if ( ConfigSubsystem::readConfigXMLDocument( &variant, *SkeletonVariant::StaticType(), layer._text, layer._id.c_str() ) == false || merged.applyVariant( variant, skeleton, layer._id ) == false )
                 return false;
             skeleton = std::move( merged );
         }
@@ -343,7 +343,7 @@ namespace sw
     {
         // 키는 대소문자까지 맞아야 하고, 모르는 속성 · 자식 · 빠진 칸 · 읽지 못한 값은 오류다(`readConfigXMLDocument` 가 로그로 알린다).
         const string label{ sourceLabel };
-        if ( ConfigManager::readConfigXMLDocument( this, *StaticType(), xml, label.c_str() ) && rebuildFromLoaded( sourceLabel ) )
+        if ( ConfigSubsystem::readConfigXMLDocument( this, *StaticType(), xml, label.c_str() ) && rebuildFromLoaded( sourceLabel ) )
             return true;
         clear();
         return false;
@@ -422,11 +422,11 @@ namespace sw
         const string_view stemPath = skeletonPath.substr( 0, skeletonPath.size() - kExtension.size() );
         string_view       folder;
         string_view       stem;
-        FileUtil::splitPath( stemPath, folder, stem );
+        PathText::splitPath( stemPath, folder, stem );
         if ( folder.empty() == false )
             folder.remove_suffix( 1 ); // 끝 구분자
         string_view folderName;
-        FileUtil::getFileNamePart( folder, folderName );
+        PathText::getFileNamePart( folder, folderName );
         // 임포트 옆 폴더(폴더 이름 = 파일 이름)는 다시 임포트할 때 지워진다. 그 밖의 메시 옆에 둔다.
         string path = ( folder.empty() == false && folderName == stem ) ? string{ folder } : string{ stemPath };
         path.append( extension.data(), extension.size() );

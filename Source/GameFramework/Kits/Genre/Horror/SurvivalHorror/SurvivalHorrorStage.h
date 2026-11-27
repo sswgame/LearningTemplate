@@ -5,7 +5,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -29,7 +29,8 @@ namespace sw
         Deduction,    ///< 추리 `_id` 를 `_answer` 로 낸다(가진 단서는 이어 준다)
         SavePoint,    ///< 세이브한다
         ItemBox,      ///< 비었으면 가방의 첫 물건을 넣고, 들었으면 첫 물건을 꺼낸다
-        Monster       ///< 괴물 `_id` — 방에 들면 목격하고 쓰면 싸운다
+        Monster,      ///< 괴물 `_id` — 방에 들면 목격하고 쓰면 싸운다
+        Count
     };
 
     /** @brief 쓸 수 있는 자리 하나입니다. */

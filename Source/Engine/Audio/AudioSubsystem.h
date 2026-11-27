@@ -5,7 +5,7 @@
  * @note 볼륨과 음소거는 이 서비스가 관리합니다. 값 범위(0~1 클램프)와 "음소거는 master 버스에만 건다"는 규칙은 여기에만 적습니다.
  *       값은 같은 이름의 믹서 버스 사용자 볼륨으로 엔진에 전달됩니다.
  * @note 장치가 없으면(Null 백엔드, 장치를 열지 못한 Windows, 테스트) `update` 가 흐른 시간만큼 엔진을 버퍼에 렌더합니다.
- *       재생 상태(끝남, 음악 박자, 가상 보이스)는 장치가 있을 때와 같이 진행합니다. 렌더한 블록은 리스너 등록(`AudioRenderListener.h` — 개발 덤프 `DevTools/Client/Audio/AudioDumpBuffer.cpp` 가 붙는다)에 넘깁니다.
+ *       재생 상태(끝남, 음악 박자, 가상 보이스)는 장치가 있을 때와 같이 진행합니다. 렌더한 블록은 리스너 등록(`AudioRenderListener.h` — 개발 덤프 `DevTools/Client/Audio/AudioDumpSubsystem.cpp` 가 붙는다)에 넘깁니다.
  * @note 출력 형식은 협상합니다. 백엔드가 장치를 열어 채널 수와 마스크를 알려 주면(`openDevice`), 스피커 모드(`audio.speakerMode` → `setSpeakerMode`)로 레이아웃을
  *       정하고(`resolveLayout`) 엔진을 그 레이아웃으로 만든 뒤 장치가 엔진을 당기기 시작합니다(`startOutput`). 장치가 그만큼의 채널을 갖지 않는 명시 모드는 오류로 멈춥니다.
  */
@@ -14,7 +14,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -23,7 +23,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioTypes.h"
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Presentation/IEngineAudioDriver.h"
@@ -65,6 +65,9 @@ namespace sw
         void               setObjectParameter( const GameObject& object, const hashed_string& name, float32 value ) override;
         void               setParameter( const hashed_string& name, float32 value ) override;
         void               stop( SoundPlayingID playingID, float32 fadeSeconds ) override;
+        SoundEmitterID     postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override;
+        void               updateHeldEmitter( SoundEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) override;
+        void               releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, float32 fadeSeconds ) override;
 
     private:
         /** @brief 오디오 엔진입니다. 서비스가 서지 않았으면 nullptr 입니다. */
@@ -189,7 +192,7 @@ namespace sw
         /**
          * @brief 클립 하나를 비동기로 재생합니다. 디코드는 워커에서 합니다.
          * @param bus 보낼 버스입니다. 비어 있으면 `sfx` 입니다(`voice`, `ambient`, `ui` 등).
-         * @return 경로가 비었거나 리소스가 없으면 false 를 반환합니다.
+         * @return 경로가 비었거나 에셋이 없으면 false 를 반환합니다.
          */
         bool play( const AssetID& assetID, const hashed_string& bus = hashed_string{} );
 
@@ -215,7 +218,7 @@ namespace sw
         /** @brief 마지막으로 요청된 배경음악 경로입니다. 재생 중이 아니면 비어 있습니다. 요청 시점에 정해집니다. */
         string getMusicPath() const { return _musicPath; }
 
-        /** @brief 믹서 그래프를 리소스에서 읽어 교체합니다(게임이 자기 그래프를 쓸 때). 읽기나 검사에 실패하면 false 를 반환하고 현재 그래프를 그대로 씁니다. */
+        /** @brief 믹서 그래프를 에셋에서 읽어 교체합니다(게임이 자기 그래프를 쓸 때). 읽기나 검사에 실패하면 false 를 반환하고 현재 그래프를 그대로 씁니다. */
         [[nodiscard]] bool loadMixer( const AssetID& assetID );
         /** @brief 마지막으로 읽은 믹서 그래프의 에셋 경로입니다. 코드의 기본 그래프를 쓰면 비어 있습니다. */
         const string& getMixerPath() const { return _mixerPath; }

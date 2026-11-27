@@ -6,9 +6,9 @@
  */
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionUpdateQueue.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
@@ -25,7 +25,7 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, SelectionIsOutsideUndoHistory )
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::editor::EditorSelection selection;
+    sw::editor::EditorSelectionSubsystem selection;
     selection.bindPreviewScope( scene, stack );
 
     sw::GameObject* pFirst  = scene.getObjectManager()->createGameObject( sw::hashed_string( "First" ) );
@@ -51,7 +51,7 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, UndoNotificationsWaitForTheUI )
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::editor::EditorSelection selection;
+    sw::editor::EditorSelectionSubsystem selection;
     selection.bindPreviewScope( scene, stack );
 
     sw::GameObject* pKept     = scene.getObjectManager()->createGameObject( sw::hashed_string( "Kept" ) );

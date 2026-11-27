@@ -57,7 +57,6 @@ struct Shadow
     static float findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound );
     static float filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float radiusTexels );
     static float linearizePerspectiveDepth( float ndcDepth, float nearPlane, float farPlane );
-    static float4 loadCascade( uint cascadeIndex );
     static float sampleCascade( uint cascadeIndex, float3 worldPosition, float3 worldNormal, out bool outInside );
     static float sampleAtWorld( float3 worldPosition, float3 worldNormal );
 };
@@ -99,6 +98,20 @@ struct SkyLight
     static bool isEnabled();
     static float3 sampleSpecular( float3 direction, float roughness );
     static float3 sampleDiffuse( float3 normal );
+};
+
+/**
+ * @brief 사각형 면광원의 LTC 적분(Heitz · Dupuy · Hill · Neubelt 2016). 원소 하나의 셰이딩은 LightData::evaluateRectLight 다.
+ * @details 표(C++ LTCTable, 프로브 버퍼 t13)는 GGX 엽을 코사인 분포로 되돌리는 M⁻¹ 과 반사율이다. 꼭짓점을 M⁻¹ 로 옮겨 코사인의 다각형 적분(변마다 닫힌 꼴)으로 반사를 푼다.
+ *          지평선 자르기는 다각형을 자르지 않고 구 근사(ShadingMath::computeLTCClippedSphereFormFactor)로 한다. 언리얼 Rect Light 도 같은 LTC 다(기억에 의존한 비교).
+ */
+struct RectLight
+{
+    static float3 toLocal( float3 vec, float3 tangent, float3 bitangent, float3 normal );
+    static float3 integrateEdge( float3 from, float3 to );
+    static float3 integrateQuad( float3 corner0, float3 corner1, float3 corner2, float3 corner3 );
+    static float3 applyInverseMatrix( float4 inverseMatrix, float3 vec );
+    static void loadTable( uint firstElement, float roughness, float normalDotView, out float4 outInverseMatrix, out float4 outAmplitude );
 };
 
 /** @brief 조명 식 — 포워드와 디퍼드가 같은 함수를 부른다. */
@@ -181,14 +194,6 @@ static float Shadow::linearizePerspectiveDepth( float ndcDepth, float nearPlane,
     return nearPlane * farPlane / max( farPlane - ndcDepth * ( farPlane - nearPlane ), 1e-6f );
 }
 
-/** @brief 캐스케이드 c 의 상수(배율, 이동 x, 이동 y, 깊이 끝)입니다. */
-static float4 Shadow::loadCascade( uint cascadeIndex )
-{
-    return ( cascadeIndex == 0u ) ? g_ShadowCascade0 : ( cascadeIndex == 1u ) ? g_ShadowCascade1
-                                                 : ( cascadeIndex == 2u )     ? g_ShadowCascade2
-                                                                              : g_ShadowCascade3;
-}
-
 /**
  * @brief 방향광 캐스케이드 하나에서 가림을 잽니다(1 = 빛). 그 캐스케이드 볼륨 밖이면 @p outInside 가 false 이고 값은 1 이다.
  * @details 캐스케이드는 기준 볼륨(g_LightViewProj)과 빛 회전 · 깊이 구간이 같아 xy 만 배율 · 이동으로 옮긴다. 텍셀이 배율만큼 작으므로
@@ -196,7 +201,7 @@ static float4 Shadow::loadCascade( uint cascadeIndex )
  */
 static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, float3 worldNormal, out bool outInside )
 {
-    const float4 cascade        = Shadow::loadCascade( cascadeIndex );
+    const float4 cascade        = ShadowCascade::load( cascadeIndex );
     const float  scale          = cascade.x;
     const float3 samplePosition = worldPosition + worldNormal * ( g_ShadowParams.z / scale );
     const float4 lightClip      = mul( float4( samplePosition, 1.0f ), g_LightViewProj );
@@ -256,22 +261,17 @@ static float Shadow::sampleAtWorld( float3 worldPosition, float3 worldNormal )
     float result = 1.0f;
     if ( g_ShadowMapIndex != kInvalidIndex )
     {
-        const uint  cascadeCount = (uint)( g_ShadowCascadeLayout.x + 0.5f );
+        const uint  cascadeCount = ShadowCascade::count();
         const float viewDepth    = mul( float4( worldPosition, 1.0f ), g_ViewProj ).w;
-        uint        cascadeIndex = cascadeCount;
-        SW_UNROLL for ( uint index = 0u; index < SW_SHADOW_CASCADE_MAX; ++index )
-        {
-            if ( cascadeIndex == cascadeCount && index < cascadeCount && viewDepth <= Shadow::loadCascade( index ).w )
-                cascadeIndex = index;
-        }
+        const uint  cascadeIndex = ShadowCascade::select( viewDepth );
         if ( cascadeIndex < cascadeCount )
         {
             bool        bInside    = false;
             const float first      = Shadow::sampleCascade( cascadeIndex, worldPosition, worldNormal, bInside );
             result                 = first;
             const uint  nextIndex  = cascadeIndex + 1u;
-            const float splitEnd   = Shadow::loadCascade( cascadeIndex ).w;
-            const float splitStart = ( cascadeIndex == 0u ) ? 0.0f : Shadow::loadCascade( cascadeIndex - 1u ).w;
+            const float splitEnd   = ShadowCascade::load( cascadeIndex ).w;
+            const float splitStart = ( cascadeIndex == 0u ) ? 0.0f : ShadowCascade::load( cascadeIndex - 1u ).w;
             const float blendWidth = max( ( splitEnd - splitStart ) * g_ShadowCascadeLayout.z, 1e-4f );
             const float blend      = saturate( ( viewDepth - ( splitEnd - blendWidth ) ) / blendWidth );
             const bool  bUseNext   = nextIndex < cascadeCount && ( bInside == false || blend > 0.0f );
@@ -283,7 +283,7 @@ static float Shadow::sampleAtWorld( float3 worldPosition, float3 worldNormal )
             }
             // 그림자 거리 끝 — g_ShadowCascadeLayout.w 에서 마지막 캐스케이드 끝까지 1 로 옅어진다(언리얼 ShadowDistanceFadeoutFraction). 1e30 이면 옅어지지 않는다.
             const float fadeStart = g_ShadowCascadeLayout.w;
-            const float shadowEnd = Shadow::loadCascade( cascadeCount - 1u ).w;
+            const float shadowEnd = ShadowCascade::load( cascadeCount - 1u ).w;
             const float fade      = saturate( ( viewDepth - fadeStart ) / max( shadowEnd - fadeStart, 1e-4f ) );
             result                = lerp( result, 1.0f, fade );
         }
@@ -362,10 +362,11 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float 
     if ( _params.x > 0.5f )
         shadow = ( lightType == SW_LIGHT_TYPE_DIRECTIONAL ) ? directionalShadow : sampleLocalShadow( worldPosition, worldNormal );
     // 접촉 그림자 — 채널(_extra.z = 채널 + 1, C++ FrameShadowData::populateContactShadows)을 받은 3D 빛만 그 마스크 채널을 읽는다. 화면 자리는 월드 점을 투영해 구한다
-    // (포워드 · 디퍼드가 같은 식). 패스가 마스크를 걸지 않았으면 1 이다. 방향광은 그림자 맵과 같은 세기(g_ShadowParams.y)로 어두워진다. 2D 빛의 _extra.z 는 다른 뜻이라 보지 않는다.
-    const uint channel  = (uint)( _extra.z + 0.5f );
-    const bool b3DLight = lightType == SW_LIGHT_TYPE_DIRECTIONAL || lightType == SW_LIGHT_TYPE_POINT || lightType == SW_LIGHT_TYPE_SPOT;
-    if ( b3DLight && channel > 0u )
+    // (포워드 · 디퍼드가 같은 식). 패스가 마스크를 걸지 않았으면 1 이다. 방향광은 그림자 맵과 같은 세기(g_ShadowParams.y)로 어두워진다.
+    // 받는 종류는 처리 마스크가 정한다(C++ populateContactShadows 와 같은 표) — 2D 빛 · 면광원의 _extra.z 는 다른 뜻이라 보지 않는다.
+    const uint channel   = (uint)( _extra.z + 0.5f );
+    const bool bReceives = LightKindMask::has( SW_LIGHT_KIND_CONTACT_SHADOW_MASK, lightType );
+    if ( bReceives && channel > 0u )
     {
         const float4 clip     = mul( float4( worldPosition, 1.0f ), g_ViewProj );
         const float2 screenUv = clip.xy / max( clip.w, 1e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
@@ -376,11 +377,15 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float 
         const float  strength = ( lightType == SW_LIGHT_TYPE_DIRECTIONAL ) ? g_ShadowParams.y : 1.0f;
         shadow                = min( shadow, lerp( 1.0f - strength, 1.0f, contact ) );
     }
+    // 구름 그림자 — 맵은 키 라이트(해) 방향으로 구웠으므로 그 방향의 방향광만 받는다(언리얼 Volumetric Cloud 의 Cloud Shadow on Atmosphere Sun Light). 패스가 걸지 않았으면 1 이다.
+    const bool bKeyDirectional = lightType == SW_LIGHT_TYPE_DIRECTIONAL && dot( _directionType.xyz, g_KeyLightDirIntensity.xyz ) > 0.999f * length( g_KeyLightDirIntensity.xyz );
+    if ( bKeyDirectional )
+        shadow *= PassTexture::sampleCloudShadow( worldPosition, -_directionType.xyz );
     return shadow;
 }
 
 /**
- * @brief 3D 빛 하나가 이 위치에 닿는 방향과 감쇠를 구합니다. 2D 빛 · 2D 그림자 토막이면 false 입니다.
+ * @brief 3D 빛 하나가 이 위치에 닿는 방향과 감쇠를 구합니다. 한 방향으로 줄지 않는 종류(처리 마스크 Punctual 밖 — 면광원 · 2D 빛 · 2D 그림자 토막)면 false 입니다.
  * @param outToLight 표면에서 빛으로 가는 단위 방향
  * @param outAttenuation 거리 · 원뿔 감쇠(방향광은 1). 세기와 색은 곱하지 않는다
  * @details 조명 식이 둘(이 파일의 `Lighting::shadeLights` · 셀 셰이딩 `toon.hlsl`)이어도 "빛이 어디서 얼마나 오는가" 는 한 벌이다 —
@@ -390,8 +395,8 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float 
 bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, out float outAttenuation )
 {
     const uint lightType = (uint)( _directionType.w + 0.5f );
-    // 2D 빛 · 그림자 토막은 빛 받는 스프라이트(lighting_2d.hlsli)의 것이다.
-    const bool bLight3d    = ( lightType <= SW_LIGHT_TYPE_SPOT );
+    // 받는 종류는 처리 마스크가 정한다(C++ LightKindTable). 2D 빛 · 그림자 토막은 빛 받는 스프라이트(lighting_2d.hlsli), 면광원은 evaluateRectLight 의 것이다.
+    const bool bLight3d    = LightKindMask::has( SW_LIGHT_KIND_PUNCTUAL_MASK, lightType );
     float3     toLight     = -_directionType.xyz;
     float      attenuation = 1.0f;
     if ( bLight3d && lightType != SW_LIGHT_TYPE_DIRECTIONAL )
@@ -675,6 +680,124 @@ float4 LightData::sampleReflectionProbe( float3 worldPosition, float3 reflectDir
         radiance                 = ReflectionProbe::sampleRoughness( firstTexel, resolution, levelCount, uv, roughness );
     }
     return float4( radiance, bUsable ? weight : 0.0f );
+}
+
+/** @brief 월드 벡터 @p vec 를 셰이딩 틀(x 탄젠트, y 바이탄젠트, z 노멀)로 옮깁니다. 행렬 곱 대신 내적 셋이다(로컬 행렬의 행 · 열 규약을 백엔드마다 따지지 않는다). */
+static float3 RectLight::toLocal( float3 vec, float3 tangent, float3 bitangent, float3 normal )
+{
+    return float3( dot( vec, tangent ), dot( vec, bitangent ), dot( vec, normal ) );
+}
+
+/** @brief 단위 구 위 변 하나(@p from → @p to, 길이 1)의 벡터 폼 팩터입니다. 무게는 C++ 테스트와 같은 식(ShadingMath::computeLTCEdgeWeight)이다. */
+static float3 RectLight::integrateEdge( float3 from, float3 to )
+{
+    return cross( from, to ) * ShadingMath::computeLTCEdgeWeight( dot( from, to ) );
+}
+
+/**
+ * @brief 꼭짓점 넷(셰이딩 점 기준 벡터, 길이는 아무것)이 이루는 사각형의 벡터 폼 팩터입니다. 차례가 셰이딩 점에서 보아 시계 방향이면 z 가 양수다.
+ * @details 폼 팩터 F 의 z 성분이 지평선 위 다각형의 정확한 코사인 적분 / π 이고, 길이 · z 로 지평선 자르기를 어림한다(computeLTCClippedSphereFormFactor).
+ */
+static float3 RectLight::integrateQuad( float3 corner0, float3 corner1, float3 corner2, float3 corner3 )
+{
+    const float3 v0 = normalize( corner0 );
+    const float3 v1 = normalize( corner1 );
+    const float3 v2 = normalize( corner2 );
+    const float3 v3 = normalize( corner3 );
+    return RectLight::integrateEdge( v0, v1 ) + RectLight::integrateEdge( v1, v2 ) + RectLight::integrateEdge( v2, v3 ) + RectLight::integrateEdge( v3, v0 );
+}
+
+/** @brief 표의 M⁻¹ 칸(m00, m02, m20, m22 — m11 은 1)을 셰이딩 틀 벡터에 곱합니다. */
+static float3 RectLight::applyInverseMatrix( float4 inverseMatrix, float3 vec )
+{
+    return float3( inverseMatrix.x * vec.x + inverseMatrix.y * vec.z, vec.y, inverseMatrix.z * vec.x + inverseMatrix.w * vec.z );
+}
+
+/**
+ * @brief LTC 표를 (거칠기, sqrt(1 - N·V)) 에서 쌍선형으로 읽습니다. 칸 배치는 binding_slots.hlsli 8 절 · C++ LTCTable.h 다.
+ * @details 텍스처가 아니라 프로브 버퍼의 float4 라 쌍선형을 여기서 한다(반사 프로브 sampleLevel 과 같다). 표 끝 칸은 자른다.
+ */
+static void RectLight::loadTable( uint firstElement, float roughness, float normalDotView, out float4 outInverseMatrix, out float4 outAmplitude )
+{
+    const float  lastCell     = (float)( SW_LTC_TABLE_SIZE - 1u );
+    const float2 cell         = saturate( float2( roughness, sqrt( saturate( 1.0f - normalDotView ) ) ) ) * lastCell;
+    const uint2  low          = min( uint2( cell ), uint2( SW_LTC_TABLE_SIZE - 2u, SW_LTC_TABLE_SIZE - 2u ) );
+    const float2 blend        = cell - float2( low );
+    float4       matrixSum    = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    float4       amplitudeSum = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    SW_UNROLL for ( uint corner = 0u; corner < 4u; ++corner )
+    {
+        const uint2  pick    = uint2( corner & 1u, corner >> 1u );
+        const uint2  texel   = low + pick;
+        const float2 axis    = lerp( 1.0f - blend, blend, float2( pick ) );
+        const float  weight  = axis.x * axis.y;
+        const uint   element = firstElement + ( texel.y * SW_LTC_TABLE_SIZE + texel.x ) * SW_LTC_FLOAT4_PER_CELL;
+        matrixSum += LightProbe::loadFromXML( element ) * weight;
+        amplitudeSum += LightProbe::loadFromXML( element + 1u ) * weight;
+    }
+    outInverseMatrix = matrixSum;
+    outAmplitude     = amplitudeSum;
+}
+
+/**
+ * @brief 면광원 원소 하나(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_RECT 배치)가 이 점에 주는 확산 + 반사(빛 색 · 세기 · 창 곱함)입니다.
+ * @param diffuseColor · specularColor · roughness 표면의 바탕 PBR 층(SurfacePBR). 셰이딩 모델의 다른 엽(코트 · 시엔 …)은 면광원에서 빠진다
+ * @details 세기는 복사 휘도 π · I / 면적이다 — 사각형이 아주 작으면 I · cos θ빛 · cos θ면 / d² 라 같은 세기의 역제곱 점광(빛 정면)과 같다(C++ 테스트 RectLightMathTest).
+ *          한 면 빛은 뒤에서 0, 양면 빛은 감은 차례를 뒤집어 같은 식이다. 표가 붙지 않은 원소(_params.w < 0 — 프로브 원소를 모으지 않은 경로)는 0 이다.
+ * @note early-return 이 없다(GL 드라이버 함정, binding.hlsli MorphPool::computeElement).
+ */
+float3 LightData::evaluateRectLight( float3 worldPosition, float3 normal, float3 toView, float3 diffuseColor, float3 specularColor, float roughness )
+{
+    const float3 lightNormal = _directionType.xyz;
+    const float3 widthAxis   = _extra.xyz;
+    const float3 heightAxis  = cross( lightNormal, widthAxis );
+    const float  halfWidth   = _extra.w;
+    const float  halfHeight  = _params.y;
+    const bool   bTwoSided   = _params.z > 0.5f;
+    const float  tableBase   = _params.w;
+    const float3 offset      = worldPosition - _positionRadius.xyz;
+    const float  side        = dot( offset, lightNormal );
+    const bool   bFront      = side > 0.0f;
+    // 창은 사각형에서 잰 거리로 건다 — 경계 구(positionRadius.w)는 감쇠 반경에 반 대각선을 더한 것이다(C++ RectLightComponent::writeGPULightKindProperties).
+    const float2 planar     = float2( dot( offset, widthAxis ), dot( offset, heightAxis ) );
+    const float2 outside    = max( abs( planar ) - float2( halfWidth, halfHeight ), 0.0f );
+    const float  distance   = sqrt( dot( outside, outside ) + side * side );
+    const float  radius     = _positionRadius.w - sqrt( halfWidth * halfWidth + halfHeight * halfHeight );
+    const float  window     = ShadingMath::computeAreaLightWindow( distance, radius );
+    const bool   bReachable = ( bFront || bTwoSided ) && window > 0.0f && tableBase >= 0.0f && g_SwLightProbesIndex != kInvalidIndex;
+    float3       result     = float3( 0.0f, 0.0f, 0.0f );
+    SW_BRANCH if ( bReachable )
+    {
+        // 셰이딩 틀 — x 는 시선을 면에 내린 방향(표를 맞춘 틀과 같다). 시선이 노멀과 나란하면 엽이 노멀 둘레로 대칭이라 아무 탄젠트나 된다.
+        const float3 alongSurface  = toView - normal * dot( normal, toView );
+        const float  alongLength   = length( alongSurface );
+        const float3 anyTangent    = normalize( abs( normal.z ) < 0.999f ? cross( float3( 0.0f, 0.0f, 1.0f ), normal ) : cross( float3( 1.0f, 0.0f, 0.0f ), normal ) );
+        const float3 tangent       = alongLength > 1e-4f ? alongSurface / alongLength : anyTangent;
+        const float3 bitangent     = cross( normal, tangent );
+        const float3 halfWidthVec  = widthAxis * halfWidth;
+        const float3 halfHeightVec = heightAxis * halfHeight;
+        const float3 toCenter      = -offset;
+        const float3 corner0       = RectLight::toLocal( toCenter - halfWidthVec - halfHeightVec, tangent, bitangent, normal );
+        const float3 corner1       = RectLight::toLocal( toCenter + halfWidthVec - halfHeightVec, tangent, bitangent, normal );
+        const float3 corner2       = RectLight::toLocal( toCenter + halfWidthVec + halfHeightVec, tangent, bitangent, normal );
+        const float3 corner3       = RectLight::toLocal( toCenter - halfWidthVec + halfHeightVec, tangent, bitangent, normal );
+        // 꼭짓점 차례는 빛 노멀 쪽에서 보아 반시계라 앞에서 보면 폼 팩터가 음수로 나온다 — 앞이면 뒤집고, 양면 빛의 뒤는 그대로 쓴다.
+        const float  winding       = bFront ? -1.0f : 1.0f;
+        const float3 diffuseVector = RectLight::integrateQuad( corner0, corner1, corner2, corner3 ) * winding;
+        const float  diffuseFactor = ShadingMath::computeLTCClippedSphereFormFactor( length( diffuseVector ), diffuseVector.z );
+        float4       inverseMatrix;
+        float4       amplitude;
+        RectLight::loadTable( (uint)( tableBase + 0.5f ), roughness, saturate( dot( normal, toView ) ), inverseMatrix, amplitude );
+        const float3 specularVector = RectLight::integrateQuad( RectLight::applyInverseMatrix( inverseMatrix, corner0 ), RectLight::applyInverseMatrix( inverseMatrix, corner1 ),
+                                                                RectLight::applyInverseMatrix( inverseMatrix, corner2 ), RectLight::applyInverseMatrix( inverseMatrix, corner3 ) ) *
+                                      winding;
+        const float  specularFactor = ShadingMath::computeLTCClippedSphereFormFactor( length( specularVector ), specularVector.z );
+        const float3 reflectance    = specularColor * amplitude.x + ( 1.0f - specularColor ) * amplitude.y;
+        const float  area           = 4.0f * halfWidth * halfHeight;
+        const float  radiance       = kPi * _colorIntensity.a / max( area, 1e-6f );
+        result                      = ( diffuseColor * diffuseFactor + reflectance * specularFactor ) * _colorIntensity.rgb * ( radiance * window );
+    }
+    return result;
 }
 
 /**
@@ -985,6 +1108,15 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
                 coatReflectionSum += coatReflection.rgb * coatReflection.a;
                 coatReflectionWeight += coatReflection.a;
             }
+            continue;
+        }
+        // 이 고리가 셰이딩하는 종류는 처리 마스크가 정한다(C++ LightKindTable — 2D 빛은 없다).
+        if ( LightKindMask::has( SW_LIGHT_KIND_LIT_MASK, lightType ) == false )
+            continue;
+        // 면광원은 방향 하나로 줄지 않는다 — 사각형 적분(LTC)이 확산 · 반사를 함께 낸다. 바탕 PBR 층만 받는다(셰이딩 모델의 다른 엽은 점 · 방향 빛만).
+        if ( lightType == SW_LIGHT_TYPE_RECT )
+        {
+            lit += light.evaluateRectLight( worldPosition, _normal, _toView, _pbr._diffuseColor, _pbr._specularColor, _pbr._roughness );
             continue;
         }
         float3 toLight;

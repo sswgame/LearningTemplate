@@ -1,0 +1,202 @@
+#include "pch.h"
+
+#include "Engine/Physics/Jolt/JoltJobManager.h"
+
+#include "Core/Concurrency/thread.h"
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
+
+#include "Engine/Foundation/EngineSubsystems.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <thread>
+
+namespace sw
+{
+    namespace
+    {
+        struct JoltJobManagerInternal
+        {
+            /** @brief 이 스레드가 지금 태스크로 잡을 실행 중이면 그 실행 칸 번호, 아니면 -1 입니다(잡 안에서 스텝을 기다릴 때 자기 칸을 건너뛴다). */
+            static thread_local int32 t_executingSlot;
+        };
+        thread_local int32 JoltJobManagerInternal::t_executingSlot{ -1 };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    JoltJobManager::JoltJobManager( uint32 maxJobCount, uint32 maxBarrierCount )
+        : JPH::JobSystemWithBarrier{ maxBarrierCount }
+        , _arrExecutorSlot{}
+        , _jobs{}
+        , _queuedJob{ maxJobCount }
+        , _pTaskManager{ nullptr }
+        , _jobTaskStage{}
+        , _maxConcurrency{ 1 }
+    {
+        _jobs.Init( maxJobCount, maxJobCount );
+        if ( engine::areEngineSubsystemsBound() )
+        {
+            _pTaskManager = &engine::getSubsystem<TaskSubsystem>();
+            // 스테이지는 만들 때 한 번만 쓴다 — 이후 `addTask` 는 원자 연산이라 여러 스레드가 동시에 `QueueJob` 해도 된다.
+            _jobTaskStage   = _pTaskManager->createStage( "JoltJobs" );
+            _maxConcurrency = _pTaskManager->getWorkerCount() + 1;
+        }
+    }
+
+    JoltJobManager::~JoltJobManager()
+    {
+        // 큐에 남은 잡을 여기서 비운다(이미 실행된 잡이면 Execute 가 건너뛴다). 그다음 이미 나간 태스크가 참조를 놓을 때까지 기다린다.
+        for ( Job* pJob = popQueuedJob(); pJob != nullptr; pJob = popQueuedJob() )
+        {
+            pJob->Execute();
+            pJob->Release();
+        }
+        // 이미 나간 태스크가 이 객체를 쥐고 있다. 끝날 때까지 기다린다(기한을 두고 포기하지 않는다 — 오래 걸리면 `waitStage` 가 주기적으로 남은 태스크를 오류로 남긴다).
+        if ( _pTaskManager != nullptr )
+            _pTaskManager->waitStage( _jobTaskStage, "JoltJobManager" );
+    }
+
+    int32 JoltJobManager::GetMaxConcurrency() const
+    {
+        return static_cast<int32>( _maxConcurrency );
+    }
+
+    JPH::JobHandle JoltJobManager::CreateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount )
+    {
+        // 잡 슬롯이 다 찼으면 다른 스레드가 잡을 끝내 슬롯을 돌려줄 때까지 양보하며 다시 확인한다(Jolt JobSystemThreadPool 과 같은 처리).
+        JPH::uint32 index = JPH::FixedSizeFreeList<Job>::cInvalidObjectIndex;
+        for ( ;; )
+        {
+            index = _jobs.ConstructObject( pJobName, color, this, jobFunction, dependencyCount );
+            if ( index != JPH::FixedSizeFreeList<Job>::cInvalidObjectIndex )
+                break;
+            ThreadUtil::yield();
+        }
+        Job* pJob = &_jobs.Get( index );
+
+        // 핸들이 참조 하나를 가진다. 의존이 없으면 바로 큐에 넣는다.
+        JobHandle handle{ pJob };
+        if ( dependencyCount == 0 )
+            QueueJob( pJob );
+        return handle;
+    }
+
+    void JoltJobManager::QueueJob( Job* pJob )
+    {
+        QueueJobs( &pJob, 1 );
+    }
+
+    void JoltJobManager::enqueueJob( Job* pJob )
+    {
+        // 큐가 참조 하나를 가진다. 태스크가 실행한 뒤에 해제한다.
+        pJob->AddRef();
+        while ( _queuedJob.enqueue( pJob ) == false )
+        {
+            // 용량이 살아 있는 잡 상한이라 정말 가득 찼다면 잡 수 계약이 깨진 것이다 — 조용히 버리거나 그 자리에서 돌리지 않고 멈춘다.
+            if ( _queuedJob.size() >= _queuedJob.capacity() )
+                reportFatalError( "JoltJobManager: the job queue is full (%# slots) - more queued jobs than maxJobCount", _queuedJob.capacity() );
+            ThreadUtil::yield(); // 꺼내는 쪽이 칸을 되돌리는 중(잠깐)
+        }
+    }
+
+    void JoltJobManager::QueueJobs( Job** ppJob, JPH::uint jobCount )
+    {
+        if ( _pTaskManager == nullptr )
+        {
+            for ( JPH::uint jobIndex = 0; jobIndex < jobCount; ++jobIndex )
+            {
+                enqueueJob( ppJob[jobIndex] );
+                runQueuedJob();
+            }
+            return;
+        }
+        // 모두 넣은 뒤 한 번만 깨운다(Jolt `JobSystemThreadPool::QueueJobs` 가 세마포어를 한 번 올리는 자리) — 잡마다 깨우면 작은 잡 묶음에서 깨우기가 일보다 크다.
+        TaskSubsystem::SubmitBatch batch{ *_pTaskManager };
+        for ( JPH::uint jobIndex = 0; jobIndex < jobCount; ++jobIndex )
+        {
+            enqueueJob( ppJob[jobIndex] );
+            TaskHandle handle = _pTaskManager->emplaceTask( "JoltJob", SW_DELEGATE_METHOD( TaskDelegate, &JoltJobManager::runQueuedJob, this ) );
+            // 폴백 없음 — 태스크를 못 내면(풀이 바닥났거나 종료 중) 그 자리에서 몰래 돌리지 않고 멈춘다. 스텝을 부른 스레드는 장벽 · `WaitForJobs` 에서 큐를 도우므로
+            // 태스크가 늦어도 끝나지만, 태스크가 아예 없으면 잡 참조가 새고 스텝 순서가 실행마다 달라진다(언리얼 Chaos 도 태스크 그래프가 없으면 스텝을 내지 않는다).
+            if ( handle.isValid() == false )
+                reportFatalError( "JoltJobManager: the task pool refused a physics job (pool exhausted or shutting down)" );
+            // 스텝을 호출한 스레드가 장벽에서 곧바로 기다린다. 게임 스레드의 대량 잡 뒤에 줄을 서지 않게 High 레인으로 낸다.
+            handle.setPriority( TaskPriority::High );
+            _jobTaskStage.addTask( handle ); // 제출 전에 넣는다(스테이지 계약)
+            batch.submit( handle );
+        }
+    }
+
+    void JoltJobManager::FreeJob( Job* pJob )
+    {
+        _jobs.DestructObject( pJob );
+    }
+
+    void JoltJobManager::WaitForJobs( Barrier* pBarrier )
+    {
+        JPH::JobSystemWithBarrier::WaitForJobs( pBarrier );
+        // 칸별 수를 스테이지 대기로 바꾸지 않는다 — 스테이지는 다른 스텝의 잡 태스크까지 세고, 잡 안에서 부르면 자기 태스크를 기다린다(Unity JobHandle 도 장벽 하나만 기다린다).
+        // 장벽에 붙기 전에 끝난 잡은 장벽이 기다리지 않는다. 지금 실행 중인 칸마다 그 실행이 나올 때까지 기다려 선후를 맺는다(파일 머리말 주의).
+        for ( uint32 slotIndex = 0; slotIndex < kMaxExecutorSlotCount; ++slotIndex )
+        {
+            if ( static_cast<int32>( slotIndex ) == JoltJobManagerInternal::t_executingSlot )
+                continue;
+            const ExecutorSlot& slot         = _arrExecutorSlot[slotIndex];
+            const uint64        enteredCount = slot._enterCount.load( std::memory_order_acquire );
+            while ( slot._exitCount.load( std::memory_order_acquire ) < enteredCount )
+            {
+                // 양보 대신 돕는다 — 큐에 남은 잡(다른 장벽의 것이어도)을 이 스레드가 돌린다(Jolt `BarrierImpl::Wait` · 엔진 `waitStage` 의 돕기와 같은 규칙). 큐가 비었을 때만 양보한다.
+                if ( tryRunQueuedJob() == false )
+                    ThreadUtil::yield();
+            }
+        }
+    }
+
+    void JoltJobManager::runQueuedJob()
+    {
+        (void)tryRunQueuedJob(); // 태스크 본문 — 장벽이 먼저 돌려 큐가 비었으면 할 일이 없다
+    }
+
+    bool JoltJobManager::tryRunQueuedJob()
+    {
+        Job* pJob = popQueuedJob();
+        if ( pJob != nullptr )
+        {
+            if ( _pTaskManager != nullptr )
+            {
+                const uint32  slotIndex                 = MathUtil::min( _pTaskManager->getCurrentThreadScratchSlot(), kMaxExecutorSlotCount - 1 );
+                ExecutorSlot& slot                      = _arrExecutorSlot[slotIndex];
+                const int32   previousSlot              = JoltJobManagerInternal::t_executingSlot;
+                JoltJobManagerInternal::t_executingSlot = static_cast<int32>( slotIndex );
+                slot._enterCount.fetch_add( 1, std::memory_order_acq_rel );
+                pJob->Execute();
+                slot._exitCount.fetch_add( 1, std::memory_order_release );
+                JoltJobManagerInternal::t_executingSlot = previousSlot;
+            }
+            else
+            {
+                pJob->Execute();
+            }
+            pJob->Release();
+        }
+        return pJob != nullptr;
+    }
+
+    JPH::JobSystem::Job* JoltJobManager::popQueuedJob()
+    {
+        // 잡마다 태스크 하나가 꺼내므로 "넣은 잡이 남았는데 비었다" 로 돌아가면 그 잡을 꺼낼 태스크가 없어진다. 앞 칸을 예약만 한 생산자가
+        // 있으면(남은 수가 0 이 아니면) 그 생산자가 쓰기를 마칠 때까지 기다린다.
+        Job* pJob = nullptr;
+        while ( _queuedJob.dequeue( pJob ) == false )
+        {
+            if ( _queuedJob.empty() )
+                return nullptr;
+            ThreadUtil::yield();
+        }
+        return pJob;
+    }
+} // namespace sw

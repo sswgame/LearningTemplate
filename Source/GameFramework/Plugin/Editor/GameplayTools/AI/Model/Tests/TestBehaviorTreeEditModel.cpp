@@ -4,7 +4,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
@@ -28,7 +28,8 @@ SW_TEST_CASE( BehaviorTreeEditModelTest, VariantSavesOnlyItsDifference )
       <Action id="rest" task="flag.set" flag="rested"/>
     </Sequence>
   </Selector>
-</BehaviorTree>)XML" ) );
+</BehaviorTree>)XML" )
+                         .has_value() );
     const string baseID = test::ScopedScratchDomain::makeID( "base.bt.xml" ).str();
 
     BehaviorTreeEditModel                    model;

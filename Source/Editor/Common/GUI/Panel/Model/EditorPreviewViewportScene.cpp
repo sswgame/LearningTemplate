@@ -8,8 +8,8 @@
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Environment/Sky/SkyComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -17,7 +17,7 @@
 #include "Engine/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
@@ -77,8 +77,8 @@ namespace sw::editor
     {
         if ( _pScene != nullptr )
             return true;
-        SceneManager& sceneManager = editor::getSubsystem<SceneManager>();
-        _pScene                    = sceneManager.createPreviewScene( sceneName, policy );
+        SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
+        _pScene                      = sceneManager.createPreviewScene( sceneName, policy );
         if ( _pScene == nullptr )
             return false;
         _sceneKey   = sceneManager.getPreviewSceneKey( _pScene );
@@ -86,7 +86,7 @@ namespace sw::editor
         (void)spawnEnvironment( *_pScene, environment ); // 환경이 없어도 씬은 그려진다(키 라이트 폴백)
 
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        _targetID                    = editorContext.getSubsystem<EditorRenderViews>().allocatePreviewTarget();
+        _targetID                    = editorContext.getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
         return true;
     }
 
@@ -98,7 +98,7 @@ namespace sw::editor
         _sceneKey                    = sceneKey;
         _bOwnsScene                  = SW_FALSE;
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        _targetID                    = editorContext.getSubsystem<EditorRenderViews>().allocatePreviewTarget();
+        _targetID                    = editorContext.getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
         return true;
     }
 
@@ -106,11 +106,11 @@ namespace sw::editor
     {
         EditorContext* pContext = editor::findSubsystem<EditorContext>();
         if ( _targetID != 0 && pContext != nullptr )
-            EditorUICommandQueue::postToEditor( EditorUICommand::makeFreePreviewTarget( _targetID ) ); // 타깃은 게임 스레드가 가진다 — 놓기도 명령이다
+            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFreePreviewTarget( _targetID ) ); // 타깃은 게임 스레드가 가진다 — 놓기도 명령이다
         _targetID = 0;
 
-        SceneManager* pSceneManager      = findSubsystem<SceneManager>();
-        const bool    bDestroyOwnedScene = _bOwnsScene && _pScene != nullptr && pSceneManager != nullptr; // 붙인 씬은 가진 쪽이 정리한다
+        SceneSubsystem* pSceneManager      = findSubsystem<SceneSubsystem>();
+        const bool      bDestroyOwnedScene = _bOwnsScene && _pScene != nullptr && pSceneManager != nullptr; // 붙인 씬은 가진 쪽이 정리한다
         if ( bDestroyOwnedScene )
             (void)pSceneManager->destroyPreviewScene( _pScene ); // 매니저가 먼저 종료했으면 그 shutdown 이 이미 정리했다
         _pScene              = nullptr;
@@ -124,7 +124,7 @@ namespace sw::editor
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
         if ( _targetID == 0 )
             return 0;
-        const EditorPreviewTargetState* pTarget = editorContext.getSubsystem<EditorRenderViews>().findUIPreviewTargetState( _targetID );
+        const EditorPreviewTargetState* pTarget = editorContext.getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( _targetID );
         return pTarget != nullptr ? pTarget->_state._renderTarget.getPacked() : 0;
     }
 
@@ -174,20 +174,20 @@ namespace sw::editor
 
     void* EditorPreviewViewport::acquireTargetTexture( const float2& size )
     {
-        EditorRenderViews&              views        = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViews>();
+        EditorRenderViewSubsystem&      views        = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>();
         const uint32                    targetWidth  = static_cast<uint32>( size._x );
         const uint32                    targetHeight = static_cast<uint32>( size._y );
         const EditorPreviewTargetState* pTarget      = views.findUIPreviewTargetState( _targetID );
         // 타깃은 게임 스레드가 만든다 — 크기가 다르거나 아직 없으면 명령을 보내고, 다음 UI 프레임부터 받은 값을 읽는다(같은 크기를 두 번 보내도 적용 쪽이 견준다).
         const bool bNeedsFit = _targetID != 0 && ( pTarget == nullptr || EditorViewTargetUtil::needsResize( pTarget->_state._requestedWidth, pTarget->_state._requestedHeight, targetWidth, targetHeight ) );
         if ( bNeedsFit )
-            EditorUICommandQueue::postToEditor( EditorUICommand::makeFitPreviewTarget( _targetID, targetWidth, targetHeight ) );
+            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitPreviewTarget( _targetID, targetWidth, targetHeight ) );
         return pTarget != nullptr ? pTarget->_state._pTextureID : nullptr;
     }
 
     void EditorPreviewViewport::submitView()
     {
-        EditorRenderViews&              views   = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViews>();
+        EditorRenderViewSubsystem&      views   = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>();
         const EditorPreviewTargetState* pTarget = views.findUIPreviewTargetState( _targetID );
         if ( pTarget == nullptr )
             return;

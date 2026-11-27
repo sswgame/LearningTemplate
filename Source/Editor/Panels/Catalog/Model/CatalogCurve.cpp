@@ -9,7 +9,7 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include <algorithm>
 

@@ -6,7 +6,7 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -21,17 +21,17 @@ namespace sw
             static PhysicsSettings loadSettingsFromFile()
             {
                 PhysicsSettings settings;
-                const bool      bLoaded = settings.loadFromAsset( AssetID{ PhysicsSystem::kSettingsPath } );
-                SW_LOG_ASSERT( bLoaded, "Physics settings '%#' could not be loaded for name validation", PhysicsSystem::kSettingsPath );
+                const bool      bLoaded = settings.loadFromAsset( AssetID{ PhysicsSubsystem::kSettingsPath } );
+                SW_LOG_ASSERT( bLoaded, "Physics settings '%#' could not be loaded for name validation", PhysicsSubsystem::kSettingsPath );
                 if ( bLoaded == false )
                     settings = PhysicsSettings{};
                 return settings;
             }
 
-            /** @brief 런타임이 쓰는 물리 표 — 초기화된 `PhysicsSystem` 이 있으면 그것, 없으면 파일을 한 번(스레드 안전하게) 읽은 것입니다. */
+            /** @brief 런타임이 쓰는 물리 표 — 초기화된 `PhysicsSubsystem` 이 있으면 그것, 없으면 파일을 한 번(스레드 안전하게) 읽은 것입니다. */
             static const PhysicsSettings& getSettings()
             {
-                const PhysicsSystem* pSystem = engine::areEngineSubsystemsBound() ? engine::findSubsystem<PhysicsSystem>() : nullptr;
+                const PhysicsSubsystem* pSystem = engine::areEngineSubsystemsBound() ? engine::findSubsystem<PhysicsSubsystem>() : nullptr;
                 if ( pSystem != nullptr && pSystem->isInitialized() )
                     return pSystem->getSettings();
                 static const PhysicsSettings s_settingsFromFile = loadSettingsFromFile();

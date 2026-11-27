@@ -1,10 +1,11 @@
 #include "pch.h"
 
-#include "Core/Math/SphericalHarmonics.h"
+#include "Core/Math/SH9Color.h"
 #include "Core/Memory/Memory.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Lighting/LightProbeGrid.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -38,7 +39,7 @@ namespace sw
 SW_TEST_CASE( LightProbeGridTest, BytesRoundTrip )
 {
     const sw::LightProbeGrid source = sw::makeLightProbeGridForTest();
-    SW_REQUIRE_TRUE( source.validate() );
+    SW_REQUIRE_TRUE( sw::ValidationContext::validateToExpected( source, {} ).has_value() );
     sw::vector<uint8> bytes;
     source.makeBytes( bytes );
 

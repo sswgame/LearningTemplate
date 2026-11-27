@@ -6,7 +6,7 @@
 #include "Core/Network/Transport/IStreamTransport.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
 
 namespace sw
@@ -37,21 +37,19 @@ namespace sw
         _uniqueSetHost.clear();
     }
 
-    expected<void> OwnedHTTP2Client::registerHostTLS( string_view url, string_view trustFile, string_view trustOption )
+    expected<void> OwnedHTTP2Client::registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption )
     {
         if ( url.empty() )
             return {};
-        HTTPAddress address;
-        if ( HTTPAddress::parse( url, address ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed URL", url } );
+        const HTTPAddress& address = url.getAddress();
         if ( address._bSecure == SW_FALSE )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "HTTP/2 needs an https URL", url } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "HTTP/2 needs an https URL", url.str() } );
         if ( _uniqueSetHost.find( address._host ) != _uniqueSetHost.end() )
             return {};
         if ( trustFile.empty() )
         {
             Error error{ ErrorKind::InvalidArgument, "an https URL needs a CA bundle PEM that verifies the provider", trustOption };
-            error.appendDetail( " for " ).appendDetail( url );
+            error.appendDetail( " for " ).appendDetail( url.str() );
             return unexpected( error );
         }
         expected<unique_ptr<ITLSContext>> context =

@@ -6,9 +6,9 @@
 # 키는 `Source/GameFramework/Runtime/` 아래 경로 접두어(폴더 또는 파일)이고 가장 긴 것이 이긴다. 같은 층끼리는 include 해도 된다.
 # 표에 없는 파일이 있으면 configure 가 멈춘다 — 새 폴더는 층을 정하고 들어온다.
 # 층 순서는 include 집계로 정했다: Online 은 Foundation 만 보고(언리얼 OnlineSubsystem 이 게임 코드를 모르는 자리), Gameplay 가 맨 위다
-# (언리얼 GameplayTags 가 바닥, GameplayAbilities 가 그 위인 방향 — 조건 · 깃발 어휘는 Foundation/Condition 에 둔다).
+# (언리얼 GameplayTags 가 바닥, GameplayAbilities 가 그 위인 방향 — 조건 · 깃발는 Foundation/Condition 에 둔다).
 [layer]
-# 0 — 바닥: 게임 서비스 · 저장 · 게임 데이터 · 격자 · 난수 · 조건 · 깃발 어휘
+# 0 — 바닥: 게임 서비스 · 저장 · 게임 데이터 · 격자 · 난수 · 조건 · 깃발
 Foundation = 0
 "Foundation/Save/Local/Tests" = 1      # 로컬 저장 계약 테스트의 봉인 케이스는 실제 암호 제공자(Online/Security/OpenSSL)를 픽스처가 든다 — 통합 테스트라 그 위에 둔다
 # 1 — 온라인: 세션 · HTTP · 보안 제공자(Foundation 만 본다)
@@ -22,4 +22,4 @@ Character = 3
 "Gameplay/Mechanism/Traversal/ClimbZoneComponent.h" = 3 # 오르기 구역의 선언도 이동기가 읽는다 — 겹침(논리 회로 센서)을 보는 구현(.cpp)은 Gameplay 다
 # 4 — 게임플레이: 어빌리티 · 외형 · 인벤토리 · 퀘스트 · 판 상태 · 날씨 연출 · 장치 · 존
 Gameplay = 4
-"Foundation/Flow/GameInstance.cpp" = 4 # 게임 인스턴스 조립(서브시스템 · 카탈로그를 만든다)은 맨 위 층이다 — 선언(.h)은 아래 층이 쓴다(엔진 표의 Module/ModuleTypeRegistry.h 와 같은 나눔)
+"Foundation/Flow/GameInstance.cpp" = 4 # 게임 인스턴스 조립(서브시스템 · 카탈로그를 만든다)은 맨 위 층이다 — 선언(.h)은 아래 층이 쓴다(엔진 표의 Module/ModuleRegistrarHeads.h 와 같은 나눔)

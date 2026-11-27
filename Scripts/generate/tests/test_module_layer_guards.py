@@ -19,8 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from generate.generator_output import GeneratorError  # noqa: E402
 from common.paths import get_project_root  # noqa: E402
 from generate.editor_layer_guards import generate_editor_layer_guards  # noqa: E402
-from common.layer_table import EDITOR_ROOT_LAYER, find_layer, get_editor_layer_name, read_layer_table  # noqa: E402
-from generate.module_layer_guards import LIST_LAYER_TABLE, assign_layers, require_no_stale_keys, generate_module_layer_guards  # noqa: E402
+from common.layer_table import EDITOR_ROOT_LAYER, find_core_layer, find_layer, get_editor_layer_name, read_layer_table  # noqa: E402
+from generate.module_layer_guards import LIST_LAYER_TABLE, assign_layers, generate_core_layer_guards, require_no_stale_keys, generate_module_layer_guards  # noqa: E402
 
 
 class EngineLayerTableTest(unittest.TestCase):
@@ -71,6 +71,15 @@ class LayerLookupTest(unittest.TestCase):
         self.assertEqual(get_editor_layer_name("Common/GUI/Theme/x.h"), "Common/GUI")
         self.assertEqual(get_editor_layer_name("Panels/Profiler/x.h"), "Panels")
 
+    def test_core_tests_and_root_sources_take_the_top_layer(self) -> None:
+        map_layer = {"Foundation": 0, "Log": 5, "Log/Backend": 11, "Network": 12}
+        self.assertEqual(find_core_layer(map_layer, "Log/Backend/AsyncLogBackend.cpp", True), 11)
+        self.assertEqual(find_core_layer(map_layer, "Foundation/Tests/TestTypes.cpp", True), 12)
+        self.assertEqual(find_core_layer(map_layer, "Foundation/Tests/TestHelper.h", False), 12)
+        self.assertEqual(find_core_layer(map_layer, "CoreTests.cpp", True), 12)
+        self.assertIsNone(find_core_layer(map_layer, "CoreMinimal.h", False))
+        self.assertIsNone(find_core_layer(map_layer, "Unknown/X.cpp", True))
+
 
 class RealLayerTablesConfigureTest(unittest.TestCase):
     def test_every_layer_table_writes_its_cmake(self) -> None:
@@ -79,6 +88,7 @@ class RealLayerTablesConfigureTest(unittest.TestCase):
                 with self.subTest(module=table._module):
                     generate_module_layer_guards(table._module, Path(folder) / f"{table._module}Layers.cmake")
             generate_editor_layer_guards(Path(folder) / "EditorLayers.cmake")
+            generate_core_layer_guards(Path(folder) / "CoreLayers.cmake")
 
 
 if __name__ == "__main__":

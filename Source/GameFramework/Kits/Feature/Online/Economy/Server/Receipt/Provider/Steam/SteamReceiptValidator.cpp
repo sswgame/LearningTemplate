@@ -45,12 +45,7 @@ namespace sw
     {
     }
 
-    SteamReceiptSettings::~SteamReceiptSettings()
-    {
-        Memory::wipe( _key.data(), _key.size() );
-    }
-
-    SteamReceiptValidator::~SteamReceiptValidator() = default; // 키는 _settings 의 소멸자가 지운다
+    SteamReceiptValidator::~SteamReceiptValidator() = default; // 키는 _settings 의 SecretText 가 지운다
 
     bool SteamReceiptValidator::isOrderID( string_view text )
     {
@@ -59,8 +54,8 @@ namespace sw
 
     ReceiptStatus SteamReceiptValidator::mapOrderStatus( string_view status )
     {
-        if ( status == "Succeeded" )
-            return ReceiptStatus::Valid;
+        if ( status == "Succeeded" || isPartialRefundStatus( status ) )
+            return ReceiptStatus::Valid; // 부분 환불 주문은 다 지급하고, 돌려준 품목은 환불 보고가 거둔다(지급 전에 왔으면 영수증 레코드가 그 수를 빼고 지급한다)
         if ( isRefundStatus( status ) )
             return ReceiptStatus::Refunded;
         if ( status == "Init" || status == "Approved" )
@@ -70,8 +65,17 @@ namespace sw
 
     bool SteamReceiptValidator::isRefundStatus( string_view status )
     {
-        return status == "Refunded" || status == "PartialRefund" || status == "Chargedback" || status == "RefundedSuspected" || status == "PartialRefundSuspected" ||
-               status == "RefundedFraudulent";
+        return status == "Refunded" || status == "Chargedback" || status == "RefundedSuspected" || status == "RefundedFraudulent";
+    }
+
+    bool SteamReceiptValidator::isPartialRefundStatus( string_view status )
+    {
+        return status == "PartialRefund" || status == "PartialRefundSuspected";
+    }
+
+    bool SteamReceiptValidator::isRefundedItemStatus( string_view itemStatus )
+    {
+        return itemStatus == "Refunded" || itemStatus == "Chargedback";
     }
 
     bool SteamReceiptValidator::parseTime( string_view text, int64& outUnixMs )
@@ -116,7 +120,7 @@ namespace sw
     {
         const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/%#/QueryTxn/v3/?key=%#&appid=%#&orderid=%#", _settings._baseURL, pInterface, _settings._key, _settings._appID, orderID );
+        url.appendFormat( "%#/%#/QueryTxn/v3/?key=%#&appid=%#&orderid=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID, orderID );
         return string( url.view() );
     }
 
@@ -124,7 +128,7 @@ namespace sw
     {
         const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
         StringBuilder<constant::buffer::kMax512> url;
-        url.appendFormat( "%#/%#/GetReport/v4/?key=%#&appid=%#&type=STANDARD&time=%#&maxresults=%#", _settings._baseURL, pInterface, _settings._key, _settings._appID,
+        url.appendFormat( "%#/%#/GetReport/v4/?key=%#&appid=%#&type=STANDARD&time=%#&maxresults=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID,
                           formatTime( sinceUnixMs ), kReportMaxResults );
         return string( url.view() );
     }
@@ -140,7 +144,9 @@ namespace sw
     HTTPClientRequest SteamReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds /*now*/ )
     {
         HTTPClientRequest request;
-        request._url       = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundWindow().getFromMs() ) : makeQueryURL( call._query._transactionID );
+        string            url = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundWindow().getFromMs() ) : makeQueryURL( call._query._transactionID );
+        request._url          = _settings._baseURL.parseSameOrigin( url ).value_or( SecureURL{} ); // 기반 주소를 벗어난 주소는 비워 두어 클라이언트가 보내지 않는다
+        StringUtil::wipeSecret( url );                                                             // 출판사 키를 실은 글이다
         request._timeoutMs = _settings._requestTimeoutMs;
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         return request;
@@ -198,12 +204,29 @@ namespace sw
             const bool      bHasTime = parseTime( readText( order, "time" ), orderMs );
             if ( bHasTime && orderMs > outPage._cursorMs )
                 outPage._cursorMs = orderMs; // 잘리면 다음 조회는 여기서 잇는다(스팀 보고서는 쪽 토큰이 없다)
-            if ( isRefundStatus( readText( order, "status" ) ) == false )
+            const string status     = readText( order, "status" );
+            const bool   bWhole     = isRefundStatus( status );
+            const bool   bPartial   = isPartialRefundStatus( status );
+            const string orderID    = readText( order, "orderid" );
+            const int64  refundedMs = bHasTime ? orderMs : now.count();
+            if ( ( bWhole == false && bPartial == false ) || isOrderID( orderID ) == false ) // 지급 때의 거래 id 는 늘 주문 번호다 — 다른 모양은 깨진 줄이다
                 continue;
-            const string orderID = readText( order, "orderid" );
-            if ( isOrderID( orderID ) == false ) // 지급 때의 거래 id 는 늘 주문 번호다 — 다른 모양은 깨진 줄이다
+            if ( bWhole )
+            {
+                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, refundedMs ) );
                 continue;
-            addRefund( orderID, bHasTime ? orderMs : now.count() );
+            }
+            // 부분 환불: 스팀은 환불 수량 칸이 없고 품목마다 상태가 있다. 돌려준 품목 줄을 그 품목 id 로 알린다(보고서는 지금 상태를 다시 보내므로 id 가 같으면 한 번만 거둔다).
+            const JSONValue items = order.get( "items" );
+            for ( size_t itemIndex = 0; items.isArray() && itemIndex < items.size(); ++itemIndex )
+            {
+                const JSONValue itemValue = items.at( itemIndex );
+                const string    itemID    = readText( itemValue, "itemid" );
+                int64           quantity  = 0;
+                if ( isRefundedItemStatus( readText( itemValue, "itemstatus" ) ) == false || StringUtil::parseInt64( readText( itemValue, "qty" ), quantity ) == false )
+                    continue;
+                addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, itemID, itemID, quantity, refundedMs ) );
+            }
         }
         outPage._bTruncated = orders.size() >= static_cast<size_t>( kReportMaxResults ) ? SW_TRUE : SW_FALSE;
     }

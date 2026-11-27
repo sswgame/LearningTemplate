@@ -14,14 +14,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridEditRecorder.h"
+#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditTarget.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayoutCache.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 
@@ -92,7 +92,7 @@ namespace sw::editor
     struct PropertyEditTarget;
 
     class PropertyGridFavorites;
-    class PropertyDrawerRegistry;
+    class PropertyDrawerSubsystem;
 } // namespace sw::editor
 
 namespace sw::editor
@@ -213,7 +213,7 @@ namespace sw::editor
 
         // ------------------------------------------------------------------------------
         // 명령: 값을 바꾸는 한 길. 행 번호로 받아 편집 요청(`PropertyEditRequest`: 경로 · 종류 · 새 값)으로 바꾼다. 씬 대상은 요청을 게임 단계에 넘기고
-        // (UI 프레임은 씬 메모리에 쓰지 않는다 — 적용 · 알림은 `EditorCommandRegistry::requestSceneEdit` 의 실행이 한다), 넘기기 전에 편집 구간을 연다
+        // (UI 프레임은 씬 메모리에 쓰지 않는다 — 적용 · 알림은 `EditorCommandSubsystem::requestSceneEdit` 의 실행이 한다), 넘기기 전에 편집 구간을 연다
         // (`PropertyEditSpan` — 대상마다 그 프로퍼티의 값 글만 찍는다). 구간은 위젯이 풀리면 한 단계로 오른다. 씬 밖 대상은 바로 적용하고 `_onEdited` 로 알린다
         // ------------------------------------------------------------------------------
         /**
@@ -232,7 +232,7 @@ namespace sw::editor
         void setPropertyText( uint32 rowID, string_view text, const utf8* pUndoLabel );
         /** @brief 에셋 경로 행 @p rowID 에 끌어 놓거나 고른 경로 @p path 를 씁니다. 그 칸이 받는 종류(`FileFilter` · `AssetRef<T>` 의 대상 종류)가 아니면 쓰지 않고 false 입니다. */
         bool setAssetPath( uint32 rowID, string_view path );
-        /** @brief 행 @p rowID 를 기본값으로 되돌립니다. 기본값은 대상 컴포넌트의 기본 인스턴스(CDO)이고, 없으면 메타 텍스트입니다. */
+        /** @brief 행 @p rowID 를 기본값(`findDefaultInstance` — 프리팹 원형, 없으면 CDO, 그것도 없으면 메타 텍스트)으로 되돌립니다. 되돌리기는 한 단계입니다. */
         void resetToDefault( uint32 rowID );
         /** @brief 행 @p rowID 의 값 글(`PropertySerializer::formatPropertyText`)입니다 — Copy Value 가 부른다. 없는 행은 빈 글입니다. */
         string formatPropertyText( uint32 rowID ) const;
@@ -285,11 +285,11 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 값 모음 — 팝업 · 콤보가 열린 프레임에만 부른다
         // ------------------------------------------------------------------------------
-        /** @brief 에셋 경로 행 @p rowID 의 선택 팝업이 고를 수 있는 리소스를 모읍니다(그 칸이 받는 종류만 — 팝업을 열 때 한 번, 파일 목록을 프레임마다 훑지 않는다). */
+        /** @brief 에셋 경로 행 @p rowID 의 선택 팝업이 고를 수 있는 에셋을 모읍니다(그 칸이 받는 종류만 — 팝업을 열 때 한 번, 파일 목록을 프레임마다 훑지 않는다). */
         void collectAssetEntries( uint32 rowID, vector<EditorAssetIndexEntry>& outListEntry ) const;
         /**
-         * @brief 카탈로그 키 행 @p rowID(`CatalogKey<Tag>`)의 콤보가 고를 수 있는 항목 id 를 이름순으로 모읍니다 — 참조 표(`<CatalogKey tag>`)가 정한 카탈로그 루트의 리소스를 읽는다.
-         * @details 콤보를 연 프레임에 한 번 부른다(리소스를 읽는다). 표에 그 종류의 줄이 없으면 비우고 false 입니다(쿠커도 그 칸을 볼 수 없다).
+         * @brief 카탈로그 키 행 @p rowID(`CatalogKey<Tag>`)의 콤보가 고를 수 있는 항목 id 를 이름순으로 모읍니다 — 참조 표(`<CatalogKey tag>`)가 정한 카탈로그 루트의 에셋을 읽는다.
+         * @details 콤보를 연 프레임에 한 번 부른다(에셋을 읽는다). 표에 그 종류의 줄이 없으면 비우고 false 입니다(쿠커도 그 칸을 볼 수 없다).
          */
         bool collectCatalogKeyEntries( uint32 rowID, vector<string>& outListID ) const;
         /**
@@ -320,7 +320,7 @@ namespace sw::editor
         // 창구
         // ------------------------------------------------------------------------------
         /** @brief 프로퍼티 타입별 그리기 확장 관리자입니다(에디터 컨텍스트 서브시스템). View 가 작업 공간 헤더를 보지 않고 찾는 길이다. */
-        static PropertyDrawerRegistry& getPropertyManager();
+        static PropertyDrawerSubsystem& getPropertyManager();
         /** @brief @p scope 씬의 오브젝트 @p objectID 입니다. 미리보기 범위는 지금 겨눈 미리보기 선택의 씬이고, 겨눈 창이 미리보기가 아니거나 없으면 nullptr 입니다. */
         static GameObject* findSceneObject( EditorPropertyGridScope scope, uint64 objectID );
         /** @brief 리플렉션 타입 레지스트리입니다. */
@@ -367,7 +367,11 @@ namespace sw::editor
         void fillBuiltinRow( PropertyValueRow& row, MutableObjectAddress instance, const PropertyInfo& prop, const PropertyGridBuiltinValue& builtin, const PropertyGridDisplay* pDisplay );
         /** @brief 묶음 밖 임시 프로퍼티(컨테이너 원소 · 맵 값)를 하나 더해 @p containerProp 의 원소 프로퍼티로 채웁니다. 다음 `gather` 까지 주소가 그대로다. */
         const PropertyInfo& appendElementProperty( const PropertyInfo& containerProp );
-        /** @brief @p pInstance 의 기본값 비교 대상입니다. 묶은 컴포넌트 자신이면 그 타입의 기본 인스턴스(CDO), 그 밖(중첩 구조체 · 씬 밖 객체)은 비어 있습니다(메타 기본값 텍스트를 쓴다). */
+        /**
+         * @brief @p pInstance 의 기본값 비교 대상입니다. 기본값을 고르는 한 함수입니다(표시 · 바뀐 것만 보기 · 되돌리기).
+         * @details 묶은 컴포넌트 자신이면 그 오브젝트가 프리팹 인스턴스일 때 프리팹 원형의 같은 컴포넌트, 아니면 그 타입의 기본 인스턴스(CDO)입니다.
+         *          그 밖(중첩 구조체 · 씬 밖 객체)은 비어 있습니다(메타 기본값 텍스트를 쓴다).
+         */
         ObjectAddress findDefaultInstance( const void* pInstance, const TypeInfo& type ) const;
         /** @brief 즐겨찾기한 프로퍼티만 타입 표시 이름 머리 하나로 모아 @p inoutListGroup 을 바꿉니다. 하나도 없으면 비웁니다. */
         void keepFavoriteProperties( const TypeInfo& type, vector<PropertyGridGroup>& inoutListGroup ) const;

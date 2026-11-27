@@ -4,7 +4,7 @@
  * @details 스택 값은 `HistoryViewModel::gather` 가 모으고 명령도 그쪽이 받는다. 이 패널은 그리기만 한다(MVVM 계약).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Panels/Scene/Model/HistoryViewModel.h"
@@ -15,7 +15,7 @@ namespace sw::editor
     class HistoryPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "history";
 
         /** @brief 히스토리 창을 만듭니다. */

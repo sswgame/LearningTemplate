@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Physics/Asset/PhysicsRagdoll.h"
 
@@ -94,13 +94,13 @@ namespace
 
         // --- 빌더가 부르지 않는 함수 ----------------------------------------------------------------------------------------
 
-        PhysicsShapeHandle               createShape( span<const ShapeDesc>, const hashed_string& ) override { return PhysicsShapeHandle{}; }
-        PhysicsShapeHandle               createCompoundShape( span<const PhysicsShapeHandle> ) override { return PhysicsShapeHandle{}; }
+        PhysicsShapeHandle               createValidShape( span<const ShapeDesc>, const hashed_string& ) override { return PhysicsShapeHandle{}; }
+        PhysicsShapeHandle               createValidCompoundShape( span<const PhysicsShapeHandle> ) override { return PhysicsShapeHandle{}; }
         void                             destroyShape( PhysicsShapeHandle ) override {}
-        PhysicsBodyHandle                createBody( const BodyDesc& ) override { return PhysicsBodyHandle{}; }
-        void                             createBodies( span<const BodyDesc>, vector<PhysicsBodyHandle>& ) override {}
+        PhysicsBodyHandle                createValidBody( const BodyDesc& ) override { return PhysicsBodyHandle{}; }
+        void                             createValidBodies( span<const BodyDesc>, vector<PhysicsBodyHandle>& ) override {}
         void                             destroyBody( PhysicsBodyHandle ) override {}
-        bool                             setBodyShape( PhysicsBodyHandle, span<const ShapeDesc>, const hashed_string&, float32 ) override { return true; }
+        bool                             setValidBodyShape( PhysicsBodyHandle, span<const ShapeDesc>, const hashed_string&, float32 ) override { return true; }
         bool                             isBodyValid( PhysicsBodyHandle ) const override { return true; }
         uint32                           getBodyCount() const override { return static_cast<uint32>( _listState.size() ); }
         void                             setBodyEnabled( PhysicsBodyHandle, bool ) override {}

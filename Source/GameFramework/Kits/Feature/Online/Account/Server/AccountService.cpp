@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountService.h"
 
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
@@ -164,7 +164,7 @@ namespace sw
     void AccountService::handleCall( OnlineServerCall<AccountMethod::LinkCredential> call, const OnlineCallContext& context, const AccountCredentialRequest& request )
     {
         if ( const LoginSessionToken* pToken = beginSessionCall( call, context ); pToken != nullptr )
-            _pLoginLogic->linkCredential( *pToken, LoginCredential{ request._loginName, request._password }, context._nowMs, call._callID );
+            _pLoginLogic->linkCredential( *pToken, LoginCredential{ request._loginName, request._password }, context._remoteKey, context._nowMs, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::LinkPlatform> call, const OnlineCallContext& context, const AccountPlatformRequest& request )
@@ -353,18 +353,20 @@ namespace sw
 
         if ( bOk && AccountServiceInternal::isGrantOperation( completion._operation ) )
         {
-            const AccountID accountID = completion._grant._identity._accountID;
-            if ( host.bindAccount( call._connection, accountID ) == false )
+            const AccountID   accountID  = completion._grant._identity._accountID;
+            AccountBindResult bindResult = host.bindAccount( call._connection, accountID );
+            if ( bindResult == AccountBindResult::AccountBoundElsewhere )
             {
                 // 같은 계정이 이 프로세스의 다른 연결에 접속해 있으면 새 로그인이 이전 연결을 밀어낸다. 사용자가 정한 정책이다.
                 revokeBound( host, accountID, LoginRevokeReason::DuplicateLogin );
-                if ( host.bindAccount( call._connection, accountID ) == false )
-                {
-                    // 그사이 이 연결이 닫혔으므로 세션은 재접속 유예로 둔다.
-                    _pLoginLogic->markDisconnected( completion._grant._token._sessionID, _nowMs );
-                    (void)_calls.respondBody( callID, body, retention, static_cast<int32>( completion._result._result ) );
-                    return;
-                }
+                bindResult = host.bindAccount( call._connection, accountID );
+            }
+            if ( bindResult != AccountBindResult::Bound )
+            {
+                // 이 연결이 이미 닫혔거나 묶을 수 없다. 멀쩡한 앞 연결은 그대로 두고, 이 세션은 재접속 유예로 둔다.
+                _pLoginLogic->markDisconnected( completion._grant._token._sessionID, _nowMs );
+                (void)_calls.respondBody( callID, body, retention, static_cast<int32>( completion._result._result ) );
+                return;
             }
             _mapAccountToSession[accountID] = BoundSession{ completion._grant._token, call._connection };
             _presence.recordOnline( completion._grant._identity );

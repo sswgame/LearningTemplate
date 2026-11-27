@@ -2,10 +2,10 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/Asset/EditorDocumentAutosave.h"
+#include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -47,11 +47,11 @@ namespace
 
     protected:
         void                drawDocumentContent() override {}
-        ToolAssetLoadResult loadDocument() override { return FileUtil::readTextFile( _file, _text ) ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed; }
+        ToolAssetLoadResult loadDocument() override { return FileUtil::readTextFile( _file, _text ).has_value() ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed; }
         [[nodiscard]] bool  saveDocument( AssetWriter& writer ) override
         {
             return writer.save( _file, [this]( const AbsolutePath& writable )
-            { return _bFailsToWrite == SW_FALSE && FileUtil::writeTextFile( writable, _text ); } ) == AssetWriteResult::Written;
+            { return _bFailsToWrite == SW_FALSE && FileUtil::writeTextFile( writable, _text ).has_value(); } ) == AssetWriteResult::Written;
         }
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override { outListPath.push_back( _file ); }
         void onDocumentSaved() override
@@ -106,7 +106,7 @@ namespace
     string readText( const DiskPath& path )
     {
         string text;
-        SW_EXPECT_TRUE( FileUtil::readTextFile( path, text ) );
+        SW_EXPECT_TRUE( FileUtil::readTextFile( path, text ).has_value() );
         return text;
     }
 } // namespace
@@ -116,7 +116,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, SavedTextIsTheNewUndoBaseline )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              file = domain.makeDiskPath( "doc.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "a" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "a" ).has_value() );
     SaveProbePanel panel{ file };
     panel.open();
     panel.edit( "ab" );
@@ -140,7 +140,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AFailedSaveKeepsTheEditAndTheFile )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              file = domain.makeDiskPath( "doc.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "a" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "a" ).has_value() );
     SaveProbePanel panel{ file };
     panel.open();
     panel.edit( "ab" );
@@ -150,10 +150,10 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AFailedSaveKeepsTheEditAndTheFile )
     SW_EXPECT_TRUE( panel.isDocumentDirty() );
     panel.setFailsToWrite( false );
 
-    SW_REQUIRE_TRUE( FileUtil::setWritable( file, false ) );
+    SW_REQUIRE_TRUE( FileUtil::setWritable( file, false ).has_value() );
     SW_EXPECT_LOG( "AssetWriter.ReadOnly" );
     SW_EXPECT_FALSE( panel.saveDocumentAndClearDirty() );
-    SW_REQUIRE_TRUE( FileUtil::setWritable( file, true ) );
+    SW_REQUIRE_TRUE( FileUtil::setWritable( file, true ).has_value() );
     SW_EXPECT_TRUE( panel.isDocumentDirty() );
     SW_EXPECT_EQUAL( 0u, panel.getSavedCount() );
     SW_EXPECT_EQUAL( readText( file ), string( "a" ) );
@@ -167,12 +167,12 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AFileChangedOutsideIsNotOverwrittenSi
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              file = domain.makeDiskPath( "doc.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "a" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "a" ).has_value() );
     SaveProbePanel panel{ file };
     panel.open();
     panel.edit( "ab" );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "outside" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "outside" ).has_value() );
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     SW_EXPECT_FALSE( panel.saveDocumentAndClearDirty() );
     SW_EXPECT_EQUAL( readText( file ), string( "outside" ) );
@@ -180,7 +180,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AFileChangedOutsideIsNotOverwrittenSi
     SW_EXPECT_TRUE( panel.saveDocumentAndClearDirty() );
     SW_EXPECT_EQUAL( readText( file ), string( "ab" ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "outside again" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "outside again" ).has_value() );
     panel.open(); // 다시 읽었다
     panel.edit( "mine" );
     SW_EXPECT_TRUE( panel.saveDocumentAndClearDirty() );

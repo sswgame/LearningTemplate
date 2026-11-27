@@ -10,7 +10,7 @@
 
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/EngineMinimal.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSource.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -83,15 +83,23 @@ namespace sw
     /** @brief 스테이지의 테이블 항목입니다. `Count` 이상이면 버텍스 항목을 반환합니다(폴백). */
     inline const ShaderStageInfo& getShaderStageInfo( ShaderStage stage ) noexcept
     {
-        static constexpr auto kArrInfo = makeEnumTable<ShaderStage, ShaderStageInfo>( {
-            {"vs", "VSMain", "vs_5_0", "vs_6_6",        "SW_SHADER_STAGE_VERTEX"}, // Vertex
-            {"ps", "PSMain", "ps_5_0", "ps_6_6",         "SW_SHADER_STAGE_PIXEL"}, // Pixel
-            {"cs", "CSMain", "cs_5_0", "cs_6_6",       "SW_SHADER_STAGE_COMPUTE"}, // Compute
-            {"gs", "GSMain", "gs_5_0", "gs_6_6",      "SW_SHADER_STAGE_GEOMETRY"}, // Geometry
-            {"hs", "HSMain", "hs_5_0", "hs_6_6",          "SW_SHADER_STAGE_HULL"}, // Hull
-            {"ds", "DSMain", "ds_5_0", "ds_6_6",        "SW_SHADER_STAGE_DOMAIN"}, // Domain
-            {"ms", "MSMain",  nullptr, "ms_6_6",          "SW_SHADER_STAGE_MESH"}, // Mesh. SM5 에는 없다
-            {"as", "ASMain",  nullptr, "as_6_6", "SW_SHADER_STAGE_AMPLIFICATION"}, // Amplification. SM5 에는 없다
+        static constexpr auto kArrInfo = makeKeyedEnumTable<ShaderStage, ShaderStageInfo>( {
+            {       ShaderStage::Vertex,       { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
+            // Vertex
+            {        ShaderStage::Pixel,        { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" }},
+            // Pixel
+            {      ShaderStage::Compute,      { "cs", "CSMain", "cs_5_0", "cs_6_6", "SW_SHADER_STAGE_COMPUTE" }},
+            // Compute
+            {     ShaderStage::Geometry,     { "gs", "GSMain", "gs_5_0", "gs_6_6", "SW_SHADER_STAGE_GEOMETRY" }},
+            // Geometry
+            {         ShaderStage::Hull,         { "hs", "HSMain", "hs_5_0", "hs_6_6", "SW_SHADER_STAGE_HULL" }},
+            // Hull
+            {       ShaderStage::Domain,       { "ds", "DSMain", "ds_5_0", "ds_6_6", "SW_SHADER_STAGE_DOMAIN" }},
+            // Domain
+            {         ShaderStage::Mesh,          { "ms", "MSMain", nullptr, "ms_6_6", "SW_SHADER_STAGE_MESH" }},
+            // Mesh. SM5 에는 없다
+            {ShaderStage::Amplification, { "as", "ASMain", nullptr, "as_6_6", "SW_SHADER_STAGE_AMPLIFICATION" }},
+            // Amplification. SM5 에는 없다
         } );
         return kArrInfo[( stage < ShaderStage::Count ) ? stage : ShaderStage::Vertex];
     }
@@ -193,8 +201,8 @@ namespace sw
     /**
      * @struct ShaderEnginePolicy
      * @brief 엔진 설정 중 셰이더 컴파일에 들어가는 값의 사본입니다(`ShaderCompiler::appendEngineDefines` 가 define 으로 펼친다).
-     * @details 설정은 다시 읽기가 제자리에서 덮고 그 울타리(`ConfigManager::setWriteFence`)는 렌더 스레드만 기다린다 — 컴파일 워커가 `EngineConfig` 를 직접 읽으면 덮기와 겹친다.
-     *          그래서 요청을 만드는 쪽(게임 · 렌더 스레드의 `ShaderCache`, 쿠킹 시작)이 `capture` 로 사본을 떠 요청에 실어 보낸다(언리얼이 셰이더 컴파일 환경을 잡에 값으로 싣는 것과 같다).
+     * @details 설정은 다시 읽기가 제자리에서 덮고 그 울타리(`ConfigSubsystem::setWriteFence`)는 렌더 스레드만 기다린다 — 컴파일 워커가 `EngineConfig` 를 직접 읽으면 덮기와 겹친다.
+     *          그래서 요청을 만드는 쪽(게임 · 렌더 스레드의 `ShaderCacheSubsystem`, 쿠킹 시작)이 `capture` 로 사본을 떠 요청에 실어 보낸다(언리얼이 셰이더 컴파일 환경을 잡에 값으로 싣는 것과 같다).
      */
     struct ShaderEnginePolicy
     {
@@ -231,12 +239,12 @@ namespace sw
          * @details 요청하는 쪽이 정한다. 주의: 빌드 구성(SW_DEBUG)이 정하면 쿠킹된 바이너리(저장소에 커밋되고 배포에
          *          실리는 것)의 내용이 "어느 App.exe 가 쿠커로 돌았나" 에 따라 달라지고, 쿠커가 Debug 를 먼저 집으면
          *          커밋된 셰이더가 모두 무최적화가 된다. 런타임
-         *          라이브 컴파일(ShaderCache)은 Debug 에서 켜고, 쿠커는 절대 켜지 않는다.
+         *          라이브 컴파일(ShaderCacheSubsystem)은 Debug 에서 켜고, 쿠커는 절대 켜지 않는다.
          */
         uint8 _bDebugCodegen = SW_FALSE;
         /**
          * @brief 이 컴파일에 들어가는 엔진 설정 값의 사본입니다(`ShaderEnginePolicy`). 컴파일(`ShaderCompiler::compileHLSL`)은 이것이 없으면 오류로 진다 — 워커가 설정을 직접 읽어 채우지 않는다.
-         * @details 요청을 만드는 쪽이 비워 두면 `ShaderCache` 가 요청을 받을 때 자기 사본을 싣고, 쿠커는 쿠킹 시작에 뜬 사본을 싣는다. 메모리 캐시 키에는 넣지 않는다(지문이 섞는다).
+         * @details 요청을 만드는 쪽이 비워 두면 `ShaderCacheSubsystem` 가 요청을 받을 때 자기 사본을 싣고, 쿠커는 쿠킹 시작에 뜬 사본을 싣는다. 메모리 캐시 키에는 넣지 않는다(지문이 섞는다).
          */
         optional<ShaderEnginePolicy> _enginePolicy;
     };

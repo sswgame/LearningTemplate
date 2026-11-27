@@ -93,7 +93,7 @@ namespace sw
         RHITextureDesc desc{};
         desc._width             = viewportWidth;
         desc._height            = viewportHeight;
-        desc._format            = getRenderPassKindInfo( RenderPassKind::UpscaleEasu )._pColorFormat[0]; // EASU PSO 와 같은 포맷 한 곳
+        desc._format            = getRenderPassKindInfo( RenderPassKind::UpscaleEasu ).getColorFormats()[0]; // EASU PSO 와 같은 포맷 한 곳
         desc._bIsRenderTarget   = SW_TRUE;
         desc._bIsShaderResource = SW_TRUE;
         if ( view._upscaleIntermediate.ensure( *_pDevice, desc, "UpscaleIntermediate" ) == false )

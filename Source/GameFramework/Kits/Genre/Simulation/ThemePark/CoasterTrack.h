@@ -11,7 +11,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
@@ -323,7 +323,7 @@ namespace sw
     public:
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "coasters";
-        /** @brief 이 데이터 종류입니다(등록은 `ThemeParkDataKind.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<CoasterLayoutCatalog>` 는 경로 규칙으로 가른다. */
+        /** @brief 이 데이터 종류입니다(등록은 `ThemeParkDataKinds.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<CoasterLayoutCatalog>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule{ "game/", {}, "/data/coasters.xml" }, {} );
 
         CoasterLayoutCatalog();
@@ -333,13 +333,13 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "CoasterLayoutCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Layout>` 과 그 `<Piece>` 를 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
-        [[nodiscard]] bool loadLayout( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadLayout( const XMLNode& node, ValidationContext& context );
         /** @brief `<Physics>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool loadPhysics( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadPhysics( const XMLNode& node, ValidationContext& context );
         /** @brief `<Rating>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool loadRating( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadRating( const XMLNode& node, ValidationContext& context );
 
     private:
         CoasterPhysicsParams _physics;

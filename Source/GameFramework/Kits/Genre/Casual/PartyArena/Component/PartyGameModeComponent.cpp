@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 
 namespace sw
@@ -19,67 +20,6 @@ namespace sw
         struct PartyGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "PTGM" };
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventBounce      = "PartyArenaBounce";
-            static constexpr const utf8* kEventAttack      = "PartyArenaAttack";
-            static constexpr const utf8* kEventHit         = "PartyArenaHit";
-            static constexpr const utf8* kEventBlocked     = "PartyArenaBlocked";
-            static constexpr const utf8* kEventPound       = "PartyArenaPound";
-            static constexpr const utf8* kEventRingOut     = "PartyArenaRingOut";
-            static constexpr const utf8* kEventItem        = "PartyArenaItem";
-            static constexpr const utf8* kEventRound       = "PartyArenaRound";
-            static constexpr const utf8* kEventItemSpawned = "PartyArenaItemSpawned";
-            static constexpr const utf8* kEventItemExpired = "PartyArenaItemExpired";
-            static constexpr const utf8* kEventWon         = "PartyArenaWon";
-            static constexpr const utf8* kEventLost        = "PartyArenaLost";
-            static constexpr const utf8* kEventComboBroken = "PartyArenaComboBroken";
-            static constexpr const utf8* kEventRespawn     = "PartyArenaRespawn";
-
-            /** @brief 무대의 알림 @p kind 가 그 사람(`_player`)의 자리에서 내는 소리입니다. 소리가 없는 알림이면 nullptr 입니다. */
-            static const utf8* findSound( TrampolineEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case TrampolineEvent::Kind::Bounced:
-                    {
-                        return kEventBounce;
-                    }
-                    case TrampolineEvent::Kind::Attacked:
-                    {
-                        return kEventAttack;
-                    }
-                    case TrampolineEvent::Kind::Hit:
-                    {
-                        return kEventHit;
-                    }
-                    case TrampolineEvent::Kind::ShieldBlocked:
-                    {
-                        return kEventBlocked;
-                    }
-                    case TrampolineEvent::Kind::GroundPound:
-                    {
-                        return kEventPound;
-                    }
-                    case TrampolineEvent::Kind::RingOut:
-                    {
-                        return kEventRingOut;
-                    }
-                    case TrampolineEvent::Kind::ItemPicked:
-                    {
-                        return kEventItem;
-                    }
-                    case TrampolineEvent::Kind::ComboBroken:
-                    {
-                        return kEventComboBroken;
-                    }
-                    case TrampolineEvent::Kind::Respawned:
-                    {
-                        return kEventRespawn;
-                    }
-                }
-                return nullptr;
-            }
         };
     } // namespace
 
@@ -195,7 +135,7 @@ namespace sw
         const GameObjectManager* const pManager = getObjectManager();
         for ( const TrampolineEvent& event : _listArenaEvent )
         {
-            const utf8* const pSound = PartyGameModeComponentInternal::findSound( event._kind );
+            const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
             if ( pSound != nullptr && pManager != nullptr )
                 getSoundQueue().queueEventAt( pSound, pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
             if ( event._kind != TrampolineEvent::Kind::RingOut )
@@ -207,7 +147,7 @@ namespace sw
         _arena.getItemSpawner().pollEvents( _listItemEvent );
         for ( const PartyItemEvent& event : _listItemEvent )
         {
-            const utf8* const pSound = event._kind == PartyItemEvent::Kind::Spawned ? PartyGameModeComponentInternal::kEventItemSpawned : PartyGameModeComponentInternal::kEventItemExpired;
+            const utf8* const pSound = event._kind == PartyItemEvent::Kind::Spawned ? _itemSpawnedSound.c_str() : _itemExpiredSound.c_str();
             if ( pManager != nullptr )
                 getSoundQueue().queueEventAt( pSound, pManager->getWorldOrigin().toLocal( AbsolutePosition{ event._position } ) );
         }
@@ -217,7 +157,7 @@ namespace sw
         {
             if ( event._kind == PartySeriesEvent::Kind::RoundStarted )
             {
-                getSoundQueue().queueEvent( PartyGameModeComponentInternal::kEventRound );
+                getSoundQueue().queueEvent( _roundSound.c_str() );
                 SW_LOG_INFO_ID( "PartyArena.Round", "[PartyArena] round %#", event._value );
             }
             else if ( event._kind == PartySeriesEvent::Kind::RoundRanked && event._player.has_value() )
@@ -248,7 +188,7 @@ namespace sw
         _winner = winner;
         _phase  = PartyGamePhase::Finished;
         endMatch( hashed_string( _winner == kLocalPlayer ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( _winner == kLocalPlayer ? PartyGameModeComponentInternal::kEventWon : PartyGameModeComponentInternal::kEventLost );
+        getSoundQueue().queueEvent( _winner == kLocalPlayer ? _wonSound.c_str() : _lostSound.c_str() );
         SW_LOG_INFO_ID( "PartyArena.Finished", "[PartyArena] the series is over - winner %#", _winner );
     }
 

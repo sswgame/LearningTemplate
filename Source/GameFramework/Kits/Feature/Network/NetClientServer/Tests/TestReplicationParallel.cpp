@@ -4,9 +4,9 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/Task/TaskManager.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/Task/TaskSubsystem.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
@@ -62,7 +62,7 @@ namespace
         }
 
         /** @brief 권위 서버 판 — 클라이언트마다 받은 메시지 바이트의 해시입니다. */
-        static vector<uint64> runReplication( TaskManager* pTaskManager )
+        static vector<uint64> runReplication( TaskSubsystem* pTaskManager )
         {
             NetEndpointConfig settings;
             settings._sendInterval = 1.0 / 60.0;
@@ -126,7 +126,7 @@ namespace
 SW_TEST_CASE( ReplicationParallelTest, ReplicationServerSendsTheSameSnapshotsOnWorkerThreads )
 {
     // 키트는 엔진 서비스 표(EngineServices.h)를 include 하지 못한다 — 이 케이스만 쓰는 작업 스레드 셋을 둔다.
-    TaskManager taskManager;
+    TaskSubsystem taskManager;
     SW_REQUIRE_TRUE( taskManager.initialize( 3 ) );
     const vector<uint64> listSerial   = ReplicationParallelTestInternal::runReplication( nullptr );
     const vector<uint64> listParallel = ReplicationParallelTestInternal::runReplication( &taskManager );

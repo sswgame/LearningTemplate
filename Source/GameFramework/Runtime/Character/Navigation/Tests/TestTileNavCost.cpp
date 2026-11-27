@@ -1,7 +1,7 @@
 // TileNavCostTest — 타일 격자의 이동 비용(`TileGridUtil::makeNavCosts`)이 NavGrid 와 같은 값이라 그대로 넣어 경로를 찾는다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/TileMap/TileGridUtil.h"
 #include "Engine/TileMap/TileSetAsset.h"
@@ -15,12 +15,12 @@
 SW_TEST_CASE( TileNavCostTest, NavCostsDriveTheGridPathfinder )
 {
     sw::TileSetAsset tileSet;
-    SW_REQUIRE_TRUE( tileSet.loadFromXMLText( "<TileSet columns=\"2\" rows=\"2\">"
-                                              "  <Tile name=\"wall\" cell=\"0\" solid=\"true\"/>"
-                                              "  <Tile name=\"swamp\" cell=\"1\" navCost=\"40\"/>"
-                                              "  <Tile name=\"grass\" cell=\"2\" navCost=\"5\"/>"
-                                              "</TileSet>",
-                                              "<test>" ) );
+    SW_REQUIRE_TRUE( tileSet.loadFromDetachedText( "<TileSet columns=\"2\" rows=\"2\">"
+                                                   "  <Tile name=\"wall\" cell=\"0\" solid=\"true\"/>"
+                                                   "  <Tile name=\"swamp\" cell=\"1\" navCost=\"40\"/>"
+                                                   "  <Tile name=\"grass\" cell=\"2\" navCost=\"5\"/>"
+                                                   "</TileSet>",
+                                                   "<test>" ) );
     constexpr uint16 kWall  = 1;
     constexpr uint16 kSwamp = 2;
     constexpr uint16 kGrass = 3;

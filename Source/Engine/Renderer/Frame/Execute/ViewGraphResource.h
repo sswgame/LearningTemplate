@@ -10,6 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Renderer/Graph/RenderGraph.h"
+#include "Engine/Renderer/Pipeline/RenderPassEngineResource.h"
 
 namespace sw
 {
@@ -108,6 +109,22 @@ namespace sw
         {
             static const hashed_string kName( "OccludedOrders" );
             return RenderGraphBufferUAV{ kName };
+        }
+
+        /**
+         * @brief 종류 표가 고른 엔진 자원 @p resource 의 그래프 접근입니다(`passUsesEngineResource`). 표는 열거 차례다.
+         * @details 장면 깊이 첨부(`SceneDepthAttachment`)는 첨부라 여기 없다 — 부르는 쪽이 첨부 접근으로 더한다.
+         */
+        static RenderGraphResourceAccess getEngineResource( RenderPassEngineResource resource )
+        {
+            static const RenderGraphResourceAccess kArrAccess[] = { upscaleIntermediate(), deferredTileArgs(), deferredTileList(), shadowCacheLayer(), postProcessChainBeforeTonemap(),
+                                                                    postProcessChainAfterTonemap(), depthHistory(), hzb(), occlusionTiles(), cullArgs(), cullVisibleInstances(), cullLODState(),
+                                                                    occludedOrders() };
+            static_assert( sizeof( kArrAccess ) / sizeof( kArrAccess[0] ) == static_cast<uint32>( RenderPassEngineResource::SceneDepthAttachment ),
+                           "엔진 자원 열거와 접근 표의 차례 · 수가 같아야 한다(첨부인 SceneDepthAttachment 는 맨 끝)" );
+            const uint32 index = static_cast<uint32>( resource );
+            SW_ASSERT( index < sizeof( kArrAccess ) / sizeof( kArrAccess[0] ) );
+            return kArrAccess[index];
         }
     };
 } // namespace sw

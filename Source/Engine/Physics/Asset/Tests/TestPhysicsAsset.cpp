@@ -3,7 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
@@ -44,7 +44,7 @@ SW_TEST_CASE( PhysicsAssetTest, ChildSavesOnlyItsDifference )
     PhysicsAsset                             child;
     StringBuilder<constant::buffer::kMax256> childXML;
     childXML.appendFormat( "<PhysicsAsset _base=\"%#\" />", baseID );
-    SW_REQUIRE_TRUE( child.loadFromXMLText( childXML.view(), "child.physics.xml" ) );
+    SW_REQUIRE_TRUE( child.loadFromDetachedText( childXML.view(), "child.physics.xml" ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( child._listBody.size() ) );
     SW_EXPECT_EQUAL( baseID, child._baseID );
     child._listBody[1]._mass = 4.0f;
@@ -53,7 +53,7 @@ SW_TEST_CASE( PhysicsAssetTest, ChildSavesOnlyItsDifference )
     SW_REQUIRE_TRUE( childPath.has_value() );
     SW_REQUIRE_TRUE( child.saveToFile( *childPath ) );
     string saved;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( *childPath, saved ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( *childPath, saved ).has_value() );
     SW_EXPECT_TRUE( saved.find( baseID ) != string::npos );
     SW_EXPECT_TRUE( saved.find( "pelvis" ) == string::npos ); // 고치지 않은 바디는 물려받는다
 

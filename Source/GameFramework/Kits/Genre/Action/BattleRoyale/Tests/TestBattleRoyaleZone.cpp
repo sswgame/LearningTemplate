@@ -1,14 +1,14 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleDrop.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSkydiver.h"
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
-#include "GameFramework/Kits/Genre/Action/BattleRoyale/Tests/BattleRoyaleTestTerrain.h"
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/Tests/AllowAllTerrain.h"
 
 #include <limits>
 

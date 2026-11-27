@@ -3,7 +3,7 @@
 #include "Engine/Environment/Terrain/LayerWeightsAsset.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/LittleEndianUtil.h"
 
 #include "Engine/Content/AssetIO.h"
@@ -90,7 +90,7 @@ namespace sw
         }
         vector<uint8> bytes;
         saveToMemory( bytes );
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() );
+        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 } // namespace sw
 

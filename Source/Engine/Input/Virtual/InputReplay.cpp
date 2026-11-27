@@ -5,9 +5,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -97,7 +97,7 @@ namespace sw
         outListEvent.insert( outListEvent.end(), listEvent.begin(), listEvent.end() );
     }
 
-    void InputReplay::seekTo( InputManager& input, uint32 frameIndex )
+    void InputReplay::seekTo( InputSubsystem& input, uint32 frameIndex )
     {
         const uint32 endIndex = MathUtil::min( frameIndex, getFrameCount() );
         // 원시 이벤트는 누름과 뗌처럼 방향이 있는 전이라 목표 프레임만 다시 넣으면 상태가 틀린다. 처음부터 그 프레임 직전까지 다시 재생한다.
@@ -142,13 +142,13 @@ namespace sw
             }
         }
 
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() );
+        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 
     bool InputReplay::loadFromFile( const DiskPath& filePath )
     {
         vector<uint8> bytes;
-        if ( FileUtil::readFile( filePath, bytes ) == false )
+        if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
             return false;
 
         ByteReader reader{ bytes.data(), bytes.size() };

@@ -7,7 +7,7 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 namespace sw
 {
@@ -24,10 +24,10 @@ namespace sw
     {
         Component::onBeginPlay();
 
-        // 넷 링크는 이 컴포넌트의 월드에 올라 있다 — 전역 세션을 찾지 않는다(`SceneNetLink`). 링크가 비면 혼자 하는 게임이다.
+        // 넷 링크는 이 컴포넌트의 월드에 올라 있다 — 전역 세션을 찾지 않는다(`SceneNetLinkSubsystem`). 링크가 비면 혼자 하는 게임이다.
         GameObject*         pOwner   = getOwner();
         GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        const NetLinkValue* pLink    = SceneNetLink::findBoundFor( *this );
+        const NetLinkValue* pLink    = SceneNetLinkSubsystem::findBoundFor( *this );
         if ( pLink == nullptr )
             return; // 혼자 하는 게임 — 복제할 상대가 없다
         const NetLinkValue& link     = *pLink;

@@ -8,12 +8,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Localization/TimeZoneInfo.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Serialization/Format/FormatUpgrade.h"
-#include "Engine/Serialization/Format/SchemaMigrate.h"
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -27,7 +27,14 @@ namespace sw
             /** @brief 통화 패턴에서 통화 기호 자리를 가리키는 `¤`(U+00A4) 의 UTF-8 입니다. */
             static constexpr const utf8* kCurrencySign = "\xC2\xA4";
 
-            static constexpr auto kArrCategoryName = makeEnumTable<PluralCategory, const utf8*>( "zero", "one", "two", "few", "many", "other" );
+            static constexpr auto kArrCategoryName = makeKeyedEnumTable<PluralCategory, const utf8*>( {
+                { PluralCategory::Zero,  "zero"},
+                {  PluralCategory::One,   "one"},
+                {  PluralCategory::Two,   "two"},
+                {  PluralCategory::Few,   "few"},
+                { PluralCategory::Many,  "many"},
+                {PluralCategory::Other, "other"},
+            } );
 
             /** @brief 표 루트의 자식 요소 이름입니다(숫자 체계 · 통화는 없어도 된다 — 앞서 읽은 파일의 것을 쓴다). 문화권은 `CultureInfo` 원소다. */
             static constexpr string_view kArrTablePart[] = { "numberingSystems", "currencies", "CultureInfo" };
@@ -584,11 +591,11 @@ namespace sw
         return string( normalizedCode.substr( 0, separatorPos ) );
     }
 
-    expected<void> CultureTable::loadFromXMLText( string_view xmlText, string_view sourceName )
+    expected<void> CultureTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         // 문화권의 부모 병합은 카탈로그 항목 상속이다(`datacataloginheritance.xml` 의 `CultureTable` 줄) — 순서 · 순환 · 없는 부모도 거기서 오류다.
         XMLDocument document;
-        if ( document.parseData( FileUtil::skipUTF8Bom( xmlText ), sourceName ) == false )
+        if ( document.parseData( StringUtil::skipUTF8Bom( xmlText ), sourceName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the culture table could not be read or its _base chain could not be flattened", document.getLastError() } );
         const XMLNode root = document.getRoot( "CultureTable" );
         if ( root.isValid() == false )
@@ -648,7 +655,7 @@ namespace sw
             SW_LOG_ERROR_ID( "CultureInfo.CultureTableCannotRead", "Culture table '%#' cannot be read", assetPath );
             return false;
         }
-        if ( const expected<void> loaded = loadFromXMLText( text, assetPath ); loaded.has_value() == false )
+        if ( const expected<void> loaded = loadFromDetachedText( text, assetPath ); loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "CultureInfo.CultureTableNotLoaded", "Culture table is not loaded: %# (%#)", loaded.error().message(), loaded.error().detail() );
             return false;

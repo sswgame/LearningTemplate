@@ -7,7 +7,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureComponents.h"
+#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureComponentSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -22,7 +22,7 @@ namespace sw
     void GameFeatureReceiverComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameFeatureComponents* const pComponents = game::findSubsystem<GameFeatureComponents>();
+        GameFeatureComponentSubsystem* const pComponents = game::findSubsystem<GameFeatureComponentSubsystem>();
         if ( pComponents != nullptr )
             pComponents->addReceiver( *this );
     }

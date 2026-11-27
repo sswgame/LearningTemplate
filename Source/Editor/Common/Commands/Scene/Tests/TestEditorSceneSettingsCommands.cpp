@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneSettingsCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -35,19 +35,19 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, SettingsXMLRoundTrips )
     using Internal = EditorSceneSettingsCommandsTestInternal;
 
     sw::Scene         scene( "SceneSettingsProbe" );
-    sw::SceneSettings settings{};
-    settings._listDataLayer.push_back( Internal::makeLayer( "Winter", true ) );
-    settings._listDataLayer.push_back( Internal::makeLayer( "Night", false ) );
-    const sw::string xml = Commands::writeSettingsXML( settings );
+    sw::SceneSettings sceneSettings{};
+    sceneSettings._listDataLayer.push_back( Internal::makeLayer( "Winter", true ) );
+    sceneSettings._listDataLayer.push_back( Internal::makeLayer( "Night", false ) );
+    const sw::string xml = Commands::writeSceneSettingsXML( sceneSettings );
 
-    SW_REQUIRE_TRUE( Commands::restoreSettingsXML( scene, xml ) );
+    SW_REQUIRE_TRUE( Commands::restoreSceneSettingsXML( scene, xml ) );
     const sw::SceneDataLayerDef* pWinter = scene.getSceneSettings().findDataLayer( "Winter" );
     const sw::SceneDataLayerDef* pNight  = scene.getSceneSettings().findDataLayer( "Night" );
     SW_REQUIRE_NOT_NULL( pWinter );
     SW_REQUIRE_NOT_NULL( pNight );
     SW_EXPECT_TRUE( pWinter->_bInitiallyActive );
     SW_EXPECT_FALSE( pNight->_bInitiallyActive );
-    SW_EXPECT_TRUE( Commands::writeSettingsXML( scene.getSceneSettings() ) == xml );
+    SW_EXPECT_TRUE( Commands::writeSceneSettingsXML( scene.getSceneSettings() ) == xml );
 }
 
 /**

@@ -10,12 +10,13 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Animation/Rig/RigBuiltinNodes.h"
+#include "Engine/Animation/Rig/RigIKNodes.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -25,19 +26,19 @@
 // RigNodeLibrary — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
 namespace sw
 {
-    class RigNodeRegistry;
+    class RigNodeRegistrySubsystem;
 
-    /** @brief 엔진 노드 등록 함수 모음입니다(`RigNodeRegistry` 의 생성자가 부릅니다). */
+    /** @brief 엔진 노드 등록 함수 모음입니다(`RigNodeRegistrySubsystem` 의 생성자가 부릅니다). */
     struct RigNodeLibrary
     {
         /** @brief 엔진 노드 종류를 모두 등록합니다. 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
-        [[nodiscard]] static bool registerEngineNodes( RigNodeRegistry& registry );
+        [[nodiscard]] static bool registerEngineNodes( RigNodeRegistrySubsystem& registry );
     };
 } // namespace sw
 
 namespace sw
 {
-    bool RigNodeLibrary::registerEngineNodes( RigNodeRegistry& registry )
+    bool RigNodeLibrary::registerEngineNodes( RigNodeRegistrySubsystem& registry )
     {
         return RigIKNodes::registerNodes( registry ) && RigConstraintNodes::registerNodes( registry ) && RigSecondaryNodes::registerNodes( registry ) && RigJiggleNode::registerNodes( registry );
     }
@@ -64,20 +65,20 @@ namespace sw
         SW_DATA_INHERITANCE_SCHEMA( RigAsset, &RigAssetInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
 
-    RigNodeRegistry::RigNodeRegistry()
+    RigNodeRegistrySubsystem::RigNodeRegistrySubsystem()
         : _registry{}
     {
         (void)RigNodeLibrary::registerEngineNodes( *this ); // 빈 표의 엔진 이름이다 — 겹치면 레지스트리가 오류로 알린다
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( RigNodeRegistry, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RigNodeRegistry ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( RigNodeRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RigNodeRegistrySubsystem ) );
 
-    bool RigNodeRegistry::registerNode( const hashed_string& typeName, RigNodeFactory factory )
+    bool RigNodeRegistrySubsystem::registerNode( const hashed_string& typeName, RigNodeFactory factory )
     {
         return _registry.addLogged( typeName, factory, "Rig node type" );
     }
 
-    unique_ptr<RigNode> RigNodeRegistry::createNode( const hashed_string& typeName ) const
+    unique_ptr<RigNode> RigNodeRegistrySubsystem::createNode( const hashed_string& typeName ) const
     {
         for ( uint32 index = 0; index < _registry.getCount(); ++index )
         {
@@ -92,7 +93,7 @@ namespace sw
         return nullptr;
     }
 
-    vector<hashed_string> RigNodeRegistry::getTypeNames() const
+    vector<hashed_string> RigNodeRegistrySubsystem::getTypeNames() const
     {
         vector<hashed_string> listName;
         listName.reserve( _registry.getCount() );
@@ -143,7 +144,7 @@ namespace sw
         return VectorUtil::findIndexBy<&RigTargetDef::_name, uint32>( _listTarget, name );
     }
 
-    bool RigAsset::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool RigAsset::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return loadComposed( xml, sourceLabel, AssetComposeContext::forSchema( &RigAssetInternal::makeInheritanceSchema ) );
     }
@@ -162,7 +163,10 @@ namespace sw
             SW_LOG_ERROR_ID( "RigAsset.RigMalformedXMLExpected", "Rig '%#': malformed XML (expected a <RigAsset> root)", sourceLabel );
             return false;
         }
-        if ( parseRoot( root, sourceLabel ) )
+        ValidationContext issues( sourceLabel );
+        const bool        bParsed = parseRoot( root, issues );
+        (void)issues.report();
+        if ( bParsed )
         {
             _contentID = IdentityToken::make(); // 번호 발급기 대신 정체성 토큰 — 쓰는 쪽(`PoseModifierComponent`)이 들고 비교한다
             return true;
@@ -184,9 +188,9 @@ namespace sw
         return loadComposed( text, path, AssetComposeContext::forSchema( &RigAssetInternal::makeInheritanceSchema ).withAsset( assetID ) );
     }
 
-    bool RigAsset::parseRoot( const XMLNode& root, string_view sourceLabel )
+    bool RigAsset::parseRoot( const XMLNode& root, ValidationContext& issues )
     {
-        RigXMLReader       reader( root, sourceLabel );
+        RigXMLReader       reader( root, issues );
         RigAssetRootParams rootParams;
         if ( reader.readProperties( rootParams ) == false )
             return false;
@@ -197,25 +201,25 @@ namespace sw
             return false;
         if ( nodes.size() == 0 )
         {
-            SW_LOG_ERROR_ID( "RigAsset.RigNodesMustNot", "Rig '%#': 'nodes' must not be empty", sourceLabel );
+            issues.addError( "RigAsset.RigNodesMustNot", "'nodes' must not be empty" );
             return false;
         }
         for ( size_t index = 0; targets.isValid() && index < targets.size(); ++index )
         {
-            if ( parseTarget( targets.at( index ), sourceLabel ) == false )
+            if ( parseTarget( targets.at( index ), issues ) == false )
                 return false;
         }
         for ( size_t index = 0; index < nodes.size(); ++index )
         {
-            if ( loadNodeFromXML( nodes.at( index ), sourceLabel ) == false )
+            if ( loadNodeFromXML( nodes.at( index ), issues ) == false )
                 return false;
         }
         return true;
     }
 
-    bool RigAsset::parseTarget( const XMLNode& value, string_view sourceLabel )
+    bool RigAsset::parseTarget( const XMLNode& value, ValidationContext& issues )
     {
-        RigXMLReader    reader( value, sourceLabel );
+        RigXMLReader    reader( value, issues );
         RigTargetParams params;
         bool            bOk = reader.readProperties( params );
         bOk                 = reader.finish() && bOk;
@@ -235,7 +239,7 @@ namespace sw
         const uint32 sourceCount = ( target._bone.empty() ? 0u : 1u ) + ( target._socket.empty() ? 0u : 1u ) + ( target._object.empty() ? 0u : 1u ) + ( bTrace ? 1u : 0u );
         if ( sourceCount != 1 )
         {
-            SW_LOG_ERROR_ID( "RigAsset.RigTargetMustName", "Rig '%#': target '%#' must name exactly one of 'bone', 'socket', 'object', 'trace_from'", sourceLabel, target._name.c_str() );
+            issues.addError( "RigAsset.RigTargetMustName", "target '%#' must name exactly one of 'bone', 'socket', 'object', 'trace_from'", target._name.c_str() );
             return false;
         }
         // 접촉 대상은 자기 유닛 본에서 쏜다 — 광선 길이 · 방향은 필수다(기본값으로 조용히 0 길이 광선이 되지 않게).
@@ -244,9 +248,9 @@ namespace sw
                                                target._space.empty() == false );
         if ( bTracePropertiesWithoutTrace || bTraceInvalid )
         {
-            SW_LOG_ERROR_ID( "RigAsset.RigTraceTargetInvalid",
-                             "Rig '%#': target '%#' - a trace target needs 'trace_from', 'trace_direction' (non-zero) and 'trace_distance' (> 0) and cannot name 'skeletalMesh' or 'space'",
-                             sourceLabel, target._name.c_str() );
+            issues.addError( "RigAsset.RigTraceTargetInvalid",
+                             "target '%#' - a trace target needs 'trace_from', 'trace_direction' (non-zero) and 'trace_distance' (> 0) and cannot name 'skeletalMesh' or 'space'",
+                             target._name.c_str() );
             return false;
         }
         if ( bTrace )
@@ -259,30 +263,30 @@ namespace sw
         }
         if ( target._object.empty() == false && target._skeletalMesh.empty() == false )
         {
-            SW_LOG_ERROR_ID( "RigAsset.RigTargetObjectCannot", "Rig '%#': target '%#' is an object and cannot name a 'skeletalMesh'", sourceLabel, target._name.c_str() );
+            issues.addError( "RigAsset.RigTargetObjectCannot", "target '%#' is an object and cannot name a 'skeletalMesh'", target._name.c_str() );
             return false;
         }
         target._kind = bTrace ? RigTargetKind::Trace
                               : ( target._bone.empty() == false ? RigTargetKind::Bone : ( target._socket.empty() == false ? RigTargetKind::Socket : RigTargetKind::Object ) );
         if ( findTargetIndex( target._name ).has_value() )
         {
-            SW_LOG_ERROR_ID( "RigAsset.RigDuplicateTargetName", "Rig '%#': duplicate target name '%#'", sourceLabel, target._name.c_str() );
+            issues.addError( "RigAsset.RigDuplicateTargetName", "duplicate target name '%#'", target._name.c_str() );
             return false;
         }
         _listTarget.push_back( target );
         return true;
     }
 
-    bool RigAsset::loadNodeFromXML( const XMLNode& value, string_view sourceLabel )
+    bool RigAsset::loadNodeFromXML( const XMLNode& value, ValidationContext& issues )
     {
-        RigXMLReader  reader( value, sourceLabel );
+        RigXMLReader  reader( value, issues );
         hashed_string typeName{};
         if ( reader.readName( "type", typeName, true ) == false )
             return false;
-        unique_ptr<RigNode> node = engine::getSubsystem<RigNodeRegistry>().createNode( typeName );
+        unique_ptr<RigNode> node = engine::getSubsystem<RigNodeRegistrySubsystem>().createNode( typeName );
         if ( node == nullptr )
         {
-            SW_LOG_ERROR_ID( "RigAsset.RigUnknownNodeType", "Rig '%#': unknown node type '%#'", sourceLabel, typeName.c_str() );
+            issues.addError( "RigAsset.RigUnknownNodeType", "unknown node type '%#'", typeName.c_str() );
             return false;
         }
         bool bOk = node->parseCommon( reader ) && node->parse( reader );
@@ -293,7 +297,7 @@ namespace sw
         {
             if ( existing->getName() == node->getName() )
             {
-                SW_LOG_ERROR_ID( "RigAsset.RigDuplicateNodeName", "Rig '%#': duplicate node name '%#'", sourceLabel, node->getName().c_str() );
+                issues.addError( "RigAsset.RigDuplicateNodeName", "duplicate node name '%#'", node->getName().c_str() );
                 return false;
             }
         }

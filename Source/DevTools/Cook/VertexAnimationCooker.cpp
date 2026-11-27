@@ -15,7 +15,7 @@
 #include "Engine/Animation/Scene/MeshVertexAnimationBaker.h"
 #include "Engine/Animation/Scene/VertexAnimationCookList.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
@@ -69,26 +69,26 @@ namespace sw
         return desc;
     }
 
-    uint32 VertexAnimationCooker::cookAll( const AbsolutePath& resourceRoot, const AbsolutePath& cookedDir, float32 framesPerSecond, const CookStore& store,
+    uint32 VertexAnimationCooker::cookAll( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, float32 framesPerSecond, const CookStore& store,
                                            uint32& outFailedCount )
     {
         vector<AbsolutePath> listFile;
-        if ( AssetPaths::collectContentFiles( resourceRoot, ".xml", listFile ) == false )
+        if ( AssetPaths::collectContentFiles( contentRoot, ".xml", listFile ) == false )
         {
-            SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationCookCould3", "Vertex animation cook could not list '%#' - nothing is cooked", resourceRoot.str() );
+            SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationCookCould3", "Vertex animation cook could not list '%#' - nothing is cooked", contentRoot.str() );
             ++outFailedCount;
             return 0;
         }
         VectorUtil::sort( listFile );
-        const string      normalizedRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizeSeparators( resourceRoot.str() ) );
-        const string      activePackRoot = FileUtil::trimTrailingSlashes( FileUtil::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
+        const string      normalizedRoot = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) );
+        const string      activePackRoot = PathText::trimTrailingSlashes( PathText::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
         const CookJobDesc desc           = makeCookJobDesc( framesPerSecond );
         CookStats         stats;
         for ( const AbsolutePath& filePath : listFile )
         {
             if ( StringUtil::endsWith( filePath.str(), VertexAnimationCookList::kExtension, true ) == false )
                 continue;
-            const string normalizedFile = FileUtil::normalizeSeparators( filePath.str() );
+            const string normalizedFile = PathText::normalizeSeparators( filePath.str() );
             const string relativePath   = normalizedFile.substr( MathUtil::min( normalizedRoot.size() + 1, normalizedFile.size() ) );
             if ( AssetCookPath::isInInactiveGamePack( relativePath, activePackRoot ) )
                 continue;

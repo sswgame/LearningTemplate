@@ -5,13 +5,13 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsDesc.h"
-#include "Engine/Physics/PhysicsTypes.h"
+#include "Engine/Physics/PhysicsBodyDesc.h"
+#include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -109,7 +109,7 @@ namespace sw
         void onPrePhysicsStep( const FixedStepContext& context );
         /** @brief 스텝이 끝난 정점 위치를 읽어 둡니다. */
         void onPhysicsFrameEnd( const FixedStepContext& context );
-        void releasePhysics( ScenePhysics& physics ) override;
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     public:
         /** @brief 고정 정점이 따를 본들을 정합니다(`_listPinBone`). 다음 물리 프레임에 천을 다시 만듭니다. */
@@ -134,13 +134,13 @@ namespace sw
         /** @brief 이 오브젝트부터 조상으로 올라가 처음 만난 스켈레탈 메시의 본 @p boneName 의 월드 행렬입니다. 없으면 false 입니다. */
         [[nodiscard]] bool findBoneWorld( const hashed_string& boneName, float4x4& outBoneWorld ) const;
         /** @brief 이번 등급의 반복 수를 소프트 바디에 줍니다(바뀐 때만). */
-        void applyLODIterationCount( ScenePhysics& physics, uint8 lodGrade );
+        void applyLODIterationCount( ScenePhysicsSubsystem& physics, uint8 lodGrade );
         /** @brief `_listLODIterationCount` 의 값이 1..32 인지 봅니다. */
         void validateLOD( ValidationContext& context ) const;
         /** @brief `_listPinBone` 순서대로 본 월드 행렬을 채웁니다. 하나라도 없으면 false 입니다. */
         [[nodiscard]] bool findPinBoneWorlds( vector<float4x4>& outListBoneWorld ) const;
         /** @brief 스킨 구속에 이번 뼈 자세를 줍니다. @p bHardSkinAll 이면 스킨 위치에 바로 둡니다(만든 프레임). */
-        void applySkinningPose( ScenePhysics& physics, bool bHardSkinAll );
+        void applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll );
         /** @brief 같은 오브젝트의 `MeshComponent` 에 이번 정점으로 만든 동적 메시를 겁니다. 메시 컴포넌트나 정점이 없으면 아무것도 하지 않습니다. */
         void updateRenderMesh();
         /** @brief `_layer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */

@@ -18,26 +18,29 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorAssetIndex.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetWriteAccess.h"
-#include "Engine/Foundation/EngineDefines.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
@@ -58,7 +61,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readExplorerLaunchCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( editor::findSubsystem<EditorStateStore>() == nullptr )
+                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
                     return false;
                 outValue = static_cast<float64>( getEditorState<ExplorerState>()._launchCount );
                 return true;
@@ -66,7 +69,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readExplorerCommandWellFormed( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( editor::findSubsystem<EditorStateStore>() == nullptr )
+                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
                     return false;
                 const string_view command{ getEditorState<ExplorerState>()._lastCommand };
 #if defined( SW_PLATFORM_WINDOWS )
@@ -86,7 +89,7 @@ namespace sw::editor
             {
                 bool       bDryRun       = false;
                 const bool bReadArgument = listArgument.size() == 1 && StringUtil::tryParseBool( listArgument[0], bDryRun );
-                if ( bReadArgument == false || editor::findSubsystem<EditorStateStore>() == nullptr )
+                if ( bReadArgument == false || editor::findSubsystem<EditorStateSubsystem>() == nullptr )
                     return false;
                 getEditorState<ExplorerState>()._bDryRun = bDryRun;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -100,7 +103,7 @@ namespace sw::editor
                 EditorContext* pContext = editor::findSubsystem<EditorContext>();
                 if ( listArgument.size() != 1 || pContext == nullptr )
                     return false;
-                pContext->getSubsystem<EditorNotificationManager>().pushRevealable( "Reveal", listArgument[0], NotificationKind::Success, listArgument[0] );
+                pContext->getSubsystem<EditorNotificationSubsystem>().pushRevealable( "Reveal", listArgument[0], NotificationKind::Success, listArgument[0] );
                 outReply = "toast with Show in Explorer pushed";
                 return true;
             }
@@ -114,17 +117,6 @@ namespace sw::editor
             {
                 const utf8 lower = StringUtil::toLowerChar( ch );
                 return isNameChar( lower ) || lower == '/';
-            }
-
-            /** @brief 파일 하나를 옮깁니다(복사한 뒤 원본을 지운다). 실패하면 대상을 지워 원본만 남긴다. */
-            [[nodiscard]] static bool moveFile( const AbsolutePath& sourceAbs, const AbsolutePath& destinationAbs )
-            {
-                if ( FileUtil::copyFile( sourceAbs, destinationAbs ) == false )
-                    return false;
-                if ( FileUtil::removeFile( sourceAbs ) )
-                    return true;
-                (void)FileUtil::tryRemoveFile( destinationAbs ); // 원본이 남았으니 사본을 회수한다 — 실패해도 원본은 그대로다
-                return false;
             }
 
             /** @brief 참조 파일 하나에 쓸 글입니다. 적용 전에 모두 만들고, 쓰기가 하나라도 지면 `_originalText` 로 되돌린다. */
@@ -186,7 +178,7 @@ namespace sw::editor
                         continue;                                                                                           // 리다이렉트 표의 옛 경로 줄은 고칠 참조가 아니다
                     const optional<DiskPath> referrerFile = editor::getSubsystem<AssetPaths>().findLooseFile( referrerID ); // 해석 하나(붙인 도메인 · 대소문자 규칙)
                     PreparedRewrite          rewrite{};
-                    if ( referrerFile.has_value() == false || FileUtil::readTextFile( *referrerFile, rewrite._originalText ) == false )
+                    if ( referrerFile.has_value() == false || FileUtil::readTextFile( *referrerFile, rewrite._originalText ).has_value() == false )
                     {
                         StringBuilder<constant::buffer::kMax256> failureBuilder;
                         failureBuilder.appendFormat( "could not read the referencing file '%#'", referrerID );
@@ -272,7 +264,7 @@ namespace sw::editor
                     PreparedRewrite     rewrite{};
                     AssetMeta           meta;
                     optional<AssetGUID> guid;
-                    if ( FileUtil::readTextFile( move._sourceAbs, rewrite._originalText ) )
+                    if ( FileUtil::readTextFile( move._sourceAbs, rewrite._originalText ).has_value() )
                         guid = meta.parseXML( rewrite._originalText, inoutPlan._listOldID[moveIndex] );
                     if ( guid.has_value() == false )
                     {
@@ -306,6 +298,26 @@ namespace sw::editor
                 return loadIdentityRules( rules ) && rules.assignNewIdentity( absPath, assetID );
             }
 
+            /**
+             * @brief 막 잡은 자리 @p reservedAbs(`makeUniquePath` · `reserveUniquePath` — 빈 파일로 잡는다)에 쓴 새 에셋에 정체성을 줍니다.
+             * @details 쓰기(@p bWritten)나 정체성 주기가 지면 잡은 자리와 새로 생긴 `.meta` 를 지우고 오류를 남긴다. 남기면 틀 · 원본의 GUID 를 든 사본(참조가 엉뚱한 쪽으로 풀린다)이나
+             *          0 바이트 에셋이 콘텐츠 트리에 남는다. 잡기 전부터 있던 `.meta` 는 남의 것이라 건드리지 않는다.
+             */
+            [[nodiscard]] static bool finishNewAsset( const AbsolutePath& reservedAbs, bool bWritten )
+            {
+                if ( reservedAbs.empty() )
+                    return false; // 이름을 잡지 못했다(잡기가 알렸다)
+                const AbsolutePath metaPath     = AssetMeta::makePath( reservedAbs );
+                const bool         bMetaExisted = FileUtil::isRegularFile( metaPath );
+                if ( bWritten && assignNewIdentity( reservedAbs ) )
+                    return true;
+                (void)FileUtil::removeFile( reservedAbs ); // 지우지 못하면 removeFile 이 알린다
+                if ( bMetaExisted == false )
+                    (void)FileUtil::removeFile( metaPath );
+                SW_LOG_ERROR_ID( "EditorAssetFileCommands.NewAssetDiscarded", "'%#' was not created - writing it or giving it a new asset identity failed (see above)", reservedAbs.str() );
+                return false;
+            }
+
             /** @brief 손으로 적는 글을 임포트 산출물 폴더에 만들려 하면(`AssetIdentityRules::isMisplacedInDerivedFolder`) 이유를 알리고 true 입니다. 규칙을 읽지 못해도 만들지 않는다. */
             [[nodiscard]] static bool refuseDerivedFolder( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
             {
@@ -334,9 +346,25 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 지우기 전 확인 둘이다 — 열린 문서(`refuseOpenDocumentDelete`)와 읽기 전용(`AssetWriter::warnIfReadOnly`, 저장 · 옮기기와 같은 확인). 거절하면 이유를 알리고 true 입니다. */
+            /**
+             * @brief 원본 임포트 잡이 돌거나 기다리면 true 입니다. 그동안 옮기기 · 지우기는 거절한다.
+             * @details 워커가 옛 자리에 산출물(`.mesh` · 옆 폴더 · `import.stamp`)을 다시 써서, 지운 원본의 산출물이 되살아나거나 옮긴 원본의 산출물이 옛 폴더에 남는다.
+             *          어느 산출물이 어느 원본 것인지는 임포터마다 달라 잡 하나라도 돌면 막는다(유니티도 임포트 중에는 에셋 작업을 받지 않는다). 셸 없는 테스트 호스트에는 임포트가 없다.
+             */
+            [[nodiscard]] static bool isImportBusy()
+            {
+                const AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+                return pHotReload != nullptr && pHotReload->isImportBusy();
+            }
+
+            /** @brief 지우기 전 확인이다 — 임포트 중(`isImportBusy`), 열린 문서(`refuseOpenDocumentDelete`), 읽기 전용(`AssetWriter::warnIfReadOnly`, 저장 · 옮기기와 같은 확인). 거절하면 이유를 알리고 true 입니다. */
             [[nodiscard]] static bool refuseDelete( const AbsolutePath& absolutePath )
             {
+                if ( isImportBusy() )
+                {
+                    SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedImportBusy", "Not deleted - an asset import is running, try again when it finishes: '%#'", absolutePath.str() );
+                    return true;
+                }
                 return refuseOpenDocumentDelete( absolutePath ) || AssetWriter::warnIfReadOnly( absolutePath, AssetWriteKind::Delete );
             }
 
@@ -357,9 +385,9 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedOpenDocument", "Not deleted - '%#' is open in an editor, close it first", *openDocument );
                 EditorContext* const pContext = editor::findSubsystem<EditorContext>();
                 if ( pContext != nullptr )
-                    pContext->getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
-                                                                              SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
-                                                                              NotificationKind::Warning );
+                    pContext->getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
+                                                                                SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
+                                                                                NotificationKind::Warning );
                 return true;
             }
         };
@@ -393,15 +421,15 @@ namespace sw::editor
         outSuffix = string{ fileName.substr( dot ) };
     }
 
-    optional<AbsolutePath> EditorAssetFileCommands::findOperationPath( string_view resourceID )
+    optional<AbsolutePath> EditorAssetFileCommands::findOperationPath( string_view assetID )
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( resourceID );
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( assetID );
         return diskPath.has_value() ? optional<AbsolutePath>{ AssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
     }
 
-    optional<AbsolutePath> EditorAssetFileCommands::makeOperationPath( string_view resourceID )
+    optional<AbsolutePath> EditorAssetFileCommands::makeOperationPath( string_view assetID )
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( resourceID );
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
         return diskPath.has_value() ? optional<AbsolutePath>{ AssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
     }
 
@@ -440,7 +468,7 @@ namespace sw::editor
     bool EditorAssetFileCommands::createFolder( const AbsolutePath& parentAbs, AbsolutePath& outFolderAbs )
     {
         outFolderAbs = makeUniquePath( parentAbs, "new_folder", "" );
-        if ( FileUtil::ensureDirectoryExists( outFolderAbs ) )
+        if ( FileUtil::ensureDirectoryExists( outFolderAbs ).has_value() )
             return true;
         SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotCreateFolder", "Could not create the folder '%#'", outFolderAbs.str() );
         return false;
@@ -475,34 +503,35 @@ namespace sw::editor
         {
             string uniqueStem;
             string uniqueSuffix;
-            splitAssetName( FileUtil::getFileNamePart( outAssetAbs.str() ), uniqueStem, uniqueSuffix );
+            splitAssetName( PathText::getFileNamePart( outAssetAbs.str() ), uniqueStem, uniqueSuffix );
             fixed_string<constant::buffer::kMax256> nameAttribute;
             formatstring( nameAttribute.data(), nameAttribute.capacity(), "name=\"%#\"", uniqueStem );
             (void)replaceReference( text, assetTemplate._pNameAttribute, nameAttribute ); // 이름 속성이 없으면 템플릿 이름 그대로다
         }
         // 틀은 그 자신의 정체성(머리 GUID)을 든 에셋이다 — 새 에셋은 새 GUID 를 받는다.
         const AssetWriteResult written = AssetWriter{}.writeText( outAssetAbs, text );
-        if ( written == AssetWriteResult::Written && EditorAssetFileCommandsInternal::assignNewIdentity( outAssetAbs ) )
-        {
-            SW_LOG_INFO_ID( "Asset.Created", "Created '%#'", editor::getSubsystem<AssetPaths>().toAssetID( outAssetAbs ) );
-            return true;
-        }
-        if ( written == AssetWriteResult::Refused )
-            return false; // 문이 이미 알렸다
-        SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotWriteNew", "Could not write the new asset '%#'", outAssetAbs.str() );
-        return false;
+        if ( EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, written == AssetWriteResult::Written ) == false )
+            return false;
+        SW_LOG_INFO_ID( "Asset.Created", "Created '%#'", editor::getSubsystem<AssetPaths>().toAssetID( outAssetAbs ) );
+        return true;
     }
 
     bool EditorAssetFileCommands::duplicateAsset( const AbsolutePath& sourceAbs, AbsolutePath& outAssetAbs )
     {
+        // 없는 원본이면 이름 잡기가 그 자리(원본 이름)를 빈 파일로 잡는다 — 먼저 거절한다.
+        if ( FileUtil::isRegularFile( sourceAbs ) == false )
+        {
+            SW_LOG_ERROR_ID( "EditorAssetFileCommands.DuplicateSourceMissing", "Not duplicated - '%#' is not a file", sourceAbs.str() );
+            return false;
+        }
         string stem;
         string suffix;
-        splitAssetName( FileUtil::getFileNamePart( sourceAbs.str() ), stem, suffix );
+        splitAssetName( PathText::getFileNamePart( sourceAbs.str() ), stem, suffix );
         if ( EditorAssetFileCommandsInternal::refuseDerivedFolder( sourceAbs.getParent(), stem, suffix ) )
             return false;
         outAssetAbs = makeUniquePath( sourceAbs.getParent(), stem, suffix );
         // 복제는 새 에셋이다 — 베낀 머리 GUID 는 새 것으로 바꾸고, 원본이면 곁의 .meta 를 베끼지 않고 새로 쓴다(겹친 GUID 는 참조를 엉뚱한 쪽으로 푼다).
-        return FileUtil::copyFile( sourceAbs, outAssetAbs ) && EditorAssetFileCommandsInternal::assignNewIdentity( outAssetAbs );
+        return EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, FileUtil::copyFile( sourceAbs, outAssetAbs ).has_value() );
     }
 
     bool EditorAssetFileCommands::planAssetMoves( const vector<EditorAssetMove>& listMove, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan )
@@ -514,7 +543,7 @@ namespace sw::editor
             return false;
         }
         // 플레이 중에는 옮기지 않는다 — 편집 씬은 롤백 스냅샷(바이트 · 조립 기록)에 있어 새 id 로 바꿔 끼울 수 없고, Stop 이 옛 id 를 되돌려 다음 저장이 그것을 쓴다.
-        if ( EditorPlaySession::isStopped() == false )
+        if ( EditorPlaySessionSubsystem::isStopped() == false )
         {
             outPlan._failure = "stop playing first - the edited scene is in the play snapshot";
             return false;
@@ -522,6 +551,11 @@ namespace sw::editor
         if ( index.isReady() == false )
         {
             outPlan._failure = "the reference index is still building - try again in a moment";
+            return false;
+        }
+        if ( EditorAssetFileCommandsInternal::isImportBusy() )
+        {
+            outPlan._failure = "an asset import is running - try again when it finishes";
             return false;
         }
         AssetIdentityRules identityRules;
@@ -545,14 +579,14 @@ namespace sw::editor
             if ( oldID.empty() || newID.empty() || oldID == newID )
             {
                 StringBuilder<constant::buffer::kMax256> failureBuilder;
-                failureBuilder.appendFormat( "'%#' cannot move to '%#' (outside the resource tree or the same place)", normalized._sourceAbs.str(), normalized._destinationAbs.str() );
+                failureBuilder.appendFormat( "'%#' cannot move to '%#' (outside the content tree or the same place)", normalized._sourceAbs.str(), normalized._destinationAbs.str() );
                 outPlan._failure = string( failureBuilder.view() );
                 return false;
             }
-            if ( isValidAssetName( FileUtil::getFileNamePart( normalized._destinationAbs.str() ) ) == false )
+            if ( isValidAssetName( PathText::getFileNamePart( normalized._destinationAbs.str() ) ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> failureBuilder;
-                failureBuilder.appendFormat( "'%#' is not a resource name - use lowercase letters, digits, '_', '-' and '.'", FileUtil::getFileNamePart( normalized._destinationAbs.str() ) );
+                failureBuilder.appendFormat( "'%#' is not a resource name - use lowercase letters, digits, '_', '-' and '.'", PathText::getFileNamePart( normalized._destinationAbs.str() ) );
                 outPlan._failure = string( failureBuilder.view() );
                 return false;
             }
@@ -634,7 +668,7 @@ namespace sw::editor
         const Scene* const pScene = editor::getActiveScene();
         if ( pScene == nullptr || pScene->getSourcePath().empty() )
             return;
-        const EditorWorkspace* const pWorkspace = editor::findSubsystem<EditorWorkspace>();
+        const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
         outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), pWorkspace != nullptr && pWorkspace->isSceneDirty(), {} } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapScene`)
     }
 
@@ -693,57 +727,47 @@ namespace sw::editor
             return false;
         }
 
-        // ① 파일을 옮긴다. 하나라도 지면 옮긴 것을 거꾸로 되돌린다.
-        size_t movedCount = 0;
-        for ( ; movedCount < outPlan._listMove.size(); ++movedCount )
+        // 파일 옮기기(①)와 참조 글 쓰기(②)를 디스크 저널 하나로 묶는다. 도중에 지면 여기서, 에디터가 죽으면 다음 기동이 저널을 거꾸로 되돌린다
+        // (`EditorFileTransaction` — 복사와 지우기 사이에 멈춰 같은 GUID 를 든 두 벌이 남거나 옮긴 파일의 참조 글이 옛 경로로 남지 않는다).
+        EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "move assets" };
+        bool                  bFailed = transaction.begin() == false;
+        if ( bFailed )
+            outPlan._failure = "could not start the file journal";
+
+        // ① 파일을 옮긴다.
+        for ( size_t movedCount = 0; bFailed == false && movedCount < outPlan._listMove.size(); ++movedCount )
         {
             const EditorAssetMove& move = outPlan._listMove[movedCount];
-            if ( FileUtil::ensureParentDirectoryExists( move._destinationAbs ) == false || EditorAssetFileCommandsInternal::moveFile( move._sourceAbs, move._destinationAbs ) == false )
-                break;
-        }
-        bool bFailed = movedCount < outPlan._listMove.size();
-        if ( bFailed )
-        {
+            if ( transaction.move( move._sourceAbs, move._destinationAbs ) )
+                continue;
+            bFailed = true;
             StringBuilder<constant::buffer::kMax256> failureBuilder2;
             failureBuilder2.appendFormat( "could not move '%#' (locked or read-only?)", outPlan._listOldID[movedCount] );
             outPlan._failure = string( failureBuilder2.view() );
         }
 
-        // ② 참조 파일을 쓴다. 하나라도 지면 쓴 것을 원래 글로 되돌린다.
+        // ② 참조 파일을 쓴다.
         AssetWriter writer;
-        size_t      writtenCount = 0;
-        if ( bFailed == false )
+        for ( size_t writtenCount = 0; bFailed == false && writtenCount < listRewrite.size(); ++writtenCount )
         {
-            for ( ; writtenCount < listRewrite.size(); ++writtenCount )
-            {
-                const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
-                if ( writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ) != AssetWriteResult::Written )
-                {
-                    bFailed = true;
-                    StringBuilder<constant::buffer::kMax256> failureBuilder;
-                    failureBuilder.appendFormat( "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
-                    outPlan._failure = string( failureBuilder.view() );
-                    break;
-                }
-            }
+            const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
+            if ( transaction.prepareOverwrite( AssetWriteAccess::toWritablePath( rewrite._referrerAbs ) ) && writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ) == AssetWriteResult::Written )
+                continue;
+            bFailed = true;
+            StringBuilder<constant::buffer::kMax256> failureBuilder;
+            failureBuilder.appendFormat( "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
+            outPlan._failure = string( failureBuilder.view() );
+        }
+        if ( bFailed == false && transaction.commit() == false )
+        {
+            bFailed          = true;
+            outPlan._failure = "could not finish the file journal - the move was rolled back";
         }
 
         if ( bFailed )
         {
-            // 되돌리기: 글 먼저(옮긴 참조자는 새 자리에 있다), 그다음 파일을 거꾸로. 되돌리지 못한 것은 이름을 남긴다 — 반쯤 고친 상태를 말없이 두지 않는다.
-            vector<string> listStuck;
-            for ( size_t index = 0; index < writtenCount; ++index )
-            {
-                const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[index];
-                if ( writer.writeText( rewrite._referrerAbs, rewrite._originalText ) != AssetWriteResult::Written ) // 방금 쓴 글이 그대로일 때만 되돌린다
-                    listStuck.push_back( rewrite._referrerID );
-            }
-            for ( size_t index = movedCount; index > 0; --index )
-            {
-                const EditorAssetMove& move = outPlan._listMove[index - 1];
-                if ( EditorAssetFileCommandsInternal::moveFile( move._destinationAbs, move._sourceAbs ) == false )
-                    listStuck.push_back( outPlan._listNewID[index - 1] );
-            }
+            // 되돌리지 못한 것은 이름을 남긴다 — 반쯤 고친 상태를 말없이 두지 않는다(저널이 남아 다음 기동이 다시 되돌린다).
+            const vector<string> listStuck = transaction.isOpen() ? transaction.rollback() : vector<string>{};
             if ( listStuck.empty() )
             {
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.MoveRolledBack", "Move rolled back - %#. Nothing changed on disk", outPlan._failure );
@@ -758,7 +782,7 @@ namespace sw::editor
             }
             EditorContext* pContext = editor::findSubsystem<EditorContext>();
             if ( pContext != nullptr )
-                pContext->getSubsystem<EditorNotificationManager>().push( "Move failed", outPlan._failure, listStuck.empty() ? NotificationKind::Warning : NotificationKind::Error );
+                pContext->getSubsystem<EditorNotificationSubsystem>().push( "Move failed", outPlan._failure, listStuck.empty() ? NotificationKind::Warning : NotificationKind::Error );
             vector<string> listChanged = outPlan._listOldID;
             listChanged.insert( listChanged.end(), outPlan._listNewID.begin(), outPlan._listNewID.end() );
             inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listChanged );
@@ -774,8 +798,8 @@ namespace sw::editor
         // 실행 중 GUID 색인도 새 자리를 안다 — 살아 있는 참조(`AssetRef<T>`)를 새 경로로 다시 넣을 때 GUID 를 잃지 않는다(`.meta` 는 색인의 줄이 아니라 false 다).
         for ( size_t index = 0; index < outPlan._listOldID.size(); ++index )
             (void)AssetRegistry::move( outPlan._listOldID[index], outPlan._listNewID[index] );
-        outPlan._fixedFileCount           = static_cast<uint32>( referrerRewriteCount );
-        EditorWorkspace* const pWorkspace = editor::findSubsystem<EditorWorkspace>();
+        outPlan._fixedFileCount                    = static_cast<uint32>( referrerRewriteCount );
+        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )
         {
             // 열린 문서 · 씬 · 포커스 · 선택이 새 id 를 따르고, 깨끗한 참조 문서는 고친 글을 다시 읽는다. `.meta`(`referrerRewriteCount` 뒤)는 문서가 아니다.
@@ -796,12 +820,12 @@ namespace sw::editor
     expected<vector<EditorAssetMove>> EditorAssetFileCommands::collectFolderMoves( const AbsolutePath& sourceFolderAbs, const AbsolutePath& destinationParentAbs )
     {
         const AbsolutePath source      = sourceFolderAbs;
-        const AbsolutePath destination = destinationParentAbs.join( FileUtil::getFileNamePart( source.str() ) );
+        const AbsolutePath destination = destinationParentAbs.join( PathText::getFileNamePart( source.str() ) );
         if ( FileUtil::isDirectory( source ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "not a folder", source.str() } );
         // 폴더를 자기 안으로 옮기면 끝없이 깊어진다
-        if ( FileUtil::isPathAtOrUnderRoot( source.str(), destination.str() ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a folder cannot move into itself", FileUtil::getFileNamePart( source.str() ) } );
+        if ( PathText::isPathAtOrUnderRoot( source.str(), destination.str() ) )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a folder cannot move into itself", PathText::getFileNamePart( source.str() ) } );
         if ( FileUtil::exists( destination ) )
             return unexpected( Error{ ErrorKind::AlreadyExists, "the destination already exists - nothing was moved", destination.str() } );
         vector<AbsolutePath> listFile;
@@ -813,7 +837,7 @@ namespace sw::editor
             listMove.push_back( EditorAssetMove{ fileAbs, destination.join( string_view( fileAbs.str() ).substr( source.str().size() ) ) } );
         }
         if ( listMove.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the folder is empty - nothing to move", FileUtil::getFileNamePart( source.str() ) } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the folder is empty - nothing to move", PathText::getFileNamePart( source.str() ) } );
         return listMove;
     }
 
@@ -844,7 +868,7 @@ namespace sw::editor
         vector<AbsolutePath> listPath{ assetPath };
         if ( FileUtil::isRegularFile( metaPath ) )
             listPath.push_back( metaPath );
-        if ( FileUtil::moveToRecycleBin( listPath ) )
+        if ( FileUtil::moveToRecycleBin( listPath ).has_value() )
         {
             SW_LOG_INFO_ID( "Asset.Recycled", "Moved '%#' to the recycle bin", editor::getSubsystem<AssetPaths>().toAssetID( assetPath ) );
             return true;
@@ -858,14 +882,14 @@ namespace sw::editor
         if ( absolutePath.empty() || EditorAssetFileCommandsInternal::refuseDelete( absolutePath ) )
             return false;
         const AbsolutePath abs{ absolutePath };
-        if ( FileUtil::removeFile( abs ) == false )
+        if ( FileUtil::removeFile( abs ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotDelete", "Could not delete '%#' - it is kept", abs.str() );
             return false;
         }
         // .meta 는 에셋이 실제로 지워진 뒤에만 지운다 — 남은 에셋에서 정체성을 떼면 다음에 새 GUID 를 받아 가리키던 참조가 끊긴다.
         const AbsolutePath metaPath = AssetMeta::makePath( abs );
-        if ( FileUtil::isRegularFile( metaPath ) && FileUtil::removeFile( metaPath ) == false )
+        if ( FileUtil::isRegularFile( metaPath ) && FileUtil::removeFile( metaPath ).has_value() == false )
             SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeletedButMetaKept", "Deleted '%#' but its .meta could not be removed - delete it too (asset-ids reports it)", abs.str() );
         return true;
     }
@@ -876,7 +900,7 @@ namespace sw::editor
         AssetIdentityRules rules;
         if ( assetID.empty() )
         {
-            SW_LOG_ERROR_ID( "EditorAssetFileCommands.ReplaceOutsideResources", "'%#' is outside the resource tree - only an asset has an identity to keep", string( targetAbs.str() ) );
+            SW_LOG_ERROR_ID( "EditorAssetFileCommands.ReplaceOutsideContent", "'%#' is outside the content tree - only an asset has an identity to keep", string( targetAbs.str() ) );
             return false;
         }
         if ( EditorAssetFileCommandsInternal::loadIdentityRules( rules ) == false || rules.replaceContentKeepingIdentity( targetAbs, assetID, newContentAbs ) == false )
@@ -888,7 +912,7 @@ namespace sw::editor
     bool EditorAssetFileCommands::readSourceFileArgument( const string& argument, AbsolutePath& outAbsolutePath, string& outReply )
     {
         if ( AbsolutePath::isStrictAbsolute( argument ) )
-            return DevCommandRegistry::readDiskPathArgument( argument, outAbsolutePath, outReply );
+            return DevCommandRegistrySubsystem::readDiskPathArgument( argument, outAbsolutePath, outReply );
         const optional<AbsolutePath> diskPath = findOperationPath( argument );
         if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
         {
@@ -919,9 +943,9 @@ namespace sw::editor
             }
 
             // 에셋 id 는 소문자 규칙이라 파일 이름을 소문자로 담는다.
-            const string       fileName  = FileUtil::normalizePath( FileUtil::getFileNamePart( sourcePath.str() ) ).str();
+            const string       fileName  = PathText::normalizePath( PathText::getFileNamePart( sourcePath.str() ) ).str();
             const AbsolutePath plainPath = destFolderAbs.join( fileName );
-            if ( FileUtil::isSameDiskPath( sourcePath.str(), plainPath.str() ) )
+            if ( PathText::isSameDiskPath( sourcePath.str(), plainPath.str() ) )
             {
                 SW_LOG_TRACE_ID( "EditorAssetFileCommands.AlreadyFolder", "Already in folder: %#", fileName.c_str() );
                 continue;
@@ -929,15 +953,15 @@ namespace sw::editor
 
             // 이미 있는 애셋을 덮어쓰지 않는다. 같은 이름의 파일을 드롭해 폴더에 있던 것을 덮으면 아무 말 없이 사라지고,
             // 에디터의 임포트에는 되돌리기가 없으므로 그대로 잃는다. 빈 이름은 원자적으로 잡는다(`reserveUniquePath` - 고유 이름의 입구 하나).
-            const AbsolutePath destPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), FileUtil::getExtension( fileName ), false, 10000, "_" );
-            if ( destPath.empty() || FileUtil::copyFile( sourcePath, destPath ) == false )
+            // 가져온 파일은 새 에셋이다(밖에서 든 머리는 이 프로젝트의 정체성이 아니다). 복사나 정체성 주기가 지면 잡은 자리를 지운다.
+            const AbsolutePath destPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathText::getExtension( fileName ), false, 10000, "_" );
+            if ( EditorAssetFileCommandsInternal::finishNewAsset( destPath, destPath.empty() == false && FileUtil::copyFile( sourcePath, destPath ).has_value() ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.FailedImport", "Failed to import: %#", sourcePath.c_str() );
                 continue;
             }
 
             ++copied;
-            (void)EditorAssetFileCommandsInternal::assignNewIdentity( destPath ); // 가져온 파일은 새 에셋이다(밖에서 든 머리는 이 프로젝트의 정체성이 아니다). 지면 오류가 남고 asset-ids 가 잡는다
             SW_LOG_TRACE_ID( "EditorAssetFileCommands.Imported", "Imported: %# -> %#", sourcePath.c_str(), destPath.c_str() );
         }
         return copied;
@@ -948,7 +972,7 @@ namespace sw::editor
         if ( absolutePath.empty() )
             return {};
 
-        const string path = FileUtil::normalizeSeparators( absolutePath );
+        const string path = PathText::normalizeSeparators( absolutePath );
         string       command;
 #if defined( SW_PLATFORM_WINDOWS )
         // explorer 는 백슬래시만 받는다. 슬래시를 주면 선택이 안 되고 내 문서를 연다.
@@ -964,7 +988,7 @@ namespace sw::editor
 #else
         // 리눅스 파일 관리자에는 "선택한 채로 열기" 표준이 없다. 그래서 폴더까지만 연다.
         StringBuilder<constant::buffer::kMax512> commandBuilder;
-        commandBuilder.appendFormat( "xdg-open \"%#\"", FileUtil::getDirectoryPart( path ) );
+        commandBuilder.appendFormat( "xdg-open \"%#\"", PathText::getDirectoryPart( path ) );
         command = string( commandBuilder.view() );
 #endif
         return command;
@@ -982,7 +1006,7 @@ namespace sw::editor
         if ( state._bDryRun )
             return true;
         // 기다리지 않는다(Windows 는 셸 API, 리눅스는 분리 실행한 xdg-open). 알 수 있는 실패는 "열지 못했다" 뿐이다. `command` 는 기록 · 단언용 글이고 실행하지 않는다.
-        if ( Process::showInFileManager( FileUtil::normalizeSeparators( absolutePath ) ) == false )
+        if ( Process::showInFileManager( PathText::normalizeSeparators( absolutePath ) ) == false )
         {
             SW_LOG_WARNING_ID( "EditorAssetFileCommands.FailedOpenFileExplorer", "Failed to open file explorer: %#", command.c_str() );
             return false;

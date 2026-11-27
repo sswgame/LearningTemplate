@@ -15,7 +15,7 @@
  *          - `extractBits` · `insertBits` 의 count 는 1..32, offset + count <= 32 입니다(셰이더에서 시프트 32 를 피하는 꼴과 같게).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Half.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/NormalizedInt.h"

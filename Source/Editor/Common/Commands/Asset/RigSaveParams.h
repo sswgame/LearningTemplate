@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -18,7 +18,7 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 에디터가 리그 파일에 되써 넣는 노드 하나의 값입니다(`RigSaveParams::rewriteSettings`). 노드는 이름으로 찾습니다(이름은 파일 안에서 하나다). */
+    /** @brief 에디터가 리그 파일에 되써 넣는 노드 하나의 값입니다(`RigSaveParams::rewriteRigXML`). 노드는 이름으로 찾습니다(이름은 파일 안에서 하나다). */
     struct RigNodeSaveParams
     {
         hashed_string _name{};
@@ -54,11 +54,11 @@ namespace sw::editor
          *          0 · 단위가 아니거나 파일에 이미 있을 때만 쓴다(적지 않음 = 기본). `rotation` 은 도 단위 [피치, 요, 롤]이다(읽기와 같은 배치).
          *          이름의 노드 · 대상이 없거나 결과가 리그 규칙에 맞지 않으면(다시 읽어 본다) 오류를 남기고 false 이며 @p outXMLText 는 그대로다.
          */
-        [[nodiscard]] static bool rewriteSettings( string_view xmlText, string_view sourceLabel, const RigSaveParams& params, string& outXMLText );
+        [[nodiscard]] static bool rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& params, string& outXMLText );
         /** @brief 리그 인스턴스 @p instance 의 모든 노드 가중치 · 켜짐을 되쓰기 값으로 만듭니다("Save to rig"). */
         static RigSaveParams makeFromNodes( const RigInstance& instance );
         /**
-         * @brief @p modifier 의 리그 파일에 @p params 를 되써 넣고 상태 줄 글을 돌려줍니다(성공하면 `kSavedStatus`). 다른 키는 그대로 둡니다(`rewriteSettings`).
+         * @brief @p modifier 의 리그 파일에 @p params 를 되써 넣고 상태 줄 글을 돌려줍니다(성공하면 `kSavedStatus`). 다른 키는 그대로 둡니다(`rewriteRigXML`).
          * @details 파일 감시가 쓴 파일을 다시 읽으면 같은 리그를 쓰는 모든 인스턴스가 새 값으로 다시 바인딩된다. @p pUndoLabel 이 있으면 파일 글 전후를
          *          되돌리기로 기록한다(대상 오프셋 — 인스턴스 값이 아니라 파일이 바뀐다).
          */

@@ -1,12 +1,12 @@
 #include "pch.h"
 
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 using namespace sw;
 
@@ -23,7 +23,7 @@ namespace
     };
 
     /** @brief 엔진 프로파일러에서 이름이 @p pName 인 슬롯을 찾습니다. 없으면 `kInvalidSlot` 입니다. */
-    uint32 findScopeSlot( const FrameProfiler& profiler, const utf8* pName )
+    uint32 findScopeSlot( const FrameProfilerSubsystem& profiler, const utf8* pName )
     {
         for ( uint32 slot = 0; slot < profiler.getScopeCount(); ++slot )
         {
@@ -31,11 +31,11 @@ namespace
             if ( pScopeName != nullptr && std::strcmp( pScopeName, pName ) == 0 )
                 return slot;
         }
-        return FrameProfiler::kInvalidSlot;
+        return FrameProfilerSubsystem::kInvalidSlot;
     }
 
     /** @brief 엔진 프로파일러에서 이름이 @p pPrefix 로 시작하고 마지막 프레임에 불린 구간 수를 셉니다. */
-    uint32 countCalledScopesWithPrefix( const FrameProfiler& profiler, const utf8* pPrefix )
+    uint32 countCalledScopesWithPrefix( const FrameProfilerSubsystem& profiler, const utf8* pPrefix )
     {
         const size_t prefixLength = std::strlen( pPrefix );
         uint32       count        = 0;
@@ -52,8 +52,8 @@ namespace
 // 매니저가 붙인 프레임 시스템 · 씬 서브시스템을 부르는 자리마다 등록 이름으로 구간을 연다 — 시스템이 손으로 구간을 걸지 않아도 `GT.Scene.tick` 이 나뉘어 보인다.
 SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredName )
 {
-    FrameProfiler& profiler    = engine::getSubsystem<FrameProfiler>();
-    const bool     bWasEnabled = profiler.isEnabled();
+    FrameProfilerSubsystem& profiler    = engine::getSubsystem<FrameProfilerSubsystem>();
+    const bool              bWasEnabled = profiler.isEnabled();
     profiler.setEnabled( true );
 
     GameObjectManager   manager;
@@ -68,7 +68,7 @@ SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredN
 
     SW_EXPECT_EQUAL( 1u, pProbeRaw->_runCount );
     const uint32 slot = findScopeSlot( profiler, "GT.Scene.frameSystem.DispatchProfileProbe" );
-    SW_REQUIRE_TRUE( slot != FrameProfiler::kInvalidSlot );
+    SW_REQUIRE_TRUE( slot != FrameProfilerSubsystem::kInvalidSlot );
     SW_EXPECT_EQUAL( uint64{ 1 }, profiler.getLastFrameCount( slot ) );
     // 씬 서브시스템은 기능 폴더가 정적 초기화에서 올린다 — 어느 것이 있는지는 링크한 모듈에 달려, 적어도 하나가 자기 이름으로 불렸는지만 본다.
     SW_EXPECT_TRUE( countCalledScopesWithPrefix( profiler, "GT.Scene.service." ) > 0 );

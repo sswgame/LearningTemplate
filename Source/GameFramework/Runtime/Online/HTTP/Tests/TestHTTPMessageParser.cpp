@@ -1,10 +1,22 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+
+#include <type_traits>
 
 // HTTPMessageParserTest — 신뢰 경계: 받은 바이트를 요청 · 응답으로 읽는 증분 파서. 쪼개 넣기, chunked, 상한, 길이 머리의 모순을 본다(nogpu).
+
+// 받은 몸(토큰 응답 · 폼)은 지우는 버퍼에 있고, 응답 · 요청은 복사되지 않는다(지울 책임 없는 사본이 생긴다)
+static_assert( std::is_same_v<decltype( sw::HTTPClientResponse::_bodyBytes ), sw::SecretBuffer> );
+static_assert( std::is_same_v<decltype( sw::HTTPServerRequest::_bodyBytes ), sw::SecretBuffer> );
+static_assert( std::is_copy_constructible_v<sw::HTTPClientResponse> == false );
+static_assert( std::is_move_constructible_v<sw::HTTPClientResponse> );
+// 나가는 요청의 몸(폼 · 어서션)도 지우는 버퍼이고, 요청은 옮기기만 한다
+static_assert( std::is_same_v<decltype( sw::HTTPClientRequest::_bodyBytes ), sw::SecretBuffer> );
+static_assert( std::is_copy_constructible_v<sw::HTTPClientRequest> == false );
+static_assert( std::is_nothrow_move_constructible_v<sw::HTTPHeader> );
 
 namespace
 {
@@ -136,6 +148,61 @@ SW_TEST_CASE( HTTPMessageParserTest, Ipv6Addresses )
 }
 
 /**
+ * @brief [HTTPMessageParserTest] 제공자 주소 형식은 `https://` 만 받는다. 설정 읽기는 개발 빌드(테스트)에서 루프백의 `http://` 만 더 받고, 다른 호스트의 평문은 거절한다
+ * @details 변이: `registerHostTLS` 가 `http://` 를 성공으로 넘기던 결함이다. 평문 주소 하나로 서명 어서션 · 액세스 토큰이 평문으로 나갔다.
+ */
+SW_TEST_CASE( HTTPMessageParserTest, ProviderURLIsHTTPSOnly )
+{
+    SW_EXPECT_TRUE( sw::SecureURL::parse( "https://oauth2.googleapis.com/token" ).has_value() );
+    SW_EXPECT_FALSE( sw::SecureURL::parse( "http://oauth2.googleapis.com/token" ).has_value() );
+    SW_EXPECT_FALSE( sw::SecureURL::parse( "http://127.0.0.1:8080/token" ).has_value() );
+    SW_EXPECT_FALSE( sw::SecureURL::parse( "not a url" ).has_value() );
+    const sw::expected<sw::SecureURL> secure = sw::SecureURL::parse( "https://api.test:8443/v1" );
+    SW_REQUIRE_TRUE( secure.has_value() );
+    SW_EXPECT_EQUAL( sw::string( "https://api.test:8443/v1" ), secure->str() );
+    SW_EXPECT_EQUAL( sw::string( "api.test" ), secure->getAddress()._host );
+
+    SW_EXPECT_TRUE( sw::SecureURL::parseFromConfig( "https://api.test/v1" ).has_value() );
+    for ( const utf8* pLoopback : { "http://127.0.0.1:8080/token", "http://[::1]:8080/", "http://localhost:9000" } )
+        SW_EXPECT_TRUE_MSG( sw::SecureURL::parseFromConfig( pLoopback ).has_value(), pLoopback );
+    for ( const utf8* pRemote : { "http://api.test/v1", "http://10.0.0.5/", "http://127.0.0.1.example/" } )
+        SW_EXPECT_TRUE_MSG( sw::SecureURL::parseFromConfig( pRemote ).has_value() == false, pRemote );
+}
+
+/**
+ * @brief [HTTPMessageParserTest] 요청 주소는 `SecureURL` 이라 평문을 담지 못하고(빈 요청은 보내지 않는다), 기반 주소에 붙인 글은 그 호스트 · 포트 · 방식을 벗어나지 못한다
+ * @details 변이: HTTP 클라이언트가 요청의 `http://` 글을 그대로 보내던 결함이다. 등록하지 않은 평문 주소로도 나갔다.
+ */
+SW_TEST_CASE( HTTPMessageParserTest, RequestURLIsASecureURL )
+{
+    const sw::HTTPClientRequest request;
+    SW_EXPECT_TRUE( request._url.empty() );
+
+    const sw::expected<sw::SecureURL> base = sw::SecureURL::parse( "https://api.test" );
+    SW_REQUIRE_TRUE( base.has_value() );
+    SW_EXPECT_TRUE( base->parseSameOrigin( "https://api.test/v1/tx?id=7" ).has_value() );
+    SW_EXPECT_FALSE( base->parseSameOrigin( "https://api.test.evil/v1" ).has_value() );
+    SW_EXPECT_FALSE( base->parseSameOrigin( "https://api.test:8443/v1" ).has_value() );
+    SW_EXPECT_FALSE( base->parseSameOrigin( "http://api.test/v1" ).has_value() );
+    SW_EXPECT_FALSE( sw::SecureURL{}.parseSameOrigin( "https://api.test/v1" ).has_value() );
+}
+
+/**
+ * @brief [HTTPMessageParserTest] 제공자 설정 칸(`SecureURL`)의 덮어쓰기: 빈 글은 공식 주소를 두고, 평문 원격 주소는 오류이며 값을 바꾸지 않는다
+ * @details 변이: 설정 칸이 `string` 이라 `baseUrl` · `tokenUrl` · `sendUrl` 의 `http://` 가 요청을 만들 때까지 남던 결함이다.
+ */
+SW_TEST_CASE( HTTPMessageParserTest, ProviderSettingOverrideKeepsTheRule )
+{
+    sw::SecureURL url = sw::SecureURL::parse( "https://official.test" ).value();
+    SW_EXPECT_TRUE( url.overrideFromConfig( "" ).has_value() );
+    SW_EXPECT_EQUAL( sw::string( "https://official.test" ), url.str() );
+    SW_EXPECT_FALSE( url.overrideFromConfig( "http://fake.test" ).has_value() );
+    SW_EXPECT_EQUAL( sw::string( "https://official.test" ), url.str() );
+    SW_EXPECT_TRUE( url.overrideFromConfig( "http://127.0.0.1:9000" ).has_value() ); // 개발 빌드(테스트)의 가짜 서버
+    SW_EXPECT_EQUAL( sw::string( "127.0.0.1" ), url.getAddress()._host );
+}
+
+/**
  * @brief [HTTPMessageParserTest] URL 나누기는 사용자 정보 · 조각 · 빈 호스트 · 틀린 포트를 거절하고, 퍼센트 풀기는 틀린 `%` 를 거절한다
  */
 SW_TEST_CASE( HTTPMessageParserTest, AddressAndPercentRules )
@@ -213,4 +280,46 @@ SW_TEST_CASE( HTTPClientResponseTest, RetryAfterReadsSecondsAndDate )
     SW_EXPECT_EQUAL( kDateMs, *date );
     for ( const utf8* pText : { "", "Sun, 06 Xxx 1994 08:49:37 GMT", "Sun, 06 anF 1994 08:49:37 GMT", "Sun, 31 Feb 1994 08:49:37 GMT", "Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Nov 1994 08:49:37 KST", "Sunday, 06-Nov-94 08:49:37 GMT" } )
         SW_EXPECT_FALSE( sw::HTTPClientResponse::parseDate( pText ).has_value() );
+}
+
+/**
+ * @brief [HTTPMessageParserTest] 요청 바이트는 지우는 버퍼(`SecretBuffer`)에 쓴다. 다시 쓰면 앞 요청은 남지 않고, 클라이언트가 지키는 머리는 요청이 덮어쓰지 못한다
+ * @details 변이: `vector<uint8>` 에 쓰던 때는 늘릴 때마다 키 · 토큰 머리의 사본이 놓인 블록에 남았다(값 검사로는 보이지 않아 형식으로 막는다).
+ */
+SW_TEST_CASE( HTTPMessageParserTest, RequestIsWrittenIntoASecretBuffer )
+{
+    sw::HTTPClientRequest request;
+    request._method = sw::HTTPMethod::Post;
+    request._url    = sw::SecureURL::parse( "https://api.test/v1/token" ).value();
+    request._listHeader.push_back( sw::HTTPHeader{ "Authorization", "Bearer test-only-value" } );
+    request._listHeader.push_back( sw::HTTPHeader{ "Host", "other.test" } );
+    request._bodyBytes.append( "a=1" );
+    sw::SecretBuffer bytes;
+    sw::HTTPClientRequest::write( request, request._url.getAddress(), bytes );
+    SW_EXPECT_EQUAL( sw::string( "POST /v1/token HTTP/1.1\r\nHost: api.test\r\nConnection: close\r\nContent-Length: 3\r\nAuthorization: Bearer test-only-value\r\n\r\na=1" ),
+                     sw::string( bytes.view() ) );
+
+    sw::HTTPClientRequest next;
+    next._url = sw::SecureURL::parse( "https://api.test/" ).value();
+    sw::HTTPClientRequest::write( next, next._url.getAddress(), bytes );
+    SW_EXPECT_EQUAL( sw::string( "GET / HTTP/1.1\r\nHost: api.test\r\nConnection: close\r\n\r\n" ), sw::string( bytes.view() ) );
+}
+
+/** @brief [HTTPMessageParserTest] 폼은 지우는 버퍼에 퍼센트 인코딩으로 바로 쓰이고(앞 값은 지운 뒤 바뀐다), Bearer 머리는 토큰을 값에 그대로 싣는다. 머리를 짧은 값으로 덮어도 앞 값이 이어 붙지 않는다 */
+SW_TEST_CASE( HTTPMessageParserTest, FormAndBearerAreWrittenIntoWipedStorage )
+{
+    sw::SecretBuffer form;
+    form.append( "stale" );
+    sw::HTTPUtil::encodeForm( {
+                                  sw::HTTPHeader{         "code", "a b&c"},
+                                  sw::HTTPHeader{"code_verifier",   "x~y"}
+    },
+                              form );
+    SW_EXPECT_EQUAL( sw::string( "code=a%20b%26c&code_verifier=x~y" ), sw::string( form.view() ) );
+
+    sw::HTTPHeader header = sw::HTTPHeader::makeBearerAuthorization( "test-token" );
+    SW_EXPECT_EQUAL( sw::string( "Authorization" ), header._name );
+    SW_EXPECT_EQUAL( sw::string( "Bearer test-token" ), header._value );
+    header = sw::HTTPHeader{ "Accept", "x" };
+    SW_EXPECT_EQUAL( sw::string( "x" ), header._value );
 }

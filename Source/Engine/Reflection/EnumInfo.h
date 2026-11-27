@@ -4,8 +4,8 @@
  */
 #pragma once
 
+#include "Engine/Reflection/ReflectMetadataBox.h"
 #include "Engine/Reflection/ReflectionConstants.h"
-#include "Engine/Reflection/ReflectionMetadataBox.h"
 
 namespace sw
 {

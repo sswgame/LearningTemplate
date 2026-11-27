@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -66,8 +66,8 @@ namespace sw
         uint8                  _deviceIndex{ 0 };
         uint8                  _modifierMask{ 0 }; /**< ModifierKey::Ctrl | Shift | Alt | Super */
         uint8                  _bRepeat        : 1;
-        uint8                  _bSynthetic     : 1; /**< 가상 입력 원천(`IVirtualInputSource`)이 낸 이벤트입니다. `InputManager::beginFrame` 이 켭니다. */
-        uint8                  _bEditorUI      : 1; /**< 에디터 UI(ImGui)가 받은 키를 엔진 입력 맵에 넘긴 이벤트입니다(`EditorInputActions`). 배타 가상 입력이 OS 이벤트를 버려도 이것은 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. */
+        uint8                  _bSynthetic     : 1; /**< 가상 입력 원천(`IVirtualInputSource`)이 낸 이벤트입니다. `InputSubsystem::beginFrame` 이 켭니다. */
+        uint8                  _bEditorUI      : 1; /**< 에디터 UI(ImGui)가 받은 키를 엔진 입력 맵에 넘긴 이벤트입니다(`EditorInputActionSubsystem`). 배타 가상 입력이 OS 이벤트를 버려도 이것은 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. */
         uint8                  _bTextContinued : 1; /**< 조합 글(`TextComposition`)이 칸보다 길어 다음 이벤트로 이어진다 — 받는 쪽은 이어 붙여 마지막 조각에서 한 번 넘긴다. */
         [[maybe_unused]] uint8 _reserved       : 4;
         /**
@@ -75,7 +75,7 @@ namespace sw
          * @details OS 이벤트는 `beginFrame` 이 `_timeMicroseconds` 로 채운다. 가상 이벤트(리플레이 · 시나리오)는 녹화된 값 그대로이고(파일에 저장된다), 손으로 지은 가상 이벤트는 0(프레임 시작)이다.
          */
         float32 _frameFraction;
-        /** @brief 이벤트가 큐에 들어온 시각(단조 시계 마이크로초, `InputManager::postRawEvent`)입니다. 가상 이벤트는 쓰지 않습니다. */
+        /** @brief 이벤트가 큐에 들어온 시각(단조 시계 마이크로초, `InputSubsystem::postRawEvent`)입니다. 가상 이벤트는 쓰지 않습니다. */
         int64 _timeMicroseconds;
 
         union
@@ -301,7 +301,7 @@ namespace sw
             return event;
         }
 
-        /** @brief 글 이벤트 하나에 실리는 최대 바이트입니다(`makeTextInput` 은 넘치면 글자 경계에서 자른다). 더 긴 글은 나눠 올린다(`InputManager::postWindowTextInput`). */
+        /** @brief 글 이벤트 하나에 실리는 최대 바이트입니다(`makeTextInput` 은 넘치면 글자 경계에서 자른다). 더 긴 글은 나눠 올린다(`InputSubsystem::postWindowTextInput`). */
         static constexpr size_t kMaxTextBytes = constant::buffer::kMax32 - 1;
 
         static RawInputEvent makeTextInput( string_view text )
@@ -313,7 +313,7 @@ namespace sw
             return event;
         }
 
-        /** @brief 조합 글 조각입니다. 칸보다 긴 조합은 `InputManager::postTextComposition` 이 나눠 앞 조각에 @p bContinued 를 켠다. */
+        /** @brief 조합 글 조각입니다. 칸보다 긴 조합은 `InputSubsystem::postTextComposition` 이 나눠 앞 조각에 @p bContinued 를 켠다. */
         static RawInputEvent makeTextComposition( string_view text, bool bContinued )
         {
             RawInputEvent event{};

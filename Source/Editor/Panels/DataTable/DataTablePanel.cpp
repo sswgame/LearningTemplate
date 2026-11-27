@@ -10,7 +10,7 @@
 
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -18,8 +18,8 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -36,7 +36,7 @@ namespace sw::editor
             /** @brief 열린 데이터 테이블 창의 현지화 표 레코드 수 · 보이는 행 수를 읽습니다. 창이 닫혔거나 표를 읽지 않았으면 false 입니다. */
             [[nodiscard]] static bool readRecordCounts( uint32& outRecordCount, uint32& outVisibleCount )
             {
-                const DataTablePanel* pPanel = EditorPanelManager::findOpenPanelInEditorContext<DataTablePanel>();
+                const DataTablePanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<DataTablePanel>();
                 return pPanel != nullptr && pPanel->findLocalizationRecordCounts( outRecordCount, outVisibleCount );
             }
 
@@ -52,7 +52,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readGameDataRowCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const DataTablePanel* pPanel = EditorPanelManager::findPanelInEditorContext<DataTablePanel>();
+                const DataTablePanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorContext<DataTablePanel>();
                 uint32                rowCount{ 0 };
                 if ( pPanel == nullptr || pPanel->isOpen() == false || pPanel->findGameDataRowCount( rowCount ) == false )
                     return false;
@@ -286,7 +286,7 @@ namespace sw::editor
             const vector<string>& listProject          = _model.getLocalizationProjects();
             const int32           selectedProjectIndex = _model.getSelectedProjectIndex();
             const bool            bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
-            const string          projectLabel         = bHasProject ? FileUtil::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
+            const string          projectLabel         = bHasProject ? PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
             EditorChrome::setNextItemWidthColumns( 29.0f );
             const bool bProjectOpen = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ProjectTip" ) );
@@ -295,7 +295,7 @@ namespace sw::editor
                 for ( size_t projectIndex = 0; projectIndex < listProject.size(); ++projectIndex )
                 {
                     const bool   bSelected = static_cast<int32>( projectIndex ) == selectedProjectIndex;
-                    const string label     = FileUtil::getFileNamePart( listProject[projectIndex] );
+                    const string label     = PathText::getFileNamePart( listProject[projectIndex] );
                     if ( ImGui::Selectable( label.c_str(), bSelected ) && bSelected == false )
                         _model.selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
                 }
@@ -520,7 +520,7 @@ namespace sw::editor
             const vector<GameDataFileEntry>& listGameDataFile = _model.getGameDataFiles();
             for ( const GameDataFileEntry& entry : listGameDataFile )
             {
-                const bool bSelected = FileUtil::isSameDiskPath( entry._absolutePath.str(), _model.getGameDataPath() ); // 연 자리는 문서 id 를 푼 디스크 경로라 표기가 목록과 다를 수 있다
+                const bool bSelected = PathText::isSameDiskPath( entry._absolutePath.str(), _model.getGameDataPath() ); // 연 자리는 문서 id 를 푼 디스크 경로라 표기가 목록과 다를 수 있다
                 const bool bBlocked  = _model.isGameDataDirty() && bSelected == false;                                  // 고친 표를 두고 다른 표로 가지 않는다 — 저장하거나 되돌린 뒤 고른다
                 ImGui::BeginDisabled( bBlocked );
                 if ( ImGui::Selectable( entry._fileName.c_str(), bSelected ) && bSelected == false )
@@ -549,7 +549,7 @@ namespace sw::editor
         }
         if ( _model.getGameDataPath().empty() == false )
         {
-            const string fileName = FileUtil::getFileNamePart( _model.getGameDataPath() );
+            const string fileName = PathText::getFileNamePart( _model.getGameDataPath() );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "File", TextArgumentList().addText( "file", fileName ) ).c_str() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveFile" ) ) );
             if ( ImGui::Button( SW_LOCKEY( "EdText", "SaveFile" ) ) )

@@ -3,18 +3,19 @@
 #include "GameFramework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {
@@ -176,12 +177,12 @@ namespace sw
         _eventBuffer.moveAllTo( outListEvent );
     }
 
-    uint32 PartyItemSpawner::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 PartyItemSpawner::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 루트 속성은 `PartyItemSpawnSettings` 스키마다(기본값 = 초기값, 범위 = PROPERTY). 가운데(`_center`)는 게임이 정한다.
         // 틀리면 파일을 읽지 않는다 — 규칙은 기본값인 채 아이템만 읽혀 성공으로 보이지 않게 한다.
         PartyItemSpawnSettings settings;
-        if ( root.readProperties( settings, sourceName ) == false )
+        if ( root.readProperties( settings, context ) == false )
             return 0;
         settings._center                       = _settings._center;
         _settings                              = settings;
@@ -189,20 +190,20 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&PartyItemSpawner::loadItem>( "Item" ),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool PartyItemSpawner::loadItem( const XMLNode& node, string_view sourceName )
+    bool PartyItemSpawner::loadItem( const XMLNode& node, ValidationContext& context )
     {
         // 아이템의 효과 수치는 속성 이름이 곧 스탯 이름이라 스키마가 없다 — id · effect · weight 만 형식이 있다.
-        const utf8*       pID    = XMLReadUtil::findRequiredID( node, sourceName );
-        const auto        effect = node.readRequiredAttribute<string>( "effect" );
+        const utf8*       pID    = XMLReadUtil::findRequiredID( node, context );
+        const auto        effect = node.readRequiredAttribute<string>( "effect", context );
         optional<float32> weight;
-        const bool        bWeight = node.readOptionalAttribute( "weight", weight ) && ( weight.has_value() == false || *weight >= 0.0f );
+        const bool        bWeight = node.readOptionalAttribute( "weight", weight, context ) && ( weight.has_value() == false || *weight >= 0.0f );
         const bool        bItem   = pID != nullptr && effect.has_value() && bWeight;
         if ( bItem == false )
         {
-            SW_LOG_ERROR_ID( "PartyItemSpawner.ItemNeedsIdEffect", "%#: <Item> needs id, effect and a weight of 0 or more - skipped", sourceName );
+            context.addError( "PartyItemSpawner.ItemNeedsIdEffect", "<Item> needs id, effect and a weight of 0 or more - skipped" );
             return false;
         }
         PartyItemDef def;
@@ -211,7 +212,7 @@ namespace sw
         if ( weight.has_value() )
             def._weight = *weight;
         def._stats.addAttributes( node, "id,effect,weight" ); // 읽은 속성 수만 돌려주므로, 속성이 없으면 빈 스탯이다
-        return GameDataXML::addUnique( def, sourceName, _catalog );
+        return GameDataXML::addUnique( def, context, _catalog );
     }
 } // namespace sw
 

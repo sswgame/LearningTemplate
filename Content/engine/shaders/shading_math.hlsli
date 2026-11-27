@@ -4,7 +4,7 @@
  * 셰이더는 lighting.hlsli · shading_model.hlsli · appearance_*.hlsli 가 include 하고, C++ 는 `Engine/Graphics/Lighting/ShadingMath.h` 가 include 해 값을 잰다
  * (두 벌로 두면 테스트가 셰이더가 아닌 사본을 잰다). 그래서 이 파일은 두 언어가 함께 받는 모양만 쓴다:
  *   - 인자와 반환은 스칼라 `float` 뿐(벡터 · `out` 이 없다 — 벡터 식은 부르는 쪽이 채널마다 부른다).
- *   - 내장 함수는 `sqrt` · `pow` · `cos` · `exp2` · `log2` · `abs` · `floor` · `frac` · `saturate` · `lerp` · `max` · `min` · `clamp` 만(C++ 쪽은 ShadingMath.h 가 같은 이름을 둔다).
+ *   - 내장 함수는 `sqrt` · `pow` · `cos` · `acos` · `exp2` · `log2` · `abs` · `floor` · `frac` · `saturate` · `lerp` · `max` · `min` · `clamp` 만(C++ 쪽은 ShadingMath.h 가 같은 이름을 둔다).
  *   - 공유 헤더 함수는 구조체 멤버다(NamingCpp.md HLSL). 바깥 정의의 `static` 은 C++ 에서 `inline` 이어야 하므로 `SW_SHADING_MATH_DEFINITION` 이 고른다.
  * 단위: 엔진의 확산 항은 π 로 나누지 않는다(lighting.hlsli) — 분포 함수는 `…TimesPi`(D·π)로 낸다.
  * 비교(기억에 의존): 언리얼 BRDF.ush 의 D_GGX · Vis_SmithJointApprox · D_Charlie · Vis_Ashikhmin(우리는 Neubelt) · F_Schlick, 박막은 Belcour · Barla 2017 의
@@ -71,6 +71,10 @@ namespace sw::shadermath
         static float computeProbeChebyshevWeight( float distance, float meanDistance, float meanSquaredDistance, float exponent );                                               ///< 거리 모먼트의 체비쇼프 상한^지수(모름이면 1)
         static float computeProbeVisibilityWeight( float normalDotToProbe, float distance, float meanDistance, float meanSquaredDistance, float backfaceFloor, float exponent ); ///< 둘의 곱(0 이 되지 않는다)
         static float computeProbeMomentDistance( float hitDistance, float cellSize, float maxDistance );                                                                         ///< 닿은 광선 하나가 모먼트에 적을 거리(0 이면 적지 않는다 — 프로브가 칸 안)
+        // --- 면광원(LTC — lighting.hlsli RectLight 가 사각형의 변마다 부른다) ---
+        static float computeLTCEdgeWeight( float cosine );                       ///< 단위 구 위 변 하나의 벡터 폼 팩터 무게 θ / sin θ / 2π(cos θ = 두 끝점의 내적)
+        static float computeLTCClippedSphereFormFactor( float length, float z ); ///< 벡터 폼 팩터(길이 · 노멀 성분)를 지평선에서 자른 폼 팩터의 근사
+        static float computeAreaLightWindow( float distance, float radius );     ///< 감쇠 반경의 창 함수(1 - (d / r)⁴)². 반경 안은 거의 1 이라 역제곱 모양을 지킨다
     };
 
     // 프로브 가중의 하한 — 여덟 모두가 가려져도 합이 0 이 되지 않게 한다(DDGI 와 같다. 그때는 가려진 프로브끼리의 평균이다).
@@ -306,6 +310,34 @@ namespace sw::shadermath
         // 복셀 광선은 칸의 들어가는 면에서 멈추고 실제 표면은 그 칸 안 어딘가다 — 한 칸 너머까지를 표면으로 친다. 그러지 않으면 칸 크기만큼 들뜬 바닥이
         // 바로 위 바닥 점을 "벽 너머" 로 가린다(칸 0.5 m, 바이어스 0.1 m). 한 칸보다 두꺼운 벽 뒤는 그대로 가려진다. 고르기는 값 선택이다(GL — 위 체비쇼프 주석).
         return hitDistance > 0.0f ? min( hitDistance + cellSize, maxDistance ) : 0.0f;
+    }
+
+    SW_SHADING_MATH_DEFINITION float ShadingMath::computeLTCEdgeWeight( float cosine )
+    {
+        // 변 하나의 적분은 cross( v1, v2 ) · θ / sin θ / 2π 다(Arvo 1995 · Heitz 외 2016 식 11). cross 의 길이가 sin θ 라 곱은 θ ≤ π 로 묶인다.
+        // θ → 0 에서 acos 의 정밀도가 무너지므로 테일러 1 + θ² / 6 (θ² ≈ 2(1 - cos θ))으로 잇는다. 고르기는 값 선택이다(GL — 위 체비쇼프 주석).
+        const float clamped = clamp( cosine, -1.0f, 1.0f );
+        const float sine    = sqrt( max( 1.0f - clamped * clamped, 0.0f ) );
+        const float exact   = acos( clamped ) / max( sine, 1e-6f );
+        const float series  = 1.0f + ( 1.0f - clamped ) / 3.0f;
+        const float ratio   = ( clamped > 0.0f && sine < 1e-3f ) ? series : exact;
+        return ratio / ( 2.0f * kShadingMathPi );
+    }
+
+    SW_SHADING_MATH_DEFINITION float ShadingMath::computeLTCClippedSphereFormFactor( float length, float z )
+    {
+        // 벡터 폼 팩터가 같은 구 광원을 지평선에서 자른 폼 팩터(Hill · Heitz 2016 SIGGRAPH 코스 "Real-Time Area Lighting: a Journey from Research to Production").
+        // 다각형을 지평선에서 자르는 것보다 싸고, 지평선 위 다각형에서는 몇 % 안쪽으로 맞는다(python 맞추기 검증 — make_ltc_table.py 머리 주석).
+        return max( ( length * length + z ) / ( length + 1.0f ), 0.0f );
+    }
+
+    SW_SHADING_MATH_DEFINITION float ShadingMath::computeAreaLightWindow( float distance, float radius )
+    {
+        // 언리얼 역제곱 감쇠의 창(Karis 2013) — 면광원의 거리 감쇠는 입체각이 이미 하므로 이 함수는 반경에서 끊기만 한다.
+        const float ratio   = distance / max( radius, kShadingMathEpsilon );
+        const float squared = ratio * ratio;
+        const float window  = saturate( 1.0f - squared * squared );
+        return window * window;
     }
 
 #if defined( __cplusplus )

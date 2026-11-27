@@ -7,17 +7,17 @@
 
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Config/EditorPreferences.h"
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Workspace/Asset/EditorPlacementPose.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Viewport/Model/EditorAssetPlacement.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor
@@ -48,7 +48,7 @@ namespace sw::editor
         if ( b2DMode || pManager == nullptr )
             return;
         // 편집 중에는 플레이 물리 씬이 없다 — 정적 바디만 담은 사본을 끌기 동안 하나 둔다(라이트 프로브 베이크와 같은 길). 물리 서비스가 없으면 비어 경계 · 바닥만 본다.
-        _pDragPhysics = pManager->getSubsystem<ScenePhysics>().createStaticScene3D();
+        _pDragPhysics = pManager->getSubsystem<ScenePhysicsSubsystem>().createStaticScene3D();
     }
 
     bool EditorPlacementDrag::query( const string& assetPath, const Ray* pRay, bool b2DMode, float32 snapStep, EditorPlacementGhost& outGhost )
@@ -81,7 +81,7 @@ namespace sw::editor
             (void)EditorAssetCommands::openPath( assetPath ); // 놓을 수 없는 종류는 연다 — 고스트가 놓기 전에 그렇다고 알렸다. 실패는 openPath 가 알린다
             return EditorPlacementDropResult::Opened;
         }
-        if ( EditorPlaySession::refuseSceneEdit( "Viewport asset drop" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Viewport asset drop" ) )
             return EditorPlacementDropResult::Blocked; // 거절 이유가 경고 로그로 남는다
         if ( ghost._bFound == false )
         {

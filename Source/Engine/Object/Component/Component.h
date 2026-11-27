@@ -5,9 +5,9 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -269,6 +269,7 @@ namespace sw
         PhysicsBodyHandle _otherBody{};       ///< 상대 쪽 바디
         float3            _point{};           ///< 대표 접촉점(월드)
         float3            _normal{};          ///< 이 오브젝트에서 상대를 향하는 법선(월드)
+        hashed_string     _otherSurface{};    ///< 닿은 상대 셰이프의 물리 재질 이름(비면 셰이프가 적지 않은 것 — `SurfaceSample::resolveMaterialName` 이 표면 종류로 바꾼다)
         float32           _impulse{ 0.0f };   ///< 접촉 충격량 크기(뉴턴초)
         bool              _bIs2D{ false };    ///< 2D 물리 씬의 접촉이면 true
     };
@@ -391,7 +392,7 @@ namespace sw
 
         /**
          * @brief 게임플레이가 시작될 때 불리는 초기화 콜백입니다. 인스턴스마다 정확히 한 번 불리며 `onEndPlay` 와 짝을 이룹니다.
-         * @details 월드가 플레이 중이면(에디터 Play, 에디터 없는 App, Shipping 모두 `SceneManager::setWorldPlaying` 으로 판정한다) 활성 씬의 컴포넌트는
+         * @details 월드가 플레이 중이면(에디터 Play, 에디터 없는 App, Shipping 모두 `SceneSubsystem::setWorldPlaying` 으로 판정한다) 활성 씬의 컴포넌트는
          *          플레이가 시작될 때 불리고, 플레이 중에 붙은 컴포넌트는 다음 틱 단계에서 불린다. 붙인 직후에 설정한 필드와 상태 로드가 채운
          *          PROPERTY 를 볼 수 있다. 활성 여부와 무관하게 불린다(언리얼과 같다). 되돌리기나 핫 리로드로 다시 만든 인스턴스는 새 인스턴스이므로
          *          다시 불린다. 런타임에만 있는 상태는 여기서 만든다. 직접 부르지 말고 `dispatchBeginPlay` 를 쓴다.
@@ -479,7 +480,7 @@ namespace sw
         /**
          * @brief 상태(저장된 PROPERTY)를 읽어 이 컴포넌트를 채운 직후에 불립니다. 씬과 프리팹 로드, 되돌리기, 복제, 핫 리로드에서 불립니다(언리얼의 `PostLoad`,
          *        유니티의 `OnAfterDeserialize`).
-         * @details 저장된 값을 리소스로 바꾸는 곳이다(메시 id → 메시, 머티리얼 참조 → 머티리얼). 플레이 중이 아니어도(편집 중) 불린다.
+         * @details 저장된 값을 에셋으로 바꾸는 곳이다(메시 id → 메시, 머티리얼 참조 → 머티리얼). 플레이 중이 아니어도(편집 중) 불린다.
          *          이 일을 `onBeginPlay` 에 두면 편집 중에 되돌리기나 프리팹 드래그로 다시 만든 메시가 그려지지 않는다.
          *          비동기 씬 로드에서는 워커 스레드에서 불릴 수 있으므로 공유 상태는 잠금을 지원하는 API 로만 만진다.
          */
@@ -628,7 +629,7 @@ namespace sw
          */
         bool isSceneComponent() const { return _bIsSceneComponent == SW_TRUE; }
 
-        /** @brief 컴포넌트 고유 ID 를 반환합니다. 붙을 때(`GameObject::attachCreatedComponent`) 매니저의 번호 공간(`ObjectIDAllocator`, 엔진 범위)이 준다. 붙기 전에는 0 입니다. */
+        /** @brief 컴포넌트 고유 ID 를 반환합니다. 붙을 때(`GameObject::attachCreatedComponent`) 매니저의 번호 공간(`ObjectIDAllocatorSubsystem`, 엔진 범위)이 준다. 붙기 전에는 0 입니다. */
         uint64 getComponentID() const { return _componentID; }
 
         /** @brief 삭제 예정(묘비) 표시를 합니다. */

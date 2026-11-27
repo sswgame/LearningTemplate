@@ -2,10 +2,10 @@
 // 왕복하면 경로 · 역할 번호 · 스냅숏이 같고, 빈 경로 · 상한을 넘는 역할 수 · 잘린 바이트는 쓰지도 읽지도 않는다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplication.h"
+#include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"
 
 using namespace sw;
 

@@ -4,7 +4,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -12,12 +12,11 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Config/EditorPreferences.h"
-#include "Editor/Common/Config/EditorPreferencesRegistry.h"
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
-#include "Editor/Viewport/EditorColliderHandleTool.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportClientScene.h"
@@ -143,13 +142,16 @@ namespace sw::editor
         // 기즈모 모드는 유니티, 언리얼, Godot 모두 W, E, R 이다. Q 와 Space 는 다음 모드로 순환한다(Space 는 언리얼). Shift+Space 는 씬 뷰 최대화다.
         // 키는 `Editor.Panel.scene_view` 레이어가 정한다 — 수정 키는 정확히 맞아야 발화하므로 Ctrl+R 이 R 이 되지 않는다.
         if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoTranslate ) )
-            EditorViewportClientScene::setGizmoOperation( 0 );
+            EditorViewportClientScene::setGizmoOperation( GizmoOperation::Translate );
         if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoRotate ) )
-            EditorViewportClientScene::setGizmoOperation( 1 );
+            EditorViewportClientScene::setGizmoOperation( GizmoOperation::Rotate );
         if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoScale ) )
-            EditorViewportClientScene::setGizmoOperation( 2 );
+            EditorViewportClientScene::setGizmoOperation( GizmoOperation::Scale );
         if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoCycle ) )
-            EditorViewportClientScene::setGizmoOperation( ( EditorViewportClientScene::getGizmoOperation() + 1 ) % 3 );
+        {
+            const int32 next = ( static_cast<int32>( EditorViewportClientScene::getGizmoOperation() ) + 1 ) % static_cast<int32>( GizmoOperation::Count );
+            EditorViewportClientScene::setGizmoOperation( static_cast<GizmoOperation>( next ) );
+        }
         if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportToggleMaximize ) )
             toggleMaximize();
         // 직교 보기(Blender, Godot 키패드). 7 은 위, 1 은 앞, 3 은 오른쪽이고, 5 는 직교와 원근을 전환한다.
@@ -248,7 +250,7 @@ namespace sw::editor
             pickInput._skipObjectID         = frame._cameraObjectID;
             pickInput._pListScreenBillboard = &_listScreenBillboard;
             pickInput._b2DMode              = _overlayBars._bIs2DMode;
-            _picker.processClick( pickInput, bCanvasClicked && ( EditorColliderHandleTool::isCapturingMouse() || EditorViewportMouseCapture::isCaptured() ) == false, bGizmoBusy );
+            _picker.processClick( pickInput, bCanvasClicked && EditorViewportMouseCapture::isCaptured() == false, bGizmoBusy );
             pCanvasDrawList->PushClipRect( imagePos, canvasMax, true );
             _picker.processMarquee( pickInput, pCanvasDrawList );
             pCanvasDrawList->PopClipRect();
@@ -258,8 +260,8 @@ namespace sw::editor
 
             {
                 EditorViewportClientScene::flushSceneTransforms();
-                // 콜라이더 손잡이나 확장 도구(EditorViewportMouseCapture) 위에서는 기즈모가 마우스를 양보한다 — 손잡이는 기즈모 축 위에 놓인다.
-                const bool bGizmoYields = EditorColliderHandleTool::isCapturingMouse() || EditorViewportMouseCapture::isCaptured();
+                // 모양 손잡이나 확장 도구(EditorViewportMouseCapture) 위에서는 기즈모가 마우스를 양보한다 — 손잡이는 기즈모 축 위에 놓인다.
+                const bool bGizmoYields = EditorViewportMouseCapture::isCaptured();
                 if ( bGizmoYields == false )
                 {
                     // 모으기(Model) → 기즈모(View, 스냅샷만 읽고 명령을 낸다) → 적용 · 되돌리기(Model). 메인 뷰포트는 메인 선택이다.

@@ -8,8 +8,8 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include <imgui.h>
 
@@ -84,11 +84,11 @@ namespace sw::editor
 
     void EditorPanel::requestAnimationFrame()
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViews>().requestAnimationFrame();
+        editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().requestAnimationFrame();
     }
 
     bool EditorPanel::areSceneEditsAllowed()
     {
-        return EditorPlaySession::getUIState().areSceneEditsAllowed();
+        return EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed();
     }
 } // namespace sw::editor

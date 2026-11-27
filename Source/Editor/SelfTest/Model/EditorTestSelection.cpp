@@ -115,7 +115,7 @@ namespace sw::editor
         for ( const AbsolutePath& filePath : listFilePath )
         {
             string relative;
-            if ( FileUtil::tryMakePathUnderRoot( root.str(), filePath.str(), relative ) == false )
+            if ( PathText::tryMakePathUnderRoot( root.str(), filePath.str(), relative ) == false )
                 continue;
             const bool bScenario = StringUtil::endsWith( relative, EditorTestSelectionInternal::kScenarioSuffix ) &&
                                    string_view( relative ).find( EditorTestSelectionInternal::kAutomationFolder ) != string_view::npos;

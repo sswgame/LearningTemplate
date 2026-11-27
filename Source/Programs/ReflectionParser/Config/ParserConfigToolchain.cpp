@@ -7,7 +7,6 @@
 #include "Engine/Foundation/Foundation.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Config/ParserConfigKeys.h"
 
 namespace sw
 {
@@ -34,7 +33,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "ParserConfig.ClangResourceFoldersUnder", "clang resource folders under '%#' could not all be listed - the built-in headers may be left out", llvmClangDir.str() );
                 for ( const AbsolutePath& folder : listClangSubFolder )
                 {
-                    const string       resourceDir = FileUtil::normalizeSeparators( folder.str() );
+                    const string       resourceDir = PathText::normalizeSeparators( folder.str() );
                     const AbsolutePath clangInc    = folder.join( _clangIncludeRel );
                     if ( FileUtil::isDirectory( clangInc ) == false )
                         continue;

@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
@@ -47,9 +47,9 @@ SW_TEST_CASE( UIBindingValueKindTest, EveryRowKindComesFromItsOwnClass )
     for ( size_t index = 0; index < static_cast<size_t>( ReflectBuiltinIndex::kCount ); ++index )
     {
         const ReflectBuiltinIndex builtinIndex = static_cast<ReflectBuiltinIndex>( index );
-        const hashed_string&      typeName     = ReflectedValueUtil::getBuiltinTypeName( builtinIndex );
+        const hashed_string&      typeName     = reflect::getBuiltinTypeName( builtinIndex );
         const UIBindingValueKind  kind         = UIBindingValue::classifyType( builtinIndex );
-        const ReflectBuiltinClass builtinClass = ReflectedValueUtil::getBuiltinClass( builtinIndex );
+        const ReflectBuiltinClass builtinClass = reflect::getBuiltinClass( builtinIndex );
         const bool                bSameKind    = ( builtinClass == ReflectBuiltinClass::Number ) == ( kind == UIBindingValueKind::Number ) &&
                                ( builtinClass == ReflectBuiltinClass::Bool ) == ( kind == UIBindingValueKind::Bool ) &&
                                ( builtinClass == ReflectBuiltinClass::Text ) == ( kind == UIBindingValueKind::Text );

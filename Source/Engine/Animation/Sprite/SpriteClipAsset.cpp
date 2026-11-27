@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
@@ -64,10 +64,10 @@ namespace sw
         return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( toXML() ) ); // 칸을 빼지 않고 쓴다
     }
 
-    bool SpriteClipAsset::loadFromXMLText( string_view xml )
+    bool SpriteClipAsset::loadFromDetachedText( string_view xml )
     {
         clear();
-        return finishLoad( ReflectedXMLFile::loadDescFromText( xml, "<sprite clip text>", *this ), "<sprite clip text>" );
+        return finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xml, "<sprite clip text>", *this ), "<sprite clip text>" );
     }
 
     SpriteClipAsset::SpriteClipAsset() = default;

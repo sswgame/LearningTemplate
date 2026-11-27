@@ -2,8 +2,8 @@
 
 #include "Core/Compression/CompressionStream.h"
 
-#include "Core/Compression/BuiltinCompressionCodecs.h"
-#include "Core/Compression/CompressionCodecRegistry.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Core/Compression/RLECompressionCodec.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -28,10 +28,10 @@ namespace sw
              *          (2) 알 수 없는 `_codecType` 이 든 스트림도 "해제" 해, 체크섬 플래그가 꺼진 스트림이면 그 쓰레기가 성공으로 반환됩니다.
              *          내장 코덱으로 대신하는 것은 실제로 구현된 두 가지(None · RLE)뿐입니다.
              */
-            static ICompressionCodec* findCodec( CompressionCodecKind type, const CompressionCodecRegistry* pRegistry )
+            static ICompressionCodec* findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry )
             {
                 if ( pRegistry == nullptr )
-                    pRegistry = CompressionCodecRegistry::getActive();
+                    pRegistry = CompressionCodecRegistrySubsystem::getActive();
 
                 if ( pRegistry != nullptr )
                 {
@@ -54,7 +54,7 @@ namespace sw
              *          (야간 퍼저 `Compression` 대상 10 초 타임아웃). 압축 크기에서 나올 수 있는 최대치는 코덱이 알므로
              *          (`ICompressionCodec::decompressBound`) 할당 전에 그것과 비교합니다. 두 해제 경로가 모두 여기를 지납니다.
              */
-            static ICompressionCodec* findCodecForHeader( const CompressionHeader& header, const CompressionCodecRegistry* pRegistry )
+            static ICompressionCodec* findCodecForHeader( const CompressionHeader& header, const CompressionCodecRegistrySubsystem* pRegistry )
             {
                 ICompressionCodec* const pCodec = findCodec( header._codecType, pRegistry );
                 if ( pCodec == nullptr )
@@ -113,12 +113,12 @@ namespace sw
         return true;
     }
 
-    bool CompressionStream::compressBuffer( const void*                     pSrc,
-                                            size_t                          srcSize,
-                                            vector<uint8>&                  outBytes,
-                                            CompressionCodecKind            codecType,
-                                            int32                           compressionLevel,
-                                            const CompressionCodecRegistry* pRegistry )
+    bool CompressionStream::compressBuffer( const void*                              pSrc,
+                                            size_t                                   srcSize,
+                                            vector<uint8>&                           outBytes,
+                                            CompressionCodecKind                     codecType,
+                                            int32                                    compressionLevel,
+                                            const CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.clear();
         if ( pSrc == nullptr || srcSize == 0 )
@@ -158,10 +158,10 @@ namespace sw
         return true;
     }
 
-    bool CompressionStream::decompressBuffer( const void*                     pSrc,
-                                              size_t                          srcSize,
-                                              vector<uint8>&                  outBytes,
-                                              const CompressionCodecRegistry* pRegistry )
+    bool CompressionStream::decompressBuffer( const void*                              pSrc,
+                                              size_t                                   srcSize,
+                                              vector<uint8>&                           outBytes,
+                                              const CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.clear();
         if ( pSrc == nullptr || srcSize == 0 )
@@ -194,12 +194,12 @@ namespace sw
         return true;
     }
 
-    bool CompressionStream::decompressBuffer( const void*                     pSrc,
-                                              size_t                          srcSize,
-                                              void*                           pDst,
-                                              size_t                          dstCapacity,
-                                              size_t&                         outUncompressedSize,
-                                              const CompressionCodecRegistry* pRegistry )
+    bool CompressionStream::decompressBuffer( const void*                              pSrc,
+                                              size_t                                   srcSize,
+                                              void*                                    pDst,
+                                              size_t                                   dstCapacity,
+                                              size_t&                                  outUncompressedSize,
+                                              const CompressionCodecRegistrySubsystem* pRegistry )
     {
         outUncompressedSize = 0;
         if ( pSrc == nullptr || srcSize == 0 )

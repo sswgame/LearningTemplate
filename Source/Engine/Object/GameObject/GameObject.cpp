@@ -11,11 +11,11 @@
 #include "Engine/Object/Component/TagComponent.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/ObjectIDAllocator.h"
+#include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/Object/GameObject/Tick/StructuralChangeBuffer.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/TypeInfo.h"
 
@@ -610,6 +610,11 @@ namespace sw
         return _pOwnerManager != nullptr && _pOwnerManager->isStructuralMutationFrozen();
     }
 
+    bool GameObject::isComponentDestroyDeferred() const
+    {
+        return _pOwnerManager != nullptr && _pOwnerManager->isComponentDestroyDeferred();
+    }
+
     GameObject::ComponentStorage GameObject::allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize )
     {
         ComponentStorage storage{};
@@ -643,12 +648,12 @@ namespace sw
 
     void GameObject::attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, ComponentPoolEntry* pPoolEntry, bool bOverridesTick, TickGroup tickGroup, float32 tickInterval )
     {
-        // id 는 매니저의 번호 공간(`ObjectIDAllocator` — 엔진의 씬들이 나눠 쓴다)이 준다. 상태를 되돌리는 로드 중이면 원래 ID 를 복원하고 공간을 그 뒤로 민다.
+        // id 는 매니저의 번호 공간(`ObjectIDAllocatorSubsystem` — 엔진의 씬들이 나눠 쓴다)이 준다. 상태를 되돌리는 로드 중이면 원래 ID 를 복원하고 공간을 그 뒤로 민다.
         // 다른 일(이름 · 기본값 · 등록)보다 먼저여야 그 안에서 잡는 핸들(서브틱 등)도 이 ID 로 잡힌다.
-        uint64              restoredComponentID = 0;
-        const hashed_string typeFqn             = pTypeInfo != nullptr ? pTypeInfo->_fullyQualifiedName : hashed_string{};
-        ObjectIDAllocator&  idSpace             = _pOwnerManager->getObjectIDAllocator();
-        pComp->_componentID                     = takeRestoredComponentID( this, typeFqn, restoredComponentID ) ? idSpace.reserveComponentID( restoredComponentID ) : idSpace.allocateComponentID();
+        uint64                      restoredComponentID = 0;
+        const hashed_string         typeFqn             = pTypeInfo != nullptr ? pTypeInfo->_fullyQualifiedName : hashed_string{};
+        ObjectIDAllocatorSubsystem& idSpace             = _pOwnerManager->getObjectIDAllocator();
+        pComp->_componentID                             = takeRestoredComponentID( this, typeFqn, restoredComponentID ) ? idSpace.reserveComponentID( restoredComponentID ) : idSpace.allocateComponentID();
 
         // 주 틱의 기본은 "onTick 을 오버라이드했는가"다(유니티의 Update). 오버라이드한 타입은 생성자의 값(기본은 켜짐, 끄면 꺼짐)을 그대로 둔다.
         if ( bOverridesTick == false )
@@ -734,9 +739,9 @@ namespace sw
 
     void GameObject::clearComponents()
     {
-        // 컴포넌트 틱 중에는 형제 함수(`removeComponent`)와 같이 미룬다. 다른 워커가 지금 이 컴포넌트들을 틱하고 있을 수 있다(틱 안에서 부르는
-        // 곳은 제자리 상태 읽기다).
-        if ( isComponentMutationFrozen() )
+        // 동결 구간(틱 · 콜백)에서는 형제 함수(`removeComponent`)와 같이 미룬다. 다른 워커가 이 컴포넌트들을 틱하거나, 콜백을 부르는 쪽이 날 포인터로
+        // 들고 있을 수 있다.
+        if ( isComponentDestroyDeferred() )
         {
             for ( Component* pComp : _listComponent )
             {
@@ -834,7 +839,8 @@ namespace sw
         // 지연 파괴의 컴포넌트 처리도 이리로 오지만, 바로 뒤의 오브젝트 해체가 같은 컴포넌트를 거두므로 할 일이 없다.
         if ( isPendingDestroy() )
             return true;
-        if ( isComponentMutationFrozen() )
+        // 동결 구간(틱 · 콜백)에서는 지연 파괴로 보낸다. 고정 스텝 구간 · 물리 사건 사본 · 애니메이션 목록이 이 포인터를 아직 들고 있다.
+        if ( isComponentDestroyDeferred() )
         {
             _pOwnerManager->destroyComponent( pComp );
             return true;

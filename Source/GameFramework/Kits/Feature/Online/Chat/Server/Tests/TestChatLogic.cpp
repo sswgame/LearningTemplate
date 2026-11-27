@@ -4,13 +4,14 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"
 #include "GameFramework/Kits/Feature/Online/Chat/Server/ChatLogic.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "GameFramework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBus.h"
+#include "GameFramework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "GameFramework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "GameFramework/Runtime/Online/Sanction/Server/ServiceSanction.h"
@@ -53,13 +54,19 @@ namespace
         bool isAccountOnline( AccountID accountID ) const override { return VectorUtil::contains( _listOnline, accountID ); }
     };
 
-    /** @brief (받는 사람, 보낸 사람) 차단 쌍입니다. */
-    class FakePolicy final : public IChatPolicy
+    /** @brief (받는 사람, 보낸 사람) 차단 쌍과, 관계를 아직 읽지 않은 계정입니다. */
+    class FakePolicy final : public IAccountBlockList
     {
     public:
         vector<pair<AccountID, AccountID>> _listBlocked{};
+        vector<AccountID>                  _listUnknownOwner{};
 
-        bool isBlocked( AccountID recipientID, AccountID senderID ) const override { return VectorUtil::contains( _listBlocked, make_pair( recipientID, senderID ) ); }
+        AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override
+        {
+            if ( VectorUtil::contains( _listUnknownOwner, ownerID ) )
+                return AccountBlockState::Unknown;
+            return VectorUtil::contains( _listBlocked, make_pair( ownerID, otherID ) ) ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
+        }
     };
 
     /** @brief 찾기를 쌓아 두고 손으로 답하는 접속 상태입니다. */
@@ -141,7 +148,7 @@ namespace
             ChatLogicDependencies dependencies;
             dependencies._pStore     = &_store;
             dependencies._pDirectory = &_directory;
-            dependencies._pPolicy    = &_policy;
+            dependencies._pBlockList = &_policy;
             dependencies._serverID   = serverID;
             if ( pHub != nullptr )
             {
@@ -437,7 +444,7 @@ SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
 SW_TEST_CASE( ChatLogicTest, SpamAndFilterApplyToSends )
 {
     const AbsolutePath bannedPath = test::makeScratchPath( "banned.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( bannedPath, "badword\n" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( bannedPath, "badword\n" ).has_value() );
 
     MemoryServiceDatabase database;
     ChatLogicConfig       settings   = makeChatSettings();
@@ -771,6 +778,30 @@ SW_TEST_CASE( ChatLogicTest, HistoryHidesBlockedSenders )
     SW_REQUIRE_EQUAL( size_t( 1 ), bobView._listHistory.size() );
     SW_EXPECT_EQUAL( string( "from bob" ), bobView._listHistory[0]._text );
     SW_EXPECT_EQUAL( size_t( 2 ), rig.history( kAlice )._listHistory.size() );
+}
+
+/**
+ * @brief [ChatLogicTest] 읽는 사람의 관계를 아직 모르면(로그인 직후) 기록 읽기는 걸러 낸 쪽 대신 다시 물으라는 Unavailable 이다. 관계를 읽은 뒤에는 막지 않은 사람의 글이 다 보인다
+ * @details 변이: "모름" 을 막힌 것으로 접으면 그 쪽이 빈 채로 커서가 넘어가 막지 않은 사람의 글도 영영 못 본다.
+ */
+SW_TEST_CASE( ChatLogicTest, HistoryWaitsForUnknownRelations )
+{
+    MemoryServiceDatabase database;
+    ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
+    SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
+    SW_EXPECT_TRUE( rig.join( kBob ) == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.send( kAlice, "from alice", kWorld, kNowMs )._result == ChatResult::Ok );
+    rig.flush();
+    rig._policy._listUnknownOwner.push_back( kBob );
+
+    const ChatCompletion waiting = rig.history( kBob );
+    SW_EXPECT_TRUE( waiting._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( waiting._listHistory.empty() );
+
+    rig._policy._listUnknownOwner.clear(); // 관계를 읽었다
+    const ChatCompletion known = rig.history( kBob );
+    SW_REQUIRE_EQUAL( size_t( 1 ), known._listHistory.size() );
+    SW_EXPECT_EQUAL( string( "from alice" ), known._listHistory[0]._text );
 }
 
 /** @brief [ChatLogicTest] 길드 추방처럼 그룹 채널에서 뺀 계정은 다른 서버에 접속해 있어도 그 서버의 멤버에서 빠진다(버스) — 처리한 서버만 고쳐 길드 채팅이 계속 닿던 구멍(감사 O-18) */

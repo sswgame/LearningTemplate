@@ -7,7 +7,7 @@
 
 #include "Engine/Content/AssetPaths.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierSession.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/DeformableModifier.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/WorldWarpModifier.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifier.h"
@@ -116,7 +116,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "MeshModifiers.CouldNotWriteWorld", "Could not write the world warp '%#'", _warpExportPath.c_str() );
     }
 
-    void MeshModifiersViewModel::recordEdit( MeshModifierSession& session, bool bItemActive )
+    void MeshModifiersViewModel::recordEdit( MeshModifierEditorSubsystem& session, bool bItemActive )
     {
         if ( _bEditing == false )
             session.recordUndo();

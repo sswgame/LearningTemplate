@@ -5,8 +5,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Physics/Jolt/JoltUtil.h"
-#include "Engine/Physics/PhysicsDebugDraw.h"
 
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/SoftBody/SoftBodyCreationSettings.h>
@@ -35,85 +35,6 @@ namespace sw
                 };
             }
 
-            /** @brief 스킨 구속 서술이 맞는지 봅니다 — 정점 · 뼈 범위, 가중치 수 · 합, 고정 정점과 겹침. 틀리면 오류를 남기고 false 입니다. */
-            static bool validateSkinning( const PhysicsSoftBodyDesc& desc )
-            {
-                if ( desc._listSkinnedVertex.empty() )
-                    return true;
-                if ( desc._listInverseBind.empty() )
-                {
-                    SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodySkinnedVertices", "Soft body has %# skinned vertices but no inverse bind matrices", desc._listSkinnedVertex.size() );
-                    return false;
-                }
-                // 스킨 정점마다 고정 정점 목록을 훑지 않는다(스킨 정점 수 × 고정 정점 수) — 정점마다 고정 표시 하나. 고정 정점의 범위는 `validateDesc` 가 먼저 본다.
-                vector<uint8> listPinned( desc._listVertex.size(), SW_FALSE );
-                for ( const uint32 vertexIndex : desc._listPinnedVertex )
-                {
-                    if ( vertexIndex < listPinned.size() )
-                        listPinned[vertexIndex] = SW_TRUE;
-                }
-                for ( const PhysicsSoftBodySkinnedVertex& skinned : desc._listSkinnedVertex )
-                {
-                    const bool bBadVertex        = desc._listVertex.size() <= skinned._vertex || listPinned[skinned._vertex] != SW_FALSE;
-                    const bool bBadCount         = skinned._weightCount == 0 || skinned._weightCount > PhysicsSoftBodySkinnedVertex::kMaxWeightCount;
-                    const bool bBadSkinnedVertex = bBadVertex || bBadCount || skinned._maxDistance < 0.0f;
-                    if ( bBadSkinnedVertex )
-                    {
-                        SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodySkinnedVertex", "Soft body skinned vertex %# is out of range, pinned, has %# weights or a negative max distance", skinned._vertex, skinned._weightCount );
-                        return false;
-                    }
-                    float32 weightSum = 0.0f;
-                    for ( uint32 weightIndex = 0; weightIndex < skinned._weightCount; ++weightIndex )
-                    {
-                        const PhysicsSoftBodySkinWeight& weight = skinned._arrWeight[weightIndex];
-                        if ( desc._listInverseBind.size() <= weight._jointIndex || weight._weight < 0.0f )
-                        {
-                            SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodySkinnedVertex2", "Soft body skinned vertex %# names joint %# of %#", skinned._vertex, weight._jointIndex, desc._listInverseBind.size() );
-                            return false;
-                        }
-                        weightSum += weight._weight;
-                    }
-                    if ( MathUtil::abs( weightSum - 1.0f ) > 1.0e-3f )
-                    {
-                        SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodySkinnedVertex3", "Soft body skinned vertex %# weights sum to %# (must be 1)", skinned._vertex, weightSum );
-                        return false;
-                    }
-                }
-                return true;
-            }
-
-            /** @brief 서술이 맞는지 봅니다 — 정점 · 온전한 삼각형 · 양의 질량 · 1 이상의 반복 수, 인덱스 범위, 스킨 구속. 틀리면 오류를 남기고 false 입니다. */
-            static bool validateDesc( const PhysicsSoftBodyDesc& desc )
-            {
-                const size_t vertexCount      = desc._listVertex.size();
-                const bool   bWholeTriangles  = desc._listTriangleIndex.empty() == false && ( desc._listTriangleIndex.size() % 3 ) == 0;
-                const bool   bInvalidSoftBody = vertexCount == 0 || bWholeTriangles == false || desc._vertexMass <= 0.0f;
-                // 0 번 풀면 구속이 없는 점 무더기로 흩어진다 — 뒤에 바꾸는 길(`setIterationCount`)과 같은 규칙으로 거절한다.
-                if ( desc._iterationCount == 0 )
-                {
-                    SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodyNeedsIterations", "Soft body needs 1 or more solver iterations" );
-                    return false;
-                }
-                if ( bInvalidSoftBody )
-                {
-                    SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodyNeedsVertices", "Soft body needs vertices, whole triangles and a positive vertex mass (%# vertices, %# indices, mass %#)", vertexCount, desc._listTriangleIndex.size(),
-                                     desc._vertexMass );
-                    return false;
-                }
-                for ( const vector<uint32>* pListIndex : { &desc._listTriangleIndex, &desc._listPinnedVertex } )
-                {
-                    for ( const uint32 vertexIndex : *pListIndex )
-                    {
-                        if ( vertexCount <= vertexIndex )
-                        {
-                            SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodyNamesVertex", "Soft body names vertex %# of %#", vertexIndex, vertexCount );
-                            return false;
-                        }
-                    }
-                }
-                return validateSkinning( desc );
-            }
-
             /** @brief 스킨 구속 — 뼈마다 역바인드, 정점마다 뼈 가중(남는 칸은 가중 0)을 넣습니다. 법선은 면에서 구한다(되받침 거리를 쓰지 않아도 Jolt 가 요구한다). 최적화(구속 재배열) 앞에 부른다. */
             static void addSkinConstraints( JPH::SoftBodySharedSettings& inoutShared, const PhysicsSoftBodyDesc& desc )
             {
@@ -138,8 +59,7 @@ namespace sw
             }
 
             /**
-             * @brief 정점 · 면 · 구속(늘어남 · 비틀림 · 굽힘 · 스킨)을 넣은 공유 설정을 만듭니다. 서술은 `validateDesc` 를 통과한 것이어야 합니다.
-             * @return 같은 정점을 되풀이하는 삼각형이 있으면 오류를 남기고 nullptr 입니다.
+             * @brief 정점 · 면 · 구속(늘어남 · 비틀림 · 굽힘 · 스킨)을 넣은 공유 설정을 만듭니다. 서술은 `PhysicsSoftBodyDesc::validate` 를 통과한 것이어야 합니다.
              */
             static JPH::Ref<JPH::SoftBodySharedSettings> makeSharedSettings( const PhysicsSoftBodyDesc& desc )
             {
@@ -160,13 +80,7 @@ namespace sw
                 }
                 for ( size_t index = 0; index < desc._listTriangleIndex.size(); index += 3 )
                 {
-                    const JPH::SoftBodySharedSettings::Face face{ desc._listTriangleIndex[index], desc._listTriangleIndex[index + 1], desc._listTriangleIndex[index + 2] };
-                    if ( face.IsDegenerate() )
-                    {
-                        SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodyTriangleRepeats", "Soft body triangle %# repeats a vertex", index / 3 );
-                        return JPH::Ref<JPH::SoftBodySharedSettings>{};
-                    }
-                    pShared->AddFace( face );
+                    pShared->AddFace( JPH::SoftBodySharedSettings::Face{ desc._listTriangleIndex[index], desc._listTriangleIndex[index + 1], desc._listTriangleIndex[index + 2] } );
                 }
                 // 정점 속성 하나를 모든 정점이 나눠 쓴다(속성 수가 정점보다 적으면 Jolt 가 마지막 것을 되풀이한다).
                 const bool                                          bBend = desc._bendCompliance >= 0.0f;
@@ -182,12 +96,7 @@ namespace sw
 
     PhysicsSoftBodyHandle JoltSoftBodySet::create( const PhysicsSoftBodyDesc& desc )
     {
-        using Internal = JoltSoftBodySetInternal;
-        if ( Internal::validateDesc( desc ) == false )
-            return PhysicsSoftBodyHandle{};
-        JPH::Ref<JPH::SoftBodySharedSettings> pShared = Internal::makeSharedSettings( desc );
-        if ( pShared.GetPtr() == nullptr )
-            return PhysicsSoftBodyHandle{};
+        JPH::Ref<JPH::SoftBodySharedSettings> pShared = JoltSoftBodySetInternal::makeSharedSettings( desc );
 
         JPH::SoftBodyCreationSettings settings{ pShared, JoltUtil::toJolt( desc._position ), JoltUtil::toJolt( desc._rotation ), JoltLayerUtil::makeObjectLayer( desc._layer, true ) };
         settings.mNumIterations  = desc._iterationCount;
@@ -199,7 +108,7 @@ namespace sw
         const JPH::BodyID bodyID = _system.GetBodyInterface().CreateAndAddSoftBody( settings, JPH::EActivation::Activate );
         if ( bodyID.IsInvalid() )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodyCouldNot", "Soft body could not be created (body limit)" );
+            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyCouldNot", "Soft body could not be created (body limit)" );
             return PhysicsSoftBodyHandle{};
         }
 
@@ -287,7 +196,7 @@ namespace sw
             return;
         if ( pRecord->_jointCount == 0 || listJointWorld.size() != pRecord->_jointCount )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodySkinningPose", "Soft body skinning pose has %# joints, the body expects %#", listJointWorld.size(), pRecord->_jointCount );
+            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinningPose", "Soft body skinning pose has %# joints, the body expects %#", listJointWorld.size(), pRecord->_jointCount );
             return;
         }
         {
@@ -315,7 +224,7 @@ namespace sw
         const Record* pRecord = _softBodies.get( softBody.getSlot() );
         if ( pRecord == nullptr || iterationCount == 0 )
         {
-            SW_LOG_ERROR_ID( "JoltPhysicsScene.SoftBodyIterationCount", "Soft body iteration count %# is not 1 or more, or the handle is stale", iterationCount );
+            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyIterationCount", "Soft body iteration count %# is not 1 or more, or the handle is stale", iterationCount );
             return;
         }
         JPH::BodyLockWrite lock( _system.GetBodyLockInterface(), pRecord->_bodyID );

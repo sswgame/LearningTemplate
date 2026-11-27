@@ -123,7 +123,7 @@ namespace sw::editor
     ConfigReadResult EditorViewportOverlayLayout::loadFromFile( const AbsolutePath& absPath )
     {
         EditorViewportOverlayFile file;
-        const ConfigReadResult    result = ConfigManager::readConfigFile( file, absPath );
+        const ConfigReadResult    result = ConfigSubsystem::readConfigFile( file, absPath );
         if ( result != ConfigReadResult::Loaded )
             return result;
         for ( EditorOverlayBarState& loaded : file._listBar )

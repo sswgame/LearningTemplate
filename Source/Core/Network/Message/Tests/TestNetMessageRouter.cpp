@@ -7,11 +7,12 @@
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Message/NetStatsReport.h"
+#include "Core/Network/Tests/FakeNetPeers.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
 #include "Core/Network/Tests/NetTestUtil.h"
-#include "Core/Network/Transport/NetTransport.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Network/Transport/INetTransport.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 // 메시지 라우터 — 영역 · 종류로 나눠 주기, 겹치는 처리기 거절, 라우터가 먼저 사라짐, 깨진 메시지 세기, 사건이 메시지보다 먼저, 상대 모두에게 보내기 · 중계.
 
@@ -1147,4 +1148,56 @@ SW_TEST_CASE( NetMessageRouterTest, WorldGenerationWrapsAround )
     SW_EXPECT_FALSE( rig._serverRouter.isLaterWorld( 254 ) );
     rig._serverRouter.openWorld( rig._pair.getServer(), 0 );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( rig._serverRouter.getWorldGeneration() ) );
+}
+
+/** @brief [NetMessageRouterTest] 서버는 처리기가 없는 종류의 신뢰 메시지도 요청 상한으로 센다. 넘긴 연결만 끊고, 비신뢰는 세지 않는다 */
+SW_TEST_CASE( NetMessageRouterTest, MissingHandlerReliableMessagesHaveARequestLimit )
+{
+    test::FakeNetPeers peers( true );
+    peers.connect( 0 );
+    peers.connect( 1 );
+    NetMessageRouter router;
+    const uint8      arrMessage[] = { NetMessageRange::kGame, 5 };
+    for ( uint32 index = 0; index < NetMessageRouter::kMissingHandlerMaxPerPoll + 1; ++index )
+    {
+        peers.receive( 0, NetChannelKind::ReliableOrdered, arrMessage, 2 );
+        peers.receive( 1, NetChannelKind::Unreliable, arrMessage, 2 );
+    }
+    peers.receive( 1, NetChannelKind::ReliableOrdered, arrMessage, 2 );
+    vector<NetReceivedMessage> listUnhandled;
+    SW_EXPECT_LOG( "Net.RouterRequestLimit" );
+    (void)router.poll( peers, &listUnhandled );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, peers._listDisconnected.size() );
+    SW_EXPECT_EQUAL( 0, peers._listDisconnected[0] );
+    SW_EXPECT_EQUAL( uint64{ 1 }, router.getOverLimitCount().get() );
+    // 연결 0 은 상한까지, 연결 1 은 모두(비신뢰 + 신뢰 하나) 남는다.
+    SW_EXPECT_EQUAL( static_cast<size_t>( NetMessageRouter::kMissingHandlerMaxPerPoll ) * 2 + 2, listUnhandled.size() );
+}
+
+/** @brief [NetMessageRouterTest] 처리기를 기다리는 보류는 연결마다 따로 서고, 처리기가 서면 연결마다 온 순서대로 전해진다 */
+SW_TEST_CASE( NetMessageRouterTest, MessagesHeldForAHandlerAreKeptPerConnection )
+{
+    test::FakeNetPeers peers( true );
+    peers.connect( 0 );
+    peers.connect( 1 );
+    NetMessageRouter router;
+    for ( int32 index = 0; index < NetMessageRouter::kMaxHeldMessages; ++index )
+    {
+        const uint8 arrMessage[] = { NetMessageRange::kGame, static_cast<uint8>( index ) };
+        peers.receive( 0, NetChannelKind::ReliableOrdered, arrMessage, 2 );
+    }
+    const uint8 arrLast[] = { NetMessageRange::kGame, 99 };
+    peers.receive( 1, NetChannelKind::ReliableOrdered, arrLast, 2 );
+    (void)router.poll( peers );
+    // 연결 0 의 줄이 상한에 닿아도 연결 1 은 제 줄에 선다.
+    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages + 1, router.getHeldMessageCount() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, router.getDeliveryFailedCount().get() );
+
+    NetMessageRouterTestInternal::CountingHandler handler( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind0 );
+    const sw::Subscription                        subscription = router.registerHandler( &handler );
+    SW_REQUIRE_TRUE( subscription.isActive() );
+    (void)router.poll( peers );
+    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages + 1, handler.getHandledCount() );
+    SW_EXPECT_EQUAL( 1, handler.getLastConnectionID() ); // 연결 번호 차례로 다시 준다
+    SW_EXPECT_EQUAL( 0, router.getHeldMessageCount() );
 }

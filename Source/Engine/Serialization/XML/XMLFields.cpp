@@ -6,8 +6,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Reflection/ReflectionContainers.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
@@ -64,34 +65,20 @@ namespace sw
         return attribute;
     }
 
-    bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, std::initializer_list<string_view> listHandRead,
-                                    AcceptAttributeFunction pfnHandRead, const XMLFieldsIssueSink& sink )
+    bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, std::initializer_list<string_view> listHandRead,
+                                    AcceptAttributeFunction pfnHandRead )
     {
         using Internal = XMLFieldsInternal;
-        // 오류는 받는 곳이 있으면 그리로, 없으면 로그로 간다(id 는 글자 상수라 로그 쪽은 갈래마다 적는다).
-        const auto report = [&sink]( const utf8* pID, const string& text )
-        {
-            if ( sink._pfnAdd != nullptr )
-                sink._pfnAdd( sink._pContext, pID, text );
-            else if ( StringUtil::equals( pID, "XMLFields.UnknownField" ) )
-                SW_LOG_ERROR_ID( "XMLFields.UnknownField", "%#", text );
-            else if ( StringUtil::equals( pID, "XMLFields.ValueUnreadable" ) )
-                SW_LOG_ERROR_ID( "XMLFields.ValueUnreadable", "%#", text );
-            else if ( StringUtil::equals( pID, "XMLFields.RequiredFieldMissing" ) )
-                SW_LOG_ERROR_ID( "XMLFields.RequiredFieldMissing", "%#", text );
-            else
-                SW_LOG_ERROR_ID( "XMLFields.ValueOutOfRange", "%#", text );
-        };
         // 오류 줄에 원소 이름과 id 를 함께 적는다(같은 원소가 여럿이면 어느 것인지 알아야 고친다).
         const utf8* const                        pID = node.findAttribute( "id" );
         StringBuilder<constant::buffer::kMax256> element;
         element.append( node.getName() != nullptr ? node.getName() : "?" );
         if ( pID != nullptr )
             element.appendFormat( " id=\"%#\"", pID );
-        const utf8* const       pElement     = element.c_str();
-        const SerializeContext& context      = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const auto&             listProperty = typeInfo.getPropertiesWithBase();
-        bool                    bOk          = true;
+        const utf8* const       pElement         = element.c_str();
+        const SerializeContext& serializeContext = SerializeContext::getDefault( SerializePurpose::Authoring );
+        const auto&             listProperty     = typeInfo.getPropertiesWithBase();
+        bool                    bOk              = true;
         // 칸마다의 속성 이름은 한 번만 만든다 — 속성마다 칸 수만큼 글을 새로 만들지 않는다.
         vector<string> listAttributeName;
         vector<uint8>  listWritten( listProperty.size(), uint8{ 0 } ); // 범위는 적힌 칸만 본다 — 적지 않은 칸은 코드의 초기값이다
@@ -118,31 +105,25 @@ namespace sw
             }
             if ( pFound == nullptr )
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#: <%# %#=...> is not a field of %#", sourceName, pElement, attributeName, typeInfo._name.c_str() );
-                report( "XMLFields.UnknownField", string( textBuilder.view() ) );
+                context.addError( "XMLFields.UnknownField", "<%# %#=...> is not a field of %#", pElement, attributeName, typeInfo._name.c_str() );
                 bOk = false;
                 continue;
             }
             const utf8* const pValue = attribute.getValue() != nullptr ? attribute.getValue() : "";
             // 목록 칸은 속성 하나에 낱말을 잇는다(`days="Mon, Tue"`, `times="60, 120"`) — 데이터가 쓰는 구분자를 모두 받는다.
-            const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( *pFound, context );
+            const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( *pFound, serializeContext );
             if ( pList != nullptr )
             {
-                if ( Internal::readTextList( *pFound, *pList, pInstance, pValue, context ) == false )
+                if ( Internal::readTextList( *pFound, *pList, pInstance, pValue, serializeContext ) == false )
                 {
-                    StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "%#: <%# %#=\"%#\"> cannot be read as %#", sourceName, pElement, attributeName, pValue, pFound->_typeName.c_str() );
-                    report( "XMLFields.ValueUnreadable", string( textBuilder.view() ) );
+                    context.addError( "XMLFields.ValueUnreadable", "<%# %#=\"%#\"> cannot be read as %#", pElement, attributeName, pValue, pFound->_typeName.c_str() );
                     bOk = false;
                 }
                 continue;
             }
-            if ( PropertySerializer::applyPropertyText( *pFound, MutableObjectAddress{ pInstance }, pValue, context ) == false )
+            if ( PropertySerializer::applyPropertyText( *pFound, MutableObjectAddress{ pInstance }, pValue, serializeContext ) == false )
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#: <%# %#=\"%#\"> cannot be read as %#", sourceName, pElement, attributeName, pValue, pFound->_typeName.c_str() );
-                report( "XMLFields.ValueUnreadable", string( textBuilder.view() ) );
+                context.addError( "XMLFields.ValueUnreadable", "<%# %#=\"%#\"> cannot be read as %#", pElement, attributeName, pValue, pFound->_typeName.c_str() );
                 bOk = false;
             }
         }
@@ -161,9 +142,7 @@ namespace sw
             // 판정은 XML · JSON 직렬화기와 한 함수다 — 빠졌거나, 이름 · 경로 형식인데 빈 글이다.
             if ( PropertyConstraints::isRequiredValueMissing( listProperty[propIndex], pAttribute != nullptr, pAttribute != nullptr ? &writtenText : nullptr, scope ) )
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#: <%#> needs %#=\"...\" (%#)", sourceName, pElement, attributeName.c_str(), typeInfo._name.c_str() );
-                report( "XMLFields.RequiredFieldMissing", string( textBuilder.view() ) );
+                context.addError( "XMLFields.RequiredFieldMissing", "<%#> needs %#=\"...\" (%#)", pElement, attributeName.c_str(), typeInfo._name.c_str() );
                 bOk = false;
             }
         }
@@ -178,30 +157,33 @@ namespace sw
         }
         for ( const string& rangeError : listRangeError )
         {
-            // 받는 곳이 없으면 바이너리 · JSON 의 읽기 공통 끝과 같은 id 로도 남긴다.
-            if ( sink._pfnAdd == nullptr )
-                SW_LOG_ERROR_ID( "Serialization.ValueOutOfRange", "%#: %# - the read fails", typeInfo._fullyQualifiedName.c_str(), rangeError.c_str() );
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "%#: <%#> %#", sourceName, pElement, rangeError.c_str() );
-            report( "XMLFields.ValueOutOfRange", string( textBuilder.view() ) );
+            // 바이너리 · JSON 의 읽기 공통 끝과 같은 id 로도 적는다(범위 밖 값은 형식마다 같은 id 로 찾는다).
+            context.addError( "Serialization.ValueOutOfRange", "%#: %# - the read fails", typeInfo._fullyQualifiedName.c_str(), rangeError.c_str() );
+            context.addError( "XMLFields.ValueOutOfRange", "<%#> %#", pElement, rangeError.c_str() );
             bOk = false;
         }
         return bOk;
     }
 
+    bool XMLFields::readPropertiesAndReport( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, std::initializer_list<string_view> listHandRead,
+                                             AcceptAttributeFunction pfnHandRead )
+    {
+        ValidationContext context( sourceName );
+        const bool        bRead = readProperties( node, pInstance, typeInfo, context, listHandRead, pfnHandRead );
+        (void)context.report();
+        return bRead;
+    }
+
     expected<void> XMLFields::tryReadProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName )
     {
-        string                   firstIssue;
-        const XMLFieldsIssueSink sink{ []( void* pContext, const utf8* /*pID*/, string_view text )
-        {
-            string& first = *static_cast<string*>( pContext );
-            if ( first.empty() )
-                first = string( text );
-        },
-                                       &firstIssue };
-        if ( readProperties( node, pInstance, typeInfo, sourceName, {}, nullptr, sink ) )
+        ValidationContext issues( sourceName );
+        if ( readProperties( node, pInstance, typeInfo, issues ) )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "a field is unknown, missing or unreadable", firstIssue } );
+        // 첫 문제만 — 뒤 문제는 대개 첫 문제의 결과다. 글 머리는 출처 이름이다(로그의 report 와 같은 꼴).
+        Error error{ ErrorKind::InvalidArgument, "a field is unknown, missing or unreadable" };
+        if ( issues.getIssues().empty() == false )
+            error.appendDetail( sourceName ).appendDetail( ": " ).appendDetail( issues.getIssues().front()._message );
+        return unexpected( error );
     }
 
     void XMLFields::writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
@@ -219,7 +201,7 @@ namespace sw
         }
     }
 
-    bool XMLFields::readOptionalEnumText( const XMLNode& node, const utf8* pName, void* pValue, const hashed_string& enumTypeFqn, string_view sourceName, bool& outbPresent )
+    bool XMLFields::readOptionalEnumText( const XMLNode& node, const utf8* pName, void* pValue, const hashed_string& enumTypeFqn, ValidationContext& context, bool& outbPresent )
     {
         const utf8* const pText = node.findAttribute( pName );
         outbPresent             = pText != nullptr;
@@ -227,7 +209,7 @@ namespace sw
             return true;
         if ( ValueSerializer::parseTextValue( MutableValueAddress{ pValue }, enumTypeFqn, pText, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
             return true;
-        SW_LOG_ERROR_ID( "XMLFields.UnknownEnumValue", "%#: <%# %#=\"%#\"> is not a value of %#", sourceName, node.getName(), pName, pText, enumTypeFqn.c_str() );
+        context.addError( "XMLFields.UnknownEnumValue", "<%# %#=\"%#\"> is not a value of %#", node.getName(), pName, pText, enumTypeFqn.c_str() );
         return false;
     }
 } // namespace sw

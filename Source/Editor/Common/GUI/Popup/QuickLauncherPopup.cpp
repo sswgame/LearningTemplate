@@ -3,21 +3,21 @@
 #include "Editor/Common/GUI/Popup/QuickLauncherPopup.h"
 
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Popup/EditorPopupManager.h"
+#include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 
@@ -206,27 +206,27 @@ namespace sw::editor
 
     void QuickLauncherPopup::open()
     {
-        EditorPopupManager::getInEditorContext().openPopup( kPopupID );
+        EditorPopupSubsystem::getInEditorContext().openPopup( kPopupID );
     }
 
     void QuickLauncherPopup::close()
     {
-        EditorPopupManager::getInEditorContext().closePopup( kPopupID );
+        EditorPopupSubsystem::getInEditorContext().closePopup( kPopupID );
     }
 
     void QuickLauncherPopup::toggle()
     {
-        EditorPopupManager::getInEditorContext().togglePopup( kPopupID );
+        EditorPopupSubsystem::getInEditorContext().togglePopup( kPopupID );
     }
 
     bool QuickLauncherPopup::isOpen()
     {
-        return EditorPopupManager::getInEditorContext().isPopupOpen( kPopupID );
+        return EditorPopupSubsystem::getInEditorContext().isPopupOpen( kPopupID );
     }
 
     bool QuickLauncherPopup::isIndexing()
     {
-        EditorPopupManager&       popups = EditorPopupManager::getInEditorContext();
+        EditorPopupSubsystem&     popups = EditorPopupSubsystem::getInEditorContext();
         const QuickLauncherPopup* pPopup = popups.findPopup<QuickLauncherPopup>( kPopupID );
         return pPopup != nullptr && popups.isPopupOpen( kPopupID ) && pPopup->_fileIndexJob.isPending();
     }

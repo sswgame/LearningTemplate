@@ -8,9 +8,9 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Diagnostics/EditorGlobalVariableCommands.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
-#include "Editor/Common/Commands/Scene/EditorMultiEdit.h"
+#include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"
@@ -18,19 +18,19 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentManager.h"
+#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 #include "Editor/Panels/Inspector/Model/InspectorMultiSelection.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
@@ -42,7 +42,7 @@ namespace sw::editor
     {
         vector<GameObject*>          _listObject;          ///< 살아 있는 선택(주 선택이 앞)
         vector<EditorMultiEditGroup> _listCommon;          ///< 공통 컴포넌트
-        optional<uint64>             _selectionRevision;   ///< 마지막으로 모은 선택의 차례(`EditorSelection::getRevision`). 없으면 아직 모으지 않았다
+        optional<uint64>             _selectionRevision;   ///< 마지막으로 모은 선택의 차례(`EditorSelectionSubsystem::getRevision`). 없으면 아직 모으지 않았다
         uint64                       _structureGeneration; ///< 마지막으로 모은 오브젝트 구조 세대(`GameObjectManager::getStructureGeneration`)
         uint8                        _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
 
@@ -59,7 +59,7 @@ namespace sw::editor
          * @brief 선택 · 씬 구조가 바뀌었을 때만 다시 모읍니다 — 선택 수 × 컴포넌트 수라 매 프레임 모으면 큰 선택(Ctrl+A)에서 프레임마다 든다
          *        (언리얼 디테일 패널은 `SetObjects` 때, 유니티 인스펙터는 선택이 바뀔 때 한 번 모은다). 컴포넌트 붙이기 · 떼기 · 파괴는 구조 세대가 올린다.
          */
-        void refresh( const EditorSelection& selection )
+        void refresh( const EditorSelectionSubsystem& selection )
         {
             Scene* const pScene              = selection.getScene();
             const uint64 structureGeneration = pScene != nullptr && pScene->getObjectManager() != nullptr ? pScene->getObjectManager()->getStructureGeneration() : 0;
@@ -78,16 +78,16 @@ namespace sw::editor
     {
         struct InspectorViewModelInternal
         {
-            /** @brief 씬 편집 하나를 게임 스레드에 넘깁니다(`EditorCommandRegistry::requestSceneEdit`). @p edit 는 id · 값 사본만 붙잡는다. */
+            /** @brief 씬 편집 하나를 게임 스레드에 넘깁니다(`EditorCommandSubsystem::requestSceneEdit`). @p edit 는 id · 값 사본만 붙잡는다. */
             template <typename TEdit>
             static void requestSceneEdit( const TEdit& edit )
             {
-                EditorCommandRegistry::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
+                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
             }
 
-            static EditorWorkspace& getWorkspace()
+            static EditorWorkspaceSubsystem& getWorkspace()
             {
-                return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>();
+                return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>();
             }
 
             static Component* findTargetComponent( const EditorCommandTarget& target )
@@ -171,7 +171,7 @@ namespace sw::editor
     InspectorViewModel::InspectorViewModel()
         : _favorites{ PropertyGridFavorites::kPropertyFileName }
         , _actionFavorites{ PropertyGridFavorites::kActionFileName }
-        , _importSettings{}
+        , _importOptions{}
         , _pMultiEdit{ make_unique<MultiEdit>() }
         , _presetJob{}
         , _listPresetFile{}
@@ -197,7 +197,7 @@ namespace sw::editor
             _bFavoritesLoaded = SW_TRUE;
         }
         outState._lockedObjectID     = _lockedObjectID;
-        outState._bSceneEditsAllowed = EditorPlaySession::getUIState().areSceneEditsAllowed() ? SW_TRUE : SW_FALSE;
+        outState._bSceneEditsAllowed = EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed() ? SW_TRUE : SW_FALSE;
         outState._listComponent.clear();
         outState._listFavorite.clear();
         outState._listDataLayer.clear();
@@ -207,7 +207,7 @@ namespace sw::editor
         _shownScope          = EditorPropertyGridScope::None;
 
         // 미리보기 창의 선택을 겨누면 그 창 씬의 오브젝트를 보인다. 잠금은 메인 선택의 오브젝트에만 쓴다.
-        const EditorSelection* pFocusedSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pFocusedSelection = editor::getFocusedSelection();
         if ( _lockedObjectID == 0 && pFocusedSelection != nullptr && pFocusedSelection->isPreviewScope() )
         {
             const Scene* pPreviewScene = pFocusedSelection->getScene();
@@ -227,7 +227,7 @@ namespace sw::editor
             return;
         }
 
-        EditorWorkspace& workspace = Internal::getWorkspace();
+        EditorWorkspaceSubsystem& workspace = Internal::getWorkspace();
         _pMultiEdit->refresh( editor::getMainSceneSelection() );
         if ( _pMultiEdit->_listObject.size() > 1 && _lockedObjectID == 0 )
         {
@@ -263,8 +263,8 @@ namespace sw::editor
             {
                 // 오브젝트가 없고 고른 에셋이 임포트 원본이면 그 임포트 설정을 보인다(유니티 · 언리얼의 에셋 인스펙터 자리).
                 const string_view primaryAsset = editor::getMainSceneSelection().getPrimaryAsset();
-                const bool        bImport      = primaryAsset.empty() == false && _importSettings.refresh( primaryAsset );
-                outState._content              = bImport ? InspectorContent::ImportSettings : InspectorContent::NothingSelected;
+                const bool        bImport      = primaryAsset.empty() == false && _importOptions.refresh( primaryAsset );
+                outState._content              = bImport ? InspectorContent::ImportOptions : InspectorContent::NothingSelected;
                 return;
             }
             Scene* pScene = editor::getActiveScene();
@@ -353,7 +353,7 @@ namespace sw::editor
         InspectorViewModelInternal::getWorkspace().setScrollToComponentID( 0 );
     }
 
-    // 아래 씬 쓰기는 게임 스레드에 넘긴다(`EditorCommandRegistry::requestSceneEdit`) — 이 UI 프레임 뒤 게임 단계가 거래 하나로 실행한다. 람다는 id · 값 사본만 붙잡는다.
+    // 아래 씬 쓰기는 게임 스레드에 넘긴다(`EditorCommandSubsystem::requestSceneEdit`) — 이 UI 프레임 뒤 게임 단계가 거래 하나로 실행한다. 람다는 id · 값 사본만 붙잡는다.
     void InspectorViewModel::renameObject( uint64 objectID, string_view name )
     {
         if ( name.empty() )
@@ -552,7 +552,7 @@ namespace sw::editor
         const TypeInfo*                           pType = editor::getSubsystem<TypeRegistry>().findType( typeName );
         if ( pType == nullptr )
             return kEmpty;
-        return editor::getSubsystem<EditorContext>().getSubsystem<InspectorComponentManager>().getInspectorsForType( *pType );
+        return editor::getSubsystem<EditorContext>().getSubsystem<InspectorComponentSubsystem>().getInspectorsForType( *pType );
     }
 
     SceneEditRequestResult InspectorViewModel::addComponent( const hashed_string& typeName )

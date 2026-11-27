@@ -4,9 +4,9 @@
 #include "pch.h"
 
 #include "Core/Network/NetAddress.h"
-#include "Core/Network/Tests/LoopbackStreamTransport.h"
+#include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
@@ -47,9 +47,9 @@ SW_TEST_CASE( LoadBotScheduleTest, OpenPacingNeverAnchorsAfterTheSend )
 SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresPacing )
 {
     constexpr string_view kSteps = R"("_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })";
-    SW_EXPECT_FALSE( LoadBotScenario::loadFromXMLText( string( R"({ "_name": "x", )" ).append( kSteps ) ).has_value() );
-    SW_EXPECT_FALSE( LoadBotScenario::loadFromXMLText( string( R"({ "_name": "x", "_pacing": "fast", )" ).append( kSteps ) ).has_value() );
-    const expected<LoadBotScenario> open = LoadBotScenario::loadFromXMLText( string( R"({ "_name": "x", "_pacing": "open", )" ).append( kSteps ) );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( R"({ "_name": "x", )" ).append( kSteps ) ).has_value() );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( R"({ "_name": "x", "_pacing": "fast", )" ).append( kSteps ) ).has_value() );
+    const expected<LoadBotScenario> open = LoadBotScenario::loadFromDetachedText( string( R"({ "_name": "x", "_pacing": "open", )" ).append( kSteps ) );
     SW_REQUIRE_TRUE( open.has_value() );
     SW_EXPECT_TRUE( open->_pacing == LoadBotPacing::Open );
 }
@@ -59,11 +59,11 @@ SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresExecutor )
 {
     constexpr string_view kHead  = R"({ "_name": "x", "_pacing": "open", )";
     constexpr string_view kSteps = R"("_listStep": [ { "_action": "logout" } ] })";
-    SW_EXPECT_FALSE( LoadBotScenario::loadFromXMLText( string( kHead ).append( kSteps ) ).has_value() );
-    SW_EXPECT_FALSE( LoadBotScenario::loadFromXMLText( string( kHead ).append( R"("_executor": "constant_arrival_rate", )" ).append( kSteps ) ).has_value() );
-    SW_EXPECT_FALSE( LoadBotScenario::loadFromXMLText( string( kHead ).append( R"("_executor": "per_vu_iterations", "_arrivalRatePerSecond": 5, )" ).append( kSteps ) ).has_value() );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( kSteps ) ).has_value() );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"("_executor": "constant_arrival_rate", )" ).append( kSteps ) ).has_value() );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"("_executor": "per_vu_iterations", "_arrivalRatePerSecond": 5, )" ).append( kSteps ) ).has_value() );
     const expected<LoadBotScenario> arrival =
-        LoadBotScenario::loadFromXMLText( string( kHead ).append( R"("_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 5, "_gracefulStopMs": 100, )" ).append( kSteps ) );
+        LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"("_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 5, "_gracefulStopMs": 100, )" ).append( kSteps ) );
     SW_REQUIRE_TRUE( arrival.has_value() );
     SW_EXPECT_TRUE( arrival->_executor == LoadBotExecutor::ConstantArrivalRate );
     SW_EXPECT_EQUAL( 5, arrival->_arrivalRatePerSecond );
@@ -74,10 +74,10 @@ SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresExecutor )
 SW_TEST_CASE( LoadBotScheduleTest, PickRequiresWeights )
 {
     constexpr string_view kHead = R"({ "_name": "x", "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ )";
-    SW_EXPECT_FALSE( LoadBotScenario::loadFromXMLText( string( kHead ).append( R"({ "_action": "pick", "_listStep": [ { "_action": "logout" } ] } ] })" ) ).has_value() );
-    SW_EXPECT_FALSE( LoadBotScenario::loadFromXMLText( string( kHead ).append( R"({ "_action": "pick", "_listStep": [ { "_action": "logout", "_weight": 0 } ] } ] })" ) ).has_value() );
-    SW_EXPECT_FALSE( LoadBotScenario::loadFromXMLText( string( kHead ).append( R"({ "_action": "logout", "_weight": 3 } ] })" ) ).has_value() );
-    const expected<LoadBotScenario> pick = LoadBotScenario::loadFromXMLText(
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "pick", "_listStep": [ { "_action": "logout" } ] } ] })" ) ).has_value() );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "pick", "_listStep": [ { "_action": "logout", "_weight": 0 } ] } ] })" ) ).has_value() );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "logout", "_weight": 3 } ] })" ) ).has_value() );
+    const expected<LoadBotScenario> pick = LoadBotScenario::loadFromDetachedText(
         string( kHead ).append( R"({ "_action": "pick", "_listStep": [ { "_action": "economy_wallet", "_weight": 3 }, { "_action": "guild_deposit", "_asset": "cur.gold", "_amount": 2, "_weight": 1 } ] } ] })" ) );
     SW_REQUIRE_TRUE( pick.has_value() );
     SW_REQUIRE_EQUAL( size_t( 2 ), pick->_listStep[0]._listStep.size() );
@@ -103,7 +103,7 @@ namespace
     /** @brief 도착률 시나리오(초당 10 개, 끝 대기 0) — 단계는 로그아웃 하나다(서버가 없는 주소라 연결도 못 연다). */
     expected<LoadBotScenario> makeArrivalScenario( int64 rampUpMs )
     {
-        expected<LoadBotScenario> scenario = LoadBotScenario::loadFromXMLText(
+        expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
             R"({ "_name": "arrival", "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 10, "_gracefulStopMs": 0, "_listStep": [ { "_action": "logout" } ] })" );
         if ( scenario.has_value() )
         {

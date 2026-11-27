@@ -10,11 +10,11 @@
 #pragma once
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalStore.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStore.h"
 
 namespace sw
 {

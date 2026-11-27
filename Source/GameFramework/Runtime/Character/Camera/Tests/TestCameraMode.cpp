@@ -1,11 +1,11 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Runtime/Character/Camera/CameraCollisionProbe.h"
-#include "GameFramework/Runtime/Character/Camera/CameraMode.h"
+#include "GameFramework/Runtime/Character/Camera/CameraModeState.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPoseBlender.h"
+#include "GameFramework/Runtime/Character/Camera/ICameraCollisionProbe.h"
 
 using namespace sw;
 

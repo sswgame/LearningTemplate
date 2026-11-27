@@ -11,6 +11,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 namespace sw
@@ -24,79 +25,6 @@ namespace sw
             /** @brief 축 방향과 이웃 방향이 이만큼은 맞아야 그 이웃으로 본다(내적). */
             static constexpr float32 kNeighborAlignment = 0.5f;
             static constexpr float32 kPercent           = 100.0f;
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventLanded   = "ScavengerLanded";
-            static constexpr const utf8* kEventDeparted = "ScavengerDeparted";
-            static constexpr const utf8* kEventDusk     = "ScavengerDusk";
-            static constexpr const utf8* kEventThreat   = "ScavengerThreat";
-            static constexpr const utf8* kEventDied     = "ScavengerDied";
-            static constexpr const utf8* kEventPickup   = "ScavengerPickup";
-            static constexpr const utf8* kEventLoaded   = "ScavengerLoaded";
-            static constexpr const utf8* kEventUnlocked = "ScavengerUnlocked";
-            static constexpr const utf8* kEventSold     = "ScavengerSold";
-            static constexpr const utf8* kEventBought   = "ScavengerBought";
-            static constexpr const utf8* kEventRefused  = "ScavengerRefused";
-            static constexpr const utf8* kEventWon      = "ScavengerWon";
-            static constexpr const utf8* kEventLost     = "ScavengerLost";
-            static constexpr const utf8* kEventRouted   = "ScavengerRouted";
-            static constexpr const utf8* kEventBody     = "ScavengerBody";
-            static constexpr const utf8* kEventWiped    = "ScavengerWiped";
-            static constexpr const utf8* kEventFine     = "ScavengerFine";
-
-            /** @brief 원정의 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림이면 nullptr 입니다(할당량은 결과가 정한다). */
-            static const utf8* findSound( ScavengerEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case ScavengerEvent::Kind::Landed:
-                    {
-                        return kEventLanded;
-                    }
-                    case ScavengerEvent::Kind::ShipDeparted:
-                    {
-                        return kEventDeparted;
-                    }
-                    case ScavengerEvent::Kind::Dusk:
-                    {
-                        return kEventDusk;
-                    }
-                    case ScavengerEvent::Kind::ThreatSpawned:
-                    {
-                        return kEventThreat;
-                    }
-                    case ScavengerEvent::Kind::PlayerDied:
-                    {
-                        return kEventDied;
-                    }
-                    case ScavengerEvent::Kind::ScrapSold:
-                    {
-                        return kEventSold;
-                    }
-                    case ScavengerEvent::Kind::Routed:
-                    {
-                        return kEventRouted;
-                    }
-                    case ScavengerEvent::Kind::BodyRecovered:
-                    {
-                        return kEventBody;
-                    }
-                    case ScavengerEvent::Kind::CrewWiped:
-                    {
-                        return kEventWiped;
-                    }
-                    case ScavengerEvent::Kind::FinePaid:
-                    {
-                        return kEventFine;
-                    }
-                    case ScavengerEvent::Kind::QuotaMet: // 결과가 정한다(`settle`)
-                    case ScavengerEvent::Kind::GameOver:
-                    {
-                        break;
-                    }
-                }
-                return nullptr;
-            }
         };
     } // namespace
 
@@ -348,7 +276,7 @@ namespace sw
         {
             if ( _expedition.depositToShip( player ) > 0 )
             {
-                getSoundQueue().queueEvent( ScavengerGameModeComponentInternal::kEventLoaded );
+                getSoundQueue().queueEvent( _loadedSound.c_str() );
                 return;
             }
             ScavengerActionResult result = ScavengerActionResult::Ok;
@@ -361,7 +289,7 @@ namespace sw
                 continue;
             const int32 uid = scrap._uid;
             if ( _expedition.pickUp( player, uid ) == ScavengerPickupResult::Ok ) // 손이 찼으면 거절한다
-                getSoundQueue().queueEvent( ScavengerGameModeComponentInternal::kEventPickup );
+                getSoundQueue().queueEvent( _pickupSound.c_str() );
             return;
         }
         for ( const AreaLink& link : facility.getGraph().getLinks() )
@@ -373,7 +301,7 @@ namespace sw
             {
                 const hashed_string roomID = link._to; // 잠금은 들어가는 방의 것이다
                 if ( _expedition.unlockDoor( roomID ) )
-                    getSoundQueue().queueEvent( ScavengerGameModeComponentInternal::kEventUnlocked );
+                    getSoundQueue().queueEvent( _unlockedSound.c_str() );
                 return;
             }
         }
@@ -406,7 +334,7 @@ namespace sw
         if ( command._buyItemID.empty() == false && _expedition.getPhase() == ScavengerPhase::InOrbit )
         {
             const ShopResult bought = _expedition.buyFromTerminal( command._buyItemID, 1 );
-            getSoundQueue().queueEvent( bought == ShopResult::Ok ? ScavengerGameModeComponentInternal::kEventBought : ScavengerGameModeComponentInternal::kEventRefused );
+            getSoundQueue().queueEvent( bought == ShopResult::Ok ? _boughtSound.c_str() : _refusedSound.c_str() );
             SW_LOG_INFO_ID( "Scavenger.Terminal", "[Scavenger] the terminal %# '%#' (shop result %#) - credits %#", bought == ShopResult::Ok ? "sold" : "refused", command._buyItemID.c_str(),
                             static_cast<int32>( bought ), getCredits() );
         }
@@ -498,7 +426,7 @@ namespace sw
         _expedition.pollEvents( _listEvent );
         for ( const ScavengerEvent& event : _listEvent )
         {
-            if ( const utf8* const pSound = ScavengerGameModeComponentInternal::findSound( event._kind ) )
+            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
                 getSoundQueue().queueEvent( pSound );
             switch ( event._kind )
             {
@@ -551,7 +479,7 @@ namespace sw
         if ( _result == ScavengerResult::Ongoing )
             return;
         endMatch( hashed_string( _result == ScavengerResult::Win ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( _result == ScavengerResult::Win ? ScavengerGameModeComponentInternal::kEventWon : ScavengerGameModeComponentInternal::kEventLost );
+        getSoundQueue().queueEvent( _result == ScavengerResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
         SW_LOG_INFO_ID( "Scavenger.Ended", "[Scavenger] %# - credits %#", _result == ScavengerResult::Win ? "quota met" : "quota missed", getCredits() );
     }
 

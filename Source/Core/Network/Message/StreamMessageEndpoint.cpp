@@ -6,7 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -61,12 +61,12 @@ namespace sw
     {
         mutex                   _mutex; ///< 디코더, 보낼 프레임 버퍼, TLS 세션을 보호한다.
         StreamFrameDecoder      _decoder;
-        vector<uint8>           _frameScratch{};      ///< 보낼 프레임을 만드는 스크래치 버퍼.
+        SecretBuffer            _frameScratch{};      ///< 보낼 프레임을 만드는 스크래치 버퍼. 보낸 뒤 지운다(로그인 비밀번호 · 티켓이 실린다).
         unique_ptr<ITLSSession> _tlsSession{};        ///< 있으면 오가는 모든 바이트가 이 세션을 지난다.
-        vector<uint8>           _plainScratch{};      ///< 세션이 복호한 평문.
+        SecretBuffer            _plainScratch{};      ///< 세션이 복호한 평문. 프레임을 푼 뒤 지운다.
         vector<uint8>           _cipherScratch{};     ///< 세션이 내놓은 보낼 암호문.
-        vector<uint8>           _compressScratch{};   ///< 보낼 본문의 압축 봉투.
-        vector<uint8>           _decompressScratch{}; ///< 받은 봉투를 푼 본문.
+        SecretBuffer            _compressScratch{};   ///< 보낼 본문의 압축 봉투. 보낸 뒤 지운다.
+        SecretBuffer            _decompressScratch{}; ///< 받은 봉투를 푼 본문. 사건으로 옮긴 뒤 지운다.
         NetAddress              _remote{};
         StreamConnectionHandle  _handle{};
         atomic<int64>           _roundTripNanoseconds{ constant::invalid_index::kInt64 };
@@ -279,9 +279,9 @@ namespace sw
             announceOpenLocked( connection );
             (void)flushCiphertextLocked( connection ); // 핸드셰이크 중에 모아 둔 평문이 이제 레코드로 나왔다.
         }
-        connection._plainScratch.clear();
         if ( session.readPlaintext( connection._plainScratch ) == false )
         {
+            connection._plainScratch.wipe();
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( "TLS record rejected on stream %#: %#", connection._remote.toString().c_str(), session.getFailureText() );
             connection.deferLog( DeferredLogKind::TLSFailed, text.c_str() );
@@ -291,8 +291,10 @@ namespace sw
         (void)flushCiphertextLocked( connection ); // 읽기가 내놓은 레코드(세션 티켓 응답 등).
         if ( session.getState() == TLSSessionState::Closed )
             _pTransport->close( connection._handle, StreamCloseMode::Graceful ); // 상대의 close_notify.
-        return connection._plainScratch.empty() ||
-               decodeFramesLocked( connection, connection._plainScratch.data(), static_cast<int32>( connection._plainScratch.size() ) );
+        const bool bDecoded = connection._plainScratch.empty() ||
+                              decodeFramesLocked( connection, connection._plainScratch.data(), static_cast<int32>( connection._plainScratch.size() ) );
+        connection._plainScratch.wipe(); // 디코더가 프레임을 옮겼다 — 받을 때마다 비어 있다
+        return bDecoded;
     }
 
     bool StreamMessageEndpoint::decodeFramesLocked( Connection& connection, const uint8* pData, int32 size )
@@ -314,9 +316,10 @@ namespace sw
                 case StreamFrameKind::Ping:
                 {
                     // 엔드포인트가 스스로 응답한다. 게임 스레드를 거치지 않으므로 RTT 에 프레임 길이가 섞이지 않는다.
-                    connection._frameScratch.clear();
+                    connection._frameScratch.wipe();
                     if ( StreamFrameEncoder::appendFrame( connection._frameScratch, StreamFrameKind::Pong, 0, frame._pBody, frame._bodySize, _settings->_maxFrameBodySize ) )
                         (void)writeOutgoingLocked( connection, connection._frameScratch ); // Pong 전송이 실패하면 writeOutgoingLocked 가 연결을 닫고 알린다.
+                    connection._frameScratch.wipe();
                     break;
                 }
                 case StreamFrameKind::Pong:
@@ -345,6 +348,7 @@ namespace sw
                     }
                     connection._pendingBytes.fetch_add( frameBodySize, std::memory_order_relaxed );
                     pushEvent( Event{ {}, connection._handle, 0, 0, StreamCloseReason::None, frame._kind, EndpointEventKind::Frame, SW_FALSE }, pFrameBody, frameBodySize );
+                    connection._decompressScratch.wipe(); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
                     break;
                 }
                 case StreamFrameKind::Count:
@@ -378,7 +382,7 @@ namespace sw
 
     // ---- 아무 스레드 ----
 
-    StreamSendResult StreamMessageEndpoint::writeOutgoingLocked( Connection& connection, const vector<uint8>& frameBytes )
+    StreamSendResult StreamMessageEndpoint::writeOutgoingLocked( Connection& connection, const SecretBuffer& frameBytes )
     {
         if ( connection._tlsSession != nullptr )
         {
@@ -413,7 +417,7 @@ namespace sw
         { flushDeferredLog( *connection ); } }; // 잠금보다 먼저 선언 — 잠금을 놓은 뒤에 지연 로그를 쓴다
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ connection->_mutex };
-        connection->_frameScratch.clear();
+        connection->_frameScratch.wipe();
         // 압축한 뒤 (TLS 면) 암호화하는 순서다. 줄어들지 않으면 원문을 보낸다. 상한은 원문 크기로 판단한다(받는 쪽도 푼 크기로 판단한다).
         const uint8* pFrameBody    = pBody;
         int32        frameBodySize = bodySize;
@@ -430,9 +434,13 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( "Stream frame of %# bytes exceeds the limit of %# bytes - not sent", bodySize, _settings->_maxFrameBodySize );
             connection->deferLog( DeferredLogKind::FrameTooLarge, text.c_str() );
+            connection->_compressScratch.wipe();
             return StreamSendResult::QueueFull;
         }
-        return writeOutgoingLocked( *connection, connection->_frameScratch );
+        const StreamSendResult result = writeOutgoingLocked( *connection, connection->_frameScratch );
+        connection->_frameScratch.wipe(); // 세션 · 전송이 바이트를 옮겼다
+        connection->_compressScratch.wipe();
+        return result;
     }
 
     StreamSendResult StreamMessageEndpoint::sendMessage( StreamConnectionHandle handle, const uint8* pBody, int32 bodySize )

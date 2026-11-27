@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -14,6 +14,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class Archive;
     class XMLNode;
 
@@ -57,9 +58,9 @@ namespace sw
         /** @brief 공식을 정합니다. @p base 가 음수이거나 @p maxLevel 이 1 미만이면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
         [[nodiscard]] bool setFormula( float32 base, float32 exponent, float32 linear, int32 maxLevel );
         void               setTable( const vector<int64>& listXPToNext );
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         /** @brief 표(`<Level xp>`) 또는 공식 속성을 읽습니다. 깨진 값 · 범위 밖 값이면 오류를 남기고 곡선을 바꾸지 않은 채 false 입니다. */
-        [[nodiscard]] bool loadFromXML( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadFromXML( const XMLNode& node, ValidationContext& context );
 
         /** @brief @p level 에서 다음 레벨까지 필요한 경험치입니다. 최고 레벨이면 0 입니다. */
         int64 getXPToNext( int32 level ) const;

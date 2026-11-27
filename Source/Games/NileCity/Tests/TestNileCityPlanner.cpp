@@ -3,10 +3,10 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/TileMap/TileMapXML.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
@@ -43,7 +43,7 @@ namespace
 
         NileCityPlannerTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kNileCityXML, "NileCityPlannerTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kNileCityXML, "NileCityPlannerTest" ) );
             _wallet.add( _catalog.getRules()._currency, kStartingMoney );
             SW_REQUIRE_TRUE( _city.initialize( _catalog, kTestWidth, kTestHeight, _wallet ) );
             SW_REQUIRE_TRUE( _tileMap.resetTiles( kTestWidth, kTestHeight ) );

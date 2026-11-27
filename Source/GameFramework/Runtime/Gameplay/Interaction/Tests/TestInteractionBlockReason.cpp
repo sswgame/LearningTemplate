@@ -1,7 +1,7 @@
 // 상호작용 진단 — 시작할 수 없는 까닭(사유별)과 정의의 효과 칸(시작 · 완료 · 취소)을 데이터에서 읽는다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -39,11 +39,11 @@ SW_TEST_CASE( InteractionBlockReasonTest, ReasonsComeInOrder )
 SW_TEST_CASE( InteractionBlockReasonTest, EffectPropertiesReadFromData )
 {
     InteractionCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<Interactions>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Interactions>
   <Interaction id="channel" mode="Hold" duration="2" startEffect="GE_Channel" completeEffect="GE_Blessing" cancelEffect="GE_Drained"/>
   <Interaction id="keep" mode="Press" startEffect="GE_Mark" endStartEffect="false"/>
 </Interactions>)",
-                                              "InteractionBlockReasonTest" ) );
+                                                   "InteractionBlockReasonTest" ) );
     const InteractionDef* pChannel = catalog.findInteraction( hashed_string( "channel" ) );
     SW_REQUIRE_TRUE( pChannel != nullptr );
     SW_EXPECT_TRUE( pChannel->_startEffect == hashed_string( "GE_Channel" ) );

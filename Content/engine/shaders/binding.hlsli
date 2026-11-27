@@ -39,7 +39,7 @@
  *   ├────────┼──────────────────┼─────────────────────────────────────────┼──────────────────────────────────────────┤
  *   │ DX12   │ 네이티브 bindless│ t0 space1 무제한 배열(힙 전체 테이블)   │ 배열 원소 번호                           │
  *   │ Vulkan │ 네이티브 bindless│ set 1 binding 0 무제한 배열             │ 배열 원소 번호                           │
- *   │ DX11   │ 슬롯 에뮬        │ 엔진 t32..t58 · 머티리얼 t16..t31       │ 엔진: PassCB 인덱스와 값 비교로 슬롯 선택│
+ *   │ DX11   │ 슬롯 에뮬        │ 엔진 t32..t63 · 머티리얼 t16..t31       │ 엔진: PassCB 인덱스와 값 비교로 슬롯 선택│
  *   │ OpenGL │ 슬롯 에뮬        │ 텍스처 유닛 16..49(결합)        │ 머티리얼: 서수 0..15 (DX11 과 같다)      │
  *   └────────┴──────────────────┴─────────────────────────────────────────┴──────────────────────────────────────────┘
  *   네이티브인지는 common.hlsli 의 `SW_NATIVE_BINDLESS` 가 정한다(ShaderCompiler 가 DX12 · Vulkan 에만 SW_BINDLESS=1 을 준다).
@@ -184,19 +184,21 @@ struct PassTexture
     static float2 sampleVelocityPoint( float2 uv );   // 화면 속도(이번 UV - 지난 UV) — 불투명 지오메트리 패스의 출력(SceneVelocity)
     static float2 sampleDistortionPoint( float2 uv ); // 화면 왜곡 오프셋(화면 UV) — 왜곡 누적 패스의 출력(SceneDistortion)
     static float4 sampleLight2dCookieAtlas( float2 uv );
-    static float4 sampleSkyClouds( float2 uv );                 // 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a). 패스가 걸지 않았으면 0(구름 없음)
-    static float4 sampleContactShadow( float2 uv );             // 접촉 그림자 마스크(채널 = 빛). 패스가 걸지 않았으면 1
-    static float4 loadDBufferA( float2 pixelPosition );         // DBuffer 데칼 색(rgb 덮인 색, a 남은 비율) — SV_POSITION.xy 의 텍셀. 걸지 않았으면 (0, 0, 0, 1) = 덮지 않음
-    static float4 loadDBufferB( float2 pixelPosition );         // DBuffer 데칼 노멀(rgb 덮인 노멀 × 0.5 + 0.5, a 남은 비율)
-    static float4 loadDBufferC( float2 pixelPosition );         // DBuffer 데칼 거칠기 · 금속도(r · g, a 남은 비율)
-    static float4 sampleAlbedoPrevious( float2 uv );            // 지난 프레임 첨부를 알베도 역할로 건 패스(TAA 히스토리) — 지난 프레임의 사각형 배율로 읽는다
-    static float4 sampleNamed( uint index, float2 uv );         // 풀스크린 패스(`_type="Fullscreen"`)가 이름으로 건 입력 — 셰이더가 PassCB 끝에 적은 g_<입력>Index 를 넘긴다
-    static float4 sampleNamedPrevious( uint index, float2 uv ); // 그 패스 출력의 지난 프레임(g_<출력>HistoryIndex) — 지난 프레임의 사각형 배율로 읽는다. 버린 프레임은 kInvalidIndex 라 (0, 0, 0, 1)
-    static float2 toViewRectUV( float2 uv );                    // 화면 UV(0..1) → 풀 UV(사각형 안, 가장자리는 반 텍셀 안쪽). 그림자 · 쿠키 아틀라스처럼 뷰 크기가 아닌 텍스처에는 쓰지 않는다
-    static float2 toPreviousViewRectUV( float2 uv );            // 같은 변환을 지난 프레임 사각형으로
-    static uint2 getViewRectSize();                             // 텍셀 번호로 읽는 쪽의 크기 — 풀(텍스처)이 아니라 사각형
-    static float4 getPassRectSize();                            // 이 패스가 그리는 해상도 공간의 (사각형 픽셀 xy, 1 / 풀 픽셀 zw) — 픽셀 거리는 이 값으로 잰다
-    static float2 toSourceViewRectUV( float2 uv );              // 원본 역할(반해상도일 수 있다)의 변환 — 반 텍셀을 원본의 실제 텍셀로 잰다
+    static float4 sampleSkyClouds( float2 uv );                              // 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a). 패스가 걸지 않았으면 0(구름 없음)
+    static float4 sampleContactShadow( float2 uv );                          // 접촉 그림자 마스크(채널 = 빛). 패스가 걸지 않았으면 1
+    static float4 sampleSkyAerialPerspective( float2 uv, float distanceKm ); // 공중 원근(산란 rgb — 해 복사휘도 1 당, 평균 전달률 a). 뷰포트 UV · 시선 거리(km). 걸지 않았으면 (0, 0, 0, 1)
+    static float sampleCloudShadow( float3 worldPosition, float3 toSun );    // 구름 그림자(해 쪽 전달률). 맵 밖 · 해가 낮음 · 걸지 않음 · 웹이면 1
+    static float4 loadDBufferA( float2 pixelPosition );                      // DBuffer 데칼 색(rgb 덮인 색, a 남은 비율) — SV_POSITION.xy 의 텍셀. 걸지 않았으면 (0, 0, 0, 1) = 덮지 않음
+    static float4 loadDBufferB( float2 pixelPosition );                      // DBuffer 데칼 노멀(rgb 덮인 노멀 × 0.5 + 0.5, a 남은 비율)
+    static float4 loadDBufferC( float2 pixelPosition );                      // DBuffer 데칼 거칠기 · 금속도(r · g, a 남은 비율)
+    static float4 sampleAlbedoPrevious( float2 uv );                         // 지난 프레임 첨부를 알베도 역할로 건 패스(TAA 히스토리) — 지난 프레임의 사각형 배율로 읽는다
+    static float4 sampleNamed( uint index, float2 uv );                      // 풀스크린 패스(`_type="Fullscreen"`)가 이름으로 건 입력 — 셰이더가 PassCB 끝에 적은 g_<입력>Index 를 넘긴다
+    static float4 sampleNamedPrevious( uint index, float2 uv );              // 그 패스 출력의 지난 프레임(g_<출력>HistoryIndex) — 지난 프레임의 사각형 배율로 읽는다. 버린 프레임은 kInvalidIndex 라 (0, 0, 0, 1)
+    static float2 toViewRectUV( float2 uv );                                 // 화면 UV(0..1) → 풀 UV(사각형 안, 가장자리는 반 텍셀 안쪽). 그림자 · 쿠키 아틀라스처럼 뷰 크기가 아닌 텍스처에는 쓰지 않는다
+    static float2 toPreviousViewRectUV( float2 uv );                         // 같은 변환을 지난 프레임 사각형으로
+    static uint2 getViewRectSize();                                          // 텍셀 번호로 읽는 쪽의 크기 — 풀(텍스처)이 아니라 사각형
+    static float4 getPassRectSize();                                         // 이 패스가 그리는 해상도 공간의 (사각형 픽셀 xy, 1 / 풀 픽셀 zw) — 픽셀 거리는 이 값으로 잰다
+    static float2 toSourceViewRectUV( float2 uv );                           // 원본 역할(반해상도일 수 있다)의 변환 — 반 텍셀을 원본의 실제 텍셀로 잰다
     static float2 scaleToViewRect( float2 uv, float2 scale, float2 texel );
 };
 
@@ -226,6 +228,15 @@ struct ViewMode
     static float4 computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic );
     static float3 overrideLightingAlbedo( float3 albedo ); // LightingOnly 만 표면 색을 회색으로 바꾼다
     static void applyToSurface( inout float4 inoutLitColor, inout float4 inoutAlbedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic );
+    static float3 computeShadowCascadeColor( float3 worldPosition, float3 albedo ); // 보기 모드 ShadowCascades
+};
+
+/** @brief 방향광 캐스케이드 고르기(PassCB 의 g_ShadowCascade*, 12 절). 그림자 읽기(lighting.hlsli Shadow)와 보기 모드 ShadowCascades 가 같은 규칙을 쓴다. */
+struct ShadowCascade
+{
+    static uint count();
+    static float4 load( uint cascadeIndex );
+    static uint select( float viewDepth ); // 뷰 깊이가 든 첫 캐스케이드, 모두 지났으면 count()
 };
 
 // ------------------------------------------------------------------------------
@@ -241,6 +252,8 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4x4 g_InvViewProj;
     // 지난번 이 뷰를 그린 뷰-투영 — 모션 블러가 깊이로 복원한 월드 위치를 다시 투영해 화면 속도를 구한다(motion_blur.hlsl). 처음 · 컷 프레임은 g_ViewProj 와 같다.
     float4x4 g_PrevViewProj;
+    // 지난번 이 뷰를 그린 눈의 월드 위치(xyz, w 0). 처음 · 컷 프레임은 이번 눈이다 — 볼륨 안개가 지난 froxel 의 거리 조각을 찾는다(volumetric_fog.hlsl).
+    float4 g_PrevViewPosition;
     // 이번 프레임의 TAA 투영 지터 — xy 는 NDC 오프셋(g_ViewProj · g_InvViewProj 에만 들었다, g_PrevViewProj 에는 없다), zw 는 0. TAA 가 돌지 않는 뷰는 0 이다(C++ TemporalJitterSequence).
     float4 g_TemporalJitter;
     // 머티리얼 텍스처의 밉 바이어스 — x = log2(렌더 높이 / 출력 높이)(배율 1 이면 0, 업스케일하면 음수). 픽셀 단계 머티리얼 샘플만 더한다(binding_texture.hlsli MaterialTexture::sampleIndexTexture)
@@ -263,7 +276,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4 g_BloomParams;
     float4 g_CameraGrade; // 카메라별 색 보정 — x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기(PostProcessValues, post_grade.hlsli)
     float4 g_CameraFrame; // 카메라별 화면 틀 — x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(color_vision.hlsli, 렌더 텍스처 뷰는 0)
-    // 화면 출력(display_encode.hlsli, C++ FrameDisplayEncode) — x 톤 곡선 어깨(SDR 1, HDR 출력에 그리는 뷰는 (최대 휘도 / 종이 흰색)^(1/2.2)), yzw 0. 톤맵하는 패스만 읽는다
+    // 화면 출력(display_encode.hlsli, C++ FrameDisplayEncode) — x 톤 곡선 어깨(SDR 1, HDR 출력에 그리는 뷰는 (최대 휘도 / 종이 흰색)^(1/2.2)), y 톤 곡선 번호(C++ ToneCurve), zw 0. 톤맵하는 패스만 읽는다
     float4 g_DisplayOutput;
     // 컬러 그레이딩(post_grade.hlsli, C++ PostGradeConstants) — 화이트 밸런스 3x3 행(xyz), 범위(그림자 · 중간 · 밝은 부분)마다 채도 · 대비 · 감마 · 게인 · 오프셋 rgb(전역을 미리 합쳤다),
     // (그림자 끝 휘도, 밝은 부분 시작 휘도, 켬 1 · 끔 0, 0), (LUT 한 변 N — 0 이면 없음, LUT 세기, 0, 0). 톤맵하는 패스만 읽는다
@@ -334,11 +347,12 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     // (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수, 첫 원소 번호, 0). 씬에 하늘이 없으면 모두 0 이고 환경광은 앰비언트 색이다. 배치는 binding_slots.hlsli 8 절.
     float4 g_SkyLight;
     // 높이 · 거리 지수 안개(안개 패스 fog.hlsl, C++ FogSettings) — (안개 색 rgb, 밀도) · (높이 감쇠, 기준 높이, 시작 거리, 최대 불투명도) · (방향광 산란 색 × 세기 rgb, 지수) ·
-    // (볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성). 씬에 안개가 없으면 안개 패스가 돌지 않는다. 볼륨 켬은 주 시점에서 컴퓨트가 돈 프레임만 1 이다(FrameRecorder::executeFogPass).
+    // (볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성). 씬에 안개가 없으면 안개 패스가 돌지 않는다. 볼륨 켬은 이 뷰에서 froxel 패스가 돈 프레임만 1 이다(FrameRecorder::executeFogPass).
     float4 g_FogColorDensity;
     float4 g_FogHeightParams;
     float4 g_FogInscatter;
     float4 g_FogVolumeParams;
+    float4 g_FogVolumeTemporal;   // 볼륨 안개 froxel 패스(C++ FrameFog::makeTemporalParams) — (기록 비율: 기록이 없으면 0, 방향광 그림자 표본 수: 0 이면 읽지 않음, 0, 0)
     float4 g_FogDebugParams;      // 안개 진단 보기(C++ FrameFog::makeDebugParams) — x 보기(0 없음 · 1 비교 · 2 산란 단면 · 3 투과율 단면), y 단면 조각, z 비교 경계 uv.x. 안개 패스만 읽는다
     float4 g_PostProcessMaterial; // 후처리 머티리얼 한 그리기 — x 블렌더블 무게(0..1). PostProcessMaterial 패스가 그리기마다 쓴다(post_process_material_main.hlsli)
     // 데칼 인스턴스 그리기(decal.hlsl) — 원소는 구조 버퍼 g_SwDecals 다. Decal 패스가 묶음마다 첫 원소를 쓴다(SV_InstanceID 에 더한다 — D3D 는 시작 인스턴스를 더하지 않는다).
@@ -357,9 +371,9 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4   g_RainOcclusionParams;
     // 엔진 텍스처 인덱스 g_<이름>Index — 이름은 C++ 표 shaderslot::emulated::kEngineTextureNames 하나가 정하고 컴파일러가 SW_ENGINE_TEXTURE_INDEX_<칸> 으로 넣는다.
     // 손으로 적지 않는다: 표에 없는 엔진 텍스처 인덱스가 생기면 에뮬 백엔드(DX11 · GL)가 칸을 몰라 자홍을 낸다(뜻은 표의 주석). 걸려 있지 않은 역할은 kInvalidIndex 다.
-    // 아래 27 줄은 SW_ENGINE_TEXTURE_COUNT 와 같은 수다.
-#if !defined( SW_ENGINE_TEXTURE_INDEX_0 ) || !defined( SW_ENGINE_TEXTURE_INDEX_26 ) || defined( SW_ENGINE_TEXTURE_INDEX_27 ) || SW_ENGINE_TEXTURE_COUNT != 27
-    #error "SW_ENGINE_TEXTURE_INDEX_* missing or count changed - ShaderCompiler::appendEngineDefines injects them from shaderslot::emulated::kEngineTextureNames; match the 27 fields below"
+    // 아래 32 줄은 SW_ENGINE_TEXTURE_COUNT 와 같은 수다.
+#if !defined( SW_ENGINE_TEXTURE_INDEX_0 ) || !defined( SW_ENGINE_TEXTURE_INDEX_31 ) || defined( SW_ENGINE_TEXTURE_INDEX_32 ) || SW_ENGINE_TEXTURE_COUNT != 32
+    #error "SW_ENGINE_TEXTURE_INDEX_* missing or count changed - ShaderCompiler::appendEngineDefines injects them from shaderslot::emulated::kEngineTextureNames; match the 32 fields below"
 #endif
     uint  SW_ENGINE_TEXTURE_INDEX_0;
     uint  SW_ENGINE_TEXTURE_INDEX_1;
@@ -388,6 +402,11 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint  SW_ENGINE_TEXTURE_INDEX_24;
     uint  SW_ENGINE_TEXTURE_INDEX_25;
     uint  SW_ENGINE_TEXTURE_INDEX_26;
+    uint  SW_ENGINE_TEXTURE_INDEX_27;
+    uint  SW_ENGINE_TEXTURE_INDEX_28;
+    uint  SW_ENGINE_TEXTURE_INDEX_29;
+    uint  SW_ENGINE_TEXTURE_INDEX_30;
+    uint  SW_ENGINE_TEXTURE_INDEX_31;
     uint  g_Flags;
     uint  g_SwInstancesIndex;          // 인스턴스 구조버퍼가 걸려 있으면 유효, kInvalidIndex 면 g_World 폴백 (풀스크린·픽스처)
     uint  g_SwInstanceCount;           // 인스턴스 버퍼 원소 수 — 범위 밖 인덱스를 막는다 (DX12 루트 SRV 는 경계 검사가 없다)
@@ -511,7 +530,7 @@ static BatchData BatchData::load( uint batchIndex )
     batch._vertexAnimationBase = kInvalidIndex;
     batch._visibleBase         = 0u;
     batch._lodLevelCount       = 0u;
-    batch._lodScreenSize       = 0.0f;
+    batch._lodError            = 0.0f;
     batch._uvDensity           = 0.0f;
     batch._meanEdgeLength      = 0.0f;
     batch._compactHead         = kInvalidIndex;

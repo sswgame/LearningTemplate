@@ -185,10 +185,13 @@ namespace sw
     {
         const int32 batchCount = count < kMaxBatch ? count : kMaxBatch;
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_WEB ) // 묶음 시스템 호출(sendmmsg · recvmmsg)이 없다 — 하나씩
+        // 소켓 버퍼가 찼으면(WouldBlock) 남은 것도 못 보낸다 — 멈춘다. 그 밖의 실패는 그 상대 · 그 데이터그램의 것이라 그것만 버리고 잇는다.
         int32 sentCount = 0;
-        for ( ; sentCount < batchCount; ++sentCount )
+        for ( int32 index = 0; index < batchCount; ++index )
         {
-            if ( sendTo( socketHandle, pViews[sentCount]._to, pViews[sentCount]._pData, pViews[sentCount]._size ) == false )
+            if ( sendTo( socketHandle, pViews[index]._to, pViews[index]._pData, pViews[index]._size ) )
+                ++sentCount;
+            else if ( PlatformSocketUtilInternal::isWouldBlock() )
                 break;
         }
         return sentCount;
@@ -206,13 +209,24 @@ namespace sw
             arrMessage[index].msg_hdr.msg_iov     = &arrVector[index];
             arrMessage[index].msg_hdr.msg_iovlen  = 1;
         }
+        // sendmmsg 는 앞에서부터 보내다 실패한 자리에서 멈춘다(첫 것이 실패하면 -1). 소켓 버퍼가 찼으면 남은 것도 못 보내니 멈추고,
+        // 그 밖의 실패(상대 주소의 EHOSTUNREACH · EMSGSIZE 등)는 그 데이터그램만 버리고 다음부터 잇는다.
         int32 sentCount = 0;
-        while ( sentCount < batchCount )
+        int32 nextIndex = 0;
+        while ( nextIndex < batchCount )
         {
-            const int32 sent = sendmmsg( PlatformSocketUtilInternal::toNative( socketHandle ), arrMessage + sentCount, static_cast<uint32>( batchCount - sentCount ), 0 );
-            if ( sent <= 0 )
+            const int32 sent = sendmmsg( PlatformSocketUtilInternal::toNative( socketHandle ), arrMessage + nextIndex, static_cast<uint32>( batchCount - nextIndex ), 0 );
+            if ( sent > 0 )
+            {
+                sentCount += sent;
+                nextIndex += sent;
+                continue;
+            }
+            if ( sent < 0 && errno == EINTR )
+                continue;
+            if ( sent == 0 || PlatformSocketUtilInternal::isWouldBlock() )
                 break;
-            sentCount += sent;
+            ++nextIndex; // 이 데이터그램만 손실로 센다
         }
         return sentCount;
 #else

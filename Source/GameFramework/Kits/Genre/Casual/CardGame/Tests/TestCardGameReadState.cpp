@@ -1,12 +1,12 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Casual/CardGame/CardBattle.h"
-#include "GameFramework/Kits/Genre/Casual/CardGame/CardDeck.h"
+#include "GameFramework/Kits/Genre/Casual/CardGame/CardPile.h"
 #include "GameFramework/Kits/Genre/Casual/CardGame/KlondikeGame.h"
 #include "GameFramework/Kits/Genre/Casual/CardGame/Matgo/MatgoGame.h"
 #include "GameFramework/Kits/Genre/Casual/CardGame/Poker/PokerTable.h"
@@ -638,7 +638,7 @@ SW_TEST_CASE( CardGameReadStateTest, PokerRefusesImpossibleTables )
 SW_TEST_CASE( CardGameReadStateTest, DeckBattleRefusesImpossibleBattles )
 {
     sw::CardBattleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kCardBattleXML, "CardGameReadStateTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCardBattleXML, "CardGameReadStateTest" ) );
     sw::CardBattleSettings settings;
     settings._playerHP      = 50;
     settings._energyPerTurn = 3;

@@ -9,6 +9,7 @@
 
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Localization/CultureInfo.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -37,28 +38,34 @@ namespace sw
 
 namespace sw
 {
-    expected<void> TranslationMemory::loadFromXMLText( string_view xmlText, string_view sourceName )
+    expected<void> TranslationMemory::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument document;
         XMLNode     root;
-        if ( XMLReadUtil::parseRoot( document, FileUtil::skipUTF8Bom( xmlText ), sourceName, "TranslationMemory", root ) != XMLRootStatus::Found )
+        if ( XMLReadUtil::parseRoot( document, StringUtil::skipUTF8Bom( xmlText ), sourceName, "TranslationMemory", root ) != XMLRootStatus::Found )
         {
             if ( document.getLastError().empty() == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
             return unexpected( Error{ ErrorKind::InvalidArgument, "root must be <TranslationMemory>", sourceName } );
         }
-        const XMLNode entries = root.findChild( "entries" );
-        if ( XMLReadUtil::hasOnlyKnownNames( root, { "culture" }, { "entries" }, sourceName ) == false || entries.isValid() == false || root.findAttribute( "culture" ) == nullptr )
+        // 모르는 이름은 문맥에 적고 오류 값을 돌려주기 전에 낸다.
+        ValidationContext context( sourceName );
+        const XMLNode     entries = root.findChild( "entries" );
+        if ( XMLReadUtil::hasOnlyKnownNames( root, { "culture" }, { "entries" }, context ) == false || entries.isValid() == false || root.findAttribute( "culture" ) == nullptr )
+        {
+            (void)context.report();
             return unexpected( Error{ ErrorKind::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries>…</entries></TranslationMemory> and nothing else", sourceName } );
+        }
 
         map<string, string> mapPair;
         size_t              index{ 0 };
         for ( XMLNode entry = entries.findChild(); entry.isValid(); entry = entry.findNextSibling(), ++index )
         {
-            const bool bMalformedEntry = string_view{ entry.getName() } != "entry" || XMLReadUtil::hasOnlyKnownNames( entry, { "source", "text" }, {}, sourceName ) == false ||
+            const bool bMalformedEntry = string_view{ entry.getName() } != "entry" || XMLReadUtil::hasOnlyKnownNames( entry, { "source", "text" }, {}, context ) == false ||
                                          entry.findAttribute( "source" ) == nullptr || entry.findAttribute( "text" ) == nullptr;
             if ( bMalformedEntry )
             {
+                (void)context.report();
                 StringBuilder<constant::buffer::kMax256> detail;
                 detail.appendFormat( "%#: entries[%#]", sourceName, static_cast<uint64>( index ) );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "an entry needs exactly \"source\" and \"text\"", detail.view() } );
@@ -73,9 +80,9 @@ namespace sw
     expected<void> TranslationMemory::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        if ( FileUtil::readTextFile( absolutePath, text ) == false )
+        if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "cannot read the file", absolutePath.str() } );
-        return loadFromXMLText( text, absolutePath.str() );
+        return loadFromDetachedText( text, absolutePath.str() );
     }
 
     string TranslationMemory::saveToXMLText() const
@@ -101,7 +108,7 @@ namespace sw
         const string text      = bExisting ? AssetGUIDHeader::carryOver( existing, saveToXMLText() ) : saveToXMLText();
         if ( bExisting && existing == text )
             return true;
-        return FileUtil::writeTextFile( absolutePath, text );
+        return FileUtil::writeTextFile( absolutePath, text ).has_value();
     }
 
     bool TranslationMemory::addPair( string_view source, string_view text )

@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Renderer/Extension/RenderExtensionRegistry.h"
+#include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 
 namespace sw
 {
@@ -50,7 +50,7 @@ namespace sw
     class PlaygroundRenderDemo
     {
     public:
-        PlaygroundRenderDemo( RenderExtensionRegistry& registry, const StressTestSceneSettings& settings );
+        PlaygroundRenderDemo( RenderExtensionRegistrySubsystem& registry, const StressTestSceneSettings& settings );
 
     private:
         PlaygroundRenderExtension       _extension;

@@ -111,7 +111,11 @@
 					                         _pauseAction="Pause"
 					                         _fasterAction="Faster"
 					                         _slowerAction="Slower"
-					                         _statusAction="Status" />
+					                         _statusAction="Status"
+					                         _selectSound="CitySelect"
+					                         _builtSound="CityBuilt"
+					                         _blockedSound="CityBlocked"
+					                         _evolvedSound="CityEvolved" />
 					<CityViewComponent _localID="8729144825244003241" _componentName="CityViewComponent"
 					                   _bActive="true"
 					                   _buildingViewPath="guid:19e9eb9b00c34ed88428b1e975dff82b"
@@ -119,7 +123,14 @@
 					                   _roadPrefab="guid:6e1634b5f8bc1b3df6202cf7625cc6bc"
 					                   _modelBuildingPrefab="guid:ad46b28ed66a05e4410802ed533e5c39"
 					                   _blockBuildingPrefab="guid:0a2d41b08b824afbf96953e786e3f5d8"
-					                   _walkerPrefab="guid:9b0d32ccdd12f098be57031c1e7f094a" />
+					                   _walkerPrefab="guid:9b0d32ccdd12f098be57031c1e7f094a"
+					                   _roadColor="1,1,1,1">
+						<_arrWalkerColor>
+							<entry key="Service">0.6,0.6,0.6,1</entry>
+							<entry key="Trader">1,0.6,0.2,1</entry>
+							<entry key="Cart">0.45,0.3,0.15,1</entry>
+						</_arrWalkerColor>
+					</CityViewComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

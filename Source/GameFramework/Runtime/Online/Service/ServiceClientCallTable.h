@@ -26,10 +26,10 @@
 #pragma once
 #include "Core/Container/unordered_map.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Serialization/BitWriter.h"
 
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 
 namespace sw
 {

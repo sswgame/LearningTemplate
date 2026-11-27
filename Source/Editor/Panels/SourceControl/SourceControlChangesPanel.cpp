@@ -1,13 +1,13 @@
 /**
  * @file SourceControlChangesPanel.cpp
  * @brief 버전 관리 변경 목록 창입니다 — 바뀐 파일 · 고른 파일의 diff · 이력 · 되돌리기(git, 외부 계정 없음).
- * @details 상태와 명령은 `EditorSourceControl`(Common/SourceControl, ImGui 없음)이 들고, 이 창은 그리기와 확인만 한다. 언리얼 View Changes(Changelists) 창과
+ * @details 상태와 명령은 `EditorSourceControlSubsystem`(Common/SourceControl, ImGui 없음)이 들고, 이 창은 그리기와 확인만 한다. 언리얼 View Changes(Changelists) 창과
  *          같은 자리이고, 커밋 · 푸시 · 브랜치는 쓰는 사람의 git 도구에 둔다(지원 범위를 툴바 툴팁에 적는다).
  */
 #include "pch.h"
 
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -15,18 +15,18 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/SourceControl/EditorSourceControl.h"
+#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/SourceControl/Model/SourceControlChangesViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Localization/LocText.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include <imgui.h>
@@ -69,7 +69,7 @@ namespace sw::editor
         {
             static constexpr const utf8* kRevertPopupName = "Revert File##SourceControlRevert";
 
-            static EditorSourceControl& getSourceControl() { return SourceControlChangesViewModel::getSourceControl(); }
+            static EditorSourceControlSubsystem& getSourceControl() { return SourceControlChangesViewModel::getSourceControl(); }
 
             static const SourceControlChange* findChange( string_view path )
             {
@@ -86,8 +86,8 @@ namespace sw::editor
             {
                 if ( SourceControlChangesViewModel::findSourceControl() == nullptr )
                     return false;
-                const EditorSourceControl& sourceControl = getSourceControl();
-                outValue                                 = sourceControl.hasStatus() ? static_cast<float64>( sourceControl.getChanges().size() ) : -1.0;
+                const EditorSourceControlSubsystem& sourceControl = getSourceControl();
+                outValue                                          = sourceControl.hasStatus() ? static_cast<float64>( sourceControl.getChanges().size() ) : -1.0;
                 return true;
             }
 
@@ -131,8 +131,8 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawContent()
     {
-        using Internal                     = SourceControlChangesPanelInternal;
-        EditorSourceControl& sourceControl = Internal::getSourceControl();
+        using Internal                              = SourceControlChangesPanelInternal;
+        EditorSourceControlSubsystem& sourceControl = Internal::getSourceControl();
         if ( _bRequested == SW_FALSE )
         {
             (void)sourceControl.requestStatus(); // git 이 없으면 아래 빈 칸 글이 이유를 말한다
@@ -148,13 +148,13 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax256> text;
             formatstring( text.data(), text.capacity(), "%# - %#", sourceControl.getProvider().getName(), sourceControl.isBusy() ? "working..." : "idle" );
             ImGui::TextDisabled( "%s", text.c_str() );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSourceControl", "ScopeTooltip" ) );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSourceControlSubsystem", "ScopeTooltip" ) );
         }
         EditorChrome::endToolbar();
 
         if ( sourceControl.getProvider().canTrackChanges() == false )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControl", "NoGit" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "NoGit" ) );
             return;
         }
         if ( sourceControl.getLastError().empty() == false )
@@ -164,13 +164,13 @@ namespace sw::editor
         }
         if ( sourceControl.hasStatus() == false )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControl", "Listing" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "Listing" ) );
             return;
         }
         const vector<SourceControlChange>& listChange = sourceControl.getChanges();
         if ( listChange.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControl", "NoChanges" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "NoChanges" ) );
             return;
         }
 
@@ -213,12 +213,12 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawSelectedDetail()
     {
-        using Internal                           = SourceControlChangesPanelInternal;
-        EditorSourceControl&       sourceControl = Internal::getSourceControl();
-        const SourceControlChange* pSelected     = Internal::findChange( _selectedPath );
+        using Internal                              = SourceControlChangesPanelInternal;
+        EditorSourceControlSubsystem& sourceControl = Internal::getSourceControl();
+        const SourceControlChange*    pSelected     = Internal::findChange( _selectedPath );
         if ( pSelected == nullptr )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControl", "PickAFile" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "PickAFile" ) );
             return;
         }
         if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "Diff" ) ) )
@@ -238,7 +238,7 @@ namespace sw::editor
         }
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "sourceControl.revert" );
-        EditorWidgets::drawTooltip( bCanRevert ? SW_LOCKEY( "EditorSourceControl", "RevertTooltip" ) : SW_LOCKEY( "EditorSourceControl", "CannotRevertTooltip" ) );
+        EditorWidgets::drawTooltip( bCanRevert ? SW_LOCKEY( "EditorSourceControlSubsystem", "RevertTooltip" ) : SW_LOCKEY( "EditorSourceControlSubsystem", "CannotRevertTooltip" ) );
         ImGui::Separator();
 
         // 상세: diff 는 +/- 줄을 상태 색으로(글자 머리는 그대로 남는다), 이력은 보통 줄. 코드라 고정폭이다
@@ -250,8 +250,8 @@ namespace sw::editor
         {
             if ( sourceControl.getDetailPath() != pSelected->_path || sourceControl.getDetailLines().empty() )
             {
-                EditorWidgets::drawEmptyHint( pSelected->_kind == SourceControlChangeKind::Untracked ? SW_LOCKEY( "EditorSourceControl", "UntrackedNoDiff" )
-                                                                                                     : SW_LOCKEY( "EditorSourceControl", "NoDetail" ) );
+                EditorWidgets::drawEmptyHint( pSelected->_kind == SourceControlChangeKind::Untracked ? SW_LOCKEY( "EditorSourceControlSubsystem", "UntrackedNoDiff" )
+                                                                                                     : SW_LOCKEY( "EditorSourceControlSubsystem", "NoDetail" ) );
             }
             else
             {

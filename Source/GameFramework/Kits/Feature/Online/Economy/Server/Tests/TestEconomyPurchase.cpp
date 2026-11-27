@@ -2,12 +2,12 @@
 // 계정당 한도 · 잔액 부족 · 판매 기간 밖은 아무것도 바꾸지 않는다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
-#include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyStoreRecords.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -47,7 +47,7 @@ namespace
     void grant( MemoryServiceDatabase& database, string_view assetID, int64 amount )
     {
         LedgerTransferRequest request;
-        request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), string( assetID ), amount } );
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), string( assetID ), amount );
         StringBuilder<constant::buffer::kMax128> journalKey;
         journalKey.appendFormat( "test/grant/%#/%#", assetID, amount );
         request._journalKey = string( journalKey.view() );
@@ -82,8 +82,8 @@ namespace
 
         Fixture()
         {
-            SW_EXPECT_TRUE( currencies.loadFromXMLText( kCurrencyXML, "test" ) );
-            SW_EXPECT_TRUE( offers.loadFromXMLText( kOfferXML, "test" ) );
+            SW_EXPECT_TRUE( currencies.loadFromDetachedText( kCurrencyXML, "test" ) );
+            SW_EXPECT_TRUE( offers.loadFromDetachedText( kOfferXML, "test" ) );
             grant( database, "cur.gem_free", 30 );
             grant( database, "cur.gem_paid", 100 );
         }

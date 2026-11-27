@@ -19,7 +19,7 @@ namespace sw::editor
         , _comparison{}
         , _listDifferingObject{}
         , _lastError{}
-        , _hashChannel{ StateHashHistory::kSceneChannelName }
+        , _hashChannel{ StateHashHistorySubsystem::kSceneChannelName }
         , _objectTick{ 0 }
         , _bComparisonCurrent{ SW_FALSE }
         , _bObjectComparison{ SW_FALSE }
@@ -28,7 +28,7 @@ namespace sw::editor
 
     bool EditorStateHashCompare::setHashChannel( string_view channelName )
     {
-        if ( channelName != StateHashHistory::kSceneChannelName && StateHashHistory::isValidChannelName( channelName ) == false )
+        if ( channelName != StateHashHistorySubsystem::kSceneChannelName && StateHashHistorySubsystem::isValidChannelName( channelName ) == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "'%#' is not a state hash channel name ([a-z0-9_.-], up to 32 characters)", channelName );
@@ -63,7 +63,7 @@ namespace sw::editor
         if ( isSourceIndexValid( sourceIndex ) == false )
             return false;
         vector<StateHashSample> listSample;
-        if ( StateHashHistory::parseReport( reportText, listSample ) == false )
+        if ( StateHashHistorySubsystem::parseReport( reportText, listSample ) == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "%# is not a state hash history (<tick> <hex hash> per line)", label );
@@ -104,7 +104,7 @@ namespace sw::editor
             return false;
         }
         string                                   body;
-        const bool                               bSceneChannel = _hashChannel == StateHashHistory::kSceneChannelName;
+        const bool                               bSceneChannel = _hashChannel == StateHashHistorySubsystem::kSceneChannelName;
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "state.hashes 0 %#", kMaxRequestedTicks );
         if ( bSceneChannel == false )
@@ -243,7 +243,7 @@ namespace sw::editor
         if ( isSourceIndexValid( sourceIndex ) == false )
             return false;
         string text;
-        if ( FileUtil::readTextFile( path, text ) == false )
+        if ( FileUtil::readTextFile( path, text ).has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "could not read %#", path.str() );
@@ -259,8 +259,8 @@ namespace sw::editor
         if ( bValid == false )
             return false;
         string text;
-        StateHashHistory::writeReport( _arrSource[sourceIndex]._listSample, text );
-        return FileUtil::writeTextFile( path, text );
+        StateHashHistorySubsystem::writeReport( _arrSource[sourceIndex]._listSample, text );
+        return FileUtil::writeTextFile( path, text ).has_value();
     }
 
     void EditorStateHashCompare::clearSource( int32 sourceIndex )
@@ -285,7 +285,7 @@ namespace sw::editor
         }
         EditorStateHashComparison comparison;
         comparison._commonTickCount = countCommonTicks( listLeft, listRight );
-        comparison._bDiverged       = StateHashHistory::findFirstDivergence( listLeft, listRight, comparison._firstDivergentTick );
+        comparison._bDiverged       = StateHashHistorySubsystem::findFirstDivergence( listLeft, listRight, comparison._firstDivergentTick );
         _comparison                 = comparison;
         _bComparisonCurrent         = SW_TRUE;
         return true;

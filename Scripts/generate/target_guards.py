@@ -30,6 +30,7 @@ from typing import Sequence
 
 from common.paths import list_files_under
 from common.host_platform import is_windows_host
+from common.module_manifest import ModuleManifest, read_module_manifests, collect_dependency_closure
 from common.paths import get_project_root
 from common.project_constants import SERVER_EXCLUDED_ENGINE_FOLDERS
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
@@ -59,54 +60,15 @@ def is_under_folder_name(header: str, set_folder_name: set[str]) -> bool:
     return any(segment in set_folder_name for segment in header.split("/")[:-1])
 
 
-class ModuleInfo:
-    """매니페스트 하나 — 모듈 폴더 · 종류 · 직접 의존."""
-
-    def __init__(self, guard_name: str, name: str, kind: str, folder: str, list_dependency: list[str]) -> None:
-        self.guard_name = guard_name              # 모듈별 가드 이름. 게임은 이름이 모두 SWGame 이라 폴더로 가른다
-        self.name = name
-        self.kind = kind
-        self.folder = folder                  # `Source/` 기준 모듈 폴더(런타임 · 서버 · 확장이 나뉜 키트는 각자의 폴더)
-        self.list_dependency = list_dependency
+def get_guard_name(module: ModuleManifest) -> str:
+    """모듈별 가드 이름 — 게임은 이름이 모두 SWGame 이라 `Games/<폴더>` 의 폴더 이름으로 가른다."""
+    return f"SWGame_{module.folder.rsplit('/', 1)[-1]}" if module.kind == "Game" else module.name
 
 
-def make_game_guard_name(folder: str) -> str:
-    """게임 모듈의 가드 이름 — `Games/<폴더>` 의 폴더 이름으로 가른다."""
-    return f"SWGame_{folder.rsplit('/', 1)[-1]}"
-
-
-def read_modules(source_dir: Path) -> list[ModuleInfo]:
-    """`Source/` 의 매니페스트를 모두 읽는다."""
-    list_module: list[ModuleInfo] = []
-    for path in (path for path in list_files_under(source_dir) if path.name.endswith(".module.json")):
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            name, kind = data["_name"], data["_kind"]
-            list_dependency = [entry["_name"] for entry in data.get("_listDependency", [])]
-        except (OSError, ValueError, KeyError, TypeError) as exception:
-            raise GeneratorError(f"{path}: 매니페스트를 읽지 못했다 ({exception!r})") from exception
-        folder = path.parent.relative_to(source_dir).as_posix()
-        guard_name = make_game_guard_name(folder) if kind == "Game" else name
-        list_module.append(ModuleInfo(guard_name, name, kind, folder, list_dependency))
-    return list_module
-
-
-def compute_closure(module: ModuleInfo, map_by_name: dict[str, ModuleInfo]) -> set[str]:
-    """@p module 이 볼 수 있는 모듈 폴더 — 자기와 `_listDependency` 의 전이 폐쇄."""
-    list_visible = [module.folder]
-    set_seen = {module.name}
-    list_pending = list(module.list_dependency)
-    while list_pending:
-        name = list_pending.pop()
-        if name in set_seen:
-            continue
-        set_seen.add(name)
-        dependency = map_by_name.get(name)
-        if dependency is None:
-            continue   # 없는 모듈은 매니페스트 해석(`sw_resolve_module_manifests`)이 멈춘다 — 여기서 같은 말을 또 하지 않는다
-        list_visible.append(dependency.folder)
-        list_pending.extend(dependency.list_dependency)
-    return set(list_visible)
+def compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManifest]) -> set[str]:
+    """@p module 이 볼 수 있는 모듈 폴더 — 자기와 `_listDependency` 의 전이 폐쇄. 없는 모듈은 매니페스트 해석(`sw_resolve_module_manifests`)이 멈추므로 여기서는 건너뛴다."""
+    set_name = collect_dependency_closure(module.list_dependency, map_by_name, include_kit_pairs=False)
+    return {module.folder} | {map_by_name[name].folder for name in set_name if name in map_by_name}
 
 
 def find_owner(header: str, list_folder: list[str]) -> str | None:
@@ -203,7 +165,7 @@ def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: 
             message = f"Target guard '{guard_name}' forbids this header (Config/Rules/Layers/TargetLayers.toml): a lower target must not see an upper one. Move what you need down, or invert the dependency."
         map_guard[guard_name] = (list_denied, message)
 
-    list_module = read_modules(source_dir)
+    list_module = read_module_manifests(source_dir)
     map_by_name = {module.name: module for module in list_module if module.kind != "Game"}
     list_guarded = [module for module in list_module if module.kind in MODULE_KINDS]
     list_folder = sorted((module.folder for module in list_guarded), key=len, reverse=True)
@@ -215,7 +177,7 @@ def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: 
     for module in list_guarded:
         set_visible = compute_closure(module, map_by_name)
         list_denied = sorted(header for folder, list_owned in map_folder_header.items() if folder not in set_visible for header in list_owned)
-        map_guard[f"module/{module.guard_name}"] = (list_denied, f"Module '{module.name}' ({module.folder}) cannot include this header: its owner module is not in the _listDependency closure of {module.name}.module.json. Add the dependency, or move the shared type down.")
+        map_guard[f"module/{get_guard_name(module)}"] = (list_denied, f"Module '{module.name}' ({module.folder}) cannot include this header: its owner module is not in the _listDependency closure of {module.name}.module.json. Add the dependency, or move the shared type down.")
     return map_guard
 
 

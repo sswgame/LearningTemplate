@@ -2,6 +2,7 @@
 
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
@@ -294,15 +295,15 @@ namespace sw
         return true;
     }
 
-    void TerrainHeightfield::makeHeightfieldAsset( float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const
+    void TerrainHeightfield::makeHeightfieldAsset( const vector<float32>& listHeight, float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const
     {
         outData._resolution = _resolution;
-        outData._listHeight.resize( _listHeight.size() );
+        outData._listHeight.resize( listHeight.size() );
         outData._listHoleCell     = _listHoleCell;
         const float32 heightRange = heightMax - heightMin;
-        for ( size_t sampleIndex = 0; sampleIndex < _listHeight.size(); ++sampleIndex )
+        for ( size_t sampleIndex = 0; sampleIndex < listHeight.size(); ++sampleIndex )
         {
-            const float32 normalized         = heightRange > 0.0f ? ( _listHeight[sampleIndex] - _origin._y - heightMin ) / heightRange : 0.0f;
+            const float32 normalized         = heightRange > 0.0f ? ( listHeight[sampleIndex] - _origin._y - heightMin ) / heightRange : 0.0f;
             outData._listHeight[sampleIndex] = static_cast<uint16>( MathUtil::clamp( MathUtil::round( normalized * 65535.0f ), 0.0f, 65535.0f ) );
         }
     }
@@ -478,8 +479,14 @@ namespace sw
             outSample._bValid = SW_FALSE;
             return _heightfield.isHoleAt( planePosition._x, planePosition._y );
         }
-        float3 normal{ 0.0f, 1.0f, 0.0f };
-        (void)_heightfield.findNormalAt( planePosition._x, planePosition._y, normal ); // 높이가 있으면 노멀도 있다
+        float3 normal{};
+        if ( _heightfield.findNormalAt( planePosition._x, planePosition._y, normal ) == false )
+        {
+            // 높이가 있으면 노멀도 있어야 한다 — 없으면 평평함으로 여기지 않고 놓지 않는다.
+            SW_LOG_ERROR_ONCE_ID( "Terrain.PlacementNormalMissing", "Terrain has a height but no normal at (%#, %#) - nothing is placed there", planePosition._x, planePosition._y );
+            outSample._bValid = SW_FALSE;
+            return true;
+        }
         outSample._height      = height;
         outSample._normal      = normal;
         outSample._layerWeight = _heightfield.computeLayerWeightsAt( planePosition._x, planePosition._y );

@@ -13,7 +13,7 @@
 // EXPECT-TYPE: sw::fixture::HiddenOwner::HiddenRecord
 // 바깥 형식(REFLECT)의 private 중첩 REFLECT · ENUM 은 등록기 특수화를 열쇠 구조체로 낸다 — 숨은 이름은 이름공간 범위에 나오지 않는다. public 중첩은 그대로 FQN 이다.
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

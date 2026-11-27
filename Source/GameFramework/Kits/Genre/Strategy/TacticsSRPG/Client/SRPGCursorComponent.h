@@ -6,7 +6,7 @@
  *          명령과 그리기는 틱 뒤 게임 스레드에서 한다(디렉터 규칙도 틱 뒤에 돈다 — `GameModeComponent::kTickReadSafe`).
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -72,23 +72,23 @@ namespace sw
         AssetRef<PrefabAsset> _spherePrefab;
         PROPERTY( Category = "View", DisplayName = "Tile Half Extent", Tooltip = "Half size of one drawn cell; its top is the floor", Units = m )
         float3 _tileHalfExtent;
-        PROPERTY( Category = "View", DisplayName = "Tile Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Tile Color" )
         float4 _tileColor;
         PROPERTY( Category = "View", DisplayName = "Unit Radius", Min = 0.01, Units = m )
         float32 _unitRadius;
         PROPERTY( Category = "View", DisplayName = "Unit Height", Tooltip = "Height of a unit's center above the floor", Units = m )
         float32 _unitHeight;
-        PROPERTY( Category = "View", DisplayName = "Player Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         float4 _playerColor;
-        PROPERTY( Category = "View", DisplayName = "Selected Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Selected Color" )
         float4 _selectedColor;
-        PROPERTY( Category = "View", DisplayName = "Enemy Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Enemy Color" )
         float4 _enemyColor;
         PROPERTY( Category = "View", DisplayName = "Cursor Half Extent", Units = m )
         float3 _cursorHalfExtent;
         PROPERTY( Category = "View", DisplayName = "Cursor Height", Units = m )
         float32 _cursorHeight;
-        PROPERTY( Category = "View", DisplayName = "Cursor Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Cursor Color" )
         float4 _cursorColor;
 
         SW_TRANSIENT PrefabViewBatch _cubeViews;

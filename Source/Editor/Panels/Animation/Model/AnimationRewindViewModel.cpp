@@ -2,18 +2,18 @@
 
 #include "Editor/Panels/Animation/Model/AnimationRewindViewModel.h"
 
-#include "DevTools/Client/Animation/AnimationRewind.h"
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
+#include "DevTools/Client/Animation/AnimationRewindRecorder.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -34,7 +34,7 @@ namespace sw::editor
             [[nodiscard]] static AnimationRewindRecorder* findActiveRewind()
             {
                 Scene* pScene = editor::getActiveScene();
-                return pScene != nullptr && pScene->getObjectManager() != nullptr ? AnimationRewindRecorder::find( pScene->getObjectManager()->getSubsystem<AnimationSystem>() ) : nullptr;
+                return pScene != nullptr && pScene->getObjectManager() != nullptr ? AnimationRewindRecorder::find( pScene->getObjectManager()->getSubsystem<AnimationSubsystem>() ) : nullptr;
             }
 
             /** @brief 고른 오브젝트의 스켈레탈 유닛 트랙입니다(없으면 nullptr). */
@@ -43,7 +43,7 @@ namespace sw::editor
                 Scene* pScene = editor::getActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return nullptr;
-                const uint64                 objectID = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>().getSelectedObjectID();
+                const uint64                 objectID = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
                 GameObject*                  pObject  = objectID != 0 ? pScene->getObjectManager()->findGameObjectByID( objectID ) : nullptr;
                 const SkeletalMeshComponent* pUnit    = pObject != nullptr ? pObject->getComponent<SkeletalMeshComponent>() : nullptr;
                 return pUnit != nullptr && pUnit->getHandle().isValid() ? rewind.findTrack( pUnit->getHandle() ) : nullptr;
@@ -53,7 +53,7 @@ namespace sw::editor
             static float64 getViewTime( const AnimationRewindRecorder& rewind ) { return rewind.isScrubbing() ? rewind.getScrubTime() : rewind.getLatestTime(); }
 
             /** @brief 기록된 뼈대(부모 → 자식 선)와 상태 이름을 그립니다(이번 프레임만). */
-            static void drawSkeleton( DebugDrawQueue& queue, const WorldOrigin& origin, const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& inoutListPosition,
+            static void drawSkeleton( DebugDrawQueueSubsystem& queue, const WorldOrigin& origin, const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& inoutListPosition,
                                       const float4& color, bool bLabel )
             {
                 AnimationRewindRecorder::computeAbsoluteBonePositions( track, frame, inoutListPosition );
@@ -172,8 +172,8 @@ namespace sw::editor
         if ( pRewind == nullptr )
             return;
         // 훑기는 PIE 를 멈춘다 — 멈추지 않으면 다음 틱이 새 기록을 쌓아 막대가 밀린다. 멈춤은 이 UI 프레임 뒤 게임 틱 시작(씬 틱 앞)에 적용된다(UI 출력 계약).
-        if ( EditorPlaySession::getUIState().isPlaying() )
-            EditorUICommandQueue::postToEditor( EditorUICommand::make( EditorUICommandKind::Pause ) );
+        if ( EditorPlaySessionSubsystem::getUIState().isPlaying() )
+            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::Pause ) );
         pRewind->setScrubTime( pRewind->getLatestTime() - static_cast<float64>( secondsAgo ) );
     }
 
@@ -183,8 +183,8 @@ namespace sw::editor
         if ( pRewind == nullptr )
             return;
         pRewind->clearScrub();
-        if ( EditorPlaySession::getUIState().isPaused() )
-            EditorUICommandQueue::postToEditor( EditorUICommand::make( EditorUICommandKind::Resume ) );
+        if ( EditorPlaySessionSubsystem::getUIState().isPaused() )
+            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::Resume ) );
     }
 
     void AnimationRewindViewModel::submitSkeletonDraw( bool bAllTracks, const float4& selectedColor, const float4& otherColor )
@@ -195,7 +195,7 @@ namespace sw::editor
             return;
         const float64               viewTime  = Internal::getViewTime( *pRewind );
         const AnimationRewindTrack* pSelected = Internal::findSelectedTrack( *pRewind );
-        DebugDrawQueue&             queue     = editor::getSubsystem<DebugDrawQueue>();
+        DebugDrawQueueSubsystem&    queue     = editor::getSubsystem<DebugDrawQueueSubsystem>();
         const WorldOrigin&          origin    = editor::getActiveScene()->getObjectManager()->getWorldOrigin(); // 되감기가 있으면 활성 씬이 있다(`findActiveRewind`)
         for ( const AnimationRewindTrack& track : pRewind->getTracks() )
         {

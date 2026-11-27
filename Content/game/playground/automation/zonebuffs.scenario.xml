@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="5beda10eb0ac768d7ef7125039f80858"?>
 <!--
-  지역 효과 — 할 일 어휘(maps/zoneshowcase 의 Spring · SkillCircle · Pit). 지역은 이펙트 하나가 아니라 진입 · 체류 · 이탈마다 할 일 목록을 갖는다.
+  지역 효과 — 할 일 종류(maps/zoneshowcase 의 Spring · SkillCircle · Pit). 지역은 이펙트 하나가 아니라 진입 · 체류 · 이탈마다 할 일 목록을 갖는다.
   ① 버프 샘(zones/buffspring.zone.xml): 들어오면 회복(0.5 초마다 5)과 가속(10 초), 나가면 회복만 지운다(가속은 남는다).
   ② 스킬 영역(zones/skillarea.zone.xml): 들어오면 노바를 주고 바로 발동한다 — 강화 표식(State.Empowered).
   ③ 즉사 구덩이(zones/deathpit.zone.xml): 경우 목록 — 열쇠는 제자리(KeyHome)로 돌아오고, 그 밖은 즉사(체력 원천의 치명 판정 — State.Dead).

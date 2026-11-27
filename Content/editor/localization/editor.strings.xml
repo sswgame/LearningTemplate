@@ -734,7 +734,7 @@
 				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.DataPathHint" source="Resource id, or drop an asset">
+		<entry key="EdCommon.DataPathHint" source="Asset id, or drop an asset">
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/DataPathPropertyDrawer.cpp</item>
 			</origins>
@@ -1073,12 +1073,12 @@
 		</entry>
 		<entry key="EdCommon.NotifyKeepSimulation" source="The selected objects keep their state after Stop">
 			<origins>
-				<item>Source/Editor/Common/Workspace/Undo/EditorUICommandQueue.cpp</item>
+				<item>Source/Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyKeepSimulationTitle" source="Keep Simulation Changes">
 			<origins>
-				<item>Source/Editor/Common/Workspace/Undo/EditorUICommandQueue.cpp</item>
+				<item>Source/Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyNewScene" source="New scene">
@@ -1668,7 +1668,7 @@
 		</entry>
 		<entry key="EdField.Label" source="Label">
 			<origins>
-				<item>Source/Editor/SelfTest/EditorSelfTestCases.cpp</item>
+				<item>Source/Editor/SelfTest/EditorGeneralSelfTests.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.LatencyMs" source="Latency (ms)">
@@ -2048,7 +2048,7 @@
 			</origins>
 		</entry>
 		<entry key="EdFormat.LODVerticesTrianglesFrom"
-		       source="LOD {lod}  {vertexCount} vertices  {indexCount} triangles  from screen size {screenSize}">
+		       source="LOD {lod}  {vertexCount} vertices  {indexCount} triangles  error {error}">
 			<origins>
 				<item>Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp</item>
 			</origins>
@@ -2148,7 +2148,7 @@
 		</entry>
 		<entry key="EdFormat.NoneInScene" source="No {type} in this scene">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.ObjectsSelected" source="{objectCount, plural, one {# object} other {# objects}} selected">
@@ -2404,7 +2404,7 @@
 		</entry>
 		<entry key="EdFormat.UnsupportedInUI" source="{label} (unsupported in UI)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.Usage" source="Usage: {usageBuf}{scope}">
@@ -3002,7 +3002,7 @@
 		<entry key="EdSection.GPUMemory" source="GPU Memory">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
-				<item>Source/Editor/SelfTest/EditorSelfTestCases.cpp</item>
+				<item>Source/Editor/SelfTest/EditorGeneralSelfTests.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.GPUPasses" source="GPU Passes">
@@ -3122,7 +3122,7 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdSection.ResourceCatalogSummary" source="Resource Catalog Summary">
+		<entry key="EdSection.AssetKindSummary" source="Asset Kind Summary">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -4029,7 +4029,7 @@
 				<item>Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdText.ScanResources" source="Scan Resources">
+		<entry key="EdText.ScanAssets" source="Scan Assets">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -4669,7 +4669,7 @@
 			</origins>
 		</entry>
 		<entry key="EdVisualizer.DebugDrawTip"
-		       source="Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueue">
+		       source="Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueueSubsystem">
 			<origins>
 				<item>Source/Editor/Viewport/Model/Visualizers/DebugDrawVisualizer.cpp</item>
 			</origins>
@@ -4698,13 +4698,13 @@
 		</entry>
 		<entry key="EdVisualizer.PropertyShapesLabel" source="Shapes">
 			<origins>
-				<item>Source/Editor/Panels/Scene/PropertyShapeTool.cpp</item>
+				<item>Source/Editor/Panels/Scene/PropertyShapeVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVisualizer.PropertyShapesTip"
 		       source="Shows the shapes that component properties declare (light radius and cone, volumes, directions) on the selected objects, with handles that edit the values">
 			<origins>
-				<item>Source/Editor/Panels/Scene/PropertyShapeTool.cpp</item>
+				<item>Source/Editor/Panels/Scene/PropertyShapeVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVisualizer.RigTargetGizmoLabel" source="Rig Target">
@@ -5873,7 +5873,7 @@
 				<item>Source/Editor/Panels/Catalog/CatalogPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorCatalog.Scanning" source="Scanning Resource...">
+		<entry key="EditorCatalog.Scanning" source="Scanning Assets...">
 			<origins>
 				<item>Source/Editor/Panels/Catalog/CatalogPanel.cpp</item>
 			</origins>
@@ -6101,7 +6101,7 @@
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorContentBrowser.NoResourceRoots" source="No content roots found.">
+		<entry key="EditorContentBrowser.NoContentRoots" source="No content roots found.">
 			<origins>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
@@ -6617,7 +6617,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorInputMap.MapPathTip"
-		       source="Resource path of the input map (*.input.xml) or of a game's data/gamesettings.xml to edit its whole bundle. Press Reload after changing it.">
+		       source="Asset path of the input map (*.input.xml) or of a game's data/gamesettings.xml to edit its whole bundle. Press Reload after changing it.">
 			<origins>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
@@ -6740,7 +6740,7 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorInputMap.ReplayFileTip" source="Resource path of the .swreplay file that Save and Load use.">
+		<entry key="EditorInputMap.ReplayFileTip" source="Asset path of the .swreplay file that Save and Load use.">
 			<origins>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
@@ -6920,7 +6920,7 @@
 		</entry>
 		<entry key="EditorInspector.ClearAssetReference" source="Clear asset reference">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.DiagnosticMethodTag" source="Diagnostic">
@@ -7013,7 +7013,7 @@
 		</entry>
 		<entry key="EditorInspector.NoMatchingAssets" source="No matching assets.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoTypeInfo" source="No TypeInfo registered for this component.">
@@ -7038,7 +7038,7 @@
 		</entry>
 		<entry key="EditorInspector.PickAsset" source="Pick an asset">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.PrefabInstance" source="This is a prefab instance">
@@ -7090,7 +7090,7 @@
 		</entry>
 		<entry key="EditorInspector.SearchAssetsHint" source="Search assets...">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.SearchPropertiesHint" source="Search properties...">
@@ -7117,7 +7117,7 @@
 		</entry>
 		<entry key="EditorInspector.ShowInContentBrowser" source="Show in the Content Browser">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.TransientProperty" source="Transient property: not saved to disk">
@@ -7381,6 +7381,17 @@
 				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorMemory.GPUHeaps" source="GPU heaps">
+			<origins>
+				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorMemory.GPUHeapsUnavailable"
+		       source="No allocator heap statistics in this snapshot. Local snapshots on Vulkan and DX12 record them.">
+			<origins>
+				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorMemory.NoComparison" source="No comparison">
 			<origins>
 				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
@@ -7586,7 +7597,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorMultiplayer.ProfilerNoReplicas"
-		       source="The process reports no replication counters (a replication kit raises them with GameNetSession::setReplicaStats)">
+		       source="The process reports no replication counters (a replication kit raises them with GameNetSessionSubsystem::setReplicaStats)">
 			<origins>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
@@ -7777,7 +7788,7 @@
 				<item>Source/Editor/Panels/Packaging/PackagingPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorPackaging.SkipCook" source="Skip cooking the resource packs (a build cooks them itself)">
+		<entry key="EditorPackaging.SkipCook" source="Skip cooking the packs (a build cooks them itself)">
 			<origins>
 				<item>Source/Editor/Panels/Packaging/PackagingPanel.cpp</item>
 			</origins>
@@ -8094,6 +8105,17 @@
 				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorRenderTarget.FixedRange" source="Fixed range">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.FixedRangeTip"
+		       source="Show this value range as black to white instead of 0..1 (for depth, instead of the auto range). Values outside it are clipped and counted at the histogram ends.">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorRenderTarget.FormatNotReadable" source="This format cannot be read back.">
 			<origins>
 				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
@@ -8106,6 +8128,27 @@
 		</entry>
 		<entry key="EditorRenderTarget.FrameUpToTip"
 		       source="See this target as it was at the end of one of its writing passes: later scene draws are skipped (frame debugger). Fullscreen and compute passes still run. A draw picked in the Render Debugger panel shows here too.">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.Histogram" source="{low} to {high}">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.HistogramOutside" source="{count} outside the range">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.HistogramSkipped" source="{count} not counted (depth background, NaN, Inf)">
+			<origins>
+				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.HistogramTip"
+		       source="Distribution of the shown values in 256 buckets (RGBA counts luminance), from the CPU snapshot. Refresh to count again.">
 			<origins>
 				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>
@@ -8224,7 +8267,7 @@
 				<item>Source/Editor/Panels/Scene/HierarchyPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorScene.DebugDrawCategories" source="Turn DebugDrawQueue categories on or off">
+		<entry key="EditorScene.DebugDrawCategories" source="Turn DebugDrawQueueSubsystem categories on or off">
 			<origins>
 				<item>Source/Editor/Panels/Scene/SceneViewPanel.cpp</item>
 			</origins>
@@ -9200,51 +9243,51 @@
 				<item>Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.CannotRevertTooltip"
+		<entry key="EditorSourceControlSubsystem.CannotRevertTooltip"
 		       source="Untracked files and conflicts are not reverted here - reverting would delete the file or hide the conflict">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.Listing" source="Listing changed files...">
+		<entry key="EditorSourceControlSubsystem.Listing" source="Listing changed files...">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.NoChanges" source="No changed files. Edits you save appear here.">
+		<entry key="EditorSourceControlSubsystem.NoChanges" source="No changed files. Edits you save appear here.">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.NoDetail" source="No diff yet. Press Diff or History.">
+		<entry key="EditorSourceControlSubsystem.NoDetail" source="No diff yet. Press Diff or History.">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.NoGit"
+		<entry key="EditorSourceControlSubsystem.NoGit"
 		       source="git was not found on PATH, so changes cannot be listed. Install git and restart the editor.">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.PickAFile" source="Pick a file to see its diff or history.">
+		<entry key="EditorSourceControlSubsystem.PickAFile" source="Pick a file to see its diff or history.">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.RevertTooltip"
+		<entry key="EditorSourceControlSubsystem.RevertTooltip"
 		       source="Put this file back to HEAD (staged and unsaved edits are lost)">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.ScopeTooltip"
+		<entry key="EditorSourceControlSubsystem.ScopeTooltip"
 		       source="Lists changed files, shows a file's diff against HEAD and its last 20 commits, and reverts tracked files. Commit, push and branches stay in your git tool">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.UntrackedNoDiff"
+		<entry key="EditorSourceControlSubsystem.UntrackedNoDiff"
 		       source="This file is not tracked yet, so there is nothing to compare with.">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
@@ -9626,7 +9669,7 @@
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileMap.PathTip" source="Resource path of the tile map file that Load and Save use.">
+		<entry key="EditorTileMap.PathTip" source="Asset path of the tile map file that Load and Save use.">
 			<origins>
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
 			</origins>
@@ -9693,7 +9736,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorTileMap.TileSetTip"
-		       source="Resource path of the tile set whose brushes this map paints with. Press Use to apply it.">
+		       source="Asset path of the tile set whose brushes this map paints with. Press Use to apply it.">
 			<origins>
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
 			</origins>
@@ -10039,7 +10082,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorUIPreview.DocumentPathTip"
-		       source="Resource path of the UI document (*.ui.xml) to preview. The preview rebuilds when it changes.">
+		       source="Asset path of the UI document (*.ui.xml) to preview. The preview rebuilds when it changes.">
 			<origins>
 				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
 			</origins>
@@ -10391,17 +10434,17 @@
 		</entry>
 		<entry key="Enum.EditorNetMode.DedicatedServer" source="Dedicated Server">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h</item>
+				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetMode.ListenHost" source="Listen Host">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h</item>
+				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetMode.Standalone" source="Standalone">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h</item>
+				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetProfilerChannel.LossPercent" source="Packet loss (highest connection, %)">
@@ -10515,32 +10558,32 @@
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Added" source="Added">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Conflicted" source="Conflict">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Deleted" source="Deleted">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Modified" source="Modified">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Renamed" source="Renamed">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Untracked" source="New (untracked)">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/SourceControlProvider.h</item>
+				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.StreamingCellPreviewState.Keep" source="Keep">

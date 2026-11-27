@@ -6,9 +6,9 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/DevSourcePath.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
@@ -18,7 +18,7 @@ namespace sw
     struct AutomationStep;
 
     class IAutomationStepContext;
-    class InputManager;
+    class InputSubsystem;
 
     /** @brief 단계 하나를 실행합니다. 단언 실패는 `context.recordFailure`, 실행할 수 없으면 false(읽기 오류로 끝난다). 게임 스레드입니다. */
     using AutomationStepFunction = bool ( * )( IAutomationStepContext& context, const AutomationStep& step );
@@ -38,7 +38,7 @@ namespace sw
         Skip, ///< 돌리지 않고 넘깁니다(실패는 묻는 함수가 적습니다).
     };
     /** @brief 씬 틱 뒤 단계 차례에 지금 돌릴지 묻습니다(조건 기다리기 · 스크린샷 기다리기). */
-    using AutomationStepHoldFunction = AutomationStepHold ( * )( IAutomationStepContext& context, const AutomationStep& step, InputManager& input );
+    using AutomationStepHoldFunction = AutomationStepHold ( * )( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input );
 
     /**
      * @struct AutomationStepOptions
@@ -235,13 +235,14 @@ namespace sw
      *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, &AutomationStep::validateProperties<MountStepParams>, AutomationStepOptions{} );
      *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &validateSlotStep, AutomationStepOptions{}.withPrepare( &prepareSlotStep ) );
      * @endcode
+     *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
      */
-    #define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, options )                                                                                     \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );                                                                                           \
-        static const ::sw::AutomationStepRegistration sw_automationStep_##id = ::sw::AutomationStepRegistration::make( pKind, pRun, pValidate, options ); \
-        static const ::sw::AutomationStepRegistrar    sw_automationStepRegistrar_##id                                                                     \
-        {                                                                                                                                                 \
-            &sw_automationStep_##id                                                                                                                       \
+    #define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, options )                                                                                        \
+        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );                                                                                              \
+        static const ::sw::AutomationStepRegistration sw_automationStep_##id = ::sw::AutomationStepRegistration::make( "" pKind, pRun, pValidate, options ); \
+        static const ::sw::AutomationStepRegistrar    sw_automationStepRegistrar_##id                                                                        \
+        {                                                                                                                                                    \
+            &sw_automationStep_##id                                                                                                                          \
         }
 
     /** @brief 시작 차단 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중(`AutomationReadiness::waiting`)인 동안 시나리오가 시작하지 않고 화면 캡처도 미뤄집니다. */

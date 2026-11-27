@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
@@ -33,7 +33,7 @@ namespace sw::editor
     class BehaviorTreePanel final : public EditorDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelManager::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelRegistrySubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "behavior_tree";
         /** @brief 창 제목입니다(ImGui 창 이름 - 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Behavior Tree";
@@ -87,17 +87,17 @@ namespace sw::editor
         float32 layoutNode( int32 id, uint32 depth, float32& inoutNextRow );
 
     private:
-        BehaviorTreeEditModel         _model;
-        EditorNodeGraph               _nodeGraph;
-        vector<BehaviorTreeEditIssue> _listIssue;
-        vector<Placement>             _listPlacement;
-        vector<int32>                 _listPreorder;
-        vector<string>                _listTaskName;
-        EditorPropertyGrid            _grid;
-        string                        _statusText;
-        int32                         _selectedID;
-        uint8                         _bLayoutPending : 1;
-        uint8                         _bSelectPending : 1;
-        uint8                         _bGridEdited    : 1;
+        BehaviorTreeEditModel        _model;
+        EditorNodeGraph              _nodeGraph;
+        vector<EditorGraphNodeIssue> _listIssue;
+        vector<Placement>            _listPlacement;
+        vector<int32>                _listPreorder;
+        vector<string>               _listTaskName;
+        EditorPropertyGrid           _grid;
+        string                       _statusText;
+        int32                        _selectedID;
+        uint8                        _bLayoutPending : 1;
+        uint8                        _bSelectPending : 1;
+        uint8                        _bGridEdited    : 1;
     };
 } // namespace sw::editor

@@ -1,13 +1,13 @@
 /**
  * @file ProfilerPerformanceViewModel.h
- * @brief 프로파일러 패널 Performance 탭의 상태입니다 — 벽시계 프레임 시간 기록과 그 통계, 리소스 카탈로그 개수 잡(ImGui 없음).
+ * @brief 프로파일러 패널 Performance 탭의 상태입니다 — 벽시계 프레임 시간 기록과 그 통계, 에셋 종류별 개수 잡(ImGui 없음).
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
-#include "Core/Time/Clock.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/IClock.h"
 
-#include "Editor/Common/Commands/EditorBackgroundIO.h"
+#include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 
 namespace sw::editor
 {
@@ -24,7 +24,7 @@ namespace sw::editor
 
     /**
      * @class ProfilerPerformanceViewModel
-     * @brief 최근 120 프레임의 벽시계 프레임 시간과 리소스 카탈로그 개수를 가집니다.
+     * @brief 최근 120 프레임의 벽시계 프레임 시간과 에셋 종류별 개수를 가집니다.
      * @details ImGui 경과는 엔진 경과(자동화에서는 고정 프레임 시간)라 프레임 비용을 재려면 벽시계를 따로 읽는다. 시계는 받는다 — 운영은 실제 단조 시계,
      *          테스트는 `ManualClock` 을 밀어 잠들지 않고 경과를 정한다.
      */
@@ -47,18 +47,18 @@ namespace sw::editor
 
         /** @brief 카탈로그 잡의 결과를 받고, 다시 셀 차례면 잡을 띄웁니다. 카탈로그 구역을 그릴 때 부릅니다. */
         void pollCatalog();
-        /** @brief 다음 `pollCatalog` 에서 리소스를 다시 셉니다. */
+        /** @brief 다음 `pollCatalog` 에서 에셋을 다시 셉니다. */
         void requestCatalogScan() { _bCatalogDirty = SW_TRUE; }
         /** @brief 마지막으로 센 종류별 개수입니다. */
-        const EditorResourceCatalogCounts& getCatalogCounts() const { return _catalogCounts; }
+        const EditorAssetKindCounts& getKindCounts() const { return _kindCounts; }
 
     private:
-        float32                     _arrFrameTimeHistory[kHistoryCount];
-        uint32                      _historyOffset;
-        const IClock*               _pClock;                ///< 프레임 비용을 재는 시계. 빌려 쓴다
-        int64                       _lastSampleNanoseconds; ///< 성능 탭을 마지막으로 그린 시각(`_pClock` 의 나노초)
-        EditorResourceCatalogJob    _catalogJob;
-        EditorResourceCatalogCounts _catalogCounts;
-        uint8                       _bCatalogDirty : 1;
+        float32                 _arrFrameTimeHistory[kHistoryCount];
+        uint32                  _historyOffset;
+        const IClock*           _pClock;                ///< 프레임 비용을 재는 시계. 빌려 쓴다
+        int64                   _lastSampleNanoseconds; ///< 성능 탭을 마지막으로 그린 시각(`_pClock` 의 나노초)
+        EditorAssetKindCountJob _kindCountJob;
+        EditorAssetKindCounts   _kindCounts;
+        uint8                   _bCatalogDirty : 1;
     };
 } // namespace sw::editor

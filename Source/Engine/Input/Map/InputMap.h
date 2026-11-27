@@ -16,9 +16,9 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -28,13 +28,14 @@
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputUserDevices.h"
 #include "Engine/Input/Key.h"
-#include "Engine/Input/Map/InputBinding.h"
+#include "Engine/Input/Map/ActionBinding.h"
 #include "Engine/Input/Map/InputTriggerRules.h"
 
 // 플레이어마다의 입력 설정(감도 · 축 반전 · 데드존 · 대각선 정규화 · 토글 액션)을 선언합니다.
 // `InputMap` 이 들고, 맵을 다시 읽어도 남는다(언리얼 Enhanced Input 의 `UEnhancedInputUserSettings` 자리).
 namespace sw
 {
+    class ValidationContext;
     enum class DeadzoneShape : uint8
     {
         Radial = 0, ///< 360도 원형 거리 기반 데드존(자유 이동).
@@ -141,7 +142,7 @@ namespace sw
 {
     struct InputPressInstant;
 
-    class InputManager;
+    class InputSubsystem;
     class XMLDocument;
     class XMLNode;
 } // namespace sw
@@ -194,7 +195,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 액션, 레이어, 바인딩을 모두 비웁니다. */
         void clear();
-        /** @brief 리소스 상대 경로에서 InputMap XML 을 로드합니다. */
+        /** @brief 에셋 상대 경로에서 InputMap XML 을 로드합니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
          * @brief 이미 읽은 맵에 다른 InputMap XML 의 레이어와 액션을 더합니다(확장 모듈 · 게임 모드가 기본 맵에 액션을 보탠다).
@@ -247,7 +248,7 @@ namespace sw
          * @brief `saveToXMLText` 의 글(맵 파일 하나 — `loadFromAsset` 과 같은 형식)을 읽습니다. 읽은 파일은 @p sourceAssetPath 하나다(묶음이 아니다).
          * @details 에디터 InputMap 패널의 되돌리기가 쓴다. 실패하면 맵은 일부만 읽힌 채라 부른 쪽이 다시 읽는다(`loadFromAsset` 과 같다).
          */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceAssetPath );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceAssetPath );
         /** @brief 한 프레임의 입력 상태를 평가하고 델리게이트를 디스패치합니다. */
         void update( float32 deltaSeconds );
 
@@ -420,17 +421,17 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 8) 입력 장치 연결, 임계값, 디버그
         // ------------------------------------------------------------------------------
-        void setInputManager( InputManager* pInput ) { _pInput = pInput; }
+        void setInputManager( InputSubsystem* pInput ) { _pInput = pInput; }
         /**
-         * @brief 이 맵이 입력 사용자 한 명의 장치만 읽게 합니다(로컬 멀티 — `InputManager::openLocalUsers`). 없음이면 모든 장치를 읽습니다(혼자 하는 게임의 기본).
+         * @brief 이 맵이 입력 사용자 한 명의 장치만 읽게 합니다(로컬 멀티 — `InputSubsystem::openLocalUsers`). 없음이면 모든 장치를 읽습니다(혼자 하는 게임의 기본).
          * @details 바인딩의 패드 번호 0("내 패드")은 짝지은 패드로 읽는다 — 사용자마다 맵 파일을 따로 두지 않는다(유니티 `InputUser.AssociateActionsWithUser` 가 장치로 거르는 자리).
          *          사용자의 것이 아닌 장치의 바인딩은 "안 눌림" 이다. `AnyKey` 바인딩은 사용자를 가리지 않는다("아무 키나 눌러 시작").
          */
         void setUserDevices( const optional<InputUserDevices>& devices ) { _userDevices = devices; }
         /**
-         * @brief true 면 이 맵은 키보드 포커스(`InputManager::claimKeyboardFocus`)와 상관없이 키를 읽습니다. 기본은 false 이며 게임 쪽 맵이 이 값을 씁니다.
+         * @brief true 면 이 맵은 키보드 포커스(`InputSubsystem::claimKeyboardFocus`)와 상관없이 키를 읽습니다. 기본은 false 이며 게임 쪽 맵이 이 값을 씁니다.
          * @details 디버그 키 맵(개발 콘솔, 리로드 단축키)만 켠다. 콘솔이 키보드를 가진 동안에도 닫는 키와 편집 키를 받아야 하기 때문이다.
-         *          패드도 같다 — 콘솔이 열린 동안 게임 맵은 패드 바인딩을 "안 눌림" 으로 보고(`InputManager::isGamepadControlVisibleToGame`), 이 맵은 장치 상태를 그대로 읽는다.
+         *          패드도 같다 — 콘솔이 열린 동안 게임 맵은 패드 바인딩을 "안 눌림" 으로 보고(`InputSubsystem::isGamepadControlVisibleToGame`), 이 맵은 장치 상태를 그대로 읽는다.
          *          단, 키보드 포커스가 도구(`InputKeyboardFocus::Tool`)인 동안은 이 맵도 키를 보지 않는다 — 에디터 패널에 친 글자가 셸 · UI 맵의 키(콘솔 여는 `~`, UI 확인 Enter)가 되지 않게.
          *          도구 자신의 맵만 `setToolKeyboardReader( true )` 로 그 키를 읽는다.
          */
@@ -458,10 +459,10 @@ namespace sw
             _triggerRules._navRepeatDelay = delaySeconds;
             _triggerRules._navRepeatRate  = rateSeconds;
         }
-        /** @brief 지금 켜는 가상 커서입니다 — 맵 전체 값이 없으면 발화하는 레이어가 적은 값입니다. `InputManager` 가 매 프레임 읽어 켜고 끕니다. */
+        /** @brief 지금 켜는 가상 커서입니다 — 맵 전체 값이 없으면 발화하는 레이어가 적은 값입니다. `InputSubsystem` 가 매 프레임 읽어 켜고 끕니다. */
         InputMapVirtualCursor getVirtualCursorStick() const;
         void                  setVirtualCursorStick( InputMapVirtualCursor stick ) { _virtualCursorStick = stick; }
-        InputManager*         getInputManager() const { return _pInput; }
+        InputSubsystem*       getInputManager() const { return _pInput; }
         float32               getDoubleClickTime() const { return _triggerRules._doubleClickTime; }
         float32               getDragThreshold() const { return _triggerRules._dragThreshold; }
         float32               getDoubleClickMaxDistance() const { return _triggerRules._doubleClickMaxDistance; }
@@ -678,35 +679,35 @@ namespace sw
          * @details 두 입구가 각자 읽으면 레이어 · 액션 읽기 규칙이 둘로 갈라진다. @p bCheckConflicts 가 거짓이면 겹침 · 가상 커서 검사를 부른 쪽이 다 읽은 뒤에 한다(`loadBundle`).
          */
         [[nodiscard]] bool loadDefinition( const AssetID& assetID, bool bAppend, bool bCheckConflicts );
-        /** @brief `loadDefinition` · `loadFromXMLText` 의 본문입니다 — 읽은 문서 @p doc 의 `<InputMap>` 을 받습니다(@p absPath 는 오류에 적는 이름). */
+        /** @brief `loadDefinition` · `loadFromDetachedText` 의 본문입니다 — 읽은 문서 @p doc 의 `<InputMap>` 을 받습니다(@p absPath 는 오류에 적는 이름). */
         [[nodiscard]] bool loadDefinitionDocument( const XMLDocument& doc, string_view relativePath, string_view absPath, bool bAppend, bool bCheckConflicts );
         /** @brief `loadBundle` · `loadBundleTexts` 의 끝입니다 — 다 읽은 맵의 겹침을 보고, 실패면 알리고 맵을 비웁니다(@p sourceName 은 마지막 파일). */
         [[nodiscard]] bool finishBundle( bool bValid, string_view sourceName );
         /** @brief `saveToAsset` · `saveToXMLText` 의 본문입니다 — 맵 전체를 `<InputMap>` 문서로 채운다. 형식이 담지 못하는 바인딩이 있으면 false 입니다. */
         [[nodiscard]] bool fillMapDocument( XMLDocument& outDoc ) const;
         /** @brief `loadDefinition` 의 맵 전체 값 단계입니다. 시간 문턱 · 가상 커서 · 기본 레이어를 읽고, 더하지 않을 때만 맵을 비우고 적용합니다. 깨졌거나 거절되면 false 입니다. */
-        [[nodiscard]] bool readMapSettings( const XMLNode& root, string_view absPath, bool bAppend );
+        [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context, bool bAppend );
         /** @brief `loadDefinition` 의 레이어 단계입니다. `<layers>` 블록의 레이어를 등록하고 기본 레이어를 보장합니다. 깨진 값은 @p inoutbValid 를 내립니다. */
-        void readLayerDefinitions( const XMLNode& root, string_view absPath, bool bAppend, bool& inoutbValid );
+        void readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid );
         /**
          * @brief `<layer>` 원소 하나를 스키마(`InputMapLayerParams`)로 읽어 등록합니다. @p listChild 는 그 원소가 품을 수 있는 자식 이름입니다(`<layers>` 안은 없음, 맨 위는 `action`).
          * @details 맨 위 `<layer>` 는 이미 있는 레이어면 설정을 바꾸지 않고 액션만 담는다. 더하는 파일이 `<layers>` 로 있는 레이어를 다시 정의하면 오류다.
          */
-        [[nodiscard]] bool readLayer( const XMLNode& layerNode, string_view absPath, bool bAppend, std::initializer_list<string_view> listChild, hashed_string& outName );
+        [[nodiscard]] bool readLayer( const XMLNode& layerNode, ValidationContext& context, bool bAppend, std::initializer_list<string_view> listChild, hashed_string& outName );
         /** @brief `loadDefinition` 의 액션 단계입니다. 최상위 `<layer>` 와 `<action>` 을 읽고 더한 액션 이름을 @p outListLoadedAction 에 모읍니다. */
-        void readActionDefinitions( const XMLNode& root, string_view absPath, bool bAppend, vector<hashed_string>& outListLoadedAction, bool& inoutbValid );
+        void readActionDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, vector<hashed_string>& outListLoadedAction, bool& inoutbValid );
         /** @brief 액션 @p action 의 바인딩 중 같은 레이어에서 같은 발화 규칙 · 같은 입력을 다른 액션이 이미 쓰는 것을 알리고 그 수를 반환합니다(`appendFromAsset`). */
         [[nodiscard]] uint32 countSameLayerInputConflicts( string_view sourceName, const hashed_string& action ) const;
         /** @brief 맵 전체의 같은 레이어 겹침을 짝마다 한 번 알리고 그 수를 반환합니다(`loadBundle`). */
         [[nodiscard]] uint32 countAllSameLayerInputConflicts( string_view sourceName ) const;
         /** @brief 차이 원소(`<override>` · `<remove>`)가 가리키는 액션을 찾습니다. 앞 파일에 없거나 이미 덮였거나 이 파일의 것이면 알리고 nullptr 입니다. */
-        [[nodiscard]] ActionEntry* findDiffTarget( const XMLNode& node, const hashed_string& action, string_view absPath );
+        [[nodiscard]] ActionEntry* findDiffTarget( const XMLNode& node, const hashed_string& action, ValidationContext& context );
         /** @brief 지금 정의를 정의한 파일의 기록에 남깁니다(뒤 파일이 덮거나 지우기 직전). */
         void shadowActionDefinition( const ActionEntry& entry, const hashed_string& action );
         /** @brief `<override>` 하나를 읽습니다 — 앞 파일 액션의 바인딩을 이 원소의 것으로 바꿉니다. */
-        void readOverride( const XMLNode& node, string_view absPath, vector<hashed_string>& outListLoadedAction, bool& inoutbValid );
+        void readOverride( const XMLNode& node, ValidationContext& context, vector<hashed_string>& outListLoadedAction, bool& inoutbValid );
         /** @brief `<remove>` 하나를 읽습니다 — 앞 파일의 액션을 지웁니다. */
-        void readRemove( const XMLNode& node, string_view absPath, bool& inoutbValid );
+        void readRemove( const XMLNode& node, ValidationContext& context, bool& inoutbValid );
         /** @brief 레이어 하나를 `<layer>` 원소로 씁니다. */
         void writeLayerDef( const XMLNode& layersNode, const hashed_string& layerName ) const;
         /** @brief `saveSourceToAsset` · `writeSourceText` 의 본문입니다. */
@@ -837,7 +838,7 @@ namespace sw
         void releaseLayer( uint64 id );
 
     private:
-        InputManager*                        _pInput;
+        InputSubsystem*                      _pInput;
         unordered_map<hashed_string, uint32> _mapAction;       /**< 액션 이름에서 `_listActionEntry` 인덱스를 찾는 맵입니다. */
         unordered_map<hashed_string, uint32> _mapLayer;        /**< 레이어 이름에서 `_listLayerEntry` 인덱스를 찾는 맵입니다. */
         vector<ActionEntry>                  _listActionEntry; /**< 액션 슬롯을 소유하는 저장소입니다. 안정된 인덱스로만 접근하며 포인터를 보관하지 않으므로 재할당되어도 안전합니다. */

@@ -9,18 +9,18 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Localization/LocText.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Presentation/UIViewModel.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/Widget.h"
-#include "Engine/UserSettings/UserSettingsManager.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {
@@ -34,7 +34,7 @@ namespace sw
             static constexpr utf8 kFormatFallbackPattern[] = "{value}";
 
             /** @brief 값을 형식 인자로 담습니다. */
-            static TextArgumentList makeFormatArguments( const UIBindingValue& value, const LocalizationManager* pLocalization )
+            static TextArgumentList makeFormatArguments( const UIBindingValue& value, const LocalizationSubsystem* pLocalization )
             {
                 TextArgumentList arguments;
                 if ( value._kind == UIBindingValueKind::Number && value._bInteger )
@@ -108,7 +108,7 @@ namespace sw
         registerSettingsListener( nullptr );
     }
 
-    void UIBindingSet::registerSettingsListener( UserSettingsManager* pSettings )
+    void UIBindingSet::registerSettingsListener( UserSettingsSubsystem* pSettings )
     {
         if ( _pSettings == pSettings )
             return;
@@ -376,8 +376,8 @@ namespace sw
 
     UIBindingValue UIBindingSet::readSetting( const ActiveBinding& binding, Widget& widget, const UIBindingContext& context )
     {
-        UserSettingsManager*  pSettings = context._pSettings;
-        const UserSettingDef* pDef      = pSettings != nullptr ? pSettings->findSetting( binding._sourceField ) : nullptr;
+        UserSettingsSubsystem* pSettings = context._pSettings;
+        const UserSettingDef*  pDef      = pSettings != nullptr ? pSettings->findSetting( binding._sourceField ) : nullptr;
         if ( pDef == nullptr )
             return {};
         widget.setEnabled( pSettings->isSettingEnabled( binding._sourceField ) );

@@ -9,11 +9,11 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Localization/EditorDataLocalization.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/EngineDefines.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 namespace sw::editor
@@ -32,7 +32,7 @@ namespace sw::editor
     AbsolutePath ContentBrowserFavorite::findFolder() const
     {
         const string packRoot = _pack == ContentBrowserFavoritePack::Engine ? string( constant::path::kEnginePack ) : ContentBrowserViewModel::getGamePackRoot();
-        return ContentBrowserViewModel::findAssetFile( FileUtil::joinPath( packRoot, _folder ) );
+        return ContentBrowserViewModel::findAssetFile( PathText::joinPath( packRoot, _folder ) );
     }
 
     const vector<ContentBrowserFavorite>& ContentBrowserFavorite::getFavorites()

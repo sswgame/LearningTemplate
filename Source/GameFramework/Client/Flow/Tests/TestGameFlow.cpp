@@ -1,23 +1,23 @@
 // GameFlowTest — 게임 흐름의 화면 없이 도는 규칙: 팁 파일 읽기, UI 시스템이 없을 때의 로딩 화면, 타이틀 씬이 없는 게임(nogpu). 화면이 뜨는 길은 시나리오 `loadingscreen` 이 맡는다.
 #include "pch.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 엔진 서비스를 직접 쓴다
-#include "Engine/Config/GameTimeScale.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Scene/SceneManager.h"
-#include "Engine/UI/Screen/UIGlobalCommandRegistry.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 
 #include "GameFramework/Client/Flow/GameSessionCommands.h"
-#include "GameFramework/Client/Flow/LoadingScreenController.h"
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
-#include "GameFramework/Runtime/Foundation/Flow/GameSceneFlow.h"
-#include "GameFramework/Runtime/Foundation/Flow/ScreenTransitionController.h"
+#include "GameFramework/Client/Flow/LoadingScreenSubsystem.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
+#include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
+#include "GameFramework/Runtime/Foundation/Flow/ScreenTransitionSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveLock.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -28,11 +28,11 @@ using namespace sw;
 SW_TEST_CASE( GameFlowTest, TipsFileReads )
 {
     vector<string> listTip{ "stale" };
-    SW_REQUIRE_TRUE( LoadingScreenController::loadTipsFromXMLText( "<LoadingTips><Tip text=\"first\"/><Tip text=\"second\"/></LoadingTips>", "tips", listTip ) );
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromXMLText( "<LoadingTips><Tip text=\"first\"/><Tip text=\"second\"/></LoadingTips>", "tips", listTip ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listTip.size() );
     SW_EXPECT_EQUAL( string( "second" ), listTip[1] );
 
-    SW_REQUIRE_TRUE( LoadingScreenController::loadTipsFromXMLText( "<LoadingTips/>", "tips", listTip ) );
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromXMLText( "<LoadingTips/>", "tips", listTip ) );
     SW_EXPECT_TRUE( listTip.empty() );
 }
 
@@ -41,20 +41,20 @@ SW_TEST_CASE( GameFlowTest, TipsFileRejectsEmptyText )
 {
     SW_EXPECT_LOG( "LoadingScreen.TipNeedsNonEmpty" );
     vector<string> listTip;
-    SW_EXPECT_FALSE( LoadingScreenController::loadTipsFromXMLText( "<LoadingTips><Tip text=\"ok\"/><Tip text=\"\"/><Tip/></LoadingTips>", "tips", listTip ) );
+    SW_EXPECT_FALSE( LoadingScreenSubsystem::loadTipsFromXMLText( "<LoadingTips><Tip text=\"ok\"/><Tip text=\"\"/><Tip/></LoadingTips>", "tips", listTip ) );
     SW_EXPECT_TRUE( listTip.empty() );
 }
 
 /** @brief [GameFlowTest] UI 시스템이 없으면(전용 서버) 로딩 화면은 뜨지 않고, 넘겨받은 페이드를 건드리지 않으며 표시 시간도 흐르지 않는다 */
 SW_TEST_CASE( GameFlowTest, LoadingScreenWithoutUISystem )
 {
-    LoadingScreenController controller;
+    LoadingScreenSubsystem controller;
     SW_EXPECT_NULL( controller.getUISystem() );
     SW_EXPECT_FALSE( controller.beginLoading() );
     SW_EXPECT_FALSE( controller.isShowing() );
     SW_EXPECT_NULL( controller.findLoadingScreen() );
 
-    ScreenTransitionController transition;
+    ScreenTransitionSubsystem transition;
     controller.update( 0.5f, false, sw::optional<float32>{ 0.5f }, transition );
     SW_EXPECT_NEAR( 0.0f, controller.getShownSeconds(), 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, transition.fade().getOverlayAlpha(), 1.0e-6f );
@@ -71,11 +71,11 @@ SW_TEST_CASE( GameFlowTest, LoadingScreenWithoutUISystem )
 /** @brief [GameFlowTest] 씬 로드 실패 이벤트는 UI 가 없는 호스트(전용 서버 · 헤드리스)에서 아무 화면도 열지 않고, 컨트롤러가 내려간 뒤에는 받지 않는다 */
 SW_TEST_CASE( GameFlowTest, FailedSceneLoadWithoutUISystem )
 {
-    EventDispatcher dispatcher;
-    SubsystemScope  scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcher>( &dispatcher ) );
-    game::ScopedGameScope   scopedScope( scope );
-    LoadingScreenController controller;
+    EventDispatcherSubsystem dispatcher;
+    SubsystemScope           scope;
+    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
+    game::ScopedGameScope  scopedScope( scope );
+    LoadingScreenSubsystem controller;
     SW_REQUIRE_TRUE( controller.initializeSubsystem() == SubsystemInitResult::Succeeded );
     SceneLoadCompletedEvent failed;
     failed._bSuccess = false;
@@ -89,11 +89,11 @@ SW_TEST_CASE( GameFlowTest, FailedSceneLoadWithoutUISystem )
 /** @brief [GameFlowTest] 저장 · 불러오기 실패 이벤트는 UI 가 없는 호스트(전용 서버 · 헤드리스)에서 아무 화면도 열지 않고, 컨트롤러가 내려간 뒤에는 받지 않는다 */
 SW_TEST_CASE( GameFlowTest, FailedSaveWithoutUISystem )
 {
-    EventDispatcher dispatcher;
-    SubsystemScope  scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcher>( &dispatcher ) );
-    game::ScopedGameScope   scopedScope( scope );
-    LoadingScreenController controller;
+    EventDispatcherSubsystem dispatcher;
+    SubsystemScope           scope;
+    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
+    game::ScopedGameScope  scopedScope( scope );
+    LoadingScreenSubsystem controller;
     SW_REQUIRE_TRUE( controller.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const size_t       subscriberCount = dispatcher.getSubscriberCount();
     SaveGameSavedEvent saved;
@@ -110,14 +110,14 @@ SW_TEST_CASE( GameFlowTest, FailedSaveWithoutUISystem )
 /** @brief [GameFlowTest] 타이틀 씬이 활성인 동안 세이브가 막힌다 — 타이틀을 저장하면 이어 하기가 타이틀을 연다. 다른 씬이 서면 풀린다 */
 SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
 {
-    SW_EXPECT_LOG( "GameSceneFlow.TravelDuringSessionTravel" ); // 플레이어가 고른 이동이 도는 동안의 게임 이동
+    SW_EXPECT_LOG( "GameSceneSubsystem.TravelDuringSessionTravel" ); // 플레이어가 고른 이동이 도는 동안의 게임 이동
     const test::ScopedScratchDomain domain;
-    SceneManager                    sceneManager;
+    SceneSubsystem                  sceneManager;
     SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Title" ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "title.scene.xml" ) ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "map.scene.xml" ) ) );
 
-    GameTimeScale timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
+    GameTimeScaleSubsystem timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
     SubsystemScope              scope;
     const game::ScopedGameScope scopedGame{ scope };
@@ -129,10 +129,10 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
     GameSettings                             settings;
     StringBuilder<constant::buffer::kMax512> settingsText;
     settingsText.appendFormat( "<GameSettings><startMap>%#</startMap><titleScene>%#</titleScene><defaultLanguage>ko_kr</defaultLanguage></GameSettings>", mapPath, titlePath );
-    SW_REQUIRE_TRUE( settings.loadFromXMLText( settingsText.view(), "GameFlowTest" ) );
-    ScreenTransitionController transition;
-    SaveLock                   saveLock;
-    GameSceneFlow              flow( settings, transition, nullptr, saveLock );
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( settingsText.view(), "GameFlowTest" ) );
+    ScreenTransitionSubsystem transition;
+    SaveLock                  saveLock;
+    GameSceneSubsystem        flow( settings, transition, nullptr, saveLock );
     SW_REQUIRE_TRUE( flow.initializeSubsystem() == SubsystemInitResult::Succeeded );
 
     const auto travel = [&]()
@@ -150,7 +150,7 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
     SW_EXPECT_TRUE( saveLock.isBlocked() ); // 로드는 끝났다 — 타이틀이라 막혀 있다
     SW_REQUIRE_TRUE( flow.requestEntranceScene() );
     // 플레이어가 고른 이동이 도는 동안 게임 이동(포털)은 받지 않는다.
-    SW_EXPECT_FALSE( flow.requestSceneThen( titlePath, {}, GameSceneFlow::kGameplayTravel ) );
+    SW_EXPECT_FALSE( flow.requestSceneThen( titlePath, {}, GameSceneSubsystem::kGameplayTravel ) );
     SW_REQUIRE_TRUE( travel() );
     SW_EXPECT_FALSE( saveLock.isBlocked() );
     // 마지막에 고른 이동이 이긴다 — 불러오기를 기다리다 타이틀로 나가면 불러오기는 물린다.
@@ -159,9 +159,9 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
     SW_REQUIRE_TRUE( flow.requestTitleScene() );
     SW_EXPECT_FALSE( flow.isSessionTravelCurrent( load ) );
     flow.endSessionTravel( load ); // 물린 이동을 닫아도 지금 이동은 그대로다
-    SW_EXPECT_FALSE( flow.requestSceneThen( mapPath, {}, GameSceneFlow::kGameplayTravel ) );
+    SW_EXPECT_FALSE( flow.requestSceneThen( mapPath, {}, GameSceneSubsystem::kGameplayTravel ) );
     SW_REQUIRE_TRUE( travel() );
-    SW_EXPECT_TRUE( flow.requestSceneThen( mapPath, {}, GameSceneFlow::kGameplayTravel ) ); // 끝난 이동은 닫혔다
+    SW_EXPECT_TRUE( flow.requestSceneThen( mapPath, {}, GameSceneSubsystem::kGameplayTravel ) ); // 끝난 이동은 닫혔다
     SW_REQUIRE_TRUE( travel() );
     flow.shutdownSubsystem();
     sceneManager.shutdownSubsystem();
@@ -170,20 +170,20 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
 /** @brief [GameFlowTest] 타이틀 씬이 없는 게임은 타이틀 요청이 false 이고 "타이틀로" 명령을 걸지 않는다("시작" 은 건다) */
 SW_TEST_CASE( GameFlowTest, GameWithoutTitleScene )
 {
-    GameSettings               settings;
-    ScreenTransitionController transition;
-    LoadingScreenController    loading;
-    SaveLock                   saveLock;
-    GameSceneFlow              flow( settings, transition, &loading.getLoadingScreen(), saveLock );
+    GameSettings              settings;
+    ScreenTransitionSubsystem transition;
+    LoadingScreenSubsystem    loading;
+    SaveLock                  saveLock;
+    GameSceneSubsystem        flow( settings, transition, &loading.getLoadingScreen(), saveLock );
     SW_EXPECT_FALSE( flow.requestTitleScene() );
 
-    UIGlobalCommandRegistry commands;
+    UIGlobalCommandRegistrySubsystem commands;
     GameSessionCommands::bind( flow, commands );
-    SW_EXPECT_FALSE( commands.hasCommand( hashed_string( UIGlobalCommandRegistry::kReturnToTitle ) ) );
+    SW_EXPECT_FALSE( commands.hasCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kReturnToTitle ) ) );
     // "시작" 은 타이틀 씬과 무관하게 걸리고(메인 메뉴), 거두면 함께 빠진다.
-    SW_EXPECT_TRUE( commands.hasCommand( hashed_string( UIGlobalCommandRegistry::kStartGame ) ) );
+    SW_EXPECT_TRUE( commands.hasCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kStartGame ) ) );
     flow.unregisterSessionCommands();
-    SW_EXPECT_FALSE( commands.hasCommand( hashed_string( UIGlobalCommandRegistry::kStartGame ) ) );
+    SW_EXPECT_FALSE( commands.hasCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kStartGame ) ) );
 }
 
 /**
@@ -193,7 +193,7 @@ SW_TEST_CASE( GameFlowTest, GameWithoutTitleScene )
 SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
 {
     const test::ScopedScratchDomain domain;
-    SceneManager                    sceneManager;
+    SceneSubsystem                  sceneManager;
     SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Title" ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "title.scene.xml" ) ) );
 
@@ -204,13 +204,13 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
     StringBuilder<constant::buffer::kMax512> settingsText;
     settingsText.appendFormat( "<GameSettings><startMap>%#</startMap><titleScene>%#</titleScene><defaultLanguage>ko_kr</defaultLanguage></GameSettings>",
                                test::ScopedScratchDomain::makeID( "title.scene.xml" ).str(), test::ScopedScratchDomain::makeID( "title.scene.xml" ).str() );
-    SW_REQUIRE_TRUE( settings.loadFromXMLText( settingsText.view(), "GameFlowTest" ) );
-    ScreenTransitionController transition;
-    LoadingScreenController    loading;
-    SaveLock                   saveLock;
-    GameSceneFlow              flow( settings, transition, &loading.getLoadingScreen(), saveLock );
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( settingsText.view(), "GameFlowTest" ) );
+    ScreenTransitionSubsystem transition;
+    LoadingScreenSubsystem    loading;
+    SaveLock                  saveLock;
+    GameSceneSubsystem        flow( settings, transition, &loading.getLoadingScreen(), saveLock );
 
-    EventDispatcher& dispatcher = engine::getSubsystem<EventDispatcher>();
+    EventDispatcherSubsystem& dispatcher = engine::getSubsystem<EventDispatcherSubsystem>();
     dispatcher.push( SceneLoadCompletedEvent{} ); // 하던 게임이 남긴 것
     bool               bEndedBeforeRequest = false;
     const Subscription subscription        = sceneManager.onSceneLoadRequested().add( SW_DELEGATE_LAMBDA( SceneLoadRequestedHandler, [&]( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )

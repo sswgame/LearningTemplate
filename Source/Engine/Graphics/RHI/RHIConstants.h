@@ -3,7 +3,7 @@
  * @brief 백엔드 간에 값이 같아야 하는 RHI 계약 상수입니다(`constant::render`).
  */
 #pragma once
-#include "Engine/Graphics/RHI/RHIEnums.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 
 namespace sw
 {

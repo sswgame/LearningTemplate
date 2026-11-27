@@ -4,19 +4,19 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"
-#include "Engine/Physics/Collision/PhysicsShape.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/PhysicsSystem.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 using namespace sw;
 
@@ -90,13 +90,13 @@ namespace
          */
         static bool runCrowd( uint32 chunkCount, vector<float3>& outListPosition, float3& outCratePosition )
         {
-            constexpr uint32     kCharacterCount     = 8; // 24 명은 반지름 2.4 m 에서 서로 막혀 고리가 되고 상자에 닿지 못한다 — 8 명이면 약 0.8 m 까지 좁혀 상자(x 0 ~ 1)를 민다
-            constexpr float32    kRingRadius         = 4.0f;
-            constexpr float32    kWalkSpeed          = 2.0f;
-            constexpr float32    kFallSpeed          = -2.0f; // 바닥에 붙어 있게 아래로도 민다
-            constexpr uint32     kStepCount          = 180;   // 3 초 — 둘레(4 m)에서 상자까지 걸어 닿고 민다
-            const PhysicsSystem& system              = engine::getSubsystem<PhysicsSystem>();
-            PhysicsSettings      settings            = system.getSettings();
+            constexpr uint32        kCharacterCount  = 8; // 24 명은 반지름 2.4 m 에서 서로 막혀 고리가 되고 상자에 닿지 못한다 — 8 명이면 약 0.8 m 까지 좁혀 상자(x 0 ~ 1)를 민다
+            constexpr float32       kRingRadius      = 4.0f;
+            constexpr float32       kWalkSpeed       = 2.0f;
+            constexpr float32       kFallSpeed       = -2.0f; // 바닥에 붙어 있게 아래로도 민다
+            constexpr uint32        kStepCount       = 180;   // 3 초 — 둘레(4 m)에서 상자까지 걸어 닿고 민다
+            const PhysicsSubsystem& system           = engine::getSubsystem<PhysicsSubsystem>();
+            PhysicsSettings         settings         = system.getSettings();
             settings._characterChunkCount            = chunkCount;
             const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( settings );
             if ( pScene == nullptr )
@@ -158,13 +158,12 @@ SW_TEST_CASE( PhysicsScene3DTest, MissingCapacityIsLoadError )
 {
     // 빠진 칸은 반사의 `Min = 1` 이 먼저 거절한다(0 은 범위 밖) — validate 의 용량 검사까지 가지 않는다.
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_EXPECT_LOG( "PhysicsSettings.PhysicsSettingsTextCould" );
     PhysicsSettings settings;
-    SW_EXPECT_FALSE( settings.loadFromXMLText( R"(<PhysicsSettings>
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings>
         <_listChannel><CollisionChannelDef _name="WorldDynamic" /></_listChannel><_listProfile><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_listProfile>
         <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
     </PhysicsSettings>)" ) );
-    SW_EXPECT_TRUE( settings.loadFromXMLText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
+    SW_EXPECT_TRUE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
         <_listChannel><CollisionChannelDef _name="WorldDynamic" /></_listChannel><_listProfile><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_listProfile>
         <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
         <_listGroundQueryLayer><item>Default</item></_listGroundQueryLayer>
@@ -178,9 +177,9 @@ SW_TEST_CASE( PhysicsScene3DTest, MissingCapacityIsLoadError )
  */
 SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
 {
-    SW_EXPECT_LOG( "JoltPhysicsScene.TempAllocatorFallback" );
-    const PhysicsSystem& system              = engine::getSubsystem<PhysicsSystem>();
-    PhysicsSettings      settings            = system.getSettings();
+    SW_EXPECT_LOG( "PhysicsScene.TempAllocatorFallback" );
+    const PhysicsSubsystem& system           = engine::getSubsystem<PhysicsSubsystem>();
+    PhysicsSettings         settings         = system.getSettings();
     settings._tempAllocatorBytes             = 16 * 1024;
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
@@ -248,7 +247,7 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
     }
 
     // 서로 닿지 않는 둘은 하나씩 옮긴 것과 같다.
-    const PhysicsSystem&              system  = engine::getSubsystem<PhysicsSystem>();
+    const PhysicsSubsystem&           system  = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSingle = system.createScene3D();
     const unique_ptr<IPhysicsScene3D> pBatch  = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pSingle.get() );
@@ -284,11 +283,11 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
 
 /**
  * @brief [PhysicsCharacterTest] 캐릭터끼리 막기의 격자는 순간이동 · 크기 바꾸기 · 지우기를 따라간다 — 옮긴 자리에서 막고 떠난 자리에서 막지 않는다
- * @details 상대는 격자에서 먼저 거른다(`JoltCharacterSnapshotCollision`). 격자가 사본을 따라가지 못하면 옛 셀에만 남아 새 자리의 캐릭터를 뚫고 지나간다.
+ * @details 상대는 격자에서 먼저 거른다. 격자가 사본을 따라가지 못하면 옛 셀에만 남아 새 자리의 캐릭터를 뚫고 지나간다.
  */
 SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy )
 {
-    const PhysicsSystem&              system = engine::getSubsystem<PhysicsSystem>();
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsCharacterDesc3D       desc;
@@ -377,7 +376,7 @@ SW_TEST_CASE( PhysicsScene3DTest, CharacterTriggersBeginAndEnd )
     pTrigger->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } );
     CharacterControllerComponent* pWalker = Internal::addWalker( manager, "Walker", float3{ -3.0f, 0.05f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pWalker );
-    const ScenePhysics& physics = manager.getSubsystem<ScenePhysics>();
+    const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     manager.beginPlay();
     pWalker->setMoveVelocity( float3{ 3.0f, 0.0f, 0.0f } );
     uint32 begin = 0;
@@ -399,7 +398,7 @@ SW_TEST_CASE( PhysicsScene3DTest, CharacterTriggersBeginAndEnd )
  */
 SW_TEST_CASE( PhysicsCharacterTest, CharactersOnNonCollidingLayersPassThrough )
 {
-    const PhysicsSystem&              system = engine::getSubsystem<PhysicsSystem>();
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     CollisionLayers layers;
@@ -604,4 +603,193 @@ SW_TEST_CASE( PhysicsCharacterTest, FreeSpotAvoidsStandingCharacters )
     SW_REQUIRE_TRUE( spot.has_value() );
     SW_EXPECT_TRUE( float3::getHorizontalDistance( *spot, float3{} ) >= 2.0f * pNew->getRadius() );
     SW_EXPECT_FALSE( pNew->findFreeSpot( float3{}, 0.1f ).has_value() ); // 반경 안에 자리가 없다
+}
+
+/**
+ * @brief [PhysicsScene3DTest] 관절 값 검사 — Jolt 가 Debug 단언으로만 보는 조건(Hinge 한계 범위, Cone 의 수직 단위 축 · 비틀림 · 스윙 범위)을 어기면 짓지 않고 오류를 낸다
+ * @details 예전에는 Release 에서 퇴화한 기준 회전(평행한 Cone 축) · 뒤집힌 Hinge 한계로 구속을 지었다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
+{
+    SW_EXPECT_LOG( "JoltPhysicsScene.HingeLimitsInvalid" );
+    SW_EXPECT_LOG( "JoltPhysicsScene.ConeAxesInvalid" );
+    SW_EXPECT_LOG( "JoltPhysicsScene.ConeLimitsInvalid" );
+    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc3D box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    PhysicsBodyDesc3D bodyDesc;
+    bodyDesc._listShape.push_back( box );
+    bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
+    const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
+    SW_REQUIRE_TRUE( body.isValid() );
+
+    PhysicsJointDesc3D hinge;
+    hinge._bodyA                        = body;
+    hinge._anchor                       = float3{ 0.0f, 2.5f, 0.0f };
+    hinge._axis                         = float3{ 1.0f, 0.0f, 0.0f };
+    hinge._type                         = PhysicsJointType::Hinge;
+    hinge._bLimitsEnabled               = true;
+    hinge._minLimit                     = -0.5f;
+    hinge._maxLimit                     = 0.5f;
+    const PhysicsJointHandle validHinge = pScene->createJoint( hinge );
+    SW_EXPECT_TRUE( validHinge.isValid() );
+    pScene->destroyJoint( validHinge );
+    hinge._minLimit = 0.2f; // 아래 한계가 0 보다 크다
+    SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
+    hinge._minLimit = -4.0f; // -π 아래
+    SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
+    hinge._minLimit = 0.0f;
+    hinge._maxLimit = 0.0f; // 같은 한계는 Fixed 다
+    SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
+    hinge._maxLimit = 3.12f; // π 안이지만 0.99π 밖 — Jolt 는 받지만 Box2D 는 단언한다(공용 규칙 `isHingeUsable`)
+    SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
+    hinge._maxLimit                    = 3.1f; // 0.99π 안
+    const PhysicsJointHandle wideHinge = pScene->createJoint( hinge );
+    SW_EXPECT_TRUE( wideHinge.isValid() );
+    pScene->destroyJoint( wideHinge );
+    PhysicsJointDesc2D flatHinge; // 2D 서술자도 같은 함수다
+    flatHinge._type           = PhysicsJointType::Hinge;
+    flatHinge._bLimitsEnabled = true;
+    flatHinge._minLimit       = 0.2f;
+    flatHinge._maxLimit       = 0.5f;
+    SW_EXPECT_FALSE( flatHinge.isHingeUsable() );
+    flatHinge._minLimit = -0.2f;
+    SW_EXPECT_TRUE( flatHinge.isHingeUsable() );
+
+    PhysicsJointDesc3D cone;
+    cone._bodyA                        = body;
+    cone._anchor                       = float3{ 0.0f, 2.5f, 0.0f };
+    cone._axis                         = float3{ 0.0f, 1.0f, 0.0f };
+    cone._normalAxis                   = float3{ 1.0f, 0.0f, 0.0f };
+    cone._type                         = PhysicsJointType::Cone;
+    cone._minLimit                     = -0.3f;
+    cone._maxLimit                     = 0.3f;
+    cone._swingLimitNormal             = 0.5f;
+    cone._swingLimitPlane              = 0.5f;
+    const PhysicsJointHandle validCone = pScene->createJoint( cone );
+    SW_EXPECT_TRUE( validCone.isValid() );
+    pScene->destroyJoint( validCone );
+    cone._normalAxis = float3{ 0.0f, 1.0f, 0.0f }; // 비틀림 축과 평행
+    SW_EXPECT_FALSE( pScene->createJoint( cone ).isValid() );
+    cone._normalAxis = float3{}; // 축이 없다(부르는 쪽이 평행 성분을 지운 결과)
+    SW_EXPECT_FALSE( pScene->createJoint( cone ).isValid() );
+    cone._normalAxis = float3{ 1.0f, 0.0f, 0.0f };
+    cone._minLimit   = 0.5f; // 아래 > 위
+    SW_EXPECT_FALSE( pScene->createJoint( cone ).isValid() );
+    cone._minLimit        = -0.3f;
+    cone._swingLimitPlane = 4.0f; // π 넘는 스윙
+    SW_EXPECT_FALSE( pScene->createJoint( cone ).isValid() );
+}
+
+/**
+ * @brief [PhysicsScene3DTest] Distance 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isDistanceUsable`)으로 Jolt 입구에서 거절된다 — 0 길이 · NaN 점 · 아래 > 위 · 음수 한계
+ * @details Jolt 는 0 길이를 점 구속으로 받고 음수 한계를 지금 거리로 바꿔 읽어, 같은 값이 백엔드마다 다른 관절이 되었다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
+{
+    SW_EXPECT_LOG( "JoltPhysicsScene.DistanceInvalid" );
+    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc3D box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    PhysicsBodyDesc3D bodyDesc;
+    bodyDesc._listShape.push_back( box );
+    bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
+    const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
+    SW_REQUIRE_TRUE( body.isValid() );
+
+    PhysicsJointDesc3D distance;
+    distance._bodyA                        = body;
+    distance._anchor                       = float3{ 0.0f, 2.0f, 0.0f };
+    distance._anchorB                      = float3{ 0.0f, 4.0f, 0.0f };
+    distance._type                         = PhysicsJointType::Distance;
+    const PhysicsJointHandle validDistance = pScene->createJoint( distance );
+    SW_EXPECT_TRUE( validDistance.isValid() );
+    pScene->destroyJoint( validDistance );
+
+    distance._anchorB = distance._anchor; // 월드에 이은 Distance 는 두 점이 같다(`JointComponent`)
+    SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    distance._anchorB = float3{ std::numeric_limits<float32>::quiet_NaN(), 4.0f, 0.0f };
+    SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    distance._anchorB        = float3{ 0.0f, 4.0f, 0.0f };
+    distance._bLimitsEnabled = true;
+    distance._minLimit       = 3.0f; // 아래 > 위
+    distance._maxLimit       = 1.0f;
+    SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    distance._minLimit = -1.0f; // 음수는 Jolt 가 지금 거리로 바꿔 읽는다
+    SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    distance._minLimit                    = 1.0f;
+    distance._maxLimit                    = 3.0f;
+    const PhysicsJointHandle ropeDistance = pScene->createJoint( distance );
+    SW_EXPECT_TRUE( ropeDistance.isValid() );
+    pScene->destroyJoint( ropeDistance );
+
+    // 2D 서술자도 같은 함수다.
+    PhysicsJointDesc2D flat;
+    flat._type    = PhysicsJointType::Distance;
+    flat._anchorB = float2{ 0.0f, 1.0f };
+    SW_EXPECT_TRUE( flat.isDistanceUsable() );
+    flat._anchorB = float2{};
+    SW_EXPECT_FALSE( flat.isDistanceUsable() );
+}
+
+/**
+ * @brief [PhysicsScene3DTest] Slider 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isSliderUsable`)으로 Jolt 입구에서 거절된다 — 0 축 · 지을 때의 자리(0)를 품지 않는 한계 · 같은 한계 · NaN
+ * @details Jolt 는 0 축을 Y 축으로 바꿔 지었고(`NormalizedOr`), 0 을 품지 않는 한계는 Debug 단언으로만 봤다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
+{
+    SW_EXPECT_LOG( "JoltPhysicsScene.SliderInvalid" );
+    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc3D box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    PhysicsBodyDesc3D bodyDesc;
+    bodyDesc._listShape.push_back( box );
+    bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
+    const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
+    SW_REQUIRE_TRUE( body.isValid() );
+
+    PhysicsJointDesc3D slider;
+    slider._bodyA                        = body;
+    slider._anchor                       = float3{ 0.0f, 2.0f, 0.0f };
+    slider._axis                         = float3{ 1.0f, 0.0f, 0.0f };
+    slider._type                         = PhysicsJointType::Slider;
+    slider._bLimitsEnabled               = true;
+    slider._minLimit                     = -1.0f;
+    slider._maxLimit                     = 1.0f;
+    const PhysicsJointHandle validSlider = pScene->createJoint( slider );
+    SW_EXPECT_TRUE( validSlider.isValid() );
+    pScene->destroyJoint( validSlider );
+
+    slider._axis = float3{}; // 이동축이 없다
+    SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
+    slider._axis     = float3{ 1.0f, 0.0f, 0.0f };
+    slider._minLimit = 0.5f; // 지을 때의 자리(0)가 한계 밖
+    slider._maxLimit = 1.5f;
+    SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
+    slider._minLimit = 0.0f; // 같은 한계는 Fixed 다
+    slider._maxLimit = 0.0f;
+    SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
+    slider._maxLimit = std::numeric_limits<float32>::quiet_NaN();
+    SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
+    slider._bLimitsEnabled              = false; // 끈 한계는 보지 않는다
+    const PhysicsJointHandle freeSlider = pScene->createJoint( slider );
+    SW_EXPECT_TRUE( freeSlider.isValid() );
+    pScene->destroyJoint( freeSlider );
+
+    // 2D 서술자도 같은 함수다.
+    PhysicsJointDesc2D flat;
+    flat._type           = PhysicsJointType::Slider;
+    flat._axis           = float2{ 0.0f, 1.0f };
+    flat._bLimitsEnabled = true;
+    flat._minLimit       = 0.0f;
+    flat._maxLimit       = 2.0f;
+    SW_EXPECT_TRUE( flat.isSliderUsable() );
+    flat._minLimit = 0.1f;
+    SW_EXPECT_FALSE( flat.isSliderUsable() );
 }

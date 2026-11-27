@@ -7,7 +7,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
-#include "Engine/Asset/Cache/SharedAssetCacheDefinition.h"
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
@@ -20,10 +20,10 @@ namespace sw
         return finishLoad( ReflectedXMLFile::loadDesc( assetID, *this ), assetID.view() );
     }
 
-    bool SpriteLibrary::loadFromXMLText( string_view xml, string_view sourceLabel )
+    bool SpriteLibrary::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         clear();
-        return finishLoad( ReflectedXMLFile::loadDescFromText( xml, sourceLabel, *this ), sourceLabel );
+        return finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this ), sourceLabel );
     }
 
     bool SpriteLibrary::finishLoad( const bool bRead, string_view sourceLabel )

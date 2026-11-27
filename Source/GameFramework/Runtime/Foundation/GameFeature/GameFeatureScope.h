@@ -1,7 +1,7 @@
 /**
  * @file GameFeatureScope.h
  * @brief 켜진 게임 기능(`SW_GAME_FEATURE`) 묶음 하나가 게임 범위에 건 것(서비스 · 카탈로그 · 전역 변수 · 되돌릴 일)의 범위입니다 — 끄면(소멸하면) 건 역순으로 모두 거둡니다.
- * @details 범위는 둘 쓰인다. 게임 인스턴스가 gamesettings `gameFeatures` 로 `onInitialize` 뒤 · 첫 씬 전에 켜는 게임 범위 하나(인스턴스 내내), 미니게임(`MinigameFlow`)이
+ * @details 범위는 둘 쓰인다. 게임 인스턴스가 gamesettings `gameFeatures` 로 `onInitialize` 뒤 · 첫 씬 전에 켜는 게임 범위 하나(인스턴스 내내), 미니게임(`MinigameSubsystem`)이
  *          정의의 `features` 로 들어갈 때 켜고 나올 때 끄는 것. 키트 23 개 이상이 한 게임 인스턴스에 등록되면 서비스 · 전역 값이 미니게임 사이로 새므로
  *          기능의 켜기 함수는 게임 범위가 아니라 이 범위만 받는다 — 거는 길이 모두 되돌릴 일을 함께 적어, 끄기를 빠뜨린 등록을 쓸 수 없다.
  *          언리얼 Game Features(`UGameFeatureAction::OnGameFeatureActivating` · `OnGameFeatureDeactivating`)와 같은 자리다(액션마다 끄기를 손으로 적지 않는 점만 다르다).
@@ -16,7 +16,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemScope.h"
@@ -75,7 +75,7 @@ namespace sw
         InputMap* findInputMap() const { return _pInputMap; }
 
         /**
-         * @brief 등록된 기능(`GameFeatureRegistry`)을 @p listFeature 의 순서로 켭니다.
+         * @brief 등록된 기능(`GameFeatureSubsystem`)을 @p listFeature 의 순서로 켭니다.
          * @return 겹친 이름 · 등록되지 않은 이름 · 켜기 함수가 진 기능이 있으면 알리고 false 입니다 — 그때까지 건 것은 범위에 남아 끌 때 거둔다(부르는 쪽이 범위를 버린다).
          */
         [[nodiscard]] bool activateFeatures( const vector<hashed_string>& listFeature );
@@ -159,7 +159,7 @@ namespace sw
          * @brief 받는 이름이 @p receiver 인 오브젝트(`GameFeatureReceiverComponent`)마다 @p TComponent 를 붙입니다 — 이미 시작한 것은 지금, 뒤에 시작하는 것은 그때. 끌 때 뗍니다.
          * @details 키트 하나를 켜면 카탈로그 · 서비스 · 컴포넌트가 한 번에 붙는 층이다 — 게임은 오브젝트에 받는 이름만 적고 키트의 컴포넌트를 프리팹마다 놓지 않는다
          *          (언리얼 Game Feature 액션 Add Components).
-         * @return 게임 인스턴스가 없거나(`GameFeatureComponents`) 받는 이름이 비었으면 알리고 false 입니다.
+         * @return 게임 인스턴스가 없거나(`GameFeatureComponentSubsystem`) 받는 이름이 비었으면 알리고 false 입니다.
          */
         template <class TComponent>
         [[nodiscard]] bool addComponent( const utf8* pReceiver )

@@ -1,7 +1,7 @@
 // 시퀀스 애셋(오브젝트 없이) — 종류 표, 칸 규칙, 바인딩 id, 키 트랙 키 찍기 · 지우기 · 옮기기, 읽기 실패 때 남는 것 없음, 프레임 번호 한도.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -100,7 +100,7 @@ SW_TEST_CASE( SequencerTest, MoveKeysCarriesEveryChannel )
 
 /**
  * @brief [SequencerTest] 파싱이 실패하면 애셋에 반쯤 남은 상태가 없다
- * @details loadFromXMLText 이 _listItem 만 비우고 실패하면 앞 시퀀스의 프레임 범위와 노트가 그대로 남아, 트랙 없는 옛 시퀀스가 새 시퀀스인 척한다.
+ * @details loadFromDetachedText 이 _listItem 만 비우고 실패하면 앞 시퀀스의 프레임 범위와 노트가 그대로 남아, 트랙 없는 옛 시퀀스가 새 시퀀스인 척한다.
  */
 SW_TEST_CASE( SequencerTest, FailedParseLeavesNothingBehind )
 {
@@ -112,7 +112,7 @@ SW_TEST_CASE( SequencerTest, FailedParseLeavesNothingBehind )
     asset._note     = "previous sequence";
     asset._listItem.push_back( SequenceTrackItem{} );
 
-    SW_EXPECT_FALSE( asset.loadFromXMLText( "<SequenceAsset _frameMin=\"0\" this is not xml" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( "<SequenceAsset _frameMin=\"0\" this is not xml" ) );
     SW_EXPECT_TRUE( asset._listItem.empty() );
     SW_EXPECT_TRUE( asset._note.empty() );
     SW_EXPECT_EQUAL( 0, asset._frameMin );
@@ -129,10 +129,10 @@ SW_TEST_CASE( SequencerTest, OutOfRangeFrameNumbersAreRejected )
     SW_EXPECT_LOG( "Sequence.FrameOutOfRange" );
     SW_EXPECT_LOG( "Sequence.FrameOrder" );
     SequenceAsset asset;
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<SequenceAsset _frameMin="2147483647" _frameMax="0" _whenFinished="RestoreState" />)" ) );
-    SW_EXPECT_FALSE( asset.loadFromXMLText(
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="2147483647" _frameMax="0" _whenFinished="RestoreState" />)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText(
         R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Wide" _start="2147483647" _end="-2147483648" _kind="Event" /></_listItem></SequenceAsset>)" ) );
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<SequenceAsset _frameMin="10" _frameMax="10" _whenFinished="RestoreState" />)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="10" _frameMax="10" _whenFinished="RestoreState" />)" ) );
     SW_EXPECT_TRUE( asset._listItem.empty() );
     SW_EXPECT_EQUAL( 0, asset._frameMin );
     SW_EXPECT_EQUAL( 100, asset._frameMax );
@@ -145,8 +145,8 @@ SW_TEST_CASE( SequencerTest, FinishPolicyIsRequired )
 {
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SequenceAsset asset;
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<SequenceAsset _frameMin="0" _frameMax="10" />)" ) );
-    SW_EXPECT_TRUE( asset.loadFromXMLText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="KeepState" />)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" />)" ) );
+    SW_EXPECT_TRUE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="KeepState" />)" ) );
     SW_EXPECT_TRUE( asset._whenFinished == SequenceFinishPolicy::KeepState );
 }
 
@@ -208,15 +208,15 @@ SW_TEST_CASE( SequencerTest, ScenarioItemNeedsItsScenario )
     SW_EXPECT_FALSE( SequenceAsset::findItemKindInfo( SequenceItemKind::Event )->_bPlaysScenario );
 
     SequenceAsset asset;
-    SW_EXPECT_TRUE( asset.loadFromXMLText(
+    SW_EXPECT_TRUE( asset.loadFromDetachedText(
         R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Demo" _scenario="game/playground/automation/loadscene.scenario.xml" _start="3" _end="3" _kind="Scenario" /></_listItem></SequenceAsset>)" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, asset._listItem.size() );
     SW_EXPECT_EQUAL( string( "game/playground/automation/loadscene.scenario.xml" ), asset._listItem[0]._scenario.path() );
 
     SW_EXPECT_LOG( "SequenceAsset.SequenceItemField" );
     SW_EXPECT_FALSE(
-        asset.loadFromXMLText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Empty" _start="3" _end="3" _kind="Scenario" /></_listItem></SequenceAsset>)" ) );
-    SW_EXPECT_FALSE( asset.loadFromXMLText(
+        asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Empty" _start="3" _end="3" _kind="Scenario" /></_listItem></SequenceAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText(
         R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Stray" _scenario="a.scenario.xml" _start="3" _end="3" _kind="Event" /></_listItem></SequenceAsset>)" ) );
     SW_EXPECT_TRUE( asset._listItem.empty() );
 }
@@ -227,30 +227,30 @@ SW_TEST_CASE( SequencerTest, ScenarioItemNeedsItsScenario )
 SW_TEST_CASE( SequencerTest, BindingIdsAreCheckedOnRead )
 {
     SequenceAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLText(
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText(
         R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="3" _whenFinished="RestoreState"><_listBinding><SequenceBinding _id="1" _name="Hero" /><SequenceBinding _id="2" _name="Cam" /></_listBinding><_listItem><SequenceTrackItem _name="Show" _binding="1" _kind="Clip" /><SequenceTrackItem _name="Cut" _binding="2" _kind="CameraCut" /></_listItem></SequenceAsset>)" ) );
     SW_EXPECT_TRUE( asset.findBinding( 2 ) != nullptr );
     SW_EXPECT_EQUAL( 1u, asset.countBindingUses( 1 ) );
     SW_EXPECT_EQUAL( 3u, asset.addBinding( "New" ) ); // 다음 id 는 다시 쓰지 않는다
     SW_EXPECT_EQUAL( 4u, asset._nextBindingID );
     const string written = asset.toXML();
-    SW_EXPECT_TRUE( asset.loadFromXMLText( written ) );
+    SW_EXPECT_TRUE( asset.loadFromDetachedText( written ) );
     SW_EXPECT_EQUAL( size_t{ 3 }, asset._listBinding.size() );
 
     SW_EXPECT_LOG( "SequenceAsset.BindingIDDuplicate" );
-    SW_EXPECT_FALSE( asset.loadFromXMLText(
+    SW_EXPECT_FALSE( asset.loadFromDetachedText(
         R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="3" _whenFinished="RestoreState"><_listBinding><SequenceBinding _id="1" _name="A" /><SequenceBinding _id="1" _name="B" /></_listBinding></SequenceAsset>)" ) );
     SW_EXPECT_LOG( "SequenceAsset.BindingIDRange" );
-    SW_EXPECT_FALSE( asset.loadFromXMLText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="2" _whenFinished="RestoreState"><_listBinding><SequenceBinding _id="5" _name="A" /></_listBinding></SequenceAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="2" _whenFinished="RestoreState"><_listBinding><SequenceBinding _id="5" _name="A" /></_listBinding></SequenceAsset>)" ) );
     SW_EXPECT_LOG( "SequenceAsset.ItemBindingUnknown" );
     SW_EXPECT_FALSE(
-        asset.loadFromXMLText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Show" _binding="7" _kind="Clip" /></_listItem></SequenceAsset>)" ) );
+        asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Show" _binding="7" _kind="Clip" /></_listItem></SequenceAsset>)" ) );
     SW_EXPECT_LOG( "SequenceAsset.TrackBindingUnknown" );
-    SW_EXPECT_FALSE( asset.loadFromXMLText(
+    SW_EXPECT_FALSE( asset.loadFromDetachedText(
         R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listTrack><SequenceKeyTrack _name="Move" _binding="4" _kind="Property"><_listChannel><FloatCurve><_listKey /></FloatCurve></_listChannel></SequenceKeyTrack></_listTrack></SequenceAsset>)" ) );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_FALSE(
-        asset.loadFromXMLText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Old" _targetObject="Hero" _kind="Event" /></_listItem></SequenceAsset>)" ) );
+        asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Old" _targetObject="Hero" _kind="Event" /></_listItem></SequenceAsset>)" ) );
 }
 
 /** @brief [SequencerTest] 스폰의 프리팹 칸은 다른 종류의 에셋 경로를 받지 않고(값 그대로), 바인딩은 글 칸이 아니다 */
@@ -336,7 +336,7 @@ SW_TEST_CASE( SequencerTest, EasingSurvivesTheSaveRoundTrip )
     asset._listTrack.push_back( lens );
 
     SequenceAsset loaded;
-    SW_REQUIRE_TRUE( loaded.loadFromXMLText( asset.toXML() ) );
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( asset.toXML() ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), loaded._listItem.size() );
     SW_EXPECT_EQUAL( 6, loaded._listItem[0]._easeInFrames );
     SW_EXPECT_EQUAL( 3, loaded._listItem[0]._easeOutFrames );
@@ -359,6 +359,6 @@ SW_TEST_CASE( SequencerTest, EasingSurvivesTheSaveRoundTrip )
 	</_listTrack>
 </SequenceAsset>)";
     SequenceAsset oldAsset;
-    SW_REQUIRE_TRUE( oldAsset.loadFromXMLText( oldKey ) );
+    SW_REQUIRE_TRUE( oldAsset.loadFromDetachedText( oldKey ) );
     SW_EXPECT_TRUE( oldAsset._listTrack[0]._listChannel[0]._listKey[0]._easing == BlendCurve::Linear );
 }

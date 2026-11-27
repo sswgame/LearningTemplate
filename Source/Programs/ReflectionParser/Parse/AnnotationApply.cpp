@@ -2,7 +2,7 @@
 
 #include "Programs/ReflectionParser/Parse/AnnotationApply.h"
 
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/string_splitter.h"
@@ -10,8 +10,8 @@
 #include "Engine/Reflection/ReflectionEnumNames.h"
 
 #include "Programs/ReflectionParser/Parse/AnnotationFields.h"
-#include "Programs/ReflectionParser/Parse/ParsedReflection.h"
-#include "Programs/ReflectionParser/Parse/ReflectAnnotation.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
+#include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 
 namespace sw
 {

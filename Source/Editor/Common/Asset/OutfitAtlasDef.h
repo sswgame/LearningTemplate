@@ -21,7 +21,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -105,7 +105,7 @@ namespace sw::editor
         static constexpr string_view kExtension = ".outfitatlas.xml";
 
         /** @brief XML 본문에서 정의를 읽습니다. 모르는 속성 · 원소, 빠진 필수 값, 부품에 없는 이름, 부품마다 텍스처가 하나씩 아닌 `Map` 은 오류입니다. */
-        [[nodiscard]] static bool loadFromXMLText( string_view xmlText, string_view sourceName, OutfitAtlasDef& outDef );
+        [[nodiscard]] static bool loadFromDetachedText( string_view xmlText, string_view sourceName, OutfitAtlasDef& outDef );
         /** @brief 에셋 경로의 정의 파일을 읽습니다. */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, OutfitAtlasDef& outDef );
         /**

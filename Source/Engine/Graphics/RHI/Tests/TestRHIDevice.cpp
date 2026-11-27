@@ -10,14 +10,14 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
 
@@ -98,6 +98,45 @@ SW_TEST_CASE( RHIRenderResourceTest, DestroyWhileNotifiedFromAnotherThreadAssert
     destroyThread.join();
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
+}
+
+/**
+ * @brief [RHIRenderResourceTest] 준비(`prepareRHI`)는 레지스트리 잠금 밖에서 돈다. 준비 안에서 다른 리소스를 만들고 놓아도 멈추지 않는다
+ * @details 병렬 실행의 합류 대기는 남의 태스크(리소스를 만들거나 놓는 로드 완료)를 이 스레드에서 대신 돈다. 잠금을 쥔 채 준비를 돌리면 그 태스크가 같은 잠금을 잡아
+ *          교착한다. 여기서는 준비가 직접 리소스를 만들고 놓아 같은 경로를 흉내 낸다.
+ */
+SW_TEST_CASE( RHIRenderResourceTest, PrepareRunsOutsideTheRegistryLock )
+{
+    class NestedResource final : public RHIRenderResource
+    {
+    public:
+        void releaseRHI( IRHIDevice* ) override {}
+        void clearRHI( IRHIDevice* ) override {}
+    };
+    class OuterResource final : public RHIRenderResource
+    {
+    public:
+        explicit OuterResource( uint32* pPrepareCount )
+            : _pPrepareCount{ pPrepareCount }
+        {
+        }
+        void releaseRHI( IRHIDevice* ) override {}
+        void clearRHI( IRHIDevice* ) override {}
+        void prepareRHI() override
+        {
+            NestedResource nested; // 생성 · 소멸이 레지스트리 잠금을 잡는다
+            ++*_pPrepareCount;
+        }
+
+    private:
+        uint32* _pPrepareCount;
+    };
+
+    uint32              prepareCount = 0;
+    OuterResource       resource{ &prepareCount };
+    test::FakeRHIDevice device;
+    RHIRenderResource::initAllForDevice( &device );
+    SW_EXPECT_EQUAL( 1u, prepareCount );
 }
 
 /**
@@ -395,7 +434,7 @@ SW_TEST_CASE( VulkanAPIVersionTest, DeviceBelowTheShaderTargetIsRejected )
 SW_TEST_CASE( RHIPipelineCacheFileTest, FileIsPerDeviceAndDriver )
 {
     const string hardware = RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", 0x10DEu, 0x2684u, 0x8A3C0000u );
-    SW_EXPECT_TRUE( hardware == "ShaderCache/vk_pipeline_cache_000010de_00002684_000000008a3c0000.bin" );
+    SW_EXPECT_TRUE( hardware == "ShaderCacheSubsystem/vk_pipeline_cache_000010de_00002684_000000008a3c0000.bin" );
     SW_EXPECT_FALSE( hardware == RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", 0x10005u, 0u, 1u ) );              // software(lavapipe)
     SW_EXPECT_FALSE( hardware == RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", 0x10DEu, 0x2684u, 0x8A3C0001u ) ); // 드라이버 갱신
 }

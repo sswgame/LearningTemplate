@@ -3,18 +3,18 @@
 #include "Editor/Panels/Profiler/Model/ProfilerViewModel.h"
 
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Panels/Profiler/Model/EditorTracyLauncher.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Localization/LocText.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor
@@ -24,9 +24,9 @@ namespace sw::editor
     {
     }
 
-    FrameProfiler& ProfilerViewModel::getFrameProfiler()
+    FrameProfilerSubsystem& ProfilerViewModel::getFrameProfiler()
     {
-        return editor::getSubsystem<FrameProfiler>(); // 필수 서비스: 없으면 버그
+        return editor::getSubsystem<FrameProfilerSubsystem>(); // 필수 서비스: 없으면 버그
     }
 
     MemoryProfiler* ProfilerViewModel::findMemoryProfiler()
@@ -36,7 +36,7 @@ namespace sw::editor
 
     IRHIDevice* ProfilerViewModel::findRHIDevice()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViews>().getRHIDevice();
+        return editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
     }
 
     bool ProfilerViewModel::gatherGPUMemory( ProfilerGPUMemoryViewState& outState )
@@ -56,13 +56,13 @@ namespace sw::editor
 
     uint32 ProfilerViewModel::getWorkerCount()
     {
-        return static_cast<uint32>( editor::getSubsystem<TaskManager>().getWorkerCount() );
+        return static_cast<uint32>( editor::getSubsystem<TaskSubsystem>().getWorkerCount() );
     }
 
 #if !defined( SW_SHIPPING )
     AbsolutePath ProfilerViewModel::takeMergedNetPlayTrace()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySession>().takeUnopenedMergedTrace();
+        return editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySessionSubsystem>().takeUnopenedMergedTrace();
     }
 #endif
 

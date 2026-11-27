@@ -4,11 +4,11 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Panels/Memory/MemoryPanel.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 
 namespace sw::editor
 {
@@ -19,8 +19,8 @@ namespace sw::editor
             /** @brief 열린 Memory 창입니다. 없거나 닫혀 있으면 nullptr 입니다. */
             static const MemoryPanel* findOpenPanel( const utf8* pWatch )
             {
-                const EditorPanelManager* pPanels = getWatchPanelManager( pWatch );
-                const MemoryPanel*        pPanel  = pPanels != nullptr ? pPanels->findPanel<MemoryPanel>() : nullptr;
+                const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( pWatch );
+                const MemoryPanel*                  pPanel  = pPanels != nullptr ? pPanels->findPanel<MemoryPanel>() : nullptr;
                 return pPanel != nullptr && pPanel->isOpen() ? pPanel : nullptr;
             }
 

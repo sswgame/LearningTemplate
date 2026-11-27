@@ -9,7 +9,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
@@ -53,7 +53,7 @@ namespace
             for ( uint32 fileIndex = 0; fileIndex < fileCount; ++fileIndex )
             {
                 const AbsolutePath absPath = root.join( makeAssetID( fileIndex ) );
-                if ( FileUtil::writeTextFile( absPath, makeText( fileIndex, fileCount ) ) == false )
+                if ( FileUtil::writeTextFile( absPath, makeText( fileIndex, fileCount ) ).has_value() == false )
                     return false;
             }
             return true;
@@ -94,7 +94,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCostBySize, ._tags = "bench", ._disabled
         {
             string changedText = Internal::makeText( fileCount / 2, fileCount );
             changedText.append( repeat + 1, ' ' );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( changedID ), changedText ) );
+            SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( changedID ), changedText ).has_value() );
             const int64 refreshStart = MonotonicClock::nowNanoseconds();
             index.applyChanges( root, { changedID } );
             refreshNanoseconds += MonotonicClock::nowNanoseconds() - refreshStart;

@@ -1,16 +1,16 @@
 /**
  * @file LocalizationSheet.h
  * @brief 로컬라이제이션 프로젝트를 펼친 표(원문 · 번역 줄)와 게임 데이터 XML 파일 항목 — 값(읽고 쓰는 동작은 `EditorDataTableCommands.h`).
- * @details 값만 둔다: 백그라운드 잡(`EditorBackgroundIO.h`)과 Data Table 패널 Model 이 표를 값으로 들 때 파일 IO 커맨드를 끌어오지 않게 가른다(MVVM View include 계약, `docs/agents/EditorUI.md`).
+ * @details 값만 둔다: 백그라운드 잡(`EditorAssetIndexJob.h`)과 Data Table 패널 Model 이 표를 값으로 들 때 파일 IO 커맨드를 끌어오지 않게 가른다(MVVM View include 계약, `docs/agents/EditorUI.md`).
  *          `LocalizationRecord` 의 판정 함수 본문은 `EditorDataTableCommands.cpp` 에 있다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Localization/LocalizationDocuments.h"
+#include "Engine/Localization/LocalizationProject.h"
 
 namespace sw::editor
 {

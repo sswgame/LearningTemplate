@@ -6,9 +6,9 @@
 
 #include "DevTools/Profiling/ProfilerTraceExport.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #if !defined( SW_SHIPPING )
 namespace sw
@@ -19,7 +19,7 @@ namespace sw
         [[nodiscard]] bool readTraceRecording( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
-            outValue = ProfilerTraceExport::isRecording( engine::getSubsystem<FrameProfiler>() ) ? 1.0 : 0.0;
+            outValue = ProfilerTraceExport::isRecording( engine::getSubsystem<FrameProfilerSubsystem>() ) ? 1.0 : 0.0;
             return true;
         }
     } // namespace

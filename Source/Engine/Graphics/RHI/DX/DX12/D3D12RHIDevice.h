@@ -9,10 +9,10 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Foundation/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RHI/Backend/FrameSlotFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessReadSlot.h"
@@ -27,7 +27,7 @@
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHISwapChain.h"
-#include "Engine/Graphics/RHI/DX/DXGIFormat.h"
+#include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
@@ -195,6 +195,8 @@ namespace sw
 
         /** @brief D3D12MA 가 DXGI `QueryVideoMemoryInfo` 로 읽은 이 프로세스의 사용량(로컬과 비로컬)과 로컬 예산을 채웁니다. 할당기가 없으면 false 입니다. */
         [[nodiscard]] bool queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
+        /** @brief D3D12MA 메모리 세그먼트 그룹(0 로컬 · 1 비로컬)마다의 통계입니다(`CalculateStatistics` 의 MemorySegmentGroup · `GetBudget`). 할당기가 없으면 비어 있다. */
+        [[nodiscard]] optional<vector<RHIMemoryHeapStats>> queryGPUMemoryHeaps() const override;
 
         bool isFrameStarted() const override { return _frameStreamState._bRecording != SW_FALSE; } // 제거된 장치의 beginFrame 은 리스트를 열지 못한다
         /** @brief `ID3D12Device5::RemoveDevice` 로 장치를 제거합니다. 이후 펜스는 끝난 값(UINT64_MAX)을 돌려주고 호출은 DXGI_ERROR_DEVICE_REMOVED 로 실패한다. */
@@ -965,9 +967,7 @@ namespace sw
             D3D12_GPU_VIRTUAL_ADDRESS              _address{ 0 };
             const volatile uint32*                 _pMapped{ nullptr };
         };
-        BreadcrumbTrack _arrBreadcrumb[kBreadcrumbQueueCount];
-        /// @brief blitTexture 포맷이나 크기 불일치 경고를 한 번만 남기기 위한 래치입니다. 병렬 기록 워커가 함께 쓰므로 atomic 입니다.
-        atomic<uint8>                     _bBlitMismatchLogged;
+        BreadcrumbTrack                   _arrBreadcrumb[kBreadcrumbQueueCount];
         uint8 _bOnlineHeapExhaustedLogged SW_GUARDED_BY( _onlineBlockMutex ); ///< 온라인 힙이 바닥났다는 경고를 한 번만 남기기 위한 래치입니다.
         /// @brief 엔진이 켜기 전에는 힙도 만들지 않습니다. 계측에는 비용이 듭니다. `setTimestampEnabled` 는 어느 스레드에서나 부를 수 있어 atomic 입니다.
         atomic<uint8>  _bTimestampEnabled;

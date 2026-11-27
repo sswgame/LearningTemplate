@@ -184,10 +184,10 @@ namespace sw::editor
         return counterpart;
     }
 
-    bool BonePoseEditModel::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool BonePoseEditModel::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         ReferencePoseOverride loaded;
-        if ( loaded.loadFromXMLText( xmlText, sourceName ) == false )
+        if ( loaded.loadFromDetachedText( xmlText, sourceName ) == false )
             return false;
         _override = std::move( loaded );
         _state.reset( _override.saveToXMLText() );
@@ -197,12 +197,12 @@ namespace sw::editor
     bool BonePoseEditModel::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        if ( FileUtil::readTextFile( absolutePath, text ) == false )
+        if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "BonePoseEditModel.ReferencePoseFileCould", "Reference pose file could not be read: %#", string( absolutePath.str() ).c_str() );
             return false;
         }
-        return loadFromXMLText( text, absolutePath.str() );
+        return loadFromDetachedText( text, absolutePath.str() );
     }
 
     void BonePoseEditModel::clear()

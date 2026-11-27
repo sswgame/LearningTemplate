@@ -18,14 +18,14 @@
 #include "Engine/Navigation/NavMeshAsset.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavMeshSettings.h"
-#include "Engine/Navigation/Scene/NavGeometryContributor.h"
-#include "Engine/Navigation/Scene/SceneNavigation.h"
+#include "Engine/Navigation/Scene/NavGeometryContributorRegistry.h"
+#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
@@ -63,7 +63,7 @@ namespace sw
                             bAreaSet                   = true;
                             const optional<uint8> area = settings.findAreaIndex( pModifier->getAreaName() );
                             if ( area.has_value() == false )
-                                SW_LOG_ERROR_ID( "SceneNavigation.NavMeshModifierNamesUnknown", "NavMesh modifier on '%#' names unknown area '%#' - baked as plain ground", pCurrent->getName().c_str(),
+                                SW_LOG_ERROR_ID( "SceneNavigationSubsystem.NavMeshModifierNamesUnknown", "NavMesh modifier on '%#' names unknown area '%#' - baked as plain ground", pCurrent->getName().c_str(),
                                                  pModifier->getAreaName().c_str() );
                             result._area = area.value_or( uint8{ 0 } );
                         }

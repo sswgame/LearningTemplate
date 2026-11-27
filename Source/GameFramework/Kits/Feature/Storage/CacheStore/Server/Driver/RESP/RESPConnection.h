@@ -9,18 +9,19 @@
  *          - 연결이 열리기 전에 보낸 명령은 모아 두었다가 열리면 AUTH 다음에 보낸다. 연결이 닫히면 기다리던 태그마다 정확히 한 번 실패 답을 낸다.
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/StreamTypes.h"
-#include "Core/Time/Clock.h"
+#include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/Time/ExponentialBackoff.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCodec.h"
+#include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPParser.h"
 
 namespace sw
 {
@@ -119,8 +120,9 @@ namespace sw
         deque<RESPCommandTag>        _listAwaitTag;
         EventBuffer<RESPReplyRecord> _replyRecordBuffer;
         EventBuffer<RESPValue>       _pushValueBuffer;
-        vector<uint8>                _pendingSendBytes; ///< 연결이 열리기 전에 모은 평문이다
-        vector<uint8>                _plainBytes;
+        SecretBuffer                 _pendingSendBytes;   ///< 연결이 열리기 전에 모은 평문이다(첫 명령이 `AUTH` 다)
+        SecretBuffer                 _plainBytes;         ///< 보낼 명령. 보낸 뒤 지운다
+        SecretBuffer                 _receivedPlainBytes; ///< TLS 가 푼 답(`ITLSSession::readPlaintext` 는 지우는 버퍼에만 꺼낸다)
         vector<uint8>                _cipherBytes;
         unique_ptr<ITLSSession>      _tlsSession;
         StreamConnectionHandle       _handle;

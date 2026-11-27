@@ -4,9 +4,9 @@
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/Config/EditorThemeKey.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeActions.h"
+#include "Editor/Common/Config/EditorThemeColorKey.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
 #include "Engine/Graphics/Texture/Texture2D.h"
 
@@ -23,7 +23,7 @@ namespace sw::editor
             /** @brief 원본 이미지는 임포트한 DDS 를, 엔진 텍스처는 그 자신을 미리 본다. 산출물 자리가 없는 원본(`textures_raw/` 밖)은 미리보기가 없다. */
             virtual string findImagePreviewPath( string_view path ) const override
             {
-                return string_view( FileUtil::getExtension( path ) ) == TextureImporter::kImportedExtension ? string( path ) : TextureImporter::makeImportedTexturePath( path );
+                return string_view( PathText::getExtension( path ) ) == TextureImporter::kImportedExtension ? string( path ) : TextureImporter::makeImportedTexturePath( path );
             }
 
             virtual bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const override

@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestRunner.h"
 
 #include "Editor/SelfTest/Model/EditorTestOutputParser.h"

@@ -7,9 +7,9 @@
  *   매니저는 생성자에서 등록 테이블을 훑어 캐시를 모두 만들어 소유합니다(코드로 만드는 값 테이블 `WeakInternCache` 파생도 같다). 타입으로 찾을 때는 `getAssetCache<T>()` 를 씁니다.
  *   제외(수명이 다름):
  *   - AssetPaths: Content/ 경로 해석만 합니다(소유권 없음)
- *   - ShaderCache: 셰이더 컴파일 결과 캐시(RHI)
- *   - ConfigManager: Config/ 호스트 JSON(Content/ 아님)
- *   - StringTable, SceneManager
+ *   - ShaderCacheSubsystem: 셰이더 컴파일 결과 캐시(RHI)
+ *   - ConfigSubsystem: Config/ 호스트 JSON(Content/ 아님)
+ *   - StringTable, SceneSubsystem
  *   - 파일 감시와 에셋 핫 리로드: 개발 기능이라 에디터가 소유합니다(Editor/Common/Workspace).
  *     배포본에는 에디터가 없으므로 감시 스레드도 없습니다.
  */
@@ -26,7 +26,7 @@
 #include "Core/Task/TaskDelegate.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentSource.h"
@@ -68,7 +68,7 @@ namespace sw
          *               프리팹)를 다시 읽거나 소스와 어긋난 것을 읽습니다.
          * @return 팩을 하나라도 마운트했으면 true 입니다(느슨한 `Content/` 트리만 있으면 false).
          *
-         * @details 호스트 게임 프리셋(`ConfigManager` 가 `GameConfig` 를 읽은 뒤)에 불러야 한다. "game" 토큰은 `GameConfig._packRoot`
+         * @details 호스트 게임 프리셋(`ConfigSubsystem` 가 `GameConfig` 를 읽은 뒤)에 불러야 한다. "game" 토큰은 `GameConfig._packRoot`
          *          로 풀리므로, 그 전에 부르면 게임 도메인이 통째로 빠진 채
          *          engine 과 common 팩만 로드된다.
          *
@@ -100,7 +100,7 @@ namespace sw
         /** @brief 스트리밍 큐의 완료 기록을 비웁니다. 캐시는 참조가 0 이 되는 시점에 스스로 지우므로 여기서는 할 일이 없습니다. */
         void garbageCollectUnusedAssets();
         /**
-         * @brief 로드 축 태그 · 덮어쓰기 층이 바뀌어 결과가 달라진 리소스(`AssetComposition::takePendingReload`)를 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
+         * @brief 로드 축 태그 · 덮어쓰기 층이 바뀌어 결과가 달라진 에셋(`AssetComposition::takePendingReload`)을 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
          * @details 엔진 루프가 프레임마다 틱 밖(게임 스레드)에서 부른다 — 태그는 틱 중에도 바뀌고(데이터 레이어) 공유 캐시의 다시 읽기(표에서 떼어 냄)는 틱 밖에서만 한다. 배포 구성에도 있다.
          */
         uint32 reloadComposedDependents();
@@ -110,7 +110,7 @@ namespace sw
          */
         size_t collectRetiredAssetVersions();
         /**
-         * @brief 내용이 바뀐 리소스 @p listAssetID(팩을 붙이거나 뗐다 — 모드)를 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
+         * @brief 내용이 바뀐 에셋 @p listAssetID(팩을 붙이거나 뗐다 — 모드)를 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
          * @details 쥔 캐시가 제자리 다시 읽기를 못 하면(`AssetCacheBase::reloadComposed` 가 false 인 GPU 수명 캐시) 그 id 를 @p outListStale 뒤에 덧붙인다.
          *          그 캐시는 옛 내용을 계속 내준다. 부르는 쪽이 오류로 멈출지 정한다(모드는 적용을 거절한다). 게임 스레드, 틱 밖에서 부른다(`reloadComposedDependents` 와 같다).
          */
@@ -185,7 +185,7 @@ namespace sw
          */
         [[nodiscard]] PackChunkState prepareSceneChunks( string_view sceneID );
 
-        /** @brief VFS 에 팩을 마운트하는 리소스 팩 매니저를 반환합니다. */
+        /** @brief VFS 에 팩을 마운트하는 팩 매니저를 반환합니다. */
         PackManager&       getPackManager();
         const PackManager& getPackManager() const;
 
@@ -202,7 +202,7 @@ namespace sw
         /**
          * @brief 걸린 에셋 일(로드 태스크 · 스트리밍 큐 태스크 · 비동기 IO)이 한꺼번에 빌 때까지 기다립니다(게임 스레드, 프레임 경계, 결정적 실행만).
          * @details 셋은 서로를 낳는다(로드가 다른 로드를, IO 완료가 해제 태스크를) — 그래서 셋이 함께 빌 때까지 되풀이한다. 기한은 없다(오래 걸리면
-         *          `TaskManager::waitStage` 가 남은 태스크를 주기적으로 오류로 남긴다). 엔진 전체 대기(`waitAll`)는 무관한 백그라운드 일까지 기다려 쓰지 않는다.
+         *          `TaskSubsystem::waitStage` 가 남은 태스크를 주기적으로 오류로 남긴다). 엔진 전체 대기(`waitAll`)는 무관한 백그라운드 일까지 기다려 쓰지 않는다.
          */
         void finishPendingAssetJobs();
 

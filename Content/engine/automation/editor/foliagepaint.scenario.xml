@@ -3,7 +3,7 @@
 <!--
   에디터 시나리오 — 폴리지 칠하기: 폴리지 배치는 지형 레이어 가중치(밀도 레이어)를 따르므로 지형 브러시로 칠하고 지운다.
   풀의 밀도 레이어는 바탕(0)이다 — 다른 레이어(3)를 칠하면 풀이 줄고(Editor.TerrainFoliageInstances), 그 레이어를 지우개(erase)로 지우면 다시 늘며,
-  Ctrl+Z 두 번이면 처음 수로 돌아온다. 배치는 붓질이 가라앉은 뒤 다시 계산된다(FoliageTerrainFollower). 저장하지 않는다 — 에셋 파일은 그대로다.
+  Ctrl+Z 두 번이면 처음 수로 돌아온다. 배치는 붓질이 가라앉은 뒤 다시 계산된다(FoliageTerrainFollowerSubsystem). 저장하지 않는다 — 에셋 파일은 그대로다.
   실행: App -EnableEditor -scenario=engine/automation/editor/foliagepaint.scenario.xml -unattended
 -->
 <Scenario name="editor.foliagepaint" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">

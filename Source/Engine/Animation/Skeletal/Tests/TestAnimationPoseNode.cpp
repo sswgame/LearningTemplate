@@ -2,14 +2,14 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Animation/Skeletal/AnimationPoseNode.h"
+#include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
-#include "Engine/Animation/Tests/AnimationTestUtil.h"
+#include "Engine/Animation/Tests/TestPlayable.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -132,8 +132,8 @@ namespace
             def._listSection.push_back( AnimationMontageSection{ hashed_string( "Start" ), 0.0f, hashed_string( "Loop" ), {}, {} } );
             def._listSection.push_back( AnimationMontageSection{ hashed_string( "Loop" ), 0.5f, hashed_string( "Loop" ), hashed_string( "Done" ), hashed_string( "End" ) } );
             def._listSection.push_back( AnimationMontageSection{ hashed_string( "End" ), 1.0f, {}, {}, {} } );
-            const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistry>().findType( def._type );
-            if ( pType == nullptr || AnimationPoseNodeRegistry::isSatisfiedBy( *pType, def, "Reload" ) == false )
+            const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
+            if ( pType == nullptr || AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, def, "Reload" ) == false )
                 return nullptr;
             return pType->_create( vector<const IAnimationPlayable*>{ &input }, def, "Reload" );
         }
@@ -146,7 +146,7 @@ namespace
  */
 SW_TEST_CASE( AnimationPoseNodeTest, EngineNodesAreRegistered )
 {
-    const AnimationPoseNodeRegistry& registry = engine::getSubsystem<AnimationPoseNodeRegistry>();
+    const AnimationPoseNodeRegistrySubsystem& registry = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>();
     for ( const utf8* pName : { "BlendPoses", "Mirror", "Montage" } )
     {
         SW_EXPECT_NOT_NULL( registry.findType( hashed_string( pName ) ) );
@@ -202,7 +202,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
 {
     const Skeleton      skeleton = Util::makeArmSkeleton();
     SkeletonMirrorTable table;
-    SW_REQUIRE_TRUE( table.loadFromXMLText( R"(<SkeletonMirrorTable><_listPair><SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /></_listPair></SkeletonMirrorTable>)", "arms" ) );
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<SkeletonMirrorTable><_listPair><SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /></_listPair></SkeletonMirrorTable>)", "arms" ) );
     vector<uint32> listMirrored;
     SW_REQUIRE_TRUE( table.buildBoneMap( skeleton, listMirrored, "arms" ) );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listMirrored.size() );
@@ -258,7 +258,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorTableRejectsBadPairs )
         SkeletonMirrorTable                      table;
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "<SkeletonMirrorTable><_listPair>%#</_listPair></SkeletonMirrorTable>", pPairs );
-        return table.loadFromXMLText( text.view(), "bad" ) && table.buildBoneMap( skeleton, listMirrored, "bad" );
+        return table.loadFromDetachedText( text.view(), "bad" ) && table.buildBoneMap( skeleton, listMirrored, "bad" );
     };
     SW_EXPECT_LOG( "SkeletonMirrorTable.UnknownBone" );
     SW_EXPECT_FALSE( build( R"(<SkeletonMirrorPair _bone="arm_l" _mirroredBone="leg_r" />)" ) );
@@ -277,7 +277,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorTableRejectsBadPairs )
 SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet )
 {
     AnimationGraphAsset graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"WaveMirrored\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>Wave</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"WaveMirrored\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>Wave</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     const Util::SingleClipSource clipSource( hashed_string( "Wave" ), 1.0f );
     AnimationPoseNodeSet         poseNodes;
     SW_REQUIRE_TRUE( poseNodes.rebuild( graph, clipSource ) );
@@ -289,7 +289,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
 
     const Skeleton                  skeleton = Util::makeArmSkeleton();
     shared_ptr<SkeletonMirrorTable> table    = make_shared<SkeletonMirrorTable>();
-    SW_REQUIRE_TRUE( table->loadFromXMLText( Util::kArmMirrorTable, "arms" ) );
+    SW_REQUIRE_TRUE( table->loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
     SkeletonMirrorBoneMap boneMap;
     boneMap.setTable( table );
     const vector<uint32>* pMirrored = boneMap.find( skeleton, "arms" );
@@ -326,7 +326,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     SW_EXPECT_TRUE( Util::isSameRotation( quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, -0.5f ), pose.getBoneTransform( 2u )._rotation ) );
 
     // 표를 다시 읽으면(내용 토큰이 바뀐다) 짝 번호 표를 다시 만든다 — 짝이 없어진 표는 모든 본이 자기 자신이다.
-    SW_REQUIRE_TRUE( table->loadFromXMLText( "<SkeletonMirrorTable><_listPair></_listPair></SkeletonMirrorTable>", "arms" ) );
+    SW_REQUIRE_TRUE( table->loadFromDetachedText( "<SkeletonMirrorTable><_listPair></_listPair></SkeletonMirrorTable>", "arms" ) );
     pMirrored = boneMap.find( skeleton, "arms" );
     SW_REQUIRE_NOT_NULL( pMirrored );
     SW_EXPECT_EQUAL( 1u, ( *pMirrored )[1] );
@@ -338,11 +338,11 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
 SW_TEST_CASE( AnimationPoseNodeTest, GraphMontageStateAdvancesSections )
 {
     AnimationGraphAsset graph;
-    SW_REQUIRE_TRUE( graph.loadFromXMLText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Reload\"><pose_node type=\"Montage\"><inputs><item>ReloadClip</item></inputs><sections>"
-                                            "<section name=\"Start\" start=\"0\" next=\"Loop\"/>"
-                                            "<section name=\"Loop\" start=\"0.5\" next=\"Loop\" branch_param=\"Done\" branch=\"End\"/>"
-                                            "<section name=\"End\" start=\"1\"/>"
-                                            "</sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Reload\"><pose_node type=\"Montage\"><inputs><item>ReloadClip</item></inputs><sections>"
+                                                 "<section name=\"Start\" start=\"0\" next=\"Loop\"/>"
+                                                 "<section name=\"Loop\" start=\"0.5\" next=\"Loop\" branch_param=\"Done\" branch=\"End\"/>"
+                                                 "<section name=\"End\" start=\"1\"/>"
+                                                 "</sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
     const Util::SingleClipSource clipSource( hashed_string( "ReloadClip" ), 1.5f );
     AnimationPoseNodeSet         poseNodes;
     SW_REQUIRE_TRUE( poseNodes.rebuild( graph, clipSource ) );
@@ -391,7 +391,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
     SW_EXPECT_NULL( pMesh->findMirroredBones() ); // 표 없음
 
     shared_ptr<SkeletonMirrorTable> table = make_shared<SkeletonMirrorTable>();
-    SW_REQUIRE_TRUE( table->loadFromXMLText( Util::kArmMirrorTable, "arms" ) );
+    SW_REQUIRE_TRUE( table->loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
     pMesh->setMirrorTable( table );
     const vector<uint32>* pMirrored = pMesh->findMirroredBones();
     SW_REQUIRE_NOT_NULL( pMirrored );
@@ -410,13 +410,13 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
  */
 SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
 {
-    const AnimationPoseNodeRegistry& registry = engine::getSubsystem<AnimationPoseNodeRegistry>();
+    const AnimationPoseNodeRegistrySubsystem& registry = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>();
     for ( const hashed_string& typeName : registry.getTypeNames() )
     {
         AnimationGraphPoseNodeDef def;
         SW_REQUIRE_TRUE( registry.makeDefaultDef( typeName, def ) );
         SW_EXPECT_TRUE( def._type == typeName );
-        SW_EXPECT_TRUE( AnimationPoseNodeRegistry::isSatisfiedBy( *registry.findType( typeName ), def, typeName.c_str() ) );
+        SW_EXPECT_TRUE( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *registry.findType( typeName ), def, typeName.c_str() ) );
 
         AnimationGraphAsset graph;
         AnimationGraphNode& node = graph._listNode.emplace_back();
@@ -424,7 +424,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
         node._id                 = 1;
         node._poseNode           = def;
         AnimationGraphAsset reread;
-        SW_EXPECT_TRUE( reread.loadFromXMLText( graph.toXML() ) );
+        SW_EXPECT_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
     }
     AnimationGraphPoseNodeDef unknown;
     SW_EXPECT_LOG( "AnimationPoseNode.PoseNodeTypeUnknown" );

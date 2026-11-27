@@ -2,10 +2,11 @@
 
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Server/SQLServiceStore.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/LogContext.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriver.h"
+#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"
 
@@ -31,19 +32,21 @@ namespace sw
 
             static ServiceStoreResult toStoreResult( SQLResult result )
             {
-                switch ( result )
-                {
-                    case SQLResult::Ok:
-                        return ServiceStoreResult::Ok;
-                    case SQLResult::Constraint:
-                    case SQLResult::SerializationFailure:
-                        return ServiceStoreResult::Conflict;
-                    case SQLResult::Busy:
-                    case SQLResult::ConnectionLost:
-                    case SQLResult::Error:
-                        return ServiceStoreResult::Unavailable;
-                }
-                return ServiceStoreResult::Unavailable;
+                // 줄 순서는 `SQLResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
+                static constexpr auto kArrResult = makeKeyedEnumTable<SQLResult, ServiceStoreResult>( {
+                    {                  SQLResult::Ok,          ServiceStoreResult::Ok},
+                    // Ok
+                    {          SQLResult::Constraint,    ServiceStoreResult::Conflict},
+                    // Constraint
+                    {SQLResult::SerializationFailure,    ServiceStoreResult::Conflict},
+                    // SerializationFailure
+                    {                SQLResult::Busy, ServiceStoreResult::Unavailable},
+                    // Busy
+                    {      SQLResult::ConnectionLost, ServiceStoreResult::Unavailable},
+                    // ConnectionLost
+                    {               SQLResult::Error, ServiceStoreResult::Unavailable},
+                } ); // Error
+                return kArrResult[result];
             }
 
             static SQLValue makeTableValue( const hashed_string& table ) { return SQLValue::makeText( string_view( table.c_str(), table.size() ) ); }

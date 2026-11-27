@@ -15,7 +15,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/ReflectionContainers.h"
+#include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -1002,7 +1002,7 @@ namespace sw
     bool DataInheritance::collectChildren( const AbsolutePath& contentRoot, string_view baseID, const vector<string>& listExtension, vector<string>& outListChildID )
     {
         outListChildID.clear();
-        const string normalizedBase = FileUtil::normalizePath( baseID ).str();
+        const string normalizedBase = PathText::normalizePath( baseID ).str();
         for ( const string& extension : listExtension )
         {
             vector<AbsolutePath> listFile;
@@ -1015,8 +1015,8 @@ namespace sw
                     return false;
                 const string basePath = findBasePath( text );
                 string       relativePath;
-                if ( basePath.empty() == false && FileUtil::normalizePath( basePath ).str() == normalizedBase && FileUtil::tryMakePathUnderRoot( contentRoot.str(), filePath.str(), relativePath ) )
-                    outListChildID.push_back( FileUtil::normalizePath( relativePath ).str() );
+                if ( basePath.empty() == false && PathText::normalizePath( basePath ).str() == normalizedBase && PathText::tryMakePathUnderRoot( contentRoot.str(), filePath.str(), relativePath ) )
+                    outListChildID.push_back( PathText::normalizePath( relativePath ).str() );
             }
         }
         VectorUtil::sort( outListChildID );

@@ -2,11 +2,11 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 
 using namespace sw;
@@ -85,9 +85,9 @@ SW_TEST_CASE( InputMapLayerStackTest, EntriesSurviveReload )
     const utf8* const   pText = R"(<InputMap><layers><layer name="Gameplay"/><layer name="OnFoot" enabled="0"/></layers></InputMap>)";
     InputMap            map;
     const hashed_string onFoot( "OnFoot" );
-    SW_REQUIRE_TRUE( map.loadFromXMLText( pText, "InputMapLayerStackTest" ) );
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( pText, "InputMapLayerStackTest" ) );
     Subscription pawn = map.pushLayer( onFoot );
-    SW_REQUIRE_TRUE( map.loadFromXMLText( pText, "InputMapLayerStackTest" ) );
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( pText, "InputMapLayerStackTest" ) );
     SW_EXPECT_TRUE( map.isLayerEnabled( onFoot ) );
     pawn.reset();
     SW_EXPECT_FALSE( map.isLayerEnabled( onFoot ) );
@@ -99,8 +99,8 @@ SW_TEST_CASE( InputMapLayerStackTest, EntriesSurviveReload )
 SW_TEST_CASE( InputMapLayerStackTest, SharedLayerCoversEveryUser )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shared.input.xml" ), R"(<InputMap><layers><layer name="Gameplay"/><layer name="OnFoot" enabled="0"/></layers></InputMap>)" ) );
-    InputManager        input;
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shared.input.xml" ), R"(<InputMap><layers><layer name="Gameplay"/><layer name="OnFoot" enabled="0"/></layers></InputMap>)" ).has_value() );
+    InputSubsystem      input;
     const hashed_string cutscene( "Cutscene" );
     const hashed_string onFoot( "OnFoot" );
     const hashed_string gameplay( "Gameplay" );

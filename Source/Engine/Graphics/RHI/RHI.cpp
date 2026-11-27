@@ -10,7 +10,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Graphics/RHI/RHIBackendRegistry.h"
+#include "Engine/Graphics/RHI/RHIBackendRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
@@ -203,8 +203,8 @@ namespace sw
             info._arrStoreOp[colorIndex]     = pTargets[colorIndex]._storeOp;
             info._arrClearColor[colorIndex]  = pTargets[colorIndex]._clearColor;
         }
-        info._colorTargetCount = count;
-        info._bBindColor       = count > 0 ? SW_TRUE : SW_FALSE;
+        info.getColorTargetCount() = count;
+        info._bBindColor           = count > 0 ? SW_TRUE : SW_FALSE;
         return beginInfo;
     }
 
@@ -237,43 +237,6 @@ namespace sw
         _info._width  = width;
         _info._height = height;
         return *this;
-    }
-
-    bool validateTextureRegionUpload( RHIFormat format, uint32 textureWidth, uint32 textureHeight, uint32 mipLevels, uint32 arraySize,
-                                      const RHITextureRegionUploadDesc& desc, uint32& outRowBytes )
-    {
-        const uint32 bytesPerPixel = RHIFormatUtil::getBytesPerPixel( format );
-        if ( bytesPerPixel == 0 )
-        {
-            SW_LOG_ERROR_ID( "RHI.RegionUploadRejected", "submitTextureRegionUpload: format %# is compressed, depth or unknown", static_cast<uint32>( format ) );
-            return false;
-        }
-        const bool bInvalidUploadRegion = desc._mip >= mipLevels || desc._arraySlice >= arraySize || desc._width == 0 || desc._height == 0;
-        if ( bInvalidUploadRegion )
-        {
-            SW_LOG_ERROR_ID( "RHI.RegionUploadRejected", "submitTextureRegionUpload: mip %# of %#, slice %# of %#, or an empty %#x%# region", desc._mip, mipLevels, desc._arraySlice, arraySize,
-                             desc._width, desc._height );
-            return false;
-        }
-        const uint32 mipWidth  = ( textureWidth >> desc._mip ) > 0 ? ( textureWidth >> desc._mip ) : 1u;
-        const uint32 mipHeight = ( textureHeight >> desc._mip ) > 0 ? ( textureHeight >> desc._mip ) : 1u;
-        // 더하기가 넘치지 않게 뺄셈으로 비교한다(x + width 가 uint32 를 넘으면 안쪽으로 보인다).
-        const bool bInsideX = desc._x < mipWidth && desc._width <= mipWidth - desc._x;
-        const bool bInsideY = desc._y < mipHeight && desc._height <= mipHeight - desc._y;
-        if ( bInsideX == false || bInsideY == false )
-        {
-            SW_LOG_ERROR_ID( "RHI.RegionUploadRejected", "submitTextureRegionUpload: region (%#,%# %#x%#) is outside the %#x%# mip %#", desc._x, desc._y, desc._width, desc._height, mipWidth,
-                             mipHeight, desc._mip );
-            return false;
-        }
-        outRowBytes                = desc._width * bytesPerPixel;
-        const uint64 requiredBytes = static_cast<uint64>( outRowBytes ) * desc._height;
-        if ( desc._pData == nullptr || desc._sizeBytes < requiredBytes )
-        {
-            SW_LOG_ERROR_ID( "RHI.RegionUploadRejected", "submitTextureRegionUpload: %# bytes for %# rows of %# bytes", desc._sizeBytes, desc._height, outRowBytes );
-            return false;
-        }
-        return true;
     }
 
     bool RHI::findCommandLineBackend( const CommandLine& commandLine, RHIBackend& outBackend )
@@ -354,7 +317,7 @@ namespace sw
         gv_rhiBackend = currentBackend;
         SW_LOG_INFO_ID( "RHI.InitializingRHIBackend", "Initializing RHI with backend: %#", getBackendTypeName( currentBackend ) );
 
-        _device = engine::getSubsystem<RHIBackendRegistry>().createDevice( currentBackend );
+        _device = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( currentBackend );
         if ( _device == nullptr )
         {
             SW_LOG_ERROR_ID( "RHI.FailedCreateRHIDevice", "Failed to create RHI Device!" );
@@ -387,7 +350,7 @@ namespace sw
             _device.reset();
         }
         // 디바이스가 모두 사라진 뒤에 MODULE DLL 을 내린다. 그래야 FreeLibrary 가 안전하다.
-        engine::getSubsystem<RHIBackendRegistry>().unloadModules();
+        engine::getSubsystem<RHIBackendRegistrySubsystem>().unloadModules();
     }
 
     bool RHI::recreateSurfaceForSwap( IRenderSurface* pSurface, const RHIBackend previousBackend, const RHIBackend nextBackend )
@@ -424,7 +387,7 @@ namespace sw
         }
 
         gv_rhiBackend = backend;
-        _device       = engine::getSubsystem<RHIBackendRegistry>().createDevice( backend );
+        _device       = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( backend );
         if ( _device == nullptr )
             return false;
 

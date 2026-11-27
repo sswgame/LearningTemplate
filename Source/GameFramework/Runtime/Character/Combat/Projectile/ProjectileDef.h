@@ -1,16 +1,17 @@
 /**
  * @file ProjectileDef.h
- * @brief 날아가는 것 한 종류(`ProjectileDef`), 탄 값 수정자(`ShotModifierDef`), 탄과 표면의 맞음 표(`ProjectileImpactDef`)와 그 카탈로그(projectiles.xml)를 정의합니다.
+ * @brief 날아가는 것 한 종류(`ProjectileDef`), 탄 값 수정자(`ShotModifierDef`)와 그 카탈로그(projectiles.xml)를 정의합니다.
  * @details 무기(`WeaponDef`)는 쏘는 법만, 탄은 날아가는 법 · 피해 · 궤적 · 맞을 때의 동작만 가진다. 그래서 무기 N 종과 탄 M 종이 파일 N + M 줄로 조합된다.
  *          무기가 어떤 탄을 받는지는 조합 표가 아니라 탄의 태그에 대한 조건식이다(`WeaponDef::_accepts`). 표로 적으면 M × N 이 그대로 돌아온다.
- *          맞음 효과는 탄과 표면의 조합이라 탄이 들지 않고 맞음 표에서 찾는다(언리얼 Physical Material 의 표면 반응, 유니티 탄 정의 ScriptableObject 와 같은 방향 — 기억에 의존한 비교).
+ *          맞음 효과는 탄과 표면의 조합이라 탄이 들지 않고 표면 종류 표의 반응 표(`SurfaceKindDef::findReaction`, 사건 `ProjectileHit`, 탄 태그 조건)에서 찾는다
+ *          (언리얼 Physical Material 의 Surface Type 에 거는 반응과 같은 자리).
  *          탄 항목은 `_base` 로 다른 탄을 물려받는다(`Content/engine/settings/datacataloginheritance.xml` 의 `ProjectileCatalog` 줄).
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
@@ -18,7 +19,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -81,7 +82,7 @@ namespace sw
         PROPERTY()
         string _when{}; ///< 맞은 쪽 문맥에 대한 조건식(비면 늘 부른다). 그냥 이름은 태그(`tag`)다
         PROPERTY( Required )
-        string _call{}; ///< 동작 어휘의 호출(`flag.add(hits, 1)`)
+        string _call{}; ///< 동작의 호출(`flag.add(hits, 1)`)
     };
 
     /** @brief 컴파일한 맞음 동작 하나입니다. 부를 때 글을 보지 않습니다. */
@@ -109,7 +110,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id;
         PROPERTY( Name = "tags" )
-        vector<TagID> _listTag; ///< 무기의 받음 조건(`accepts`)과 맞음 표(`ProjectileImpactDef::_when`)가 묻는 태그(`Ammo.Rifle`, `Ammo.Incendiary`)
+        vector<TagID> _listTag; ///< 무기의 받음 조건(`accepts`)과 표면 반응 표의 탄 맞음 줄(`SurfaceReactionDef::_listRequiredTag`)이 묻는 태그(`Ammo.Rifle`, `Ammo.Incendiary`)
         PROPERTY( Min = 0.0 )
         float32 _damage; ///< 한 발(산탄이면 한 알)의 피해
         PROPERTY( Min = 0.0, Units = "m/s" )
@@ -158,34 +159,8 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 탄과 표면의 맞음 표 한 줄입니다. `<Impact id="body_fire" surface="Body" when="Ammo.Incendiary" color="4,1,0.2,1" size="0.3"/>`.
-     * @details 위에서 아래로 처음 맞는 줄이 이긴다 — 특정한 줄(조건 있음)을 일반 줄(조건 없음)보다 위에 적는다. 표면 이름은 게임이 정한다(`Body`, `Cover`).
-     */
-    REFLECT()
-    struct SW_GF_API ProjectileImpactDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Required )
-        hashed_string _surface{};
-        PROPERTY()
-        string _when{}; ///< 탄 태그에 대한 조건식(비면 모든 탄). 그냥 이름은 태그다
-        PROPERTY()
-        float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( Min = 0.0, Units = m )
-        float32 _size{ 0.1f };
-
-        ConditionExpr _whenExpr{}; ///< `_when` 을 읽을 때 컴파일한 것
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
      * @class ProjectileCatalog
-     * @brief `<ProjectileCatalog><Projectile id="rifle_round" tags="Ammo.Rifle" damage="14" range="90"/><Impact id="body" surface="Body" .../></ProjectileCatalog>` 를 읽습니다.
+     * @brief `<ProjectileCatalog><Projectile id="rifle_round" tags="Ammo.Rifle" damage="14" range="90"/></ProjectileCatalog>` 를 읽습니다.
      * @details 틀린 칸 · 틀린 식 · 모르는 동작 이름은 그 줄을 넣지 않는 오류다(자르지 않는다).
      */
     class SW_GF_API ProjectileCatalog : public GameCatalog<ProjectileDef, XMLCatalog<ProjectileCatalog>>
@@ -196,21 +171,10 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(공유 캐시 등록 줄과 팩 경로가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "projectiles";
 
-        ProjectileCatalog();
-
-        /** @brief 표면 @p surface 에 탄 태그 @p projectileTags 가 맞을 때의 줄입니다. 위에서 처음 맞는 줄이고, 없으면 nullptr 입니다. */
-        const ProjectileImpactDef* findImpact( const hashed_string& surface, const TagContainer& projectileTags ) const;
-        /** @brief 맞음 표 전체입니다. */
-        const vector<ProjectileImpactDef>& getImpacts() const { return _listImpact; }
-
     private:
         static constexpr const utf8* kXMLRootName = "ProjectileCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadProjectile( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadImpact( const XMLNode& node, string_view sourceName );
-
-    private:
-        vector<ProjectileImpactDef> _listImpact;
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadProjectile( const XMLNode& node, ValidationContext& context );
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ProjectileCatalog>::acquire` 로 한 벌을 받습니다. */

@@ -7,12 +7,12 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Character/Fit/BodyShape.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/Character/Fit/BodyShapeSet.h"
 #include "Engine/Character/Fit/FitSolver.h"
 #include "Engine/Character/Fit/MergedMesh.h"
 #include "Engine/Character/Fit/SurfaceBVH.h"
-#include "Engine/Character/Fit/SurfaceTransfer.h"
+#include "Engine/Character/Fit/SurfaceBinding.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 
 namespace sw

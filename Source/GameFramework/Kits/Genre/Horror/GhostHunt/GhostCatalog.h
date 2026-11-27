@@ -4,9 +4,9 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -238,9 +238,9 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "GhostHunt"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadVacuum( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadFurniture( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadVacuum( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadFurniture( const XMLNode& node, ValidationContext& context );
 
     private:
         GhostFlashlightDef             _flashlight;

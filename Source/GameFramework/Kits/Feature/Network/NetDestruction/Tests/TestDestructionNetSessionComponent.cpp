@@ -1,23 +1,23 @@
 #include "pch.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Tests/FakeNetPeers.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLink.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionNetSessionComponent.h"
-#include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionReplication.h"
+#include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 
 #include <limits>
 
@@ -78,7 +78,7 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, ServerSessionUpdatesOncePerFra
     link._pPeers  = &peers;
     link._pRouter = &router;
     link._role    = NetLinkRole::Server;
-    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetLink>().bind( link, 0 ) );
+    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) );
     DestructionNetSessionComponent*     pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
     DestructionTickReaderTestComponent* pReader    = manager.createGameObject( hashed_string( "Reader" ) )->addComponent<DestructionTickReaderTestComponent>();
     pReader->_pSession                             = pComponent;

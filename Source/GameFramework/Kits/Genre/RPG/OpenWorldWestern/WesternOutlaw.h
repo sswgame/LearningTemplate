@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
@@ -16,10 +16,10 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
-#include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternLaw.h"
+#include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
 namespace sw
 {
@@ -71,7 +71,7 @@ namespace sw
     class LootCatalog;
     class ReputationState;
     class Wallet;
-    class WeatherSystem;
+    class WeatherState;
     class WorldClock;
 
     /** @brief 플레이어가 세상에 하는 일 하나의 종류입니다(씬의 `WesternDeedComponent` 가 데이터로 고른다). */
@@ -129,7 +129,7 @@ namespace sw
          * @return 카탈로그가 없거나, 전리품을 적은 동물이 있는데 전리품 카탈로그 · 가방이 없거나, 지역이 카탈로그에 없거나, 생존 수치를 열지 못하면 오류를 남기고 false 입니다(시작하지 않는다).
          */
         [[nodiscard]] bool initialize( const WesternCatalog& catalog, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock, GameFlags& flags,
-                                       WeatherSystem& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature,
+                                       WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature,
                                        const AIPerceptionSettings& sight );
         /** @brief 빌린 카탈로그만 @p catalog 로 바꿉니다(지갑 · 평판 · 시계는 그대로). 법 · 생존 · 동물은 이어 읽는 `readState` 가 새 판으로 다시 연다 — 읽기 앞에서만 부른다. */
         void rebindCatalog( const WesternCatalog& catalog );
@@ -183,7 +183,7 @@ namespace sw
         ReputationState*           _pReputation; ///< 빌린 평판(`initialize` 뒤 늘 있다)
         WorldClock*                _pClock;      ///< 빌린 시계(`initialize` 뒤 늘 있다)
         GameFlags*                 _pFlags;      ///< 빌린 플래그(`initialize` 뒤 늘 있다)
-        WeatherSystem*             _pWeather;    ///< 빌린 날씨(`initialize` 뒤 늘 있다)
+        WeatherState*              _pWeather;    ///< 빌린 날씨(`initialize` 뒤 늘 있다)
         Inventory*                 _pInventory;  ///< 빌린 가방(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
         SW_TRANSIENT hashed_string _regionID;
         const WesternCatalog*      _pCatalog;

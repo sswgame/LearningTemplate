@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Action/ActionCombat/Client/ActionCombatRoomHUDComponent.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -15,8 +15,8 @@
 
 #include "GameFramework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
 #include "GameFramework/Kits/Genre/Action/ActionCombat/Client/ActionCombatRoomHUDViewModel.h"
-#include "GameFramework/Runtime/Character/Combat/Damage/DamageEvents.h"
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
+#include "GameFramework/Runtime/Character/Combat/Damage/DamageAppliedEvent.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "GameFramework/Runtime/Foundation/Presentation/IHUDViewModelBinder.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -48,7 +48,7 @@ namespace sw
     {
         Component::onRegister( manager );
         // 시작(beginPlay)이 아니라 등록에서 구독한다 — 디렉터가 먼저 시작해 첫 룸의 문을 잠그면 그 이벤트를 놓친다.
-        EventDispatcher* const pDispatcher = game::findSubsystem<EventDispatcher>();
+        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return;
         _gateSubscription     = pDispatcher->subscribe<ClearGateStateChangedEvent>( gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const ClearGateStateChangedEvent& )>, &ActionCombatRoomHUDComponent::onGateStateChanged, this ) );

@@ -8,13 +8,14 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Config/ConfigFileID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
 {
@@ -35,11 +36,14 @@ namespace sw::editor
         string _rootEnvironment;
 
         /** @brief 둘 중 하나만 적었는지 봅니다 — 둘 다 적으면 어느 쪽이 이기는지가 숨은 규칙이 된다(DDC 층과 같은 규칙). */
-        [[nodiscard]] expected<void> validate() const
+        void validate( ValidationContext& context ) const
         {
             if ( _root.empty() == _rootEnvironment.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the source store needs exactly one of _root or _rootEnvironment", kConfigFile.getPath() } );
-            return {};
+            {
+                context.addError( "AssetSourceStoreConfig.Invalid", "the source store needs exactly one of _root or _rootEnvironment" );
+                return;
+            }
+            return;
         }
     };
 

@@ -9,9 +9,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Asset/AssetImportDigest.h"
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -29,10 +29,10 @@ namespace sw::editor
     {
         struct HeightfieldImporterInternal
         {
-            static constexpr string_view kImportedFolder    = "heightfields";
-            static constexpr string_view kImportStampHeader = "SWHEIGHTFIELDIMPORT 1";
-            static constexpr string_view kHoleSuffix        = "_holes";
-            static constexpr string_view kSplatSuffix       = "_splat";
+            static constexpr string_view kImportedFolder     = "heightfields";
+            static constexpr string_view kImportDigestHeader = "SWHEIGHTFIELDIMPORT 1";
+            static constexpr string_view kHoleSuffix         = "_holes";
+            static constexpr string_view kSplatSuffix        = "_splat";
             /// 레이어 4..7 의 곁 파일 접미사(`x_splat.png` 옆의 `x_splat1.png`). 없으면 레이어 4..7 은 0 이다.
             static constexpr string_view kSplatHighSuffix = "_splat1";
             /** @brief 임포트 동작을 바꾸면 올립니다. 모든 스탬프가 어긋나 한 번 다시 임포트합니다. */
@@ -50,37 +50,6 @@ namespace sw::editor
             static AbsolutePath makeHighSplatPath( const AbsolutePath& sourcePath )
             {
                 return sourcePath.removeExtension().appendSuffix( "1.png" );
-            }
-
-            /**
-             * @brief 바뀐 파일(콘텐츠 루트 기준)이 영향을 주는 원본의 경로 후보를 반환합니다. 곁 파일은 그것을 쓰는 원본으로 옮기고(원본 해시에 들어간다), 그 밖에는 그 파일 자신입니다.
-             * @details 후보 중 폴더에 없는 것은 일괄 임포트의 범위가 무시한다. 구멍 마스크의 원본은 `.png` 일 수도 `.r16` 일 수도 있어 둘 다 담는다.
-             */
-            static vector<string> findAffectedSources( string_view relativePath )
-            {
-                const string   stem = FileUtil::removeExtension( relativePath );
-                vector<string> listSource;
-                if ( StringUtil::endsWith( stem, kHoleSuffix, true ) )
-                {
-                    const string_view                        base = string_view( stem ).substr( 0, stem.size() - kHoleSuffix.size() );
-                    StringBuilder<constant::buffer::kMax256> pathBuilder;
-                    pathBuilder.appendFormat( "%#.png", base );
-                    listSource.push_back( string( pathBuilder.view() ) );
-                    pathBuilder.clear();
-                    pathBuilder.appendFormat( "%#.r16", base );
-                    listSource.push_back( string( pathBuilder.view() ) );
-                }
-                else if ( StringUtil::endsWith( stem, kSplatHighSuffix, true ) )
-                {
-                    StringBuilder<constant::buffer::kMax256> pathBuilder;
-                    pathBuilder.appendFormat( "%#.png", string_view( stem ).substr( 0, stem.size() - 1 ) ); // `x_splat1` → `x_splat`
-                    listSource.push_back( string( pathBuilder.view() ) );
-                }
-                else
-                {
-                    listSource.push_back( string( relativePath ) );
-                }
-                return listSource;
             }
 
             [[nodiscard]] static bool readRaw16( const vector<uint8>& bytes, string_view sourcePath, HeightfieldAsset& outData )
@@ -132,7 +101,7 @@ namespace sw::editor
                 vector<uint16> listSample;
                 int32          width{ 0 };
                 int32          height{ 0 };
-                if ( FileUtil::readFile( holePath, bytes ) == false )
+                if ( FileUtil::readFile( holePath, bytes ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "HeightfieldImporter.HeightfieldHoleMaskCould", "Heightfield hole mask '%#' could not be opened", holePath.c_str() );
                     return false;
@@ -177,7 +146,7 @@ namespace sw::editor
         {
         public:
             string_view getRawFolderName() const override { return HeightfieldImporter::kRawFolder; }
-            string_view getStampHeader() const override { return HeightfieldImporterInternal::kImportStampHeader; }
+            string_view getDigestHeader() const override { return HeightfieldImporterInternal::kImportDigestHeader; }
             string_view getImportedLabel() const override { return "지형 에셋"; }
             uint64      findCodeDigest() const override { return CookCodeDigest::find( "HeightfieldImport" ); }
             bool        isSourceFile( string_view path ) const override
@@ -190,10 +159,10 @@ namespace sw::editor
                     return HeightfieldImporter::makeImportedLayerWeightsPath( sourcePath );
                 return HeightfieldImporter::makeImportedHeightfieldPath( sourcePath );
             }
-            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath ) const override
+            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 (void)assetPath;
-                return HeightfieldImporter::computeSourceHash( sourcePath );
+                return HeightfieldImporter::computeSourceHash( sourcePath, outInput._listFile );
             }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
             {
@@ -223,7 +192,7 @@ namespace sw::editor
         using Internal = HeightfieldImporterInternal;
         if ( AssetIdentityRules::getProjectRules().isImportSource( kRawFolder, path ) == false )
             return false;
-        const string stem = FileUtil::removeExtension( path );
+        const string stem = PathText::removeExtension( path );
         return StringUtil::endsWith( stem, Internal::kHoleSuffix, true ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, true ) == false &&
                StringUtil::endsWith( stem, Internal::kSplatHighSuffix, true ) == false;
     }
@@ -231,7 +200,7 @@ namespace sw::editor
     bool HeightfieldImporter::isSourceLayerWeights( string_view path )
     {
         using Internal = HeightfieldImporterInternal;
-        return FileUtil::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( FileUtil::removeExtension( path ), Internal::kSplatSuffix, true );
+        return PathText::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( PathText::removeExtension( path ), Internal::kSplatSuffix, true );
     }
 
     AbsolutePath HeightfieldImporter::makeImportedLayerWeightsPath( const AbsolutePath& rawPath )
@@ -240,7 +209,7 @@ namespace sw::editor
         if ( isSourceLayerWeights( rawPath.str() ) == false )
             return {};
         // `x_splat.png` 의 결과는 높이장과 같은 이름 `x.layerweights` 다. 접미사를 제거하고 같은 경로로 바꾼다.
-        const string                             stem = FileUtil::removeExtension( FileUtil::getFileNamePart( rawPath.str() ) );
+        const string                             stem = PathText::removeExtension( PathText::getFileNamePart( rawPath.str() ) );
         StringBuilder<constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "%#.png", string_view( stem ).substr( 0, stem.size() - Internal::kSplatSuffix.size() ) );
         return AssetImportDigestUtil::makeImportedPath( rawPath.getParent().join( nameBuilder.view() ), kRawFolder, Internal::kImportedFolder, LayerWeightsAsset::kExtension );
@@ -300,7 +269,8 @@ namespace sw::editor
 
     void HeightfieldImporter::importChangedSources( AssetSourceBatch& batch )
     {
-        // 바뀐 파일이 영향을 주는 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 적는 길은 명령줄 임포트와 같은 한 곳이다. 구멍 마스크 · 곁 스플랫도 원본 해시에 들어간다.
+        // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 적는 길은 명령줄 임포트와 같은 한 곳이다. 구멍 마스크 · 곁 스플랫은 원본의 입력 기록이라
+        // 그것만 바뀌면 임포트 잡이 입력 역참조(`AssetImportInputIndex`)로 그 원본을 올린다.
         vector<AssetSourceBatchEntry> listEntry;
         for ( size_t itemIndex = 0; itemIndex < batch._listItem.size(); ++itemIndex )
         {
@@ -308,7 +278,7 @@ namespace sw::editor
             item._bRan                 = true;
             item._bHandled             = isRawHeightfieldPath( item._relativePath );
             if ( item._bHandled )
-                listEntry.push_back( AssetSourceBatchEntry{ itemIndex, HeightfieldImporterInternal::findAffectedSources( item._relativePath ) } );
+                listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
         }
         const HeightfieldRawImporter importer;
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
@@ -320,7 +290,7 @@ namespace sw::editor
         return AssetImportDigestUtil::makeImportedPath( rawPath, kRawFolder, Internal::kImportedFolder, HeightfieldAsset::kExtension );
     }
 
-    uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath )
+    uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outListInput )
     {
         using Internal = HeightfieldImporterInternal;
         uint64 hash    = AssetSourceLocator::computeHash( sourcePath );
@@ -333,8 +303,9 @@ namespace sw::editor
             hash = HashUtil::computeStringHash64( versionText.c_str(), versionText.size(), false, hash );
             // 옆에 둔 레이어 4..7 파일(`x_splat1.png`)도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
             vector<uint8>      highBytes;
-            const AbsolutePath highPath  = Internal::makeHighSplatPath( sourcePath );
-            const bool         bHighRead = FileUtil::exists( highPath ) && FileUtil::readFile( highPath, highBytes ); // 곁 파일은 선택이라 없는 것이 정상이다 - 읽기 오류로 알리지 않는다
+            const AbsolutePath highPath = Internal::makeHighSplatPath( sourcePath );
+            outListInput.push_back( highPath );                                                                           // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
+            const bool bHighRead = FileUtil::exists( highPath ) && FileUtil::readFile( highPath, highBytes ).has_value(); // 곁 파일은 선택이라 없는 것이 정상이다 - 읽기 오류로 알리지 않는다
             if ( bHighRead && highBytes.empty() == false )
                 hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( highBytes.data() ), highBytes.size(), false, hash );
             return hash;
@@ -343,8 +314,9 @@ namespace sw::editor
         hash = HashUtil::computeStringHash64( versionText.c_str(), versionText.size(), false, hash );
         // 옆에 둔 구멍 마스크도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
         vector<uint8>      holeBytes;
-        const AbsolutePath holePath  = Internal::makeHolePath( sourcePath );
-        const bool         bHoleRead = FileUtil::exists( holePath ) && FileUtil::readFile( holePath, holeBytes ); // 구멍 마스크도 선택이라 없는 것이 정상이다
+        const AbsolutePath holePath = Internal::makeHolePath( sourcePath );
+        outListInput.push_back( holePath );                                                                           // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
+        const bool bHoleRead = FileUtil::exists( holePath ) && FileUtil::readFile( holePath, holeBytes ).has_value(); // 구멍 마스크도 선택이라 없는 것이 정상이다
         if ( bHoleRead && holeBytes.empty() == false )
             hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( holeBytes.data() ), holeBytes.size(), false, hash );
         return hash;
@@ -360,7 +332,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "HeightfieldImporter.FailedReadHeightfieldSource", "Failed to read heightfield source '%#'", sourcePath.str() );
             return false;
         }
-        if ( FileUtil::hasExtension( sourcePath.str(), HeightfieldImporter::kRaw16SourceExtension ) )
+        if ( PathText::hasExtension( sourcePath.str(), HeightfieldImporter::kRaw16SourceExtension ) )
         {
             if ( Internal::readRaw16( bytes, sourcePath.str(), outData ) == false )
                 return false;
@@ -395,7 +367,7 @@ namespace sw::editor
         return data.saveToFile( outputPath );
     }
 
-    AssetImportSummary HeightfieldImporter::importAllHeightfields( const AbsolutePath& resourceRoot, AssetImportMode mode )
+    AssetImportSummary HeightfieldImporter::importAllHeightfields( const AbsolutePath& contentRoot, AssetImportMode mode )
     {
         const HeightfieldRawImporter     importer;
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
@@ -405,6 +377,6 @@ namespace sw::editor
             problemBuilder.appendFormat( "DDC config: %# (%#)", derivedDataCache.error().message(), derivedDataCache.error().detail() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
-        return AssetImportDigestUtil::importAll( resourceRoot, importer, mode, editor::findSubsystem<TaskManager>(), *derivedDataCache ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, editor::findSubsystem<TaskSubsystem>(), *derivedDataCache ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
 } // namespace sw::editor

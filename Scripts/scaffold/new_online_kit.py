@@ -22,7 +22,7 @@ from common.exit_code import ExitCode
 
 KITS_ROOT = "Source/GameFramework/Kits"
 KIT_ROOT = f"{KITS_ROOT}/Feature/Online"
-RANGE_HEADER = "Source/GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+RANGE_HEADER = "Source/GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 KIT_NAME_HEADER = "Source/GameFramework/Runtime/Online/Service/OnlineServerKitName.h"
 
 
@@ -72,13 +72,13 @@ sw_add_game_framework_kit(GF_{name})
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 namespace sw
@@ -325,10 +325,10 @@ namespace sw
 '''
     files[f"Server/Tests/Test{name}Service.cpp"] = f'''#include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/{name}/Runtime/{name}Protocol.h"
-#include "GameFramework/Runtime/Online/Service/OnlineProtocol.h"
+#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 
 /**
  * @brief [{name}ProtocolTest] 메서드 번호가 키트 영역 안에 있다

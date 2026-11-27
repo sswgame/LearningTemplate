@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Content/AssetRegistry.h"
@@ -15,15 +15,15 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
-#include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 
 #include "GameFramework/Runtime/Foundation/Flow/IContentConfiguration.h"
-#include "GameFramework/Runtime/Foundation/Save/SnapshotFaultHook.h"
+#include "GameFramework/Runtime/Foundation/Save/ISnapshotFaultHook.h"
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -114,7 +114,7 @@ namespace sw
 
             /**
              * @brief 세이브 머리의 콘텐츠 구성 글 @p savedText 를 지금 구성으로 읽어도 되는지 봅니다. 아니면 까닭을 오류로 남기고 false 입니다.
-             * @details 머리는 신뢰하지 않는 파일의 글이다. 구성이 없는 실행이 모드를 켠 세이브를 받으면 없는 리소스를 가리키게 되므로 거절한다(빈 글이면 늘 받는다 —
+             * @details 머리는 신뢰하지 않는 파일의 글이다. 구성이 없는 실행이 모드를 켠 세이브를 받으면 없는 에셋을 가리키게 되므로 거절한다(빈 글이면 늘 받는다 —
              *          모드 없는 세이브는 모드를 켠 실행에서도 읽힌다, 새 모드는 내용을 더할 뿐이다).
              */
             static bool validateContent( const string& savedText )
@@ -223,7 +223,7 @@ namespace sw
             /** @brief 게임 창구로 찾은 씬 매니저의 활성 씬 오브젝트 매니저입니다. 씬 매니저가 없거나 활성 씬이 없으면 nullptr 입니다. */
             static GameObjectManager* findActiveObjectManager()
             {
-                SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
                 return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
             }
             /**
@@ -238,14 +238,14 @@ namespace sw
             /** @brief 게임 창구로 찾은 씬 매니저의 활성 씬입니다. 없으면 nullptr 입니다. */
             static Scene* findActiveScene()
             {
-                SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
                 return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
             }
             /** @brief 활성 씬의 에셋 id(`Scene::getSourcePath`)입니다. 씬 매니저나 활성 씬이 없으면(씬 없는 스냅샷) 빈 글입니다. */
             static string findActiveSceneID()
             {
-                SceneManager* const pSceneManager = game::findSubsystem<SceneManager>();
-                const Scene* const  pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+                const Scene* const    pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
                 return pScene != nullptr ? pScene->getSourcePath() : string{};
             }
         };

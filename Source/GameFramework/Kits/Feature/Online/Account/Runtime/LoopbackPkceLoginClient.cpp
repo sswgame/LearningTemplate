@@ -73,7 +73,7 @@ namespace sw
     {
         for ( PendingLogin& pending : _listPending )
         {
-            finish( pending, false, true, "client shut down", vector<uint8>{} );
+            finish( pending, false, true, "client shut down", SecretBuffer{} );
         }
         _listPending.clear();
         _exchangeTable.cancelAll();
@@ -81,22 +81,23 @@ namespace sw
         _httpClient.shutdown();
     }
 
-    uint64 LoopbackPkceLoginClient::beginLogin( string_view provider, MonotonicMilliseconds nowMs )
+    uint64 LoopbackPkceLoginClient::beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds nowMs )
     {
         using Internal         = LoopbackPkceLoginClientInternal;
         const uint64 requestID = _requestIDAllocator.allocate();
         PendingLogin pending;
         pending._requestID                       = requestID;
         pending._provider                        = string( provider );
+        pending._nonce                           = serverNonce.getText(); // 서버가 낸 nonce — 서버가 한 번만 받는다(재사용한 ID 토큰을 막는다)
         const PkceLoginProviderConfig* pSettings = findSettings( provider );
         const bool                     bSecrets  = pSettings != nullptr && makeRandomText( Internal::kVerifierBytes, pending._codeVerifier ) &&
-                              makeRandomText( Internal::kStateBytes, pending._state ) && makeRandomText( Internal::kStateBytes, pending._nonce );
+                              makeRandomText( Internal::kStateBytes, pending._state );
         uint8      arrChallenge[NetSecurityConstant::kSHA256Size];
         const bool bChallenge = bSecrets && _pProvider->computeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.data() ),
                                                                        static_cast<int32>( pending._codeVerifier.size() ), arrChallenge );
         if ( bChallenge == false )
         {
-            finish( pending, false, false, pSettings == nullptr ? "unknown provider" : "could not make PKCE secrets", vector<uint8>{} );
+            finish( pending, false, false, pSettings == nullptr ? "unknown provider" : "could not make PKCE secrets", SecretBuffer{} );
             return requestID;
         }
         vector<HTTPHeader> listQuery;
@@ -108,12 +109,14 @@ namespace sw
         listQuery.push_back( HTTPHeader{ "nonce", pending._nonce } );
         listQuery.push_back( HTTPHeader{ "code_challenge", Base64Util::encodeURL( arrChallenge, sizeof( arrChallenge ) ) } );
         listQuery.push_back( HTTPHeader{ "code_challenge_method", "S256" } );
-        const bool                                bHasQuery = pSettings->_authorizationURL.find( '?' ) != string::npos;
-        StringBuilder<constant::buffer::kMax2048> url;
-        url.appendFormat( "%#%#%#", pSettings->_authorizationURL, bHasQuery ? "&" : "?", HTTPUtil::encodeForm( listQuery ) );
+        const bool   bHasQuery = pSettings->_authorizationURL.find( '?' ) != string::npos;
+        SecretBuffer query;
+        HTTPUtil::encodeForm( listQuery, query );
+        StringBuilder<constant::buffer::kMax2048> url; // 브라우저에 넘기는 주소다 — 값(state · nonce · 챌린지)은 이미 주소창에 보인다
+        url.appendFormat( "%#%#%#", pSettings->_authorizationURL, bHasQuery ? "&" : "?", query.view() );
         if ( _pBrowser->openURL( url.view() ) == false )
         {
-            finish( pending, false, false, "could not open the system browser", vector<uint8>{} );
+            finish( pending, false, false, "could not open the system browser", SecretBuffer{} );
             return requestID;
         }
         pending._deadlineMs = nowMs + pSettings->_timeoutMs;
@@ -140,7 +143,7 @@ namespace sw
                 ++pendingIndex;
                 continue;
             }
-            finish( pending, false, true, "sign-in timed out", vector<uint8>{} );
+            finish( pending, false, true, "sign-in timed out", SecretBuffer{} );
             _listPending.erase( _listPending.begin() + static_cast<ptrdiff_t>( pendingIndex ) );
         }
     }
@@ -189,7 +192,7 @@ namespace sw
                 reason.appendFormat( "provider returned %#", pError->_value );
             else
                 reason.append( "redirect carried no code" );
-            finish( login, false, bDenied, reason.view(), vector<uint8>{} );
+            finish( login, false, bDenied, reason.view(), SecretBuffer{} );
             return;
         }
         vector<HTTPHeader> listForm;
@@ -201,8 +204,7 @@ namespace sw
         HTTPClientRequest tokenRequest;
         tokenRequest._method = HTTPMethod::Post;
         tokenRequest._url    = pSettings->_tokenURL;
-        const string body    = HTTPUtil::encodeForm( listForm );
-        tokenRequest._bodyBytes.assign( reinterpret_cast<const uint8*>( body.data() ), reinterpret_cast<const uint8*>( body.data() ) + body.size() );
+        HTTPUtil::encodeForm( listForm, tokenRequest._bodyBytes );
         tokenRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         tokenRequest._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         (void)_exchangeTable.track( _httpClient.submitRequest( tokenRequest ), 0, [this, login]( const HTTPClientResponse& response, PendingRequestEnd end )
@@ -210,7 +212,7 @@ namespace sw
             if ( end == PendingRequestEnd::Answered )
                 finishExchange( login, response );
             else
-                finish( login, false, true, "client shut down", vector<uint8>{} );
+                finish( login, false, true, "client shut down", SecretBuffer{} );
         } ); // 요청 번호는 겹치지 않는다
     }
 
@@ -223,15 +225,19 @@ namespace sw
                                                          : JSONValue{};
         if ( token.isString() == false || token.asString().empty() )
         {
-            finish( login, false, false, response.getKind() == HTTPResponseKind::TransportFailed ? response.getFailureText() : string( "token endpoint refused the code" ), vector<uint8>{} );
+            document.wipe(); // 응답 DOM 의 토큰(갱신 토큰 포함) 사본을 지운다
+            finish( login, false, false, response.getKind() == HTTPResponseKind::TransportFailed ? response.getFailureText() : string( "token endpoint refused the code" ), SecretBuffer{} );
             return;
         }
-        StringBuilder<constant::buffer::kMax2048> ticketText;
-        ticketText.appendFormat( "%#", token.asString() );
+        SecretBuffer ticket; // 토큰을 지우는 버퍼에 바로 쓴다(스택 글 사본을 두지 않는다)
+        ticket.append( token.asString() );
+        document.wipe(); // 토큰을 옮긴 뒤 응답 DOM 의 사본을 지운다(`token` 은 여기까지만 쓴다)
         if ( pSettings->_bUseIDToken == SW_TRUE )
-            ticketText.appendFormat( "|%#", login._nonce );
-        const string_view ticketView = ticketText.view();
-        finish( login, true, false, "", vector<uint8>( reinterpret_cast<const uint8*>( ticketView.data() ), reinterpret_cast<const uint8*>( ticketView.data() ) + ticketView.size() ) );
+        {
+            ticket.appendByte( '|' );
+            ticket.append( login._nonce );
+        }
+        finish( login, true, false, "", std::move( ticket ) );
     }
 
     const PkceLoginProviderConfig* LoopbackPkceLoginClient::findSettings( string_view provider ) const
@@ -248,7 +254,7 @@ namespace sw
         return true;
     }
 
-    void LoopbackPkceLoginClient::finish( const PendingLogin& pending, bool bSucceeded, bool bCancelled, string_view failureText, vector<uint8> ticketBytes )
+    void LoopbackPkceLoginClient::finish( const PendingLogin& pending, bool bSucceeded, bool bCancelled, string_view failureText, SecretBuffer&& ticketBytes )
     {
         _resultBuffer.push( PlatformLoginClientResult{} );
         PlatformLoginClientResult& result = _resultBuffer.getLast();

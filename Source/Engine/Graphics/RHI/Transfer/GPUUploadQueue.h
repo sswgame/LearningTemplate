@@ -30,14 +30,14 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
 {
     class IRHIDevice;
     class Mesh;
-    class TaskManager;
+    class TaskSubsystem;
 
     /**
      * @class GPUUploadQueue
@@ -59,7 +59,7 @@ namespace sw
          * @details 디바이스가 바뀌면 쌓여 있던 요청은 옛 디바이스의 것이므로 버립니다. 새 디바이스에 필요한
          *          메시는 다음 프레임의 GT 가 다시 요청합니다(상주 판단이 세대 기반이라 자동으로 걸립니다).
          */
-        void bindDevice( IRHIDevice* pDevice, TaskManager* pTaskManager );
+        void bindDevice( IRHIDevice* pDevice, TaskSubsystem* pTaskManager );
 
         /** @brief 메시를 업로드 대상으로 등록합니다. 이미 업로드되어 있으면 아무 일도 하지 않습니다. */
         void requestMesh( const shared_ptr<Mesh>& mesh );
@@ -84,7 +84,7 @@ namespace sw
         /** @brief 워커가 쓰는 디바이스입니다. 소유하지 않습니다. */
         IRHIDevice* _pDevice{ nullptr };
         /** @brief 병렬 생성을 돌릴 태스크 매니저입니다. 소유하지 않습니다. */
-        TaskManager* _pTaskManager{ nullptr };
+        TaskSubsystem* _pTaskManager{ nullptr };
         /**
          * @brief 이번 프레임에 만들 메시입니다. 소유권도 함께 보관합니다. 워커가 만드는 동안 게임 스레드가 놓아도
          *        메시가 사라지면 안 되기 때문입니다(Graphics README 의 소유 규칙 1번과 같은 이유입니다).

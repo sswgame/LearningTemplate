@@ -5,8 +5,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -30,7 +30,7 @@ namespace sw::editor
      */
     struct EditorGraphAssetNodeRule
     {
-        const utf8* _pExtension{ nullptr }; ///< 받는 에셋 확장자(`.png` — 대소문자 무시, `FileUtil::hasExtension`)
+        const utf8* _pExtension{ nullptr }; ///< 받는 에셋 확장자(`.png` — 대소문자 무시, `PathText::hasExtension`)
         uint32      _kindID{ 0 };           ///< 만들 노드 종류(노드 메뉴의 `EditorGraphNodeKind::_kindID` 와 같은 번호)
     };
 } // namespace sw::editor

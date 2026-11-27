@@ -4,7 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
@@ -295,7 +295,7 @@ SW_TEST_CASE( AssetConditionTest, ConditionsStackAcrossTheBaseChain )
 /**
  * @brief [AssetLayerTest] 에셋 id 로 읽으면 층 파일 `<뿌리>/<id>` 가 원본을 부모로 삼아 얹히고, 층의 조건은 층의 차이에 얹힌다. 층을 바꾸면 그 에셋이 다시 읽을 목록에 오른다
  */
-SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheResource )
+SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
 {
     const ScopedScratchDomain domain;
     const XTestTagScope       scope{ XTestUtil::makeTags( { "quality.low" } ) };
@@ -305,7 +305,8 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheResource )
     SW_REQUIRE_EQUAL( ScopedScratchDomain::makeID( "layers/night/testproject/data/doc.xml" ).str(), AssetLayers::makeLayerAssetID( root, id.view() ) );
     (void)domain.makeDiskFolder( "layers/night/testproject/data" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "layers/night/testproject/data/doc.xml" ),
-                                              R"(<Doc a="layer"><_when _if="quality.low" b="low" /><Items><Item name="added" v="9" /></Items></Doc>)" ) );
+                                              R"(<Doc a="layer"><_when _if="quality.low" b="low" /><Items><Item name="added" v="9" /></Items></Doc>)" )
+                         .has_value() );
     constexpr const utf8* kText = R"(<Doc a="base" b="base"><Items><Item name="x" v="1" /></Items></Doc>)";
 
     SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( { root } ) );
@@ -372,15 +373,15 @@ SW_TEST_CASE( AssetRemapTest, ReadsTheFirstMatchingTarget )
     const AssetID             logo   = ScopedScratchDomain::makeID( "ui/logo.txt" );
     const AssetID             logoKo = ScopedScratchDomain::makeID( "ui/logo_ko.txt" );
     (void)domain.makeDiskFolder( "ui" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "ui/logo.txt" ), "base" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "ui/logo_ko.txt" ), "korean" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "ui/logo.txt" ), "base" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "ui/logo_ko.txt" ), "korean" ).has_value() );
     StringBuilder<constant::buffer::kMax512> table;
     table.appendFormat( "<AssetRemap>"
                         "<Remap id=\"%#\" when=\"locale.ja\" to=\"%#.ja\" />"
                         "<Remap id=\"%#\" when=\"locale.ko\" to=\"%#\" />"
                         "</AssetRemap>",
                         logo.str(), logo.str(), logo.str(), logoKo.str() );
-    SW_REQUIRE_TRUE( AssetRemap::loadFromXMLText( table.view(), "test" ) );
+    SW_REQUIRE_TRUE( AssetRemap::loadFromDetachedText( table.view(), "test" ) );
 
     string text;
     SW_REQUIRE_TRUE( AssetIO::readTextAsset( logo, text ) );
@@ -401,13 +402,13 @@ SW_TEST_CASE( AssetRemapTest, ReadsTheFirstMatchingTarget )
 SW_TEST_CASE( AssetRemapTest, MalformedTablesAreRejected )
 {
     SW_EXPECT_LOG( "AssetRemap.MissingField" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromXMLText( R"(<AssetRemap><Remap id="a" to="b" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" to="b" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetRemap.SelfRemap" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromXMLText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="a" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="a" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetRemap.Chained" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromXMLText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="b" /><Remap id="b" when="locale.ko" to="c" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="b" /><Remap id="b" when="locale.ko" to="c" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetCondition.Invalid2" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromXMLText( R"(<AssetRemap><Remap id="a" when="colour.red" to="b" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="colour.red" to="b" /></AssetRemap>)", "test" ) );
     string remapped;
     SW_EXPECT_FALSE( AssetRemap::resolve( "a", remapped ) );
 }

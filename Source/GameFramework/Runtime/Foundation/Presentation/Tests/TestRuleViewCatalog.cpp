@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Foundation/Presentation/RuleViewCatalog.h"
 
@@ -12,12 +12,12 @@
 SW_TEST_CASE( RuleViewCatalogTest, ReadsViewsAndRefusesBrokenRows )
 {
     sw::RuleViewCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<RuleViewCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RuleViewCatalog>
   <View id="minerals" mesh="game/playground/starskirmish/models/rock_crystals.mesh" width="0.85"/>
   <View id="rich_minerals" mesh="game/playground/starskirmish/models/rock_crystals.mesh" width="0.85"/>
   <View id="marine" mesh="game/playground/starskirmish/models/craft_speeder_a.mesh" width="2.1"/>
 </RuleViewCatalog>)",
-                                              "RuleViewCatalogTest" ) );
+                                                   "RuleViewCatalogTest" ) );
     const sw::RuleViewDef* pMarine = catalog.find( sw::hashed_string( "marine" ) );
     SW_REQUIRE_NOT_NULL( pMarine );
     SW_EXPECT_EQUAL( sw::string( "game/playground/starskirmish/models/craft_speeder_a.mesh" ), pMarine->_mesh.path() );
@@ -27,8 +27,8 @@ SW_TEST_CASE( RuleViewCatalogTest, ReadsViewsAndRefusesBrokenRows )
     SW_EXPECT_LOG( "RuleViewCatalog.ViewInvalidFieldsSkipped" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     sw::RuleViewCatalog broken;
-    SW_EXPECT_FALSE( broken.loadFromXMLText( R"(<RuleViewCatalog>
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<RuleViewCatalog>
   <View id="marine" mesh="game/playground/starskirmish/models/craft_speeder_a.mesh"/>
 </RuleViewCatalog>)",
-                                             "RuleViewCatalogTest" ) );
+                                                  "RuleViewCatalogTest" ) );
 }

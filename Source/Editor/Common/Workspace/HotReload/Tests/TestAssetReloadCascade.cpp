@@ -9,11 +9,11 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Asset/Tests/EditorScratchDomain.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Content/AssetPaths.h"
@@ -96,8 +96,8 @@ SW_TEST_CASE( AssetReloadCascadeTest, ParentChangeReloadsLoadedChildWithNewValue
     const sw::test::EditorScratchDomain domain;
     const sw::string                    parentID = sw::test::EditorScratchDomain::makeID( "parent.material" );
     const sw::string                    childID  = sw::test::EditorScratchDomain::makeID( "child.material" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "parent.material" ), makeMaterialText( "Parent", {}, "0.5" ) ) );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "child.material" ), makeMaterialText( "Child", parentID, nullptr ) ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "parent.material" ), makeMaterialText( "Parent", {}, "0.5" ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "child.material" ), makeMaterialText( "Child", parentID, nullptr ) ).has_value() );
 
     sw::shared_ptr<sw::Material> child = sw::Material::create();
     SW_REQUIRE_TRUE( child->loadFromAsset( sw::AssetID{ childID } ) );
@@ -107,13 +107,13 @@ SW_TEST_CASE( AssetReloadCascadeTest, ParentChangeReloadsLoadedChildWithNewValue
     buildIndex( index, {
                            { childID.c_str(), parentID.c_str() }
     } );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "parent.material" ), makeMaterialText( "Parent", {}, "0.9" ) ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "parent.material" ), makeMaterialText( "Parent", {}, "0.9" ) ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "0.5" ), readRoughness( *child ) ); // 다시 읽기 전에는 옛 부모 값이다
 
     sw::vector<sw::string> listOrder;
     SW_REQUIRE_TRUE( index.planDependents( parentID, &shouldInlineMaterial, listOrder ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listOrder.size() );
-    SW_EXPECT_EQUAL( sw::FileUtil::normalizePath( childID ).str(), listOrder[0] );
+    SW_EXPECT_EQUAL( sw::PathText::normalizePath( childID ).str(), listOrder[0] );
     SW_REQUIRE_TRUE( child->loadFromAsset( sw::AssetID{ listOrder[0] } ) );
     SW_EXPECT_EQUAL( sw::string( "0.9" ), readRoughness( *child ) );
 }

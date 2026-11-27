@@ -10,7 +10,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/ConfigManager.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
@@ -142,7 +142,7 @@ namespace sw
     {
         bool bSource = false;
         forEachSourceExtension( sourceFolder, [&bSource, path]( string_view extension )
-        { bSource = bSource || FileUtil::hasExtension( path, extension ); } );
+        { bSource = bSource || PathText::hasExtension( path, extension ); } );
         return bSource;
     }
 
@@ -201,9 +201,9 @@ namespace sw
 
     void AssetIdentityRules::collectImportedSources( string_view outputID, vector<AssetImportedSource>& outListSource ) const
     {
-        const string lowered = FileUtil::normalizePath( outputID ).str();
+        const string lowered = PathText::normalizePath( outputID ).str();
         string_view  fileName;
-        FileUtil::getFileNamePart( lowered, fileName );
+        PathText::getFileNamePart( lowered, fileName );
         const bool bFile = fileName.find( '.' ) != string_view::npos; // 폴더는 접미사를 보지 않는다
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
@@ -242,6 +242,42 @@ namespace sw
                 }
             }
         }
+    }
+
+    optional<string> AssetIdentityRules::makeOutputID( string_view sourceID, string_view outputName ) const
+    {
+        const string                lowered     = PathText::normalizePath( sourceID ).str();
+        const string                loweredName = StringUtil::toLower( string( outputName ).c_str() );
+        vector<AssetImportedSource> listSource;
+        for ( const AssetImportedFolder& imported : _listImportedFolder )
+        {
+            StringBuilder<constant::buffer::kMax256> markerBuilder;
+            markerBuilder.appendFormat( "/%#/", imported._sourceFolder );
+            const size_t position = lowered.rfind( markerBuilder.view() );
+            if ( position == string_view::npos || position == 0 )
+                continue;
+            const string* pExtension = nullptr;
+            for ( const string& extension : imported._listSourceExtension )
+            {
+                if ( pExtension == nullptr && StringUtil::endsWith( lowered, extension ) )
+                    pExtension = &extension;
+            }
+            const size_t stemStart = position + markerBuilder.view().size();
+            if ( pExtension == nullptr || lowered.size() < stemStart + pExtension->size() )
+                continue;
+            StringBuilder<constant::buffer::kMax512> outputBuilder;
+            outputBuilder.appendFormat( "%#/%#/%#%#", string_view( lowered ).substr( 0, position ), imported._folder,
+                                        string_view( lowered ).substr( stemStart, lowered.size() - pExtension->size() - stemStart ), loweredName );
+            // 거꾸로 풀어 같은 원본 · 같은 이름이 나와야 한다 — 그 원본에서 나오지 않는 종류(`_listOutputSuffix` 밖)를 걸러 낸다
+            listSource.clear();
+            collectImportedSources( outputBuilder.view(), listSource );
+            for ( const AssetImportedSource& candidate : listSource )
+            {
+                if ( candidate._sourceID == lowered && candidate._outputName == loweredName )
+                    return string( outputBuilder.view() );
+            }
+        }
+        return nullopt;
     }
 
     optional<AssetSourceAddress> AssetSourceAddress::tryParse( string_view text )
@@ -288,7 +324,7 @@ namespace sw
     {
         // 설정 XML 과 같은 엄격한 읽기다 — 모르는 속성, 빠진 필수 칸, 읽지 못한 값이 모두 오류다.
         const string label{ sourceLabel };
-        if ( ConfigManager::readConfigXMLDocument( this, *StaticType(), text, label.c_str() ) == false )
+        if ( ConfigSubsystem::readConfigXMLDocument( this, *StaticType(), text, label.c_str() ) == false )
             return nullopt;
         optional<AssetGUID> guid = AssetGUID::tryParse( _guid );
         if ( guid.has_value() == false )
@@ -307,7 +343,7 @@ namespace sw
         SW_ASSERT( address.has_value() ); // 읽은 서술이면 늘 있다(`parseXML`)
         if ( address.has_value() == false )
             return;
-        address->_name = FileUtil::getFileNamePart( sourcePath );
+        address->_name = PathText::getFileNamePart( sourcePath );
         _source        = address->toText();
     }
 
@@ -322,7 +358,7 @@ namespace sw
     {
         AssetMeta meta;
         meta._guid               = guid.toString();
-        meta._source             = FileUtil::getFileNamePart( sourcePath );
+        meta._source             = PathText::getFileNamePart( sourcePath );
         meta._listImportOverride = listOverride;
         meta._listOutput         = listOutput;
         return meta.toXML();
@@ -340,7 +376,7 @@ namespace sw
 
     bool AssetMeta::saveBeside( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride )
     {
-        if ( FileUtil::writeTextFile( makePath( sourcePath ), makeText( sourcePath.str(), guid, listOverride ) ) )
+        if ( FileUtil::writeTextFile( makePath( sourcePath ), makeText( sourcePath.str(), guid, listOverride ) ).has_value() )
             return true;
         SW_LOG_ERROR_ID( "AssetMeta.WriteFailed", "Could not write the asset identity beside '%#'", sourcePath.str() );
         return false;
@@ -358,7 +394,7 @@ namespace sw
             {
                 const AbsolutePath diskPath = absPath;
                 string             text;
-                if ( FileUtil::readTextFile( diskPath, text ) && FileUtil::writeTextFile( diskPath, AssetGUIDHeader::write( text, guid ) ) )
+                if ( FileUtil::readTextFile( diskPath, text ).has_value() && FileUtil::writeTextFile( diskPath, AssetGUIDHeader::write( text, guid ) ).has_value() )
                 {
                     AssetRegistry::record( guid, assetID ); // 실행 중 색인도 안다 — 이 에셋을 가리키는 참조가 다음 기동 전에도 GUID 로 쓰인다
                     return true;
@@ -371,7 +407,7 @@ namespace sw
                 const AbsolutePath metaPath = AssetMeta::makePath( absPath );
                 AssetMeta          copied;
                 string             copiedText;
-                const bool         bCopied = FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, copiedText ) && copied.parseXML( copiedText, AssetMeta::makePath( assetID ) ).has_value();
+                const bool         bCopied = FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, copiedText ).has_value() && copied.parseXML( copiedText, AssetMeta::makePath( assetID ) ).has_value();
                 if ( AssetMeta::saveBeside( absPath, guid, bCopied ? copied._listImportOverride : vector<AssetImportOverride>{} ) )
                 {
                     AssetRegistry::record( guid, assetID );
@@ -391,7 +427,7 @@ namespace sw
         {
             string oldText;
             string newText;
-            if ( FileUtil::readTextFile( targetAbs, oldText ) == false || FileUtil::readTextFile( newContentAbs, newText ) == false )
+            if ( FileUtil::readTextFile( targetAbs, oldText ).has_value() == false || FileUtil::readTextFile( newContentAbs, newText ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AssetIdentity.ReplaceUnreadable", "Could not read '%#' or the new content '%#' - nothing was replaced", targetID, string( newContentAbs.str() ) );
                 return false;
@@ -403,7 +439,7 @@ namespace sw
                 return false;
             }
             // 쓰기는 임시 파일을 바꿔 끼운다(`writeTextFile`) — 지면 옛 글이 그대로다.
-            if ( FileUtil::writeTextFile( targetAbs, AssetGUIDHeader::write( newText, *header._guid ) ) )
+            if ( FileUtil::writeTextFile( targetAbs, AssetGUIDHeader::write( newText, *header._guid ) ).has_value() )
                 return true;
             SW_LOG_ERROR_ID( "AssetIdentity.ReplaceWriteFailed", "Could not write '%#' - nothing was replaced", targetID );
             return false;
@@ -415,17 +451,17 @@ namespace sw
         }
         // 원본 · 정체성이 없는 파일은 바이트만 바꾼다(곁의 .meta 는 그대로). 지면 옛 바이트로 되돌린다.
         const AbsolutePath backupAbs = targetAbs.appendSuffix( ".replacing" );
-        if ( FileUtil::copyFile( targetAbs, backupAbs ) == false )
+        if ( FileUtil::copyFile( targetAbs, backupAbs ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "AssetIdentity.ReplaceWriteFailed", "Could not write '%#' - nothing was replaced", targetID );
             return false;
         }
-        if ( FileUtil::copyFile( newContentAbs, targetAbs ) )
+        if ( FileUtil::copyFile( newContentAbs, targetAbs ).has_value() )
         {
             (void)FileUtil::tryRemoveFile( backupAbs ); // 남아도 다음 바꾸기가 덮는다
             return true;
         }
-        if ( FileUtil::copyFile( backupAbs, targetAbs ) )
+        if ( FileUtil::copyFile( backupAbs, targetAbs ).has_value() )
         {
             (void)FileUtil::tryRemoveFile( backupAbs );
             SW_LOG_ERROR_ID( "AssetIdentity.ReplaceWriteFailed", "Could not write '%#' - nothing was replaced", targetID );
@@ -502,7 +538,7 @@ namespace sw
                     break;
                 case AssetIdentityKind::Header:
                 {
-                    if ( AssetRedirect::isTable( assetID ) && AssetRedirect::makeTableID( assetID ) == assetID )
+                    if ( AssetRedirect::isTable( assetID ) && AssetRedirect::makeTableID( assetID, rules._listPackDomain ) == assetID )
                     {
                         const expected<vector<AssetIdentityRedirect>> rows = AssetRedirect::parseIdentityRows( pFile->_text, assetID );
                         if ( rows.has_value() )
@@ -538,12 +574,37 @@ namespace sw
                         break;
                     }
                     // 곁에 파일이 있는데 저장소 주소를 적었으면 어느 쪽이 원본인지 둘이 된다 — 고르지 않고 결함이다
-                    if ( guid.has_value() == false || address->_name != FileUtil::getFileNamePart( sourceID ) || address->isStored() == bBeside )
+                    if ( guid.has_value() == false || address->_name != PathText::getFileNamePart( sourceID ) || address->isStored() == bBeside )
+                    {
+                        outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, assetID, {} } );
+                        break;
+                    }
+                    // 산출물 표의 줄도 정체성이다 — 디스크에 산출물이 있든 없든 줄마다 자리를 정해 올린다. 커밋한 서술이 정본이라 임포트하기 전의 클론에서도 같은 색인 · 같은 결함이 나온다
+                    // (유니티 `.meta` 의 하위 에셋 표 자리 — 언리얼 에셋 레지스트리도 패키지 파일이 선언한 하위 객체를 그 패키지 자리로 적는다). 자리를 못 정하거나 이름 · GUID 가 틀린 줄은 서술 전체의 결함이다.
+                    vector<string> listRowID;
+                    bool           bRowsValid = true;
+                    for ( size_t rowIndex = 0; rowIndex < meta._listOutput.size(); ++rowIndex )
+                    {
+                        const AssetImportOutput& output   = meta._listOutput[rowIndex];
+                        const optional<string>   outputID = rules.makeOutputID( sourceID, output._name );
+                        bool                     bTwice   = false;
+                        for ( size_t earlierIndex = 0; earlierIndex < rowIndex; ++earlierIndex )
+                            bTwice = bTwice || StringUtil::equals( meta._listOutput[earlierIndex]._name, output._name, true );
+                        if ( outputID.has_value() == false || bTwice || AssetGUID::tryParse( output._guid ).has_value() == false )
+                        {
+                            bRowsValid = false;
+                            break;
+                        }
+                        listRowID.push_back( *outputID );
+                    }
+                    if ( bRowsValid == false )
                     {
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, assetID, {} } );
                         break;
                     }
                     Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *guid, sourceID, outListIssue );
+                    for ( size_t rowIndex = 0; rowIndex < listRowID.size(); ++rowIndex )
+                        Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *AssetGUID::tryParse( meta._listOutput[rowIndex]._guid ), listRowID[rowIndex], outListIssue );
                     mapSourceMeta.insert_or_assign( AssetIDKey( sourceID ), std::move( meta ) );
                     break;
                 }
@@ -567,11 +628,8 @@ namespace sw
                 const auto itMeta = mapSourceMeta.find( AssetIDKey( source._sourceID ) );
                 if ( itMeta == mapSourceMeta.end() )
                     continue;
-                // 표의 줄이 정체성이다. 없으면 이름으로 짐작하지 않고 결함이다 — 표를 쓰기 전의 산출물이거나 임포트가 표를 맞추지 못했다.
-                const optional<AssetGUID> guid = itMeta->second.findOutputGUID( source._outputName );
-                if ( guid.has_value() )
-                    Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *guid, *pOutputID, outListIssue );
-                else
+                // 표의 줄은 서술을 읽을 때 이미 올렸다. 표에 이름이 없으면 짐작하지 않고 결함이다 — 표를 쓰기 전의 산출물이거나 임포트가 표를 맞추지 못했다.
+                if ( itMeta->second.findOutputGUID( source._outputName ).has_value() == false )
                     outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::UnlistedOutput, *pOutputID, {} } );
                 break;
             }
@@ -592,7 +650,7 @@ namespace sw
             string assetID{ entry._path.substr( rootPath.str().size() + 1 ) };
             // 작업 도메인(시나리오 · 테스트 사본 — 실행이 쓰고 지운다)은 기동 색인에 넣지 않는다: 원본을 머리째 복사해 GUID 가 겹친다. 정체성 규칙(`classify`)은
             // 그 안도 보통 에셋으로 본다 — 사본 안의 가져오기 · 내용 바꾸기가 GUID 를 주고 읽어야 한다(editor.assetidentity).
-            if ( FileUtil::startsWithPathComponent( FileUtil::normalizePath( assetID ), AssetPaths::kScratchDomain ) == false )
+            if ( PathText::normalizePath( assetID ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) == false )
                 listScanned.push_back( Internal::ScannedFile{ std::move( assetID ), entry._fileStat } );
             return true;
         };
@@ -616,7 +674,7 @@ namespace sw
                 {
                     file._text.assign( pCached->begin(), pCached->end() );
                 }
-                else if ( FileUtil::readTextFile( root.join( assetID ), file._text ) == false )
+                else if ( FileUtil::readTextFile( root.join( assetID ), file._text ).has_value() == false )
                 {
                     outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, assetID, {} } );
                     continue;
@@ -640,14 +698,14 @@ namespace sw
         const bool              bHeader = kind == AssetIdentityKind::Header;
         if ( bHeader == false && kind != AssetIdentityKind::Source )
             return nullopt;
-        if ( bHeader && FileUtil::readTextFile( absPath, text ) )
+        if ( bHeader && FileUtil::readTextFile( absPath, text ).has_value() )
         {
             const optional<AssetGUID> headerGUID = AssetGUIDHeader::read( text )._guid;
             if ( headerGUID.has_value() )
                 return headerGUID;
         }
         const DiskPath metaPath = AssetMeta::makePath( absPath );
-        if ( bHeader == false && FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, text ) )
+        if ( bHeader == false && FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, text ).has_value() )
         {
             AssetMeta meta;
             return meta.parseXML( text, AssetMeta::makePath( assetID ) );
@@ -661,7 +719,7 @@ namespace sw
         for ( const AssetImportedSource& source : listSource )
         {
             const AbsolutePath sourceMetaPath = AssetMeta::makePath( contentRoot.join( source._sourceID ) );
-            if ( FileUtil::isRegularFile( sourceMetaPath ) == false || FileUtil::readTextFile( sourceMetaPath, text ) == false )
+            if ( FileUtil::isRegularFile( sourceMetaPath ) == false || FileUtil::readTextFile( sourceMetaPath, text ).has_value() == false )
                 continue;
             AssetMeta meta;
             return meta.parseXML( text, AssetMeta::makePath( source._sourceID ) ).has_value() ? meta.findOutputGUID( source._outputName ) : nullopt;

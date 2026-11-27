@@ -3,7 +3,7 @@
  * @brief 확장 도구(모디파이어 기즈모 등)가 씬 뷰의 마우스를 가져가는 진입점입니다. 가져간 동안 클릭 선택과 변환 기즈모가 물러납니다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 
@@ -11,7 +11,7 @@ namespace sw::editor
 {
     /**
      * @class EditorViewportMouseCapture
-     * @brief 소유자 포인터 하나를 둡니다. `EditorColliderHandleTool::isCapturingMouse` 와 같은 방식으로 뷰포트가 이 값을 봅니다.
+     * @brief 소유자 포인터 하나를 둡니다. 뷰포트가 이 값을 보고 클릭 선택 · 변환 기즈모를 물립니다(모양 손잡이 · 확장 도구).
      * @details 소유자는 마우스가 손잡이 위에 있거나 끄는 동안 매 프레임 `acquire` 하고, 벗어나면 `release` 한다. 새 소유자가 가져가면 이전 소유자는 잃는다.
      *          포인터는 비교하기만 하고 따라가지 않는다. 메인(UI) 스레드에서만 부른다.
      *

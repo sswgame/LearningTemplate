@@ -7,7 +7,7 @@
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifier.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 namespace sw::editor
 {
@@ -16,7 +16,7 @@ namespace sw::editor
         struct MeshModifierInternal
         {
             /** @brief [0, count) 를 작업 관리자로 나눠 돌립니다. 관리자가 없으면 현재 스레드가 한 번에 돕니다(`engine::runParallel` 과 같은 규칙). */
-            static void runBlocks( TaskManager* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
+            static void runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
             {
                 if ( pTaskManager != nullptr )
                 {
@@ -27,9 +27,9 @@ namespace sw::editor
                     body( 0, count );
             }
 
-            /** @brief 정점 [0, count) 를 구간으로 나눠 돌리고 출력 스트림의 제 구간 조각만 건넵니다(`TaskManager::runParallelRangeInto`). 관리자가 없으면 현재 스레드가 한 번에 돕니다. */
+            /** @brief 정점 [0, count) 를 구간으로 나눠 돌리고 출력 스트림의 제 구간 조각만 건넵니다(`TaskSubsystem::runParallelRangeInto`). 관리자가 없으면 현재 스레드가 한 번에 돕니다. */
             template <typename Body, typename... Ts>
-            static void runRanges( TaskManager* pTaskManager, uint32 count, uint32 serialThreshold, const Body& body, span<Ts>... outputs )
+            static void runRanges( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const Body& body, span<Ts>... outputs )
             {
                 if ( pTaskManager != nullptr )
                 {
@@ -146,11 +146,11 @@ namespace sw::editor
                 }
             };
 
-            static void transformMesh( TaskManager* pTaskManager, MeshModifierMesh& inoutMesh, const float4x4& pointMatrix, const float4x4& normalMatrix )
+            static void transformMesh( TaskSubsystem* pTaskManager, MeshModifierMesh& inoutMesh, const float4x4& pointMatrix, const float4x4& normalMatrix )
             {
                 const TransformJob job{ pointMatrix, normalMatrix };
                 // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다.
-                runRanges( pTaskManager, static_cast<uint32>( inoutMesh.getVertexCount() ), MeshModifierUtil::kChunkVertexCount, job, span<float3>( inoutMesh._listPosition ),
+                runRanges( pTaskManager, static_cast<uint32>( inoutMesh.getVertexCount() ), MeshModifier::kChunkVertexCount, job, span<float3>( inoutMesh._listPosition ),
                            inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
             }
 
@@ -332,9 +332,9 @@ namespace sw::editor
         job._pColor            = inoutMesh.hasColor() ? inoutMesh._listColor.data() : nullptr;
         job._pWeight           = inoutMesh.hasWeight() ? inoutMesh._listWeight.data() : nullptr;
         job._pOriginalPosition = context._pListOriginalPosition != nullptr ? context._pListOriginalPosition->data() : nullptr;
-        job._step              = MeshModifierUtil::computeJacobianStep( context._bounds );
+        job._step              = MeshModifier::computeJacobianStep( context._bounds );
         // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다. 위치 · 법선은 출력 조각으로, 나머지 채널은 읽기 전용 포인터로 건넨다.
-        MeshModifierInternal::runRanges( context.getTaskManager(), static_cast<uint32>( inoutMesh.getVertexCount() ), MeshModifierUtil::kChunkVertexCount, job,
+        MeshModifierInternal::runRanges( context.getTaskManager(), static_cast<uint32>( inoutMesh.getVertexCount() ), MeshModifier::kChunkVertexCount, job,
                                          span<float3>( inoutMesh._listPosition ), inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
     }
 
@@ -629,22 +629,22 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    uint32 MeshModifierUtil::computeChunkCount( size_t vertexCount )
+    uint32 MeshModifier::computeChunkCount( size_t vertexCount )
     {
         return static_cast<uint32>( ( vertexCount + kChunkVertexCount - 1 ) / kChunkVertexCount );
     }
 
-    void MeshModifierUtil::runBlocks( TaskManager* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
+    void MeshModifier::runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
     {
         MeshModifierInternal::runBlocks( pTaskManager, count, serialThreshold, body );
     }
 
-    float32 MeshModifierUtil::computeJacobianStep( const MeshModifierBounds& bounds )
+    float32 MeshModifier::computeJacobianStep( const MeshModifierBounds& bounds )
     {
         return MathUtil::max( bounds.getSize().getLength() * kJacobianStepRatio, kMinJacobianStep );
     }
 
-    bool MeshModifierUtil::packGPUTextureGrid( const MeshModifierContext& context, const string& assetPath, int32 channel, vector<float4>& outListValue )
+    bool MeshModifier::packGPUTextureGrid( const MeshModifierContext& context, const string& assetPath, int32 channel, vector<float4>& outListValue )
     {
         const IMeshModifierInputs* pInputs = context.getInputs();
         const size_t               start   = outListValue.size();
@@ -687,7 +687,7 @@ namespace sw::editor
         return true;
     }
 
-    float32 MeshModifierUtil::getComponent( const float3& value, uint32 axisIndex )
+    float32 MeshModifier::getComponent( const float3& value, uint32 axisIndex )
     {
         if ( axisIndex == 0 )
             return value._x;
@@ -696,7 +696,7 @@ namespace sw::editor
         return value._z;
     }
 
-    void MeshModifierUtil::setComponent( float3& inoutValue, uint32 axisIndex, float32 component )
+    void MeshModifier::setComponent( float3& inoutValue, uint32 axisIndex, float32 component )
     {
         if ( axisIndex == 0 )
             inoutValue._x = component;
@@ -706,19 +706,19 @@ namespace sw::editor
             inoutValue._z = component;
     }
 
-    float32 MeshModifierUtil::getAxisLength( const MeshModifierContext& context )
+    float32 MeshModifier::getAxisLength( const MeshModifierContext& context )
     {
         const float32 length = getComponent( context._bounds.getSize(), context._axisIndex );
         return length > MathUtil::kEpsilon ? length : 1.0f;
     }
 
-    float32 MeshModifierUtil::getAxisFraction( const float3& point, const MeshModifierContext& context )
+    float32 MeshModifier::getAxisFraction( const float3& point, const MeshModifierContext& context )
     {
         const float32 lower = getComponent( context._bounds._min, context._axisIndex );
         return ( getComponent( point, context._axisIndex ) - lower ) / getAxisLength( context );
     }
 
-    void MeshModifierUtil::recomputeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal )
+    void MeshModifier::recomputeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal )
     {
         if ( inoutListNormal.size() != listPosition.size() )
             inoutListNormal.assign( listPosition.size(), float3::UnitY );

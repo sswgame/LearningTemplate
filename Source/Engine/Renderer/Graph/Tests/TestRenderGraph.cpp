@@ -5,12 +5,12 @@
 #include "pch.h"
 
 #include "Core/Concurrency/atomic.h"
-#include "Core/Task/TaskManager.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Task/TaskSubsystem.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Graphics/RHI/Tests/RHIFakeDevice.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
 #include "Engine/Renderer/Graph/RenderGraphImportedResourceTable.h"
 
@@ -107,6 +107,30 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
     SW_EXPECT_EQUAL( size_t( 2 ), pLife->_lastPassIndex );
     SW_EXPECT_TRUE( pLife->_bWritten );
     SW_EXPECT_TRUE( pLife->_bRead );
+}
+
+/**
+ * @brief [RenderGraphTest] 패스 앞 함수를 걸면 패스마다 그 앞에 한 번씩 불리고(전역 장벽 하나씩), 걸지 않으면 하나도 나가지 않는다
+ * @details 장벽 누락 찾기 스위치(`-gv_serializePasses`)의 그래프 쪽이다. 직렬 · 병렬 · 큐 실행이 함께 쓰는 패스 기록 함수(`recordPassBody`)가 부른다.
+ */
+SW_TEST_CASE( RenderGraphTest, PassBarrierRunsBeforeEachPass )
+{
+    RenderGraph   graph;
+    atomic<int32> countA{ 0 };
+    atomic<int32> countB{ 0 };
+    atomic<int32> countC{ 0 };
+    addLevelGraph( graph, countA, countB, countC );
+    SW_REQUIRE_TRUE( graph.compile() );
+
+    RenderGraphExecutionContext context;
+    test::FakeRHICommandList    cmd( 0 );
+    SW_REQUIRE_TRUE( graph.execute( context, &cmd ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, cmd._fullBarrierCount );
+
+    graph.setPassBarrier( []( IRHICommandList& list )
+    { list.fullBarrier(); } );
+    SW_REQUIRE_TRUE( graph.execute( context, &cmd ) );
+    SW_EXPECT_EQUAL( uint32{ 3 }, cmd._fullBarrierCount );
 }
 
 /**
@@ -247,7 +271,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsEachPassOnceInLevelOrder 
 
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskManager>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
 
     SW_EXPECT_EQUAL( 1, countA.load() );
     SW_EXPECT_EQUAL( 1, countB.load() );
@@ -284,7 +308,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionChainsSinglePassLevelsIntoOneLis
 
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskManager>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
 
     for ( const atomic<int32>* pCount : { &countA, &countB, &countC, &countD, &countE } )
     {
@@ -320,7 +344,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionSubmitsNothingWhenACommandListCa
     test::FakeRHIDevice device;
     device._maxCreatable = 2; // 레벨 0 의 둘은 만들고, 레벨 1 의 B 에서 실패한다
     RenderGraphExecutionContext context;
-    SW_EXPECT_FALSE( graph.executeParallel( context, engine::getSubsystem<TaskManager>(), device ) );
+    SW_EXPECT_FALSE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( size_t( 0 ), device._listExecuted.size() );
     SW_EXPECT_EQUAL( 0, countA.load() );
     SW_EXPECT_EQUAL( 0, countB.load() );
@@ -342,7 +366,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsInlineWhenTasksCannotBeQu
     SW_REQUIRE_TRUE( graph.compile() );
 
     // 내린 풀 — emplaceTask 가 무효 핸들을 돌려준다.
-    TaskManager stoppedTaskManager;
+    TaskSubsystem stoppedTaskManager;
     SW_REQUIRE_TRUE( stoppedTaskManager.initialize( 1 ) );
     stoppedTaskManager.shutdown();
 
@@ -733,7 +757,7 @@ SW_TEST_CASE( RenderGraphTest, InPassTransitionBecomesTheTrackedAccess )
         RenderGraphExecutionContext context;
         test::FakeRHIDevice         device;
         test::FakeRHICommandList    cmd( 0 );
-        SW_REQUIRE_TRUE( bParallel ? graph.executeParallel( context, engine::getSubsystem<TaskManager>(), device ) : graph.execute( context, &cmd ) );
+        SW_REQUIRE_TRUE( bParallel ? graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) : graph.execute( context, &cmd ) );
         const vector<RenderGraphBarrier> listHZB = findBarriersFor( listBarrier, hzb );
         SW_REQUIRE_EQUAL( size_t{ 2 }, listHZB.size() ); // 짓기마다 전이 하나 — 끝 접근이 등록 접근이라 되돌림이 없다
         for ( const RenderGraphBarrier& barrier : listHZB )
@@ -774,7 +798,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionReturnsImportsAfterAParallelLeve
     collectIssuedBarriers( graph, listBarrier );
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskManager>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( size_t( 3 ), device._listExecuted.size() ); // A · B · 되돌림
     const vector<RenderGraphBarrier> listGrid = findBarriersFor( listBarrier, grid );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listGrid.size() );
@@ -802,7 +826,7 @@ SW_TEST_CASE( RenderGraphTest, ExecuteParallelWithoutParallelRecordingChainsOneL
     test::FakeRHIDevice device;
     device._bParallelRecording = SW_FALSE;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskManager>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( 1, countA.load() );
     SW_EXPECT_EQUAL( 1, countB.load() );
     SW_EXPECT_EQUAL( 1, countC.load() );
@@ -1010,22 +1034,28 @@ SW_TEST_CASE( RenderGraphTest, PlanOmitsDisabledPassesAndReadsTheForwardedSource
 
     vector<RenderGraphBarrier> listBarrier; // 그래프의 콜백이 쥔다 — 마지막 실행까지 산다
     collectBarriers( graph, listBarrier );
-    for ( const bool bParallel : { false, true } )
+    // 직렬 · 병렬 · 큐 실행(`executeOnQueues`)이 모두 고른 계획을 돈다 — 큐 실행만 전체 순서를 돌면 블룸이 기록되고 톤맵의 원본 읽기 전이가 빠진다.
+    for ( const uint32 mode : { 0u, 1u, 2u } )
     {
         listBarrier.clear();
         RenderGraphExecutionContext context;
         test::FakeRHIDevice         device;
         test::FakeRHICommandList    cmd( 0 );
-        SW_REQUIRE_TRUE( bParallel ? graph.executeParallel( context, engine::getSubsystem<TaskManager>(), device ) : graph.execute( context, &cmd ) );
+        if ( mode == 2u )
+            cmd.beginCommandList(); // 큐 실행은 열린 그래픽스 리스트를 받는다
+        const bool bExecuted = mode == 0u ? graph.execute( context, &cmd )
+                             : mode == 1u ? graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device )
+                                          : graph.executeOnQueues( context, device, cmd, nullptr );
+        SW_REQUIRE_TRUE( bExecuted );
         SW_EXPECT_TRUE( hasBarrier( listBarrier, color, RenderGraphAccess::RenderTarget ) );
         SW_EXPECT_TRUE( hasBarrier( listBarrier, color, RenderGraphAccess::ShaderRead ) ); // 톤맵이 블룸 대신 읽는다
         SW_EXPECT_FALSE( hasBarrier( listBarrier, bloom, RenderGraphAccess::RenderTarget ) );
         SW_EXPECT_FALSE( hasBarrier( listBarrier, bloom, RenderGraphAccess::ShaderRead ) );
         SW_EXPECT_FALSE( hasBarrier( listBarrier, ao, RenderGraphAccess::ShaderRead ) ); // 이번 뷰에 없는 출력 — 읽기가 빠진다
     }
-    SW_EXPECT_EQUAL( 2, lightingCount.load() );
+    SW_EXPECT_EQUAL( 3, lightingCount.load() );
     SW_EXPECT_EQUAL( 0, bloomCount.load() );
-    SW_EXPECT_EQUAL( 2, tonemapCount.load() );
+    SW_EXPECT_EQUAL( 3, tonemapCount.load() );
 
     // 전체 계획으로 돌아오면 블룸이 다시 돈다.
     SW_REQUIRE_TRUE( graph.selectPlan( { 0, 0, 0 } ) );
@@ -1067,7 +1097,7 @@ SW_TEST_CASE( RenderGraphTest, PlanSplitsLevelWithMixedForwardedReads )
     collectBarriers( graph, listBarrier );
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskManager>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( 5, callCount.load() );
     SW_EXPECT_TRUE( hasBarrier( listBarrier, color, RenderGraphAccess::UnorderedAccessRead ) );
     SW_EXPECT_TRUE( hasBarrier( listBarrier, color, RenderGraphAccess::ShaderRead ) );
@@ -1128,7 +1158,7 @@ SW_TEST_CASE( RenderGraphTest, FirstParallelRunKeepsTheAllocatedBuffers )
     graph.allocateBuffers( device, table );
     SW_REQUIRE_EQUAL( 1u, graph.getBufferSlotCount() );
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskManager>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( 1u, graph.getBufferSlotCount() );
     SW_EXPECT_EQUAL( 1u, factory._structuredCreateCount );
     graph.releaseDeviceResources();

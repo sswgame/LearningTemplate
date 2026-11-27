@@ -19,10 +19,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/Replication/NetInputWindow.h"
+#include "Core/Network/Replication/NetInputReceiveBuffer.h"
 #include "Core/Network/Replication/TickRingBuffer.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -128,7 +128,7 @@ namespace sw
         /**
          * @brief 확인된 프레임 시작 전의 게임 상태 바이트(`IRollbackGame::saveState`)를 접은 해시를 틱 = 그 프레임 번호로 돌려줍니다(해시 이력의 줄 `rollback`).
          * @details 예측 중인 현재 상태는 상대 입력이 오면 바뀌므로 남기지 않는다 — 확인된 프레임의 상태는 두 쪽에서 같아야 하고, 두 쪽의 이력을 프레임 번호로 견주면 처음 갈린 프레임이 나온다.
-         *          게임이 `StateHashHistory::registerChannel( "rollback", &session.getStateHashProvider() )` 로 등록한다. 시작 전이거나 확인된 프레임이 기록 밖이면 false 입니다.
+         *          게임이 `StateHashHistorySubsystem::registerChannel( "rollback", &session.getStateHashProvider() )` 로 등록한다. 시작 전이거나 확인된 프레임이 기록 밖이면 false 입니다.
          */
         [[nodiscard]] bool sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const;
         /** @brief 해시 이력에 등록할 제공자입니다(`sampleStateHash` 로 넘긴다). 이 세션과 수명이 같습니다. */

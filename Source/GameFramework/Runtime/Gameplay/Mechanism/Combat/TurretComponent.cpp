@@ -13,8 +13,8 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Object/GameObject/Tick/TickInterval.h"
-#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "GameFramework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -70,6 +70,7 @@ namespace sw
             bFound           = true;
             outHit._other    = static_cast<int32>( targetIndex );
             outHit._position = from + ray._direction * hit;
+            outHit._normal   = ProjectileHit::makeBodyNormal( outHit._position, _listTarget[targetIndex]._position, ray._direction );
             outHit._kind     = ProjectileHitKind::Target;
         }
         // 비행 중에도 막는 것을 본다 — 쏜 뒤 생긴 벽 · 닫힌 문에 탄이 맞는다. 대상(태그를 가진 것)의 몸은 막지 않는다(그 대상은 구로 맞힌다).
@@ -79,7 +80,7 @@ namespace sw
             return bFound;
         outHit._other    = constant::invalid_index::kInt32;
         outHit._position = blocker._point;
-        outHit._normal   = ray._direction * -1.0f; // 질의가 법선을 주지 않는다 — 튕기지 않는 탄이라 쓰지 않는다
+        outHit._normal   = blocker._normal;
         outHit._kind     = ProjectileHitKind::Surface;
         return true;
     }
@@ -175,7 +176,7 @@ namespace sw
         shot._speed        = _projectileSpeed;
         shot._gravityScale = _projectileGravityScale;
         shot._range        = _range * 2.0f; // 앞을 겨눈 자리는 사거리 밖일 수 있다 — 탄은 대상이 달아난 곳까지 간다
-        (void)_projectiles.spawn( ProjectileState::launch( shot, origin, direction, PhysicsSystem::getConfiguredGravityMagnitude() ) );
+        (void)_projectiles.spawn( ProjectileState::launch( shot, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() ) );
     }
 
     void TurretComponent::onTick( TickContext& context )

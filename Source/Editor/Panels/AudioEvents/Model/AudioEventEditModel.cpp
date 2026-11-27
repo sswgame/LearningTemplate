@@ -34,7 +34,7 @@ namespace sw::editor
     {
         // 따로 읽어 성공했을 때만 바꾼다 — 읽기는 실패하면 라이브러리를 비운다.
         AudioEventLibrary restored;
-        if ( isEditingAny() == false || restored.loadFromXMLText( text, _libraryName.view() ) == false )
+        if ( isEditingAny() == false || restored.loadFromDetachedText( text, _libraryName.view() ) == false )
             return false;
         _library = std::move( restored );
         if ( _library.findEvent( _eventName ) == nullptr )

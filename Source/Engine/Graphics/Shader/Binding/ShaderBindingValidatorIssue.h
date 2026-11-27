@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"

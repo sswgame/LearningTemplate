@@ -55,7 +55,7 @@ namespace sw::editor
 
     string EditorPaths::getSceneDialogFolderPath()
     {
-        return findContentFolder( FileUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();
+        return findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();
     }
 
     AbsolutePath EditorPaths::getEditorStateDirectory()

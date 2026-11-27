@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/ModuleLibraryUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -25,7 +25,7 @@ namespace sw
             [[nodiscard]] static bool readManifest( const AbsolutePath& manifestPath, ModuleManifest& outManifest )
             {
                 string text;
-                if ( FileUtil::readTextFile( manifestPath, text ) == false )
+                if ( FileUtil::readTextFile( manifestPath, text ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogCannotRead", "Module catalog: cannot read %#", manifestPath.c_str() );
                     return false;
@@ -197,7 +197,7 @@ namespace sw
             bool               bFound       = false;
             for ( ModuleManifest& project : listGamePackProject )
             {
-                if ( FileUtil::isSameDiskPath( project._sourcePath, selectedPath.str() ) == false ) // 디스크 경로다(OS 규칙 — 접은 키는 리눅스에서 대소문자를 잃는다)
+                if ( PathText::isSameDiskPath( project._sourcePath, selectedPath.str() ) == false ) // 디스크 경로다(OS 규칙 — 접은 키는 리눅스에서 대소문자를 잃는다)
                     continue;
                 std::swap( project, listManifest[*projectIndex] );
                 bFound = true;

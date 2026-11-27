@@ -15,7 +15,7 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Reflection/EnumInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -44,7 +44,7 @@ namespace sw::editor
 namespace sw::editor
 {
     GlobalVariablesViewModel::GlobalVariablesViewModel()
-        : _pHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistory::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        : _pHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
         , _editName{}
         , _uniquePinnedVar{}
         , _pendingPinToggle{}
@@ -168,7 +168,7 @@ namespace sw::editor
 
     string GlobalVariablesViewModel::makePresetDisplayName( string_view presetFile )
     {
-        string displayName = FileUtil::getFileNamePart( presetFile );
+        string displayName = PathText::getFileNamePart( presetFile );
         if ( StringUtil::endsWith( displayName, GlobalVariablesViewModelInternal::kPresetSuffix, true ) )
             displayName = displayName.substr( 0, displayName.size() - GlobalVariablesViewModelInternal::kPresetSuffix.size() );
         return displayName;
@@ -280,7 +280,7 @@ namespace sw::editor
 
     bool GlobalVariablesViewModel::isSessionFile( const DiskPath& absolutePath )
     {
-        return FileUtil::isSameDiskPath( EditorGlobalVariableCommands::getSessionPresetPath().str(), absolutePath.str() );
+        return PathText::isSameDiskPath( EditorGlobalVariableCommands::getSessionPresetPath().str(), absolutePath.str() );
     }
 
     string GlobalVariablesViewModel::makeSessionText()

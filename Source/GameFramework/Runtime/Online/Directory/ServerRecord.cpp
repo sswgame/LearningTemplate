@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Directory/ServerRecord.h"
 
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 

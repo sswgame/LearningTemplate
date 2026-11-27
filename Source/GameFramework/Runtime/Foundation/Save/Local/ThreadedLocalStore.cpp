@@ -21,11 +21,12 @@ namespace sw
         shutdown();
     }
 
-    uint64 ThreadedLocalStore::submitRead( string_view slot )
+    uint64 ThreadedLocalStore::submitRead( string_view slot, LocalStoreSeal seal )
     {
         LocalStoreRequest request;
-        request._slot      = string( slot );
-        request._operation = LocalStoreOperation::Read;
+        request._slot          = string( slot );
+        request._options._seal = seal;
+        request._operation     = LocalStoreOperation::Read;
         return enqueueRequest( std::move( request ) );
     }
 

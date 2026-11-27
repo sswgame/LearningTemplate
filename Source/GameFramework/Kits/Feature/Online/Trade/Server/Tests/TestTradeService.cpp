@@ -4,7 +4,7 @@
 #include "pch.h"
 
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "GameFramework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
@@ -16,7 +16,7 @@
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
-#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineHostTestUtil.h"
+#include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 
 using namespace sw;
 
@@ -254,7 +254,7 @@ namespace
         void grant( AccountID accountID, string_view assetID, int64 amount )
         {
             LedgerTransferRequest request;
-            request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), string( assetID ), amount } );
+            request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), string( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/grant/%#/%#", accountID, assetID );
             request._journalKey = string( journalKey.view() );
@@ -318,7 +318,7 @@ namespace
         TradeReply offer( int32 slot, uint64 tradeID, string_view assetID, int64 amount )
         {
             TradeLeg leg;
-            leg._assetID = string( assetID );
+            leg._assetID = sw::LedgerAssetID::parseOrEmpty( string( assetID ) );
             leg._amount  = amount;
             TradeOfferRequest request;
             request._tradeID = tradeID;
@@ -469,7 +469,7 @@ SW_TEST_CASE( TradeServiceTest, CraftedValuesAreRefused )
         TradeLeg&                               leg = tooMany._listLeg.emplace_back();
         StringBuilder<constant::buffer::kMax64> assetID;
         assetID.appendFormat( "cur.c%#", index );
-        leg._assetID = string( assetID.view() );
+        leg._assetID = sw::LedgerAssetID::parseOrEmpty( string( assetID.view() ) );
         leg._amount  = 1;
     }
     SW_EXPECT_TRUE( rig.call( kAliceSlot, TradeMethod::SetOffer::kID, tooMany )._result == TradeResult::TooManyLegs );

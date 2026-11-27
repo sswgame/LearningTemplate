@@ -5,17 +5,19 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -69,7 +71,7 @@ namespace
         [[nodiscard]] static bool load( RenderPipelineAsset& asset, const string& xml )
         {
             const AbsolutePath path = test::makeScratchPath( "pipeline.xml" );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, xml ) );
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, xml ).has_value() );
             return asset.loadFromDiskFile( path );
         }
 
@@ -740,8 +742,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
     const string_view kShader = "_shaderPath=\"game/playground/shaders/fullscreen_trail.hlsl\"";
     SW_EXPECT_TRUE( isViewPassType( RenderPassKind::Fullscreen ) );
     SW_EXPECT_TRUE( isRepeatablePassType( RenderPassKind::Fullscreen ) );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Fullscreen ).hasFlag( RenderPassTraitFlag::kRequiresNativeBindless ) );
-    SW_EXPECT_FALSE( getRenderPassKindInfo( RenderPassKind::Fullscreen ).hasFlag( RenderPassTraitFlag::kGenericFullscreen ) ); // 역할 계약이 없다
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Fullscreen ).requiresNativeBindless() );
+    SW_EXPECT_FALSE( getRenderPassKindInfo( RenderPassKind::Fullscreen ).isGenericFullscreen() ); // 역할 계약이 없다
 
     RenderPipelineAsset named;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( named, makeXML( "Name", kShader, "<item>A</item><item>D</item>", 2 ) ) );
@@ -877,6 +879,32 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineComputeHistoryRoleIsRejected )
 }
 
 /**
+ * @brief [RenderPipelineAssetTest] 패스 종류가 쓰는 엔진 자원은 표 칸이 고르고, 종류가 같아도 서술이 고르는 자원만 서술을 본다
+ * @details 변이: 그림자 캐시 층의 깊이 역할 조건을 지우면 방향광 그림자 패스도 캐시 층을 쥐어 둘째 단언이 진다. 후처리 자리 조건을 지우면 톤맵 앞 패스가 뒤 자리 사본도 쥔다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, EngineResourcesComeFromTheKindTable )
+{
+    using Resource = RenderPassEngineResource;
+    static_assert( getRenderPassKindInfo( RenderPassKind::Present ).usesEngineResource( Resource::UpscaleIntermediate ), "FSR 중간 RT 는 Present 가 쓴다" );
+    static_assert( getRenderPassKindInfo( RenderPassKind::LateOcclusion ).usesEngineResource( Resource::SceneDepthAttachment ) &&
+                       getRenderPassKindInfo( RenderPassKind::ScreenSpaceReflection ).usesEngineResource( Resource::SceneDepthAttachment ) == false,
+                   "장면 깊이 쓰기는 2 단계 가림의 뒤 단계만 선언한다" );
+
+    RenderGraphPassDesc shadow;
+    shadow._type              = RenderPassKind::Shadow;
+    shadow._resolvedDepthRole = static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
+    SW_EXPECT_TRUE( passUsesEngineResource( shadow, Resource::ShadowCacheLayer ) );
+    shadow._resolvedDepthRole = static_cast<uint8>( RenderPassInputRole::ShadowMap );
+    SW_EXPECT_FALSE( passUsesEngineResource( shadow, Resource::ShadowCacheLayer ) ); // 방향광 그림자는 캐시 층이 없다
+
+    RenderGraphPassDesc postMaterial;
+    postMaterial._type              = RenderPassKind::PostProcessMaterial;
+    postMaterial._blendableLocation = PostProcessBlendableLocation::BeforeTonemap;
+    SW_EXPECT_TRUE( passUsesEngineResource( postMaterial, Resource::PostProcessChainBeforeTonemap ) );
+    SW_EXPECT_FALSE( passUsesEngineResource( postMaterial, Resource::PostProcessChainAfterTonemap ) );
+}
+
+/**
  * @brief [RenderPipelineAssetTest] 패스의 컴퓨트 여부 · 범위는 표의 칸 하나가 답한다 — 그래프 접근과 첨부 RW 생성이 같은 판정을 본다
  * @details 변이: 첨부 RW 판정(`isUnorderedAccessAttachment`)이 Compute 종류만 보면 컴퓨트 구현으로 도는 블룸 다운샘플 출력을 RW 로 만들지 않아 첫 묶음의 단언이 진다.
  *          이름 바인딩 컴퓨트의 입력까지 RW 로 보면 마지막 묶음이 진다.
@@ -889,7 +917,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheKindTable )
     SW_EXPECT_FALSE( getRenderPassKindInfo( RenderPassKind::BloomDownsample ).isComputePass() );
     static_assert( isViewPassType( RenderPassKind::Fullscreen ) && isRepeatablePassType( RenderPassKind::Shadow ), "표의 범위 칸은 컴파일 때 답한다" );
     static_assert( isFramePassType( RenderPassKind::GPUCull ) && isPipelinePassType( RenderPassKind::InstanceSort ) == false, "컬링 안의 정렬 디스패치는 XML 에 적지 않는다" );
-    static_assert( getRenderPassKindInfo( RenderPassKind::Present ).hasFlag( RenderPassTraitFlag::kOutputPass ) && getRenderPassKindInfo( RenderPassKind::Present ).shouldDrawSceneMeshes() == false,
+    static_assert( getRenderPassKindInfo( RenderPassKind::Present ).isOutputPass() && getRenderPassKindInfo( RenderPassKind::Present ).shouldDrawSceneMeshes() == false,
                    "Present 는 출력 패스이고 씬 메시를 그리지 않는다(빠진 break 로 MeshOutline 줄이 되면 진다)" );
 
     vector<RenderGraphPassDesc> listPass( 1 );
@@ -964,7 +992,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
         RenderPipelineAsset cooked;
         RenderPipelineAsset merged;
         const AbsolutePath  flatPath = test::makeScratchPath( "flat.xml" );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( flatPath, flatText ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( flatPath, flatText ).has_value() );
         SW_REQUIRE_TRUE( cooked.loadFromDiskFile( flatPath ) );
         SW_REQUIRE_TRUE( merged.loadFromXMLFile( AssetID{ pID } ) );
         SW_EXPECT_EQUAL( XMLSerializer::serialize( &merged.getDesc(), typeInfo ), XMLSerializer::serialize( &cooked.getDesc(), typeInfo ) );
@@ -984,7 +1012,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, SavedChildRoundTrips )
     SW_REQUIRE_TRUE( childFile.has_value() );
     SW_REQUIRE_TRUE( ReflectedXMLFile::saveDescAsChild( *childFile, source, AssetID{ "engine/pipeline/forwardpipeline.xml" } ) );
     string childText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( childPath, childText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( childPath, childText ).has_value() );
     SW_EXPECT_EQUAL( string( "engine/pipeline/forwardpipeline.xml" ), DataInheritance::findBasePath( childText ) );
     SW_EXPECT_TRUE( childText.find( "Canvas" ) == string::npos ); // 같은 패스는 적지 않는다
 
@@ -1200,8 +1228,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
     SW_EXPECT_TRUE( isPipelinePassType( RenderPassKind::Distortion ) );
     SW_EXPECT_TRUE( isPipelinePassType( RenderPassKind::DistortionApply ) );
     const RenderPassKindInfo& accumulate = getRenderPassKindInfo( RenderPassKind::Distortion );
-    SW_EXPECT_TRUE( accumulate.hasFlag( RenderPassTraitFlag::kDrawsTransparentBatch ) );
-    SW_EXPECT_FALSE( accumulate.hasFlag( RenderPassTraitFlag::kDepthWrite ) );
+    SW_EXPECT_TRUE( accumulate.usesTransparentBatch() );
+    SW_EXPECT_FALSE( accumulate.writesDepth() );
     const vector<string> listDistortion{ string( kMaterialDistortionDefine ), string( "MATERIAL_BLEND_TRANSLUCENT" ) };
     const vector<string> listPlain{ string( "MATERIAL_BLEND_TRANSLUCENT" ) };
     SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Distortion ).getDefaultMaterialFilter().shouldDraw( &listDistortion ) );
@@ -1381,8 +1409,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
 SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
 {
     SW_EXPECT_TRUE( isViewPassType( RenderPassKind::VolumetricClouds ) );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::VolumetricClouds ).hasFlag( RenderPassTraitFlag::kCullWhenUnconsumed ) ); // 구름이 없는 뷰는 출력이 없다
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Sky )._inputContract.hasRole( RenderPassInputRole::SkyClouds ) );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::VolumetricClouds ).shouldCullWhenUnconsumed() ); // 구름이 없는 뷰는 출력이 없다
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Sky ).getInputContract().hasRole( RenderPassInputRole::SkyClouds ) );
     for ( const string_view path : { string_view( "engine/pipeline/deferredpipeline.xml" ), string_view( "engine/pipeline/forwardpipeline.xml" ), string_view( "engine/pipeline/forwardprepasspipeline.xml" ) } )
     {
         RenderPipelineAsset engine;
@@ -1407,6 +1435,51 @@ SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
     SW_REQUIRE_TRUE( flat.loadFromXMLFile( AssetID{ "engine/pipeline/forward2dpipeline.xml" } ) );
     for ( const RenderGraphPassDesc& pass : flat.getGraphPass() )
         SW_EXPECT_TRUE( pass._type != RenderPassKind::VolumetricClouds );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 대기 LUT 넷은 하늘 · 안개 앞에서 고정 크기 첨부에 쓰고, 전달률 · 다중 산란 첨부 크기는 CPU 거울(`SkyAtmosphereTables`)의 상수와 같다
+ * @details 변이: XML 의 LUT 크기를 바꾸면 크기 단언이, LUT 패스를 하늘 뒤로 옮기면 차례 단언이, 안개 패스의 공중 원근 입력을 지우면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, SkyAtmosphereLutsFeedSkyAndFog )
+{
+    for ( const string_view path : { string_view( "engine/pipeline/deferredpipeline.xml" ), string_view( "engine/pipeline/forwardpipeline.xml" ) } )
+    {
+        RenderPipelineAsset engine;
+        SW_REQUIRE_TRUE( engine.loadFromXMLFile( AssetID{ path } ) );
+        const auto findSize = [&engine]( string_view name ) -> const RenderPassAttachment*
+        { return VectorUtil::findIf( engine.getDesc()._listAttachment, [name]( const RenderPassAttachment& attachment )
+          { return attachment._name == name; } ); };
+        const RenderPassAttachment* pTransmittance = findSize( "SkyTransmittanceLUT" );
+        const RenderPassAttachment* pMultiple      = findSize( "SkyMultiScatteringLUT" );
+        SW_REQUIRE_TRUE( pTransmittance != nullptr && pMultiple != nullptr );
+        SW_EXPECT_EQUAL( SkyAtmosphereTables::kTransmittanceWidth, pTransmittance->_width );
+        SW_EXPECT_EQUAL( SkyAtmosphereTables::kTransmittanceHeight, pTransmittance->_height );
+        SW_EXPECT_EQUAL( SkyAtmosphereTables::kMultiScatteringSize, pMultiple->_width );
+        SW_EXPECT_EQUAL( SkyAtmosphereTables::kMultiScatteringSize, pMultiple->_height );
+
+        const vector<RenderGraphPassDesc>& listPass    = engine.getGraphPass();
+        size_t                             viewIndex   = listPass.size();
+        size_t                             aerialIndex = listPass.size();
+        size_t                             skyIndex    = listPass.size();
+        size_t                             fogIndex    = listPass.size();
+        for ( size_t index = 0; index < listPass.size(); ++index )
+        {
+            viewIndex   = listPass[index]._type == RenderPassKind::SkyViewLUT ? index : viewIndex;
+            aerialIndex = listPass[index]._type == RenderPassKind::SkyAerialPerspective ? index : aerialIndex;
+            skyIndex    = listPass[index]._type == RenderPassKind::Sky ? index : skyIndex;
+            fogIndex    = listPass[index]._type == RenderPassKind::Fog ? index : fogIndex;
+        }
+        SW_REQUIRE_TRUE( viewIndex < skyIndex && aerialIndex < fogIndex && fogIndex < listPass.size() );
+        bool bSkyReadsView = false;
+        for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[skyIndex]._listResolvedInput )
+            bSkyReadsView = bSkyReadsView || input._role == static_cast<uint8>( RenderPassInputRole::SkyView );
+        SW_EXPECT_TRUE( bSkyReadsView );
+        bool bFogReadsAerial = false;
+        for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[fogIndex]._listResolvedInput )
+            bFogReadsAerial = bFogReadsAerial || input._role == static_cast<uint8>( RenderPassInputRole::SkyAerialPerspective );
+        SW_EXPECT_TRUE( bFogReadsAerial );
+    }
 }
 
 /**
@@ -1628,7 +1701,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesDeclareFramePasses )
         SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
         for ( const RenderPassKind type : { RenderPassKind::DepthHistory, RenderPassKind::HZBBuild, RenderPassKind::VFXSimulation, RenderPassKind::VFXParticleSort, RenderPassKind::VFXMeshInstance,
                                             RenderPassKind::InstanceAnimation, RenderPassKind::MeshMorph, RenderPassKind::MeshSkin, RenderPassKind::GPUCull, RenderPassKind::LightGrid,
-                                            RenderPassKind::VolumetricFog, RenderPassKind::SceneVoxelize, RenderPassKind::ProbeUpdate, RenderPassKind::CanvasMarker } )
+                                            RenderPassKind::SceneVoxelize, RenderPassKind::ProbeUpdate, RenderPassKind::CanvasMarker } )
         {
             SW_EXPECT_TRUE_MSG( asset.hasFramePass( type ), pPath );
         }
@@ -1686,8 +1759,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DeferredTileVariantsAddTheClassDefine )
     SW_EXPECT_TRUE( VectorUtil::contains( simple._listDefine, string( "SW_DEFERRED_TILE_CLASS=1" ) ) );
     SW_EXPECT_TRUE( VectorUtil::contains( complex._listDefine, string( "SW_DEFERRED_TILE_CLASS=0" ) ) );
     const RenderPassKindInfo& classify = getRenderPassKindInfo( RenderPassKind::DeferredTileClassify );
-    SW_EXPECT_TRUE( classify.isComputePass() && classify.hasFlag( RenderPassTraitFlag::kRequiresNativeBindless ) &&
-                    classify.hasFlag( RenderPassTraitFlag::kRequiresGPUCulling ) );
+    SW_EXPECT_TRUE( classify.isComputePass() && classify.requiresNativeBindless() &&
+                    classify.requiresGPUCulling() );
 }
 
 /**
@@ -1721,4 +1794,40 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionFeedsLightingOnly )
     SW_REQUIRE_TRUE( ssaoIndex < listPass.size() && lightIndex < listPass.size() );
     SW_EXPECT_TRUE( ssaoIndex < lightIndex );
     SW_EXPECT_TRUE( bLightReadAO );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 같은 경로를 다시 읽은 판은 다른 파이프라인이다
+ * @details 렌더러(`FrameRenderer::selectPipeline`)와 화면 밖 렌더러 표(`OffscreenSceneRenderers`)가 이 판정으로 다시 지을지 정한다. 경로만 보면 핫 리로드한 XML 을 버린다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, ReloadedPipelineIsNotSameRequest )
+{
+    RenderPipelineRequest current{};
+    current._path                  = "engine/pipeline/deferredpipeline.xml";
+    current._asset                 = make_shared<const RenderPipelineAsset>();
+    RenderPipelineRequest reloaded = current;
+    SW_EXPECT_TRUE( reloaded.isSameAs( current ) );
+
+    reloaded._asset = make_shared<const RenderPipelineAsset>(); // 같은 경로, 새 판
+    SW_EXPECT_FALSE( reloaded.isSameAs( current ) );
+
+    RenderPipelineRequest otherPath = current;
+    otherPath._path                 = "engine/pipeline/forwardpipeline.xml";
+    SW_EXPECT_FALSE( otherPath.isSameAs( current ) );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 서지 못한 렌더러도 받은 판을 든다 — 화면 밖 렌더러 표가 그 판으로 실패한 항목을 찾아 프레임마다 다시 짓지 않는다
+ * @details `OffscreenSceneRenderers::getOrCreate` 는 렌더러가 든 판(`FrameRenderer::getPipeline`)으로 항목을 찾는다. 실패한 렌더러의 판이 비면 같은 (씬, 판)을 못 찾아 새로 짓고 오류를 또 남겼다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, FailedRendererKeepsRequestedPipeline )
+{
+    SW_EXPECT_LOG( "FrameRenderer.Initialize" );
+    RenderPipelineRequest request{};
+    request._path  = "engine/pipeline/deferredpipeline.xml";
+    request._asset = make_shared<const RenderPipelineAsset>();
+    FrameRenderer renderer;
+    SW_EXPECT_FALSE( renderer.initialize( nullptr, nullptr, RenderFrameSettings{}, request, OcclusionCullingConfig{} ) ); // 장치가 없다
+    SW_EXPECT_TRUE( renderer.getStatus() == FrameRendererStatus::Failed );
+    SW_EXPECT_TRUE( renderer.getPipeline().isSameAs( request ) );
 }

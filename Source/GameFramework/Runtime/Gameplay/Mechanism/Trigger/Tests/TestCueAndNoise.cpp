@@ -1,11 +1,11 @@
 // MechanismSignalTest — 장치의 연출 신호가 큐 표의 연출을 걸고 이벤트도 내는지, 소리가 AI 자극 색인에 걸렸다 다음 프레임에 거둬지는지 본다(nogpu, 헤드리스).
 #include "pch.h"
 
-#include "Core/Event/EventDispatcher.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemScope.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -14,11 +14,11 @@
 #include "GameFramework/Runtime/Character/AI/AIPerception.h"
 #include "GameFramework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "GameFramework/Runtime/Character/AI/NoiseEmitterComponent.h"
-#include "GameFramework/Runtime/Foundation/Event/GameEvents.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "GameFramework/Runtime/Foundation/Presentation/IAbilityCueSink.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Mechanism/MechanismEvents.h"
+#include "GameFramework/Runtime/Gameplay/Mechanism/MechanismCueEvent.h"
 #include "GameFramework/Runtime/Gameplay/Mechanism/MechanismUtil.h"
 
 using namespace sw;
@@ -53,12 +53,12 @@ SW_TEST_CASE( MechanismSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     blastCue._cueTag = TagID::request( "Explosion" );
     blastCue._offset = float3{ 0.0f, 1.0f, 0.0f };
     catalog.addCue( blastCue );
-    RecordingCueSink sink;
-    EventDispatcher  dispatcher;
-    SubsystemScope   scope;
+    RecordingCueSink         sink;
+    EventDispatcherSubsystem dispatcher;
+    SubsystemScope           scope;
     SW_REQUIRE_TRUE( scope.bind<const AbilityCatalog>( &catalog ) );
     SW_REQUIRE_TRUE( scope.bind<IAbilityCueSink>( &sink ) );
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcher>( &dispatcher ) );
+    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
     int32              eventCount   = 0;
@@ -83,7 +83,7 @@ SW_TEST_CASE( MechanismSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
 SW_TEST_CASE( MechanismSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 {
     AbilityCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2" shakeSeconds="0.5" shakeRadius="20"/></AbilityCatalog>)", "MechanismSignalTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2" shakeSeconds="0.5" shakeRadius="20"/></AbilityCatalog>)", "MechanismSignalTest" ) );
     const AbilityPresentationDef* pCue = catalog.findCue( TagID::request( "Explosion" ) );
     SW_REQUIRE_NOT_NULL( pCue );
     SW_EXPECT_NEAR( 0.2f, pCue->_shake, 1e-5f );
@@ -92,7 +92,7 @@ SW_TEST_CASE( MechanismSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 
     SW_EXPECT_LOG( "AbilityCatalog.GameplayCueShakeWithoutTime" );
     AbilityCatalog broken;
-    (void)broken.loadFromXMLText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Other" sound="Any"/></AbilityCatalog>)", "MechanismSignalTest" );
+    (void)broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Other" sound="Any"/></AbilityCatalog>)", "MechanismSignalTest" );
     SW_EXPECT_TRUE( broken.findCue( TagID::request( "Explosion" ) ) == nullptr );
 }
 

@@ -2,14 +2,14 @@
  * @file EditorStateHashCompare.h
  * @brief Multiplayer 창 Sync 탭(서버 디버깅 S7)의 틱별 상태 해시 비교입니다 — 두 이력을 모아 처음 어긋난 틱을 찾습니다. ImGui 에 의존하지 않습니다.
  * @details 이력의 원천은 셋이다. 디버그 채널로 붙은 서버의 `state.hashes`(세션이 띄운 전용 서버는 `-gv_stateHashHistory` 를 늘 켠다), 저장한 이력 파일,
- *          그리고 같은 줄 형식의 글(`StateHashHistory::writeReport` — `<tick> <16자리 16진 해시>`)이다. 파일은 그 글을 그대로 담으므로 운영 서버가 남긴 이력과도 비교한다.
- *          해시는 씬 트랜스폼(이름 · 활성 · 월드 위치)만 접는다(`SceneObjectHash`). 처음 어긋난 틱을 찾는 규칙은 `StateHashHistory::findFirstDivergence` 하나다.
+ *          그리고 같은 줄 형식의 글(`StateHashHistorySubsystem::writeReport` — `<tick> <16자리 16진 해시>`)이다. 파일은 그 글을 그대로 담으므로 운영 서버가 남긴 이력과도 비교한다.
+ *          해시는 씬 트랜스폼(이름 · 활성 · 월드 위치)만 접는다(`SceneObjectHash`). 처음 어긋난 틱을 찾는 규칙은 `StateHashHistorySubsystem::findFirstDivergence` 하나다.
  *          클라이언트(App)는 서버 틱 번호를 모르므로 아직 원천이 아니다 — 같은 입력의 두 서버, 또는 서버와 저장한 이력을 비교한다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -94,7 +94,7 @@ namespace sw::editor
         /** @brief 마지막 `compareObjects*` 가 끝까지 갔으면 true 입니다(false 면 `getDifferingObjects` 가 비어 있어도 "같다" 가 아니다). */
         bool hasObjectComparison() const { return _bObjectComparison; }
         /**
-         * @brief 이력을 어느 줄에서 읽을지 정합니다(`StateHashHistory::kSceneChannelName` 이 씬 줄, 아니면 키트가 더한 줄 — 예 `destruction` · `rollback`).
+         * @brief 이력을 어느 줄에서 읽을지 정합니다(`StateHashHistorySubsystem::kSceneChannelName` 이 씬 줄, 아니면 키트가 더한 줄 — 예 `destruction` · `rollback`).
          * @details 채널로 읽는 서버(`loadFromChannel`)와 탭이 클라이언트에 묻는 `state.hashline` 이 같은 이름을 쓴다. 이름 형식이 틀리면 false 이고 그대로 둔다.
          *          줄을 바꾸면 이미 담은 칸은 다른 줄의 값이라 비교에서 빼도록 비교 결과를 낡은 것으로 표시한다(칸은 지우지 않는다 — 다시 읽으면 바뀐다).
          */

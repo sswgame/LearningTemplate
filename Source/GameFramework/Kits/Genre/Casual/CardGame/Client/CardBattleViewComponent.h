@@ -5,7 +5,7 @@
  *          고른 자리는 화면 하나의 상태라 판 상태에 싣지 않는다. 디렉터는 같은 오브젝트에 먼저 붙인다 — 등록(`onRegister`)에서 찾아 핸들로 든다. 명령 · 모습은 틱 뒤 게임 스레드에서 낸다.
  */
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -67,15 +67,15 @@ namespace sw
         AssetRef<PrefabAsset> _cardPrefab;
         PROPERTY( Category = "View", DisplayName = "Enemy Prefab", Required )
         AssetRef<PrefabAsset> _enemyPrefab;
-        PROPERTY( Category = "View", DisplayName = "Playable Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Playable Color" )
         float4 _playableColor;
-        PROPERTY( Category = "View", DisplayName = "Disabled Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Disabled Color" )
         float4 _disabledColor;
-        PROPERTY( Category = "View", DisplayName = "Picked Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Picked Color" )
         float4 _pickedColor;
-        PROPERTY( Category = "View", DisplayName = "Pile Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Pile Color" )
         float4 _pileColor;
-        PROPERTY( Category = "View", DisplayName = "Enemy Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Enemy Color" )
         float4 _enemyColor;
 
         SW_TRANSIENT PrefabViewBatch _cardViews;

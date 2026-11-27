@@ -2,8 +2,8 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/ByteReader.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Codec/RawAnimationCodec.h"

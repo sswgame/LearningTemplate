@@ -2,7 +2,7 @@
 // 읽지 못하는 입력은 받는 버퍼를 건드리지 않는다. `Archive` 의 변환 함수는 같은 길을 아카이브에 싣는다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
@@ -10,7 +10,7 @@
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/SerializerTranscode.h"
-#include "Engine/Serialization/Serializer/Tests/SerializerTestTypes.h"
+#include "Engine/Serialization/Serializer/Tests/SerializerSample.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 using namespace sw;

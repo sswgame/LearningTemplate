@@ -14,9 +14,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
@@ -174,40 +174,45 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `AsymmetricHorrorEvent` 의 종류입니다(`AsymmetricHorrorEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class AsymmetricHorrorEventKind : uint8
+    {
+        Hit = 0, ///< `_actor` 는 맞은 생존자이다
+        Missed,
+        Downed,
+        PickedUp,
+        Hooked, ///< `_value` 는 단계이다
+        HookStageAdvanced,
+        Sacrificed, ///< `_value` 가 1 이면 출혈사이다
+        Rescued,    ///< `_actor` 는 구한 쪽, `_target` 은 구해진 쪽이다
+        WiggledFree,
+        Healed,             ///< `_target` 은 나은 쪽, `_value` 는 새 상태(SurvivorState)이다
+        SkillCheckStarted,  ///< `_value` 는 목표 시각이다(그 일의 시계이며 `findActivityProgress` 로 얻는다)
+        SkillCheckResult,   ///< `_value` 가 1 이면 성공, 0 이면 실패이다
+        Noise,              ///< `_position` 과 `_value`(반경)로 살인마에게 알린다
+        GeneratorCompleted, ///< `_target` 은 발전기이다
+        GeneratorKicked,
+        GatesPowered,
+        GateOpened,
+        HatchOpened,
+        HatchClosed,
+        CollapseStarted,
+        Escaped, ///< `_value` 가 1 이면 해치로 탈출한 것이다
+        PalletDropped,
+        KillerStunned, ///< `_value` 는 시간이다
+        PalletBroken,
+        Vaulted, ///< `_actor` 가 -1 이면 살인마이고, `_target` 은 창틀이며, `_value` 가 1 이면 빠른 넘기이다
+        WindowBlocked,
+        LockerGrab,
+        KillerAbilityUsed, ///< `_value` 는 능력이 이어지는 시간이다
+        Count
+    };
+
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. 생존자 번호는 0부터이고 살인마는 -1 로 적습니다. */
     struct AsymmetricHorrorEvent
     {
-        enum class Kind : uint8
-        {
-            Hit = 0, ///< `_actor` 는 맞은 생존자이다
-            Missed,
-            Downed,
-            PickedUp,
-            Hooked, ///< `_value` 는 단계이다
-            HookStageAdvanced,
-            Sacrificed, ///< `_value` 가 1 이면 출혈사이다
-            Rescued,    ///< `_actor` 는 구한 쪽, `_target` 은 구해진 쪽이다
-            WiggledFree,
-            Healed,             ///< `_target` 은 나은 쪽, `_value` 는 새 상태(SurvivorState)이다
-            SkillCheckStarted,  ///< `_value` 는 목표 시각이다(그 일의 시계이며 `findActivityProgress` 로 얻는다)
-            SkillCheckResult,   ///< `_value` 가 1 이면 성공, 0 이면 실패이다
-            Noise,              ///< `_position` 과 `_value`(반경)로 살인마에게 알린다
-            GeneratorCompleted, ///< `_target` 은 발전기이다
-            GeneratorKicked,
-            GatesPowered,
-            GateOpened,
-            HatchOpened,
-            HatchClosed,
-            CollapseStarted,
-            Escaped, ///< `_value` 가 1 이면 해치로 탈출한 것이다
-            PalletDropped,
-            KillerStunned, ///< `_value` 는 시간이다
-            PalletBroken,
-            Vaulted, ///< `_actor` 가 -1 이면 살인마이고, `_target` 은 창틀이며, `_value` 가 1 이면 빠른 넘기이다
-            WindowBlocked,
-            LockerGrab,
-            KillerAbilityUsed ///< `_value` 는 능력이 이어지는 시간이다
-        };
+        using Kind = AsymmetricHorrorEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `AsymmetricHorrorEventKind` 이다
         float3          _position{};
         float32         _value{ 0.0f };
         optional<int32> _actor{};

@@ -1,23 +1,23 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceLoadReport.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/AppearancePart.h"
-#include "GameFramework/Runtime/Gameplay/Appearance/ItemVisual.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 
 // ItemVisualSectionsTest: 스킨드 부품의 <Section name material>: 구간마다 머티리얼(머티리얼이 여럿인 몸: 몸 · 머리카락 · 눈), 부품 material 과 함께 쓰면 오류.
 
 namespace
 {
-    bool loadCatalog( const char* pText, sw::ItemVisualCatalog& outCatalog, sw::AppearanceLoadReport& outReport )
+    bool loadCatalog( const char* pText, sw::ItemVisualCatalog& outCatalog, sw::ValidationContext& outContext )
     {
         sw::XMLDocument document;
         if ( document.parse( pText ) == false )
             return false;
-        return outCatalog.loadFromXML( document.getRoot( "ItemVisualCatalog" ), outReport, "test" );
+        return outCatalog.loadFromXML( document.getRoot( "ItemVisualCatalog" ), outContext, "test" );
     }
 } // namespace
 
@@ -26,8 +26,8 @@ namespace
  */
 SW_TEST_CASE( ItemVisualSectionsTest, ReadsSectionMaterialsInOrder )
 {
-    sw::ItemVisualCatalog    catalog;
-    sw::AppearanceLoadReport report;
+    sw::ItemVisualCatalog catalog;
+    sw::ValidationContext context;
     SW_REQUIRE_TRUE( loadCatalog( R"(<ItemVisualCatalog>
         <ItemVisual id="body_ubc">
           <Part name="Body" kind="Skinned" mesh="body.mesh">
@@ -36,8 +36,8 @@ SW_TEST_CASE( ItemVisualSectionsTest, ReadsSectionMaterialsInOrder )
           </Part>
         </ItemVisual>
       </ItemVisualCatalog>)",
-                                  catalog, report ) );
-    SW_REQUIRE_FALSE( report.hasErrors() );
+                                  catalog, context ) );
+    SW_REQUIRE_FALSE( context.hasError() );
     const sw::ItemVisualDef* pVisual = catalog.findVisual( sw::hashed_string( "body_ubc" ) );
     SW_REQUIRE_TRUE( pVisual != nullptr );
     const sw::AppearancePartDef& part = pVisual->_listPart.front();
@@ -51,9 +51,8 @@ SW_TEST_CASE( ItemVisualSectionsTest, ReadsSectionMaterialsInOrder )
  */
 SW_TEST_CASE( ItemVisualSectionsTest, SectionsWithPartMaterialFail )
 {
-    sw::ItemVisualCatalog    catalog;
-    sw::AppearanceLoadReport report;
-    SW_EXPECT_LOG( "Appearance.SectionWithPartMaterial" );
+    sw::ItemVisualCatalog catalog;
+    sw::ValidationContext context;
     (void)loadCatalog( R"(<ItemVisualCatalog>
         <ItemVisual id="body_ubc">
           <Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material">
@@ -61,6 +60,6 @@ SW_TEST_CASE( ItemVisualSectionsTest, SectionsWithPartMaterialFail )
           </Part>
         </ItemVisual>
       </ItemVisualCatalog>)",
-                       catalog, report );
-    SW_EXPECT_EQUAL( uint32{ 1 }, report.countWithID( "Appearance.SectionWithPartMaterial" ) );
+                       catalog, context );
+    SW_EXPECT_EQUAL( uint32{ 1 }, context.countWithLogID( "Appearance.SectionWithPartMaterial" ) );
 }

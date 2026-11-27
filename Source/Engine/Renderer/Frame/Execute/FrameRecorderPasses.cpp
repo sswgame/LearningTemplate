@@ -21,7 +21,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
-#include "Engine/Graphics/Debug/GPUPixelInspector.h"
+#include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -34,34 +34,34 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/IRHITimestampProvider.h"
-#include "Engine/Graphics/RHI/RHIIndirectCommand.h"
+#include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
-#include "Engine/Graphics/Shader/Binding/EngineComputeShaders.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Graphics/Texture/TextureLayerBake.h"
+#include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Profiling/FrameProfiler.h"
-#include "Engine/Reflection/ReflectionCast.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Renderer/Capture/FrameCapture.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
-#include "Engine/Renderer/Extension/RenderExtensionRegistry.h"
+#include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
+#include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
-#include "Engine/Renderer/Frame/PostProcess/FramePostGrade.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameUpscale.h"
-#include "Engine/Renderer/Frame/RenderPassNames.h"
+#include "Engine/Renderer/Frame/PostProcess/PostGradeConstants.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
@@ -213,12 +213,12 @@ namespace sw
 
         const RenderPassKindInfo& info = getRenderPassKindInfo( passType );
         // 로드가 막았어야 할 상태다(검증 3-1). 여기서는 그리지 않고 끝낸다 — 백버퍼에 그리는 것보다 낫다.
-        const bool bMissingDeclaredColor = info.hasFlag( RenderPassTraitFlag::kDrawsDeclaredColor ) && declaredColor.empty();
+        const bool bMissingDeclaredColor = info.usesDeclaredColor() && declaredColor.empty();
         SW_ASSERT( bMissingDeclaredColor == false );
         if ( bMissingDeclaredColor )
             return;
-        const PassExecuteInput input{ context, passType, passDesc, declaredColor, passDepth, info.hasFlag( RenderPassTraitFlag::kDrawsTransparentBatch ) };
-        if ( info.hasFlag( RenderPassTraitFlag::kGenericFullscreen ) )
+        const PassExecuteInput input{ context, passType, passDesc, declaredColor, passDepth, info.usesTransparentBatch() };
+        if ( info.isGenericFullscreen() )
         {
             executeGenericFullscreenPass( input );
         }
@@ -371,6 +371,13 @@ namespace sw
                 case RenderPassKind::MotionBlurNeighborMax:
                 case RenderPassKind::SceneDepthCopy:
                 case RenderPassKind::VolumetricClouds:
+                case RenderPassKind::SkyTransmittanceLUT:
+                case RenderPassKind::SkyMultiScatteringLUT:
+                case RenderPassKind::SkyViewLUT:
+                case RenderPassKind::SkyAerialPerspective:
+                case RenderPassKind::CloudShadow:
+                case RenderPassKind::VolumetricFog:
+                case RenderPassKind::VolumetricFogIntegrate:
                 case RenderPassKind::ForwardOpaqueNoDepthWrite:
                 case RenderPassKind::GPUCull:
                 case RenderPassKind::InstanceAnimation:
@@ -387,7 +394,6 @@ namespace sw
                 case RenderPassKind::UpscaleEasu:
                 case RenderPassKind::UpscaleRcas:
                 case RenderPassKind::HZBBuild:
-                case RenderPassKind::VolumetricFog:
                 case RenderPassKind::CanvasMarker:
                 case RenderPassKind::ShadowCacheRestore:
                 case RenderPassKind::NanCheck:
@@ -510,6 +516,11 @@ namespace sw
             executeVolumetricCloudsPass( input );
             return;
         }
+        if ( input._passType == RenderPassKind::VolumetricFog || input._passType == RenderPassKind::VolumetricFogIntegrate )
+        {
+            executeVolumetricFogPass( input );
+            return;
+        }
         // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다. 에뮬 백엔드는 아래 픽셀 구현이다 — 능력이 정한 길이고 PSO 도 그 백엔드에는 만들지 않는다.
         if ( passRunsComputeImplementation( passDesc, _pDevice->supportsNativeBindlessSampling() ) )
         {
@@ -535,7 +546,7 @@ namespace sw
         bool bReady = view._deferredTileCapacity > 0 && _pDevice->supportsNativeBindlessSampling() && _psoManager.getEnginePSO( RenderPassKind::DeferredTileClassify ) != 0;
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {
-            bReady = bReady && _psoManager.findDeferredTilePSO( tileClass ) != 0;
+            bReady = bReady && _state._deferredTilePSOs.find( _psoManager, tileClass ) != 0;
         }
         return bReady;
     }
@@ -601,7 +612,7 @@ namespace sw
         const RHIBufferHandle   tileArgs    = graphPass.getBuffer( ViewGraphResource::deferredTileArgs() );
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {
-            const RHIPipelineStateHandle tilePSO = _psoManager.findDeferredTilePSO( tileClass );
+            const RHIPipelineStateHandle tilePSO = _state._deferredTilePSOs.find( _psoManager, tileClass );
             context.setPipeline( tilePSO );
             if ( bindForDraw( context, tilePSO, kInvalidDescriptorIndex ) == false )
                 continue;
@@ -859,11 +870,12 @@ namespace sw
         if ( pContactInput != nullptr )
             registerPassTexture( context, attachmentNames()._contactShadow, pContactInput->_attachment );
         // DBuffer 셋도 같다. 데칼 패스가 이 뷰에서 돌았을 때만 건다(데칼이 없으면 출력이 없고 셰이더는 "덮지 않음").
-        for ( const RenderPassInputRole dbufferRole : { RenderPassInputRole::DBufferA, RenderPassInputRole::DBufferB, RenderPassInputRole::DBufferC } )
+        // 구름 그림자 맵도 같다(볼륨 구름 · gv_cloudShadows 가 없으면 출력이 없고 셰이더는 1).
+        for ( const RenderPassInputRole optionalRole : { RenderPassInputRole::DBufferA, RenderPassInputRole::DBufferB, RenderPassInputRole::DBufferC, RenderPassInputRole::CloudShadow } )
         {
-            const RenderGraphPassDesc::ResolvedAttachment* pDBufferInput = Internal::findInputByRole( input._passDesc, dbufferRole );
-            if ( pDBufferInput != nullptr )
-                registerPassTexture( context, inputRoleName( dbufferRole ), pDBufferInput->_attachment );
+            const RenderGraphPassDesc::ResolvedAttachment* pOptionalInput = Internal::findInputByRole( input._passDesc, optionalRole );
+            if ( pOptionalInput != nullptr )
+                registerPassTexture( context, inputRoleName( optionalRole ), pOptionalInput->_attachment );
         }
         // 선언한 컬러 출력을 모두 연다 — 화면 속도를 선언했으면 [색, 속도] 두 타깃이다(검증 3-3, 셰이더 SV_TARGET0 · 1).
         const vector<RenderGraphPassDesc::ResolvedAttachment>& declaredColor = input._declaredColor;
@@ -985,7 +997,7 @@ namespace sw
     {
         // 인버티드 헐(inverted hull) 외곽선이다. 불투명 패스가 그린 색과 깊이 위에, 외곽선을 켠 머티리얼의 배치만 앞면을 컬링해 그린다(shouldDrawBatchInPass).
         // 와이어프레임과 표면 값 보기(Normals, Depth, Overdraw)에서는 빠진다(껍질이 선과 값 위를 덮는다). 타깃은 선언한 컬러 출력이다(불투명 패스와 같은 규칙).
-        const RenderViewModeInfo& viewModeInfo = RenderViewModeUtil::getInfo( _pActiveView->_settings._viewMode );
+        const RenderViewModeInfo& viewModeInfo = getViewModeInfo( _pActiveView->_settings._viewMode );
         if ( ( viewModeInfo._bWireframe && viewModeInfo._bOverlay == false ) || viewModeInfo._bShowsBuffer ) // 겹침(ShadedWireframe)은 Lit 그림이라 그린다
             return;
         FramePassContext&    context     = input._context;
@@ -1002,7 +1014,7 @@ namespace sw
     {
         // 인스턴스 강조 외곽선이다(highlight_outline.hlsl). 불투명 배치를 모두 그리되 이 패스의 강조 방식인 인스턴스만 정점이 남는다 —
         // 배치를 CPU 에서 거르지 않으므로 강조를 켜고 꺼도 배치가 다시 나뉘지 않는다. 와이어프레임과 표면 값 보기에서는 빠진다(메시 외곽선과 같다).
-        const RenderViewModeInfo& viewModeInfo = RenderViewModeUtil::getInfo( _pActiveView->_settings._viewMode );
+        const RenderViewModeInfo& viewModeInfo = getViewModeInfo( _pActiveView->_settings._viewMode );
         if ( ( viewModeInfo._bWireframe && viewModeInfo._bOverlay == false ) || viewModeInfo._bShowsBuffer )
             return;
         // 이 패스의 방식으로 강조된 인스턴스가 없으면 그리지 않는다 — 그려도 정점 셰이더가 모두 버린다(씬의 모든 정점을 헛돈다).
@@ -1029,7 +1041,7 @@ namespace sw
         // 씬에 하늘이 없으면 그리지 않는다 — 배경은 컬러 첨부의 클리어 색이다. 와이어프레임과 표면 값 보기에서도 빠진다(값 위를 덮는다).
         // 뎁스나 선언한 컬러 출력이 없으면 그리지 않는다(장면을 통째로 덮거나 백버퍼에 그린다 — 그런 파이프라인은 검증이 거부한다).
         // 앞의 불투명 패스가 색과 깊이를 이미 썼으므로 둘 다 불러온다(지우지 않는다).
-        const RenderViewModeInfo&    viewModeInfo = RenderViewModeUtil::getInfo( _pActiveView->_settings._viewMode );
+        const RenderViewModeInfo&    viewModeInfo = getViewModeInfo( _pActiveView->_settings._viewMode );
         const RHIPipelineStateHandle skyPSO       = _psoManager.getPassPSO( input._passDesc );
         const bool                   bShowsSky    = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
         const bool                   bHasTargets  = input._passDepth.empty() == false;
@@ -1043,9 +1055,13 @@ namespace sw
         if ( pHdri != nullptr && pHdri->isRHIValid() )
             context._resourceRegistry.registerTexture( attachmentNames()._sourceColor, pHdri->getHandle(), pHdri->getSRV() );
         // 볼륨 구름은 그 패스가 이 뷰에서 돌았을 때만 건다(없으면 셰이더는 구름을 얹지 않는다). 나머지 선언 입력(장면 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
-        const RenderGraphPassDesc::ResolvedAttachment* pCloudInput = FrameRecorderInternal::findInputByRole( input._passDesc, RenderPassInputRole::SkyClouds );
-        if ( pCloudInput != nullptr )
-            registerPassTexture( context, attachmentNames()._skyClouds, pCloudInput->_attachment );
+        // 대기 LUT(하늘 보기 · 전달률)도 그 패스가 돈 뷰에서만 걸린다 — 대기 모드인데 LUT 가 없으면 셰이더는 하늘을 검게 칠한다(폴백 식이 없다).
+        for ( const RenderPassInputRole optionalRole : { RenderPassInputRole::SkyClouds, RenderPassInputRole::SkyTransmittance, RenderPassInputRole::SkyView } )
+        {
+            const RenderGraphPassDesc::ResolvedAttachment* pOptionalInput = FrameRecorderInternal::findInputByRole( input._passDesc, optionalRole );
+            if ( pOptionalInput != nullptr )
+                registerPassTexture( context, inputRoleName( optionalRole ), pOptionalInput->_attachment );
+        }
         if ( beginColorPass( context, colorTarget, input._passDepth, _state._clearColor, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
             return;
         drawFullscreen( context, skyPSO );
@@ -1066,6 +1082,34 @@ namespace sw
         context._passValues.setFloat4( passConstantNames()._skyCloudVolume, volume );
         executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target, getTargetClearColor( target ) );
         // 기록 복사는 패스 끝의 공통 단계다(`copyOutputHistories`).
+    }
+
+    void FrameRecorder::executeVolumetricFogPass( const PassExecuteInput& input )
+    {
+        // froxel 주입 · 누적이다. 첨부 크기가 셰이더의 격자와 다르면 다른 칸을 읽으므로 그리지 않는다(안개 패스는 이번 프레임에 쓰이지 않은 누적을 읽지 않는다 — executeFogPass).
+        FramePassContext&                         context = input._context;
+        const hashed_string&                      target  = input._declaredColor[0]._attachment;
+        const TransientAttachmentPool::Attachment volume  = findTransientAttachment( target );
+        if ( FrameFog::isVolumeExtent( volume._width, volume._height ) == false )
+        {
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.VolumetricFogExtent", "Pass '%#' writes '%#' at %# x %# - the froxel grid needs %# x %# (binding_slots.hlsli SW_FOG_VOLUME_DIM_*), so the volume is not drawn",
+                                  input._passDesc._name, target, volume._width, volume._height, SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );
+            _fog.reportVolumeExtentMismatch();
+            return;
+        }
+        registerDeclaredInputs( context, input._passDesc );
+        if ( input._passType == RenderPassKind::VolumetricFog )
+        {
+            // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
+            const FrameViewHistory*          pHistory = findPassHistory( *_pActiveView, input._passDesc );
+            const RenderGraphTextureCopyDest historyResource{ input._declaredColor[0]._historyResource };
+            const bool                       bReadable = pHistory != nullptr && pHistory->isReset() == false && context._pGraphPass->isRegistered( historyResource );
+            context._passValues.setFloat4( passConstantNames()._fogVolumeTemporal, _fog.makeTemporalParams( bReadable ) );
+            // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
+            if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
+                context._resourceRegistry.registerBuffer( passConstantNames()._swLocalFogVolumes, _state._localFogVolumeBuffer );
+        }
+        executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target, getTargetClearColor( target ) );
     }
 
     bool FrameRecorder::isPassDisabledInView( uint32 passIndex ) const
@@ -1122,10 +1166,13 @@ namespace sw
         // 안개다. 장면 깊이로 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(fog.hlsl).
         // 씬에 안개가 없거나 표면 값 보기(Normals, Depth, Overdraw)와 와이어프레임에서는 그리지 않는다 — 값 위를 덮는다. 후처리를 끈 뷰(CCTV)도 안개는 그린다(장면의 일이다).
         // 출력이 곧 입력의 위(블렌드)라 "그리지 않음" 은 아무것도 하지 않는 것이다 — 일반 풀스크린 패스의 복사 · 지우기 길을 타면 장면이 지워진다.
-        const RenderViewModeInfo&    viewModeInfo = RenderViewModeUtil::getInfo( _pActiveView->_settings._viewMode );
-        const RHIPipelineStateHandle pso          = _psoManager.getPassPSO( input._passDesc );
-        const bool                   bShowsScene  = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
-        const bool                   bDraws       = _fog.hasFrameFog() && pso != 0 && bShowsScene;
+        // 공중 원근(대기 LUT)만 있는 뷰도 그린다 — 안개 상수가 0 이면 안개 몫은 0 이고 공중 원근만 덮는다(fog.hlsl).
+        const RenderViewModeInfo&                      viewModeInfo = getViewModeInfo( _pActiveView->_settings._viewMode );
+        const RHIPipelineStateHandle                   pso          = _psoManager.getPassPSO( input._passDesc );
+        const bool                                     bShowsScene  = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
+        const RenderGraphPassDesc::ResolvedAttachment* pAerialInput = FrameRecorderInternal::findInputByRole( input._passDesc, RenderPassInputRole::SkyAerialPerspective );
+        const bool                                     bAerial      = pAerialInput != nullptr && findTransient( pAerialInput->_attachment ) != 0;
+        const bool                                     bDraws       = ( _fog.hasFrameFog() || bAerial ) && pso != 0 && bShowsScene;
         if ( bDraws == false )
             return;
 
@@ -1133,24 +1180,19 @@ namespace sw
         const hashed_string& target  = input._declaredColor[0]._attachment;
         registerDeclaredInputs( context, input._passDesc );
 
-        // 볼륨은 컴퓨트가 돈 프레임의 주 시점에서만 읽는다(추가 뷰는 볼륨을 계산하지 않는다). 상수는 이 패스의 복사본에만 쓴다.
-        const bool bVolume      = _fog.isFogVolumeActive() && _pActiveView == &_state.getMainView() && _fog.getFogVolumeBuffer()._srv != kInvalidDescriptorIndex;
-        float4     volumeParams = _fog.getFrameFog()._volumeParams;
-        volumeParams._x         = bVolume ? 1.0f : 0.0f;
+        // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
+        // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
+        const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = FrameRecorderInternal::findInputByRole( input._passDesc, RenderPassInputRole::FogVolume );
+        const TransientAttachmentPool::Attachment      volume       = pVolumeInput != nullptr ? findTransientAttachment( pVolumeInput->_attachment ) : TransientAttachmentPool::Attachment{};
+        const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && FrameFog::isVolumeExtent( volume._width, volume._height );
+        float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
+        volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
         context._passValues.setFloat4( passConstantNames()._fogVolumeParams, volumeParams );
         context._passValues.setFloat4( passConstantNames()._fogDebugParams, FrameFog::makeDebugParams( bVolume, _state._settings._diagnostics ) );
 
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return;
-        // drawFullscreen 과 같은 순서다. 볼륨 버퍼는 PSO 와 공통 바인딩(bindForDraw) 뒤에 건다 — setPipelineState 가 슬롯 상태를 비운다.
-        setIdentityWorld( context );
-        context.setPipeline( pso );
-        if ( bindForDraw( context, pso, kInvalidDescriptorIndex ) )
-        {
-            if ( bVolume )
-                context._pCmd->bindStructuredBuffer( _fog.getFogVolumeBuffer()._srv, shaderslot::kPassBuffer );
-            context._pCmd->draw( 3, 0 );
-        }
+        drawFullscreen( context, pso );
         context._pCmd->endRenderPass();
     }
 
@@ -1307,7 +1349,7 @@ namespace sw
     void FrameRecorder::executeLensFlarePass( const PassExecuteInput& input )
     {
         // 스프라이트는 주 시점의 투영으로 펼쳤다 — 추가 뷰 · 표면 값 보기에서는 그리지 않는다(값 위를 덮는다). 출력 위에 더하므로 "그리지 않음" 은 아무것도 하지 않는 것이다.
-        const RenderViewModeInfo&    viewModeInfo = RenderViewModeUtil::getInfo( _pActiveView->_settings._viewMode );
+        const RenderViewModeInfo&    viewModeInfo = getViewModeInfo( _pActiveView->_settings._viewMode );
         const RHIPipelineStateHandle pso          = _psoManager.getPassPSO( input._passDesc );
         const LensFlareSpriteBuffer& sprites      = _state._lensFlare;
         const bool                   bDraws       = pso != 0 && sprites.getSpriteCount() > 0 && _pActiveView == &_state.getMainView() && viewModeInfo._bShowsBuffer == false && viewModeInfo._bWireframe == false;

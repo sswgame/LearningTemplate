@@ -1,5 +1,5 @@
 #pragma once
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -123,11 +123,11 @@ namespace sw
         float32 _targetRatio;
         PROPERTY( Category = "Animation", DisplayName = "Lerp Speed", Tooltip = "How fast the trail shrinks and the fill refills (per second)", Min = 0.1, Max = 20.0 )
         float32 _lerpSpeed;
-        PROPERTY( Category = "Style", DisplayName = "Fill Color", Meta = "Color", Tooltip = "Color of the current HP" )
+        PROPERTY( Required, Category = "Style", DisplayName = "Fill Color", Meta = "Color", Tooltip = "Color of the current HP" )
         float4 _fillColor;
-        PROPERTY( Category = "Style", DisplayName = "Trail Color", Meta = "Color", Tooltip = "Color of the HP just lost" )
+        PROPERTY( Required, Category = "Style", DisplayName = "Trail Color", Meta = "Color", Tooltip = "Color of the HP just lost" )
         float4 _trailColor;
-        PROPERTY( Category = "Style", DisplayName = "Background Color", Meta = "Color", Tooltip = "Color of the missing HP" )
+        PROPERTY( Required, Category = "Style", DisplayName = "Background Color", Meta = "Color", Tooltip = "Color of the missing HP" )
         float4 _backgroundColor;
         PROPERTY( Category = "Layout", DisplayName = "Visible", Tooltip = "Toggle HP bar visibility" )
         bool _bVisible;

@@ -13,10 +13,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -36,7 +36,7 @@ namespace sw
         {
             /**
              * @brief 실행마다 따로 써야 하는 상태 자리를 가리키는 전역 변수입니다 — 값을 주면 자동 자리(사용자 데이터 뿌리 · 프로세스별 폴더) 대신 그 자리를 읽고 쓴다.
-             * @details `gv_editorStateDir`(에디터 상태 폴더, `EditorPaths`), `gv_userSettingsFile`(사용자 설정 파일, `DevToolsHost`). 산출물 경로(`gv_screenshot` · 트레이스 · 보고)는
+             * @details `gv_editorStateDir`(에디터 상태 폴더, `EditorPaths`), `gv_userSettingsFile`(사용자 설정 파일, `DevToolsHostSubsystem`). 산출물 경로(`gv_screenshot` · 트레이스 · 보고)는
              *          쓰기만 하고 다음 실행이 읽지 않아 여기 넣지 않는다. 새 상태 자리 변수를 만들면 여기에 더한다.
              */
             static constexpr string_view kArrStateVariable[] = { "gv_editorStateDir", "gv_userSettingsFile" };
@@ -45,7 +45,7 @@ namespace sw
             static bool hasParentSegment( string_view path )
             {
                 StringBuilder<constant::buffer::kMax1024> wrapped;
-                wrapped.appendFormat( "/%#/", FileUtil::normalizeSeparators( path ) );
+                wrapped.appendFormat( "/%#/", PathText::normalizeSeparators( path ) );
                 return wrapped.view().find( "/../" ) != string_view::npos;
             }
 
@@ -86,7 +86,7 @@ namespace sw
             /** @brief 감시 값 `UserData.PlatformFolderChanged` — 사람의 데이터 폴더(활성 게임)가 이 실행의 기동 뒤로 바뀌었으면 1 입니다. 그 폴더를 모르면 값이 없다. */
             [[nodiscard]] static bool readPlatformFolderChanged( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AutomationUserDataIsolation* const pIsolation = engine::areEngineSubsystemsBound() ? engine::findSubsystem<AutomationUserDataIsolation>() : nullptr;
+                const AutomationUserDataSubsystem* const pIsolation = engine::areEngineSubsystemsBound() ? engine::findSubsystem<AutomationUserDataSubsystem>() : nullptr;
                 if ( pIsolation == nullptr || pIsolation->getPlatformFolder().empty() )
                     return false;
                 outValue = UserDataFolderStat::take( pIsolation->getPlatformFolder() ) != pIsolation->getPlatformStartStat() ? 1.0 : 0.0;
@@ -122,7 +122,7 @@ namespace sw
         if ( Internal::hasParentSegment( root ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the user data root has a '..' segment", root } );
         // 대소문자는 OS 규칙이다 — 리눅스에서 `userdata` 는 `UserData` 가 아니다(예전 소문자 비교는 그 바깥 폴더를 안으로 봤다).
-        if ( FileUtil::isPathUnderRoot( baseFolder, root ) == false )
+        if ( PathText::isPathUnderRoot( baseFolder, root ) == false )
             return unexpected( Error{ ErrorKind::Unsupported, "an automated run keeps user data under Saved/Automation (pass -gv_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
         return {};
     }
@@ -135,7 +135,7 @@ namespace sw
         for ( const string& gameFolder : listGameFolder )
         {
             if ( gameFolder.empty() == false )
-                listFolder.push_back( FileUtil::getDirectoryPart( gameFolder ) );
+                listFolder.push_back( PathText::getDirectoryPart( gameFolder ) );
         }
         return listFolder;
     }
@@ -144,7 +144,7 @@ namespace sw
     {
         for ( const string& folder : listPersonFolder )
         {
-            if ( FileUtil::isPathAtOrUnderRoot( folder, path ) )
+            if ( PathText::isPathAtOrUnderRoot( folder, path ) )
             {
                 StringBuilder<constant::buffer::kMax1024> detail;
                 detail.appendFormat( "%#=%#", name, path );
@@ -212,7 +212,7 @@ namespace sw
         return folderStat;
     }
 
-    SubsystemInitResult AutomationUserDataIsolation::initializeSubsystem()
+    SubsystemInitResult AutomationUserDataSubsystem::initializeSubsystem()
     {
         using Internal                 = AutomationUserDataRootInternal;
         const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
@@ -244,11 +244,11 @@ namespace sw
         return SubsystemInitResult::Succeeded;
     }
 
-    SubsystemInitResult AutomationUserDataIsolation::reject( const Error& error )
+    SubsystemInitResult AutomationUserDataSubsystem::reject( const Error& error )
     {
         SW_LOG_ERROR_ID( "AutomationUserData.RootRejected", "[Automation] %#: %#", error.message(), error.detail() );
         // 시작할 수 없는 자동화 실행 — 초기화 실패(17)가 아니라 로드 오류(11)로 끝낸다(`App::getInitFailureExitCode`)
-        engine::getSubsystem<QuitRequest>().request( ProcessExitCode::LoadError );
+        engine::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::LoadError );
         return SubsystemInitResult::Failed;
     }
 } // namespace sw

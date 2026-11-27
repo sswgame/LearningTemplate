@@ -9,7 +9,7 @@
 #include "Core/Foundation/BuildInfo.h"
 #include "Core/Log/Logger.h"
 
-#include "Editor/Common/Asset/AssetImportDigest.h"
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Texture/HeightfieldImporter.h"
@@ -86,9 +86,9 @@ namespace sw::editor
                             return -1;
                         }
                         // 모든 배포 대상의 변형을 한 번에 굽는다 — 팩은 대상마다 같고 실행이 장치에 맞는 변형을 고른다(`TextureFormatFamily::resolveCookFamilies`).
-                        const TextureFormatSettings& settings = editor::getSubsystem<EngineConfig>()._textureFormats;
+                        const TextureFormatSettings& textureFormatSettings = editor::getSubsystem<EngineConfig>()._textureFormats;
                         vector<TextureFormatFamily>  listFamily;
-                        if ( TextureFormatFamily::resolveCookFamilies( settings, listFamily ) == false )
+                        if ( TextureFormatFamily::resolveCookFamilies( textureFormatSettings, listFamily ) == false )
                             return -1; // 까닭은 표를 푸는 쪽이 남겼다
                         for ( const TextureFormatFamily& family : listFamily )
                         {

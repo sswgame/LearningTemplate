@@ -10,6 +10,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -80,7 +81,7 @@ namespace sw
 
     bool ReflectionProbeComponent::applyProbeData( ReflectionProbeAsset&& data, string_view path )
     {
-        const expected<void> valid    = data.validate();
+        const expected<void> valid    = ValidationContext::validateToExpected( data, {} );
         const bool           bMatches = valid.has_value() && matchesCapturePosition( data );
         if ( bMatches == false )
         {
@@ -120,7 +121,7 @@ namespace sw
                              loaded.error().message() );
             return;
         }
-        if ( const expected<void> valid = _probeData.validate(); valid.has_value() == false )
+        if ( const expected<void> valid = ValidationContext::validateToExpected( _probeData, {} ); valid.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ReflectionProbe.ReflectionProbeDataBroken", "Reflection probe data '%#' is broken (%#) - bake the probe again", _probeDataPath.c_str(), valid.error().message() );
             _probeData.clear();

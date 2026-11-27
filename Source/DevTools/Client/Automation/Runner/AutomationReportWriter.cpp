@@ -6,7 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONWriter.h"
 
 namespace sw
@@ -168,7 +168,7 @@ namespace sw
         writer.endObject();
         SW_ASSERT( writer.isComplete() );
         json += '\n';
-        if ( FileUtil::writeTextFile( _reportPath, json ) == false )
+        if ( FileUtil::writeTextFile( _reportPath, json ).has_value() == false )
             SW_LOG_WARNING_ID( "Automation.CouldNotWriteReport", "[Scenario] could not write the report %#", _reportPath.c_str() );
     }
 } // namespace sw

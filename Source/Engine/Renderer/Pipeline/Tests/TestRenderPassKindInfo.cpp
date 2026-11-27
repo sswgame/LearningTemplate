@@ -1,7 +1,7 @@
 // RenderPassKindInfo — 패스 표의 PSO 기본 블렌드(끔 · 곧은 알파 · 미리 곱한 알파)가 그 패스가 그리는 방식과 맞는다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 
@@ -13,15 +13,15 @@ using namespace sw;
  */
 SW_TEST_CASE( RenderPassKindInfoTest, BlendMatchesHowThePassDraws )
 {
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayCompositeUI )._blend == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Canvas )._blend == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Fog )._blend == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::ScreenSpaceReflection )._blend == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Transparent )._blend == RenderPassBlend::Straight );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Decal )._blend == RenderPassBlend::Straight );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayEncodeHDR10 )._blend == RenderPassBlend::None );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayEncodeScRGB )._blend == RenderPassBlend::None );
-    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Present )._blend == RenderPassBlend::None );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayCompositeUI ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Canvas ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Fog ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::ScreenSpaceReflection ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Transparent ).getBlend() == RenderPassBlend::Straight );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Decal ).getBlend() == RenderPassBlend::Straight );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayEncodeHDR10 ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::DisplayEncodeScRGB ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( getRenderPassKindInfo( RenderPassKind::Present ).getBlend() == RenderPassBlend::None );
 }
 
 /**

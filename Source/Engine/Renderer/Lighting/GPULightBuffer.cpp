@@ -9,13 +9,14 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Environment/Sky/SkyLight.h"
+#include "Engine/Environment/Sky/SkyLightCache.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Lighting/LTCTable.h"
 #include "Engine/Renderer/Lighting/SceneVoxelizer.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
@@ -182,7 +183,26 @@ namespace sw
         _listKeyScratch.clear();
         _listSourceScratch.clear();
         _elementCountScratch = 0;
+        _ltcTableBaseScratch = constant::invalid_index::kUint32;
         _skyLight            = float4{};
+    }
+
+    uint32 LightProbeElementBuilder::computeLTCTableElementCount()
+    {
+        return MathUtil::align<uint32>( LTCTable::kFloat4Count, shaderslot::kLightProbeFloat4Count );
+    }
+
+    uint32 LightProbeElementBuilder::appendLTCTable()
+    {
+        if ( _ltcTableBaseScratch != constant::invalid_index::kUint32 )
+            return _ltcTableBaseScratch;
+        _ltcTableBaseScratch = _elementCountScratch;
+        // 표는 컴파일된 상수 하나라 열쇠도 상수다. 컴포넌트 번호가 될 수 없는 값(스카이 라이트 열쇠 바로 아래)으로 다른 원본과 섞이지 않게 한다.
+        _listKeyScratch.push_back( constant::invalid_index::kUint64 - 1u );
+        _listKeyScratch.push_back( 0 );
+        _listSourceScratch.push_back( Source{ nullptr, nullptr, nullptr, 0, 1 } );
+        _elementCountScratch += computeLTCTableElementCount();
+        return _ltcTableBaseScratch;
     }
 
     uint32 LightProbeElementBuilder::appendBakedVolume( uint64 componentID, uint32 revision, const LightProbeGrid& grid )
@@ -285,6 +305,15 @@ namespace sw
                 source._pSkyLight->_ambient.makeGPUElement( arrElement );
                 pElements->insert( pElements->end(), arrElement, arrElement + SH9Color::kGPUFloat4Count );
             }
+            else if ( source._bLTCTable != 0 )
+            {
+                const size_t first = pElements->size();
+                for ( uint32 index = 0; index < LTCTable::kFloat4Count; ++index )
+                {
+                    pElements->push_back( LTCTable::getElement( index ) );
+                }
+                pElements->resize( first + computeLTCTableElementCount(), float4{} ); // 프로브 단위로 올린 덧칸
+            }
             else
             {
                 pElements->resize( pElements->size() + computeRealtimeElementCount( source._realtimeProbeCount ), float4{} ); // SH9 0 자리 + 모먼트 0 자리(모름)
@@ -329,6 +358,9 @@ namespace sw
                 pLight->writeGPULight( light );
                 if ( pLight == pShadowLight )
                     light._params._x = 1.0f;
+                // 면광원은 LTC 표를 프로브 버퍼에서 읽는다. 표는 면광원이 있는 수집에만 붙고, 프로브 원소를 모으지 않는 경로(베이크)는 자리가 없어 그 빛이 0 이다.
+                if ( pLight->getLightType() == shaderslot::kLightTypeRect && pOutProbeElement != nullptr )
+                    light._params._w = static_cast<float32>( pOutProbeElement->appendLTCTable() );
                 // 그림자를 드리우는 점광과 스폿은 번호와 정체만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
                 if ( pOutListShadowLight != nullptr && GPULightBufferInternal::castsLocalShadow( *pLight ) )
                     pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID() } );

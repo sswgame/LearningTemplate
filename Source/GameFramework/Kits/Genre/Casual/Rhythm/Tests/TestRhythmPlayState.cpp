@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -114,7 +114,7 @@ namespace
 
         RhythmPlayStateTest()
         {
-            SW_REQUIRE_TRUE( _chart.loadFromXMLText( kChartText, "RhythmPlayStateTest" ) );
+            SW_REQUIRE_TRUE( _chart.loadFromDetachedText( kChartText, "RhythmPlayStateTest" ) );
             sw::TimingWindow window;
             window._grade      = "Cool";
             window._earlyWidth = 0.1f;
@@ -286,12 +286,12 @@ SW_TEST_CASE_F( RhythmPlayStateTest, PlayDeterminism )
 {
     // 레인 둘에 탭 · 롱노트를 엇갈려 놓는다(120 BPM — 박당 0.5 초). 누름은 1 초마다 레인 0, 0.53 초 어긋나 레인 1 이다.
     sw::RhythmChart chart;
-    SW_REQUIRE_TRUE( chart.loadFromXMLText( R"(<Chart title="Song" artist="Band" level="1" lanes="2">
+    SW_REQUIRE_TRUE( chart.loadFromDetachedText( R"(<Chart title="Song" artist="Band" level="1" lanes="2">
         <Bpm beat="0" bpm="120"/>
         <Note lane="0" beat="2"/><Note lane="0" beat="4" endBeat="6"/><Note lane="0" beat="8"/><Note lane="0" beat="10"/>
         <Note lane="1" beat="3"/><Note lane="1" beat="5"/><Note lane="1" beat="7" endBeat="9"/><Note lane="1" beat="11"/>
     </Chart>)",
-                                            "RhythmPlayStateTest" ) );
+                                                 "RhythmPlayStateTest" ) );
     const auto setup = [this, &chart]( sw::RhythmPlaySession& session ) -> bool
     { return session.initialize( chart, _judge, makeSettings(), false ); };
     const auto step = []( sw::RhythmPlaySession& session, int32 stepIndex )
@@ -316,7 +316,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, PlayDeterminism )
 SW_TEST_CASE( RhythmPlayStateTest, RefusesAJudgeWithoutWindows )
 {
     sw::RhythmChart chart;
-    SW_REQUIRE_TRUE( chart.loadFromXMLText( kChartText, "NoWindows" ) );
+    SW_REQUIRE_TRUE( chart.loadFromDetachedText( kChartText, "NoWindows" ) );
     const sw::TimingJudge judge;
     sw::RhythmPlaySession session;
     SW_EXPECT_LOG( "RhythmPlaySession.NoTimingWindows" );

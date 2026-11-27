@@ -2,7 +2,7 @@
 // 저장소 앞의 커밋 · 충돌 수(Conflict 재시도율)가 일의 입구에서 세어지는지, 스냅샷 읽기 감사가 도중의 쓰기를 보지 않는지도 본다. 메모리 저장소(nogpu), `UnitTests.OnlineKits` 가 돌린다.
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -25,7 +25,7 @@ namespace
     LedgerTransferRequest makeGrant( int64 amount, string_view journalKey )
     {
         LedgerTransferRequest request;
-        request._listPosting.push_back( LedgerPosting{ LedgerHolder::makeMint(), LedgerHolder::makeAccount( kAccountID ), string( kGold ), amount } );
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kAccountID ), string( kGold ), amount );
         request._journalKey = string( journalKey );
         request._reason     = "test.grant";
         request._timeMs     = 1700000000000ll;

@@ -4,12 +4,13 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/Cook/AssetCompanion.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -137,32 +138,53 @@ namespace sw
         return count;
     }
 
-    expected<void> FractureAsset::validate() const
+    void FractureAsset::validate( ValidationContext& context ) const
     {
-        if ( expected<void> graph = _graph.validate(); graph.has_value() == false )
-            return graph;
+        _graph.validate( context );
+        if ( context.hasError() )
+            return;
         if ( _listPiece.size() != _graph._leafCount )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "piece count differs from leaf count" } );
+        {
+            context.addError( "FractureAsset.Invalid", "piece count differs from leaf count" );
+            return;
+        }
         if ( _listVertex.size() % 3 != 0 || _listTriangleSlot.size() * 3 != _listVertex.size() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "triangle slots do not match the vertex list" } );
-        uint32 expectedVertex = 0;
+        {
+            context.addError( "FractureAsset.Invalid", "triangle slots do not match the vertex list" );
+            return;
+        }
+        // 누적은 64 비트이고 조각마다 목록 안인지 본다 — 32 비트 합은 돌아서 42 억 정점짜리 조각이 정점 3 개 목록과 "맞았다".
+        uint64 expectedVertex = 0;
         for ( const FracturePiece& piece : _listPiece )
         {
-            const bool bInvalidPieceVertexRange = piece._firstVertex != expectedVertex || piece._vertexCount % 3 != 0 || piece._vertexCount == 0;
+            const bool bInvalidPieceVertexRange = piece._firstVertex != expectedVertex || piece._vertexCount % 3 != 0 || piece._vertexCount == 0 ||
+                                                  ByteReader::isRangeInside( piece._firstVertex, piece._vertexCount, _listVertex.size() ) == false;
             if ( bInvalidPieceVertexRange )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "piece vertex ranges must be contiguous triangle lists" } );
+            {
+                context.addError( "FractureAsset.Invalid", "piece vertex ranges must be contiguous triangle lists" );
+                return;
+            }
             expectedVertex += piece._vertexCount;
-            if ( static_cast<uint64>( piece._firstHullPoint ) + piece._hullPointCount > _listHullPoint.size() || piece._hullPointCount < 3 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "piece hull out of range or too small" } );
+            if ( ByteReader::isRangeInside( piece._firstHullPoint, piece._hullPointCount, _listHullPoint.size() ) == false || piece._hullPointCount < 3 )
+            {
+                context.addError( "FractureAsset.Invalid", "piece hull out of range or too small" );
+                return;
+            }
         }
         if ( expectedVertex != _listVertex.size() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "vertex list longer than the pieces" } );
+        {
+            context.addError( "FractureAsset.Invalid", "vertex list longer than the pieces" );
+            return;
+        }
         for ( const uint8 slot : _listTriangleSlot )
         {
             if ( slot >= static_cast<uint8>( FractureSurfaceSlot::Count ) )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "unknown surface slot" } );
+            {
+                context.addError( "FractureAsset.Invalid", "unknown surface slot" );
+                return;
+            }
         }
-        return {};
+        return;
     }
 
     void FractureAsset::clear()
@@ -275,10 +297,14 @@ namespace sw
         const bool bLengthsFit = FractureAssetInternal::readGraph( reader, leafCount, nodeCount, childCount, linkCount, _graph ) && FractureAssetInternal::readPieces( reader, leafCount, _listPiece ) &&
                                  FractureAssetInternal::readMesh( reader, vertexCount, hullCount, *this ) && reader.isFullyRead();
 
-        const expected<void> valid = bLengthsFit ? validate() : expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "length mismatch or a non-finite value" } ) };
-        if ( valid.has_value() == false )
+        ValidationContext context;
+        if ( bLengthsFit )
+            validate( context );
+        else
+            context.addError( "FractureAsset.Invalid", "length mismatch or a non-finite value" );
+        if ( context.hasError() )
         {
-            SW_LOG_ERROR_ID( "FractureAsset.FractureAssetMalformed", "Fracture asset is malformed: %#", valid.error().message() );
+            SW_LOG_ERROR_ID( "FractureAsset.FractureAssetMalformed", "Fracture asset is malformed: %#", context.joinMessages() );
             clear();
             return false;
         }
@@ -289,7 +315,7 @@ namespace sw
     {
         vector<uint8> bytes;
         makeBytes( bytes );
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() );
+        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 
     bool FractureAsset::loadFromAsset( const AssetID& assetID )
@@ -303,7 +329,7 @@ namespace sw
 
     string FractureAsset::makePathForMesh( string_view meshPath )
     {
-        string path = FileUtil::removeExtension( meshPath );
+        string path = PathText::removeExtension( meshPath );
         path += kExtension;
         return path;
     }

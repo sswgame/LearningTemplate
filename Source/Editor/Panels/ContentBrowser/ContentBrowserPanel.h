@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/fixed_string.h"
 
@@ -35,7 +35,7 @@ namespace sw::editor
     class ContentBrowserPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = editorpanel::kContentBrowser.c_str();
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Content Browser";
@@ -93,7 +93,7 @@ namespace sw::editor
         bool isReferenceIndexCurrent() const { return _model.isReferenceIndexCurrent(); }
         /**
          * @brief 내용이 화면에 보이는데 참조 역색인이 아직 마지막 변경을 반영하지 않았으면 true 입니다. 자동화 시계 잡기 조건(`ContentBrowserReferenceIndex`)입니다.
-         * @details 색인은 에디터 프레임마다 따라온다(`AssetHotReload::update`). 시계는 내용이 보일 때만 잡는다 — 가려진 탭 · 접힌 창 · 닫힌 패널이면 감시 값은 값을 내지 않고,
+         * @details 색인은 에디터 프레임마다 따라온다(`AssetHotReloadSubsystem::update`). 시계는 내용이 보일 때만 잡는다 — 가려진 탭 · 접힌 창 · 닫힌 패널이면 감시 값은 값을 내지 않고,
          *          시나리오는 패널을 앞에 두고(`panel.focus content_browser`) 기다린다.
          */
         bool isWaitingForReferenceIndex() const;

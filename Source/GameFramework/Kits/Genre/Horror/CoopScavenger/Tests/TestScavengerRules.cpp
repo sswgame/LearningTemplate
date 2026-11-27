@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -16,9 +16,9 @@
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/Shop.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "GameFramework/Runtime/World/Environment/WeatherSystem.h"
+#include "GameFramework/Runtime/World/Environment/WeatherState.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 #include <limits>
@@ -102,7 +102,7 @@ namespace
         sw::ScavengerCatalog  _catalog{};
         sw::ScavengerFacility _facility{};
 
-        ScavengerFacilityTest() { SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kScavengerXML, "ScavengerTest" ) ); }
+        ScavengerFacilityTest() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kScavengerXML, "ScavengerTest" ) ); }
 
         /** @brief 바닥 고철과 번호를 손으로 쓴 상태를 읽습니다. */
         bool readFixture( sw::ScavengerFacility& facility, uint32 seed, const sw::ScavengerScrap& scrap, int32 nextUid )
@@ -139,7 +139,7 @@ namespace
         sw::ScavengerCatalog           _catalog{};
         sw::Wallet                     _wallet{};
         sw::WorldClock                 _clock{};
-        sw::WeatherSystem              _weather{};
+        sw::WeatherState               _weather{};
         sw::GameFlags                  _flags{};
         sw::Inventory                  _storage{};
         sw::ScavengerExpedition        _expedition{};
@@ -147,7 +147,7 @@ namespace
 
         ScavengerExpeditionTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kScavengerXML, "ScavengerTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kScavengerXML, "ScavengerTest" ) );
             SW_REQUIRE_TRUE( open( _expedition, _catalog, 11 ) );
         }
 
@@ -553,7 +553,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, GroundScrapRules )
 SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
 {
     sw::ScavengerCatalog locked;
-    SW_REQUIRE_TRUE( locked.loadFromXMLText( kScavengerLockedXML, "ScavengerTest" ) );
+    SW_REQUIRE_TRUE( locked.loadFromDetachedText( kScavengerLockedXML, "ScavengerTest" ) );
     sw::GameFlags flags;
     flags.setFlag( "story.beat" );
     _facility.initialize( locked, flags );
@@ -591,7 +591,7 @@ SW_TEST_CASE( ScavengerFacilityUnknownScrapTest, UnknownMoonScrapIsNeverPicked )
   <Moon id="haunted" name="Haunted" scrap="4" scrapMax="4" scraps="ghost"/>
 </ScavengerCatalog>)";
     sw::ScavengerCatalog  catalog;
-    SW_EXPECT_FALSE( catalog.loadFromXMLText( kUnknownScrapXML, "ScavengerTest" ) ); // 필수 참조가 깨져 로드는 실패다 — 읽은 항목으로 판이 모르는 고철을 고르지 않는지만 본다
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kUnknownScrapXML, "ScavengerTest" ) ); // 필수 참조가 깨져 로드는 실패다 — 읽은 항목으로 판이 모르는 고철을 고르지 않는지만 본다
 
     sw::ScavengerFacility mixed;
     SW_REQUIRE_TRUE( mixed.createLayout( catalog, *catalog.findMoon( "mixed" ), 3u, 1.0f ) );
@@ -674,7 +674,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ReinitializedExpeditionMatchesAFreshOne
 
     // 앞 원정의 위성이 없는 카탈로그로 다시 열어도 저장이 읽힌다.
     sw::ScavengerCatalog other;
-    SW_REQUIRE_TRUE( other.loadFromXMLText( R"(<ScavengerCatalog><Moon id="ice" name="Ice"/></ScavengerCatalog>)", "ScavengerOther" ) );
+    SW_REQUIRE_TRUE( other.loadFromDetachedText( R"(<ScavengerCatalog><Moon id="ice" name="Ice"/></ScavengerCatalog>)", "ScavengerOther" ) );
     SW_REQUIRE_TRUE( _expedition.land() == sw::ScavengerActionResult::Ok );
     SW_REQUIRE_TRUE( open( _expedition, other, 11 ) );
     sw::ScavengerExpedition restored;
@@ -878,7 +878,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, WipeLosesShipScrapDeterministically )
 SW_TEST_CASE_F( ScavengerExpeditionTest, WipeKeepsMinimum )
 {
     sw::ScavengerCatalog keep;
-    SW_REQUIRE_TRUE( keep.loadFromXMLText( kScavengerKeepXML, "ScavengerTest" ) );
+    SW_REQUIRE_TRUE( keep.loadFromDetachedText( kScavengerKeepXML, "ScavengerTest" ) );
     sw::ScavengerExpedition expedition;
     SW_REQUIRE_TRUE( open( expedition, keep, 11 ) );
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, expedition.land() );
@@ -1035,7 +1035,7 @@ SW_TEST_CASE( ScavengerCatalogTest, ReportsBrokenElements )
   <Mystery/>
 </ScavengerCatalog>)";
     sw::ScavengerCatalog  catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( kBrokenXML, "ScavengerTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "ScavengerTest" ) );
     SW_EXPECT_EQUAL( 50, catalog.getQuotaSettings()._startQuota );
     SW_EXPECT_NEAR( 0.25f, catalog.computeBuyRate( 1 ), kScavengerTolerance );
     SW_EXPECT_TRUE( catalog.findScrap( "bolt" ) != nullptr );
@@ -1048,7 +1048,7 @@ namespace
     {
         sw::Wallet              _wallet{};
         sw::WorldClock          _clock{};
-        sw::WeatherSystem       _weather{};
+        sw::WeatherState        _weather{};
         sw::GameFlags           _flags{};
         sw::Inventory           _storage{};
         sw::ScavengerExpedition _expedition{};

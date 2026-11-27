@@ -3,11 +3,11 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -67,7 +67,7 @@ namespace
 
         static string writeShop( const test::ScopedScratchDomain& domain )
         {
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shop.scene.xml" ), makeShopScene() ) );
+            SW_EXPECT_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shop.scene.xml" ), makeShopScene() ).has_value() );
             return test::ScopedScratchDomain::makeID( "shop.scene.xml" ).str();
         }
 
@@ -99,13 +99,13 @@ namespace
     {
     public:
         explicit ScopedFinishJobsPolicy( uint8 bFinish )
-            : _previous{ engine::getSubsystem<DeterministicRun>().getPolicy() }
+            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
             DeterministicRunPolicy policy     = _previous;
             policy._bFinishAssetJobsEachFrame = bFinish == SW_TRUE ? SW_TRUE : SW_FALSE;
-            engine::getSubsystem<DeterministicRun>().setPolicy( policy );
+            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
-        ~ScopedFinishJobsPolicy() { engine::getSubsystem<DeterministicRun>().setPolicy( _previous ); }
+        ~ScopedFinishJobsPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
         ScopedFinishJobsPolicy( const ScopedFinishJobsPolicy& )            = delete;
         ScopedFinishJobsPolicy& operator=( const ScopedFinishJobsPolicy& ) = delete;
 
@@ -293,8 +293,8 @@ SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
 
     objects.clear();
     scene.rebindRestoredFileIDs( {} );
-    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );                                             // 비우면 버린다 — 세이브가 다시 세운다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shop.scene.xml" ), "broken" ) ); // 복원은 문서를 다시 읽지 않는다
+    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );                                                         // 비우면 버린다 — 세이브가 다시 세운다
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shop.scene.xml" ), "broken" ).has_value() ); // 복원은 문서를 다시 읽지 않는다
     subLevels.applySaveState( scene, std::move( state ) );
     subLevels.update( 0.0f );
     objects.mergePendingAdds();

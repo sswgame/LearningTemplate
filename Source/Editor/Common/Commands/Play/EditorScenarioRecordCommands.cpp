@@ -13,17 +13,17 @@
 #include "DevTools/Client/Automation/Scenario/ScenarioRecorder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/View/EditorFrameStep.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Config/GameTimeScale.h"
-#include "Engine/Console/DevCommandRegistry.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -74,12 +74,12 @@ namespace sw::editor
                     outReply = "not recording";
                     return false;
                 }
-                ScenarioRecordSettings settings;
-                settings._name                      = FileUtil::removeExtension( FileUtil::removeExtension( FileUtil::getFileNamePart( getState()._outputPath ) ) ); // a.scenario.xml → a
+                ScenarioRecordOptions options;
+                options._name                       = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( getState()._outputPath ) ) ); // a.scenario.xml → a
                 const GenericWindow* pWindow        = editor::getSubsystem<MainWindowSubsystem>().getWindow();
-                settings._clientWidth               = pWindow != nullptr ? pWindow->getWidth() : 0;
-                settings._clientHeight              = pWindow != nullptr ? pWindow->getHeight() : 0;
-                const ScenarioRecordOutput output   = getState()._recorder.stop( settings );
+                options._clientWidth                = pWindow != nullptr ? pWindow->getWidth() : 0;
+                options._clientHeight               = pWindow != nullptr ? pWindow->getHeight() : 0;
+                const ScenarioRecordOutput output   = getState()._recorder.stop( options );
                 const AbsolutePath         diskPath = ScenarioRecorder::makeOutputDiskPath( getState()._outputPath );
                 AssetWriter                writer;
                 if ( writer.writeText( diskPath, output._xmlText ) != AssetWriteResult::Written )
@@ -120,7 +120,7 @@ namespace sw::editor
             {
                 if ( getState()._recorder.isRecording() == false )
                     return;
-                getState()._recorder.update( editor::getSubsystem<InputManager>(), editor::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count() );
+                getState()._recorder.update( editor::getSubsystem<InputSubsystem>(), editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
             }
         };
     } // namespace

@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -368,6 +368,15 @@ namespace sw
             setBit = string( b.view() );
         }
 
+        // 상태 칸의 값 형식이 자기 코덱을 내면(`StateIO::findStateValue`) 묶는다. 내장 표 줄은 표가 싣고, 열거 · 반사 구조체는 그 함수가 nullptr 을 낸다.
+        string stateValue( "nullptr" );
+        if ( needsStateValue( prop ) )
+        {
+            StringBuilder<constant::buffer::kMax256> b;
+            b.appendFormat( "::sw::StateIO::findStateValue<decltype( Self::%# )>()", prop._memberName );
+            stateValue = string( b.view() );
+        }
+
         // 칸 차례는 엔진 `PropertyBindingDesc` 와 같다.
         const string cells = CodeEmit::cellList( {
             {prop._handleTargetTypeName.empty() ? string( "nullptr" ) : CodeEmit::quoted( prop._handleTargetTypeName ), "nullptr"},
@@ -378,6 +387,7 @@ namespace sw
             {                                                                                                 validate, "nullptr"},
             {                                                                                                   setBit, "nullptr"},
             {                               prop._bIsBitField == SW_TRUE ? string( "sizeof( Self )" ) : string( "0u" ),      "0u"},
+            {                                                                                               stateValue, "nullptr"},
         } );
         if ( cells.empty() )
             return string( "nullptr" );

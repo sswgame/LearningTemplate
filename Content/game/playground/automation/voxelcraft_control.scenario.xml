@@ -10,7 +10,7 @@
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 몸이 땅에 내려앉을 때까지(걷기 거리를 그 뒤부터 잰다). -->
 	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
-	<Expect watch="Voxel.ControllerKind" equals="0"/>
+	<Expect watch="Voxel.ControllerKind" is="Player"/>
 	<WaitUntil watch="Object.Exists" target="VoxelChunk[0]" equals="1" timeoutFrames="120"/> <!-- 월드 뷰(GF_Client_Voxel)가 청크를 세웠다 -->
 
 	<!-- 걷기: W 를 1 초 — 몸이 1 m 넘게 간다. -->
@@ -37,10 +37,10 @@
 
 	<!-- 자동 플레이 = AI 조종자의 빙의. 얼마 동안 AI 가 몸을 움직이게 둔 뒤 끄면 플레이어 조종자가 다시 쥐고 키가 먹는다. -->
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
-	<WaitUntil watch="Voxel.ControllerKind" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Voxel.ControllerKind" is="AI" timeoutFrames="30"/>
 	<WaitUntil watch="AI.State" target="VoxelAutoPlay" is="Break" timeoutSeconds="12"/> <!-- AI 가 몸을 움직여 부수기에 들어갔다 -->
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
-	<WaitUntil watch="Voxel.ControllerKind" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Voxel.ControllerKind" is="Player" timeoutFrames="30"/>
 	<Tap slot="Key.Digit5" hold="1"/>
 	<WaitUntil watch="Voxel.HotbarSlot" equals="4" timeoutFrames="30"/>
 	<Pass/>

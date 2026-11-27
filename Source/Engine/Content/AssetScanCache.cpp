@@ -3,7 +3,7 @@
 #include "Engine/Content/AssetScanCache.h"
 
 #include "Core/File/ProcessRoots.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -45,7 +45,7 @@ namespace sw
         if ( FileUtil::isRegularFile( cachePath ) == false )
             return {};
         vector<uint8> bytes;
-        if ( FileUtil::readFile( cachePath, bytes ) == false )
+        if ( FileUtil::readFile( cachePath, bytes ).has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "asset scan cache cannot be read", cachePath.str() } );
         ByteReader   reader{ bytes.data(), bytes.size() };
         const uint32 magic          = reader.readUint32();

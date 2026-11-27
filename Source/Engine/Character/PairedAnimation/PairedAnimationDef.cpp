@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Character/CharacterDataReader.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
@@ -173,7 +173,7 @@ namespace sw
         outYaw                = MathUtil::wrapAngle( anchorYaw + role._yaw.radians() );
     }
 
-    bool PairedAnimationDef::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool PairedAnimationDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         clear();
         CharacterDataReader reader( sourceName );

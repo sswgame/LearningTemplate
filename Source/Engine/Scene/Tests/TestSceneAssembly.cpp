@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -12,7 +12,7 @@
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Object/GameObject/Subsystem/NetObjectTable.h"
+#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
@@ -58,7 +58,7 @@ namespace
 
         static void write( const test::ScopedScratchDomain& domain, const utf8* pFile, const string& text )
         {
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( pFile ), text ) );
+            SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( pFile ), text ).has_value() );
         }
 
         static string instanceAttribute( const utf8* pFile )
@@ -118,8 +118,8 @@ SW_TEST_CASE( SceneAssemblyTest, InstancesDoNotShareIdsAndLinkInsideThemselves )
     SW_EXPECT_TRUE( pLid->getParent() == pBox ); // 내부 id 1 이 바깥 엔티티 1(Left)이나 오른쪽 Box 로 잘못 가지 않는다
     SW_EXPECT_TRUE( pRLid->getParent() != pBox );
 
-    // 네트워크 씬 번호는 이름의 해시다 — 인스턴스마다 달라야 한다(`NetObjectTable`).
-    SW_EXPECT_NOT_EQUAL( NetObjectTable::computeSceneID( *pLid ), NetObjectTable::computeSceneID( *pRLid ) );
+    // 네트워크 씬 번호는 이름의 해시다 — 인스턴스마다 달라야 한다(`NetObjectTableSubsystem`).
+    SW_EXPECT_NOT_EQUAL( NetObjectTableSubsystem::computeSceneID( *pLid ), NetObjectTableSubsystem::computeSceneID( *pRLid ) );
 }
 
 /** @brief [SceneAssemblyTest] 앵커의 `<Part path>` 가 멤버의 값을 덮어쓰고, 저장은 앵커와 차이만 적으며 다시 읽으면 같다 */
@@ -146,7 +146,7 @@ SW_TEST_CASE( SceneAssemblyTest, PartOverridesApplyAndSaveAsDifference )
     const AbsolutePath savedPath = domain.makeDiskPath( "saved.scene.xml" );
     SW_REQUIRE_TRUE( written.saveToFile( Util::makeAbsolute( savedPath.str() ) ) );
     string savedText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ).has_value() );
     SW_EXPECT_TRUE( savedText.find( "<Part path=\"1\"" ) != string::npos );
     SW_EXPECT_TRUE( savedText.find( "path=\"2\"" ) == string::npos ); // 고치지 않은 Lid 는 적지 않는다(부착 · 이름은 차이가 아니다)
 
@@ -220,7 +220,7 @@ SW_TEST_CASE( SceneAssemblyTest, BaseSceneMergesAndSavesAsDelta )
     SW_REQUIRE_TRUE( written.saveXMLDelta( Util::makeAbsolute( savedPath.str() ), parent ) );
 
     string savedText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ).has_value() );
     SW_EXPECT_TRUE( savedText.find( "_base=" ) != string::npos );
     SW_EXPECT_TRUE( savedText.find( "name=\"Keep\"" ) == string::npos ); // 부모와 같은 엔티티는 적지 않는다
 
@@ -572,7 +572,7 @@ SW_TEST_CASE( ObjectStateBatchTest, ResolverIsAskedOnlyForWhatTheBatchLacks )
 }
 
 /** @brief [SceneAssemblyTest] 디스크 입구(쿠커가 쓴다)도 에셋 id 입구처럼 조건을 푼다 — 날것으로 읽으면 개발 실행에서 빠진 엔티티가 쿠킹본에만 남는다 */
-SW_TEST_CASE( SceneAssemblyTest, DiskReadResolvesConditionsLikeTheResourceRead )
+SW_TEST_CASE( SceneAssemblyTest, DiskReadResolvesConditionsLikeTheAssetRead )
 {
     const test::ScopedScratchDomain domain;
     AssetTags&                      tags     = engine::getSubsystem<AssetTags>();

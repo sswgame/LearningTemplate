@@ -7,12 +7,12 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Controller/IntentPlayback.h"
@@ -29,7 +29,7 @@ namespace sw
         {
             static GameObjectManager* findActiveManager()
             {
-                SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager == nullptr )
                     return nullptr;
                 Scene* pScene = pSceneManager->getActiveScene();
@@ -72,7 +72,7 @@ namespace sw
                     return true;
                 }
                 AbsolutePath path;
-                if ( DevCommandRegistry::readDiskPathArgument( listArgument[0], path, outReply ) == false )
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
                     return true;
                 pControl->setRecording( false );
                 if ( pControl->getHistory().saveToFile( path ) == false )
@@ -99,7 +99,7 @@ namespace sw
                     return true;
                 }
                 AbsolutePath path;
-                if ( DevCommandRegistry::readDiskPathArgument( listArgument[0], path, outReply ) == false )
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
                     return true;
                 const expected<uint32> startedCount = IntentPlayback::startFromFile( *pManager, path, true );
                 if ( startedCount.has_value() == false )

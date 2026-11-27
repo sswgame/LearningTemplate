@@ -24,228 +24,10 @@ endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
 
-# 매니페스트 키(런타임 `ModuleCatalogInternal` 과 같은 표).
-set(SW_MODULE_MANIFEST_KEYS _name _version _kind _description _listDependency _listExcludedPlatform _listConfiguration _listTarget _bEnabledByDefault _listModuleOverride)
-
-# 종류 · 플랫폼 · 구성 · 대상 낱말은 런타임 열거형(`Source/Engine/Module/ModuleCatalog.h` 의 `ModuleKind` · `ModulePlatform` ·
-# `ModuleConfiguration` · `ModuleTarget`)의 열거자 이름이 정본이다 — 매니페스트를 리플렉션으로 읽는 C++ 이 받는 낱말이 곧 그 이름이라,
-# CMake 가 따로 표를 들면 한쪽에만 더한 낱말이 빌드와 App 에서 갈린다. 헤더의 열거형 몸통에서 줄 머리의 이름을 뽑는다.
-set(SW_MODULE_CATALOG_HEADER "${CMAKE_CURRENT_LIST_DIR}/../../../Source/Engine/Module/ModuleCatalog.h")
-if(NOT CMAKE_SCRIPT_MODE_FILE)
-	set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SW_MODULE_CATALOG_HEADER}")
-endif()
-
-# 열거형 ENUM_NAME 의 열거자 이름들(OUT_VAR). 열거형을 찾지 못하거나 비어 있으면 구성을 세운다.
-function(sw_read_module_enum_names OUT_VAR ENUM_NAME)
-	file(READ "${SW_MODULE_CATALOG_HEADER}" header_text)
-	string(REGEX MATCH "enum class ${ENUM_NAME}[^{]*{([^}]*)}" match "${header_text}")
-	set(names "")
-	string(REPLACE "\n" ";" lines "${CMAKE_MATCH_1}")
-	foreach(line IN LISTS lines)
-		# 열거자 뒤의 리플렉션 메타 `ENUMERATOR( ... )` 는 건너뛴다(열거자 이름 바로 뒤에 붙는다).
-		if(line MATCHES "^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(ENUMERATOR[ \t]*\\(.*\\))?[ \t]*[,=]")
-			list(APPEND names "${CMAKE_MATCH_1}")
-		endif()
-	endforeach()
-	if(NOT names)
-		message(FATAL_ERROR "[Module] ${SW_MODULE_CATALOG_HEADER}: enum class ${ENUM_NAME} not found or empty — the manifest words are read from it")
-	endif()
-	set(${OUT_VAR} ${names} PARENT_SCOPE)
-endfunction()
-
-sw_read_module_enum_names(SW_MODULE_KINDS ModuleKind)
-sw_read_module_enum_names(SW_MODULE_PLATFORMS ModulePlatform)
-sw_read_module_enum_names(SW_MODULE_CONFIGURATIONS ModuleConfiguration)
-sw_read_module_enum_names(SW_MODULE_TARGETS ModuleTarget)
-
-# 매니페스트 키가 모두 표(`SW_MODULE_MANIFEST_KEYS`)에 있는지 본다.
-function(sw_require_manifest_keys MANIFEST_PATH)
-	sw_require_json_value(key_count "${MANIFEST_PATH}" LENGTH)
-	math(EXPR last_key "${key_count} - 1")
-
-	foreach(key_index RANGE ${last_key})
-		sw_require_json_value(key "${MANIFEST_PATH}" MEMBER ${key_index})
-
-		if(NOT key IN_LIST SW_MODULE_MANIFEST_KEYS)
-			message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: unknown key '${key}'")
-		endif()
-	endforeach()
-endfunction()
-
-# 비면 안 되는 낱말 배열 KEY 를 OUT_VAR 에 읽는다. 낱말은 모두 ALLOWED_WORDS(런타임 열거자 이름)에 있어야 하고 LABEL 은 오류 글에 쓴다.
-function(sw_read_manifest_words OUT_VAR MANIFEST_PATH KEY LABEL ALLOWED_WORDS)
-	sw_require_json_value(count "${MANIFEST_PATH}" LENGTH ${KEY})
-
-	if(count EQUAL 0)
-		message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: ${KEY} must be a non-empty array")
-	endif()
-
-	set(values "")
-	math(EXPR last "${count} - 1")
-
-	foreach(index RANGE ${last})
-		sw_require_json_value(value "${MANIFEST_PATH}" ${KEY} ${index})
-
-		if(NOT value IN_LIST ALLOWED_WORDS)
-			message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: unknown ${LABEL} '${value}' (one of ${ALLOWED_WORDS})")
-		endif()
-
-		list(APPEND values ${value})
-	endforeach()
-
-	set(${OUT_VAR} ${values} PARENT_SCOPE)
-endfunction()
-
-# 모듈이 도는 플랫폼을 OUT_VAR 에 낸다. 기본은 전부고, 선택 키 `_listExcludedPlatform` 이 뺀다(플랫폼 하나를 더할 때 매니페스트를 고치지 않는다, 언리얼 `PlatformDenyList` 와 같다 — 기억).
-# 에디터 · 에디터 확장은 종류가 데스크톱 전용이라 Android · Web 을 적지 않아도 빠진다. 런타임 `ModuleCatalog::computePlatformMask` 와 같은 규칙.
-function(sw_read_manifest_platforms OUT_VAR MANIFEST_PATH KIND)
-	set(platforms ${SW_MODULE_PLATFORMS})
-	sw_read_optional_json_value(count "${MANIFEST_PATH}" LENGTH _listExcludedPlatform)
-
-	if(DEFINED count)
-		sw_read_manifest_words(excluded "${MANIFEST_PATH}" _listExcludedPlatform platform "${SW_MODULE_PLATFORMS}")
-		list(REMOVE_ITEM platforms ${excluded})
-	endif()
-
-	if(KIND STREQUAL "Editor" OR KIND STREQUAL "EditorExtension")
-		list(REMOVE_ITEM platforms Android Web)
-	endif()
-
-	if(NOT platforms)
-		message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: _listExcludedPlatform leaves no platform")
-	endif()
-
-	set(${OUT_VAR} ${platforms} PARENT_SCOPE)
-endfunction()
-
-# 선택 키 `_listDependency` 를 이름(OUT_NAMES) · 최소 버전(OUT_MIN_VERSIONS, 기본 0.0.0)으로 읽는다.
-function(sw_read_manifest_dependencies OUT_NAMES OUT_MIN_VERSIONS MANIFEST_PATH)
-	set(names "")
-	set(min_versions "")
-	sw_read_optional_json_value(count "${MANIFEST_PATH}" LENGTH _listDependency)
-
-	if(DEFINED count AND count GREATER 0)
-		math(EXPR last "${count} - 1")
-
-		foreach(index RANGE ${last})
-			sw_require_json_value(dependency "${MANIFEST_PATH}" _listDependency ${index} _name)
-			sw_read_optional_json_value(min_version "${MANIFEST_PATH}" _listDependency ${index} _minVersion)
-
-			if(NOT DEFINED min_version)
-				set(min_version "0.0.0")
-			endif()
-
-			list(APPEND names ${dependency})
-			list(APPEND min_versions ${min_version})
-		endforeach()
-	endif()
-
-	set(${OUT_NAMES} ${names} PARENT_SCOPE)
-	set(${OUT_MIN_VERSIONS} ${min_versions} PARENT_SCOPE)
-endfunction()
-
-# 선택 키 `_listModuleOverride`(프로젝트의 켜기/끄기 표)를 이름(OUT_NAMES) · 값(OUT_VALUES)으로 읽는다. 게임 모듈만 가진다.
-function(sw_read_manifest_overrides OUT_NAMES OUT_VALUES MANIFEST_PATH KIND)
-	set(names "")
-	set(values "")
-	sw_read_optional_json_value(count "${MANIFEST_PATH}" LENGTH _listModuleOverride)
-
-	if(DEFINED count)
-		if(NOT KIND STREQUAL "Game")
-			message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: only a Game module (the project) has _listModuleOverride")
-		endif()
-
-		if(count GREATER 0)
-			math(EXPR last "${count} - 1")
-
-			foreach(index RANGE ${last})
-				sw_require_json_value(override_name "${MANIFEST_PATH}" _listModuleOverride ${index} _name)
-				sw_require_json_value(override_value "${MANIFEST_PATH}" _listModuleOverride ${index} _bEnabled)
-				list(APPEND names ${override_name})
-				list(APPEND values ${override_value})
-			endforeach()
-		endif()
-	endif()
-
-	set(${OUT_NAMES} ${names} PARENT_SCOPE)
-	set(${OUT_VALUES} ${values} PARENT_SCOPE)
-endfunction()
-
-# 매니페스트 하나를 읽어 전역 속성 `SW_MODULE_<이름>_*` 에 담는다. 형식이 틀리면 구성을 세운다.
-function(sw_read_module_manifest MANIFEST_PATH)
-	sw_require_json_value(name "${MANIFEST_PATH}" _name)
-
-	if(name STREQUAL "")
-		message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: _name is empty")
-	endif()
-
-	get_filename_component(file_name "${MANIFEST_PATH}" NAME)
-
-	if(NOT file_name STREQUAL "${name}.module.json")
-		message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: the file must be named '${name}.module.json'")
-	endif()
-
-	sw_require_manifest_keys("${MANIFEST_PATH}")
-	sw_require_json_value(version "${MANIFEST_PATH}" _version)
-
-	if(NOT version MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
-		message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: _version must be 'major.minor.patch'")
-	endif()
-
-	sw_require_json_value(kind "${MANIFEST_PATH}" _kind)
-
-	if(NOT kind IN_LIST SW_MODULE_KINDS)
-		message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: unknown _kind '${kind}' (one of ${SW_MODULE_KINDS})")
-	endif()
-
-	sw_read_manifest_platforms(platforms "${MANIFEST_PATH}" ${kind})
-	sw_read_manifest_words(configurations "${MANIFEST_PATH}" _listConfiguration configuration "${SW_MODULE_CONFIGURATIONS}")
-	sw_read_manifest_words(targets "${MANIFEST_PATH}" _listTarget target "${SW_MODULE_TARGETS}")
-
-	# 선택 키 셋(`_bEnabledByDefault` · `_listDependency` · `_minVersion`)은 매니페스트 형식의 기본값이다 — 설정 파일에는 기본값과 다른 값만 적는다.
-	# 같은 기본값을 런타임 `ModuleCatalog::parseManifest` 가 들고, `ModuleCatalogTest.BuildAndRuntimeAgree` 가 두 해석을 견준다.
-	sw_read_optional_json_value(enabled "${MANIFEST_PATH}" _bEnabledByDefault)
-
-	if(NOT DEFINED enabled)
-		set(enabled ON)
-	endif()
-
-	sw_read_manifest_dependencies(dependency_names dependency_min_versions "${MANIFEST_PATH}")
-
-	# 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈과 같다) — 런타임 `ModuleCatalog::parseManifest` 와 같은 검사.
-	if(kind STREQUAL "EditorExtension")
-		if(NOT configurations STREQUAL "Dev")
-			message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: an EditorExtension module is built for Dev only (_listConfiguration [\"Dev\"])")
-		endif()
-
-		if(NOT "EditorModule" IN_LIST dependency_names)
-			message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: an EditorExtension module must list EditorModule in _listDependency")
-		endif()
-	endif()
-
-	sw_read_manifest_overrides(override_names override_values "${MANIFEST_PATH}" ${kind})
-	get_property(known GLOBAL PROPERTY SW_MODULE_NAMES)
-
-	if(name IN_LIST known)
-		get_property(other_path GLOBAL PROPERTY SW_MODULE_${name}_FILE)
-		message(FATAL_ERROR "[Module] '${name}' is declared twice (${other_path}, ${MANIFEST_PATH})")
-	endif()
-
-	get_filename_component(directory "${MANIFEST_PATH}" DIRECTORY)
-	set_property(GLOBAL APPEND PROPERTY SW_MODULE_NAMES ${name})
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_FILE "${MANIFEST_PATH}")
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_DIR "${directory}")
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_KIND ${kind})
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_VERSION ${version})
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_PLATFORMS ${platforms})
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_CONFIGURATIONS ${configurations})
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_TARGETS ${targets})
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_ENABLED_BY_DEFAULT ${enabled})
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_DEPENDENCIES ${dependency_names})
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_DEPENDENCY_MIN_VERSIONS ${dependency_min_versions})
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_OVERRIDE_NAMES ${override_names})
-	set_property(GLOBAL PROPERTY SW_MODULE_${name}_OVERRIDE_VALUES ${override_values})
-endfunction()
+# 매니페스트 읽기 · 검사(키 · 버전 · 낱말 · 기본값 · 에디터 확장 규칙 · 겹친 이름)는 configure 생성기(`Scripts/generate/module_manifests.py`)가 모듈 해석보다 먼저 해서
+# `<빌드>/generated/sw/config/ModuleManifests.cmake` 로 쓴다 — 여기서는 JSON 을 다시 읽지 않고 그 결과로 켜짐 · 대상 · 구성을 정한다(층 표의 `CoreLayers.cmake` 와 같은 틀,
+# 언리얼 UBT 가 `.Build.cs` 를 한 번 읽은 모델을 나눠 쓰는 자리). 낱말 표(`SW_MODULE_KINDS` · `_PLATFORMS` · `_CONFIGURATIONS` · `_TARGETS`)도 그 파일이 런타임 열거형에서 읽어 낸다.
+set(SW_MODULE_MANIFEST_TABLE "${CMAKE_BINARY_DIR}/generated/sw/config/ModuleManifests.cmake")
 
 # 활성 게임과 함께 지을 게임 팩(`SW_GAMES`, Dev 전용)을 전역 속성 `SW_GAME_PACKS` 에 둔다 — 활성 게임은 늘 지으므로 뺀다. 없는 이름이면 구성을 세운다.
 function(sw_select_game_packs)
@@ -285,59 +67,51 @@ function(sw_select_game_packs)
 	set_property(GLOBAL PROPERTY SW_GAME_PACKS ${packs})
 endfunction()
 
-# 함께 짓는 게임 팩(활성 게임이 아닌 것)의 매니페스트에서 의존 이름과 켠 모듈을 읽어 `SW_GAME_PACK_<게임>_DEPENDENCIES` · `_ENABLED_OVERRIDES` 에 둔다.
-# 모듈 표(`SW_MODULE_NAMES`)에는 넣지 않는다 — 게임 모듈 이름은 모두 SWGame 이고, 이 빌드의 켜기/끄기 표는 활성 게임의 것이다.
-# 켠 모듈은 의존과 따로 둔다 — 의존은 게임이 링크하지만, 켠 모듈(서버 전용 저장 드라이버)은 짓고 올리기만 한다(언리얼 `.uproject` 의 Plugins 항목. 런타임 `appendGameSeeds` 와 같은 규칙).
-function(sw_read_game_pack_manifest MANIFEST_PATH GAME_NAME)
-	sw_require_json_value(kind "${MANIFEST_PATH}" _kind)
-
-	if(NOT kind STREQUAL "Game")
-		message(FATAL_ERROR "[Module] ${MANIFEST_PATH}: a game pack manifest must have _kind Game")
-	endif()
-
-	sw_read_manifest_dependencies(dependency_names ignored_min_versions "${MANIFEST_PATH}")
-	set_property(GLOBAL PROPERTY SW_GAME_PACK_${GAME_NAME}_DEPENDENCIES ${dependency_names})
-	sw_read_manifest_overrides(override_names override_values "${MANIFEST_PATH}" "${kind}")
-	set(enabled_names "")
-	set(override_index 0)
-
-	foreach(override_name IN LISTS override_names)
-		list(GET override_values ${override_index} override_value)
-
-		if(override_value)
-			list(APPEND enabled_names ${override_name})
-		endif()
-
-		math(EXPR override_index "${override_index} + 1")
-	endforeach()
-
-	set_property(GLOBAL PROPERTY SW_GAME_PACK_${GAME_NAME}_ENABLED_OVERRIDES ${enabled_names})
-endfunction()
-
-# 저장소의 매니페스트를 모두 읽는다. 고르지 않은 게임의 매니페스트는 읽지 않고, 함께 짓는 게임 팩(`SW_GAMES`)은 의존만 읽는다
-# (게임 모듈 이름은 모두 SWGame 이다 — `sw_read_game_pack_manifest`).
+# 저장소의 매니페스트(생성기가 읽고 검사한 표 `SW_MODULE_MANIFEST_TABLE`)를 전역 속성 `SW_MODULE_<이름>_*` 에 담는다. 고르지 않은 게임의 매니페스트는 건너뛰고,
+# 함께 짓는 게임 팩(`SW_GAMES`)은 의존 이름과 켠 모듈만 `SW_GAME_PACK_<게임>_DEPENDENCIES` · `_ENABLED_OVERRIDES` 에 둔다 — 게임 모듈 이름은 모두 SWGame 이고 이 빌드의 켜기/끄기 표는
+# 활성 게임의 것이다. 켠 모듈은 의존과 따로 둔다 — 의존은 게임이 링크하지만, 켠 모듈(서버 전용 저장 드라이버)은 짓고 올리기만 한다(언리얼 `.uproject` 의 Plugins 항목. 런타임 `appendGameSeeds` 와 같은 규칙).
 function(sw_read_all_module_manifests)
-	sw_glob_source_tree(list_manifest RECURSE "${CMAKE_SOURCE_DIR}/Source/*.module.json")
-	list(SORT list_manifest)
-	# 매니페스트의 **내용**(켜짐 · 의존 · 종류)이 무엇을 지을지 정한다 — 내용이 바뀌면 다시 구성해야 한다(GLOB 의 CONFIGURE_DEPENDS 는 목록만 본다).
-	set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_manifest})
+	if(NOT EXISTS "${SW_MODULE_MANIFEST_TABLE}")
+		message(FATAL_ERROR "[Module] ${SW_MODULE_MANIFEST_TABLE} is missing - Scripts/generate/run_generators.py writes it before the modules are resolved")
+	endif()
+	include("${SW_MODULE_MANIFEST_TABLE}")
 
 	sw_select_game_packs()
 	get_property(game_packs GLOBAL PROPERTY SW_GAME_PACKS)
 
-	foreach(manifest IN LISTS list_manifest)
+	math(EXPR manifest_last "${SW_MANIFEST_COUNT} - 1")
+	foreach(index RANGE ${manifest_last})
+		set(manifest "${SW_MANIFEST_${index}_FILE}")
+		set(name "${SW_MANIFEST_${index}_NAME}")
 		if(manifest MATCHES "/Source/Games/([^/]+)/" AND NOT CMAKE_MATCH_1 STREQUAL SW_ACTIVE_GAME)
 			set(game "${CMAKE_MATCH_1}")
 			get_filename_component(manifest_file "${manifest}" NAME)
-
 			if(game IN_LIST game_packs AND manifest_file STREQUAL "SWGame.module.json")
-				sw_read_game_pack_manifest("${manifest}" ${game})
+				if(NOT SW_MANIFEST_${index}_KIND STREQUAL "Game")
+					message(FATAL_ERROR "[Module] ${manifest}: a game pack manifest must have _kind Game")
+				endif()
+				set_property(GLOBAL PROPERTY SW_GAME_PACK_${game}_DEPENDENCIES ${SW_MANIFEST_${index}_DEPENDENCIES})
+				set(enabled_names "")
+				set(override_index 0)
+				foreach(override_name IN LISTS SW_MANIFEST_${index}_OVERRIDE_NAMES)
+					list(GET SW_MANIFEST_${index}_OVERRIDE_VALUES ${override_index} override_value)
+					if(override_value)
+						list(APPEND enabled_names ${override_name})
+					endif()
+					math(EXPR override_index "${override_index} + 1")
+				endforeach()
+				set_property(GLOBAL PROPERTY SW_GAME_PACK_${game}_ENABLED_OVERRIDES ${enabled_names})
 			endif()
-
 			continue()
 		endif()
 
-		sw_read_module_manifest("${manifest}")
+		get_filename_component(directory "${manifest}" DIRECTORY)
+		set_property(GLOBAL APPEND PROPERTY SW_MODULE_NAMES ${name})
+		set_property(GLOBAL PROPERTY SW_MODULE_${name}_FILE "${manifest}")
+		set_property(GLOBAL PROPERTY SW_MODULE_${name}_DIR "${directory}")
+		foreach(field KIND VERSION PLATFORMS CONFIGURATIONS TARGETS ENABLED_BY_DEFAULT DEPENDENCIES DEPENDENCY_MIN_VERSIONS OVERRIDE_NAMES OVERRIDE_VALUES)
+			set_property(GLOBAL PROPERTY SW_MODULE_${name}_${field} ${SW_MANIFEST_${index}_${field}})
+		endforeach()
 	endforeach()
 endfunction()
 

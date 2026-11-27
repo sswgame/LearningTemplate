@@ -1,12 +1,12 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Diagnostics/ReflectionDocWriter.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Reflection/Tests/ReflectionTestTypes.h"
+#include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
@@ -25,14 +25,14 @@ SW_TEST_CASE( ReflectionDocWriterTest, WritesModulePagesAndIndexDeterministicall
     SW_EXPECT_EQUAL( fileCount, sw::ReflectionDocWriter::writeMarkdown( registry, secondDir ) );
 
     sw::string index;
-    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( firstDir.join( "index.md" ), index ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( firstDir.join( "index.md" ), index ).has_value() );
     SW_EXPECT_TRUE_MSG( index.find( "[`sw::InvokeDemoActor`](Engine.md#sw-invokedemoactor)" ) != sw::string::npos, index.c_str() );
 
     const sw::TypeInfo* pType = sw::InvokeDemoActor::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::string pageName = sw::ReflectionDocWriter::makeModuleFileName( pType->_moduleName );
     sw::string       page;
-    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( firstDir.join( pageName ), page ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( firstDir.join( pageName ), page ).has_value() );
     SW_EXPECT_TRUE( page.find( "## sw::InvokeDemoActor" ) != sw::string::npos );
     SW_EXPECT_TRUE( page.find( "- `int32 heal(int32 amount, float32 multiplier = 1.5f)`" ) != sw::string::npos );
     SW_EXPECT_TRUE( page.find( "- `_onHpChanged(int32 newHp, string reason)`" ) != sw::string::npos );
@@ -42,6 +42,6 @@ SW_TEST_CASE( ReflectionDocWriterTest, WritesModulePagesAndIndexDeterministicall
     SW_EXPECT_TRUE( page.find( "| `Attacking` | 2 |" ) != sw::string::npos );
 
     sw::string secondPage;
-    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( secondDir.join( pageName ), secondPage ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( secondDir.join( pageName ), secondPage ).has_value() );
     SW_EXPECT_TRUE( page == secondPage );
 }

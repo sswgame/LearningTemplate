@@ -5,8 +5,9 @@
 #pragma once
 #include "Core/Container/array.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Foundation/RHIDescriptorIndex.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 
 namespace sw

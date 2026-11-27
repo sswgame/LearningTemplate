@@ -340,6 +340,7 @@ namespace sw
                 break;
             }
             case GhostState::Caught:
+            case GhostState::Count:
             {
                 ghost._timer.clear();
                 break;

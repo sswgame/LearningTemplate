@@ -3,9 +3,9 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -75,13 +75,13 @@ namespace
     {
     public:
         ScopedSourcesFreeRunningPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRun>().getPolicy() }
+            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
             DeterministicRunPolicy policy     = _previous;
             policy._bFinishAssetJobsEachFrame = SW_FALSE;
-            engine::getSubsystem<DeterministicRun>().setPolicy( policy );
+            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
-        ~ScopedSourcesFreeRunningPolicy() { engine::getSubsystem<DeterministicRun>().setPolicy( _previous ); }
+        ~ScopedSourcesFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
         ScopedSourcesFreeRunningPolicy( const ScopedSourcesFreeRunningPolicy& )            = delete;
         ScopedSourcesFreeRunningPolicy& operator=( const ScopedSourcesFreeRunningPolicy& ) = delete;
 

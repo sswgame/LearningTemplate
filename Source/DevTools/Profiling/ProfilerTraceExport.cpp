@@ -8,9 +8,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #if !defined( SW_SHIPPING )
 
@@ -95,7 +95,7 @@ namespace sw
         }
 
         /** @brief 프로파일러 슬롯 번호 → 구간 이름 표입니다. */
-        vector<string> collectSlotNames( const FrameProfiler& profiler )
+        vector<string> collectSlotNames( const FrameProfilerSubsystem& profiler )
         {
             vector<string> listSlotName;
             const uint32   scopeCount = profiler.getScopeCount();
@@ -658,15 +658,15 @@ namespace sw
                     outReply = "usage: profile.trace merge <out> <in1> <in2> [...]";
                     return false;
                 }
-                // 파일 인자는 모두 절대 경로다(`DevCommandRegistry::readDiskPathArgument` - 작업 폴더 상대 경로를 받지 않는다).
+                // 파일 인자는 모두 절대 경로다(`DevCommandRegistrySubsystem::readDiskPathArgument` - 작업 폴더 상대 경로를 받지 않는다).
                 vector<AbsolutePath> listInputPath;
                 AbsolutePath         outputPath;
-                if ( DevCommandRegistry::readDiskPathArgument( listArgument[1], outputPath, outReply ) == false )
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], outputPath, outReply ) == false )
                     return false;
                 for ( size_t index = 2; index < listArgument.size(); ++index )
                 {
                     AbsolutePath inputPath;
-                    if ( DevCommandRegistry::readDiskPathArgument( listArgument[index], inputPath, outReply ) == false )
+                    if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[index], inputPath, outReply ) == false )
                         return false;
                     listInputPath.push_back( std::move( inputPath ) );
                 }
@@ -675,7 +675,7 @@ namespace sw
             if ( word == ProfilerTraceExport::CommandWord::Switch )
             {
                 // 링 버퍼 기록을 켜고 끈다(에디터 Timeline 탭의 Record 와 같다) — bugreport 이 최근 프레임을 trace.trace.json 으로 같이 담는다.
-                FrameProfiler& profiler = engine::getSubsystem<FrameProfiler>();
+                FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
                 if ( bOn )
                 {
                     profiler.setEnabled( true );
@@ -700,7 +700,7 @@ namespace sw
                     int32         number{ 0 };
                     if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
                         budget = static_cast<uint32>( number );
-                    else if ( DevCommandRegistry::readDiskPathArgument( argument, recordPath, outReply ) == false )
+                    else if ( DevCommandRegistrySubsystem::readDiskPathArgument( argument, recordPath, outReply ) == false )
                         return false;
                 }
                 float64 seconds{ 0.0 };
@@ -709,7 +709,7 @@ namespace sw
                     outReply = "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]";
                     return false;
                 }
-                return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfiler>(), seconds, recordPath, "Game", budget, outReply );
+                return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), seconds, recordPath, "Game", budget, outReply );
             }
             AbsolutePath path;
             uint32       frameCount = ProfilerTimeline::kFrameCapacity - 1;
@@ -719,11 +719,11 @@ namespace sw
                 int32         number{ 0 };
                 if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
                     frameCount = static_cast<uint32>( number );
-                else if ( DevCommandRegistry::readDiskPathArgument( argument, path, outReply ) == false )
+                else if ( DevCommandRegistrySubsystem::readDiskPathArgument( argument, path, outReply ) == false )
                     return false;
             }
             AbsolutePath savedPath;
-            return ProfilerTraceExport::saveRecentFrames( engine::getSubsystem<FrameProfiler>(), frameCount, path, "Game", savedPath, outReply );
+            return ProfilerTraceExport::saveRecentFrames( engine::getSubsystem<FrameProfilerSubsystem>(), frameCount, path, "Game", savedPath, outReply );
         }
     } // namespace
 
@@ -792,7 +792,7 @@ namespace sw
     expected<ProfilerLoadedTrace> ProfilerTraceExport::loadTraceFile( const AbsolutePath& path )
     {
         string text;
-        if ( FileUtil::readTextFile( path, text ) == false )
+        if ( FileUtil::readTextFile( path, text ).has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "cannot read the trace file", path.str() } );
         expected<ProfilerLoadedTrace> trace = parseTraceJSON( text );
         if ( trace.has_value() )
@@ -807,24 +807,24 @@ namespace sw
         if ( FileUtil::collectFiles( folder, ".json", listFile, false ) == false )
             return {};
         AbsolutePath latest;
-        int64        latestStamp = -1;
+        int64        latestTimestamp = -1;
         for ( const AbsolutePath& file : listFile )
         {
-            const string name = FileUtil::getFileNamePart( file.str() );
+            const string name = PathText::getFileNamePart( file.str() );
             if ( name.size() <= 11 || name.find( kFileExtension ) == string::npos )
                 continue;
             // trace_<유닉스 밀리초>.trace.json — 숫자 부분이 가장 큰 것이 최근이다.
             const size_t underscore = name.find( '_' );
             if ( underscore == string::npos )
                 continue;
-            const size_t stampEnd = name.find( '.', underscore );
-            int64        stamp{ -1 };
-            if ( StringUtil::parseInt64( string_view( name ).substr( underscore + 1, stampEnd - underscore - 1 ), stamp ) == false )
+            const size_t timestampEnd = name.find( '.', underscore );
+            int64        timestamp{ -1 };
+            if ( StringUtil::parseInt64( string_view( name ).substr( underscore + 1, timestampEnd - underscore - 1 ), timestamp ) == false )
                 continue; // 이름에 시각이 없으면 이 도구가 쓴 파일이 아니다
-            if ( stamp > latestStamp )
+            if ( timestamp > latestTimestamp )
             {
-                latestStamp = stamp;
-                latest      = file;
+                latestTimestamp = timestamp;
+                latest          = file;
             }
         }
         return latest;
@@ -850,7 +850,7 @@ namespace sw
             }
             if ( beginNanos <= endNanos )
                 NetFlowLog::collect( beginNanos, endNanos, metaWithFlow._listFlow );
-            if ( FileUtil::writeTextFile( path, ProfilerTraceExport::makeTraceJSON( listThread, listFrameBegin, listSlotName, metaWithFlow ) ) == false )
+            if ( FileUtil::writeTextFile( path, ProfilerTraceExport::makeTraceJSON( listThread, listFrameBegin, listSlotName, metaWithFlow ) ).has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "cannot write %#", path.str() );
@@ -869,7 +869,7 @@ namespace sw
         }
 
         /** @brief 링 버퍼의 최근 @p frameCount 프레임을 @p meta 머리말로 저장합니다(`saveRecentFrames` · 느린 틱 공용). */
-        [[nodiscard]] bool saveRecentFramesWithMeta( const FrameProfiler& profiler, uint32 frameCount, const AbsolutePath& path, const ProfilerTraceMeta& meta,
+        [[nodiscard]] bool saveRecentFramesWithMeta( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path, const ProfilerTraceMeta& meta,
                                                      string& outReply )
         {
             const ProfilerTimeline&        timeline = profiler.getTimeline();
@@ -887,7 +887,7 @@ namespace sw
         }
     } // namespace
 
-    bool ProfilerTraceExport::startRecording( FrameProfiler& profiler, float64 seconds, const AbsolutePath& path, string_view processName, uint32 budget,
+    bool ProfilerTraceExport::startRecording( FrameProfilerSubsystem& profiler, float64 seconds, const AbsolutePath& path, string_view processName, uint32 budget,
                                               string& outReply )
     {
         ProfilerTraceSession& session = profiler.getTraceSession();
@@ -911,12 +911,12 @@ namespace sw
         return true;
     }
 
-    bool ProfilerTraceExport::isRecording( const FrameProfiler& profiler )
+    bool ProfilerTraceExport::isRecording( const FrameProfilerSubsystem& profiler )
     {
         return profiler.getTraceSession()._bLongRecordingActive.load( std::memory_order_acquire );
     }
 
-    void ProfilerTraceExport::updateRecording( FrameProfiler& profiler )
+    void ProfilerTraceExport::updateRecording( FrameProfilerSubsystem& profiler )
     {
         const ProfilerTraceSession& session = profiler.getTraceSession();
         if ( session._bLongRecordingActive.load( std::memory_order_acquire ) == false )
@@ -926,7 +926,7 @@ namespace sw
         (void)finishRecording( profiler ); // 결과는 finishRecording 이 로그로 남긴다
     }
 
-    bool ProfilerTraceExport::finishRecording( FrameProfiler& profiler )
+    bool ProfilerTraceExport::finishRecording( FrameProfilerSubsystem& profiler )
     {
         ProfilerTraceSession& session = profiler.getTraceSession();
         if ( session._bLongRecordingActive.load( std::memory_order_acquire ) == false )
@@ -958,7 +958,7 @@ namespace sw
         return true;
     }
 
-    void ProfilerTraceExport::updateSlowFrameCapture( FrameProfiler& profiler, int32 budgetMilliseconds, uint64 frameBeginNanos, uint64 frameEndNanos, string_view processName )
+    void ProfilerTraceExport::updateSlowFrameCapture( FrameProfilerSubsystem& profiler, int32 budgetMilliseconds, uint64 frameBeginNanos, uint64 frameEndNanos, string_view processName )
     {
         ProfilerTraceSession& capture  = profiler.getTraceSession();
         ProfilerTimeline&     timeline = profiler.getTimeline();
@@ -1017,7 +1017,7 @@ namespace sw
         capture._slowFramesUntilSave = kSlowFrameFramesAfter;
     }
 
-    bool ProfilerTraceExport::saveRecentFrames( const FrameProfiler& profiler, uint32 frameCount, const AbsolutePath& path, string_view processName,
+    bool ProfilerTraceExport::saveRecentFrames( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path, string_view processName,
                                                 AbsolutePath& outSavedPath, string& outReply )
     {
         const ProfilerTraceMeta meta = makeCurrentMeta( processName );
@@ -1025,7 +1025,7 @@ namespace sw
         return saveRecentFramesWithMeta( profiler, frameCount, outSavedPath, meta, outReply );
     }
 
-    void ProfilerTraceExport::startExitCapture( FrameProfiler& profiler, const AbsolutePath& path )
+    void ProfilerTraceExport::startExitCapture( FrameProfilerSubsystem& profiler, const AbsolutePath& path )
     {
         profiler.setEnabled( true ); // 스코프가 시계를 읽어야 사건이 쌓인다
         profiler.getTimeline().setRecording( true );
@@ -1034,7 +1034,7 @@ namespace sw
         SW_LOG_INFO_ID( "ProfilerTraceExport.TimelineRecordingTraceSaved", "Timeline recording on - the trace is saved to %# on exit", path.str() );
     }
 
-    void ProfilerTraceExport::finishExitCapture( FrameProfiler& profiler, const AbsolutePath& path, string_view processName )
+    void ProfilerTraceExport::finishExitCapture( FrameProfilerSubsystem& profiler, const AbsolutePath& path, string_view processName )
     {
         // 마지막 프레임부터 종료까지를 닫는다 — 구간의 끝은 마지막 프레임 시작이라, 닫지 않으면 마지막 프레임과 종료 사건이 빠지고
         // 접속 직후 멈춘 프로세스(멀티 프로세스 재생의 클라이언트)는 프레임 표시가 둘이 안 돼 저장하지 못했다
@@ -1105,7 +1105,7 @@ namespace sw
         for ( const AbsolutePath& path : listInputPath )
         {
             ProfilerTraceMergeInput input;
-            if ( FileUtil::readTextFile( path, input._json ) == false )
+            if ( FileUtil::readTextFile( path, input._json ).has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "cannot read %#", path.str() );
@@ -1123,7 +1123,7 @@ namespace sw
         }
         const AbsolutePath                        path( outputPath );
         StringBuilder<constant::buffer::kMax1024> reply;
-        if ( FileUtil::writeTextFile( path, json ) == false )
+        if ( FileUtil::writeTextFile( path, json ).has_value() == false )
         {
             reply.appendFormat( "cannot write %#", path.str() );
             outReply = string( reply.view() );

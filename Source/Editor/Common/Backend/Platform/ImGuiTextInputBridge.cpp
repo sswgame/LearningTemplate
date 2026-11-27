@@ -6,7 +6,7 @@
 
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/NativeWindowEvent.h"
-#include "Engine/Window/WindowTextInput.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 #include <imgui.h>
 

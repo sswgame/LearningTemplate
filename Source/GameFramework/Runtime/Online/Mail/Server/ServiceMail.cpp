@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Online/Mail/Server/ServiceMail.h"
 
 #include "Core/Hash/HashUtil.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -164,11 +164,7 @@ namespace sw
             const LedgerHolder escrow = makeEscrowHolder( mailKey );
             for ( const ServiceMailAttachment& attachment : message._listAttachment )
             {
-                LedgerPosting& posting = request._listPosting.emplace_back();
-                posting._from          = message._fundingHolder;
-                posting._to            = escrow;
-                posting._assetID       = attachment._assetID;
-                posting._amount        = attachment._amount;
+                request.addPosting( message._fundingHolder, escrow, attachment._assetID, attachment._amount );
             }
             LedgerTransferResult result;
             const LedgerResult   staged = Ledger::stageTransfer( connection, request, pending, result );

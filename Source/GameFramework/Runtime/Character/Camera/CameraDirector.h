@@ -6,18 +6,18 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Character/Camera/CameraMode.h"
+#include "GameFramework/Runtime/Character/Camera/CameraModeState.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPoseBlender.h"
-#include "GameFramework/Runtime/Character/Camera/CameraPreset.h"
-#include "GameFramework/Runtime/Character/Camera/CameraShake.h"
+#include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
+#include "GameFramework/Runtime/Character/Camera/CameraShakeOffset.h"
 #include "GameFramework/Runtime/Character/Camera/CameraUserSettings.h"
 
 namespace sw

@@ -4,9 +4,9 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -26,34 +26,34 @@ namespace sw
     class SW_GF_API ControlViewTick
     {
     public:
-        static constexpr uint64 kStampsPerTick = 256; ///< 선의 값은 서버 틱 × 이 값의 정수다(1/256 틱 단위)
+        static constexpr uint64 kUnitsPerTick = 256; ///< 선의 값은 서버 틱 × 이 값의 정수다(1/256 틱 단위)
 
         /** @brief 서버 월드의 지금을 보고 있습니다(되감지 않는다). */
-        static ControlViewTick makePresent() { return ControlViewTick{ kPresentStamp }; }
+        static ControlViewTick makePresent() { return ControlViewTick{ kPresentValue }; }
         /** @brief 서버 틱 @p serverTick 을 그린 화면을 보고 있습니다. 음수(아직 그리지 않음)는 0 입니다. */
         static ControlViewTick makeSeen( float64 serverTick );
 
-        bool isPresent() const { return _stamp == kPresentStamp; }
+        bool isPresent() const { return _value == kPresentValue; }
         /** @brief 보던 서버 틱입니다. 지금을 보고 있으면 @p presentTick 입니다. */
-        float64 getServerTick( float64 presentTick ) const { return isPresent() ? presentTick : static_cast<float64>( _stamp ) / static_cast<float64>( kStampsPerTick ); }
+        float64 getServerTick( float64 presentTick ) const { return isPresent() ? presentTick : static_cast<float64>( _value ) / static_cast<float64>( kUnitsPerTick ); }
 
         void write( BitWriter& writer ) const;
         /** @brief 넘침이면 읽는 쪽이 `BitReader::hasOverflowed` 로 압니다. */
         static ControlViewTick read( BitReader& reader );
 
-        bool operator==( const ControlViewTick& other ) const { return _stamp == other._stamp; }
-        bool operator!=( const ControlViewTick& other ) const { return _stamp != other._stamp; }
+        bool operator==( const ControlViewTick& other ) const { return _value == other._value; }
+        bool operator!=( const ControlViewTick& other ) const { return _value != other._value; }
 
     private:
-        explicit ControlViewTick( uint64 stamp )
-            : _stamp{ stamp }
+        explicit ControlViewTick( uint64 value )
+            : _value{ value }
         {
         }
 
-        static constexpr uint64 kPresentStamp = ~0ull;
+        static constexpr uint64 kPresentValue = ~0ull;
 
     private:
-        uint64 _stamp;
+        uint64 _value;
     };
 
     /**
@@ -127,6 +127,15 @@ namespace sw
         void appendTriggers( const ControlIntent& other );
         /** @brief 의도와 사건의 보던 시각을 모두 @p viewTick 으로 바꿉니다 — 기록을 다시 낼 때 기록 때의 시각은 이 월드의 것이 아니다. */
         void setViewTick( ControlViewTick viewTick );
+        /** @brief 시선(조종 회전 · 보던 시각)만 남긴 의도입니다. 움직임 · 버튼 · 발동을 지운다 — 쓰러진 몸, 다른 폰에서 온 입력이 쓴다. */
+        ControlIntent makeLookOnly() const
+        {
+            ControlIntent look;
+            look._controlYaw   = _controlYaw;
+            look._controlPitch = _controlPitch;
+            look._viewTick     = _viewTick;
+            return look;
+        }
         /**
          * @brief 받은 보던 시각을 서버가 인정하는 범위로 자릅니다. 의도의 시각은 [@p lowestTick, @p presentTick], 사건의 시각은 [@p lowestTick, 의도의 시각] 이 된다.
          * @details 지어낸 시각으로 범위 밖을 되감지 못하게 한다. @p lowestTick 은 되감기 상한과 이 연결이 앞서 본 시각 중 늦은 쪽이다 — 화면 시각은 되돌아가지 않는다.

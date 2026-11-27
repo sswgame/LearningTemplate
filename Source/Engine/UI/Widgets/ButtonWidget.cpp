@@ -7,7 +7,7 @@
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 namespace sw
@@ -19,7 +19,6 @@ namespace sw
         , _pressedBrush{}
         , _disabledBrush{}
         , _command{}
-        , _bPressed{ false }
     {
         const UIWidgetSkin::Button& skin = UIWidgetSkin::get()._button;
         setBackground( skin._brush._normal );
@@ -55,19 +54,13 @@ namespace sw
 
     UIReply ButtonWidget::onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase )
     {
-        // 버블: 안의 텍스트와 이미지가 먼저 지나가고 버튼이 받는다. 누른 동안은 포인터를 잡아 경로의 잎이 버튼이다.
+        // 버블: 안의 텍스트와 이미지가 먼저 지나가고 버튼이 받는다. 누른 동안은 포인터를 잡아 경로의 잎이 버튼이다. 누름은 잡기다(`isPressed`) — :pressed 무효화도 잡기가 한다.
         if ( phase != UIRoutePhase::Bubble || event._button != MouseButton::Left )
             return UIReply::makeUnhandled();
         if ( event._kind == UIPointerEventKind::Down )
-        {
-            _bPressed = true;
-            invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint ); // :pressed
             return UIReply::makeHandled().capturePointer().requestFocus( getID() );
-        }
-        if ( event._kind == UIPointerEventKind::Up && _bPressed )
+        if ( event._kind == UIPointerEventKind::Up && isPressed() )
         {
-            _bPressed = false;
-            invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint ); // :pressed
             // 누른 위젯과 뗀 위젯이 같을 때만 클릭이다(밖으로 끌고 나가 떼면 취소).
             float2 local{};
             if ( getGeometry().inverseTransformPoint( event._position, local ) && getGeometry().containsLocal( local ) )
@@ -75,12 +68,6 @@ namespace sw
             return UIReply::makeHandled().releasePointer();
         }
         return UIReply::makeUnhandled();
-    }
-
-    void ButtonWidget::onPointerCaptureLost()
-    {
-        _bPressed = false;
-        invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint ); // :pressed
     }
 
     UIReply ButtonWidget::onActionEvent( const UIActionEvent& event, UIRoutePhase phase )
@@ -93,7 +80,7 @@ namespace sw
 
     uint32 ButtonWidget::computeStyleStates() const
     {
-        return Widget::computeStyleStates() | ( _bPressed ? UIStyleState::kPressed : UIStyleState::kNone );
+        return Widget::computeStyleStates() | ( isPressed() ? UIStyleState::kPressed : UIStyleState::kNone );
     }
 
     void ButtonWidget::handleClick()
@@ -112,7 +99,7 @@ namespace sw
         outInfo._role  = AccessibleRole::Button;
         outInfo._bLeaf = true;
         outInfo._name  = getAccessibleName().empty() ? UIAccessibilitySnapshot::collectLabel( *this ) : getAccessibleName();
-        if ( _bPressed )
+        if ( isPressed() )
             outInfo._states |= AccessibleState::kPressed;
     }
 } // namespace sw

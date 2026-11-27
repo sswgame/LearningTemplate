@@ -2,13 +2,13 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Animation/Tests/AnimationTestUtil.h"
+#include "Engine/Animation/Tests/TestPlayable.h"
 
 using namespace sw;
 
@@ -41,7 +41,7 @@ SW_TEST_CASE( PoseRetargeterTest, ChainOfOtherBoneCountPairsByChainLength )
     const Skeleton  source = Util::makeArm( { "upper", "lower", "wrist", "hand" }, { 0.0f, 0.24f, 0.26f, 0.08f } ); // 길이 비율 0 · 0.41 · 0.86 · 1
     const Skeleton  target = Util::makeArm( { "t_upper", "t_lower", "t_hand" }, { 0.0f, 0.28f, 0.27f } );           // 길이 비율 0 · 0.51 · 1
     RetargetProfile profile;
-    SW_REQUIRE_TRUE( profile.loadFromXMLText( R"(<RetargetProfile translation="None">
+    SW_REQUIRE_TRUE( profile.loadFromDetachedText( R"(<RetargetProfile translation="None">
         <root source="root" target="root" />
         <pelvis source="pelvis" target="pelvis" />
         <chains>
@@ -51,7 +51,7 @@ SW_TEST_CASE( PoseRetargeterTest, ChainOfOtherBoneCountPairsByChainLength )
             </item>
         </chains>
     </RetargetProfile>)",
-                                              "arm.retarget.xml" ) );
+                                                   "arm.retarget.xml" ) );
     PoseRetargeter retargeter;
     SW_REQUIRE_TRUE( retargeter.initialize( profile, source, target, nullptr ) );
 

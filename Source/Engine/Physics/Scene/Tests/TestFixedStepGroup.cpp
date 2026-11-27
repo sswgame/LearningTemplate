@@ -3,15 +3,15 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Object/GameObject/Tick/FixedStepTickList.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -42,6 +42,8 @@ namespace sw
         const Component*             _pToggleTarget{ nullptr }; ///< 스텝 앞 훅에서 끄고(0 번 스텝) 다시 켤(1 번 스텝) 구성원
         uint32                       _toggleFrame{ 0 };         ///< 몇 번째 물리 프레임에서 끄고 켤지(프레임 시작 훅이 센다)
         uint32                       _frameIndex{ 0 };
+        Component*                   _pRemoveTarget{ nullptr }; ///< 스텝 앞 훅(0 번 스텝)에서 자기와 함께 지울 다른 구성원
+        bool                         _bRemoved{ false };
 
         void onRegister( GameObjectManager& manager ) override
         {
@@ -61,6 +63,13 @@ namespace sw
         void onPrePhysicsStep( const FixedStepContext& context )
         {
             record( FixedStepGroup::PreStep, context );
+            if ( _pRemoveTarget != nullptr && _bRemoved == false && context.getStepIndex() == 0 )
+            {
+                // 같은 그룹 구간의 뒤 차례(캐릭터 단계)와 자기를 지운다. 구간은 두 포인터를 끝까지 쓴다.
+                _bRemoved = true;
+                SW_EXPECT_TRUE( _pRemoveTarget->getOwner()->removeComponent( _pRemoveTarget ) );
+                SW_EXPECT_TRUE( getOwner()->removeComponent( this ) );
+            }
             if ( _pToggleTarget == nullptr || _frameIndex != _toggleFrame + 1 || getOwner() == nullptr || getOwner()->getMutableManager() == nullptr )
                 return;
             // 0 번 스텝에서 끄고 1 번 스텝에서 켠다 — 같은 그룹을 도는 중이라 이번 구간은 그대로 끝까지 돈다.
@@ -123,7 +132,7 @@ namespace
             _pBody->_pLog = &_listLog;
         }
 
-        ScenePhysics& getPhysics() { return _manager.getSubsystem<ScenePhysics>(); }
+        ScenePhysicsSubsystem& getPhysics() { return _manager.getSubsystem<ScenePhysicsSubsystem>(); }
 
         /** @brief 0 스텝 프레임을 한 번 돌아 누적기를 설정에 맞추고 기록을 비운 뒤, 고정 스텝 길이를 돌려줍니다. */
         float32 configure()
@@ -246,6 +255,29 @@ SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
     rig._manager.update( 1.0f / 60.0f ); // 지연 파괴가 해제(`onUnregister`)에서 목록에서 뺀다
     rig._manager.update( 1.0f / 60.0f );
     SW_EXPECT_EQUAL( 1u, list.getMemberCount() );
+}
+
+/**
+ * @brief [FixedStepGroupTest] 훅 안의 컴포넌트 제거 — 자기와 같은 구간의 뒤 차례를 지워도 바로 해체하지 않고 삭제 대기로 둔다(구간이 끝까지 그 포인터를 쓴다). 파괴 단계에서 빠진다
+ * @details 즉시 해체였을 때는 뒤 차례의 블록이 풀에 반납된 채 일괄 함수가 불렸다(해제 후 사용 — ASan 이 잡는다).
+ */
+SW_TEST_CASE( FixedStepGroupTest, RemoveComponentInHookIsDeferred )
+{
+    FixedStepRig       rig;
+    FixedStepTickList& list    = rig._manager.getFixedStepTickList();
+    const float32      step    = rig.configure();
+    rig._pBody->_pRemoveTarget = rig._pLate;
+    rig.getPhysics().step( GameSeconds{ step * 1.5f } );
+
+    SW_REQUIRE_TRUE( rig._pBody->_bRemoved );
+    SW_EXPECT_FALSE( rig._manager.isComponentDestroyDeferred() ); // 물리 프레임이 끝나면 동결이 풀린다
+    SW_EXPECT_TRUE( rig._pBody->isPendingDestroy() );
+    SW_EXPECT_TRUE( rig._pLate->isPendingDestroy() );
+    SW_EXPECT_EQUAL( 1u, rig.count( FixedStepGroup::PreStep, rig._pLate ) ); // 지운 그룹의 이번 구간은 끝까지 돌았다
+    SW_EXPECT_EQUAL( 2u, list.getMemberCount() );
+
+    rig._manager.processDeferredDestruction();
+    SW_EXPECT_EQUAL( 0u, list.getMemberCount() );
 }
 
 #include "TestFixedStepGroup.cpp.gen.inl"

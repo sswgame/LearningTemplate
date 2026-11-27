@@ -3,13 +3,13 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/Tests/LocalizationTestUtil.h"
 
 namespace
@@ -19,10 +19,10 @@ namespace
     {
 
         sw::test::ScopedScratchDomain _domain;
-        sw::LocalizationManager&      _loc;
+        sw::LocalizationSubsystem&    _loc;
         sw::string                    _previousLanguage;
         LocalizationReloadCacheTest()
-            : _loc{ sw::engine::getSubsystem<sw::LocalizationManager>() }
+            : _loc{ sw::engine::getSubsystem<sw::LocalizationSubsystem>() }
             , _previousLanguage{ _loc.getCurrentLanguage() }
         {
         }
@@ -36,7 +36,7 @@ namespace
         LocalizationReloadCacheTest& operator=( const LocalizationReloadCacheTest& ) = delete;
     };
 
-    sw::string lookup( const sw::LocalizationManager& loc, const utf8* pKey )
+    sw::string lookup( const sw::LocalizationSubsystem& loc, const utf8* pKey )
     {
         const utf8* pText = loc.getString( sw::hashed_string( pKey ) );
         return pText != nullptr ? sw::string( pText ) : sw::string( "<null>" );
@@ -44,7 +44,7 @@ namespace
 } // namespace
 
 /**
- * @brief [LocalizationReloadCacheTest] 바뀐 파일의 종류로 캐시를 찾아 리로드 함수를 부르면(`AssetHotReload` 의 길) 번역이 바뀌고, 캐시 비우기는 글을 지우지 않는다
+ * @brief [LocalizationReloadCacheTest] 바뀐 파일의 종류로 캐시를 찾아 리로드 함수를 부르면(`AssetHotReloadSubsystem` 의 길) 번역이 바뀌고, 캐시 비우기는 글을 지우지 않는다
  * @details 로컬라이제이션만 그 레지스트리 밖에 있으면 번역가가 저장해도 실행 중인 게임의 글이 그대로다.
  */
 SW_TEST_CASE_F( LocalizationReloadCacheTest, HotReloadGoesThroughTheAssetCacheRegistry )

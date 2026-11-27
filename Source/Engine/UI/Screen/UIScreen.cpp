@@ -7,9 +7,9 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/UI/Binding/UIBindingSet.h"
-#include "Engine/UI/Screen/UIGlobalCommandRegistry.h"
+#include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/Style/UIStyleSet.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
 namespace sw
@@ -134,7 +134,7 @@ namespace sw
         const auto iter = _mapCommandToHandler.find( command );
         if ( iter == _mapCommandToHandler.end() || iter->second._handler.isBound() == false )
             return false;
-        // 처리 함수가 이 표를 고쳐도(명령 안에서 등록 · 해제) 돌고 있는 함수가 사라지지 않게 사본을 부른다(UIGlobalCommandRegistry 와 같다).
+        // 처리 함수가 이 표를 고쳐도(명령 안에서 등록 · 해제) 돌고 있는 함수가 사라지지 않게 사본을 부른다(UIGlobalCommandRegistrySubsystem 와 같다).
         const UICommandDelegate handler = iter->second._handler;
         handler( command, source );
         return true;
@@ -144,7 +144,7 @@ namespace sw
     {
         if ( command.empty() )
             return;
-        const bool bHandled = onCommand( command, source ) || ( _pUISystem != nullptr && engine::getSubsystem<UIGlobalCommandRegistry>().tryExecute( command, source ) );
+        const bool bHandled = onCommand( command, source ) || ( _pUISystem != nullptr && engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().tryExecute( command, source ) );
         if ( bHandled )
             return;
         const utf8* pOrigin = _documentPath.empty() ? "built in code" : _documentPath.c_str();

@@ -5,8 +5,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Character/Hit/CharacterHit.h"
-#include "Engine/Environment/Surface/SurfaceKind.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
+#include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -14,8 +14,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -24,13 +24,6 @@ namespace sw
         struct SurfaceQueryInternal
         {
             static constexpr uint32 kAllLayers = 0xFFFFFFFFu;
-
-            /** @brief 셰이프가 이름을 적지 않았을 때의 재질 이름 — 물리 씬이 만드는 규칙(첫 재질)과 같다. 설정이 없으면 비어 있다. */
-            static hashed_string findUnnamedMaterial( const GameObjectManager& manager )
-            {
-                const PhysicsSettings* pSettings = manager.getSubsystem<sw::ScenePhysics>().findSettings();
-                return pSettings != nullptr && pSettings->_listMaterial.empty() == false ? pSettings->_listMaterial.front()._name : hashed_string{};
-            }
 
             /**
              * @brief 맞은 바디가 지형이면 그 점의 가장 무거운 레이어가 적은 재질과 그 레이어의 늘 젖음을 @p inoutSample 에 씁니다. 지형이 아니거나 레이어가 재질을 적지 않았으면 그대로 둡니다.
@@ -66,7 +59,7 @@ namespace sw
             {
                 if ( hit._body.isValid() == false )
                     return float3{};
-                const ScenePhysics& physics = manager.getSubsystem<sw::ScenePhysics>();
+                const ScenePhysicsSubsystem& physics = manager.getSubsystem<sw::ScenePhysicsSubsystem>();
                 if ( hit._bIs2D )
                 {
                     const IPhysicsScene2D* pScene2D = physics.findScene2D();
@@ -93,6 +86,14 @@ namespace sw
         return bHit && resolveHit( manager, pTable, hit, outSample );
     }
 
+    hashed_string SurfaceSample::resolveMaterialName( const GameObjectManager& manager, const hashed_string& material )
+    {
+        if ( material.empty() == false )
+            return material;
+        const PhysicsSettings* pSettings = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findSettings();
+        return pSettings != nullptr && pSettings->_listMaterial.empty() == false ? pSettings->_listMaterial.front()._name : hashed_string{};
+    }
+
     bool SurfaceSample::resolveHit( GameObjectManager& manager, const shared_ptr<const SurfaceKindTable>& pTable, const CharacterRayHit& hit, SurfaceSample& outSample )
     {
         SW_ASSERT( pTable != nullptr );
@@ -102,7 +103,7 @@ namespace sw
         sample._normal          = hit._normal;
         sample._objectID        = hit._pObject != nullptr ? hit._pObject->getObjectID() : 0;
         sample._surfaceVelocity = SurfaceQueryInternal::findBodyVelocity( manager, hit );
-        sample._material        = hit._material.empty() ? SurfaceQueryInternal::findUnnamedMaterial( manager ) : hit._material;
+        sample._material        = resolveMaterialName( manager, hit._material );
         sample._wetness         = table.readGroundWetness();
         if ( hit._bIs2D == false )
         {

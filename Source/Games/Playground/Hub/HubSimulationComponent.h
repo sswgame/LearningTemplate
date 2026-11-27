@@ -1,7 +1,7 @@
 /**
  * @file HubSimulationComponent.h
  * @brief 씬의 허브 오브젝트입니다 — 게임 네트워크 세션의 역할을 보고 서버면 서버 링크(`IHubServer`), 클라이언트면 `HubClientLink` 를 세웁니다.
- * @details 역할은 실행 인자 · 서버 설정이 정한다(`GameNetSession`). 전용 서버(`Server -game=Playground -server-config=…`)가 허브를 돌리고,
+ * @details 역할은 실행 인자 · 서버 설정이 정한다(`GameNetSessionSubsystem`). 전용 서버(`Server -game=Playground -server-config=…`)가 허브를 돌리고,
  *          클라이언트는 로그인 뒤 게임 접속 티켓으로 붙는다(`net.ticketconnect` — 서버는 티켓의 계정으로 진행을 읽는다). 세션이 없으면(혼자 띄운 App) 규칙만 확인하고 쉰다.
  *          허브 맵(`maps/hub`)이 이 오브젝트(HubServer)를 둔다 — 전용 서버가 여는 시작 맵이 허브라 서버를 띄우면 허브가 선다. 티켓을 요구하지 않는 세션(리슨 호스트 ·
  *          티켓 없는 설정 — `NetLinkValue::_bTicketRequired`)에는 계정이 없으므로 허브 서버를 세우지 않고, 접속한 클라이언트는 아바타 없이 같은 씬에 있기만 한다. 클라이언트가 매치 서버로 옮기면(온라인 흐름)
@@ -12,15 +12,15 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 
-#include "Games/Playground/Hub/HubNetSession.h"
 #include "Games/Playground/Hub/HubSimulation.h"
+#include "Games/Playground/Hub/IHubServer.h"
 
 namespace sw
 {

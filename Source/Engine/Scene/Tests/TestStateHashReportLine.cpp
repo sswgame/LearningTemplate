@@ -1,9 +1,9 @@
-// SceneObjectHash · StateHashHistory 의 글 형식 — 이력 한 줄 · 오브젝트 목록(여러 줄 · 틱 · 한 줄 판) 되읽기와 거절, 한 줄 상한, 키트 해시 줄.
+// SceneObjectHash · StateHashHistorySubsystem 의 글 형식 — 이력 한 줄 · 오브젝트 목록(여러 줄 · 틱 · 한 줄 판) 되읽기와 거절, 한 줄 상한, 키트 해시 줄.
 #include "pch.h"
 
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Scene/SceneObjectHash.h"
 
@@ -20,26 +20,26 @@ SW_TEST_CASE( StateHashReportLineTest, ALineRoundTripsInsideALogLine )
         StateHashSample{13, 0xFFFFFFFFFFFFFFFFull}
     };
     string line;
-    SW_REQUIRE_TRUE( StateHashHistory::writeReportLine( listSample, line ) );
+    SW_REQUIRE_TRUE( StateHashHistorySubsystem::writeReportLine( listSample, line ) );
 
     vector<StateHashSample>                  parsed;
     StringBuilder<constant::buffer::kMax256> logLine;
     logLine.appendFormat( "[Info] > state.hashline 2 : %# (main.cpp:10)", line );
-    SW_REQUIRE_TRUE( StateHashHistory::tryParseReportLine( logLine.view(), parsed ) );
+    SW_REQUIRE_TRUE( StateHashHistorySubsystem::tryParseReportLine( logLine.view(), parsed ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), parsed.size() );
     SW_EXPECT_EQUAL( uint64( 12 ), parsed[0]._tick );
     SW_EXPECT_EQUAL( uint64( 0x00000000DEADBEEFull ), parsed[0]._hash );
     SW_EXPECT_EQUAL( uint64( 0xFFFFFFFFFFFFFFFFull ), parsed[1]._hash );
 
     string emptyLine;
-    SW_REQUIRE_TRUE( StateHashHistory::writeReportLine( {}, emptyLine ) );
-    SW_EXPECT_TRUE( StateHashHistory::tryParseReportLine( emptyLine, parsed ) );
+    SW_REQUIRE_TRUE( StateHashHistorySubsystem::writeReportLine( {}, emptyLine ) );
+    SW_EXPECT_TRUE( StateHashHistorySubsystem::tryParseReportLine( emptyLine, parsed ) );
     SW_EXPECT_TRUE( parsed.empty() );
 
-    SW_EXPECT_FALSE( StateHashHistory::tryParseReportLine( "net stats only", parsed ) );
+    SW_EXPECT_FALSE( StateHashHistorySubsystem::tryParseReportLine( "net stats only", parsed ) );
     fixed_string<constant::buffer::kMax64> badLine;
-    formatstring( badLine.data(), badLine.capacity(), "%# 12:zz,13:ff", StateHashHistory::kReportLinePrefix );
-    SW_EXPECT_FALSE( StateHashHistory::tryParseReportLine( badLine, parsed ) );
+    formatstring( badLine.data(), badLine.capacity(), "%# 12:zz,13:ff", StateHashHistorySubsystem::kReportLinePrefix );
+    SW_EXPECT_FALSE( StateHashHistorySubsystem::tryParseReportLine( badLine, parsed ) );
     SW_EXPECT_TRUE( parsed.empty() );
 }
 
@@ -183,27 +183,27 @@ SW_TEST_CASE( StateHashReportLineTest, ALineOverTheLimitIsAnErrorOnBothSides )
 
     // 이력 한 줄: 최대 샘플 수는 상한 안에 들고, 그보다 많은 샘플은 오류다.
     vector<StateHashSample> listSample;
-    for ( uint32 index = 0; index < StateHashHistory::kMaxReportLineSamples; ++index )
+    for ( uint32 index = 0; index < StateHashHistorySubsystem::kMaxReportLineSamples; ++index )
     {
         listSample.push_back( StateHashSample{ 0xFFFFFFFFFFFFFFFFull - index, 0xFFFFFFFFFFFFFFFFull } ); // 틱 20자리
     }
     string historyLine = "stale";
-    SW_REQUIRE_TRUE( StateHashHistory::writeReportLine( listSample, historyLine ) );
+    SW_REQUIRE_TRUE( StateHashHistorySubsystem::writeReportLine( listSample, historyLine ) );
     SW_EXPECT_TRUE( historyLine.size() <= DebugReplyLine::kMaxBytes );
     vector<StateHashSample> parsedSample;
-    SW_EXPECT_TRUE( StateHashHistory::tryParseReportLine( historyLine, parsedSample ) );
-    SW_EXPECT_EQUAL( size_t( StateHashHistory::kMaxReportLineSamples ), parsedSample.size() );
+    SW_EXPECT_TRUE( StateHashHistorySubsystem::tryParseReportLine( historyLine, parsedSample ) );
+    SW_EXPECT_EQUAL( size_t( StateHashHistorySubsystem::kMaxReportLineSamples ), parsedSample.size() );
 
     while ( listSample.size() < DebugReplyLine::kMaxBytes / 20 )
     {
         listSample.push_back( StateHashSample{ 0xFFFFFFFFFFFFFFFFull - listSample.size(), 0xFFFFFFFFFFFFFFFFull } );
     }
-    SW_EXPECT_FALSE( StateHashHistory::writeReportLine( listSample, historyLine ) );
+    SW_EXPECT_FALSE( StateHashHistorySubsystem::writeReportLine( listSample, historyLine ) );
     SW_EXPECT_TRUE( historyLine.empty() );
     StringBuilder<constant::buffer::kMax4096> longHistoryLine;
-    longHistoryLine.appendFormat( "%# ", StateHashHistory::kReportLinePrefix );
+    longHistoryLine.appendFormat( "%# ", StateHashHistorySubsystem::kReportLinePrefix );
     longHistoryLine.append( string( DebugReplyLine::kMaxBytes, '1' ) );
-    SW_EXPECT_FALSE( StateHashHistory::tryParseReportLine( longHistoryLine.view(), parsedSample ) );
+    SW_EXPECT_FALSE( StateHashHistorySubsystem::tryParseReportLine( longHistoryLine.view(), parsedSample ) );
 }
 
 namespace
@@ -235,13 +235,13 @@ SW_TEST_CASE( StateHashReportLineTest, KitChannelsRecordPerHostTickAndKeepHistor
 {
     SW_EXPECT_LOG( "State.ChannelTaken" );   // 같은 줄의 두 번째 주인
     SW_EXPECT_LOG( "State.ChannelInvalid" ); // 이름 규칙 밖
-    SW_EXPECT_TRUE( StateHashHistory::isValidChannelName( "destruction" ) );
-    SW_EXPECT_TRUE( StateHashHistory::isValidChannelName( "rollback.p1-a_2" ) );
-    SW_EXPECT_FALSE( StateHashHistory::isValidChannelName( "" ) );
-    SW_EXPECT_FALSE( StateHashHistory::isValidChannelName( "Has Space" ) );
-    SW_EXPECT_FALSE( StateHashHistory::isValidChannelName( "scene" ) ); // 씬 줄의 이름이다
+    SW_EXPECT_TRUE( StateHashHistorySubsystem::isValidChannelName( "destruction" ) );
+    SW_EXPECT_TRUE( StateHashHistorySubsystem::isValidChannelName( "rollback.p1-a_2" ) );
+    SW_EXPECT_FALSE( StateHashHistorySubsystem::isValidChannelName( "" ) );
+    SW_EXPECT_FALSE( StateHashHistorySubsystem::isValidChannelName( "Has Space" ) );
+    SW_EXPECT_FALSE( StateHashHistorySubsystem::isValidChannelName( "scene" ) ); // 씬 줄의 이름이다
 
-    StateHashHistory history;
+    StateHashHistorySubsystem history;
     history.setCapacity( 4 );
     FakeStateHashProvider provider;
     provider._hash = 0xAAu;

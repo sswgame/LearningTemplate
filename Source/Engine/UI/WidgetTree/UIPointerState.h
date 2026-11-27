@@ -4,14 +4,15 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
-#include "Engine/UI/WidgetTree/WidgetTypes.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {
+    class Widget;
     class WidgetTree;
 
     /** @brief 포인터 이벤트 하나를 보낸 결과입니다. */
@@ -32,7 +33,7 @@ namespace sw
      * @details `process` 의 순서는 다음과 같다. (1) 잡은 위젯이 있으면 경로를 그 위젯까지의 조상 경로로 정하고(히트 테스트 안 함), 없으면 히트 테스트를 한다.
      *          (2) 기존 호버 경로와 비교해 빠진 쪽에 Leave(잎부터), 새로 들어온 쪽에 Enter(루트부터)를 알린다(경로를 타지 않는 알림 `Widget::onHoverChanged`).
      *          (3) 이벤트를 경로로 보내고 잡기와 놓기를 적용한다.
-     *          상태는 번호와 트리 포인터를 가지므로, 트리를 지우기 전에 `removeTree` 를 부른다(화면을 닫는 `UISystem` 이 한다).
+     *          상태는 번호와 트리 포인터를 가지므로, 트리를 지우기 전에 `removeTree` 를 부른다(화면을 닫는 `UISubsystem` 이 한다).
      */
     class SW_API UIPointerState
     {
@@ -58,6 +59,12 @@ namespace sw
     private:
         /** @brief 호버 경로를 @p newPath(@p pTree 안)로 바꾸며 Leave 와 Enter 를 알립니다. */
         void updateHover( WidgetTree* pTree, const UIWidgetPath& newPath );
+        /**
+         * @brief 잡은 위젯을 @p widget(@p pTree 안, 무효면 잡기 없음)으로 바꿉니다. 잡기는 이 함수로만 바뀐다 — 놓인 위젯과 잡은 위젯의 `Widget::hasPointerCapture` 를 함께 적고
+         *        스타일 · 그리기를 무효화한다(누름 · 끌기 모양이 잡기를 따른다).
+         * @return 잡기를 놓친 위젯(놓쳤으면, 아직 트리에 있으면)입니다.
+         */
+        Widget* setCapture( WidgetTree* pTree, WidgetID widget );
 
     private:
         UIWidgetPath _hoverPath;

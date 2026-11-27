@@ -7,7 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {
@@ -16,7 +16,7 @@ namespace sw::editor
     {
         uint64 _totalNanos{ 0 };  ///< 이 경로로 불린 시간의 합
         uint64 _selfNanos{ 0 };   ///< 합에서 자식 구간을 뺀 시간
-        uint32 _slot{ 0 };        ///< `FrameProfiler` 슬롯 — 이름은 `FrameProfiler::findScopeName`
+        uint32 _slot{ 0 };        ///< `FrameProfilerSubsystem` 슬롯 — 이름은 `FrameProfilerSubsystem::findScopeName`
         uint32 _parent{ 0 };      ///< 부모 노드 번호(루트는 `kNoParent`)
         uint32 _threadIndex{ 0 }; ///< 녹화의 스레드 번호
         uint32 _callCount{ 0 };   ///< 불린 횟수

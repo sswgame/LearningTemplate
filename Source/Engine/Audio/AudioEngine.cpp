@@ -9,10 +9,11 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixer.h"
 #include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/AudioTypes.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -173,8 +174,8 @@ namespace sw
         shared_ptr<AudioMixer> pMixer = make_shared<AudioMixer>();
         if ( pMixer->initialize( _pMixer->getDesc(), layout ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioEngine.MixerGraphCannotRun", "The mixer graph cannot run with %# output channels - keeping %# channels", AudioChannelLayoutUtil::getChannelCount( layout ),
-                             AudioChannelLayoutUtil::getChannelCount( _layout ) );
+            SW_LOG_ERROR_ID( "AudioEngine.MixerGraphCannotRun", "The mixer graph cannot run with %# output channels - keeping %# channels", audio::getChannelCount( layout ),
+                             audio::getChannelCount( _layout ) );
             return false;
         }
         _layout = layout;
@@ -213,7 +214,7 @@ namespace sw
     bool AudioEngine::loadEventLibrary( const hashed_string& libraryName, const AudioEventLibrary& library )
     {
         const string_view sourceName = libraryName.view();
-        if ( library.validate( sourceName ) == false )
+        if ( ValidationContext::validateAndReport( library, sourceName ) == false )
             return false;
 
         // 잠금 안에서는 검사와 표 갱신만 하고, 오류 로그 · 클립 요청 · 명령은 잠금을 놓은 뒤에 한다.
@@ -397,11 +398,11 @@ namespace sw
 
     bool AudioEngine::findEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const
     {
-        const string      wanted = FileUtil::normalizeSeparators( libraryName );
+        const string      wanted = PathText::normalizeSeparators( libraryName );
         ScopedLock<mutex> lock{ _libraryMutex };
         for ( const auto& entry : _mapGameLibrary )
         {
-            if ( StringUtil::equals( FileUtil::normalizeSeparators( entry.first.view() ), wanted, true ) )
+            if ( StringUtil::equals( PathText::normalizeSeparators( entry.first.view() ), wanted, true ) )
             {
                 outLibraryName = entry.first;
                 return true;
@@ -798,7 +799,7 @@ namespace sw
     {
         if ( pOutput == nullptr )
             return;
-        const uint32 channelCount = AudioChannelLayoutUtil::getChannelCount( _layout );
+        const uint32 channelCount = audio::getChannelCount( _layout );
         if ( isInitialized() == false || _pMixer == nullptr )
         {
             Memory::set( pOutput, 0, static_cast<size_t>( frameCount ) * channelCount * sizeof( float32 ) );

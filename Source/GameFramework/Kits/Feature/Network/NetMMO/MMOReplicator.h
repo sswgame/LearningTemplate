@@ -36,17 +36,17 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Replication/NetInterestGrid.h"
-#include "Core/Network/Replication/NetParallel.h"
+#include "Core/Network/Replication/NetParallelFor.h"
 #include "Core/Network/Replication/NetPrioritizer.h"
 #include "Core/Network/Replication/TickRingBuffer.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -251,8 +251,8 @@ namespace sw
          *          실행하는 동안 엔티티와 관찰자를 바꾸면 안 된다. 같은 스레드에서 차례로 호출하면 이 조건이 지켜진다.
          */
         void update( float32 deltaTime );
-        /** @brief 관심 영역 계산을 나눠 처리할 작업 스레드 풀을 지정합니다. 게임은 `game::findSubsystem<TaskManager>()` 를 넘깁니다(작업 풀은 `GameVisible`). nullptr 이면 호출한 스레드에서 처리합니다. */
-        void setTaskManager( TaskManager* pTaskManager, uint32 serialThreshold = NetParallelFor::kDefaultSerialThreshold );
+        /** @brief 관심 영역 계산을 나눠 처리할 작업 스레드 풀을 지정합니다. 게임은 `game::findSubsystem<TaskSubsystem>()` 를 넘깁니다(작업 풀은 `GameVisible`). nullptr 이면 호출한 스레드에서 처리합니다. */
+        void setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold = NetParallelFor::kDefaultSerialThreshold );
 
         /**
          * @brief 관찰자마다 조종하는 엔티티의 위치를 채웁니다(활성이고 엔티티가 있는 관찰자만, 연결 번호 순).
@@ -364,7 +364,7 @@ namespace sw
      * @details 동적 엔티티는 `Entered` · `Left`(게임이 스폰 · 지운다), 셀에 놓인 엔티티는 `Bound` · `Unbound`(이미 있는 셀 오브젝트 `_staticObjectID` 에 묶고 푼다 — 지우지 않는다).
      *          종류가 달라 `Entered` 에만 스폰하는 게임은 셀 오브젝트를 두 번 만들 수 없다.
      *          `Entered` 로 세운 오브젝트는 존재를 복제가 정한다(`Left` 에 지운다) — 스트리밍 씬이 그 오브젝트를 런타임 스폰으로 셀에 넣어 셀과 함께 지우지 않게
-     *          `GameObject::setAlwaysLoaded( true )` 로 세운다(서버 생성 번호 `NetObjectTable::bindSpawned` 를 묶은 오브젝트는 이미 빠진다 — `SceneStreamingSubsystem::regroupObjects`).
+     *          `GameObject::setAlwaysLoaded( true )` 로 세운다(서버 생성 번호 `NetObjectTableSubsystem::bindSpawned` 를 묶은 오브젝트는 이미 빠진다 — `SceneStreamingSubsystem::regroupObjects`).
      */
     struct MMOClientEvent
     {

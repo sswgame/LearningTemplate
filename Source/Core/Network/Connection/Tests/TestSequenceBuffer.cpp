@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Network/Connection/SequenceBuffer.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 // SequenceBuffer — 칸을 다시 쓰는 방법은 원소가 `kSlotReset` 으로 밝힌다. 이름으로 찾아 고르지 않으므로
 // `resetForReuse` 이름을 틀리거나 `kSlotReset` 을 빠뜨린 원소는 `SequenceBuffer` 가 컴파일 오류로 멈춘다(아래 static_assert 가 그 판정이다).
@@ -84,4 +84,25 @@ SW_TEST_CASE( SequenceBufferTest, AssignResetsEntry )
     buffer.insert( 1 )->_value = 9;
     SW_EXPECT_EQUAL( 0, buffer.insert( 5 )->_value );
     SW_EXPECT_FALSE( buffer.exists( 1 ) );
+}
+
+/**
+ * @brief [SequenceBufferTest] 창은 (가장 새 것 - 크기, 가장 새 것] 이다 — 딱 크기만큼 뒤인 번호는 가장 새 것과 같은 슬롯이라 거절하고, 번호가 감겨도 같다
+ */
+SW_TEST_CASE( SequenceBufferTest, SequenceExactlyOneWindowBehindIsStale )
+{
+    SequenceBuffer<AssignEntry, 4> buffer;
+    buffer.insert( 8 )->_value = 9;
+    SW_EXPECT_TRUE( buffer.isStale( 4 ) );
+    SW_EXPECT_TRUE( buffer.insert( 4 ) == nullptr );
+    SW_REQUIRE_TRUE( buffer.find( 8 ) != nullptr );
+    SW_EXPECT_EQUAL( 9, buffer.find( 8 )->_value ); // 가장 새 슬롯이 덮이지 않았다
+    SW_EXPECT_FALSE( buffer.isStale( 5 ) );
+    SW_EXPECT_TRUE( buffer.insert( 5 ) != nullptr );
+
+    SequenceBuffer<AssignEntry, 4> wrapped;
+    wrapped.insert( 2 )->_value = 7;
+    SW_EXPECT_TRUE( wrapped.isStale( 65534 ) ); // 2 - 4 = 65534(감김)
+    SW_EXPECT_FALSE( wrapped.isStale( 65535 ) );
+    SW_EXPECT_EQUAL( 7, wrapped.find( 2 )->_value );
 }

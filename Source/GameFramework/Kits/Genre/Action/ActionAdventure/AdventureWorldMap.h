@@ -6,9 +6,9 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -127,10 +127,10 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName           = "AdventureWorld"; ///< 루트 원소(`XMLCatalog`)
         static constexpr uint32      kLandmarkStateMinBytes = 6;                ///< 표지 하나의 상태 최소 바이트 — 이름(4) + 깨움(1) + 마침(1)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadLandmark( const XMLNode& node, AdventureLandmarkKind kind, string_view sourceName );
-        [[nodiscard]] bool           loadTower( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadShrine( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadLandmark( const XMLNode& node, AdventureLandmarkKind kind, ValidationContext& context );
+        [[nodiscard]] bool           loadTower( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadShrine( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<AdventureLandmarkDef> _catalog;

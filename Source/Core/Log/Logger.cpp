@@ -17,11 +17,11 @@ namespace sw
 {
     namespace
     {
-        /** @brief 프로세스 전역 활성 로그 백엔드 포인터입니다. */
-        atomic<ILogBackend*> s_globalBackend{ nullptr };
+        /** @brief 프로세스 전역 활성 로그 백엔드 칸입니다(`Logger::bindGlobalBackend`). 상수 초기화된다. */
+        ObserverSlot<ILogBackend> s_globalBackend{};
 
         /**
-         * @brief 백엔드가 서기 전에 남은 줄 하나입니다(기동 초기 — 명령줄이 로거보다 먼저 선다). 백엔드가 등록되면 넘긴다(`Logger::registerGlobalBackend`).
+         * @brief 백엔드가 서기 전에 남은 줄 하나입니다(기동 초기 — 명령줄이 로거보다 먼저 선다). 백엔드가 등록되면 넘긴다(`Logger::bindGlobalBackend`).
          * @details 언리얼 FOutputDeviceRedirector 의 backlog 와 같다. 힙을 쓰지 않는다 — 메모리 계층이 서기 전일 수 있다. 본문만 사본을 두고, 사건(시각 · 순번 · 글자 상수 포인터)은 남긴 순간의 것을 넘긴다.
          */
         struct BacklogLine
@@ -58,7 +58,7 @@ namespace sw
          */
         bool forwardLowLevelReport( internal::LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept
         {
-            if ( s_globalBackend.load( std::memory_order_acquire ) == nullptr )
+            if ( s_globalBackend.get() == nullptr )
                 return false;
 
             const ScopedLeafLockExemption exemption; // 아래 층의 보고는 부른 쪽이 잠금을 쥐었는지 모른다
@@ -80,7 +80,7 @@ namespace sw
     void Logger::flushGlobalForCrash()
     {
         ScopedDeferredLog::flushForCrash();
-        ILogBackend* pBackend = s_globalBackend.load( std::memory_order_acquire );
+        ILogBackend* pBackend = s_globalBackend.get();
         if ( pBackend != nullptr )
             pBackend->waitUpToCrash();
     }
@@ -116,14 +116,14 @@ namespace sw
         return numberPlusOne != 0;
     }
 
-    void Logger::setGlobalBackend( ILogBackend* pBackend )
+    Logger::GlobalBackendSuspension Logger::suspendGlobalBackend()
     {
-        s_globalBackend.store( pBackend, std::memory_order_release );
+        return GlobalBackendSuspension{ s_globalBackend };
     }
 
     ILogBackend* Logger::getGlobalBackend()
     {
-        return s_globalBackend.load( std::memory_order_acquire );
+        return s_globalBackend.get();
     }
 
     void Logger::printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, [[maybe_unused]] const utf8* pFunction ) noexcept
@@ -177,7 +177,7 @@ namespace sw
     {
         if ( ScopedDeferredLog::tryDefer( event ) )
             return;
-        ILogBackend* pBackend = s_globalBackend.load( std::memory_order_acquire );
+        ILogBackend* pBackend = s_globalBackend.get();
         if ( pBackend == nullptr )
         {
             // 백엔드가 없으면(기동 초기, 로거 없는 도구) 줄을 잃지 않게 stderr 에 남긴다. 상세도는 부르는 쪽이 이미 걸렀다.
@@ -188,7 +188,7 @@ namespace sw
             std::fflush( stderr );
 
             ScopedLock<mutex> lock{ s_backlogMutex };
-            pBackend = s_globalBackend.load( std::memory_order_acquire );
+            pBackend = s_globalBackend.get();
             if ( pBackend == nullptr )
             {
                 if ( s_backlogCount == kMaxBacklogLine )
@@ -209,7 +209,7 @@ namespace sw
 
     Subscription Logger::registerGlobalListener( const LogWrittenDelegate& listener )
     {
-        ILogBackend* pBackend = s_globalBackend.load( std::memory_order_acquire );
+        ILogBackend* pBackend = s_globalBackend.get();
         // 리스너를 붙일 곳이 없는데 조용히 빈 구독을 돌려주면 부르는 쪽은 줄이 오지 않는 이유를 알 길이 없다. 순서 위반을 보고하고(Debug 는 멈춘다) 빈 구독을 돌려준다.
         SW_LOW_LEVEL_ASSERT( pBackend != nullptr, "Logger::registerGlobalListener needs a global log backend - create the backend before attaching listeners" );
         if ( pBackend == nullptr )
@@ -218,23 +218,26 @@ namespace sw
         return pBackend->registerLogWrittenListener( listener );
     }
 
-    void Logger::registerGlobalBackend( ILogBackend* pBackend )
+    Logger::GlobalBackendSubscription Logger::bindGlobalBackend( ILogBackend* pBackend )
     {
+        if ( pBackend == nullptr )
+            return {};
         // 백엔드가 서기 전에 쌓인 줄을 남은 순서대로 넘긴다 — 로그 파일에 기동 첫 줄부터 남는다. 쌓인 줄을 다 넘긴 뒤에야 백엔드를 세우므로 새 줄이 앞지르지 않는다.
         // 넘기는 일은 잠금 밖에서 한다(잎 잠금).
-        vector<BacklogLine> listTaken;
-        uint32              droppedCount = 0;
+        vector<BacklogLine>       listTaken;
+        uint32                    droppedCount = 0;
+        GlobalBackendSubscription subscription;
         for ( ;; )
         {
             {
                 ScopedLock<mutex> lock{ s_backlogMutex };
-                if ( s_globalBackend.load( std::memory_order_acquire ) != nullptr )
-                    return;
+                if ( s_globalBackend.get() != nullptr )
+                    return {};
                 droppedCount += s_droppedBacklogCount;
                 s_droppedBacklogCount = 0;
                 if ( s_backlogCount == 0 )
                 {
-                    s_globalBackend.store( pBackend, std::memory_order_release );
+                    subscription = s_globalBackend.tryBind( pBackend );
                     break;
                 }
                 listTaken.assign( s_arrBacklog, s_arrBacklog + s_backlogCount );
@@ -247,11 +250,6 @@ namespace sw
         }
         if ( droppedCount > 0 )
             pBackend->writeEvent( LogEvent{ LogLevel::Warning, "Log", "Lines logged before the log backend existed overflowed the backlog - only the first ones were kept (raise kMaxBacklogLine)", __FILE__, __LINE__ } );
-    }
-
-    void Logger::unregisterGlobalBackend( ILogBackend* pBackend )
-    {
-        ILogBackend* pExpected = pBackend;
-        s_globalBackend.compare_exchange_strong( pExpected, nullptr, std::memory_order_acq_rel, std::memory_order_relaxed );
+        return subscription;
     }
 } // namespace sw

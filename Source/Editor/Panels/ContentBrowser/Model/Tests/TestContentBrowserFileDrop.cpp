@@ -2,9 +2,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDrop.h"
+#include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -20,7 +20,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax512> pathBuilder;
             pathBuilder.appendFormat( "%#/%#", test::makeScratchPath( "filedrop" ).str(), fileName );
-            return FileUtil::normalizeSeparators( pathBuilder.view() );
+            return PathText::normalizeSeparators( pathBuilder.view() );
         }
 
         static ContentBrowserDroppedFile makeFile( string path, uint64 byteSize, bool bRegularFile )

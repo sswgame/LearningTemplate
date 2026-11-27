@@ -7,9 +7,9 @@
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/UI/Accessibility/UIAccessibilityTypes.h"
+#include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
-#include "Engine/UI/WidgetTree/UIEvents.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 
 namespace sw
 {
@@ -37,7 +37,6 @@ namespace sw
         , _trackColor{ UIWidgetSkin::get()._slider._trackColor }
         , _fillColor{ UIWidgetSkin::get()._slider._fillColor }
         , _thumbColor{ UIWidgetSkin::get()._slider._thumbColor }
-        , _bDragging{ SW_FALSE }
     {
     }
 
@@ -125,22 +124,21 @@ namespace sw
             {
                 if ( event._button != MouseButton::Left )
                     return UIReply::makeUnhandled();
-                _bDragging = SW_TRUE;
                 setValueFromUser( computeValueAt( event._position ) );
                 return UIReply::makeHandled().capturePointer().requestFocus( getID() );
             }
             case UIPointerEventKind::Move:
             {
-                if ( _bDragging == false )
+                // 끌기는 잡기다(`hasPointerCapture`) — 잡기를 잃으면(마우스 잠금) 버튼 없이 커서를 따라가지 않는다.
+                if ( hasPointerCapture() == false )
                     return UIReply::makeUnhandled();
                 setValueFromUser( computeValueAt( event._position ) );
                 return UIReply::makeHandled();
             }
             case UIPointerEventKind::Up:
             {
-                if ( _bDragging == false || event._button != MouseButton::Left )
+                if ( hasPointerCapture() == false || event._button != MouseButton::Left )
                     return UIReply::makeUnhandled();
-                _bDragging = SW_FALSE;
                 return UIReply::makeHandled().releasePointer();
             }
             case UIPointerEventKind::Wheel:

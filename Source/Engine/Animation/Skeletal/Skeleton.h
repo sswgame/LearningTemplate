@@ -6,9 +6,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -217,7 +217,7 @@ namespace sw
     /**
      * @class Skeleton
      * @brief 본 배열입니다(부모가 자식보다 앞에 옵니다). 런타임 포즈 계산(`Pose`)과 스킨 팔레트가 이것을 읽습니다.
-     * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigManager::readConfigXMLDocument`). 키는 PROPERTY 이름(`_listBone`, `_listAttachment`)이 기준이고
+     * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument`). 키는 PROPERTY 이름(`_listBone`, `_listAttachment`)이 기준이고
      *          모두 필수다(`PROPERTY( Required )`) — 빠진 키 · 모르는 키 · 읽지 못한 값은 오류다. 벡터 · 쿼터니언은 쉼표로 이은 숫자 글이다.
      *          변형은 차이만 적은 파일이고(`SkeletonVariant`) 읽으면 합쳐져 이 클래스 하나로 보인다. 쓰는 쪽은 변형인지 모른다.
      *          `_parentIndex` 는 본 배열의 인덱스(루트 -1)이고 자기보다 앞이어야 한다. 역 바인드는 스켈레톤이 아니라 메시의 값이다(`MeshSkinBinding`). 읽은 뒤 부모 순서와 부착 본 이름을 따로 본다.
@@ -287,7 +287,7 @@ namespace sw
         /**
          * @brief XML 본문을 읽습니다. 루트가 `<SkeletonVariant>` 이면 부모(`_base`)를 읽어 합칩니다. 형식이 틀리면(모르는 키, 빠진 키, 앞에 없는 부모, 모르는 본 이름) false 를 반환하고 내용은 비웁니다.
          */
-        [[nodiscard]] bool loadFromXMLText( string_view xml, string_view sourceLabel );
+        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /**
          * @brief @p base 위에 @p variant 의 차이를 합쳐 이 스켈레톤으로 삼습니다. 부모의 본 번호는 그대로이고 더한 본은 뒤에 붙습니다.
          * @return 모르는 본을 고치거나, 있는 이름의 본 · 소켓을 더하거나, 골반 없이 ScaleByPelvisHeight 를 쓰면 오류를 남기고 내용을 비운 채 false 입니다.
@@ -300,7 +300,7 @@ namespace sw
         [[nodiscard]] static bool mergeVariantText( string_view text, string_view sourceName, DataInheritanceSource& source, string& outText );
         /**
          * @brief 파일을 지금 읽어 이 객체를 채웁니다(공유 캐시를 거치지 않는 사본). 쿠킹 작업 전용이다.
-         * @details 쿠킹 작업(`CookJob`)은 범위 안의 리소스 읽기를 입력으로 기록하므로 캐시가 쥔 한 벌을 쓰면 입력이 빠진다 — 그래서 사본을 읽는 이름을 따로 둔다.
+         * @details 쿠킹 작업(`CookJob`)은 범위 안의 에셋 읽기를 입력으로 기록하므로 캐시가 쥔 한 벌을 쓰면 입력이 빠진다 — 그래서 사본을 읽는 이름을 따로 둔다.
          *          런타임 · 에디터의 쓰는 쪽은 `SharedAssetCache<Skeleton>::acquire` 로 한 벌을 쥔다.
          */
         [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }

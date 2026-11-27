@@ -10,11 +10,11 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
-#include "Engine/Graphics/View/DisplayOutput.h"
+#include "Engine/Graphics/View/DisplayOutputDesc.h"
 #include "Engine/Renderer/Frame/FrameMeshDeformState.h"
 
 namespace sw
@@ -36,6 +36,7 @@ namespace sw
         uint32                  _shadowMapResolution{ 2048 };                     ///< 그림자 맵 한 변의 텍셀 수(텍스처를 만들 수 있는 범위로 자른 값 — 사용자 설정 graphics.shadowQuality)
         int32                   _postQuality{ 2 };                                ///< 후처리 품질 0~3(패스의 `_minPostQuality` 보다 낮으면 건너뛴다 — 사용자 설정 graphics.postQuality)
         int32                   _upscaler{ 0 };                                   ///< 업스케일 필터(0 선형, 1 FSR 1 — 사용자 설정 graphics.upscaler)
+        uint32                  _psoVariantDelayFrames{ 0 };                      ///< 기본 변형이 아닌 머티리얼 변형 PSO 의 생성을 이만큼 늦춘다(`-gv_psoVariantDelayFrames`, 대신 그리기 시나리오 — 배포는 0)
         int32                   _shadowFilter{ 0 };                               ///< 그림자 필터 요청(0 PCF 3x3, 1 PCSS — 범위 밖은 `ShadowFilter::getActiveMode` 가 알리고 PCF 로 그린다)
         MeshMorphDiagMode       _meshMorphDebugMode{ MeshMorphDiagMode::Normal }; ///< 메시 모프 진단(`-gv_meshMorphDebugMode`)
         uint8                   _bGPUCulling{ SW_TRUE };                          ///< GPU 컬링 컴퓨트 디스패치(`-gv_gpuCulling`)
@@ -48,7 +49,9 @@ namespace sw
         uint8                   _bShadowCascadeCulling{ SW_FALSE };               ///< 방향광 그림자의 캐스케이드마다 컬링(`-gv_shadowCascadeCulling`)
         uint8                   _bPSOAsync{ SW_TRUE };                            ///< 머티리얼 변형 PSO 를 빌더 스레드가 만든다(`-gv_psoAsync`)
         uint8                   _bMotionBlur{ SW_TRUE };                          ///< 모션 블러(사용자 설정 graphics.motionBlur)
+        uint8                   _bCloudShadows{ SW_TRUE };                        ///< 볼륨 구름의 그림자 맵(`-gv_cloudShadows`) — 끄면 CloudShadow 패스가 빠지고 지면이 구름 그늘을 받지 않는다
         uint8                   _bRHIImmediateSubmit{ SW_FALSE };                 ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-gv_rhiImmediateSubmit`, 디버깅용)
+        uint8                   _bSerializePasses{ SW_FALSE };                    ///< 렌더 그래프가 패스마다 앞에 전역 장벽을 넣는다(`-gv_serializePasses`, 장벽 누락 찾기 — 배포는 끔)
 
         /**
          * @brief 지금의 변수 값으로 사본을 뜹니다. 게임 스레드 전용(Debug 단언)입니다 — 진단 정책도 여기서 내보낸다(`RenderDiagnostics::publish`).

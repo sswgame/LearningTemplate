@@ -7,11 +7,11 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
-#include "GameFramework/Runtime/Foundation/Minigame/MinigameFlow.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "GameFramework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffect.h"
+#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "GameFramework/Runtime/Gameplay/Progression/ReputationComponent.h"
@@ -35,7 +35,7 @@ namespace sw
     void MinigameRewardComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        MinigameFlow* const pFlow = game::findSubsystem<MinigameFlow>();
+        MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
         if ( pFlow == nullptr )
             return;
         _finishedSubscription = pFlow->onFinished().add( SW_DELEGATE_METHOD( Delegate<void( const MinigameResult& )>, &MinigameRewardComponent::onMinigameFinished, this ) );
@@ -92,9 +92,9 @@ namespace sw
                              result._minigame.c_str(), value._name.c_str(), reward._effect.c_str() );
             return false;
         }
-        AbilityEffectSpec spec = pAbility->makeOutgoingSpec( pDef );
-        spec.setSetByCallerMagnitude( s_amountName, static_cast<float32>( value._amount ) );
-        if ( pAbility->applyGameplayEffectSpecToSelf( spec ).isValid() == false )
+        AbilityEffectSpec effect = pAbility->makeOutgoingSpec( pDef );
+        effect.setSetByCallerMagnitude( s_amountName, static_cast<float32>( value._amount ) );
+        if ( pAbility->applyGameplayEffectSpecToSelf( effect ).isValid() == false )
         {
             SW_LOG_ERROR_ID( "MinigameReward.EffectRejected", "Minigame '%#' result value '%#': effect '%#' was not applied (blocked by the target's tags)", result._minigame.c_str(),
                              value._name.c_str(), reward._effect.c_str() );

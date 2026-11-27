@@ -6,7 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Network/Transport/NetEmulation.h"
+#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -19,6 +19,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -32,7 +33,7 @@ namespace sw
             static constexpr uint32 kDefaultStartTimeoutFrames = 1200;
 
             /**
-             * @brief 파일을 찾지 못한 이유를 막힌 단계(`[read]`)와 함께 적습니다. 리소스 ID 가 안 풀리는 원인(콘텐츠 루트 · 작업 폴더 · 낱개 파일 금지 구성)이 로그 한 줄에 보이게 한다.
+             * @brief 파일을 찾지 못한 이유를 막힌 단계(`[read]`)와 함께 적습니다. 에셋 ID 가 안 풀리는 원인(콘텐츠 루트 · 작업 폴더 · 낱개 파일 금지 구성)이 로그 한 줄에 보이게 한다.
              */
             [[nodiscard]] static string describeReadFailure( string_view path )
             {
@@ -202,19 +203,15 @@ namespace sw
         {
             node.appendAttribute( attribute._name.c_str(), string_view{ attribute._value } );
         }
-        // 칸 읽기의 글은 앞머리(출처 이름)를 붙인다 — 단계 위치는 `describeError` 가 붙이므로 출처는 짧은 이름만 준다.
-        string             firstIssue;
-        XMLFieldsIssueSink sink;
-        sink._pContext = &firstIssue;
-        sink._pfnAdd   = []( void* pContext, const utf8* /*pID*/, string_view text )
-        {
-            string& issue = *static_cast<string*>( pContext );
-            if ( issue.empty() ) // 첫 오류만 — 뒤 오류는 대개 첫 오류의 결과다
-                issue = string( text );
-        };
-        if ( XMLFields::readProperties( node, pParams, typeInfo, "attributes", listHandRead, nullptr, sink ) )
+        // 단계 위치는 `describeError` 가 붙이므로 결과 글 앞에 짧은 출처 이름만 단다.
+        ValidationContext issues;
+        if ( XMLFields::readProperties( node, pParams, typeInfo, issues, listHandRead ) )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "attributes do not fit the step", firstIssue } );
+        // 첫 오류만 — 뒤 오류는 대개 첫 오류의 결과다.
+        Error error{ ErrorKind::InvalidArgument, "attributes do not fit the step" };
+        if ( issues.getIssues().empty() == false )
+            error.appendDetail( "attributes: " ).appendDetail( issues.getIssues().front()._message );
+        return unexpected( error );
     }
 
     expected<void> AutomationStep::hasOnlyAttributes( std::initializer_list<string_view> listAllowed ) const
@@ -331,7 +328,7 @@ namespace sw
         XMLDocument       doc;
         if ( doc.loadAsset( assetID ) == false )
         {
-            // 단계를 가른다 — 읽기(`[read]`, 리소스 ID 가 안 풀린다)와 XML 문법(`[xml]`)은 고치는 곳이 다르다. 형식 검사(`parse`)의 오류는 그 문장이 말한다.
+            // 단계를 가른다 — 읽기(`[read]`, 에셋 ID 가 안 풀린다)와 XML 문법(`[xml]`)은 고치는 곳이 다르다. 형식 검사(`parse`)의 오류는 그 문장이 말한다.
             if ( AssetIO::hasAsset( assetID ) )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "[xml] the scenario is not well-formed XML", doc.getLastError() } );
             return unexpected( Error{ ErrorKind::NotFound, "[read] the scenario file was not found", AutomationScenarioInternal::describeReadFailure( path ) } );
@@ -393,12 +390,16 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "unknown startAfter (ScenePlaying | Immediately)", value } );
             return {};
         }
-        if ( name == "requireForeground" || name == "editor" || name == "present" )
+        if ( name == "requireForeground" || name == "editor" || name == "present" || name == "presentCapture" )
         {
-            bool&                target = name == "requireForeground" ? _testOptions._bRequiresForeground : name == "editor" ? _testOptions._bRequiresEditor
-                                                                                                                             : _testOptions._bPresents;
-            const expected<bool> read   = Internal::readBool( name == "requireForeground" ? "requireForeground" : name == "editor" ? "editor"
-                                                                                                                                   : "present",
+            bool&                target = name == "requireForeground" ? _testOptions._bRequiresForeground
+                                        : name == "editor"            ? _testOptions._bRequiresEditor
+                                        : name == "present"           ? _testOptions._bPresents
+                                                                      : _testOptions._bKeepsPresentCapture;
+            const expected<bool> read   = Internal::readBool( name == "requireForeground" ? "requireForeground"
+                                                              : name == "editor"          ? "editor"
+                                                              : name == "present"         ? "present"
+                                                                                          : "presentCapture",
                                                             pText );
             if ( read.has_value() == false )
                 return unexpected( read.error() );
@@ -474,12 +475,12 @@ namespace sw
             {
                 // 칸은 리플렉션 구조체가 정한다 — 원본 폴더는 경로 칸(`DataPath`)이라 참조 검사 · 옮기기가 따라간다.
                 AutomationScratchParams params;
-                if ( XMLFields::readProperties( atNode, params, _sourcePath ) == false )
+                if ( XMLFields::readPropertiesAndReport( atNode, params, _sourcePath ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch> needs from=\"<source folder>\" and as=\"scratch/<folder>\"", _sourcePath } );
                 AutomationScratchFolder folder;
                 folder._sourceID  = params._from.isSet() ? params._from.get() : string{};
                 folder._scratchID = std::move( params._as );
-                if ( expected<void> valid = folder.validate(); valid.has_value() == false )
+                if ( expected<void> valid = ValidationContext::validateToExpected( folder, {} ); valid.has_value() == false )
                     return valid;
                 _testOptions._listScratchFolder.push_back( std::move( folder ) );
                 continue;

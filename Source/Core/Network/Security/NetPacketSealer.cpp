@@ -2,10 +2,10 @@
 
 #include "Core/Network/Security/NetPacketSealer.h"
 
-#include "Core/Foundation/Expected.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Serialization/BitStream.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/LittleEndianUtil.h"
 
 #include <cstring>
@@ -359,9 +359,14 @@ namespace sw
 
 namespace sw
 {
-    // NetSecurityTypes.h 의 키 쌍 지우기 — 그 헤더는 .cpp 가 따로 없어 키를 다루는 이 파일에 둔다.
+    // NetSecurityTypes.h 의 키 쌍 · 세션 비밀 지우기 — 그 헤더는 .cpp 가 따로 없어 키를 다루는 이 파일에 둔다.
     void NetX25519KeyPair::wipe()
     {
         Memory::wipe( _arrPrivateKey, sizeof( _arrPrivateKey ) );
+    }
+
+    NetSessionSecret::~NetSessionSecret()
+    {
+        Memory::wipe( _arrByte, sizeof( _arrByte ) );
     }
 } // namespace sw

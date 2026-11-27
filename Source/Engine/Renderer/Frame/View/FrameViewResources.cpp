@@ -15,16 +15,16 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
+#include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameUpscale.h"
-#include "Engine/Renderer/Frame/RenderPassNames.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
-#include "Engine/Renderer/Frame/View/HZBPyramid.h"
-#include "Engine/Renderer/Frame/View/RenderConvergence.h"
+#include "Engine/Renderer/Frame/View/HZBLayout.h"
+#include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Renderer/Graph/RenderGraphMemoryPlan.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -48,15 +48,21 @@ namespace sw
             }
 
             /**
-             * @brief 이 뷰에서 빠질 수 있는 패스면 true 입니다 — 일반 풀스크린 패스이거나 꺼지면 원본을 가리키는 패스(TAA)이고, 컬러 출력을 모두 혼자 쓴다.
+             * @brief 이 뷰에서 빠질 수 있는 패스면 true 입니다 — 컬러 출력을 모두 혼자 쓰고, 출력 밖에 남는 일이 없다.
              * @details 출력을 혼자 써야 그 이름을 원본에 잇거나 비워도 다른 쓰기와 섞이지 않는다(꺼질 수 있는 효과는 로드 검증 3-6 · 3-7 이 그것을 요구한다).
+             *          출력 밖에 남는 일은 표의 칸(`kHasSideEffects` — 바깥 UAV · 되읽기)과 주 출력 쓰기 · 깊이 쓰기 · 기록 첨부 쓰기다(다음 프레임 · 뒤 패스가 읽는다).
+             *          일반 풀스크린 · 원본 잇기 · 읽는 쪽 없으면 빠지는 종류는 기록 첨부를 써도 고른다(TAA · 볼륨 구름 — 쓰는지는 `markOutputHistories` 가 정한다).
              */
             static bool isSelectable( const vector<RenderGraphPassDesc>& listPass, const RenderGraphPassDesc& pass )
             {
-                const RenderPassKindInfo& info            = getRenderPassKindInfo( pass._type );
-                const bool                bSelectableType = info.hasFlag( RenderPassTraitFlag::kGenericFullscreen ) || info.hasFlag( RenderPassTraitFlag::kBypassesToSource ) ||
-                                             info.hasFlag( RenderPassTraitFlag::kCullWhenUnconsumed );
-                if ( bSelectableType == false || pass._listResolvedColorOutput.empty() )
+                const RenderPassKindInfo& info        = getRenderPassKindInfo( pass._type );
+                const bool                bEffectType = info.isGenericFullscreen() || info.shouldBypassToSource() ||
+                                         info.shouldCullWhenUnconsumed();
+                const bool bWritesHistory = VectorUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+                { return output._historyResource.empty() == false; } );
+                const bool bSideEffects   = info.hasSideEffects() || info.isOutputPass() ||
+                                          info.writesDepth() || bWritesHistory;
+                if ( ( bEffectType == false && bSideEffects ) || pass._listResolvedColorOutput.empty() )
                     return false;
                 return VectorUtil::allOf( pass._listResolvedColorOutput, [&listPass]( const RenderGraphPassDesc::ResolvedAttachment& output )
                 { return countWriters( listPass, output._attachment ) == 1; } );
@@ -170,9 +176,9 @@ namespace sw
                                              bool bMotionStill )
             {
                 const RenderPassKindInfo& info = getRenderPassKindInfo( pass._type );
-                if ( info.hasFlag( RenderPassTraitFlag::kSkipsWithoutPostProcess ) && ( settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality ) )
+                if ( info.shouldSkipWithoutPostProcess() && ( settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality ) )
                     return false;
-                const RenderViewModeInfo& viewModeInfo = RenderViewModeUtil::getInfo( settings._viewMode );
+                const RenderViewModeInfo& viewModeInfo = getViewModeInfo( settings._viewMode );
                 // 값 보기(노멀 · 깊이 · 오버드로)와 와이어프레임은 장면 색을 덮지 않는다(안개와 같은 판정).
                 const bool bShowsScene = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
                 switch ( pass._type )
@@ -200,6 +206,16 @@ namespace sw
                         return viewModeInfo._bWireframe == false || viewModeInfo._bOverlay;
                     case RenderPassKind::VolumetricClouds:
                         return bShowsScene && sceneState._bVolumetricClouds == SW_TRUE; // 하늘 패스와 같은 판정 — 값 보기는 하늘을 그리지 않는다
+                    case RenderPassKind::SkyTransmittanceLUT:
+                    case RenderPassKind::SkyMultiScatteringLUT:
+                    case RenderPassKind::SkyViewLUT:
+                    case RenderPassKind::SkyAerialPerspective:
+                        return bShowsScene && sceneState._bSkyAtmosphere == SW_TRUE; // 대기 모드가 아니면 읽는 쪽(하늘 · 안개)이 LUT 를 보지 않는다
+                    case RenderPassKind::CloudShadow:
+                        return bShowsScene && sceneState._bVolumetricClouds == SW_TRUE && frameSettings._bCloudShadows != SW_FALSE;
+                    case RenderPassKind::VolumetricFog:
+                    case RenderPassKind::VolumetricFogIntegrate:
+                        return bShowsScene && sceneState._bVolumetricFog == SW_TRUE; // 안개 패스와 같은 판정 — 값 보기는 안개를 그리지 않는다
                     case RenderPassKind::Decal:
                         return bShowsScene && sceneState._bDecals == SW_TRUE; // 값 보기는 데칼을 덮지 않는다 — 출력이 없어 베이스 패스가 DBuffer 를 걸지 않는다
                     default:
@@ -218,6 +234,7 @@ namespace sw
         , _upscale{ upscale }
         , _transientLeases{}
         , _listScratchNeededAttachment{}
+        , _listScratchNeededIfVisible{}
         , _listScratchWrittenAttachment{}
         , _listScratchAgedAttachment{}
     {
@@ -232,15 +249,17 @@ namespace sw
         const uint32  renderWidth    = TransientAttachmentPool::computeRenderExtent( width, renderScale );
         const uint32  renderHeight   = TransientAttachmentPool::computeRenderExtent( height, renderScale );
         const bool    bPoolUnchanged = renderWidth == pool.getWidth() && renderHeight == pool.getHeight() && width == pool.getOutputWidth() && height == pool.getOutputHeight() &&
-                                    view._shadowMapResolution == shadowResolution && view._transientAliasGeneration == aliasGeneration;
+                                    view._shadowMapResolution == shadowResolution && view._transientAliasGeneration == aliasGeneration &&
+                                    view._skyCloudResolutionDivisor == _skyCloudResolutionDivisor;
         if ( bPoolUnchanged )
             return false;
 
         releaseViewTransients( view );
         pool.setLeases( bMainView ? nullptr : &_transientLeases );
         pool.setSize( renderWidth, renderHeight, width, height );
-        view._shadowMapResolution      = shadowResolution;
-        view._transientAliasGeneration = aliasGeneration;
+        view._shadowMapResolution       = shadowResolution;
+        view._transientAliasGeneration  = aliasGeneration;
+        view._skyCloudResolutionDivisor = _skyCloudResolutionDivisor;
         // 첨부는 여기서 만들지 않는다 — 크기만 정하고, 도는 패스가 쓰는 첨부를 고르기가 처음 쓰일 때 만든다(`applyViewPassSelection` → `makeAttachments`, 언리얼 RDG 트랜지언트 할당기와 같다).
         _autoExposure.ensureAutoExposureHistory( view );
         // 새 풀의 장면 깊이에는 아직 아무것도 없다 — 이 뷰를 한 번 그릴 때까지 깊이 충돌은 보지 않는다. 시간 누적 기록(TAA · 지난 뷰-투영 · 노출)도 새것이라 첫 프레임은 버린다.
@@ -318,7 +337,7 @@ namespace sw
         RHITextureDesc historyDesc{};
         historyDesc._width              = depth._width;
         historyDesc._height             = depth._height;
-        historyDesc._format             = getRenderPassKindInfo( RenderPassKind::DepthHistory )._pColorFormat[0]; // 복사 PSO 와 같은 포맷 한 곳
+        historyDesc._format             = getRenderPassKindInfo( RenderPassKind::DepthHistory ).getColorFormats()[0]; // 복사 PSO 와 같은 포맷 한 곳
         historyDesc._bIsRenderTarget    = SW_TRUE;
         historyDesc._bIsShaderResource  = SW_TRUE;
         historyDesc._bIsUnorderedAccess = SW_TRUE;
@@ -483,15 +502,19 @@ namespace sw
                 const RenderPassInputRole role   = resolveRenderPassInputRole( attachment._name, bDepth, attachment._role );
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
                 const bool bShadowAtlas = role == RenderPassInputRole::ShadowMap || role == RenderPassInputRole::LocalShadowMap;
-                const bool bCompute     = isUnorderedAccessAttachment( _pipeline.getGraphPass(), attachment._name, _pDevice->supportsNativeBindlessSampling() );
-                const bool bLeased      = name != attachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
-                bool       bMade        = false;
+                // 볼륨 구름 첨부의 나눗수는 품질 값이다(SkyCloudConfig::_resolutionDivisor — 풀을 만들 때 고정). 하늘 적용이 정하기 전에는 이 첨부를 쓰는 패스가 돌지 않는다.
+                const bool   bSkyClouds = role == RenderPassInputRole::SkyClouds;
+                const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
+                SW_ASSERT( divisor > 0 );
+                const bool bCompute = isUnorderedAccessAttachment( _pipeline.getGraphPass(), attachment._name, _pDevice->supportsNativeBindlessSampling() );
+                const bool bLeased  = name != attachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
+                bool       bMade    = false;
                 if ( bShadowAtlas )
                     bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), view._shadowMapResolution, view._shadowMapResolution, false, true );
                 else if ( attachment.isFixedSize() ) // XML 이 정한 픽셀 크기(로드가 둘 다 적었는지 봤다) — 렌더 배율이 바꾸지 않는다
                     bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._width, attachment._height, bCompute, bLeased );
                 else
-                    bMade = pool.allocate( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, attachment._resolutionDivisor, bCompute, bLeased );
+                    bMade = pool.allocate( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor, bCompute, bLeased );
                 bAllocated = bMade || bAllocated;
             }
         }
@@ -576,30 +599,57 @@ namespace sw
                 Internal::markNeeded( listAttachment, extension._depthTarget.view(), listNeeded );
             Internal::addWritten( extension._depthTarget, _listScratchWrittenAttachment );
         }
+        // 패스를 빼는 규칙(꺼진 효과 · 숨은 배치 종류 · 출력을 읽는 쪽 없음)은 이 고르기 하나에서 돈다(언리얼 RDG pass culling 자리). 숨은 종류가 없을 때의 "읽힌다" 를
+        // 그림자 표(`listNeededIfVisible`)로 함께 세어, 빠진 패스가 숨은 종류 때문인지(`_visibilitySkippedCount`) 읽는 쪽이 없어서인지(`_unreadCulledCount`) 가른다.
+        vector<uint8>& listNeededIfVisible = _listScratchNeededIfVisible;
+        listNeededIfVisible                = listNeeded;
+        PassSelectionResult result{};
+        const auto          isHiddenKind = [&sceneState]( RenderPassVisibility kind )
+        { return kind != RenderPassVisibility::None && ( sceneState._hiddenBatchMask & ( 1u << static_cast<uint32>( kind ) ) ) != 0; };
+        const bool bRefractionHidden = isHiddenKind( RenderPassVisibility::Refraction );
         // 뒤에서부터 본다 — 패스가 돌지는 뒤의 패스가 그 출력을 읽는지로 정해진다(읽는 쪽은 늘 쓰는 쪽보다 뒤에 선언한다).
         for ( size_t passIndex = listPass.size(); passIndex-- > 0; )
         {
-            const RenderGraphPassDesc& pass = listPass[passIndex];
+            const RenderGraphPassDesc& pass         = listPass[passIndex];
+            const RenderPassKindInfo&  info         = getRenderPassKindInfo( pass._type );
+            const bool                 bEffectOff   = Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
+            const bool                 bKindHidden  = bEffectOff == false && isHiddenKind( info.getRequiredVisibleBatches() );
+            const bool                 bTransparent = info.usesTransparentBatch();
+            const bool                 bSkipCopies  = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
             if ( Internal::isSelectable( listPass, pass ) == false )
             {
                 // 비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않는다 — 그것만 읽는 사본이 아래에서 빠진다.
-                if ( Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false )
+                if ( bEffectOff || bKindHidden )
                 {
                     view._listPassDisabled[passIndex] = SW_TRUE;
+                    if ( bKindHidden )
+                    {
+                        ++result._visibilitySkippedCount;
+                        Internal::markReads( listAttachment, pass, true, listNeededIfVisible, bSkipCopies );
+                    }
                     continue;
                 }
                 markOutputHistories( pass );
-                const bool bSkipSceneCopyInputs = getRenderPassKindInfo( pass._type ).hasFlag( RenderPassTraitFlag::kDrawsTransparentBatch ) && sceneState._bRefractionBatches == SW_FALSE;
-                Internal::markReads( listAttachment, pass, true, listNeeded, bSkipSceneCopyInputs );
+                Internal::markReads( listAttachment, pass, true, listNeeded, bSkipCopies || ( bTransparent && bRefractionHidden ) );
+                Internal::markReads( listAttachment, pass, true, listNeededIfVisible, bSkipCopies );
                 Internal::addWrites( pass, _listScratchWrittenAttachment );
                 continue;
             }
-            const RenderPassKindInfo& info          = getRenderPassKindInfo( pass._type );
-            const bool                bOff          = Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
-            const bool                bOutputNeeded = VectorUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
-                           { return Internal::isNeeded( listAttachment, output._attachment, listNeeded ); } );
-            const hashed_string*      pSource       = Internal::findSource( pass );
-            const bool                bForwards     = bOff && info.hasFlag( RenderPassTraitFlag::kBypassesToSource ) && pSource != nullptr;
+            const bool bOff           = bEffectOff || bKindHidden;
+            const auto isOutputNeeded = [&]( const vector<uint8>& listFlag )
+            {
+                return VectorUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
+                { return Internal::isNeeded( listAttachment, output._attachment, listFlag ); } );
+            };
+            const bool           bOutputNeeded          = isOutputNeeded( listNeeded );
+            const bool           bOutputNeededIfVisible = isOutputNeeded( listNeededIfVisible );
+            const bool           bConsumed              = Internal::isConsumed( listPass, pass );
+            const hashed_string* pSource                = Internal::findSource( pass );
+            const bool           bForwards              = bOff && info.shouldBypassToSource() && pSource != nullptr;
+            // 숨은 종류가 없었다면 돌았을 패스다 — 그때의 읽기를 그림자 표에 적는다.
+            const bool bRunsIfVisible = bEffectOff == false && ( bOutputNeededIfVisible || bConsumed == false );
+            if ( bRunsIfVisible )
+                Internal::markReads( listAttachment, pass, false, listNeededIfVisible );
             if ( bForwards )
             {
                 // 꺼진 효과의 출력은 원본을 가리킨다 — 출력을 읽는 쪽이 원본을 읽는다.
@@ -607,9 +657,12 @@ namespace sw
                 view._listPassDisabled[passIndex] = SW_TRUE;
                 if ( bOutputNeeded )
                     Internal::markNeeded( listAttachment, pSource->view(), listNeeded );
+                if ( bOutputNeededIfVisible )
+                    Internal::markNeeded( listAttachment, pSource->view(), listNeededIfVisible );
+                result._visibilitySkippedCount += bKindHidden ? 1u : 0u;
                 continue;
             }
-            if ( bOff || ( bOutputNeeded == false && Internal::isConsumed( listPass, pass ) ) )
+            if ( bOff || ( bOutputNeeded == false && bConsumed ) )
             {
                 // 꺼진 원본 없는 효과(SSAO)와 읽는 패스가 모두 빠진 패스(읽는 쪽이 모두 비활성인 사본 포함)는 출력이 없다 — 읽는 쪽은 그 역할을 바인딩하지 않는다.
                 view._listPassDisabled[passIndex] = SW_TRUE;
@@ -617,6 +670,10 @@ namespace sw
                 {
                     bForwardSet = pool.markAbsent( output._attachment ) || bForwardSet;
                 }
+                if ( bRunsIfVisible )
+                    ++result._visibilitySkippedCount;
+                else if ( bEffectOff == false )
+                    ++result._unreadCulledCount;
                 continue;
             }
             markOutputHistories( pass );
@@ -651,7 +708,6 @@ namespace sw
         view._stillFrameCount       = RenderConvergenceUtil::advanceStillFrames( view._stillFrameCount, bAccumulationReset, bCameraStill, bObjectMotion );
         view._cameraStillFrameCount = RenderConvergenceUtil::advanceStillFrames( view._cameraStillFrameCount, bAccumulationReset, bCameraStill, false );
         // 화면에 나가는 첨부 표시(`_bPresented`)가 가리키는 곳을 따라가므로 가리키는 곳이 바뀌어도 렌더러가 목록을 다시 싣는다. 놓은 타깃도 목록에서 뺀다(죽은 핸들을 남기지 않는다).
-        PassSelectionResult result{};
         result._bTargetsRebound = bForwardSet ? SW_TRUE : SW_FALSE;
         result._bTargetsChanged = ( bAllocated || bReleased ) ? SW_TRUE : SW_FALSE;
         return result;

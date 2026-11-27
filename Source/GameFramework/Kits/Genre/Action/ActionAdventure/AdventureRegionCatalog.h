@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -123,8 +123,8 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "AdventureRegionCatalog";
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadRegion( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadRegion( const XMLNode& node, ValidationContext& context );
     };
 
     /** @brief 이 종류의 공유 캐시입니다 — 인스턴스화는 `AdventureRegionCatalog.cpp` 의 정의 줄이 한다. */

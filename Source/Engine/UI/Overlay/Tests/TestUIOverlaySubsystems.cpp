@@ -3,15 +3,15 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/TestFramework/ScopedGlobalVariableValue.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Audio/AudioEngineState.h"
+#include "Engine/Audio/AudioPublishedState.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
 #include "Engine/UI/Overlay/UITooltipSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/WidgetTree/Tests/UITestWidgets.h"
+#include "Engine/UI/WidgetTree/Tests/UITestLeaf.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
 
 using namespace sw;

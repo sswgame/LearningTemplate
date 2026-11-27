@@ -27,7 +27,7 @@ sw_apply_target_layer_guard(App app)
 if(WIN32)
 	# 실행 파일 아이콘(.rc). RC 컴파일러는 DetectToolchain 이 llvm-rc 로 정해 둔다. 리눅스에는 RC 가 없어 WIN32 안에서만 켠다.
 	enable_language(RC)
-	target_sources(App PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc")
+	target_sources(App PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Windows/App.rc")
 	# GUI 서브시스템 — OS 가 콘솔 창을 만들지 않는다(언리얼 UnrealEditor.exe 자리). 진입점은 그대로 main 이다. 출력을 파이프로 받는 실행(ctest · 시나리오 · 스크립트)은
 	# 물려받은 핸들로 그대로 쓴다. 로그는 로그 파일과 에디터 출력 로그 패널에 남는다.
 	target_link_options(App PRIVATE "LINKER:/SUBSYSTEM:WINDOWS" "LINKER:/ENTRY:mainCRTStartup")
@@ -57,7 +57,7 @@ sw_split_shipping_debug_info(App)
 #    구성마다 실제로 쓰는 것만 Bin 에 둔다.
 # ------------------------------------------------------------------------------
 
-# DXC(dxcompiler/dxil)는 런타임 HLSL 컴파일 · DXIL 리플렉션 · 셰이더 쿠킹에 쓰인다 — 개발 구성만 둔다. 배포 App 은 미리 쿠킹한 셰이더(`ShaderCache`)와 매니페스트(`ShaderReflectionLibrary`)만 읽고,
+# DXC(dxcompiler/dxil)는 런타임 HLSL 컴파일 · DXIL 리플렉션 · 셰이더 쿠킹에 쓰인다 — 개발 구성만 둔다. 배포 App 은 미리 쿠킹한 셰이더(`ShaderCacheSubsystem`)와 매니페스트(`ShaderReflectionLibrary`)만 읽고,
 # 배포 팩은 호스트 개발 빌드가 굽는다(CookTargets.cmake).
 # Vulkan 검증 레이어는 VulkanRHIDevice 가 SW_DEBUG 에서만 켜므로 Debug 구성에만, Tracy 클라이언트는 개발 빌드 · Windows 에만
 # (Engine 이 지연 로드하므로 `-gv_tracy` 를 켜기 전에는 올라오지 않는다) — 고르기는 sw_deploy_runtime_dependencies 가 한다.

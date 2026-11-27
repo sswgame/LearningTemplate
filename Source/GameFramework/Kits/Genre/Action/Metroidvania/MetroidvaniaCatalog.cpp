@@ -7,7 +7,7 @@
 
 #include "GameFramework/Kits/Genre/Action/Metroidvania/MetroidvaniaAbilitySet.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogTable.h"
+#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {
@@ -17,10 +17,10 @@ namespace sw
         {
             /** @brief 없어도 되는 원소 @p pName 을 스키마 @p TDef 로 읽습니다. 없으면 @p outDef 는 스키마 초기값이고 true 입니다. */
             template <typename TDef>
-            [[nodiscard]] static bool readOptionalChild( const XMLNode& root, const utf8* pName, string_view sourceName, TDef& outDef )
+            [[nodiscard]] static bool readOptionalChild( const XMLNode& root, const utf8* pName, ValidationContext& context, TDef& outDef )
             {
                 const XMLNode node = root.findChild( pName );
-                return node ? XMLFields::readProperties( node, outDef, sourceName ) : true;
+                return node ? XMLFields::readProperties( node, outDef, context ) : true;
             }
         };
     } // namespace
@@ -37,7 +37,7 @@ namespace sw
     {
     }
 
-    bool MetroidvaniaCatalog::loadRules( const XMLNode& root, string_view sourceName )
+    bool MetroidvaniaCatalog::loadRules( const XMLNode& root, ValidationContext& context )
     {
         using Internal = MetroidvaniaCatalogInternal;
         // 규칙은 파일마다 통째로 정한다 — 칸의 기본값은 스키마 초기값이고 앞의 값을 이어받지 않는다.
@@ -45,19 +45,19 @@ namespace sw
         MetroidvaniaRules          rules;
         MetroidvaniaHealthDef      health;
         MetroidvaniaStaminaDef     stamina;
-        bool                       bValid = XMLFields::readProperties( root, rootDef, sourceName );
-        bValid                            = Internal::readOptionalChild( root, "Rules", sourceName, rules ) && bValid;
-        bValid                            = Internal::readOptionalChild( root, "Health", sourceName, health ) && bValid;
-        bValid                            = Internal::readOptionalChild( root, "Stamina", sourceName, stamina ) && bValid;
+        bool                       bValid = XMLFields::readProperties( root, rootDef, context );
+        bValid                            = Internal::readOptionalChild( root, "Rules", context, rules ) && bValid;
+        bValid                            = Internal::readOptionalChild( root, "Health", context, health ) && bValid;
+        bValid                            = Internal::readOptionalChild( root, "Stamina", context, stamina ) && bValid;
         // 기본 몸 규칙도 데이터에만 있다 — 능력 집합이 C++ 기본값으로 몸을 열지 않는다(감사 K-4).
         PlatformerSettings baseMotor;
         const XMLNode      motorNode = root.findChild( "BaseMotor" );
         if ( !motorNode )
         {
-            SW_LOG_ERROR_ID( "MetroidvaniaCatalog.BaseMotorMissing", "%#: needs one <BaseMotor .../> line (every movement rule value is data)", sourceName );
+            context.addError( "MetroidvaniaCatalog.BaseMotorMissing", "needs one <BaseMotor .../> line (every movement rule value is data)" );
             bValid = false;
         }
-        else if ( XMLFields::readProperties( motorNode, baseMotor, sourceName ) == false )
+        else if ( XMLFields::readProperties( motorNode, baseMotor, context ) == false )
         {
             bValid = false;
         }
@@ -71,7 +71,7 @@ namespace sw
         healthMachine._poiseBreakDuration = health._poiseBreakDuration;
         healthMachine._healthRegenRate    = health._healthRegenRate;
         healthMachine._bDownedEnabled     = SW_FALSE; // 소울라이크는 기절이 없다. 체력이 0이 되면 죽는다
-        ResourceGaugeSettings& gauge      = rules._stamina;
+        RegenGaugeSettings& gauge         = rules._stamina;
         gauge._max                        = stamina._max;
         gauge._regenRate                  = stamina._regenRate;
         gauge._regenDelay                 = stamina._regenDelay;
@@ -80,11 +80,11 @@ namespace sw
 
         // 패리 창은 판정의 유일한 근거다 — 코드가 대신 정한 창을 쓰지 않는다.
         const XMLNode parry = root.findChild( "Parry" );
-        if ( parry && rules._parryJudge.loadFromXML( parry, sourceName ) == false )
+        if ( parry && rules._parryJudge.loadFromXML( parry, context ) == false )
             bValid = false;
         if ( rules._parryJudge.getWindows().empty() )
         {
-            SW_LOG_ERROR_ID( "MetroidvaniaCatalog.NeedsParryLeastOne", "%#: needs <Parry> with at least one <Window grade=\"..\" early=\"..\" late=\"..\"/>", sourceName );
+            context.addError( "MetroidvaniaCatalog.NeedsParryLeastOne", "needs <Parry> with at least one <Window grade=\"..\" early=\"..\" late=\"..\"/>" );
             bValid = false;
         }
         if ( bValid == false )
@@ -94,10 +94,10 @@ namespace sw
         return true;
     }
 
-    uint32 MetroidvaniaCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 MetroidvaniaCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        if ( loadRules( root.getRawNode(), sourceName ) == false ) // 손 읽기: 파일마다 통째로 정하는 규칙 묶음(Rules · Health · Stamina · Parry)을 한 번에 조립한다 — 표는 그 이름을 known 으로 둔다
+        if ( loadRules( root.getRawNode(), context ) == false ) // 손 읽기: 파일마다 통째로 정하는 규칙 묶음(Rules · Health · Stamina · Parry)을 한 번에 조립한다 — 표는 그 이름을 known 으로 둔다
             return 0;
         // 줍는 것이 능력 · 부적을 가리킨다 — 연결은 참조 표가 보고, 읽기는 표의 순서다.
         using Element                          = XMLCatalogElement<MetroidvaniaCatalog>;
@@ -114,13 +114,13 @@ namespace sw
             Element::of<&MetroidvaniaCatalog::loadPickup>( "Pickup" ),
             Element::of<&MetroidvaniaCatalog::loadEnemy>( "Enemy" ),
         };
-        return XMLCatalogReadResult::readInTableOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool MetroidvaniaCatalog::loadAbility( const XMLNode& node, string_view sourceName )
+    bool MetroidvaniaCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
     {
         MetroidvaniaAbilityDef ability;
-        bool                   bValid = XMLFields::readProperties( node, ability, sourceName );
+        bool                   bValid = XMLFields::readProperties( node, ability, context );
         const XMLNode          motor  = node.findChild( "Motor" );
         if ( motor )
             ability._motor.addAttributes( motor ); // 속성이 없으면 빈 스탯이다
@@ -128,7 +128,7 @@ namespace sw
         {
             if ( MetroidvaniaAbilitySet::isMotorSettingName( value._name ) == false )
             {
-                SW_LOG_ERROR_ID( "MetroidvaniaCatalog.AbilityChangesUnknownMotor", "%#: ability '%#' changes an unknown motor setting '%#'", sourceName, ability._id.c_str(), value._name.c_str() );
+                context.addError( "MetroidvaniaCatalog.AbilityChangesUnknownMotor", "ability '%#' changes an unknown motor setting '%#'", ability._id.c_str(), value._name.c_str() );
                 bValid = false;
             }
         }
@@ -138,10 +138,10 @@ namespace sw
         return true;
     }
 
-    bool MetroidvaniaCatalog::loadCharm( const XMLNode& node, string_view sourceName )
+    bool MetroidvaniaCatalog::loadCharm( const XMLNode& node, ValidationContext& context )
     {
         MetroidvaniaTrinketDef charm;
-        if ( XMLFields::readProperties( node, charm, sourceName ) == false )
+        if ( XMLFields::readProperties( node, charm, context ) == false )
             return false;
         const XMLNode stats = node.findChild( "Stats" );
         if ( stats )
@@ -150,23 +150,23 @@ namespace sw
         return true;
     }
 
-    bool MetroidvaniaCatalog::loadPickup( const XMLNode& node, string_view sourceName )
+    bool MetroidvaniaCatalog::loadPickup( const XMLNode& node, ValidationContext& context )
     {
         // 주는 능력 · 부적은 같은 파일의 id 다 — 깨지면 참조 표(`engine/settings/datacatalogreferences.xml`)가 로드 · 쿠킹을 실패시킨다(줍는 것만 빼고 서지 않는다).
         MetroidvaniaPickupDef pickup;
-        if ( XMLFields::readProperties( node, pickup, sourceName ) == false )
+        if ( XMLFields::readProperties( node, pickup, context ) == false )
             return false;
         (void)_pickupCatalog.add( pickup );
         return true;
     }
 
-    bool MetroidvaniaCatalog::loadEnemy( const XMLNode& node, string_view sourceName )
+    bool MetroidvaniaCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
     {
         MetroidvaniaEnemyDef enemy;
-        bool                 bValid = XMLFields::readProperties( node, enemy, sourceName );
+        bool                 bValid = XMLFields::readProperties( node, enemy, context );
         if ( enemy._bBoss && enemy._flag.empty() )
         {
-            SW_LOG_ERROR_ID( "MetroidvaniaCatalog.BossNeedsFlagSet", "%#: boss '%#' needs flag=\"...\" (set when it is defeated)", sourceName, enemy._id.c_str() );
+            context.addError( "MetroidvaniaCatalog.BossNeedsFlagSet", "boss '%#' needs flag=\"...\" (set when it is defeated)", enemy._id.c_str() );
             bValid = false;
         }
         if ( bValid == false )

@@ -33,7 +33,7 @@ namespace sw
 
                 string             text;
                 const AbsolutePath path = ModuleLibraryUtil::getModuleDirectory().join( config::kFileActiveGame );
-                if ( FileUtil::readTextFile( path, text ) == false )
+                if ( FileUtil::readTextFile( path, text ).has_value() == false )
                     return {};
                 return string{ StringUtil::trim( text ) };
             }
@@ -71,7 +71,7 @@ namespace sw
         }
         else
         {
-            const string       packDirectory = FileUtil::joinPath( config::kDirBinGames, name );
+            const string       packDirectory = PathText::joinPath( config::kDirBinGames, name );
             const AbsolutePath libraryPath   = ProcessRoots::get()._binary.join( packDirectory ).join( ModuleLibraryUtil::formatSharedLibraryName( config::kTargetGameModule ) );
             if ( FileUtil::exists( libraryPath ) == false )
             {
@@ -102,13 +102,13 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax128> fileName;
         fileName.appendFormat( "%#.json", getName() );
-        return FileUtil::joinPath( config::kDirRuntimeGamePreset, fileName.view() );
+        return PathText::joinPath( config::kDirRuntimeGamePreset, fileName.view() );
     }
 
     string GameSelection::getServerConfigPath()
     {
         StringBuilder<constant::buffer::kMax128> fileName;
         fileName.appendFormat( "%#.json", getName() );
-        return FileUtil::joinPath( config::kDirRuntimeServerPreset, fileName.view() );
+        return PathText::joinPath( config::kDirRuntimeServerPreset, fileName.view() );
     }
 } // namespace sw

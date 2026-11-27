@@ -5,12 +5,12 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
@@ -27,15 +27,6 @@ namespace sw
     {
         /** @brief 고른 도구를 모든 게임의 상태 스냅샷에 올립니다. */
         const StatefulComponentRegistrar<CityBuildInputComponent> s_cityBuildInputComponentStateRegistration{ "CityBuildInputComponent" };
-
-        struct CityBuildInputComponentInternal
-        {
-            // 사운드 이벤트 이름입니다. 클립, 범위, 동시 재생 상한은 게임의 사운드 이벤트 라이브러리가 정합니다.
-            static constexpr const utf8* kSoundSelect  = "CitySelect";
-            static constexpr const utf8* kSoundBuilt   = "CityBuilt";
-            static constexpr const utf8* kSoundBlocked = "CityBlocked";
-            static constexpr const utf8* kSoundEvolved = "CityEvolved";
-        };
     } // namespace
 } // namespace sw
 
@@ -54,6 +45,10 @@ namespace sw
         , _fasterAction{}
         , _slowerAction{}
         , _statusAction{}
+        , _selectSound{}
+        , _builtSound{}
+        , _blockedSound{}
+        , _evolvedSound{}
         , _cursorTile{}
         , _cursorSize{ 1 }
         , _selectedTool{ 0 }
@@ -69,12 +64,12 @@ namespace sw
     {
         GameModeViewComponent::onBeginPlay();
         // 입력 액션은 입력 맵에 있어야 한다. 입력이 없는 실행(헤드리스)은 보지 않는다.
-        const InputManager* const pInput = game::findSubsystem<InputManager>();
-        const bool                bValid = pInput != nullptr && InputActionCheckUtil::hasAllActions( pInput->getInputMap(),
-                                                                                                     { &_placeAction, &_demolishAction, &_nextToolAction, &_prevToolAction, &_roadToolAction, &_autoPlanAction,
-                                                                                                       &_pauseAction, &_fasterAction, &_slowerAction, &_statusAction },
-                                                                                                     "CityBuildInputComponent" );
-        _bActionsValid                   = bValid ? SW_TRUE : SW_FALSE;
+        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        const bool                  bValid = pInput != nullptr && InputActionCheckUtil::hasAllActions( pInput->getInputMap(),
+                                                                                                       { &_placeAction, &_demolishAction, &_nextToolAction, &_prevToolAction, &_roadToolAction, &_autoPlanAction,
+                                                                                                         &_pauseAction, &_fasterAction, &_slowerAction, &_statusAction },
+                                                                                                       "CityBuildInputComponent" );
+        _bActionsValid                     = bValid ? SW_TRUE : SW_FALSE;
     }
 
     void CityBuildInputComponent::serializeState( StateIO& io )
@@ -132,13 +127,13 @@ namespace sw
             SW_LOG_INFO_ID( "City.Demolished", "[City] demolished (%#, %#)", _cursorTile._x, _cursorTile._y );
     }
 
-    void CityBuildInputComponent::playStepEvents( const CityBuilderGameModeComponent& director )
+    void CityBuildInputComponent::playStepEvents( const CityBuilderGameModeComponent& director ) const
     {
         for ( const CityEvent& event : director.getStepEvents() )
         {
             if ( event._kind != CityEvent::Kind::HouseEvolved )
                 continue;
-            (void)GameSound::postEvent( hashed_string( CityBuildInputComponentInternal::kSoundEvolved ) );
+            (void)GameSound::postEvent( _evolvedSound );
             return; // 한 걸음에 여럿이 올라도 소리는 한 번
         }
     }
@@ -162,10 +157,10 @@ namespace sw
             return;
         [[maybe_unused]] const CityBuildingDef* const pDef = findSelectedBuilding( director );
         SW_LOG_INFO_ID( "City.ToolSelected", "[City] tool: %# ($%#)", pDef != nullptr ? pDef->_name.c_str() : "Road", pDef != nullptr ? pDef->_cost : director.findCatalog()->getRoadCost() );
-        (void)GameSound::postEvent( hashed_string( CityBuildInputComponentInternal::kSoundSelect ) );
+        (void)GameSound::postEvent( _selectSound );
     }
 
-    void CityBuildInputComponent::updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const InputManager& input )
+    void CityBuildInputComponent::updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const InputSubsystem& input )
     {
         _bCursorValid                                = SW_FALSE;
         const GameObject* const              pObject = manager.resolveGameObject( _cameraRig );
@@ -198,11 +193,11 @@ namespace sw
             [[maybe_unused]] const Wallet* const pCityWallet = director.findCityWallet();
             SW_LOG_INFO_ID( "City.Built", "[City] built %# at (%#, %#) - $%# left", pDef->_name.c_str(), _cursorTile._x, _cursorTile._y,
                             pCityWallet != nullptr ? pCityWallet->getBalance( director.getCity().getCurrency() ) : 0 );
-            (void)GameSound::postEvent( hashed_string( CityBuildInputComponentInternal::kSoundBuilt ) );
+            (void)GameSound::postEvent( _builtSound );
             return;
         }
         SW_LOG_INFO_ID( "City.CannotBuild", "[City] cannot build %# at (%#, %#): %#", pDef->_name.c_str(), _cursorTile._x, _cursorTile._y, getEnumName( result ) );
-        (void)GameSound::postEvent( hashed_string( CityBuildInputComponentInternal::kSoundBlocked ) );
+        (void)GameSound::postEvent( _blockedSound );
     }
 
     const CityBuildingDef* CityBuildInputComponent::findSelectedBuilding( const CityBuilderGameModeComponent& director ) const

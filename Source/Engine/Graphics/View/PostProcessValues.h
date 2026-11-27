@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -29,6 +29,25 @@ namespace sw
         BeforeTonemap,    ///< 톤맵 앞 HDR 장면 색(언리얼 Before Tonemapping)
         AfterTonemap,     ///< 톤맵 뒤 LDR 색(언리얼 After Tonemapping — 기본)
         ReplacingTonemap, ///< 톤맵 결과를 무게만큼 덮는다 — HDR 원본을 읽어 자기 곡선으로 낸다(언리얼 Replacing the Tonemapper)
+    };
+
+    /**
+     * @enum ToneCurve
+     * @brief 톤맵 곡선입니다(유니티 HDRP Tonemapping 볼륨의 Mode, Godot Environment 의 Tonemap Mode 자리). 값은 셰이더 `g_DisplayOutput.y` 로 가고 display_encode.hlsli 의 `kToneCurve*` 와 짝이다.
+     * @details 기본은 Reinhard 다. 언리얼 기본은 ACES 계열 필름 곡선이고 Godot 4.4 는 AgX 를 더했지만, 기존 장면 · 골든이 Reinhard 에 맞춰져 있어 다른 곡선은 볼륨 · 카메라가 고른다.
+     *          HDR 출력은 세 곡선 모두 같은 어깨로 입력을 나눈다(`f(x / 어깨)`, Reinhard 는 지금 식 `x / (x + 어깨)` 와 같다).
+     */
+    ENUM()
+    enum class ToneCurve : uint8
+    {
+        Reinhard, ///< x / (x + 1)
+        ACES,     ///< ACES 필름 곡선 근사(Narkowicz 2015 피팅)
+        Agx,      ///< AgX 기본 곡선(Troy Sobotka 의 기본 행렬, 6차 다항 근사). 이름 철자는 Godot `TONE_MAPPER_AGX` 처럼 한 낱말로 쓴다
+        /**
+         * LUT 한 장이 곡선이다(Tony McMapface · 언리얼 CombineLUTs 처럼). 곡선 단계는 `x / (x + 1)` 로 [0,1) 에 담기만 하고, 컬러 그레이딩 LUT(`_colorGradingLUT`, 세기 1)가 출력 신호를 준다.
+         * LUT 가 없으면 데이터 오류다. LUT 는 `py -3 -m Scripts bake-tone-lut` 로 공개 식에서 굽는다
+         */
+        LUT,
     };
 
     /**
@@ -161,6 +180,8 @@ namespace sw
         float32 _shadowsMax{ 0.09f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Scene luminance where the highlight range starts (linear, before tonemapping)" )
         float32 _highlightsMin{ 0.5f };
+        PROPERTY( Tooltip = "Tone curve that maps the exposed scene colour to the display (Reinhard, ACES fit, AgX, or the colour grading LUT as the curve)" )
+        ToneCurve _toneCurve{ ToneCurve::Reinhard };
         /// @brief 컬러 그레이딩 LUT 텍스처(가로 N² × 세로 N 띠, 언리얼 256 × 16 과 같은 배치)입니다. 비면 LUT 가 없다. 톤맵한 [0,1] 색을 주소로 읽는다.
         PROPERTY( Tooltip = "Colour grading LUT texture (N*N wide, N tall strip, e.g. 256 x 16); empty is none" )
         DataPath _colorGradingLUT;
@@ -334,6 +355,8 @@ namespace sw
         uint8 _bShadowsMax : 1;
         PROPERTY()
         uint8 _bHighlightsMin : 1;
+        PROPERTY()
+        uint8 _bToneCurve : 1;
         PROPERTY()
         uint8 _bColorGradingLUT : 1;
         PROPERTY()

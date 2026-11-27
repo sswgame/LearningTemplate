@@ -6,12 +6,12 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "GameFramework/Runtime/Character/Camera/PhotoModeCamera.h"
@@ -26,9 +26,9 @@ namespace sw
             /** @brief 활성 씬의 오브젝트 매니저입니다. 없으면 nullptr 입니다. */
             static GameObjectManager* findActiveManager()
             {
-                if ( game::findSubsystem<SceneManager>() == nullptr )
+                if ( game::findSubsystem<SceneSubsystem>() == nullptr )
                     return nullptr;
-                SceneManager* pSceneManager = game::findSubsystem<SceneManager>();
+                SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager == nullptr )
                     return nullptr;
                 Scene* pScene = pSceneManager->getActiveScene();
@@ -86,13 +86,13 @@ namespace sw
             {
                 if ( listArgument.size() > 1 )
                     return false;
-                const DevCommandRegistration* pScreenshot = game::getSubsystem<DevCommandRegistry>().findCommand( "screenshot" );
+                const DevCommandRegistration* pScreenshot = game::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "screenshot" );
                 if ( pScreenshot == nullptr )
                 {
                     outReply = "photo mode: the screenshot command is not registered";
                     return true;
                 }
-                return DevCommandRegistry::run( *pScreenshot, listArgument, outReply );
+                return DevCommandRegistrySubsystem::run( *pScreenshot, listArgument, outReply );
             }
         };
     } // namespace

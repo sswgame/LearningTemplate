@@ -4,21 +4,22 @@
 
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/File/AsyncFileIO.h"
-#include "Core/File/ContentFileSource.h"
+#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/IContentFileSource.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Foundation/DeterministicRun.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/Tests/StateHashTestComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/NetObjectTable.h"
+#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
@@ -129,13 +130,13 @@ namespace
     {
     public:
         ScopedFreeRunningPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRun>().getPolicy() }
+            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
             DeterministicRunPolicy policy     = _previous;
             policy._bFinishAssetJobsEachFrame = SW_FALSE;
-            engine::getSubsystem<DeterministicRun>().setPolicy( policy );
+            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
-        ~ScopedFreeRunningPolicy() { engine::getSubsystem<DeterministicRun>().setPolicy( _previous ); }
+        ~ScopedFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
         ScopedFreeRunningPolicy( const ScopedFreeRunningPolicy& )            = delete;
         ScopedFreeRunningPolicy& operator=( const ScopedFreeRunningPolicy& ) = delete;
 
@@ -159,7 +160,7 @@ namespace
         ~LatchedContentFileSource() override
         {
             release();
-            engine::getSubsystem<AsyncFileIO>().waitIdle();
+            engine::getSubsystem<AsyncFileIOSubsystem>().waitIdle();
         }
         LatchedContentFileSource( const LatchedContentFileSource& )            = delete;
         LatchedContentFileSource& operator=( const LatchedContentFileSource& ) = delete;
@@ -171,20 +172,21 @@ namespace
             Futex::wakeAll( _latch );
         }
 
-        AsyncFileHandle open( string_view path ) const override { return _inner.open( path ); }
-        bool            isFile( string_view path ) const override { return _inner.isFile( path ); }
-        bool            isFolder( string_view path ) const override { return _inner.isFolder( path ); }
-        bool            collectFiles( string_view folder, vector<string>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
-        bool            readFile( string_view path, vector<uint8>& outBytes ) const override { return _inner.readFile( path, outBytes ); }
-        bool            readTextFile( string_view path, string& outText ) const override { return _inner.readTextFile( path, outText ); }
-        AsyncReadHandle readFileAsync( AsyncFileIO& io, string_view path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncFileHandle open( const DiskPath& path ) const override { return _inner.open( path ); }
+        bool            isFile( const DiskPath& path ) const override { return _inner.isFile( path ); }
+        bool            isFolder( const DiskPath& path ) const override { return _inner.isFolder( path ); }
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
+        bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override { return _inner.readFile( path, outBytes ); }
+        bool            readTextFile( const DiskPath& path, string& outText ) const override { return _inner.readTextFile( path, outText ); }
+        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {
             return _inner.readFileAsync( io, path, priority, onComplete );
         }
-        AsyncReadHandle readRangeAsync( AsyncFileIO& io, string_view path, uint64 offset, uint64 size, AsyncIOPriority priority,
+        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
                                         const AsyncReadCompleteDelegate& onComplete ) const override
         {
-            const bool bLatched = path.size() >= _fileName.size() && path.substr( path.size() - _fileName.size() ) == _fileName;
+            const string_view text     = path.str();
+            const bool        bLatched = text.size() >= _fileName.size() && text.substr( text.size() - _fileName.size() ) == _fileName;
             if ( bLatched == false )
                 return _inner.readRangeAsync( io, path, offset, size, priority, onComplete );
             return _inner.readRangeAsync( io, path, offset, size, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, onComplete]( AsyncReadResult& result )
@@ -265,6 +267,42 @@ SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDo
     }
 }
 
+/**
+ * @brief [SceneStreamingTest] 나눠 짓는 중에 모듈을 내리면 짓던 셀을 버린다 — 숨긴 오브젝트가 남지 않고, 셀은 내린 상태로 돌아가 다음 갱신에서 처음부터 다시 짓는다
+ * @details 숨긴 오브젝트는 순회 밖이라 모듈 컴포넌트 지우기(`destroyComponentsOfModule`)가 보지 못했다. 그 모듈 형식의 컴포넌트가 셀이 드러날 때 vtable 없이 남았다.
+ */
+SW_TEST_CASE( SceneStreamingTest, ModuleUnloadAbandonsCellBuild )
+{
+    constexpr uint32              kEntityCount = 6;
+    const ScopedFreeRunningPolicy policy;
+    const StreamingCellCoord      cell{ 0, 0 };
+    Scene                         scene{ "Sliced" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, 1, kEntityCount ) ) ); // 프레임마다 엔티티 하나
+    GameObjectManager&       objects   = *scene.getObjectManager();
+    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
+    streaming.update( 0.0f );
+    streaming.update( 0.0f );
+    SW_REQUIRE_FALSE( streaming.isCellLoaded( cell ) ); // 짓는 중이다
+
+    (void)objects.destroyComponentsOfModule( "SceneStreamingTestModule" ); // 형식이 없는 이름이어도 짓던 셀은 버린다
+    SW_EXPECT_FALSE( streaming.isCellLoaded( cell ) );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Crate1" ) );
+
+    uint32 frameCount = 0;
+    while ( streaming.isCellLoaded( cell ) == false && frameCount < kEntityCount * 4 )
+    {
+        streaming.update( 0.0f );
+        frameCount += 1;
+    }
+    SW_REQUIRE_TRUE( streaming.isCellLoaded( cell ) );
+    for ( uint64 fileID = 1; fileID <= kEntityCount; ++fileID )
+    {
+        SW_EXPECT_TRUE( Util::findByFileID( scene, fileID ) != nullptr );
+    }
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Crate1" ) ); // 버린 짓기의 오브젝트가 겹쳐 남지 않았다
+}
+
 /** @brief [SceneStreamingTest] 내렸다 다시 올린 셀은 플레이 중 바뀐 상태(자리)를 지키고, 플레이 중 지운 오브젝트는 다시 생기지 않는다 */
 SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
 {
@@ -300,6 +338,63 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
     SW_EXPECT_TRUE( Util::findByFileID( scene, 3 ) != nullptr ); // 다른 셀(반경 안의 (1,0))은 문서 그대로 다시 올랐다
 }
 
+/**
+ * @brief [SceneStreamingTest] 손댄 쿠킹본은 읽을 때 거절한다 — 셀 내용 경계의 무한값, 머리 엔티티의 겹친 파일 id, 셀 내용의 0 파일 id, 격자 · 내리기 여유의 무한값
+ * @details 무한 경계는 덮는 셀을 수십억 칸 모았고, 겹친 · 0 파일 id 는 배치가 부착 · 참조를 엉뚱한 엔티티에 이었고, 무한 셀 크기는 NaN 셀 경계로 빈 월드를 만들었다.
+ */
+SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
+{
+    SW_EXPECT_LOG( "SceneDocument.BinarySceneCellBoundsInvalid" );
+    SW_EXPECT_LOG( "SceneDocument.InstanceIDCollision" );
+    SW_EXPECT_LOG( "SceneDocument.CellContentCorrupted" );
+    SW_EXPECT_LOG( "StreamingCellGrid.WorldCellGridCell" );
+    SW_EXPECT_LOG( "StreamingCellGrid.WorldCellGridLoading" );
+    SW_EXPECT_LOG( "SceneSettings.SceneStreamsButCell" );
+    SW_EXPECT_LOG( "SceneSettings.SceneNegativeUnloadMargin" );
+    const float32                   infinity = std::numeric_limits<float32>::infinity();
+    const test::ScopedScratchDomain domain;
+    const auto                      saveAndLoad = [&domain]( const SceneDocument& doc, const utf8* pFileName )
+    {
+        const optional<AbsolutePath> binPath = FileUtil::requireAbsolutePath( domain.makeDiskPath( pFileName ).str() );
+        const bool                   bSaved  = binPath.has_value() && doc.saveBinary( *binPath );
+        SW_EXPECT_TRUE( bSaved );
+        if ( bSaved == false )
+            return false;
+        SceneDocument loaded{};
+        return loaded.loadBinary( test::ScopedScratchDomain::makeID( pFileName ) );
+    };
+
+    SceneDocument infiniteBounds                        = Util::makeDocument( Util::kWholeBudgetMicroseconds );
+    infiniteBounds._listStreamingCell[0]._contentBounds = StreamingCellBounds{ 0.0f, 0.0f, infinity, 10.0f };
+    SW_EXPECT_FALSE( saveAndLoad( infiniteBounds, "infinitebounds.scene.bin" ) );
+
+    SceneDocument repeatedID = Util::makeDocument( Util::kWholeBudgetMicroseconds );
+    repeatedID._listSceneObjectNode.push_back( Util::makeNode( 100, "AlwaysA", "0,0,0" ) );
+    repeatedID._listSceneObjectNode.push_back( Util::makeNode( 100, "AlwaysB", "1,0,0" ) );
+    SW_EXPECT_FALSE( saveAndLoad( repeatedID, "repeatedid.scene.bin" ) );
+    SW_EXPECT_TRUE( saveAndLoad( Util::makeDocument( Util::kWholeBudgetMicroseconds ), "valid.scene.bin" ) ); // 손대지 않은 쿠킹본은 읽힌다
+
+    vector<uint8> cellBytes;
+    SceneDocument::writeStreamingCellContent( vector<SceneDocument::SceneObjectNode>{ Util::makeNode( 0, "NoID", "0,0,0" ) }, cellBytes );
+    vector<SceneDocument::SceneObjectNode> listCellNode;
+    SW_EXPECT_FALSE( SceneDocument::readStreamingCellContent( cellBytes.data(), cellBytes.size(), listCellNode, "test" ) );
+
+    StreamingCellGrid    grid;
+    StreamingCellGridDef def{};
+    def._cellSize      = infinity;
+    def._loadingRadius = 6.0f;
+    SW_EXPECT_FALSE( StreamingCellGrid::tryCreate( def, grid ) );
+    def._cellSize      = 10.0f;
+    def._loadingRadius = infinity;
+    SW_EXPECT_FALSE( StreamingCellGrid::tryCreate( def, grid ) );
+    SceneSettings settings       = Util::makeDocument( Util::kWholeBudgetMicroseconds )._sceneSettings;
+    settings._cellGrid._cellSize = infinity;
+    SW_EXPECT_FALSE( ValidationContext::validateToExpected( settings, "Infinite" ).has_value() );
+    settings._cellGrid._cellSize = 10.0f;
+    settings._unloadMargin       = infinity;
+    SW_EXPECT_FALSE( ValidationContext::validateToExpected( settings, "Infinite" ).has_value() );
+}
+
 /** @brief [SceneStreamingTest] 쿠킹본의 셀은 색인만 읽고 내용은 비동기로 읽는다 — 읽는 중에 내리면 읽기가 취소되고 짓지 않으며, 다시 다가가면 끝까지 읽어 짓는다 */
 SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
 {
@@ -331,7 +426,7 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     streaming.update( 0.0f );
     SW_EXPECT_EQUAL( 0u, streaming.getLoadingCellCount() );
     latched.release();
-    engine::getSubsystem<AsyncFileIO>().waitIdle(); // 취소한 읽기의 완료까지 끝났다 — 결과는 완료가 쥔 사본과 함께 사라졌다
+    engine::getSubsystem<AsyncFileIOSubsystem>().waitIdle(); // 취소한 읽기의 완료까지 끝났다 — 결과는 완료가 쥔 사본과 함께 사라졌다
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
         streaming.update( 0.0f );
@@ -433,8 +528,8 @@ SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
     SW_REQUIRE_NOT_NULL( pReplicatedRoot );
     pReplicatedRoot->setLocalPosition( float3{ 15.0f, 0.0f, 5.0f } );
     objects.mergePendingAdds();
-    SW_REQUIRE_TRUE( objects.getSubsystem<NetObjectTable>().registerSpawned( *pReplicated ) != 0 ); // 서버가 복제하는 스폰
-    SW_EXPECT_FALSE( streaming.isCellObject( pSpawned->getObjectID() ) );                           // 반경 안에서는 셀 밖이다
+    SW_REQUIRE_TRUE( objects.getSubsystem<NetObjectTableSubsystem>().registerSpawned( *pReplicated ) != 0 ); // 서버가 복제하는 스폰
+    SW_EXPECT_FALSE( streaming.isCellObject( pSpawned->getObjectID() ) );                                    // 반경 안에서는 셀 밖이다
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
     streaming.update( 0.0f );

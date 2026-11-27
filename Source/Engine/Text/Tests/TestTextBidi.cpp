@@ -4,13 +4,13 @@
 
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Localization/PseudoLocalizer.h"
 #include "Engine/Text/Tests/FakeFontRasterizer.h"
 #include "Engine/Text/TextBidi.h"
 #include "Engine/Text/TextItemizer.h"
-#include "Engine/Text/TextLayout.h"
+#include "Engine/Text/TextLayoutEngine.h"
 
 namespace
 {

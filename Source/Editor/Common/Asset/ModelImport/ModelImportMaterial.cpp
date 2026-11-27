@@ -26,7 +26,7 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Engine/Asset/AssetFormat.h"
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
@@ -409,7 +409,7 @@ namespace sw::editor
         }
         // 원본이 가리키는 바깥 파일을 못 읽으면 흰 텍스처로 임포트하지 않고 실패한다(빠진 파일이 결과에 말없이 묻힌다).
         const AbsolutePath imagePath = ModelImportUtil::resolveURI( sourcePath, image.uri );
-        outTexture._extension        = FileUtil::getExtension( imagePath.str() );
+        outTexture._extension        = PathText::getExtension( imagePath.str() );
         outTexture._sourcePath       = imagePath.str();
         if ( AssetSourceLocator::readBytes( imagePath, outTexture._bytes ) == false )
         {
@@ -615,9 +615,9 @@ namespace sw::editor
         root.setAttribute( "name", "" );
         const string nameless = document.saveToString();
         // 설정 글에 임포터 판을 섞는다 — 판이 바뀌면 결과 바이트(예: 판 10 이 뺀 GUID 머리)가 바뀌므로 옛 판의 같은 키 파일과 부딪히지 않는다(언리얼 DDC 키의 판 GUID 자리).
-        StringBuilder<constant::buffer::kMax32> settings;
-        settings.appendFormat( "importer=%#", static_cast<uint64>( ModelImportUtil::kImporterVersion ) );
-        outShared._key = ImportedAssetStore::makeKey( nameless.data(), nameless.size(), settings.view() );
+        StringBuilder<constant::buffer::kMax32> optionsText;
+        optionsText.appendFormat( "importer=%#", static_cast<uint64>( ModelImportUtil::kImporterVersion ) );
+        outShared._key = ImportedAssetStore::makeKey( nameless.data(), nameless.size(), optionsText.view() );
         root.setAttribute( "name", string_view{ outShared._key } );
         outShared._text = document.saveToString();
         return true;
@@ -662,7 +662,7 @@ namespace sw::editor
         const AbsolutePath slotPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
         string             text;
         XMLDocument        document;
-        if ( FileUtil::readTextFile( slotPath, text ) == false || document.parse( text ) == false )
+        if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )
             return {};
         return string( document.getRoot( "MaterialDef" ).getAttributeText( "_base" ) );
     }
@@ -676,6 +676,6 @@ namespace sw::editor
         if ( at == string::npos )
             return {};
         const AbsolutePath domain = FileUtil::toDiskPath( string_view( normalized ).substr( 0, at ) );
-        return domain.join( TextureImporter::kRawFolder ).join( FileUtil::removeExtension( string_view( normalized ).substr( at + marker.size() ) ) );
+        return domain.join( TextureImporter::kRawFolder ).join( PathText::removeExtension( string_view( normalized ).substr( at + marker.size() ) ) );
     }
 } // namespace sw::editor

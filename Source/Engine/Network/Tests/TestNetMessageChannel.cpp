@@ -2,14 +2,14 @@
 #include "pch.h"
 
 #include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Transport/NetTransport.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Network/Transport/INetTransport.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Network/NetMessageChannel.h"
-#include "Engine/Reflection/Tests/ReflectionTestTypes.h"
-#include "Engine/Serialization/Layout/Tests/LayoutSerializerTestTypes.h"
+#include "Engine/Reflection/Tests/ReflectionTestSamples.h"
+#include "Engine/Serialization/Layout/Tests/LayoutSample.h"
 
 using namespace sw;
 
@@ -21,7 +21,7 @@ namespace
 /**
  * @brief [NetMessageChannelTest] 같은 엔티티 타입 번호에 복제 스키마가 다른 빌드는 핸드셰이크에서 VersionMismatch 로 거절되고, 같은 스키마는 붙는다
  * @details 칸 순서 · 범위가 다른 빌드가 조용히 어긋난 바이트를 읽던 자리다(Godot `SceneReplicationConfig` 처럼 해시가 없으면 그렇다). 전역 세션 길(`computeSchemaHash` →
- *          `GameNetSession::combineWireContent`)도 같은 값을 가른다.
+ *          `GameNetSessionSubsystem::combineWireContent`)도 같은 값을 가른다.
  */
 SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshake )
 {
@@ -39,8 +39,8 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     currentContent._replicatedSchemaHash = current.computeSchemaHash();
     GameNetWireContent otherContent;
     otherContent._replicatedSchemaHash = other.computeSchemaHash();
-    SW_EXPECT_TRUE( GameNetSession::combineWireContent( 7u, currentContent ) != GameNetSession::combineWireContent( 7u, otherContent ) );
-    SW_EXPECT_EQUAL( GameNetSession::combineWireContent( 7u, GameNetWireContent{} ), 7u );
+    SW_EXPECT_TRUE( GameNetSessionSubsystem::combineWireContent( 7u, currentContent ) != GameNetSessionSubsystem::combineWireContent( 7u, otherContent ) );
+    SW_EXPECT_EQUAL( GameNetSessionSubsystem::combineWireContent( 7u, GameNetWireContent{} ), 7u );
 
     NetEndpointConfig baseSettings;
     NetEndpointConfig serverSettings;

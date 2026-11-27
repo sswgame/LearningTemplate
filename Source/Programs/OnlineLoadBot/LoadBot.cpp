@@ -21,10 +21,10 @@ namespace sw
     bool LoadBotGameSession::start( const NetAddress& serverAddress )
     {
         stop();
-        NetEndpointConfig settings; // 게임 번호 · 선로 버전은 서버의 기본 설정(`GameNetSession::makeServerParams`)과 같다 — 맞아야 붙는다
+        NetEndpointConfig settings; // 게임 번호 · 선로 버전은 서버의 기본 설정(`GameNetSessionSubsystem::makeServerParams`)과 같다 — 맞아야 붙는다
         if ( NetSendThrottleSettings::loadInto( settings ) == false )
             return false; // 게임 클라이언트와 같은 송신 속도 조절 — 없으면 열지 않는다
-        // 서버가 루프백이면 루프백 소켓, 아니면 모든 인터페이스(`GameNetSession::createShard` 와 같은 규칙).
+        // 서버가 루프백이면 루프백 소켓, 아니면 모든 인터페이스(`GameNetSessionSubsystem::createShard` 와 같은 규칙).
         const bool bLoopbackOnly = serverAddress.isLoopback();
         if ( _transport.open( 0, bLoopbackOnly ) == false )
             return false;
@@ -600,15 +600,15 @@ namespace sw
             case LoadBotAction::GuildDeposit:
             {
                 GuildAssetRequest request;
-                request._assetID = step._text;
+                request._assetID = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
                 request._amount  = step._amount;
                 callKit<SocialMethod::GuildDeposit>( _socialClient, request );
                 return true;
             }
             case LoadBotAction::GuildWithdraw:
             {
-                GuildAssetRequest request; // 맡긴 사람을 비우면 공용 창고(이전 가능 자산) — 길드장인 봇이 꺼낸다
-                request._assetID = step._text;
+                GuildAssetRequest request;                                    // 맡긴 사람을 비우면 공용 창고(이전 가능 자산) — 길드장인 봇이 꺼낸다
+                request._assetID = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
                 request._amount  = step._amount;
                 callKit<SocialMethod::GuildWithdraw>( _socialClient, request );
                 return true;
@@ -683,8 +683,8 @@ namespace sw
         _listTradeLeg.clear();
         if ( ( _botIndex & 1 ) == 0 )
         {
-            TradeLeg& leg = _listTradeLeg.emplace_back(); // 신청하는 쪽만 내놓는다 — 받는 쪽은 빈 제시로 잠근다
-            leg._assetID  = step._text;
+            TradeLeg& leg = _listTradeLeg.emplace_back();              // 신청하는 쪽만 내놓는다 — 받는 쪽은 빈 제시로 잠근다
+            leg._assetID  = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
             leg._amount   = step._amount;
         }
         _tradeID           = 0;

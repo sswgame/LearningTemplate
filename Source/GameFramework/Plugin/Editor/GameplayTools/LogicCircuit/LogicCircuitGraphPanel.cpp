@@ -9,9 +9,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
@@ -20,9 +20,9 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Localization/LocText.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumName.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -101,7 +101,7 @@ namespace sw::editor
 
     void LogicCircuitGraphPanel::refreshIssues()
     {
-        _model.collectIssues( _listIssue );
+        _model.collectNodeIssues( _listIssue );
     }
 
     void LogicCircuitGraphPanel::drawComments()
@@ -245,14 +245,10 @@ namespace sw::editor
         }
 
         vector<EditorGraphNodeIssue> listNodeIssue;
-        for ( const LogicCircuitGraphIssue& issue : _listIssue )
+        for ( const EditorGraphNodeIssue& issue : _listIssue )
         {
-            if ( issue._nodeGraphID == LogicCircuitGraphEditModel::kNoGraphID )
-                continue;
-            EditorGraphNodeIssue nodeIssue;
-            nodeIssue._nodeID  = issue._nodeGraphID;
-            nodeIssue._message = issue._message;
-            listNodeIssue.push_back( std::move( nodeIssue ) );
+            if ( issue._nodeID != LogicCircuitGraphEditModel::kNoGraphID ) // 회로 전체의 문제는 노드 위에 그리지 않는다
+                listNodeIssue.push_back( issue );
         }
         _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
         _nodeGraph.drawNodeIssues();
@@ -454,22 +450,22 @@ namespace sw::editor
 
         if ( pKind != nullptr )
         {
-            for ( const LogicCircuitParamInfo& spec : pKind->_listParam )
+            for ( const LogicCircuitParamInfo& paramInfo : pKind->_listParam )
             {
-                ImGui::TextUnformatted( spec._name.c_str() );
+                ImGui::TextUnformatted( paramInfo._name.c_str() );
                 if ( ImGui::IsItemHovered() )
-                    ImGui::SetTooltip( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "ParamDefault", TextArgumentList().addText( "hasDefault", spec._defaultText.empty() ? "no" : "yes" ).addText( "value", spec._defaultText ) ).c_str() );
+                    ImGui::SetTooltip( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "ParamDefault", TextArgumentList().addText( "hasDefault", paramInfo._defaultText.empty() ? "no" : "yes" ).addText( "value", paramInfo._defaultText ) ).c_str() );
                 string                                  newValue;
-                const string                            current = LogicCircuitGraphEditModel::readParam( node._params, spec._name.c_str() );
+                const string                            current = LogicCircuitGraphEditModel::readParam( node._params, paramInfo._name.c_str() );
                 fixed_string<constant::buffer::kMax128> paramID;
-                formatstring( paramID.data(), paramID.capacity(), "logicCircuit.param.%#", spec._name.c_str() );
+                formatstring( paramID.data(), paramID.capacity(), "logicCircuit.param.%#", paramInfo._name.c_str() );
                 if ( drawCommittedText( paramID.c_str(), current, newValue ) )
                 {
-                    editSetParam( node._graphID, spec._name.c_str(), newValue );
+                    editSetParam( node._graphID, paramInfo._name.c_str(), newValue );
                     return;
                 }
                 if ( EditorSelfTestMarks::isEnabled() )
-                    EditorSelfTestMarks::recordFormat( "logicCircuit.param.%#", spec._name.c_str() );
+                    EditorSelfTestMarks::recordFormat( "logicCircuit.param.%#", paramInfo._name.c_str() );
             }
         }
 
@@ -606,7 +602,7 @@ namespace sw::editor
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "The circuit is valid" );
             return;
         }
-        for ( const LogicCircuitGraphIssue& issue : _listIssue )
+        for ( const EditorGraphNodeIssue& issue : _listIssue )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", issue._message.c_str() );
         }

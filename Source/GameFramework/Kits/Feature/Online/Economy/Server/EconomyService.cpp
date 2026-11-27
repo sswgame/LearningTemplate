@@ -3,8 +3,8 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 
 #include "Core/Network/DevOnlineExtension.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #include "Engine/Observability/MetricRegistry.h"
 
@@ -12,8 +12,8 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyDevOptions.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Fake/FakeReceiptValidator.h"
-#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptValidator.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"

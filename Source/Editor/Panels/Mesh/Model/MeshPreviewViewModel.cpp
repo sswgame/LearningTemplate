@@ -11,7 +11,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Visual/Component/MeshComponent.h"
-#include "Engine/Visual/MeshLODSystem.h"
+#include "Engine/Visual/MeshLODSubsystem.h"
 
 namespace sw::editor
 {
@@ -97,7 +97,7 @@ namespace sw::editor
         GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         if ( pManager == nullptr )
             return;
-        pManager->getSubsystem<MeshLODSystem>().setForcedLOD( _lodChoice );
+        pManager->getSubsystem<MeshLODSubsystem>().setForcedLOD( _lodChoice );
     }
 
     void MeshPreviewViewModel::gatherLOD( Scene* pScene, MeshPreviewLODState& outState )
@@ -124,7 +124,7 @@ namespace sw::editor
             MeshPreviewLODRow& row = outState._listLOD.emplace_back();
             row._vertexCount       = static_cast<uint32>( level._vertexCount );
             row._triangleCount     = static_cast<uint32>( level._indexCount / 3u );
-            row._screenSize        = static_cast<float32>( level._screenSize );
+            row._error             = level._error;
         }
     }
 } // namespace sw::editor

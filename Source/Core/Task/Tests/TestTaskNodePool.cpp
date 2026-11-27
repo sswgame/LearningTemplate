@@ -4,7 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Task/TaskNode.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 
@@ -201,7 +201,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWithReferencesHandsPoolToLastReference )
     pSuccessor->release(); // 이제 후속의 참조는 pNode 의 목록이 쥔다
 
     SW_REQUIRE_FALSE( pPool->detachOwner() );
-    TaskNodePool* const pOrphan = pPool.release(); // 소유가 핸들에 넘어갔다(`~TaskManager` 와 같다)
+    TaskNodePool* const pOrphan = pPool.release(); // 소유가 핸들에 넘어갔다(`~TaskSubsystem` 와 같다)
     SW_EXPECT_NULL( pOrphan->getOwner() );
 
     pStage->release();

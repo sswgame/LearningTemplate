@@ -1,6 +1,6 @@
 /**
  * @file TestEditorSelectionBatch.cpp
- * @brief 여러 개를 고르는 길(`EditorSelection::selectObjects` · `selectAssets`)이 알림을 한 번만 보내고, 순서 목록과 포함 색인이 함께 맞는지 미리보기 씬에 묶은 선택으로 봅니다.
+ * @brief 여러 개를 고르는 길(`EditorSelectionSubsystem::selectObjects` · `selectAssets`)이 알림을 한 번만 보내고, 순서 목록과 포함 색인이 함께 맞는지 미리보기 씬에 묶은 선택으로 봅니다.
  */
 #include "pch.h"
 
@@ -8,11 +8,11 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -35,7 +35,7 @@ namespace
         }
 
         /** @brief 선택의 순서 목록이 @p listExpected 와 같은지 봅니다. */
-        static bool matchesInOrder( const sw::editor::EditorSelection& selection, const sw::vector<sw::GameObject*>& listExpected )
+        static bool matchesInOrder( const sw::editor::EditorSelectionSubsystem& selection, const sw::vector<sw::GameObject*>& listExpected )
         {
             const sw::vector<sw::GameObjectHandle>& listHandle = selection.getSelectedHandles();
             if ( listHandle.size() != listExpected.size() )
@@ -51,9 +51,9 @@ namespace
 } // namespace
 
 /**
- * @brief [EditorSelectionTest] 많이 골라도 알림은 한 번이고 선택한 순서를 지킨다. 같은 오브젝트를 두 번 넣어도 한 칸이다(감사 E-5 — 전체 선택 제곱)
+ * @brief [EditorSelectionSubsystemTest] 많이 골라도 알림은 한 번이고 선택한 순서를 지킨다. 같은 오브젝트를 두 번 넣어도 한 칸이다(감사 E-5 — 전체 선택 제곱)
  */
-SW_TEST_CASE( EditorSelectionTest, SelectManyNotifiesOnce )
+SW_TEST_CASE( EditorSelectionSubsystemTest, SelectManyNotifiesOnce )
 {
     using Internal = EditorSelectionBatchTestInternal;
 
@@ -61,7 +61,7 @@ SW_TEST_CASE( EditorSelectionTest, SelectManyNotifiesOnce )
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::editor::EditorSelection selection;
+    sw::editor::EditorSelectionSubsystem selection;
     selection.bindPreviewScope( scene, stack );
 
     const sw::vector<sw::GameObject*> listObject = Internal::spawn( scene, 64 );
@@ -88,9 +88,9 @@ SW_TEST_CASE( EditorSelectionTest, SelectManyNotifiesOnce )
 }
 
 /**
- * @brief [EditorSelectionTest] 빼기 · 뒤집기는 남은 순서를 지키고 포함 색인이 목록과 같이 움직인다 — 한 호출에서 뺐다가 다시 넣어도 칸이 겹치지 않는다
+ * @brief [EditorSelectionSubsystemTest] 빼기 · 뒤집기는 남은 순서를 지키고 포함 색인이 목록과 같이 움직인다 — 한 호출에서 뺐다가 다시 넣어도 칸이 겹치지 않는다
  */
-SW_TEST_CASE( EditorSelectionTest, RemoveAndToggleKeepIndexInSync )
+SW_TEST_CASE( EditorSelectionSubsystemTest, RemoveAndToggleKeepIndexInSync )
 {
     using Internal = EditorSelectionBatchTestInternal;
 
@@ -98,7 +98,7 @@ SW_TEST_CASE( EditorSelectionTest, RemoveAndToggleKeepIndexInSync )
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::editor::EditorSelection selection;
+    sw::editor::EditorSelectionSubsystem selection;
     selection.bindPreviewScope( scene, stack );
 
     const sw::vector<sw::GameObject*> listObject = Internal::spawn( scene, 8 );
@@ -136,15 +136,15 @@ SW_TEST_CASE( EditorSelectionTest, RemoveAndToggleKeepIndexInSync )
 }
 
 /**
- * @brief [EditorSelectionTest] 에셋도 오브젝트와 같은 모양이다 — 한 번 대입에 알림 한 번, 겹친 · 빈 경로는 버리고, 빼기 · 뒤집기 뒤에도 색인이 목록과 맞는다
+ * @brief [EditorSelectionSubsystemTest] 에셋도 오브젝트와 같은 모양이다 — 한 번 대입에 알림 한 번, 겹친 · 빈 경로는 버리고, 빼기 · 뒤집기 뒤에도 색인이 목록과 맞는다
  */
-SW_TEST_CASE( EditorSelectionTest, SelectAssetsKeepsIndexInSync )
+SW_TEST_CASE( EditorSelectionSubsystemTest, SelectAssetsKeepsIndexInSync )
 {
     sw::Scene        scene( "SelectionAssetProbe" );
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::editor::EditorSelection selection;
+    sw::editor::EditorSelectionSubsystem selection;
     selection.bindPreviewScope( scene, stack );
 
     sw::vector<sw::string> listPath;
@@ -185,15 +185,15 @@ SW_TEST_CASE( EditorSelectionTest, SelectAssetsKeepsIndexInSync )
 }
 
 /**
- * @brief [EditorSelectionTest] 옮김 맵으로 고른 에셋 id 를 한 번에 바꾼다 — 이어 옮기기(A→B · B→C)를 잘못 겹쳐 보지 않고, 한 id 로 모이면 앞 칸 하나만 남는다(P0-4 옮김 방송)
+ * @brief [EditorSelectionSubsystemTest] 옮김 맵으로 고른 에셋 id 를 한 번에 바꾼다 — 이어 옮기기(A→B · B→C)를 잘못 겹쳐 보지 않고, 한 id 로 모이면 앞 칸 하나만 남는다(P0-4 옮김 방송)
  */
-SW_TEST_CASE( EditorSelectionTest, RemapAssetsByMap )
+SW_TEST_CASE( EditorSelectionSubsystemTest, RemapAssetsByMap )
 {
     sw::Scene        scene( "SelectionRemapProbe" );
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::editor::EditorSelection selection;
+    sw::editor::EditorSelectionSubsystem selection;
     selection.bindPreviewScope( scene, stack );
 
     selection.selectAssets( { "A", "B", "D", "E" }, sw::editor::SelectionMode::Replace );
@@ -220,21 +220,21 @@ SW_TEST_CASE( EditorSelectionTest, RemapAssetsByMap )
 }
 
 /**
- * @brief [EditorSelectionTest] 옮김 방송이 미리보기 창의 선택이 든 에셋 id 도 고친다 — 창마다 선택이 따로라 메인 선택만 고치면 창의 인스펙터가 없는 파일을 가리켰다(감사 P0-4)
+ * @brief [EditorSelectionSubsystemTest] 옮김 방송이 미리보기 창의 선택이 든 에셋 id 도 고친다 — 창마다 선택이 따로라 메인 선택만 고치면 창의 인스펙터가 없는 파일을 가리켰다(감사 P0-4)
  * @details 미리보기 선택은 묶을 때 에디터 범위의 목록에 오른다(`bindPreviewScope` → `registerPreviewSelection`) — 에디터 안에서 도는 단위 테스트라 그 목록이 있다.
  */
-SW_TEST_CASE( EditorSelectionTest, AssetMoveRemapsPreviewSelection )
+SW_TEST_CASE( EditorSelectionSubsystemTest, AssetMoveRemapsPreviewSelection )
 {
     sw::Scene        scene( "SelectionMoveProbe" );
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::editor::EditorSelection selection;
+    sw::editor::EditorSelectionSubsystem selection;
     selection.bindPreviewScope( scene, stack );
     selection.selectAssets( { "scratch/p04/old.material", "scratch/p04/keep.material" }, sw::editor::SelectionMode::Replace );
 
-    sw::editor::EditorWorkspace      workspace{ nullptr };
-    sw::editor::EditorAssetMoveEvent event;
+    sw::editor::EditorWorkspaceSubsystem workspace{ nullptr };
+    sw::editor::EditorAssetMoveEvent     event;
     event._listOldID = { "scratch/p04/old.material" };
     event._listNewID = { "scratch/p04/new.material" };
     workspace.notifyAssetsMoved( event );
@@ -245,17 +245,17 @@ SW_TEST_CASE( EditorSelectionTest, AssetMoveRemapsPreviewSelection )
 }
 
 /**
- * @brief [EditorSelectionTest] 미리보기 선택의 등록은 선택과 수명이 같다 — 묶인 채 사라지면 목록 · 대상 선택에서 빠져 메인으로 돌아온다(맨 포인터가 남지 않는다)
+ * @brief [EditorSelectionSubsystemTest] 미리보기 선택의 등록은 선택과 수명이 같다 — 묶인 채 사라지면 목록 · 대상 선택에서 빠져 메인으로 돌아온다(맨 포인터가 남지 않는다)
  */
-SW_TEST_CASE( EditorSelectionTest, PreviewRegistrationEndsWithTheSelection )
+SW_TEST_CASE( EditorSelectionSubsystemTest, PreviewRegistrationEndsWithTheSelection )
 {
     sw::Scene        scene( "SelectionRegistrationProbe" );
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::editor::EditorSelection* const pMain = sw::editor::getFocusedSelection();
+    sw::editor::EditorSelectionSubsystem* const pMain = sw::editor::getFocusedSelection();
     {
-        sw::editor::EditorSelection selection;
+        sw::editor::EditorSelectionSubsystem selection;
         selection.bindPreviewScope( scene, stack );
         SW_EXPECT_TRUE( sw::VectorUtil::contains( sw::editor::getPreviewSelections(), &selection ) );
         sw::editor::setFocusedSelection( &selection );
@@ -263,7 +263,7 @@ SW_TEST_CASE( EditorSelectionTest, PreviewRegistrationEndsWithTheSelection )
     } // 풀지 않고 사라진다 — 소멸자의 `unbindPreviewScope` 가 구독을 놓는다
     SW_EXPECT_TRUE( sw::editor::getFocusedSelection() == pMain );
 
-    sw::editor::EditorSelection unregistered; // 목록에 없는 선택은 대상이 되지 않는다
+    sw::editor::EditorSelectionSubsystem unregistered; // 목록에 없는 선택은 대상이 되지 않는다
     sw::editor::setFocusedSelection( &unregistered );
     SW_EXPECT_TRUE( sw::editor::getFocusedSelection() == pMain );
 }

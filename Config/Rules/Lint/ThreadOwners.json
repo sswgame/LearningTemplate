@@ -3,6 +3,6 @@
     "_owners": {
         "Source/Core/Concurrency/thread": "엔진 스레드 형식 자신이다(std::thread 를 감싸 정지 요청 · 소멸자 합류 · 교착 관찰자를 붙인다)",
         "Source/DevTools/Diagnostics/CrashInjector": "일부러 죽는 개발 기능 — 작업 스레드 스택 넘침 재현 · 보고 중 stderr 붙잡기는 엔진 스레드의 관찰자 · 합류를 믿을 수 없는 때다",
-        "Source/Core/Diagnostics/Windows/WindowsCrashHandler": "크래시 보고 스레드 — 넘친 스택에서도 덤프를 쓰려고 스택 크기를 정해 OS 함수로 띄운다"
+        "Source/Core/Diagnostics/Windows/WindowsCrashHandlerProcessHook": "크래시 보고 스레드 — 넘친 스택에서도 덤프를 쓰려고 스택 크기를 정해 OS 함수로 띄운다"
     }
 }

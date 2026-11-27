@@ -1,11 +1,11 @@
 // InputMapChordTest — 같은 키의 맨 바인딩과 조합 바인딩이 함께 있을 때 지금 눌린 수정 키에 꼭 맞는 쪽만 발화한다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Input/Devices/KeyboardDevice.h"
 #include "Engine/Input/InputKeyboardFocus.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/RawInputEvent.h"
 
@@ -16,7 +16,7 @@ namespace
     /** @brief 창 없이 장치 상태만 쓰는 입력 관리자와 Z · Shift+Z 두 액션이 든 맵입니다(에디터의 배치 회전 · 되돌리기와 같은 모양). */
     struct ChordScene
     {
-        InputManager             _input;
+        InputSubsystem           _input;
         InputMap                 _map;
         const hashed_string      _forward{ "RotateForward" };
         const hashed_string      _back{ "RotateBack" };
@@ -148,7 +148,7 @@ SW_TEST_CASE( InputMapChordTest, DebugActionStatesMatchThePerActionQueries )
  */
 SW_TEST_CASE( InputMapChordTest, ShellShortcutReadsThroughToolFocus )
 {
-    InputManager input;
+    InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
     InputMap            shell;
     InputMap            plain; // 깃발이 없는 포커스 무시 맵은 그대로 가린다

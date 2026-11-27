@@ -3,7 +3,7 @@
 #include "Engine/Navigation/Scene/NavTileRebaker.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Navigation/Component/NavMeshObstacleComponent.h"
@@ -12,7 +12,7 @@
 #include "Engine/Navigation/NavMeshSettings.h"
 #include "Engine/Navigation/Scene/NavGeometryCollector.h"
 #include "Engine/Navigation/Scene/NavMeshRuntime.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -271,7 +271,7 @@ namespace sw
                 if ( bStreamedOut == false && job._bSucceeded && pRuntime->_pNavMesh->replaceTile( job._result ) )
                     _rebakedTileCount.add();
                 else if ( bStreamedOut == false )
-                    SW_LOG_WARNING_ID( "SceneNavigation.NavmeshTileFailedRebake", "Navmesh '%#' tile (%#, %#) failed to rebake", pRuntime->_agentType.c_str(), job._tileX, job._tileZ );
+                    SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshTileFailedRebake", "Navmesh '%#' tile (%#, %#) failed to rebake", pRuntime->_agentType.c_str(), job._tileX, job._tileZ );
                 listJob[jobIndex] = std::move( listJob.back() );
                 listJob.pop_back();
             }
@@ -304,8 +304,8 @@ namespace sw
                 // 워커가 없으면(테스트 · 도구) 지금 베이크한다 — 끼우기는 그래도 다음 갱신이다.
                 if ( engine::areEngineSubsystemsBound() )
                 {
-                    TaskManager& taskManager = engine::getSubsystem<TaskManager>();
-                    pRaw->_task              = taskManager.emplaceTask( "NavTileBake", SW_DELEGATE_METHOD( TaskDelegate, &NavTileBakeJob::run, pRaw ) );
+                    TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+                    pRaw->_task                = taskManager.emplaceTask( "NavTileBake", SW_DELEGATE_METHOD( TaskDelegate, &NavTileBakeJob::run, pRaw ) );
                     taskManager.addToStage( pRuntime->_bakeStage, pRaw->_task, "NavTileBake" );
                     pRaw->_task.submit();
                 }

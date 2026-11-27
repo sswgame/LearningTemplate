@@ -7,14 +7,14 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/Config/EditorThemeKey.h"
+#include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 
-#include "Engine/Physics/PhysicsDebugDraw.h"
+#include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

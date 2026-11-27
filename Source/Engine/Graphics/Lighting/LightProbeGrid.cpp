@@ -3,9 +3,10 @@
 #include "Engine/Graphics/Lighting/LightProbeGrid.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
@@ -47,18 +48,27 @@ namespace sw
 
 namespace sw
 {
-    expected<void> LightProbeGrid::validate() const
+    void LightProbeGrid::validate( ValidationContext& context ) const
     {
         const bool bPositiveSpacing   = _layout._spacing._x > 0.0f && _layout._spacing._y > 0.0f && _layout._spacing._z > 0.0f;
         const bool bHasProbe          = _layout._countX > 0 && _layout._countY > 0 && _layout._countZ > 0;
         const bool bMatchesProbeCount = _listProbe.size() == static_cast<size_t>( _layout.getProbeCount() );
         if ( bPositiveSpacing == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "probe spacing must be positive on every axis" } );
+        {
+            context.addError( "LightProbeGrid.Invalid", "probe spacing must be positive on every axis" );
+            return;
+        }
         if ( bHasProbe == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "probe grid has no probe on some axis" } );
+        {
+            context.addError( "LightProbeGrid.Invalid", "probe grid has no probe on some axis" );
+            return;
+        }
         if ( bMatchesProbeCount == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "probe list does not match the grid size" } );
-        return {};
+        {
+            context.addError( "LightProbeGrid.Invalid", "probe list does not match the grid size" );
+            return;
+        }
+        return;
     }
 
     void LightProbeGrid::clear()
@@ -127,7 +137,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "probe file length does not match its grid size, or it holds a non-finite value" } );
         }
         _layout = layout;
-        if ( expected<void> valid = validate(); valid.has_value() == false )
+        if ( expected<void> valid = ValidationContext::validateToExpected( *this, {} ); valid.has_value() == false )
         {
             clear();
             return valid;
@@ -139,7 +149,7 @@ namespace sw
     {
         vector<uint8> bytes;
         makeBytes( bytes );
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() );
+        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 
     expected<void> LightProbeGrid::loadFromAsset( const AssetID& assetID )

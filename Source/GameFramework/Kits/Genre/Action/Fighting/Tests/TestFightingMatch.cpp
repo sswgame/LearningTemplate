@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
@@ -88,8 +88,8 @@ namespace
 
         FightingRulesTest()
         {
-            SW_REQUIRE_TRUE( _moves.loadFromXMLText( kFightingMoveXML, "FightingTest" ) );
-            SW_REQUIRE_TRUE( _fighters.loadFromXMLText( kFightingCatalogXML, _moves, "FightingTest" ) );
+            SW_REQUIRE_TRUE( _moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
+            SW_REQUIRE_TRUE( _fighters.loadFromDetachedText( kFightingCatalogXML, _moves, "FightingTest" ) );
         }
 
         const FighterDef& def( const utf8* pID ) const { return *_fighters.find( hashed_string( pID ) ); }
@@ -881,16 +881,16 @@ SW_TEST_CASE_F( FightingRulesTest, ThrowInProgressSurvivesBothSaves )
 SW_TEST_CASE( FightingTest, CatalogReadsPropertiesAndCollectsStances )
 {
     MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kFightingMoveXML, "FightingTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<FighterCatalog buttons="LP,RP">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<FighterCatalog buttons="LP,RP">
   <Fighter id="kaz" name="Kaz" health="120" walkSpeed="0.05" hurtRadius="0.4" pushRadius="0.2" standHeight="2" crouchHeight="1" sidestepAngle="28.64789" sidestepFrames="8" sidestep="u" sidestepDown="d,n" jump="u/f" jumpFrames="20" jumpHeight="2" jumpDistance="1">
     <Move id="one" frames="jab" command="LP" priority="3" maxGap="5" from="Standing,Crouching" pushback="0.5" tracking="true"/>
     <Move id="grab" command="RP" breakButtons="LP+RP"/>
     <Move id="pose" frames="jab" command="LP" stance="crane" enterStance="tiger"/>
   </Fighter>
 </FighterCatalog>)",
-                                              moves, "FightingTest" ) );
+                                                   moves, "FightingTest" ) );
     const FighterDef* pDef = catalog.find( hashed_string( "kaz" ) );
     SW_REQUIRE_NOT_NULL( pDef );
     SW_EXPECT_EQUAL( 120, pDef->_health );
@@ -932,9 +932,9 @@ SW_TEST_CASE( FightingTest, CatalogDropsOnlyTheBrokenMoves )
     SW_EXPECT_LOG( "FighterCatalog.MoveUnreadableBreakButtonsOne" );
     SW_EXPECT_LOG( "FighterCatalog.FighterMoveNotRead" );
     MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kFightingMoveXML, "FightingTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<FighterCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<FighterCatalog>
   <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f">
     <Move id="good" frames="jab" command="1"/>
     <Move id="noframes" command="1"/>
@@ -944,7 +944,7 @@ SW_TEST_CASE( FightingTest, CatalogDropsOnlyTheBrokenMoves )
     <Move id="badbreak" frames="jab" command="1" breakButtons="1,2"/>
   </Fighter>
 </FighterCatalog>)",
-                                              moves, "FightingTest" ) );
+                                                   moves, "FightingTest" ) );
     const FighterDef* pDef = catalog.find( hashed_string( "kaz" ) );
     SW_REQUIRE_NOT_NULL( pDef );
     SW_REQUIRE_EQUAL( size_t( 1 ), pDef->_listMove.size() );
@@ -958,19 +958,19 @@ SW_TEST_CASE( FightingTest, CatalogDropsOnlyTheBrokenMoves )
 SW_TEST_CASE( FightingTest, CatalogFailsWhenTheMovesFileLacksAMove )
 {
     MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kFightingMoveXML, "FightingTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog clean;
-    SW_EXPECT_TRUE( clean.loadFromXMLText( R"(<FighterCatalog moves="game/playground/fighting/data/ring.moves.xml">
+    SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<FighterCatalog moves="game/playground/fighting/data/ring.moves.xml">
   <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3"/><Move id="lowAgain" frames="low" command="2"/></Fighter>
 </FighterCatalog>)",
-                                           moves, "FightingTest" ) );
+                                                moves, "FightingTest" ) );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     FighterCatalog broken;
-    SW_EXPECT_FALSE( broken.loadFromXMLText( R"(<FighterCatalog moves="game/playground/fighting/data/ring.moves.xml">
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<FighterCatalog moves="game/playground/fighting/data/ring.moves.xml">
   <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/><Move id="jabby" frames="jab2" command="2"/></Fighter>
 </FighterCatalog>)",
-                                             moves, "FightingTest" ) );
+                                                  moves, "FightingTest" ) );
 }
 
 /**
@@ -984,18 +984,18 @@ SW_TEST_CASE( FightingTest, CatalogRefusesBrokenFighters )
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "FighterCatalog.FighterNoUsableMove" );
     MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kFightingMoveXML, "FightingTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
 
     FighterCatalog noJump;
-    SW_EXPECT_FALSE( noJump.loadFromXMLText( R"(<FighterCatalog><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n"/></FighterCatalog>)", moves, "FightingTest" ) );
+    SW_EXPECT_FALSE( noJump.loadFromDetachedText( R"(<FighterCatalog><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n"/></FighterCatalog>)", moves, "FightingTest" ) );
     SW_EXPECT_TRUE( noJump.isEmpty() );
 
     FighterCatalog badHealth;
-    SW_EXPECT_FALSE( badHealth.loadFromXMLText( R"(<FighterCatalog><Fighter id="a" name="A" health="0" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", moves, "FightingTest" ) );
+    SW_EXPECT_FALSE( badHealth.loadFromDetachedText( R"(<FighterCatalog><Fighter id="a" name="A" health="0" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", moves, "FightingTest" ) );
     SW_EXPECT_TRUE( badHealth.isEmpty() );
 
     FighterCatalog noMoves;
-    SW_EXPECT_TRUE( noMoves.loadFromXMLText( R"(<FighterCatalog><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", moves, "FightingTest" ) );
+    SW_EXPECT_TRUE( noMoves.loadFromDetachedText( R"(<FighterCatalog><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", moves, "FightingTest" ) );
     SW_EXPECT_NOT_NULL( noMoves.find( hashed_string( "a" ) ) );
 }
 
@@ -1006,13 +1006,13 @@ SW_TEST_CASE( FightingTest, CatalogRefusesDuplicateFighterIDs )
 {
     SW_EXPECT_LOG( "GameCatalog.DuplicateID" );
     MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromXMLText( kFightingMoveXML, "FightingTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromXMLText( R"(<FighterCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<FighterCatalog>
   <Fighter id="a" name="First" health="100" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/></Fighter>
   <Fighter id="a" name="Second" health="50" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/></Fighter>
 </FighterCatalog>)",
-                                              moves, "FightingTest" ) );
+                                                   moves, "FightingTest" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getCount() );
     SW_EXPECT_EQUAL( 100, catalog.find( hashed_string( "a" ) )->_health );
 }

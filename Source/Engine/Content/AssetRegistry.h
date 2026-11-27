@@ -11,9 +11,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIDKey.h"
@@ -112,7 +112,7 @@ namespace sw
         [[nodiscard]] static string makeIndexedReferenceText( string_view path );
 
         /**
-         * @brief 경로로 찾는 에셋 캐시(메시 · 프리팹 · 머티리얼 · 텍스처 · UI 글 · 물리 메시)의 키를 만드는 한 곳입니다 — 맵 키 꼴(`FileUtil::normalizePath`)로 접은 지금 경로다. GUID 참조 글도 받는다.
+         * @brief 경로로 찾는 에셋 캐시(메시 · 프리팹 · 머티리얼 · 텍스처 · UI 글 · 물리 메시)의 키를 만드는 한 곳입니다 — 맵 키 꼴(`PathText::normalizePath`)로 접은 지금 경로다. GUID 참조 글도 받는다.
          * @details 캐시마다 접기를 따로 적으면 한쪽이 빠뜨려 같은 에셋이 두 칸에 올랐다(A-20). 키가 GUID 글이 아니라 경로인 까닭: 경로를 옮겨 적는 리다이렉트가 없어 경로와 GUID 가
          *          일대일이고, 키는 곧 읽을 에셋 id 이자 파일 감시 사건의 이름이다(Godot 도 uid 를 경로로 풀어 경로로 ResourceCache 를 찾는다). GUID 키면 모든 조회가 색인 잠금을 한 번 더 탄다.
          */

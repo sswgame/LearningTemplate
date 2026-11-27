@@ -64,7 +64,7 @@ namespace sw
 
     void FakeReceiptValidator::pushRefund( string_view transactionID, int64 refundedMs )
     {
-        _refundBuffer.push( ReceiptRefundNotification{ getStoreName(), string( transactionID ), refundedMs } );
+        _refundBuffer.push( ReceiptRefundNotification::makeWholeOrder( getStoreName(), transactionID, refundedMs ) );
     }
 
     void FakeReceiptValidator::submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds now )

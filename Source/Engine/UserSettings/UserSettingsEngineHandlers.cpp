@@ -9,7 +9,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Localization/LocalizationManager.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UserSettings/UserSettingsSchema.h"
 #include "Engine/Window/GenericWindow.h"
@@ -30,7 +30,7 @@ namespace sw
             static constexpr uint32 kMinResolution = 320;
             static constexpr uint32 kMaxResolution = 16384;
 
-            /** @brief 값을 에셋 태그 축 `param` 의 값으로 넣습니다(`AssetTags::setAxisValue`). 그 축에 기댄 리소스는 다음 프레임에 다시 읽힌다. */
+            /** @brief 값을 에셋 태그 축 `param` 의 값으로 넣습니다(`AssetTags::setAxisValue`). 그 축에 기댄 에셋은 다음 프레임에 다시 읽힌다. */
             static bool applyAssetTag( const UserSettingApplyParams& context )
             {
                 // 모르는 축 · 여러 값 축 · 닫힌 목록 밖의 값은 `AssetTags` 가 오류로 남긴다 — 스키마의 param 오타가 조용히 지나가지 않는다.
@@ -258,7 +258,7 @@ namespace sw
     {
         if ( _targets._pLocalizationManager == nullptr )
             return true;
-        LocalizationManager& localization = *_targets._pLocalizationManager;
+        LocalizationSubsystem& localization = *_targets._pLocalizationManager;
         // 빈 값은 "게임 기본 언어"(스키마 주석)다 — 기동 적용은 아직 고른 언어가 없어 그대로 두고, 그 뒤에는 기동 때 고른 언어로 돌아간다.
         // 예전에는 빈 값을 늘 건너뛰어, 다른 언어를 골랐다가 "게임 기본" 으로 돌아와도 언어가 바뀌지 않았다.
         if ( context._value.empty() )
@@ -327,7 +327,7 @@ namespace sw
     void UserSettingsEngineHandlers::collectResolutions( vector<UserSettingOption>& outListOption )
     {
         outListOption.clear();
-        // 창이 없는 호스트(서버 · 테스트)는 물을 곳이 없다 - 빈 목록이면 스키마의 고정 선택지가 쓰인다(`UserSettingsManager::collectOptionsOf`).
+        // 창이 없는 호스트(서버 · 테스트)는 물을 곳이 없다 - 빈 목록이면 스키마의 고정 선택지가 쓰인다(`UserSettingsSubsystem::collectOptionsOf`).
         const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr )
             return;

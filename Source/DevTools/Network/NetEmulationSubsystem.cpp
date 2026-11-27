@@ -10,9 +10,9 @@
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/NetEmulationPresetTable.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Network/GameNetSession.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
 
 namespace sw
 {
@@ -69,8 +69,8 @@ namespace sw
              */
             static bool runEmulation( const vector<string>& listArgument, string& outReply )
             {
-                GameNetSession* const        pSession = engine::findSubsystem<GameNetSession>();
-                NetEmulationSubsystem* const pTool    = engine::findSubsystem<NetEmulationSubsystem>();
+                GameNetSessionSubsystem* const pSession = engine::findSubsystem<GameNetSessionSubsystem>();
+                NetEmulationSubsystem* const   pTool    = engine::findSubsystem<NetEmulationSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false || pTool == nullptr )
                 {
                     outReply = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
@@ -166,7 +166,7 @@ namespace sw
         };
     } // namespace
 
-    NetEmulationSubsystem::NetEmulationSubsystem( GameNetSession& session )
+    NetEmulationSubsystem::NetEmulationSubsystem( GameNetSessionSubsystem& session )
         : _pSession{ &session }
         , _arrIssued{}
     {
@@ -176,7 +176,7 @@ namespace sw
 
     span<const utf8* const> NetEmulationSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { GameNetSession::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { GameNetSessionSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -210,7 +210,7 @@ namespace sw
         return emulation;
     }
 
-    NetEmulationTransport* NetEmulationSubsystem::find( GameNetSession& session, int32 shardIndex ) const
+    NetEmulationTransport* NetEmulationSubsystem::find( GameNetSessionSubsystem& session, int32 shardIndex ) const
     {
         if ( shardIndex < 0 || kMaxShardCount <= shardIndex )
             return nullptr;
@@ -220,7 +220,7 @@ namespace sw
         return pDecorator != nullptr && pIssued == pDecorator ? pIssued : nullptr;
     }
 
-    NetEmulationReport NetEmulationSubsystem::makeReport( GameNetSession& session ) const
+    NetEmulationReport NetEmulationSubsystem::makeReport( GameNetSessionSubsystem& session ) const
     {
         NetEmulationReport report = session.makeConnectionReport();
         for ( int32 shardIndex = 0; shardIndex < session.getShardCount(); ++shardIndex )

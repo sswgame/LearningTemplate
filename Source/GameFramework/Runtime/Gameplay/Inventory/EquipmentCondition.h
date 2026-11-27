@@ -5,12 +5,12 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Object/Component/TagSystem.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -56,7 +56,7 @@ namespace sw
 
     /**
      * @brief 장착 조건 하나입니다. 한 아이템의 조건은 모두 맞아야 합니다(AND).
-     * @details 판정은 공통 어휘의 식(`_expr`)입니다. `<Requires set="x" pieces="2"/>` 는 `setPieces(x, 2)` 로 컴파일하는 줄임말이고, `tag` · `bodyShape` 는 외형 규칙과 같은 이름입니다.
+     * @details 판정은 공통 조건 · 동작의 식(`_expr`)입니다. `<Requires set="x" pieces="2"/>` 는 `setPieces(x, 2)` 로 컴파일하는 줄임말이고, `tag` · `bodyShape` 는 외형 규칙과 같은 이름입니다.
      *          나머지 칸은 읽기 때의 정적 검사(조건 순환 · 없는 세트)가 읽습니다 — 식은 함수 포인터라 무엇을 묻는지 답하지 못합니다.
      */
     struct SW_GF_API EquipmentCondition

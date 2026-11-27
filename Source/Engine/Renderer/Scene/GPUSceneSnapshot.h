@@ -22,7 +22,7 @@
 #include "Engine/Graphics/Shader/Binding/GPUSpriteInstanceData.h"
 #include "Engine/Presentation/InstanceCustomData.h"
 #include "Engine/Renderer/VFX/VFXParticleOrder.h"
-#include "Engine/VFX/VFXParticle.h"
+#include "Engine/VFX/GPUParticle.h"
 
 #include <variant>
 
@@ -141,11 +141,11 @@ namespace sw
         /**
          * @brief LOD 그룹의 머리 배치(단계 0)에만 있는 값으로 그룹의 단계 수입니다. 0 이면 그룹이 아닙니다(CPU 가 단계를 고르거나 단계가 하나뿐인 메시).
          * @details 그룹의 단계 배치는 머리 바로 뒤에 `_lodLevelCount - 1` 개 이어지고(같은 머티리얼 · 같은 메시, 정점 구간만 단계의 것) 인스턴스는 머리 배치 번호를
-         *          `_meshBatchIndex` 로 가진다. 컬링(`gpu_cull.hlsl`)이 인스턴스마다 화면 크기로 단계를 골라 그 배치의 가시 구간에 쓴다.
+         *          `_meshBatchIndex` 로 가진다. 컬링(`gpu_cull.hlsl`)이 인스턴스마다 화면 오차로 단계를 골라 그 배치의 가시 구간에 쓴다.
          */
         uint32 _lodLevelCount{ 0 };
-        /// @brief 그룹의 낮은 단계(1 이상) 배치에만 있는 값으로, 이 단계로 넘어가는 화면 크기 임계값입니다(`MeshLOD::_screenSize`).
-        float32 _lodScreenSize{ 0.0f };
+        /// @brief 그룹의 낮은 단계(1 이상) 배치에만 있는 값으로, 그 단계의 단순화 오차(메시 공간 단위)입니다(`MeshLOD::_error`).
+        float32 _lodError{ 0.0f };
         /** @brief 배치 머리 인스턴스의 머티리얼 원소(`_materialGroup` 그룹의 `_listEntry` 인덱스)입니다. RT 가 이 원소의 (프록시, 사본)으로 `GPUMeshBatchBinding` 의 CB 와 텍스처 슬롯을 채운다. */
         uint32    _materialIndex{ 0 };
         BlendMode _blendMode = BlendMode::Opaque;
@@ -245,7 +245,7 @@ namespace sw
         string _shaderPath;
         /// @brief always-define, 정적 스위치, 멀티컴파일 선택을 합친 것입니다. 그대로 PSO 의 셰이더 define 이 됩니다.
         vector<string> _listDefine;
-        /// @brief 머티리얼이 패스 위에 덮는 렌더 상태입니다(`Material::getRenderStateOverride`). 패스 → 머티리얼 순서로 합쳐 변형 PSO 를 만듭니다(`FramePSOManager::createMaterialPSOVariant`).
+        /// @brief 머티리얼이 패스 위에 덮는 렌더 상태입니다(`Material::getRenderStateOverride`). 패스 → 머티리얼 순서로 합쳐 변형 PSO 를 만듭니다(`MaterialPSOVariantSet::createMaterialPSOVariant`).
         RenderStateOverride _renderStateOverride{};
         /// @brief (경로, define, 렌더 상태) 해시입니다. PSO 캐시 키이자 배치 병합 키입니다.
         uint64 _hash{ 0 };
@@ -256,6 +256,13 @@ namespace sw
          *          셰이더는 같고 define 만 다르며, 그 몇 프레임의 차이만 남는다.
          */
         uint64 _fallbackHash{ 0 };
+        /**
+         * @brief 기본 변형(런타임 스위치를 모두 끄고 등장 디더를 뺀 것, `Material::computeBaseShaderDefines`)의 퍼뮤테이션 번호입니다. 이 변형이 곧 기본이면 `kInvalidShaderPermutation` 입니다.
+         * @details 변형 PSO 가 `Building` 이고 직전 변형도 없으면 이 변형으로 대신 그린다(`FramePSOManager::resolveBatchPSO`). 기본 변형은 그보다 먼저 급한 줄에 들어간다.
+         *          Godot 4.4 의 우버 셰이더 폴백(특수화 전에 일반 파이프라인으로 그림)과 같은 자리이고, 언리얼 PSO 프리캐시가 준비 안 된 PSO 를 건너뛰는 것보다 빈 화면이 없다.
+         *          우버 셰이더(런타임 분기)를 따로 두지 않는다 — 쿠커가 이미 굽는 0 번 조합이 같은 일을 한다.
+         */
+        uint32 _basePermutation{ kInvalidShaderPermutation };
     };
 } // namespace sw
 

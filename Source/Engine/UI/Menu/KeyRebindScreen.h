@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -15,12 +15,12 @@ namespace sw
 {
     struct InputSlot;
 
-    class UserSettingsManager;
+    class UserSettingsSubsystem;
 
     /**
      * @class KeyRebindScreen
      * @brief 키 바인딩 설정 하나의 키를 받는 모달입니다(Lyra 의 키 바인딩 창, 유니티 Input System 의 `PerformInteractiveRebinding` 에 해당).
-     * @details 받기: 액션이 아니라 원시 입력을 받는다. 열린 다음 프레임부터 `InputManager::findFirstPressedSlot` 의 첫 슬롯(키보드, 마우스, 패드)을 쓴다.
+     * @details 받기: 액션이 아니라 원시 입력을 받는다. 열린 다음 프레임부터 `InputSubsystem::findFirstPressedSlot` 의 첫 슬롯(키보드, 마우스, 패드)을 쓴다.
      *          받는 동안은 UI 액션을 끈다(`needsUIActions`, 누른 키가 메뉴를 움직이지 않게 한다). Esc 는 떼면 취소하고, 1 초 누르고 있으면 Esc 를 바인딩한다.
      *          패드 사용자의 취소. 패드 B 도 바인딩할 수 있어야 해서 패드 단추에는 취소 입력을 두지 않는다. 대신 아무것도 받지 못한 채 `kListenTimeoutSeconds` 가 지나면 취소하고 닫는다
      *          (Esc 는 눌렀다 떼면 취소이므로 그 시간은 Esc 를 누르는 동안 세지 않는다).
@@ -40,7 +40,7 @@ namespace sw
         ~KeyRebindScreen() override;
 
         /** @brief 문서 @p documentPath 로 창을 열어 설정 @p settingID 의 키를 받습니다. 열지 못하면 무효 핸들을 반환합니다. */
-        static UIScreenHandle open( UISystem& ui, UserSettingsManager& settings, const hashed_string& settingID, string_view documentPath );
+        static UIScreenHandle open( UISubsystem& ui, UserSettingsSubsystem& settings, const hashed_string& settingID, string_view documentPath );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         bool onBack() override;
@@ -59,13 +59,13 @@ namespace sw
         void showConflict( const hashed_string& otherSettingID, const hashed_string& otherAction );
 
     private:
-        string               _capturedSlotText; ///< 받은 슬롯의 텍스트입니다(겹침을 물을 때 바꾸기에 씁니다).
-        hashed_string        _settingID;
-        UserSettingsManager* _pSettings;         ///< 보류 값을 넣을 설정입니다(창보다 오래 사는 엔진 서비스).
-        uint32               _openFrame;         ///< 연 프레임의 입력 번호입니다(`InputManager::getBeginFrameCount`). 창을 연 입력을 받지 않게 하기 위한 값입니다.
-        float32              _escapeHeldSeconds; ///< Esc 를 누르고 있는 시간입니다(0 이면 누르지 않음).
-        float32              _listenSeconds;     ///< 키를 기다린 시간입니다(`kListenTimeoutSeconds` 에 닿으면 취소).
-        uint8                _bListening  : 1;
-        uint8                _bEscapeHeld : 1;
+        string                 _capturedSlotText; ///< 받은 슬롯의 텍스트입니다(겹침을 물을 때 바꾸기에 씁니다).
+        hashed_string          _settingID;
+        UserSettingsSubsystem* _pSettings;         ///< 보류 값을 넣을 설정입니다(창보다 오래 사는 엔진 서비스).
+        uint32                 _openFrame;         ///< 연 프레임의 입력 번호입니다(`InputSubsystem::getBeginFrameCount`). 창을 연 입력을 받지 않게 하기 위한 값입니다.
+        float32                _escapeHeldSeconds; ///< Esc 를 누르고 있는 시간입니다(0 이면 누르지 않음).
+        float32                _listenSeconds;     ///< 키를 기다린 시간입니다(`kListenTimeoutSeconds` 에 닿으면 취소).
+        uint8                  _bListening  : 1;
+        uint8                  _bEscapeHeld : 1;
     };
 } // namespace sw

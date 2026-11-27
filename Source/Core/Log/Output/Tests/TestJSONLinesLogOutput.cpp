@@ -4,11 +4,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/Log/LogContext.h"
-#include "Core/Log/LogTypes.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Log/Output/ILogOutput.h"
 #include "Core/Log/Output/JSONLinesLogOutput.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 // JSON lines 로그 — 칸과 이스케이프, 문맥의 추적 id, 장치가 달렸을 때만 백엔드가 줄마다 JSON 을 만든다.
 

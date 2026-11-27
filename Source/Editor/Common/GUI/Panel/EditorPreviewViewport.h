@@ -8,13 +8,13 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Graphics/View/ScreenshotRequestQueue.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 
 namespace sw
@@ -49,7 +49,7 @@ namespace sw::editor
      * @class EditorPreviewViewport
      * @brief 미리보기 씬 하나를 만들고 정리하며, 보이는 프레임마다 자기 렌더 타깃에 그려 달라고 알리고 그 결과를 ImGui 이미지로 놓습니다.
      * @details 계약:
-     *          - `initialize` 가 씬을 만들고(`SceneManager::createPreviewScene`) 조명 환경을 스폰한다. `shutdown` 이 씬과 타깃을 놓으며, 창이 닫히기 전에 부른다.
+     *          - `initialize` 가 씬을 만들고(`SceneSubsystem::createPreviewScene`) 조명 환경을 스폰한다. `shutdown` 이 씬과 타깃을 놓으며, 창이 닫히기 전에 부른다.
      *          - `draw` 는 보이는 프레임에만 부른다. 부른 프레임만 호스트에 뷰가 전달되고, 부르지 않은 프레임에는 그리지 않는다. 렌더러도 그 씬의 리소스를 정리한다.
      *          - 카메라는 대상, 거리, 요, 피치로 정하는 오빗 카메라다. 창이 포커스이거나 마우스가 올라가 있으면 왼쪽 끌기로 회전하고 휠로 거리를 바꾼다.
      *          - `setFreeCamera` 로 자유 카메라로 바꿀 수 있다 — 눈 위치와 요 · 피치로 정하고, 왼쪽 끌기는 그 자리에서 둘러보고 휠은 시선 방향으로 움직이며 가운데 끌기는 평행 이동한다.
@@ -69,7 +69,7 @@ namespace sw::editor
         [[nodiscard]] bool initialize( string_view sceneName, const ScenePreviewPolicy& policy, const EditorPreviewEnvironment& environment );
         /**
          * @brief 다른 쪽이 가진 미리보기 씬 @p scene 을 이 뷰포트로 그립니다(씬은 만들지도 내리지도 않는다 — 렌더 타깃만 잡는다). 이미 씬이 있으면 false 입니다.
-         * @details 한 프로세스 재생(`EditorNetSimSession`)이 하니스 월드의 씬(`NetSimPreviewSceneSource` 가 만든 것)을 창마다 붙인다.
+         * @details 한 프로세스 재생(`NetSimEditorSubsystem`)이 하니스 월드의 씬(`NetSimPreviewSceneSource` 가 만든 것)을 창마다 붙인다.
          *          씬을 가진 쪽이 씬을 내리기 전에 이 뷰포트의 `shutdown` 을 부른다.
          */
         [[nodiscard]] bool attachScene( Scene& scene, uint32 sceneKey );

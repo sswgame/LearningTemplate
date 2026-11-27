@@ -6,14 +6,17 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetFormat.h"
-#include "Engine/Asset/AssetLoadProfiler.h"
+#include "Engine/Asset/AssetCookPath.h"
+#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -53,7 +56,7 @@ namespace sw
             static constexpr uint32 kMinBytesPerEntity = 7u * sizeof( uint32 ) + 3u * sizeof( uint64 );
             // 셀 색인 한 줄은 좌표 둘 · 레이어 수 · 내용 구간(시작 · 길이) · HLOD 대리 id · 경계 넷이다.
             static constexpr uint32 kMinBytesPerCell = 2u * sizeof( int32 ) + sizeof( uint32 ) + 3u * sizeof( uint64 ) + 4u * sizeof( float32 );
-            /** @brief 인스턴스 멤버의 이름에서 앵커 이름과 내부 이름을 가르는 글자입니다. 네트워크 씬 번호가 이름의 해시라(`NetObjectTable`) 멤버 이름은 인스턴스마다 달라야 한다. */
+            /** @brief 인스턴스 멤버의 이름에서 앵커 이름과 내부 이름을 가르는 글자입니다. 네트워크 씬 번호가 이름의 해시라(`NetObjectTableSubsystem`) 멤버 이름은 인스턴스마다 달라야 한다. */
             static constexpr const utf8* kInstanceNameSeparator = "/";
 
             /** @brief 씬 파일의 상속 규칙입니다. 엔티티는 파일 id 가 열쇠이고, `<GameObject>` · `<PrefabOverrides>` 는 자식이 적으면 통째로 바뀐다(컴포넌트 목록의 열쇠가 칸 값이 아니다 — `DataInheritance.md`). */
@@ -188,6 +191,25 @@ namespace sw
             }
 
             /**
+             * @brief 파일 id 가 0 이거나 겹치는 엔티티가 있으면 오류를 남기고 false 입니다. 글 문서(펼친 뒤), 쿠킹 바이너리(머리 · 셀 내용), 세이브 엔티티 목록이 함께 쓴다.
+             * @details 부착 · 오브젝트 참조는 배치 안에서 파일 id 로 풀린다 — 겹치면 한쪽만 찾아 엉뚱한 엔티티에 붙고, 0 은 id 가 없는 것으로 읽혀 참조가 끊긴다.
+             */
+            [[nodiscard]] static bool validateFileIDs( const vector<SceneDocument::SceneObjectNode>& listNode, string_view absPath )
+            {
+                unordered_set<uint64> uniqueFileID;
+                uniqueFileID.reserve( listNode.size() );
+                for ( const SceneDocument::SceneObjectNode& node : listNode )
+                {
+                    if ( node._fileID == 0 || uniqueFileID.insert( node._fileID ).second == false )
+                    {
+                        SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, absPath, node._fileID );
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            /**
              * @brief 월드 설정은 판 2부터 필수다 — 없으면 스트리밍 여부를 지어내지 않고 읽지 않는다. 읽고 검증해 @p outSettings 에 담는다.
              * @return 요소가 없거나 읽지 못하거나 쓸 수 없으면 오류를 남기고 false 입니다.
              */
@@ -200,7 +222,7 @@ namespace sw
                     return false;
                 }
                 const bool bSceneSettingsRead = XMLSerializer::deserialize( &outSettings, *SceneSettings::StaticType(), sceneSettingsNode.toString() );
-                if ( bSceneSettingsRead == false || outSettings.validate( sceneName ) == false )
+                if ( bSceneSettingsRead == false || ValidationContext::validateAndReport( outSettings, sceneName ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneDocument.SceneCouldNotRead", "Scene <%#> could not be read or is not usable in %# - the scene is not loaded", SceneSettings::kElementName, absPath );
                     return false;
@@ -217,7 +239,7 @@ namespace sw
             {
                 // 칸 · 0 이 아닌 id 는 SceneEntityParams 의 PROPERTY 가 본다.
                 SceneEntityParams params;
-                if ( XMLFields::readProperties( sceneObjectNode, params, absPath ) == false )
+                if ( XMLFields::readPropertiesAndReport( sceneObjectNode, params, absPath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneDocument.EntityNoValidId", "Entity '%#' is not readable in %# - the scene is not loaded", params._name, absPath );
                     return false;
@@ -273,12 +295,12 @@ namespace sw
     {
         *this       = {};
         _sourcePath = assetID.str();
-        AssetLoadScope loadScope( "Scene", assetID.view() );
-        XMLDocument    doc;
-        string         absPath;
-        string         baseID; // 펼친 글에는 `_base` 가 없다 - 저장이 부모와의 차이로 쓰려고 원문에서 받는다
-        const bool     bRead = doc.loadAssetAs( assetID, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &absPath, &baseID );
-        return readXMLSource( doc, bRead, absPath, baseID, loadScope, inoutListChain );
+        AssetLoadScope  loadScope( "Scene", assetID.view() );
+        XMLDocument     doc;
+        AssetReadOrigin origin;
+        string          baseID; // 펼친 글에는 `_base` 가 없다 - 저장이 부모와의 차이로 쓰려고 원문에서 받는다
+        const bool      bRead = doc.loadAssetAs( assetID, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &origin, &baseID );
+        return readXMLSource( doc, bRead, origin, baseID, loadScope, inoutListChain );
     }
 
     bool SceneDocument::loadXMLFromDiskFile( const AbsolutePath& diskPath )
@@ -292,11 +314,12 @@ namespace sw
         string         baseID;
         const bool     bRead = doc.loadDataFileAs( diskPath, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &baseID );
         vector<string> listChain;
-        return readXMLSource( doc, bRead, string( diskPath.str() ), baseID, loadScope, listChain );
+        return readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), baseID, loadScope, listChain );
     }
 
-    bool SceneDocument::readXMLSource( XMLDocument& doc, const bool bRead, const string& absPath, const string& flattenedBaseID, AssetLoadScope& loadScope, vector<string>& inoutListChain )
+    bool SceneDocument::readXMLSource( XMLDocument& doc, const bool bRead, const AssetReadOrigin& origin, const string& flattenedBaseID, AssetLoadScope& loadScope, vector<string>& inoutListChain )
     {
+        const string sourceName = origin.toString();
         if ( bRead == false )
         {
             // 없는 파일과 깨진 파일을 가른다(구문 오류를 "File not found" 로 알리지 않는다).
@@ -311,7 +334,7 @@ namespace sw
         XMLNode root = doc.getRoot( SceneDocumentInternal::kRoot );
         if ( root.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "SceneDocument.MissingRootScene", "Missing root <Scene>: %#", absPath );
+            SW_LOG_ERROR_ID( "SceneDocument.MissingRootScene", "Missing root <Scene>: %#", sourceName );
             return false;
         }
 
@@ -320,20 +343,20 @@ namespace sw
 
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( kAssetType, root ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneDocument.FormatVersionMismatch", "formatVersion mismatch: %#", absPath );
+            SW_LOG_ERROR_ID( "SceneDocument.FormatVersionMismatch", "formatVersion mismatch: %#", sourceName );
             return false;
         }
 
         // 씬 · 엔티티의 값은 속성에만 있다(`saveToFile` 이 쓰는 모양).
         SceneRootParams rootParams;
-        if ( XMLFields::readProperties( root, rootParams, absPath, { "formatVersion" } ) == false )
+        if ( XMLFields::readPropertiesAndReport( root, rootParams, sourceName, { "formatVersion" } ) == false )
         {
             *this = {};
             return false;
         }
-        _name = rootParams._name.empty() ? FileUtil::removeExtension( FileUtil::getFileNamePart( absPath ) ) : rootParams._name;
+        _name = rootParams._name.empty() ? PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) ) : rootParams._name;
 
-        if ( SceneDocumentInternal::readSceneSettings( root, _name, absPath, _sceneSettings ) == false )
+        if ( SceneDocumentInternal::readSceneSettings( root, _name, sourceName, _sceneSettings ) == false )
         {
             *this = {};
             return false;
@@ -346,7 +369,7 @@ namespace sw
                   sceneObjectNode         = sceneObjectNode.findNextSibling( SceneDocumentInternal::kEntity ) )
             {
                 SceneObjectNode node{};
-                if ( SceneDocumentInternal::readEntityNode( sceneObjectNode, absPath, node ) == false )
+                if ( SceneDocumentInternal::readEntityNode( sceneObjectNode, sourceName, node ) == false )
                 {
                     *this = {};
                     return false;
@@ -355,7 +378,7 @@ namespace sw
             }
         }
 
-        if ( expandSceneInstances( absPath, inoutListChain ) == false || SceneDocumentInternal::validateDataLayersDeclared( *this, absPath ) == false )
+        if ( expandSceneInstances( sourceName, inoutListChain ) == false || SceneDocumentInternal::validateDataLayersDeclared( *this, sourceName ) == false )
         {
             *this = {};
             return false;
@@ -364,7 +387,7 @@ namespace sw
         _bValid = true;
         loadScope.setSucceeded();
         SW_LOG_INFO_ID( "SceneDocument.LoadedEntities", "Loaded '%#' (%# entities) from %#",
-                        _name, static_cast<uint32>( _listSceneObjectNode.size() ), absPath );
+                        _name, static_cast<uint32>( _listSceneObjectNode.size() ), sourceName );
         return true;
     }
 
@@ -394,7 +417,7 @@ namespace sw
         return outAnchorFileID != 0 && outRelativePath.empty() == false;
     }
 
-    bool SceneDocument::expandSceneInstances( string_view absPath, vector<string>& inoutListChain )
+    bool SceneDocument::expandSceneInstances( string_view sourceName, vector<string>& inoutListChain )
     {
         bool bHasAnchor = false;
         for ( const SceneObjectNode& node : _listSceneObjectNode )
@@ -405,17 +428,17 @@ namespace sw
             return true;
 
         // 자기 포함은 사슬로 잡는다. 디스크 입구로 연 맨 위 씬은 경로 모양이 달라 한 겹 더 돈 뒤에 잡힌다.
-        inoutListChain.push_back( FileUtil::normalizePath( _sourcePath ).str() );
+        inoutListChain.push_back( PathText::normalizePath( _sourcePath ).str() );
         // 깊이 상한은 엔진의 사본이다(씬 로드 워커가 `EngineConfig` 를 직접 읽으면 설정 제자리 덮기와 겹친다). 없으면 대신 읽지 않고 진다.
         const optional<uint32> maxDepth = engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
         if ( maxDepth.has_value() == false )
         {
-            DataInheritance::reportNoDepthLimit( absPath );
+            DataInheritance::reportNoDepthLimit( sourceName );
             return false;
         }
         if ( inoutListChain.size() > *maxDepth )
         {
-            SW_LOG_ERROR_ID( "SceneDocument.InstanceTooDeep", "Scene instances in %# nest deeper than %# levels - the scene is not loaded", absPath, *maxDepth );
+            SW_LOG_ERROR_ID( "SceneDocument.InstanceTooDeep", "Scene instances in %# nest deeper than %# levels - the scene is not loaded", sourceName, *maxDepth );
             return false;
         }
 
@@ -429,18 +452,18 @@ namespace sw
                 continue;
             SceneObjectNode& expandedAnchor = listExpanded.back();
 
-            const string instancePath = FileUtil::normalizePath( anchor._sceneInstance ).str();
+            const string instancePath = PathText::normalizePath( anchor._sceneInstance ).str();
             for ( const string& chainPath : inoutListChain )
             {
                 if ( chainPath != instancePath )
                     continue;
-                SW_LOG_ERROR_ID( "SceneDocument.InstanceCycle", "Scene instance '%#' in %# includes '%#', which already includes this scene - the scene is not loaded", anchor._name, absPath, anchor._sceneInstance );
+                SW_LOG_ERROR_ID( "SceneDocument.InstanceCycle", "Scene instance '%#' in %# includes '%#', which already includes this scene - the scene is not loaded", anchor._name, sourceName, anchor._sceneInstance );
                 return false;
             }
             SceneDocument inner{};
             if ( inner.loadXMLChained( AssetID{ anchor._sceneInstance }, inoutListChain ) == false )
             {
-                SW_LOG_ERROR_ID( "SceneDocument.InstanceNotLoaded", "Scene instance '%#' in %# could not load '%#' - the scene is not loaded", anchor._name, absPath, anchor._sceneInstance );
+                SW_LOG_ERROR_ID( "SceneDocument.InstanceNotLoaded", "Scene instance '%#' in %# could not load '%#' - the scene is not loaded", anchor._name, sourceName, anchor._sceneInstance );
                 return false;
             }
             if ( PrefabOverrides::collectPartOverrides( anchor._prefabOverrideXML, listPart ) == false )
@@ -489,16 +512,8 @@ namespace sw
         }
         inoutListChain.pop_back();
 
-        unordered_set<uint64> uniqueFileID;
-        uniqueFileID.reserve( listExpanded.size() );
-        for ( const SceneObjectNode& node : listExpanded )
-        {
-            if ( node._fileID == 0 || uniqueFileID.insert( node._fileID ).second == false )
-            {
-                SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, absPath, node._fileID );
-                return false;
-            }
-        }
+        if ( SceneDocumentInternal::validateFileIDs( listExpanded, sourceName ) == false )
+            return false;
         _listSceneObjectNode = std::move( listExpanded );
         return true;
     }
@@ -561,7 +576,7 @@ namespace sw
             return false;
         }
         // 읽는 쪽이 받지 않는 월드 설정은 쓰지 않는다.
-        if ( _sceneSettings.validate( _name ) == false )
+        if ( ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
             return false;
 
         XMLNode root = xmlDoc.appendRoot( SceneDocumentInternal::kRoot );
@@ -650,14 +665,14 @@ namespace sw
         Archive arch( head.data(), head.size() );
 
         arch >> _name;
-        if ( BinarySerializer::deserialize( &_sceneSettings, *SceneSettings::StaticType(), arch ) == false || _sceneSettings.validate( _name ) == false )
+        if ( BinarySerializer::deserialize( &_sceneSettings, *SceneSettings::StaticType(), arch ) == false || ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneWorldSettings", "Binary scene world settings could not be read or are not usable: %#", absPath );
             *this = {};
             return false;
         }
 
-        if ( SceneDocumentInternal::readEntities( arch, _listSceneObjectNode, absPath ) == false )
+        if ( SceneDocumentInternal::readEntities( arch, _listSceneObjectNode, absPath ) == false || SceneDocumentInternal::validateFileIDs( _listSceneObjectNode, absPath ) == false )
         {
             *this = {};
             return false;
@@ -691,13 +706,22 @@ namespace sw
                 *this = {};
                 return false;
             }
+            // 빈 경계도 유한한 값(±최대 float)이다 — NaN · 무한은 손댄 파일뿐이다. 덮는 셀 수의 상한은 받는 쪽(`SceneStreamingSubsystem::beginWorld`)이 메모리 문서와 함께 본다.
+            const StreamingCellBounds& bounds        = cell._contentBounds;
+            const bool                 bFiniteBounds = MathUtil::isFinite( bounds._minX ) && MathUtil::isFinite( bounds._minZ ) && MathUtil::isFinite( bounds._maxX ) && MathUtil::isFinite( bounds._maxZ );
+            if ( bFiniteBounds == false )
+            {
+                SW_LOG_ERROR_ID( "SceneDocument.BinarySceneCellBoundsInvalid", "Binary scene cell (%#, %#) has content bounds that are not finite in %#", cell._cell._x, cell._cell._z, absPath );
+                *this = {};
+                return false;
+            }
         }
         arch >> _maxCellFileID;
         // 셀 내용은 머리 바로 뒤부터다 — 구간을 파일 안 절대 위치로 바꾸고 내용 영역을 넘는 구간은 받지 않는다(런타임 읽기가 `OutOfRange` 로 지기 전에 여기서 멈춘다).
         const uint64 contentBase = headSize;
         for ( StreamingCell& cell : _listStreamingCell )
         {
-            const bool bRangeOutside = cell._contentSize == 0 || cell._contentOffset > contentSize || cell._contentSize > contentSize - cell._contentOffset;
+            const bool bRangeOutside = cell._contentSize == 0 || ByteReader::isRangeInside( cell._contentOffset, cell._contentSize, contentSize ) == false;
             if ( bRangeOutside )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.BinarySceneCellOutside", "Binary scene cell (%#, %#) content lies outside the file in %#", cell._cell._x, cell._cell._z, absPath );
@@ -724,7 +748,7 @@ namespace sw
     bool SceneDocument::saveBinary( const AbsolutePath& absPath ) const
     {
         // 읽는 쪽이 받지 않는 월드 설정 · 셀은 쓰지 않는다.
-        if ( _sceneSettings.validate( _name ) == false )
+        if ( ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
             return false;
         if ( _listStreamingCell.empty() == false && _sceneSettings._bStreaming == false )
         {
@@ -782,8 +806,9 @@ namespace sw
     bool SceneDocument::readStreamingCellContent( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath )
     {
         outListNode.clear();
-        Archive arch( pData, size );
-        if ( pData == nullptr || SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) == false || arch.isError() )
+        Archive    arch( pData, size );
+        const bool bRead = pData != nullptr && SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) && arch.isError() == false;
+        if ( bRead == false || SceneDocumentInternal::validateFileIDs( outListNode, sourcePath ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.CellContentCorrupted", "Streaming cell content (%# bytes) could not be read from %#", size, sourcePath );
             outListNode.clear();
@@ -816,7 +841,8 @@ namespace sw
     {
         outListNode.clear();
         Archive arch( pData, size );
-        if ( pData == nullptr || SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) == false )
+        // 다시 지을 때 부착 · 핸들이 파일 id 로 이어지므로 쿠킹 씬과 같은 규칙(0 · 겹침 거절)을 쓴다. 뜰 때 id 가 없던 것도 새 id 를 받았다(`Scene::captureCellNodes`).
+        if ( pData == nullptr || SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) == false || SceneDocumentInternal::validateFileIDs( outListNode, sourcePath ) == false )
         {
             outListNode.clear();
             return false;

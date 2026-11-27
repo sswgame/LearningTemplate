@@ -3,14 +3,14 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/IFontRasterizer.h"
 #include "Engine/Text/ITextShaper.h"
 #include "Engine/Text/Tests/FakeFontRasterizer.h"
 #include "Engine/Text/Tests/ShapingTestFontBytes.h"
-#include "Engine/Text/TextLayout.h"
+#include "Engine/Text/TextLayoutEngine.h"
 
 namespace
 {

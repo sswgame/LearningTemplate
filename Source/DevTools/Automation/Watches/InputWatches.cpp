@@ -1,14 +1,14 @@
 /**
  * @file InputWatches.cpp
  * @brief 입력 관리자의 자동화 감시 값입니다 — `Input.OSDeviceInputBlocked` · `Input.VirtualCursorEnabled` · `Input.MouseX` · `Input.MouseY` · `Input.RawMouseEvents` · `Input.MouseLockActive` · `Input.WindowFocused`.
- * @details 입력 폴더(층 3)는 감시 값 레지스트리(`Automation/Watch`, 층 5)보다 아래라 이 파일만 층 표에 파일 키(층 5)로 올려 주인 곁에서 등록합니다. 읽기는 `InputManager` 의 공개 getter 뿐입니다.
+ * @details 입력 폴더(층 3)는 감시 값 레지스트리(`Automation/Watch`, 층 5)보다 아래라 이 파일만 층 표에 파일 키(층 5)로 올려 주인 곁에서 등록합니다. 읽기는 `InputSubsystem` 의 공개 getter 뿐입니다.
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatch.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/Devices/MouseDevice.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/InputSubsystem.h"
 
 namespace sw
 {
@@ -20,7 +20,7 @@ namespace sw
             (void)pManager;
             if ( engine::areEngineSubsystemsBound() == false )
                 return false;
-            outValue = engine::getSubsystem<InputManager>().isOSDeviceInputBlocked() ? 1.0 : 0.0;
+            outValue = engine::getSubsystem<InputSubsystem>().isOSDeviceInputBlocked() ? 1.0 : 0.0;
             return true;
         }
 
@@ -30,7 +30,7 @@ namespace sw
             (void)pManager;
             if ( engine::areEngineSubsystemsBound() == false )
                 return false;
-            outValue = engine::getSubsystem<InputManager>().getVirtualCursor().isEnabled() ? 1.0 : 0.0;
+            outValue = engine::getSubsystem<InputSubsystem>().getVirtualCursor().isEnabled() ? 1.0 : 0.0;
             return true;
         }
 
@@ -39,7 +39,7 @@ namespace sw
         {
             if ( engine::areEngineSubsystemsBound() == false )
                 return false;
-            const MouseDevice* pMouse = engine::getSubsystem<InputManager>().getMouse();
+            const MouseDevice* pMouse = engine::getSubsystem<InputSubsystem>().getMouse();
             if ( pMouse == nullptr )
                 return false;
             const int2 position = pMouse->getPosition();
@@ -62,16 +62,16 @@ namespace sw
         {
             if ( engine::areEngineSubsystemsBound() == false )
                 return false;
-            outValue = static_cast<float64>( engine::getSubsystem<InputManager>().getRawMouseEventCount().get() );
+            outValue = static_cast<float64>( engine::getSubsystem<InputSubsystem>().getRawMouseEventCount().get() );
             return true;
         }
 
-        /** @brief 감시 값 `Input.MouseLockActive` 입니다. 엔진이 지금 OS 에 마우스 잠금을 걸려는 상태(`InputManager::isMouseLockActive`)면 1 입니다 — 시나리오가 잠금 · 풀림을 고정 대기 없이 기다린다. */
+        /** @brief 감시 값 `Input.MouseLockActive` 입니다. 엔진이 지금 OS 에 마우스 잠금을 걸려는 상태(`InputSubsystem::isMouseLockActive`)면 1 입니다 — 시나리오가 잠금 · 풀림을 고정 대기 없이 기다린다. */
         [[nodiscard]] bool readMouseLockActive( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             if ( engine::areEngineSubsystemsBound() == false )
                 return false;
-            outValue = engine::getSubsystem<InputManager>().isMouseLockActive() ? 1.0 : 0.0;
+            outValue = engine::getSubsystem<InputSubsystem>().isMouseLockActive() ? 1.0 : 0.0;
             return true;
         }
 
@@ -80,7 +80,7 @@ namespace sw
         {
             if ( engine::areEngineSubsystemsBound() == false )
                 return false;
-            outValue = engine::getSubsystem<InputManager>().isWindowFocused() ? 1.0 : 0.0;
+            outValue = engine::getSubsystem<InputSubsystem>().isWindowFocused() ? 1.0 : 0.0;
             return true;
         }
     } // namespace

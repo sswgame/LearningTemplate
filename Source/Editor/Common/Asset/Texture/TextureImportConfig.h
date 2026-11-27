@@ -3,9 +3,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
@@ -64,10 +64,10 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @struct TextureImportFormatUtil
+     * @struct TextureImportFormatTable
      * @brief `TextureImportFormat` 과 DXGI 이름 · 번호를 잇는 표입니다.
      */
-    struct TextureImportFormatUtil
+    struct TextureImportFormatTable
     {
         /** @brief @p format 의 DXGI 이름(`BC7_UNORM` …)입니다. 로그에 씁니다. */
         [[nodiscard]] static string_view getName( TextureImportFormat format );
@@ -91,6 +91,7 @@ namespace sw::editor
      * @brief 텍스처 임포트와 압축 규칙입니다.
      * @details 형식은 이름이 아니라 `TextureImportFormat` 으로 든다 — 이름은 설정을 읽을 때 한 번 풀고 모르는 이름은 그때 거절한다. 쓰는 쪽에 "못 푸는 형식" 이 없다.
      *          키는 `PROPERTY` 이고(`JSONFields`), 적지 않은 칸은 `inherits` 의 값, 그것도 없으면 기본값이다.
+     *          커버리지 보존 밉 · 색 팽창 · 채널 팩은 언리얼 텍스처 설정의 Mip Gen · Composite Texture, 유니티의 Mip Maps Preserve Coverage · Alpha Is Transparency 자리다. 셋 다 기본이 꺼짐이라 기존 결과는 그대로다.
      */
     REFLECT()
     struct TextureImportRule
@@ -114,8 +115,16 @@ namespace sw::editor
         PROPERTY()
         uint8 _bInvertGreen : 1; ///< G 채널을 뒤집는다(DirectX ↔ OpenGL 노멀 맵)
         PROPERTY()
-        uint8                  _bQuickCompress : 1; ///< BC7 빠른 프로필(모드 6 하나 — DirectXTex BC7_QUICK). 기본 압축은 2K 한 장에 수십 분이라 큰 팩에 쓴다
-        [[maybe_unused]] uint8 _reserved       : 4;
+        uint8 _bQuickCompress : 1; ///< BC7 빠른 프로필(모드 6 하나 — DirectXTex BC7_QUICK). 기본 압축은 2K 한 장에 수십 분이라 큰 팩에 쓴다
+        PROPERTY()
+        uint8 _bPreserveMipCoverage : 1; ///< 밉마다 알파가 `_mipCoverageAlphaRef` 이상인 칸의 비율이 맨 위 밉과 같도록 알파를 키운다. 알파 테스트 풀 · 잎 · 철망이 멀어질수록 얇아져 사라지는 것을 막는다
+        PROPERTY()
+        uint8                  _bDilateColor : 1; ///< 알파 0 칸의 색을 가장 가까운 불투명 칸들의 평균으로 채운다. 밉 · 쌍선형 필터가 투명 칸의 색을 끌어와 테두리가 번지는 것을 막는다
+        [[maybe_unused]] uint8 _reserved     : 2;
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _mipCoverageAlphaRef; ///< 커버리지 보존 밉의 알파 문턱이다. 머티리얼의 알파 테스트 문턱과 같게 둔다
+        PROPERTY( Name = "channelSources" )
+        vector<string> _listChannelSource; ///< 채널 팩. n 번째 글은 결과의 n 번째 채널(R · G · B · A)에 넣을 회색 맵 파일 이름이다(원본과 같은 폴더, 그 파일의 R 채널). 빈 글은 원본 채널을 둔다. 목록이 비면 팩하지 않는다
 
         TextureImportRule()
             : _name{}
@@ -127,7 +136,11 @@ namespace sw::editor
             , _bSRGB{ SW_TRUE }
             , _bInvertGreen{ SW_FALSE }
             , _bQuickCompress{ SW_FALSE }
+            , _bPreserveMipCoverage{ SW_FALSE }
+            , _bDilateColor{ SW_FALSE }
             , _reserved{ 0 }
+            , _mipCoverageAlphaRef{ 0.5f }
+            , _listChannelSource{}
         {
         }
     };

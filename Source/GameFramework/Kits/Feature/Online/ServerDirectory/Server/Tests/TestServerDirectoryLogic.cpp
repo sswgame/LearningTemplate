@@ -2,8 +2,8 @@
 // 다시 읽기 일정(주기 · 알림 · 쓰기 뒤), 보이는 상태의 바뀜 표시, GM 창구의 결과 변환. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/Clock.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryProtocol.h"
 #include "GameFramework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryLogic.h"
@@ -115,6 +115,7 @@ namespace
             dependencies._pRouter = &_router;
             ServerDirectoryLogicConfig settings;
             settings._listServerKind.push_back( "game" );
+            settings._connectKind             = "game";
             settings._reloadPeriodMs          = 30000;
             settings._registryRefreshPeriodMs = 2000;
             settings._staleMs                 = 15000;
@@ -430,6 +431,63 @@ SW_TEST_CASE( ServerDirectoryLogicTest, BadRecordKeepsPreviousState )
     rig.update( kNowMs );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
     SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
+}
+
+/**
+ * @brief [ServerDirectoryLogicTest] 게임 포트의 점검 정책: 배정을 거치지 않고 게임 서버에 바로 붙는 연결도 이 서버 종류(또는 all)의 점검 중에는 허용 계정만 받는다.
+ *        점검 표를 읽기 전에는 모두 거절하고, 다른 종류의 점검과 기간 밖은 막지 않는다
+ */
+SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceRejectsDirectGameConnects )
+{
+    DirectoryServiceFixture  rig;
+    const IConnectAdmission& admission = rig._service.getConnectAdmission();
+    SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) ); // 아직 점검 표를 읽지 않았다
+    rig.update( kNowMs );
+    SW_EXPECT_TRUE( admission.isAccepted( kPlayer ) );
+
+    rig.writeMaintenanceDirectly( makeWindow( "chat" ) );
+    rig._service.notifyChanged();
+    rig.update( kNowMs + 1 );
+    SW_EXPECT_TRUE( admission.isAccepted( kPlayer ) ); // 다른 종류의 점검이다
+
+    MaintenanceWindow window = makeWindow( "game" );
+    window._listAllowedAccount.push_back( kTester );
+    rig.writeMaintenanceDirectly( window );
+    rig._service.notifyChanged();
+    rig.update( kNowMs + 2 );
+    SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
+    SW_EXPECT_TRUE( admission.isAccepted( kTester ) );
+
+    rig.update( kNowMs + 1000 ); // 점검 끝 시각부터 열린다(다시 읽지 않아도)
+    SW_EXPECT_TRUE( admission.isAccepted( kPlayer ) );
+
+    rig.writeMaintenanceDirectly( makeWindow( MaintenanceWindow::kScopeAll, kNowMs + 1000, kNowMs + 5000 ) );
+    rig._service.notifyChanged();
+    rig.update( kNowMs + 1001 );
+    SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
+    SW_EXPECT_FALSE( admission.isAccepted( kTester ) ); // 허용 목록은 창마다다
+}
+
+/**
+ * @brief [ServerDirectoryLogicTest] 기동 순서: 키트 `start` 의 `loadNow` 가 끝나면 첫 틱 전에도 게임 포트의 점검 정책이 표를 안다(거절 창이 없다). 표를 못 읽으면 false 라 키트가 기동을 멈춘다
+ * @details 변이: 점검 표를 첫 틱의 다시 읽기에서야 읽어, 그 사이 게임 포트가 모든 접속을 거절하던 창이다.
+ */
+SW_TEST_CASE( ServerDirectoryLogicTest, LoadNowReadsMaintenanceBeforeTheGamePortAsks )
+{
+    {
+        DirectoryServiceFixture rig;
+        MaintenanceWindow       window = makeWindow( "game" );
+        window._listAllowedAccount.push_back( kTester );
+        rig.writeMaintenanceDirectly( window );
+        SW_REQUIRE_TRUE( rig._service.loadNow( UnixMilliseconds{ kNowMs }, Deadline::afterMilliseconds( 10000 ) ) );
+        const IConnectAdmission& admission = rig._service.getConnectAdmission();
+        SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
+        SW_EXPECT_TRUE( admission.isAccepted( kTester ) );
+    }
+    DirectoryServiceFixture failing;
+    failing._database.armFault( ServiceStoreFault::RejectRead );
+    SW_EXPECT_FALSE( failing._service.loadNow( UnixMilliseconds{ kNowMs }, Deadline::afterMilliseconds( 10000 ) ) );
+    SW_EXPECT_FALSE( failing._service.getConnectAdmission().isAccepted( kPlayer ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 다시 읽기: 다른 서버의 변경은 알림이나 주기로 들어온다 */

@@ -6,7 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Config/RHIBackendType.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"
@@ -39,6 +39,7 @@ namespace sw
 {
     struct RHIPipelineStateDesc;
     struct RHIMemoryBudget;
+    struct RHIMemoryHeapStats;
 
     class VulkanRHICommandContext;
     class VulkanRHIResourceFactory;
@@ -194,6 +195,8 @@ namespace sw
          * @details 디바이스가 확장을 지원하지 않으면 false 입니다(드라이버 값은 "모름").
          */
         [[nodiscard]] bool queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
+        /** @brief VMA 메모리 힙마다의 통계입니다(`VulkanMemoryAllocator::queryHeaps`). */
+        [[nodiscard]] optional<vector<RHIMemoryHeapStats>> queryGPUMemoryHeaps() const override;
 
         bool isFrameStarted() const override { return _bFrameStarted != SW_FALSE; }
         /**
@@ -275,6 +278,8 @@ namespace sw
             caps._bAsyncCompute         = _asyncComputeQueue != nullptr ? SW_TRUE : SW_FALSE;
             caps._bGraphicsShaderWrites = _bFragmentStores;
             caps._bPlacedTextures       = SW_TRUE; // 메모리 하나에 이미지를 겹쳐 묶고 해제 큐가 힙 참조를 펜스까지 든다(`VulkanHeapMemory`)
+            caps._deviceFeatures        = _deviceFeatures;
+            caps._bBlitChannelSwizzle   = _bBlitChannelSwizzle;
 #if defined( SW_PLATFORM_ANDROID )
             caps._bSurfacePreRotation = SW_TRUE; // 휴대 기기 화면만 회전한다 — 데스크톱 서피스의 currentTransform 은 늘 IDENTITY 다
 #endif
@@ -674,7 +679,7 @@ namespace sw
         const VulkanTextureRecord* resolveTexture( RHITextureHandle handle ) const;
 
         /** @brief 서술대로 VkRenderPass 를 만듭니다. 실패하면 VK_NULL_HANDLE 을 반환합니다. */
-        VkRenderPass createRenderPassFromKey( const VulkanRHIRenderPassCache::VulkanRenderPassKey& spec ) const;
+        VkRenderPass createRenderPassFromKey( const VulkanRHIRenderPassCache::VulkanRenderPassKey& passKey ) const;
 
         /** @brief 텍스처 배열 세트(set 1: 무제한 텍스처 배열과 immutable sampler)를 확보합니다. */
         [[nodiscard]] bool ensureTextureSet();
@@ -746,17 +751,33 @@ namespace sw
 
         /** @brief 이미지 레이아웃을 배리어로 전환합니다. */
         bool transitionImageLayout( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect );
-        /** @brief 레이아웃 전이 하나의 이미지 배리어(모든 밉 · 면)와 그 앞뒤 단계를 채웁니다. `transitionImageLayout` 과 묶음(`transitionTextureLayouts`)이 같은 표를 쓴다. */
+        /** @brief 레이아웃 전이 하나의 이미지 배리어(모든 밉 · 면)와 그 앞뒤 단계를 쓰임 표(`VulkanRHIBarrier::kArrImageUse`)에서 채웁니다. 표에 없는 레이아웃이면 멈춘다. */
         static void fillImageLayoutBarrier( VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32, VkImageMemoryBarrier& barrier, VkPipelineStageFlags& srcStage,
                                             VkPipelineStageFlags& dstStage );
         /** @brief 프레임 밖 기록이면 @p cmd 가 처음 바꾼 @p image 의 옛 레이아웃을 버린 프레임 기록에 적습니다(다음 `beginFrame` 이 되돌린다). 프레임 안이면 아무것도 하지 않는다. */
         void rememberDroppedFrameLayout( VkCommandBuffer cmd, VkImage image, const RHITrackedSubresourceState<uint32>& layoutBefore );
         /**
          * @brief 전송 리스트 @p cmd 에 텍스처를 추적 레이아웃에서 @p detourLayout 으로(@p bLeave) 또는 그 반대로 옮기는 배리어를 기록합니다. 추적 값은 바꾸지 않는다.
-         * @details 레이아웃이 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10). 같은 레이아웃이어도 접근 순서를 위해 배리어를 낸다.
+         * @details 레이아웃이 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10). 같은 레이아웃이어도 접근 순서를 위해 배리어를 낸다. 단계 · 접근은 두 레이아웃의 쓰임 표(`VulkanRHIBarrier`)가 정한다.
          */
-        void recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave, uint32 srcAccess, uint32 dstAccess,
-                                 VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage );
+        void recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave );
+        /**
+         * @brief 되읽기 버퍼로 가는 복사를 @p cmd 에 기록하고, 그 바이트를 호스트가 읽게 하는 TRANSFER → HOST 장벽까지 잇습니다. 버퍼 · 텍스처 되읽기가 모두 이 함수를 지난다.
+         * @details 펜스 신호의 두 번째 접근 범위에는 호스트 읽기가 들지 않아 펜스 대기만으로는 복사 결과가 호스트에 보인다는 보장이 없다. 장벽이 dstStage HOST · dstAccess HOST_READ 를 준다.
+         *          @p recordCopy 가 복사 명령(`vkCmdCopyBuffer` · `vkCmdCopyImageToBuffer`)을 기록한다.
+         *          https://registry.khronos.org/vulkan/specs/latest/html/vkspec.html#synchronization-fences-signaling
+         */
+        template <typename TRecordCopy>
+        static void recordReadbackCopy( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size, TRecordCopy&& recordCopy )
+        {
+            recordCopy();
+            recordHostReadBarrier( cmd, readback, offset, size );
+        }
+        /** @brief `recordReadbackCopy` 의 장벽 몸통입니다(TRANSFER_WRITE → HOST_READ). 되읽기 복사는 `recordReadbackCopy` 로만 기록한다. */
+        static void recordHostReadBarrier( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size );
+        /** @brief UAV 번호 @p index 가 든 표입니다(RW 텍스처 배열 칸 수 미만이면 텍스처 표, 아니면 버퍼 표 — `_uavRegistry` 설명). */
+        struct UAVEntry;
+        RHIBindlessRegistry<UAVEntry>& findUAVRegistry( RHIDescriptorIndex index );
 
         /**
          * @brief 텍스처를 `targetLayout` 으로 전이합니다. 확인, 배리어, 기록이 한 덩어리입니다.
@@ -770,9 +791,9 @@ namespace sw
          */
         void transitionTextureLayout( VkCommandBuffer cmd, VulkanTextureRecord& record, uint32 targetLayout, uint32 aspect, const RHISubresourceRange& range = RHISubresourceRange{} );
         /**
-         * @brief 여러 텍스처를 `vkCmdPipelineBarrier` 한 번으로 옮깁니다(`transitionTextureLayout` 의 묶음 — 단일도 이 길이다).
-         * @details 원소마다 레코드 레이아웃을 비교 교환으로 옮기고, 이긴 것의 이미지 배리어만 모은다. 단계 마스크는 호출 하나에 하나라(명세 vkCmdPipelineBarrier — srcStageMask ·
-         *          dstStageMask 가 모든 배리어의 범위) 원소별 단계의 합을 쓴다. 넓어질 뿐 좁아지지 않는다. 이미 그 레이아웃이면 건너뛴다.
+         * @brief 여러 텍스처를 옮깁니다(`transitionTextureLayout` 의 묶음 — 단일도 이 길이다). 앞 · 뒤 단계 쌍마다 `vkCmdPipelineBarrier` 한 번이다.
+         * @details 원소마다 레코드 레이아웃을 비교 교환으로 옮기고, 이긴 것의 이미지 배리어만 모은다. 단계 마스크는 호출 하나의 모든 배리어에 걸리므로(명세 vkCmdPipelineBarrier)
+         *          단계가 다른 전이는 따로 낸다(`VulkanRHIBarrier::StagePairBatch`). 이미 그 레이아웃이면 건너뛴다.
          */
         void transitionTextureLayouts( VkCommandBuffer cmd, const VulkanLayoutRequest* pRequest, uint32 count );
         /**
@@ -992,32 +1013,35 @@ namespace sw
         vector<vector<VkSemaphore>> _listAsyncSemaphorePool;
         uint32                      _asyncSemaphoreCursor; ///< 이번 프레임 슬롯 풀에서 다음에 빌릴 칸
 
-        void*             _pHWnd;
-        void*             _pDisplayHandle;
-        NativeSurfaceKind _surfaceKind; ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
-        VulkanWsiKind     _wsiKind;     ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
-        uint32            _width;
-        uint32            _height;
-        uint32            _depthFormat;      ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
-        uint32            _surfaceLostCount; ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
-        uint16            _bFrameStarted                       : 1;
-        uint16            _bEnableValidationLayers             : 1;
-        uint16            _bMultiDrawIndirect                  : 1;
-        uint16            _bDrawIndirectCount                  : 1;
-        uint16            _bSamplerAnisotropy                  : 1; ///< 정적 샘플러 ANISO_WRAP 을 실제로 이방성으로 만들 수 있는가
-        uint16            _bFillModeNonSolid                   : 1; ///< VK_POLYGON_MODE_LINE 을 쓸 수 있는가(와이어프레임 뷰 모드)
-        uint16            _bDepthClamp                         : 1; ///< 깊이 클립을 끌 수 있는가(렌더 상태의 `_bEnableDepthClip`)
-        uint16            _bGeometryShader                     : 1; ///< 지오메트리 스테이지를 쓸 수 있는가
-        uint16            _bTessellationShader                 : 1; ///< 헐 · 도메인 스테이지를 쓸 수 있는가
-        uint16            _bSwapChainDirty                     : 1; ///< resize 나 present 결과로 예약된 스왑체인 재생성 요청
-        uint16            _bDepthHasStencil                    : 1; ///< _depthFormat 에 스텐실 plane 이 있는가
-        uint16            _bSwapChainColorSpace                : 1; ///< 인스턴스에 VK_EXT_swapchain_colorspace 를 켰는가(HDR10 · scRGB 표면 색 공간)
-        uint16            _bMemoryBudget                       : 1; ///< 디바이스에 VK_EXT_memory_budget 을 켰는가(GPU 메모리 사용량과 예산 질의)
-        uint16            _bSurfaceLost                        : 1; ///< 서피스를 잃었고 아직 다시 만들지 못했다(다음 beginFrame 이 다시 시도한다).
-        uint16            _bDeviceFault                        : 1; ///< 디바이스에 VK_EXT_device_fault 를 켰는가(디바이스 손실 때 결함 주소 · 공급사 코드 질의)
-        uint16            _bFragmentStores                     : 1; ///< 프래그먼트 셰이더가 스토리지 버퍼에 쓸 수 있는가(fragmentStoresAndAtomics — 셰이더 메시지 채널의 그래픽스 단계)
-        uint16            _bGPUAssistedValidationRequested     : 1; ///< 검증 레이어의 GPU 보조 검증을 켠다(`RHIDeviceDesc::_bGPUBasedValidation`, R-9)
-        uint16            _bSynchronizationValidationRequested : 1; ///< 검증 레이어의 동기화 검증을 켠다(`RHIDeviceDesc::_bSynchronizationValidation`, R-9)
+        void*                _pHWnd;
+        void*                _pDisplayHandle;
+        NativeSurfaceKind    _surfaceKind; ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
+        VulkanWsiKind        _wsiKind;     ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
+        uint32               _width;
+        uint32               _height;
+        uint32               _depthFormat;                     ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
+        uint32               _surfaceLostCount;                ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
+        RHIDeviceFeatureMask _deviceFeatures{ 0 };             ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
+        uint8                _bBlitChannelSwizzle{ SW_FALSE }; ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
+        uint16               _bFrameStarted                       : 1;
+        uint16               _bEnableValidationLayers             : 1;
+        uint16               _bMultiDrawIndirect                  : 1;
+        uint16               _bDrawIndirectCount                  : 1;
+        uint16               _bSamplerAnisotropy                  : 1; ///< 정적 샘플러 ANISO_WRAP 을 실제로 이방성으로 만들 수 있는가
+        uint16               _bFillModeNonSolid                   : 1; ///< VK_POLYGON_MODE_LINE 을 쓸 수 있는가(와이어프레임 뷰 모드)
+        uint16               _bDepthClamp                         : 1; ///< 깊이 클립을 끌 수 있는가(렌더 상태의 `_bEnableDepthClip`)
+        uint16               _bIndependentBlend                   : 1; ///< 렌더 타깃마다 다른 블렌드 상태를 쓸 수 있는가(`RHIDeviceFeature::IndependentBlend` — 없으면 그런 PSO 를 거절한다)
+        uint16               _bGeometryShader                     : 1; ///< 지오메트리 스테이지를 쓸 수 있는가
+        uint16               _bTessellationShader                 : 1; ///< 헐 · 도메인 스테이지를 쓸 수 있는가
+        uint16               _bSwapChainDirty                     : 1; ///< resize 나 present 결과로 예약된 스왑체인 재생성 요청
+        uint16               _bDepthHasStencil                    : 1; ///< _depthFormat 에 스텐실 plane 이 있는가
+        uint16               _bSwapChainColorSpace                : 1; ///< 인스턴스에 VK_EXT_swapchain_colorspace 를 켰는가(HDR10 · scRGB 표면 색 공간)
+        uint16               _bMemoryBudget                       : 1; ///< 디바이스에 VK_EXT_memory_budget 을 켰는가(GPU 메모리 사용량과 예산 질의)
+        uint16               _bSurfaceLost                        : 1; ///< 서피스를 잃었고 아직 다시 만들지 못했다(다음 beginFrame 이 다시 시도한다).
+        uint16               _bDeviceFault                        : 1; ///< 디바이스에 VK_EXT_device_fault 를 켰는가(디바이스 손실 때 결함 주소 · 공급사 코드 질의)
+        uint16               _bFragmentStores                     : 1; ///< 프래그먼트 셰이더가 스토리지 버퍼에 쓸 수 있는가(fragmentStoresAndAtomics — 셰이더 메시지 채널의 그래픽스 단계)
+        uint16               _bGPUAssistedValidationRequested     : 1; ///< 검증 레이어의 GPU 보조 검증을 켠다(`RHIDeviceDesc::_bGPUBasedValidation`, R-9)
+        uint16               _bSynchronizationValidationRequested : 1; ///< 검증 레이어의 동기화 검증을 켠다(`RHIDeviceDesc::_bSynchronizationValidation`, R-9)
         /// @brief 새 번호를 세 링 세트에 바로 쓰는가(장치 생성 때 고정 — `descriptorBindingUpdateUnusedWhilePending` 이 있으면). 없으면 지금 슬롯 세트만 쓰고 나머지는 그 슬롯의 차례에 쓴다(R-6).
         uint16 _bWriteAllRingSetsNow : 1;
         // 1바이트 필드는 위 비트필드 뒤에 모은다. 8바이트 필드 사이에 끼면 필드마다 패딩이 생긴다.
@@ -1066,8 +1090,13 @@ namespace sw
         };
         /// @brief SRV/CB 버퍼 번호 → 원본 버퍼(`_bindlessMutex` 아래). 디스크립터는 그리는 순간 슬롯 세트에 쓰므로 비운 번호도 이 프레임이 끝난 뒤 다시 낸다(`RHIBindlessReuse::AfterFence`).
         RHIBindlessRegistry<RHIBufferHandle, RHIBindlessBufferOwnerOf> _bufferRegistry;
-        /// @brief UAV 번호(버퍼 UAV 와 RW 텍스처가 같은 공간) → 원본(`_bindlessMutex` 아래).
+        /**
+         * @brief UAV 번호 → 원본(`_bindlessMutex` 아래). 번호 공간은 버퍼 UAV 와 RW 텍스처가 하나로 쓰되 구간을 나눈다 — RW 텍스처는 그 배열 칸 수
+         *        (`kBindlessStorageImageCount`) 미만, 버퍼 UAV 는 그 위다. 한 발급기를 나누면 버퍼 UAV 가 1024 개를 넘게 살 때 텍스처 번호가 배열 밖으로 나가 등록이 줄줄이 실패했다.
+         *        표를 고르는 것은 `findUAVRegistry` 하나다.
+         */
         RHIBindlessRegistry<UAVEntry> _uavRegistry;
+        RHIBindlessRegistry<UAVEntry> _textureUAVRegistry;
         /**
          * @brief 기록 경로가 버퍼 번호로 읽는 원본 버퍼 핸들입니다(SRV/CB 와 UAV 각각, 번호마다 한 칸 · 크기 고정).
          * @details 바인딩마다 `_bindlessMutex` 읽기 락과 등록표 · 상수 버퍼 크기 해시 맵을 거치던 것을 걷어 낸 자리다(DX12 `BindlessReadSlot` 과 같은 모양).

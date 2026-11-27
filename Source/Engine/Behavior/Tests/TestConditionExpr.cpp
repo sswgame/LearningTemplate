@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Behavior/ConditionExpr.h"
@@ -45,19 +45,19 @@ namespace
             return args._listName.empty() == false;
         }
 
-        static float64 readFixed( const GameplayContext& /*context*/, const VocabularyNoParams& /*args*/ )
+        static float64 readFixed( const GameplayContext& /*context*/, const EmptyParams& /*args*/ )
         {
             return 7.0;
         }
 
         static constexpr uint32 kSeedModulo = 1000000u;
 
-        static float64 readSeed( const GameplayContext& context, const VocabularyNoParams& /*args*/ )
+        static float64 readSeed( const GameplayContext& context, const EmptyParams& /*args*/ )
         {
             return static_cast<float64>( context.getSeed() % kSeedModulo ); // 식의 숫자 상한 안에서 비교한다(씨앗은 32 비트 전체를 쓴다)
         }
 
-        static ActionResult runCount( ActionContext& context, const VocabularyNoParams& /*params*/ )
+        static ActionResult runCount( ActionContext& context, const EmptyParams& /*params*/ )
         {
             TestValues* pValues = context._world.find<TestValuesSlot>();
             if ( pValues == nullptr )
@@ -76,9 +76,9 @@ namespace
 
     SW_CONDITION( testName, ConditionNameArg, &XTestUtil::readName );
     SW_CONDITION( testAny, ConditionNameListArgs, &XTestUtil::readAny );
-    SW_CONDITION( testFixed, VocabularyNoParams, &XTestUtil::readFixed );
-    SW_CONDITION( testSeed, VocabularyNoParams, &XTestUtil::readSeed );
-    SW_GAME_ACTION( TestCount, "test.count", VocabularyNoParams, &XTestUtil::runCount );
+    SW_CONDITION( testFixed, EmptyParams, &XTestUtil::readFixed );
+    SW_CONDITION( testSeed, EmptyParams, &XTestUtil::readSeed );
+    SW_GAME_ACTION( TestCount, "test.count", EmptyParams, &XTestUtil::runCount );
 } // namespace
 
 /** @brief [ConditionExprTest] 우선순위 · 괄호 · 부정 · 비교 · 음수 · 소수. 빈 식은 참이다 */
@@ -252,8 +252,8 @@ SW_TEST_CASE( ConditionExprTest, CallsToAnUnregisteredEntryFailClosed )
     context._world.set<TestValuesSlot>( &values );
 
     // 모듈 하나가 올린 줄을 흉내 낸다 — 등록자가 사라지면 줄이 빠진다.
-    static const ActionEntry       s_moduleAction{ "test.moduleCount", &InstancedStructOps::of<VocabularyNoParams>(), &ActionThunk<VocabularyNoParams, &XTestUtil::runCount>::call };
-    static const ConditionEntry    s_moduleCondition{ "testModuleFixed", &InstancedStructOps::of<VocabularyNoParams>(), &ConditionThunk<VocabularyNoParams, &XTestUtil::readFixed>::call };
+    static const ActionEntry       s_moduleAction{ "test.moduleCount", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
+    static const ConditionEntry    s_moduleCondition{ "testModuleFixed", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
     unique_ptr<ActionRegistrar>    pActionRegistrar    = make_unique<ActionRegistrar>( &s_moduleAction );
     unique_ptr<ConditionRegistrar> pConditionRegistrar = make_unique<ConditionRegistrar>( &s_moduleCondition );
 
@@ -332,7 +332,7 @@ namespace
  */
 SW_TEST_CASE( ConditionExprTest, ParamsOfAnUnregisteredEntryAreNotReleased )
 {
-    static const ActionEntry          s_heldAction{ "test.heldParams", &InstancedStructOps::of<VocabularyNoParams>(), &ActionThunk<VocabularyNoParams, &XTestUtil::runCount>::call };
+    static const ActionEntry          s_heldAction{ "test.heldParams", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
     constexpr size_t                  kBlockSize = 256;
     alignas( std::max_align_t ) uint8 arrAliveBlock[kBlockSize];
     alignas( std::max_align_t ) uint8 arrStaleBlock[kBlockSize];
@@ -365,8 +365,8 @@ SW_TEST_CASE( ConditionExprTest, ParamsOfAnUnregisteredEntryAreNotReleased )
 SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    static const ActionEntry s_firstAction{ "test.duplicate", &InstancedStructOps::of<VocabularyNoParams>(), &ActionThunk<VocabularyNoParams, &XTestUtil::runCount>::call };
-    static const ActionEntry s_secondAction{ "TEST.Duplicate", &InstancedStructOps::of<VocabularyNoParams>(), &ActionThunk<VocabularyNoParams, &XTestUtil::runCount>::call };
+    static const ActionEntry s_firstAction{ "test.duplicate", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
+    static const ActionEntry s_secondAction{ "TEST.Duplicate", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
     const ActionRegistrar    firstAction{ &s_firstAction };
     SW_EXPECT_FALSE( ActionRegistry::registerEntry( &s_secondAction ) ); // 등록자로 올리면 정적 등록 거절로 세어 시작 검사를 흔든다 — 손으로 올린다
     SW_EXPECT_TRUE( ActionRegistry::find( "Test.Duplicate" ) == &s_firstAction );
@@ -374,8 +374,8 @@ SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
     ActionRegistry::unregisterEntry( &s_secondAction );
     SW_EXPECT_TRUE( ActionRegistry::isRegistered( &s_firstAction ) );
 
-    static const ConditionEntry s_lowerCondition{ "testDuplicate", &InstancedStructOps::of<VocabularyNoParams>(), &ConditionThunk<VocabularyNoParams, &XTestUtil::readFixed>::call };
-    static const ConditionEntry s_upperCondition{ "TestDuplicate", &InstancedStructOps::of<VocabularyNoParams>(), &ConditionThunk<VocabularyNoParams, &XTestUtil::readFixed>::call };
+    static const ConditionEntry s_lowerCondition{ "testDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
+    static const ConditionEntry s_upperCondition{ "TestDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
     const ConditionRegistrar    lowerCondition{ &s_lowerCondition };
     const ConditionRegistrar    upperCondition{ &s_upperCondition };
     SW_EXPECT_TRUE( ConditionRegistry::find( "testDuplicate" ) == &s_lowerCondition );

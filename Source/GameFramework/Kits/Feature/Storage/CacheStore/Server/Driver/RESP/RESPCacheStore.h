@@ -20,15 +20,18 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Time/Clock.h"
+#include "Core/Time/IClock.h"
+
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPConnection.h"
-#include "GameFramework/Runtime/Online/Cache/Server/CacheStore.h"
+#include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 
 namespace sw
 {
@@ -37,7 +40,7 @@ namespace sw
     {
         string     _keyPrefix{}; ///< 모든 키와 채널 앞에 붙이는 접두어이다(예: `game1:`)
         string     _userName{};  ///< 비면 `AUTH <비밀번호>` 형식으로 보낸다
-        string     _password{};  ///< 비면 AUTH 를 보내지 않는다
+        SecretText _password{};  ///< 비면 AUTH 를 보내지 않는다. 다시 이을 때마다 쓰므로 저장소가 사는 동안 든다
         NetAddress _address{};
         int64      _timeoutMs{ 2000 };    ///< 요청 하나의 시한이다. 넘으면 그 연결을 끊고 다시 연다. 답 순서에 기대므로 하나가 늦으면 뒤의 요청도 모두 늦어진다
         int64      _maxBackoffMs{ 5000 }; ///< 다시 연결할 때 백오프의 상한이다. 100 ms 부터 두 배씩 늘어난다

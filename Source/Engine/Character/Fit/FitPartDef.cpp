@@ -6,7 +6,7 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Character/CharacterDataReader.h"
-#include "Engine/Character/Fit/CharacterGeometry.h"
+#include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/FitTables.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -17,11 +17,11 @@ namespace sw
         struct FitPartDefInternal
         {
             /** @brief "names unknown <종류> '<이름>'" 문제를 더합니다(피팅 표에 없는 이름). */
-            static void addNameIssue( CharacterIssueList& outIssues, const utf8* pKind, const hashed_string& name )
+            static void addNameIssue( ValidationContext& outIssues, const utf8* pKind, const hashed_string& name )
             {
                 utf8 arrMessage[constant::buffer::kMax256]{};
                 formatstring( arrMessage, constant::buffer::kMax256, "names unknown %# '%#'", pKind, name.c_str() );
-                outIssues.add( "FitPart.NameUnknown", string( arrMessage ) );
+                outIssues.addError( "FitPart.NameUnknown", "%#", arrMessage );
             }
         };
     } // namespace
@@ -29,7 +29,7 @@ namespace sw
 
 namespace sw
 {
-    bool FitPartDef::loadFromXMLText( string_view xmlText, string_view sourceName )
+    bool FitPartDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         CharacterDataReader reader( sourceName );
         XMLDocument         document;
@@ -103,7 +103,7 @@ namespace sw
         }
     }
 
-    bool FitPartDef::validateNames( const FitTables& tables, CharacterIssueList& outIssues ) const
+    bool FitPartDef::validateNames( const FitTables& tables, ValidationContext& outIssues ) const
     {
         bool bValid = true;
         if ( _layer.empty() == false && tables.findLayer( _layer ) == nullptr )
@@ -126,7 +126,7 @@ namespace sw
         return bValid;
     }
 
-    bool FitPartDef::validate( const CharacterBoneArray* pBones, const AppearanceGeometry* pGeometry, CharacterIssueList& outIssues ) const
+    bool FitPartDef::validate( const CharacterBoneArray* pBones, const AppearanceGeometry* pGeometry, ValidationContext& outIssues ) const
     {
         bool bValid = true;
         if ( pBones != nullptr )
@@ -138,7 +138,7 @@ namespace sw
                 bValid = false;
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "ring names unknown bone '%#'", ring._bone.c_str() );
-                outIssues.add( "FitPart.RingBoneUnknown", string( builder.view() ) );
+                outIssues.addError( "FitPart.RingBoneUnknown", "%#", builder.view() );
             }
         }
         if ( pGeometry != nullptr )
@@ -152,7 +152,7 @@ namespace sw
                     bValid = false;
                     StringBuilder<constant::buffer::kMax64> message;
                     message.appendFormat( "corrective delta names vertex %# beyond the mesh", delta._vertex );
-                    outIssues.add( "FitPart.CorrectiveVertexOutOfRange", string( message.view() ) );
+                    outIssues.addError( "FitPart.CorrectiveVertexOutOfRange", "%#", message.view() );
                 }
             }
         }

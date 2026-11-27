@@ -4,10 +4,10 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
-#include "ModuleAPI/ABI/ModuleABI.h"
+#include "ModuleAPI/ABI/ModuleABIMacros.h"
 #include "ModuleAPI/ABI/ModuleHandles.h"
 
 namespace sw
@@ -32,7 +32,7 @@ namespace sw
         ActiveItem    = 1u << 1, ///< 끌기 · 글 입력 · 창 옮기기 · 끌어 놓기처럼 잡고 있는 항목이 있다
         Simulation    = 1u << 2, ///< 에디터 플레이 · 시뮬레이션이 돈다
         Notification  = 1u << 3, ///< 알림 토스트 · 진행 막대가 떠 있다(시간이 지나면 사라진다)
-        Animation     = 1u << 4, ///< 패널이 연속 프레임을 청했다(틱하는 미리보기 씬 · 읽는 중인 썸네일, `EditorRenderViews::requestAnimationFrame`)
+        Animation     = 1u << 4, ///< 패널이 연속 프레임을 청했다(틱하는 미리보기 씬 · 읽는 중인 썸네일, `EditorRenderViewSubsystem::requestAnimationFrame`)
         BackgroundJob = 1u << 5, ///< 프레임마다 나아가는 일이 있다(원본 임포트 · 라이트 · 반사 프로브 굽기) — 워커가 끝내도 창 메시지는 오지 않는다
         AssetsLoading = 1u << 6, ///< 씬이 아직 다 도착하지 않았다(메시 · 텍스처 로드 · 업로드, 머티리얼 PSO 빌드, 씬 전환 — 감시 값 `Assets.Pending` 과 같은 판정). 잠들면 덜 그린 화면이 남는다
     };
@@ -43,7 +43,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /**
      * @brief `EditorAPI` 표의 항목 목록입니다 — `X( 반환형, 이름, ( 매개변수 ) )`. 구조체 멤버가 둘 다 여기서 나옵니다.
-     * @details 항목을 더하거나 순서 · 시그니처를 바꾸면 스탬프가 저절로 바뀌어 옛 모듈 DLL 은 로드 때 거부됩니다(`ModuleABI.h`).
+     * @details 항목을 더하거나 순서 · 시그니처를 바꾸면 스탬프가 저절로 바뀌어 옛 모듈 DLL 은 로드 때 거부됩니다(`ModuleABIMacros.h`).
      *          줄 연결 매크로 안이라 설명은 블록 주석으로 씁니다(줄 주석은 다음 줄을 삼킨다).
      */
 #define SW_EDITOR_API_ENTRIES( X ) /** 에디터 인스턴스를 생성합니다. */                                                                                                                         \
@@ -161,7 +161,7 @@ extern "C"
     /**
      * @brief 콘텐츠 트리의 @p kind(`sw::EditorImportKind`) 원본을 그 폴더의 `import.stamp` 와 대조하고, @p checkOnly 가 0 이면 어긋난 것을 임포트합니다.
      * @details 에디터 인스턴스 · 창 · RHI 없이 부릅니다. 콘텐츠 루트와 로거는 호스트(Engine)가 이미 세워 두었어야 합니다.
-     *          @p pService 가 있으면 임포트하는 동안 에디터 서비스로 묶습니다 — 텍스처 압축이 작업 시스템(`TaskManager`)으로 나뉩니다. 없으면 한 스레드로 돕니다.
+     *          @p pService 가 있으면 임포트하는 동안 에디터 서비스로 묶습니다 — 텍스처 압축이 작업 시스템(`TaskSubsystem`)으로 나뉩니다. 없으면 한 스레드로 돕니다.
      * @return 남은 문제 수입니다(0 이면 원본과 임포트 결과가 맞습니다). 설정을 읽지 못하거나 모르는 종류면 음수입니다.
      */
     SW_MODULE_API int32 importEditorAssets( uint32 kind, uint32 checkOnly, const sw::ISubsystemLocator* pService );

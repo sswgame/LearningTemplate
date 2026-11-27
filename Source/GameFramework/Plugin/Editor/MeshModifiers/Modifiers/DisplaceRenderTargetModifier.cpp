@@ -66,10 +66,10 @@ namespace sw::editor
 
         bool needsGPUVertexUV() const override { return true; }
 
-        /** @brief 텍스처 한 채널을 격자로 눌러 싣는다(`MeshModifierUtil::packGPUTextureGrid`) - 타일링 · 오프셋 · 좌우 뒤집기는 셰이더가 UV 에 건다. */
+        /** @brief 텍스처 한 채널을 격자로 눌러 싣는다(`MeshModifier::packGPUTextureGrid`) - 타일링 · 오프셋 · 좌우 뒤집기는 셰이더가 UV 에 건다. */
         bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const override
         {
-            (void)MeshModifierUtil::packGPUTextureGrid( context, getText( _textureParam ), getInt( _channelParam ), outListValue );
+            (void)MeshModifier::packGPUTextureGrid( context, getText( _textureParam ), getInt( _channelParam ), outListValue );
             return true;
         }
 

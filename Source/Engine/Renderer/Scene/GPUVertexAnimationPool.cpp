@@ -44,8 +44,10 @@ namespace sw
         _mapRecord.clear();
         _mapBase.clear();
         constexpr RHIBufferUsage kUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        // 풀은 필요한 크기로 다시 만든다(ensureCapacity 가 키우고 옛 버퍼는 프레임 지연으로 놓는다). 못 만들면(장치 메모리 부족) 테이블 없이 번호만 나가지 않게
+        // 풀은 늘 새 버퍼로 다시 만든다(옛 버퍼는 장치가 프레임 지연으로 놓는다 — 정점 풀 · 모프 스킨 풀과 같은 규칙). 크기가 맞는다고 옛 버퍼를 그대로 쓰면 펜스를 기다리던
+        // 반납 구간을 0 번부터 바로 덮는다 — 평소 길(`rebuild`)은 그 구간을 펜스가 지난 뒤에만 다시 쓴다. 못 만들면(장치 메모리 부족) 테이블 없이 번호만 나가지 않게
         // 모든 메시를 풀에서 빼고 오류를 남긴다 — 그 배치들은 그리지 않는다. 다음 프레임에 다시 시도한다.
+        _table.release( pDevice );
         if ( _table.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), capacity, kUsage, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "GPUVertexAnimationPool.CouldNotCreateVertex", "Could not create the vertex animation table (%# words) - meshes with vertex animation are not drawn", capacity );
@@ -125,7 +127,7 @@ namespace sw
         }
 
         // 반납한 구간은 그 재구성이 낸 펜스 값을 GPU 가 끝낸 뒤에야 다시 내준다(앞 프레임이 아직 읽는 구간을 덮어쓰지 않는다).
-        const uint64 retireStamp = _gpuFence.signal( *pDevice );
+        const uint64 retireFenceValue = _gpuFence.signal( *pDevice );
         _allocator.retireDeferred( _gpuFence.getCompletedValue() );
 
         // 1) 내용이 그대로인 메시의 기록은 남기고, 아무 메시도 쓰지 않게 된 테이블의 구간은 돌려받는다.
@@ -153,7 +155,7 @@ namespace sw
             const auto kept = mapKeptRef.find( entry.first );
             if ( kept == mapKeptRef.end() )
             {
-                _allocator.freeDeferred( entry.second._base, entry.second._wordCount, retireStamp );
+                _allocator.freeDeferred( entry.second._base, entry.second._wordCount, retireFenceValue );
                 listDropped.push_back( entry.first );
             }
             else

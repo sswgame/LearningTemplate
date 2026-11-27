@@ -3,7 +3,7 @@
 <!--
   RTS 매치 미니게임(minigames/starskirmish)의 입력 차이 — Playground 공통 묶음(data/gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 직접 묻지 않고 액션 이름만 묻는다. 한 게임만 쓰는 이름은 게임 접두(Skirmish.)다.
   레이어 Skirmish 는 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다. 켜진 동안 패드 가상 커서(왼쪽 스틱 = 커서, A · B = 마우스 왼쪽 · 오른쪽)도 켜진다.
-  커서 아래 땅은 포인터 위치(InputManager::getMousePositionNormalized)로 고르고, 누르는 것은 액션(Skirmish.Select · Skirmish.Order)이다.
+  커서 아래 땅은 포인터 위치(InputSubsystem::getMousePositionNormalized)로 고르고, 누르는 것은 액션(Skirmish.Select · Skirmish.Order)이다.
 -->
 <InputMap>
 	<layers>

@@ -8,10 +8,10 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Message/NetCompression.h"
-#include "Core/Network/Message/StreamFrame.h"
+#include "Core/Network/Message/NetCompressionConfig.h"
+#include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 
 namespace sw
@@ -130,7 +130,7 @@ namespace sw
         /** @brief 평문 바이트를 프레임으로 자릅니다(연결 잠금 안). 깨졌으면 false 를 반환합니다. */
         bool decodeFramesLocked( Connection& connection, const uint8* pData, int32 size );
         /** @brief 프레임 바이트를 (TLS 면 세션을 거쳐) 전송에 넘깁니다(연결 잠금 안). */
-        StreamSendResult writeOutgoingLocked( Connection& connection, const vector<uint8>& frameBytes );
+        StreamSendResult writeOutgoingLocked( Connection& connection, const SecretBuffer& frameBytes );
         /** @brief TLS 세션이 내놓은 암호문(핸드셰이크, 레코드, 경고)을 전송에 넘깁니다(연결 잠금 안). */
         StreamSendResult flushCiphertextLocked( Connection& connection );
         void             announceOpenLocked( Connection& connection );

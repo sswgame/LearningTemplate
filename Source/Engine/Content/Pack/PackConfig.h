@@ -10,15 +10,15 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigFileID.h"
+#include "Engine/Config/GameCookRules.h"
 #include "Engine/Config/IConfig.h"
-#include "Engine/Config/PackCookRuleTypes.h"
-#include "Engine/Content/Pack/PackTypes.h"
+#include "Engine/Content/Pack/PackHeader.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

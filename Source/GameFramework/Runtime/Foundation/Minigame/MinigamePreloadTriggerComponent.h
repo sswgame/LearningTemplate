@@ -14,7 +14,7 @@ namespace sw
 {
     /**
      * @class MinigamePreloadTriggerComponent
-     * @brief 활성자가 들어오면 `_minigame` 의 맵을 미리 읽게 합니다(`MinigameFlow::preload`). 들어가지는 않는다 — 지나쳐도 게임 상태가 바뀌지 않는다.
+     * @brief 활성자가 들어오면 `_minigame` 의 맵을 미리 읽게 합니다(`MinigameSubsystem::preload`). 들어가지는 않는다 — 지나쳐도 게임 상태가 바뀌지 않는다.
      * @details 언리얼의 스트리밍 볼륨 · 레벨 프리스트리밍, 유니티 `Addressables.DownloadDependenciesAsync` 를 문 앞 트리거에서 부르는 자리다. 파일 읽기는 화면 · 저장 장치의 일이라 월드마다 판정한다(Local).
      *          게임 인스턴스(흐름)가 없는 월드(에디터 편집 씬)에서는 할 일이 없다.
      */

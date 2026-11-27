@@ -14,6 +14,7 @@
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -106,9 +107,13 @@ namespace sw
             const XMLNode listComponent = state.getRoot().findChild( "_listComponent" );
             for ( XMLNode component = listComponent.findChild( Internal::kMergedTypeName ); component.isValid(); component = listComponent.findChild( Internal::kMergedTypeName ) )
             {
-                const optional<uint32> localID = component.readRequiredAttribute<uint32>( "_localID" );
+                ValidationContext      context( node._name );
+                const optional<uint32> localID = component.readRequiredAttribute<uint32>( "_localID", context );
                 if ( localID.has_value() == false )
-                    return nullopt; // 까닭은 읽기가 남겼다
+                {
+                    (void)context.report();
+                    return nullopt;
+                }
                 component.setName( Internal::kInstancedTypeName );
                 component.setAttribute( "_meshID", meshID );
                 component.setAttribute( "_sectionName", makeSectionName( node._fileID, *localID ).view() );
@@ -131,12 +136,12 @@ namespace sw
         using Internal                            = SceneHLODMeshCookerInternal;
         outData                                   = MeshAssetData{};
         const unordered_set<uint64> uniqueProxyID = Internal::collectProxyFileIDs( doc );
-        // 대리만 짓는다 — 원점의 씬 컴포넌트와 그 아래 컴포넌트뿐이라 다른 엔티티가 필요 없다.
+        // 대리만 짓는다. 원점의 씬 컴포넌트와 그 아래 컴포넌트뿐이라 다른 엔티티가 필요 없다. 합친 대리 컴포넌트는 지은 오브젝트의 타입으로 고른다(글의 이름은 보지 않는다).
         SceneDocument proxyDoc{};
         proxyDoc._name = doc._name;
         for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
         {
-            if ( uniqueProxyID.count( node._fileID ) != 0 && node._embeddedXML.find( Internal::kMergedTypeName ) != string::npos )
+            if ( uniqueProxyID.count( node._fileID ) != 0 )
                 proxyDoc._listSceneObjectNode.push_back( node );
         }
         if ( proxyDoc._listSceneObjectNode.empty() )

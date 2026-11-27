@@ -7,13 +7,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/Graph/AnimationBoneMask.h"
+#include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Graph/BlendSpace.h"
 #include "Engine/Asset/GraphCommentBox.h"
 #include "Engine/Content/AssetID.h"
@@ -70,6 +70,7 @@ namespace sw
 
 namespace sw
 {
+    class ValidationContext;
     class XMLNode;
 
     /**
@@ -138,12 +139,12 @@ namespace sw
      * @struct AnimationGraphPoseNodeDef
      * @brief 포즈 노드 상태의 데이터입니다(XML 노드의 "pose_node").
      * @details XML 형식은 `<pose_node type="BlendPoses" weight="WaveWeight"><inputs><item>Idle</item><item>Wave</item></inputs></pose_node>` 이다.
-     *          종류는 포즈 노드 표(`AnimationPoseNodeRegistry`)의 이름이고, 입력 수와 종류가 요구하는 칸(`BlendPoses` 의 weight, `Mirror` 의 mirror_axis, `Montage` 의 sections)은
+     *          종류는 포즈 노드 표(`AnimationPoseNodeRegistrySubsystem`)의 이름이고, 입력 수와 종류가 요구하는 칸(`BlendPoses` 의 weight, `Mirror` 의 mirror_axis, `Montage` 의 sections)은
      *          그 종류의 계약이다(`AnimationPoseNodeType::_validate`). 모르는 종류 · 계약 위반은 로드 오류다(기본값으로 채우지 않는다).
      */
     struct AnimationGraphPoseNodeDef
     {
-        hashed_string                   _type{};                                  /**< 노드 종류 이름(`AnimationPoseNodeRegistry`)입니다. 비면 포즈 노드 상태가 아닙니다. */
+        hashed_string                   _type{};                                  /**< 노드 종류 이름(`AnimationPoseNodeRegistrySubsystem`)입니다. 비면 포즈 노드 상태가 아닙니다. */
         vector<hashed_string>           _listInput;                               /**< 입력 클립 이름입니다(그래프 플레이어의 클립 풀이로 찾습니다). */
         hashed_string                   _weightParameter;                         /**< 섞기 가중치 파라미터 이름(`AnimationParameterSet`)입니다. */
         AnimationMirrorAxis             _mirrorAxis{ AnimationMirrorAxis::None }; /**< `Mirror` 가 뒤집는 축입니다(XML "mirror_axis"). */
@@ -286,7 +287,7 @@ namespace sw
         /** @brief XML 파일을 씁니다. `_baseID` 가 있으면 차이만 쓰고, 차이로 같은 그래프가 나오지 않으면(칸을 형식 기본값으로 되돌렸다) 쓰지 않고 오류입니다(부모를 끊지 않는다). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief XML 본문을 파싱합니다. 루트가 `_base` 를 적었으면 부모를 합칩니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xml );
+        [[nodiscard]] bool loadFromDetachedText( string_view xml );
         /** @brief XML 본문을 만듭니다. */
         string toXML() const;
         /** @brief 노드 이름 목록을 채웁니다. */
@@ -307,26 +308,29 @@ namespace sw
     private:
         /** @brief 글을 펼치고(`_base`) 읽습니다. 세 읽기 입구의 공통 단계입니다. @p sourceLabel 은 오류에 적는 이름입니다. */
         [[nodiscard]] bool parseText( string_view text, string_view sourceLabel, const AssetComposeContext& context );
-        /** @brief 노드 id 가 겹치거나, 링크 id 가 겹치거나, 링크가 없는 노드를 가리키면 오류를 남기고 false 입니다(차이 파일이 부모와 어긋난 것이 여기서 드러난다). */
-        [[nodiscard]] bool validateGraphIDs( string_view sourceLabel ) const;
-        /** @brief 이미 파싱된 XML 루트에서 노드와 링크를 읽습니다. 모르는 조건 표기나 잘못된 블렌드 스페이스면 false 를 반환합니다. @p sourceLabel 은 오류에 적는 이름입니다. */
-        [[nodiscard]] bool parseRoot( const XMLNode& root, string_view sourceLabel );
-        /** @brief "nodes" 의 노드를 읽어 목록에 더합니다. 깨진 노드는 오류를 남기고 건너뛰며 false 를 돌려줍니다. */
-        [[nodiscard]] bool loadNodesFromXML( const XMLNode& root, string_view sourceLabel );
-        /** @brief "comments" 의 주석 상자를 읽어 목록에 더합니다. id 가 1 미만이거나 겹치면 오류를 남기고 false 를 돌려줍니다. */
-        [[nodiscard]] bool parseComments( const XMLNode& root, string_view sourceLabel );
-        /** @brief "links" 의 링크를 읽어 목록에 더합니다. 깨진 링크는 오류를 남기고 건너뛰며 false 를 돌려줍니다. */
-        [[nodiscard]] bool parseLinks( const XMLNode& root, string_view sourceLabel );
-        /** @brief "bone_masks" 를 읽어 목록에 더합니다. 이름이 비거나 겹치거나 본문이 깨졌으면 오류를 남기고 건너뛰며 false 를 돌려줍니다. */
-        [[nodiscard]] bool parseBoneMasks( const XMLNode& root );
-        /** @brief "layers" 를 읽어 목록에 더합니다(`parseBoneMasks` 뒤에 부른다 — 마스크 이름을 확인한다). 깨진 레이어는 오류를 남기고 건너뛰며 false 를 돌려줍니다. */
-        [[nodiscard]] bool parseLayerDefs( const XMLNode& root );
-        /** @brief 노드의 "blend_space" 객체를 읽습니다. 잘못되었으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool parseBlendSpace( const XMLNode& blendSpaceXML, AnimationGraphNode& inoutNode );
-        /** @brief 노드의 "pose_node" 객체를 읽습니다. 모르는 종류이거나 종류가 요구하는 값이 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool parsePoseNode( const XMLNode& poseNodeXML, AnimationGraphNode& inoutNode );
-        /** @brief "bone_masks" 와 "layers" 를 읽습니다. 이름이 비거나 겹치거나, 레이어가 없는 마스크를 가리키면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool parseLayers( const XMLNode& root );
+        /** @brief 노드 id 가 겹치거나, 링크 id 가 겹치거나, 링크가 없는 노드를 가리키면 @p context 에 오류를 적고 false 입니다(차이 파일이 부모와 어긋난 것이 여기서 드러난다). */
+        [[nodiscard]] bool validateGraphIDs( ValidationContext& context ) const;
+        /**
+         * @brief 이미 파싱된 XML 루트에서 노드와 링크를 읽습니다. 모르는 조건 표기나 잘못된 블렌드 스페이스면 false 를 반환합니다.
+         * @details 그래프 판정은 문맥 하나(출처 이름 @p sourceLabel)에 적고 읽기 끝에서 낸다.
+         */
+        [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
+        /** @brief "nodes" 의 노드를 읽어 목록에 더합니다. 깨진 노드는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
+        [[nodiscard]] bool loadNodesFromXML( const XMLNode& root, ValidationContext& context );
+        /** @brief "comments" 의 주석 상자를 읽어 목록에 더합니다. id 가 1 미만이거나 겹치면 @p context 에 오류를 적고 false 를 돌려줍니다. */
+        [[nodiscard]] bool parseComments( const XMLNode& root, ValidationContext& context );
+        /** @brief "links" 의 링크를 읽어 목록에 더합니다. 깨진 링크는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
+        [[nodiscard]] bool parseLinks( const XMLNode& root, ValidationContext& context );
+        /** @brief "bone_masks" 를 읽어 목록에 더합니다. 이름이 비거나 겹치거나 본문이 깨졌으면 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
+        [[nodiscard]] bool parseBoneMasks( const XMLNode& root, ValidationContext& context );
+        /** @brief "layers" 를 읽어 목록에 더합니다(`parseBoneMasks` 뒤에 부른다 — 마스크 이름을 확인한다). 깨진 레이어는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
+        [[nodiscard]] bool parseLayerDefs( const XMLNode& root, ValidationContext& context );
+        /** @brief 노드의 "blend_space" 객체를 읽습니다. 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] static bool parseBlendSpace( const XMLNode& blendSpaceXML, AnimationGraphNode& inoutNode, ValidationContext& context );
+        /** @brief 노드의 "pose_node" 객체를 읽습니다. 모르는 종류면 @p context 에 오류를 적고 false 입니다. 종류가 요구하는 값은 종류의 계약이 알린다. */
+        [[nodiscard]] static bool parsePoseNode( const XMLNode& poseNodeXML, AnimationGraphNode& inoutNode, ValidationContext& context );
+        /** @brief "bone_masks" 와 "layers" 를 읽습니다. 이름이 비거나 겹치거나, 레이어가 없는 마스크를 가리키면 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] bool parseLayers( const XMLNode& root, ValidationContext& context );
         /** @brief "bone_masks" 와 "layers" 를 씁니다. */
         void writeLayers( const XMLNode& root ) const;
         /** @brief 노드 하나(블렌드 스페이스 · 포즈 노드 포함)를 씁니다. */

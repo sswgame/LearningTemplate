@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Profiling/FrameProfileReport.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -32,7 +32,7 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     const AbsolutePath path = test::makeScratchPath( "report.profile.json" );
     SW_REQUIRE_TRUE( report.saveToFile( path ) );
     string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text.find( "\"_allocationsPerFrameX10\"" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "\"_schemaVersion\"" ) != string::npos );
 

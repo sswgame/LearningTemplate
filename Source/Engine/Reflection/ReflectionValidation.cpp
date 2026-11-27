@@ -3,10 +3,11 @@
 #include "Engine/Reflection/ReflectionValidation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
-#include "Engine/Reflection/ReflectionContainers.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
@@ -138,19 +139,74 @@ namespace sw
     {
     }
 
+    ValidationContext::ValidationContext( const string_view sourceLabel )
+        : ValidationContext()
+    {
+        _sourceLabel = string( sourceLabel );
+    }
+
     void ValidationContext::addError( const string_view message )
     {
-        add( ValidationSeverity::Error, message, ValidationPropertyEdit{} );
+        add( ValidationSeverity::Error, nullptr, message, ValidationPropertyEdit{} );
     }
 
     void ValidationContext::addWarning( const string_view message )
     {
-        add( ValidationSeverity::Warning, message, ValidationPropertyEdit{} );
+        add( ValidationSeverity::Warning, nullptr, message, ValidationPropertyEdit{} );
+    }
+
+    bool ValidationContext::report() const
+    {
+        for ( const ValidationIssue& issue : _listIssue )
+        {
+            // id 는 적은 쪽이 글자 상수로 넘긴 것이다(`addError( pLogID, … )` 의 약속).
+            const utf8*    pLogID = issue._pLogID != nullptr ? issue._pLogID : "Validation.Issue";
+            const LogLevel level  = issue._severity == ValidationSeverity::Error ? LogLevel::Error : LogLevel::Warning;
+            if ( issue._sourceLabel.empty() )
+                SW_LOG_WRITE( level, pLogID, "%#", issue._message );
+            else
+                SW_LOG_WRITE( level, pLogID, "%#: %#", issue._sourceLabel, issue._message );
+        }
+        return hasError() == false;
+    }
+
+    expected<void> ValidationContext::toExpected() const
+    {
+        if ( hasError() == false )
+            return {};
+        Error error{ ErrorKind::InvalidArgument, "the data does not pass validation" };
+        if ( _sourceLabel.empty() == false )
+            error.appendDetail( _sourceLabel ).appendDetail( ": " );
+        error.appendDetail( joinMessages() );
+        return unexpected( error );
+    }
+
+    string ValidationContext::joinMessages() const
+    {
+        string result;
+        for ( const ValidationIssue& issue : _listIssue )
+        {
+            if ( result.empty() == false )
+                result.append( "\n" );
+            result.append( issue._message );
+        }
+        return result;
     }
 
     bool ValidationContext::hasError() const noexcept
     {
         return VectorUtil::containsBy<&ValidationIssue::_severity>( _listIssue, ValidationSeverity::Error );
+    }
+
+    uint32 ValidationContext::countWithLogID( const utf8* const pLogID ) const
+    {
+        uint32 count = 0;
+        for ( const ValidationIssue& issue : _listIssue )
+        {
+            if ( issue._pLogID != nullptr && StringUtil::equals( issue._pLogID, pLogID ) )
+                ++count;
+        }
+        return count;
     }
 
     void ValidationContext::setSource( const uint64 sourceID, const string_view sourceLabel )
@@ -165,7 +221,7 @@ namespace sw
         _propertyName = propertyName;
     }
 
-    void ValidationContext::add( const ValidationSeverity severity, const string_view message, const ValidationPropertyEdit& fix )
+    void ValidationContext::add( const ValidationSeverity severity, const utf8* const pLogID, const string_view message, const ValidationPropertyEdit& fix )
     {
         ValidationIssue issue;
         issue._fix = fix;
@@ -181,6 +237,7 @@ namespace sw
         issue._typeName     = _typeName;
         issue._propertyName = _propertyName;
         issue._sourceID     = _sourceID;
+        issue._pLogID       = pLogID;
         issue._severity     = severity;
         _listIssue.push_back( std::move( issue ) );
     }

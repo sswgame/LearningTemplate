@@ -5,12 +5,12 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Input/UIClipboardSubsystem.h"
-#include "Engine/UI/Screen/UIGlobalCommandRegistry.h"
-#include "Engine/UI/UISystem.h"
+#include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/PlatformClipboard.h"
@@ -24,7 +24,7 @@ namespace sw
 
     void UIPlatformBinding::install( GenericWindow* pWindow, bool bEditor )
     {
-        UISystem* pUI = engine::findSubsystem<UISystem>();
+        UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
         if ( pUI == nullptr )
             return;
         if ( PlatformClipboard::isAvailable() )
@@ -39,12 +39,12 @@ namespace sw
         // 스크린 리더: 창의 접근성 요청(Windows `WM_GETOBJECT`)에 런타임 UI 로 답한다. 이 플랫폼에 연결이 없으면 nullptr 이고 UI 는 그대로 동작한다.
         if ( pWindow != nullptr )
             engine::getSubsystem<UIAccessibilitySubsystem>().setBridge( UIAccessibilityBridgeFactory::createForWindow( *pUI, *pWindow ) );
-        _quitCommandRegistration = engine::getSubsystem<UIGlobalCommandRegistry>().registerCommand( hashed_string( UIGlobalCommandRegistry::kQuitGame ), SW_DELEGATE_METHOD( UICommandDelegate, &UIPlatformBinding::onQuitGameCommand, this ) );
+        _quitCommandRegistration = engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().registerCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kQuitGame ), SW_DELEGATE_METHOD( UICommandDelegate, &UIPlatformBinding::onQuitGameCommand, this ) );
     }
 
     void UIPlatformBinding::remove()
     {
-        UISystem* pUI = engine::findSubsystem<UISystem>();
+        UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
         if ( pUI == nullptr )
             return;
         engine::getSubsystem<UIClipboardSubsystem>().setAPI( UIClipboardAPI{} );
@@ -56,6 +56,6 @@ namespace sw
     {
         SW_LOG_INFO_ID( "App.QuitRequested", "Quit requested from the pause menu" );
         // 엔진 루프를 쥐지 않고 종료 요청 서비스로 낸다 — `Engine::requestQuit` 도 같은 서비스로 간다.
-        engine::getSubsystem<QuitRequest>().request( ProcessExitCode::Passed );
+        engine::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::Passed );
     }
 } // namespace sw

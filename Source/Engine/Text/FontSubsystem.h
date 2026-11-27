@@ -10,7 +10,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
@@ -20,15 +20,15 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Text/FontCatalog.h"
+#include "Engine/Text/FontCatalogDef.h"
+#include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphCache.h"
 #include "Engine/Text/IFontRasterizer.h"
 #include "Engine/Text/SystemFontLocator.h"
-#include "Engine/Text/TextTypes.h"
 
 namespace sw
 {
-    class LocalizationManager;
+    class LocalizationSubsystem;
 } // namespace sw
 
 namespace sw
@@ -84,7 +84,7 @@ namespace sw
          * @brief 래스터라이저(테스트는 결정적인 가짜)와 문화권 출처를 주입합니다.
          * @param pLocalization 대체 목록을 묻는 곳. nullptr 이면 문화권 대체 없이 카탈로그 기본 연쇄만 씁니다(부를 때 전역 표를 찾지 않습니다).
          */
-        explicit FontSubsystem( unique_ptr<IFontRasterizer> rasterizer, const LocalizationManager* pLocalization = nullptr );
+        explicit FontSubsystem( unique_ptr<IFontRasterizer> rasterizer, const LocalizationSubsystem* pLocalization = nullptr );
         ~FontSubsystem() override;
 
         FontSubsystem( const FontSubsystem& )            = delete;
@@ -142,7 +142,7 @@ namespace sw
         };
         /** @brief 패밀리 이름으로 면을 엽니다. 저장소 패밀리를 먼저, 시스템 패밀리를 다음으로 봅니다. 못 찾으면 kInvalidFontFaceID 를 반환하고 처음 한 번 경고합니다. 결과(없음 포함)를 캐시합니다. */
         FontFaceID openFamilyFace( string_view family, FontWeight weight, FontSlant slant, uint8& outFauxBold, uint8& outFauxItalic );
-        /** @brief 폰트 파일 하나를 엽니다. 등록한 메모리 파일, 리소스, 절대 경로 순서로 찾습니다. 같은 (경로, 면 번호)는 한 번만 엽니다. */
+        /** @brief 폰트 파일 하나를 엽니다. 등록한 메모리 파일, 에셋, 절대 경로 순서로 찾습니다. 같은 (경로, 면 번호)는 한 번만 엽니다. */
         FontFaceID openFontFile( const AssetID& assetID, uint32 faceIndex, bool bAssetPath );
         /** @brief 처음이면 경고를 남기고 true 입니다(키 하나에 한 번). */
         bool markWarnedOnce( const string& key );
@@ -158,7 +158,7 @@ namespace sw
         unordered_map<string, vector<uint8>>    _mapMemoryFile;       ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
         OnceKeySet                              _warnedOnce;          ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
         SystemFontLocator                       _systemFontLocator;   ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)
-        const LocalizationManager*              _pLocalization;       ///< 문화권 출처(생성자 주입, 엔진 서브시스템은 `initializeSubsystem` 이 한 번 받음. nullptr = 대체 없음)
+        const LocalizationSubsystem*            _pLocalization;       ///< 문화권 출처(생성자 주입, 엔진 서브시스템은 `initializeSubsystem` 이 한 번 받음. nullptr = 대체 없음)
         uint8                                   _bInitialized : 1;    ///< 기본 패밀리를 열었는지 나타냅니다.
 
         SW_SUBSYSTEM_SLOT( FontSubsystem, Required );

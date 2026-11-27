@@ -9,7 +9,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Console/DebugHUDRegistry.h"
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -46,9 +46,9 @@ namespace sw
                     return;
                 }
                 writer.addLine( "target", pCircuit->getOwner() != nullptr ? string( pCircuit->getOwner()->getName().c_str() ) : string( "?" ) );
-                for ( const string& error : pCircuit->getErrors() )
+                for ( const ValidationIssue& issue : pCircuit->getIssues() )
                 {
-                    writer.addLine( "error", error );
+                    writer.addLine( "error", issue._message );
                 }
                 if ( pCircuit->getCircuit().isBuilt() == false )
                 {

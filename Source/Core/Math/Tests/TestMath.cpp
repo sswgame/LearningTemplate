@@ -3,7 +3,7 @@
 
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/AABB.h"
-#include "Core/Math/DeterministicRandom.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
@@ -11,7 +11,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Math/XorShift32.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
 

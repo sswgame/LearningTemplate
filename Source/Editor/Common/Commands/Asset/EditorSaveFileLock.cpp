@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 
@@ -27,7 +27,7 @@ namespace sw::editor
 
             static AbsolutePath getLedgerPath() { return getLedgerFolder().join( to_string( Process::getCurrentProcessID() ) ); }
 
-            /** @brief 잠근 파일 글(파일마다 글, 없던 파일은 빈 값)입니다. 사라질 때(소멸 · `EditorStateStore::resetAll`) 쓰기를 되돌린다 — 시나리오가 어떻게 끝나든 잠금이 남지 않게. */
+            /** @brief 잠근 파일 글(파일마다 글, 없던 파일은 빈 값)입니다. 사라질 때(소멸 · `EditorStateSubsystem::resetAll`) 쓰기를 되돌린다 — 시나리오가 어떻게 끝나든 잠금이 남지 않게. */
             struct LockState
             {
                 vector<pair<AbsolutePath, optional<string>>> _listLockedText;
@@ -67,20 +67,20 @@ namespace sw::editor
         for ( const DiskPath& path : listSavePath )
             ledger.appendFormat( "%#\n", path.str() );
         const AbsolutePath ledgerPath = Internal::getLedgerPath();
-        if ( FileUtil::writeTextFile( ledgerPath, ledger.view() ) == false )
+        if ( FileUtil::writeTextFile( ledgerPath, ledger.view() ).has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the lock ledger", ledgerPath.str() } );
         for ( const DiskPath& savePath : listSavePath )
         {
             const AbsolutePath path = FileUtil::toDiskPath( savePath.str() ); // 버전 관리의 잠금 흉내다 — 내용은 쓰지 않고 속성만 바꾼다
             string             text;
             const bool         bExists = FileUtil::isRegularFile( path );
-            if ( bExists && FileUtil::readTextFile( path, text ) == false )
+            if ( bExists && FileUtil::readTextFile( path, text ).has_value() == false )
             {
                 Internal::releaseAll( state );
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a file to lock", path.str() } );
             }
             state._listLockedText.emplace_back( path, bExists ? optional<string>{ std::move( text ) } : nullopt );
-            if ( bExists && FileUtil::setWritable( path, false ) == false )
+            if ( bExists && FileUtil::setWritable( path, false ).has_value() == false )
             {
                 Internal::releaseAll( state );
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not make a file read-only", path.str() } );
@@ -100,7 +100,7 @@ namespace sw::editor
             if ( bExists )
                 (void)FileUtil::setWritable( path, true ); // 견주기보다 먼저 푼다
             string     text;
-            const bool bSame = savedText.has_value() ? ( bExists && FileUtil::readTextFile( path, text ) && text == *savedText ) : bExists == false;
+            const bool bSame = savedText.has_value() ? ( bExists && FileUtil::readTextFile( path, text ).has_value() && text == *savedText ) : bExists == false;
             if ( bSame == false && changedPath.has_value() == false )
                 changedPath = path;
         }
@@ -116,7 +116,7 @@ namespace sw::editor
         {
             int32      processID = 0;
             string     ledger;
-            const bool bParsed = StringUtil::parseInt( FileUtil::getFileNamePart( ledgerPath.str() ), processID );
+            const bool bParsed = StringUtil::parseInt( PathText::getFileNamePart( ledgerPath.str() ), processID );
             const bool bStale  = bParsed && ( processID == Process::getCurrentProcessID() || Process::isProcessAlive( processID ) == false );
             if ( bStale == false || FileUtil::readOptionalTextFile( ledgerPath, ledger ) != OptionalFileRead::Read )
                 continue; // 살아 있는 다른 프로세스의 잠금이거나 그사이 지워졌다(못 읽은 것은 읽기가 알렸다)

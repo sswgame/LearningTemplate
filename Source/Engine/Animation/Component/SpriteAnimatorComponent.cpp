@@ -6,8 +6,8 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
-#include "Engine/Animation/Notify/AnimationNotifyListener.h"
-#include "Engine/Animation/Scene/AnimationSystem.h"
+#include "Engine/Animation/Notify/IAnimationNotifyListener.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -21,7 +21,7 @@ namespace sw
                        ( sizeof( SceneComponent ) + sizeof( string ) + sizeof( AssetRef<AnimationGraphAsset> ) + sizeof( AnimationGraphAsset ) + sizeof( vector<string> ) + sizeof( float32 ) +
                          sizeof( SpriteAnimatorClipSource ) + sizeof( SpriteClipPlayable ) + sizeof( AnimationGraphPlayer ) + sizeof( vector<AnimationFiredNotify> ) +
                          sizeof( IAnimationNotifyListener* ) + sizeof( SpriteAnimatorLODClient ) + sizeof( Subscription ) + sizeof( int32 ) * 3 + sizeof( uint32 ) + sizeof( AnimationLODState ) +
-                         sizeof( const SpriteClipAsset* ) + sizeof( AnimationSystem* ) + sizeof( uint8 ) + alignof( SpriteAnimatorComponent ) - 1 ) /
+                         sizeof( const SpriteClipAsset* ) + sizeof( AnimationSubsystem* ) + sizeof( uint8 ) + alignof( SpriteAnimatorComponent ) - 1 ) /
                            alignof( SpriteAnimatorComponent ) * alignof( SpriteAnimatorComponent ),
                    "SpriteAnimatorComponent has padding between fields (or a field was added without adding its size here)" );
 
@@ -145,7 +145,7 @@ namespace sw
     void SpriteAnimatorComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _pAnimationSystem = &manager.getSubsystem<AnimationSystem>();
+        _pAnimationSystem = &manager.getSubsystem<AnimationSubsystem>();
         _lodRegistration  = _pAnimationSystem->registerLODClient( &_lodClient );
         _updatePhase      = _pAnimationSystem->takeUpdatePhase();
     }

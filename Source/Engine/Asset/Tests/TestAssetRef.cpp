@@ -1,12 +1,12 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/Tests/AssetRefTestTypes.h"
+#include "Engine/Asset/Tests/AssetRefSample.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
-#include "Engine/Reflection/ReflectionMetadata.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"

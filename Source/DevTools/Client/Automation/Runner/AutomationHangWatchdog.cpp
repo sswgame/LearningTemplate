@@ -18,7 +18,7 @@
 
 #include "Engine/Automation/AutomationResult.h"
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
-#include "Engine/Console/DevCommandRegistry.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Serialization/JSON/JSONWriter.h"
 
 #include <algorithm>

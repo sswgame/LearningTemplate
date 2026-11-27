@@ -8,8 +8,8 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 
 #include "Engine/Reflection/EnumInfo.h"
+#include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionContainers.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -118,7 +118,7 @@ namespace sw::editor
                     return false;
                 // 위젯은 `UIMin` · `UIMax` 안에서 움직이고, 값은 항상 `Min` · `Max` 로 제한한다(`PropertyGridNumericRange` — 직접 입력이 범위 밖일 수 있다).
                 const PropertyGridNumericRange range = PropertyGridLayout::getNumericRange( prop, ObjectAddress{ slot._instance } );
-                return ReflectedValueUtil::writeNumber( static_cast<ReflectBuiltinIndex>( pBuiltin->_index ), pMember, PropertyGridLayout::clampToAllowedRange( range, storedValue ) );
+                return reflect::writeNumber( static_cast<ReflectBuiltinIndex>( pBuiltin->_index ), pMember, PropertyGridLayout::clampToAllowedRange( range, storedValue ) );
             }
 
             static bool setText( const Slot& slot, const string& text )

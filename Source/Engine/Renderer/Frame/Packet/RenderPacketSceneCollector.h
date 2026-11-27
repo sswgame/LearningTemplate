@@ -8,12 +8,12 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Environment/Sky/SkyLight.h"
+#include "Engine/Environment/Sky/SkyLightCache.h"
 #include "Engine/Graphics/Lighting/LensFlareAsset.h"
 #include "Engine/Graphics/View/LODView.h"
 #include "Engine/Graphics/View/RenderViewSettings.h"
@@ -29,7 +29,7 @@ namespace sw
     class GPUUploadQueue;
     class IRHIDevice;
     class Scene;
-    class UISystem;
+    class UISubsystem;
 
     /** @brief 씬 패킷 하나가 보는 시점과 출력입니다(미리보기 · 화면 밖 캡처 — `RenderPacketSceneCollector::fillSceneView`). */
     struct RenderSceneViewDesc
@@ -95,6 +95,8 @@ namespace sw
         void collectLensFlares( RenderFramePacket& packet, const Scene& activeScene );
         /** @brief 켜진 데칼(`DecalComponent`)의 그리기 값을 그리는 차례(`_sortOrder`)로 패킷에 싣습니다. */
         static void collectDecals( RenderFramePacket& packet, const Scene& activeScene );
+        /** @brief 켜진 지역 안개 볼륨(`LocalFogVolumeComponent`)의 값을 등록 순서로 패킷에 싣습니다. 상한 · 화면 거르기는 렌더 스레드가 한다(`FrameRenderer::uploadLocalFogVolumes`). */
+        static void collectLocalFogVolumes( RenderFramePacket& packet, const Scene& activeScene );
         /**
          * @brief 그림자 배치(아틀라스 칸 · 캐스케이드 · 점광 · 스폿 타일)를 만듭니다. 카메라가 정해진 뒤에 부릅니다 — `_shadowViewDistance` 를 준 빛은 볼륨을 카메라가 보는 곳에 맞춘다.
          * @details 텍셀 스냅 · 바이어스는 렌더 스레드가 그릴 캐스케이드 칸과 같은 해상도로 측정한다.
@@ -116,7 +118,7 @@ namespace sw
          * @brief 패킷의 GPU 투영 마커(`CanvasFrameData::_listMarker`) 중 활성 씬의 메시에 붙은 것에 GPUScene 인스턴스 칸을 풉니다(스냅샷 · 캔버스를 채운 뒤).
          * @details 마커가 속한 관리자가 활성 씬의 것이 아니거나 칸을 못 찾으면 기록은 월드 점을 쓴다(`_instanceSlot` 이 비어 있다).
          */
-        void resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISystem* pUISystem, const Scene* pActiveScene ) const;
+        void resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISubsystem* pUISystem, const Scene* pActiveScene ) const;
 
     private:
         /** @brief 스냅샷을 짓고(추가 뷰의 투명 순서 포함) 업로드를 요청한 뒤 패킷에 내보냅니다. 인스턴스 LOD 설정은 부르는 쪽이 먼저 정한다. */

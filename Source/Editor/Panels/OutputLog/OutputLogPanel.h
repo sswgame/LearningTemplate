@@ -30,7 +30,7 @@ namespace sw::editor
     public:
         /** @brief 로그 사본의 할당 태그입니다 — 어느 스레드 · 어느 스코프에서 쓴 로그든 콘솔이 보관하는 사본은 에디터 몫이다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Editor;
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "console";
 
         // ------------------------------------------------------------------------------
@@ -129,7 +129,7 @@ namespace sw::editor
         EditorLogTagFilter                         _tagFilter;
         uint32                                     _cachedTagRevision;
         mutex                                      _entriesMutex;
-        shared_ptr<const AutomationLogPolicy>      _pScenarioLogPolicy;            ///< 시나리오 세션의 로그 선언(`AutomationSession::getLogPolicy`) — 구독 전에 한 번 정하고 바꾸지 않는다. 세션이 없으면 nullptr
+        shared_ptr<const AutomationLogPolicy>      _pScenarioLogPolicy;            ///< 시나리오 세션의 로그 선언(`AutomationSessionSubsystem::getLogPolicy`) — 구독 전에 한 번 정하고 바꾸지 않는다. 세션이 없으면 nullptr
         Subscription                               _logListenerSubscription;       ///< 전역 로그 리스너. 소멸자 · `shutdown` 이 항목보다 먼저 푼다(콜백이 항목을 만진다)
         uint64 _errorSerial                        SW_GUARDED_BY( _entriesMutex ); ///< 받은 오류 행의 누계
         uint64 _entrySerial                        SW_GUARDED_BY( _entriesMutex ); ///< 받은 행의 누계

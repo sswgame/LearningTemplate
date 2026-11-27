@@ -10,14 +10,14 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Input/DebugKeyActions.h"
-#include "Engine/Input/InputManager.h"
+#include "Engine/Input/DebugKeyActionsSubsystem.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
 
@@ -30,7 +30,7 @@ namespace sw::editor
     {
     }
 
-    bool EditorShortcutMap::connect( InputManager& input )
+    bool EditorShortcutMap::connect( InputSubsystem& input )
     {
         _map.setInputManager( &input );
         // 게임 뷰가 포커스여도(F8 플레이 빠져나오기 · F9 스크린샷) 에디터 도구 창이 포커스여도 키를 본다. 셸 · UI 맵은 도구 포커스 동안 키를 보지 않는다.
@@ -50,7 +50,7 @@ namespace sw::editor
     void EditorShortcutMap::rebuildIfExtensionsChanged()
     {
         if ( EditorExtensionRegistry<EditorInputMapRegistration>::getList().getGeneration() != _syncedMapGeneration && rebuildMap() == false )
-            SW_LOG_ERROR_ID( "Editor.EditorInputActionsEditorInputMap2", "EditorInputActions: the editor input map could not be rebuilt after an extension module changed - see above" );
+            SW_LOG_ERROR_ID( "Editor.EditorInputActionsEditorInputMap2", "EditorInputActionSubsystem: the editor input map could not be rebuilt after an extension module changed - see above" );
     }
 
     bool EditorShortcutMap::rebuildMap()
@@ -62,7 +62,7 @@ namespace sw::editor
         const string& basePath = getEditorToolDefaults()._editorInputMap.get();
         if ( _map.loadFromAsset( AssetID{ basePath } ) == false )
         {
-            SW_LOG_ERROR_ID( "Editor.EditorInputActionsEditorInputMap", "EditorInputActions: the editor input map '%#' could not be read - the editor has no shortcuts", basePath.c_str() );
+            SW_LOG_ERROR_ID( "Editor.EditorInputActionsEditorInputMap", "EditorInputActionSubsystem: the editor input map '%#' could not be read - the editor has no shortcuts", basePath.c_str() );
             return false;
         }
         bool bValid = true;
@@ -71,7 +71,7 @@ namespace sw::editor
             const EditorInputMapRegistration& row = MapRegistry::getAt( index );
             if ( _map.appendFromAsset( AssetID{ row._pAssetPath } ) == false )
             {
-                SW_LOG_ERROR_ID( "Editor.EditorInputActionsExtensionInputMap", "EditorInputActions: the extension input map '%#' (%#) could not be appended (listed above)", row._pAssetPath, row._pID );
+                SW_LOG_ERROR_ID( "Editor.EditorInputActionsExtensionInputMap", "EditorInputActionSubsystem: the extension input map '%#' (%#) could not be appended (listed above)", row._pAssetPath, row._pID );
                 bValid = false;
             }
         }
@@ -83,7 +83,7 @@ namespace sw::editor
                 hashed_string other{};
                 if ( _map.findSameLayerInputConflict( action, bindIndex, other ) == false )
                     continue;
-                SW_LOG_ERROR_ID( "Editor.EditorInputActionsShareInputLayer", "EditorInputActions: '%#' and '%#' share an input in layer '%#' - fix %#", action.c_str(), other.c_str(),
+                SW_LOG_ERROR_ID( "Editor.EditorInputActionsShareInputLayer", "EditorInputActionSubsystem: '%#' and '%#' share an input in layer '%#' - fix %#", action.c_str(), other.c_str(),
                                  _map.findBindingLayer( action, bindIndex ).c_str(), basePath.c_str() );
                 bValid = false;
             }
@@ -91,8 +91,8 @@ namespace sw::editor
         if ( bValid == false )
             return false;
         // 사용자 재배치(옛 `Shortcuts.json` 은 읽지 않는다). 낡은 줄은 경고하고 건너뛴다.
-        if ( DebugKeyActions::loadUserBindings( _map, getUserBindingsPath() ) == false )
-            SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould", "EditorInputActions: the user bindings '%#' could not be read - the default shortcuts are used", getUserBindingsPath().c_str() );
+        if ( DebugKeyActionsSubsystem::loadUserBindings( _map, getUserBindingsPath() ) == false )
+            SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould", "EditorInputActionSubsystem: the user bindings '%#' could not be read - the default shortcuts are used", getUserBindingsPath().c_str() );
         return true;
     }
 
@@ -270,7 +270,7 @@ namespace sw::editor
         {
             hashed_string conflictAction;
             if ( _map.findSameLayerInputConflict( actionName, bindIndex, conflictAction ) )
-                SW_LOG_WARNING_ID( "EditorInputActions.ResetShortcutConflict", "The default shortcut of '%#' is also bound to '%#' - both fire on one press", actionName.c_str(), conflictAction.c_str() );
+                SW_LOG_WARNING_ID( "EditorInputActionSubsystem.ResetShortcutConflict", "The default shortcut of '%#' is also bound to '%#' - both fire on one press", actionName.c_str(), conflictAction.c_str() );
         }
     }
 
@@ -308,8 +308,8 @@ namespace sw::editor
 
     void EditorShortcutMap::saveUserBindings() const
     {
-        if ( DebugKeyActions::saveUserBindings( _map, getUserBindingsPath() ) == false )
-            SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould2", "EditorInputActions: the user bindings '%#' could not be written", getUserBindingsPath().c_str() );
+        if ( DebugKeyActionsSubsystem::saveUserBindings( _map, getUserBindingsPath() ) == false )
+            SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould2", "EditorInputActionSubsystem: the user bindings '%#' could not be written", getUserBindingsPath().c_str() );
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).

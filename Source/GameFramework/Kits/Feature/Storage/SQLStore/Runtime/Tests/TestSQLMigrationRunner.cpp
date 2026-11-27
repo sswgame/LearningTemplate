@@ -1,13 +1,13 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
-#include "Core/Time/TimePoint.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/UnixMilliseconds.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriver.h"
+#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/Tests/FakeSQLDriver.h"
@@ -47,7 +47,7 @@ namespace
             _folderID = string( folderID.view() );
         }
 
-        void write( string_view fileName, string_view text ) { SW_EXPECT_TRUE( FileUtil::writeTextFile( _diskFolder.join( fileName ), text ) ); }
+        void write( string_view fileName, string_view text ) { SW_EXPECT_TRUE( FileUtil::writeTextFile( _diskFolder.join( fileName ), text ).has_value() ); }
 
         /** @brief `<Migration _name="…" />` 를 이름마다 적은 목록 파일을 씁니다. */
         void writeList( std::initializer_list<const utf8*> listName )

@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"
@@ -17,6 +17,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 필드 값의 타입입니다. */
@@ -132,7 +133,7 @@ namespace sw
         TelemetrySchema();
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName = {} );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         void               clear();
 
         const TelemetryEventDef*         findEvent( const hashed_string& eventID ) const;
@@ -141,7 +142,7 @@ namespace sw
         int32                            getVersion() const { return _version; }
 
     private:
-        [[nodiscard]] bool loadRoot( const XMLNode& root, string_view sourceName );
+        [[nodiscard]] bool loadRoot( const XMLNode& root, ValidationContext& context );
 
     private:
         vector<TelemetryEventDef> _listEvent;

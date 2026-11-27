@@ -2,7 +2,7 @@
  * @file PackEngineSettings.h
  * @brief 게임 팩의 `data/gamesettings.xml` 안 `<Engine>` 요소입니다 — 엔진이 읽는 게임별 설정(창 제목 · 렌더 파이프라인 · 사용자 설정과 텔레메트리 스키마 · UI 규칙)입니다.
  * @details 게임 하나의 설정 원본은 팩의 그 파일 하나다. 요소마다 읽는 계층이 하나다 — `<Engine>` 은 이 구조체(엔진), 나머지 표준 칸은 `GameSettings`(GameFramework),
- *          `<Defaults>` 는 `ComponentDefaults` 가 읽는다. 호스트 프리셋(`GameConfig`)은 팩을 찾는 팩 루트만 가진다.
+ *          `<Defaults>` 는 `ComponentDefaultsSubsystem` 가 읽는다. 호스트 프리셋(`GameConfig`)은 팩을 찾는 팩 루트만 가진다.
  *          유니티 Player Settings(제품 이름) · Graphics(렌더 파이프라인 에셋), 언리얼 `DefaultGame.ini` 의 프로젝트 설정 자리다.
  *
  *          쓰는 법:
@@ -16,7 +16,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -28,7 +28,7 @@ namespace sw
      * @struct PackEngineSettings
      * @brief 팩 `gamesettings.xml` 의 `<Engine>` 요소입니다. 경로 칸은 도메인을 포함한 에셋 id(`game/<팩>/data/…`)입니다.
      * @details 경로 칸은 선택이다 — 적지 않으면 `DataPath` 가 "읽지 않음" 으로 남고, 그 뜻은 칸마다 적은 대로(엔진 기본 · 없음)다. 비었는지는 `isSet` 으로 묻는다
-     *          (`get` 은 Debug 에서 어서션이 난다). 창 제목은 필수다. 모르는 속성 · 자식은 로드 오류다(`ConfigManager::readConfigXMLElement`).
+     *          (`get` 은 Debug 에서 어서션이 난다). 창 제목은 필수다. 모르는 속성 · 자식은 로드 오류다(`ConfigSubsystem::readConfigXMLElement`).
      */
     REFLECT()
     struct SW_API PackEngineSettings
@@ -68,8 +68,8 @@ namespace sw
         DataPath _uiPauseMenu; ///< 일시정지 메뉴 문서입니다. 없으면 엔진 기본(`EngineDefaultAssets::_uiPauseMenu`)이고, `_bUIPauseMenu` 가 켜졌을 때만 씁니다
 
         /**
-         * @brief 이 게임의 덮어쓰기 층 뿌리(에셋 id 폴더, 아래 층이 먼저)입니다(`AssetLayers`). 리소스 `X` 를 읽을 때 `<뿌리>/X` 가 있으면 원본 위에 얹는다.
-         * @details 공용 도메인(`common` · `engine`)의 리소스를 게임마다 다르게 쓰면서 파일을 베끼지 않는 자리다(언리얼 팩 우선순위 · Composite Data Table). 비면 층이 없다.
+         * @brief 이 게임의 덮어쓰기 층 뿌리(에셋 id 폴더, 아래 층이 먼저)입니다(`AssetLayers`). 에셋 `X` 를 읽을 때 `<뿌리>/X` 가 있으면 원본 위에 얹는다.
+         * @details 공용 도메인(`common` · `engine`)의 에셋을 게임마다 다르게 쓰면서 파일을 베끼지 않는 자리다(언리얼 팩 우선순위 · Composite Data Table). 비면 층이 없다.
          */
         PROPERTY()
         vector<string> _listAssetLayer{};
@@ -83,7 +83,7 @@ namespace sw
 
         /**
          * @brief 게임마다 다른 사용자 설정 기본값입니다(설정 id → 값). 엔진 스키마의 기본값을 덮어씁니다.
-         * @details 플레이어가 바꾸지 않은 값만 따라갑니다. 모르는 id · 받을 수 없는 값은 기동 오류로 알립니다(`UserSettingsManager::setGameDefault`).
+         * @details 플레이어가 바꾸지 않은 값만 따라갑니다. 모르는 id · 받을 수 없는 값은 기동 오류로 알립니다(`UserSettingsSubsystem::setGameDefault`).
          */
         PROPERTY()
         map<string, string> _mapUserSettingDefault{};
@@ -94,7 +94,7 @@ namespace sw
          */
         [[nodiscard]] bool loadFromPack( const DataPath& packRoot );
         /** @brief `loadFromPack` 의 XML 문자열 버전입니다(테스트가 씁니다). @p sourceName 은 오류 로그에 씁니다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
         /** @brief 팩이 적은 @p packValue 가 있으면 그것, 없으면 엔진이 가진 @p engineValue 의 경로입니다(UI 규칙 칸 — 엔진 기본을 팩이 덮어쓴다). */
         [[nodiscard]] static const string& resolve( const DataPath& packValue, const DataPath& engineValue );

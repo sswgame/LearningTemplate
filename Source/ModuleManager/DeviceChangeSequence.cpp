@@ -6,12 +6,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Foundation/QuitRequest.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
 
 namespace sw
 {
-    bool DeviceChangeSequence::apply( IEngineRenderDriver& renderDriver, QuitRequest& quitRequest ) const
+    bool DeviceChangeSequence::apply( IEngineRenderDriver& renderDriver, QuitRequestSubsystem& quitRequest ) const
     {
         if ( renderDriver.hasPendingBackendChange() == false )
             return true;

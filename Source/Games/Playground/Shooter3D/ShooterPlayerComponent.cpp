@@ -3,15 +3,18 @@
 #include "Games/Playground/Shooter3D/ShooterPlayerComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Character/Hit/CharacterHit.h"
-#include "Engine/Character/Hit/MeleeHitWindow.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
+#include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
+#include "Engine/Environment/Reaction/SurfaceReactionSubsystem.h"
+#include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -19,15 +22,16 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
 #include "Engine/Telemetry/TelemetrySubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "GameFramework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
+#include "GameFramework/Runtime/Character/Combat/HitDecalComponent.h"
 #include "GameFramework/Runtime/Character/Combat/Killcam/KillcamComponent.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
@@ -92,9 +96,35 @@ namespace sw
             static constexpr const utf8* kSoundHitEnemy = "ShooterHitEnemy";
             static constexpr const utf8* kSoundHitCover = "ShooterHitCover";
 
-            // 맞음 표(projectiles.xml 의 `<Impact surface>`)의 표면 이름이다. 기동할 때 게임이 장전할 수 있는 모든 탄에 두 표면의 줄이 있는지 본다.
-            static constexpr const utf8* kSurfaceBody  = "Body";
-            static constexpr const utf8* kSurfaceCover = "Cover";
+            /**
+             * @brief 탄 맞음 줄 @p reaction 의 데칼을 세웁니다. 상자 · 바닥은 맞은 면(밖 법선 @p normal)에 붙이고, 몸(@p bodyID 가 0 이 아님)은 탄 방향 @p direction 뒤,
+             *        없으면 아래의 @p reach 안 움직이지 않는 면에 튄다(데칼은 투영이라 움직이는 몸 위에서 미끄러진다 — `HitDecalComponent::findSurface` 와 같은 면 찾기).
+             *        면 법선이 없으면 오류를 한 번 남기고 세우지 않는다(폴백 없음). 몸 뒤 · 아래에 면이 없으면(허공) 조용히 세우지 않는다.
+             */
+            static void placeHitDecal( GameObjectManager& manager, const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint64 bodyID, const float3& direction,
+                                       float32 reach )
+            {
+                float3 surfacePoint  = point;
+                float3 surfaceNormal = normal;
+                if ( bodyID != 0 )
+                {
+                    HitInfo hit;
+                    hit._point     = point;
+                    hit._direction = direction;
+                    CharacterRayHit surface;
+                    if ( HitDecalComponent::findSurface( manager, hit, reach, bodyID, surface ) == false )
+                        return;
+                    surfacePoint  = surface._point;
+                    surfaceNormal = surface._normal;
+                }
+                if ( surfaceNormal.getLengthSquared() <= MathUtil::kEpsilon )
+                {
+                    SW_LOG_ERROR_ONCE_ID( "ShooterPlayer.HitNormalMissing", "[Shooter] shot hit at (%#, %#, %#) has no surface normal - the hit decal is not placed", surfacePoint._x, surfacePoint._y,
+                                          surfacePoint._z );
+                    return;
+                }
+                manager.getSubsystem<SurfaceReactionSubsystem>().spawnDecal( reaction, surfacePoint, surfaceNormal );
+            }
 
             /** @brief 같은 오브젝트에서 컴포넌트 이름이 @p pName 인 T 를 반환합니다. 없으면 nullptr 입니다. */
             template <typename T>
@@ -129,7 +159,7 @@ namespace sw
             /** @brief 물리 설정 표에서 레이어 이름의 질의 비트입니다. 표가 없거나 이름이 없으면 false 입니다. */
             [[nodiscard]] static bool findLayerMask( const GameObjectManager& manager, const hashed_string& layer, uint32& outMask )
             {
-                const PhysicsSettings* pSettings  = manager.getSubsystem<ScenePhysics>().findSettings();
+                const PhysicsSettings* pSettings  = manager.getSubsystem<ScenePhysicsSubsystem>().findSettings();
                 const optional<uint8>  layerIndex = pSettings != nullptr ? pSettings->findLayerIndex( layer ) : optional<uint8>{};
                 if ( layerIndex.has_value() == false )
                     return false;
@@ -159,6 +189,7 @@ namespace sw
         , _meleeArc{ Radians::fromRadians( 1.4f ) }
         , _meleeDuration{ 0.25f }
         , _hitEffectLifetime{ 0.12f }
+        , _bodyDecalReach{ 2.5f }
         , _tracerLifetime{ 0.07f }
         , _muzzleFlashColor{ 4.0f, 2.8f, 0.8f, 1.0f }
         , _arrWeapon{}
@@ -232,6 +263,7 @@ namespace sw
         _meleeArc          = source._meleeArc;
         _meleeDuration     = source._meleeDuration;
         _hitEffectLifetime = source._hitEffectLifetime;
+        _bodyDecalReach    = source._bodyDecalReach;
         _tracerLifetime    = source._tracerLifetime;
         _muzzleFlashColor  = source._muzzleFlashColor;
         _bRemoteBody       = SW_TRUE;
@@ -688,7 +720,7 @@ namespace sw
             pending._projectileID  = loaded._projectileID;
             pending._tracerColor   = loaded._tracerColor;
             pending._tracerWidth   = loaded._tracerWidth;
-            pending._coverDistance = traceCover( gameMode, ray );
+            pending._coverDistance = traceCover( gameMode, ray, pending._coverNormal );
             pending._range         = loaded._range;
             pending._damage        = loaded._damage;
             pending._pierceCount   = loaded._pierceCount;
@@ -702,20 +734,32 @@ namespace sw
         camera.addRecoil( kick, kick * 0.25f * ( ( _shotCount % 2u ) == 0u ? 1.0f : -1.0f ) );
     }
 
-    float32 ShooterPlayerComponent::traceCover( const ShooterGameModeComponent& gameMode, const Ray& ray ) const
+    float32 ShooterPlayerComponent::traceCover( const ShooterGameModeComponent& gameMode, const Ray& ray, float3& outNormal ) const
     {
         float32 nearest     = _arrWeapon[_weaponIndex].getShot()._range;
         Ray     absoluteRay = ray; // 막는 상자 · 바닥은 절대 자리다
         absoluteRay._origin = gameMode.getOwner()->getManager()->getWorldOrigin().toAbsolute( ray._origin );
+        outNormal           = float3{};
         for ( const ShooterArenaBox& box : gameMode.getBoxes() )
         {
             float32 distance = 0.0f;
-            if ( Ray::intersectAABB( absoluteRay, box._min, box._max, nearest, distance ) && distance < nearest )
-                nearest = distance;
+            float3  normal{};
+            if ( box.intersectRay( absoluteRay, nearest, distance, normal ) && distance < nearest )
+            {
+                nearest   = distance;
+                outNormal = normal; // 돌린 상자면 돌린 면의 법선이다
+            }
         }
         // 바닥
         if ( ray._direction._y < -MathUtil::kLooseEpsilon )
-            nearest = MathUtil::min( nearest, -absoluteRay._origin._y / ray._direction._y );
+        {
+            const float32 floorDistance = -absoluteRay._origin._y / ray._direction._y;
+            if ( floorDistance < nearest )
+            {
+                nearest   = floorDistance;
+                outNormal = float3{ 0.0f, 1.0f, 0.0f };
+            }
+        }
         return nearest;
     }
 
@@ -728,9 +772,10 @@ namespace sw
         const bool bHasMask   = Internal::findLayerMask( manager, _hitboxLayer, hitboxMask );
         if ( bHasMask == false )
             SW_LOG_ERROR_ID( "ShooterPlayer.HitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - shots cannot hit enemies", _hitboxLayer.c_str() );
-        GameObject*              pOwner       = getOwner();
-        const uint64             ownerID      = pOwner != nullptr ? pOwner->getObjectID() : 0;
-        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        GameObject*                              pOwner        = getOwner();
+        const uint64                             ownerID       = pOwner != nullptr ? pOwner->getObjectID() : 0;
+        const ProjectileCatalog*                 pProjectiles  = game::findSubsystem<const ProjectileCatalog>();
+        const shared_ptr<const SurfaceKindTable> pSurfaceTable = SurfaceKindTable::findDefault(); // 못 읽으면 까닭을 남기고 탄착 섬광만 없다
         // 네트: 서버는 쏜 클라이언트가 보던 시각으로 되감아 정하고(랙 보정), 클라이언트는 탄도선 · 탄착만 예측한다 — 맞음을 전달하지 않는다.
         ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
         const bool               bRewound   = pNetPawn != nullptr && pNetPawn->isServer();
@@ -749,6 +794,8 @@ namespace sw
                 const ProjectileDef* pProjectile = pProjectiles != nullptr ? pProjectiles->find( shot._projectileID ) : nullptr;
                 float32              distance    = shot._coverDistance;
                 bool                 bHitBody    = false;
+                float3               hitNormal   = shot._coverNormal; ///< 탄이 멈춘 면의 밖 법선(몸이면 히트박스 면, 아니면 상자 · 바닥 면)
+                uint64               hitBodyID   = 0;                 ///< 탄이 멈춘 몸의 오브젝트(몸에 멈췄을 때만)
                 // 관통: 맞은 적 바로 뒤에서 남은 선분을 다시 묻는다(언리얼 SweepMulti 처럼 한 발의 명중을 차례로 모은다). 관통 수가 다하면 그 몸에서 멈추고,
                 // 더 맞을 적이 없으면 상자 · 바닥 · 사거리까지 간다. 명중은 킬캠 기록(판정 결과)으로도 남는다 — 연출은 다시 판정하지 않는다.
                 KillcamShot record;
@@ -772,14 +819,17 @@ namespace sw
                         if ( bPierced )
                         {
                             // 꿰뚫은 뒤 더 맞을 적이 없다 — 탄은 막는 것까지 간다.
-                            distance = shot._coverDistance;
-                            bHitBody = false;
+                            distance  = shot._coverDistance;
+                            bHitBody  = false;
+                            hitNormal = shot._coverNormal;
                         }
                         break;
                     }
                     const float32 hitDistance = travelled + rayHit._distance;
                     distance                  = hitDistance;
                     bHitBody                  = true;
+                    hitNormal                 = rayHit._normal;
+                    hitBodyID                 = rayHit._pObject->getObjectID();
                     KillcamHit killcamHit;
                     killcamHit._position = rayHit._point;
                     killcamHit._target   = rayHit._pObject->getHandle();
@@ -830,17 +880,21 @@ namespace sw
                     _lastTracerWidth      = shot._tracerWidth;
                     _lastTracerStartAhead = ( shot._muzzle - shot._ray._origin ).dot( shot._ray._direction );
                 }
-                // 탄착 효과는 탄과 표면의 조합이다(맞음 표). 표면 이름은 이 게임이 정한다: 적의 몸은 Body, 상자 · 바닥은 Cover.
-                const ProjectileImpactDef* pImpact =
-                    pProjectile != nullptr ? pProjectiles->findImpact( hashed_string( bHitBody ? Internal::kSurfaceBody : Internal::kSurfaceCover ), pProjectile->_tags ) : nullptr;
+                // 탄착 효과는 탄과 표면의 조합이다(표면 종류 표의 탄 맞음 줄). 표면 종류는 이 게임이 정한다: 적의 몸은 Flesh, 상자 · 바닥은 Default.
+                // shortcut: 맞은 콜라이더의 물리 재질(SurfaceSample::resolveHit)이 아니라 몸 · 엄폐 둘로 묻는다 — 아레나 소품마다 재질을 적으면 그 재질로 바꾼다.
+                const SurfaceKindDef* const pSurface =
+                    pProjectile != nullptr && pSurfaceTable != nullptr ? pSurfaceTable->findKind( hashed_string( bHitBody ? kSurfaceBody : kSurfaceCover ) ) : nullptr;
+                const SurfaceReactionDef* const pImpact = pSurface != nullptr ? pSurface->findReaction( SurfaceEvent::ProjectileHit, false, pProjectile->_tags ) : nullptr;
                 if ( distance < shot._range && pImpact != nullptr )
                 {
                     EffectRequest effect;
                     effect._position = end;
-                    effect._size     = pImpact->_size;
-                    effect._color    = pImpact->_color;
+                    effect._size     = pImpact->_effectSize;
+                    effect._color    = pImpact->_effectColor;
                     effect._lifetime = _hitEffectLifetime;
                     _listPendingEffect.push_back( effect );
+                    if ( pImpact->_decal.empty() == false )
+                        Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach );
                 }
                 if ( distance < shot._range )
                     bHitCover = bHitCover || ( bHitBody == false && manager.getWorldOrigin().toAbsolute( end )._y > 0.05f );

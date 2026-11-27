@@ -33,7 +33,8 @@
         "_rainOcclusionResolution": 1024,
         "_skyClouds": {
             "_viewStepCount": 80,
-            "_scatterOctaveCount": 8
+            "_scatterOctaveCount": 8,
+            "_resolutionDivisor": 2
         },
         "_textureStreaming": {
             "_uploadsPerFrame": 16,

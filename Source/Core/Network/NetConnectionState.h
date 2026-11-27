@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
@@ -48,7 +48,7 @@ namespace sw
 #define SW_NET_DISCONNECT_REASON( Name ) Name,
 #include "Core/Network/NetDisconnectReasonList.xxx"
 #undef SW_NET_DISCONNECT_REASON
-        Count ///< 사유가 아니라 개수다 — 서버 지표가 사유마다 시리즈를 이 값까지 만든다(`GameNetSession`). 사유는 표(`NetDisconnectReasonList.xxx`)에 줄로 더하고, 이름 표도 그 줄에서 나온다.
+        Count ///< 사유가 아니라 개수다 — 서버 지표가 사유마다 시리즈를 이 값까지 만든다(`GameNetSessionSubsystem`). 사유는 표(`NetDisconnectReasonList.xxx`)에 줄로 더하고, 이름 표도 그 줄에서 나온다.
     };
 
     SW_API const utf8* toString( NetDisconnectReason reason );

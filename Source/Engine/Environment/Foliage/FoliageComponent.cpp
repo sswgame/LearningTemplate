@@ -8,7 +8,7 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Automation/Watch/AutomationComponentWatch.h"
@@ -29,9 +29,10 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
-#include "Engine/Profiling/FrameProfiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
+#include "Engine/Visual/MeshLODSettings.h"
 
 namespace sw
 {
@@ -112,6 +113,67 @@ namespace sw
                     outListRadius.push_back( mesh != nullptr ? computeOriginRadius( *mesh ) : 0.0f );
                     outListMesh.push_back( std::move( mesh ) );
                 }
+            }
+
+            /**
+             * @brief 임포스터 쿼드 배치의 카드 메시입니다. 꼭짓점 넷은 경계 구 상자의 모서리라 컬링 상자가 구를 덮는다 — 셰이더(impostor.hlsl)는 x · y 부호만 읽고 판을 카메라로 세운다.
+             * @details 메시마다 하나다(구 중심 · 반지름이 메시마다 다르다). 절차 메시라 원본 파일이 없어 CPU 정점을 쥔다(`MeshCPUAccess::Keep`).
+             */
+            static shared_ptr<Mesh> makeImpostorCard( const MeshImpostor& impostor )
+            {
+                constexpr float32 arrCorner[4][3] = {
+                    {-1.0f, -1.0f, -1.0f},
+                    { 1.0f, -1.0f,  1.0f},
+                    { 1.0f,  1.0f, -1.0f},
+                    {-1.0f,  1.0f,  1.0f}
+                };
+                vector<MeshVertex> listVertex( 4 );
+                for ( uint32 corner = 0; corner < 4; ++corner )
+                {
+                    MeshVertex& vertex     = listVertex[corner];
+                    vertex                 = MeshVertex{};
+                    vertex._arrPosition[0] = impostor._center._x + arrCorner[corner][0] * impostor._radius;
+                    vertex._arrPosition[1] = impostor._center._y + arrCorner[corner][1] * impostor._radius;
+                    vertex._arrPosition[2] = impostor._center._z + arrCorner[corner][2] * impostor._radius;
+                    vertex._arrNormal[2]   = 1.0f;
+                    vertex._arrUV[0]       = arrCorner[corner][0] * 0.5f + 0.5f;
+                    vertex._arrUV[1]       = 0.5f - arrCorner[corner][1] * 0.5f;
+                    for ( float32& channel : vertex._arrColor )
+                        channel = 1.0f;
+                }
+                shared_ptr<Mesh> card = Mesh::create( MeshCPUAccess::Keep );
+                return card->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) ? card : nullptr;
+            }
+
+            /** @brief 메시 @p meshPath 의 임포스터 머티리얼입니다 — 엔진 기본 임포스터 머티리얼에 아틀라스 · 경계 구 · 프레임 격자 · 레이어 색을 싣는다. */
+            static unique_ptr<EnvironmentMaterial> makeImpostorMaterial( const FoliageLayer& layer, const MeshImpostor& impostor, string_view meshPath )
+            {
+                unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
+                (void)pMaterial->acquire( engine::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
+                pMaterial->setVector( hashed_string( "_tint" ), layer._tint );
+                pMaterial->setVector( hashed_string( "_impostorSphere" ), float4{ impostor._center._x, impostor._center._y, impostor._center._z, impostor._radius } );
+                pMaterial->setVector( hashed_string( "_impostorGrid" ), float4{ static_cast<float32>( impostor._framesPerAxis ), MathUtil::log2( static_cast<float32>( impostor._frameResolution ) ), 0.0f, 0.0f } );
+                pMaterial->setTexture( hashed_string( "_albedoMap" ), MeshImpostor::makeAlbedoPath( meshPath ) );
+                pMaterial->setTexture( hashed_string( "_normalMap" ), MeshImpostor::makeNormalDepthPath( meshPath ) );
+                return pMaterial;
+            }
+
+            /** @brief 배치 하나가 그리는 삼각형 수입니다(그릴 구간, 없으면 메시 LOD 0 전체 × 보이는 항목). 메시나 구간이 없으면 0 입니다. */
+            static uint64 countBatchTriangles( const MeshInstanceBatch& batch, uint32 entryCount )
+            {
+                const Mesh* pMesh = batch.getRawMesh();
+                if ( pMesh == nullptr || batch.isVisible() == false )
+                    return 0;
+                uint32 indexCount = pMesh->getIndexCount();
+                if ( batch.getDrawSection().empty() == false )
+                {
+                    const optional<uint32> sectionIndex = pMesh->findSectionIndex( batch.getDrawSection() );
+                    indexCount                          = sectionIndex.has_value() ? pMesh->getSections()[*sectionIndex]._indexCount : 0u;
+                }
+                uint64 visibleEntryCount = 0;
+                for ( uint32 entry = 0; entry < entryCount; ++entry )
+                    visibleEntryCount += batch.isEntryVisible( entry ) ? 1u : 0u;
+                return static_cast<uint64>( indexCount / 3u ) * visibleEntryCount;
             }
 
             /** @brief 머티리얼 @p path 를 잡고 레이어 색을 싣습니다(못 잡으면 씬 기본 머티리얼 — 경고는 안에서). */
@@ -231,7 +293,7 @@ namespace sw
         // 짓기는 게임 스레드에서만 한다 - 머티리얼 인스턴스와 프리미티브 레지스트리를 만진다. 비동기 씬 로드는 이 함수를 워커에서 부르고(`Component::onPostLoad`),
         // 예전에는 거기서 지어 공유 머티리얼을 다른 스레드가 쓰는 중에 읽다 경합 감지로 죽었다. 워커면 씬 프레임(틱 뒤)으로 미룬다 - 편집 모드에서도 돈다
         // (`onBeginPlay` 로 넘기면 편집 모드에서는 오지 않아 폴리지가 없었다). 그때는 씬이 다 섰으므로 지형이 뒤에 생기는 로드 순서에서도 한 번에 지형 위다.
-        const TaskManager*       pTaskManager = engine::findSubsystem<TaskManager>(); // 선택: 작업 시스템 없는 호스트(테스트)는 한 스레드다
+        const TaskSubsystem*     pTaskManager = engine::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 한 스레드다
         GameObject*              pOwner       = getOwner();
         const GameObjectManager* pManager     = pOwner != nullptr ? pOwner->getManager() : nullptr;
         if ( pTaskManager != nullptr && pTaskManager->isMainThread() == false && pManager != nullptr )
@@ -247,7 +309,7 @@ namespace sw
     {
         SceneComponent::onBeginPlay();
         // 로드 순서상 지형이 뒤에 생성되면 처음 계산은 평면 위에서 했다. 모두 생성된 지금 지형을 다시 찾는다. 레지스트리를 바꾸므로 틱 뒤에 한다.
-        // 시작 때 한 번이라 틱 뒤 큐에 둔다 — 매 프레임 지형 따라가기는 씬 서브시스템(`FoliageTerrainFollower`)이 한다.
+        // 시작 때 한 번이라 틱 뒤 큐에 둔다 — 매 프레임 지형 따라가기는 씬 서브시스템(`FoliageTerrainFollowerSubsystem`)이 한다.
         const GameObject*        pOwner   = getOwner();
         const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
         if ( pManager == nullptr || _bBuiltOnTerrain == SW_TRUE )
@@ -581,6 +643,8 @@ namespace sw
             const string& materialPath = layer._materialPath.empty() ? engine::getSubsystem<EngineDefaultAssets>()._foliageMaterial.get() : layer._materialPath.path();
             materials._layer           = FoliageComponentInternal::makeLayerMaterial( materialPath, layer._tint );
             materials._listMeshSection.resize( layer._listMesh.size() );
+            materials._listMeshImpostor.resize( layer._listMesh.size() ); // 메시가 와야 임포스터 유무를 안다 — 칸은 `applyLayerInstances` 가 채운다
+            materials._listImpostorCard.resize( layer._listMesh.size() );
             for ( size_t meshIndex = 0; meshIndex < layer._listMesh.size(); ++meshIndex )
             {
                 for ( const FoliageSection& section : layer._listMesh[meshIndex]._listSection )
@@ -666,6 +730,21 @@ namespace sw
         // 레이어 목록이 짓기 뒤에 바뀌었으면(편집 — 그때는 `onPropertyChanged` 가 다시 짓는다) 로드가 없다. 내장 도형만 얻고 나머지는 경고로 건너뛴다.
         const vector<MeshHandle> listNoLoad{};
         Internal::acquireLayerMeshes( _listLayer[layerIndex], layerIndex < _listLayerMeshLoad.size() ? _listLayerMeshLoad[layerIndex] : listNoLoad, listMesh, listMeshRadius );
+        // 임포스터를 켠 레이어는 임포스터가 있는 메시마다 머티리얼 · 카드를 한 번 만든다(메시 LOD 사슬의 마지막 단계 — `MeshImpostor`).
+        const FoliageLayer& layer = _listLayer[layerIndex];
+        if ( layerIndex < _listLayerMaterial.size() && layer._impostorStart > 0.0f )
+        {
+            LayerMaterials& materials = _listLayerMaterial[layerIndex];
+            for ( size_t meshIndex = 0; meshIndex < listMesh.size() && meshIndex < materials._listMeshImpostor.size(); ++meshIndex )
+            {
+                const Mesh* pMesh = listMesh[meshIndex].get();
+                if ( pMesh == nullptr || pMesh->hasImpostor() == false || materials._listMeshImpostor[meshIndex] != nullptr )
+                    continue;
+                materials._listImpostorCard[meshIndex] = Internal::makeImpostorCard( pMesh->getImpostor() );
+                if ( materials._listImpostorCard[meshIndex] != nullptr )
+                    materials._listMeshImpostor[meshIndex] = Internal::makeImpostorMaterial( layer, pMesh->getImpostor(), layer._listMesh[meshIndex]._meshID.path() );
+            }
+        }
         const unordered_map<uint64, vector<uint32>> mapCellToInstance = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, 4.0f ) );
 
         // 이 레이어의 지금 셀을 키로 찾는다. 내용 해시가 같은 셀은 그대로 두고(레지스트리도 그대로), 다른 셀만 새 배치로 바꾼다.
@@ -848,6 +927,15 @@ namespace sw
             cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( mesh, material.getMaterial(), material.getInstance(), entryCount, MeshInstanceWriter::CPU ) );
             cell._listBatch.back()->setDrawSection( hashed_string( foliageMesh._listSection[sectionIndex]._sectionName.c_str() ) );
         }
+        // 임포스터 배치는 마지막에 둔다 — 같은 항목(행렬 · 밝기 · 벤 자리)을 받고, 보이기는 셀 거리로 메시 배치와 바꾼다(`updateView`). 처음에는 메시를 그린다.
+        const bool bImpostor = meshIndex < materials._listMeshImpostor.size() && materials._listMeshImpostor[meshIndex] != nullptr;
+        if ( bImpostor )
+        {
+            const EnvironmentMaterial& impostor = *materials._listMeshImpostor[meshIndex];
+            cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( materials._listImpostorCard[meshIndex], impostor.getMaterial(), impostor.getInstance(), entryCount, MeshInstanceWriter::CPU ) );
+            cell._listBatch.back()->setVisible( false );
+            cell._bHasImpostor = SW_TRUE;
+        }
         for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
             pBatch->setOwnerComponent( this );
         float3  minimum{ MathUtil::kMaxFloat, MathUtil::kMaxFloat, MathUtil::kMaxFloat };
@@ -913,12 +1001,25 @@ namespace sw
     void FoliageComponent::updateView( const float3& viewPosition )
     {
         using Internal = FoliageComponentInternal;
+        // 메시 → 임포스터로 가는 쪽은 바로, 돌아오는 쪽은 메시 LOD 와 같은 여유를 두고 바꾼다 — 경계에 선 카메라가 셀을 프레임마다 바꾸지 않게.
+        const float32 hysteresis = MeshLODSettings::getDefault()._refineHysteresis;
         for ( Cell& cell : _listCell )
         {
-            const float32 fadeEnd  = _listLayer[cell._layerIndex]._fadeEnd;
-            const float32 distance = ( cell._center - viewPosition ).getLength() - cell._radius;
-            for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
-                pBatch->setVisible( distance < fadeEnd );
+            const FoliageLayer& layer    = _listLayer[cell._layerIndex];
+            const float32       distance = ( cell._center - viewPosition ).getLength() - cell._radius;
+            const bool          bInRange = distance < layer._fadeEnd;
+            if ( cell._bHasImpostor == SW_TRUE )
+            {
+                const float32 switchDistance = cell._bShowImpostor == SW_TRUE ? layer._impostorStart / ( 1.0f + hysteresis ) : layer._impostorStart;
+                cell._bShowImpostor          = distance > switchDistance ? SW_TRUE : SW_FALSE;
+            }
+            const size_t meshBatchCount = cell._listBatch.size() - ( cell._bHasImpostor == SW_TRUE ? 1u : 0u );
+            for ( size_t batchIndex = 0; batchIndex < cell._listBatch.size(); ++batchIndex )
+            {
+                const bool bImpostorBatch = batchIndex >= meshBatchCount;
+                const bool bShowImpostor  = cell._bShowImpostor == SW_TRUE;
+                cell._listBatch[batchIndex]->setVisible( bInRange && bImpostorBatch == bShowImpostor );
+            }
         }
 
         const GameObject*        pOwner   = getOwner();
@@ -936,7 +1037,7 @@ namespace sw
             const FoliageLayer&                layer          = _listLayer[layerIndex];
             const auto                         applyLayerView = [&]( EnvironmentMaterial& material )
             {
-                // 머티리얼 값은 VS 가 읽는다(foliage.hlsl). x 와 y 는 방향, z 는 세기 × 반응이다. 바람 시간 · 카메라 위치는 모든 식생에 같은 값이라 전역 상수다(`SceneEnvironment::collectMaterialGlobals`) —
+                // 머티리얼 값은 VS 가 읽는다(foliage.hlsl). x 와 y 는 방향, z 는 세기 × 반응이다. 바람 시간 · 카메라 위치는 모든 식생에 같은 값이라 전역 상수다(`SceneEnvironmentSubsystem::collectMaterialGlobals`) —
                 // 여기 실으면 바람이 그대로여도 매 프레임 레이어 · 구간마다 사본을 다시 만든다.
                 material.setVector( names._windParams, float4{ wind._direction._x, wind._direction._y, wind._strength * layer._windResponse, 0.0f } );
                 // x = 흔들림 주파수, y = 돌풍 세기 × 반응, z = 돌풍 주파수, w = 흔들림이 다 차는 높이
@@ -956,7 +1057,32 @@ namespace sw
                 for ( unique_ptr<EnvironmentMaterial>& pMaterial : listSectionMaterial )
                     applyLayerView( *pMaterial );
             }
+            // 임포스터는 흔들리지 않는다(먼 거리) — 페이드만 레이어 값이다.
+            for ( unique_ptr<EnvironmentMaterial>& pImpostor : materials._listMeshImpostor )
+            {
+                if ( pImpostor != nullptr )
+                    pImpostor->setVector( names._fadeParams, float4{ layer._fadeStart, layer._fadeEnd, 0.0f, 0.0f } );
+            }
         }
+    }
+
+    uint32 FoliageComponent::getVisibleImpostorBatchCount() const
+    {
+        uint32 count{ 0 };
+        for ( const Cell& cell : _listCell )
+            count += ( cell._bHasImpostor == SW_TRUE && cell._listBatch.back()->isVisible() ) ? 1u : 0u;
+        return count;
+    }
+
+    uint64 FoliageComponent::getVisibleTriangleCount() const
+    {
+        uint64 count{ 0 };
+        for ( const Cell& cell : _listCell )
+        {
+            for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+                count += FoliageComponentInternal::countBatchTriangles( *pBatch, cell._instanceCount );
+        }
+        return count;
     }
 
     uint32 FoliageComponent::getVisibleBatchCount() const

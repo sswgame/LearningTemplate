@@ -5,12 +5,12 @@
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Tests/FakeNetPeers.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/World/Housing/HousingLayout.h"
-#include "GameFramework/Kits/Feature/World/Housing/HousingPart.h"
-#include "GameFramework/Kits/Feature/World/Housing/HousingReplication.h"
+#include "GameFramework/Kits/Feature/World/Housing/HousingPartCatalog.h"
+#include "GameFramework/Kits/Feature/World/Housing/NetHousingMessage.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 
 // 하우징 서버 권위 배치 — 남의 부지 · 겹침 · 예산 · 거리 · 요청률 거절과 깨진 요청, 늦게 들어온 클라이언트가 같은 부지 상태를 받는지,
@@ -81,12 +81,12 @@ namespace
             , _pServerPlot{}
             , _listClient{}
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( R"(<HousingPartCatalog currency="Gold" cellSize="1" levelHeight="3" socketSnapRadius="0.6">
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( R"(<HousingPartCatalog currency="Gold" cellSize="1" levelHeight="3" socketSnapRadius="0.6">
                 <Part id="floor" name="Floor" prefab="game/playground/prefabs/housing/floor.prefab.xml" layer="Floor" height="0.1" cost="5" refundRatio="0.5"/>
                 <Part id="wall" name="Wall" prefab="game/playground/prefabs/housing/wall.prefab.xml" layer="Structure" height="2.8" cost="10" snapTo="wallEnd">
                     <Socket kind="wallEnd" position="-0.5,0,0"/><Socket kind="wallEnd" position="0.5,0,0"/>
                 </Part></HousingPartCatalog>)",
-                                                       "test" ) );
+                                                            "test" ) );
             _settings._plotID     = hashed_string( "home" );
             _settings._sizeX      = plotSize;
             _settings._sizeZ      = plotSize;

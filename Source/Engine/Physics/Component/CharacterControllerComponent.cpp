@@ -15,8 +15,8 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/PhysicsPoseStore.h"
-#include "Engine/Physics/Scene/ScenePhysics.h"
+#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -38,7 +38,7 @@ namespace sw
         , _character{}
         , _state{}
         , _pCommandPage{ nullptr }
-        , _commandSlot{ PhysicsPoseStore::kInvalidSlot }
+        , _commandSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
         , _frameRootMotionVelocity{}
         , _frameSurfaceVelocity{}
         , _frameMoveScale{ 1.0f }
@@ -65,12 +65,12 @@ namespace sw
         , _nextSuspensionID{ 1 }
         , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList::ReleaseFunction, &CharacterControllerComponent::releaseSuspension, this ) }
     {
-        _commandSlot = engine::getSubsystem<PhysicsPoseStore>().getCommandStore<CharacterCommand3D>().allocateSlot( this, _pCommandPage );
+        _commandSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand3D>().allocateSlot( this, _pCommandPage );
     }
 
     CharacterControllerComponent::~CharacterControllerComponent()
     {
-        engine::getSubsystem<PhysicsPoseStore>().getCommandStore<CharacterCommand3D>().freeSlot( _commandSlot );
+        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand3D>().freeSlot( _commandSlot );
     }
 
     template <typename TFunction>
@@ -258,8 +258,8 @@ namespace sw
 
     void CharacterControllerComponent::onWorldOriginShifted( const float3& delta )
     {
-        ScenePhysics* const    pPhysics = getScenePhysics();
-        IPhysicsScene3D* const pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false || absorbWorldOriginShift( delta ) == false )
             return;
         _state._position += delta;
@@ -269,7 +269,7 @@ namespace sw
 
     void CharacterControllerComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         if ( isSimulated() == false || isSuspended() )
         {
             releasePhysics( physics );
@@ -384,10 +384,10 @@ namespace sw
 
     void CharacterControllerComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
-        ScenePhysics& physics        = context.getPhysics();
-        const float32 fixedDeltaTime = context.getFixedDeltaTime().count();
-        const uint32  stepIndex      = context.getStepIndex();
-        const uint32  stepCount      = context.getStepCount();
+        ScenePhysicsSubsystem& physics        = context.getPhysics();
+        const float32          fixedDeltaTime = context.getFixedDeltaTime().count();
+        const uint32           stepIndex      = context.getStepIndex();
+        const uint32           stepCount      = context.getStepCount();
         _physicsStep.assumeHeld(); // 물리 스텝은 이 컴포넌트마다 한 번에 한 스레드가 돈다
         IPhysicsScene3D* pScene = physics.findScene3D();
         if ( pScene == nullptr || _character.isValid() == false || _bManualSimulation == SW_TRUE )
@@ -489,7 +489,7 @@ namespace sw
 
     void CharacterControllerComponent::onPostPhysicsStep( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
         _physicsStep.assumeHeld(); // `onPrePhysicsStep` 과 같은 스레드 규칙이다
         const float32 fixedDeltaTime  = _queuedStepSeconds;
         _queuedStepSeconds            = 0.0f;
@@ -538,9 +538,9 @@ namespace sw
 
     void CharacterControllerComponent::onPhysicsFrameEnd( const FixedStepContext& context )
     {
-        ScenePhysics& physics = context.getPhysics();
-        const bool    bManual = _bManualSimulation == SW_TRUE;
-        const float32 alpha   = bManual ? _motionDisplayAlpha : context.getAlpha();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
+        const bool             bManual = _bManualSimulation == SW_TRUE;
+        const float32          alpha   = bManual ? _motionDisplayAlpha : context.getAlpha();
         if ( _character.isValid() == false )
             return;
         const float3 position = float3::lerp( _previousPosition, _state._position, alpha ) + ( bManual ? _motionDisplayOffset : float3{} );
@@ -553,7 +553,7 @@ namespace sw
             _worldRotation    = quaternion::concatenate( _worldRotation, quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, _pendingGroundYaw ) ).normalize();
             _pendingGroundYaw = 0.0f;
         }
-        // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysics::queuePoseWrite` 가 한다.
+        // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
         physics.queuePoseWrite( *this, position, _worldRotation, _worldScale );
     }
 
@@ -591,14 +591,14 @@ namespace sw
 
     void CharacterControllerComponent::setMotionState( const CharacterMotionState& state )
     {
-        _walkVelocity                   = state._walkVelocity;
-        _fieldVelocity                  = state._fieldVelocity;
-        _airVelocity                    = state._airVelocity;
-        _verticalSpeed                  = state._verticalSpeed;
-        _movementMode                   = state.getMovementMode();
-        _bGrounded                      = state._bGrounded == SW_TRUE;
-        ScenePhysics* const    pPhysics = getScenePhysics();
-        IPhysicsScene3D* const pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        _walkVelocity                         = state._walkVelocity;
+        _fieldVelocity                        = state._fieldVelocity;
+        _airVelocity                          = state._airVelocity;
+        _verticalSpeed                        = state._verticalSpeed;
+        _movementMode                         = state.getMovementMode();
+        _bGrounded                            = state._bGrounded == SW_TRUE;
+        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false )
         {
             teleportTo( state._position );
@@ -614,8 +614,8 @@ namespace sw
     {
         SW_ASSERT( _bManualSimulation == SW_TRUE ); // 고정 스텝이 함께 옮기면 한 프레임에 두 번 걷는다
         _physicsStep.assumeHeld();                  // 게임 스레드, 물리 스텝 밖 — 스텝 훅과 겹치지 않는다
-        ScenePhysics* const    pPhysics = getScenePhysics();
-        IPhysicsScene3D* const pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false || deltaTime <= 0.0f )
             return state;
         setMotionState( state );
@@ -682,8 +682,8 @@ namespace sw
 
     bool CharacterControllerComponent::isSpotFree( const float3& feet ) const
     {
-        const ScenePhysics* const         pPhysics = getScenePhysics();
-        const IPhysicsQueryScene3D* const pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        const ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        const IPhysicsQueryScene3D* const  pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr )
             return true;
         const PhysicsShapeDesc3D capsule = getScaledCapsule();
@@ -745,7 +745,7 @@ namespace sw
         return PhysicsComponent::makeScaledShape( capsule, _worldScale );
     }
 
-    void CharacterControllerComponent::releasePhysics( ScenePhysics& physics )
+    void CharacterControllerComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         if ( _character.isValid() == false )
             return;

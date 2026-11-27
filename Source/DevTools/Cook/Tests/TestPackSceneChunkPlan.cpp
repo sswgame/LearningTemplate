@@ -5,14 +5,14 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Cook/PackCooker.h"
 #include "DevTools/Cook/PackSceneChunkPlan.h"
 
 #include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Content/Pack/PackWriter.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
 
 using namespace sw;
 
@@ -240,7 +240,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
 
     // A 의 목록은 그대로다. 공용 · 엔진은 마지막 쿠킹(B)의 것이다(팩 파일과 같은 단위).
     string textA;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( "packchunks.game_a.xml" ), textA ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( "packchunks.game_a.xml" ), textA ).has_value() );
     PackChunkManifest readA;
     SW_REQUIRE_TRUE( PackChunkManifest::parse( textA, "a", readA ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, readA._listScene.size() );
@@ -253,18 +253,18 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     for ( const AbsolutePath& path : listFile )
     {
         string_view fileName;
-        FileUtil::getFileNamePart( path.str(), fileName );
+        PathText::getFileNamePart( path.str(), fileName );
         if ( PackChunkManifest::isFileName( fileName ) == false )
             continue;
         ++manifestCount;
         string            text;
         PackChunkManifest one;
-        SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ) && PackChunkManifest::parse( text, path.str(), one ) && merged.merge( one, path.str() ) );
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() && PackChunkManifest::parse( text, path.str(), one ) && merged.merge( one, path.str() ) );
     }
     SW_EXPECT_EQUAL( 4u, manifestCount ); // engine · common · game_a · game_b
     SW_EXPECT_EQUAL( size_t{ 2 }, merged._listScene.size() );
     vector<string> listPack;
     SW_EXPECT_TRUE( merged.appendScenePackFiles( "game/b/maps/two.scene.xml", listPack ) );
     SW_EXPECT_TRUE( listPack == ( vector<string>{ "game_b.scene_b_two.0.pack" } ) );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

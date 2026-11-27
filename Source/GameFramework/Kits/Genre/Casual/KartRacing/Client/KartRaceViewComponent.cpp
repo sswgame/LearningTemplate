@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -76,15 +76,15 @@ namespace sw
         AssetRef<PrefabAsset> _kartPrefab;
         PROPERTY( Category = "View", DisplayName = "Item Prefab", Required, Tooltip = "Item boxes and flying items" )
         AssetRef<PrefabAsset> _itemPrefab;
-        PROPERTY( Category = "View", DisplayName = "Player Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         float4 _playerColor;
-        PROPERTY( Category = "View", DisplayName = "Opponent Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Opponent Color" )
         float4 _opponentColor;
-        PROPERTY( Category = "View", DisplayName = "Track Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Track Color" )
         float4 _trackColor;
-        PROPERTY( Category = "View", DisplayName = "Finish Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Finish Color" )
         float4 _finishColor;
-        PROPERTY( Category = "View", DisplayName = "Item Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Item Color" )
         float4 _itemColor;
 
         SW_TRANSIENT PrefabViewBatch _trackViews;
@@ -115,11 +115,11 @@ namespace sw
         , _trackPrefab{}
         , _kartPrefab{}
         , _itemPrefab{}
-        , _playerColor{ 0.25f, 0.55f, 1.0f, 1.0f }
-        , _opponentColor{ 1.0f, 0.35f, 0.25f, 1.0f }
-        , _trackColor{ 0.35f, 0.35f, 0.38f, 1.0f }
-        , _finishColor{ 0.95f, 0.95f, 0.95f, 1.0f }
-        , _itemColor{ 1.0f, 0.85f, 0.2f, 1.0f }
+        , _playerColor{}
+        , _opponentColor{}
+        , _trackColor{}
+        , _finishColor{}
+        , _itemColor{}
         , _trackViews{}
         , _kartViews{}
         , _itemViews{}
@@ -171,11 +171,12 @@ namespace sw
 
     void KartRaceViewComponent::showTrack( GameObjectManager& manager, const KartGameModeComponent& director )
     {
-        using Internal                            = KartRaceViewComponentInternal;
-        const KartTrack&                 track    = director.getTrack();
-        const vector<KartTrack::Sample>& listNode = track.getSamples();
+        using Internal                                 = KartRaceViewComponentInternal;
+        const KartTrack&                      track    = director.getTrack();
+        const vector<SplinePath::TablePoint>& listNode = track.getSpline().getTablePoints();
         _trackViews.begin();
-        for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
+        const size_t pieceCount = director.isRoadDrawnByScene() ? 0 : listNode.size(); // 씬의 길 메시가 그리면 결승선만 세운다
+        for ( size_t nodeIndex = 0; nodeIndex < pieceCount; ++nodeIndex )
         {
             const float3& from   = listNode[nodeIndex]._position;
             const float3& to     = listNode[( nodeIndex + 1 ) % listNode.size()]._position;

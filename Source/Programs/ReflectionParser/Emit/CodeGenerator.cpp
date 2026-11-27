@@ -3,7 +3,7 @@
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -13,7 +13,7 @@
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Emit/EmitTemplateStore.h"
 #include "Programs/ReflectionParser/Parse/AnnotationFields.h"
-#include "Programs/ReflectionParser/Parse/ReflectAnnotation.h"
+#include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -121,14 +121,14 @@ namespace sw
             }
 
             /** @brief 이름 또는 FQN으로 enumerator 를 찾습니다. */
-            static const ParsedEnumeratorInfo* findEnumerator( const ParsedEnumInfo& enumInfo, string_view spec )
+            static const ParsedEnumeratorInfo* findEnumerator( const ParsedEnumInfo& enumInfo, string_view enumeratorText )
             {
-                if ( spec.empty() )
+                if ( enumeratorText.empty() )
                     return nullptr;
-                const string_view leaf = TypeSpelling::scopeLeaf( spec );
+                const string_view leaf = TypeSpelling::scopeLeaf( enumeratorText );
                 for ( const ParsedEnumeratorInfo& en : enumInfo._listEnumerator )
                 {
-                    if ( en._name == spec || en._name == leaf )
+                    if ( en._name == enumeratorText || en._name == leaf )
                         return &en;
                 }
                 return nullptr;
@@ -208,7 +208,7 @@ namespace sw
             buffer.appendFormat( "%#\n// Source: %#\n// Include this file at the end of the source, at global scope.\n\n", sw::config::kTextReflectionBanner, _sourceFilePath );
             // 파서가 그 .cpp 를 다시 읽을 때 지난 생성 글을 보지 않게 한다. 지운 형식을 가리키는 옛 등록 코드가 파싱을 깨뜨린다.
             buffer.appendFormat( "%#\n", emitdirective::kIfndefParser );
-            buffer.append( "#include \"Engine/Object/ReflectGenerated.h\"\n\n" );
+            buffer.append( "#include \"Engine/Object/HasSerializeState.h\"\n\n" );
         }
         emitRegistrationBody( buffer );
         // 에디터 메타데이터는 헤더 입력이면 따로 짓는 개발 전용 단위다. 여기서는 따로 지을 수 없어 배포 구성에서 전처리로 뺀다.
@@ -227,7 +227,10 @@ namespace sw
         const bool bTickBatch = VectorUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
         { return typeInfo.requiresTickRegistration(); } );
         if ( bTickBatch )
-            buffer.append( "#include \"Engine/Object/GameObject/Tick/TickBatchRegistry.h\"\n\n" );
+            buffer.append( "#include \"Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h\"\n\n" );
+        // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(`ReflectGenerated.h` 는 끌지 않는다).
+        if ( hasStateValueProperty() )
+            buffer.append( "#include \"Engine/Serialization/Serializer/StateIO.h\"\n\n" );
         buffer.append( emitdirective::kGeneratedNsOpen );
         for ( size_t typeIndex = 0; typeIndex < _header._listType.size(); ++typeIndex )
         {
@@ -261,6 +264,21 @@ namespace sw
             }
         }
         return false;
+    }
+
+    bool CodeGenerator::needsStateValue( const ParsedPropertyInfo& prop ) const
+    {
+        if ( prop._bRuntimeState == SW_FALSE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE )
+            return false;
+        const string& leafType = prop._bIsContainer == SW_TRUE ? prop._elementTypeName : prop._typeName;
+        return _session._typeNameMap.findTraits( leafType ) == nullptr;
+    }
+
+    bool CodeGenerator::hasStateValueProperty() const
+    {
+        return VectorUtil::containsIf( _header._listType, [this]( const ParsedTypeInfo& typeInfo )
+        { return VectorUtil::containsIf( typeInfo._listProperty, [this]( const ParsedPropertyInfo& prop )
+          { return needsStateValue( prop ); } ); } );
     }
 
     void CodeGenerator::emitFileHeader( CodeEmitBuffer& outBuffer ) const
@@ -588,7 +606,7 @@ namespace sw
         else
         {
             emit.linef( "static constexpr utf8 kTickBatchScopeName_%#[] = \"GT.Scene.tickBatch.%#\";", id, typeInfo._name );
-            emit.linef( "static ::sw::TickBatchRegistrar s_%#_tickBatch{ ::sw::TickBatchRegistry::Entry{ &%#::StaticType, &::sw::TickBatchOf<%#, kTickBatchScopeName_%#>::tickRange, ::sw::TickMode::%# } };",
+            emit.linef( "static ::sw::TickBatchRegistrar s_%#_tickBatch{ ::sw::TickBatchRegistrySubsystem::Entry{ &%#::StaticType, &::sw::TickBatchOf<%#, kTickBatchScopeName_%#>::tickRange, ::sw::TickMode::%# } };",
                         id, typeInfo._fullyQualifiedName, typeInfo._fullyQualifiedName, id, typeInfo._tickMode );
         }
         emit.line( "" );

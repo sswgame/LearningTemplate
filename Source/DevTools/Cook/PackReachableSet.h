@@ -21,7 +21,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -52,7 +52,7 @@ namespace sw
         [[nodiscard]] virtual bool readText( const string& assetID, string& outText ) const = 0;
     };
 
-    /** @struct PackReachFiles @brief 고르기의 파일 목록입니다. id 는 모두 정규화한 에셋 id(`FileUtil::normalizePath`)다. */
+    /** @struct PackReachFiles @brief 고르기의 파일 목록입니다. id 는 모두 정규화한 에셋 id(`PathText::normalizePath`)다. */
     struct PackReachFiles
     {
         unordered_set<string> _setPackable;                                   ///< 담을 수 있는 파일(굽는 도메인의 파일 중 제외 규칙을 지난 것)

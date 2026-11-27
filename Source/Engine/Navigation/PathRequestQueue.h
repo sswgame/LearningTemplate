@@ -1,8 +1,8 @@
 /**
  * @file PathRequestQueue.h
- * @brief 비동기 경로 요청 줄입니다 — 요청(아무 스레드) → 줄 → 워커(`TaskManager` 스테이지) → 정해진 자리의 수확(`complete`) → 요청자가 받기.
+ * @brief 비동기 경로 요청 줄입니다 — 요청(아무 스레드) → 줄 → 워커(`TaskSubsystem` 스테이지) → 정해진 자리의 수확(`complete`) → 요청자가 받기.
  *        요청자는 이동 전용 표(`Ticket`)를 쥔다 — 표를 놓으면(소멸 · `cancel`) 요청이 버려진다. 넘기기는 한 번에 상한(`launch` 의 `maxJobCount`)까지다.
- * @details 내비메시 경로(`SceneNavigation::requestPath`)와 격자 A*(GameFramework `GridPathSolver` — RTS 유닛 경로)가 함께 쓰는 한 벌입니다. 바뀌는 것(무엇을 어떻게 구하는가)은
+ * @details 내비메시 경로(`SceneNavigationSubsystem::requestPath`)와 격자 A*(GameFramework `GridPathSolver` — RTS 유닛 경로)가 함께 쓰는 한 벌입니다. 바뀌는 것(무엇을 어떻게 구하는가)은
  *          풀이 타입 `TSolver` 하나가 갖습니다:
  *          - `using Job = …;` — 질의와 결과를 함께 담는 값(기본 생성 · 이동 가능). 요청자가 질의 칸을 채워 넘기고, 받을 때 결과 칸을 읽는다.
  *          - `void prepareBatch( vector<Job>& inoutListJob, uint32 chunkCount )` — 게임 스레드, 워커에 넘기기 직전. 질의가 가리키는 자원을 풀고(에이전트 종류 → 내비메시) 구간마다의 스크래치를 마련한다.
@@ -28,11 +28,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskDelegate.h"
 #include "Core/Task/TaskHandle.h"
-#include "Core/Task/TaskManager.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/WorkerReadFence.h"
 
@@ -204,7 +204,7 @@ namespace sw
          * @details @p pTaskManager 가 nullptr 이면(테스트 · 도구 · 호스트 없는 시뮬레이션) 이 자리에서 모두 풉니다. 결과는 그래도 다음 `complete` 에서 칸에 든다(워커 유무와 같은 순서).
          *          풀은 주인이 넘긴다 — 엔진과 게임 프레임워크가 서비스를 찾는 창구가 달라(`engine::` · `game::`) 이 공용 헤더는 어느 쪽도 고르지 않는다.
          */
-        void launch( string_view taskName, TaskManager* pTaskManager, uint32 maxJobCount )
+        void launch( string_view taskName, TaskSubsystem* pTaskManager, uint32 maxJobCount )
         {
             if ( _listInFlightJob.empty() == false )
                 (void)complete(); // 수확하지 않고 다시 넘기는 자리 — 결과는 칸에 들고 증표는 여기서 쓸 데가 없다
@@ -250,8 +250,8 @@ namespace sw
                 }
                 return;
             }
-            TaskManager&             taskManager = *pTaskManager;
-            TaskManager::SubmitBatch batch{ taskManager }; // 모두 넣은 뒤 한 번 깨운다
+            TaskSubsystem&             taskManager = *pTaskManager;
+            TaskSubsystem::SubmitBatch batch{ taskManager }; // 모두 넣은 뒤 한 번 깨운다
             for ( ChunkTask& chunk : _listChunk )
             {
                 TaskHandle task = taskManager.emplaceTask( taskName, SW_DELEGATE_METHOD( TaskDelegate, &ChunkTask::run, &chunk ) );
@@ -360,6 +360,6 @@ namespace sw
         uint64 _completedCount                                    SW_GUARDED_BY( _lock );
         uint64 _ticketCount                                       SW_GUARDED_BY( _lock ); ///< 쥐고 있는 표 수 — 줄이 사라질 때 0 이어야 한다
         mutable SpinLock                                          _lock;
-        TaskManager*                                              _pLaunchedTaskManager; ///< 태스크를 넘긴 풀 — 기다릴 곳(넘긴 것이 없거나 인라인으로 풀었으면 nullptr)
+        TaskSubsystem*                                            _pLaunchedTaskManager; ///< 태스크를 넘긴 풀 — 기다릴 곳(넘긴 것이 없거나 인라인으로 풀었으면 nullptr)
     };
 } // namespace sw

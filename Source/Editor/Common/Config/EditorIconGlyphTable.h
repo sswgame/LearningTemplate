@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Config/EditorIconName.h"
@@ -52,7 +52,7 @@ namespace sw::editor
         /** @brief 에셋 경로의 XML 을 엄격하게 읽고 검사합니다(코드가 쓰는 이름 `EditorIconNameList` 이 모두 있는지까지). 실패하면 오류를 남기고 false 이며 표는 비어 있습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 글을 엄격하게 읽고 검사합니다(`loadFromAsset` 의 본문 — 테스트 · 도구). @p sourceName 은 오류 글에 쓴다. */
-        [[nodiscard]] bool loadFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 이름의 글리프(UTF-8)입니다. 없으면 nullptr 입니다. */
         const utf8* findGlyph( const hashed_string& name ) const;
         /** @brief 글꼴에서 읽을 코드포인트 구간입니다. ImGui 글리프 범위 형식(짝마다 처음 · 끝, 0 으로 끝남)입니다. */

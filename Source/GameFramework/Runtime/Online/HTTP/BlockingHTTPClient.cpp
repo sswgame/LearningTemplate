@@ -45,7 +45,7 @@ namespace sw
         _client.shutdown();
     }
 
-    expected<void> BlockingHTTPClient::registerHostTLS( string_view url, string_view trustFile, string_view trustOption )
+    expected<void> BlockingHTTPClient::registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _sendMutex };
@@ -60,8 +60,8 @@ namespace sw
             outRequest._method = HTTPMethod::Get;
         else
             return false;
-        outRequest._url = request._url;
-        outRequest._bodyBytes.assign( reinterpret_cast<const uint8*>( request._body.data() ), reinterpret_cast<const uint8*>( request._body.data() ) + request._body.size() );
+        outRequest._url = request._url; // 엔진 요청도 같은 형식이다 — 규칙 밖 주소는 담기지 않았다
+        outRequest._bodyBytes.assign( request._body.data(), request._body.size() );
         outRequest._listHeader.clear();
         outRequest._listHeader.reserve( request._listHeader.size() );
         for ( const pair<string, string>& header : request._listHeader )
@@ -103,7 +103,7 @@ namespace sw
                 else if ( clientResponse.isSuccess() == false )
                     response._error = string( clientResponse.getBodyText() );
                 else
-                    response._body = clientResponse._bodyBytes;
+                    response._body.assign( clientResponse._bodyBytes.data(), clientResponse._bodyBytes.data() + clientResponse._bodyBytes.size() ); // 엔진 창구는 내려받기(Fileserve)만 본문을 쓴다 — 비밀 응답을 받는 쪽은 이 길을 지나지 않는다
                 return response;
             }
             // 응답은 반드시 한 번 온다 — 시한이 지나면 `update` 가 전송 실패로 끝낸다

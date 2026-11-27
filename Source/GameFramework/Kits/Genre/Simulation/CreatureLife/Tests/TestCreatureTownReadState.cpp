@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -8,7 +8,7 @@
 
 #include "GameFramework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "GameFramework/Kits/Genre/Simulation/CreatureLife/CreatureTown.h"
-#include "GameFramework/Runtime/Gameplay/Progression/Reputation.h"
+#include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
@@ -134,7 +134,7 @@ namespace
 
         CreatureTownReadStateTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromXMLText( kCatalogXML, "CreatureTownReadStateTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "CreatureTownReadStateTest" ) );
             SW_REQUIRE_TRUE( _town.initialize( _catalog, _reputation, _questLog, _clock, kTownSize, kTownSize ) );
         }
     };
@@ -330,7 +330,7 @@ SW_TEST_CASE( CreatureTownReadStateTest, CatalogWithoutRulesIsRefused )
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" ); // 규칙만 빠진 카탈로그는 항목도 없다 — 읽기가 함께 알린다
     sw::CreatureLifeCatalog bare;
-    SW_EXPECT_FALSE( bare.loadFromXMLText( R"(<CreatureLifeCatalog><Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal></CreatureLifeCatalog>)", "CreatureTownReadStateTest" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<CreatureLifeCatalog><Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal></CreatureLifeCatalog>)", "CreatureTownReadStateTest" ) );
     sw::CreatureLifeCatalog partial;
-    SW_EXPECT_FALSE( partial.loadFromXMLText( R"(<CreatureLifeCatalog><Rules talkPoints="5"/><Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal></CreatureLifeCatalog>)", "CreatureTownReadStateTest" ) );
+    SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<CreatureLifeCatalog><Rules talkPoints="5"/><Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal></CreatureLifeCatalog>)", "CreatureTownReadStateTest" ) );
 }

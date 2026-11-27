@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/thread.h"
-#include "Core/TestFramework/TestFramework.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <thread>

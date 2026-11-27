@@ -5,7 +5,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw
@@ -16,6 +16,8 @@ namespace sw
 
 namespace sw::editor
 {
+    enum class GizmoOperation : uint8;
+
     /** @brief 디버그 그리기 범주 하나입니다(값만). */
     struct SceneViewDebugCategoryRow
     {
@@ -23,7 +25,7 @@ namespace sw::editor
         bool          _bEnabled{ false };
     };
 
-    /** @brief 개발 명령이 씬 뷰 창에 넣는 요청의 종류입니다. 카메라는 뷰포트 클라이언트(View)가 들어 창이 그릴 때 꺼내 적용한다(오버레이 배치는 `SceneViewOverlayLayoutStore` 를 바로 고친다). */
+    /** @brief 개발 명령이 씬 뷰 창에 넣는 요청의 종류입니다. 카메라는 뷰포트 클라이언트(View)가 들어 창이 그릴 때 꺼내 적용한다(오버레이 배치는 `SceneViewOverlayLayoutSubsystem` 를 바로 고친다). */
     enum class SceneViewRequestKind : uint8
     {
         CameraReset,
@@ -50,8 +52,8 @@ namespace sw::editor
         [[nodiscard]] static bool findCameraPosition( float3& outPosition );
         /** @brief 씬 뷰 툴바의 보기 모드를 @p outMode 에 담습니다. 렌더러가 없으면(필수 서비스 — 버그) 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool findViewMode( RenderViewMode& outMode );
-        /** @brief 작업 공간의 기즈모 조작(0 이동, 1 회전, 2 크기)입니다. */
-        static int32 getGizmoOperation();
+        /** @brief 작업 공간의 기즈모 조작입니다. */
+        static GizmoOperation getGizmoOperation();
         /** @brief 개발 명령(`camera.*` · `overlay.*`)의 요청을 쌓습니다. 창이 다음에 그릴 때 꺼낸다(`takeRequest`). */
         static void postRequest( SceneViewRequest request );
         /** @brief 쌓인 요청 하나를 앞에서 꺼냅니다. 없으면 false 입니다. */

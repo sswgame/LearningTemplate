@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitStream.h"
-#include "Core/Serialization/ByteStream.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 

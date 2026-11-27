@@ -5,9 +5,9 @@
  *          `loadInto` 로 `NetEndpointConfig::_maxBytesPerSecond` 와 `_sendThrottle` 에 옮긴다. 파일이 없거나 틀리면 false 이고 부르는 쪽은 열지 않는다(기본값으로 대신하지 않는다).
  */
 #pragma once
-#include "Core/Foundation/Expected.h"
 #include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Types.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Network/Connection/NetSendThrottle.h"
 
 #include "Engine/Config/ConfigFileID.h"
@@ -16,6 +16,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     struct NetEndpointConfig;
 
     /**
@@ -51,8 +52,8 @@ namespace sw
          */
         [[nodiscard]] static bool loadInto( NetEndpointConfig& inoutSettings );
 
-        /** @brief 상한 · 계수의 규칙을 봅니다(`NetSendThrottle::validate` — `ConfigManager::readConfig` 가 부른다). */
-        [[nodiscard]] expected<void> validate() const;
+        /** @brief 상한 · 계수의 규칙을 봅니다(`NetSendThrottle::validate` — `ConfigSubsystem::readConfig` 가 부른다). */
+        void validate( ValidationContext& context ) const;
 
         /** @brief Core 계수로 옮깁니다(상한은 `_maxBytesPerSecond` 로 따로 쓴다). */
         NetSendThrottleConfig makeThrottleConfig() const
