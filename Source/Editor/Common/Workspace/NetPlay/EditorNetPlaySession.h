@@ -7,7 +7,7 @@
  *          | 프로세스 | 인자 |
  *          |---|---|
  *          | 서버 | `-gv_netListenPort=<포트>` (+ 트레이스면 `-gv_traceSaveOnExit=<폴더>/server.trace.json`) |
- *          | 전용 서버만 | `-gv_debugChannelPort=<TCP 포트> -gv_debugChannelToken=<세션마다 새 토큰> -gv_stateHashHistory=<kServerStateHashHistoryTicks>` — Inspector · Sync 탭이 이 채널로 붙는다(`getDebugChannelPort`) |
+ *          | 전용 서버만 | `-gv_debugChannelPort=<TCP 포트> -gv_stateHashHistory=<kServerStateHashHistoryTicks>`, 띄운 뒤 표준 입력에 `set gv_debugChannelToken <세션마다 새 토큰>`(명령줄은 다른 사용자도 읽는다) — Inspector · Sync 탭이 이 채널로 붙는다(`getDebugChannelPort`) |
  *          | 클라이언트 | `-gv_netConnectAddress=127.0.0.1:<포트> -gv_standardInputCommands=1 -gv_stateHashHistory=<kServerStateHashHistoryTicks> -gv_framePacing=FullSpeed`(서버 틱 번호로 해시를 남기고, 포커스 없이도 전속) (+ `-gv_traceSaveOnExit=<폴더>/clientN.trace.json`) |
  *          | `App` 마다(창 배치를 켜면) | `-W=<너비> -H=<높이> -WinTile=<번째> -WinTileColumns=<열 수>` — 리슨 호스트 · 클라이언트 순서로 나란히(`makeWindowArguments`) |
  *
@@ -236,6 +236,13 @@ namespace sw::editor
          *          자식 창이 제 틀에서 읽는다(`GenericWindow::createMainWindow`). 창 배치를 끈 구성이면 빈 목록이다.
          */
         static vector<string> makeWindowArguments( const EditorNetPlaySettings& settings, int32 windowIndex );
+        /**
+         * @brief 전용 서버의 명령줄 인자입니다(듣는 포트 · 디버그 채널 포트 · 상태 해시 이력, 재생이면 멈춘 채 시작, 첫 씬). 디버그 채널 토큰은 받지 않는다.
+         * @details 명령줄은 같은 기계의 다른 사용자도 읽는다(Linux `/proc/<pid>/cmdline`, 프로세스 목록) — 토큰은 띄운 뒤 표준 입력으로 넘긴다(`makeDebugChannelTokenCommand`).
+         */
+        static vector<string> makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument );
+        /** @brief 전용 서버의 표준 입력에 보내 디버그 채널 토큰을 넘기는 줄입니다(서버 개발 콘솔의 비밀 값 변수 쓰기 — 콘솔은 값을 기록 · 로그에 남기지 않는다). */
+        static string makeDebugChannelTokenCommand( string_view token );
         /** @brief 비어 있는 UDP 포트 하나를 고릅니다. 포트를 잠깐 열었다 닫으므로 고른 뒤에 다른 프로세스가 가져갈 수 있습니다. 고르지 못하면 0 입니다. */
         static uint16 findFreeUDPPort();
         /** @brief 루프백의 비어 있는 TCP 포트 하나를 고릅니다(디버그 채널). 고른 뒤에 다른 프로세스가 가져갈 수 있는 것은 UDP 와 같습니다. 고르지 못하면 0 입니다. */

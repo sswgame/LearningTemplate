@@ -44,6 +44,8 @@ namespace sw
     private:
         /** @brief 일시정지 명령(`pause` · `resume` · `step [N]`)이면 처리하고 true 입니다. */
         [[nodiscard]] bool executePauseCommand( string_view command );
+        /** @brief 토큰(`gv_debugChannelToken`)이 있을 때 디버그 채널을 엽니다. 열지 못하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool openChannel();
 
     private:
         /** @brief 개발 콘솔 · 디버그 채널입니다. .cpp 가 정의한다. */
@@ -52,7 +54,8 @@ namespace sw
         ServerTickCountDelegate _tickCount;
         unique_ptr<DevParts>    _pDev;                  ///< `startConsole` 이 세우고 `stopConsole` 이 지운다
         uint32                  _pendingStepCount{ 0 }; ///< 일시정지 중 더 돌 틱 수(`step N`)
-        uint8                   _bPaused : 1;           ///< 게임 틱을 멈춘다(콘솔, 종료 신호, 네트워크 스레드는 돈다)
+        uint8                   _bPaused         : 1;   ///< 게임 틱을 멈춘다(콘솔, 종료 신호, 네트워크 스레드는 돈다)
+        uint8                   _bChannelPending : 1;   ///< 포트는 받았고 토큰을 표준 입력에서 기다린다(`poll` 이 연다)
     };
 
     /** @brief `-gv_debugChannelPort=N`: 디버그 채널(개발 명령 원격 실행, 루프백 TCP)을 이 포트에 엽니다(0=끄기). 토큰(`gv_debugChannelToken`)이 있어야 열립니다. Shipping 에는 없습니다. */
@@ -90,6 +93,7 @@ namespace sw
         : _tickCount{ tickCount }
         , _pDev{ nullptr }
         , _bPaused{ SW_FALSE }
+        , _bChannelPending{ SW_FALSE }
     {
     }
 
@@ -125,12 +129,19 @@ namespace sw
             SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv", "The debug channel was requested (-gv_debugChannelPort=%#) before the dev console started", gv_debugChannelPort );
             return false;
         }
-        // 토큰 변수 이름은 이 개발 파일만 안다 — 채널(관리 채널과 함께 쓰는 배포 코드)은 이름 없이 거절만 한다.
+        // 토큰은 표준 입력으로 온다(`set gv_debugChannelToken …` — 명령줄은 같은 기계의 다른 사용자도 프로세스 목록으로 읽는다). 오면 `poll` 이 연다. 토큰 없이는 열지 않는다.
         if ( gv_debugChannelToken.get().empty() )
         {
-            SW_LOG_ERROR_ID( "Server.DebugChannelNeedsTokenGv", "The debug channel was requested (-gv_debugChannelPort=%#) without -gv_debugChannelToken - not started", gv_debugChannelPort );
-            return false;
+            SW_LOG_INFO_ID( "Server.DebugChannelWaitsForToken", "The debug channel (port %#) opens when gv_debugChannelToken arrives on standard input", gv_debugChannelPort );
+            _bChannelPending = SW_TRUE;
+            return true;
         }
+        return openChannel();
+    }
+
+    bool ServerDebugControl::openChannel()
+    {
+        // 토큰 변수 이름은 이 개발 파일만 안다 — 채널(관리 채널과 함께 쓰는 배포 코드)은 이름 없이 거절만 한다.
         const uint16 port = static_cast<uint16>( gv_debugChannelPort );
         _pDev->_transport = StreamTransportFactory::createPlatformTransport();
         _pDev->_channel   = make_unique<DebugChannel>();
@@ -173,6 +184,7 @@ namespace sw
 
     void ServerDebugControl::stopChannel()
     {
+        _bChannelPending = SW_FALSE;
         if ( _pDev == nullptr )
             return;
         if ( _pDev->_channel != nullptr )
@@ -183,6 +195,11 @@ namespace sw
 
     void ServerDebugControl::poll()
     {
+        if ( _bChannelPending == SW_TRUE && _pDev != nullptr && gv_debugChannelToken.get().empty() == false )
+        {
+            _bChannelPending = SW_FALSE;
+            (void)openChannel(); // 열지 못하면 openChannel 이 알린다 — 에디터의 채널 붙기가 시한에 진다
+        }
         if ( _pDev != nullptr && _pDev->_channel != nullptr )
             (void)_pDev->_channel->poll();
     }
