@@ -332,8 +332,20 @@ namespace sw
         uint32 getPublishedOcclusionTwoPhase() const { return _publishedOcclusionTwoPhase.load(); }
         /** @brief 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1 입니다(감시 값 `Render.OcclusionLatePhase`). */
         uint32 getPublishedOcclusionLatePhase() const { return _publishedOcclusionLatePhase.load(); }
+        /** @brief 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수와 그 누적입니다(감시 값 `Render.PSOBaseFallbackBatches*`). */
+        uint32            getPublishedPSOBaseFallbackBatches() const { return _publishedPSOBaseFallbackBatches.load(); }
+        const DevCounter& getPublishedPSOBaseFallbackBatchesTotal() const { return _publishedPSOBaseFallbackBatchesTotal; }
+        /** @brief 마지막 프레임 주 시점의 패스 고르기가 뺀 패스 수입니다 — 화면에 없는 배치 종류 때문(`Render.VisibilitySkippedPasses`)과 출력을 읽는 쪽이 없어서(`Render.UnreadCulledPasses`). */
+        uint32 getPublishedVisibilitySkippedPasses() const { return _publishedVisibilitySkippedPasses.load(); }
+        uint32 getPublishedUnreadCulledPasses() const { return _publishedUnreadCulledPasses.load(); }
         /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
         const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
+        /** @brief 주 시점 GPU 컬링 통계(그린 · 후보 인스턴스 수, 몇 프레임 늦게 되읽은 값)입니다. 어느 스레드에서 불러도 됩니다(렌더 디버거). */
+        PassVisibilityReadback::CullStats getCullStats() const { return _state._passVisibility.getCullStats(); }
+        /** @brief 컬링 통계의 빠진 수를 절두체 밖 · 가림으로 나눠 세 달라고 합니다(렌더 디버거 · 감시 값). 어느 스레드에서 불러도 됩니다. */
+        void requestCullReasons() { _state._passVisibility.requestCullReasons(); }
+        /** @brief 패스 빼기 판정의 누적 수를 읽는 자리입니다(감시 값 `Render.VisibilityFrustumOverrides` · `Render.VisibilityHiddenDrawnFrames`). 누적 칸은 원자라 어느 스레드에서 읽어도 됩니다. */
+        const PassVisibilityReadback& getPassVisibility() const { return _state._passVisibility; }
         /** @brief GPU 프레임 시계입니다. 게임 스레드는 `getState` · `getLatest` 만 읽습니다(원자값, 락 없음). 원하는지는 패킷이 렌더 스레드로 나릅니다. */
         const GPUFrameClock& getGPUFrameClock() const { return _state._gpuFrameClock; }
 
@@ -456,6 +468,12 @@ namespace sw
          * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
          */
         [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState();
+        /**
+         * @brief 프레임 공통 씬 상태(@p sceneState)를 뷰 하나의 절두체(@p frustum)로 좁힙니다 — CPU 가 그 프레임에 아는 것만 쓴다.
+         * @details 데칼은 상자(`GPUDecal::overlaps`), 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
+         *          닿지 않으면 그 뷰의 화면에 덮거나 곱할 픽셀이 없어 그림이 바뀌지 않는다. 주 시점과 추가 뷰가 같은 함수를 쓴다.
+         */
+        [[nodiscard]] FrameViewResources::ViewPassSceneState narrowSceneStateToView( const FrameViewResources::ViewPassSceneState& sceneState, const Frustum& frustum ) const;
 
         /** @brief 이번 프레임의 하늘(`_state._frameSky` · `_state._bHasFrameSky`)을 정합니다. 씬 직접 경로와 패킷 경로가 같은 규칙으로 부릅니다. */
         void applyFrameSky( bool bHasSky, const SkyGradient& sky, const float4& skyLight );
@@ -592,7 +610,11 @@ namespace sw
         atomic<uint32> _publishedViewRectWidth;
         atomic<uint32> _publishedViewRectHeight;
         atomic<uint32> _publishedViewPoolWidth;
+        atomic<uint32> _publishedPSOBaseFallbackBatches;  ///< 마지막 프레임에 기본 변형으로 대신 그린 배치 묶음 수(감시 값 `Render.PSOBaseFallbackBatches`)
+        atomic<uint32> _publishedVisibilitySkippedPasses; ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
+        atomic<uint32> _publishedUnreadCulledPasses;      ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
         DevCounter     _publishedViewTransientRebuildCount;
+        DevCounter     _publishedPSOBaseFallbackBatchesTotal; ///< 기동 뒤 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
         atomic<uint8>  _publishedOcclusionTilesBuilt;
         atomic<uint8>  _publishedOcclusionTwoPhase;
         atomic<uint8>  _publishedOcclusionLatePhase;

@@ -66,6 +66,11 @@ namespace sw
          * @details 디퍼드에서 기본 PBR 머티리얼이 실수로 포워드 전용으로 분류되면(디퍼드 · 타일 라이트 이득을 잃는다) 주황으로 드러난다. 색은 binding_output.hlsli `ViewMode::computeShadingPathColor`.
          */
         ShadingPath ENUMERATOR( DisplayName = "Shading Path" ),
+        /**
+         * @brief 표면이 읽는 방향광 그림자 캐스케이드를 색으로 보인다 — 0 빨강 · 1 초록 · 2 파랑 · 3 노랑, 그림자 거리 밖은 회색이다(언리얼 Visualize Shadow Cascades).
+         * @details 그림자 읽기와 같은 고르기(binding_output.hlsli `ShadowCascade::select`)라 분할 거리 · 섞는 폭을 조절할 때 경계가 그대로 보인다. 색은 `ViewMode::computeShadowCascadeColor`.
+         */
+        ShadowCascades ENUMERATOR( DisplayName = "Shadow Cascades" ),
 
         Count
     };
@@ -103,6 +108,7 @@ namespace sw
         {    RenderViewMode::LODFadeCode,             { "LODFadeCode", "SW_VIEWMODE_LODFADE=1", false, false, true, false }},
         {    RenderViewMode::MarkerSlots,                            { "MarkerSlots", nullptr, false, false, false, false }},
         {    RenderViewMode::ShadingPath,         { "ShadingPath", "SW_VIEWMODE_SHADINGPATH=1", false, false, true, false }},
+        { RenderViewMode::ShadowCascades,    { "ShadowCascades", "SW_VIEWMODE_SHADOWCASCADE=1", false, false, true, false }},
     } ); // 보기 모드를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
     // 보기 모드 번호 검사와 표 조회입니다. 열거라 멤버를 둘 수 없어 열거 옆 자유 함수로 둔다(CppStyle Helpers).

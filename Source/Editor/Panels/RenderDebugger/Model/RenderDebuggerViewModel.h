@@ -127,12 +127,25 @@ namespace sw::editor
         Count,
     };
 
+    /** @brief 주 시점 GPU 컬링 통계입니다(`FrameRenderer::getCullStats` — 몇 프레임 늦게 되읽은 값). 컬링이 없는 백엔드는 `_bValid` 가 거짓이다. */
+    struct RenderCullCounters
+    {
+        uint32 _visibleInstances{ 0 };   ///< 컬링을 지나 그린 인스턴스
+        uint32 _candidateInstances{ 0 }; ///< 컬링에 들어간 인스턴스(그린 것과의 차이가 절두체 밖 · 가림 · LOD 로 빠진 수)
+        uint32 _batchCount{ 0 };
+        uint32 _frustumCulled{ 0 }; ///< 절두체 밖이라 빠진 인스턴스(`_bCullReasonsValid` 일 때만)
+        uint32 _occluded{ 0 };      ///< 가려서 빠진 인스턴스
+        uint8  _bValid{ SW_FALSE };
+        uint8  _bCullReasonsValid{ SW_FALSE };
+    };
+
     /** @brief ViewModel 이 읽는 원천입니다. 없는 것은 nullptr(그 탭은 빈 상태로 보인다). */
     struct RenderDebuggerSources
     {
         RenderDebugRegistrySubsystem*           _pRegistry{ nullptr };
         FrameProfilerSubsystem*                 _pProfiler{ nullptr }; ///< 패스 GPU 시간(`GPU.<패스>`) · 스트리밍 카운터
         shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};         ///< 가림 타일 CPU 사본(`FrameRenderer::getOcclusionSnapshot`)
+        RenderCullCounters                      _cull{};               ///< 주 시점 컬링 통계
     };
 
     /** @brief 텍스처 스트리밍 카운터(`RT.TextureStreaming.*` · `RT.TextureUpload.waiting`)의 마지막 프레임 값입니다. */
@@ -169,6 +182,7 @@ namespace sw::editor
         // 가림 · 스트리밍
         OcclusionTileStats                      _occlusion{};
         shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};
+        RenderCullCounters                      _cull{};
         RenderStreamingCounters                 _streaming{};
         RenderDebuggerTab                       _tab{ RenderDebuggerTab::FrameDebugger };
     };

@@ -153,6 +153,11 @@ namespace sw
                 _info._flags = value;
                 return *this;
             }
+            constexpr Row& requiredVisibleBatches( RenderPassVisibility value )
+            {
+                _info._requiredVisibleBatches = value;
+                return *this;
+            }
         };
 
         /** @brief 종류마다 한 줄입니다(줄 차례는 읽기 좋은 차례이고 칸 번호는 `_type` 이 정한다). 넘치면 초기화 목록이 넘쳐 컴파일이 멈춘다. */
@@ -349,12 +354,14 @@ namespace sw
                     .passDefine( kPassDistortionDefine )
                     .requiredMaterialDefine( kMaterialDistortionDefine )
                     .blend( RenderPassBlend::Straight )
+                    .requiredVisibleBatches( RenderPassVisibility::Distortion ) // 왜곡 배치가 주 시점에 보이지 않으면 빠진다(뒤의 적용 패스도)
                     .flags( Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kUsesMaterialShader | Flag::kDrawsTransparentBatch | Flag::kDrawsDeclaredColor ),
                 // 장면 색 사본을 왜곡 오프셋만큼 비껴 읽어 장면 색에 쓴다. 깊이로 앞의 물체를 끌어오지 않는다. 전용 실행 — 왜곡이 없으면 출력(장면 색)이 이미 맞아 기록하지 않는다.
                 Row( RenderPassKind::DistortionApply )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderDistortionApply )
                     .contract( makeContract( { Role::SceneColorCopy, Role::Distortion, Role::SceneDepth }, {} ) )
+                    .requiredVisibleBatches( RenderPassVisibility::Distortion )
                     .flags( Flag::kHasInputContract | Flag::kDrawsDeclaredColor ),
                 // 화면 공간 반사 — 장면 색 사본 · 깊이 · G버퍼 노멀(· 머티리얼)을 읽어 선언한 컬러 출력(장면 색) 위에 프리멀티플라이 블렌드한다(안개와 같은 모양).
                 // 전용 실행이 세기 0 · 후처리를 끈 뷰 · 표면 값 보기에서 그리지 않는다. 출력이 장면 색이라 원본을 가리키는 끄기(kBypassesToSource)는 쓸 수 없다.
@@ -484,7 +491,7 @@ namespace sw
                 Row( RenderPassKind::Compute )
                     .scope( Scope::RepeatableView )
                     .execution( Execution::PipelineCompute )
-                    .flags( Flag::kDrawsDeclaredColor ),
+                    .flags( Flag::kDrawsDeclaredColor | Flag::kHasSideEffects ), // XML 셰이더가 첨부 밖 UAV 를 쓸 수 있다 — 읽는 쪽이 없어도 빼지 않는다
                 // 셰이더는 XML 이 고르고 첨부는 이름으로 건다 — 입력 계약(역할)이 없는 전용 실행이다(`FrameRecorder::executeFullscreenPass`). 입력을 번호로 읽어 에뮬 백엔드에는 PSO 가 없다.
                 Row( RenderPassKind::Fullscreen )
                     .scope( Scope::RepeatableView )

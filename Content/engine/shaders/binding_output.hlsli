@@ -160,7 +160,8 @@ static uint LightGrid::computeVisitCount( float3 worldPosition )
 // 이름이 어긋나면 컴파일은 되고 그림만 안 바뀐다(RenderPassGPUTest.ViewModesProduceDistinctPictures).
 #if defined( SW_VIEWMODE_UNLIT ) || defined( SW_VIEWMODE_NORMALS ) || defined( SW_VIEWMODE_DEPTH ) || defined( SW_VIEWMODE_OVERDRAW ) ||               \
     defined( SW_VIEWMODE_ROUGHNESS ) || defined( SW_VIEWMODE_METALLIC ) || defined( SW_VIEWMODE_MIPMAPS ) || defined( SW_VIEWMODE_LIGHTCOMPLEXITY ) || \
-    defined( SW_VIEWMODE_WIREOVERLAY ) || defined( SW_VIEWMODE_LODLEVEL ) || defined( SW_VIEWMODE_LODFADE ) || defined( SW_VIEWMODE_SHADINGPATH )
+    defined( SW_VIEWMODE_WIREOVERLAY ) || defined( SW_VIEWMODE_LODLEVEL ) || defined( SW_VIEWMODE_LODFADE ) || defined( SW_VIEWMODE_SHADINGPATH ) ||   \
+    defined( SW_VIEWMODE_SHADOWCASCADE )
     #define SW_VIEWMODE_SKIPS_LIGHTING 1
 #else
     #define SW_VIEWMODE_SKIPS_LIGHTING 0
@@ -259,6 +260,47 @@ static float3 ViewMode::computeShadingPathColor()
 #endif
 }
 
+static uint ShadowCascade::count()
+{
+    return (uint)( g_ShadowCascadeLayout.x + 0.5f );
+}
+
+/** @brief 캐스케이드 c 의 상수(배율, 이동 x, 이동 y, 깊이 끝)입니다. */
+static float4 ShadowCascade::load( uint cascadeIndex )
+{
+    return ( cascadeIndex == 0u ) ? g_ShadowCascade0 : ( cascadeIndex == 1u ) ? g_ShadowCascade1
+                                                 : ( cascadeIndex == 2u )     ? g_ShadowCascade2
+                                                                              : g_ShadowCascade3;
+}
+
+/** @brief 카메라 뷰 깊이(`g_ViewProj` 의 클립 w)가 든 첫 캐스케이드입니다. 마지막 캐스케이드 끝을 지났으면 count() 다. */
+static uint ShadowCascade::select( float viewDepth )
+{
+    const uint cascadeCount = ShadowCascade::count();
+    uint       cascadeIndex = cascadeCount;
+    SW_UNROLL for ( uint index = 0u; index < SW_SHADOW_CASCADE_MAX; ++index )
+    {
+        if ( cascadeIndex == cascadeCount && index < cascadeCount && viewDepth <= ShadowCascade::load( index ).w )
+            cascadeIndex = index;
+    }
+    return cascadeIndex;
+}
+
+static const float3 kViewModeShadowCascadeColor[SW_SHADOW_CASCADE_MAX] = { float3( 0.90f, 0.15f, 0.15f ), float3( 0.15f, 0.85f, 0.20f ), float3( 0.20f, 0.35f, 0.95f ),
+                                                                           float3( 0.95f, 0.85f, 0.15f ) };
+
+/**
+ * @brief 보기 모드 ShadowCascades 의 색입니다. 그림자 읽기와 같은 고르기(ShadowCascade::select)로 캐스케이드 0 빨강 · 1 초록 · 2 파랑 · 3 노랑이고, 그림자 거리 밖은 회색이다.
+ * @details 모양이 보이도록 알베도 밝기를 곱한다(언리얼 Visualize Shadow Cascades 는 조명 위에 색을 섞는다 — 여기는 조명을 빼는 다른 보기 모드와 같은 길이다).
+ */
+static float3 ViewMode::computeShadowCascadeColor( float3 worldPosition, float3 albedo )
+{
+    const uint   cascadeIndex = ShadowCascade::select( mul( float4( worldPosition, 1.0f ), g_ViewProj ).w );
+    const float  shade        = 0.35f + 0.65f * dot( albedo, float3( 0.2126f, 0.7152f, 0.0722f ) );
+    const float3 color        = cascadeIndex < ShadowCascade::count() ? kViewModeShadowCascadeColor[min( cascadeIndex, SW_SHADOW_CASCADE_MAX - 1u )] : float3( 0.5f, 0.5f, 0.5f );
+    return color * shade;
+}
+
 /**
  * @brief 보기 모드가 바꾼 표면 색이다. Lit 에서는 부르지 않는다(SW_VIEWMODE_SKIPS_LIGHTING 이 0).
  * @details Overdraw 는 알파 0 을 낸다 — PSO 가 프리멀티플라이 블렌드(색 One / InvSrcAlpha)라 알파 0 이 더하기가 된다.
@@ -310,6 +352,11 @@ static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 
 static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic )
 {
     return float4( ViewMode::computeShadingPathColor(), 1.0f );
+}
+#elif defined( SW_VIEWMODE_SHADOWCASCADE )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic )
+{
+    return float4( ViewMode::computeShadowCascadeColor( worldPosition, albedo.rgb ), 1.0f );
 }
 #elif defined( SW_VIEWMODE_LIGHTCOMPLEXITY )
 static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic )

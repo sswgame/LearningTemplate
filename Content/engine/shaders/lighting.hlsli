@@ -57,7 +57,6 @@ struct Shadow
     static float findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound );
     static float filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float radiusTexels );
     static float linearizePerspectiveDepth( float ndcDepth, float nearPlane, float farPlane );
-    static float4 loadCascade( uint cascadeIndex );
     static float sampleCascade( uint cascadeIndex, float3 worldPosition, float3 worldNormal, out bool outInside );
     static float sampleAtWorld( float3 worldPosition, float3 worldNormal );
 };
@@ -181,14 +180,6 @@ static float Shadow::linearizePerspectiveDepth( float ndcDepth, float nearPlane,
     return nearPlane * farPlane / max( farPlane - ndcDepth * ( farPlane - nearPlane ), 1e-6f );
 }
 
-/** @brief 캐스케이드 c 의 상수(배율, 이동 x, 이동 y, 깊이 끝)입니다. */
-static float4 Shadow::loadCascade( uint cascadeIndex )
-{
-    return ( cascadeIndex == 0u ) ? g_ShadowCascade0 : ( cascadeIndex == 1u ) ? g_ShadowCascade1
-                                                 : ( cascadeIndex == 2u )     ? g_ShadowCascade2
-                                                                              : g_ShadowCascade3;
-}
-
 /**
  * @brief 방향광 캐스케이드 하나에서 가림을 잽니다(1 = 빛). 그 캐스케이드 볼륨 밖이면 @p outInside 가 false 이고 값은 1 이다.
  * @details 캐스케이드는 기준 볼륨(g_LightViewProj)과 빛 회전 · 깊이 구간이 같아 xy 만 배율 · 이동으로 옮긴다. 텍셀이 배율만큼 작으므로
@@ -196,7 +187,7 @@ static float4 Shadow::loadCascade( uint cascadeIndex )
  */
 static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, float3 worldNormal, out bool outInside )
 {
-    const float4 cascade        = Shadow::loadCascade( cascadeIndex );
+    const float4 cascade        = ShadowCascade::load( cascadeIndex );
     const float  scale          = cascade.x;
     const float3 samplePosition = worldPosition + worldNormal * ( g_ShadowParams.z / scale );
     const float4 lightClip      = mul( float4( samplePosition, 1.0f ), g_LightViewProj );
@@ -256,22 +247,17 @@ static float Shadow::sampleAtWorld( float3 worldPosition, float3 worldNormal )
     float result = 1.0f;
     if ( g_ShadowMapIndex != kInvalidIndex )
     {
-        const uint  cascadeCount = (uint)( g_ShadowCascadeLayout.x + 0.5f );
+        const uint  cascadeCount = ShadowCascade::count();
         const float viewDepth    = mul( float4( worldPosition, 1.0f ), g_ViewProj ).w;
-        uint        cascadeIndex = cascadeCount;
-        SW_UNROLL for ( uint index = 0u; index < SW_SHADOW_CASCADE_MAX; ++index )
-        {
-            if ( cascadeIndex == cascadeCount && index < cascadeCount && viewDepth <= Shadow::loadCascade( index ).w )
-                cascadeIndex = index;
-        }
+        const uint  cascadeIndex = ShadowCascade::select( viewDepth );
         if ( cascadeIndex < cascadeCount )
         {
             bool        bInside    = false;
             const float first      = Shadow::sampleCascade( cascadeIndex, worldPosition, worldNormal, bInside );
             result                 = first;
             const uint  nextIndex  = cascadeIndex + 1u;
-            const float splitEnd   = Shadow::loadCascade( cascadeIndex ).w;
-            const float splitStart = ( cascadeIndex == 0u ) ? 0.0f : Shadow::loadCascade( cascadeIndex - 1u ).w;
+            const float splitEnd   = ShadowCascade::load( cascadeIndex ).w;
+            const float splitStart = ( cascadeIndex == 0u ) ? 0.0f : ShadowCascade::load( cascadeIndex - 1u ).w;
             const float blendWidth = max( ( splitEnd - splitStart ) * g_ShadowCascadeLayout.z, 1e-4f );
             const float blend      = saturate( ( viewDepth - ( splitEnd - blendWidth ) ) / blendWidth );
             const bool  bUseNext   = nextIndex < cascadeCount && ( bInside == false || blend > 0.0f );
@@ -283,7 +269,7 @@ static float Shadow::sampleAtWorld( float3 worldPosition, float3 worldNormal )
             }
             // 그림자 거리 끝 — g_ShadowCascadeLayout.w 에서 마지막 캐스케이드 끝까지 1 로 옅어진다(언리얼 ShadowDistanceFadeoutFraction). 1e30 이면 옅어지지 않는다.
             const float fadeStart = g_ShadowCascadeLayout.w;
-            const float shadowEnd = Shadow::loadCascade( cascadeCount - 1u ).w;
+            const float shadowEnd = ShadowCascade::load( cascadeCount - 1u ).w;
             const float fade      = saturate( ( viewDepth - fadeStart ) / max( shadowEnd - fadeStart, 1e-4f ) );
             result                = lerp( result, 1.0f, fade );
         }

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -77,6 +78,7 @@ namespace sw
         _bObjectMotion               = SW_FALSE;
         _bDistortionBatches          = SW_FALSE;
         _bRefractionBatches          = SW_FALSE;
+        _listScreenEffectBatch.clear();
     }
 
     void GPUScene::setVertexPoolEnabled( bool bEnabled )
@@ -435,16 +437,51 @@ namespace sw
         const string refractionDefine{ kMaterialRefractionDefine };
         _bDistortionBatches = SW_FALSE;
         _bRefractionBatches = SW_FALSE;
-        for ( const GPUMeshBatch& batch : _snapshot.getAllBatches() )
+        _listScreenEffectBatch.clear();
+        const vector<GPUMeshBatch>& listBatch = _snapshot.getAllBatches();
+        for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
         {
+            const GPUMeshBatch&         batch        = listBatch[batchIndex];
             const GPUShaderPermutation* pPermutation = batch._shaderPermutation == kInvalidShaderPermutation ? nullptr : findShaderPermutation( batch._shaderPermutation );
             if ( pPermutation == nullptr )
                 continue;
-            _bDistortionBatches = ( _bDistortionBatches != SW_FALSE || VectorUtil::contains( pPermutation->_listDefine, distortionDefine ) ) ? SW_TRUE : SW_FALSE;
-            _bRefractionBatches = ( _bRefractionBatches != SW_FALSE || VectorUtil::contains( pPermutation->_listDefine, refractionDefine ) ) ? SW_TRUE : SW_FALSE;
-            if ( _bDistortionBatches != SW_FALSE && _bRefractionBatches != SW_FALSE )
-                return;
+            const bool bDistortion = VectorUtil::contains( pPermutation->_listDefine, distortionDefine );
+            const bool bRefraction = VectorUtil::contains( pPermutation->_listDefine, refractionDefine );
+            if ( bDistortion == false && bRefraction == false )
+                continue;
+            _bDistortionBatches = ( _bDistortionBatches != SW_FALSE || bDistortion ) ? SW_TRUE : SW_FALSE;
+            _bRefractionBatches = ( _bRefractionBatches != SW_FALSE || bRefraction ) ? SW_TRUE : SW_FALSE;
+            _listScreenEffectBatch.push_back( ScreenEffectBatch{ batchIndex, bRefraction ? SW_TRUE : SW_FALSE, bDistortion ? SW_TRUE : SW_FALSE } );
         }
+    }
+
+    bool GPUScene::mayDrawInFrustum( uint32 batchIndex, const Frustum& frustum ) const
+    {
+        // GPU 와 CPU 의 부동소수 반올림이 갈라도 CPU 가 먼저 "밖" 이라 하지 않게 반지름을 넓힌다(배율 + 1 cm).
+        constexpr float32           kRadiusScale = 1.01f;
+        constexpr float32           kRadiusPad   = 0.01f;
+        const vector<GPUMeshBatch>& listBatch    = _snapshot.getAllBatches();
+        if ( batchIndex >= listBatch.size() )
+            return true;
+        const GPUMeshBatch& batch = listBatch[batchIndex];
+        // LOD 낮은 단계는 인스턴스를 머리 배치와 나눠 가진다. GPU 메시 입자는 GPU 가 칸의 행렬 · 경계를 쓴다(불투명 배치에만 실린다).
+        if ( batch._instanceCount == 0 )
+            return batch.hasDrawSlots();
+        if ( batch._blendMode == BlendMode::Opaque && _snapshot._listVFXMeshEmitter.empty() == false )
+            return true;
+        const vector<GPUInstance>& listInstance = _snapshot.getInstances();
+        const vector<uint32>*      pListOrder   = _snapshot._pListInstanceSlot.get();
+        for ( uint32 orderIndex = batch._instanceBase; orderIndex < batch._instanceBase + batch._instanceCount; ++orderIndex )
+        {
+            const uint32 slot = pListOrder != nullptr ? ( orderIndex < pListOrder->size() ? ( *pListOrder )[orderIndex] : constant::invalid_index::kUint32 ) : orderIndex;
+            if ( slot >= listInstance.size() )
+                return true;
+            const GPUInstance& instance = listInstance[slot];
+            // 돌리는 인스턴스는 GPU 가 회전 뒤 경계 중심을 다시 맞춘다(instance_animation.hlsl). CPU 값은 회전 전 것이다.
+            if ( instance._spinSeed != 0 || frustum.overlapsSphere( instance._boundsCenter, instance._boundsRadius * kRadiusScale + kRadiusPad ) )
+                return true;
+        }
+        return false;
     }
 
     void GPUScene::advanceMotionHistory()
@@ -628,7 +665,8 @@ namespace sw
     void GPUScene::populateIndirectCommands( uint32 argsCount )
     {
         // 압축 구간이 있으면 [배치 수, 3 × 배치 수)에 모은 인자 · 개수 자리가 이어진다 — 0 으로 올려 컬링이 돌지 않은 슬롯이 앞 표의 인자를 그리지 않게 한다.
-        _listScratchIndirectCmd.assign( _bHasCompactSegments != SW_FALSE ? 3u * argsCount : argsCount, RHIDrawIndexedIndirectCommand{} );
+        // 끝의 원소 하나는 컬링 통계 자리다(`getCullStatsArgIndex` — 그리기는 읽지 않는다).
+        _listScratchIndirectCmd.assign( getCullStatsArgIndex() + 1u, RHIDrawIndexedIndirectCommand{} );
         for ( uint32 argIndex = 0; argIndex < argsCount; ++argIndex )
         {
             RHIDrawIndexedIndirectCommand& cmd = _listScratchIndirectCmd[argIndex];

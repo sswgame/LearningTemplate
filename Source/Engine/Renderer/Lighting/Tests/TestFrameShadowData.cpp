@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -596,6 +597,36 @@ SW_TEST_CASE( ShadowSetupTest, ShadowCullBoxCoversLocalLights )
         const sw::float3 cullNdc = Internal::projectToNdc( farPoint + offset, frame._mainView._cullViewProj );
         SW_EXPECT_TRUE( sw::MathUtil::abs( cullNdc._x ) <= 1.0f && sw::MathUtil::abs( cullNdc._y ) <= 1.0f && 0.0f <= cullNdc._z && cullNdc._z <= 1.0f );
     }
+}
+
+/**
+ * @brief [ShadowSetupTest] 접촉 그림자는 채널을 받은 빛이 그 뷰의 절두체에 닿을 때만 그 뷰에 남는다 — 점광은 빛 반경의 구로, 방향광은 늘 닿는다
+ * @details 뷰마다 접촉 그림자 패스를 빼는 판정(`FrameRenderer::narrowSceneStateToView`)이다. 항등 뷰-투영의 절두체는 x · y [-1, 1], z [0, 1] 상자다.
+ */
+SW_TEST_CASE( ShadowSetupTest, ContactShadowsReachOnlyViewsTheirLightsTouch )
+{
+    using Internal                   = sw::ShadowSetupTestInternal;
+    const sw::Frustum        frustum = sw::Frustum::fromViewProjection( sw::float4x4::Identity );
+    sw::vector<sw::GPULight> listLight;
+    sw::GPULight             farPoint = Internal::makePointLight( sw::float3{ 100.0f, 0.0f, 0.5f }, 4.0f );
+    farPoint._extra._y                = 0.3f;
+    listLight.push_back( farPoint );
+    sw::FrameShadowData frame;
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
+    SW_EXPECT_TRUE( frame.hasContactShadows() );
+    SW_EXPECT_FALSE( frame.hasContactShadowsIn( frustum ) ); // 빛의 구가 절두체 밖 — 화면에 닿는 픽셀이 없다
+
+    listLight[0]._positionRadius = sw::float4{ 2.0f, 0.0f, 0.5f, 4.0f }; // 구가 절두체에 걸친다
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
+    SW_EXPECT_TRUE( frame.hasContactShadowsIn( frustum ) );
+
+    sw::GPULight sun{};
+    sun._directionType = sw::float4{ 0.0f, -1.0f, 0.0f, static_cast<float32>( sw::shaderslot::kLightTypeDirectional ) };
+    sun._extra._y      = 0.5f;
+    listLight[0]       = farPoint;
+    listLight.push_back( sun );
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
+    SW_EXPECT_TRUE( frame.hasContactShadowsIn( frustum ) ); // 방향광은 어디에나 닿는다
 }
 
 /**

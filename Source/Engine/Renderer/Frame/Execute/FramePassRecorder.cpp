@@ -166,6 +166,7 @@ namespace sw
         _bLatePhasePending = 0;
         _state._gpuMessages.shutdown();
         _state._vfxMeshReadback.release( _pDevice );
+        _state._passVisibility.release();
     }
 
     void FramePassRecorder::beginFrame( IRHICommandList& cmd, RenderGraphImportedResourceTable& table )
@@ -173,6 +174,7 @@ namespace sw
         _bGPUCullingActive = 0;
         _state._gpuMessages.poll();
         _state._vfxMeshReadback.poll();
+        _state._passVisibility.poll();
         // 이번 프레임의 출력 선택(`gpu.inspect` · `gpu.thread`)과 로그 예산 — 프레임의 기록보다 먼저 큐에 들어간다.
         const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
         _state._gpuMessages.updateControl( pInspector != nullptr ? pInspector->getSelection() : GPUMessageSelection{}, _state._settings._diagnostics._gpuMessageLogBudget );
@@ -337,6 +339,8 @@ namespace sw
             _state._particleRenderer.collectGPUMeshProbeSources( _listScratchMeshProbeSource );
             _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getIndirectArgsBuffer(),
                                                      isGPUCullingActive() );
+            // 주 시점이 배치마다 그린 수 — 다음 프레임들의 패스 고르기가 숨은 굴절 · 왜곡 패스를 뺀다(`FrameRenderer::prepareViewPassSceneState`).
+            _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber() );
         }
     }
 
@@ -1098,6 +1102,12 @@ namespace sw
         // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(주 시점 · 추가 뷰). 그림자 슬롯은 빛에서 본 것이라 카메라 깊이로 거르면 그림자가 빠진다.
         if ( pView != nullptr )
             HZBOcclusion::fillCullParams( *pView, _state._occlusionConfig, outParams );
+        // 빠진 수 나누기는 주 시점만, 읽는 쪽이 요청한 동안만 센다(원자 연산 — `PassVisibilityReadback::requestCullReasons`). 통계는 그 뷰 인자 버퍼의 끝 원소에 쌓인다.
+        if ( pView == &_state.getMainView() && _state._passVisibility.isCountingCullReasons() )
+        {
+            outParams._arrCullStats[0] = 1u;
+            outParams._arrCullStats[1] = _state._gpuScene.getCullStatsArgIndex();
+        }
     }
 
     bool FramePassRecorder::isTwoPhaseOcclusionEnabled() const

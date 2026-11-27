@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringBuilder.h"
@@ -80,7 +81,11 @@ namespace sw
         , _publishedViewRectWidth{ 0 }
         , _publishedViewRectHeight{ 0 }
         , _publishedViewPoolWidth{ 0 }
+        , _publishedPSOBaseFallbackBatches{ 0 }
+        , _publishedVisibilitySkippedPasses{ 0 }
+        , _publishedUnreadCulledPasses{ 0 }
         , _publishedViewTransientRebuildCount{}
+        , _publishedPSOBaseFallbackBatchesTotal{}
         , _publishedOcclusionTilesBuilt{ 0 }
         , _publishedOcclusionTwoPhase{ 0 }
         , _publishedOcclusionLatePhase{ 0 }
@@ -701,6 +706,8 @@ namespace sw
         _publishedOcclusionTwoPhase.store( _passExecutor.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
         _publishedOcclusionLatePhase.store( _passExecutor.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
         _lastPendingPSOBatchCount = _passExecutor.getPendingPSOBatchCount();
+        _publishedPSOBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
+        _publishedPSOBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
         // 타임스탬프 슬롯은 디바이스에 하나다 — 미리보기 렌더러가 읽고 켜고 끄면 주 렌더러의 GPU 시간이 흔들린다.
         // 시계가 스위치를 맞추고 끝난 프레임을 읽는다(자동 렌더 배율 표본). 읽은 프레임 한 벌을 프로파일러도 받는다.
         if ( _host._pProfiler != nullptr )
@@ -819,6 +826,17 @@ namespace sw
         return sceneState;
     }
 
+    FrameViewResources::ViewPassSceneState FrameRenderer::narrowSceneStateToView( const FrameViewResources::ViewPassSceneState& sceneState, const Frustum& frustum ) const
+    {
+        FrameViewResources::ViewPassSceneState viewState = sceneState;
+        if ( viewState._bDecals == SW_TRUE && VectorUtil::containsIf( _state._listFrameDecalDraw, [&frustum]( const FrameRenderState::FrameDecalDraw& draw )
+        { return draw._element.overlaps( frustum ); } ) == false )
+            viewState._bDecals = SW_FALSE;
+        if ( viewState._bContactShadows == SW_TRUE && _state._frameShadow.hasContactShadowsIn( frustum ) == false )
+            viewState._bContactShadows = SW_FALSE;
+        return viewState;
+    }
+
     void FrameRenderer::updatePassConstants( FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState )
     {
         // 프레임당 한 번 프레임 시드(_state._frameContext)에만 채운다. 패스 컨텍스트는 이 시드를 복사해
@@ -833,7 +851,16 @@ namespace sw
         _state.getMainView().beginViewHistory();
         // 지난 뷰-투영과 견주므로 applyViewProjection(지난 것을 이번 것으로 바꾼다) 앞이다.
         // 주 시점의 첨부만 렌더 타깃 목록(에디터 패널)에 싣는다 — 가리키는 곳이 바뀌거나 타깃을 만들고 놓았을 때만 다시 싣는다.
-        const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, sceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
+        // 주 시점만 컬링 되읽기로 숨은 배치 종류(굴절 · 왜곡)의 패스를 뺀다(추가 뷰는 되읽기가 없어 씬에 있는지만 본다). 절두체는 주 시점 컬링과 같은 지터 없는 행렬이다(`FrameRecorder::applyViewProjection`).
+        // 데칼 · 접촉 그림자는 CPU 가 그 프레임에 아는 경계로 좁힌다(`narrowSceneStateToView` — 추가 뷰도 같다).
+        const Frustum                          mainFrustum    = Frustum::fromViewProjection( mainViewProj );
+        FrameViewResources::ViewPassSceneState mainSceneState = narrowSceneStateToView( sceneState, mainFrustum );
+        if ( _pDevice != nullptr )
+            mainSceneState._hiddenBatchMask = _state._passVisibility.computeHiddenMask( _state._gpuScene, mainFrustum, _pDevice->getFrameNumber(),
+                                                                                        engine::getSubsystem<EngineConfig>()._render._passVisibilityHoldFrames );
+        const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, mainSceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
+        _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
+        _publishedUnreadCulledPasses.store( selection._unreadCulledCount );
         if ( selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE )
             publishRenderTargets();
         if ( selection._bTargetsChanged == SW_TRUE )
@@ -1433,7 +1460,7 @@ namespace sw
         view.beginViewHistory();
         // 이 뷰가 기록할 풀스크린 패스를 고르고 도는 패스의 타깃을 만든다 — 텍스처는 기록 중에 만들 수 없어 셋업에서 한다. 지난 뷰-투영은 그리기(applyViewProjection)가 바꾼다.
         // 볼륨 안개는 주 시점만 계산한다(froxel 패스 둘 · 기록이 뷰마다 늘지 않게) — 추가 뷰의 안개 패스는 평범한 안개다.
-        FrameViewResources::ViewPassSceneState extraState = sceneState;
+        FrameViewResources::ViewPassSceneState extraState = narrowSceneStateToView( sceneState, Frustum::fromViewProjection( request._viewProj ) );
         extraState._bVolumetricFog                        = SW_FALSE;
         (void)_viewResources.applyViewPassSelection( view, request._viewProj, extraState, _state._transientAliasPlan, _extensionHost.getPasses() ); // 추가 뷰의 첨부는 렌더 타깃 목록에 싣지 않는다
         _upscale.prepareUpscale( view, view._outputWidth, view._outputHeight );

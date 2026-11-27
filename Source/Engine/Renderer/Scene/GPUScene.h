@@ -30,6 +30,7 @@ namespace sw
     class IRHICommandList;
     class IRHIDevice;
     class Mesh;
+    struct Frustum;
 
     /**
      * @brief 뷰 하나가 가지는 컬링 산출물(간접 인자와 가시 인스턴스 목록)입니다.
@@ -414,6 +415,33 @@ namespace sw
         bool hasDistortionBatches() const { return _bDistortionBatches != SW_FALSE; }
         /** @brief 배치 가운데 굴절 머티리얼(`kMaterialRefractionDefine` — 물 · 유리)이 있으면 true 입니다. 없으면 반투명 패스가 장면 색 · 깊이 사본을 필요로 하지 않는다. `hasDistortionBatches` 와 같은 때 정한다. */
         bool hasRefractionBatches() const { return _bRefractionBatches != SW_FALSE; }
+        /**
+         * @brief 굴절 · 왜곡 머티리얼 배치의 번호(`getAllBatches` 순서 = 간접 인자 번호)와 종류입니다. `hasDistortionBatches` 와 같은 때 정한다.
+         * @details 주 시점 컬링이 그 배치를 그렸는지 몇 프레임 늦게 되읽어 보이지 않는 동안 그 패스를 뺀다(`PassVisibilityReadback`).
+         */
+        struct ScreenEffectBatch
+        {
+            uint32 _batchIndex{ 0 };
+            uint8  _bRefraction{ SW_FALSE };
+            uint8  _bDistortion{ SW_FALSE };
+        };
+        const vector<ScreenEffectBatch>& getScreenEffectBatches() const { return _listScreenEffectBatch; }
+        /**
+         * @brief 이번 프레임 GPU 컬링이 배치 @p batchIndex 를 그릴 수 있으면(인스턴스 하나라도 @p frustum 과 겹치면) true 입니다.
+         * @details 컬링의 구 판정(`gpu_cull.hlsl` `isVisible`)과 같은 경계를 반지름을 조금 넓혀 본다. 틀리면 그리는 쪽으로 틀린다.
+         *          CPU 가 경계를 모르는 배치(LOD 낮은 단계, GPU 메시 입자가 칸을 쓰는 불투명 배치, GPU 가 돌리는 인스턴스)는 true 다.
+         */
+        [[nodiscard]] bool mayDrawInFrustum( uint32 batchIndex, const Frustum& frustum ) const;
+        /**
+         * @brief 뷰마다 간접 인자 버퍼에서 컬링 통계를 적는 원소의 번호입니다 — 배치 구간(압축 구간이 있으면 세 구간) 바로 뒤 하나다.
+         * @details 렌더 디버거가 켤 때만 컬링이 센다(gpu_cull.hlsl `g_CullStats` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림). 컴퓨트 쓰기 칸(u0..u3)이 모두 차서
+         *          따로 버퍼를 걸 수 없어 이미 걸린 인자 버퍼 끝에 둔다.
+         */
+        uint32 getCullStatsArgIndex() const
+        {
+            const uint32 batchCount = static_cast<uint32>( _snapshot.getAllBatches().size() );
+            return _bHasCompactSegments != SW_FALSE ? 3u * batchCount : batchCount;
+        }
 
     private:
         /// @brief 그룹에서 (버퍼, SRV, 원소 수)를 찾는 테이블입니다. 배치 루프가 조회 대신 읽습니다. 프레임마다 다시 채웁니다.
@@ -471,7 +499,8 @@ namespace sw
 
     private:
         /** @brief 패킷에서 받은 스냅샷입니다. 이 안의 것만 GT 가 만든 값입니다. */
-        GPUSceneSnapshot _snapshot;
+        GPUSceneSnapshot          _snapshot;
+        vector<ScreenEffectBatch> _listScreenEffectBatch; ///< 굴절 · 왜곡 배치(`getScreenEffectBatches`)
         /**
          * @brief 배치마다의 렌더 쪽 값입니다(`_snapshot` 의 배치와 같은 번호). 스냅샷을 받을 때마다 기본값으로 다시 깔고(`applyCPUSnapshot`) upload 가 채운다.
          * @details 예전에는 받은 배치 사본에 덧썼다 — 프레임마다 새 사본이 왔으므로 다시 까는 것이 같은 수명이다.

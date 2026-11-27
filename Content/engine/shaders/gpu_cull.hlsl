@@ -68,6 +68,7 @@ SW_DECLARE_CBUFFER( CullParams, SW_SLOT_COMPUTE_CB )
     uint4    g_LODControl;        // x 인스턴스 LOD 선택 켬 1 · 끔 0(끄면 늘 단계 0), y 전환 상태 비우기 1, z 이번 프레임의 전환 진행량(0 ~ 255, 0 이면 전환 없이 바로 바꾸고 상태 버퍼를 읽지 않는다),
                                   // w 고운 쪽 여유(asfloat, MeshLODSettings::_refineHysteresis)
     uint4 g_CullPhase;            // x 0 한 단계 · 1 앞 단계(가려진 차례를 u3 에 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). 머리말 참고
+    uint4 g_CullStats;            // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만 — 원자 연산 비용), y 센 값을 적는 간접 인자 원소(C++ GPUScene::getCullStatsArgIndex)
 };
 
 SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
@@ -91,6 +92,20 @@ static const uint kLODFadeOutgoing = 16u;
 /// LOD 전환 상태의 위쪽 8비트에 적어 두는 칸 차례(InstanceData::_slotSerial 의 아래 8비트)의 자리 — 다르면 칸을 다른 물체가 받은 것이라 전환을 처음부터 한다.
 static const uint kLODStateSerialShift = 24u;
 static const uint kLODStateSerialMask  = 0xFFu;
+
+/**
+ * @brief 빠진 인스턴스 하나를 셉니다(g_CullStats.x 가 1 일 때만). 통계 원소의 `_indexCountPerInstance` 는 절두체 밖, `_instanceCount` 는 가림이다.
+ * @details 절두체 밖은 앞 · 한 단계만 센다(뒤 단계는 앞 단계가 절두체를 지난 차례만 본다). 가림은 마지막 판정만 센다 — 앞 단계가 뒤 단계로 넘긴 불투명 차례는 세지 않는다.
+ */
+void countCulled( bool bFrustum )
+{
+    if ( g_CullStats.x == 0u )
+        return;
+    if ( bFrustum )
+        InterlockedAdd( g_IndirectArgs[g_CullStats.y]._indexCountPerInstance, 1u );
+    else
+        InterlockedAdd( g_IndirectArgs[g_CullStats.y]._instanceCount, 1u );
+}
 
 bool isVisible( float3 center, float radius )
 {
@@ -332,6 +347,11 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     if ( batchIndex >= g_BatchCount )
         return;
     g_IndirectArgs[batchIndex]._instanceCount = 0u;
+    if ( batchIndex == 0u && g_CullStats.x != 0u )
+    {
+        g_IndirectArgs[g_CullStats.y]._indexCountPerInstance = 0u;
+        g_IndirectArgs[g_CullStats.y]._instanceCount         = 0u;
+    }
 }
 #elif defined( SW_CULL_COMPACT_ARGS )
 /**
@@ -414,7 +434,11 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     // 바운드 중심은 이미 월드 공간이다 (GPUScene 이 월드 행렬의 이동 성분으로 채우고, instance_animation 도
     // 회전 뒤에 다시 맞춘다). 여기서 또 world 를 곱하면 이동이 두 번 들어간다.
     if ( isVisible( instance._boundsCenter, instance._boundsRadius ) == false )
+    {
+        if ( phase != kCullPhaseLate )
+            countCulled( true );
         return;
+    }
     // 구 다음 상자(배치 메시의 경계) — 둘 다 보수적이라 둘 중 하나라도 밖이면 밖이다. 가림도 상자로 판정한다(가늘고 긴 물체는 구가 몇 배 넓다).
     // 스킨 인스턴스는 상자를 쓰지 않는다 — 상자는 바인드 포즈라 포즈가 정점을 축 사이로 옮기면(IK 로 앞으로 뻗은 T 포즈 팔) 덮지 못한다. 구는 포즈 여유를 넣은
     // 반지름이다(`MeshLODSettings::_skinnedBoundsScale`). 언리얼은 스켈레탈 경계를 포즈에서(피직스 에셋) 다시 구한다 — 포즈 상자가 생기면 그것으로 바꾼다.
@@ -422,13 +446,19 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     float3     boxExtent = instance._boundsRadius.xxx;
     const bool bHasBox   = instance._skinSlot == kInvalidIndex && computeWorldBox( instance, headInfo, boxCenter, boxExtent );
     if ( bHasBox && isBoxVisible( boxCenter, boxExtent ) == false )
+    {
+        if ( phase != kCullPhaseLate )
+            countCulled( true );
         return;
+    }
 
     // HZB 깊이 뒤에 숨은 인스턴스는 그리지 않는다. 앞 단계는 빠진 불투명 차례를 뒤 단계에 넘긴다.
     if ( bHasBox ? isOccluded( boxCenter, boxExtent ) : isOccluded( instance._boundsCenter, instance._boundsRadius.xxx ) )
     {
         if ( phase == kCullPhaseEarly && headInfo._sortMode == 0u )
             g_OccludedOrders[orderIndex] = 1u;
+        else
+            countCulled( false );
         return;
     }
 

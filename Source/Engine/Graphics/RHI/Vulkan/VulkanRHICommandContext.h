@@ -65,7 +65,10 @@ namespace sw
         void                     copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override;
         void                     uavBarrierNative( RHIBufferHandle buffer ) override;
         void                     uavBarrierTextureNative( RHITextureHandle texture ) override;
-        void                     beginTextureAliasNative( RHITextureHandle texture ) override;
+#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
+        void fullBarrierNative() override;
+#endif
+        void beginTextureAliasNative( RHITextureHandle texture ) override;
         /** @brief 마지막으로 연 이벤트 마커입니다(없으면 빈 문자열). 기록이 끝난 뒤 제출하는 스레드가 읽습니다. */
         const utf8* getLastEventMarker() const { return _lastEventMarker.c_str(); }
 

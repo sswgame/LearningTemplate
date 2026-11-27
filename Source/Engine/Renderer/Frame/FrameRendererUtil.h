@@ -140,6 +140,8 @@ namespace sw
             uint32 _arrLODControl[4]{};
             /// @brief x 컬링 단계(`kCullPhaseSingle` · `kCullPhaseEarly` · `kCullPhaseLate`). 셰이더 g_CullPhase
             uint32 _arrCullPhase[4]{};
+            /// @brief x 1 이면 빠진 수를 센다(렌더 디버거 — 주 시점만), y 센 값을 적는 간접 인자 원소(`GPUScene::getCullStatsArgIndex`). 셰이더 g_CullStats
+            uint32 _arrCullStats[4]{};
         };
         /// @brief 컬링 단계(gpu_cull.hlsl g_CullPhase.x) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
         static constexpr uint32 kCullPhaseSingle = 0;

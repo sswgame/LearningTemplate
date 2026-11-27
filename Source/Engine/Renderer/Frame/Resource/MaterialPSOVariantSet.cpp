@@ -134,6 +134,15 @@ namespace sw
         vector<GPUMeshBatchPSO>  _listBatchPSO;
         /// @brief `warmPinnedMaterialPSOs` 가 줄에서 꺼낸 미리 만들기 값입니다(게임 스레드가 머티리얼에서 읽었다). 프레임마다 비운다(저장소만 재사용한다).
         vector<MaterialPSOWarmEntry> _listPSOWarmEntryScratch;
+        /// @brief `-gv_psoVariantDelayFrames` 가 늦춘 변형 생성 요청입니다(개발 장치 — 배포는 늘 비어 있다). `pollMaterialPSOBuilds` 가 때가 된 것을 빌더 줄에 넣는다.
+        struct DelayedPSORequest
+        {
+            MaterialPSOKey       _key{};
+            RHIPipelineStateDesc _desc{};
+            uint64               _releaseFrame{ 0 };
+            bool                 _bUrgent{ false };
+        };
+        vector<DelayedPSORequest>    _listDelayedPSORequest;
         IRHIDevice* const&           _pDevice;
         RenderPSOCache* const&       _pCache;
         const RenderPipelineAsset&   _pipeline;
@@ -359,7 +368,9 @@ namespace sw
                         {
                             if ( ( passModeMask & ( 1u << modeIndex ) ) == 0 )
                                 continue;
-                            ensureMaterialPSOVariant( passPSO, passType, &permutation, permutation._hash, false, static_cast<RenderViewMode>( modeIndex ), MeshVertexFormat::Packed, false );
+                            // 기본 변형은 급한 줄에 넣어 먼저 만든다(기동 때 대신 그릴 PSO) — 나머지는 낮은 줄이다.
+                            const bool bBase = entry._bBaseVariant && bAppearanceDither == false;
+                            ensureMaterialPSOVariant( passPSO, passType, &permutation, permutation._hash, false, static_cast<RenderViewMode>( modeIndex ), MeshVertexFormat::Packed, bBase, bBase );
                         }
                     } );
                 }
@@ -412,12 +423,27 @@ namespace sw
                 }
                 if ( pRequestPermutation == nullptr )
                     continue;
+                ensureBaseMaterialPSOVariant( passPSO, passType, filter, *pRequestPermutation, bReverseCulling, viewMode, request._vertexFormat );
                 ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation->_hash, bReverseCulling, viewMode, request._vertexFormat );
             }
         }
 
+        void ensureBaseMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter, const GPUShaderPermutation& permutation,
+                                           bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat )
+        {
+            // 처음 보는 변형이면 그 기본 변형을 먼저 급한 줄에 넣는다 — 변형보다 먼저 만들어져 그동안 대신 그린다(`resolveBatchPSO`). 이미 있는 변형은 묻지 않는다.
+            if ( permutation._basePermutation == kInvalidShaderPermutation )
+                return;
+            const MaterialPSOKey variantKey{ passPSO, permutation._hash, viewMode, vertexFormat, static_cast<uint8>( bReverseCulling ? SW_TRUE : SW_FALSE ) };
+            if ( _pCache->hasMaterialPSO( variantKey ) )
+                return;
+            const GPUShaderPermutation* pBase = _gpuScene.findShaderPermutation( permutation._basePermutation );
+            if ( pBase != nullptr && filter.shouldDraw( &pBase->_listDefine ) )
+                ensureMaterialPSOVariant( passPSO, passType, pBase, pBase->_hash, bReverseCulling, viewMode, vertexFormat, true, true );
+        }
+
         void ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const GPUShaderPermutation* pPermutation,
-                                       uint64 permutationHash, bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, bool bUrgent = true )
+                                       uint64 permutationHash, bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, bool bUrgent = true, bool bBaseVariant = false )
         {
             // 키를 `Building` 으로 올린 쪽만 만든다(`beginMaterialPSO`). 셰이더 컴파일이 낄 수 있는 변형은 desc 만 정해 빌더 줄에 넣고(렌더 스레드의 임계 경로에서 뺀다),
             // 결과는 `pollMaterialPSOBuilds` 가 기록 전에 합친다. 드로우 경로는 `Building` 배치를 이번 프레임만 건너뛴다(`RT.PSO.pendingBatches`).
@@ -429,6 +455,16 @@ namespace sw
             if ( entry._state == RenderPSOCache::MaterialPSOState::Building )
             {
                 requestShaders( deferredDesc );
+                // 개발 장치(`-gv_psoVariantDelayFrames`)는 기본 변형이 아닌 변형의 생성을 몇 프레임 늦춘다 — 결정적 실행에서도 대신 그리기가 일어나는지 시나리오가 본다.
+                const uint32 delayFrames = _frameSettings._psoVariantDelayFrames;
+                if ( delayFrames > 0 && bBaseVariant == false )
+                {
+                    // 핫 리로드가 지운 뒤 다시 올린 키면 옛 요청을 버린다(같은 키를 두 번 만들지 않게).
+                    (void)VectorUtil::removeIf( _listDelayedPSORequest, [&key]( const DelayedPSORequest& delayed )
+                    { return delayed._key == key; } );
+                    _listDelayedPSORequest.push_back( DelayedPSORequest{ key, std::move( deferredDesc ), _pDevice->getFrameNumber() + delayFrames, bUrgent } );
+                    return;
+                }
                 _pCache->requestMaterialPSO( _pDevice, key, std::move( deferredDesc ), bUrgent, usesAsyncMaterialPSOBuilder() );
                 return;
             }
@@ -447,11 +483,32 @@ namespace sw
             if ( _pDevice == nullptr )
                 return;
             SW_PROFILE_SCOPE( "RT.PSO.pumpBuilds" );
+            submitDelayedPSORequests();
             // 빌더 스레드를 쓰지 않을 때: `-gv_psoAsync=0` 은 전부(옛 동작, A/B 측정), 그 밖(GL)은 프레임당 시간 예산(줄이 있으면 최소 하나)이다.
             // 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다 — 0 이면 로드의 범위 검사(Min 1)가 막는다.
             const bool   bBuildAll          = _frameSettings._bPSOAsync == SW_FALSE || engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE; // 결정적 실행은 시간 예산 없이 이 프레임에 모두 만든다
             const uint32 budgetMicroseconds = bBuildAll ? 0u : engine::getSubsystem<EngineConfig>()._render._psoBuildBudgetMicroseconds;
             (void)_pCache->pollMaterialPSOBuilds( _pDevice, usesAsyncMaterialPSOBuilder(), budgetMicroseconds ); // 폴백 버퍼 맞추기는 FramePSOManager 가 뒤이어 한다
+        }
+
+        void submitDelayedPSORequests()
+        {
+            if ( _listDelayedPSORequest.empty() )
+                return;
+            const uint64 frameNumber = _pDevice->getFrameNumber();
+            for ( size_t index = 0; index < _listDelayedPSORequest.size(); )
+            {
+                DelayedPSORequest& request = _listDelayedPSORequest[index];
+                if ( request._releaseFrame > frameNumber )
+                {
+                    ++index;
+                    continue;
+                }
+                // 그 사이 핫 리로드가 키를 지웠으면 버린다 — 새로 올린 쪽이 따로 만든다.
+                if ( _pCache->findMaterialPSOState( request._key ) == RenderPSOCache::MaterialPSOState::Building )
+                    _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), request._bUrgent, usesAsyncMaterialPSOBuilder() );
+                _listDelayedPSORequest.erase( _listDelayedPSORequest.begin() + static_cast<std::ptrdiff_t>( index ) );
+            }
         }
 
         GPUMeshBatchPSO resolveBatchPSO( RHIPipelineStateHandle passPSO, const MaterialPSORequest& request, RenderViewMode viewMode ) const
@@ -485,11 +542,19 @@ namespace sw
             // 런타임 스위치로 새 변형이 막 생긴 배치는 빌더가 끝낼 때까지 직전 변형으로 그린다(사라짐 대신 늦은 전환). 직전 변형도 `Ready` 가 아니면 그리지 않는다.
             key._permutationHash                     = fallbackHash;
             const RHIPipelineStateHandle fallbackPSO = fallbackHash != 0 ? _pCache->findMaterialPSO( key ) : RHIPipelineStateHandle{ 0 };
-            if ( fallbackPSO == 0 )
-                return makeBatchPSO( 0, RenderPSOCache::MaterialPSOState::Building );
-            SW_PROFILE_COUNT( "RT.PSO.fallbackVariants", 1 );
-            // 상태는 `Building` 그대로다 — 그려지지만 이 변형의 그림이 아니다(그림자 캐시가 이 그림을 굳히지 않게).
-            return makeBatchPSO( fallbackPSO, RenderPSOCache::MaterialPSOState::Building );
+            if ( fallbackPSO != 0 )
+            {
+                SW_PROFILE_COUNT( "RT.PSO.fallbackVariants", 1 );
+                // 상태는 `Building` 그대로다 — 그려지지만 이 변형의 그림이 아니다(그림자 캐시가 이 그림을 굳히지 않게).
+                return makeBatchPSO( fallbackPSO, RenderPSOCache::MaterialPSOState::Building );
+            }
+            // 직전 변형이 없으면(첫 기동 · 새 머티리얼) 기본 변형으로 그린다. 기본 변형도 준비 전이면 이번 프레임은 건너뛴다.
+            const GPUShaderPermutation* pBase    = pPermutation != nullptr && pPermutation->_basePermutation != kInvalidShaderPermutation ? _gpuScene.findShaderPermutation( pPermutation->_basePermutation ) : nullptr;
+            key._permutationHash                 = pBase != nullptr ? pBase->_hash : 0;
+            const RHIPipelineStateHandle basePSO = pBase != nullptr ? _pCache->findMaterialPSO( key ) : RHIPipelineStateHandle{ 0 };
+            GPUMeshBatchPSO              result  = makeBatchPSO( basePSO, RenderPSOCache::MaterialPSOState::Building );
+            result._bBaseFallback                = basePSO != 0 ? SW_TRUE : SW_FALSE;
+            return result;
         }
 
         void buildBatchPSOTable( uint32 viewModeMask )

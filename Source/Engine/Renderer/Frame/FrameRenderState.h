@@ -8,6 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Frustum.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeRolloverUtil.h"
@@ -31,6 +33,7 @@
 #include "Engine/Renderer/Frame/Timeline/GPUFrameClock.h"
 #include "Engine/Renderer/Frame/Timeline/GPUPassTimeline.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
+#include "Engine/Renderer/Frame/View/PassVisibilityReadback.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
 #include "Engine/Renderer/Graph/RenderGraphAliasPlan.h"
@@ -182,6 +185,16 @@ namespace sw
             uint32   _albedoTexture{ kInvalidDescriptorIndex };
             uint32   _normalTexture{ kInvalidDescriptorIndex };
             uint32   _padding{};
+
+            /** @brief 상자(-0.5..0.5 × `_world`)가 @p frustum 과 겹치면 true 입니다(상자를 감싼 월드 AABB 로 본다 — 보수적). 밖이면 그 뷰에서 덮는 픽셀이 없다. */
+            bool overlaps( const Frustum& frustum ) const
+            {
+                const float3 center{ _world._41, _world._42, _world._43 };
+                const float3 extent{ 0.5f * ( MathUtil::abs( _world._11 ) + MathUtil::abs( _world._21 ) + MathUtil::abs( _world._31 ) ),
+                                     0.5f * ( MathUtil::abs( _world._12 ) + MathUtil::abs( _world._22 ) + MathUtil::abs( _world._32 ) ),
+                                     0.5f * ( MathUtil::abs( _world._13 ) + MathUtil::abs( _world._23 ) + MathUtil::abs( _world._33 ) ) };
+                return frustum.overlapsBox( center - extent, center + extent );
+            }
         };
         static constexpr uint32 kGPUDecalShaderBytes = 176; ///< decal.hlsl DecalData 의 크기(행렬 둘 + float4 셋)
         static_assert( sizeof( GPUDecal ) == kGPUDecalShaderBytes, "GPUDecal must match decal.hlsl DecalData" );
@@ -256,6 +269,8 @@ namespace sw
         GPUMessageChannel _gpuMessages{};
         /** @brief GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수의 되읽기입니다(자동화 감시 값 `VFX.GPUMesh*`). 프레임 끝에 요청하고 프레임 앞에서 도착한 사본을 낸다. */
         VFXGPUMeshReadback _vfxMeshReadback{};
+        /// @brief 주 시점 컬링 결과의 되읽기 — 굴절 · 왜곡 배치가 보였는지(뷰 패스 고르기가 숨은 종류의 패스를 뺀다)와 컬링 통계(렌더 디버거)입니다.
+        PassVisibilityReadback _passVisibility{};
         /// @brief 병렬 기록(`RenderGraph::executeParallel`)이 쓰는 태스크 매니저입니다. 없으면 직렬로 기록합니다.
         TaskSubsystem*   _pTaskManager{ nullptr };
         RHITextureHandle _outputRenderTarget{ 0 }; ///< 주 출력 RT(에디터 게임 뷰). 0 이면 백버퍼

@@ -478,6 +478,13 @@ namespace sw
         PROPERTY( Min = 1, Meta = "Units=us" )
         uint32 _psoBuildBudgetMicroseconds{};
 
+        /**
+         * @brief 화면에서 사라진 배치 종류(굴절 · 왜곡)를 그 패스를 빼기 전에 "보였다" 로 붙잡는 프레임 수입니다(`PassVisibilityReadback`).
+         * @details GPU 컬링 되읽기는 몇 프레임 늦다. 이 시간 동안 붙잡아 화면 가장자리를 오가는 물체가 패스를 켰다 껐다 하지 않게 한다(Spartan 엔진은 30 프레임).
+         */
+        PROPERTY( Min = 1, Meta = "Units=frames" )
+        uint32 _passVisibilityHoldFrames{};
+
         /** @brief 방향광 캐스케이드 분할에서 로그 분할의 몫(0 = 균등, 1 = 로그) — GPU Gems 3 실용 분할(언리얼 CascadeDistributionExponent · 유니티 분할 비율 자리). */
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _shadowCascadeSplitLambda{};

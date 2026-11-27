@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Config/EngineConfig.h"
@@ -467,8 +468,10 @@ namespace sw
 
     void FrameShadowData::populateContactShadows( vector<GPULight>& inoutListLight, FrameShadowData& outFrame )
     {
-        using Internal                               = ShadowSetupInternal;
-        outFrame._contactShadowLights                = kNoContactShadowLights;
+        using Internal                = ShadowSetupInternal;
+        outFrame._contactShadowLights = kNoContactShadowLights;
+        for ( float4& bound : outFrame._arrContactShadowBound )
+            bound = float4{};
         float32 arrLight[kContactShadowChannelCount] = { -1.0f, -1.0f, -1.0f, -1.0f };
         uint32  channelCount                         = 0;
         // 두 바퀴 — 방향광(대개 해, 화면 전체에 닿는다)이 먼저 채널을 받는다.
@@ -485,11 +488,31 @@ namespace sw
                 light._extra._z = 0.0f;
                 if ( light._extra._y <= 0.0f || channelCount >= kContactShadowChannelCount )
                     continue;
-                light._extra._z          = static_cast<float32>( channelCount + 1 );
+                light._extra._z = static_cast<float32>( channelCount + 1 );
+                // 빛이 닿는 구 — 뷰마다 그 절두체에 닿는 채널이 없으면 접촉 그림자 패스를 뺀다(`hasContactShadowsIn`).
+                outFrame._arrContactShadowBound[channelCount] =
+                    bDirectional ? float4{ 0.0f, 0.0f, 0.0f, -1.0f } : light._positionRadius;
                 arrLight[channelCount++] = static_cast<float32>( lightIndex );
             }
         }
         outFrame._contactShadowLights = float4{ arrLight[0], arrLight[1], arrLight[2], arrLight[3] };
+    }
+
+    bool FrameShadowData::hasContactShadowsIn( const Frustum& frustum ) const
+    {
+        const float32 arrLight[kContactShadowChannelCount] = { _contactShadowLights._x, _contactShadowLights._y, _contactShadowLights._z, _contactShadowLights._w };
+        for ( uint32 channel = 0; channel < kContactShadowChannelCount; ++channel )
+        {
+            if ( arrLight[channel] < 0.0f )
+                continue;
+            const float4& bound = _arrContactShadowBound[channel];
+            // 반경을 조금 넓힌다(배율 + 1 cm) — 경계의 픽셀을 놓쳐 그림자가 한 프레임 빠지는 쪽보다 패스를 한 번 더 도는 쪽이다.
+            constexpr float32 kRadiusScale = 1.01f;
+            constexpr float32 kRadiusPad   = 0.01f;
+            if ( bound._w < 0.0f || frustum.overlapsSphere( float3{ bound._x, bound._y, bound._z }, bound._w * kRadiusScale + kRadiusPad ) )
+                return true;
+        }
+        return false;
     }
 
     void FrameShadowData::populateFrame( const DirectionalLightComponent* pShadowLight, const float4x4* pMainViewProj, uint32 atlasResolution, const RenderConfig& renderConfig,

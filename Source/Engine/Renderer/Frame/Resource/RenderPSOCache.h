@@ -42,7 +42,7 @@ namespace sw
          * @enum MaterialPSOState
          * @brief 머티리얼 변형 PSO 하나의 준비 상태입니다(RHIAsyncUploads 2.4).
          * @details "아직 없음" · "만드는 중" · "됐음" · "실패" 를 핸들 0 이나 항목 없음으로 흉내 내지 않고 데이터로 둔다. 드로우 경로는 `Ready` 의 핸들만 쓰고,
-         *          `Building` 은 그 배치를 이번 프레임에 그리지 않으며(`RT.PSO.pendingBatches`), `Failed` 는 만들 때 오류를 한 번 남기고 그리지 않는다.
+         *          `Building` 은 그 배치를 직전 변형이나 기본 변형(`GPUShaderPermutation::_basePermutation`)으로 대신 그리고 둘 다 없으면 이번 프레임에 그리지 않으며(`RT.PSO.pendingBatches`), `Failed` 는 만들 때 오류를 한 번 남기고 그리지 않는다.
          */
         enum class MaterialPSOState : uint8
         {

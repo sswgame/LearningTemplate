@@ -34,6 +34,14 @@ namespace sw::editor
         sources._pProfiler                                 = editor::findSubsystem<FrameProfilerSubsystem>();
         const FrameRendererSubsystem* const pFrameRenderer = editor::findSubsystem<FrameRendererSubsystem>();
         sources._pOcclusion                                = pFrameRenderer != nullptr ? pFrameRenderer->getFrameRenderer().getOcclusionSnapshot() : nullptr;
+        if ( pFrameRenderer != nullptr )
+        {
+            // 창이 그려지는 동안만 컬링이 빠진 수를 나눠 센다(원자 연산 비용).
+            pFrameRenderer->getFrameRenderer().requestCullReasons();
+            const PassVisibilityReadback::CullStats stats = pFrameRenderer->getFrameRenderer().getCullStats();
+            sources._cull                                 = RenderCullCounters{ stats._visibleInstances, stats._candidateInstances, stats._batchCount, stats._frustumCulled, stats._occluded, stats._bValid,
+                                                stats._bCullReasonsValid };
+        }
         return sources;
     }
 
@@ -48,6 +56,7 @@ namespace sw::editor
             _state._pOcclusion = _sources._pOcclusion;
             _state._occlusion  = _state._pOcclusion != nullptr ? OcclusionTileStats::make( *_state._pOcclusion ) : OcclusionTileStats{};
         }
+        _state._cull                            = _sources._cull;
         using Internal                          = RenderDebuggerViewModelInternal;
         FrameProfilerSubsystem* const pProfiler = _sources._pProfiler;
         _state._streaming._textureCount         = Internal::readCounter( pProfiler, "RT.TextureStreaming.textures" );

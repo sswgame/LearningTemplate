@@ -110,6 +110,30 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
 }
 
 /**
+ * @brief [RenderGraphTest] 패스 앞 함수를 걸면 패스마다 그 앞에 한 번씩 불리고(전역 장벽 하나씩), 걸지 않으면 하나도 나가지 않는다
+ * @details 장벽 누락 찾기 스위치(`-gv_serializePasses`)의 그래프 쪽이다. 직렬 · 병렬 · 큐 실행이 함께 쓰는 패스 기록 함수(`recordPassBody`)가 부른다.
+ */
+SW_TEST_CASE( RenderGraphTest, PassBarrierRunsBeforeEachPass )
+{
+    RenderGraph   graph;
+    atomic<int32> countA{ 0 };
+    atomic<int32> countB{ 0 };
+    atomic<int32> countC{ 0 };
+    addLevelGraph( graph, countA, countB, countC );
+    SW_REQUIRE_TRUE( graph.compile() );
+
+    RenderGraphExecutionContext context;
+    test::FakeRHICommandList    cmd( 0 );
+    SW_REQUIRE_TRUE( graph.execute( context, &cmd ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, cmd._fullBarrierCount );
+
+    graph.setPassBarrier( []( IRHICommandList& list )
+    { list.fullBarrier(); } );
+    SW_REQUIRE_TRUE( graph.execute( context, &cmd ) );
+    SW_EXPECT_EQUAL( uint32{ 3 }, cmd._fullBarrierCount );
+}
+
+/**
  * @brief [RenderGraphTest] 읽고-쓰는(Read-Modify-Write) 패스는 선언 순서대로 줄을 서고, 자원 수명은 compile 이 계산해 둔다
  */
 SW_TEST_CASE( RenderGraphTest, RenderGraphReadModifyWriteAndLifetimes )

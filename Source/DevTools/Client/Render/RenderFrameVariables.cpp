@@ -51,10 +51,20 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_psoAsync, kDefaultFrameSettings._bPSOAsync != SW_FALSE, "머티리얼 변형 PSO 를 빌더 스레드가 만든다 (false=렌더 스레드가 동기로 만듦, A/B 측정용)" );
     /**
+     * @brief `-gv_psoVariantDelayFrames=<N>` 이면 기본 변형이 아닌 머티리얼 변형 PSO 를 N 프레임 늦게 만들기 시작합니다(대신 그리기 시나리오 · 진단용).
+     * @details 결정적 실행은 PSO 를 그 프레임에 다 만들어 `Building` 이 보이지 않는다. 늦추면 그동안 기본 변형으로 대신 그리고(`Render.PSOBaseFallbackBatches`), 준비된 뒤 그림이 같아야 한다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_psoVariantDelayFrames, static_cast<int32>( kDefaultFrameSettings._psoVariantDelayFrames ), "기본 변형이 아닌 머티리얼 변형 PSO 생성을 늦추는 프레임 수 (0=늦추지 않음, 대신 그리기 시나리오용)" );
+    /**
      * @brief `-gv_rhiImmediateSubmit=1`: 커맨드 리스트를 프레임 끝에 모아 제출하지 않고 잘릴 때마다 바로 제출합니다.
      * @details 두 모드 모두 기록 순서가 곧 실행 순서다 — 즉시 모드는 제출 '시점'만 다르다. 제출 횟수가 늘어 오버헤드가 크지만 GPU 오류(DEVICE_HUNG, 검증 레이어)가 어느 제출에서 났는지 좁히기 쉽다.
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_rhiImmediateSubmit, kDefaultFrameSettings._bRHIImmediateSubmit != SW_FALSE, "RHI 커맨드 리스트를 프레임 끝에 모아 제출하지 않고 즉시 제출 (디버깅용, 오버헤드 큼)" );
+    /**
+     * @brief `-gv_serializePasses=1`: 렌더 그래프가 패스마다 앞에 전역 장벽(`IRHICommandList::fullBarrier`)을 넣어 GPU 가 패스를 하나씩 끝낸다(언리얼 `r.RDG.ImmediateMode` 자리).
+     * @details 켠 그림과 끈 그림이 같아야 한다. 다르면 그래프가 추론한 장벽이 빠진 패스가 있다. 비동기 컴퓨트 큐는 묶지 않는다(`-gv_asyncCompute=0` 과 함께 쓴다).
+     */
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_serializePasses, kDefaultFrameSettings._bSerializePasses != SW_FALSE, "렌더 그래프 패스마다 전역 장벽 (true=패스를 하나씩 GPU 에서 끝냄, 장벽 누락 찾기용)" );
 
     namespace
     {
@@ -62,14 +72,16 @@ namespace sw
         {
             static void apply( RenderFrameSettings& inoutSettings )
             {
-                inoutSettings._bGPUCulling         = gv_gpuCulling ? SW_TRUE : SW_FALSE;
-                inoutSettings._meshMorphDebugMode  = gv_meshMorphDebugMode;
-                inoutSettings._bDrawMerge          = gv_drawMerge ? SW_TRUE : SW_FALSE;
-                inoutSettings._bAsyncCompute       = gv_asyncCompute ? SW_TRUE : SW_FALSE;
-                inoutSettings._bAliasTransients    = gv_transientAliasing ? SW_TRUE : SW_FALSE;
-                inoutSettings._bVertexPool         = gv_vertexPool ? SW_TRUE : SW_FALSE;
-                inoutSettings._bPSOAsync           = gv_psoAsync ? SW_TRUE : SW_FALSE;
-                inoutSettings._bRHIImmediateSubmit = gv_rhiImmediateSubmit ? SW_TRUE : SW_FALSE;
+                inoutSettings._bGPUCulling           = gv_gpuCulling ? SW_TRUE : SW_FALSE;
+                inoutSettings._meshMorphDebugMode    = gv_meshMorphDebugMode;
+                inoutSettings._bDrawMerge            = gv_drawMerge ? SW_TRUE : SW_FALSE;
+                inoutSettings._bAsyncCompute         = gv_asyncCompute ? SW_TRUE : SW_FALSE;
+                inoutSettings._bAliasTransients      = gv_transientAliasing ? SW_TRUE : SW_FALSE;
+                inoutSettings._bVertexPool           = gv_vertexPool ? SW_TRUE : SW_FALSE;
+                inoutSettings._bPSOAsync             = gv_psoAsync ? SW_TRUE : SW_FALSE;
+                inoutSettings._psoVariantDelayFrames = gv_psoVariantDelayFrames > 0 ? static_cast<uint32>( gv_psoVariantDelayFrames ) : 0u; // 음수는 늦추지 않음
+                inoutSettings._bRHIImmediateSubmit   = gv_rhiImmediateSubmit ? SW_TRUE : SW_FALSE;
+                inoutSettings._bSerializePasses      = gv_serializePasses ? SW_TRUE : SW_FALSE;
             }
         };
     } // namespace
