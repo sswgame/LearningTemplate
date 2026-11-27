@@ -27,18 +27,22 @@ namespace sw
 
 namespace sw
 {
-    bool GameDataXML::readFloatCurve( const XMLNode& parent, const utf8* pElement, float32 minValue, FloatCurve& outCurve, string_view sourceName )
+    void GameDataXML::reportDuplicateID( ValidationContext& context, const utf8* pID )
+    {
+        context.addError( "GameDataXML.DuplicateID", "id '%#' is defined twice", pID );
+    }
+
+    bool GameDataXML::readFloatCurve( const XMLNode& parent, const utf8* pElement, float32 minValue, FloatCurve& outCurve, ValidationContext& context )
     {
         outCurve._listKey.clear();
         const XMLNode curveNode = parent.findChild( pElement );
-        return curveNode.isValid() == false || readFloatCurveElement( curveNode, minValue, outCurve, sourceName );
+        return curveNode.isValid() == false || readFloatCurveElement( curveNode, minValue, outCurve, context );
     }
 
-    bool GameDataXML::readFloatCurveElement( const XMLNode& curveNode, float32 minValue, FloatCurve& outCurve, string_view sourceName )
+    bool GameDataXML::readFloatCurveElement( const XMLNode& curveNode, float32 minValue, FloatCurve& outCurve, ValidationContext& context )
     {
         outCurve._listKey.clear();
-        ValidationContext context( sourceName );
-        bool              bValid = curveNode.reportUnknownChildren( GameDataXMLInternal::kArrCurveChild, context );
+        bool bValid = curveNode.reportUnknownChildren( GameDataXMLInternal::kArrCurveChild, context );
         for ( XMLNode keyNode = curveNode.findChild( "Key" ); keyNode; keyNode = keyNode.findNextSibling( "Key" ) )
         {
             bValid = keyNode.reportUnknownAttributes( GameDataXMLInternal::kArrCurveKeyAttribute, context ) && bValid;
@@ -79,6 +83,6 @@ namespace sw
             outCurve._listKey.push_back( key );
         }
         outCurve.sortAndComputeAutoTangents();
-        return context.report() && bValid;
+        return bValid;
     }
 } // namespace sw

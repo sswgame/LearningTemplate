@@ -11,20 +11,21 @@
 namespace sw
 {
     class AssetID;
+    class ValidationContext;
     class XMLNode;
     class XMLCatalogRoot;
 
     /**
      * @struct XMLCatalogLoader
      * @brief `XMLCatalog` 가 부르는 문서 열기와 루트 찾기의 몸통입니다. 템플릿 밖에 두어서 카탈로그 헤더가 XML 헤더를 끌어오지 않게 합니다.
-     * @details 실패 경고는 `XMLReadUtil::loadRootOrWarn` · `parseRootOrWarn` 이 낸다. 루트 읽기가 0 개이거나 false 이면 실패이다.
+     * @details 문서 열기 · 루트 찾기 · 루트 읽기는 문맥 하나(`ValidationContext`, 출처 이름은 읽은 경로)에 적고 읽기를 끝낸 자리에서 한 번 낸다. 루트 읽기가 0 개이거나 false 이면 실패이다.
      *          루트 읽기 뒤에 카탈로그 참조 규칙(데이터 표 `engine/settings/datacatalogreferences.xml` — `DataCatalogReferenceRules`)을 보고 필수 참조가 깨졌으면 실패다.
      *          쿠커가 팩에 담기 전에 같은 표로 같은 검사를 한다 — 에디터 · 쿠커 · 런타임이 같은 답을 낸다. 팩의 카탈로그는 이진 쿠킹본(`XMLBinary`)이라 배포 읽기는 글자 해석도 이 검사도 하지 않는다.
      *          `GameDataXML::loadFromAsset` · `loadFromDetachedText`(다른 카탈로그를 함께 받는 문맥 버전 포함)도 이 몸통을 쓴다 — 문서 열기 · 루트 찾기는 여기 하나다.
      */
     struct SW_GF_API XMLCatalogLoader
     {
-        using ReadRootFunction = bool ( * )( void* pCatalog, const XMLCatalogRoot& root, string_view sourceName );
+        using ReadRootFunction = bool ( * )( void* pCatalog, const XMLCatalogRoot& root, ValidationContext& context );
 
         /** @brief 에셋 경로의 XML 을 열어 @p pRootName 루트를 @p pReadRoot 에 넘깁니다. */
         [[nodiscard]] static bool loadFromAsset( void* pCatalog, ReadRootFunction pReadRoot, const AssetID& assetID, const utf8* pRootName );
@@ -34,7 +35,7 @@ namespace sw
         [[nodiscard]] static bool loadFromDetachedText( void* pCatalog, ReadRootFunction pReadRoot, string_view xmlText, string_view sourceName, const utf8* pRootName );
 
         /** @brief 루트 읽기를 부르고 참조 규칙을 봅니다(둘 다 돈다 — 오류를 한 번에 알린다). 둘 다 통과해야 true 입니다. */
-        [[nodiscard]] static bool readAndValidate( void* pCatalog, ReadRootFunction pReadRoot, const XMLNode& root, string_view sourceName );
+        [[nodiscard]] static bool readAndValidate( void* pCatalog, ReadRootFunction pReadRoot, const XMLNode& root, ValidationContext& context );
 
         /** @brief 루트 읽기가 읽은 항목 수를 성공 여부로 바꿉니다. 0 이면 실패입니다. */
         static constexpr bool isLoaded( uint32 loadedCount ) { return loadedCount > 0; }
@@ -48,7 +49,7 @@ namespace sw
     /**
      * @class XMLCatalog
      * @brief 카탈로그가 물려받으면 종류의 로더가 부르는 `loadFromAsset( path )` 와 공개 `loadFromDetachedText( xmlText, sourceName )` 가 생깁니다.
-     * @details 카탈로그는 루트 원소 이름 `kXMLRootName` 과 루트 읽기 `loadRoot( const XMLCatalogRoot&, string_view sourceName )` 만 두면 된다. 루트 읽기는 원소를 손으로 고르지 않고 `XMLCatalogElement` 표로 돌린다(`XMLCatalogTable.h`).
+     * @details 카탈로그는 루트 원소 이름 `kXMLRootName` 과 루트 읽기 `loadRoot( const XMLCatalogRoot&, ValidationContext& context )` 만 두면 된다(결과는 문맥에 적는다). 루트 읽기는 원소를 손으로 고르지 않고 `XMLCatalogElement` 표로 돌린다(`XMLCatalogTable.h`).
      *          루트 읽기는 읽은 항목 수(`uint32`, 0 이면 실패)나 성공 여부(`bool`)를 반환한다.
      *          둘 다 비공개로 두고 베이스를 friend 로 연다.
      *          다른 카탈로그를 함께 받는 루트 읽기(기술, 코스터 설계)는 `GameDataXML::loadFromAsset` 의 문맥 버전을 그대로 쓴다.
@@ -66,7 +67,7 @@ namespace sw
      *     ...
      *     private:
      *         static constexpr const utf8* kXMLRootName = "CropCatalog";
-     *         uint32 loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+     *         uint32 loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
      *     };
      * @endcode
      */
@@ -90,10 +91,10 @@ namespace sw
         }
 
     private:
-        [[nodiscard]] static bool readRoot( void* pCatalog, const XMLCatalogRoot& root, string_view sourceName )
+        [[nodiscard]] static bool readRoot( void* pCatalog, const XMLCatalogRoot& root, ValidationContext& context )
         {
             TCatalog& catalog = static_cast<TCatalog&>( *static_cast<XMLCatalog*>( pCatalog ) );
-            return XMLCatalogLoader::isLoaded( catalog.loadRoot( root, sourceName ) );
+            return XMLCatalogLoader::isLoaded( catalog.loadRoot( root, context ) );
         }
     };
 } // namespace sw
