@@ -38,7 +38,7 @@ namespace
         {
             AbilitySystemComponent* pAbilities = _manager.createGameObject( hashed_string( pName ) )->addComponent<AbilitySystemComponent>();
             pAbilities->setCatalog( &_catalog );
-            (void)pAbilities->addAttributeSet( test::makeCombatAttributeSet() );
+            (void)pAbilities->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             return pAbilities;
         }
 

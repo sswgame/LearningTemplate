@@ -1,5 +1,5 @@
 /**
- * @file AbilityEffectPolicy.h
+ * @file EffectDurationPolicy.h
  * @brief 게임플레이 이펙트의 정책 열거형(모디파이어 연산 · 지속 · 스택 · 스택 만료 · 크기 출처 · 큐 순간)입니다. 데이터(XML)에는 열거자 이름을 그대로 적는다.
  *
  * @details 어빌리티 시스템은 네 부분으로 나뉘며, 언리얼 GAS 와 이름과 역할이 1:1 로 대응한다.

@@ -37,7 +37,7 @@ namespace
             _pAbility               = pHero->addComponent<AbilitySystemComponent>();
             _pReward                = pHero->addComponent<MinigameRewardComponent>();
             _pAbility->setCatalog( &_catalog );
-            (void)_pAbility->addAttributeSet( test::makeCombatAttributeSet() );
+            (void)_pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
 
             AbilityEffectDef heal;
             heal._id             = hashed_string( "GE_RewardHeal" );

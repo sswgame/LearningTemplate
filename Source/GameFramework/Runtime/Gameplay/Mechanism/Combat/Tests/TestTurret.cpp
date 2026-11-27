@@ -177,7 +177,7 @@ SW_TEST_CASE( TurretTest, DeadTargetIsNotPicked )
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
     AbilitySystemComponent* const pStats = pPlayer->addComponent<AbilitySystemComponent>();
-    SW_REQUIRE_NOT_NULL( pStats->addAttributeSet( test::makeCombatAttributeSet() ) );
+    SW_REQUIRE_NOT_NULL( pStats->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_REQUIRE_TRUE( pStats->setAttributeBaseValue( CombatAttributes::health(), 10.0f ) );
     TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
     const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
@@ -194,7 +194,7 @@ SW_TEST_CASE( TurretTest, DeadTargetIsNotPicked )
     SW_EXPECT_FALSE( pTurret->getTarget().isValid() );
     // 다시 세웠다 — 풀 반환처럼 쓰러짐 표시째 걷고 세트를 다시 준다(체력이 차면 쓰러짐 태그를 뗀다)
     SW_REQUIRE_TRUE( pStats->resetToSpawnState() == SpawnStateReset::Reset );
-    SW_REQUIRE_NOT_NULL( pStats->addAttributeSet( test::makeCombatAttributeSet() ) );
+    SW_REQUIRE_NOT_NULL( pStats->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_EXPECT_FALSE( pStats->getHealthReading()._bDead == SW_TRUE );
     pTurret->stepOnce();
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );

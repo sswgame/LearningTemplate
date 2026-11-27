@@ -26,9 +26,9 @@
 #include "GameFramework/Runtime/Character/Combat/Health/IHealthSource.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityActivationResult.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
-#include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectPolicy.h"
 #include "GameFramework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AttributeSet.h"
+#include "GameFramework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
 #include "GameFramework/Runtime/Gameplay/Ability/TagCountContainer.h"
 
 namespace sw
