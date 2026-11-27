@@ -20,7 +20,7 @@ namespace sw
         Float32Filterable,               ///< 32 비트 부동소수 텍스처의 선형 필터(깊이 히스토리 · 노출) — WebGPU `float32-filterable`
         IndependentBlend,                ///< 렌더 타깃마다 다른 블렌드 · 쓰기 마스크 — Vulkan `independentBlend`(없으면 그런 PSO 를 거절한다)
         ShaderGeometry,                  ///< SPIR-V Geometry — Vulkan `geometryShader`
-        ShaderTessellation,              ///< SPIR-V Tessellation — Vulkan `tessellationShader`
+        ShaderTessellation,              ///< SPIR-V Tessellation — Vulkan `tessellationShader`. dzn(Mesa 26.0.8)에 없어 선택이다(재질 변위는 `_bMaterialTessellation` 으로 빠지고 테셀레이션 PSO 는 `_bTessellationStages` 로 거절된다)
         ShaderPointSize,                 ///< SPIR-V GeometryPointSize · TessellationPointSize — Vulkan `shaderTessellationAndGeometryPointSize`
         ShaderFloat64,                   ///< SPIR-V Float64 — Vulkan `shaderFloat64`
         ShaderInt64,                     ///< SPIR-V Int64 — Vulkan `shaderInt64`
