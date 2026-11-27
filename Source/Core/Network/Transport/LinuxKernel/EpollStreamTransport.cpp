@@ -98,6 +98,8 @@ namespace sw
                 (void)setsockopt( fd, SOL_SOCKET, SO_LINGER, &value, sizeof( value ) );
                 ::close( fd );
             }
+            /** @brief accept4 가 fd · 메모리 한도에 닿았는가입니다. 백로그는 그대로 남고, 에지 트리거라 다음 연결이 오기 전에는 다시 알리지 않는다. */
+            static bool isAcceptLimitError( int32 error ) { return error == EMFILE || error == ENFILE || error == ENOBUFS || error == ENOMEM; }
             static bool isWouldBlock( int32 error ) { return error == EAGAIN || error == EWOULDBLOCK; }
         };
 
@@ -125,6 +127,7 @@ namespace sw
                 , _lastReceiveNanoseconds{ 0 }
                 , _deadlineNanoseconds{ 0 }
                 , _fd{ -1 }
+                , _releaseFd{ -1 }
                 , _loopIndex{ 0 }
                 , _generation{ 1 }
                 , _closeReason{ StreamCloseReason::None }
@@ -136,6 +139,7 @@ namespace sw
                 , _bReadPending{ SW_FALSE }
                 , _bAbortRequested{ SW_FALSE }
                 , _bOpenPending{ SW_FALSE }
+                , _bAbortiveRelease{ SW_FALSE }
             {
             }
 
@@ -175,19 +179,34 @@ namespace sw
             /** @brief 바로 연결됐음을 적습니다(잠금 안). 열림은 루프에서 처리한다. */
             void markOpenPendingLocked() { _bOpenPending = SW_TRUE; }
 
+            /**
+             * @brief 연결을 닫힘으로 둡니다(잠금 안, 어느 스레드든). fd 번호는 루프 스레드가 슬롯을 비울 때 놓는다(`freeOnLoopLocked`).
+             * @details 여기서 close 하면 루프 스레드가 잠금 밖에서 recv 하는 사이 그 번호가 다른 소켓 · 파일로 다시 쓰여 남의 바이트를 읽는다.
+             *          닫힌 연결은 읽기 차례가 오지 않으므로(`beginReadLocked`) 번호만 쥐고 있어도 더 읽지 않는다.
+             */
             void closeFdLocked( StreamCloseReason reason, bool bAbortive )
             {
                 if ( _fd < 0 )
                     return;
                 if ( _closeReason == StreamCloseReason::None )
                     _closeReason = reason;
-                if ( bAbortive )
-                    EpollStreamTransportInternal::closeAbortive( _fd ); // close 가 epoll 등록도 지운다(dup 하지 않았다).
-                else
-                    ::close( _fd );
-                _fd    = -1;
-                _state = EpollConnectionState::Closed;
+                _releaseFd        = _fd;
+                _bAbortiveRelease = bAbortive ? SW_TRUE : SW_FALSE;
+                _fd               = -1;
+                _state            = EpollConnectionState::Closed;
                 _sendQueue.clear();
+            }
+
+            /** @brief 닫힘으로 둔 fd 를 실제로 닫습니다. 루프 스레드(또는 루프가 모두 멈춘 뒤의 shutdown)만 부른다 — 그 스레드만 잠금 밖에서 fd 를 쓴다. */
+            void releaseFdOnLoopLocked()
+            {
+                if ( _releaseFd < 0 )
+                    return;
+                if ( _bAbortiveRelease == SW_TRUE )
+                    EpollStreamTransportInternal::closeAbortive( _releaseFd ); // close 가 epoll 등록도 지운다(dup 하지 않았다).
+                else
+                    ::close( _releaseFd );
+                _releaseFd = -1;
             }
 
             /** @brief 큐를 EAGAIN 까지 보냅니다(잠금 안). 닫는 중이고 큐가 비면 FIN 을 보내고, 상대의 FIN 도 받았으면 닫는다. */
@@ -234,7 +253,7 @@ namespace sw
                 return result;
             }
 
-            /** @brief 닫혔으면 정리할 핸들 · 이유를 담고 true 입니다(잠금 안). 부르는 쪽이 잠금을 푼 뒤 닫힘을 알리고 `freeLocked` 한다. */
+            /** @brief 닫혔으면 정리할 핸들 · 이유를 담고 true 입니다(잠금 안). 부르는 쪽이 잠금을 푼 뒤 닫힘을 알리고 `freeOnLoopLocked` 한다. */
             bool findClosedLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) const
             {
                 if ( _state != EpollConnectionState::Closed )
@@ -244,9 +263,10 @@ namespace sw
                 return true;
             }
 
-            /** @brief 슬롯을 비웁니다(잠금 안). 세대를 올려 옛 핸들이 이 슬롯을 다시 가리키지 않게 한다(0 은 무효 핸들이라 건너뛴다). */
-            void freeLocked()
+            /** @brief 슬롯을 비웁니다(잠금 안, 루프 스레드만). 닫힘으로 둔 fd 를 놓고, 세대를 올려 옛 핸들이 이 슬롯을 다시 가리키지 않게 한다(0 은 무효 핸들이라 건너뛴다). */
+            void freeOnLoopLocked()
             {
+                releaseFdOnLoopLocked();
                 _generation = SlotHandle::nextGeneration( _generation ); // 핸들 표와 같은 세대 규칙(0 은 건너뛴다)
                 if ( _generation == 0 )
                     _generation = 1;
@@ -439,17 +459,19 @@ namespace sw
             int64                _lastReceiveNanoseconds;
             int64                _deadlineNanoseconds;
             int32                _fd;
+            int32                _releaseFd; ///< 닫힘으로 뒀지만 아직 놓지 않은 fd 번호 — 루프 스레드만 놓는다(`releaseFdOnLoopLocked`)
             int32                _loopIndex;
             uint32               _generation;
             StreamCloseReason    _closeReason;
             EpollConnectionState _state;
-            uint8                _bAccepted       : 1;
-            uint8                _bReceivePaused  : 1;
-            uint8                _bShutdownSent   : 1;
-            uint8                _bRemoteFinished : 1;
-            uint8                _bReadPending    : 1; ///< 멈춘 동안 에지를 받았다. 다시 읽을 때 EAGAIN 까지 읽는다.
-            uint8                _bAbortRequested : 1;
-            uint8                _bOpenPending    : 1; ///< 연결이 즉시 성공했다. 루프가 연다.
+            uint8                _bAccepted        : 1;
+            uint8                _bReceivePaused   : 1;
+            uint8                _bShutdownSent    : 1;
+            uint8                _bRemoteFinished  : 1;
+            uint8                _bReadPending     : 1; ///< 멈춘 동안 에지를 받았다. 다시 읽을 때 EAGAIN 까지 읽는다.
+            uint8                _bAbortRequested  : 1;
+            uint8                _bOpenPending     : 1; ///< 연결이 즉시 성공했다. 루프가 연다.
+            uint8                _bAbortiveRelease : 1; ///< `_releaseFd` 를 놓을 때 RST 로 끊는다
         };
 
         struct EpollLoop
@@ -489,6 +511,8 @@ namespace sw
         atomic<uint64>                      _sentBytes{ 0 };
         atomic<uint64>                      _receiveCallCount{ 0 };
         atomic<uint64>                      _sendCallCount{ 0 };
+        atomic<bool>                        _bAcceptRetryDue{ false };    ///< accept4 가 자원 한도로 멈췄다. 루프 0 의 다음 쓸기가 다시 받는다
+        atomic<bool>                        _bAcceptLimitWarned{ false }; ///< 한도 경고를 냈다. 받기가 한 번 성공하면 내린다
         StopSource                          _stop;
         uint16                              _listenPort{ 0 };
         uint8                               _bThreaded{ SW_FALSE };
@@ -583,7 +607,7 @@ namespace sw
             ScopedLock<mutex> lock{ _tableMutex };
             {
                 ScopedLock<mutex> connectionLock{ connection.getMutex() };
-                connection.freeLocked();
+                connection.freeOnLoopLocked();
             }
             _freeSlot.push( index );
             _openCount.fetch_sub( 1, std::memory_order_relaxed );
@@ -716,10 +740,19 @@ namespace sw
                 const int32      fd     = accept4( _listenFd, reinterpret_cast<sockaddr*>( &remote ), &length, SOCK_NONBLOCK | SOCK_CLOEXEC );
                 if ( fd < 0 )
                 {
-                    if ( errno == EINTR || errno == ECONNABORTED )
+                    const int32 error = errno;
+                    if ( error == EINTR || error == ECONNABORTED )
                         continue;
-                    return; // EAGAIN 이나 그 밖의 오류다(EMFILE 은 로그를 남긴다).
+                    if ( Internal::isAcceptLimitError( error ) )
+                    {
+                        // 백로그에 남은 연결은 다음 쓸기가 다시 받는다(`sweepLoop`). 한도에 닿을 때마다가 아니라 풀릴 때까지 한 번만 알린다.
+                        if ( _bAcceptLimitWarned.exchange( true, std::memory_order_relaxed ) == false )
+                            SW_LOG_WARNING_ID( "EpollStreamTransport.AcceptResourceLimit", "accept4 hit a resource limit (errno %#) - pending connections wait for the next sweep", error );
+                        _bAcceptRetryDue.store( true, std::memory_order_release );
+                    }
+                    return; // EAGAIN 이면 다음 에지를 기다린다
                 }
+                _bAcceptLimitWarned.store( false, std::memory_order_relaxed );
                 if ( _stop.isStopRequested() || _openCount.load( std::memory_order_relaxed ) >= _settings->_maxConnections )
                 {
                     Internal::closeAbortive( fd );
@@ -743,6 +776,9 @@ namespace sw
 
         void sweepLoop( int32 loopIndex, int64 now )
         {
+            // 리슨 소켓은 루프 0 에 있다. 자원 한도로 멈춘 받기를 여기서 다시 한다(에지 트리거라 새 연결이 오기 전에는 알림이 없다).
+            if ( loopIndex == 0 && _listenFd >= 0 && _bAcceptRetryDue.exchange( false, std::memory_order_acq_rel ) )
+                acceptAvailable();
             vector<uint32> listIndex;
             {
                 ScopedLock<mutex> lock{ _tableMutex };
@@ -911,6 +947,15 @@ namespace sw
             while ( state._openCount.load() > 0 && deadline.isExpired() == false )
             {
                 (void)state.runOnce( 0, 10, state._manualNextSweepNanoseconds );
+            }
+        }
+        {
+            // 루프가 모두 멈췄다 — 이제 fd 를 쓰는 스레드가 없다. 시한 안에 거두지 못한 연결의 fd 를 여기서 놓는다.
+            ScopedLock<mutex> lock{ state._tableMutex };
+            for ( const unique_ptr<EpollConnection>& connection : state._listConnection )
+            {
+                ScopedLock<mutex> connectionLock{ connection->getMutex() };
+                connection->releaseFdOnLoopLocked();
             }
         }
         if ( state._listenFd >= 0 )
