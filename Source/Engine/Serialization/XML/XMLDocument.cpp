@@ -494,16 +494,13 @@ namespace sw
 
         /** @brief 속성 · 자식 글 하나를 읽고, 깨졌으면 원소 · 이름 · 글과 함께 오류를 남깁니다. 결과는 0 읽음 · 1 없음 · 2 깨짐입니다. */
         template <typename T>
-        uint8 readNodeValueText( const utf8* pElementName, const utf8* pKind, const utf8* pID, const utf8* pName, const utf8* pText, T& outValue, ValidationContext* pIssues )
+        uint8 readNodeValueText( const utf8* pElementName, const utf8* pKind, const utf8* pID, const utf8* pName, const utf8* pText, T& outValue, ValidationContext& context )
         {
             if ( pText == nullptr )
                 return 1;
             if ( XMLDocumentInternal::parseText( pText, outValue ) )
                 return 0;
-            if ( pIssues != nullptr )
-                pIssues->addError( pID, "<%#> %# '%#' is not a %#: '%#'", pElementName, pKind, pName, XMLDocumentInternal::getTypeLabel( outValue ), pText );
-            else
-                SW_LOG_WRITE( sw::LogLevel::Error, pID, "<%#> %# '%#' is not a %#: '%#'", pElementName, pKind, pName, XMLDocumentInternal::getTypeLabel( outValue ), pText );
+            context.addError( pID, "<%#> %# '%#' is not a %#: '%#'", pElementName, pKind, pName, XMLDocumentInternal::getTypeLabel( outValue ), pText );
             return 2;
         }
     } // namespace
@@ -600,76 +597,55 @@ namespace sw
         return ( pValue != nullptr ) ? string_view( pValue ) : string_view{};
     }
 
-    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, int32& outValue, ValidationContext* const pIssues ) const
+    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, int32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, pIssues ) );
+        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, uint32& outValue, ValidationContext* const pIssues ) const
+    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, pIssues ) );
+        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, float32& outValue, ValidationContext* const pIssues ) const
+    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, float32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, pIssues ) );
+        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, bool& outValue, ValidationContext* const pIssues ) const
+    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, bool& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, pIssues ) );
+        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, string& outValue, ValidationContext* const pIssues ) const
+    XMLNode::XMLValueRead XMLNode::parseAttributeValue( const utf8* pName, string& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, pIssues ) );
+        return static_cast<XMLValueRead>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, int32& outValue, ValidationContext* const pIssues ) const
+    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, int32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, pIssues ) );
+        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, uint32& outValue, ValidationContext* const pIssues ) const
+    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, pIssues ) );
+        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, float32& outValue, ValidationContext* const pIssues ) const
+    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, float32& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, pIssues ) );
+        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, bool& outValue, ValidationContext* const pIssues ) const
+    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, bool& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, pIssues ) );
+        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
-    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, string& outValue, ValidationContext* const pIssues ) const
+    XMLNode::XMLValueRead XMLNode::parseChildValue( const utf8* pName, string& outValue, ValidationContext& context ) const
     {
-        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, pIssues ) );
+        return static_cast<XMLValueRead>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
-
-    namespace
-    {
-        /** @brief 모르는 속성 이름 한 줄을 남깁니다. Error 가 아니면 Warning 이다(id 는 둘 다 `Xml.UnknownAttribute`). */
-        void logUnknownAttribute( LogLevel level, string_view sourceName, const utf8* pOwnerName, const utf8* pName )
-        {
-            if ( level == LogLevel::Error )
-                SW_LOG_ERROR_ID( "Xml.UnknownAttribute", "%#: <%#> has unknown attribute '%#'", sourceName, pOwnerName, pName );
-            else
-                SW_LOG_WARNING_ID( "Xml.UnknownAttribute", "%#: <%#> has unknown attribute '%#'", sourceName, pOwnerName, pName );
-        }
-
-        /** @brief 모르는 자식 원소 이름 한 줄을 남깁니다(id `Xml.UnknownElement`). */
-        void logUnknownElement( LogLevel level, string_view sourceName, const utf8* pOwnerName, const utf8* pName )
-        {
-            if ( level == LogLevel::Error )
-                SW_LOG_ERROR_ID( "Xml.UnknownElement", "%#: <%#> has unknown element <%#>", sourceName, pOwnerName, pName );
-            else
-                SW_LOG_WARNING_ID( "Xml.UnknownElement", "%#: <%#> has unknown element <%#>", sourceName, pOwnerName, pName );
-        }
-    } // namespace
 
     bool XMLNode::isKnownName( const utf8* pName, const utf8* const* ppKnown, uint32 knownCount )
     {
@@ -709,30 +685,6 @@ namespace sw
         return unknownCount;
     }
 
-    bool XMLNode::reportUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, string_view sourceName, LogLevel level, AcceptNameFunction pfnAlsoKnown ) const
-    {
-        vector<const utf8*> listName;
-        if ( collectUnknownAttributes( ppKnown, knownCount, listName, pfnAlsoKnown ) == 0 )
-            return true;
-        for ( const utf8* pName : listName )
-        {
-            logUnknownAttribute( level, sourceName, getName(), pName );
-        }
-        return false;
-    }
-
-    bool XMLNode::reportUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, string_view sourceName, LogLevel level ) const
-    {
-        vector<const utf8*> listName;
-        if ( collectUnknownChildren( ppKnown, knownCount, listName ) == 0 )
-            return true;
-        for ( const utf8* pName : listName )
-        {
-            logUnknownElement( level, sourceName, getName(), pName );
-        }
-        return false;
-    }
-
     bool XMLNode::reportUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context, AcceptNameFunction pfnAlsoKnown ) const
     {
         vector<const utf8*> listName;
@@ -757,20 +709,14 @@ namespace sw
         return false;
     }
 
-    void XMLNode::reportMissing( const utf8* pKind, const utf8* pName, ValidationContext* const pIssues ) const
+    void XMLNode::reportMissing( const utf8* pKind, const utf8* pName, ValidationContext& context ) const
     {
-        if ( pIssues != nullptr )
-            pIssues->addError( "Xml.MissingRequired", "<%#> has no required %# '%#'", getName(), pKind, pName );
-        else
-            SW_LOG_ERROR_ID( "Xml.MissingRequired", "<%#> has no required %# '%#'", getName(), pKind, pName );
+        context.addError( "Xml.MissingRequired", "<%#> has no required %# '%#'", getName(), pKind, pName );
     }
 
-    void XMLNode::reportOutOfRange( const utf8* pName, float64 value, float64 minValue, float64 maxValue, ValidationContext* const pIssues ) const
+    void XMLNode::reportOutOfRange( const utf8* pName, float64 value, float64 minValue, float64 maxValue, ValidationContext& context ) const
     {
-        if ( pIssues != nullptr )
-            pIssues->addError( "Xml.AttributeOutOfRange", "<%# %#=\"%#\"> is outside [%#, %#]", getName(), pName, value, minValue, maxValue );
-        else
-            SW_LOG_ERROR_ID( "Xml.AttributeOutOfRange", "<%# %#=\"%#\"> is outside [%#, %#]", getName(), pName, value, minValue, maxValue );
+        context.addError( "Xml.AttributeOutOfRange", "<%# %#=\"%#\"> is outside [%#, %#]", getName(), pName, value, minValue, maxValue );
     }
 
     XMLNode XMLNode::findChild( const utf8* pName ) const

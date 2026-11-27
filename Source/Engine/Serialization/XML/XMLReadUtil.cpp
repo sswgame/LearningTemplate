@@ -49,16 +49,6 @@ namespace sw
                 inoutValue = parsed;
                 return true;
             }
-
-            /** @brief 옛 판(출처 이름을 받아 바로 로그)의 몸통입니다. 문맥 판을 부르고 그 자리에서 `report` 한다. 옮기기를 마치면 지운다. */
-            template <typename TRead>
-            static auto reportNow( string_view sourceName, TRead&& read )
-            {
-                ValidationContext context( sourceName );
-                const auto        result = read( context );
-                (void)context.report();
-                return result;
-            }
         };
     } // namespace
 } // namespace sw
@@ -330,104 +320,5 @@ namespace sw
             return false;
         inoutFlag = bValue ? SW_TRUE : SW_FALSE;
         return true;
-    }
-} // namespace sw
-
-namespace sw
-{
-    // 옮기는 동안만 두는 옛 판 — 문맥 판을 부르고 그 자리에서 report 한다.
-    hashed_string XMLReadUtil::readOptionalName( const XMLNode& node, const utf8* pAttribute )
-    {
-        return XMLReadUtilInternal::reportNow( {}, [&]( ValidationContext& context )
-        { return readOptionalName( node, pAttribute, context ); } );
-    }
-
-    bool XMLReadUtil::hasOnlyKnownNames( const XMLNode& node, std::initializer_list<string_view> listAttribute, std::initializer_list<string_view> listChild, string_view sourceName )
-    {
-        return XMLReadUtilInternal::reportNow( sourceName, [&]( ValidationContext& context )
-        { return hasOnlyKnownNames( node, listAttribute, listChild, context ); } );
-    }
-
-    bool XMLReadUtil::loadRootOrWarn( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, string& outSourceName )
-    {
-        ValidationContext context;
-        const bool        bLoaded = loadRootOrWarn( outDocument, assetID, pRootName, outRoot, context );
-        outSourceName             = context.getSourceLabel();
-        (void)context.report();
-        return bLoaded;
-    }
-
-    bool XMLReadUtil::parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const utf8* pRootName, XMLNode& outRoot )
-    {
-        return XMLReadUtilInternal::reportNow( sourceName, [&]( ValidationContext& context )
-        { return parseRootOrWarn( outDocument, xmlText, context, pRootName, outRoot ); } );
-    }
-
-    const utf8* XMLReadUtil::findRequiredID( const XMLNode& node, string_view sourceName )
-    {
-        return XMLReadUtilInternal::reportNow( sourceName, [&]( ValidationContext& context )
-        { return findRequiredID( node, context ); } );
-    }
-
-    bool XMLReadUtil::readRequiredName( const XMLNode& node, const utf8* pAttribute, string_view sourceName, hashed_string& outName )
-    {
-        return XMLReadUtilInternal::reportNow( sourceName, [&]( ValidationContext& context )
-        { return readRequiredName( node, pAttribute, context, outName ); } );
-    }
-
-    void XMLReadUtil::parseNameList( string_view text, vector<hashed_string>& outListName )
-    {
-        ValidationContext context;
-        parseNameList( text, context, outListName );
-        (void)context.report();
-    }
-
-    void XMLReadUtil::appendNameList( string_view text, vector<hashed_string>& outListName )
-    {
-        ValidationContext context;
-        appendNameList( text, context, outListName );
-        (void)context.report();
-    }
-
-    bool XMLReadUtil::readOptionalFloat2( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float2& inoutValue )
-    {
-        return XMLReadUtilInternal::reportNow( sourceName, [&]( ValidationContext& context )
-        { return readOptionalFloat2( node, pAttribute, context, inoutValue ); } );
-    }
-
-    bool XMLReadUtil::readOptionalFloat3( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float3& inoutValue )
-    {
-        return XMLReadUtilInternal::reportNow( sourceName, [&]( ValidationContext& context )
-        { return readOptionalFloat3( node, pAttribute, context, inoutValue ); } );
-    }
-
-    bool XMLReadUtil::readRequiredFloat3( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float3& outValue )
-    {
-        return XMLReadUtilInternal::reportNow( sourceName, [&]( ValidationContext& context )
-        { return readRequiredFloat3( node, pAttribute, context, outValue ); } );
-    }
-
-    bool XMLReadUtil::readOptionalNumber( const XMLNode& node, const utf8* pAttribute, string_view sourceName, int32 minValue, int32 maxValue, int32& inoutValue )
-    {
-        return XMLReadUtilInternal::reportNow( sourceName, [&]( ValidationContext& context )
-        { return readOptionalNumber( node, pAttribute, context, minValue, maxValue, inoutValue ); } );
-    }
-
-    bool XMLReadUtil::readOptionalNumber( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float32 minValue, float32 maxValue, float32& inoutValue )
-    {
-        return XMLReadUtilInternal::reportNow( sourceName, [&]( ValidationContext& context )
-        { return readOptionalNumber( node, pAttribute, context, minValue, maxValue, inoutValue ); } );
-    }
-
-    bool XMLReadUtil::readOptionalBool( const XMLNode& node, const utf8* pAttribute, bool& inoutValue )
-    {
-        return XMLReadUtilInternal::reportNow( {}, [&]( ValidationContext& context )
-        { return readOptionalBool( node, pAttribute, context, inoutValue ); } );
-    }
-
-    bool XMLReadUtil::readOptionalFlag( const XMLNode& node, const utf8* pAttribute, uint8& inoutFlag )
-    {
-        return XMLReadUtilInternal::reportNow( {}, [&]( ValidationContext& context )
-        { return readOptionalFlag( node, pAttribute, context, inoutFlag ); } );
     }
 } // namespace sw

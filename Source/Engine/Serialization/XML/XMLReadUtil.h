@@ -159,24 +159,6 @@ namespace sw
         /** @brief `readOptionalBool` 의 `uint8` 표시(`SW_TRUE` · `SW_FALSE`) 버전입니다. */
         [[nodiscard]] static bool readOptionalFlag( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, uint8& inoutFlag );
 
-        // 옮기는 동안만 두는 옛 판 — 출처 이름(sourceName)으로 그 자리에서 로그한다. 부르는 곳을 모두 문맥 판으로 옮기면 지운다.
-        static hashed_string      readOptionalName( const XMLNode& node, const utf8* pAttribute );
-        [[nodiscard]] static bool hasOnlyKnownNames( const XMLNode& node, std::initializer_list<string_view> listAttribute, std::initializer_list<string_view> listChild, string_view sourceName );
-        [[nodiscard]] static bool loadRootOrWarn( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, string& outSourceName );
-        [[nodiscard]] static bool parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const utf8* pRootName, XMLNode& outRoot );
-        static const utf8*        findRequiredID( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] static bool readRequiredName( const XMLNode& node, const utf8* pAttribute, string_view sourceName, hashed_string& outName );
-        static void               parseNameList( string_view text, vector<hashed_string>& outListName );
-        static void               appendNameList( string_view text, vector<hashed_string>& outListName );
-        [[nodiscard]] static bool readOptionalFloat2( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float2& inoutValue );
-        [[nodiscard]] static bool readOptionalFloat3( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float3& inoutValue );
-        [[nodiscard]] static bool readRequiredFloat3( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float3& outValue );
-        [[nodiscard]] static bool readOptionalNumber( const XMLNode& node, const utf8* pAttribute, string_view sourceName, int32 minValue, int32 maxValue, int32& inoutValue );
-        [[nodiscard]] static bool readOptionalNumber( const XMLNode& node, const utf8* pAttribute, string_view sourceName, float32 minValue, float32 maxValue,
-                                                      float32& inoutValue );
-        [[nodiscard]] static bool readOptionalBool( const XMLNode& node, const utf8* pAttribute, bool& inoutValue );
-        [[nodiscard]] static bool readOptionalFlag( const XMLNode& node, const utf8* pAttribute, uint8& inoutFlag );
-
         /** @brief `forEachNamedNumber` 에서 토큰에 콜론(`:값`)이 없을 때의 처리입니다. */
         enum class MissingValue : uint8
         {
