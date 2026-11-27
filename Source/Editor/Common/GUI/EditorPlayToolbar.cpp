@@ -43,12 +43,12 @@ namespace sw::editor
              */
             static bool drawNetPlayControls( const EditorPlayToolbarViewState& state )
             {
-                EditorNetPlaySettings settings = state._netSettings;
-                if ( EditorNetModeCombo::draw( settings, state._bNetRunning != SW_FALSE, "toolbar.netMode" ) )
-                    getModel().setNetSettings( settings ); // 바뀐 구성은 다음 Play 에 쓰인다
+                EditorNetPlayOptions playOptions = state._netPlayOptions;
+                if ( EditorNetModeCombo::draw( playOptions, state._bNetRunning != SW_FALSE, "toolbar.netMode" ) )
+                    getModel().setNetPlayOptions( playOptions ); // 바뀐 구성은 다음 Play 에 쓰인다
                 // 툴바는 한 줄 높이다 — 뒤 단추(Standalone 이면 에디터 안 Play)가 다음 줄로 내려가면 잘려 눌리지 않는다.
                 ImGui::SameLine();
-                if ( settings._mode == EditorNetMode::Standalone && state._bNetRunning == SW_FALSE )
+                if ( playOptions._mode == EditorNetMode::Standalone && state._bNetRunning == SW_FALSE )
                     return false;
                 if ( state._bNetRunning == SW_FALSE )
                 {

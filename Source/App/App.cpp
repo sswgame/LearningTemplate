@@ -5,7 +5,7 @@
  * 소유권: App 은 최상위 창 콜백과 부팅 열(`HostLaunch` — Engine · 모듈 관리자 · 호스트 서비스)만 들고, 나머지 엔진 핵심 로직은 모두 Engine 에 맡깁니다.
  *
  * @details App 이 직접 아는 것은 네 가지로 제한합니다. 부팅 순서, 창, 프레임 순서, 그리고 호스트 ↔ 모듈 콜백 연결입니다.
- *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 모듈 관리자(`GameModuleManager` — 교체 요청은 개발 도구의 RHIBackendSwitcher)가 맡습니다.
+ *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 모듈 관리자(`GameModuleManager` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
  *          개발 전용 몫(에디터 모듈 관리자 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IHostDevLayer` — Server 와 같이 쓴다)이
  *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `AppCommandlets` 다.
  *          자동화가 찾아야 하는 호스트 객체(리로드 구동기)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::findSubsystem<T>()` 로 찾게 합니다.
@@ -319,7 +319,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "App.GameModuleManagerInitializationFailed", "GameModuleManager initialization failed." );
                 return SubsystemInitResult::Failed;
             }
-            // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSession::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
+            // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
             return _app._launch.getHostScope().bind<IGameRestarter>( _app._launch.getModuleManager() ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
         }
         void shutdownSubsystem() override
@@ -421,7 +421,7 @@ namespace sw
             return AppCommandlets::runAll( _launch.getEngine().getCommandLine(), _launch.getDevLayer() );
 
         // 무인 실행(-unattended)은 보는 사람이 없다 — 스플래시도 메인 창도 띄우지 않고 그리기 · 캡처만 한다(언리얼 -RenderOffScreen). 화면 표시를 보는 시나리오
-        // (present="true")는 그 단계에서 자동화 세션이 메인 창을 띄운다(`AutomationSession::applyPresentPolicy`).
+        // (present="true")는 그 단계에서 자동화 세션이 메인 창을 띄운다(`AutomationSessionSubsystem::applyPresentPolicy`).
         // 스플래시는 엔진 기동이 에셋 직후 띄웠다(`SplashSubsystem`) — 여기서는 남은 단계의 진행을 적고 닫는다.
         SplashWindow           noSplash;
         SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>();
@@ -789,7 +789,7 @@ namespace sw
         // 헤드리스 작업이 정한 코드(시나리오 행렬의 시나리오 결과)가 먼저다.
         if ( _launch.getEngine().isHeadless() && _launch.getEngine().didCommandletFail() && _launch.getEngine().getHeadlessFailureExitCode() != -1 )
             return _launch.getEngine().getHeadlessFailureExitCode();
-        // 기동 단계가 실패하면서 종료 코드를 골랐으면 그 코드다(시나리오 실행의 사용자 데이터 뿌리 거절 — 로드 오류 11, `AutomationUserDataIsolation`).
+        // 기동 단계가 실패하면서 종료 코드를 골랐으면 그 코드다(시나리오 실행의 사용자 데이터 뿌리 거절 — 로드 오류 11, `AutomationUserDataSubsystem`).
         if ( _launch.getEngine().isQuitRequested() && _launch.getEngine().getExitCode() != ProcessExitCode::Passed )
             return static_cast<int32>( _launch.getEngine().getExitCode() );
         // 환경 탓(백엔드가 이 빌드에 없거나 드라이버가 기능을 주지 않음)은 테스트와 스크립트가 건너뜀으로 읽는 코드로 끝낸다. 그 밖은 초기화 실패다 —

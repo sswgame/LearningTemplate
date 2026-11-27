@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Catalog/Model/CatalogValidation.h"
@@ -35,7 +35,7 @@ namespace sw::editor
             /** @brief 열린 카탈로그 편집기입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */
             [[nodiscard]] static const CatalogPanel* findOpenPanel()
             {
-                return EditorPanelManager::findOpenPanelInEditorContext<CatalogPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<CatalogPanel>();
             }
 
             [[nodiscard]] static bool readFileCount( const GameObjectManager* /*pManager*/, float64& outValue )

@@ -10,16 +10,16 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorFileDrop.h"
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/SourceControl/EditorSourceControl.h"
+#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -92,7 +92,7 @@ namespace sw::editor
             /** @brief 콘텐츠 브라우저 패널을 반환합니다. 없으면 nullptr 입니다. */
             static const ContentBrowserPanel* findPanel()
             {
-                return EditorPanelManager::findPanelInEditorContext<ContentBrowserPanel>();
+                return EditorPanelRegistrySubsystem::findPanelInEditorContext<ContentBrowserPanel>();
             }
 
             [[nodiscard]] static bool readGameRootCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -104,7 +104,7 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 감시 값 `Editor.ReferenceIndexReady` — 색인은 에디터 전역(`AssetHotReload`)이라 패널이 닫혀 있어도 값을 낸다. 에디터 컨텍스트가 없으면 값이 없다. */
+            /** @brief 감시 값 `Editor.ReferenceIndexReady` — 색인은 에디터 전역(`AssetHotReloadSubsystem`)이라 패널이 닫혀 있어도 값을 낸다. 에디터 컨텍스트가 없으면 값이 없다. */
             [[nodiscard]] static bool readReferenceIndexReady( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 bool bCurrent = false;
@@ -166,7 +166,7 @@ namespace sw::editor
 
             static ContentBrowserPanel* findWritablePanel()
             {
-                return EditorPanelManager::findPanelInEditorContext<ContentBrowserPanel>();
+                return EditorPanelRegistrySubsystem::findPanelInEditorContext<ContentBrowserPanel>();
             }
 
             /** @brief 에셋 페이로드 id 의 디스크 자리(절대 경로)입니다. 모르는 id 이거나 디스크에 없으면 빈 경로입니다. */

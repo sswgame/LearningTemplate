@@ -21,7 +21,7 @@ namespace sw::editor
     class GameViewPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = editorpanel::kGameView.c_str();
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Game";
@@ -52,7 +52,7 @@ namespace sw::editor
         void forwardDetachedInput();
         /**
          * @brief 개발 겹치기(디버그 HUD — 엔진이 게임 뷰 RT 대신 `CanvasFrameData::kDevOverlayTargetPath` 에 그린다)를 게임 이미지 위에 겹칩니다.
-         * @details 그 텍스처는 에디터 UI 캡처에서 뺀다(`EditorUICapture::setTextureExcluded`) — 게임의 사진처럼 개발 겹치기는 캡처 뒤의 층이다.
+         * @details 그 텍스처는 에디터 UI 캡처에서 뺀다(`EditorUICaptureSubsystem::setTextureExcluded`) — 게임의 사진처럼 개발 겹치기는 캡처 뒤의 층이다.
          *          유니티 게임 뷰의 Stats 겹치기 · 언리얼 PIE 뷰포트의 `stat` 이 게임 화면 위 따로 그려지는 것과 같다.
          */
         void drawDevOverlay( const float2& imagePos, const float2& imageSize );

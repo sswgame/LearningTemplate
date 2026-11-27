@@ -13,7 +13,7 @@
 
 namespace sw::editor
 {
-    /** @class IShortcutBindings @brief 조합 받기가 부르는 입력 맵 쪽입니다. 에디터는 `EditorInputActions` 로 잇고, 테스트는 가짜를 넘긴다. */
+    /** @class IShortcutBindings @brief 조합 받기가 부르는 입력 맵 쪽입니다. 에디터는 `EditorInputActionSubsystem` 로 잇고, 테스트는 가짜를 넘긴다. */
     class IShortcutBindings
     {
     public:

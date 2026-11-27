@@ -8,8 +8,8 @@
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Panels/Profiler/Model/EditorTracyLauncher.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -36,7 +36,7 @@ namespace sw::editor
 
     IRHIDevice* ProfilerViewModel::findRHIDevice()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViews>().getRHIDevice();
+        return editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
     }
 
     bool ProfilerViewModel::gatherGPUMemory( ProfilerGPUMemoryViewState& outState )
@@ -62,7 +62,7 @@ namespace sw::editor
 #if !defined( SW_SHIPPING )
     AbsolutePath ProfilerViewModel::takeMergedNetPlayTrace()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySession>().takeUnopenedMergedTrace();
+        return editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySessionSubsystem>().takeUnopenedMergedTrace();
     }
 #endif
 

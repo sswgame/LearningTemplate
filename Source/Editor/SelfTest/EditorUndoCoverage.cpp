@@ -12,13 +12,13 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
@@ -84,7 +84,7 @@ namespace sw::editor
             }
 
             /** @brief 거래를 받지 않는 복사 명령을 먼저 돌려 붙여넣기 명령이 켜지게 합니다(오브젝트 · 컴포넌트 클립보드). 씬을 바꾸지 않는다. */
-            static void fillClipboards( EditorCommandRegistry& registry, GameObjectManager& manager, const vector<uint64>& listSelectedID )
+            static void fillClipboards( EditorCommandSubsystem& registry, GameObjectManager& manager, const vector<uint64>& listSelectedID )
             {
                 static constexpr const utf8* kArrCopyCommand[] = { "scene.copy", "scene.component.copy" };
                 vector<EditorCommandTarget>  listTarget;
@@ -96,9 +96,9 @@ namespace sw::editor
                     makeTargets( *pDesc, manager, listSelectedID, listTarget );
                     for ( const EditorCommandTarget& target : listTarget )
                     {
-                        if ( EditorCommandRegistry::isEnabled( *pDesc, target ) )
+                        if ( EditorCommandSubsystem::isEnabled( *pDesc, target ) )
                         {
-                            (void)EditorCommandRegistry::executeDesc( *pDesc, target );
+                            (void)EditorCommandSubsystem::executeDesc( *pDesc, target );
                             break;
                         }
                     }
@@ -139,7 +139,7 @@ namespace sw::editor
                 if ( computeEditedSceneHash( before ) == false )
                     return false;
                 const size_t indexBefore = stack.getCurrentIndex();
-                (void)EditorCommandRegistry::executeDesc( desc, target ); // 켜짐은 부른 쪽이 이미 봤다
+                (void)EditorCommandSubsystem::executeDesc( desc, target ); // 켜짐은 부른 쪽이 이미 봤다
                 uint64 after = 0;
                 if ( computeEditedSceneHash( after ) == false )
                     return false;
@@ -176,8 +176,8 @@ namespace sw::editor
                     outReply = "no edited scene";
                     return false;
                 }
-                CommandStack&          stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
-                EditorCommandRegistry& registry = EditorCommandRegistry::getInEditorContext();
+                CommandStack&           stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
+                EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorContext();
 
                 vector<GameObject*> listSelected;
                 editor::getMainSceneSelection().getSelectedObjects( listSelected );
@@ -217,7 +217,7 @@ namespace sw::editor
                     const EditorCommandTarget* pTarget = nullptr;
                     for ( const EditorCommandTarget& target : listTarget )
                     {
-                        if ( EditorCommandRegistry::isEnabled( desc, target ) )
+                        if ( EditorCommandSubsystem::isEnabled( desc, target ) )
                         {
                             pTarget = &target;
                             break;
@@ -318,7 +318,7 @@ namespace sw::editor
                         break;
                     model.endFrame();
                     // 씬 대상의 쓰기와 마감은 게임 단계 요청이다 — 콘솔은 게임 스레드라 그 단계를 지금 돌린다(호스트 프레임의 `applyUICommands` 자리와 같다).
-                    EditorCommandRegistry::getInEditorContext().runRequestedSceneCommands();
+                    EditorCommandSubsystem::getInEditorContext().runRequestedSceneCommands();
                     if ( computeEditedSceneHash( after ) == false )
                     {
                         ++inoutCount._failed;

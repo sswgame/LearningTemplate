@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -300,7 +300,7 @@ namespace sw::editor
                                                                                         : editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
         _loadedDiskPath                   = diskPath.has_value() ? *diskPath : DiskPath{};
         _loadedContentHash                = 0;
-        _seenContentSerial                = editor::getSubsystem<AssetHotReload>().getContentChangeSerial();
+        _seenContentSerial                = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( _loadedDiskPath.empty() == false )
             (void)updateContentHash( _loadedDiskPath, _loadedContentHash );
         // 미리 보기의 표는 씬의 효과와 같은 한 벌을 읽는다(공유 캐시 — 핫 리로드가 떼어 낸 새 객체도 다시 열면 받는다).
@@ -326,7 +326,7 @@ namespace sw::editor
 
     bool VFXPreviewViewModel::pollFileChanged()
     {
-        const uint64 serial = editor::getSubsystem<AssetHotReload>().getContentChangeSerial();
+        const uint64 serial = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( _loadedDiskPath.empty() || serial == _seenContentSerial )
             return false; // 감시가 아무 변경도 알리지 않았다
         _seenContentSerial = serial;
@@ -422,6 +422,6 @@ namespace sw::editor
 
     void VFXPreviewViewModel::applySavedAsset( string_view assetPath )
     {
-        editor::getSubsystem<AssetHotReload>().applySavedAsset( assetPath );
+        editor::getSubsystem<AssetHotReloadSubsystem>().applySavedAsset( assetPath );
     }
 } // namespace sw::editor

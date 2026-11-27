@@ -17,7 +17,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
-#include "DevTools/AssetReload/HotReloadTracker.h"
+#include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "DevTools/FileWatch/FileWatchService.h"
 #include "DevTools/ModuleReload/HotReload/ModuleCallGuard.h"
 #include "DevTools/ModuleReload/HotReload/ModuleCompiler.h"
@@ -397,7 +397,7 @@ namespace sw
             if ( event._bSucceeded == false )
             {
                 // 빌드 실패도 모듈 리로드 실패다 — 옛 이미지로 계속 돈다(집계가 낡음으로 보인다). 이 프로세스가 시작한 빌드만 여기에 온다.
-                if ( HotReloadTracker* const pTracker = engine::areEngineSubsystemsBound() ? engine::findSubsystem<HotReloadTracker>() : nullptr )
+                if ( HotReloadTrackerSubsystem* const pTracker = engine::areEngineSubsystemsBound() ? engine::findSubsystem<HotReloadTrackerSubsystem>() : nullptr )
                     pTracker->record( HotReloadKind::Module, event._moduleName, ReloadResult::Failed, "the module build failed - the previous image runs" );
                 // 실패한 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있으므로 로드하지 않는다. 파일은 그대로라 다음에 성공한 빌드의 변경과 함께 로드된다.
                 for ( auto& [name, pContext] : _mapModule )
@@ -1073,7 +1073,7 @@ namespace sw
         _buildFinishedSeconds         = 0.0;
         if ( runCascade( listSubgraphName ) == false )
             return;
-        HotReloadTracker* const pTracker = engine::areEngineSubsystemsBound() ? engine::findSubsystem<HotReloadTracker>() : nullptr;
+        HotReloadTrackerSubsystem* const pTracker = engine::areEngineSubsystemsBound() ? engine::findSubsystem<HotReloadTrackerSubsystem>() : nullptr;
         if ( pTracker == nullptr )
             return;
         const bool bSucceeded = _completedReloadCount > completedBefore;

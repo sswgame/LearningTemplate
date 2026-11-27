@@ -19,7 +19,7 @@ namespace sw
 
     /**
      * @class ContentFolderWatchService
-     * @brief 개발 도구 진입점(`DevToolsHost`)이 값으로 들고 호스트 범위에 `IContentFolderWatch` 로 건다. 프레임 끝에 `update` 가 쌓인 변경을 알린다.
+     * @brief 개발 도구 진입점(`DevToolsHostSubsystem`)이 값으로 들고 호스트 범위에 `IContentFolderWatch` 로 건다. 프레임 끝에 `update` 가 쌓인 변경을 알린다.
      */
     class SW_DEVTOOLS_API ContentFolderWatchService final : public IContentFolderWatch
     {

@@ -100,7 +100,7 @@ namespace sw::editor
         [[nodiscard]] static bool applyPrefabOverridesToTemplate( sw::GameObject* pInstance );
         /** @brief 인스턴스를 그 프리팹의 CDO 로 되돌립니다. 프리팹 인스턴스가 아니면 false 입니다. */
         [[nodiscard]] static bool revertAllPrefabOverrides( sw::GameObject* pInstance );
-        /** @brief @p pObject 가 인스턴스인 프리팹의 경로입니다(`EditorWorkspace::findPrefabPath`). 프리팹 인스턴스가 아니거나 작업 공간이 없으면 빈 글입니다. */
+        /** @brief @p pObject 가 인스턴스인 프리팹의 경로입니다(`EditorWorkspaceSubsystem::findPrefabPath`). 프리팹 인스턴스가 아니거나 작업 공간이 없으면 빈 글입니다. */
         [[nodiscard]] static string findInstancePrefabPath( const sw::GameObject* pObject );
     };
 } // namespace sw::editor

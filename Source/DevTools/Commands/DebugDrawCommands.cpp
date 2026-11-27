@@ -5,8 +5,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
-#include "DevTools/DebugDraw/VisualLogger.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "DevTools/DebugDraw/VisualLoggerSubsystem.h"
 
 #include "Engine/Console/DevCommandRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -24,7 +24,7 @@ namespace sw
             {
                 if ( engine::areEngineSubsystemsBound() == false )
                     return false;
-                DebugDrawQueue& queue = engine::getSubsystem<DebugDrawQueue>();
+                DebugDrawQueueSubsystem& queue = engine::getSubsystem<DebugDrawQueueSubsystem>();
                 if ( listArgument.empty() )
                 {
                     vector<hashed_string> listCategory;
@@ -51,9 +51,9 @@ namespace sw
             }
 
             /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 답을 적고 nullptr 입니다. */
-            static VisualLogger* findLogger( string& outReply )
+            static VisualLoggerSubsystem* findLogger( string& outReply )
             {
-                VisualLogger* pLogger = engine::areEngineSubsystemsBound() ? engine::findSubsystem<VisualLogger>() : nullptr;
+                VisualLoggerSubsystem* pLogger = engine::areEngineSubsystemsBound() ? engine::findSubsystem<VisualLoggerSubsystem>() : nullptr;
                 if ( pLogger == nullptr )
                     outReply = "vlog: the visual logger is not available";
                 return pLogger;
@@ -63,7 +63,7 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                VisualLogger* pLogger = findLogger( outReply );
+                VisualLoggerSubsystem* pLogger = findLogger( outReply );
                 if ( pLogger != nullptr )
                 {
                     pLogger->setEnabled( true );
@@ -76,7 +76,7 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                VisualLogger* pLogger = findLogger( outReply );
+                VisualLoggerSubsystem* pLogger = findLogger( outReply );
                 if ( pLogger != nullptr )
                 {
                     pLogger->setEnabled( false );
@@ -89,7 +89,7 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                VisualLogger* pLogger = findLogger( outReply );
+                VisualLoggerSubsystem* pLogger = findLogger( outReply );
                 if ( pLogger != nullptr )
                 {
                     pLogger->clear();
@@ -102,7 +102,7 @@ namespace sw
             {
                 if ( listArgument.empty() == false )
                     return false;
-                VisualLogger* pLogger = findLogger( outReply );
+                VisualLoggerSubsystem* pLogger = findLogger( outReply );
                 if ( pLogger == nullptr )
                     return true;
                 uint64                                   firstFrame = 0;
@@ -122,7 +122,7 @@ namespace sw
                 AbsolutePath filePath;
                 if ( DevCommandRegistry::readDiskPathArgument( listArgument[0], filePath, outReply ) == false )
                     return true;
-                VisualLogger* pLogger = findLogger( outReply );
+                VisualLoggerSubsystem* pLogger = findLogger( outReply );
                 if ( pLogger == nullptr )
                     return true;
                 outReply = pLogger->saveToFile( filePath ) ? "vlog: saved" : "vlog: could not write the file";
@@ -136,8 +136,8 @@ namespace sw
                 int32 frame = 0;
                 if ( StringUtil::parseInt( string_view( listArgument[0].c_str(), listArgument[0].size() ), frame ) == false || frame < 0 )
                     return false;
-                VisualLogger*   pLogger = findLogger( outReply );
-                DebugDrawQueue* pQueue  = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DebugDrawQueue>() : nullptr;
+                VisualLoggerSubsystem*   pLogger = findLogger( outReply );
+                DebugDrawQueueSubsystem* pQueue  = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DebugDrawQueueSubsystem>() : nullptr;
                 if ( pLogger == nullptr )
                     return true;
                 if ( pQueue == nullptr )
@@ -160,7 +160,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( DebugDrawCategory, "debugdraw.category", "debugdraw.category [<name> <on|off>]", "List or toggle DebugDrawQueue categories",
+    SW_DEV_COMMAND( DebugDrawCategory, "debugdraw.category", "debugdraw.category [<name> <on|off>]", "List or toggle DebugDrawQueueSubsystem categories",
                     &DebugDrawCommandsInternal::runDebugDrawCategory );
     SW_DEV_COMMAND( VisualLogOn, "visuallog.on", "visuallog.on", "Start recording visual log entries", &DebugDrawCommandsInternal::runOn );
     SW_DEV_COMMAND( VisualLogOff, "visuallog.off", "visuallog.off", "Stop recording visual log entries (kept)", &DebugDrawCommandsInternal::runOff );

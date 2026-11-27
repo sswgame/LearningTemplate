@@ -13,14 +13,14 @@
 #include "Editor/Common/GUI/Panel/Model/EditorDocumentOpenUtil.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
 #include "Engine/Content/AssetPaths.h"
@@ -31,7 +31,7 @@ namespace sw::editor
     void EditorDocumentPanel::requestOpenDocument( string_view assetPath )
     {
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        editorContext.getSubsystem<EditorWorkspace>().setFocusedAssetPath( string{ assetPath }.c_str() );
+        editorContext.getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetPath }.c_str() );
     }
 
     void EditorDocumentPanel::collectOpenCandidates()
@@ -45,7 +45,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::restoreFocusAfterCancel()
     {
-        EditorDocumentOpenUtil::restoreFocusAfterCancel( editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>(), _loadedAssetPath );
+        EditorDocumentOpenUtil::restoreFocusAfterCancel( editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
     }
 
     EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& kind, bool bLoadOnOpen )
@@ -59,7 +59,7 @@ namespace sw::editor
         , _pEditRecorder{ make_unique<DocumentEditRecorder>( SW_DELEGATE_METHOD( DocumentEditRecorder::RecordDelegate, &EditorDocumentPanel::notifyDocumentEdited, this ) ) }
         , _pEditSpan{ make_unique<DocumentEditSpan>() }
         , _pUndoOwner{ make_unique<UndoStepOwner>() }
-        , _pDocumentStack{ make_unique<CommandStack>( EditorUndoHistory::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        , _pDocumentStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
         , _pStackInteraction{ make_unique<CommandStackInteractionScope>() }
         , _listRecentPath{}
         , _listOpenCandidate{}
@@ -76,7 +76,7 @@ namespace sw::editor
         if ( bLoadOnOpen == false )
             _bLoaded = SW_TRUE;
         // 열린 문서의 에셋을 옮기면 경로가 따라가고, 글을 고친 참조 문서는 다시 읽는다 — 옛 id 로 남으면 다음 저장이 옛 자리에 파일을 다시 만들거나 고친 참조를 덮는다(감사 P0-4).
-        EditorWorkspace* const pWorkspace = editor::findSubsystem<EditorWorkspace>(); // 작업 공간 없는 패널 테스트는 옮김도 없다
+        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>(); // 작업 공간 없는 패널 테스트는 옮김도 없다
         if ( pWorkspace != nullptr )
         {
             _assetsMovedSubscription = pWorkspace->onAssetsMoved().add(
@@ -151,7 +151,7 @@ namespace sw::editor
         _lastCopyTextHash       = 0;
         EditorContext* pContext = editor::findSubsystem<EditorContext>(); // 컨텍스트 없는 패널 테스트는 감시도 없다
         if ( _loadedAssetPath.empty() == false && pContext != nullptr )
-            pContext->getSubsystem<AssetHotReload>().applySavedAsset( _loadedAssetPath );
+            pContext->getSubsystem<AssetHotReloadSubsystem>().applySavedAsset( _loadedAssetPath );
     }
 
     EditorDocumentPanel::~EditorDocumentPanel()

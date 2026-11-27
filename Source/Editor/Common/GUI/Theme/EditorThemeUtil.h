@@ -112,7 +112,7 @@ namespace sw::editor
         static void saveToConfig();
 
         /** @brief 테마를 실시간으로 조정하는 모달 대화상자를 그립니다. */
-        static void drawThemeSettingsDialog( bool* pOpen );
+        static void drawThemePreferencesDialog( bool* pOpen );
 
         /** @brief 액센트 색을 바꾸고 테마를 다시 적용합니다. */
         static void setAccentColor( const Color& accentColor );

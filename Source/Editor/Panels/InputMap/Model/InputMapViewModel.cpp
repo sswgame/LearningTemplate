@@ -711,7 +711,7 @@ namespace sw::editor
 
     ViewportInputOverlay& InputMapViewModel::editViewportOverlay()
     {
-        return editor::getSubsystem<ViewportInputOverlaySettings>()._overlay;
+        return editor::getSubsystem<ViewportInputOverlaySubsystem>()._overlay;
     }
 } // namespace sw::editor
 

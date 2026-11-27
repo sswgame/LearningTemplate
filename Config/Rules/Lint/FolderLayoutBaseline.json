@@ -177,7 +177,7 @@
     "Source/Editor/SelfTest/EditorUndoSelfTests.cpp": {"main-type": 1},
     "Source/Editor/SelfTest/EditorWatchState.h": {"main-type": 1},
     "Source/Editor/SelfTest/EditorWheelScenarioStep.cpp": {"main-type": 1},
-    "Source/Editor/Viewport/Model/ViewportInputOverlaySettings.cpp": {"main-type": 1},
+    "Source/Editor/Viewport/Model/ViewportInputOverlaySubsystem.cpp": {"main-type": 1},
     "Source/Editor/Viewport/Model/Visualizers/BillboardVisualizer.cpp": {"main-type": 1},
     "Source/Editor/Viewport/Model/Visualizers/BoxCollider2DVisualizer.cpp": {"main-type": 1},
     "Source/Editor/Viewport/Model/Visualizers/CameraFrustumVisualizer.cpp": {"main-type": 1},

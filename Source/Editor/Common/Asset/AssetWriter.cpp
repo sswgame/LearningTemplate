@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
 #include "Engine/Content/AssetWriteAccess.h"
 #include "Engine/Content/ContentHash.h"
@@ -23,7 +23,7 @@ namespace sw::editor
             /** @brief 거절을 알림 창에 띄웁니다. 셸 없는 호스트(테스트 · 명령줄 도구)에는 알림 창이 없다 — 로그만 남는다. */
             static void notifyRefused( const utf8* pTitle, string_view message )
             {
-                EditorNotificationManager* const pNotification = editor::findSubsystem<EditorNotificationManager>();
+                EditorNotificationSubsystem* const pNotification = editor::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotification != nullptr )
                     pNotification->push( pTitle, message, NotificationKind::Warning );
             }

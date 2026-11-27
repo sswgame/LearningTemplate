@@ -260,7 +260,7 @@ namespace sw::editor
 
         /** @brief 도구 패널 제목입니다. 전용 패널이 없으면 빈 문자열입니다. */
         static const utf8* getPanelTitle( const EditorAssetType& kind );
-        /** @brief 경로를 여는 도구 패널의 종류입니다(가장 긴 접미사가 이긴다). 전용 패널이 없으면 알 수 없음입니다. 여는 요청은 `EditorWorkspace::requestOpenDocumentPanel` 입니다. */
+        /** @brief 경로를 여는 도구 패널의 종류입니다(가장 긴 접미사가 이긴다). 전용 패널이 없으면 알 수 없음입니다. 여는 요청은 `EditorWorkspaceSubsystem::requestOpenDocumentPanel` 입니다. */
         static EditorAssetType findPanelKindForPath( string_view assetPath );
 
         /**
@@ -294,7 +294,7 @@ namespace sw::editor
         /**
          * @brief 변경된 파일 하나를 핫 리로드가 처리하는 방법을 찾습니다. 다시 읽을 캐시와 먼저 실행할 임포터가 결과입니다. 핫 리로드 대상이 아니면 둘 다 nullptr 입니다.
          * @details 새 에셋 종류는 엔진에 `AssetCacheBase` 를 등록하고 그 종류의 규칙(`EditorAssetMatchRule::_reload`)에 그 이름을 적으면 핫 리로드된다.
-         *          `AssetHotReload` 에는 종류별 코드가 없으므로 거기에 분기를 추가하지 않는다.
+         *          `AssetHotReloadSubsystem` 에는 종류별 코드가 없으므로 거기에 분기를 추가하지 않는다.
          */
         static AssetReloadRoute findReloadRoute( string_view path );
         /** @brief 엔진 캐시가 있는 종류(핫 리로드 대상)의 접미사를 @p outListSuffix 에 추가합니다. 이미 있는 접미사는 건너뜁니다. */

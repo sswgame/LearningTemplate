@@ -5,7 +5,7 @@
 #include "Core/Foundation/Types.h"
 
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
+#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountGMLogin.h"

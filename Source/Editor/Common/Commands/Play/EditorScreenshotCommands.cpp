@@ -3,9 +3,9 @@
 #include "Editor/Common/Commands/Play/EditorScreenshotCommands.h"
 
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Graphics/View/ScreenshotRequestQueue.h"
 #include "Engine/Localization/LocText.h"
@@ -52,11 +52,11 @@ namespace sw::editor
     void EditorScreenshotCommands::captureSceneView()
     {
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        // 씬 뷰 RT 는 에디터가 요청한 R8G8B8A8_UNORM 이다(`EditorRenderViews::ensureViewTargetSize`). 단축키 · 버튼(UI)이 부르므로 UI 쪽 타깃 값을 읽는다.
-        const RHITextureHandle renderTarget = editorContext.getSubsystem<EditorRenderViews>().getUITargetState( EditorViewKind::Scene )._renderTarget;
+        // 씬 뷰 RT 는 에디터가 요청한 R8G8B8A8_UNORM 이다(`EditorRenderViewSubsystem::ensureViewTargetSize`). 단축키 · 버튼(UI)이 부르므로 UI 쪽 타깃 값을 읽는다.
+        const RHITextureHandle renderTarget = editorContext.getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Scene )._renderTarget;
         if ( renderTarget == 0 )
         {
-            editorContext.getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationKind::Warning );
+            editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationKind::Warning );
             return;
         }
         EditorScreenshotCommandsInternal::request( ScreenshotLocalTime::makeDefaultPathNow().str(), renderTarget );
@@ -88,8 +88,8 @@ namespace sw::editor
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
         const string   path          = std::move( captureState._waitPath );
         if ( state != ScreenshotTicketState::Written )
-            editorContext.getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotFailed" ), NotificationKind::Error );
+            editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotFailed" ), NotificationKind::Error );
         else
-            editorContext.getSubsystem<EditorNotificationManager>().pushRevealable( SW_LOCKEY( "EdCommon", "NotifyScreenshotSaved" ), path, NotificationKind::Success, path );
+            editorContext.getSubsystem<EditorNotificationSubsystem>().pushRevealable( SW_LOCKEY( "EdCommon", "NotifyScreenshotSaved" ), path, NotificationKind::Success, path );
     }
 } // namespace sw::editor

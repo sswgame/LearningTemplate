@@ -80,7 +80,7 @@ namespace sw
      * @brief 볼륨 하나의 베이크를 프로브 단위로 나눠 진행합니다(에디터의 비동기 베이크). `LightProbeBakeInput::bakeGrid` 도 이 길 하나로 베이크한다.
      * @details 프로브는 서로 독립이고 방향 수열이 고정이라, 몇 번에 나눠 굽든 한 번에 베이크한 것과 비트까지 같다.
      *          입력(라이트 · 하늘 · 레이 수 · 반사율)은 `begin` 때 복사해 두지만 가림 씬은 빌린다 — 부르는 쪽이 베이크하는 동안 살려 둔다(`LightProbeBakeInput::collectInput`).
-     *          에디터는 베이크하는 동안 씬 편집을 막는다(`EditorPlaySession::holdSceneEdits` — 베이크하는 볼륨과 결과를 쓸 오브젝트가 그대로여야 한다).
+     *          에디터는 베이크하는 동안 씬 편집을 막는다(`EditorPlaySessionSubsystem::holdSceneEdits` — 베이크하는 볼륨과 결과를 쓸 오브젝트가 그대로여야 한다).
      */
     class LightProbeBakeJob
     {

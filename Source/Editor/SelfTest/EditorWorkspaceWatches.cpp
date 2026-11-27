@@ -19,10 +19,10 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorWindowTitle.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
@@ -43,7 +43,7 @@ namespace sw::editor
     {
         [[nodiscard]] bool readPlayState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            outValue.setEnum( EditorPlaySession::getState() );
+            outValue.setEnum( EditorPlaySessionSubsystem::getState() );
             return true;
         }
 
@@ -52,7 +52,7 @@ namespace sw::editor
             EditorContext* pContext = getWatchContext( __func__ );
             if ( pContext == nullptr )
                 return false;
-            outValue = pContext->getSubsystem<EditorWorkspace>().isSceneDirty() ? 1.0 : 0.0;
+            outValue = pContext->getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1.0 : 0.0;
             return true;
         }
 
@@ -289,7 +289,7 @@ namespace sw::editor
             }
             uint64 hash = HashUtil::combine( sceneHash, HashUtil::computeStringHash64( selected, false ) );
             hash        = HashUtil::combine( hash, HashUtil::computeStringHash64( undoState, false ) );
-            hash        = HashUtil::combine( hash, pContext->getSubsystem<EditorWorkspace>().isSceneDirty() ? 1u : 0u );
+            hash        = HashUtil::combine( hash, pContext->getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1u : 0u );
             outValue.setText( formatHash( hash ) );
             return true;
         }
@@ -303,9 +303,9 @@ namespace sw::editor
         /** @brief 플레이 세션이 Simulate(조종 없이 월드만 실행)이면 1, 플레이어가 조종하면 0 입니다. 정지 상태이면 값을 내지 않습니다. */
         [[nodiscard]] bool readPlaySimulating( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            if ( EditorPlaySession::isStopped() )
+            if ( EditorPlaySessionSubsystem::isStopped() )
                 return false;
-            outValue = EditorPlaySession::isSimulating() ? 1.0 : 0.0;
+            outValue = EditorPlaySessionSubsystem::isSimulating() ? 1.0 : 0.0;
             return true;
         }
 

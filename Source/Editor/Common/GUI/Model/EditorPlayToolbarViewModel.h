@@ -9,7 +9,7 @@
 #include "Core/Foundation/Types.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
 
 namespace sw::editor
 {
@@ -42,17 +42,17 @@ namespace sw::editor
     /** @brief 툴바가 한 프레임 그릴 값입니다(`EditorPlayToolbarViewModel::gather`). */
     struct EditorPlayToolbarViewState
     {
-        EditorNetPlaySettings _netSettings{}; ///< 다음 멀티 프로세스 재생의 구성(사본 — 바꾸면 `setNetSettings`)
-        int32                 _netConnectedClients{ 0 };
-        int32                 _netProcessCount{ 0 };
-        float32               _timeScale{ 1.0f };
-        uint8                 _bNetRunning{ SW_FALSE };
-        uint8                 _bNetStopping{ SW_FALSE }; ///< 앞 세션을 거두는 중이다(`start` 가 거절한다)
-        uint8                 _bStopped{ SW_FALSE };     ///< 에디터 안 재생이 멈춰 있다
-        uint8                 _bPlayQueued{ SW_FALSE };  ///< 씬 로드가 끝나면 시작한다
-        uint8                 _bPlaying{ SW_FALSE };     ///< 플레이어가 조종하는 재생이 돈다
-        uint8                 _bSimulating{ SW_FALSE };  ///< 월드만 도는 재생(Simulate)이 돈다
-        uint8                 _bPaused{ SW_FALSE };
+        EditorNetPlayOptions _netPlayOptions{}; ///< 다음 멀티 프로세스 재생의 구성(사본 — 바꾸면 `setNetPlayOptions`)
+        int32                _netConnectedClients{ 0 };
+        int32                _netProcessCount{ 0 };
+        float32              _timeScale{ 1.0f };
+        uint8                _bNetRunning{ SW_FALSE };
+        uint8                _bNetStopping{ SW_FALSE }; ///< 앞 세션을 거두는 중이다(`start` 가 거절한다)
+        uint8                _bStopped{ SW_FALSE };     ///< 에디터 안 재생이 멈춰 있다
+        uint8                _bPlayQueued{ SW_FALSE };  ///< 씬 로드가 끝나면 시작한다
+        uint8                _bPlaying{ SW_FALSE };     ///< 플레이어가 조종하는 재생이 돈다
+        uint8                _bSimulating{ SW_FALSE };  ///< 월드만 도는 재생(Simulate)이 돈다
+        uint8                _bPaused{ SW_FALSE };
     };
 
     /**
@@ -72,7 +72,7 @@ namespace sw::editor
 
         /** @brief 미저장 씬이고 멈춰 있으면 확인 모달을 열게 하고, 아니면 바로 시작합니다. */
         void requestSession( EditorPlaySessionKind session );
-        // 재생 명령(시작 · 멈춤 · Step · 정지)은 플레이 세션을 바로 바꾸지 않고 UI 명령으로 보낸다 — 이 UI 프레임 뒤 게임 틱 시작에 적용되고 결과는 다음 `gather` 가 본다(`EditorUICommandQueue`).
+        // 재생 명령(시작 · 멈춤 · Step · 정지)은 플레이 세션을 바로 바꾸지 않고 UI 명령으로 보낸다 — 이 UI 프레임 뒤 게임 틱 시작에 적용되고 결과는 다음 `gather` 가 본다(`EditorUICommandQueueSubsystem`).
         /** @brief 세션 시작을 보냅니다. 카메라에서 시작이 켜져 있으면 에디터 카메라 위치를 시작 위치로 넘깁니다(멈춤에서 시작할 때만). */
         void startSession( EditorPlaySessionKind session );
         void pause();
@@ -86,7 +86,7 @@ namespace sw::editor
         void setTimeScale( float32 timeScale );
 
         /** @brief 다음 멀티 프로세스 재생의 구성을 바꿉니다(Net Mode 고르기). */
-        void setNetSettings( const EditorNetPlaySettings& settings );
+        void setNetPlayOptions( const EditorNetPlayOptions& playOptions );
         /** @brief 지금 구성으로 멀티 프로세스 재생을 띄웁니다(실패 이유는 세션이 로그에 남긴다). */
         void startNetPlay();
         void stopNetPlay();

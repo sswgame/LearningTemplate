@@ -65,7 +65,7 @@ namespace sw::editor
         /**
          * @brief 에디터 핫 리로드가 넘긴 원본(콘텐츠 루트 기준 경로)이 바뀌었을 때 부릅니다. 그 파일이 영향을 주는 높이장 원본만 임포트합니다(스탬프를 쓰는 길은 `App --import-heightfields` 와 같다).
          * @details 곁 파일의 변경은 그 곁 파일을 쓰는 원본으로 옮긴다 — 구멍 마스크 `x_holes.png` 는 `x.png` · `x.r16`, 레이어 4..7 파일 `x_splat1.png` 는 `x_splat.png` 다(원본 해시에 들어간다).
-         *          루트 전체의 대조는 `importAllHeightfields` 가 한다. 워커에서 불린다(`AssetHotReload` 의 임포트 잡).
+         *          루트 전체의 대조는 `importAllHeightfields` 가 한다. 워커에서 불린다(`AssetHotReloadSubsystem` 의 임포트 잡).
          *          높이장 원본 경로면 임포트했든 바뀐 것이 없었든 처리한 것이다.
          */
         static void importChangedSources( AssetSourceBatch& batch );

@@ -20,7 +20,7 @@ namespace sw::editor
         /** @brief 등록된 섹션마다 체크 상자입니다(이름 `debugHUD.section.<이름>`). */
         static void drawSectionChecklist();
         /** @brief 모서리 · 불투명도 · 게임 안 설정 창 열기입니다. */
-        static void drawLayoutSettings();
+        static void drawLayoutOptions();
         /** @brief 환경설정 창의 Debug HUD 쪽 전체(켜짐 · 섹션 · 모서리 · 불투명도)입니다. */
         static void drawPreferencesPage();
         /** @brief 바로 앞 위젯을 오른쪽 클릭하면 섹션 팝업(@p pPopupID)을 열고, 열려 있으면 그립니다. */

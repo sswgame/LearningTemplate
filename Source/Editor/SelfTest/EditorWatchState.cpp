@@ -8,10 +8,10 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -36,10 +36,10 @@ namespace sw::editor
         return pContext;
     }
 
-    EditorPanelManager* getWatchPanelManager( const utf8* pWatch )
+    EditorPanelRegistrySubsystem* getWatchPanelManager( const utf8* pWatch )
     {
         EditorContext* pContext = getWatchContext( pWatch );
-        return pContext != nullptr ? &pContext->getSubsystem<EditorPanelManager>() : nullptr;
+        return pContext != nullptr ? &pContext->getSubsystem<EditorPanelRegistrySubsystem>() : nullptr;
     }
 
     const GameObject* findWatchedObject()

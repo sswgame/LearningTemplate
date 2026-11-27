@@ -16,16 +16,16 @@
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesRegistry.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/SourceControl/EditorSourceControl.h"
+#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSync.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSyncSubsystem.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDrop.h"
 
 #include "Engine/Config/GameConfig.h"
@@ -53,7 +53,7 @@ namespace sw::editor
         getEditorState<ContentBrowserViewModelRequests::State>()._listRequest.push_back( ContentBrowserRequest{ kind, absolutePath } );
         EditorContext* pContext = editor::findSubsystem<EditorContext>();
         if ( pContext != nullptr )
-            pContext->getSubsystem<EditorWorkspace>().requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
+            pContext->getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
     }
 
     AbsolutePath ContentBrowserViewModel::findPublishedSelection()
@@ -203,10 +203,10 @@ namespace sw::editor
             static constexpr const utf8* kGameDomainPrefix = "game/";
 
             /** @brief 에디터가 본 `Content/` 변경 번호입니다. 창은 에디터 컨텍스트가 있어야 도므로 컨텍스트와 핫 리로드는 필수입니다. */
-            [[nodiscard]] static AssetHotReload& getHotReload() { return editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReload>(); }
-            [[nodiscard]] static uint64          getContentChangeSerial() { return getHotReload().getContentChangeSerial(); }
+            [[nodiscard]] static AssetHotReloadSubsystem& getHotReload() { return editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReloadSubsystem>(); }
+            [[nodiscard]] static uint64                   getContentChangeSerial() { return getHotReload().getContentChangeSerial(); }
 
-            static EditorSourceControl& getSourceControl() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorSourceControl>(); }
+            static EditorSourceControlSubsystem& getSourceControl() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorSourceControlSubsystem>(); }
         };
     } // namespace
 } // namespace sw::editor
@@ -449,9 +449,9 @@ namespace sw::editor
         _selectedAssetAbs = entry._absolutePath;
         if ( entry._bIsDirectory )
             return;
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>().setFocusedAssetPath( entry._relativePath.c_str() );
-        // 콘텐츠 브라우저 문맥의 칸 — 메인 씬 선택을 바꾸지 않는다(문맥마다 따로, `EditorSelectionSync`).
-        EditorSelectionSync* pSync = editor::findSubsystem<EditorSelectionSync>();
+        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
+        // 콘텐츠 브라우저 문맥의 칸 — 메인 씬 선택을 바꾸지 않는다(문맥마다 따로, `EditorSelectionSyncSubsystem`).
+        EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
         if ( pSync != nullptr )
             pSync->publish( EditorSelectionContext::ContentBrowser, entry._relativePath, 0 );
     }
@@ -469,7 +469,7 @@ namespace sw::editor
         openFolder( filePath->getParent() );
         // 폴더를 고르면 선택이 비므로 그 뒤에 고른다 — 목록이 새로 와도 경로로 고르므로 그 타일이 고른 채 선다.
         _selectedAssetAbs = *filePath;
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>().setFocusedAssetPath( string{ assetID }.c_str() );
+        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetID }.c_str() );
         return true;
     }
 
@@ -764,16 +764,16 @@ namespace sw::editor
         (void)EditorAssetFileCommands::showInFileExplorer( absolutePath ); // 실패는 그 함수가 로그에 남긴다
     }
 
-    EditorSourceControl& ContentBrowserViewModel::getSourceControl()
+    EditorSourceControlSubsystem& ContentBrowserViewModel::getSourceControl()
     {
         return ContentBrowserViewModelInternal::getSourceControl();
     }
 
     string ContentBrowserViewModel::findMainSelectionAssetID()
     {
-        // 선택 동기화: 메인 씬 칸만 따른다 — 미리보기 창(프리팹 창)에서 고른 부품은 콘텐츠 브라우저를 움직이지 않는다(`EditorSelectionSync`).
-        const EditorSelectionSync*      pSync = editor::findSubsystem<EditorSelectionSync>();
-        const EditorSelectionSyncEntry* pMain = pSync != nullptr ? pSync->findLatest( makeSelectionContextBit( EditorSelectionContext::MainScene ) ) : nullptr;
+        // 선택 동기화: 메인 씬 칸만 따른다 — 미리보기 창(프리팹 창)에서 고른 부품은 콘텐츠 브라우저를 움직이지 않는다(`EditorSelectionSyncSubsystem`).
+        const EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
+        const EditorSelectionSyncEntry*     pMain = pSync != nullptr ? pSync->findLatest( makeSelectionContextBit( EditorSelectionContext::MainScene ) ) : nullptr;
         return pMain != nullptr ? pMain->_assetPath : string{};
     }
 
@@ -787,7 +787,7 @@ namespace sw::editor
         const EditorContext* pContext = editor::findSubsystem<EditorContext>();
         if ( pContext == nullptr )
             return false;
-        outCurrent = pContext->getSubsystem<AssetHotReload>().isReferenceIndexCurrent();
+        outCurrent = pContext->getSubsystem<AssetHotReloadSubsystem>().isReferenceIndexCurrent();
         return true;
     }
 } // namespace sw::editor

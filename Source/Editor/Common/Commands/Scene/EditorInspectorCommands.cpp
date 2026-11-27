@@ -10,8 +10,8 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -134,7 +134,7 @@ namespace sw::editor
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         const string_view prefabPath = assetID.view();
-        if ( EditorPlaySession::refuseSceneEdit( "Apply to prefab" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Apply to prefab" ) )
             return false;
         if ( pObj == nullptr || prefabPath.empty() )
             return false;
@@ -183,9 +183,9 @@ namespace sw::editor
         // 같은 프리팹의 다른 인스턴스에 퍼뜨린다(덮어쓴 값은 남긴다). 파일 쓰기와 인스턴스 갱신을 되돌리기 하나로 묶는다.
         // 인스턴스는 두 종류다. 씬에 놓은 인스턴스(에디터 작업 공간이 경로를 기록)와 다른 프리팹 인스턴스가 스폰한 중첩 부품이다.
         // (`PrefabInstanceRegistry`). 부품은 씬에 저장되지 않고 바깥 프리팹이 다시 스폰하므로 지금 보이는 부품만 고치면 된다(언리얼 차일드 액터).
-        EditorWorkspace&    workspace = pContext->getSubsystem<EditorWorkspace>();
-        GameObjectManager*  pManager  = pObj->getMutableManager();
-        vector<GameObject*> listInstance;
+        EditorWorkspaceSubsystem& workspace = pContext->getSubsystem<EditorWorkspaceSubsystem>();
+        GameObjectManager*        pManager  = pObj->getMutableManager();
+        vector<GameObject*>       listInstance;
         if ( pManager != nullptr && oldBaseState.empty() == false )
         {
             pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pOther )
@@ -227,7 +227,7 @@ namespace sw::editor
     bool EditorInspectorCommands::revertToPrefab( GameObject* pObj, string_view prefabPath )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySession::refuseSceneEdit( "Revert to prefab" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Revert to prefab" ) )
             return false;
         if ( pObj == nullptr || prefabPath.empty() )
             return false;
@@ -249,12 +249,12 @@ namespace sw::editor
 
     bool EditorInspectorCommands::unlinkPrefab( GameObject* pObj )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Unlink prefab" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Unlink prefab" ) )
             return false;
         if ( pObj == nullptr )
             return false;
 
-        EditorWorkspace& workspace = editor::getSubsystem<EditorWorkspace>(); // 필수 - 에디터 명령이다
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수 - 에디터 명령이다
         // 부품은 바깥 프리팹 인스턴스가 다시 스폰한다. 부품만 연결을 끊으면 다음 로드에 같은 부품이 하나 더 생긴다. 유니티도 중첩 자식만 따로 풀지 못한다.
         // 그래서 맨 바깥에 놓인 인스턴스를 한 단계 푼다(유니티 Unpack Prefab). 그 바로 아래 부품은 씬이 자기 프리팹의 인스턴스로 기록한다.
         GameObject* pTarget = pObj;
@@ -293,7 +293,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorInspectorCommands.ApplyOuterPrefabRefused", "Apply to outer prefab refused: '%#' has no attached outer instance", pPart != nullptr ? pPart->getName().c_str() : "(null)" );
             return false;
         }
-        const string outerPath{ editor::getSubsystem<EditorWorkspace>().findPrefabPath( pOuter ) };
+        const string outerPath{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOuter ) };
         if ( outerPath.empty() )
         {
             SW_LOG_WARNING_ID( "EditorInspectorCommands.OuterInstanceNoPrefab", "The outer instance '%#' of '%#' has no prefab - nothing to apply to", pOuter->getName().c_str(), pPart->getName().c_str() );
@@ -314,9 +314,9 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabCreationRefused", "Prefab creation refused: %#", rejected._rejectReason.c_str() );
             return rejected;
         }
-        EditorWorkspace&        workspace    = editor::getSubsystem<EditorWorkspace>(); // 필수 서비스 - 없으면 버그라 멈춘다(대상 확인 뒤에 조회: 대상 없는 호출은 위에서 거절)
-        SceneManager&           sceneManager = editor::getSubsystem<SceneManager>();
-        PrefabInstanceRegistry& registry     = pManager->getSubsystem<PrefabInstanceRegistry>();
+        EditorWorkspaceSubsystem& workspace    = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수 서비스 - 없으면 버그라 멈춘다(대상 확인 뒤에 조회: 대상 없는 호출은 위에서 거절)
+        SceneManager&             sceneManager = editor::getSubsystem<SceneManager>();
+        PrefabInstanceRegistry&   registry     = pManager->getSubsystem<PrefabInstanceRegistry>();
 
         // 부모를 먼저 기록한다. 프리팹 쓰기는 기록 순서(스폰 순서)로 돌며 부모 노드가 자식 노드보다 앞에 있다고 가정한다.
         // 먼저 옮길 오브젝트를 모두 모으고(아직 아무것도 바꾸지 않는다), 씬 파일을 넘는 참조가 가리키는 것이 있으면 거절한다.

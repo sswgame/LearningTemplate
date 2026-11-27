@@ -1,13 +1,13 @@
 /**
  * @file BoneHierarchyPopup.cpp
  * @brief 본 계층을 보여 주는 플로팅 팝업입니다(EditorPopup 구현). 줄은 `BoneHierarchyViewModel::gather` 가 모으고 이 팝업은 그리기만 합니다(MVVM 계약).
- * @details 열기 · 닫기는 팝업 관리자(`EditorPopupManager::openPopup( kPopupID )`)가 한다 — 팝업마다 같은 일을 하는 정적 창구를 두지 않는다.
+ * @details 열기 · 닫기는 팝업 관리자(`EditorPopupSubsystem::openPopup( kPopupID )`)가 한다 — 팝업마다 같은 일을 하는 정적 창구를 두지 않는다.
  */
 #include "pch.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/EditorPopup.h"
-#include "Editor/Common/GUI/Popup/EditorPopupManager.h"
+#include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Animation/Model/BoneHierarchyViewModel.h"
 

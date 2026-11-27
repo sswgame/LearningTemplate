@@ -20,14 +20,14 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Content/AssetPaths.h"
 
 namespace sw::editor
 {
     DataTableViewModel::DataTableViewModel( const DocumentEditRecorder& recorder )
-        : _pLocalizationHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistory::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        : _pLocalizationHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
         , _pLocalizationToolJob{ make_unique<EditorExternalToolJob>() }
         , _pendingRecord{}
         , _pendingRecordLabel{}

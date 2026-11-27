@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
@@ -22,7 +22,7 @@ namespace sw::editor
         const string      afterXML  = writeSettingsXML( settings );
         if ( beforeXML == afterXML )
             return false;
-        if ( EditorPlaySession::refuseSceneEdit( "Scene settings" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Scene settings" ) )
             return false;
         if ( settings.validate( scene.getName() ) == false )
             return false;

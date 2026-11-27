@@ -9,7 +9,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -36,7 +36,7 @@ namespace sw::editor
     } // namespace
 
     PreferencesViewModel::PreferencesViewModel()
-        : _pHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistory::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        : _pHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
         , _listVisibleSection{}
         , _sectionFilterText{}
         , _sectionListGeneration{ 0 }
@@ -52,8 +52,8 @@ namespace sw::editor
 
     const vector<const EditorPreferencesRegistration*>& PreferencesViewModel::refreshVisibleSections( const utf8* pFilterText )
     {
-        using SettingsRegistry         = EditorExtensionRegistry<EditorPreferencesRegistration>;
-        const uint32 listGeneration    = SettingsRegistry::getList().getGeneration();
+        using PreferencesRegistry      = EditorExtensionRegistry<EditorPreferencesRegistration>;
+        const uint32 listGeneration    = PreferencesRegistry::getList().getGeneration();
         const uint32 typeGeneration    = TypeRegistry::getGeneration();
         const bool   bSameAsLastBuild  = _bSectionListBuilt && _sectionListGeneration == listGeneration && _sectionTypeGeneration == typeGeneration;
         const bool   bListStillCurrent = bSameAsLastBuild && _sectionFilterText == pFilterText;
@@ -63,9 +63,9 @@ namespace sw::editor
         // 검색 글이 있으면 섹션마다 프로퍼티 묶음을 지어 본다 — 매 프레임 하면 섹션 수만큼 묶음을 짓는다.
         _listVisibleSection.clear();
         bool bSelectedVisible = false;
-        for ( uint32 index = 0; index < SettingsRegistry::getCount(); ++index )
+        for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
-            const EditorPreferencesRegistration& registration = SettingsRegistry::getAt( index );
+            const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
             if ( matchesFilter( registration, pFilterText ) == false )
                 continue;
             _listVisibleSection.push_back( &registration );
@@ -122,14 +122,14 @@ namespace sw::editor
 
     void PreferencesViewModel::syncHistorySource()
     {
-        using SettingsRegistry = EditorExtensionRegistry<EditorPreferencesRegistration>;
+        using PreferencesRegistry = EditorExtensionRegistry<EditorPreferencesRegistration>;
         EditorStateTextSource source;
         if ( _pSelected != nullptr && _pSelected->_pfnGetType() != nullptr ) // 그리기 함수 페이지는 값의 주인이 따로 있다
         {
             const string sectionID{ _pSelected->_pID };
             source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [sectionID]()
             {
-                const EditorPreferencesRegistration* pSection = SettingsRegistry::find( sectionID );
+                const EditorPreferencesRegistration* pSection = PreferencesRegistry::find( sectionID );
                 return pSection != nullptr ? JSONSerializer::serialize( pSection->_pInstance, *pSection->_pfnGetType() ).value_or( string{} ) : string{};
             } );
             source._restore = SW_DELEGATE_LAMBDA( Delegate<void( string_view )>, [this, sectionID]( string_view text )

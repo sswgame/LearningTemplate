@@ -19,8 +19,8 @@ namespace sw::editor
     {
     public:
         /** @brief 사용자 설정 매니저입니다. 에디터가 서 있을 때(그리기)만 부른다 — 없으면 멈춘다. */
-        static UserSettingsManager& getSettings();
+        static UserSettingsManager& getUserSettings();
         /** @brief 사용자 설정 매니저입니다. 없으면(설정 없이 도는 테스트 · 종료 뒤) nullptr 입니다. */
-        static const UserSettingsManager* findSettings();
+        static const UserSettingsManager* findUserSettings();
     };
 } // namespace sw::editor

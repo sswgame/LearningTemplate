@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
 
 #include <imgui.h>
@@ -92,7 +92,7 @@ namespace sw::editor
                 vector<const utf8*> listTitle;
                 for ( const EditorDockSlot frontSlot : { EditorDockSlot::BottomFront, EditorDockSlot::CenterFront } )
                 {
-                    for ( const EditorPanelEntry& entry : EditorPanelManager::getInEditorContext().getPanels() )
+                    for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorContext().getPanels() )
                     {
                         if ( entry._pInstance != nullptr && entry._pInstance->getDefaultDockSlot() == frontSlot )
                             listTitle.push_back( entry._title.c_str() );
@@ -141,7 +141,7 @@ namespace sw::editor
         // 가시성을 먼저 적용한다. 다시 열린 패널의 창이 이번 프레임에 만들어지면서 읽은 도킹 설정을 받는다.
         if ( _pendingLayoutVisibility._mapOpen.empty() == false )
         {
-            for ( const EditorPanelEntry& entry : EditorPanelManager::getInEditorContext().getPanels() )
+            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorContext().getPanels() )
             {
                 // 적지 않은 패널은 지금 상태 그대로다.
                 bool bOpen = entry._pInstance != nullptr && entry._pInstance->isOpen();
@@ -230,7 +230,7 @@ namespace sw::editor
     {
         // 저장된 배치가 있으면 도크 트리가 비어 있지 않다. 빈 트리일 때만 만드는 첫 적용과 달리, 덮어쓰라고 따로 지정한다.
         // 핵심 패널도 기본 가시성으로 — 닫힌 패널은 도크 트리를 되돌려도 그려지지 않는다.
-        EditorPanelManager::getInEditorContext().restoreCorePanelVisibility();
+        EditorPanelRegistrySubsystem::getInEditorContext().restoreCorePanelVisibility();
         _bApplied      = SW_FALSE;
         _bResetDefault = SW_TRUE;
     }
@@ -345,7 +345,7 @@ namespace sw::editor
         // 씬 뷰와 게임 뷰는 같은 영역의 탭이다(유니티 기본). 앞 탭은 Scene(`CenterFront`)이다. 붙인 순서로는 정해지지 않는다. ImGui 는 새 탭 가운데
         // 마지막 것을 고르기 때문이다. 그래서 패널을 그린 뒤 `updateDefaultTabSelection` 이 포커스로 고른다.
         const EditorDockLayoutInternal::DefaultDockNodes nodes{ dockLeft, dockRight, dockMain, dockBottom };
-        for ( const EditorPanelEntry& entry : EditorPanelManager::getInEditorContext().getPanels() )
+        for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorContext().getPanels() )
         {
             const ImGuiID slotDockID = entry._pInstance != nullptr ? EditorDockLayoutInternal::findSlotDockID( entry._pInstance->getDefaultDockSlot(), nodes ) : 0;
             if ( slotDockID != 0 )

@@ -783,13 +783,13 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.ClipSourceNotUnderRaw", "'%#' is not under %#/ - there is no shared store for its clips", sourcePath.str(), ModelImporter::kRawFolder.data() );
                     return false;
                 }
-                const string settingsText = rule.makeClipSettingsText();
+                const string optionsText = rule.makeClipOptionsText();
                 AnimationSet animationSet;
                 for ( const ModelImportClip& imported : result._listClip )
                 {
                     vector<uint8> bytes;
                     imported._clip.makeBytes( bytes );
-                    const string key = ImportedAssetStore::makeKey( bytes.data(), bytes.size(), settingsText );
+                    const string key = ImportedAssetStore::makeKey( bytes.data(), bytes.size(), optionsText );
                     // 이름을 앞에 붙인다 - 키만으로는 Quick Open · 브라우저 · 로그에서 어떤 클립인지 알 수 없다(언리얼 · 유니티도 에셋을 이름으로 찾는다). 이름까지 같아야 한 벌이다.
                     StringBuilder<constant::buffer::kMax256> clipKeyBuilder;
                     clipKeyBuilder.appendFormat( "%#_%#", imported._fileStem, key );

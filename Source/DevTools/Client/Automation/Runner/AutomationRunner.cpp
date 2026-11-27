@@ -24,7 +24,7 @@
 #include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
 #include "DevTools/Client/Automation/Scenario/AutomationWindowSteps.h"
-#include "DevTools/Profiling/FrameProfileSession.h"
+#include "DevTools/Profiling/FrameProfileSessionSubsystem.h"
 
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
@@ -567,8 +567,8 @@ namespace sw
                 finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
             // 부하 시나리오의 끝 — 측정 창이 닫혔고(보고를 냈다) 단계가 다 돌았다. 어느 쪽이 먼저 끝나도 된다(창이 먼저면 남은 대기는 제 시한이 묶는다).
             // 창이 닫히지 않거나(`-gv_profileFrames` 를 함께 줬다) 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimitSeconds`).
-            const FrameProfileSession* const pProfileSession = bLoad ? engine::findSubsystem<FrameProfileSession>() : nullptr;
-            const bool                       bLoadMeasured   = pProfileSession != nullptr && pProfileSession->isCompleted();
+            const FrameProfileSessionSubsystem* const pProfileSession = bLoad ? engine::findSubsystem<FrameProfileSessionSubsystem>() : nullptr;
+            const bool                                bLoadMeasured   = pProfileSession != nullptr && pProfileSession->isCompleted();
             if ( isActive() && bLoadMeasured && _run._nextStepIndex >= listStep.size() )
                 finish( AutomationRunResult::passed() );
         }
@@ -587,9 +587,9 @@ namespace sw
         const AutomationLoad& load = _scenario.getTestOptions()._load;
         if ( load._bDeclared == false )
             return;
-        // 측정 창은 시나리오가 시작한 프레임부터다(로딩을 빼고 측정한다 — `FrameProfileSession` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
+        // 측정 창은 시나리오가 시작한 프레임부터다(로딩을 빼고 측정한다 — `FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
         // 판정 단계(시뮬레이션 시계)가 둘 다 끝나야 통과다. 예전에는 측정 보고가 종료를 요청해, 부하에 느려진 실행은 판정이 돌기 전에 창이 닫혀 졌다.
-        FrameProfileSession* const pProfileSession = engine::findSubsystem<FrameProfileSession>();
+        FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
         if ( pProfileSession == nullptr )
         {
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> needs the frame profile session (DevTools host did not register it)", {} ) );
@@ -785,7 +785,7 @@ namespace sw
             return string{};
         if ( MainWindowSubsystem::findMainWindow() == nullptr )
             return string{};
-        // 엔진 전역 칸은 Engine 이미지 밖에서 링크할 수 없다 — 이름으로 찾아 읽는다(RHIBackendSwitcher 와 같은 길).
+        // 엔진 전역 칸은 Engine 이미지 밖에서 링크할 수 없다 — 이름으로 찾아 읽는다(RHIBackendSwitchSubsystem 와 같은 길).
         const GlobalVariableInfo* const pBackend = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_rhiBackend" );
         if ( pBackend == nullptr )
             return string{};

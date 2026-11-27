@@ -41,10 +41,10 @@ namespace sw::editor
         };
     } // namespace
 
-    string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view settingsText )
+    string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view optionsText )
     {
         uint64 hash = HashUtil::computeStringHash64( static_cast<const utf8*>( pBytes ), byteCount, false );
-        hash        = HashUtil::computeStringHash64( settingsText.data(), settingsText.size(), false, hash );
+        hash        = HashUtil::computeStringHash64( optionsText.data(), optionsText.size(), false, hash );
         StringBuilder<constant::buffer::kMax32> text;
         text.appendFormat( "%#", Fmt( hash, Format( 16, Format::Padding::Zero ).hex() ) );
         return string( text.c_str(), text.size() );

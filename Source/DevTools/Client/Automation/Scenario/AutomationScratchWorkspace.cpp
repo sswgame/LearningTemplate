@@ -209,7 +209,7 @@ namespace sw
         }
         for ( const AutomationScratchWorkspaceInternal::CopiedIdentity& identity : listIdentity )
             AssetRegistry::record( identity._guid, identity._assetID ); // 사본끼리의 GUID 참조가 파일 감시를 기다리지 않고 풀린다
-        if ( AutomationScratchCounter* const pCounter = engine::findSubsystem<AutomationScratchCounter>() )
+        if ( AutomationScratchSubsystem* const pCounter = engine::findSubsystem<AutomationScratchSubsystem>() )
             (void)pCounter->_prepareCount.fetch_add( 1 );
         return {};
     }
@@ -247,7 +247,7 @@ namespace sw
 
     uint64 AutomationScratchWorkspace::getPrepareCount()
     {
-        const AutomationScratchCounter* const pCounter = engine::findSubsystem<AutomationScratchCounter>();
+        const AutomationScratchSubsystem* const pCounter = engine::findSubsystem<AutomationScratchSubsystem>();
         return pCounter != nullptr ? pCounter->_prepareCount.load() : 0u; // 엔진 범위가 없으면 만든 사본도 없다
     }
 } // namespace sw

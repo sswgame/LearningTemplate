@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Backend/EditorUICapture.h"
+#include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
 
 #include <imgui.h>
 #include <algorithm>

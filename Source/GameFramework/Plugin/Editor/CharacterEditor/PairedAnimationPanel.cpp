@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
@@ -36,7 +36,7 @@ namespace sw::editor
             /** @brief 열린 창입니다. 닫혔으면 nullptr 입니다(감시 값이 실패한다). */
             [[nodiscard]] static const PairedAnimationPanel* findOpenPanel()
             {
-                const EditorPanelManager* pPanels = EditorPanelManager::findInEditorContext();
+                const EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
                 if ( pPanels == nullptr )
                     return nullptr;
                 const PairedAnimationPanel* pPanel = pPanels->findPanel<PairedAnimationPanel>();

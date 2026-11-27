@@ -9,7 +9,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 #include "Engine/Content/AssetPaths.h"
 
@@ -79,7 +79,7 @@ namespace sw::editor
         EditorContext* const pContext = editor::findSubsystem<EditorContext>();
         if ( pContext == nullptr )
             return nullptr;
-        const EditorAssetIndex& index = pContext->getSubsystem<AssetHotReload>().getReferenceIndex();
+        const EditorAssetIndex& index = pContext->getSubsystem<AssetHotReloadSubsystem>().getReferenceIndex();
         return index.isReady() ? &index : nullptr;
     }
 

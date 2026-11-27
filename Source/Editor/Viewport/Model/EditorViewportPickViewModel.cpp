@@ -8,8 +8,8 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
@@ -41,7 +41,7 @@ namespace sw::editor
                 return SelectionMode::Replace;
             }
 
-            static EditorWorkspace& getWorkspace() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>(); }
+            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>(); }
 
             /** @brief 활성 씬의 오브젝트 매니저입니다. 씬이 없으면 nullptr 입니다. */
             static GameObjectManager* findManager()
@@ -95,7 +95,7 @@ namespace sw::editor
         if ( pManager == nullptr || pRay == nullptr )
             return false;
         pManager->flushSceneTransforms();
-        const EditorWorkspace& workspace = EditorViewportPickViewModelInternal::getWorkspace();
+        const EditorWorkspaceSubsystem& workspace = EditorViewportPickViewModelInternal::getWorkspace();
 
         if ( input._pListScreenBillboard != nullptr )
         {
@@ -124,9 +124,9 @@ namespace sw::editor
 
     void EditorViewportPickViewModel::applyClick( const EditorViewportPickHit& hit, EditorPickSelectMode mode )
     {
-        EditorWorkspace&   workspace = EditorViewportPickViewModelInternal::getWorkspace();
-        GameObjectManager* pManager  = EditorViewportPickViewModelInternal::findManager();
-        GameObject*        pObject   = ( pManager != nullptr && hit._objectID != 0 ) ? pManager->findGameObjectByID( hit._objectID ) : nullptr;
+        EditorWorkspaceSubsystem& workspace = EditorViewportPickViewModelInternal::getWorkspace();
+        GameObjectManager*        pManager  = EditorViewportPickViewModelInternal::findManager();
+        GameObject*               pObject   = ( pManager != nullptr && hit._objectID != 0 ) ? pManager->findGameObjectByID( hit._objectID ) : nullptr;
         if ( pObject == nullptr )
         {
             if ( mode == EditorPickSelectMode::Replace )
@@ -145,8 +145,8 @@ namespace sw::editor
         if ( pManager == nullptr )
             return;
         pManager->flushSceneTransforms();
-        const EditorWorkspace& workspace = EditorViewportPickViewModelInternal::getWorkspace();
-        vector<GameObject*>    listInside;
+        const EditorWorkspaceSubsystem& workspace = EditorViewportPickViewModelInternal::getWorkspace();
+        vector<GameObject*>             listInside;
         pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(),
                                      [&]( GameObject* pObj )
         {

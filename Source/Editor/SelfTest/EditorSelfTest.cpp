@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
+#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/SelfTest/EditorStabilityWait.h"
@@ -244,18 +244,18 @@ namespace sw::editor
         }
 
         /**
-         * @class EditorSelfTestSession
+         * @class EditorSelfTestSessionSubsystem
          * @brief 에디터 자체 테스트 실행기의 상태 소유자입니다. 에디터 서브시스템이라 에디터 컨텍스트와 함께 생기고 사라진다(`SW_EDITOR_SUBSYSTEM`).
          * @details 실행기(`EditorSelfTestRunner`)의 정적 함수는 이 서브시스템을 `find` 로 찾아 쓴다. 함수 정적 지역에 상태를 두면 서비스 접근 게이트가 못 보고,
          *          모듈을 다시 올릴 때와 컨텍스트를 새로 만들 때 이전 실행의 값이 남는다. 여기 두면 컨텍스트가 사라질 때 실행 상태와 테스트의 프로브 상태가 함께 사라진다.
          *          이 형은 이 파일 밖에서 찾을 수 없다(익명 이름공간).
          */
-        class EditorSelfTestSession final : public EditorSubsystem
+        class EditorSelfTestSessionSubsystem final : public EditorSubsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName = "EditorSelfTestSession";
+            static constexpr const utf8* kSubsystemName = "EditorSelfTestSessionSubsystem";
 
-            EditorSelfTestSession()
+            EditorSelfTestSessionSubsystem()
                 : _run{}
                 , _bCommandLineConsumed{ SW_FALSE }
             {
@@ -264,7 +264,7 @@ namespace sw::editor
             const utf8* getSubsystemName() const override { return kSubsystemName; }
 
             /** @brief 지금 에디터 범위의 세션입니다. 에디터 컨텍스트가 없으면 nullptr 입니다. */
-            static EditorSelfTestSession* find() { return editor::findSubsystem<EditorSelfTestSession>(); }
+            static EditorSelfTestSessionSubsystem* find() { return editor::findSubsystem<EditorSelfTestSessionSubsystem>(); }
 
             const EditorSelfTestRun& getRun() const { return _run; }
             EditorSelfTestRun&       getRun() { return _run; }
@@ -310,7 +310,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_SUBSYSTEM( EditorSelfTestSession, 9500 );
+    SW_EDITOR_SUBSYSTEM( EditorSelfTestSessionSubsystem, 9500 );
 
     EditorSelfTestContext::EditorSelfTestContext()
         : _failure{}
@@ -349,25 +349,25 @@ namespace sw::editor
 
     bool EditorSelfTestRunner::requestRun( string_view pattern, bool bQuitWhenDone )
     {
-        EditorSelfTestSession* pSession = EditorSelfTestSession::find();
+        EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
         return pSession != nullptr && pSession->requestRun( pattern, bQuitWhenDone );
     }
 
     bool EditorSelfTestRunner::isRunning()
     {
-        const EditorSelfTestSession* pSession = EditorSelfTestSession::find();
+        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
         return pSession != nullptr && pSession->getRun().isActive();
     }
 
     string EditorSelfTestRunner::describeProgress()
     {
-        const EditorSelfTestSession* pSession = EditorSelfTestSession::find();
+        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
         return pSession != nullptr ? pSession->getRun().describeProgress() : string( "not running" );
     }
 
     vector_reference<const EditorSelfTestResult> EditorSelfTestRunner::getResults()
     {
-        const EditorSelfTestSession* pSession = EditorSelfTestSession::find();
+        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
         if ( pSession == nullptr )
             return {};
         return pSession->getRun().getResults();
@@ -375,13 +375,13 @@ namespace sw::editor
 
     EditorSelfTestContext* EditorSelfTestRunner::findRunningContext()
     {
-        EditorSelfTestSession* pSession = EditorSelfTestSession::find();
+        EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
         return pSession != nullptr ? pSession->getRun().findRunningContext() : nullptr;
     }
 
     void EditorSelfTestRunner::runFrame()
     {
-        EditorSelfTestSession* pSession = EditorSelfTestSession::find();
+        EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
         if ( pSession != nullptr ) // 에디터 컨텍스트가 없으면 돌릴 실행도 없다
             pSession->runFrame();
     }

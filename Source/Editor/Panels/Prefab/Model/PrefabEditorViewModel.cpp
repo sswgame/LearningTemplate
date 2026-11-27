@@ -9,10 +9,10 @@
 #include "Editor/Common/Commands/Scene/EditorPrefabIsolation.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Localization/LocText.h"
@@ -31,7 +31,7 @@ namespace sw::editor
             static GameObjectManager* findManager( Scene* pScene ) { return pScene != nullptr ? pScene->getObjectManager() : nullptr; }
 
             /** @brief @p object 와 그 자손을 깊이 우선으로 줄에 담습니다(지우는 중인 오브젝트는 뺀다). */
-            static void collectRows( const GameObject& object, int32 depth, const EditorSelection& selection, vector<PrefabEditorChildRow>& outListRow )
+            static void collectRows( const GameObject& object, int32 depth, const EditorSelectionSubsystem& selection, vector<PrefabEditorChildRow>& outListRow )
             {
                 PrefabEditorChildRow row{};
                 row._name      = object.getName().c_str();
@@ -67,25 +67,25 @@ namespace sw::editor
 
     bool PrefabEditorViewModel::requestOpenWindow( string_view prefabPath, string_view panelID )
     {
-        if ( prefabPath.empty() || EditorPlaySession::getUIState().isStopped() == false )
+        if ( prefabPath.empty() || EditorPlaySessionSubsystem::getUIState().isStopped() == false )
             return false;
-        EditorContext&   editorContext = editor::getSubsystem<EditorContext>();
-        EditorWorkspace& workspace     = editorContext.getSubsystem<EditorWorkspace>();
+        EditorContext&            editorContext = editor::getSubsystem<EditorContext>();
+        EditorWorkspaceSubsystem& workspace     = editorContext.getSubsystem<EditorWorkspaceSubsystem>();
         workspace.setFocusedAssetPath( string{ prefabPath }.c_str() ); // 문서 패널이 다음 그리기에서 문서를 바꾼다
         workspace.requestOpenPanelByID( panelID );
-        editorContext.getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "NotifyPrefabTitle" ), SW_LOCKEY( "EdCommon", "NotifyPrefabIsolated" ),
-                                                                      NotificationKind::Info );
+        editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPrefabTitle" ), SW_LOCKEY( "EdCommon", "NotifyPrefabIsolated" ),
+                                                                        NotificationKind::Info );
         return true;
     }
 
     void PrefabEditorViewModel::notifyExited()
     {
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        editorContext.getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "NotifyPrefabTitle" ), SW_LOCKEY( "EdCommon", "NotifyPrefabIsolationExited" ),
-                                                                      NotificationKind::Info );
+        editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPrefabTitle" ), SW_LOCKEY( "EdCommon", "NotifyPrefabIsolationExited" ),
+                                                                        NotificationKind::Info );
     }
 
-    void PrefabEditorViewModel::gather( Scene* pScene, const EditorSelection& selection, PrefabEditorViewState& outState ) const
+    void PrefabEditorViewModel::gather( Scene* pScene, const EditorSelectionSubsystem& selection, PrefabEditorViewState& outState ) const
     {
         outState._listChildRow.clear();
         outState._prefabPath        = getPrefabPath();
@@ -114,7 +114,7 @@ namespace sw::editor
         _pIsolation->clear();
     }
 
-    bool PrefabEditorViewModel::rebuildRoot( Scene* pScene, EditorSelection& selection, string_view documentPath )
+    bool PrefabEditorViewModel::rebuildRoot( Scene* pScene, EditorSelectionSubsystem& selection, string_view documentPath )
     {
         GameObjectManager* pManager = PrefabEditorViewModelInternal::findManager( pScene );
         if ( pManager == nullptr )
@@ -154,7 +154,7 @@ namespace sw::editor
         _status = "Save the prefab before opening a nested prefab";
     }
 
-    void PrefabEditorViewModel::enterPendingNested( Scene* pScene, EditorSelection& selection )
+    void PrefabEditorViewModel::enterPendingNested( Scene* pScene, EditorSelectionSubsystem& selection )
     {
         if ( _pendingNestedPath.empty() )
             return;
@@ -164,7 +164,7 @@ namespace sw::editor
             _status = "Could not open the nested prefab";
     }
 
-    bool PrefabEditorViewModel::enterNested( Scene* pScene, EditorSelection& selection, string_view prefabPath )
+    bool PrefabEditorViewModel::enterNested( Scene* pScene, EditorSelectionSubsystem& selection, string_view prefabPath )
     {
         GameObjectManager* pManager     = PrefabEditorViewModelInternal::findManager( pScene );
         const bool         bCannotEnter = pManager == nullptr || prefabPath.empty() || _pIsolation->isActive() == false;
@@ -174,7 +174,7 @@ namespace sw::editor
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
         GameObject*    pUnderRoot    = pManager->findGameObjectByID( _pIsolation->getRootObjectID() );
         GameObject*    pRoot =
-            EditorPrefabIsolation::findInstance( *pManager, editorContext.getSubsystem<EditorWorkspace>(), prefabPath, selection.getPrimaryObject(), pUnderRoot );
+            EditorPrefabIsolation::findInstance( *pManager, editorContext.getSubsystem<EditorWorkspaceSubsystem>(), prefabPath, selection.getPrimaryObject(), pUnderRoot );
         bool bSpawned{ false };
         if ( pRoot == nullptr )
         {
@@ -189,7 +189,7 @@ namespace sw::editor
         return true;
     }
 
-    PrefabFrameExit PrefabEditorViewModel::exitFrame( AssetWriter& writer, Scene* pScene, EditorSelection& selection, bool bSaveToPrefab )
+    PrefabFrameExit PrefabEditorViewModel::exitFrame( AssetWriter& writer, Scene* pScene, EditorSelectionSubsystem& selection, bool bSaveToPrefab )
     {
         GameObjectManager*          pManager = PrefabEditorViewModelInternal::findManager( pScene );
         const PrefabIsolationFrame* pFrame   = _pIsolation->getFrame();
@@ -236,7 +236,7 @@ namespace sw::editor
         return true;
     }
 
-    void PrefabEditorViewModel::selectObject( Scene* pScene, EditorSelection& selection, const uint64 objectID ) const
+    void PrefabEditorViewModel::selectObject( Scene* pScene, EditorSelectionSubsystem& selection, const uint64 objectID ) const
     {
         GameObjectManager* pManager = PrefabEditorViewModelInternal::findManager( pScene );
         GameObject*        pObject  = pManager != nullptr ? pManager->findGameObjectByID( objectID ) : nullptr;

@@ -21,11 +21,11 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
@@ -58,7 +58,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readExplorerLaunchCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( editor::findSubsystem<EditorStateStore>() == nullptr )
+                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
                     return false;
                 outValue = static_cast<float64>( getEditorState<ExplorerState>()._launchCount );
                 return true;
@@ -66,7 +66,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readExplorerCommandWellFormed( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( editor::findSubsystem<EditorStateStore>() == nullptr )
+                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
                     return false;
                 const string_view command{ getEditorState<ExplorerState>()._lastCommand };
 #if defined( SW_PLATFORM_WINDOWS )
@@ -86,7 +86,7 @@ namespace sw::editor
             {
                 bool       bDryRun       = false;
                 const bool bReadArgument = listArgument.size() == 1 && StringUtil::tryParseBool( listArgument[0], bDryRun );
-                if ( bReadArgument == false || editor::findSubsystem<EditorStateStore>() == nullptr )
+                if ( bReadArgument == false || editor::findSubsystem<EditorStateSubsystem>() == nullptr )
                     return false;
                 getEditorState<ExplorerState>()._bDryRun = bDryRun;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -100,7 +100,7 @@ namespace sw::editor
                 EditorContext* pContext = editor::findSubsystem<EditorContext>();
                 if ( listArgument.size() != 1 || pContext == nullptr )
                     return false;
-                pContext->getSubsystem<EditorNotificationManager>().pushRevealable( "Reveal", listArgument[0], NotificationKind::Success, listArgument[0] );
+                pContext->getSubsystem<EditorNotificationSubsystem>().pushRevealable( "Reveal", listArgument[0], NotificationKind::Success, listArgument[0] );
                 outReply = "toast with Show in Explorer pushed";
                 return true;
             }
@@ -357,9 +357,9 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedOpenDocument", "Not deleted - '%#' is open in an editor, close it first", *openDocument );
                 EditorContext* const pContext = editor::findSubsystem<EditorContext>();
                 if ( pContext != nullptr )
-                    pContext->getSubsystem<EditorNotificationManager>().push( SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
-                                                                              SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
-                                                                              NotificationKind::Warning );
+                    pContext->getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
+                                                                                SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
+                                                                                NotificationKind::Warning );
                 return true;
             }
         };
@@ -514,7 +514,7 @@ namespace sw::editor
             return false;
         }
         // 플레이 중에는 옮기지 않는다 — 편집 씬은 롤백 스냅샷(바이트 · 조립 기록)에 있어 새 id 로 바꿔 끼울 수 없고, Stop 이 옛 id 를 되돌려 다음 저장이 그것을 쓴다.
-        if ( EditorPlaySession::isStopped() == false )
+        if ( EditorPlaySessionSubsystem::isStopped() == false )
         {
             outPlan._failure = "stop playing first - the edited scene is in the play snapshot";
             return false;
@@ -634,7 +634,7 @@ namespace sw::editor
         const Scene* const pScene = editor::getActiveScene();
         if ( pScene == nullptr || pScene->getSourcePath().empty() )
             return;
-        const EditorWorkspace* const pWorkspace = editor::findSubsystem<EditorWorkspace>();
+        const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
         outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), pWorkspace != nullptr && pWorkspace->isSceneDirty(), {} } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapScene`)
     }
 
@@ -758,7 +758,7 @@ namespace sw::editor
             }
             EditorContext* pContext = editor::findSubsystem<EditorContext>();
             if ( pContext != nullptr )
-                pContext->getSubsystem<EditorNotificationManager>().push( "Move failed", outPlan._failure, listStuck.empty() ? NotificationKind::Warning : NotificationKind::Error );
+                pContext->getSubsystem<EditorNotificationSubsystem>().push( "Move failed", outPlan._failure, listStuck.empty() ? NotificationKind::Warning : NotificationKind::Error );
             vector<string> listChanged = outPlan._listOldID;
             listChanged.insert( listChanged.end(), outPlan._listNewID.begin(), outPlan._listNewID.end() );
             inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listChanged );
@@ -774,8 +774,8 @@ namespace sw::editor
         // 실행 중 GUID 색인도 새 자리를 안다 — 살아 있는 참조(`AssetRef<T>`)를 새 경로로 다시 넣을 때 GUID 를 잃지 않는다(`.meta` 는 색인의 줄이 아니라 false 다).
         for ( size_t index = 0; index < outPlan._listOldID.size(); ++index )
             (void)AssetRegistry::move( outPlan._listOldID[index], outPlan._listNewID[index] );
-        outPlan._fixedFileCount           = static_cast<uint32>( referrerRewriteCount );
-        EditorWorkspace* const pWorkspace = editor::findSubsystem<EditorWorkspace>();
+        outPlan._fixedFileCount                    = static_cast<uint32>( referrerRewriteCount );
+        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )
         {
             // 열린 문서 · 씬 · 포커스 · 선택이 새 id 를 따르고, 깨끗한 참조 문서는 고친 글을 다시 읽는다. `.meta`(`referrerRewriteCount` 뒤)는 문서가 아니다.

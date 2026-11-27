@@ -8,11 +8,11 @@
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Console/DevCommandRegistry.h"
@@ -100,10 +100,10 @@ namespace sw::editor
             static bool runPanelFocus( const vector<string>& listArgument, string& outReply )
             {
                 EditorContext*     pContext = editor::findSubsystem<EditorContext>();
-                const EditorPanel* pPanel   = ( listArgument.size() == 1 && pContext != nullptr ) ? pContext->getSubsystem<EditorPanelManager>().findPanelByID( listArgument[0] ) : nullptr;
+                const EditorPanel* pPanel   = ( listArgument.size() == 1 && pContext != nullptr ) ? pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
                 if ( pPanel == nullptr )
                     return false;
-                pContext->getSubsystem<EditorWorkspace>().requestOpenPanelByID( listArgument[0] );
+                pContext->getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "focusing %#", pPanel->getPanelTitle() );
                 outReply = string( replyBuilder.view() );
@@ -113,10 +113,10 @@ namespace sw::editor
             static bool runPanelFloat( const vector<string>& listArgument, string& outReply )
             {
                 EditorContext*     pContext = editor::findSubsystem<EditorContext>();
-                const EditorPanel* pPanel   = ( listArgument.size() == 1 && pContext != nullptr ) ? pContext->getSubsystem<EditorPanelManager>().findPanelByID( listArgument[0] ) : nullptr;
+                const EditorPanel* pPanel   = ( listArgument.size() == 1 && pContext != nullptr ) ? pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
                 if ( pPanel == nullptr )
                     return false;
-                pContext->getSubsystem<EditorWorkspace>().requestFloatPanelByID( listArgument[0] );
+                pContext->getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "floating %#", pPanel->getPanelTitle() );
                 outReply = string( replyBuilder.view() );
@@ -127,7 +127,7 @@ namespace sw::editor
             static EditorDocumentPanelBase* findDocumentPanel( const vector<string>& listArgument, string& outReply )
             {
                 EditorContext*           pContext  = editor::findSubsystem<EditorContext>();
-                EditorPanel*             pPanel    = ( listArgument.size() == 1 && pContext != nullptr ) ? pContext->getSubsystem<EditorPanelManager>().findPanelByID( listArgument[0] ) : nullptr;
+                EditorPanel*             pPanel    = ( listArgument.size() == 1 && pContext != nullptr ) ? pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
                 EditorDocumentPanelBase* pDocument = pPanel != nullptr ? pPanel->asDocumentPanel() : nullptr;
                 if ( pDocument == nullptr )
                 {
@@ -261,10 +261,10 @@ namespace sw::editor
             static bool runPanelClose( const vector<string>& listArgument, string& outReply )
             {
                 EditorContext* pContext          = editor::findSubsystem<EditorContext>();
-                const bool     bClosePanelFailed = listArgument.size() != 1 || pContext == nullptr || pContext->getSubsystem<EditorPanelManager>().setPanelOpen( listArgument[0], false ) == false;
+                const bool     bClosePanelFailed = listArgument.size() != 1 || pContext == nullptr || pContext->getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( listArgument[0], false ) == false;
                 if ( bClosePanelFailed )
                     return false;
-                const EditorPanel*                       pPanel = pContext->getSubsystem<EditorPanelManager>().findPanelByID( listArgument[0] );
+                const EditorPanel*                       pPanel = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%#%#", ( pPanel != nullptr && pPanel->isOpen() ? "waiting for the close confirmation of " : "closed " ), listArgument[0] );
                 outReply = string( replyBuilder.view() );
@@ -277,7 +277,7 @@ namespace sw::editor
                 EditorContext* pContext = editor::findSubsystem<EditorContext>();
                 if ( listArgument.empty() == false || pContext == nullptr )
                     return false;
-                const uint32                             resetCount = pContext->getSubsystem<EditorPanelManager>().resetOptionalPanels();
+                const uint32                             resetCount = pContext->getSubsystem<EditorPanelRegistrySubsystem>().resetOptionalPanels();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "reset %# optional panel(s)", resetCount );
                 outReply = string( replyBuilder.view() );

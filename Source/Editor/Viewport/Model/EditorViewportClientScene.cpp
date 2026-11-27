@@ -2,14 +2,14 @@
 
 #include "Editor/Viewport/Model/EditorViewportClientScene.h"
 
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
@@ -32,7 +32,7 @@ namespace sw::editor
             /** @brief 씬 뷰 이미지를 그린 카메라(에디터 카메라)입니다. 활성 씬이 없으면 nullptr 입니다. */
             static CameraComponent* getSceneViewCamera() { return EditorCamera::ensure( editor::getActiveScene() ); }
 
-            static EditorWorkspace& getWorkspace() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>(); }
+            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>(); }
         };
     } // namespace
 
@@ -60,7 +60,7 @@ namespace sw::editor
         inoutArgs._pActiveCamera    = EditorViewportClientSceneInternal::getSceneViewCamera();
         inoutArgs._pListCamera      = pManager != nullptr ? &pManager->getCameraRegistry().getAll() : nullptr;
         inoutArgs._pListCollider    = pManager != nullptr ? &pManager->getSubsystem<sw::ScenePhysics>().getColliders2D() : nullptr;
-        inoutArgs._pDebugDrawQueue  = &editor::getSubsystem<DebugDrawQueue>();
+        inoutArgs._pDebugDrawQueue  = &editor::getSubsystem<DebugDrawQueueSubsystem>();
         inoutArgs._pObjectManager   = pManager;
     }
 

@@ -6,14 +6,14 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
-#include "Editor/Viewport/Model/SceneViewOverlayLayoutStore.h"
+#include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
 #include "Engine/Config/GameTimeScale.h"
 #include "Engine/Console/DevCommandRegistry.h"
@@ -57,7 +57,7 @@ namespace sw::editor
 
             static bool runOverlayReset( const vector<string>& /*listArgument*/, string& outReply )
             {
-                editor::getSubsystem<SceneViewOverlayLayoutStore>().resetToDefault();
+                editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().resetToDefault();
                 outReply = "scene view overlays reset";
                 return true;
             }
@@ -65,10 +65,10 @@ namespace sw::editor
             static bool runOverlayShow( const vector<string>& listArgument, string& outReply )
             {
                 bool       bVisible{ false };
-                const bool bInvalid = listArgument.size() != 2 || readOptionalBoolArgument( listArgument, 1, bVisible ) == false || SceneViewOverlayLayoutStore::isKnownBarID( listArgument[0] ) == false;
+                const bool bInvalid = listArgument.size() != 2 || readOptionalBoolArgument( listArgument, 1, bVisible ) == false || SceneViewOverlayLayoutSubsystem::isKnownBarID( listArgument[0] ) == false;
                 if ( bInvalid )
                     return false;
-                (void)editor::getSubsystem<SceneViewOverlayLayoutStore>().setBarVisible( listArgument[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다
+                (void)editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( listArgument[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "overlay %#%#", listArgument[0], ( bVisible ? " shown" : " hidden" ) );
                 outReply = string( replyBuilder.view() );
@@ -115,7 +115,7 @@ namespace sw::editor
 
     int32 SceneViewModel::getGizmoOperation()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>().getGizmoOperation();
+        return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
     }
 
     float32 SceneViewModel::getUnscaledDeltaTime()
@@ -126,8 +126,8 @@ namespace sw::editor
     void SceneViewModel::gatherDebugCategories( vector<SceneViewDebugCategoryRow>& outListRow )
     {
         outListRow.clear();
-        const DebugDrawQueue& queue = editor::getSubsystem<DebugDrawQueue>();
-        vector<hashed_string> listCategory;
+        const DebugDrawQueueSubsystem& queue = editor::getSubsystem<DebugDrawQueueSubsystem>();
+        vector<hashed_string>          listCategory;
         queue.collectCategories( listCategory );
         for ( const hashed_string& category : listCategory )
         {
@@ -137,10 +137,10 @@ namespace sw::editor
 
     void SceneViewModel::setDebugCategoryEnabled( const hashed_string& category, bool bEnabled )
     {
-        editor::getSubsystem<DebugDrawQueue>().setCategoryEnabled( category, bEnabled );
+        editor::getSubsystem<DebugDrawQueueSubsystem>().setCategoryEnabled( category, bEnabled );
     }
 
-    // 오버레이 명령은 배치의 주인(`SceneViewOverlayLayoutStore`)을 바로 고친다 — 씬 뷰 창이 가려져 그리지 않아도 적용된다(언리얼 뷰포트 설정 객체와 같은 선).
+    // 오버레이 명령은 배치의 주인(`SceneViewOverlayLayoutSubsystem`)을 바로 고친다 — 씬 뷰 창이 가려져 그리지 않아도 적용된다(언리얼 뷰포트 설정 객체와 같은 선).
     SW_DEV_COMMAND( OverlayReset, "overlay.reset", "overlay.reset", "Put the scene view overlay bars back where they start (and show them all)",
                     &SceneViewModelInternal::runOverlayReset );
     // 카메라 명령은 요청만 쌓고 씬 뷰 창이 그릴 때 뷰포트 클라이언트에 적용한다(카메라는 View 가 든다).

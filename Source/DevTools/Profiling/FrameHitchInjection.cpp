@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "DevTools/DevToolsHost.h"
+#include "DevTools/DevToolsHostSubsystem.h"
 
 #include "Engine/Console/DevCommandRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -35,7 +35,7 @@ namespace sw
                     outReply = string( replyBuilder.view() );
                     return true;
                 }
-                DevToolsHost* const pHost = engine::findSubsystem<DevToolsHost>();
+                DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
                 if ( pHost == nullptr )
                 {
                     outReply = "no dev tools host in this process";

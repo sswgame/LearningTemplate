@@ -79,7 +79,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
-/** @brief 클라이언트가 서버에 붙었을 때 남기는 줄의 로그 id 입니다. 에디터 멀티플레이 세션이 자식 클라이언트의 이 줄로 접속을 안다(`EditorNetPlaySession`). */
+/** @brief 클라이언트가 서버에 붙었을 때 남기는 줄의 로그 id 입니다. 에디터 멀티플레이 세션이 자식 클라이언트의 이 줄로 접속을 안다(`EditorNetPlaySessionSubsystem`). */
 #define SW_LOG_ID_NET_SESSION_CONNECTED "Net.SessionConnected"
 /** @brief 붙어 있던 클라이언트가 서버를 잃었을 때 남기는 줄의 로그 id 입니다. 에디터 멀티플레이 세션이 이 줄로 그 클라이언트를 붙은 수에서 뺀다. */
 #define SW_LOG_ID_NET_SESSION_LOST_SERVER "GameNetSession.NetSessionLostServer"

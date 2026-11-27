@@ -1443,7 +1443,7 @@
 		       sourceHash="16a0ad8b870e2bfd" />
 		<entry key="EdVisualizer.DebugDrawLabel" text="디버그" sourceHash="e0923b19920c7fac" />
 		<entry key="EdVisualizer.DebugDrawTip"
-		       text="게임 코드가 DebugDrawQueue 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다"
+		       text="게임 코드가 DebugDrawQueueSubsystem 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다"
 		       sourceHash="b5059860be9dce40" />
 		<entry key="EdVisualizer.NavMeshLabel" text="내비" sourceHash="3734e419c3201c52" />
 		<entry key="EdVisualizer.NavMeshTip"
@@ -2940,7 +2940,7 @@
 		       text="현재 씬의 루트에 새 게임오브젝트를 생성합니다"
 		       sourceHash="5a5b59d108446522" />
 		<entry key="EditorScene.DebugDrawCategories"
-		       text="DebugDrawQueue 카테고리를 켜고 끕니다"
+		       text="DebugDrawQueueSubsystem 카테고리를 켜고 끕니다"
 		       sourceHash="6653550335f0a8c9" />
 		<entry key="EditorScene.EditNestedPrefab"
 		       text="이 중첩 프리팹을 격리 모드로 엽니다"
@@ -3342,29 +3342,29 @@
 		       sourceHash="a1bd1ac3c2159e7d" />
 		<entry key="EditorSettings.VariableDescription" text="설명: {description}" sourceHash="74726e3b69f5be05" />
 		<entry key="EditorSettings.VariableModule" text="모듈: {module}" sourceHash="352331a1bd61a69b" />
-		<entry key="EditorSourceControl.CannotRevertTooltip"
+		<entry key="EditorSourceControlSubsystem.CannotRevertTooltip"
 		       text="추적하지 않는 파일과 충돌은 여기서 되돌리지 않습니다 — 되돌리면 파일이 지워지거나 충돌이 가려집니다"
 		       sourceHash="46cd4a71b5982567" />
-		<entry key="EditorSourceControl.Listing" text="바뀐 파일을 나열하는 중..." sourceHash="cfd8df71b510bdea" />
-		<entry key="EditorSourceControl.NoChanges"
+		<entry key="EditorSourceControlSubsystem.Listing" text="바뀐 파일을 나열하는 중..." sourceHash="cfd8df71b510bdea" />
+		<entry key="EditorSourceControlSubsystem.NoChanges"
 		       text="바뀐 파일이 없습니다. 저장한 편집이 여기에 나타납니다."
 		       sourceHash="155865c774a585c5" />
-		<entry key="EditorSourceControl.NoDetail"
+		<entry key="EditorSourceControlSubsystem.NoDetail"
 		       text="아직 차이가 없습니다. 차이나 기록을 누르세요."
 		       sourceHash="745f379b19735022" />
-		<entry key="EditorSourceControl.NoGit"
+		<entry key="EditorSourceControlSubsystem.NoGit"
 		       text="PATH 에서 git 을 찾지 못해 변경을 나열할 수 없습니다. git 을 설치하고 에디터를 다시 시작하세요."
 		       sourceHash="932e7d23ed3e961a" />
-		<entry key="EditorSourceControl.PickAFile"
+		<entry key="EditorSourceControlSubsystem.PickAFile"
 		       text="차이나 기록을 볼 파일을 고르세요."
 		       sourceHash="4fbf7af3ddd41ead" />
-		<entry key="EditorSourceControl.RevertTooltip"
+		<entry key="EditorSourceControlSubsystem.RevertTooltip"
 		       text="이 파일을 HEAD 로 되돌립니다(스테이징한 편집과 저장하지 않은 편집을 잃습니다)"
 		       sourceHash="11576d7f6c0d6a89" />
-		<entry key="EditorSourceControl.ScopeTooltip"
+		<entry key="EditorSourceControlSubsystem.ScopeTooltip"
 		       text="바뀐 파일을 나열하고, 파일의 HEAD 대비 차이와 최근 커밋 20개를 보이며, 추적하는 파일을 되돌립니다. 커밋 · 푸시 · 브랜치는 git 도구에서 합니다"
 		       sourceHash="3cc4b8fd8fc5a8c3" />
-		<entry key="EditorSourceControl.UntrackedNoDiff"
+		<entry key="EditorSourceControlSubsystem.UntrackedNoDiff"
 		       text="이 파일은 아직 추적하지 않아 비교할 것이 없습니다."
 		       sourceHash="b39eab142b02fe31" />
 		<entry key="EditorSpriteClip.AddAllCells" text="모든 칸 추가" sourceHash="b3f0599f36e9ce72" />

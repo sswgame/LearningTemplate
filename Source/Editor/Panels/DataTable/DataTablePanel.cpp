@@ -10,7 +10,7 @@
 
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -36,7 +36,7 @@ namespace sw::editor
             /** @brief 열린 데이터 테이블 창의 현지화 표 레코드 수 · 보이는 행 수를 읽습니다. 창이 닫혔거나 표를 읽지 않았으면 false 입니다. */
             [[nodiscard]] static bool readRecordCounts( uint32& outRecordCount, uint32& outVisibleCount )
             {
-                const DataTablePanel* pPanel = EditorPanelManager::findOpenPanelInEditorContext<DataTablePanel>();
+                const DataTablePanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<DataTablePanel>();
                 return pPanel != nullptr && pPanel->findLocalizationRecordCounts( outRecordCount, outVisibleCount );
             }
 
@@ -52,7 +52,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readGameDataRowCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const DataTablePanel* pPanel = EditorPanelManager::findPanelInEditorContext<DataTablePanel>();
+                const DataTablePanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorContext<DataTablePanel>();
                 uint32                rowCount{ 0 };
                 if ( pPanel == nullptr || pPanel->isOpen() == false || pPanel->findGameDataRowCount( rowCount ) == false )
                     return false;

@@ -12,7 +12,7 @@
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -34,7 +34,7 @@ namespace sw::editor
     class ScheduleDebugPanel final : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "npc_schedule";
         /** @brief 처음 열 때의 크기(글자 수)입니다. */
         static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 120.0f, 33.0f );
@@ -65,8 +65,8 @@ namespace sw::editor
             /** @brief 감시 값이 읽는 값 하나입니다 — 패널 인스턴스가 게시한 값 중 @p pField 를 @p outValue 에 씁니다. 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readPublished( uint32 ScheduleDebugPublished::* pField, float64& outValue )
             {
-                const EditorPanelManager* pManager = EditorPanelManager::findInEditorContext();
-                const ScheduleDebugPanel* pPanel   = pManager != nullptr ? pManager->findPanel<ScheduleDebugPanel>() : nullptr;
+                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorContext();
+                const ScheduleDebugPanel*           pPanel   = pManager != nullptr ? pManager->findPanel<ScheduleDebugPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getPublished().*pField );

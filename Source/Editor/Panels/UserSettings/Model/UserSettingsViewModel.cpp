@@ -8,12 +8,12 @@
 
 namespace sw::editor
 {
-    UserSettingsManager& UserSettingsViewModel::getSettings()
+    UserSettingsManager& UserSettingsViewModel::getUserSettings()
     {
         return editor::getSubsystem<UserSettingsManager>();
     }
 
-    const UserSettingsManager* UserSettingsViewModel::findSettings()
+    const UserSettingsManager* UserSettingsViewModel::findUserSettings()
     {
         return editor::findSubsystem<UserSettingsManager>();
     }

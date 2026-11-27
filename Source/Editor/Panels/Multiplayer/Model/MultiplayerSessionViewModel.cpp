@@ -8,14 +8,14 @@
 
 #include "Editor/Common/Widgets/EditorNetModeCombo.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySession.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Console/DevCommandRegistry.h"
 
 namespace sw::editor
 {
-    static_assert( MultiplayerSessionViewModel::kServerProcessIndex == EditorNetPlaySession::kServerProcessIndex, "the view model's server index follows the session" );
+    static_assert( MultiplayerSessionViewModel::kServerProcessIndex == EditorNetPlaySessionSubsystem::kServerProcessIndex, "the view model's server index follows the session" );
 
     namespace
     {
@@ -29,8 +29,8 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.NetPlayProcessCount` — 돌고 있는 멀티 프로세스 재생의 프로세스 수입니다. */
             [[nodiscard]] static bool readProcessCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                             = pSession != nullptr ? static_cast<float64>( pSession->getProcessCount() ) : 0.0;
+                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                outValue                                      = pSession != nullptr ? static_cast<float64>( pSession->getProcessCount() ) : 0.0;
                 return true;
             }
 
@@ -40,8 +40,8 @@ namespace sw::editor
              */
             [[nodiscard]] static bool readObjectHashReports( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
-                uint32                      reports  = 0;
+                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                uint32                               reports  = 0;
                 for ( int32 processIndex = 0; pSession != nullptr && processIndex < pSession->getProcessCount(); ++processIndex )
                     reports += pSession->getProcessStatus( processIndex )._objectHashReportCount;
                 outValue = static_cast<float64>( reports );
@@ -51,22 +51,22 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.NetPlayConnectedClients` — 지금 서버에 붙어 있다고 알린 클라이언트 수입니다(서버를 잃은 클라이언트는 빠진다). */
             [[nodiscard]] static bool readConnectedClients( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                             = pSession != nullptr ? static_cast<float64>( pSession->getConnectedClientCount() ) : 0.0;
+                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                outValue                                      = pSession != nullptr ? static_cast<float64>( pSession->getConnectedClientCount() ) : 0.0;
                 return true;
             }
 
             /** @brief `netplay.start [dedicated|listen] [<플레이어 수>] [scene=<에셋 경로>]` — 구성을 고치고 세션을 시작합니다. 씬을 주면 모든 프로세스가 그 씬으로 시작합니다(구성에 남지 않는다). */
             static bool runStart( const vector<string>& listArgument, string& outReply )
             {
-                EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr )
                 {
                     outReply = "the editor is not running";
                     return true;
                 }
-                EditorNetPlaySettings& settings = pSession->getSettings();
-                settings._mode                  = settings._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : settings._mode;
+                EditorNetPlayOptions& playOptions = pSession->getPlayOptions();
+                playOptions._mode                 = playOptions._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : playOptions._mode;
                 string firstScenePath;
                 for ( const string& argument : listArgument )
                 {
@@ -80,15 +80,15 @@ namespace sw::editor
                     int32      playerCount          = 0;
                     const bool bPlayerCountArgument = StringUtil::parseInt( argument, playerCount ) && 1 <= playerCount && playerCount <= EditorNetModeCombo::kMaxPlayerCount;
                     if ( argument == "dedicated" )
-                        settings._mode = EditorNetMode::DedicatedServer;
+                        playOptions._mode = EditorNetMode::DedicatedServer;
                     else if ( argument == "listen" )
-                        settings._mode = EditorNetMode::ListenHost;
+                        playOptions._mode = EditorNetMode::ListenHost;
                     else if ( bPlayerCountArgument )
-                        settings._clientCount = playerCount;
+                        playOptions._clientCount = playerCount;
                     else
                         return false;
                 }
-                const bool bStarted = pSession->start( pSession->getSettings(), firstScenePath );
+                const bool bStarted = pSession->start( pSession->getPlayOptions(), firstScenePath );
                 if ( bStarted )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -103,16 +103,16 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.NetPlayStopping` — `netplay.stop` 뒤 프로세스 거두기 · 트레이스 합치기가 아직이면 1 입니다(시나리오가 `<WaitUntil>` 로 끝을 기다린다). */
             [[nodiscard]] static bool readStopping( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                             = pSession != nullptr && pSession->isStopping() ? 1.0 : 0.0;
+                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                outValue                                      = pSession != nullptr && pSession->isStopping() ? 1.0 : 0.0;
                 return true;
             }
 
             /** @brief `Editor.NetPlayStopping` 의 활동 수 — 끝나 거둔 세션 프로세스 수입니다(하나씩 끝날 때마다 오른다). */
             [[nodiscard]] static uint64 readStoppingActivity( const GameObjectManager* /*pManager*/ )
             {
-                const EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
-                uint64                      exited   = 0;
+                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                uint64                               exited   = 0;
                 for ( int32 processIndex = 0; pSession != nullptr && processIndex < pSession->getProcessCount(); ++processIndex )
                     exited += pSession->getProcessStatus( processIndex )._bRunning ? 0u : 1u;
                 return exited;
@@ -125,7 +125,7 @@ namespace sw::editor
             static bool runStop( const vector<string>& listArgument, string& outReply )
             {
                 (void)listArgument;
-                EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                 {
                     outReply = "no multiplayer session is running";
@@ -145,7 +145,7 @@ namespace sw::editor
                                                      ( listArgument.size() > 1 && StringUtil::parseInt( listArgument[1], seconds ) == false );
                 if ( bInvalidClientArguments )
                     return false;
-                EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                 {
                     outReply = "no multiplayer session is running";
@@ -171,8 +171,8 @@ namespace sw::editor
                         command += ' ';
                     command += argument;
                 }
-                EditorNetPlaySession* pSession = MultiplayerSessionViewModel::findSession();
-                const bool            bSent    = pSession != nullptr && pSession->sendServerCommand( command );
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                const bool                     bSent    = pSession != nullptr && pSession->sendServerCommand( command );
                 if ( bSent )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -208,21 +208,21 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    EditorNetPlaySession* MultiplayerSessionViewModel::findSession()
+    EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findSession()
     {
         EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        return pContext != nullptr ? &pContext->getSubsystem<EditorNetPlaySession>() : nullptr;
+        return pContext != nullptr ? &pContext->getSubsystem<EditorNetPlaySessionSubsystem>() : nullptr;
     }
 
-    EditorNetPlaySession& MultiplayerSessionViewModel::getSession()
+    EditorNetPlaySessionSubsystem& MultiplayerSessionViewModel::getSession()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySession>();
+        return editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySessionSubsystem>();
     }
 
     void MultiplayerSessionViewModel::gather( MultiplayerSessionViewState& outState ) const
     {
-        EditorNetPlaySession& session = getSession();
-        const int32           count   = session.getProcessCount();
+        EditorNetPlaySessionSubsystem& session = getSession();
+        const int32                    count   = session.getProcessCount();
         outState._listProcess.resize( static_cast<size_t>( count ) );
         for ( int32 processIndex = 0; processIndex < count; ++processIndex )
         {
@@ -243,7 +243,7 @@ namespace sw::editor
         {
             outState._listPresetName[index] = store.getPresets()[index]._name;
         }
-        outState._settings           = session.getSettings();
+        outState._playOptions        = session.getPlayOptions();
         outState._selectedPresetName = store.getSelectedPresetName();
         outState._mergedTracePath    = session.getMergedTracePath();
         outState._port               = session.getPort();
@@ -268,23 +268,23 @@ namespace sw::editor
         outListRow.resize( rowCount );
     }
 
-    void MultiplayerSessionViewModel::setSettings( const EditorNetPlaySettings& settings )
+    void MultiplayerSessionViewModel::setPlayOptions( const EditorNetPlayOptions& playOptions )
     {
-        getSession().getSettings() = settings;
+        getSession().getPlayOptions() = playOptions;
     }
 
     void MultiplayerSessionViewModel::selectPreset( const string& name )
     {
-        EditorNetPlaySession&     session = getSession();
-        EditorNetPlayPresetStore& store   = session.getPresetStore();
+        EditorNetPlaySessionSubsystem& session = getSession();
+        EditorNetPlayPresetStore&      store   = session.getPresetStore();
         if ( store.selectPreset( name ) )
-            session.getSettings() = *store.findSelectedPreset();
+            session.getPlayOptions() = *store.findSelectedPreset();
     }
 
     bool MultiplayerSessionViewModel::savePreset( const string& name )
     {
-        EditorNetPlaySession& session = getSession();
-        return session.getPresetStore().savePreset( name, session.getSettings() );
+        EditorNetPlaySessionSubsystem& session = getSession();
+        return session.getPresetStore().savePreset( name, session.getPlayOptions() );
     }
 
     void MultiplayerSessionViewModel::removePreset( const string& name )
@@ -294,8 +294,8 @@ namespace sw::editor
 
     void MultiplayerSessionViewModel::start()
     {
-        EditorNetPlaySession& session = getSession();
-        (void)session.start( session.getSettings(), string_view{} ); // 실패 이유는 세션이 로그에 남긴다
+        EditorNetPlaySessionSubsystem& session = getSession();
+        (void)session.start( session.getPlayOptions(), string_view{} ); // 실패 이유는 세션이 로그에 남긴다
     }
 
     void MultiplayerSessionViewModel::requestStop()

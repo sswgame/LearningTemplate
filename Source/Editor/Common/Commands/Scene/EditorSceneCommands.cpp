@@ -15,10 +15,10 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
-#include "Editor/Common/Workspace/Selection/ObjectClipboard.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/ObjectClipboardSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -54,7 +54,7 @@ namespace sw::editor
             /** @brief 지울 오브젝트를 그 씬의 선택에서 한 번에 뺍니다. 미리보기 창의 오브젝트면 창의 선택에서 뺍니다(`findSelectionOf`). */
             static void removeFromSelection( GameObjectManager& manager, const vector<GameObject*>& listPendingDestroy )
             {
-                EditorSelection* pSelection = editor::findSelectionOf( manager );
+                EditorSelectionSubsystem* pSelection = editor::findSelectionOf( manager );
                 if ( pSelection != nullptr )
                     pSelection->selectObjects( listPendingDestroy, SelectionMode::Remove );
             }
@@ -82,7 +82,7 @@ namespace sw::editor
 {
     GameObject* EditorSceneCommands::create( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pParent )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Create GameObject" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Create GameObject" ) )
             return nullptr;
         if ( pManager == nullptr )
             return nullptr;
@@ -102,7 +102,7 @@ namespace sw::editor
 
     GameObject* EditorSceneCommands::duplicate( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pSrc )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Duplicate GameObject" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Duplicate GameObject" ) )
             return nullptr;
         if ( pManager == nullptr || pSrc == nullptr )
             return nullptr;
@@ -168,10 +168,10 @@ namespace sw::editor
         EditorTransaction::beginTransaction( "Duplicate GameObject" );
         for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
         {
-            const string prefabPath{ ( pContext != nullptr ) ? pContext->getSubsystem<EditorWorkspace>().getPlacedPrefabPath( *listSource[copyIndex] )
+            const string prefabPath{ ( pContext != nullptr ) ? pContext->getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *listSource[copyIndex] )
                                                              : string_view{} };
             if ( prefabPath.empty() == false && pContext != nullptr )
-                pContext->getSubsystem<EditorWorkspace>().setPlacedPrefabPath( *listCopy[copyIndex], prefabPath );
+                pContext->getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *listCopy[copyIndex], prefabPath );
             transaction.recordCreation( listCopy[copyIndex], "Duplicate GameObject" );
         }
         EditorTransaction::endTransaction();
@@ -181,7 +181,7 @@ namespace sw::editor
 
     bool EditorSceneCommands::reparent( EditorTransaction& transaction, GameObject* pChild, GameObject* pNewParent, string_view undoLabel )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Reparent GameObject" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Reparent GameObject" ) )
             return false;
         const bool bInvalidReparentTarget = pChild == nullptr || pNewParent == nullptr || pChild == pNewParent;
         if ( bInvalidReparentTarget )
@@ -202,7 +202,7 @@ namespace sw::editor
 
     bool EditorSceneCommands::unparent( EditorTransaction& transaction, GameObject* pObj, string_view undoLabel )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Unparent GameObject" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Unparent GameObject" ) )
             return false;
         if ( pObj == nullptr || pObj->getParent() == nullptr )
             return false;
@@ -217,10 +217,10 @@ namespace sw::editor
 
     uint32 EditorSceneCommands::destroyObjects( EditorTransaction& transaction, GameObjectManager* pManager, const vector<GameObject*>& listObject )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Destroy GameObjects" ) || pManager == nullptr )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Destroy GameObjects" ) || pManager == nullptr )
             return 0;
         // 고른 조상이 있으면 건너뛴다. 조상을 지우면 자식도 지워지므로, 먼저 지운 자식을 다시 지우지 않는다.
-        const vector<GameObject*> listRoot = EditorSelection::filterTopLevel( listObject );
+        const vector<GameObject*> listRoot = EditorSelectionSubsystem::filterTopLevel( listObject );
         if ( listRoot.empty() )
             return 0;
 
@@ -267,8 +267,8 @@ namespace sw::editor
     {
         outListCreated.clear();
         // 고른 조상이 있으면 건너뛴다. 조상의 복제가 서브트리째 자식을 복제하므로, 자식을 따로 또 복제하면 사본이 둘이 된다.
-        const vector<GameObject*> listRoot            = EditorSelection::filterTopLevel( listObject );
-        const bool                bNothingToDuplicate = EditorPlaySession::refuseSceneEdit( "Duplicate GameObjects" ) || pManager == nullptr || listRoot.empty();
+        const vector<GameObject*> listRoot            = EditorSelectionSubsystem::filterTopLevel( listObject );
+        const bool                bNothingToDuplicate = EditorPlaySessionSubsystem::refuseSceneEdit( "Duplicate GameObjects" ) || pManager == nullptr || listRoot.empty();
         if ( bNothingToDuplicate )
             return;
         fixed_string<constant::buffer::kMax64> transactionLabel;
@@ -288,7 +288,7 @@ namespace sw::editor
 
     bool EditorSceneCommands::destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObj )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Destroy GameObject" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Destroy GameObject" ) )
             return false;
         if ( pManager == nullptr || pObj == nullptr )
             return false;
@@ -302,7 +302,7 @@ namespace sw::editor
 
     bool EditorSceneCommands::rename( EditorTransaction& transaction, GameObject* pObj, const utf8* pNewName )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Rename GameObject" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Rename GameObject" ) )
             return false;
         if ( pObj == nullptr || StringUtil::isNullOrEmpty( pNewName ) )
             return false;
@@ -318,7 +318,7 @@ namespace sw::editor
     {
         if ( pObj == nullptr || pObj->isActive() == bActive )
             return;
-        if ( EditorPlaySession::areSceneEditsAllowed() == false )
+        if ( EditorPlaySessionSubsystem::areSceneEditsAllowed() == false )
         {
             // 의도한 우회다: 플레이 중에는 기록 없이 켜고 끈다(실행 중 객체 확인용). 거절이 아니므로 로그를 남기지 않는다.
             pObj->setActive( bActive );
@@ -331,7 +331,7 @@ namespace sw::editor
 
     Component* EditorSceneCommands::addComponent( EditorTransaction& transaction, GameObject* pObj, const hashed_string& typeName )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Add component" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Add component" ) )
             return nullptr;
         const bool bInvalidComponentTarget = pObj == nullptr || pObj->getMutableManager() == nullptr || typeName.empty();
         if ( bInvalidComponentTarget )
@@ -350,7 +350,7 @@ namespace sw::editor
 
     bool EditorSceneCommands::destroyComponent( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObj, Component* pComp )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Remove component" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Remove component" ) )
             return false;
         const bool bInvalidRemoveArguments = pManager == nullptr || pObj == nullptr || pComp == nullptr;
         if ( bInvalidRemoveArguments )
@@ -359,7 +359,7 @@ namespace sw::editor
         EditorContext* pContext = editor::findSubsystem<EditorContext>();
         if ( pContext != nullptr )
         {
-            EditorWorkspace& ws = pContext->getSubsystem<EditorWorkspace>();
+            EditorWorkspaceSubsystem& ws = pContext->getSubsystem<EditorWorkspaceSubsystem>();
             if ( ws.getSelectedObjectID() == pObj->getObjectID() &&
                  ws.getSelectedComponentID() == pComp->getComponentID() )
             {
@@ -386,7 +386,7 @@ namespace sw::editor
         if ( pContext == nullptr )
             return;
 
-        pContext->getSubsystem<EditorWorkspace>().selectGameObject( pObj, mode );
+        pContext->getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj, mode );
     }
 
     void EditorSceneCommands::collectObjectsWithComponent( GameObjectManager& manager, const TypeInfo* pComponentType, vector<GameObject*>& outListObject )
@@ -425,8 +425,8 @@ namespace sw::editor
 
     uint32 EditorSceneCommands::selectObjects( const vector<GameObject*>& listObject )
     {
-        EditorContext&   editorContext = editor::getSubsystem<EditorContext>();
-        EditorWorkspace& workspace     = editorContext.getSubsystem<EditorWorkspace>();
+        EditorContext&            editorContext = editor::getSubsystem<EditorContext>();
+        EditorWorkspaceSubsystem& workspace     = editorContext.getSubsystem<EditorWorkspaceSubsystem>();
         // 바꾸기 선택이다 — 고른 것이 없으면 선택이 빈다(언리얼 "같은 클래스 모두 선택" 과 같다). 예전에는 앞 선택을 남겨 "0 개 선택" 이라 답하고도 선택이 그대로였다.
         if ( listObject.empty() )
         {
@@ -447,7 +447,7 @@ namespace sw::editor
     void EditorSceneCommands::applyLocalTransform( GameObject* pObj, const float3& translation, const float3& rotationRad,
                                                    const float3& scale )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Apply local transform" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Apply local transform" ) )
             return;
         if ( pObj == nullptr )
             return;
@@ -463,7 +463,7 @@ namespace sw::editor
 
     void EditorSceneCommands::applyWorldTransform( GameObject* pObj, const float4x4& worldMatrix )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Apply world transform" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Apply world transform" ) )
             return;
         if ( pObj == nullptr )
             return;
@@ -527,7 +527,7 @@ namespace sw::editor
 
     void EditorSceneCommands::commitModify( EditorTransaction& transaction, GameObject* pObj, const ObjectSnapshot& before, string_view undoLabel )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Commit modify" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Commit modify" ) )
             return;
         if ( pObj == nullptr || before._xml.empty() )
             return;
@@ -610,7 +610,7 @@ namespace sw::editor
         vector<ObjectClipboardEntry> listCopied;
         EditorContext*               pContext = editor::findSubsystem<EditorContext>();
         uint32                       rootCount{ 0 };
-        for ( GameObject* pRoot : EditorSelection::filterTopLevel( listObject ) ) // 선택한 것 안의 자손은 조상의 서브트리로 한 번만 복사한다
+        for ( GameObject* pRoot : EditorSelectionSubsystem::filterTopLevel( listObject ) ) // 선택한 것 안의 자손은 조상의 서브트리로 한 번만 복사한다
         {
             vector<GameObject*> listSubtree;
             EditorSceneCommandsInternal::collectSubtreeChildFirst( pRoot, listSubtree );
@@ -624,26 +624,26 @@ namespace sw::editor
                 if ( ObjectStateSerializer::saveToBinaryBuffer( pObj, copied._stateBytes, ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
                     return 0;
                 if ( pContext != nullptr )
-                    copied._prefabPath = pContext->getSubsystem<EditorWorkspace>().getPlacedPrefabPath( *pObj );
+                    copied._prefabPath = pContext->getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *pObj );
                 listCopied.push_back( std::move( copied ) );
             }
             ++rootCount;
         }
         if ( rootCount > 0 )
-            editor::getSubsystem<ObjectClipboard>().setEntries( std::move( listCopied ) );
+            editor::getSubsystem<ObjectClipboardSubsystem>().setEntries( std::move( listCopied ) );
         return rootCount;
     }
 
     bool EditorSceneCommands::hasCopiedObjects()
     {
-        return editor::getSubsystem<ObjectClipboard>().getEntries().empty() == false;
+        return editor::getSubsystem<ObjectClipboardSubsystem>().getEntries().empty() == false;
     }
 
     void EditorSceneCommands::pasteObjects( EditorTransaction& transaction, GameObjectManager* pManager, vector<GameObject*>& outListCreated )
     {
         outListCreated.clear();
-        const vector<ObjectClipboardEntry>& listCopied      = editor::getSubsystem<ObjectClipboard>().getEntries();
-        const bool                          bNothingToPaste = EditorPlaySession::refuseSceneEdit( "Paste GameObjects" ) || pManager == nullptr || listCopied.empty();
+        const vector<ObjectClipboardEntry>& listCopied      = editor::getSubsystem<ObjectClipboardSubsystem>().getEntries();
+        const bool                          bNothingToPaste = EditorPlaySessionSubsystem::refuseSceneEdit( "Paste GameObjects" ) || pManager == nullptr || listCopied.empty();
         if ( bNothingToPaste )
             return;
         // 복제와 같은 경로다. 배치가 복사할 때의 id 로 사본끼리 연결한다. 루트는 씬의 루트로 둔다. 다른 씬에는 원래 부모가 없기 때문이다.
@@ -695,12 +695,12 @@ namespace sw::editor
                 outListCreated.push_back( pCopy );
             }
             if ( listCopied[copyIndex]._prefabPath.empty() == false && pContext != nullptr )
-                pContext->getSubsystem<EditorWorkspace>().setPlacedPrefabPath( *pCopy, listCopied[copyIndex]._prefabPath );
+                pContext->getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pCopy, listCopied[copyIndex]._prefabPath );
             transaction.recordCreation( pCopy, label );
         }
         EditorTransaction::endTransaction();
         // 붙여 넣은 것은 그 씬의 선택에 놓는다. 미리보기 창에 붙이면 창의 선택에 놓는다.
-        EditorSelection* pSelection = editor::findSelectionOf( *pManager );
+        EditorSelectionSubsystem* pSelection = editor::findSelectionOf( *pManager );
         if ( pSelection != nullptr )
             pSelection->selectObjects( outListCreated, SelectionMode::Replace );
     }

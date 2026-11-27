@@ -5,7 +5,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
+#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorFrameStep.h"
 

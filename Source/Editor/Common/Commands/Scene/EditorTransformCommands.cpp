@@ -15,8 +15,8 @@
 #include "Editor/Common/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -134,7 +134,7 @@ namespace sw::editor
         return EditorTransformCommandsInternal::applyComponentXML( pTargetComp, xml, "Paste Component Values" );
     }
 
-    bool EditorTransformCommands::pasteCopiedComponentValues( const EditorWorkspace& workspace, Component* pTargetComp )
+    bool EditorTransformCommands::pasteCopiedComponentValues( const EditorWorkspaceSubsystem& workspace, Component* pTargetComp )
     {
         return pasteComponentValues( pTargetComp, workspace.getCopiedComponentXML() );
     }
@@ -176,7 +176,7 @@ namespace sw::editor
         return nullptr;
     }
 
-    Component* EditorTransformCommands::pasteCopiedComponentAsNew( const EditorWorkspace& workspace, GameObject* pTargetObj )
+    Component* EditorTransformCommands::pasteCopiedComponentAsNew( const EditorWorkspaceSubsystem& workspace, GameObject* pTargetObj )
     {
         return pasteComponentAsNew( pTargetObj, workspace.getCopiedComponentTypeName(), workspace.getCopiedComponentXML() );
     }
@@ -247,7 +247,7 @@ namespace sw::editor
     void EditorTransformCommands::snapSelectedToGround()
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelection* pSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
         if ( pSelection == nullptr )
             return;
 
@@ -258,8 +258,8 @@ namespace sw::editor
 
     void EditorTransformCommands::snapObjectsToGround( const vector<GameObject*>& listSelected )
     {
-        const vector<GameObject*> listObject = EditorSelection::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
-        EditorTransaction         transaction;                                                  // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        const vector<GameObject*> listObject = EditorSelectionSubsystem::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
+        EditorTransaction         transaction;                                                           // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( listObject.empty() )
             return;
 
@@ -294,7 +294,7 @@ namespace sw::editor
     void EditorTransformCommands::alignSelectedObjects( AlignAxis axis, AlignKind type )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelection* pSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
         if ( pSelection == nullptr )
             return;
 
@@ -305,7 +305,7 @@ namespace sw::editor
 
     void EditorTransformCommands::alignObjects( const vector<GameObject*>& listSelected, AlignAxis axis, AlignKind type )
     {
-        const vector<GameObject*> listSel = EditorSelection::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
+        const vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
         if ( listSel.size() < 2 )
             return;
 
@@ -351,7 +351,7 @@ namespace sw::editor
     void EditorTransformCommands::distributeSelectedObjects( AlignAxis axis )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelection* pSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
         if ( pSelection == nullptr )
             return;
 
@@ -362,7 +362,7 @@ namespace sw::editor
 
     void EditorTransformCommands::distributeObjects( vector<GameObject*> listSelected, AlignAxis axis )
     {
-        vector<GameObject*> listSel = EditorSelection::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
+        vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
         // 주 SceneComponent 가 없는 오브젝트는 분배 대상에서 뺀다(front/back 역참조 보호).
         VectorUtil::removeIf( listSel, []( const GameObject* pGo )
         { return pGo->getPrimarySceneComponent() == nullptr; } );

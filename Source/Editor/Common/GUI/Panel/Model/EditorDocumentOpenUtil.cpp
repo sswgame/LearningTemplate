@@ -2,7 +2,7 @@
 
 #include "Editor/Common/GUI/Panel/Model/EditorDocumentOpenUtil.h"
 
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
 namespace sw::editor
 {
@@ -42,7 +42,7 @@ namespace sw::editor
         return inoutLoaded.empty() == false && VectorUtil::contains( event._listRewrittenID, inoutLoaded );
     }
 
-    void EditorDocumentOpenUtil::restoreFocusAfterCancel( EditorWorkspace& workspace, const string& loaded )
+    void EditorDocumentOpenUtil::restoreFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded )
     {
         workspace.setFocusedAssetPath( loaded.c_str() );
     }

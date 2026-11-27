@@ -7,7 +7,7 @@
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Profiling/FrameProfiler.h"
@@ -75,7 +75,7 @@ namespace sw::editor
 
     void EditorDebugHUDViewModel::followSelection()
     {
-        const EditorSelection& selection = editor::getMainSceneSelection();
+        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
         if ( selection.getRevision() == _followedSelectionRevision )
             return;
         _followedSelectionRevision        = selection.getRevision();

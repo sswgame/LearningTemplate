@@ -28,7 +28,7 @@ namespace sw
 
     /**
      * @struct UndoBufferLimit
-     * @brief 되돌리기 스택 하나의 한도입니다 — 명령 수와 쥔 바이트(넘으면 가장 오래된 명령부터 버린다). 값은 `Config/Editor/editortooldefaults.json` 이다(`EditorUndoHistory::readConfiguredLimit`).
+     * @brief 되돌리기 스택 하나의 한도입니다 — 명령 수와 쥔 바이트(넘으면 가장 오래된 명령부터 버린다). 값은 `Config/Editor/editortooldefaults.json` 이다(`EditorUndoHistorySubsystem::readConfiguredLimit`).
      * @details 예전에는 개수 상수(128)뿐이라 문서 글 · 스냅샷을 쥔 단계가 쌓이면 메모리가 끝없이 늘 수 있었다(감사 E-13). 언리얼 에디터 설정 Undo Buffer Size(MB)와 같은 자리다.
      */
     struct UndoBufferLimit
@@ -84,7 +84,7 @@ namespace sw
 
     /**
      * @class CommandStack
-     * @brief 변경에 대한 Push, Undo, Redo 스택입니다. 메인 스택은 `EditorUndoHistory`(편집기 범위)가 소유해 범위에 노출하고, 문서 패널은 문서마다 자기 스택을 멤버로 든다(`EditorDocumentPanel::getDocumentCommandStack`).
+     * @brief 변경에 대한 Push, Undo, Redo 스택입니다. 메인 스택은 `EditorUndoHistorySubsystem`(편집기 범위)가 소유해 범위에 노출하고, 문서 패널은 문서마다 자기 스택을 멤버로 든다(`EditorDocumentPanel::getDocumentCommandStack`).
      * @details 단계는 데이터다(`UndoStep` — 함수 이름 해시 + 인자 바이트). 그래서 편집기 모듈을 리로드해도 기록이 넘어간다. 언리얼의 `FTransaction`
      *          (오브젝트 상태를 직렬화해 기록)과 유니티의 `Undo` 와 같은 구조다. 패널 인스턴스에 묶인 코드 단계를 가진 명령은 맡길 때 버리고, 그 코드가 든
      *          코드 단계는 주인(`UndoStepOwner` — 패널)이 사라질 때 그 단계를 받은 스택에서 빠진다(스택이 주인의 사라짐을 구독한다).

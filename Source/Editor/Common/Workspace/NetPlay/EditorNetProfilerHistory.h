@@ -15,7 +15,7 @@
 
 namespace sw::editor
 {
-    class EditorNetPlaySession;
+    class EditorNetPlaySessionSubsystem;
 } // namespace sw::editor
 
 namespace sw::editor
@@ -80,7 +80,7 @@ namespace sw::editor
         EditorNetProfilerHistory();
 
         /** @brief 간격이 지났으면 돌고 있는 프로세스마다 `net.stats` 를 묻고, 세션에 새로 온 보고를 표본으로 넣습니다. */
-        void update( EditorNetPlaySession& session, float64 nowSeconds );
+        void update( EditorNetPlaySessionSubsystem& session, float64 nowSeconds );
         /** @brief 프로세스 @p processIndex 의 보고 하나를 표본으로 넣습니다. 그 프로세스의 슬롯이 없으면 늘립니다. */
         void ingest( int32 processIndex, const NetStatsReport& report, float64 timeSeconds );
         void clear();

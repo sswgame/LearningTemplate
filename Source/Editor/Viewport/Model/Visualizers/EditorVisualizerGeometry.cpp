@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Physics/Component/BoxCollider2DComponent.h"
 
@@ -28,7 +28,7 @@ namespace sw::editor
         outArrCorner[3] = float3{ centerX - halfX, centerY + halfY, worldZ };
     }
 
-    void EditorVisualizerGeometryUtil::appendDebugDrawSegments( const DebugDrawQueue& queue, bool bFlat2D, vector<DebugLine>& listScratchLine, vector<EditorWorldSegment>& outListSegment )
+    void EditorVisualizerGeometryUtil::appendDebugDrawSegments( const DebugDrawQueueSubsystem& queue, bool bFlat2D, vector<DebugLine>& listScratchLine, vector<EditorWorldSegment>& outListSegment )
     {
         // 펼치는 규칙(구는 축마다 대원 하나)은 큐 한 곳에 있다 — 게임 뷰 겹치기(DebugDrawCanvasUtil)와 같은 선분을 그린다.
         listScratchLine.clear();

@@ -28,8 +28,8 @@ namespace
     class FakeThingImporter : public IRawAssetImporter
     {
     public:
-        explicit FakeThingImporter( string settings = "default" )
-            : _settings{ std::move( settings ) }
+        explicit FakeThingImporter( string options = "default" )
+            : _options{ std::move( options ) }
         {
         }
 
@@ -40,7 +40,7 @@ namespace
         AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return AssetImportDigestUtil::makeImportedPath( sourcePath, "things_raw", "things", ".out" ); }
         uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/ ) const override
         {
-            return HashUtil::combine( AssetImportDigestUtil::computeFileHash( sourcePath ), HashUtil::computeStringHash64( _settings.c_str(), _settings.size(), false ) );
+            return HashUtil::combine( AssetImportDigestUtil::computeFileHash( sourcePath ), HashUtil::computeStringHash64( _options.c_str(), _options.size(), false ) );
         }
         uint64 findCodeDigest() const override { return 1; }
         void   collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override
@@ -57,12 +57,12 @@ namespace
         {
             _importCount.fetch_add( 1 );
             StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "out:%#", _settings );
+            textBuilder.appendFormat( "out:%#", _options );
             return writeText( importedPath, textBuilder.view() ) && writeText( importedPath.removeExtension().join( "side.txt" ), "side" );
         }
 
     private:
-        string                 _settings;         ///< 원본 해시에 섞는 규칙 글(DDC 키를 가른다)
+        string                 _options;          ///< 원본 해시에 섞는 규칙 글(DDC 키를 가른다)
         mutable atomic<uint32> _importCount{ 0 }; ///< 테스트 계수 — 임포터가 불린 수(병렬 임포트에서도 센다)
     };
 

@@ -27,7 +27,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "DevTools/AssetReload/HotReloadTracker.h"
+#include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "DevTools/ModuleReload/HotReload/DeferredLibraryUnloadQueue.h"
 #include "DevTools/ModuleReload/HotReload/ModuleDependencyGraph.h"
 #include "DevTools/ModuleReload/HotReload/ModuleShadowCopy.h"
@@ -310,7 +310,7 @@ namespace sw
         bool flushTasksBeforeUnload();
         /** @brief 렌더 · 태스크 워커를 비웁니다(`flushTasksBeforeUnload` 의 앞 절반 — 그 뒤에 이벤트 큐를 비운다). */
         bool flushWorkersBeforeUnload();
-        /** @brief 부분 그래프를, 모든 prepare 가 성공한 뒤에만 commit 합니다. 결과와 걸린 시간을 리로드 집계(`HotReloadTracker`, 길 Module)에 적는 한 곳입니다. */
+        /** @brief 부분 그래프를, 모든 prepare 가 성공한 뒤에만 commit 합니다. 결과와 걸린 시간을 리로드 집계(`HotReloadTrackerSubsystem`, 길 Module)에 적는 한 곳입니다. */
         void reloadCascade( const vector<string>& listSubgraphName );
         /** @brief `reloadCascade` 의 본문입니다. 교체할 모듈이 없으면(빈 순서) false 이고, 그 밖에는 성공 · 실패와 상관없이 true 입니다(성공은 완료 수로 가른다). */
         [[nodiscard]] bool runCascade( const vector<string>& listSubgraphName );

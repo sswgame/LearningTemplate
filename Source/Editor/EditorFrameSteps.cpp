@@ -6,19 +6,19 @@
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/EditorMenuBar.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
-#include "Editor/Common/GUI/Popup/EditorPopupManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/GUI/Status/EditorNotificationView.h"
-#include "Editor/Common/Input/EditorInputActions.h"
-#include "Editor/Common/SourceControl/EditorSourceControl.h"
+#include "Editor/Common/Input/EditorInputActionSubsystem.h"
+#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Workspace/EditorContext.h"
-#include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
+#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorWindowTitle.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStep.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 
@@ -38,16 +38,16 @@ namespace sw::editor
     namespace
     {
         /**
-         * @class EditorWindowTitleState
+         * @class EditorWindowTitleSubsystem
          * @brief 창 제목을 마지막으로 지은 입력과 결과입니다(`update` 가 입력을 모아 바뀐 프레임에만 다시 짓는다).
          * @details 에디터 서브시스템이라 에디터 컨텍스트와 함께 생기고 사라진다 — 정적 칸에 두면 모듈을 다시 올리거나 컨텍스트를 새로 만들 때 지난 값이 남는다.
          */
-        class EditorWindowTitleState final : public EditorSubsystem
+        class EditorWindowTitleSubsystem final : public EditorSubsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName = "EditorWindowTitleState";
+            static constexpr const utf8* kSubsystemName = "EditorWindowTitleSubsystem";
 
-            EditorWindowTitleState()
+            EditorWindowTitleSubsystem()
                 : _scenePath{}
                 , _gameTitle{}
                 , _title{}
@@ -69,7 +69,7 @@ namespace sw::editor
                 if ( pWindow == nullptr )
                     return;
                 const PackEngineSettings& packSettings = editor::getSubsystem<const PackEngineSettings>(); // 필수 - 창이 있으면 팩 설정도 있다
-                const bool                bDirty       = context.getSubsystem<EditorWorkspace>().isSceneDirty() || context.getSubsystem<EditorPanelManager>().countDirtyDocuments() > 0;
+                const bool                bDirty       = context.getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() || context.getSubsystem<EditorPanelRegistrySubsystem>().countDirtyDocuments() > 0;
                 if ( rebuildIfChanged( packSettings._windowTitle, findScenePath(), bDirty, findPlayState(), pWindowHost->getBaseTitle() ) )
                     pWindowHost->setBaseTitle( _title );
             }
@@ -91,7 +91,7 @@ namespace sw::editor
             /** @brief 플레이 세션 상태 이름입니다. 멈춰 있으면 nullptr(제목에 붙이지 않는다). */
             static const utf8* findPlayState()
             {
-                const EditorPlayStateSnapshot play = EditorPlaySession::getUIState(); // UI 프레임 단계 — 넘긴 상태를 읽는다
+                const EditorPlayStateSnapshot play = EditorPlaySessionSubsystem::getUIState(); // UI 프레임 단계 — 넘긴 상태를 읽는다
                 if ( play.isStopped() )
                     return nullptr;
                 return play.isSimulating() ? "Simulating" : ( play.isPaused() ? "Paused" : "Playing" );
@@ -133,7 +133,7 @@ namespace sw::editor
                 SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.commands" );
                 // 대화상자는 별도 스레드가 띄우고 결과만 큐에 담는다 — 여기(메인 스레드)서 넘긴다.
                 FileDialog::pollResults();
-                context.getSubsystem<EditorInputActions>().processFrame( editor::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count() );
+                context.getSubsystem<EditorInputActionSubsystem>().processFrame( editor::getSubsystem<GameTimeScale>().getUnscaledDeltaTime().count() );
                 EditorMenuBar::processOpenPanelRequests();
                 EditorMenuBar::processSceneSession();
             }
@@ -142,7 +142,7 @@ namespace sw::editor
             static void runSourceControl( EditorContext& context )
             {
                 SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.sourceControl" );
-                context.getSubsystem<EditorSourceControl>().update();
+                context.getSubsystem<EditorSourceControlSubsystem>().update();
             }
 
             /**
@@ -152,18 +152,18 @@ namespace sw::editor
             static void runAssetReload( EditorContext& context, EditorPlaySessionWriteKey /*key*/ )
             {
                 SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.assetReload" );
-                context.getSubsystem<AssetHotReload>().update();
+                context.getSubsystem<AssetHotReloadSubsystem>().update();
             }
 
             /** @brief 3) 열린 패널, 팝업, 알림을 그립니다. */
             static void runPanels( EditorContext& context )
             {
                 SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.panels" );
-                context.getSubsystem<EditorPanelManager>().drawOpenPanels();
+                context.getSubsystem<EditorPanelRegistrySubsystem>().drawOpenPanels();
                 // 패널이 처음 나타나며 가져간 포커스보다 나중에 실행해야 한다
                 context.getSubsystem<EditorDockLayout>().updateDefaultTabSelection(); // 필수 - 아래 패널 관리자와 같은 컨텍스트 서브시스템이다
-                context.getSubsystem<EditorPopupManager>().drawOpenPopups();
-                EditorNotificationManager& notificationManager = context.getSubsystem<EditorNotificationManager>();
+                context.getSubsystem<EditorPopupSubsystem>().drawOpenPopups();
+                EditorNotificationSubsystem& notificationManager = context.getSubsystem<EditorNotificationSubsystem>();
                 notificationManager.update( ImGui::GetIO().DeltaTime );
                 EditorNotificationView::draw( notificationManager.getNotifications() );
             }
@@ -179,7 +179,7 @@ namespace sw::editor
             static void runWindowTitle( EditorContext& context )
             {
                 SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.windowTitle" );
-                editor::getSubsystem<EditorWindowTitleState>().update( context ); // 필수 - 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
+                editor::getSubsystem<EditorWindowTitleSubsystem>().update( context ); // 필수 - 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
             }
 
             /** @brief 6) 끝난 스크린샷 요청의 토스트를 띄웁니다. */
@@ -194,7 +194,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_SUBSYSTEM( EditorWindowTitleState, 9600 );
+    SW_EDITOR_SUBSYSTEM( EditorWindowTitleSubsystem, 9600 );
 
     SW_EDITOR_FRAME_STEP( Commands, "commands", EditorFrameStepOrder::kCommands, &EditorFrameStepsInternal::runCommands );
     SW_EDITOR_FRAME_STEP( SourceControl, "sourceControl", EditorFrameStepOrder::kAssetReload, &EditorFrameStepsInternal::runSourceControl );

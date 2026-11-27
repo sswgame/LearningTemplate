@@ -1,5 +1,5 @@
 // FileReadDiagnosticsTest — 디스크 흉내: 꺼져 있으면 읽기가 기다리지 않고, 켜면 읽기마다 적어도 그 지연만큼 걸리며 이어진 읽기가 줄을 선다.
-// 아래 한계만 재므로 부하와 무관하다. 호스트가 건 관찰자(`DevToolsHost`)를 파일 계층의 알림으로 부른다 — 관찰자를 바꿔 걸면 다른 스레드의 읽기와 수명이 겹친다(nogpu).
+// 아래 한계만 재므로 부하와 무관하다. 호스트가 건 관찰자(`DevToolsHostSubsystem`)를 파일 계층의 알림으로 부른다 — 관찰자를 바꿔 걸면 다른 스레드의 읽기와 수명이 겹친다(nogpu).
 #include "pch.h"
 
 #include "Core/File/PlatformFileUtil.h"

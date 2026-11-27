@@ -14,8 +14,8 @@
 #include "Core/String/formatString.h"
 
 #include "DevTools/Console/DebugHUDSectionLines.h"
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
-#include "DevTools/DebugDraw/VisualLogger.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "DevTools/DebugDraw/VisualLoggerSubsystem.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Automation/AutomationRuntime.h"
@@ -973,15 +973,15 @@ namespace sw
         const bool bShown = isShown();
         if ( bShown == false && _bSectionsDrawn == SW_FALSE )
             return;
-        SceneManager* const   pSceneManager  = engine::findSubsystem<SceneManager>();
-        Scene* const          pScene         = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-        DebugDrawQueue* const pQueue         = engine::findSubsystem<DebugDrawQueue>();
-        const bool            bNothingToDraw = pScene == nullptr || pScene->getObjectManager() == nullptr || pQueue == nullptr;
-        _bSectionsDrawn                      = bShown && bNothingToDraw == false ? SW_TRUE : SW_FALSE;
+        SceneManager* const            pSceneManager  = engine::findSubsystem<SceneManager>();
+        Scene* const                   pScene         = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        DebugDrawQueueSubsystem* const pQueue         = engine::findSubsystem<DebugDrawQueueSubsystem>();
+        const bool                     bNothingToDraw = pScene == nullptr || pScene->getObjectManager() == nullptr || pQueue == nullptr;
+        _bSectionsDrawn                               = bShown && bNothingToDraw == false ? SW_TRUE : SW_FALSE;
         if ( bNothingToDraw )
             return;
         refreshSectionCache();
-        const VisualLogger& visualLogger = engine::getSubsystem<VisualLogger>();
+        const VisualLoggerSubsystem& visualLogger = engine::getSubsystem<VisualLoggerSubsystem>();
         for ( const DebugHUDSectionRegistration* pSection : _listShownSection )
         {
             if ( pSection->_pDrawFunc != nullptr && ( bShown || pSection->hasFlag( DebugHUDSectionFlag::kDrawsWhileHidden ) ) )

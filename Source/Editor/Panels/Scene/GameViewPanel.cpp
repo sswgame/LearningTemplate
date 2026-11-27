@@ -12,7 +12,7 @@
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesRegistry.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -213,7 +213,7 @@ namespace sw::editor
             // 디버그 드로우 겹치기(서버 디버깅 S6) — 이 에디터의 게임 뷰와, 멀티 프로세스 재생이 띄운 자식 프로세스(클라이언트의 권위 고스트) 모두에 같은 값을 건다.
             const bool bDebugDrawShown = DebugDrawCanvasUtil::isGameViewOverlayEnabled();
             if ( EditorWidgets::drawIconToggle( "##gameViewDebugDraw", SW_EDITOR_ICON( "Bug" ), bDebugDrawShown,
-                                                "Debug draw in the game view - lines, spheres and text from DebugDrawQueue (authority ghosts too). Sent to net play children" ) )
+                                                "Debug draw in the game view - lines, spheres and text from DebugDrawQueueSubsystem (authority ghosts too). Sent to net play children" ) )
                 GameViewModel::setDebugDrawShown( bDebugDrawShown == false );
             EditorSelfTestMarks::record( "gameView.debugDraw" );
 

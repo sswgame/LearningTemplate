@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -142,15 +142,15 @@ namespace sw::editor
                 _viewModel.setMip( static_cast<uint32>( mip ) );
             EditorSelfTestMarks::record( "renderTargets.mip" );
             ImGui::SameLine();
-            ImGui::TextDisabled( "%ux%u", RenderTargetViewSettings::getMipExtent( selected._width, _viewState._mip ),
-                                 RenderTargetViewSettings::getMipExtent( selected._height, _viewState._mip ) );
+            ImGui::TextDisabled( "%ux%u", RenderTargetViewOptions::getMipExtent( selected._width, _viewState._mip ),
+                                 RenderTargetViewOptions::getMipExtent( selected._height, _viewState._mip ) );
         }
         if ( selected._bDepth != SW_FALSE )
         {
             // 깊이는 한 채널이다. 원근 깊이는 먼 쪽에 몰려 있어 그대로 보면 거의 흰색이라, 거리로 되돌리고 화면의 범위로 늘린다.
-            const RenderTargetViewSettings& settings   = _viewState._viewSettings;
-            bool                            bLinearize = settings._bLinearizeDepth != SW_FALSE;
-            bool                            bAutoRange = settings._bAutoDepthRange != SW_FALSE;
+            const RenderTargetViewOptions& viewOptions = _viewState._viewOptions;
+            bool                           bLinearize  = viewOptions._bLinearizeDepth != SW_FALSE;
+            bool                           bAutoRange  = viewOptions._bAutoDepthRange != SW_FALSE;
             if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Linearize" ), &bLinearize ) )
                 _viewModel.setLinearizeDepth( bLinearize );
             EditorSelfTestMarks::record( "renderTargets.linearize" );
@@ -165,7 +165,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "NearFar" ) );
                 EditorChrome::setNextItemWidthColumns( 24.0f );
-                float32 arrPlane[2]{ settings._nearPlane, settings._farPlane };
+                float32 arrPlane[2]{ viewOptions._nearPlane, viewOptions._farPlane };
                 if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##NearFar" ), arrPlane, 0.1f, 0.001f, 100000.0f, "%.3f" ) )
                     _viewModel.setDepthPlanes( arrPlane[0], arrPlane[1] );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "NearFarTip" ) );
@@ -182,18 +182,18 @@ namespace sw::editor
         {
             const RenderTargetChannel channel = static_cast<RenderTargetChannel>( channelIndex );
             if ( channelIndex > 0 )
-                EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( RenderTargetViewSettings::getChannelLabel( channel ) ) );
-            if ( ImGui::RadioButton( RenderTargetViewSettings::getChannelLabel( channel ), _viewState._viewSettings._channel == channel ) )
+                EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( RenderTargetViewOptions::getChannelLabel( channel ) ) );
+            if ( ImGui::RadioButton( RenderTargetViewOptions::getChannelLabel( channel ), _viewState._viewOptions._channel == channel ) )
                 _viewModel.setChannel( channel );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ChannelTip" ) );
-            EditorSelfTestMarks::recordFormat( "renderTargets.channel.%#", RenderTargetViewSettings::getChannelLabel( channel ) );
+            EditorSelfTestMarks::recordFormat( "renderTargets.channel.%#", RenderTargetViewOptions::getChannelLabel( channel ) );
         }
         // 노출(EV): HDR 타깃(장면 색 · HDR 장면 출력 RT)의 1 넘는 값을 내려 보고 어두운 값을 올려 본다. 0 이 아니면 CPU 스냅숏으로 보인다.
         ImGui::SameLine();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EditorRenderTarget", "ExposureLabel" ) );
         EditorChrome::setNextItemWidthColumns( kExposureColumns );
-        float32 exposure = _viewState._viewSettings._exposure;
-        if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Exposure" ), &exposure, -RenderTargetViewSettings::kMaxExposure, RenderTargetViewSettings::kMaxExposure, "%+.1f EV" ) )
+        float32 exposure = _viewState._viewOptions._exposure;
+        if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Exposure" ), &exposure, -RenderTargetViewOptions::kMaxExposure, RenderTargetViewOptions::kMaxExposure, "%+.1f EV" ) )
             _viewModel.setExposure( exposure );
         EditorSelfTestMarks::record( "renderTargets.exposure" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ExposureTip" ) );
@@ -326,7 +326,7 @@ namespace sw::editor
         }
 
         // 색 그대로(RGBA · 노출 0 · 밉 0)는 GPU 텍스처를 그대로 보인다(매 프레임 최신). 깊이 · 채널 하나 · 노출 · 다른 밉은 CPU 스냅샷으로 만든 이미지다.
-        const bool bLive      = _viewState._viewSettings.needsSnapshotImage( bDepth ) == false && _viewState._mip == 0;
+        const bool bLive      = _viewState._viewOptions.needsSnapshotImage( bDepth ) == false && _viewState._mip == 0;
         void*      pTextureID = bLive ? _viewState._pLiveTextureID : _viewState._pSnapshotTextureID;
         if ( pTextureID == nullptr )
         {

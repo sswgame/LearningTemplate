@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Types.h"
 
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 namespace sw::editor
 {
@@ -26,7 +26,7 @@ namespace sw::editor
     /**
      * @class EditorBakeSession
      * @brief 프레임마다 조금씩 도는 베이크 하나의 "돌고 있는가 · 계속해도 되는가" 를 맡습니다. 베이크 본문(무엇을 어떻게 굽는가)은 세션이 가집니다.
-     * @details 베이크는 시작할 때의 씬을 읽으며 여러 프레임에 걸쳐 돈다. 그래서 시작하면 씬 편집을 막고(`EditorPlaySession::holdSceneEdits`), 프레임마다 씬이 바뀌었는지(세대),
+     * @details 베이크는 시작할 때의 씬을 읽으며 여러 프레임에 걸쳐 돈다. 그래서 시작하면 씬 편집을 막고(`EditorPlaySessionSubsystem::holdSceneEdits`), 프레임마다 씬이 바뀌었는지(세대),
      *          플레이가 시작됐는지, 잠금을 지나친 편집이 있었는지 묻는다(`findStopReason`). 하나라도 해당하면 세션은 멈춘다. 끝난(취소 포함) 횟수는 씬 세대마다 센다.
      */
     class EditorBakeSession
@@ -62,7 +62,7 @@ namespace sw::editor
     private:
         uint64              _sceneGeneration;            ///< 시작할 때의 씬 세대 — 바뀌면 멈춘다
         uint64              _finishedRunSceneGeneration; ///< `_finishedRunCount` 를 센 씬 세대
-        uint32              _heldEditCount;              ///< 시작할 때의 `EditorPlaySession::getHeldSceneEditCount` — 바뀌면(잠금을 지나친 편집) 멈춘다
+        uint32              _heldEditCount;              ///< 시작할 때의 `EditorPlaySessionSubsystem::getHeldSceneEditCount` — 바뀌면(잠금을 지나친 편집) 멈춘다
         uint32              _finishedRunCount;
         EditorSceneEditHold _hold; ///< 도는 동안 쥔 씬 편집 막기 — `end` 가 놓는다
         uint8               _bRunning : 1;

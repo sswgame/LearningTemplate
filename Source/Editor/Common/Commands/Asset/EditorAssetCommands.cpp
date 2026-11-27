@@ -13,8 +13,8 @@
 #include "Editor/Common/Workspace/Asset/EditorPlacementPose.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -37,8 +37,8 @@ namespace sw::editor
         const EditorAssetType panelKind = EditorAssetTypeRegistry::findPanelKindForPath( relativePath );
         if ( panelKind.isUnknown() == false )
         {
-            editorContext.getSubsystem<EditorWorkspace>().setFocusedAssetPath( string{ relativePath }.c_str() );
-            editorContext.getSubsystem<EditorWorkspace>().requestOpenDocumentPanel( panelKind );
+            editorContext.getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+            editorContext.getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( panelKind );
             return true;
         }
 
@@ -52,21 +52,21 @@ namespace sw::editor
         // 이 층(명령)은 패널 관리자를 볼 수 없다. 아는 종류면 포커스를 세우고, 받는 문서 패널이 그 경로를 연다(없으면 브라우저처럼 선택만 남는다).
         if ( EditorAssetTypeRegistry::findKind( relativePath ).isUnknown() )
             return false;
-        editorContext.getSubsystem<EditorWorkspace>().setFocusedAssetPath( string{ relativePath }.c_str() );
+        editorContext.getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
         return true;
     }
 
     void EditorAssetCommands::focusPath( string_view relativePath )
     {
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        editorContext.getSubsystem<EditorWorkspace>().setFocusedAssetPath( string{ relativePath }.c_str() );
+        editorContext.getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
     }
 
     GameObject* EditorAssetCommands::spawnPrefab( GameObjectManager* pManager, const utf8* pPath, GameObject* pParent,
                                                   const utf8* pUndoLabel )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySession::refuseSceneEdit( "Spawn prefab" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Spawn prefab" ) )
             return nullptr;
         GameObject* pSpawned = spawnPrefabWithoutUndo( pManager, pPath, pParent );
         if ( pSpawned == nullptr )
@@ -100,7 +100,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorAssetCommands.SpawnedPrefabCouldNot", "Spawned prefab could not be put under '%#' - it stays at the root", pParent->getName().c_str() );
 
         EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        editorContext.getSubsystem<EditorWorkspace>().setPlacedPrefabPath( *pSpawned, pPath );
+        editorContext.getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath );
 
         SW_LOG_TRACE_ID( "EditorAssetCommands.SpawnedPrefab", "Spawned prefab from %#", pPath );
         return pSpawned;
@@ -109,7 +109,7 @@ namespace sw::editor
     GameObject* EditorAssetCommands::spawnSprite( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySession::refuseSceneEdit( "Spawn sprite" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Spawn sprite" ) )
             return nullptr;
         if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
             return nullptr;
@@ -149,7 +149,7 @@ namespace sw::editor
     GameObject* EditorAssetCommands::spawnMesh( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySession::refuseSceneEdit( "Spawn mesh" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Spawn mesh" ) )
             return nullptr;
         if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
             return nullptr;
@@ -179,7 +179,7 @@ namespace sw::editor
     GameObject* EditorAssetCommands::spawnPrefabAt( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySession::refuseSceneEdit( "Spawn prefab" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Spawn prefab" ) )
             return nullptr;
         GameObject* pSpawned = spawnPrefabWithoutUndo( pManager, pPath, nullptr );
         if ( pSpawned == nullptr )

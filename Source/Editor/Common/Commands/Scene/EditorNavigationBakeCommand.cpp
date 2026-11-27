@@ -6,13 +6,13 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationManager.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Automation/Watch/AutomationWatch.h"
 #include "Engine/Navigation/INavMeshTileStore.h"
@@ -75,19 +75,19 @@ namespace sw::editor
                 EditorContext& editorContext = editor::getSubsystem<EditorContext>();
                 ++getEditorState<BakeRunState>()._count;
                 if ( bakedCount == 0 )
-                    editorContext.getSubsystem<EditorNotificationManager>().push( "Bake Navigation", "Nothing to bake - add a NavMeshSurface and geometry", NotificationKind::Warning );
+                    editorContext.getSubsystem<EditorNotificationSubsystem>().push( "Bake Navigation", "Nothing to bake - add a NavMeshSurface and geometry", NotificationKind::Warning );
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "Baked %# agent type(s) - show them with the Nav toggle", bakedCount );
-                    editorContext.getSubsystem<EditorNotificationManager>().push( "Bake Navigation", string( textBuilder.view() ), NotificationKind::Success );
+                    editorContext.getSubsystem<EditorNotificationSubsystem>().push( "Bake Navigation", string( textBuilder.view() ), NotificationKind::Success );
                 }
             }
 
             /** @brief 편집 상태에서만 켠다 — 플레이 중 다시 베이크하면 군중이 내비메시를 잃는다. */
             static bool isEnabled()
             {
-                return EditorPlaySession::areSceneEditsAllowed() && editor::getActiveObjectManager() != nullptr;
+                return EditorPlaySessionSubsystem::areSceneEditsAllowed() && editor::getActiveObjectManager() != nullptr;
             }
 
             [[nodiscard]] static bool readBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )

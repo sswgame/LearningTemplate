@@ -53,7 +53,7 @@ namespace sw
      *          - 꺼져 있으면 프레임 비용은 디버그 키 맵 액션 하나를 읽는 것뿐이다(할당 없음).
      *          - `kUsesFrameProfiler` 섹션이 보이는 동안 `FrameProfiler` 를 켜고, HUD 가 켠 것이면 감출 때 끈다.
      *
-     *          게임 스레드에서만 쓴다. 개발 도구(`DevToolsHost`)가 기동 단계 서브시스템으로 더하고 씬 틱 뒤(`UISystem::update` 앞)에 `update` 를 부른다.
+     *          게임 스레드에서만 쓴다. 개발 도구(`DevToolsHostSubsystem`)가 기동 단계 서브시스템으로 더하고 씬 틱 뒤(`UISystem::update` 앞)에 `update` 를 부른다.
      */
     class SW_DEVTOOLS_API DebugHUD final : public Subsystem
     {
@@ -72,7 +72,7 @@ namespace sw
         static constexpr float32 kMaxOpacity = 1.0f;
 
         /**
-         * @brief UI 시스템과 설정 출처를 잇습니다. 개발 도구(`DevToolsHost`)가 UI 가 있는 기동 단계 범위에 더한다.
+         * @brief UI 시스템과 설정 출처를 잇습니다. 개발 도구(`DevToolsHostSubsystem`)가 UI 가 있는 기동 단계 범위에 더한다.
          * @param pSettings 설정 매니저입니다(nullptr 이거나 HUD 스키마를 읽지 않았으면 전역 변수에 바로 씁니다).
          */
         DebugHUD( UISystem& ui, UserSettingsManager* pSettings );

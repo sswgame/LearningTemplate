@@ -6,7 +6,7 @@
 
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/EditorNetSimSession.h"
 #include "GameFramework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
@@ -83,7 +83,7 @@ namespace sw::editor
 
     void MultiplayerInProcessViewModel::recordGameInputFocused()
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViews>().recordGameInputSurfaceFocused();
+        editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().recordGameInputSurfaceFocused();
     }
 
     void MultiplayerInProcessViewModel::setInputFocus( int32 worldIndex )

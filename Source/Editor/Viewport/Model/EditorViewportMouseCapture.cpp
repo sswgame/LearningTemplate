@@ -2,7 +2,7 @@
 
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 namespace sw::editor
 {

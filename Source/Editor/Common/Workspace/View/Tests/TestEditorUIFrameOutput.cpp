@@ -8,7 +8,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Graphics/View/FrameViewports.h"
 
@@ -20,7 +20,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorUIFrameOutputTest, PublishedOnlyAtFrameEnd )
 {
-    EditorRenderViews views;
+    EditorRenderViewSubsystem views;
 
     // UI 프레임 1 — 패널이 게임 뷰를 그리고 초점을 알린다. 넘기기 전에는 게임 쪽에 없다.
     views.beginFrameFocus();
@@ -79,8 +79,8 @@ SW_TEST_CASE( EditorUIFrameOutputTest, ViewRequestRule )
  */
 SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
 {
-    EditorRenderViews views;
-    const uint32      targetID = views.allocatePreviewTarget();
+    EditorRenderViewSubsystem views;
+    const uint32              targetID = views.allocatePreviewTarget();
 
     views.clearViewDrawnMarks();
     views.submitPreviewView( 0, 7, float4x4{}, float3{} ); // id 없음 — 싣지 않는다
@@ -96,7 +96,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
     // 다음 UI 프레임의 앞 정리가 그리는 중인 묶음의 미리보기를 비운다.
     views.clearViewDrawnMarks();
     SW_EXPECT_FALSE( views.isAnimationRequested() );
-    SW_EXPECT_LOG( "EditorRenderViews.PreviewViewOverflow" );
+    SW_EXPECT_LOG( "EditorRenderViewSubsystem.PreviewViewOverflow" );
     for ( uint32 index = 0; index < kMaxPreviewSceneView + 1; ++index )
     {
         views.submitPreviewView( targetID, 7, float4x4{}, float3{} );
@@ -110,8 +110,8 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
  */
 SW_TEST_CASE( EditorUIFrameOutputTest, TargetStatesReachUIAtFrameStart )
 {
-    EditorRenderViews views;
-    const uint32      targetID = views.allocatePreviewTarget();
+    EditorRenderViewSubsystem views;
+    const uint32              targetID = views.allocatePreviewTarget();
     SW_EXPECT_TRUE( targetID != 0 );
     SW_EXPECT_TRUE( views.allocatePreviewTarget() != targetID ); // 다시 쓰지 않는다
 
@@ -140,7 +140,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, TargetStatesReachUIAtFrameStart )
  */
 SW_TEST_CASE( EditorUIFrameOutputTest, ResetForgetsDrawnViews )
 {
-    EditorRenderViews views;
+    EditorRenderViewSubsystem views;
     views.markViewDrawn( EditorViewKind::Game, float2{ 1.0f, 2.0f } );
     views.setGameViewFocused( true );
     views.submitPreviewView( views.allocatePreviewTarget(), 1u, float4x4{}, float3{} );

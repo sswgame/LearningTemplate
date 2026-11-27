@@ -1,7 +1,7 @@
 /**
  * @file EditorNetSimSession.h
  * @brief 에디터의 한 프로세스 재생입니다 — 서버 월드 1 + 클라이언트 월드 N 을 `NetSimHarness` 로 한 프로세스에서 돌리고, 월드마다 미리보기 뷰포트로 그립니다(ServerDebug S8).
- * @details 멀티 프로세스 재생(`EditorNetPlaySession`)과 달리 한 디버거에서 서버 · 클라이언트 모두에 중단점을 걸 수 있고 결정적이다(언리얼 기본 PIE).
+ * @details 멀티 프로세스 재생(`EditorNetPlaySessionSubsystem`)과 달리 한 디버거에서 서버 · 클라이언트 모두에 중단점을 걸 수 있고 결정적이다(언리얼 기본 PIE).
  *          - 월드의 씬은 `NetSimPreviewSceneSource` 가 빌려 준 미리보기 씬이다. 렌더는 씬마다 따로라 활성 씬과 섞이지 않는다.
  *          - 게임은 `NetSimGameRegistry` 에 올라온 것만 고른다(키트 세션을 구현한 게임만 — 게임 모듈은 활성 씬 하나를 가정한다).
  *          - 입력은 포커스된 월드 하나만 받는다(`NetSimHarness::setInputFocus`). 창이 클릭된 월드를 넘긴다.

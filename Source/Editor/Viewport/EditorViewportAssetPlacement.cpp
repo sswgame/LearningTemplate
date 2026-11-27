@@ -51,7 +51,7 @@ namespace sw::editor
     {
     }
 
-    void EditorViewportAssetPlacement::process( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& settings )
+    void EditorViewportAssetPlacement::process( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& overlayBars )
     {
         if ( EditorInputGUI::isPayloadInFlight( EditorPayloadKindSet{ EditorPayloadKind::Asset } ) == false )
         {
@@ -71,7 +71,7 @@ namespace sw::editor
         Ray                  mouseRay{};
         const bool           bRay = EditorViewportProjectionUtil::makeMouseRay( viewProj.invert(), canvasPos, canvasSize, mouseRay );
         EditorPlacementGhost ghost{};
-        if ( _drag.query( assetPath, bRay ? &mouseRay : nullptr, settings._bIs2DMode, settings._bGridSnap ? settings._gridSnapValue : 0.0f, ghost ) == false )
+        if ( _drag.query( assetPath, bRay ? &mouseRay : nullptr, overlayBars._bIs2DMode, overlayBars._bGridSnap ? overlayBars._gridSnapValue : 0.0f, ghost ) == false )
             return;
         if ( ghost._bPlaceable )
             updateDragYaw();
@@ -83,7 +83,7 @@ namespace sw::editor
             _stats._surface    = ghost._hit._surface;
             return;
         }
-        EditorPlacementDrag::recordDrop( _drag.drop( assetPath, ghost, _stats._yaw, settings._bIs2DMode ), ghost, _stats );
+        EditorPlacementDrag::recordDrop( _drag.drop( assetPath, ghost, _stats._yaw, overlayBars._bIs2DMode ), ghost, _stats );
     }
 
     void EditorViewportAssetPlacement::updateDragYaw()

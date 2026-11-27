@@ -1,6 +1,6 @@
 /**
  * @file DevTools/Client/DebugDraw/DebugDrawCanvas.h
- * @brief 디버그 드로우 큐(`DebugDrawQueue`)의 선 · 구 · 글자를 게임 화면 위에 겹쳐 그립니다(캔버스 — 화면 2D 그리기 목록).
+ * @brief 디버그 드로우 큐(`DebugDrawQueueSubsystem`)의 선 · 구 · 글자를 게임 화면 위에 겹쳐 그립니다(캔버스 — 화면 2D 그리기 목록).
  * @details 에디터 씬 뷰는 큐를 ImGui 오버레이로 그리지만 그 그림은 게임 화면(App 창 · 에디터 게임 뷰)에 담기지 않는다.
  *          새 렌더 패스 · 셰이더를 두지 않고, 디버그 HUD 와 같은 개발 겹치기 층(사진 캡처 뒤에 화면에만 합치는 캔버스 목록)에 얇은 사각형으로 싣는다 —
  *          스크린샷 · `<ExpectImage>` 골든에는 들지 않는다. 선분은 게임 스레드에서
@@ -23,7 +23,7 @@ namespace sw
     struct CanvasDrawList;
     struct DebugLine;
 
-    class DebugDrawQueue;
+    class DebugDrawQueueSubsystem;
     class FontSubsystem;
 
     /**
@@ -50,7 +50,7 @@ namespace sw
          * @param pFontSubsystem 없거나 초기화 전이면 글자는 칠하지 않는다(선만).
          * @param inoutScratchLine 펼친 선분을 담는 재사용 버퍼입니다 — 부르는 쪽(겹치기 등록)이 들고 프레임마다 넘긴다(비우고 채운다).
          */
-        static uint32 paint( const DebugDrawQueue& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
+        static uint32 paint( const DebugDrawQueueSubsystem& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
                              vector<DebugLine>& inoutScratchLine, CanvasDrawList& outCanvas );
     };
 } // namespace sw

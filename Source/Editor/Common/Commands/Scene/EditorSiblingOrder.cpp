@@ -7,7 +7,7 @@
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/SiblingOrderKey.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -108,7 +108,7 @@ namespace sw::editor
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         using Internal = EditorSiblingOrderInternal;
-        if ( EditorPlaySession::refuseSceneEdit( "Move beside" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Move beside" ) )
             return false;
         const bool bInvalidDragTarget = pDragged == nullptr || pTarget == nullptr || pDragged == pTarget;
         if ( bInvalidDragTarget )
@@ -180,7 +180,7 @@ namespace sw::editor
 
     GameObject* EditorSiblingOrder::createFolder( GameObjectManager& manager, GameObject* pParent )
     {
-        if ( EditorPlaySession::refuseSceneEdit( "Create folder" ) )
+        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Create folder" ) )
             return nullptr;
         EditorTransaction transaction{ "Create Folder" };
         GameObject*       pFolder = EditorSceneCommands::create( transaction, &manager, pParent );

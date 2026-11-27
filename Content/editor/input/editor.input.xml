@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="8fea94df0816fd9fb307e7f486658d4c"?>
 <!--
-  Editor InputMap — editor command shortcuts (EditorInputActions owns this map; Config/Editor/editortooldefaults.json _editorInputMap points here).
+  Editor InputMap — editor command shortcuts (EditorInputActionSubsystem owns this map; Config/Editor/editortooldefaults.json _editorInputMap points here).
   Action names are editor command ids (EditorCommandDesc::_inputAction). A command without an action has no shortcut.
   Layers are scopes: Editor.Global is always on; Editor.Panel.<panel id> is on only while that panel window has focus, and a command
   of the focused panel's layer wins over a global command fired by the same press. Two actions in one layer may not share an input

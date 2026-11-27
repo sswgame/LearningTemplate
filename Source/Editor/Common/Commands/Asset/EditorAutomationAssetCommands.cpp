@@ -17,22 +17,22 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 
 #include "Engine/Asset/AssetDatabase.h"
@@ -307,7 +307,7 @@ namespace sw::editor
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
-                EditorSelection& selection = editor::getMainSceneSelection();
+                EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
                 selection.clearObjectSelection();
                 selection.selectAsset( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -399,8 +399,8 @@ namespace sw::editor
                     outReply = AutomationStep::describeReason( move.error() );
                     return false;
                 }
-                AssetHotReload&         hotReload = editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReload>();
-                EditorAssetIndex* const pIndex    = hotReload.findCurrentReferenceIndex();
+                AssetHotReloadSubsystem& hotReload = editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReloadSubsystem>();
+                EditorAssetIndex* const  pIndex    = hotReload.findCurrentReferenceIndex();
                 if ( pIndex == nullptr )
                 {
                     outReply = "the reference index has not caught up with the last file change - wait for Editor.ReferenceIndexReady first";
@@ -434,7 +434,7 @@ namespace sw::editor
                     outReply = AutomationStep::describeReason( move.error() );
                     return false;
                 }
-                const EditorAssetIndex* const pIndex = editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReload>().findCurrentReferenceIndex();
+                const EditorAssetIndex* const pIndex = editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReloadSubsystem>().findCurrentReferenceIndex();
                 if ( pIndex == nullptr )
                 {
                     outReply = "the reference index has not caught up with the last file change - wait for Editor.ReferenceIndexReady first";
@@ -650,7 +650,7 @@ namespace sw::editor
                 const bool     bInvalidArguments = listArgument.size() != 1 || pContext == nullptr || resolveTempAssetPath( listArgument[0], absolutePath, outReply ) == false;
                 if ( bInvalidArguments )
                     return false;
-                if ( EditorPlaySession::refuseSceneEdit( "Create prefab" ) ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
+                if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Create prefab" ) ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
                 {
                     outReply = "scene edits are not allowed now - stop playing first";
                     return false;
@@ -688,8 +688,8 @@ namespace sw::editor
                 }
                 // 같은 경로를 다시 만들면 캐시의 옛 내용으로 스폰하지 않게 다음 로드가 파일을 다시 읽게 한다.
                 (void)editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ prefabID } ); // 방금 이 명령이 쓴 파일이다 — 못 읽으면 캐시가 오류를 남겼다
-                pContext->getSubsystem<EditorWorkspace>().setPlacedPrefabPath( *pObject, prefabID );
-                pContext->getSubsystem<EditorWorkspace>().markSceneDirty();
+                pContext->getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pObject, prefabID );
+                pContext->getSubsystem<EditorWorkspaceSubsystem>().markSceneDirty();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "created prefab %# from %#", absolutePath.str(), pObject->getName().c_str() );
                 outReply = string( replyBuilder.view() );

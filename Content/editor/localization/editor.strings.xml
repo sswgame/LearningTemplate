@@ -1073,12 +1073,12 @@
 		</entry>
 		<entry key="EdCommon.NotifyKeepSimulation" source="The selected objects keep their state after Stop">
 			<origins>
-				<item>Source/Editor/Common/Workspace/Undo/EditorUICommandQueue.cpp</item>
+				<item>Source/Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyKeepSimulationTitle" source="Keep Simulation Changes">
 			<origins>
-				<item>Source/Editor/Common/Workspace/Undo/EditorUICommandQueue.cpp</item>
+				<item>Source/Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyNewScene" source="New scene">
@@ -2148,7 +2148,7 @@
 		</entry>
 		<entry key="EdFormat.NoneInScene" source="No {type} in this scene">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.ObjectsSelected" source="{objectCount, plural, one {# object} other {# objects}} selected">
@@ -2404,7 +2404,7 @@
 		</entry>
 		<entry key="EdFormat.UnsupportedInUI" source="{label} (unsupported in UI)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.Usage" source="Usage: {usageBuf}{scope}">
@@ -4669,7 +4669,7 @@
 			</origins>
 		</entry>
 		<entry key="EdVisualizer.DebugDrawTip"
-		       source="Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueue">
+		       source="Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueueSubsystem">
 			<origins>
 				<item>Source/Editor/Viewport/Model/Visualizers/DebugDrawVisualizer.cpp</item>
 			</origins>
@@ -6920,7 +6920,7 @@
 		</entry>
 		<entry key="EditorInspector.ClearAssetReference" source="Clear asset reference">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.DiagnosticMethodTag" source="Diagnostic">
@@ -7013,7 +7013,7 @@
 		</entry>
 		<entry key="EditorInspector.NoMatchingAssets" source="No matching assets.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoTypeInfo" source="No TypeInfo registered for this component.">
@@ -7038,7 +7038,7 @@
 		</entry>
 		<entry key="EditorInspector.PickAsset" source="Pick an asset">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.PrefabInstance" source="This is a prefab instance">
@@ -7090,7 +7090,7 @@
 		</entry>
 		<entry key="EditorInspector.SearchAssetsHint" source="Search assets...">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.SearchPropertiesHint" source="Search properties...">
@@ -7117,7 +7117,7 @@
 		</entry>
 		<entry key="EditorInspector.ShowInContentBrowser" source="Show in the Content Browser">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerRegistry.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.TransientProperty" source="Transient property: not saved to disk">
@@ -8224,7 +8224,7 @@
 				<item>Source/Editor/Panels/Scene/HierarchyPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorScene.DebugDrawCategories" source="Turn DebugDrawQueue categories on or off">
+		<entry key="EditorScene.DebugDrawCategories" source="Turn DebugDrawQueueSubsystem categories on or off">
 			<origins>
 				<item>Source/Editor/Panels/Scene/SceneViewPanel.cpp</item>
 			</origins>
@@ -9200,51 +9200,51 @@
 				<item>Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.CannotRevertTooltip"
+		<entry key="EditorSourceControlSubsystem.CannotRevertTooltip"
 		       source="Untracked files and conflicts are not reverted here - reverting would delete the file or hide the conflict">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.Listing" source="Listing changed files...">
+		<entry key="EditorSourceControlSubsystem.Listing" source="Listing changed files...">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.NoChanges" source="No changed files. Edits you save appear here.">
+		<entry key="EditorSourceControlSubsystem.NoChanges" source="No changed files. Edits you save appear here.">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.NoDetail" source="No diff yet. Press Diff or History.">
+		<entry key="EditorSourceControlSubsystem.NoDetail" source="No diff yet. Press Diff or History.">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.NoGit"
+		<entry key="EditorSourceControlSubsystem.NoGit"
 		       source="git was not found on PATH, so changes cannot be listed. Install git and restart the editor.">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.PickAFile" source="Pick a file to see its diff or history.">
+		<entry key="EditorSourceControlSubsystem.PickAFile" source="Pick a file to see its diff or history.">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.RevertTooltip"
+		<entry key="EditorSourceControlSubsystem.RevertTooltip"
 		       source="Put this file back to HEAD (staged and unsaved edits are lost)">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.ScopeTooltip"
+		<entry key="EditorSourceControlSubsystem.ScopeTooltip"
 		       source="Lists changed files, shows a file's diff against HEAD and its last 20 commits, and reverts tracked files. Commit, push and branches stay in your git tool">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSourceControl.UntrackedNoDiff"
+		<entry key="EditorSourceControlSubsystem.UntrackedNoDiff"
 		       source="This file is not tracked yet, so there is nothing to compare with.">
 			<origins>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
@@ -10391,17 +10391,17 @@
 		</entry>
 		<entry key="Enum.EditorNetMode.DedicatedServer" source="Dedicated Server">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h</item>
+				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetMode.ListenHost" source="Listen Host">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h</item>
+				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetMode.Standalone" source="Standalone">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlaySettings.h</item>
+				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetProfilerChannel.LossPercent" source="Packet loss (highest connection, %)">

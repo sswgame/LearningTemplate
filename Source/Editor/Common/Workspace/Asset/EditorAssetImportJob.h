@@ -1,7 +1,7 @@
 /**
  * @file EditorAssetImportJob.h
  * @brief 바뀐 원본을 워커에서 임포트하는 에디터 핫 리로드의 백그라운드 잡입니다.
- * @details 핫 리로드(`AssetHotReload`, Workspace 층)가 쓰므로 같은 층에 둔다. 공통 규약(락, 세대, 완료 플래그)은 `EditorBackgroundJob` 에 있다.
+ * @details 핫 리로드(`AssetHotReloadSubsystem`, Workspace 층)가 쓰므로 같은 층에 둔다. 공통 규약(락, 세대, 완료 플래그)은 `EditorBackgroundJob` 에 있다.
  */
 #pragma once
 #include "Core/Concurrency/StopToken.h"

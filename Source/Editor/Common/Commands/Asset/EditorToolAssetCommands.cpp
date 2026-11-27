@@ -17,7 +17,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
@@ -314,7 +314,7 @@ namespace sw::editor
     string EditorToolAssetCommands::findInstancePrefabPath( const GameObject* pObject )
     {
         const EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        return pObject != nullptr && pContext != nullptr ? string{ pContext->getSubsystem<EditorWorkspace>().findPrefabPath( pObject ) } : string{};
+        return pObject != nullptr && pContext != nullptr ? string{ pContext->getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ) } : string{};
     }
 
     void EditorToolAssetCommands::collectPrefabOverrides( GameObject* pObject, string_view focusedPrefabPath, string& outPrefabPath,

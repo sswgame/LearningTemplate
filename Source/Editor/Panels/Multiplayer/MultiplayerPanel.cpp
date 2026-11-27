@@ -1,7 +1,7 @@
 /**
  * @file MultiplayerPanel.cpp
  * @brief Multiplayer 창 — 멀티 프로세스 재생을 보는 창 하나입니다. 위쪽의 대상 고르기와, 등록된 탭(`SW_EDITOR_MULTIPLAYER_TAB`)을 그립니다.
- * @details 언리얼 Network Insights · 유니티 Multiplayer Play Mode 창 + Network Simulator 에 해당합니다. 세션은 `EditorContext::getSubsystem<EditorNetPlaySession>()` 하나이고,
+ * @details 언리얼 Network Insights · 유니티 Multiplayer Play Mode 창 + Network Simulator 에 해당합니다. 세션은 `EditorContext::getSubsystem<EditorNetPlaySessionSubsystem>()` 하나이고,
  *          툴바의 Net Mode 드롭다운과 이 창이 같은 세션을 봅니다. 창은 세션을 `MultiplayerSessionViewModel` 로만 보고, 프레임 첫머리에 모은 값과 함께 탭에 넘깁니다(MVVM 계약). 탭은 이 폴더의 `Multiplayer<이름>Tab.cpp` 가 한 줄로 더하고(Session · Conditions),
  *          서버 디버깅의 다음 단위와 확장 모듈도 같은 줄을 씁니다.
  */
@@ -15,7 +15,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
@@ -30,12 +30,12 @@ namespace sw::editor
 {
     /**
      * @class MultiplayerPanel
-     * @brief 대상 고르기와 탭 막대를 그립니다. 세션 갱신(`EditorNetPlaySession::update`)은 이 창이 아니라 툴바가 프레임마다 한다(창을 닫아도 로그가 모인다).
+     * @brief 대상 고르기와 탭 막대를 그립니다. 세션 갱신(`EditorNetPlaySessionSubsystem::update`)은 이 창이 아니라 툴바가 프레임마다 한다(창을 닫아도 로그가 모인다).
      */
     class MultiplayerPanel final : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "multiplayer";
         /** @brief 처음 열 때의 크기(글자 수)입니다. */
         static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 101.0f, 29.0f );

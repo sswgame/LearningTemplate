@@ -6,7 +6,7 @@
 
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -21,9 +21,9 @@ namespace sw::editor
         outState._selectedName.clear();
         outState._content = BoneHierarchyContent::NoSelection;
 
-        EditorWorkspace& workspace    = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>();
-        outState._selectedName        = workspace.getSelectedObjectName();
-        const uint64 selectedObjectID = workspace.getSelectedObjectID();
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>();
+        outState._selectedName              = workspace.getSelectedObjectName();
+        const uint64 selectedObjectID       = workspace.getSelectedObjectID();
         if ( outState._selectedName.empty() || selectedObjectID == 0 )
             return;
 

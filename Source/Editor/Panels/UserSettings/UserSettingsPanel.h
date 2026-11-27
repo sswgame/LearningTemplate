@@ -24,7 +24,7 @@ namespace sw::editor
     class UserSettingsPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "user_settings";
 
         UserSettingsPanel();
@@ -39,8 +39,8 @@ namespace sw::editor
         EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( 125.0f, 28.0f ); }
 
     private:
-        void drawToolbar( UserSettingsManager& settings );
-        void drawSettingRow( UserSettingsManager& settings, const UserSettingDef& def );
+        void drawToolbar( UserSettingsManager& userSettings );
+        void drawUserSettingsRow( UserSettingsManager& userSettings, const UserSettingDef& def );
 
     private:
         uint32 _selectedCategory;

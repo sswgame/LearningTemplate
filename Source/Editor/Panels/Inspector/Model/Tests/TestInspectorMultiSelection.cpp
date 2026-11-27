@@ -6,7 +6,7 @@
 #include "Editor/Common/Commands/Scene/EditorMultiEdit.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Inspector/Model/InspectorMultiSelection.h"
 
@@ -105,8 +105,8 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
     SW_REQUIRE_NOT_NULL( sw::editor::findSubsystem<sw::SceneManager>() ); // 없으면 기록이 남지 않아 아래가 뜻이 없다
     sw::editor::EditorContext* pContext = sw::editor::findSubsystem<sw::editor::EditorContext>();
     SW_REQUIRE_NOT_NULL( pContext );
-    sw::editor::EditorWorkspace& workspace = pContext->getSubsystem<sw::editor::EditorWorkspace>();
-    const bool                   bWasDirty = workspace.isSceneDirty();
+    sw::editor::EditorWorkspaceSubsystem& workspace = pContext->getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
+    const bool                            bWasDirty = workspace.isSceneDirty();
 
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }

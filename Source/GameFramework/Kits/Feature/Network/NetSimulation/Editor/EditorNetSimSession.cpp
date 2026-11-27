@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
-#include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
+#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneManager.h"

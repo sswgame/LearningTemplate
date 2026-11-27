@@ -4,7 +4,7 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistory.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
 namespace sw::editor
@@ -36,7 +36,7 @@ namespace sw::editor
     {
         if ( _pStack == nullptr )
         {
-            _pOwnStack = make_unique<CommandStack>( EditorUndoHistory::readConfiguredLimit( getEditorToolDefaults() ) );
+            _pOwnStack = make_unique<CommandStack>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) );
             _pStack    = _pOwnStack.get();
         }
         return *_pStack;

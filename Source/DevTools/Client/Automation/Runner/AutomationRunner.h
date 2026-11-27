@@ -131,7 +131,7 @@ namespace sw
     class SW_DEVTOOLS_API AutomationRunner final : public IAutomationStepContext
     {
     public:
-        /** @param pLogPolicy 세션 수명의 로그 판정(`AutomationSession::getLogPolicy`) — 판정이 빌려 쓴다. */
+        /** @param pLogPolicy 세션 수명의 로그 판정(`AutomationSessionSubsystem::getLogPolicy`) — 판정이 빌려 쓴다. */
         explicit AutomationRunner( shared_ptr<AutomationLogPolicy> pLogPolicy );
         ~AutomationRunner() override;
 

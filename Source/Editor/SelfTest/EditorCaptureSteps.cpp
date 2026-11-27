@@ -21,9 +21,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Backend/EditorUICapture.h"
+#include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateStore.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/SelfTest/EditorScenarioStepValidation.h"
 #include "Editor/SelfTest/EditorStabilityWait.h"
 
@@ -58,7 +58,7 @@ namespace sw::editor
                 uint32                _ticket{ 0 };
             };
 
-            /** @brief 직전 프레임에 그린 창들의 위치 · 크기 · 내용 크기 · 스크롤 지문입니다. 잘린 창 세기(`EditorUICapture`)와 같은 창을 본다. */
+            /** @brief 직전 프레임에 그린 창들의 위치 · 크기 · 내용 크기 · 스크롤 지문입니다. 잘린 창 세기(`EditorUICaptureSubsystem`)와 같은 창을 본다. */
             static uint64 computeLayoutHash()
             {
                 const ImGuiContext* pContext = ImGui::GetCurrentContext();
@@ -88,7 +88,7 @@ namespace sw::editor
 
             /**
              * @struct Session
-             * @brief 위 목록의 값입니다. 주인은 `EditorStateStore` 라 컨텍스트와 함께 생기고 사라진다.
+             * @brief 위 목록의 값입니다. 주인은 `EditorStateSubsystem` 라 컨텍스트와 함께 생기고 사라진다.
              * @details 단계 함수는 상태를 받지 못하는 함수 포인터라 `findSubsystem` 으로 저장소를 찾는다. 정적 변수에 두면 서비스 접근 게이트가 못 보고, 컨텍스트가 바뀌어도 이전 요청 번호가 남는다.
              *          저장소는 컨텍스트와 함께 이미 있다 — `SW_EDITOR_SUBSYSTEM` 은 첫 에디터 프레임 앞에야 생겨 시나리오의 첫 프레임 단계가 못 찾았다.
              *          이 형은 이 파일 밖에서 찾을 수 없다(익명 이름공간).
@@ -101,7 +101,7 @@ namespace sw::editor
             /** @brief 지금 에디터 범위의 세션입니다. 에디터 컨텍스트가 없으면 nullptr 입니다. */
             static Session* findSession()
             {
-                EditorStateStore* pStore = editor::findSubsystem<EditorStateStore>();
+                EditorStateSubsystem* pStore = editor::findSubsystem<EditorStateSubsystem>();
                 return pStore != nullptr ? &pStore->get<Session>() : nullptr;
             }
 
@@ -139,8 +139,8 @@ namespace sw::editor
             /** @brief 처음 차례가 오면 캡처를 요청하고, 결과가 나올 때까지 붙잡습니다. */
             static AutomationStepHold holdCapture( IAutomationStepContext& runner, const AutomationStep& step, InputManager& input )
             {
-                EditorUICapture* const pCapture = findSubsystem<EditorUICapture>();
-                Session* const         pSession = findSession();
+                EditorUICaptureSubsystem* const pCapture = findSubsystem<EditorUICaptureSubsystem>();
+                Session* const                  pSession = findSession();
                 if ( pCapture == nullptr || pSession == nullptr )
                     return AutomationStepHold::Run; // 단계가 돌며 실패를 적는다
                 PendingCapture* pPending = findPending( step );
@@ -230,10 +230,10 @@ namespace sw::editor
 
             static bool runCapture( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                EditorUICapture* const pCapture = findSubsystem<EditorUICapture>();
-                PendingCapture* const  pPending = findPending( step );
-                EditorUICaptureResult  result{};
-                const bool             bHasResult = pCapture != nullptr && pPending != nullptr && pPending->_bRequested && pCapture->findResult( pPending->_ticket, result );
+                EditorUICaptureSubsystem* const pCapture = findSubsystem<EditorUICaptureSubsystem>();
+                PendingCapture* const           pPending = findPending( step );
+                EditorUICaptureResult           result{};
+                const bool                      bHasResult = pCapture != nullptr && pPending != nullptr && pPending->_bRequested && pCapture->findResult( pPending->_ticket, result );
                 if ( pPending != nullptr )
                 {
                     vector<PendingCapture>& listPending = findSession()->_listPending; // 항목을 찾았으므로 세션이 있다
@@ -263,7 +263,7 @@ namespace sw::editor
     /** @brief 캡처의 파일 쓰기(워커)가 남았으면 시나리오 끝을 미룬다 - 단계 사이에는 막지 않는다. 다음 단계가 파일을 지우거나 쓰기 실패 로그가 다음 시나리오에 떨어지지 않게 한다. */
     static AutomationReadiness readCaptureFileWrites()
     {
-        const EditorUICapture* pCapture = findSubsystem<EditorUICapture>(); // 선택: 편집기를 켜지 않은 실행에는 없다
+        const EditorUICaptureSubsystem* pCapture = findSubsystem<EditorUICaptureSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
         if ( pCapture == nullptr )
             return AutomationReadiness::notApplicable();
         return pCapture->isWritingFiles() ? AutomationReadiness::waiting( 0, "editor UI capture files are being written" ) : AutomationReadiness::ready();

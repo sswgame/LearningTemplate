@@ -8,7 +8,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -20,7 +20,7 @@ SW_TEST_CASE( EditorUIFrameOrderTest, MenusReadValuesPublishedBeforeTheUIFrame )
 {
     sw::editor::EditorContext* pContext = sw::editor::findSubsystem<sw::editor::EditorContext>();
     SW_REQUIRE_NOT_NULL( pContext );
-    sw::editor::EditorCommandRegistry& registry = pContext->getSubsystem<sw::editor::EditorCommandRegistry>();
+    sw::editor::EditorCommandSubsystem& registry = pContext->getSubsystem<sw::editor::EditorCommandSubsystem>();
 
     sw::editor::EditorCommandGUI::registerDefaults();                                      // 모듈 리로드 · 기동과 같은 다시 만들기
     const sw::editor::EditorCommandDesc* pDesc = registry.find( "editor.commandPalette" ); // 켜짐 조건 없는 전역 명령(기본 표)

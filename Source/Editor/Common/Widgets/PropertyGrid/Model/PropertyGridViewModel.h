@@ -92,7 +92,7 @@ namespace sw::editor
     struct PropertyEditTarget;
 
     class PropertyGridFavorites;
-    class PropertyDrawerRegistry;
+    class PropertyDrawerSubsystem;
 } // namespace sw::editor
 
 namespace sw::editor
@@ -213,7 +213,7 @@ namespace sw::editor
 
         // ------------------------------------------------------------------------------
         // 명령: 값을 바꾸는 한 길. 행 번호로 받아 편집 요청(`PropertyEditRequest`: 경로 · 종류 · 새 값)으로 바꾼다. 씬 대상은 요청을 게임 단계에 넘기고
-        // (UI 프레임은 씬 메모리에 쓰지 않는다 — 적용 · 알림은 `EditorCommandRegistry::requestSceneEdit` 의 실행이 한다), 넘기기 전에 편집 구간을 연다
+        // (UI 프레임은 씬 메모리에 쓰지 않는다 — 적용 · 알림은 `EditorCommandSubsystem::requestSceneEdit` 의 실행이 한다), 넘기기 전에 편집 구간을 연다
         // (`PropertyEditSpan` — 대상마다 그 프로퍼티의 값 글만 찍는다). 구간은 위젯이 풀리면 한 단계로 오른다. 씬 밖 대상은 바로 적용하고 `_onEdited` 로 알린다
         // ------------------------------------------------------------------------------
         /**
@@ -320,7 +320,7 @@ namespace sw::editor
         // 창구
         // ------------------------------------------------------------------------------
         /** @brief 프로퍼티 타입별 그리기 확장 관리자입니다(에디터 컨텍스트 서브시스템). View 가 작업 공간 헤더를 보지 않고 찾는 길이다. */
-        static PropertyDrawerRegistry& getPropertyManager();
+        static PropertyDrawerSubsystem& getPropertyManager();
         /** @brief @p scope 씬의 오브젝트 @p objectID 입니다. 미리보기 범위는 지금 겨눈 미리보기 선택의 씬이고, 겨눈 창이 미리보기가 아니거나 없으면 nullptr 입니다. */
         static GameObject* findSceneObject( EditorPropertyGridScope scope, uint64 objectID );
         /** @brief 리플렉션 타입 레지스트리입니다. */

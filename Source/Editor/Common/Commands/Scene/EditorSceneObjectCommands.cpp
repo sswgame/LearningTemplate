@@ -12,7 +12,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Commands/EditorCommandIDs.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Common/Commands/Scene/EditorTransformCommands.h"
@@ -20,9 +20,9 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 
@@ -168,7 +168,7 @@ namespace sw::editor
                 return EditorSceneObjectCommands::findTargetComponent( target, pOwner ) != nullptr;
             }
 
-            static EditorWorkspace& getWorkspace() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspace>(); }
+            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>(); }
 
             static void runCopyComponent( const EditorCommandTarget& target )
             {
@@ -181,9 +181,9 @@ namespace sw::editor
             /** @brief 복사한 컴포넌트가 대상과 같은 타입이면 true 입니다(값 붙여 넣기). */
             static bool canPasteComponentValues( const EditorCommandTarget& target )
             {
-                GameObject*            pOwner     = nullptr;
-                const Component*       pComponent = EditorSceneObjectCommands::findTargetComponent( target, pOwner );
-                const EditorWorkspace& workspace  = getWorkspace();
+                GameObject*                     pOwner     = nullptr;
+                const Component*                pComponent = EditorSceneObjectCommands::findTargetComponent( target, pOwner );
+                const EditorWorkspaceSubsystem& workspace  = getWorkspace();
                 if ( pComponent == nullptr || workspace.hasCopiedComponent() == false )
                     return false;
                 return workspace.getCopiedComponentTypeName() == pComponent->getTypeName().c_str();
@@ -235,7 +235,7 @@ namespace sw::editor
                 if ( pComponent == nullptr )
                     return;
                 // 인스펙터 편집과 같은 규칙(`PropertyGridObjectEdit`) — 정지 상태면 되돌리기 기록과 dirty, 플레이 중이면 사본을 바로 바꾼다.
-                const bool           bRecord        = EditorPlaySession::areSceneEditsAllowed();
+                const bool           bRecord        = EditorPlaySessionSubsystem::areSceneEditsAllowed();
                 const ObjectSnapshot beforeSnapshot = bRecord ? EditorTransaction::captureSnapshot( pOwner ) : ObjectSnapshot{};
                 (void)pOwner->moveComponent( pComponent, direction ); // 끝 · 주 씬 컴포넌트면 그대로 — 켜짐 조건이 이미 막는다
                 if ( bRecord )
@@ -313,7 +313,7 @@ namespace sw::editor
         GameObjectManager* pManager = pOwner->getMutableManager();
         if ( pManager == nullptr )
             (void)pOwner->removeComponent( pComponent ); // 실패는 removeComponent 가 알리고 카드가 남는다
-        else if ( EditorPlaySession::areSceneEditsAllowed() )
+        else if ( EditorPlaySessionSubsystem::areSceneEditsAllowed() )
             (void)EditorSceneCommands::destroyComponent( transaction, pManager, pOwner, pComponent ); // 기록과 dirty 를 남긴다. 지울 수 없으면 그대로다
         else
             pManager->destroyComponent( pComponent ); // 플레이 사본이므로 Stop 이 되돌린다
@@ -387,7 +387,7 @@ namespace sw::editor
             static bool runAddComponent( const vector<string>& listArgument, string& outReply )
             {
                 // 사람이 인스펙터의 "Add Component" 로 하는 일과 같다. 대상 창의 선택에 추가하고, 미리보기 창이면 기록도 그 창의 스택에 남긴다.
-                const EditorSelection* pSelection = editor::getFocusedSelection();
+                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
                 if ( listArgument.size() != 1 || pSelection == nullptr )
                     return false;
                 vector<GameObject*> listSelected;

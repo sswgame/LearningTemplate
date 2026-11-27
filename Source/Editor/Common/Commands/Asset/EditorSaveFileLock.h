@@ -13,7 +13,7 @@ namespace sw::editor
 {
     /**
      * @struct EditorSaveFileLock
-     * @brief 잠금은 에디터 범위의 상태가 쥐고, 그 상태가 사라질 때(시나리오 통과 · 실패 · 시간 초과 · 창 닫힘의 종료, 체인 단계 초기화의 `EditorStateStore::resetAll`) 쓰기를 되돌린다.
+     * @brief 잠금은 에디터 범위의 상태가 쥐고, 그 상태가 사라질 때(시나리오 통과 · 실패 · 시간 초과 · 창 닫힘의 종료, 체인 단계 초기화의 `EditorStateSubsystem::resetAll`) 쓰기를 되돌린다.
      * @details 잠그기 전에 목록을 프로세스마다 하나인 장부 파일(자동화 출력 폴더)에 먼저 적는다 — 프로세스가 죽어 소멸자가 돌지 못해도 다음 잠금 · 체인 단계 초기화(`releaseStaleLocks`)가 푼다.
      *          예전에는 명령이 잠금을 상태에만 두어, 시나리오가 `panel.unlockSaveFiles` 전에 끊기면 저장소의 설정 파일이 읽기 전용으로 남았다.
      *          유니티 테스트의 `TearDown` · 언리얼 Automation 의 정리 단계처럼 단계가 어떻게 끝나든 부작용을 되돌리는 자리다.

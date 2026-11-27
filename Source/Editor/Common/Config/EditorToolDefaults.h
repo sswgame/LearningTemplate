@@ -41,7 +41,7 @@ namespace sw::editor
         PROPERTY( Required )
         DataPath _inputReplayFile; ///< 입력 맵 패널의 리플레이 탭이 처음 가리키는 .swreplay 파일(에셋 경로)
         PROPERTY( Required )
-        DataPath _editorInputMap; ///< 에디터 단축키 · 몸짓의 입력 맵(에셋 경로, `EditorInputActions` — 패널마다 레이어)
+        DataPath _editorInputMap; ///< 에디터 단축키 · 몸짓의 입력 맵(에셋 경로, `EditorInputActionSubsystem` — 패널마다 레이어)
 
         PROPERTY( Required )
         float4 _clearColor{}; ///< 씬 뷰 · 게임 뷰 렌더 타깃 클리어 색
@@ -68,7 +68,7 @@ namespace sw::editor
 
         /**
          * @brief 실행 중에 다시 읽을 애셋 확장자입니다. 비우면 처리기가 있는 확장자 전부를 봅니다.
-         * @details 무엇을 감시할지는 설정이 정하고, 다시 읽는 방법이 있는지는 코드가 정합니다(`AssetHotReload` 의 처리기 테이블).
+         * @details 무엇을 감시할지는 설정이 정하고, 다시 읽는 방법이 있는지는 코드가 정합니다(`AssetHotReloadSubsystem` 의 처리기 테이블).
          *          처리기가 없는 확장자를 적으면 경고를 남기고 뺍니다. 감시만 하고 아무 일도 하지 않는 항목을 만들지 않습니다.
          *          변경이 쏟아지는 폴더를 잠시 빼고 싶을 때 이 목록을 좁히면 됩니다.
          */
@@ -77,7 +77,7 @@ namespace sw::editor
 
         /**
          * @brief 에디터 시드 파일의 절대 경로입니다 — 프로젝트 루트(`ProcessRoots::_project`) 아래 `config::kFileRuntimeEditorToolDefaults`(Config/Editor/editortooldefaults.json).
-         * @details 읽기(`loadFromHost`)와 리로드 판정(`EditorToolDefaultsReload`)이 이 하나로 같은 자리를 본다(R7).
+         * @details 읽기(`loadFromHost`)와 리로드 판정(`EditorToolDefaultsReloadSubsystem`)이 이 하나로 같은 자리를 본다(R7).
          */
         [[nodiscard]] static AbsolutePath getHostPath();
 

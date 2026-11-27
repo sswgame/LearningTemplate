@@ -18,9 +18,9 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/Workspace/EditorExtensionSubsystems.h"
+#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/SelfTest/EditorScenarioStepValidation.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -50,14 +50,14 @@ namespace sw::editor
     namespace
     {
         /**
-         * @class EditorSelfTestStepState
+         * @class EditorSelfTestStepSubsystem
          * @brief 시나리오 단계 `EditorSelfTest` 가 시작시킨 실행의 단계입니다. 단계는 한 번에 하나만 돈다(자체 테스트 실행도 하나뿐이다).
          * @details 에디터 서브시스템이라 컨텍스트와 함께 생기고 사라진다 — 정적 칸이면 컨텍스트를 새로 만들어도 지난 단계 주소가 남는다.
          */
-        class EditorSelfTestStepState final : public EditorSubsystem
+        class EditorSelfTestStepSubsystem final : public EditorSubsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName  = "EditorSelfTestStepState";
+            static constexpr const utf8* kSubsystemName  = "EditorSelfTestStepSubsystem";
             static constexpr int32       kSubsystemOrder = 9510; ///< 자체 테스트 세션(9500) 뒤
 
             const AutomationStep* _pRequestedStep{ nullptr }; ///< 실행을 청한 단계(빌림 — 시나리오가 단계를 든다)
@@ -77,7 +77,7 @@ namespace sw::editor
 
             /**
              * @brief 위젯 레이블 기록을 시작합니다(모든 에디터 단계의 준비 함수). 레이블은 기록을 켠 뒤에 그린 위젯만 기록됩니다.
-             * @details 시나리오는 첫 에디터 프레임 앞에 시작하므로 켜는 곳(`EditorStateStore`)은 컨텍스트와 함께 이미 있어야 하고, 없으면(에디터가 꺼진 실행) 켠 척하지 않고 오류로 멈춘다.
+             * @details 시나리오는 첫 에디터 프레임 앞에 시작하므로 켜는 곳(`EditorStateSubsystem`)은 컨텍스트와 함께 이미 있어야 하고, 없으면(에디터가 꺼진 실행) 켠 척하지 않고 오류로 멈춘다.
              *          예전에는 검사 함수가 켜면서 결과를 버려, 켜는 곳이 아직 없던 때의 호출이 조용히 사라져 모든 클릭이 "no editor widget is marked" 로 졌다.
              */
             [[nodiscard]] static expected<void> prepareMarks( IAutomationStepContext& /*runner*/, const AutomationStep& /*step*/ )
@@ -699,7 +699,7 @@ namespace sw::editor
 
             static AutomationStepHold holdUntilSelfTestsEnd( IAutomationStepContext& runner, const AutomationStep& step, InputManager& input )
             {
-                EditorSelfTestStepState* const pState = findSubsystem<EditorSelfTestStepState>();
+                EditorSelfTestStepSubsystem* const pState = findSubsystem<EditorSelfTestStepSubsystem>();
                 if ( pState == nullptr )
                     return AutomationStepHold::Run; // 에디터 컨텍스트가 없다 - 단계가 결과 없음으로 진다
                 if ( pState->_pRequestedStep != &step )
@@ -715,8 +715,8 @@ namespace sw::editor
 
             static bool runSelfTest( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                EditorSelfTestStepState* const pState     = findSubsystem<EditorSelfTestStepState>();
-                const bool                     bRequested = pState != nullptr && pState->_pRequestedStep == &step;
+                EditorSelfTestStepSubsystem* const pState     = findSubsystem<EditorSelfTestStepSubsystem>();
+                const bool                         bRequested = pState != nullptr && pState->_pRequestedStep == &step;
                 if ( pState != nullptr )
                     pState->_pRequestedStep = nullptr;
                 const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
@@ -741,7 +741,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SUBSYSTEM( EditorSelfTestStepState, EditorSelfTestStepState::kSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( EditorSelfTestStepSubsystem, EditorSelfTestStepSubsystem::kSubsystemOrder );
 
     SW_AUTOMATION_STEP( editorClick, EditorScenarioStepValidation::kClickKind, &EditorScenarioStepsInternal::runClick, &EditorScenarioStepValidation::validateClick, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorClickParams> ) );
     SW_AUTOMATION_STEP( editorDrag, EditorScenarioStepValidation::kDragKind, &EditorScenarioStepsInternal::runDrag, &EditorScenarioStepValidation::validateDrag, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorDragParams> ) );

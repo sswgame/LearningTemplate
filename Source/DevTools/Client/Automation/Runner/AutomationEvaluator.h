@@ -77,7 +77,7 @@ namespace sw
     class SW_DEVTOOLS_API AutomationEvaluator
     {
     public:
-        /** @param pLogPolicy 세션 수명의 로그 판정(`AutomationSession` 이 든다 — 콘솔도 같은 것을 읽는다). 비면 부른 쪽의 잘못이다. */
+        /** @param pLogPolicy 세션 수명의 로그 판정(`AutomationSessionSubsystem` 이 든다 — 콘솔도 같은 것을 읽는다). 비면 부른 쪽의 잘못이다. */
         explicit AutomationEvaluator( shared_ptr<AutomationLogPolicy> pLogPolicy );
         /** @brief 이 단계의 선언 · 허용을 지운다 — 단계 사이의 줄은 어느 시나리오의 선언도 아니다. */
         ~AutomationEvaluator();

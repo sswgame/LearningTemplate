@@ -8,7 +8,7 @@
 #include "Core/Task/TaskManager.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReload.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 #include "Engine/Content/AssetPaths.h"
 
@@ -24,7 +24,7 @@ namespace sw::editor
     {
     }
 
-    void AssetReferenceTracker::update( uint64 contentChangeSerial, AssetHotReload& changeSource )
+    void AssetReferenceTracker::update( uint64 contentChangeSerial, AssetHotReloadSubsystem& changeSource )
     {
         EditorAssetIndexData data{};
         const EditorJobPoll  poll = _job.take( data );
@@ -60,7 +60,7 @@ namespace sw::editor
             _index.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), { string( assetID ) } );
     }
 
-    void AssetReferenceTracker::restartPendingScan( uint64 contentChangeSerial, AssetHotReload& changeSource )
+    void AssetReferenceTracker::restartPendingScan( uint64 contentChangeSerial, AssetHotReloadSubsystem& changeSource )
     {
         // 대기 여부를 따로 읽지 않고 꺼내 본다 — 막 끝난 낡은 결과는 여기서 버려지고, 아직 도는 스캔은 새 요청이 그 세대를 버린다.
         EditorAssetIndexData staleData{};
@@ -74,7 +74,7 @@ namespace sw::editor
         return _index.isReady() && bNoScanSinceChange;
     }
 
-    void AssetReferenceTracker::requestScan( uint64 contentChangeSerial, AssetHotReload& changeSource )
+    void AssetReferenceTracker::requestScan( uint64 contentChangeSerial, AssetHotReloadSubsystem& changeSource )
     {
         _scanSerial     = contentChangeSerial;
         _bScanRequested = SW_TRUE;

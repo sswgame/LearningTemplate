@@ -12,7 +12,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationRunTitleTracker.h"
-#include "DevTools/DebugDraw/DebugDrawQueue.h"
+#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"

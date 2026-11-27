@@ -4,7 +4,7 @@
 #include "Editor/Common/Workspace/Undo/EditorUndoCommands.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 namespace sw::editor
@@ -16,7 +16,7 @@ namespace sw::editor
             /** @brief 편집 잠금이 풀려 있으면 포커스 창의 스택, 아니면 nullptr 입니다. */
             static CommandStack* findUnlockedStack()
             {
-                if ( EditorPlaySession::areSceneEditsAllowed() == false )
+                if ( EditorPlaySessionSubsystem::areSceneEditsAllowed() == false )
                     return nullptr;
                 return getFocusedCommandStack();
             }

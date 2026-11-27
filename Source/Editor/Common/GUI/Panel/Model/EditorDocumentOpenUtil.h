@@ -13,7 +13,7 @@
 
 namespace sw::editor
 {
-    class EditorWorkspace;
+    class EditorWorkspaceSubsystem;
     struct EditorAssetMoveEvent;
 
     /**
@@ -51,7 +51,7 @@ namespace sw::editor
          * @brief 문서 교체를 취소한 뒤 포커스를 지금 문서(@p loaded)로 되돌립니다. 열린 문서가 없으면 포커스를 비웁니다.
          * @details 포커스를 그대로 두면 다음 그리기가 또 새 문서로 보고 같은 확인 창을 띄워, 취소가 듣지 않는다.
          */
-        static void restoreFocusAfterCancel( EditorWorkspace& workspace, const string& loaded );
+        static void restoreFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded );
 
         /**
          * @brief 에셋 옮김 @p event 로 연 문서 경로 @p inoutLoaded 와 최근 목록 @p inoutListRecent 를 새 id 로 고칩니다(감사 P0-4).

@@ -21,7 +21,7 @@ namespace sw::editor
     {
         struct EditorPreferencesRegistryInternal
         {
-            using SettingsRegistry = EditorExtensionRegistry<EditorPreferencesRegistration>;
+            using PreferencesRegistry = EditorExtensionRegistry<EditorPreferencesRegistration>;
 
             /** @brief @p pCurrent 가 기본과 다른 프로퍼티를 @p object 에 담습니다. 담은 수입니다. */
             static uint32 writeDifference( const JSONValue& object, const TypeInfo& type, const void* pCurrent, const void* pDefault )
@@ -82,10 +82,10 @@ namespace sw::editor
 {
     EditorUserFileResult EditorPreferencesStore::loadAll( const AbsolutePath& filePath )
     {
-        using SettingsRegistry = EditorPreferencesRegistryInternal::SettingsRegistry;
-        for ( uint32 index = 0; index < SettingsRegistry::getCount(); ++index )
+        using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
+        for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
-            const EditorPreferencesRegistration& registration = SettingsRegistry::getAt( index );
+            const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
             if ( registration._pfnGetType() != nullptr )
                 EditorPreferencesRegistryInternal::markLoaded( registration );
         }
@@ -102,7 +102,7 @@ namespace sw::editor
         const JSONValue root = document.getRoot();
         for ( const string& sectionID : root.getMemberNames() )
         {
-            const EditorPreferencesRegistration* pRegistration = EditorPreferencesRegistryInternal::SettingsRegistry::find( sectionID );
+            const EditorPreferencesRegistration* pRegistration = EditorPreferencesRegistryInternal::PreferencesRegistry::find( sectionID );
             if ( pRegistration == nullptr || pRegistration->_pfnGetType() == nullptr )
             {
                 SW_LOG_WARNING_ID( "EditorPreferences.EditorPreferencesUnknownSection", "Editor preferences: unknown section '%#' skipped (its module may be off)", sectionID.c_str() );
@@ -115,11 +115,11 @@ namespace sw::editor
 
     uint32 EditorPreferencesStore::loadNewSections( const AbsolutePath& filePath )
     {
-        using SettingsRegistry = EditorPreferencesRegistryInternal::SettingsRegistry;
+        using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
         vector<const EditorPreferencesRegistration*> listPending;
-        for ( uint32 index = 0; index < SettingsRegistry::getCount(); ++index )
+        for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
-            const EditorPreferencesRegistration& registration = SettingsRegistry::getAt( index );
+            const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
             if ( registration._pfnGetType() == nullptr || EditorPreferencesRegistryInternal::isLoaded( registration ) )
                 continue;
             EditorPreferencesRegistryInternal::markLoaded( registration );
@@ -149,10 +149,10 @@ namespace sw::editor
 
     bool EditorPreferencesStore::hasNewSections()
     {
-        using SettingsRegistry = EditorPreferencesRegistryInternal::SettingsRegistry;
-        for ( uint32 index = 0; index < SettingsRegistry::getCount(); ++index )
+        using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
+        for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
-            const EditorPreferencesRegistration& registration = SettingsRegistry::getAt( index );
+            const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
             if ( registration._pfnGetType() != nullptr && EditorPreferencesRegistryInternal::isLoaded( registration ) == false )
                 return true;
         }
@@ -166,7 +166,7 @@ namespace sw::editor
         JSONDocument            document;
         const JSONValue         root = document.makeObject();
         [[maybe_unused]] uint32 keyCount{ 0 }; // Shipping 은 SW_LOG_INFO 가 빠져 쓰는 곳이 없다
-        using SettingsRegistry = EditorPreferencesRegistryInternal::SettingsRegistry;
+        using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
         // 지금 등록되지 않은 섹션(먼저 내려간 모듈 — 모듈이 내려갈 때마다 저장한다)은 파일에 있던 그대로 둔다. 등록된 섹션만으로 새로 쓰면
         // 종료 중 앞서 내려간 모듈의 값이 지워져 다시 켜면 기본값이었다(테마 액센트 — statedir/savedstate).
         JSONDocument previous;
@@ -175,18 +175,18 @@ namespace sw::editor
             for ( const string& sectionID : previous.getRoot().getMemberNames() )
             {
                 bool bRegistered = false;
-                for ( uint32 index = 0; index < SettingsRegistry::getCount() && bRegistered == false; ++index )
+                for ( uint32 index = 0; index < PreferencesRegistry::getCount() && bRegistered == false; ++index )
                 {
-                    const EditorPreferencesRegistration& registration = SettingsRegistry::getAt( index );
+                    const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
                     bRegistered                                       = registration._pfnGetType() != nullptr && sectionID == registration._pID;
                 }
                 if ( bRegistered == false )
                     root.set( sectionID ).assignFrom( previous.getRoot().get( sectionID ) );
             }
         }
-        for ( uint32 index = 0; index < SettingsRegistry::getCount(); ++index )
+        for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
-            const EditorPreferencesRegistration& registration = SettingsRegistry::getAt( index );
+            const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
             const TypeInfo*                      pType        = registration._pfnGetType();
             if ( pType == nullptr )
                 continue;
@@ -256,8 +256,8 @@ namespace sw::editor
     uint32 EditorPreferencesStore::countSavedKeys( const AbsolutePath& filePath )
     {
         JSONDocument document;
-        const bool   bUnreadableSettingsFile = FileUtil::isRegularFile( filePath ) == false || document.loadFromFile( filePath ) == false || document.getRoot().isObject() == false;
-        if ( bUnreadableSettingsFile )
+        const bool   bUnreadablePreferencesFile = FileUtil::isRegularFile( filePath ) == false || document.loadFromFile( filePath ) == false || document.getRoot().isObject() == false;
+        if ( bUnreadablePreferencesFile )
             return 0;
         uint32 keyCount{ 0 };
         for ( const string& sectionID : document.getRoot().getMemberNames() )
@@ -292,10 +292,10 @@ namespace sw::editor
 
     const EditorPreferencesRegistration& getPreferencesRegistration( const TypeInfo* pType )
     {
-        using SettingsRegistry = EditorPreferencesRegistryInternal::SettingsRegistry;
-        for ( uint32 index = 0; index < SettingsRegistry::getCount(); ++index )
+        using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
+        for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
-            const EditorPreferencesRegistration& registration = SettingsRegistry::getAt( index );
+            const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
             if ( pType != nullptr && registration._pfnGetType() == pType )
                 return registration;
         }

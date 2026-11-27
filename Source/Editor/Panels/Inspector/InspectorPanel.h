@@ -21,7 +21,7 @@ namespace sw::editor
     class InspectorPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelManager::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "inspector";
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Inspector";
@@ -89,7 +89,7 @@ namespace sw::editor
          * @brief 고른 임포트 원본의 Import Settings 절을 그립니다 — 칸마다 해석한 값과 출처(폴더 규칙 · 예외), 예외는 되돌리기 단추. 값을 고치면 서술에 차이를 쓴다.
          * @details 표식 `inspector.import.<키>`(값 입력란) · `inspector.import.revert.<키>`. 글은 규칙 파일 JSON 값 꼴로 친다(`false` · `"raw"`).
          */
-        void drawImportSettings();
+        void drawImportOptions();
 
     private:
         /** @brief 리플렉션 프로퍼티, 메서드, 이벤트를 그립니다. 검색 입력란을 포함하며, 컴포넌트와 오브젝트마다 대상을 바꿔 호출합니다. */

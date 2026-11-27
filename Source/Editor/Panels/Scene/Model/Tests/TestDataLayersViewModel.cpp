@@ -5,7 +5,7 @@
 
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Scene/Model/DataLayersViewModel.h"
 
@@ -41,11 +41,11 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
     SW_REQUIRE_NOT_NULL( pScene );
     sw::editor::EditorContext* pContext = sw::editor::findSubsystem<sw::editor::EditorContext>();
     SW_REQUIRE_NOT_NULL( pContext );
-    sw::editor::EditorWorkspace& workspace = pContext->getSubsystem<sw::editor::EditorWorkspace>();
-    const bool                   bWasDirty = workspace.isSceneDirty();
-    const sw::SceneSettings      original  = pScene->getSceneSettings();
-    sw::SceneSettings            withProbe = original;
-    sw::SceneDataLayerDef        probe{};
+    sw::editor::EditorWorkspaceSubsystem& workspace = pContext->getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
+    const bool                            bWasDirty = workspace.isSceneDirty();
+    const sw::SceneSettings               original  = pScene->getSceneSettings();
+    sw::SceneSettings                     withProbe = original;
+    sw::SceneDataLayerDef                 probe{};
     probe._name             = Internal::kProbeLayer;
     probe._bInitiallyActive = false;
     withProbe._listDataLayer.push_back( probe );

@@ -36,8 +36,8 @@ namespace sw
 
 namespace sw
 {
-    /** @struct ScenarioRecordSettings @brief 녹화를 시나리오 글로 바꿀 때 쓰는 값입니다. */
-    struct ScenarioRecordSettings
+    /** @struct ScenarioRecordOptions @brief 녹화를 시나리오 글로 바꿀 때 쓰는 값입니다. */
+    struct ScenarioRecordOptions
     {
         /**
          * @brief 단추 단계를 액션 단계로 쓸 때 거꾸로 찾는 입력 맵입니다. nullptr 이면 키 · 단추 단계(`Press` · `Release`)만 씁니다.
@@ -89,13 +89,13 @@ namespace sw
         /** @brief 입력 프레임마다 한 번 부릅니다. 같은 입력 프레임에 두 번 불러도 한 번만 기록합니다. */
         void update( const InputManager& input, float32 deltaTime );
         /** @brief 녹화를 멈추고 시나리오 글로 바꿉니다. 녹화 중이 아니면 빈 결과입니다. */
-        ScenarioRecordOutput stop( const ScenarioRecordSettings& settings );
+        ScenarioRecordOutput stop( const ScenarioRecordOptions& settings );
 
         bool   isRecording() const { return _replay.isRecording(); }
         uint32 getFrameCount() const { return _replay.getFrameCount(); }
 
         /** @brief 녹화한 프레임을 시나리오 XML 글로 바꿉니다(순수 함수). */
-        static ScenarioRecordOutput toScenarioXML( const vector<InputReplayFrame>& listFrame, const ScenarioRecordSettings& settings );
+        static ScenarioRecordOutput toScenarioXML( const vector<InputReplayFrame>& listFrame, const ScenarioRecordOptions& settings );
         /** @brief 상대 경로이고 `Saved/Automation/` 아래이며 `..` 이 없고 `.scenario.xml` 로 끝나면 true 입니다. */
         static bool isAllowedOutputPath( string_view path );
         /**

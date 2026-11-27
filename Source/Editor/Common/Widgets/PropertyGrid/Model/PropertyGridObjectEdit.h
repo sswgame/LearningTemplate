@@ -8,7 +8,7 @@
 #include "Core/Foundation/StdHeaders.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySession.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 namespace sw::editor
@@ -30,7 +30,7 @@ namespace sw::editor
         {
             if ( pObj == nullptr )
                 return;
-            if ( EditorPlaySession::getUIState().areSceneEditsAllowed() == false )
+            if ( EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed() == false )
             {
                 edit();
                 return;

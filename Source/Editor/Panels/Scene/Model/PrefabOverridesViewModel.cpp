@@ -7,8 +7,8 @@
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Selection/EditorSelection.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
@@ -52,11 +52,11 @@ namespace sw::editor
 
     void PrefabOverridesViewModel::refreshIfChanged()
     {
-        const GameObject*      pPrimary   = PrefabOverridesViewModelInternal::getPrefabTargetInstance();
-        const uint64           objectID   = pPrimary != nullptr ? pPrimary->getObjectID() : 0;
-        const EditorWorkspace* pWorkspace = editor::findSubsystem<EditorWorkspace>(); // 선택: 셸 없는 테스트 호스트에는 없다
-        const uint32           editSerial = pWorkspace != nullptr ? pWorkspace->getSceneEditSerial() : 0;
-        const bool             bFocus     = EditorAssetTypeRegistry::consumeWorkspaceFocusKey( _lastScanKey, objectID );
+        const GameObject*               pPrimary   = PrefabOverridesViewModelInternal::getPrefabTargetInstance();
+        const uint64                    objectID   = pPrimary != nullptr ? pPrimary->getObjectID() : 0;
+        const EditorWorkspaceSubsystem* pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
+        const uint32                    editSerial = pWorkspace != nullptr ? pWorkspace->getSceneEditSerial() : 0;
+        const bool                      bFocus     = EditorAssetTypeRegistry::consumeWorkspaceFocusKey( _lastScanKey, objectID );
         if ( bFocus == false && editSerial == _scannedEditSerial )
             return;
         _scannedEditSerial = editSerial;

@@ -35,7 +35,7 @@ namespace sw
         /**
          * @brief 추적을 켠 뒤로 센 할당 횟수의 누계입니다. 해제해도 줄지 않습니다.
          * @details "살아 있는 양"(위의 두 값)으로는 프레임 안에서 할당했다가 바로 해제한 것을 볼 수 없습니다. 그것이 churn 이고,
-         *          상용 엔진이 프레임당 할당 수로 감시하는 것입니다. 두 시점의 차이를 프레임 수로 나눠 읽습니다(`FrameProfileSession`).
+         *          상용 엔진이 프레임당 할당 수로 감시하는 것입니다. 두 시점의 차이를 프레임 수로 나눠 읽습니다(`FrameProfileSessionSubsystem`).
          */
         uint64 _totalAllocationCount{ 0 };
         /**

@@ -12,10 +12,10 @@
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
-#include "Editor/Common/Commands/EditorCommandRegistry.h"
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorClipboard.h"
-#include "Editor/Common/SourceControl/EditorSourceControl.h"
+#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
@@ -61,7 +61,7 @@ namespace sw::editor
                 return path.empty() == false && EditorAssetIndex::isTextAsset( path );
             }
 
-            static EditorSourceControl& getSourceControl() { return ContentBrowserViewModel::getSourceControl(); }
+            static EditorSourceControlSubsystem& getSourceControl() { return ContentBrowserViewModel::getSourceControl(); }
 
             static bool canLock( const EditorCommandTarget& target )
             {

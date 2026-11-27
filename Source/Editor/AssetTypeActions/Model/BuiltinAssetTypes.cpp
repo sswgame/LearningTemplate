@@ -106,7 +106,7 @@ namespace sw::editor
          */
         const EditorAssetMatchRule kArrDataRule[] = {
             EditorAssetMatchRule::suffixes( EditorAssetMatchMode::EndsWith, BuiltinAssetTypesInternal::kArrThemeTokenSuffix, SW_COUNT_OF( BuiltinAssetTypesInternal::kArrThemeTokenSuffix ),
-                                            EditorAssetMatchPriority::Suffix, { nullptr, &EditorTheme::importChangedTokenFile } ),
+                                            EditorAssetMatchPriority::Suffix, { nullptr, &EditorThemeSubsystem::importChangedTokenFile } ),
             EditorAssetMatchRule::engineType( SourceStringTable::kAssetType, { "StringTable" } ),
             EditorAssetMatchRule::engineType( TranslationTable::kAssetType, { "StringTable" } ),
             EditorAssetMatchRule::engineType( LocalizationProject::kAssetType, { "StringTable" } ),

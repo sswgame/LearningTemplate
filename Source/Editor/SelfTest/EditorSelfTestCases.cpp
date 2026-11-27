@@ -13,7 +13,7 @@
 #include "Editor/Common/Config/EditorAppearanceConfig.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/GUI/Panel/EditorPanelManager.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Popup/QuickLauncherPopup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -22,9 +22,9 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspace.h"
-#include "Editor/Common/Workspace/Undo/EditorUICommandQueue.h"
-#include "Editor/Common/Workspace/View/EditorRenderViews.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
+#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Panels/Inspector/InspectorPanel.h"
 #include "Editor/Panels/Profiler/ProfilerPanel.h"
 #include "Editor/Panels/Scene/HierarchyPanel.h"
@@ -95,7 +95,7 @@ namespace sw::editor
             {
                 EditorContext&     editorContext = editor::getSubsystem<EditorContext>();
                 GameObjectManager* pManager      = editor::getActiveObjectManager();
-                editorContext.getSubsystem<EditorWorkspace>().clearSelection();
+                editorContext.getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                 GameObject* pObj = ( pManager != nullptr ) ? pManager->findGameObjectByID( objectID ) : nullptr;
                 if ( pObj != nullptr )
                     pManager->destroyGameObject( pObj );
@@ -266,10 +266,10 @@ namespace sw::editor
             {
                 static EditorSelfTestStep runEveryPanelDraws( EditorSelfTestContext& context )
                 {
-                    static constexpr uint32 kStepsPerPanel = 2; // 꺼내기 요청(뒤에 정지 대기) → 확인
-                    EditorContext&          editorContext  = editor::getSubsystem<EditorContext>();
-                    EditorPanelManager&     panels         = editorContext.getSubsystem<EditorPanelManager>();
-                    EveryPanelTestState&    probe          = context.getTestState<EveryPanelTestState>();
+                    static constexpr uint32       kStepsPerPanel = 2; // 꺼내기 요청(뒤에 정지 대기) → 확인
+                    EditorContext&                editorContext  = editor::getSubsystem<EditorContext>();
+                    EditorPanelRegistrySubsystem& panels         = editorContext.getSubsystem<EditorPanelRegistrySubsystem>();
+                    EveryPanelTestState&          probe          = context.getTestState<EveryPanelTestState>();
                     if ( context.getStepIndex() == 0 )
                     {
                         for ( const EditorPanelEntry& entry : panels.getPanels() )
@@ -287,7 +287,7 @@ namespace sw::editor
                     const uint32                     phase = context.getStepIndex() % kStepsPerPanel;
                     if ( phase == 0 )
                     {
-                        editorContext.getSubsystem<EditorWorkspace>().requestOpenPanelByID( item._id );
+                        editorContext.getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( item._id );
                         return EditorSelfTestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
                     }
                     // 앞으로 꺼낸 뒤 정지한 화면에 그 창이 그려졌다(지난 프레임에 살아 있고 그린 정점이 있다) — 탭 뒤에 숨거나 바인더가 틀려 다른 ImGui 컨텍스트로 가면 없다.
@@ -320,7 +320,7 @@ namespace sw::editor
                 EditorContext& editorContext = editor::getSubsystem<EditorContext>();
 
                 uint32 checkedCount{ 0 };
-                for ( const EditorPanelEntry& entry : editorContext.getSubsystem<EditorPanelManager>().getPanels() )
+                for ( const EditorPanelEntry& entry : editorContext.getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
                 {
                     const bool bSkipPanel = entry._pInstance == nullptr || entry._pInstance->isOpen() == false || entry._pInstance->getDefaultDockSlot() == EditorDockSlot::Floating;
                     if ( bSkipPanel )
@@ -504,8 +504,8 @@ namespace sw::editor
                             return EditorSelfTestStep::Done;
                         probe._objectID  = pObj->getObjectID();
                         probe._xmlBefore = *before;
-                        (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<InspectorPanel>( true );
-                        editorContext.getSubsystem<EditorWorkspace>().selectGameObject( pObj );
+                        (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<InspectorPanel>( true );
+                        editorContext.getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj );
                         return EditorSelfTestStep::WaitStable; // 정지는 같은 배치를 두 번 연속 본 뒤라 인스펙터가 적어도 두 번 그렸다
                     }
 
@@ -573,8 +573,8 @@ namespace sw::editor
 
                     HierarchyTestState& probe         = context.getTestState<HierarchyTestState>();
                     EditorContext&      editorContext = editor::getSubsystem<EditorContext>();
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel* pHierarchy = editorContext.getSubsystem<EditorPanelManager>().findPanel<HierarchyPanel>();
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel* pHierarchy = editorContext.getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     if ( context.expect( pHierarchy != nullptr, "no hierarchy panel" ) == false )
                         return EditorSelfTestStep::Done;
 
@@ -624,8 +624,8 @@ namespace sw::editor
 
                     OffscreenRowTestState& probe         = context.getTestState<OffscreenRowTestState>();
                     EditorContext&         editorContext = editor::getSubsystem<EditorContext>();
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel*    pHierarchy = editorContext.getSubsystem<EditorPanelManager>().findPanel<HierarchyPanel>();
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel*    pHierarchy = editorContext.getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     GameObjectManager* pManager   = editor::getActiveObjectManager();
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
                         return EditorSelfTestStep::Done;
@@ -746,20 +746,20 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen( kSceneViewPanelID, false );
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kSceneViewPanelID, false );
                     return EditorSelfTestStep::Continue;
                 }
                 if ( stepIndex > kResizeFrameCount )
                 {
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen( kSceneViewPanelID, true );
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kSceneViewPanelID, true );
                     return EditorSelfTestStep::Done;
                 }
 
                 // 패널과 같은 길로 크기를 보낸 뒤(명령 — 게임 스레드가 이 UI 프레임 뒤에 적용한다) 이 프레임이 받은 텍스처를 그린다. 이 프레임에 놓인 텍스처는 앞 프레임의 스냅샷만 그렸다.
                 const uint32 width  = 256u + ( stepIndex % 2u ) * 64u;
                 const uint32 height = 144u + ( stepIndex % 2u ) * 36u;
-                EditorUICommandQueue::postToEditor( EditorUICommand::makeFitViewTarget( EditorViewKind::Scene, width, height ) );
-                const EditorViewTargetState& view = editorContext.getSubsystem<EditorRenderViews>().getUITargetState( EditorViewKind::Scene );
+                EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitViewTarget( EditorViewKind::Scene, width, height ) );
+                const EditorViewTargetState& view = editorContext.getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Scene );
                 // 렌더 텍스처는 엔진이 렌더 쪽에서 만든다 — 요청한 크기는 다음 UI 프레임의 타깃 값에 보이고, 텍스처는 올라간 프레임부터 그린다(언리얼 `ResizeTarget` 과 같다).
                 // 이 테스트가 지키는 것은 그리던 텍스처를 매 프레임 놓아도 안전하다는 것이다(놓기는 그리기 해제 큐가 그 프레임 뒤로 미룬다).
                 SentSize& sent = context.getTestState<SentSize>();
@@ -824,13 +824,13 @@ namespace sw::editor
                 constexpr uint32      kMaxStepCount    = 30;
 
                 EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                if ( context.expect( editorContext.getSubsystem<EditorRenderViews>().getRHIDevice() != nullptr, "no RHI device" ) == false )
+                if ( context.expect( editorContext.getSubsystem<EditorRenderViewSubsystem>().getRHIDevice() != nullptr, "no RHI device" ) == false )
                     return EditorSelfTestStep::Done;
 
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen( kProfilerPanelID, true );
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kProfilerPanelID, true );
                     return EditorSelfTestStep::Continue;
                 }
 
@@ -842,9 +842,9 @@ namespace sw::editor
                     return EditorSelfTestStep::Continue;
                 }
                 (void)context.expect( pTable != nullptr, "the profiler GPU Memory tab never drew its tracker table" );
-                const RHIMemoryTracker& tracker = editorContext.getSubsystem<EditorRenderViews>().getRHIDevice()->getMemoryTracker();
+                const RHIMemoryTracker& tracker = editorContext.getSubsystem<EditorRenderViewSubsystem>().getRHIDevice()->getMemoryTracker();
                 (void)context.expect( tracker.getTrackedBytes() > 0, "the GPU memory tracker is empty in a running editor" );
-                (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen( kProfilerPanelID, false );
+                (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kProfilerPanelID, false );
                 return EditorSelfTestStep::Done;
             }
 
@@ -937,10 +937,10 @@ namespace sw::editor
                         HWND           hWnd = static_cast<HWND>( IImGuiPlatformBackend::tryGetViewportWin32Handle( ImGui::GetMainViewport() ) );
                         RECT           client{};
                         EditorContext& editorContext         = editor::getSubsystem<EditorContext>();
-                        const bool     bCanProbeWindowGrowth = hWnd != nullptr && GetClientRect( hWnd, &client ) && editorContext.getSubsystem<EditorRenderViews>().getRHIDevice() != nullptr;
+                        const bool     bCanProbeWindowGrowth = hWnd != nullptr && GetClientRect( hWnd, &client ) && editorContext.getSubsystem<EditorRenderViewSubsystem>().getRHIDevice() != nullptr;
                         if ( bCanProbeWindowGrowth )
                         {
-                            const IRHIDevice* pDevice    = editorContext.getSubsystem<EditorRenderViews>().getRHIDevice();
+                            const IRHIDevice* pDevice    = editorContext.getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
                             const bool        bGrew      = ( probe._suggestedRect.right - probe._suggestedRect.left ) > ( probe._originalRect.right - probe._originalRect.left );
                             const bool        bMatchesBb = pDevice->getBackBufferWidth() == static_cast<uint32>( client.right ) &&
                                                     pDevice->getBackBufferHeight() == static_cast<uint32>( client.bottom );
@@ -991,23 +991,23 @@ namespace sw::editor
             {
                 constexpr const utf8* kPanelID      = UserSettingsPanel::kPanelID;
                 EditorContext&        editorContext = editor::getSubsystem<EditorContext>();
-                UserSettingsManager&  settings      = editor::getSubsystem<UserSettingsManager>();
-                if ( context.expect( settings.getCategories().empty() == false, "no user settings categories" ) == false )
+                UserSettingsManager&  userSettings  = editor::getSubsystem<UserSettingsManager>();
+                if ( context.expect( userSettings.getCategories().empty() == false, "no user settings categories" ) == false )
                     return EditorSelfTestStep::Done;
 
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen( kPanelID, true );
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, true );
                     return EditorSelfTestStep::WaitStable;
                 }
 
                 // 홀수 단계는 탭을 선택하고, 짝수 단계는 그 탭의 테이블이 이 프레임에 그려졌는지 확인한다.
-                const vector<UserSettingCategoryDef>& listCategory  = settings.getCategories();
+                const vector<UserSettingCategoryDef>& listCategory  = userSettings.getCategories();
                 const uint32                          categoryIndex = ( stepIndex - 1 ) / 2;
                 if ( categoryIndex >= static_cast<uint32>( listCategory.size() ) )
                 {
-                    (void)editorContext.getSubsystem<EditorPanelManager>().setPanelOpen( kPanelID, false );
+                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, false );
                     return EditorSelfTestStep::Done;
                 }
                 if ( ( stepIndex % 2 ) == 1 )
