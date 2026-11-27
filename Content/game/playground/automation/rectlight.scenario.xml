@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="4eb341169a0b4b8ab3b4413dffe3ff20"?>
+<!--
+  사각형 면광원(RectLightComponent · lighting.hlsli LightData::evaluateRectLight, LTC 표 LTCTable) — 포워드(기본 파이프라인).
+  ① 면광원이 없는 무대와 있는 무대를 견준다 — 바닥 · 상자가 밝아진다(켬 · 끔 차이).
+  ② 너비만 넷 배인 무대와 견준다 — 세기는 면적으로 나눠 빛의 양이 같고, 매끈한 바닥(거칠기 0.15)에 비친 반사 무늬가 옆으로 넓어진다(아래 절반이 달라진다).
+  면광원이 없는 다른 시나리오의 그림은 바뀌지 않는다(표는 면광원이 있는 프레임에만 프로브 버퍼에 붙는다). 디퍼드는 rectlight_deferred 가 본다. 골든은 통합에서 기록한다.
+  실행: ctest -R Scenario.game.playground.rectlight
+-->
+<Scenario name="game.playground.rectlight" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/rectlight_off.scene.xml"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<DevCommand line="camera.cut"/> <!-- 세 사진을 같은 조건(컷 뒤 같은 TAA 기록)으로 찍는다 -->
+	<Screenshot file="rectlight_off.ppm"/>
+	<LoadScene path="guid:7d0892dbb3d548d6a8ee0b8a39c88ef2" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="rectlight_on.ppm"/>
+	<LoadScene path="guid:7d455afe2b76443fbe535bfce7485e46" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="rectlight_wide.ppm"/>
+	<ExpectImagesDiffer first="rectlight_off.ppm" second="rectlight_on.ppm" region="0,0,1,1" minDiffering="0.05"/>
+	<ExpectImagesDiffer first="rectlight_on.ppm" second="rectlight_wide.ppm" region="0,0.5,1,1" minDiffering="0.01"/>
+	<Pass/>
+</Scenario>

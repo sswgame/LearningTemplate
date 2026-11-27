@@ -126,6 +126,10 @@ namespace sw::editor
                 return MathUtil::max( ( distance - _heightSpan * _number ) / _heightSpan, 0.0f ) / _rangeScale; // 꼭대기는 반구 끝 — 반지름을 빼면 원기둥 반 높이
             case PropertyShapeHandleKind::ConeRange:
                 return MathUtil::max( distance, PropertyShapeValue::kMinExtent ) / _rangeScale;
+            case PropertyShapeHandleKind::RectWidth:
+                return MathUtil::max( 2.0f * distance, PropertyShapeValue::kMinExtent ) / _numberScale;
+            case PropertyShapeHandleKind::RectHeight:
+                return MathUtil::max( 2.0f * distance, PropertyShapeValue::kMinExtent ) / _rangeScale;
             case PropertyShapeHandleKind::Radius:
             case PropertyShapeHandleKind::BoxExtent:
             case PropertyShapeHandleKind::ArrowTip:
@@ -284,6 +288,16 @@ namespace sw::editor
                     Internal::addSegment( computeWorldPoint( index - 1 ), computeWorldPoint( index ), prototype, outDrawList );
                 }
                 break;
+            case PropertyShapeKind::Rect:
+            {
+                const float3 halfWidth    = axisX * ( number * 0.5f );
+                const float3 halfHeight   = axisY * ( range * 0.5f );
+                const float3 arrCorner[4] = { origin - halfWidth - halfHeight, origin + halfWidth - halfHeight, origin + halfWidth + halfHeight, origin - halfWidth + halfHeight };
+                outDrawList.addLoop( arrCorner, 4, prototype );
+                // 빛이 나가는 쪽 — 짧은 변의 절반 길이라 사각형 크기와 함께 자란다(언리얼 Rect Light 의 앞 방향 표시와 같은 자리).
+                Internal::addSegment( origin, origin + axisZ * ( MathUtil::min( number, range ) * 0.5f ), prototype, outDrawList );
+                break;
+            }
         }
     }
 
@@ -371,6 +385,10 @@ namespace sw::editor
                     handle._elementIndex       = index;
                     outListHandle.push_back( handle );
                 }
+                break;
+            case PropertyShapeKind::Rect:
+                Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::RectWidth, 0, origin, number * 0.5f, outListHandle );
+                Internal::addAxisPair( *this, componentID, rangeProperty, PropertyShapeHandleKind::RectHeight, 1, origin, range * 0.5f, outListHandle );
                 break;
         }
     }

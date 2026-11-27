@@ -15,6 +15,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
+#include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Lighting/SceneVoxelizer.h"
 
@@ -293,8 +294,8 @@ namespace sw
         {
             const GPULight& light     = lights[lightIndex];
             const uint32    lightType = RealtimeProbeUpdaterInternal::toCount( light._directionType._w );
-            if ( lightType != shaderslot::kLightTypeDirectional && lightType != shaderslot::kLightTypePoint && lightType != shaderslot::kLightTypeSpot )
-                continue; // 광선이 닿은 면을 비추지 않는다(probe_update.hlsl computeIncidence)
+            if ( LightKindTable::hasAbility( lightType, LightAbility::RealtimeProbe ) == false )
+                continue; // 광선이 닿은 면을 비추지 않는다(처리 표 — probe_update.hlsl computeIncidence 가 같은 마스크를 본다)
             rows.push_back( light._positionRadius );
             rows.push_back( light._colorIntensity );
             rows.push_back( light._directionType );

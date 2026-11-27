@@ -62,6 +62,8 @@ namespace sw::editor
                     return PropertyShapeKind::Cylinder;
                 if ( text == "Points" )
                     return PropertyShapeKind::Points;
+                if ( text == "Rect" )
+                    return PropertyShapeKind::Rect;
                 return nullopt;
             }
 
@@ -164,6 +166,7 @@ namespace sw::editor
                     case PropertyShapeKind::Cone:
                     case PropertyShapeKind::Arrow:
                     case PropertyShapeKind::Points:
+                    case PropertyShapeKind::Rect: // 면광원 크기는 배율을 먹지 않는다(스폿 반경과 같다)
                         break;
                 }
             }
@@ -317,7 +320,7 @@ namespace sw::editor
             {
                 const optional<PropertyShapeKind> kind = Internal::findKind( string( StringUtil::trim( part ) ) );
                 if ( kind.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "unknown Shape (Sphere, Box, Cone, Arrow, Circle, Capsule, Cylinder, Points)", prop._name.view() } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "unknown Shape (Sphere, Box, Cone, Arrow, Circle, Capsule, Cylinder, Points, Rect)", prop._name.view() } );
                 if ( Internal::isValueTypeAccepted( *kind, prop ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "Shape value type mismatch (Box/Arrow/Cylinder: float3, Cone: Radians, Points: vector<float3>, the others: float32)", prop._name.view() } );
                 listKind.push_back( *kind );
@@ -339,18 +342,18 @@ namespace sw::editor
                 return unexpected( Error{ ErrorKind::InvalidArgument, "Shape=A|B needs ShapeSelector=<enum property>", prop._name.view() } );
             }
             const bool    bSelected = decl._pSelectorProperty != nullptr;
-            const bool    bRange    = decl._kind == PropertyShapeKind::Cone || decl._kind == PropertyShapeKind::Capsule;
+            const bool    bRange    = decl._kind == PropertyShapeKind::Cone || decl._kind == PropertyShapeKind::Capsule || decl._kind == PropertyShapeKind::Rect;
             const string* pRange    = prop.findCustomMeta( s_rangeKey );
             if ( bRange && bSelected == false )
             {
                 const PropertyInfo* pRangeProp = pRange != nullptr ? type.findPropertyInHierarchy( hashed_string{ pRange->c_str() } ) : nullptr;
                 if ( pRangeProp == nullptr || Internal::isValueTypeAccepted( PropertyShapeKind::Sphere, *pRangeProp ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "Shape=Cone/Capsule needs ShapeRange=<float32 property of the same type>", prop._name.view() } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "Shape=Cone/Capsule/Rect needs ShapeRange=<float32 property of the same type>", prop._name.view() } );
                 decl._pRangeProperty = pRangeProp;
             }
             else if ( pRange != nullptr || ( bRange && bSelected ) )
             {
-                return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeRange is only for a single Shape=Cone/Capsule", prop._name.view() } );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeRange is only for a single Shape=Cone/Capsule/Rect", prop._name.view() } );
             }
             if ( const string* pAxes = prop.findCustomMeta( s_axesKey ); pAxes != nullptr )
             {

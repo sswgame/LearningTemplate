@@ -613,6 +613,13 @@ namespace sw
          */
         PROPERTY( Min = 1, Max = 11 )
         uint32 _reflectionProbeFilterMipCount{};
+
+        /**
+         * @brief 면광원(`RectLightComponent`)이 그림자를 드리우는지입니다. 아직 그림자 경로가 없어 켜면 오류를 한 번 남기고 그림자 없이 그린다.
+         * @details 언리얼 Rect Light 는 점광처럼 큐브 그림자에 원천 크기의 반그림자를 얹는다. 들일 때 점광 · 스폿 아틀라스(`FrameShadowData::populateLocalShadows`)에 칸을 받는 자리다.
+         */
+        PROPERTY( Required )
+        bool _bRectLightShadows{};
     };
 } // namespace sw
 

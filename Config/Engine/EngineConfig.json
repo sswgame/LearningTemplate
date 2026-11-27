@@ -110,7 +110,8 @@
             "_backfaceFloor": 0.2,
             "_chebyshevExponent": 3.0
         },
-        "_reflectionProbeFilterMipCount": 8
+        "_reflectionProbeFilterMipCount": 8,
+        "_bRectLightShadows": false
     },
     "_bBackgroundGamepadInput": false,
     "_deviceLostPolicy": "Quit",

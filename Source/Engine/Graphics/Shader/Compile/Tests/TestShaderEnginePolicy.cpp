@@ -1,10 +1,12 @@
 #include "pch.h"
 
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -88,6 +90,21 @@ SW_TEST_CASE( ShaderEngineDefinesTest, ProbeVisibilityComesFromEngineConfig )
             SW_EXPECT_EQUAL( to_string( expected._value ), define._value );
         }
         SW_EXPECT_EQUAL( 1u, foundCount );
+    }
+}
+
+/** @brief [ShaderEngineDefinesTest] 빛 종류의 처리 마스크(light_data.hlsli 가 기본값 없이 요구한다)가 C++ 처리 표(LightKindTable) 그대로 처리마다 하나씩 든다 */
+SW_TEST_CASE( ShaderEngineDefinesTest, LightKindMasksComeFromTheKindTable )
+{
+    vector<ShaderMacroDefine> listDefine;
+    ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
+    for ( const LightAbility ability : EnumRange<LightAbility>{} )
+    {
+        string value;
+        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, LightKindTable::kArrMaskMacroName[ability], value ) );
+        StringBuilder<constant::buffer::kMax32> expected;
+        expected.appendFormat( "%#u", LightKindTable::computeTypeMask( ability ) );
+        SW_EXPECT_EQUAL( string( expected.view() ), value );
     }
 }
 

@@ -188,6 +188,37 @@ SW_TEST_CASE( PropertyShapeTest, LineCountsPerShape )
     SW_EXPECT_EQUAL( circle * 2 + 4 + circle * 2, countLines( PropertyShapeKind::Capsule ) ); // 끝 원 둘 · 옆선 넷 · 반원 넷(반원 하나가 원의 절반)
     SW_EXPECT_EQUAL( circle * 2 + 4, countLines( PropertyShapeKind::Cylinder ) );             // 위 · 아래 원 둘 · 옆선 넷
     SW_EXPECT_EQUAL( size_t{ 0 }, countLines( PropertyShapeKind::Points ) );                  // 점이 없으면 선도 없다
+    SW_EXPECT_EQUAL( size_t{ 5 }, countLines( PropertyShapeKind::Rect ) );                    // 변 넷 · 빛 쪽 선 하나
+}
+
+/**
+ * @brief [PropertyShapeTest] 사각형은 너비 손잡이 둘(±X 변 가운데)과 높이 손잡이 둘(±Y, 높이 프로퍼티)을 두고, 가운데가 원점이라 끈 거리의 두 배가 새 크기다. 결함이면 끌 때 사각형이 반만 자란다
+ */
+SW_TEST_CASE( PropertyShapeTest, RectHandlesEditWidthAndHeightAroundTheCenter )
+{
+    using Internal           = PropertyShapeTestInternal;
+    PropertyShapeValue value = Internal::makeValue( PropertyShapeKind::Rect );
+    value._number            = 2.0f;
+    value._range             = 1.0f;
+    sw::vector<PropertyShapeHandle> listHandle;
+    value.collectHandles( 9, sw::hashed_string( "_sourceWidth" ), sw::hashed_string( "_sourceHeight" ), listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listHandle.size() );
+
+    const PropertyShapeHandle* pWidth = Internal::findHandle( listHandle, PropertyShapeHandleKind::RectWidth, 0, 1.0f );
+    SW_REQUIRE_NOT_NULL( pWidth );
+    SW_EXPECT_TRUE( pWidth->_property == sw::hashed_string( "_sourceWidth" ) );
+    SW_EXPECT_NEAR( 2.0f, pWidth->_position._x, Internal::kTolerance ); // 원점 x 1 에서 반 너비 1
+    const PropertyShapeHandle* pHeight = Internal::findHandle( listHandle, PropertyShapeHandleKind::RectHeight, 1, -1.0f );
+    SW_REQUIRE_NOT_NULL( pHeight );
+    SW_EXPECT_TRUE( pHeight->_property == sw::hashed_string( "_sourceHeight" ) );
+    SW_EXPECT_NEAR( 1.5f, pHeight->_position._y, Internal::kTolerance ); // 원점 y 2 에서 반 높이 0.5 아래
+
+    // +X 축 위 x = 1 + 3 을 위에서 내려다 본다 — 가운데에서 3 m 라 너비 6 m.
+    const sw::Ray down = Internal::makeRay( sw::float3{ 4.0f, 10.0f, 3.0f }, sw::float3{ 4.0f, 2.0f, 3.0f } );
+    SW_EXPECT_NEAR( 6.0f, pWidth->computeDraggedNumber( down ), Internal::kTolerance );
+    // -Y 축 위 y = 2 - 2 를 옆(+X)에서 본다 — 높이 4 m.
+    const sw::Ray side = Internal::makeRay( sw::float3{ 10.0f, 0.0f, 3.0f }, sw::float3{ 1.0f, 0.0f, 3.0f } );
+    SW_EXPECT_NEAR( 4.0f, pHeight->computeDraggedNumber( side ), Internal::kTolerance );
 }
 
 /**

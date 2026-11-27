@@ -10,6 +10,7 @@
  *          - `PROPERTY( …, Meta = "Shape=Points,ShapeScale=Transform" ) vector<float3> _listControlPoint;`(점마다 손잡이 하나 — 점을 더하고 빼는 것은 인스펙터의 목록 칸이다)
  *          - `PROPERTY( …, Meta = "Shape=Circle" ) float32 _outerRadius;`(로컬 XY 평면 — 2D)
  *          - `PROPERTY( …, Meta = "Shape=Capsule, ShapeRange=_halfHeight, ShapeOrigin=Base" ) float32 _radius;`(축 로컬 +Y, `Base` 면 바닥이 원점)
+ *          - `PROPERTY( …, Meta = "Shape=Rect, ShapeRange=_sourceHeight" ) float32 _sourceWidth;`(로컬 XY 사각형 — 너비 · 높이는 온 크기, 가운데가 원점)
  *          - `ShapeScale=Physics` · `ShapeScale=Physics2D` 는 값을 쓰는 쪽이 월드 배율을 먹이는 규칙(`PhysicsComponent::makeScaledShape`)으로 그리고, 손잡이는 배율을 나눠 되쓴다.
  *            적지 않으면 배율을 보지 않는다(점광 반경 · 오디오 존 · 부력 상자처럼 쓰는 쪽이 값을 미터 그대로 쓴다).
  *          - `ShapeAxes=World` 는 회전을 보지 않는다(축 정렬 부피, 예: 오디오 존). `ShapeAxes=Yaw` 는 요만 따른다(세운 부피, 예: 내비 장애물. Detour 상자는 요만 돈다).

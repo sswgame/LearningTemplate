@@ -1310,7 +1310,10 @@ namespace sw
 
     uint32 FrameRenderer::prepareLocalShadowCullInputs()
     {
-        const uint32 slotLimit = engine::getSubsystem<EngineConfig>()._render._shadowLocalCullSlotLimit;
+        const RenderConfig& render    = engine::getSubsystem<EngineConfig>()._render;
+        const uint32        slotLimit = render._shadowLocalCullSlotLimit;
+        if ( render._bRectLightShadows )
+            SW_LOG_ERROR_ONCE_ID( "FrameRenderer.RectLightShadowsMissing", "EngineConfig _render._bRectLightShadows is on, but rect lights have no shadow path yet - they draw unshadowed" );
         // 상한이 줄었으면(설정을 다시 읽었다) 넘는 칸을 놓는다. 그 밖에는 줄이지 않는다.
         while ( _state._listLocalShadowCullInput.size() > slotLimit )
         {

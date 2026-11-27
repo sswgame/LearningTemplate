@@ -30,6 +30,7 @@ namespace sw::editor
         Capsule,  ///< float32 반지름 + `ShapeRange=` 가 가리키는 float32 원기둥 반 높이 — 축은 로컬 +Y(`ShapeOrigin=Base` 면 바닥이 원점, 캐릭터 컨트롤러)
         Cylinder, ///< float3 하나 — x 반지름 · y 반 높이(z 는 쓰지 않는다), 축은 로컬 +Y 이고 가운데가 원점(내비 장애물 원기둥)
         Points,   ///< `vector<float3>` 로컬 점 목록 — 점을 이은 꺾은선과 점마다의 손잡이(스플라인 조절점 · 강 경로 · 흐름 경로, 언리얼 `MakeEditWidget` 배열 · Godot Path3D 자리)
+        Rect,     ///< float32 너비(로컬 X) + `ShapeRange=` 가 가리키는 float32 높이(로컬 Y) — 가운데가 원점인 사각형과 빛이 나가는 쪽(+Z)의 짧은 선(면광원)
     };
 
     /** @brief @p kind 의 값이 float3 하나이면(상자 · 화살표 · 원기둥) true, float32 · 각 · 점 목록이면 false 입니다. */
@@ -71,6 +72,8 @@ namespace sw::editor
         CapsuleHeight,  ///< 캡슐 원기둥 반 높이 — 축(±Y) 끝의 반구 꼭대기까지의 거리로 끈다
         CylinderRadius, ///< 원기둥 반지름(float3 의 x) — 옆(±X · ±Z)으로 끈다
         Point,          ///< 점 목록의 점 하나(`_elementIndex`) — 잡은 점을 지나 레이에 수직인 평면(보는 면) 위로 끈다
+        RectWidth,      ///< 사각형 너비 — 옆(±X) 변의 가운데. 가운데가 원점이라 끈 거리의 두 배가 너비다
+        RectHeight,     ///< 사각형 높이(`ShapeRange=` 프로퍼티) — 위아래(±Y) 변의 가운데
     };
 
     /**
@@ -154,7 +157,7 @@ namespace sw::editor
         /**
          * @brief 모양의 손잡이를 @p outListHandle 뒤에 붙입니다(비우지 않는다). 원뿔 길이 · 캡슐 반 높이 손잡이는 @p rangeProperty 를 쓴다.
          * @details 값의 배율이 `kMinScale` 보다 작으면 손잡이가 없다. 구 6, 상자 6, 원뿔 5(반각 4 · 길이 1. 길이가 `kMinExtent` 보다 짧으면 반각 손잡이는 없다), 화살표 1, 원 4, 캡슐 6(바닥 원점이면 5, 바닥 쪽 높이 손잡이는 없다),
-         *          원기둥 6(반지름 4 · 반 높이 2), 점 목록은 점마다 1 이다.
+         *          원기둥 6(반지름 4 · 반 높이 2), 사각형 4(너비 2 · 높이 2), 점 목록은 점마다 1 이다.
          */
         void collectHandles( uint64 componentID, const hashed_string& property, const hashed_string& rangeProperty, vector<PropertyShapeHandle>& outListHandle ) const;
         /** @brief 화살표가 가리키는 월드 단위 방향입니다(로컬 방향이 0 이면 로컬 +Z). */
