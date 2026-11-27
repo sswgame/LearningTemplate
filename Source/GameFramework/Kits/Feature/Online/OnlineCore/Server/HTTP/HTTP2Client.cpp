@@ -108,6 +108,12 @@ namespace sw
             failImmediately( requestID, "no TLS context for this host" );
             return requestID;
         }
+        HTTP2EncodedRequest encoded;
+        if ( HTTP2Connection::encodeRequest( request, url, encoded ) == false )
+        {
+            failImmediately( requestID, "malformed request header" );
+            return requestID;
+        }
         StringBuilder<constant::buffer::kMax256> keyBuilder;
         keyBuilder.appendFormat( "%#:%#", url._host, static_cast<int32>( url._port ) );
         const string key{ keyBuilder.view() };
@@ -127,8 +133,7 @@ namespace sw
             return requestID;
         }
         Pending& pending      = pSession->_listWaiting.emplace_back();
-        pending._request      = request;
-        pending._url          = url;
+        pending._request      = std::move( encoded );
         pending._requestID    = requestID;
         const int64 timeoutMs = request._timeoutMs > 0 ? request._timeoutMs : HTTPConstant::kDefaultTimeoutMs;
         pSession->_mapDeadline.insert_or_assign( requestID, _clock.nowMilliseconds() + timeoutMs );
@@ -265,7 +270,7 @@ namespace sw
     {
         for ( Pending& pending : session._listWaiting )
         {
-            session._connection->submit( pending._requestID, pending._request, pending._url, session._outBytes );
+            session._connection->submit( pending._requestID, std::move( pending._request ), session._outBytes );
         }
         session._listWaiting.clear();
         return pollLocked( session );
@@ -276,7 +281,7 @@ namespace sw
         bool bWritten = true;
         if ( session._outBytes.empty() == false )
             bWritten = session._link->writePlain( *_transport.get(), session._outBytes.data(), session._outBytes.size() );
-        session._outBytes.clear();
+        session._outBytes.wipe();
         collectLocked( session );
         return bWritten;
     }

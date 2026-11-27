@@ -107,7 +107,7 @@ namespace
                 return;
             Peer& peer = *peerIt->second;
             SW_EXPECT_TRUE_MSG( peer._link->readReceived( *_transport, pData, size, peer._inBytes ), peer._link->getFailureText() );
-            vector<uint8> outBytes;
+            SecretBuffer outBytes;
             processFrames( peer, outBytes );
             if ( outBytes.empty() == false )
                 SW_EXPECT_TRUE( peer._link->writePlain( *_transport, outBytes.data(), outBytes.size() ) );
@@ -145,7 +145,7 @@ namespace
             return {};
         }
 
-        void processFrames( Peer& peer, vector<uint8>& outBytes )
+        void processFrames( Peer& peer, SecretBuffer& outBytes )
         {
             const string_view preface = HTTP2FrameHeader::kConnectionPreface;
             if ( peer._bPrefaceRead == SW_FALSE )
@@ -168,7 +168,7 @@ namespace
             }
         }
 
-        void handleFrame( Peer& peer, const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes )
+        void handleFrame( Peer& peer, const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes )
         {
             const HTTP2FrameType type = static_cast<HTTP2FrameType>( header._type );
             if ( type == HTTP2FrameType::Settings )
@@ -203,7 +203,7 @@ namespace
                 respond( peer, header._streamID, outBytes );
         }
 
-        void respond( Peer& peer, uint32 streamID, vector<uint8>& outBytes )
+        void respond( Peer& peer, uint32 streamID, SecretBuffer& outBytes )
         {
             const auto streamIt = peer._mapStream.find( streamID );
             if ( streamIt == peer._mapStream.end() )
@@ -216,7 +216,7 @@ namespace
             record._pushType                     = findHeaderValue( listHeader, "apns-push-type" );
             record._body                         = streamIt->second._body;
             peer._mapStream.erase( streamIt );
-            vector<uint8> block;
+            SecretBuffer block;
             SW_EXPECT_TRUE( HPACKEncoder::encode( {
                                                       HTTPHeader{ ":status", to_string( _status ) }
             },

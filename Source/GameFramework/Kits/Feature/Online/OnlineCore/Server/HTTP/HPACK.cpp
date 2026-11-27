@@ -372,10 +372,10 @@ namespace sw
 
             static uint32 entrySize( const HTTPHeader& header ) { return static_cast<uint32>( header._name.size() + header._value.size() ) + kEntryOverhead; }
 
-            static void writeString( const string& text, vector<uint8>& outListBlock )
+            static void writeString( const string& text, SecretBuffer& outListBlock )
             {
                 HPACKEncoder::writeInteger( static_cast<uint32>( text.size() ), 7, 0x00, outListBlock ); // H 비트 0 — 허프만 없이 글자 그대로
-                outListBlock.insert( outListBlock.end(), text.begin(), text.end() );
+                outListBlock.append( text );
             }
 
             static bool hasUppercase( const string& name )
@@ -410,25 +410,25 @@ namespace sw
         }
     } // namespace
 
-    void HPACKEncoder::writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, vector<uint8>& outListBlock )
+    void HPACKEncoder::writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, SecretBuffer& outListBlock )
     {
         const uint32 prefixMax = ( 1u << prefixBits ) - 1u;
         if ( value < prefixMax )
         {
-            outListBlock.push_back( static_cast<uint8>( firstByteFlags | value ) );
+            outListBlock.appendByte( static_cast<uint8>( firstByteFlags | value ) );
             return;
         }
-        outListBlock.push_back( static_cast<uint8>( firstByteFlags | prefixMax ) );
+        outListBlock.appendByte( static_cast<uint8>( firstByteFlags | prefixMax ) );
         value -= prefixMax;
         while ( value >= 128u )
         {
-            outListBlock.push_back( static_cast<uint8>( ( value & 0x7Fu ) | 0x80u ) );
+            outListBlock.appendByte( static_cast<uint8>( ( value & 0x7Fu ) | 0x80u ) );
             value >>= 7;
         }
-        outListBlock.push_back( static_cast<uint8>( value ) );
+        outListBlock.appendByte( static_cast<uint8>( value ) );
     }
 
-    bool HPACKEncoder::encode( const vector<HTTPHeader>& listHeader, vector<uint8>& outListBlock )
+    bool HPACKEncoder::encode( const vector<HTTPHeader>& listHeader, SecretBuffer& outListBlock )
     {
         using Internal = HPACKInternal;
         for ( const HTTPHeader& header : listHeader )
@@ -463,7 +463,7 @@ namespace sw
             }
             else
             {
-                outListBlock.push_back( 0x00 ); // 색인에 더하지 않는 글자 그대로, 이름도 글자
+                outListBlock.appendByte( 0x00 ); // 색인에 더하지 않는 글자 그대로, 이름도 글자
                 Internal::writeString( header._name, outListBlock );
             }
             Internal::writeString( header._value, outListBlock );

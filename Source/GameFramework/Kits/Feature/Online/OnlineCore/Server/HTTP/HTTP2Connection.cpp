@@ -79,44 +79,51 @@ namespace sw
         return _bStarted == SW_TRUE && _bGoAway == SW_FALSE && _bFailed == SW_FALSE && _nextStreamID <= HTTP2FrameHeader::kMaxStreamID;
     }
 
-    void HTTP2Connection::start( vector<uint8>& outBytes )
+    bool HTTP2Connection::encodeRequest( const HTTPClientRequest& request, const HTTPAddress& url, HTTP2EncodedRequest& outRequest )
+    {
+        outRequest._listHeaderBlock.wipe();
+        outRequest._bodyBytes.assign( request._bodyBytes.data(), request._bodyBytes.size() );
+        vector<HTTPHeader> listHeader = HTTP2ConnectionInternal::makeRequestHeaders( request, url );
+        const bool         bEncoded   = HPACKEncoder::encode( listHeader, outRequest._listHeaderBlock );
+        for ( HTTPHeader& header : listHeader )
+        {
+            StringUtil::wipeSecret( header._value ); // 이름을 소문자로 바꾸느라 만든 사본이다 — 값에 토큰이 든다
+        }
+        return bEncoded;
+    }
+
+    void HTTP2Connection::start( SecretBuffer& outBytes )
     {
         if ( _bStarted == SW_TRUE )
             return;
-        _bStarted             = SW_TRUE;
-        const uint8* pPreface = reinterpret_cast<const uint8*>( HTTP2FrameHeader::kConnectionPreface.data() );
-        outBytes.insert( outBytes.end(), pPreface, pPreface + HTTP2FrameHeader::kConnectionPreface.size() );
+        _bStarted = SW_TRUE;
+        outBytes.append( HTTP2FrameHeader::kConnectionPreface );
         vector<HTTP2Setting> listSetting;
         listSetting.push_back( HTTP2Setting{ HTTP2FrameHeader::kSettingsEnablePush, 0 } ); // 푸시를 받지 않는다
         listSetting.push_back( HTTP2Setting{ HTTP2FrameHeader::kSettingsMaxHeaderListSize, _settings._maxHeaderListBytes } );
         (void)HTTP2FrameHeader::writeSettings( listSetting, false, outBytes ); // 항목이 둘이라 범위 안이다
     }
 
-    void HTTP2Connection::submit( uint64 requestID, const HTTPClientRequest& request, const HTTPAddress& url, vector<uint8>& outBytes )
+    void HTTP2Connection::submit( uint64 requestID, HTTP2EncodedRequest&& request, SecretBuffer& outBytes )
     {
         if ( isUsable() == false )
         {
             pushFailure( requestID, _bGoAway == SW_TRUE ? "server is going away" : "HTTP/2 connection is not usable" );
             return;
         }
-        Queued queued;
-        queued._requestID = requestID;
-        queued._bodyBytes = request._bodyBytes;
-        if ( HPACKEncoder::encode( HTTP2ConnectionInternal::makeRequestHeaders( request, url ), queued._listHeaderBlock ) == false )
-        {
-            pushFailure( requestID, "malformed request header" );
-            return;
-        }
-        if ( queued._listHeaderBlock.size() > _peerMaxFrameSize )
+        if ( request._listHeaderBlock.size() > _peerMaxFrameSize )
         {
             pushFailure( requestID, "request headers exceed the HTTP/2 frame size" );
             return;
         }
+        Queued queued;
+        queued._requestID = requestID;
+        queued._request   = std::move( request );
         _listQueued.push_back( std::move( queued ) );
         promoteQueued( outBytes );
     }
 
-    void HTTP2Connection::promoteQueued( vector<uint8>& outBytes )
+    void HTTP2Connection::promoteQueued( SecretBuffer& outBytes )
     {
         while ( _listQueued.empty() == false && _mapStream.size() < _peerMaxConcurrentStreams )
         {
@@ -132,11 +139,11 @@ namespace sw
         flushData( outBytes );
     }
 
-    void HTTP2Connection::openStream( Queued&& queued, vector<uint8>& outBytes )
+    void HTTP2Connection::openStream( Queued&& queued, SecretBuffer& outBytes )
     {
         const uint32 streamID = _nextStreamID;
-        const bool   bNoBody  = queued._bodyBytes.empty();
-        if ( HTTP2FrameHeader::writeHeaders( streamID, queued._listHeaderBlock, bNoBody, _peerMaxFrameSize, outBytes ) == false )
+        const bool   bNoBody  = queued._request._bodyBytes.empty();
+        if ( HTTP2FrameHeader::writeHeaders( streamID, queued._request._listHeaderBlock, bNoBody, _peerMaxFrameSize, outBytes ) == false )
         {
             pushFailure( queued._requestID, "request headers exceed the HTTP/2 frame size" );
             return;
@@ -144,12 +151,12 @@ namespace sw
         _nextStreamID += 2;
         Stream& stream        = _mapStream[streamID];
         stream._requestID     = queued._requestID;
-        stream._sendBytes     = std::move( queued._bodyBytes );
+        stream._sendBytes     = std::move( queued._request._bodyBytes );
         stream._sendWindow    = _peerInitialWindow;
         stream._bRequestEnded = bNoBody ? SW_TRUE : SW_FALSE;
     }
 
-    void HTTP2Connection::flushData( vector<uint8>& outBytes )
+    void HTTP2Connection::flushData( SecretBuffer& outBytes )
     {
         for ( auto& [streamID, stream] : _mapStream )
         {
@@ -168,14 +175,13 @@ namespace sw
                 if ( bLast )
                 {
                     stream._bRequestEnded = SW_TRUE;
-                    stream._sendBytes.clear();
-                    stream._sendBytes.shrink_to_fit();
+                    stream._sendBytes.wipe();
                 }
             }
         }
     }
 
-    expected<void> HTTP2Connection::feed( const uint8* pData, size_t size, vector<uint8>& outBytes )
+    expected<void> HTTP2Connection::feed( const uint8* pData, size_t size, SecretBuffer& outBytes )
     {
         if ( _bFailed == SW_TRUE )
             return unexpected( Error{ ErrorKind::InvalidArgument, "HTTP/2 connection already failed" } );
@@ -200,7 +206,7 @@ namespace sw
         return {};
     }
 
-    expected<void> HTTP2Connection::handleFrame( const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes )
+    expected<void> HTTP2Connection::handleFrame( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes )
     {
         if ( _continuationStreamID != 0 && ( header._type != static_cast<uint8>( HTTP2FrameType::Continuation ) || header._streamID != _continuationStreamID ) )
             return failConnection( "expected CONTINUATION" );
@@ -270,7 +276,7 @@ namespace sw
         return {}; // 모르는 종류는 무시한다(RFC 9113 4.1)
     }
 
-    expected<void> HTTP2Connection::handleSettings( const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes )
+    expected<void> HTTP2Connection::handleSettings( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes )
     {
         if ( header._streamID != 0 )
             return failConnection( "SETTINGS on a stream" );
@@ -332,7 +338,7 @@ namespace sw
         return {};
     }
 
-    expected<void> HTTP2Connection::handleHeaders( const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes )
+    expected<void> HTTP2Connection::handleHeaders( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes )
     {
         using Internal              = HTTP2ConnectionInternal;
         const bool bNotClientStream = header._streamID == 0 || ( header._streamID & 1u ) == 0; // 요청 스트림은 홀수다
@@ -362,7 +368,7 @@ namespace sw
         return {};
     }
 
-    expected<void> HTTP2Connection::handleContinuation( const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes )
+    expected<void> HTTP2Connection::handleContinuation( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes )
     {
         if ( _continuationStreamID == 0 )
             return failConnection( "CONTINUATION without HEADERS" );
@@ -375,7 +381,7 @@ namespace sw
         return finishHeaderBlock( outBytes );
     }
 
-    expected<void> HTTP2Connection::finishHeaderBlock( vector<uint8>& outBytes )
+    expected<void> HTTP2Connection::finishHeaderBlock( SecretBuffer& outBytes )
     {
         vector<HTTPHeader>   listHeader;
         const expected<void> decoded = _decoder.decode( _listHeaderBlock.data(), _listHeaderBlock.size(), listHeader ); // 동적 표가 바뀐다 — 스트림을 알든 모르든 읽어야 한다
@@ -418,7 +424,7 @@ namespace sw
         return {};
     }
 
-    expected<void> HTTP2Connection::handleData( const HTTP2FrameHeader& header, const uint8* pBody, vector<uint8>& outBytes )
+    expected<void> HTTP2Connection::handleData( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes )
     {
         using Internal = HTTP2ConnectionInternal;
         if ( header._streamID == 0 )
@@ -469,7 +475,7 @@ namespace sw
             if ( streamID > goAway._lastStreamID )
                 listRefused.push_back( streamID );
         }
-        vector<uint8> listUnused; // 상대가 이 스트림을 처리하지 않았다 — 취소를 알릴 필요가 없다
+        SecretBuffer listUnused; // 상대가 이 스트림을 처리하지 않았다 — 취소를 알릴 필요가 없다
         for ( const uint32 streamID : listRefused )
         {
             failStream( streamID, "server is going away", false, 0, listUnused );
@@ -481,7 +487,7 @@ namespace sw
         _listQueued.clear();
     }
 
-    void HTTP2Connection::completeStream( uint32 streamID, vector<uint8>& outBytes )
+    void HTTP2Connection::completeStream( uint32 streamID, SecretBuffer& outBytes )
     {
         const auto streamIt = _mapStream.find( streamID );
         if ( streamIt == _mapStream.end() )
@@ -498,7 +504,7 @@ namespace sw
         _mapStream.erase( streamIt );
     }
 
-    void HTTP2Connection::failStream( uint32 streamID, const utf8* pFailure, bool bResetPeer, uint32 errorCode, vector<uint8>& outBytes )
+    void HTTP2Connection::failStream( uint32 streamID, const utf8* pFailure, bool bResetPeer, uint32 errorCode, SecretBuffer& outBytes )
     {
         const auto streamIt = _mapStream.find( streamID );
         if ( streamIt == _mapStream.end() )
@@ -528,7 +534,7 @@ namespace sw
         return unexpected( error );
     }
 
-    void HTTP2Connection::cancel( uint64 requestID, const utf8* pFailure, vector<uint8>& outBytes )
+    void HTTP2Connection::cancel( uint64 requestID, const utf8* pFailure, SecretBuffer& outBytes )
     {
         for ( const auto& [streamID, stream] : _mapStream )
         {

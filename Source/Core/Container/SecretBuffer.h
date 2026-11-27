@@ -61,6 +61,13 @@ namespace sw
             _bytes.insert( _bytes.end(), pBytes, pBytes + size );
         }
         void append( string_view text ) { append( text.data(), text.size() ); }
+        void appendByte( uint8 value ) { append( &value, 1 ); }
+        /** @brief 담긴 바이트를 지우고 @p pData 로 바꿉니다. */
+        void assign( const void* pData, size_t size )
+        {
+            wipe();
+            append( pData, size );
+        }
 
         /** @brief 앞 @p size 바이트(크기보다 크면 전부)를 덜어 냅니다. 남은 바이트를 앞으로 밀고, 밀려 빈 꼬리를 지웁니다. */
         void consumeFront( size_t size )

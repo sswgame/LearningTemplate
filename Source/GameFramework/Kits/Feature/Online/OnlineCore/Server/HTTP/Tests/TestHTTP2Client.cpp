@@ -116,6 +116,34 @@ SW_TEST_CASE( HTTP2ClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut 
     server._transport->shutdown();
 }
 
+/** @brief [HTTP2ClientTest] 요청은 맡을 때 HPACK 헤더 블록과 본문으로 쓰인다(이름은 소문자, 연결 머리는 빠지고 content-length 가 붙는다). 이름이 빈 머리는 쓰지 않는다 */
+SW_TEST_CASE( HTTP2ClientTest, RequestIsEncodedBeforeItWaitsForTheConnection )
+{
+    HTTPClientRequest request;
+    request._method = HTTPMethod::Post;
+    request._url    = SecureURL::parse( "https://127.0.0.1:8443/3/device/abc" ).value();
+    request._listHeader.push_back( HTTPHeader{ "Authorization", "bearer test-token" } );
+    request._listHeader.push_back( HTTPHeader{ "Connection", "close" } );
+    request._bodyBytes = { '{', '}' };
+    HTTP2EncodedRequest encoded;
+    SW_REQUIRE_TRUE( HTTP2Connection::encodeRequest( request, request._url.getAddress(), encoded ) );
+    SW_EXPECT_TRUE( encoded._bodyBytes.view() == "{}" );
+
+    HPACKDecoder       decoder;
+    vector<HTTPHeader> listHeader;
+    SW_REQUIRE_TRUE( decoder.decode( encoded._listHeaderBlock.data(), encoded._listHeaderBlock.size(), listHeader ).has_value() );
+    const HTTPHeader* const pAuthorization = HTTPHeader::find( listHeader, "authorization" );
+    SW_REQUIRE_TRUE( pAuthorization != nullptr );
+    SW_EXPECT_TRUE( pAuthorization->_value == "bearer test-token" );
+    SW_EXPECT_TRUE( HTTPHeader::find( listHeader, "connection" ) == nullptr );
+    const HTTPHeader* const pLength = HTTPHeader::find( listHeader, "content-length" );
+    SW_REQUIRE_TRUE( pLength != nullptr );
+    SW_EXPECT_TRUE( pLength->_value == "2" );
+
+    request._listHeader.push_back( HTTPHeader{ "", "x" } );
+    SW_EXPECT_FALSE( HTTP2Connection::encodeRequest( request, request._url.getAddress(), encoded ) );
+}
+
 /** @brief [HTTP2ClientTest] TLS 등록은 담긴 주소를 받는다. 빈 주소는 건너뛰고, 개발 빌드가 담은 평문 루프백 주소는 거절한다(ALPN 없이는 h2 가 서지 않는다) */
 SW_TEST_CASE( HTTP2ClientTest, OwnedClientRefusesPlainURLs )
 {

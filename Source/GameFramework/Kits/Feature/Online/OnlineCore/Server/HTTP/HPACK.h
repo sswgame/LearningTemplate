@@ -8,6 +8,7 @@
  *          부호기는 허프만을 쓰지 않는다. 이 파일은 바이트만 다루고 네트워크를 모른다. 헤더 한 줄은 `HTTPHeader` 다(HTTP/2 는 이름이 소문자여야 한다).
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -18,14 +19,18 @@
 
 namespace sw
 {
-    /** @class HPACKEncoder @brief 헤더 목록을 헤더 블록 바이트로 씁니다. 상태가 없습니다. */
+    /**
+     * @class HPACKEncoder
+     * @brief 헤더 목록을 헤더 블록 바이트로 씁니다. 상태가 없습니다.
+     * @details 값은 허프만 없이 글자 그대로 실리므로 블록에 `authorization` 의 토큰이 평문으로 든다. 그래서 지우며 늘고 주는 `SecretBuffer` 에만 쓴다.
+     */
     class SW_KIT_SERVER_API HPACKEncoder
     {
     public:
         /** @brief @p listHeader 를 @p outListBlock 뒤에 붙입니다. 이름이 비었거나 대문자가 든 헤더가 있으면 아무것도 쓰지 않고 false 입니다(HTTP/2 는 소문자 이름만 허용한다). */
-        [[nodiscard]] static bool encode( const vector<HTTPHeader>& listHeader, vector<uint8>& outListBlock );
+        [[nodiscard]] static bool encode( const vector<HTTPHeader>& listHeader, SecretBuffer& outListBlock );
         /** @brief 접두사 @p prefixBits 비트 정수(RFC 7541 5.1)를 쓰고, 첫 바이트의 윗 비트는 @p firstByteFlags 로 채웁니다. */
-        static void writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, vector<uint8>& outListBlock );
+        static void writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, SecretBuffer& outListBlock );
     };
 } // namespace sw
 
