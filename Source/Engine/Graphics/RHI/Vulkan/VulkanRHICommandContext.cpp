@@ -10,6 +10,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanRHIBarrier.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIResourceFactory.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -33,29 +34,6 @@ namespace sw
             dst.color.float32[2] = clear._z;
             dst.color.float32[3] = clear._w;
         }
-
-        /** @brief 논리 버퍼 상태 하나의 Vulkan 접근 · 스테이지입니다. */
-        struct VulkanBufferStateRow
-        {
-            VkAccessFlags        _access;
-            VkPipelineStageFlags _stage;
-        };
-
-        constexpr auto kArrBufferStateRow = makeKeyedEnumTable<RHIBufferState, VulkanBufferStateRow>( {
-            {          RHIBufferState::Common,                                     { 0, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT }                                              },
-            {  RHIBufferState::ShaderResource,
-             { VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT }           },
-            { RHIBufferState::UnorderedAccess,
-             { VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT }                    },
-            {RHIBufferState::IndirectArgument,                                               { VK_ACCESS_INDIRECT_COMMAND_READ_BIT, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT }},
-            {        RHIBufferState::CopyDest,                                                           { VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT }},
-            // 컴퓨트가 읽는 상수 버퍼(`bindComputeConstantBuffer`)도 이 상태다 — DX12 의 VERTEX_AND_CONSTANT_BUFFER 가 모든 스테이지를 덮는 것과 같게 컴퓨트 스테이지를 더한다.
-            {RHIBufferState::VertexOrConstant,
-             { VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT,
-             VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT }   },
-            {           RHIBufferState::Index,                                                           { VK_ACCESS_INDEX_READ_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT }},
-            {      RHIBufferState::CopySource,                                                            { VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT }},
-        } );
     } // namespace
 
     VulkanRHICommandContext::VulkanRHICommandContext( VulkanRHIDevice* pDevice )
@@ -223,18 +201,8 @@ namespace sw
             request._pRecord                              = pResolved;
             request._aspect                               = bDepth ? _pDevice->depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
             request._range                                = transition._range;
-            switch ( transition._state )
-            {
-                case RHITextureState::ShaderResource:
-                    request._targetLayout = static_cast<uint32>( bDepth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL );
-                    break;
-                case RHITextureState::RenderTarget:
-                    request._targetLayout = static_cast<uint32>( bDepth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
-                    break;
-                case RHITextureState::UnorderedAccess:
-                    request._targetLayout = static_cast<uint32>( VK_IMAGE_LAYOUT_GENERAL );
-                    break;
-            }
+            const VulkanRHIBarrier::TextureStateUse& use  = VulkanRHIBarrier::kArrTextureStateUse[transition._state];
+            request._targetLayout                         = static_cast<uint32>( VulkanRHIBarrier::kArrImageUse[bDepth ? use._depth : use._color]._layout );
             if ( ++requestCount == kRequestChunk )
             {
                 _pDevice->transitionTextureLayouts( cmd, arrRequest, requestCount );
@@ -415,17 +383,10 @@ namespace sw
             return;
 
         // 컴퓨트 쓰기 → 컴퓨트 읽기 · 쓰기. 상태는 그대로라 레이아웃 전이가 아니라 가시성만 맞춘다.
-        VkBufferMemoryBarrier barrier{};
-        barrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-        barrier.srcAccessMask       = VK_ACCESS_SHADER_WRITE_BIT;
-        barrier.dstAccessMask       = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-        barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.buffer              = pRecord->_buffer;
-        barrier.offset              = 0;
-        barrier.size                = VK_WHOLE_SIZE;
-        vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr, 1,
-                              &barrier, 0, nullptr );
+        constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kComputeUnorderedAccess, VulkanRHIBarrier::kComputeUnorderedAccess );
+        const VkBufferMemoryBarrier            barrier   = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kUAVToUAV );
+        vkCmdPipelineBarrier( cmd, kUAVToUAV._srcStages, kUAVToUAV._dstStages, 0, 0, nullptr, 1, &barrier, 0, nullptr );
+        SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
     }
 
 #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
@@ -451,21 +412,10 @@ namespace sw
         if ( cmd == VK_NULL_HANDLE || pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE || pResolved->_bDepthStencil != SW_FALSE )
             return;
         // RW 텍스처는 GENERAL 그대로다(`transitionTexturesNative` 의 UAV) — 레이아웃 전이가 아니라 앞 쓰기의 가시성만 맞춘다(버퍼 판과 같은 접근 · 단계).
-        VkImageMemoryBarrier barrier{};
-        barrier.sType                           = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-        barrier.srcAccessMask                   = VK_ACCESS_SHADER_WRITE_BIT;
-        barrier.dstAccessMask                   = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-        barrier.oldLayout                       = VK_IMAGE_LAYOUT_GENERAL;
-        barrier.newLayout                       = VK_IMAGE_LAYOUT_GENERAL;
-        barrier.srcQueueFamilyIndex             = VK_QUEUE_FAMILY_IGNORED;
-        barrier.dstQueueFamilyIndex             = VK_QUEUE_FAMILY_IGNORED;
-        barrier.image                           = pResolved->_image;
-        barrier.subresourceRange.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
-        barrier.subresourceRange.baseMipLevel   = 0;
-        barrier.subresourceRange.levelCount     = VK_REMAINING_MIP_LEVELS;
-        barrier.subresourceRange.baseArrayLayer = 0;
-        barrier.subresourceRange.layerCount     = VK_REMAINING_ARRAY_LAYERS;
-        vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier );
+        constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kComputeUnorderedAccess, VulkanRHIBarrier::kComputeUnorderedAccess );
+        const VkImageMemoryBarrier             barrier   = VulkanRHIBarrier::makeImageBarrier( pResolved->_image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT, kUAVToUAV );
+        vkCmdPipelineBarrier( cmd, kUAVToUAV._srcStages, kUAVToUAV._dstStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
+        SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
     }
 
     void VulkanRHICommandContext::transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState )
@@ -479,22 +429,13 @@ namespace sw
         VkCommandBuffer cmd = commandBuffer();
         if ( cmd == VK_NULL_HANDLE )
             return;
-        // 모은 전이를 vkCmdPipelineBarrier 한 번에 낸다 — 앞 · 뒤 단계는 모든 전이의 합이다(한 버퍼씩 내면 그때마다 파이프라인이 단계 사이를 비운다).
-        // https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdPipelineBarrier.html (pBufferMemoryBarriers 여럿, 단계 마스크는 그 합)
-        constexpr uint32      kMaxBarrierPerCall = 16;
-        VkBufferMemoryBarrier arrBarrier[kMaxBarrierPerCall]{};
-        uint32                barrierCount  = 0;
-        VkPipelineStageFlags  srcStageSum   = 0;
-        VkPipelineStageFlags  dstStageSum   = 0;
-        auto                  flushBarriers = [&]()
+        // 앞 · 뒤 단계 쌍이 같은 전이끼리 vkCmdPipelineBarrier 한 번에 낸다. 단계 마스크는 그 호출의 모든 배리어에 걸리므로 쌍이 다른 전이는 따로 낸다(`VulkanRHIBarrier`).
+        auto batch = VulkanRHIBarrier::makeBatch<VkBufferMemoryBarrier>( [cmd]( VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage, const VkBufferMemoryBarrier* pBarrier, uint32 barrierCount )
         {
-            if ( barrierCount == 0 )
-                return;
-            vkCmdPipelineBarrier( cmd, srcStageSum, dstStageSum, 0, 0, nullptr, barrierCount, arrBarrier, 0, nullptr );
-            barrierCount = 0;
-            srcStageSum  = 0;
-            dstStageSum  = 0;
-        };
+            vkCmdPipelineBarrier( cmd, srcStage, dstStage, 0, 0, nullptr, barrierCount, pBarrier, 0, nullptr );
+            SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
+            SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
+        } );
         for ( uint32 index = 0; index < count; ++index )
         {
             const RHIBufferState                 newState = pTransition[index]._state;
@@ -505,25 +446,9 @@ namespace sw
             RHIBufferState stateBefore{};
             if ( pRecord->_state.transitionTo( newState, stateBefore ) == false )
                 continue;
-            const VulkanBufferStateRow& src = kArrBufferStateRow[stateBefore];
-            const VulkanBufferStateRow& dst = kArrBufferStateRow[newState];
-
-            VkBufferMemoryBarrier& barrier = arrBarrier[barrierCount++];
-            barrier.sType                  = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-            barrier.pNext                  = nullptr;
-            barrier.srcAccessMask          = src._access;
-            barrier.dstAccessMask          = dst._access;
-            barrier.srcQueueFamilyIndex    = VK_QUEUE_FAMILY_IGNORED;
-            barrier.dstQueueFamilyIndex    = VK_QUEUE_FAMILY_IGNORED;
-            barrier.buffer                 = pRecord->_buffer;
-            barrier.offset                 = 0;
-            barrier.size                   = VK_WHOLE_SIZE;
-            srcStageSum |= src._stage;
-            dstStageSum |= dst._stage;
-            if ( barrierCount == kMaxBarrierPerCall )
-                flushBarriers();
+            const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[stateBefore], VulkanRHIBarrier::kArrBufferUse[newState] );
+            batch.add( pRecord->_buffer, VulkanRHIBarrier::kWholeResource, transition, VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, transition ) );
         }
-        flushBarriers();
     }
 
     void VulkanRHICommandContext::copyBufferToReadbackNative( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )

@@ -39,6 +39,14 @@ sw_filter_platform_sources(ENGINE_SOURCES)
 # RHI 백엔드 장치 소스는 Engine 이 짓지 않는다 — Dev 는 RHI_* 모듈이, Shipping 은 아래 5) 가 고른 하나를 가져간다.
 sw_get_all_rhi_backend_sources(list_rhi_backend_source)
 list(REMOVE_ITEM ENGINE_SOURCES ${list_rhi_backend_source})
+# 백엔드 한 벌의 단위 테스트(`Graphics/RHI/Tests/<백엔드 폴더>/`)는 그 백엔드 API 헤더(vulkan.h …)를 포함한다 — 백엔드 모듈이 꺼진 구성(웹의 Vulkan · 전용 서버)은 짓지 않는다.
+# 테스트는 nogpu 단위 실행(Engine)에 들어야 돌므로 백엔드 모듈이 아니라 Engine 이 짓고, 켜짐만 백엔드 모듈을 따른다.
+foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
+	get_property(rhi_backend_active GLOBAL PROPERTY SW_MODULE_${SW_RHI_BACKEND_${rhi_backend_name}_MODULE}_ACTIVE)
+	if(NOT rhi_backend_active)
+		sw_remove_excluded_sources(ENGINE_SOURCES "/Source/Engine/Graphics/RHI/Tests/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
+	endif()
+endforeach()
 
 # 자동화 실행기(실행기 · 세션 · 판정 · 보고 · 시나리오 녹화)는 엔진에 없다 — 개발 도구 `DevTools/Client/Automation` 이 짓는다(배포 · 전용 서버는 짓지 않는다).
 # 엔진에 남는 것은 런타임 코드가 선언하는 얇은 창구다: 감시 값(`Watch/`), 단계 · 차단 조건 · 단계 초기화 등록과 시나리오 형식(`Scenario/`), 실행기 창구 `IAutomationRuntime`.

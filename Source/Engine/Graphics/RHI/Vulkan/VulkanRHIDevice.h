@@ -749,17 +749,16 @@ namespace sw
 
         /** @brief 이미지 레이아웃을 배리어로 전환합니다. */
         bool transitionImageLayout( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect );
-        /** @brief 레이아웃 전이 하나의 이미지 배리어(모든 밉 · 면)와 그 앞뒤 단계를 채웁니다. `transitionImageLayout` 과 묶음(`transitionTextureLayouts`)이 같은 표를 쓴다. */
+        /** @brief 레이아웃 전이 하나의 이미지 배리어(모든 밉 · 면)와 그 앞뒤 단계를 쓰임 표(`VulkanRHIBarrier::kArrImageUse`)에서 채웁니다. 표에 없는 레이아웃이면 멈춘다. */
         static void fillImageLayoutBarrier( VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32, VkImageMemoryBarrier& barrier, VkPipelineStageFlags& srcStage,
                                             VkPipelineStageFlags& dstStage );
         /** @brief 프레임 밖 기록이면 @p cmd 가 처음 바꾼 @p image 의 옛 레이아웃을 버린 프레임 기록에 적습니다(다음 `beginFrame` 이 되돌린다). 프레임 안이면 아무것도 하지 않는다. */
         void rememberDroppedFrameLayout( VkCommandBuffer cmd, VkImage image, const RHITrackedSubresourceState<uint32>& layoutBefore );
         /**
          * @brief 전송 리스트 @p cmd 에 텍스처를 추적 레이아웃에서 @p detourLayout 으로(@p bLeave) 또는 그 반대로 옮기는 배리어를 기록합니다. 추적 값은 바꾸지 않는다.
-         * @details 레이아웃이 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10). 같은 레이아웃이어도 접근 순서를 위해 배리어를 낸다.
+         * @details 레이아웃이 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10). 같은 레이아웃이어도 접근 순서를 위해 배리어를 낸다. 단계 · 접근은 두 레이아웃의 쓰임 표(`VulkanRHIBarrier`)가 정한다.
          */
-        void recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave, uint32 srcAccess, uint32 dstAccess,
-                                 VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage );
+        void recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave );
 
         /**
          * @brief 텍스처를 `targetLayout` 으로 전이합니다. 확인, 배리어, 기록이 한 덩어리입니다.
@@ -773,9 +772,9 @@ namespace sw
          */
         void transitionTextureLayout( VkCommandBuffer cmd, VulkanTextureRecord& record, uint32 targetLayout, uint32 aspect, const RHISubresourceRange& range = RHISubresourceRange{} );
         /**
-         * @brief 여러 텍스처를 `vkCmdPipelineBarrier` 한 번으로 옮깁니다(`transitionTextureLayout` 의 묶음 — 단일도 이 길이다).
-         * @details 원소마다 레코드 레이아웃을 비교 교환으로 옮기고, 이긴 것의 이미지 배리어만 모은다. 단계 마스크는 호출 하나에 하나라(명세 vkCmdPipelineBarrier — srcStageMask ·
-         *          dstStageMask 가 모든 배리어의 범위) 원소별 단계의 합을 쓴다. 넓어질 뿐 좁아지지 않는다. 이미 그 레이아웃이면 건너뛴다.
+         * @brief 여러 텍스처를 옮깁니다(`transitionTextureLayout` 의 묶음 — 단일도 이 길이다). 앞 · 뒤 단계 쌍마다 `vkCmdPipelineBarrier` 한 번이다.
+         * @details 원소마다 레코드 레이아웃을 비교 교환으로 옮기고, 이긴 것의 이미지 배리어만 모은다. 단계 마스크는 호출 하나의 모든 배리어에 걸리므로(명세 vkCmdPipelineBarrier)
+         *          단계가 다른 전이는 따로 낸다(`VulkanRHIBarrier::StagePairBatch`). 이미 그 레이아웃이면 건너뛴다.
          */
         void transitionTextureLayouts( VkCommandBuffer cmd, const VulkanLayoutRequest* pRequest, uint32 count );
         /**

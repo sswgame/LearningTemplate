@@ -411,6 +411,8 @@ namespace sw
                 // COMMON 은 SRV 로만 암묵 승격된다. UAV 는 명시 전이가 필요하다(readback 이 레코드 상태로 되돌린다).
                 outState = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
                 return true;
+            case RHITextureState::Count: // 끝 표식이라 상태가 아니다
+                break;
         }
         return false;
     }

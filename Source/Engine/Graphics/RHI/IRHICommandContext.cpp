@@ -413,6 +413,8 @@ namespace sw
                 case RHITextureState::UnorderedAccess:
                     prepareTextureForUnorderedAccessNative( transition._texture );
                     break;
+                case RHITextureState::Count: // 끝 표식이라 상태가 아니다
+                    break;
             }
         }
     }

@@ -146,19 +146,22 @@ namespace sw
         // 이 의존성이 유일한 메모리 의존성이다 — 쓰기 접근을 적지 않으면 실행 순서만 서고 앞 패스의 쓰기가 보인다는 보장이 없다.
         // https://docs.vulkan.org/refpages/latest/refpages/source/VkSubpassDependency.html (접근 범위는 srcAccessMask · dstAccessMask 로 좁혀진다)
         // 이 마스크는 여기 한 곳에서만 정한다(자리마다 적으면 깊이 없는 패스에 깊이 단계를 걸거나 깊이 패스에 빼먹는다).
-        VkSubpassDependency dependency{};
+        // 단계 · 접근은 첨부 쓰임에서 같은 쓰임으로 가는 전이다(`VulkanRHIBarrier` — 앞 쪽은 쓰기 접근만).
+        constexpr VulkanRHIBarrier::Transition kColorToColor = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kColorAttachment, VulkanRHIBarrier::kColorAttachment );
+        constexpr VulkanRHIBarrier::Transition kDepthToDepth = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kDepthAttachment, VulkanRHIBarrier::kDepthAttachment );
+        VkSubpassDependency                    dependency{};
         dependency.srcSubpass    = VK_SUBPASS_EXTERNAL;
         dependency.dstSubpass    = 0;
-        dependency.srcStageMask  = VulkanRHIUtil::kColorAttachmentStages;
-        dependency.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-        dependency.dstStageMask  = VulkanRHIUtil::kColorAttachmentStages;
-        dependency.dstAccessMask = VulkanRHIUtil::kColorAttachmentAccess;
+        dependency.srcStageMask  = kColorToColor._srcStages;
+        dependency.srcAccessMask = kColorToColor._srcAccess;
+        dependency.dstStageMask  = kColorToColor._dstStages;
+        dependency.dstAccessMask = kColorToColor._dstAccess;
         if ( bHasDepth )
         {
-            dependency.srcStageMask |= VulkanRHIUtil::kDepthAttachmentStages;
-            dependency.srcAccessMask |= VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-            dependency.dstStageMask |= VulkanRHIUtil::kDepthAttachmentStages;
-            dependency.dstAccessMask |= VulkanRHIUtil::kDepthAttachmentAccess;
+            dependency.srcStageMask |= kDepthToDepth._srcStages;
+            dependency.srcAccessMask |= kDepthToDepth._srcAccess;
+            dependency.dstStageMask |= kDepthToDepth._dstStages;
+            dependency.dstAccessMask |= kDepthToDepth._dstAccess;
         }
 
         VkRenderPassCreateInfo rpInfo{};
