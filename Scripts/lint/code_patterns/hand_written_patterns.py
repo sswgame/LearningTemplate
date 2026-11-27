@@ -1,5 +1,5 @@
 """
-Scripts/lint/rules/hand_written_patterns.py
+Scripts/lint/code_patterns/hand_written_patterns.py
 
 공통 기반이 있는데 손으로 다시 적은 모양을 막는다. 기반을 만들어 일부만 옮겨 태우면 옛 모양이 남아 복사되는 것이 근본 원인이었다(2026-11-07 조사 `refactor_common.md`).
 린트는 최후의 수단이다. 접근 제어 · 선언 막기로 막을 수 있는 모양은 코드로 옮겼다(2026-11-12): 다시 읽기 횟수 손 대조(`SharedAssetCache::getReloadCount` 비공개,
@@ -39,8 +39,8 @@ Scripts/lint/rules/hand_written_patterns.py
    글자 → FNV → 샤드 뮤텍스를 지난다 — 함수 안 `static const hashed_string` 이나 데이터 칸으로 옮긴다(`.cpp` 만 본다). 예외 열쇠는 `경로|함수`.
    형식으로 못 막는 까닭: 리터럴 암시적 생성은 정상 코드이고, 자리마다 한 번 만드는 형식(C++20 고정 문자열 템플릿 인자)은 표준이 C++17 이라 미뤘다(2026-11-12).
 
-예외는 `Config/Rules/Lint/HandWrittenPatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
-`py -3 -m Scripts lint hand-written-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
+예외는 `Config/Rules/Lint/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
+`py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.cpp_code import is_our_cpp, strip_code
 from lint.function_spans import find_closing_brace, find_function_spans
-from lint.lint_rule import LintRule, SourceFile
+from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
@@ -186,12 +186,8 @@ def find_problems(found: Mapping[str, list[tuple[str, str, str]]], table: Except
     return list_problem + table.list_problems(whole_repo)
 
 
-class HandWrittenPatternsRule(LintRule):
-    id = "hand-written-patterns"
-    group = "모양"
-    blocks = "공통 기반을 두고 손으로 적은 모양(열거 이름 표 · id 를 버리는 입구 · 손으로 짝지은 writeState · readState( Archive& ) · 프레임 함수 안의 리터럴 hashed_string …)"
-    why_not_type = "칸 이름 · switch 글자 · 부른 함수는 형식이 말하지 못한다"
-    tables = ("",)
+class HandWrittenPart(RulePart):
+    key = "handWritten"
 
     roots = ("Source/",)
     suffixes = ENGINE_CPP_SUFFIXES

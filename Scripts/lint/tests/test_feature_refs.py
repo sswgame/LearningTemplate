@@ -1,7 +1,7 @@
 """
-feature_references 회귀 검사 — 낡은 기대 로그 id(`SW_EXPECT_LOG` · `<ExpectLog>` · `<AllowLog>` 의 id 를 내는 코드가 없음).
+feature-refs 회귀 검사 — 낡은 기대 로그 id(`SW_EXPECT_LOG` · `<ExpectLog>` · `<AllowLog>` 의 id 를 내는 코드가 없음).
 
-실행: python -X utf8 Scripts/lint/tests/test_feature_references.py (CTest `Scripts.FeatureReferences`). 저장소를 읽지 않는다.
+실행: python -X utf8 Scripts/lint/tests/test_feature_refs.py (CTest `Scripts.FeatureRefs`). 저장소를 읽지 않는다.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from lint.rules.feature_references import Sources, find_problems, make_table  # noqa: E402
+from lint.rules.feature_refs import Sources, find_problems, make_table  # noqa: E402
 
 
 def make_sources() -> Sources:

@@ -60,7 +60,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 ## Errors
 
-값을 못 줄 수 있는 함수는 `sw::expected<T, E>`(`[[nodiscard]]`) 한 벌을 돌려준다(린트 `result-types` 강제).
+값을 못 줄 수 있는 함수는 `sw::expected<T, E>`(`[[nodiscard]]`) 한 벌을 돌려준다(린트 `code-patterns` 강제).
 
 | Fails because … | Return |
 | --- | --- |
@@ -97,7 +97,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 - Headers prefer forward declarations (`ObjectFwd.h` · `ReflectionFwd.h`), never include ThirdParty headers. Exception: a backend folder's own headers (`Physics/Jolt`, `Graphics/RHI/<backend>`) that only that folder includes may include its SDK, like Unreal's module `Private/` headers; pimpl there only adds an indirection. Diet headers have a fan-in ceiling (린트 `header-include-limits` 강제); a diet commit adds the ceiling.
 - `.cpp` include order (clang-format 강제). Includes are full paths from a root or bare same-folder names.
 - Prefer `StdHeaders.h` · `PlatformOSHeaders.h`; heavy rarely-used standard headers are included by their user. Platform includes go in **one** `#if SW_PLATFORM_…` chain after the others.
-- **Layers:** a lower layer never includes an upper one (`#error` 가드 · 린트 `layer-includes` 강제). Fix the dependency, not the table; reach up through an interface or function pointer. Below `Log` report with `SW_LOW_LEVEL_*`.
+- **Layers:** a lower layer never includes an upper one (`#error` 가드 · 린트 `layers` 강제). Fix the dependency, not the table; reach up through an interface or function pointer. Below `Log` report with `SW_LOW_LEVEL_*`.
 - A kit, editor extension or game sees other modules only through its manifest `_listDependency` closure; kit dependencies live only in `*.module.json`.
 - **Dedicated server** sees no `Engine/Renderer` · `UI` · `Audio` and no `Client/` folder: shared code reaches client work through interfaces (`IEngineRenderDriver`, `ISoundPlayer`, `IGameClientPart` …). The client builds no `Server/` folder; an in-process server starts through `IOnlineLocalServerFactory`.
 - **Game code** sees no `Engine/Graphics/RHI` · `Shader` header except `RHIEnums.h`; a game-visible GPU constant is its own constant with a `static_assert` in its `.cpp`.
@@ -123,7 +123,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 | A few lines needing a header or module one configuration lacks | `#if defined( SW_SHIPPING )` (or `SW_WITH_DYNAMIC_MODULES`) at that spot |
 | A whole feature (automation runner, DevTools, module reload, editor) | Self-registers from its own folder; CMake excludes the folder; startup fails with the reason when the run asked for it |
 
-- **Platform chains** end in `#else` + `#error "Unsupported platform"` (린트 `platform-chains` 강제). Scripts read the host OS only from `host_platform.py`. Platform folders are chosen by CMake; no whole-file `#if`.
+- **Platform chains** end in `#else` + `#error "Unsupported platform"` (린트 `code-patterns` 강제). Scripts read the host OS only from `host_platform.py`. Platform folders are chosen by CMake; no whole-file `#if`.
 - No file-name switches or stub files (`*Shipping.cpp`, `<Name>Off.cpp`); dev code needing headers Shipping lacks goes in a `Dev/` folder listed in `DevFolders.json` (configure 강제).
 - Never re-derive the configuration from other macros; no alias macros (컴파일 강제).
 - Costly diagnostics compile into every non-Shipping build and are chosen at startup (`-rhi-validation` · `-rhi-dred` · `-deadlock-detection`); cheap checks under `SW_DO_CHECKS`; Debug-only via `build::kDebug` + `if constexpr`.
@@ -170,11 +170,11 @@ Pick by the shape of the work (N 비례 독립 · 사슬 · N²), not today's co
 | Work outliving its frame | `emplaceTask` + `addToStage( ownerStage )`, owner waits with `waitStage`; never `waitAll` |
 | B needs A | `whenAll` / `then`, not polling `isCompleted`; a site needing the result waits on the stage, never `take` + sleep |
 | Every N ms | The frame loop submits one task when the interval passed and the previous finished |
-| Waiting on the OS (socket, file I/O, child process, render thread …) | Own thread (`sw::thread` / `DedicatedWorker<T>`) with owner in `ThreadCreationKey` (린트 `thread-owners` 강제) |
+| Waiting on the OS (socket, file I/O, child process, render thread …) | Own thread (`sw::thread` / `DedicatedWorker<T>`) with owner in `ThreadCreationKey` (린트 `code-patterns` 강제) |
 
 - **Workers read, the owner writes:** no resizing containers others read, no lock the waiting caller may hold, no dirty transforms. Every parallel body comments what it reads, its one slot, and where the shared write happens.
 - Importers are `const` and stateless; cook and import produce the same bytes serially or in parallel (own slot, fixed-order merge).
-- **No mutable statics** (린트 `mutable-statics` 강제): state goes in its owner; lazy init is a function-local `static const` or `std::call_once`.
+- **No mutable statics** (린트 `code-patterns` 강제): state goes in its owner; lazy init is a function-local `static const` or `std::call_once`.
 - A job-style interface declares reads and writes as pure virtuals (`getPoseAccess`).
 - Sleep only for real time. 측정 전에는 결함으로 세지 않는다: 헤더 전파 · 시작 시간 비중 · 배열 복사 · 프레임 경로 intern.
 

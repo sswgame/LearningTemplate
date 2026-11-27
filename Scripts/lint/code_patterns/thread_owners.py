@@ -1,7 +1,7 @@
 """
-Scripts/lint/rules/thread_owners.py
+Scripts/lint/code_patterns/thread_owners.py
 
-엔진 스레드 형식(`sw::thread` · `DedicatedWorker`)을 거치지 않고 표준 · OS 함수로 스레드를 바로 만드는 파일을 허용 목록(`Config/Rules/Lint/ThreadOwners.json` 의 `_owners`)과 맞춘다.
+엔진 스레드 형식(`sw::thread` · `DedicatedWorker`)을 거치지 않고 표준 · OS 함수로 스레드를 바로 만드는 파일을 허용 목록(`Config/Rules/Lint/CodePatterns.json` 의 `_owners`)과 맞춘다.
 
 왜 린트인가. 엔진 스레드를 누가 만드는지는 형식이 막는다 — `sw::thread` 생성자와 `DedicatedWorker::start` 는 열쇠(`ThreadCreationKey`,
 `Core/Concurrency/thread.h`)를 받고 열쇠는 그 헤더의 친구(주인)만 만든다. 남은 틈은 표준 · OS 이름(`std::thread` · `std::async` · `CreateThread` ·
@@ -12,7 +12,7 @@ Scripts/lint/rules/thread_owners.py
 - 목록의 키는 확장자 없는 경로(`.h` · `.cpp` 둘 다 맞는다)다. 까닭 빈 줄 · 더는 그 모양을 쓰지 않는 줄은 표 형식(`rule_tables.ExceptionTable`)이 낸다.
 - 테스트(`/Tests/`)는 경합을 일부러 만들므로 보지 않는다.
 
-`py -3 -m Scripts lint thread-owners [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
+`py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import re
 from typing import Mapping
 
 from common.project_constants import CPP_PAIR_SUFFIXES
-from lint.lint_rule import LintRule, SourceFile
+from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
@@ -48,12 +48,8 @@ def find_problems(found: Mapping[str, list[int]], table: ExceptionTable, whole_r
     return list_problem + table.list_problems(whole_repo)
 
 
-class ThreadOwnersRule(LintRule):
-    id = "thread-owners"
-    group = "경계"
-    blocks = "표준 · OS 함수로 스레드를 바로 만드는 파일"
-    why_not_type = "엔진 스레드는 열쇠(ThreadCreationKey)가 막지만 표준 · OS 이름은 우리가 정의하지 않아 형식으로 막지 못한다"
-    tables = ("",)
+class ThreadOwnersPart(RulePart):
+    key = "threadOwners"
 
     roots = ("Source/",)
     suffixes = CPP_PAIR_SUFFIXES

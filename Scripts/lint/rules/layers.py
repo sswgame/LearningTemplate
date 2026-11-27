@@ -1,0 +1,235 @@
+"""
+Scripts/lint/rules/layers.py
+
+층 표(`Config/Rules/Layers/{Core,Engine,GameFramework,Editor}Layers.toml`)로 include 의 방향을 본다. 두 갈래는 같은 include 글과 같은 층 표를 읽는다.
+
+1. 위 층 include(`includes`): 아래 층 파일이 위 층 헤더를 include 한다. 막는 것은 빌드다 — 층마다 부분을 짓고 위 층 헤더 자리에 `#error` 가드를 둔다.
+   그런데 가드는 그 부분을 컴파일할 때만 드러나서, 층 위반이 커밋을 지나 Debug 빌드에서야 멈췄다(아무도 include 하지 않는 헤더는 빌드도 보지 않는다).
+   헤더마다 자기 층에서 검사되므로 직접 include 만 보아도 전이 include 가 덮인다 — 예외는 어느 층에서나 쓰는 에디터 `[prelude]` 헤더라, 그 헤더를 거친 include 는 따라간다.
+2. 같은 층 순환(`cycles`): 엔진 층 표의 같은 층 두 폴더(표의 키)가 서로 include 한다. 같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층이 수십 개가
+   되고 층 번호가 폴더 순서를 흉내 낼 뿐이다. 한 방향 include 는 두고 두 방향만 막는다. 아직 순환이 남은 층은 표의 `[sameLayerCycle]`("층 번호" = "까닭")에 적는다.
+   순환은 두 방향이 모두 있어야 보이므로 저장소 전체 색인(`index_cache` — 바뀐 파일만 다시 뽑는다)으로 판정한다.
+
+파일의 층은 생성기와 같은 함수(`common/layer_table.py`)로 정한다(가장 긴 키가 이긴다):
+- Core: `[layer]` · `[sublayer]` 키. 단위 테스트(`/Tests/`)와 `Source/Core` 바로 아래 파일은 맨 위 층 부분이 짓는다(헤더는 가드가 없다).
+- Engine · GameFramework(`Runtime`): `[layer]` 키(파일 또는 폴더 접두어).
+- Editor: 층 이름(`Common/<하위>` · `Common` · 최상위 폴더 · `<root>`)의 `[layer]`.
+
+  py -3 -m Scripts lint layers [--self-check]
+"""
+
+from __future__ import annotations
+
+import functools
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Iterable, Mapping, Sequence
+
+from common.compile_database import QUOTED_INCLUDE
+from common.layer_table import (EDITOR_ROOT_LAYER, find_core_layer, find_layer, find_layer_key, get_editor_layer_name, get_layer_table_path, read_core_layer_map,
+                                read_layer_table)
+from common.project_constants import CPP_LAYERED_SUFFIXES
+from lint.index_cache import open_facts
+from lint.lint_rule import LintRule, RulePart, SourceFile
+from lint.lint_scope import LintScope, list_repo_files, read_text
+
+
+@dataclass(frozen=True)
+class LayerModule:
+    """층 표 하나 — include 줄 머리(`Source/` 기준 폴더)와 파일 → 층 함수(`Source/<root>` 기준 경로, 없으면 None)."""
+    _name: str
+    _root: str
+    _find_layer: Callable[[str, bool], int | None]
+    _set_prelude: frozenset[str]
+
+
+def make_core_layer(table: dict) -> Callable[[str, bool], int | None]:
+    map_layer = read_core_layer_map(table)
+    return lambda relative, is_includer: find_core_layer(map_layer, relative, is_includer)
+
+
+def make_module_layer(table: dict) -> Callable[[str, bool], int | None]:
+    map_layer: dict[str, int] = table["layer"]
+    return lambda relative, is_includer: find_layer(map_layer, relative)
+
+
+def make_editor_layer(table: dict) -> Callable[[str, bool], int | None]:
+    map_layer: dict[str, int] = table["layer"]
+    return lambda relative, is_includer: map_layer.get(get_editor_layer_name(relative))
+
+
+def find_upward_includes(module: LayerModule, found: Mapping[str, Sequence[str]], read_includes: Callable[[str], Sequence[str] | None]) -> list[str]:
+    """@p found 는 볼 파일(`Source/<root>` 기준 경로) → include 글이다. 있는 헤더인지 · 거쳐 가는 prelude 헤더가 무엇을 include 하는지는 @p read_includes(없는 파일이면 None)로 묻는다."""
+    head = module._root + "/"
+    list_problem: list[str] = []
+    for relative, list_include in found.items():
+        layer = module._find_layer(relative, True)
+        if layer is None:
+            continue
+        list_pending = [(include, None) for include in list_include]
+        set_seen: set[str] = set()
+        while list_pending:
+            include, via = list_pending.pop()
+            if include in set_seen or not include.startswith(head):
+                continue
+            set_seen.add(include)
+            target = include[len(head):]
+            if include in module._set_prelude:
+                list_pending.extend((nested, include) for nested in read_includes(target) or ())
+                continue
+            target_layer = module._find_layer(target, False)
+            if target_layer is not None and target_layer > layer and read_includes(target) is not None:
+                route = f" (`{via}` 를 거쳐)" if via else ""
+                list_problem.append(f"Source/{module._root}/{relative}: {module._name} 층 {layer} 파일이 층 {target_layer} 헤더 `{include}` 를 include 한다{route} — 빌드의 #error 가드가 멈춘다. 필요한 것을 아래로 내리거나 의존을 뒤집는다")
+    return list_problem
+
+
+def list_modules(project_root: Path) -> list[LayerModule]:
+    editor = read_layer_table("Editor", project_root)
+    return [
+        LayerModule("Core", "Core", make_core_layer(read_layer_table("Core", project_root)), frozenset()),
+        LayerModule("Engine", "Engine", make_module_layer(read_layer_table("Engine", project_root)), frozenset()),
+        LayerModule("GameFramework", "GameFramework/Runtime", make_module_layer(read_layer_table("GameFramework", project_root)), frozenset()),
+        LayerModule("Editor", "Editor", make_editor_layer(editor), frozenset(editor["prelude"])),
+    ]
+
+
+def find_module_includes(module: str, text: str) -> list[str]:
+    """글 하나가 include 하는 `<module>/` 아래 경로(모듈 기준) — 위 층 갈래와 같은 include 글(`QUOTED_INCLUDE`)에서 고른다."""
+    head = module + "/"
+    return [include[len(head):] for include in QUOTED_INCLUDE.findall(text) if include.startswith(head)]
+
+
+def count_include_pairs(map_layer: dict[str, int], map_include: dict[str, list[str]]) -> Counter[tuple[str, str]]:
+    """같은 층의 다른 키 사이 include 수 — (include 하는 키, include 되는 키). `map_include` 는 모듈 기준 경로 → include 목록."""
+    counter: Counter[tuple[str, str]] = Counter()
+    for relative, list_include in map_include.items():
+        source = find_layer_key(map_layer, relative) or (EDITOR_ROOT_LAYER if "/" not in relative and EDITOR_ROOT_LAYER in map_layer else None)
+        if source is None:
+            continue
+        for include in list_include:
+            target = find_layer_key(map_layer, include)
+            if target is not None and target != source and map_layer[target] == map_layer[source]:
+                counter[(source, target)] += 1
+    return counter
+
+
+def find_cycles(map_layer: dict[str, int], counter: Counter[tuple[str, str]], set_allowed_layer: set[int]) -> list[str]:
+    list_problem: list[str] = []
+    for (source, target), count in sorted(counter.items()):
+        back = counter.get((target, source), 0)
+        if back and source < target and map_layer[source] not in set_allowed_layer:
+            list_problem.append(f"층 {map_layer[source]}: {source} ↔ {target} ({count}/{back}) — 같은 층 폴더가 서로 include 한다. 한쪽을 위 층으로 올리거나 창구를 아래로 내려 방향을 하나로")
+    return list_problem
+
+
+def count_pairs(map_layer: dict[str, int], module: str, list_source: Iterable[tuple[str, str]]) -> Counter[tuple[str, str]]:
+    return count_include_pairs(map_layer, {relative: find_module_includes(module, text) for relative, text in list_source})
+
+
+def read_pairs(project_root: Path, module: str, map_layer: dict[str, int]) -> Counter[tuple[str, str]]:
+    """같은 층 키 사이 include 수 — 파일마다의 include 는 색인(`index_cache`)에 두고(바뀐 파일만 다시 뽑는다), 판정은 파일마다 접은 쌍의 수(요약)만 읽는다."""
+    head = f"Source/{module}/"
+    list_path = [path for path in list_repo_files(project_root) if path.startswith(head) and path.endswith(CPP_LAYERED_SUFFIXES)]
+    facts = open_facts(project_root, f"layers-{module}", [__file__, str(get_layer_table_path(module, project_root))], list_path,
+                      lambda _, text: find_module_includes(module, text), errors="replace",
+                      contribute=lambda path, list_include: [f"{source}\t{target}" for (source, target), count in count_include_pairs(map_layer, {path[len(head):]: list_include}).items()
+                                                            for _ in range(count)])
+    return Counter({tuple(token.split("\t")): count for token, count in facts.summary.items()})
+
+
+class UpwardIncludePart(RulePart):
+    key = "includes"
+
+    @functools.cached_property
+    def modules(self) -> list[LayerModule]:
+        return list_modules(self.root)
+
+    def selects(self, path: str) -> bool:
+        return path.endswith(CPP_LAYERED_SUFFIXES) and path.startswith(tuple(f"Source/{module._root}/" for module in self.modules))
+
+    def inspect(self, file: SourceFile) -> list[str]:
+        return QUOTED_INCLUDE.findall(file.text)
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+        set_repo = set(list_repo_files(self.root))
+        list_problem: list[str] = []
+        for module in self.modules:
+            head = f"Source/{module._root}/"
+
+            def read_includes(target: str) -> Sequence[str] | None:
+                path = head + target
+                if path not in set_repo:
+                    return None
+                if path in found or target not in {include[len(module._root) + 1:] for include in module._set_prelude}:
+                    return found.get(path, ())   # prelude 가 아닌 헤더는 있는지만 본다
+                return QUOTED_INCLUDE.findall(read_text(self.root / path, errors="replace") or "")
+
+            list_problem += find_upward_includes(module, {path[len(head):]: list_include for path, list_include in found.items() if path.startswith(head)}, read_includes)
+        return list_problem
+
+    def self_check(self) -> None:
+        def find_case_problems(module: LayerModule, map_text: Mapping[str, str]) -> list[str]:
+            map_include = {path: QUOTED_INCLUDE.findall(text) for path, text in sorted(map_text.items())}
+            return find_upward_includes(module, map_include, map_include.get)
+
+        engine = LayerModule("Engine", "Engine", make_module_layer({"layer": {"Low": 0, "High": 2, "Low/Up.h": 3}}), frozenset())
+        map_source = {
+            "Low/a.cpp": '#include "Engine/Low/b.h"\n#include "Core/x.h"\n',
+            "Low/b.h": "",
+            "High/c.h": '#include "Engine/Low/b.h"\n',
+            "Low/Up.h": "",
+        }
+        assert find_case_problems(engine, map_source) == [], "아래 · 같은 층 · 다른 모듈은 통과한다"
+        upward = dict(map_source, **{"Low/a.cpp": '#include "Engine/High/c.h"\n'})
+        assert len(find_case_problems(engine, upward)) == 1, "위 층 include"
+        file_key = dict(map_source, **{"Low/b.h": '#include "Engine/Low/Up.h"\n'})
+        assert len(find_case_problems(engine, file_key)) == 1, "더 긴 파일 키가 층을 정한다"
+
+        core = LayerModule("Core", "Core", make_core_layer({"layer": {"Math": 1, "TestFramework": 10}, "sublayer": {}}), frozenset())
+        core_source = {"Math/Tests/TestX.cpp": '#include "Core/TestFramework/T.h"\n', "TestFramework/T.h": "", "pch.h": "", "Math/m.h": '#include "Core/pch.h"\n'}
+        assert find_case_problems(core, core_source) == [], "Core 테스트는 맨 위 부분, 바로 아래 헤더는 가드가 없다"
+
+        editor = LayerModule("Editor", "Editor", make_editor_layer({"layer": {"Common": 0, "Common/Workspace": 2, "Panels": 6}}),
+                             frozenset({"Editor/Common/Workspace/Leaf.h"}))
+        editor_source = {"Common/u.cpp": '#include "Editor/Common/Workspace/Leaf.h"\n', "Common/Workspace/Leaf.h": "", "Common/Workspace/W.h": "", "Panels/P.h": ""}
+        assert find_case_problems(editor, editor_source) == [], "prelude 헤더는 어느 층에서나"
+        via_prelude = dict(editor_source, **{"Common/Workspace/Leaf.h": '#include "Editor/Common/Workspace/W.h"\n'})
+        list_via_prelude = find_case_problems(editor, via_prelude)
+        assert len(list_via_prelude) == 1 and "Leaf.h" in list_via_prelude[0], "prelude 를 거친 위 층 include"
+        assert len(find_case_problems(editor, dict(editor_source, **{"Common/u.cpp": '#include "Editor/Panels/P.h"\n'}))) == 1, "에디터 위 층"
+
+
+class SameLayerCyclePart(RulePart):
+    key = "cycles"
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        """커밋 훅은 Engine C++ 이 바뀌었을 때만 돈다."""
+        if not scope.whole_repo and not scope.touches(("Source/Engine",), CPP_LAYERED_SUFFIXES):
+            return []
+        table = read_layer_table("Engine", self.root)
+        map_layer: dict[str, int] = table["layer"]
+        set_allowed_layer = {int(layer) for layer in table.get("sameLayerCycle", {})}
+        return find_cycles(map_layer, read_pairs(self.root, "Engine", map_layer), set_allowed_layer)
+
+    def self_check(self) -> None:
+        map_layer = {"A": 6, "B": 6, "C": 7, "A/Low": 5}
+        list_source = [("A/x.cpp", '#include "Engine/B/y.h"\n'), ("B/y.cpp", '#include "Engine/A/x.h"\n'),
+                      ("C/z.cpp", '#include "Engine/A/x.h"\n'), ("A/Low/w.cpp", '#include "Engine/B/y.h"\n')]
+        counter = count_pairs(map_layer, "Engine", list_source)
+        assert counter == Counter({("A", "B"): 1, ("B", "A"): 1}), "다른 층 · 더 긴 키(A/Low)는 세지 않는다"
+        assert len(find_cycles(map_layer, counter, set())) == 1, "A ↔ B 는 하나로 낸다"
+        assert find_cycles(map_layer, counter, {6}) == [], "적은 층은 두고 본다"
+        assert find_cycles(map_layer, count_pairs(map_layer, "Engine", list_source[:1]), set()) == [], "한 방향은 통과한다"
+
+
+class LayersRule(LintRule):
+    id = "layers"
+    group = "경계"
+    blocks = "아래 층 파일이 위 층 헤더를 include(Core · Engine · GameFramework · Editor 층 표) · 같은 엔진 층의 폴더끼리 서로 include(층 안 순환)"
+    why_not_type = ("위 층 include 는 빌드의 #error 가드가 막지만 그 부분을 컴파일할 때(Debug 빌드)에야 드러나고 아무도 include 하지 않는 헤더는 보지 않는다. "
+                    "같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층 번호가 폴더 순서를 흉내 낼 뿐이다")
+    exceptions = "Config/Rules/Layers/EngineLayers.toml [sameLayerCycle]"
+    inputs = ("Config/Rules/Layers/",)
+    parts = (UpwardIncludePart, SameLayerCyclePart)

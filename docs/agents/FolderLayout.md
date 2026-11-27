@@ -43,7 +43,7 @@
 | `Profiling`(1) | 런타임 계측과 그 포트만 — 보고서를 쓰는 쪽은 DevTools |
 | `Asset` · `Text` · `Localization` · `Presentation`(2) | 에셋 · 글 배치 · 번역, 게임 코드가 UI · 오디오 없이 아는 표현 창구(I*Sink · I*Driver · 뷰모델) |
 | `Window` · `Input`(3), `Graphics`(4), `Object` · `Scene`(5) | |
-| 기능 폴더(6~9) | 컴포넌트는 `<기능>/Component`, 씬 서브시스템 · 시스템은 `<기능>/Scene`, 데이터는 `<기능>/` 바로 아래. 층: 바닥(6) → 애니메이션(7) → 합성(8) → 알림 디스패치(9). 같은 층끼리 include 하면 린트 `layer-cycles` 가 멈춘다 |
+| 기능 폴더(6~9) | 컴포넌트는 `<기능>/Component`, 씬 서브시스템 · 시스템은 `<기능>/Scene`, 데이터는 `<기능>/` 바로 아래. 층: 바닥(6) → 애니메이션(7) → 합성(8) → 알림 디스패치(9). 같은 층끼리 include 하면 린트 `layers` 가 멈춘다 |
 | `Renderer`(10) | 렌더 스레드 · 프레임 그래프 · GPU 파이프라인 |
 | `Module` · `Automation`(11) | 엔진 루프 조립 · 핫 리로드 바인딩 · 자동화 창구. 실행기 · 판정 · 녹화는 `DevTools/Client/Automation` |
 

@@ -1,0 +1,34 @@
+"""
+Scripts/lint/rules/code_patterns.py
+
+「모양 패턴 + 까닭 있는 예외 표」 판정 — 갈래(`lint/code_patterns/`)마다 C++ 글에서 막을 모양을 찾고, 예외는 표 하나(`Config/Rules/Lint/CodePatterns.json`)의
+갈래 칸에 줄마다 까닭과 함께 둔다. 까닭 빈 줄 · 낡은 예외는 표 형식(`rule_tables`)이 낸다. 갈래:
+- `handWritten`: 공통 기반을 두고 손으로 적은 모양(열거 이름 표 · id 를 버리는 입구 · 손으로 짝지은 writeState · readState( Archive& ) · 프레임 함수 안의 리터럴 hashed_string …)
+- `resultTypes`: std::optional · string& outError 모양(어디서나 0 — 예외는 까닭과 함께)
+- `mutableStatics`: 주인 객체 밖의 가변 정적 저장소(감춘 싱글턴)
+- `threadOwners`: 표준 · OS 함수로 스레드를 바로 만드는 파일(엔진 스레드는 ThreadCreationKey 가 막는다)
+- `platformChains`: 빠진 플랫폼을 컴파일 오류로 내지 않는 #if 사슬
+
+  py -3 -m Scripts lint code-patterns [--self-check]
+"""
+
+from __future__ import annotations
+
+from common.host_platform import PLATFORM_FOLDER_RULE
+from lint.code_patterns.hand_written_patterns import HandWrittenPart
+from lint.code_patterns.mutable_statics import MutableStaticsPart
+from lint.code_patterns.platform_chains import PlatformChainsPart
+from lint.code_patterns.result_types import ResultTypesPart
+from lint.code_patterns.thread_owners import ThreadOwnersPart
+from lint.lint_rule import LintRule
+
+
+class CodePatternsRule(LintRule):
+    id = "code-patterns"
+    group = "모양"
+    blocks = ("손으로 적은 모양(열거 이름 표 · id 를 버리는 입구 · 손 짝 writeState · readState · 프레임 함수 안의 리터럴 이름 …) · std::optional · string& outError · "
+              "주인 밖 가변 정적 · 표준 · OS 스레드 직접 만들기 · 빠진 플랫폼을 오류로 내지 않는 #if 사슬")
+    why_not_type = "칸 이름 · switch 글자 · 부른 함수 · 언어가 주는 모양 · 합법인 정적 · 우리가 정의하지 않은 표준 · OS 이름 · 전처리 갈래는 형식이 말하지 못한다"
+    tables = ("",)
+    inputs = (PLATFORM_FOLDER_RULE.as_posix(),)   # 플랫폼 폴더 목록은 빌드 규칙에서 읽는다
+    parts = (HandWrittenPart, ResultTypesPart, MutableStaticsPart, ThreadOwnersPart, PlatformChainsPart)

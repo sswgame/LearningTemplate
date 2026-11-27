@@ -98,7 +98,7 @@ def read_command_entries(path: Path) -> list[tuple[str, CommandEntry]]:
 
 
 def list_command_files(stem: str = "*") -> list[Path]:
-    """명령을 둘 수 있는 파일(하위 폴더까지 — `lint/rules/asset_ids.py` 는 규칙이자 명령이다, 테스트는 뺀다)."""
+    """명령을 둘 수 있는 파일(하위 폴더까지 — `lint/rules/` 아래에도 명령을 둘 수 있다, 테스트는 뺀다)."""
     return [path for path in sorted(SCRIPTS_DIR.glob(f"*/**/{stem}.py")) if "tests" not in path.relative_to(SCRIPTS_DIR).parts]
 
 

@@ -42,7 +42,7 @@ endif()
 
 # ------------------------------------------------------------------------------
 # 2) 층 — 파일마다 층을 CMake 에서 다시 정하지 않는다. configure 생성기(`Scripts/generate/module_layer_guards.py`)가 `Config/Rules/Layers/CoreLayers.toml` 의
-#    `[layer]` · `[sublayer]` 와 `Source/Core` 의 파일로 `CoreLayers.cmake` 를 쓰고, 판정은 린트(`layer-includes`)와 같은 함수(`Scripts/common/layer_table.py` 의
+#    `[layer]` · `[sublayer]` 와 `Source/Core` 의 파일로 `CoreLayers.cmake` 를 쓰고, 판정은 린트(`layers`)와 같은 함수(`Scripts/common/layer_table.py` 의
 #    `find_core_layer`)다 — 가장 긴 키가 이기고, 단위 테스트(`<폴더>/Tests/`)와 `Source/Core` 바로 아래 .cpp 는 테스트 틀을 쓰므로 맨 위 층이다.
 #    표에 없는 폴더의 파일은 생성기가 configure 를 멈춘다(Engine · GameFramework 층과 같은 틀, 언리얼 UBT 가 한 모델로 검사와 생성을 내는 자리).
 # ------------------------------------------------------------------------------

@@ -57,6 +57,46 @@ class SourceFile:
         return self.text.split("\n")
 
 
+class RulePart:
+    """
+    규칙 하나 안의 판정 갈래 — 같은 기전(같은 입력 · 같은 표)의 판정 여럿을 규칙 하나 · 표 하나로 묶을 때 쓴다(`LintRule.parts`). 갈래는 고르기 · 보기 · 판정 ·
+    자체 검사를 따로 갖고, id · 표 · 저장소는 그 규칙의 것을 쓴다. 고르기는 `LintRule` 과 같은 선언 칸이다.
+    """
+
+    key: str                                  # 규칙의 `inspect` 결과 안에서 이 갈래의 칸 이름
+    roots: tuple[str, ...] = ()
+    suffixes: tuple[str, ...] = ()
+    skip_parts: frozenset[str] = frozenset()
+    skip_roots: tuple[str, ...] = ()
+
+    def __init__(self, rule: "LintRule") -> None:
+        self.rule = rule
+        self.root = rule.root
+
+    @property
+    def id(self) -> str:
+        return self.rule.id
+
+    def selects(self, path: str) -> bool:
+        return (path.startswith(self.roots) and path.endswith(self.suffixes) and self.skip_parts.isdisjoint(path.split("/"))
+                and not path.startswith(self.skip_roots))
+
+    def inspect(self, file: SourceFile) -> Any:
+        raise NotImplementedError(f"{self.id}.{self.key}: selects 가 참이면 inspect 를 채운다")
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[str]:
+        raise NotImplementedError(f"{self.id}.{self.key}: evaluate 를 채운다")
+
+    def self_check(self) -> None:
+        """갈래의 자체 검사(assert)."""
+
+    def load_exceptions(self, *sections: str) -> ExceptionTable:
+        return self.rule.load_exceptions(*sections)
+
+    def read_table(self, kind: str = "") -> dict:
+        return self.rule.read_table(kind)
+
+
 class LintRule(abc.ABC):
     id: str             # `py -3 -m Scripts lint <id>`
     group: str          # `GROUPS` 의 하나
@@ -71,27 +111,42 @@ class LintRule(abc.ABC):
     skip_parts: frozenset[str] = frozenset()  # 경로 마디가 이것이면 뺀다(`ThirdParty` · `Tests`)
     skip_roots: tuple[str, ...] = ()          # 이 앞머리 아래는 뺀다
     baseline_comment: str = ""               # 기준선(`tables` 의 `Baseline`)을 처음 만들 때의 머리 글
+    # 판정 갈래 — 비지 않으면 기본 selects · inspect · evaluate · self_check 가 갈래마다 나눠 맡는다(같은 기전의 판정을 규칙 하나 · 표 하나로).
+    parts: Sequence[type[RulePart]] = ()
 
     def __init__(self, root: Path) -> None:
         self.root = root
 
+    @functools.cached_property
+    def list_part(self) -> list[RulePart]:
+        return [part(self) for part in self.parts]
+
     # --- 규칙이 채우는 것 ---------------------------------------------------------------------------------------------------
 
     def selects(self, path: str) -> bool:
-        """이 파일을 `inspect` 할까 — 저장소 기준 posix 경로만 보고 정한다(위 선언 칸)."""
+        """이 파일을 `inspect` 할까 — 저장소 기준 posix 경로만 보고 정한다(위 선언 칸, 갈래가 있으면 갈래 하나라도)."""
+        if self.parts:
+            return any(part.selects(path) for part in self.list_part)
         return (path.startswith(self.roots) and path.endswith(self.suffixes) and self.skip_parts.isdisjoint(path.split("/"))
                 and not path.startswith(self.skip_roots))
 
     def inspect(self, file: SourceFile) -> Any:
-        """파일 하나에서 찾은 것(없으면 거짓 값)."""
+        """파일 하나에서 찾은 것(없으면 거짓 값). 갈래가 있으면 갈래 칸 → 찾은 것."""
+        if self.parts:
+            return {part.key: found for part in self.list_part if part.selects(file.path) and (found := part.inspect(file))}
         raise NotImplementedError(f"{self.id}: selects 가 참이면 inspect 를 채운다")
 
-    @abc.abstractmethod
     def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[str]:
-        """위반 줄 — @p found 는 경로 순으로 모은 `inspect` 의 거짓이 아닌 결과다."""
+        """위반 줄 — @p found 는 경로 순으로 모은 `inspect` 의 거짓이 아닌 결과다. 갈래가 있으면 갈래마다 제 칸만 받는다."""
+        if not self.parts:
+            raise NotImplementedError(f"{self.id}: evaluate 를 채운다")
+        return [problem for part in self.list_part
+                for problem in part.evaluate(scope, {path: value[part.key] for path, value in found.items() if part.key in value})]
 
     def self_check(self) -> None:
         """판정 규칙의 자체 검사(assert) — 저장소를 읽지 않는다."""
+        for part in self.list_part:
+            part.self_check()
 
     def count_baseline(self, scope: LintScope, found: Mapping[str, Any]) -> Mapping[str, Any]:
         """기준선에 적을 값(파일 → 수) — 기준선 표(`tables` 의 `Baseline`)가 있는 규칙만 채운다. 기본은 `inspect` 결과 그대로다."""

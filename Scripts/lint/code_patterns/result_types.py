@@ -1,5 +1,5 @@
 """
-Scripts/lint/rules/result_types.py
+Scripts/lint/code_patterns/result_types.py
 
 결과 형식 래칫. 값 또는 실패 이유는 `sw::expected<T, E>` 한 벌(`Core/Foundation/expected.h`, "없음이 정상" 은 `sw::optional<T>`)로 돌려준다 —
 규칙은 `docs/agents/CppStyle.md Errors`. 이 검사는 옛 모양 넷을 센다:
@@ -11,10 +11,10 @@ Scripts/lint/rules/result_types.py
   `return false` · `nullptr` · `nullopt` · `unexpected` 이고 그 인자를 다른 함수에 넘기지 않는 정의만 센다(넘기면 성공 쪽 쓰기를 볼 수 없어 세지 않는다).
 
 왜 린트인가. 형식(`sw::expected`)은 새 함수가 옛 모양을 쓰지 못하게 막지 못한다 — `std::optional` 도 `string&` 도 언어가 준다. 그래서 모든 파일이
-0 이어야 하고, 예외는 `Config/Rules/Lint/ResultTypes.json` 의 `_exemptions`(`경로|종류` → 까닭)에만 둔다. 예전에는 Core 밖 파일마다 종류별 수를
+0 이어야 하고, 예외는 `Config/Rules/Lint/CodePatterns.json` 의 `_exemptions`(`경로|종류` → 까닭)에만 둔다. 예전에는 Core 밖 파일마다 종류별 수를
 기준선에 두는 래칫이었다 — 옮김이 끝나 기준선이 비었으므로(2026-11-21) 기준선 · `--ratchet` · `--accept` 를 지우고 Core 와 같은 규칙 하나로 둔다.
 
-    py -3 -m Scripts lint result-types [--self-check]
+    py -3 -m Scripts lint code-patterns [--self-check]
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from typing import Mapping
 
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.cpp_code import BODY_OPEN, find_param_list_end, match_brace, strip_code
-from lint.lint_rule import LintRule, SourceFile
+from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
@@ -85,12 +85,8 @@ def find_problems(found: Mapping[str, Mapping[str, int]], table: ExceptionTable)
     return list_problem + table.list_problems(whole_repo=False)   # 예외의 낡은 줄은 세지 않는다
 
 
-class ResultTypesRule(LintRule):
-    id = "result-types"
-    group = "모양"
-    blocks = "std::optional · string& outError 모양(어디서나 0 — 예외는 까닭과 함께 표에)"
-    why_not_type = "언어가 주는 모양이다"
-    tables = ("",)
+class ResultTypesPart(RulePart):
+    key = "resultTypes"
 
     roots = ("Source/",)
     suffixes = ENGINE_CPP_SUFFIXES

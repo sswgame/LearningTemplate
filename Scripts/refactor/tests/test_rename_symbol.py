@@ -72,7 +72,7 @@ class RenameRuleTest(unittest.TestCase):
         table = dump_naming_table({"_comment": "OldName", "_bannedNames": {"OldName": "OldName — x"}})
         assert json.loads(rewrite_rename_target(BANNED_NAMES_PATH, table, rename)) == {"_comment": "OldName", "_bannedNames": {"OldName": "NewName — x"}}
         assert rewrite_rename_target("Config/Rules/Lint/NamingWords.json", '{"_keep": {"OldName": "y"}}', rename) == '{"_keep": {"NewName": "y"}}'
-        assert rewrite_rename_target("Config/Rules/Lint/ThreadOwners.json", "OldName", rename) == "NewName"
+        assert rewrite_rename_target("Config/Rules/Lint/CodePatterns.json", "OldName", rename) == "NewName"
 
     def test_serialized_names_follow(self) -> None:
         """실제 사례(e15f47d876): 사진 단계의 `_b` 멤버로 옮긴 개명이 시나리오 13 개의 옛 속성 이름을 남겼다(그 멤버는 뒤에 `stability` 글 칸이 되었다)."""

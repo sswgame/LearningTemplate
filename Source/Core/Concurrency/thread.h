@@ -70,7 +70,7 @@ namespace sw
      * @brief 스레드(`sw::thread` · `DedicatedWorker::start`)를 만드는 열쇠입니다. 위 주인만 만든다 — 목록 밖에서 스레드를 띄우는 코드는 컴파일되지 않는다.
      * @details 자체 스레드는 워커 수가 `TaskSubsystem` 와 따로 놀아 코어를 과포화하고 잠들며 묻는 폴링을 부른다. 그래서 스레드는 OS 를 막고 기다려야 하는
      *          주인만 만들고, 주인은 열쇠를 자기 안쪽 형식(.cpp 의 내부 상태 · `DedicatedWorker`)에 넘길 수 있다(열쇠는 복사된다).
-     *          언리얼 `FRunnableThread::Create` 는 아무나 부르지만, 우리는 주인 목록을 형식으로 둔다(예전의 린트 표 `ThreadOwners.json` 자리).
+     *          언리얼 `FRunnableThread::Create` 는 아무나 부르지만, 우리는 주인 목록을 형식으로 둔다(예전에는 린트 표가 들던 목록).
      */
     class ThreadCreationKey
     {
