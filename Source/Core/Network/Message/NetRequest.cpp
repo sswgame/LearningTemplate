@@ -309,8 +309,11 @@ namespace sw
 
     void NetRequestServer::initialize( StreamMessageEndpoint* pEndpoint, const NetRequestServerConfig& settings )
     {
-        // 설정은 연결을 받기 전에 한 번 정한다(OnceInit — 다시 정하려면 shutdown). 끝점은 보내기와 같은 잠금 아래에서만 만진다.
-        _settings.set( settings );
+        // 설정은 요청 기록과 같은 잠금, 끝점은 보내기와 같은 잠금 아래에서만 만진다(다시 정하려면 shutdown). 설정이 없으면 꺼진 서버다.
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _settings.set( settings );
+        }
         ScopedLock<mutex> writerLock{ _writerMutex };
         _pEndpoint.set( pEndpoint );
     }
@@ -410,8 +413,13 @@ namespace sw
     {
         RequestAdmission  admission;
         ScopedLock<mutex> lock{ _mutex };
-        const auto        handlerFound  = _mapHandler.find( header._method );
-        int32&            inFlightCount = _mapInFlightCount[handle.packed()];
+        if ( _settings.isSet() == false )
+        {
+            admission._action = RequestAdmission::Action::Closed; // 설정은 `shutdown` 이 같은 잠금 아래에서 놓는다 — 이 뒤로 설정을 짚지 않는다
+            return admission;
+        }
+        const auto handlerFound  = _mapHandler.find( header._method );
+        int32&     inFlightCount = _mapInFlightCount[handle.packed()];
         if ( handlerFound == _mapHandler.end() || inFlightCount >= _settings->_maxInFlightPerConnection )
         {
             admission._action      = RequestAdmission::Action::Reply;
@@ -496,6 +504,7 @@ namespace sw
                 break;
             }
             case RequestAdmission::Action::Wait:
+            case RequestAdmission::Action::Closed:
             {
                 break;
             }

@@ -362,4 +362,10 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
     rig._serverSide._server.shutdown();
     responder.join();
     SW_EXPECT_FALSE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, nullptr, 0 ) );
+
+    // 꺼진 서버에 온 요청은 처리기에 가지 않고 버려진다(설정 · 끝점을 짚지 않는다).
+    const int32 callCountBefore = rig._echo._callCount;
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 9 }, NetRequestOptions{}, log ) != 0 );
+    rig._pair.step( 4 );
+    SW_EXPECT_EQUAL( callCountBefore, rig._echo._callCount );
 }
