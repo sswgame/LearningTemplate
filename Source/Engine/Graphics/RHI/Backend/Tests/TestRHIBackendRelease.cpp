@@ -450,36 +450,36 @@ SW_TEST_CASE( RHIFrameFenceRingTest, BoundsFramesInFlightAndRetiresInOrder )
 }
 
 /**
- * @brief [RHIHandleTableTest] 놓은 칸은 프레임 경계를 두 번 지난 뒤에만 다시 쓴다 — 그 앞에 들어온 값은 다른 칸이고, 쥔 포인터는 옛 값을 읽는다
- * @details 변이: 놓은 칸을 곧바로 되돌리면(LIFO) 둘째 값이 쥔 포인터 자리에 들어가 첫 단언이 진다. 세워 둔 칸을 되돌리지 않으면 마지막 단언이 진다.
+ * @brief [RHIHandleTableTest] 놓은 칸은 놓을 때 기록 중이던 프레임의 완료 시리얼 전에는 다시 주지 않고, 완료 뒤에는 준다(가짜 펜스)
+ * @details 변이: 놓은 칸을 곧바로 되돌리면(LIFO) 둘째 값이 쥔 포인터 자리에 들어가 첫 단언이 진다. 낸 시리얼(완료 전)로 판정하면 셋째가, 세워 둔 칸을 되돌리지 않으면 마지막 단언이 진다.
  */
-SW_TEST_CASE( RHIHandleTableTest, ReleasedSlotIsNotReusedWithinTheFrame )
+SW_TEST_CASE( RHIHandleTableTest, ReleasedSlotWaitsForTheCompletedSerial )
 {
-    atomic<uint64>                          handleReuseCount{ 1 };
-    RHIHandleTable<RHIBufferHandle, uint32> table{ handleReuseCount };
+    RHIFrameFenceRing                       ring;
+    RHIHandleTable<RHIBufferHandle, uint32> table{ ring };
     const RHIBufferHandle                   first  = table.insert( 42u );
     const uint32* const                     pFirst = table.get( first );
     SW_REQUIRE_NOT_NULL( pFirst );
     uint32 taken{ 0 };
-    SW_REQUIRE_TRUE( table.take( first, taken ) );
+    SW_REQUIRE_TRUE( table.take( first, taken ) ); // 기록 중 시리얼 1 에서 놓는다
 
     const RHIBufferHandle second = table.insert( 99u );
     SW_EXPECT_EQUAL( 42u, *pFirst ); // 쥔 포인터가 새 값을 옛 핸들의 값으로 읽지 않는다
     SW_EXPECT_TRUE( table.get( second ) != pFirst );
-    handleReuseCount.store( 2 ); // 놓은 프레임의 기록이 아직 돌 수 있다
+    SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), ring.markSubmitted() ); // 냈지만 GPU 가 아직 읽을 수 있다
     SW_EXPECT_TRUE( table.get( table.insert( 7u ) ) != pFirst );
-    handleReuseCount.store( 3 );
+    ring.markCompleted( 1 );
     SW_EXPECT_TRUE( table.get( table.insert( 8u ) ) == pFirst );
 }
 
 /**
  * @brief [RHIHandleTableTest] 프레임을 열지 않아도 GPU 를 기다린 뒤에는 놓은 칸이 돌아온다 — 굽기 · 쿠킹 도구에서 표가 끝없이 자라지 않는다
- * @details 변이: `IRHIDevice::waitIdle` 이 경계 수를 올리지 않으면 새 값이 다른 칸에 들어가 진다.
+ * @details 변이: `IRHIDevice::waitIdle` 이 `RHIFrameFenceRing::markIdleWait` 를 부르지 않으면 새 값이 다른 칸에 들어가 진다.
  */
 SW_TEST_CASE( RHIHandleTableTest, WaitIdleReturnsReleasedSlots )
 {
     test::FakeRHIDevice                     device;
-    RHIHandleTable<RHIBufferHandle, uint32> table{ device.getHandleReuseCount() };
+    RHIHandleTable<RHIBufferHandle, uint32> table{ device._frameFenceRing };
     const RHIBufferHandle                   first  = table.insert( 42u );
     const uint32* const                     pFirst = table.get( first );
     uint32                                  taken{ 0 };
@@ -493,8 +493,8 @@ SW_TEST_CASE( RHIHandleTableTest, WaitIdleReturnsReleasedSlots )
  */
 SW_TEST_CASE( RHIHandleTableTest, GenerationInvalidatesStaleHandles )
 {
-    const atomic<uint64>                    handleReuseCount{ 0 };
-    RHIHandleTable<RHIBufferHandle, uint32> table{ handleReuseCount };
+    const RHIFrameFenceRing                 ring;
+    RHIHandleTable<RHIBufferHandle, uint32> table{ ring };
     const RHIBufferHandle                   first = table.insert( 42u );
     SW_EXPECT_TRUE( first != 0 );
     uint32* pSlot = table.get( first );

@@ -568,7 +568,7 @@ SW_TEST_CASE( VulkanPhysicalDeviceRankTest, CPUIsAlwaysLast )
 
 /**
  * @brief [RHIDeviceFrameNumberTest] 장치 프레임 번호는 프레임을 열 때만 하나씩 오른다 — GPU 대기는 올리지 않는다
- * @details 핸들 재사용 경계 수(`getHandleReuseCount`)와 다르다. 프레임에 한 번인 일(PSO 생성 예산)이 이 번호로 가른다. 변이: 대기에서도 올리면 한 프레임에 예산을 두 번 연다.
+ * @details 핸들 재사용 키(`RHIFrameFenceRing::getReuseKey`)와 다르다. 프레임에 한 번인 일(PSO 생성 예산)이 이 번호로 가른다. 변이: 대기에서도 올리면 한 프레임에 예산을 두 번 연다.
  */
 SW_TEST_CASE( RHIDeviceFrameNumberTest, CountsOpenedFramesOnly )
 {

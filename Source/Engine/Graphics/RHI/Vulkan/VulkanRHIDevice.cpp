@@ -295,7 +295,7 @@ namespace sw
         , _pipelineLayout{ nullptr }
         , _descriptorPool{ nullptr }
         , _arrStaticSampler{}
-        , _gpuBuffers{ getHandleReuseCount() }
+        , _gpuBuffers{ _frameFenceRing }
         , _constantBufferMirror{}
         , _bufferRegistry{ kBindlessBufferCapacity }
         , _uavRegistry{ kBindlessBufferCapacity, kBindlessStorageImageCount }
@@ -303,7 +303,7 @@ namespace sw
         , _arrBufferReadSlot{ makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>() }
         , _arrUAVBufferReadSlot{ makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>() }
         , _arrBufferReadSlice{ makeFixedCountArray<atomic<uint64>, kBindlessBufferCapacity>() }
-        , _gpuTextures{ getHandleReuseCount() }
+        , _gpuTextures{ _frameFenceRing }
         , _renderPassCache{}
         , _textureRegistry{ kBindlessTextureCount }
         , _slotSetLayout{ nullptr }
@@ -318,7 +318,7 @@ namespace sw
         , _dummyStorageMemory{}
         , _dummyUBO{ nullptr }
         , _dummyUBOMemory{}
-        , _pipelineStates{ getHandleReuseCount() }
+        , _pipelineStates{ _frameFenceRing }
         , _pipelineCache{ nullptr }
         , _readbackTable{}
         , _transferFenceQueue{ _transferSerials }

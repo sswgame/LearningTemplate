@@ -35,17 +35,17 @@ namespace sw
         , _defaultTexture{ 0 }
         , _contextOwnerThread{}
         , _contextOwnedStartNanos{ 0 }
-        , _gpuBuffers{ getHandleReuseCount() }
+        , _gpuBuffers{ _frameFenceRing }
         , _bindlessMutex{}
         , _bufferRegistry{}
         , _uavRegistry{}
-        , _gpuTextures{ getHandleReuseCount() }
+        , _gpuTextures{ _frameFenceRing }
         , _mapCompositeFbo{}
         , _textureRegistry{}
         , _arrTimestampQuery{}
         , _timestampRing{}
         , _timestampFrame{}
-        , _pipelineStates{ getHandleReuseCount() }
+        , _pipelineStates{ _frameFenceRing }
         , _arrFrameDoneSync{}
         , _transferQueue{ _transferSerials }
         , _readbackTable{}

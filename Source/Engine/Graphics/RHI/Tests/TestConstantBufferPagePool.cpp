@@ -129,14 +129,10 @@ namespace
 
     constexpr uint64 kPageBytes = ConstantBufferSlotAllocator::kPageBytes;
 
-    /** @brief 놓은 구간을 다시 쓸 수 있을 만큼 프레임을 엽니다. */
+    /** @brief 기록 중인 프레임을 내고 GPU 가 끝낸 것으로 봅니다(가짜 펜스) — 그 프레임에 놓은 구간을 다시 쓸 수 있다. */
     void passReuseDelay( test::FakeRHIDevice& device )
     {
-        for ( uint64 frame = 0; frame < ConstantBufferPagePool::kReuseDelayCount; ++frame )
-        {
-            device.beginFrame();
-            device.endFrame();
-        }
+        device.completeGPUFrames();
     }
 
     /** @brief 0 으로 찬 @p size 바이트를 씁니다. */
@@ -197,31 +193,31 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, EachWriteGetsItsOwnRangeUntilTheGPUIsD
 }
 
 /**
- * @brief [ConstantBufferPagePoolTest] 놓은 구간은 `kReuseDelayCount` 프레임 동안 남고, 그 사이의 쓰기는 다른 칸을 받는다
- * @details 변이: 경계 수를 하나 줄이면 마지막 프레임 전에 칸이 돌아와 첫 단언이 진다(GPU 가 아직 읽는다).
+ * @brief [ConstantBufferPagePoolTest] 놓은 구간은 놓을 때 기록 중이던 프레임의 완료 시리얼 전에는 다시 주지 않고, 완료 뒤에는 준다(가짜 펜스)
+ * @details 변이: 낸 시리얼이나 프레임 수로 판정하면 완료 전에 칸이 돌아와 첫 단언이 진다(GPU 가 아직 읽는다).
  */
-SW_TEST_CASE( ConstantBufferPagePoolTest, RetiredRangeStaysUntilTheLastFrameInFlight )
+SW_TEST_CASE( ConstantBufferPagePoolTest, RetiredRangeStaysUntilItsFrameCompletes )
 {
     FakePageFactory     factory;
     test::FakeRHIDevice device;
     device._pResourceFactory     = &factory;
     ConstantBufferPagePool& pool = device.getConstantBufferPagePool();
 
-    device.beginFrame();
     ConstantBufferPoolSlice neighbor; // 페이지를 열어 둔다
     ConstantBufferPoolSlice slice;
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, neighbor ) );
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) );
     const uint32 retiredOffset = slice.getRange()._offset;
+    const uint64 retiredSerial = device._frameFenceRing.getRecordingSerial();
     slice.reset();
-    for ( uint64 frame = 1; frame < ConstantBufferPagePool::kReuseDelayCount; ++frame )
+    for ( uint32 frame = 0; frame < RHIFrameFenceRing::kSlotCount; ++frame )
     {
-        device.beginFrame();
+        (void)device._frameFenceRing.markSubmitted(); // 낸 프레임이 쌓이지만 GPU 는 아직 끝내지 않았다
         ConstantBufferPoolSlice probe;
         SW_REQUIRE_TRUE( writeZeros( pool, device, 200, probe ) );
         SW_EXPECT_TRUE( probe.getRange()._offset != retiredOffset );
     }
-    device.beginFrame();
+    device._frameFenceRing.markCompleted( retiredSerial );
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) );
     SW_EXPECT_EQUAL( retiredOffset, slice.getRange()._offset );
     slice.reset();
