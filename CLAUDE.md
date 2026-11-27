@@ -43,16 +43,16 @@
 | 묻는 것 | 먼저 쓸 도구 |
 | --- | --- |
 | 구조 · 주요 모듈 · 문서와 설계 결정 | Graphify(`graphify query` · `path` · `explain`) |
-| 호출하는 곳 · 의존하는 곳 · 바꿨을 때 영향 · 실행 경로 | CodeGraph(MCP `codegraph_callers` · `codegraph_callees` · `codegraph_impact` · `codegraph_explore`) |
-| 심볼 정의 · 참조 · 함수 몸통 읽기 · 이름 바꾸기 · 심볼 단위 고치기 | Serena(MCP `find_symbol` · `find_referencing_symbols` · `get_symbols_overview` · `replace_symbol_body` · `rename_symbol`) |
+| 심볼 정의 · 함수 몸통 · 호출하는 곳 · 바꿨을 때 영향 · 실행 경로 | CodeGraph(MCP `codegraph_explore` — 줄 번호가 붙은 원문과 호출 경로를 함께 준다. 셸에서는 `codegraph query` · `callers` · `impact`) |
+| 이름 바꾸기 | `py -3 -m Scripts rename-symbol`(옛 이름을 금지 표에 함께 올린다) |
 | 파일 읽기 · 고치기 · 만들기 | Read · Edit · Write |
 
 1. 맞는 코드 인텔리전스 도구를 먼저 쓰고, 그 전에 grep · sed 를 쓰지 않는다.
 2. 대화에 이미 있는 결과는 다시 찾지 않는다.
 3. 그래프 질의로 관련 파일을 고를 수 있으면 저장소 전체를 훑지 않는다.
-4. 심볼 단위의 정확한 변경은 Serena 로 한다.
+4. 고치기 전에 `codegraph_explore` 로 그 심볼의 원문과 영향 범위를 한 번에 본다(그 원문으로 바로 Edit 한다).
 5. Graphify 는 구조 · 문서 맥락이 필요할 때만 쓴다. 코드 구조 질의는 CodeGraph 다.
 
 전용 도구로 답이 안 나오면 그 이유를 한 줄로 말하고 Glob · Read 를 쓴다. Grep 도구는 마지막 수단이고, 일상적인 소스 편집에 sed 를 쓰지 않는다. 그래프가 보지 않는 곳(Scripts · cmake · Config · docs)과 글자 모양 찾기(옛 이름 · 주석 꼴)는 Grep 이 맞는 도구다.
 
-설치: CodeGraph 는 `npm i -g @colbymchenry/codegraph` 뒤 저장소 루트에서 `codegraph init -y --local-only`(인덱스 `.codegraph/` 는 git 밖, `codegraph telemetry off`). Serena 는 `uv tool install git+https://github.com/oraios/serena`(C++ 는 clangd 를 스스로 받고 `.clangd` 의 컴파일 DB 를 쓴다, 프로젝트 설정 `.serena/project.yml`). MCP 는 사람마다 `claude mcp add --scope local` 로 등록한다(경로가 사람마다 다르다).
+설치: CodeGraph 는 `npm i -g @colbymchenry/codegraph` 뒤 저장소 루트에서 `codegraph init -y --local-only`(인덱스 `.codegraph/` 는 git 밖, `codegraph telemetry off`). 인덱스는 메인 작업 폴더에만 있어 워크트리 작업자는 main 기준 원문을 받는다(자기 갈래에서 바꾼 곳은 워크트리 파일을 Read). Serena 는 쓰지 않는다(세션마다 clangd 색인 · 메인 폴더 하나만 열어 워크트리에서 고치지 못함, 2026-11-28). MCP 는 사람마다 `claude mcp add --scope local` 로 등록한다(경로가 사람마다 다르다).
