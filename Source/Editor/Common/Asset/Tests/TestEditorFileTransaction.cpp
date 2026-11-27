@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestFramework.h"
 
 #include "Editor/Common/Asset/EditorFileTransaction.h"
@@ -110,6 +111,37 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedJournalIsRecoveredOnRestart 
     Internal::expectFixture( root );
     SW_EXPECT_FALSE( FileUtil::exists( journalPath ) );
     SW_EXPECT_FALSE( FileUtil::exists( journalPath.removeExtension() ) );
+}
+
+/**
+ * @brief [EditorFileTransactionTest] 이름을 미리 모르고 만든 파일(임포터의 옆 폴더)도 중간에 끊긴 뒤 되돌린다 — 앞 판은 돌아오고, 새 이름의 파일은 지워지고, 다른 원본의 자취는 남는다
+ */
+SW_TEST_CASE( EditorFileTransactionTest, InterruptedFillRemovesTheCreatedFiles )
+{
+    using Internal          = EditorFileTransactionTestInternal;
+    const AbsolutePath side = test::makeScratchPath( "models/hero" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( side.join( "hero.anim" ), "previous" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( side.join( "sword.mesh" ), "other source" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( side.join( "sword/steel.material" ), "other source" ) );
+    const string swordFootprint = StringUtil::toLower( FileUtil::normalizeSeparators( side.join( "sword" ).str() ).c_str() );
+    AbsolutePath journalPath;
+    {
+        SW_EXPECT_LOG( "EditorFileTransaction.LeftOpen" );
+        EditorFileTransaction transaction{ test::makeScratchPath( "journal" ), "test" };
+        SW_REQUIRE_TRUE( transaction.begin() );
+        SW_REQUIRE_TRUE( transaction.setAside( side.join( "hero.anim" ) ) );
+        SW_REQUIRE_TRUE( transaction.recordFill( side, { swordFootprint } ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( side.join( "hero.anim" ), "half" ) );
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( side.join( "parts/cape.mesh" ), "new name" ) );
+        journalPath = transaction.getJournalPath();
+    } // 프로세스가 죽은 자리
+
+    SW_EXPECT_LOG( "EditorFileTransaction.Recovered" );
+    SW_REQUIRE_TRUE( EditorFileTransaction::recoverJournal( journalPath ) );
+    SW_EXPECT_TRUE( Internal::readText( side.join( "hero.anim" ) ) == "previous" );
+    SW_EXPECT_FALSE( FileUtil::exists( side.join( "parts/cape.mesh" ) ) );
+    SW_EXPECT_TRUE( Internal::readText( side.join( "sword.mesh" ) ) == "other source" );
+    SW_EXPECT_TRUE( Internal::readText( side.join( "sword/steel.material" ) ) == "other source" );
 }
 
 /** @brief [EditorFileTransactionTest] 복사는 끝났고 원본 지우기 전에 멈춘 옮기기(같은 GUID 의 두 벌)는 사본을 지워 원본 하나로 되돌린다 */

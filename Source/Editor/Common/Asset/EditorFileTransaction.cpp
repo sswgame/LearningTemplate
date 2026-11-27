@@ -10,6 +10,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/EditorContentScan.h"
+
 namespace sw::editor
 {
     namespace
@@ -35,6 +37,8 @@ namespace sw::editor
                         return 'W';
                     case EditorFileTransaction::StepKind::Remove:
                         return 'D';
+                    case EditorFileTransaction::StepKind::Fill:
+                        return 'F';
                 }
                 return '?';
             }
@@ -51,6 +55,9 @@ namespace sw::editor
                         return true;
                     case 'D':
                         outKind = EditorFileTransaction::StepKind::Remove;
+                        return true;
+                    case 'F':
+                        outKind = EditorFileTransaction::StepKind::Fill;
                         return true;
                     default:
                         return false;
@@ -102,8 +109,87 @@ namespace sw::editor
                         return restoreBackup( step._backup, step._path );
                     case EditorFileTransaction::StepKind::Remove:
                         return restoreBackup( step._backup, step._path );
+                    case EditorFileTransaction::StepKind::Fill:
+                    {
+                        bool bRemoved = true;
+                        for ( const AbsolutePath& created : collectFilled( step ) )
+                            bRemoved = FileUtil::removeFile( created ) && bRemoved;
+                        return bRemoved;
+                    }
                 }
                 return false;
+            }
+
+            /** @brief 자취 키입니다(확장자를 뗀 소문자 `/` 경로 — `ModelImporter` 의 옆 폴더 자취와 같은 꼴). */
+            static string makeFootprint( string_view path ) { return StringUtil::toLower( FileUtil::normalizeSeparators( FileUtil::removeExtension( path ) ).c_str() ); }
+
+            /** @brief @p path 가 @p listKeep 가운데 한 자취(`<자취>.<확장자>` 또는 `<자취>/` 아래)의 것이면 true 입니다. */
+            static bool isKept( const string& path, const vector<string>& listKeep )
+            {
+                if ( VectorUtil::contains( listKeep, makeFootprint( path ) ) )
+                    return true;
+                const string key = StringUtil::toLower( FileUtil::normalizeSeparators( path ).c_str() );
+                for ( size_t slash = key.rfind( '/' ); slash != string::npos && slash > 0; slash = key.rfind( '/', slash - 1 ) )
+                {
+                    if ( VectorUtil::contains( listKeep, key.substr( 0, slash ) ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /** @brief Fill 단계의 폴더 아래에서 이 트랜잭션이 만든 파일(자취 밖)입니다. 폴더가 없으면 빈 목록입니다. */
+            static vector<AbsolutePath> collectFilled( const EditorFileTransaction::Step& step )
+            {
+                vector<AbsolutePath> listFile;
+                if ( FileUtil::isDirectory( step._path ) )
+                    (void)EditorContentScan::collectFiles( step._path, "", listFile, true ); // 도중에 멈춘 목록은 훑기가 알린다 — 남은 파일은 다음 되돌리기가 지운다
+                VectorUtil::removeIf( listFile, [&step]( const AbsolutePath& path )
+                { return isKept( path.str(), step._listKeep ); } );
+                return listFile;
+            }
+
+            /**
+             * @brief 단계들이 바꾼 파일 내용과 폴더 항목을 저장 장치까지 내립니다. 저널을 지우기(커밋 · 되돌리기 끝) 전에 부른다 — 빠른 쓰기가 남긴 변경이 저널보다 늦게 내려가
+             *        전원이 나간 뒤 저널 없이 반쯤 바뀐 상태가 남지 않게 한다.
+             */
+            [[nodiscard]] static bool flushSteps( const vector<EditorFileTransaction::Step>& listStep )
+            {
+                vector<string> listFolder;
+                bool           bFlushed  = true;
+                const auto     addFolder = [&listFolder]( const AbsolutePath& path )
+                {
+                    if ( path.empty() == false )
+                        VectorUtil::addUnique( listFolder, path.getParent().str() );
+                };
+                for ( const EditorFileTransaction::Step& step : listStep )
+                {
+                    addFolder( step._path );
+                    addFolder( step._target );
+                    addFolder( step._backup );
+                    if ( step._kind == EditorFileTransaction::StepKind::Overwrite )
+                        bFlushed = FileUtil::flushToStorage( step._path ) && bFlushed;
+                    if ( step._kind != EditorFileTransaction::StepKind::Fill )
+                        continue;
+                    for ( const AbsolutePath& created : collectFilled( step ) )
+                    {
+                        bFlushed = FileUtil::flushToStorage( created ) && bFlushed;
+                        addFolder( created );
+                    }
+                }
+                for ( const string& folder : listFolder )
+                    bFlushed = FileUtil::flushToStorage( AbsolutePath{ FileUtil::toDiskPath( folder ) } ) && bFlushed;
+                return bFlushed;
+            }
+
+            /** @brief 단계를 내린 뒤 저널을 지우고 그 지우기를 내립니다. 그 순간이 끝 기록이다. */
+            [[nodiscard]] static bool finishJournal( const vector<EditorFileTransaction::Step>& listStep, const AbsolutePath& journalPath )
+            {
+                if ( flushSteps( listStep ) == false )
+                {
+                    SW_LOG_ERROR_ID( "EditorFileTransaction.FlushFailed", "The changes of the file journal '%#' could not be flushed to storage - the journal is kept", journalPath.str() );
+                    return false;
+                }
+                return FileUtil::removeFile( journalPath ) && FileUtil::flushToStorage( journalPath.getParent() );
             }
 
             /** @brief 단계들을 거꾸로 되돌리고 되돌리지 못한 경로를 돌려줍니다. */
@@ -130,6 +216,11 @@ namespace sw::editor
                 line.append( step._target.str() );
                 line.append( 1, kFieldSeparator );
                 line.append( step._backup.str() );
+                for ( const string& keep : step._listKeep )
+                {
+                    line.append( 1, kFieldSeparator );
+                    line.append( keep );
+                }
                 line.append( 1, '\n' );
                 return line;
             }
@@ -164,21 +255,23 @@ namespace sw::editor
                         break; // 끊긴 마지막 줄
                     const string_view line = text.substr( cursor, lineEnd - cursor );
                     cursor                 = lineEnd + 1;
-                    string_view parts[kPartCount];
-                    size_t      partCount = 0;
-                    for ( size_t start = 0; partCount < kPartCount; )
+                    vector<string_view> listPart;
+                    for ( size_t start = 0;; )
                     {
                         const size_t separator = line.find( kFieldSeparator, start );
-                        parts[partCount++]     = line.substr( start, separator == string_view::npos ? string_view::npos : separator - start );
+                        listPart.push_back( line.substr( start, separator == string_view::npos ? string_view::npos : separator - start ) );
                         if ( separator == string_view::npos )
                             break;
                         start = separator + 1;
                     }
                     EditorFileTransaction::Step step;
-                    const bool                  bRead = partCount == kPartCount && parts[0].size() == 1 && fromCode( parts[0][0], step._kind ) && readPathField( parts[1], step._path ) &&
-                                       readPathField( parts[2], step._target ) && readPathField( parts[3], step._backup ) && step._path.empty() == false;
+                    const bool                  bRead = listPart.size() >= kPartCount && listPart[0].size() == 1 && fromCode( listPart[0][0], step._kind ) &&
+                                       ( listPart.size() == kPartCount || step._kind == EditorFileTransaction::StepKind::Fill ) && readPathField( listPart[1], step._path ) &&
+                                       readPathField( listPart[2], step._target ) && readPathField( listPart[3], step._backup ) && step._path.empty() == false;
                     if ( bRead == false )
                         return false;
+                    for ( size_t partIndex = kPartCount; partIndex < listPart.size(); ++partIndex )
+                        step._listKeep.push_back( string( listPart[partIndex] ) );
                     outListStep.push_back( std::move( step ) );
                 }
                 return true;
@@ -258,7 +351,7 @@ namespace sw::editor
                              journalPath.str(), listStuck.size(), listStuck.front() );
             return false;
         }
-        if ( FileUtil::removeFile( journalPath ) == false )
+        if ( Internal::finishJournal( listStep, journalPath ) == false )
             return false;
         (void)FileUtil::removeDirectory( Internal::makeBackupFolder( journalPath ) ); // 남으면 다음 기동의 정리가 지운다
         SW_LOG_WARNING_ID( "EditorFileTransaction.Recovered", "Rolled back an interrupted file operation (%# step(s), journal '%#')", listStep.size(), journalPath.str() );
@@ -296,7 +389,10 @@ namespace sw::editor
         header.append( 1, Internal::kFieldSeparator );
         header.append( _label );
         header.append( 1, '\n' );
-        if ( _journalPath.empty() || Internal::hasSeparator( _label ) || FileUtil::appendTextFile( _journalPath, header ) == false )
+        // 이름 잡기가 저널 파일을 만들었다 — 머리를 내린 뒤 그 이름이 든 폴더 항목도 내린다(POSIX fsync(2): 파일의 fsync 는 폴더 항목을 내리지 않는다).
+        const bool bStarted = _journalPath.empty() == false && Internal::hasSeparator( _label ) == false && FileUtil::appendTextFileDurable( _journalPath, header ) &&
+                              FileUtil::flushToStorage( _journalRoot );
+        if ( bStarted == false )
         {
             SW_LOG_ERROR_ID( "EditorFileTransaction.JournalNotStarted", "The file operation '%#' could not start its journal under '%#' - nothing was changed", _label, _journalRoot.str() );
             if ( _journalPath.empty() == false )
@@ -313,8 +409,11 @@ namespace sw::editor
     {
         using Internal = EditorFileTransactionInternal;
         SW_ASSERT( _bOpen == SW_TRUE );
-        const bool bWritable = Internal::hasSeparator( step._path.str() ) == false && Internal::hasSeparator( step._target.str() ) == false;
-        if ( _bOpen == SW_FALSE || bWritable == false || FileUtil::appendTextFile( _journalPath, Internal::makeLine( step ) ) == false )
+        bool bWritable = Internal::hasSeparator( step._path.str() ) == false && Internal::hasSeparator( step._target.str() ) == false;
+        for ( const string& keep : step._listKeep )
+            bWritable = bWritable && keep.empty() == false && Internal::hasSeparator( keep ) == false;
+        // 줄은 단계가 디스크를 바꾸기 전에 저장 장치까지 내린다(쓰기 앞 기록) — 전원이 나가도 바뀐 것은 모두 줄이 있다.
+        if ( _bOpen == SW_FALSE || bWritable == false || FileUtil::appendTextFileDurable( _journalPath, Internal::makeLine( step ) ) == false )
         {
             SW_LOG_ERROR_ID( "EditorFileTransaction.StepNotRecorded", "The file operation '%#' could not record its step for '%#' - the step was not done", _label, step._path.str() );
             return false;
@@ -340,7 +439,7 @@ namespace sw::editor
         step._target = to;
         if ( record( step ) == false || FileUtil::ensureParentDirectoryExists( to ) == false )
             return false;
-        return EditorFileTransactionInternal::relocate( from, to );
+        return EditorFileTransactionInternal::relocate( from, to ) && FileUtil::flushToStorage( to.getParent() ) && FileUtil::flushToStorage( from.getParent() );
     }
 
     bool EditorFileTransaction::prepareOverwrite( const AbsolutePath& path )
@@ -358,8 +457,10 @@ namespace sw::editor
         if ( step._backup.empty() )
             return true;
         // 백업은 다 쓴 뒤 이름을 바꿔 둔다 — 복사 도중에 멈추면 되돌리기가 반쪽 백업으로 원본을 덮는다.
+        // 원본을 바꾸기 전에 백업 내용과 그 이름을 내린다 — 전원이 나간 뒤 백업 없이 바뀐 원본만 남지 않게.
         const AbsolutePath partial = step._backup.appendSuffix( ".part" );
-        if ( FileUtil::ensureDirectoryExists( _backupFolder ) && FileUtil::copyFile( path, partial ) && FileUtil::renamePath( partial, step._backup ) )
+        if ( FileUtil::ensureDirectoryExists( _backupFolder ) && FileUtil::copyFile( path, partial ) && FileUtil::flushToStorage( partial ) && FileUtil::renamePath( partial, step._backup ) &&
+             FileUtil::flushToStorage( _backupFolder ) )
             return true;
         (void)FileUtil::tryRemoveFile( partial );
         SW_LOG_ERROR_ID( "EditorFileTransaction.BackupFailed", "The file operation '%#' could not back up '%#' - it was not changed", _label, path.str() );
@@ -376,7 +477,17 @@ namespace sw::editor
         step._backup = makeBackupPath();
         if ( record( step ) == false || FileUtil::ensureDirectoryExists( _backupFolder ) == false )
             return false;
-        return EditorFileTransactionInternal::relocate( path, step._backup );
+        // 옮긴 이름을 내린다 — 같은 자리에 새로 쓰는 파일보다 백업이 늦게 내려가지 않게.
+        return EditorFileTransactionInternal::relocate( path, step._backup ) && FileUtil::flushToStorage( _backupFolder ) && FileUtil::flushToStorage( path.getParent() );
+    }
+
+    bool EditorFileTransaction::recordFill( const AbsolutePath& folder, vector<string> listKeep )
+    {
+        Step step;
+        step._kind     = StepKind::Fill;
+        step._path     = folder;
+        step._listKeep = std::move( listKeep );
+        return record( step );
     }
 
     bool EditorFileTransaction::setAside( const AbsolutePath& path )
@@ -389,7 +500,7 @@ namespace sw::editor
     bool EditorFileTransaction::commit()
     {
         SW_ASSERT( _bOpen == SW_TRUE );
-        if ( FileUtil::removeFile( _journalPath ) == false )
+        if ( EditorFileTransactionInternal::finishJournal( _listStep, _journalPath ) == false )
         {
             // 저널이 남으면 다음 기동이 끝난 연산을 되돌린다 — 지금 되돌려 두 쪽을 맞춘다.
             (void)rollback();
@@ -404,7 +515,7 @@ namespace sw::editor
     {
         SW_ASSERT( _bOpen == SW_TRUE );
         vector<string> listStuck = EditorFileTransactionInternal::undoSteps( _listStep );
-        if ( listStuck.empty() && FileUtil::removeFile( _journalPath ) )
+        if ( listStuck.empty() && EditorFileTransactionInternal::finishJournal( _listStep, _journalPath ) )
         {
             _bOpen = SW_FALSE;
             (void)FileUtil::removeDirectory( _backupFolder );

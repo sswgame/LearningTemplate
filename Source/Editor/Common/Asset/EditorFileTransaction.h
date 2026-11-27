@@ -20,7 +20,8 @@ namespace sw::editor
      *          디스크 상태만 보고 판정해 몇 번 다시 해도 같다. 끝 기록은 저널 파일을 지우는 것이다(그 순간이 커밋). 그 뒤 백업을 지운다.
      *          언리얼 · 유니티의 에셋 이동은 파일마다 이름 바꾸기이고 중단을 되돌리지 않는다(유니티는 다음 기동의 재임포트가 .meta 를 맞춘다). 이 엔진은 참조 글까지
      *          고치는 여러 파일 연산이라 데이터베이스의 되돌리기 기록 방식을 쓴다. 저널을 남긴 프로세스가 살아 있으면 되돌리지 않는다(다른 에디터 · 도구가 쓰는 중이다).
-     *          shortcut: 줄 덧붙이기는 fsync 하지 않는다. 전원이 나가면 마지막 몇 단계의 줄이 디스크에 없을 수 있다. 프로세스가 죽는 것은 막는다. 사용자 데이터를 다루게 되면 덧붙이기를 내림 쓰기로 바꾼다.
+     *          전원이 나가도 맞게 둘을 지킨다(쓰기 앞 기록의 규칙): 단계의 줄은 그 단계가 디스크를 바꾸기 전에 저장 장치까지 내리고(`FileUtil::appendTextFileDurable`),
+     *          백업은 원본을 바꾸기 전에 내린다. 저널을 지우기(커밋 · 되돌리기 끝) 전에는 단계가 바꾼 파일과 폴더 항목을 모두 내린다(`FileUtil::flushToStorage`).
      */
     class SW_EDITOR_API EditorFileTransaction final
     {
@@ -30,14 +31,16 @@ namespace sw::editor
         {
             Move,      ///< `_path` 를 `_target` 으로 옮겼다(`_target` 은 없던 자리)
             Overwrite, ///< `_path` 를 덮어쓰거나 만들었다. 있던 파일이면 `_backup` 이 원본이다
-            Remove     ///< `_path` 를 지웠다. `_backup` 이 원본이다
+            Remove,    ///< `_path` 를 지웠다. `_backup` 이 원본이다
+            Fill       ///< 폴더 `_path` 아래에 이름을 미리 모르는 파일을 만든다. `_listKeep` 의 자취(남의 결과) 밖은 이 트랜잭션이 만든 것이다
         };
         struct Step
         {
-            StepKind     _kind{ StepKind::Move };
-            AbsolutePath _path;
-            AbsolutePath _target; ///< Move 의 대상
-            AbsolutePath _backup; ///< Overwrite · Remove 의 원본 사본(없던 파일을 만든 Overwrite 는 빈 경로)
+            StepKind       _kind{ StepKind::Move };
+            AbsolutePath   _path;
+            AbsolutePath   _target;   ///< Move 의 대상
+            AbsolutePath   _backup;   ///< Overwrite · Remove 의 원본 사본(없던 파일을 만든 Overwrite 는 빈 경로)
+            vector<string> _listKeep; ///< Fill 이 건드리지 않는 자취(확장자를 뗀 소문자 경로 — 그 이름의 파일과 그 이름의 폴더 아래)
         };
 
         /** @brief 기본 저널 폴더 `<프로젝트>/Saved/FileJournal` 입니다(빌드 구성이 함께 쓰는 `ProcessRoots::_derivedData` 아래 — 콘텐츠와 같은 볼륨이라 백업이 이름 바꾸기로 끝난다). */
@@ -68,6 +71,12 @@ namespace sw::editor
          * @details 쓰기 문이 있던 파일을 보는 자리(`AssetWriter` 의 읽기 전용 · 바뀜 확인)에는 `prepareOverwrite` 를 쓴다 — 여기서는 쓰기 전까지 파일이 없다.
          */
         [[nodiscard]] bool setAside( const AbsolutePath& path );
+        /**
+         * @brief 곧 폴더 @p folder 아래에 이름을 미리 모르는 파일을 만든다고 적습니다(임포터의 옆 폴더). 되돌리기는 @p listKeep 자취 밖의 파일을 모두 지운다.
+         * @details 앞 판의 파일은 먼저 `setAside` 로 옮겨 둔다 — 그러면 되돌릴 때 폴더에 남은 것(자취 밖)은 이 트랜잭션이 만든 것이다. 자취는 확장자를 뗀 소문자 경로다
+         *          (`<자취>.<확장자>` 파일과 `<자취>/` 아래). 같은 폴더 아래에 결과를 두는 다른 원본의 것을 지키는 데 쓴다.
+         */
+        [[nodiscard]] bool recordFill( const AbsolutePath& folder, vector<string> listKeep );
         /** @brief @p path 를 백업 자리로 옮겨 지웁니다. 없는 파일이면 할 일이 없고 true 입니다. */
         [[nodiscard]] bool remove( const AbsolutePath& path );
         /** @brief 저널을 지워 커밋하고 백업을 지웁니다. 저널을 지우지 못하면 되돌리고 false 입니다. */

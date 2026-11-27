@@ -945,6 +945,43 @@ namespace sw
         return true;
     }
 
+    bool FileUtil::appendTextFileDurable( const AbsolutePath& fileName, string_view text )
+    {
+        if ( FileWritePolicy::isWriteAllowed( fileName ) == false )
+            return false;
+        FileUtilInternal::requireDiskIOAllowed( fileName.str() );
+        if ( ensureParentDirectoryExists( fileName ) == false )
+            return false;
+        const bool bCreated = exists( fileName ) == false;
+        FILE*      pFile    = PlatformFileUtil::openFile( fileName.c_str(), "ab" );
+        if ( pFile == nullptr )
+            return false;
+        const size_t written  = text.empty() ? 0 : std::fwrite( text.data(), 1, text.size(), pFile );
+        const bool   bFlushed = std::fflush( pFile ) == 0 && PlatformFileUtil::flushToStorage( pFile ); // 버퍼를 비운 뒤 저장 장치까지 내린다
+        const bool   bClosed  = std::fclose( pFile ) == 0;
+        PlatformFileUtil::recordFileWritten( fileName.str() );
+        if ( written != text.size() || bFlushed == false || bClosed == false )
+            return false;
+        FileUtilInternal::bumpCreationEpoch();
+        // 새 파일이면 그 이름이 든 폴더 항목도 내린다 — 파일의 fsync 는 폴더 항목을 내리지 않는다(POSIX fsync(2)).
+        return bCreated == false || PlatformFileUtil::flushDirectoryToStorage( fileName.getParent().c_str() );
+    }
+
+    bool FileUtil::flushToStorage( const AbsolutePath& path )
+    {
+        if ( isDirectory( path ) )
+            return PlatformFileUtil::flushDirectoryToStorage( path.c_str() );
+        if ( isRegularFile( path ) == false )
+            return true;
+        FileUtilInternal::requireDiskIOAllowed( path.str() );
+        FILE* pFile = PlatformFileUtil::openFile( path.c_str(), "ab" ); // 내리기에는 쓰기 권한 핸들이 든다(FlushFileBuffers). 덧붙이지 않으니 내용은 그대로다
+        if ( pFile == nullptr )
+            return false;
+        const bool bFlushed = PlatformFileUtil::flushToStorage( pFile );
+        const bool bClosed  = std::fclose( pFile ) == 0;
+        return bFlushed && bClosed;
+    }
+
     bool FileUtil::moveToRecycleBin( const vector<AbsolutePath>& listPath )
     {
         vector<string> listText; // 플랫폼 층(셸 · freedesktop 휴지통)은 글 목록을 받는다 — 드문 사용자 지우기라 한 번 옮겨 적는다

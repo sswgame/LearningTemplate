@@ -1038,7 +1038,6 @@ namespace sw::editor
 
         // 옆 폴더는 임포트할 때마다 새로 쓴다. 규칙에서 빠진 클립과 사라진 부착 메시가 이전 파일로 남지 않게 하기 위해서다. 앞 판은 저널의 백업으로 옮겨 두고, 도중에 지면
         // 새로 쓴 것을 지우고 앞 판을 되돌린다(언리얼 DDC · 유니티 Library 처럼 반쯤 쓴 판을 남기지 않는다). 프로세스가 죽으면 다음 기동이 앞 판을 되돌린다.
-        // shortcut: 죽은 뒤의 되돌리기는 새로 생긴 이름의 옆 파일을 모른다(앞 판에 없던 클립 · 부착 메시가 남는다). 스탬프가 맞지 않아 다음 임포트가 지운다. 보는 쪽이 생기면 옆 폴더 통째 교체로 바꾼다.
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "import model" };
         if ( transaction.begin() == false )
             return false;
@@ -1048,12 +1047,11 @@ namespace sw::editor
         bool bSetAside = transaction.prepareOverwrite( outputPath ) && transaction.prepareOverwrite( FileUtil::toDiskPath( FractureAsset::makePathForMesh( outputPath.str() ) ) );
         for ( size_t index = 0; bSetAside && index < listOldSideFile.size(); ++index )
             bSetAside = transaction.setAside( listOldSideFile[index] );
+        // 이제 옆 폴더에서 이 모델의 것(다른 원본의 자취 밖)은 이번에 쓰는 것뿐이다 — 되돌리기가 그것을 지운다(죽은 뒤 기동의 되돌리기도).
+        const unordered_set<string> uniqueNested = ModelImporterInternal::collectNestedFootprints( outputPath );
+        bSetAside                                = bSetAside && transaction.recordFill( makeImportedSideFolder( outputPath ), vector<string>( uniqueNested.begin(), uniqueNested.end() ) );
         if ( bSetAside && ModelImporterInternal::writeImportedFiles( assetPaths, sourcePath, rule, outputPath, result ) )
             return transaction.commit();
-        vector<AbsolutePath> listNewSideFile;
-        collectSideFiles( outputPath, listNewSideFile ); // 앞 판은 백업에 있으니 남은 것은 이번에 쓴 것이다
-        for ( const AbsolutePath& path : listNewSideFile )
-            (void)FileUtil::removeFile( path );
         (void)transaction.rollback(); // 되돌리지 못한 것은 rollback 이 알리고 저널이 남아 다음 기동이 다시 한다
         return false;
     }
