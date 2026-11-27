@@ -254,6 +254,34 @@ namespace sw
         return true;
     }
 
+    optional<vector<RHIMemoryHeapStats>> VulkanMemoryAllocator::queryHeaps() const
+    {
+        if ( _allocator == nullptr )
+            return nullopt;
+        const VkPhysicalDeviceMemoryProperties* pProperties{ nullptr };
+        vmaGetMemoryProperties( _allocator, &pProperties );
+        VmaTotalStatistics statistics{};
+        vmaCalculateStatistics( _allocator, &statistics );
+        VmaBudget arrBudget[VK_MAX_MEMORY_HEAPS]{};
+        vmaGetHeapBudgets( _allocator, arrBudget );
+        vector<RHIMemoryHeapStats> listHeap;
+        listHeap.reserve( pProperties->memoryHeapCount );
+        for ( uint32 heapIndex = 0; heapIndex < pProperties->memoryHeapCount; ++heapIndex )
+        {
+            const VmaDetailedStatistics& detail = statistics.memoryHeap[heapIndex];
+            RHIMemoryHeapStats           heap{};
+            heap._blockBytes            = detail.statistics.blockBytes;
+            heap._allocationBytes       = detail.statistics.allocationBytes;
+            heap._largestFreeRangeBytes = detail.unusedRangeSizeMax;
+            heap._bBudgetKnown          = _bMemoryBudget;
+            heap._budgetBytes           = _bMemoryBudget != SW_FALSE ? arrBudget[heapIndex].budget : 0;
+            heap._heapIndex             = heapIndex;
+            heap._bDeviceLocal          = ( pProperties->memoryHeaps[heapIndex].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT ) != 0 ? SW_TRUE : SW_FALSE;
+            listHeap.push_back( heap );
+        }
+        return listHeap;
+    }
+
     uint32 VulkanMemoryAllocator::computeBlockCount() const
     {
         if ( _allocator == nullptr )

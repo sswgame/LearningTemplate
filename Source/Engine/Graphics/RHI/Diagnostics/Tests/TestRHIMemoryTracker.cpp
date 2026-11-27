@@ -19,6 +19,24 @@
 using namespace sw;
 
 /**
+ * @brief [RHIMemoryTrackerTest] 힙 조각화는 빈 바이트 가운데 가장 큰 빈 구간에 들지 못한 몫이다
+ * @details 빈 곳이 한 덩어리면 0, 빈 바이트가 없으면(블록을 다 썼거나 블록이 없다) 0, 빈 100 바이트 중 가장 큰 구간이 25 바이트면 0.75 다.
+ */
+SW_TEST_CASE( RHIMemoryTrackerTest, HeapFragmentationIsFreeBytesOutsideTheLargestRange )
+{
+    RHIMemoryHeapStats heap{};
+    SW_EXPECT_EQUAL( 0.0f, heap.computeFragmentation() );
+    heap._blockBytes            = 300;
+    heap._allocationBytes       = 200;
+    heap._largestFreeRangeBytes = 100;
+    SW_EXPECT_EQUAL( 0.0f, heap.computeFragmentation() );
+    heap._largestFreeRangeBytes = 25;
+    SW_EXPECT_NEAR( 0.75f, heap.computeFragmentation(), 1.0e-6f );
+    heap._allocationBytes = 300;
+    SW_EXPECT_EQUAL( 0.0f, heap.computeFragmentation() );
+}
+
+/**
  * @brief [RHIMemoryTrackerTest] 추적기는 올린 키의 크기를 기억했다가 내릴 때 그대로 빼고, 크기 모름은 바이트가 아니라 따로 센다
  * @details 버퍼 핸들과 텍스처 핸들은 다른 표라 같은 정수가 둘 다에 있다 — 키 공간이 가르지 않으면 텍스처를 내릴 때 버퍼가 빠진다.
  *          올리지 않은 키를 내리는 것(추적기보다 먼저 만든 자원)은 아무것도 바꾸지 않는다. 같은 키를 다시 올리면(해제를 빠뜨림) 옛 값을 빼고 바꾼다.

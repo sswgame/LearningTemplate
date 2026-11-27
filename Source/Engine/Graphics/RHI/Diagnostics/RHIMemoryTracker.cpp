@@ -83,6 +83,15 @@ namespace sw
     {
     }
 
+    float32 RHIMemoryHeapStats::computeFragmentation() const
+    {
+        const uint64 freeBytes = _blockBytes > _allocationBytes ? _blockBytes - _allocationBytes : 0;
+        if ( freeBytes == 0 )
+            return 0.0f;
+        const uint64 largest = MathUtil::min( _largestFreeRangeBytes, freeBytes );
+        return 1.0f - static_cast<float32>( static_cast<float64>( largest ) / static_cast<float64>( freeBytes ) );
+    }
+
     RHIMemoryKind RHIMemoryTracker::classifyTexture( const RHITextureDesc& desc )
     {
         if ( desc._bIsTransient != SW_FALSE )

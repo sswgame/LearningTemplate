@@ -807,6 +807,11 @@ namespace sw
         return _memoryAllocator.queryBudget( outBudget );
     }
 
+    optional<vector<RHIMemoryHeapStats>> VulkanRHIDevice::queryGPUMemoryHeaps() const
+    {
+        return _memoryAllocator.queryHeaps();
+    }
+
     RHIBufferHandle VulkanRHIDevice::createVulkanBuffer( uint64 sizeBytes, uint32 usageFlags, uint32 cbSlotSize, VulkanBufferMemory placement, const utf8* pName )
     {
         if ( _device == nullptr || sizeBytes == 0 )

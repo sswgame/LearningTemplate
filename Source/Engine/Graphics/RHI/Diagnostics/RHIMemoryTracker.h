@@ -153,6 +153,27 @@ namespace sw
         /** @brief 모든 항목을 "모름" 으로 둡니다. */
         RHIMemoryBudget() noexcept;
     };
+
+    /**
+     * @brief 할당기(VMA · D3D12MA) 힙 하나의 통계입니다. Vulkan 은 메모리 힙마다, DX12 는 메모리 세그먼트 그룹(로컬 · 비로컬)마다 하나다.
+     * @details 바이트는 할당기가 센 값이라 드라이버 사용량(`RHIMemoryBudget`)과 다를 수 있다(스왑체인 · 드라이버 내부가 빠진다).
+     */
+    struct SW_API RHIMemoryHeapStats
+    {
+        uint64 _blockBytes{ 0 };            ///< 할당기가 드라이버에서 받은 블록 바이트(VmaStatistics::blockBytes · D3D12MA Statistics::BlockBytes)
+        uint64 _allocationBytes{ 0 };       ///< 그 블록 안에서 자원이 쓰는 바이트
+        uint64 _largestFreeRangeBytes{ 0 }; ///< 블록 안에서 가장 큰 빈 연속 구간(unusedRangeSizeMax · UnusedRangeSizeMax)
+        uint64 _budgetBytes{ 0 };           ///< 이 힙의 예산(VmaBudget::budget · D3D12MA Budget::BudgetBytes). `_bBudgetKnown` 이 꺼져 있으면 0
+        uint32 _heapIndex{ 0 };             ///< Vulkan 메모리 힙 번호 · DX12 세그먼트 그룹 번호(0 로컬, 1 비로컬)
+        uint8  _bDeviceLocal{ SW_FALSE };   ///< 비디오 메모리(VK_MEMORY_HEAP_DEVICE_LOCAL_BIT · DXGI_MEMORY_SEGMENT_GROUP_LOCAL)
+        uint8  _bBudgetKnown{ SW_FALSE };   ///< 예산이 드라이버 값이다(Vulkan 은 VK_EXT_memory_budget 이 있을 때만 — VMA 의 어림값은 싣지 않는다)
+
+        /**
+         * @brief 빈 바이트 가운데 가장 큰 빈 구간에 들지 못한 몫(0 ~ 1)입니다. 빈 바이트가 없으면 0 이다.
+         * @details 1 - 가장 큰 빈 구간 / 빈 바이트 합. 0 이면 빈 곳이 한 덩어리라 그만한 자원이 바로 들어가고, 1 에 가까우면 빈 곳이 잘게 흩어져 있다.
+         */
+        [[nodiscard]] float32 computeFragmentation() const;
+    };
 } // namespace sw
 
 namespace sw

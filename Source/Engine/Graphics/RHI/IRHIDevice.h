@@ -31,6 +31,7 @@ namespace sw
     struct RHIDeferredHandleQueue;
     struct RHIBindlessReservationQueue;
     struct RHIMemoryBudget;
+    struct RHIMemoryHeapStats;
 
     class DevCounter;
     class IRenderSurface;
@@ -726,6 +727,12 @@ namespace sw
          *          추적기에 기록된 마지막 값을 본다.
          */
         void refreshGPUMemoryBudget();
+        /**
+         * @brief 할당기 힙마다의 통계(쓴 양 · 예산 · 가장 큰 빈 구간)를 묻습니다. 할당기가 없는 백엔드(DX11 · GL · WebGPU)는 비어 있다.
+         * @details 할당기가 모든 블록을 도는 느린 질의라(VMA `vmaCalculateStatistics` · D3D12MA `CalculateStatistics` 문서: 디버그용) 프레임마다 부르지 않는다 — 에디터 Memory 창이 찍을 때 부른다.
+         *          두 할당기 모두 안에서 잠그므로 어느 스레드에서 불러도 된다.
+         */
+        [[nodiscard]] virtual optional<vector<RHIMemoryHeapStats>> queryGPUMemoryHeaps() const;
 
     protected:
         /** @brief 지난 경계 수입니다(`beginFrame` 은 1, GPU 를 통째로 기다린 지점은 `constant::render::kHandleReuseDelayCount`) — 핸들 표(`RHIHandleTable`)가 놓은 칸을 다시 쓸 때를 잰다. 어느 스레드에서나 읽는다. */

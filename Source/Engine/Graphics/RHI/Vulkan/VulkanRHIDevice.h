@@ -39,6 +39,7 @@ namespace sw
 {
     struct RHIPipelineStateDesc;
     struct RHIMemoryBudget;
+    struct RHIMemoryHeapStats;
 
     class VulkanRHICommandContext;
     class VulkanRHIResourceFactory;
@@ -194,6 +195,8 @@ namespace sw
          * @details 디바이스가 확장을 지원하지 않으면 false 입니다(드라이버 값은 "모름").
          */
         [[nodiscard]] bool queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
+        /** @brief VMA 메모리 힙마다의 통계입니다(`VulkanMemoryAllocator::queryHeaps`). */
+        [[nodiscard]] optional<vector<RHIMemoryHeapStats>> queryGPUMemoryHeaps() const override;
 
         bool isFrameStarted() const override { return _bFrameStarted != SW_FALSE; }
         /**

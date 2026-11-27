@@ -41,6 +41,33 @@ namespace
 } // namespace
 
 /**
+ * @brief [MemoryViewModelTest] 힙 줄은 힙 번호 · 자리를 이름에 적고, 모르는 예산은 0 이 아니라 "-" 이며, 조각화는 백분율 소수 한 자리다
+ */
+SW_TEST_CASE( MemoryViewModelTest, HeapRowsMarkUnknownBudgetAndFragmentation )
+{
+    RHIMemoryHeapStats local{};
+    local._heapIndex             = 0;
+    local._bDeviceLocal          = SW_TRUE;
+    local._bBudgetKnown          = SW_TRUE;
+    local._budgetBytes           = 2048;
+    local._blockBytes            = 1000;
+    local._allocationBytes       = 600;
+    local._largestFreeRangeBytes = 100;
+    RHIMemoryHeapStats system{};
+    system._heapIndex = 1;
+
+    vector<MemoryHeapRow> listRow;
+    MemoryViewModel::buildHeapRows( { local, system }, listRow );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listRow.size() ) );
+    SW_EXPECT_EQUAL( string{ "Heap 0 (device local)" }, listRow[0]._name );
+    SW_EXPECT_EQUAL( string{ "2.00 KB" }, listRow[0]._budgetText );
+    SW_EXPECT_EQUAL( string{ "75.0 %" }, listRow[0]._fragmentationText );
+    SW_EXPECT_EQUAL( string{ "Heap 1 (system)" }, listRow[1]._name );
+    SW_EXPECT_EQUAL( string{ "-" }, listRow[1]._budgetText );
+    SW_EXPECT_EQUAL( string{ "0.0 %" }, listRow[1]._fragmentationText );
+}
+
+/**
  * @brief [MemoryViewModelTest] 시트 표는 숫자 칸을 값으로 정렬하고(글 순이면 "9 KB" 가 "10 KB" 앞에 온다), 이름 · 형식 거르기를 함께 걸며, 에셋 줄은 경로를 들고 있다
  */
 SW_TEST_CASE( MemoryViewModelTest, SheetTableSortsByValueAndFilters )

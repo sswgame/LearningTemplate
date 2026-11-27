@@ -7381,6 +7381,17 @@
 				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorMemory.GPUHeaps" source="GPU heaps">
+			<origins>
+				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorMemory.GPUHeapsUnavailable"
+		       source="No allocator heap statistics in this snapshot. Local snapshots on Vulkan and DX12 record them.">
+			<origins>
+				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorMemory.NoComparison" source="No comparison">
 			<origins>
 				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
