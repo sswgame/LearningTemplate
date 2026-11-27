@@ -3,10 +3,7 @@
 Scripts/setup/llvm.py
 
 LLVM 탐색 + (없으면) GitHub tar 로 Tools/LLVM 최소 키트 확보.
-Ninja/vcpkg 와 같이 find/setup 을 한 파일에 둡니다.
-
-  python3 -m Scripts llvm
-  python3 -m Scripts llvm --install
+Ninja/vcpkg 와 같이 find/setup 을 한 파일에 둡니다. 명령은 `py -3 -m Scripts setup --install` 이 부른다(setup.py).
 
 Windows 의 Tools/LLVM 에는 디버거(lldb.exe)와 그것이 부르는 Python 런타임(임베드 패키지)도 둔다 — 핫 리로드 뒤 브레이크포인트를
 자동으로 확인하는 데 쓴다. 이미 있는 키트에 없는 파일만 더하므로 키트를 다시 풀지 않는다(다시 풀면 PCH 를 모두 버린다).
@@ -14,14 +11,12 @@ Windows 의 Tools/LLVM 에는 디버거(lldb.exe)와 그것이 부르는 Python 
 
 from __future__ import annotations
 
-import argparse
 import os
 import shutil
 import sys
 import tarfile
 from pathlib import Path
 
-from common.command import Command, ScriptContext  # noqa: E402
 from common.tool_download import archive_member_target, ensure_cached_download, extract_tar_safe, extract_zip_safe, resolve_tools_subdir, tools_cache_dir
 from common.clang_format import ensure_clang_format
 from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, record_engine_path
@@ -43,7 +38,6 @@ from common.paths import get_project_root, normalize_path
 from common.host_platform import is_windows_host
 from common.tool_search import find_first_existing_file, find_first_existing_file_recursive
 from setup.toolchain_detect import ToolDesc, find_tool_root
-from common.exit_code import ExitCode  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 
 # llvm-lib / llvm-ar 는 LTO 때문에 필요하다. clang 이 -flto 로 내는 .obj 는 LLVM 비트코드라
@@ -498,7 +492,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
     ):
         sys.stderr.write(
             "[Llvm] clang-cl/libclang not found (or too old for this STL). "
-            "Re-run with --install (or llvm_auto_bootstrap / SW_LLVM_AUTO_BOOTSTRAP).\n"
+            "Run py -3 -m Scripts setup --install (or llvm_auto_bootstrap / SW_LLVM_AUTO_BOOTSTRAP).\n"
         )
         return ""
 
@@ -537,18 +531,4 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
         print(f"[Llvm] Invalidated {stale_count} stale precompiled-header file(s) under build/")
 
     return _record(tools)
-
-class LlvmCommand(Command):
-    name = "llvm"
-    help = "LLVM/Clang 탐색 및 설정"
-
-    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--install", action="store_true", help="Bootstrap when missing.")
-
-    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        if path := setup_llvm(allow_bootstrap=args.install):
-            print(path)
-            return ExitCode.PASSED
-        sys.stderr.write("[Llvm Error] LLVM kit not available\n")
-        return ExitCode.FAILURE
 

@@ -64,7 +64,7 @@
         {
             "label": "Setup: Environment",
             "type": "shell",
-            "command": "py -3 -m Scripts setup-environment"
+            "command": "py -3 -m Scripts setup"
         }
     ]
 }

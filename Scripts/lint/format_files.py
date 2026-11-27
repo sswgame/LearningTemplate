@@ -60,7 +60,7 @@ def run_clang_format_batch(files: Sequence[Path | str],
     if not clang_format_exe:
         sys.stderr.write(
             "[FormatClangFormat] clang-format을 찾을 수 없습니다. "
-            "'py -3 -m Scripts setup-environment'를 먼저 실행해주세요.\n"
+            "'py -3 -m Scripts setup'을 먼저 실행해주세요.\n"
         )
         return ExitCode.FAILURE
 
@@ -99,7 +99,7 @@ def run_vcpkg_manifest_format(files: Sequence[Path], *, check_only: bool, vcpkg_
         from setup.vcpkg import find_vcpkg_executable  # 매니페스트를 볼 때만
         executable = find_vcpkg_executable()
         if executable is None:
-            print("[FormatVcpkgManifest] vcpkg 실행 파일을 찾지 못했습니다 — 'py -3 -m Scripts vcpkg --install' 로 설치하십시오.", file=sys.stderr)
+            print("[FormatVcpkgManifest] vcpkg 실행 파일을 찾지 못했습니다 — 'py -3 -m Scripts setup --install' 로 설치하십시오.", file=sys.stderr)
             return ExitCode.FAILURE
         vcpkg_command = [executable]
 

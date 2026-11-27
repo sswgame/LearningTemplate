@@ -1,6 +1,15 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "setup-environment": "setup — 개발 PC 설치 입구는 명령 하나다(언리얼 Setup.bat)(2026-11-28)",
+    "git-hooks": "setup — git 훅은 setup 이 깐다(2026-11-28)",
+    "platform-sdk": "setup --platform web|android|all — 프리셋 대조는 setup 이 돌 때마다 한다(2026-11-28)",
+    "SetupEnvironmentCommand": "SetupCommand(2026-11-28)",
+    "setup_environment": "Scripts/setup/setup.py — 명령 이름 = 파일 이름(2026-11-28)",
+    "GitHooksCommand": "SetupCommand(2026-11-28)",
+    "LlvmCommand": "SetupCommand — `llvm` 명령은 setup --install(2026-11-28)",
+    "VcpkgCommand": "SetupCommand — `vcpkg` 명령은 setup --install(2026-11-28)",
+    "PlatformSdkCommand": "SetupCommand — setup --platform(2026-11-28)",
     "foldNetChannelWord": "HashUtil::fnvStepUint32 — 32 비트 값을 바이트씩 FNV-1a 로 섞는 식은 하나(2026-11-28)",
     "foldWord": "HashUtil::fnvStepUint32 — NetMessageTable 와이어 버전(2026-11-28)",
     "SpscQueue": "ConcurrentQueue<T, N, QueueMode::SingleProducerSingleConsumer> — 스레드 사이 큐는 한 형식이고 넣고 꺼내는 스레드 수는 인자다(push · pop → enqueue · dequeue)(2026-11-28)",

@@ -5,29 +5,23 @@ Scripts/setup/platform_sdk.py
 웹 · Android 빌드 도구를 Tools/ 아래에 받는다(LLVM · Ninja 와 같은 자리, .gitignore 대상).
 판과 주소는 Config/Environment/search_paths.defaults.json 이 정본이다.
 
-  py -3 -m Scripts platform-sdk web        # Tools/emsdk (emsdk install · activate)
-  py -3 -m Scripts platform-sdk android    # Tools/JDK + Tools/Android (명령줄 도구 → NDK · 플랫폼 · 빌드 도구)
-  py -3 -m Scripts platform-sdk all
-  py -3 -m Scripts platform-sdk check      # 프리셋(Web-Shipping · Android-Shipping)이 가리키는 Tools 경로가 이 설정의 판과 같은지만 본다
+  py -3 -m Scripts setup --platform web|android|all   # 명령은 setup 하나다(setup.py)
 
 라이브러리(Dawn · Tint)는 여기가 아니라 ThirdParty/dawn 이 vcpkg 로 받는다.
-프리셋은 JSON 이라 이 설정을 읽지 못한다 — NDK 판이 경로에 한 번 더 적히므로 `check`(설치 끝에도 돈다)가 둘이 같은지 본다.
+프리셋은 JSON 이라 이 설정을 읽지 못한다. NDK 판이 경로에 한 번 더 적히므로 `setup` 이 돌 때마다 둘이 같은지 본다(require_presets_match).
 """
 
 from __future__ import annotations
 
-import argparse
 import os
 import shutil
 import subprocess
 from pathlib import Path
 
 from common.config_file import require_config, require_value  # noqa: E402
-from common.command import Command, ScriptContext  # noqa: E402
 from common.tool_download import ensure_cached_download, extract_tar_safe, extract_zip_safe, resolve_tools_subdir, tools_cache_dir  # noqa: E402
 from common.toolchain_config import load_search_paths  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
 from common.git import checkout_pin_commit, require_commit_sha, run_git_or_raise  # noqa: E402
 
 
@@ -129,21 +123,4 @@ class PlatformSdk:
         if list_mismatch:
             raise ValueError("[PlatformSdk] CMakePresets.json does not match Config/Environment/search_paths: " + "; ".join(list_mismatch))
         print("[PlatformSdk] presets match the configured emsdk · NDK")
-
-
-class PlatformSdkCommand(Command):
-    name = "platform-sdk"
-    help = "웹 · Android 빌드 도구를 Tools/ 아래에 받는다"
-
-    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("target", choices=["web", "android", "all", "check"])
-
-    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        sdk = PlatformSdk()
-        sdk.require_presets_match()
-        if args.target in ("web", "all"):
-            sdk.install_web()
-        if args.target in ("android", "all"):
-            sdk.install_android()
-        return ExitCode.PASSED
 

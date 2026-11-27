@@ -185,7 +185,7 @@ def render_manifest(template: str, settings: ApkSettings) -> str:
 
 
 class AndroidTools:
-    """build-tools · 플랫폼 · JDK 의 실행 파일입니다. 없으면 ApkError(설치 `py -3 -m Scripts platform-sdk android`)."""
+    """build-tools · 플랫폼 · JDK 의 실행 파일입니다. 없으면 ApkError(설치 `py -3 -m Scripts setup --platform android`)."""
 
     def __init__(self, search: dict[str, Any]) -> None:
         sdk_root = resolve_tools_subdir("android_sdk_tools_subdir", search)
@@ -202,13 +202,13 @@ class AndroidTools:
         self.d8 = build_tools / ("d8.bat" if is_windows_host() else "d8")
         list_java = sorted(resolve_tools_subdir("jdk_tools_subdir", search).glob("*/bin/java*"))
         if not list_java:
-            raise ApkError("no JDK under Tools/JDK - install with py -3 -m Scripts platform-sdk android")
+            raise ApkError("no JDK under Tools/JDK - install with py -3 -m Scripts setup --platform android")
         self.java_home = list_java[0].parents[1]
         self.keytool = self.java_home / "bin" / executable_name("keytool")
         self.javac = self.java_home / "bin" / executable_name("javac")
         list_missing = [str(path) for path in (self.android_jar, self.aapt2, self.zipalign, self.apksigner, self.d8, self.keytool, self.javac) if not path.is_file()]
         if list_missing:
-            raise ApkError("missing Android tools (py -3 -m Scripts platform-sdk android): " + ", ".join(list_missing))
+            raise ApkError("missing Android tools (py -3 -m Scripts setup --platform android): " + ", ".join(list_missing))
 
     def run(self, step: str, command: list[str | Path]) -> None:
         """@p command 를 JDK 를 잡은 환경으로 돌립니다(apksigner 는 java 를 찾는다). 0 이 아니면 ApkError."""

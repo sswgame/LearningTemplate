@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """
-Scripts/setup/setup_environment.py
+Scripts/setup/setup.py
 
-개발 PC 도구 경로 → Config/Environment/toolchain_config.json / parser_config.json.
-캐시가 유효하면 재사용, 비었거나 깨졌을 때만 탐색/다운로드.
+개발 PC 설치의 입구 하나(언리얼 Setup.bat 자리). 도구 경로를 Config/Environment/toolchain_config.json · parser_config.json 에 적고
+git 훅을 깔고, 프리셋의 웹 · Android Tools 경로가 설정의 판과 같은지 본다. 캐시가 유효하면 다시 쓰고, 비었거나 깨졌을 때만 탐색 · 다운로드한다.
 
-  python3 -m Scripts setup-environment
+  py -3 -m Scripts setup                       # configure 가 부르는 꼴(DetectToolchain.cmake)
+  py -3 -m Scripts setup --install             # LLVM · vcpkg 가 없으면 Tools/ 에 받고, 있는 LLVM 키트에 빠진 clang-tidy · lldb 를 더한다
+  py -3 -m Scripts setup --platform web        # Tools/emsdk (emsdk install · activate)
+  py -3 -m Scripts setup --platform android    # Tools/JDK + Tools/Android (명령줄 도구 → NDK · 플랫폼 · 빌드 도구)
+  py -3 -m Scripts setup --platform all
 """
 
 from __future__ import annotations
@@ -22,10 +26,9 @@ from typing import Any
 from common.command import Command, ScriptContext  # noqa: E402
 from common.clang_format import ensure_clang_format
 from common.config_file import read_optional_config, require_config
-from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, load_toolchain_config
+from common.toolchain_config import load_toolchain_config
 from common.project_constants import (
     DIR_CONFIG_ENV,
-    ENV_SW_VCPKG_AUTO_BOOTSTRAP,
     FILE_PARSER_CONFIG,
     FILE_PARSER_DEFAULTS,
     FILE_TOOLCHAIN_CONFIG,
@@ -41,7 +44,6 @@ from common.project_constants import (
     KEY_PARSER_ARGS_SECTION,
     KEY_PATHS,
     KEY_TUNING,
-    KEY_VCPKG_AUTO_BOOTSTRAP,
     KEY_VCPKG_ROOT,
     KEY_WINDOWS_SDK_DIR,
     KEY_WINDOWS_SDK_VERSION,
@@ -58,6 +60,7 @@ from setup.toolchain_detect import (
     setup_ninja,
 )
 from setup.llvm import find_lib_clang_dll_path, is_minimal_llvm_root
+from setup.platform_sdk import PlatformSdk
 
 
 def _as_dict(value: Any) -> dict:
@@ -109,8 +112,9 @@ class EngineConfig:
 # 2) 통합 환경 구성 매니저 (Class)
 # ==============================================================================
 class EnvironmentSetupManager:
-    def __init__(self, force_refresh: bool = False) -> None:
+    def __init__(self, force_refresh: bool = False, install: bool = False) -> None:
         self.force_refresh = force_refresh
+        self.install = install
         self.project_root = get_project_root()
         self.config_dir = self.project_root / DIR_CONFIG_ENV
         self.toolchain_config_file = self.config_dir / FILE_TOOLCHAIN_CONFIG
@@ -125,12 +129,13 @@ class EnvironmentSetupManager:
     # 경고 한 줄로 넘기면 빈 경로가 toolchain_config 에 적혀 다음 configure 가 엉뚱한 자리에서 깨진다.
     def _resolve_llvm(self) -> tuple[str, str]:
         cached_llvm = self.existing_config.get(KEY_LLVM_PATH, "")
-        if cached_llvm and is_minimal_llvm_root(cached_llvm):
+        # --install 은 캐시를 건너뛴다. setup_llvm 만 이미 있는 키트에 빠진 clang-tidy · 디버거를 더한다.
+        if not self.install and cached_llvm and is_minimal_llvm_root(cached_llvm):
             llvm_path = normalize_path(str(cached_llvm))
         else:
             from setup.llvm import setup_llvm
 
-            path = setup_llvm(allow_bootstrap=False)
+            path = setup_llvm(allow_bootstrap=self.install)
             llvm_path = normalize_path(path or "")
 
         libclang_path = get_or_find_cached(
@@ -154,18 +159,13 @@ class EnvironmentSetupManager:
 
     def _resolve_tools(self) -> tuple[str, str]:
         cached_vcpkg = self.existing_config.get(KEY_VCPKG_ROOT, "")
-        if cached_vcpkg and is_vcpkg_root(cached_vcpkg):
+        # --install 은 캐시를 건너뛴다. 다른 OS 에서 부트스트랩한 트리에 이 OS 의 실행 파일을 만드는 일은 setup_vcpkg 가 한다.
+        if not self.install and cached_vcpkg and is_vcpkg_root(cached_vcpkg):
             vcpkg_path = normalize_path(str(cached_vcpkg))
         else:
             from setup.vcpkg import setup_vcpkg
 
-            allow_bootstrap = auto_bootstrap_enabled(
-                False,
-                KEY_VCPKG_AUTO_BOOTSTRAP,
-                ENV_SW_VCPKG_AUTO_BOOTSTRAP,
-                search=load_search_paths(),
-            )
-            path = setup_vcpkg(allow_bootstrap=allow_bootstrap)
+            path = setup_vcpkg(allow_bootstrap=self.install)   # 허락이 없어도 vcpkg_auto_bootstrap · SW_VCPKG_AUTO_BOOTSTRAP 을 본다
             vcpkg_path = normalize_path(str(path)) if path else ""
 
         ninja_found = get_or_find_cached(self.existing_config, KEY_NINJA_PATH, lambda: normalize_path(setup_ninja() or ""))
@@ -255,9 +255,9 @@ class EnvironmentSetupManager:
         )
 
 
-class SetupEnvironmentCommand(Command):
-    name = "setup-environment"
-    help = "개발 환경 및 도구체인 탐색/설정"
+class SetupCommand(Command):
+    name = "setup"
+    help = "개발 PC 설치 입구 — 도구체인 탐색 · 캐시, git 훅, 프리셋 대조(--install: LLVM · vcpkg 받기, --platform web|android|all: 플랫폼 SDK 받기)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
@@ -265,14 +265,26 @@ class SetupEnvironmentCommand(Command):
             action="store_true",
             help="기존 캐시를 무시하고 설정을 처음부터 다시 탐색합니다.",
         )
+        parser.add_argument("--install", action="store_true", help="LLVM · vcpkg 가 없으면 Tools/ 에 받는다. 못 받으면 실패로 끝난다.")
+        parser.add_argument("--platform", choices=["web", "android", "all"], help="웹 · Android 빌드 도구도 Tools/ 아래에 받는다(판은 search_paths.defaults.json)")
         # configure 는 이 뒤에 늘 ToolchainVars.cmake 를 만든다 — 같은 프로세스에서 해 파이썬을 한 번 덜 띄운다(DetectToolchain.cmake).
         parser.add_argument("--cmake-vars", type=Path, help="toolchain_config.json 을 CMake set() 목록으로도 쓴다(generate/toolchain_variables.py)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         logging.basicConfig(level=logging.INFO, format="%(message)s")
 
-        manager = EnvironmentSetupManager(force_refresh=args.force)
-        manager.run()
+        # 프리셋은 JSON 이라 search_paths 를 못 읽는다. NDK · emsdk 판이 경로에 한 번 더 적히므로 configure 마다 둘이 같은지 본다.
+        sdk = PlatformSdk()
+        sdk.require_presets_match()
+
+        config = EnvironmentSetupManager(force_refresh=args.force, install=args.install).run()
+        if args.install and not (config.llvm_path and config.vcpkg_root):
+            logging.error("[Environment] --install: LLVM 또는 vcpkg 를 얻지 못했다(위 줄이 이유다)")
+            return ExitCode.FAILURE
+        if args.platform in ("web", "all"):
+            sdk.install_web()
+        if args.platform in ("android", "all"):
+            sdk.install_android()
         if args.cmake_vars:
             generate_toolchain_cmake(args.cmake_vars)
         return ExitCode.PASSED

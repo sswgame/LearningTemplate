@@ -2,21 +2,16 @@
 """
 Scripts/setup/vcpkg.py
 
-vcpkg: VCPKG_ROOT → PATH → vcpkg_search_roots → Tools/vcpkg → opt-in clone.
-
-  python3 -m Scripts vcpkg
-  python3 -m Scripts vcpkg --install
+vcpkg: VCPKG_ROOT → PATH → vcpkg_search_roots → Tools/vcpkg → opt-in clone. 명령은 `py -3 -m Scripts setup --install` 이 부른다(setup.py).
 """
 
 from __future__ import annotations
 
-import argparse
 import json
 import shutil
 import sys
 from pathlib import Path
 
-from common.command import Command, ScriptContext  # noqa: E402
 from common.tool_download import resolve_tools_subdir
 from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, record_engine_path
 from common.project_constants import (
@@ -34,7 +29,6 @@ from common.paths import get_project_root
 from common.run_process import run_process
 from common.tool_search import is_vcpkg_root
 from setup.toolchain_detect import ToolDesc, find_tool_root
-from common.exit_code import ExitCode  # noqa: E402
 
 VCPKG_TOOL_DESC = ToolDesc(
     name="Vcpkg",
@@ -193,7 +187,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
                     return None
             else:
                 sys.stderr.write(f"[Vcpkg] {found_root} has no vcpkg executable for this OS — "
-                                 "run with --install to bootstrap it here (CMake configure also bootstraps it).\n")
+                                 "run py -3 -m Scripts setup --install to bootstrap it here (CMake configure also bootstraps it).\n")
         return Path(record_engine_path(KEY_VCPKG_ROOT, found_root))
 
     if not auto_bootstrap_enabled(
@@ -204,7 +198,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
     ):
         sys.stderr.write(
             "[Vcpkg] vcpkg not found. Set VCPKG_ROOT, use Tools/vcpkg, "
-            "or --install / vcpkg_auto_bootstrap / SW_VCPKG_AUTO_BOOTSTRAP.\n"
+            "or py -3 -m Scripts setup --install / vcpkg_auto_bootstrap / SW_VCPKG_AUTO_BOOTSTRAP.\n"
         )
         return None
 
@@ -213,7 +207,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
         sys.stderr.write(
             "[Vcpkg Error] git not found on PATH (or typical Git for Windows locations).\n"
             "  Install Git for Windows, or add git to PATH, then re-run CMake configure / "
-            "py -3 -m Scripts vcpkg --install.\n"
+            "py -3 -m Scripts setup --install.\n"
         )
         return None
 
@@ -222,24 +216,4 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
     if not _bootstrap_vcpkg(tools_dir, git_url, git_commit, git_exe):
         return None
     return Path(record_engine_path(KEY_VCPKG_ROOT, tools_dir))
-
-
-class VcpkgCommand(Command):
-    name = "vcpkg"
-    help = "vcpkg 탐색 및 부트스트랩"
-
-    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument(
-            "--install",
-            action="store_true",
-            help="If not found, git clone + bootstrap under Tools/vcpkg",
-        )
-
-    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        resolved_path = setup_vcpkg(allow_bootstrap=args.install)
-        if resolved_path:
-            print(resolved_path.as_posix())
-            return ExitCode.PASSED
-        sys.stderr.write("[Vcpkg Error] vcpkg not found\n")
-        return ExitCode.FAILURE
 
