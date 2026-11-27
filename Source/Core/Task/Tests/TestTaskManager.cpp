@@ -2339,3 +2339,67 @@ SW_TEST_CASE( TaskManagerTest, OtherWorkersStealEveryItemFromABusyWorkerDeque )
     SW_EXPECT_EQUAL( 0, ranOnProducerCount.load() ); // 붙들린 동안 다 끝났으면 넣은 워커는 하나도 돌지 않았다
     manager.shutdown();
 }
+
+namespace
+{
+    /** @brief 이 스레드의 스택에 지금 겹쳐 있는 `DeepNestedWait` 본문 수입니다(스레드마다 따로 센다). */
+    thread_local uint32 t_nestedWaitBodyDepth = 0;
+
+    /** @brief 깊은 중첩 대기 케이스의 공유 상태입니다. */
+    struct DeepNestedWaitProbe
+    {
+        static constexpr uint32 kDepth = 48; ///< 돕기 상한(16)의 세 배. 워커 4 + 메인이 상한까지 겹쳐도 담을 수 있는 깊이(4 × 17 + 16) 안이다
+
+        sw::TaskManager*   _pManager{ nullptr };
+        sw::atomic<uint32> _maxBodyDepth{ 0 };
+        sw::atomic<uint32> _ranCount{ 0 };
+
+        /** @brief @p level 의 본문입니다. 다음 고리를 스테이지 하나에 넣고 그 스테이지를 기다린다. 기다리는 스레드는 다음 고리를 도와 스택에 쌓는다. */
+        void runLevel( uint32 level )
+        {
+            ++t_nestedWaitBodyDepth;
+            uint32 observed = _maxBodyDepth.load( std::memory_order_relaxed );
+            while ( observed < t_nestedWaitBodyDepth && _maxBodyDepth.compare_exchange_weak( observed, t_nestedWaitBodyDepth, std::memory_order_relaxed ) == false )
+            {
+            }
+            _ranCount.fetch_add( 1, std::memory_order_relaxed );
+            if ( level + 1 < kDepth )
+            {
+                DeepNestedWaitProbe* pProbe = this;
+                sw::TaskStageHandle  stage  = _pManager->createStage();
+                sw::TaskHandle       next   = _pManager->emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, level]()
+                        { pProbe->runLevel( level + 1 ); } ) );
+                stage.addTask( next );
+                next.submit();
+                _pManager->waitStage( stage );
+            }
+            --t_nestedWaitBodyDepth;
+        }
+    };
+} // namespace
+
+/**
+ * @brief 태스크 안의 대기가 다음 고리를 돕고 그 고리가 다시 기다리는 재귀가 깊어도, 한 스레드의 스택에는 돕기 상한 + 1 겹까지만 쌓이고 끝난다
+ * @details 상한이 없으면 기다리는 워커가 제 데크의 다음 고리를 꺼내 48 겹을 한 스택에 쌓는다. 상한에 닿은 스레드는 돕지 않고 기다리고, 남은 고리는 다른 워커가
+ *          제 맨 아래에서 이어 받는다. 스레드 하나의 겹침은 맨 아래 본문 하나 + 도운 본문 `kMaxHelpDepth` 개까지다.
+ */
+SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
+{
+    sw::TaskManager manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    DeepNestedWaitProbe  probe;
+    DeepNestedWaitProbe* pProbe   = &probe;
+    probe._pManager               = &manager;
+    sw::TaskStageHandle rootStage = manager.createStage();
+    sw::TaskHandle      root      = manager.emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe]()
+              { pProbe->runLevel( 0 ); } ) );
+    rootStage.addTask( root );
+    root.submit();
+    manager.waitStage( rootStage );
+
+    manager.waitAll( "TaskManagerTest" );
+    SW_EXPECT_EQUAL( DeepNestedWaitProbe::kDepth, probe._ranCount.load() );
+    SW_EXPECT_TRUE( probe._maxBodyDepth.load() <= sw::TaskManager::kMaxHelpDepth + 1 );
+    manager.shutdown();
+}

@@ -523,6 +523,13 @@ namespace sw
         void releaseCurrentThreadHelperSlot();
         /** @brief 워커가 아니면서 태스크를 실행할 수 있는 스레드의 상한입니다(메인 · 렌더 · 로더 · 업로드 · 에디터 등). */
         static constexpr uint32 kMaxHelperThreadCount = 8;
+        /**
+         * @brief 한 스레드가 기다리는 동안 남의 항목을 돕는 겹침 깊이의 상한입니다(`waitStage` · 합류 대기 · 청크 사이 High 큐).
+         * @details 돕는 항목이 다시 기다리며 돕기를 되풀이하면 스택이 호출 모양이 아니라 큐에 무엇이 있었느냐에 묶인다. 상한에 닿은 스레드는 큐의 항목을 돕지
+         *          않고 제 합류만 기다린다(그 일은 다른 워커가 돌린다). 메인 전용 작업은 메인만 돌릴 수 있어 상한에서도 돌리고, 그때 넘은 깊이를 단언으로 알린다.
+         *          합법적인 겹침은 2 ~ 3 겹이라 넉넉히 잡았다. 깊이 D 의 재귀 대기는 (워커 수 + 1) × 이 수 겹까지만 끝까지 간다.
+         */
+        static constexpr uint32 kMaxHelpDepth = 16;
 
     private:
         // --- 수명 · 정리 ---

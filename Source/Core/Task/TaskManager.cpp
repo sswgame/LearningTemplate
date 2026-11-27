@@ -31,6 +31,7 @@ namespace sw
             int32                                   _helperScratchSlot = -1;                   ///< 워커가 아닌 스레드가 받은 도우미 스크래치 번호(0..). 아직 없으면 -1
             uint32                                  _helperSlotOwnerID = 0;                    ///< 위 번호를 준 매니저의 `_instanceID`. 매니저를 다시 만들면 옛 번호를 쓰지 않는다
             uint32                                  _parallelBodyDepth = 0;                    ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ParallelTaskScope`)의 겹침 깊이. 0 이면 병렬 본문 밖
+            uint32                                  _helpDepth         = 0;                    ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`HelpDepthScope`). 0 이면 돕는 중이 아님
             TaskPriority                            _runningPriority   = TaskPriority::Normal; ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `runParallel` 티켓이 물려받는다
             shared_ptr<TaskManager::HelperSlotPool> _pHelperSlotPool;                          ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
 
@@ -147,6 +148,27 @@ namespace sw
             }
             ParallelTaskScope( const ParallelTaskScope& )            = delete;
             ParallelTaskScope& operator=( const ParallelTaskScope& ) = delete;
+        };
+
+        /**
+         * @brief 기다리는 동안 남의 항목 하나를 돕는 RAII 스코프입니다. 돕기 깊이(`ThreadTaskState::_helpDepth`)는 이 형식 하나만 바꾼다.
+         * @details 돕는 곳(`tryHelpAndExecute` · `parkOnJoin` · `runHighQueueBetweenChunks` · `dispatchMainThreadTasks`)은 모두 이 스코프 안에서 실행하고,
+         *          큐의 항목은 `canHelpQueuedItem` 이 참일 때만 꺼낸다. 상한을 넘는 길은 메인 전용 작업뿐이고, 넘으면 모든 구성에서 단언한다.
+         */
+        struct HelpDepthScope
+        {
+            HelpDepthScope()
+            {
+                ++t_threadState._helpDepth;
+                SW_LOG_ASSERT( t_threadState._helpDepth <= TaskManager::kMaxHelpDepth,
+                               "Nested wait helping exceeds %# - main-thread tasks keep waiting inside each other (stack depth is unbounded)", TaskManager::kMaxHelpDepth );
+            }
+            ~HelpDepthScope() { --t_threadState._helpDepth; }
+            HelpDepthScope( const HelpDepthScope& )            = delete;
+            HelpDepthScope& operator=( const HelpDepthScope& ) = delete;
+
+            /** @brief 큐의 항목을 하나 더 도와도 되면 true 입니다. 거짓이면 돕지 않고 기다리기만 한다. */
+            [[nodiscard]] static bool canHelpQueuedItem() { return t_threadState._helpDepth < TaskManager::kMaxHelpDepth; }
         };
 
         /** @brief 큐 항목 하나입니다. 태스크 노드 포인터이거나, 태그 비트가 켜진 병렬 그룹 포인터입니다. */
@@ -849,11 +871,12 @@ namespace sw
     void TaskManager::runHighQueueBetweenChunks()
     {
         // 빈 큐의 size 는 위치 두 개를 읽는 것이라 청크마다 확인해도 비용이 거의 없다.
-        if ( _globalHighQueue.empty() )
+        if ( _globalHighQueue.empty() || HelpDepthScope::canHelpQueuedItem() == false )
             return;
         uintptr_t item{ 0 };
         while ( _globalHighQueue.dequeue( item ) )
         {
+            const HelpDepthScope helpScope;
             executeItem( item, 0 );
         }
     }
@@ -1223,8 +1246,9 @@ namespace sw
         // 합류로 잠드는 워커도 유휴 마스크에 올린다 — 올리지 않으면 모든 워커가 합류로 잠든 뒤 워커 밖에서 넣은 일(그 합류가 기다리는 일일 수 있다)이
         // 큐에 남아 교착한다(감사 C-3, 워커 1 개 구성에서 닿기 쉽다). 깨운 쪽은 비트를 내리고 워드를 바꾼다 → 돌아가 `waitForJoin` 이 돕는다. 순서는
         // `workerLoop` 의 잠들기와 같다(워드 읽기 → 비트 올리기 → 큐 다시 보기). UE Tasks 의 기다리는 워커가 유휴 워커와 같은 대기 큐에 서는 자리.
+        // 돕기 상한에 닿은 워커는 유휴 마스크에 오르지 않는다. 올라가면 큐에 넣는 쪽의 깨우기를 돕지 않을 이 스레드가 받아, 그 일을 돌릴 유휴 워커가 깨지 않는다.
         const int32  workerIndex = t_currentWorkerIndex;
-        const uint64 idleBit     = workerIndex >= 0 ? static_cast<uint64>( 1 ) << static_cast<uint32>( workerIndex ) : 0;
+        const uint64 idleBit     = workerIndex >= 0 && HelpDepthScope::canHelpQueuedItem() ? static_cast<uint64>( 1 ) << static_cast<uint32>( workerIndex ) : 0;
         if ( idleBit != 0 )
         {
             _idleWorkerMask.fetch_or( idleBit, std::memory_order_seq_cst );
@@ -1233,6 +1257,7 @@ namespace sw
             if ( tryTakeItem( workerIndex, bHelpLowQueue, item ) )
             {
                 _idleWorkerMask.fetch_and( ~idleBit, std::memory_order_seq_cst );
+                const HelpDepthScope helpScope;
                 executeItem( item, 0 );
                 return;
             }
@@ -1274,8 +1299,11 @@ namespace sw
         TaskNode* pNode{ nullptr };
         while ( _queueMainThread.dequeue( pNode ) )
         {
-            if ( pNode != nullptr )
-                executeTask( pNode, 0 );
+            if ( pNode == nullptr )
+                continue;
+            // 돕기 상한에서도 돌린다. 메인 전용 작업은 메인만 돌릴 수 있어, 미루면 그 작업을 기다리는 합류와 메인이 서로를 기다린다.
+            const HelpDepthScope helpScope;
+            executeTask( pNode, 0 );
         }
     }
 
@@ -1462,8 +1490,9 @@ namespace sw
     bool TaskManager::tryHelpAndExecute( const bool bHelpLowQueue )
     {
         uintptr_t item{ 0 };
-        if ( tryTakeItem( t_currentWorkerIndex, bHelpLowQueue, item ) == false )
+        if ( HelpDepthScope::canHelpQueuedItem() == false || tryTakeItem( t_currentWorkerIndex, bHelpLowQueue, item ) == false )
             return false;
+        const HelpDepthScope helpScope;
         executeItem( item, 0 );
         return true;
     }
