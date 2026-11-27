@@ -90,7 +90,7 @@ namespace sw
             if constexpr ( kEnabled )
                 recordConstantBufferWriteInternal( buffer, offset, diagnostics );
         }
-        /** @brief 버퍼 갱신이 다른 스레드가 기록하는 프레임이 쓰는 버퍼로 가면 멈추고, 그 버퍼에 내용이 올라갔다고 적습니다(`IRHIDevice::beginBufferUpload`). */
+        /** @brief 버퍼 갱신이 다른 스레드가 기록하는 프레임이 쓰는 버퍼로 가면 멈추고, 그 버퍼에 내용이 올라갔다고 적습니다(`IRHIDevice::routeBufferUpload` 의 기록 길). */
         void recordBufferUpload( RHIBufferHandle buffer, const utf8* pWhat )
         {
             if constexpr ( kEnabled )
@@ -112,28 +112,16 @@ namespace sw
             if constexpr ( kEnabled )
                 assertTextureReadbackOrderInternal( texture, pWhat );
         }
-        /** @brief 렌더 스레드가 렌더 그래프를 기록하는 동안(@p isRecordingPasses 가 참)의 업로드면 멈춥니다(`IRHIDevice::requireUploadOutsidePass`). 함수는 검사하는 구성에서만 부른다. */
-        template <typename TIsRecordingPasses>
-        void assertUploadOutsidePassRecording( const utf8* pWhat, TIsRecordingPasses&& isRecordingPasses )
-        {
-            if constexpr ( kEnabled )
-            {
-                if ( isRecordingPasses() )
-                    reportUploadDuringPassRecording( pWhat );
-            }
-        }
-
         /** @brief 버퍼 쓰임 기록입니다(단위 테스트가 판정을 직접 본다). */
         RHIUploadLog<RHIBufferHandle>& getBufferUploadLog() { return _bufferUploads; }
         /** @brief 텍스처 쓰임 기록입니다(단위 테스트가 판정을 직접 본다). */
         RHIUploadLog<RHITextureHandle>& getTextureUploadLog() { return _textureUploads; }
 
     private:
-        void        recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics );
-        void        recordBufferUploadInternal( RHIBufferHandle buffer, const utf8* pWhat );
-        void        recordTextureUploadInternal( RHITextureHandle texture, const utf8* pWhat, bool bRecordingPasses );
-        void        assertTextureReadbackOrderInternal( RHITextureHandle texture, const utf8* pWhat );
-        static void reportUploadDuringPassRecording( const utf8* pWhat );
+        void recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics );
+        void recordBufferUploadInternal( RHIBufferHandle buffer, const utf8* pWhat );
+        void recordTextureUploadInternal( RHITextureHandle texture, const utf8* pWhat, bool bRecordingPasses );
+        void assertTextureReadbackOrderInternal( RHITextureHandle texture, const utf8* pWhat );
 
     private:
         RHIUploadLog<RHIBufferHandle>  _bufferUploads;        ///< 지금 기록하는 프레임이 쓰는 버퍼

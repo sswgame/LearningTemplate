@@ -45,11 +45,4 @@ namespace sw
             reportFatalError( "%# of texture %# after this frame recorded a transition or a render pass of it - the copy runs before those commands and reads the previous content. Read back after endFrame",
                               pWhat, texture.getPacked() );
     }
-
-    void RHIContractValidator::reportUploadDuringPassRecording( const utf8* pWhat )
-    {
-        reportFatalError( "%# on the render thread while it records the render graph - the copy runs before the pass lists already recorded, against the states they transitioned. "
-                          "Upload before the graph (a prepare step)",
-                          pWhat );
-    }
 } // namespace sw

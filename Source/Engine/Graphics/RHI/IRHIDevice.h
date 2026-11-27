@@ -651,16 +651,20 @@ namespace sw
          */
         void setParallelRecording( bool bEnable ) { _bParallelRecording.store( bEnable, std::memory_order_relaxed ); }
 
-        /** @class PassRecordingScope @brief 렌더 스레드가 렌더 그래프(패스 몸통)를 기록하는 구간입니다 — 이 안의 버퍼 갱신을 `beginBufferUpload` 가 잡는다. 겹치지 않는다. */
+        /**
+         * @class PassRecordingScope
+         * @brief 렌더 스레드가 렌더 그래프(패스 몸통)를 기록하는 구간입니다. 겹치지 않는다.
+         * @details 구간을 연 스레드를 적는다. 그 스레드의 버퍼 갱신은 배포 구성에서도 거절된다(`routeBufferUpload`).
+         */
         class PassRecordingScope
         {
         public:
             explicit PassRecordingScope( IRHIDevice& device )
                 : _device{ device }
             {
-                _device._bPassRecording.store( true, std::memory_order_relaxed );
+                _device._passRecordingThreadID.store( std::this_thread::get_id(), std::memory_order_relaxed );
             }
-            ~PassRecordingScope() { _device._bPassRecording.store( false, std::memory_order_relaxed ); }
+            ~PassRecordingScope() { _device._passRecordingThreadID.store( std::thread::id{}, std::memory_order_relaxed ); }
             PassRecordingScope( const PassRecordingScope& )            = delete;
             PassRecordingScope& operator=( const PassRecordingScope& ) = delete;
 
@@ -668,18 +672,25 @@ namespace sw
             IRHIDevice& _device;
         };
 
+        /** @brief 버퍼 갱신 하나가 갈 길입니다(`routeBufferUpload`). */
+        enum class BufferUploadRoute : uint8
+        {
+            Record, ///< 부른 스레드가 지금 기록한다(렌더 스레드의 패스 밖, 또는 렌더 스레드가 없는 실행)
+            Queue,  ///< 렌더 스레드 밖이다. 원본을 복사해 큐에 넣고 다음 `beginFrame` 이 기록한다
+            Reject, ///< 렌더 그래프를 기록하는 스레드다. 쓰지 않는다
+        };
         /**
-         * @brief 버퍼 갱신 하나가 기록하는 프레임과 순서가 맞는 자리인지 봅니다(다섯 백엔드가 같다). 갱신의 공통 입구(`IRHIResourceFactory::updateBufferRegions`)가 부릅니다.
-         * @details 렌더 스레드의 갱신은 패스 밖이어야 한다(전송 계약 3: 업로드는 그리기 기록 전). 렌더 그래프를 기록하는 동안(`PassRecordingScope`)의 갱신이면 개발 구성에서 멈춘다. 패스는 자기 리스트에 기록하고 갱신은 프레임 스트림에 기록해 그 리스트 앞에
-         *          실행된다. 그래프가 이미 기록한 전이(추적 상태)와 어긋나고(D3D12 상태 오류), 앞 패스가 새 내용을 읽는다. 그래프 앞(준비 단계)에서 올린다.
-         *          프레임 스트림에 렌더 패스를 연 채면 알리고(`RHI.BufferUpdateInsideRenderPass`) 그 패스를 닫는다 — Vulkan 은 패스 안에 복사를 기록할 수 없다. 어느 백엔드에서든 같은
-         *          오류로 드러나게 하고, 패스를 닫아 그 뒤의 드로우도 같게 버린다. 에디터 UI 가 열린 백버퍼 패스 안에서 올려 Vulkan 화면에서만 사라졌던 결함이 이 모양이다.
-         *          다른 스레드의 갱신은 다음 제출의 맨 앞에 실행되어 지금 기록하는 프레임과 순서가 없다. 그 프레임이 쓰는 버퍼(`RHIUploadLog`)면 개발 구성에서 멈춘다 — 갱신을
-         *          렌더 스레드(패킷)로 보낸다. 새 버퍼의 첫 내용은 지나간다.
+         * @brief 버퍼 갱신 하나가 갈 길을 정합니다(다섯 백엔드가 같다). 갱신의 공통 입구(`IRHIResourceFactory::updateBufferRegions`)만 부릅니다.
+         * @details 렌더 스레드 밖의 갱신은 기록하는 프레임과 순서가 없어 바로 내지 않는다. 팩토리가 원본을 복사해 큐에 두고 `beginFrame` 이 그 프레임의 어떤 기록보다 먼저 한 번 비운다
+         *          (언리얼 `FRHIResourceUpdateBatcher` · RDG `QueueBufferUpload` 자리). 그래서 다른 스레드의 갱신이 그래프 실행 · 비동기 컴퓨트 포크와 겹칠 길이 없다.
+         *          렌더 그래프를 기록하는 스레드(`PassRecordingScope`)의 갱신은 배포 구성에서도 거절하고 `RHI.UploadDuringPassRecording` 을 남긴다. 패스는 자기 리스트에 기록하는데 갱신은
+         *          프레임 스트림에 기록되어 그 리스트 앞에 실행되므로, 그래프가 기록한 전이(추적 상태)와 어긋나고 앞 패스가 새 내용을 읽는다(Godot 도 draw list 안의 `buffer_update` 를 거절한다).
+         *          지금 기록하는 갱신이 프레임 스트림의 열린 렌더 패스 안이면 알리고(`RHI.BufferUpdateInsideRenderPass`) 그 패스를 닫는다. Vulkan 은 패스 안에 복사를 기록할 수 없어서
+         *          어느 백엔드에서든 같은 오류로 드러나게 한다.
          * @param buffer 갱신할 버퍼입니다.
          * @param pWhat  로그에 남길 호출 지점 이름입니다.
          */
-        void beginBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
+        [[nodiscard]] BufferUploadRoute routeBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
         /**
          * @brief 텍스처 쓰기 전송 하나가 기록하는 프레임과 순서가 맞는 자리인지 봅니다(다섯 백엔드가 같다). 전송의 공통 입구(`IRHIResourceFactory::submitTextureUpload` · `submitTextureRegionUpload`)가 부릅니다.
          * @details 전송은 이번 프레임이 기록한 것보다 먼저 실행된다(전송 계약 3). 개발 구성에서 멈추는 자리:
@@ -864,8 +875,6 @@ namespace sw
         void retireResource( const RHIReleasedResource& released, const RHIMemoryKey& key );
         /** @brief 미룬 핸들 중 기다리던 프레임이 끝난 것만 해제합니다(`notifyRenderFrameRetired`). */
         void releaseRetiredHandles();
-        /** @brief 렌더 스레드의 갱신이 패스 밖인지 봅니다(`beginBufferUpload` 의 렌더 스레드 몫). */
-        void requireUploadOutsidePass( const utf8* pWhat );
         /** @brief 할당 수 지표(`RT.RHI.liveBuffers` · `RT.RHI.constantBufferPages`)를 냅니다. `beginFrame` 이 프레임에 한 번 부른다. */
         void reportResourceCounts() const;
 
@@ -903,8 +912,8 @@ namespace sw
         uint8 _bShutDown : 1;
         /// @brief GPU 브레드크럼을 켰다(`isGPUBreadcrumbsEnabled`). `initialize` 만 쓴다.
         uint8 _bGPUBreadcrumbs : 1;
-        /// @brief 렌더 스레드가 렌더 그래프를 기록하는 구간인지 나타냅니다(`PassRecordingScope`). 다른 스레드의 갱신도 이 값을 지나므로 atomic 입니다.
-        atomic<bool> _bPassRecording;
+        /// @brief 렌더 그래프를 기록하는 스레드입니다(`PassRecordingScope`, 구간 밖이면 빈 id). 다른 스레드의 갱신도 이 값을 읽으므로 atomic 입니다.
+        atomic<std::thread::id> _passRecordingThreadID;
         /// @brief 지금이 병렬 패스 기록 구간인지 나타냅니다(setParallelRecording 참고). 렌더 스레드가 쓰고 등록 · 해제를 감시하는 다른 스레드가 읽으므로 atomic 입니다.
         atomic<bool>           _bParallelRecording;
         mutable atomic<uint32> _parallelBarrierReportCount; ///< 병렬 기록 중 배리어 진단을 남긴 횟수(장치마다 앞 8 번만 — `reportBarrierDuringRecording`)

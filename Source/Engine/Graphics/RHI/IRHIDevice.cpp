@@ -262,6 +262,9 @@ namespace sw
         reportResourceCounts();
         beginFrameInternal();
         _pContractValidator->beginFrame( isFrameStarted() );
+        // 렌더 스레드 밖에서 낸 버퍼 갱신을 이 프레임의 어떤 기록(텍스처 전송 · 준비 · 그래프 · 포크)보다 먼저 기록한다. 비우는 곳은 여기 하나다.
+        if ( IRHIResourceFactory* const pFactory = getResourceFactory() )
+            pFactory->flushQueuedBufferUploads();
     }
 
     void IRHIDevice::endFrame( bool vsync, bool bPresent )
@@ -273,18 +276,33 @@ namespace sw
         _pContractValidator->endFrame();
     }
 
-    void IRHIDevice::beginBufferUpload( RHIBufferHandle buffer, const utf8* pWhat )
+    IRHIDevice::BufferUploadRoute IRHIDevice::routeBufferUpload( RHIBufferHandle buffer, const utf8* pWhat )
     {
+        const std::thread::id self = std::this_thread::get_id();
+        // 렌더 스레드가 떠 있을 때만 "밖" 이 있다. 렌더 스레드가 없는 실행은 부른 스레드가 그 역할이다(`releaseHandle` 과 같은 판정).
+        if ( _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr && self != _renderThreadID.load( std::memory_order_relaxed ) )
+            return BufferUploadRoute::Queue;
+        if ( self == _passRecordingThreadID.load( std::memory_order_relaxed ) )
+        {
+            SW_LOG_ERROR_ID( "RHI.UploadDuringPassRecording", "%# of buffer %# on the thread that records the render graph - the copy would run before the pass lists already recorded, "
+                                                              "against the states they transitioned. Nothing was written. Upload before the graph (a prepare step)",
+                             pWhat, buffer.getPacked() );
+            return BufferUploadRoute::Reject;
+        }
         _pContractValidator->recordBufferUpload( buffer, pWhat );
-        requireUploadOutsidePass( pWhat );
+        IRHICommandContext* const pFrameStream = getFrameStreamContext();
+        if ( pFrameStream != nullptr && pFrameStream->isRenderPassOpen() )
+        {
+            _drawDiagnostics.reportBufferUpdateInsideRenderPass( pWhat );
+            pFrameStream->endRenderPass();
+        }
+        return BufferUploadRoute::Record;
     }
 
     void IRHIDevice::beginTextureUpload( RHITextureHandle texture, const utf8* pWhat )
     {
         _pContractValidator->recordTextureUpload( texture, pWhat, [this]()
-        {
-            return _bPassRecording.load( std::memory_order_relaxed ) && std::this_thread::get_id() == _renderThreadID.load( std::memory_order_relaxed );
-        } );
+        { return std::this_thread::get_id() == _passRecordingThreadID.load( std::memory_order_relaxed ); } );
     }
 
     void IRHIDevice::beginTextureReadback( RHITextureHandle texture, const utf8* pWhat )
@@ -296,19 +314,6 @@ namespace sw
     {
         if ( bOpened == false )
             reportFatalError( "%#: could not open the next frame segment (out of memory or device lost) - a frame is never dropped halfway", pBackend );
-    }
-
-    void IRHIDevice::requireUploadOutsidePass( const utf8* pWhat )
-    {
-        if ( std::this_thread::get_id() != _renderThreadID.load( std::memory_order_relaxed ) )
-            return;
-        _pContractValidator->assertUploadOutsidePassRecording( pWhat, [this]()
-        { return _bPassRecording.load( std::memory_order_relaxed ); } );
-        IRHICommandContext* const pFrameStream = getFrameStreamContext();
-        if ( pFrameStream == nullptr || pFrameStream->isRenderPassOpen() == false )
-            return;
-        _drawDiagnostics.reportBufferUpdateInsideRenderPass( pWhat );
-        pFrameStream->endRenderPass();
     }
 
     void IRHIDevice::retireResource( const RHIReleasedResource& released, const RHIMemoryKey& key )
@@ -647,7 +652,7 @@ namespace sw
         , _bSoftwareAdapter{ SW_FALSE }
         , _bShutDown{ SW_FALSE }
         , _bGPUBreadcrumbs{ SW_FALSE }
-        , _bPassRecording{ false }
+        , _passRecordingThreadID{ std::thread::id{} }
         , _bParallelRecording{ false }
         , _parallelBarrierReportCount{ 0 }
         , _initResult{ RHIInitResult::NotStarted }
