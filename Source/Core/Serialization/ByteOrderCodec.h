@@ -37,11 +37,7 @@ namespace sw
          * @details 첫 글자가 낮은 바이트라 리틀 엔디언으로 쓰면 파일 앞 네 바이트가 글자 순서 그대로다(`makeFourCC( "SWHF" )` → 파일에 `S W H F`).
          *          DDS · glTF 같은 바깥 형식의 표식과 같은 규약이다. `char[5]` 만 받아 글자 수가 넷이 아니면 컴파일되지 않는다.
          */
-        [[nodiscard]] static constexpr uint32 makeFourCC( const utf8 ( &text )[5] ) noexcept
-        {
-            const uint8 arrByte[4] = { static_cast<uint8>( text[0] ), static_cast<uint8>( text[1] ), static_cast<uint8>( text[2] ), static_cast<uint8>( text[3] ) };
-            return load<ByteOrder::Little, uint32>( arrByte );
-        }
+        [[nodiscard]] static constexpr uint32 makeFourCC( const utf8 ( &text )[5] ) noexcept;
 
         template <ByteOrder kOrder = ByteOrder::Little>
         static constexpr void writeUint16( uint8* pOut, const uint16 value ) noexcept
@@ -182,4 +178,11 @@ namespace sw
             return BitUtil::bitsToFloat( readUint32<kOrder>( pData ) );
         }
     };
+
+    // 클래스 밖에서 정의한다 — 클래스 안의 정의는 아직 정의되지 않은 `load` 를 상수식에서 부르게 된다(clang).
+    constexpr uint32 ByteOrderCodec::makeFourCC( const utf8 ( &text )[5] ) noexcept
+    {
+        const uint8 arrByte[4] = { static_cast<uint8>( text[0] ), static_cast<uint8>( text[1] ), static_cast<uint8>( text[2] ), static_cast<uint8>( text[3] ) };
+        return load<ByteOrder::Little, uint32>( arrByte );
+    }
 } // namespace sw
