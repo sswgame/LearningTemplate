@@ -33,15 +33,15 @@
 							<item>40,0,0</item>
 						</_listControlPoint>
 					</SplineComponent>
-					<LogicCircuitComponent _localID="12667660158642495557" _stepTime="0.016666668">
+					<GimmickComponent _localID="12667660158642495557" _stepTime="0.016666668">
 						<_listNode>
-							<LogicCircuitNodeDesc _id="move" _kind="Mover" _params="speed=3; mode=PingPong; pause=0" />
+							<GimmickNodeDesc _id="move" _kind="Mover" _params="speed=3; mode=PingPong; pause=0" />
 						</_listNode>
 						<_listNodeTarget>
 							<item>0</item>
 						</_listNodeTarget>
 						<_listWire />
-					</LogicCircuitComponent>
+					</GimmickComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

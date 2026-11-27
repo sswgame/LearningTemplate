@@ -92,7 +92,7 @@
 		<entry key="EdPlugin.SelectANodeToEditItRightClick"
 		       text="ノードを選ぶと編集します。キャンバスを右クリックして追加します。"
 		       sourceHash="4609bfba81986750" />
-		<entry key="EdPlugin.SelectAnObjectThatHasALogicCircuit"
+		<entry key="EdPlugin.SelectAnObjectThatHasAGimmickComponent"
 		       text="ロジック回路コンポーネントを持つオブジェクトを選びます"
 		       sourceHash="6a53e271e5c42baa" />
 		<entry key="EdPlugin.TargetObject" text="対象オブジェクト" sourceHash="385e62428acaa50f" />

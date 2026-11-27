@@ -17,7 +17,7 @@ namespace sw::editor
             "Asset.Audio", "Asset.Data", "Asset.DialogueGraph", "Asset.Fracture", "Asset.Heightfield", "Asset.LayerWeights", "Asset.Material",
             "Asset.Mesh", "Asset.Prefab", "Asset.Rig", "Asset.Sequence", "Asset.Shader", "Asset.Skeleton", "Asset.SpriteClip", "Asset.Texture",
             "Asset.TileMap", "Asset.UIDocument", "Viewport.SelectionOutline", "Viewport.AxisX", "Viewport.AxisY", "Viewport.AxisZ",
-            "Viewport.ColliderWire", "Viewport.CameraWire", "Viewport.Label", "Graph.Sensor", "Graph.Operator", "Graph.Actuator",
+            "Viewport.ColliderWire", "Viewport.CameraWire", "Viewport.Label", "Graph.Trigger", "Graph.Operator", "Graph.Actuator",
             "Graph.TransitionPin", "Graph.FlowPin", "Viewport.Marker", "Viewport.Bone", "Viewport.Joint", "Viewport.BoneSelected",
             "Viewport.BoneSource", "Viewport.BoneReference", "Viewport.BonePose", "Viewport.HandleOutline", "Viewport.ModifierPreview",
             "Viewport.ModifierStage", "Viewport.ModifierAxis", "Viewport.ModifierHover", "Viewport.ModifierRange", "Viewport.LatticeLine",
