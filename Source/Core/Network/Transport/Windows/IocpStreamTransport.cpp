@@ -466,6 +466,7 @@ namespace sw
         {
             IocpOperation _operation{};
             SOCKET        _socket{ INVALID_SOCKET };
+            atomic<bool>  _bRetryDue{ false }; ///< 걸기가 바로 실패해 걸린 수락이 없다. 다음 쓸기(`sweepIfDue`)가 다시 건다 — 칸이 하나씩 죽어 연결을 못 받게 되지 않는다
             uint8         _arrAddress[IocpStreamTransportInternal::kAcceptAddressBytes * 2]{};
         };
     } // namespace
@@ -485,7 +486,7 @@ namespace sw
         OnceInit<StreamTransportConfig>                    _settings; ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
         OnceInit<IStreamHandler*>                          _pHandler; ///< 위와 같다.
         HANDLE                                             _completionPort{ nullptr };
-        SOCKET                                             _listenSocket{ INVALID_SOCKET };
+        atomic<SOCKET>                                     _listenSocket{ INVALID_SOCKET }; ///< I/O 스레드가 읽는 동안 `shutdown` 이 다른 스레드에서 비운다. 유효하게 보이면 `_arrAcceptSlot` 도 보인다(`listen` 이 칸을 먼저 만든다)
         LPFN_ACCEPTEX                                      _pAcceptEx{ nullptr };
         atomic<LPFN_CONNECTEX>                             _pConnectEx{ nullptr };
         atomic<int64>                                      _nextSweepNanoseconds{ 0 };
@@ -632,13 +633,18 @@ namespace sw
             finishOperation( connection, index );
         }
 
+        /** @brief 수락 칸 @p slotIndex 에 AcceptEx 를 겁니다. 바로 실패하면(일시 자원 부족 · 닫힌 리슨 소켓) 칸에 다시 걸기를 표시하고 다음 쓸기가 다시 겁니다. */
         void postAccept( uint32 slotIndex )
         {
-            IocpAcceptSlot& slot = _arrAcceptSlot[slotIndex];
-            slot._socket         = Internal::openStreamSocket( _listenFamily ); // AcceptEx 는 리슨 소켓과 같은 주소군의 소켓을 받는다
+            IocpAcceptSlot& slot         = _arrAcceptSlot[slotIndex];
+            const SOCKET    listenSocket = _listenSocket.load( std::memory_order_acquire );
+            if ( listenSocket == INVALID_SOCKET || _stop.isStopRequested() )
+                return;
+            slot._socket = Internal::openStreamSocket( _listenFamily ); // AcceptEx 는 리슨 소켓과 같은 주소군의 소켓을 받는다
             if ( slot._socket == INVALID_SOCKET )
             {
                 SW_LOG_ERROR_ID( "IocpStreamTransport.WSASocketWFailedAcceptSlot", "WSASocketW failed for an accept slot (%#)", WSAGetLastError() );
+                slot._bRetryDue.store( true, std::memory_order_release );
                 return;
             }
             std::memset( &slot._operation._overlapped, 0, sizeof( slot._operation._overlapped ) );
@@ -646,13 +652,30 @@ namespace sw
             slot._operation._index = slotIndex;
             DWORD bytes            = 0;
             _pendingAcceptCount.fetch_add( 1, std::memory_order_relaxed );
-            const BOOL bStarted = _pAcceptEx( _listenSocket, slot._socket, slot._arrAddress, 0, Internal::kAcceptAddressBytes, Internal::kAcceptAddressBytes, &bytes,
+            const BOOL bStarted = _pAcceptEx( listenSocket, slot._socket, slot._arrAddress, 0, Internal::kAcceptAddressBytes, Internal::kAcceptAddressBytes, &bytes,
                                               &slot._operation._overlapped );
-            if ( bStarted == FALSE && WSAGetLastError() != ERROR_IO_PENDING )
+            if ( bStarted == FALSE )
             {
+                const int32 error = WSAGetLastError();
+                if ( error == ERROR_IO_PENDING )
+                    return;
+                SW_LOG_WARNING_ID( "IocpStreamTransport.AcceptExFailed", "AcceptEx failed for an accept slot (%#) - the next sweep posts it again", error );
                 _pendingAcceptCount.fetch_sub( 1, std::memory_order_relaxed );
                 closesocket( slot._socket );
                 slot._socket = INVALID_SOCKET;
+                slot._bRetryDue.store( true, std::memory_order_release );
+            }
+        }
+
+        /** @brief 걸기가 바로 실패한 수락 칸을 다시 겁니다(쓸기마다). 리슨 전이거나 멈추는 중이면 하지 않습니다. */
+        void retryFailedAccepts()
+        {
+            if ( _listenSocket.load( std::memory_order_acquire ) == INVALID_SOCKET || _stop.isStopRequested() )
+                return;
+            for ( uint32 index = 0; index < static_cast<uint32>( Internal::kAcceptPostCount ); ++index )
+            {
+                if ( _arrAcceptSlot[index]._bRetryDue.exchange( false, std::memory_order_acq_rel ) )
+                    postAccept( index );
             }
         }
 
@@ -666,7 +689,8 @@ namespace sw
             const bool bAcceptUsable = bSucceeded && bStopping == false && accepted != INVALID_SOCKET;
             if ( bAcceptUsable )
             {
-                (void)setsockopt( accepted, SOL_SOCKET, SO_UPDATE_ACCEPT_CONTEXT, reinterpret_cast<const utf8*>( &_listenSocket ), sizeof( _listenSocket ) );
+                const SOCKET listenSocket = _listenSocket.load( std::memory_order_acquire );
+                (void)setsockopt( accepted, SOL_SOCKET, SO_UPDATE_ACCEPT_CONTEXT, reinterpret_cast<const utf8*>( &listenSocket ), sizeof( listenSocket ) );
                 sockaddr_storage remote{};
                 int32            length = sizeof( remote );
                 (void)getpeername( accepted, reinterpret_cast<sockaddr*>( &remote ), &length );
@@ -695,7 +719,7 @@ namespace sw
             {
                 closesocket( accepted );
             }
-            if ( bStopping == false && _listenSocket != INVALID_SOCKET )
+            if ( bStopping == false )
                 postAccept( slotIndex );
         }
 
@@ -719,6 +743,7 @@ namespace sw
             int64       expected = _nextSweepNanoseconds.load( std::memory_order_relaxed );
             if ( now < expected || _nextSweepNanoseconds.compare_exchange_strong( expected, now + Internal::kSweepIntervalNanoseconds ) == false )
                 return;
+            retryFailedAccepts();
             vector<IocpConnection*> listConnection;
             {
                 ScopedLock<mutex> lock{ _tableMutex };
@@ -841,11 +866,9 @@ namespace sw
         if ( state._bInitialized == SW_FALSE )
             return;
         state._stop.requestStop();
-        if ( state._listenSocket != INVALID_SOCKET )
-        {
-            closesocket( state._listenSocket ); // 걸린 AcceptEx 가 실패로 돌아온다.
-            state._listenSocket = INVALID_SOCKET;
-        }
+        const SOCKET listenSocket = state._listenSocket.exchange( INVALID_SOCKET, std::memory_order_acq_rel );
+        if ( listenSocket != INVALID_SOCKET )
+            closesocket( listenSocket ); // 걸린 AcceptEx 가 실패로 돌아온다.
         {
             ScopedLock<mutex> lock{ state._tableMutex };
             for ( const unique_ptr<IocpConnection>& connection : state._listConnection )
@@ -892,7 +915,7 @@ namespace sw
     bool IocpStreamTransport::listen( const NetAddress& bindAddress )
     {
         State& state = *_state;
-        if ( state._bInitialized == SW_FALSE || state._listenSocket != INVALID_SOCKET )
+        if ( state._bInitialized == SW_FALSE || state._listenSocket.load( std::memory_order_acquire ) != INVALID_SOCKET )
             return false;
         const SOCKET listenSocket = IocpStreamTransportInternal::openStreamSocket( bindAddress._family );
         if ( listenSocket == INVALID_SOCKET )
@@ -915,10 +938,10 @@ namespace sw
             closesocket( listenSocket );
             return false;
         }
-        state._listenSocket  = listenSocket;
         state._listenPort    = NativeSocketAddress::fromNative( bound )._port;
         state._listenFamily  = bindAddress._family;
         state._arrAcceptSlot = make_unique<IocpAcceptSlot[]>( IocpStreamTransportInternal::kAcceptPostCount );
+        state._listenSocket.store( listenSocket, std::memory_order_release ); // 칸 · 주소군을 다 정한 뒤에 공개한다 — 쓸기가 리슨 소켓을 보면 칸도 본다
         for ( uint32 index = 0; index < static_cast<uint32>( IocpStreamTransportInternal::kAcceptPostCount ); ++index )
         {
             state.postAccept( index );

@@ -150,8 +150,10 @@ namespace sw
                 return;
             }
             if ( compared < prefix.size() )
-                return;                                   // `GE` 까지만 왔다 — 더 받는다
-            connection._mode = ConnectionMode::Handshake; // 아직 보내기와 겹치지 않는다 — 보내기는 Sniff · Handshake 를 같게 다룬다
+                return; // `GE` 까지만 왔다 — 더 받는다
+            // 보내기는 Sniff · Handshake 를 같게 다루지만, 다른 스레드의 보내기가 이 칸을 읽고 있으므로 바꾸기는 다른 갈래 바꿈처럼 보내기 잠금 안에서 한다.
+            ScopedLock<mutex> lock{ connection._sendMutex };
+            connection._mode = ConnectionMode::Handshake;
         }
 
         const size_t headerEnd = received.find( WebSocketProtocol::kHeaderTerminator );
