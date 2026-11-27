@@ -19,6 +19,7 @@
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
+#include "Engine/Renderer/Pipeline/RenderPassEngineResource.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 
 #include "deferred_tile_class.hlsli"
@@ -399,6 +400,8 @@ namespace sw
         constexpr bool isViewPass() const { return _scope == RenderPassScope::View || _scope == RenderPassScope::RepeatableView; }
         /** @brief 한 파이프라인에 이 종류의 뷰 패스를 여럿 둘 수 있는지 반환합니다. */
         constexpr bool isRepeatableViewPass() const { return _scope == RenderPassScope::RepeatableView; }
+        /** @brief 이 종류가 엔진 자원 @p resource 를 쓰는지 반환합니다(XML 은 첨부만 적는다 — 그래프 접근은 `FrameRecorder::appendEngineResourceAccesses`). */
+        constexpr bool usesEngineResource( RenderPassEngineResource resource ) const { return ( _engineResourceMask & ( 1u << static_cast<uint32>( resource ) ) ) != 0; }
         /** @brief 프레임 그래프(`_listFramePass`)에 적는 종류인지 반환합니다. */
         constexpr bool isFramePass() const { return _scope == RenderPassScope::Frame; }
 
@@ -531,6 +534,7 @@ namespace sw
         RenderPassExecution _execution{ RenderPassExecution::Graphics }; ///< GPU 에서 도는 방식입니다(표가 정한다)
         RenderPassScope     _scope{ RenderPassScope::Unset };            ///< XML 의 어디에 적는지입니다(표가 줄마다 적는다)
         uint32              _flags{ 0 };                                 ///< `RenderPassTraitFlag` 의 합입니다(표가 정한다)
+        uint32              _engineResourceMask{ 0 };                    ///< 쓰는 엔진 자원(`RenderPassEngineResource` 비트)입니다(표가 정한다)
     };
 } // namespace sw
 
@@ -597,6 +601,23 @@ namespace sw
     inline bool passWritesOutputsAsUAV( const RenderGraphPassDesc& pass, bool bNativeBindless )
     {
         return getRenderPassKindInfo( pass._type ).isComputePass() || passRunsComputeImplementation( pass, bNativeBindless );
+    }
+
+    /**
+     * @brief 패스 @p pass 가 엔진 자원 @p resource 를 이번에 쓰는지 반환합니다 — 종류 표가 고르고, 종류가 같아도 서술이 고르는 자원만 서술을 본다.
+     * @details 그림자 캐시 층은 점광 · 스폿 아틀라스 패스(LocalShadowMap 깊이 역할)만, 후처리 자리 사본은 그 자리(`_blendableLocation`)의 패스만 쓴다.
+     */
+    inline bool passUsesEngineResource( const RenderGraphPassDesc& pass, RenderPassEngineResource resource )
+    {
+        if ( getRenderPassKindInfo( pass._type ).usesEngineResource( resource ) == false )
+            return false;
+        if ( resource == RenderPassEngineResource::ShadowCacheLayer )
+            return pass._resolvedDepthRole == static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
+        if ( resource == RenderPassEngineResource::PostProcessChainBeforeTonemap )
+            return pass._blendableLocation == PostProcessBlendableLocation::BeforeTonemap;
+        if ( resource == RenderPassEngineResource::PostProcessChainAfterTonemap )
+            return pass._blendableLocation == PostProcessBlendableLocation::AfterTonemap;
+        return true;
     }
 
     /** @brief 패스 @p pass 가 입력을 RW 텍스처로 읽는지(UAV 읽기) 반환합니다 — RW 칸 바인딩(`_inputBinding="Role"`)의 파이프라인 컴퓨트 패스다. 이름 바인딩은 셰이더 읽기 번호로 읽는다. */

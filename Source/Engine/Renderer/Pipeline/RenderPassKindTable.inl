@@ -140,6 +140,14 @@ namespace sw
                 _info._computeParameterCount = count;
                 return *this;
             }
+            constexpr Row& engineResources( std::initializer_list<RenderPassEngineResource> listResource )
+            {
+                for ( const RenderPassEngineResource resource : listResource )
+                {
+                    _info._engineResourceMask |= 1u << static_cast<uint32>( resource );
+                }
+                return *this;
+            }
             constexpr Row& flags( uint32 value )
             {
                 _info._flags = value;
@@ -167,7 +175,8 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderShadowDepth )
                     .passDefine( kPassShadowDefine )
                     .colorTargets( 0 )
-                    .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes ),
+                    .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes )
+                    .engineResources( { RenderPassEngineResource::ShadowCacheLayer } ),
                 // 그림자와 같은 셰이더 파일을 카메라 행렬로 그린다(패스 define 이 행렬을 고른다).
                 Row( RenderPassKind::DepthPrepass )
                     .scope( Scope::View )
@@ -197,7 +206,8 @@ namespace sw
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderDeferredLighting )
                     .contract( makeContract( { Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData, Role::SceneDepth }, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::AmbientOcclusion } ) )
-                    .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract ),
+                    .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract )
+                    .engineResources( { RenderPassEngineResource::DeferredTileArgs, RenderPassEngineResource::DeferredTileList } ),
                 // 블렌드를 켜고 깊이 쓰기를 끄는 것까지가 패스의 몫이다. 어떤 퍼뮤테이션으로 그릴지는 머티리얼이 정한다.
                 Row( RenderPassKind::Transparent )
                     .scope( Scope::View )
@@ -260,7 +270,8 @@ namespace sw
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderFullscreenBlit )
                     .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth } ) )
-                    .flags( Flag::kHasInputContract | Flag::kOutputPass | Flag::kGPUMessageTarget ),
+                    .flags( Flag::kHasInputContract | Flag::kOutputPass | Flag::kGPUMessageTarget )
+                    .engineResources( { RenderPassEngineResource::UpscaleIntermediate } ),
                 // 뒤집은 껍질 — 머티리얼 셰이더(toon.hlsl)의 외곽선 퍼뮤테이션으로, 외곽선을 켠 머티리얼의 배치만 앞면을 컬링해 그린다.
                 // 깊이는 테스트 · 쓰기 모두 한다(뒤에 오는 반투명이 외곽선에 가려진다). 뷰 모드는 받지 않는다(와이어프레임에서는 패스가 빠진다).
                 Row( RenderPassKind::MeshOutline )
@@ -352,7 +363,8 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderScreenSpaceReflection )
                     .contract( makeContract( { Role::SceneColorCopy, Role::SceneDepth, Role::GBufferNormal, Role::GBufferAlbedo }, { Role::GBufferMaterial } ) )
                     .blend( RenderPassBlend::Premultiplied )
-                    .flags( Flag::kHasInputContract | Flag::kDrawsDeclaredColor ),
+                    .flags( Flag::kHasInputContract | Flag::kDrawsDeclaredColor )
+                    .engineResources( { RenderPassEngineResource::DepthHistory, RenderPassEngineResource::HZB, RenderPassEngineResource::HZBTiles } ),
                 // 원본 색 · 장면 깊이 · 화면 속도를 읽는 효과 패스다. 꺼지면(후처리를 끈 뷰 · 품질 · gv_motionBlur · 컷 · 카메라와 물체가 모두 서 있음) 패스를 기록하지 않고 출력이 원본을 가리킨다(kBypassesToSource).
                 Row( RenderPassKind::MotionBlur )
                     .scope( Scope::View )
@@ -400,7 +412,8 @@ namespace sw
                 Row( RenderPassKind::PostProcessMaterial )
                     .scope( Scope::RepeatableView )
                     .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData } ) )
-                    .flags( Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kSkipsWithoutPostProcess | Flag::kBypassesToSource ),
+                    .flags( Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kSkipsWithoutPostProcess | Flag::kBypassesToSource )
+                    .engineResources( { RenderPassEngineResource::PostProcessChainBeforeTonemap, RenderPassEngineResource::PostProcessChainAfterTonemap } ),
                 // 저해상도 레이마치 + 시간 누적. 기록은 실행의 공통 단계가 걸고(`FrameRecorder::bindOutputHistory`) 패스 끝에 출력을 기록에 복사한다.
                 // 볼륨 구름이 없는 뷰는 기록하지 않고 출력이 없다(kCullWhenUnconsumed 고르기 — FrameViewResources 의 isPassEnabledInView).
                 // TAA 와 같은 기록 칸
@@ -413,7 +426,8 @@ namespace sw
                 // 셰이더 없이 엔진 PSO(HZB 짓기 · 컬링)로 도는 전용 실행이다(`FramePassRecorder::recordLateOcclusion`). 입력 · 출력 선언은 종류가 한다(`ViewGraphResource`).
                 Row( RenderPassKind::LateOcclusion )
                     .scope( Scope::View )
-                    .flags( 0 ),
+                    .flags( 0 )
+                    .engineResources( { RenderPassEngineResource::SceneDepthAttachment, RenderPassEngineResource::DepthHistory, RenderPassEngineResource::HZB, RenderPassEngineResource::HZBTiles, RenderPassEngineResource::CullArgs, RenderPassEngineResource::CullVisibleInstances, RenderPassEngineResource::CullLODState, RenderPassEngineResource::OccludedOrders } ),
                 // 셰이더는 XML 이 고른다 — 표의 기본값이 없고, 첨부를 RW 텍스처로 묶는 전용 실행이다(`FrameRecorder::executeComputePass`).
                 Row( RenderPassKind::Compute )
                     .scope( Scope::RepeatableView )

@@ -877,6 +877,32 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineComputeHistoryRoleIsRejected )
 }
 
 /**
+ * @brief [RenderPipelineAssetTest] 패스 종류가 쓰는 엔진 자원은 표 칸이 고르고, 종류가 같아도 서술이 고르는 자원만 서술을 본다
+ * @details 변이: 그림자 캐시 층의 깊이 역할 조건을 지우면 방향광 그림자 패스도 캐시 층을 쥐어 둘째 단언이 진다. 후처리 자리 조건을 지우면 톤맵 앞 패스가 뒤 자리 사본도 쥔다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, EngineResourcesComeFromTheKindTable )
+{
+    using Resource = RenderPassEngineResource;
+    static_assert( getRenderPassKindInfo( RenderPassKind::Present ).usesEngineResource( Resource::UpscaleIntermediate ), "FSR 중간 RT 는 Present 가 쓴다" );
+    static_assert( getRenderPassKindInfo( RenderPassKind::LateOcclusion ).usesEngineResource( Resource::SceneDepthAttachment ) &&
+                       getRenderPassKindInfo( RenderPassKind::ScreenSpaceReflection ).usesEngineResource( Resource::SceneDepthAttachment ) == false,
+                   "장면 깊이 쓰기는 2 단계 가림의 뒤 단계만 선언한다" );
+
+    RenderGraphPassDesc shadow;
+    shadow._type              = RenderPassKind::Shadow;
+    shadow._resolvedDepthRole = static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
+    SW_EXPECT_TRUE( passUsesEngineResource( shadow, Resource::ShadowCacheLayer ) );
+    shadow._resolvedDepthRole = static_cast<uint8>( RenderPassInputRole::ShadowMap );
+    SW_EXPECT_FALSE( passUsesEngineResource( shadow, Resource::ShadowCacheLayer ) ); // 방향광 그림자는 캐시 층이 없다
+
+    RenderGraphPassDesc postMaterial;
+    postMaterial._type              = RenderPassKind::PostProcessMaterial;
+    postMaterial._blendableLocation = PostProcessBlendableLocation::BeforeTonemap;
+    SW_EXPECT_TRUE( passUsesEngineResource( postMaterial, Resource::PostProcessChainBeforeTonemap ) );
+    SW_EXPECT_FALSE( passUsesEngineResource( postMaterial, Resource::PostProcessChainAfterTonemap ) );
+}
+
+/**
  * @brief [RenderPipelineAssetTest] 패스의 컴퓨트 여부 · 범위는 표의 칸 하나가 답한다 — 그래프 접근과 첨부 RW 생성이 같은 판정을 본다
  * @details 변이: 첨부 RW 판정(`isUnorderedAccessAttachment`)이 Compute 종류만 보면 컴퓨트 구현으로 도는 블룸 다운샘플 출력을 RW 로 만들지 않아 첫 묶음의 단언이 진다.
  *          이름 바인딩 컴퓨트의 입력까지 RW 로 보면 마지막 묶음이 진다.
