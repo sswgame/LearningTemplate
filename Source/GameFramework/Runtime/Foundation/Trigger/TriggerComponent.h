@@ -164,7 +164,7 @@ namespace sw
         TagID _activatorTag;
         PROPERTY( Category = "Volume", DisplayName = "Activator", Tooltip = "Object whose distance is measured (for activators without a physics body); None: only trigger overlaps" )
         GameObjectHandle _activator;
-        PROPERTY( Category = "Volume", DisplayName = "Radius", Min = 0.0, Tooltip = "Activator inside this distance counts as entering (0: distance is not measured)", Units = m )
+        PROPERTY( Category = "Volume", DisplayName = "Radius", Min = 0.0, Tooltip = "Activator inside this distance counts as entering (0: distance is not measured)", Units = m, Meta = "Shape=Sphere" )
         float32 _radius;
         PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Fire Count", Tooltip = "Runtime" )
         int32 _fireCount;

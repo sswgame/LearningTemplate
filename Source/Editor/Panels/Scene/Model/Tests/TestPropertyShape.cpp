@@ -604,6 +604,80 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
 }
 
 /**
+ * @brief [PropertyShapeTest] 2D 셰이프 — float2 반 크기는 XY 사각형(손잡이 넷, Z 없음)이고 원점은 float2 위치, 틀은 `_localAngle` 로 XY 평면에서 돈다.
+ *        끌기는 float2 로 되쓴다. 결함이면 2D 상자가 Z 손잡이를 세우거나 회전 · 오프셋 없이 그려지거나 float3 로 써 다음 칸을 덮는다
+ */
+SW_TEST_CASE( PropertyShapeTest, PlanarShapeUsesFloat2ValueCenterAndAngle )
+{
+    using Internal            = PropertyShapeTestInternal;
+    const sw::TypeInfo* pType = sw::findStaticType<sw::PhysicsShapeDesc2D>();
+    SW_REQUIRE_NOT_NULL( pType );
+    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pType, listDecl ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() );
+    SW_EXPECT_TRUE( listDecl[0]._scaleRule == sw::editor::PropertyShapeScaleRule::Physics2D );
+
+    sw::PhysicsShapeDesc2D shape;
+    shape._type                    = sw::PhysicsShapeType2D::Box;
+    shape._halfExtents             = sw::float2{ 1.0f, 2.0f };
+    shape._localPosition           = sw::float2{ 3.0f, 0.0f };
+    shape._localAngle              = sw::Radians::fromRadians( sw::MathUtil::kPi * 0.5f ); // X 가 Y 쪽으로 돈다
+    const PropertyShapeValue value = listDecl[0].makeValue( &shape, sw::editor::PropertyShapeFrame{} );
+    SW_EXPECT_EQUAL( uint8{ 1 }, value._bPlanar );
+    SW_EXPECT_NEAR( 3.0f, value._frame._origin._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, value._frame._axisX._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( -1.0f, value._frame._axisY._x, Internal::kTolerance );
+
+    sw::vector<PropertyShapeHandle> listHandle;
+    value.collectHandles( 4, sw::hashed_string( "_halfExtents" ), sw::hashed_string{}, listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listHandle.size() );
+    sw::editor::EditorVisualizerDrawList drawList;
+    value.addLines( sw::editor::EditorVisualizerLine{}, drawList );
+    SW_EXPECT_EQUAL( size_t{ 4 }, drawList._listLine.size() ); // 사각형 한 바퀴
+
+    // 돈 +X 손잡이(월드 +Y 쪽)를 y 5 자리로 앞(+Z)에서 끈다 — 새 반 크기 x 5, y 는 그대로.
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusX );
+    const sw::Ray           front    = Internal::makeRay( sw::float3{ 3.0f, 5.0f, 10.0f }, sw::float3{ 3.0f, 5.0f, 0.0f } );
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &shape }, *pType, *pPlusX, front, registry ) );
+    SW_EXPECT_NEAR( 5.0f, shape._halfExtents._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 2.0f, shape._halfExtents._y, Internal::kTolerance );
+}
+
+/**
+ * @brief [PropertyShapeTest] 숫자 모양을 float3 칸에 달면 그 x 를 쓴다(지역 볼륨의 구 반지름 = `_halfExtents.x`) — 읽기도 끌기도 x 만이고 y · z 는 지킨다.
+ *        결함이면 구로 고른 존의 손잡이가 반 크기 전체를 덮어 원기둥 높이가 사라진다
+ */
+SW_TEST_CASE( PropertyShapeTest, NumberShapeOnAVectorUsesItsX )
+{
+    using Internal            = PropertyShapeTestInternal;
+    const sw::TypeInfo* pType = sw::findStaticType<sw::NavMeshObstacleComponent>();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_halfExtents" ) );
+    SW_REQUIRE_NOT_NULL( pProp );
+    sw::editor::PropertyShapeDecl decl{};
+    decl._pProperty = pProp;
+    decl._kind      = PropertyShapeKind::Sphere;
+
+    sw::NavMeshObstacleComponent component;
+    component.setHalfExtents( sw::float3{ 2.0f, 3.0f, 4.0f } );
+    const PropertyShapeValue value = decl.makeValue( &component, sw::editor::PropertyShapeFrame{} );
+    SW_EXPECT_NEAR( 2.0f, value._number, Internal::kTolerance );
+
+    sw::vector<PropertyShapeHandle> listHandle;
+    value.collectHandles( 1, pProp->_name, sw::hashed_string{}, listHandle );
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 0, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusX );
+    const sw::Ray           down     = Internal::makeRay( sw::float3{ 6.0f, 10.0f, 0.0f }, sw::float3{ 6.0f, 0.0f, 0.0f } );
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &component }, *pType, *pPlusX, down, registry ) );
+    SW_EXPECT_NEAR( 6.0f, component.getHalfExtents()._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 3.0f, component.getHalfExtents()._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( 4.0f, component.getHalfExtents()._z, Internal::kTolerance );
+}
+
+/**
  * @brief [PropertyShapeTest] 내비 장애물 — 반 크기 하나를 `_shape` 열거가 상자 · 원기둥으로 고르고, 원점은 `_center` 를 월드 행렬로 옮긴 자리, 틀은 요만 돈다.
  *        결함이면 원기둥 장애물이 상자로 그려지거나, 오프셋 없이 발밑에 그려지거나, 기운 오브젝트에서 Detour 와 다른 축으로 그려진다
  */

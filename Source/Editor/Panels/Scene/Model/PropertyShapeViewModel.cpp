@@ -189,19 +189,68 @@ namespace sw::editor
                 return s_radians;
             }
 
-            /** @brief 모양 @p kind 가 받는 값 형식이면 true 입니다(상자 · 화살표 · 원기둥은 float3, 원뿔은 Radians, 점 목록은 vector<float3>, 나머지는 float32). */
-            static bool isValueTypeAccepted( PropertyShapeKind kind, const PropertyInfo& prop )
+            /** @brief 프로퍼티가 컨테이너 · 비트필드가 아닌 형식 @p typeName 이면 true 입니다. */
+            static bool isPlainType( const PropertyInfo& prop, const hashed_string& typeName )
+            {
+                return prop._bIsContainer == SW_FALSE && prop._bIsBitField == SW_FALSE && prop._typeName == typeName;
+            }
+
+            /** @brief float32 하나이면 true 입니다(둘째 값 `ShapeRange=` 가 받는 형식). */
+            static bool isNumberType( const PropertyInfo& prop )
             {
                 static const hashed_string s_float32( "float32" );
+                return isPlainType( prop, s_float32 );
+            }
+            /** @brief float2 이면 true 입니다(2D 셰이프의 반 크기 · 위치). */
+            static bool isPlanarType( const PropertyInfo& prop )
+            {
+                static const hashed_string s_float2( "float2" );
+                return isPlainType( prop, s_float2 );
+            }
+            /** @brief float3 이면 true 입니다. */
+            static bool isSpatialType( const PropertyInfo& prop )
+            {
                 static const hashed_string s_float3( "float3" );
+                return isPlainType( prop, s_float3 );
+            }
+            /** @brief 벡터 하나(float3 또는 float2)이면 true 입니다. */
+            static bool isVectorType( const PropertyInfo& prop ) { return isSpatialType( prop ) || isPlanarType( prop ); }
+
+            /**
+             * @brief 모양 @p kind 가 받는 값 형식이면 true 입니다.
+             * @details 상자 · 화살표 · 원기둥은 벡터(float3 · float2), 원뿔은 Radians, 점 목록은 vector<float3>, 숫자 모양(구 · 원 · 캡슐)은 float32 또는 벡터 칸의 x 다.
+             */
+            static bool isValueTypeAccepted( PropertyShapeKind kind, const PropertyInfo& prop )
+            {
                 static const hashed_string s_listFloat3( "vector<float3>" );
                 if ( kind == PropertyShapeKind::Points )
                     return prop._typeName == s_listFloat3;
-                if ( prop._bIsContainer == SW_TRUE || prop._bIsBitField == SW_TRUE )
-                    return false;
                 if ( kind == PropertyShapeKind::Cone )
-                    return prop._typeName == getAngleTypeName();
-                return prop._typeName == ( isVectorShapeKind( kind ) ? s_float3 : s_float32 );
+                    return isPlainType( prop, getAngleTypeName() );
+                if ( isVectorShapeKind( kind ) )
+                    return isVectorType( prop );
+                return isNumberType( prop ) || isVectorType( prop );
+            }
+
+            /** @brief 벡터 칸의 값입니다(float2 는 z 0). 다른 형식이면 0 이다. */
+            static float3 readVector( const PropertyInfo& prop, const void* pInstance )
+            {
+                if ( isPlanarType( prop ) )
+                {
+                    const float2* pPlanar = prop.getValuePtr<float2>( pInstance );
+                    return pPlanar != nullptr ? float3{ pPlanar->_x, pPlanar->_y, 0.0f } : float3{};
+                }
+                const float3* pVector = isSpatialType( prop ) ? prop.getValuePtr<float3>( pInstance ) : nullptr;
+                return pVector != nullptr ? *pVector : float3{};
+            }
+
+            /** @brief 숫자 칸의 값입니다 — float32 그대로, 벡터 칸이면 그 x 다. */
+            static float32 readNumber( const PropertyInfo& prop, const void* pInstance )
+            {
+                if ( isVectorType( prop ) )
+                    return readVector( prop, pInstance )._x;
+                const float32* pNumber = prop.getValuePtr<float32>( pInstance );
+                return pNumber != nullptr ? *pNumber : 0.0f;
             }
 
             /** @brief 컴포넌트의 모양 틀입니다 — 씬 컴포넌트면 그것, 아니면 오브젝트의 주 씬 컴포넌트의 월드 위치 · 회전(배율 없이). 없으면 없음입니다. */
@@ -386,7 +435,6 @@ namespace sw::editor
         static const hashed_string s_centerKey( "ShapeCenter" );
         static const hashed_string s_rotationKey( "ShapeRotation" );
         static const hashed_string s_selectorKey( "ShapeSelector" );
-        static const hashed_string s_float3( "float3" );
         for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
         {
             const string* pShape = prop.findCustomMeta( s_shapeKey );
@@ -400,7 +448,9 @@ namespace sw::editor
                 if ( kind.has_value() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "unknown Shape (Sphere, Box, Cone, Arrow, Circle, Capsule, Cylinder, Points)", prop._name.view() } );
                 if ( Internal::isValueTypeAccepted( *kind, prop ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "Shape value type mismatch (Box/Arrow/Cylinder: float3, Cone: Radians, Points: vector<float3>, the others: float32)", prop._name.view() } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument,
+                                              "Shape value type mismatch (Box/Arrow/Cylinder: float3 or float2, Cone: Radians, Points: vector<float3>, the others: float32 or the x of a float3/float2)",
+                                              prop._name.view() } );
                 listKind.push_back( *kind );
             }
             PropertyShapeDecl decl{};
@@ -430,7 +480,7 @@ namespace sw::editor
             if ( bRange )
             {
                 const PropertyInfo* pRangeProp = pRange != nullptr ? type.findPropertyInHierarchy( hashed_string{ pRange->c_str() } ) : nullptr;
-                if ( pRangeProp == nullptr || Internal::isValueTypeAccepted( PropertyShapeKind::Sphere, *pRangeProp ) == false )
+                if ( pRangeProp == nullptr || Internal::isNumberType( *pRangeProp ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "Shape=Cone/Capsule needs ShapeRange=<float32 property of the same type>", prop._name.view() } );
                 decl._pRangeProperty = pRangeProp;
             }
@@ -454,15 +504,16 @@ namespace sw::editor
             if ( const string* pCenter = prop.findCustomMeta( s_centerKey ); pCenter != nullptr )
             {
                 const PropertyInfo* pCenterProp = type.findPropertyInHierarchy( hashed_string{ pCenter->c_str() } );
-                if ( pCenterProp == nullptr || pCenterProp->_typeName != s_float3 || pCenterProp->_bIsContainer == SW_TRUE )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeCenter needs a float3 property of the same type", prop._name.view() } );
+                if ( pCenterProp == nullptr || Internal::isVectorType( *pCenterProp ) == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeCenter needs a float3 or float2 property of the same type", prop._name.view() } );
                 decl._pCenterProperty = pCenterProp;
             }
             if ( const string* pRotation = prop.findCustomMeta( s_rotationKey ); pRotation != nullptr )
             {
                 const PropertyInfo* pRotationProp = type.findPropertyInHierarchy( hashed_string{ pRotation->c_str() } );
-                if ( pRotationProp == nullptr || pRotationProp->_typeName != s_float3 || pRotationProp->_bIsContainer == SW_TRUE )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeRotation needs a float3 property of the same type (Euler angles in radians)", prop._name.view() } );
+                const bool          bAccepted     = pRotationProp != nullptr && ( Internal::isSpatialType( *pRotationProp ) || Internal::isPlainType( *pRotationProp, Internal::getAngleTypeName() ) );
+                if ( bAccepted == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeRotation needs a float3 (Euler angles in radians) or Radians (turn about local Z) property of the same type", prop._name.view() } );
                 decl._pRotationProperty = pRotationProp;
             }
             if ( const string* pScale = prop.findCustomMeta( s_scaleKey ); pScale != nullptr )
@@ -501,30 +552,40 @@ namespace sw::editor
         value._frame       = frame;
         value._kind        = findSelectedKind( pInstance ).value_or( _kind ); // 열거자 밖 값은 부르는 쪽(`forEachShape`)이 미리 거른다
         value._bBaseOrigin = _bBaseOrigin;
+        using Internal     = PropertyShapeViewModelInternal;
         if ( _pCenterProperty != nullptr )
         {
-            // 쓰는 쪽은 `float3::transform( _center, world )` 다 — 축(회전) × 배율 크기가 행렬의 행이라 같은 점이다.
-            const float3* pCenter = _pCenterProperty->getValuePtr<float3>( pInstance );
-            if ( pCenter != nullptr )
-                value._frame._origin = frame._origin + frame.toWorldVector( float3::multiply( *pCenter, frame._scale ) );
+            // 쓰는 쪽은 `float3::transform( _center, world )` 다 — 축(회전) × 배율 크기가 행렬의 행이라 같은 점이다. float2(2D 셰이프)는 z 0 이다.
+            const float3 center  = Internal::readVector( *_pCenterProperty, pInstance );
+            value._frame._origin = frame._origin + frame.toWorldVector( float3::multiply( center, frame._scale ) );
         }
         if ( _pRotationProperty != nullptr )
         {
             // 셰이프의 바디 기준 회전이다. 바디 회전 안에서 돌린다(강체가 셰이프를 놓는 `bodyRotation * makeFromYawPitchRoll( _localRotation )` 과 같다).
-            const float3* pEuler = _pRotationProperty->getValuePtr<float3>( pInstance );
-            if ( pEuler != nullptr )
+            // Radians 는 로컬 XY 평면의 한 각이다(2D 셰이프 `_localAngle`). Box2D `b2MakeRot` 와 같이 X 에서 Y 쪽으로 돈다.
+            if ( Internal::isPlainType( *_pRotationProperty, Internal::getAngleTypeName() ) )
             {
-                const quaternion local = quaternion::makeFromYawPitchRoll( *pEuler );
-                value._frame._axisX    = frame.toWorldVector( float3::transform( float3::UnitX, local ) );
-                value._frame._axisY    = frame.toWorldVector( float3::transform( float3::UnitY, local ) );
-                value._frame._axisZ    = frame.toWorldVector( float3::transform( float3::UnitZ, local ) );
+                const Radians* pAngle = _pRotationProperty->getValuePtr<Radians>( pInstance );
+                const float32  angle  = pAngle != nullptr ? pAngle->radians() : 0.0f;
+                const float32  cosine = MathUtil::cos( angle );
+                const float32  sine   = MathUtil::sin( angle );
+                value._frame._axisX   = frame.toWorldVector( float3{ cosine, sine, 0.0f } );
+                value._frame._axisY   = frame.toWorldVector( float3{ -sine, cosine, 0.0f } );
+            }
+            else
+            {
+                const float3*    pEuler = _pRotationProperty->getValuePtr<float3>( pInstance );
+                const quaternion local  = pEuler != nullptr ? quaternion::makeFromYawPitchRoll( *pEuler ) : quaternion::Identity;
+                value._frame._axisX     = frame.toWorldVector( float3::transform( float3::UnitX, local ) );
+                value._frame._axisY     = frame.toWorldVector( float3::transform( float3::UnitY, local ) );
+                value._frame._axisZ     = frame.toWorldVector( float3::transform( float3::UnitZ, local ) );
             }
         }
-        PropertyShapeViewModelInternal::applyAxes( _axes, value._frame );
+        Internal::applyAxes( _axes, value._frame );
         if ( isVectorShapeKind( value._kind ) )
         {
-            const float3* pVector = _pProperty->getValuePtr<float3>( pInstance );
-            value._vector         = pVector != nullptr ? *pVector : float3{};
+            value._vector  = Internal::readVector( *_pProperty, pInstance );
+            value._bPlanar = Internal::isPlanarType( *_pProperty ) ? 1 : 0;
         }
         else if ( value._kind == PropertyShapeKind::Cone )
         {
@@ -539,15 +600,11 @@ namespace sw::editor
         }
         else
         {
-            const float32* pNumber = _pProperty->getValuePtr<float32>( pInstance );
-            value._number          = pNumber != nullptr ? *pNumber : 0.0f;
+            value._number = Internal::readNumber( *_pProperty, pInstance ); // 벡터 칸이면 그 x(지역 볼륨의 구 반지름)
         }
         if ( _pRangeProperty != nullptr )
-        {
-            const float32* pRange = _pRangeProperty->getValuePtr<float32>( pInstance );
-            value._range          = pRange != nullptr ? *pRange : 0.0f;
-        }
-        PropertyShapeViewModelInternal::applyScaleRule( _scaleRule, frame._scale, value );
+            value._range = Internal::readNumber( *_pRangeProperty, pInstance );
+        Internal::applyScaleRule( _scaleRule, frame._scale, value );
         return value;
     }
 
@@ -606,16 +663,28 @@ namespace sw::editor
         const PropertyInfo* pProp = pTargetType->findPropertyInHierarchy( handle._property );
         if ( pProp == nullptr )
             return false;
-        if ( handle.isVectorValue() )
+        using Internal = PropertyShapeViewModelInternal;
+        // 벡터 칸 쓰기 — float2(2D 셰이프)는 z 를 버리고 그 형식으로 넘긴다. 같은 값이면 쓰지 않는다.
+        const auto writeVector = [&]( const float3& next ) -> bool
         {
-            const float3* pCurrent = pProp->getValuePtr<float3>( pTarget );
-            const float3  dragged  = handle.computeDraggedVector( ray );
-            if ( pCurrent == nullptr || *pCurrent == dragged )
+            const float3 before = Internal::readVector( *pProp, pTarget );
+            if ( before == next )
                 return false;
-            request._kind       = PropertyEditKind::SetValue;
-            request._value      = TaskValue{ dragged };
-            const float3 before = *pCurrent;
-            return request.applyTo( root, type, registry ) && *pProp->getValuePtr<float3>( pTarget ) != before;
+            request._kind  = PropertyEditKind::SetValue;
+            request._value = Internal::isPlanarType( *pProp ) ? TaskValue{
+                                                                    float2{ next._x, next._y }
+            }
+                                                              : TaskValue{ next };
+            return request.applyTo( root, type, registry ) && Internal::readVector( *pProp, pTarget ) != before;
+        };
+        if ( handle.isVectorValue() )
+            return writeVector( handle.computeDraggedVector( ray ) );
+        if ( handle._kind != PropertyShapeHandleKind::Point && Internal::isVectorType( *pProp ) )
+        {
+            // 숫자 모양을 벡터 칸에 단 것이다(지역 볼륨의 구 반지름 = `_halfExtents.x`) — x 만 바꾸고 나머지 축은 지킨다.
+            float3 next = Internal::readVector( *pProp, pTarget );
+            next._x     = handle.computeDraggedNumber( ray );
+            return writeVector( next );
         }
         if ( handle._kind == PropertyShapeHandleKind::Point )
         {
@@ -628,7 +697,7 @@ namespace sw::editor
             request._path._listNode.push_back( PropertyPathNode{ hashed_string{}, handle._elementIndex, PropertyPathStep::Element } );
             return request.applyTo( root, type, registry );
         }
-        if ( pProp->_typeName == PropertyShapeViewModelInternal::getAngleTypeName() )
+        if ( pProp->_typeName == Internal::getAngleTypeName() )
         {
             const Radians* pCurrent = pProp->getValuePtr<Radians>( pTarget );
             if ( pCurrent == nullptr )

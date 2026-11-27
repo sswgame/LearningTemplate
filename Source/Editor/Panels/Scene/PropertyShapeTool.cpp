@@ -93,7 +93,7 @@ namespace sw::editor
                 for ( const PropertyShapeHandle& handle : session._state._listHandle )
                 {
                     ImVec2 screen;
-                    if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, handle._position, args._canvasPos, args._canvasSize, screen ) == false )
+                    if ( EditorViewportProjectionUtil::projectHandle( *args._pViewProj, handle._center, handle._direction, handle._position, args._canvasPos, args._canvasSize, screen ) == false )
                         continue;
                     ++session._drawnHandleCount;
                     recordHandle( handle, screen );

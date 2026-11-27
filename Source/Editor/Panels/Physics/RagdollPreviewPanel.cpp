@@ -291,7 +291,7 @@ namespace sw::editor
         {
             const PropertyShapeHandle& handle = _listShapeHandle[handleIndex];
             ImVec2                     screen;
-            if ( EditorViewportProjectionUtil::projectPoint( viewProjection, handle._position, imagePosition, imageSize, screen ) == false )
+            if ( EditorViewportProjectionUtil::projectHandle( viewProjection, handle._center, handle._direction, handle._position, imagePosition, imageSize, screen ) == false )
                 continue;
             Internal::recordHandle( handleIndex, screen );
             const bool    bActive  = _handleTracker.isDragging() && handle.isSameHandle( active );

@@ -17,9 +17,12 @@
  *          - `PROPERTY( …, Meta = "Shape=Box|Cylinder, ShapeSelector=_shape, ShapeCenter=_center" ) float3 _halfExtents;` — 값 하나를 여러 모양이 함께 쓰면
  *            열거 프로퍼티(`ShapeSelector=`)의 열거자 이름이 그릴 모양을 고른다(적은 모양마다 같은 이름의 열거자가 있어야 하고, 적지 않은 열거자를 고르면
  *            이 프로퍼티는 그리지 않는다). `ShapeRange=` 는 적은 모양 가운데 원뿔 · 캡슐에만 쓰인다. `ShapeCenter=` 는
- *            틀 원점에서 옮기는 float3 오프셋 프로퍼티다(컴포넌트의 월드 행렬로 옮긴다 — 쓰는 쪽 `float3::transform( _center, world )` 와 같다).
+ *            틀 원점에서 옮기는 오프셋 프로퍼티다(컴포넌트의 월드 행렬로 옮긴다 — 쓰는 쪽 `float3::transform( _center, world )` 와 같다).
  *          - `ShapeRotation=<float3 프로퍼티>` 는 틀 안에서 모양을 돌리는 오일러 각(라디안, `quaternion::makeFromYawPitchRoll` 과 같은 순서)이다. 원점 오프셋 다음에 든다.
- *          - 구조체 시퀀스(`vector<PhysicsShapeDesc3D> _listShape`)는 원소 형식의 선언을 원소마다 그린다. 원소 형식에 선언이 있으면 시퀀스에 따로 적을 것이 없다.
+ *            Radians 프로퍼티면 로컬 XY 평면의 한 각이다(2D 셰이프 `_localAngle`, Box2D `b2MakeRot` 와 같은 방향).
+ *          - 값 형식: 상자 · 화살표 · 원기둥은 float3 또는 float2(2D — 상자는 XY 사각형이고 Z 손잡이가 없다), 숫자 모양(구 · 원 · 캡슐)은 float32 또는 벡터 칸의 x 다
+ *            (지역 볼륨 `Shape=Box|Sphere|Cylinder` 는 반 크기 float3 하나를 나눠 쓴다). `ShapeCenter=` 는 float3 또는 float2 다.
+ *          - 구조체 시퀀스(`vector<PhysicsShapeDesc3D> _listShape` · 2D `vector<PhysicsShapeDesc2D>`)는 원소 형식의 선언을 원소마다 그린다. 원소 형식에 선언이 있으면 시퀀스에 따로 적을 것이 없다.
  *            손잡이는 (시퀀스, 원소 자리, 필드)를 들고, 되돌리기 · 알림은 시퀀스 단위다. 강체 셰이프는 이 길로 그린다
  *            (`Shape=Box, ShapeSelector=_type, ShapeCenter=_localPosition, ShapeRotation=_localRotation, ShapeScale=Physics`).
  *          틀은 컴포넌트(씬 컴포넌트가 아니면 오브젝트의 주 씬 컴포넌트)의 월드 위치 · 회전이다. 에셋 원소(래그돌 바디)는 부르는 쪽이 틀을 준다(`collectInstanceHandles`).
@@ -98,7 +101,7 @@ namespace sw::editor
          * @brief 타입 @p type(상속 포함)의 모양 선언을 @p outListDecl 뒤에 붙입니다(비우지 않는다).
          * @return 선언이 틀리면(모르는 모양 · 값 형식이 맞지 않음 · 원뿔 · 캡슐을 적고 `ShapeRange` 가 없거나 float32 가 아님 · 원뿔 · 캡슐 없는 `ShapeRange` ·
          *         모르는 `ShapeAxes` · `ShapeOrigin` · `ShapeScale` 값 · 캡슐 밖의 `ShapeOrigin` · 원뿔 · 화살표의 `ShapeScale` · 점 목록 밖의 `ShapeScale=Transform` ·
-         *         점 목록의 `Physics` 배율 · float3 가 아닌 `ShapeCenter` · `ShapeRotation` ·
+         *         점 목록의 `Physics` 배율 · 벡터(float3 · float2)가 아닌 `ShapeCenter` · float3 · Radians 가 아닌 `ShapeRotation` ·
          *         `|` 로 여럿 적은 모양에 `ShapeSelector` 가 없음 · 적은 모양과 같은 이름의 열거자가 없음 · 고르는 열거와 함께 쓴 `ShapeOrigin`) 그 오류입니다 — 앞에서 읽은 선언은 남는다.
          *         폴백으로 그리지 않는다: 틀린 선언은 그 타입의 모양 전부를 막고 오류를 남긴다.
          */

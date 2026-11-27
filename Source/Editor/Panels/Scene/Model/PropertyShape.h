@@ -22,8 +22,8 @@ namespace sw::editor
     /** @brief 프로퍼티 메타 `Shape=` 가 고르는 모양입니다. */
     enum class PropertyShapeKind : uint8
     {
-        Sphere,   ///< float32 반지름 — 세 원
-        Box,      ///< float3 반 크기 — 상자 12 모서리
+        Sphere,   ///< float32 반지름 — 세 원. 숫자 모양(구 · 원 · 캡슐)은 float2 · float3 칸에 달면 그 x 를 쓴다(지역 볼륨 `_halfExtents.x`)
+        Box,      ///< float3 반 크기 — 상자 12 모서리. float2 면 로컬 XY 사각형이다(2D 셰이프)
         Cone,     ///< float32 반각(rad) + `ShapeRange=` 가 가리키는 float32 길이 — 꼭짓점이 원점, 축은 로컬 +Z(빛 방향과 같다)
         Arrow,    ///< float3 로컬 방향 — 원점에서 그 방향으로 고정 길이 화살표
         Circle,   ///< float32 반지름 — 로컬 XY 평면의 원 하나(2D 빛 · 2D 범위)
@@ -32,7 +32,7 @@ namespace sw::editor
         Points,   ///< `vector<float3>` 로컬 점 목록 — 점을 이은 꺾은선과 점마다의 손잡이(스플라인 조절점 · 강 경로 · 흐름 경로, 언리얼 `MakeEditWidget` 배열 · Godot Path3D 자리)
     };
 
-    /** @brief @p kind 의 값이 float3 하나이면(상자 · 화살표 · 원기둥) true, float32 · 각 · 점 목록이면 false 입니다. */
+    /** @brief @p kind 의 값이 벡터 하나이면(상자 · 화살표 · 원기둥 — float3 또는 float2) true, 숫자 하나 · 각 · 점 목록이면 false 입니다. */
     constexpr bool isVectorShapeKind( PropertyShapeKind kind )
     {
         return kind == PropertyShapeKind::Box || kind == PropertyShapeKind::Arrow || kind == PropertyShapeKind::Cylinder;
@@ -152,13 +152,14 @@ namespace sw::editor
         float32            _rangeScale{ 1.0f };
         PropertyShapeKind  _kind{ PropertyShapeKind::Sphere };
         uint8              _bBaseOrigin{ 0 }; ///< 캡슐 바닥이 틀 원점이다(`ShapeOrigin=Base`). 아니면 가운데가 원점이다
+        uint8              _bPlanar{ 0 };     ///< 벡터 값이 float2 다(2D 셰이프 반 크기). 상자는 로컬 XY 사각형으로 그리고 Z 쪽 손잡이가 없다
 
         /** @brief 모양의 선을 @p outDrawList 에 더합니다(@p prototype 의 색 · 굵기 · 역할을 쓴다). */
         void addLines( const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList ) const;
         /**
          * @brief 모양의 손잡이를 @p outListHandle 뒤에 붙입니다(비우지 않는다). 원뿔 길이 · 캡슐 반 높이 손잡이는 @p rangeProperty 를 쓴다.
-         * @details 값의 배율이 `kMinScale` 보다 작으면 손잡이가 없다. 구 6, 상자 6, 원뿔 5(반각 4 · 길이 1. 길이가 `kMinExtent` 보다 짧으면 반각 손잡이는 없다), 화살표 1, 원 4, 캡슐 6(바닥 원점이면 5, 바닥 쪽 높이 손잡이는 없다),
-         *          원기둥 6(반지름 4 · 반 높이 2), 점 목록은 점마다 1 이다.
+         * @details 값의 배율이 `kMinScale` 보다 작으면 손잡이가 없다. 구 6, 상자 6(평면 상자 4), 원뿔 5(반각 4 · 길이 1. 길이가 `kMinExtent` 보다 짧으면 반각 손잡이는 없다), 화살표 1, 원 4, 캡슐 6(바닥 원점이면 5, 바닥 쪽 높이 손잡이는 없다),
+         *          원기둥 6(반지름 4 · 반 높이 2), 점 목록은 점마다 1 이다. 점 손잡이는 방향이 0 이다(축이 없어 그리는 쪽이 밀지 않는다).
          */
         void collectHandles( uint64 componentID, const hashed_string& property, const hashed_string& rangeProperty, vector<PropertyShapeHandle>& outListHandle ) const;
         /** @brief 화살표가 가리키는 월드 단위 방향입니다(로컬 방향이 0 이면 로컬 +Z). */

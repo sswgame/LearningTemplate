@@ -115,7 +115,9 @@ namespace sw
         vector<ZoneModuleDef> _listModuleOverride;
         PROPERTY( Category = "Shape", DisplayName = "Shape" )
         ZoneVolumeShape _shape;
-        PROPERTY( Category = "Shape", DisplayName = "Half Extents", Min = 0.01, Units = m, Tooltip = "Box half size; x is the radius of a sphere or cylinder, y the cylinder half height" )
+        // shortcut: 비균등 배율의 구 · 원기둥은 판정(로컬 공간)이 타원인데 모양은 큰 축 배율로 그린다(ShapeScale=Physics). 늘인 존이 흔해지면 Transform 배율을 모든 모양에 넓힌다.
+        PROPERTY( Category = "Shape", DisplayName = "Half Extents", Min = 0.01, Units = m, Tooltip = "Box half size; x is the radius of a sphere or cylinder, y the cylinder half height",
+                  Meta = "Shape=Box|Sphere|Cylinder, ShapeSelector=_shape, ShapeScale=Physics" )
         float3 _halfExtents;
         PROPERTY( Category = "Shape", DisplayName = "Pull Center", Units = m, Tooltip = "Offset of the pull center from the owner (zone values distanceToCenter, ToCenter and Swirl fields)" )
         float3 _pullCenterOffset;

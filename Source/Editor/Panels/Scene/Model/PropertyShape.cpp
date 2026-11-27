@@ -197,6 +197,14 @@ namespace sw::editor
                 break;
             case PropertyShapeKind::Box:
             {
+                if ( _bPlanar != 0 )
+                {
+                    // 평면 상자(2D 셰이프 반 크기 float2)는 로컬 XY 사각형 하나다 — 12 모서리로 그리면 같은 선이 겹친다.
+                    const float3 arrRect[4] = { origin + _frame.toWorldVector( float3{ -extent._x, -extent._y, 0.0f } ), origin + _frame.toWorldVector( float3{ extent._x, -extent._y, 0.0f } ),
+                                                origin + _frame.toWorldVector( float3{ extent._x, extent._y, 0.0f } ), origin + _frame.toWorldVector( float3{ -extent._x, extent._y, 0.0f } ) };
+                    outDrawList.addLoop( arrRect, 4, prototype );
+                    break;
+                }
                 float3 arrCorner[8];
                 for ( uint32 index = 0; index < 8; ++index )
                 {
@@ -318,7 +326,7 @@ namespace sw::editor
                 }
                 break;
             case PropertyShapeKind::Box:
-                for ( uint32 axis = 0; axis < 3; ++axis )
+                for ( uint32 axis = 0; axis < ( _bPlanar != 0 ? 2u : 3u ); ++axis ) // 평면 상자(float2)는 Z 쪽 손잡이가 없다
                 {
                     Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::BoxExtent, axis, origin, extent.data()[axis], outListHandle );
                 }
@@ -367,7 +375,8 @@ namespace sw::editor
             case PropertyShapeKind::Points:
                 for ( uint32 index = 0; index < static_cast<uint32>( _listPoint.size() ); ++index )
                 {
-                    PropertyShapeHandle handle = Internal::makeHandle( *this, componentID, property, PropertyShapeHandleKind::Point, 0, 1.0f, computeWorldPoint( index ), _frame._axisX, 0.0f );
+                    // 점 손잡이는 축이 없다(보는 면 위로 끈다). 방향이 0 이라 그리는 쪽이 시작점에서 밀지 않는다(`EditorViewportProjection::projectHandle`).
+                    PropertyShapeHandle handle = Internal::makeHandle( *this, componentID, property, PropertyShapeHandleKind::Point, 0, 1.0f, computeWorldPoint( index ), float3{}, 0.0f );
                     handle._vector             = _listPoint[index];
                     handle._elementIndex       = index;
                     outListHandle.push_back( handle );
