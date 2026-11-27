@@ -20,7 +20,8 @@ namespace sw
     {
         Player = 0, ///< 플레이어 조종자(또는 자동 전투 AI)가 쥔다 — 세트 "ArenaPlayer"
         Grunt,      ///< 다가와 때린다, 맞으면 가시로 되갚는다 — 세트 "ArenaGrunt"
-        Caster      ///< 거리를 두고 화염탄을 쏜다 — 세트 "ArenaCaster"
+        Caster,     ///< 거리를 두고 화염탄을 쏜다 — 세트 "ArenaCaster"
+        Count
     };
 } // namespace sw
 

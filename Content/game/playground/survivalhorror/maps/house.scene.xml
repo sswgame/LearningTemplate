@@ -131,7 +131,23 @@
 					                               _useAction="SurvivalHorror.Use"
 					                               _lightAction="SurvivalHorror.Light"
 					                               _healAction="SurvivalHorror.Heal"
-					                               _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" />
+					                               _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                               _roomColor="0.4,0.36,0.3,1"
+					                               _darkColor="0.1,0.1,0.14,1"
+					                               _openColor="0.45,0.5,0.55,1"
+					                               _lockedColor="0.8,0.25,0.2,1"
+					                               _playerColor="0.2,0.6,1,1">
+						<_arrSpotLook>
+							<entry key="Pickup"><SurvivalHorrorSpotLook _color="0.9,0.8,0.3,1" _size="0.35,0.35,0.35" /></entry>
+							<entry key="Document"><SurvivalHorrorSpotLook _color="0.9,0.88,0.8,1" _size="0.35,0.35,0.35" /></entry>
+							<entry key="SequenceStep"><SurvivalHorrorSpotLook _color="0.3,0.5,0.75,1" _size="0.9,0.9,0.6" /></entry>
+							<entry key="DialLock"><SurvivalHorrorSpotLook _color="0.3,0.5,0.75,1" _size="0.9,0.9,0.6" /></entry>
+							<entry key="Deduction"><SurvivalHorrorSpotLook _color="0.3,0.5,0.75,1" _size="0.9,0.9,0.6" /></entry>
+							<entry key="SavePoint"><SurvivalHorrorSpotLook _color="0.9,0.88,0.8,1" _size="0.9,0.9,0.6" /></entry>
+							<entry key="ItemBox"><SurvivalHorrorSpotLook _color="0.35,0.55,0.35,1" _size="0.9,0.9,0.6" /></entry>
+							<entry key="Monster"><SurvivalHorrorSpotLook _color="0.45,0.1,0.15,1" _size="0.8,1.8,0.8" /></entry>
+						</_arrSpotLook>
+					</SurvivalHorrorAvatarComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:d8ddc71c7f9f4d42a4b14caf34597979" />

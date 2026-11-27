@@ -6392,7 +6392,14 @@
 					<ArenaViewComponent _localID="14493084274326530191" _componentName="ArenaViewComponent"
 					                    _bActive="true"
 					                    _projectilePrefab="guid:f4a5b41a07c0573adc8d89767e9fb7ed"
-					                    _projectilePoolSize="16" />
+					                    _projectilePoolSize="16"
+					                    _projectileTint="1,0.6,0.1,1">
+						<_arrUnitTint>
+							<entry key="Player">0.55,0.75,1,1</entry>
+							<entry key="Grunt">1,0.5,0.45,1</entry>
+							<entry key="Caster">0.8,0.55,1,1</entry>
+						</_arrUnitTint>
+					</ArenaViewComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

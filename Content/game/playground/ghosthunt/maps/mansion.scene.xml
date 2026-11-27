@@ -115,7 +115,25 @@
 					                          _strobeAction="GhostHunt.Strobe"
 					                          _vacuumAction="GhostHunt.Vacuum"
 					                          _useAction="GhostHunt.Use"
-					                          _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" />
+					                          _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                          _darkRoomColor="0.12,0.1,0.18,1"
+					                          _litRoomColor="0.75,0.65,0.45,1"
+					                          _lockedColor="0.8,0.25,0.2,1"
+					                          _openColor="0.45,0.5,0.55,1"
+					                          _furnitureColor="0.45,0.28,0.15,1"
+					                          _searchedColor="0.25,0.2,0.16,1"
+					                          _booColor="0.95,0.95,1,1"
+					                          _playerColor="0.25,0.75,0.35,1"
+					                          _beamColor="1,0.95,0.7,1">
+						<_arrGhostLook>
+							<entry key="Hidden"><GhostStateLook _bVisible="false" /></entry>
+							<entry key="Visible"><GhostStateLook _bVisible="true" _color="0.4,0.8,0.95,1" /></entry>
+							<entry key="Attacking"><GhostStateLook _bVisible="true" _color="0.95,0.3,0.3,1" /></entry>
+							<entry key="Stunned"><GhostStateLook _bVisible="true" _color="0.95,0.9,0.4,1" /></entry>
+							<entry key="Sucking"><GhostStateLook _bVisible="true" _color="0.95,0.9,0.4,1" /></entry>
+							<entry key="Caught"><GhostStateLook _bVisible="false" /></entry>
+						</_arrGhostLook>
+					</GhostHuntAvatarComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:d7251d7015ea49d68a1431dd1d8a352b" />

@@ -37,7 +37,8 @@ namespace sw
         Attacking,  ///< 공격 동작 중이다. 심장이 드러나 보통 손전등에도 기절한다
         Stunned,    ///< 기절했다. 청소기로 빨아들일 수 있다
         Sucking,    ///< 흡입 중이다. 줄다리기를 한다
-        Caught
+        Caught,
+        Count
     };
 
     /** @brief 싸움 중인 유령 하나입니다. */

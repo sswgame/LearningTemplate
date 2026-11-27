@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -25,6 +26,18 @@ namespace sw
     class SurvivalHorrorGameModeComponent;
     class SurvivalHorrorHUDViewModel;
     class GameObjectManager;
+
+    /** @brief 자리 종류 하나의 표식입니다(`SurvivalHorrorAvatarComponent::_arrSpotLook` 의 한 줄). */
+    REFLECT()
+    struct SurvivalHorrorSpotLook
+    {
+        REFLECT_BODY();
+
+        PROPERTY( DisplayName = "Color", Meta = "Color" )
+        float4 _color{};
+        PROPERTY( DisplayName = "Size", Tooltip = "Marker size in metres" )
+        float3 _size{};
+    };
 
     /**
      * @class SurvivalHorrorAvatarComponent
@@ -66,6 +79,18 @@ namespace sw
         hashed_string _healAction;
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
         AssetRef<PrefabAsset> _markerPrefab;
+        PROPERTY( Required, Category = "Look", DisplayName = "Spot Looks", Tooltip = "Marker per spot kind (every key must be written)" )
+        EnumArray<SurvivalHorrorSpotKind, SurvivalHorrorSpotLook> _arrSpotLook;
+        PROPERTY( Required, Category = "Look", DisplayName = "Room Color", Meta = "Color" )
+        float4 _roomColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Dark Room Color", Meta = "Color", Tooltip = "Rooms of the stage's dark region" )
+        float4 _darkColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Open Door Color", Meta = "Color" )
+        float4 _openColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Locked Door Color", Meta = "Color" )
+        float4 _lockedColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Player Color", Meta = "Color" )
+        float4 _playerColor;
 
         SW_TRANSIENT PrefabViewBatch _markers;
         SW_TRANSIENT unique_ptr<SurvivalHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
@@ -73,54 +98,13 @@ namespace sw
 
     namespace
     {
-        /** @brief 표식의 색 · 크기(m)입니다. */
+        /** @brief 표식의 크기(m)입니다. */
         struct SurvivalHorrorAvatarComponentInternal
         {
-            static constexpr float4  kRoomColor    = float4( 0.4f, 0.36f, 0.3f, 1.0f );
-            static constexpr float4  kDarkColor    = float4( 0.1f, 0.1f, 0.14f, 1.0f );
-            static constexpr float4  kOpenColor    = float4( 0.45f, 0.5f, 0.55f, 1.0f );
-            static constexpr float4  kLockedColor  = float4( 0.8f, 0.25f, 0.2f, 1.0f );
-            static constexpr float4  kPickupColor  = float4( 0.9f, 0.8f, 0.3f, 1.0f );
-            static constexpr float4  kPaperColor   = float4( 0.9f, 0.88f, 0.8f, 1.0f );
-            static constexpr float4  kPuzzleColor  = float4( 0.3f, 0.5f, 0.75f, 1.0f );
-            static constexpr float4  kBoxColor     = float4( 0.35f, 0.55f, 0.35f, 1.0f );
-            static constexpr float4  kMonsterColor = float4( 0.45f, 0.1f, 0.15f, 1.0f );
-            static constexpr float4  kPlayerColor  = float4( 0.2f, 0.6f, 1.0f, 1.0f );
-            static constexpr float32 kFloorHeight  = 0.1f;
-            static constexpr float32 kFloorInset   = 0.2f; ///< 방 바닥 사이의 틈(m)
-            static constexpr float3  kDoorSize     = float3( 0.8f, 0.4f, 0.8f );
-            static constexpr float3  kSmallSize    = float3( 0.35f, 0.35f, 0.35f );
-            static constexpr float3  kDeskSize     = float3( 0.9f, 0.9f, 0.6f );
-            static constexpr float3  kMonsterSize  = float3( 0.8f, 1.8f, 0.8f );
-            static constexpr float3  kPlayerSize   = float3( 0.6f, 1.7f, 0.6f );
-
-            static const float4& findSpotColor( SurvivalHorrorSpotKind kind )
-            {
-                switch ( kind )
-                {
-                    case SurvivalHorrorSpotKind::Pickup:
-                        return kPickupColor;
-                    case SurvivalHorrorSpotKind::Document:
-                    case SurvivalHorrorSpotKind::SavePoint:
-                        return kPaperColor;
-                    case SurvivalHorrorSpotKind::SequenceStep:
-                    case SurvivalHorrorSpotKind::DialLock:
-                    case SurvivalHorrorSpotKind::Deduction:
-                        return kPuzzleColor;
-                    case SurvivalHorrorSpotKind::ItemBox:
-                        return kBoxColor;
-                    case SurvivalHorrorSpotKind::Monster:
-                        return kMonsterColor;
-                }
-                return kPickupColor; // 열거자는 여덟뿐이다(covered-switch) — 닿지 않는다
-            }
-
-            static const float3& findSpotSize( SurvivalHorrorSpotKind kind )
-            {
-                if ( kind == SurvivalHorrorSpotKind::Monster )
-                    return kMonsterSize;
-                return kind == SurvivalHorrorSpotKind::Pickup || kind == SurvivalHorrorSpotKind::Document ? kSmallSize : kDeskSize;
-            }
+            static constexpr float32 kFloorHeight = 0.1f;
+            static constexpr float32 kFloorInset  = 0.2f; ///< 방 바닥 사이의 틈(m)
+            static constexpr float3  kDoorSize    = float3( 0.8f, 0.4f, 0.8f );
+            static constexpr float3  kPlayerSize  = float3( 0.6f, 1.7f, 0.6f );
         };
     } // namespace
 
@@ -131,6 +115,12 @@ namespace sw
         , _lightAction{}
         , _healAction{}
         , _markerPrefab{}
+        , _arrSpotLook{}
+        , _roomColor{}
+        , _darkColor{}
+        , _openColor{}
+        , _lockedColor{}
+        , _playerColor{}
         , _markers{}
         , _hudViewModel{}
     {
@@ -183,7 +173,7 @@ namespace sw
         for ( const AreaDef& area : director.getGraph().getAreas() )
         {
             const float3 size{ area._width - Internal::kFloorInset, Internal::kFloorHeight, area._height - Internal::kFloorInset };
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( area.getCenter() ), size, area._region == stage._darkRegion ? Internal::kDarkColor : Internal::kRoomColor );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( area.getCenter() ), size, area._region == stage._darkRegion ? _darkColor : _roomColor );
         }
         for ( const AreaLink& link : director.getGraph().getLinks() )
         {
@@ -192,15 +182,15 @@ namespace sw
             if ( pFrom == nullptr || pTo == nullptr )
                 continue;
             const float2 middle = ( pFrom->getCenter() + pTo->getCenter() ) * 0.5f;
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( middle ), Internal::kDoorSize, director.isLinkOpen( link ) ? Internal::kOpenColor : Internal::kLockedColor );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( middle ), Internal::kDoorSize, director.isLinkOpen( link ) ? _openColor : _lockedColor );
         }
         for ( size_t index = 0; index < stage._listSpot.size(); ++index )
         {
             const SurvivalHorrorSpot& spot = stage._listSpot[index];
             if ( director.isSpotUsed( index ) == false )
-                _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( spot._position ), Internal::findSpotSize( spot._kind ), Internal::findSpotColor( spot._kind ) );
+                _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( spot._position ), _arrSpotLook[spot._kind]._size, _arrSpotLook[spot._kind]._color );
         }
-        _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition(), Internal::kPlayerSize, Internal::kPlayerColor );
+        _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition(), Internal::kPlayerSize, _playerColor );
     }
 
     void SurvivalHorrorAvatarComponent::fillHUD( SurvivalHorrorHUDViewModel& outViewModel, const SurvivalHorrorGameModeComponent& director )

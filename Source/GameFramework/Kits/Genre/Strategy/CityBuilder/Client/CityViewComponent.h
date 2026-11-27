@@ -8,6 +8,7 @@
  *          세운 모습은 파생이라 상태에 들지 않는다(`SpawnLifetime::Derived`).
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Types.h"
 #include "Core/Math/Math.h"
@@ -98,9 +99,8 @@ namespace sw
         /** @brief 프리팹 하나를 세웁니다. 읽지 못하면 nullptr 입니다(까닭은 프리팹 캐시가 남긴다). */
         [[nodiscard]] static GameObject* spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName );
 
-        /** @brief 서비스 행의 색입니다. @p serviceIndex 가 -1(서비스 없음)이면 회색이다. */
-        static float4 computeServiceColor( const CityCatalog& catalog, int32 serviceIndex );
-        float4        computeWalkerColor( const CityCatalog& catalog, CityWalkerKind kind, int32 serviceIndex ) const;
+        /** @brief 일꾼 모습의 색입니다. 서비스 행이 있는 서비스 일꾼은 그 행의 색, 나머지는 종류의 색(`_arrWalkerColor`)이다. */
+        float4 computeWalkerColor( const CityCatalog& catalog, CityWalkerKind kind, int32 serviceIndex ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Building Views", Tooltip = "Building id to kit model table (*.views.xml); a building without a row (or a city without a table) is drawn as a coloured block" )
@@ -116,12 +116,11 @@ namespace sw
         PROPERTY( Category = "Prefabs", Tooltip = "One walker (a mesh and a City Walker View); empty when walkers are not drawn" )
         AssetRef<PrefabAsset> _walkerPrefab;
 
-        PROPERTY( Category = "Look", DisplayName = "Road Color", Tooltip = "Tint multiplied into the road tile (white keeps the prefab material)" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Road Color", Meta = "Color", Tooltip = "Tint multiplied into the road tile (white keeps the prefab material)" )
         float4 _roadColor;
-        PROPERTY( Category = "Look", DisplayName = "Trader Color", Tooltip = "Colour of a trader walker" )
-        float4 _traderColor;
-        PROPERTY( Category = "Look", DisplayName = "Cart Color", Tooltip = "Colour of a cart walker" )
-        float4 _cartColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Walker Colors",
+                  Tooltip = "Colour per walker kind; a service walker with a service row takes that row's colour, so Service is the colour of one without a service (every key must be written)" )
+        EnumArray<CityWalkerKind, float4> _arrWalkerColor;
 
         SharedAssetRef<RuleViewCatalog>   _pBuildingViewCatalog;
         shared_ptr<const RuleViewCatalog> _shownBuildingViews;        ///< 세운 모습이 쓴 모델 표의 판 — 다시 읽히면 모습을 새 판으로 다시 세운다

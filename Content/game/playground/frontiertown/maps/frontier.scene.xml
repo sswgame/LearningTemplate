@@ -89,7 +89,13 @@
 					                   _bActive="true"
 					                   _roadPrefab="guid:59f6516016cff9babb0b7078e9c7f8c5"
 					                   _blockBuildingPrefab="guid:6ffbb9e47d363839f0cb28b54880c9d6"
-					                   _roadColor="0.45,0.42,0.38,1" />
+					                   _roadColor="0.45,0.42,0.38,1">
+						<_arrWalkerColor>
+							<entry key="Service">0.6,0.6,0.6,1</entry>
+							<entry key="Trader">1,0.6,0.2,1</entry>
+							<entry key="Cart">0.45,0.3,0.15,1</entry>
+						</_arrWalkerColor>
+					</CityViewComponent>
 					<CityFastForwardInputComponent _localID="9109597637461480568" _componentName="CityFastForwardInputComponent"
 					                               _bActive="true"
 					                               _fastForwardAction="FastForward" />

@@ -214,6 +214,10 @@ namespace sw
                 startEncounter( spotIndex );
                 break;
             }
+            case SurvivalHorrorSpotKind::Count:
+            {
+                break;
+            }
         }
     }
 

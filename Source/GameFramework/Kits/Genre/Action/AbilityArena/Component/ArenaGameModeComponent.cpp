@@ -153,6 +153,8 @@ namespace sw
                 return _gruntAbilitySet.key();
             case ArenaUnitKind::Caster:
                 return _casterAbilitySet.key();
+            case ArenaUnitKind::Count:
+                break;
         }
         return _playerAbilitySet.key(); // 열거자는 셋뿐이다(covered-switch) — 닿지 않는다
     }
