@@ -3503,6 +3503,13 @@
     "resourcecondition": "assetcondition — 에셋 조건(_when) 시나리오 · 씬 폴더 이름 — 콘텐츠는 Asset(2026-11-27)",
     "ResourceCondition": "AssetCondition — 에셋 조건 시나리오의 씬 이름 — 콘텐츠는 Asset(2026-11-27)",
     "resourcesave": "assetsave — 에셋 조건 저장 시나리오 · 문서 폴더 이름 — 콘텐츠는 Asset(2026-11-27)",
-    "netresourcedigest": "netassetdigest — AssetDigest 접속 대조 시나리오 이름 — 콘텐츠는 Asset(2026-11-27)"
+    "netresourcedigest": "netassetdigest — AssetDigest 접속 대조 시나리오 이름 — 콘텐츠는 Asset(2026-11-27)",
+    "StaticSamplerSpec": "StaticSamplerDesc — 정적 샘플러 표의 한 줄(필터 · 주소 모드) — 생성 상수 표는 Desc(D3D12_STATIC_SAMPLER_DESC), Spec 은 GAS 뜻만(2026-11-27)",
+    "SamplerSpec": "StaticSamplerDesc — 정적 샘플러 표의 한 줄(Vulkan · WebGPU) — 생성 상수 표는 Desc, DX 쪽과 같은 이름(2026-11-27)",
+    "arrSpec": "arrSamplerDesc — 정적 샘플러 표 — 생성 상수 표는 Desc(2026-11-27)",
+    "LimitSpec": "NamedJointLimit — 본 이름과 관절 제한 — 바인딩 때 이름을 사슬 인덱스로 푼다(Spec 은 GAS 뜻만)(2026-11-27)",
+    "_listLimitSpec": "_listNamedLimit — NamedJointLimit 목록(2026-11-27)",
+    "ColliderSpec": "NamedCollider — 본 · 목표 이름과 스프링 충돌체 — 바인딩 때 이름을 인덱스로 푼다(Spec 은 GAS 뜻만)(2026-11-27)",
+    "_listColliderSpec": "_listNamedCollider — NamedCollider 목록(2026-11-27)"
   }
 }

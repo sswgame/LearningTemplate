@@ -576,13 +576,13 @@ namespace sw
     bool WebGPURHIDevice::createDefaultResources()
     {
         // 정적 샘플러 세트 s9..s15 — DX11 과 같은 표(SW_SAMPLER_* 순서, binding_slots.hlsli 4). WebGPU 에 테두리 주소가 없어 POINT_BORDER 는 끝 고정이다(테두리 색 0 대신 끝 텍셀).
-        struct SamplerSpec
+        struct StaticSamplerDesc
         {
             WGPUFilterMode  _filter;
             WGPUAddressMode _address;
             uint16          _maxAnisotropy;
         };
-        constexpr SamplerSpec arrSpec[shaderslot::kStaticSamplerArrayCount] = {
+        constexpr StaticSamplerDesc arrSamplerDesc[shaderslot::kStaticSamplerArrayCount] = {
             { WGPUFilterMode_Linear,       WGPUAddressMode_Repeat, 1}, // LINEAR_WRAP
             { WGPUFilterMode_Linear,  WGPUAddressMode_ClampToEdge, 1}, // LINEAR_CLAMP
             {WGPUFilterMode_Nearest,       WGPUAddressMode_Repeat, 1}, // POINT_WRAP
@@ -593,17 +593,17 @@ namespace sw
         };
         for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerArrayCount; ++samplerIndex )
         {
-            const SamplerSpec&    spec = arrSpec[samplerIndex];
-            WGPUSamplerDescriptor samplerDesc{};
-            samplerDesc.addressModeU        = spec._address;
-            samplerDesc.addressModeV        = spec._address;
-            samplerDesc.addressModeW        = spec._address;
-            samplerDesc.magFilter           = spec._filter;
-            samplerDesc.minFilter           = spec._filter;
-            samplerDesc.mipmapFilter        = spec._filter == WGPUFilterMode_Linear ? WGPUMipmapFilterMode_Linear : WGPUMipmapFilterMode_Nearest;
+            const StaticSamplerDesc& staticSampler = arrSamplerDesc[samplerIndex];
+            WGPUSamplerDescriptor    samplerDesc{};
+            samplerDesc.addressModeU        = staticSampler._address;
+            samplerDesc.addressModeV        = staticSampler._address;
+            samplerDesc.addressModeW        = staticSampler._address;
+            samplerDesc.magFilter           = staticSampler._filter;
+            samplerDesc.minFilter           = staticSampler._filter;
+            samplerDesc.mipmapFilter        = staticSampler._filter == WGPUFilterMode_Linear ? WGPUMipmapFilterMode_Linear : WGPUMipmapFilterMode_Nearest;
             samplerDesc.lodMinClamp         = 0.0f;
             samplerDesc.lodMaxClamp         = 32.0f;
-            samplerDesc.maxAnisotropy       = spec._maxAnisotropy;
+            samplerDesc.maxAnisotropy       = staticSampler._maxAnisotropy;
             _arrStaticSampler[samplerIndex] = wgpuDeviceCreateSampler( _device, &samplerDesc );
             if ( _arrStaticSampler[samplerIndex] == nullptr )
                 return false;

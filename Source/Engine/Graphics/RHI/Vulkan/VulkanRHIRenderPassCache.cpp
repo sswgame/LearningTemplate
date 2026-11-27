@@ -96,41 +96,41 @@ namespace sw
     {
     }
 
-    VkRenderPass VulkanRHIRenderPassCache::createFromKey( VkDevice device, const VulkanRenderPassKey& spec )
+    VkRenderPass VulkanRHIRenderPassCache::createFromKey( VkDevice device, const VulkanRenderPassKey& passKey )
     {
-        const bool bHasDepth = spec._depthFormat != 0;
-        if ( device == nullptr || ( spec._colorCount == 0 && bHasDepth == false ) )
+        const bool bHasDepth = passKey._depthFormat != 0;
+        if ( device == nullptr || ( passKey._colorCount == 0 && bHasDepth == false ) )
             return VK_NULL_HANDLE;
 
         VkAttachmentDescription arrAttachment[kMaxColorAttachments + 1]{};
         VkAttachmentReference   arrColorRef[kMaxColorAttachments]{};
-        for ( uint32 colorIndex = 0; colorIndex < spec._colorCount; ++colorIndex )
+        for ( uint32 colorIndex = 0; colorIndex < passKey._colorCount; ++colorIndex )
         {
-            arrAttachment[colorIndex].format         = static_cast<VkFormat>( spec._arrColorFormat[colorIndex] );
+            arrAttachment[colorIndex].format         = static_cast<VkFormat>( passKey._arrColorFormat[colorIndex] );
             arrAttachment[colorIndex].samples        = VK_SAMPLE_COUNT_1_BIT;
-            arrAttachment[colorIndex].loadOp         = static_cast<VkAttachmentLoadOp>( spec._arrColorLoadOp[colorIndex] );
-            arrAttachment[colorIndex].storeOp        = static_cast<VkAttachmentStoreOp>( spec._arrColorStoreOp[colorIndex] );
+            arrAttachment[colorIndex].loadOp         = static_cast<VkAttachmentLoadOp>( passKey._arrColorLoadOp[colorIndex] );
+            arrAttachment[colorIndex].storeOp        = static_cast<VkAttachmentStoreOp>( passKey._arrColorStoreOp[colorIndex] );
             arrAttachment[colorIndex].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
             arrAttachment[colorIndex].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-            arrAttachment[colorIndex].initialLayout  = static_cast<VkImageLayout>( spec._arrColorInitialLayout[colorIndex] );
-            arrAttachment[colorIndex].finalLayout    = static_cast<VkImageLayout>( spec._arrColorFinalLayout[colorIndex] );
+            arrAttachment[colorIndex].initialLayout  = static_cast<VkImageLayout>( passKey._arrColorInitialLayout[colorIndex] );
+            arrAttachment[colorIndex].finalLayout    = static_cast<VkImageLayout>( passKey._arrColorFinalLayout[colorIndex] );
             arrColorRef[colorIndex].attachment       = colorIndex;
             arrColorRef[colorIndex].layout           = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         }
 
         VkAttachmentReference depthRef{};
-        uint32                attachCount = spec._colorCount;
+        uint32                attachCount = passKey._colorCount;
         if ( bHasDepth )
         {
-            arrAttachment[attachCount].format  = static_cast<VkFormat>( spec._depthFormat );
+            arrAttachment[attachCount].format  = static_cast<VkFormat>( passKey._depthFormat );
             arrAttachment[attachCount].samples = VK_SAMPLE_COUNT_1_BIT;
-            arrAttachment[attachCount].loadOp  = static_cast<VkAttachmentLoadOp>( spec._depthLoadOp );
-            arrAttachment[attachCount].storeOp = static_cast<VkAttachmentStoreOp>( spec._depthStoreOp );
+            arrAttachment[attachCount].loadOp  = static_cast<VkAttachmentLoadOp>( passKey._depthLoadOp );
+            arrAttachment[attachCount].storeOp = static_cast<VkAttachmentStoreOp>( passKey._depthStoreOp );
             // 스텐실은 깊이와 함께 다룬다 — 앞 패스가 쓴 스텐실 마스크를 뒤 패스가 읽는다. 스텐실이 없는 형식에서는 무시된다.
-            arrAttachment[attachCount].stencilLoadOp  = static_cast<VkAttachmentLoadOp>( spec._depthLoadOp );
-            arrAttachment[attachCount].stencilStoreOp = static_cast<VkAttachmentStoreOp>( spec._depthStoreOp );
-            arrAttachment[attachCount].initialLayout  = static_cast<VkImageLayout>( spec._depthInitialLayout );
-            arrAttachment[attachCount].finalLayout    = static_cast<VkImageLayout>( spec._depthFinalLayout );
+            arrAttachment[attachCount].stencilLoadOp  = static_cast<VkAttachmentLoadOp>( passKey._depthLoadOp );
+            arrAttachment[attachCount].stencilStoreOp = static_cast<VkAttachmentStoreOp>( passKey._depthStoreOp );
+            arrAttachment[attachCount].initialLayout  = static_cast<VkImageLayout>( passKey._depthInitialLayout );
+            arrAttachment[attachCount].finalLayout    = static_cast<VkImageLayout>( passKey._depthFinalLayout );
             depthRef.attachment                       = attachCount;
             depthRef.layout                           = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
             ++attachCount;
@@ -138,8 +138,8 @@ namespace sw
 
         VkSubpassDescription subpass{};
         subpass.pipelineBindPoint       = VK_PIPELINE_BIND_POINT_GRAPHICS;
-        subpass.colorAttachmentCount    = spec._colorCount;
-        subpass.pColorAttachments       = spec._colorCount > 0 ? arrColorRef : nullptr;
+        subpass.colorAttachmentCount    = passKey._colorCount;
+        subpass.pColorAttachments       = passKey._colorCount > 0 ? arrColorRef : nullptr;
         subpass.pDepthStencilAttachment = bHasDepth ? &depthRef : nullptr;
 
         // 바깥(앞 패스 · 앞선 제출)의 첨부 쓰기 → 이 패스의 첨부 읽기(LOAD · 블렌드 · 깊이 테스트) · 쓰기. 같은 첨부에 이어 그리는 패스는 레이아웃이 같아 배리어가 없고(`transitionTextureLayouts`)
@@ -176,21 +176,21 @@ namespace sw
         return renderPass;
     }
 
-    VkRenderPass VulkanRHIRenderPassCache::ensurePipelineRenderPass( VkDevice device, const PipelineKey& key, const VulkanRenderPassKey& spec )
+    VkRenderPass VulkanRHIRenderPassCache::ensurePipelineRenderPass( VkDevice device, const PipelineKey& key, const VulkanRenderPassKey& passKey )
     {
         ScopedLock<mutex> lock{ _pipelineMutex };
         const auto        existing = _mapPipelineRenderPass.find( key );
         if ( existing != _mapPipelineRenderPass.end() )
             return existing->second;
 
-        VkRenderPass renderPass = createFromKey( device, spec );
+        VkRenderPass renderPass = createFromKey( device, passKey );
         if ( renderPass == VK_NULL_HANDLE )
             return VK_NULL_HANDLE;
         _mapPipelineRenderPass.emplace( key, renderPass );
         return renderPass;
     }
 
-    bool VulkanRHIRenderPassCache::ensureComposite( VkDevice device, const CompositeKey& key, const VulkanRenderPassKey& spec,
+    bool VulkanRHIRenderPassCache::ensureComposite( VkDevice device, const CompositeKey& key, const VulkanRenderPassKey& passKey,
                                                     const VkImageView* pAttachmentView, uint32 attachmentCount, uint32 width, uint32 height,
                                                     CompositeRecord& outRecord )
     {
@@ -206,7 +206,7 @@ namespace sw
             return false;
 
         CompositeRecord record{};
-        record._renderPass = createFromKey( device, spec );
+        record._renderPass = createFromKey( device, passKey );
         if ( record._renderPass == VK_NULL_HANDLE )
             return false;
 

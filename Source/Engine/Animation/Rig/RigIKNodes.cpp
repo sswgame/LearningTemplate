@@ -33,13 +33,13 @@ namespace sw
              * @brief 사슬의 관절 제한을 읽습니다. 형식은 `[{ "bone", "type": "Cone"|"Hinge", "swing_degrees", "twist_degrees", "axis", "min_degrees", "max_degrees" }]` 입니다.
              * @details 본 이름은 바인딩할 때 사슬 인덱스로 바꾼다(여기서는 이름과 값만 읽는다).
              */
-            struct LimitSpec
+            struct NamedJointLimit
             {
                 hashed_string _bone{};
                 RigJointLimit _limit{};
             };
 
-            [[nodiscard]] static bool parseLimits( RigXMLReader& reader, vector<LimitSpec>& outListSpec )
+            [[nodiscard]] static bool parseLimits( RigXMLReader& reader, vector<NamedJointLimit>& outListNamedLimit )
             {
                 const RigXMLList limits = reader.readArray( "limits", false );
                 if ( reader.isOk() == false )
@@ -55,17 +55,17 @@ namespace sw
                         reader.fail( "malformed limit (type is Cone or Hinge)" );
                         return false;
                     }
-                    LimitSpec spec{};
-                    spec._bone              = params._bone;
-                    spec._limit._type       = params._type;
-                    spec._limit._swingLimit = params._swingLimit.radians();
-                    spec._limit._twistLimit = params._twistLimit.radians();
-                    spec._limit._minAngle   = params._minAngle.radians();
-                    spec._limit._maxAngle   = params._maxAngle.radians();
-                    spec._limit._hingeAxis  = params._axis.normalize();
-                    if ( spec._limit._hingeAxis.getLengthSquared() < 0.5f )
-                        spec._limit._hingeAxis = float3::UnitX;
-                    outListSpec.push_back( spec );
+                    NamedJointLimit namedLimit{};
+                    namedLimit._bone              = params._bone;
+                    namedLimit._limit._type       = params._type;
+                    namedLimit._limit._swingLimit = params._swingLimit.radians();
+                    namedLimit._limit._twistLimit = params._twistLimit.radians();
+                    namedLimit._limit._minAngle   = params._minAngle.radians();
+                    namedLimit._limit._maxAngle   = params._maxAngle.radians();
+                    namedLimit._limit._hingeAxis  = params._axis.normalize();
+                    if ( namedLimit._limit._hingeAxis.getLengthSquared() < 0.5f )
+                        namedLimit._limit._hingeAxis = float3::UnitX;
+                    outListNamedLimit.push_back( namedLimit );
                 }
                 return true;
             }
@@ -97,31 +97,31 @@ namespace sw
             }
 
             /** @brief 제한 이름을 사슬 인덱스로 옮기고, 레퍼런스 회전과 본 축(본에서 다음 사슬 본으로 가는 방향, 본 자기 공간)을 채웁니다. */
-            [[nodiscard]] static bool bindLimits( const RigBindContext& context, const vector<LimitSpec>& listSpec, const vector<uint32>& listChainBone,
+            [[nodiscard]] static bool bindLimits( const RigBindContext& context, const vector<NamedJointLimit>& listNamedLimit, const vector<uint32>& listChainBone,
                                                   vector<RigJointLimit>& outListLimit )
             {
                 outListLimit.assign( listChainBone.size(), RigJointLimit{} );
-                if ( listSpec.empty() )
+                if ( listNamedLimit.empty() )
                 {
                     outListLimit.clear();
                     return true;
                 }
                 vector<float4x4> listReference;
                 computeReferenceModel( *context._pSkeleton, listReference );
-                for ( const LimitSpec& spec : listSpec )
+                for ( const NamedJointLimit& namedLimit : listNamedLimit )
                 {
                     uint32 bone = 0;
-                    if ( context.findBone( spec._bone, bone ) == false )
+                    if ( context.findBone( namedLimit._bone, bone ) == false )
                         return false;
                     const optional<size_t> chainFound = VectorUtil::findIndex( listChainBone, bone );
                     if ( chainFound.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "RigIKNodes.RigLimitBoneNot", "Rig '%#': limit bone '%#' is not in the chain", context._label, spec._bone.c_str() );
+                        SW_LOG_ERROR_ID( "RigIKNodes.RigLimitBoneNot", "Rig '%#': limit bone '%#' is not in the chain", context._label, namedLimit._bone.c_str() );
                         return false;
                     }
                     const size_t   chainIndex = *chainFound;
                     RigJointLimit& limit      = outListLimit[chainIndex];
-                    limit                     = spec._limit;
+                    limit                     = namedLimit._limit;
                     limit._referenceRotation  = context._pSkeleton->getBone( bone )._referencePose._rotation;
                     if ( chainIndex + 1 < listChainBone.size() )
                     {
@@ -247,7 +247,7 @@ namespace sw
                 _settings._tolerance      = _params._tolerance;
                 _settings._maxStepAngle   = _params._maxStep.radians();
                 bOk                       = reader.readNameList( "bones", _listBoneName, true ) && bOk;
-                bOk                       = bOk && RigIKNodesInternal::parseLimits( reader, _listLimitSpec );
+                bOk                       = bOk && RigIKNodesInternal::parseLimits( reader, _listNamedLimit );
                 if ( bOk && _listBoneName.size() < 2 )
                 {
                     reader.fail( "'bones' needs at least two bones" );
@@ -259,7 +259,7 @@ namespace sw
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
                 return context.findBones( _listBoneName, _listBone, true ) && context.findTarget( _params._target, _target ) &&
-                       RigIKNodesInternal::bindLimits( context, _listLimitSpec, _listBone, _listLimit );
+                       RigIKNodesInternal::bindLimits( context, _listNamedLimit, _listBone, _listLimit );
             }
 
             void evaluate( RigEvaluateContext& context ) override
@@ -280,14 +280,14 @@ namespace sw
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override { inoutListBone.insert( inoutListBone.end(), _listBone.begin(), _listBone.end() ); }
 
         private:
-            RigCCDChainParams                     _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            vector<hashed_string>                 _listBoneName{};
-            vector<RigIKNodesInternal::LimitSpec> _listLimitSpec{};
-            vector<uint32>                        _listBone{};
-            vector<RigJointLimit>                 _listLimit{};
-            RigChainSettings                      _settings{};
-            uint32                                _target{ 0 };
-            uint8                                 _bFABRIK{ SW_TRUE };
+            RigCCDChainParams                           _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            vector<hashed_string>                       _listBoneName{};
+            vector<RigIKNodesInternal::NamedJointLimit> _listNamedLimit{};
+            vector<uint32>                              _listBone{};
+            vector<RigJointLimit>                       _listLimit{};
+            RigChainSettings                            _settings{};
+            uint32                                      _target{ 0 };
+            uint8                                       _bFABRIK{ SW_TRUE };
         };
 
         /**

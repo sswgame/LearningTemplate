@@ -53,5 +53,12 @@
   {"old": "LayeredResourceIsNotSavedOverTheOriginal", "new": "LayeredAssetIsNotSavedOverTheOriginal", "why": "테스트 이름 — 콘텐츠는 Asset"},
   {"old": "ResourceSourceCarriesTheEngineCopy", "new": "AssetSourceCarriesTheEngineCopy", "why": "테스트 이름 — 콘텐츠는 Asset"},
   {"old": "DiskReadResolvesConditionsLikeTheResourceRead", "new": "DiskReadResolvesConditionsLikeTheAssetRead", "why": "테스트 이름 — 콘텐츠는 Asset"},
-  {"old": "RejectsOverridesOutsideBaseResources", "new": "RejectsOverridesOutsideBaseContent", "why": "테스트 이름 — 모드 덮어쓰기는 바탕 콘텐츠 안만"}
+  {"old": "RejectsOverridesOutsideBaseResources", "new": "RejectsOverridesOutsideBaseContent", "why": "테스트 이름 — 모드 덮어쓰기는 바탕 콘텐츠 안만"},
+  {"old": "StaticSamplerSpec", "new": "StaticSamplerDesc", "why": "정적 샘플러 표의 한 줄(필터 · 주소 모드) — 생성 상수 표는 Desc(D3D12_STATIC_SAMPLER_DESC), Spec 은 GAS 뜻만"},
+  {"old": "SamplerSpec", "new": "StaticSamplerDesc", "why": "정적 샘플러 표의 한 줄(Vulkan · WebGPU) — 생성 상수 표는 Desc, DX 쪽과 같은 이름", "allowExisting": true},
+  {"old": "arrSpec", "new": "arrSamplerDesc", "why": "정적 샘플러 표 — 생성 상수 표는 Desc"},
+  {"old": "LimitSpec", "new": "NamedJointLimit", "why": "본 이름과 관절 제한 — 바인딩 때 이름을 사슬 인덱스로 푼다(Spec 은 GAS 뜻만)"},
+  {"old": "_listLimitSpec", "new": "_listNamedLimit", "why": "NamedJointLimit 목록"},
+  {"old": "ColliderSpec", "new": "NamedCollider", "why": "본 · 목표 이름과 스프링 충돌체 — 바인딩 때 이름을 인덱스로 푼다(Spec 은 GAS 뜻만)"},
+  {"old": "_listColliderSpec", "new": "_listNamedCollider", "why": "NamedCollider 목록"}
 ]

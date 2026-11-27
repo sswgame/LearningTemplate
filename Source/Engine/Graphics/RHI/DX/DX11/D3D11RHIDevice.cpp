@@ -662,13 +662,13 @@ namespace sw
             // 깊이 상태는 PSO 마다 만든다(createPipelineState). 장치 전역 깊이 상태는 두지 않는다 — PSO 없는 드로우를 대신 그리는 길이 된다.
             // 정적 샘플러 세트 s9..s15. DX12 루트 시그니처 정적 샘플러(D3D12RHIDevice.cpp)와 같은 표다. 비교 샘플러(7)는
             // 에뮬 경로가 깊이를 직접 비교하므로 없다.
-            struct StaticSamplerSpec
+            struct StaticSamplerDesc
             {
                 D3D11_FILTER               _filter;
                 D3D11_TEXTURE_ADDRESS_MODE _address;
                 uint32                     _anisotropy;
             };
-            const StaticSamplerSpec arrSpec[shaderslot::kStaticSamplerArrayCount] = {
+            const StaticSamplerDesc arrSamplerDesc[shaderslot::kStaticSamplerArrayCount] = {
                 {D3D11_FILTER_MIN_MAG_MIP_LINEAR,   D3D11_TEXTURE_ADDRESS_WRAP, 1}, // LINEAR_WRAP
                 {D3D11_FILTER_MIN_MAG_MIP_LINEAR,  D3D11_TEXTURE_ADDRESS_CLAMP, 1}, // LINEAR_CLAMP
                 { D3D11_FILTER_MIN_MAG_MIP_POINT,   D3D11_TEXTURE_ADDRESS_WRAP, 1}, // POINT_WRAP
@@ -680,11 +680,11 @@ namespace sw
             for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerArrayCount; ++samplerIndex )
             {
                 D3D11_SAMPLER_DESC staticDesc{};
-                staticDesc.Filter         = arrSpec[samplerIndex]._filter;
-                staticDesc.AddressU       = arrSpec[samplerIndex]._address;
-                staticDesc.AddressV       = arrSpec[samplerIndex]._address;
-                staticDesc.AddressW       = arrSpec[samplerIndex]._address;
-                staticDesc.MaxAnisotropy  = arrSpec[samplerIndex]._anisotropy;
+                staticDesc.Filter         = arrSamplerDesc[samplerIndex]._filter;
+                staticDesc.AddressU       = arrSamplerDesc[samplerIndex]._address;
+                staticDesc.AddressV       = arrSamplerDesc[samplerIndex]._address;
+                staticDesc.AddressW       = arrSamplerDesc[samplerIndex]._address;
+                staticDesc.MaxAnisotropy  = arrSamplerDesc[samplerIndex]._anisotropy;
                 staticDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
                 staticDesc.MinLOD         = 0.0f;
                 staticDesc.MaxLOD         = D3D11_FLOAT32_MAX;
