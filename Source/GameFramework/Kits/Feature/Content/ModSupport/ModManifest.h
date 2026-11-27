@@ -28,6 +28,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLNode;
 
     /**
@@ -163,12 +164,12 @@ namespace sw
 
     private:
         /** @brief `<Dependency>` 한 줄을 읽습니다(카탈로그 표의 손 읽기, `parseXMLText`). */
-        [[nodiscard]] bool readDependency( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool readDependency( const XMLNode& node, ValidationContext& context );
         /** @brief `<Conflict>` 한 줄을 읽습니다. */
-        [[nodiscard]] bool readConflict( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool readConflict( const XMLNode& node, ValidationContext& context );
         /** @brief `<Override>` 한 줄을 읽습니다(정규형 기본 에셋 id 만). */
-        [[nodiscard]] bool readOverride( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool readOverride( const XMLNode& node, ValidationContext& context );
         /** @brief `<Layer>` 한 줄을 읽습니다(정규형 기본 에셋 id 만, 덮어쓰기와 겹치지 않는다). */
-        [[nodiscard]] bool readLayer( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool readLayer( const XMLNode& node, ValidationContext& context );
     };
 } // namespace sw

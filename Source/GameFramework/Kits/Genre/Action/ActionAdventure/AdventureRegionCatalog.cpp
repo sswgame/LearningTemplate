@@ -24,11 +24,11 @@ namespace sw
             {
                 if ( region.contains( point ) )
                     return true;
-                context.addError( "Adventure.RegionPointOutside", "%# (%#, %#) is outside the region bounds", pWhat, point._x, point._y );
+                context.addError( "Adventure.RegionPointOutside", "<Region id=\"%#\">: %# (%#, %#) is outside the region bounds", region._id.c_str(), pWhat, point._x, point._y );
                 return false;
             }
 
-            /** @brief `<Camp id at/>` · `<Beacon id at/>` 를 읽습니다. 한 지역에 하나씩입니다. 칸 읽기(XMLFields)에는 문맥의 출처 이름을 준다. */
+            /** @brief `<Camp id at/>` · `<Beacon id at/>` 를 읽습니다. 한 지역에 하나씩입니다. */
             [[nodiscard]] static bool readSite( const XMLNode& node, ValidationContext& context, AdventureSiteDef& outSite )
             {
                 if ( outSite.isSet() )
@@ -37,7 +37,7 @@ namespace sw
                     return false;
                 }
                 AdventureSiteAttributeDef def;
-                if ( XMLFields::readProperties( node, def, context.getSourceLabel() ) == false )
+                if ( XMLFields::readProperties( node, def, context ) == false )
                     return false;
                 outSite._id       = def._id;
                 outSite._position = def._at;
@@ -45,10 +45,10 @@ namespace sw
             }
 
             /** @brief `<Hall monster at/>` · `<Boss monster at/>` 한 줄을 읽습니다. */
-            [[nodiscard]] static bool readSpawn( const XMLNode& node, string_view where, vector<AdventureSpawnDef>& outListSpawn )
+            [[nodiscard]] static bool readSpawn( const XMLNode& node, ValidationContext& context, vector<AdventureSpawnDef>& outListSpawn )
             {
                 AdventureSpawnAttributeDef def;
-                if ( XMLFields::readProperties( node, def, where ) == false )
+                if ( XMLFields::readProperties( node, def, context ) == false )
                     return false;
                 AdventureSpawnDef spawn;
                 spawn._monsterID = def._monster;
@@ -65,32 +65,25 @@ namespace sw
         { return region.contains( position ); } );
     }
 
-    uint32 AdventureRegionCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 AdventureRegionCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<AdventureRegionCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&AdventureRegionCatalog::loadRegion>( "Region" ),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool AdventureRegionCatalog::loadRegion( const XMLNode& node, string_view sourceName )
+    bool AdventureRegionCatalog::loadRegion( const XMLNode& node, ValidationContext& context )
     {
-        using Internal = AdventureRegionCatalogInternal;
-        ValidationContext context( sourceName );
-        const utf8*       pID = XMLReadUtil::findRequiredID( node, context );
+        using Internal  = AdventureRegionCatalogInternal;
+        const utf8* pID = XMLReadUtil::findRequiredID( node, context );
         if ( pID == nullptr )
-        {
-            (void)context.report();
             return false;
-        }
-        StringBuilder<constant::buffer::kMax1024> whereBuilder;
-        whereBuilder.appendFormat( "%# <Region id=\"%#\">", sourceName, pID );
-        const string where( whereBuilder.view() );
-        context.setSource( 0, where ); // 이 지역의 결과는 어느 지역인지 머리에 단다
         // 속성은 리플렉션 칸이다 — 빠진 경계 · 일어설 자리는 XMLFields.RequiredFieldMissing, 깨진 `x,z` 는 XMLFields.ValueUnreadable 로 이름과 함께 알린다.
+        // 이 지역의 결과는 글에 지역 id 를 단다(출처 이름은 파일이다).
         AdventureRegionAttributeDef attribute;
-        bool                        bValid = XMLFields::readProperties( node, attribute, where );
+        bool                        bValid = XMLFields::readProperties( node, attribute, context );
         AdventureRegionDef          region;
         region._id      = attribute._id.empty() ? hashed_string( pID ) : attribute._id;
         region._name    = attribute._name.empty() ? string( pID ) : attribute._name;
@@ -99,7 +92,7 @@ namespace sw
         region._respawn = attribute._respawn;
         if ( bValid && ( region._min._x >= region._max._x || region._min._y >= region._max._y ) )
         {
-            context.addError( "Adventure.RegionEmptyBounds", "min must be below max on both axes" );
+            context.addError( "Adventure.RegionEmptyBounds", "<Region id=\"%#\">: min must be below max on both axes", pID );
             bValid = false;
         }
         bValid = bValid && Internal::validateInside( region, region._respawn, "respawn", context );
@@ -114,12 +107,12 @@ namespace sw
             else if ( name == "Beacon" )
                 bValid = Internal::readSite( child, context, region._beacon ) && Internal::validateInside( region, region._beacon._position, "beacon", context );
             else if ( name == "Hall" )
-                bValid = Internal::readSpawn( child, where, region._listHallSpawn ) && Internal::validateInside( region, region._listHallSpawn.back()._position, "hall spawn", context );
+                bValid = Internal::readSpawn( child, context, region._listHallSpawn ) && Internal::validateInside( region, region._listHallSpawn.back()._position, "hall spawn", context );
             else if ( name == "Boss" )
-                bValid = Internal::readSpawn( child, where, region._listBossSpawn ) && Internal::validateInside( region, region._listBossSpawn.back()._position, "boss spawn", context );
+                bValid = Internal::readSpawn( child, context, region._listBossSpawn ) && Internal::validateInside( region, region._listBossSpawn.back()._position, "boss spawn", context );
             else
             {
-                context.addError( "Adventure.RegionUnknownChild", "unknown child <%#>", name );
+                context.addError( "Adventure.RegionUnknownChild", "<Region id=\"%#\">: unknown child <%#>", pID, name );
                 bValid = false;
             }
         }
@@ -133,7 +126,6 @@ namespace sw
         }
         if ( bValid == false )
             context.addError( "Adventure.RegionSkipped", "invalid fields - the region is skipped" );
-        (void)context.report(); // 이름 목록의 빈 이름(Xml.EmptyNameSpelled)은 지역을 막지 않는다
         return bValid && add( region ) >= 0;
     }
 } // namespace sw

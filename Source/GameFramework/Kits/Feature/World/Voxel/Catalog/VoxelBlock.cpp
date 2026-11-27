@@ -21,14 +21,14 @@ namespace sw
             static constexpr size_t kMaxBlockCount = 255;
 
             /** @brief 면 칸 속성 @p pName 을 정수로 읽습니다. 없으면 false 이고, 있는데 정수가 아니면 오류를 남기고 @p inoutbValid 를 false 로 바꿉니다. */
-            [[nodiscard]] static bool readTile( const XMLNode& node, const utf8* pName, string_view sourceName, int32& outTile, bool& inoutbValid )
+            [[nodiscard]] static bool readTile( const XMLNode& node, const utf8* pName, ValidationContext& context, int32& outTile, bool& inoutbValid )
             {
                 const utf8* pText = node.findAttribute( pName );
                 if ( pText == nullptr )
                     return false;
                 if ( StringUtil::parseInt( pText, outTile ) == false )
                 {
-                    SW_LOG_ERROR_ID( "VoxelBlockCatalog.BlockNotInteger", "%#: block '%#' has %#=\"%#\" that is not an integer", sourceName, node.findAttribute( "id" ), pName, pText );
+                    context.addError( "VoxelBlockCatalog.BlockNotInteger", "block '%#' has %#=\"%#\" that is not an integer", node.findAttribute( "id" ), pName, pText );
                     inoutbValid = false;
                 }
                 return true;
@@ -128,11 +128,11 @@ namespace sw
         return canDraw();
     }
 
-    uint32 VoxelBlockCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 VoxelBlockCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         VoxelBlockCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, sourceName ) == false )
+        if ( root.readProperties( rootDef, context ) == false )
             return 0;
         _atlasColumns                          = rootDef._atlasColumns;
         _atlasRows                             = rootDef._atlasRows;
@@ -142,23 +142,23 @@ namespace sw
             Element::of<&VoxelBlockCatalog::loadBlock>( "Block" ),
         };
         // 얻는 블록(`drop`)이 같은 카탈로그의 블록인지는 참조 표(`datacatalogreferences.xml`)가 본다 — 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool VoxelBlockCatalog::loadBlock( const XMLNode& node, string_view sourceName )
+    bool VoxelBlockCatalog::loadBlock( const XMLNode& node, ValidationContext& context )
     {
         using Internal = VoxelBlockInternal;
         VoxelBlockDef block;
-        bool          bValid = XMLFields::readProperties( node, block, sourceName, { "tile", "top", "bottom", "side" } );
+        bool          bValid = XMLFields::readProperties( node, block, context, { "tile", "top", "bottom", "side" } );
         // 면은 `tile` 하나 또는 `top` · `bottom` · `side` 셋이다. 빠진 면을 다른 면 값으로 채우지 않는다.
         int32      tile    = 0;
         int32      top     = 0;
         int32      bottom  = 0;
         int32      side    = 0;
-        const bool bTile   = Internal::readTile( node, "tile", sourceName, tile, bValid );
-        const bool bTop    = Internal::readTile( node, "top", sourceName, top, bValid );
-        const bool bBottom = Internal::readTile( node, "bottom", sourceName, bottom, bValid );
-        const bool bSide   = Internal::readTile( node, "side", sourceName, side, bValid );
+        const bool bTile   = Internal::readTile( node, "tile", context, tile, bValid );
+        const bool bTop    = Internal::readTile( node, "top", context, top, bValid );
+        const bool bBottom = Internal::readTile( node, "bottom", context, bottom, bValid );
+        const bool bSide   = Internal::readTile( node, "side", context, side, bValid );
         if ( bTile && ( bTop || bBottom || bSide ) == false )
         {
             top    = tile;
@@ -167,7 +167,7 @@ namespace sw
         }
         else if ( bTile || ( bTop && bBottom && bSide ) == false )
         {
-            SW_LOG_ERROR_ID( "VoxelBlockCatalog.BlockNeedsEitherTile", "%#: block '%#' needs either tile=\"...\" alone or all of top, bottom and side", sourceName, block._id.c_str() );
+            context.addError( "VoxelBlockCatalog.BlockNeedsEitherTile", "block '%#' needs either tile=\"...\" alone or all of top, bottom and side", block._id.c_str() );
             bValid = false;
         }
         const int32 tileCount = _atlasColumns * _atlasRows;
@@ -175,7 +175,7 @@ namespace sw
         {
             if ( faceTile < 0 || faceTile >= tileCount )
             {
-                SW_LOG_ERROR_ID( "VoxelBlockCatalog.BlockUsesTileOutside", "%#: block '%#' uses tile %# outside the %#x%# atlas", sourceName, block._id.c_str(), faceTile, _atlasColumns, _atlasRows );
+                context.addError( "VoxelBlockCatalog.BlockUsesTileOutside", "block '%#' uses tile %# outside the %#x%# atlas", block._id.c_str(), faceTile, _atlasColumns, _atlasRows );
                 bValid = false;
             }
         }

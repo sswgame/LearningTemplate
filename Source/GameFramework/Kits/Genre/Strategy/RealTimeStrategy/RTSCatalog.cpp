@@ -31,34 +31,34 @@ namespace sw
         }
     }
 
-    uint32 RTSCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 RTSCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         RTSCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, sourceName ) )
+        if ( root.readProperties( rootDef, context ) )
             _supplyMax = rootDef._supplyMax;
         using Element                          = XMLCatalogElement<RTSCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&RTSCatalog::loadRules>( "Rules" ),
             Element::of<&RTSCatalog::loadUnit>( "Unit" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         // 규칙은 데이터에만 있다 — 한 번도 `<Rules>` 를 읽지 못한 카탈로그는 로드 실패다(월드가 C++ 기본값으로 열리지 않는다, 감사 K-4).
         if ( _rulesCount == 0 )
         {
-            SW_LOG_ERROR_ID( "RTSCatalog.RulesMissing", "%#: <RTSCatalog> needs one <Rules .../> line (every rule value is data)", sourceName );
+            context.addError( "RTSCatalog.RulesMissing", "<RTSCatalog> needs one <Rules .../> line (every rule value is data)" );
             return 0;
         }
         // 생산자 · 선행 유닛은 참조 표(`engine/settings/datacatalogreferences.xml`)가 보고 없으면 로드를 멈춘다(예전에는 오류만 남기고 로드가 성공했다).
         return result._loadedCount;
     }
 
-    bool RTSCatalog::loadRules( const XMLNode& node, string_view sourceName )
+    bool RTSCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
         RTSSettings rules;
-        if ( XMLFields::readProperties( node, rules, sourceName ) == false )
+        if ( XMLFields::readProperties( node, rules, context ) == false )
         {
-            SW_LOG_ERROR_ID( "RTSCatalog.RulesInvalid", "%#: <Rules> has missing or out-of-range values", sourceName );
+            context.addError( "RTSCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );
             return false;
         }
         _rules = rules; // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다 — 칸 일부만 두지 않는다
@@ -66,10 +66,10 @@ namespace sw
         return true;
     }
 
-    bool RTSCatalog::loadUnit( const XMLNode& node, string_view sourceName )
+    bool RTSCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
     {
         RTSUnitDef def;
-        bool       bValid = XMLFields::readProperties( node, def, sourceName, { "targets" } );
+        bool       bValid = XMLFields::readProperties( node, def, context, { "targets" } );
         // 공격 대상은 적었으면 그것만이다(적지 않으면 지상). 모르는 이름은 오류다.
         const string_view targets = node.getAttributeText( "targets" );
         if ( targets.empty() == false )
@@ -83,7 +83,7 @@ namespace sw
                     def._bTargetsAir = true;
                 else
                 {
-                    SW_LOG_ERROR_ID( "RTSCatalog.UnknownTargetGroundAir", "%#: '%#' has an unknown target '%#' (Ground, Air)", sourceName, def._id.c_str(), token );
+                    context.addError( "RTSCatalog.UnknownTargetGroundAir", "'%#' has an unknown target '%#' (Ground, Air)", def._id.c_str(), token );
                     bValid = false;
                 }
             } );

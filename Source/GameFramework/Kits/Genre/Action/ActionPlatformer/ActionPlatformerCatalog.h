@@ -245,13 +245,13 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "ActionPlatformer"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadGrading( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadStage( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadCombo( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadPattern( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadGrading( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadStage( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadCombo( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadPattern( const XMLNode& node, ValidationContext& context );
         /** @brief `<Motor>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool loadMotor( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadMotor( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<ActionStageDef>   _stageCatalog;

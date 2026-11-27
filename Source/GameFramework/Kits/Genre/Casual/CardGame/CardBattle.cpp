@@ -38,7 +38,7 @@ namespace sw
             }
 
             /** @brief 원소의 쉼표 목록 속성 @p pAttribute(`종류:양`)를 읽습니다. 읽을 수 없는 칸이 있으면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool readEffects( const XMLNode& node, const utf8* pAttribute, const hashed_string& id, string_view sourceName, vector<CardBattleEffect>& outListEffect )
+            [[nodiscard]] static bool readEffects( const XMLNode& node, const utf8* pAttribute, const hashed_string& id, ValidationContext& context, vector<CardBattleEffect>& outListEffect )
             {
                 bool bValid = true;
                 XMLReadUtil::forEachNamedNumber( node.getAttributeText( pAttribute ), 0, XMLReadUtil::MissingValue::Reject,
@@ -51,7 +51,7 @@ namespace sw
                         outListEffect.push_back( effect );
                     else
                     {
-                        SW_LOG_ERROR_ID( "CardBattle.CardUnreadableEffect", "%#: '%#' has an unreadable effect '%#'", sourceName, id.c_str(), token );
+                        context.addError( "CardBattle.CardUnreadableEffect", "'%#' has an unreadable effect '%#'", id.c_str(), token );
                         bValid = false;
                     }
                 } );
@@ -83,7 +83,7 @@ namespace sw
     {
     }
 
-    uint32 CardBattleCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 CardBattleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 카드는 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<CardBattleCatalog>;
@@ -92,22 +92,22 @@ namespace sw
             Element::of<&CardBattleCatalog::_deckCatalog>( "Deck" ).uncounted(),
             Element::of<&CardBattleCatalog::loadEnemy>( "Enemy" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool CardBattleCatalog::loadCard( const XMLNode& node, string_view sourceName )
+    bool CardBattleCatalog::loadCard( const XMLNode& node, ValidationContext& context )
     {
         CardBattleCardDef def;
-        const bool        bRead    = XMLFields::readProperties( node, def, sourceName, { "effects" } );
-        const bool        bEffects = CardBattleInternal::readEffects( node, "effects", def._id, sourceName, def._listEffect );
+        const bool        bRead    = XMLFields::readProperties( node, def, context, { "effects" } );
+        const bool        bEffects = CardBattleInternal::readEffects( node, "effects", def._id, context, def._listEffect );
         return bRead && bEffects && add( def ) >= 0;
     }
 
-    bool CardBattleCatalog::loadEnemy( const XMLNode& node, string_view sourceName )
+    bool CardBattleCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
     {
         CardBattleEnemyDef def;
-        const bool         bRead    = XMLFields::readProperties( node, def, sourceName, { "intents" } );
-        const bool         bIntents = CardBattleInternal::readEffects( node, "intents", def._id, sourceName, def._listIntent );
+        const bool         bRead    = XMLFields::readProperties( node, def, context, { "intents" } );
+        const bool         bIntents = CardBattleInternal::readEffects( node, "intents", def._id, context, def._listIntent );
         return bRead && bIntents && _enemyCatalog.add( def ) >= 0;
     }
 

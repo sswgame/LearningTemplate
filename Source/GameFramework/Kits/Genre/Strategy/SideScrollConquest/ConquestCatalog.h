@@ -243,12 +243,12 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "ConquestCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadRules( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadStart( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadUnit( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadBuilding( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadSite( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadRules( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadStart( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadUnit( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadBuilding( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSite( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<ConquestBuildingDef> _buildingCatalog;

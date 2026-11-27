@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    class ValidationContext;
     class XMLDocument;
     class XMLNode;
 
@@ -65,6 +66,6 @@ namespace sw
 
     private:
         /** @brief `<Overridable prefix>` 또는 `<Overridable path>` 한 줄을 읽습니다(카탈로그 표의 손 읽기, `parseXMLText`). */
-        [[nodiscard]] bool readOverridable( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool readOverridable( const XMLNode& node, ValidationContext& context );
     };
 } // namespace sw

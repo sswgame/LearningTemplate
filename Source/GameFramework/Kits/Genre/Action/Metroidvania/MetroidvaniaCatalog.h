@@ -287,12 +287,12 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "Metroidvania"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadRules( const XMLNode& root, string_view sourceName );
-        [[nodiscard]] bool           loadAbility( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadCharm( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadPickup( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadEnemy( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadRules( const XMLNode& root, ValidationContext& context );
+        [[nodiscard]] bool           loadAbility( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadCharm( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadPickup( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MetroidvaniaAbilityDef>   _abilityCatalog;

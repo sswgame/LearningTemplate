@@ -41,7 +41,7 @@ namespace sw
     {
     }
 
-    uint32 ActionPlatformerCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 ActionPlatformerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<ActionPlatformerCatalog>;
@@ -54,28 +54,28 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::_parryRules>( "Parry" ),
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         // 등급표는 점수를 등급으로 바꾸는 유일한 근거다 — 코드가 대신 정한 표를 쓰지 않는다.
         if ( _grading._listGrade.empty() )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformerCatalog.NeedsGradingLeastOne", "%#: needs <Grading> with at least one <Grade id=\"..\" min=\"..\"/>", sourceName );
+            context.addError( "ActionPlatformerCatalog.NeedsGradingLeastOne", "needs <Grading> with at least one <Grade id=\"..\" min=\"..\"/>" );
             return 0;
         }
         // 몸의 움직임 규칙도 데이터에만 있다 — 게임이 C++ 기본값으로 몸을 열 길이 없다(감사 K-4).
         if ( _motorCount == 0 )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformerCatalog.MotorMissing", "%#: needs one <Motor .../> line (every movement rule value is data)", sourceName );
+            context.addError( "ActionPlatformerCatalog.MotorMissing", "needs one <Motor .../> line (every movement rule value is data)" );
             return 0;
         }
         return result._loadedCount;
     }
 
-    bool ActionPlatformerCatalog::loadMotor( const XMLNode& node, string_view sourceName )
+    bool ActionPlatformerCatalog::loadMotor( const XMLNode& node, ValidationContext& context )
     {
         PlatformerSettings motor;
-        if ( XMLFields::readProperties( node, motor, sourceName ) == false )
+        if ( XMLFields::readProperties( node, motor, context ) == false )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformerCatalog.MotorInvalid", "%#: <Motor> has missing or out-of-range values", sourceName );
+            context.addError( "ActionPlatformerCatalog.MotorInvalid", "<Motor> has missing or out-of-range values" );
             return false;
         }
         _motorSettings = motor; // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다 — 칸 일부만 두지 않는다
@@ -83,19 +83,19 @@ namespace sw
         return true;
     }
 
-    bool ActionPlatformerCatalog::loadGrading( const XMLNode& node, string_view sourceName )
+    bool ActionPlatformerCatalog::loadGrading( const XMLNode& node, ValidationContext& context )
     {
         ActionGradingRules grading;
-        bool               bValid = XMLFields::readProperties( node, grading, sourceName );
-        bValid                    = GameDataXML::readChildrenInto( node, "Grade", sourceName, grading._listGrade ) && bValid;
+        bool               bValid = XMLFields::readProperties( node, grading, context );
+        bValid                    = GameDataXML::readChildrenInto( node, "Grade", context, grading._listGrade ) && bValid;
         if ( grading._listGrade.empty() )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformerCatalog.GradingNeedsLeastOne", "%#: <Grading> needs at least one <Grade>", sourceName );
+            context.addError( "ActionPlatformerCatalog.GradingNeedsLeastOne", "<Grading> needs at least one <Grade>" );
             bValid = false;
         }
         if ( grading._timeWeight + grading._hitWeight + grading._collectWeight <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformerCatalog.GradingWeightsTimeHits", "%#: <Grading> weights (time, hits, collect) are all zero", sourceName );
+            context.addError( "ActionPlatformerCatalog.GradingWeightsTimeHits", "<Grading> weights (time, hits, collect) are all zero" );
             bValid = false;
         }
         if ( bValid == false )
@@ -105,10 +105,10 @@ namespace sw
         return true;
     }
 
-    bool ActionPlatformerCatalog::loadStage( const XMLNode& node, string_view sourceName )
+    bool ActionPlatformerCatalog::loadStage( const XMLNode& node, ValidationContext& context )
     {
         ActionStageDef stage;
-        if ( XMLFields::readProperties( node, stage, sourceName ) == false )
+        if ( XMLFields::readProperties( node, stage, context ) == false )
             return false;
         // 비밀이 겹치면 다 모아도 수집 점수가 만점이 못 되고, 체크포인트가 겹치면 뒤의 것을 영영 지나지 못한다.
         for ( const vector<hashed_string>* pList : { &stage._listCheckpoint, &stage._listSecret } )
@@ -116,40 +116,40 @@ namespace sw
             const hashed_string* pDuplicate = VectorUtil::findDuplicate( *pList );
             if ( pDuplicate != nullptr )
             {
-                SW_LOG_ERROR_ID( "ActionPlatformerCatalog.StageDuplicateName", "%#: <Stage id=\"%#\"> lists '%#' twice", sourceName, stage._id.c_str(), pDuplicate->c_str() );
+                context.addError( "ActionPlatformerCatalog.StageDuplicateName", "<Stage id=\"%#\"> lists '%#' twice", stage._id.c_str(), pDuplicate->c_str() );
                 return false;
             }
         }
         // 부활 규칙은 스테이지마다 다르다(체크포인트 · 제자리 · 스폰 지점) — 적힌 `<Respawn>` 이 틀리면 그 스테이지를 넣지 않는다.
         const XMLNode respawnNode = node.findChild( "Respawn" );
-        if ( respawnNode && RespawnRules::readXML( respawnNode, sourceName, stage._respawn ) == false )
+        if ( respawnNode && RespawnRules::readXML( respawnNode, context, stage._respawn ) == false )
             return false;
         (void)_stageCatalog.add( stage );
         return true;
     }
 
-    bool ActionPlatformerCatalog::loadCombo( const XMLNode& node, string_view sourceName )
+    bool ActionPlatformerCatalog::loadCombo( const XMLNode& node, ValidationContext& context )
     {
         ActionComboDef combo;
-        if ( XMLFields::readProperties( node, combo, sourceName ) == false )
+        if ( XMLFields::readProperties( node, combo, context ) == false )
             return false;
         if ( combo._listMove.empty() )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformerCatalog.ComboIdNeedsMoves", "%#: <Combo id=\"%#\"> needs moves=\"...\" with at least one move", sourceName, combo._id.c_str() );
+            context.addError( "ActionPlatformerCatalog.ComboIdNeedsMoves", "<Combo id=\"%#\"> needs moves=\"...\" with at least one move", combo._id.c_str() );
             return false;
         }
         (void)_comboCatalog.add( combo );
         return true;
     }
 
-    bool ActionPlatformerCatalog::loadPattern( const XMLNode& node, string_view sourceName )
+    bool ActionPlatformerCatalog::loadPattern( const XMLNode& node, ValidationContext& context )
     {
         ActionPatternDef pattern;
-        bool             bValid = XMLFields::readProperties( node, pattern, sourceName );
-        bValid                  = GameDataXML::readChildrenInto( node, "State", sourceName, pattern._listState ) && bValid;
+        bool             bValid = XMLFields::readProperties( node, pattern, context );
+        bValid                  = GameDataXML::readChildrenInto( node, "State", context, pattern._listState ) && bValid;
         if ( pattern._listState.empty() )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformerCatalog.PatternIdNoState", "%#: <Pattern id=\"%#\"> has no <State>", sourceName, pattern._id.c_str() );
+            context.addError( "ActionPlatformerCatalog.PatternIdNoState", "<Pattern id=\"%#\"> has no <State>", pattern._id.c_str() );
             bValid = false;
         }
         // 같은 id 의 상태는 뒤의 것에 영영 가지 못한다.
@@ -161,7 +161,7 @@ namespace sw
         const hashed_string* pDuplicateState = VectorUtil::findDuplicate( listStateID );
         if ( pDuplicateState != nullptr )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformerCatalog.PatternDuplicateState", "%#: <Pattern id=\"%#\"> has two states named '%#'", sourceName, pattern._id.c_str(), pDuplicateState->c_str() );
+            context.addError( "ActionPlatformerCatalog.PatternDuplicateState", "<Pattern id=\"%#\"> has two states named '%#'", pattern._id.c_str(), pDuplicateState->c_str() );
             bValid = false;
         }
         // 시작 · 이어지는 상태 이름은 참조 표(`datacatalogreferences.xml` 의 `ActionPlatformer` — 같은 패턴 안, inEntry)가 본다. 틀리면 카탈로그 읽기와 쿠킹이 실패한다.

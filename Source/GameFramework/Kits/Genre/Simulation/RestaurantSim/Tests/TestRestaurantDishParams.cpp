@@ -2,6 +2,7 @@
 
 #include "Core/TestFramework/TestFramework.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -21,8 +22,10 @@ SW_TEST_CASE( XMLFieldsNumberListTest, ReadsEveryToken )
     StringBuilder<constant::buffer::kMax256> text;
     text.appendFormat( "%#quality=\"3, 1;2\"/>", kDishHead );
     SW_REQUIRE_TRUE( document.parse( text.view() ) );
-    DishDef dish;
-    SW_REQUIRE_TRUE( XMLFields::readProperties( document.getRoot(), dish, "test" ) );
+    DishDef               dish;
+    sw::ValidationContext context( "test" );
+    SW_REQUIRE_TRUE( XMLFields::readProperties( document.getRoot(), dish, context ) );
+    (void)context.report();
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( dish._listQualityLevel.size() ) );
     SW_EXPECT_EQUAL( 3, dish._listQualityLevel[0] );
     SW_EXPECT_EQUAL( 2, dish._listQualityLevel[2] );
@@ -37,8 +40,10 @@ SW_TEST_CASE( XMLFieldsNumberListTest, RejectsAnElementOutOfRange )
     StringBuilder<constant::buffer::kMax256> text;
     text.appendFormat( "%#quality=\"1, 0\"/>", kDishHead );
     SW_REQUIRE_TRUE( document.parse( text.view() ) );
-    DishDef dish;
-    SW_EXPECT_FALSE( XMLFields::readProperties( document.getRoot(), dish, "test" ) );
+    DishDef               dish;
+    sw::ValidationContext context( "test" );
+    SW_EXPECT_FALSE( XMLFields::readProperties( document.getRoot(), dish, context ) );
+    (void)context.report();
 }
 
 // 읽지 못한 낱말은 건너뛰지 않고 오류다.
@@ -49,6 +54,8 @@ SW_TEST_CASE( XMLFieldsNumberListTest, RejectsAnUnreadableToken )
     StringBuilder<constant::buffer::kMax256> text;
     text.appendFormat( "%#quality=\"1, x\"/>", kDishHead );
     SW_REQUIRE_TRUE( document.parse( text.view() ) );
-    DishDef dish;
-    SW_EXPECT_FALSE( XMLFields::readProperties( document.getRoot(), dish, "test" ) );
+    DishDef               dish;
+    sw::ValidationContext context( "test" );
+    SW_EXPECT_FALSE( XMLFields::readProperties( document.getRoot(), dish, context ) );
+    (void)context.report();
 }

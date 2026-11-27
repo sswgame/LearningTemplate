@@ -398,63 +398,63 @@ namespace sw
     // 카탈로그
     // ------------------------------------------------------------------------------
 
-    uint32 KartTrackCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 KartTrackCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 트랙을 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<KartTrackCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&KartTrackCatalog::loadTrack>( "Track" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool KartTrackCatalog::loadTrack( const XMLNode& trackNode, string_view sourceName )
+    bool KartTrackCatalog::loadTrack( const XMLNode& trackNode, ValidationContext& context )
     {
         KartTrackDef def;
-        bool         bValid = XMLFields::readProperties( trackNode, def, sourceName );
+        bool         bValid = XMLFields::readProperties( trackNode, def, context );
         for ( XMLNode node = trackNode.findChild(); node; node = node.findNextSibling() )
         {
             const string_view name = node.getName() != nullptr ? string_view( node.getName() ) : string_view{};
             if ( name == "Point" )
             {
                 KartTrackPointDef point;
-                bValid = XMLFields::readProperties( node, point, sourceName ) && bValid;
+                bValid = XMLFields::readProperties( node, point, context ) && bValid;
                 def._listControlPoint.push_back( float3{ point._x, point._y, point._z } );
             }
             else if ( name == "Checkpoint" )
             {
                 KartCheckpointDef checkpoint;
-                bValid = XMLFields::readProperties( node, checkpoint, sourceName ) && bValid;
+                bValid = XMLFields::readProperties( node, checkpoint, context ) && bValid;
                 def._listCheckpoint.push_back( checkpoint._at );
             }
             else if ( name == "ItemBox" )
             {
                 KartItemBoxDef box;
-                bValid = XMLFields::readProperties( node, box, sourceName ) && bValid;
+                bValid = XMLFields::readProperties( node, box, context ) && bValid;
                 def._listItemBox.push_back( box );
             }
             else if ( name == "BoostPad" )
             {
                 KartBoostPadDef pad;
-                bValid = XMLFields::readProperties( node, pad, sourceName ) && bValid;
+                bValid = XMLFields::readProperties( node, pad, context ) && bValid;
                 def._listBoostPad.push_back( pad );
             }
             else if ( name == "Surface" )
             {
                 KartSurfaceZoneDef zone;
-                bValid = XMLFields::readProperties( node, zone, sourceName ) && bValid;
+                bValid = XMLFields::readProperties( node, zone, context ) && bValid;
                 def._listSurfaceZone.push_back( zone );
             }
             else
             {
-                SW_LOG_ERROR_ID( "KartTrack.TrackUnknownChild", "%#: track '%#' has an unknown child <%#>", sourceName, def._id.c_str(), name );
+                context.addError( "KartTrack.TrackUnknownChild", "track '%#' has an unknown child <%#>", def._id.c_str(), name );
                 bValid = false;
             }
         }
         if ( def._listControlPoint.size() < 3 )
         {
-            SW_LOG_ERROR_ID( "KartTrack.TrackNeedsMorePoint", "%#: track '%#' needs 3 or more <Point>", sourceName, def._id.c_str() );
+            context.addError( "KartTrack.TrackNeedsMorePoint", "track '%#' needs 3 or more <Point>", def._id.c_str() );
             bValid = false;
         }
         if ( bValid )

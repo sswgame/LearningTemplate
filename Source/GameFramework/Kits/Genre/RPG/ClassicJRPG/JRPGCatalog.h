@@ -294,12 +294,12 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "JRPGCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
-        [[nodiscard]] bool           loadClass( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadCombo( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadManual( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadEnemy( const XMLNode& node, string_view sourceName );
-        [[nodiscard]] bool           loadArea( const XMLNode& node, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadClass( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadCombo( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadManual( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadArea( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<JRPGClassDef>  _classCatalog;

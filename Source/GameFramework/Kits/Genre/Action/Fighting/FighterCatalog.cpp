@@ -92,7 +92,7 @@ namespace sw
                 if ( pMoveID == nullptr )
                     return false;
                 FighterMove                     move;
-                bool                            bValid   = XMLFields::readProperties( node, move, context.getSourceLabel(), { "id", "frames", "command", "priority", "maxGap", "from", "breakButtons" } );
+                bool                            bValid   = XMLFields::readProperties( node, move, context, { "id", "frames", "command", "priority", "maxGap", "from", "breakButtons" } );
                 const string_view               framesID = node.getAttributeText( "frames" );
                 const CatalogKey<MoveFrameData> frameKey{ hashed_string( framesID.empty() ? string_view( pMoveID ) : framesID ) };
                 const MoveFrameData*            pFrame = moveCatalog.find( frameKey );
@@ -161,25 +161,25 @@ namespace sw
         return GameDataXML::loadFromAsset( *this, &FighterCatalog::loadFileRoot, assetID, "FighterCatalog" );
     }
 
-    uint32 FighterCatalog::loadFileRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 FighterCatalog::loadFileRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 기반 기술 카탈로그는 데이터가 정한다 — 공유 캐시는 경로만으로 나눠 주므로 호출하는 쪽의 문맥을 받을 수 없다(작물의 계절과 같은 규칙).
         FighterCatalogRootParams params;
-        if ( root.readProperties( params, sourceName ) == false )
+        if ( root.readProperties( params, context ) == false )
             return 0;
         const string& movesPath = params._moves.path();
         if ( movesPath.empty() )
         {
-            SW_LOG_ERROR_ID( "FighterCatalog.FileNeedsMoves", "%#: <FighterCatalog> read from a file needs moves=\"<move catalog>\"", sourceName );
+            context.addError( "FighterCatalog.FileNeedsMoves", "<FighterCatalog> read from a file needs moves=\"<move catalog>\"" );
             return 0;
         }
         const shared_ptr<const MoveCatalog> pMoves = SharedAssetCache<MoveCatalog>::acquire( movesPath ).snapshot();
         if ( pMoves == nullptr )
         {
-            SW_LOG_ERROR_ID( "FighterCatalog.MovesCouldNot", "%#: the move catalog '%#' could not be read", sourceName, movesPath );
+            context.addError( "FighterCatalog.MovesCouldNot", "the move catalog '%#' could not be read", movesPath );
             return 0;
         }
-        return loadRoot( root, *pMoves, sourceName ); // 프레임 데이터는 기술마다 복사해 온다 — 기반을 쥐지 않는다
+        return loadRoot( root, *pMoves, context ); // 프레임 데이터는 기술마다 복사해 온다 — 기반을 쥐지 않는다
     }
 
     bool FighterCatalog::loadFromDetachedText( string_view xmlText, const MoveCatalog& moveCatalog, string_view sourceName )
@@ -201,37 +201,36 @@ namespace sw
         (void)add( copy ); // 빈 id 는 카탈로그가 거른다
     }
 
-    uint32 FighterCatalog::loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, string_view sourceName )
+    uint32 FighterCatalog::loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context )
     {
         FighterCatalogRootParams params;
-        if ( root.readProperties( params, sourceName ) == false )
+        if ( root.readProperties( params, context ) == false )
             return 0;
         InputCommandParser parser;
         if ( params._buttons.empty() == false )
             parser.setButtonNames( params._buttons );
 
-        /** 표의 줄은 ( node, sourceName ) 만 받으므로 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
+        /** 표의 줄은 ( node, context ) 만 받으므로 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
         struct FighterElementReader
         {
             FighterCatalog&           _catalog;
             const MoveCatalog&        _moveCatalog;
             const InputCommandParser& _parser;
 
-            bool loadFighter( const XMLNode& node, string_view sourceName )
+            bool loadFighter( const XMLNode& node, ValidationContext& context )
             {
                 using Internal = FighterCatalogInternal;
                 // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-                // 캐릭터 하나의 판정은 문맥에 적고 캐릭터를 끝내는 자리에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
-                ValidationContext context( sourceName );
-                FighterDef        fighter;
-                bool              bValid = XMLFields::readProperties( node, fighter, sourceName, { "sidestep", "sidestepDown", "jump" } );
-                bValid                   = Internal::readRequiredCommand( _parser, node, "sidestep", context, fighter._sidestepUp ) && bValid;
-                bValid                   = Internal::readRequiredCommand( _parser, node, "sidestepDown", context, fighter._sidestepDown ) && bValid;
-                bValid                   = Internal::readRequiredCommand( _parser, node, "jump", context, fighter._jump ) && bValid;
+                // 캐릭터 하나의 판정은 문맥에 적고 캐릭터를 끝내는 자리에서 낸다.
+                FighterDef fighter;
+                bool       bValid = XMLFields::readProperties( node, fighter, context, { "sidestep", "sidestepDown", "jump" } );
+                bValid            = Internal::readRequiredCommand( _parser, node, "sidestep", context, fighter._sidestepUp ) && bValid;
+                bValid            = Internal::readRequiredCommand( _parser, node, "sidestepDown", context, fighter._sidestepDown ) && bValid;
+                bValid            = Internal::readRequiredCommand( _parser, node, "jump", context, fighter._jump ) && bValid;
                 if ( bValid == false )
                 {
                     context.addError( "FighterCatalog.FighterIdErrorsNot", "<Fighter id=\"%#\"> has errors - not added", fighter._id.c_str() );
-                    return context.report();
+                    return false;
                 }
                 // 틀린 기술은 그 기술만 버린다(오류는 남긴다) — 나머지 기술로 캐릭터를 쓸 수 있다.
                 for ( XMLNode child = node.findChild( "Move" ); child; child = child.findNextSibling( "Move" ) )
@@ -244,7 +243,6 @@ namespace sw
                 }
                 if ( fighter._listMove.empty() )
                     context.addWarning( "FighterCatalog.FighterNoUsableMove", "fighter '%#' has no usable <Move>", fighter._id.c_str() );
-                (void)context.report(); // 버린 기술은 캐릭터를 막지 않는다
                 _catalog.addFighter( fighter );
                 return true;
             }
@@ -254,7 +252,7 @@ namespace sw
             Element::of<&FighterElementReader::loadFighter>( "Fighter" ),
         };
         FighterElementReader reader{ *this, moveCatalog, parser };
-        return XMLCatalogReadResult::readInDocumentOrder( reader, root, sourceName, kArrElement )._loadedCount;
+        return XMLCatalogReadResult::readInDocumentOrder( reader, root, context, kArrElement )._loadedCount;
     }
 } // namespace sw
 

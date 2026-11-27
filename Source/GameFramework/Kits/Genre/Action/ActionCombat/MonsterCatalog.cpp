@@ -45,7 +45,7 @@ namespace sw
         return false;
     }
 
-    uint32 MonsterCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 MonsterCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 각 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 몬스터를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<MonsterCatalog>;
@@ -54,34 +54,33 @@ namespace sw
         };
         // 읽었는데 하나도 없으면 실패로 본다. 성공으로 넘기면 `<Monster>` 를 `<monster>` 로 잘못 적은 오타 하나가
         // 텅 빈 카탈로그가 되고, 모든 `findMonster` 가 nullptr 을 반환해서 그 널을 다루는 쪽이 조용히 아무것도 하지 않는다.
-        const uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement )._loadedCount;
+        const uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
         if ( loadedCount > 0 )
-            SW_LOG_INFO_ID( "MonsterCatalog.LoadedMonsterDefinitions", "Loaded %# monster definitions from %#", static_cast<int32>( loadedCount ), sourceName );
+            SW_LOG_INFO_ID( "MonsterCatalog.LoadedMonsterDefinitions", "Loaded %# monster definitions from %#", static_cast<int32>( loadedCount ), context.getSourceLabel() );
         return loadedCount;
     }
 
-    bool MonsterCatalog::loadMonster( const XMLNode& node, string_view sourceName )
+    bool MonsterCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
     {
         MonsterDef monsterDef;
-        bool       bValid = XMLFields::readProperties( node, monsterDef, sourceName );
-        // 하위 원소의 오류 줄에 어느 몬스터인지 적는다(하위 원소에는 id 가 없다).
+        bool       bValid = XMLFields::readProperties( node, monsterDef, context );
+        // 하위 원소의 결과에 어느 몬스터인지 단다(하위 원소에는 id 가 없다) — 이 몬스터를 읽는 동안만 출처 이름을 '파일 <Monster id>' 로 둔다.
+        const string                             fileLabel = context.getSourceLabel();
         StringBuilder<constant::buffer::kMax512> whereBuilder;
-        whereBuilder.appendFormat( "%# <Monster id=\"%#\">", sourceName, monsterDef._id );
-        const string_view where = whereBuilder.view();
-        // 몬스터 하나의 판정은 문맥에 적고 끝에서 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
-        ValidationContext context( where );
+        whereBuilder.appendFormat( "%# <Monster id=\"%#\">", fileLabel, monsterDef._id );
+        context.setSource( 0, whereBuilder.view() );
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
             const string_view name = child.getName() != nullptr ? string_view( child.getName() ) : string_view{};
             if ( name == "Stats" )
-                bValid = XMLFields::readProperties( child, monsterDef._stats, where ) && bValid;
+                bValid = XMLFields::readProperties( child, monsterDef._stats, context ) && bValid;
             else if ( name == "AI" )
-                bValid = XMLFields::readProperties( child, monsterDef._ai, where ) && bValid;
+                bValid = XMLFields::readProperties( child, monsterDef._ai, context ) && bValid;
             else if ( name == "Shot" )
             {
                 // 사격은 줄마다 한 발이다. 한 번에 쏘는 패턴(겨냥, 옆, 부채)을 코드 없이 적을 수 있다.
                 MonsterShotDef shot;
-                bValid = XMLFields::readProperties( child, shot, where ) && bValid;
+                bValid = XMLFields::readProperties( child, shot, context ) && bValid;
                 monsterDef._listShot.push_back( shot );
             }
             else if ( name == "Prefab" )
@@ -121,7 +120,7 @@ namespace sw
             context.addError( "MonsterCatalog.ShooterNeedsCoolTime", "a monster with <Shot> needs <AI coolTime=\"...\"> above 0" );
             bValid = false;
         }
-        bValid = context.report() && bValid;
+        context.setSource( 0, fileLabel );
         if ( bValid )
             _mapMonster[hashed_string( monsterDef._id.c_str() )] = monsterDef;
         return bValid;

@@ -30,14 +30,14 @@ namespace sw
              * @details 적었으면 여섯 개가 모두 @p minValue 이상의 정수여야 합니다. 모자라거나 깨진 값은 오류이고 표를 바꾸지 않습니다.
              *          @p bRequired 가 아니면 적지 않아도 되고 그때는 Def 의 초기값입니다.
              */
-            [[nodiscard]] static bool readSixInts( const XMLNode& node, const utf8* pName, bool bRequired, int32 minValue, string_view sourceName,
+            [[nodiscard]] static bool readSixInts( const XMLNode& node, const utf8* pName, bool bRequired, int32 minValue, ValidationContext& context,
                                                    int32 ( &outArrValue )[kMonsterStatCount] )
             {
                 const string_view text = node.getAttributeText( pName );
                 if ( text.empty() )
                 {
                     if ( bRequired )
-                        SW_LOG_ERROR_ID( "MonsterCollectorCatalog.NeedsHPAttackDefense", "%#: <%#> needs %#=\"HP Attack Defense SpecialAttack SpecialDefense Speed\"", sourceName, node.getName(), pName );
+                        context.addError( "MonsterCollectorCatalog.NeedsHPAttackDefense", "<%#> needs %#=\"HP Attack Defense SpecialAttack SpecialDefense Speed\"", node.getName(), pName );
                     return bRequired == false;
                 }
                 int32 arrValue[kMonsterStatCount] = {};
@@ -56,7 +56,7 @@ namespace sw
                 } );
                 if ( bValid == false || count != kMonsterStatCount )
                 {
-                    SW_LOG_ERROR_ID( "MonsterCollectorCatalog.NeedsSixIntegersMore", "%#: <%# %#=\"%#\"> needs six integers of %# or more", sourceName, node.getName(), pName, text, minValue );
+                    context.addError( "MonsterCollectorCatalog.NeedsSixIntegersMore", "<%# %#=\"%#\"> needs six integers of %# or more", node.getName(), pName, text, minValue );
                     return false;
                 }
                 std::copy( arrValue, arrValue + kMonsterStatCount, outArrValue );
@@ -220,7 +220,7 @@ namespace sw
         return false;
     }
 
-    uint32 MonsterCollectorCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 MonsterCollectorCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<MonsterCollectorCatalog>;
@@ -233,67 +233,67 @@ namespace sw
             Element::of<&MonsterCollectorCatalog::_weatherCatalog>( "Weather" ),
             Element::of<&MonsterCollectorCatalog::loadEncounter>( "Encounter" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
 
         // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다 — 쿠커도 같은 표로 본다.
         return result._loadedCount;
     }
 
-    bool MonsterCollectorCatalog::loadStatusImmunity( const XMLNode& node, string_view sourceName )
+    bool MonsterCollectorCatalog::loadStatusImmunity( const XMLNode& node, ValidationContext& context )
     {
         MonsterStatusImmunityDef immunity;
-        if ( XMLFields::readProperties( node, immunity, sourceName ) == false )
+        if ( XMLFields::readProperties( node, immunity, context ) == false )
             return false;
         if ( immunity._status == MonsterStatus::None )
         {
-            SW_LOG_ERROR_ID( "MonsterCollectorCatalog.StatusImmunityNeedsKnownStatus", "%#: <StatusImmunity> needs a status other than None", sourceName );
+            context.addError( "MonsterCollectorCatalog.StatusImmunityNeedsKnownStatus", "<StatusImmunity> needs a status other than None" );
             return false;
         }
         _listStatusImmunity.push_back( immunity );
         return true;
     }
 
-    bool MonsterCollectorCatalog::loadMove( const XMLNode& node, string_view sourceName )
+    bool MonsterCollectorCatalog::loadMove( const XMLNode& node, ValidationContext& context )
     {
         MonsterMoveDef def;
-        if ( XMLFields::readProperties( node, def, sourceName ) == false )
+        if ( XMLFields::readProperties( node, def, context ) == false )
             return false;
         // 상태이상을 거는 기술은 확률을 적는다(변화 기술도 100 을 적는다) — 분류로 기본값을 고르지 않는다.
         const bool bStatusWithoutChance = def._status != MonsterStatus::None && def._statusChance == 0;
         if ( bStatusWithoutChance )
         {
-            SW_LOG_ERROR_ID( "MonsterCollectorCatalog.MoveSetsStatusBut", "%#: move '%#' sets status %# but needs statusChance=\"1..100\"", sourceName, def._id.c_str(), getEnumName( def._status ) );
+            context.addError( "MonsterCollectorCatalog.MoveSetsStatusBut", "move '%#' sets status %# but needs statusChance=\"1..100\"", def._id.c_str(), getEnumName( def._status ) );
             return false;
         }
         if ( def._statStages != 0 && def._changedStat == MonsterStat::HP )
         {
-            SW_LOG_ERROR_ID( "MonsterCollectorCatalog.MoveCannotChangeHP", "%#: move '%#' cannot change HP by stages", sourceName, def._id.c_str() );
+            context.addError( "MonsterCollectorCatalog.MoveCannotChangeHP", "move '%#' cannot change HP by stages", def._id.c_str() );
             return false;
         }
-        return GameDataXML::addUnique( def, sourceName, _moveCatalog );
+        return GameDataXML::addUnique( def, context, _moveCatalog );
     }
 
-    bool MonsterCollectorCatalog::loadSpecies( const XMLNode& node, string_view sourceName )
+    bool MonsterCollectorCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
         using Internal = MonsterCollectorCatalogInternal;
         MonsterSpeciesDef def;
-        bool              bValid = XMLFields::readProperties( node, def, sourceName, { "stats", "evYield" } );
+        bool              bValid = XMLFields::readProperties( node, def, context, { "stats", "evYield" } );
         if ( def._listType.empty() || def._listType.size() > 2 )
         {
-            SW_LOG_ERROR_ID( "MonsterCollectorCatalog.SpeciesTypesNeeds", "%#: species '%#' has %# types - needs 1 or 2", sourceName, def._id.c_str(), static_cast<uint32>( def._listType.size() ) );
+            context.addError( "MonsterCollectorCatalog.SpeciesTypesNeeds", "species '%#' has %# types - needs 1 or 2", def._id.c_str(), static_cast<uint32>( def._listType.size() ) );
             bValid = false;
         }
-        bValid = Internal::readSixInts( node, "stats", true, 1, sourceName, def._arrBaseStat ) && bValid;
-        bValid = Internal::readSixInts( node, "evYield", false, 0, sourceName, def._arrEvYield ) && bValid;
+        bValid = Internal::readSixInts( node, "stats", true, 1, context, def._arrBaseStat ) && bValid;
+        bValid = Internal::readSixInts( node, "evYield", false, 0, context, def._arrEvYield ) && bValid;
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
             if ( StringUtil::equals( child.getName(), "Learn" ) )
-                bValid = GameDataXML::readInto( child, sourceName, def._listLearn ) && bValid;
+                bValid = GameDataXML::readInto( child, context, def._listLearn ) && bValid;
             else if ( StringUtil::equals( child.getName(), "Evolve" ) )
-                bValid = GameDataXML::readInto( child, sourceName, def._listEvolution ) && bValid;
+                bValid = GameDataXML::readInto( child, context, def._listEvolution ) && bValid;
             else
             {
-                SW_LOG_ERROR_ID( "MonsterCollectorCatalog.SpeciesUnknownChild", "%#: species '%#' has an unknown child <%#>", sourceName, def._id.c_str(), child.getName() );
+                context.addError( "MonsterCollectorCatalog.SpeciesUnknownChild", "species '%#' has an unknown child <%#>", def._id.c_str(), child.getName() );
                 bValid = false;
             }
         }
@@ -302,15 +302,15 @@ namespace sw
         // 레벨 순서가 흐트러져 있어도 "그 레벨까지 배운 마지막 네 개"가 맞게 나오도록 정렬한다. 같은 레벨은 적힌 순서를 지킨다.
         VectorUtil::stableSort( def._listLearn, []( const MonsterLearnEntry& lhs, const MonsterLearnEntry& rhs )
         { return lhs._level < rhs._level; } );
-        return GameDataXML::addUnique( def, sourceName, _speciesCatalog );
+        return GameDataXML::addUnique( def, context, _speciesCatalog );
     }
 
-    bool MonsterCollectorCatalog::loadEncounter( const XMLNode& node, string_view sourceName )
+    bool MonsterCollectorCatalog::loadEncounter( const XMLNode& node, ValidationContext& context )
     {
         MonsterEncounterDef def;
-        bool                bValid = XMLFields::readProperties( node, def, sourceName );
-        bValid                     = GameDataXML::readChildrenInto( node, "Slot", sourceName, def._listSlot ) && bValid;
-        return bValid && GameDataXML::addUnique( def, sourceName, _encounterCatalog );
+        bool                bValid = XMLFields::readProperties( node, def, context );
+        bValid                     = GameDataXML::readChildrenInto( node, "Slot", context, def._listSlot ) && bValid;
+        return bValid && GameDataXML::addUnique( def, context, _encounterCatalog );
     }
 } // namespace sw
 

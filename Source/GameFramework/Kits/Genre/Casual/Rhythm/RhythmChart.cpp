@@ -61,13 +61,12 @@ namespace sw
              * @brief `<Note>` 하나를 읽어 @p outListNote 끝에 붙입니다. `endBeat` 를 적지 않으면 탭 노트입니다.
              * @return 필드가 틀렸거나, 레인이 @p laneCount 밖이거나, 끝이 시작보다 앞이면 붙이지 않고 false 입니다(이유는 로그로 남긴다).
              */
-            [[nodiscard]] static bool readNote( const XMLNode& node, string_view sourceName, int32 laneCount, vector<RhythmNote>& outListNote )
+            [[nodiscard]] static bool readNote( const XMLNode& node, ValidationContext& context, int32 laneCount, vector<RhythmNote>& outListNote )
             {
-                // 노트 하나의 판정은 문맥에 적고 바로 낸다. 칸 읽기(XMLFields)는 아직 출처 이름을 받는다.
-                ValidationContext context( sourceName );
+                // 노트 하나의 판정은 문맥에 적고 바로 낸다.
                 RhythmNoteDef     noteDef;
                 optional<float32> endBeat;
-                const bool        bProperties = XMLFields::readProperties( node, noteDef, sourceName, { "endBeat" } );
+                const bool        bProperties = XMLFields::readProperties( node, noteDef, context, { "endBeat" } );
                 const bool        bEnd        = node.readOptionalAttribute( "endBeat", endBeat, context );
                 const bool        bLane       = noteDef._lane < laneCount;
                 const bool        bOrder      = endBeat.has_value() == false || *endBeat >= noteDef._beat;
@@ -75,7 +74,7 @@ namespace sw
                     context.addError( "RhythmChart.InvalidNote", "note at beat %# is on lane %# outside 0..%#", noteDef._beat, noteDef._lane, laneCount - 1 );
                 if ( bOrder == false )
                     context.addError( "RhythmChart.InvalidNote", "note at beat %# ends at %# before it starts", noteDef._beat, *endBeat );
-                const bool bNote = context.report() && bProperties && bEnd && bLane && bOrder;
+                const bool bNote = bProperties && bEnd && bLane && bOrder;
                 if ( bNote == false )
                     return false;
                 RhythmNote note;
@@ -185,11 +184,11 @@ namespace sw
         }
     }
 
-    bool RhythmChart::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    bool RhythmChart::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 원소가 하나라도 있으면 차트를 읽지 못한 것으로 본다(반쪽 차트를 치게 하지 않는다).
         RhythmChartRootDef rootDef;
-        bool               bValid = root.readProperties( rootDef, sourceName, { "baseBpm" } );
+        bool               bValid = root.readProperties( rootDef, context, { "baseBpm" } );
         _title                    = rootDef._title;
         _artist                   = rootDef._artist;
         _level                    = rootDef._level;
@@ -205,8 +204,8 @@ namespace sw
             vector<RhythmBpmChange> _listBpmChange;
             vector<RhythmStop>      _listStop;
 
-            bool loadMeasure( const XMLNode& node, string_view sourceName ) { return GameDataXML::readInto( node, sourceName, _chart._listMeasureChange ); }
-            bool loadNote( const XMLNode& node, string_view sourceName ) { return RhythmChartInternal::readNote( node, sourceName, _chart._laneCount, _chart._listNote ); }
+            bool loadMeasure( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _chart._listMeasureChange ); }
+            bool loadNote( const XMLNode& node, ValidationContext& context ) { return RhythmChartInternal::readNote( node, context, _chart._laneCount, _chart._listNote ); }
         };
         using Element                          = XMLCatalogElement<RhythmElementReader>;
         static constexpr Element kArrElement[] = {
@@ -216,7 +215,7 @@ namespace sw
             Element::of<&RhythmElementReader::loadNote>( "Note" ).uncounted(),
         };
         RhythmElementReader reader{ *this, {}, {} };
-        bValid                                  = XMLCatalogReadResult::readInDocumentOrder( reader, root, sourceName, kArrElement ).isClean() && bValid;
+        bValid                                  = XMLCatalogReadResult::readInDocumentOrder( reader, root, context, kArrElement ).isClean() && bValid;
         vector<RhythmBpmChange>&  listBpmChange = reader._listBpmChange;
         const vector<RhythmStop>& listStop      = reader._listStop;
         // `<Bpm>` 이 없으면 루트의 bpm 하나가 처음부터 끝까지의 빠르기다.
@@ -228,7 +227,6 @@ namespace sw
         }
         makeTimingPoints( listBpmChange, listStop );
         // 스크롤 기준 BPM 은 적지 않으면 0 박의 BPM 이다(곡의 첫 빠르기를 기준으로 흐른다).
-        ValidationContext context( sourceName );
         optional<float32> baseBpm;
         const bool        bBaseBpm = root.readOptionalAttribute( "baseBpm", baseBpm, context ) && ( baseBpm.has_value() == false || *baseBpm >= 1.0f );
         if ( bBaseBpm == false )
@@ -236,7 +234,6 @@ namespace sw
             context.addError( "RhythmChart.InvalidBaseBpm", "<Chart baseBpm=\"%#\"> needs a number of 1 or more", root.getAttributeText( "baseBpm" ) );
             bValid = false;
         }
-        (void)context.report(); // 아래 노트 겹침 검사는 아직 출처 이름으로 바로 로그한다 — 기준 BPM 판정을 그 앞에서 낸다
         _baseBpm = baseBpm.has_value() ? *baseBpm : findBpmAt( 0.0f );
         VectorUtil::stableSort( _listMeasureChange, &RhythmChartInternal::isMeasureChangeBefore );
 
@@ -254,7 +251,7 @@ namespace sw
             float32& freeBeat = listLaneFreeBeat[static_cast<size_t>( note._lane )];
             if ( note._beat <= freeBeat )
             {
-                SW_LOG_ERROR_ID( "RhythmChart.NoteOverlap", "%#: note at beat %# on lane %# overlaps the previous note", sourceName, note._beat, note._lane );
+                context.addError( "RhythmChart.NoteOverlap", "note at beat %# on lane %# overlaps the previous note", note._beat, note._lane );
                 bValid = false;
                 continue;
             }
@@ -267,7 +264,7 @@ namespace sw
         }
         _listNote.swap( listKeptNote );
         if ( _listNote.empty() )
-            SW_LOG_ERROR_ID( "RhythmChart.NoNotes", "%#: chart has no playable notes", sourceName );
+            context.addError( "RhythmChart.NoNotes", "chart has no playable notes" );
         return bValid && _listNote.empty() == false;
     }
 

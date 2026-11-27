@@ -63,39 +63,39 @@ namespace sw
         return VectorUtil::findIndexBy<&AdventureDeviceDef::_id, int32>( _listDevice, id );
     }
 
-    uint32 AdventureDungeonCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 AdventureDungeonCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 던전을 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<AdventureDungeonCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&AdventureDungeonCatalog::loadDungeon>( "Dungeon" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool AdventureDungeonCatalog::loadDungeon( const XMLNode& dungeonNode, string_view sourceName )
+    bool AdventureDungeonCatalog::loadDungeon( const XMLNode& dungeonNode, ValidationContext& context )
     {
         AdventureDungeonDef dungeon;
-        bool                bValid   = XMLFields::readProperties( dungeonNode, dungeon, sourceName );
+        bool                bValid   = XMLFields::readProperties( dungeonNode, dungeon, context );
         const auto          readDoor = [&]( const XMLNode& node, AdventureDoorDef& outDoor )
         {
-            bool bDoorValid = XMLFields::readProperties( node, outDoor, sourceName );
+            bool bDoorValid = XMLFields::readProperties( node, outDoor, context );
             if ( outDoor._kind == AdventureDoorKind::Condition && outDoor._requires.empty() )
             {
-                SW_LOG_ERROR_ID( "AdventureDungeon.ConditionDoorNeedsRequires", "%#: condition door '%#' needs requires=\"...\"", sourceName, outDoor._id.c_str() );
+                context.addError( "AdventureDungeon.ConditionDoorNeedsRequires", "condition door '%#' needs requires=\"...\"", outDoor._id.c_str() );
                 bDoorValid = false;
             }
-            return ConditionExpr::compile( outDoor._requires, sourceName, outDoor._condition ) && bDoorValid;
+            return ConditionExpr::compile( outDoor._requires, context.getSourceLabel(), outDoor._condition ) && bDoorValid;
         };
         bValid                = GameDataXML::readChildrenInto( dungeonNode, "Door", dungeon._listDoor, readDoor ) && bValid;
-        bValid                = GameDataXML::readChildrenInto( dungeonNode, "Treasure", sourceName, dungeon._listTreasure ) && bValid;
+        bValid                = GameDataXML::readChildrenInto( dungeonNode, "Treasure", context, dungeon._listTreasure ) && bValid;
         const auto readDevice = [&]( const XMLNode& node, AdventureDeviceDef& outDevice )
         {
-            const bool bDeviceRead = XMLFields::readProperties( node, outDevice, sourceName );
+            const bool bDeviceRead = XMLFields::readProperties( node, outDevice, context );
             if ( outDevice._kind == AdventureDeviceKind::TimedSwitch && outDevice._duration <= 0.0f )
             {
-                SW_LOG_ERROR_ID( "AdventureDungeon.TimedSwitchNeedsDuration", "%#: timed switch '%#' needs duration=\"...\" above 0", sourceName, outDevice._id.c_str() );
+                context.addError( "AdventureDungeon.TimedSwitchNeedsDuration", "timed switch '%#' needs duration=\"...\" above 0", outDevice._id.c_str() );
                 return false;
             }
             return bDeviceRead;
@@ -108,12 +108,12 @@ namespace sw
         const hashed_string         duplicate          = pDuplicateDoor != nullptr ? pDuplicateDoor->_id : ( pDuplicateTreasure != nullptr ? pDuplicateTreasure->_id : ( pDuplicateDevice != nullptr ? pDuplicateDevice->_id : hashed_string{} ) );
         if ( duplicate.empty() == false )
         {
-            SW_LOG_ERROR_ID( "AdventureDungeon.DuplicateId", "%#: <Dungeon id=\"%#\"> uses id '%#' twice", sourceName, dungeon._id.c_str(), duplicate.c_str() );
+            context.addError( "AdventureDungeon.DuplicateId", "<Dungeon id=\"%#\"> uses id '%#' twice", dungeon._id.c_str(), duplicate.c_str() );
             bValid = false;
         }
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "AdventureDungeon.DungeonIdErrorsNot", "%#: <Dungeon id=\"%#\"> has errors - not added", sourceName, dungeon._id.c_str() );
+            context.addError( "AdventureDungeon.DungeonIdErrorsNot", "<Dungeon id=\"%#\"> has errors - not added", dungeon._id.c_str() );
             return false;
         }
         (void)add( dungeon );

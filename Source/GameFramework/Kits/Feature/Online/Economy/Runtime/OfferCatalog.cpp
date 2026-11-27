@@ -67,29 +67,29 @@ namespace sw
         return nullptr;
     }
 
-    uint32 OfferCatalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    uint32 OfferCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<OfferCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&OfferCatalog::loadOffer>( "Offer" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         return result._loadedCount;
     }
 
-    bool OfferCatalog::loadOffer( const XMLNode& node, string_view sourceName )
+    bool OfferCatalog::loadOffer( const XMLNode& node, ValidationContext& context )
     {
         OfferDef def;
-        bool     bValid = XMLFields::readProperties( node, def, sourceName );
-        bValid          = GameDataXML::readChildrenInto( node, "Price", sourceName, def._listPrice ) && bValid;
-        bValid          = GameDataXML::readChildrenInto( node, "Grant", sourceName, def._listGrant ) && bValid;
-        bValid          = GameDataXML::readChildrenInto( node, "Product", sourceName, def._listProduct ) && bValid;
+        bool     bValid = XMLFields::readProperties( node, def, context );
+        bValid          = GameDataXML::readChildrenInto( node, "Price", context, def._listPrice ) && bValid;
+        bValid          = GameDataXML::readChildrenInto( node, "Grant", context, def._listGrant ) && bValid;
+        bValid          = GameDataXML::readChildrenInto( node, "Product", context, def._listProduct ) && bValid;
         if ( bValid == false )
             return false;
         if ( addOffer( def ) == false )
         {
-            SW_LOG_ERROR_ID( "OfferCatalog.OfferMalformedNeedsGrants", "%#: offer '%#' is malformed (needs grants and either prices or products, amounts 1..1e15, lowercase ids, a unique id) - skipped", sourceName, def._id );
+            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants and either prices or products, amounts 1..1e15, lowercase ids, a unique id) - skipped", def._id );
             return false;
         }
         return true;

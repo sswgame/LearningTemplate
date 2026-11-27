@@ -190,11 +190,11 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "RTSCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Unit>` 하나를 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
-        [[nodiscard]] bool loadUnit( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadUnit( const XMLNode& node, ValidationContext& context );
         /** @brief `<Rules>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이거나 두 번째 줄이면 false 입니다. */
-        [[nodiscard]] bool loadRules( const XMLNode& node, string_view sourceName );
+        [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
         RTSSettings _rules;
