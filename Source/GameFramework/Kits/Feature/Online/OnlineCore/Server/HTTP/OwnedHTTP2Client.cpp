@@ -37,20 +37,19 @@ namespace sw
         _uniqueSetHost.clear();
     }
 
-    expected<void> OwnedHTTP2Client::registerHostTLS( string_view url, string_view trustFile, string_view trustOption )
+    expected<void> OwnedHTTP2Client::registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption )
     {
         if ( url.empty() )
             return {};
-        const expected<SecureURL> secureURL = SecureURL::parse( url ); // HTTP/2 는 ALPN 이 있어야 하므로 개발 빌드의 평문 루프백도 받지 않는다
-        if ( secureURL.has_value() == false )
-            return unexpected( secureURL.error() );
-        const HTTPAddress& address = secureURL->getAddress();
+        const HTTPAddress& address = url.getAddress();
+        if ( address._bSecure == SW_FALSE )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "HTTP/2 needs an https URL", url.str() } );
         if ( _uniqueSetHost.find( address._host ) != _uniqueSetHost.end() )
             return {};
         if ( trustFile.empty() )
         {
             Error error{ ErrorKind::InvalidArgument, "an https URL needs a CA bundle PEM that verifies the provider", trustOption };
-            error.appendDetail( " for " ).appendDetail( url );
+            error.appendDetail( " for " ).appendDetail( url.str() );
             return unexpected( error );
         }
         expected<unique_ptr<ITLSContext>> context =

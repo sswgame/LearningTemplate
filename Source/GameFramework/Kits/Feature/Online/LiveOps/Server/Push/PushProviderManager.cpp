@@ -82,7 +82,7 @@ namespace sw
                 vector<uint8>        probeSignature;
                 const uint8          probe      = 0;
                 const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPem.reveal(), &probe, 1, probeSignature );
-                const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL.str(), trustFile, "pushTrustFile" ) // 실패 이유는 등록이 채운다
+                const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL, trustFile, "pushTrustFile" ) // 실패 이유는 등록이 채운다
                                                              : expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
                                                                                              config._keyEnvironment } ) };
                 if ( ready.has_value() == false )

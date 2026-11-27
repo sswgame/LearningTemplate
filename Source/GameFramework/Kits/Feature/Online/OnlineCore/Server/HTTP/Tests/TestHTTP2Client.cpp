@@ -6,6 +6,7 @@
 #include "Core/Time/Clock.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Client.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/OwnedHTTP2Client.h"
 
 // HTTP2ClientTest — 루프백 망에서 HTTP/2 클라이언트의 연결 수명. 핸드셰이크에 답하지 않는 상대의 연결을 버리고 다음 요청이 새 연결을 맺는다(nogpu).
 
@@ -113,4 +114,14 @@ SW_TEST_CASE( HTTP2ClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut 
     SW_EXPECT_EQUAL( 2, server._openedCount );
     client.shutdown();
     server._transport->shutdown();
+}
+
+/** @brief [HTTP2ClientTest] TLS 등록은 담긴 주소를 받는다. 빈 주소는 건너뛰고, 개발 빌드가 담은 평문 루프백 주소는 거절한다(ALPN 없이는 h2 가 서지 않는다) */
+SW_TEST_CASE( HTTP2ClientTest, OwnedClientRefusesPlainURLs )
+{
+    ManualClock      clock{ MonotonicMilliseconds{ 1000 } };
+    OwnedHTTP2Client client{ clock };
+    SW_EXPECT_TRUE( client.registerHostTLS( SecureURL{}, "", "pushTrustFile" ).has_value() );
+    const SecureURL plainURL = SecureURL::parseFromConfig( "http://127.0.0.1:1112/push" ).value();
+    SW_EXPECT_FALSE( client.registerHostTLS( plainURL, "trust.pem", "pushTrustFile" ).has_value() );
 }
