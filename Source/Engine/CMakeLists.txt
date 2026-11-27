@@ -315,12 +315,12 @@ sw_set_unity_build(Engine)
 # 파괴 · 파쇄는 씨앗과 사건만 보내고 받는 쪽이 같은 계산을 한다 — 구성마다 같은 비트여야 한다(`sw_mark_deterministic_sources`,
 # `DestructionDamageTest.EventLogHashMatchesTheRecordedValueOnEveryBuild`). 화면용(컴포넌트 · 렌더 도우미)은 넣지 않는다.
 sw_mark_deterministic_sources(Engine
-	Destruction/DestructionDamage.cpp
+	Destruction/DestructionDamageEvent.cpp
 	Destruction/DestructionProfile.cpp
 	Destruction/DestructionState.cpp
 	Destruction/Fracture/FractureAsset.cpp
 	Destruction/Fracture/FractureGraph.cpp
-	Destruction/Fracture/PolygonFracture.cpp
+	Destruction/Fracture/PolygonFractureUtil.cpp
 )
 # 물리(Jolt · Box2D 감싸개, 강체 · 천 · 래그돌 컴포넌트)도 같다 — 시뮬레이션에 넣는 값이 구성마다 끝 비트가 달라지면 천 · 래그돌이 갈린다
 # (cloth 쇼케이스가 Debug 와 Release 에서 2 % 달랐다). Jolt 자체는 결정적 빌드다(`ThirdParty/joltphysics/vcpkg-port`). 폴더째라 새 파일도 든다.

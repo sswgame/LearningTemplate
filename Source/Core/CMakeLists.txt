@@ -172,7 +172,7 @@ endforeach()
 # 축약만 끈다: `MatrixMath` 의 slerp · 오일러 변환은 여전히 libm 이다 — 같은 플랫폼 안에서는 CRT 가 같아 구성 간 비트가 같고(결정 D7-8),
 # 롤백 시뮬레이션은 삼각함수를 `DeterministicMathUtil` 로 부른다. 표시 비용(FMA 합치기 없음 · 유니티 묶음에서 빠짐)은 재지 않았다.
 sw_glob_source_tree(list_deterministic_math_source RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/Math/*.cpp")
-foreach(deterministic_source IN LISTS list_deterministic_math_source ITEMS Spatial/PolygonTriangulation.cpp)
+foreach(deterministic_source IN LISTS list_deterministic_math_source ITEMS Spatial/PolygonTriangulationUtil.cpp)
 	sw_get_core_layer("${deterministic_source}" deterministic_layer)
 	if(NOT "${CMAKE_CURRENT_SOURCE_DIR}/${deterministic_source}" IN_LIST core_layer_source_${deterministic_layer})
 		message(FATAL_ERROR "[Core] ${deterministic_source} 가 층 ${deterministic_layer} 부분 소스에 없다 — 결정성 표시(sw_mark_deterministic_sources)가 걸릴 타깃을 다시 정한다")

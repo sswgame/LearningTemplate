@@ -29,7 +29,7 @@ set(list_editor_model_layer Common/Asset Common/Commands Common/Config Common/Lo
 # 없어지면 구성이 멈춘다. `Render/` 는 RHI 디바이스가 필요해 뺀다.
 sw_glob_source_tree(list_editor_ui_test_source "${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/Platform/*.cpp")
 list(APPEND list_editor_ui_test_source
-	"${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ImGuiOSInputFilter.cpp"
+	"${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ScopedImGuiOSInputFilter.cpp"
 	"${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ImGuiKeyForward.cpp")
 foreach(source IN LISTS list_editor_ui_test_source)
 	if(NOT source IN_LIST list_editor_all_source)
