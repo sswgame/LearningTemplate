@@ -75,15 +75,15 @@ namespace sw
         , _computeClockAgeFrames{ 0 }
         , _bComputeTimestampComparable{ SW_FALSE }
         , _timestampRing{}
-        , _gpuBuffers{ getHandleReuseCount() }
-        , _gpuTextures{ getHandleReuseCount() }
+        , _gpuBuffers{ _frameFenceRing }
+        , _gpuTextures{ _frameFenceRing }
         , _offscreenViewMutex{}
         , _nextOffscreenRTVIndex{ 0 }
         , _nextOffscreenDSVIndex{ 0 }
         , _freeOffscreenRTV{}
         , _freeOffscreenDSV{}
         , _constantBufferMirror{}
-        , _pipelineStates{ getHandleReuseCount() }
+        , _pipelineStates{ _frameFenceRing }
         , _swapChain{}
         , _bBindlessRootSignature{ SW_FALSE }
         , _bValidationLayer{ SW_FALSE }

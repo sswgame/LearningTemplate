@@ -115,8 +115,8 @@ namespace sw
         , _immediateContext{}
         , _backBufferFormat{ constant::render::kBackBufferFormat }
         , _swapChain{}
-        , _gpuBuffers{ getHandleReuseCount() }
-        , _gpuTextures{ getHandleReuseCount() }
+        , _gpuBuffers{ _frameFenceRing }
+        , _gpuTextures{ _frameFenceRing }
         , _timestampRing{}
         , _bTimestampEnabled{ SW_FALSE }
         , _bTimestampReady{ SW_FALSE }
@@ -131,7 +131,7 @@ namespace sw
         , _bufferRegistry{}
         , _textureRegistry{}
         , _uavRegistry{}
-        , _pipelineStates{ getHandleReuseCount() }
+        , _pipelineStates{ _frameFenceRing }
         , _arrStaticSampler{}
         , _pHWnd{ nullptr }
         , _transferQueue{ _transferSerials }

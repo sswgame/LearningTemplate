@@ -150,7 +150,7 @@ namespace sw::test
     {
     public:
         using IRHIDevice::_transferSerials;                                                                     /**< 전송 완료를 흉내 내는 테스트가 워터마크를 올린다 */
-        using IRHIDevice::getHandleReuseCount;                                                                  /**< 핸들 표 테스트가 장치의 경계 수를 받는다 */
+        using IRHIDevice::_frameFenceRing;                                                                      /**< 가짜 펜스 — 재사용 테스트가 시리얼을 내고 끝낸다 */
         uint32                      _maxCreatable{ 0xFFFFFFFFu };                                               /**< 이만큼 만든 뒤로는 만들지 못한다 */
         uint32                      _createdCount{ 0 };                                                         /**< 지금까지 만든 리스트 수 */
         vector<FakeRHICommandList*> _listExecuted;                                                              /**< 제출된 순서 그대로의 리스트 */

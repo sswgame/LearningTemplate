@@ -82,7 +82,7 @@ namespace sw
     {
         const RetiredSlice retired{ slice._slot, slice._range, slice._descriptorIndex };
         ScopedLock<mutex>  lock{ _mutex };
-        _listRetired.push( retired, _handleReuseCount.load( std::memory_order_acquire ) + kReuseDelayCount );
+        _listRetired.push( retired, _frameFenceRing.getReuseKey() );
     }
 
     void ConstantBufferPagePool::releaseReadySlices( IRHIDevice& device )
@@ -91,10 +91,10 @@ namespace sw
         vector<RHIBufferHandle> listClosedPage;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const uint64      reuseCount = _handleReuseCount.load( std::memory_order_acquire );
-            if ( _listRetired.countReady( reuseCount ) == 0 )
+            const uint64      watermark = _frameFenceRing.getReuseWatermark();
+            if ( _listRetired.countReady( watermark ) == 0 )
                 return;
-            _listRetired.extractReady( reuseCount, listReady );
+            _listRetired.extractReady( watermark, listReady );
             for ( const RetiredSlice& retired : listReady )
             {
                 const RHIBufferHandle closedPage = retired._slot.isValid() ? releaseSlotLocked( retired._slot ) : RHIBufferHandle{ 0 };

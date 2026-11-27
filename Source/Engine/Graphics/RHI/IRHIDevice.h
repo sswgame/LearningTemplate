@@ -597,7 +597,7 @@ namespace sw
         void executeCommandListImmediate( RHIClosedCommandList list )
         {
             executeCommandListImmediateInternal( list.get() );
-            (void)_handleReuseCount.fetch_add( constant::render::kHandleReuseDelayCount, std::memory_order_acq_rel ); // 큐가 빌 때까지 기다렸다 — 기록 중인 프레임이 없다
+            _frameFenceRing.markIdleWait(); // 큐가 빌 때까지 기다렸다 — 기록 중인 프레임이 없다
         }
 
         /**
@@ -748,8 +748,6 @@ namespace sw
         [[nodiscard]] virtual optional<vector<RHIMemoryHeapStats>> queryGPUMemoryHeaps() const;
 
     protected:
-        /** @brief 지난 경계 수입니다(`beginFrame` 은 1, GPU 를 통째로 기다린 지점은 `constant::render::kHandleReuseDelayCount`) — 핸들 표(`RHIHandleTable`)가 놓은 칸을 다시 쓸 때를 잰다. 어느 스레드에서나 읽는다. */
-        const atomic<uint64>& getHandleReuseCount() const { return _handleReuseCount; }
         /**
          * @brief 백엔드의 실제 GPU 대기입니다. 낸 일(프레임 · 전송)이 모두 끝난 것을 확인했으면 true, 모르면(잃은 장치 · 시간 초과) false 입니다.
          * @details `waitForGPUIdle` 만 부른다 — 해제 큐는 그 답으로 장치가 비운다(백엔드가 비우면 확인하지 못한 대기도 `Completed` 로 알리는 곳이 생긴다).
@@ -933,9 +931,7 @@ namespace sw
         PhaseTimings _initPhaseTimings;
         /// @brief 드로우 기록 진단입니다(`getDrawDiagnostics`). 장치와 함께 생기고 사라진다 — 백엔드를 바꾸면 횟수가 다시 시작한다.
         RHIDrawDiagnostics _drawDiagnostics;
-        /// @brief 지난 경계 수입니다(`getHandleReuseCount`).
-        atomic<uint64> _handleReuseCount{ 0 };
-        atomic<uint64> _uploadBytesThisFrame{ 0 }; ///< 이번 프레임에 센 업로드 바이트(`chargeUploadBytes`, 앞 프레임에서 넘친 몫 포함)
+        atomic<uint64>     _uploadBytesThisFrame{ 0 }; ///< 이번 프레임에 센 업로드 바이트(`chargeUploadBytes`, 앞 프레임에서 넘친 몫 포함)
         /// @brief 프레임당 업로드 바이트 예산입니다. `initialize` 가 `_rhi._uploadMegabytesPerFrame` 으로 정하고 0 이면 기동을 거절한다.
         ///        `initialize` 를 부르지 않는 테스트 가짜 장치만 처음 값(상한 없음)으로 남는다.
         uint64 _uploadBudgetBytesPerFrame{ UINT64_MAX };

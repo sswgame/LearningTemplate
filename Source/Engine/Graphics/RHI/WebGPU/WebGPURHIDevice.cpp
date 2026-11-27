@@ -449,9 +449,9 @@ namespace sw
         , _listPendingCommandBuffer{}
         , _resourceFactory{}
         , _frameStreamContext{}
-        , _buffers{ getHandleReuseCount() }
-        , _textures{ getHandleReuseCount() }
-        , _pipelines{ getHandleReuseCount() }
+        , _buffers{ _frameFenceRing }
+        , _textures{ _frameFenceRing }
+        , _pipelines{ _frameFenceRing }
         , _bindlessMutex{}
         , _textureTable{}
         , _bufferTable{}

@@ -250,7 +250,6 @@ namespace sw
     void IRHIDevice::beginFrame()
     {
         assumeRenderThreadRole(); // 프레임 진행 상태는 렌더 스레드의 것이다 — 다른 스레드의 그리기는 `RenderThread::executeAndWait` 로 넘긴다
-        _handleReuseCount.fetch_add( 1, std::memory_order_acq_rel );
         ++_frameNumber;
         // 넘친 몫만 남긴다 — 큰 업로드 하나가 든 프레임 뒤에는 그만큼 미룰 수 있는 업로드가 쉰다(평균이 예산을 넘지 않는다).
         uint64 uploadBytes = _uploadBytesThisFrame.load( std::memory_order_relaxed );
@@ -355,7 +354,7 @@ namespace sw
         _pDeferredHandleQueue->_gpuIdleWaitCount.add();
         waitForGPUIdle();
         // 렌더 스레드가 쉬고 GPU 가 비었다 — 레코드 포인터를 쥔 기록이 없으니 놓은 칸을 모두 돌려받는다. 프레임을 열지 않는 도구(굽기 · 쿠킹)는 이 길로만 칸이 돌아온다.
-        (void)_handleReuseCount.fetch_add( constant::render::kHandleReuseDelayCount, std::memory_order_acq_rel );
+        _frameFenceRing.markIdleWait();
     }
 
     void IRHIDevice::flushRenderThread()
@@ -654,7 +653,7 @@ namespace sw
         , _memoryTracker{ make_unique<RHIMemoryTracker>() }
         , _releaseQueue{ *_memoryTracker }
         , _transferReleaseQueue{}
-        , _pConstantBufferPagePool{ make_unique<ConstantBufferPagePool>( _handleReuseCount ) }
+        , _pConstantBufferPagePool{ make_unique<ConstantBufferPagePool>( _frameFenceRing ) }
         , _pDeferredHandleQueue{ make_unique<RHIDeferredHandleQueue>() }
         , _pBindlessReservationQueue{ make_unique<RHIBindlessReservationQueue>() }
         , _pBindlessIndexReportLog{ make_unique<BindlessIndexReportLog>() }

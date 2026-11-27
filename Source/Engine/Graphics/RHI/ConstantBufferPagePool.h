@@ -10,12 +10,12 @@
  *          잠금은 잎 잠금이다(결정 5-3) — 할당기 · 페이지 표만 그 안에서 고치고, RHI 호출(만들기 · 등록 · `releaseHandle`)과 로그는 잠금 밖에서 한다.
  */
 #pragma once
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
 #include "Engine/Graphics/RHI/ConstantBufferPoolSlice.h"
 #include "Engine/Graphics/RHI/ConstantBufferSlotAllocator.h"
@@ -34,12 +34,9 @@ namespace sw
     class SW_API ConstantBufferPagePool
     {
     public:
-        /** @brief 놓은 구간을 다시 쓰기까지 지나야 하는 경계 수입니다 — 놓은 프레임을 GPU 가 끝내고 그 프레임 칸이 돌아온 뒤다. */
-        static constexpr uint64 kReuseDelayCount = constant::render::kMaxFrameCountInFlight;
-
-        /** @brief @p handleReuseCount 는 장치가 프레임을 열 때(1) · GPU 를 통째로 기다린 뒤 오르는 수이고(`IRHIDevice::getHandleReuseCount`) 풀보다 오래 산다 — 칸 다시 쓰기를 프레임에서 떼어 낼 수 없게 받아야 만든다. */
-        explicit ConstantBufferPagePool( const atomic<uint64>& handleReuseCount )
-            : _handleReuseCount{ handleReuseCount }
+        /** @brief @p frameFenceRing 은 장치의 프레임 펜스 링이고 풀보다 오래 산다. 칸 다시 쓰기를 GPU 완료에서 떼어 낼 수 없게 받아야 만든다(`RHIFrameFenceRing::getReuseKey`). */
+        explicit ConstantBufferPagePool( const RHIFrameFenceRing& frameFenceRing )
+            : _frameFenceRing{ frameFenceRing }
         {
         }
         ConstantBufferPagePool( const ConstantBufferPagePool& )            = delete;
@@ -70,7 +67,7 @@ namespace sw
 
         /** @brief 구간을 놓은 줄에 넣습니다(어느 스레드든). 구간 값은 부르는 쪽이 비운다. */
         void retireSlice( const ConstantBufferPoolSlice& slice ) SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 놓은 지 `kReuseDelayCount` 경계가 지난 구간의 칸을 할당기에 돌려주고 디스크립터 · 전용 버퍼 · 닫힌 페이지를 놓습니다. */
+        /** @brief 놓을 때 기록 중이던 프레임이 GPU 에서 끝난(재사용 워터마크가 키에 닿은) 구간의 칸을 할당기에 돌려주고 디스크립터 · 전용 버퍼 · 닫힌 페이지를 놓습니다. */
         void releaseReadySlices( IRHIDevice& device ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 구간들의 디스크립터 · 전용 버퍼와 페이지 버퍼를 놓습니다(잠금 밖). */
         static void releaseRHI( IRHIDevice& device, const vector<RetiredSlice>& listRetired, const vector<RHIBufferHandle>& listPage );
@@ -85,9 +82,9 @@ namespace sw
 
     private:
         ConstantBufferSlotAllocator _allocator   SW_GUARDED_BY( _mutex );
-        RHIRetireList<RetiredSlice> _listRetired SW_GUARDED_BY( _mutex ); ///< 놓은 구간(다시 쓸 경계 수가 키)
+        RHIRetireList<RetiredSlice> _listRetired SW_GUARDED_BY( _mutex ); ///< 놓은 구간(키는 `RHIFrameFenceRing::getReuseKey`)
         vector<RHIBufferHandle> _listPageBuffer  SW_GUARDED_BY( _mutex ); ///< 페이지 번호마다 RHI 버퍼(닫힌 번호는 0)
-        const atomic<uint64>&                    _handleReuseCount;
+        const RHIFrameFenceRing&                 _frameFenceRing;
         mutable mutex                            _mutex;
     };
 } // namespace sw

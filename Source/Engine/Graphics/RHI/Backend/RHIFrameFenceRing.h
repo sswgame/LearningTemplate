@@ -2,7 +2,7 @@
  * @file RHIFrameFenceRing.h
  * @brief 프레임 시리얼 발급 · GPU 완료 워터마크 · 앞서가기 상한(`kMaxFrameCountInFlight`)을 한 곳에서 지키는 프레임 펜스 링입니다.
  * @details 장치 기반(`IRHIDevice`)이 하나 들고 다섯 백엔드가 같은 링을 쓴다 — DX11(이벤트 쿼리) · GL(`glFenceSync`) · Vulkan(`VkFence`) · WebGPU(작업 완료 콜백) · DX12(큐 펜스 값 = 시리얼). 네이티브 펜스 객체는 백엔드가 칸(`getSlot`)마다 들고,
- *          링은 "어느 시리얼이 어느 칸에 있고 어디까지 끝났나" 만 안다. 해제 키는 `getRecordingSerial` 하나다 — 어느 스레드에서 읽어도 원자적이라
+ *          링은 "어느 시리얼이 어느 칸에 있고 어디까지 끝났나" 만 안다. 해제 키는 `getRecordingSerial` 하나이고 핸들 칸 · 상수 버퍼 구간의 재사용 키(`getReuseKey`)도 이 시리얼에서 나온다. 어느 스레드에서 읽어도 원자적이라
  *          전송 완료 콜백(폴링 스레드)이 읽어도 경쟁이 아니다. DX12 는 GPU 유휴 대기도 같은 펜스에 Signal 해 시리얼이 프레임마다 하나가 아니므로, 칸은 `FrameSlotFenceRing` 이 고르고 여기서는 시리얼과 워터마크만 쓴다.
  *          언리얼 RHI 의 프레임 펜스(`FRHIGPUFence` 링 + `MaxFramesInFlight`)와 Godot `RenderingDevice` 의 프레임 링(`frames[frame_count]` + 칸 펜스 대기)과 같은 자리다(기억에 의존한 비교).
  */
@@ -58,6 +58,15 @@ namespace sw
         static uint32 getSlot( uint64 serial ) { return static_cast<uint32>( ( serial - 1 ) % kSlotCount ); }
         /** @brief 기록 중인 프레임의 칸입니다(프레임별 자원 · 네이티브 펜스를 고른다). */
         uint32 getRecordingSlot() const { return getSlot( getRecordingSerial() ); }
+        /**
+         * @brief 지금 놓는 칸 · 구간의 재사용 키입니다. 핸들 표(`RHIHandleTable`)와 상수 버퍼 페이지 풀이 쓰고, `getReuseWatermark()` 가 이 값에 닿으면 다시 내준다.
+         * @details 키는 기록 중 시리얼 + GPU 유휴 대기 횟수다. 유휴 대기가 없으면 "완료 시리얼 >= 놓을 때의 기록 중 시리얼" 과 같다.
+         *          유휴 대기는 그 앞에 놓은 것을 모두 풀어 준다. 프레임을 열지 않는 굽기 · 쿠킹 도구도 그래서 칸을 돌려받는다. 대기 뒤 같은 시리얼에 놓은 것은 다음 대기나 그 프레임의 완료까지 남는다.
+         *          두 원자 값을 따로 읽어도 키는 커지는 쪽으로, 워터마크는 작아지는 쪽으로만 어긋난다(둘 다 늦게 내줄 뿐이다).
+         */
+        uint64 getReuseKey() const { return getRecordingSerial() + _idleWaitCount.load( std::memory_order_acquire ); }
+        /** @brief 재사용 워터마크입니다. 키가 이 값 이하인 칸 · 구간은 그것을 읽을 수 있던 GPU 일과 기록이 모두 끝났습니다. */
+        uint64 getReuseWatermark() const { return _idleWaitCount.load( std::memory_order_acquire ) + getCompletedSerial(); }
         /** @brief 기록 칸에 아직 끝나지 않은 앞 프레임이 있으면 그 시리얼, 없으면 0 입니다. */
         uint64 getRecordingSlotBusySerial() const
         {
@@ -119,9 +128,15 @@ namespace sw
         }
         /** @brief 낸 프레임이 모두 끝났습니다(GPU 유휴 대기 뒤). */
         void markAllCompleted() { markCompleted( getLastSubmittedSerial() ); }
+        /**
+         * @brief GPU 와 렌더 스레드가 모두 쉰 지점입니다(`IRHIDevice::waitIdle` · 즉시 제출). 지금까지 받은 재사용 키를 모두 풀어 줍니다.
+         * @details 렌더 스레드를 세운 다른 스레드도 부르므로 원자 덧셈이다. `reset` 은 이 수를 되돌리지 않는다(표가 든 키보다 워터마크가 덜 뒤로 가게).
+         */
+        void markIdleWait() { (void)_idleWaitCount.fetch_add( 1, std::memory_order_acq_rel ); }
 
     private:
-        atomic<uint64> _recordingSerial; ///< 렌더 스레드만 올린다(release) — 다른 스레드는 해제 키로 읽는다
-        atomic<uint64> _completedSerial; ///< 렌더 스레드만 올린다
+        atomic<uint64> _recordingSerial;    ///< 렌더 스레드만 올린다(release) — 다른 스레드는 해제 키로 읽는다
+        atomic<uint64> _completedSerial;    ///< 렌더 스레드만 올린다
+        atomic<uint64> _idleWaitCount{ 0 }; ///< `markIdleWait` 횟수(재사용 키와 워터마크에 더한다)
     };
 } // namespace sw
