@@ -297,6 +297,26 @@ namespace sw::editor
                 return loadIdentityRules( rules ) && rules.assignNewIdentity( absPath, assetID );
             }
 
+            /**
+             * @brief 막 잡은 자리 @p reservedAbs(`makeUniquePath` · `reserveUniquePath` — 빈 파일로 잡는다)에 쓴 새 에셋에 정체성을 줍니다.
+             * @details 쓰기(@p bWritten)나 정체성 주기가 지면 잡은 자리와 새로 생긴 `.meta` 를 지우고 오류를 남긴다. 남기면 틀 · 원본의 GUID 를 든 사본(참조가 엉뚱한 쪽으로 풀린다)이나
+             *          0 바이트 에셋이 콘텐츠 트리에 남는다. 잡기 전부터 있던 `.meta` 는 남의 것이라 건드리지 않는다.
+             */
+            [[nodiscard]] static bool finishNewAsset( const AbsolutePath& reservedAbs, bool bWritten )
+            {
+                if ( reservedAbs.empty() )
+                    return false; // 이름을 잡지 못했다(잡기가 알렸다)
+                const AbsolutePath metaPath     = AssetMeta::makePath( reservedAbs );
+                const bool         bMetaExisted = FileUtil::isRegularFile( metaPath );
+                if ( bWritten && assignNewIdentity( reservedAbs ) )
+                    return true;
+                (void)FileUtil::removeFile( reservedAbs ); // 지우지 못하면 removeFile 이 알린다
+                if ( bMetaExisted == false )
+                    (void)FileUtil::removeFile( metaPath );
+                SW_LOG_ERROR_ID( "EditorAssetFileCommands.NewAssetDiscarded", "'%#' was not created - writing it or giving it a new asset identity failed (see above)", reservedAbs.str() );
+                return false;
+            }
+
             /** @brief 손으로 적는 글을 임포트 산출물 폴더에 만들려 하면(`AssetIdentityRules::isMisplacedInDerivedFolder`) 이유를 알리고 true 입니다. 규칙을 읽지 못해도 만들지 않는다. */
             [[nodiscard]] static bool refuseDerivedFolder( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
             {
@@ -489,19 +509,20 @@ namespace sw::editor
         }
         // 틀은 그 자신의 정체성(머리 GUID)을 든 에셋이다 — 새 에셋은 새 GUID 를 받는다.
         const AssetWriteResult written = AssetWriter{}.writeText( outAssetAbs, text );
-        if ( written == AssetWriteResult::Written && EditorAssetFileCommandsInternal::assignNewIdentity( outAssetAbs ) )
-        {
-            SW_LOG_INFO_ID( "Asset.Created", "Created '%#'", editor::getSubsystem<AssetPaths>().toAssetID( outAssetAbs ) );
-            return true;
-        }
-        if ( written == AssetWriteResult::Refused )
-            return false; // 문이 이미 알렸다
-        SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotWriteNew", "Could not write the new asset '%#'", outAssetAbs.str() );
-        return false;
+        if ( EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, written == AssetWriteResult::Written ) == false )
+            return false;
+        SW_LOG_INFO_ID( "Asset.Created", "Created '%#'", editor::getSubsystem<AssetPaths>().toAssetID( outAssetAbs ) );
+        return true;
     }
 
     bool EditorAssetFileCommands::duplicateAsset( const AbsolutePath& sourceAbs, AbsolutePath& outAssetAbs )
     {
+        // 없는 원본이면 이름 잡기가 그 자리(원본 이름)를 빈 파일로 잡는다 — 먼저 거절한다.
+        if ( FileUtil::isRegularFile( sourceAbs ) == false )
+        {
+            SW_LOG_ERROR_ID( "EditorAssetFileCommands.DuplicateSourceMissing", "Not duplicated - '%#' is not a file", sourceAbs.str() );
+            return false;
+        }
         string stem;
         string suffix;
         splitAssetName( FileUtil::getFileNamePart( sourceAbs.str() ), stem, suffix );
@@ -509,7 +530,7 @@ namespace sw::editor
             return false;
         outAssetAbs = makeUniquePath( sourceAbs.getParent(), stem, suffix );
         // 복제는 새 에셋이다 — 베낀 머리 GUID 는 새 것으로 바꾸고, 원본이면 곁의 .meta 를 베끼지 않고 새로 쓴다(겹친 GUID 는 참조를 엉뚱한 쪽으로 푼다).
-        return FileUtil::copyFile( sourceAbs, outAssetAbs ) && EditorAssetFileCommandsInternal::assignNewIdentity( outAssetAbs );
+        return EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, FileUtil::copyFile( sourceAbs, outAssetAbs ) );
     }
 
     bool EditorAssetFileCommands::planAssetMoves( const vector<EditorAssetMove>& listMove, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan )
@@ -931,15 +952,15 @@ namespace sw::editor
 
             // 이미 있는 애셋을 덮어쓰지 않는다. 같은 이름의 파일을 드롭해 폴더에 있던 것을 덮으면 아무 말 없이 사라지고,
             // 에디터의 임포트에는 되돌리기가 없으므로 그대로 잃는다. 빈 이름은 원자적으로 잡는다(`reserveUniquePath` - 고유 이름의 입구 하나).
+            // 가져온 파일은 새 에셋이다(밖에서 든 머리는 이 프로젝트의 정체성이 아니다). 복사나 정체성 주기가 지면 잡은 자리를 지운다.
             const AbsolutePath destPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), FileUtil::getExtension( fileName ), false, 10000, "_" );
-            if ( destPath.empty() || FileUtil::copyFile( sourcePath, destPath ) == false )
+            if ( EditorAssetFileCommandsInternal::finishNewAsset( destPath, destPath.empty() == false && FileUtil::copyFile( sourcePath, destPath ) ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.FailedImport", "Failed to import: %#", sourcePath.c_str() );
                 continue;
             }
 
             ++copied;
-            (void)EditorAssetFileCommandsInternal::assignNewIdentity( destPath ); // 가져온 파일은 새 에셋이다(밖에서 든 머리는 이 프로젝트의 정체성이 아니다). 지면 오류가 남고 asset-ids 가 잡는다
             SW_LOG_TRACE_ID( "EditorAssetFileCommands.Imported", "Imported: %# -> %#", sourcePath.c_str(), destPath.c_str() );
         }
         return copied;
