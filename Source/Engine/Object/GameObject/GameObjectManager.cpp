@@ -930,6 +930,8 @@ namespace sw
         if ( _listFrameSystem.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.frameSystems" );
+        // 시스템은 컴포넌트 날 포인터를 든 채 게임 코드를 부를 수 있다. 그 안의 컴포넌트 제거는 고정 스텝 · 물리 사건과 같이 파괴 단계까지 미룬다.
+        const StructuralFreezeScope freeze = freezeComponentDestroy();
         // 시스템이 시스템을 붙이거나 뗄 수 있다 — 붙인 것은 다음 프레임부터(개수를 먼저 센다), 뗀 것은 빈 칸으로 남았다가 끝에 걷힌다.
         _bRunningFrameSystems = SW_TRUE;
         const size_t count    = _listFrameSystem.size();
