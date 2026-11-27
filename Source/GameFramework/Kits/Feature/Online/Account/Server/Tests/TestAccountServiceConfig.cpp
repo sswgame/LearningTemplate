@@ -156,3 +156,21 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, FactoryRefusesWhatItCannotBuild )
     settings._subjectPath.clear();
     SW_EXPECT_FALSE( PlatformLoginProviderConfig::isValidSettings( settings ) );
 }
+
+/**
+ * @brief [PlatformLoginProviderConfigTest] 받은 앱 칸을 공식 문서로 확인하지 못한 프로필 API(네이버)는 앱 id 칸을 적어도 액세스 토큰 로그인으로 세우지 않는다. 대소문자가 달라도 같은 호스트다
+ * @details 변이: 호스트 확인을 빼면 `audiencePath` 를 지어내 적은 설정이 통과해, 응답에 없는 칸을 대조하는 제공자가 선다.
+ */
+SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesProfileHostsWithoutAppCheck )
+{
+    for ( const utf8* pText : {
+              R"({"name":"naver","kind":"profile","profileUrl":"https://openapi.naver.com/v1/nid/me","subjectPath":"response.id","audiencePath":"client_id","clientIds":["1"]})",
+              R"({"name":"naver","kind":"profile","profileUrl":"https://OpenAPI.Naver.com/v1/nid/me","subjectPath":"response.id","audiencePath":"client_id","clientIds":["1"]})",
+          } )
+    {
+        PlatformLoginProviderConfig settings;
+        SW_EXPECT_FALSE_MSG( AccountConfigTestUtil::readProvider( pText, settings ), pText );
+    }
+    PlatformLoginProviderConfig verified; // 앱 칸(`app_id`)을 문서로 확인한 프로필 API
+    SW_EXPECT_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"kakao","kind":"profile","profileUrl":"https://kapi.kakao.com/v1/user/access_token_info","audiencePath":"app_id","clientIds":["1"]})", verified ) );
+}

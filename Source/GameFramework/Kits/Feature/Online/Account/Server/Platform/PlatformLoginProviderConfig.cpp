@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -10,6 +11,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "GameFramework/Runtime/Online/HTTP/HTTPTypes.h"
 
 namespace sw
 {
@@ -24,6 +26,20 @@ namespace sw
                                                           "teamId", "signingKeyId", "tokenUrl", "revokeUrl" };
 
             static bool isKnownKey( string_view key ) { return VectorUtil::contains( kKnownKeys, key ); }
+
+            /**
+             * @brief 프로필 API 가 토큰을 받은 앱을 알려 주는지 공식 문서로 확인하지 못한 호스트입니다. 이 호스트의 액세스 토큰 로그인은 세우지 않는다.
+             * @details 네이버(`openapi.naver.com/v1/nid/me`)는 응답의 앱 id 칸을 확인하지 못했다(2026-11-27, developers.naver.com 에 닿지 못함). 앱을 모르면 다른 앱이 받은
+             *          피해자의 토큰으로 로그인할 수 있다(토큰 치환). 문서로 칸을 확인하면 여기서 빼고 `audiencePath` 를 적는다. 카카오는 `access_token_info` 의 `app_id` 로 확인했다.
+             */
+            static constexpr const utf8* kArrUnverifiedAudienceHost[] = { "openapi.naver.com" };
+
+            [[nodiscard]] static bool hasUnverifiedAudience( const PlatformLoginProviderConfig& settings )
+            {
+                HTTPAddress address;
+                return settings._kind == PlatformLoginProviderKind::AccessTokenProfile && HTTPAddress::parse( settings._profileURL, address ) &&
+                       VectorUtil::contains( kArrUnverifiedAudienceHost, StringUtil::toLower( address._host ) );
+            }
         };
     } // namespace
 } // namespace sw
@@ -96,6 +112,8 @@ namespace sw
         {
             outSettings._listClientID.push_back( clientIDs.at( clientIndex ).asString() );
         }
+        if ( Internal::hasUnverifiedAudience( outSettings ) )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "this access token provider cannot tell which app a token was issued to - use its OpenID Connect login (kind oidc) instead", outSettings._name } );
         if ( isValidSettings( outSettings ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider is missing a required setting or has an invalid name", outSettings._name } );
         return {};
@@ -122,7 +140,8 @@ namespace sw
             const bool bHasIdentity = ProfileAPILoginProvider::isQuerySafe( settings._identityParam ) && ProfileAPILoginProvider::isQuerySafe( settings._identity );
             return bHasQuery && bHasKey && bHasResult && bHasIdentity;
         }
-        // AccessTokenProfile — 토큰을 받은 앱을 확인할 경로와 받아들일 앱 id 가 없으면 제공자를 세우지 않는다(폴백 없음).
-        return settings._profileURL.empty() == false && settings._audiencePath.empty() == false && settings._listClientID.empty() == false;
+        // AccessTokenProfile — 토큰을 받은 앱을 확인할 경로와 받아들일 앱 id 가 없거나, 앱 id 칸을 문서로 확인하지 못한 호스트면 제공자를 세우지 않는다(폴백 없음).
+        return settings._profileURL.empty() == false && settings._audiencePath.empty() == false && settings._listClientID.empty() == false &&
+               PlatformLoginProviderSettingsInternal::hasUnverifiedAudience( settings ) == false;
     }
 } // namespace sw
