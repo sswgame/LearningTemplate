@@ -244,6 +244,42 @@ namespace sw
         }
     }
 
+    optional<string> AssetIdentityRules::makeOutputID( string_view sourceID, string_view outputName ) const
+    {
+        const string                lowered     = FileUtil::normalizePath( sourceID ).str();
+        const string                loweredName = StringUtil::toLower( string( outputName ).c_str() );
+        vector<AssetImportedSource> listSource;
+        for ( const AssetImportedFolder& imported : _listImportedFolder )
+        {
+            StringBuilder<constant::buffer::kMax256> markerBuilder;
+            markerBuilder.appendFormat( "/%#/", imported._sourceFolder );
+            const size_t position = lowered.rfind( markerBuilder.view() );
+            if ( position == string_view::npos || position == 0 )
+                continue;
+            const string* pExtension = nullptr;
+            for ( const string& extension : imported._listSourceExtension )
+            {
+                if ( pExtension == nullptr && StringUtil::endsWith( lowered, extension ) )
+                    pExtension = &extension;
+            }
+            const size_t stemStart = position + markerBuilder.view().size();
+            if ( pExtension == nullptr || lowered.size() < stemStart + pExtension->size() )
+                continue;
+            StringBuilder<constant::buffer::kMax512> outputBuilder;
+            outputBuilder.appendFormat( "%#/%#/%#%#", string_view( lowered ).substr( 0, position ), imported._folder,
+                                        string_view( lowered ).substr( stemStart, lowered.size() - pExtension->size() - stemStart ), loweredName );
+            // 거꾸로 풀어 같은 원본 · 같은 이름이 나와야 한다 — 그 원본에서 나오지 않는 종류(`_listOutputSuffix` 밖)를 걸러 낸다
+            listSource.clear();
+            collectImportedSources( outputBuilder.view(), listSource );
+            for ( const AssetImportedSource& candidate : listSource )
+            {
+                if ( candidate._sourceID == lowered && candidate._outputName == loweredName )
+                    return string( outputBuilder.view() );
+            }
+        }
+        return nullopt;
+    }
+
     optional<AssetSourceAddress> AssetSourceAddress::tryParse( string_view text )
     {
         AssetSourceAddress address;
@@ -543,7 +579,32 @@ namespace sw
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, assetID, {} } );
                         break;
                     }
+                    // 산출물 표의 줄도 정체성이다 — 디스크에 산출물이 있든 없든 줄마다 자리를 정해 올린다. 커밋한 서술이 정본이라 임포트하기 전의 클론에서도 같은 색인 · 같은 결함이 나온다
+                    // (유니티 `.meta` 의 하위 에셋 표 자리 — 언리얼 에셋 레지스트리도 패키지 파일이 선언한 하위 객체를 그 패키지 자리로 적는다). 자리를 못 정하거나 이름 · GUID 가 틀린 줄은 서술 전체의 결함이다.
+                    vector<string> listRowID;
+                    bool           bRowsValid = true;
+                    for ( size_t rowIndex = 0; rowIndex < meta._listOutput.size(); ++rowIndex )
+                    {
+                        const AssetImportOutput& output   = meta._listOutput[rowIndex];
+                        const optional<string>   outputID = rules.makeOutputID( sourceID, output._name );
+                        bool                     bTwice   = false;
+                        for ( size_t earlierIndex = 0; earlierIndex < rowIndex; ++earlierIndex )
+                            bTwice = bTwice || StringUtil::equals( meta._listOutput[earlierIndex]._name, output._name, true );
+                        if ( outputID.has_value() == false || bTwice || AssetGUID::tryParse( output._guid ).has_value() == false )
+                        {
+                            bRowsValid = false;
+                            break;
+                        }
+                        listRowID.push_back( *outputID );
+                    }
+                    if ( bRowsValid == false )
+                    {
+                        outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, assetID, {} } );
+                        break;
+                    }
                     Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *guid, sourceID, outListIssue );
+                    for ( size_t rowIndex = 0; rowIndex < listRowID.size(); ++rowIndex )
+                        Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *AssetGUID::tryParse( meta._listOutput[rowIndex]._guid ), listRowID[rowIndex], outListIssue );
                     mapSourceMeta.insert_or_assign( AssetIDKey( sourceID ), std::move( meta ) );
                     break;
                 }
@@ -567,11 +628,8 @@ namespace sw
                 const auto itMeta = mapSourceMeta.find( AssetIDKey( source._sourceID ) );
                 if ( itMeta == mapSourceMeta.end() )
                     continue;
-                // 표의 줄이 정체성이다. 없으면 이름으로 짐작하지 않고 결함이다 — 표를 쓰기 전의 산출물이거나 임포트가 표를 맞추지 못했다.
-                const optional<AssetGUID> guid = itMeta->second.findOutputGUID( source._outputName );
-                if ( guid.has_value() )
-                    Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *guid, *pOutputID, outListIssue );
-                else
+                // 표의 줄은 서술을 읽을 때 이미 올렸다. 표에 이름이 없으면 짐작하지 않고 결함이다 — 표를 쓰기 전의 산출물이거나 임포트가 표를 맞추지 못했다.
+                if ( itMeta->second.findOutputGUID( source._outputName ).has_value() == false )
                     outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::UnlistedOutput, *pOutputID, {} } );
                 break;
             }
