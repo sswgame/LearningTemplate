@@ -233,10 +233,12 @@ namespace sw
         (void)texture;
     }
 
+    #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
     void D3D11RHICommandContext::fullBarrierNative()
     {
         // D3D11 에는 장벽 API 가 없다. 런타임 · 드라이버가 리소스 위험을 추적해 명령 순서를 지키므로 할 일이 없다(Flush 는 제출만 앞당기고 GPU 를 직렬로 만들지 않는다).
     }
+    #endif
 
     void D3D11RHICommandContext::transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState )
     {

@@ -93,7 +93,9 @@ namespace sw
         /** @brief 같은 패스 안의 디스패치 사이는 구현이 순서를 지킨다 — 배리어가 없다. */
         void uavBarrierNative( RHIBufferHandle buffer ) override { (void)buffer; }
         void uavBarrierTextureNative( RHITextureHandle texture ) override { (void)texture; } ///< 패스 경계가 저장 텍스처 쓰기를 동기화한다(버퍼 판과 같다)
+#if !defined( SW_SHIPPING )                                                                  // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrierNative() override {}                                                 ///< 장벽 API 가 없다. 구현이 패스 경계마다 사용 범위를 동기화해 패스가 이미 직렬이다
+#endif
 
     private:
         /** @brief 지금 기록할 인코더입니다(프레임 스트림은 디바이스 것, 리스트는 자기 것). */

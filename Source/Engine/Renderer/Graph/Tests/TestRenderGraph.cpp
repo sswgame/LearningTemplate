@@ -110,10 +110,10 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
 }
 
 /**
- * @brief [RenderGraphTest] 패스 직렬화를 켜면 패스마다 그 앞에 전역 장벽이 하나씩 나가고, 끄면 하나도 나가지 않는다
- * @details 장벽 누락 찾기 스위치(`-gv_serializePasses`)의 그래프 쪽이다. 직렬 · 병렬 · 큐 실행이 함께 쓰는 패스 기록 함수(`recordPassBody`)가 낸다.
+ * @brief [RenderGraphTest] 패스 앞 함수를 걸면 패스마다 그 앞에 한 번씩 불리고(전역 장벽 하나씩), 걸지 않으면 하나도 나가지 않는다
+ * @details 장벽 누락 찾기 스위치(`-gv_serializePasses`)의 그래프 쪽이다. 직렬 · 병렬 · 큐 실행이 함께 쓰는 패스 기록 함수(`recordPassBody`)가 부른다.
  */
-SW_TEST_CASE( RenderGraphTest, SerializePassesIssuesAFullBarrierBeforeEachPass )
+SW_TEST_CASE( RenderGraphTest, PassBarrierRunsBeforeEachPass )
 {
     RenderGraph   graph;
     atomic<int32> countA{ 0 };
@@ -127,7 +127,8 @@ SW_TEST_CASE( RenderGraphTest, SerializePassesIssuesAFullBarrierBeforeEachPass )
     SW_REQUIRE_TRUE( graph.execute( context, &cmd ) );
     SW_EXPECT_EQUAL( uint32{ 0 }, cmd._fullBarrierCount );
 
-    graph.setSerializePasses( true );
+    graph.setPassBarrier( []( IRHICommandList& list )
+    { list.fullBarrier(); } );
     SW_REQUIRE_TRUE( graph.execute( context, &cmd ) );
     SW_EXPECT_EQUAL( uint32{ 3 }, cmd._fullBarrierCount );
 }

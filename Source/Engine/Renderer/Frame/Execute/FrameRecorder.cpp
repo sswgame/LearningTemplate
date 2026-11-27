@@ -81,6 +81,16 @@ namespace sw
     namespace
     {
         constexpr float4 kDefaultBloomParams{ 0.55f, 0.65f, 0.25f, 0.0f };
+
+        /**
+         * @brief 장벽 누락 찾기(`-gv_serializePasses`)가 패스마다 거는 전역 장벽입니다. `IRHICommandList::fullBarrier` 는 개발 구성에만 있다.
+         * @details 템플릿이라 `SW_DEV_ONLY_FUNCTION` 이 배포에서 nullptr 일 때 만들어지지 않는다(본문의 호출이 배포 구성에서 검사되지 않는다 — `ConfigManager::reloadFromSource` 와 같은 꼴).
+         */
+        template <typename TCommandList>
+        void issueFullBarrier( IRHICommandList& cmd )
+        {
+            static_cast<TCommandList&>( cmd ).fullBarrier();
+        }
         /// 피사계 심도 착란원 반지름의 상한(px)입니다. depth_of_field.hlsl 의 탭 16 개가 이 반지름 안에 퍼지므로, 더 키우면 탭 사이가 벌어져 고리 무늬가 보인다.
         constexpr float32 kMaxDepthOfFieldRadiusPixels = 8.0f;
         /// 센서 높이(mm, `CameraDepthOfFieldValues::_sensorHeight`)를 m 로 바꾸는 비율입니다.
@@ -1043,9 +1053,10 @@ namespace sw
         _framePassRecorder.beginFrame( *_pCmd, _importedResourceTable );
         RenderGraph& frameGraph = _state._frameGraph;
         // 장벽 누락 찾기(`-gv_serializePasses`)는 프레임마다 패킷의 설정 사본으로 두 그래프에 건다. 프레임 그래프가 뷰 그래프보다 먼저 기록된다.
-        const bool bSerializePasses = _state._settings._bSerializePasses != SW_FALSE;
-        frameGraph.setSerializePasses( bSerializePasses );
-        _state._graph.setSerializePasses( bSerializePasses );
+        const RenderGraph::PassBarrierFn pfnPassBarrier =
+            _state._settings._bSerializePasses != SW_FALSE ? SW_DEV_ONLY_FUNCTION( &issueFullBarrier<IRHICommandList> ) : nullptr;
+        frameGraph.setPassBarrier( pfnPassBarrier );
+        _state._graph.setPassBarrier( pfnPassBarrier );
         // 주인이 등록한 접근이 프레임 그래프의 시작이자 끝이다(언리얼 RegisterExternalBuffer) — 그래프가 끝에 되돌린다.
         frameGraph.importResources( _importedResourceTable );
         bool bOk = true;

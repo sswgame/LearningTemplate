@@ -511,11 +511,13 @@ namespace sw
         uavBarrierNative( buffer );
     }
 
+#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
     void IRHICommandContext::fullBarrier()
     {
         endRenderPassBefore( "fullBarrier" );
         fullBarrierNative();
     }
+#endif
 
     void IRHICommandContext::beginTextureAlias( RHITextureHandle texture )
     {

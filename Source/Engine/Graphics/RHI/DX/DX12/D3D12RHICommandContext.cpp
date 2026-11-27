@@ -904,6 +904,7 @@ namespace sw
         commandListForRecord()->ResourceBarrier( 1, &barrier );
     }
 
+    #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
     void D3D12RHICommandContext::fullBarrierNative()
     {
         if ( _pCmdList == nullptr )
@@ -919,6 +920,7 @@ namespace sw
         arrBarrier[1].Aliasing.pResourceAfter  = nullptr;
         commandListForRecord()->ResourceBarrier( 2, arrBarrier );
     }
+    #endif
 
     void D3D12RHICommandContext::transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState )
     {
