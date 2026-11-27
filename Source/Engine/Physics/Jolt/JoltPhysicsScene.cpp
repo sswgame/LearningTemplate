@@ -242,7 +242,7 @@ namespace sw
              * @brief Jolt 구속이 받는 관절 값인지 봅니다. 아니면 오류를 남기고 false 입니다.
              * @details Jolt 는 이 조건을 Debug 단언으로만 본다 — Release 에서는 퇴화한 기준 회전 · 뒤집힌 한계로 구속을 지어 NaN 이나 엉뚱한 구속이 된다.
              *          Hinge 한계는 `HingeConstraint::SetLimits`(아래 [-π, 0] · 위 [0, π], 같으면 Fixed 를 쓰라는 단언), Cone 은 `SwingTwistConstraint`(비틀림 · 기준 축이 수직인 단위 축,
-             *          비틀림 아래 ≤ 위, 스윙 반각 [0, π])의 조건이다. Distance 는 Box2D 와 같은 `PhysicsJointDesc::isDistanceUsable` 이다
+             *          비틀림 아래 ≤ 위, 스윙 반각 [0, π])의 조건이다. Slider · Distance 는 Box2D 와 같은 `PhysicsJointDesc::isSliderUsable` · `isDistanceUsable` 이다
              *          (`DistanceConstraint::SetDistance` 가 아래 ≤ 위를 단언하고, 음수 한계는 지금 거리로 바꿔 읽는다).
              */
             [[nodiscard]] static bool validateJointDesc( const PhysicsJointDesc3D& desc )
@@ -277,6 +277,12 @@ namespace sw
                                          desc._minLimit, desc._maxLimit, desc._swingLimitNormal, desc._swingLimitPlane );
                         return false;
                     }
+                }
+                if ( desc.isSliderUsable() == false )
+                {
+                    SW_LOG_ERROR_ID( "JoltPhysicsScene.SliderInvalid", "createJoint: slider axis (%#, %#, %#) with limits [%#, %#] - the axis needs a direction and limits lower <= 0 <= upper with lower < upper",
+                                     desc._axis._x, desc._axis._y, desc._axis._z, desc._minLimit, desc._maxLimit );
+                    return false;
                 }
                 // Jolt 는 0 길이를 받지만(점 구속이 된다) Box2D 와 같은 규칙으로 거절한다 — 백엔드마다 Distance 의 뜻이 갈리지 않게 한다.
                 if ( desc.isDistanceUsable() == false )

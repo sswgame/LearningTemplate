@@ -722,3 +722,61 @@ SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
     flat._anchorB = float2{};
     SW_EXPECT_FALSE( flat.isDistanceUsable() );
 }
+
+/**
+ * @brief [PhysicsScene3DTest] Slider 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isSliderUsable`)으로 Jolt 입구에서 거절된다 — 0 축 · 지을 때의 자리(0)를 품지 않는 한계 · 같은 한계 · NaN
+ * @details Jolt 는 0 축을 Y 축으로 바꿔 지었고(`NormalizedOr`), 0 을 품지 않는 한계는 Debug 단언으로만 봤다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
+{
+    SW_EXPECT_LOG( "JoltPhysicsScene.SliderInvalid" );
+    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSystem>().createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc3D box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    PhysicsBodyDesc3D bodyDesc;
+    bodyDesc._listShape.push_back( box );
+    bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
+    const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
+    SW_REQUIRE_TRUE( body.isValid() );
+
+    PhysicsJointDesc3D slider;
+    slider._bodyA                        = body;
+    slider._anchor                       = float3{ 0.0f, 2.0f, 0.0f };
+    slider._axis                         = float3{ 1.0f, 0.0f, 0.0f };
+    slider._type                         = PhysicsJointType::Slider;
+    slider._bLimitsEnabled               = true;
+    slider._minLimit                     = -1.0f;
+    slider._maxLimit                     = 1.0f;
+    const PhysicsJointHandle validSlider = pScene->createJoint( slider );
+    SW_EXPECT_TRUE( validSlider.isValid() );
+    pScene->destroyJoint( validSlider );
+
+    slider._axis = float3{}; // 이동축이 없다
+    SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
+    slider._axis     = float3{ 1.0f, 0.0f, 0.0f };
+    slider._minLimit = 0.5f; // 지을 때의 자리(0)가 한계 밖
+    slider._maxLimit = 1.5f;
+    SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
+    slider._minLimit = 0.0f; // 같은 한계는 Fixed 다
+    slider._maxLimit = 0.0f;
+    SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
+    slider._maxLimit = std::numeric_limits<float32>::quiet_NaN();
+    SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
+    slider._bLimitsEnabled              = false; // 끈 한계는 보지 않는다
+    const PhysicsJointHandle freeSlider = pScene->createJoint( slider );
+    SW_EXPECT_TRUE( freeSlider.isValid() );
+    pScene->destroyJoint( freeSlider );
+
+    // 2D 서술자도 같은 함수다.
+    PhysicsJointDesc2D flat;
+    flat._type           = PhysicsJointType::Slider;
+    flat._axis           = float2{ 0.0f, 1.0f };
+    flat._bLimitsEnabled = true;
+    flat._minLimit       = 0.0f;
+    flat._maxLimit       = 2.0f;
+    SW_EXPECT_TRUE( flat.isSliderUsable() );
+    flat._minLimit = 0.1f;
+    SW_EXPECT_FALSE( flat.isSliderUsable() );
+}

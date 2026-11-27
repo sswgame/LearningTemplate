@@ -149,6 +149,22 @@ namespace sw
                 return false;
             return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && 0.0f <= _minLimit && _minLimit <= _maxLimit );
         }
+
+        /**
+         * @brief Slider 관절이면 이동축이 유한하고 길이가 있으며, 한계를 켰으면 아래 <= 0 <= 위 · 아래 < 위인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
+         * @details 0 은 지을 때의 자리(저작한 자리)다. 두 백엔드 입구(`createJoint`)가 같은 규칙으로 거절한다. Jolt 5.6 은 `SliderConstraint::SetLimits` 에서 아래 <= 0 <= 위를,
+         *          생성자에서 아래 != 위를 단언하고 0 축은 `NormalizedOr` 로 Y 축이 된다. Box2D 3.1 은 아래 <= 위만 단언하고 0 축은 `b2Normalize` 가 0 으로 둔다.
+         *          언리얼 Prismatic 의 선형 한계는 기준 자리를 가운데 둔 대칭 범위라 늘 0 을 품는다. 유니티 SliderJoint2D 는 아무 범위나 받아 기준 밖이면 첫 스텝에 몸을 끌어당기므로, 두 백엔드가 다 받는 언리얼 쪽을 따른다.
+         */
+        [[nodiscard]] bool isSliderUsable() const
+        {
+            if ( _type != PhysicsJointType::Slider )
+                return true;
+            const float32 axisLength = _axis.getLength();
+            if ( MathUtil::isFinite( axisLength ) == false || axisLength <= MathUtil::kEpsilon )
+                return false;
+            return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && _minLimit <= 0.0f && 0.0f <= _maxLimit && _minLimit < _maxLimit );
+        }
     };
 
     using PhysicsJointDesc3D = PhysicsJointDesc<PhysicsDimension3D>;

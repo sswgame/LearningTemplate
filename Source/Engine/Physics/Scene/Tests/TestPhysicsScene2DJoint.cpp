@@ -11,13 +11,12 @@
 using namespace sw;
 
 /**
- * @brief [PhysicsScene2DJointTest] Box2D 가 Debug 단언으로만 보는 조건(Hinge 한계 [-0.99π, 0.99π] · 아래 <= 위, Slider 이동축 · 한계, Distance 길이)을 어기면 짓지 않고 오류를 낸다
+ * @brief [PhysicsScene2DJointTest] Box2D 가 Debug 단언으로만 보는 조건(Hinge 한계 [-0.99π, 0.99π] · 아래 <= 위, Slider 이동축 · 아래 <= 0 <= 위, Distance 길이)을 어기면 짓지 않고 오류를 낸다
  */
 SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
 {
     SW_EXPECT_LOG( "Box2DPhysicsScene.HingeLimitsInvalid" );
-    SW_EXPECT_LOG( "Box2DPhysicsScene.SliderAxisInvalid" );
-    SW_EXPECT_LOG( "Box2DPhysicsScene.SliderLimitsInvalid" );
+    SW_EXPECT_LOG( "Box2DPhysicsScene.SliderInvalid" );
     SW_EXPECT_LOG( "Box2DPhysicsScene.DistanceInvalid" );
     const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
@@ -65,6 +64,9 @@ SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
     SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
     slider._axis     = float2{ 1.0f, 0.0f };
     slider._minLimit = 2.0f; // 아래 > 위
+    SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
+    slider._minLimit = 0.5f; // 지을 때의 자리(0)가 한계 밖 — Box2D 는 받지만 엔진 규칙이 거절한다
+    slider._maxLimit = 1.5f;
     SW_EXPECT_FALSE( pScene->createJoint( slider ).isValid() );
 
     PhysicsJointDesc2D distance;
