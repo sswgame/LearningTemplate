@@ -177,7 +177,7 @@ namespace sw
                 appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, passInfo._vertexEntryPoint, ShaderStage::Vertex, listDefine, drawVariant._listOriginGroup );
                 if ( drawVariant._bHasPixelStage )
                     appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, passInfo._pixelEntryPoint, ShaderStage::Pixel, listDefine, drawVariant._listOriginGroup );
-                // 진입점은 런타임 변형(`FramePSOManager::createMaterialPSOVariant`)과 같은 스테이지 기본값이다.
+                // 진입점은 런타임 변형(`MaterialPSOVariantSet::createMaterialPSOVariant`)과 같은 스테이지 기본값이다.
                 if ( drawVariant._bTessellates )
                 {
                     appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, getShaderStageInfo( ShaderStage::Hull )._pEntryPoint, ShaderStage::Hull, listDefine, drawVariant._listOriginGroup );

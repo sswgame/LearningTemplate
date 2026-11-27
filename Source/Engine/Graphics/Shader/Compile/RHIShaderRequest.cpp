@@ -109,6 +109,19 @@ namespace sw
         return desc;
     }
 
+    void RHIShaderRequest::appendGraphicsStages( ShaderTargetFormat targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader )
+    {
+        RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
+        inoutListShader.push_back( std::move( request._vertex ) );
+        if ( request._bHasPixelShader != SW_FALSE )
+            inoutListShader.push_back( std::move( request._pixel ) );
+        if ( request._bHasTessellation != SW_FALSE )
+        {
+            inoutListShader.push_back( std::move( request._hull ) );
+            inoutListShader.push_back( std::move( request._domain ) );
+        }
+    }
+
     ShaderCompileResult RHIShaderRequest::compile( const ShaderCompileDesc& desc )
     {
         return engine::getSubsystem<ShaderCache>().getOrCompile( desc );
