@@ -61,9 +61,10 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneSettings.SceneStreamsNoBuildBudget", "Scene '%#' streams but has no time to add cells to the world (_addToWorldBudgetMicroseconds is 0)", sceneName );
             bValid = false;
         }
-        if ( ( _unloadMargin >= 0.0f ) == false )
+        // 무한 여유는 셀을 영영 내리지 않는다.
+        if ( ( _unloadMargin >= 0.0f ) == false || MathUtil::isFinite( _unloadMargin ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneSettings.SceneNegativeUnloadMargin", "Scene '%#' has a negative unload margin (%#)", sceneName, _unloadMargin );
+            SW_LOG_ERROR_ID( "SceneSettings.SceneNegativeUnloadMargin", "Scene '%#' has an unload margin that is negative or not finite (%#)", sceneName, _unloadMargin );
             bValid = false;
         }
         return bValid;

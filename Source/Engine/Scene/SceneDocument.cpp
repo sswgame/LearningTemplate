@@ -188,6 +188,25 @@ namespace sw
             }
 
             /**
+             * @brief 파일 id 가 0 이거나 겹치는 엔티티가 있으면 오류를 남기고 false 입니다. 글 문서(펼친 뒤)와 쿠킹 바이너리(머리 · 셀 내용)가 함께 쓴다.
+             * @details 부착 · 오브젝트 참조는 배치 안에서 파일 id 로 풀린다 — 겹치면 한쪽만 찾아 엉뚱한 엔티티에 붙고, 0 은 id 가 없는 것으로 읽혀 참조가 끊긴다.
+             */
+            [[nodiscard]] static bool validateFileIDs( const vector<SceneDocument::SceneObjectNode>& listNode, string_view absPath )
+            {
+                unordered_set<uint64> uniqueFileID;
+                uniqueFileID.reserve( listNode.size() );
+                for ( const SceneDocument::SceneObjectNode& node : listNode )
+                {
+                    if ( node._fileID == 0 || uniqueFileID.insert( node._fileID ).second == false )
+                    {
+                        SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, absPath, node._fileID );
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            /**
              * @brief 월드 설정은 판 2부터 필수다 — 없으면 스트리밍 여부를 지어내지 않고 읽지 않는다. 읽고 검증해 @p outSettings 에 담는다.
              * @return 요소가 없거나 읽지 못하거나 쓸 수 없으면 오류를 남기고 false 입니다.
              */
@@ -489,16 +508,8 @@ namespace sw
         }
         inoutListChain.pop_back();
 
-        unordered_set<uint64> uniqueFileID;
-        uniqueFileID.reserve( listExpanded.size() );
-        for ( const SceneObjectNode& node : listExpanded )
-        {
-            if ( node._fileID == 0 || uniqueFileID.insert( node._fileID ).second == false )
-            {
-                SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, absPath, node._fileID );
-                return false;
-            }
-        }
+        if ( SceneDocumentInternal::validateFileIDs( listExpanded, absPath ) == false )
+            return false;
         _listSceneObjectNode = std::move( listExpanded );
         return true;
     }
@@ -657,7 +668,7 @@ namespace sw
             return false;
         }
 
-        if ( SceneDocumentInternal::readEntities( arch, _listSceneObjectNode, absPath ) == false )
+        if ( SceneDocumentInternal::readEntities( arch, _listSceneObjectNode, absPath ) == false || SceneDocumentInternal::validateFileIDs( _listSceneObjectNode, absPath ) == false )
         {
             *this = {};
             return false;
@@ -688,6 +699,15 @@ namespace sw
             if ( bLayersRead == false || arch.isError() )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.BinarySceneStreamCorrupted", "Binary scene stream corrupted in %#", absPath );
+                *this = {};
+                return false;
+            }
+            // 빈 경계도 유한한 값(±최대 float)이다 — NaN · 무한은 손댄 파일뿐이다. 덮는 셀 수의 상한은 받는 쪽(`SceneStreamingSubsystem::beginWorld`)이 메모리 문서와 함께 본다.
+            const StreamingCellBounds& bounds        = cell._contentBounds;
+            const bool                 bFiniteBounds = MathUtil::isFinite( bounds._minX ) && MathUtil::isFinite( bounds._minZ ) && MathUtil::isFinite( bounds._maxX ) && MathUtil::isFinite( bounds._maxZ );
+            if ( bFiniteBounds == false )
+            {
+                SW_LOG_ERROR_ID( "SceneDocument.BinarySceneCellBoundsInvalid", "Binary scene cell (%#, %#) has content bounds that are not finite in %#", cell._cell._x, cell._cell._z, absPath );
                 *this = {};
                 return false;
             }
@@ -782,8 +802,9 @@ namespace sw
     bool SceneDocument::readStreamingCellContent( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath )
     {
         outListNode.clear();
-        Archive arch( pData, size );
-        if ( pData == nullptr || SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) == false || arch.isError() )
+        Archive    arch( pData, size );
+        const bool bRead = pData != nullptr && SceneDocumentInternal::readEntities( arch, outListNode, sourcePath ) && arch.isError() == false;
+        if ( bRead == false || SceneDocumentInternal::validateFileIDs( outListNode, sourcePath ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.CellContentCorrupted", "Streaming cell content (%# bytes) could not be read from %#", size, sourcePath );
             outListNode.clear();
