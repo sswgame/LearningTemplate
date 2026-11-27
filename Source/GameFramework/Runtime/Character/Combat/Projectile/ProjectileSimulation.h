@@ -90,14 +90,28 @@ namespace sw
         Surface     ///< 벽 · 바닥 · 판 밖. 튕길 수 있다
     };
 
-    /** @brief `IProjectileWorld::sweep` 의 답입니다. */
+    /**
+     * @brief `IProjectileWorld::sweep` 의 답입니다.
+     * @details 법선은 기본이 0 이다 — 답하는 쪽이 채우지 않은 법선을 위(+Y)로 여기면 벽에서 튕긴 탄이 위아래로 뒤집히고 맞음 데칼이 바닥처럼 눕는다.
+     *          0 이면 튕기지 않고 오류를 남기며 끝난다(`Projectile.BounceNormalMissing`).
+     */
     struct ProjectileHit
     {
         float3            _position{};
-        float3            _normal{ 0.0f, 1.0f, 0.0f }; ///< 표면의 바깥 법선(튕김에 쓴다)
-        hashed_string     _surface{};                  ///< 표면 이름(맞음 표를 찾는다). 비어도 된다
+        float3            _normal{};  ///< 맞은 면의 바깥 법선(단위). 튕김 · 맞음 데칼이 쓴다. 대상이면 그 몸의 면, 판 밖이면 넘은 경계의 안쪽
+        hashed_string     _surface{}; ///< 표면 이름(맞음 표를 찾는다). 비어도 된다
         int32             _other{ constant::invalid_index::kInt32 };
         ProjectileHitKind _kind{ ProjectileHitKind::Target };
+
+        /** @brief 가운데 @p center 인 구 · 원 몸을 @p travel 쪽으로 가던 탄이 @p point 에서 맞았을 때의 바깥 법선입니다. 점이 가운데이면 몸을 정면으로 지난 것이라 탄이 온 쪽입니다. */
+        static float3 makeBodyNormal( const float3& point, const float3& center, const float3& travel )
+        {
+            constexpr float32 kTinySquared = 1.0e-10f;
+            const float3      outward      = point - center;
+            if ( outward.getLengthSquared() > kTinySquared )
+                return float3{ outward }.normalize();
+            return travel.getLengthSquared() > kTinySquared ? float3{ travel }.normalize() * -1.0f : float3{};
+        }
     };
 
     /** @brief 걸음 하나에서 탄에 생긴 일입니다. `_projectile` 은 그 순간의 탄(맞은 뒤의 위치 · 남은 관통 수)입니다. */

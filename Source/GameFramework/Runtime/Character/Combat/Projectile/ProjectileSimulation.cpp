@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 
 #include "Core/Foundation/Constants.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 
@@ -127,7 +128,10 @@ namespace sw
                 {
                     projectile._travelled += float3::getDistance( projectile._position, hit._position );
                     projectile._position = hit._position;
-                    if ( hit._kind == ProjectileHitKind::Surface && projectile._bounceLeft > 0 )
+                    const bool bBounce   = hit._kind == ProjectileHitKind::Surface && projectile._bounceLeft > 0;
+                    if ( bBounce && hit._normal.getLengthSquared() <= kTiny )
+                        SW_LOG_ERROR_ID( "Projectile.BounceNormalMissing", "Projectile '%#' hit a surface without a normal - it ends there instead of bouncing", projectile._defID.c_str() );
+                    else if ( bBounce )
                     {
                         --projectile._bounceLeft;
                         projectile._velocity = constrain( float3::reflect( projectile._velocity, hit._normal ) * projectile._restitution, planeNormal );
@@ -141,6 +145,7 @@ namespace sw
                         --projectile._pierceLeft;
                         projectile.rememberHit( hit._other );
                         pushEvent( outListEvent, projectile, hit, ProjectileEvent::Kind::Hit );
+                        hit = ProjectileHit{}; // 다음 답이 채우지 않은 칸(법선)을 이 답에서 물려받지 않는다
                         continue;
                     }
                     projectile._bAlive = SW_FALSE;

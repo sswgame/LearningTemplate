@@ -232,21 +232,25 @@ namespace sw
                 const Ray   ray{ from, segment / length };
                 int32       hitPilot    = constant::invalid_index::kInt32;
                 float32     hitDistance = length;
+                float3      hitCenter{};
                 for ( int32 other = 0; other < _world.getPilotCount(); ++other )
                 {
                     const MechPilot& candidate = _world._listPilot[static_cast<size_t>( other )];
                     float32          distance  = 0.0f;
                     if ( projectile.hasHit( other ) || _world.isEnemyTarget( ownerTeam, other ) == false )
                         continue;
-                    if ( Ray::intersectSphere( ray, _world.computeCenter( candidate ), candidate.getMech()->_radius, hitDistance, distance ) && distance <= hitDistance )
+                    const float3 center = _world.computeCenter( candidate );
+                    if ( Ray::intersectSphere( ray, center, candidate.getMech()->_radius, hitDistance, distance ) && distance <= hitDistance )
                     {
                         hitDistance = distance;
                         hitPilot    = other;
+                        hitCenter   = center;
                     }
                 }
                 if ( hitPilot >= 0 )
                 {
                     outHit._position = from + ray._direction * hitDistance;
+                    outHit._normal   = ProjectileHit::makeBodyNormal( outHit._position, hitCenter, ray._direction );
                     outHit._other    = hitPilot;
                     outHit._kind     = ProjectileHitKind::Target;
                     return true;
@@ -256,9 +260,15 @@ namespace sw
             const bool               bOutside = MathUtil::abs( to._x ) > settings._arenaHalfSize || MathUtil::abs( to._z ) > settings._arenaHalfSize || to._y < 0.0f || to._y > settings._ceiling;
             if ( bOutside == false )
                 return false;
-            // 판 밖은 표면이다 — 튕기는 탄이 아니면 여기서 끝난다(판 밖 탄은 스냅샷 양자화 범위 밖이다).
+            // 판 밖은 표면이다 — 튕기는 탄이 아니면 여기서 끝난다(판 밖 탄은 스냅샷 양자화 범위 밖이다). 법선은 넘은 경계의 안쪽이다.
             outHit._position = to;
-            outHit._kind     = ProjectileHitKind::Surface;
+            if ( MathUtil::abs( to._x ) > settings._arenaHalfSize )
+                outHit._normal = float3{ to._x > 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f };
+            else if ( MathUtil::abs( to._z ) > settings._arenaHalfSize )
+                outHit._normal = float3{ 0.0f, 0.0f, to._z > 0.0f ? -1.0f : 1.0f };
+            else
+                outHit._normal = float3{ 0.0f, to._y < 0.0f ? 1.0f : -1.0f, 0.0f };
+            outHit._kind = ProjectileHitKind::Surface;
             return true;
         }
 

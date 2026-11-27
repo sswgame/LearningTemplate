@@ -44,6 +44,7 @@ namespace
                 return false;
             outHit._fraction = ( _wallZ - from._z ) / ( to._z - from._z );
             outHit._point    = from + ( to - from ) * outHit._fraction;
+            outHit._normal   = float3{ 0.0f, 0.0f, -1.0f };
             outHit._objectID = _wallID;
             return true;
         }

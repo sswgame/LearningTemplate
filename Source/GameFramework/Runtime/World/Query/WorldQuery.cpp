@@ -31,6 +31,7 @@ namespace sw
             bHit             = true;
             outHit._fraction = hit._distance / length;
             outHit._point    = hit._point;
+            outHit._normal   = hit._normal;
             outHit._objectID = hit._pObject != nullptr ? hit._pObject->getObjectID() : 0;
         }
         // 2D 씬은 XY 평면 — 같은 선분의 평면 길이로 측정한다. 2D 콜라이더(`BoxCollider2DComponent`)도 이 씬의 바디다.
@@ -43,6 +44,7 @@ namespace sw
                 bHit             = true;
                 outHit._fraction = fraction;
                 outHit._point    = from + delta * fraction;
+                outHit._normal   = hit._normal;
                 outHit._objectID = hit._pObject != nullptr ? hit._pObject->getObjectID() : 0;
             }
         }

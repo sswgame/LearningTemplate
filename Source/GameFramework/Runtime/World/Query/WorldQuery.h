@@ -21,6 +21,7 @@ namespace sw
     struct WorldRayHit
     {
         float3  _point{};
+        float3  _normal{};         ///< 맞은 면의 바깥 법선(2D 씬이면 Z = 0)
         float32 _fraction{ 1.0f }; ///< 시작(0)..끝(1) 사이 맞은 위치
         uint64  _objectID{ 0 };
     };

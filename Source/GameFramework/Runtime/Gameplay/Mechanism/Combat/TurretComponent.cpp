@@ -70,6 +70,7 @@ namespace sw
             bFound           = true;
             outHit._other    = static_cast<int32>( targetIndex );
             outHit._position = from + ray._direction * hit;
+            outHit._normal   = ProjectileHit::makeBodyNormal( outHit._position, _listTarget[targetIndex]._position, ray._direction );
             outHit._kind     = ProjectileHitKind::Target;
         }
         // 비행 중에도 막는 것을 본다 — 쏜 뒤 생긴 벽 · 닫힌 문에 탄이 맞는다. 대상(태그를 가진 것)의 몸은 막지 않는다(그 대상은 구로 맞힌다).
@@ -79,7 +80,7 @@ namespace sw
             return bFound;
         outHit._other    = constant::invalid_index::kInt32;
         outHit._position = blocker._point;
-        outHit._normal   = ray._direction * -1.0f; // 질의가 법선을 주지 않는다 — 튕기지 않는 탄이라 쓰지 않는다
+        outHit._normal   = blocker._normal;
         outHit._kind     = ProjectileHitKind::Surface;
         return true;
     }
