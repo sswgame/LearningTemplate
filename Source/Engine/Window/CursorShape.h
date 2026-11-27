@@ -17,6 +17,7 @@ namespace sw
         ResizeHorizontal, ///< 좌우로 크기 바꾸기
         ResizeVertical,   ///< 위아래로 크기 바꾸기
         NotAllowed,       ///< 할 수 없음
+        Count,            ///< 모양 수. 플랫폼마다의 커서 표 크기를 맞춘다
     };
 
     /** @brief 커서 모양 변환입니다. */

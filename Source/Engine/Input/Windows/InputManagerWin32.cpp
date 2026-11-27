@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/String/StringUtil.h"
@@ -27,26 +28,18 @@ namespace sw
 {
     namespace
     {
-        /** @brief 커서 모양의 Win32 표준 커서 이름(`IDC_*`)입니다. */
-        LPCWSTR getWin32CursorNameInternal( CursorShape shape )
-        {
-            switch ( shape )
-            {
-                case CursorShape::Arrow:
-                    return reinterpret_cast<LPCWSTR>( IDC_ARROW );
-                case CursorShape::Hand:
-                    return reinterpret_cast<LPCWSTR>( IDC_HAND );
-                case CursorShape::TextBeam:
-                    return reinterpret_cast<LPCWSTR>( IDC_IBEAM );
-                case CursorShape::ResizeHorizontal:
-                    return reinterpret_cast<LPCWSTR>( IDC_SIZEWE );
-                case CursorShape::ResizeVertical:
-                    return reinterpret_cast<LPCWSTR>( IDC_SIZENS );
-                case CursorShape::NotAllowed:
-                    return reinterpret_cast<LPCWSTR>( IDC_NO );
-            }
-            return reinterpret_cast<LPCWSTR>( IDC_ARROW );
-        }
+        /**
+         * @brief 커서 모양의 Win32 표준 커서 자원 번호(`IDC_*`)입니다.
+         * @details `IDC_*` 는 `MAKEINTRESOURCE` 포인터라 constexpr 표에 못 담아 WinUser.h 의 번호를 적고 쓰는 곳에서 `MAKEINTRESOURCEW` 로 바꾼다.
+         */
+        constexpr auto kArrWin32CursorID = makeKeyedEnumTable<CursorShape, WORD>( {
+            {           CursorShape::Arrow, 32512}, // IDC_ARROW
+            {            CursorShape::Hand, 32649}, // IDC_HAND
+            {        CursorShape::TextBeam, 32513}, // IDC_IBEAM
+            {CursorShape::ResizeHorizontal, 32644}, // IDC_SIZEWE
+            {  CursorShape::ResizeVertical, 32645}, // IDC_SIZENS
+            {      CursorShape::NotAllowed, 32648}, // IDC_NO
+        } );
 
         uint8 getWin32ModifierMaskInternal()
         {
@@ -492,7 +485,7 @@ namespace sw
         HWND           pHwnd   = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
         if ( pHwnd == nullptr )
             return;
-        const LPCWSTR pCursorName = getWin32CursorNameInternal( _cursorShape );
+        const LPCWSTR pCursorName = MAKEINTRESOURCEW( kArrWin32CursorID[_cursorShape] );
         // 창 클래스 커서를 바꾼다 — 마우스가 움직일 때마다 `DefWindowProc` 의 WM_SETCURSOR 가 그 커서로 되돌리므로 `SetCursor` 만으로는 다음 이동에 사라진다.
         HCURSOR pCursor = LoadCursorW( nullptr, pCursorName );
         SetClassLongPtrW( pHwnd, GCLP_HCURSOR, reinterpret_cast<LONG_PTR>( pCursor ) );
