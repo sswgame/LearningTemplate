@@ -33,6 +33,7 @@ namespace
         }
 
         using EditorDocumentPanel::getDocumentCommandStack;
+        using EditorDocumentPanel::validateSaveAsTarget;
 
         /** @brief 파일을 읽어 엽니다(`reloadDocument`). */
         void open() { EditorDocumentPanel::reloadDocument(); }
@@ -126,12 +127,15 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, SavedTextIsTheNewUndoBaseline )
     SW_EXPECT_FALSE( panel.isDocumentDirty() );
     SW_EXPECT_EQUAL( 1u, panel.getSavedCount() );
     SW_EXPECT_EQUAL( readText( file ), string( "ab" ) );
+    SW_EXPECT_TRUE( panel.getDocumentCommandStack().isAtSavePoint() ); // 스택으로 미저장을 읽는 미리보기 창의 기준이다
 
     panel.getDocumentCommandStack().undo();
     SW_EXPECT_EQUAL( panel.getText(), string( "a" ) );
     SW_EXPECT_TRUE( panel.isDocumentDirty() ); // 디스크는 "ab" 다
+    SW_EXPECT_FALSE( panel.getDocumentCommandStack().isAtSavePoint() );
     panel.getDocumentCommandStack().redo();
     SW_EXPECT_FALSE( panel.isDocumentDirty() );
+    SW_EXPECT_TRUE( panel.getDocumentCommandStack().isAtSavePoint() );
     SW_EXPECT_TRUE( panel.saveDocumentAndClearDirty() ); // 우리가 쓴 내용은 밖에서 바뀐 것이 아니다
 }
 
@@ -185,6 +189,21 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AFileChangedOutsideIsNotOverwrittenSi
     panel.edit( "mine" );
     SW_EXPECT_TRUE( panel.saveDocumentAndClearDirty() );
     SW_EXPECT_EQUAL( readText( file ), string( "mine" ) );
+}
+
+/** @brief [EditorDocumentPanelSaveTest] 다른 이름 저장은 새 파일만 만든다. 연 문서가 아닌 자리에 파일이 있으면 거절해 그 파일을 지키고, 빈 자리는 받는다 */
+SW_TEST_CASE( EditorDocumentPanelSaveTest, SaveAsRefusesAnExistingFile )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              file  = domain.makeDiskPath( "doc.txt" );
+    const AbsolutePath              other = domain.makeDiskPath( "other.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( other, "keep" ).has_value() );
+    const SaveProbePanel panel{ file };
+
+    SW_EXPECT_TRUE( panel.validateSaveAsTarget( file.str() ) ); // 아직 없는 자리다
+    SW_EXPECT_LOG( "AssetWriter.TargetExists" );
+    SW_EXPECT_FALSE( panel.validateSaveAsTarget( other.str() ) );
+    SW_EXPECT_EQUAL( readText( other ), string( "keep" ) );
 }
 
 /** @brief [EditorDocumentPanelSaveTest] 상태 문서의 자동 저장 사본은 저장이 쓸 글 그대로이고, 저장해 깨끗해지면 낼 사본이 없다 */

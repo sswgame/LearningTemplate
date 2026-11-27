@@ -232,7 +232,6 @@ namespace sw::editor
     {
         if ( _document.saveFiles( writer ) == false )
             return false; // 까닭은 상태 줄에 남았다
-        acknowledgePreviewEdits();
         return true;
     }
 

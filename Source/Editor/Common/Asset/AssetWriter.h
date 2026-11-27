@@ -84,6 +84,12 @@ namespace sw::editor
          */
         [[nodiscard]] static bool warnIfReadOnly( const DiskPath& path, AssetWriteKind kind );
 
+        /**
+         * @brief 새 파일만 만드는 쓰기(다른 이름 저장)가 @p path 를 써도 되는지 봅니다. 그 자리에 파일이 있으면 알림 · 경고 로그를 남기고 false 입니다.
+         * @details 덮어쓰기는 읽어 온 문서에만 한다. 유니티 `AssetDatabase.GenerateUniqueAssetPath` · 언리얼 Save As 가 있는 에셋을 말없이 덮지 않는 것과 같은 자리다.
+         */
+        [[nodiscard]] static bool validateCreate( const DiskPath& path );
+
         /** @brief @p path 의 지금 디스크 내용을 기준으로 적습니다(읽은 직후). 없는 파일의 기준은 지웁니다. */
         void capture( const DiskPath& path );
         /** @brief @p path 의 글을 읽고 그 내용을 기준으로 적습니다 — 읽고 고쳐 쓰는 명령의 앞 절반입니다. */
